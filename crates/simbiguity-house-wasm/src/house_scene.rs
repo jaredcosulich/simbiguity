@@ -21,7 +21,7 @@ use std::vec::Vec;
 use simbiguity_math::{Mat4, Vec3};
 use simbiguity_render::portals::Level;
 use simbiguity_render::{
-    Aabb, CellId, LightSource, LodLevel, Look, Material, Mesh, MeshId, NodeId, Scene,
+    Aabb, CellId, IesProfile, LightSource, LodLevel, Look, Material, Mesh, MeshId, NodeId, Scene,
 };
 
 /// Rooms across (along +x).
@@ -237,7 +237,9 @@ pub fn house_scene() -> (Scene, HouseLayout) {
     let ball_full = s.add_mesh(Mesh::sphere(0.18, 24, 32));
     let ball_mid = s.add_mesh(Mesh::sphere(0.18, 10, 14));
     let ball_low = s.add_mesh(Mesh::sphere(0.18, 4, 6));
-    let bulb = s.add_mesh(Mesh::sphere(0.06, 6, 8));
+    let bulb = s.add_mesh(Mesh::sphere(0.055, 8, 12));
+    let shade = s.add_mesh(Mesh::drum_shade(0.21, 0.22, 24));
+    let shade_ies = s.add_ies_profile(IesProfile::drum_shade());
     let mut b = Builder {
         s,
         level: Level::new(),
@@ -364,25 +366,26 @@ pub fn house_scene() -> (Scene, HouseLayout) {
                 b.level.place(here, n);
                 lod_nodes.push(n);
             }
-            let lamp = Vec3::new(ctr.x, HEIGHT - 0.35, ctr.z);
+            let lamp = Vec3::new(ctr.x, HEIGHT - 0.42, ctr.z);
             let n = b.s.add_node(
                 bulb,
                 Mat4::translation(lamp),
-                Material::unlit([1.0, 0.86, 0.62]).with_emissive(1.0),
+                Material::unlit([1.0, 0.88, 0.68]).with_emissive(1.0),
             );
             b.level.place(here, n);
+            let shade_mat = Material::pbr([0.96, 0.86, 0.68], 0.92, 0.0).with_emissive(4.5);
+            let shade_node = b.s.add_node(shade, Mat4::translation(lamp), shade_mat);
+            b.level.place(here, shade_node);
             b.slab(
                 lamp + Vec3::new(-0.005, 0.0, -0.005),
                 Vec3::new(lamp.x + 0.005, HEIGHT, lamp.z + 0.005),
                 Material::unlit([0.1, 0.1, 0.1]).with_emissive(0.01),
                 &[here],
             );
-            b.s.lights.push(LightSource::Point {
-                position: lamp,
-                lumens: LAMP_LUMENS,
-                range: LAMP_RANGE,
-                color: [1.0, 0.82, 0.6],
-            });
+            b.s.lights.push(
+                LightSource::sphere(lamp, 0.06, LAMP_LUMENS, LAMP_RANGE, [1.0, 0.84, 0.62])
+                    .with_ies(shade_ies, -Vec3::Y),
+            );
         }
     }
 

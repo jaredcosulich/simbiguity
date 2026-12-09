@@ -59,6 +59,8 @@ export const PHOTO_SCENES = Object.freeze([
   "candle",
   "backlit",
   "milk",
+  "skybrass",
+  "arealights",
 ]);
 
 /** Catalog metals with measured complex refractive indices, in Rust `METALS` order. */

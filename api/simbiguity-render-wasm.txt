@@ -320,6 +320,7 @@ lib.rs: pub mod indirect
 lib.rs: pub mod indirect_scene
 lib.rs: pub mod landscape
 lib.rs: pub mod landscape_scene
+lib.rs: pub mod lighting_scenes
 lib.rs: pub mod materials
 lib.rs: pub mod materials_scene
 lib.rs: pub mod metal_scenes
@@ -342,7 +343,11 @@ lib.rs: pub use materials::{render_materials_set_glass, render_materials_set_met
 lib.rs: pub use status::{last_error, ERR_HANDLE, ERR_INDEX, OK}
 lib.rs: pub extern "C" fn render_mem_alloc(size: u32) -> *mut u8
 lib.rs: pub extern "C" fn render_mem_free(ptr: *mut u8, size: u32)
-materials.rs: pub use crate::materials_scene::{aniso_scene, backlit_skin_scene, brass_tarnish_scene, candle_scene, clearcoat_scene, marble_bust_scene, materials_scene, metal_temper_scene, metals_scene, milk_vs_water_scene, mis_scene, multiscatter_scene, photo_preset_scene, photo_preset_scene_with_glass, sheen_scene, sky_scene, thin_film_scene, DEFAULT_FILM_THICKNESS_NM, DEFAULT_GLASS_IOR, DEFAULT_GLASS_ROUGHNESS, DEFAULT_GLASS_TINT, DEFAULT_METAL_INDEX, PRESET_ANISO, PRESET_BACKLIT, PRESET_BOTTLE, PRESET_CANDLE, PRESET_CLEARCOAT, PRESET_FROSTED, PRESET_GLASS, PRESET_MARBLE, PRESET_MATERIALS, PRESET_METALS, PRESET_MILK, PRESET_MIS, PRESET_MULTISCATTER, PRESET_PRISM, PRESET_SHEEN, PRESET_SKY, PRESET_TARNISH, PRESET_TEMPER, PRESET_THINFILM, PRESET_UNDERWATER, TEMPER_MAX_THICKNESS_NM}
+lighting_scenes.rs: pub const PRESET_SKY_BRASS: u32 = 20
+lighting_scenes.rs: pub const PRESET_AREA_LIGHTS: u32 = 21
+lighting_scenes.rs: pub fn sky_brass_scene() -> Scene
+lighting_scenes.rs: pub fn area_lights_scene() -> Scene
+materials.rs: pub use crate::materials_scene::{aniso_scene, area_lights_scene, backlit_skin_scene, brass_tarnish_scene, candle_scene, clearcoat_scene, marble_bust_scene, materials_scene, metal_temper_scene, metals_scene, milk_vs_water_scene, mis_scene, multiscatter_scene, photo_preset_scene, photo_preset_scene_with_glass, sheen_scene, sky_brass_scene, sky_scene, thin_film_scene, DEFAULT_FILM_THICKNESS_NM, DEFAULT_GLASS_IOR, DEFAULT_GLASS_ROUGHNESS, DEFAULT_GLASS_TINT, DEFAULT_METAL_INDEX, PRESET_ANISO, PRESET_AREA_LIGHTS, PRESET_BACKLIT, PRESET_BOTTLE, PRESET_CANDLE, PRESET_CLEARCOAT, PRESET_FROSTED, PRESET_GLASS, PRESET_MARBLE, PRESET_MATERIALS, PRESET_METALS, PRESET_MILK, PRESET_MIS, PRESET_MULTISCATTER, PRESET_PRISM, PRESET_SHEEN, PRESET_SKY, PRESET_SKY_BRASS, PRESET_TARNISH, PRESET_TEMPER, PRESET_THINFILM, PRESET_UNDERWATER, TEMPER_MAX_THICKNESS_NM}
 materials.rs: pub const ERR_TOO_MANY_LIGHTS: i32 = -6
 materials.rs: pub const MAT_READOUT_COUNT: usize = 5
 materials.rs: pub struct MaterialsView
@@ -399,6 +404,7 @@ materials.rs: pub extern "C" fn render_photo_progress(h: u32) -> f64
 materials.rs: pub extern "C" fn render_photo_pixels_ptr(h: u32) -> *const u8
 materials.rs: pub extern "C" fn render_photo_pixels_len(h: u32) -> i32
 materials_scene.rs: pub use crate::glass_scenes::{bottle_scene, frosted_window_scene, glass_of_water_scene, prism_scene, underwater_scene, DEFAULT_GLASS_IOR, DEFAULT_GLASS_ROUGHNESS, DEFAULT_GLASS_TINT, PRESET_BOTTLE, PRESET_FROSTED, PRESET_GLASS, PRESET_PRISM, PRESET_UNDERWATER}
+materials_scene.rs: pub use crate::lighting_scenes::{area_lights_scene, sky_brass_scene, PRESET_AREA_LIGHTS, PRESET_SKY_BRASS}
 materials_scene.rs: pub use crate::metal_scenes::{brass_tarnish_scene, metal_temper_scene, metals_scene, thin_film_scene, DEFAULT_FILM_THICKNESS_NM, DEFAULT_METAL_INDEX, PRESET_METALS, PRESET_TARNISH, PRESET_TEMPER, PRESET_THINFILM, TEMPER_MAX_THICKNESS_NM}
 materials_scene.rs: pub use crate::sss_scenes::{backlit_skin_scene, candle_scene, marble_bust_scene, milk_vs_water_scene, PRESET_BACKLIT, PRESET_CANDLE, PRESET_MARBLE, PRESET_MILK}
 materials_scene.rs: pub const PRESET_MATERIALS: u32 = 0
@@ -696,6 +702,7 @@ sun_scene.rs: struct SunSky :: pub offset: f64
 sun_scene.rs: struct SunSky :: pub night: NightSky
 sun_scene.rs: struct SunSky :: pub moon_times: MoonTimes
 sun_scene.rs: struct SunSky :: pub moonlit: bool
+sun_scene.rs: struct SunSky :: pub sky_ibl: SkyIbl
 sun_scene.rs: pub const MOON_COLOR: [f32; 3] = crate::night_scene::MOON
 sun_scene.rs: pub const DARKEST_EV100: f64 = -4.0
 sun_scene.rs: pub fn room_toward(position: &SolarPosition, facing: f64) -> Vec3

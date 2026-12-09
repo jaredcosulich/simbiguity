@@ -4,9 +4,9 @@ use simbiguity_math::Vec3;
 use simbiguity_render::OrbitCamera;
 
 use crate::materials_scene::{
-    PRESET_BACKLIT, PRESET_BOTTLE, PRESET_CANDLE, PRESET_FROSTED, PRESET_GLASS, PRESET_MARBLE,
-    PRESET_METALS, PRESET_MILK, PRESET_PRISM, PRESET_TARNISH, PRESET_TEMPER, PRESET_THINFILM,
-    PRESET_UNDERWATER,
+    PRESET_AREA_LIGHTS, PRESET_BACKLIT, PRESET_BOTTLE, PRESET_CANDLE, PRESET_FROSTED, PRESET_GLASS,
+    PRESET_MARBLE, PRESET_METALS, PRESET_MILK, PRESET_PRISM, PRESET_SKY_BRASS, PRESET_TARNISH,
+    PRESET_TEMPER, PRESET_THINFILM, PRESET_UNDERWATER,
 };
 
 /// Returns the initial orbit camera framing for `preset`.
@@ -127,6 +127,24 @@ pub(crate) fn camera_for_preset(preset: u32) -> OrbitCamera {
             distance: 1.38,
             min_distance: 0.6,
             max_distance: 4.5,
+            ..OrbitCamera::default()
+        },
+        PRESET_SKY_BRASS => OrbitCamera {
+            target: Vec3::new(0.0, 0.36, 0.0),
+            yaw: -14f64.to_radians(),
+            pitch: 10f64.to_radians(),
+            distance: 1.95,
+            min_distance: 0.9,
+            max_distance: 6.0,
+            ..OrbitCamera::default()
+        },
+        PRESET_AREA_LIGHTS => OrbitCamera {
+            target: Vec3::new(0.0, 0.50, 0.0),
+            yaw: 0.0,
+            pitch: 14f64.to_radians(),
+            distance: 2.75,
+            min_distance: 1.2,
+            max_distance: 6.5,
             ..OrbitCamera::default()
         },
         _ => OrbitCamera {

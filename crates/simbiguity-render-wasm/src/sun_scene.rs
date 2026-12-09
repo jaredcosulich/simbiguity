@@ -8,9 +8,15 @@
 //! the window, and meters the camera. The renderer never learns where the
 //! numbers came from.
 
-use simbiguity_math::float::ln;
+use std::vec;
+use std::vec::Vec;
+
+use simbiguity_math::float::{asin, atan2, ln};
 use simbiguity_math::{Mat4, Vec3};
-use simbiguity_render::{Daylight, Look, Material, Mesh, NodeId, Scene, Shadow};
+use simbiguity_render::ibl::cube_texel_direction_and_dw;
+use simbiguity_render::{
+    Daylight, LightSource, Look, Material, Mesh, NodeId, Scene, Shadow, SkyIbl,
+};
 use simbiguity_sky::atmosphere::{luminance, twilight_fade};
 use simbiguity_sky::moon::moon_times_jd;
 use simbiguity_sky::night::night_sky_jd;
@@ -138,6 +144,9 @@ pub struct SunSky {
     pub moon_times: MoonTimes,
     /// Is the Moon, rather than the Sun, the light shining in?
     pub moonlit: bool,
+    /// Pre-integrated sky IBL (2nd-order SH + prefiltered GGX roughness strip)
+    /// rotated into room coordinates and scaled for indoor sky fill.
+    pub sky_ibl: SkyIbl,
 }
 
 /// The Moon's light colour: sunlight off grey rock, a little warmer than
@@ -158,6 +167,51 @@ pub fn room_toward(position: &SolarPosition, facing: f64) -> Vec3 {
     let (se, ce) = simbiguity_math::float::sin_cos(el);
     let (sr, cr) = simbiguity_math::float::sin_cos(rel);
     Vec3::new(ce * cr, se, ce * sr)
+}
+
+/// Builds a 6-face cube-map `SkyIbl` from `sky` in room coordinates (`+x` =
+/// compass bearing `facing`), scaled by `scale` for indoor bounce fill.
+fn room_sky_ibl(
+    sky: &PreethamSky,
+    facing: f64,
+    fade: f64,
+    night_glow_nits: f64,
+    scale: f64,
+    version: u64,
+) -> SkyIbl {
+    const RES: u32 = 12;
+    let eval = |dir: Vec3| -> [f64; 3] {
+        if dir.y >= 0.0 {
+            let el = asin(dir.y.clamp(0.0, 1.0)).to_degrees().max(0.5);
+            let rel = atan2(dir.z, dir.x).to_degrees();
+            let az = (facing + rel).rem_euclid(360.0);
+            let r = sky.radiance_at(el, az);
+            [
+                (r[0] * fade + night_glow_nits) * scale,
+                (r[1] * fade + night_glow_nits) * scale,
+                (r[2] * fade + night_glow_nits) * scale,
+            ]
+        } else {
+            // Warm oak/plaster floor bounce below the horizon.
+            let h_el = 8.0;
+            let rel = atan2(dir.z, dir.x).to_degrees();
+            let az = (facing + rel).rem_euclid(360.0);
+            let r = sky.radiance_at(h_el, az);
+            let avg = (r[0] + r[1] + r[2]) * (1.0 / 3.0) * fade + night_glow_nits;
+            [avg * 0.42 * scale, avg * 0.34 * scale, avg * 0.24 * scale]
+        }
+    };
+    let faces: [Vec<[f64; 3]>; 6] = core::array::from_fn(|face| {
+        let mut pixels = vec![[0.0; 3]; (RES * RES) as usize];
+        for iy in 0..RES {
+            for ix in 0..RES {
+                let (dir, _) = cube_texel_direction_and_dw(face, ix, iy, RES);
+                pixels[(iy * RES + ix) as usize] = eval(dir);
+            }
+        }
+        pixels
+    });
+    SkyIbl::from_cube_faces(RES, &faces, version).with_outdoor(false)
 }
 
 /// Works out the sun and sky for `settings`.
@@ -197,13 +251,28 @@ pub fn sun_sky(settings: SunSettings) -> Result<SunSky, SkyError> {
     let (sin_el, _) = simbiguity_math::float::sin_cos(position.elevation.max(0.0).to_radians());
     let ambient = DAYLIGHT_FACTOR * (sky_lux + beam.lux * sin_el + night.horizontal_lux());
     let metered = ambient + 0.15 * through_window * shine.toward.x.max(0.0);
+    // Deterministic version tag from settings so FrameBuf re-uploads the sky
+    // IBL whenever place, date, time, haze or window facing changes.
+    let version = ((s.place as u64) << 48)
+        ^ ((s.date as u64) << 40)
+        ^ ((s.turbidity as u64) << 32)
+        ^ ((s.facing as u64) << 24)
+        ^ ((s.hour * 1000.0) as u64)
+        ^ 1;
+    let night_nits = glow_nits(night.glow_lux);
+    let ibl_scale = if sky_lux > 1e-3 {
+        (ambient / sky_lux).clamp(DAYLIGHT_FACTOR, 0.25)
+    } else {
+        DAYLIGHT_FACTOR
+    };
+    let sky_ibl = room_sky_ibl(&sky, facing, fade, night_nits, ibl_scale, version);
     Ok(SunSky {
         position,
         day: days,
         sunlight: beam,
         sky_lux,
         window_color,
-        window_nits: window_lum * fade + glow_nits(night.glow_lux),
+        window_nits: window_lum * fade + night_nits,
         daylight: Daylight {
             sun_toward: shine.toward,
             sun_lux: through_window,
@@ -215,6 +284,7 @@ pub fn sun_sky(settings: SunSettings) -> Result<SunSky, SkyError> {
         night,
         moon_times,
         moonlit,
+        sky_ibl,
     })
 }
 
@@ -317,14 +387,39 @@ pub fn sun_room() -> (Scene, Option<NodeId>) {
         .iter()
         .position(|n| n.material.emissive > 0.0)
         .map(NodeId);
-    Look::realistic().apply_to_scene(&mut s);
+    Look::realistic()
+        .with_render_scale(0.60)
+        .apply_to_scene(&mut s);
     (s, sky)
 }
 
-/// Lights `scene` (from [`sun_room`]) with `sky`: the sun, the sky's
-/// ambient light, the sky through the window and the exposure.
+/// Lights `scene` (from [`sun_room`]) with `sky`: the sun, the rectangular
+/// window portal light, the sky IBL fill, the sky slab outside the window and
+/// the camera exposure.
 pub fn apply(scene: &mut Scene, sky_node: Option<NodeId>, sky: &SunSky) {
+    // Keep only the sun and the single window rectangle area light.
+    scene
+        .lights
+        .retain(|l| !matches!(l, LightSource::Area { .. }));
     let sun = scene.set_daylight(&sky.daylight);
+    // Window opening in `window_room`: x = 2.0, y ∈ [0.8, 2.0], z ∈ [-0.7, 0.7].
+    // Placing the rectangular emitter just inside the glass (x = 1.94) with
+    // right = +Z, up = +Y makes its emitting normal right × up = −X (into room).
+    let window_area = 1.4 * 1.2;
+    let window_lumens = core::f64::consts::PI * sky.window_nits * window_area * 0.45;
+    if window_lumens > 1e-6 {
+        scene.lights.push(LightSource::rect(
+            Vec3::new(1.94, 1.4, 0.0),
+            Vec3::Z,
+            Vec3::Y,
+            1.4,
+            1.2,
+            window_lumens,
+            8.0,
+            sky.window_color,
+        ));
+    }
+    scene.sky_ibl = Some(sky.sky_ibl.clone());
     scene.shadows.clear();
     scene.shadows.push(Shadow {
         light: sun,
@@ -572,5 +667,37 @@ mod tests {
     fn glow_nits_divides_by_pi() {
         assert!((glow_nits(core::f64::consts::PI) - 1.0).abs() < 1e-15);
         assert_eq!(glow_nits(0.0), 0.0);
+    }
+
+    /// Applying daytime `SunSky` to `sun_room` installs a rectangular window
+    /// area light aimed inward along `-X` and attaches the indoor sky IBL.
+    #[test]
+    fn sun_room_apply_adds_window_rect_light_and_sky_ibl() {
+        let (mut scene, sky_node) = sun_room();
+        let noon = at(0, 1, 12.0, 2);
+        apply(&mut scene, sky_node, &noon);
+        let rect_count = scene
+            .lights
+            .iter()
+            .filter(|l| {
+                matches!(
+                    l,
+                    LightSource::Area {
+                        shape: simbiguity_render::LightShape::Rect { .. },
+                        ..
+                    }
+                )
+            })
+            .count();
+        assert_eq!(rect_count, 1, "window installs exactly one rect light");
+        assert!(scene.sky_ibl.is_some());
+        // Re-applying replaces the previous window rect light rather than stacking.
+        apply(&mut scene, sky_node, &noon);
+        let rect_count_after = scene
+            .lights
+            .iter()
+            .filter(|l| matches!(l, LightSource::Area { .. }))
+            .count();
+        assert_eq!(rect_count_after, 1);
     }
 }

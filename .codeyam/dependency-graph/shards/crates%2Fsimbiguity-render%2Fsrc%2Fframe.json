@@ -44,10 +44,28 @@
       "name": "Encoder<'_>::push_probe_uniforms",
       "namedMethods": [
         "as_ref",
+        "contact_shadow_uniform",
         "gi_uniform",
         "map_or",
         "push",
         "uniforms"
+      ]
+    },
+    "crates/simbiguity-render/src/frame/gi.rs::Encoder<'_>::push_sky_ibl_uniforms": {
+      "filePath": "crates/simbiguity-render/src/frame/gi.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-render/src/commands.rs::Command",
+        "crates/simbiguity-render/src/commands.rs::Uniform"
+      ],
+      "inherentMethod": true,
+      "name": "Encoder<'_>::push_sky_ibl_uniforms",
+      "namedMethods": [
+        "iter",
+        "pack_uniforms",
+        "params_uniform",
+        "push",
+        "zip"
       ]
     },
     "crates/simbiguity-render/src/frame/gi.rs::ensure_auto_probes": {
@@ -67,6 +85,36 @@
         "is_some"
       ]
     },
+    "crates/simbiguity-render/src/frame/gi.rs::upload_light_lut": {
+      "filePath": "crates/simbiguity-render/src/frame/gi.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/frame.rs::encode"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/commands.rs::CommandBuffer",
+        "crates/simbiguity-render/src/ltc.rs::LIGHT_LUT_WIDTH",
+        "crates/simbiguity-render/src/ltc.rs::LTC_TABLE_SIZE",
+        "crates/simbiguity-render/src/ltc.rs::LtcTables",
+        "crates/simbiguity-render/src/scene.rs::LightShape",
+        "crates/simbiguity-render/src/scene.rs::LightSource",
+        "crates/simbiguity-render/src/scene.rs::Scene"
+      ],
+      "name": "upload_light_lut",
+      "namedMethods": [
+        "any",
+        "bake_polar_row",
+        "collect",
+        "default_tables",
+        "get_or_insert_with",
+        "is_empty",
+        "iter",
+        "len",
+        "map",
+        "pack_atlas",
+        "push_upload_light_lut",
+        "vec"
+      ]
+    },
     "crates/simbiguity-render/src/frame/gi.rs::upload_probes": {
       "filePath": "crates/simbiguity-render/src/frame/gi.rs",
       "importedBy": [
@@ -84,6 +132,21 @@
         "texels",
         "version"
       ]
+    },
+    "crates/simbiguity-render/src/frame/gi.rs::upload_sky_ibl": {
+      "filePath": "crates/simbiguity-render/src/frame/gi.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/frame.rs::encode"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/commands.rs::CommandBuffer",
+        "crates/simbiguity-render/src/scene.rs::Scene"
+      ],
+      "name": "upload_sky_ibl",
+      "namedMethods": [
+        "is_empty",
+        "push_upload_sky_ibl"
+      ]
     }
   },
   "files": {
@@ -92,18 +155,25 @@
         "crates/simbiguity-render/src/frame.rs"
       ],
       "importedBy": [
-        "crates/simbiguity-render/src/look.rs",
         "crates/simbiguity-render/src/frame.rs",
-        "crates/simbiguity-render/src/frame.rs"
+        "crates/simbiguity-render/src/frame.rs",
+        "crates/simbiguity-render/src/frame.rs",
+        "crates/simbiguity-render/src/frame.rs",
+        "crates/simbiguity-render/src/look.rs"
       ],
       "imports": [
         "crates/simbiguity-render/src/commands.rs",
         "crates/simbiguity-render/src/commands.rs",
         "crates/simbiguity-render/src/commands.rs",
         "crates/simbiguity-render/src/commands.rs",
+        "crates/simbiguity-render/src/ltc.rs",
+        "crates/simbiguity-render/src/ltc.rs",
+        "crates/simbiguity-render/src/ltc.rs",
         "crates/simbiguity-render/src/pipeline.rs",
         "crates/simbiguity-render/src/portals.rs",
         "crates/simbiguity-render/src/probes.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/probes.rs",
         "crates/simbiguity-render/src/camera.rs",

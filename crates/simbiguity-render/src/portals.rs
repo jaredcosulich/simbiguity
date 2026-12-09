@@ -309,6 +309,9 @@ impl Level {
             }
             | LightSource::Projector {
                 position, range, ..
+            }
+            | LightSource::Area {
+                position, range, ..
             } => (position, if range > 0.0 { range } else { f64::INFINITY }),
         };
         let mut reached = vec![false; self.cells.len()];

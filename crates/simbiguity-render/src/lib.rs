@@ -99,13 +99,16 @@ pub mod cull;
 pub mod decode;
 pub mod eye;
 pub mod frame;
+pub mod ibl;
 pub mod look;
+pub mod ltc;
 pub mod media;
 pub mod mesh;
 pub mod motes;
 pub mod ocean;
 pub mod path;
 pub mod pathtrace;
+pub mod photometry;
 pub mod pick;
 pub mod pipeline;
 pub mod portals;
@@ -137,20 +140,23 @@ pub use cull::{Frustum, Plane};
 pub use decode::DecodeError;
 pub use eye::{AutoExposure, Eye, LuminanceHistogram};
 pub use frame::{encode_frame, encode_frame_culled, FrameBuf, InstanceStats};
+pub use ibl::{Sh9, SkyIbl};
 pub use look::{Look, LookFlags};
+pub use ltc::LtcTables;
 pub use media::{Atmosphere, DensityVolume, Medium, ScatterRgb};
 pub use mesh::Mesh;
 pub use motes::Motes;
 pub use ocean::OceanLayer;
+pub use photometry::{IesError, IesId, IesProfile};
 pub use pick::{Aabb, Hit, Ray};
 pub use pipeline::{HdrPipeline, Post, Tone};
 pub use portals::{Cell, CellId, Level, Portal, Visibility};
 pub use probes::{GiBox, GiScene, ProbeGrid, ProbeSettings, Probes};
 pub use sbmesh::{Model, Part, PartMaterial, SbmeshError};
 pub use scene::{
-    Daylight, GrassLayer, Impostor, InstanceSet, InstanceTransform, Instances, Light, LightSource,
-    LodLevel, Maps, Material, MeshId, Node, NodeId, Scene, Shading, Subsurface, Texture, TextureId,
-    MAX_LIGHTS, NO_TEXTURE,
+    Daylight, GrassLayer, Impostor, InstanceSet, InstanceTransform, Instances, Light, LightShape,
+    LightSource, LodLevel, Maps, Material, MeshId, Node, NodeId, Scene, Shading, Subsurface,
+    Texture, TextureId, MAX_LIGHTS, NO_TEXTURE,
 };
 pub use screen_gi::ScreenGi;
 pub use shadow::{Shadow, MAX_SHADOWS};

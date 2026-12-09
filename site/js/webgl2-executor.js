@@ -19,11 +19,11 @@ import {
 } from "./command-decode.js";
 import {
   CLOUD_SHADOW_UNIT, FRESNEL_LUT_UNIT, HEIGHT_UNIT, LUT_UNIT, NEUTRAL, PROBE_UNIT, PROJECTOR_UNIT,
-  attachCubeFace, bindCloudShadowTarget, bindGrassBendAtlas, bindOneProgramSamplers, bindPassTexture,
-  bindProgramSamplers, bindShadowTarget, bindTerrainAtlas, bindTexturesSlot, bindUploadedMesh,
-  bindUploadedTexture, bindUploadedVolume, clearBoundTarget, drawFullscreenPass, resetFrameTextures,
-  setLightsUniform, updateUploadedMesh, uploadGrassBendAtlas, uploadProbesAtlas, uploadTerrainAtlas,
-  upsertVolume,
+  attachCubeFace, bindCloudShadowTarget, bindGrassBendAtlas, bindLightLutAtlas, bindOneProgramSamplers,
+  bindPassTexture, bindProgramSamplers, bindShadowTarget, bindSkyIblAtlas, bindTerrainAtlas,
+  bindTexturesSlot, bindUploadedMesh, bindUploadedTexture, bindUploadedVolume, clearBoundTarget,
+  drawFullscreenPass, resetFrameTextures, setLightsUniform, updateUploadedMesh, uploadGrassBendAtlas,
+  uploadLightLutAtlas, uploadProbesAtlas, uploadSkyIblAtlas, uploadTerrainAtlas, upsertVolume,
 } from "./gl-bindings.js";
 import {
   createMesh, createTexture, drawInstanced, drawInstancedTransforms, setBlend, setCull, setDepth,
@@ -39,7 +39,7 @@ export {
 } from "./command-decode.js";
 export {
   CLOUD_SHADOW_UNIT, FRESNEL_LUT_UNIT, GRASS_BEND_UNIT, HEIGHT_UNIT, LUT_UNIT, PASS_SLOTS, PASS_UNITS, PROBE_UNIT, PROJECTOR_UNIT, SHADOW_CUBE_SLOTS, SHADOW_CUBE_UNIT,
-  SHADOW_SLOTS, SHADOW_UNIT, TERRAIN_HEIGHT_UNIT, TEXTURE_SLOTS, VOLUME_UNIT,
+  SHADOW_SLOTS, SHADOW_UNIT, SKY_IBL_UNIT, TERRAIN_HEIGHT_UNIT, TEXTURE_SLOTS, VOLUME_UNIT,
 } from "./gl-bindings.js";
 export { HdrUnsupportedError } from "./gl-setup.js";
 // Frame pacing lives beside the executor: one rAF loop, a frame-time
@@ -104,15 +104,16 @@ export class WebGL2Executor {
     if (!gl) throw new Error("WebGL2 is not available in this browser");
     const names = [...new Set(PROGRAMS.flat())];
     const sources = Object.fromEntries(await Promise.all(names.map(async (n) => [n, await fetchText(n)])));
-    // Link and bind one program per event-loop turn so software WebGL2
-    // backends (SwiftShader) never block the main thread during startup.
+    // Pre-compile the shared core PBR + HDR/GI programs one per event-loop
+    // turn so software WebGL2 backends never block the main thread, and compile
+    // specialized scene programs (terrain, ocean, clouds, SSS, etc.) lazily.
     const yieldTask = () => new Promise((r) => setTimeout(r, 0));
-    const programs = [];
-    for (let i = 0; i < PROGRAMS.length; i++) {
-      const [vs, fs] = PROGRAMS[i];
+    const programs = new Array(PROGRAMS.length).fill(null);
+    for (const id of [4, 5, 6, 7, 8, 9, 14, 15]) {
+      const [vs, fs] = PROGRAMS[id];
       const entry = linkProgram(gl, sources[vs], sources[fs], `${vs}+${fs}`);
       bindOneProgramSamplers(gl, entry.prog);
-      programs.push(entry);
+      programs[id] = entry;
       await yieldTask();
     }
     gl.useProgram(null);
@@ -121,6 +122,7 @@ export class WebGL2Executor {
 
   constructor(gl, sources, options = {}) {
     this.gl = gl;
+    this.sources = sources;
     this.programs = options.programs ?? PROGRAMS.map(([vs, fs]) => linkProgram(gl, sources[vs], sources[fs], `${vs}+${fs}`));
     this.meshes = new Map();
     this.textures = new Map();
@@ -128,6 +130,8 @@ export class WebGL2Executor {
     this.targets = new Map();
     this.terrain = null;
     this.grassBend = null;
+    this.skyIbl = null;
+    this.lightLut = null;
     this.instanceBuffer = gl.createBuffer();
     this.current = null;
     this.currentId = -1;
@@ -199,12 +203,22 @@ export class WebGL2Executor {
         case "clear": clearBoundTarget(gl, this.bound, c.rgba); break;
         case "viewport": gl.viewport(0, 0, c.width, c.height); break;
         case "program":
+          if (c.id < 0 || c.id >= PROGRAMS.length) throw new CommandBufferError(`unknown program ${c.id}`);
+          if (!this.programs[c.id]) {
+            const [vs, fs] = PROGRAMS[c.id];
+            const entry = linkProgram(gl, this.sources[vs], this.sources[fs], `${vs}+${fs}`);
+            bindOneProgramSamplers(gl, entry.prog);
+            this.programs[c.id] = entry;
+          }
           this.current = this.programs[c.id];
-          if (!this.current) throw new CommandBufferError(`unknown program ${c.id}`);
           this.currentId = c.id;
           gl.useProgram(this.current.prog);
           if (c.id === 21 && this.terrain) bindTerrainAtlas(gl, this.terrain);
           if (c.id === 24 && this.grassBend) bindGrassBendAtlas(gl, this.grassBend);
+          if (c.id === 15 && this.skyIbl) bindSkyIblAtlas(gl, this.skyIbl);
+          if ((c.id === 4 || c.id === 21 || c.id === 22 || c.id === 24 || c.id === 25) && this.lightLut) {
+            bindLightLutAtlas(gl, this.lightLut);
+          }
           break;
         case "mat4": gl.uniformMatrix4fv(this.#loc(c.slot), false, c.value); break;
         case "vec4": gl.uniform4fv(this.#loc(c.slot), c.value); break;
@@ -218,6 +232,8 @@ export class WebGL2Executor {
         case "instancedXform": drawInstancedTransforms(gl, this.instanceBuffer, c); break;
         case "terrain": this.terrain = uploadTerrainAtlas(gl, this.terrain, c); break;
         case "grass": this.grassBend = uploadGrassBendAtlas(gl, this.grassBend, c); break;
+        case "skyIbl": this.skyIbl = uploadSkyIblAtlas(gl, this.skyIbl, c); break;
+        case "lightLut": this.lightLut = uploadLightLutAtlas(gl, this.lightLut, c); break;
         case "blend": setBlend(gl, c.mode); break;
         case "depth": setDepth(gl, c.test, c.write); break;
         case "cull": setCull(gl, c.mode); break;

@@ -17,6 +17,9 @@ pub use crate::glass_scenes::{
     DEFAULT_GLASS_IOR, DEFAULT_GLASS_ROUGHNESS, DEFAULT_GLASS_TINT, PRESET_BOTTLE, PRESET_FROSTED,
     PRESET_GLASS, PRESET_PRISM, PRESET_UNDERWATER,
 };
+pub use crate::lighting_scenes::{
+    area_lights_scene, sky_brass_scene, PRESET_AREA_LIGHTS, PRESET_SKY_BRASS,
+};
 pub use crate::metal_scenes::{
     brass_tarnish_scene, metal_temper_scene, metals_scene, thin_film_scene,
     DEFAULT_FILM_THICKNESS_NM, DEFAULT_METAL_INDEX, PRESET_METALS, PRESET_TARNISH, PRESET_TEMPER,
@@ -259,6 +262,8 @@ pub fn photo_preset_scene_with_glass(
         PRESET_CANDLE => candle_scene(),
         PRESET_BACKLIT => backlit_skin_scene(),
         PRESET_MILK => milk_vs_water_scene(),
+        PRESET_SKY_BRASS => sky_brass_scene(),
+        PRESET_AREA_LIGHTS => area_lights_scene(),
         _ => materials_scene(distance, lights),
     }
 }

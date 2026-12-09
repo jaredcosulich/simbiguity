@@ -10,9 +10,11 @@ use crate::clouds::CloudLayer;
 use crate::commands::{
     Blend, Command, CommandBuffer, Program, TargetFormat, Uniform, INSTANCE_TRANSFORM_STRIDE,
 };
+use crate::ibl::SkyIbl;
 use crate::media::{Atmosphere, Medium};
 use crate::mesh::Mesh;
 use crate::motes::Motes;
+use crate::photometry::{IesId, IesProfile};
 use crate::pick::{Aabb, Hit, Ray};
 use crate::pipeline::Post;
 use crate::probes::{oct_decode, oct_encode, Probes};
@@ -1164,6 +1166,41 @@ impl Default for Light {
 /// fixed-size uniform array, and the command decoder rejects a ninth.
 pub const MAX_LIGHTS: usize = 8;
 
+/// Physical emitter shape for an area light ([`LightSource::Area`]).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum LightShape {
+    /// Infinitesimal point emitter (may still carry an [`IesId`] fixture profile).
+    Point,
+    /// Uniform spherical emitter of `radius` metres (frosted bulb, globe lamp).
+    Sphere {
+        /// Emitter radius, metres.
+        radius: f64,
+    },
+    /// Uniform cylindrical tube emitter centred at the light's position along
+    /// unit `axis`, with total `length` and tube `radius` (metres).
+    Tube {
+        /// Unit axis along the tube.
+        axis: Vec3,
+        /// Full length of the glowing tube, metres.
+        length: f64,
+        /// Tube radius, metres.
+        radius: f64,
+    },
+    /// Uniform one-sided rectangular emitter (window, softbox, skylight)
+    /// spanned by unit `right` and `up` axes with full `width` and `height`
+    /// (metres). The emitting face normal is `right × up`.
+    Rect {
+        /// Unit vector along the rectangle's width.
+        right: Vec3,
+        /// Unit vector along the rectangle's height (perpendicular to `right`).
+        up: Vec3,
+        /// Full width of the rectangle, metres.
+        width: f64,
+        /// Full height of the rectangle, metres.
+        height: f64,
+    },
+}
+
 /// A light measured in real photometric units.
 ///
 /// - **Lux** (lx) is *illuminance*: light arriving on each square metre of
@@ -1254,9 +1291,185 @@ pub enum LightSource {
         /// Linear RGB tint, multiplied with the picture.
         color: [f32; 3],
     },
+    /// A physically shaped emitter (sphere, tube, rectangle, or IES-shaped
+    /// fixture) measured in lumens.
+    Area {
+        /// Emitter centre in world space, metres.
+        position: Vec3,
+        /// Emitter geometry ([`LightShape`]).
+        shape: LightShape,
+        /// Total luminous flux, lumens.
+        lumens: f64,
+        /// Smooth cut-off distance; `f64::INFINITY` (or `0`) means never.
+        range: f64,
+        /// Linear RGB tint.
+        color: [f32; 3],
+        /// Photometric nadir (`θ = 0°`) aim direction for optional [`IesId`]
+        /// profiles (typically `-Vec3::Y` for pendant and ceiling lamps).
+        axis: Vec3,
+        /// Optional photometric distribution registered in [`Scene::ies_profiles`].
+        ies: Option<IesId>,
+    },
 }
 
 impl LightSource {
+    /// Builds a spherical area light of `radius` metres emitting `lumens`.
+    pub fn sphere(
+        position: Vec3,
+        radius: f64,
+        lumens: f64,
+        range: f64,
+        color: [f32; 3],
+    ) -> LightSource {
+        LightSource::Area {
+            position,
+            shape: LightShape::Sphere {
+                radius: radius.max(1e-4),
+            },
+            lumens,
+            range,
+            color,
+            axis: -Vec3::Y,
+            ies: None,
+        }
+    }
+
+    /// Builds a tube area light along `axis` with total `length` and `radius`
+    /// emitting `lumens`.
+    pub fn tube(
+        position: Vec3,
+        axis: Vec3,
+        length: f64,
+        radius: f64,
+        lumens: f64,
+        range: f64,
+        color: [f32; 3],
+    ) -> LightSource {
+        let dir = axis.normalize().unwrap_or(Vec3::X);
+        LightSource::Area {
+            position,
+            shape: LightShape::Tube {
+                axis: dir,
+                length: length.max(1e-3),
+                radius: radius.max(1e-4),
+            },
+            lumens,
+            range,
+            color,
+            axis: -Vec3::Y,
+            ies: None,
+        }
+    }
+
+    /// Builds a one-sided rectangular area light (window, softbox, skylight)
+    /// spanned by `right` and `up` (emitting along `right × up`) of `width × height`
+    /// metres and total luminous flux `lumens`.
+    #[allow(clippy::too_many_arguments)]
+    pub fn rect(
+        position: Vec3,
+        right: Vec3,
+        up: Vec3,
+        width: f64,
+        height: f64,
+        lumens: f64,
+        range: f64,
+        color: [f32; 3],
+    ) -> LightSource {
+        let r = right.normalize().unwrap_or(Vec3::X);
+        let u_raw = up - r * up.dot(r);
+        let u = u_raw
+            .normalize()
+            .unwrap_or_else(|| crate::pathtrace::basis(r).0);
+        let normal = r.cross(u).normalize().unwrap_or(-Vec3::Y);
+        LightSource::Area {
+            position,
+            shape: LightShape::Rect {
+                right: r,
+                up: u,
+                width: width.max(1e-3),
+                height: height.max(1e-3),
+            },
+            lumens,
+            range,
+            color,
+            axis: normal,
+            ies: None,
+        }
+    }
+
+    /// Attaches a photometric [`IesId`] profile aimed along `axis` (`θ = 0°`)
+    /// to an area or point light.
+    pub fn with_ies(self, ies: IesId, axis: Vec3) -> LightSource {
+        let aim = axis.normalize().unwrap_or(-Vec3::Y);
+        match self {
+            LightSource::Area {
+                position,
+                shape,
+                lumens,
+                range,
+                color,
+                ..
+            } => LightSource::Area {
+                position,
+                shape,
+                lumens,
+                range,
+                color,
+                axis: aim,
+                ies: Some(ies),
+            },
+            LightSource::Point {
+                position,
+                lumens,
+                range,
+                color,
+            } => LightSource::Area {
+                position,
+                shape: LightShape::Point,
+                lumens,
+                range,
+                color,
+                axis: aim,
+                ies: Some(ies),
+            },
+            other => other,
+        }
+    }
+
+    /// Emitter geometry shape of this light.
+    pub fn shape(&self) -> LightShape {
+        match *self {
+            LightSource::Area { shape, .. } => shape,
+            _ => LightShape::Point,
+        }
+    }
+
+    /// Optional IES photometric profile attached to this light.
+    pub fn ies(&self) -> Option<IesId> {
+        match *self {
+            LightSource::Area { ies, .. } => ies,
+            _ => None,
+        }
+    }
+
+    /// Effective physical/angular shadow-penumbra size derived from the
+    /// emitter's shape (`SUN_ANGULAR_RADIUS` for suns, emitter radius /
+    /// half-span for area lights, `default_size` for points and spots).
+    pub fn shadow_size(&self, default_size: f64) -> f64 {
+        match *self {
+            LightSource::Sun { .. } => crate::shadow::SUN_ANGULAR_RADIUS,
+            LightSource::Area { shape, .. } => match shape {
+                LightShape::Point => default_size,
+                LightShape::Sphere { radius } => radius.max(1e-3),
+                LightShape::Tube { length, radius, .. } => radius.max(length * 0.25),
+                LightShape::Rect { width, height, .. } => {
+                    0.5 * simbiguity_math::float::sqrt((width * height).max(1e-6))
+                }
+            },
+            _ => default_size,
+        }
+    }
+
     /// The light as the 16 floats the PBR shader reads (layout on
     /// [`crate::Command::SetLights`]). Lumens become candela here
     /// ([`crate::brdf::point_candela`], [`crate::brdf::spot_candela`]) so
@@ -1264,8 +1477,9 @@ impl LightSource {
     /// (kind 3) sends its centre intensity `lux · throw²` as candela, its
     /// axis in the spot's place, and in the last vec4 the tangents of its
     /// half-width and half-height, the shadow slot, and its blur.
+    /// Area lights use kinds 4 (sphere), 5 (tube) and 6 (rect).
     pub fn pack(&self) -> [f32; crate::commands::LIGHT_STRIDE] {
-        use crate::brdf::{point_candela, spot_candela};
+        use crate::brdf::{point_candela, spot_candela, PI};
         let range_word = |r: f64| if r.is_finite() && r > 0.0 { r } else { 0.0 };
         let (pos, kind, color, intensity, axis, range, cones) = match *self {
             LightSource::Sun {
@@ -1331,6 +1545,86 @@ impl LightSource {
                 p[15] = blur.max(0.0) as f32;
                 return p;
             }
+            LightSource::Area {
+                position,
+                shape,
+                lumens,
+                range,
+                color,
+                axis,
+                ies,
+            } => {
+                let ies_word = ies.map_or(0.0f32, |id| (id.0 + 1) as f32);
+                let aim = axis.normalize().unwrap_or(-Vec3::Y);
+                let mut p = match shape {
+                    LightShape::Point => Self::pack_words(
+                        position,
+                        1.0,
+                        color,
+                        point_candela(lumens),
+                        aim,
+                        range_word(range),
+                        [0.0, 0.0],
+                    ),
+                    LightShape::Sphere { radius } => Self::pack_words(
+                        position,
+                        4.0,
+                        color,
+                        point_candela(lumens),
+                        aim,
+                        range_word(range),
+                        [radius.max(1e-4), 0.0],
+                    ),
+                    LightShape::Tube {
+                        axis: tube_axis,
+                        length,
+                        radius,
+                    } => {
+                        let r = radius.max(1e-4);
+                        let len = length.max(1e-3);
+                        // Cylinder surface flux: Φ = π · L · (2π r len) = 2π² r len · L.
+                        let radiance = lumens / (2.0 * PI * PI * r * len);
+                        let dir = tube_axis.normalize().unwrap_or(Vec3::X);
+                        Self::pack_words(
+                            position,
+                            5.0,
+                            color,
+                            radiance,
+                            dir,
+                            range_word(range),
+                            [len * 0.5, r],
+                        )
+                    }
+                    LightShape::Rect {
+                        right,
+                        up,
+                        width,
+                        height,
+                    } => {
+                        let w = width.max(1e-3);
+                        let h = height.max(1e-3);
+                        // One-sided Lambertian rect flux: Φ = π · L · (w · h).
+                        let radiance = lumens / (PI * w * h);
+                        let r_dir = right.normalize().unwrap_or(Vec3::X);
+                        let u_raw = up - r_dir * up.dot(r_dir);
+                        let u_dir = u_raw
+                            .normalize()
+                            .unwrap_or_else(|| crate::pathtrace::basis(r_dir).0);
+                        let phi = crate::ltc::pack_rect_up_angle(r_dir, u_dir);
+                        Self::pack_words(
+                            position,
+                            6.0,
+                            color,
+                            radiance,
+                            r_dir * (w * 0.5),
+                            range_word(range),
+                            [phi, h * 0.5],
+                        )
+                    }
+                };
+                p[15] = ies_word;
+                return p;
+            }
         };
         Self::pack_words(pos, kind, color, intensity, axis, range, cones)
     }
@@ -1341,7 +1635,8 @@ impl LightSource {
             LightSource::Sun { color, .. }
             | LightSource::Point { color, .. }
             | LightSource::Spot { color, .. }
-            | LightSource::Projector { color, .. } => color,
+            | LightSource::Projector { color, .. }
+            | LightSource::Area { color, .. } => color,
         }
     }
 
@@ -1359,7 +1654,8 @@ impl LightSource {
             LightSource::Sun { .. } => None,
             LightSource::Point { position, .. }
             | LightSource::Spot { position, .. }
-            | LightSource::Projector { position, .. } => Some(position),
+            | LightSource::Projector { position, .. }
+            | LightSource::Area { position, .. } => Some(position),
         }
     }
 
@@ -1489,6 +1785,12 @@ pub struct Scene {
     /// Internal dynamic-resolution render scale (`0.25..=1.0`, default `1.0`).
     /// Driven by [`crate::RenderScaleGovernor`] so TAA upsamples to display size.
     pub render_scale: f64,
+    /// Photometric IES lamp profiles registered on this scene, indexed by [`IesId`].
+    pub ies_profiles: Vec<IesProfile>,
+    /// Monotonic version counter bumped whenever [`Self::ies_profiles`] changes.
+    pub ies_version: u64,
+    /// Optional sky image-based lighting (SH diffuse + prefiltered GGX specular).
+    pub sky_ibl: Option<SkyIbl>,
 }
 
 impl Default for Scene {
@@ -1522,6 +1824,9 @@ impl Default for Scene {
             energy_lut: None,
             clouds: None,
             render_scale: 1.0,
+            ies_profiles: Vec::new(),
+            ies_version: 0,
+            sky_ibl: None,
         }
     }
 }
@@ -1612,6 +1917,13 @@ impl Scene {
     pub fn add_texture(&mut self, texture: Texture) -> TextureId {
         self.textures.push(texture);
         TextureId(self.textures.len() as u32 - 1)
+    }
+
+    /// Registers an IES photometric lamp profile and returns its [`IesId`].
+    pub fn add_ies_profile(&mut self, profile: IesProfile) -> IesId {
+        self.ies_profiles.push(profile);
+        self.ies_version = self.ies_version.wrapping_add(1);
+        IesId(self.ies_profiles.len() as u32 - 1)
     }
 
     /// Registers the precomputed 32×32 GGX directional-albedo lookup table
@@ -2214,5 +2526,31 @@ mod tests {
         assert_eq!(set.lod_index_for(20.0), 1);
         assert!(!set.uses_impostor(20.0));
         assert!(set.uses_impostor(4.0));
+    }
+
+    /// Area lights derive physical shadow-penumbra sizes from their emitter
+    /// geometry, and `Scene::add_ies_profile` registers photometric profiles
+    /// while bumping `ies_version`.
+    #[test]
+    fn area_light_shadow_size_and_scene_ies_profiles() {
+        let mut s = Scene::new();
+        assert_eq!(s.ies_version, 0);
+        let id = s.add_ies_profile(crate::photometry::IesProfile::drum_shade());
+        assert_eq!(id, IesId(0));
+        assert_eq!(s.ies_version, 1);
+
+        let sphere = LightSource::sphere(Vec3::Y, 0.12, 800.0, 10.0, [1.0; 3]);
+        assert!((sphere.shadow_size(0.03) - 0.12).abs() < 1e-12);
+        let rect = LightSource::rect(Vec3::Y, Vec3::X, Vec3::Z, 1.0, 1.0, 1000.0, 10.0, [1.0; 3]);
+        assert!((rect.shadow_size(0.03) - 0.5).abs() < 1e-12);
+        let tube = LightSource::tube(Vec3::Y, Vec3::X, 1.2, 0.04, 1000.0, 10.0, [1.0; 3]);
+        assert!((tube.shadow_size(0.03) - 0.3).abs() < 1e-12);
+        let point = LightSource::Point {
+            position: Vec3::Y,
+            lumens: 800.0,
+            range: 10.0,
+            color: [1.0; 3],
+        };
+        assert!((point.shadow_size(0.03) - 0.03).abs() < 1e-12);
     }
 }

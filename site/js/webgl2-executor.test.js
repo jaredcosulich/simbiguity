@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 import {
   CommandBufferError, FRESNEL_LUT_UNIT, FramePacer, GRASS_BEND_UNIT, HEIGHT_UNIT, HdrUnsupportedError, LUT_UNIT, MAGIC, NO_TEXTURE, PASS_PROGRAMS, PASS_SLOTS,
-  PASS_UNITS, PROBE_UNIT, PROGRAMS, PROJECTOR_UNIT, SHADOW_CUBE_UNIT, SHADOW_UNIT, TEXTURE_SLOTS, VOLUME_UNIT,
+  PASS_UNITS, PROBE_UNIT, PROGRAMS, PROJECTOR_UNIT, SHADOW_CUBE_UNIT, SHADOW_UNIT, SKY_IBL_UNIT, TEXTURE_SLOTS, VOLUME_UNIT,
   UNIFORMS, VERSION, decodeCommands, startFrameLoop, WebGL2Executor,
 } from "./webgl2-executor.js";
 
@@ -88,8 +88,8 @@ describe("UNIFORMS", () => {
   // froxel grid and two density boxes, the night-vision stage's parameters,
   // then the indirect light's four: the probe grid's origin, spacing and
   // counts, and the GI settings.
-  it("lists the sixty-five slots in Rust order", () => {
-    assert.equal(UNIFORMS.length, 65);
+  it("lists the seventy-five slots in Rust order", () => {
+    assert.equal(UNIFORMS.length, 75);
     assert.equal(UNIFORMS[31], "u_vision");
     assert.equal(UNIFORMS[32], "u_probeOrigin");
     assert.equal(UNIFORMS[35], "u_gi");
@@ -111,6 +111,12 @@ describe("UNIFORMS", () => {
     assert.equal(UNIFORMS[62], "u_oceanCascade");
     assert.equal(UNIFORMS[63], "u_oceanScale");
     assert.equal(UNIFORMS[64], "u_oceanWater");
+    assert.equal(UNIFORMS[65], "u_skySh0");
+    assert.equal(UNIFORMS[71], "u_skySh6");
+    assert.equal(UNIFORMS[72], "u_skyIblParams");
+    assert.equal(UNIFORMS[73], "u_lightLutParams");
+    assert.equal(UNIFORMS[74], "u_contactShadow");
+    assert.equal(SKY_IBL_UNIT, 3);
     assert.equal(HEIGHT_UNIT, 11);
     assert.equal(GRASS_BEND_UNIT, 11);
     assert.equal(FRESNEL_LUT_UNIT, 14);
@@ -999,6 +1005,48 @@ describe("WebGL2Executor face culling", () => {
       ));
       assert.ok(exec.grassBend);
       assert.ok(binds.some(([u, target, tex]) => u === GRASS_BEND_UNIT && target === "2D" && tex === exec.grassBend.tex));
+    } finally {
+      global.fetch = originalFetch;
+    }
+  });
+
+  // UploadSkyIbl opcode 33 binds onto SKY_IBL_UNIT for SSR, UploadLightLut opcode 34 binds onto LUT_UNIT for PBR, and non-core programs compile lazily on first use.
+  it("uploads sky IBL and light LUT atlases and compiles specialized programs lazily", async () => {
+    const originalFetch = global.fetch;
+    global.fetch = async () => new Response("fake shader text");
+    try {
+      let unit = 0;
+      let nextTex = 1;
+      let programLinks = 0;
+      const binds = [];
+      const noop = () => {};
+      const gl = new Proxy({
+        TEXTURE0: 33984, TEXTURE_2D: "2D",
+        activeTexture: (u) => { unit = u - 33984; },
+        bindTexture: (target, tex) => { binds.push([unit, target, tex]); },
+        createTexture: () => ({ id: nextTex++ }),
+        linkProgram: () => { programLinks += 1; },
+        getShaderParameter: () => true, getProgramParameter: () => true,
+        createShader: () => ({}), createProgram: () => ({}),
+      }, { get: (t, k) => (k in t ? t[k] : noop) });
+      const exec = await WebGL2Executor.create(gl, { floatTargets: true });
+      assert.equal(programLinks, 8);
+      assert.equal(exec.programs[25], null);
+      binds.length = 0;
+      const px = [f(1), f(2), f(3), f(1)];
+      exec.execute(words(
+        [head(33, 6), 1, 1, ...px],
+        [head(34, 6), 1, 1, ...px],
+        [head(3, 1), 15],
+        [head(3, 1), 4],
+        [head(3, 1), 25],
+      ));
+      assert.equal(programLinks, 9);
+      assert.ok(exec.programs[25]);
+      assert.ok(exec.skyIbl);
+      assert.ok(exec.lightLut);
+      assert.ok(binds.some(([u, target, tex]) => u === SKY_IBL_UNIT && target === "2D" && tex === exec.skyIbl.tex));
+      assert.ok(binds.some(([u, target, tex]) => u === LUT_UNIT && target === "2D" && tex === exec.lightLut.tex));
     } finally {
       global.fetch = originalFetch;
     }

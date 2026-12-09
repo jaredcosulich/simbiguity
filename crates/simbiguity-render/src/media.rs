@@ -407,6 +407,20 @@ pub fn light_source_term(
             };
             (to * (1.0 / d), e)
         }
+        LightSource::Area {
+            position,
+            lumens,
+            range,
+            ..
+        } => {
+            let to = position - x;
+            let d2 = to.length_squared().max(1e-8);
+            let d = float::sqrt(d2);
+            (
+                to * (1.0 / d),
+                point_candela(lumens) / d2 * range_window(d, range),
+            )
+        }
     };
     henyey_greenstein(g, l.dot(view_dir)) * e * visible
 }

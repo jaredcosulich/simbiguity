@@ -6,8 +6,9 @@ use alloc::vec::Vec;
 use simbiguity_geometry::{Aabb, Bvh, Ray};
 use simbiguity_math::{float, Vec3};
 
-use crate::brdf::illuminance;
-use crate::scene::{LightSource, Scene, Shading};
+use crate::brdf::illuminance_with_ies;
+use crate::photometry::IesProfile;
+use crate::scene::{LightShape, LightSource, Scene, Shading};
 
 /// Surfaces are hit a little short (metres), so a shadow ray or bounce
 /// starting there does not hit the surface it started on.
@@ -50,6 +51,8 @@ pub struct GiScene {
     bvh: Bvh,
     /// The lamps (direct light, with shadow rays).
     pub lights: Vec<LightSource>,
+    /// Photometric IES profiles referenced by [`LightSource::Area::ies`].
+    pub ies_profiles: Vec<IesProfile>,
     /// Radiance of whatever a ray sees when it escapes (nits).
     pub sky: [f64; 3],
     /// Light assumed to reach surfaces outside every probe grid, lux: the
@@ -65,6 +68,7 @@ impl GiScene {
             boxes,
             bvh,
             lights,
+            ies_profiles: Vec::new(),
             sky: [0.0; 3],
             ambient_lux: 0.0,
         }
@@ -91,6 +95,7 @@ impl GiScene {
             });
         }
         let mut g = GiScene::new(boxes, scene.lights.clone());
+        g.ies_profiles = scene.ies_profiles.clone();
         g.ambient_lux = scene.ambient_lux;
         g
     }
@@ -122,7 +127,7 @@ impl GiScene {
 
     /// Light arriving at `point` (on a surface facing `normal`) straight
     /// from the lamps, lux per channel: each lamp's illuminance
-    /// ([`illuminance`]) times its colour, if a shadow ray reaches it.
+    /// ([`crate::brdf::illuminance`]) times its colour, if a shadow ray reaches it.
     pub fn direct(&self, point: Vec3, normal: Vec3) -> [f64; 3] {
         let mut e = [0.0; 3];
         for l in &self.lights {
@@ -139,7 +144,7 @@ impl GiScene {
     /// anything blocks the way to it.
     pub fn unit_direct(&self, point: Vec3, normal: Vec3, light: &LightSource) -> f64 {
         let from = point + normal * EPSILON;
-        let lux = illuminance(light, from, normal);
+        let lux = illuminance_with_ies(light, from, normal, &self.ies_profiles);
         if lux <= 0.0 {
             return 0.0;
         }
@@ -147,7 +152,8 @@ impl GiScene {
             LightSource::Sun { direction, .. } => (direction.normalize(), 1.0e4),
             LightSource::Point { position, .. }
             | LightSource::Spot { position, .. }
-            | LightSource::Projector { position, .. } => {
+            | LightSource::Projector { position, .. }
+            | LightSource::Area { position, .. } => {
                 let to = position - from;
                 (to.normalize(), to.length() - EPSILON)
             }
@@ -173,9 +179,9 @@ pub fn unit_light(light: &LightSource) -> (LightSource, f64, [f32; 3]) {
         LightSource::Sun { lux, color, .. } | LightSource::Projector { lux, color, .. } => {
             (core::mem::replace(lux, 1.0), *color)
         }
-        LightSource::Point { lumens, color, .. } | LightSource::Spot { lumens, color, .. } => {
-            (core::mem::replace(lumens, 1.0), *color)
-        }
+        LightSource::Point { lumens, color, .. }
+        | LightSource::Spot { lumens, color, .. }
+        | LightSource::Area { lumens, color, .. } => (core::mem::replace(lumens, 1.0), *color),
     };
     (unit, strength, color)
 }
@@ -239,6 +245,52 @@ pub(super) fn light_key(light: &LightSource) -> LightKey {
             blur,
             f64::from(image.0),
         ]),
+        LightSource::Area {
+            position,
+            shape,
+            range,
+            axis,
+            ies,
+            ..
+        } => {
+            let ies_k = ies.map_or(0.0, |id| f64::from(id.0 + 1));
+            match shape {
+                LightShape::Point => put(&[
+                    4.0, position.x, position.y, position.z, range, axis.x, axis.y, axis.z, ies_k,
+                ]),
+                LightShape::Sphere { radius } => put(&[
+                    5.0, position.x, position.y, position.z, range, radius, axis.x, axis.y, axis.z,
+                    ies_k,
+                ]),
+                LightShape::Tube {
+                    axis: t_axis,
+                    length,
+                    radius,
+                } => put(&[
+                    6.0, position.x, position.y, position.z, range, t_axis.x, t_axis.y, t_axis.z,
+                    length, radius, ies_k,
+                ]),
+                LightShape::Rect {
+                    right,
+                    up,
+                    width,
+                    height,
+                } => put(&[
+                    7.0,
+                    position.x,
+                    position.y,
+                    position.z,
+                    range,
+                    right.x,
+                    right.y,
+                    right.z,
+                    crate::ltc::pack_rect_up_angle(right, up),
+                    width,
+                    height,
+                    ies_k,
+                ]),
+            }
+        }
     }
     key
 }
@@ -270,6 +322,7 @@ fn face_normal(b: &Aabb, point: Vec3, dir: Vec3, inside: bool) -> Vec3 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::brdf::illuminance;
     use crate::mesh::Mesh;
     use crate::scene::{Material, TextureId};
     use alloc::vec;

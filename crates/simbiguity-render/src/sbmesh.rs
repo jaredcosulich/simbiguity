@@ -16,8 +16,16 @@ pub use simbiguity_geometry::sbmesh::{
 };
 
 use crate::mesh::Mesh;
+use crate::photometry::{profile_for_gltf_tag, IesProfile};
 use crate::pick::Aabb;
 use crate::scene::Material;
+
+/// Resolves an IES luminaire tag carried by an imported glTF light (e.g.
+/// `"drum-shade"`, `"downlight"`, `"desk-lamp"`, `"bare-bulb"`, or inline
+/// `IESNA` LM-63 data) into an [`IesProfile`].
+pub fn ies_profile_from_gltf_tag(tag: &str) -> Option<IesProfile> {
+    profile_for_gltf_tag(tag)
+}
 
 /// The physically based material factors of one part: the subset of a
 /// glTF `pbrMetallicRoughness` material (plus `KHR_materials_transmission`,
@@ -495,5 +503,14 @@ mod tests {
         assert!(mat.is_transmissive());
         assert!((mat.ior - 1.52).abs() < 1e-6);
         assert!((mat.attenuation_distance - 0.08).abs() < 1e-6);
+    }
+
+    /// `ies_profile_from_gltf_tag` resolves named luminaire tags from imported
+    /// glTF lights and returns `None` for unrecognised tags.
+    #[test]
+    fn ies_profile_from_gltf_tag_resolves_fixture_tags() {
+        assert!(ies_profile_from_gltf_tag("drum-shade").is_some());
+        assert!(ies_profile_from_gltf_tag("downlight").is_some());
+        assert!(ies_profile_from_gltf_tag("unknown-fixture").is_none());
     }
 }

@@ -48,6 +48,12 @@ export const SHADOW_UNIT = 3;
 export const SHADOW_CUBE_UNIT = 7;
 
 /**
+ * The texture unit `ssr.frag` reads the GGX-prefiltered octahedral sky IBL
+ * atlas (`u_skyIbl`) from. Unit 3 is unused during the full-screen SSR pass.
+ */
+export const SKY_IBL_UNIT = 3;
+
+/**
  * The texture unit the volume program samples its 3D density grid
  * (`u_volume`) through. BindVolume binds a volume's 3D texture here.
  */
@@ -143,6 +149,8 @@ export function bindOneProgramSamplers(gl, prog) {
   if (cloudShadow) gl.uniform1i(cloudShadow, CLOUD_SHADOW_UNIT);
   const essLut = gl.getUniformLocation(prog, "u_essLut");
   if (essLut) gl.uniform1i(essLut, LUT_UNIT);
+  const skyIbl = gl.getUniformLocation(prog, "u_skyIbl");
+  if (skyIbl) gl.uniform1i(skyIbl, SKY_IBL_UNIT);
   const fresnelLut = gl.getUniformLocation(prog, "u_fresnelLut");
   if (fresnelLut) gl.uniform1i(fresnelLut, FRESNEL_LUT_UNIT);
 }
@@ -285,6 +293,42 @@ export function uploadProbesAtlas(gl, probes, cmd) {
   const tex = uploadProbeTexture(gl, cmd.width, cmd.height, cmd.texels, same ? probes.tex : null, same);
   gl.activeTexture(gl.TEXTURE0);
   return { tex, width: cmd.width, height: cmd.height };
+}
+
+/** Uploads or refreshes the prefiltered sky IBL octahedral atlas on `SKY_IBL_UNIT`. */
+export function uploadSkyIblAtlas(gl, skyIbl, cmd) {
+  const same = Boolean(skyIbl && skyIbl.width === cmd.width && skyIbl.height === cmd.height);
+  gl.activeTexture(gl.TEXTURE0 + SKY_IBL_UNIT);
+  if (skyIbl && !same) gl.deleteTexture(skyIbl.tex);
+  const tex = uploadProbeTexture(gl, cmd.width, cmd.height, cmd.texels, same ? skyIbl.tex : null, same);
+  gl.activeTexture(gl.TEXTURE0);
+  return { tex, width: cmd.width, height: cmd.height };
+}
+
+/** Binds the uploaded sky IBL atlas onto `SKY_IBL_UNIT` for the SSR pass. */
+export function bindSkyIblAtlas(gl, skyIbl) {
+  if (!skyIbl) return;
+  gl.activeTexture(gl.TEXTURE0 + SKY_IBL_UNIT);
+  gl.bindTexture(gl.TEXTURE_2D, skyIbl.tex);
+  gl.activeTexture(gl.TEXTURE0);
+}
+
+/** Uploads or refreshes the combined LTC + IES lighting LUT on `LUT_UNIT`. */
+export function uploadLightLutAtlas(gl, lightLut, cmd) {
+  const same = Boolean(lightLut && lightLut.width === cmd.width && lightLut.height === cmd.height);
+  gl.activeTexture(gl.TEXTURE0 + LUT_UNIT);
+  if (lightLut && !same) gl.deleteTexture(lightLut.tex);
+  const tex = uploadProbeTexture(gl, cmd.width, cmd.height, cmd.texels, same ? lightLut.tex : null, same);
+  gl.activeTexture(gl.TEXTURE0);
+  return { tex, width: cmd.width, height: cmd.height };
+}
+
+/** Binds the uploaded LTC + IES lighting LUT onto `LUT_UNIT` for PBR programs. */
+export function bindLightLutAtlas(gl, lightLut) {
+  if (!lightLut) return;
+  gl.activeTexture(gl.TEXTURE0 + LUT_UNIT);
+  gl.bindTexture(gl.TEXTURE_2D, lightLut.tex);
+  gl.activeTexture(gl.TEXTURE0);
 }
 
 /** Clears the bound framebuffer and zeros auxiliary scene/GI attachments. */

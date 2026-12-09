@@ -7,10 +7,11 @@ import {
 } from "./command-decode.js";
 import {
   CLOUD_SHADOW_UNIT, GRASS_BEND_UNIT, LUT_UNIT, PASS_SLOTS, PASS_UNITS, PROBE_UNIT, PROJECTOR_UNIT, SHADOW_CUBE_SLOTS, SHADOW_CUBE_UNIT,
-  SHADOW_SLOTS, SHADOW_UNIT, TERRAIN_HEIGHT_UNIT, TEXTURE_SLOTS, VOLUME_UNIT, attachCubeFace, bindCloudShadowTarget,
-  bindGrassBendAtlas, bindOneProgramSamplers, bindPassTexture, bindProgramSamplers, bindShadowTarget, bindTerrainAtlas, bindTexturesSlot,
-  bindUploadedMesh, bindUploadedTexture, bindUploadedVolume, clearBoundTarget, drawFullscreenPass, resetFrameTextures,
-  setLightsUniform, updateUploadedMesh, uploadGrassBendAtlas, uploadProbesAtlas, uploadTerrainAtlas, upsertVolume,
+  SHADOW_SLOTS, SHADOW_UNIT, SKY_IBL_UNIT, TERRAIN_HEIGHT_UNIT, TEXTURE_SLOTS, VOLUME_UNIT, attachCubeFace, bindCloudShadowTarget,
+  bindGrassBendAtlas, bindLightLutAtlas, bindOneProgramSamplers, bindPassTexture, bindProgramSamplers, bindShadowTarget, bindSkyIblAtlas,
+  bindTerrainAtlas, bindTexturesSlot, bindUploadedMesh, bindUploadedTexture, bindUploadedVolume, clearBoundTarget, drawFullscreenPass,
+  resetFrameTextures, setLightsUniform, updateUploadedMesh, uploadGrassBendAtlas, uploadLightLutAtlas, uploadProbesAtlas, uploadSkyIblAtlas,
+  uploadTerrainAtlas, upsertVolume,
 } from "./gl-bindings.js";
 
 function makeGl() {
@@ -334,5 +335,38 @@ describe("bindOneProgramSamplers and terrain atlas", () => {
     assert.deepEqual(log.binds, []);
     bindGrassBendAtlas(gl, resized);
     assert.deepEqual(log.binds, [[GRASS_BEND_UNIT, "2D", resized.tex]]);
+  });
+
+  // Allocates, updates in place, reallocates on resize, and binds the sky IBL and LTC+IES light LUT atlases.
+  it("uploads updates in place reallocates and binds sky IBL and light LUT atlases", () => {
+    const { gl, log } = makeGl();
+    bindOneProgramSamplers(gl, {});
+    assert.equal(log.samplers.u_skyIbl, SKY_IBL_UNIT);
+
+    const sky1 = uploadSkyIblAtlas(gl, null, { width: 4, height: 2, texels: new Float32Array(32) });
+    assert.deepEqual(log.uploads.at(-1), ["image", SKY_IBL_UNIT, 4, 2]);
+    const sky2 = uploadSkyIblAtlas(gl, sky1, { width: 4, height: 2, texels: new Float32Array(32) });
+    assert.equal(sky2.tex, sky1.tex);
+    assert.deepEqual(log.uploads.at(-1), ["sub", SKY_IBL_UNIT, 4, 2]);
+    const sky3 = uploadSkyIblAtlas(gl, sky2, { width: 8, height: 2, texels: new Float32Array(64) });
+    assert.deepEqual(log.deleted, [sky1.tex]);
+    log.binds.length = 0;
+    bindSkyIblAtlas(gl, null);
+    assert.deepEqual(log.binds, []);
+    bindSkyIblAtlas(gl, sky3);
+    assert.deepEqual(log.binds, [[SKY_IBL_UNIT, "2D", sky3.tex]]);
+
+    const lut1 = uploadLightLutAtlas(gl, null, { width: 4, height: 2, texels: new Float32Array(32) });
+    assert.deepEqual(log.uploads.at(-1), ["image", LUT_UNIT, 4, 2]);
+    const lut2 = uploadLightLutAtlas(gl, lut1, { width: 4, height: 2, texels: new Float32Array(32) });
+    assert.equal(lut2.tex, lut1.tex);
+    assert.deepEqual(log.uploads.at(-1), ["sub", LUT_UNIT, 4, 2]);
+    const lut3 = uploadLightLutAtlas(gl, lut2, { width: 4, height: 3, texels: new Float32Array(48) });
+    assert.deepEqual(log.deleted, [sky1.tex, lut1.tex]);
+    log.binds.length = 0;
+    bindLightLutAtlas(gl, null);
+    assert.deepEqual(log.binds, []);
+    bindLightLutAtlas(gl, lut3);
+    assert.deepEqual(log.binds, [[LUT_UNIT, "2D", lut3.tex]]);
   });
 });

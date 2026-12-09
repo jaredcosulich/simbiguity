@@ -2298,6 +2298,17 @@
     "testFile": "crates/simbiguity-plants/src/lib.rs"
   },
   {
+    "description": "Constructs the studio area-lights showcase with a rectangular softbox, IES drum pendant, and glowing linear tube.",
+    "filePath": "crates/simbiguity-render-wasm/src/lighting_scenes.rs",
+    "name": "area_lights_scene",
+    "tags": [
+      "3d-rendering",
+      "area-lights",
+      "photometry"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/lighting_scenes.rs"
+  },
+  {
     "description": "Builds the perimeter border frame mesh around the 2D Vicsek arena.",
     "filePath": "crates/simbiguity-flocks-wasm/src/meshes.rs",
     "name": "arena_border_mesh",
@@ -3528,6 +3539,17 @@
     }
   },
   {
+    "description": "Binds the combined LTC and IES lighting LUT atlas onto LUT_UNIT before PBR mesh draws.",
+    "filePath": "site/js/gl-bindings.js",
+    "name": "bindLightLutAtlas",
+    "tags": [
+      "3d-rendering",
+      "area-lights",
+      "photometry"
+    ],
+    "testFile": "site/js/gl-bindings.test.js"
+  },
+  {
     "description": "Wires mouse look on the view: with pointer lock every move turns, otherwise dragging turns.",
     "filePath": "site/demos/walk/look.js",
     "name": "bindLook",
@@ -3617,6 +3639,16 @@
     "name": "bindShadowTarget",
     "tags": [
       "3d-rendering"
+    ],
+    "testFile": "site/js/gl-bindings.test.js"
+  },
+  {
+    "description": "Binds the uploaded prefiltered sky IBL atlas onto SKY_IBL_UNIT for the screen-space reflection pass.",
+    "filePath": "site/js/gl-bindings.js",
+    "name": "bindSkyIblAtlas",
+    "tags": [
+      "3d-rendering",
+      "sky-ibl"
     ],
     "testFile": "site/js/gl-bindings.test.js"
   },
@@ -4291,6 +4323,17 @@
       "soft-bodies"
     ],
     "testFile": "crates/simbiguity-physics-view/src/softbody.rs"
+  },
+  {
+    "description": "Generates stratified GGX half-vector importance samples, directional albedo, Fresnel moment and tangent spread for LTC fitting.",
+    "filePath": "crates/simbiguity-render/src/ltc.rs",
+    "name": "build_fit_samples",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting",
+      "area-lights"
+    ],
+    "testFile": "crates/simbiguity-render/src/ltc.rs"
   },
   {
     "description": "Assembles the complete 3D garden Scene with ground, dynamic focal and sapling wood rigs, competitors, instanced leaves, and GPU grass layer.",
@@ -7306,6 +7349,17 @@
     "testFile": "crates/simbiguity-physics/src/contacts_tests.rs"
   },
   {
+    "description": "Clips a convex quad in local shading space to the upper hemisphere z >= 0.",
+    "filePath": "crates/simbiguity-render/src/ltc.rs",
+    "name": "clip_quad_to_horizon",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting",
+      "area-lights"
+    ],
+    "testFile": "crates/simbiguity-render/src/ltc.rs"
+  },
+  {
     "description": "The part of segment `p`–`q` inside the convex polygon (Cyrus–Beck).",
     "filePath": "crates/simbiguity-physics/src/contacts.rs",
     "name": "clip_segment",
@@ -8092,6 +8146,17 @@
     "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
   },
   {
+    "description": "CPU reference of the fixed-step screen-space contact-shadow ray march returning direct-light visibility in 0 to 1.",
+    "filePath": "crates/simbiguity-render/src/screen_gi.rs",
+    "name": "contact_shadow_visibility",
+    "tags": [
+      "3d-rendering",
+      "shadows",
+      "indirect-light"
+    ],
+    "testFile": "crates/simbiguity-render/src/screen_gi.rs"
+  },
+  {
     "description": "How strongly a half-sine contact force of duration tau pushes at a frequency, relative to 0 Hz: short contacts pass high modes.",
     "filePath": "crates/simbiguity-audio/src/contact.rs",
     "name": "contact_spectrum",
@@ -8655,6 +8720,17 @@
       "shadows"
     ],
     "testFile": "crates/simbiguity-render/src/shadow.rs"
+  },
+  {
+    "description": "Computes the unit sphere direction and exact gnomonic solid angle d-omega for a cube-map face texel.",
+    "filePath": "crates/simbiguity-render/src/ibl.rs",
+    "name": "cube_texel_direction_and_dw",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting",
+      "sky-ibl"
+    ],
+    "testFile": "crates/simbiguity-render/src/ibl.rs"
   },
   {
     "description": "Marks liquid cells deeper than `cull_limit` as grid-only interior cells with exact zero volume bias: promotes every candidate holding exactly `per_cell` particles and pairs `per_cell - 1` / `per_cell + 1` candidates so the total particle-equivalent volume promoted equals the particles culled, then culls all particles residing inside any interior cell.",
@@ -9876,6 +9952,17 @@
     "testFile": "crates/simbiguity-texture/src/normal.rs"
   },
   {
+    "description": "Emits GPU command-buffer setup to capture six 90-degree cube-map faces around a world position.",
+    "filePath": "crates/simbiguity-render/src/ibl.rs",
+    "name": "encode_cube_capture",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting",
+      "sky-ibl"
+    ],
+    "testFile": "crates/simbiguity-render/src/ibl.rs"
+  },
+  {
     "description": "Compiles a scene seen through an orbit camera into one frame of draw commands: opaque, glass back to front, glow, then instanced particles.",
     "filePath": "crates/simbiguity-render/src/frame.rs",
     "name": "encode_frame",
@@ -10119,6 +10206,16 @@
       "colonisation"
     ],
     "testFile": "crates/simbiguity-plants/src/lib.rs"
+  },
+  {
+    "description": "CPU reference of pbr.frag's normal-biased perspective cube shadow-map PCSS evaluation for verifying zero ceiling shadow acne.",
+    "filePath": "crates/simbiguity-render/src/shadow_pass.rs",
+    "name": "evaluate_point_shadow_factor",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render/src/shadow_pass.rs"
   },
   {
     "description": "Computes flat-sheet liquid water evaporation flux k_m * VPD in m/s.",
@@ -11345,6 +11442,17 @@
     }
   },
   {
+    "description": "Binary-searches a sorted IES angle table returning bracketing indices and linear interpolation fraction.",
+    "filePath": "crates/simbiguity-render/src/photometry.rs",
+    "name": "find_bracket",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting",
+      "photometry"
+    ],
+    "testFile": "crates/simbiguity-render/src/photometry.rs"
+  },
+  {
     "description": "Locates a visible unlit bulb mesh centred on a point light so the pair merges into a SphereLight.",
     "filePath": "crates/simbiguity-render/src/trace/scene.rs",
     "name": "find_bulb_node",
@@ -11488,6 +11596,28 @@
       "chemistry"
     ],
     "testFile": "site/js/chart-canvas.test.js"
+  },
+  {
+    "description": "Computes the weighted Hellinger/L2 distribution error between an LTC candidate matrix and target GGX samples.",
+    "filePath": "crates/simbiguity-render/src/ltc.rs",
+    "name": "fit_error",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting",
+      "area-lights"
+    ],
+    "testFile": "crates/simbiguity-render/src/ltc.rs"
+  },
+  {
+    "description": "Fits one normalized inverse LTC matrix entry plus GGX magnitude and Fresnel moment via deterministic coordinate search.",
+    "filePath": "crates/simbiguity-render/src/ltc.rs",
+    "name": "fit_ltc_entry",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting",
+      "area-lights"
+    ],
+    "testFile": "crates/simbiguity-render/src/ltc.rs"
   },
   {
     "description": "An Arrhenius law with a given activation energy fitted so a fresh reaction reaches a progress after a time at a temperature.",
@@ -13039,6 +13169,17 @@
     "testFile": "crates/simbiguity-physics/src/mechanisms.rs"
   },
   {
+    "description": "Generates isotropic GGX LTC inverse-matrix and amplitude lookup tables directly in Rust.",
+    "filePath": "crates/simbiguity-render/src/ltc.rs",
+    "name": "generate_ltc_tables",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting",
+      "area-lights"
+    ],
+    "testFile": "crates/simbiguity-render/src/ltc.rs"
+  },
+  {
     "description": "Generates ground contacts",
     "filePath": "crates/simbiguity-physics/src/collide.rs",
     "name": "generate_rigid_ground_contacts",
@@ -14534,6 +14675,19 @@
     "testFile": "xtask/src/public_api_tests.rs"
   },
   {
+    "description": "Resolves an IES luminaire tag carried by an imported glTF light into a photometric IesProfile.",
+    "filePath": "crates/simbiguity-render/src/sbmesh.rs",
+    "name": "ies_profile_from_gltf_tag",
+    "tags": [
+      "3d-rendering",
+      "photometry"
+    ],
+    "untestabilityReason": {
+      "justification": "One-line delegating wrapper forwarding directly to photometry::profile_for_gltf_tag, which is unit-tested in photometry.rs.",
+      "kind": "trivial-wrapper"
+    }
+  },
+  {
     "description": "Inverse 2D radix-2 FFT in place over a row-major `width × height` buffer (divides by `width * height`). Both `width` and `height` must be powers of two, and `data.len()` must equal `width * height`.",
     "filePath": "crates/simbiguity-math/src/fft.rs",
     "name": "ifft2d",
@@ -14564,6 +14718,18 @@
       "render"
     ],
     "testFile": "crates/simbiguity-render/src/projector.rs"
+  },
+  {
+    "description": "Computes direct illuminance in lux from any LightSource while applying registered IES photometric intensity profiles.",
+    "filePath": "crates/simbiguity-render/src/brdf.rs",
+    "name": "illuminance_with_ies",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting",
+      "area-lights",
+      "photometry"
+    ],
+    "testFile": "crates/simbiguity-render/src/brdf.rs"
   },
   {
     "description": "Illuminance on the image plane from a scene of luminance L through an aperture of diameter d at distance f: E = L·π·d²/(4f²)·cos⁴θ. 1000 cd/m² through a 2.44 mm hole onto a screen 3 m away gives 5.20e-4 lux.",
@@ -16959,6 +17125,39 @@
       "granular-materials"
     ],
     "testFile": "crates/simbiguity-physics-view/src/granular.rs"
+  },
+  {
+    "description": "Evaluates the linearly transformed cosine probability density for a 4-parameter LTC matrix at a unit direction.",
+    "filePath": "crates/simbiguity-render/src/ltc.rs",
+    "name": "ltc_eval_pdf",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting",
+      "area-lights"
+    ],
+    "testFile": "crates/simbiguity-render/src/ltc.rs"
+  },
+  {
+    "description": "Evaluates GGX specular radiance reflected from a rectangular area light using precomputed LTC tables.",
+    "filePath": "crates/simbiguity-render/src/ltc.rs",
+    "name": "ltc_ggx",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting",
+      "area-lights"
+    ],
+    "testFile": "crates/simbiguity-render/src/ltc.rs"
+  },
+  {
+    "description": "Evaluates exact diffuse irradiance in lux from a rectangular area light via horizon clipping and polygon form factor.",
+    "filePath": "crates/simbiguity-render/src/ltc.rs",
+    "name": "ltc_rect_irradiance",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting",
+      "area-lights"
+    ],
+    "testFile": "crates/simbiguity-render/src/ltc.rs"
   },
   {
     "description": "One-call dense solve of A x = b by LU with partial pivoting.",
@@ -19421,6 +19620,16 @@
     "testFile": "crates/simbiguity-optics/src/error.rs"
   },
   {
+    "description": "Computes normal-offset shadow bias in world metres scaled by shadow texel size and surface grazing slope.",
+    "filePath": "crates/simbiguity-render/src/shadow.rs",
+    "name": "normal_offset_bias",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render/src/shadow.rs"
+  },
+  {
     "description": "Scales an 8-band spectrum so its brightest band is `1.0`, returning all zeros when no positive finite band exists.",
     "filePath": "crates/simbiguity-colour/src/photometry.rs",
     "name": "normalise_bands_to_peak",
@@ -19793,6 +20002,16 @@
     "testFile": "crates/simbiguity-waves-wasm/src/ocean_lighting.rs"
   },
   {
+    "description": "Builds an outdoor PreethamSky cube-map IBL with warm stone ground bounce and solar corona lobe.",
+    "filePath": "crates/simbiguity-render-wasm/src/lighting_scenes.rs",
+    "name": "outdoor_preetham_ibl",
+    "tags": [
+      "3d-rendering",
+      "sky-ibl"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/lighting_scenes.rs"
+  },
+  {
     "description": "Works out the weather and the room for `settings` by running the day from midnight to the chosen hour, five minutes at a time. The sun's height from the sky model drives the weather's temperature, and the weather's cloud dims the sun on the room.",
     "filePath": "crates/simbiguity-render-wasm/src/weather_scene.rs",
     "name": "outdoors",
@@ -19852,6 +20071,17 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-circuits-view-wasm/src/readouts.rs"
+  },
+  {
+    "description": "Packs a rectangle light's unit up vector orthogonal to right into a single scalar angle for compact GPU light upload.",
+    "filePath": "crates/simbiguity-render/src/ltc.rs",
+    "name": "pack_rect_up_angle",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting",
+      "area-lights"
+    ],
+    "testFile": "crates/simbiguity-render/src/ltc.rs"
   },
   {
     "description": "Pads an inclusive liquid box `(lo, hi)` by 1 cell on every active side, clamped to `grid.dims()`, ensuring x and y are at least 2 cells wide so a valid sub-[`Grid`] can be constructed. Returns half-open `(sub_lo, sub_hi)`.",
@@ -22530,6 +22760,17 @@
     "testFile": "crates/simbiguity-sky/src/moon.rs"
   },
   {
+    "description": "Evaluates the exact Baum-Stokes edge integral returning the cosine-weighted solid angle form factor over a clipped convex polygon.",
+    "filePath": "crates/simbiguity-render/src/ltc.rs",
+    "name": "polygon_form_factor",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting",
+      "area-lights"
+    ],
+    "testFile": "crates/simbiguity-render/src/ltc.rs"
+  },
+  {
     "description": "A flat polygon's unit normal by Newell's method; None when it has no area.",
     "filePath": "crates/simbiguity-render/src/cull.rs",
     "name": "polygon_normal",
@@ -22898,6 +23139,17 @@
     }
   },
   {
+    "description": "Prefilters a directional sky radiance callback into a seamless border-wrapped GGX roughness octahedral mip atlas.",
+    "filePath": "crates/simbiguity-render/src/ibl.rs",
+    "name": "prefilter_ggx_octahedral",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting",
+      "sky-ibl"
+    ],
+    "testFile": "crates/simbiguity-render/src/ibl.rs"
+  },
+  {
     "description": "Lever arms, effective masses and remembered impulses for each point.",
     "filePath": "crates/simbiguity-physics/src/impulse.rs",
     "name": "prepare",
@@ -23120,6 +23372,17 @@
       "mechanisms"
     ],
     "testFile": "crates/simbiguity-physics/src/locks.rs"
+  },
+  {
+    "description": "Resolves a glTF luminaire metadata tag or inline IESNA LM-63 text into a photometric IesProfile.",
+    "filePath": "crates/simbiguity-render/src/photometry.rs",
+    "name": "profile_for_gltf_tag",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting",
+      "photometry"
+    ],
+    "testFile": "crates/simbiguity-render/src/photometry.rs"
   },
   {
     "description": "Height of a surface profile at a distance, interpolated linearly between cells and zero past its end.",
@@ -24391,6 +24654,16 @@
     "description": "The receiving surface's distance from the light at an offset across the rays, so soft filtering follows tilted surfaces.",
     "filePath": "crates/simbiguity-render/src/shadow.rs",
     "name": "receiver_depth_at",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render/src/shadow.rs"
+  },
+  {
+    "description": "Computes the exact perspective ray-plane intersection distance for an offset PCF sample on a flat receiver.",
+    "filePath": "crates/simbiguity-render/src/shadow.rs",
+    "name": "receiver_depth_perspective",
     "tags": [
       "3d-rendering",
       "shadows"
@@ -27659,6 +27932,17 @@
     "testFile": "crates/simbiguity-physics/src/ccd_scene_tests.rs"
   },
   {
+    "description": "Projects the Preetham outdoor sky rotated into window-room coordinates into an indoor SkyIbl for directional sky fill.",
+    "filePath": "crates/simbiguity-render-wasm/src/sun_scene.rs",
+    "name": "room_sky_ibl",
+    "tags": [
+      "3d-rendering",
+      "sun-and-sky",
+      "sky-ibl"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/sun_scene.rs"
+  },
+  {
     "description": "Turns the sun's compass bearing and elevation into a direction in room coordinates, with +x out through the window.",
     "filePath": "crates/simbiguity-render-wasm/src/sun_scene.rs",
     "name": "room_toward",
@@ -27929,6 +28213,17 @@
       "colonisation"
     ],
     "testFile": "crates/simbiguity-plants/src/lib.rs"
+  },
+  {
+    "description": "Bilinearly samples a 6-face RGB cube map along a unit direction using the inverse cube-texel projection.",
+    "filePath": "crates/simbiguity-render/src/ibl.rs",
+    "name": "sample_cube_faces",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting",
+      "sky-ibl"
+    ],
+    "testFile": "crates/simbiguity-render/src/ibl.rs"
   },
   {
     "description": "Importance-samples smooth and rough dielectric reflection and refraction using exact Fresnel and Heitz 2016 multiple-scattering microfacets.",
@@ -28642,6 +28937,17 @@
     "testFile": "site/js/flocks-bridge.test.js"
   },
   {
+    "description": "Evaluates the 9 real 2nd-order spherical-harmonic basis functions for a unit direction.",
+    "filePath": "crates/simbiguity-render/src/ibl.rs",
+    "name": "sh_basis",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting",
+      "sky-ibl"
+    ],
+    "testFile": "crates/simbiguity-render/src/ibl.rs"
+  },
+  {
     "description": "Computes the RGB colour of one pixel in the pool view, handling solid walls, narrow-band debug shading, normal depth-tinted water, and tap pipes.",
     "filePath": "crates/simbiguity-fluids-wasm/src/pool.rs",
     "name": "shade_pool_pixel",
@@ -29218,6 +29524,16 @@
       "gltf"
     ],
     "testFile": "xtask/src/import_mesh_tests.rs"
+  },
+  {
+    "description": "Constructs the outdoor polished brass, brushed brass, and matte plaster sphere showcase under Preetham Sky IBL.",
+    "filePath": "crates/simbiguity-render-wasm/src/lighting_scenes.rs",
+    "name": "sky_brass_scene",
+    "tags": [
+      "3d-rendering",
+      "sky-ibl"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/lighting_scenes.rs"
   },
   {
     "description": "Builds the outdoor meadow or airborne in-cloud OrbitCamera positioned at a requested altitude.",
@@ -30209,6 +30525,28 @@
       "continuous-collision"
     ],
     "testFile": "crates/simbiguity-physics/src/ccd_scene_tests.rs"
+  },
+  {
+    "description": "Evaluates exact horizon-clipped diffuse irradiance in lux from a uniform spherical light source.",
+    "filePath": "crates/simbiguity-render/src/brdf.rs",
+    "name": "sphere_light_irradiance",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting",
+      "area-lights"
+    ],
+    "testFile": "crates/simbiguity-render/src/brdf.rs"
+  },
+  {
+    "description": "Computes Karis representative-point specular direction and GGX energy normalization factor for a spherical area light.",
+    "filePath": "crates/simbiguity-render/src/brdf.rs",
+    "name": "sphere_light_representative_point",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting",
+      "area-lights"
+    ],
+    "testFile": "crates/simbiguity-render/src/brdf.rs"
   },
   {
     "description": "Spreads every particle's bump onto a lattice of samples, mirroring particles near a wall so the water does not look thinner there.",
@@ -32924,6 +33262,17 @@
     "testFile": "crates/simbiguity-physics/src/mechanism_tests.rs"
   },
   {
+    "description": "Computes a shading-point-facing ribbon rectangle basis for evaluating a cylindrical tube light via LTC.",
+    "filePath": "crates/simbiguity-render/src/ltc.rs",
+    "name": "tube_ribbon_axes",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting",
+      "area-lights"
+    ],
+    "testFile": "crates/simbiguity-render/src/ltc.rs"
+  },
+  {
     "description": "Luminous efficacy of a bare tungsten filament at `kelvin`, in lumens per watt of total radiated power. Higher than a black body at the same temperature because tungsten emits more strongly in the visible than in the infrared. Returns `0.0` at or below room temperature ([`ROOM_KELVIN`]) or for non-finite temperatures.",
     "filePath": "crates/simbiguity-circuits/src/filament_light.rs",
     "name": "tungsten_efficacy",
@@ -33142,6 +33491,17 @@
     "testFile": "crates/simbiguity-texture/src/image.rs"
   },
   {
+    "description": "Reconstructs a rectangle light's unit up vector from its right axis and packed scalar angle.",
+    "filePath": "crates/simbiguity-render/src/ltc.rs",
+    "name": "unpack_rect_up",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting",
+      "area-lights"
+    ],
+    "testFile": "crates/simbiguity-render/src/ltc.rs"
+  },
+  {
     "description": "Panic-free fallback constructing a default WeatherSim when Climate::default is known valid.",
     "filePath": "crates/simbiguity-snow-wasm/src/presets.rs",
     "name": "unreachable_fallback",
@@ -33325,6 +33685,17 @@
     "testFile": "site/js/gl-ops.test.js"
   },
   {
+    "description": "Uploads or updates in place the combined LTC and IES polar lighting LUT atlas on LUT_UNIT.",
+    "filePath": "site/js/gl-bindings.js",
+    "name": "uploadLightLutAtlas",
+    "tags": [
+      "3d-rendering",
+      "area-lights",
+      "photometry"
+    ],
+    "testFile": "site/js/gl-bindings.test.js"
+  },
+  {
     "description": "Uploads clipmap meshes and optional textures for the active base or terrain view owner when ownership changes.",
     "filePath": "site/demos/landscape/controller.js",
     "name": "uploadMeshesFor",
@@ -33351,6 +33722,16 @@
     "tags": [
       "3d-rendering",
       "indirect-light"
+    ],
+    "testFile": "site/js/gl-bindings.test.js"
+  },
+  {
+    "description": "Uploads or updates in place the half-float prefiltered sky IBL octahedral atlas on SKY_IBL_UNIT.",
+    "filePath": "site/js/gl-bindings.js",
+    "name": "uploadSkyIblAtlas",
+    "tags": [
+      "3d-rendering",
+      "sky-ibl"
     ],
     "testFile": "site/js/gl-bindings.test.js"
   },
@@ -33410,6 +33791,17 @@
     "testFile": "site/js/gl-ops.test.js"
   },
   {
+    "description": "Lazily builds and uploads the combined LTC plus IES polar lighting LUT atlas when a scene uses area lights or IES profiles.",
+    "filePath": "crates/simbiguity-render/src/frame/gi.rs",
+    "name": "upload_light_lut",
+    "tags": [
+      "3d-rendering",
+      "area-lights",
+      "photometry"
+    ],
+    "testFile": "crates/simbiguity-render/src/frame/gi.rs"
+  },
+  {
     "description": "Uploads albedo, ORM, normal and height maps to `s` and returns [`Maps`] with `parallax_scale` enabled.",
     "filePath": "crates/simbiguity-render-wasm/src/aging_scene.rs",
     "name": "upload_maps_with_height",
@@ -33421,6 +33813,16 @@
     "name": "upload_probes",
     "tags": [
       "indirect-light"
+    ],
+    "testFile": "crates/simbiguity-render/src/frame/gi.rs"
+  },
+  {
+    "description": "Uploads a scene's prefiltered GGX sky IBL atlas on version change and skips redundant uploads across frames.",
+    "filePath": "crates/simbiguity-render/src/frame/gi.rs",
+    "name": "upload_sky_ibl",
+    "tags": [
+      "3d-rendering",
+      "sky-ibl"
     ],
     "testFile": "crates/simbiguity-render/src/frame/gi.rs"
   },
@@ -33493,6 +33895,17 @@
       "noise"
     ],
     "testFile": "crates/simbiguity-terrain/tests/acceptance.rs"
+  },
+  {
+    "description": "Computes the base-2 Van der Corput radical inverse for deterministic Hammersley GGX prefiltering samples.",
+    "filePath": "crates/simbiguity-render/src/ibl.rs",
+    "name": "van_der_corput",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting",
+      "sky-ibl"
+    ],
+    "testFile": "crates/simbiguity-render/src/ibl.rs"
   },
   {
     "description": "Computes air vapour-pressure deficit e_s(T) * (1 - RH) in kPa.",

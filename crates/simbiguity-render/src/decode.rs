@@ -346,6 +346,40 @@ fn decode_one(op: u32, p: &[u32], at: usize) -> Result<Command, DecodeError> {
                 texels: p[2..].to_vec(),
             }
         }
+        33 => {
+            let length = DecodeError::BadLength { op, at };
+            let texels = p.len().checked_sub(2).ok_or(length)?;
+            let (width, height) = (p[0], p[1]);
+            if (width as usize)
+                .checked_mul(height as usize)
+                .and_then(|n| n.checked_mul(4))
+                != Some(texels)
+            {
+                return Err(length);
+            }
+            Command::UploadSkyIbl {
+                width,
+                height,
+                texels: p[2..].iter().map(|w| f32::from_bits(*w)).collect(),
+            }
+        }
+        34 => {
+            let length = DecodeError::BadLength { op, at };
+            let texels = p.len().checked_sub(2).ok_or(length)?;
+            let (width, height) = (p[0], p[1]);
+            if (width as usize)
+                .checked_mul(height as usize)
+                .and_then(|n| n.checked_mul(4))
+                != Some(texels)
+            {
+                return Err(length);
+            }
+            Command::UploadLightLut {
+                width,
+                height,
+                texels: p[2..].iter().map(|w| f32::from_bits(*w)).collect(),
+            }
+        }
         _ => return Err(DecodeError::UnknownOp { op, at }),
     })
 }
@@ -450,6 +484,16 @@ fn uniform(v: u32) -> Option<Uniform> {
         OceanCascade,
         OceanScale,
         OceanWater,
+        SkySh0,
+        SkySh1,
+        SkySh2,
+        SkySh3,
+        SkySh4,
+        SkySh5,
+        SkySh6,
+        SkyIblParams,
+        LightLutParams,
+        ContactShadow,
     ]
     .get(v as usize)
     .copied()
@@ -1012,8 +1056,18 @@ mod tests {
         assert_eq!(uniform(62), Some(Uniform::OceanCascade));
         assert_eq!(uniform(63), Some(Uniform::OceanScale));
         assert_eq!(uniform(64), Some(Uniform::OceanWater));
-        assert_eq!(uniform(65), None);
-        assert_eq!(Uniform::COUNT, 65);
+        assert_eq!(uniform(65), Some(Uniform::SkySh0));
+        assert_eq!(uniform(66), Some(Uniform::SkySh1));
+        assert_eq!(uniform(67), Some(Uniform::SkySh2));
+        assert_eq!(uniform(68), Some(Uniform::SkySh3));
+        assert_eq!(uniform(69), Some(Uniform::SkySh4));
+        assert_eq!(uniform(70), Some(Uniform::SkySh5));
+        assert_eq!(uniform(71), Some(Uniform::SkySh6));
+        assert_eq!(uniform(72), Some(Uniform::SkyIblParams));
+        assert_eq!(uniform(73), Some(Uniform::LightLutParams));
+        assert_eq!(uniform(74), Some(Uniform::ContactShadow));
+        assert_eq!(uniform(75), None);
+        assert_eq!(Uniform::COUNT, 75);
     }
 
     /// BindFresnelLut (opcode 27) carries one texture id word and rejects
@@ -1255,5 +1309,46 @@ mod tests {
             CommandBuffer::decode(&[MAGIC, VERSION, header(32, 5), 2, 2, 1, 2, 3]),
             Err(DecodeError::BadLength { op: 32, at: 2 })
         );
+    }
+
+    /// `UploadSkyIbl` (opcode 33), `UploadLightLut` (opcode 34), and the sky
+    /// IBL / lighting LUT / contact-shadow uniform slots round-trip through
+    /// the command buffer and reject malformed payload lengths.
+    #[test]
+    fn upload_sky_ibl_and_light_lut_round_trip_and_validate_lengths() {
+        let cmds = vec![
+            Command::UploadSkyIbl {
+                width: 2,
+                height: 1,
+                texels: vec![1.0, 2.0, 3.0, 1.0, 4.0, 5.0, 6.0, 1.0],
+            },
+            Command::UploadLightLut {
+                width: 1,
+                height: 2,
+                texels: vec![0.5, 0.25, 0.75, 1.0, 1.0, 0.0, 0.0, 1.0],
+            },
+            Command::SetUniformVec4(Uniform::SkySh0, [0.1, 0.2, 0.3, 0.4]),
+            Command::SetUniformVec4(Uniform::SkySh6, [0.5, 0.6, 0.7, 1.0]),
+            Command::SetUniformVec4(Uniform::SkyIblParams, [5.0, 32.0, 34.0, 1.0]),
+            Command::SetUniformVec4(Uniform::LightLutParams, [16.0, 18.0, 2.0, 1.0]),
+            Command::SetUniformVec4(Uniform::ContactShadow, [0.25, 0.06, 0.85, 1.0]),
+        ];
+        let mut buf = CommandBuffer::new();
+        for c in &cmds {
+            buf.push(c);
+        }
+        assert_eq!(CommandBuffer::decode(buf.words()), Ok(cmds));
+
+        let header = |op: u32, n: u32| op | (n << 8);
+        for op in [33u32, 34u32] {
+            assert_eq!(
+                CommandBuffer::decode(&[MAGIC, VERSION, header(op, 1), 2]),
+                Err(DecodeError::BadLength { op, at: 2 })
+            );
+            assert_eq!(
+                CommandBuffer::decode(&[MAGIC, VERSION, header(op, 5), 2, 1, 0, 0, 0]),
+                Err(DecodeError::BadLength { op, at: 2 })
+            );
+        }
     }
 }

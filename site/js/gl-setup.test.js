@@ -173,6 +173,24 @@ describe("createTarget", () => {
     assert.throws(() => createTarget(gl, 8, 8, TARGET_GI_SCENE), /is incomplete/);
     assert.equal(calls.filter((c) => c[0] === "deleteTexture").length, 5);
   });
+
+  // Once a target format passes checkFramebufferStatus on a GL context,
+  // subsequent targets of the same format skip the synchronous stall while
+  // different formats are still checked once.
+  it("caches verified framebuffer formats per GL context", () => {
+    let statusChecks = 0;
+    const { gl } = fakeGl();
+    const origCheck = gl.checkFramebufferStatus;
+    gl.checkFramebufferStatus = (target) => {
+      statusChecks += 1;
+      return origCheck(target);
+    };
+    createTarget(gl, 64, 64, TARGET_COLOR);
+    createTarget(gl, 32, 32, TARGET_COLOR);
+    assert.equal(statusChecks, 1);
+    createTarget(gl, 64, 64, TARGET_SCENE);
+    assert.equal(statusChecks, 2);
+  });
 });
 
 describe("colorImages", () => {

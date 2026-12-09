@@ -354,11 +354,42 @@ pub enum Uniform {
     OceanScale = 63,
     /// `vec4 u_oceanWater`: `rgb` = Beer–Lambert water body colour, `a` = water depth (m).
     OceanWater = 64,
+    /// `vec4 u_skySh0`: Sloan SH irradiance polynomial row 0 (`shAr`).
+    SkySh0 = 65,
+    /// `vec4 u_skySh1`: Sloan SH irradiance polynomial row 1 (`shAg`).
+    SkySh1 = 66,
+    /// `vec4 u_skySh2`: Sloan SH irradiance polynomial row 2 (`shAb`).
+    SkySh2 = 67,
+    /// `vec4 u_skySh3`: Sloan SH irradiance polynomial row 3 (`shBr`).
+    SkySh3 = 68,
+    /// `vec4 u_skySh4`: Sloan SH irradiance polynomial row 4 (`shBg`).
+    SkySh4 = 69,
+    /// `vec4 u_skySh5`: Sloan SH irradiance polynomial row 5 (`shBb`).
+    SkySh5 = 70,
+    /// `vec4 u_skySh6`: Sloan SH irradiance polynomial row 6 (`shC.rgb`, `active` in `w`).
+    SkySh6 = 71,
+    /// `vec4 u_skyIblParams`: `[mip_count, tile_inner, tile_size, outdoor_flag]`.
+    SkyIblParams = 72,
+    /// `vec4 u_lightLutParams`: `[ltc_size, total_height, ies_rows, active_flag]`.
+    LightLutParams = 73,
+    /// `vec4 u_contactShadow`: `[distance_m, thickness_m, strength, active_flag]`.
+    ContactShadow = 74,
 }
 
 impl Uniform {
     /// Number of slots.
-    pub const COUNT: u32 = 65;
+    pub const COUNT: u32 = 75;
+
+    /// The seven spherical-harmonic sky-IBL uniform slots in [`crate::Sh9::pack_uniforms`] order.
+    pub const SKY_SH: [Uniform; 7] = [
+        Uniform::SkySh0,
+        Uniform::SkySh1,
+        Uniform::SkySh2,
+        Uniform::SkySh3,
+        Uniform::SkySh4,
+        Uniform::SkySh5,
+        Uniform::SkySh6,
+    ];
 
     /// The aerial-perspective uniform slots, in [`crate::media::Atmosphere::uniforms`]
     /// order.
@@ -663,6 +694,26 @@ pub enum Command {
         /// `width · height` packed RGBA8 words.
         texels: Vec<u32>,
     },
+    /// Uploads the GGX-prefiltered octahedral sky IBL roughness mip strip
+    /// (`width × height` RGBA float texels, stored as RGBA16F on `u_skyIbl`).
+    UploadSkyIbl {
+        /// Texels across (`mip_count * tile_size`).
+        width: u32,
+        /// Texels down (`tile_size`).
+        height: u32,
+        /// `width · height · 4` floats.
+        texels: Vec<f32>,
+    },
+    /// Uploads the combined LTC + IES lighting lookup atlas (`width × height`
+    /// RGBA float texels, stored as RGBA16F on `u_lightLut`).
+    UploadLightLut {
+        /// Texels across (`2 * LTC_TABLE_SIZE`).
+        width: u32,
+        /// Texels down (`LTC_TABLE_SIZE + ies_profile_count`).
+        height: u32,
+        /// `width · height · 4` floats.
+        texels: Vec<f32>,
+    },
 }
 
 /// A frame's commands, encoded. Decoding lives in [`crate::decode`].
@@ -861,6 +912,24 @@ impl CommandBuffer {
                 w.extend_from_slice(texels);
                 32
             }
+            Command::UploadSkyIbl {
+                width,
+                height,
+                texels,
+            } => {
+                w.extend([*width, *height]);
+                w.extend(texels.iter().map(|f| f.to_bits()));
+                33
+            }
+            Command::UploadLightLut {
+                width,
+                height,
+                texels,
+            } => {
+                w.extend([*width, *height]);
+                w.extend(texels.iter().map(|f| f.to_bits()));
+                34
+            }
         };
         let payload = (w.len() - header - 1) as u32;
         w[header] = op | (payload << 8);
@@ -934,6 +1003,30 @@ impl CommandBuffer {
         w.extend_from_slice(texels);
         let payload = (w.len() - header - 1) as u32;
         w[header] = 32 | (payload << 8);
+    }
+
+    /// Appends a [`Command::UploadSkyIbl`] command directly from a float slice.
+    pub fn push_upload_sky_ibl(&mut self, width: u32, height: u32, texels: &[f32]) {
+        let w = &mut self.words;
+        let header = w.len();
+        w.reserve(3 + texels.len());
+        w.push(0);
+        w.extend([width, height]);
+        w.extend(texels.iter().map(|f| f.to_bits()));
+        let payload = (w.len() - header - 1) as u32;
+        w[header] = 33 | (payload << 8);
+    }
+
+    /// Appends a [`Command::UploadLightLut`] command directly from a float slice.
+    pub fn push_upload_light_lut(&mut self, width: u32, height: u32, texels: &[f32]) {
+        let w = &mut self.words;
+        let header = w.len();
+        w.reserve(3 + texels.len());
+        w.push(0);
+        w.extend([width, height]);
+        w.extend(texels.iter().map(|f| f.to_bits()));
+        let payload = (w.len() - header - 1) as u32;
+        w[header] = 34 | (payload << 8);
     }
 
     /// Appends a SetLights command directly from an iterator of packed
@@ -1027,14 +1120,24 @@ mod tests {
     }
 
     /// clear drops every command but keeps the header, and Default equals
-    /// new. Uniform::COUNT is one past the last slot (`u_oceanWater`, 64).
+    /// new. Uniform::COUNT is one past the last slot (`u_contactShadow`, 74).
     #[test]
     fn clear_keeps_only_the_header() {
         let mut b = CommandBuffer::default();
         b.push(&Command::BindMesh(1));
         b.clear();
         assert_eq!(b, CommandBuffer::new());
-        assert_eq!(Uniform::COUNT, Uniform::OceanWater as u32 + 1);
+        assert_eq!(Uniform::COUNT, Uniform::ContactShadow as u32 + 1);
+        assert_eq!(
+            Uniform::ContactShadow as u32,
+            Uniform::LightLutParams as u32 + 1
+        );
+        assert_eq!(
+            Uniform::LightLutParams as u32,
+            Uniform::SkyIblParams as u32 + 1
+        );
+        assert_eq!(Uniform::SkyIblParams as u32, Uniform::SkySh6 as u32 + 1);
+        assert_eq!(Uniform::SkySh0 as u32, Uniform::OceanWater as u32 + 1);
         assert_eq!(Uniform::OceanWater as u32, Uniform::OceanScale as u32 + 1);
         assert_eq!(Uniform::OceanScale as u32, Uniform::OceanCascade as u32 + 1);
         assert_eq!(Uniform::OceanCascade as u32, Uniform::Snow as u32 + 1);
@@ -1158,6 +1261,35 @@ mod tests {
         });
         assert_eq!(streamed.words(), built.words());
         assert_eq!(streamed.words()[2], 32 | (5 << 8));
+    }
+
+    /// `push_upload_sky_ibl` and `push_upload_light_lut` stream float slices
+    /// without cloning, writing the exact words of `Command::UploadSkyIbl`
+    /// (opcode 33) and `Command::UploadLightLut` (opcode 34).
+    #[test]
+    fn push_upload_sky_ibl_and_light_lut_match_enum() {
+        let texels = [0.25f32, 0.5, 1.0, 1.0, 0.1, 0.2, 0.3, 1.0];
+        let mut s_ibl = CommandBuffer::new();
+        s_ibl.push_upload_sky_ibl(2, 1, &texels);
+        let mut b_ibl = CommandBuffer::new();
+        b_ibl.push(&Command::UploadSkyIbl {
+            width: 2,
+            height: 1,
+            texels: texels.to_vec(),
+        });
+        assert_eq!(s_ibl.words(), b_ibl.words());
+        assert_eq!(s_ibl.words()[2], 33 | (10 << 8));
+
+        let mut s_lut = CommandBuffer::new();
+        s_lut.push_upload_light_lut(2, 1, &texels);
+        let mut b_lut = CommandBuffer::new();
+        b_lut.push(&Command::UploadLightLut {
+            width: 2,
+            height: 1,
+            texels: texels.to_vec(),
+        });
+        assert_eq!(s_lut.words(), b_lut.words());
+        assert_eq!(s_lut.words()[2], 34 | (10 << 8));
     }
 
     /// Ambient occlusion and reflections are drawn over the whole screen,

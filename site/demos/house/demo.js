@@ -137,12 +137,16 @@ async function main() {
     draw();
   });
 
-  new ResizeObserver(() => draw()).observe(canvas);
-  window.addEventListener("hashchange", () => { state = stateFromHash(location.hash); apply(); draw(); });
-
   apply();
   draw();
   document.body.dataset.ready = "true";
+
+  new ResizeObserver(() => {
+    const dpr = window.devicePixelRatio * pacer.scale;
+    const [w, h] = canvasSize(canvas.clientWidth, canvas.clientHeight, dpr);
+    if (canvas.width !== w || canvas.height !== h) draw();
+  }).observe(canvas);
+  window.addEventListener("hashchange", () => { state = stateFromHash(location.hash); apply(); draw(); });
 }
 
 boot(main);

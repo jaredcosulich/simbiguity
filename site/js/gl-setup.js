@@ -6,6 +6,8 @@
 
 import { TARGET_GI_SCENE, TARGET_SCENE, TARGET_SHADOW, TARGET_SHADOW_CUBE, UNIFORMS } from "./command-decode.js";
 
+const checkedTargetFormats = new WeakMap();
+
 /**
  * Uploads the irradiance probes' atlas (an UploadProbes command) as a
  * half-float RGBA texture, bilinearly filtered: into `tex` when it already
@@ -193,11 +195,17 @@ export function createTarget(gl, width, height, format) {
     gl.drawBuffers(Array.from({ length: images }, (_, k) => gl.COLOR_ATTACHMENT0 + k));
     t = { fbo, textures, depth: null, width, height, format, cube: false };
   }
-  const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+  let checked = checkedTargetFormats.get(gl);
+  if (!checked) {
+    checked = new Set();
+    checkedTargetFormats.set(gl, checked);
+  }
+  const status = checked.has(format) ? gl.FRAMEBUFFER_COMPLETE : gl.checkFramebufferStatus(gl.FRAMEBUFFER);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   if (status !== gl.FRAMEBUFFER_COMPLETE) {
     deleteTarget(gl, t);
     throw new Error(`render target ${width}×${height} is incomplete (status 0x${status.toString(16)})`);
   }
+  checked.add(format);
   return t;
 }

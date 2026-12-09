@@ -22,9 +22,9 @@ use crate::eye::{AutoExposure, LuminanceHistogram};
 use crate::frame::gi::ensure_auto_probes;
 use crate::pipeline::{HdrPipeline, Post, Tone};
 use crate::portals::Level;
-use crate::scene::{LightSource, Scene};
+use crate::scene::Scene;
 use crate::screen_gi::ScreenGi;
-use crate::shadow::{Shadow, SUN_ANGULAR_RADIUS};
+use crate::shadow::Shadow;
 use crate::shadow_pass::ShadowBudget;
 use crate::taa::RenderScaleGovernor;
 
@@ -45,6 +45,8 @@ pub struct LookFlags {
     pub ao: bool,
     /// Screen-space reflections (SSR).
     pub reflections: bool,
+    /// Short screen-space ray-marched contact shadows grounding objects.
+    pub contact_shadows: bool,
     /// Temporal anti-aliasing (TAA) and upsampling.
     pub taa: bool,
     /// Energy-preserving dual-filter lens bloom.
@@ -64,6 +66,7 @@ impl LookFlags {
         probes: true,
         ao: true,
         reflections: true,
+        contact_shadows: true,
         taa: true,
         bloom: true,
         filmic: true,
@@ -77,6 +80,7 @@ impl LookFlags {
         probes: false,
         ao: false,
         reflections: false,
+        contact_shadows: false,
         taa: false,
         bloom: false,
         filmic: false,
@@ -126,6 +130,17 @@ impl LookFlags {
     /// Returns a copy with screen-space reflections switched off.
     pub const fn without_reflections(self) -> LookFlags {
         self.with_reflections(false)
+    }
+
+    /// Returns a copy with screen-space contact shadows set to `on`.
+    pub const fn with_contact_shadows(mut self, on: bool) -> LookFlags {
+        self.contact_shadows = on;
+        self
+    }
+
+    /// Returns a copy with screen-space contact shadows switched off.
+    pub const fn without_contact_shadows(self) -> LookFlags {
+        self.with_contact_shadows(false)
     }
 
     /// Returns a copy with temporal anti-aliasing set to `on`.
@@ -244,6 +259,7 @@ impl Look {
         let mut screen_gi = ScreenGi::on();
         screen_gi.ao = flags.ao;
         screen_gi.reflections = flags.reflections;
+        screen_gi.contact_shadows = flags.contact_shadows;
 
         Look {
             flags,
@@ -325,8 +341,10 @@ impl Look {
         scene.screen_gi = ScreenGi {
             ao: self.flags.ao && self.screen_gi.ao,
             reflections: self.flags.reflections && self.screen_gi.reflections,
+            contact_shadows: self.flags.contact_shadows && self.screen_gi.contact_shadows,
             ao_radius: self.screen_gi.ao_radius,
             reflection_distance: self.screen_gi.reflection_distance,
+            contact_shadow_distance: self.screen_gi.contact_shadow_distance,
         };
 
         if self.flags.shadows {
@@ -334,19 +352,17 @@ impl Look {
                 if scene.shadows.iter().any(|sh| sh.light == idx) {
                     continue;
                 }
-                let size = match *light {
-                    LightSource::Sun { .. } => SUN_ANGULAR_RADIUS,
-                    _ => self.shadow_size,
-                };
+                let size = light.shadow_size(self.shadow_size);
                 scene.shadows.push(Shadow { light: idx, size });
             }
         } else {
             scene.shadows.clear();
         }
 
-        if self.flags.probes {
+        let outdoor_sky = scene.sky_ibl.as_ref().is_some_and(|ibl| ibl.outdoor);
+        if self.flags.probes && !outdoor_sky {
             ensure_auto_probes(scene, level);
-        } else {
+        } else if !self.flags.probes {
             scene.probes = None;
         }
 
@@ -396,7 +412,8 @@ impl Look {
 mod tests {
     use super::*;
     use crate::mesh::Mesh;
-    use crate::scene::Material;
+    use crate::scene::{LightSource, Material};
+    use crate::shadow::SUN_ANGULAR_RADIUS;
     use simbiguity_math::Mat4;
 
     fn sample_scene() -> Scene {
@@ -540,19 +557,27 @@ mod tests {
         let off = LookFlags::ALL
             .without_shadows()
             .without_ao()
+            .without_contact_shadows()
             .without_taa()
             .without_filmic();
-        assert!(!off.shadows && !off.ao && !off.taa && !off.filmic);
+        assert!(!off.shadows && !off.ao && !off.contact_shadows && !off.taa && !off.filmic);
 
         let on = LookFlags::NONE
             .with_shadows(true)
             .with_ao(true)
             .with_reflections(true)
+            .with_contact_shadows(true)
             .with_bloom(true)
             .with_filmic(true)
             .with_dynamic_resolution(true);
         assert!(
-            on.shadows && on.ao && on.reflections && on.bloom && on.filmic && on.dynamic_resolution
+            on.shadows
+                && on.ao
+                && on.reflections
+                && on.contact_shadows
+                && on.bloom
+                && on.filmic
+                && on.dynamic_resolution
         );
 
         let mut lvl = Level::new();

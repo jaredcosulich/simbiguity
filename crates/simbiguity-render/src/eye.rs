@@ -272,7 +272,8 @@ impl LuminanceHistogram {
                         crate::scene::LightSource::Sun { color, .. }
                         | crate::scene::LightSource::Point { color, .. }
                         | crate::scene::LightSource::Spot { color, .. }
-                        | crate::scene::LightSource::Projector { color, .. } => color,
+                        | crate::scene::LightSource::Projector { color, .. }
+                        | crate::scene::LightSource::Area { color, .. } => color,
                     };
                     irr[0] += e * f64::from(c[0]);
                     irr[1] += e * f64::from(c[1]);

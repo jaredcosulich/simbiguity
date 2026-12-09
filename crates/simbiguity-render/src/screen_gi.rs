@@ -25,6 +25,12 @@
 
 use simbiguity_math::float;
 
+/// Default world-space reach (metres) of screen-space contact shadows.
+pub const DEFAULT_CONTACT_SHADOW_DISTANCE: f64 = 0.25;
+
+/// Fixed step count of the screen-space contact-shadow ray march.
+pub const CONTACT_SHADOW_STEPS: usize = 8;
+
 /// Which screen-space passes a frame runs, and their reach.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ScreenGi {
@@ -32,38 +38,85 @@ pub struct ScreenGi {
     pub ao: bool,
     /// Screen-space reflections.
     pub reflections: bool,
+    /// Short screen-space ray-marched contact shadows toward shadow-casting lights.
+    pub contact_shadows: bool,
     /// How far (metres) the occlusion search reaches around each pixel.
     pub ao_radius: f64,
     /// How far (metres) a reflected ray marches.
     pub reflection_distance: f64,
+    /// How far (metres) a contact-shadow ray marches toward each light.
+    pub contact_shadow_distance: f64,
 }
 
 impl Default for ScreenGi {
-    /// Both off: a frame with no screen-space passes pays nothing.
+    /// All off: a frame with no screen-space passes pays nothing.
     fn default() -> ScreenGi {
         ScreenGi {
             ao: false,
             reflections: false,
+            contact_shadows: false,
             ao_radius: 0.6,
             reflection_distance: 8.0,
+            contact_shadow_distance: DEFAULT_CONTACT_SHADOW_DISTANCE,
         }
     }
 }
 
 impl ScreenGi {
-    /// Both passes on, with the default reach.
+    /// All screen-space passes on, with the default reach.
     pub fn on() -> ScreenGi {
         ScreenGi {
             ao: true,
             reflections: true,
+            contact_shadows: true,
             ..ScreenGi::default()
         }
     }
 
-    /// Whether either pass runs.
+    /// Whether any screen-space pass runs.
     pub fn active(&self) -> bool {
-        self.ao || self.reflections
+        self.ao || self.reflections || self.contact_shadows
     }
+
+    /// Packs `u_contactShadow`: `[distance_m, thickness_m, strength, active]`.
+    pub fn contact_shadow_uniform(&self) -> [f32; 4] {
+        [
+            self.contact_shadow_distance.max(0.02) as f32,
+            0.06,
+            0.85,
+            if self.contact_shadows { 1.0 } else { 0.0 },
+        ]
+    }
+}
+
+/// CPU reference of the fixed-step screen-space contact-shadow ray march
+/// (`ssr.frag`): marches `steps` points along `dir` up to `max_dist` metres
+/// and calls `behind_depth(t)` which returns `Some(behind_m)` when the ray at
+/// distance `t` lies `behind_m` metres behind the scene depth buffer.
+///
+/// Returns direct-light visibility in `[0, 1]` (`0` = occluded right at
+/// contact, `1` = unoccluded), fading smoothly near the end of the march.
+pub fn contact_shadow_visibility(
+    max_dist: f64,
+    thickness: f64,
+    steps: usize,
+    behind_depth: impl Fn(f64) -> Option<f64>,
+) -> f64 {
+    let n = steps.max(1);
+    let dist = max_dist.max(1e-4);
+    let thick = thickness.max(1e-4);
+    for i in 1..=n {
+        let frac = i as f64 / n as f64;
+        let t = dist * frac;
+        if let Some(behind) = behind_depth(t) {
+            if behind > 0.004 && behind < thick + 0.15 * t {
+                // Smooth fade out toward the far end of the short march.
+                let edge = ((1.0 - frac) / 0.3).clamp(0.0, 1.0);
+                return (1.0 - edge).clamp(0.0, 1.0);
+            }
+        }
+    }
+    1.0
 }
 
 /// The open arc of one GTAO slice.
@@ -263,5 +316,29 @@ mod tests {
         let (grazing_spec, grazing_fc) = env_brdf_clearcoat([0.5; 3], 0.5, 0.05, 1.0, 0.1);
         assert!(grazing_fc > coated_fc);
         assert!(grazing_spec.iter().all(|x| (0.0..=1.0).contains(x)));
+    }
+
+    /// Screen-space contact shadows return `1.0` when unoccluded or beyond
+    /// thickness, darken toward `0.0` for close occluders, and fade smoothly
+    /// near the end of the march; `contact_shadow_uniform` packs active flag.
+    #[test]
+    fn contact_shadow_visibility_grounds_contacts_and_fades_at_reach() {
+        assert_eq!(contact_shadow_visibility(0.25, 0.06, 8, |_| None), 1.0);
+        // Immediate contact hit near the start of the march blocks light fully.
+        let near_hit =
+            contact_shadow_visibility(0.25, 0.06, 8, |t| if t > 0.02 { Some(0.02) } else { None });
+        assert_eq!(near_hit, 0.0);
+        // Background surface far behind the ray exceeds thickness -> no false shadow.
+        let far_bg = contact_shadow_visibility(0.25, 0.06, 8, |_| Some(0.8));
+        assert_eq!(far_bg, 1.0);
+        // Hit right at the end of the march fades out smoothly (no hard cutoff).
+        let end_hit =
+            contact_shadow_visibility(0.25, 0.06, 8, |t| if t >= 0.24 { Some(0.02) } else { None });
+        assert!(end_hit > 0.5 && end_hit <= 1.0, "end_hit={end_hit}");
+
+        assert_eq!(ScreenGi::default().contact_shadow_uniform()[3], 0.0);
+        let u = ScreenGi::on().contact_shadow_uniform();
+        assert_eq!(u[3], 1.0);
+        assert!(u[0] > 0.0 && u[1] > 0.0 && u[2] > 0.0);
     }
 }

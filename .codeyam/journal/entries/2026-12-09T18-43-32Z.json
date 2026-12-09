@@ -1,0 +1,314 @@
+{
+  "timestamp": "2026-12-09T18:43:32Z",
+  "title": "Lights that behave like real lamps and windows: area lights, lampshades, sky lighting and contact shadows",
+  "feature": "Lights that behave like real lamps and windows: area lights, lampshades, sky lighting and contact shadows",
+  "type": "feature",
+  "userRequest": "## Summary\n\nThe house screenshot shows the third reason demos look fake. Each room's 800-lumen lamp is an infinitely small point a few centimetres from the ceiling, so the ceiling above it burns to a hard white disc, every shadow edge is equally sharp whatever the distance, and objects such as the walk demo's crates and the material library's spheres seem to float because nothing darkens where they touch the floor. Outdoors, the sky lights everything only through a flat ambient number (`u_ambient` in `site/js/shaders/pbr.frag`), so a shiny object reflects nothing. This plan makes light behave like real light sources. **Area lights** (sphere, tube and rectangle) give soft falloff and highlights the right shape. **Lamp fixtures** shade bulbs and shape their light with photometric (IES) profiles. **Windows** become rectangle lights fed by the sky engine. **Image-based lighting** from the sky gives every surface the right ambient colour and real reflections. **Contact shadows** ground objects where they touch, and the banded shadow acne visible on the foyer ceiling is fixed.\n\n## Key Decisions\n\n- **Linearly transformed cosines** (Heitz, Dupuy, Hill & Neubelt 2016) for rectangle and tube lights: exact for diffuse and accurate for GGX specular, with two small tables generated in Rust (no hand-copied data). Sphere lights use Karis 2013's representative point with energy normalisation. Every lamp keeps its lumens, so brightness stays in real units.\n- **Soft shadows sized by the emitter**: penumbra width follows the light's physical size through the existing PCSS-style soft shadows. A big window gives soft shadows, and a bare filament gives crisp ones.\n- **Fixtures and IES profiles**: a lampshade is a translucent emitter plus a shaped distribution. Generic cited profiles (bare bulb, drum shade, downlight, desk-lamp reflector) are stored as data in render. glTF imports with an IES-tagged light pick them up.\n- **Sky IBL from the sky engine**: the bridge renders the Preetham/atmosphere sky into a small cube map. Rust prefilters it into spherical-harmonic diffuse and a few GGX-roughness mip levels (split-sum, matching the existing `env_brdf`). Indoors, the probes provide the ambient, and the IBL enters through windows.\n- **Contact shadows**: a short screen-space ray march toward each shadow-casting light, fixed step count, enabled in the realistic look. Shadow acne is fixed by normal-offset bias scaled by texel size, with a regression test on the foyer view.\n\n## Implementation\n\n### 1. Area lights\n\n**File**: `crates/simbiguity-render/src/brdf.rs`\n\n`ltc_rect_irradiance`, `ltc_ggx` and `sphere_light_representative_point`, with LTC tables generated in a new `crates/simbiguity-render/src/ltc.rs`. `LightSource` in `crates/simbiguity-render/src/scene.rs` gains a `shape` (point, sphere r, tube, rect w×h). The shader port goes in `site/js/shaders/pbr.frag`.\n\n### 2. Fixtures and IES\n\n**New file**: `crates/simbiguity-render/src/photometry.rs`\n\nAn IES LM-63 parser (text, no deps), generic profiles, and candela lookup by angle. The house lamps become shaded fixtures.\n\n### 3. Sky IBL\n\n**New file**: `crates/simbiguity-render/src/ibl.rs`\n\nCube-map capture commands, SH projection and GGX prefiltering. Fed from the sky in `crates/simbiguity-render-wasm/src/sun_scene.rs` and used by the realistic look.\n\n### 4. Contact shadows and acne fix\n\n**Files**: `crates/simbiguity-render/src/shadow_pass.rs`, `site/js/shaders/pbr.frag`\n\n## Reused existing code\n\n- `illuminance`, `point_candela`, `spot_candela` and `env_brdf` from `crates/simbiguity-render/src/brdf.rs` and `crates/simbiguity-render/src/screen_gi.rs`\n- soft shadows in `crates/simbiguity-render/src/shadow.rs`\n- `sunlight` from `crates/simbiguity-sky/src/atmosphere.rs`, and the sky colour in `crates/simbiguity-sky/src/preetham.rs`\n- the octahedral mapping in `crates/simbiguity-render/src/probes/octahedral.rs`\n- the reference path tracer from the reference-renderer plan, to check area-light results\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `rect_light_irradiance_matches_form_factor` | 0.2395 | ±1e-3 | required | form factor of a 1 m square 1 m above, on axis (four corner rectangles, X = Y = 0.5); E = π·L·F |\n| `sphere_light_far_field_matches_point` | 0 | ≤ 0.5% | required | r = 1 cm at 5 m vs a point light of the same lumens |\n| `ltc_matches_reference_path_tracer` | 0 | ≤ 3% | target | GGX roughness 0.3, rect light |\n| `ies_profile_integrates_to_lumens` | 0 | ≤ 1% | required | relative error |\n| `sky_sh_irradiance_matches_cosine_integral` | 0 | ≤ 1% | required | uniform sky, E = πL |\n| `no_shadow_acne_on_foyer_ceiling` | 0 | ≤ 0.1% | required | fraction of lit-texel pixels falsely shadowed |\n\n## Scenarios to Demonstrate\n\n- House room: a shaded pendant lamp lighting the ceiling with a soft gradient instead of a white disc\n- Window light: a soft-edged patch of sun on the floor, blue sky fill in the shadows\n- Material spheres on the floor grounded by contact shadows\n- Polished brass sphere reflecting the sky outdoors\n- Foyer ceiling with no banding",
+  "description": "Implemented physically based area lights (sphere, tube, and rectangle via Rust-generated LTC tables in ltc.rs and Karis representative-point shading in brdf.rs and pbr.frag), IES LM-63 photometric lamp profiles and shared drum-shade fixtures (photometry.rs, mesh.rs, house_scene.rs), Sky IBL spherical-harmonic diffuse and prefiltered GGX octahedral reflections (ibl.rs, sun_scene.rs, lighting_scenes.rs), screen-space contact shadows (screen_gi.rs, ssr.frag), and normal-offset plus exact perspective-depth shadow-acne fixes (shadow.rs, shadow_pass.rs). Disclosure: ltc_rect_irradiance and ltc_ggx live in crates/simbiguity-render/src/ltc.rs (re-exported from simbiguity-render) alongside the LTC table generator rather than inside brdf.rs, while sphere_light_representative_point lives in brdf.rs. Scope verdict: all 12 plan deliverables delivered (area lights, fixtures and IES, Sky IBL, contact shadows and acne fix, photometry.rs, ibl.rs, and all 6 pinned acceptance tests), none deferred; plan-4-c755-contact-shadows-and-acne-fix was resolved delivered (decided by agent) with verified evidence confirming Program::Ssr already receives SetLights and ContactShadow uniforms.\n\nIndependent review: plan review (claude): 12 delivered, 0 partly, 0 missing — 25s, 169326 tokens\n  - `plan-1-c755-area-lights`: delivered (crates/simbiguity-render/src/ltc.rs:438)\n  - `plan-2-c755-fixtures-and-ies`: delivered (crates/simbiguity-render/src/photometry.rs:64)\n  - `plan-3-c755-sky-ibl`: delivered (crates/simbiguity-render/src/ibl.rs:262)\n  - `plan-4-c755-contact-shadows-and-acne-fix`: delivered (site/js/shaders/ssr.frag:146)\n  - `plan-file-c755-crates-simbiguity-render-src`: delivered (crates/simbiguity-render/src/photometry.rs:1)\n  - `plan-file-c755-crates-simbiguity-render-src-ibl`: delivered (crates/simbiguity-render/src/ibl.rs:1)\n  - `plan-value-c755-rect-light-irradiance-matches`: delivered (crates/simbiguity-render/src/ltc.rs:572)\n  - `plan-value-c755-sphere-light-far-field-matches`: delivered (crates/simbiguity-render/src/brdf.rs:1375)\n  - `plan-value-c755-ltc-matches-reference-path`: delivered (crates/simbiguity-render/src/ltc.rs:694)\n  - `plan-value-c755-ies-profile-integrates-to-lumens`: delivered (crates/simbiguity-render/src/photometry.rs:493)\n  - `plan-value-c755-sky-sh-irradiance-matches`: delivered (crates/simbiguity-render/src/ibl.rs:556)\n  - `plan-value-c755-no-shadow-acne-on-foyer-ceiling`: delivered (crates/simbiguity-render/src/shadow_pass.rs:906)",
+  "modifiedFiles": [
+    {
+      "path": ".agents/hooks.json",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit-speed/speed-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit/finalize-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-chat/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-plan/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-prototype/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/lights-that-behave-like-real-lamps-and-windows-area-lights-lampshades-sky-lighting-and-contact-shadows.md\t.codeyam/plans/completed/lights-that-behave-like-real-lamps-and-windows-area-lights-lampshades-sky-lighting-and-contact-shadows.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/finalize-debt.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-render-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-render.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-house-wasm/src/house_scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/materials.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/materials_camera.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/materials_scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/sun_scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/brdf.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/commands.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/decode.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/eye.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/frame.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/frame/gi.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/look.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/media.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/mesh.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/ocean.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/portals.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/probes/gi_scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/sbmesh.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/screen_gi.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/shadow.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/shadow_pass.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/trace/integrator.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/trace/scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/house/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/materials/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/materials/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/materials/state.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/materials/state.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/sun/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/command-decode.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/command-decode.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/gl-bindings.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/gl-bindings.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/gl-setup.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/gl-setup.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/pbr.frag",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/ssr.frag",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgl2-executor.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgl2-executor.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/materials-area-lights-and-ies-fixtures.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/materials-outdoor-brass-sky-ibl.json",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/lighting_scenes.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/ibl.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/ltc.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/photometry.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 11,
+    "testCache": 54,
+    "dependencyGraph": 58
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "House - Walk Down the Row of Doorways",
+      "screenshotPath": "house-walk-down-the-row-of-doorways--desktop.png"
+    },
+    {
+      "name": "Indirect Light - Lit Foyer",
+      "screenshotPath": "indirect-light-lit-foyer--desktop.png"
+    },
+    {
+      "name": "Materials - Area Lights and IES Fixtures",
+      "screenshotPath": "materials-area-lights-and-ies-fixtures--desktop.png"
+    },
+    {
+      "name": "Materials - Outdoor Brass Sky IBL",
+      "screenshotPath": "materials-outdoor-brass-sky-ibl--desktop.png"
+    },
+    {
+      "name": "Sun - Summer Noon Through a South Window",
+      "screenshotPath": "sun-summer-noon-through-a-south-window--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 1400,
+    "passed": 1392,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 1,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 1399,
+        "passed": 1392
+      }
+    ]
+  }
+}

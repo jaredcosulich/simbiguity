@@ -421,6 +421,9 @@ fn light_ray(light: &LightSource, point: Vec3) -> Option<(Vec3, f64, [f32; 3])> 
         }
         | LightSource::Projector {
             position, color, ..
+        }
+        | LightSource::Area {
+            position, color, ..
         } => {
             let to = position - point;
             let d2 = to.length_squared();

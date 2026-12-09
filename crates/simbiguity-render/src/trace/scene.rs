@@ -305,6 +305,23 @@ impl TraceScene {
                         continue;
                     }
                 }
+                LightSource::Area {
+                    position,
+                    shape: crate::scene::LightShape::Sphere { radius },
+                    lumens,
+                    range,
+                    color,
+                    ies: None,
+                    ..
+                } => {
+                    if let Some((node_idx, _)) = find_bulb_node(scene, position, &promoted_nodes) {
+                        promoted_nodes[node_idx] = true;
+                    }
+                    area_lights.push(SphereLight::from_point(
+                        position, radius, lumens, color, range,
+                    ));
+                    continue;
+                }
                 _ => {}
             }
             lights.push(light);

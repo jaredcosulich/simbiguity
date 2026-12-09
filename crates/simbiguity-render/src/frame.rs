@@ -78,6 +78,12 @@ pub struct FrameBuf {
     /// The [`crate::Clipmap::version`] last sent to the GPU, so the toroidal
     /// height atlas crosses only when a clipmap ring shifts. Kept across frames.
     pub terrain_sent: Option<u64>,
+    /// The [`crate::SkyIbl::version`] last sent to the GPU. Kept across frames.
+    pub sky_ibl_sent: Option<u64>,
+    /// `(ies_version, ies_len)` of the lighting LUT (LTC + IES) last sent to the GPU.
+    pub light_lut_sent: Option<(u64, usize)>,
+    /// Lazily generated LTC lookup tables reused across frames.
+    pub ltc_tables: Option<crate::ltc::LtcTables>,
 }
 
 impl FrameBuf {
@@ -168,6 +174,8 @@ fn encode(
         }
     }
     gi::upload_probes(scene, &mut buf.probes_sent, out);
+    gi::upload_sky_ibl(scene, &mut buf.sky_ibl_sent, out);
+    let has_light_lut = gi::upload_light_lut(scene, buf, out);
     // Shadow maps are drawn from every opaque node, before culling: a box
     // out of view can still throw its shadow into view.
     draw_order(scene, eye, buf);
@@ -199,6 +207,7 @@ fn encode(
         gi: false,
         sss: false,
         has_snow: false,
+        has_light_lut,
     };
     let is_opaque_inst = |i: &crate::scene::Instances| {
         !i.offsets.is_empty()
@@ -629,6 +638,8 @@ struct Encoder<'a> {
     sss: bool,
     /// The frame has at least one visible snow-covered PBR node.
     has_snow: bool,
+    /// The combined LTC + IES lighting LUT is uploaded and active on unit 13.
+    has_light_lut: bool,
 }
 
 impl Encoder<'_> {
@@ -754,9 +765,22 @@ impl Encoder<'_> {
                     | Program::Grass
                     | Program::Ocean
             ) {
-                if let Some(lut) = s.energy_lut {
-                    o.push(&Command::BindLut(lut.0));
+                if !self.has_light_lut {
+                    if let Some(lut) = s.energy_lut {
+                        o.push(&Command::BindLut(lut.0));
+                    }
                 }
+                let light_lut_params = if self.has_light_lut {
+                    let s_sz = crate::ltc::LTC_TABLE_SIZE as f32;
+                    let ies_rows = s.ies_profiles.len() as f32;
+                    [s_sz, s_sz + ies_rows, ies_rows, 1.0]
+                } else {
+                    [0.0; 4]
+                };
+                o.push(&Command::SetUniformVec4(
+                    Uniform::LightLutParams,
+                    light_lut_params,
+                ));
                 let has_cloud_shadow =
                     s.post.tone == Tone::Filmic && s.clouds.as_ref().is_some_and(|c| c.is_active());
                 if let (true, Some(cloud)) = (has_cloud_shadow, s.clouds.as_ref()) {
@@ -772,6 +796,18 @@ impl Encoder<'_> {
                 }
             }
             sh.push_uniforms(o);
+            if matches!(
+                p,
+                Program::Pbr
+                    | Program::Terrain
+                    | Program::InstancedXform
+                    | Program::Grass
+                    | Program::Ocean
+                    | Program::Ssr
+                    | Program::Transmission
+            ) {
+                self.push_sky_ibl_uniforms();
+            }
         }
     }
 

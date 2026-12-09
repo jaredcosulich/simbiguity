@@ -59,7 +59,7 @@ async function main() {
   const photoToggle = document.getElementById("photo-toggle");
   const photoSplit = document.getElementById("photo-split");
 
-  const gl = canvas.getContext("webgl2", { antialias: true, preserveDrawingBuffer: true });
+  const gl = canvas.getContext("webgl2", { antialias: false, preserveDrawingBuffer: true });
   const { Materials } = await loadCircuit3D(new URL("../../pkg/simbiguity_render_wasm.wasm", import.meta.url));
   const exec = await WebGL2Executor.create(gl);
   await new Promise((resolve) => requestAnimationFrame(resolve));
@@ -82,7 +82,7 @@ async function main() {
   }
 
   function draw() {
-    const [w, h] = canvasSize(canvas.clientWidth, canvas.clientHeight, window.devicePixelRatio);
+    const [w, h] = canvasSize(canvas.clientWidth, canvas.clientHeight, Math.min(window.devicePixelRatio || 1, 1.5));
     if (canvas.width !== w || canvas.height !== h) {
       canvas.width = w;
       canvas.height = h;
@@ -170,6 +170,8 @@ async function main() {
     syncUrl();
   });
 
+  rebuild({ waitForPhoto: photoState.photo && photoState.spp !== null });
+
   const frozenCamera = { orbit() {}, zoom() {} };
   bindOrbitZoom(canvas, () => (photoState.photo ? frozenCamera : view), draw);
   new ResizeObserver(() => {
@@ -180,8 +182,6 @@ async function main() {
     ({ state, photoState, glassState, metalFilmState } = parseDemoHash(location.hash));
     rebuild({ waitForPhoto: photoState.photo && photoState.spp !== null });
   });
-
-  rebuild({ waitForPhoto: photoState.photo && photoState.spp !== null });
 }
 
 boot(main);

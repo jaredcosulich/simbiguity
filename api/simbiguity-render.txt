@@ -19,6 +19,7 @@ bloom.rs: pub fn upsample_mix(low: &Image, high: &Image, spread: f64) -> Image
 bloom.rs: pub fn bloom(image: &Image, strength: f64, spread: f64) -> Image
 brdf.rs: pub use crate::brdf_fresnel::{metal_fresnel_lut, sample_fresnel_lut, spectral_fresnel, thin_film_lut, ThinFilm, ThinFilmBase, FRESNEL_LUT_WIDTH, THIN_FILM_LUT_HEIGHT, THIN_FILM_LUT_WIDTH, THIN_FILM_MAX_NM}
 brdf.rs: pub use crate::brdf_layers::{aniso_alphas, charlie_d, clearcoat_lobe, directional_albedo, ggx_d_aniso, multiscatter_lut, multiscatter_scale, neubelt_v, rotate_tangent, sample_multiscatter_lut, sheen_albedo_approx, smith_v_aniso, MULTISCATTER_LUT_SIZE}
+brdf.rs: pub use crate::ltc::{ltc_ggx, ltc_rect_irradiance, LtcTables}
 brdf.rs: pub const PI: f64 = core::f64::consts::PI
 brdf.rs: pub const DIELECTRIC_F0: f64 = 0.04
 brdf.rs: pub const MIN_ROUGHNESS: f64 = 0.045
@@ -37,7 +38,10 @@ brdf.rs: pub fn point_candela(lumens: f64) -> f64
 brdf.rs: pub fn spot_candela(lumens: f64, outer: f64) -> f64
 brdf.rs: pub fn range_window(distance: f64, range: f64) -> f64
 brdf.rs: pub fn spot_cone(cos_angle: f64, inner: f64, outer: f64) -> f64
+brdf.rs: pub fn sphere_light_representative_point(point: Vec3, normal: Vec3, view: Vec3, center: Vec3, radius: f64, alpha: f64) -> (Vec3, f64)
+brdf.rs: pub fn sphere_light_irradiance(point: Vec3, normal: Vec3, center: Vec3, radius: f64, lumens: f64, range: f64) -> f64
 brdf.rs: pub fn illuminance(light: &LightSource, point: Vec3, normal: Vec3) -> f64
+brdf.rs: pub fn illuminance_with_ies(light: &LightSource, point: Vec3, normal: Vec3, ies_profiles: &[IesProfile]) -> f64
 brdf.rs: pub fn exposure(ev100: f64) -> f64
 brdf.rs: pub const FRAUNHOFER_D_UM: f64 = 0.5893
 brdf.rs: pub fn refract(v: Vec3, n: Vec3, eta: f64) -> Option<Vec3>
@@ -356,7 +360,18 @@ commands.rs: Uniform :: Snow = 61
 commands.rs: Uniform :: OceanCascade = 62
 commands.rs: Uniform :: OceanScale = 63
 commands.rs: Uniform :: OceanWater = 64
-commands.rs: impl Uniform :: pub const COUNT: u32 = 65
+commands.rs: Uniform :: SkySh0 = 65
+commands.rs: Uniform :: SkySh1 = 66
+commands.rs: Uniform :: SkySh2 = 67
+commands.rs: Uniform :: SkySh3 = 68
+commands.rs: Uniform :: SkySh4 = 69
+commands.rs: Uniform :: SkySh5 = 70
+commands.rs: Uniform :: SkySh6 = 71
+commands.rs: Uniform :: SkyIblParams = 72
+commands.rs: Uniform :: LightLutParams = 73
+commands.rs: Uniform :: ContactShadow = 74
+commands.rs: impl Uniform :: pub const COUNT: u32 = 75
+commands.rs: impl Uniform :: pub const SKY_SH: [Uniform; 7] = [
 commands.rs: impl Uniform :: pub const ATMOS: [Uniform; crate::media::ATMOS_UNIFORM_COUNT] = [
 commands.rs: impl Uniform :: pub const CLOUDS: [Uniform; crate::clouds::CLOUD_UNIFORM_COUNT] = [
 commands.rs: impl Uniform :: pub const AIR: [Uniform; 6] = [
@@ -411,6 +426,8 @@ commands.rs: Command :: BindCloudShadow(u32)
 commands.rs: Command :: DrawInstancedTransforms
 commands.rs: Command :: UploadTerrain
 commands.rs: Command :: UploadGrass
+commands.rs: Command :: UploadSkyIbl
+commands.rs: Command :: UploadLightLut
 commands.rs: pub struct CommandBuffer
 commands.rs: impl CommandBuffer :: pub fn new() -> CommandBuffer
 commands.rs: impl CommandBuffer :: pub fn clear(&mut self)
@@ -421,6 +438,8 @@ commands.rs: impl CommandBuffer :: pub fn push_draw_instanced(&mut self, count: 
 commands.rs: impl CommandBuffer :: pub fn push_draw_instanced_transforms(&mut self, count: u32, transforms: &[[f32; INSTANCE_TRANSFORM_STRIDE]])
 commands.rs: impl CommandBuffer :: pub fn push_upload_terrain(&mut self, width: u32, height: u32, texels: &[u32])
 commands.rs: impl CommandBuffer :: pub fn push_upload_grass(&mut self, width: u32, height: u32, texels: &[u32])
+commands.rs: impl CommandBuffer :: pub fn push_upload_sky_ibl(&mut self, width: u32, height: u32, texels: &[f32])
+commands.rs: impl CommandBuffer :: pub fn push_upload_light_lut(&mut self, width: u32, height: u32, texels: &[f32])
 commands.rs: impl CommandBuffer :: pub fn push_lights(&mut self, lights: impl Iterator<Item = [f32; LIGHT_STRIDE]>)
 commands.rs: impl CommandBuffer :: pub fn push_update_mesh(&mut self, mesh: u32, vertices: &[f32])
 commands.rs: impl CommandBuffer :: pub fn capacity(&self) -> usize
@@ -515,6 +534,9 @@ frame.rs: struct FrameBuf :: pub last_instance_stats: InstanceStats
 frame.rs: struct FrameBuf :: pub taa: TaaHistory
 frame.rs: struct FrameBuf :: pub probes_sent: Option<u64>
 frame.rs: struct FrameBuf :: pub terrain_sent: Option<u64>
+frame.rs: struct FrameBuf :: pub sky_ibl_sent: Option<u64>
+frame.rs: struct FrameBuf :: pub light_lut_sent: Option<(u64, usize)>
+frame.rs: struct FrameBuf :: pub ltc_tables: Option<crate::ltc::LtcTables>
 frame.rs: impl FrameBuf :: pub fn new() -> Self
 frame.rs: impl FrameBuf :: pub fn clear(&mut self)
 frame.rs: impl FrameBuf :: pub fn capacity(&self) -> usize
@@ -523,6 +545,35 @@ frame.rs: pub fn encode_frame_culled(scene: &Scene, camera: &impl Camera, width:
 frame.rs: pub fn draw_order(scene: &Scene, eye: Vec3, buf: &mut FrameBuf)
 frame.rs: pub fn draw_order_kept(scene: &Scene, eye: Vec3, keep: Option<&[bool]>, buf: &mut FrameBuf)
 frame.rs: pub fn screen_pixels(bounds: &crate::pick::Aabb, eye: Vec3, scale: f64) -> f64
+ibl.rs: pub const IBL_MIP_COUNT: u32 = 5
+ibl.rs: pub const IBL_TILE_INNER: u32 = 32
+ibl.rs: pub const IBL_TILE_SIZE: u32 = IBL_TILE_INNER + 2
+ibl.rs: pub struct Sh9
+ibl.rs: struct Sh9 :: pub coeffs: [[f64; 3]; 9]
+ibl.rs: pub fn sh_basis(d: Vec3) -> [f64; 9]
+ibl.rs: pub fn cube_texel_direction_and_dw(face: usize, ix: u32, iy: u32, res: u32) -> (Vec3, f64)
+ibl.rs: impl Sh9 :: pub fn from_cube_faces(face_size: u32, faces: &[Vec<[f64; 3]>; 6]) -> Sh9
+ibl.rs: impl Sh9 :: pub fn from_radiance(face_size: u32, eval: impl Fn(Vec3) -> [f64; 3]) -> Sh9
+ibl.rs: impl Sh9 :: pub fn irradiance(&self, normal: Vec3) -> [f64; 3]
+ibl.rs: impl Sh9 :: pub fn pack_uniforms(&self, active: bool) -> [[f32; 4]; 7]
+ibl.rs: pub struct SkyIbl
+ibl.rs: struct SkyIbl :: pub sh: Sh9
+ibl.rs: struct SkyIbl :: pub mip_count: u32
+ibl.rs: struct SkyIbl :: pub tile_inner: u32
+ibl.rs: struct SkyIbl :: pub tile_size: u32
+ibl.rs: struct SkyIbl :: pub atlas_width: u32
+ibl.rs: struct SkyIbl :: pub atlas_height: u32
+ibl.rs: struct SkyIbl :: pub texels: Vec<f32>
+ibl.rs: struct SkyIbl :: pub outdoor: bool
+ibl.rs: struct SkyIbl :: pub version: u64
+ibl.rs: impl SkyIbl :: pub fn from_radiance(face_size: u32, eval: impl Fn(Vec3) -> [f64; 3], version: u64) -> SkyIbl
+ibl.rs: impl SkyIbl :: pub fn from_cube_faces(face_size: u32, faces: &[Vec<[f64; 3]>; 6], version: u64) -> SkyIbl
+ibl.rs: impl SkyIbl :: pub fn uniform(radiance: [f64; 3]) -> SkyIbl
+ibl.rs: impl SkyIbl :: pub const fn with_outdoor(mut self, outdoor: bool) -> SkyIbl
+ibl.rs: impl SkyIbl :: pub fn params_uniform(&self) -> [f32; 4]
+ibl.rs: impl SkyIbl :: pub fn sample_prefiltered(&self, dir: Vec3, roughness: f64) -> [f64; 3]
+ibl.rs: pub fn encode_cube_capture(target_id: u32, size: u32, center: Vec3, far: f64, out: &mut CommandBuffer, mut draw_face: impl FnMut(usize, &mut CommandBuffer))
+ibl.rs: pub fn sample_cube_faces(face_size: u32, faces: &[Vec<[f64; 3]>; 6], dir: Vec3) -> [f64; 3]
 lib.rs: pub use simbiguity_colour::blackbody
 lib.rs: pub mod bloom
 lib.rs: pub mod brdf
@@ -534,13 +585,16 @@ lib.rs: pub mod cull
 lib.rs: pub mod decode
 lib.rs: pub mod eye
 lib.rs: pub mod frame
+lib.rs: pub mod ibl
 lib.rs: pub mod look
+lib.rs: pub mod ltc
 lib.rs: pub mod media
 lib.rs: pub mod mesh
 lib.rs: pub mod motes
 lib.rs: pub mod ocean
 lib.rs: pub mod path
 lib.rs: pub mod pathtrace
+lib.rs: pub mod photometry
 lib.rs: pub mod pick
 lib.rs: pub mod pipeline
 lib.rs: pub mod portals
@@ -566,17 +620,20 @@ lib.rs: pub use cull::{Frustum, Plane}
 lib.rs: pub use decode::DecodeError
 lib.rs: pub use eye::{AutoExposure, Eye, LuminanceHistogram}
 lib.rs: pub use frame::{encode_frame, encode_frame_culled, FrameBuf, InstanceStats}
+lib.rs: pub use ibl::{Sh9, SkyIbl}
 lib.rs: pub use look::{Look, LookFlags}
+lib.rs: pub use ltc::LtcTables
 lib.rs: pub use media::{Atmosphere, DensityVolume, Medium, ScatterRgb}
 lib.rs: pub use mesh::Mesh
 lib.rs: pub use motes::Motes
 lib.rs: pub use ocean::OceanLayer
+lib.rs: pub use photometry::{IesError, IesId, IesProfile}
 lib.rs: pub use pick::{Aabb, Hit, Ray}
 lib.rs: pub use pipeline::{HdrPipeline, Post, Tone}
 lib.rs: pub use portals::{Cell, CellId, Level, Portal, Visibility}
 lib.rs: pub use probes::{GiBox, GiScene, ProbeGrid, ProbeSettings, Probes}
 lib.rs: pub use sbmesh::{Model, Part, PartMaterial, SbmeshError}
-lib.rs: pub use scene::{Daylight, GrassLayer, Impostor, InstanceSet, InstanceTransform, Instances, Light, LightSource, LodLevel, Maps, Material, MeshId, Node, NodeId, Scene, Shading, Subsurface, Texture, TextureId, MAX_LIGHTS, NO_TEXTURE}
+lib.rs: pub use scene::{Daylight, GrassLayer, Impostor, InstanceSet, InstanceTransform, Instances, Light, LightShape, LightSource, LodLevel, Maps, Material, MeshId, Node, NodeId, Scene, Shading, Subsurface, Texture, TextureId, MAX_LIGHTS, NO_TEXTURE}
 lib.rs: pub use screen_gi::ScreenGi
 lib.rs: pub use shadow::{Shadow, MAX_SHADOWS}
 lib.rs: pub use shadow_pass::{ShadowAllocation, ShadowBudget}
@@ -588,6 +645,7 @@ look.rs: struct LookFlags :: pub shadows: bool
 look.rs: struct LookFlags :: pub probes: bool
 look.rs: struct LookFlags :: pub ao: bool
 look.rs: struct LookFlags :: pub reflections: bool
+look.rs: struct LookFlags :: pub contact_shadows: bool
 look.rs: struct LookFlags :: pub taa: bool
 look.rs: struct LookFlags :: pub bloom: bool
 look.rs: struct LookFlags :: pub filmic: bool
@@ -603,6 +661,8 @@ look.rs: impl LookFlags :: pub const fn with_ao(mut self, on: bool) -> LookFlags
 look.rs: impl LookFlags :: pub const fn without_ao(self) -> LookFlags
 look.rs: impl LookFlags :: pub const fn with_reflections(mut self, on: bool) -> LookFlags
 look.rs: impl LookFlags :: pub const fn without_reflections(self) -> LookFlags
+look.rs: impl LookFlags :: pub const fn with_contact_shadows(mut self, on: bool) -> LookFlags
+look.rs: impl LookFlags :: pub const fn without_contact_shadows(self) -> LookFlags
 look.rs: impl LookFlags :: pub const fn with_taa(mut self, on: bool) -> LookFlags
 look.rs: impl LookFlags :: pub const fn without_taa(self) -> LookFlags
 look.rs: impl LookFlags :: pub const fn with_bloom(mut self, on: bool) -> LookFlags
@@ -631,6 +691,24 @@ look.rs: impl Look :: pub fn apply_to_scene(&self, scene: &mut Scene)
 look.rs: impl Look :: pub fn apply_to_scene_with_level(&self, scene: &mut Scene, level: &Level)
 look.rs: impl Look :: pub fn step_exposure(&mut self, scene: &mut Scene, eye: Vec3, dt: f64) -> f64
 look.rs: impl Look :: pub fn step_resolution(&mut self, scene: &mut Scene, cost_ms: f64, interval_ms: Option<f64>, gpu_ms: Option<f64>) -> f64
+ltc.rs: pub const LTC_TABLE_SIZE: usize = 16
+ltc.rs: pub const LIGHT_LUT_WIDTH: u32 = (LTC_TABLE_SIZE * 2) as u32
+ltc.rs: pub struct LtcTables
+ltc.rs: struct LtcTables :: pub size: usize
+ltc.rs: struct LtcTables :: pub m_inv: Vec<[f32; 4]>
+ltc.rs: struct LtcTables :: pub amp: Vec<[f32; 4]>
+ltc.rs: impl LtcTables :: pub fn generate(size: usize) -> LtcTables
+ltc.rs: impl LtcTables :: pub fn default_tables() -> LtcTables
+ltc.rs: impl LtcTables :: pub fn sample(&self, roughness: f64, n_dot_v: f64) -> ([f64; 4], f64, f64)
+ltc.rs: impl LtcTables :: pub fn pack_atlas(&self, ies_rows: &[Vec<f32>]) -> (u32, u32, Vec<f32>)
+ltc.rs: pub fn generate_ltc_tables(size: usize) -> LtcTables
+ltc.rs: pub fn clip_quad_to_horizon(l: [Vec3; 4]) -> ([Vec3; 5], usize)
+ltc.rs: pub fn polygon_form_factor(verts: &[Vec3], two_sided: bool) -> f64
+ltc.rs: pub fn ltc_rect_irradiance(point: Vec3, normal: Vec3, rect_center: Vec3, half_right: Vec3, half_up: Vec3, radiance: f64, two_sided: bool) -> f64
+ltc.rs: pub fn ltc_ggx(point: Vec3, normal: Vec3, view: Vec3, rect_center: Vec3, half_right: Vec3, half_up: Vec3, radiance: [f64; 3], f0: [f64; 3], roughness: f64, two_sided: bool, tables: &LtcTables) -> [f64; 3]
+ltc.rs: pub fn tube_ribbon_axes(point: Vec3, center: Vec3, axis: Vec3, half_length: f64, radius: f64) -> (Vec3, Vec3)
+ltc.rs: pub fn pack_rect_up_angle(right: Vec3, up: Vec3) -> f64
+ltc.rs: pub fn unpack_rect_up(right: Vec3, phi: f64) -> Vec3
 media.rs: pub const MAX_VOLUMES: usize = 2
 media.rs: pub struct DensityVolume
 media.rs: struct DensityVolume :: pub min: Vec3
@@ -725,6 +803,7 @@ mesh.rs: impl Mesh :: pub fn cylinder(radius: f64, height: f64, segments: u32) -
 mesh.rs: impl Mesh :: pub fn sphere(radius: f64, rings: u32, segments: u32) -> Mesh
 mesh.rs: impl Mesh :: pub fn capsule(radius: f64, length: f64, rings: u32, segments: u32) -> Mesh
 mesh.rs: impl Mesh :: pub fn tube(path: &[Vec3], radius: f64, segments: u32) -> Mesh
+mesh.rs: impl Mesh :: pub fn drum_shade(radius: f64, height: f64, segments: u32) -> Mesh
 motes.rs: pub const DRIFT_TIME: f64 = 2.0
 motes.rs: pub const DRIFT_SPEED: f64 = 0.03
 motes.rs: pub const SETTLING_SPEED: f64 = 0.003
@@ -772,6 +851,29 @@ pathtrace.rs: pub fn cosine_direction(n: Vec3, rng: &mut Rng) -> Vec3
 pathtrace.rs: pub fn radiance(scene: &GiScene, origin: Vec3, dir: Vec3, rng: &mut Rng) -> [f64; 3]
 pathtrace.rs: pub fn irradiance(scene: &GiScene, point: Vec3, normal: Vec3, samples: usize, seed: u64) -> [f64; 3]
 pathtrace.rs: pub fn indirect_irradiance(scene: &GiScene, point: Vec3, normal: Vec3, samples: usize, seed: u64) -> [f64; 3]
+photometry.rs: pub struct IesId(pub u32)
+photometry.rs: pub enum IesError
+photometry.rs: IesError :: MissingTilt
+photometry.rs: IesError :: Truncated
+photometry.rs: IesError :: BadNumber
+photometry.rs: IesError :: InvalidAngles
+photometry.rs: pub struct IesProfile
+photometry.rs: struct IesProfile :: pub name: String
+photometry.rs: struct IesProfile :: pub nominal_lumens: f64
+photometry.rs: struct IesProfile :: pub vertical_angles_deg: Vec<f64>
+photometry.rs: struct IesProfile :: pub horizontal_angles_deg: Vec<f64>
+photometry.rs: struct IesProfile :: pub candela: Vec<f64>
+photometry.rs: impl IesProfile :: pub fn parse_lm63(text: &str) -> Result<IesProfile, IesError>
+photometry.rs: impl IesProfile :: pub fn symmetric(name: &str, pairs: &[(f64, f64)], lumens: f64) -> IesProfile
+photometry.rs: impl IesProfile :: pub fn candela_at(&self, vertical_rad: f64, horizontal_rad: f64) -> f64
+photometry.rs: impl IesProfile :: pub fn total_lumens(&self) -> f64
+photometry.rs: impl IesProfile :: pub fn normalized_multiplier(&self, vertical_rad: f64, horizontal_rad: f64) -> f64
+photometry.rs: impl IesProfile :: pub fn bake_polar_row(&self, samples: usize) -> Vec<f32>
+photometry.rs: impl IesProfile :: pub fn bare_bulb() -> IesProfile
+photometry.rs: impl IesProfile :: pub fn drum_shade() -> IesProfile
+photometry.rs: impl IesProfile :: pub fn downlight() -> IesProfile
+photometry.rs: impl IesProfile :: pub fn desk_lamp() -> IesProfile
+photometry.rs: pub fn profile_for_gltf_tag(tag: &str) -> Option<IesProfile>
 pick.rs: pub use simbiguity_geometry::{Aabb, Ray}
 pick.rs: pub struct Hit
 pick.rs: struct Hit :: pub tag: u32
@@ -898,6 +1000,7 @@ probes/gi_scene.rs: struct SurfaceHit :: pub inside: bool
 probes/gi_scene.rs: pub struct GiScene
 probes/gi_scene.rs: struct GiScene :: pub boxes: Vec<GiBox>
 probes/gi_scene.rs: struct GiScene :: pub lights: Vec<LightSource>
+probes/gi_scene.rs: struct GiScene :: pub ies_profiles: Vec<IesProfile>
 probes/gi_scene.rs: struct GiScene :: pub sky: [f64; 3]
 probes/gi_scene.rs: struct GiScene :: pub ambient_lux: f64
 probes/gi_scene.rs: impl GiScene :: pub fn new(boxes: Vec<GiBox>, lights: Vec<LightSource>) -> GiScene
@@ -986,6 +1089,7 @@ rain.rs: impl RainOnGlass :: pub fn update(&self, mesh: &mut Mesh, rain_mm_per_h
 rain.rs: impl Scene :: pub fn mark_outdoor(&mut self, id: NodeId)
 rain.rs: impl Scene :: pub fn set_rain(&mut self, rain_mm_per_h: f64)
 sbmesh.rs: pub use simbiguity_geometry::sbmesh::{SbmeshError, FLAG_SURFACE, FLAG_TRANSMISSION, FLAG_U16, HEADER_BYTES, MAGIC, MATERIAL_FLOATS, TRANSMISSION_FLOATS, VERSION}
+sbmesh.rs: pub fn ies_profile_from_gltf_tag(tag: &str) -> Option<IesProfile>
 sbmesh.rs: pub struct PartMaterial
 sbmesh.rs: struct PartMaterial :: pub color: [f32; 3]
 sbmesh.rs: struct PartMaterial :: pub alpha: f32
@@ -1159,11 +1263,24 @@ scene.rs: struct Light :: pub direction: Vec3
 scene.rs: struct Light :: pub color: [f32; 3]
 scene.rs: struct Light :: pub ambient: f32
 scene.rs: pub const MAX_LIGHTS: usize = 8
+scene.rs: pub enum LightShape
+scene.rs: LightShape :: Point
+scene.rs: LightShape :: Sphere
+scene.rs: LightShape :: Tube
+scene.rs: LightShape :: Rect
 scene.rs: pub enum LightSource
 scene.rs: LightSource :: Sun
 scene.rs: LightSource :: Point
 scene.rs: LightSource :: Spot
 scene.rs: LightSource :: Projector
+scene.rs: LightSource :: Area
+scene.rs: impl LightSource :: pub fn sphere(position: Vec3, radius: f64, lumens: f64, range: f64, color: [f32; 3]) -> LightSource
+scene.rs: impl LightSource :: pub fn tube(position: Vec3, axis: Vec3, length: f64, radius: f64, lumens: f64, range: f64, color: [f32; 3]) -> LightSource
+scene.rs: impl LightSource :: pub fn rect(position: Vec3, right: Vec3, up: Vec3, width: f64, height: f64, lumens: f64, range: f64, color: [f32; 3]) -> LightSource
+scene.rs: impl LightSource :: pub fn with_ies(self, ies: IesId, axis: Vec3) -> LightSource
+scene.rs: impl LightSource :: pub fn shape(&self) -> LightShape
+scene.rs: impl LightSource :: pub fn ies(&self) -> Option<IesId>
+scene.rs: impl LightSource :: pub fn shadow_size(&self, default_size: f64) -> f64
 scene.rs: impl LightSource :: pub fn pack(&self) -> [f32; crate::commands::LIGHT_STRIDE]
 scene.rs: impl LightSource :: pub fn color_mut(&mut self) -> &mut [f32; 3]
 scene.rs: impl LightSource :: pub fn projected_image(&self) -> Option<TextureId>
@@ -1197,6 +1314,9 @@ scene.rs: struct Scene :: pub screen_gi: ScreenGi
 scene.rs: struct Scene :: pub energy_lut: Option<TextureId>
 scene.rs: struct Scene :: pub clouds: Option<CloudLayer>
 scene.rs: struct Scene :: pub render_scale: f64
+scene.rs: struct Scene :: pub ies_profiles: Vec<IesProfile>
+scene.rs: struct Scene :: pub ies_version: u64
+scene.rs: struct Scene :: pub sky_ibl: Option<SkyIbl>
 scene.rs: pub struct Daylight
 scene.rs: struct Daylight :: pub sun_toward: Vec3
 scene.rs: struct Daylight :: pub sun_lux: f64
@@ -1208,19 +1328,26 @@ scene.rs: impl Scene :: pub fn add_mesh(&mut self, mesh: Mesh) -> MeshId
 scene.rs: impl Scene :: pub fn add_terrain(&mut self, config: ClipmapConfig, material: Material) -> &mut Terrain
 scene.rs: impl Scene :: pub fn add_instance_set(&mut self, set: InstanceSet) -> usize
 scene.rs: impl Scene :: pub fn add_texture(&mut self, texture: Texture) -> TextureId
+scene.rs: impl Scene :: pub fn add_ies_profile(&mut self, profile: IesProfile) -> IesId
 scene.rs: impl Scene :: pub fn enable_energy_lut(&mut self) -> TextureId
 scene.rs: impl Scene :: pub fn add_node(&mut self, mesh: MeshId, transform: Mat4, material: Material) -> NodeId
 scene.rs: impl Scene :: pub fn node(&self, id: NodeId) -> &Node
 scene.rs: impl Scene :: pub fn node_mut(&mut self, id: NodeId) -> &mut Node
 scene.rs: impl Scene :: pub fn world_bounds(&self, id: NodeId) -> Aabb
 scene.rs: impl Scene :: pub fn pick(&self, ray: &Ray) -> Option<Hit>
+screen_gi.rs: pub const DEFAULT_CONTACT_SHADOW_DISTANCE: f64 = 0.25
+screen_gi.rs: pub const CONTACT_SHADOW_STEPS: usize = 8
 screen_gi.rs: pub struct ScreenGi
 screen_gi.rs: struct ScreenGi :: pub ao: bool
 screen_gi.rs: struct ScreenGi :: pub reflections: bool
+screen_gi.rs: struct ScreenGi :: pub contact_shadows: bool
 screen_gi.rs: struct ScreenGi :: pub ao_radius: f64
 screen_gi.rs: struct ScreenGi :: pub reflection_distance: f64
+screen_gi.rs: struct ScreenGi :: pub contact_shadow_distance: f64
 screen_gi.rs: impl ScreenGi :: pub fn on() -> ScreenGi
 screen_gi.rs: impl ScreenGi :: pub fn active(&self) -> bool
+screen_gi.rs: impl ScreenGi :: pub fn contact_shadow_uniform(&self) -> [f32; 4]
+screen_gi.rs: pub fn contact_shadow_visibility(max_dist: f64, thickness: f64, steps: usize, behind_depth: impl Fn(f64) -> Option<f64>) -> f64
 screen_gi.rs: pub fn gtao_slice(h1: f64, h2: f64, n: f64) -> f64
 screen_gi.rs: pub fn env_brdf(f0: [f64; 3], roughness: f64, n_dot_v: f64) -> [f64; 3]
 screen_gi.rs: pub fn env_brdf_clearcoat(f0: [f64; 3], roughness: f64, n_dot_v: f64, clearcoat: f64, clearcoat_roughness: f64) -> ([f64; 3], f64)
@@ -1233,6 +1360,8 @@ shadow.rs: pub const NEAR: f64 = 0.02
 shadow.rs: pub const MAX_FILTER_TEXELS: f64 = 24.0
 shadow.rs: pub const BIAS_CONSTANT: f64 = 0.5
 shadow.rs: pub const BIAS_SLOPE: f64 = 1.0
+shadow.rs: pub const NORMAL_BIAS_BASE: f64 = 1.5
+shadow.rs: pub const NORMAL_BIAS_SLOPE: f64 = 2.0
 shadow.rs: pub const MAX_SLOPE: f64 = 4.0
 shadow.rs: pub const SUN_ANGULAR_RADIUS: f64 = 0.00465
 shadow.rs: pub const POISSON_DISK: [[f64; 2]; 16] = [
@@ -1262,7 +1391,9 @@ shadow.rs: pub fn plan(light: &LightSource, size: f64, bounds: &Aabb) -> ShadowM
 shadow.rs: pub fn plan_sized(light: &LightSource, size: f64, bounds: &Aabb, resolution: u32) -> ShadowMap
 shadow.rs: pub fn slope(n_dot_l: f64) -> f64
 shadow.rs: pub fn depth_bias(texel: f64, n_dot_l: f64) -> f64
+shadow.rs: pub fn normal_offset_bias(texel: f64, n_dot_l: f64) -> f64
 shadow.rs: pub fn receiver_depth_at(depth: f64, offset: Vec3, normal: Vec3, n_dot_l: f64) -> f64
+shadow.rs: pub fn receiver_depth_perspective(light_pos: Vec3, p: Vec3, offset: Vec3, normal: Vec3, dr: f64) -> f64
 shadow.rs: pub fn penumbra_width(size: f64, receiver: f64, blocker: f64, sun: bool) -> f64
 shadow.rs: pub fn in_shadow(point: Vec3, occluders: &[Aabb], light: &LightSource) -> bool
 shadow_pass.rs: pub const DEFAULT_ATLAS_TEXELS: u64 = 2048 * 2048
@@ -1290,6 +1421,7 @@ shadow_pass.rs: impl Shadows :: pub fn plan_ranked(scene: &Scene, opaque: &[usiz
 shadow_pass.rs: impl Shadows :: pub fn slot_word(&self, i: usize) -> f32
 shadow_pass.rs: impl Shadows :: pub fn encode(&self, scene: &Scene, opaque: &[usize], out: &mut CommandBuffer)
 shadow_pass.rs: impl Shadows :: pub fn push_uniforms(&self, out: &mut CommandBuffer)
+shadow_pass.rs: pub fn evaluate_point_shadow_factor(x: Vec3, n: Vec3, light_pos: Vec3, light_size: f64, res: u32, sample_stored: impl Fn(Vec3) -> f64) -> f64
 spectral.rs: pub struct Spectral
 spectral.rs: struct Spectral :: pub lights: alloc::vec::Vec<(usize, Bands)>
 spectral.rs: struct Spectral :: pub surfaces: alloc::vec::Vec<(NodeId, Bands)>

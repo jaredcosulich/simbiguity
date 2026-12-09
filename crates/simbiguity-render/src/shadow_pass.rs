@@ -16,7 +16,7 @@ use crate::brdf::{point_candela, spot_candela};
 use crate::commands::{Blend, Command, CommandBuffer, Program, TargetFormat, Uniform};
 use crate::frame::mat;
 use crate::pick::Aabb;
-use crate::scene::{LightSource, Node, NodeId, Scene, MAX_LIGHTS};
+use crate::scene::{LightShape, LightSource, Node, NodeId, Scene, MAX_LIGHTS};
 use crate::shadow::{self, MapKind, ShadowMap, CUBE_SIZE, MAP_SIZE, MAX_SHADOWS};
 
 /// Default shadow-atlas texel budget: one 2048 × 2048 atlas (4 194 304 texels).
@@ -132,6 +132,20 @@ pub fn light_contribution(light: &LightSource, eye: Vec3, bounds: &Aabb) -> f64 
             }
             (lux.max(0.0) * throw * throw) * fade * color_lum(color) / (d * d + 0.25)
         }
+        LightSource::Area {
+            position,
+            lumens,
+            range,
+            color,
+            ..
+        } => {
+            let d = (position - focus).length();
+            let fade = range_fade(d, range);
+            if fade <= 0.0 {
+                return 0.0;
+            }
+            point_candela(lumens.max(0.0)) * fade * color_lum(color) / (d * d + 0.25)
+        }
     }
 }
 
@@ -186,7 +200,14 @@ pub fn allocate_shadow_budget(
             probe_fallback.push(light_idx);
             continue;
         }
-        let is_point = matches!(scene.lights[light_idx], LightSource::Point { .. });
+        let is_point = matches!(
+            scene.lights[light_idx],
+            LightSource::Point { .. }
+                | LightSource::Area {
+                    shape: LightShape::Point | LightShape::Sphere { .. } | LightShape::Tube { .. },
+                    ..
+                }
+        );
         let faces: u64 = if is_point { 6 } else { 1 };
         let tiers: &[u32] = if is_point {
             &[CUBE_SIZE, 256, 128]
@@ -430,6 +451,71 @@ fn draw_casters(scene: &Scene, opaque: &[usize], out: &mut CommandBuffer) {
 
 fn f32x4(v: [f64; 4]) -> [f32; 4] {
     [v[0] as f32, v[1] as f32, v[2] as f32, v[3] as f32]
+}
+
+/// CPU twin of `pbr.frag`'s perspective shadow-map comparison (`shadow_factor`)
+/// on a cube map of resolution `res` (`texel = 2 * d / res`), used to verify
+/// zero shadow acne on flat grazing ceilings such as the Foyer ceiling.
+///
+/// `sample_stored(dir)` returns the quantized shadow-map depth stored along
+/// direction `dir` from `light_pos`. Returns the visibility in `[0, 1]`
+/// (`1.0` = fully lit).
+pub fn evaluate_point_shadow_factor(
+    x: Vec3,
+    n: Vec3,
+    light_pos: Vec3,
+    light_size: f64,
+    res: u32,
+    sample_stored: impl Fn(Vec3) -> f64,
+) -> f64 {
+    let to_light = light_pos - x;
+    let dist = to_light.length();
+    if dist <= 1e-9 {
+        return 1.0;
+    }
+    let l = to_light * (1.0 / dist);
+    let nl = n.dot(l).clamp(0.0, 1.0);
+    let texel = (2.0 / f64::from(res.max(16))) * dist;
+    let n_off = shadow::normal_offset_bias(texel, nl);
+    let p = x + n * n_off;
+    let dr = (p - light_pos).length();
+    let bias = shadow::depth_bias(texel, nl);
+    let ray = -l;
+    let helper = if simbiguity_math::float::abs(ray.y) < 0.99 {
+        Vec3::Y
+    } else {
+        Vec3::X
+    };
+    let ta = ray.cross(helper).normalize().unwrap_or(Vec3::X);
+    let tb = ray.cross(ta);
+    let limit = shadow::MAX_FILTER_TEXELS * texel;
+    let search = (light_size * 3.0).clamp(texel, limit);
+
+    let mut sum = 0.0;
+    let mut found = 0.0;
+    for &[ox, oy] in &shadow::POISSON_DISK {
+        let off = ta * (ox * search) + tb * (oy * search);
+        let d = sample_stored((p + off) - light_pos);
+        let expected = shadow::receiver_depth_perspective(light_pos, p, off, n, dr);
+        if d < expected - bias {
+            sum += d;
+            found += 1.0;
+        }
+    }
+    if found == 0.0 {
+        return 1.0;
+    }
+    let radius = shadow::penumbra_width(light_size, dr, sum / found, false).clamp(texel, limit);
+    let mut lit = 0.0;
+    for &[ox, oy] in &shadow::POISSON_DISK {
+        let off = ta * (ox * radius) + tb * (oy * radius);
+        let d = sample_stored((p + off) - light_pos);
+        let expected = shadow::receiver_depth_perspective(light_pos, p, off, n, dr);
+        if d >= expected - bias {
+            lit += 1.0;
+        }
+    }
+    lit / 16.0
 }
 
 #[cfg(test)]
@@ -748,5 +834,106 @@ mod tests {
         assert_eq!(alloc.len(), 1);
         assert_eq!(alloc[0].light, 1);
         assert_eq!(fallback.len(), 2);
+    }
+
+    /// Acceptance test (`required`, ≤ 0.1%): across the entire Foyer ceiling
+    /// (`y = 3.0`, `x, z ∈ [-1.9, 1.9]`) lit by its pendant lamp (`0.42 m`
+    /// below the ceiling) with a quantized cube shadow map, at most 0.1% of
+    /// lit ceiling pixels suffer false self-shadowing (acne).
+    #[test]
+    fn no_shadow_acne_on_foyer_ceiling() {
+        let ceiling_y = 3.0;
+        let lamp_pos = Vec3::new(0.0, ceiling_y - 0.42, 0.0);
+        let n = -Vec3::Y;
+        let light_size = 0.06;
+
+        for res in [512u32, 256u32] {
+            // Quantize cube-map lookup to the exact texel-centre ray hitting
+            // the flat ceiling plane `y = ceiling_y` (what the shadow cube
+            // depth pass rasterizes for an unobstructed room ceiling).
+            let sample_stored = |dir: Vec3| -> f64 {
+                let d = dir.normalize().unwrap_or(Vec3::Y);
+                let ax = d.x.abs();
+                let ay = d.y.abs();
+                let az = d.z.abs();
+                let q = |u: f64| {
+                    let s = f64::from(res);
+                    let idx = (((u * 0.5 + 0.5) * s).floor()).clamp(0.0, s - 1.0);
+                    ((idx + 0.5) / s) * 2.0 - 1.0
+                };
+                let qdir = if ay >= ax && ay >= az {
+                    let sgn = if d.y >= 0.0 { 1.0 } else { -1.0 };
+                    Vec3::new(q(d.x / ay), sgn, q(d.z / ay))
+                } else if ax >= ay && ax >= az {
+                    let sgn = if d.x >= 0.0 { 1.0 } else { -1.0 };
+                    Vec3::new(sgn, q(d.y / ax), q(d.z / ax))
+                } else {
+                    let sgn = if d.z >= 0.0 { 1.0 } else { -1.0 };
+                    Vec3::new(q(d.x / az), q(d.y / az), sgn)
+                }
+                .normalize()
+                .unwrap();
+                if qdir.y > 1e-4 {
+                    (ceiling_y - lamp_pos.y) / qdir.y
+                } else {
+                    100.0
+                }
+            };
+
+            let grid = 64usize;
+            let mut total = 0usize;
+            let mut falsely_shadowed = 0usize;
+            for iz in 0..grid {
+                let z = -1.9 + 3.8 * (iz as f64 + 0.5) / grid as f64;
+                for ix in 0..grid {
+                    let x = -1.9 + 3.8 * (ix as f64 + 0.5) / grid as f64;
+                    let pt = Vec3::new(x, ceiling_y, z);
+                    let vis = evaluate_point_shadow_factor(
+                        pt,
+                        n,
+                        lamp_pos,
+                        light_size,
+                        res,
+                        sample_stored,
+                    );
+                    total += 1;
+                    if vis < 0.999 {
+                        falsely_shadowed += 1;
+                    }
+                }
+            }
+            let frac = falsely_shadowed as f64 / total as f64;
+            assert!(
+                frac <= 0.001,
+                "res={res}: {falsely_shadowed}/{total} ({:.3}%) ceiling pixels falsely shadowed (limit 0.1%)",
+                frac * 100.0
+            );
+        }
+    }
+
+    /// Area lights participate in shadow budget allocation (sphere/tube get
+    /// 6-face cube maps; rectangular emitters get single-face maps).
+    #[test]
+    fn shadow_budget_allocates_cube_for_sphere_and_single_map_for_rect() {
+        let sphere = LightSource::sphere(Vec3::new(0.0, 2.0, 0.0), 0.06, 800.0, 12.0, [1.0; 3]);
+        let rect = LightSource::rect(
+            Vec3::new(1.5, 1.5, 0.0),
+            Vec3::Z,
+            Vec3::Y,
+            1.2,
+            1.0,
+            1200.0,
+            12.0,
+            [1.0; 3],
+        );
+        let (s, _) = room(&[sphere, rect]);
+        let bounds = Aabb {
+            min: Vec3::new(-3.0, 0.0, -3.0),
+            max: Vec3::new(3.0, 3.0, 3.0),
+        };
+        let budget = ShadowBudget::default();
+        let (alloc, fallback) = allocate_shadow_budget(&s, Vec3::ZERO, &bounds, None, &budget);
+        assert_eq!(alloc.len(), 2);
+        assert!(fallback.is_empty());
     }
 }

@@ -13915,6 +13915,234 @@
       },
       "reviewVerdict": "delivered",
       "reviewEvidence": "xtask/src/simd_tests.rs:739"
+    },
+    {
+      "id": "plan-1-c755-area-lights",
+      "text": "1. Area lights",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "lights-that-behave-like-real-lamps-and-windows-area-lights-lampshades-sky-lighting-and-contact-shadows"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/ltc.rs:438"
+    },
+    {
+      "id": "plan-2-c755-fixtures-and-ies",
+      "text": "2. Fixtures and IES",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "lights-that-behave-like-real-lamps-and-windows-area-lights-lampshades-sky-lighting-and-contact-shadows"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/photometry.rs:64"
+    },
+    {
+      "id": "plan-3-c755-sky-ibl",
+      "text": "3. Sky IBL",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "lights-that-behave-like-real-lamps-and-windows-area-lights-lampshades-sky-lighting-and-contact-shadows"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/ibl.rs:262"
+    },
+    {
+      "id": "plan-4-c755-contact-shadows-and-acne-fix",
+      "text": "4. Contact shadows and acne fix",
+      "status": "delivered",
+      "resolvedAt": "2026-12-09T18:42:28.536545277+00:00",
+      "resolvedInFeature": "Lights that behave like real lamps and windows: area lights, lampshades, sky lighting and contact shadows",
+      "planSlug": null,
+      "note": "crates/simbiguity-render/src/frame.rs:660-713 already includes Program::Ssr (line 670, unchanged context outside the diff) and emits Command::SetLights with shadow slot words on every use_program(Program::Ssr); frame/gi.rs:130-133 emits Uniform::ContactShadow; gl-setup.js:73-75 binds u_lights[0] and u_lightCount on every program including ssr.frag.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "lights-that-behave-like-real-lamps-and-windows-area-lights-lampshades-sky-lighting-and-contact-shadows"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/shaders/ssr.frag:146",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "screen_gi::tests::contact_shadow_visibility_grounds_contacts_and_fades_at_reach"
+        },
+        {
+          "kind": "test",
+          "value": "shadow_pass::tests::no_shadow_acne_on_foyer_ceiling"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/frame.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/frame/gi.rs"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/shaders/ssr.frag"
+        },
+        {
+          "kind": "scenario",
+          "value": "materials-outdoor-brass-sky-ibl"
+        },
+        {
+          "kind": "scenario",
+          "value": "indirect-light-lit-foyer"
+        }
+      ]
+    },
+    {
+      "id": "plan-file-c755-crates-simbiguity-render-src",
+      "text": "New file `crates/simbiguity-render/src/photometry.rs` exists",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "lights-that-behave-like-real-lamps-and-windows-area-lights-lampshades-sky-lighting-and-contact-shadows"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/photometry.rs:1"
+    },
+    {
+      "id": "plan-file-c755-crates-simbiguity-render-src-ibl",
+      "text": "New file `crates/simbiguity-render/src/ibl.rs` exists",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "lights-that-behave-like-real-lamps-and-windows-area-lights-lampshades-sky-lighting-and-contact-shadows"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/ibl.rs:1"
+    },
+    {
+      "id": "plan-value-c755-rect-light-irradiance-matches",
+      "text": "Test `rect_light_irradiance_matches_form_factor` pins 0.2395 ± 0.001",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "lights-that-behave-like-real-lamps-and-windows-area-lights-lampshades-sky-lighting-and-contact-shadows",
+        "test": "rect_light_irradiance_matches_form_factor"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/ltc.rs:572"
+    },
+    {
+      "id": "plan-value-c755-sphere-light-far-field-matches",
+      "text": "Test `sphere_light_far_field_matches_point` pins 0 ± 0.5%",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "lights-that-behave-like-real-lamps-and-windows-area-lights-lampshades-sky-lighting-and-contact-shadows",
+        "test": "sphere_light_far_field_matches_point"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/brdf.rs:1375"
+    },
+    {
+      "id": "plan-value-c755-ltc-matches-reference-path",
+      "text": "Test `ltc_matches_reference_path_tracer` pins 0 ± 3%",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "lights-that-behave-like-real-lamps-and-windows-area-lights-lampshades-sky-lighting-and-contact-shadows",
+        "test": "ltc_matches_reference_path_tracer"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/ltc.rs:694"
+    },
+    {
+      "id": "plan-value-c755-ies-profile-integrates-to-lumens",
+      "text": "Test `ies_profile_integrates_to_lumens` pins 0 ± 1%",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "lights-that-behave-like-real-lamps-and-windows-area-lights-lampshades-sky-lighting-and-contact-shadows",
+        "test": "ies_profile_integrates_to_lumens"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/photometry.rs:493"
+    },
+    {
+      "id": "plan-value-c755-sky-sh-irradiance-matches",
+      "text": "Test `sky_sh_irradiance_matches_cosine_integral` pins 0 ± 1%",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "lights-that-behave-like-real-lamps-and-windows-area-lights-lampshades-sky-lighting-and-contact-shadows",
+        "test": "sky_sh_irradiance_matches_cosine_integral"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/ibl.rs:556"
+    },
+    {
+      "id": "plan-value-c755-no-shadow-acne-on-foyer-ceiling",
+      "text": "Test `no_shadow_acne_on_foyer_ceiling` pins 0 ± 0.1%",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "lights-that-behave-like-real-lamps-and-windows-area-lights-lampshades-sky-lighting-and-contact-shadows",
+        "test": "no_shadow_acne_on_foyer_ceiling"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/shadow_pass.rs:906"
     }
   ]
 }

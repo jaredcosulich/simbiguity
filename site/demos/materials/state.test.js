@@ -102,6 +102,8 @@ describe("photoStateFromHash", () => {
       "candle",
       "backlit",
       "milk",
+      "skybrass",
+      "arealights",
     ]);
     assert.equal(DEFAULT_MAX_SPP, 32);
   });
@@ -203,7 +205,18 @@ describe("scenePresetId", () => {
     assert.equal(scenePresetId("candle"), 17);
     assert.equal(scenePresetId("backlit"), 18);
     assert.equal(scenePresetId("milk"), 19);
+    assert.equal(scenePresetId("skybrass"), 20);
+    assert.equal(scenePresetId("arealights"), 21);
     assert.equal(scenePresetId("unknown"), 0);
+  });
+
+  // Outdoor sky brass and area lights presets parse and round-trip through the URL hash.
+  it("round-trips skybrass and arealights scene hashes", () => {
+    const base = { distance: 1, lights: 1, ninth: false };
+    assert.equal(photoStateFromHash("#scene=skybrass").scene, "skybrass");
+    assert.equal(photoStateFromHash("#scene=arealights").scene, "arealights");
+    assert.equal(hashWithPhoto(base, { photo: false, split: 0.5, spp: null, scene: "skybrass" }), "#scene=skybrass");
+    assert.equal(hashWithPhoto(base, { photo: false, split: 0.5, spp: null, scene: "arealights" }), "#scene=arealights");
   });
 });
 

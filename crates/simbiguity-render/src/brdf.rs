@@ -50,7 +50,9 @@ pub use crate::brdf_layers::{
     multiscatter_scale, neubelt_v, rotate_tangent, sample_multiscatter_lut, sheen_albedo_approx,
     smith_v_aniso, MULTISCATTER_LUT_SIZE,
 };
-use crate::scene::{LightSource, Material, Texture};
+pub use crate::ltc::{ltc_ggx, ltc_rect_irradiance, LtcTables};
+use crate::photometry::IesProfile;
+use crate::scene::{LightShape, LightSource, Material, Texture};
 
 /// π.
 pub const PI: f64 = core::f64::consts::PI;
@@ -358,12 +360,107 @@ pub fn spot_cone(cos_angle: f64, inner: f64, outer: f64) -> f64 {
     t * t
 }
 
+/// Karis (2013) representative-point specular direction and GGX energy
+/// normalisation factor `(α / α')²` for a spherical area light centred at
+/// `center` with `radius` metres, seen from `point` with unit `normal` and
+/// unit `view` direction.
+///
+/// The specular reflection ray `R = reflect(-V, N)` is snapped to the closest
+/// point on the sphere, and the GGX width `α` is broadened by `r / (2d)` so
+/// total reflected energy stays conserved from contact out to the far field.
+pub fn sphere_light_representative_point(
+    point: Vec3,
+    normal: Vec3,
+    view: Vec3,
+    center: Vec3,
+    radius: f64,
+    alpha: f64,
+) -> (Vec3, f64) {
+    let to_light = center - point;
+    let d = to_light.length().max(1e-6);
+    let r = radius.max(0.0);
+    let r_dir = normal * (2.0 * normal.dot(view)) - view;
+    let center_to_ray = r_dir * to_light.dot(r_dir) - to_light;
+    let ctr_len = center_to_ray.length();
+    let closest = if ctr_len > 1e-12 {
+        to_light + center_to_ray * (r / ctr_len).clamp(0.0, 1.0)
+    } else {
+        to_light
+    };
+    let l_rep = closest.normalize().unwrap_or_else(|| to_light * (1.0 / d));
+    let a = alpha.clamp(MIN_ROUGHNESS * MIN_ROUGHNESS, 1.0);
+    let a_prime = (a + r / (2.0 * d)).clamp(a, 1.0);
+    let ratio = a / a_prime;
+    (l_rep, ratio * ratio)
+}
+
+/// Horizon-clipped diffuse illuminance (lux) from a uniform spherical light of
+/// `lumens` and `radius` metres at `center` on a surface at `point` facing unit
+/// `normal` (Lagarde & de Rousiers, *Moving Frostbite to PBR*, 2014).
+///
+/// When the whole sphere lies above the surface horizon (`cos θ ≥ r / d`),
+/// this equals the exact point-light formula `Φ / (4π d²) · cos θ`; near the
+/// horizon it transitions smoothly to zero without a hard terminator.
+pub fn sphere_light_irradiance(
+    point: Vec3,
+    normal: Vec3,
+    center: Vec3,
+    radius: f64,
+    lumens: f64,
+    range: f64,
+) -> f64 {
+    let to_light = center - point;
+    let d2 = to_light.length_squared();
+    let d = float::sqrt(d2);
+    if d <= 1e-9 || lumens <= 0.0 {
+        return 0.0;
+    }
+    let r = radius.max(0.0);
+    let l = to_light * (1.0 / d);
+    let cos_t = normal.dot(l);
+    let h = d / r.max(1e-9);
+    let form_factor = if r <= 1e-9 || cos_t * h >= 1.0 {
+        // Sphere lies wholly above the horizon: exact F = (r/d)² · cos θ.
+        let sin_s = (r / d).min(1.0);
+        sin_s * sin_s * cos_t.max(0.0)
+    } else if cos_t * h <= -1.0 {
+        0.0
+    } else {
+        // Partially below horizon (Snyder / Frostbite exact sphere form factor).
+        let x = float::sqrt((h * h - 1.0).max(0.0));
+        let y = (-x * (cos_t / float::sqrt((1.0 - cos_t * cos_t).max(1e-12)))).clamp(-1.0, 1.0);
+        let sin_t = float::sqrt((1.0 - cos_t * cos_t).max(0.0));
+        let term1 = cos_t * float::acos(y) - x * sin_t * float::sqrt((1.0 - y * y).max(0.0));
+        let term2 = float::atan(sin_t * float::sqrt((1.0 - y * y).max(0.0)) / x.max(1e-9));
+        ((term1 / (h * h) + term2) / PI).clamp(0.0, 1.0)
+    };
+    let e = if r <= 1e-9 {
+        point_candela(lumens) * cos_t.max(0.0) / d2
+    } else {
+        // L_emit = Φ / (4π² r²), E = π · L_emit · F = (Φ / (4π r²)) · F.
+        (point_candela(lumens) / (r * r)) * form_factor
+    };
+    e * range_window(d, range)
+}
+
 /// Illuminance in lux that `light` puts on a surface at `point` facing
 /// `normal` (unit): the light's intensity times the cosine of its slant,
 /// divided by the squared distance (the inverse-square law),
 /// `E = I · cos θ / d²`. A sun gives `lux · cos θ` everywhere.
-/// Light from behind the surface gives nothing.
+/// Area lights use exact horizon-clipped sphere irradiance or LTC polygon
+/// form factors. Light from behind the surface gives nothing.
 pub fn illuminance(light: &LightSource, point: Vec3, normal: Vec3) -> f64 {
+    illuminance_with_ies(light, point, normal, &[])
+}
+
+/// Like [`illuminance`], applying any [`crate::IesId`] photometric profile
+/// registered in `ies_profiles`.
+pub fn illuminance_with_ies(
+    light: &LightSource,
+    point: Vec3,
+    normal: Vec3,
+    ies_profiles: &[IesProfile],
+) -> f64 {
     match *light {
         LightSource::Sun { direction, lux, .. } => lux * normal.dot(direction).max(0.0),
         LightSource::Point {
@@ -422,6 +519,73 @@ pub fn illuminance(light: &LightSource, point: Vec3, normal: Vec3) -> f64 {
                 point,
                 normal,
             ) * range_window(d, range)
+        }
+        LightSource::Area {
+            position,
+            shape,
+            lumens,
+            range,
+            axis,
+            ies,
+            ..
+        } => {
+            let to_light = position - point;
+            let d = to_light.length();
+            if d <= 1e-9 || lumens <= 0.0 {
+                return 0.0;
+            }
+            let base = match shape {
+                LightShape::Point => {
+                    let cos = normal.dot(to_light * (1.0 / d)).max(0.0);
+                    point_candela(lumens) * cos / (d * d) * range_window(d, range)
+                }
+                LightShape::Sphere { radius } => {
+                    sphere_light_irradiance(point, normal, position, radius, lumens, range)
+                }
+                LightShape::Tube {
+                    axis: tube_axis,
+                    length,
+                    radius,
+                } => {
+                    let r = radius.max(1e-4);
+                    let len = length.max(1e-3);
+                    let radiance = lumens / (2.0 * PI * PI * r * len);
+                    let (hr, hu) =
+                        crate::ltc::tube_ribbon_axes(point, position, tube_axis, len * 0.5, r);
+                    ltc_rect_irradiance(point, normal, position, hr, hu, radiance, true)
+                        * range_window(d, range)
+                }
+                LightShape::Rect {
+                    right,
+                    up,
+                    width,
+                    height,
+                } => {
+                    let w = width.max(1e-3);
+                    let h = height.max(1e-3);
+                    let radiance = lumens / (PI * w * h);
+                    let hr = right.normalize().unwrap_or(Vec3::X) * (w * 0.5);
+                    let hu = up.normalize().unwrap_or(Vec3::Y) * (h * 0.5);
+                    ltc_rect_irradiance(point, normal, position, hr, hu, radiance, false)
+                        * range_window(d, range)
+                }
+            };
+            if base <= 0.0 {
+                return 0.0;
+            }
+            let Some(ies_id) = ies else {
+                return base;
+            };
+            let Some(prof) = ies_profiles.get(ies_id.0 as usize) else {
+                return base;
+            };
+            let from_light = (point - position) * (1.0 / d);
+            let aim = axis.normalize().unwrap_or(-Vec3::Y);
+            let cos_theta = from_light.dot(aim).clamp(-1.0, 1.0);
+            let theta = float::acos(cos_theta);
+            let (tx, ty) = crate::pathtrace::basis(aim);
+            let phi = float::atan2(from_light.dot(ty), from_light.dot(tx));
+            base * prof.normalized_multiplier(theta, phi)
         }
     }
 }
@@ -1183,5 +1347,91 @@ mod tests {
             frag.contains("u_transmissionDiffuse"),
             "pbr.frag must declare u_transmissionDiffuse"
         );
+    }
+
+    /// Acceptance test (`required`, ≤ 0.5%): a 1 cm radius spherical light 5 m
+    /// away produces the same illuminance and specular energy as a point light
+    /// of identical lumens within 0.5%.
+    #[test]
+    fn sphere_light_far_field_matches_point() {
+        let pos = Vec3::new(0.0, 5.0, 0.0);
+        let lumens = 800.0;
+        let sphere = LightSource::sphere(pos, 0.01, lumens, f64::INFINITY, [1.0; 3]);
+        let point = LightSource::Point {
+            position: pos,
+            lumens,
+            range: f64::INFINITY,
+            color: [1.0; 3],
+        };
+
+        for p in [
+            Vec3::ZERO,
+            Vec3::new(2.0, 0.0, 1.5),
+            Vec3::new(-3.0, 0.0, 0.0),
+        ] {
+            let e_sphere = illuminance(&sphere, p, up());
+            let e_point = illuminance(&point, p, up());
+            let rel = (e_sphere - e_point).abs() / e_point.max(1e-12);
+            assert!(
+                rel <= 0.005,
+                "at {p:?}: sphere={e_sphere:.6} vs point={e_point:.6} (rel={:.4}% > 0.5%)",
+                rel * 100.0
+            );
+        }
+
+        // Karis representative-point specular normalisation approaches 1.0 in far field.
+        let view = Vec3::new(0.0, 1.0, 0.2).normalize().unwrap();
+        let (l_rep, norm) =
+            sphere_light_representative_point(Vec3::ZERO, up(), view, pos, 0.01, 0.3 * 0.3);
+        assert!((l_rep.dot(Vec3::Y) - 1.0).abs() < 0.005);
+        assert!(norm > 0.95 && norm <= 1.0, "far-field norm={norm}");
+    }
+
+    /// Horizon-clipped sphere irradiance transitions smoothly across the
+    /// horizon, and `illuminance_with_ies` shapes output by the fixture's
+    /// normalized candela multiplier (e.g. downlight emits zero upward).
+    #[test]
+    fn area_light_illuminance_and_ies_shaping_behave_physically() {
+        // Sphere straddling the horizon (center at y = 0, radius = 0.5) still
+        // emits positive irradiance from its upper half.
+        let horizon_e = sphere_light_irradiance(
+            Vec3::ZERO,
+            up(),
+            Vec3::new(2.0, 0.0, 0.0),
+            0.5,
+            800.0,
+            f64::INFINITY,
+        );
+        assert!(horizon_e > 0.0);
+
+        let profiles = [IesProfile::downlight()];
+        let lamp = LightSource::sphere(Vec3::new(0.0, 2.0, 0.0), 0.05, 800.0, 10.0, [1.0; 3])
+            .with_ies(crate::IesId(0), -Vec3::Y);
+        let below = illuminance_with_ies(&lamp, Vec3::ZERO, up(), &profiles);
+        let above = illuminance_with_ies(&lamp, Vec3::new(0.0, 3.0, 0.0), -up(), &profiles);
+        assert!(below > 0.0, "downlight lights floor below");
+        assert_eq!(above, 0.0, "downlight emits zero uplight onto ceiling");
+
+        let rect = LightSource::rect(
+            Vec3::new(0.0, 1.0, 0.0),
+            Vec3::X,
+            Vec3::Z,
+            1.0,
+            1.0,
+            1000.0,
+            10.0,
+            [1.0; 3],
+        );
+        let tube = LightSource::tube(
+            Vec3::new(0.0, 1.5, 0.0),
+            Vec3::X,
+            1.0,
+            0.03,
+            1000.0,
+            10.0,
+            [1.0; 3],
+        );
+        assert!(illuminance(&rect, Vec3::ZERO, up()) > 0.0);
+        assert!(illuminance(&tube, Vec3::ZERO, up()) > 0.0);
     }
 }

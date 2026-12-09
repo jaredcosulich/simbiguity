@@ -101,10 +101,10 @@ describe("decodeCommands projector", () => {
 
 describe("UNIFORMS indirect light slots", () => {
   // The irradiance probes, surface, cloud, terrain, atmosphere, transmission,
-  // grass, snow and ocean slots follow the night-vision stage in the exact order
-  // Rust numbers them in commands.rs.
-  it("lists the probe GI surface cloud terrain atmosphere transmission grass snow and ocean slots at 32 to 64", () => {
-    assert.equal(UNIFORMS.length, 65);
+  // grass, snow, ocean, sky IBL, lighting LUT and contact-shadow slots follow
+  // the night-vision stage in the exact order Rust numbers them in commands.rs.
+  it("lists the probe GI surface cloud terrain atmosphere transmission grass snow ocean and area light slots at 32 to 74", () => {
+    assert.equal(UNIFORMS.length, 75);
     assert.deepEqual(UNIFORMS.slice(32), [
       "u_probeOrigin", "u_probeSpacing", "u_probeCounts", "u_gi", "u_attenuation", "u_coat", "u_sheen", "u_film", "u_subsurface", "u_parallax",
       "u_cloudLayer", "u_cloudWind", "u_cloudSun", "u_cloudLight", "u_cloudSky", "u_cloudShadow",
@@ -114,6 +114,8 @@ describe("UNIFORMS indirect light slots", () => {
       "u_grassBounds", "u_grassParams",
       "u_snow",
       "u_oceanCascade", "u_oceanScale", "u_oceanWater",
+      "u_skySh0", "u_skySh1", "u_skySh2", "u_skySh3", "u_skySh4", "u_skySh5", "u_skySh6",
+      "u_skyIblParams", "u_lightLutParams", "u_contactShadow",
     ]);
   });
 });
@@ -264,5 +266,28 @@ describe("decodeCommands grass", () => {
     assert.deepEqual(Array.from(c.texels), texels);
     assert.throws(() => decodeCommands(words([head(32, 1), 2])), /bad length 1 for opcode 32/);
     assert.throws(() => decodeCommands(words([head(32, 5), 2, 2, 1, 2, 3])), /bad length 5 for opcode 32/);
+  });
+});
+
+describe("decodeCommands skyIbl and lightLut", () => {
+  // UploadSkyIbl opcode 33 and UploadLightLut opcode 34 carry width, height and width * height * 4 RGBA floats.
+  it("decodes sky IBL and light LUT uploads and rejects mismatched float counts", () => {
+    const texels = [0.25, 0.5, 0.75, 1, 1.5, 2.5, 3.5, 1];
+    const [sky] = decodeCommands(words([head(33, 10), 2, 1, ...texels.map(f)]));
+    assert.equal(sky.op, "skyIbl");
+    assert.equal(sky.width, 2);
+    assert.equal(sky.height, 1);
+    assert.deepEqual(Array.from(sky.texels), texels);
+
+    const [lut] = decodeCommands(words([head(34, 10), 1, 2, ...texels.map(f)]));
+    assert.equal(lut.op, "lightLut");
+    assert.equal(lut.width, 1);
+    assert.equal(lut.height, 2);
+    assert.deepEqual(Array.from(lut.texels), texels);
+
+    for (const op of [33, 34]) {
+      assert.throws(() => decodeCommands(words([head(op, 1), 2])), new RegExp(`bad length 1 for opcode ${op}`));
+      assert.throws(() => decodeCommands(words([head(op, 5), 2, 1, 0, 0, 0])), new RegExp(`bad length 5 for opcode ${op}`));
+    }
   });
 });

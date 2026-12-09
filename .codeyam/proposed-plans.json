@@ -216,14 +216,14 @@
       "id": "editor-older-than-committed-managed-gitignore-block",
       "title": "Editor older than committed managed gitignore block",
       "mode": "backend",
-      "body": "## Root cause\nThe running codeyam-editor binary on this environment is older than the managed .gitignore block committed to the repository, so stage-feature encounters managed rules it does not recognize and emits a warning on every commit.\n\n## Evidence\nFindings fnd-7cc3af9c4b87, fnd-9fffc4e46cf9, fnd-64e7c855bd96, fnd-edebe36ccbae, and fnd-8d0f4e4319b3 across 4 sessions all report unrecognized managed rules (.codeyam/state/linux-suite-disk-peak.json and .codeyam/state/node-junit.xml) in .gitignore during stage-feature.\n\n## Smallest fix\nUpdate the managed .gitignore rule registry in the codeyam-editor binary (or reconcile .gitignore managed block handling) so .codeyam/state/linux-suite-disk-peak.json and .codeyam/state/node-junit.xml are recognized.\n\n## Cost of leaving it\nEvery session emits a cosmetic warning during stage-feature and accumulates duplicate findings against the same theme.",
-      "reason": "Five more sessions reported the same stage-feature warning that the running editor binary does not recognize 2 committed managed .gitignore rules (.codeyam/state/linux-suite-disk-peak.json and .codeyam/state/node-junit.xml).",
+      "body": "## Root cause\nThe running codeyam-editor binary on this environment is older than the managed .gitignore block committed to the repository, so stage-feature encounters managed rules it does not recognize and emits a warning on every commit.\n\n## Evidence\nFindings fnd-59b4afdfc299, fnd-973795a6b238, and fnd-68a0a15de7cd across two more sessions report unrecognized managed rules (.codeyam/state/linux-suite-disk-peak.json and .codeyam/state/node-junit.xml) in `.gitignore` during stage-feature.\n\n## Smallest fix\nUpdate the managed `.gitignore` rule registry in the codeyam-editor binary (or reconcile `.gitignore` managed block handling) so `.codeyam/state/linux-suite-disk-peak.json` and `.codeyam/state/node-junit.xml` are recognized.\n\n## Cost of leaving it\nEvery session emits a cosmetic warning during stage-feature and accumulates duplicate findings against the same theme.",
+      "reason": "Three additional sightings across two sessions where stage-feature warned about unrecognized committed managed .gitignore rules (.codeyam/state/linux-suite-disk-peak.json, .codeyam/state/node-junit.xml).",
       "outcome": "You stop seeing warnings about the editor build being older than the committed .gitignore.",
       "source": "codeyam-improvement",
       "status": "pending",
       "proposedAt": "2026-11-28T12:32:23.594718306+00:00",
       "kind": "tech-debt",
-      "sightings": 5,
+      "sightings": 6,
       "evidenceIds": [
         "fnd-33cecc4607ed",
         "fnd-a6b67b29cd3b",
@@ -241,13 +241,16 @@
         "fnd-9fffc4e46cf9",
         "fnd-64e7c855bd96",
         "fnd-edebe36ccbae",
-        "fnd-8d0f4e4319b3"
+        "fnd-8d0f4e4319b3",
+        "fnd-59b4afdfc299",
+        "fnd-973795a6b238",
+        "fnd-68a0a15de7cd"
       ],
-      "evidenceSessions": 16,
+      "evidenceSessions": 18,
       "ideaRank": 1,
       "theme": {
         "lane": "codeyam-improvement",
-        "score": 1471,
+        "score": 1662,
         "notVerified": true
       }
     },
@@ -465,7 +468,7 @@
       "status": "pending",
       "proposedAt": "2026-12-06T13:57:55.013476430+00:00",
       "kind": "feature",
-      "sightings": 91
+      "sightings": 93
     },
     {
       "id": "finish-measure-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behavioural-tests",
@@ -479,7 +482,7 @@
       "status": "pending",
       "proposedAt": "2026-12-06T13:57:55.013476430+00:00",
       "kind": "feature",
-      "sightings": 91,
+      "sightings": 93,
       "offeredCount": 1,
       "lastOfferedAt": "2026-12-09T15:35:58.505711911+00:00"
     },
@@ -516,7 +519,7 @@
       "status": "pending",
       "proposedAt": "2026-12-06T13:57:55.013476430+00:00",
       "kind": "feature",
-      "sightings": 182,
+      "sightings": 186,
       "offeredCount": 3,
       "lastOfferedAt": "2026-12-08T00:24:19.314678130+00:00"
     },
@@ -533,7 +536,7 @@
       "status": "pending",
       "proposedAt": "2026-12-06T13:57:55.013476430+00:00",
       "kind": "feature",
-      "sightings": 91
+      "sightings": 93
     },
     {
       "id": "finish-wasm-bridges-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behavioural",
@@ -548,7 +551,7 @@
       "status": "pending",
       "proposedAt": "2026-12-06T13:57:55.013476430+00:00",
       "kind": "feature",
-      "sightings": 91,
+      "sightings": 93,
       "offeredCount": 1,
       "lastOfferedAt": "2026-12-09T21:25:48.706077233+00:00"
     },
@@ -577,12 +580,14 @@
       "status": "retired",
       "proposedAt": "2026-12-06T14:40:43.332682388+00:00",
       "kind": "feature",
-      "sightings": 90,
+      "sightings": 92,
       "notes": [
+        "2026-12-09: reopened: seen again after its failing check passed",
+        "2026-12-09: reopened: seen again after its failing check passed",
         "2026-12-09: reopened: seen again after its failing check passed",
         "2026-12-09: reopened: seen again after its failing check passed"
       ],
-      "decidedAt": "2026-12-09T21:25:29.999773407+00:00",
+      "decidedAt": "2026-12-09T22:59:58.533067617+00:00",
       "retiredReason": "premise-gone",
       "premise": {
         "staticCheck": "cargo-fmt",
@@ -603,7 +608,7 @@
       "status": "pending",
       "proposedAt": "2026-12-06T14:40:43.332682388+00:00",
       "kind": "feature",
-      "sightings": 90
+      "sightings": 92
     },
     {
       "id": "finish-test-wood-512-generation-time-pins-30-from-textures-and-a-procedural-material-library",
@@ -617,7 +622,7 @@
       "status": "pending",
       "proposedAt": "2026-12-06T14:40:43.332682388+00:00",
       "kind": "feature",
-      "sightings": 90
+      "sightings": 92
     },
     {
       "id": "engine-status-captures-that-show-an-error-page-are-caught",
@@ -659,7 +664,7 @@
       "status": "pending",
       "proposedAt": "2026-12-06T16:50:29.417388797+00:00",
       "kind": "feature",
-      "sightings": 84
+      "sightings": 86
     },
     {
       "id": "refactor:site/js/simbiguity-render.js:0",
@@ -719,7 +724,7 @@
       "status": "pending",
       "proposedAt": "2026-12-06T17:34:40.849637432+00:00",
       "kind": "feature",
-      "sightings": 81
+      "sightings": 83
     },
     {
       "id": "follow-up-the-test-descriptions-scanner-does-not-skip-multi-line-string-literals-so-other",
@@ -746,7 +751,7 @@
       "status": "pending",
       "proposedAt": "2026-12-06T17:52:41.092536895+00:00",
       "kind": "feature",
-      "sightings": 78
+      "sightings": 80
     },
     {
       "id": "finish-taa-and-motion-vectors-from-smoothness-interpolated-fixed-steps-temporal-anti-aliasing",
@@ -760,7 +765,7 @@
       "status": "pending",
       "proposedAt": "2026-12-06T17:52:41.092536895+00:00",
       "kind": "feature",
-      "sightings": 78
+      "sightings": 80
     },
     {
       "id": "finish-budgets-from-smoothness-interpolated-fixed-steps-temporal-anti-aliasing-frame-pacing-an",
@@ -774,7 +779,7 @@
       "status": "pending",
       "proposedAt": "2026-12-06T17:52:41.092536895+00:00",
       "kind": "feature",
-      "sightings": 78
+      "sightings": 80
     },
     {
       "id": "follow-up-the-smoothness-entry-in-site-demos-manifest-json-has-no-thumb-png-yet",
@@ -858,12 +863,12 @@
         "fnd-224cb80c9590"
       ],
       "evidenceSessions": 2,
-      "ideaRank": 2,
+      "ideaRank": 3,
       "offeredCount": 2,
       "lastOfferedAt": "2026-12-09T15:35:58.505711911+00:00",
       "theme": {
         "lane": "app",
-        "score": 174,
+        "score": 172,
         "verifiedAt": "6876e1a"
       }
     },
@@ -944,7 +949,7 @@
       "status": "pending",
       "proposedAt": "2026-12-06T23:09:35.274880514+00:00",
       "kind": "feature",
-      "sightings": 64
+      "sightings": 66
     },
     {
       "id": "finish-engine-modules-from-browser-api-ready-for-outside-programs-stable-names-versions-js-mod",
@@ -958,7 +963,7 @@
       "status": "pending",
       "proposedAt": "2026-12-06T23:09:35.274880514+00:00",
       "kind": "feature",
-      "sightings": 64
+      "sightings": 66
     },
     {
       "id": "finish-release-and-example-from-browser-api-ready-for-outside-programs-stable-names-versions-j",
@@ -972,7 +977,7 @@
       "status": "pending",
       "proposedAt": "2026-12-06T23:09:35.274880514+00:00",
       "kind": "feature",
-      "sightings": 64
+      "sightings": 66
     },
     {
       "id": "finish-3-engine-modules",
@@ -1025,7 +1030,7 @@
       "status": "pending",
       "proposedAt": "2026-12-06T23:45:15.796582503+00:00",
       "kind": "feature",
-      "sightings": 62
+      "sightings": 64
     },
     {
       "id": "finish-build-time-benchmark-of-conjugate-gradient-vs-sparselu-for-the-pressure-solve",
@@ -1052,7 +1057,7 @@
       "status": "pending",
       "proposedAt": "2026-12-07T01:32:37.587156383+00:00",
       "kind": "feature",
-      "sightings": 59
+      "sightings": 61
     },
     {
       "id": "follow-up-the-ids-are-newtypes-habit-is-documented-in-architecture-md-but-not-applied-physics",
@@ -1092,7 +1097,7 @@
       "status": "pending",
       "proposedAt": "2026-12-07T02:31:59.486911370+00:00",
       "kind": "feature",
-      "sightings": 57
+      "sightings": 59
     },
     {
       "id": "finish-3-surface-extraction",
@@ -1119,7 +1124,7 @@
       "status": "pending",
       "proposedAt": "2026-12-07T02:35:09.473569473+00:00",
       "kind": "feature",
-      "sightings": 56
+      "sightings": 58
     },
     {
       "id": "follow-up-the-glsl-port-of-perceive-mesopic-and-the-acuity-blur-in-composite-frag-is-not-checked",
@@ -1159,7 +1164,7 @@
       "status": "pending",
       "proposedAt": "2026-12-07T03:33:01.245533609+00:00",
       "kind": "feature",
-      "sightings": 54
+      "sightings": 56
     },
     {
       "id": "finish-test-projected-image-cost-at-1440p-pins-0-5-from-optics-lenses-pinholes-and-mirrors",
@@ -1173,7 +1178,7 @@
       "status": "pending",
       "proposedAt": "2026-12-07T03:33:01.245533609+00:00",
       "kind": "feature",
-      "sightings": 54
+      "sightings": 56
     },
     {
       "id": "finish-scenario-a-magnifying-glass-over-small-engraved-text-focus-by-moving-it",
@@ -1213,7 +1218,7 @@
       "status": "pending",
       "proposedAt": "2026-12-07T04:05:45.210103871+00:00",
       "kind": "feature",
-      "sightings": 53
+      "sightings": 55
     },
     {
       "id": "finish-test-ccd-room-step-cost-pins-1-from-small-fast-and-thin-continuous-collision-so-keys",
@@ -1227,7 +1232,7 @@
       "status": "pending",
       "proposedAt": "2026-12-07T04:05:45.210103871+00:00",
       "kind": "feature",
-      "sightings": 53
+      "sightings": 55
     },
     {
       "id": "finish-model-card-and-demo-from-moon-and-night-sky-moonlight-phases-and-the-bright-stars-from-d",
@@ -1241,7 +1246,7 @@
       "status": "pending",
       "proposedAt": "2026-12-07T04:11:33.766513463+00:00",
       "kind": "feature",
-      "sightings": 51
+      "sightings": 53
     },
     {
       "id": "finish-4-model-card-and-demo-stars-in-the-demo",
@@ -1294,7 +1299,7 @@
       "status": "pending",
       "proposedAt": "2026-12-07T04:56:32.379165209+00:00",
       "kind": "feature",
-      "sightings": 50
+      "sightings": 52
     },
     {
       "id": "finish-test-spectral-shading-cost-at-1440p-pins-1-from-colour-science-spectra-historical-pi",
@@ -1308,7 +1313,7 @@
       "status": "pending",
       "proposedAt": "2026-12-07T04:56:32.379165209+00:00",
       "kind": "feature",
-      "sightings": 50
+      "sightings": 52
     },
     {
       "id": "finish-test-contact-sound-synthesis-cost-pins-0-2-from-contact-sounds-what-a-struck-rolling",
@@ -1322,7 +1327,7 @@
       "status": "pending",
       "proposedAt": "2026-12-07T05:03:32.423094757+00:00",
       "kind": "feature",
-      "sightings": 49
+      "sightings": 51
     },
     {
       "id": "finish-test-grab-constraint-cost-pins-0-05-from-hands-pick-up-carry-tilt-and-push-objects",
@@ -1336,7 +1341,7 @@
       "status": "pending",
       "proposedAt": "2026-12-07T05:50:26.000669034+00:00",
       "kind": "feature",
-      "sightings": 48
+      "sightings": 50
     },
     {
       "id": "finish-scenario-tilting-a-puzzle-box-and-hearing-the-ball-roll",
@@ -1428,7 +1433,7 @@
       "status": "pending",
       "proposedAt": "2026-12-07T11:57:21.954440644+00:00",
       "kind": "feature",
-      "sightings": 44
+      "sightings": 46
     },
     {
       "id": "finish-1-reference-path-tracer",
@@ -1527,10 +1532,10 @@
         "fnd-47c0a6290f8b"
       ],
       "evidenceSessions": 1,
-      "ideaRank": 6,
+      "ideaRank": 7,
       "theme": {
         "lane": "codeyam-improvement",
-        "score": 364,
+        "score": 362,
         "notVerified": true
       }
     },
@@ -1576,10 +1581,10 @@
         "fnd-027717b46537"
       ],
       "evidenceSessions": 1,
-      "ideaRank": 5,
+      "ideaRank": 6,
       "theme": {
         "lane": "codeyam-improvement",
-        "score": 374,
+        "score": 372,
         "notVerified": true
       }
     },
@@ -1595,7 +1600,7 @@
       "status": "pending",
       "proposedAt": "2026-12-08T16:35:42.684033450+00:00",
       "kind": "feature",
-      "sightings": 32
+      "sightings": 34
     },
     {
       "id": "finish-test-shader-matches-rust-brdf-pins-0-1-from-layered-surfaces-varnish-clearcoat-velv",
@@ -1609,7 +1614,7 @@
       "status": "pending",
       "proposedAt": "2026-12-08T17:17:22.827384473+00:00",
       "kind": "feature",
-      "sightings": 31
+      "sightings": 33
     },
     {
       "id": "enable-multigrid-default-for-liquidparams-water-by-updating-the-shallow-wave-speed-benchmark",
@@ -1665,7 +1670,7 @@
       "status": "pending",
       "proposedAt": "2026-12-09T00:35:54.951317346+00:00",
       "kind": "feature",
-      "sightings": 23
+      "sightings": 25
     },
     {
       "id": "finish-test-clouds-pass-cost-1080p-pins-3-from-volumetric-clouds-shaped-by-the-weather-with",
@@ -1679,7 +1684,7 @@
       "status": "pending",
       "proposedAt": "2026-12-09T04:01:49.181404794+00:00",
       "kind": "feature",
-      "sightings": 20
+      "sightings": 22
     },
     {
       "id": "new-workspace-crates-unowned-by-testpartitions-are-only-caught-at-push",
@@ -1698,10 +1703,10 @@
         "fnd-7fc43624e7df"
       ],
       "evidenceSessions": 1,
-      "ideaRank": 4,
+      "ideaRank": 5,
       "theme": {
         "lane": "codeyam-improvement",
-        "score": 391,
+        "score": 388,
         "notVerified": true
       }
     },
@@ -1717,7 +1722,7 @@
       "status": "pending",
       "proposedAt": "2026-12-09T10:51:25.797346670+00:00",
       "kind": "feature",
-      "sightings": 15
+      "sightings": 17
     },
     {
       "id": "finish-auto-exposure-and-dynamic-resolution-from-realistic-by-default-one-look-every-3d-demo-use",
@@ -1731,7 +1736,7 @@
       "status": "pending",
       "proposedAt": "2026-12-09T13:38:38.985681800+00:00",
       "kind": "feature",
-      "sightings": 12
+      "sightings": 14
     },
     {
       "id": "finish-migrate-every-3d-demo-from-realistic-by-default-one-look-every-3d-demo-uses-with-shadows",
@@ -1745,7 +1750,7 @@
       "status": "pending",
       "proposedAt": "2026-12-09T13:38:38.985681800+00:00",
       "kind": "feature",
-      "sightings": 12
+      "sightings": 14
     },
     {
       "id": "finish-3-auto-exposure-and-dynamic-resolution",
@@ -1772,7 +1777,7 @@
       "status": "pending",
       "proposedAt": "2026-12-09T15:35:30.872411367+00:00",
       "kind": "feature",
-      "sightings": 9
+      "sightings": 11
     },
     {
       "id": "enforce-ocean-256x256-step-cost-budget-in-default-test-runs",
@@ -1791,10 +1796,10 @@
         "fnd-12d42dd23b2f"
       ],
       "evidenceSessions": 1,
-      "ideaRank": 1,
+      "ideaRank": 2,
       "theme": {
         "lane": "app",
-        "score": 499,
+        "score": 492,
         "verifiedAt": "6f830969"
       }
     },
@@ -1815,10 +1820,10 @@
         "fnd-353abf496758"
       ],
       "evidenceSessions": 2,
-      "ideaRank": 7,
+      "ideaRank": 8,
       "theme": {
         "lane": "codeyam-improvement",
-        "score": 198,
+        "score": 197,
         "notVerified": true
       }
     },
@@ -1839,10 +1844,10 @@
         "fnd-e349cd42e87d"
       ],
       "evidenceSessions": 1,
-      "ideaRank": 3,
+      "ideaRank": 4,
       "theme": {
         "lane": "codeyam-improvement",
-        "score": 397,
+        "score": 394,
         "notVerified": true
       }
     },
@@ -1858,115 +1863,100 @@
       "status": "pending",
       "proposedAt": "2026-12-09T19:34:33.968735672+00:00",
       "kind": "feature",
-      "sightings": 6
+      "sightings": 8
     },
     {
       "id": "demo-attest-ignores-antigravity-read-file-inspections",
       "title": "demo-attest ignores Antigravity read_file inspections",
       "mode": "backend",
-      "body": "## Root cause\n`demo-attest` verifies that screenshots were inspected by scanning the session transcript for Claude Code `Read` tool calls (`file_path`), but Antigravity transcripts record `read_file` calls with `Path` arguments (and a different JSONL schema), so genuine image inspections go unrecognized.\n\n## Evidence\n- `fnd-e973f8758048` and `fnd-1f9c7c680ae0` (blocked): `demo-attest` refused after PNG frames were inspected via Antigravity's `read_file` tool, forcing `demo-attest-skip`.\n- Hook shim `.claude/hooks/antigravity-hook.py:92-161` translates `read_file`/`Path` to `Read`/`file_path` for hook invocations, while `codeyam-editor`'s transcript reader inspects raw session transcripts directly (codeyam-editor source is outside this repository, so `notVerified: true`).\n\n## Smallest fix\nUpdate `codeyam-editor`'s screenshot inspection check (`src/editor/demo_attest.rs`) to also recognize Antigravity `read_file` tool calls (`Path` argument) in Antigravity transcripts, or record inspected screenshot paths from the translated `PostToolUse` hook in `.claude/hooks/antigravity-hook.py`.\n\n## Cost of leaving it\nEvery Antigravity visual session hits a false block at demo attestation after legitimately inspecting captures and must fall back to `demo-attest-skip`, weakening the visual inspection gate.",
-      "reason": "In Antigravity (Gemini) sessions, demo-attest failed to recognize PNG screenshot reads made with read_file and blocked until demo-attest-skip was run.",
+      "body": "## Root cause\n`demo-attest` verifies that screenshots were inspected by scanning the session transcript for Claude Code `Read` tool calls (`file_path`), but Antigravity transcripts record `read_file` calls with `Path` arguments (and a different JSONL schema), so genuine image inspections go unrecognized.\n\n## Evidence\nFindings `fnd-c95dd52b24b0` and `fnd-0619bdd8ee62` (blocked): `demo-attest` refused after PNG frames were inspected via Antigravity's `read_file` tool, forcing `demo-attest-skip`. Hook shim `.claude/hooks/antigravity-hook.py:92` translates `read_file`/`Path` for hook invocations while `codeyam-editor`'s transcript reader inspects raw transcripts directly.\n\n## Smallest fix\nUpdate `codeyam-editor`'s screenshot inspection check to recognize Antigravity `read_file` tool calls (`Path` argument), or record inspected screenshot paths from the translated `PostToolUse` hook in `.claude/hooks/antigravity-hook.py`.\n\n## Cost of leaving it\nEvery Antigravity visual session hits a false block at demo attestation after legitimately inspecting captures and must fall back to `demo-attest-skip`, weakening the visual inspection gate.",
+      "reason": "Two additional blocked sightings where demo-attest did not recognize Antigravity read_file tool inspections of captured screenshots, forcing demo-attest-skip.",
       "outcome": "Visual inspection checks recognize screenshots you already opened instead of blocking until you bypass them.",
       "severity": 5,
       "source": "codeyam-improvement",
       "status": "pending",
       "proposedAt": "2026-12-09T20:13:15.173897665+00:00",
       "kind": "tech-debt",
-      "sightings": 1,
+      "sightings": 2,
       "evidenceIds": [
         "fnd-e973f8758048",
-        "fnd-1f9c7c680ae0"
+        "fnd-1f9c7c680ae0",
+        "fnd-c95dd52b24b0",
+        "fnd-0619bdd8ee62"
+      ],
+      "evidenceSessions": 2,
+      "ideaRank": 2,
+      "theme": {
+        "lane": "codeyam-improvement",
+        "score": 796,
+        "notVerified": true
+      }
+    },
+    {
+      "id": "antigravity-hooks-json-hardcodes-host-checkout-path-instead-of-resolving-project-root",
+      "title": "Antigravity hooks.json hardcodes host checkout path instead of resolving project root",
+      "mode": "backend",
+      "body": "## Root cause\nCodeYam's Antigravity hook installer writes the host machine's absolute checkout path into the tracked `.agents/hooks.json` command strings. When the repository runs in a container at `/workspace` (or on another machine), every hook fails to find `.claude/hooks/antigravity-hook.py`, so `Stop` and `SessionStart` never notify `/api/idle-hook` and `.codeyam/state/context-reset-pending.json` blocks until its 600 s stale timeout expires.\n\n## Evidence\nFindings `fnd-0132c45907ed` and `fnd-b06c20a6c498`; committed hook commands in `.agents/hooks.json:7` hardcode `/Users/jaredcosulich/workspace/simulations/simbiguity/.claude/hooks/antigravity-hook.py`, which also showed up as a pre-existing container diff on HEAD rewriting the prefix to `/workspace/`.\n\n## Smallest fix\nGenerate project-root-relative (or `git rev-parse --show-toplevel`-resolved) paths in `.agents/hooks.json` instead of embedding the host checkout's absolute path.\n\n## Cost of leaving it\nEvery container or cross-machine Antigravity session starts with a dirty `.agents/hooks.json` or non-functional hooks, stalling phase-boundary resets for 10 minutes until the stale window expires.",
+      "reason": "install-hooks writes machine-specific absolute paths into tracked .agents/hooks.json, breaking Antigravity Stop/SessionStart hooks and stalling context-reset clearing when the repo runs in a container at /workspace.",
+      "outcome": "Agent hooks and phase-boundary resets keep working when the same project is opened in a container or on another machine.",
+      "severity": 5,
+      "source": "codeyam-improvement",
+      "status": "pending",
+      "proposedAt": "2026-12-09T22:58:46.760377839+00:00",
+      "kind": "tech-debt",
+      "sightings": 1,
+      "evidenceIds": [
+        "fnd-0132c45907ed",
+        "fnd-b06c20a6c498"
       ],
       "evidenceSessions": 1,
-      "ideaRank": 2,
+      "ideaRank": 3,
       "theme": {
         "lane": "codeyam-improvement",
         "score": 399,
         "notVerified": true
       }
+    },
+    {
+      "id": "finish-test-flagship-room-flip-vs-reference-pins-0-1-from-rooms-furnished-like-real-rooms-a",
+      "title": "Finish \"Test `flagship_room_flip_vs_reference` pins ≤ 0.1\" from Rooms furnished like real rooms: a…",
+      "mode": "backend",
+      "body": "## Summary\n\nAn open item from the plan `rooms-furnished-like-real-rooms-a-procedural-prop-kit-and-a-flagship-room-that-sets-the-realism-bar` (\"Rooms furnished like real rooms: a procedural prop kit and a flagship room that sets the realism bar\"): \"Test `flagship_room_flip_vs_reference` pins ≤ 0.1\". That plan's build left it undone or only partly done, and this plan finishes it.\n\n## What the source plan asked for\n\nThe plan's `### Test `flagship_room_flip_vs_reference` pins ≤ 0.1` section could not be found in its Implementation section, so it is not quoted here. Read the plan at `.codeyam/plans/completed/rooms-furnished-like-real-rooms-a-procedural-prop-kit-and-a-flagship-room-that-sets-the-realism-bar.md`.\n\n## Why it was left open\n\nThe reviewer found this only partly done: site/realism-floor.txt:6\n\n## Implementation\n\n### 1. Finish \"Test `flagship_room_flip_vs_reference` pins ≤ 0.1\"\n\nConfirm what is already in place at the evidence location above, then finish what the quoted section asks for.",
+      "reason": "The reviewer found this only partly done: site/realism-floor.txt:6",
+      "severity": 3,
+      "source": "deferred-deliverable",
+      "deliverableId": "plan-value-1b0d-flagship-room-flip-vs-reference",
+      "status": "pending",
+      "proposedAt": "2026-12-09T22:58:46.760377839+00:00",
+      "kind": "feature",
+      "sightings": 2
+    },
+    {
+      "id": "analogies-demo-omits-material-texture-uploads-before-rendering",
+      "title": "Analogies demo omits material texture uploads before rendering",
+      "mode": "backend",
+      "body": "## Root cause\n`initEngines()` in `site/demos/analogies/analogies.js` uploads mesh buffers to `physExecutor` and `circExecutor` but never uploads any textures to either WebGL2 executor, so draw commands referencing material texture 0 fail at runtime with `texture 0 was never uploaded`.\n\n## Evidence\nFinding `fnd-63e1830cda41` (`wrong-result`); confirmed on HEAD at `site/demos/analogies/analogies.js:98` (`physExecutor.uploadMesh(...)` loop with no texture upload) and `site/demos/analogies/analogies.js:149` (`circExecutor.uploadMesh(...)` loop with no texture upload).\n\n## Smallest fix\nUpload the textures exposed by the physics and circuit 3D views (or bind a fallback material texture) in `site/demos/analogies/analogies.js` alongside the mesh uploads in `initEngines()`.\n\n## Cost of leaving it\nThe `analogies-heavily-damped` scenario fails `client-errors` on every full audit and renders with missing textures.",
+      "reason": "client-errors reported 'texture 0 was never uploaded' in analogies-heavily-damped because site/demos/analogies/analogies.js uploads meshes to physExecutor and circExecutor without uploading the scenes' textures.",
+      "outcome": "The Analogies demo loads without graphics texture errors in heavily damped mode.",
+      "severity": 5,
+      "source": "debt-synthesis",
+      "status": "pending",
+      "proposedAt": "2026-12-09T22:59:58.533067617+00:00",
+      "kind": "tech-debt",
+      "sightings": 1,
+      "evidenceIds": [
+        "fnd-63e1830cda41"
+      ],
+      "evidenceSessions": 1,
+      "ideaRank": 1,
+      "theme": {
+        "lane": "app",
+        "score": 500,
+        "verifiedAt": "f367abbd"
+      }
     }
   ],
   "rounds": [
-    {
-      "at": "2026-12-08T21:16:14.337396158+00:00",
-      "feature": "Faster, finer fluid simulations with multigrid and narrow-band water",
-      "notes": "Shipped MGPCG pressure solver (crates/simbiguity-fluids/src/multigrid.rs, 3.35x speedup at 64^3 vs MIC(0)) and narrow-band FLIP with sparse active-region pressure solving (flip/sparse.rs, surface.rs) plus fluids WASM/demo controls in commi…",
-      "proposedIds": [
-        "finish-test-part-info-is-written-and-passes-from-round-6-finish-the-sandbox-all-13-exports-t",
-        "finish-measure-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behavioural-tests",
-        "finish-re-measure-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behavioural-t",
-        "finish-measure-and-record-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behav",
-        "finish-wasm-bridges-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behavioural",
-        "finish-re-measure-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behavioural-t",
-        "finish-texture-commands-and-material-slots-from-textures-and-a-procedural-material-library-for-wo",
-        "finish-new-file-site-demos-materials-index-html-exists-from-textures-and-a-procedural-material",
-        "finish-test-wood-512-generation-time-pins-30-from-textures-and-a-procedural-material-library",
-        "finish-test-hdr-frame-time-1440p-pins-4-from-hdr-rendering-with-physical-camera-exposure-fil",
-        "finish-test-shadow-pass-cost-four-lights-pins-3-from-soft-shadows-for-sun-spot-and-point-lig",
-        "finish-interpolation-from-smoothness-interpolated-fixed-steps-temporal-anti-aliasing-frame-pac",
-        "finish-taa-and-motion-vectors-from-smoothness-interpolated-fixed-steps-temporal-anti-aliasing",
-        "finish-budgets-from-smoothness-interpolated-fixed-steps-temporal-anti-aliasing-frame-pacing-an",
-        "finish-rename-exports-and-add-versions-from-browser-api-ready-for-outside-programs-stable-names",
-        "finish-engine-modules-from-browser-api-ready-for-outside-programs-stable-names-versions-js-mod",
-        "finish-release-and-example-from-browser-api-ready-for-outside-programs-stable-names-versions-j",
-        "finish-test-controller-step-time-room-mesh-pins-0-2-from-walkable-worlds-triangle-mesh-colli",
-        "finish-api-habits-from-rust-api-ready-for-outside-programs-docs-shared-habits-examples-and-ver",
-        "finish-surface-extraction-from-liquid-water-with-a-free-surface-pouring-filling-and-ripples",
-        "finish-test-vision-stage-cost-at-1440p-pins-0-5-from-night-vision-how-the-eye-sees-by-moonli",
-        "finish-projected-image-light-from-optics-lenses-pinholes-and-mirrors-that-form-real-images",
-        "finish-test-projected-image-cost-at-1440p-pins-0-5-from-optics-lenses-pinholes-and-mirrors",
-        "finish-substeps-and-the-stepping-loop-from-small-fast-and-thin-continuous-collision-so-keys-co",
-        "finish-test-ccd-room-step-cost-pins-1-from-small-fast-and-thin-continuous-collision-so-keys",
-        "finish-model-card-and-demo-from-moon-and-night-sky-moonlight-phases-and-the-bright-stars-from-d",
-        "finish-spectral-shading-in-the-renderer-from-colour-science-spectra-historical-pigments-paint",
-        "finish-test-spectral-shading-cost-at-1440p-pins-1-from-colour-science-spectra-historical-pi",
-        "finish-test-contact-sound-synthesis-cost-pins-0-2-from-contact-sounds-what-a-struck-rolling",
-        "finish-test-grab-constraint-cost-pins-0-05-from-hands-pick-up-carry-tilt-and-push-objects",
-        "finish-test-gi-frame-cost-pins-3-from-indirect-light-that-updates-live-irradiance-probes-am",
-        "finish-test-live-refraction-matches-reference-pins-0-5-from-glass-and-water-you-can-see-thro",
-        "finish-test-shader-matches-rust-brdf-pins-0-1-from-layered-surfaces-varnish-clearcoat-velv"
-      ]
-    },
-    {
-      "at": "2026-12-08T21:35:22.942702669+00:00",
-      "feature": "Brittle fracture of glass, porcelain and stone",
-      "notes": "Pushed feat: Brittle Fracture of Glass, Porcelain and Stone from Impact Stress and fix: re-pin softbody native/WASM deterministic hashes after rebase (stamping softbody_abi_roundtrip_and_hash_match claim landed) to origin/fast-sim-3. After…",
-      "proposedIds": [
-        "finish-test-part-info-is-written-and-passes-from-round-6-finish-the-sandbox-all-13-exports-t",
-        "finish-measure-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behavioural-tests",
-        "finish-re-measure-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behavioural-t",
-        "finish-measure-and-record-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behav",
-        "finish-wasm-bridges-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behavioural",
-        "finish-re-measure-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behavioural-t",
-        "finish-texture-commands-and-material-slots-from-textures-and-a-procedural-material-library-for-wo",
-        "finish-new-file-site-demos-materials-index-html-exists-from-textures-and-a-procedural-material",
-        "finish-test-wood-512-generation-time-pins-30-from-textures-and-a-procedural-material-library",
-        "finish-test-hdr-frame-time-1440p-pins-4-from-hdr-rendering-with-physical-camera-exposure-fil",
-        "finish-test-shadow-pass-cost-four-lights-pins-3-from-soft-shadows-for-sun-spot-and-point-lig",
-        "finish-interpolation-from-smoothness-interpolated-fixed-steps-temporal-anti-aliasing-frame-pac",
-        "finish-taa-and-motion-vectors-from-smoothness-interpolated-fixed-steps-temporal-anti-aliasing",
-        "finish-budgets-from-smoothness-interpolated-fixed-steps-temporal-anti-aliasing-frame-pacing-an",
-        "finish-rename-exports-and-add-versions-from-browser-api-ready-for-outside-programs-stable-names",
-        "finish-engine-modules-from-browser-api-ready-for-outside-programs-stable-names-versions-js-mod",
-        "finish-release-and-example-from-browser-api-ready-for-outside-programs-stable-names-versions-j",
-        "finish-test-controller-step-time-room-mesh-pins-0-2-from-walkable-worlds-triangle-mesh-colli",
-        "finish-api-habits-from-rust-api-ready-for-outside-programs-docs-shared-habits-examples-and-ver",
-        "finish-surface-extraction-from-liquid-water-with-a-free-surface-pouring-filling-and-ripples",
-        "finish-test-vision-stage-cost-at-1440p-pins-0-5-from-night-vision-how-the-eye-sees-by-moonli",
-        "finish-projected-image-light-from-optics-lenses-pinholes-and-mirrors-that-form-real-images",
-        "finish-test-projected-image-cost-at-1440p-pins-0-5-from-optics-lenses-pinholes-and-mirrors",
-        "finish-substeps-and-the-stepping-loop-from-small-fast-and-thin-continuous-collision-so-keys-co",
-        "finish-test-ccd-room-step-cost-pins-1-from-small-fast-and-thin-continuous-collision-so-keys",
-        "finish-model-card-and-demo-from-moon-and-night-sky-moonlight-phases-and-the-bright-stars-from-d",
-        "finish-spectral-shading-in-the-renderer-from-colour-science-spectra-historical-pigments-paint",
-        "finish-test-spectral-shading-cost-at-1440p-pins-1-from-colour-science-spectra-historical-pi",
-        "finish-test-contact-sound-synthesis-cost-pins-0-2-from-contact-sounds-what-a-struck-rolling",
-        "finish-test-grab-constraint-cost-pins-0-05-from-hands-pick-up-carry-tilt-and-push-objects",
-        "finish-test-gi-frame-cost-pins-3-from-indirect-light-that-updates-live-irradiance-probes-am",
-        "finish-test-live-refraction-matches-reference-pins-0-5-from-glass-and-water-you-can-see-thro",
-        "finish-test-shader-matches-rust-brdf-pins-0-1-from-layered-surfaces-varnish-clearcoat-velv"
-      ]
-    },
     {
       "at": "2026-12-08T22:17:15.497917465+00:00",
       "feature": "True metal colours and thin-film interference",
@@ -3564,6 +3554,102 @@
         "finish-test-ocean-256-step-cost-pins-2-from-open-sea-and-lakes-wind-driven-ocean-waves-foam",
         "finish-test-dof-and-blur-cost-1080p-pins-2-5-from-a-camera-that-looks-like-footage-depth-of"
       ]
+    },
+    {
+      "at": "2026-12-09T22:58:46.760377839+00:00",
+      "feature": "Procedural prop kit and Flagship Period Room",
+      "notes": "Shipped procedural prop kit (crates/simbiguity-props) and Flagship Period Room on fast-sim-3 in Fast Commit mode (11/12 deliverables delivered; target FLIP <= 0.1 recorded not-delivered at 0.2033 with realism-gate floor 0.23 in site/realis…",
+      "proposedIds": [
+        "finish-test-part-info-is-written-and-passes-from-round-6-finish-the-sandbox-all-13-exports-t",
+        "finish-measure-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behavioural-tests",
+        "finish-re-measure-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behavioural-t",
+        "finish-measure-and-record-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behav",
+        "finish-wasm-bridges-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behavioural",
+        "finish-re-measure-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behavioural-t",
+        "finish-texture-commands-and-material-slots-from-textures-and-a-procedural-material-library-for-wo",
+        "finish-new-file-site-demos-materials-index-html-exists-from-textures-and-a-procedural-material",
+        "finish-test-wood-512-generation-time-pins-30-from-textures-and-a-procedural-material-library",
+        "finish-test-hdr-frame-time-1440p-pins-4-from-hdr-rendering-with-physical-camera-exposure-fil",
+        "finish-test-shadow-pass-cost-four-lights-pins-3-from-soft-shadows-for-sun-spot-and-point-lig",
+        "finish-interpolation-from-smoothness-interpolated-fixed-steps-temporal-anti-aliasing-frame-pac",
+        "finish-taa-and-motion-vectors-from-smoothness-interpolated-fixed-steps-temporal-anti-aliasing",
+        "finish-budgets-from-smoothness-interpolated-fixed-steps-temporal-anti-aliasing-frame-pacing-an",
+        "finish-rename-exports-and-add-versions-from-browser-api-ready-for-outside-programs-stable-names",
+        "finish-engine-modules-from-browser-api-ready-for-outside-programs-stable-names-versions-js-mod",
+        "finish-release-and-example-from-browser-api-ready-for-outside-programs-stable-names-versions-j",
+        "finish-test-controller-step-time-room-mesh-pins-0-2-from-walkable-worlds-triangle-mesh-colli",
+        "finish-api-habits-from-rust-api-ready-for-outside-programs-docs-shared-habits-examples-and-ver",
+        "finish-surface-extraction-from-liquid-water-with-a-free-surface-pouring-filling-and-ripples",
+        "finish-test-vision-stage-cost-at-1440p-pins-0-5-from-night-vision-how-the-eye-sees-by-moonli",
+        "finish-projected-image-light-from-optics-lenses-pinholes-and-mirrors-that-form-real-images",
+        "finish-test-projected-image-cost-at-1440p-pins-0-5-from-optics-lenses-pinholes-and-mirrors",
+        "finish-substeps-and-the-stepping-loop-from-small-fast-and-thin-continuous-collision-so-keys-co",
+        "finish-test-ccd-room-step-cost-pins-1-from-small-fast-and-thin-continuous-collision-so-keys",
+        "finish-model-card-and-demo-from-moon-and-night-sky-moonlight-phases-and-the-bright-stars-from-d",
+        "finish-spectral-shading-in-the-renderer-from-colour-science-spectra-historical-pigments-paint",
+        "finish-test-spectral-shading-cost-at-1440p-pins-1-from-colour-science-spectra-historical-pi",
+        "finish-test-contact-sound-synthesis-cost-pins-0-2-from-contact-sounds-what-a-struck-rolling",
+        "finish-test-grab-constraint-cost-pins-0-05-from-hands-pick-up-carry-tilt-and-push-objects",
+        "finish-test-gi-frame-cost-pins-3-from-indirect-light-that-updates-live-irradiance-probes-am",
+        "finish-test-live-refraction-matches-reference-pins-0-5-from-glass-and-water-you-can-see-thro",
+        "finish-test-shader-matches-rust-brdf-pins-0-1-from-layered-surfaces-varnish-clearcoat-velv",
+        "finish-catalog-from-marble-wax-skin-and-milk-that-glow-from-inside-measured-subsurface-scatter",
+        "finish-test-clouds-pass-cost-1080p-pins-3-from-volumetric-clouds-shaped-by-the-weather-with",
+        "finish-test-crowded-trees-grow-taller-and-narrower-pins-1-from-trees-and-plants-that-grow-tow",
+        "finish-auto-exposure-and-dynamic-resolution-from-realistic-by-default-one-look-every-3d-demo-use",
+        "finish-migrate-every-3d-demo-from-realistic-by-default-one-look-every-3d-demo-uses-with-shadows",
+        "finish-test-ocean-256-step-cost-pins-2-from-open-sea-and-lakes-wind-driven-ocean-waves-foam",
+        "finish-test-dof-and-blur-cost-1080p-pins-2-5-from-a-camera-that-looks-like-footage-depth-of",
+        "finish-test-flagship-room-flip-vs-reference-pins-0-1-from-rooms-furnished-like-real-rooms-a"
+      ]
+    },
+    {
+      "at": "2026-12-09T22:59:58.533067617+00:00",
+      "feature": "Procedural prop kit and Flagship Period Room",
+      "notes": "Shipped procedural prop kit (crates/simbiguity-props) and Flagship Period Room on fast-sim-3 in Fast Commit mode (11/12 deliverables delivered; target FLIP <= 0.1 recorded not-delivered at 0.2033 with realism-gate floor 0.23 in site/realis…",
+      "proposedIds": [
+        "finish-test-part-info-is-written-and-passes-from-round-6-finish-the-sandbox-all-13-exports-t",
+        "finish-measure-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behavioural-tests",
+        "finish-re-measure-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behavioural-t",
+        "finish-measure-and-record-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behav",
+        "finish-wasm-bridges-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behavioural",
+        "finish-re-measure-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behavioural-t",
+        "finish-texture-commands-and-material-slots-from-textures-and-a-procedural-material-library-for-wo",
+        "finish-new-file-site-demos-materials-index-html-exists-from-textures-and-a-procedural-material",
+        "finish-test-wood-512-generation-time-pins-30-from-textures-and-a-procedural-material-library",
+        "finish-test-hdr-frame-time-1440p-pins-4-from-hdr-rendering-with-physical-camera-exposure-fil",
+        "finish-test-shadow-pass-cost-four-lights-pins-3-from-soft-shadows-for-sun-spot-and-point-lig",
+        "finish-interpolation-from-smoothness-interpolated-fixed-steps-temporal-anti-aliasing-frame-pac",
+        "finish-taa-and-motion-vectors-from-smoothness-interpolated-fixed-steps-temporal-anti-aliasing",
+        "finish-budgets-from-smoothness-interpolated-fixed-steps-temporal-anti-aliasing-frame-pacing-an",
+        "finish-rename-exports-and-add-versions-from-browser-api-ready-for-outside-programs-stable-names",
+        "finish-engine-modules-from-browser-api-ready-for-outside-programs-stable-names-versions-js-mod",
+        "finish-release-and-example-from-browser-api-ready-for-outside-programs-stable-names-versions-j",
+        "finish-test-controller-step-time-room-mesh-pins-0-2-from-walkable-worlds-triangle-mesh-colli",
+        "finish-api-habits-from-rust-api-ready-for-outside-programs-docs-shared-habits-examples-and-ver",
+        "finish-surface-extraction-from-liquid-water-with-a-free-surface-pouring-filling-and-ripples",
+        "finish-test-vision-stage-cost-at-1440p-pins-0-5-from-night-vision-how-the-eye-sees-by-moonli",
+        "finish-projected-image-light-from-optics-lenses-pinholes-and-mirrors-that-form-real-images",
+        "finish-test-projected-image-cost-at-1440p-pins-0-5-from-optics-lenses-pinholes-and-mirrors",
+        "finish-substeps-and-the-stepping-loop-from-small-fast-and-thin-continuous-collision-so-keys-co",
+        "finish-test-ccd-room-step-cost-pins-1-from-small-fast-and-thin-continuous-collision-so-keys",
+        "finish-model-card-and-demo-from-moon-and-night-sky-moonlight-phases-and-the-bright-stars-from-d",
+        "finish-spectral-shading-in-the-renderer-from-colour-science-spectra-historical-pigments-paint",
+        "finish-test-spectral-shading-cost-at-1440p-pins-1-from-colour-science-spectra-historical-pi",
+        "finish-test-contact-sound-synthesis-cost-pins-0-2-from-contact-sounds-what-a-struck-rolling",
+        "finish-test-grab-constraint-cost-pins-0-05-from-hands-pick-up-carry-tilt-and-push-objects",
+        "finish-test-gi-frame-cost-pins-3-from-indirect-light-that-updates-live-irradiance-probes-am",
+        "finish-test-live-refraction-matches-reference-pins-0-5-from-glass-and-water-you-can-see-thro",
+        "finish-test-shader-matches-rust-brdf-pins-0-1-from-layered-surfaces-varnish-clearcoat-velv",
+        "finish-catalog-from-marble-wax-skin-and-milk-that-glow-from-inside-measured-subsurface-scatter",
+        "finish-test-clouds-pass-cost-1080p-pins-3-from-volumetric-clouds-shaped-by-the-weather-with",
+        "finish-test-crowded-trees-grow-taller-and-narrower-pins-1-from-trees-and-plants-that-grow-tow",
+        "finish-auto-exposure-and-dynamic-resolution-from-realistic-by-default-one-look-every-3d-demo-use",
+        "finish-migrate-every-3d-demo-from-realistic-by-default-one-look-every-3d-demo-uses-with-shadows",
+        "finish-test-ocean-256-step-cost-pins-2-from-open-sea-and-lakes-wind-driven-ocean-waves-foam",
+        "finish-test-dof-and-blur-cost-1080p-pins-2-5-from-a-camera-that-looks-like-footage-depth-of",
+        "finish-test-flagship-room-flip-vs-reference-pins-0-1-from-rooms-furnished-like-real-rooms-a"
+      ]
     }
   ],
   "syntheses": [
@@ -4393,6 +4479,56 @@
       "refused": 2,
       "notes": "Merged 4 repeat cosmetic findings into existing themes #1 (gitignore) and #6 (provenance stamp), admitted 1 new blocked theme for demo-attest ignoring Antigravity read_file inspections (7/8 slots used), and deferred single-session time-lost findings fnd-d35659446d2e / fnd-74c8f4a335d9 (pre-commit-sync running rustfmt after rebase commit) until a second session observes them. App lane was not-due.",
       "cycle": "Measurable realism scores and regression floors for 3D demos"
+    },
+    {
+      "at": "2026-12-09T22:59:58.533067617+00:00",
+      "lane": "app",
+      "consumedIds": [
+        "fnd-17bb305c8301",
+        "fnd-104eca28e93d",
+        "fnd-63e1830cda41",
+        "fnd-c31481c6c872"
+      ],
+      "keptIds": [
+        "analogies-demo-omits-material-texture-uploads-before-rendering",
+        "enforce-ocean-256x256-step-cost-budget-in-default-test-runs",
+        "render-bridge-s-own-comment-contradicts-its-engine-dependencies"
+      ],
+      "notes": "Processed 4 unread app findings: admitted 1 verified wrong-result theme for missing texture uploads in site/demos/analogies/analogies.js; left single-session time-lost/cosmetic findings (fnd-17bb305c8301, fnd-104eca28e93d, fnd-c31481c6c872) below the admission bar.",
+      "cycle": "Procedural prop kit and Flagship Period Room"
+    },
+    {
+      "at": "2026-12-09T22:58:46.760377839+00:00",
+      "lane": "codeyam-improvement",
+      "consumedIds": [
+        "fnd-59b4afdfc299",
+        "fnd-a1e21e7316a9",
+        "fnd-d43f53c0531c",
+        "fnd-c95dd52b24b0",
+        "fnd-0f40e3dc5467",
+        "fnd-973795a6b238",
+        "fnd-0132c45907ed",
+        "fnd-6d0e388cb7e8",
+        "fnd-0619bdd8ee62",
+        "fnd-e1ed83960743",
+        "fnd-68a0a15de7cd",
+        "fnd-b06c20a6c498",
+        "fnd-7ec8a6fb443a",
+        "fnd-8d1d591f7340"
+      ],
+      "keptIds": [
+        "antigravity-hooks-json-hardcodes-host-checkout-path-instead-of-resolving-project-root",
+        "editor-older-than-committed-managed-gitignore-block",
+        "demo-attest-ignores-antigravity-read-file-inspections",
+        "background-recapture-stale-starves-test-cpu-and-dirties-paused-rebases",
+        "new-workspace-crates-unowned-by-testpartitions-are-only-caught-at-push",
+        "plan-review-fails-on-gemini-provider-sessions",
+        "stage-feature-refuses-tracked-codeyam-editor-json-and-leaves-it-unstaged",
+        "shipped-capture-harness-scripts-carry-stale-provenance-stamp"
+      ],
+      "refused": 3,
+      "notes": "Re-filed the two refused codeyam-improvement merges with complete 4-heading bodies and reaffirmed all 8 themes.",
+      "cycle": "Procedural prop kit and Flagship Period Room"
     }
   ]
 }

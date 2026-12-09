@@ -656,13 +656,30 @@ sun_scene.rs: pub fn sun_room() -> (Scene, Option<NodeId>)
 sun_scene.rs: pub fn apply(scene: &mut Scene, sky_node: Option<NodeId>, sky: &SunSky)
 sun_scene.rs: pub fn sun_scene(settings: SunSettings) -> Result<(Scene, Option<NodeId>, SunSky), SkyError>
 weather.rs: pub const WX_READOUT_COUNT: usize = 17
+weather.rs: pub const WX_CLOUD_INFO_COUNT: usize = 5
+weather.rs: pub const CLEAR_SKY_THRESHOLD: f64 = 0.06
+weather.rs: pub enum WeatherViewMode
+weather.rs: WeatherViewMode :: Room = 0
+weather.rs: WeatherViewMode :: Sky = 1
+weather.rs: WeatherViewMode :: Cloud = 2
+weather.rs: impl WeatherViewMode :: pub fn from_u32(v: u32) -> WeatherViewMode
+weather.rs: pub fn cloud_type_for_weather(weather: &Weather) -> CloudType
+weather.rs: pub fn cloud_layer_from_weather(weather: &Weather, sky: &SunSky, facing_deg: f64, time_s: f64) -> CloudLayer
+weather.rs: pub fn outdoor_ev100(outdoor_lux: f64) -> f64
 weather.rs: pub struct WeatherView
 weather.rs: struct WeatherView :: pub room: WeatherRoom
 weather.rs: struct WeatherView :: pub camera: OrbitCamera
 weather.rs: struct WeatherView :: pub settings: WeatherSettings
 weather.rs: struct WeatherView :: pub outdoors: Outdoors
+weather.rs: struct WeatherView :: pub view_mode: WeatherViewMode
+weather.rs: struct WeatherView :: pub altitude_m: f64
+weather.rs: struct WeatherView :: pub cloud_volume: CloudNoiseVolume
+weather.rs: struct WeatherView :: pub cloud_layer: CloudLayer
 weather.rs: impl WeatherView :: pub fn new(settings: WeatherSettings) -> Result<WeatherView, std::string::String>
 weather.rs: impl WeatherView :: pub fn set(&mut self, settings: WeatherSettings) -> Result<(), std::string::String>
+weather.rs: impl WeatherView :: pub fn set_view(&mut self, mode: WeatherViewMode)
+weather.rs: impl WeatherView :: pub fn set_altitude(&mut self, altitude_m: f64)
+weather.rs: impl WeatherView :: pub fn cloud_info(&self) -> [f64; WX_CLOUD_INFO_COUNT]
 weather.rs: impl WeatherView :: pub fn room_wind_now(&self) -> Vec3
 weather.rs: impl WeatherView :: pub fn tick(&mut self, dt: f64)
 weather.rs: impl WeatherView :: pub fn encode(&mut self, width: u32, height: u32) -> &[u32]
@@ -682,6 +699,13 @@ weather.rs: pub extern "C" fn render_weather_mesh_vertices_ptr(h: u32, i: u32) -
 weather.rs: pub extern "C" fn render_weather_mesh_vertices_len(h: u32, i: u32) -> i32
 weather.rs: pub extern "C" fn render_weather_mesh_indices_ptr(h: u32, i: u32) -> *const u32
 weather.rs: pub extern "C" fn render_weather_mesh_indices_len(h: u32, i: u32) -> i32
+weather.rs: pub extern "C" fn render_weather_set_view(h: u32, view: u32) -> i32
+weather.rs: pub extern "C" fn render_weather_set_altitude(h: u32, altitude_m: f64) -> i32
+weather.rs: pub extern "C" fn render_weather_cloud_volume_size(h: u32) -> i32
+weather.rs: pub extern "C" fn render_weather_cloud_volume_ptr(h: u32) -> *const u8
+weather.rs: pub extern "C" fn render_weather_cloud_volume_len(h: u32) -> i32
+weather.rs: pub extern "C" fn render_weather_cloud_info(h: u32) -> i32
+weather.rs: pub extern "C" fn render_weather_cloud_info_ptr(h: u32) -> *const f64
 weather_scene.rs: pub use crate::room_heat::RoomModel
 weather_scene.rs: pub const SKIES: [&str; 4] = ["seeded", "clear", "overcast", "storm"]
 weather_scene.rs: pub const DEFAULT_SEED: u32 = 216
@@ -709,6 +733,7 @@ weather_scene.rs: pub fn room_wind(wind: simbiguity_math::Vec2, facing: f64) -> 
 weather_scene.rs: pub struct WeatherRoom
 weather_scene.rs: struct WeatherRoom :: pub scene: Scene
 weather_scene.rs: struct WeatherRoom :: pub sky_node: Option<NodeId>
+weather_scene.rs: struct WeatherRoom :: pub landscape_nodes: Vec<NodeId>
 weather_scene.rs: struct WeatherRoom :: pub cloth: Cloth
 weather_scene.rs: struct WeatherRoom :: pub cloth_mesh: MeshId
 weather_scene.rs: struct WeatherRoom :: pub rain: RainOnGlass

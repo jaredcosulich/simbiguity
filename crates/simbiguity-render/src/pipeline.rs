@@ -65,6 +65,21 @@ pub const SSS_BLUR_TARGET: u32 = 30;
 /// the vertical [`Program::Sss`] pass.
 pub const SSS_LIT_TARGET: u32 = 31;
 
+/// Quarter-resolution target [`Program::Clouds`] writes: exposed in-scattered
+/// cloud light (rgb) and transmittance (a) per pixel.
+pub const CLOUD_TARGET: u32 = 32;
+
+/// Full-resolution target holding the scene composited with volumetric clouds
+/// and sky by [`Program::CloudApply`] (before the air/fog pass).
+pub const CLOUD_LIT_TARGET: u32 = 33;
+
+/// 2D cloud shadow transmittance map (`CLOUD_SHADOW_SIZE × CLOUD_SHADOW_SIZE`)
+/// written by [`Program::CloudShadow`] and sampled by [`Program::Pbr`].
+pub const CLOUD_SHADOW_TARGET: u32 = 34;
+
+/// Resolution (pixels per side) of [`CLOUD_SHADOW_TARGET`].
+pub const CLOUD_SHADOW_SIZE: u32 = 128;
+
 /// A [`TargetFormat::GiScene`] target's specular reflectance (rgb) and
 /// roughness (a) image.
 pub const SURFACE_ATTACHMENT: u32 = 3;
@@ -309,6 +324,81 @@ impl HdrPipeline {
         out.push(&self.params(0, [0.0, 0.0]));
         out.push(&Command::FullscreenPass(Program::AirApply));
         AIR_LIT_TARGET
+    }
+
+    /// Creates [`CLOUD_SHADOW_TARGET`] (`CLOUD_SHADOW_SIZE²`) and prepares
+    /// state for [`Program::CloudShadow`].
+    pub fn cloud_shadow_begin(&self, out: &mut CommandBuffer) {
+        out.push(&Command::CreateTarget {
+            id: CLOUD_SHADOW_TARGET,
+            width: CLOUD_SHADOW_SIZE,
+            height: CLOUD_SHADOW_SIZE,
+            format: TargetFormat::Color,
+        });
+        out.push(&Command::SetDepth {
+            test: false,
+            write: false,
+        });
+        out.push(&Command::SetBlend(Blend::Off));
+    }
+
+    /// Draws the 2D cloud-shadow transmittance map into [`CLOUD_SHADOW_TARGET`]
+    /// with [`Program::CloudShadow`] already bound.
+    pub fn cloud_shadow_pass(&self, out: &mut CommandBuffer) {
+        let inv = 1.0 / CLOUD_SHADOW_SIZE as f32;
+        out.push(&Command::BindTarget(Some(CLOUD_SHADOW_TARGET)));
+        out.push(&Command::Viewport(CLOUD_SHADOW_SIZE, CLOUD_SHADOW_SIZE));
+        out.push(&Command::SetUniformVec4(
+            Uniform::Pass,
+            [0.0, 0.0, inv, inv],
+        ));
+        out.push(&Command::FullscreenPass(Program::CloudShadow));
+    }
+
+    /// Creates quarter-resolution [`CLOUD_TARGET`] (`level_size(2)`) and
+    /// full-resolution [`CLOUD_LIT_TARGET`] for the volumetric cloud passes.
+    pub fn clouds_begin(&self, out: &mut CommandBuffer) {
+        let (qw, qh) = self.level_size(2);
+        let (w, h) = self.level_size(0);
+        out.push(&Command::CreateTarget {
+            id: CLOUD_TARGET,
+            width: qw,
+            height: qh,
+            format: TargetFormat::Color,
+        });
+        out.push(&Command::CreateTarget {
+            id: CLOUD_LIT_TARGET,
+            width: w,
+            height: h,
+            format: TargetFormat::Color,
+        });
+        out.push(&Command::SetDepth {
+            test: false,
+            write: false,
+        });
+        out.push(&Command::SetBlend(Blend::Off));
+    }
+
+    /// Quarter-resolution volumetric cloud ray march ([`Program::Clouds`],
+    /// already bound) into [`CLOUD_TARGET`], reading the scene depth on unit 2.
+    pub fn clouds_march_pass(&self, jitter_phase: f32, out: &mut CommandBuffer) {
+        self.pass_into(Some(CLOUD_TARGET), 2, out);
+        out.push(&texture(2, SCENE_TARGET, DEPTH_ATTACHMENT));
+        out.push(&self.params(2, [jitter_phase, 0.0]));
+        out.push(&Command::FullscreenPass(Program::Clouds));
+    }
+
+    /// Full-resolution depth-aware cloud composite ([`Program::CloudApply`],
+    /// already bound) over `source` into [`CLOUD_LIT_TARGET`]. Returns
+    /// [`CLOUD_LIT_TARGET`].
+    pub fn clouds_apply_pass(&self, source: u32, out: &mut CommandBuffer) -> u32 {
+        self.pass_into(Some(CLOUD_LIT_TARGET), 0, out);
+        out.push(&texture(0, source, 0));
+        out.push(&texture(1, CLOUD_TARGET, 0));
+        out.push(&texture(2, SCENE_TARGET, DEPTH_ATTACHMENT));
+        out.push(&self.params(0, [0.0, 0.0]));
+        out.push(&Command::FullscreenPass(Program::CloudApply));
+        CLOUD_LIT_TARGET
     }
 
     /// Makes the screen-space indirect light targets ([`AO_TARGET`],
@@ -1215,5 +1305,56 @@ mod tests {
             attachment: 0,
         }));
         assert!(tx_from.contains(&Command::BindTarget(Some(THICKNESS_TARGET))));
+    }
+
+    /// `cloud_shadow_begin`/`cloud_shadow_pass` create the 128² cloud shadow map,
+    /// `clouds_begin`/`clouds_march_pass` run the quarter-res volumetric ray march,
+    /// and `clouds_apply_pass` composites at full resolution into `CLOUD_LIT_TARGET`
+    /// without reading any target it writes.
+    #[test]
+    fn cloud_pipeline_passes_wire_targets_without_feedback() {
+        let pipe = HdrPipeline::new(640, 400);
+        let mut lit = 0;
+        let cmds = commands(|o| {
+            pipe.cloud_shadow_begin(o);
+            o.push(&Command::SetProgram(Program::CloudShadow));
+            pipe.cloud_shadow_pass(o);
+            pipe.clouds_begin(o);
+            o.push(&Command::SetProgram(Program::Clouds));
+            pipe.clouds_march_pass(0.25, o);
+            o.push(&Command::SetProgram(Program::CloudApply));
+            lit = pipe.clouds_apply_pass(SCENE_TARGET, o);
+        });
+        assert_eq!(lit, CLOUD_LIT_TARGET);
+        assert_eq!(
+            passes(&cmds),
+            alloc::vec![Program::CloudShadow, Program::Clouds, Program::CloudApply]
+        );
+        assert!(cmds.contains(&Command::CreateTarget {
+            id: CLOUD_SHADOW_TARGET,
+            width: CLOUD_SHADOW_SIZE,
+            height: CLOUD_SHADOW_SIZE,
+            format: TargetFormat::Color,
+        }));
+        assert!(cmds.contains(&Command::CreateTarget {
+            id: CLOUD_TARGET,
+            width: 160,
+            height: 100,
+            format: TargetFormat::Color,
+        }));
+        assert!(cmds.contains(&Command::CreateTarget {
+            id: CLOUD_LIT_TARGET,
+            width: 640,
+            height: 400,
+            format: TargetFormat::Color,
+        }));
+        let mut bound = None;
+        for c in &cmds {
+            match c {
+                Command::BindTarget(t) => bound = *t,
+                Command::BindTexture { target, .. } => assert_ne!(Some(*target), bound),
+                _ => {}
+            }
+        }
     }
 }

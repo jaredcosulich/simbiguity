@@ -92,6 +92,7 @@ pub mod brdf;
 mod brdf_fresnel;
 mod brdf_layers;
 pub mod camera;
+pub mod clouds;
 pub mod commands;
 pub mod cull;
 pub mod decode;
@@ -121,6 +122,7 @@ pub mod trace;
 pub mod vision;
 
 pub use camera::{Camera, FirstPersonCamera, OrbitCamera};
+pub use clouds::{CloudLayer, CloudNoiseVolume, CloudType};
 pub use commands::{Blend, Command, CommandBuffer, Cull, Program, TargetFormat, Uniform};
 pub use cull::{Frustum, Plane};
 pub use decode::DecodeError;

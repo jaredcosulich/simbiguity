@@ -365,7 +365,7 @@
       "file": "crates/simbiguity-render-wasm/src/aging_scene.rs",
       "format": "cargo",
       "key": "aging_scene::tests::build_parallax_scene_attaches_height_maps_for_all_seven_new_recipes",
-      "line": 1134,
+      "line": 1135,
       "registeredAt": "2026-12-09T01:45:07.218912144+00:00",
       "runner": "cargo"
     },
@@ -4208,6 +4208,105 @@
       "runner": "cargo"
     },
     {
+      "description": "Plan acceptance value (required): a clear sky (cover = 0) has exactly zero cloud density everywhere, is inactive, and casts no shadow.",
+      "file": "crates/simbiguity-render/src/clouds.rs",
+      "format": "cargo",
+      "key": "clouds::tests::clear_sky_has_no_cloud_density",
+      "line": 959,
+      "registeredAt": "2026-12-09T03:31:23.380226195+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Plan acceptance value (target): the mean cloud-shaded ground fraction tracks `layer.cover` within ≤ 0.05 across clear, scattered, half-covered, broken, and overcast skies.",
+      "file": "crates/simbiguity-render/src/clouds.rs",
+      "format": "cargo",
+      "key": "clouds::tests::cloud_shadow_matches_cover_fraction",
+      "line": 977,
+      "registeredAt": "2026-12-09T03:31:23.380226195+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Plan acceptance value (required): 100 m of cumulus at σ_t = 0.05 /m has Beer–Lambert transmittance e^(−5) ≈ 0.0067 ±5%.",
+      "file": "crates/simbiguity-render/src/clouds.rs",
+      "format": "cargo",
+      "key": "clouds::tests::cloud_transmittance_100m_cumulus",
+      "line": 914,
+      "registeredAt": "2026-12-09T03:31:23.380226195+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Each Schneider–Vos cloud type has a distinct vertical envelope that vanishes outside [0, 1], rises sharply above the LCL base, and gives cumulonimbus the tallest tower and strongest extinction.",
+      "file": "crates/simbiguity-render/src/clouds.rs",
+      "format": "cargo",
+      "key": "clouds::tests::cloud_type_profiles_and_metadata",
+      "line": 1007,
+      "registeredAt": "2026-12-09T03:31:23.380226195+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Slab intersection returns exact entry/exit distances from below, inside, or above the layer, and None when a ray points away or hits geometry first.",
+      "file": "crates/simbiguity-render/src/clouds.rs",
+      "format": "cargo",
+      "key": "clouds::tests::intersect_slab_handles_below_inside_and_misses",
+      "line": 1052,
+      "registeredAt": "2026-12-09T03:31:23.380226195+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Plan acceptance value (required): Espy's approximation gives 1250 m ±1% for T = 25 °C and dew point T_d = 15 °C; saturated or invalid inputs clamp cleanly to 0 m.",
+      "file": "crates/simbiguity-render/src/clouds.rs",
+      "format": "cargo",
+      "key": "clouds::tests::lcl_from_temperature_and_dew_point",
+      "line": 898,
+      "registeredAt": "2026-12-09T03:31:23.380226195+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Marching through an overcast layer attenuates transmittance and gathers positive in-scattered sunlight; a clear layer returns Scatter::CLEAR.",
+      "file": "crates/simbiguity-render/src/clouds.rs",
+      "format": "cargo",
+      "key": "clouds::tests::march_cloud_ray_scatters_in_cloud_and_skips_clear",
+      "line": 1083,
+      "registeredAt": "2026-12-09T03:31:23.380226195+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Wrenninge multiple-scattering octaves stay strictly above single scattering inside optically thick clouds (keeping cumulus white rather than dark grey) and match single scattering when octaves == 1.",
+      "file": "crates/simbiguity-render/src/clouds.rs",
+      "format": "cargo",
+      "key": "clouds::tests::multiple_scattering_lifts_thick_cloud_brightness",
+      "line": 994,
+      "registeredAt": "2026-12-09T03:31:23.380226195+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "CloudNoiseVolume is deterministic, tileable across periodic boundaries, and histogram-equalised so values span the full [0, 1] range evenly.",
+      "file": "crates/simbiguity-render/src/clouds.rs",
+      "format": "cargo",
+      "key": "clouds::tests::noise_volume_is_deterministic_tileable_and_uniform",
+      "line": 1034,
+      "registeredAt": "2026-12-09T03:31:23.380226195+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Plan acceptance value (required): integrating the two-lobe Henyey–Greenstein phase function over the unit sphere (2π ∫₋₁¹ p(μ) dμ) yields 1.0 ±1e-3, and forward scattering dominates backward scattering (the silver lining).",
+      "file": "crates/simbiguity-render/src/clouds.rs",
+      "format": "cargo",
+      "key": "clouds::tests::two_lobe_phase_normalised",
+      "line": 930,
+      "registeredAt": "2026-12-09T03:31:23.380226195+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`uniforms` and `shadow_uniform` pack parameters in the exact GPU layout and report inactive shadows for clear skies.",
+      "file": "crates/simbiguity-render/src/clouds.rs",
+      "format": "cargo",
+      "key": "clouds::tests::uniforms_and_shadow_uniform_pack_layer_fields",
+      "line": 1107,
+      "registeredAt": "2026-12-09T03:31:23.380226195+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies that apply_friction_impulse applies sliding friction correctly",
       "file": "crates/simbiguity-physics/src/collide.rs",
       "format": "cargo",
@@ -4374,7 +4473,7 @@
       "file": "crates/simbiguity-render/src/commands.rs",
       "format": "cargo",
       "key": "commands::tests::binding_the_screen_uses_the_reserved_word",
-      "line": 768,
+      "line": 811,
       "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
       "runner": "cargo"
     },
@@ -4383,7 +4482,7 @@
       "file": "crates/simbiguity-render/src/commands.rs",
       "format": "cargo",
       "key": "commands::tests::clear_keeps_only_the_header",
-      "line": 804,
+      "line": 850,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -4392,7 +4491,7 @@
       "file": "crates/simbiguity-render/src/commands.rs",
       "format": "cargo",
       "key": "commands::tests::floats_are_stored_as_bits",
-      "line": 793,
+      "line": 841,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -4401,7 +4500,7 @@
       "file": "crates/simbiguity-render/src/commands.rs",
       "format": "cargo",
       "key": "commands::tests::fullscreen_programs_are_the_post_passes",
-      "line": 785,
+      "line": 828,
       "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
       "runner": "cargo"
     },
@@ -4410,7 +4509,7 @@
       "file": "crates/simbiguity-render/src/commands.rs",
       "format": "cargo",
       "key": "commands::tests::gi_programs_are_fullscreen",
-      "line": 887,
+      "line": 935,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -4419,7 +4518,7 @@
       "file": "crates/simbiguity-render/src/commands.rs",
       "format": "cargo",
       "key": "commands::tests::headers_pack_opcode_and_length",
-      "line": 755,
+      "line": 798,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -4428,7 +4527,7 @@
       "file": "crates/simbiguity-render/src/commands.rs",
       "format": "cargo",
       "key": "commands::tests::push_draw_instanced_matches_enum",
-      "line": 837,
+      "line": 885,
       "registeredAt": "2026-11-27T20:08:07.139679930+00:00",
       "runner": "cargo"
     },
@@ -4437,7 +4536,7 @@
       "file": "crates/simbiguity-render/src/commands.rs",
       "format": "cargo",
       "key": "commands::tests::push_lights_matches_set_lights",
-      "line": 855,
+      "line": 903,
       "registeredAt": "2026-12-06T13:53:54.003419405+00:00",
       "runner": "cargo"
     },
@@ -4446,7 +4545,7 @@
       "file": "crates/simbiguity-render/src/commands.rs",
       "format": "cargo",
       "key": "commands::tests::push_upload_probes_matches_enum",
-      "line": 870,
+      "line": 918,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -4455,7 +4554,7 @@
       "file": "crates/simbiguity-render/src/commands.rs",
       "format": "cargo",
       "key": "commands::tests::shadow_uniforms_are_numbered_by_slot",
-      "line": 826,
+      "line": 874,
       "registeredAt": "2026-12-06T17:19:41.949318052+00:00",
       "runner": "cargo"
     },
@@ -5392,7 +5491,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::air_uniforms_are_twenty_four_to_thirty",
-      "line": 801,
+      "line": 835,
       "registeredAt": "2026-12-06T21:34:59.432190994+00:00",
       "runner": "cargo"
     },
@@ -5401,8 +5500,17 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::bad_headers_are_rejected",
-      "line": 590,
+      "line": 612,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`BindCloudShadow` (opcode 29) and cloud uniform slots round-trip through the command buffer, and wrong payload lengths are rejected.",
+      "file": "crates/simbiguity-render/src/decode.rs",
+      "format": "cargo",
+      "key": "decode::tests::bind_cloud_shadow_and_cloud_programs_round_trip",
+      "line": 1062,
+      "registeredAt": "2026-12-09T03:31:23.380226195+00:00",
       "runner": "cargo"
     },
     {
@@ -5410,7 +5518,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::bind_fresnel_lut_decodes_and_rejects_bad_length",
-      "line": 841,
+      "line": 881,
       "registeredAt": "2026-12-08T21:22:29.311145870+00:00",
       "runner": "cargo"
     },
@@ -5419,7 +5527,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::bind_height_map_and_parallax_uniform_round_trip",
-      "line": 998,
+      "line": 1038,
       "registeredAt": "2026-12-09T01:45:07.218912144+00:00",
       "runner": "cargo"
     },
@@ -5428,7 +5536,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::bind_textures_carries_three_ids",
-      "line": 687,
+      "line": 721,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
       "runner": "cargo"
     },
@@ -5437,7 +5545,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::create_target_checks_format_and_length",
-      "line": 723,
+      "line": 757,
       "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
       "runner": "cargo"
     },
@@ -5446,7 +5554,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::cube_faces_and_shadow_slots_are_range_checked",
-      "line": 862,
+      "line": 902,
       "registeredAt": "2026-12-06T17:19:41.949318052+00:00",
       "runner": "cargo"
     },
@@ -5455,7 +5563,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::decode_rejects_unknown_op_bad_target_format_and_bad_probe_length",
-      "line": 918,
+      "line": 958,
       "registeredAt": "2026-12-08T12:00:31.414982773+00:00",
       "runner": "cargo"
     },
@@ -5464,7 +5572,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::depth_flags_treat_nonzero_as_true",
-      "line": 672,
+      "line": 706,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -5480,7 +5588,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::every_command_round_trips",
-      "line": 575,
+      "line": 597,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -5489,7 +5597,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::fullscreen_pass_refuses_mesh_programs",
-      "line": 765,
+      "line": 799,
       "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
       "runner": "cargo"
     },
@@ -5498,7 +5606,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::gi_uniforms_are_thirty_two_to_thirty_five",
-      "line": 823,
+      "line": 857,
       "registeredAt": "2026-12-07T11:47:26.012094259+00:00",
       "runner": "cargo"
     },
@@ -5507,7 +5615,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::header_is_magic_then_version",
-      "line": 582,
+      "line": 604,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -5516,7 +5624,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::out_of_range_enum_values_are_rejected",
-      "line": 646,
+      "line": 668,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -5532,7 +5640,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::pass_and_linear_out_are_uniforms_twelve_and_thirteen",
-      "line": 779,
+      "line": 813,
       "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
       "runner": "cargo"
     },
@@ -5541,7 +5649,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::retired_bloom_opcode_is_unknown",
-      "line": 711,
+      "line": 745,
       "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
       "runner": "cargo"
     },
@@ -5550,7 +5658,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::shadow_uniforms_are_fourteen_to_twenty_two",
-      "line": 788,
+      "line": 822,
       "registeredAt": "2026-12-06T17:19:41.949318052+00:00",
       "runner": "cargo"
     },
@@ -5559,7 +5667,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::transmission_program_uniform_and_cull_round_trip",
-      "line": 969,
+      "line": 1009,
       "registeredAt": "2026-12-08T16:10:57.055128599+00:00",
       "runner": "cargo"
     },
@@ -5568,7 +5676,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::truncated_payload_is_rejected",
-      "line": 635,
+      "line": 657,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -5577,7 +5685,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::unknown_opcode_is_rejected",
-      "line": 607,
+      "line": 629,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -5586,7 +5694,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::update_mesh_round_trips_from_either_encoder",
-      "line": 882,
+      "line": 922,
       "registeredAt": "2026-12-06T18:50:34.257649798+00:00",
       "runner": "cargo"
     },
@@ -5595,7 +5703,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::update_mesh_with_partial_vertex_is_a_length_error",
-      "line": 901,
+      "line": 941,
       "registeredAt": "2026-12-06T18:50:34.257649798+00:00",
       "runner": "cargo"
     },
@@ -5604,7 +5712,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::upload_probes_needs_every_texel",
-      "line": 508,
+      "line": 530,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -5613,7 +5721,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::uv_scale_is_uniform_eleven",
-      "line": 702,
+      "line": 736,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
       "runner": "cargo"
     },
@@ -5622,7 +5730,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::vision_uniform_is_slot_thirty_one",
-      "line": 812,
+      "line": 846,
       "registeredAt": "2026-12-07T11:47:26.012094259+00:00",
       "runner": "cargo"
     },
@@ -5631,7 +5739,7 @@
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
       "key": "decode::tests::wrong_payload_length_is_rejected",
-      "line": 616,
+      "line": 638,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -8173,11 +8281,20 @@
       "runner": "cargo"
     },
     {
+      "description": "Active clouds in a filmic frame emit the 2D cloud shadow pass before the scene draw, bind the cloud shadow map on PBR, and run the quarter-res cloud march + full-res composite before the air/fog pass and tonemap.",
+      "file": "crates/simbiguity-render/src/frame.rs",
+      "format": "cargo",
+      "key": "frame::tests::active_clouds_emit_shadow_march_and_apply_before_air",
+      "line": 1669,
+      "registeredAt": "2026-12-09T03:31:23.380226195+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "The air is marched only when there is air to march and real light units to march it in: the physical camera with a hazy medium. Clear air, or the display look, which has no units for scattered light, draws no air passes and costs nothing.",
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::air_passes_run_only_for_filmic_frames_with_a_medium",
-      "line": 1429,
+      "line": 1493,
       "registeredAt": "2026-12-06T21:34:59.432190994+00:00",
       "runner": "cargo"
     },
@@ -8186,7 +8303,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::air_program_is_sent_the_lights",
-      "line": 1448,
+      "line": 1512,
       "registeredAt": "2026-12-06T21:34:59.432190994+00:00",
       "runner": "cargo"
     },
@@ -8195,7 +8312,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::bloom_is_requested_only_when_something_glows",
-      "line": 890,
+      "line": 954,
       "registeredAt": "2026-12-05T21:12:07.618376+00:00",
       "runner": "cargo"
     },
@@ -8204,7 +8321,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::box_behind_camera_is_culled",
-      "line": 1160,
+      "line": 1224,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -8213,8 +8330,17 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::box_in_front_of_camera_is_drawn",
-      "line": 1168,
+      "line": 1232,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Clear skies (no clouds or `cover == 0`) emit zero volumetric cloud commands so clear days skip the shadow, march and composite passes.",
+      "file": "crates/simbiguity-render/src/frame.rs",
+      "format": "cargo",
+      "key": "frame::tests::clear_sky_skips_cloud_passes",
+      "line": 1644,
+      "registeredAt": "2026-12-09T03:31:23.380226195+00:00",
       "runner": "cargo"
     },
     {
@@ -8222,7 +8348,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::culled_frames_send_only_the_picked_lights",
-      "line": 1237,
+      "line": 1301,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -8231,7 +8357,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::culled_lights_keep_their_shadow_slot",
-      "line": 1264,
+      "line": 1328,
       "registeredAt": "2026-12-06T17:40:46.143099707+00:00",
       "runner": "cargo"
     },
@@ -8240,7 +8366,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::draw_order_kept_applies_the_mask",
-      "line": 1177,
+      "line": 1241,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -8249,7 +8375,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::dynamic_meshes_are_updated_before_any_drawing",
-      "line": 1391,
+      "line": 1455,
       "registeredAt": "2026-12-06T18:50:34.257649798+00:00",
       "runner": "cargo"
     },
@@ -8265,7 +8391,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::far_nodes_draw_their_coarse_mesh",
-      "line": 1210,
+      "line": 1274,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -8274,7 +8400,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::frame_brackets_its_passes",
-      "line": 808,
+      "line": 872,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -8283,7 +8409,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::frame_buf_reuses_allocations",
-      "line": 941,
+      "line": 1005,
       "registeredAt": "2026-11-26T20:57:55.560044318+00:00",
       "runner": "cargo"
     },
@@ -8292,7 +8418,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::frames_without_taa_are_unjittered_and_reset_history",
-      "line": 1371,
+      "line": 1435,
       "registeredAt": "2026-12-06T17:41:49.525060248+00:00",
       "runner": "cargo"
     },
@@ -8301,7 +8427,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::glass_is_sorted_back_to_front",
-      "line": 775,
+      "line": 839,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -8310,7 +8436,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::instances_draw_in_one_call",
-      "line": 856,
+      "line": 920,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -8333,7 +8459,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::motes_draw_additively_in_one_call",
-      "line": 1470,
+      "line": 1534,
       "registeredAt": "2026-12-06T21:34:59.432190994+00:00",
       "runner": "cargo"
     },
@@ -8342,7 +8468,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::no_shadows_no_depth_program",
-      "line": 1332,
+      "line": 1396,
       "registeredAt": "2026-12-06T17:19:41.949318052+00:00",
       "runner": "cargo"
     },
@@ -8351,7 +8477,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::opaque_nodes_group_by_program",
-      "line": 761,
+      "line": 825,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -8367,7 +8493,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::pbr_nodes_bind_their_textures",
-      "line": 1095,
+      "line": 1159,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
       "runner": "cargo"
     },
@@ -8376,7 +8502,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::programs_are_bound_only_on_change",
-      "line": 841,
+      "line": 905,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -8385,7 +8511,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::screen_pixels_by_size_over_distance",
-      "line": 1194,
+      "line": 1258,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -8394,7 +8520,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::shadow_maps_come_first_and_lights_name_their_slot",
-      "line": 1302,
+      "line": 1366,
       "registeredAt": "2026-12-06T17:19:41.949318052+00:00",
       "runner": "cargo"
     },
@@ -8403,7 +8529,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::sss_nodes_emit_thickness_uniform_and_separable_passes",
-      "line": 1553,
+      "line": 1617,
       "registeredAt": "2026-12-09T00:02:01.861007687+00:00",
       "runner": "cargo"
     },
@@ -8412,7 +8538,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::sss_pass_cost_zero_without_sss_nodes",
-      "line": 1526,
+      "line": 1590,
       "registeredAt": "2026-12-09T00:02:01.861007687+00:00",
       "runner": "cargo"
     },
@@ -8421,7 +8547,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::taa_frames_jitter_the_camera_and_run_the_taa_pass",
-      "line": 1352,
+      "line": 1416,
       "registeredAt": "2026-12-06T17:41:49.525060248+00:00",
       "runner": "cargo"
     },
@@ -8430,7 +8556,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::transmissive_nodes_emit_thickness_and_transmission_passes",
-      "line": 1499,
+      "line": 1563,
       "registeredAt": "2026-12-08T16:10:57.055128599+00:00",
       "runner": "cargo"
     },
@@ -8439,7 +8565,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::unlit_glows_are_skipped",
-      "line": 789,
+      "line": 853,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -8448,7 +8574,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::zero_viewport_is_clamped",
-      "line": 922,
+      "line": 986,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -8637,7 +8763,7 @@
       "file": "crates/simbiguity-render-wasm/src/gallery_scene.rs",
       "format": "cargo",
       "key": "gallery_scene::tests::each_view_bakes_its_materials",
-      "line": 361,
+      "line": 379,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
       "runner": "cargo"
     },
@@ -8655,7 +8781,7 @@
       "file": "crates/simbiguity-render-wasm/src/gallery_scene.rs",
       "format": "cargo",
       "key": "gallery_scene::tests::normals_view_differs_only_in_normal_strength",
-      "line": 374,
+      "line": 392,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
       "runner": "cargo"
     },
@@ -8664,7 +8790,7 @@
       "file": "crates/simbiguity-render-wasm/src/gallery_scene.rs",
       "format": "cargo",
       "key": "gallery_scene::tests::set_time_moves_light_and_marker",
-      "line": 408,
+      "line": 426,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
       "runner": "cargo"
     },
@@ -8673,7 +8799,7 @@
       "file": "crates/simbiguity-render-wasm/src/gallery_scene.rs",
       "format": "cargo",
       "key": "gallery_scene::tests::textured_repeats_tiles_by_size",
-      "line": 387,
+      "line": 405,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
       "runner": "cargo"
     },
@@ -12174,7 +12300,7 @@
       "file": "crates/simbiguity-texture/src/maps.rs",
       "format": "cargo",
       "key": "maps::tests::bake_pairs_matches_bake_for_even_and_odd_sizes",
-      "line": 389,
+      "line": 434,
       "registeredAt": "2026-12-08T13:39:59.517978379+00:00",
       "runner": "cargo"
     },
@@ -12183,7 +12309,7 @@
       "file": "crates/simbiguity-texture/src/maps.rs",
       "format": "cargo",
       "key": "maps::tests::bake_samples_texel_centres",
-      "line": 323,
+      "line": 368,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
       "runner": "cargo"
     },
@@ -12192,7 +12318,7 @@
       "file": "crates/simbiguity-texture/src/maps.rs",
       "format": "cargo",
       "key": "maps::tests::constant_sample_packs_like_gltf",
-      "line": 306,
+      "line": 351,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
       "runner": "cargo"
     },
@@ -12201,7 +12327,7 @@
       "file": "crates/simbiguity-texture/src/maps.rs",
       "format": "cargo",
       "key": "maps::tests::height_and_ao_maps_capture_grooves_and_pack_orm",
-      "line": 424,
+      "line": 469,
       "registeredAt": "2026-12-09T01:45:07.218912144+00:00",
       "runner": "cargo"
     },
@@ -12210,7 +12336,7 @@
       "file": "crates/simbiguity-texture/src/maps.rs",
       "format": "cargo",
       "key": "maps::tests::heights_become_normals",
-      "line": 340,
+      "line": 385,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
       "runner": "cargo"
     },
@@ -12219,7 +12345,7 @@
       "file": "crates/simbiguity-texture/src/maps.rs",
       "format": "cargo",
       "key": "maps::tests::zero_size_is_refused",
-      "line": 355,
+      "line": 400,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
       "runner": "cargo"
     },
@@ -12636,7 +12762,7 @@
       "file": "crates/simbiguity-geometry/src/measure.rs",
       "format": "cargo",
       "key": "measure::tests::flipped_sphere_and_empty_mesh_curvature",
-      "line": 340,
+      "line": 339,
       "registeredAt": "2026-12-09T01:45:07.218912144+00:00",
       "runner": "cargo"
     },
@@ -16550,7 +16676,7 @@
       "file": "crates/simbiguity-render/src/pipeline.rs",
       "format": "cargo",
       "key": "pipeline::tests::air_applies_over_the_given_source",
-      "line": 1151,
+      "line": 1241,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -16559,7 +16685,7 @@
       "file": "crates/simbiguity-render/src/pipeline.rs",
       "format": "cargo",
       "key": "pipeline::tests::air_passes_read_without_feedback_and_feed_taa",
-      "line": 974,
+      "line": 1064,
       "registeredAt": "2026-12-06T21:34:59.432190994+00:00",
       "runner": "cargo"
     },
@@ -16568,7 +16694,7 @@
       "file": "crates/simbiguity-render/src/pipeline.rs",
       "format": "cargo",
       "key": "pipeline::tests::air_passes_run_half_size_then_full_before_taa",
-      "line": 950,
+      "line": 1040,
       "registeredAt": "2026-12-06T21:34:59.432190994+00:00",
       "runner": "cargo"
     },
@@ -16577,7 +16703,7 @@
       "file": "crates/simbiguity-render/src/pipeline.rs",
       "format": "cargo",
       "key": "pipeline::tests::begin_with_gi_makes_a_gi_scene_target",
-      "line": 1079,
+      "line": 1169,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -16586,8 +16712,17 @@
       "file": "crates/simbiguity-render/src/pipeline.rs",
       "format": "cargo",
       "key": "pipeline::tests::bloom_weights_match_on_the_way_in_and_out",
-      "line": 789,
+      "line": 879,
       "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies cloud_shadow_begin, cloud_shadow_pass, clouds_begin, clouds_march_pass, and clouds_apply_pass wire cloud render targets without feedback.",
+      "file": "crates/simbiguity-render/src/pipeline.rs",
+      "format": "cargo",
+      "key": "pipeline::tests::cloud_pipeline_passes_wire_targets_without_feedback",
+      "line": 1315,
+      "registeredAt": "2026-12-09T03:40:48.279796175+00:00",
       "runner": "cargo"
     },
     {
@@ -16595,7 +16730,7 @@
       "file": "crates/simbiguity-render/src/pipeline.rs",
       "format": "cargo",
       "key": "pipeline::tests::finish_from_sends_no_vision",
-      "line": 1064,
+      "line": 1154,
       "registeredAt": "2026-12-07T02:23:33.197450415+00:00",
       "runner": "cargo"
     },
@@ -16604,7 +16739,7 @@
       "file": "crates/simbiguity-render/src/pipeline.rs",
       "format": "cargo",
       "key": "pipeline::tests::finish_runs_down_up_then_tonemap",
-      "line": 749,
+      "line": 839,
       "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
       "runner": "cargo"
     },
@@ -16613,7 +16748,7 @@
       "file": "crates/simbiguity-render/src/pipeline.rs",
       "format": "cargo",
       "key": "pipeline::tests::finish_with_reads_the_bare_scene",
-      "line": 1008,
+      "line": 1098,
       "registeredAt": "2026-12-06T21:34:59.432190994+00:00",
       "runner": "cargo"
     },
@@ -16622,7 +16757,7 @@
       "file": "crates/simbiguity-render/src/pipeline.rs",
       "format": "cargo",
       "key": "pipeline::tests::gi_passes_wire_their_inputs",
-      "line": 1101,
+      "line": 1191,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -16631,7 +16766,7 @@
       "file": "crates/simbiguity-render/src/pipeline.rs",
       "format": "cargo",
       "key": "pipeline::tests::levels_halve_the_viewport",
-      "line": 704,
+      "line": 794,
       "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
       "runner": "cargo"
     },
@@ -16640,7 +16775,7 @@
       "file": "crates/simbiguity-render/src/pipeline.rs",
       "format": "cargo",
       "key": "pipeline::tests::no_pass_reads_its_own_target",
-      "line": 773,
+      "line": 863,
       "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
       "runner": "cargo"
     },
@@ -16649,7 +16784,7 @@
       "file": "crates/simbiguity-render/src/pipeline.rs",
       "format": "cargo",
       "key": "pipeline::tests::pipeline_resizes_targets_with_viewport",
-      "line": 717,
+      "line": 807,
       "registeredAt": "2026-12-06T16:32:51.768240026+00:00",
       "runner": "cargo"
     },
@@ -16658,7 +16793,7 @@
       "file": "crates/simbiguity-render/src/pipeline.rs",
       "format": "cargo",
       "key": "pipeline::tests::sss_pipeline_helpers_bind_thickness_scene_and_transmission_source",
-      "line": 1193,
+      "line": 1283,
       "registeredAt": "2026-12-09T00:10:07.424860813+00:00",
       "runner": "cargo"
     },
@@ -16667,7 +16802,7 @@
       "file": "crates/simbiguity-render/src/pipeline.rs",
       "format": "cargo",
       "key": "pipeline::tests::taa_pass_reads_scene_history_and_depth_without_feedback",
-      "line": 841,
+      "line": 931,
       "registeredAt": "2026-12-06T17:41:49.525060248+00:00",
       "runner": "cargo"
     },
@@ -16676,7 +16811,7 @@
       "file": "crates/simbiguity-render/src/pipeline.rs",
       "format": "cargo",
       "key": "pipeline::tests::taa_pass_runs_before_bloom_and_tonemap",
-      "line": 824,
+      "line": 914,
       "registeredAt": "2026-12-06T17:41:49.525060248+00:00",
       "runner": "cargo"
     },
@@ -16685,7 +16820,7 @@
       "file": "crates/simbiguity-render/src/pipeline.rs",
       "format": "cargo",
       "key": "pipeline::tests::taa_pass_sends_reprojection_and_blend",
-      "line": 904,
+      "line": 994,
       "registeredAt": "2026-12-06T17:41:49.525060248+00:00",
       "runner": "cargo"
     },
@@ -16694,7 +16829,7 @@
       "file": "crates/simbiguity-render/src/pipeline.rs",
       "format": "cargo",
       "key": "pipeline::tests::taa_without_bloom_is_two_passes",
-      "line": 887,
+      "line": 977,
       "registeredAt": "2026-12-06T17:41:49.525060248+00:00",
       "runner": "cargo"
     },
@@ -16703,7 +16838,7 @@
       "file": "crates/simbiguity-render/src/pipeline.rs",
       "format": "cargo",
       "key": "pipeline::tests::tonemap_sends_the_vision_uniform_when_on",
-      "line": 1043,
+      "line": 1133,
       "registeredAt": "2026-12-07T02:23:33.197450415+00:00",
       "runner": "cargo"
     },
@@ -16712,7 +16847,7 @@
       "file": "crates/simbiguity-render/src/pipeline.rs",
       "format": "cargo",
       "key": "pipeline::tests::tonemap_sends_zeros_when_vision_is_off",
-      "line": 1052,
+      "line": 1142,
       "registeredAt": "2026-12-07T02:23:33.197450415+00:00",
       "runner": "cargo"
     },
@@ -16721,7 +16856,7 @@
       "file": "crates/simbiguity-render/src/pipeline.rs",
       "format": "cargo",
       "key": "pipeline::tests::transmission_passes_create_targets_and_bind_textures",
-      "line": 1166,
+      "line": 1256,
       "registeredAt": "2026-12-08T16:21:27.633916787+00:00",
       "runner": "cargo"
     },
@@ -16730,7 +16865,7 @@
       "file": "crates/simbiguity-render/src/pipeline.rs",
       "format": "cargo",
       "key": "pipeline::tests::vision_is_off_by_default",
-      "line": 1034,
+      "line": 1124,
       "registeredAt": "2026-12-07T02:23:33.197450415+00:00",
       "runner": "cargo"
     },
@@ -16739,7 +16874,7 @@
       "file": "crates/simbiguity-render/src/pipeline.rs",
       "format": "cargo",
       "key": "pipeline::tests::with_taa_switches_only_taa",
-      "line": 924,
+      "line": 1014,
       "registeredAt": "2026-12-06T17:41:49.525060248+00:00",
       "runner": "cargo"
     },
@@ -19888,7 +20023,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::a_miss_is_none",
-      "line": 1211,
+      "line": 1216,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -19923,7 +20058,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::default_light_is_unit_and_overhead",
-      "line": 1248,
+      "line": 1253,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -19950,7 +20085,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::hidden_and_untagged_nodes_are_not_picked",
-      "line": 1201,
+      "line": 1206,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -19959,7 +20094,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::ids_and_world_bounds",
-      "line": 1221,
+      "line": 1226,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -19968,7 +20103,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::maps_become_bind_words",
-      "line": 1334,
+      "line": 1339,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
       "runner": "cargo"
     },
@@ -19977,7 +20112,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::material_subsurface_builders_and_burley_d",
-      "line": 1552,
+      "line": 1557,
       "registeredAt": "2026-12-09T00:02:01.861007687+00:00",
       "runner": "cargo"
     },
@@ -19986,7 +20121,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::material_transmission_builders_and_sigma_a",
-      "line": 1529,
+      "line": 1534,
       "registeredAt": "2026-12-08T16:10:57.055128599+00:00",
       "runner": "cargo"
     },
@@ -19995,7 +20130,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::materials_know_when_they_blend",
-      "line": 1231,
+      "line": 1236,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -20004,7 +20139,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::mesh_for_picks_the_level_by_pixels",
-      "line": 1389,
+      "line": 1394,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -20013,7 +20148,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::mesh_for_without_levels_is_the_mesh",
-      "line": 1400,
+      "line": 1405,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -20039,7 +20174,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::pick_returns_the_nearest_hit",
-      "line": 1193,
+      "line": 1198,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -20073,7 +20208,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::set_daylight_adds_a_sun_when_there_is_none",
-      "line": 1419,
+      "line": 1424,
       "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
       "runner": "cargo"
     },
@@ -20082,7 +20217,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::set_daylight_replaces_the_existing_sun",
-      "line": 1443,
+      "line": 1448,
       "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
       "runner": "cargo"
     },
@@ -20091,7 +20226,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::set_daylight_with_no_direction_points_up",
-      "line": 1462,
+      "line": 1467,
       "registeredAt": "2026-12-06T18:11:39.456908988+00:00",
       "runner": "cargo"
     },
@@ -20123,7 +20258,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::textures_are_numbered_in_order",
-      "line": 1317,
+      "line": 1322,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
       "runner": "cargo"
     },
@@ -20150,7 +20285,7 @@
       "file": "crates/simbiguity-render/src/scene.rs",
       "format": "cargo",
       "key": "scene::tests::with_maps_keeps_the_material",
-      "line": 1348,
+      "line": 1353,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
       "runner": "cargo"
     },
@@ -23558,6 +23693,15 @@
       "runner": "node"
     },
     {
+      "description": "Time-lapse advances hours and wraps cleanly past midnight; paused or 1x leaves hour unchanged.",
+      "file": "site/demos/weather/state.test.js",
+      "format": "junit-xml",
+      "key": "test › advances and wraps hours only for time-lapse speeds above 1x",
+      "line": 80,
+      "registeredAt": "2026-12-09T03:32:29.606860374+00:00",
+      "runner": "node"
+    },
+    {
       "description": "The first upload makes a new half-float RGBA texture of the atlas's size from 32-bit floats, filtered bilinearly so the shader can blend between neighbouring probe texels, and returns it.",
       "file": "site/js/gl-setup.test.js",
       "format": "junit-xml",
@@ -23750,6 +23894,15 @@
       "key": "test › binds a Fresnel LUT to unit 14",
       "line": 514,
       "registeredAt": "2026-12-08T21:25:11.384885442+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Binds a 2D cloud shadow render target onto CLOUD_SHADOW_UNIT and rejects targets without a colour image.",
+      "file": "site/js/gl-bindings.test.js",
+      "format": "junit-xml",
+      "key": "test › binds a cloud shadow target and rejects missing colour images",
+      "line": 260,
+      "registeredAt": "2026-12-09T03:32:29.606974903+00:00",
       "runner": "node"
     },
     {
@@ -24309,6 +24462,15 @@
       "runner": "node"
     },
     {
+      "description": "Switching viewpoints drops a stale manual altitude unless the patch supplies one.",
+      "file": "site/demos/weather/state.test.js",
+      "format": "junit-xml",
+      "key": "test › clears manual altitude on viewpoint change and keeps it otherwise",
+      "line": 70,
+      "registeredAt": "2026-12-09T03:32:29.607070752+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Switching one effect off clears just its bit and leaves the others.",
       "file": "site/js/indirect-bridge.test.js",
       "format": "junit-xml",
@@ -24680,6 +24842,15 @@
       "key": "test › decodes a LUT bind and rejects bad lengths",
       "line": 170,
       "registeredAt": "2026-12-08T15:50:53.618321338+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "BindCloudShadow opcode 29 carries one word naming the 2D cloud shadow transmittance map target.",
+      "file": "site/js/command-decode.test.js",
+      "format": "junit-xml",
+      "key": "test › decodes a cloud shadow target bind and rejects bad lengths",
+      "line": 217,
+      "registeredAt": "2026-12-09T03:32:29.607157158+00:00",
       "runner": "node"
     },
     {
@@ -25621,6 +25792,15 @@
       "runner": "node"
     },
     {
+      "description": "Lists the three viewpoints and four time-lapse multipliers offered by the weather demo controls.",
+      "file": "site/demos/weather/state.test.js",
+      "format": "junit-xml",
+      "key": "test › exports the viewpoint and speed tables",
+      "line": 91,
+      "registeredAt": "2026-12-09T03:32:29.607248827+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Nonsense falls back field by field instead of breaking the page: an unknown view or material, a negative or non-numeric seed or time.",
       "file": "site/demos/material-library/state.test.js",
       "format": "junit-xml",
@@ -26161,11 +26341,29 @@
       "runner": "node"
     },
     {
+      "description": "Rounds finite altitudes to whole metres and renders non-finite values as an em dash.",
+      "file": "site/demos/weather/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › formats altitudes in whole metres",
+      "line": 124,
+      "registeredAt": "2026-12-09T03:32:29.607341370+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Tests test › formats an ISO timestamp as a short date",
       "file": "site/status/report-view.test.js",
       "format": "junit-xml",
       "key": "test › formats an ISO timestamp as a short date",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "Clear skies mark the LCL base as clear and fall back cleanly when info is absent.",
+      "file": "site/demos/weather/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › formats clear skies and missing cloud info",
+      "line": 110,
+      "registeredAt": "2026-12-09T03:32:29.607427416+00:00",
       "runner": "node"
     },
     {
@@ -26175,6 +26373,15 @@
       "key": "test › formats cloth scene readouts including ring ratio",
       "line": 23,
       "registeredAt": "2026-12-08T17:43:28.209012692+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Active cloud layers show the rounded LCL base height and Schneider-Vos cloud family.",
+      "file": "site/demos/weather/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › formats cloud base height and cloud type for active clouds",
+      "line": 102,
+      "registeredAt": "2026-12-09T03:32:29.607526194+00:00",
       "runner": "node"
     },
     {
@@ -27700,21 +27907,12 @@
       "runner": "node"
     },
     {
-      "description": "Uniform names match the forty-one slot indices Rust encodes in commands.rs including u_subsurface at 40.",
+      "description": "Uniform names match the forty-eight slots numbered in commands.rs including cloud uniforms.",
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
-      "key": "test › lists the forty-one slots in Rust order",
+      "key": "test › lists the forty-eight slots in Rust order",
       "line": 91,
-      "registeredAt": "2026-12-09T00:03:02.022624793+00:00",
-      "runner": "node"
-    },
-    {
-      "description": "Verifies UNIFORMS lists all 42 uniform slots through u_parallax in Rust enum order with HEIGHT_UNIT on 11 and FRESNEL_LUT_UNIT on 14.",
-      "file": "site/js/webgl2-executor.test.js",
-      "format": "junit-xml",
-      "key": "test › lists the forty-two slots in Rust order",
-      "line": 91,
-      "registeredAt": "2026-12-09T01:47:20.773238380+00:00",
+      "registeredAt": "2026-12-09T03:32:29.607632150+00:00",
       "runner": "node"
     },
     {
@@ -27736,21 +27934,12 @@
       "runner": "node"
     },
     {
-      "description": "Lists the probe, GI, attenuation, coat, sheen, film and subsurface uniform slots at indices 32 through 40.",
+      "description": "Uniform slots 32 to 47 match probe GI, surface extensions, and volumetric cloud uniforms.",
       "file": "site/js/command-decode.test.js",
       "format": "junit-xml",
-      "key": "test › lists the probe GI attenuation coat sheen film and subsurface slots at 32 to 40",
+      "key": "test › lists the probe GI surface and volumetric cloud slots at 32 to 47",
       "line": 108,
-      "registeredAt": "2026-12-09T00:03:03.190702140+00:00",
-      "runner": "node"
-    },
-    {
-      "description": "Verifies UNIFORMS slots 32 through 41 match Rust order ending in u_parallax.",
-      "file": "site/js/command-decode.test.js",
-      "format": "junit-xml",
-      "key": "test › lists the probe GI attenuation coat sheen film subsurface and parallax slots at 32 to 41",
-      "line": 108,
-      "registeredAt": "2026-12-09T01:47:20.773311557+00:00",
+      "registeredAt": "2026-12-09T03:32:29.607710681+00:00",
       "runner": "node"
     },
     {
@@ -28222,6 +28411,15 @@
       "key": "test › names every camera readout slot",
       "line": 9,
       "registeredAt": "2026-12-06T17:21:02.755740324+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Names the five slots of render_weather_cloud_info and maps kind index to CloudType.",
+      "file": "site/js/weather-bridge.test.js",
+      "format": "junit-xml",
+      "key": "test › names every cloud info slot and resolves cloud type",
+      "line": 29,
+      "registeredAt": "2026-12-09T03:32:29.607791039+00:00",
       "runner": "node"
     },
     {
@@ -29005,6 +29203,15 @@
       "runner": "node"
     },
     {
+      "description": "Ground viewpoints default to 5 m; inside-cloud view places the camera 35 percent into the cloud layer.",
+      "file": "site/demos/weather/state.test.js",
+      "format": "junit-xml",
+      "key": "test › picks 5 m outdoors and 35 percent into the layer for cloud view",
+      "line": 60,
+      "registeredAt": "2026-12-09T03:32:29.607892773+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Colour textures are stored as SRGB8_ALPHA8, so the GPU converts them to linear light when the shader samples them; data textures (normals, roughness) are plain RGBA8 and must not be converted.",
       "file": "site/js/gl-ops.test.js",
       "format": "junit-xml",
@@ -29346,6 +29553,15 @@
       "runner": "node"
     },
     {
+      "description": "Program ids match Rust's Program enum including clouds, cloud_apply, and cloud_shadow at 18 to 20.",
+      "file": "site/js/webgl2-executor.test.js",
+      "format": "junit-xml",
+      "key": "test › puts TAA at 9 transmission at 16 sss at 17 and clouds at 18 to 20",
+      "line": 663,
+      "registeredAt": "2026-12-09T03:32:29.607977926+00:00",
+      "runner": "node"
+    },
+    {
       "description": "If the engine cannot load, a banner saying why goes at the top of the page.",
       "file": "site/demos/waves/components/components.test.js",
       "format": "junit-xml",
@@ -29369,15 +29585,6 @@
       "format": "junit-xml",
       "key": "test › puts crates with more demos first",
       "registeredAt": "2026-11-28T17:30:25Z",
-      "runner": "node"
-    },
-    {
-      "description": "Program ids match Rust's Program enum with TAA at 9, transmission at 16, and fullscreen subsurface scattering at 17.",
-      "file": "site/js/webgl2-executor.test.js",
-      "format": "junit-xml",
-      "key": "test › puts the TAA resolve at program 9 transmission at 16 and sss at 17",
-      "line": 639,
-      "registeredAt": "2026-12-09T00:03:05.244078612+00:00",
       "runner": "node"
     },
     {
@@ -30357,6 +30564,15 @@
       "runner": "node"
     },
     {
+      "description": "Rejects a cloud info buffer shorter than WX_CLOUD_INFO_COUNT.",
+      "file": "site/js/weather-bridge.test.js",
+      "format": "junit-xml",
+      "key": "test › rejects a short cloud info buffer",
+      "line": 38,
+      "registeredAt": "2026-12-09T03:32:29.608055694+00:00",
+      "runner": "node"
+    },
+    {
       "description": "A short buffer is a bridge mismatch, reported instead of read as zeros.",
       "file": "site/js/gallery-bridge.test.js",
       "format": "junit-xml",
@@ -31147,12 +31363,12 @@
       "runner": "node"
     },
     {
-      "description": "Verifies upsertVolume reuses an existing texture on matching dimensions and reallocates on resize.",
+      "description": "Reuses existing 3D volume texture on same dimensions and wrap mode, reallocating on resize or wrap change.",
       "file": "site/js/gl-bindings.test.js",
       "format": "junit-xml",
-      "key": "test › reuses same-size volumes and reallocates resized ones",
-      "line": 259,
-      "registeredAt": "2026-12-08T15:50:53.619662656+00:00",
+      "key": "test › reuses same-size volumes and reallocates on resize or repeat change",
+      "line": 273,
+      "registeredAt": "2026-12-09T03:32:29.608131844+00:00",
       "runner": "node"
     },
     {
@@ -31420,6 +31636,15 @@
       "format": "junit-xml",
       "key": "test › round-trips through stateFromHash",
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "Viewpoint, time-lapse speed and outdoor altitude survive a round trip through the URL hash.",
+      "file": "site/demos/weather/state.test.js",
+      "format": "junit-xml",
+      "key": "test › round-trips view speed and altitude through the hash",
+      "line": 49,
+      "registeredAt": "2026-12-09T03:32:29.608207593+00:00",
       "runner": "node"
     },
     {
@@ -33436,6 +33661,15 @@
       "key": "test › uploads only new meshes in the same session",
       "line": 20,
       "registeredAt": "2026-12-06T18:51:37.910430986+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Passing repeat=true wraps all three axes with REPEAT so tileable 3D cloud noise tiles seamlessly.",
+      "file": "site/js/gl-ops.test.js",
+      "format": "junit-xml",
+      "key": "test › uses REPEAT wrap mode when repeat is true",
+      "line": 221,
+      "registeredAt": "2026-12-09T03:32:29.608289686+00:00",
       "runner": "node"
     },
     {
@@ -37284,8 +37518,26 @@
       "file": "crates/simbiguity-render-wasm/src/weather.rs",
       "format": "cargo",
       "key": "weather::tests::a_view_ticks_draws_and_frees",
-      "line": 407,
+      "line": 803,
       "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Weather state picks the expected Schneider–Vos cloud type: clear/scattered afternoons produce cumulus, humid full overcast produces stratus, broken decks produce stratocumulus, and windy/rainy storms produce cumulonimbus.",
+      "file": "crates/simbiguity-render-wasm/src/weather.rs",
+      "format": "cargo",
+      "key": "weather::tests::cloud_type_and_layer_map_from_weather",
+      "line": 901,
+      "registeredAt": "2026-12-09T03:31:23.380226195+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "View switching, altitude flight, 3D cloud volume exports, and cloud-info readouts work end-to-end through the WASM bridge exports.",
+      "file": "crates/simbiguity-render-wasm/src/weather.rs",
+      "format": "cargo",
+      "key": "weather::tests::cloud_view_altitude_volume_and_info_exports_work",
+      "line": 960,
+      "registeredAt": "2026-12-09T03:31:23.380226195+00:00",
       "runner": "cargo"
     },
     {
@@ -37293,8 +37545,17 @@
       "file": "crates/simbiguity-render-wasm/src/weather.rs",
       "format": "cargo",
       "key": "weather::tests::mesh_buffers_read_through_linear_memory_match_the_scene",
-      "line": 465,
+      "line": 861,
       "registeredAt": "2026-12-07T13:05:18.461094381+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Outdoor metering stays bounded across night and bright noon sunlight.",
+      "file": "crates/simbiguity-render-wasm/src/weather.rs",
+      "format": "cargo",
+      "key": "weather::tests::outdoor_ev100_meters_night_and_noon",
+      "line": 950,
+      "registeredAt": "2026-12-09T03:31:23.380226195+00:00",
       "runner": "cargo"
     },
     {
@@ -37302,7 +37563,7 @@
       "file": "crates/simbiguity-render-wasm/src/weather.rs",
       "format": "cargo",
       "key": "weather::tests::readouts_report_the_storm",
-      "line": 428,
+      "line": 824,
       "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
       "runner": "cargo"
     },
@@ -37311,7 +37572,7 @@
       "file": "crates/simbiguity-render-wasm/src/weather.rs",
       "format": "cargo",
       "key": "weather::tests::the_day_is_the_same_however_you_reach_the_hour",
-      "line": 443,
+      "line": 839,
       "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
       "runner": "cargo"
     },
@@ -37320,8 +37581,17 @@
       "file": "crates/simbiguity-render-wasm/src/weather.rs",
       "format": "cargo",
       "key": "weather::tests::the_storm_blows_in_through_a_west_window",
-      "line": 386,
+      "line": 782,
       "registeredAt": "2026-12-06T21:09:28.292015773+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Verifies WeatherView::set_view, set_altitude, and cloud_info directly on the Rust struct.",
+      "file": "crates/simbiguity-render-wasm/src/weather.rs",
+      "format": "cargo",
+      "key": "weather::tests::weather_view_switches_view_altitude_and_reports_cloud_info",
+      "line": 995,
+      "registeredAt": "2026-12-09T03:40:49.308135623+00:00",
       "runner": "cargo"
     },
     {
@@ -37329,7 +37599,7 @@
       "file": "crates/simbiguity-render-wasm/src/weather_scene.rs",
       "format": "cargo",
       "key": "weather_scene::tests::a_clear_sky_is_not_dimmed",
-      "line": 581,
+      "line": 600,
       "registeredAt": "2026-12-06T21:09:28.292015773+00:00",
       "runner": "cargo"
     },
@@ -37338,7 +37608,7 @@
       "file": "crates/simbiguity-render-wasm/src/weather_scene.rs",
       "format": "cargo",
       "key": "weather_scene::tests::daylight_through_cloud_follows_kasten_czeplak",
-      "line": 604,
+      "line": 623,
       "registeredAt": "2026-12-06T21:09:28.292015773+00:00",
       "runner": "cargo"
     },
@@ -37347,7 +37617,7 @@
       "file": "crates/simbiguity-render-wasm/src/weather_scene.rs",
       "format": "cargo",
       "key": "weather_scene::tests::each_sky_runs_its_own_weather",
-      "line": 566,
+      "line": 585,
       "registeredAt": "2026-12-06T21:09:28.292015773+00:00",
       "runner": "cargo"
     },
@@ -37356,7 +37626,7 @@
       "file": "crates/simbiguity-render-wasm/src/weather_scene.rs",
       "format": "cargo",
       "key": "weather_scene::tests::overcast_dims_the_same_moment",
-      "line": 479,
+      "line": 498,
       "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
       "runner": "cargo"
     },
@@ -37365,7 +37635,7 @@
       "file": "crates/simbiguity-render-wasm/src/weather_scene.rs",
       "format": "cargo",
       "key": "weather_scene::tests::overcast_leaves_a_quarter_and_no_sun",
-      "line": 593,
+      "line": 612,
       "registeredAt": "2026-12-06T21:09:28.292015773+00:00",
       "runner": "cargo"
     },
@@ -37374,7 +37644,7 @@
       "file": "crates/simbiguity-render-wasm/src/weather_scene.rs",
       "format": "cargo",
       "key": "weather_scene::tests::rain_wets_the_stone_and_streaks_the_glass",
-      "line": 551,
+      "line": 570,
       "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
       "runner": "cargo"
     },
@@ -37383,7 +37653,7 @@
       "file": "crates/simbiguity-render-wasm/src/weather_scene.rs",
       "format": "cargo",
       "key": "weather_scene::tests::the_curtain_billows_in_the_wind",
-      "line": 531,
+      "line": 550,
       "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
       "runner": "cargo"
     },
@@ -37392,7 +37662,7 @@
       "file": "crates/simbiguity-render-wasm/src/weather_scene.rs",
       "format": "cargo",
       "key": "weather_scene::tests::the_room_warms_in_the_sun_and_is_heated_at_night",
-      "line": 501,
+      "line": 520,
       "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
       "runner": "cargo"
     },
@@ -37401,7 +37671,7 @@
       "file": "crates/simbiguity-render-wasm/src/weather_scene.rs",
       "format": "cargo",
       "key": "weather_scene::tests::the_storm_arrives_in_the_evening",
-      "line": 490,
+      "line": 509,
       "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
       "runner": "cargo"
     },
@@ -37410,7 +37680,7 @@
       "file": "crates/simbiguity-render-wasm/src/weather_scene.rs",
       "format": "cargo",
       "key": "weather_scene::tests::wind_comes_in_only_through_a_windward_window",
-      "line": 520,
+      "line": 539,
       "registeredAt": "2026-12-06T21:01:11.866193802+00:00",
       "runner": "cargo"
     },
@@ -37419,7 +37689,7 @@
       "file": "crates/simbiguity-texture/src/weathering.rs",
       "format": "cargo",
       "key": "weathering::tests::apply_weathering_thins_clearcoat_and_breaks_anisotropy",
-      "line": 563,
+      "line": 576,
       "registeredAt": "2026-12-09T01:45:07.218912144+00:00",
       "runner": "cargo"
     },
@@ -37446,7 +37716,7 @@
       "file": "crates/simbiguity-texture/src/weathering.rs",
       "format": "cargo",
       "key": "weathering::tests::edge_wear_follows_convex_curvature_and_age",
-      "line": 490,
+      "line": 498,
       "registeredAt": "2026-12-09T01:45:07.218912144+00:00",
       "runner": "cargo"
     },
@@ -37455,7 +37725,7 @@
       "file": "crates/simbiguity-texture/src/weathering.rs",
       "format": "cargo",
       "key": "weathering::tests::fingerprints_and_scuffs_along_path",
-      "line": 535,
+      "line": 548,
       "registeredAt": "2026-12-09T01:45:07.218912144+00:00",
       "runner": "cargo"
     },
@@ -37464,7 +37734,7 @@
       "file": "crates/simbiguity-texture/src/weathering.rs",
       "format": "cargo",
       "key": "weathering::tests::rust_spread_matches_iso9223_environment_rates",
-      "line": 506,
+      "line": 514,
       "registeredAt": "2026-12-09T01:45:07.218912144+00:00",
       "runner": "cargo"
     },

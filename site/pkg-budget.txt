@@ -22,9 +22,10 @@ simbiguity_circuits_wasm.simd.wasm 170200
 # reason: indirect light in the shared frame encoder (the probe atlas upload, the GTAO and indirect-light passes, the GI scene target) (measured 317915 bytes), +2.8 KB (0.9%)
 # reason: deterministic IEEE-754 scalar sqrt fallback in simbiguity-math (measured 318573 bytes), +0.7 KB (+0.2%)
 # reason: optical transmission pass (Program::Transmission, SetCull, Uniform::Volume, back-face thickness) in the shared frame encoder (measured 328574 bytes), +10.0 KB
-simbiguity_circuits_view_wasm.wasm 333000
-# reason: WebAssembly SIMD (simd128) build of the circuits-view bridge (measured 326188 bytes)
-simbiguity_circuits_view_wasm.simd.wasm 330500
+# reason: volumetric cloud passes (Program::Clouds/CloudApply/CloudShadow, Uniform::Cloud*, BindCloudShadow) in the shared frame encoder (measured 334409 bytes), +5.8 KB
+simbiguity_circuits_view_wasm.wasm 338000
+# reason: WebAssembly SIMD (simd128) build of the circuits-view bridge with shared encoder cloud passes (measured 332017 bytes)
+simbiguity_circuits_view_wasm.simd.wasm 336000
 
 # Transistors, op-amps, puzzle goals and the Sandbox exports;
 # then the materials demo (mat_* exports, real-unit lights, PBR frames);
@@ -55,9 +56,10 @@ simbiguity_circuits_view_wasm.simd.wasm 330500
 # reason: measured metal optical constants (7 metals), exact Born & Wolf conductor Fresnel, Airy thin-film interference LUTs + BindFresnelLut/Uniform::Film, Bsdf::Spectral, four metal/thin-film demo scenes, and render_materials_set_metal_film (measured 484302 bytes), +12.3 KB (+2.6%)
 # reason: measured subsurface scattering (Burley diffusion profile, Henyey-Greenstein phase sampling, volumetric random walk Bsdf::Subsurface, Program::Sss + Uniform::Subsurface live separable blur pass, and 4 SSS demo scenes: marble, candle, backlit, milk) (measured 509364 bytes), +25.1 KB (+5.2%)
 # reason: procedural micro-detail and weathering: 7 new texture presets (marble SIMD, granite, slate, leather, linen, brushed steel, rust), height/AO ORM channels, BindHeightMap + Uniform::Parallax POM, TriMesh::vertex_curvature, ISO 9223 weathering masks, and aging/parallax gallery showcase scenes + render_gallery_new_weathered (measured 564291 bytes), +54.9 KB (+10.8%)
-simbiguity_render_wasm.wasm 575000
-# reason: WebAssembly SIMD (simd128) build of the render bridge with procedural micro-detail, POM height maps and weathering (measured 557972 bytes)
-simbiguity_render_wasm.simd.wasm 568000
+# reason: volumetric clouds (clouds.rs LCL, Schneider–Vos profiles, Perlin–Worley 3D volume, Wrenninge multiple scattering, shared cloud shadow/march/composite passes, and render_weather_* cloud/view/altitude exports) (measured 579519 bytes), +15.2 KB (+2.7%)
+simbiguity_render_wasm.wasm 588000
+# reason: WebAssembly SIMD (simd128) build of the render bridge with volumetric clouds (measured 573125 bytes)
+simbiguity_render_wasm.simd.wasm 582000
 
 # Sparse arrays and ball pit support, cuboid rendering and new WASM presets;
 # then the shared frame encoder's HDR pipeline plus level of detail and culled lights, +2.5 KB;
@@ -130,9 +132,10 @@ simbiguity_thermal_wasm.simd.wasm 123500
 # reason: shared frame encoder transmission pass (Program::Transmission, SetCull, Uniform::Volume) (measured 155942 bytes), +9.9 KB
 # reason: layered-surface uniforms (u_coat, u_sheen) and BindLut in the shared frame encoder, +0.3 KB (+0.2%)
 # reason: shared frame encoder SSS pass (Program::Sss, Uniform::Subsurface, thickness pre-pass) (measured 160836 bytes), +1.8 KB (+1.1%)
-simbiguity_house_wasm.wasm 163000
-# reason: WebAssembly SIMD (simd128) build of the house bridge (measured 159219 bytes)
-simbiguity_house_wasm.simd.wasm 161500
+# reason: shared frame encoder volumetric cloud passes (Program::Clouds/CloudApply/CloudShadow, BindCloudShadow) (measured 164892 bytes), +4.1 KB (+2.5%)
+simbiguity_house_wasm.wasm 167500
+# reason: WebAssembly SIMD (simd128) build of the house bridge with shared encoder cloud passes (measured 163221 bytes)
+simbiguity_house_wasm.simd.wasm 166000
 
 # The walk demo gets its own bridge: added to the physics bridge it measured
 # 221.7 KB against that bridge's 176 KB budget (+26%), far past the 5% cap.
@@ -164,9 +167,10 @@ simbiguity_walk_wasm.simd.wasm 417500
 # reason: shared frame encoder transmission pass (Program::Transmission, SetCull, Uniform::Volume) (measured 256656 bytes), +9.0 KB
 # reason: layered-surface uniforms (u_coat, u_sheen) and BindLut in the shared frame encoder, +0.4 KB (+0.2%)
 # reason: MGPCG geometric multigrid preconditioner, narrow-band FLIP with interior boundary flux conservation and sparse sub-grid pressure solve, and scaled/debug fluids WASM exports (measured 327708 bytes), +70.6 KB
-simbiguity_fluids_wasm.wasm 334000
-# reason: WebAssembly SIMD (simd128) build of the fluids bridge (measured 334453 bytes)
-simbiguity_fluids_wasm.simd.wasm 340000
+# reason: shared frame encoder volumetric cloud passes (Program::Clouds/CloudApply/CloudShadow, BindCloudShadow) (measured 335186 bytes), +7.5 KB
+simbiguity_fluids_wasm.wasm 340000
+# reason: WebAssembly SIMD (simd128) build of the fluids bridge with shared encoder cloud passes (measured 341910 bytes)
+simbiguity_fluids_wasm.simd.wasm 347000
 
 # reason: new chemistry bridge: reaction rates (first order, Arrhenius, light dose), three scenes, two plot charts and readout text (measured 83271 bytes)
 # reason: reconcile budget after enforcing chemistry bridge in check-budgets.sh (flames, colour/plume temperature and radiant heat flux readouts, measured 108118 bytes), +24.8 KB
@@ -183,6 +187,7 @@ simbiguity_colour_wasm.simd.wasm 110500
 
 # reason: new moisture bridge: Kirchhoff-Richards capillary solver (opt-level 3), Magnus evaporation, solute coffee-ring staining and 3D PBR wet_material textures with layered-surfaces catalog (measured 175692 bytes)
 # reason: shared frame encoder SSS pass + 5 new translucent catalog materials in simbiguity-materials (measured 186151 bytes), +6.7 KB
-simbiguity_moisture_wasm.wasm 189000
-# reason: WebAssembly SIMD (simd128) build of the moisture bridge with updated material catalog and shared encoder SSS pass (measured 188622 bytes)
-simbiguity_moisture_wasm.simd.wasm 191500
+# reason: shared frame encoder volumetric cloud passes (Program::Clouds/CloudApply/CloudShadow, BindCloudShadow) (measured 189605 bytes), +3.5 KB
+simbiguity_moisture_wasm.wasm 192500
+# reason: WebAssembly SIMD (simd128) build of the moisture bridge with shared encoder cloud passes (measured 192047 bytes)
+simbiguity_moisture_wasm.simd.wasm 195000

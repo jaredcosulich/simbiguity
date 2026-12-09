@@ -91,12 +91,15 @@ export const EXPORTS = Object.freeze([
   "render_sun_commands_ptr", "render_sun_encode", "render_sun_free", "render_sun_mesh_count",
   "render_sun_mesh_indices_len", "render_sun_mesh_indices_ptr", "render_sun_mesh_vertices_len",
   "render_sun_mesh_vertices_ptr", "render_sun_new", "render_sun_orbit", "render_sun_readouts",
-  "render_sun_readouts_ptr", "render_sun_set", "render_sun_zoom", "render_weather_commands_ptr",
-  "render_weather_encode", "render_weather_free", "render_weather_mesh_count",
-  "render_weather_mesh_indices_len", "render_weather_mesh_indices_ptr",
+  "render_sun_readouts_ptr", "render_sun_set", "render_sun_zoom",
+  "render_weather_cloud_info", "render_weather_cloud_info_ptr", "render_weather_cloud_volume_len",
+  "render_weather_cloud_volume_ptr", "render_weather_cloud_volume_size",
+  "render_weather_commands_ptr", "render_weather_encode", "render_weather_free",
+  "render_weather_mesh_count", "render_weather_mesh_indices_len", "render_weather_mesh_indices_ptr",
   "render_weather_mesh_vertices_len", "render_weather_mesh_vertices_ptr", "render_weather_new",
   "render_weather_orbit", "render_weather_readouts", "render_weather_readouts_ptr",
-  "render_weather_set", "render_weather_tick", "render_weather_zoom",
+  "render_weather_set", "render_weather_set_altitude", "render_weather_set_view",
+  "render_weather_tick", "render_weather_zoom",
 ]);
 
 const SPEC = Object.freeze({ engine: ENGINE, abiVersion: ABI_VERSION, exports: EXPORTS });

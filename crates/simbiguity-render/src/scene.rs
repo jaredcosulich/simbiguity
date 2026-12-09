@@ -5,6 +5,7 @@ use alloc::vec::Vec;
 use simbiguity_geometry::Bvh;
 use simbiguity_math::{Mat4, Vec3};
 
+use crate::clouds::CloudLayer;
 use crate::media::Medium;
 use crate::mesh::Mesh;
 use crate::motes::Motes;
@@ -1005,6 +1006,9 @@ pub struct Scene {
     /// ([`crate::brdf::multiscatter_lut`]) bound for PBR materials with
     /// [`Material::multiscatter`] enabled. `None` by default.
     pub energy_lut: Option<TextureId>,
+    /// Volumetric cloud layer shaped by weather ([`crate::clouds::CloudLayer`]).
+    /// `None` (or `cover = 0`) skips both the cloud shadow and ray-march passes.
+    pub clouds: Option<CloudLayer>,
 }
 
 impl Default for Scene {
@@ -1030,6 +1034,7 @@ impl Default for Scene {
             probes: None,
             screen_gi: ScreenGi::default(),
             energy_lut: None,
+            clouds: None,
         }
     }
 }

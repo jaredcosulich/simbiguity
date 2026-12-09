@@ -68,6 +68,13 @@ export const HEIGHT_UNIT = 11;
 export const PROJECTOR_UNIT = 12;
 
 /**
+ * The texture unit the PBR shader reads the 2D volumetric cloud shadow map
+ * (`u_cloudShadowMap`) from. Shares unit 12 with `PROJECTOR_UNIT`; unbound
+ * resets to neutral white (`1.0`, unshadowed).
+ */
+export const CLOUD_SHADOW_UNIT = 12;
+
+/**
  * The texture unit the PBR shader reads the 32×32 GGX directional-albedo LUT
  * (`u_essLut`) from during the mesh pass. BindLut binds an uploaded texture
  * here; with none bound it samples white (`E_ss = 1`, no-op).
@@ -115,6 +122,8 @@ export function bindProgramSamplers(gl, programs) {
     if (heightMap) gl.uniform1i(heightMap, HEIGHT_UNIT);
     const projector = gl.getUniformLocation(prog, "u_projMap");
     if (projector) gl.uniform1i(projector, PROJECTOR_UNIT);
+    const cloudShadow = gl.getUniformLocation(prog, "u_cloudShadowMap");
+    if (cloudShadow) gl.uniform1i(cloudShadow, CLOUD_SHADOW_UNIT);
     const essLut = gl.getUniformLocation(prog, "u_essLut");
     if (essLut) gl.uniform1i(essLut, LUT_UNIT);
     const fresnelLut = gl.getUniformLocation(prog, "u_fresnelLut");
@@ -193,6 +202,15 @@ export function bindUploadedTexture(gl, textures, id, unit) {
   gl.activeTexture(gl.TEXTURE0);
 }
 
+/** Binds a render-target colour image onto `CLOUD_SHADOW_UNIT` for volumetric cloud shadows. */
+export function bindCloudShadowTarget(gl, target, targetId) {
+  const tex = target.textures[0];
+  if (!tex) throw new CommandBufferError(`cloud shadow target ${targetId} has no colour image`);
+  gl.activeTexture(gl.TEXTURE0 + CLOUD_SHADOW_UNIT);
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.activeTexture(gl.TEXTURE0);
+}
+
 /** Binds an uploaded 3D density volume onto `VOLUME_UNIT`. */
 export function bindUploadedVolume(gl, volumes, id) {
   const v = volumes.get(id);
@@ -265,12 +283,12 @@ export function setLightsUniform(gl, current, count, value) {
 }
 
 /** Uploads or updates a 3D volume entry in `volumes` by id. */
-export function upsertVolume(gl, volumes, id, width, height, depth, data, uploadVolumeTexture) {
+export function upsertVolume(gl, volumes, id, width, height, depth, data, uploadVolumeTexture, repeat = false) {
   const old = volumes.get(id);
-  if (old && old.width === width && old.height === height && old.depth === depth) {
-    uploadVolumeTexture(gl, width, height, depth, data, old.tex);
+  if (old && old.width === width && old.height === height && old.depth === depth && Boolean(old.repeat) === Boolean(repeat)) {
+    uploadVolumeTexture(gl, width, height, depth, data, old.tex, repeat);
     return;
   }
   if (old) gl.deleteTexture(old.tex);
-  volumes.set(id, { tex: uploadVolumeTexture(gl, width, height, depth, data), width, height, depth });
+  volumes.set(id, { tex: uploadVolumeTexture(gl, width, height, depth, data, null, repeat), width, height, depth, repeat: Boolean(repeat) });
 }

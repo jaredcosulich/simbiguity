@@ -49,7 +49,30 @@ export function readoutText(r) {
   };
 }
 
+/** Formats the cloud base (LCL altitude) and cloud shape family for the panel. Pure. */
+export function cloudReadoutText(info) {
+  if (!info || info.cover <= 0) {
+    return {
+      "cloud-base": info ? `${Math.round(info.lclM)} m (clear)` : "—",
+      "cloud-type": "clear sky",
+    };
+  }
+  return {
+    "cloud-base": `${Math.round(info.lclM)} m`,
+    "cloud-type": info.kind,
+  };
+}
+
+/** Formats camera altitude in metres for the altitude slider readout. Pure. */
+export function altitudeText(alt) {
+  if (!Number.isFinite(alt)) return "—";
+  return `${Math.round(alt)} m`;
+}
+
 /** Writes each `readoutText` entry into the element `r-<key>` of `doc`. */
 export function writeReadouts(doc, text) {
-  for (const [key, value] of Object.entries(text)) doc.getElementById(`r-${key}`).textContent = value;
+  for (const [key, value] of Object.entries(text)) {
+    const el = doc.getElementById(`r-${key}`);
+    if (el) el.textContent = value;
+  }
 }

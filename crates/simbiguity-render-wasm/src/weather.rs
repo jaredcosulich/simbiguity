@@ -10,12 +10,17 @@
 use std::cell::RefCell;
 use std::vec::Vec;
 
+use simbiguity_math::float::{ln, sin_cos};
 use simbiguity_math::Vec3;
-use simbiguity_render::{encode_frame, CommandBuffer, FrameBuf, Mesh, OrbitCamera};
-use simbiguity_weather::Gusts;
+use simbiguity_render::brdf::exposure;
+use simbiguity_render::clouds::{
+    lcl_height, CloudLayer, CloudNoiseVolume, CloudType, CLOUD_VOLUME_ID, CLOUD_VOLUME_SIZE,
+};
+use simbiguity_render::{encode_frame, CommandBuffer, Daylight, FrameBuf, Mesh, OrbitCamera};
+use simbiguity_weather::{Gusts, Weather};
 
 use crate::status::{fail, ERR_HANDLE, ERR_INDEX, OK};
-use crate::sun_scene::FACINGS;
+use crate::sun_scene::{rgb_f32, room_toward, SunSky, FACINGS};
 use crate::weather_scene::{
     daylight_through, drops, gustiness, gusts, outdoors, room_wind, Outdoors, WeatherRoom,
     WeatherSettings, CLOTH_DT,
@@ -24,9 +29,171 @@ use crate::weather_scene::{
 /// Values `render_weather_readouts` reports, in order (see [`WeatherView::readouts`]).
 pub const WX_READOUT_COUNT: usize = 17;
 
+/// Values `render_weather_cloud_info` reports: `[base_m, top_m, cover, kind, exact_lcl_m]`.
+pub const WX_CLOUD_INFO_COUNT: usize = 5;
+
+/// Cloud cover below this fraction (< 0.5 okta, "0/8 clear") is treated as clear sky
+/// so the volumetric cloud passes are skipped completely.
+pub const CLEAR_SKY_THRESHOLD: f64 = 0.06;
+
 /// Most curtain steps one tick may take, so a page that was in the
 /// background does not stall catching up.
 const MAX_STEPS_PER_TICK: u32 = 6;
+
+/// Camera viewpoints the weather demo offers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u32)]
+pub enum WeatherViewMode {
+    /// Inside the window room looking out at the weather (the classic view).
+    Room = 0,
+    /// Outdoors on the meadow looking across the landscape and up at the clouds.
+    Sky = 1,
+    /// Airborne inside the cloud layer, looking through the volumetric puffs.
+    Cloud = 2,
+}
+
+impl WeatherViewMode {
+    /// Converts a bridge integer (`0`, `1`, `2`) into a view mode.
+    pub fn from_u32(v: u32) -> WeatherViewMode {
+        match v {
+            1 => WeatherViewMode::Sky,
+            2 => WeatherViewMode::Cloud,
+            _ => WeatherViewMode::Room,
+        }
+    }
+}
+
+/// Picks the vertical cloud-type profile from the weather state (stability,
+/// cover, wind gusts and rain), following Schneider & Vos (2015).
+pub fn cloud_type_for_weather(weather: &Weather) -> CloudType {
+    if weather.rain_mm_per_h > 0.5
+        || (weather.cloud_cover >= 0.68
+            && (weather.wind_speed() >= 6.5 || weather.gust_speed >= 8.0))
+    {
+        CloudType::Cumulonimbus
+    } else if weather.cloud_cover >= 0.85 && (weather.temperature_c - weather.dew_point_c) < 7.0 {
+        CloudType::Stratus
+    } else if weather.cloud_cover >= 0.65 {
+        CloudType::Stratocumulus
+    } else {
+        CloudType::Cumulus
+    }
+}
+
+/// Maps `weather` and `sky` outputs into a renderer [`CloudLayer`].
+///
+/// Lives in the bridge so `simbiguity-render` stays completely independent of
+/// `simbiguity-weather`. Cloud base altitude comes from Espy's lifting
+/// condensation level (`125 m × (T − T_d)`). Clear skies (`cover < 0.06`,
+/// `0/8 clear`) produce `cover = 0.0` so the renderer skips the cloud passes.
+pub fn cloud_layer_from_weather(
+    weather: &Weather,
+    sky: &SunSky,
+    facing_deg: f64,
+    time_s: f64,
+) -> CloudLayer {
+    let cover = if weather.cloud_cover < CLEAR_SKY_THRESHOLD {
+        0.0
+    } else {
+        weather.cloud_cover.clamp(0.0, 1.0)
+    };
+    let kind = cloud_type_for_weather(weather);
+    let base_m = lcl_height(weather.temperature_c, weather.dew_point_c).max(150.0);
+    let top_m = base_m + kind.thickness_m();
+
+    // Rotate outdoor (east, north) wind into room/world (+x = facing, +z = right)
+    // and scale gently for upper-air cloud-level drift.
+    let (sf, cf) = sin_cos(facing_deg.to_radians());
+    let wind_x = (weather.wind.x * sf + weather.wind.y * cf) * 1.8;
+    let wind_z = (weather.wind.x * cf - weather.wind.y * sf) * 1.8;
+
+    let sun_dir = room_toward(&sky.position, facing_deg);
+    let sun_color = rgb_f32(sky.sunlight.color);
+    let sun_lux = sky.sunlight.lux;
+    let day_factor = ((sky.position.elevation + 6.0) / 24.0).clamp(0.0, 1.0) as f32;
+    let zenith_blue = [0.14f32, 0.38, 0.94];
+    let dusk_indigo = [0.10f32, 0.18, 0.42];
+    let sky_color = [
+        dusk_indigo[0] + (zenith_blue[0] - dusk_indigo[0]) * day_factor,
+        dusk_indigo[1] + (zenith_blue[1] - dusk_indigo[1]) * day_factor,
+        dusk_indigo[2] + (zenith_blue[2] - dusk_indigo[2]) * day_factor,
+    ];
+    let sky_nits = (sky.sky_lux / core::f64::consts::PI)
+        .max(sky.window_nits * 0.85)
+        .max(25.0);
+
+    CloudLayer {
+        base_m,
+        top_m,
+        cover,
+        kind,
+        wind: [wind_x, wind_z],
+        time_s,
+        extinction: kind.extinction(),
+        sun_direction: sun_dir,
+        sun_color,
+        sun_lux,
+        sky_color,
+        sky_nits,
+        volume_id: CLOUD_VOLUME_ID,
+        shadow_extent_m: 3500.0,
+        frame_index: 0,
+    }
+}
+
+/// Sunny-16 outdoor metering: bright sun sits near EV 14.0–14.4 so white
+/// clouds, blue sky, and sunlit vs shaded meadow all sit inside the filmic
+/// tone curve without washing out.
+pub fn outdoor_ev100(outdoor_lux: f64) -> f64 {
+    let metered = (outdoor_lux.max(0.0) * 0.55).max(1e-4);
+    let ev_meter = ln((metered / 2.5).max(1e-6)) / core::f64::consts::LN_2;
+    (0.72 * ev_meter + 0.28 * 14.2)
+        .min(ev_meter + 1.5)
+        .clamp(-2.0, 15.0)
+}
+
+fn room_camera() -> OrbitCamera {
+    OrbitCamera {
+        // From the back corner of the room, looking at the window:
+        // the curtain on the left of it, the glass, and the
+        // garden wall outside.
+        target: Vec3::new(1.7, 1.3, -0.1),
+        yaw: -68f64.to_radians(),
+        pitch: 6f64.to_radians(),
+        distance: 2.3,
+        fov_y: 62f64.to_radians(),
+        min_distance: 0.8,
+        max_distance: 3.0,
+        ..OrbitCamera::default()
+    }
+}
+
+fn sky_camera(altitude_m: f64, in_cloud: bool) -> OrbitCamera {
+    let alt = altitude_m.clamp(4.0, 9000.0);
+    let pitch = if in_cloud {
+        -6f64.to_radians()
+    } else {
+        -13f64.to_radians()
+    };
+    let distance = if in_cloud { 180.0 } else { 26.0 };
+    let (_, cp) = sin_cos(pitch);
+    let (sp, _) = sin_cos(pitch);
+    // Place the eye at x = 18 m, y = alt looking toward +x (window facing).
+    let target = Vec3::new(18.0 + distance * cp, alt - distance * sp, 0.0);
+    OrbitCamera {
+        target,
+        yaw: -90f64.to_radians(),
+        pitch,
+        distance,
+        fov_y: 64f64.to_radians(),
+        near: 0.5,
+        far: 60_000.0,
+        min_pitch: -78f64.to_radians(),
+        max_pitch: 78f64.to_radians(),
+        min_distance: 5.0,
+        max_distance: 1500.0,
+    }
+}
 
 /// One weather-demo room and its frame buffers.
 #[derive(Debug, Clone)]
@@ -39,8 +206,17 @@ pub struct WeatherView {
     pub settings: WeatherSettings,
     /// The weather and room for those settings.
     pub outdoors: Outdoors,
+    /// Active camera mode (Room, Sky, or In cloud).
+    pub view_mode: WeatherViewMode,
+    /// Current outdoor camera altitude, metres.
+    pub altitude_m: f64,
+    /// Deterministic 3D Perlin–Worley cloud noise volume uploaded to GPU.
+    pub cloud_volume: CloudNoiseVolume,
+    /// Current volumetric cloud layer derived from the weather.
+    pub cloud_layer: CloudLayer,
     gusts: Gusts,
     time_s: f64,
+    cloud_frame: u32,
     pending: f64,
     buf: FrameBuf,
     out: CommandBuffer,
@@ -53,29 +229,27 @@ impl WeatherView {
         let mut room = WeatherRoom::new(settings.seed)?;
         let out = outdoors(settings)?;
         room.show(&out);
+        let facing = FACINGS[settings.facing.min(FACINGS.len() - 1)];
+        let cloud_layer = cloud_layer_from_weather(&out.weather, &out.sky, facing, 0.0);
+        let cloud_volume =
+            CloudNoiseVolume::generate(u64::from(settings.seed) ^ 0xC10D_5EED, CLOUD_VOLUME_SIZE);
         let mut v = WeatherView {
             room,
-            camera: OrbitCamera {
-                // From the back corner of the room, looking at the window:
-                // the curtain on the left of it, the glass, and the
-                // garden wall outside.
-                target: Vec3::new(1.7, 1.3, -0.1),
-                yaw: -68f64.to_radians(),
-                pitch: 6f64.to_radians(),
-                distance: 2.3,
-                fov_y: 62f64.to_radians(),
-                min_distance: 0.8,
-                max_distance: 3.0,
-                ..OrbitCamera::default()
-            },
+            camera: room_camera(),
             settings,
             outdoors: out,
+            view_mode: WeatherViewMode::Room,
+            altitude_m: 4.5,
+            cloud_volume,
+            cloud_layer,
             gusts: gusts(settings.seed),
             time_s: 0.0,
+            cloud_frame: 0,
             pending: 0.0,
             buf: FrameBuf::new(),
             out: CommandBuffer::new(),
         };
+        v.sync_scene();
         // Let the curtain settle into the wind before the first frame.
         v.tick(1.5);
         Ok(v)
@@ -92,7 +266,134 @@ impl WeatherView {
         }
         self.settings = settings;
         self.outdoors = out;
+        self.sync_scene();
         Ok(())
+    }
+
+    /// Switches between Room (`0`), Sky (`1`), and In cloud (`2`) viewpoints.
+    pub fn set_view(&mut self, mode: WeatherViewMode) {
+        self.view_mode = mode;
+        match mode {
+            WeatherViewMode::Room => {
+                self.altitude_m = 4.5;
+                self.camera = room_camera();
+            }
+            WeatherViewMode::Sky => {
+                self.altitude_m = 4.5;
+                self.camera = sky_camera(self.altitude_m, false);
+            }
+            WeatherViewMode::Cloud => {
+                let alt = self.cloud_layer.base_m + 0.35 * self.cloud_layer.thickness_m();
+                self.altitude_m = alt;
+                self.camera = sky_camera(alt, true);
+            }
+        }
+        self.buf.taa.reset();
+        self.sync_scene();
+    }
+
+    /// Moves the outdoor camera to `altitude_m` metres (so the user can fly
+    /// up through the cloud base into a cloud and out the top).
+    pub fn set_altitude(&mut self, altitude_m: f64) {
+        if !altitude_m.is_finite() {
+            return;
+        }
+        let alt = altitude_m.clamp(4.0, 9000.0);
+        self.altitude_m = alt;
+        if self.view_mode != WeatherViewMode::Room {
+            let eye_before = self.camera.eye();
+            let dy = alt - eye_before.y;
+            self.camera.target.y += dy;
+        }
+    }
+
+    /// Updates the scene's cloud layer, outdoor landscape visibility, and
+    /// lighting for the current `settings` and `view_mode`.
+    fn sync_scene(&mut self) {
+        let facing = FACINGS[self.settings.facing.min(FACINGS.len() - 1)];
+        let drift_time = self.settings.hour * 180.0 + self.time_s * 12.0;
+        let mut layer = cloud_layer_from_weather(
+            &self.outdoors.weather,
+            &self.outdoors.sky,
+            facing,
+            drift_time,
+        );
+        layer.frame_index = self.cloud_frame;
+        self.cloud_layer = layer;
+
+        let outdoor = self.view_mode != WeatherViewMode::Room;
+        for &id in &self.room.landscape_nodes {
+            self.room.scene.node_mut(id).visible = outdoor;
+        }
+        self.room.scene.post.taa = outdoor && layer.is_active();
+
+        if outdoor {
+            if let Some(id) = self.room.sky_node {
+                self.room.scene.node_mut(id).visible = false;
+            }
+            // Outdoor view: full un-dimmed direct sun (the 2D volumetric cloud
+            // shadow map casts moving cloud shadows across the meadow) and
+            // outdoor diffuse sky ambient.
+            let sun_dir = room_toward(&self.outdoors.sky.position, facing);
+            let sun_lux = if self.outdoors.sky.position.elevation > 0.0 {
+                self.outdoors.sky.sunlight.lux
+            } else {
+                0.0
+            };
+            // Keep diffuse ambient lower than direct sun so sunlit meadow and
+            // moving volumetric cloud shadows have crisp natural contrast.
+            let amb_lux = (self.outdoors.outdoor_lux * 0.18).max(12.0);
+            self.room.scene.set_daylight(&Daylight {
+                sun_toward: sun_dir,
+                sun_lux,
+                sun_color: rgb_f32(self.outdoors.sky.sunlight.color),
+                ambient_lux: amb_lux,
+            });
+            self.room.scene.shadows.clear();
+            let outdoor_ev = outdoor_ev100(self.outdoors.outdoor_lux);
+            self.room.scene.ev100 = outdoor_ev;
+            if layer.is_active() {
+                self.room.scene.clouds = Some(layer);
+                self.room.scene.clear = [0.0, 0.0, 0.0, 0.0];
+            } else {
+                // Clear sky: cloud passes skipped; set physical clear sky clear colour.
+                self.room.scene.clouds = None;
+                let exp = exposure(outdoor_ev) as f32;
+                let nits = layer.sky_nits as f32 * exp;
+                self.room.scene.clear = [
+                    layer.sky_color[0] * nits,
+                    layer.sky_color[1] * nits,
+                    layer.sky_color[2] * nits,
+                    1.0,
+                ];
+            }
+        } else {
+            self.room.show(&self.outdoors);
+            if layer.is_active() {
+                if let Some(id) = self.room.sky_node {
+                    self.room.scene.node_mut(id).visible = false;
+                }
+                self.room.scene.clouds = Some(layer);
+            } else {
+                if let Some(id) = self.room.sky_node {
+                    self.room.scene.node_mut(id).visible = true;
+                }
+                self.room.scene.clouds = None;
+            }
+        }
+    }
+
+    /// Cloud parameters for UI readouts:
+    /// `[base_m, top_m, cover, kind_index, exact_lcl_m]`.
+    pub fn cloud_info(&self) -> [f64; WX_CLOUD_INFO_COUNT] {
+        let w = &self.outdoors.weather;
+        [
+            self.cloud_layer.base_m,
+            self.cloud_layer.top_m,
+            self.cloud_layer.cover,
+            self.cloud_layer.kind as u32 as f64,
+            lcl_height(w.temperature_c, w.dew_point_c),
+        ]
     }
 
     /// The wind in the room right now, gusts included, m/s.
@@ -118,10 +419,17 @@ impl WeatherView {
             let wind = self.room_wind_now();
             self.room.tick(CLOTH_DT, wind, rain, self.time_s);
         }
+        if let Some(cloud) = self.room.scene.clouds.as_mut() {
+            cloud.time_s = self.settings.hour * 180.0 + self.time_s * 12.0;
+        }
     }
 
     /// Encodes one frame; returns its words.
     pub fn encode(&mut self, width: u32, height: u32) -> &[u32] {
+        if let Some(cloud) = self.room.scene.clouds.as_mut() {
+            cloud.frame_index = self.cloud_frame;
+        }
+        self.cloud_frame = self.cloud_frame.wrapping_add(1);
         encode_frame(
             &self.room.scene,
             &self.camera,
@@ -165,7 +473,11 @@ impl WeatherView {
     }
 }
 
-type Slot = (WeatherView, [f64; WX_READOUT_COUNT]);
+type Slot = (
+    WeatherView,
+    [f64; WX_READOUT_COUNT],
+    [f64; WX_CLOUD_INFO_COUNT],
+);
 
 thread_local! {
     static VIEWS: RefCell<Vec<Option<Slot>>> = const { RefCell::new(Vec::new()) };
@@ -179,7 +491,24 @@ fn with(h: u32, f: impl FnOnce(&mut WeatherView, &mut [f64; WX_READOUT_COUNT]) -
             .and_then(|i| t.get_mut(i))
             .and_then(Option::as_mut)
         {
-            Some((v, r)) => f(v, r),
+            Some((v, r, _)) => f(v, r),
+            None => fail(ERR_HANDLE, std::format!("no weather view with handle {h}")),
+        }
+    })
+}
+
+fn with_cloud_info(
+    h: u32,
+    f: impl FnOnce(&mut WeatherView, &mut [f64; WX_CLOUD_INFO_COUNT]) -> i32,
+) -> i32 {
+    VIEWS.with(|t| {
+        let mut t = t.borrow_mut();
+        match (h as usize)
+            .checked_sub(1)
+            .and_then(|i| t.get_mut(i))
+            .and_then(Option::as_mut)
+        {
+            Some((v, _, c)) => f(v, c),
             None => fail(ERR_HANDLE, std::format!("no weather view with handle {h}")),
         }
     })
@@ -211,7 +540,11 @@ pub extern "C" fn render_weather_new(
     match WeatherView::new(settings(place, date, hour, facing, sky, seed)) {
         Ok(v) => VIEWS.with(|t| {
             let mut t = t.borrow_mut();
-            t.push(Some((v, [0.0; WX_READOUT_COUNT])));
+            t.push(Some((
+                v,
+                [0.0; WX_READOUT_COUNT],
+                [0.0; WX_CLOUD_INFO_COUNT],
+            )));
             t.len() as i32
         }),
         Err(e) => fail(ERR_INDEX, e),
@@ -364,6 +697,69 @@ pub extern "C" fn render_weather_mesh_indices_len(h: u32, i: u32) -> i32 {
     with_mesh(h, i, |m| m.indices.len() as i32)
 }
 
+/// Switches view `h` between Room (`0`), Sky (`1`), and In cloud (`2`).
+#[no_mangle]
+pub extern "C" fn render_weather_set_view(h: u32, view: u32) -> i32 {
+    with(h, |v, _| {
+        v.set_view(WeatherViewMode::from_u32(view));
+        OK
+    })
+}
+
+/// Moves the outdoor camera of view `h` to `altitude_m` metres (for flying
+/// up through the LCL cloud base into a cloud).
+#[no_mangle]
+pub extern "C" fn render_weather_set_altitude(h: u32, altitude_m: f64) -> i32 {
+    with(h, |v, _| {
+        v.set_altitude(altitude_m);
+        OK
+    })
+}
+
+/// Side length (voxels per axis) of view `h`'s 3D cloud noise volume.
+#[no_mangle]
+pub extern "C" fn render_weather_cloud_volume_size(h: u32) -> i32 {
+    with(h, |v, _| v.cloud_volume.size as i32)
+}
+
+/// Pointer to view `h`'s 3D R8 cloud noise volume bytes (`size³` bytes).
+#[no_mangle]
+pub extern "C" fn render_weather_cloud_volume_ptr(h: u32) -> *const u8 {
+    let mut ptr = core::ptr::null();
+    with(h, |v, _| {
+        ptr = v.cloud_volume.data.as_ptr();
+        OK
+    });
+    ptr
+}
+
+/// Byte length of view `h`'s 3D cloud noise volume (`size³`).
+#[no_mangle]
+pub extern "C" fn render_weather_cloud_volume_len(h: u32) -> i32 {
+    with(h, |v, _| v.cloud_volume.data.len() as i32)
+}
+
+/// Fills view `h`'s cloud-info buffer (`[base_m, top_m, cover, kind, exact_lcl_m]`);
+/// returns its length.
+#[no_mangle]
+pub extern "C" fn render_weather_cloud_info(h: u32) -> i32 {
+    with_cloud_info(h, |v, c| {
+        *c = v.cloud_info();
+        WX_CLOUD_INFO_COUNT as i32
+    })
+}
+
+/// Pointer to view `h`'s cloud-info buffer.
+#[no_mangle]
+pub extern "C" fn render_weather_cloud_info_ptr(h: u32) -> *const f64 {
+    let mut ptr = core::ptr::null();
+    with_cloud_info(h, |_, c| {
+        ptr = c.as_ptr();
+        OK
+    });
+    ptr
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -496,5 +892,130 @@ mod tests {
         assert_eq!(render_weather_mesh_vertices_len(h, 0), ERR_HANDLE);
         assert!(render_weather_mesh_vertices_ptr(h, 0).is_null());
         assert!(render_weather_mesh_indices_ptr(h, 0).is_null());
+    }
+
+    /// Weather state picks the expected Schneider–Vos cloud type: clear/scattered
+    /// afternoons produce cumulus, humid full overcast produces stratus, broken
+    /// decks produce stratocumulus, and windy/rainy storms produce cumulonimbus.
+    #[test]
+    fn cloud_type_and_layer_map_from_weather() {
+        let out_clear = outdoors(WeatherSettings {
+            sky: 1,
+            hour: 15.0,
+            ..WeatherSettings::default()
+        })
+        .unwrap();
+        let clear_layer = cloud_layer_from_weather(&out_clear.weather, &out_clear.sky, 270.0, 0.0);
+        assert_eq!(clear_layer.cover, 0.0);
+        assert!(!clear_layer.is_active());
+
+        let out_overcast = outdoors(WeatherSettings {
+            sky: 2,
+            hour: 15.0,
+            ..WeatherSettings::default()
+        })
+        .unwrap();
+        let ov_layer =
+            cloud_layer_from_weather(&out_overcast.weather, &out_overcast.sky, 270.0, 0.0);
+        assert!(ov_layer.is_active());
+        assert!(matches!(
+            ov_layer.kind,
+            CloudType::Stratus | CloudType::Stratocumulus
+        ));
+
+        let out_storm = outdoors(WeatherSettings {
+            sky: 3,
+            hour: 21.0,
+            ..WeatherSettings::default()
+        })
+        .unwrap();
+        assert_eq!(
+            cloud_type_for_weather(&out_storm.weather),
+            CloudType::Cumulonimbus
+        );
+
+        let mut dry_afternoon = out_clear.weather;
+        dry_afternoon.cloud_cover = 0.45;
+        dry_afternoon.temperature_c = 25.0;
+        dry_afternoon.dew_point_c = 15.0;
+        dry_afternoon.rain_mm_per_h = 0.0;
+        let cu_layer = cloud_layer_from_weather(&dry_afternoon, &out_clear.sky, 270.0, 0.0);
+        assert_eq!(cu_layer.kind, CloudType::Cumulus);
+        assert!((cu_layer.base_m - 1250.0).abs() < 1e-6);
+        assert!(cu_layer.top_m > cu_layer.base_m);
+    }
+
+    /// Outdoor metering stays bounded across night and bright noon sunlight.
+    #[test]
+    fn outdoor_ev100_meters_night_and_noon() {
+        let night = outdoor_ev100(0.0);
+        let noon = outdoor_ev100(90_000.0);
+        assert!((-2.0..=15.0).contains(&night));
+        assert!(noon > 13.0 && noon <= 15.0);
+    }
+
+    /// View switching, altitude flight, 3D cloud volume exports, and cloud-info
+    /// readouts work end-to-end through the WASM bridge exports.
+    #[test]
+    fn cloud_view_altitude_volume_and_info_exports_work() {
+        assert_eq!(WeatherViewMode::from_u32(0), WeatherViewMode::Room);
+        assert_eq!(WeatherViewMode::from_u32(1), WeatherViewMode::Sky);
+        assert_eq!(WeatherViewMode::from_u32(2), WeatherViewMode::Cloud);
+        assert_eq!(WeatherViewMode::from_u32(99), WeatherViewMode::Room);
+
+        let h = render_weather_new(0, 1, 13.5, 3, 0, 216) as u32;
+        assert_eq!(render_weather_set_view(h, 1), OK);
+        assert_eq!(render_weather_set_altitude(h, 1500.0), OK);
+        assert_eq!(render_weather_set_view(h, 2), OK);
+        assert_eq!(render_weather_set_view(h, 0), OK);
+
+        let size = render_weather_cloud_volume_size(h) as usize;
+        let len = render_weather_cloud_volume_len(h) as usize;
+        assert_eq!(size, CLOUD_VOLUME_SIZE as usize);
+        assert_eq!(len, size * size * size);
+        assert!(!render_weather_cloud_volume_ptr(h).is_null());
+
+        assert_eq!(render_weather_cloud_info(h), WX_CLOUD_INFO_COUNT as i32);
+        let info = unsafe {
+            core::slice::from_raw_parts(render_weather_cloud_info_ptr(h), WX_CLOUD_INFO_COUNT)
+        };
+        assert!(info[0] >= 150.0 && info[1] > info[0]);
+        assert!((0.0..=1.0).contains(&info[2]));
+        assert!(info[4] >= 0.0);
+
+        assert_eq!(render_weather_free(h), OK);
+        assert_eq!(render_weather_set_view(h, 1), ERR_HANDLE);
+        assert_eq!(render_weather_cloud_info(h), ERR_HANDLE);
+    }
+
+    /// Direct Rust API check on `WeatherView::set_view`, `set_altitude`, and
+    /// `cloud_info`: switching into Sky/Cloud reveals the outdoor meadow,
+    /// places the camera inside the LCL layer, and moves vertically on demand.
+    #[test]
+    fn weather_view_switches_view_altitude_and_reports_cloud_info() {
+        let mut view = WeatherView::new(WeatherSettings {
+            sky: 0,
+            hour: 13.5,
+            ..WeatherSettings::default()
+        })
+        .unwrap();
+        let info = view.cloud_info();
+        assert!(info[0] >= 150.0 && info[1] > info[0]);
+        assert!(info[2] > 0.0);
+
+        view.set_view(WeatherViewMode::Sky);
+        assert_eq!(view.view_mode, WeatherViewMode::Sky);
+        assert!(view.room.scene.node(view.room.landscape_nodes[0]).visible);
+
+        view.set_altitude(1600.0);
+        assert!((view.altitude_m - 1600.0).abs() < 1e-6);
+        assert!((view.camera.eye().y - 1600.0).abs() < 1e-4);
+
+        view.set_view(WeatherViewMode::Cloud);
+        assert_eq!(view.view_mode, WeatherViewMode::Cloud);
+        assert!(view.altitude_m > info[0] && view.altitude_m < info[1]);
+
+        view.set_view(WeatherViewMode::Room);
+        assert!(!view.room.scene.node(view.room.landscape_nodes[0]).visible);
     }
 }

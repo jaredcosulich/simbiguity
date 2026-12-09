@@ -1432,6 +1432,16 @@
     "testFile": "crates/simbiguity-render-wasm/src/obscura_scene.rs"
   },
   {
+    "description": "Advances local mean time hours for time-lapse speeds above 1x with 24-hour wraparound.",
+    "filePath": "site/demos/weather/state.js",
+    "name": "advanceHour",
+    "tags": [
+      "clouds",
+      "weather"
+    ],
+    "testFile": "site/demos/weather/state.test.js"
+  },
+  {
     "description": "Exact first-order progress update for one step at a constant rate, clamped to 0..1.",
     "filePath": "crates/simbiguity-chemistry/src/rates.rs",
     "name": "advance_progress",
@@ -1668,6 +1678,16 @@
       "continuous-collision"
     ],
     "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
+  },
+  {
+    "description": "Formats camera altitude in whole metres for the weather demo altitude slider readout.",
+    "filePath": "site/demos/weather/readouts.js",
+    "name": "altitudeText",
+    "tags": [
+      "clouds",
+      "weather"
+    ],
+    "testFile": "site/demos/weather/readouts.test.js"
   },
   {
     "description": "Reflected uniform ambient light in lux for a material, Fresnel-weighted at n·v.",
@@ -2836,6 +2856,16 @@
     "testFile": "site/demos/moisture/pointer.test.js"
   },
   {
+    "description": "Binds a 2D volumetric cloud shadow render target's colour image onto CLOUD_SHADOW_UNIT for PBR sun shadowing.",
+    "filePath": "site/js/gl-bindings.js",
+    "name": "bindCloudShadowTarget",
+    "tags": [
+      "clouds",
+      "3d-rendering"
+    ],
+    "testFile": "site/js/gl-bindings.test.js"
+  },
+  {
     "description": "Turns each room or air button click into a state change for the light-in-the-air demo.",
     "filePath": "site/demos/air/controls.js",
     "name": "bindControls",
@@ -3670,6 +3700,16 @@
     "filePath": "crates/simbiguity-render-wasm/src/aging_scene.rs",
     "name": "build_parallax_scene",
     "testFile": "crates/simbiguity-render-wasm/src/aging_scene.rs"
+  },
+  {
+    "description": "Builds a seeded 256-entry Fisher-Yates permutation table for tileable 3D Perlin cloud noise.",
+    "filePath": "crates/simbiguity-render/src/clouds.rs",
+    "name": "build_perm",
+    "tags": [
+      "clouds",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render/src/clouds.rs"
   },
   {
     "description": "Builds the side-by-side damp lime-plaster comparison preset (warm dry room vs cold humid room).",
@@ -6083,6 +6123,16 @@
     "testFile": "site/demos/walk/state.test.js"
   },
   {
+    "description": "Clamps a floating-point value into [0, 1], mapping NaN safely to 0.",
+    "filePath": "crates/simbiguity-render/src/clouds.rs",
+    "name": "clamp01",
+    "tags": [
+      "clouds",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render/src/clouds.rs"
+  },
+  {
     "description": "`x` held to `0..=1` (NaN becomes 0).",
     "filePath": "crates/simbiguity-weather/src/derived.rs",
     "name": "clamp01",
@@ -6353,6 +6403,26 @@
     "testFile": "crates/simbiguity-physics/src/gjk_tests.rs"
   },
   {
+    "description": "Decodes the five-element render_weather_cloud_info buffer into named cloud base, top, cover, type, and LCL fields.",
+    "filePath": "site/js/weather-bridge.js",
+    "name": "cloudInfoFromArray",
+    "tags": [
+      "clouds",
+      "weather"
+    ],
+    "testFile": "site/js/weather-bridge.test.js"
+  },
+  {
+    "description": "Formats cloud base LCL altitude and Schneider-Vos cloud family for the weather demo panel.",
+    "filePath": "site/demos/weather/readouts.js",
+    "name": "cloudReadoutText",
+    "tags": [
+      "clouds",
+      "weather"
+    ],
+    "testFile": "site/demos/weather/readouts.test.js"
+  },
+  {
     "description": "A cloud cover as oktas and a word: \"3/8 scattered\". Pure.",
     "filePath": "site/demos/weather/readouts.js",
     "name": "cloudText",
@@ -6360,6 +6430,16 @@
       "weather"
     ],
     "testFile": "site/demos/weather/readouts.test.js"
+  },
+  {
+    "description": "Maps weather engine outputs and sky lighting into a renderer CloudLayer with LCL cloud base and clear-sky skip threshold.",
+    "filePath": "crates/simbiguity-render-wasm/src/weather.rs",
+    "name": "cloud_layer_from_weather",
+    "tags": [
+      "clouds",
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
   },
   {
     "description": "Dims and greys `sky` under cloud cover `n`, returning the daylight on level ground outdoors with and without the cloud, lux.  The direct beam only gets through gaps, so it scales with `1 − n`; the total follows Kasten–Czeplak ([`split_daylight`]); the sky seen through the window fades toward the grey of an overcast sky, whose brightness near the horizon is about `0.58 · E / π` (the CIE overcast sky, three times brighter at the zenith than the horizon). The camera's exposure is metered again for the dimmer room.",
@@ -6378,6 +6458,26 @@
       "weather"
     ],
     "testFile": "crates/simbiguity-weather/src/derived.rs"
+  },
+  {
+    "description": "Computes Beer-Lambert direct beam transmittance through a cloud distance for a given extinction coefficient sigma_t.",
+    "filePath": "crates/simbiguity-render/src/clouds.rs",
+    "name": "cloud_transmittance",
+    "tags": [
+      "clouds",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render/src/clouds.rs"
+  },
+  {
+    "description": "Selects a Schneider-Vos vertical cloud family (Stratus, Stratocumulus, Cumulus, Cumulonimbus) from weather cover, stability, wind, and rain.",
+    "filePath": "crates/simbiguity-render-wasm/src/weather.rs",
+    "name": "cloud_type_for_weather",
+    "tags": [
+      "clouds",
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
   },
   {
     "description": "Halves each active axis with ceiling rounding (`(n + 1) / 2`); a flat axis (`n == 1`) stays `1`.",
@@ -7518,6 +7618,16 @@
       "geometry"
     ],
     "testFile": "crates/simbiguity-geometry/src/shapes.rs"
+  },
+  {
+    "description": "Returns the default outdoor camera altitude in metres for a weather viewpoint (5 m on ground, 35 percent into layer in cloud view).",
+    "filePath": "site/demos/weather/state.js",
+    "name": "defaultAltitudeForView",
+    "tags": [
+      "clouds",
+      "weather"
+    ],
+    "testFile": "site/demos/weather/state.test.js"
   },
   {
     "description": "Default floor key for each preset.",
@@ -9155,6 +9265,16 @@
       "fluids"
     ],
     "testFile": "crates/simbiguity-fluids/src/flip/extrapolate.rs"
+  },
+  {
+    "description": "Perlin quintic C2 interpolation curve 6t^5 - 15t^4 + 10t^3 for 3D cloud gradient noise.",
+    "filePath": "crates/simbiguity-render/src/clouds.rs",
+    "name": "fade",
+    "tags": [
+      "clouds",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render/src/clouds.rs"
   },
   {
     "description": "Perlin's quintic fade curve, flat at both ends so noise and its slope are continuous across grid lines.",
@@ -10940,6 +11060,16 @@
     "testFile": "crates/simbiguity-chemistry/src/flames.rs"
   },
   {
+    "description": "Computes the dot product of a hashed 3D Perlin lattice gradient vector with an offset.",
+    "filePath": "crates/simbiguity-render/src/clouds.rs",
+    "name": "grad3",
+    "tags": [
+      "clouds",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render/src/clouds.rs"
+  },
+  {
     "description": "One texel of wood grain: warped growth rings, fibre streaks and pores for a species and board figure.",
     "filePath": "crates/simbiguity-texture/src/wood.rs",
     "name": "grain",
@@ -12478,6 +12608,16 @@
     "testFile": "crates/simbiguity-circuits/src/chemistry.rs"
   },
   {
+    "description": "Intersects a camera or shadow ray against the horizontal cloud altitude slab [base_m, top_m] capped at max_dist.",
+    "filePath": "crates/simbiguity-render/src/clouds.rs",
+    "name": "intersect_slab",
+    "tags": [
+      "clouds",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render/src/clouds.rs"
+  },
+  {
     "description": "Builds GltfError::Invalid from a message.",
     "filePath": "xtask/src/gltf.rs",
     "name": "invalid",
@@ -13172,6 +13312,17 @@
     "testFile": "crates/simbiguity-render/src/trace/tests.rs"
   },
   {
+    "description": "Computes the lifting condensation level (cloud base altitude in metres) from air temperature and dew point using Espy's approximation 125 * (T - Td).",
+    "filePath": "crates/simbiguity-render/src/clouds.rs",
+    "name": "lcl_height",
+    "tags": [
+      "clouds",
+      "3d-rendering",
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-render/src/clouds.rs"
+  },
+  {
     "description": "Catalogue entry: lead white darkening to lead sulfide in coal-smoke air, fitted to noticeably darker after 40 years.",
     "filePath": "crates/simbiguity-chemistry/src/catalog.rs",
     "name": "lead_white_darkening",
@@ -13222,6 +13373,16 @@
       "smoothness"
     ],
     "testFile": "crates/simbiguity-core/src/clock.rs"
+  },
+  {
+    "description": "Linearly interpolates between two f64 scalars by weight t.",
+    "filePath": "crates/simbiguity-render/src/clouds.rs",
+    "name": "lerp",
+    "tags": [
+      "clouds",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render/src/clouds.rs"
   },
   {
     "description": "Linear interpolation between two numbers, used to blend lattice corners.",
@@ -14971,6 +15132,16 @@
     "testFile": "crates/simbiguity-render/src/media.rs"
   },
   {
+    "description": "CPU reference ray march through a volumetric CloudLayer evaluating extinction, sun shadow rays, and Wrenninge multiple scattering.",
+    "filePath": "crates/simbiguity-render/src/clouds.rs",
+    "name": "march_cloud_ray",
+    "tags": [
+      "clouds",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render/src/clouds.rs"
+  },
+  {
     "description": "The watertight triangle mesh where a 3D field equals an iso value, cutting each cube into six tetrahedra with only three crossing cases.",
     "filePath": "crates/simbiguity-fluids/src/surface.rs",
     "name": "marching_tetrahedra",
@@ -15236,6 +15407,16 @@
       "weather"
     ],
     "testFile": "crates/simbiguity-weather/src/derived.rs"
+  },
+  {
+    "description": "Merges a weather control change into page state, clearing manual altitude override when switching viewpoints.",
+    "filePath": "site/demos/weather/state.js",
+    "name": "mergeWeatherState",
+    "tags": [
+      "clouds",
+      "weather"
+    ],
+    "testFile": "site/demos/weather/state.test.js"
   },
   {
     "description": "Which mesh ids still need uploading: those added since last time in the same session, or all of them for a new one.",
@@ -16027,6 +16208,16 @@
     "testFile": "crates/simbiguity-render/src/tonemap.rs"
   },
   {
+    "description": "Computes Wrenninge multiple-scattering octave sum so optically thick cumulus clouds remain bright white while preserving self-shadowing.",
+    "filePath": "crates/simbiguity-render/src/clouds.rs",
+    "name": "multiple_scatter_octaves",
+    "tags": [
+      "clouds",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render/src/clouds.rs"
+  },
+  {
     "description": "Generates the 32x32 linear RGBA8 directional-albedo lookup texture for multiscatter energy compensation.",
     "filePath": "crates/simbiguity-render/src/brdf_layers.rs",
     "name": "multiscatter_lut",
@@ -16649,6 +16840,16 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-anim/src/easing.rs"
+  },
+  {
+    "description": "Meters outdoor camera EV100 exposure from outdoor illuminance so sunlit clouds, sky, and shaded meadow sit cleanly inside the filmic curve.",
+    "filePath": "crates/simbiguity-render-wasm/src/weather.rs",
+    "name": "outdoor_ev100",
+    "tags": [
+      "clouds",
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
   },
   {
     "description": "Works out the weather and the room for `settings` by running the day from midnight to the chosen hour, five minutes at a time. The sun's height from the sky model drives the weather's temperature, and the weather's cloud dims the sun on the room.",
@@ -17299,6 +17500,16 @@
     "testFile": "crates/simbiguity-moisture/src/lib.rs"
   },
   {
+    "description": "Evaluates tileable periodic 3D gradient Perlin noise with integer cell period.",
+    "filePath": "crates/simbiguity-render/src/clouds.rs",
+    "name": "perlin_periodic",
+    "tags": [
+      "clouds",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render/src/clouds.rs"
+  },
+  {
     "description": "The Sun-Moon-Earth angle from the Moon's longitude lead on the Sun, its latitude and both distances, via the geocentric elongation, Meeus 48.2 and 48.3.",
     "filePath": "crates/simbiguity-sky/src/moon.rs",
     "name": "phase_angle",
@@ -17317,6 +17528,16 @@
       "moon-and-night-sky"
     ],
     "testFile": "crates/simbiguity-sky/src/moon.rs"
+  },
+  {
+    "description": "Evaluates a normalised two-lobe Henyey-Greenstein phase function approximating forward silver-lining and backward Mie scattering by cloud droplets.",
+    "filePath": "crates/simbiguity-render/src/clouds.rs",
+    "name": "phase_two_lobe",
+    "tags": [
+      "clouds",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render/src/clouds.rs"
   },
   {
     "description": "Formats fractional sample count and convergence status for the progressive reference photo readout.",
@@ -20445,6 +20666,16 @@
     "testFile": "crates/simbiguity-chemistry/src/rates.rs"
   },
   {
+    "description": "Linearly remaps a value from an input interval to an output interval with clamping.",
+    "filePath": "crates/simbiguity-render/src/clouds.rs",
+    "name": "remap_clamped",
+    "tags": [
+      "clouds",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render/src/clouds.rs"
+  },
+  {
     "description": "Drops the chemistry scene behind a handle, or reports the handle error.",
     "filePath": "crates/simbiguity-chemistry-wasm/src/slot.rs",
     "name": "remove",
@@ -22616,6 +22847,56 @@
     "testFile": "crates/simbiguity-render-wasm/src/sun.rs"
   },
   {
+    "description": "WASM export populating a weather view's cloud readout buffer (base, top, cover, kind, exact LCL).",
+    "filePath": "crates/simbiguity-render-wasm/src/weather.rs",
+    "name": "render_weather_cloud_info",
+    "tags": [
+      "clouds",
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
+  },
+  {
+    "description": "WASM export returning the linear-memory pointer to a weather view's cloud readout buffer.",
+    "filePath": "crates/simbiguity-render-wasm/src/weather.rs",
+    "name": "render_weather_cloud_info_ptr",
+    "tags": [
+      "clouds",
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
+  },
+  {
+    "description": "WASM export returning the byte length of a weather view's 3D R8 cloud noise volume.",
+    "filePath": "crates/simbiguity-render-wasm/src/weather.rs",
+    "name": "render_weather_cloud_volume_len",
+    "tags": [
+      "clouds",
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
+  },
+  {
+    "description": "WASM export returning the linear-memory pointer to a weather view's 3D R8 cloud noise volume bytes.",
+    "filePath": "crates/simbiguity-render-wasm/src/weather.rs",
+    "name": "render_weather_cloud_volume_ptr",
+    "tags": [
+      "clouds",
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
+  },
+  {
+    "description": "WASM export returning the side length in voxels of a weather view's 3D Perlin-Worley cloud noise volume.",
+    "filePath": "crates/simbiguity-render-wasm/src/weather.rs",
+    "name": "render_weather_cloud_volume_size",
+    "tags": [
+      "clouds",
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
+  },
+  {
     "description": "Where the last encoded frame's words start.",
     "filePath": "crates/simbiguity-render-wasm/src/weather.rs",
     "name": "render_weather_commands_ptr",
@@ -22728,6 +23009,26 @@
     "filePath": "crates/simbiguity-render-wasm/src/weather.rs",
     "name": "render_weather_set",
     "tags": [
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
+  },
+  {
+    "description": "WASM export moving the outdoor weather camera vertically in metres so users can fly through the cloud base.",
+    "filePath": "crates/simbiguity-render-wasm/src/weather.rs",
+    "name": "render_weather_set_altitude",
+    "tags": [
+      "clouds",
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
+  },
+  {
+    "description": "WASM export switching a weather view between Room, outdoor Sky, and airborne In-cloud camera viewpoints.",
+    "filePath": "crates/simbiguity-render-wasm/src/weather.rs",
+    "name": "render_weather_set_view",
+    "tags": [
+      "clouds",
       "weather"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
@@ -23051,6 +23352,16 @@
       "house-culling"
     ],
     "testFile": "crates/simbiguity-house-wasm/src/house_scene.rs"
+  },
+  {
+    "description": "Builds the default indoor OrbitCamera framed on the weather demo's window and curtain.",
+    "filePath": "crates/simbiguity-render-wasm/src/weather.rs",
+    "name": "room_camera",
+    "tags": [
+      "clouds",
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
   },
   {
     "description": "The middle of room c, r at floor level.",
@@ -23993,6 +24304,16 @@
     "testFile": "crates/simbiguity-moisture-wasm/src/lib.rs"
   },
   {
+    "description": "Computes the mean cloud-shaded ground fraction across a patch centred at the origin to verify coverage-to-shadow calibration.",
+    "filePath": "crates/simbiguity-render/src/clouds.rs",
+    "name": "shaded_ground_fraction",
+    "tags": [
+      "clouds",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render/src/clouds.rs"
+  },
+  {
     "description": "Creates the R32F distance texture (2D or cube) a shadow target draws into, read texel by texel.",
     "filePath": "site/js/gl-setup.js",
     "name": "shadowTexture",
@@ -24495,6 +24816,16 @@
     "testFile": "xtask/src/import_mesh_tests.rs"
   },
   {
+    "description": "Builds the outdoor meadow or airborne in-cloud OrbitCamera positioned at a requested altitude.",
+    "filePath": "crates/simbiguity-render-wasm/src/weather.rs",
+    "name": "sky_camera",
+    "tags": [
+      "clouds",
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
+  },
+  {
     "description": "Builds the empty uniform-sky scene whose reference photo equals the tone-mapped sky colour.",
     "filePath": "crates/simbiguity-render-wasm/src/materials_scene.rs",
     "name": "sky_scene",
@@ -24637,6 +24968,16 @@
     "testFile": "site/demos/smoothness/smooth.test.js"
   },
   {
+    "description": "Evaluates a smooth vertical rise-and-taper band envelope used by Schneider-Vos cloud height gradients.",
+    "filePath": "crates/simbiguity-render/src/clouds.rs",
+    "name": "smooth_band",
+    "tags": [
+      "clouds",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render/src/clouds.rs"
+  },
+  {
     "description": "First damped-Jacobi sweep from an initial guess of zero: `out[c] = omega * inv_diag[c] * b[c]`.",
     "filePath": "crates/simbiguity-fluids/src/multigrid.rs",
     "name": "smooth_from_zero",
@@ -24647,6 +24988,16 @@
     "filePath": "crates/simbiguity-fluids/src/multigrid.rs",
     "name": "smooth_uniform_3d",
     "testFile": "crates/simbiguity-fluids/src/multigrid.rs"
+  },
+  {
+    "description": "Hermite cubic smoothstep interpolation between two edges.",
+    "filePath": "crates/simbiguity-render/src/clouds.rs",
+    "name": "smoothstep",
+    "tags": [
+      "clouds",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render/src/clouds.rs"
   },
   {
     "description": "GLSL-style smooth Hermite step from 0 at one edge to 1 at the other.",
@@ -26023,6 +26374,16 @@
       "sun-and-sky"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/sun_scene.rs"
+  },
+  {
+    "description": "Computes sunlight transmittance through a CloudLayer reaching a ground point for projected volumetric cloud shadows.",
+    "filePath": "crates/simbiguity-render/src/clouds.rs",
+    "name": "sun_shadow_at",
+    "tags": [
+      "clouds",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render/src/clouds.rs"
   },
   {
     "description": "Works out sun position, day times, direct beam, sky light, window sky colour, daylight and auto-exposure for the sun demo's settings.",
@@ -28879,6 +29240,16 @@
     "testFile": "crates/simbiguity-walk-wasm/src/props_tests.rs"
   },
   {
+    "description": "Looks up a WeatherView slot and its cloud-info readout buffer by handle, returning ERR_HANDLE if invalid.",
+    "filePath": "crates/simbiguity-render-wasm/src/weather.rs",
+    "name": "with_cloud_info",
+    "tags": [
+      "clouds",
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
+  },
+  {
     "description": "Runs a closure on a string or pipe session, or returns ERR_HANDLE with a message for a missing or tank handle.",
     "filePath": "crates/simbiguity-waves-wasm/src/lib.rs",
     "name": "with_line",
@@ -29255,6 +29626,26 @@
     "testFile": "xtask/src/import_prim_tests.rs"
   },
   {
+    "description": "Evaluates tileable 3D periodic Worley cellular distance noise for billowing cloud shapes.",
+    "filePath": "crates/simbiguity-render/src/clouds.rs",
+    "name": "worley_periodic",
+    "tags": [
+      "clouds",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render/src/clouds.rs"
+  },
+  {
+    "description": "Generates seeded random feature points inside each periodic 3D Worley cell.",
+    "filePath": "crates/simbiguity-render/src/clouds.rs",
+    "name": "worley_points",
+    "tags": [
+      "clouds",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render/src/clouds.rs"
+  },
+  {
     "description": "Wraps a value into the half-open interval from 0 to the period.",
     "filePath": "crates/simbiguity-circuits-view/src/layout.rs",
     "name": "wrap",
@@ -29281,6 +29672,16 @@
       "air"
     ],
     "testFile": "crates/simbiguity-render/src/motes.rs"
+  },
+  {
+    "description": "Wraps a texture coordinate into the periodic unit interval [0, 1).",
+    "filePath": "crates/simbiguity-render/src/clouds.rs",
+    "name": "wrap01",
+    "tags": [
+      "clouds",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render/src/clouds.rs"
   },
   {
     "description": "Folds an angle in degrees into the range minus 180 to 180.",

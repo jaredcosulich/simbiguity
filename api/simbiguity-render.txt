@@ -131,6 +131,62 @@ camera.rs: impl OrbitCamera :: pub fn orbit(&mut self, d_yaw: f64, d_pitch: f64)
 camera.rs: impl OrbitCamera :: pub fn zoom(&mut self, factor: f64)
 camera.rs: impl OrbitCamera :: pub fn project(&self, p: Vec3, width: f64, height: f64) -> Option<(f64, f64)>
 camera.rs: impl OrbitCamera :: pub fn ray(&self, px: f64, py: f64, width: f64, height: f64) -> Ray
+clouds.rs: pub const LCL_METRES_PER_DEGREE: f64 = 125.0
+clouds.rs: pub const EXTINCTION_CUMULUS: f64 = 0.05
+clouds.rs: pub const CLOUD_VOLUME_SIZE: u32 = 32
+clouds.rs: pub const CLOUD_VOLUME_ID: u32 = 0
+clouds.rs: pub const PHASE_G_FORWARD: f64 = 0.8
+clouds.rs: pub const PHASE_G_BACKWARD: f64 = -0.3
+clouds.rs: pub const PHASE_FORWARD_WEIGHT: f64 = 0.75
+clouds.rs: pub const MULTIPLE_SCATTER_OCTAVES: usize = 4
+clouds.rs: pub const MACRO_SCALE_M: f64 = 3200.0
+clouds.rs: pub const CLOUD_UNIFORM_COUNT: usize = 5
+clouds.rs: pub fn lcl_height(temperature_c: f64, dew_point_c: f64) -> f64
+clouds.rs: pub fn cloud_transmittance(sigma_t: f64, distance_m: f64) -> f64
+clouds.rs: pub fn phase_two_lobe(cos_theta: f64, g_forward: f64, g_backward: f64, forward_weight: f64) -> f64
+clouds.rs: pub fn multiple_scatter_octaves(optical_depth: f64, cos_theta: f64, octaves: usize) -> f64
+clouds.rs: pub enum CloudType
+clouds.rs: CloudType :: Stratus = 0
+clouds.rs: CloudType :: Stratocumulus = 1
+clouds.rs: CloudType :: Cumulus = 2
+clouds.rs: CloudType :: Cumulonimbus = 3
+clouds.rs: impl CloudType :: pub const fn thickness_m(self) -> f64
+clouds.rs: impl CloudType :: pub const fn extinction(self) -> f64
+clouds.rs: impl CloudType :: pub const fn name(self) -> &'static str
+clouds.rs: impl CloudType :: pub fn height_gradient(self, h: f64) -> f64
+clouds.rs: pub struct CloudLayer
+clouds.rs: struct CloudLayer :: pub base_m: f64
+clouds.rs: struct CloudLayer :: pub top_m: f64
+clouds.rs: struct CloudLayer :: pub cover: f64
+clouds.rs: struct CloudLayer :: pub kind: CloudType
+clouds.rs: struct CloudLayer :: pub wind: [f64; 2]
+clouds.rs: struct CloudLayer :: pub time_s: f64
+clouds.rs: struct CloudLayer :: pub extinction: f64
+clouds.rs: struct CloudLayer :: pub sun_direction: Vec3
+clouds.rs: struct CloudLayer :: pub sun_color: [f32; 3]
+clouds.rs: struct CloudLayer :: pub sun_lux: f64
+clouds.rs: struct CloudLayer :: pub sky_color: [f32; 3]
+clouds.rs: struct CloudLayer :: pub sky_nits: f64
+clouds.rs: struct CloudLayer :: pub volume_id: u32
+clouds.rs: struct CloudLayer :: pub shadow_extent_m: f64
+clouds.rs: struct CloudLayer :: pub frame_index: u32
+clouds.rs: impl CloudLayer :: pub fn clear() -> CloudLayer
+clouds.rs: impl CloudLayer :: pub fn cumulus(base_m: f64, cover: f64) -> CloudLayer
+clouds.rs: impl CloudLayer :: pub fn is_active(&self) -> bool
+clouds.rs: impl CloudLayer :: pub fn thickness_m(&self) -> f64
+clouds.rs: impl CloudLayer :: pub fn density_at(&self, pos: Vec3, volume: &CloudNoiseVolume) -> f64
+clouds.rs: impl CloudLayer :: pub fn extinction_at(&self, pos: Vec3, volume: &CloudNoiseVolume) -> f64
+clouds.rs: impl CloudLayer :: pub fn uniforms(&self) -> [[f32; 4]; CLOUD_UNIFORM_COUNT]
+clouds.rs: impl CloudLayer :: pub fn shadow_uniform(&self, anchor: Vec3) -> [f32; 4]
+clouds.rs: pub struct CloudNoiseVolume
+clouds.rs: struct CloudNoiseVolume :: pub size: u32
+clouds.rs: struct CloudNoiseVolume :: pub data: Vec<u8>
+clouds.rs: impl CloudNoiseVolume :: pub fn generate(seed: u64, size: u32) -> CloudNoiseVolume
+clouds.rs: impl CloudNoiseVolume :: pub fn sample(&self, u: f64, v: f64, w: f64) -> f64
+clouds.rs: pub fn intersect_slab(eye: Vec3, dir: Vec3, base_m: f64, top_m: f64, max_dist: f64) -> Option<(f64, f64)>
+clouds.rs: pub fn march_cloud_ray(layer: &CloudLayer, volume: &CloudNoiseVolume, eye: Vec3, dir: Vec3, max_dist: f64, steps: usize) -> Scatter
+clouds.rs: pub fn sun_shadow_at(layer: &CloudLayer, volume: &CloudNoiseVolume, ground_pos: Vec3) -> f64
+clouds.rs: pub fn shaded_ground_fraction(layer: &CloudLayer, volume: &CloudNoiseVolume, grid: usize, span_m: f64) -> f64
 commands.rs: pub const MAGIC: u32 = 0x4352_4253
 commands.rs: pub const VERSION: u32 = 1
 commands.rs: pub enum Program
@@ -152,6 +208,9 @@ commands.rs: Program :: Gtao = 14
 commands.rs: Program :: Ssr = 15
 commands.rs: Program :: Transmission = 16
 commands.rs: Program :: Sss = 17
+commands.rs: Program :: Clouds = 18
+commands.rs: Program :: CloudApply = 19
+commands.rs: Program :: CloudShadow = 20
 commands.rs: impl Program :: pub fn is_fullscreen(self) -> bool
 commands.rs: pub enum Uniform
 commands.rs: Uniform :: ViewProj = 0
@@ -196,7 +255,14 @@ commands.rs: Uniform :: Sheen = 38
 commands.rs: Uniform :: Film = 39
 commands.rs: Uniform :: Subsurface = 40
 commands.rs: Uniform :: Parallax = 41
-commands.rs: impl Uniform :: pub const COUNT: u32 = 42
+commands.rs: Uniform :: CloudLayer = 42
+commands.rs: Uniform :: CloudWind = 43
+commands.rs: Uniform :: CloudSun = 44
+commands.rs: Uniform :: CloudLight = 45
+commands.rs: Uniform :: CloudSky = 46
+commands.rs: Uniform :: CloudShadow = 47
+commands.rs: impl Uniform :: pub const COUNT: u32 = 48
+commands.rs: impl Uniform :: pub const CLOUDS: [Uniform; crate::clouds::CLOUD_UNIFORM_COUNT] = [
 commands.rs: impl Uniform :: pub const AIR: [Uniform; 6] = [
 commands.rs: impl Uniform :: pub fn shadow_mat(s: usize) -> Uniform
 commands.rs: impl Uniform :: pub fn shadow_params(s: usize) -> Uniform
@@ -244,6 +310,7 @@ commands.rs: Command :: SetCull(Cull)
 commands.rs: Command :: BindLut(u32)
 commands.rs: Command :: BindFresnelLut(u32)
 commands.rs: Command :: BindHeightMap(u32)
+commands.rs: Command :: BindCloudShadow(u32)
 commands.rs: pub struct CommandBuffer
 commands.rs: impl CommandBuffer :: pub fn new() -> CommandBuffer
 commands.rs: impl CommandBuffer :: pub fn clear(&mut self)
@@ -314,6 +381,7 @@ lib.rs: pub use simbiguity_colour::blackbody
 lib.rs: pub mod bloom
 lib.rs: pub mod brdf
 lib.rs: pub mod camera
+lib.rs: pub mod clouds
 lib.rs: pub mod commands
 lib.rs: pub mod cull
 lib.rs: pub mod decode
@@ -342,6 +410,7 @@ lib.rs: pub mod tonemap
 lib.rs: pub mod trace
 lib.rs: pub mod vision
 lib.rs: pub use camera::{Camera, FirstPersonCamera, OrbitCamera}
+lib.rs: pub use clouds::{CloudLayer, CloudNoiseVolume, CloudType}
 lib.rs: pub use commands::{Blend, Command, CommandBuffer, Cull, Program, TargetFormat, Uniform}
 lib.rs: pub use cull::{Frustum, Plane}
 lib.rs: pub use decode::DecodeError
@@ -469,6 +538,10 @@ pipeline.rs: pub const OPAQUE_BG_TARGET: u32 = 28
 pipeline.rs: pub const THICKNESS_TARGET: u32 = 29
 pipeline.rs: pub const SSS_BLUR_TARGET: u32 = 30
 pipeline.rs: pub const SSS_LIT_TARGET: u32 = 31
+pipeline.rs: pub const CLOUD_TARGET: u32 = 32
+pipeline.rs: pub const CLOUD_LIT_TARGET: u32 = 33
+pipeline.rs: pub const CLOUD_SHADOW_TARGET: u32 = 34
+pipeline.rs: pub const CLOUD_SHADOW_SIZE: u32 = 128
 pipeline.rs: pub const SURFACE_ATTACHMENT: u32 = 3
 pipeline.rs: pub const INDIRECT_ATTACHMENT: u32 = 4
 pipeline.rs: pub fn down_target(level: usize) -> u32
@@ -497,6 +570,11 @@ pipeline.rs: impl HdrPipeline :: pub fn finish(&self, post: &Post, out: &mut Com
 pipeline.rs: impl HdrPipeline :: pub fn finish_with(&self, post: &Post, taa: Option<&TaaFrame>, bloom: bool, out: &mut CommandBuffer)
 pipeline.rs: impl HdrPipeline :: pub fn air_begin(&self, out: &mut CommandBuffer)
 pipeline.rs: impl HdrPipeline :: pub fn air_passes(&self, source: u32, out: &mut CommandBuffer) -> u32
+pipeline.rs: impl HdrPipeline :: pub fn cloud_shadow_begin(&self, out: &mut CommandBuffer)
+pipeline.rs: impl HdrPipeline :: pub fn cloud_shadow_pass(&self, out: &mut CommandBuffer)
+pipeline.rs: impl HdrPipeline :: pub fn clouds_begin(&self, out: &mut CommandBuffer)
+pipeline.rs: impl HdrPipeline :: pub fn clouds_march_pass(&self, jitter_phase: f32, out: &mut CommandBuffer)
+pipeline.rs: impl HdrPipeline :: pub fn clouds_apply_pass(&self, source: u32, out: &mut CommandBuffer) -> u32
 pipeline.rs: impl HdrPipeline :: pub fn gi_begin(&self, out: &mut CommandBuffer)
 pipeline.rs: impl HdrPipeline :: pub fn gtao_pass(&self, out: &mut CommandBuffer)
 pipeline.rs: impl HdrPipeline :: pub fn gi_passes(&self, out: &mut CommandBuffer) -> u32
@@ -812,6 +890,7 @@ scene.rs: struct Scene :: pub spectral: crate::spectral::Spectral
 scene.rs: struct Scene :: pub probes: Option<Probes>
 scene.rs: struct Scene :: pub screen_gi: ScreenGi
 scene.rs: struct Scene :: pub energy_lut: Option<TextureId>
+scene.rs: struct Scene :: pub clouds: Option<CloudLayer>
 scene.rs: pub struct Daylight
 scene.rs: struct Daylight :: pub sun_toward: Vec3
 scene.rs: struct Daylight :: pub sun_lux: f64

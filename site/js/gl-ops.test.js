@@ -216,6 +216,13 @@ describe("uploadVolumeTexture", () => {
     assert.ok(calls.some((c) => c[0] === "texSubImage3D"));
     assert.ok(!calls.some((c) => c[0] === "texImage3D" || c[0] === "createTexture"));
   });
+
+  // Passing repeat=true wraps all three axes with REPEAT so tileable 3D cloud noise tiles seamlessly.
+  it("uses REPEAT wrap mode when repeat is true", () => {
+    const { gl, calls } = recordingGl();
+    uploadVolumeTexture(gl, 4, 4, 4, new Uint8Array(64), null, true);
+    assert.equal(calls.filter((c) => c[0] === "texParameteri" && c[3] === "REPEAT").length, 3);
+  });
 });
 
 describe("setCull", () => {

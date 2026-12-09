@@ -1,7 +1,10 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { DEFAULT_SEED, SKIES, WX_READOUT_COUNT, weatherArgs, weatherClass, weatherReadoutsFromArray } from "./weather-bridge.js";
+import {
+  CLOUD_TYPES, DEFAULT_SEED, SKIES, WEATHER_VIEWS, WX_CLOUD_INFO_COUNT, WX_READOUT_COUNT,
+  cloudInfoFromArray, weatherArgs, weatherClass, weatherReadoutsFromArray,
+} from "./weather-bridge.js";
 
 describe("weatherReadoutsFromArray", () => {
   // Every slot gets its name, in the order weather.rs writes them.
@@ -18,6 +21,22 @@ describe("weatherReadoutsFromArray", () => {
   // instead of being read as undefined.
   it("rejects a short weather readout buffer", () => {
     assert.throws(() => weatherReadoutsFromArray(new Float64Array(WX_READOUT_COUNT - 1)), /need 17 numbers, got 16/);
+  });
+});
+
+describe("cloudInfoFromArray", () => {
+  // Names the five slots of render_weather_cloud_info and maps kind index to CloudType.
+  it("names every cloud info slot and resolves cloud type", () => {
+    assert.deepEqual(cloudInfoFromArray([1250, 2850, 0.5, 2, 1250]), {
+      baseM: 1250, topM: 2850, cover: 0.5, kind: "Cumulus", lclM: 1250,
+    });
+    assert.equal(cloudInfoFromArray([500, 1050, 1.0, 0, 480]).kind, "Stratus");
+    assert.equal(cloudInfoFromArray([800, 6300, 0.9, 99, 800]).kind, CLOUD_TYPES.at(-1));
+  });
+
+  // Rejects a buffer shorter than WX_CLOUD_INFO_COUNT.
+  it("rejects a short cloud info buffer", () => {
+    assert.throws(() => cloudInfoFromArray(new Float64Array(WX_CLOUD_INFO_COUNT - 1)), /needs 5 numbers, got 4/);
   });
 });
 
@@ -52,6 +71,8 @@ function fakeExports() {
   new Uint32Array(memory.buffer, 128, 3).set([0, 1, 2]);
   new Uint32Array(memory.buffer, 256, 4).set([1, 2, 3, 4]);
   new Float64Array(memory.buffer, 512, WX_READOUT_COUNT).set(Array.from({ length: WX_READOUT_COUNT }, (_, i) => i / 2));
+  new Uint8Array(memory.buffer, 768, 8).set([10, 20, 30, 40, 50, 60, 70, 80]);
+  new Float64Array(memory.buffer, 800, WX_CLOUD_INFO_COUNT).set([1250, 2850, 0.5, 2, 1250]);
   const calls = [];
   const w = {
     memory,
@@ -64,6 +85,13 @@ function fakeExports() {
     render_weather_encode: (...a) => { calls.push(["encode", ...a]); return 4; },
     render_weather_commands_ptr: () => 256,
     render_weather_readouts: () => WX_READOUT_COUNT, render_weather_readouts_ptr: () => 512,
+    render_weather_set_view: (...a) => { calls.push(["setView", ...a]); return 0; },
+    render_weather_set_altitude: (...a) => { calls.push(["setAltitude", ...a]); return 0; },
+    render_weather_cloud_volume_size: () => 2,
+    render_weather_cloud_volume_len: () => 8,
+    render_weather_cloud_volume_ptr: () => 768,
+    render_weather_cloud_info: () => WX_CLOUD_INFO_COUNT,
+    render_weather_cloud_info_ptr: () => 800,
     render_weather_orbit: (...a) => { calls.push(["orbit", ...a]); return 0; },
     render_weather_zoom: (...a) => { calls.push(["zoom", ...a]); return 0; },
     render_weather_free: (h) => { calls.push(["free", h]); return -1; },
@@ -96,7 +124,15 @@ describe("weatherClass", () => {
     assert.equal(v.readouts().rain, 0.5);
     v.orbit(10, 5);
     v.zoom(0.9);
-    assert.deepEqual(calls.slice(-2), [["orbit", 7, 10, 5], ["zoom", 7, 0.9]]);
+    v.setView("cloud");
+    v.setAltitude(1800);
+    assert.deepEqual(calls.slice(-4), [
+      ["orbit", 7, 10, 5], ["zoom", 7, 0.9], ["setView", 7, WEATHER_VIEWS.indexOf("cloud")], ["setAltitude", 7, 1800],
+    ]);
+    const vol = v.cloudVolume();
+    assert.equal(vol.size, 2);
+    assert.deepEqual([...vol.data], [10, 20, 30, 40, 50, 60, 70, 80]);
+    assert.deepEqual(v.cloudInfo(), { baseM: 1250, topM: 2850, cover: 0.5, kind: "Cumulus", lclM: 1250 });
   });
 
   // A failing status from the bridge surfaces as a thrown error, so a

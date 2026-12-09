@@ -105,10 +105,11 @@ describe("UNIFORMS indirect light slots", () => {
   // commands.rs): where the probe grid starts, how far apart its probes
   // are, how many there are per axis, and the screen-space passes'
   // settings.
-  it("lists the probe GI attenuation coat sheen film subsurface and parallax slots at 32 to 41", () => {
-    assert.equal(UNIFORMS.length, 42);
+  it("lists the probe GI surface and volumetric cloud slots at 32 to 47", () => {
+    assert.equal(UNIFORMS.length, 48);
     assert.deepEqual(UNIFORMS.slice(32), [
       "u_probeOrigin", "u_probeSpacing", "u_probeCounts", "u_gi", "u_attenuation", "u_coat", "u_sheen", "u_film", "u_subsurface", "u_parallax",
+      "u_cloudLayer", "u_cloudWind", "u_cloudSun", "u_cloudLight", "u_cloudSky", "u_cloudShadow",
     ]);
   });
 });
@@ -208,5 +209,14 @@ describe("decodeCommands heightMap", () => {
     assert.deepEqual(decodeCommands(words([head(28, 1), 6])), [{ op: "heightMap", id: 6 }]);
     assert.throws(() => decodeCommands(words([head(28, 0)])), /bad length 0 for opcode 28/);
     assert.throws(() => decodeCommands(words([head(28, 2), 1, 2])), /bad length 2 for opcode 28/);
+  });
+});
+
+describe("decodeCommands cloudShadow", () => {
+  // BindCloudShadow (opcode 29) carries one word, the render target id of the 2D cloud shadow transmittance map.
+  it("decodes a cloud shadow target bind and rejects bad lengths", () => {
+    assert.deepEqual(decodeCommands(words([head(29, 1), 34])), [{ op: "cloudShadow", target: 34 }]);
+    assert.throws(() => decodeCommands(words([head(29, 0)])), /bad length 0 for opcode 29/);
+    assert.throws(() => decodeCommands(words([head(29, 2), 1, 2])), /bad length 2 for opcode 29/);
   });
 });

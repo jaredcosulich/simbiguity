@@ -29,6 +29,7 @@
     .unsupported[hidden] { display: none; }
     .hint { font-size: 0.85rem; color: var(--muted); margin: 0.4rem 0 0; }
     .time { display: flex; align-items: center; gap: 0.75rem; margin-top: 0.75rem; }
+    .time[hidden] { display: none; }
     .time input { flex: 1; }
     .time output { font-variant-numeric: tabular-nums; font-weight: 600; min-width: 3.5rem; text-align: right; }
     .panel { background: var(--panel); border-radius: 0.75rem; padding: 1rem 1.25rem; }
@@ -75,13 +76,18 @@
         <input id="hour" type="range" min="0" max="23.75" step="0.25" value="9" aria-label="Local mean time">
         <output id="time">09:00</output>
       </label>
-      <p class="hint">Drag to orbit, scroll to zoom. The weather is worked out from midnight to the chosen time, so
-        moving the slider back and forth always shows the same day.</p>
+      <label class="time" id="alt-row" hidden>Altitude
+        <input id="alt" type="range" min="5" max="4500" step="25" value="5" aria-label="Camera altitude in metres">
+        <output id="alt-out">5 m</output>
+      </label>
+      <p class="hint">Drag to orbit, scroll to zoom. Switch to Sky or In cloud to watch volumetric clouds drift and cast shadows across the land, or fly up through the cloud base.</p>
     </div>
     <div class="panel">
       <dl class="readouts">
         <dt class="group">Sky</dt>
         <dt>Cloud</dt><dd id="r-cloud">–</dd>
+        <dt>Cloud type</dt><dd id="r-cloud-type">–</dd>
+        <dt>Cloud base (LCL)</dt><dd id="r-cloud-base">–</dd>
         <dt>Daylight</dt><dd id="r-daylight">–</dd>
         <dt>Outdoors</dt><dd id="r-outdoor">–</dd>
         <dt>Rain</dt><dd id="r-rain">–</dd>
@@ -100,6 +106,19 @@
         <dt>Sun through glass</dt><dd id="r-solar">–</dd>
       </dl>
       <div class="controls">
+        <h2>View</h2>
+        <div class="row">
+          <button type="button" data-view="room">Room</button>
+          <button type="button" data-view="sky">Sky</button>
+          <button type="button" data-view="cloud">In cloud</button>
+        </div>
+        <h2>Time-lapse</h2>
+        <div class="row">
+          <button type="button" data-speed="0">Pause</button>
+          <button type="button" data-speed="1">1×</button>
+          <button type="button" data-speed="60">60×</button>
+          <button type="button" data-speed="300">300×</button>
+        </div>
         <h2>Sky</h2>
         <div class="row">
           <button type="button" data-sky="seeded">Seeded</button>
@@ -154,6 +173,14 @@
       condenses. Overnight the air cools toward it, so the humidity climbs toward 100% and dew forms. The Magnus formula
       links them: at 20&nbsp;°C and 50% humidity the dew point is 9.3&nbsp;°C.
     </p>
+    <h2>Why clouds have flat bases at the LCL</h2>
+    <p>
+      Rising air cools at about 9.8&nbsp;°C per kilometre while its dew point drops by only 1.8&nbsp;°C per kilometre,
+      so the two meet at the <strong>lifting condensation level</strong>: roughly 125&nbsp;m for every degree between
+      air temperature and dew point (Espy's approximation). That is why cumulus clouds on a dry afternoon sit high with
+      crisp flat bases, while a humid morning has low stratus. Forward scattering by water droplets gives backlit clouds
+      their bright silver lining, and multiple scattering keeps thick cumulus white rather than grey.
+    </p>
     <h2>How fast rain falls</h2>
     <p>
       A raindrop speeds up until air drag balances its weight. Gunn and Kinzer measured those speeds in 1949: a 2&nbsp;mm
@@ -163,8 +190,9 @@
   </section>
 
   <p class="source">Source: <code>crates/simbiguity-weather/src/evolve.rs</code>,
-    <code>crates/simbiguity-weather/src/derived.rs</code>, <code>crates/simbiguity-render/src/rain.rs</code>,
-    <code>crates/simbiguity-render-wasm/src/weather_scene.rs</code>.</p>
+    <code>crates/simbiguity-weather/src/derived.rs</code>, <code>crates/simbiguity-render/src/clouds.rs</code>,
+    <code>crates/simbiguity-render/src/rain.rs</code>, <code>site/js/shaders/clouds.frag</code>,
+    <code>crates/simbiguity-render-wasm/src/weather.rs</code>.</p>
 
   <script type="module" src="demo.js"></script>
 </body>

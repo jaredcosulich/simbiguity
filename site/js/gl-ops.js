@@ -103,7 +103,7 @@ export function createTexture(gl, width, height, pixels, srgb) {
  * a simulation refreshes its volume every frame.
  * @returns {WebGLTexture}
  */
-export function uploadVolumeTexture(gl, width, height, depth, data, tex = null) {
+export function uploadVolumeTexture(gl, width, height, depth, data, tex = null, repeat = false) {
   gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
   if (tex) {
     gl.bindTexture(gl.TEXTURE_3D, tex);
@@ -116,9 +116,10 @@ export function uploadVolumeTexture(gl, width, height, depth, data, tex = null) 
   gl.texImage3D(gl.TEXTURE_3D, 0, gl.R8, width, height, depth, 0, gl.RED, gl.UNSIGNED_BYTE, data);
   gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_WRAP_R, gl.CLAMP_TO_EDGE);
+  const wrap = repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE;
+  gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_WRAP_S, wrap);
+  gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_WRAP_T, wrap);
+  gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_WRAP_R, wrap);
   gl.bindTexture(gl.TEXTURE_3D, null);
   return t;
 }

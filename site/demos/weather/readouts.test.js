@@ -1,7 +1,9 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { celsius, cloudText, percent, rainText, readoutText, writeReadouts } from "./readouts.js";
+import {
+  altitudeText, celsius, cloudReadoutText, cloudText, percent, rainText, readoutText, writeReadouts,
+} from "./readouts.js";
 
 describe("celsius", () => {
   // Temperatures show one decimal place, negative ones with their sign.
@@ -92,6 +94,37 @@ describe("readoutText", () => {
     assert.equal(t.outdoor, "night");
     assert.equal(t.drops, "—");
     assert.equal(t.heating, "off");
+  });
+});
+
+describe("cloudReadoutText", () => {
+  // Active cloud layers show the rounded LCL base height and Schneider-Vos cloud family.
+  it("formats cloud base height and cloud type for active clouds", () => {
+    assert.deepEqual(cloudReadoutText({ baseM: 1250, topM: 2850, cover: 0.55, kind: "Cumulus", lclM: 1249.6 }), {
+      "cloud-base": "1250 m",
+      "cloud-type": "Cumulus",
+    });
+  });
+
+  // Clear skies mark the LCL base as clear and fall back cleanly when info is absent.
+  it("formats clear skies and missing cloud info", () => {
+    assert.deepEqual(cloudReadoutText({ baseM: 1500, topM: 3100, cover: 0, kind: "Cumulus", lclM: 1500 }), {
+      "cloud-base": "1500 m (clear)",
+      "cloud-type": "clear sky",
+    });
+    assert.deepEqual(cloudReadoutText(null), {
+      "cloud-base": "—",
+      "cloud-type": "clear sky",
+    });
+  });
+});
+
+describe("altitudeText", () => {
+  // Rounds finite altitudes to whole metres and renders non-finite values as an em dash.
+  it("formats altitudes in whole metres", () => {
+    assert.equal(altitudeText(5), "5 m");
+    assert.equal(altitudeText(1249.7), "1250 m");
+    assert.equal(altitudeText(Number.NaN), "—");
   });
 });
 

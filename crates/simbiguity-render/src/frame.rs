@@ -162,6 +162,11 @@ fn encode(
     // Light in the air needs real units, so only the physical camera
     // draws a medium; clear air draws nothing extra.
     let air = scene.post.tone == Tone::Filmic && scene.medium.is_active();
+    // Volumetric clouds also need real units; clear sky (cover = 0) skips
+    // both the shadow map and ray-march passes completely.
+    let active_clouds = (scene.post.tone == Tone::Filmic)
+        .then(|| scene.clouds.as_ref().filter(|c| c.is_active()))
+        .flatten();
     // A physical camera always needs the HDR pipeline; the display look
     // only when something glows, uses transmission, subsurface scattering,
     // or TAA, so a plain frame draws straight to the screen and pays nothing.
@@ -180,6 +185,20 @@ fn encode(
     // its indirect light or subsurface diffuse buffer.
     enc.gi = gi;
     enc.sss = has_sss;
+    if let (Some(cloud), Some(p)) = (active_clouds, &hdr) {
+        p.cloud_shadow_begin(enc.out);
+        enc.use_program(Program::CloudShadow);
+        enc.out.push(&Command::BindVolume(cloud.volume_id));
+        for (slot, v) in Uniform::CLOUDS.iter().zip(cloud.uniforms().iter()) {
+            enc.out.push(&Command::SetUniformVec4(*slot, *v));
+        }
+        enc.out.push(&Command::SetUniformVec4(
+            Uniform::CloudShadow,
+            cloud.shadow_uniform(eye),
+        ));
+        p.cloud_shadow_pass(enc.out);
+        enc.program = None;
+    }
     match &hdr {
         Some(p) => p.begin_with(gi || has_sss, enc.out),
         None => enc.out.push(&Command::Viewport(w, h)),
@@ -187,7 +206,12 @@ fn encode(
     if let (true, Some(p)) = (has_sss, &hdr) {
         enc.encode_sss_thickness_pass(p, &buf.opaque);
     }
-    enc.out.push(&Command::Clear(scene.clear));
+    let clear = if active_clouds.is_some() {
+        [0.0, 0.0, 0.0, 0.0]
+    } else {
+        scene.clear
+    };
+    enc.out.push(&Command::Clear(clear));
     enc.out.push(&Command::SetDepth {
         test: true,
         write: true,
@@ -343,6 +367,27 @@ fn encode(
             if let (true, Some(inv)) = (gi, inv_view_proj) {
                 source = enc.gi_passes(p, inv);
             }
+            if let (Some(cloud), Some(inv)) = (active_clouds, inv_view_proj) {
+                p.clouds_begin(enc.out);
+                let uniforms = cloud.uniforms();
+                enc.use_program(Program::Clouds);
+                enc.out.push(&Command::BindVolume(cloud.volume_id));
+                enc.out
+                    .push(&Command::SetUniformMat4(Uniform::InvViewProj, inv));
+                for (slot, v) in Uniform::CLOUDS.iter().zip(uniforms.iter()) {
+                    enc.out.push(&Command::SetUniformVec4(*slot, *v));
+                }
+                let phase = ((cloud.frame_index % 16) as f32) / 16.0;
+                p.clouds_march_pass(phase, enc.out);
+
+                enc.use_program(Program::CloudApply);
+                enc.out
+                    .push(&Command::SetUniformMat4(Uniform::InvViewProj, inv));
+                for (slot, v) in Uniform::CLOUDS.iter().zip(uniforms.iter()) {
+                    enc.out.push(&Command::SetUniformVec4(*slot, *v));
+                }
+                source = p.clouds_apply_pass(source, enc.out);
+            }
             if let (true, Some(inv)) = (air, inv_view_proj) {
                 p.air_begin(enc.out);
                 enc.use_program(Program::Air);
@@ -458,6 +503,12 @@ impl Encoder<'_> {
             self.push_probe_uniforms();
         }
         let o = &mut *self.out;
+        if matches!(p, Program::Clouds | Program::CloudApply) {
+            o.push(&Command::SetUniformF32(
+                Uniform::Exposure,
+                exposure(self.scene.ev100) as f32,
+            ));
+        }
         // The air and the motes are lit by the same lights, through the
         // same shadow maps, as the surfaces.
         if matches!(
@@ -514,6 +565,19 @@ impl Encoder<'_> {
             if p == Program::Pbr {
                 if let Some(lut) = s.energy_lut {
                     o.push(&Command::BindLut(lut.0));
+                }
+                let has_cloud_shadow =
+                    s.post.tone == Tone::Filmic && s.clouds.as_ref().is_some_and(|c| c.is_active());
+                if let (true, Some(cloud)) = (has_cloud_shadow, s.clouds.as_ref()) {
+                    o.push(&Command::SetUniformVec4(
+                        Uniform::CloudShadow,
+                        cloud.shadow_uniform(self.eye),
+                    ));
+                    o.push(&Command::BindCloudShadow(
+                        crate::pipeline::CLOUD_SHADOW_TARGET,
+                    ));
+                } else {
+                    o.push(&Command::SetUniformVec4(Uniform::CloudShadow, [0.0; 4]));
                 }
             }
             sh.push_uniforms(o);
@@ -1572,5 +1636,66 @@ mod tests {
             .any(|c| matches!(c, Command::SetUniformVec4(Uniform::Subsurface, _))));
         assert!(cs.contains(&Command::SetCull(Cull::Front)));
         assert!(cs.contains(&Command::SetCull(Cull::Back)));
+    }
+
+    /// Clear skies (no clouds or `cover == 0`) emit zero volumetric cloud
+    /// commands so clear days skip the shadow, march and composite passes.
+    #[test]
+    fn clear_sky_skips_cloud_passes() {
+        let mut s = pbr_scene(1);
+        s.post = crate::Post::filmic();
+        s.clouds = Some(crate::clouds::CloudLayer::clear());
+        let cs = encode(&s);
+        let cloud_cmds = cs
+            .iter()
+            .filter(|c| {
+                matches!(
+                    c,
+                    Command::SetProgram(
+                        Program::Clouds | Program::CloudApply | Program::CloudShadow
+                    ) | Command::FullscreenPass(
+                        Program::Clouds | Program::CloudApply | Program::CloudShadow
+                    ) | Command::BindCloudShadow(_)
+                )
+            })
+            .count();
+        assert_eq!(cloud_cmds, 0);
+    }
+
+    /// Active clouds in a filmic frame emit the 2D cloud shadow pass before
+    /// the scene draw, bind the cloud shadow map on PBR, and run the quarter-res
+    /// cloud march + full-res composite before the air/fog pass and tonemap.
+    #[test]
+    fn active_clouds_emit_shadow_march_and_apply_before_air() {
+        let mut s = pbr_scene(1);
+        s.post = crate::Post::filmic();
+        s.clouds = Some(crate::clouds::CloudLayer::cumulus(1250.0, 0.6));
+        s.medium = crate::media::Medium::fog(0.05);
+        let cs = encode(&s);
+
+        let shadow_pass = cs
+            .iter()
+            .position(|c| *c == Command::FullscreenPass(Program::CloudShadow))
+            .expect("cloud shadow pass");
+        let bind_shadow = cs
+            .iter()
+            .position(|c| *c == Command::BindCloudShadow(crate::pipeline::CLOUD_SHADOW_TARGET))
+            .expect("BindCloudShadow");
+        let cloud_march = cs
+            .iter()
+            .position(|c| *c == Command::FullscreenPass(Program::Clouds))
+            .expect("cloud ray march pass");
+        let cloud_apply = cs
+            .iter()
+            .position(|c| *c == Command::FullscreenPass(Program::CloudApply))
+            .expect("cloud composite pass");
+        let air_pass = cs
+            .iter()
+            .position(|c| *c == Command::FullscreenPass(Program::Air))
+            .expect("air pass");
+        assert!(shadow_pass < bind_shadow);
+        assert!(bind_shadow < cloud_march);
+        assert!(cloud_march < cloud_apply);
+        assert!(cloud_apply < air_pass);
     }
 }

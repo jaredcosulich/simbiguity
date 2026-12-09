@@ -38,6 +38,10 @@ uniform int u_lightCount;
 // The picture a projector light throws (Command::BindProjector; white when
 // none). crates/simbiguity-render/src/projector.rs is the CPU reference.
 uniform sampler2D u_projMap;
+// 2D volumetric cloud shadow transmittance map (Command::BindCloudShadow,
+// shares unit 12 with u_projMap; neutral white when clouds are inactive).
+uniform sampler2D u_cloudShadowMap;
+uniform vec4 u_cloudShadow; // xy anchor xz, z inv_span, w active (>0.5)
 // Precomputed 32x32 GGX directional-albedo table E_ss(nv, roughness)
 // generated in Rust (brdf.rs `multiscatter_lut`, Command::BindLut).
 uniform sampler2D u_essLut;
@@ -683,6 +687,12 @@ void main() {
     if (p.w < 0.5) {
       l = normalize(p.xyz);
       eBack = c.w;
+      if (u_cloudShadow.w > 0.5) {
+        vec2 cuv = (v_world.xz - u_cloudShadow.xy) * u_cloudShadow.z + 0.5;
+        if (all(greaterThanEqual(cuv, vec2(0.0))) && all(lessThanEqual(cuv, vec2(1.0)))) {
+          eBack *= textureLod(u_cloudShadowMap, cuv, 0.0).r;
+        }
+      }
       e = eBack * max(dot(n, l), 0.0);
     } else {
       vec3 toLight = p.xyz - v_world;

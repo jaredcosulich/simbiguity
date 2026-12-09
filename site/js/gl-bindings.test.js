@@ -6,8 +6,8 @@ import {
   TARGET_SHADOW_CUBE,
 } from "./command-decode.js";
 import {
-  LUT_UNIT, PASS_SLOTS, PASS_UNITS, PROBE_UNIT, PROJECTOR_UNIT, SHADOW_CUBE_SLOTS, SHADOW_CUBE_UNIT,
-  SHADOW_SLOTS, SHADOW_UNIT, TEXTURE_SLOTS, VOLUME_UNIT, attachCubeFace, bindPassTexture,
+  CLOUD_SHADOW_UNIT, LUT_UNIT, PASS_SLOTS, PASS_UNITS, PROBE_UNIT, PROJECTOR_UNIT, SHADOW_CUBE_SLOTS, SHADOW_CUBE_UNIT,
+  SHADOW_SLOTS, SHADOW_UNIT, TEXTURE_SLOTS, VOLUME_UNIT, attachCubeFace, bindCloudShadowTarget, bindPassTexture,
   bindProgramSamplers, bindShadowTarget, bindTexturesSlot, bindUploadedMesh, bindUploadedTexture,
   bindUploadedVolume, clearBoundTarget, drawFullscreenPass, resetFrameTextures, setLightsUniform,
   updateUploadedMesh, uploadProbesAtlas, upsertVolume,
@@ -47,6 +47,7 @@ describe("bindProgramSamplers", () => {
     assert.equal(log.samplers.u_probes, PROBE_UNIT);
     assert.equal(log.samplers.u_volume, VOLUME_UNIT);
     assert.equal(log.samplers.u_projMap, PROJECTOR_UNIT);
+    assert.equal(log.samplers.u_cloudShadowMap, CLOUD_SHADOW_UNIT);
     assert.equal(log.samplers.u_essLut, LUT_UNIT);
   });
 
@@ -254,9 +255,22 @@ describe("setLightsUniform", () => {
   });
 });
 
+describe("bindCloudShadowTarget", () => {
+  // Binds a 2D cloud shadow render target onto CLOUD_SHADOW_UNIT and rejects targets without a colour image.
+  it("binds a cloud shadow target and rejects missing colour images", () => {
+    const { gl, log } = makeGl();
+    bindCloudShadowTarget(gl, { textures: ["cshadow"] }, 34);
+    assert.deepEqual(log.binds, [[CLOUD_SHADOW_UNIT, "2D", "cshadow"]]);
+    assert.throws(
+      () => bindCloudShadowTarget(gl, { textures: [] }, 34),
+      (e) => e instanceof CommandBufferError && /cloud shadow target 34 has no colour image/.test(e.message),
+    );
+  });
+});
+
 describe("upsertVolume", () => {
-  // Reuses existing texture on same dimensions and reallocates on resize.
-  it("reuses same-size volumes and reallocates resized ones", () => {
+  // Reuses existing texture on same dimensions and wrap mode, reallocating on resize or wrap change.
+  it("reuses same-size volumes and reallocates on resize or repeat change", () => {
     const deleted = [];
     const gl = { deleteTexture: (t) => deleted.push(t) };
     let seq = 1;
@@ -267,8 +281,11 @@ describe("upsertVolume", () => {
     upsertVolume(gl, volumes, 0, 2, 2, 2, new Uint8Array(8), uploader);
     assert.equal(volumes.get(0).tex, "tex1");
     assert.deepEqual(deleted, []);
-    upsertVolume(gl, volumes, 0, 3, 3, 3, new Uint8Array(27), uploader);
+    upsertVolume(gl, volumes, 0, 2, 2, 2, new Uint8Array(8), uploader, true);
     assert.equal(volumes.get(0).tex, "tex2");
     assert.deepEqual(deleted, ["tex1"]);
+    upsertVolume(gl, volumes, 0, 3, 3, 3, new Uint8Array(27), uploader, true);
+    assert.equal(volumes.get(0).tex, "tex3");
+    assert.deepEqual(deleted, ["tex1", "tex2"]);
   });
 });

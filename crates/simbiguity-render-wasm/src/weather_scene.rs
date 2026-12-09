@@ -291,21 +291,26 @@ pub fn room_wind(wind: simbiguity_math::Vec2, facing: f64) -> Vec3 {
     Vec3::new(x, 0.0, 0.2 * right)
 }
 
-/// Fabric, sill and stone colours.
+/// Fabric, sill, stone and outdoor meadow colours.
 const COTTON: [f32; 3] = [0.2, 0.36, 0.42];
 const SANDSTONE: [f32; 3] = [0.62, 0.55, 0.45];
+const MEADOW: [f32; 3] = [0.16, 0.27, 0.11];
 /// Drops on a bright window read as darker lines: each one bends the sky
 /// behind it and shows a dimmer, distorted patch of the ground instead.
 const STREAK: [f32; 3] = [0.3, 0.34, 0.38];
 
 /// The room and what it adds to the sun demo's: the curtain, the
-/// outdoor stone that rain darkens, and the rain on the glass.
+/// outdoor stone that rain darkens, the rain on the glass, and an outdoor
+/// meadow/ridge backdrop shown when stepping outside to watch the clouds.
 #[derive(Debug, Clone)]
 pub struct WeatherRoom {
     /// The scene.
     pub scene: Scene,
     /// The sky slab outside the window.
     pub sky_node: Option<NodeId>,
+    /// Outdoor terrain nodes (meadow and distant ridges) toggled on for open
+    /// sky and cloud-flight views so indoor shadow maps stay room-sized.
+    pub landscape_nodes: Vec<NodeId>,
     /// The curtain cloth.
     pub cloth: Cloth,
     /// The curtain's mesh (both sides).
@@ -380,9 +385,23 @@ impl WeatherRoom {
             Material::pbr(STREAK, 0.05, 0.0).with_alpha(0.7),
         );
 
+        // Broad outdoor meadow shown in sky/cloud views so volumetric cloud
+        // shadows sweep visibly across the land. Hidden in room view to keep
+        // the room's shadow map tight.
+        let meadow = Material::pbr(MEADOW, 0.96, 0.0);
+        let meadow_node = scene.add_node(
+            slab,
+            Mat4::translation(Vec3::new(1500.0, -0.3, 0.0))
+                * Mat4::scale(Vec3::new(28_000.0, 0.4, 28_000.0)),
+            meadow,
+        );
+        scene.node_mut(meadow_node).visible = false;
+        let landscape_nodes = std::vec![meadow_node];
+
         let mut room = WeatherRoom {
             scene,
             sky_node,
+            landscape_nodes,
             cloth,
             cloth_mesh,
             rain,

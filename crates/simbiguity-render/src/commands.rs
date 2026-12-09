@@ -42,6 +42,7 @@
 //! | 26 | `BindLut`        | texture id (`u32`) of the 32×32 multiscatter `E_ss` LUT |
 //! | 27 | `BindFresnelLut` | texture id (`u32`) of a spectral Fresnel or thin-film LUT |
 //! | 28 | `BindHeightMap`  | texture id (`u32`) of a normalised linear height map (POM) |
+//! | 29 | `BindCloudShadow`| render target id (`u32`) of the 2D cloud shadow map |
 //!
 //! A decoder must reject a wrong magic, an unknown version and an unknown
 //! opcode rather than guess; the payload length lets it skip nothing
@@ -124,6 +125,16 @@ pub enum Program {
     /// buffer of SSS materials using Burley's normalised diffusion profile per
     /// RGB channel, then adds sharp specular lighting back on the vertical pass.
     Sss = 17,
+    /// Full-screen pass: quarter-resolution volumetric cloud ray march between
+    /// `[base_m, top_m]` ([`crate::clouds`], `site/js/shaders/clouds.frag`).
+    /// Writes exposed in-scattered light (rgb) and transmittance (a).
+    Clouds = 18,
+    /// Full-screen pass: full-resolution depth-aware cloud composite
+    /// (`site/js/shaders/cloud_apply.frag`) before the air/fog pass.
+    CloudApply = 19,
+    /// Full-screen pass: 2D cloud shadow transmittance map projected onto the
+    /// ground (`site/js/shaders/cloud_shadow.frag`) for the sun's shadow term.
+    CloudShadow = 20,
 }
 
 impl Program {
@@ -141,6 +152,9 @@ impl Program {
                 | Program::Gtao
                 | Program::Ssr
                 | Program::Sss
+                | Program::Clouds
+                | Program::CloudApply
+                | Program::CloudShadow
         )
     }
 }
@@ -267,11 +281,33 @@ pub enum Uniform {
     /// `float u_parallax`: parallax occlusion mapping depth in UV units
     /// (`0` = disabled, `> 0` = active using `u_heightMap`).
     Parallax = 41,
+    /// `vec4 u_cloudLayer`: `base_m`, `top_m`, `cover`, `kind` (`0..3`).
+    CloudLayer = 42,
+    /// `vec4 u_cloudWind`: `wind_x`, `wind_z`, `time_s`, `extinction`.
+    CloudWind = 43,
+    /// `vec4 u_cloudSun`: `sun_dir.xyz`, `sun_lux`.
+    CloudSun = 44,
+    /// `vec4 u_cloudLight`: `sun_color.rgb`, `sky_nits`.
+    CloudLight = 45,
+    /// `vec4 u_cloudSky`: `sky_color.rgb`, `shadow_extent_m`.
+    CloudSky = 46,
+    /// `vec4 u_cloudShadow`: `anchor_x`, `anchor_z`, `inv_span`, `active` (`1`/`0`).
+    CloudShadow = 47,
 }
 
 impl Uniform {
     /// Number of slots.
-    pub const COUNT: u32 = 42;
+    pub const COUNT: u32 = 48;
+
+    /// The cloud layer's uniform slots, in [`crate::clouds::CloudLayer::uniforms`]
+    /// order.
+    pub const CLOUDS: [Uniform; crate::clouds::CLOUD_UNIFORM_COUNT] = [
+        Uniform::CloudLayer,
+        Uniform::CloudWind,
+        Uniform::CloudSun,
+        Uniform::CloudLight,
+        Uniform::CloudSky,
+    ];
 
     /// The medium's uniform slots, in [`crate::media::Medium::uniforms`]
     /// order.
@@ -517,6 +553,9 @@ pub enum Command {
     /// Binds an uploaded linear height map texture as `u_heightMap` in
     /// [`Program::Pbr`] for parallax occlusion mapping.
     BindHeightMap(u32),
+    /// Binds render target `id`'s colour image as `u_cloudShadowMap` in
+    /// [`Program::Pbr`] for projected volumetric cloud shadows.
+    BindCloudShadow(u32),
 }
 
 /// A frame's commands, encoded. Decoding lives in [`crate::decode`].
@@ -685,6 +724,10 @@ impl CommandBuffer {
                 w.push(*id);
                 28
             }
+            Command::BindCloudShadow(id) => {
+                w.push(*id);
+                29
+            }
         };
         let payload = (w.len() - header - 1) as u32;
         w[header] = op | (payload << 8);
@@ -779,12 +822,17 @@ mod tests {
         );
     }
 
-    /// Only the three post-process programs are full-screen passes; the
+    /// Only the post-process programs are full-screen passes; the
     /// mesh programs are not.
     #[test]
     fn fullscreen_programs_are_the_post_passes() {
         assert!(Program::Tonemap.is_fullscreen());
         assert!(Program::BloomDown.is_fullscreen() && Program::BloomUp.is_fullscreen());
+        assert!(
+            Program::Clouds.is_fullscreen()
+                && Program::CloudApply.is_fullscreen()
+                && Program::CloudShadow.is_fullscreen()
+        );
         assert!(!Program::Pbr.is_fullscreen() && !Program::Lit.is_fullscreen());
     }
 
@@ -797,16 +845,16 @@ mod tests {
     }
 
     /// clear drops every command but keeps the header, and Default equals
-    /// new. Uniform::COUNT is one past the last slot (`u_parallax`, 41,
-    /// which follows `u_subsurface` at 40, `u_film` at 39, `u_sheen` at 38,
-    /// `u_coat` at 37 and `u_attenuation` at 36 after `u_gi` at 35).
+    /// new. Uniform::COUNT is one past the last slot (`u_cloudShadow`, 47).
     #[test]
     fn clear_keeps_only_the_header() {
         let mut b = CommandBuffer::default();
         b.push(&Command::BindMesh(1));
         b.clear();
         assert_eq!(b, CommandBuffer::new());
-        assert_eq!(Uniform::COUNT, Uniform::Parallax as u32 + 1);
+        assert_eq!(Uniform::COUNT, Uniform::CloudShadow as u32 + 1);
+        assert_eq!(Uniform::CloudShadow as u32, Uniform::CloudSky as u32 + 1);
+        assert_eq!(Uniform::CloudLayer as u32, Uniform::Parallax as u32 + 1);
         assert_eq!(Uniform::Parallax as u32, Uniform::Subsurface as u32 + 1);
         assert_eq!(Uniform::Subsurface as u32, Uniform::Film as u32 + 1);
         assert_eq!(Uniform::Film as u32, Uniform::Sheen as u32 + 1);

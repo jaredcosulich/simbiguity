@@ -297,6 +297,10 @@ fn decode_one(op: u32, p: &[u32], at: usize) -> Result<Command, DecodeError> {
             need(1)?;
             Command::BindHeightMap(p[0])
         }
+        29 => {
+            need(1)?;
+            Command::BindCloudShadow(p[0])
+        }
         _ => return Err(DecodeError::UnknownOp { op, at }),
     })
 }
@@ -321,6 +325,9 @@ fn program(v: u32) -> Option<Program> {
         15 => Program::Ssr,
         16 => Program::Transmission,
         17 => Program::Sss,
+        18 => Program::Clouds,
+        19 => Program::CloudApply,
+        20 => Program::CloudShadow,
         _ => return None,
     })
 }
@@ -370,6 +377,12 @@ fn uniform(v: u32) -> Option<Uniform> {
         Film,
         Subsurface,
         Parallax,
+        CloudLayer,
+        CloudWind,
+        CloudSun,
+        CloudLight,
+        CloudSky,
+        CloudShadow,
     ]
     .get(v as usize)
     .copied()
@@ -498,6 +511,15 @@ mod tests {
             Command::SetProgram(Program::Sss),
             Command::FullscreenPass(Program::Sss),
             Command::BindLut(4),
+            Command::SetProgram(Program::Clouds),
+            Command::FullscreenPass(Program::Clouds),
+            Command::SetProgram(Program::CloudApply),
+            Command::FullscreenPass(Program::CloudApply),
+            Command::SetProgram(Program::CloudShadow),
+            Command::FullscreenPass(Program::CloudShadow),
+            Command::SetUniformVec4(Uniform::CloudLayer, [1250.0, 2850.0, 0.5, 2.0]),
+            Command::SetUniformVec4(Uniform::CloudShadow, [0.0, 0.0, 1.0 / 7000.0, 1.0]),
+            Command::BindCloudShadow(34),
         ]
     }
 
@@ -641,7 +663,7 @@ mod tests {
     }
 
     /// Out-of-range program, uniform and blend values are rejected.
-    /// Program 17 is the subsurface scattering pass, the last one; 18 does not exist.
+    /// Program 20 is the cloud-shadow pass, the last one; 21 does not exist.
     #[test]
     fn out_of_range_enum_values_are_rejected() {
         let bad = Err(DecodeError::BadValue { at: 2 });
@@ -655,6 +677,18 @@ mod tests {
         );
         assert_eq!(
             CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 18]),
+            Ok(alloc::vec![Command::SetProgram(Program::Clouds)])
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 19]),
+            Ok(alloc::vec![Command::SetProgram(Program::CloudApply)])
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 20]),
+            Ok(alloc::vec![Command::SetProgram(Program::CloudShadow)])
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 21]),
             bad
         );
         assert_eq!(
@@ -831,8 +865,14 @@ mod tests {
         assert_eq!(uniform(39), Some(Uniform::Film));
         assert_eq!(uniform(40), Some(Uniform::Subsurface));
         assert_eq!(uniform(41), Some(Uniform::Parallax));
-        assert_eq!(uniform(42), None);
-        assert_eq!(Uniform::COUNT, 42);
+        assert_eq!(uniform(42), Some(Uniform::CloudLayer));
+        assert_eq!(uniform(43), Some(Uniform::CloudWind));
+        assert_eq!(uniform(44), Some(Uniform::CloudSun));
+        assert_eq!(uniform(45), Some(Uniform::CloudLight));
+        assert_eq!(uniform(46), Some(Uniform::CloudSky));
+        assert_eq!(uniform(47), Some(Uniform::CloudShadow));
+        assert_eq!(uniform(48), None);
+        assert_eq!(Uniform::COUNT, 48);
     }
 
     /// BindFresnelLut (opcode 27) carries one texture id word and rejects
@@ -1013,6 +1053,32 @@ mod tests {
         assert_eq!(
             CommandBuffer::decode(&[MAGIC, VERSION, header(28, 2), 1, 2]),
             Err(DecodeError::BadLength { op: 28, at: 2 })
+        );
+    }
+
+    /// `BindCloudShadow` (opcode 29) and cloud uniform slots round-trip through
+    /// the command buffer, and wrong payload lengths are rejected.
+    #[test]
+    fn bind_cloud_shadow_and_cloud_programs_round_trip() {
+        let cmds = vec![
+            Command::BindCloudShadow(34),
+            Command::SetProgram(Program::Clouds),
+            Command::FullscreenPass(Program::CloudShadow),
+            Command::SetUniformVec4(Uniform::CloudLayer, [1250.0, 2850.0, 0.5, 2.0]),
+        ];
+        let mut buf = CommandBuffer::new();
+        for c in &cmds {
+            buf.push(c);
+        }
+        assert_eq!(CommandBuffer::decode(buf.words()), Ok(cmds));
+        let header = |op: u32, n: u32| op | (n << 8);
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, header(29, 0)]),
+            Err(DecodeError::BadLength { op: 29, at: 2 })
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, header(29, 2), 1, 2]),
+            Err(DecodeError::BadLength { op: 29, at: 2 })
         );
     }
 }

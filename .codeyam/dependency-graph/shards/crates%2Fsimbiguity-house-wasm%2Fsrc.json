@@ -32,12 +32,16 @@
         "crates/simbiguity-house-wasm/src/house.rs::with"
       ],
       "imports": [
+        "crates/simbiguity-geometry/src/ray.rs::Ray",
         "crates/simbiguity-house-wasm/src/house.rs::BODY_RADIUS",
         "crates/simbiguity-house-wasm/src/house.rs::HOUSE_READOUT_COUNT",
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView::autofocus",
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView::autofocus_dirty",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::buf",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::can_stand",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::default",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::encode",
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView::focus_m",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::layout",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::look",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::map",
@@ -47,10 +51,12 @@
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::player",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::readouts",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::scene",
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView::set_autofocus",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::set_door",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::set_map_extras",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::set_pose",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::size",
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView::update_autofocus",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::update_visibility",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::visible",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::walk",
@@ -104,6 +110,31 @@
         "crates/simbiguity-render/src/scene.rs::Scene"
       ],
       "name": "HouseView"
+    },
+    "crates/simbiguity-house-wasm/src/house.rs::HouseView::autofocus": {
+      "filePath": "crates/simbiguity-house-wasm/src/house.rs",
+      "importedBy": [
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView",
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView::new",
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView::set_autofocus",
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView::update_autofocus"
+      ],
+      "imports": [],
+      "name": "HouseView::autofocus"
+    },
+    "crates/simbiguity-house-wasm/src/house.rs::HouseView::autofocus_dirty": {
+      "filePath": "crates/simbiguity-house-wasm/src/house.rs",
+      "importedBy": [
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView",
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView::encode",
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView::new",
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView::set_door",
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView::set_pose",
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView::update_autofocus",
+        "crates/simbiguity-house-wasm/src/house.rs::house_focus_m"
+      ],
+      "imports": [],
+      "name": "HouseView::autofocus_dirty"
     },
     "crates/simbiguity-house-wasm/src/house.rs::HouseView::buf": {
       "filePath": "crates/simbiguity-house-wasm/src/house.rs",
@@ -163,6 +194,7 @@
         "crates/simbiguity-house-wasm/src/house.rs::house_encode"
       ],
       "imports": [
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView::autofocus_dirty",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::buf",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::layout",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::map",
@@ -172,6 +204,7 @@
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::scene",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::set_map_extras",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::size",
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView::update_autofocus",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::update_visibility",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::visible",
         "crates/simbiguity-house-wasm/src/house.rs::ViewMode",
@@ -185,9 +218,24 @@
         "from",
         "max",
         "set_map_extras",
+        "update_autofocus",
         "update_visibility",
-        "words"
+        "words",
+        "wrapping_add"
       ]
+    },
+    "crates/simbiguity-house-wasm/src/house.rs::HouseView::focus_m": {
+      "filePath": "crates/simbiguity-house-wasm/src/house.rs",
+      "importedBy": [
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView",
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView::update_autofocus",
+        "crates/simbiguity-house-wasm/src/house.rs::house_focus_m"
+      ],
+      "imports": [
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView::scene"
+      ],
+      "inherentMethod": true,
+      "name": "HouseView::focus_m"
     },
     "crates/simbiguity-house-wasm/src/house.rs::HouseView::layout": {
       "filePath": "crates/simbiguity-house-wasm/src/house.rs",
@@ -279,6 +327,8 @@
       ],
       "imports": [
         "crates/simbiguity-house-wasm/src/house.rs::HouseView",
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView::autofocus",
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView::autofocus_dirty",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::buf",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::default",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::layout",
@@ -289,6 +339,7 @@
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::player",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::scene",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::size",
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView::update_autofocus",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::update_visibility",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::visible",
         "crates/simbiguity-house-wasm/src/house.rs::ViewMode",
@@ -338,6 +389,7 @@
         "new",
         "realistic",
         "to_radians",
+        "update_autofocus",
         "update_visibility",
         "with_auto_exposure"
       ]
@@ -364,6 +416,7 @@
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::readouts",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::set_map_extras",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::set_pose",
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView::update_autofocus",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::update_visibility",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::walk",
         "crates/simbiguity-house-wasm/src/house.rs::house_look",
@@ -417,10 +470,13 @@
       "importedBy": [
         "crates/simbiguity-house-wasm/src/house.rs::HouseView",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::encode",
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView::focus_m",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::new",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::readouts",
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView::set_autofocus",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::set_door",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::set_map_extras",
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView::update_autofocus",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::update_visibility",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::walk",
         "crates/simbiguity-house-wasm/src/house.rs::house_mesh_count",
@@ -433,6 +489,25 @@
       ],
       "name": "HouseView::scene"
     },
+    "crates/simbiguity-house-wasm/src/house.rs::HouseView::set_autofocus": {
+      "filePath": "crates/simbiguity-house-wasm/src/house.rs",
+      "importedBy": [
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView",
+        "crates/simbiguity-house-wasm/src/house.rs::house_set_autofocus"
+      ],
+      "imports": [
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView::autofocus",
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView::scene",
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView::update_autofocus"
+      ],
+      "inherentMethod": true,
+      "name": "HouseView::set_autofocus",
+      "namedMethods": [
+        "clamp",
+        "is_finite",
+        "update_autofocus"
+      ]
+    },
     "crates/simbiguity-house-wasm/src/house.rs::HouseView::set_door": {
       "filePath": "crates/simbiguity-house-wasm/src/house.rs",
       "importedBy": [
@@ -440,6 +515,7 @@
         "crates/simbiguity-house-wasm/src/house.rs::house_set_door"
       ],
       "imports": [
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView::autofocus_dirty",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::layout",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::scene",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::visible"
@@ -455,7 +531,8 @@
       "filePath": "crates/simbiguity-house-wasm/src/house.rs",
       "importedBy": [
         "crates/simbiguity-house-wasm/src/house.rs::HouseView",
-        "crates/simbiguity-house-wasm/src/house.rs::HouseView::encode"
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView::encode",
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView::update_autofocus"
       ],
       "imports": [
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::layout",
@@ -499,6 +576,7 @@
         "crates/simbiguity-house-wasm/src/house.rs::house_set_pose"
       ],
       "imports": [
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView::autofocus_dirty",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::look",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::new",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::player",
@@ -526,6 +604,36 @@
       ],
       "imports": [],
       "name": "HouseView::size"
+    },
+    "crates/simbiguity-house-wasm/src/house.rs::HouseView::update_autofocus": {
+      "filePath": "crates/simbiguity-house-wasm/src/house.rs",
+      "importedBy": [
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView",
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView::encode",
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView::new",
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView::set_autofocus",
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView::walk",
+        "crates/simbiguity-house-wasm/src/house.rs::house_focus_m",
+        "crates/simbiguity-house-wasm/src/house.rs::house_look"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/ray.rs::Ray",
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView::autofocus",
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView::autofocus_dirty",
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView::focus_m",
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView::player",
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView::scene",
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView::set_map_extras"
+      ],
+      "inherentMethod": true,
+      "name": "HouseView::update_autofocus",
+      "namedMethods": [
+        "autofocus_step",
+        "eye",
+        "forward",
+        "raycast_distance",
+        "set_map_extras"
+      ]
     },
     "crates/simbiguity-house-wasm/src/house.rs::HouseView::update_visibility": {
       "filePath": "crates/simbiguity-house-wasm/src/house.rs",
@@ -579,6 +687,7 @@
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::new",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::player",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::scene",
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView::update_autofocus",
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
         "crates/simbiguity-math/src/vec.rs::Vec3::new",
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
@@ -594,7 +703,8 @@
         "move_to",
         "new",
         "step_exposure",
-        "step_target"
+        "step_target",
+        "update_autofocus"
       ]
     },
     "crates/simbiguity-house-wasm/src/house.rs::Slot": {
@@ -683,6 +793,22 @@
         "len"
       ]
     },
+    "crates/simbiguity-house-wasm/src/house.rs::house_focus_m": {
+      "filePath": "crates/simbiguity-house-wasm/src/house.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView::autofocus_dirty",
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView::focus_m",
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView::update_autofocus",
+        "crates/simbiguity-house-wasm/src/house.rs::with",
+        "crates/simbiguity-house-wasm/src/status.rs::OK"
+      ],
+      "name": "house_focus_m",
+      "namedMethods": [
+        "focus_m",
+        "update_autofocus"
+      ]
+    },
     "crates/simbiguity-house-wasm/src/house.rs::house_free": {
       "filePath": "crates/simbiguity-house-wasm/src/house.rs",
       "importedBy": [],
@@ -708,13 +834,15 @@
       "imports": [
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::look",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::player",
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView::update_autofocus",
         "crates/simbiguity-house-wasm/src/house.rs::with",
         "crates/simbiguity-house-wasm/src/status.rs::OK"
       ],
       "name": "house_look",
       "namedMethods": [
         "look",
-        "to_radians"
+        "to_radians",
+        "update_autofocus"
       ]
     },
     "crates/simbiguity-house-wasm/src/house.rs::house_mesh_count": {
@@ -831,6 +959,19 @@
       "namedMethods": [
         "as_ptr",
         "null"
+      ]
+    },
+    "crates/simbiguity-house-wasm/src/house.rs::house_set_autofocus": {
+      "filePath": "crates/simbiguity-house-wasm/src/house.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView::set_autofocus",
+        "crates/simbiguity-house-wasm/src/house.rs::with",
+        "crates/simbiguity-house-wasm/src/status.rs::OK"
+      ],
+      "name": "house_set_autofocus",
+      "namedMethods": [
+        "set_autofocus"
       ]
     },
     "crates/simbiguity-house-wasm/src/house.rs::house_set_door": {
@@ -962,6 +1103,7 @@
         "crates/simbiguity-house-wasm/src/house.rs::house_commands_ptr",
         "crates/simbiguity-house-wasm/src/house.rs::house_door_count",
         "crates/simbiguity-house-wasm/src/house.rs::house_encode",
+        "crates/simbiguity-house-wasm/src/house.rs::house_focus_m",
         "crates/simbiguity-house-wasm/src/house.rs::house_free",
         "crates/simbiguity-house-wasm/src/house.rs::house_look",
         "crates/simbiguity-house-wasm/src/house.rs::house_mesh_count",
@@ -969,6 +1111,7 @@
         "crates/simbiguity-house-wasm/src/house.rs::house_pose",
         "crates/simbiguity-house-wasm/src/house.rs::house_readouts",
         "crates/simbiguity-house-wasm/src/house.rs::house_readouts_ptr",
+        "crates/simbiguity-house-wasm/src/house.rs::house_set_autofocus",
         "crates/simbiguity-house-wasm/src/house.rs::house_set_door",
         "crates/simbiguity-house-wasm/src/house.rs::house_set_head_bob",
         "crates/simbiguity-house-wasm/src/house.rs::house_set_pose",
@@ -1527,7 +1670,6 @@
         "crates/simbiguity-render/src/look.rs::Look::with_auto_exposure",
         "crates/simbiguity-render/src/look.rs::Look::with_render_scale",
         "crates/simbiguity-render/src/mesh.rs::Mesh",
-        "crates/simbiguity-render/src/photometry.rs::IesProfile",
         "crates/simbiguity-render/src/portals.rs::CellId",
         "crates/simbiguity-render/src/portals.rs::Level",
         "crates/simbiguity-render/src/scene.rs::LightSource",
@@ -1538,14 +1680,12 @@
       "name": "house_scene",
       "namedMethods": [
         "add_cell",
-        "add_ies_profile",
         "add_mesh",
         "add_node",
         "add_portal",
         "apply_to_scene_with_level",
         "contains",
         "cuboid",
-        "drum_shade",
         "enumerate",
         "into_iter",
         "new",
@@ -1561,8 +1701,7 @@
         "unlit",
         "wall_x",
         "wall_z",
-        "with_emissive",
-        "with_ies"
+        "with_emissive"
       ]
     },
     "crates/simbiguity-house-wasm/src/house_scene.rs::room": {
@@ -1647,11 +1786,13 @@
       "filePath": "crates/simbiguity-house-wasm/src/status.rs",
       "importedBy": [
         "crates/simbiguity-house-wasm/src/house.rs::house_commands_ptr",
+        "crates/simbiguity-house-wasm/src/house.rs::house_focus_m",
         "crates/simbiguity-house-wasm/src/house.rs::house_free",
         "crates/simbiguity-house-wasm/src/house.rs::house_look",
         "crates/simbiguity-house-wasm/src/house.rs::house_mesh_indices_ptr",
         "crates/simbiguity-house-wasm/src/house.rs::house_mesh_vertices_ptr",
         "crates/simbiguity-house-wasm/src/house.rs::house_readouts_ptr",
+        "crates/simbiguity-house-wasm/src/house.rs::house_set_autofocus",
         "crates/simbiguity-house-wasm/src/house.rs::house_set_door",
         "crates/simbiguity-house-wasm/src/house.rs::house_set_head_bob",
         "crates/simbiguity-house-wasm/src/house.rs::house_set_pose",
@@ -1707,6 +1848,7 @@
         "crates/simbiguity-render/src/mesh.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/camera.rs",
+        "crates/simbiguity-geometry/src/ray.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/portals.rs",
         "crates/simbiguity-house-wasm/src/house_scene.rs",
@@ -1737,7 +1879,6 @@
         "crates/simbiguity-house-wasm/src/lib.rs"
       ],
       "importedBy": [
-        "crates/simbiguity-house-wasm/src/lib.rs",
         "crates/simbiguity-house-wasm/src/house.rs",
         "crates/simbiguity-house-wasm/src/house.rs",
         "crates/simbiguity-house-wasm/src/house.rs",
@@ -1745,7 +1886,8 @@
         "crates/simbiguity-house-wasm/src/house.rs",
         "crates/simbiguity-house-wasm/src/house.rs",
         "crates/simbiguity-house-wasm/src/house.rs",
-        "crates/simbiguity-house-wasm/src/house.rs"
+        "crates/simbiguity-house-wasm/src/house.rs",
+        "crates/simbiguity-house-wasm/src/lib.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/mat.rs",
@@ -1753,7 +1895,6 @@
         "crates/simbiguity-render/src/portals.rs",
         "crates/simbiguity-geometry/src/aabb.rs",
         "crates/simbiguity-render/src/portals.rs",
-        "crates/simbiguity-render/src/photometry.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/look.rs",
@@ -1788,12 +1929,12 @@
         "crates/simbiguity-house-wasm/src/lib.rs"
       ],
       "importedBy": [
-        "crates/simbiguity-house-wasm/src/lib.rs",
         "crates/simbiguity-house-wasm/src/house.rs",
         "crates/simbiguity-house-wasm/src/house.rs",
         "crates/simbiguity-house-wasm/src/house.rs",
         "crates/simbiguity-house-wasm/src/house.rs",
-        "crates/simbiguity-house-wasm/src/house.rs"
+        "crates/simbiguity-house-wasm/src/house.rs",
+        "crates/simbiguity-house-wasm/src/lib.rs"
       ],
       "imports": [],
       "namedMethods": [

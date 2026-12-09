@@ -54,6 +54,25 @@ export function cameraClass(w, check) {
     orbit(dYawDeg, dPitchDeg) { check(w.render_camera_orbit(this.handle, dYawDeg, dPitchDeg)); }
     zoom(factor) { check(w.render_camera_zoom(this.handle, factor)); }
 
+    /** Updates lens dials, focus distance (m), autofocus and grading LUT (0..2). */
+    setLens({ aperture, shutter, iso, focus = 3.1, autofocus = false, grading = 0 }) {
+      if (w.render_camera_set_lens) {
+        check(w.render_camera_set_lens(
+          this.handle, aperture, shutter, iso, focus, autofocus ? 1 : 0, grading,
+        ));
+      }
+    }
+
+    /** Advances the spinning fan and grain frame index by `dt` seconds. */
+    step(dt) {
+      if (w.render_camera_step) check(w.render_camera_step(this.handle, dt));
+    }
+
+    /** Current focus plane distance in metres. */
+    focusM() {
+      return w.render_camera_focus_m ? w.render_camera_focus_m(this.handle) : NaN;
+    }
+
     /** One frame's command words, copied out of linear memory. */
     frame(width, height) {
       const len = check(w.render_camera_encode(this.handle, width, height));

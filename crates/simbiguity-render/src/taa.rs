@@ -133,6 +133,11 @@ impl TaaHistory {
         self.frame
     }
 
+    /// Previous frame's unjittered world → clip matrix, if one has been recorded.
+    pub fn previous_view_proj(&self) -> Option<Mat4> {
+        self.previous.map(|(m, _, _)| m)
+    }
+
     /// Starts frame `self.frame()` for a camera whose unjittered
     /// world → clip matrix is `view_proj`, at `width × height` pixels.
     /// A resized view starts its history over.
@@ -629,9 +634,11 @@ mod tests {
     #[test]
     fn taa_begin_scaled_preserves_history_across_scale_changes() {
         let mut taa = TaaHistory::new();
+        assert_eq!(taa.previous_view_proj(), None);
         let vp = Mat4::perspective(1.0, 16.0 / 9.0, 0.1, 100.0);
         let f0 = taa.begin_scaled(&vp, 1280, 720, 1280, 720);
         assert_eq!(f0.blend, 1.0);
+        assert_eq!(taa.previous_view_proj(), Some(vp));
         let f1 = taa.begin_scaled(&vp, 960, 540, 1280, 720);
         assert!((f1.blend - 0.5).abs() < 1e-6, "blend={}", f1.blend);
         let f2 = taa.begin_scaled(&vp, 640, 360, 1280, 720);

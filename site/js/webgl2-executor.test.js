@@ -2,7 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  CommandBufferError, FRESNEL_LUT_UNIT, FramePacer, GRASS_BEND_UNIT, HEIGHT_UNIT, HdrUnsupportedError, LUT_UNIT, MAGIC, NO_TEXTURE, PASS_PROGRAMS, PASS_SLOTS,
+  CommandBufferError, FRESNEL_LUT_UNIT, FramePacer, GRADING_LUT_UNIT, GRASS_BEND_UNIT, HEIGHT_UNIT, HdrUnsupportedError, LUT_UNIT, MAGIC, NO_TEXTURE, PASS_PROGRAMS, PASS_SLOTS,
   PASS_UNITS, PROBE_UNIT, PROGRAMS, PROJECTOR_UNIT, SHADOW_CUBE_UNIT, SHADOW_UNIT, SKY_IBL_UNIT, TEXTURE_SLOTS, VOLUME_UNIT,
   UNIFORMS, VERSION, decodeCommands, startFrameLoop, WebGL2Executor,
 } from "./webgl2-executor.js";
@@ -88,8 +88,8 @@ describe("UNIFORMS", () => {
   // froxel grid and two density boxes, the night-vision stage's parameters,
   // then the indirect light's four: the probe grid's origin, spacing and
   // counts, and the GI settings.
-  it("lists the seventy-five slots in Rust order", () => {
-    assert.equal(UNIFORMS.length, 75);
+  it("lists the seventy-nine slots in Rust order", () => {
+    assert.equal(UNIFORMS.length, 79);
     assert.equal(UNIFORMS[31], "u_vision");
     assert.equal(UNIFORMS[32], "u_probeOrigin");
     assert.equal(UNIFORMS[35], "u_gi");
@@ -116,9 +116,14 @@ describe("UNIFORMS", () => {
     assert.equal(UNIFORMS[72], "u_skyIblParams");
     assert.equal(UNIFORMS[73], "u_lightLutParams");
     assert.equal(UNIFORMS[74], "u_contactShadow");
+    assert.equal(UNIFORMS[75], "u_cameraDof");
+    assert.equal(UNIFORMS[76], "u_cameraMotion");
+    assert.equal(UNIFORMS[77], "u_cameraLens");
+    assert.equal(UNIFORMS[78], "u_cameraGrade");
     assert.equal(SKY_IBL_UNIT, 3);
     assert.equal(HEIGHT_UNIT, 11);
     assert.equal(GRASS_BEND_UNIT, 11);
+    assert.equal(GRADING_LUT_UNIT, 11);
     assert.equal(FRESNEL_LUT_UNIT, 14);
     assert.equal(UNIFORMS[24], "u_invViewProj");
     assert.equal(UNIFORMS[30], "u_airVolume1Max");
@@ -488,7 +493,8 @@ describe("WebGL2Executor textures", () => {
   // samplers at those units once, when it is built.
   it("points the samplers at units 0, 1 and 2", () => withShaders(async () => {
     const { gl, log } = textureGl();
-    await WebGL2Executor.create(gl);
+    const exec = await WebGL2Executor.create(gl);
+    exec.execute(words([head(3, 1), 4]));
     assert.deepEqual(TEXTURE_SLOTS, ["u_albedoMap", "u_metalRoughMap", "u_normalMap"]);
     for (const [k, name] of TEXTURE_SLOTS.entries()) {
       assert.ok(log.samplers.some(([n, v]) => n === name && v === k), `${name} → unit ${k}`);
@@ -637,6 +643,7 @@ describe("WebGL2Executor shadows", () => {
   it("draws cube faces and binds maps to their slots' units", () => withShaders(async () => {
     const { gl, log } = shadowGl();
     const exec = await WebGL2Executor.create(gl, { floatTargets: true });
+    exec.execute(words([head(3, 1), 4]));
     assert.equal(log.samplers.u_shadow0, 3);
     assert.equal(log.samplers.u_shadowCube1, 8);
     exec.execute(words(
@@ -677,8 +684,8 @@ describe("PROGRAMS and PASS_SLOTS", () => {
   // over the picture, 12 the instanced dust motes, 13 the smoke volume
   // ray-marcher, and 14 and 15 the indirect light's ambient occlusion and
   // reflection passes.
-  it("puts TAA at 9 transmission at 16 sss at 17 clouds at 18 to 20 outdoor at 21 to 23 grass at 24 and ocean at 25", () => {
-    assert.equal(PROGRAMS.length, 26);
+  it("puts TAA at 9 transmission at 16 sss at 17 clouds at 18 to 20 outdoor at 21 to 23 grass at 24 ocean at 25 and camera at 26 to 28", () => {
+    assert.equal(PROGRAMS.length, 29);
     assert.deepEqual(PROGRAMS[14], ["fullscreen.vert", "gtao.frag"]);
     assert.deepEqual(PROGRAMS[15], ["fullscreen.vert", "ssr.frag"]);
     assert.deepEqual(PROGRAMS[16], ["mesh.vert", "transmission.frag"]);
@@ -691,6 +698,9 @@ describe("PROGRAMS and PASS_SLOTS", () => {
     assert.deepEqual(PROGRAMS[23], ["impostor.vert", "impostor.frag"]);
     assert.deepEqual(PROGRAMS[24], ["grass.vert", "grass.frag"]);
     assert.deepEqual(PROGRAMS[25], ["ocean.vert", "pbr.frag"]);
+    assert.deepEqual(PROGRAMS[26], ["fullscreen.vert", "dof.frag"]);
+    assert.deepEqual(PROGRAMS[27], ["fullscreen.vert", "motion_blur.frag"]);
+    assert.deepEqual(PROGRAMS[28], ["mesh.vert", "velocity.frag"]);
     assert.deepEqual(PROGRAMS[9], ["fullscreen.vert", "taa.frag"]);
     assert.deepEqual(PROGRAMS[10], ["fullscreen.vert", "air.frag"]);
     assert.deepEqual(PROGRAMS[11], ["fullscreen.vert", "air_apply.frag"]);
@@ -700,9 +710,10 @@ describe("PROGRAMS and PASS_SLOTS", () => {
 
   // Full-screen passes are the programs drawn with fullscreen.vert: bloom
   // down and up, the tone map, TAA, the two air passes, the two indirect
-  // light passes, subsurface scattering, and the three volumetric cloud passes.
+  // light passes, subsurface scattering, the three volumetric cloud passes,
+  // depth of field, and motion blur.
   it("treats exactly the fullscreen.vert programs as passes", () => {
-    assert.deepEqual([...PASS_PROGRAMS].sort((a, b) => a - b), [5, 6, 7, 9, 10, 11, 14, 15, 17, 18, 19, 20]);
+    assert.deepEqual([...PASS_PROGRAMS].sort((a, b) => a - b), [5, 6, 7, 9, 10, 11, 14, 15, 17, 18, 19, 20, 26, 27]);
   });
 
   // A full-screen pass can read five images: TAA needs the scene, last
@@ -872,7 +883,8 @@ describe("WebGL2Executor indirect light", () => {
   // probe atlas sampler u_probes at unit 15.
   it("points the pass and probe samplers at their units", () => withShaders(async () => {
     const { gl, log } = giGl();
-    await WebGL2Executor.create(gl, { floatTargets: true });
+    const exec = await WebGL2Executor.create(gl, { floatTargets: true });
+    exec.execute(words([head(3, 1), 7]));
     PASS_SLOTS.forEach((name, k) => assert.equal(log.samplers[name], PASS_UNITS[k], name));
     assert.equal(log.samplers.u_probes, PROBE_UNIT);
   }));
@@ -940,6 +952,7 @@ describe("WebGL2Executor indirect light", () => {
   it("binds an uploaded energy LUT texture onto LUT_UNIT", () => withShaders(async () => {
     const { gl, log } = giGl();
     const exec = await WebGL2Executor.create(gl, { floatTargets: true });
+    exec.execute(words([head(3, 1), 4]));
     assert.equal(log.samplers.u_essLut, LUT_UNIT);
     exec.uploadTexture(0, 2, 2, new Uint8Array(16), false);
     const tex = exec.textures.get(0).tex;
@@ -1047,6 +1060,88 @@ describe("WebGL2Executor face culling", () => {
       assert.ok(exec.lightLut);
       assert.ok(binds.some(([u, target, tex]) => u === SKY_IBL_UNIT && target === "2D" && tex === exec.skyIbl.tex));
       assert.ok(binds.some(([u, target, tex]) => u === LUT_UNIT && target === "2D" && tex === exec.lightLut.tex));
+    } finally {
+      global.fetch = originalFetch;
+    }
+  });
+
+  // UploadGradingLut (opcode 35) uploads the 3D LUT and Program::Tonemap (id 7) binds it on GRADING_LUT_UNIT.
+  it("uploads and binds the 3D grading LUT when Program Tonemap is selected", async () => {
+    const originalFetch = global.fetch;
+    global.fetch = async () => new Response("fake shader text");
+    try {
+      let unit = 0;
+      let nextTex = 1;
+      const binds = [];
+      const noop = () => {};
+      const gl = new Proxy({
+        TEXTURE0: 33984, TEXTURE_3D: "3D",
+        activeTexture: (u) => { unit = u - 33984; },
+        bindTexture: (target, tex) => { binds.push([unit, target, tex]); },
+        createTexture: () => ({ id: nextTex++ }),
+        getShaderParameter: () => true, getProgramParameter: () => true,
+        createShader: () => ({}), createProgram: () => ({}),
+      }, { get: (t, k) => (k in t ? t[k] : noop) });
+      const exec = await WebGL2Executor.create(gl, { floatTargets: true });
+      binds.length = 0;
+      exec.execute(words(
+        [head(35, 9), 2, 1, 2, 3, 4, 5, 6, 7, 8],
+        [head(3, 1), 7],
+      ));
+      assert.ok(exec.gradingLut);
+      assert.equal(exec.gradingLut.size, 2);
+      assert.ok(binds.some(([u, target, tex]) => u === GRADING_LUT_UNIT && target === "3D" && tex === exec.gradingLut.tex));
+    } finally {
+      global.fetch = originalFetch;
+    }
+  });
+
+  // executePaced replays HDR passes asynchronously, flushing before the screen bind and aborting if superseded.
+  it("replays paced HDR frames and cancels superseded paced draws", async () => {
+    const originalFetch = global.fetch;
+    global.fetch = async () => new Response("fake shader text");
+    try {
+      let fullscreen = 0;
+      let flushes = 0;
+      let waits = 0;
+      const noop = () => {};
+      const gl = new Proxy({
+        COLOR_ATTACHMENT0: 0x8ce0, FRAMEBUFFER_COMPLETE: 36053,
+        SYNC_GPU_COMMANDS_COMPLETE: 1, SYNC_FLUSH_COMMANDS_BIT: 2,
+        ALREADY_SIGNALED: 10, CONDITION_SATISFIED: 11, WAIT_FAILED: 12,
+        checkFramebufferStatus: () => 36053,
+        createTexture: () => ({}), createFramebuffer: () => ({}),
+        drawArrays: () => { fullscreen += 1; },
+        flush: () => { flushes += 1; },
+        fenceSync: () => ({ sync: true }),
+        clientWaitSync: () => { waits += 1; return 11; },
+        getShaderParameter: () => true, getProgramParameter: () => true,
+        createShader: () => ({}), createProgram: () => ({}),
+      }, { get: (t, k) => (k in t ? t[k] : noop) });
+      const exec = await WebGL2Executor.create(gl, { floatTargets: true });
+      const frame = words(
+        [head(15, 4), 0, 64, 40, 0],
+        [head(15, 4), 1, 32, 20, 1],
+        [head(16, 1), 1],
+        [head(3, 1), 5],
+        [head(18, 1), 5],
+        [head(16, 1), 0xffffffff],
+        [head(3, 1), 7],
+        [head(18, 1), 7],
+      );
+      const ok = await exec.executePaced(frame);
+      assert.equal(ok, true);
+      assert.equal(fullscreen, 2);
+      assert.ok(flushes >= 1);
+      assert.ok(waits >= 1);
+      // A second executePaced started while the first is awaiting its fence supersedes the first.
+      let releaseFirst = false;
+      gl.clientWaitSync = () => (releaseFirst ? 11 : 0);
+      const p1 = exec.executePaced(frame);
+      await new Promise((r) => setTimeout(r, 5));
+      releaseFirst = true;
+      const p2 = exec.executePaced(frame);
+      assert.deepEqual(await Promise.all([p1, p2]), [false, true]);
     } finally {
       global.fetch = originalFetch;
     }

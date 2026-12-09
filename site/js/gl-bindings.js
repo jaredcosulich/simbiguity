@@ -4,7 +4,9 @@
 import {
   CommandBufferError, NO_TEXTURE, TARGET_GI_SCENE, TARGET_SCENE, TARGET_SHADOW, TARGET_SHADOW_CUBE,
 } from "./command-decode.js";
-import { updateMeshVertices, uploadGrassTexture, uploadTerrainTexture } from "./gl-ops.js";
+import {
+  updateMeshVertices, uploadGradingLutTexture, uploadGrassTexture, uploadTerrainTexture,
+} from "./gl-ops.js";
 import { colorImages, uploadProbeTexture } from "./gl-setup.js";
 
 /**
@@ -81,6 +83,13 @@ export const TERRAIN_HEIGHT_UNIT = 11;
 export const GRASS_BEND_UNIT = 11;
 
 /**
+ * The texture unit the tone-map pass reads its 32³ RGBA8 3D colour-grading
+ * LUT (`u_gradingLut`) from. Shares unit 11 with `VOLUME_UNIT` (Program::Tonemap
+ * never samples density volumes).
+ */
+export const GRADING_LUT_UNIT = 11;
+
+/**
  * The texture unit the PBR shader reads a projector light's picture
  * (`u_projMap`) from. BindProjector binds an uploaded texture here; with
  * none bound it samples white.
@@ -143,6 +152,8 @@ export function bindOneProgramSamplers(gl, prog) {
   if (terrainHeightMap) gl.uniform1i(terrainHeightMap, TERRAIN_HEIGHT_UNIT);
   const grassBendMap = gl.getUniformLocation(prog, "u_grassBendMap");
   if (grassBendMap) gl.uniform1i(grassBendMap, GRASS_BEND_UNIT);
+  const gradingLut = gl.getUniformLocation(prog, "u_gradingLut");
+  if (gradingLut) gl.uniform1i(gradingLut, GRADING_LUT_UNIT);
   const projector = gl.getUniformLocation(prog, "u_projMap");
   if (projector) gl.uniform1i(projector, PROJECTOR_UNIT);
   const cloudShadow = gl.getUniformLocation(prog, "u_cloudShadowMap");
@@ -282,6 +293,24 @@ export function bindGrassBendAtlas(gl, grassBend) {
   if (!grassBend) return;
   gl.activeTexture(gl.TEXTURE0 + GRASS_BEND_UNIT);
   gl.bindTexture(gl.TEXTURE_2D, grassBend.tex);
+  gl.activeTexture(gl.TEXTURE0);
+}
+
+/** Uploads or refreshes the 32³ 3D colour-grading LUT on `GRADING_LUT_UNIT`. */
+export function uploadGradingLutAtlas(gl, gradingLut, cmd) {
+  const same = Boolean(gradingLut && gradingLut.size === cmd.size);
+  gl.activeTexture(gl.TEXTURE0 + GRADING_LUT_UNIT);
+  if (gradingLut && !same) gl.deleteTexture(gradingLut.tex);
+  const tex = uploadGradingLutTexture(gl, cmd.size, cmd.texels, same ? gradingLut.tex : null, same);
+  gl.activeTexture(gl.TEXTURE0);
+  return { tex, size: cmd.size };
+}
+
+/** Binds the uploaded 3D colour-grading LUT onto `GRADING_LUT_UNIT`. */
+export function bindGradingLutAtlas(gl, gradingLut) {
+  if (!gradingLut) return;
+  gl.activeTexture(gl.TEXTURE0 + GRADING_LUT_UNIT);
+  gl.bindTexture(gl.TEXTURE_3D, gradingLut.tex);
   gl.activeTexture(gl.TEXTURE0);
 }
 

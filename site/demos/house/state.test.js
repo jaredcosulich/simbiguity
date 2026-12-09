@@ -2,23 +2,24 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  doorButtonLabel, FEATURE_DOOR, frameTimeText, hashFromState, moveFor, pushSample, readoutTexts, START,
+  doorButtonLabel, FEATURE_DOOR, focusReadoutText, frameTimeText, hashFromState, moveFor, pushSample, readoutTexts, START,
   stateFromHash, toggleDoor, WALK_SPEED,
 } from "./state.js";
 
 describe("stateFromHash", () => {
-  // An empty hash is the default view: room 1, looking down the row, every door open, walk view, no head-bob.
+  // An empty hash is the default view: room 1, looking down the row, every door open, walk view, no head-bob, no shallow AF.
   it("defaults to the start of the walk", () => {
-    assert.deepEqual(stateFromHash(""), { at: { ...START }, map: false, closed: [], bob: false });
+    assert.deepEqual(stateFromHash(""), { at: { ...START }, map: false, closed: [], bob: false, af: false });
   });
 
   // Every option the page offers can be read back from a shared link.
-  it("reads position, map, closed doors and head-bob", () => {
-    assert.deepEqual(stateFromHash("#at=9,-2,-90,10&map&closed=5,1&bob"), {
+  it("reads position, map, closed doors, head-bob and autofocus", () => {
+    assert.deepEqual(stateFromHash("#at=9,-2,-90,10&map&closed=5,1&bob&af"), {
       at: { x: 9, z: -2, yaw: -90, pitch: 10 },
       map: true,
       closed: [1, 5],
       bob: true,
+      af: true,
     });
   });
 
@@ -43,7 +44,7 @@ describe("hashFromState", () => {
 
   // Writing a state and reading it back gives the same state, so links round-trip.
   it("round-trips through stateFromHash", () => {
-    const s = { at: { x: 6.5, z: -6, yaw: 45, pitch: -10 }, map: true, closed: [0, 1], bob: true };
+    const s = { at: { x: 6.5, z: -6, yaw: 45, pitch: -10 }, map: true, closed: [0, 1], bob: true, af: true };
     assert.deepEqual(stateFromHash(hashFromState(s)), s);
   });
 });
@@ -144,5 +145,14 @@ describe("readoutTexts", () => {
   // Room 0 means the player is in no room at all.
   it("says outside when in no room", () => {
     assert.equal(readoutTexts({ ...r, room: 0 }, [])["r-room"], "outside");
+  });
+});
+
+describe("focusReadoutText", () => {
+  // Formats finite focus distances with the active aperture and shows a dash for non-finite values.
+  it("formats finite distances with aperture and dashes non-finite values", () => {
+    assert.equal(focusReadoutText(3.42, true), "3.4 m (f/1.8)");
+    assert.equal(focusReadoutText(3.42, false), "3.4 m (f/8)");
+    assert.equal(focusReadoutText(Number.NaN, true), "–");
   });
 });

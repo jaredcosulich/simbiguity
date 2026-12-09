@@ -51,6 +51,9 @@ function fakeExports({ meshCount = 1 } = {}) {
     render_camera_readouts: () => 7, render_camera_readouts_ptr: () => 512,
     render_camera_orbit: (...a) => { calls.push(["orbit", ...a]); return 0; },
     render_camera_zoom: (...a) => { calls.push(["zoom", ...a]); return 0; },
+    render_camera_set_lens: (...a) => { calls.push(["set_lens", ...a]); return 0; },
+    render_camera_step: (...a) => { calls.push(["step", ...a]); return 0; },
+    render_camera_focus_m: (h) => { calls.push(["focus_m", h]); return 2.45; },
     render_camera_free: (h) => { calls.push(["free", h]); return -1; },
   };
   return { w, calls };
@@ -103,5 +106,19 @@ describe("cameraClass", () => {
     view.zoom(0.8);
     assert.deepEqual(calls.slice(1), [["orbit", 3, 10, -5], ["zoom", 3, 0.8]]);
     assert.throws(() => view.free(), /status -1/);
+  });
+
+  // setLens, step, and focusM forward physical-camera controls through the bridge exports.
+  it("forwards setLens step and focusM to bridge exports", () => {
+    const { w, calls } = fakeExports();
+    const view = new (cameraClass(w, check))();
+    view.setLens({ aperture: 1.8, shutter: 1 / 60, iso: 200, focus: 1.65, autofocus: true, grading: 1 });
+    view.step(0.016);
+    assert.equal(view.focusM(), 2.45);
+    assert.deepEqual(calls.slice(1), [
+      ["set_lens", 3, 1.8, 1 / 60, 200, 1.65, 1, 1],
+      ["step", 3, 0.016],
+      ["focus_m", 3],
+    ]);
   });
 });

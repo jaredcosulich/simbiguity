@@ -443,9 +443,7 @@ fn draw_casters(scene: &Scene, opaque: &[usize], out: &mut CommandBuffer) {
             continue;
         }
         let count = scene.meshes[n.mesh.0 as usize].indices.len() as u32;
-        out.push(&Command::SetUniformMat4(Uniform::Model, mat(&n.transform)));
-        out.push(&Command::BindMesh(n.mesh.0));
-        out.push(&Command::DrawIndexed { count, first: 0 });
+        out.push_depth_draw(&n.transform.m, n.mesh.0, count);
     }
 }
 

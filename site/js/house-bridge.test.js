@@ -82,7 +82,10 @@ function fakeExports() {
     house_pose: () => 4,
     house_look: log("look"), house_walk: log("walk", 1), house_set_pose: log("pose"),
     house_set_door: log("door"), house_door_count: () => 11, house_set_view: log("view"),
-    house_set_head_bob: log("bob"), house_free: log("free"),
+    house_set_head_bob: log("bob"),
+    house_set_autofocus: log("autofocus"),
+    house_focus_m: () => 3.25,
+    house_free: log("free"),
   };
   return { w, calls };
 }
@@ -124,10 +127,12 @@ describe("houseClass", () => {
     h.setView("map");
     h.setView("walk");
     h.setHeadBob(0.03);
+    h.setAutofocus(true, 1.8);
+    assert.equal(h.focusM(), 3.25);
     h.free();
     assert.deepEqual(calls, [
       ["walk", 4, 1, 0], ["look", 4, 10, -5], ["pose", 4, 1, -2, -90, 0], ["door", 4, 1, 0],
-      ["view", 4, 1], ["view", 4, 0], ["bob", 4, 0.03], ["free", 4],
+      ["view", 4, 1], ["view", 4, 0], ["bob", 4, 0.03], ["autofocus", 4, 1, 1.8], ["free", 4],
     ]);
   });
 

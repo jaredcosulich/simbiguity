@@ -1,0 +1,394 @@
+{
+  "timestamp": "2026-12-09T18:08:25Z",
+  "title": "Physical camera footage: depth of field, motion blur, vignetting, grain and 3D LUT grading",
+  "feature": "A camera that looks like footage: depth of field, motion blur, vignetting, grain and grading from aperture, shutter and ISO",
+  "type": "feature",
+  "userRequest": "## Summary\n\nThe best games and flight simulators look real largely because they look like *footage*: things out of focus blur with a lens's bokeh, fast motion streaks for the length of the shutter, exposure follows the light, the edges of the frame darken slightly, and a dark scene shows a little sensor grain. simbiguity already models a physical camera — `crates/simbiguity-render/src/tonemap.rs` computes exposure from aperture `N`, shutter time `t` and ISO `S` — but those three numbers only set brightness. This plan makes them do everything they do on a real camera. The **aperture** sets depth of field (circle of confusion from the thin-lens equation, using the optics engine's formulas). The **shutter time** sets motion blur from per-pixel velocity. The **ISO** sets grain strength. The lens gets physically based **vignetting** (natural cos⁴ falloff) and optional subtle chromatic aberration. A **colour-grading LUT** stage completes it. So a learner can see why a wide aperture blurs the background and a slow shutter smears a spinning wheel.\n\n## Key Decisions\n\n- **Depth of field from the thin lens**: circle of confusion `c = A·|S₂ − S₁|/S₂ · f/(S₁ − f)` with the aperture diameter `A = f/N`, computed per pixel from depth, focus distance and focal length (from the camera's field of view and a sensor size, 36 mm full frame by default). It is rendered as a scatter-as-gather bokeh at half resolution with near and far layers (Jimenez 2014 style). Autofocus is optional: focus on the crosshair's depth.\n- **Motion blur from velocity**: the TAA pass already needs a velocity buffer, and the blur length is velocity × shutter time / frame time, as in McGuire et al. 2012 (tile max velocity, neighbourhood gather). A 1/1000 s shutter freezes motion, and 1/30 s smears it.\n- **Vignetting** is the natural `cos⁴θ` falloff of the image plane plus a mild optical term, scaled by aperture (vignetting fades when stopped down). **Grain** is luminance-dependent and seeded per frame index so captures are deterministic, scaled by ISO.\n- **Grading** uses a 32³ 3D LUT texture generated in Rust (neutral by default, with \"daylight film\" and \"overcast\" presets), applied after tone mapping.\n- **On in the realistic look, with tasteful defaults** (f/8, 1/60 s, ISO 100, and the LUT neutral). Teaching demos can exaggerate them.\n\n## Implementation\n\n### 1. Camera parameters\n\n**File**: `crates/simbiguity-render/src/camera.rs`\n\n`PhysicalCamera { focal_length_mm, sensor_mm, f_number, shutter_s, iso, focus_m }`, with the field of view derived from focal length and sensor, and `circle_of_confusion(depth)`.\n\n### 2. DOF and motion blur passes\n\n**New files**: `site/js/shaders/dof.frag`, `site/js/shaders/motion_blur.frag`\n\nPass encoding in `crates/simbiguity-render/src/pipeline.rs`. The velocity buffer is shared with `crates/simbiguity-render/src/taa.rs`.\n\n### 3. Lens and sensor\n\n**File**: `site/js/shaders/composite.frag`\n\nVignetting, grain and LUT application, with parameters and the LUT generated in `crates/simbiguity-render/src/tonemap.rs`.\n\n### 4. Demo\n\n**File**: `site/demos/camera/demo.js`\n\nAperture, shutter and ISO dials on a scene with a spinning fan and objects at several depths, showing the same exposure from different combinations of the three.\n\n## Reused existing code\n\n- `ev100` and the tone curve in `crates/simbiguity-render/src/tonemap.rs`\n- `exposure` from `crates/simbiguity-render/src/brdf.rs`\n- the thin-lens formulas in `crates/simbiguity-optics/src/lens.rs` (mirrored in render, which may not depend on an engine; a test cross-checks both)\n- `TaaHistory` and the jitter in `crates/simbiguity-render/src/taa.rs`\n- the existing camera demo bridge in `crates/simbiguity-render-wasm/src/camera.rs`\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `coc_50mm_f2_focus_2m_object_4m` | 0.321 mm | ±1% | required | A = 25 mm: 25·(2/4)·(50/1950) |\n| `in_focus_plane_has_zero_coc` | 0 | 1e-12 | required | |\n| `fov_from_50mm_full_frame` | 39.6° | ±0.1° | required | horizontal 36 mm: 2·atan(18/50) |\n| `blur_length_scales_with_shutter` | 2.0 | ±1% | required | 1/30 s vs 1/60 s |\n| `cos4_vignette_at_20_degrees` | 0.780 | ±0.002 | required | cos⁴ 20° |\n| `grain_deterministic_per_frame` | 0 | 0 | required | identical frames for same index |\n| `dof_and_blur_cost_1080p` | ≤ 2.5 ms | — | advisory | |\n\n## Scenarios to Demonstrate\n\n- Portrait-style shot: f/1.8 with the background softly blurred, and f/16 with everything sharp\n- Spinning fan at 1/1000 s (frozen) and at 1/15 s (a disc)\n- Low-light room at ISO 3200: visible grain\n- Walking in the house with autofocus pulling to what you look at",
+  "description": "Extended the physical camera in simbiguity-render and the WebGL2 renderer so aperture, shutter speed, ISO, focus distance and a 32^3 3D grading LUT drive thin-lens depth of field, shutter-scaled per-pixel motion blur, natural cos^4 + optical vignetting, deterministic ISO-scaled film grain, colour grading, and continuous crosshair autofocus in the camera and house demos. Scope verdict: delivered 10 of 11 cycle deliverables (Camera parameters extracted to physical_camera.rs and re-exported from camera.rs, DoF/motion-blur/velocity passes, lens/sensor tonemap stage, camera & house demos with 7 new + 8 recaptured scenarios, and all 6 required physical acceptance-value tests); 1 advisory deliverable (plan-value-f260-dof-and-blur-cost-1080p <= 2.5 ms, decided by agent as not-delivered / verify-manually) verifies half-res pass dimensions and CPU command encoding cost (< 2.5 ms) in Rust but requires manual hardware GPU timing on a non-SwiftShader host.\n\nIndependent review: plan review (claude): 10 delivered, 1 partly, 0 missing — 19s, 151865 tokens\n  - `plan-1-f260-camera-parameters`: delivered (crates/simbiguity-render/src/physical_camera.rs:22)\n  - `plan-2-f260-dof-and-motion-blur-passes`: delivered (crates/simbiguity-render/src/pipeline.rs:889)\n  - `plan-3-f260-lens-and-sensor`: delivered (site/js/shaders/composite.frag:153)\n  - `plan-4-f260-demo`: delivered (site/demos/camera/demo.js:24)\n  - `plan-value-f260-coc-50mm-f2-focus-2m-object-4m`: delivered (crates/simbiguity-render/src/physical_camera.rs:194)\n  - `plan-value-f260-in-focus-plane-has-zero-coc`: delivered (crates/simbiguity-render/src/physical_camera.rs:213)\n  - `plan-value-f260-fov-from-50mm-full-frame`: delivered (crates/simbiguity-render/src/physical_camera.rs:229)\n  - `plan-value-f260-blur-length-scales-with-shutter`: delivered (crates/simbiguity-render/src/physical_camera.rs:243)\n  - `plan-value-f260-cos4-vignette-at-20-degrees`: delivered (crates/simbiguity-render/src/tonemap.rs:561)\n  - `plan-value-f260-grain-deterministic-per-frame`: delivered (crates/simbiguity-render/src/tonemap.rs:574)\n  - `plan-value-f260-dof-and-blur-cost-1080p`: partly (crates/simbiguity-render/src/pipeline.rs:1857) — The test times only the CPU work of encoding the commands, not the GPU cost of running the DOF and blur passes at 1080p.",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/a-camera-that-looks-like-footage-depth-of-field-motion-blur-vignetting-grain-and-grading-from-aperture-shutter-and-iso.md\t.codeyam/plans/completed/a-camera-that-looks-like-footage-depth-of-field-motion-blur-vignetting-grain-and-grading-from-aperture-shutter-and-iso.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/finalize-debt.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "README.md",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-house-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-render-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-render.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-house-wasm/src/house.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/camera.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/camera_scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/camera.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/commands.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/decode.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/frame.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/look.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/pipeline.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/shadow_pass.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/taa.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/tonemap.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/camera/controls.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/camera/controls.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/camera/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/camera/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/camera/readouts.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/camera/readouts.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/camera/state.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/camera/state.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/camera/unsupported.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/camera/unsupported.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/house/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/house/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/house/state.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/house/state.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/docs/browser-api.md",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/camera-bridge.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/camera-bridge.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/command-decode.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/command-decode.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/house.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/render.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/gl-bindings.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/gl-bindings.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/gl-ops.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/gl-ops.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/house-bridge.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/house-bridge.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/composite.frag",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/taa.frag",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgl2-executor.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgl2-executor.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/camera-daylight-colour-grade-3d-lut.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/camera-deep-focus-f-16.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/camera-frozen-fan-at-1-1000-s.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/camera-low-light-iso-3200-grain.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/camera-portrait-shallow-focus-f-1-8.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/camera-spinning-disc-motion-blur-at-1-15-s.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/coverage-plan/site-demos-camera-index-html.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/coverage-plan/site-demos-house-index-html.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/house-shallow-autofocus-walking.json",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/physical_camera.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/house/controls.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/house/controls.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/gl-pace.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/gl-pace.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/shaders/dof.frag",
+      "status": "added"
+    },
+    {
+      "path": "site/js/shaders/motion_blur.frag",
+      "status": "added"
+    },
+    {
+      "path": "site/js/shaders/velocity.frag",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 31,
+    "testCache": 55,
+    "dependencyGraph": 52
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Camera - Day Exposed for the Room",
+      "screenshotPath": "camera-day-exposed-for-the-room--desktop.png"
+    },
+    {
+      "name": "Camera - Day Exposed for the Window",
+      "screenshotPath": "camera-day-exposed-for-the-window--desktop.png"
+    },
+    {
+      "name": "Camera - Daylight Colour Grade (3D LUT)",
+      "screenshotPath": "camera-daylight-colour-grade-3d-lut--desktop.png"
+    },
+    {
+      "name": "Camera - Deep Focus (f/16)",
+      "screenshotPath": "camera-deep-focus-f-16--desktop.png"
+    },
+    {
+      "name": "Camera - Frozen Fan at 1/1000 s",
+      "screenshotPath": "camera-frozen-fan-at-1-1000-s--desktop.png"
+    },
+    {
+      "name": "Camera - Low-Light ISO 3200 Grain",
+      "screenshotPath": "camera-low-light-iso-3200-grain--desktop.png"
+    },
+    {
+      "name": "Camera - Night Room",
+      "screenshotPath": "camera-night-room--desktop.png"
+    },
+    {
+      "name": "Camera - No Float Render Targets",
+      "screenshotPath": "camera-no-float-render-targets--desktop.png"
+    },
+    {
+      "name": "Camera - Portrait Shallow Focus (f/1.8)",
+      "screenshotPath": "camera-portrait-shallow-focus-f-1-8--desktop.png"
+    },
+    {
+      "name": "Camera - Spinning Disc Motion Blur at 1/15 s",
+      "screenshotPath": "camera-spinning-disc-motion-blur-at-1-15-s--desktop.png"
+    },
+    {
+      "name": "House - Door to Room 3 Closed",
+      "screenshotPath": "house-door-to-room-3-closed--desktop.png"
+    },
+    {
+      "name": "House - Map View of the Culling",
+      "screenshotPath": "house-map-view-of-the-culling--desktop.png"
+    },
+    {
+      "name": "House - Shallow Autofocus Walking",
+      "screenshotPath": "house-shallow-autofocus-walking--desktop.png"
+    },
+    {
+      "name": "House - Standing in a Doorway",
+      "screenshotPath": "house-standing-in-a-doorway--desktop.png"
+    },
+    {
+      "name": "House - Walk Down the Row of Doorways",
+      "screenshotPath": "house-walk-down-the-row-of-doorways--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 1398,
+    "passed": 1390,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 8,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 1397,
+        "passed": 1390
+      }
+    ]
+  }
+}

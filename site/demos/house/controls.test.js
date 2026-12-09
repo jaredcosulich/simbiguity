@@ -1,0 +1,152 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+
+import { bindHouseControls, bindWalkLookInput, LOOK_DEG_PER_PX, syncHouseUi } from "./controls.js";
+import { FEATURE_DOOR, START } from "./state.js";
+
+function makeEl(dataset = {}) {
+  const listeners = new Map();
+  return {
+    dataset,
+    attrs: {},
+    textContent: "",
+    hidden: false,
+    tabIndex: -1,
+    focused: false,
+    captured: [],
+    setAttribute(k, v) { this.attrs[k] = v; },
+    addEventListener(type, fn) { listeners.set(type, fn); },
+    emit(type, ev = {}) { listeners.get(type)?.(ev); },
+    focus() { this.focused = true; },
+    setPointerCapture(id) { this.captured.push(id); },
+  };
+}
+
+function fakeHouseDoc() {
+  const els = {
+    "r-rooms": makeEl(), "r-objects": makeEl(), "r-portals": makeEl(),
+    "r-lights": makeEl(), "r-room": makeEl(), "r-here": makeEl(),
+    "r-lod": makeEl(), "r-ms": makeEl(), "r-scale": makeEl(), "r-focus": makeEl(),
+    crosshair: makeEl(), af: makeEl(), door: makeEl(), bob: makeEl(), reset: makeEl(),
+  };
+  const views = [makeEl({ view: "walk" }), makeEl({ view: "map" })];
+  return {
+    els,
+    views,
+    doc: {
+      getElementById: (id) => els[id] ?? null,
+      querySelectorAll: (q) => (q === "[data-view]" ? views : []),
+    },
+  };
+}
+
+describe("syncHouseUi", () => {
+  // Syncs readouts, scale, focus distance, crosshair visibility, and toggle button states.
+  it("writes readouts focus distance and aria-pressed states", () => {
+    const { doc, els, views } = fakeHouseDoc();
+    const view = {
+      readouts: () => ({
+        roomsDrawn: 3, rooms: 10, objectsDrawn: 40, objects: 200, portals: 2,
+        lightsInFrame: 3, lights: 10, room: 1, lightsHere: 2, doorsClosed: 1,
+        reducedDetail: 4, lodObjects: 30,
+      }),
+      focusM: () => 2.75,
+    };
+    const state = { at: { ...START }, map: false, closed: [FEATURE_DOOR], bob: true, af: true };
+    syncHouseUi(doc, view, state, [1.5], 0.85);
+    assert.equal(els["r-rooms"].textContent, "3 of 10");
+    assert.equal(els["r-scale"].textContent, "85 %");
+    assert.equal(els["r-focus"].textContent, "2.8 m (f/1.8)");
+    assert.equal(els.crosshair.hidden, false);
+    assert.equal(els.af.attrs["aria-pressed"], "true");
+    assert.equal(els.door.textContent, "Open the door to room 3");
+    assert.equal(els.door.attrs["aria-pressed"], "true");
+    assert.equal(els.bob.attrs["aria-pressed"], "true");
+    assert.deepEqual(views.map((v) => v.attrs["aria-pressed"]), ["true", "false"]);
+  });
+
+  // Hides the crosshair in map mode or when shallow autofocus is off.
+  it("hides crosshair in map view or without autofocus", () => {
+    const { doc, els } = fakeHouseDoc();
+    const view = {
+      readouts: () => ({
+        roomsDrawn: 1, rooms: 10, objectsDrawn: 10, objects: 200, portals: 0,
+        lightsInFrame: 1, lights: 10, room: 1, lightsHere: 1, doorsClosed: 0,
+        reducedDetail: 0, lodObjects: 30,
+      }),
+      focusM: () => Number.NaN,
+    };
+    syncHouseUi(doc, view, { at: { ...START }, map: true, closed: [], bob: false, af: true }, [], 1);
+    assert.equal(els.crosshair.hidden, true);
+    assert.equal(els["r-focus"].textContent, "–");
+  });
+});
+
+describe("bindHouseControls", () => {
+  // Routes button clicks to the corresponding callbacks.
+  it("dispatches door view bob af and reset callbacks", () => {
+    const { doc, els, views } = fakeHouseDoc();
+    const calls = [];
+    bindHouseControls(doc, {
+      onDoor: () => calls.push("door"),
+      onView: (map) => calls.push(["view", map]),
+      onBob: () => calls.push("bob"),
+      onAf: () => calls.push("af"),
+      onReset: () => calls.push("reset"),
+    });
+    els.door.emit("click");
+    views[0].emit("click");
+    views[1].emit("click");
+    els.bob.emit("click");
+    els.af.emit("click");
+    els.reset.emit("click");
+    assert.deepEqual(calls, ["door", ["view", false], ["view", true], "bob", "af", "reset"]);
+  });
+});
+
+describe("bindWalkLookInput", () => {
+  // Steps walk and look via keyboard frames and pointer drag, remembering pose when done.
+  it("walks on held keys and looks on pointer drag", () => {
+    const canvas = makeEl();
+    const events = [];
+    const view = {
+      look: (y, p) => events.push(["look", y, p]),
+      walk: (f, s) => events.push(["walk", f, s]),
+    };
+    const frames = [];
+    bindWalkLookInput(canvas, view, {
+      draw: () => events.push(["draw"]),
+      remember: () => events.push(["remember"]),
+      requestFrame: (cb) => frames.push(cb),
+    });
+    assert.equal(canvas.tabIndex, 0);
+
+    // Unrelated key is ignored.
+    let prevented = false;
+    canvas.emit("keydown", { code: "KeyQ", preventDefault: () => { prevented = true; } });
+    assert.equal(prevented, false);
+    assert.equal(frames.length, 0);
+
+    // Holding KeyW schedules an animation frame and walks, then releasing remembers pose.
+    canvas.emit("keydown", { code: "KeyW", preventDefault: () => { prevented = true; } });
+    assert.equal(prevented, true);
+    assert.equal(frames.length, 1);
+    frames.shift()(100);
+    assert.ok(events.some(([k]) => k === "walk"));
+    assert.ok(events.some(([k]) => k === "draw"));
+    canvas.emit("keyup", { code: "KeyW" });
+    frames.shift()(116);
+    assert.equal(events.at(-1)[0], "remember");
+
+    // Pointer drag turns the camera and remembers on pointerup.
+    events.length = 0;
+    canvas.emit("pointerdown", { clientX: 100, clientY: 50, pointerId: 3 });
+    assert.equal(canvas.focused, true);
+    assert.deepEqual(canvas.captured, [3]);
+    canvas.emit("pointermove", { clientX: 120, clientY: 40 });
+    assert.deepEqual(events[0], ["look", -20 * LOOK_DEG_PER_PX, 10 * LOOK_DEG_PER_PX]);
+    assert.deepEqual(events[1], ["draw"]);
+    canvas.emit("pointerup");
+    assert.deepEqual(events[2], ["remember"]);
+  });
+});

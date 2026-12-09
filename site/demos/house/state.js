@@ -40,13 +40,19 @@ export function stateFromHash(hash) {
     .filter((s) => s !== "")
     .map(Number)
     .filter((n) => Number.isInteger(n) && n >= 0 && n < 64);
-  return { at, map: p.has("map"), closed: [...new Set(closed)].sort((a, b) => a - b), bob: p.has("bob") };
+  return {
+    at,
+    map: p.has("map"),
+    closed: [...new Set(closed)].sort((a, b) => a - b),
+    bob: p.has("bob"),
+    af: p.has("af"),
+  };
 }
 
 const round = (n) => Math.round(n * 100) / 100;
 
 /** The hash for `state` (defaults left out). */
-export function hashFromState({ at = START, map = false, closed = [], bob = false }) {
+export function hashFromState({ at = START, map = false, closed = [], bob = false, af = false }) {
   const p = [];
   if (at.x !== START.x || at.z !== START.z || at.yaw !== START.yaw || at.pitch !== START.pitch) {
     p.push(`at=${[at.x, at.z, at.yaw, at.pitch].map(round).join(",")}`);
@@ -54,6 +60,7 @@ export function hashFromState({ at = START, map = false, closed = [], bob = fals
   if (map) p.push("map");
   if (closed.length) p.push(`closed=${closed.join(",")}`);
   if (bob) p.push("bob");
+  if (af) p.push("af");
   return p.length ? `#${p.join("&")}` : "";
 }
 
@@ -149,4 +156,15 @@ export function readoutTexts(r, samples) {
     "r-lod": `${r.reducedDetail} of ${r.lodObjects}`,
     "r-ms": frameTimeText(samples),
   };
+}
+
+/**
+ * Formats the autofocus distance readout (`"3.4 m (f/1.8)"` or `"–"` when
+ * unavailable). Pure.
+ * @param {number} focusM
+ * @param {boolean} shallowAf
+ * @returns {string}
+ */
+export function focusReadoutText(focusM, shallowAf) {
+  return Number.isFinite(focusM) ? `${focusM.toFixed(1)} m (${shallowAf ? "f/1.8" : "f/8"})` : "–";
 }

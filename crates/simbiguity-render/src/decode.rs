@@ -380,6 +380,20 @@ fn decode_one(op: u32, p: &[u32], at: usize) -> Result<Command, DecodeError> {
                 texels: p[2..].iter().map(|w| f32::from_bits(*w)).collect(),
             }
         }
+        35 => {
+            let length = DecodeError::BadLength { op, at };
+            let texels = p.len().checked_sub(1).ok_or(length)?;
+            let size = p[0];
+            let s = size as usize;
+            let expected = s.checked_mul(s).and_then(|n| n.checked_mul(s));
+            if size == 0 || expected != Some(texels) {
+                return Err(length);
+            }
+            Command::UploadGradingLut {
+                size,
+                texels: p[1..].to_vec(),
+            }
+        }
         _ => return Err(DecodeError::UnknownOp { op, at }),
     })
 }
@@ -412,6 +426,9 @@ fn program(v: u32) -> Option<Program> {
         23 => Program::Impostor,
         24 => Program::Grass,
         25 => Program::Ocean,
+        26 => Program::Dof,
+        27 => Program::MotionBlur,
+        28 => Program::Velocity,
         _ => return None,
     })
 }
@@ -494,6 +511,10 @@ fn uniform(v: u32) -> Option<Uniform> {
         SkyIblParams,
         LightLutParams,
         ContactShadow,
+        CameraDof,
+        CameraMotion,
+        CameraLens,
+        CameraGrade,
     ]
     .get(v as usize)
     .copied()
@@ -667,6 +688,19 @@ mod tests {
                 width: 2,
                 height: 2,
                 texels: vec![0xFF00_8080, 0xFF20_9080, 0xFF40_A080, 0xFF60_B080],
+            },
+            Command::SetProgram(Program::Dof),
+            Command::FullscreenPass(Program::Dof),
+            Command::SetProgram(Program::MotionBlur),
+            Command::FullscreenPass(Program::MotionBlur),
+            Command::SetProgram(Program::Velocity),
+            Command::SetUniformVec4(Uniform::CameraDof, [2.0, 12.0, 1.0, 0.1]),
+            Command::SetUniformVec4(Uniform::CameraMotion, [1.0, 28.0, 0.0, 20.0]),
+            Command::SetUniformVec4(Uniform::CameraLens, [0.5, 0.2, 0.05, 0.0]),
+            Command::SetUniformVec4(Uniform::CameraGrade, [0.001, 1.0, 1.6, 0.0]),
+            Command::UploadGradingLut {
+                size: 2,
+                texels: vec![1, 2, 3, 4, 5, 6, 7, 8],
             },
         ]
     }
@@ -857,6 +891,18 @@ mod tests {
         );
         assert_eq!(
             CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 26]),
+            Ok(alloc::vec![Command::SetProgram(Program::Dof)])
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 27]),
+            Ok(alloc::vec![Command::SetProgram(Program::MotionBlur)])
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 28]),
+            Ok(alloc::vec![Command::SetProgram(Program::Velocity)])
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 29]),
             bad
         );
         assert_eq!(
@@ -1066,8 +1112,12 @@ mod tests {
         assert_eq!(uniform(72), Some(Uniform::SkyIblParams));
         assert_eq!(uniform(73), Some(Uniform::LightLutParams));
         assert_eq!(uniform(74), Some(Uniform::ContactShadow));
-        assert_eq!(uniform(75), None);
-        assert_eq!(Uniform::COUNT, 75);
+        assert_eq!(uniform(75), Some(Uniform::CameraDof));
+        assert_eq!(uniform(76), Some(Uniform::CameraMotion));
+        assert_eq!(uniform(77), Some(Uniform::CameraLens));
+        assert_eq!(uniform(78), Some(Uniform::CameraGrade));
+        assert_eq!(uniform(79), None);
+        assert_eq!(Uniform::COUNT, 79);
     }
 
     /// BindFresnelLut (opcode 27) carries one texture id word and rejects
@@ -1308,6 +1358,15 @@ mod tests {
         assert_eq!(
             CommandBuffer::decode(&[MAGIC, VERSION, header(32, 5), 2, 2, 1, 2, 3]),
             Err(DecodeError::BadLength { op: 32, at: 2 })
+        );
+        // Op 35: needs 1 + size^3 words.
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, header(35, 0)]),
+            Err(DecodeError::BadLength { op: 35, at: 2 })
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, header(35, 5), 2, 1, 2, 3, 4]),
+            Err(DecodeError::BadLength { op: 35, at: 2 })
         );
     }
 

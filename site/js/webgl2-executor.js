@@ -19,11 +19,12 @@ import {
 } from "./command-decode.js";
 import {
   CLOUD_SHADOW_UNIT, FRESNEL_LUT_UNIT, HEIGHT_UNIT, LUT_UNIT, NEUTRAL, PROBE_UNIT, PROJECTOR_UNIT,
-  attachCubeFace, bindCloudShadowTarget, bindGrassBendAtlas, bindLightLutAtlas, bindOneProgramSamplers,
-  bindPassTexture, bindProgramSamplers, bindShadowTarget, bindSkyIblAtlas, bindTerrainAtlas,
-  bindTexturesSlot, bindUploadedMesh, bindUploadedTexture, bindUploadedVolume, clearBoundTarget,
-  drawFullscreenPass, resetFrameTextures, setLightsUniform, updateUploadedMesh, uploadGrassBendAtlas,
-  uploadLightLutAtlas, uploadProbesAtlas, uploadSkyIblAtlas, uploadTerrainAtlas, upsertVolume,
+  attachCubeFace, bindCloudShadowTarget, bindGradingLutAtlas, bindGrassBendAtlas, bindLightLutAtlas,
+  bindOneProgramSamplers, bindPassTexture, bindProgramSamplers, bindShadowTarget, bindSkyIblAtlas,
+  bindTerrainAtlas, bindTexturesSlot, bindUploadedMesh, bindUploadedTexture, bindUploadedVolume,
+  clearBoundTarget, drawFullscreenPass, resetFrameTextures, setLightsUniform, updateUploadedMesh,
+  uploadGradingLutAtlas, uploadGrassBendAtlas, uploadLightLutAtlas, uploadProbesAtlas, uploadSkyIblAtlas,
+  uploadTerrainAtlas, upsertVolume,
 } from "./gl-bindings.js";
 import {
   createMesh, createTexture, drawInstanced, drawInstancedTransforms, setBlend, setCull, setDepth,
@@ -32,13 +33,14 @@ import {
 import {
   HdrUnsupportedError, createTarget, deleteTarget, linkProgram, uploadProbeTexture,
 } from "./gl-setup.js";
+import { flushAndAwaitFence, isPaceFlushTarget } from "./gl-pace.js";
 import { GpuTimer } from "./frame-pacer.js";
 
 export {
   CommandBufferError, INSTANCE_TRANSFORM_STRIDE, LIGHT_STRIDE, MAGIC, MAX_LIGHTS, NO_TEXTURE, SCREEN, UNIFORMS, VERSION, decodeCommands,
 } from "./command-decode.js";
 export {
-  CLOUD_SHADOW_UNIT, FRESNEL_LUT_UNIT, GRASS_BEND_UNIT, HEIGHT_UNIT, LUT_UNIT, PASS_SLOTS, PASS_UNITS, PROBE_UNIT, PROJECTOR_UNIT, SHADOW_CUBE_SLOTS, SHADOW_CUBE_UNIT,
+  CLOUD_SHADOW_UNIT, FRESNEL_LUT_UNIT, GRADING_LUT_UNIT, GRASS_BEND_UNIT, HEIGHT_UNIT, LUT_UNIT, PASS_SLOTS, PASS_UNITS, PROBE_UNIT, PROJECTOR_UNIT, SHADOW_CUBE_SLOTS, SHADOW_CUBE_UNIT,
   SHADOW_SLOTS, SHADOW_UNIT, SKY_IBL_UNIT, TERRAIN_HEIGHT_UNIT, TEXTURE_SLOTS, VOLUME_UNIT,
 } from "./gl-bindings.js";
 export { HdrUnsupportedError } from "./gl-setup.js";
@@ -74,6 +76,9 @@ export const PROGRAMS = Object.freeze([
   ["impostor.vert", "impostor.frag"],
   ["grass.vert", "grass.frag"],
   ["ocean.vert", "pbr.frag"],
+  ["fullscreen.vert", "dof.frag"],
+  ["fullscreen.vert", "motion_blur.frag"],
+  ["mesh.vert", "velocity.frag"],
 ]);
 
 /**
@@ -106,7 +111,7 @@ export class WebGL2Executor {
     const sources = Object.fromEntries(await Promise.all(names.map(async (n) => [n, await fetchText(n)])));
     // Pre-compile the shared core PBR + HDR/GI programs one per event-loop
     // turn so software WebGL2 backends never block the main thread, and compile
-    // specialized scene programs (terrain, ocean, clouds, SSS, etc.) lazily.
+    // specialized scene programs (terrain, ocean, clouds, SSS, camera passes) lazily.
     const yieldTask = () => new Promise((r) => setTimeout(r, 0));
     const programs = new Array(PROGRAMS.length).fill(null);
     for (const id of [4, 5, 6, 7, 8, 9, 14, 15]) {
@@ -123,7 +128,9 @@ export class WebGL2Executor {
   constructor(gl, sources, options = {}) {
     this.gl = gl;
     this.sources = sources;
-    this.programs = options.programs ?? PROGRAMS.map(([vs, fs]) => linkProgram(gl, sources[vs], sources[fs], `${vs}+${fs}`));
+    this.programs = options.lazyPrograms
+      ? new Array(PROGRAMS.length).fill(null)
+      : (options.programs ?? PROGRAMS.map(([vs, fs]) => linkProgram(gl, sources[vs], sources[fs], `${vs}+${fs}`)));
     this.meshes = new Map();
     this.textures = new Map();
     this.volumes = new Map();
@@ -132,6 +139,7 @@ export class WebGL2Executor {
     this.grassBend = null;
     this.skyIbl = null;
     this.lightLut = null;
+    this.gradingLut = null;
     this.instanceBuffer = gl.createBuffer();
     this.current = null;
     this.currentId = -1;
@@ -187,9 +195,16 @@ export class WebGL2Executor {
 
   /** Replays one frame. */
   execute(words) {
+    this.#paceToken += 1;
     const gl = this.gl;
     const cmds = decodeCommands(words);
     this.gpuTimer.begin();
+
+    // Pre-allocate all render targets before issuing any draws so
+    // checkFramebufferStatus never stalls the main thread flushing earlier passes.
+    for (const c of cmds) {
+      if (c.op === "target") this.#ensureTarget(c);
+    }
 
     // Every frame starts on the screen with nothing bound for a pass to
     // read, so no target can be both drawn into and sampled.
@@ -198,63 +213,109 @@ export class WebGL2Executor {
     gl.depthMask(true);
     setCull(gl, 0);
 
+    for (const c of cmds) this.#execCommand(c);
+    gl.bindVertexArray(null);
+    this.#bindTarget(null);
+    this.gpuTimer.end();
+  }
+
+  /**
+   * Replays one frame while yielding to the browser event loop between
+   * offscreen render passes (via non-blocking `fenceSync` polling). Every
+   * offscreen pass completes before the final screen pass draws to the default
+   * framebuffer, preventing software WebGL2 compositors (SwiftShader) from
+   * stalling the main thread during `ReadPixels`.
+   * @returns {Promise<boolean>} `true` if completed, `false` if superseded.
+   */
+  async executePaced(words) {
+    const token = ++this.#paceToken;
+    const gl = this.gl;
+    const cmds = decodeCommands(words);
+    this.gpuTimer.begin();
+
     for (const c of cmds) {
-      switch (c.op) {
-        case "clear": clearBoundTarget(gl, this.bound, c.rgba); break;
-        case "viewport": gl.viewport(0, 0, c.width, c.height); break;
-        case "program":
-          if (c.id < 0 || c.id >= PROGRAMS.length) throw new CommandBufferError(`unknown program ${c.id}`);
-          if (!this.programs[c.id]) {
-            const [vs, fs] = PROGRAMS[c.id];
-            const entry = linkProgram(gl, this.sources[vs], this.sources[fs], `${vs}+${fs}`);
-            bindOneProgramSamplers(gl, entry.prog);
-            this.programs[c.id] = entry;
-          }
-          this.current = this.programs[c.id];
-          this.currentId = c.id;
-          gl.useProgram(this.current.prog);
-          if (c.id === 21 && this.terrain) bindTerrainAtlas(gl, this.terrain);
-          if (c.id === 24 && this.grassBend) bindGrassBendAtlas(gl, this.grassBend);
-          if (c.id === 15 && this.skyIbl) bindSkyIblAtlas(gl, this.skyIbl);
-          if ((c.id === 4 || c.id === 21 || c.id === 22 || c.id === 24 || c.id === 25) && this.lightLut) {
-            bindLightLutAtlas(gl, this.lightLut);
-          }
-          break;
-        case "mat4": gl.uniformMatrix4fv(this.#loc(c.slot), false, c.value); break;
-        case "vec4": gl.uniform4fv(this.#loc(c.slot), c.value); break;
-        case "f32": gl.uniform1f(this.#loc(c.slot), c.value); break;
-        case "lights": setLightsUniform(gl, this.current, c.count, c.value); break;
-        case "mesh": bindUploadedMesh(gl, this.meshes, c.id); break;
-        case "updateMesh": updateUploadedMesh(gl, this.meshes, c.id, c.vertices); break;
-        case "textures": bindTexturesSlot(gl, this.textures, this.neutral, c.ids); break;
-        case "draw": gl.drawElements(gl.TRIANGLES, c.count, gl.UNSIGNED_INT, c.first * 4); break;
-        case "instanced": drawInstanced(gl, this.instanceBuffer, c); break;
-        case "instancedXform": drawInstancedTransforms(gl, this.instanceBuffer, c); break;
-        case "terrain": this.terrain = uploadTerrainAtlas(gl, this.terrain, c); break;
-        case "grass": this.grassBend = uploadGrassBendAtlas(gl, this.grassBend, c); break;
-        case "skyIbl": this.skyIbl = uploadSkyIblAtlas(gl, this.skyIbl, c); break;
-        case "lightLut": this.lightLut = uploadLightLutAtlas(gl, this.lightLut, c); break;
-        case "blend": setBlend(gl, c.mode); break;
-        case "depth": setDepth(gl, c.test, c.write); break;
-        case "cull": setCull(gl, c.mode); break;
-        case "target": this.#ensureTarget(c); break;
-        case "bindTarget": this.#bindTarget(c.id === null ? null : this.#target(c.id)); break;
-        case "bindTexture": bindPassTexture(gl, this.#target(c.target), c.unit, c.attachment, c.target); break;
-        case "cubeFace": this.bound = attachCubeFace(gl, this.#target(c.target), c.target, c.face); break;
-        case "shadow": bindShadowTarget(gl, this.#target(c.target), c.slot, c.target); break;
-        case "volume": bindUploadedVolume(gl, this.volumes, c.id); break;
-        case "projector": bindUploadedTexture(gl, this.textures, c.id, PROJECTOR_UNIT); break;
-        case "probes": this.probes = uploadProbesAtlas(gl, this.probes, c); break;
-        case "lut": bindUploadedTexture(gl, this.textures, c.id, LUT_UNIT); break;
-        case "fresnelLut": bindUploadedTexture(gl, this.textures, c.id, FRESNEL_LUT_UNIT); break;
-        case "heightMap": bindUploadedTexture(gl, this.textures, c.id, HEIGHT_UNIT); break;
-        case "cloudShadow": bindCloudShadowTarget(gl, this.#target(c.target), c.target); break;
-        case "pass": drawFullscreenPass(gl, PASS_PROGRAMS, this.currentId, c.id); break;
+      if (c.op === "target") this.#ensureTarget(c);
+    }
+
+    this.#bindTarget(null);
+    resetFrameTextures(gl, this.neutral[0]);
+    gl.depthMask(true);
+    setCull(gl, 0);
+
+    let drawsSinceFlush = 0;
+    for (const c of cmds) {
+      if (drawsSinceFlush > 0 && this.bound !== null && c.op === "bindTarget") {
+        if (c.id === null) {
+          drawsSinceFlush = 0;
+          await flushAndAwaitFence(gl);
+          if (this.#paceToken !== token) return false;
+        } else if (isPaceFlushTarget(c.id)) {
+          drawsSinceFlush = 0;
+          if (typeof gl.flush === "function") gl.flush();
+        }
+      }
+      this.#execCommand(c);
+      if (c.op === "draw" || c.op === "instanced" || c.op === "instancedXform" || c.op === "pass") {
+        drawsSinceFlush += 1;
       }
     }
     gl.bindVertexArray(null);
     this.#bindTarget(null);
     this.gpuTimer.end();
+    return true;
+  }
+
+  #paceToken = 0;
+
+  #execCommand(c) {
+    const gl = this.gl;
+    switch (c.op) {
+      case "clear": clearBoundTarget(gl, this.bound, c.rgba); break;
+      case "viewport": gl.viewport(0, 0, c.width, c.height); break;
+      case "program":
+        this.current = this.#program(c.id);
+        this.currentId = c.id;
+        gl.useProgram(this.current.prog);
+        if (c.id === 7 && this.gradingLut) bindGradingLutAtlas(gl, this.gradingLut);
+        if (c.id === 21 && this.terrain) bindTerrainAtlas(gl, this.terrain);
+        if (c.id === 24 && this.grassBend) bindGrassBendAtlas(gl, this.grassBend);
+        if (c.id === 15 && this.skyIbl) bindSkyIblAtlas(gl, this.skyIbl);
+        if ((c.id === 4 || c.id === 21 || c.id === 22 || c.id === 24 || c.id === 25) && this.lightLut) {
+          bindLightLutAtlas(gl, this.lightLut);
+        }
+        break;
+      case "mat4": gl.uniformMatrix4fv(this.#loc(c.slot), false, c.value); break;
+      case "vec4": gl.uniform4fv(this.#loc(c.slot), c.value); break;
+      case "f32": gl.uniform1f(this.#loc(c.slot), c.value); break;
+      case "lights": setLightsUniform(gl, this.current, c.count, c.value); break;
+      case "mesh": bindUploadedMesh(gl, this.meshes, c.id); break;
+      case "updateMesh": updateUploadedMesh(gl, this.meshes, c.id, c.vertices); break;
+      case "textures": bindTexturesSlot(gl, this.textures, this.neutral, c.ids); break;
+      case "draw": gl.drawElements(gl.TRIANGLES, c.count, gl.UNSIGNED_INT, c.first * 4); break;
+      case "instanced": drawInstanced(gl, this.instanceBuffer, c); break;
+      case "instancedXform": drawInstancedTransforms(gl, this.instanceBuffer, c); break;
+      case "terrain": this.terrain = uploadTerrainAtlas(gl, this.terrain, c); break;
+      case "grass": this.grassBend = uploadGrassBendAtlas(gl, this.grassBend, c); break;
+      case "skyIbl": this.skyIbl = uploadSkyIblAtlas(gl, this.skyIbl, c); break;
+      case "lightLut": this.lightLut = uploadLightLutAtlas(gl, this.lightLut, c); break;
+      case "gradingLut": this.gradingLut = uploadGradingLutAtlas(gl, this.gradingLut, c); break;
+      case "blend": setBlend(gl, c.mode); break;
+      case "depth": setDepth(gl, c.test, c.write); break;
+      case "cull": setCull(gl, c.mode); break;
+      case "target": this.#ensureTarget(c); break;
+      case "bindTarget": this.#bindTarget(c.id === null ? null : this.#target(c.id)); break;
+      case "bindTexture": bindPassTexture(gl, this.#target(c.target), c.unit, c.attachment, c.target); break;
+      case "cubeFace": this.bound = attachCubeFace(gl, this.#target(c.target), c.target, c.face); break;
+      case "shadow": bindShadowTarget(gl, this.#target(c.target), c.slot, c.target); break;
+      case "volume": bindUploadedVolume(gl, this.volumes, c.id); break;
+      case "projector": bindUploadedTexture(gl, this.textures, c.id, PROJECTOR_UNIT); break;
+      case "probes": this.probes = uploadProbesAtlas(gl, this.probes, c); break;
+      case "lut": bindUploadedTexture(gl, this.textures, c.id, LUT_UNIT); break;
+      case "fresnelLut": bindUploadedTexture(gl, this.textures, c.id, FRESNEL_LUT_UNIT); break;
+      case "heightMap": bindUploadedTexture(gl, this.textures, c.id, HEIGHT_UNIT); break;
+      case "cloudShadow": bindCloudShadowTarget(gl, this.#target(c.target), c.target); break;
+      case "pass": drawFullscreenPass(gl, PASS_PROGRAMS, this.currentId, c.id); break;
+    }
   }
 
   /** Allocates target `c.id`, or reallocates it if its size or format changed. */
@@ -275,6 +336,18 @@ export class WebGL2Executor {
   #bindTarget(t) {
     this.bound = t;
     this.gl.bindFramebuffer(this.gl.FRAMEBUFFER, t ? t.fbo : null);
+  }
+
+  #program(id) {
+    if (id < 0 || id >= PROGRAMS.length) throw new CommandBufferError(`unknown program ${id}`);
+    let entry = this.programs[id];
+    if (!entry) {
+      const [vs, fs] = PROGRAMS[id];
+      entry = linkProgram(this.gl, this.sources[vs], this.sources[fs], `${vs}+${fs}`);
+      bindOneProgramSamplers(this.gl, entry.prog);
+      this.programs[id] = entry;
+    }
+    return entry;
   }
 
   #loc(slot) {

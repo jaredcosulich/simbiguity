@@ -25,11 +25,14 @@ use crate::commands::{
 use crate::cull::Frustum;
 use crate::media::{Froxels, ATMOS_UNIFORM_COUNT};
 use crate::pick::Aabb;
-use crate::pipeline::{HdrPipeline, Tone};
+use crate::pipeline::{HdrPipeline, Tone, DEPTH_ATTACHMENT, SCENE_TARGET};
 use crate::portals::Visibility;
 use crate::scene::{Material, MeshId, Node, NodeId, Scene, Shading, MAX_LIGHTS, NO_TEXTURE};
 use crate::shadow_pass::Shadows;
 use crate::taa::TaaHistory;
+use crate::tonemap::{
+    generate_grading_lut, grain_strength, optical_vignette_k, GradingPreset, GRADING_LUT_SIZE,
+};
 
 pub(crate) mod gi;
 
@@ -84,6 +87,13 @@ pub struct FrameBuf {
     pub light_lut_sent: Option<(u64, usize)>,
     /// Lazily generated LTC lookup tables reused across frames.
     pub ltc_tables: Option<crate::ltc::LtcTables>,
+    /// Previous frame's unjittered camera-relative world → clip matrix, used
+    /// for motion-blur velocity reprojection even when TAA is disabled. Kept
+    /// across frames.
+    pub prev_view_proj: Option<Mat4>,
+    /// The [`GradingPreset`] 32³ 3D LUT last uploaded to the GPU, so the LUT
+    /// crosses only when the grading preset changes. Kept across frames.
+    pub grading_sent: Option<GradingPreset>,
 }
 
 impl FrameBuf {
@@ -157,6 +167,8 @@ fn encode(
     } else {
         camera_vp * Mat4::translation(origin)
     };
+    let prev_rel_vp = buf.prev_view_proj;
+    buf.prev_view_proj = Some(rel_camera_vp);
     let taa = if scene.post.taa {
         Some(buf.taa.begin_scaled(&rel_camera_vp, rw, rh, w, h))
     } else {
@@ -253,7 +265,8 @@ fn encode(
         || rh != h)
         .then_some(pipeline);
     let drawn_vp = taa.as_ref().map_or(&rel_camera_vp, |t| &t.view_proj);
-    let inv_view_proj = drawn_vp.inverse().map(|m| mat(&m));
+    let inv_view_proj_f64 = drawn_vp.inverse();
+    let inv_view_proj = inv_view_proj_f64.map(|m| mat(&m));
     // Screen-space indirect light, like the air, needs real units.
     let gi = scene.post.tone == Tone::Filmic
         && scene.screen_gi.active()
@@ -567,6 +580,153 @@ fn encode(
                 }
                 source = p.air_apply_pass(source, enc.out);
             }
+            let cam = scene.post.camera;
+            let cam_active = cam.enabled && scene.post.tone == Tone::Filmic;
+            let depth_proj = if let Some(inv_f64) = inv_view_proj_f64 {
+                let near = (inv_f64.transform_point(Vec3::new(0.0, 0.0, -1.0)) - rel_eye)
+                    .length()
+                    .max(1e-4);
+                let far = (inv_f64.transform_point(Vec3::new(0.0, 0.0, 1.0)) - rel_eye)
+                    .length()
+                    .max(near + 1e-3);
+                let nf = 1.0 / (near - far);
+                [((far + near) * nf) as f32, (2.0 * far * near * nf) as f32]
+            } else {
+                [-1.001, -0.2001]
+            };
+            let has_moving_nodes = buf
+                .opaque
+                .iter()
+                .any(|&i| scene.nodes[i].prev_transform.is_some());
+            let camera_moved = prev_rel_vp.is_some_and(|prev| prev != rel_camera_vp);
+            let shutter_scale = cam.lens.motion_blur_scale(cam.frame_dt_s) as f32;
+            let run_motion = cam_active
+                && cam.motion_blur
+                && shutter_scale > 1e-4
+                && (has_moving_nodes || camera_moved);
+            let build_velocity = run_motion || (taa.is_some() && has_moving_nodes);
+            if build_velocity {
+                let base_reproject = if let Some(t) = &taa {
+                    mat(&t.reproject)
+                } else if let (Some(prev), Some(inv_f64)) = (prev_rel_vp, inv_view_proj_f64) {
+                    mat(&(prev * inv_f64))
+                } else {
+                    mat(&Mat4::IDENTITY)
+                };
+                p.velocity_base_pass(base_reproject, depth_proj, enc.out);
+                if has_moving_nodes {
+                    let prev_vp = prev_rel_vp.unwrap_or(rel_camera_vp);
+                    enc.out.push(&Command::SetProgram(Program::Velocity));
+                    enc.out
+                        .push(&Command::SetUniformMat4(Uniform::ViewProj, view_proj));
+                    enc.out.push(&Command::SetUniformVec4(
+                        Uniform::CameraDof,
+                        [0.0, 0.0, depth_proj[0], depth_proj[1]],
+                    ));
+                    enc.out.push(&Command::SetUniformVec4(
+                        Uniform::Pass,
+                        [0.0, 0.0, 1.0 / rw as f32, 1.0 / rh as f32],
+                    ));
+                    enc.out.push(&Command::BindTexture {
+                        unit: 2,
+                        target: SCENE_TARGET,
+                        attachment: DEPTH_ATTACHMENT,
+                    });
+                    for &i in &buf.opaque {
+                        let n = &scene.nodes[i];
+                        let Some(prev_m) = n.prev_transform else {
+                            continue;
+                        };
+                        let rel_curr = if origin == Vec3::ZERO {
+                            n.transform
+                        } else {
+                            Mat4::translation(-origin) * n.transform
+                        };
+                        let rel_prev = if origin == Vec3::ZERO {
+                            prev_m
+                        } else {
+                            Mat4::translation(-origin) * prev_m
+                        };
+                        let Some(inv_curr) = rel_curr.inverse() else {
+                            continue;
+                        };
+                        let node_reproject = prev_vp * rel_prev * inv_curr;
+                        let mesh = enc.lod_mesh(NodeId(i));
+                        let count = scene.meshes[mesh.0 as usize].indices.len() as u32;
+                        enc.out
+                            .push(&Command::SetUniformMat4(Uniform::Model, mat(&rel_curr)));
+                        enc.out.push(&Command::SetUniformMat4(
+                            Uniform::Reproject,
+                            mat(&node_reproject),
+                        ));
+                        enc.out.push(&Command::SetUniformVec4(
+                            Uniform::CameraMotion,
+                            [0.0, 0.0, n.velocity_scale, 0.0],
+                        ));
+                        enc.out.push(&Command::BindMesh(mesh.0));
+                        enc.out.push(&Command::DrawIndexed { count, first: 0 });
+                    }
+                }
+                enc.program = None;
+            }
+            if run_motion {
+                source =
+                    p.motion_blur_passes(source, shutter_scale, 48.0, cam.frame_index, enc.out);
+                enc.program = None;
+            }
+            if cam_active && cam.dof {
+                let coc_scale_px = cam.lens.coc_scale_px(f64::from(rw)) as f32;
+                if coc_scale_px.abs() > 0.05 {
+                    let dof_u = [
+                        coc_scale_px,
+                        cam.lens.focus_m as f32,
+                        depth_proj[0],
+                        depth_proj[1],
+                    ];
+                    source = p.dof_passes(source, dof_u, enc.out);
+                    enc.program = None;
+                }
+            }
+            if cam_active
+                && cam.grading != GradingPreset::Neutral
+                && buf.grading_sent != Some(cam.grading)
+            {
+                let lut = generate_grading_lut(cam.grading);
+                enc.out.push_upload_grading_lut(GRADING_LUT_SIZE, &lut);
+                buf.grading_sent = Some(cam.grading);
+            }
+            let aspect = f64::from(w) / f64::from(h);
+            let camera_lens = if cam_active && cam.vignette {
+                let f = cam.lens.focal_length_mm.max(1e-6);
+                [
+                    (cam.lens.sensor_mm / f) as f32,
+                    ((cam.lens.sensor_mm / aspect) / f) as f32,
+                    optical_vignette_k(cam.lens.f_number) as f32,
+                    cam.chromatic_aberration,
+                ]
+            } else if cam_active {
+                [0.0, 0.0, 0.0, cam.chromatic_aberration]
+            } else {
+                [0.0; 4]
+            };
+            let camera_grade = if cam_active {
+                [
+                    if cam.grading != GradingPreset::Neutral {
+                        1.0
+                    } else {
+                        0.0
+                    },
+                    if cam.grain {
+                        grain_strength(cam.lens.iso) as f32
+                    } else {
+                        0.0
+                    },
+                    cam.frame_index as f32,
+                    0.0,
+                ]
+            } else {
+                [0.0; 4]
+            };
             // Night vision sits between exposure and the tone curve: it
             // needs the exposure (to get back to cd/m²) and how many
             // pixels make a degree (to size the acuity blur).
@@ -574,7 +734,17 @@ fn encode(
                 scene.ev100,
                 crate::vision::pixels_per_degree(f64::from(h), camera.fov_y()),
             );
-            p.finish_seen(&scene.post, taa.as_ref(), bloom, source, seen, enc.out)
+            p.finish_camera(
+                &scene.post,
+                taa.as_ref(),
+                bloom,
+                source,
+                seen,
+                camera_lens,
+                camera_grade,
+                build_velocity,
+                enc.out,
+            )
         }
         None => enc.out.push(&Command::SetDepth {
             test: true,
@@ -2555,5 +2725,47 @@ mod tests {
                 .any(|c| matches!(c, Command::DrawInstanced { offsets, .. } if offsets.len() == 1)),
             "glow instance should draw after SetBlend(Additive)"
         );
+    }
+
+    /// Physical camera post-processing uploads the 32³ grading LUT on preset
+    /// change, renders moving nodes through `Program::Velocity`, runs
+    /// `Program::MotionBlur` and `Program::Dof`, and sends `CameraLens` /
+    /// `CameraGrade` to the tone-map pass.
+    #[test]
+    fn physical_camera_post_emits_velocity_motion_blur_dof_and_cached_grading_lut() {
+        let mut s = pbr_scene(1);
+        s.post = crate::Post::filmic();
+        s.post.camera = crate::CameraPost::realistic();
+        s.post.camera.lens.f_number = 1.8;
+        s.post.camera.grading = crate::GradingPreset::DaylightFilm;
+        s.nodes[0].prev_transform = Some(Mat4::translation(Vec3::new(0.2, 0.0, 0.0)));
+        let mut buf = FrameBuf::new();
+        let mut out = CommandBuffer::new();
+        let cam = OrbitCamera::default();
+        encode_frame(&s, &cam, 640, 400, &mut buf, &mut out);
+        let cs1 = CommandBuffer::decode(out.words()).unwrap();
+        assert!(cs1.iter().any(|c| matches!(
+            c,
+            Command::UploadGradingLut {
+                size: crate::tonemap::GRADING_LUT_SIZE,
+                ..
+            }
+        )));
+        assert!(cs1.contains(&Command::SetProgram(Program::Velocity)));
+        assert!(cs1.contains(&Command::FullscreenPass(Program::MotionBlur)));
+        assert!(cs1.contains(&Command::FullscreenPass(Program::Dof)));
+        assert!(cs1
+            .iter()
+            .any(|c| matches!(c, Command::SetUniformVec4(Uniform::CameraLens, _))));
+        assert!(cs1
+            .iter()
+            .any(|c| matches!(c, Command::SetUniformVec4(Uniform::CameraGrade, _))));
+
+        // Second frame with the same grading preset skips re-uploading the 32³ LUT.
+        encode_frame(&s, &cam, 640, 400, &mut buf, &mut out);
+        let cs2 = CommandBuffer::decode(out.words()).unwrap();
+        assert!(!cs2
+            .iter()
+            .any(|c| matches!(c, Command::UploadGradingLut { .. })));
     }
 }

@@ -207,6 +207,30 @@ export function uploadGrassTexture(gl, width, height, words, tex = null, sameSiz
   return t;
 }
 
+/**
+ * Uploads or updates a `size × size × size` 3D RGBA8 colour-grading LUT
+ * (`words` is `Uint32Array` of `size³` packed RGBA8 texels, R fastest then G
+ * then B). Trilinearly filtered and clamped at the cube faces.
+ * @returns {WebGLTexture}
+ */
+export function uploadGradingLutTexture(gl, size, words, tex = null, sameSize = false) {
+  const bytes = new Uint8Array(words.buffer, words.byteOffset, words.byteLength);
+  const t = tex ?? gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_3D, t);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  if (sameSize) {
+    gl.texSubImage3D(gl.TEXTURE_3D, 0, 0, 0, 0, size, size, size, gl.RGBA, gl.UNSIGNED_BYTE, bytes);
+  } else {
+    gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGBA8, size, size, size, 0, gl.RGBA, gl.UNSIGNED_BYTE, bytes);
+    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_WRAP_R, gl.CLAMP_TO_EDGE);
+  }
+  return t;
+}
+
 /** Blend mode 0 = off, 1 = alpha ("over"), 2 = additive (light adds up). */
 export function setBlend(gl, mode) {
   if (mode === 0) {

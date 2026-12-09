@@ -47,16 +47,19 @@ describe("verdict", () => {
 });
 
 describe("readoutText", () => {
-  // Every readout row gets its text from the readouts and the dials.
+  // Every readout row gets its text from the readouts, dials, and focus distance.
   it("writes every readout row", () => {
     const r = { ev100: 6.2, bulbNits: 12665, bulbValue: 165, windowNits: 0.02, windowValue: 0.0003, wallValue: 0.05 };
-    const t = readoutText(r, { aperture: 2, shutter: 30, iso: 800 });
+    const t = readoutText(r, { aperture: 2, shutter: 30, iso: 800, focus: 3.1, autofocus: false });
     assert.deepEqual(t, {
       dials: "f/2 · 1/30 s · ISO 800",
       ev: "EV 6.2",
+      focus: "3.10 m",
       bulb: "12 665 cd/m² → 165 (blown out)",
       window: "0.02 cd/m² → 0.00 (lost in black)",
       wall: "0.050 (within range)",
     });
+    const af = readoutText(r, { aperture: 1.8, shutter: 60, iso: 200, focus: 1.65, autofocus: true });
+    assert.equal(af.focus, "1.65 m (AF)");
   });
 });

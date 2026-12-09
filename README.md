@@ -111,18 +111,22 @@ double as the reference for how your own project can embed the engines.
   [`crates/simbiguity-fluids-wasm`](crates/simbiguity-fluids-wasm)); the smoke is
   ray-marched from a 3D density texture by
   [`site/js/shaders/volume.frag`](site/js/shaders/volume.frag).
-- [A camera in a dark room](site/demos/camera/) — one bulb and a sunlit window, seen
-  through a camera's aperture, shutter and ISO. The scene is drawn in high dynamic range,
-  then a filmic tone curve
-  ([`crates/simbiguity-render/src/tonemap.rs`](crates/simbiguity-render/src/tonemap.rs))
-  and an energy-preserving bloom
-  ([`crates/simbiguity-render/src/bloom.rs`](crates/simbiguity-render/src/bloom.rs)) map
-  it to the screen. Expose for the room and the window blows out; expose for the window
-  and the room goes black. Needs a browser that can render into floating-point images.
+- [A camera in a dark room](site/demos/camera/) — one bulb, a sunlit window, depth props
+  and a spinning fan, seen through a physical camera's aperture, shutter, ISO and focus
+  distance ([`crates/simbiguity-render/src/physical_camera.rs`](crates/simbiguity-render/src/physical_camera.rs)).
+  The scene is drawn in high dynamic range, then thin-lens depth of field, shutter-scaled
+  per-pixel motion blur, energy-preserving bloom
+  ([`crates/simbiguity-render/src/bloom.rs`](crates/simbiguity-render/src/bloom.rs)),
+  natural cos⁴ + aperture vignetting, a filmic tone curve, a 32³ 3D colour-grading LUT and
+  deterministic ISO-scaled film grain
+  ([`crates/simbiguity-render/src/tonemap.rs`](crates/simbiguity-render/src/tonemap.rs)) map
+  it to the screen. Expose for the room and the window blows out, or hold exposure constant
+  while trading bokeh, fan blur and grain. Needs a browser that can render into floating-point images.
 - [Walk through a house](site/demos/house/) — ten rooms joined by doorways, walked with a
-  first-person camera. Each frame draws only the rooms (and lamps) you could see through
-  open doorways, and swaps far objects for simpler shapes; a map view shows the decision
-  from above (bridge: [`crates/simbiguity-house-wasm`](crates/simbiguity-house-wasm)).
+  first-person camera with optional continuous crosshair autofocus and shallow depth of field.
+  Each frame draws only the rooms (and lamps) you could see through open doorways, and swaps
+  far objects for simpler shapes; a map view shows the decision from above (bridge:
+  [`crates/simbiguity-house-wasm`](crates/simbiguity-house-wasm)).
 - [Soft shadows](site/demos/shadows/) — a chair under a bare bulb, sunlight through a
   window frame and a bulb inside a lattice. Each light draws the scene from where it
   stands into a shadow map (a cube of six for a bulb), and the shadow's soft edge widens

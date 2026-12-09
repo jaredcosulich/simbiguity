@@ -41,6 +41,10 @@ export const UNIFORMS = Object.freeze([
   "u_skyIblParams",
   "u_lightLutParams",
   "u_contactShadow",
+  "u_cameraDof",
+  "u_cameraMotion",
+  "u_cameraLens",
+  "u_cameraGrade",
 ]);
 
 /** The texture-id word meaning "no texture in this slot" (u32::MAX). */
@@ -89,7 +93,7 @@ function variableLengthOk(op, len) {
 }
 
 /** The variable-size opcodes. */
-const VARIABLE = new Set([9, 13, 21, 24, 30, 31, 32, 33, 34]);
+const VARIABLE = new Set([9, 13, 21, 24, 30, 31, 32, 33, 34, 35]);
 
 /** Thrown for a buffer this executor cannot replay. */
 export class CommandBufferError extends Error {
@@ -123,7 +127,9 @@ export function decodeCommands(words) {
       ? len >= 2 && words[p] * words[p + 1] * 4 === len - 2
       : (op === 31 || op === 32)
         ? len >= 2 && words[p] * words[p + 1] === len - 2
-        : variable ? variableLengthOk(op, len) : FIXED[op] === len;
+        : op === 35
+          ? len >= 1 && words[p] > 0 && words[p] * words[p] * words[p] === len - 1
+          : variable ? variableLengthOk(op, len) : FIXED[op] === len;
     if (!lengthOk) {
       if (FIXED[op] === undefined && !variable) throw new CommandBufferError(`unknown opcode ${op} at word ${i}`);
       throw new CommandBufferError(`bad length ${len} for opcode ${op} at word ${i}`);
@@ -179,6 +185,7 @@ export function decodeCommands(words) {
       case 32: out.push({ op: "grass", width: words[p], height: words[p + 1], texels: words.subarray(p + 2, p + len) }); break;
       case 33: out.push({ op: "skyIbl", width: words[p], height: words[p + 1], texels: f32.subarray(p + 2, p + len) }); break;
       case 34: out.push({ op: "lightLut", width: words[p], height: words[p + 1], texels: f32.subarray(p + 2, p + len) }); break;
+      case 35: out.push({ op: "gradingLut", size: words[p], texels: words.subarray(p + 1, p + len) }); break;
     }
     i = p + len;
   }

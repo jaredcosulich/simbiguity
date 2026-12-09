@@ -9,8 +9,11 @@
 //! sinks into black. That is not a flaw of the renderer, it is what any
 //! camera (and, less so, an eye) does.
 
-use simbiguity_math::{Mat4, Vec3};
-use simbiguity_render::{LightSource, Look, LookFlags, Material, Mesh, Scene};
+use simbiguity_math::{Mat4, Quat, Vec3};
+use simbiguity_render::{
+    CameraPost, GradingPreset, LightSource, Look, LookFlags, Material, Mesh, NodeId,
+    PhysicalCamera, Scene,
+};
 
 /// Flux of the bulb: about a 60 W tungsten lamp, lumens.
 pub const BULB_LUMENS: f64 = 800.0;
@@ -41,6 +44,62 @@ pub const PLASTER: [f32; 3] = [0.82, 0.8, 0.75];
 pub const OAK: [f32; 3] = [0.45, 0.3, 0.18];
 /// A brass ball.
 pub const BRASS: [f32; 3] = [0.91, 0.78, 0.42];
+/// Glazed ceramic foreground sphere (deep vermilion).
+pub const CERAMIC_RED: [f32; 3] = [0.76, 0.17, 0.14];
+/// Cobalt blue fan blades (high contrast against pale plaster and window).
+pub const FAN_BLADE: [f32; 3] = [0.16, 0.34, 0.62];
+/// Warm cream stripe tips on the fan blades so spinning motion reads clearly.
+pub const FAN_TIP: [f32; 3] = [0.94, 0.88, 0.72];
+/// Dark brushed iron for the fan stand and motor housing.
+pub const FAN_IRON: [f32; 3] = [0.14, 0.15, 0.17];
+/// World centre of the spinning fan's rotor hub, metres.
+pub const FAN_HUB: Vec3 = Vec3::new(-0.55, 1.15, -0.35);
+/// Fan angular velocity, rad/s (freezes crisp at 1/1000 s, smears into a disc at 1/15 s).
+pub const FAN_OMEGA: f64 = 13.5;
+/// Number of rotor blades on the desk fan.
+pub const FAN_BLADE_COUNT: usize = 4;
+/// Fixed reference frame duration (seconds) for shutter-to-velocity scaling.
+pub const CAMERA_FRAME_DT: f64 = 1.0 / 60.0;
+
+/// Node handles for the spinning fan's moving parts so [`crate::camera::CameraView`]
+/// can rotate them and update `prev_transform` every frame without rebuilding
+/// the scene.
+#[derive(Debug, Clone, Default)]
+pub struct CameraRig {
+    /// Blade and tip nodes paired with their blade index (`0..FAN_BLADE_COUNT`)
+    /// and radial offset from [`FAN_HUB`] (metres).
+    pub fan_blades: std::vec::Vec<(NodeId, usize, f64)>,
+}
+
+/// Computes the world transform for a fan blade/tip piece at rotor angle `angle`
+/// (radians), facing roughly toward the camera so tangential velocity lies in
+/// the image plane.
+pub fn fan_blade_transform(angle: f64, blade_index: usize, radius: f64, size: Vec3) -> Mat4 {
+    let theta = angle + (blade_index as f64) * (core::f64::consts::TAU / FAN_BLADE_COUNT as f64);
+    let hub_yaw = 38f64.to_radians();
+    let base = Mat4::translation(FAN_HUB) * Mat4::rotation(Quat::from_axis_angle(Vec3::Y, hub_yaw));
+    let spin = Mat4::rotation(Quat::from_axis_angle(Vec3::Z, theta));
+    let pitch = Mat4::rotation(Quat::from_axis_angle(Vec3::Y, 18f64.to_radians()));
+    base * spin * Mat4::translation(Vec3::new(0.0, radius, 0.0)) * pitch * Mat4::scale(size)
+}
+
+/// Updates every spinning fan blade's current and previous-frame transforms
+/// for instantaneous rotor angle `angle` (radians) and angular velocity
+/// [`FAN_OMEGA`].
+pub fn pose_fan(scene: &mut Scene, rig: &CameraRig, angle: f64) {
+    let prev_angle = angle - FAN_OMEGA * CAMERA_FRAME_DT;
+    for &(node_id, idx, radius) in &rig.fan_blades {
+        let size = if radius > 0.22 {
+            Vec3::new(0.075, 0.085, 0.012)
+        } else {
+            Vec3::new(0.075, 0.19, 0.012)
+        };
+        let n = scene.node_mut(node_id);
+        n.transform = fan_blade_transform(angle, idx, radius, size);
+        n.prev_transform = Some(fan_blade_transform(prev_angle, idx, radius, size));
+        n.velocity_scale = 1.0;
+    }
+}
 
 /// The window opening in the left wall: centre `(y, z)` and size, metres.
 const WINDOW_Y: f64 = 1.45;
@@ -61,32 +120,40 @@ pub fn bulb_nits(lumens: f64, radius: f64) -> f64 {
 /// The room, exposed at `ev100`, with daylight in the window when
 /// `daylight` is true, and the bloom on or off.
 pub fn camera_scene(ev100: f64, daylight: bool, bloom: bool) -> Scene {
-    let mut s = Scene::new();
-    s.ev100 = ev100;
-    s.clear = [0.0, 0.0, 0.0, 1.0];
-    s.ambient_lux = if daylight {
-        DAY_AMBIENT_LUX
-    } else {
-        BULB_AMBIENT_LUX
+    let lens = PhysicalCamera {
+        focal_length_mm: 35.0,
+        focus_m: 3.2,
+        ..PhysicalCamera::default()
     };
+    let (mut scene, _) =
+        camera_scene_with_rig(ev100, daylight, bloom, lens, GradingPreset::Neutral, 0.35);
+    scene.ev100 = ev100;
+    scene
+}
 
-    let slab = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
-    let ball = s.add_mesh(Mesh::sphere(0.14, 24, 36));
-    let bulb = s.add_mesh(Mesh::sphere(BULB_RADIUS, 16, 24));
-    let block = |s: &mut Scene, centre: Vec3, size: Vec3, m: Material| {
-        s.add_node(slab, Mat4::translation(centre) * Mat4::scale(size), m);
-    };
+fn add_block(
+    s: &mut Scene,
+    slab: simbiguity_render::MeshId,
+    centre: Vec3,
+    size: Vec3,
+    m: Material,
+) {
+    s.add_node(slab, Mat4::translation(centre) * Mat4::scale(size), m);
+}
+
+fn add_room_shell(s: &mut Scene, slab: simbiguity_render::MeshId, daylight: bool) {
     let plaster = Material::pbr(PLASTER, 0.9, 0.0);
-
     // Floor, back wall, and the left wall built around the window opening.
-    block(
-        &mut s,
+    add_block(
+        s,
+        slab,
         Vec3::new(0.0, -0.02, 0.0),
         Vec3::new(2.0 * ROOM, 0.04, 2.0 * ROOM),
         Material::pbr(OAK, 0.55, 0.0),
     );
-    block(
-        &mut s,
+    add_block(
+        s,
+        slab,
         Vec3::new(0.0, HEIGHT / 2.0, -ROOM),
         Vec3::new(2.0 * ROOM, HEIGHT, WALL),
         plaster,
@@ -96,35 +163,53 @@ pub fn camera_scene(ev100: f64, daylight: bool, bloom: bool) -> Scene {
     let x = -ROOM;
     let wall = |s: &mut Scene, y0: f64, y1: f64, z0: f64, z1: f64| {
         let centre = Vec3::new(x, (y0 + y1) / 2.0, (z0 + z1) / 2.0);
-        block(s, centre, Vec3::new(WALL, y1 - y0, z1 - z0), plaster);
+        add_block(s, slab, centre, Vec3::new(WALL, y1 - y0, z1 - z0), plaster);
     };
-    wall(&mut s, 0.0, bottom, -ROOM, ROOM);
-    wall(&mut s, top, HEIGHT, -ROOM, ROOM);
-    wall(&mut s, bottom, top, -ROOM, back);
-    wall(&mut s, bottom, top, front, ROOM);
-
-    // The ceiling.
-    block(
-        &mut s,
+    wall(s, 0.0, bottom, -ROOM, ROOM);
+    wall(s, top, HEIGHT, -ROOM, ROOM);
+    wall(s, bottom, top, -ROOM, back);
+    wall(s, bottom, top, front, ROOM);
+    add_block(
+        s,
+        slab,
         Vec3::new(0.0, HEIGHT + 0.02, 0.0),
         Vec3::new(2.0 * ROOM, 0.04, 2.0 * ROOM),
         plaster,
     );
-
-    // The window: a pane glowing with the sky behind it. Glass reflects
-    // almost nothing back into the room, so at night it is nearly black.
+    // Window pane glowing with sky or night luminance.
     let mut pane = Material::pbr(if daylight { SKY } else { [0.02, 0.025, 0.04] }, 1.0, 0.0);
     pane.emissive = (if daylight { SKY_NITS } else { NIGHT_NITS }) as f32;
-    block(
-        &mut s,
+    add_block(
+        s,
+        slab,
         Vec3::new(x - WALL / 4.0, WINDOW_Y, WINDOW_Z),
         Vec3::new(WALL / 2.0, WINDOW_H, WINDOW_W),
         pane,
     );
+}
 
-    // A cabinet with a brass and a plaster ball on it.
-    block(
-        &mut s,
+fn add_depth_props(
+    s: &mut Scene,
+    slab: simbiguity_render::MeshId,
+    ball: simbiguity_render::MeshId,
+) {
+    // Foreground subject (~1.65 m): pedestal + glazed red ceramic sphere.
+    add_block(
+        s,
+        slab,
+        Vec3::new(0.32, 0.44, 0.85),
+        Vec3::new(0.32, 0.88, 0.32),
+        Material::pbr(OAK, 0.42, 0.0),
+    );
+    s.add_node(
+        ball,
+        Mat4::translation(Vec3::new(0.32, 1.02, 0.85)),
+        Material::pbr(CERAMIC_RED, 0.18, 0.0),
+    );
+    // Midground oak cabinet (~3.7 m) with brass and plaster spheres.
+    add_block(
+        s,
+        slab,
         Vec3::new(0.2, 0.4, -1.4),
         Vec3::new(1.1, 0.8, 0.5),
         Material::pbr(OAK, 0.45, 0.0),
@@ -139,10 +224,108 @@ pub fn camera_scene(ev100: f64, daylight: bool, bloom: bool) -> Scene {
         Mat4::translation(Vec3::new(0.45, 0.94, -1.4)),
         Material::pbr(PLASTER, 0.8, 0.0),
     );
+    // Background shelf on the back wall (~4.3 m) with high-contrast books.
+    add_block(
+        s,
+        slab,
+        Vec3::new(-0.85, 1.48, -ROOM + 0.16),
+        Vec3::new(0.85, 0.04, 0.24),
+        Material::pbr(OAK, 0.5, 0.0),
+    );
+    for (x, h, color) in [
+        (-1.12, 0.26, [0.18, 0.46, 0.32]),
+        (-0.98, 0.22, [0.78, 0.55, 0.16]),
+        (-0.84, 0.28, [0.22, 0.32, 0.62]),
+    ] {
+        add_block(
+            s,
+            slab,
+            Vec3::new(x, 1.50 + h * 0.5, -ROOM + 0.16),
+            Vec3::new(0.085, h, 0.18),
+            Material::pbr(color, 0.65, 0.0),
+        );
+    }
+}
+
+fn add_spinning_fan(
+    s: &mut Scene,
+    slab: simbiguity_render::MeshId,
+    ball: simbiguity_render::MeshId,
+    fan_angle: f64,
+) -> CameraRig {
+    let iron = Material::pbr(FAN_IRON, 0.32, 0.85);
+    add_block(
+        s,
+        slab,
+        Vec3::new(FAN_HUB.x, 0.025, FAN_HUB.z),
+        Vec3::new(0.36, 0.05, 0.36),
+        iron,
+    );
+    add_block(
+        s,
+        slab,
+        Vec3::new(FAN_HUB.x, FAN_HUB.y * 0.5, FAN_HUB.z),
+        Vec3::new(0.05, FAN_HUB.y, 0.05),
+        iron,
+    );
+    let hub_yaw = 38f64.to_radians();
+    s.add_node(
+        slab,
+        Mat4::translation(FAN_HUB - Vec3::new(0.07 * hub_yaw.sin(), 0.0, 0.07 * hub_yaw.cos()))
+            * Mat4::rotation(Quat::from_axis_angle(Vec3::Y, hub_yaw))
+            * Mat4::scale(Vec3::new(0.14, 0.14, 0.16)),
+        iron,
+    );
+    s.add_node(
+        ball,
+        Mat4::translation(FAN_HUB) * Mat4::scale(Vec3::new(0.42, 0.42, 0.42)),
+        Material::pbr(BRASS, 0.22, 1.0),
+    );
+    let mut rig = CameraRig::default();
+    let blade_mat = Material::pbr(FAN_BLADE, 0.35, 0.15);
+    let tip_mat = Material::pbr(FAN_TIP, 0.4, 0.0);
+    for idx in 0..FAN_BLADE_COUNT {
+        let inner = s.add_node(slab, Mat4::IDENTITY, blade_mat);
+        let tip = s.add_node(slab, Mat4::IDENTITY, tip_mat);
+        rig.fan_blades.push((inner, idx, 0.14));
+        rig.fan_blades.push((tip, idx, 0.275));
+    }
+    pose_fan(s, &rig, fan_angle);
+    rig
+}
+
+/// Builds the full physical-camera room (foreground subject, spinning midground
+/// fan, oak cabinet with brass/plaster balls, background wall shelf, hanging
+/// bulb, and day/night window) together with its [`CameraRig`].
+pub fn camera_scene_with_rig(
+    ev100: f64,
+    daylight: bool,
+    bloom: bool,
+    lens: PhysicalCamera,
+    grading: GradingPreset,
+    fan_angle: f64,
+) -> (Scene, CameraRig) {
+    let mut s = Scene::new();
+    s.ev100 = ev100;
+    s.clear = [0.0, 0.0, 0.0, 1.0];
+    s.ambient_lux = if daylight {
+        DAY_AMBIENT_LUX
+    } else {
+        BULB_AMBIENT_LUX
+    };
+
+    let slab = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+    let ball = s.add_mesh(Mesh::sphere(0.14, 16, 24));
+    let bulb = s.add_mesh(Mesh::sphere(BULB_RADIUS, 12, 18));
+
+    add_room_shell(&mut s, slab, daylight);
+    add_depth_props(&mut s, slab, ball);
+    let rig = add_spinning_fan(&mut s, slab, ball, fan_angle);
 
     // The bulb on its flex, glowing with its own luminance, and its light.
-    block(
+    add_block(
         &mut s,
+        slab,
         Vec3::new(BULB_AT.x, (HEIGHT + BULB_AT.y) / 2.0, BULB_AT.z),
         Vec3::new(0.008, HEIGHT - BULB_AT.y, 0.008),
         Material::pbr([0.05; 3], 0.6, 0.0),
@@ -161,7 +344,19 @@ pub fn camera_scene(ev100: f64, daylight: bool, bloom: bool) -> Scene {
         s.lights.push(sunbeam());
     }
     Look::teaching(LookFlags::ALL.with_bloom(bloom).without_auto_exposure()).apply_to_scene(&mut s);
-    s
+    s.post.camera = CameraPost {
+        enabled: true,
+        lens,
+        dof: true,
+        motion_blur: true,
+        vignette: true,
+        grain: true,
+        chromatic_aberration: 0.001,
+        grading,
+        frame_dt_s: CAMERA_FRAME_DT,
+        frame_index: 0,
+    };
+    (s, rig)
 }
 
 /// Sunlight through the window: a spot light just outside it, aimed down
@@ -250,5 +445,32 @@ mod tests {
         assert_eq!(off.post.tone, Tone::Filmic);
         assert!(on.post.bloom > 0.0);
         assert_eq!(off.post.bloom, 0.0);
+    }
+
+    /// `camera_scene_with_rig` creates all four fan blades (inner + tip = 8 nodes)
+    /// with non-identical `prev_transform` so frame 1 already carries tangential
+    /// velocity, and `pose_fan` updates both transforms cleanly as the angle advances.
+    #[test]
+    fn fan_rig_carries_motion_velocity_and_poses_cleanly() {
+        let (mut scene, rig) = camera_scene_with_rig(
+            6.0,
+            true,
+            true,
+            PhysicalCamera::default(),
+            GradingPreset::DaylightFilm,
+            0.2,
+        );
+        assert_eq!(rig.fan_blades.len(), FAN_BLADE_COUNT * 2);
+        assert!(scene.post.camera.enabled);
+        assert_eq!(scene.post.camera.grading, GradingPreset::DaylightFilm);
+        let first = rig.fan_blades[0].0;
+        let x0 = scene.node(first).transform;
+        let expected_x0 =
+            fan_blade_transform(0.2, 0, rig.fan_blades[0].2, Vec3::new(0.075, 0.19, 0.012));
+        assert_eq!(x0, expected_x0);
+        assert_ne!(scene.node(first).prev_transform, Some(x0));
+        pose_fan(&mut scene, &rig, 0.7);
+        assert_ne!(scene.node(first).transform, x0);
+        assert_eq!(scene.node(first).velocity_scale, 1.0);
     }
 }

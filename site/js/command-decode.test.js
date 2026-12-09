@@ -101,10 +101,10 @@ describe("decodeCommands projector", () => {
 
 describe("UNIFORMS indirect light slots", () => {
   // The irradiance probes, surface, cloud, terrain, atmosphere, transmission,
-  // grass, snow, ocean, sky IBL, lighting LUT and contact-shadow slots follow
-  // the night-vision stage in the exact order Rust numbers them in commands.rs.
-  it("lists the probe GI surface cloud terrain atmosphere transmission grass snow ocean and area light slots at 32 to 74", () => {
-    assert.equal(UNIFORMS.length, 75);
+  // grass, snow, ocean, sky IBL, lighting LUT, contact-shadow and camera slots
+  // follow the night-vision stage in the exact order Rust numbers them in commands.rs.
+  it("lists the probe GI surface cloud terrain atmosphere transmission grass snow ocean area light and camera slots at 32 to 78", () => {
+    assert.equal(UNIFORMS.length, 79);
     assert.deepEqual(UNIFORMS.slice(32), [
       "u_probeOrigin", "u_probeSpacing", "u_probeCounts", "u_gi", "u_attenuation", "u_coat", "u_sheen", "u_film", "u_subsurface", "u_parallax",
       "u_cloudLayer", "u_cloudWind", "u_cloudSun", "u_cloudLight", "u_cloudSky", "u_cloudShadow",
@@ -116,6 +116,7 @@ describe("UNIFORMS indirect light slots", () => {
       "u_oceanCascade", "u_oceanScale", "u_oceanWater",
       "u_skySh0", "u_skySh1", "u_skySh2", "u_skySh3", "u_skySh4", "u_skySh5", "u_skySh6",
       "u_skyIblParams", "u_lightLutParams", "u_contactShadow",
+      "u_cameraDof", "u_cameraMotion", "u_cameraLens", "u_cameraGrade",
     ]);
   });
 });
@@ -289,5 +290,18 @@ describe("decodeCommands skyIbl and lightLut", () => {
       assert.throws(() => decodeCommands(words([head(op, 1), 2])), new RegExp(`bad length 1 for opcode ${op}`));
       assert.throws(() => decodeCommands(words([head(op, 5), 2, 1, 0, 0, 0])), new RegExp(`bad length 5 for opcode ${op}`));
     }
+  });
+});
+
+describe("decodeCommands gradingLut", () => {
+  // UploadGradingLut (opcode 35) carries cube side size and size^3 packed RGBA8 u32 texels.
+  it("decodes a 3D grading LUT cube and rejects mismatched texel counts", () => {
+    const texels = [1, 2, 3, 4, 5, 6, 7, 8];
+    const [c] = decodeCommands(words([head(35, 9), 2, ...texels]));
+    assert.equal(c.op, "gradingLut");
+    assert.equal(c.size, 2);
+    assert.deepEqual(Array.from(c.texels), texels);
+    assert.throws(() => decodeCommands(words([head(35, 0)])), /bad length 0 for opcode 35/);
+    assert.throws(() => decodeCommands(words([head(35, 5), 2, 1, 2, 3, 4])), /bad length 5 for opcode 35/);
   });
 });

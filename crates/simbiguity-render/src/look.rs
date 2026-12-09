@@ -20,7 +20,7 @@ use simbiguity_math::Vec3;
 
 use crate::eye::{AutoExposure, LuminanceHistogram};
 use crate::frame::gi::ensure_auto_probes;
-use crate::pipeline::{HdrPipeline, Post, Tone};
+use crate::pipeline::{CameraPost, HdrPipeline, Post, Tone};
 use crate::portals::Level;
 use crate::scene::Scene;
 use crate::screen_gi::ScreenGi;
@@ -57,6 +57,9 @@ pub struct LookFlags {
     pub auto_exposure: bool,
     /// Frame-time-driven dynamic resolution ([`RenderScaleGovernor`]).
     pub dynamic_resolution: bool,
+    /// Physical camera lens & sensor effects (depth of field, motion blur,
+    /// vignetting, grain and grading LUT) with tasteful defaults.
+    pub camera_effects: bool,
 }
 
 impl LookFlags {
@@ -72,6 +75,7 @@ impl LookFlags {
         filmic: true,
         auto_exposure: true,
         dynamic_resolution: true,
+        camera_effects: true,
     };
 
     /// Every optional effect switched off (filmic tone mapping still controllable).
@@ -86,6 +90,7 @@ impl LookFlags {
         filmic: false,
         auto_exposure: false,
         dynamic_resolution: false,
+        camera_effects: false,
     };
 
     /// Returns a copy with shadow maps set to `on`.
@@ -197,6 +202,17 @@ impl LookFlags {
     pub const fn without_dynamic_resolution(self) -> LookFlags {
         self.with_dynamic_resolution(false)
     }
+
+    /// Returns a copy with physical camera effects set to `on`.
+    pub const fn with_camera_effects(mut self, on: bool) -> LookFlags {
+        self.camera_effects = on;
+        self
+    }
+
+    /// Returns a copy with physical camera effects switched off.
+    pub const fn without_camera_effects(self) -> LookFlags {
+        self.with_camera_effects(false)
+    }
 }
 
 impl Default for LookFlags {
@@ -255,6 +271,9 @@ impl Look {
             post.glow = 0.0;
         }
         post.taa = flags.taa;
+        if flags.filmic && flags.camera_effects {
+            post.camera = CameraPost::realistic();
+        }
 
         let mut screen_gi = ScreenGi::on();
         screen_gi.ao = flags.ao;
@@ -336,6 +355,9 @@ impl Look {
         }
         post.taa = self.flags.taa;
         post.vision = keep_vision || self.post.vision;
+        if !self.flags.filmic || !self.flags.camera_effects {
+            post.camera = CameraPost::off();
+        }
         scene.post = post;
 
         scene.screen_gi = ScreenGi {
@@ -559,8 +581,16 @@ mod tests {
             .without_ao()
             .without_contact_shadows()
             .without_taa()
-            .without_filmic();
-        assert!(!off.shadows && !off.ao && !off.contact_shadows && !off.taa && !off.filmic);
+            .without_filmic()
+            .without_camera_effects();
+        assert!(
+            !off.shadows
+                && !off.ao
+                && !off.contact_shadows
+                && !off.taa
+                && !off.filmic
+                && !off.camera_effects
+        );
 
         let on = LookFlags::NONE
             .with_shadows(true)
@@ -569,6 +599,7 @@ mod tests {
             .with_contact_shadows(true)
             .with_bloom(true)
             .with_filmic(true)
+            .with_camera_effects(true)
             .with_dynamic_resolution(true);
         assert!(
             on.shadows
@@ -577,6 +608,7 @@ mod tests {
                 && on.contact_shadows
                 && on.bloom
                 && on.filmic
+                && on.camera_effects
                 && on.dynamic_resolution
         );
 

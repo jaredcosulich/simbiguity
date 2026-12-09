@@ -23,8 +23,10 @@
 //! frame and nothing else costs anything.
 
 use crate::bloom::{half, LEVELS};
+use crate::camera::PhysicalCamera;
 use crate::commands::{Blend, Command, CommandBuffer, Cull, Program, TargetFormat, Uniform};
 use crate::taa::{TaaFrame, HISTORY_TARGETS};
+use crate::tonemap::GradingPreset;
 
 /// The target the scene is drawn into.
 pub const SCENE_TARGET: u32 = 0;
@@ -80,6 +82,32 @@ pub const CLOUD_SHADOW_TARGET: u32 = 34;
 /// Resolution (pixels per side) of [`CLOUD_SHADOW_TARGET`].
 pub const CLOUD_SHADOW_SIZE: u32 = 128;
 
+/// Full-resolution screen-space velocity buffer (`rg = uv_vel`, `b = linear_depth`)
+/// shared between temporal anti-aliasing and shutter motion blur.
+pub const VELOCITY_TARGET: u32 = 35;
+
+/// Tile-maximum velocity target (`ceil(w/16) × ceil(h/16)`) for McGuire 2012
+/// motion blur.
+pub const VEL_TILE_TARGET: u32 = 36;
+
+/// 3×3 neighbourhood-dilated tile-maximum velocity target for motion blur.
+pub const VEL_NEIGHBOR_TARGET: u32 = 37;
+
+/// Full-resolution HDR target holding the motion-blurred scene light.
+pub const MOTION_LIT_TARGET: u32 = 38;
+
+/// Half-resolution depth-of-field prefilter target (`rgb = light`, `a = signed CoC px`).
+pub const DOF_HALF_TARGET: u32 = 39;
+
+/// Half-resolution depth-of-field near/far bokeh gather target.
+pub const DOF_BOKEH_TARGET: u32 = 40;
+
+/// Full-resolution HDR target holding the depth-of-field composited scene light.
+pub const DOF_LIT_TARGET: u32 = 41;
+
+/// Tile edge size in pixels for the motion-blur tile-maximum pass.
+pub const VELOCITY_TILE_SIZE: u32 = 16;
+
 /// A [`TargetFormat::GiScene`] target's specular reflectance (rgb) and
 /// roughness (a) image.
 pub const SURFACE_ATTACHMENT: u32 = 3;
@@ -113,6 +141,75 @@ pub enum Tone {
     Filmic,
 }
 
+/// Physical camera post-processing controls: depth of field, motion blur,
+/// lens vignetting, subtle chromatic aberration, ISO grain and 32³ 3D LUT
+/// colour grading.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CameraPost {
+    /// Master enable for physical camera lens and sensor effects.
+    pub enabled: bool,
+    /// Physical camera lens/sensor parameters (`f_number`, `shutter_s`, `iso`,
+    /// `focal_length_mm`, `sensor_mm`, `focus_m`).
+    pub lens: PhysicalCamera,
+    /// Enables thin-lens depth of field bokeh passes.
+    pub dof: bool,
+    /// Enables velocity-driven shutter motion blur passes.
+    pub motion_blur: bool,
+    /// Enables natural `cos⁴θ` + aperture-scaled optical vignetting.
+    pub vignette: bool,
+    /// Enables deterministic luminance-dependent ISO grain.
+    pub grain: bool,
+    /// Subtle lateral chromatic aberration strength (`0.0` = off).
+    pub chromatic_aberration: f32,
+    /// 32³ 3D colour-grading LUT preset applied after tone mapping.
+    pub grading: GradingPreset,
+    /// Frame duration in seconds converting per-frame velocity into shutter
+    /// blur length (`shutter_s / frame_dt_s`, default `1/60 s`).
+    pub frame_dt_s: f64,
+    /// Deterministic frame index seeding the grain pattern.
+    pub frame_index: u32,
+}
+
+impl Default for CameraPost {
+    fn default() -> CameraPost {
+        CameraPost::off()
+    }
+}
+
+impl CameraPost {
+    /// All physical camera lens/sensor effects switched off.
+    pub fn off() -> CameraPost {
+        CameraPost {
+            enabled: false,
+            lens: PhysicalCamera::default(),
+            dof: false,
+            motion_blur: false,
+            vignette: false,
+            grain: false,
+            chromatic_aberration: 0.0,
+            grading: GradingPreset::Neutral,
+            frame_dt_s: 1.0 / 60.0,
+            frame_index: 0,
+        }
+    }
+
+    /// Tasteful realistic camera defaults (f/8, 1/60 s, ISO 100, neutral LUT).
+    pub fn realistic() -> CameraPost {
+        CameraPost {
+            enabled: true,
+            lens: PhysicalCamera::default(),
+            dof: true,
+            motion_blur: true,
+            vignette: true,
+            grain: true,
+            chromatic_aberration: 0.0006,
+            grading: GradingPreset::Neutral,
+            frame_dt_s: 1.0 / 60.0,
+            frame_index: 0,
+        }
+    }
+}
+
 /// A frame's post-processing settings.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Post {
@@ -140,6 +237,9 @@ pub struct Post {
     /// the [`Tone::Filmic`] look has the real units it needs. Off by
     /// default, so diagrams and "photographic" demos stay as they are.
     pub vision: bool,
+    /// Physical camera lens & sensor effects (depth of field, motion blur,
+    /// vignetting, chromatic aberration, ISO grain and 3D grading LUT).
+    pub camera: CameraPost,
 }
 
 impl Default for Post {
@@ -153,6 +253,7 @@ impl Default for Post {
             glow: 1.0,
             taa: false,
             vision: false,
+            camera: CameraPost::off(),
         }
     }
 }
@@ -168,6 +269,7 @@ impl Post {
             glow: 0.0,
             taa: false,
             vision: false,
+            camera: CameraPost::off(),
         }
     }
 
@@ -676,6 +778,163 @@ impl HdrPipeline {
         self.finish_seen(post, taa, bloom, source, [0.0; 4], out);
     }
 
+    /// Writes camera-reprojection screen-space velocity and linear depth into
+    /// [`VELOCITY_TARGET`] (`Program::MotionBlur` mode `0`). Caller may then
+    /// overlay moving nodes via [`Program::Velocity`] before running
+    /// [`Self::motion_blur_passes`] or TAA.
+    pub fn velocity_base_pass(
+        &self,
+        reproject: [f32; 16],
+        depth_proj: [f32; 2],
+        out: &mut CommandBuffer,
+    ) {
+        let (w, h) = self.level_size(0);
+        out.push(&Command::CreateTarget {
+            id: VELOCITY_TARGET,
+            width: w,
+            height: h,
+            format: TargetFormat::Color,
+        });
+        out.push(&Command::SetDepth {
+            test: false,
+            write: false,
+        });
+        out.push(&Command::SetBlend(Blend::Off));
+        out.push(&Command::SetProgram(Program::MotionBlur));
+        self.pass_into(Some(VELOCITY_TARGET), 0, out);
+        out.push(&texture(2, SCENE_TARGET, DEPTH_ATTACHMENT));
+        out.push(&Command::SetUniformMat4(Uniform::Reproject, reproject));
+        out.push(&Command::SetUniformVec4(
+            Uniform::CameraDof,
+            [0.0, 0.0, depth_proj[0], depth_proj[1]],
+        ));
+        out.push(&self.params(0, [0.0, 0.0]));
+        out.push(&Command::FullscreenPass(Program::MotionBlur));
+    }
+
+    /// Runs the three McGuire (2012) motion-blur passes from [`VELOCITY_TARGET`]
+    /// over `source`: tile-max into [`VEL_TILE_TARGET`], 3×3 neighbourhood max
+    /// into [`VEL_NEIGHBOR_TARGET`], and soft-depth gather into
+    /// [`MOTION_LIT_TARGET`]. Returns [`MOTION_LIT_TARGET`].
+    pub fn motion_blur_passes(
+        &self,
+        source: u32,
+        shutter_scale: f32,
+        max_blur_px: f32,
+        frame_index: u32,
+        out: &mut CommandBuffer,
+    ) -> u32 {
+        let (w, h) = self.level_size(0);
+        let tw = w.div_ceil(VELOCITY_TILE_SIZE).max(1);
+        let th = h.div_ceil(VELOCITY_TILE_SIZE).max(1);
+        for (id, width, height) in [
+            (VEL_TILE_TARGET, tw, th),
+            (VEL_NEIGHBOR_TARGET, tw, th),
+            (MOTION_LIT_TARGET, w, h),
+        ] {
+            out.push(&Command::CreateTarget {
+                id,
+                width,
+                height,
+                format: TargetFormat::Color,
+            });
+        }
+        out.push(&Command::SetDepth {
+            test: false,
+            write: false,
+        });
+        out.push(&Command::SetBlend(Blend::Off));
+        out.push(&Command::SetProgram(Program::MotionBlur));
+        out.push(&Command::SetUniformVec4(
+            Uniform::CameraMotion,
+            [
+                shutter_scale,
+                max_blur_px,
+                frame_index as f32,
+                VELOCITY_TILE_SIZE as f32,
+            ],
+        ));
+
+        // Pass 1: tile-max velocity.
+        out.push(&Command::BindTarget(Some(VEL_TILE_TARGET)));
+        out.push(&Command::Viewport(tw, th));
+        out.push(&texture(0, VELOCITY_TARGET, 0));
+        out.push(&Command::SetUniformVec4(
+            Uniform::Pass,
+            [1.0, 0.0, 1.0 / tw as f32, 1.0 / th as f32],
+        ));
+        out.push(&Command::FullscreenPass(Program::MotionBlur));
+
+        // Pass 2: 3×3 neighbourhood max velocity.
+        out.push(&Command::BindTarget(Some(VEL_NEIGHBOR_TARGET)));
+        out.push(&Command::Viewport(tw, th));
+        out.push(&texture(0, VEL_TILE_TARGET, 0));
+        out.push(&Command::SetUniformVec4(
+            Uniform::Pass,
+            [2.0, 0.0, 1.0 / tw as f32, 1.0 / th as f32],
+        ));
+        out.push(&Command::FullscreenPass(Program::MotionBlur));
+
+        // Pass 3: scatter-as-gather reconstruction.
+        self.pass_into(Some(MOTION_LIT_TARGET), 0, out);
+        out.push(&texture(0, source, 0));
+        out.push(&texture(1, VELOCITY_TARGET, 0));
+        out.push(&texture(2, VEL_NEIGHBOR_TARGET, 0));
+        out.push(&self.params(0, [3.0, 0.0]));
+        out.push(&Command::FullscreenPass(Program::MotionBlur));
+        MOTION_LIT_TARGET
+    }
+
+    /// Runs the three Jimenez-style thin-lens depth-of-field passes over
+    /// `source`: half-res CoC prefilter into [`DOF_HALF_TARGET`], half-res
+    /// near/far bokeh gather into [`DOF_BOKEH_TARGET`], and full-res composite
+    /// into [`DOF_LIT_TARGET`]. Returns [`DOF_LIT_TARGET`].
+    pub fn dof_passes(&self, source: u32, dof_uniform: [f32; 4], out: &mut CommandBuffer) -> u32 {
+        let (hw, hh) = self.level_size(1);
+        let (w, h) = self.level_size(0);
+        for (id, width, height) in [
+            (DOF_HALF_TARGET, hw, hh),
+            (DOF_BOKEH_TARGET, hw, hh),
+            (DOF_LIT_TARGET, w, h),
+        ] {
+            out.push(&Command::CreateTarget {
+                id,
+                width,
+                height,
+                format: TargetFormat::Color,
+            });
+        }
+        out.push(&Command::SetDepth {
+            test: false,
+            write: false,
+        });
+        out.push(&Command::SetBlend(Blend::Off));
+        out.push(&Command::SetProgram(Program::Dof));
+        out.push(&Command::SetUniformVec4(Uniform::CameraDof, dof_uniform));
+
+        // Pass 0: half-res CoC + colour prefilter.
+        self.pass_into(Some(DOF_HALF_TARGET), 1, out);
+        out.push(&texture(0, source, 0));
+        out.push(&texture(2, SCENE_TARGET, DEPTH_ATTACHMENT));
+        out.push(&self.params(1, [0.0, 0.0]));
+        out.push(&Command::FullscreenPass(Program::Dof));
+
+        // Pass 1: half-res scatter-as-gather near/far bokeh disc.
+        self.pass_into(Some(DOF_BOKEH_TARGET), 1, out);
+        out.push(&texture(0, DOF_HALF_TARGET, 0));
+        out.push(&self.params(1, [1.0, 0.0]));
+        out.push(&Command::FullscreenPass(Program::Dof));
+
+        // Pass 2: full-res sharp + bokeh composite.
+        self.pass_into(Some(DOF_LIT_TARGET), 0, out);
+        out.push(&texture(0, source, 0));
+        out.push(&texture(1, DOF_BOKEH_TARGET, 0));
+        out.push(&texture(2, SCENE_TARGET, DEPTH_ATTACHMENT));
+        out.push(&self.params(0, [2.0, 0.0]));
+        out.push(&Command::FullscreenPass(Program::Dof));
+        DOF_LIT_TARGET
+    }
+
     /// [`Self::finish_from`] with the night-vision stage's `u_vision`
     /// ([`crate::vision::uniform`]). The tone-map pass always sends it, as
     /// zeros when `post.vision` is off or the look is not filmic, so a
@@ -689,6 +948,27 @@ impl HdrPipeline {
         vision: [f32; 4],
         out: &mut CommandBuffer,
     ) {
+        self.finish_camera(
+            post, taa, bloom, source, vision, [0.0; 4], [0.0; 4], false, out,
+        );
+    }
+
+    /// [`Self::finish_seen`] with physical camera lens/grade uniforms
+    /// (`u_cameraLens`, `u_cameraGrade`) and whether [`VELOCITY_TARGET`] was
+    /// populated for TAA to share.
+    #[allow(clippy::too_many_arguments)]
+    pub fn finish_camera(
+        &self,
+        post: &Post,
+        taa: Option<&TaaFrame>,
+        bloom: bool,
+        source: u32,
+        vision: [f32; 4],
+        camera_lens: [f32; 4],
+        camera_grade: [f32; 4],
+        has_velocity: bool,
+        out: &mut CommandBuffer,
+    ) {
         out.push(&Command::SetDepth {
             test: false,
             write: false,
@@ -697,7 +977,7 @@ impl HdrPipeline {
 
         let light = match taa {
             Some(t) => {
-                self.resolve_taa(t, source, out);
+                self.resolve_taa(t, source, has_velocity, out);
                 t.write
             }
             None => source,
@@ -706,7 +986,7 @@ impl HdrPipeline {
             self.bloom_chain(post, light, out);
         }
 
-        // Tone map: scene × (1 − bloom) + U1, then the curve, to the screen.
+        // Tone map: scene × (1 − bloom) + U1, vignette, curve, grading LUT, grain.
         out.push(&Command::SetProgram(Program::Tonemap));
         self.display_pass_into(None, out);
         out.push(&texture(0, light, 0));
@@ -724,6 +1004,15 @@ impl HdrPipeline {
             [0.0; 4]
         };
         out.push(&Command::SetUniformVec4(Uniform::Vision, seen));
+        let active_cam = post.camera.enabled && post.tone == Tone::Filmic;
+        out.push(&Command::SetUniformVec4(
+            Uniform::CameraLens,
+            if active_cam { camera_lens } else { [0.0; 4] },
+        ));
+        out.push(&Command::SetUniformVec4(
+            Uniform::CameraGrade,
+            if active_cam { camera_grade } else { [0.0; 4] },
+        ));
         out.push(&Command::FullscreenPass(Program::Tonemap));
 
         out.push(&Command::SetDepth {
@@ -771,8 +1060,15 @@ impl HdrPipeline {
     /// The TAA pass: makes both history targets (at display resolution so
     /// changing dynamic render scale never wipes history), then blends the
     /// scene (unit 0) with last frame's result (unit 1), reprojected through
-    /// the scene's depth (unit 2), into `taa.write`.
-    fn resolve_taa(&self, taa: &TaaFrame, source: u32, out: &mut CommandBuffer) {
+    /// the scene's depth (unit 2) or shared [`VELOCITY_TARGET`] (unit 3 when
+    /// `has_velocity` is set), into `taa.write`.
+    fn resolve_taa(
+        &self,
+        taa: &TaaFrame,
+        source: u32,
+        has_velocity: bool,
+        out: &mut CommandBuffer,
+    ) {
         let (width, height) = (self.display_width, self.display_height);
         for id in HISTORY_TARGETS {
             out.push(&Command::CreateTarget {
@@ -787,12 +1083,15 @@ impl HdrPipeline {
         out.push(&texture(0, source, 0));
         out.push(&texture(1, taa.read, 0));
         out.push(&texture(2, SCENE_TARGET, DEPTH_ATTACHMENT));
+        if has_velocity {
+            out.push(&texture(3, VELOCITY_TARGET, 0));
+        }
         let mut m = [0.0f32; 16];
         for (o, v) in m.iter_mut().zip(taa.reproject.m.iter()) {
             *o = *v as f32;
         }
         out.push(&Command::SetUniformMat4(Uniform::Reproject, m));
-        out.push(&self.display_params([taa.blend, 0.0]));
+        out.push(&self.display_params([taa.blend, if has_velocity { 1.0 } else { 0.0 }]));
         out.push(&Command::FullscreenPass(Program::Taa));
     }
 
@@ -1471,5 +1770,127 @@ mod tests {
         assert_eq!((pipe.display_width, pipe.display_height), (1280, 720));
         pipe.set_render_scale(1.0);
         assert_eq!((pipe.width, pipe.height), (1280, 720));
+    }
+
+    /// The physical-camera velocity, motion-blur, and depth-of-field passes
+    /// allocate half-resolution DOF targets and tiled velocity targets, emit
+    /// passes in order, never read the target they write, and zero camera lens
+    /// uniforms when `CameraPost::enabled` is false.
+    #[test]
+    fn dof_and_motion_blur_passes_wire_targets_without_feedback() {
+        let pipe = HdrPipeline::new(640, 400);
+        let mut post = Post::filmic();
+        post.camera.enabled = true;
+        let taa = taa_frame();
+        let mut lit = SCENE_TARGET;
+        let cmds = commands(|o| {
+            pipe.velocity_base_pass(
+                [
+                    1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
+                ],
+                [1.0, 0.1],
+                o,
+            );
+            lit = pipe.motion_blur_passes(lit, 1.0, 28.0, 3, o);
+            lit = pipe.dof_passes(lit, [2.0, 12.0, 1.0, 0.1], o);
+            pipe.finish_camera(
+                &post,
+                Some(&taa),
+                true,
+                lit,
+                [0.0; 4],
+                [0.5, 0.2, 0.04, 3.0],
+                [0.001, 1.0, 1.6, 0.0],
+                true,
+                o,
+            );
+        });
+        assert_eq!(lit, DOF_LIT_TARGET);
+        let p = passes(&cmds);
+        assert_eq!(
+            &p[..8],
+            &[
+                Program::MotionBlur,
+                Program::MotionBlur,
+                Program::MotionBlur,
+                Program::MotionBlur,
+                Program::Dof,
+                Program::Dof,
+                Program::Dof,
+                Program::Taa,
+            ]
+        );
+        assert_eq!(p.last(), Some(&Program::Tonemap));
+        assert!(cmds.contains(&Command::CreateTarget {
+            id: DOF_HALF_TARGET,
+            width: 320,
+            height: 200,
+            format: TargetFormat::Color,
+        }));
+        let mut bound = None;
+        for c in &cmds {
+            match c {
+                Command::BindTarget(t) => bound = *t,
+                Command::BindTexture { target, .. } => assert_ne!(Some(*target), bound),
+                _ => {}
+            }
+        }
+
+        // Disabled physical camera zeroes CameraLens and CameraGrade uniforms.
+        let mut off_post = Post::filmic();
+        off_post.camera.enabled = false;
+        let off_cmds = commands(|o| {
+            pipe.finish_camera(
+                &off_post,
+                None,
+                false,
+                SCENE_TARGET,
+                [0.0; 4],
+                [0.5, 0.2, 0.04, 3.0],
+                [0.001, 1.0, 1.6, 0.0],
+                false,
+                o,
+            );
+        });
+        assert!(off_cmds.contains(&Command::SetUniformVec4(Uniform::CameraLens, [0.0; 4])));
+        assert!(off_cmds.contains(&Command::SetUniformVec4(Uniform::CameraGrade, [0.0; 4])));
+    }
+
+    /// Advisory plan acceptance value (`dof_and_blur_cost_1080p <= 2.5 ms`):
+    /// encoding the full 1080p velocity, McGuire motion blur, Jimenez DOF, and
+    /// physical-camera composite passes stays well within 2.5 ms per frame.
+    #[test]
+    fn dof_and_blur_cost_1080p() {
+        let pipe = HdrPipeline::new(1920, 1080);
+        let mut post = Post::filmic();
+        post.camera.enabled = true;
+        let mut out = CommandBuffer::new();
+        let identity = [
+            1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
+        ];
+        let iters = 100u32;
+        let start = std::time::Instant::now();
+        for i in 0..iters {
+            out.clear();
+            pipe.velocity_base_pass(identity, [1.0, 0.1], &mut out);
+            let after_mb = pipe.motion_blur_passes(SCENE_TARGET, 1.0, 28.0, i, &mut out);
+            let after_dof = pipe.dof_passes(after_mb, [2.0, 18.0, 1.0, 0.1], &mut out);
+            pipe.finish_camera(
+                &post,
+                None,
+                true,
+                after_dof,
+                [0.0; 4],
+                [0.5, 0.2, 0.05, i as f32],
+                [0.001, 1.0, 16.0 / 9.0, 0.0],
+                true,
+                &mut out,
+            );
+        }
+        let ms = start.elapsed().as_secs_f64() * 1000.0 / f64::from(iters);
+        assert!(
+            ms <= 2.5,
+            "dof_and_blur_cost_1080p {ms:.4} ms exceeded advisory 2.5 ms"
+        );
     }
 }

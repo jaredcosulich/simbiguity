@@ -20,7 +20,7 @@ use simbiguity_render::frame::screen_pixels;
 use simbiguity_render::portals::view_frustum;
 use simbiguity_render::{
     encode_frame_culled, AutoExposure, CommandBuffer, FirstPersonCamera, FrameBuf, Look, Mesh,
-    NodeId, OrbitCamera, Scene, Visibility,
+    NodeId, OrbitCamera, Ray, Scene, Visibility,
 };
 
 pub use crate::house_scene::{house_scene, HouseLayout};
@@ -56,6 +56,10 @@ pub struct HouseView {
     pub map: OrbitCamera,
     /// Which view [`Self::encode`] draws.
     pub mode: ViewMode,
+    /// Whether crosshair autofocus tracks what the player looks at.
+    pub autofocus: bool,
+    /// Deferred autofocus raycast flag set when pose or doors change.
+    autofocus_dirty: bool,
     /// What the player could see at the last [`Self::encode`].
     pub visible: Visibility,
     /// Size of the last encoded frame, for LOD counts.
@@ -101,6 +105,8 @@ impl HouseView {
                 ..OrbitCamera::default()
             },
             mode: ViewMode::Walk,
+            autofocus: true,
+            autofocus_dirty: false,
             visible: Visibility::default(),
             size: (1, 1),
             look: Look::realistic()
@@ -109,7 +115,43 @@ impl HouseView {
             out: CommandBuffer::new(),
         };
         v.update_visibility(16.0 / 10.0);
+        v.update_autofocus(0.0);
         v
+    }
+
+    /// Pulls the camera's focus plane toward whatever visible surface lies
+    /// under the player's crosshair (`dt == 0.0` snaps immediately).
+    pub fn update_autofocus(&mut self, dt: f64) -> f64 {
+        self.autofocus_dirty = false;
+        if !self.autofocus {
+            return self.scene.post.camera.lens.focus_m;
+        }
+        self.set_map_extras(false);
+        let ray = Ray {
+            origin: self.player.eye(),
+            dir: self.player.forward(),
+        };
+        if let Some(dist) = self.scene.raycast_distance(&ray) {
+            self.scene.post.camera.lens.autofocus_step(dist, dt, 6.0)
+        } else {
+            self.scene.post.camera.lens.focus_m
+        }
+    }
+
+    /// Configures crosshair autofocus and lens aperture f-number (`f_number > 0`).
+    pub fn set_autofocus(&mut self, enabled: bool, f_number: f64) {
+        self.autofocus = enabled;
+        if f_number.is_finite() && f_number > 0.0 {
+            self.scene.post.camera.lens.f_number = f_number.clamp(1.2, 22.0);
+        }
+        if enabled {
+            self.update_autofocus(0.0);
+        }
+    }
+
+    /// Current camera focus plane distance in metres.
+    pub fn focus_m(&self) -> f64 {
+        self.scene.post.camera.lens.focus_m
     }
 
     /// Recomputes what the player can see for a viewport of `aspect`.
@@ -128,7 +170,9 @@ impl HouseView {
         self.update_visibility(f64::from(w) / f64::from(h));
         let map = self.mode == ViewMode::Map;
         self.set_map_extras(map);
+        let prev_dof = self.scene.post.camera.dof;
         if map {
+            self.scene.post.camera.dof = false;
             let keep = map_keep(&self.visible, &self.layout);
             encode_frame_culled(
                 &self.scene,
@@ -139,7 +183,12 @@ impl HouseView {
                 &mut self.buf,
                 &mut self.out,
             );
+            self.scene.post.camera.dof = prev_dof;
         } else {
+            if self.autofocus_dirty {
+                self.update_autofocus(0.0);
+            }
+            self.scene.post.camera.frame_index = self.scene.post.camera.frame_index.wrapping_add(1);
             encode_frame_culled(
                 &self.scene,
                 &self.player,
@@ -193,6 +242,7 @@ impl HouseView {
                 self.player.move_to(target);
                 self.look
                     .step_exposure(&mut self.scene, self.player.eye(), 1.0 / 60.0);
+                self.update_autofocus(1.0 / 60.0);
                 return true;
             }
         }
@@ -217,6 +267,7 @@ impl HouseView {
         self.player.yaw = yaw_deg.to_radians();
         self.player.pitch = 0.0;
         self.player.look(0.0, pitch_deg.to_radians());
+        self.autofocus_dirty = true;
     }
 
     /// Opens (`true`) or closes door `i`; `false` if there is no such door.
@@ -226,6 +277,7 @@ impl HouseView {
         };
         self.layout.level.portals[door.portal].open = open;
         self.scene.node_mut(door.leaf).visible = !open;
+        self.autofocus_dirty = true;
         true
     }
 
@@ -386,6 +438,7 @@ pub extern "C" fn house_look(h: u32, d_yaw_deg: f64, d_pitch_deg: f64) -> i32 {
     with(h, |v, _| {
         v.player
             .look(d_yaw_deg.to_radians(), d_pitch_deg.to_radians());
+        v.update_autofocus(1.0 / 30.0);
         OK
     })
 }
@@ -447,6 +500,29 @@ pub extern "C" fn house_set_head_bob(h: u32, metres: f64) -> i32 {
         };
         OK
     })
+}
+
+/// Configures crosshair autofocus (`enabled != 0`) and lens aperture f-number.
+#[no_mangle]
+pub extern "C" fn house_set_autofocus(h: u32, enabled: u32, f_number: f64) -> i32 {
+    with(h, |v, _| {
+        v.set_autofocus(enabled != 0, f_number);
+        OK
+    })
+}
+
+/// Returns the current camera focus distance in metres (or `NaN` on invalid handle).
+#[no_mangle]
+pub extern "C" fn house_focus_m(h: u32) -> f64 {
+    let mut focus = f64::NAN;
+    with(h, |v, _| {
+        if v.autofocus_dirty {
+            v.update_autofocus(0.0);
+        }
+        focus = v.focus_m();
+        OK
+    });
+    focus
 }
 
 /// Fills the readouts buffer; returns [`HOUSE_READOUT_COUNT`].
@@ -986,5 +1062,41 @@ mod tests {
         house_set_head_bob(h, f64::NAN);
         assert_eq!(with(h, |v, _| (v.player.head_bob * 100.0) as i32), 0);
         house_free(h);
+    }
+
+    /// Crosshair autofocus updates the house camera's aperture and pulls
+    /// `focus_m` onto the surface ahead of the walker; closing the doorway
+    /// ahead pulls focus closer to the closed door leaf.
+    #[test]
+    fn autofocus_tracks_crosshair_depth_and_exposes_focus_m() {
+        let mut view = HouseView::new();
+        view.set_autofocus(true, 1.8);
+        let direct_focus = view.update_autofocus(0.0);
+        assert!(
+            direct_focus.is_finite() && direct_focus > 0.5,
+            "direct autofocus: {direct_focus}"
+        );
+        view.set_autofocus(false, 8.0);
+        assert!(!view.autofocus);
+
+        let h = house_new();
+        assert_eq!(house_set_autofocus(h, 1, 1.8), OK);
+        assert!(house_encode(h, 320, 200) > 0);
+        let open_focus = house_focus_m(h);
+        assert!(
+            open_focus.is_finite() && open_focus > 0.5,
+            "open: {open_focus}"
+        );
+
+        assert_eq!(house_set_door(h, 0, 0), OK);
+        assert!(house_encode(h, 320, 200) > 0);
+        let closed_focus = house_focus_m(h);
+        assert!(
+            closed_focus.is_finite() && closed_focus < open_focus,
+            "closing door should pull focus closer: {closed_focus} vs {open_focus}"
+        );
+
+        assert_eq!(house_free(h), OK);
+        assert!(house_focus_m(h).is_nan());
     }
 }

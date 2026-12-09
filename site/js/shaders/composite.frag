@@ -11,11 +11,15 @@
 // With u_pass.y = 0 the scene was already drawn screen-ready, so it is
 // written as it is.
 precision highp float;
+precision highp sampler3D;
 
-uniform sampler2D u_src0;  // the scene's light
-uniform sampler2D u_src1;  // U1, the top of the bloom chain
-uniform vec4 u_pass;       // x: bloom fraction; y: 1 = filmic; zw: 1 / screen size
-uniform vec4 u_vision;     // x: 1 / exposure (0 = no night vision); y: pixels per degree
+uniform sampler2D u_src0;      // the scene's light
+uniform sampler2D u_src1;      // U1, the top of the bloom chain
+uniform sampler3D u_gradingLut;// 32^3 colour-grading 3D LUT (unit 11)
+uniform vec4 u_pass;           // x: bloom fraction; y: 1 = filmic; zw: 1 / screen size
+uniform vec4 u_vision;         // x: 1 / exposure (0 = no night vision); y: pixels per degree
+uniform vec4 u_cameraLens;     // x: sensor_w/f (0=off); y: sensor_h/f; z: optical_k; w: ca_strength
+uniform vec4 u_cameraGrade;    // x: lut_strength; y: grain_amp; z: frame_index; w: unused
 
 out vec4 o_color;
 
@@ -95,10 +99,67 @@ vec3 srgb_encode(vec3 c) {
   return mix(12.92 * c, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), c));
 }
 
+// Mirror of tonemap.rs `pcg` and `grain_hash` — deterministic per (pixel, frame).
+uint pcg(uint v) {
+  uint state = v * 747796405u + 2891336453u;
+  uint word = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;
+  return (word >> 22u) ^ word;
+}
+
+float grain_hash(uint x, uint y, uint frame) {
+  uint seed = pcg(x ^ pcg(y ^ pcg(frame + 1u)));
+  uint h1 = pcg(seed);
+  uint h2 = pcg(h1);
+  return float(h1 & 0xFFFFu) / 65535.0 + float(h2 & 0xFFFFu) / 65535.0 - 1.0;
+}
+
+vec3 apply_grain(vec3 rgb, uvec2 px, uint frame, float strength) {
+  float lum = clamp(dot(rgb, PHOTOPIC), 0.0, 1.0);
+  float env = clamp(lum / 0.025, 0.0, 1.0) * (1.0 - 0.65 * lum);
+  float amp = strength * env;
+  uint seed = pcg(px.x ^ pcg(px.y ^ pcg(frame + 1u)));
+  uint h1 = pcg(seed);
+  uint h2 = pcg(h1);
+  uint h3 = pcg(h2);
+  uint h4 = pcg(h3);
+  float lumaN = float(h1 & 0xFFFFu) / 65535.0 + float(h2 & 0xFFFFu) / 65535.0 - 1.0;
+  float cr = float(h3 & 0xFFFFu) / 32767.5 - 1.0;
+  float cg = float((h3 >> 16u) & 0xFFFFu) / 32767.5 - 1.0;
+  float cb = float(h4 & 0xFFFFu) / 32767.5 - 1.0;
+  vec3 n = vec3(
+    0.75 * lumaN + 0.25 * cr,
+    0.75 * lumaN + 0.25 * cg,
+    0.75 * lumaN + 0.25 * cb
+  );
+  return clamp(rgb + amp * n, 0.0, 1.0);
+}
+
 void main() {
   vec2 uv = gl_FragCoord.xy * u_pass.zw;
-  vec3 scene = texture(u_src0, uv).rgb;
+  vec3 scene;
+  if (u_cameraLens.w > 0.0 && u_pass.y > 0.5) {
+    // Subtle radial lateral chromatic aberration toward the frame corners.
+    vec2 centered = uv - 0.5;
+    float r2 = dot(centered, centered);
+    vec2 shift = centered * r2 * u_cameraLens.w * 4.0;
+    scene = vec3(
+      texture(u_src0, clamp(uv + shift, vec2(0.0), vec2(1.0))).r,
+      texture(u_src0, uv).g,
+      texture(u_src0, clamp(uv - shift, vec2(0.0), vec2(1.0))).b
+    );
+  } else {
+    scene = texture(u_src0, uv).rgb;
+  }
   vec3 light = scene * (1.0 - u_pass.x) + tent(uv);
+  if (u_cameraLens.x > 0.0 && u_pass.y > 0.5) {
+    // Natural cos^4(theta) falloff + aperture-scaled optical vignetting (tonemap.rs).
+    vec2 off = (uv - 0.5) * u_cameraLens.xy;
+    float tan2 = dot(off, off);
+    float inv = 1.0 / (1.0 + tan2);
+    float natural = inv * inv;
+    float optical = clamp(1.0 - u_cameraLens.z * tan2, 0.0, 1.0);
+    light *= natural * optical;
+  }
   if (u_vision.x > 0.0) {
     // Back to cd/m², blur to the eye's acuity at this brightness, see it,
     // and expose again.
@@ -113,5 +174,13 @@ void main() {
     light = perceive(cd) / u_vision.x;
   }
   vec3 rgb = u_pass.y > 0.5 ? srgb_encode(tonemap(light)) : light;
+  if (u_pass.y > 0.5 && u_cameraGrade.x > 0.0) {
+    vec3 lutCoord = clamp(rgb, 0.0, 1.0) * (31.0 / 32.0) + (0.5 / 32.0);
+    vec3 graded = texture(u_gradingLut, lutCoord).rgb;
+    rgb = mix(rgb, graded, u_cameraGrade.x);
+  }
+  if (u_pass.y > 0.5 && u_cameraGrade.y > 0.0) {
+    rgb = apply_grain(rgb, uvec2(gl_FragCoord.xy), uint(max(u_cameraGrade.z, 0.0) + 0.5), u_cameraGrade.y);
+  }
   o_color = vec4(rgb, 1.0);
 }

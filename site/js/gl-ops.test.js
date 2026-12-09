@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 
 import {
   createMesh, createMeshVao, createTexture, drawInstanced, drawInstancedTransforms, setBlend, setCull, setDepth,
-  setSurfaceDefaults, updateMeshVertices, uploadGrassTexture, uploadTerrainTexture, uploadVolumeTexture,
+  setSurfaceDefaults, updateMeshVertices, uploadGradingLutTexture, uploadGrassTexture, uploadTerrainTexture,
+  uploadVolumeTexture,
 } from "./gl-ops.js";
 
 /** A fake WebGL2 context that records every call as [name, ...args]. */
@@ -295,5 +296,20 @@ describe("uploadGrassTexture", () => {
     assert.equal(uploadGrassTexture(gl, 4, 4, new Uint32Array(16), tex, true), tex);
     assert.ok(calls.some((c) => c[0] === "texSubImage2D"));
     assert.ok(!calls.some((c) => c[0] === "texImage2D"));
+  });
+});
+
+describe("uploadGradingLutTexture", () => {
+  // Creates a LINEAR CLAMP_TO_EDGE RGBA8 3D texture and refills same-sized grading cubes in place.
+  it("allocates linear RGBA8 3D grading LUT texture and updates same-sized cubes in place", () => {
+    const { gl, calls } = recordingGl();
+    const tex = uploadGradingLutTexture(gl, 2, new Uint32Array(8));
+    assert.ok(calls.some((c) => c[0] === "texImage3D" && c[3] === "RGBA8" && c[4] === 2 && c[5] === 2 && c[6] === 2));
+    assert.equal(calls.filter((c) => c[0] === "texParameteri" && c[3] === "LINEAR").length, 2);
+    assert.equal(calls.filter((c) => c[0] === "texParameteri" && c[3] === "CLAMP").length, 3);
+    calls.length = 0;
+    assert.equal(uploadGradingLutTexture(gl, 2, new Uint32Array(8), tex, true), tex);
+    assert.ok(calls.some((c) => c[0] === "texSubImage3D"));
+    assert.ok(!calls.some((c) => c[0] === "texImage3D"));
   });
 });

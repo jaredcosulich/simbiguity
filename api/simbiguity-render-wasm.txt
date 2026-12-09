@@ -67,10 +67,17 @@ camera.rs: struct Dials :: pub iso: f64
 camera.rs: impl Dials :: pub fn ev100(&self) -> f64
 camera.rs: pub struct CameraView
 camera.rs: struct CameraView :: pub scene: Scene
+camera.rs: struct CameraView :: pub rig: CameraRig
 camera.rs: struct CameraView :: pub camera: OrbitCamera
 camera.rs: struct CameraView :: pub dials: Dials
 camera.rs: struct CameraView :: pub daylight: bool
+camera.rs: struct CameraView :: pub autofocus: bool
+camera.rs: struct CameraView :: pub fan_angle: f64
 camera.rs: impl CameraView :: pub fn new(dials: Dials, daylight: bool, bloom: bool) -> CameraView
+camera.rs: impl CameraView :: pub fn set_lens(&mut self, aperture: f64, shutter: f64, iso: f64, focus_m: f64, autofocus: bool, grading: GradingPreset)
+camera.rs: impl CameraView :: pub fn step(&mut self, dt: f64)
+camera.rs: impl CameraView :: pub fn pull_autofocus(&mut self, dt: f64) -> f64
+camera.rs: impl CameraView :: pub fn focus_m(&self) -> f64
 camera.rs: impl CameraView :: pub fn encode(&mut self, width: u32, height: u32) -> &[u32]
 camera.rs: impl CameraView :: pub fn readouts(&self) -> [f64; CAM_READOUT_COUNT]
 camera.rs: pub extern "C" fn render_camera_new(aperture: f64, shutter: f64, iso: f64, daylight: u32, bloom: u32) -> u32
@@ -79,6 +86,9 @@ camera.rs: pub extern "C" fn render_camera_encode(h: u32, width: u32, height: u3
 camera.rs: pub extern "C" fn render_camera_commands_ptr(h: u32) -> *const u32
 camera.rs: pub extern "C" fn render_camera_orbit(h: u32, d_yaw_deg: f64, d_pitch_deg: f64) -> i32
 camera.rs: pub extern "C" fn render_camera_zoom(h: u32, factor: f64) -> i32
+camera.rs: pub extern "C" fn render_camera_set_lens(h: u32, aperture: f64, shutter: f64, iso: f64, focus_m: f64, autofocus: u32, grading: u32) -> i32
+camera.rs: pub extern "C" fn render_camera_step(h: u32, dt: f64) -> i32
+camera.rs: pub extern "C" fn render_camera_focus_m(h: u32) -> f64
 camera.rs: pub extern "C" fn render_camera_readouts(h: u32) -> i32
 camera.rs: pub extern "C" fn render_camera_readouts_ptr(h: u32) -> *const f64
 camera.rs: pub extern "C" fn render_camera_mesh_count(h: u32) -> i32
@@ -100,8 +110,21 @@ camera_scene.rs: pub const SUN: [f32; 3] = [1.0, 0.96, 0.9]
 camera_scene.rs: pub const PLASTER: [f32; 3] = [0.82, 0.8, 0.75]
 camera_scene.rs: pub const OAK: [f32; 3] = [0.45, 0.3, 0.18]
 camera_scene.rs: pub const BRASS: [f32; 3] = [0.91, 0.78, 0.42]
+camera_scene.rs: pub const CERAMIC_RED: [f32; 3] = [0.76, 0.17, 0.14]
+camera_scene.rs: pub const FAN_BLADE: [f32; 3] = [0.16, 0.34, 0.62]
+camera_scene.rs: pub const FAN_TIP: [f32; 3] = [0.94, 0.88, 0.72]
+camera_scene.rs: pub const FAN_IRON: [f32; 3] = [0.14, 0.15, 0.17]
+camera_scene.rs: pub const FAN_HUB: Vec3 = Vec3::new(-0.55, 1.15, -0.35)
+camera_scene.rs: pub const FAN_OMEGA: f64 = 13.5
+camera_scene.rs: pub const FAN_BLADE_COUNT: usize = 4
+camera_scene.rs: pub const CAMERA_FRAME_DT: f64 = 1.0 / 60.0
+camera_scene.rs: pub struct CameraRig
+camera_scene.rs: struct CameraRig :: pub fan_blades: std::vec::Vec<(NodeId, usize, f64)>
+camera_scene.rs: pub fn fan_blade_transform(angle: f64, blade_index: usize, radius: f64, size: Vec3) -> Mat4
+camera_scene.rs: pub fn pose_fan(scene: &mut Scene, rig: &CameraRig, angle: f64)
 camera_scene.rs: pub fn bulb_nits(lumens: f64, radius: f64) -> f64
 camera_scene.rs: pub fn camera_scene(ev100: f64, daylight: bool, bloom: bool) -> Scene
+camera_scene.rs: pub fn camera_scene_with_rig(ev100: f64, daylight: bool, bloom: bool, lens: PhysicalCamera, grading: GradingPreset, fan_angle: f64) -> (Scene, CameraRig)
 camera_scene.rs: pub fn sunbeam() -> LightSource
 gallery.rs: pub const ERR_TEXTURE_SIZE: i32 = -7
 gallery.rs: pub const GAL_READOUT_COUNT: usize = 9

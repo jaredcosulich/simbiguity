@@ -11,10 +11,14 @@ use std::vec::Vec;
 
 use simbiguity_math::Vec3;
 use simbiguity_render::tonemap::{ev100, exposure};
-use simbiguity_render::{encode_frame, CommandBuffer, FrameBuf, Mesh, OrbitCamera, Scene};
+use simbiguity_render::{
+    encode_frame, CommandBuffer, FrameBuf, GradingPreset, Mesh, OrbitCamera, PhysicalCamera, Ray,
+    Scene,
+};
 
 use crate::camera_scene::{
-    bulb_nits, camera_scene, BULB_LUMENS, BULB_RADIUS, NIGHT_NITS, PLASTER, SKY_NITS,
+    bulb_nits, camera_scene_with_rig, pose_fan, CameraRig, BULB_LUMENS, BULB_RADIUS, FAN_OMEGA,
+    NIGHT_NITS, PLASTER, SKY_NITS,
 };
 use crate::status::{fail, ERR_HANDLE, ERR_INDEX, OK};
 
@@ -44,12 +48,18 @@ impl Dials {
 pub struct CameraView {
     /// The scene.
     pub scene: Scene,
+    /// Moving fan node handles.
+    pub rig: CameraRig,
     /// Where the camera stands.
     pub camera: OrbitCamera,
     /// Its dials.
     pub dials: Dials,
     /// Whether daylight comes in through the window.
     pub daylight: bool,
+    /// Whether autofocus tracks the crosshair depth.
+    pub autofocus: bool,
+    /// Current spinning fan rotor angle, radians.
+    pub fan_angle: f64,
     buf: FrameBuf,
     out: CommandBuffer,
 }
@@ -58,13 +68,32 @@ impl CameraView {
     /// The room with the camera's dials set to `dials`, daylight in the
     /// window or not, and the bloom on or off.
     pub fn new(dials: Dials, daylight: bool, bloom: bool) -> CameraView {
+        let lens = PhysicalCamera {
+            focal_length_mm: 35.0,
+            sensor_mm: 36.0,
+            f_number: dials.aperture,
+            shutter_s: dials.shutter,
+            iso: dials.iso,
+            focus_m: 3.1,
+        };
+        let fan_angle = 0.35;
+        let (scene, rig) = camera_scene_with_rig(
+            dials.ev100(),
+            daylight,
+            bloom,
+            lens,
+            GradingPreset::Neutral,
+            fan_angle,
+        );
         CameraView {
-            scene: camera_scene(dials.ev100(), daylight, bloom),
+            scene,
+            rig,
             camera: OrbitCamera {
                 target: Vec3::new(-0.7, 1.0, -0.8),
                 yaw: 38f64.to_radians(),
                 pitch: 8f64.to_radians(),
                 distance: 3.6,
+                fov_y: lens.fov_y(16.0 / 10.0),
                 min_distance: 1.5,
                 max_distance: 6.0,
                 min_pitch: -0.3,
@@ -73,9 +102,77 @@ impl CameraView {
             },
             dials,
             daylight,
+            autofocus: false,
+            fan_angle,
             buf: FrameBuf::new(),
             out: CommandBuffer::new(),
         }
+    }
+
+    /// Updates physical lens parameters (aperture, shutter, ISO, focus
+    /// distance, autofocus and 3D colour-grading LUT preset) in place without
+    /// rebuilding meshes.
+    pub fn set_lens(
+        &mut self,
+        aperture: f64,
+        shutter: f64,
+        iso: f64,
+        focus_m: f64,
+        autofocus: bool,
+        grading: GradingPreset,
+    ) {
+        self.dials = Dials {
+            aperture,
+            shutter,
+            iso,
+        };
+        self.autofocus = autofocus;
+        let ev = self.dials.ev100();
+        self.scene.ev100 = ev;
+        let cam = &mut self.scene.post.camera;
+        cam.lens.f_number = aperture;
+        cam.lens.shutter_s = shutter;
+        cam.lens.iso = iso;
+        if focus_m.is_finite() && focus_m > 0.1 {
+            cam.lens.focus_m = focus_m;
+        }
+        cam.grading = grading;
+        if autofocus {
+            self.pull_autofocus(0.0);
+        }
+    }
+
+    /// Advances the spinning fan and deterministic frame index by `dt` seconds
+    /// (and pulls autofocus when enabled).
+    pub fn step(&mut self, dt: f64) {
+        if dt.is_finite() && dt > 0.0 {
+            self.fan_angle = (self.fan_angle + FAN_OMEGA * dt) % core::f64::consts::TAU;
+            pose_fan(&mut self.scene, &self.rig, self.fan_angle);
+            self.scene.post.camera.frame_index = self.scene.post.camera.frame_index.wrapping_add(1);
+            if self.autofocus {
+                self.pull_autofocus(dt);
+            }
+        }
+    }
+
+    /// Casts a crosshair ray from the camera centre and pulls `focus_m` toward
+    /// the hit surface (`dt == 0.0` snaps immediately).
+    pub fn pull_autofocus(&mut self, dt: f64) -> f64 {
+        let eye = self.camera.eye();
+        let Some(dir) = (self.camera.target - eye).normalize() else {
+            return self.scene.post.camera.lens.focus_m;
+        };
+        let ray = Ray { origin: eye, dir };
+        if let Some(dist) = self.scene.raycast_distance(&ray) {
+            self.scene.post.camera.lens.autofocus_step(dist, dt, 6.0)
+        } else {
+            self.scene.post.camera.lens.focus_m
+        }
+    }
+
+    /// Current focus plane distance in metres.
+    pub fn focus_m(&self) -> f64 {
+        self.scene.post.camera.lens.focus_m
     }
 
     /// Encodes one frame; returns its words.
@@ -223,6 +320,52 @@ pub extern "C" fn render_camera_zoom(h: u32, factor: f64) -> i32 {
         v.camera.zoom(factor);
         OK
     })
+}
+
+/// Updates the physical camera's lens dials, focus distance, autofocus toggle
+/// (`0`/`1`), and 3D colour-grading LUT preset (`0` neutral, `1` daylight film,
+/// `2` overcast).
+#[no_mangle]
+pub extern "C" fn render_camera_set_lens(
+    h: u32,
+    aperture: f64,
+    shutter: f64,
+    iso: f64,
+    focus_m: f64,
+    autofocus: u32,
+    grading: u32,
+) -> i32 {
+    with(h, |v, _| {
+        v.set_lens(
+            aperture,
+            shutter,
+            iso,
+            focus_m,
+            autofocus != 0,
+            GradingPreset::from_u32(grading),
+        );
+        OK
+    })
+}
+
+/// Advances the spinning fan and deterministic grain frame index by `dt` seconds.
+#[no_mangle]
+pub extern "C" fn render_camera_step(h: u32, dt: f64) -> i32 {
+    with(h, |v, _| {
+        v.step(dt);
+        OK
+    })
+}
+
+/// Returns the camera's current focus distance in metres (or `NaN` on invalid handle).
+#[no_mangle]
+pub extern "C" fn render_camera_focus_m(h: u32) -> f64 {
+    let mut focus = f64::NAN;
+    with(h, |v, _| {
+        focus = v.focus_m();
+        OK
+    });
+    focus
 }
 
 /// Fills the readouts buffer; returns its length.
@@ -475,5 +618,96 @@ mod tests {
         assert_eq!(render_camera_free(h), OK);
         assert!(render_camera_mesh_vertices_ptr(h, 0).is_null());
         assert!(render_camera_mesh_indices_ptr(h, 0).is_null());
+    }
+
+    /// Cross-check required by the plan: `simbiguity_render::PhysicalCamera::circle_of_confusion`
+    /// agrees to floating-point precision with `simbiguity_optics::lens::{ThinLens, defocus_blur}`
+    /// when the sensor sits at the sharp image of `focus_m`.
+    #[test]
+    fn physical_camera_coc_matches_optics_thin_lens_defocus_blur() {
+        use simbiguity_optics::lens::{defocus_blur, ThinLens};
+
+        let cases = [
+            (50.0, 2.0, 2.0, 4.0),
+            (50.0, 1.8, 1.65, 3.7),
+            (35.0, 1.4, 3.1, 1.2),
+            (85.0, 2.8, 2.5, 10.0),
+            (50.0, 16.0, 2.0, 2.0),
+        ];
+        for (focal_mm, f_number, focus_m, depth_m) in cases {
+            let cam = PhysicalCamera {
+                focal_length_mm: focal_mm,
+                sensor_mm: 36.0,
+                f_number,
+                focus_m,
+                ..PhysicalCamera::default()
+            };
+            let render_mm = cam.circle_of_confusion(depth_m);
+
+            let f_m = focal_mm / 1000.0;
+            let a_m = f_m / f_number;
+            let lens = ThinLens::new(f_m).unwrap();
+            let screen_m = lens.image(focus_m).unwrap().distance;
+            let obj_img_m = lens.image(depth_m).unwrap().distance;
+            let optics_mm = defocus_blur(a_m, obj_img_m, screen_m).unwrap() * 1000.0;
+
+            assert!(
+                (render_mm - optics_mm).abs() < 1e-9,
+                "case ({focal_mm}mm f/{f_number} focus={focus_m}m depth={depth_m}m): render={render_mm} vs optics={optics_mm}"
+            );
+        }
+    }
+
+    /// `set_lens`, `step`, and `focus_m` (both native and through C-ABI exports)
+    /// update aperture/shutter/ISO/grading, rotate the fan blades with distinct
+    /// `prev_transform` for velocity, advance the grain frame index, and pull
+    /// autofocus onto the crosshair surface.
+    #[test]
+    fn set_lens_step_and_autofocus_update_camera_rig() {
+        let mut v = CameraView::new(ROOM, true, true);
+        v.set_lens(
+            1.8,
+            1.0 / 60.0,
+            200.0,
+            1.65,
+            false,
+            GradingPreset::DaylightFilm,
+        );
+        assert_eq!(v.scene.post.camera.lens.f_number, 1.8);
+        assert_eq!(v.scene.post.camera.grading, GradingPreset::DaylightFilm);
+        assert!((v.focus_m() - 1.65).abs() < 1e-12);
+
+        let first_blade = v.rig.fan_blades[0].0;
+        let before_xform = v.scene.node(first_blade).transform;
+        let before_frame = v.scene.post.camera.frame_index;
+        v.step(1.0 / 60.0);
+        let after_node = v.scene.node(first_blade);
+        assert_ne!(after_node.transform, before_xform);
+        assert!(after_node.prev_transform.is_some());
+        assert_ne!(after_node.prev_transform, Some(after_node.transform));
+        assert_eq!(v.scene.post.camera.frame_index, before_frame + 1);
+
+        let snapped = v.pull_autofocus(0.0);
+        assert!(snapped.is_finite() && snapped > 0.25, "snap: {snapped}");
+        let smoothed = v.pull_autofocus(0.1);
+        assert!(
+            smoothed.is_finite() && smoothed > 0.25,
+            "smooth: {smoothed}"
+        );
+
+        // FFI exports round-trip and reject invalid handles.
+        let h = render_camera_new(2.0, 1.0 / 30.0, 800.0, 1, 1);
+        assert_eq!(
+            render_camera_set_lens(h, 16.0, 1.0 / 15.0, 3200.0, 2.4, 1, 2),
+            OK
+        );
+        let af_focus = render_camera_focus_m(h);
+        assert!(
+            af_focus.is_finite() && af_focus > 0.25,
+            "autofocus: {af_focus}"
+        );
+        assert_eq!(render_camera_step(h, 1.0 / 60.0), OK);
+        assert_eq!(render_camera_free(h), OK);
+        assert!(render_camera_focus_m(h).is_nan());
     }
 }

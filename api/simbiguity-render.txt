@@ -87,6 +87,7 @@ brdf_layers.rs: pub fn directional_albedo(n_dot_v: f64, roughness: f64) -> f64
 brdf_layers.rs: pub fn multiscatter_lut() -> Texture
 brdf_layers.rs: pub fn sample_multiscatter_lut(lut: &Texture, n_dot_v: f64, roughness: f64) -> f64
 brdf_layers.rs: pub fn rotate_tangent(t: Vec3, b: Vec3, rotation: f64) -> (Vec3, Vec3)
+camera.rs: pub use crate::physical_camera::{PhysicalCamera, FULL_FRAME_SENSOR_MM, MIN_FOCUS_M}
 camera.rs: pub trait Camera
 camera.rs: Camera :: fn eye(&self) -> Vec3
 camera.rs: Camera :: fn view_projection(&self, aspect: f64) -> Mat4
@@ -293,6 +294,9 @@ commands.rs: Program :: InstancedXform = 22
 commands.rs: Program :: Impostor = 23
 commands.rs: Program :: Grass = 24
 commands.rs: Program :: Ocean = 25
+commands.rs: Program :: Dof = 26
+commands.rs: Program :: MotionBlur = 27
+commands.rs: Program :: Velocity = 28
 commands.rs: impl Program :: pub fn is_fullscreen(self) -> bool
 commands.rs: pub enum Uniform
 commands.rs: Uniform :: ViewProj = 0
@@ -370,7 +374,11 @@ commands.rs: Uniform :: SkySh6 = 71
 commands.rs: Uniform :: SkyIblParams = 72
 commands.rs: Uniform :: LightLutParams = 73
 commands.rs: Uniform :: ContactShadow = 74
-commands.rs: impl Uniform :: pub const COUNT: u32 = 75
+commands.rs: Uniform :: CameraDof = 75
+commands.rs: Uniform :: CameraMotion = 76
+commands.rs: Uniform :: CameraLens = 77
+commands.rs: Uniform :: CameraGrade = 78
+commands.rs: impl Uniform :: pub const COUNT: u32 = 79
 commands.rs: impl Uniform :: pub const SKY_SH: [Uniform; 7] = [
 commands.rs: impl Uniform :: pub const ATMOS: [Uniform; crate::media::ATMOS_UNIFORM_COUNT] = [
 commands.rs: impl Uniform :: pub const CLOUDS: [Uniform; crate::clouds::CLOUD_UNIFORM_COUNT] = [
@@ -428,6 +436,7 @@ commands.rs: Command :: UploadTerrain
 commands.rs: Command :: UploadGrass
 commands.rs: Command :: UploadSkyIbl
 commands.rs: Command :: UploadLightLut
+commands.rs: Command :: UploadGradingLut
 commands.rs: pub struct CommandBuffer
 commands.rs: impl CommandBuffer :: pub fn new() -> CommandBuffer
 commands.rs: impl CommandBuffer :: pub fn clear(&mut self)
@@ -440,6 +449,7 @@ commands.rs: impl CommandBuffer :: pub fn push_upload_terrain(&mut self, width: 
 commands.rs: impl CommandBuffer :: pub fn push_upload_grass(&mut self, width: u32, height: u32, texels: &[u32])
 commands.rs: impl CommandBuffer :: pub fn push_upload_sky_ibl(&mut self, width: u32, height: u32, texels: &[f32])
 commands.rs: impl CommandBuffer :: pub fn push_upload_light_lut(&mut self, width: u32, height: u32, texels: &[f32])
+commands.rs: impl CommandBuffer :: pub fn push_upload_grading_lut(&mut self, size: u32, texels: &[u32])
 commands.rs: impl CommandBuffer :: pub fn push_lights(&mut self, lights: impl Iterator<Item = [f32; LIGHT_STRIDE]>)
 commands.rs: impl CommandBuffer :: pub fn push_update_mesh(&mut self, mesh: u32, vertices: &[f32])
 commands.rs: impl CommandBuffer :: pub fn capacity(&self) -> usize
@@ -537,6 +547,8 @@ frame.rs: struct FrameBuf :: pub terrain_sent: Option<u64>
 frame.rs: struct FrameBuf :: pub sky_ibl_sent: Option<u64>
 frame.rs: struct FrameBuf :: pub light_lut_sent: Option<(u64, usize)>
 frame.rs: struct FrameBuf :: pub ltc_tables: Option<crate::ltc::LtcTables>
+frame.rs: struct FrameBuf :: pub prev_view_proj: Option<Mat4>
+frame.rs: struct FrameBuf :: pub grading_sent: Option<GradingPreset>
 frame.rs: impl FrameBuf :: pub fn new() -> Self
 frame.rs: impl FrameBuf :: pub fn clear(&mut self)
 frame.rs: impl FrameBuf :: pub fn capacity(&self) -> usize
@@ -595,6 +607,7 @@ lib.rs: pub mod ocean
 lib.rs: pub mod path
 lib.rs: pub mod pathtrace
 lib.rs: pub mod photometry
+lib.rs: pub mod physical_camera
 lib.rs: pub mod pick
 lib.rs: pub mod pipeline
 lib.rs: pub mod portals
@@ -612,7 +625,7 @@ lib.rs: pub mod taa
 lib.rs: pub mod tonemap
 lib.rs: pub mod trace
 lib.rs: pub mod vision
-lib.rs: pub use camera::{Camera, FirstPersonCamera, OrbitCamera}
+lib.rs: pub use camera::{Camera, FirstPersonCamera, OrbitCamera, PhysicalCamera}
 lib.rs: pub use clipmap::{Clipmap, ClipmapConfig, ClipmapLevel, DemHeightfield, FlatHeightfield, FnHeightfield, Heightfield, ProceduralTerrain, RingIndexSlices, Terrain}
 lib.rs: pub use clouds::{CloudLayer, CloudNoiseVolume, CloudType}
 lib.rs: pub use commands::{Blend, Command, CommandBuffer, Cull, Program, TargetFormat, Uniform, INSTANCE_TRANSFORM_STRIDE}
@@ -629,7 +642,7 @@ lib.rs: pub use motes::Motes
 lib.rs: pub use ocean::OceanLayer
 lib.rs: pub use photometry::{IesError, IesId, IesProfile}
 lib.rs: pub use pick::{Aabb, Hit, Ray}
-lib.rs: pub use pipeline::{HdrPipeline, Post, Tone}
+lib.rs: pub use pipeline::{CameraPost, HdrPipeline, Post, Tone}
 lib.rs: pub use portals::{Cell, CellId, Level, Portal, Visibility}
 lib.rs: pub use probes::{GiBox, GiScene, ProbeGrid, ProbeSettings, Probes}
 lib.rs: pub use sbmesh::{Model, Part, PartMaterial, SbmeshError}
@@ -638,6 +651,7 @@ lib.rs: pub use screen_gi::ScreenGi
 lib.rs: pub use shadow::{Shadow, MAX_SHADOWS}
 lib.rs: pub use shadow_pass::{ShadowAllocation, ShadowBudget}
 lib.rs: pub use taa::{RenderScaleConfig, RenderScaleGovernor}
+lib.rs: pub use tonemap::GradingPreset
 lib.rs: pub use trace::{Bsdf, PhotoRenderer, SphereLight, TraceScene}
 look.rs: pub const DEFAULT_LIGHT_SIZE: f64 = 0.03
 look.rs: pub struct LookFlags
@@ -651,6 +665,7 @@ look.rs: struct LookFlags :: pub bloom: bool
 look.rs: struct LookFlags :: pub filmic: bool
 look.rs: struct LookFlags :: pub auto_exposure: bool
 look.rs: struct LookFlags :: pub dynamic_resolution: bool
+look.rs: struct LookFlags :: pub camera_effects: bool
 look.rs: impl LookFlags :: pub const ALL: LookFlags = LookFlags
 look.rs: impl LookFlags :: pub const NONE: LookFlags = LookFlags
 look.rs: impl LookFlags :: pub const fn with_shadows(mut self, on: bool) -> LookFlags
@@ -673,6 +688,8 @@ look.rs: impl LookFlags :: pub const fn with_auto_exposure(mut self, on: bool) -
 look.rs: impl LookFlags :: pub const fn without_auto_exposure(self) -> LookFlags
 look.rs: impl LookFlags :: pub const fn with_dynamic_resolution(mut self, on: bool) -> LookFlags
 look.rs: impl LookFlags :: pub const fn without_dynamic_resolution(self) -> LookFlags
+look.rs: impl LookFlags :: pub const fn with_camera_effects(mut self, on: bool) -> LookFlags
+look.rs: impl LookFlags :: pub const fn without_camera_effects(self) -> LookFlags
 look.rs: pub struct Look
 look.rs: struct Look :: pub flags: LookFlags
 look.rs: struct Look :: pub post: Post
@@ -874,6 +891,28 @@ photometry.rs: impl IesProfile :: pub fn drum_shade() -> IesProfile
 photometry.rs: impl IesProfile :: pub fn downlight() -> IesProfile
 photometry.rs: impl IesProfile :: pub fn desk_lamp() -> IesProfile
 photometry.rs: pub fn profile_for_gltf_tag(tag: &str) -> Option<IesProfile>
+physical_camera.rs: pub const MIN_FOCUS_M: f64 = 0.25
+physical_camera.rs: pub const FULL_FRAME_SENSOR_MM: f64 = 36.0
+physical_camera.rs: pub struct PhysicalCamera
+physical_camera.rs: struct PhysicalCamera :: pub focal_length_mm: f64
+physical_camera.rs: struct PhysicalCamera :: pub sensor_mm: f64
+physical_camera.rs: struct PhysicalCamera :: pub f_number: f64
+physical_camera.rs: struct PhysicalCamera :: pub shutter_s: f64
+physical_camera.rs: struct PhysicalCamera :: pub iso: f64
+physical_camera.rs: struct PhysicalCamera :: pub focus_m: f64
+physical_camera.rs: impl PhysicalCamera :: pub fn fov_x(&self) -> f64
+physical_camera.rs: impl PhysicalCamera :: pub fn fov_x_deg(&self) -> f64
+physical_camera.rs: impl PhysicalCamera :: pub fn fov_y(&self, aspect: f64) -> f64
+physical_camera.rs: impl PhysicalCamera :: pub fn aperture_mm(&self) -> f64
+physical_camera.rs: impl PhysicalCamera :: pub fn ev100(&self) -> f64
+physical_camera.rs: impl PhysicalCamera :: pub fn coc_scale_mm(&self) -> f64
+physical_camera.rs: impl PhysicalCamera :: pub fn signed_coc_mm(&self, depth_m: f64) -> f64
+physical_camera.rs: impl PhysicalCamera :: pub fn circle_of_confusion(&self, depth_m: f64) -> f64
+physical_camera.rs: impl PhysicalCamera :: pub fn coc_pixels(&self, depth_m: f64, viewport_width_px: f64) -> f64
+physical_camera.rs: impl PhysicalCamera :: pub fn coc_scale_px(&self, viewport_width_px: f64) -> f64
+physical_camera.rs: impl PhysicalCamera :: pub fn motion_blur_scale(&self, frame_dt_s: f64) -> f64
+physical_camera.rs: impl PhysicalCamera :: pub fn blur_length(&self, velocity_px_per_frame: f64, frame_dt_s: f64) -> f64
+physical_camera.rs: impl PhysicalCamera :: pub fn autofocus_step(&mut self, target_m: f64, dt_s: f64, speed_hz: f64) -> f64
 pick.rs: pub use simbiguity_geometry::{Aabb, Ray}
 pick.rs: pub struct Hit
 pick.rs: struct Hit :: pub tag: u32
@@ -892,6 +931,14 @@ pipeline.rs: pub const CLOUD_TARGET: u32 = 32
 pipeline.rs: pub const CLOUD_LIT_TARGET: u32 = 33
 pipeline.rs: pub const CLOUD_SHADOW_TARGET: u32 = 34
 pipeline.rs: pub const CLOUD_SHADOW_SIZE: u32 = 128
+pipeline.rs: pub const VELOCITY_TARGET: u32 = 35
+pipeline.rs: pub const VEL_TILE_TARGET: u32 = 36
+pipeline.rs: pub const VEL_NEIGHBOR_TARGET: u32 = 37
+pipeline.rs: pub const MOTION_LIT_TARGET: u32 = 38
+pipeline.rs: pub const DOF_HALF_TARGET: u32 = 39
+pipeline.rs: pub const DOF_BOKEH_TARGET: u32 = 40
+pipeline.rs: pub const DOF_LIT_TARGET: u32 = 41
+pipeline.rs: pub const VELOCITY_TILE_SIZE: u32 = 16
 pipeline.rs: pub const SURFACE_ATTACHMENT: u32 = 3
 pipeline.rs: pub const INDIRECT_ATTACHMENT: u32 = 4
 pipeline.rs: pub fn down_target(level: usize) -> u32
@@ -899,6 +946,19 @@ pipeline.rs: pub fn up_target(level: usize) -> u32
 pipeline.rs: pub enum Tone
 pipeline.rs: Tone :: Display
 pipeline.rs: Tone :: Filmic
+pipeline.rs: pub struct CameraPost
+pipeline.rs: struct CameraPost :: pub enabled: bool
+pipeline.rs: struct CameraPost :: pub lens: PhysicalCamera
+pipeline.rs: struct CameraPost :: pub dof: bool
+pipeline.rs: struct CameraPost :: pub motion_blur: bool
+pipeline.rs: struct CameraPost :: pub vignette: bool
+pipeline.rs: struct CameraPost :: pub grain: bool
+pipeline.rs: struct CameraPost :: pub chromatic_aberration: f32
+pipeline.rs: struct CameraPost :: pub grading: GradingPreset
+pipeline.rs: struct CameraPost :: pub frame_dt_s: f64
+pipeline.rs: struct CameraPost :: pub frame_index: u32
+pipeline.rs: impl CameraPost :: pub fn off() -> CameraPost
+pipeline.rs: impl CameraPost :: pub fn realistic() -> CameraPost
 pipeline.rs: pub struct Post
 pipeline.rs: struct Post :: pub tone: Tone
 pipeline.rs: struct Post :: pub bloom: f32
@@ -906,6 +966,7 @@ pipeline.rs: struct Post :: pub spread: f32
 pipeline.rs: struct Post :: pub glow: f32
 pipeline.rs: struct Post :: pub taa: bool
 pipeline.rs: struct Post :: pub vision: bool
+pipeline.rs: struct Post :: pub camera: CameraPost
 pipeline.rs: impl Post :: pub fn filmic() -> Post
 pipeline.rs: impl Post :: pub const fn with_taa(mut self, on: bool) -> Post
 pipeline.rs: impl Post :: pub const fn with_vision(mut self, on: bool) -> Post
@@ -941,7 +1002,11 @@ pipeline.rs: impl HdrPipeline :: pub fn prepare_sss_thickness(&self, out: &mut C
 pipeline.rs: impl HdrPipeline :: pub fn begin_sss_scene(&self, out: &mut CommandBuffer)
 pipeline.rs: impl HdrPipeline :: pub fn sss_passes(&self, focal_px: f32, linear: bool, out: &mut CommandBuffer) -> u32
 pipeline.rs: impl HdrPipeline :: pub fn finish_from(&self, post: &Post, taa: Option<&TaaFrame>, bloom: bool, source: u32, out: &mut CommandBuffer)
+pipeline.rs: impl HdrPipeline :: pub fn velocity_base_pass(&self, reproject: [f32; 16], depth_proj: [f32; 2], out: &mut CommandBuffer)
+pipeline.rs: impl HdrPipeline :: pub fn motion_blur_passes(&self, source: u32, shutter_scale: f32, max_blur_px: f32, frame_index: u32, out: &mut CommandBuffer) -> u32
+pipeline.rs: impl HdrPipeline :: pub fn dof_passes(&self, source: u32, dof_uniform: [f32; 4], out: &mut CommandBuffer) -> u32
 pipeline.rs: impl HdrPipeline :: pub fn finish_seen(&self, post: &Post, taa: Option<&TaaFrame>, bloom: bool, source: u32, vision: [f32; 4], out: &mut CommandBuffer)
+pipeline.rs: impl HdrPipeline :: pub fn finish_camera(&self, post: &Post, taa: Option<&TaaFrame>, bloom: bool, source: u32, vision: [f32; 4], camera_lens: [f32; 4], camera_grade: [f32; 4], has_velocity: bool, out: &mut CommandBuffer)
 portals.rs: pub struct CellId(pub usize)
 portals.rs: pub const MAX_PORTAL_DEPTH: usize = 32
 portals.rs: pub const DOORWAY_REACH: f64 = 0.3
@@ -1208,6 +1273,8 @@ scene.rs: impl Material :: pub fn is_blended(&self) -> bool
 scene.rs: pub struct Node
 scene.rs: struct Node :: pub mesh: MeshId
 scene.rs: struct Node :: pub transform: Mat4
+scene.rs: struct Node :: pub prev_transform: Option<Mat4>
+scene.rs: struct Node :: pub velocity_scale: f32
 scene.rs: struct Node :: pub material: Material
 scene.rs: struct Node :: pub visible: bool
 scene.rs: struct Node :: pub pick: Option<u32>
@@ -1335,6 +1402,7 @@ scene.rs: impl Scene :: pub fn node(&self, id: NodeId) -> &Node
 scene.rs: impl Scene :: pub fn node_mut(&mut self, id: NodeId) -> &mut Node
 scene.rs: impl Scene :: pub fn world_bounds(&self, id: NodeId) -> Aabb
 scene.rs: impl Scene :: pub fn pick(&self, ray: &Ray) -> Option<Hit>
+scene.rs: impl Scene :: pub fn raycast_distance(&self, ray: &Ray) -> Option<f64>
 screen_gi.rs: pub const DEFAULT_CONTACT_SHADOW_DISTANCE: f64 = 0.25
 screen_gi.rs: pub const CONTACT_SHADOW_STEPS: usize = 8
 screen_gi.rs: pub struct ScreenGi
@@ -1469,6 +1537,7 @@ taa.rs: pub struct TaaHistory
 taa.rs: impl TaaHistory :: pub fn new() -> TaaHistory
 taa.rs: impl TaaHistory :: pub fn reset(&mut self)
 taa.rs: impl TaaHistory :: pub fn frame(&self) -> u64
+taa.rs: impl TaaHistory :: pub fn previous_view_proj(&self) -> Option<Mat4>
 taa.rs: impl TaaHistory :: pub fn begin(&mut self, view_proj: &Mat4, width: u32, height: u32) -> TaaFrame
 taa.rs: impl TaaHistory :: pub fn begin_scaled(&mut self, view_proj: &Mat4, render_width: u32, render_height: u32, display_width: u32, display_height: u32) -> TaaFrame
 taa.rs: pub struct RenderScaleConfig
@@ -1488,6 +1557,21 @@ taa.rs: impl RenderScaleGovernor :: pub fn step(&mut self, cost_ms: f64, interva
 taa.rs: impl RenderScaleGovernor :: pub fn scaled_dimensions(&self, display_width: u32, display_height: u32) -> (u32, u32)
 taa.rs: pub fn resolve(current: &[f32], history: &[f32], width: usize, height: usize, blend: f32) -> alloc::vec::Vec<f32>
 tonemap.rs: pub use crate::brdf::exposure
+tonemap.rs: pub const GRADING_LUT_SIZE: u32 = 32
+tonemap.rs: pub enum GradingPreset
+tonemap.rs: GradingPreset :: Neutral = 0
+tonemap.rs: GradingPreset :: DaylightFilm = 1
+tonemap.rs: GradingPreset :: Overcast = 2
+tonemap.rs: impl GradingPreset :: pub fn from_u32(v: u32) -> GradingPreset
+tonemap.rs: pub fn cos4_vignette(theta_rad: f64) -> f64
+tonemap.rs: pub fn optical_vignette_k(f_number: f64) -> f64
+tonemap.rs: pub fn vignette_factor(ndc_x: f64, ndc_y: f64, aspect: f64, focal_length_mm: f64, sensor_mm: f64, f_number: f64) -> f64
+tonemap.rs: pub fn grain_strength(iso: f64) -> f64
+tonemap.rs: pub fn grain_hash(x: u32, y: u32, frame: u32) -> f64
+tonemap.rs: pub fn apply_grain(rgb: [f64; 3], x: u32, y: u32, frame: u32, iso: f64) -> [f64; 3]
+tonemap.rs: pub fn grade_color(rgb: [f64; 3], preset: GradingPreset) -> [f64; 3]
+tonemap.rs: pub fn generate_grading_lut(preset: GradingPreset) -> Vec<u32>
+tonemap.rs: pub fn sample_grading_lut(lut: &[u32], size: u32, rgb: [f64; 3]) -> [f64; 3]
 tonemap.rs: pub fn ev100(aperture: f64, shutter: f64, iso: f64) -> f64
 tonemap.rs: pub const CONTRAST: f64 = 1.5
 tonemap.rs: pub const MIDDLE_GREY: f64 = 0.18

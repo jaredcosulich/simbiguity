@@ -691,6 +691,13 @@ pub struct Node {
     pub mesh: MeshId,
     /// Model → world transform.
     pub transform: Mat4,
+    /// Previous frame's model → world transform, when the node is moving
+    /// (used to write per-pixel motion vectors into the velocity buffer for
+    /// motion blur and TAA). `None` for static geometry.
+    pub prev_transform: Option<Mat4>,
+    /// Multiplier on this node's `(curr - prev)` screen displacement when
+    /// encoding tangent velocity for fast-spinning parts (default `1.0`).
+    pub velocity_scale: f32,
     /// Appearance.
     pub material: Material,
     /// Hidden nodes are neither drawn nor picked.
@@ -1944,6 +1951,8 @@ impl Scene {
         self.nodes.push(Node {
             mesh,
             transform,
+            prev_transform: None,
+            velocity_scale: 1.0,
             material,
             visible: true,
             pick: None,
@@ -1988,6 +1997,24 @@ impl Scene {
             distance,
         })
     }
+
+    /// Distance in metres to the nearest visible opaque node intersected by
+    /// `ray` (ignoring glow halos and nodes with `alpha < 0.5`), used for
+    /// crosshair autofocus.
+    pub fn raycast_distance(&self, ray: &Ray) -> Option<f64> {
+        let mut best: Option<f64> = None;
+        for (i, n) in self.nodes.iter().enumerate() {
+            if !n.visible || n.material.shading == Shading::Glow || n.material.alpha < 0.5 {
+                continue;
+            }
+            if let Some(t) = self.world_bounds(NodeId(i)).intersect(ray) {
+                if t > 1e-4 && best.map_or(true, |b| t < b) {
+                    best = Some(t);
+                }
+            }
+        }
+        best
+    }
 }
 
 #[cfg(test)]
@@ -2016,12 +2043,20 @@ mod tests {
         }
     }
 
-    /// The nearest pickable node along the ray wins.
+    /// The nearest pickable node along the ray wins, and `raycast_distance`
+    /// returns the nearest visible AABB distance regardless of pick tags.
     #[test]
     fn pick_returns_the_nearest_hit() {
-        let hit = two_boxes().pick(&down_z()).unwrap();
+        let s = two_boxes();
+        let hit = s.pick(&down_z()).unwrap();
         assert_eq!(hit.tag, 1);
         assert!((hit.distance - 7.5).abs() < 1e-9);
+        assert!((s.raycast_distance(&down_z()).unwrap() - 7.5).abs() < 1e-9);
+        let miss = Ray {
+            origin: Vec3::new(5.0, 0.0, 10.0),
+            dir: -Vec3::Z,
+        };
+        assert_eq!(s.raycast_distance(&miss), None);
     }
 
     /// Hidden or untagged nodes are skipped.

@@ -46,6 +46,7 @@
 //! | 30 | `DrawInstancedTransforms` | index count (`u32`), then `12 × f32` (3 `vec4` rows) per instance |
 //! | 31 | `UploadTerrain`  | width height (`u32`), then `width · height` packed RGBA8 `u32`s |
 //! | 32 | `UploadGrass`    | width height (`u32`), then `width · height` packed RGBA8 `u32`s |
+//! | 33 | `UploadGradingLut` | size (`u32`), then `size³` packed RGBA8 `u32`s (3D grading LUT) |
 //!
 //! A decoder must reject a wrong magic, an unknown version and an unknown
 //! opcode rather than guess; the payload length lets it skip nothing
@@ -156,6 +157,16 @@ pub enum Program {
     /// displaces clipmap rings by three spectral cascades and shades water
     /// with Fresnel, absorption and Jacobian whitecap foam.
     Ocean = 25,
+    /// Full-screen pass: thin-lens depth of field (`site/js/shaders/dof.frag`),
+    /// half-resolution scatter-as-gather bokeh with near/far separation and
+    /// full-resolution composite.
+    Dof = 26,
+    /// Full-screen pass: shutter-driven motion blur (`site/js/shaders/motion_blur.frag`),
+    /// camera velocity base, tile max, 3×3 neighbourhood dilation and gather.
+    MotionBlur = 27,
+    /// Moving-object velocity overlay (`site/js/shaders/mesh.vert` + `velocity.frag`):
+    /// writes per-pixel screen-space motion vectors for nodes with `prev_transform`.
+    Velocity = 28,
 }
 
 impl Program {
@@ -176,6 +187,8 @@ impl Program {
                 | Program::Clouds
                 | Program::CloudApply
                 | Program::CloudShadow
+                | Program::Dof
+                | Program::MotionBlur
         )
     }
 }
@@ -374,11 +387,31 @@ pub enum Uniform {
     LightLutParams = 73,
     /// `vec4 u_contactShadow`: `[distance_m, thickness_m, strength, active_flag]`.
     ContactShadow = 74,
+    /// `vec4 u_cameraDof`: thin-lens depth of field parameters — `x` = signed
+    /// circle-of-confusion scale in pixels at infinity (`0` = off), `y` = focus
+    /// distance in metres, `z` = perspective `proj[10]`, `w` = perspective
+    /// `proj[14]` (so `depth_m = w / (z_ndc + z)`).
+    CameraDof = 75,
+    /// `vec4 u_cameraMotion`: motion blur parameters — `x` = shutter / frame_dt
+    /// velocity multiplier (`0` = off), `y` = max blur radius in pixels,
+    /// `z` = per-node velocity scale (or deterministic jitter frame index in
+    /// gather pass), `w` = tile size in pixels.
+    CameraMotion = 76,
+    /// `vec4 u_cameraLens`: physical lens vignette & dispersion — `x` =
+    /// `sensor_w / focal_length` (`0` = off), `y` = `sensor_h / focal_length`,
+    /// `z` = aperture-scaled optical vignetting coefficient, `w` = subtle
+    /// lateral chromatic aberration strength.
+    CameraLens = 77,
+    /// `vec4 u_cameraGrade`: colour grading & sensor grain — `x` = 3D LUT
+    /// blend strength (`0` = neutral/off, `1` = active), `y` = ISO-scaled
+    /// grain amplitude (`0` = off), `z` = deterministic frame index seed,
+    /// `w` = reserved (`0`).
+    CameraGrade = 78,
 }
 
 impl Uniform {
     /// Number of slots.
-    pub const COUNT: u32 = 75;
+    pub const COUNT: u32 = 79;
 
     /// The seven spherical-harmonic sky-IBL uniform slots in [`crate::Sh9::pack_uniforms`] order.
     pub const SKY_SH: [Uniform; 7] = [
@@ -714,6 +747,14 @@ pub enum Command {
         /// `width · height · 4` floats.
         texels: Vec<f32>,
     },
+    /// Uploads a `size × size × size` 3D colour-grading lookup table (packed
+    /// RGBA8 words, R fastest then G then B) sampled by [`Program::Tonemap`].
+    UploadGradingLut {
+        /// Side length of the cube (typically `32`).
+        size: u32,
+        /// `size³` packed RGBA8 words.
+        texels: Vec<u32>,
+    },
 }
 
 /// A frame's commands, encoded. Decoding lives in [`crate::decode`].
@@ -930,6 +971,11 @@ impl CommandBuffer {
                 w.extend(texels.iter().map(|f| f.to_bits()));
                 34
             }
+            Command::UploadGradingLut { size, texels } => {
+                w.push(*size);
+                w.extend_from_slice(texels);
+                35
+            }
         };
         let payload = (w.len() - header - 1) as u32;
         w[header] = op | (payload << 8);
@@ -1029,6 +1075,18 @@ impl CommandBuffer {
         w[header] = 34 | (payload << 8);
     }
 
+    /// Appends a [`Command::UploadGradingLut`] command directly from packed
+    /// RGBA8 words without cloning into a `Vec`.
+    pub fn push_upload_grading_lut(&mut self, size: u32, texels: &[u32]) {
+        let w = &mut self.words;
+        let header = w.len();
+        w.reserve(2 + texels.len());
+        w.push(0);
+        w.push(size);
+        w.extend_from_slice(texels);
+        let payload = (w.len() - header - 1) as u32;
+        w[header] = 35 | (payload << 8);
+    }
     /// Appends a SetLights command directly from an iterator of packed
     /// lights, without building a `Vec` first (no per-frame allocation).
     pub fn push_lights(&mut self, lights: impl Iterator<Item = [f32; LIGHT_STRIDE]>) {
@@ -1052,6 +1110,37 @@ impl CommandBuffer {
         w.extend(vertices.iter().map(|f| f.to_bits()));
         let payload = (w.len() - header - 1) as u32;
         w[header] = 21 | (payload << 8);
+    }
+
+    /// Appends `SetUniformMat4(Uniform::Model, …)`, `BindMesh(mesh)`, and
+    /// `DrawIndexed { count, first: 0 }` directly as a single contiguous slice
+    /// for hot shadow-caster loops.
+    pub(crate) fn push_depth_draw(&mut self, model: &[f64; 16], mesh: u32, count: u32) {
+        self.words.extend_from_slice(&[
+            4 | (17 << 8),
+            Uniform::Model as u32,
+            (model[0] as f32).to_bits(),
+            (model[1] as f32).to_bits(),
+            (model[2] as f32).to_bits(),
+            (model[3] as f32).to_bits(),
+            (model[4] as f32).to_bits(),
+            (model[5] as f32).to_bits(),
+            (model[6] as f32).to_bits(),
+            (model[7] as f32).to_bits(),
+            (model[8] as f32).to_bits(),
+            (model[9] as f32).to_bits(),
+            (model[10] as f32).to_bits(),
+            (model[11] as f32).to_bits(),
+            (model[12] as f32).to_bits(),
+            (model[13] as f32).to_bits(),
+            (model[14] as f32).to_bits(),
+            (model[15] as f32).to_bits(),
+            7 | (1 << 8),
+            mesh,
+            8 | (2 << 8),
+            count,
+            0,
+        ]);
     }
 
     /// The capacity of the underlying buffer.
@@ -1103,11 +1192,14 @@ mod tests {
             Program::Clouds.is_fullscreen()
                 && Program::CloudApply.is_fullscreen()
                 && Program::CloudShadow.is_fullscreen()
+                && Program::Dof.is_fullscreen()
+                && Program::MotionBlur.is_fullscreen()
         );
         assert!(
             !Program::Pbr.is_fullscreen()
                 && !Program::Lit.is_fullscreen()
                 && !Program::Grass.is_fullscreen()
+                && !Program::Velocity.is_fullscreen()
         );
     }
 
@@ -1120,14 +1212,21 @@ mod tests {
     }
 
     /// clear drops every command but keeps the header, and Default equals
-    /// new. Uniform::COUNT is one past the last slot (`u_contactShadow`, 74).
+    /// new. Uniform::COUNT is one past the last slot (`u_cameraGrade`, 78).
     #[test]
     fn clear_keeps_only_the_header() {
         let mut b = CommandBuffer::default();
         b.push(&Command::BindMesh(1));
         b.clear();
         assert_eq!(b, CommandBuffer::new());
-        assert_eq!(Uniform::COUNT, Uniform::ContactShadow as u32 + 1);
+        assert_eq!(Uniform::COUNT, Uniform::CameraGrade as u32 + 1);
+        assert_eq!(Uniform::CameraGrade as u32, Uniform::CameraLens as u32 + 1);
+        assert_eq!(Uniform::CameraLens as u32, Uniform::CameraMotion as u32 + 1);
+        assert_eq!(Uniform::CameraMotion as u32, Uniform::CameraDof as u32 + 1);
+        assert_eq!(
+            Uniform::CameraDof as u32,
+            Uniform::ContactShadow as u32 + 1
+        );
         assert_eq!(
             Uniform::ContactShadow as u32,
             Uniform::LightLutParams as u32 + 1
@@ -1290,6 +1389,45 @@ mod tests {
         });
         assert_eq!(s_lut.words(), b_lut.words());
         assert_eq!(s_lut.words()[2], 34 | (10 << 8));
+    }
+
+    /// `push_upload_grading_lut` streams the packed RGBA8 3D colour-grading LUT
+    /// without cloning, writing the exact words of `Command::UploadGradingLut`
+    /// (opcode 35).
+    #[test]
+    fn push_upload_grading_lut_matches_enum() {
+        let texels = [1u32, 2, 3, 4, 5, 6, 7, 8];
+        let mut streamed = CommandBuffer::new();
+        streamed.push_upload_grading_lut(2, &texels);
+        let mut built = CommandBuffer::new();
+        built.push(&Command::UploadGradingLut {
+            size: 2,
+            texels: texels.to_vec(),
+        });
+        assert_eq!(streamed.words(), built.words());
+        assert_eq!(streamed.words()[2], 35 | (9 << 8));
+    }
+
+    /// `push_depth_draw` writes the exact words of `SetUniformMat4(Model)`,
+    /// `BindMesh`, and `DrawIndexed { count, first: 0 }`.
+    #[test]
+    fn push_depth_draw_matches_enum_sequence() {
+        let model = [
+            1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 13.0, 14.0, 15.0, 16.0,
+        ];
+        let mut fast = CommandBuffer::new();
+        fast.push_depth_draw(&model, 5, 36);
+        let mut slow = CommandBuffer::new();
+        slow.push(&Command::SetUniformMat4(
+            Uniform::Model,
+            model.map(|v| v as f32),
+        ));
+        slow.push(&Command::BindMesh(5));
+        slow.push(&Command::DrawIndexed {
+            count: 36,
+            first: 0,
+        });
+        assert_eq!(fast.words(), slow.words());
     }
 
     /// Ambient occlusion and reflections are drawn over the whole screen,

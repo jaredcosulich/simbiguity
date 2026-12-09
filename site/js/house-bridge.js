@@ -107,6 +107,10 @@ export function houseClass(w, check) {
     /** `"walk"` or `"map"`. */
     setView(mode) { check(w.house_set_view(this.handle, mode === "map" ? 1 : 0)); }
     setHeadBob(metres) { check(w.house_set_head_bob(this.handle, metres)); }
+    setAutofocus(enabled, fNumber = 8) {
+      if (w.house_set_autofocus) check(w.house_set_autofocus(this.handle, enabled ? 1 : 0, fNumber));
+    }
+    focusM() { return w.house_focus_m ? w.house_focus_m(this.handle) : NaN; }
 
     readouts() {
       const len = check(w.house_readouts(this.handle));

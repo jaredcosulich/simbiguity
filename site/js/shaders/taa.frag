@@ -13,8 +13,9 @@ precision highp float;
 uniform sampler2D u_src0;   // this frame's (jittered) scene light
 uniform sampler2D u_src1;   // last frame's resolved image
 uniform sampler2D u_src2;   // this frame's depth
+uniform sampler2D u_src3;   // optional shared velocity buffer (u_pass.y > 0.5)
 uniform mat4 u_reproject;   // this frame's clip → last frame's clip
-uniform vec4 u_pass;        // x: blend; zw: 1 / size
+uniform vec4 u_pass;        // x: blend; y: 1 = read u_src3 velocity; zw: 1 / size
 
 out vec4 o_color;
 
@@ -33,12 +34,19 @@ void main() {
     }
   }
 
-  float depth = texture(u_src2, uv).r;
-  vec4 clip = vec4(uv * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0);
-  vec4 prev = u_reproject * clip;
-  vec2 prevUv = prev.xy / prev.w * 0.5 + 0.5;
-
+  vec2 prevUv;
   float blend = u_pass.x;
+  if (u_pass.y > 0.5) {
+    vec2 vel = texture(u_src3, uv).rg;
+    prevUv = uv - vel;
+    if (length(vel) > 0.015) blend = max(blend, 0.5);
+  } else {
+    float depth = texture(u_src2, uv).r;
+    vec4 clip = vec4(uv * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0);
+    vec4 prev = u_reproject * clip;
+    prevUv = prev.xy / prev.w * 0.5 + 0.5;
+  }
+
   // Off-screen last frame: nothing to remember there.
   if (any(lessThan(prevUv, vec2(0.0))) || any(greaterThan(prevUv, vec2(1.0)))) blend = 1.0;
 

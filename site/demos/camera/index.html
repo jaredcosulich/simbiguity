@@ -37,8 +37,13 @@
     .row { display: flex; gap: 0.5rem; }
     .controls button, .controls select { flex: 1; font: inherit; padding: 0.4rem; border-radius: 0.5rem; border: 1px solid var(--line); background: Canvas; color: inherit; cursor: pointer; min-width: 0; }
     .controls button[aria-pressed="true"] { background: CanvasText; color: Canvas; }
-    .controls label { display: flex; gap: 0.5rem; align-items: center; margin-top: 0.75rem; }
+    .controls label { display: flex; gap: 0.5rem; align-items: center; margin-top: 0.65rem; font-size: 0.92rem; }
+    .controls input[type="range"] { flex: 1; min-width: 0; }
     .dials { display: grid; grid-template-columns: 1fr 1.2fr 1.2fr; gap: 0.5rem; }
+    .presets-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; }
+    .presets-grid button { font-size: 0.85rem; padding: 0.35rem 0.45rem; }
+    .focus-row { display: flex; gap: 0.5rem; align-items: center; }
+    .focus-row output { min-width: 3.6rem; text-align: right; font-variant-numeric: tabular-nums; font-size: 0.88rem; }
     .explain { margin-top: 1.25rem; max-width: 52rem; }
     .explain h2 { font-size: 1.05rem; margin: 1rem 0 0.25rem; }
     .explain p { margin: 0.25rem 0; }
@@ -52,9 +57,9 @@
   <p class="crumb"><a href="../../">simbiguity</a> / demos</p>
   <h1>A camera in a dark room</h1>
   <p class="lede">
-    One 800&nbsp;lumen bulb lights a plaster room. Open the window to daylight and the brightest thing in view
-    becomes thousands of times brighter than the darkest. No single exposure can hold all of it. Set the camera's
-    aperture, shutter and ISO and see what it keeps and what it loses.
+    One 800&nbsp;lumen bulb lights a plaster room with a spinning fan and objects at several depths. Set the camera's
+    <strong>aperture</strong>, <strong>shutter</strong> and <strong>ISO</strong>: the same exposure can be reached in
+    many ways, each trading depth of field, motion blur, vignetting and sensor grain.
   </p>
 
   <div class="stage">
@@ -74,6 +79,7 @@
       <dl class="readouts">
         <dt>Camera</dt><dd id="r-dials">–</dd>
         <dt>Exposure</dt><dd id="r-ev">–</dd>
+        <dt>Focus</dt><dd id="r-focus">–</dd>
         <dt>Bulb</dt><dd id="r-bulb">–</dd>
         <dt>Window</dt><dd id="r-window">–</dd>
         <dt>Back wall</dt><dd id="r-wall">–</dd>
@@ -84,11 +90,29 @@
           <button type="button" data-preset="room" aria-pressed="false">The room</button>
           <button type="button" data-preset="window" aria-pressed="false">The window</button>
         </div>
+        <h2>Same exposure, different look</h2>
+        <div class="presets-grid">
+          <button type="button" data-preset="portrait" aria-pressed="false">Portrait (f/1.8)</button>
+          <button type="button" data-preset="deep" aria-pressed="false">Deep focus (f/16)</button>
+          <button type="button" data-preset="freeze" aria-pressed="false">Freeze fan (1/1000 s)</button>
+          <button type="button" data-preset="smear" aria-pressed="false">Spinning disc (1/15 s)</button>
+          <button type="button" data-preset="grain" aria-pressed="false">Low-light (ISO 3200)</button>
+        </div>
         <h2>Dials</h2>
         <div class="dials">
           <select id="aperture" aria-label="Aperture"></select>
           <select id="shutter" aria-label="Shutter time"></select>
           <select id="iso" aria-label="ISO"></select>
+        </div>
+        <h2>Focus</h2>
+        <div class="focus-row">
+          <input type="range" id="focus" min="1.0" max="6.0" step="0.05" value="3.1" aria-label="Focus distance">
+          <output id="focus-out" for="focus">3.10 m</output>
+        </div>
+        <label><input type="checkbox" id="autofocus"> Autofocus on crosshair</label>
+        <h2>Colour grading</h2>
+        <div class="row">
+          <select id="grading" aria-label="Colour grading LUT"></select>
         </div>
         <h2>Outside</h2>
         <div class="row">
@@ -96,6 +120,7 @@
           <button type="button" data-day="1" aria-pressed="false">Sunny day</button>
         </div>
         <label><input type="checkbox" id="bloom" checked> Bloom (light scattered by the lens)</label>
+        <label><input type="checkbox" id="spin"> Animate spinning fan continuously</label>
       </div>
     </div>
   </div>
@@ -122,11 +147,23 @@
       bulb. It only moves light around: the picture as a whole gets no brighter. All of this, the passes and every weight,
       is decided in Rust; the browser only replays it.
     </p>
+    <h2>Depth of field, motion blur, grain and grading</h2>
+    <p>
+      The same exposure value can come from many combinations of the three dials, and each leaves a physical trace on
+      the image. A wide <strong>aperture</strong> (f/1.8) enlarges the thin-lens circle of confusion so objects away from
+      the focus plane melt into circular bokeh and the edges pick up stronger optical vignetting on top of the natural
+      cos⁴&nbsp;θ falloff. A slow <strong>shutter</strong> (1/15&nbsp;s) integrates per-pixel velocity across the
+      exposure, smearing the spinning fan into a disc, while 1/1000&nbsp;s freezes its blades sharp. High
+      <strong>ISO</strong> (3200) adds luminance-dependent sensor grain, seeded per frame for deterministic captures.
+      Finally, a 32³ 3D <strong>colour-grading LUT</strong> generated in Rust finishes the image after the AgX filmic
+      tone curve.
+    </p>
   </section>
 
-  <p class="source">Source: <code>crates/simbiguity-render/src/tonemap.rs</code>,
-    <code>crates/simbiguity-render/src/bloom.rs</code>, <code>crates/simbiguity-render/src/pipeline.rs</code>,
-    <code>crates/simbiguity-render-wasm/src/camera_scene.rs</code>.</p>
+  <p class="source">Source: <code>crates/simbiguity-render/src/camera.rs</code>,
+    <code>crates/simbiguity-render/src/tonemap.rs</code>, <code>crates/simbiguity-render/src/pipeline.rs</code>,
+    <code>site/js/shaders/dof.frag</code>, <code>site/js/shaders/motion_blur.frag</code>,
+    <code>site/js/shaders/composite.frag</code>, <code>crates/simbiguity-render-wasm/src/camera_scene.rs</code>.</p>
 
   <script type="module" src="demo.js"></script>
 </body>

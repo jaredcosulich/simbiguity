@@ -109,6 +109,7 @@ pub mod ocean;
 pub mod path;
 pub mod pathtrace;
 pub mod photometry;
+pub mod physical_camera;
 pub mod pick;
 pub mod pipeline;
 pub mod portals;
@@ -127,7 +128,7 @@ pub mod tonemap;
 pub mod trace;
 pub mod vision;
 
-pub use camera::{Camera, FirstPersonCamera, OrbitCamera};
+pub use camera::{Camera, FirstPersonCamera, OrbitCamera, PhysicalCamera};
 pub use clipmap::{
     Clipmap, ClipmapConfig, ClipmapLevel, DemHeightfield, FlatHeightfield, FnHeightfield,
     Heightfield, ProceduralTerrain, RingIndexSlices, Terrain,
@@ -149,7 +150,7 @@ pub use motes::Motes;
 pub use ocean::OceanLayer;
 pub use photometry::{IesError, IesId, IesProfile};
 pub use pick::{Aabb, Hit, Ray};
-pub use pipeline::{HdrPipeline, Post, Tone};
+pub use pipeline::{CameraPost, HdrPipeline, Post, Tone};
 pub use portals::{Cell, CellId, Level, Portal, Visibility};
 pub use probes::{GiBox, GiScene, ProbeGrid, ProbeSettings, Probes};
 pub use sbmesh::{Model, Part, PartMaterial, SbmeshError};
@@ -162,4 +163,5 @@ pub use screen_gi::ScreenGi;
 pub use shadow::{Shadow, MAX_SHADOWS};
 pub use shadow_pass::{ShadowAllocation, ShadowBudget};
 pub use taa::{RenderScaleConfig, RenderScaleGovernor};
+pub use tonemap::GradingPreset;
 pub use trace::{Bsdf, PhotoRenderer, SphereLight, TraceScene};

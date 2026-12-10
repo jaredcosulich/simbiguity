@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert";
 import fs from "node:fs";
-import { loadCircuits } from "./simbiguity.js";
+import { loadCircuits } from "../js/simbiguity.js";
 
 function hashF64s(vals) {
     let hash = 0xcbf29ce484222325n;
@@ -39,7 +39,7 @@ function solveAndHash(w, h) {
 // Verified test behavior
 test("WASM determinism hash", async () => {
     const json = JSON.parse(fs.readFileSync(new URL("../../crates/simbiguity-circuits-wasm/golden-hashes.json", import.meta.url), "utf8"));
-    const wasmBytes = fs.readFileSync(new URL("../../site/pkg/simbiguity_circuits_wasm.wasm", import.meta.url));
+    const wasmBytes = fs.readFileSync(new URL("../pkg/simbiguity_circuits_wasm.wasm", import.meta.url));
     const { Circuit, exports: w } = await loadCircuits(wasmBytes);
 
     // hello fixture

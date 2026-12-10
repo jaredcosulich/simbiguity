@@ -3,11 +3,11 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadPhysics } from './physics.js';
-import { parseState } from './state.js';
+import { loadPhysics } from '../demos/physics/physics.js';
+import { parseState } from '../demos/physics/state.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const wasmPath = path.join(__dirname, '../../../site/pkg/simbiguity_physics_wasm.wasm');
+const wasmPath = path.join(__dirname, '../pkg/simbiguity_physics_wasm.wasm');
 const wasmBytes = fs.readFileSync(wasmPath);
 
 async function getPhysics() {
@@ -147,6 +147,9 @@ describe('Physics WASM behaviour', () => {
         for (const p of presets) {
             const sim = new Physics(p);
             for (let i = 0; i < 100; i++) sim.step(0.016);
+            const pos = sim.getPositions();
+            assert.ok(pos.length > 0, `Preset ${p} produced empty positions`);
+            assert.ok(pos.every(Number.isFinite), `Preset ${p} produced non-finite position`);
             sim.free();
         }
     });

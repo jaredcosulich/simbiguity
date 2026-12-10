@@ -20,12 +20,12 @@
     },
     "glossarySkip": [
       {
-        "filePath": "site/js/determinism.test.js",
+        "filePath": "site/integration/determinism.test.js",
         "name": "buildHelloFixture",
         "reason": "test-fixture"
       },
       {
-        "filePath": "site/js/determinism.test.js",
+        "filePath": "site/integration/determinism.test.js",
         "name": "solveAndHash",
         "reason": "test-fixture"
       },
@@ -285,22 +285,17 @@
     ".gitignore",
     "README.md",
     "CONVENTIONS.md",
-    "scripts/**",
+    "scripts/golden_hashes_gen.rs",
+    "scripts/invariants_prototype.rs",
+    "scripts/package-release.sh",
     "site/bench.json",
-    "site/bench-budget.txt",
-    "site/pkg-budget.txt",
-    "site/realism-floor.txt",
     "assets/models/**",
     "site/models/*.import.txt",
     "site/models/skinned.sbmesh",
-    "site/demos/**/index.html",
     "site/demos/**/thumb.png",
     "site/demos/**/*.css",
-    "site/demos/manifest.json",
-    "site/docs/**/*.md",
     "site/docs/index.html",
     "site/examples/**/index.html",
-    "site/index.html",
     "site/isolated-components/**",
     "site/js/boot.js",
     "site/js/shaders/**",
@@ -567,6 +562,9 @@
       ],
       "sourceFilePatterns": [
         "crates/simbiguity-render-wasm/**/*",
+        "site/models/chair.sbmesh",
+        "site/models/triplanar.sbmesh",
+        "site/models/corrupt.sbmesh",
         "Cargo.toml",
         "Cargo.lock",
         "rust-toolchain.toml"
@@ -587,6 +585,15 @@
         "ARCHITECTURE.md",
         "CHANGELOG.md",
         "api/**/*",
+        "crates/*/Cargo.toml",
+        "scripts/check-extra.sh",
+        "scripts/check-all.sh",
+        "scripts/check-budgets.sh",
+        "scripts/build-site.sh",
+        "site/docs/browser-api.md",
+        "site/pkg-budget.txt",
+        "site/bench-budget.txt",
+        "site/realism-floor.txt",
         "Cargo.toml",
         "Cargo.lock",
         "rust-toolchain.toml"
@@ -811,11 +818,16 @@
     },
     {
       "dependsOn": [],
-      "excludePatterns": [],
+      "excludePatterns": [
+        "site/integration/**"
+      ],
       "name": "node",
       "runner": "node",
       "sourceFilePatterns": [
-        "site/**/*.js"
+        "site/**/*.js",
+        "site/demos/manifest.json",
+        "site/demos/**/index.html",
+        "site/index.html"
       ],
       "testFilePatterns": [
         "site/**/*.test.js"
@@ -1489,6 +1501,66 @@
         "rust-toolchain.toml"
       ],
       "testFilePatterns": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-anim",
+        "simbiguity-circuits",
+        "simbiguity-circuits-puzzle",
+        "simbiguity-circuits-view",
+        "simbiguity-circuits-view-wasm",
+        "simbiguity-circuits-wasm",
+        "simbiguity-colour",
+        "simbiguity-core",
+        "simbiguity-flocks",
+        "simbiguity-flocks-wasm",
+        "simbiguity-geometry",
+        "simbiguity-life",
+        "simbiguity-life-wasm",
+        "simbiguity-materials",
+        "simbiguity-math",
+        "simbiguity-optics",
+        "simbiguity-physics",
+        "simbiguity-physics-view",
+        "simbiguity-physics-wasm",
+        "simbiguity-plants",
+        "simbiguity-plants-wasm",
+        "simbiguity-plot",
+        "simbiguity-props",
+        "simbiguity-puzzle",
+        "simbiguity-render",
+        "simbiguity-render-wasm",
+        "simbiguity-sky",
+        "simbiguity-snow",
+        "simbiguity-snow-wasm",
+        "simbiguity-terrain",
+        "simbiguity-terrain-wasm",
+        "simbiguity-texture",
+        "simbiguity-waves",
+        "simbiguity-waves-wasm",
+        "simbiguity-weather"
+      ],
+      "excludePatterns": [],
+      "name": "node-wasm",
+      "runner": "node",
+      "sourceFilePatterns": [
+        "site/integration/**/*.js",
+        "crates/simbiguity-circuits-wasm/**/*",
+        "crates/simbiguity-circuits-view-wasm/**/*",
+        "crates/simbiguity-physics-wasm/**/*",
+        "crates/simbiguity-waves-wasm/**/*",
+        "crates/simbiguity-snow-wasm/**/*",
+        "crates/simbiguity-life-wasm/**/*",
+        "crates/simbiguity-terrain-wasm/**/*",
+        "crates/simbiguity-plants-wasm/**/*",
+        "crates/simbiguity-flocks-wasm/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": [
+        "site/integration/**/*.test.js"
+      ]
     }
   ],
   "testRunners": [

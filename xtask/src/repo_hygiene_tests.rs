@@ -385,4 +385,46 @@ mod tests {
             String::from_utf8_lossy(&ignored.stderr)
         );
     }
+
+    /// Compile-time `include_str!`/`include_bytes!` targets that intentionally
+    /// read files outside the including crate's directory. Every entry here
+    /// must also be declared in that crate's `sourceFilePatterns` in
+    /// `.codeyam/editor.json`.
+    const OUT_OF_CRATE_INCLUDES: &[(&str, &str, &str)] = &[(
+        "simbiguity-render-wasm",
+        "site/models/*.sbmesh",
+        "tests load the real demo assets",
+    )];
+
+    /// Every `include_str!` and `include_bytes!` inside `crates/*/src/**/*.rs`
+    /// points to a file inside its own crate directory unless explicitly
+    /// allowlisted in `OUT_OF_CRATE_INCLUDES` and declared on the crate's test
+    /// partition, so edits to embedded data always trigger the tests that read
+    /// them.
+    #[test]
+    fn include_targets_stay_inside_their_crate() {
+        let violations =
+            crate::test_ownership::find_out_of_crate_includes(&repo_root(), OUT_OF_CRATE_INCLUDES);
+        assert_eq!(
+            violations.len(),
+            0,
+            "unallowlisted out-of-crate include_str!/include_bytes! targets found:\n{}",
+            violations.join("\n")
+        );
+    }
+
+    /// Every plain Node test under `site/**/*.test.js` outside
+    /// `site/integration/` reads only files inside `site/` and never
+    /// `site/pkg/`, so plain JS unit tests stay isolated from Rust/WASM builds
+    /// while WASM integration tests live together in `site/integration/`.
+    #[test]
+    fn node_tests_read_only_site_sources() {
+        let violations = crate::test_ownership::find_disallowed_node_test_reads(&repo_root());
+        assert_eq!(
+            violations.len(),
+            0,
+            "plain node tests must not read site/pkg/ or files outside site/:\n{}",
+            violations.join("\n")
+        );
+    }
 }

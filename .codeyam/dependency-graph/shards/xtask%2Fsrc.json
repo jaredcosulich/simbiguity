@@ -5315,9 +5315,10 @@
     "xtask/src/main.rs::crate_dirs": {
       "filePath": "xtask/src/main.rs",
       "importedBy": [
-        "xtask/src/main.rs::site_report",
         "xtask/src/public_api.rs::differences",
-        "xtask/src/public_api.rs::write_all"
+        "xtask/src/public_api.rs::write_all",
+        "xtask/src/test_ownership.rs::find_out_of_crate_includes",
+        "xtask/src/main.rs::site_report"
       ],
       "imports": [],
       "name": "crate_dirs",
@@ -6216,10 +6217,10 @@
     "xtask/src/realism.rs::DEFAULT_SAMPLES": {
       "filePath": "xtask/src/realism.rs",
       "importedBy": [
-        "xtask/src/main.rs::site_report",
         "xtask/src/realism_demos.rs::check_cmd",
         "xtask/src/realism_demos.rs::run_cmd",
-        "xtask/src/realism_tests.rs::walk_demo_flip_after_realistic_look"
+        "xtask/src/realism_tests.rs::walk_demo_flip_after_realistic_look",
+        "xtask/src/main.rs::site_report"
       ],
       "imports": [],
       "name": "DEFAULT_SAMPLES"
@@ -7775,9 +7776,9 @@
     "xtask/src/realism_demos.rs::check_cmd": {
       "filePath": "xtask/src/realism_demos.rs",
       "importedBy": [
-        "xtask/src/main.rs::main",
         "xtask/src/realism.rs::__file_root__",
-        "xtask/src/realism_tests.rs::cli_handlers_reject_invalid_arguments"
+        "xtask/src/realism_tests.rs::cli_handlers_reject_invalid_arguments",
+        "xtask/src/main.rs::main"
       ],
       "imports": [
         "xtask/src/realism.rs::DEFAULT_HEIGHT",
@@ -7877,9 +7878,9 @@
     "xtask/src/realism_demos.rs::evaluate_for_report": {
       "filePath": "xtask/src/realism_demos.rs",
       "importedBy": [
-        "xtask/src/main.rs::site_report",
         "xtask/src/realism.rs::__file_root__",
-        "xtask/src/realism_demos.rs::run_cmd"
+        "xtask/src/realism_demos.rs::run_cmd",
+        "xtask/src/main.rs::site_report"
       ],
       "imports": [
         "xtask/src/realism.rs::DEFAULT_HEIGHT",
@@ -8018,9 +8019,9 @@
     "xtask/src/realism_demos.rs::run_cmd": {
       "filePath": "xtask/src/realism_demos.rs",
       "importedBy": [
-        "xtask/src/main.rs::main",
         "xtask/src/realism.rs::__file_root__",
-        "xtask/src/realism_tests.rs::cli_handlers_reject_invalid_arguments"
+        "xtask/src/realism_tests.rs::cli_handlers_reject_invalid_arguments",
+        "xtask/src/main.rs::main"
       ],
       "imports": [
         "xtask/src/realism.rs::DEFAULT_SAMPLES",
@@ -9198,9 +9199,9 @@
     "xtask/src/release.rs::run": {
       "filePath": "xtask/src/release.rs",
       "importedBy": [
-        "xtask/src/main.rs::main",
         "xtask/src/release.rs::check_listings_current",
-        "xtask/src/release.rs::parse_args"
+        "xtask/src/release.rs::parse_args",
+        "xtask/src/main.rs::main"
       ],
       "imports": [
         "xtask/src/public_api.rs::differences",
@@ -9239,8 +9240,8 @@
     "xtask/src/report.rs::Build": {
       "filePath": "xtask/src/report.rs",
       "importedBy": [
-        "xtask/src/main.rs::site_report",
-        "xtask/src/report.rs::to_json"
+        "xtask/src/report.rs::to_json",
+        "xtask/src/main.rs::site_report"
       ],
       "imports": [
         "xtask/src/report.rs::Build::commit",
@@ -9476,8 +9477,8 @@
     "xtask/src/report.rs::CrateInput": {
       "filePath": "xtask/src/report.rs",
       "importedBy": [
-        "xtask/src/main.rs::site_report",
-        "xtask/src/report.rs::join"
+        "xtask/src/report.rs::join",
+        "xtask/src/main.rs::site_report"
       ],
       "imports": [
         "xtask/src/capabilities.rs::Capability",
@@ -11608,6 +11609,599 @@
         "to_string_lossy"
       ]
     },
+    "xtask/src/test_ownership.rs::__file_root__": {
+      "filePath": "xtask/src/test_ownership.rs",
+      "importedBy": [
+        "xtask/src/test_ownership_tests.rs::__file_root__"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
+    "xtask/src/test_ownership.rs::check_crate_rs_file": {
+      "filePath": "xtask/src/test_ownership.rs",
+      "importedBy": [
+        "xtask/src/test_ownership.rs::find_out_of_crate_includes"
+      ],
+      "imports": [
+        "xtask/src/test_ownership.rs::extract_rust_include_paths",
+        "xtask/src/test_ownership.rs::glob_matches",
+        "xtask/src/test_ownership.rs::normalize_lexical",
+        "xtask/src/test_ownership.rs::rel_to_root"
+      ],
+      "name": "check_crate_rs_file",
+      "namedMethods": [
+        "any",
+        "iter",
+        "join",
+        "parent",
+        "push",
+        "read_to_string",
+        "starts_with",
+        "unwrap_or"
+      ]
+    },
+    "xtask/src/test_ownership.rs::copy_quoted_literal": {
+      "filePath": "xtask/src/test_ownership.rs",
+      "importedBy": [
+        "xtask/src/test_ownership.rs::strip_c_style_comments"
+      ],
+      "imports": [],
+      "name": "copy_quoted_literal",
+      "namedMethods": [
+        "as_bytes",
+        "chars",
+        "len",
+        "len_utf8",
+        "next",
+        "push",
+        "unwrap"
+      ]
+    },
+    "xtask/src/test_ownership.rs::extract_rust_include_paths": {
+      "filePath": "xtask/src/test_ownership.rs",
+      "importedBy": [
+        "xtask/src/test_ownership.rs::check_crate_rs_file"
+      ],
+      "imports": [
+        "xtask/src/test_ownership.rs::match_rust_include_call",
+        "xtask/src/test_ownership.rs::skip_quoted",
+        "xtask/src/test_ownership.rs::strip_c_style_comments"
+      ],
+      "name": "extract_rust_include_paths",
+      "namedMethods": [
+        "as_bytes",
+        "chars",
+        "len",
+        "len_utf8",
+        "map_or",
+        "new",
+        "next",
+        "push"
+      ]
+    },
+    "xtask/src/test_ownership.rs::find_out_of_crate_includes": {
+      "filePath": "xtask/src/test_ownership.rs",
+      "importedBy": [],
+      "imports": [
+        "xtask/src/main.rs::crate_dirs",
+        "xtask/src/test_ownership.rs::check_crate_rs_file",
+        "xtask/src/test_ownership.rs::normalize_lexical",
+        "xtask/src/test_ownership.rs::walk_files_with_suffix"
+      ],
+      "name": "find_out_of_crate_includes",
+      "namedMethods": [
+        "and_then",
+        "crate_dirs",
+        "expect",
+        "file_name",
+        "join",
+        "new",
+        "to_str",
+        "unwrap_or"
+      ]
+    },
+    "xtask/src/test_ownership.rs::glob_match_slice": {
+      "filePath": "xtask/src/test_ownership.rs",
+      "importedBy": [
+        "xtask/src/test_ownership.rs::glob_matches"
+      ],
+      "imports": [],
+      "name": "glob_match_slice",
+      "namedMethods": [
+        "first",
+        "is_empty",
+        "len"
+      ]
+    },
+    "xtask/src/test_ownership.rs::glob_matches": {
+      "filePath": "xtask/src/test_ownership.rs",
+      "importedBy": [
+        "xtask/src/test_ownership.rs::check_crate_rs_file"
+      ],
+      "imports": [
+        "xtask/src/test_ownership.rs::glob_match_slice"
+      ],
+      "name": "glob_matches",
+      "namedMethods": [
+        "chars",
+        "collect"
+      ]
+    },
+    "xtask/src/test_ownership.rs::is_ident_byte": {
+      "filePath": "xtask/src/test_ownership.rs",
+      "importedBy": [
+        "xtask/src/test_ownership.rs::match_rust_include_call",
+        "xtask/src/test_ownership_js.rs::match_dirname_join_call",
+        "xtask/src/test_ownership_js.rs::match_new_url_call",
+        "xtask/src/test_ownership_js.rs::match_read_file_call"
+      ],
+      "imports": [],
+      "name": "is_ident_byte",
+      "namedMethods": [
+        "is_ascii_alphanumeric"
+      ]
+    },
+    "xtask/src/test_ownership.rs::match_rust_include_call": {
+      "filePath": "xtask/src/test_ownership.rs",
+      "importedBy": [
+        "xtask/src/test_ownership.rs::extract_rust_include_paths"
+      ],
+      "imports": [
+        "xtask/src/test_ownership.rs::is_ident_byte",
+        "xtask/src/test_ownership.rs::parse_rust_string_literal",
+        "xtask/src/test_ownership.rs::skip_ws"
+      ],
+      "name": "match_rust_include_call",
+      "namedMethods": [
+        "as_bytes",
+        "len",
+        "starts_with"
+      ]
+    },
+    "xtask/src/test_ownership.rs::normalize_lexical": {
+      "filePath": "xtask/src/test_ownership.rs",
+      "importedBy": [
+        "xtask/src/test_ownership.rs::check_crate_rs_file",
+        "xtask/src/test_ownership.rs::find_out_of_crate_includes",
+        "xtask/src/test_ownership_js.rs::check_node_test_file",
+        "xtask/src/test_ownership_js.rs::find_disallowed_node_test_reads"
+      ],
+      "imports": [],
+      "name": "normalize_lexical",
+      "namedMethods": [
+        "as_os_str",
+        "components",
+        "new",
+        "pop",
+        "push"
+      ]
+    },
+    "xtask/src/test_ownership.rs::parse_quoted_string": {
+      "filePath": "xtask/src/test_ownership.rs",
+      "importedBy": [
+        "xtask/src/test_ownership.rs::parse_rust_string_literal",
+        "xtask/src/test_ownership_js.rs::parse_js_quoted"
+      ],
+      "imports": [],
+      "name": "parse_quoted_string",
+      "namedMethods": [
+        "as_bytes",
+        "chars",
+        "len",
+        "len_utf8",
+        "new",
+        "next",
+        "push"
+      ]
+    },
+    "xtask/src/test_ownership.rs::parse_rust_raw_string": {
+      "filePath": "xtask/src/test_ownership.rs",
+      "importedBy": [
+        "xtask/src/test_ownership.rs::parse_rust_string_literal"
+      ],
+      "imports": [],
+      "name": "parse_rust_raw_string",
+      "namedMethods": [
+        "as_bytes",
+        "find",
+        "len",
+        "push",
+        "to_string",
+        "with_capacity"
+      ]
+    },
+    "xtask/src/test_ownership.rs::parse_rust_string_literal": {
+      "filePath": "xtask/src/test_ownership.rs",
+      "importedBy": [
+        "xtask/src/test_ownership.rs::match_rust_include_call"
+      ],
+      "imports": [
+        "xtask/src/test_ownership.rs::parse_quoted_string",
+        "xtask/src/test_ownership.rs::parse_rust_raw_string"
+      ],
+      "name": "parse_rust_string_literal",
+      "namedMethods": [
+        "as_bytes",
+        "len"
+      ]
+    },
+    "xtask/src/test_ownership.rs::rel_to_root": {
+      "filePath": "xtask/src/test_ownership.rs",
+      "importedBy": [
+        "xtask/src/test_ownership.rs::check_crate_rs_file",
+        "xtask/src/test_ownership_js.rs::check_node_test_file"
+      ],
+      "imports": [
+        "xtask/src/test_ownership.rs::to_slash_string"
+      ],
+      "name": "rel_to_root",
+      "namedMethods": [
+        "display",
+        "map",
+        "strip_prefix",
+        "to_string",
+        "unwrap_or_else"
+      ]
+    },
+    "xtask/src/test_ownership.rs::skip_quoted": {
+      "filePath": "xtask/src/test_ownership.rs",
+      "importedBy": [
+        "xtask/src/test_ownership.rs::extract_rust_include_paths",
+        "xtask/src/test_ownership_js.rs::extract_js_read_targets"
+      ],
+      "imports": [],
+      "name": "skip_quoted",
+      "namedMethods": [
+        "len"
+      ]
+    },
+    "xtask/src/test_ownership.rs::skip_ws": {
+      "filePath": "xtask/src/test_ownership.rs",
+      "importedBy": [
+        "xtask/src/test_ownership.rs::match_rust_include_call",
+        "xtask/src/test_ownership_js.rs::match_dirname_join_call",
+        "xtask/src/test_ownership_js.rs::match_new_url_call",
+        "xtask/src/test_ownership_js.rs::match_read_file_call"
+      ],
+      "imports": [],
+      "name": "skip_ws",
+      "namedMethods": [
+        "is_ascii_whitespace",
+        "len"
+      ]
+    },
+    "xtask/src/test_ownership.rs::strip_c_style_comments": {
+      "filePath": "xtask/src/test_ownership.rs",
+      "importedBy": [
+        "xtask/src/test_ownership.rs::extract_rust_include_paths",
+        "xtask/src/test_ownership_js.rs::extract_js_read_targets"
+      ],
+      "imports": [
+        "xtask/src/test_ownership.rs::copy_quoted_literal"
+      ],
+      "name": "strip_c_style_comments",
+      "namedMethods": [
+        "as_bytes",
+        "chars",
+        "len",
+        "len_utf8",
+        "next",
+        "push",
+        "unwrap",
+        "with_capacity"
+      ]
+    },
+    "xtask/src/test_ownership.rs::to_slash_string": {
+      "filePath": "xtask/src/test_ownership.rs",
+      "importedBy": [
+        "xtask/src/test_ownership.rs::rel_to_root",
+        "xtask/src/test_ownership_js.rs::check_node_test_file"
+      ],
+      "imports": [],
+      "name": "to_slash_string",
+      "namedMethods": [
+        "collect",
+        "components",
+        "filter_map",
+        "into_owned",
+        "join",
+        "to_string",
+        "to_string_lossy"
+      ]
+    },
+    "xtask/src/test_ownership.rs::walk_files_with_suffix": {
+      "filePath": "xtask/src/test_ownership.rs",
+      "importedBy": [
+        "xtask/src/test_ownership.rs::find_out_of_crate_includes",
+        "xtask/src/test_ownership_js.rs::find_disallowed_node_test_reads"
+      ],
+      "imports": [
+        "xtask/src/test_ownership.rs::walk_recursive"
+      ],
+      "name": "walk_files_with_suffix",
+      "namedMethods": [
+        "new",
+        "sort"
+      ]
+    },
+    "xtask/src/test_ownership.rs::walk_recursive": {
+      "filePath": "xtask/src/test_ownership.rs",
+      "importedBy": [
+        "xtask/src/test_ownership.rs::walk_files_with_suffix"
+      ],
+      "imports": [],
+      "name": "walk_recursive",
+      "namedMethods": [
+        "and_then",
+        "contains",
+        "ends_with",
+        "file_name",
+        "flatten",
+        "is_dir",
+        "is_some_and",
+        "path",
+        "push",
+        "read_dir",
+        "to_str"
+      ]
+    },
+    "xtask/src/test_ownership_js.rs::check_node_test_file": {
+      "filePath": "xtask/src/test_ownership_js.rs",
+      "importedBy": [
+        "xtask/src/test_ownership_js.rs::find_disallowed_node_test_reads"
+      ],
+      "imports": [
+        "xtask/src/test_ownership.rs::normalize_lexical",
+        "xtask/src/test_ownership.rs::rel_to_root",
+        "xtask/src/test_ownership.rs::to_slash_string",
+        "xtask/src/test_ownership_js.rs::extract_js_read_targets",
+        "xtask/src/test_ownership_js.rs::is_disallowed_site_path"
+      ],
+      "name": "check_node_test_file",
+      "namedMethods": [
+        "as_deref",
+        "display",
+        "is_absolute",
+        "join",
+        "map",
+        "new",
+        "ok",
+        "parent",
+        "push",
+        "read_to_string",
+        "strip_prefix",
+        "to_string",
+        "unwrap_or",
+        "unwrap_or_else"
+      ]
+    },
+    "xtask/src/test_ownership_js.rs::extract_js_read_targets": {
+      "filePath": "xtask/src/test_ownership_js.rs",
+      "importedBy": [
+        "xtask/src/test_ownership_js.rs::check_node_test_file"
+      ],
+      "imports": [
+        "xtask/src/test_ownership.rs::skip_quoted",
+        "xtask/src/test_ownership.rs::strip_c_style_comments",
+        "xtask/src/test_ownership_js.rs::match_js_read_call"
+      ],
+      "name": "extract_js_read_targets",
+      "namedMethods": [
+        "as_bytes",
+        "chars",
+        "len",
+        "len_utf8",
+        "map_or",
+        "new",
+        "next",
+        "push"
+      ]
+    },
+    "xtask/src/test_ownership_js.rs::find_disallowed_node_test_reads": {
+      "filePath": "xtask/src/test_ownership_js.rs",
+      "importedBy": [],
+      "imports": [
+        "xtask/src/test_ownership.rs::normalize_lexical",
+        "xtask/src/test_ownership.rs::walk_files_with_suffix",
+        "xtask/src/test_ownership_js.rs::check_node_test_file"
+      ],
+      "name": "find_disallowed_node_test_reads",
+      "namedMethods": [
+        "join",
+        "new"
+      ]
+    },
+    "xtask/src/test_ownership_js.rs::has_remote_scheme": {
+      "filePath": "xtask/src/test_ownership_js.rs",
+      "importedBy": [
+        "xtask/src/test_ownership_js.rs::match_new_url_call"
+      ],
+      "imports": [],
+      "name": "has_remote_scheme",
+      "namedMethods": [
+        "starts_with"
+      ]
+    },
+    "xtask/src/test_ownership_js.rs::is_disallowed_site_path": {
+      "filePath": "xtask/src/test_ownership_js.rs",
+      "importedBy": [
+        "xtask/src/test_ownership_js.rs::check_node_test_file"
+      ],
+      "imports": [],
+      "name": "is_disallowed_site_path",
+      "namedMethods": [
+        "starts_with"
+      ]
+    },
+    "xtask/src/test_ownership_js.rs::match_dirname_join_call": {
+      "filePath": "xtask/src/test_ownership_js.rs",
+      "importedBy": [
+        "xtask/src/test_ownership_js.rs::match_js_read_call"
+      ],
+      "imports": [
+        "xtask/src/test_ownership.rs::is_ident_byte",
+        "xtask/src/test_ownership.rs::skip_ws",
+        "xtask/src/test_ownership_js.rs::parse_js_quoted"
+      ],
+      "name": "match_dirname_join_call",
+      "namedMethods": [
+        "as_bytes",
+        "len",
+        "starts_with"
+      ]
+    },
+    "xtask/src/test_ownership_js.rs::match_js_read_call": {
+      "filePath": "xtask/src/test_ownership_js.rs",
+      "importedBy": [
+        "xtask/src/test_ownership_js.rs::extract_js_read_targets"
+      ],
+      "imports": [
+        "xtask/src/test_ownership_js.rs::match_dirname_join_call",
+        "xtask/src/test_ownership_js.rs::match_new_url_call",
+        "xtask/src/test_ownership_js.rs::match_read_file_call"
+      ],
+      "name": "match_js_read_call"
+    },
+    "xtask/src/test_ownership_js.rs::match_new_url_call": {
+      "filePath": "xtask/src/test_ownership_js.rs",
+      "importedBy": [
+        "xtask/src/test_ownership_js.rs::match_js_read_call"
+      ],
+      "imports": [
+        "xtask/src/test_ownership.rs::is_ident_byte",
+        "xtask/src/test_ownership.rs::skip_ws",
+        "xtask/src/test_ownership_js.rs::has_remote_scheme",
+        "xtask/src/test_ownership_js.rs::parse_js_quoted"
+      ],
+      "name": "match_new_url_call",
+      "namedMethods": [
+        "as_bytes",
+        "is_ascii_whitespace",
+        "len",
+        "starts_with",
+        "then_some"
+      ]
+    },
+    "xtask/src/test_ownership_js.rs::match_read_file_call": {
+      "filePath": "xtask/src/test_ownership_js.rs",
+      "importedBy": [
+        "xtask/src/test_ownership_js.rs::match_js_read_call"
+      ],
+      "imports": [
+        "xtask/src/test_ownership.rs::is_ident_byte",
+        "xtask/src/test_ownership.rs::skip_ws",
+        "xtask/src/test_ownership_js.rs::parse_js_quoted"
+      ],
+      "name": "match_read_file_call",
+      "namedMethods": [
+        "as_bytes",
+        "len",
+        "starts_with"
+      ]
+    },
+    "xtask/src/test_ownership_js.rs::parse_js_quoted": {
+      "filePath": "xtask/src/test_ownership_js.rs",
+      "importedBy": [
+        "xtask/src/test_ownership_js.rs::match_dirname_join_call",
+        "xtask/src/test_ownership_js.rs::match_new_url_call",
+        "xtask/src/test_ownership_js.rs::match_read_file_call"
+      ],
+      "imports": [
+        "xtask/src/test_ownership.rs::parse_quoted_string"
+      ],
+      "name": "parse_js_quoted",
+      "namedMethods": [
+        "as_bytes",
+        "get"
+      ]
+    },
+    "xtask/src/test_ownership_tests.rs::COUNTER": {
+      "filePath": "xtask/src/test_ownership_tests.rs",
+      "importedBy": [
+        "xtask/src/test_ownership_tests.rs::temp_repo_dir"
+      ],
+      "imports": [],
+      "name": "COUNTER",
+      "namedMethods": [
+        "new"
+      ]
+    },
+    "xtask/src/test_ownership_tests.rs::__file_root__": {
+      "filePath": "xtask/src/test_ownership_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "xtask/src/test_ownership.rs::__file_root__"
+      ],
+      "name": "__file_root__"
+    },
+    "xtask/src/test_ownership_tests.rs::find_disallowed_node_test_reads_flags_pkg_and_outside_site_but_skips_integration": {
+      "filePath": "xtask/src/test_ownership_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "xtask/src/test_ownership_tests.rs::temp_repo_dir",
+        "xtask/src/test_ownership_tests.rs::write_file"
+      ],
+      "name": "find_disallowed_node_test_reads_flags_pkg_and_outside_site_but_skips_integration",
+      "namedMethods": [
+        "any",
+        "contains",
+        "iter",
+        "join",
+        "len",
+        "remove_dir_all"
+      ]
+    },
+    "xtask/src/test_ownership_tests.rs::find_out_of_crate_includes_flags_stray_readme_and_respects_allowlist": {
+      "filePath": "xtask/src/test_ownership_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "xtask/src/test_ownership_tests.rs::temp_repo_dir",
+        "xtask/src/test_ownership_tests.rs::write_file"
+      ],
+      "name": "find_out_of_crate_includes_flags_stray_readme_and_respects_allowlist",
+      "namedMethods": [
+        "contains",
+        "join",
+        "len",
+        "remove_dir_all"
+      ]
+    },
+    "xtask/src/test_ownership_tests.rs::temp_repo_dir": {
+      "filePath": "xtask/src/test_ownership_tests.rs",
+      "importedBy": [
+        "xtask/src/test_ownership_tests.rs::find_disallowed_node_test_reads_flags_pkg_and_outside_site_but_skips_integration",
+        "xtask/src/test_ownership_tests.rs::find_out_of_crate_includes_flags_stray_readme_and_respects_allowlist"
+      ],
+      "imports": [
+        "xtask/src/test_ownership_tests.rs::COUNTER"
+      ],
+      "name": "temp_repo_dir",
+      "namedMethods": [
+        "create_dir_all",
+        "expect",
+        "fetch_add",
+        "id",
+        "join",
+        "process",
+        "remove_dir_all",
+        "temp_dir"
+      ]
+    },
+    "xtask/src/test_ownership_tests.rs::write_file": {
+      "filePath": "xtask/src/test_ownership_tests.rs",
+      "importedBy": [
+        "xtask/src/test_ownership_tests.rs::find_disallowed_node_test_reads_flags_pkg_and_outside_site_but_skips_integration",
+        "xtask/src/test_ownership_tests.rs::find_out_of_crate_includes_flags_stray_readme_and_respects_allowlist"
+      ],
+      "imports": [],
+      "name": "write_file",
+      "namedMethods": [
+        "create_dir_all",
+        "expect",
+        "parent",
+        "write"
+      ]
+    },
     "xtask/src/walk_path.rs::FRAMES": {
       "filePath": "xtask/src/walk_path.rs",
       "importedBy": [
@@ -11693,10 +12287,10 @@
         "xtask/src/main.rs"
       ],
       "importedBy": [
-        "xtask/src/main.rs",
         "xtask/src/simd_tests.rs",
         "xtask/src/simd_tests.rs",
-        "xtask/src/walk_path.rs"
+        "xtask/src/walk_path.rs",
+        "xtask/src/main.rs"
       ],
       "imports": [
         "xtask/src/main.rs",
@@ -11720,11 +12314,11 @@
         "xtask/src/main.rs"
       ],
       "importedBy": [
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
         "xtask/src/simd_tests.rs",
-        "xtask/src/simd_tests.rs"
+        "xtask/src/simd_tests.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs"
       ],
       "imports": [
         "xtask/src/bench_fixtures.rs",
@@ -11760,10 +12354,10 @@
         "xtask/src/bench.rs",
         "xtask/src/bench.rs",
         "xtask/src/bench.rs",
-        "xtask/src/main.rs",
         "xtask/src/simd_tests.rs",
         "xtask/src/simd_tests.rs",
-        "xtask/src/simd_tests.rs"
+        "xtask/src/simd_tests.rs",
+        "xtask/src/main.rs"
       ],
       "imports": [
         "xtask/src/cpu_clock.rs",
@@ -11827,14 +12421,14 @@
       ],
       "importedBy": [
         "xtask/src/capabilities_tests.rs",
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
         "xtask/src/report.rs",
         "xtask/src/report.rs",
         "xtask/src/report.rs",
-        "xtask/src/report.rs"
+        "xtask/src/report.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs"
       ],
       "imports": [
         "xtask/src/test_descriptions.rs",
@@ -11908,8 +12502,8 @@
       "importedBy": [
         "xtask/src/bench_fixtures.rs",
         "xtask/src/bench_fixtures.rs",
-        "xtask/src/main.rs",
-        "xtask/src/walk_path.rs"
+        "xtask/src/walk_path.rs",
+        "xtask/src/main.rs"
       ],
       "imports": []
     },
@@ -12201,12 +12795,12 @@
       ],
       "importedBy": [
         "xtask/src/libtest_output_tests.rs",
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
         "xtask/src/report.rs",
         "xtask/src/report.rs",
         "xtask/src/report_tests.rs",
-        "xtask/src/report_tests.rs"
+        "xtask/src/report_tests.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs"
       ],
       "imports": [
         "xtask/src/libtest_output_tests.rs"
@@ -12267,6 +12861,7 @@
         "xtask/src/screenshot_tests.rs",
         "xtask/src/simd_tests.rs",
         "xtask/src/test_descriptions.rs",
+        "xtask/src/test_ownership.rs",
         "xtask/src/walk_path.rs",
         "xtask/src/main_tests.rs"
       ],
@@ -12275,7 +12870,8 @@
         "xtask/src/architecture_tests.rs",
         "xtask/src/main_tests.rs",
         "xtask/src/public_api.rs",
-        "xtask/src/public_api.rs"
+        "xtask/src/public_api.rs",
+        "xtask/src/test_ownership.rs"
       ],
       "imports": [
         "xtask/src/acceptance_tests.rs",
@@ -12309,6 +12905,7 @@
         "xtask/src/screenshot_tests.rs",
         "xtask/src/simd_tests.rs",
         "xtask/src/test_descriptions.rs",
+        "xtask/src/test_ownership.rs",
         "xtask/src/walk_path.rs",
         "xtask/src/report.rs",
         "xtask/src/report.rs",
@@ -12336,6 +12933,7 @@
       ],
       "testGatedModules": [
         "xtask/src/realism_tests.rs",
+        "xtask/src/test_ownership.rs",
         "xtask/src/main_tests.rs"
       ]
     },
@@ -12391,8 +12989,6 @@
       "importedBy": [
         "xtask/src/acceptance_tests.rs",
         "xtask/src/architecture_tests.rs",
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
         "xtask/src/public_api_tests.rs",
         "xtask/src/public_api_tests.rs",
         "xtask/src/public_api_tests.rs",
@@ -12404,7 +13000,9 @@
         "xtask/src/public_api_tests.rs",
         "xtask/src/public_api_tests.rs",
         "xtask/src/release.rs",
-        "xtask/src/release.rs"
+        "xtask/src/release.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs"
       ],
       "imports": [
         "xtask/src/main.rs",
@@ -12436,8 +13034,6 @@
         "xtask/src/main.rs"
       ],
       "importedBy": [
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
         "xtask/src/realism_demos.rs",
         "xtask/src/realism_demos.rs",
         "xtask/src/realism_demos.rs",
@@ -12448,7 +13044,9 @@
         "xtask/src/realism_tests.rs",
         "xtask/src/realism_tests.rs",
         "xtask/src/realism_tests.rs",
-        "xtask/src/realism_tests.rs"
+        "xtask/src/realism_tests.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs"
       ],
       "imports": [
         "xtask/src/realism_demos.rs",
@@ -12462,7 +13060,6 @@
         "xtask/src/main.rs"
       ],
       "importedBy": [
-        "xtask/src/main.rs",
         "xtask/src/realism_demos.rs",
         "xtask/src/realism_demos.rs",
         "xtask/src/realism_demos.rs",
@@ -12478,7 +13075,8 @@
         "xtask/src/realism_tests.rs",
         "xtask/src/realism_tests.rs",
         "xtask/src/realism_tests.rs",
-        "xtask/src/realism_tests.rs"
+        "xtask/src/realism_tests.rs",
+        "xtask/src/main.rs"
       ],
       "imports": [
         "crates/simbiguity-geometry/src/aabb.rs",
@@ -12503,10 +13101,6 @@
         "xtask/src/main.rs"
       ],
       "importedBy": [
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
         "xtask/src/realism.rs",
         "xtask/src/realism.rs",
         "xtask/src/realism.rs",
@@ -12517,7 +13111,11 @@
         "xtask/src/realism_tests.rs",
         "xtask/src/realism_tests.rs",
         "xtask/src/realism_tests.rs",
-        "xtask/src/realism_tests.rs"
+        "xtask/src/realism_tests.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs"
       ],
       "imports": [
         "crates/simbiguity-circuits-view/src/lib.rs",
@@ -12579,14 +13177,14 @@
         "xtask/src/main.rs"
       ],
       "importedBy": [
-        "xtask/src/main.rs",
         "xtask/src/realism.rs",
         "xtask/src/realism_checks.rs",
         "xtask/src/realism_demos.rs",
         "xtask/src/realism_demos.rs",
         "xtask/src/realism_render.rs",
         "xtask/src/realism_tests.rs",
-        "xtask/src/realism_tests.rs"
+        "xtask/src/realism_tests.rs",
+        "xtask/src/main.rs"
       ],
       "imports": []
     },
@@ -12595,12 +13193,12 @@
         "xtask/src/main.rs"
       ],
       "importedBy": [
-        "xtask/src/main.rs",
         "xtask/src/realism_demos.rs",
         "xtask/src/realism_demos.rs",
         "xtask/src/realism_tests.rs",
         "xtask/src/realism_tests.rs",
-        "xtask/src/realism_tests.rs"
+        "xtask/src/realism_tests.rs",
+        "xtask/src/main.rs"
       ],
       "imports": [
         "crates/simbiguity-geometry/src/ray.rs",
@@ -12680,19 +13278,19 @@
         "xtask/src/main.rs"
       ],
       "importedBy": [
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
         "xtask/src/main.rs",
-        "xtask/src/main.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs"
+        "xtask/src/main.rs"
       ],
       "imports": [
         "xtask/src/public_api.rs",
@@ -12730,7 +13328,9 @@
       "imports": [
         "xtask/src/json.rs",
         "xtask/src/json.rs",
-        "xtask/src/json.rs"
+        "xtask/src/json.rs",
+        "xtask/src/test_ownership.rs",
+        "xtask/src/test_ownership.rs"
       ]
     },
     "xtask/src/report.rs": {
@@ -12741,14 +13341,14 @@
         "xtask/src/report_tests.rs"
       ],
       "importedBy": [
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
         "xtask/src/realism_demos.rs",
-        "xtask/src/report_tests.rs"
+        "xtask/src/report_tests.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs"
       ],
       "imports": [
         "xtask/src/capabilities.rs",
@@ -12859,11 +13459,11 @@
       ],
       "importedBy": [
         "xtask/src/capabilities.rs",
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
         "xtask/src/report.rs",
         "xtask/src/report_tests.rs",
-        "xtask/src/test_descriptions_tests.rs"
+        "xtask/src/test_descriptions_tests.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs"
       ],
       "imports": [
         "xtask/src/test_descriptions_tests.rs"
@@ -12901,6 +13501,73 @@
         "temp_dir",
         "unwrap",
         "write"
+      ]
+    },
+    "xtask/src/test_ownership.rs": {
+      "declaredBy": [
+        "xtask/src/main.rs"
+      ],
+      "declaresModules": [
+        "xtask/src/test_ownership_js.rs",
+        "xtask/src/test_ownership_tests.rs"
+      ],
+      "importedBy": [
+        "xtask/src/test_ownership_js.rs",
+        "xtask/src/test_ownership_js.rs",
+        "xtask/src/test_ownership_js.rs",
+        "xtask/src/test_ownership_js.rs",
+        "xtask/src/test_ownership_js.rs",
+        "xtask/src/test_ownership_js.rs",
+        "xtask/src/test_ownership_js.rs",
+        "xtask/src/test_ownership_js.rs",
+        "xtask/src/test_ownership_js.rs",
+        "xtask/src/test_ownership_tests.rs",
+        "xtask/src/main.rs",
+        "xtask/src/repo_hygiene_tests.rs",
+        "xtask/src/repo_hygiene_tests.rs"
+      ],
+      "imports": [
+        "xtask/src/main.rs",
+        "xtask/src/test_ownership_js.rs",
+        "xtask/src/test_ownership_tests.rs"
+      ],
+      "testGatedModules": [
+        "xtask/src/test_ownership_tests.rs"
+      ]
+    },
+    "xtask/src/test_ownership_js.rs": {
+      "declaredBy": [
+        "xtask/src/test_ownership.rs"
+      ],
+      "importedBy": [
+        "xtask/src/test_ownership.rs"
+      ],
+      "imports": [
+        "xtask/src/test_ownership.rs",
+        "xtask/src/test_ownership.rs",
+        "xtask/src/test_ownership.rs",
+        "xtask/src/test_ownership.rs",
+        "xtask/src/test_ownership.rs",
+        "xtask/src/test_ownership.rs",
+        "xtask/src/test_ownership.rs",
+        "xtask/src/test_ownership.rs",
+        "xtask/src/test_ownership.rs"
+      ]
+    },
+    "xtask/src/test_ownership_tests.rs": {
+      "declaredBy": [
+        "xtask/src/test_ownership.rs"
+      ],
+      "importedBy": [
+        "xtask/src/test_ownership.rs"
+      ],
+      "imports": [
+        "xtask/src/test_ownership.rs"
+      ],
+      "namedMethods": [
+        "contains",
+        "from",
+        "new"
       ]
     },
     "xtask/src/walk_path.rs": {

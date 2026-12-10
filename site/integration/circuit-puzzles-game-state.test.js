@@ -1,11 +1,11 @@
 import test from "node:test";
 import assert from "node:assert";
 import fs from "node:fs";
-import { loadCircuits } from "../../js/simbiguity.js";
-import { GameState } from "./game-state.js";
+import { loadCircuits } from "../js/simbiguity.js";
+import { GameState } from "../demos/circuit-puzzles/game-state.js";
 
 test("game_state_solving_level_1_produces_a_share_code", async () => {
-    const wasmBytes = fs.readFileSync(new URL("../../pkg/simbiguity_circuits_view_wasm.wasm", import.meta.url));
+    const wasmBytes = fs.readFileSync(new URL("../pkg/simbiguity_circuits_view_wasm.wasm", import.meta.url));
     const { exports: w } = await loadCircuits(wasmBytes);
 
     const state = new GameState(w);

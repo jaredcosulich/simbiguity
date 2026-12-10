@@ -42,6 +42,8 @@ mod report;
 mod screenshot_tests;
 mod simd_tests;
 mod test_descriptions;
+#[cfg(test)]
+mod test_ownership;
 mod walk_path;
 
 use std::fs::{self, File};

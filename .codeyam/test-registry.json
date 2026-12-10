@@ -20992,6 +20992,24 @@
       "runner": "cargo"
     },
     {
+      "description": "Every `include_str!` and `include_bytes!` inside `crates/*/src/**/*.rs` points to a file inside its own crate directory unless explicitly allowlisted in `OUT_OF_CRATE_INCLUDES` and declared on the crate's test partition, so edits to embedded data always trigger the tests that read them.",
+      "file": "xtask/src/repo_hygiene_tests.rs",
+      "format": "cargo",
+      "key": "repo_hygiene_tests::tests::include_targets_stay_inside_their_crate",
+      "line": 405,
+      "registeredAt": "2026-12-10T22:29:27.029629441+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Every plain Node test under `site/**/*.test.js` outside `site/integration/` reads only files inside `site/` and never `site/pkg/`, so plain JS unit tests stay isolated from Rust/WASM builds while WASM integration tests live together in `site/integration/`.",
+      "file": "xtask/src/repo_hygiene_tests.rs",
+      "format": "cargo",
+      "key": "repo_hygiene_tests::tests::node_tests_read_only_site_sources",
+      "line": 420,
+      "registeredAt": "2026-12-10T22:29:27.029629441+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Regenerated machine benchmark timings are never tracked in git and their output path (`site/status/bench.json`) is gitignored so budget runs do not leave dirty tracked files behind.",
       "file": "xtask/src/repo_hygiene_tests.rs",
       "format": "cargo",
@@ -25754,7 +25772,7 @@
     },
     {
       "description": "Auto-registered",
-      "file": "site/demos/physics/physics.test.js",
+      "file": "site/integration/physics.test.js",
       "format": "junit-xml",
       "key": "test › Cloth 20x20",
       "line": 108,
@@ -25763,7 +25781,7 @@
     },
     {
       "description": "Auto-registered",
-      "file": "site/demos/physics/physics.test.js",
+      "file": "site/integration/physics.test.js",
       "format": "junit-xml",
       "key": "test › Cradle",
       "line": 86,
@@ -25772,7 +25790,7 @@
     },
     {
       "description": "Tests double pendulum behavior over long simulation periods",
-      "file": "site/demos/physics/physics.test.js",
+      "file": "site/integration/physics.test.js",
       "format": "junit-xml",
       "key": "test › Double pendulum, offset 0 vs 1e-9 _misses plan value: observed 1.2177830965853786e-9 at 20s, 0.0036522601187138903 at 40s_",
       "line": 43,
@@ -25781,7 +25799,7 @@
     },
     {
       "description": "Auto-registered",
-      "file": "site/demos/physics/physics.test.js",
+      "file": "site/integration/physics.test.js",
       "format": "junit-xml",
       "key": "test › Every preset",
       "line": 144,
@@ -25790,25 +25808,25 @@
     },
     {
       "description": "checks led blow condition",
-      "file": "site/demos/circuit-lab/experiments.test.js",
+      "file": "site/integration/circuit-lab-experiments.test.js",
       "format": "junit-xml",
       "key": "test › LED R=160",
-      "line": 57,
+      "line": 48,
       "registeredAt": "2026-12-01T05:10:44.916640241+00:00",
       "runner": "node"
     },
     {
       "description": "checks led blown true",
-      "file": "site/demos/circuit-lab/experiments.test.js",
+      "file": "site/integration/circuit-lab-experiments.test.js",
       "format": "junit-xml",
       "key": "test › LED R=47",
-      "line": 65,
+      "line": 56,
       "registeredAt": "2026-12-01T05:10:44.916683907+00:00",
       "runner": "node"
     },
     {
       "description": "Tests test › LED with 160 ohm resistor",
-      "file": "site/js/nonlinear.test.js",
+      "file": "site/integration/nonlinear.test.js",
       "format": "junit-xml",
       "key": "test › LED with 160 ohm resistor",
       "line": 6,
@@ -25817,7 +25835,7 @@
     },
     {
       "description": "Auto-registered",
-      "file": "site/js/nonlinear.test.js",
+      "file": "site/integration/nonlinear.test.js",
       "format": "junit-xml",
       "key": "test › OpAmp inverting amplifier",
       "line": 36,
@@ -25826,7 +25844,7 @@
     },
     {
       "description": "Tests test › Oscilloscope probes read samples correctly for series RLC at resonance",
-      "file": "site/test/ac.test.js",
+      "file": "site/integration/ac.test.js",
       "format": "junit-xml",
       "key": "test › Oscilloscope probes read samples correctly for series RLC at resonance",
       "line": 7,
@@ -25835,7 +25853,7 @@
     },
     {
       "description": "Auto-registered",
-      "file": "site/demos/physics/physics.test.js",
+      "file": "site/integration/physics.test.js",
       "format": "junit-xml",
       "key": "test › Replay",
       "line": 125,
@@ -25853,7 +25871,7 @@
     },
     {
       "description": "WASM determinism hash",
-      "file": "site/js/determinism.test.js",
+      "file": "site/integration/determinism.test.js",
       "format": "junit-xml",
       "key": "test › WASM determinism hash",
       "line": 40,
@@ -27179,7 +27197,7 @@
       "file": "site/js/terrain-bridge.test.js",
       "format": "junit-xml",
       "key": "test › constructs from exports and copies meshes, fields, frames and readouts",
-      "line": 102,
+      "line": 101,
       "registeredAt": "2026-12-09T23:15:00.876703249+00:00",
       "runner": "node"
     },
@@ -27683,7 +27701,7 @@
       "file": "site/js/life-bridge.test.js",
       "format": "junit-xml",
       "key": "test › decodes error text chart meshes commands labels and readout json",
-      "line": 72,
+      "line": 71,
       "registeredAt": "2026-12-10T21:49:24.529758138+00:00",
       "runner": "node"
     },
@@ -27692,7 +27710,7 @@
       "file": "site/js/plants-bridge.test.js",
       "format": "junit-xml",
       "key": "test › decodes error text meshes chart and readout json from memory",
-      "line": 95,
+      "line": 93,
       "registeredAt": "2026-12-09T23:15:00.876953589+00:00",
       "runner": "node"
     },
@@ -28058,7 +28076,7 @@
     },
     {
       "description": "Test demo.js history replaceState hash write",
-      "file": "site/demos/circuit-3d/demo.test.js",
+      "file": "site/integration/circuit-3d-demo.test.js",
       "format": "junit-xml",
       "key": "test › demo.js history.replaceState hash write",
       "line": 6,
@@ -28466,7 +28484,7 @@
       "file": "site/js/snow-bridge.test.js",
       "format": "junit-xml",
       "key": "test › drives the snow bridge and copies buffers out of linear memory",
-      "line": 80,
+      "line": 76,
       "registeredAt": "2026-12-09T12:08:14.898584626+00:00",
       "runner": "node"
     },
@@ -29186,7 +29204,7 @@
       "file": "site/js/simbiguity-waves.test.js",
       "format": "junit-xml",
       "key": "test › fetches and instantiates the bridge",
-      "line": 99,
+      "line": 98,
       "registeredAt": "2026-12-06T16:38:00.764317952+00:00",
       "runner": "node"
     },
@@ -30146,7 +30164,7 @@
     },
     {
       "description": "Tests test › game_state_solving_level_1_produces_a_share_code",
-      "file": "site/demos/circuit-puzzles/game-state.test.js",
+      "file": "site/integration/circuit-puzzles-game-state.test.js",
       "format": "junit-xml",
       "key": "test › game_state_solving_level_1_produces_a_share_code",
       "line": 7,
@@ -30281,7 +30299,7 @@
     },
     {
       "description": "Sandbox API text methods work",
-      "file": "site/demos/sandbox/sandbox-api.test.js",
+      "file": "site/integration/sandbox-api.test.js",
       "format": "junit-xml",
       "key": "test › handles issueText and share",
       "line": 45,
@@ -30290,7 +30308,7 @@
     },
     {
       "description": "Sandbox API cell data accesses work",
-      "file": "site/demos/sandbox/sandbox-api.test.js",
+      "file": "site/integration/sandbox-api.test.js",
       "format": "junit-xml",
       "key": "test › handles partCell and partInfo",
       "line": 53,
@@ -30299,7 +30317,7 @@
     },
     {
       "description": "Sandbox API place pickCell and remove work",
-      "file": "site/demos/sandbox/sandbox-api.test.js",
+      "file": "site/integration/sandbox-api.test.js",
       "format": "junit-xml",
       "key": "test › handles place, pickCell, and remove",
       "line": 24,
@@ -30317,7 +30335,7 @@
     },
     {
       "description": "Sandbox API probe methods are exported",
-      "file": "site/demos/sandbox/sandbox-api.test.js",
+      "file": "site/integration/sandbox-api.test.js",
       "format": "junit-xml",
       "key": "test › handles probe and probeSamples",
       "line": 64,
@@ -30335,7 +30353,7 @@
     },
     {
       "description": "Sandbox API values can be set and undone",
-      "file": "site/demos/sandbox/sandbox-api.test.js",
+      "file": "site/integration/sandbox-api.test.js",
       "format": "junit-xml",
       "key": "test › handles setValue, undo, redo, reset",
       "line": 34,
@@ -30749,7 +30767,7 @@
     },
     {
       "description": "Sandbox API initialization succeeds",
-      "file": "site/demos/sandbox/sandbox-api.test.js",
+      "file": "site/integration/sandbox-api.test.js",
       "format": "junit-xml",
       "key": "test › initializes without errors",
       "line": 17,
@@ -31298,10 +31316,10 @@
     },
     {
       "description": "checks ladder source current",
-      "file": "site/demos/circuit-lab/experiments.test.js",
+      "file": "site/integration/circuit-lab-experiments.test.js",
       "format": "junit-xml",
       "key": "test › ladder",
-      "line": 94,
+      "line": 85,
       "registeredAt": "2026-12-01T05:10:44.916713927+00:00",
       "runner": "node"
     },
@@ -31742,7 +31760,7 @@
       "file": "site/demos/analogies/analogies.test.js",
       "format": "junit-xml",
       "key": "test › mapping.js is exact and invertible",
-      "line": 93,
+      "line": 6,
       "registeredAt": "2026-11-29T02:32:14.257636051+00:00",
       "runner": "node"
     },
@@ -31922,7 +31940,7 @@
       "file": "site/js/snow-bridge.test.js",
       "format": "junit-xml",
       "key": "test › maps scene slugs to the bridge codes",
-      "line": 74,
+      "line": 70,
       "registeredAt": "2026-12-09T12:08:14.898493969+00:00",
       "runner": "node"
     },
@@ -32153,10 +32171,10 @@
     },
     {
       "description": "Compiled simbiguity_snow_wasm.wasm reproduces the exact native Rust 64-bit FNV-1a fingerprint with zero divergence.",
-      "file": "site/js/snow-bridge.test.js",
+      "file": "site/integration/snow-wasm.test.js",
       "format": "junit-xml",
       "key": "test › matches the native Rust fingerprint bit for bit in WebAssembly",
-      "line": 135,
+      "line": 14,
       "registeredAt": "2026-12-09T12:08:14.898788739+00:00",
       "runner": "node"
     },
@@ -32336,7 +32354,7 @@
       "file": "site/js/terrain-bridge.test.js",
       "format": "junit-xml",
       "key": "test › names every terrain readout slot",
-      "line": 15,
+      "line": 14,
       "registeredAt": "2026-12-09T23:15:00.879290238+00:00",
       "runner": "node"
     },
@@ -32603,16 +32621,16 @@
     },
     {
       "description": "Verifies the compiled WASM ocean produces the exact bit-identical FNV-1a sample hash as the native Rust ocean_deterministic test.",
-      "file": "site/js/simbiguity-waves.test.js",
+      "file": "site/integration/waves-wasm.test.js",
       "format": "junit-xml",
       "key": "test › ocean_deterministic matches native Rust bit-for-bit in WASM",
-      "line": 212,
+      "line": 10,
       "registeredAt": "2026-12-09T14:33:54.213225639+00:00",
       "runner": "node"
     },
     {
       "description": "off resonance",
-      "file": "site/demos/analogies/analogies.test.js",
+      "file": "site/integration/analogies.test.js",
       "format": "junit-xml",
       "key": "test › off_resonance_omega_20",
       "line": 73,
@@ -32819,7 +32837,7 @@
     },
     {
       "description": "Auto-registered",
-      "file": "site/demos/physics/physics.test.js",
+      "file": "site/integration/physics.test.js",
       "format": "junit-xml",
       "key": "test › orbit_explicit_euler_gains_energy_verlet_does_not",
       "line": 19,
@@ -33065,7 +33083,7 @@
       "file": "site/js/simbiguity-waves.test.js",
       "format": "junit-xml",
       "key": "test › passes a closed pipe as 1 and an open one as 0",
-      "line": 55,
+      "line": 54,
       "registeredAt": "2026-12-06T16:31:13.068882721+00:00",
       "runner": "node"
     },
@@ -33584,10 +33602,10 @@
     },
     {
       "description": "Real compiled physics WASM produces identical deterministic hashes across independent instances",
-      "file": "site/demos/softbodies/softbodies.test.js",
+      "file": "site/integration/softbodies-wasm.test.js",
       "format": "junit-xml",
       "key": "test › produces deterministic WASM state hashes matching native solver",
-      "line": 70,
+      "line": 9,
       "registeredAt": "2026-12-08T15:28:18.162348544+00:00",
       "runner": "node"
     },
@@ -33695,7 +33713,7 @@
       "file": "site/js/simbiguity-waves.test.js",
       "format": "junit-xml",
       "key": "test › queues the samples in a mono buffer and starts it",
-      "line": 116,
+      "line": 115,
       "registeredAt": "2026-12-06T16:31:13.068933298+00:00",
       "runner": "node"
     },
@@ -33710,10 +33728,10 @@
     },
     {
       "description": "checks rc amplitude",
-      "file": "site/demos/circuit-lab/experiments.test.js",
+      "file": "site/integration/circuit-lab-experiments.test.js",
       "format": "junit-xml",
       "key": "test › rc at 159.15 Hz",
-      "line": 86,
+      "line": 77,
       "registeredAt": "2026-12-01T05:10:44.916740706+00:00",
       "runner": "node"
     },
@@ -34406,7 +34424,7 @@
       "file": "site/js/simbiguity-waves.test.js",
       "format": "junit-xml",
       "key": "test › records the right number of samples and copies them out",
-      "line": 76,
+      "line": 75,
       "registeredAt": "2026-12-06T16:31:13.068908480+00:00",
       "runner": "node"
     },
@@ -34430,10 +34448,10 @@
     },
     {
       "description": "checks rectifier peak",
-      "file": "site/demos/circuit-lab/experiments.test.js",
+      "file": "site/integration/circuit-lab-experiments.test.js",
       "format": "junit-xml",
       "key": "test › rectifier",
-      "line": 72,
+      "line": 63,
       "registeredAt": "2026-12-01T05:10:44.916768083+00:00",
       "runner": "node"
     },
@@ -35513,7 +35531,7 @@
       "file": "site/demos/circuit-lab/experiments.test.js",
       "format": "junit-xml",
       "key": "test › returns correct Uint32Array for empty parts and wires",
-      "line": 48,
+      "line": 7,
       "registeredAt": "2026-11-28T20:02:06.692292771+00:00",
       "runner": "node"
     },
@@ -35906,16 +35924,16 @@
     },
     {
       "description": "checks rlc amplitude",
-      "file": "site/demos/circuit-lab/experiments.test.js",
+      "file": "site/integration/circuit-lab-experiments.test.js",
       "format": "junit-xml",
       "key": "test › rlc at 1591.5 Hz",
-      "line": 79,
+      "line": 70,
       "registeredAt": "2026-12-01T05:10:44.916794458+00:00",
       "runner": "node"
     },
     {
       "description": "resonate identically",
-      "file": "site/demos/analogies/analogies.test.js",
+      "file": "site/integration/analogies.test.js",
       "format": "junit-xml",
       "key": "test › rlc_and_mass_spring_resonate_identically",
       "line": 65,
@@ -35924,10 +35942,10 @@
     },
     {
       "description": "checks rlc sweep peak",
-      "file": "site/demos/circuit-lab/experiments.test.js",
+      "file": "site/integration/circuit-lab-experiments.test.js",
       "format": "junit-xml",
       "key": "test › rlc_sweep_peaks_at_1591_hz",
-      "line": 103,
+      "line": 94,
       "registeredAt": "2026-11-28T20:02:08.210664123+00:00",
       "runner": "node"
     },
@@ -36347,10 +36365,10 @@
     },
     {
       "description": "Verifies that terrain-bridge runs compiled simbiguity_terrain_wasm deterministically.",
-      "file": "site/js/terrain-bridge.test.js",
+      "file": "site/integration/terrain-wasm.test.js",
       "format": "junit-xml",
       "key": "test › runs compiled simbiguity_terrain_wasm deterministically",
-      "line": 151,
+      "line": 9,
       "registeredAt": "2026-12-09T23:15:00.880249918+00:00",
       "runner": "node"
     },
@@ -36374,46 +36392,46 @@
     },
     {
       "description": "Real compiled WASM produces deterministic cycles, garden survival/collapse, and Mendel 1866 chi-squared.",
-      "file": "site/js/life-bridge.test.js",
+      "file": "site/integration/life-wasm.test.js",
       "format": "junit-xml",
       "key": "test › runs real life wasm across cycles garden vines and mendel scenes",
-      "line": 118,
+      "line": 9,
       "registeredAt": "2026-12-10T21:49:24.529758138+00:00",
       "runner": "node"
     },
     {
       "description": "Real compiled physics WASM produces identical 64-bit state hashes across instances and conserves ground-field volume.",
-      "file": "site/demos/granular/granular.test.js",
+      "file": "site/integration/granular-wasm.test.js",
       "format": "junit-xml",
       "key": "test › runs real physics WASM deterministically across granular presets",
-      "line": 78,
+      "line": 9,
       "registeredAt": "2026-12-09T13:45:24.736446714+00:00",
       "runner": "node"
     },
     {
       "description": "Real compiled physics WASM shatters glass on stone, spares glass on carpet, keeps brass intact, and hashes identically across runs.",
-      "file": "site/demos/breakage/breakage.test.js",
+      "file": "site/integration/breakage-wasm.test.js",
       "format": "junit-xml",
       "key": "test › runs real physics WASM deterministically across stone carpet and drop bench",
-      "line": 78,
+      "line": 9,
       "registeredAt": "2026-12-08T19:51:41.317075716+00:00",
       "runner": "node"
     },
     {
       "description": "Verifies that flocks-bridge runs real wasm deterministically across repeated instances.",
-      "file": "site/js/flocks-bridge.test.js",
+      "file": "site/integration/flocks-wasm.test.js",
       "format": "junit-xml",
       "key": "test › runs real wasm deterministically across repeated instances",
-      "line": 129,
+      "line": 9,
       "registeredAt": "2026-12-09T23:15:00.880287688+00:00",
       "runner": "node"
     },
     {
       "description": "Verifies compiled scalar and SIMD plants WASM builds produce identical branch geometry and botanical readouts.",
-      "file": "site/js/plants-bridge.test.js",
+      "file": "site/integration/plants-wasm.test.js",
       "format": "junit-xml",
       "key": "test › runs scalar and simd wasm deterministically with identical branch geometry",
-      "line": 161,
+      "line": 9,
       "registeredAt": "2026-12-09T10:24:05.218065498+00:00",
       "runner": "node"
     },
@@ -37322,7 +37340,7 @@
       "file": "site/js/simbiguity-waves.test.js",
       "format": "junit-xml",
       "key": "test › skips blitting an image that has no size yet",
-      "line": 87,
+      "line": 86,
       "registeredAt": "2026-12-06T16:31:13.068920999+00:00",
       "runner": "node"
     },
@@ -37709,7 +37727,7 @@
       "file": "site/js/flocks-bridge.test.js",
       "format": "junit-xml",
       "key": "test › surfaces constructor errors and frees handle once",
-      "line": 107,
+      "line": 105,
       "registeredAt": "2026-12-09T23:15:00.880538748+00:00",
       "runner": "node"
     },
@@ -37718,7 +37736,7 @@
       "file": "site/js/plants-bridge.test.js",
       "format": "junit-xml",
       "key": "test › surfaces constructor errors maps species and competition codes and frees once",
-      "line": 119,
+      "line": 117,
       "registeredAt": "2026-12-09T10:24:05.218119381+00:00",
       "runner": "node"
     },
@@ -37733,7 +37751,7 @@
     },
     {
       "description": "sweep peaks at 10",
-      "file": "site/demos/analogies/analogies.test.js",
+      "file": "site/integration/analogies.test.js",
       "format": "junit-xml",
       "key": "test › sweep_peaks_at_10",
       "line": 80,
@@ -37943,7 +37961,7 @@
       "file": "site/demos/softbodies/softbodies.test.js",
       "format": "junit-xml",
       "key": "test › throws decoded error message when WASM returns negative status",
-      "line": 61,
+      "line": 60,
       "registeredAt": "2026-12-08T15:28:18.162118268+00:00",
       "runner": "node"
     },
@@ -37952,7 +37970,7 @@
       "file": "site/js/plants-bridge.test.js",
       "format": "junit-xml",
       "key": "test › throws decoded error when a method returns a negative code",
-      "line": 152,
+      "line": 150,
       "registeredAt": "2026-12-09T10:24:05.218228492+00:00",
       "runner": "node"
     },
@@ -37979,7 +37997,7 @@
       "file": "site/js/simbiguity-waves.test.js",
       "format": "junit-xml",
       "key": "test › throws on a negative status",
-      "line": 67,
+      "line": 66,
       "registeredAt": "2026-12-06T16:31:13.068896081+00:00",
       "runner": "node"
     },
@@ -38015,7 +38033,7 @@
       "file": "site/js/snow-bridge.test.js",
       "format": "junit-xml",
       "key": "test › throws the bridge error message on failure",
-      "line": 122,
+      "line": 118,
       "registeredAt": "2026-12-09T12:08:14.898696958+00:00",
       "runner": "node"
     },
@@ -38105,7 +38123,7 @@
       "file": "site/js/terrain-bridge.test.js",
       "format": "junit-xml",
       "key": "test › throws when terrain_new_preset returns handle 0",
-      "line": 144,
+      "line": 143,
       "registeredAt": "2026-12-09T23:15:00.880652018+00:00",
       "runner": "node"
     },
@@ -38411,7 +38429,7 @@
       "file": "site/js/simbiguity-waves.test.js",
       "format": "junit-xml",
       "key": "test › turns a refused build into a WavesError with the engine's message",
-      "line": 45,
+      "line": 44,
       "registeredAt": "2026-12-06T16:31:13.068863021+00:00",
       "runner": "node"
     },
@@ -38978,7 +38996,7 @@
       "file": "site/demos/softbodies/softbodies.test.js",
       "format": "junit-xml",
       "key": "test › wraps WASM exports and assembles 64-bit state hash",
-      "line": 40,
+      "line": 39,
       "registeredAt": "2026-12-08T15:28:18.162067480+00:00",
       "runner": "node"
     },
@@ -39005,7 +39023,7 @@
       "file": "site/js/life-bridge.test.js",
       "format": "junit-xml",
       "key": "test › wraps mock exports and handles errors and idempotent free",
-      "line": 92,
+      "line": 91,
       "registeredAt": "2026-12-10T21:49:24.529758138+00:00",
       "runner": "node"
     },
@@ -39014,7 +39032,7 @@
       "file": "site/js/simbiguity-waves.test.js",
       "format": "junit-xml",
       "key": "test › wraps ocean exports and uploads meshes, textures and encoded commands",
-      "line": 136,
+      "line": 135,
       "registeredAt": "2026-12-09T14:33:54.213176123+00:00",
       "runner": "node"
     },
@@ -39727,6 +39745,69 @@
       "key": "test_mod::tests::wrong_key_letter_shows_in_column_fit",
       "line": 97,
       "registeredAt": "2026-12-10T20:47:12.077578072+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`extract_js_read_targets` captures local `new URL`, `readFileSync`, `readFile`, and `path.join`/`path.resolve(__dirname, ...)` calls while skipping remote URLs, comments, and quoted text.",
+      "file": "xtask/src/test_ownership_tests.rs",
+      "format": "cargo",
+      "key": "test_ownership::tests::extract_js_read_targets_captures_local_reads_and_skips_remote_urls",
+      "line": 137,
+      "registeredAt": "2026-12-10T22:29:27.029629441+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`extract_rust_include_paths` finds normal, raw-string, and bracketed `include_str!`/`include_bytes!` targets while ignoring comments, string literals, and identifier-prefixed lookalikes.",
+      "file": "xtask/src/test_ownership_tests.rs",
+      "format": "cargo",
+      "key": "test_ownership::tests::extract_rust_include_paths_handles_macros_raw_strings_and_false_positives",
+      "line": 107,
+      "registeredAt": "2026-12-10T22:29:27.029629441+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`find_disallowed_node_test_reads` flags plain Node tests reading `site/pkg/` or outside `site/`, while ignoring tests under `site/integration/` and allowing reads of normal `site/` sources.",
+      "file": "xtask/src/test_ownership_tests.rs",
+      "format": "cargo",
+      "key": "test_ownership::tests::find_disallowed_node_test_reads_flags_pkg_and_outside_site_but_skips_integration",
+      "line": 204,
+      "registeredAt": "2026-12-10T22:29:27.029629441+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`find_out_of_crate_includes` flags a stray `include_str!(\"../../../README.md\")` with the crate name and allowlist hint, while permitting in-crate includes and explicitly allowlisted out-of-crate assets.",
+      "file": "xtask/src/test_ownership_tests.rs",
+      "format": "cargo",
+      "key": "test_ownership::tests::find_out_of_crate_includes_flags_stray_readme_and_respects_allowlist",
+      "line": 167,
+      "registeredAt": "2026-12-10T22:29:27.029629441+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`glob_matches` supports single-segment `*` wildcards that stop at `/` and multi-segment `**` wildcards that cross nested directories.",
+      "file": "xtask/src/test_ownership_tests.rs",
+      "format": "cargo",
+      "key": "test_ownership::tests::glob_matches_single_and_double_star_patterns",
+      "line": 52,
+      "registeredAt": "2026-12-10T22:29:27.029629441+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`normalize_lexical` collapses `.` and `..` components without needing the path to exist on disk, while preserving leading `..` when a relative path escapes its root.",
+      "file": "xtask/src/test_ownership_tests.rs",
+      "format": "cargo",
+      "key": "test_ownership::tests::normalize_lexical_resolves_dot_and_parent_components",
+      "line": 30,
+      "registeredAt": "2026-12-10T22:29:27.029629441+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`strip_c_style_comments` removes line and block comments (nested for Rust, flat for JS) while keeping string literals containing `//` or `/*` intact.",
+      "file": "xtask/src/test_ownership_tests.rs",
+      "format": "cargo",
+      "key": "test_ownership::tests::strip_c_style_comments_preserves_strings_and_handles_nesting",
+      "line": 77,
+      "registeredAt": "2026-12-10T22:29:27.029629441+00:00",
       "runner": "cargo"
     },
     {

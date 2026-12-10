@@ -148,3 +148,17 @@ explains the versioning promise.
 
 Run `cargo test -p xtask`; until every step is done it tells you which one
 is missing.
+
+## Test ownership
+
+A test reads only files inside its own crate or folder so incremental test
+selection always knows which tests an edit owes. Any Rust `include_str!` or
+`include_bytes!` that intentionally crosses out of its crate must be
+allowlisted in `OUT_OF_CRATE_INCLUDES` in
+[`xtask/src/repo_hygiene_tests.rs`](xtask/src/repo_hygiene_tests.rs) and
+declared on the owning crate's test partition. Plain Node tests under `site/`
+read only `site/` sources (never `site/pkg/` or files outside `site/`); Node
+tests that load compiled `.wasm` binaries or cross-repo fixtures live in
+`site/integration/` under the `node-wasm` partition. Both rules are enforced
+by `include_targets_stay_inside_their_crate` and
+`node_tests_read_only_site_sources` in `cargo test -p xtask`.

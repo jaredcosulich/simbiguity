@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert";
 import fs from "node:fs";
-import { loadCircuits } from "./simbiguity.js";
+import { loadCircuits } from "../js/simbiguity.js";
 
 test("LED with 160 ohm resistor", async () => {
     const wasm = fs.readFileSync(new URL("../pkg/simbiguity_circuits_wasm.wasm", import.meta.url));

@@ -74,7 +74,7 @@ test("demo.js history.replaceState hash write", async () => {
     };
 
     try {
-        await import("./demo.js");
+        await import("../demos/circuit-3d/demo.js");
         // Wait for main() async calls to resolve
         await new Promise(r => setTimeout(r, 100));
         

@@ -1,13 +1,13 @@
-import "./setup.js";
+import "../demos/sandbox/setup.js";
 import { test, describe, it, beforeEach } from "node:test";
 import assert from "node:assert";
 import fs from 'node:fs/promises';
-import { Sandbox } from "./sandbox-api.js";
+import { Sandbox } from "../demos/sandbox/sandbox-api.js";
 
 let wasmBytes;
 async function getSandbox() {
   if (!wasmBytes) {
-    wasmBytes = await fs.readFile(new URL('../../pkg/simbiguity_circuits_view_wasm.wasm', import.meta.url));
+    wasmBytes = await fs.readFile(new URL('../pkg/simbiguity_circuits_view_wasm.wasm', import.meta.url));
   }
   return await Sandbox.load(wasmBytes);
 }

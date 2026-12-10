@@ -4,6 +4,7 @@ import { loadCircuit3D } from "../../js/simbiguity-render.js";
 import { loadPhysics } from "../physics/physics.js";
 import { createMeshUploader } from "../physics/mesh-upload.js";
 import { WebGL2Executor } from "../../js/webgl2-executor.js";
+import { MAGIC, VERSION } from "../../js/command-decode.js";
 import { parseState, formatState, DEFAULT_STATE } from "./state.js";
 import { PARAM_LIMITS, getPhysicsParams, getCircuitParams, getDerived } from "./mapping.js";
 import { buildLayout } from "../circuit-lab/experiments.js";
@@ -200,10 +201,9 @@ async function main() {
     }
     const plotCmds = new Uint32Array(circWasmCore.memory.buffer, circWasmCore.circuits_plot_commands_ptr(circuit.handle), circWasmCore.circuits_plot_commands_len(circuit.handle));
     
-    // The plot executor needs a program active before setting uniforms
+    // The plot executor needs program 0 active before setting uniforms.
     if (!plotExecutor.current) {
-        plotExecutor.current = plotExecutor.programs[0];
-        plotExecutor.gl.useProgram(plotExecutor.current.prog);
+        plotExecutor.execute(new Uint32Array([MAGIC, VERSION, 3 | (1 << 8), 0]));
     }
     plotExecutor.execute(plotCmds);
 

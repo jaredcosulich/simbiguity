@@ -93,6 +93,7 @@ comes next: the render bridge's sun scene is `render_sun_new`,
 | chemistry (reaction rates: letter, painting, radium dial; flames: candle, door draught, oil lamp) | `simbiguity_chemistry_wasm.wasm` | `engines/chemistry.js` |
 | colour (spectra, historical pigments, paint mixing, metamerism) | `simbiguity_colour_wasm.wasm` | `engines/colour.js` |
 | snow (snowfall accumulation, compaction, energy-balance melt, Stefan lake ice) | `simbiguity_snow_wasm.wasm` | `engines/snow.js` |
+| life (Lotka–Volterra predator–prey cycles, 3-species garden food chain, Mendelian Punnett crosses & chi-squared) | `simbiguity_life_wasm.wasm` | `engines/life.js` |
 
 ## Versions
 
@@ -390,3 +391,11 @@ kelvin, or `0` for CIE daylight (D65).
 |---|---|
 | status | `ciphers_abi_version`, `ciphers_alloc`, `ciphers_free`, `ciphers_out_len`, `ciphers_out_ptr`, `ciphers_fits_ptr` |
 | simulation | `ciphers_column_fit`, `ciphers_decipher_keyword`, `ciphers_decipher_shift`, `ciphers_encipher_keyword`, `ciphers_encipher_shift`, `ciphers_english_fit`, `ciphers_estimate_key_length`, `ciphers_index_of_coincidence`, `ciphers_recover_key` |
+
+### life: `simbiguity_life_wasm.wasm`, `engines/life.js`
+
+| Group | Exports |
+|---|---|
+| status | `life_abi_version`, `life_last_error_len`, `life_last_error_ptr` |
+| simulation | `life_free`, `life_new`, `life_readouts`, `life_run_season`, `life_set_cross`, `life_set_cycles`, `life_set_garden`, `life_step`, `life_text_ptr` |
+| plot | `life_commands_len`, `life_commands_ptr`, `life_draw`, `life_labels_len`, `life_labels_ptr`, `life_mesh_count`, `life_mesh_indices_len`, `life_mesh_indices_ptr`, `life_mesh_vertices_len`, `life_mesh_vertices_ptr` |

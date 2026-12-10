@@ -59,6 +59,7 @@ mod tests {
         ("simbiguity-terrain", Layer::Engine),
         ("simbiguity-plants", Layer::Engine),
         ("simbiguity-snow", Layer::Engine),
+        ("simbiguity-life", Layer::Engine),
         ("simbiguity-anim", Layer::Presentation),
         ("simbiguity-plot", Layer::Presentation),
         ("simbiguity-props", Layer::Presentation),

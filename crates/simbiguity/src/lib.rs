@@ -175,6 +175,13 @@ pub use simbiguity_plants as plants;
 #[cfg(feature = "snow")]
 pub use simbiguity_snow as snow;
 
+/// The ecology and Mendelian inheritance engine: Lotka–Volterra predator–prey
+/// cycles, a three-species Conservatory garden food chain with extinction,
+/// exact Punnett-square ratios, seeded crosses, and Pearson's chi-squared
+/// (`simbiguity-life`).
+#[cfg(feature = "life")]
+pub use simbiguity_life as life;
+
 /// The names most programs need, in one `use`.
 ///
 /// ```
@@ -216,6 +223,12 @@ pub mod prelude {
     pub use simbiguity_flocks::{
         Boid, Bounds, Flock, FlockError, FlockInput, Obstacle, Predator, Species, SpeciesKind,
         VicsekInput, VicsekSim,
+    };
+    #[cfg(feature = "life")]
+    pub use simbiguity_life::{
+        chi_squared, cross, expected_ratios, offspring, Allele, Dominance, Garden, GardenInput,
+        GardenParams, Gene, Genotype, LifeError, LotkaVolterra, LotkaVolterraInput,
+        LotkaVolterraParams, Phenotype, PunnettSquare, Rational,
     };
     #[cfg(feature = "moisture")]
     pub use simbiguity_moisture::{

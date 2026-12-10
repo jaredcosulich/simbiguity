@@ -45,6 +45,9 @@ update.
 
 ### Added
 
+- **Living things as simulations (`simbiguity-life`, `simbiguity-life-wasm`).**
+  - New Layer-3 `#![no_std]` engine `simbiguity-life` (re-exported via `simbiguity::life` under the `life` feature): classic RK4 two-species Lotka–Volterra predator–prey dynamics (`LotkaVolterra`, `LotkaVolterraParams`, `LotkaVolterraInput`, `LotkaVolterraState`) conserving the Hamiltonian invariant and matching the `2π/√(αγ)` small-cycle period; a three-species Conservatory garden food chain (`Garden`, `GardenParams`, `GardenInput`, `GardenState`) with logistic aphid carrying capacity, ladybird biocontrol, insectivorous birds, and an absorbing `< 1` individual extinction threshold (`EXTINCTION_THRESHOLD`); Mendelian inheritance (`Genotype`, `Gene`, `Dominance`, `Allele`, `Phenotype`, `PunnettSquare`, `Rational`, `cross`, `expected_ratios`, `expected_genotype_ratios`, `offspring`) across unlinked loci with complete or incomplete dominance; and Pearson's goodness-of-fit statistic (`chi_squared`, `chi_squared_ratios`) alongside Mendel's 1866 pea datasets (`5474 : 1850`).
+  - New WebAssembly bridge `simbiguity-life-wasm` (`life_*` exports, `site/js/life-bridge.js`, `site/js/engines/life.js`) and interactive Conservatory showcase (`site/demos/life/`) with predator–prey cycles, a 3-species garden food chain with time-series and phase-plane plots, incomplete-dominance breeding vines, and Mendel's 1866 crosses.
 - **1920s Painter's Room Props (`simbiguity-props`, `simbiguity-materials`).** Added `easel`, `chest_of_drawers`, `fireplace`, `candlestick`, `writing_box`, and `pocket_watch` to `furniture`, `room`, and `clutter`. Added `DeskLampSpec` to configure the desk lamp's shade. Added `shutters` to `WindowSpec`. Added `paraffin wax` and `primed canvas` to the materials catalog.
 
 ### Breaking

@@ -133,6 +133,10 @@ pub use simbiguity_geometry as geometry;
 #[cfg(feature = "fluids")]
 pub use simbiguity_fluids as fluids;
 
+/// The classical ciphers engine (`simbiguity-ciphers`).
+#[cfg(feature = "ciphers")]
+pub use simbiguity_ciphers as ciphers;
+
 /// The chemistry engine: reaction rates by half-life, Arrhenius and light
 /// dose, for ink that browns, paper that scorches and paint that fades
 /// (`simbiguity-chemistry`).

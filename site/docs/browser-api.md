@@ -383,3 +383,10 @@ kelvin, or `0` for CIE daylight (D65).
 | status | `snow_abi_version`, `snow_last_error_len`, `snow_last_error_ptr` |
 | simulation | `snow_advance`, `snow_fingerprint`, `snow_free`, `snow_new`, `snow_orbit`, `snow_readouts`, `snow_set_precip`, `snow_set_temp`, `snow_text_ptr`, `snow_zoom` |
 | drawing | `snow_commands_ptr`, `snow_encode`, `snow_mesh_count`, `snow_mesh_indices_len`, `snow_mesh_indices_ptr`, `snow_mesh_surface_len`, `snow_mesh_surface_ptr`, `snow_mesh_vertices_len`, `snow_mesh_vertices_ptr`, `snow_texture_count`, `snow_texture_height`, `snow_texture_pixels_len`, `snow_texture_pixels_ptr`, `snow_texture_srgb`, `snow_texture_width` |
+
+### ciphers: `simbiguity_ciphers_wasm.wasm`, `engines/ciphers.js`
+
+| Group | Exports |
+|---|---|
+| status | `ciphers_abi_version`, `ciphers_alloc`, `ciphers_free`, `ciphers_out_len`, `ciphers_out_ptr`, `ciphers_fits_ptr` |
+| simulation | `ciphers_column_fit`, `ciphers_decipher_keyword`, `ciphers_decipher_shift`, `ciphers_encipher_keyword`, `ciphers_encipher_shift`, `ciphers_english_fit`, `ciphers_estimate_key_length`, `ciphers_index_of_coincidence`, `ciphers_recover_key` |

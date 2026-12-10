@@ -53,6 +53,7 @@ mod tests {
         ("simbiguity-thermal", Layer::Engine),
         ("simbiguity-fluids", Layer::Engine),
         ("simbiguity-chemistry", Layer::Engine),
+        ("simbiguity-ciphers", Layer::Engine),
         ("simbiguity-moisture", Layer::Engine),
         ("simbiguity-flocks", Layer::Engine),
         ("simbiguity-terrain", Layer::Engine),
@@ -135,6 +136,10 @@ mod tests {
     /// `Simulation` to implement, and why. Each is a deliberate exception;
     /// a new engine that steps must not be added here.
     const NOT_STEPPED: &[(&str, &str)] = &[
+        (
+            "simbiguity-ciphers",
+            "a calculator: shifts and keyword enciphering don't have a time dimension",
+        ),
         (
             "simbiguity-audio",
             "a calculator: reverberation and what a listener hears follow directly from the room",

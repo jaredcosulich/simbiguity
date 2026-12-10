@@ -17,6 +17,8 @@ mod tests {
         "simbiguity_waves_wasm.simd.wasm",
         "simbiguity_house_wasm.wasm",
         "simbiguity_house_wasm.simd.wasm",
+        "simbiguity_ciphers_wasm.wasm",
+        "simbiguity_ciphers_wasm.simd.wasm",
         "simbiguity_audio_wasm.wasm",
         "simbiguity_audio_wasm.simd.wasm",
         "simbiguity_thermal_wasm.wasm",
@@ -239,6 +241,7 @@ mod tests {
     #[test]
     fn test_check_budgets_fails_when_newly_covered_bridges_exceed_budget() {
         for target in [
+            "simbiguity_ciphers_wasm.wasm",
             "simbiguity_thermal_wasm.wasm",
             "simbiguity_chemistry_wasm.wasm",
             "simbiguity_colour_wasm.wasm",

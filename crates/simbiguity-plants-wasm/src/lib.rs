@@ -481,6 +481,72 @@ mod tests {
         assert!(plants_free(h) < 0);
     }
 
+    /// Exercises `plants_set_age`, `plants_last_error_ptr`, and all mesh,
+    /// command, readout, and chart buffer pointer/length C ABI exports on valid
+    /// and out-of-range inputs.
+    #[test]
+    fn extern_c_buffer_pointers_and_set_age_work() {
+        assert_eq!(plants_new(99, 0, 5, 1), 0);
+        let err_len = plants_last_error_len() as usize;
+        assert!(err_len > 0);
+        let err_ptr = plants_last_error_ptr();
+        assert!(!err_ptr.is_null());
+        let err_msg = unsafe {
+            core::str::from_utf8(core::slice::from_raw_parts(err_ptr, err_len)).expect("utf8")
+        };
+        assert!(err_msg.contains("scene kind"));
+
+        assert_eq!(plants_set_age(0, 5), ERR_HANDLE);
+        assert!(plants_commands_ptr(0).is_null());
+        assert!(plants_text_ptr(0).is_null());
+        assert!(plants_chart_commands_ptr(0).is_null());
+        assert!(plants_chart_labels_ptr(0).is_null());
+
+        let h = plants_new(0, 0, 4, 42);
+        assert!(h > 0);
+        assert_eq!(plants_set_age(h, 5), OK);
+        assert_eq!(plants_set_age(h, 0), OK);
+
+        assert!(!plants_mesh_vertices_ptr(h, 0).is_null());
+        assert!(plants_mesh_vertices_ptr(h, 999).is_null());
+        assert!(!plants_mesh_indices_ptr(h, 0).is_null());
+        assert!(plants_mesh_indices_ptr(h, 999).is_null());
+
+        assert!(plants_encode(h, 160, 100) > 2);
+        assert!(!plants_commands_ptr(h).is_null());
+
+        let readout_len = plants_readouts(h);
+        assert!(readout_len > 10);
+        let text_ptr = plants_text_ptr(h);
+        assert!(!text_ptr.is_null());
+        let json = unsafe {
+            core::str::from_utf8(core::slice::from_raw_parts(text_ptr, readout_len as usize))
+                .expect("utf8")
+        };
+        assert!(json.contains("\"scene\""));
+
+        assert_eq!(plants_chart_draw(h, 240.0, 120.0), OK);
+        assert!(!plants_chart_mesh_vertices_ptr(h, 0).is_null());
+        assert!(plants_chart_mesh_vertices_ptr(h, 999).is_null());
+        assert!(plants_chart_mesh_vertices_len(h, 0) > 0);
+        assert_eq!(plants_chart_mesh_vertices_len(h, 999), 0);
+        assert!(!plants_chart_mesh_indices_ptr(h, 0).is_null());
+        assert!(plants_chart_mesh_indices_ptr(h, 999).is_null());
+        assert!(plants_chart_mesh_indices_len(h, 0) > 0);
+        assert_eq!(plants_chart_mesh_indices_len(h, 999), 0);
+        assert!(!plants_chart_commands_ptr(h).is_null());
+        let labels_len = plants_chart_labels_len(h) as usize;
+        assert!(labels_len > 2);
+        let labels_ptr = plants_chart_labels_ptr(h);
+        assert!(!labels_ptr.is_null());
+        let labels = unsafe {
+            core::str::from_utf8(core::slice::from_raw_parts(labels_ptr, labels_len)).expect("utf8")
+        };
+        assert!(labels.starts_with('['));
+
+        assert_eq!(plants_free(h), OK);
+    }
+
     /// Verifies wind scenes (`BirchBreeze`, `StormSapling`, `MeadowGusts`),
     /// storm oak-vs-sapling bending contrast, grass tuft mesh generation,
     /// `WoodRig` deformation, and still-air zero-bend reset.

@@ -331,6 +331,12 @@ mod tests {
         assert_eq!(waves_ocean_atlas_width(h), 192);
         assert_eq!(waves_ocean_atlas_height(h), 128);
         assert_eq!(waves_ocean_detail_size(h), 64);
+        let atlas_tex = waves_ocean_atlas_tex_id(h);
+        let normal_tex = waves_ocean_normal_tex_id(h);
+        let rough_tex = waves_ocean_roughness_tex_id(h);
+        assert_ne!(atlas_tex, normal_tex);
+        assert_ne!(normal_tex, rough_tex);
+        assert_ne!(atlas_tex, rough_tex);
         assert!(!waves_ocean_normal_map_ptr(h).is_null());
         assert!(!waves_ocean_roughness_map_ptr(h).is_null());
         assert!(waves_ocean_encode(h, 320, 200) > 0);
@@ -348,6 +354,9 @@ mod tests {
 
         assert_eq!(waves_ocean_free(h), OK);
         assert_eq!(waves_ocean_free(h), ERR_HANDLE);
+        assert_eq!(waves_ocean_atlas_tex_id(h), 0);
+        assert_eq!(waves_ocean_normal_tex_id(h), 0);
+        assert_eq!(waves_ocean_roughness_tex_id(h), 0);
         assert!(waves_ocean_height_at(h, 0.0, 0.0).is_nan());
     }
 

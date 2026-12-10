@@ -2713,4 +2713,122 @@ mod tests {
         assert!((dry.beverloo_c.value - 0.58).abs() < 1e-9);
         assert!((dry.beverloo_k.value - 1.5).abs() < 1e-9);
     }
+
+    /// Runtime invocation of the `look_metal`, `look_layered`,
+    /// `look_metal_layered`, `look_subsurface`, and `look_subsurface_textured`
+    /// `const fn` helpers preserves cited albedo, roughness, texture, layer,
+    /// optical-constant, and subsurface fields without compile-time folding.
+    #[test]
+    fn look_const_builders_populate_runtime_fields() {
+        use core::hint::black_box;
+
+        let metal = black_box(look_metal(
+            black_box([0.95, 0.64, 0.54]),
+            black_box("physicallybased"),
+            black_box(0.25),
+            black_box(Some("copper")),
+            black_box("copper"),
+        ))
+        .unwrap();
+        assert_eq!(metal.albedo, cite([0.95, 0.64, 0.54], "physicallybased"));
+        assert_eq!(metal.roughness, cite(0.25, ESTIMATE));
+        assert_eq!(metal.texture, Some("copper"));
+        assert_eq!(metal.optical_constants, Some("copper"));
+        assert!(metal.layers.is_none() && metal.subsurface.is_none());
+
+        let layered = black_box(look_layered(
+            black_box([0.42, 0.26, 0.13]),
+            black_box(ESTIMATE),
+            black_box(0.55),
+            black_box(Some("oak")),
+            black_box(&layers::OAK),
+        ))
+        .unwrap();
+        assert_eq!(layered.albedo, cite([0.42, 0.26, 0.13], ESTIMATE));
+        assert_eq!(layered.texture, Some("oak"));
+        assert!(layered.layers.is_some() && layered.optical_constants.is_none());
+
+        let metal_layered = black_box(look_metal_layered(
+            black_box([0.56, 0.57, 0.58]),
+            black_box("physicallybased"),
+            black_box(0.30),
+            black_box(Some("steel")),
+            black_box(&layers::BRUSHED_STEEL),
+            black_box("steel"),
+        ))
+        .unwrap();
+        assert_eq!(metal_layered.optical_constants, Some("steel"));
+        assert!(metal_layered.layers.is_some());
+
+        let sss_tex = black_box(look_subsurface_textured(
+            black_box([0.80, 0.78, 0.74]),
+            black_box(0.3),
+            black_box(1.572),
+            black_box(Some("marble")),
+            black_box(&sss::MARBLE),
+        ))
+        .unwrap();
+        assert_eq!(sss_tex.ior, Some(cite(1.572, "refractiveindex")));
+        assert_eq!(sss_tex.texture, Some("marble"));
+        assert!(sss_tex.subsurface.is_some());
+
+        let sss_plain = black_box(look_subsurface(
+            black_box([0.95, 0.94, 0.91]),
+            black_box(0.2),
+            black_box(1.35),
+            black_box(&sss::MILK),
+        ))
+        .unwrap();
+        assert_eq!(sss_plain.ior, Some(cite(1.35, "refractiveindex")));
+        assert_eq!(sss_plain.texture, None);
+        assert!(sss_plain.subsurface.is_some());
+    }
+
+    /// Runtime invocation of `elastic_plastic`, `porous`, and `geology`
+    /// `const fn` helpers preserves cited values, yield strength, and degree-
+    /// to-radian conversion for talus angle.
+    #[test]
+    fn mechanics_and_transport_const_builders_populate_runtime_fields() {
+        use core::hint::black_box;
+
+        let ep = black_box(elastic_plastic(
+            black_box(200.0e9),
+            black_box("et-youngs-modulus"),
+            black_box(0.30),
+            black_box("et-poisson"),
+            black_box(0.001),
+            black_box("cremer-heckl"),
+            black_box(250.0e6),
+            black_box("et-youngs-modulus"),
+        ))
+        .unwrap();
+        assert_eq!(ep.youngs_modulus, cite(200.0e9, "et-youngs-modulus"));
+        assert_eq!(ep.poisson_ratio, cite(0.30, "et-poisson"));
+        assert_eq!(ep.loss_factor, cite(0.001, "cremer-heckl"));
+        assert_eq!(ep.yield_strength, Some(cite(250.0e6, "et-youngs-modulus")));
+
+        let p = black_box(porous(
+            black_box(0.25),
+            black_box("hall-hoff"),
+            black_box(0.20e-3),
+            black_box("hall-hoff"),
+            black_box(0.22),
+            black_box("hall-hoff"),
+        ))
+        .unwrap();
+        assert_eq!(p.porosity, cite(0.25, "hall-hoff"));
+        assert_eq!(p.sorptivity, cite(0.20e-3, "hall-hoff"));
+        assert_eq!(p.saturated_moisture, cite(0.22, "hall-hoff"));
+
+        let g = black_box(geology(
+            black_box(5.0e-6),
+            black_box("whipple-tucker"),
+            black_box(38.0),
+            black_box("selby"),
+        ))
+        .unwrap();
+        assert_eq!(g.erodibility, cite(5.0e-6, "whipple-tucker"));
+        assert_eq!(g.talus_angle.source, "selby");
+        assert!((g.talus_angle.value - 38.0_f64.to_radians()).abs() < 1e-12);
+    }
 }

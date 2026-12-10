@@ -463,4 +463,67 @@ mod tests {
         assert_eq!(tv.readouts[4], 15.0);
         assert!(tv.readouts[11] > 0.0);
     }
+
+    /// Exercises `terrain_new` and all per-cell field and mesh buffer pointer
+    /// C ABI exports on valid, out-of-range, and invalid handles.
+    #[test]
+    fn terrain_new_and_buffer_pointer_exports_work() {
+        assert!(terrain_heights_ptr(0).is_null());
+        assert!(terrain_flow_ptr(0).is_null());
+        assert!(terrain_water_ptr(0).is_null());
+        assert!(terrain_sediment_ptr(0).is_null());
+        assert!(terrain_layers_ptr(0).is_null());
+        assert!(terrain_lake_mask_ptr(0).is_null());
+        assert!(terrain_river_mask_ptr(0).is_null());
+        assert!(terrain_mesh_vertices_ptr(0, 0).is_null());
+        assert!(terrain_mesh_indices_ptr(0, 0).is_null());
+
+        let h = terrain_new(42, 16);
+        assert!(h > 0);
+        assert_eq!(terrain_size(h), 16);
+        let cells = terrain_heights_len(h) as usize;
+        assert_eq!(cells, 16 * 16);
+
+        assert_eq!(terrain_step(h, 10_000.0), OK);
+        assert!(terrain_encode(h, 160, 100) > 0);
+
+        let heights_ptr = terrain_heights_ptr(h);
+        let flow_ptr = terrain_flow_ptr(h);
+        let water_ptr = terrain_water_ptr(h);
+        let sediment_ptr = terrain_sediment_ptr(h);
+        let layers_ptr = terrain_layers_ptr(h);
+        let lake_ptr = terrain_lake_mask_ptr(h);
+        let river_ptr = terrain_river_mask_ptr(h);
+        assert!(!heights_ptr.is_null());
+        assert!(!flow_ptr.is_null());
+        assert!(!water_ptr.is_null());
+        assert!(!sediment_ptr.is_null());
+        assert!(!layers_ptr.is_null());
+        assert!(!lake_ptr.is_null());
+        assert!(!river_ptr.is_null());
+
+        unsafe {
+            let heights = core::slice::from_raw_parts(heights_ptr, cells);
+            let flow = core::slice::from_raw_parts(flow_ptr, cells);
+            let water = core::slice::from_raw_parts(water_ptr, cells);
+            let sediment = core::slice::from_raw_parts(sediment_ptr, cells);
+            let layers = core::slice::from_raw_parts(layers_ptr, cells);
+            let lakes = core::slice::from_raw_parts(lake_ptr, cells);
+            let rivers = core::slice::from_raw_parts(river_ptr, cells);
+            assert!(heights.iter().all(|v| v.is_finite()));
+            assert!(flow.iter().all(|v| v.is_finite()));
+            assert!(water.iter().all(|v| v.is_finite()));
+            assert!(sediment.iter().all(|v| v.is_finite()));
+            assert!(layers.iter().all(|&l| l <= 4));
+            assert_eq!(lakes.len(), cells);
+            assert_eq!(rivers.len(), cells);
+        }
+
+        assert!(!terrain_mesh_vertices_ptr(h, 0).is_null());
+        assert!(terrain_mesh_vertices_ptr(h, 999).is_null());
+        assert!(!terrain_mesh_indices_ptr(h, 0).is_null());
+        assert!(terrain_mesh_indices_ptr(h, 999).is_null());
+
+        assert_eq!(terrain_free(h), OK);
+    }
 }

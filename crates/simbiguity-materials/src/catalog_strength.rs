@@ -199,3 +199,45 @@ pub(crate) static ALUMINIUM: Strength = strength(
 pub(crate) static LEAD: Strength = strength(
     18.0e6, "ashby", 10.0e6, "ashby", 100.0e-6, "ashby", 20.0, "ashby", false,
 );
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use core::hint::black_box;
+
+    /// Runtime invocation of `strength` populates cited fracture-mechanics
+    /// fields for both brittle and ductile solids without compile-time folding.
+    #[test]
+    fn strength_builder_populates_brittle_and_ductile_blocks_at_runtime() {
+        let brittle = black_box(strength(
+            black_box(50.0e6),
+            black_box("ashby"),
+            black_box(0.75e6),
+            black_box("lawn"),
+            black_box(50.0e-6),
+            black_box("lawn"),
+            black_box(7.0),
+            black_box("ashby"),
+            black_box(true),
+        ));
+        assert_eq!(brittle.tensile_strength, GLASS.tensile_strength);
+        assert_eq!(brittle.fracture_toughness, GLASS.fracture_toughness);
+        assert_eq!(brittle.flaw_size, GLASS.flaw_size);
+        assert_eq!(brittle.weibull_modulus, GLASS.weibull_modulus);
+        assert!(brittle.brittle);
+
+        let ductile = black_box(strength(
+            black_box(450.0e6),
+            black_box("et-youngs-modulus"),
+            black_box(50.0e6),
+            black_box("anderson"),
+            black_box(50.0e-6),
+            black_box("anderson"),
+            black_box(25.0),
+            black_box("ashby"),
+            black_box(false),
+        ));
+        assert_eq!(ductile.tensile_strength, STEEL.tensile_strength);
+        assert!(!ductile.brittle);
+    }
+}

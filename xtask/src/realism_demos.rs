@@ -620,3 +620,99 @@ pub fn check_cmd(root: &Path, args: &[String]) -> Result<(), String> {
 
     check_floors(&floors, &scores)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Canonical physics demo builds a populated scene with a ground plane,
+    /// rigid body, lights, and finite orbit camera projection.
+    #[test]
+    fn build_physics_demo_creates_scene_and_orbit_camera() {
+        let demo = build_physics_demo();
+        assert_eq!(demo.slug, "physics");
+        assert_eq!(demo.title, "Physics Engine");
+        assert!(!demo.scene.nodes.is_empty());
+        assert!(!demo.scene.lights.is_empty());
+        assert!(demo.camera.eye().length() > 0.0);
+        assert!(demo.camera.fov_y() > 0.0);
+        let vp = demo.camera.view_projection(16.0 / 10.0);
+        assert!(vp.m.iter().all(|v| v.is_finite()));
+    }
+
+    /// `write_demo_images` writes valid live, reference, and FLIP heatmap PNGs
+    /// into the target directory and returns prefixed relative paths.
+    #[test]
+    fn write_demo_images_writes_pngs_and_returns_relative_paths() {
+        let dir = std::env::temp_dir().join(format!(
+            "simbiguity-write-demo-images-test-{}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).expect("create temp dir");
+
+        let live = RgbImage::solid(4, 4, [0.2, 0.4, 0.6]);
+        let reference = RgbImage::solid(4, 4, [0.3, 0.5, 0.7]);
+        let heatmap = RgbImage::solid(4, 4, [0.8, 0.1, 0.1]);
+
+        let result = write_demo_images(&dir, "physics", "realism/", &live, &reference, &heatmap);
+
+        let png_sig = [137u8, 80, 78, 71, 13, 10, 26, 10];
+        let live_bytes = fs::read(dir.join("physics-live.png"));
+        let ref_bytes = fs::read(dir.join("physics-ref.png"));
+        let flip_bytes = fs::read(dir.join("physics-flip.png"));
+        let _ = fs::remove_dir_all(&dir);
+
+        let imgs = result.expect("write_demo_images should succeed");
+        assert_eq!(imgs.live.as_deref(), Some("realism/physics-live.png"));
+        assert_eq!(imgs.reference.as_deref(), Some("realism/physics-ref.png"));
+        assert_eq!(imgs.heatmap.as_deref(), Some("realism/physics-flip.png"));
+        assert!(live_bytes.expect("live png").starts_with(&png_sig));
+        assert!(ref_bytes.expect("ref png").starts_with(&png_sig));
+        assert!(flip_bytes.expect("flip png").starts_with(&png_sig));
+    }
+
+    /// `evaluate_for_report` validates floor files, scores every canonical
+    /// demo with cached references, writes PNG artifacts when requested, and
+    /// populates report entries cleanly.
+    #[test]
+    fn evaluate_for_report_scores_demos_writes_images_and_checks_floors() {
+        let root = std::env::temp_dir().join(format!(
+            "simbiguity-eval-report-test-{}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&root);
+        let site_dir = root.join("site");
+        fs::create_dir_all(&site_dir).expect("create temp site dir");
+
+        // Malformed floor file fails fast before rendering.
+        fs::write(
+            site_dir.join("realism-floor.txt"),
+            "walk bogus_metric 0.1\n",
+        )
+        .expect("write bad floor");
+        assert!(evaluate_for_report(&root, None, "realism/", 1).is_err());
+
+        // Valid floor file evaluates all canonical demos and writes PNGs.
+        fs::write(site_dir.join("realism-floor.txt"), "physics flip 1.0\n")
+            .expect("write valid floor");
+        let images_dir = root.join("out-images");
+        let reports = evaluate_for_report(&root, Some(&images_dir), "realism/", 1);
+        let physics_png_exists = images_dir.join("physics-live.png").exists();
+        let _ = fs::remove_dir_all(&root);
+
+        let reports = reports.expect("evaluate_for_report should succeed");
+        assert_eq!(reports.len(), CANONICAL_DEMO_SLUGS.len());
+        assert!(physics_png_exists);
+        let physics = reports
+            .iter()
+            .find(|r| r.slug == "physics")
+            .expect("physics report");
+        assert_eq!(physics.floor_flip, Some(1.0));
+        assert!(physics.passed);
+        assert_eq!(
+            physics.live_image.as_deref(),
+            Some("realism/physics-live.png")
+        );
+    }
+}

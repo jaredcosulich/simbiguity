@@ -532,4 +532,130 @@ mod tests {
         assert_eq!(render_flagship_free(h), OK);
         assert_eq!(render_flagship_encode(h, 320, 200), ERR_HANDLE);
     }
+
+    /// Flagship C ABI control, command-buffer, and readout exports mutate the
+    /// live view, return valid non-null slices, and reject freed/zero handles.
+    #[test]
+    fn flagship_ffi_controls_commands_and_readouts() {
+        let h = render_flagship_new(0, 0, DEFAULT_SEED as u32);
+        assert!(h > 0);
+
+        let words_len = render_flagship_encode(h, 320, 200);
+        assert!(words_len > 2);
+        let cmds_ptr = render_flagship_commands_ptr(h);
+        assert!(!cmds_ptr.is_null());
+        // SAFETY: `h` is live and `words_len` was just returned by encode.
+        let words = unsafe { core::slice::from_raw_parts(cmds_ptr, words_len as usize) };
+        assert!(CommandBuffer::decode(words).is_ok());
+
+        assert_eq!(render_flagship_readouts(h), FLAGSHIP_READOUT_COUNT as i32);
+        let r_ptr = render_flagship_readouts_ptr(h);
+        assert!(!r_ptr.is_null());
+        // SAFETY: `h` is live and holds `FLAGSHIP_READOUT_COUNT` f64 entries.
+        let before = unsafe { core::slice::from_raw_parts(r_ptr, FLAGSHIP_READOUT_COUNT).to_vec() };
+
+        assert_eq!(render_flagship_look(h, 0.25, -0.1), OK);
+        assert_eq!(render_flagship_step(h, 1.0, 0.0, 0.05), OK);
+        assert_eq!(render_flagship_report_frame_ms(h, 14.0), OK);
+        assert_eq!(render_flagship_readouts(h), FLAGSHIP_READOUT_COUNT as i32);
+        // SAFETY: `h` is live and readouts were just refreshed.
+        let moved = unsafe {
+            core::slice::from_raw_parts(render_flagship_readouts_ptr(h), FLAGSHIP_READOUT_COUNT)
+        };
+        assert_ne!(moved[0], before[0]);
+        assert_ne!(moved[3], before[3]);
+        assert!(moved[6] >= 0.5 && moved[6] <= 1.0);
+
+        assert_eq!(render_flagship_set_preset(h, 2), OK);
+        assert_eq!(render_flagship_readouts(h), FLAGSHIP_READOUT_COUNT as i32);
+        // SAFETY: `h` is live and readouts were just refreshed.
+        let preset_readouts = unsafe {
+            core::slice::from_raw_parts(render_flagship_readouts_ptr(h), FLAGSHIP_READOUT_COUNT)
+        };
+        assert_eq!(preset_readouts[9] as u32, 2);
+
+        assert_eq!(render_flagship_set_mode(h, 1), OK);
+        assert_eq!(render_flagship_set_seed(h, 77), OK);
+        assert_eq!(render_flagship_readouts(h), FLAGSHIP_READOUT_COUNT as i32);
+        // SAFETY: `h` is live and readouts were just refreshed.
+        let updated = unsafe {
+            core::slice::from_raw_parts(render_flagship_readouts_ptr(h), FLAGSHIP_READOUT_COUNT)
+        };
+        assert_eq!(updated[10] as u32, 1);
+        assert_eq!(updated[11] as u64, 77);
+
+        assert_eq!(render_flagship_free(h), OK);
+        assert!(render_flagship_commands_ptr(h).is_null());
+        assert!(render_flagship_readouts_ptr(h).is_null());
+        assert_eq!(render_flagship_look(h, 0.1, 0.0), ERR_HANDLE);
+        assert_eq!(render_flagship_step(h, 1.0, 0.0, 0.05), ERR_HANDLE);
+        assert_eq!(render_flagship_report_frame_ms(h, 12.0), ERR_HANDLE);
+        assert_eq!(render_flagship_set_preset(h, 0), ERR_HANDLE);
+        assert_eq!(render_flagship_set_mode(h, 0), ERR_HANDLE);
+        assert_eq!(render_flagship_set_seed(h, 1), ERR_HANDLE);
+        assert!(render_flagship_commands_ptr(0).is_null());
+        assert!(render_flagship_readouts_ptr(0).is_null());
+    }
+
+    /// Flagship C ABI mesh and texture buffer exports return consistent lengths
+    /// and non-null pointers for valid indices, and fail cleanly on out-of-range
+    /// indices or freed handles.
+    #[test]
+    fn flagship_ffi_mesh_and_texture_buffers() {
+        let h = render_flagship_new(0, 0, DEFAULT_SEED as u32);
+        assert!(h > 0);
+
+        let mc = render_flagship_mesh_count(h);
+        assert!(mc > 0);
+        for i in 0..mc as u32 {
+            let vlen = render_flagship_mesh_vertices_len(h, i);
+            let ilen = render_flagship_mesh_indices_len(h, i);
+            let slen = render_flagship_mesh_surface_len(h, i);
+            assert!(vlen > 0);
+            assert!(ilen > 0);
+            assert!(slen >= 0);
+            assert!(!render_flagship_mesh_vertices_ptr(h, i).is_null());
+            assert!(!render_flagship_mesh_indices_ptr(h, i).is_null());
+            assert!(!render_flagship_mesh_surface_ptr(h, i).is_null());
+        }
+        let oob_m = mc as u32;
+        assert_eq!(render_flagship_mesh_vertices_len(h, oob_m), ERR_INDEX);
+        assert!(render_flagship_mesh_vertices_ptr(h, oob_m).is_null());
+        assert_eq!(render_flagship_mesh_indices_len(h, oob_m), ERR_INDEX);
+        assert!(render_flagship_mesh_indices_ptr(h, oob_m).is_null());
+        assert_eq!(render_flagship_mesh_surface_len(h, oob_m), ERR_INDEX);
+        assert!(render_flagship_mesh_surface_ptr(h, oob_m).is_null());
+
+        let tc = render_flagship_texture_count(h);
+        assert!(tc > 0);
+        for i in 0..tc as u32 {
+            let w = render_flagship_texture_width(h, i);
+            let ht = render_flagship_texture_height(h, i);
+            let srgb = render_flagship_texture_srgb(h, i);
+            let plen = render_flagship_texture_pixels_len(h, i);
+            assert!(w > 0 && ht > 0);
+            assert!(srgb == 0 || srgb == 1);
+            assert_eq!(plen, w * ht * 4);
+            assert!(!render_flagship_texture_pixels_ptr(h, i).is_null());
+        }
+        let oob_t = tc as u32;
+        assert_eq!(render_flagship_texture_width(h, oob_t), ERR_INDEX);
+        assert_eq!(render_flagship_texture_height(h, oob_t), ERR_INDEX);
+        assert_eq!(render_flagship_texture_srgb(h, oob_t), ERR_INDEX);
+        assert_eq!(render_flagship_texture_pixels_len(h, oob_t), ERR_INDEX);
+        assert!(render_flagship_texture_pixels_ptr(h, oob_t).is_null());
+
+        assert_eq!(render_flagship_free(h), OK);
+        assert_eq!(render_flagship_mesh_vertices_len(h, 0), ERR_HANDLE);
+        assert!(render_flagship_mesh_vertices_ptr(h, 0).is_null());
+        assert_eq!(render_flagship_mesh_indices_len(h, 0), ERR_HANDLE);
+        assert!(render_flagship_mesh_indices_ptr(h, 0).is_null());
+        assert_eq!(render_flagship_mesh_surface_len(h, 0), ERR_HANDLE);
+        assert!(render_flagship_mesh_surface_ptr(h, 0).is_null());
+        assert_eq!(render_flagship_texture_width(h, 0), ERR_HANDLE);
+        assert_eq!(render_flagship_texture_height(h, 0), ERR_HANDLE);
+        assert_eq!(render_flagship_texture_srgb(h, 0), ERR_HANDLE);
+        assert_eq!(render_flagship_texture_pixels_len(h, 0), ERR_HANDLE);
+        assert!(render_flagship_texture_pixels_ptr(h, 0).is_null());
+    }
 }

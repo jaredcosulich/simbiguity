@@ -695,4 +695,22 @@ mod tests {
         assert_eq!(render_landscape_set_sky(h, 12.0, 2.0), ERR_HANDLE);
         assert_eq!(render_landscape_readouts(h), ERR_HANDLE);
     }
+
+    /// `render_landscape_mesh_surface_ptr` returns a non-null pointer for every
+    /// valid mesh index and null for out-of-range indices or invalid handles.
+    #[test]
+    fn landscape_mesh_surface_ptr_valid_and_fallbacks() {
+        let h = render_landscape_new(12.0, 2.0, 0, 1, 0);
+        assert!(h >= 1);
+        let mc = render_landscape_mesh_count(h);
+        assert!(mc > 0);
+        for i in 0..mc as u32 {
+            assert!(render_landscape_mesh_surface_len(h, i) >= 0);
+            assert!(!render_landscape_mesh_surface_ptr(h, i).is_null());
+        }
+        assert!(render_landscape_mesh_surface_ptr(h, mc as u32).is_null());
+        assert_eq!(render_landscape_free(h), OK);
+        assert!(render_landscape_mesh_surface_ptr(h, 0).is_null());
+        assert!(render_landscape_mesh_surface_ptr(0, 0).is_null());
+    }
 }

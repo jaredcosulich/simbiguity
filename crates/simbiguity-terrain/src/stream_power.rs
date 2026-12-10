@@ -243,3 +243,38 @@ pub fn measure_slope_area_exponent(
     }
     (count * sum_xy - sum_x * sum_y) / denom
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Safeguarded Newton–Raphson nonlinear stream-power solver converges
+    /// inside `[hr, h0]` to machine residual across sublinear, linear,
+    /// superlinear, stiff, and degenerate slope-exponent regimes.
+    #[test]
+    fn solve_implicit_nonlinear_converges_across_exponents_and_regimes() {
+        let h_lin = solve_implicit_nonlinear(100.0, 20.0, 3.5, 1.0);
+        let expected_lin = (100.0 + 3.5 * 20.0) / 4.5;
+        assert!((h_lin - expected_lin).abs() < 1e-10);
+
+        let cases = [
+            (100.0, 20.0, 2.5, 0.5),
+            (100.0, 20.0, 0.05, 1.5),
+            (100.0, 20.0, 0.02, 2.0),
+            (50.0, 10.0, 50.0, 0.5),
+            (50.0, 10.0, 1.0e3, 2.0),
+        ];
+        for (h0, hr, coeff, n) in cases {
+            let h = solve_implicit_nonlinear(h0, hr, coeff, n);
+            assert!(h >= hr && h <= h0, "root {h} outside [{hr}, {h0}]");
+            let residual = (h - h0) + coeff * float::powf((h - hr).max(0.0), n);
+            assert!(
+                float::abs(residual) < 1e-9 * (1.0 + float::abs(h0)),
+                "residual {residual} too large for (h0={h0}, hr={hr}, coeff={coeff}, n={n})"
+            );
+        }
+
+        assert!((solve_implicit_nonlinear(42.0, 10.0, 1e-12, 1.5) - 42.0).abs() < 1e-8);
+        assert!((solve_implicit_nonlinear(10.0, 10.0, 5.0, 1.5) - 10.0).abs() < 1e-12);
+    }
+}

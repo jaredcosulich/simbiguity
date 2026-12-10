@@ -463,3 +463,17 @@ fn material_albedo_lum(id: &str, fallback: f64) -> f64 {
             (0.2126 * r + 0.7152 * g + 0.0722 * b).clamp(0.02, 0.95)
         })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Verifies `unreachable_fallback` immediately yields a valid noon
+    /// `WeatherSim` seeded with the default climate.
+    #[test]
+    fn unreachable_fallback_returns_default_noon_weather() {
+        let sim = unreachable_fallback();
+        assert!((sim.hours_since_start_of_day_zero() - 12.0).abs() < 1e-9);
+        assert!(sim.state().temperature_c.is_finite());
+    }
+}

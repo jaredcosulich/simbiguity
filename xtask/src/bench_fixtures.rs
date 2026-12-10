@@ -626,4 +626,66 @@ mod tests {
             vec![("wood_512_simd_speedup", 2.0)]
         );
     }
+
+    /// GJK support benchmark fixture runs both SIMD and scalar paths and
+    /// produces finite, ordered timing statistics.
+    #[test]
+    fn bench_gjk_support_runs_simd_and_scalar() {
+        for (name, use_simd) in [("gjk_support_simd", true), ("gjk_support_scalar", false)] {
+            let res = bench_gjk_support(name, use_simd);
+            assert_eq!(res.name, name);
+            assert!(res.median_us.is_finite() && res.median_us >= 0.0);
+            assert!(res.p95_us.is_finite() && res.p95_us >= res.median_us);
+        }
+    }
+
+    /// Semi-Lagrangian 32^3 advection benchmark fixture runs cleanly and
+    /// records finite, ordered timing statistics.
+    #[test]
+    fn bench_advect_32_cubed_runs_cleanly() {
+        let res = bench_advect_32_cubed("advect_32_cubed_simd", true);
+        assert_eq!(res.name, "advect_32_cubed_simd");
+        assert!(res.median_us.is_finite() && res.median_us >= 0.0);
+        assert!(res.p95_us.is_finite() && res.p95_us >= res.median_us);
+    }
+
+    /// 64x64 cloth benchmark fixture steps cleanly and records finite,
+    /// ordered timing statistics.
+    #[test]
+    fn bench_cloth_64x64_runs_cleanly() {
+        let res = bench_cloth_64x64("cloth_64x64_simd", true);
+        assert_eq!(res.name, "cloth_64x64_simd");
+        assert!(res.median_us.is_finite() && res.median_us >= 0.0);
+        assert!(res.p95_us.is_finite() && res.p95_us >= res.median_us);
+    }
+
+    /// 64^3 Poisson projection benchmark fixture runs cleanly and records
+    /// finite, ordered timing statistics.
+    #[test]
+    fn bench_poisson_64_cubed_runs_cleanly() {
+        let res = bench_poisson_64_cubed("poisson_64_cubed_simd", true);
+        assert_eq!(res.name, "poisson_64_cubed_simd");
+        assert!(res.median_us.is_finite() && res.median_us >= 0.0);
+        assert!(res.p95_us.is_finite() && res.p95_us >= res.median_us);
+    }
+
+    /// 64^3 Poisson multigrid preconditioner benchmark fixture runs cleanly
+    /// and records finite, ordered timing statistics.
+    #[test]
+    fn bench_poisson_preconditioner_64_runs_cleanly() {
+        let res = bench_poisson_preconditioner_64("poisson_mgpcg_64", Preconditioner::Multigrid);
+        assert_eq!(res.name, "poisson_mgpcg_64");
+        assert!(res.median_us.is_finite() && res.median_us >= 0.0);
+        assert!(res.p95_us.is_finite() && res.p95_us >= res.median_us);
+    }
+
+    /// Narrow-band glass-pouring liquid benchmark fixture runs cleanly and
+    /// records finite, ordered timing statistics.
+    #[test]
+    fn bench_pour_glass_one_second_runs_cleanly() {
+        let res = bench_pour_glass_one_second("pour_glass_one_second", 3);
+        assert_eq!(res.name, "pour_glass_one_second");
+        assert!(res.median_us.is_finite() && res.median_us >= 0.0);
+        assert!(res.p95_us.is_finite() && res.p95_us >= res.median_us);
+    }
 }

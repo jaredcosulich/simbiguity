@@ -884,4 +884,21 @@ mod tests {
         assert!((db - 0.03).abs() < 1e-12);
         assert!((nb - Vec3::X).length() < 1e-12);
     }
+
+    /// Deterministic fallback normal returns a repeatable upward-pointing unit
+    /// vector that varies across distinct coincident grain index pairs.
+    #[test]
+    fn deterministic_fallback_normal_is_repeatable_unit_and_varies() {
+        let pairs = [(0, 0), (1, 2), (2, 1), (7, 13), (u32::MAX, 42)];
+        for &(a, b) in &pairs {
+            let n = deterministic_fallback_normal(a, b);
+            assert_eq!(n, deterministic_fallback_normal(a, b));
+            assert!((n.length() - 1.0).abs() < 1e-12);
+            assert!(n.y > 0.0, "fallback normal should bias upward, got {n:?}");
+        }
+        assert_ne!(
+            deterministic_fallback_normal(1, 2),
+            deterministic_fallback_normal(2, 1)
+        );
+    }
 }

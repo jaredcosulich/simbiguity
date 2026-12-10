@@ -117,3 +117,36 @@ pub(crate) static SOIL: Granular = granular(
     0.15,
     ESTIMATE,
 );
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use core::hint::black_box;
+
+    /// Runtime invocation of `granular` converts degrees to radians and
+    /// preserves every cited field without compile-time folding.
+    #[test]
+    fn granular_builder_converts_angle_and_preserves_citations() {
+        let g = black_box(granular(
+            black_box(34.0),
+            black_box("et-repose"),
+            black_box(1500.0),
+            black_box("et-repose"),
+            black_box(1.0e-3),
+            black_box("nedderman"),
+            black_box(0.58),
+            black_box("beverloo"),
+            black_box(1.5),
+            black_box("beverloo"),
+            black_box(0.0),
+            black_box(ESTIMATE),
+        ));
+        assert_eq!(g.angle_of_repose.source, "et-repose");
+        assert!((g.angle_of_repose.value - 34.0_f64.to_radians()).abs() < 1e-12);
+        assert_eq!(g.bulk_density, DRY_SAND.bulk_density);
+        assert_eq!(g.grain_diameter, DRY_SAND.grain_diameter);
+        assert_eq!(g.beverloo_c, DRY_SAND.beverloo_c);
+        assert_eq!(g.beverloo_k, DRY_SAND.beverloo_k);
+        assert_eq!(g.moisture, DRY_SAND.moisture);
+    }
+}

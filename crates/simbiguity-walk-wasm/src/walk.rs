@@ -416,4 +416,59 @@ mod tests {
             wet.clearcoat
         );
     }
+
+    /// Walk mesh surface and texture C ABI exports (plus `with_texture`)
+    /// return valid dimensions and non-null pointers for live handles, and
+    /// return error codes / null pointers for out-of-range indices or freed
+    /// handles.
+    #[test]
+    fn walk_surface_and_texture_exports_and_fallbacks() {
+        let h = walk_new();
+        assert_ne!(h, 0);
+
+        let mc = walk_mesh_count(h);
+        assert!(mc > 0);
+        for i in 0..mc as u32 {
+            assert!(walk_mesh_surface_len(h, i) >= 0);
+            assert!(!walk_mesh_surface_ptr(h, i).is_null());
+        }
+        let oob_m = mc as u32;
+        assert_eq!(walk_mesh_surface_len(h, oob_m), ERR_INDEX);
+        assert!(walk_mesh_surface_ptr(h, oob_m).is_null());
+
+        let tc = walk_texture_count(h);
+        assert!(tc > 0);
+        for i in 0..tc as u32 {
+            let w = walk_texture_width(h, i);
+            let ht = walk_texture_height(h, i);
+            let srgb = walk_texture_srgb(h, i);
+            let plen = walk_texture_pixels_len(h, i);
+            assert!(w > 0 && ht > 0);
+            assert!(srgb == 0 || srgb == 1);
+            assert_eq!(plen, w * ht * 4);
+            assert!(!walk_texture_pixels_ptr(h, i).is_null());
+        }
+        assert_eq!(
+            with_texture(h, 0, |t| t.width as i32),
+            walk_texture_width(h, 0)
+        );
+        let oob_t = tc as u32;
+        assert_eq!(with_texture(h, oob_t, |t| t.width as i32), ERR_INDEX);
+        assert_eq!(walk_texture_width(h, oob_t), ERR_INDEX);
+        assert_eq!(walk_texture_height(h, oob_t), ERR_INDEX);
+        assert_eq!(walk_texture_srgb(h, oob_t), ERR_INDEX);
+        assert_eq!(walk_texture_pixels_len(h, oob_t), ERR_INDEX);
+        assert!(walk_texture_pixels_ptr(h, oob_t).is_null());
+
+        assert_eq!(walk_free(h), OK);
+        assert_eq!(walk_mesh_surface_len(h, 0), ERR_HANDLE);
+        assert!(walk_mesh_surface_ptr(h, 0).is_null());
+        assert_eq!(walk_texture_count(h), ERR_HANDLE);
+        assert_eq!(with_texture(h, 0, |t| t.width as i32), ERR_HANDLE);
+        assert_eq!(walk_texture_width(h, 0), ERR_HANDLE);
+        assert_eq!(walk_texture_height(h, 0), ERR_HANDLE);
+        assert_eq!(walk_texture_srgb(h, 0), ERR_HANDLE);
+        assert_eq!(walk_texture_pixels_len(h, 0), ERR_HANDLE);
+        assert!(walk_texture_pixels_ptr(h, 0).is_null());
+    }
 }

@@ -283,3 +283,78 @@ pub fn max_slope_angle(width: usize, height: usize, cell_size: f64, heights: &[f
 
     float::atan(max_s)
 }
+
+#[cfg(test)]
+mod tests {
+    use alloc::vec;
+
+    use super::*;
+
+    /// Implicit Red–Black Gauss–Seidel diffusion stays unconditionally stable
+    /// at stiff Fourier numbers (`Fo > 25`), lowers peaks while raising
+    /// neighbours, and honours both fixed-base-level and zero-flux boundaries.
+    #[test]
+    fn implicit_diffusion_step_solves_stiff_fixed_and_zero_flux_grids() {
+        let (w, h) = (7, 7);
+        let center = 3 * w + 3;
+        let fourier = 40.0;
+
+        // Fixed base level: perimeter stays pinned at 0 while the central spike diffuses.
+        let mut heights = vec![0.0; w * h];
+        let mut rhs = vec![0.0; w * h];
+        heights[center] = 10.0;
+        let orig = heights.clone();
+
+        implicit_diffusion_step(
+            w,
+            h,
+            fourier,
+            DiffusionBoundary::FixedBaseLevel,
+            &mut heights,
+            &mut rhs,
+            40,
+        );
+
+        assert!(heights
+            .iter()
+            .all(|v| v.is_finite() && *v >= 0.0 && *v <= 10.0));
+        assert!(heights[center] < 10.0 && heights[center] > 0.0);
+        assert!(heights[center - 1] > 0.0 && heights[center + 1] > 0.0);
+        for x in 0..w {
+            assert_eq!(heights[x], 0.0);
+            assert_eq!(heights[(h - 1) * w + x], 0.0);
+        }
+        for y in 0..h {
+            assert_eq!(heights[y * w], 0.0);
+            assert_eq!(heights[y * w + (w - 1)], 0.0);
+        }
+        let lap =
+            heights[center - 1] + heights[center + 1] + heights[center - w] + heights[center + w]
+                - 4.0 * heights[center];
+        let residual = (heights[center] - fourier * lap) - orig[center];
+        assert!(residual.abs() < 1e-3, "unexpected residual {residual}");
+
+        // Zero-flux boundary: perimeter mirrors adjacent interior cells.
+        let mut zf_heights = vec![0.0; w * h];
+        let mut zf_rhs = vec![0.0; w * h];
+        zf_heights[center] = 10.0;
+        implicit_diffusion_step(
+            w,
+            h,
+            30.0,
+            DiffusionBoundary::ZeroFlux,
+            &mut zf_heights,
+            &mut zf_rhs,
+            30,
+        );
+        assert!(zf_heights[center] < 10.0 && zf_heights[center] > 0.0);
+        for x in 1..(w - 1) {
+            assert_eq!(zf_heights[x], zf_heights[w + x]);
+            assert_eq!(zf_heights[(h - 1) * w + x], zf_heights[(h - 2) * w + x]);
+        }
+        for y in 0..h {
+            assert_eq!(zf_heights[y * w], zf_heights[y * w + 1]);
+            assert_eq!(zf_heights[y * w + (w - 1)], zf_heights[y * w + (w - 2)]);
+        }
+    }
+}

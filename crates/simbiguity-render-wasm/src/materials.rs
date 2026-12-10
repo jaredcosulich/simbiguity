@@ -923,4 +923,60 @@ mod tests {
         assert_eq!(direct.metal_index, 0);
         assert!((direct.film_thickness_nm - 52.0).abs() < 1e-4);
     }
+
+    /// Mesh surface and texture C ABI exports (plus `with_texture`) expose
+    /// valid lengths, dimensions, and non-null pointers for the multiscatter
+    /// LUT scene, and return error codes / null pointers for bad indices or
+    /// freed handles.
+    #[test]
+    fn materials_surface_and_texture_exports_and_fallbacks() {
+        let h = render_materials_new(1.0, 1);
+        assert!(h > 0);
+        assert_eq!(render_photo_scene(h, PRESET_MULTISCATTER), OK);
+
+        let mc = render_materials_mesh_count(h);
+        assert!(mc > 0);
+        for i in 0..mc as u32 {
+            assert!(render_materials_mesh_surface_len(h, i) >= 0);
+            assert!(!render_materials_mesh_surface_ptr(h, i).is_null());
+        }
+        let oob_m = mc as u32;
+        assert_eq!(render_materials_mesh_surface_len(h, oob_m), ERR_INDEX);
+        assert!(render_materials_mesh_surface_ptr(h, oob_m).is_null());
+
+        let tc = render_materials_texture_count(h);
+        assert!(tc > 0);
+        for i in 0..tc as u32 {
+            let w = render_materials_texture_width(h, i);
+            let ht = render_materials_texture_height(h, i);
+            let srgb = render_materials_texture_srgb(h, i);
+            let plen = render_materials_texture_pixels_len(h, i);
+            assert!(w > 0 && ht > 0);
+            assert!(srgb == 0 || srgb == 1);
+            assert_eq!(plen, w * ht * 4);
+            assert!(!render_materials_texture_pixels_ptr(h, i).is_null());
+        }
+        assert_eq!(
+            with_texture(h, 0, |t| t.width as i32),
+            render_materials_texture_width(h, 0)
+        );
+        let oob_t = tc as u32;
+        assert_eq!(with_texture(h, oob_t, |t| t.width as i32), ERR_INDEX);
+        assert_eq!(render_materials_texture_width(h, oob_t), ERR_INDEX);
+        assert_eq!(render_materials_texture_height(h, oob_t), ERR_INDEX);
+        assert_eq!(render_materials_texture_srgb(h, oob_t), ERR_INDEX);
+        assert_eq!(render_materials_texture_pixels_len(h, oob_t), ERR_INDEX);
+        assert!(render_materials_texture_pixels_ptr(h, oob_t).is_null());
+
+        assert_eq!(render_materials_free(h), OK);
+        assert_eq!(render_materials_mesh_surface_len(h, 0), ERR_HANDLE);
+        assert!(render_materials_mesh_surface_ptr(h, 0).is_null());
+        assert_eq!(render_materials_texture_count(h), ERR_HANDLE);
+        assert_eq!(with_texture(h, 0, |t| t.width as i32), ERR_HANDLE);
+        assert_eq!(render_materials_texture_width(h, 0), ERR_HANDLE);
+        assert_eq!(render_materials_texture_height(h, 0), ERR_HANDLE);
+        assert_eq!(render_materials_texture_srgb(h, 0), ERR_HANDLE);
+        assert_eq!(render_materials_texture_pixels_len(h, 0), ERR_HANDLE);
+        assert!(render_materials_texture_pixels_ptr(h, 0).is_null());
+    }
 }

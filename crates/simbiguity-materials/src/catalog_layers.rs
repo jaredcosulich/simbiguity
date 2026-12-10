@@ -96,3 +96,41 @@ pub(crate) static LACQUER: Layers = Layers {
     sheen: None,
     anisotropy: None,
 };
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use core::hint::black_box;
+
+    /// Runtime invocation of `clearcoat`, `sheen`, and `anisotropy` populates
+    /// their cited layer structs without compile-time folding.
+    #[test]
+    fn layer_builders_populate_cited_fields_at_runtime() {
+        let cc = black_box(clearcoat(
+            black_box(0.75),
+            black_box(0.15),
+            black_box("filament"),
+        ))
+        .unwrap();
+        assert_eq!(cc.strength, cite(0.75, "filament"));
+        assert_eq!(cc.roughness, cite(0.15, "filament"));
+
+        let sh = black_box(sheen(
+            black_box([0.75, 0.22, 0.28]),
+            black_box(0.35),
+            black_box("estevez-kulla"),
+        ))
+        .unwrap();
+        assert_eq!(sh.color, cite([0.75, 0.22, 0.28], "estevez-kulla"));
+        assert_eq!(sh.roughness, cite(0.35, "estevez-kulla"));
+
+        let an = black_box(anisotropy(
+            black_box(0.60),
+            black_box(0.0),
+            black_box("openpbr"),
+        ))
+        .unwrap();
+        assert_eq!(an.strength, cite(0.60, "openpbr"));
+        assert_eq!(an.direction, cite(0.0, "openpbr"));
+    }
+}

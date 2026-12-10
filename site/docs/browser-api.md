@@ -399,3 +399,10 @@ kelvin, or `0` for CIE daylight (D65).
 | status | `life_abi_version`, `life_last_error_len`, `life_last_error_ptr` |
 | simulation | `life_free`, `life_new`, `life_readouts`, `life_run_season`, `life_set_cross`, `life_set_cycles`, `life_set_garden`, `life_step`, `life_text_ptr` |
 | plot | `life_commands_len`, `life_commands_ptr`, `life_draw`, `life_labels_len`, `life_labels_ptr`, `life_mesh_count`, `life_mesh_indices_len`, `life_mesh_indices_ptr`, `life_mesh_vertices_len`, `life_mesh_vertices_ptr` |
+
+### bioelectric: `simbiguity_bioelectric_wasm.wasm`, `engines/bioelectric.js`
+
+| Group | Exports |
+|---|---|
+| status | `bioelectric_abi_version`, `bioelectric_last_error_len`, `bioelectric_last_error_ptr`, `bioelectric_out_len`, `bioelectric_out_ptr` |
+| simulation | `bioelectric_head_eval`, `bioelectric_heart_eval`, `bioelectric_silent_eval` |

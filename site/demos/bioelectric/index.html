@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bioelectric Engine: EEG, MEG, ECG &amp; the Silent Source — simbiguity</title>
+  <style>
+    :root {
+      --bg: #f8f9fa;
+      --surface: #ffffff;
+      --border: #dee2e6;
+      --text: #1a1d21;
+      --muted: #5c636a;
+      --accent: #1971c2;
+      --accent-soft: #e7f5ff;
+      --danger: #c92a2a;
+      --warn: #d9480f;
+      --ok: #2b8a3e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0.9rem 1.75rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.2rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    header p {
+      margin: 0.15rem 0 0;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .nav-link {
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+    .tabs {
+      display: flex;
+      gap: 0.5rem;
+      padding: 0.75rem 1.75rem 0;
+      max-width: 1260px;
+      margin: 0 auto;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+    }
+    .tab-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      border-bottom: none;
+      border-radius: 8px 8px 0 0;
+      padding: 0.6rem 1.15rem;
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .tab-btn:hover { color: var(--text); background: #eef1f4; }
+    .tab-btn.active {
+      background: var(--surface);
+      color: var(--accent);
+      border-color: var(--border);
+      margin-bottom: -1px;
+      padding-bottom: calc(0.6rem + 1px);
+    }
+    main {
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 1.25rem 1.75rem 2.5rem;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.15rem 1.25rem;
+      margin-bottom: 1rem;
+    }
+    .card h2 {
+      margin: 0 0 0.35rem;
+      font-size: 1.02rem;
+      font-weight: 700;
+    }
+    .card .subtitle {
+      margin: 0 0 0.85rem;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1rem;
+    }
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem 1.5rem;
+      align-items: center;
+    }
+    .control {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      min-width: 155px;
+    }
+    .control label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+    .control label span {
+      font-family: monospace;
+      color: var(--text);
+    }
+    select, input[type="range"] {
+      font-size: 0.88rem;
+    }
+    select {
+      padding: 0.35rem 0.55rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #fff;
+      color: var(--text);
+    }
+    .btn-row {
+      display: flex;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    button.preset {
+      background: #f1f3f5;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.4rem 0.75rem;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.preset:hover {
+      background: var(--accent-soft);
+      border-color: #74c0fc;
+      color: var(--accent);
+    }
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+    .stat {
+      background: #f8f9fa;
+      border: 1px solid #e9ecef;
+      border-radius: 8px;
+      padding: 0.65rem 0.85rem;
+    }
+    .stat-label {
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .stat-value {
+      font-family: monospace;
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-top: 0.2rem;
+    }
+    canvas {
+      display: block;
+      margin: 0 auto;
+      max-width: 100%;
+      height: auto;
+    }
+    #eeg-canvas { cursor: grab; }
+    #eeg-canvas:active { cursor: grabbing; }
+    .banner {
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+      border: 1px solid transparent;
+    }
+    .banner-ok { background: #ebfbee; color: var(--ok); border-color: #b2f2bb; }
+    .banner-warn { background: #fff4e6; color: var(--warn); border-color: #ffd8a8; }
+    .banner-error { background: #fff5f5; color: var(--danger); border-color: #ffc9c9; }
+    .insight {
+      font-size: 0.88rem;
+      color: var(--text);
+      background: var(--accent-soft);
+      border-left: 3px solid var(--accent);
+      padding: 0.7rem 0.95rem;
+      border-radius: 0 6px 6px 0;
+      margin-top: 0.75rem;
+    }
+    .checkbox-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    @media (max-width: 860px) {
+      .grid-2 { grid-template-columns: 1fr; }
+      .stats-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Bioelectric Engine: EEG, MEG, ECG &amp; the Silent Source</h1>
+      <p>Current dipoles in conducting volumes — Sarvas (1987), Einthoven's triangle, and Helmholtz (1853) non-uniqueness</p>
+    </div>
+    <a href="../../" class="nav-link">← Back to simbiguity</a>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Bioelectric views">
+    <button class="tab-btn active" role="tab" aria-selected="true" data-view-tab="head">1. Head (EEG &amp; MEG)</button>
+    <button class="tab-btn" role="tab" aria-selected="false" data-view-tab="heart">2. Heart (ECG &amp; Einthoven)</button>
+    <button class="tab-btn" role="tab" aria-selected="false" data-view-tab="silent">3. The Silent Source (Inverse)</button>
+  </nav>
+
+  <main>
+    <div id="error-banner" class="banner banner-error" hidden></div>
+
+    <!-- VIEW 1: HEAD (EEG & MEG) -->
+    <section data-view-panel="head">
+      <div class="card">
+        <div class="controls-bar">
+          <div class="control">
+            <label for="head-angle">Dipole Orientation <span id="head-angle-val">90°</span></label>
+            <input id="head-angle" type="range" min="0" max="180" step="1" value="90">
+          </div>
+          <div class="control">
+            <label for="head-depth">Radial Position <span id="head-depth-val">62 mm</span></label>
+            <input id="head-depth" type="range" min="0" max="72" step="1" value="62">
+          </div>
+          <div class="control">
+            <label for="head-pos">Azimuth (or drag map) <span id="head-pos-val">20°</span></label>
+            <input id="head-pos" type="range" min="-180" max="180" step="5" value="20">
+          </div>
+          <div class="control">
+            <label for="head-model">Conductor Model</label>
+            <select id="head-model">
+              <option value="shells">4-Shell Head (Brain/CSF/Skull/Scalp)</option>
+              <option value="sphere">Homogeneous Sphere (Closed Form)</option>
+              <option value="infinite">Infinite Medium (σ = 0.33 S/m)</option>
+            </select>
+          </div>
+          <div class="control">
+            <label for="head-ref">EEG Reference</label>
+            <select id="head-ref">
+              <option value="average">Common Average</option>
+              <option value="ears">Linked Ears (A1 / A2)</option>
+              <option value="cz">Single Electrode (Cz)</option>
+            </select>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="preset" id="preset-tangential">Tangential (90°)</button>
+            <button type="button" class="preset" id="preset-radial">Radial (0° — MEG blind)</button>
+            <button type="button" class="preset" id="preset-center">Centre (0 mm)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat">
+          <div class="stat-label">EEG Scalp Potential</div>
+          <div class="stat-value" id="stat-eeg-range">—</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">MEG Radial Field (B_r)</div>
+          <div class="stat-value" id="stat-meg-peak">—</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Orientation</div>
+          <div class="stat-value" id="stat-radial-pct">—</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Dipole Radius</div>
+          <div class="stat-value" id="stat-dipole-depth">—</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>EEG Scalp Topography (10–20 Montage)</h2>
+          <p class="subtitle">Drag inside the head to move the 10 nA·m current dipole. Electric potential V in µV.</p>
+          <canvas id="eeg-canvas" width="400" height="340"></canvas>
+        </div>
+        <div class="card">
+          <h2>MEG Radial Magnetic Field (Sarvas 1987)</h2>
+          <p class="subtitle">Magnetometer shell 2.5 cm outside scalp. Radial and central dipoles vanish identically.</p>
+          <canvas id="meg-canvas" width="400" height="340"></canvas>
+        </div>
+      </div>
+
+      <div id="head-insight" class="insight"></div>
+    </section>
+
+    <!-- VIEW 2: HEART (ECG & EINTHOVEN) -->
+    <section data-view-panel="heart" hidden>
+      <div class="card">
+        <div class="controls-bar">
+          <div class="control" style="min-width: 210px;">
+            <label for="heart-axis">Heart Electrical Axis <span id="heart-axis-val">60°</span></label>
+            <input id="heart-axis" type="range" min="-90" max="180" step="1" value="60">
+          </div>
+          <div class="control" style="min-width: 220px;">
+            <label for="heart-swap">Limb Electrode Wiring</label>
+            <select id="heart-swap">
+              <option value="none">Normal (RA / LA / LL)</option>
+              <option value="ra-la">Swap LA ↔ RA (Inverts Lead I)</option>
+              <option value="ra-ll">Swap RA ↔ LL</option>
+              <option value="la-ll">Swap LA ↔ LL</option>
+            </select>
+          </div>
+          <label class="checkbox-label">
+            <input id="heart-mislabel" type="checkbox">
+            Mislabel printed Leads II &amp; III (breaks Einthoven's law)
+          </label>
+          <div class="btn-row">
+            <button type="button" class="preset" id="preset-axis-left">Left Axis (−45°)</button>
+            <button type="button" class="preset" id="preset-axis-normal">Normal (+60°)</button>
+            <button type="button" class="preset" id="preset-axis-right">Right Axis (+135°)</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="einthoven-banner" class="banner banner-ok"></div>
+
+      <div class="stats-row">
+        <div class="stat">
+          <div class="stat-label">Lead I (LA − RA)</div>
+          <div class="stat-value" id="stat-lead-i">—</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Lead II (LL − RA)</div>
+          <div class="stat-value" id="stat-lead-ii">—</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Lead III (LL − LA)</div>
+          <div class="stat-value" id="stat-lead-iii">—</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Measured Axis</div>
+          <div class="stat-value" id="stat-apparent-axis">—</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>Einthoven's Triangle &amp; Cardiac Dipole</h2>
+          <p class="subtitle">Equilateral limb electrodes on a conducting torso (σ = 0.22 S/m). Red arrow = QRS dipole vector.</p>
+          <canvas id="einthoven-canvas" width="420" height="325"></canvas>
+        </div>
+        <div class="card">
+          <h2>Six-Lead Frontal ECG Strip (P–QRS–T)</h2>
+          <p class="subtitle">Limb leads I, II, III and augmented Goldberger leads aVR, aVL, aVF computed from the rotating dipole.</p>
+          <canvas id="ecg-canvas" width="520" height="325"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: SILENT SOURCE (HELMHOLTZ NON-UNIQUENESS) -->
+    <section data-view-panel="silent" hidden>
+      <div class="card">
+        <div class="controls-bar">
+          <div class="control" style="min-width: 240px;">
+            <label for="silent-amp">Null-Space Silent Source Amplitude (α) <span id="silent-amp-val">1.20×</span></label>
+            <input id="silent-amp" type="range" min="0" max="2.5" step="0.05" value="1.2">
+          </div>
+          <div class="control" style="min-width: 200px;">
+            <label for="silent-site">True Cortical Source Site</label>
+            <select id="silent-site">
+              <option value="0">Vertex (Site 0)</option>
+              <option value="3" selected>Frontal-Right (Site 3)</option>
+              <option value="6">Temporal-Left (Site 6)</option>
+              <option value="10">Parietal-Right (Site 10)</option>
+              <option value="14">Occipital (Site 14)</option>
+            </select>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="preset" id="preset-silent-off">Zero Silent Source (α = 0)</button>
+            <button type="button" class="preset" id="preset-silent-on">Strong Silent Source (α = 1.5)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat">
+          <div class="stat-label">Max Sensor Difference (32ch)</div>
+          <div class="stat-value" id="stat-max-diff">—</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Arrangement A Source Norm</div>
+          <div class="stat-value" id="stat-norm-a">—</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Arrangement B Source Norm</div>
+          <div class="stat-value" id="stat-norm-b">—</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">MNE Localisation Error</div>
+          <div class="stat-value" id="stat-mne-err">—</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>Inside the Glass Globe: Two Different Hidden Configurations</h2>
+          <p class="subtitle">32 scalp electrodes observe 18 cortical sites (54 unknowns). Adding a null-space vector q_silent ∈ ker(L) rearranges the interior completely.</p>
+          <div class="grid-2" style="gap: 0.5rem;">
+            <canvas id="globe-a-canvas" width="270" height="270"></canvas>
+            <canvas id="globe-b-canvas" width="270" height="270"></canvas>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Outside the Globe: All 32 Electrode Readings Are Identical</h2>
+          <p class="subtitle">Helmholtz (1853): readings outside a conductor never uniquely fix the currents inside. Every red dot and purple ring land on the exact same voltage.</p>
+          <canvas id="sensor-compare-canvas" width="520" height="270"></canvas>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="demo.js"></script>
+</body>
+</html>

@@ -145,6 +145,23 @@
     "testFile": "site/demos/acoustics/components/components.test.js"
   },
   {
+    "description": "Interactive Bioelectric Engine demo page with Head (EEG/MEG), Heart (ECG/Einthoven), and Silent Source (Helmholtz non-uniqueness) views.",
+    "filePath": "site/demos/bioelectric/index.html",
+    "name": "BioelectricPage",
+    "scenarios": [
+      "bioelectric-head-tangential-dipole-eeg-and-meg",
+      "bioelectric-head-radial-dipole-meg-blind",
+      "bioelectric-heart-left-axis-deviation",
+      "bioelectric-heart-arm-swap-inverts-lead-i",
+      "bioelectric-heart-mislabelled-ecg-caught-by-einthoven",
+      "bioelectric-silent-source-helmholtz-non-uniqueness"
+    ],
+    "tags": [
+      "bioelectric",
+      "demo"
+    ]
+  },
+  {
     "description": "Helper for BoardView",
     "filePath": "site/demos/circuit-lab/components/board-view.js",
     "name": "BoardView",
@@ -2433,6 +2450,17 @@
     "testFile": "crates/simbiguity-physics/src/collide.rs"
   },
   {
+    "description": "Applies an explicit EEG reference (Infinity, Single, LinkedEars, or Average) to sensor potentials.",
+    "filePath": "crates/simbiguity-bioelectric/src/leadfield.rs",
+    "name": "apply_reference",
+    "tags": [
+      "bioelectric",
+      "eeg",
+      "inverse"
+    ],
+    "testFile": "crates/simbiguity-bioelectric/src/tests.rs"
+  },
+  {
     "description": "After solving, makes points that were closing faster than the restitution threshold separate at e times their approach speed (Newton restitution).",
     "filePath": "crates/simbiguity-physics/src/impulse.rs",
     "name": "apply_restitution",
@@ -3504,6 +3532,16 @@
     "testFile": "crates/simbiguity-render/src/probes/octahedral.rs"
   },
   {
+    "description": "Bilinearly samples a topoplot field grid inside the unit head disk, skipping NaN cells.",
+    "filePath": "site/demos/bioelectric/draw-utils.js",
+    "name": "bilinearSampleGrid",
+    "tags": [
+      "bioelectric",
+      "demo"
+    ],
+    "testFile": "site/demos/bioelectric/draw-utils.test.js"
+  },
+  {
     "description": "The four texels around an octahedral point and their bilinear weights, clamped at the edges.",
     "filePath": "crates/simbiguity-render/src/probes/octahedral.rs",
     "name": "bilinear_taps",
@@ -4030,6 +4068,96 @@
       "ui"
     ],
     "testFile": "site/demos/house/controls.test.js"
+  },
+  {
+    "description": "Wraps raw WebAssembly exports into the validated Bioelectric Engine JS bridge API.",
+    "filePath": "site/js/engines/bioelectric.js",
+    "name": "bioelectricFromExports",
+    "tags": [
+      "bioelectric",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/bioelectric.test.js"
+  },
+  {
+    "description": "Returns the WebAssembly bridge ABI version (1) verified by site/js/engines/bioelectric.js on load.",
+    "filePath": "crates/simbiguity-bioelectric-wasm/src/lib.rs",
+    "name": "bioelectric_abi_version",
+    "tags": [
+      "bioelectric",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/bioelectric.test.js"
+  },
+  {
+    "description": "WASM entry point computing 10-20 EEG scalp potentials and Sarvas MEG radial field grids into the flat output buffer.",
+    "filePath": "crates/simbiguity-bioelectric-wasm/src/lib.rs",
+    "name": "bioelectric_head_eval",
+    "tags": [
+      "bioelectric",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/bioelectric.test.js"
+  },
+  {
+    "description": "WASM entry point computing peak 6-lead ECG voltages, Einthoven residual, axis, and P-QRS-T cycle traces.",
+    "filePath": "crates/simbiguity-bioelectric-wasm/src/lib.rs",
+    "name": "bioelectric_heart_eval",
+    "tags": [
+      "bioelectric",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/bioelectric.test.js"
+  },
+  {
+    "description": "Returns byte length of the UTF-8 error message from the last failed WASM call.",
+    "filePath": "crates/simbiguity-bioelectric-wasm/src/lib.rs",
+    "name": "bioelectric_last_error_len",
+    "tags": [
+      "bioelectric",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/bioelectric.test.js"
+  },
+  {
+    "description": "Returns linear-memory pointer to the UTF-8 error message from the last failed WASM call.",
+    "filePath": "crates/simbiguity-bioelectric-wasm/src/lib.rs",
+    "name": "bioelectric_last_error_ptr",
+    "tags": [
+      "bioelectric",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/bioelectric.test.js"
+  },
+  {
+    "description": "Returns element length of the flat f64 bioelectric output buffer.",
+    "filePath": "crates/simbiguity-bioelectric-wasm/src/lib.rs",
+    "name": "bioelectric_out_len",
+    "tags": [
+      "bioelectric",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/bioelectric.test.js"
+  },
+  {
+    "description": "Returns linear-memory pointer to the flat f64 bioelectric output buffer.",
+    "filePath": "crates/simbiguity-bioelectric-wasm/src/lib.rs",
+    "name": "bioelectric_out_ptr",
+    "tags": [
+      "bioelectric",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/bioelectric.test.js"
+  },
+  {
+    "description": "WASM entry point computing Helmholtz null-space silent source comparison and MNE localisation on a 32-electrode sphere.",
+    "filePath": "crates/simbiguity-bioelectric-wasm/src/lib.rs",
+    "name": "bioelectric_silent_eval",
+    "tags": [
+      "bioelectric",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/bioelectric.test.js"
   },
   {
     "description": "Builds the low-poly starling silhouette mesh instanced across the murmuration.",
@@ -5382,6 +5510,32 @@
       "flames"
     ],
     "testFile": "crates/simbiguity-chemistry-wasm/src/flame_readouts.rs"
+  },
+  {
+    "description": "One-line document.getElementById wrapper in bioelectric controls.",
+    "filePath": "site/demos/bioelectric/controls.js",
+    "name": "byId",
+    "tags": [
+      "bioelectric",
+      "demo"
+    ],
+    "untestabilityReason": {
+      "justification": "one-line document.getElementById passthrough",
+      "kind": "trivial-wrapper"
+    }
+  },
+  {
+    "description": "One-line document.getElementById wrapper in bioelectric demo.",
+    "filePath": "site/demos/bioelectric/demo.js",
+    "name": "byId",
+    "tags": [
+      "bioelectric",
+      "demo"
+    ],
+    "untestabilityReason": {
+      "justification": "one-line document.getElementById passthrough",
+      "kind": "trivial-wrapper"
+    }
   },
   {
     "description": "Calculate brightness from power",
@@ -7765,6 +7919,16 @@
     "testFile": "site/demos/landscape/state.test.js"
   },
   {
+    "description": "Parses and clamps a numeric URL hash parameter with finite fallback.",
+    "filePath": "site/demos/bioelectric/state.js",
+    "name": "clampNumber",
+    "tags": [
+      "bioelectric",
+      "demo"
+    ],
+    "testFile": "site/demos/bioelectric/state.test.js"
+  },
+  {
     "description": "Clamps and snaps precipitation rate to 0.5 mm/h steps in [0, 8].",
     "filePath": "site/demos/winter/controls.js",
     "name": "clampPrecip",
@@ -7873,6 +8037,16 @@
     "testFile": "crates/simbiguity-physics/src/granular_tests.rs"
   },
   {
+    "description": "Classifies frontal-plane ECG electrical axis into left, normal, or right axis deviation.",
+    "filePath": "site/demos/bioelectric/readouts.js",
+    "name": "classifyAxis",
+    "tags": [
+      "bioelectric",
+      "demo"
+    ],
+    "testFile": "site/demos/bioelectric/readouts.test.js"
+  },
+  {
     "description": "Classifies live weather inputs into a human-readable winter regime label.",
     "filePath": "crates/simbiguity-snow-wasm/src/readouts.rs",
     "name": "classify_phase",
@@ -7895,6 +8069,16 @@
       "3d-rendering"
     ],
     "testFile": "site/js/gl-bindings.test.js"
+  },
+  {
+    "description": "Clears the bioelectric WASM bridge static error string before an evaluation call.",
+    "filePath": "crates/simbiguity-bioelectric-wasm/src/lib.rs",
+    "name": "clear_err",
+    "tags": [
+      "bioelectric",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/bioelectric.test.js"
   },
   {
     "description": "Clears the thread-local last error message in simbiguity-snow-wasm.",
@@ -9738,6 +9922,36 @@
     "testFile": "site/js/command-decode.test.js"
   },
   {
+    "description": "Decodes flat f64 WASM head output into summary metrics, 19 electrodes, and EEG/MEG grids.",
+    "filePath": "site/js/engines/bioelectric.js",
+    "name": "decodeHeadOutput",
+    "tags": [
+      "bioelectric",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/bioelectric.test.js"
+  },
+  {
+    "description": "Decodes flat f64 WASM heart output into peak 6-lead voltages and interleaved P-QRS-T traces.",
+    "filePath": "site/js/engines/bioelectric.js",
+    "name": "decodeHeartOutput",
+    "tags": [
+      "bioelectric",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/bioelectric.test.js"
+  },
+  {
+    "description": "Decodes flat f64 WASM silent-source output into summary stats, 32 sensors, and 18 dipole triplets.",
+    "filePath": "site/js/engines/bioelectric.js",
+    "name": "decodeSilentOutput",
+    "tags": [
+      "bioelectric",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/bioelectric.test.js"
+  },
+  {
     "description": "Names the 16 slots of `terrain_readouts`. Pure.",
     "filePath": "site/js/terrain-bridge.js",
     "name": "decodeTerrainReadouts",
@@ -9915,6 +10129,16 @@
       "optics"
     ],
     "testFile": "crates/simbiguity-optics/src/lens.rs"
+  },
+  {
+    "description": "Converts ECG electrical axis angles from degrees to radians.",
+    "filePath": "crates/simbiguity-bioelectric/src/heart.rs",
+    "name": "deg_to_rad",
+    "tags": [
+      "bioelectric",
+      "ecg"
+    ],
+    "testFile": "crates/simbiguity-bioelectric/src/tests.rs"
   },
   {
     "description": "Frees every texture, depth buffer and framebuffer a render target holds.",
@@ -10122,6 +10346,16 @@
     "testFile": "crates/simbiguity-render/src/brdf.rs"
   },
   {
+    "description": "Converts head demo polar controls (depth, azimuth, tilt) into 3D dipole position and moment.",
+    "filePath": "site/demos/bioelectric/state.js",
+    "name": "dipoleFromHeadControls",
+    "tags": [
+      "bioelectric",
+      "demo"
+    ],
+    "testFile": "site/demos/bioelectric/state.test.js"
+  },
+  {
     "description": "Evaluates next-event estimation direct radiance from analytic delta lights with shadow rays.",
     "filePath": "crates/simbiguity-render/src/trace/integrator.rs",
     "name": "direct_analytic",
@@ -10168,6 +10402,16 @@
     "filePath": "crates/simbiguity-waves/src/spectrum.rs",
     "name": "directional_spread",
     "testFile": "crates/simbiguity-waves/src/spectrum.rs"
+  },
+  {
+    "description": "Projects a 2D topoplot disk coordinate (u, v) onto the upper spherical head cap.",
+    "filePath": "crates/simbiguity-bioelectric-wasm/src/lib.rs",
+    "name": "disk_to_sphere",
+    "tags": [
+      "bioelectric",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/bioelectric.test.js"
   },
   {
     "description": "Computes wavelength-dependent index of refraction anchored to ior_d at the 589.3 nm sodium D line using Cauchy dispersion slope b.",
@@ -10224,6 +10468,16 @@
       "house-culling"
     ],
     "testFile": "crates/simbiguity-render/src/portals.rs"
+  },
+  {
+    "description": "Maps normalized [-1, 1] field values to EEG (blue/red) or MEG (teal/plum) diverging RGB colors.",
+    "filePath": "site/demos/bioelectric/draw-utils.js",
+    "name": "divergingColor",
+    "tags": [
+      "bioelectric",
+      "demo"
+    ],
+    "testFile": "site/demos/bioelectric/draw-utils.test.js"
   },
   {
     "description": "Names a doc-test by its item and file:line with a generated description.",
@@ -10321,6 +10575,16 @@
     "testFile": "crates/simbiguity-chemistry/src/rates.rs"
   },
   {
+    "description": "Computes inner product of two equal-length f64 slices in lead-field orthogonalization.",
+    "filePath": "crates/simbiguity-bioelectric/src/leadfield.rs",
+    "name": "dot",
+    "tags": [
+      "bioelectric",
+      "inverse"
+    ],
+    "testFile": "crates/simbiguity-bioelectric/src/tests.rs"
+  },
+  {
     "description": "The dot product of two vectors, summed in a fixed order so it is deterministic.",
     "filePath": "crates/simbiguity-fluids/src/poisson/cg.rs",
     "name": "dot",
@@ -10408,6 +10672,18 @@
     ]
   },
   {
+    "description": "Draws a haloed vector arrow on a 2D canvas context for dipole markers and heart vectors.",
+    "filePath": "site/demos/bioelectric/draw-utils.js",
+    "name": "drawArrow",
+    "scenarios": [
+      "bioelectric-head-tangential-dipole-eeg-and-meg"
+    ],
+    "tags": [
+      "bioelectric",
+      "demo"
+    ]
+  },
+  {
     "description": "Copies the chart the thermal bridge builds for the plot's size onto the WebGL2 canvas and its label layer.",
     "filePath": "site/js/chart-canvas.js",
     "name": "drawChart",
@@ -10419,6 +10695,69 @@
       "justification": "canvas sizing and WebGL2 executor calls; the chart itself is built and tested in the Rust bridge",
       "kind": "platform-glue"
     }
+  },
+  {
+    "description": "Draws a symmetric diverging colorbar legend with unit labels beneath a topoplot.",
+    "filePath": "site/demos/bioelectric/draw-utils.js",
+    "name": "drawColorbar",
+    "scenarios": [
+      "bioelectric-head-tangential-dipole-eeg-and-meg"
+    ],
+    "tags": [
+      "bioelectric",
+      "demo"
+    ]
+  },
+  {
+    "description": "Draws the projected current dipole dot and orientation arrow (or radial bullseye) on a topoplot.",
+    "filePath": "site/demos/bioelectric/head-renderer.js",
+    "name": "drawDipoleMarker",
+    "scenarios": [
+      "bioelectric-head-tangential-dipole-eeg-and-meg",
+      "bioelectric-head-radial-dipole-meg-blind"
+    ],
+    "tags": [
+      "bioelectric",
+      "demo"
+    ]
+  },
+  {
+    "description": "Renders the six-lead frontal ECG strip (I, II, III, aVR, aVL, aVF) on graph paper.",
+    "filePath": "site/demos/bioelectric/heart-renderer.js",
+    "name": "drawEcgStrip",
+    "scenarios": [
+      "bioelectric-heart-arm-swap-inverts-lead-i",
+      "bioelectric-heart-mislabelled-ecg-caught-by-einthoven"
+    ],
+    "tags": [
+      "bioelectric",
+      "demo"
+    ]
+  },
+  {
+    "description": "Renders the torso circle, hexaxial compass, Einthoven triangle leads, cardiac dipole vector, and limb vertices.",
+    "filePath": "site/demos/bioelectric/heart-renderer.js",
+    "name": "drawEinthovenTriangle",
+    "scenarios": [
+      "bioelectric-heart-arm-swap-inverts-lead-i",
+      "bioelectric-heart-mislabelled-ecg-caught-by-einthoven"
+    ],
+    "tags": [
+      "bioelectric",
+      "demo"
+    ]
+  },
+  {
+    "description": "Draws labeled 10-20 electrode markers onto an EEG scalp topoplot.",
+    "filePath": "site/demos/bioelectric/head-renderer.js",
+    "name": "drawElectrodesOverlay",
+    "scenarios": [
+      "bioelectric-head-tangential-dipole-eeg-and-meg"
+    ],
+    "tags": [
+      "bioelectric",
+      "demo"
+    ]
   },
   {
     "description": "Encodes the world's current frame, uploads each mesh the first time it appears, and replays the draw-command buffer on the WebGL2 executor.",
@@ -10437,6 +10776,30 @@
       "3d-rendering"
     ],
     "testFile": "site/js/gl-bindings.test.js"
+  },
+  {
+    "description": "Renders a translucent 3D glass globe with 32 voltage-colored scalp electrodes and internal dipole arrows.",
+    "filePath": "site/demos/bioelectric/silent-renderer.js",
+    "name": "drawGlassGlobe",
+    "scenarios": [
+      "bioelectric-silent-source-helmholtz-non-uniqueness"
+    ],
+    "tags": [
+      "bioelectric",
+      "demo"
+    ]
+  },
+  {
+    "description": "Draws the circular scalp outline, nose triangle, and left/right ear markers on a topoplot.",
+    "filePath": "site/demos/bioelectric/head-renderer.js",
+    "name": "drawHeadOutline",
+    "scenarios": [
+      "bioelectric-head-tangential-dipole-eeg-and-meg"
+    ],
+    "tags": [
+      "bioelectric",
+      "demo"
+    ]
   },
   {
     "description": "Draws the bound mesh once per xyz offset with an instanced attribute.",
@@ -10479,6 +10842,31 @@
     "testFile": "site/demos/camera/unsupported.test.js"
   },
   {
+    "description": "Renders the 32-electrode overlay plot comparing Arrangement A and Arrangement B scalp voltages.",
+    "filePath": "site/demos/bioelectric/silent-renderer.js",
+    "name": "drawSensorComparison",
+    "scenarios": [
+      "bioelectric-silent-source-helmholtz-non-uniqueness"
+    ],
+    "tags": [
+      "bioelectric",
+      "demo"
+    ]
+  },
+  {
+    "description": "Renders an EEG or MEG scalp topography canvas with head outline, electrodes, dipole marker, and colorbar.",
+    "filePath": "site/demos/bioelectric/head-renderer.js",
+    "name": "drawTopoplot",
+    "scenarios": [
+      "bioelectric-head-tangential-dipole-eeg-and-meg",
+      "bioelectric-head-radial-dipole-meg-blind"
+    ],
+    "tags": [
+      "bioelectric",
+      "demo"
+    ]
+  },
+  {
     "description": "Resizes the canvas, ensures active meshes are uploaded, executes one WebGL2 frame, and writes live readouts.",
     "filePath": "site/demos/landscape/controller.js",
     "name": "drawView",
@@ -10488,6 +10876,18 @@
       "landscape"
     ],
     "testFile": "site/demos/landscape/controller.test.js"
+  },
+  {
+    "description": "Draws the centered MEG BLIND banner overlay when radial magnetic field vanishes.",
+    "filePath": "site/demos/bioelectric/head-renderer.js",
+    "name": "drawZeroBanner",
+    "scenarios": [
+      "bioelectric-head-radial-dipole-meg-blind"
+    ],
+    "tags": [
+      "bioelectric",
+      "demo"
+    ]
   },
   {
     "description": "Emits one depth draw per shadow caster into the current shadow map or cube face.",
@@ -10746,6 +11146,26 @@
     "filePath": "crates/simbiguity-materials/src/derived.rs",
     "name": "effective_modulus",
     "testFile": "crates/simbiguity-materials/src/derived.rs"
+  },
+  {
+    "description": "Formats diagnostic Einthoven's law and limb-swap banner class and message for the Heart view.",
+    "filePath": "site/demos/bioelectric/readouts.js",
+    "name": "einthovenBanner",
+    "tags": [
+      "bioelectric",
+      "demo"
+    ],
+    "testFile": "site/demos/bioelectric/readouts.test.js"
+  },
+  {
+    "description": "Computes Einthoven's law residual lead_i + lead_iii - lead_ii in volts.",
+    "filePath": "crates/simbiguity-bioelectric/src/heart.rs",
+    "name": "einthoven_residual",
+    "tags": [
+      "bioelectric",
+      "ecg"
+    ],
+    "testFile": "crates/simbiguity-bioelectric/src/tests.rs"
   },
   {
     "description": "An HTML element with attributes and children. `style` takes an object of CSS properties; every other attribute is set as a string.",
@@ -11941,6 +12361,16 @@
     "testFile": "crates/simbiguity-audio-wasm/src/status.rs"
   },
   {
+    "description": "Records a bioelectric WASM error message, clears the output buffer, and returns status 0.",
+    "filePath": "crates/simbiguity-bioelectric-wasm/src/lib.rs",
+    "name": "fail",
+    "tags": [
+      "bioelectric",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/bioelectric.test.js"
+  },
+  {
     "description": "Records a chemistry bridge error message and returns its status code.",
     "filePath": "crates/simbiguity-chemistry-wasm/src/status.rs",
     "name": "fail",
@@ -12213,6 +12643,16 @@
     "filePath": "crates/simbiguity-math/src/fft.rs",
     "name": "fft_in_place",
     "testFile": "crates/simbiguity-math/src/fft.rs"
+  },
+  {
+    "description": "Generates quasi-uniform sensor or candidate source positions on a spherical cap via golden-angle spiral.",
+    "filePath": "crates/simbiguity-bioelectric/src/montage.rs",
+    "name": "fibonacci_cap",
+    "tags": [
+      "bioelectric",
+      "montage"
+    ],
+    "testFile": "crates/simbiguity-bioelectric/src/tests.rs"
   },
   {
     "description": "Direction k of n on the spherical Fibonacci lattice: evenly spread probe ray directions.",
@@ -13787,6 +14227,26 @@
     "testFile": "site/demos/materials/glass-controls.test.js"
   },
   {
+    "description": "Formats EEG potential range, MEG radial peak, radial fraction, and dipole radius readouts.",
+    "filePath": "site/demos/bioelectric/readouts.js",
+    "name": "formatHeadStats",
+    "tags": [
+      "bioelectric",
+      "demo"
+    ],
+    "testFile": "site/demos/bioelectric/readouts.test.js"
+  },
+  {
+    "description": "Formats Leads I/II/III voltages and measured electrical axis text for the Heart view.",
+    "filePath": "site/demos/bioelectric/readouts.js",
+    "name": "formatHeartStats",
+    "tags": [
+      "bioelectric",
+      "demo"
+    ],
+    "testFile": "site/demos/bioelectric/readouts.test.js"
+  },
+  {
     "description": "Formats a fractional solar hour into a zero-padded HH:MM clock string.",
     "filePath": "site/demos/landscape/readouts.js",
     "name": "formatHour",
@@ -13892,6 +14352,16 @@
       "snow"
     ],
     "testFile": "site/demos/winter/readouts.test.js"
+  },
+  {
+    "description": "Formats max sensor difference, Arrangement A/B source norms, and MNE localisation error readouts.",
+    "filePath": "site/demos/bioelectric/readouts.js",
+    "name": "formatSilentStats",
+    "tags": [
+      "bioelectric",
+      "demo"
+    ],
+    "testFile": "site/demos/bioelectric/readouts.test.js"
   },
   {
     "description": "Formats state",
@@ -14309,6 +14779,16 @@
       "heat"
     ],
     "testFile": "crates/simbiguity-thermal-wasm/src/readouts.rs"
+  },
+  {
+    "description": "Evaluates a normalized Gaussian pulse used to synthesize P-QRS-T cardiac dipole trajectories.",
+    "filePath": "crates/simbiguity-bioelectric/src/heart.rs",
+    "name": "gauss",
+    "tags": [
+      "bioelectric",
+      "ecg"
+    ],
+    "testFile": "crates/simbiguity-bioelectric/src/tests.rs"
   },
   {
     "description": "Builds a normalized 1D Gaussian convolution kernel for contrast-sensitivity filtering.",
@@ -14750,6 +15230,16 @@
       "moon-and-night-sky"
     ],
     "testFile": "crates/simbiguity-sky/src/coords.rs"
+  },
+  {
+    "description": "Finds maximum absolute finite value in a topoplot scalar grid.",
+    "filePath": "site/demos/bioelectric/draw-utils.js",
+    "name": "gridMaxAbs",
+    "tags": [
+      "bioelectric",
+      "demo"
+    ],
+    "testFile": "site/demos/bioelectric/draw-utils.test.js"
   },
   {
     "description": "Sorted, de-duplicated cut positions along a wall and up it: the wall's ends plus every opening edge.",
@@ -15356,6 +15846,16 @@
       "granular-materials"
     ],
     "testFile": "crates/simbiguity-physics-view/src/granular.rs"
+  },
+  {
+    "description": "Selects physics explanation text for centre blindness, radial MEG blindness, 4-shell skull smearing, sphere, or infinite models.",
+    "filePath": "site/demos/bioelectric/readouts.js",
+    "name": "headInsightText",
+    "tags": [
+      "bioelectric",
+      "demo"
+    ],
+    "testFile": "site/demos/bioelectric/readouts.test.js"
   },
   {
     "description": "The comment header every api/<crate>.txt starts with, saying how it is generated and checked.",
@@ -16359,6 +16859,16 @@
       "triplanar"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/models.rs"
+  },
+  {
+    "description": "Computes electric potential V = p·d / (4πσ|d|³) of a current dipole in an infinite homogeneous conductor.",
+    "filePath": "crates/simbiguity-bioelectric/src/dipole.rs",
+    "name": "infinite_medium_potential",
+    "tags": [
+      "bioelectric",
+      "eeg"
+    ],
+    "testFile": "crates/simbiguity-bioelectric/src/tests.rs"
   },
   {
     "description": "Chooses initial view mode from URL hash and state (`fly` default for erosion).",
@@ -18295,6 +18805,16 @@
     "testFile": "site/status/bench-section.test.js"
   },
   {
+    "description": "Fetches and instantiates the Bioelectric WebAssembly module (preferring SIMD) and returns the JS bridge.",
+    "filePath": "site/js/engines/bioelectric.js",
+    "name": "loadBioelectric",
+    "tags": [
+      "bioelectric",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/bioelectric.test.js"
+  },
+  {
     "description": "Instantiates and version-checks a bridge in one call, returning its Bridge helpers. The shared first step of every engine loader.",
     "filePath": "site/js/engines/bridge.js",
     "name": "loadBridge",
@@ -19216,6 +19736,18 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Bootstraps the Bioelectric Engine demo by wiring controls, loading the WASM engine, and triggering initial render.",
+    "filePath": "site/demos/bioelectric/demo.js",
+    "name": "main",
+    "scenarios": [
+      "bioelectric-head-tangential-dipole-eeg-and-meg"
+    ],
+    "tags": [
+      "bioelectric",
+      "demo"
+    ]
   },
   {
     "description": "Browser WebGL2 and WASM bootstrap entry point for the interactive /demos/breakage/ showcase.",
@@ -20843,6 +21375,36 @@
     "testFile": "crates/simbiguity-physics/src/balance.rs"
   },
   {
+    "description": "Returns the 19 standard international 10-20 scalp electrode sites on a sphere of given radius.",
+    "filePath": "crates/simbiguity-bioelectric/src/montage.rs",
+    "name": "montage_10_20",
+    "tags": [
+      "bioelectric",
+      "montage"
+    ],
+    "testFile": "crates/simbiguity-bioelectric/src/tests.rs"
+  },
+  {
+    "description": "Returns the 19 standard 10-20 scalp electrodes plus left/right ear reference sites A1 and A2.",
+    "filePath": "crates/simbiguity-bioelectric/src/montage.rs",
+    "name": "montage_10_20_with_ears",
+    "tags": [
+      "bioelectric",
+      "montage"
+    ],
+    "testFile": "crates/simbiguity-bioelectric/src/tests.rs"
+  },
+  {
+    "description": "Returns a 32-electrode upper head cap montage covering 0..110 deg from Cz.",
+    "filePath": "crates/simbiguity-bioelectric/src/montage.rs",
+    "name": "montage_32",
+    "tags": [
+      "bioelectric",
+      "montage"
+    ],
+    "testFile": "crates/simbiguity-bioelectric/src/tests.rs"
+  },
+  {
     "description": "The sun demo's moon readout lines: altitude, bearing, phase and lit share, moonlight or down, moonrise, moonset and night glow; empty when the readouts carry no moon.",
     "filePath": "site/demos/sun/readouts.js",
     "name": "moonText",
@@ -21732,6 +22294,16 @@
     "testFile": "crates/simbiguity-plants/src/lib.rs"
   },
   {
+    "description": "Orthonormalizes the rows of a lead-field matrix via two-pass Modified Gram-Schmidt.",
+    "filePath": "crates/simbiguity-bioelectric/src/leadfield.rs",
+    "name": "orthonormal_row_basis",
+    "tags": [
+      "bioelectric",
+      "inverse"
+    ],
+    "testFile": "crates/simbiguity-bioelectric/src/tests.rs"
+  },
+  {
     "description": "Turns an ease-in curve into its ease-out mirror by reflecting it in time and value.",
     "filePath": "crates/simbiguity-anim/src/easing.rs",
     "name": "out",
@@ -22021,6 +22593,16 @@
       "engine-status"
     ],
     "testFile": "site/status/report-view.test.js"
+  },
+  {
+    "description": "Parses and validates Bioelectric demo URL hash state for Head, Heart, and Silent views.",
+    "filePath": "site/demos/bioelectric/state.js",
+    "name": "parseHash",
+    "tags": [
+      "bioelectric",
+      "demo"
+    ],
+    "testFile": "site/demos/bioelectric/state.test.js"
   },
   {
     "description": "Parses state",
@@ -24766,6 +25348,16 @@
     "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
   },
   {
+    "description": "Maps pointer coordinates over the EEG topoplot canvas into dipole azimuth and depth controls.",
+    "filePath": "site/demos/bioelectric/controls.js",
+    "name": "pointerToDipoleControls",
+    "tags": [
+      "bioelectric",
+      "demo"
+    ],
+    "testFile": "site/demos/bioelectric/controls.test.js"
+  },
+  {
     "description": "Evaluates a polynomial in t by Horner's rule, one multiply and add per coefficient.",
     "filePath": "crates/simbiguity-sky/src/moon.rs",
     "name": "poly",
@@ -25055,6 +25647,16 @@
       "colour-science"
     ],
     "testFile": "crates/simbiguity-colour/src/difference.rs"
+  },
+  {
+    "description": "Computes integer powers of f64 by squaring in no_std for concentric-shell multipole recurrences.",
+    "filePath": "crates/simbiguity-bioelectric/src/sphere.rs",
+    "name": "pow_usize",
+    "tags": [
+      "bioelectric",
+      "eeg"
+    ],
+    "testFile": "crates/simbiguity-bioelectric/src/tests.rs"
   },
   {
     "description": "Veach's quadratic power heuristic weight for multiple importance sampling.",
@@ -25475,6 +26077,16 @@
     "testFile": "crates/simbiguity-fluids/src/poisson.rs"
   },
   {
+    "description": "Projects a 3D head-sphere coordinate onto the isometric glass globe canvas with depth.",
+    "filePath": "site/demos/bioelectric/silent-renderer.js",
+    "name": "projectGlobePoint",
+    "tags": [
+      "bioelectric",
+      "demo"
+    ],
+    "testFile": "site/demos/bioelectric/draw-utils.test.js"
+  },
+  {
     "description": "Scalar reference projection of an independent XPBD constraint batch used to verify SIMD bit-identity",
     "filePath": "crates/simbiguity-physics/src/xpbd.rs",
     "name": "project_batch_scalar",
@@ -25577,6 +26189,16 @@
       "simd"
     ],
     "testFile": "crates/simbiguity-physics/src/xpbd_packed.rs"
+  },
+  {
+    "description": "Projects a source vector into the null space orthogonal to an orthonormal row basis.",
+    "filePath": "crates/simbiguity-bioelectric/src/leadfield.rs",
+    "name": "project_orthogonal",
+    "tags": [
+      "bioelectric",
+      "inverse"
+    ],
+    "testFile": "crates/simbiguity-bioelectric/src/tests.rs"
   },
   {
     "description": "Projects run-length packed uniform contiguous XPBD cloth constraint spans over disjoint split position slices with F64x2 SIMD.",
@@ -26033,6 +26655,16 @@
       "mechanisms"
     ],
     "testFile": "crates/simbiguity-physics/src/mechanism_tests.rs"
+  },
+  {
+    "description": "Converts ECG electrical axis angles from radians to degrees.",
+    "filePath": "crates/simbiguity-bioelectric/src/heart.rs",
+    "name": "rad_to_deg",
+    "tags": [
+      "bioelectric",
+      "ecg"
+    ],
+    "testFile": "crates/simbiguity-bioelectric/src/tests.rs"
   },
   {
     "description": "One random path's estimate of radiance arriving along a ray, with next-event estimation and Russian roulette.",
@@ -27238,6 +27870,18 @@
     "testFile": "site/docs/viewer.test.js"
   },
   {
+    "description": "Rasterizes bilinearly interpolated diverging field pixels and iso-contours onto a topoplot canvas.",
+    "filePath": "site/demos/bioelectric/head-renderer.js",
+    "name": "renderFieldPixels",
+    "scenarios": [
+      "bioelectric-head-tangential-dipole-eeg-and-meg"
+    ],
+    "tags": [
+      "bioelectric",
+      "demo"
+    ]
+  },
+  {
     "description": "Shows which .sbmesh file the page is reading in the readouts panel.",
     "filePath": "site/demos/imported-model/readouts-panel.js",
     "name": "renderFileName",
@@ -27257,6 +27901,19 @@
     "testFile": "site/js/engines/engines.test.js"
   },
   {
+    "description": "Evaluates the Head view dipole through WASM and updates EEG/MEG topoplots, stats, and insight text.",
+    "filePath": "site/demos/bioelectric/demo.js",
+    "name": "renderHead",
+    "scenarios": [
+      "bioelectric-head-tangential-dipole-eeg-and-meg",
+      "bioelectric-head-radial-dipole-meg-blind"
+    ],
+    "tags": [
+      "bioelectric",
+      "demo"
+    ]
+  },
+  {
     "description": "The build identity line and headline numbers at the top of the status page.",
     "filePath": "site/status/header.js",
     "name": "renderHeader",
@@ -27267,6 +27924,19 @@
     ],
     "tags": [
       "engine-status"
+    ]
+  },
+  {
+    "description": "Evaluates the Heart view cardiac dipole through WASM and updates Einthoven's triangle, ECG strip, stats, and banner.",
+    "filePath": "site/demos/bioelectric/demo.js",
+    "name": "renderHeart",
+    "scenarios": [
+      "bioelectric-heart-arm-swap-inverts-lead-i",
+      "bioelectric-heart-mislabelled-ecg-caught-by-einthoven"
+    ],
+    "tags": [
+      "bioelectric",
+      "demo"
     ]
   },
   {
@@ -27438,6 +28108,18 @@
     ],
     "tags": [
       "engine-status"
+    ]
+  },
+  {
+    "description": "Evaluates the Silent Source null-space demo through WASM and updates both glass globes, comparison chart, and stats.",
+    "filePath": "site/demos/bioelectric/demo.js",
+    "name": "renderSilent",
+    "scenarios": [
+      "bioelectric-silent-source-helmholtz-non-uniqueness"
+    ],
+    "tags": [
+      "bioelectric",
+      "demo"
     ]
   },
   {
@@ -30946,6 +31628,26 @@
     "testFile": "crates/simbiguity-colour/src/photometry.rs"
   },
   {
+    "description": "Computes external 3D MEG magnetic field B(r) outside a spherical conductor via Sarvas (1987) eq. 25.",
+    "filePath": "crates/simbiguity-bioelectric/src/meg.rs",
+    "name": "sarvas_field",
+    "tags": [
+      "bioelectric",
+      "meg"
+    ],
+    "testFile": "crates/simbiguity-bioelectric/src/tests.rs"
+  },
+  {
+    "description": "Computes radial magnetometer component B_r(r) of the Sarvas external magnetic field.",
+    "filePath": "crates/simbiguity-bioelectric/src/meg.rs",
+    "name": "sarvas_radial_field",
+    "tags": [
+      "bioelectric",
+      "meg"
+    ],
+    "testFile": "crates/simbiguity-bioelectric/src/tests.rs"
+  },
+  {
     "description": "How much colour survives at a colour's luminance: the mesopic cone weight, 1 in daylight and 0 by starlight.",
     "filePath": "crates/simbiguity-render/src/vision.rs",
     "name": "saturation",
@@ -31382,6 +32084,16 @@
     "testFile": "crates/simbiguity-plants/src/lib.rs"
   },
   {
+    "description": "Serializes active Bioelectric demo view state into a compact URL hash string.",
+    "filePath": "site/demos/bioelectric/state.js",
+    "name": "serializeHash",
+    "tags": [
+      "bioelectric",
+      "demo"
+    ],
+    "testFile": "site/demos/bioelectric/state.test.js"
+  },
+  {
     "description": "Writes the first few resonances rounded to whole hertz as a series, or a dash.",
     "filePath": "site/demos/waves/format.js",
     "name": "series",
@@ -31389,6 +32101,20 @@
       "waves"
     ],
     "testFile": "site/demos/waves/format.test.js"
+  },
+  {
+    "description": "Updates ARIA tab states and toggles Head, Heart, and Silent view panels.",
+    "filePath": "site/demos/bioelectric/controls.js",
+    "name": "setActiveTab",
+    "scenarios": [
+      "bioelectric-head-tangential-dipole-eeg-and-meg",
+      "bioelectric-heart-arm-swap-inverts-lead-i",
+      "bioelectric-silent-source-helmholtz-non-uniqueness"
+    ],
+    "tags": [
+      "bioelectric",
+      "demo"
+    ]
   },
   {
     "description": "Applies blend mode 0 off, 1 alpha or 2 additive.",
@@ -33283,6 +34009,26 @@
     "testFile": "crates/simbiguity-render/src/brdf.rs"
   },
   {
+    "description": "Projects a 3D scalp electrode position onto the 2D normalized topoplot disk.",
+    "filePath": "crates/simbiguity-bioelectric-wasm/src/lib.rs",
+    "name": "sphere_to_disk",
+    "tags": [
+      "bioelectric",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/bioelectric.test.js"
+  },
+  {
+    "description": "Converts polar and azimuth degrees on a head sphere into a 3D Vec3 coordinate.",
+    "filePath": "crates/simbiguity-bioelectric/src/montage.rs",
+    "name": "spherical_point",
+    "tags": [
+      "bioelectric",
+      "montage"
+    ],
+    "testFile": "crates/simbiguity-bioelectric/src/tests.rs"
+  },
+  {
     "description": "Spreads every particle's bump onto a lattice of samples, mirroring particles near a wall so the water does not look thinner there.",
     "filePath": "crates/simbiguity-fluids/src/surface.rs",
     "name": "splat",
@@ -34627,6 +35373,16 @@
     "testFile": "site/demos/colour/components/components.test.js"
   },
   {
+    "description": "Returns wired limb electrode labels and swapped vertex keys for Einthoven's triangle.",
+    "filePath": "site/demos/bioelectric/heart-renderer.js",
+    "name": "swapLabels",
+    "tags": [
+      "bioelectric",
+      "demo"
+    ],
+    "testFile": "site/demos/bioelectric/draw-utils.test.js"
+  },
+  {
     "description": "A swatch of `hex` named `label`, with `detail` underneath. */",
     "filePath": "site/demos/colour/components/swatch.js",
     "name": "swatch",
@@ -34915,6 +35671,20 @@
       "snow"
     ],
     "testFile": "site/demos/winter/controls.test.js"
+  },
+  {
+    "description": "Synchronizes all Bioelectric demo sliders, dropdowns, checkboxes, and readout spans from state.",
+    "filePath": "site/demos/bioelectric/controls.js",
+    "name": "syncControlsFromState",
+    "scenarios": [
+      "bioelectric-head-tangential-dipole-eeg-and-meg",
+      "bioelectric-heart-arm-swap-inverts-lead-i",
+      "bioelectric-silent-source-helmholtz-non-uniqueness"
+    ],
+    "tags": [
+      "bioelectric",
+      "demo"
+    ]
   },
   {
     "description": "Syncs erosion preset buttons, years counter, and Erode button label.",
@@ -36463,6 +37233,20 @@
     "testFile": "crates/simbiguity-render/src/pipeline.rs"
   },
   {
+    "description": "Synchronizes controls, updates URL hash, and renders the active Bioelectric demo view.",
+    "filePath": "site/demos/bioelectric/demo.js",
+    "name": "update",
+    "scenarios": [
+      "bioelectric-head-tangential-dipole-eeg-and-meg",
+      "bioelectric-heart-arm-swap-inverts-lead-i",
+      "bioelectric-silent-source-helmholtz-non-uniqueness"
+    ],
+    "tags": [
+      "bioelectric",
+      "demo"
+    ]
+  },
+  {
     "description": "Applies a control patch for sky, rings, camera view, or base world switch, syncing the hash and redrawing.",
     "filePath": "site/demos/landscape/controller.js",
     "name": "updateBaseState",
@@ -36820,6 +37604,25 @@
     "testFile": "crates/simbiguity-fluids/src/flip/extrapolate.rs"
   },
   {
+    "description": "Validates that a tissue conductivity value in S/m is finite and strictly positive.",
+    "filePath": "crates/simbiguity-bioelectric/src/dipole.rs",
+    "name": "validate_conductivity",
+    "tags": [
+      "bioelectric"
+    ],
+    "testFile": "crates/simbiguity-bioelectric/src/tests.rs"
+  },
+  {
+    "description": "Validates that a montage sphere radius is finite and strictly positive.",
+    "filePath": "crates/simbiguity-bioelectric/src/montage.rs",
+    "name": "validate_radius",
+    "tags": [
+      "bioelectric",
+      "montage"
+    ],
+    "testFile": "crates/simbiguity-bioelectric/src/tests.rs"
+  },
+  {
     "description": "Accepts only a finite, non-negative amount of simulated time to advance a chemistry scene.",
     "filePath": "crates/simbiguity-chemistry-wasm/src/view.rs",
     "name": "validate_seconds",
@@ -36876,6 +37679,16 @@
       "pbr-lighting"
     ],
     "testFile": "site/js/command-decode.test.js"
+  },
+  {
+    "description": "Computes Euclidean L2 norm of an f64 slice in lead-field null-space construction.",
+    "filePath": "crates/simbiguity-bioelectric/src/leadfield.rs",
+    "name": "vec_norm",
+    "tags": [
+      "bioelectric",
+      "inverse"
+    ],
+    "testFile": "crates/simbiguity-bioelectric/src/tests.rs"
   },
   {
     "description": "Final Velocity Verlet step computing v(t+dt) from v_half and F(t+dt)",
@@ -38172,6 +38985,56 @@
     "testFile": "crates/simbiguity-render-wasm/src/shadows_scene.rs"
   },
   {
+    "description": "Wires tab buttons, per-view control handlers, and URL hashchange listeners for the Bioelectric demo.",
+    "filePath": "site/demos/bioelectric/controls.js",
+    "name": "wireControls",
+    "scenarios": [
+      "bioelectric-head-tangential-dipole-eeg-and-meg",
+      "bioelectric-heart-arm-swap-inverts-lead-i",
+      "bioelectric-silent-source-helmholtz-non-uniqueness"
+    ],
+    "tags": [
+      "bioelectric",
+      "demo"
+    ]
+  },
+  {
+    "description": "Attaches slider, preset, and interactive scalp-map pointer-drag listeners for the Head view.",
+    "filePath": "site/demos/bioelectric/controls.js",
+    "name": "wireHeadControls",
+    "scenarios": [
+      "bioelectric-head-tangential-dipole-eeg-and-meg"
+    ],
+    "tags": [
+      "bioelectric",
+      "demo"
+    ]
+  },
+  {
+    "description": "Attaches electrical axis, limb-swap, mislabel checkbox, and axis preset listeners for the Heart view.",
+    "filePath": "site/demos/bioelectric/controls.js",
+    "name": "wireHeartControls",
+    "scenarios": [
+      "bioelectric-heart-arm-swap-inverts-lead-i"
+    ],
+    "tags": [
+      "bioelectric",
+      "demo"
+    ]
+  },
+  {
+    "description": "Attaches silent-source amplitude, cortical site selector, and preset listeners for the Silent view.",
+    "filePath": "site/demos/bioelectric/controls.js",
+    "name": "wireSilentControls",
+    "scenarios": [
+      "bioelectric-silent-source-helmholtz-non-uniqueness"
+    ],
+    "tags": [
+      "bioelectric",
+      "demo"
+    ]
+  },
+  {
     "description": "Builds the polished copper PBR material used for connecting wires on the circuit board.",
     "filePath": "crates/simbiguity-circuits-view/src/board.rs",
     "name": "wire_copper",
@@ -38958,6 +39821,16 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-render/src/clouds.rs"
+  },
+  {
+    "description": "Binds evalHead, evalHeart, and evalSilent methods onto a loaded bioelectric Bridge instance.",
+    "filePath": "site/js/engines/bioelectric.js",
+    "name": "wrapBridge",
+    "tags": [
+      "bioelectric",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/bioelectric.test.js"
   },
   {
     "description": "Folds an angle in degrees into the range minus 180 to 180.",

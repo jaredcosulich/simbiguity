@@ -1,0 +1,81 @@
+# What simbiguity-bioelectric can do, which demo shows it, and which tests prove
+# it. Read by `cargo run -p xtask -- site-report` for the engine status page.
+
+[[capability]]
+name = "Current dipole potentials in infinite and spherical conductors (EEG)"
+description = "A 10 nA·m current dipole in 0.33 S/m tissue produces 0.4921 µV at 7 cm along its axis; enclosing it in a homogeneous sphere multiplies a central dipole's surface potential by exactly 3, and concentric brain/CSF/skull/scalp shells blur and attenuate the scalp topography."
+demo = "demos/bioelectric/#view=head&angle=90"
+model = "Quasi-static volume conduction (∇·(σ∇V) = ∇·J_p): infinite-medium point dipole V = p·r̂/(4πσr²), Brody/Yao closed-form homogeneous sphere, and Legendre multipole series with exact radial transfer across concentric isotropic shells."
+assumptions = [
+    "Quasi-static regime: capacitive, inductive, and wave-propagation effects are negligible at EEG frequencies (< 1 kHz).",
+    "Piecewise homogeneous, isotropic spherical conductors (brain 0.33 S/m, CSF 1.79 S/m, skull 0.0042 S/m, scalp 0.33 S/m).",
+    "Point current dipoles inside the innermost conducting compartment.",
+]
+valid_range = "Any dipole strictly inside the inner shell (r_0 < r_1) and electrodes on the outer scalp surface."
+references = [
+    { title = "Malmivuo & Plonsey, Bioelectromagnetism (Oxford, 1995), ch. 7–8", url = "https://www.bem.fi/book/" },
+]
+proves = [
+    "tests::dipole_in_infinite_medium",
+    "tests::central_dipole_surface_is_three_times_infinite",
+    "tests::equal_shells_match_one_sphere",
+    "tests::four_shell_skull_attenuates_scalp_potential",
+]
+
+[[capability]]
+name = "MEG magnetic fields by the Sarvas formula"
+description = "Outside any spherically symmetric head, a tangential cortical dipole produces a clean dipolar magnetic field pattern independent of skull conductivity, while a radial dipole or a dipole at the centre produces identically zero magnetic field."
+demo = "demos/bioelectric/#view=head&angle=0"
+model = "Sarvas (1987) eq. 25 closed-form external magnetic field B(r) = (μ_0 / 4π F²)[F(p×r_0) − ((p×r_0)·r)∇F] outside a spherically symmetric conductor."
+assumptions = [
+    "Quasi-static magnetostatics outside a spherically symmetric piecewise-homogeneous conductor.",
+    "Point current dipole strictly inside the conducting sphere; magnetometers on or outside the sphere.",
+]
+valid_range = "Any dipole with |r_0| < R and any magnetometer with |r| >= R."
+references = [
+    { title = "Sarvas, Basic mathematical and electromagnetic concepts of the biomagnetic inverse problem, Phys. Med. Biol. 32(1):11–22 (1987)", url = "https://doi.org/10.1088/0031-9155/32/1/004" },
+]
+proves = [
+    "tests::radial_dipole_is_invisible_to_meg",
+    "tests::central_dipole_is_invisible_to_meg",
+]
+
+[[capability]]
+name = "Heart dipole, Einthoven's triangle, ECG limb leads and lead swaps"
+description = "A rotating cardiac dipole in a conducting torso yields limb leads I, II and III plus augmented leads aVR, aVL and aVF obeying Einthoven's law (I + III − II = 0) at every axis; swapping the left and right arm electrodes inverts Lead I by exactly −1."
+demo = "demos/bioelectric/#view=heart&axis=60&swap=ra-la"
+model = "Single equivalent cardiac current dipole in a homogeneous spherical torso (σ = 0.22 S/m) sampled at the equilateral vertices of Einthoven's triangle (RA, LA, LL), with first-class electrode swap operations."
+assumptions = [
+    "Single point cardiac dipole representing aggregate ventricular/atrial depolarisation.",
+    "Homogeneous isotropic torso neglecting lung inhomogeneity and torso shape eccentricity.",
+    "Quasi-static volume conduction.",
+]
+valid_range = "Any frontal-plane heart electrical axis and any electrode permutation."
+references = [
+    { title = "Einthoven's triangle (Wikipedia)", url = "https://en.wikipedia.org/wiki/Einthoven%27s_triangle" },
+    { title = "Malmivuo & Plonsey, Bioelectromagnetism (Oxford, 1995), ch. 15–16", url = "https://www.bem.fi/book/" },
+]
+proves = [
+    "tests::einthoven_law",
+    "tests::arm_swap_inverts_lead_one",
+    "tests::mislabeled_ecg_breaks_einthoven_law_and_pqrst_cycle_holds",
+]
+
+[[capability]]
+name = "Lead field, inverse localisation, and Helmholtz silent null-space sources"
+description = "Builds referenced EEG and MEG lead-field matrices, localises shallow tangential dipoles within 10 mm by minimum-norm estimation, and explicitly constructs unit-norm silent sources whose sensor readings vanish below 10⁻⁹ so learners can see Helmholtz's non-uniqueness directly."
+demo = "demos/bioelectric/#view=silent&silentAmp=1"
+model = "Linear lead-field operator v = Lq with explicit EEG reference (single, linked ears, or common average), Tikhonov (weighted) minimum-norm inverse q̂ = WLᵀ(LWLᵀ + λI)⁻¹v, and two-pass Modified Gram–Schmidt projection into ker(L)."
+assumptions = [
+    "Linear superposition of discrete candidate point dipoles inside a spherical head.",
+    "Regularized minimum-norm prior selects the smallest (or depth-weighted) source energy consistent with the data.",
+]
+valid_range = "Any underdetermined source grid (3k > m) for null-space construction; positive finite regularization λ for inversion."
+references = [
+    { title = "Helmholtz (1853) on the bioelectric inverse problem, via Malmivuo & Plonsey, Bioelectromagnetism, ch. 7", url = "https://www.bem.fi/book/" },
+]
+proves = [
+    "tests::null_space_source_is_silent",
+    "tests::min_norm_finds_a_shallow_source",
+    "tests::eeg_references_and_weighted_mne_and_meg_leadfield",
+]

@@ -74,6 +74,12 @@ pub use simbiguity_sky as sky;
 #[cfg(feature = "optics")]
 pub use simbiguity_optics as optics;
 
+/// Bioelectric fields: EEG scalp potentials, MEG magnetic fields (Sarvas),
+/// ECG limb leads (Einthoven), and the non-unique inverse problem
+/// (`simbiguity-bioelectric`).
+#[cfg(feature = "bioelectric")]
+pub use simbiguity_bioelectric as bioelectric;
+
 /// The puzzle engine: levels, goals checked against any simulation, and
 /// undo/redo built on snapshots (`simbiguity-puzzle`).
 #[cfg(feature = "puzzle")]
@@ -217,6 +223,11 @@ pub mod prelude {
 
     #[cfg(feature = "audio")]
     pub use simbiguity_audio::AudioError;
+    #[cfg(feature = "bioelectric")]
+    pub use simbiguity_bioelectric::{
+        BioelectricError, ConcentricSpheres, CurrentDipole, EcgLeads, HomogeneousSphere, LeadField,
+        LeadSwap, Reference, Shell, Torso, VolumeConductor,
+    };
     #[cfg(feature = "circuits")]
     pub use simbiguity_circuits::{Circuit, CircuitError, CircuitInput, CircuitSim};
     #[cfg(feature = "flocks")]

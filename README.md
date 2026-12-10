@@ -277,7 +277,7 @@ codeyam-editor start
 ```
 <!-- codeyam:run-and-edit:end -->
 
-<!-- codeyam:scenario-gallery:start d=a063399a82f8 -->
+<!-- codeyam:scenario-gallery:start d=1ea11a0dc79b -->
 ## Scenario gallery
 
 States captured as runnable scenarios with codeyam-editor:
@@ -318,15 +318,15 @@ Ball pit settled.
 
 What happens when a page's physics.js and its .wasm come from different releases: the version check refuses to start, the canvas and readouts are hidden, and the message names both versions and says to download both files from the same release.
 
+### Breakage - Drop Bench Glass Porcelain and Brass
+
+<img src=".codeyam/scenarios/screenshots/breakage-drop-bench-glass-porcelain-and-brass--desktop.png" alt="Breakage - Drop Bench Glass Porcelain and Brass" width="280">
+
+Side-by-side 1.20 m drop onto granite stone: the glass tumbler and porcelain cup shatter into Voronoi shards while the ductile brass cup bounces intact with 1 piece.
+
 ### Browser API Docs - Conventions
 
 <img src=".codeyam/scenarios/screenshots/browser-api-docs-conventions--desktop.png" alt="Browser API Docs - Conventions" width="280">
 
 The published browser API guide, rendered from browser-api.md: the export naming pattern, version checks, status codes and memory conventions, and a table of every engine's exports.
-
-### Camera - Day Exposed for the Room
-
-<img src=".codeyam/scenarios/screenshots/camera-day-exposed-for-the-room--desktop.png" alt="Camera - Day Exposed for the Room" width="280">
-
-Sunlight through the window with the camera still set for the room: the window and the sunlit patch blow out to white, as any honest camera would.
 <!-- codeyam:scenario-gallery:end -->

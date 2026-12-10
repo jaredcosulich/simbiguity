@@ -43,6 +43,13 @@ update.
 
 ## [Unreleased]
 
+## [0.2.0]
+
+Physical realism, outdoor worlds, procedural props and the flagship period
+room (#5). Breaking: static and kinetic friction change sliding results, and
+new public fields break struct literals; see **Breaking** below for what to
+change.
+
 ### Breaking
 
 - **GPU instanced grass layer (`simbiguity-render`).** `simbiguity_render::Scene` gains `grass: Option<GrassLayer>` (default `None` on `Scene::new()`), `Program` gains `Grass = 24`, `Uniform` gains `GrassBounds` (59) and `GrassParams` (60) (`Uniform::COUNT = 61`), and `Command` gains `UploadGrass { width, height, texels }` (opcode 32).

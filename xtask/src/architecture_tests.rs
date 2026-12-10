@@ -55,6 +55,7 @@ mod tests {
         ("simbiguity-fluids", Layer::Engine),
         ("simbiguity-chemistry", Layer::Engine),
         ("simbiguity-ciphers", Layer::Engine),
+        ("simbiguity-hemodynamics", Layer::Engine),
         ("simbiguity-moisture", Layer::Engine),
         ("simbiguity-flocks", Layer::Engine),
         ("simbiguity-terrain", Layer::Engine),

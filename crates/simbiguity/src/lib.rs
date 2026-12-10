@@ -143,6 +143,12 @@ pub use simbiguity_fluids as fluids;
 #[cfg(feature = "ciphers")]
 pub use simbiguity_ciphers as ciphers;
 
+/// The hemodynamics engine: the canonical fMRI hemodynamic response function,
+/// the four-state Balloon–Windkessel model and Otto Frank's arterial
+/// windkessel (`simbiguity-hemodynamics`).
+#[cfg(feature = "hemodynamics")]
+pub use simbiguity_hemodynamics as hemodynamics;
+
 /// The chemistry engine: reaction rates by half-life, Arrhenius and light
 /// dose, for ink that browns, paper that scorches and paint that fades
 /// (`simbiguity-chemistry`).
@@ -234,6 +240,11 @@ pub mod prelude {
     pub use simbiguity_flocks::{
         Boid, Bounds, Flock, FlockError, FlockInput, Obstacle, Predator, Species, SpeciesKind,
         VicsekInput, VicsekSim,
+    };
+    #[cfg(feature = "hemodynamics")]
+    pub use simbiguity_hemodynamics::{
+        Balloon, BalloonInput, BalloonParams, BalloonState, CardiacWave, HemodynamicsError, Hrf,
+        Windkessel, WindkesselInput, WindkesselParams, WindkesselState,
     };
     #[cfg(feature = "life")]
     pub use simbiguity_life::{

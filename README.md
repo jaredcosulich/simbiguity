@@ -226,6 +226,14 @@ double as the reference for how your own project can embed the engines.
   ([`crates/simbiguity-physics/src/granular.rs`](crates/simbiguity-physics/src/granular.rs),
   [`ground_field.rs`](crates/simbiguity-physics/src/ground_field.rs);
   bridge: [`crates/simbiguity-physics-wasm`](crates/simbiguity-physics-wasm)).
+- [Hemodynamics: delayed blood flow & arterial pulse](site/demos/hemodynamics/) — click a
+  neural timeline to watch the SPM canonical double-gamma HRF peak near 5 s and dip near
+  15.5 s, compare two events 1 s apart (blurred into one bump) against 10 s apart (two
+  peaks), inspect the nonlinear four-state Balloon–Windkessel compartments (Grubb's law
+  `v = f^0.32` and Angelo Mosso's head-tipping blood volume in millilitres), and stiffen
+  Otto Frank's arterial Windkessel to watch pulse pressure double at unchanged MAP
+  ([`crates/simbiguity-hemodynamics`](crates/simbiguity-hemodynamics);
+  bridge: [`crates/simbiguity-hemodynamics-wasm`](crates/simbiguity-hemodynamics-wasm)).
 
 To run them locally you need the `wasm32-unknown-unknown` target
 (`rustup target add wasm32-unknown-unknown`) and Python 3 for a static server:

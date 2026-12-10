@@ -45,6 +45,8 @@ mod tests {
         "simbiguity_life_wasm.simd.wasm",
         "simbiguity_bioelectric_wasm.wasm",
         "simbiguity_bioelectric_wasm.simd.wasm",
+        "simbiguity_hemodynamics_wasm.wasm",
+        "simbiguity_hemodynamics_wasm.simd.wasm",
     ];
 
     fn repo_root() -> PathBuf {

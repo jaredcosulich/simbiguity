@@ -406,3 +406,10 @@ kelvin, or `0` for CIE daylight (D65).
 |---|---|
 | status | `bioelectric_abi_version`, `bioelectric_last_error_len`, `bioelectric_last_error_ptr`, `bioelectric_out_len`, `bioelectric_out_ptr` |
 | simulation | `bioelectric_head_eval`, `bioelectric_heart_eval`, `bioelectric_silent_eval` |
+
+### hemodynamics: `simbiguity_hemodynamics_wasm.wasm`, `engines/hemodynamics.js`
+
+| Group | Exports |
+|---|---|
+| status | `hemodynamics_abi_version`, `hemodynamics_alloc_f64`, `hemodynamics_free_f64`, `hemodynamics_last_error_len`, `hemodynamics_last_error_ptr`, `hemodynamics_metrics_ptr`, `hemodynamics_out_len`, `hemodynamics_out_ptr` |
+| simulation | `hemodynamics_balloon_simulate`, `hemodynamics_hrf_convolve_block`, `hemodynamics_hrf_convolve_events`, `hemodynamics_hrf_deconvolve`, `hemodynamics_hrf_eval`, `hemodynamics_windkessel_simulate` |

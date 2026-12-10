@@ -606,6 +606,22 @@
     ]
   },
   {
+    "description": "Interactive hemodynamics demo page showing canonical HRF delay, two-event temporal blurring, nonlinear Balloon-Windkessel compartments with Mosso's balance, and arterial Windkessel pulse pressure.",
+    "filePath": "site/demos/hemodynamics/index.html",
+    "name": "HemodynamicsPage",
+    "scenarios": [
+      "hemodynamics-brief-thought",
+      "hemodynamics-two-events-1s-apart",
+      "hemodynamics-two-events-10s-apart",
+      "hemodynamics-sustained-block",
+      "hemodynamics-stiff-vs-compliant-artery"
+    ],
+    "tags": [
+      "hemodynamics",
+      "demo"
+    ]
+  },
+  {
     "description": "The Models from Blender demo page: a Blender-style model imported offline from .glb into .sbmesh, lit with PBR materials, with readouts, a model picker and the importer log; a damaged file shows a readable error card.",
     "filePath": "site/demos/imported-model/index.html",
     "name": "ImportedModelPage",
@@ -3809,6 +3825,20 @@
     "testFile": "site/demos/landscape/erosion.test.js"
   },
   {
+    "description": "Binds preset tabs, timeline click handler, arterial sliders, deconvolution checkbox and hashchange listeners.",
+    "filePath": "site/demos/hemodynamics/demo.js",
+    "name": "bindEvents",
+    "scenarios": [
+      "hemodynamics-brief-thought",
+      "hemodynamics-two-events-1s-apart",
+      "hemodynamics-stiff-vs-compliant-artery"
+    ],
+    "tags": [
+      "hemodynamics",
+      "demo"
+    ]
+  },
+  {
     "description": "Wires preset, mode, seed, curtain-breeze toggle and reset controls.",
     "filePath": "site/demos/flagship-room/controls.js",
     "name": "bindFlagshipControls",
@@ -4687,6 +4717,16 @@
     }
   },
   {
+    "description": "Builds the continuous-time neural drive array u(t) for the Balloon-Windkessel ODE from demo state.",
+    "filePath": "site/demos/hemodynamics/state.js",
+    "name": "buildNeuralDrive",
+    "tags": [
+      "hemodynamics",
+      "demo"
+    ],
+    "testFile": "site/demos/hemodynamics/state.test.js"
+  },
+  {
     "description": "Maps `(view, resolution, solver)` to the WASM bridge factory options. @param {string} view @param {string} resolution @param {string} solver",
     "filePath": "site/demos/fluids/state.js",
     "name": "buildOptionsFor",
@@ -4739,6 +4779,15 @@
       "soft-bodies"
     ],
     "testFile": "crates/simbiguity-physics-view/src/softbody.rs"
+  },
+  {
+    "description": "Rasterises sustained neural boxcar blocks onto a uniform time grid.",
+    "filePath": "crates/simbiguity-hemodynamics/src/hrf.rs",
+    "name": "build_block_design",
+    "tags": [
+      "hemodynamics"
+    ],
+    "testFile": "crates/simbiguity-hemodynamics/src/tests.rs"
   },
   {
     "description": "Converts skeleton growth nodes into topologically ordered tapered BranchSegments sized by Leonardo's pipe model.",
@@ -4859,6 +4908,15 @@
       "room"
     ],
     "testFile": "crates/simbiguity-props/src/room/mod.rs"
+  },
+  {
+    "description": "Rasterises discrete neural events onto a uniform time grid preserving each event's integrated area.",
+    "filePath": "crates/simbiguity-hemodynamics/src/hrf.rs",
+    "name": "build_event_train",
+    "tags": [
+      "hemodynamics"
+    ],
+    "testFile": "crates/simbiguity-hemodynamics/src/tests.rs"
   },
   {
     "description": "Generates stratified GGX half-vector importance samples, directional albedo, Fresnel moment and tangent spread for LTC fitting.",
@@ -6186,6 +6244,15 @@
     "testFile": "crates/simbiguity-sky/src/night.rs"
   },
   {
+    "description": "Validates that a non-negative hemodynamics parameter (onset, impedance, regulariser) is finite and >= 0.",
+    "filePath": "crates/simbiguity-hemodynamics/src/error.rs",
+    "name": "check_non_negative",
+    "tags": [
+      "hemodynamics"
+    ],
+    "testFile": "crates/simbiguity-hemodynamics/src/tests.rs"
+  },
+  {
     "description": "Evaluates Hertzian ring tensile stress against a body's Griffith-Irwin Weibull fracture strength for one impact.",
     "filePath": "crates/simbiguity-physics/src/fracture.rs",
     "name": "check_one_body",
@@ -6226,6 +6293,42 @@
       "snow"
     ],
     "testFile": "crates/simbiguity-snow/src/tests.rs"
+  },
+  {
+    "description": "Validates that a positive hemodynamics physical parameter is finite and > 0.",
+    "filePath": "crates/simbiguity-hemodynamics/src/error.rs",
+    "name": "check_positive_param",
+    "tags": [
+      "hemodynamics"
+    ],
+    "testFile": "crates/simbiguity-hemodynamics/src/tests.rs"
+  },
+  {
+    "description": "Validates that a simulation or sampling time step dt is finite and strictly positive.",
+    "filePath": "crates/simbiguity-hemodynamics/src/error.rs",
+    "name": "check_positive_step",
+    "tags": [
+      "hemodynamics"
+    ],
+    "testFile": "crates/simbiguity-hemodynamics/src/tests.rs"
+  },
+  {
+    "description": "Validates that a hemodynamics time constant is finite and strictly positive.",
+    "filePath": "crates/simbiguity-hemodynamics/src/error.rs",
+    "name": "check_positive_tc",
+    "tags": [
+      "hemodynamics"
+    ],
+    "testFile": "crates/simbiguity-hemodynamics/src/tests.rs"
+  },
+  {
+    "description": "Validates that a resting blood volume in millilitres is finite and strictly positive.",
+    "filePath": "crates/simbiguity-hemodynamics/src/error.rs",
+    "name": "check_positive_volume",
+    "tags": [
+      "hemodynamics"
+    ],
+    "testFile": "crates/simbiguity-hemodynamics/src/tests.rs"
   },
   {
     "description": "Validates that a snow parameter is finite and lies within closed bounds [lo, hi].",
@@ -7851,6 +7954,16 @@
     "testFile": "site/demos/fluids/components/components.test.js"
   },
   {
+    "description": "Clamps a numeric parameter into [lo, hi] for hemodynamics URL hash validation and event snapping.",
+    "filePath": "site/demos/hemodynamics/state.js",
+    "name": "clamp",
+    "tags": [
+      "hemodynamics",
+      "demo"
+    ],
+    "testFile": "site/demos/hemodynamics/state.test.js"
+  },
+  {
     "description": "Clamps a number between a low and a high bound, used to keep the hole and screen inside the sliders' ranges.",
     "filePath": "site/demos/obscura/state.js",
     "name": "clamp",
@@ -9115,6 +9228,15 @@
     "testFile": "crates/simbiguity-physics/src/contacts_tests.rs"
   },
   {
+    "description": "Causal linear convolution of a neural stimulus trace with an HRF kernel scaled by dt_s.",
+    "filePath": "crates/simbiguity-hemodynamics/src/hrf.rs",
+    "name": "convolve",
+    "tags": [
+      "hemodynamics"
+    ],
+    "testFile": "crates/simbiguity-hemodynamics/src/tests.rs"
+  },
+  {
     "description": "Applies separable horizontal and vertical 1D convolution with clamped borders.",
     "filePath": "xtask/src/realism.rs",
     "name": "convolve_separable",
@@ -10031,6 +10153,15 @@
     "testFile": "crates/simbiguity-colour/src/cie.rs"
   },
   {
+    "description": "Tikhonov ridge-regularised least-squares deconvolution solving (H^T H + lambda I) u = H^T y via LU factorisation.",
+    "filePath": "crates/simbiguity-hemodynamics/src/hrf.rs",
+    "name": "deconvolve",
+    "tags": [
+      "hemodynamics"
+    ],
+    "testFile": "crates/simbiguity-hemodynamics/src/tests.rs"
+  },
+  {
     "description": "Drops tube path points within a nanometre of the previous one so no segment has zero length.",
     "filePath": "crates/simbiguity-geometry/src/shapes.rs",
     "name": "dedup_path",
@@ -10092,6 +10223,16 @@
     "filePath": "site/demos/life/state.js",
     "name": "defaultSceneState",
     "testFile": "site/demos/life/state.test.js"
+  },
+  {
+    "description": "Creates a fresh validated hemodynamics demo state object from a named preset.",
+    "filePath": "site/demos/hemodynamics/state.js",
+    "name": "defaultState",
+    "tags": [
+      "hemodynamics",
+      "demo"
+    ],
+    "testFile": "site/demos/hemodynamics/state.test.js"
   },
   {
     "description": "The opening three-quarter orbit camera of the 3D circuit.",
@@ -10684,6 +10825,19 @@
     ]
   },
   {
+    "description": "Plots the Balloon-Windkessel normalised flow f(t), venous volume v(t) and deoxyhaemoglobin q(t) curves.",
+    "filePath": "site/demos/hemodynamics/charts.js",
+    "name": "drawBalloonChart",
+    "scenarios": [
+      "hemodynamics-brief-thought",
+      "hemodynamics-sustained-block"
+    ],
+    "tags": [
+      "hemodynamics",
+      "demo"
+    ]
+  },
+  {
     "description": "Copies the chart the thermal bridge builds for the plot's size onto the WebGL2 canvas and its label layer.",
     "filePath": "site/js/chart-canvas.js",
     "name": "drawChart",
@@ -10842,6 +10996,63 @@
     "testFile": "site/demos/camera/unsupported.test.js"
   },
   {
+    "description": "Annotates the canonical HRF peak lag and post-stimulus undershoot markers on the timeline chart.",
+    "filePath": "site/demos/hemodynamics/timeline-chart.js",
+    "name": "drawPeakAnnotations",
+    "scenarios": [
+      "hemodynamics-brief-thought",
+      "hemodynamics-sustained-block"
+    ],
+    "tags": [
+      "hemodynamics",
+      "demo"
+    ]
+  },
+  {
+    "description": "Strokes a smooth solid or dashed polyline on a 2D canvas context.",
+    "filePath": "site/demos/hemodynamics/charts.js",
+    "name": "drawPolyline",
+    "scenarios": [
+      "hemodynamics-brief-thought",
+      "hemodynamics-two-events-1s-apart",
+      "hemodynamics-two-events-10s-apart",
+      "hemodynamics-sustained-block",
+      "hemodynamics-stiff-vs-compliant-artery"
+    ],
+    "tags": [
+      "hemodynamics",
+      "demo"
+    ]
+  },
+  {
+    "description": "Plots the three-element arterial Windkessel pressure waveform alongside the compliant-artery reference.",
+    "filePath": "site/demos/hemodynamics/charts.js",
+    "name": "drawPulseChart",
+    "scenarios": [
+      "hemodynamics-brief-thought",
+      "hemodynamics-stiff-vs-compliant-artery"
+    ],
+    "tags": [
+      "hemodynamics",
+      "demo"
+    ]
+  },
+  {
+    "description": "Scales y-axes and renders the shaded canonical HRF, Balloon BOLD and optional deconvolved neural curves.",
+    "filePath": "site/demos/hemodynamics/timeline-chart.js",
+    "name": "drawResponseCurves",
+    "scenarios": [
+      "hemodynamics-brief-thought",
+      "hemodynamics-two-events-1s-apart",
+      "hemodynamics-two-events-10s-apart",
+      "hemodynamics-sustained-block"
+    ],
+    "tags": [
+      "hemodynamics",
+      "demo"
+    ]
+  },
+  {
     "description": "Renders the 32-electrode overlay plot comparing Arrangement A and Arrangement B scalp voltages.",
     "filePath": "site/demos/bioelectric/silent-renderer.js",
     "name": "drawSensorComparison",
@@ -10850,6 +11061,36 @@
     ],
     "tags": [
       "bioelectric",
+      "demo"
+    ]
+  },
+  {
+    "description": "Draws the clickable neural stimulus track with event pins or sustained block region and time ticks.",
+    "filePath": "site/demos/hemodynamics/timeline-chart.js",
+    "name": "drawStimulusTrack",
+    "scenarios": [
+      "hemodynamics-brief-thought",
+      "hemodynamics-two-events-1s-apart",
+      "hemodynamics-two-events-10s-apart",
+      "hemodynamics-sustained-block"
+    ],
+    "tags": [
+      "hemodynamics",
+      "demo"
+    ]
+  },
+  {
+    "description": "Draws the interactive neural stimulus track and aligned HRF / Balloon BOLD / deconvolution response curves.",
+    "filePath": "site/demos/hemodynamics/timeline-chart.js",
+    "name": "drawTimelineChart",
+    "scenarios": [
+      "hemodynamics-brief-thought",
+      "hemodynamics-two-events-1s-apart",
+      "hemodynamics-two-events-10s-apart",
+      "hemodynamics-sustained-block"
+    ],
+    "tags": [
+      "hemodynamics",
       "demo"
     ]
   },
@@ -12866,6 +13107,16 @@
     "testFile": "crates/simbiguity-physics/src/contact_tests.rs"
   },
   {
+    "description": "Locates the global peak and post-peak minimum (undershoot) timestamps and values in an HRF series.",
+    "filePath": "site/demos/hemodynamics/state.js",
+    "name": "findPeakAndUndershoot",
+    "tags": [
+      "hemodynamics",
+      "demo"
+    ],
+    "testFile": "site/demos/hemodynamics/state.test.js"
+  },
+  {
     "description": "Helper for findTrigger",
     "filePath": "site/demos/circuit-lab/scope.js",
     "name": "findTrigger",
@@ -14139,6 +14390,16 @@
     "testFile": "site/demos/material-library/state.test.js"
   },
   {
+    "description": "Formats normalised flow, volume, deoxy-Hb and Mosso volume/mass readout strings.",
+    "filePath": "site/demos/hemodynamics/readouts.js",
+    "name": "formatBalloonReadouts",
+    "tags": [
+      "hemodynamics",
+      "demo"
+    ],
+    "testFile": "site/demos/hemodynamics/readouts.test.js"
+  },
+  {
     "description": "Formats expected-vs-observed phenotype ratio rows HTML from readout payload `r`. Pure.",
     "filePath": "site/demos/life/cross-panel.js",
     "name": "formatCategoryRowsHtml",
@@ -14227,6 +14488,16 @@
     "testFile": "site/demos/materials/glass-controls.test.js"
   },
   {
+    "description": "Serialises a hemodynamics demo state object back into a compact URL hash string.",
+    "filePath": "site/demos/hemodynamics/state.js",
+    "name": "formatHash",
+    "tags": [
+      "hemodynamics",
+      "demo"
+    ],
+    "testFile": "site/demos/hemodynamics/state.test.js"
+  },
+  {
     "description": "Formats EEG potential range, MEG radial peak, radial fraction, and dipole radius readouts.",
     "filePath": "site/demos/bioelectric/readouts.js",
     "name": "formatHeadStats",
@@ -14307,6 +14578,16 @@
       "snow"
     ],
     "testFile": "site/demos/winter/controls.test.js"
+  },
+  {
+    "description": "Formats arterial systolic/diastolic, pulse pressure vs reference, MAP and decay tau readout strings.",
+    "filePath": "site/demos/hemodynamics/readouts.js",
+    "name": "formatPulseReadouts",
+    "tags": [
+      "hemodynamics",
+      "demo"
+    ],
+    "testFile": "site/demos/hemodynamics/readouts.test.js"
   },
   {
     "description": "Formats the exact Punnett-square HTML table body from readout payload `r`. Pure.",
@@ -14401,6 +14682,16 @@
       "snow"
     ],
     "testFile": "site/demos/winter/controls.test.js"
+  },
+  {
+    "description": "Formats the peak delay, undershoot delay and peak Balloon BOLD strings for the timeline panel.",
+    "filePath": "site/demos/hemodynamics/readouts.js",
+    "name": "formatTimelineReadouts",
+    "tags": [
+      "hemodynamics",
+      "demo"
+    ],
+    "testFile": "site/demos/hemodynamics/readouts.test.js"
   },
   {
     "description": "Formats a haploid gamete allele slice into a gene-symbol string for Punnett headers.",
@@ -14713,6 +15004,15 @@
       "textures"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/gallery_scene.rs"
+  },
+  {
+    "description": "Evaluates the Gamma probability density function g(t; shape, dispersion) for HRF kernels.",
+    "filePath": "crates/simbiguity-hemodynamics/src/hrf.rs",
+    "name": "gamma_pdf",
+    "tags": [
+      "hemodynamics"
+    ],
+    "testFile": "crates/simbiguity-hemodynamics/src/tests.rs"
   },
   {
     "description": "The procedural garden outside the camera obscura: linear colour at a point of the view — sky, hills, striped lawn, tree, red-roofed shed, picket fence and flower bed, with plenty of fine edges for blur to soften.",
@@ -15957,6 +16257,166 @@
       "hands"
     ],
     "testFile": "crates/simbiguity-physics-view/src/hands/readouts.rs"
+  },
+  {
+    "description": "Builds the ergonomic JavaScript API over a verified hemodynamics WASM Bridge instance.",
+    "filePath": "site/js/engines/hemodynamics.js",
+    "name": "hemodynamicsApi",
+    "tags": [
+      "hemodynamics",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/hemodynamics.test.js"
+  },
+  {
+    "description": "Wraps already-instantiated hemodynamics WASM exports after ABI version and surface checks.",
+    "filePath": "site/js/engines/hemodynamics.js",
+    "name": "hemodynamicsFromExports",
+    "tags": [
+      "hemodynamics",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/hemodynamics.test.js"
+  },
+  {
+    "description": "Returns the browser ABI version (1) spoken by the hemodynamics WebAssembly bridge.",
+    "filePath": "crates/simbiguity-hemodynamics-wasm/src/lib.rs",
+    "name": "hemodynamics_abi_version",
+    "tags": [
+      "hemodynamics",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/hemodynamics.test.js"
+  },
+  {
+    "description": "Allocates an f64 input buffer in WebAssembly linear memory for passing time series from JavaScript.",
+    "filePath": "crates/simbiguity-hemodynamics-wasm/src/lib.rs",
+    "name": "hemodynamics_alloc_f64",
+    "tags": [
+      "hemodynamics",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/hemodynamics.test.js"
+  },
+  {
+    "description": "Integrates the four-state Balloon-Windkessel model over a neural drive trace and outputs interleaved flow, volume, deoxy-Hb, BOLD and Mosso mL delta.",
+    "filePath": "crates/simbiguity-hemodynamics-wasm/src/lib.rs",
+    "name": "hemodynamics_balloon_simulate",
+    "tags": [
+      "hemodynamics",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/hemodynamics.test.js"
+  },
+  {
+    "description": "Frees an f64 buffer previously allocated by hemodynamics_alloc_f64.",
+    "filePath": "crates/simbiguity-hemodynamics-wasm/src/lib.rs",
+    "name": "hemodynamics_free_f64",
+    "tags": [
+      "hemodynamics",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/hemodynamics.test.js"
+  },
+  {
+    "description": "Convolves a sustained boxcar neural block with the selected HRF and stores the series in OUT_BUF.",
+    "filePath": "crates/simbiguity-hemodynamics-wasm/src/lib.rs",
+    "name": "hemodynamics_hrf_convolve_block",
+    "tags": [
+      "hemodynamics",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/hemodynamics.test.js"
+  },
+  {
+    "description": "Convolves discrete neural event onsets and amplitudes with the selected HRF and stores the series in OUT_BUF.",
+    "filePath": "crates/simbiguity-hemodynamics-wasm/src/lib.rs",
+    "name": "hemodynamics_hrf_convolve_events",
+    "tags": [
+      "hemodynamics",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/hemodynamics.test.js"
+  },
+  {
+    "description": "Applies ridge-regularised least-squares deconvolution with the canonical HRF to an observed BOLD series over WASM.",
+    "filePath": "crates/simbiguity-hemodynamics-wasm/src/lib.rs",
+    "name": "hemodynamics_hrf_deconvolve",
+    "tags": [
+      "hemodynamics",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/hemodynamics.test.js"
+  },
+  {
+    "description": "Evaluates the canonical double-gamma or Cohen gamma-variate HRF at a single timestamp over the WASM C ABI.",
+    "filePath": "crates/simbiguity-hemodynamics-wasm/src/lib.rs",
+    "name": "hemodynamics_hrf_eval",
+    "tags": [
+      "hemodynamics",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/hemodynamics.test.js"
+  },
+  {
+    "description": "Returns the byte length of the UTF-8 error message from the last failed hemodynamics WASM call.",
+    "filePath": "crates/simbiguity-hemodynamics-wasm/src/lib.rs",
+    "name": "hemodynamics_last_error_len",
+    "tags": [
+      "hemodynamics",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/hemodynamics.test.js"
+  },
+  {
+    "description": "Returns a pointer to the UTF-8 error message from the last failed hemodynamics WASM call.",
+    "filePath": "crates/simbiguity-hemodynamics-wasm/src/lib.rs",
+    "name": "hemodynamics_last_error_ptr",
+    "tags": [
+      "hemodynamics",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/hemodynamics.test.js"
+  },
+  {
+    "description": "Returns a pointer to the 5-element arterial Windkessel summary metrics array (systolic, diastolic, MAP, pulse pressure, tau).",
+    "filePath": "crates/simbiguity-hemodynamics-wasm/src/lib.rs",
+    "name": "hemodynamics_metrics_ptr",
+    "tags": [
+      "hemodynamics",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/hemodynamics.test.js"
+  },
+  {
+    "description": "Returns the number of f64 elements currently stored in the hemodynamics WASM output buffer.",
+    "filePath": "crates/simbiguity-hemodynamics-wasm/src/lib.rs",
+    "name": "hemodynamics_out_len",
+    "tags": [
+      "hemodynamics",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/hemodynamics.test.js"
+  },
+  {
+    "description": "Returns a pointer to the output f64 buffer populated by the most recent hemodynamics simulation call.",
+    "filePath": "crates/simbiguity-hemodynamics-wasm/src/lib.rs",
+    "name": "hemodynamics_out_ptr",
+    "tags": [
+      "hemodynamics",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/hemodynamics.test.js"
+  },
+  {
+    "description": "Runs the three-element arterial Windkessel model to steady periodic state and outputs pressure waveforms plus cycle summary metrics.",
+    "filePath": "crates/simbiguity-hemodynamics-wasm/src/lib.rs",
+    "name": "hemodynamics_windkessel_simulate",
+    "tags": [
+      "hemodynamics",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/hemodynamics.test.js"
   },
   {
     "description": "The Henyey-Greenstein phase function: how scattered light is shared out by angle, from back-scattering through even fog to forward-scattering dust, normalised to one over the sphere.",
@@ -18775,6 +19235,15 @@
     "testFile": "crates/simbiguity-math/src/float.rs"
   },
   {
+    "description": "Deterministic Lanczos approximation of ln Gamma(x) built solely on simbiguity_math::float.",
+    "filePath": "crates/simbiguity-hemodynamics/src/hrf.rs",
+    "name": "ln_gamma",
+    "tags": [
+      "hemodynamics"
+    ],
+    "testFile": "crates/simbiguity-hemodynamics/src/tests.rs"
+  },
+  {
     "description": "Fetches, instantiates and version-checks the audio bridge and returns its browser API (the acoustics wrapper bound to it). The one call an outside page needs.",
     "filePath": "site/js/engines/audio.js",
     "name": "loadAudio",
@@ -18939,6 +19408,16 @@
       "justification": "fetch + WebAssembly.instantiate of the built bridge; exercised by the demo scenarios",
       "kind": "platform-glue"
     }
+  },
+  {
+    "description": "Fetches, instantiates, and ABI-checks the hemodynamics WebAssembly bridge for browser demos.",
+    "filePath": "site/js/engines/hemodynamics.js",
+    "name": "loadHemodynamics",
+    "tags": [
+      "hemodynamics",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/hemodynamics.test.js"
   },
   {
     "description": "Fetches, instantiates and version-checks the house bridge and returns its browser API (the House class bound to it). The one call an outside page needs.",
@@ -19930,6 +20409,18 @@
     ],
     "tags": [
       "hello-circuit"
+    ]
+  },
+  {
+    "description": "Entry point for the hemodynamics demo that binds controls, loads the WASM bridge and triggers initial render.",
+    "filePath": "site/demos/hemodynamics/demo.js",
+    "name": "main",
+    "scenarios": [
+      "hemodynamics-brief-thought"
+    ],
+    "tags": [
+      "hemodynamics",
+      "demo"
     ]
   },
   {
@@ -22595,6 +23086,16 @@
     "testFile": "site/status/report-view.test.js"
   },
   {
+    "description": "Parses a URL hash value as a finite number, falling back to a safe default on NaN or Infinity.",
+    "filePath": "site/demos/hemodynamics/state.js",
+    "name": "parseFinite",
+    "tags": [
+      "hemodynamics",
+      "demo"
+    ],
+    "testFile": "site/demos/hemodynamics/state.test.js"
+  },
+  {
     "description": "Parses and validates Bioelectric demo URL hash state for Head, Heart, and Silent views.",
     "filePath": "site/demos/bioelectric/state.js",
     "name": "parseHash",
@@ -22603,6 +23104,16 @@
       "demo"
     ],
     "testFile": "site/demos/bioelectric/state.test.js"
+  },
+  {
+    "description": "Parses and clamps a hemodynamics demo URL hash into a validated state object.",
+    "filePath": "site/demos/hemodynamics/state.js",
+    "name": "parseHash",
+    "tags": [
+      "hemodynamics",
+      "demo"
+    ],
+    "testFile": "site/demos/hemodynamics/state.test.js"
   },
   {
     "description": "Parses state",
@@ -25796,6 +26307,22 @@
     "testFile": "crates/simbiguity-render/src/ibl.rs"
   },
   {
+    "description": "Resizes and clears a HiDPI 2D canvas with the hemodynamics editorial background.",
+    "filePath": "site/demos/hemodynamics/charts.js",
+    "name": "prepCanvas",
+    "scenarios": [
+      "hemodynamics-brief-thought",
+      "hemodynamics-two-events-1s-apart",
+      "hemodynamics-two-events-10s-apart",
+      "hemodynamics-sustained-block",
+      "hemodynamics-stiff-vs-compliant-artery"
+    ],
+    "tags": [
+      "hemodynamics",
+      "demo"
+    ]
+  },
+  {
     "description": "Lever arms, effective masses and remembered impulses for each point.",
     "filePath": "crates/simbiguity-physics/src/impulse.rs",
     "name": "prepare",
@@ -27690,6 +28217,22 @@
       "heat"
     ],
     "testFile": "crates/simbiguity-thermal-wasm/src/slot.rs"
+  },
+  {
+    "description": "Runs the hemodynamics WASM models for the active state and updates all three charts and numeric readouts.",
+    "filePath": "site/demos/hemodynamics/demo.js",
+    "name": "renderAll",
+    "scenarios": [
+      "hemodynamics-brief-thought",
+      "hemodynamics-two-events-1s-apart",
+      "hemodynamics-two-events-10s-apart",
+      "hemodynamics-sustained-block",
+      "hemodynamics-stiff-vs-compliant-artery"
+    ],
+    "tags": [
+      "hemodynamics",
+      "demo"
+    ]
   },
   {
     "description": "Builds the render module's public object from checked Bridge helpers: the bridge itself plus the render view classes.",
@@ -32156,6 +32699,18 @@
     "testFile": "site/js/gl-bindings.test.js"
   },
   {
+    "description": "Displays or clears the status banner on the hemodynamics demo page.",
+    "filePath": "site/demos/hemodynamics/demo.js",
+    "name": "setStatus",
+    "scenarios": [
+      "hemodynamics-brief-thought"
+    ],
+    "tags": [
+      "hemodynamics",
+      "demo"
+    ]
+  },
+  {
     "description": "Sets the constant UV and tangent a mesh without surface data reads.",
     "filePath": "site/js/gl-ops.js",
     "name": "setSurfaceDefaults",
@@ -32173,6 +32728,16 @@
       "cloth-and-rope"
     ],
     "testFile": "crates/simbiguity-physics/src/cloth_scenes.rs"
+  },
+  {
+    "description": "Records a HemodynamicsError message into LAST_ERROR and returns -1 across the WASM C ABI.",
+    "filePath": "crates/simbiguity-hemodynamics-wasm/src/lib.rs",
+    "name": "set_error",
+    "tags": [
+      "hemodynamics",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/hemodynamics.test.js"
   },
   {
     "description": "Stores a UTF-8 error message for retrieval across the snow WASM C-ABI.",
@@ -35087,6 +35652,16 @@
     "testFile": "site/status/report-view.test.js"
   },
   {
+    "description": "Computes peak flow, peak volume, minimum deoxy-Hb, peak BOLD % and Mosso blood mass from Balloon traces.",
+    "filePath": "site/demos/hemodynamics/readouts.js",
+    "name": "summarizeBalloon",
+    "tags": [
+      "hemodynamics",
+      "demo"
+    ],
+    "testFile": "site/demos/hemodynamics/readouts.test.js"
+  },
+  {
     "description": "The band weights summed afresh from the colour-matching table: what [`BAND_XYZ`] was written out from.",
     "filePath": "crates/simbiguity-colour/src/bands.rs",
     "name": "summed_band_weights",
@@ -35683,6 +36258,19 @@
     ],
     "tags": [
       "bioelectric",
+      "demo"
+    ]
+  },
+  {
+    "description": "Synchronises preset tab selection, summary text, arterial sliders and deconvolution toggle from demo state.",
+    "filePath": "site/demos/hemodynamics/demo.js",
+    "name": "syncControlsFromState",
+    "scenarios": [
+      "hemodynamics-brief-thought",
+      "hemodynamics-stiff-vs-compliant-artery"
+    ],
+    "tags": [
+      "hemodynamics",
       "demo"
     ]
   },
@@ -36642,6 +37230,16 @@
       "house-culling"
     ],
     "testFile": "site/demos/house/state.test.js"
+  },
+  {
+    "description": "Adds or removes a neural event on the hemodynamics timeline snapped to half-second increments.",
+    "filePath": "site/demos/hemodynamics/state.js",
+    "name": "toggleEventAtTime",
+    "tags": [
+      "hemodynamics",
+      "demo"
+    ],
+    "testFile": "site/demos/hemodynamics/state.test.js"
   },
   {
     "description": "The Smoothness state after pressing a switch: that switch flipped, heavy moment only ever on.",
@@ -39932,6 +40530,16 @@
       "demo"
     ],
     "testFile": "site/demos/garden/readouts.test.js"
+  },
+  {
+    "description": "Writes all formatted hemodynamics readout strings into their corresponding DOM elements.",
+    "filePath": "site/demos/hemodynamics/readouts.js",
+    "name": "writeReadouts",
+    "tags": [
+      "hemodynamics",
+      "demo"
+    ],
+    "testFile": "site/demos/hemodynamics/readouts.test.js"
   },
   {
     "description": "Writes each indirect readout line into its r-key element.",

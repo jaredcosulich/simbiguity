@@ -1,0 +1,73 @@
+# What simbiguity-hemodynamics can do, which demo shows it, and which tests
+# prove it. Read by `cargo run -p xtask -- site-report` for the engine status page.
+
+[[capability]]
+name = "Canonical hemodynamic response and convolution"
+description = "The SPM double-gamma HRF (peak near 5 s, undershoot near 15.5 s, integral 5/6) and gamma-variate variant, convolved with event trains and sustained blocks, plus ridge-regularised least-squares deconvolution."
+demo = "demos/hemodynamics/#preset=single"
+model = "Linear time-invariant convolution y(t) = (u * h)(t) with h(t) = Gamma(6, 1) - Gamma(16, 1)/6; Tikhonov least-squares deconvolution (H^T H + lambda I) u = H^T y solved via LU factorisation."
+assumptions = [
+    "Linear time-invariant response: events superpose without saturation (use the Balloon model for hemodynamic nonlinearity).",
+    "One homogeneous cortical region with no spatial point-spread function or draining-vein delay.",
+    "Deconvolution assumes known kernel and additive white observation noise.",
+]
+valid_range = "Positive time steps dt_s, non-negative event onsets, and positive regulariser lambda for stable deconvolution."
+references = [
+    { title = "Friston et al., Nonlinear responses in fMRI: The Balloon model, Volterra kernels, and other hemodynamics, NeuroImage 12(4):466-477 (2000)", url = "https://doi.org/10.1006/nimg.2000.0630" },
+    { title = "Sandrone et al., Weighing brain activity with the balance: Angelo Mosso's original manuscripts come to light, Brain 137(2):621-633 (2014)", url = "https://doi.org/10.1093/brain/awt091" },
+]
+proves = [
+    "tests::canonical_hrf_integral",
+    "tests::canonical_hrf_peaks_near_five_seconds",
+    "tests::canonical_hrf_undershoot",
+    "tests::linear_hrf_superposes",
+    "tests::two_events_1s_apart_blur_while_10s_apart_separate",
+    "tests::block_design_reaches_plateau_and_undershoots",
+    "tests::ridge_deconvolution_recovers_event_onset",
+    "tests::same_inputs_same_response",
+]
+
+[[capability]]
+name = "Four-state Balloon-Windkessel BOLD model"
+description = "Nonlinear neurovascular coupling turning neural activity into vasodilatory signal s, cerebral blood flow f, venous blood volume v (Grubb exponent alpha = 0.32), deoxyhaemoglobin q, Stephan (2007) BOLD signal at stated field strength B0, and blood volume change in millilitres."
+demo = "demos/hemodynamics/#preset=block"
+model = "Four-state ODE (Buxton 1998; Friston 2000) integrated with fixed-step RK4, coupled to the Stephan et al. (2007) BOLD observation equation and delta_V = (v - 1) * V_rest_ml."
+assumptions = [
+    "Single homogeneous venous balloon compartment; no venous blooming, macrovascular inflow or draining-vein spatial offset.",
+    "Passive venous compliance governed solely by Grubb's steady-state power law v = f^alpha (no viscoelastic stress relaxation).",
+    "Fixed resting oxygen extraction fraction E0 and constant cerebral metabolic rate coupling E(f) = 1 - (1 - E0)^(1/f).",
+]
+valid_range = "Positive time constants (kappa, gamma, tau_0_s), E0 in (0, 1), and RK4 steps up to 0.25 * min(alpha*tau_0, tau_0, 1/kappa, 1/sqrt(gamma))."
+references = [
+    { title = "Buxton, Wong & Frank, Dynamics of blood flow and oxygenation changes during brain activation: The Balloon model, Magnetic Resonance in Medicine 39(6):855-864 (1998)", url = "https://doi.org/10.1002/mrm.1910390602" },
+    { title = "Friston et al., Nonlinear responses in fMRI: The Balloon model, Volterra kernels, and other hemodynamics, NeuroImage 12(4):466-477 (2000)", url = "https://doi.org/10.1006/nimg.2000.0630" },
+    { title = "Sandrone et al., Weighing brain activity with the balance: Angelo Mosso's original manuscripts come to light, Brain 137(2):621-633 (2014)", url = "https://doi.org/10.1093/brain/awt091" },
+]
+proves = [
+    "tests::balloon_rests_at_zero_bold",
+    "tests::balloon_steady_volume_follows_grubb",
+    "tests::balloon_mosso_volume_change_in_millilitres",
+    "tests::balloon_field_strength_and_snapshot_replay",
+    "tests::same_inputs_same_response",
+]
+
+[[capability]]
+name = "Arterial Windkessel pulse pressure"
+description = "Otto Frank's two-element and Westerhof's three-element arterial windkessel models driven by a periodic cardiac ejection wave, showing exponential diastolic decay tau = R*C and pulse-pressure doubling when arterial compliance halves."
+demo = "demos/hemodynamics/#preset=stiff-artery"
+model = "Lumped arterial compliance C * dP_c/dt = Q_in(t) - (P_c - P_v)/R with aortic pressure P_a = P_c + Z_c * Q_in(t), integrated with fixed-step RK4."
+assumptions = [
+    "Lumped arterial tree with no travelling wave reflections beyond the three-element characteristic impedance Z_c.",
+    "Constant compliance C and peripheral resistance R over the pressure range (no nonlinear wall stiffening with pressure).",
+    "Ideal aortic valve with zero regurgitation during diastole.",
+]
+valid_range = "Positive resistance R and compliance C, non-negative characteristic impedance Z_c, and RK4 steps up to 0.25 * R * C."
+references = [
+    { title = "Windkessel effect (Wikipedia — Otto Frank 1899 & Westerhof 1971)", url = "https://en.wikipedia.org/wiki/Windkessel_effect" },
+]
+proves = [
+    "tests::windkessel_diastolic_decay",
+    "tests::windkessel_stiff_artery_doubles_pulse_pressure",
+    "tests::windkessel_impedance_and_snapshot_replay",
+    "tests::same_inputs_same_response",
+]

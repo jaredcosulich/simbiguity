@@ -43,6 +43,10 @@ update.
 
 ## [Unreleased]
 
+### Added
+
+- **1920s Painter's Room Props (`simbiguity-props`, `simbiguity-materials`).** Added `easel`, `chest_of_drawers`, `fireplace`, `candlestick`, `writing_box`, and `pocket_watch` to `furniture`, `room`, and `clutter`. Added `DeskLampSpec` to configure the desk lamp's shade. Added `shutters` to `WindowSpec`. Added `paraffin wax` and `primed canvas` to the materials catalog.
+
 ### Breaking
 
 - **GPU instanced grass layer (`simbiguity-render`).** `simbiguity_render::Scene` gains `grass: Option<GrassLayer>` (default `None` on `Scene::new()`), `Program` gains `Grass = 24`, `Uniform` gains `GrassBounds` (59) and `GrassParams` (60) (`Uniform::COUNT = 61`), and `Command` gains `UploadGrass { width, height, texels }` (opcode 32).

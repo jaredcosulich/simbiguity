@@ -4,10 +4,12 @@
 //! swept mouldings (skirting, picture rail, cornice).
 
 mod door;
+mod fireplace;
 mod shell;
 mod window;
 
 pub use door::{door, DoorSpec};
+pub use fireplace::fireplace;
 pub use shell::{room_shell, stairs, RoomSpec, StairSpec};
 pub use window::{window, WindowSpec};
 

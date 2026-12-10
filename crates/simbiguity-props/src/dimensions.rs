@@ -100,3 +100,41 @@ pub const SWITCH_HEIGHT: f64 = 1.20;
 pub const SOCKET_HEIGHT: f64 = 0.45;
 /// Typical period room window sill height above floor, metres (850 mm).
 pub const WINDOW_SILL_HEIGHT: f64 = 0.85;
+
+/// Heal's Furniture Catalogue (1923), typical oak chest of drawers dimensions
+pub const CHEST_WIDTH: f64 = 0.90;
+/// Chest depth
+pub const CHEST_DEPTH: f64 = 0.45;
+/// Chest height
+pub const CHEST_HEIGHT: f64 = 1.05;
+
+/// Winsor & Newton Trade Catalogue (1914), standard studio easel
+pub const EASEL_WIDTH: f64 = 0.65;
+/// Easel depth
+pub const EASEL_DEPTH: f64 = 0.70;
+/// Easel height
+pub const EASEL_HEIGHT: f64 = 1.80;
+
+/// The British Architect (1910), standard bedroom fireplace opening
+pub const FIREPLACE_WIDTH: f64 = 0.90;
+/// Fireplace height
+pub const FIREPLACE_HEIGHT: f64 = 1.10;
+/// Fireplace depth
+pub const FIREPLACE_DEPTH: f64 = 0.35;
+
+/// Army & Navy Stores Catalogue (1907), chamber candlestick
+pub const CANDLESTICK_DIAMETER: f64 = 0.15;
+/// Candlestick height
+pub const CANDLESTICK_HEIGHT: f64 = 0.10;
+
+/// Army & Navy Stores Catalogue (1907), walnut writing box
+pub const WRITING_BOX_WIDTH: f64 = 0.35;
+/// Box depth
+pub const WRITING_BOX_DEPTH: f64 = 0.25;
+/// Box height
+pub const WRITING_BOX_HEIGHT: f64 = 0.15;
+
+/// Army & Navy Stores Catalogue (1907), pocket watch
+pub const POCKET_WATCH_DIAMETER: f64 = 0.05;
+/// Watch thickness
+pub const POCKET_WATCH_THICKNESS: f64 = 0.015;

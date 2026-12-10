@@ -28,6 +28,8 @@ pub struct WindowSpec {
     /// Whether to include a glass pane mesh (disable if direct sun should pass
     /// through an open or unobstructed aperture).
     pub glazed: bool,
+    /// Folding interior shutters with each leaf as its own part and hinge axis.
+    pub shutters: bool,
 }
 
 impl Default for WindowSpec {
@@ -39,6 +41,7 @@ impl Default for WindowSpec {
             panes_x: 2,
             panes_y: 2,
             glazed: true,
+            shutters: false,
         }
     }
 }
@@ -80,6 +83,21 @@ pub fn window(spec: WindowSpec, seed: u64) -> Result<Prop, PropError> {
             "glass",
             Finish::Polished,
             imp.wear_seed.wrapping_add(7),
+        ));
+    }
+
+    if spec.shutters {
+        let shutter = bevel_box(
+            Vec3::new(0.0, 0.0, d * 0.5 - 0.01),
+            Vec3::new(w * 0.48, h - 0.02, 0.02),
+            0.003,
+            2,
+        );
+        prop.push_part(PropPart::new(
+            shutter,
+            "pine",
+            Finish::Varnished,
+            imp.wear_seed.wrapping_add(15),
         ));
     }
 

@@ -188,6 +188,7 @@ pub(super) fn place_room_architecture(
         panes_x: 2,
         panes_y: 2,
         glazed: false,
+        shutters: true,
     };
     if let Ok(win) = room::window(win_spec, seed + 3) {
         let tf = Transform {
@@ -290,6 +291,25 @@ pub(super) fn place_furniture_and_books(
         place_prop(scene, cache, colliders, &sf, &tf, true, true);
         prop_count += 1;
     }
+
+    if let Ok(es) = furniture::easel(seed + 101) {
+        let tf = Transform::from_position(Vec3::new(-1.0, 0.0, 0.0));
+        place_prop(scene, cache, colliders, &es, &tf, true, true);
+        prop_count += 1;
+    }
+
+    if let Ok(chest) = furniture::chest_of_drawers(seed + 102) {
+        let tf = Transform::from_position(Vec3::new(1.0, 0.0, 0.0));
+        place_prop(scene, cache, colliders, &chest, &tf, true, true);
+        prop_count += 1;
+    }
+
+    if let Ok(fp) = room::fireplace(seed + 103) {
+        let tf = Transform::from_position(Vec3::new(0.0, 0.0, hz - 0.2));
+        place_prop(scene, cache, colliders, &fp, &tf, true, true);
+        prop_count += 1;
+    }
+
     prop_count
 }
 
@@ -322,7 +342,13 @@ pub(super) fn place_fixtures_and_clutter(
     }
     let desk_items = [
         (
-            fixtures::desk_lamp(lit, seed + 59),
+            fixtures::desk_lamp_with(
+                fixtures::DeskLampSpec {
+                    shade: fixtures::DeskLampShade::GreenCasedGlass,
+                    lit,
+                },
+                seed + 59,
+            ),
             Transform::from_position(Vec3::new(1.38, TABLE_HEIGHT, -0.58)),
         ),
         (
@@ -366,6 +392,25 @@ pub(super) fn place_fixtures_and_clutter(
         place_prop(scene, cache, colliders, &pic2, &tf, false, false);
         prop_count += 1;
     }
+
+    if let Ok(cs) = clutter::candlestick(seed + 104) {
+        let tf = Transform::from_position(Vec3::new(1.0, 1.05, 0.0));
+        place_prop(scene, cache, colliders, &cs, &tf, false, false);
+        prop_count += 1;
+    }
+
+    if let Ok(wb) = clutter::writing_box(seed + 105) {
+        let tf = Transform::from_position(Vec3::new(1.2, TABLE_HEIGHT, 0.0));
+        place_prop(scene, cache, colliders, &wb, &tf, false, false);
+        prop_count += 1;
+    }
+
+    if let Ok(pw) = clutter::pocket_watch(seed + 106) {
+        let tf = Transform::from_position(Vec3::new(1.1, 1.05, 0.2));
+        place_prop(scene, cache, colliders, &pw, &tf, false, false);
+        prop_count += 1;
+    }
+
     prop_count
 }
 

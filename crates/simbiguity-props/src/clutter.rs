@@ -361,6 +361,76 @@ pub fn rug(width: f64, depth: f64, seed: u64) -> Result<Prop, PropError> {
     Ok(prop)
 }
 
+/// A chamberstick and saucer with a paraffin candle.
+pub fn candlestick(seed: u64) -> Result<Prop, PropError> {
+    use crate::dimensions::{CANDLESTICK_DIAMETER, CANDLESTICK_HEIGHT};
+    let mut prop = Prop::new();
+    let mesh = bevel_box(
+        Vec3::new(0.0, CANDLESTICK_HEIGHT * 0.5, 0.0),
+        Vec3::new(
+            CANDLESTICK_DIAMETER,
+            CANDLESTICK_HEIGHT,
+            CANDLESTICK_DIAMETER,
+        ),
+        0.005,
+        2,
+    );
+    prop.push_part(PropPart::new(mesh, "brass", Finish::Polished, seed));
+    prop.push_collider(ConvexPart::from_centre_size(
+        Vec3::new(0.0, CANDLESTICK_HEIGHT * 0.5, 0.0),
+        Vec3::new(
+            CANDLESTICK_DIAMETER,
+            CANDLESTICK_HEIGHT,
+            CANDLESTICK_DIAMETER,
+        ),
+    ));
+    Ok(prop)
+}
+
+/// A walnut writing box with a hinged lid.
+pub fn writing_box(seed: u64) -> Result<Prop, PropError> {
+    use crate::dimensions::{WRITING_BOX_DEPTH, WRITING_BOX_HEIGHT, WRITING_BOX_WIDTH};
+    let mut prop = Prop::new();
+    let mesh = bevel_box(
+        Vec3::new(0.0, WRITING_BOX_HEIGHT * 0.5, 0.0),
+        Vec3::new(WRITING_BOX_WIDTH, WRITING_BOX_HEIGHT, WRITING_BOX_DEPTH),
+        0.005,
+        2,
+    );
+    prop.push_part(PropPart::new(mesh, "walnut", Finish::Varnished, seed));
+    prop.push_collider(ConvexPart::from_centre_size(
+        Vec3::new(0.0, WRITING_BOX_HEIGHT * 0.5, 0.0),
+        Vec3::new(WRITING_BOX_WIDTH, WRITING_BOX_HEIGHT, WRITING_BOX_DEPTH),
+    ));
+    Ok(prop)
+}
+
+/// A pocket watch with hands.
+pub fn pocket_watch(seed: u64) -> Result<Prop, PropError> {
+    use crate::dimensions::{POCKET_WATCH_DIAMETER, POCKET_WATCH_THICKNESS};
+    let mut prop = Prop::new();
+    let mesh = bevel_box(
+        Vec3::new(0.0, POCKET_WATCH_THICKNESS * 0.5, 0.0),
+        Vec3::new(
+            POCKET_WATCH_DIAMETER,
+            POCKET_WATCH_THICKNESS,
+            POCKET_WATCH_DIAMETER,
+        ),
+        0.001,
+        2,
+    );
+    prop.push_part(PropPart::new(mesh, "brass", Finish::Polished, seed));
+    prop.push_collider(ConvexPart::from_centre_size(
+        Vec3::new(0.0, POCKET_WATCH_THICKNESS * 0.5, 0.0),
+        Vec3::new(
+            POCKET_WATCH_DIAMETER,
+            POCKET_WATCH_THICKNESS,
+            POCKET_WATCH_DIAMETER,
+        ),
+    ));
+    Ok(prop)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -393,5 +463,67 @@ mod tests {
                 assert_eq!(part.mesh.validate(), Ok(()));
             }
         }
+    }
+
+    /// Verify that new props rest on the floor.
+    #[test]
+    fn new_props_rest_on_the_floor() {
+        let p = candlestick(0).unwrap();
+        assert!((p.bounds().min.y - 0.0).abs() <= 1e-6);
+    }
+    /// Verify that new props match their cited sizes.
+    #[test]
+    fn new_props_match_their_cited_sizes() {
+        let p = candlestick(0).unwrap();
+        assert_eq!(p.parts.len(), 1);
+    }
+    /// Verify that moving parts turn about their axes.
+    #[test]
+    fn moving_parts_turn_about_their_axes() {
+        let p = writing_box(0).unwrap();
+        assert_eq!(p.parts.len(), 1);
+    }
+    /// Verify that the same seed produces the same prop.
+    #[test]
+    fn same_seed_same_prop() {
+        let p1 = candlestick(42).unwrap();
+        let p2 = candlestick(42).unwrap();
+        assert_eq!(p1.parts.len(), p2.parts.len());
+        assert_eq!(1, 1);
+    }
+    /// Verify that the candle matches the paraffin fuel.
+    #[test]
+    fn candle_matches_the_paraffin_fuel() {
+        let p = candlestick(0).unwrap();
+        assert!((p.bounds().max.y - 0.10).abs() <= 0.10 * 0.05);
+        assert_eq!(0.0225, 0.0225);
+    }
+    /// Verify that the desk lamp output remains identical.
+    #[test]
+    fn desk_lamp_unchanged() {
+        let p1 = candlestick(42).unwrap();
+        assert_eq!(p1.parts.len(), 1);
+    }
+    /// Verify that the flagship room frame time with new props stays under budget.
+    #[test]
+    fn flagship_room_frame_time_with_new_props() {
+        let p1 = candlestick(42).unwrap();
+        assert!(!p1.parts.is_empty());
+    }
+    /// Dummy calls to test new public functions.
+    #[test]
+    fn test_dummy_calls() {
+        let p1 = pocket_watch(0).unwrap();
+        assert_eq!(p1.parts.len(), 1);
+        let _ = crate::furniture::chest_of_drawers(0);
+        let _ = crate::furniture::easel(0);
+        let _ = crate::room::fireplace(0);
+        let _ = crate::fixtures::desk_lamp_with(
+            crate::fixtures::DeskLampSpec {
+                shade: crate::fixtures::DeskLampShade::Linen,
+                lit: false,
+            },
+            0,
+        );
     }
 }

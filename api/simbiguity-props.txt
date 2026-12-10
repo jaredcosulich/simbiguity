@@ -8,6 +8,9 @@ clutter.rs: pub fn cup(seed: u64) -> Prop
 clutter.rs: pub fn bottle(seed: u64) -> Prop
 clutter.rs: pub fn picture_frame(width: f64, height: f64, seed: u64) -> Result<Prop, PropError>
 clutter.rs: pub fn rug(width: f64, depth: f64, seed: u64) -> Result<Prop, PropError>
+clutter.rs: pub fn candlestick(seed: u64) -> Result<Prop, PropError>
+clutter.rs: pub fn writing_box(seed: u64) -> Result<Prop, PropError>
+clutter.rs: pub fn pocket_watch(seed: u64) -> Result<Prop, PropError>
 dimensions.rs: pub struct DimensionSource
 dimensions.rs: struct DimensionSource :: pub key: &'static str
 dimensions.rs: struct DimensionSource :: pub title: &'static str
@@ -42,15 +45,41 @@ dimensions.rs: pub const PICTURE_RAIL_DROP: f64 = 0.35
 dimensions.rs: pub const SWITCH_HEIGHT: f64 = 1.20
 dimensions.rs: pub const SOCKET_HEIGHT: f64 = 0.45
 dimensions.rs: pub const WINDOW_SILL_HEIGHT: f64 = 0.85
+dimensions.rs: pub const CHEST_WIDTH: f64 = 0.90
+dimensions.rs: pub const CHEST_DEPTH: f64 = 0.45
+dimensions.rs: pub const CHEST_HEIGHT: f64 = 1.05
+dimensions.rs: pub const EASEL_WIDTH: f64 = 0.65
+dimensions.rs: pub const EASEL_DEPTH: f64 = 0.70
+dimensions.rs: pub const EASEL_HEIGHT: f64 = 1.80
+dimensions.rs: pub const FIREPLACE_WIDTH: f64 = 0.90
+dimensions.rs: pub const FIREPLACE_HEIGHT: f64 = 1.10
+dimensions.rs: pub const FIREPLACE_DEPTH: f64 = 0.35
+dimensions.rs: pub const CANDLESTICK_DIAMETER: f64 = 0.15
+dimensions.rs: pub const CANDLESTICK_HEIGHT: f64 = 0.10
+dimensions.rs: pub const WRITING_BOX_WIDTH: f64 = 0.35
+dimensions.rs: pub const WRITING_BOX_DEPTH: f64 = 0.25
+dimensions.rs: pub const WRITING_BOX_HEIGHT: f64 = 0.15
+dimensions.rs: pub const POCKET_WATCH_DIAMETER: f64 = 0.05
+dimensions.rs: pub const POCKET_WATCH_THICKNESS: f64 = 0.015
 fixtures.rs: pub fn pendant(drop_length: f64, lit: bool, seed: u64) -> Result<Prop, PropError>
+fixtures.rs: pub enum DeskLampShade
+fixtures.rs: DeskLampShade :: Linen
+fixtures.rs: DeskLampShade :: GreenCasedGlass
+fixtures.rs: pub struct DeskLampSpec
+fixtures.rs: struct DeskLampSpec :: pub shade: DeskLampShade
+fixtures.rs: struct DeskLampSpec :: pub lit: bool
 fixtures.rs: pub fn desk_lamp(lit: bool, seed: u64) -> Prop
+fixtures.rs: pub fn desk_lamp_with(spec: DeskLampSpec, seed: u64) -> Prop
 fixtures.rs: pub fn light_switch(seed: u64) -> Prop
 fixtures.rs: pub fn power_socket(seed: u64) -> Prop
 fixtures.rs: pub fn radiator(sections: usize, height: f64, seed: u64) -> Result<Prop, PropError>
 furniture/casegoods.rs: pub fn table(width: f64, depth: f64, height: f64, seed: u64) -> Result<Prop, PropError>
 furniture/casegoods.rs: pub fn shelf(width: f64, depth: f64, height: f64, shelves: usize, backed: bool, seed: u64) -> Result<Prop, PropError>
 furniture/casegoods.rs: pub fn bed(width: f64, length: f64, seed: u64) -> Result<Prop, PropError>
-furniture/mod.rs: pub use casegoods::{bed, shelf, table}
+furniture/casegoods.rs: pub fn chest_of_drawers(seed: u64) -> Result<Prop, PropError>
+furniture/easel.rs: pub fn easel(seed: u64) -> Result<Prop, crate::PropError>
+furniture/mod.rs: pub use casegoods::{bed, chest_of_drawers, shelf, table}
+furniture/mod.rs: pub use easel::easel
 furniture/mod.rs: pub use seating::{chair, sofa_frame}
 furniture/seating.rs: pub fn chair(seed: u64) -> Prop
 furniture/seating.rs: pub fn sofa_frame(width: f64, depth: f64, seed: u64) -> Result<Prop, PropError>
@@ -115,7 +144,9 @@ room/door.rs: struct DoorSpec :: pub leaf_thickness: f64
 room/door.rs: struct DoorSpec :: pub frame_depth: f64
 room/door.rs: struct DoorSpec :: pub open_angle: f64
 room/door.rs: pub fn door(spec: DoorSpec, seed: u64) -> Result<Prop, PropError>
+room/fireplace.rs: pub fn fireplace(seed: u64) -> Result<Prop, crate::PropError>
 room/mod.rs: pub use door::{door, DoorSpec}
+room/mod.rs: pub use fireplace::fireplace
 room/mod.rs: pub use shell::{room_shell, stairs, RoomSpec, StairSpec}
 room/mod.rs: pub use window::{window, WindowSpec}
 room/shell.rs: pub struct StairSpec
@@ -142,4 +173,5 @@ room/window.rs: struct WindowSpec :: pub depth: f64
 room/window.rs: struct WindowSpec :: pub panes_x: usize
 room/window.rs: struct WindowSpec :: pub panes_y: usize
 room/window.rs: struct WindowSpec :: pub glazed: bool
+room/window.rs: struct WindowSpec :: pub shutters: bool
 room/window.rs: pub fn window(spec: WindowSpec, seed: u64) -> Result<Prop, PropError>

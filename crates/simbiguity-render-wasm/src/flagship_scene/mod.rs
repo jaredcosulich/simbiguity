@@ -308,7 +308,7 @@ mod tests {
         let moon = build_flagship_room(FlagshipPreset::Moonlight, DEFAULT_SEED);
 
         for r in [&noon, &golden, &lamp, &moon] {
-            assert_eq!(r.prop_count, 22);
+            assert_eq!(r.prop_count, 28);
             assert!(r.triangle_count > 20_000);
             assert!(r.cloth.is_some());
             assert!(!r.colliders.is_empty());

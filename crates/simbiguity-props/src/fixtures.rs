@@ -133,9 +133,39 @@ pub fn pendant(drop_length: f64, lit: bool, seed: u64) -> Result<Prop, PropError
     Ok(prop)
 }
 
+/// Desk lamp shade material.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DeskLampShade {
+    /// Linen shade
+    Linen,
+    /// Green cased glass shade
+    GreenCasedGlass,
+}
+
+/// Specification for `desk_lamp_with`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DeskLampSpec {
+    /// Shade type
+    pub shade: DeskLampShade,
+    /// Whether it's lit
+    pub lit: bool,
+}
+
 /// A turned brass desk lamp resting on `y = 0` (height ~0.46 m) with weighted
 /// foot, turned column, linen shade and warm bulb.
 pub fn desk_lamp(lit: bool, seed: u64) -> Prop {
+    desk_lamp_with(
+        DeskLampSpec {
+            shade: DeskLampShade::Linen,
+            lit,
+        },
+        seed,
+    )
+}
+
+/// A desk lamp taking a spec.
+pub fn desk_lamp_with(spec: DeskLampSpec, seed: u64) -> Prop {
+    let lit = spec.lit;
     let imp = Imperfection::from_seed(seed, 0.05, 0.008, 0.0);
 
     // Turned brass base + stem + finial up to y = 0.465.
@@ -180,13 +210,29 @@ pub fn desk_lamp(lit: bool, seed: u64) -> Prop {
         Finish::Polished,
         imp.wear_seed,
     ));
-    prop.push_part(
-        PropPart::new(shade, "linen", Finish::Raw, imp.wear_seed.wrapping_add(2))
-            .with_tint(if lit {
+
+    let (shade_mat, shade_tint) = match spec.shade {
+        DeskLampShade::Linen => (
+            "linen",
+            if lit {
                 [1.0, 0.87, 0.64]
             } else {
                 [0.90, 0.86, 0.78]
-            })
+            },
+        ),
+        DeskLampShade::GreenCasedGlass => (
+            "glass",
+            if lit {
+                [0.5, 0.8, 0.3]
+            } else {
+                [0.1, 0.4, 0.1]
+            },
+        ),
+    };
+
+    prop.push_part(
+        PropPart::new(shade, shade_mat, Finish::Raw, imp.wear_seed.wrapping_add(2))
+            .with_tint(shade_tint)
             .with_emissive(if lit { 4.2 } else { 0.0 }),
     );
     prop.push_part(

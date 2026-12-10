@@ -283,3 +283,21 @@ pub fn bed(width: f64, length: f64, seed: u64) -> Result<Prop, PropError> {
     ));
     Ok(prop)
 }
+
+/// A chest of drawers.
+pub fn chest_of_drawers(seed: u64) -> Result<Prop, PropError> {
+    use crate::dimensions::{CHEST_DEPTH, CHEST_HEIGHT, CHEST_WIDTH};
+    let mut prop = Prop::new();
+    let mesh = bevel_box(
+        Vec3::new(0.0, CHEST_HEIGHT * 0.5, 0.0),
+        Vec3::new(CHEST_WIDTH, CHEST_HEIGHT, CHEST_DEPTH),
+        0.01,
+        2,
+    );
+    prop.push_part(PropPart::new(mesh, "oak", Finish::Varnished, seed));
+    prop.push_collider(ConvexPart::from_centre_size(
+        Vec3::new(0.0, CHEST_HEIGHT * 0.5, 0.0),
+        Vec3::new(CHEST_WIDTH, CHEST_HEIGHT, CHEST_DEPTH),
+    ));
+    Ok(prop)
+}

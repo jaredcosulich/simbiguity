@@ -4,10 +4,13 @@
 
 use simbiguity_math::Vec3;
 use simbiguity_physics::error::PhysicsError;
+use simbiguity_physics::RopeId;
 
 use super::{
-    Mechanisms, DOOR, DOOR_HALF, DOOR_HANDLE, DOOR_HINGE, DOOR_PUSH, DOOR_PUSH_TIME, DRAWER,
-    DRAWER_HALF, DRAWER_PULL, DRAWER_PULL_TIME, DRAWER_TRAVEL, LAMP, LAMP_ANCHOR, LAMP_BUMP, LEVER,
+    Mechanisms, ATWOOD_HEAVY, ATWOOD_LIGHT, ATWOOD_ROPE, DOOR, DOOR_HALF, DOOR_HANDLE, DOOR_HINGE,
+    DOOR_PUSH, DOOR_PUSH_TIME, DRAWER, DRAWER_HALF, DRAWER_PULL, DRAWER_PULL_TIME, DRAWER_TRAVEL,
+    LAMP, LAMP_ANCHOR, LAMP_BUMP, LEVER, SASH, SASH_PUSH, SASH_PUSH_TIME, SASH_ROPE_L, SASH_ROPE_R,
+    SASH_TRAVEL, TACKLE_CRATE, TACKLE_HAUL, TACKLE_PULL, TACKLE_PULL_TIME, TACKLE_ROPE,
 };
 
 /// Things a visitor can do.
@@ -23,6 +26,14 @@ pub enum Action {
     Lever,
     /// Knock the lamp.
     BumpLamp,
+    /// Lift and release the Atwood machine's 2 kg weight.
+    ReleaseAtwood,
+    /// Push the counterweighted sash window up (or down).
+    LiftSash,
+    /// Part the sash window's cords so the window and weights drop.
+    BreakSashCord,
+    /// Haul the four-fall block and tackle to lift the 40 kg crate.
+    HaulTackle,
 }
 
 impl Action {
@@ -34,6 +45,10 @@ impl Action {
             Action::Drawer,
             Action::Lever,
             Action::BumpLamp,
+            Action::ReleaseAtwood,
+            Action::LiftSash,
+            Action::BreakSashCord,
+            Action::HaulTackle,
         ]
         .get(n as usize)
         .copied()
@@ -55,6 +70,14 @@ pub enum Preset {
     DrawerOut,
     /// The lamp swinging after a bump.
     LampSwinging,
+    /// The Atwood machine mid-fall: 2 kg descending and 1 kg rising at 3.27 m/s² with 13.08 N tension.
+    Atwood,
+    /// The sash window pushed up and left there, held balanced by its two 3 kg counterweights.
+    SashRaised,
+    /// The sash window after its cord parts: the sash drops to the sill and the weights fall.
+    SashBroken,
+    /// The four-fall block and tackle lifting the 40 kg crate with a quarter of the weight (98.1 N).
+    BlockAndTackle,
 }
 
 impl Preset {
@@ -67,6 +90,10 @@ impl Preset {
             Preset::Unlocked,
             Preset::DrawerOut,
             Preset::LampSwinging,
+            Preset::Atwood,
+            Preset::SashRaised,
+            Preset::SashBroken,
+            Preset::BlockAndTackle,
         ]
         .get(n as usize)
         .copied()
@@ -88,8 +115,22 @@ pub struct Readouts {
     pub lever_deg: f64,
     /// Lamp's swing from hanging straight down, degrees.
     pub lamp_deg: f64,
-    /// Bodies asleep (of 4).
+    /// Bodies asleep.
     pub sleeping: f64,
+    /// Atwood machine acceleration, m/s².
+    pub atwood_accel: f64,
+    /// Atwood machine rope tension, N.
+    pub atwood_tension: f64,
+    /// Sash window height above the sill, cm.
+    pub sash_cm: f64,
+    /// Tension in each sash cord, N.
+    pub sash_tension: f64,
+    /// 1 if the sash cord has parted, 0 if intact.
+    pub sash_parted: f64,
+    /// Four-fall block and tackle rope tension, N.
+    pub tackle_tension: f64,
+    /// Height the 40 kg crate has been lifted, cm.
+    pub tackle_cm: f64,
 }
 
 impl Mechanisms {
@@ -139,6 +180,46 @@ impl Mechanisms {
                 let at = lamp.position;
                 lamp.apply_impulse(LAMP_BUMP, at);
             }
+            Action::ReleaseAtwood => {
+                let heavy = &mut self.world.bodies[ATWOOD_HEAVY];
+                heavy.position.y = 1.85;
+                heavy.linear_velocity = Vec3::ZERO;
+                heavy.wake();
+                let light = &mut self.world.bodies[ATWOOD_LIGHT];
+                light.position.y = 1.30;
+                light.linear_velocity = Vec3::ZERO;
+                light.wake();
+            }
+            Action::LiftSash => {
+                let travel = self.world.joints[SASH].coordinate(&self.world.bodies);
+                let dir = if travel < SASH_TRAVEL * 0.5 {
+                    1.0
+                } else {
+                    -1.0
+                };
+                let at = self.world.bodies[SASH].position;
+                self.hold(
+                    SASH,
+                    Vec3::new(0.0, dir * SASH_PUSH, 0.0),
+                    at,
+                    SASH_PUSH_TIME,
+                );
+            }
+            Action::BreakSashCord => {
+                let _ = self.world.part_rope(RopeId(SASH_ROPE_L));
+                let _ = self.world.part_rope(RopeId(SASH_ROPE_R));
+            }
+            Action::HaulTackle => {
+                let travel = self.world.joints[TACKLE_CRATE].coordinate(&self.world.bodies);
+                let dir = if travel < 0.08 { -1.0 } else { 1.0 };
+                let at = self.world.bodies[TACKLE_HAUL].position;
+                self.hold(
+                    TACKLE_HAUL,
+                    Vec3::new(0.0, dir * TACKLE_PULL, 0.0),
+                    at,
+                    TACKLE_PULL_TIME,
+                );
+            }
         }
     }
 
@@ -175,6 +256,24 @@ impl Mechanisms {
                 self.act(Action::BumpLamp);
                 self.run_for(0.45)?;
             }
+            Preset::Atwood => {
+                self.act(Action::ReleaseAtwood);
+                self.run_for(0.25)?;
+            }
+            Preset::SashRaised => {
+                self.act(Action::LiftSash);
+                self.run_for(1.2)?;
+            }
+            Preset::SashBroken => {
+                self.act(Action::LiftSash);
+                self.run_for(0.8)?;
+                self.act(Action::BreakSashCord);
+                self.run_for(0.7)?;
+            }
+            Preset::BlockAndTackle => {
+                self.act(Action::HaulTackle);
+                self.run_for(1.0)?;
+            }
         }
         Ok(())
     }
@@ -195,6 +294,17 @@ impl Mechanisms {
             lever_deg: j[LEVER].coordinate(b).to_degrees(),
             lamp_deg: lamp.to_degrees(),
             sleeping: b.iter().filter(|b| b.sleeping).count() as f64,
+            atwood_accel: self.atwood_accel,
+            atwood_tension: self.world.rope_tension(RopeId(ATWOOD_ROPE)),
+            sash_cm: j[SASH].coordinate(b).max(0.0) * 100.0,
+            sash_tension: self.world.rope_tension(RopeId(SASH_ROPE_L)),
+            sash_parted: if self.world.rope_parted(RopeId(SASH_ROPE_L)) {
+                1.0
+            } else {
+                0.0
+            },
+            tackle_tension: self.world.rope_tension(RopeId(TACKLE_ROPE)),
+            tackle_cm: j[TACKLE_CRATE].coordinate(b) * 100.0,
         }
     }
 }
@@ -203,24 +313,26 @@ impl Mechanisms {
 mod tests {
     use super::*;
 
-    /// The browser numbers actions 0–4 in the order the page's buttons
+    /// The browser numbers actions 0–8 in the order the page's buttons
     /// list them; any other number is refused rather than guessed.
     #[test]
     fn actions_are_numbered_for_the_browser() {
         assert_eq!(Action::from_index(0), Some(Action::PushDoor));
         assert_eq!(Action::from_index(1), Some(Action::ToggleLock));
         assert_eq!(Action::from_index(4), Some(Action::BumpLamp));
-        assert_eq!(Action::from_index(5), None);
+        assert_eq!(Action::from_index(8), Some(Action::HaulTackle));
+        assert_eq!(Action::from_index(9), None);
     }
 
-    /// Presets are numbered 0–5 to match the page's URL names; an unknown
+    /// Presets are numbered 0–9 to match the page's URL names; an unknown
     /// number is refused.
     #[test]
     fn presets_are_numbered_for_the_browser() {
         assert_eq!(Preset::from_index(0), Some(Preset::Start));
         assert_eq!(Preset::from_index(3), Some(Preset::Unlocked));
         assert_eq!(Preset::from_index(5), Some(Preset::LampSwinging));
-        assert_eq!(Preset::from_index(6), None);
+        assert_eq!(Preset::from_index(9), Some(Preset::BlockAndTackle));
+        assert_eq!(Preset::from_index(10), None);
     }
 
     /// The room as built reads: time 0, door shut and free, drawer in,

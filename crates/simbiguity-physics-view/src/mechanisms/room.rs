@@ -2,18 +2,21 @@
 //! its still scenery ([`build_scene`]) and, every frame, the moving parts
 //! placed where the physics has put them ([`Mechanisms::place_dynamic`]).
 
+use simbiguity_math::float::acos;
 use simbiguity_math::{Mat4, Quat, Vec3};
 use simbiguity_physics::error::PhysicsError;
 use simbiguity_physics::joints::{Joint, JointLimit};
 use simbiguity_physics::rigid::RigidBody;
-use simbiguity_physics::World;
+use simbiguity_physics::{Pulley, Rope, World};
 use simbiguity_render::{LightSource, Look, Material, Mesh, MeshId, Scene};
 
 use super::{
-    closer_damping, Mechanisms, CLOSER_STIFFNESS, DOOR, DOOR_HALF, DOOR_HINGE, DOOR_MASS,
-    DOOR_OPEN_MAX_DEG, DRAWER, DRAWER_AT, DRAWER_DAMPING, DRAWER_HALF, DRAWER_TRAVEL, LAMP,
-    LAMP_ANCHOR, LAMP_CORD, LAMP_RADIUS, LEVER, LEVER_HALF, LEVER_PIVOT, LEVER_SPEED,
-    LEVER_THROW_DEG, LEVER_TORQUE,
+    closer_damping, Mechanisms, ATWOOD_HEAVY, ATWOOD_HEAVY_MASS, ATWOOD_LIGHT, ATWOOD_LIGHT_MASS,
+    ATWOOD_TRAVEL, CLOSER_STIFFNESS, DOOR, DOOR_HALF, DOOR_HINGE, DOOR_MASS, DOOR_OPEN_MAX_DEG,
+    DRAWER, DRAWER_AT, DRAWER_DAMPING, DRAWER_HALF, DRAWER_TRAVEL, LAMP, LAMP_ANCHOR, LAMP_CORD,
+    LAMP_RADIUS, LEVER, LEVER_HALF, LEVER_PIVOT, LEVER_SPEED, LEVER_THROW_DEG, LEVER_TORQUE, SASH,
+    SASH_MASS, SASH_TRAVEL, SASH_WEIGHT_L, SASH_WEIGHT_MASS, SASH_WEIGHT_R, TACKLE_CRATE,
+    TACKLE_CRATE_MASS, TACKLE_HAUL, TACKLE_HAUL_MASS,
 };
 
 /// The two shapes everything in the room is drawn from.
@@ -80,7 +83,121 @@ pub(super) fn build_world() -> Result<(World, JointLimit), PhysicsError> {
     let lever_body = &mut world.bodies[LEVER];
     lever_body.orientation = q;
     lever_body.position = LEVER_PIVOT + q.rotate(Vec3::new(0.0, LEVER_HALF.y, 0.0));
+    add_rope_mechanisms(&mut world)?;
     Ok((world, door_limit))
+}
+
+fn add_rope_mechanisms(world: &mut World) -> Result<(), PhysicsError> {
+    let mut add_slider = |mass, half, at, low, high, damp| -> Result<usize, PhysicsError> {
+        let idx = world.bodies.len();
+        world.bodies.push(RigidBody::new_box(mass, half, at)?);
+        let j = Joint::slider(&world.bodies, None, idx, at, Vec3::Y)?
+            .with_limit(low, high)?
+            .with_spring(0.0, damp, 0.0)?;
+        world.add_joint(j)?;
+        Ok(idx)
+    };
+    add_slider(
+        ATWOOD_HEAVY_MASS,
+        Vec3::new(0.06, 0.08, 0.06),
+        Vec3::new(-1.22, 1.85, -1.9),
+        -ATWOOD_TRAVEL,
+        0.0,
+        0.0,
+    )?;
+    add_slider(
+        ATWOOD_LIGHT_MASS,
+        Vec3::new(0.05, 0.06, 0.05),
+        Vec3::new(-0.98, 1.30, -1.9),
+        0.0,
+        ATWOOD_TRAVEL,
+        0.0,
+    )?;
+    add_slider(
+        SASH_MASS,
+        Vec3::new(0.32, 0.24, 0.025),
+        Vec3::new(0.15, 1.25, -2.35),
+        0.0,
+        SASH_TRAVEL,
+        12.0,
+    )?;
+    add_slider(
+        SASH_WEIGHT_MASS,
+        Vec3::new(0.035, 0.11, 0.035),
+        Vec3::new(-0.26, 1.65, -2.35),
+        -0.45,
+        0.10,
+        0.0,
+    )?;
+    add_slider(
+        SASH_WEIGHT_MASS,
+        Vec3::new(0.035, 0.11, 0.035),
+        Vec3::new(0.56, 1.65, -2.35),
+        -0.45,
+        0.10,
+        0.0,
+    )?;
+    add_slider(
+        TACKLE_CRATE_MASS,
+        Vec3::new(0.20, 0.18, 0.20),
+        Vec3::new(1.65, 0.55, -1.55),
+        -0.15,
+        0.45,
+        8.0,
+    )?;
+    add_slider(
+        TACKLE_HAUL_MASS,
+        Vec3::new(0.06, 0.10, 0.06),
+        Vec3::new(2.05, 1.55, -1.55),
+        -1.10,
+        0.30,
+        0.0,
+    )?;
+
+    let atwood = Rope::between(
+        &world.bodies,
+        ATWOOD_HEAVY,
+        Vec3::new(-1.22, 1.93, -1.9),
+        ATWOOD_LIGHT,
+        Vec3::new(-0.98, 1.36, -1.9),
+    )?
+    .with_pulleys([
+        Pulley::fixed(Vec3::new(-1.22, 2.35, -1.9))?,
+        Pulley::fixed(Vec3::new(-0.98, 2.35, -1.9))?,
+    ])?;
+    world.add_rope(atwood)?;
+
+    for (weight, sx, wx) in [(SASH_WEIGHT_L, -0.17, -0.26), (SASH_WEIGHT_R, 0.47, 0.56)] {
+        let cord = Rope::between(
+            &world.bodies,
+            SASH,
+            Vec3::new(sx, 1.49, -2.35),
+            weight,
+            Vec3::new(wx, 1.76, -2.35),
+        )?
+        .with_pulleys([
+            Pulley::fixed(Vec3::new(sx, 2.15, -2.35))?,
+            Pulley::fixed(Vec3::new(wx, 2.15, -2.35))?,
+        ])?
+        .with_breaking_tension(300.0)?;
+        world.add_rope(cord)?;
+    }
+
+    let p0 = Pulley::on_body(&world.bodies, TACKLE_CRATE, Vec3::new(1.59, 0.78, -1.55))?;
+    let p1 = Pulley::fixed(Vec3::new(1.63, 2.20, -1.55))?;
+    let p2 = Pulley::on_body(&world.bodies, TACKLE_CRATE, Vec3::new(1.67, 0.78, -1.55))?;
+    let p3 = Pulley::fixed(Vec3::new(1.71, 2.20, -1.55))?;
+    let p4 = Pulley::fixed(Vec3::new(2.05, 2.20, -1.55))?;
+    let tackle = Rope::new(
+        &world.bodies,
+        None,
+        Vec3::new(1.59, 2.20, -1.55),
+        Some(TACKLE_HAUL),
+        Vec3::new(2.05, 1.65, -1.55),
+    )?
+    .with_pulleys([p0, p1, p2, p3, p4])?;
+    world.add_rope(tackle)?;
+    Ok(())
 }
 
 /// The still scene: the room's scenery, sunlight through a window and
@@ -186,135 +303,186 @@ impl Mechanisms {
             range: 7.0,
             color: [1.0, 0.82, 0.58],
         });
+        self.place_ropes_and_weights();
+    }
+
+    fn place_ropes_and_weights(&mut self) {
+        use simbiguity_render::{catalog_material, Finish};
+        let cube = self.meshes.cuboid;
+        let ball = self.meshes.ball;
+        let b = &self.world.bodies;
+        let brass = catalog_material("brass", Finish::Polished, 0.0, 14).with_roughness(0.25);
+        let iron = catalog_material("cast-iron", Finish::Raw, 0.0, 15).with_roughness(0.5);
+        let oak = catalog_material("oak", Finish::Raw, 0.0, 16).with_roughness(0.65);
+        let cord_mat = catalog_material("linen", Finish::Raw, 0.0, 17).with_roughness(0.8);
+
+        for (i, mat) in [
+            (ATWOOD_HEAVY, brass),
+            (ATWOOD_LIGHT, brass),
+            (SASH, oak),
+            (SASH_WEIGHT_L, iron),
+            (SASH_WEIGHT_R, iron),
+            (TACKLE_CRATE, oak),
+            (TACKLE_HAUL, iron),
+        ] {
+            let t = Mat4::translation(b[i].position)
+                * Mat4::rotation(b[i].orientation)
+                * Mat4::scale(b[i].shape.half_extents() * 2.0);
+            self.scene.add_node(cube, t, mat);
+        }
+
+        for rope in &self.world.ropes {
+            for p in &rope.pulleys {
+                let at = p.world_anchor(b);
+                self.scene.add_node(
+                    ball,
+                    Mat4::translation(at) * Mat4::scale(Vec3::new(0.035, 0.035, 0.02)),
+                    brass,
+                );
+            }
+            if rope.is_parted() {
+                continue;
+            }
+            let pts = rope.points(b);
+            for w in pts.windows(2) {
+                let diff = w[1] - w[0];
+                let len = diff.length();
+                if len <= 1e-6 {
+                    continue;
+                }
+                let dir = diff * (1.0 / len);
+                let dot = Vec3::Y.dot(dir).clamp(-1.0, 1.0);
+                let q = if (dot - 1.0).abs() < 1e-6 {
+                    Quat::IDENTITY
+                } else if (dot + 1.0).abs() < 1e-6 {
+                    Quat::from_axis_angle(Vec3::X, core::f64::consts::PI)
+                } else if let Some(ax) = Vec3::Y.cross(dir).normalize() {
+                    Quat::from_axis_angle(ax, acos(dot))
+                } else {
+                    Quat::IDENTITY
+                };
+                let t = Mat4::translation((w[0] + w[1]) * 0.5)
+                    * Mat4::rotation(q)
+                    * Mat4::scale(Vec3::new(0.012, len, 0.012));
+                self.scene.add_node(cube, t, cord_mat);
+            }
+        }
     }
 }
 
-/// The still room: floor, back wall, the wall with the doorway, the
-/// cabinet the drawer runs in, the lever's base plate and the ceiling
-/// rose the lamp hangs from.
+/// The still room: floor, back wall, doorway, cabinet, lever post, ceiling
+/// rose, Atwood bracket, sash window casing and block-and-tackle gantry.
 fn build_room(scene: &mut Scene, meshes: &Meshes) {
     let cube = meshes.cuboid;
-    let block = |scene: &mut Scene, centre: Vec3, half: Vec3, mat: Material| {
-        scene.add_node(
-            cube,
-            Mat4::translation(centre) * Mat4::scale(half * 2.0),
-            mat,
-        );
-    };
     use simbiguity_render::{catalog_material, Finish};
     let plaster = catalog_material("lime-plaster", Finish::Raw, 0.0, 9).with_roughness(0.9);
     let floor = catalog_material("oak", Finish::Raw, 0.0, 10).with_roughness(0.65);
     let trim = catalog_material("porcelain", Finish::Raw, 0.0, 11).with_roughness(0.6);
     let walnut = catalog_material("walnut", Finish::Raw, 0.0, 12).with_roughness(0.6);
-
-    block(
-        scene,
-        Vec3::new(0.0, -0.05, -0.5),
-        Vec3::new(4.0, 0.05, 2.0),
-        floor,
-    );
-    block(
-        scene,
-        Vec3::new(0.0, 1.5, -2.5),
-        Vec3::new(4.0, 1.5, 0.05),
-        plaster,
-    );
-    // The wall the door sits in: either side of the doorway and a lintel.
+    let steel = catalog_material("cast-iron", Finish::Raw, 0.0, 13).with_roughness(0.45);
     let (left, right) = (DOOR_HINGE.x - 0.02, DOOR_HINGE.x + 2.0 * DOOR_HALF.x + 0.02);
-    block(
-        scene,
-        Vec3::new((left - 3.6) / 2.0, 1.5, -0.1),
-        Vec3::new((left + 3.6) / 2.0, 1.5, 0.07),
-        plaster,
-    );
-    block(
-        scene,
-        Vec3::new(right + 0.1, 1.5, -0.1),
-        Vec3::new(0.1, 1.5, 0.07),
-        plaster,
-    );
-    block(
-        scene,
-        Vec3::new((left + right) / 2.0, 2.53, -0.1),
-        Vec3::new((right - left) / 2.0, 0.47, 0.07),
-        plaster,
-    );
-    // Door frame trim.
-    block(
-        scene,
-        Vec3::new(left - 0.03, 1.03, 0.0),
-        Vec3::new(0.03, 1.03, 0.09),
-        trim,
-    );
-    block(
-        scene,
-        Vec3::new(right + 0.03, 1.03, 0.0),
-        Vec3::new(0.03, 1.03, 0.09),
-        trim,
-    );
-    block(
-        scene,
-        Vec3::new((left + right) / 2.0, 2.09, 0.0),
-        Vec3::new((right - left) / 2.0 + 0.06, 0.03, 0.09),
-        trim,
-    );
-
-    // Cabinet: open-fronted carcass around the drawer.
     let c = DRAWER_AT;
     let (hx, hz) = (0.3, 0.27);
-    block(
-        scene,
-        Vec3::new(c.x, 0.37, c.z),
-        Vec3::new(hx, 0.37, hz),
-        walnut,
-    );
-    block(
-        scene,
-        Vec3::new(c.x, 0.735, c.z),
-        Vec3::new(hx, 0.015, hz),
-        walnut,
-    );
-    block(
-        scene,
-        Vec3::new(c.x - hx + 0.02, 0.62, c.z),
-        Vec3::new(0.02, 0.1, hz),
-        walnut,
-    );
-    block(
-        scene,
-        Vec3::new(c.x + hx - 0.02, 0.62, c.z),
-        Vec3::new(0.02, 0.1, hz),
-        walnut,
-    );
-    block(
-        scene,
-        Vec3::new(c.x, 0.62, c.z - hz + 0.01),
-        Vec3::new(hx, 0.1, 0.01),
-        walnut,
-    );
-
-    // Lever's base plate on a post.
-    let steel = catalog_material("cast-iron", Finish::Raw, 0.0, 13).with_roughness(0.45);
-    block(
-        scene,
-        Vec3::new(LEVER_PIVOT.x, LEVER_PIVOT.y / 2.0, -0.05),
-        Vec3::new(0.04, LEVER_PIVOT.y / 2.0, 0.04),
-        steel,
-    );
-    block(
-        scene,
-        LEVER_PIVOT - Vec3::new(0.0, 0.0, 0.05),
-        Vec3::new(0.12, 0.08, 0.02),
-        steel,
-    );
-
-    // Ceiling rose.
-    block(
-        scene,
-        LAMP_ANCHOR + Vec3::new(0.0, 0.02, 0.0),
-        Vec3::new(0.08, 0.02, 0.08),
-        trim,
-    );
+    for (centre, half, mat) in [
+        (
+            Vec3::new(0.0, -0.05, -0.5),
+            Vec3::new(4.0, 0.05, 2.0),
+            floor,
+        ),
+        (
+            Vec3::new(0.0, 1.5, -2.5),
+            Vec3::new(4.0, 1.5, 0.05),
+            plaster,
+        ),
+        (
+            Vec3::new((left - 3.6) / 2.0, 1.5, -0.1),
+            Vec3::new((left + 3.6) / 2.0, 1.5, 0.07),
+            plaster,
+        ),
+        (
+            Vec3::new(right + 0.1, 1.5, -0.1),
+            Vec3::new(0.1, 1.5, 0.07),
+            plaster,
+        ),
+        (
+            Vec3::new((left + right) / 2.0, 2.53, -0.1),
+            Vec3::new((right - left) / 2.0, 0.47, 0.07),
+            plaster,
+        ),
+        (
+            Vec3::new(left - 0.03, 1.03, 0.0),
+            Vec3::new(0.03, 1.03, 0.09),
+            trim,
+        ),
+        (
+            Vec3::new(right + 0.03, 1.03, 0.0),
+            Vec3::new(0.03, 1.03, 0.09),
+            trim,
+        ),
+        (
+            Vec3::new((left + right) / 2.0, 2.09, 0.0),
+            Vec3::new((right - left) / 2.0 + 0.06, 0.03, 0.09),
+            trim,
+        ),
+        (Vec3::new(c.x, 0.37, c.z), Vec3::new(hx, 0.37, hz), walnut),
+        (Vec3::new(c.x, 0.735, c.z), Vec3::new(hx, 0.015, hz), walnut),
+        (
+            Vec3::new(c.x - hx + 0.02, 0.62, c.z),
+            Vec3::new(0.02, 0.1, hz),
+            walnut,
+        ),
+        (
+            Vec3::new(c.x + hx - 0.02, 0.62, c.z),
+            Vec3::new(0.02, 0.1, hz),
+            walnut,
+        ),
+        (
+            Vec3::new(c.x, 0.62, c.z - hz + 0.01),
+            Vec3::new(hx, 0.1, 0.01),
+            walnut,
+        ),
+        (
+            Vec3::new(LEVER_PIVOT.x, LEVER_PIVOT.y / 2.0, -0.05),
+            Vec3::new(0.04, LEVER_PIVOT.y / 2.0, 0.04),
+            steel,
+        ),
+        (
+            LEVER_PIVOT - Vec3::new(0.0, 0.0, 0.05),
+            Vec3::new(0.12, 0.08, 0.02),
+            steel,
+        ),
+        (
+            LAMP_ANCHOR + Vec3::new(0.0, 0.02, 0.0),
+            Vec3::new(0.08, 0.02, 0.08),
+            trim,
+        ),
+        (
+            Vec3::new(-1.10, 2.40, -1.90),
+            Vec3::new(0.22, 0.03, 0.08),
+            steel,
+        ),
+        (
+            Vec3::new(0.15, 0.98, -2.35),
+            Vec3::new(0.48, 0.03, 0.06),
+            trim,
+        ),
+        (
+            Vec3::new(0.15, 2.22, -2.35),
+            Vec3::new(0.48, 0.03, 0.06),
+            trim,
+        ),
+        (
+            Vec3::new(1.82, 2.26, -1.55),
+            Vec3::new(0.32, 0.04, 0.08),
+            walnut,
+        ),
+    ] {
+        scene.add_node(
+            cube,
+            Mat4::translation(centre) * Mat4::scale(half * 2.0),
+            mat,
+        );
+    }
 }
 
 #[cfg(test)]
@@ -322,14 +490,13 @@ mod tests {
     use super::*;
     use simbiguity_physics::joints::JointKind;
 
-    /// The room has one body and one joint per mechanism, in the same
-    /// order, each the right kind: the door and lever on hinges, the
-    /// drawer on a slider, the lamp on a ball joint.
+    /// The room has a joint for each mechanism and four ropes over pulleys.
     #[test]
     fn the_world_has_a_joint_for_each_mechanism() {
         let (w, _) = build_world().unwrap();
-        assert_eq!(w.bodies.len(), 4);
-        let kinds: alloc::vec::Vec<_> = w.joints.iter().map(|j| j.kind).collect();
+        assert_eq!(w.bodies.len(), 11);
+        assert_eq!(w.ropes.len(), 4);
+        let kinds: alloc::vec::Vec<_> = w.joints[..4].iter().map(|j| j.kind).collect();
         assert_eq!(
             kinds,
             [
@@ -371,17 +538,15 @@ mod tests {
         assert!((pa - pb).length() < 1e-12);
     }
 
-    /// Each frame the moving parts are drawn afresh after the still
-    /// scenery: door + two handles, drawer + knob, lever + knob, cord +
-    /// shade = 9 nodes, and exactly one lamp light, however many frames
-    /// are placed.
+    /// Placing the moving parts afresh every frame never piles up scene nodes.
     #[test]
     fn placing_the_moving_parts_does_not_pile_up() {
         let mut m = Mechanisms::new().unwrap();
-        let statics = m.statics;
         m.place_dynamic();
+        let count_once = m.scene().nodes.len();
         m.place_dynamic();
-        assert_eq!(m.scene().nodes.len(), statics + 9);
+        assert_eq!(m.scene().nodes.len(), count_once);
+        assert!(count_once > m.statics + 9);
         let points = m
             .scene()
             .lights

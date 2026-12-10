@@ -16,7 +16,7 @@ function fakeExports({ fail = false } = {}) {
   new Uint32Array(memory.buffer, 128, 3).set([0, 1, 2]);
   new Uint32Array(memory.buffer, 256, 2).set([42, 43]);
   const calls = [];
-  const readouts = [2.5, 47.1, 1, 38, -40, 12, 3];
+  const readouts = [2.5, 47.1, 1, 38, -40, 12, 3, 3.27, 13.08, 25, 29.43, 0, 98.1, 12];
   return {
     calls,
     memory,
@@ -74,7 +74,20 @@ describe("mechanismsApi", () => {
   it("reads the room's readouts by name", () => {
     const room = new (mechanismsApi(fakeExports()))();
     assert.deepEqual(room.readouts(), {
-      time: 2.5, door: 47.1, locked: 1, drawer: 38, lever: -40, lamp: 12, sleeping: 3,
+      time: 2.5,
+      door: 47.1,
+      locked: 1,
+      drawer: 38,
+      lever: -40,
+      lamp: 12,
+      sleeping: 3,
+      atwoodAccel: 3.27,
+      atwoodTension: 13.08,
+      sash: 25,
+      sashTension: 29.43,
+      sashParted: 0,
+      tackleTension: 98.1,
+      tackle: 12,
     });
   });
 

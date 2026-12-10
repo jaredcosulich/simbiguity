@@ -53,6 +53,7 @@ pub mod mechanisms;
 pub mod mesh_collider;
 mod pairs;
 pub mod rigid;
+pub mod rope;
 mod simulation;
 mod sleep;
 pub mod softbody;
@@ -85,6 +86,7 @@ pub use locks::{Key, LeverLock, LeverLockDesign, SpringLatch, WardedKey, WardedL
 pub use mechanisms::{CamProfile, Coupling, CouplingKind};
 pub use mesh_collider::{Capsule, Contact, MeshCollider, SweepHit};
 pub use rigid::{RigidBody, Shape};
+pub use rope::{capstan_ratio, Pulley, Rope, RopeId};
 pub use softbody::{SoftBody, SoftBodyMaterial};
 pub use solver::{ImpactContact, RigidSettings, RigidStats, StaticBody};
 pub use world::{Particle, PhysicsInput, World};
@@ -123,6 +125,8 @@ mod mesh_collider_tests;
 mod oscillator_tests;
 #[cfg(test)]
 mod rigid_tests;
+#[cfg(test)]
+mod rope_tests;
 #[cfg(test)]
 mod softbody_tests;
 #[cfg(test)]

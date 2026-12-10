@@ -422,3 +422,29 @@ proves = [
     "granular_tests::dropped_ball_craters_pile_and_grains_push_ball",
     "granular_tests::character_walking_leaves_volume_conserving_footprints"
 ]
+
+[[capability]]
+name = "ropes over pulleys"
+description = "Ropes joining rigid bodies over fixed or moving pulleys: Atwood machines, counterweighted sash windows, multi-fall block and tackle, Euler–Eytelwein capstan friction where a rope wraps a post, and cords that part past their breaking tension."
+demo = "demos/mechanisms/#preset=atwood"
+model = "An ideal rope is a tension-only inequality constraint on the sum of straight segment lengths through an ordered list of pulleys, solved alongside joints in the warm-started sequential-impulse solver. Across any pulley with friction coefficient μ and wrap angle θ, adjacent segment tensions may differ by at most the Euler–Eytelwein capstan factor e^(μθ); past an optional breaking tension the rope parts and stays parted."
+assumptions = [
+    "The rope is massless and inextensible: it carries tension when taut and goes slack (0 N) when lifted from below.",
+    "Pulleys have no rotational inertia unless carried by a rigid body.",
+    "Friction acts only where the rope wraps a pulley or post, governed by the capstan ratio e^(μθ).",
+]
+valid_range = "Fixed steps around 1/60 s (12 sub-steps × 2 iterations); pulley counts from a single overhead sheave to multi-fall tackle blocks; μ ≥ 0 and wrap angles θ ≥ 0."
+references = [
+    { title = "OpenStax University Physics Vol. 1, 6.1 Solving Problems with Newton's Laws (Atwood machine)", url = "https://openstax.org/books/university-physics-volume-1/pages/6-1-solving-problems-with-newtons-laws" },
+    { title = "Wikipedia, Capstan equation (Euler–Eytelwein formula)", url = "https://en.wikipedia.org/wiki/Capstan_equation" },
+]
+proves = [
+    "world_joints::tests::atwood_machine_accelerates_at_textbook_rate",
+    "world_joints::tests::atwood_tension",
+    "world_joints::tests::balanced_sash_stays_where_it_is_left",
+    "world_joints::tests::four_falls_lift_with_a_quarter_of_the_weight",
+    "world_joints::tests::capstan_holds_a_bigger_load",
+    "world_joints::tests::rope_never_pushes",
+    "world_joints::tests::rope_parts_past_its_breaking_tension",
+    "world_joints::tests::same_inputs_same_motion"
+]

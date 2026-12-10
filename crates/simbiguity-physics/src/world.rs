@@ -174,6 +174,9 @@ pub struct World {
     /// Gears, racks, ratchets, cams, lock stumps and escapements: rules
     /// that tie joints together into mechanisms ([`crate::mechanisms`]).
     pub couplings: alloc::vec::Vec<crate::mechanisms::Coupling>,
+    /// Ropes over pulleys: tension-only cords with optional capstan friction
+    /// and breaking tension ([`crate::rope`]).
+    pub ropes: alloc::vec::Vec<crate::rope::Rope>,
     /// Brittle fracture events emitted during the most recent [`World::step`].
     pub fracture_events: alloc::vec::Vec<crate::fracture::Fractured>,
 }
@@ -303,6 +306,7 @@ impl World {
             joints: alloc::vec::Vec::new(),
             hands: alloc::vec::Vec::new(),
             couplings: alloc::vec::Vec::new(),
+            ropes: alloc::vec::Vec::new(),
             fracture_events: alloc::vec::Vec::new(),
         }
     }
@@ -1020,7 +1024,7 @@ impl World {
         // `apply_forces` twice, and each pass resets the bodies' loads).
         self.apply_body_pushes(&body_pushes);
 
-        crate::solver::step_mechanisms(
+        crate::solver::step_with_ropes(
             &mut self.bodies,
             &self.statics,
             self.ground.as_ref(),
@@ -1030,6 +1034,7 @@ impl World {
             &mut self.joints,
             &mut self.hands,
             &mut self.couplings,
+            &mut self.ropes,
         );
 
         self.process_fractures();

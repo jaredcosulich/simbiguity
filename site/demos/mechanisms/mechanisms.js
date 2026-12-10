@@ -6,7 +6,17 @@ import { READOUT } from "./readouts.js";
 import { PRESET } from "./state.js";
 
 /** Action numbers for `physics_mech_act`. */
-export const ACTION = Object.freeze({ door: 0, lock: 1, drawer: 2, lever: 3, lamp: 4 });
+export const ACTION = Object.freeze({
+  door: 0,
+  lock: 1,
+  drawer: 2,
+  lever: 3,
+  lamp: 4,
+  atwood: 5,
+  sash: 6,
+  "sash-break": 7,
+  tackle: 8,
+});
 
 /** Turns the raw exports into a `Mechanisms` class. */
 export function mechanismsApi(w) {

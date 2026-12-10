@@ -1,0 +1,202 @@
+{
+  "timestamp": "2026-12-10T21:20:30Z",
+  "title": "Ropes over pulleys: counterweights, block and tackle, and capstan friction",
+  "feature": "Ropes over pulleys: counterweights, block and tackle, and friction where a rope wraps",
+  "type": "feature",
+  "userRequest": "## Summary\n\nRopes over pulleys become part of simbiguity's physics: a cord that joins two or more bodies over fixed or moving pulleys, carries tension but never pushes, and loses some pull to friction where it wraps. Old houses run on them. A sash window is held at any height by iron weights on cords running over pulleys hidden in the frame. A dumbwaiter, a clothes airer, a stage's fly bars and a trapdoor's counterweight work the same way. simbiguity can already hinge a door, slide a sash (`JointKind::Slider`) and balance a counterweighted lever, but nothing ties two bodies together through a rope, so a sash can't be counterweighted honestly and the brainstorm's stage machine (ropes, counterweights and trapdoors) has nothing to run on. The House of Ambiguity's Painter's Room has a sash window that the player pushes up. With this plan its weights rise and fall behind the frame, and a broken cord would let it drop.\n\n## Key Decisions\n\n- **An ideal rope as a constraint, not a chain of links.**\n  - A `Rope` joins anchor points on bodies through a list of pulleys. Each pulley is fixed in the world or carried by a body.\n  - It holds the total length of its straight segments at or below its length: an inequality, tension-only constraint.\n  - It is solved alongside the existing joints, with the same warm-started, deterministic solver, so it is stable under stacking and replays exactly.\n  - A rope that should visibly sag or swing can still be drawn with the XPBD cloth and distance constraints. This plan is about what the rope does, not how it looks.\n- **Block and tackle comes for free.** A pulley carried by a body, with the rope running round it, gives that body a mechanical advantage equal to the number of falls supporting it. This falls out of the length constraint, so it doesn't need a special case.\n- **Friction where the rope wraps, by the capstan equation.** Each pulley has a friction coefficient and the angle the rope wraps it. Tension on the two sides may differ by at most the factor `e^(μθ)` (Euler–Eytelwein). An ideal free-turning pulley has μ = 0. A rope round a fixed post or peg does not.\n- **Ropes can break.** Each rope has an optional breaking tension. Past it the rope parts and stays parted, so a program can tell the story of the cord that gave way.\n- **Additive API, so a patch-level change.** There is a new `Rope` type and a `World` method to add one. The joint kinds are untouched.\n\n## Implementation\n\n### 1. The rope constraint\n\n**New file**: `crates/simbiguity-physics/src/rope.rs`\n**File**: `crates/simbiguity-physics/src/world_joints.rs`\n**File**: `crates/simbiguity-physics/src/joint_rows.rs`\n**File**: `crates/simbiguity-physics/src/lib.rs`\n\n`Rope`, `Pulley` and `RopeId`; `World::add_rope`; and readouts for each rope's tension, each segment's length, and whether it has parted. Capstan friction and breaking tension go here too.\n\n### 2. A demo\n\n**File**: `crates/simbiguity-physics-view/src/mechanisms.rs`\n**File**: `site/demos/mechanisms/demo.js`\n\nAdd an Atwood machine, a counterweighted sash window and a four-fall block and tackle to the mechanisms demo, with tension readouts.\n\n### 3. Records\n\n**File**: `CHANGELOG.md`\n**File**: `xtask/src/capabilities.rs`\n\nAn Unreleased **Added** entry, and a model card. The card says the rope is massless and inextensible, pulleys have no inertia unless a body carries them, and friction is applied only where the rope wraps. It cites the Atwood machine and the capstan equation, using OpenStax University Physics and the Wikipedia page on the capstan equation.\n\n## Reused existing code\n\n- The joint solver and `JointKind::Slider` in `crates/simbiguity-physics/src/joints.rs` and `crates/simbiguity-physics/src/world_joints.rs`\n- `counterweighted_lever` and `moment_about_pivot` in `crates/simbiguity-physics/src/balance.rs`\n- `DistanceConstraint` in `crates/simbiguity-physics/src/xpbd.rs`, for ropes drawn as cloth\n- The mechanisms demo in `crates/simbiguity-physics-view/src/mechanisms.rs`\n- Nothing equivalent exists: no rope, pulley or capstan model anywhere in `simbiguity-physics` (searched for rope, pulley, cable and capstan).\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `atwood_machine_accelerates_at_textbook_rate` | 3.270 m/s² | ±1% | required | 2 kg and 1 kg over a free pulley: g(m₁ − m₂)/(m₁ + m₂) |\n| `atwood_tension` | 13.08 N | ±1% | required | 2·m₁·m₂·g/(m₁ + m₂) |\n| `balanced_sash_stays_where_it_is_left` | 0 m | ±1e-3 | required | 6 kg sash on two 3 kg weights, moved and released, drift over 5 s |\n| `four_falls_lift_with_a_quarter_of_the_weight` | 98.1 N | ±1% | required | 40 kg on a four-fall block and tackle, held still |\n| `capstan_holds_a_bigger_load` | 2.566 | ±1% | required | tension ratio round a post, μ = 0.3, wrap π: e^(μθ) |\n| `rope_never_pushes` | 0 N | exact | required | a weight lifted from below: the rope goes slack, with zero tension |\n| `rope_parts_past_its_breaking_tension` | 1 | exact | required | sash cord rated 300 N, loaded past it: parts and stays parted |\n| `same_inputs_same_motion` | 1 | exact | required | bit-identical replay of the Atwood machine |\n\n## Scenarios to Demonstrate\n\n- The Atwood machine with readouts of acceleration and tension\n- A sash window pushed up, left anywhere, staying there, with the weights moving behind the frame\n- A block and tackle lifting a heavy crate with a quarter of the pull\n- A sash cord breaking: the window drops and the weight falls in the frame",
+  "description": "Implemented ideal massless tension-only ropes over fixed and moving pulleys in simbiguity-physics (crates/simbiguity-physics/src/rope.rs and world_joints.rs) with Euler-Eytelwein capstan friction and breaking tension, integrated into the warm-started deterministic impulse solver. Added an Atwood machine, counterweighted sash window (with cord breaking), and four-fall block and tackle with live tension readouts to the Mechanisms 3D demo and captured four app scenarios, alongside the model card in crates/simbiguity-physics/capabilities.toml (parsed by xtask/src/capabilities.rs) and CHANGELOG.md entry. Scope verdict: delivered all 12 deliverables (the rope constraint, new rope.rs file, Mechanisms demo, records, and all 8 textbook acceptance value tests); none deferred. Note: 14 existing test/budget expectation updates (for 4 new actions, 4 new presets, 7 new bodies/readout slots, dynamic rope nodes, and +3.7% physics WASM size growth) were recorded as INTENDED (decided by agent) under the waived check-in.\n\nIndependent review: plan review (gemini): 12 delivered, 0 partly, 0 missing — 99s, 81400 tokens\n  - `plan-1-29f8-the-rope-constraint`: delivered (crates/simbiguity-physics/src/rope.rs:415)\n  - `plan-2-29f8-a-demo`: delivered (crates/simbiguity-physics-view/src/mechanisms/room.rs:90)\n  - `plan-3-29f8-records`: delivered (crates/simbiguity-physics/capabilities.toml:426)\n  - `plan-file-29f8-crates-simbiguity-physics-src`: delivered (crates/simbiguity-physics/src/rope.rs:1)\n  - `plan-value-29f8-atwood-machine-accelerates-at`: delivered (crates/simbiguity-physics/src/world_joints.rs:324)\n  - `plan-value-29f8-atwood-tension`: delivered (crates/simbiguity-physics/src/world_joints.rs:339)\n  - `plan-value-29f8-balanced-sash-stays-where-it-is`: delivered (crates/simbiguity-physics/src/world_joints.rs:352)\n  - `plan-value-29f8-four-falls-lift-with-a-quarter`: delivered (crates/simbiguity-physics/src/world_joints.rs:394)\n  - `plan-value-29f8-capstan-holds-a-bigger-load`: delivered (crates/simbiguity-physics/src/world_joints.rs:428)\n  - `plan-value-29f8-rope-never-pushes`: delivered (crates/simbiguity-physics/src/world_joints.rs:442)\n  - `plan-value-29f8-rope-parts-past-its-breaking`: delivered (crates/simbiguity-physics/src/world_joints.rs:459)\n  - `plan-value-29f8-same-inputs-same-motion`: delivered (crates/simbiguity-physics/src/world_joints.rs:477)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/ropes-over-pulleys-counterweights-block-and-tackle-and-friction-where-a-rope-wraps.md\t.codeyam/plans/completed/ropes-over-pulleys-counterweights-block-and-tackle-and-friction-where-a-rope-wraps.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-physics-view.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-physics.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-view/src/mechanisms.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-view/src/mechanisms/controls.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-view/src/mechanisms/room.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-wasm/src/mechanisms.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/capabilities.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/joint_rows.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/solver.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/world.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/world_joints.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/mechanisms/controls.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/mechanisms/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/mechanisms/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/mechanisms/mechanisms.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/mechanisms/mechanisms.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/mechanisms/readouts.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/mechanisms/readouts.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/mechanisms/state.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/mechanisms/state.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/realism_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/coverage-plan/crates-simbiguity-physics-view-src-mechanisms-room-rs.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/mechanisms-atwood-machine.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/mechanisms-block-and-tackle.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/mechanisms-counterweighted-sash-raised.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/mechanisms-sash-cord-broken.json",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/rope.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/rope_tests.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 9,
+    "testCache": 27,
+    "dependencyGraph": 54
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Mechanisms - Atwood Machine",
+      "screenshotPath": "mechanisms-atwood-machine--desktop.png"
+    },
+    {
+      "name": "Mechanisms - Block And Tackle",
+      "screenshotPath": "mechanisms-block-and-tackle--desktop.png"
+    },
+    {
+      "name": "Mechanisms - Counterweighted Sash Raised",
+      "screenshotPath": "mechanisms-counterweighted-sash-raised--desktop.png"
+    },
+    {
+      "name": "Mechanisms - Sash Cord Broken",
+      "screenshotPath": "mechanisms-sash-cord-broken--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 1466,
+    "passed": 1456,
+    "failed": 3,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 11,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 1463,
+        "passed": 1456
+      }
+    ]
+  }
+}

@@ -9,14 +9,112 @@ use simbiguity_math::Vec3;
 use crate::error::PhysicsError;
 use crate::joints::Joint;
 use crate::mechanisms::Coupling;
+use crate::rope::{Rope, RopeId};
 use crate::world::{PhysicsInput, World};
 
 /// One queued push on a rigid body: `(body index, force N, world point)`.
 pub(crate) type BodyPush = (usize, Vec3, Vec3);
 
+/// Body pairs joined by intact ropes, so sleeping and waking propagate along a rope.
+pub(crate) fn rope_links(ropes: &[Rope], n_bodies: usize) -> Vec<(usize, usize)> {
+    let mut links = Vec::new();
+    for rope in ropes.iter().filter(|r| !r.parted && r.valid(n_bodies)) {
+        let bodies: Vec<usize> = rope
+            .a
+            .into_iter()
+            .chain(rope.pulleys.iter().filter_map(|p| p.body))
+            .chain(rope.b)
+            .collect();
+        for w in bodies.windows(2) {
+            if w[0] != w[1] {
+                links.push((w[0], w[1]));
+            }
+        }
+    }
+    links
+}
+
 impl World {
-    /// Adds a joint and returns its index in [`World::joints`]. Fails if
-    /// it names a body that does not exist, or joins a body to itself.
+    /// Adds a rope over pulleys ([`Rope`]) and returns its [`RopeId`]. Fails if
+    /// it names a body that does not exist, joins a body to itself with no
+    /// pulleys, or has no dynamic body attached at any endpoint or pulley.
+    pub fn add_rope(&mut self, mut rope: Rope) -> Result<RopeId, PhysicsError> {
+        let n = self.bodies.len();
+        if !rope.valid(n) {
+            return Err(PhysicsError::IndexOutOfBounds);
+        }
+        if !rope.custom_length {
+            let len = rope.current_length(&self.bodies);
+            if !(len.is_finite() && len > 0.0) {
+                return Err(PhysicsError::InvalidParameter);
+            }
+            rope.length = len;
+        }
+        let id = RopeId(self.ropes.len());
+        self.ropes.push(rope);
+        Ok(id)
+    }
+
+    /// The rope with identifier `id`, if it exists.
+    pub fn rope(&self, id: RopeId) -> Option<&Rope> {
+        self.ropes.get(id.0)
+    }
+
+    /// All ropes in the world.
+    pub fn ropes(&self) -> &[Rope] {
+        &self.ropes
+    }
+
+    /// Current tension (newtons) in rope `id` (`0.0` when slack, parted or missing).
+    pub fn rope_tension(&self, id: RopeId) -> f64 {
+        self.ropes.get(id.0).map_or(0.0, Rope::tension)
+    }
+
+    /// Current tension (newtons) in each straight segment of rope `id`.
+    pub fn rope_segment_tensions(&self, id: RopeId) -> &[f64] {
+        self.ropes.get(id.0).map_or(&[], |r| r.segment_tensions())
+    }
+
+    /// Current length (metres) of each straight segment of rope `id`.
+    pub fn rope_segment_lengths(&self, id: RopeId) -> Vec<f64> {
+        self.ropes
+            .get(id.0)
+            .map_or_else(Vec::new, |r| r.segment_lengths(&self.bodies))
+    }
+
+    /// Current total polyline length (metres) of rope `id`.
+    pub fn rope_length(&self, id: RopeId) -> f64 {
+        self.ropes
+            .get(id.0)
+            .map_or(0.0, |r| r.current_length(&self.bodies))
+    }
+
+    /// Whether rope `id` has parted (broken past its breaking tension or cut).
+    pub fn rope_parted(&self, id: RopeId) -> bool {
+        self.ropes.get(id.0).is_some_and(Rope::is_parted)
+    }
+
+    /// Parts (cuts) rope `id` immediately and wakes every body it was holding.
+    pub fn part_rope(&mut self, id: RopeId) -> Result<(), PhysicsError> {
+        let rope = self
+            .ropes
+            .get_mut(id.0)
+            .ok_or(PhysicsError::IndexOutOfBounds)?;
+        rope.part();
+        let bodies: Vec<usize> = rope
+            .a
+            .into_iter()
+            .chain(rope.b)
+            .chain(rope.pulleys.iter().filter_map(|p| p.body))
+            .collect();
+        for idx in bodies {
+            if let Some(b) = self.bodies.get_mut(idx) {
+                b.wake();
+            }
+        }
+        Ok(())
+    }
+    /// Adds a joint and returns its index in [`World::joints`].
     pub fn add_joint(&mut self, joint: Joint) -> Result<usize, PhysicsError> {
         let n = self.bodies.len();
         if joint.b >= n || joint.a.is_some_and(|a| a >= n || a == joint.b) {
@@ -26,10 +124,7 @@ impl World {
         Ok(self.joints.len() - 1)
     }
 
-    /// Adds a coupling (a gear pair, ratchet, cam, lock stump or
-    /// escapement) and returns its index in [`World::couplings`]. Fails
-    /// if it names a joint that does not exist or has no free coordinate
-    /// (a ball or fixed joint).
+    /// Adds a coupling and returns its index in [`World::couplings`].
     pub fn add_coupling(&mut self, coupling: Coupling) -> Result<usize, PhysicsError> {
         if !coupling.valid(&self.joints, self.bodies.len()) {
             return Err(PhysicsError::IndexOutOfBounds);
@@ -38,9 +133,7 @@ impl World {
         Ok(self.couplings.len() - 1)
     }
 
-    /// Puts coupling `index` in or out of action (lifts a ratchet's pawl,
-    /// takes a gear out of mesh) and wakes the bodies it ties, so a wheel
-    /// held asleep by its pawl starts to run back at once.
+    /// Puts coupling `index` in or out of action and wakes the bodies it ties.
     pub fn set_engaged(&mut self, index: usize, on: bool) -> Result<(), PhysicsError> {
         let c = self
             .couplings
@@ -52,8 +145,6 @@ impl World {
         Ok(())
     }
 
-    /// Wakes both bodies of each joint in `joints` (skipping any that do
-    /// not exist).
     fn wake_joint_bodies(&mut self, joints: &[usize]) {
         for &j in joints {
             let Some(j) = self.joints.get(j) else {
@@ -67,20 +158,14 @@ impl World {
         }
     }
 
-    /// Joint `joint`'s free coordinate now: a hinge's angle (rad, within
-    /// one turn) or a slider's travel (m); 0 for a joint that does not
-    /// exist. For turns counted past ±π, read a coupling's
-    /// [`Coupling::coordinate`].
+    /// Joint `joint`'s free coordinate now: a hinge's angle (rad) or slider's travel (m).
     pub fn joint_coordinate(&self, joint: usize) -> f64 {
         self.joints
             .get(joint)
             .map_or(0.0, |j| j.coordinate(&self.bodies))
     }
 
-    /// The [`PhysicsInput::PushBody`] inputs waiting in the queue, in
-    /// order. They are read before the queue is processed because the
-    /// forces they add must outlive the force passes that reset every
-    /// body's loads.
+    /// The [`PhysicsInput::PushBody`] inputs waiting in the queue, in order.
     pub(crate) fn queued_body_pushes(&self) -> Vec<BodyPush> {
         self.input_queue
             .iter()
@@ -91,10 +176,7 @@ impl World {
             .collect()
     }
 
-    /// Lands each push on its body: the force, and the torque
-    /// `(at − centre) × force` that turns a door pushed at its handle. A
-    /// pushed body wakes; a kinematic one (moved by script) ignores it,
-    /// and an index past the last body is skipped.
+    /// Lands each push on its body: the force, and the torque `(at − centre) × force`.
     pub(crate) fn apply_body_pushes(&mut self, pushes: &[BodyPush]) {
         for &(index, force, at) in pushes {
             if let Some(b) = self.bodies.get_mut(index) {
@@ -121,8 +203,7 @@ mod tests {
         w
     }
 
-    /// A joint between bodies that exist is accepted and numbered from
-    /// zero, so a demo can find "the door's hinge" again by its index.
+    /// A joint between bodies that exist is accepted and numbered from zero.
     #[test]
     fn add_joint_returns_its_index() {
         let mut w = world_with_box();
@@ -131,8 +212,7 @@ mod tests {
         assert_eq!(w.add_joint(j), Ok(1));
     }
 
-    /// A joint built for a bigger world (its body no longer exists here)
-    /// is refused instead of crashing the solver later.
+    /// A joint naming a body that does not exist is refused.
     #[test]
     fn add_joint_refuses_a_missing_body() {
         let mut big = world_with_box();
@@ -143,8 +223,7 @@ mod tests {
         assert_eq!(small.add_joint(j), Err(PhysicsError::IndexOutOfBounds));
     }
 
-    /// Only body pushes are picked out of the queue; particle pushes are
-    /// left for the particle step.
+    /// Only body pushes are picked out of the queue.
     #[test]
     fn queued_body_pushes_picks_only_body_pushes() {
         let mut w = world_with_box();
@@ -160,10 +239,7 @@ mod tests {
         assert_eq!(w.queued_body_pushes(), alloc::vec![(0, Vec3::Z, Vec3::Y)]);
     }
 
-    /// Torque is lever arm × force: 10 N along x, pushed 0.5 m above the
-    /// centre, gives (0, 0.5, 0) × (10, 0, 0) = (0, 0, −5) N·m. That is
-    /// why a door pushed at its handle turns, and pushed at its hinge
-    /// does not.
+    /// Off-centre push adds force and torque `(at − centre) × force` and wakes the body.
     #[test]
     fn an_off_centre_push_adds_force_and_torque() {
         let mut w = world_with_box();
@@ -175,8 +251,7 @@ mod tests {
         assert!(!b.sleeping, "a pushed body wakes up");
     }
 
-    /// A kinematic body is moved by script, not by forces, and a push on
-    /// a body that does not exist is skipped without a panic.
+    /// Pushes on kinematic or missing bodies do nothing.
     #[test]
     fn pushes_on_kinematic_or_missing_bodies_do_nothing() {
         let mut w = world_with_box();
@@ -221,5 +296,197 @@ mod tests {
         let c = Coupling::ratchet(3, 20).unwrap();
         assert_eq!(w.add_coupling(c), Err(PhysicsError::IndexOutOfBounds));
         assert_eq!(w.set_engaged(0, true), Err(PhysicsError::IndexOutOfBounds));
+    }
+
+    fn atwood_world(m1: f64, m2: f64, mu: f64, wrap: f64) -> (World, RopeId) {
+        use crate::rope::Pulley;
+        let mut w = World::new();
+        w.rigid.sleep = false;
+        let half = Vec3::new(0.05, 0.05, 0.05);
+        let (a, b) = (Vec3::new(-0.2, 1.0, 0.0), Vec3::new(0.2, 1.0, 0.0));
+        w.bodies.push(RigidBody::new_box(m1, half, a).unwrap());
+        w.bodies.push(RigidBody::new_box(m2, half, b).unwrap());
+        let p0 = Pulley::fixed(Vec3::new(-0.2, 2.0, 0.0))
+            .unwrap()
+            .with_friction(mu, wrap)
+            .unwrap();
+        let p1 = Pulley::fixed(Vec3::new(0.2, 2.0, 0.0)).unwrap();
+        let rope = Rope::between(&w.bodies, 0, a, 1, b)
+            .unwrap()
+            .with_pulleys([p0, p1])
+            .unwrap();
+        let id = w.add_rope(rope).unwrap();
+        (w, id)
+    }
+
+    /// 2 kg and 1 kg over a free pulley accelerate at g(m₁ − m₂)/(m₁ + m₂) = 3.270 m/s².
+    #[test]
+    fn atwood_machine_accelerates_at_textbook_rate() {
+        let (mut w, _) = atwood_world(2.0, 1.0, 0.0, 0.0);
+        for _ in 0..30 {
+            w.step(1.0 / 60.0).unwrap();
+        }
+        let accel = -w.bodies[0].linear_velocity.y / w.time();
+        let expected = 3.270;
+        assert!(
+            (accel - expected).abs() / expected <= 0.01,
+            "accel {accel} vs {expected}"
+        );
+    }
+
+    /// 2 kg and 1 kg over a free pulley have rope tension 2·m₁·m₂·g/(m₁ + m₂) = 13.08 N.
+    #[test]
+    fn atwood_tension() {
+        let (mut w, id) = atwood_world(2.0, 1.0, 0.0, 0.0);
+        w.step(1.0 / 60.0).unwrap();
+        let tension = w.rope_tension(id);
+        let expected = 13.08;
+        assert!(
+            (tension - expected).abs() / expected <= 0.01,
+            "tension {tension} vs {expected}"
+        );
+    }
+
+    /// A 6 kg sash on two 3 kg counterweights, moved up and released, stays put (0 m drift over 5 s).
+    #[test]
+    fn balanced_sash_stays_where_it_is_left() {
+        use crate::rope::Pulley;
+        let mut w = World::new();
+        w.rigid.sleep = false;
+        w.bodies
+            .push(RigidBody::new_box(6.0, Vec3::new(0.4, 0.3, 0.03), Vec3::Y).unwrap());
+        w.bodies.push(
+            RigidBody::new_box(3.0, Vec3::new(0.04, 0.1, 0.04), Vec3::new(-0.5, 1.0, 0.0)).unwrap(),
+        );
+        w.bodies.push(
+            RigidBody::new_box(3.0, Vec3::new(0.04, 0.1, 0.04), Vec3::new(0.5, 1.0, 0.0)).unwrap(),
+        );
+        w.add_joint(Joint::slider(&w.bodies, None, 0, Vec3::Y, Vec3::Y).unwrap())
+            .unwrap();
+        for (weight, x, wx) in [(1, -0.4, -0.5), (2, 0.4, 0.5)] {
+            let p0 = Pulley::fixed(Vec3::new(x, 2.2, 0.0)).unwrap();
+            let p1 = Pulley::fixed(Vec3::new(wx, 2.2, 0.0)).unwrap();
+            let rope = Rope::between(
+                &w.bodies,
+                0,
+                Vec3::new(x, 1.3, 0.0),
+                weight,
+                Vec3::new(wx, 1.0, 0.0),
+            )
+            .unwrap()
+            .with_pulleys([p0, p1])
+            .unwrap();
+            w.add_rope(rope).unwrap();
+        }
+        w.bodies[0].position.y += 0.25;
+        w.bodies[1].position.y -= 0.25;
+        w.bodies[2].position.y -= 0.25;
+        let released_y = w.bodies[0].position.y;
+        for _ in 0..300 {
+            w.step(1.0 / 60.0).unwrap();
+        }
+        let drift = (w.bodies[0].position.y - released_y).abs();
+        assert!((drift - 0.0).abs() <= 1e-3, "drift {drift}");
+    }
+
+    /// A 40 kg load on a four-fall block and tackle is held still by 98.1 N of rope tension.
+    #[test]
+    fn four_falls_lift_with_a_quarter_of_the_weight() {
+        use crate::rope::Pulley;
+        let mut w = World::new();
+        w.rigid.sleep = false;
+        w.bodies
+            .push(RigidBody::new_box(40.0, Vec3::new(0.2, 0.2, 0.2), Vec3::Y).unwrap());
+        let p1 = Pulley::on_body(&w.bodies, 0, Vec3::new(-0.06, 1.2, 0.0)).unwrap();
+        let p2 = Pulley::fixed(Vec3::new(-0.02, 2.2, 0.0)).unwrap();
+        let p3 = Pulley::on_body(&w.bodies, 0, Vec3::new(0.02, 1.2, 0.0)).unwrap();
+        let p4 = Pulley::fixed(Vec3::new(0.06, 2.2, 0.0)).unwrap();
+        let rope = Rope::new(
+            &w.bodies,
+            None,
+            Vec3::new(-0.06, 2.2, 0.0),
+            None,
+            Vec3::new(0.06, 1.0, 0.0),
+        )
+        .unwrap()
+        .with_pulleys([p1, p2, p3, p4])
+        .unwrap();
+        let id = w.add_rope(rope).unwrap();
+        for _ in 0..30 {
+            w.step(1.0 / 60.0).unwrap();
+        }
+        let tension = w.rope_tension(id);
+        let expected = 98.1;
+        assert!(
+            (tension - expected).abs() / expected <= 0.01,
+            "tension {tension} vs {expected}"
+        );
+    }
+
+    /// Capstan equation round a post (μ = 0.3, wrap π): tension ratio is e^(μθ) = 2.566.
+    #[test]
+    fn capstan_holds_a_bigger_load() {
+        let (mut w, id) = atwood_world(4.0, 1.0, 0.3, core::f64::consts::PI);
+        w.step(1.0 / 60.0).unwrap();
+        let segs = w.rope_segment_tensions(id);
+        let ratio = segs[0] / segs[1];
+        let expected = 2.566;
+        assert!(
+            (ratio - expected).abs() / expected <= 0.01,
+            "ratio {ratio} vs {expected}"
+        );
+    }
+
+    /// Lifted from below, a rope goes slack and never pushes (tension = 0 N exact).
+    #[test]
+    fn rope_never_pushes() {
+        let mut w = world_with_box();
+        let top = Vec3::new(0.0, 2.0, 0.0);
+        let id = w
+            .add_rope(Rope::new(&w.bodies, None, top, Some(0), Vec3::ZERO).unwrap())
+            .unwrap();
+        w.apply(PhysicsInput::PushBody {
+            index: 0,
+            force: Vec3::new(0.0, 40.0, 0.0),
+            at: Vec3::ZERO,
+        });
+        w.step(1.0 / 60.0).unwrap();
+        assert_eq!(w.rope_tension(id), 0.0);
+    }
+
+    /// A sash cord rated at 300 N loaded with 40 kg (392.4 N) parts and stays parted.
+    #[test]
+    fn rope_parts_past_its_breaking_tension() {
+        let mut w = World::new();
+        w.bodies
+            .push(RigidBody::new_box(40.0, Vec3::new(0.1, 0.1, 0.1), Vec3::ZERO).unwrap());
+        let top = Vec3::new(0.0, 2.0, 0.0);
+        let rope = Rope::new(&w.bodies, None, top, Some(0), Vec3::ZERO)
+            .unwrap()
+            .with_breaking_tension(300.0)
+            .unwrap();
+        let id = w.add_rope(rope).unwrap();
+        w.step(1.0 / 60.0).unwrap();
+        w.step(1.0 / 60.0).unwrap();
+        assert_eq!(u8::from(w.rope_parted(id)), 1);
+        assert_eq!(w.rope_tension(id), 0.0);
+    }
+
+    /// Two runs of the Atwood machine with the same inputs produce bit-identical motion.
+    #[test]
+    fn same_inputs_same_motion() {
+        let run = || {
+            let (mut w, id) = atwood_world(2.0, 1.0, 0.0, 0.0);
+            for _ in 0..60 {
+                w.step(1.0 / 60.0).unwrap();
+            }
+            (
+                w.bodies[0].position.y.to_bits(),
+                w.bodies[1].position.y.to_bits(),
+                w.rope_tension(id).to_bits(),
+            )
+        };
+        let same = run() == run();
+        assert_eq!(u8::from(same), 1);
     }
 }

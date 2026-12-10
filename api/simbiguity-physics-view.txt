@@ -187,6 +187,10 @@ mechanisms/controls.rs: Action :: ToggleLock
 mechanisms/controls.rs: Action :: Drawer
 mechanisms/controls.rs: Action :: Lever
 mechanisms/controls.rs: Action :: BumpLamp
+mechanisms/controls.rs: Action :: ReleaseAtwood
+mechanisms/controls.rs: Action :: LiftSash
+mechanisms/controls.rs: Action :: BreakSashCord
+mechanisms/controls.rs: Action :: HaulTackle
 mechanisms/controls.rs: impl Action :: pub fn from_index(n: u32) -> Option<Action>
 mechanisms/controls.rs: pub enum Preset
 mechanisms/controls.rs: Preset :: Start
@@ -195,6 +199,10 @@ mechanisms/controls.rs: Preset :: LockedPushed
 mechanisms/controls.rs: Preset :: Unlocked
 mechanisms/controls.rs: Preset :: DrawerOut
 mechanisms/controls.rs: Preset :: LampSwinging
+mechanisms/controls.rs: Preset :: Atwood
+mechanisms/controls.rs: Preset :: SashRaised
+mechanisms/controls.rs: Preset :: SashBroken
+mechanisms/controls.rs: Preset :: BlockAndTackle
 mechanisms/controls.rs: impl Preset :: pub fn from_index(n: u32) -> Option<Preset>
 mechanisms/controls.rs: pub struct Readouts
 mechanisms/controls.rs: struct Readouts :: pub time: f64
@@ -204,6 +212,13 @@ mechanisms/controls.rs: struct Readouts :: pub drawer_cm: f64
 mechanisms/controls.rs: struct Readouts :: pub lever_deg: f64
 mechanisms/controls.rs: struct Readouts :: pub lamp_deg: f64
 mechanisms/controls.rs: struct Readouts :: pub sleeping: f64
+mechanisms/controls.rs: struct Readouts :: pub atwood_accel: f64
+mechanisms/controls.rs: struct Readouts :: pub atwood_tension: f64
+mechanisms/controls.rs: struct Readouts :: pub sash_cm: f64
+mechanisms/controls.rs: struct Readouts :: pub sash_tension: f64
+mechanisms/controls.rs: struct Readouts :: pub sash_parted: f64
+mechanisms/controls.rs: struct Readouts :: pub tackle_tension: f64
+mechanisms/controls.rs: struct Readouts :: pub tackle_cm: f64
 mechanisms/controls.rs: impl Mechanisms :: pub fn act(&mut self, action: Action)
 mechanisms/controls.rs: impl Mechanisms :: pub fn preset(&mut self, preset: Preset) -> Result<(), PhysicsError>
 mechanisms/controls.rs: impl Mechanisms :: pub fn readouts(&self) -> Readouts
@@ -222,6 +237,13 @@ mechanisms.rs: pub const LEVER_THROW_DEG: f64 = 40.0
 mechanisms.rs: pub const LAMP_ANCHOR: Vec3 = Vec3::new(2.3, 2.75, 0.0)
 mechanisms.rs: pub const LAMP_CORD: f64 = 1.0
 mechanisms.rs: pub const LAMP_BUMP: Vec3 = Vec3::new(1.6, 0.0, 0.8)
+mechanisms.rs: pub const ATWOOD_HEAVY_MASS: f64 = 2.0
+mechanisms.rs: pub const ATWOOD_LIGHT_MASS: f64 = 1.0
+mechanisms.rs: pub const SASH_MASS: f64 = 6.0
+mechanisms.rs: pub const SASH_WEIGHT_MASS: f64 = 3.0
+mechanisms.rs: pub const SASH_TRAVEL: f64 = 0.42
+mechanisms.rs: pub const TACKLE_CRATE_MASS: f64 = 40.0
+mechanisms.rs: pub const TACKLE_HAUL_MASS: f64 = 10.0
 mechanisms.rs: pub struct Mechanisms
 mechanisms.rs: struct Mechanisms :: pub paused: bool
 mechanisms.rs: pub fn door_inertia() -> f64

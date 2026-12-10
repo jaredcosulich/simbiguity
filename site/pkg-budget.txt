@@ -88,9 +88,10 @@ simbiguity_render_wasm.simd.wasm 912000
 # reason: shared frame encoder SSS pass + 5 new translucent catalog materials (candle-wax, skin, milk, jade, soap) and subsurface citations in simbiguity-materials (measured 507042 bytes), +8.3 KB (+1.6%)
 # reason: shared frame encoder outdoor world passes (clipmap terrain, transform instancing + impostors, aerial perspective, floating origin) (measured 520052 bytes), +9.9 KB
 # reason: area lights, IES photometry, Sky IBL, contact shadows, physical camera post-processing, catalog materials, MaterialCache procedural textures, bevelled primitives and Uniform::Triplanar in physics-view (measured 746105 bytes)
-simbiguity_physics_wasm.wasm 757500
-# reason: WebAssembly SIMD (simd128) build of physics bridge with area lights, physical camera post-processing, catalog materials, MaterialCache, bevelled primitives and Uniform::Triplanar (measured 734450 bytes)
-simbiguity_physics_wasm.simd.wasm 745500
+# reason: ropes over pulleys: tension-only rope constraint, capstan friction, breaking tension, and Mechanisms demo Atwood machine, counterweighted sash window, and four-fall block and tackle (measured 774017 bytes), +27.9 KB (+3.7%)
+simbiguity_physics_wasm.wasm 785000
+# reason: WebAssembly SIMD (simd128) build of physics bridge with ropes over pulleys, Atwood machine, sash window, and block and tackle (measured 761791 bytes), +27.3 KB (+3.7%)
+simbiguity_physics_wasm.simd.wasm 773000
 
 # reason: new waves bridge: strings, pipes, ripple tank, audio and spectrum, Rust-side raster (81 KB); tightened with scalar sqrt fallback (measured 81991 bytes)
 # reason: area lights, IES photometry, Sky IBL, contact shadows, physical camera post-processing, catalog materials, bevelled buoy meshes and Uniform::Triplanar in waves ocean 3D bridge (measured 349164 bytes)
@@ -172,9 +173,10 @@ simbiguity_house_wasm.simd.wasm 400000
 # reason: shared frame encoder outdoor world passes (clipmap terrain, transform instancing + impostors, aerial perspective, floating origin) (measured 431782 bytes), +9.1 KB
 # reason: area lights, IES photometry, Sky IBL, contact shadows, physical camera post-processing, catalog materials, MaterialCache procedural textures, bevelled crates/furniture and triplanar mapping in walk demo (measured 628787 bytes)
 # reason: simbiguity-props procedural prop kit (swept oak skirting, woven rug, bevelled table, turned-leg walnut chairs, cast-iron radiator) in the walkable room (measured 666616 bytes)
-simbiguity_walk_wasm.wasm 677000
-# reason: WebAssembly SIMD (simd128) build of walk bridge furnished with simbiguity-props procedural prop kit (measured 656158 bytes)
-simbiguity_walk_wasm.simd.wasm 666500
+# reason: the physics world it links now solves ropes over pulleys (tension-only rope constraints, capstan friction, breaking tension) in every World::step (measured 678468 bytes), +11.9 KB (+1.8%)
+simbiguity_walk_wasm.wasm 689000
+# reason: WebAssembly SIMD (simd128) build of walk bridge linking simbiguity-physics ropes over pulleys (measured 667725 bytes), +11.6 KB (+1.8%)
+simbiguity_walk_wasm.simd.wasm 678000
 
 # New fluids bridge: the stable-fluids solver (built for speed, opt-level 3), three 3D smoke rooms with the shared frame encoder, and the 2D stir tank's raster (measured 156.4 KB);
 # reason: then the shared frame encoder's TAA, light in the air, dust motes and UpdateMesh, merged in from upstream (measured 165.4 KB), +9 KB (5.8% over the first measurement, 3.4% over the 160 KB budget)

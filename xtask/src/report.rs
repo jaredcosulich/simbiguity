@@ -73,10 +73,30 @@ pub struct CrateReport {
     pub build_failed: bool,
 }
 
+#[derive(Clone, Debug, PartialEq)]
+pub struct RealismDemoReport {
+    pub slug: String,
+    pub title: String,
+    pub flip: f64,
+    pub floor_flip: Option<f64>,
+    pub clipped: f64,
+    pub crushed: f64,
+    pub untextured: f64,
+    pub lights_without_shadow: usize,
+    pub floating_objects: usize,
+    pub luminance_median: f64,
+    pub luminance_in_range: bool,
+    pub passed: bool,
+    pub live_image: Option<String>,
+    pub reference_image: Option<String>,
+    pub heatmap_image: Option<String>,
+}
+
 pub struct Report {
     pub crates: Vec<CrateReport>,
     pub capabilities: Vec<CapabilityReport>,
     pub tests: Vec<Test>,
+    pub realism: Vec<RealismDemoReport>,
 }
 
 /// Split a libtest path into (module, name), placing integration tests
@@ -222,6 +242,7 @@ pub fn join(inputs: &[CrateInput]) -> Report {
         crates,
         capabilities,
         tests,
+        realism: Vec::new(),
     }
 }
 
@@ -320,9 +341,38 @@ pub fn to_json(report: &Report, build: &Build) -> String {
         w.close('}');
     }
     w.close(']');
+    write_realism_json(&mut w, &report.realism);
     w.close('}');
     w.out.push('\n');
     w.out
+}
+
+fn write_realism_json(w: &mut Json, realism: &[RealismDemoReport]) {
+    w.key("realism").open('[');
+    for r in realism {
+        w.item().open('{');
+        w.key("slug").str(&r.slug);
+        w.key("title").str(&r.title);
+        w.key("flip").float(r.flip);
+        match r.floor_flip {
+            Some(v) => w.key("floorFlip").float(v),
+            None => w.key("floorFlip").raw("null"),
+        };
+        w.key("clipped").float(r.clipped);
+        w.key("crushed").float(r.crushed);
+        w.key("untextured").float(r.untextured);
+        w.key("lightsWithoutShadow").num(r.lights_without_shadow);
+        w.key("floatingObjects").num(r.floating_objects);
+        w.key("luminanceMedian").float(r.luminance_median);
+        w.key("luminanceInRange").boolean(r.luminance_in_range);
+        w.key("passed").boolean(r.passed);
+        w.key("liveImage").opt_str(r.live_image.as_deref());
+        w.key("referenceImage")
+            .opt_str(r.reference_image.as_deref());
+        w.key("heatmapImage").opt_str(r.heatmap_image.as_deref());
+        w.close('}');
+    }
+    w.close(']');
 }
 
 /// A tiny pretty-printing JSON writer.
@@ -397,6 +447,14 @@ impl Json {
     }
     fn num(&mut self, n: usize) -> &mut Self {
         self.out.push_str(&n.to_string());
+        self
+    }
+    fn float(&mut self, v: f64) -> &mut Self {
+        if v.is_finite() {
+            self.out.push_str(&format!("{v:.4}"));
+        } else {
+            self.out.push_str("null");
+        }
         self
     }
     fn boolean(&mut self, b: bool) -> &mut Self {

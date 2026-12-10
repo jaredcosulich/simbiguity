@@ -52,6 +52,25 @@ pub fn parse_bench_results(json: &str) -> Result<HashMap<String, f64>, String> {
     Ok(map)
 }
 
+pub fn parse_ratio_budget(content: &str) -> Result<HashMap<String, f64>, String> {
+    let mut map = HashMap::new();
+    for line in content.lines() {
+        let line = line.trim();
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let parts: Vec<&str> = line.split_whitespace().collect();
+        if parts.len() == 3 && parts[0] == "min_ratio" {
+            let name = parts[1].to_string();
+            let min_ratio: f64 = parts[2]
+                .parse()
+                .map_err(|_| format!("invalid ratio limit {}", parts[2]))?;
+            map.insert(name, min_ratio);
+        }
+    }
+    Ok(map)
+}
+
 pub fn check_bench(args: &[String]) -> Result<(), String> {
     if args.len() < 2 {
         return Err("usage: check-bench <budget-file> <bench-json>".into());
@@ -65,11 +84,78 @@ pub fn check_bench(args: &[String]) -> Result<(), String> {
         fs::read_to_string(bench_json).map_err(|e| format!("reading {}: {}", bench_json, e))?;
 
     let budget = parse_budget(&budget_str)?;
+    let ratio_budget = parse_ratio_budget(&budget_str)?;
     let actuals = parse_bench_results(&json_str)?;
 
     gate(&budget, &actuals, TRIES, |name| {
         bench_fixtures::run_single(name).map(|r| r.median_us)
+    })?;
+
+    let results: Vec<bench_fixtures::BenchResult> = actuals
+        .iter()
+        .map(|(name, &median_us)| bench_fixtures::BenchResult {
+            name: name.clone(),
+            median_us,
+            p95_us: median_us,
+        })
+        .collect();
+    gate_ratios(&ratio_budget, &results, TRIES, |label| {
+        let &(_, simd_k, scalar_k) = bench_fixtures::SIMD_SPEEDUP_PAIRS
+            .iter()
+            .find(|&&(name, _, _)| name == label)?;
+        let simd = bench_fixtures::run_single(simd_k)?;
+        let scalar = bench_fixtures::run_single(scalar_k)?;
+        (simd.median_us > 0.0).then_some(scalar.median_us / simd.median_us)
     })
+}
+
+/// Compares each budgeted SIMD/scalar speedup ratio (from
+/// [`bench_fixtures::simd_speedup_summary`]) against its minimum floor.
+///
+/// Just like [`gate`], a noisy measurement below the floor is re-measured up
+/// to `tries` times before failing.
+pub fn gate_ratios(
+    ratio_budget: &HashMap<String, f64>,
+    first_results: &[bench_fixtures::BenchResult],
+    tries: usize,
+    mut remeasure: impl FnMut(&str) -> Option<f64>,
+) -> Result<(), String> {
+    let summary: HashMap<&str, f64> = bench_fixtures::simd_speedup_summary(first_results)
+        .into_iter()
+        .collect();
+    let mut names: Vec<&String> = ratio_budget.keys().collect();
+    names.sort();
+    for name in names {
+        let min_ratio = ratio_budget[name];
+        let actual = *summary
+            .get(name.as_str())
+            .ok_or_else(|| format!("Missing bench speedup pair for {}", name))?;
+        let mut seen = vec![actual];
+        while seen.last().is_some_and(|r| *r < min_ratio) && seen.len() < tries {
+            match remeasure(name) {
+                Some(r) => seen.push(r),
+                None => break,
+            }
+        }
+        if seen.last().is_some_and(|r| *r < min_ratio) {
+            let ratios: Vec<String> = seen.iter().map(|r| format!("{r:.2}x")).collect();
+            return Err(if seen.len() == 1 {
+                format!(
+                    "Benchmark speedup {} was {}, below minimum {:.2}x",
+                    name, ratios[0], min_ratio
+                )
+            } else {
+                format!(
+                    "Benchmark speedup {} was {} over {} tries, below minimum {:.2}x",
+                    name,
+                    ratios.join(", "),
+                    seen.len(),
+                    min_ratio
+                )
+            });
+        }
+    }
+    Ok(())
 }
 
 /// How many times a benchmark may be measured before it is judged over
@@ -127,16 +213,34 @@ pub fn gate(
 
 pub fn run(args: &[String]) -> Result<(), String> {
     let mut out = None;
+    let mut only: Vec<String> = Vec::new();
     let mut i = 0;
     while i < args.len() {
         if args[i] == "--out" {
             i += 1;
             out = args.get(i).cloned();
+        } else if args[i] == "--only" {
+            i += 1;
+            while i < args.len() && !args[i].starts_with("--") {
+                only.push(args[i].clone());
+                i += 1;
+            }
+            continue;
         }
         i += 1;
     }
 
-    let results = bench_fixtures::run_all();
+    let results = if only.is_empty() {
+        bench_fixtures::run_all()
+    } else {
+        let mut selected = Vec::with_capacity(only.len());
+        for name in &only {
+            let res = bench_fixtures::run_single(name)
+                .ok_or_else(|| format!("unknown bench fixture: {name}"))?;
+            selected.push(res);
+        }
+        selected
+    };
     let json = bench_fixtures::to_json(&results);
 
     if let Some(path) = out {
@@ -295,6 +399,77 @@ render_frame 16.6
         assert_eq!(
             err.unwrap(),
             "Benchmark ladder_1000_dc took 50000 us, exceeds budget 35586 us"
+        );
+    }
+
+    /// Verifies `parse_ratio_budget` reads `min_ratio <name> <floor>` lines
+    /// while ignoring plain time-ceiling budgets and comments.
+    #[test]
+    fn parse_ratio_budget_reads_min_ratio_entries() {
+        let content = "\
+# time ceiling
+ladder_1000_dc 60000
+# ratio floor
+min_ratio wood_512_simd_speedup 1.6
+min_ratio poisson_64_cubed_simd_speedup 1.4
+";
+        let time = parse_budget(content).unwrap();
+        assert_eq!(time.len(), 1);
+        assert_eq!(time.get("ladder_1000_dc"), Some(&60000.0));
+
+        let ratios = parse_ratio_budget(content).unwrap();
+        assert_eq!(ratios.len(), 2);
+        assert_eq!(ratios.get("wood_512_simd_speedup"), Some(&1.6));
+        assert_eq!(ratios.get("poisson_64_cubed_simd_speedup"), Some(&1.4));
+
+        assert!(parse_ratio_budget("min_ratio wood_512_simd_speedup nope").is_err());
+    }
+
+    /// Verifies `gate_ratios` passes above floor, retries a noisy dip, rejects
+    /// persistent regressions, and reports missing SIMD/scalar pairs.
+    #[test]
+    fn gate_ratios_enforces_minimum_simd_speedups() {
+        let budget = budgets(&[("wood_512_simd_speedup", 1.6)]);
+        let results = vec![
+            bench_fixtures::BenchResult {
+                name: "wood_512_generation_time".into(),
+                median_us: 100.0,
+                p95_us: 110.0,
+            },
+            bench_fixtures::BenchResult {
+                name: "wood_512_scalar".into(),
+                median_us: 200.0,
+                p95_us: 210.0,
+            },
+        ];
+        assert_eq!(gate_ratios(&budget, &results, 3, |_| Some(1.0)), Ok(()));
+
+        let slow = vec![
+            bench_fixtures::BenchResult {
+                name: "wood_512_generation_time".into(),
+                median_us: 100.0,
+                p95_us: 110.0,
+            },
+            bench_fixtures::BenchResult {
+                name: "wood_512_scalar".into(),
+                median_us: 150.0,
+                p95_us: 160.0,
+            },
+        ];
+        // Recovers on retry.
+        assert_eq!(gate_ratios(&budget, &slow, 3, |_| Some(1.8)), Ok(()));
+        // Fails when every try is below minimum.
+        let mut tries = [1.45, 1.50].into_iter();
+        let err = gate_ratios(&budget, &slow, 3, |_| tries.next()).unwrap_err();
+        assert_eq!(
+            err,
+            "Benchmark speedup wood_512_simd_speedup was 1.50x, 1.45x, 1.50x over 3 tries, below minimum 1.60x"
+        );
+        // Missing pair errors immediately.
+        let missing = gate_ratios(&budget, &[], 3, |_| Some(2.0)).unwrap_err();
+        assert_eq!(
+            missing,
+            "Missing bench speedup pair for wood_512_simd_speedup"
         );
     }
 }

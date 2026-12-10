@@ -38,6 +38,15 @@
 //! | 22 | `BindVolume`     | volume id (`u32`)                         |
 //! | 23 | `BindProjector`  | texture id (`u32`) a projector light throws |
 //! | 24 | `UploadProbes`   | width height (`u32`), then `width · height · 4` `f32` |
+//! | 25 | `SetCull`        | face (`u32`, see [`Cull`])                |
+//! | 26 | `BindLut`        | texture id (`u32`) of the 32×32 multiscatter `E_ss` LUT |
+//! | 27 | `BindFresnelLut` | texture id (`u32`) of a spectral Fresnel or thin-film LUT |
+//! | 28 | `BindHeightMap`  | texture id (`u32`) of a normalised linear height map (POM) |
+//! | 29 | `BindCloudShadow`| render target id (`u32`) of the 2D cloud shadow map |
+//! | 30 | `DrawInstancedTransforms` | index count (`u32`), then `12 × f32` (3 `vec4` rows) per instance |
+//! | 31 | `UploadTerrain`  | width height (`u32`), then `width · height` packed RGBA8 `u32`s |
+//! | 32 | `UploadGrass`    | width height (`u32`), then `width · height` packed RGBA8 `u32`s |
+//! | 33 | `UploadGradingLut` | size (`u32`), then `size³` packed RGBA8 `u32`s (3D grading LUT) |
 //!
 //! A decoder must reject a wrong magic, an unknown version and an unknown
 //! opcode rather than guess; the payload length lets it skip nothing
@@ -109,6 +118,55 @@ pub enum Program {
     /// mirrored ray finds something on screen, from the probes where it
     /// does not ([`crate::screen_gi`]).
     Ssr = 15,
+    /// Physically based screen-space transmission for glass, water and
+    /// crystals: refracts the opaque scene behind it by Snell's law, blurs by
+    /// roughness through the mip chain, attenuates by Beer–Lambert thickness
+    /// from the back-face depth pass, and adds exact dielectric Fresnel
+    /// reflection.
+    Transmission = 16,
+    /// Full-screen separable screen-space subsurface scattering pass
+    /// ([`crate::subsurface`], `site/js/shaders/sss.frag`): blurs the diffuse
+    /// buffer of SSS materials using Burley's normalised diffusion profile per
+    /// RGB channel, then adds sharp specular lighting back on the vertical pass.
+    Sss = 17,
+    /// Full-screen pass: quarter-resolution volumetric cloud ray march between
+    /// `[base_m, top_m]` ([`crate::clouds`], `site/js/shaders/clouds.frag`).
+    /// Writes exposed in-scattered light (rgb) and transmittance (a).
+    Clouds = 18,
+    /// Full-screen pass: full-resolution depth-aware cloud composite
+    /// (`site/js/shaders/cloud_apply.frag`) before the air/fog pass.
+    CloudApply = 19,
+    /// Full-screen pass: 2D cloud shadow transmittance map projected onto the
+    /// ground (`site/js/shaders/cloud_shadow.frag`) for the sun's shadow term.
+    CloudShadow = 20,
+    /// Geometry clipmap terrain (`site/js/shaders/terrain.vert` + `pbr.frag`):
+    /// fetches quantized 16-bit heights from the toroidal terrain atlas and
+    /// morphs ring borders for zero cracks.
+    Terrain = 21,
+    /// Full-transform instanced PBR meshes (`site/js/shaders/instanced_xform.vert`
+    /// and `pbr.frag`): translation, quaternion rotation, uniform scale and tint
+    /// per instance.
+    InstancedXform = 22,
+    /// Octahedral billboard impostors (`site/js/shaders/impostor.vert` +
+    /// `impostor.frag`) for distant instanced props.
+    Impostor = 23,
+    /// Instanced wind-bent grass (`site/js/shaders/grass.vert` + `grass.frag`):
+    /// bends blades by the per-tile RGBA8 bend texture uploaded by Rust.
+    Grass = 24,
+    /// Three-cascade FFT ocean (`site/js/shaders/ocean.vert` + `pbr.frag`):
+    /// displaces clipmap rings by three spectral cascades and shades water
+    /// with Fresnel, absorption and Jacobian whitecap foam.
+    Ocean = 25,
+    /// Full-screen pass: thin-lens depth of field (`site/js/shaders/dof.frag`),
+    /// half-resolution scatter-as-gather bokeh with near/far separation and
+    /// full-resolution composite.
+    Dof = 26,
+    /// Full-screen pass: shutter-driven motion blur (`site/js/shaders/motion_blur.frag`),
+    /// camera velocity base, tile max, 3×3 neighbourhood dilation and gather.
+    MotionBlur = 27,
+    /// Moving-object velocity overlay (`site/js/shaders/mesh.vert` + `velocity.frag`):
+    /// writes per-pixel screen-space motion vectors for nodes with `prev_transform`.
+    Velocity = 28,
 }
 
 impl Program {
@@ -125,6 +183,12 @@ impl Program {
                 | Program::AirApply
                 | Program::Gtao
                 | Program::Ssr
+                | Program::Sss
+                | Program::Clouds
+                | Program::CloudApply
+                | Program::CloudShadow
+                | Program::Dof
+                | Program::MotionBlur
         )
     }
 }
@@ -150,14 +214,14 @@ pub enum Uniform {
     Emissive = 6,
     /// `float u_scale`: instance mesh scale.
     Scale = 7,
-    /// `vec4 u_surface`: PBR roughness, metallic (z, w unused).
+    /// `vec4 u_surface`: PBR roughness, metallic, transmission, IOR.
     Surface = 8,
     /// `float u_exposure`: luminance (cd/m²) → pixel value multiplier.
     Exposure = 9,
     /// `float u_ambient`: even all-around illuminance, lux.
     Ambient = 10,
     /// `vec4 u_uvScale`: texture repeats along u and v, normal-map
-    /// strength (w unused).
+    /// strength, and multiscatter flag (`1` = on, `0` = off).
     UvScale = 11,
     /// `vec4 u_pass`: a full-screen pass's parameters. `x`, `y` are its
     /// weights (see [`crate::pipeline`]); `z`, `w` the size of one pixel of
@@ -227,11 +291,162 @@ pub enum Uniform {
     /// own images instead of adding it), y the occlusion radius (m),
     /// z the reflection distance (m), w `1` when reflections are on.
     Gi = 35,
+    /// `vec4 u_attenuation`: Beer–Lambert absorption coefficients `σ_a` (`m⁻¹`) in
+    /// xyz and Cauchy dispersion coefficient `B` (`µm²`) in w, for
+    /// [`Program::Transmission`].
+    Volume = 36,
+    /// `vec4 u_coat`: layered-surface clearcoat strength (`x`), clearcoat
+    /// roughness (`y`), specular anisotropy (`z`, `-1..=1`), and anisotropy
+    /// rotation in radians (`w`).
+    Coat = 37,
+    /// `vec4 u_sheen`: layered-surface microfibre sheen linear RGB (`xyz`)
+    /// and sheen perceptual roughness (`w`).
+    Sheen = 38,
+    /// `vec4 u_film`: spectral Fresnel / thin-film control — `x` = LUT enabled
+    /// (`1` / `0`), `y` = `film_thickness_nm`, `z` = `film_max_thickness_nm`,
+    /// `w` = `film_variation_nm`.
+    Film = 39,
+    /// `vec4 u_subsurface`: during [`Program::Pbr`], Burley diffusion shape
+    /// `d.rgb` (metres) in `xyz` and thickness/enable in `w` (`0` = off,
+    /// `< 0` = measure from back-face depth, `> 0` = constant thickness in m);
+    /// during [`Program::Sss`], `x` = vertical focal length in pixels,
+    /// `y` = combine flag (`0` = horizontal blur, `1` = vertical + add specular).
+    Subsurface = 40,
+    /// `float u_parallax`: parallax occlusion mapping depth in UV units
+    /// (`0` = disabled, `> 0` = active using `u_heightMap`).
+    Parallax = 41,
+    /// `vec4 u_cloudLayer`: `base_m`, `top_m`, `cover`, `kind` (`0..3`).
+    CloudLayer = 42,
+    /// `vec4 u_cloudWind`: `wind_x`, `wind_z`, `time_s`, `extinction`.
+    CloudWind = 43,
+    /// `vec4 u_cloudSun`: `sun_dir.xyz`, `sun_lux`.
+    CloudSun = 44,
+    /// `vec4 u_cloudLight`: `sun_color.rgb`, `sky_nits`.
+    CloudLight = 45,
+    /// `vec4 u_cloudSky`: `sky_color.rgb`, `shadow_extent_m`.
+    CloudSky = 46,
+    /// `vec4 u_cloudShadow`: `anchor_x`, `anchor_z`, `inv_span`, `active` (`1`/`0`).
+    CloudShadow = 47,
+    /// `vec4 u_terrainRing`: camera-relative ring origin `xz`, `spacing`, `half_n`.
+    TerrainRing = 48,
+    /// `vec4 u_terrainAtlas`: integer `origin_gx`, `origin_gz`, `tile_size`, `level`.
+    TerrainAtlas = 49,
+    /// `vec4 u_terrainHeight`: `min_height`, `height_scale`, `levels`, `debug_rings`.
+    TerrainHeight = 50,
+    /// `vec4 u_atmosRayleigh`: sea-level Rayleigh `beta_R.rgb` (`m⁻¹`), `active` (`1`/`0`).
+    AtmosRayleigh = 51,
+    /// `vec4 u_atmosAerosol`: sea-level aerosol `beta_A.rgb` (`m⁻¹`), phase `g`.
+    AtmosAerosol = 52,
+    /// `vec4 u_atmosScale`: `H_R`, `H_A`, `floating_origin_y`, `sun_lux`.
+    AtmosScale = 53,
+    /// `vec4 u_atmosSun`: unit `sun_dir.xyz`, `turbidity`.
+    AtmosSun = 54,
+    /// `vec4 u_atmosSunColor`: linear `sun_color.rgb`, `sky_nits`.
+    AtmosSunColor = 55,
+    /// `vec4 u_atmosSkyColor`: linear `sky_color.rgb`, reserved `0`.
+    AtmosSkyColor = 56,
+    /// `vec4 u_impostor`: `grid`, `radius`, `0`, `0`.
+    Impostor = 57,
+    /// `float u_transmissionDiffuse`: thin-surface diffuse transmission
+    /// fraction (`0..=1`) for leaves and backlit sheets.
+    TransmissionDiffuse = 58,
+    /// `vec4 u_grassBounds`: grass tile grid origin `(min_x, min_z)` relative to
+    /// floating origin and inverse extent `(1/span_x, 1/span_z)`.
+    GrassBounds = 59,
+    /// `vec4 u_grassParams`: `x` = maximum horizontal bend per unit blade height.
+    GrassParams = 60,
+    /// `vec4 u_snow`: snow-layer blend over any PBR material — `x` = coverage
+    /// (`0..=1`, `0` = off), `y` = snow albedo (`0.50..=0.90`), `z` = crystal
+    /// glint sparkle strength (`0..=1`), `w` = `1` to modulate coverage by the
+    /// Rust-uploaded mask in `u_metalRoughMap.r` (`0` = uniform coverage).
+    Snow = 61,
+    /// `vec4 u_oceanCascade`: `xyz` = `1 / patch_size` for the 3 cascades, `w` = atlas tile resolution `N`.
+    OceanCascade = 62,
+    /// `vec4 u_oceanScale`: `x` = max horizontal displacement (m), `y` = max height (m),
+    /// `z` = choppiness, `w` = foam strength.
+    OceanScale = 63,
+    /// `vec4 u_oceanWater`: `rgb` = Beer–Lambert water body colour, `a` = water depth (m).
+    OceanWater = 64,
+    /// `vec4 u_skySh0`: Sloan SH irradiance polynomial row 0 (`shAr`).
+    SkySh0 = 65,
+    /// `vec4 u_skySh1`: Sloan SH irradiance polynomial row 1 (`shAg`).
+    SkySh1 = 66,
+    /// `vec4 u_skySh2`: Sloan SH irradiance polynomial row 2 (`shAb`).
+    SkySh2 = 67,
+    /// `vec4 u_skySh3`: Sloan SH irradiance polynomial row 3 (`shBr`).
+    SkySh3 = 68,
+    /// `vec4 u_skySh4`: Sloan SH irradiance polynomial row 4 (`shBg`).
+    SkySh4 = 69,
+    /// `vec4 u_skySh5`: Sloan SH irradiance polynomial row 5 (`shBb`).
+    SkySh5 = 70,
+    /// `vec4 u_skySh6`: Sloan SH irradiance polynomial row 6 (`shC.rgb`, `active` in `w`).
+    SkySh6 = 71,
+    /// `vec4 u_skyIblParams`: `[mip_count, tile_inner, tile_size, outdoor_flag]`.
+    SkyIblParams = 72,
+    /// `vec4 u_lightLutParams`: `[ltc_size, total_height, ies_rows, active_flag]`.
+    LightLutParams = 73,
+    /// `vec4 u_contactShadow`: `[distance_m, thickness_m, strength, active_flag]`.
+    ContactShadow = 74,
+    /// `vec4 u_cameraDof`: thin-lens depth of field parameters — `x` = signed
+    /// circle-of-confusion scale in pixels at infinity (`0` = off), `y` = focus
+    /// distance in metres, `z` = perspective `proj[10]`, `w` = perspective
+    /// `proj[14]` (so `depth_m = w / (z_ndc + z)`).
+    CameraDof = 75,
+    /// `vec4 u_cameraMotion`: motion blur parameters — `x` = shutter / frame_dt
+    /// velocity multiplier (`0` = off), `y` = max blur radius in pixels,
+    /// `z` = per-node velocity scale (or deterministic jitter frame index in
+    /// gather pass), `w` = tile size in pixels.
+    CameraMotion = 76,
+    /// `vec4 u_cameraLens`: physical lens vignette & dispersion — `x` =
+    /// `sensor_w / focal_length` (`0` = off), `y` = `sensor_h / focal_length`,
+    /// `z` = aperture-scaled optical vignetting coefficient, `w` = subtle
+    /// lateral chromatic aberration strength.
+    CameraLens = 77,
+    /// `vec4 u_cameraGrade`: colour grading & sensor grain — `x` = 3D LUT
+    /// blend strength (`0` = neutral/off, `1` = active), `y` = ISO-scaled
+    /// grain amplitude (`0` = off), `z` = deterministic frame index seed,
+    /// `w` = reserved (`0`).
+    CameraGrade = 78,
+    /// `vec4 u_triplanar`: `xy` = UV offset `(du, dv)`, `z` = world-space
+    /// repeats per metre, `w` = `1` when triplanar projection is active (`0` = UV).
+    Triplanar = 79,
 }
 
 impl Uniform {
     /// Number of slots.
-    pub const COUNT: u32 = 36;
+    pub const COUNT: u32 = 80;
+
+    /// The seven spherical-harmonic sky-IBL uniform slots in [`crate::Sh9::pack_uniforms`] order.
+    pub const SKY_SH: [Uniform; 7] = [
+        Uniform::SkySh0,
+        Uniform::SkySh1,
+        Uniform::SkySh2,
+        Uniform::SkySh3,
+        Uniform::SkySh4,
+        Uniform::SkySh5,
+        Uniform::SkySh6,
+    ];
+
+    /// The aerial-perspective uniform slots, in [`crate::media::Atmosphere::uniforms`]
+    /// order.
+    pub const ATMOS: [Uniform; crate::media::ATMOS_UNIFORM_COUNT] = [
+        Uniform::AtmosRayleigh,
+        Uniform::AtmosAerosol,
+        Uniform::AtmosScale,
+        Uniform::AtmosSun,
+        Uniform::AtmosSunColor,
+        Uniform::AtmosSkyColor,
+    ];
+
+    /// The cloud layer's uniform slots, in [`crate::clouds::CloudLayer::uniforms`]
+    /// order.
+    pub const CLOUDS: [Uniform; crate::clouds::CLOUD_UNIFORM_COUNT] = [
+        Uniform::CloudLayer,
+        Uniform::CloudWind,
+        Uniform::CloudSun,
+        Uniform::CloudLight,
+        Uniform::CloudSky,
+    ];
 
     /// The medium's uniform slots, in [`crate::media::Medium::uniforms`]
     /// order.
@@ -296,6 +511,10 @@ pub const SCREEN: u32 = u32::MAX;
 /// `f32`s per light in [`Command::SetLights`].
 pub const LIGHT_STRIDE: usize = 16;
 
+/// `f32`s per instance in [`Command::DrawInstancedTransforms`]: three 4-float
+/// rows — `[tx, ty, tz, scale]`, `[qx, qy, qz, qw]`, `[r, g, b, a]`.
+pub const INSTANCE_TRANSFORM_STRIDE: usize = 12;
+
 /// How fragments combine with what is already drawn.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
@@ -306,6 +525,18 @@ pub enum Blend {
     Alpha = 1,
     /// `src·α + dst`: light adding up.
     Additive = 2,
+}
+
+/// Which triangle winding is culled.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u32)]
+pub enum Cull {
+    /// Cull back faces (the default for closed solids seen from outside).
+    Back = 0,
+    /// Cull front faces (used by the back-face thickness pass and interior views).
+    Front = 1,
+    /// Draw both sides (two-sided sheets).
+    Off = 2,
 }
 
 /// One decoded command.
@@ -451,6 +682,81 @@ pub enum Command {
         height: u32,
         /// `width · height · 4` floats.
         texels: Vec<f32>,
+    },
+    /// Sets face culling (`Cull::Back` by default).
+    SetCull(Cull),
+    /// Binds the uploaded 32×32 directional-albedo lookup texture
+    /// ([`crate::brdf::multiscatter_lut`]) as `u_essLut` in [`Program::Pbr`]
+    /// for multiple-scattering energy compensation.
+    BindLut(u32),
+    /// Binds an uploaded spectral conductor or thin-film Fresnel lookup texture
+    /// ([`crate::brdf::metal_fresnel_lut`] / [`crate::brdf::thin_film_lut`]) as
+    /// `u_fresnelLut` in [`Program::Pbr`].
+    BindFresnelLut(u32),
+    /// Binds an uploaded linear height map texture as `u_heightMap` in
+    /// [`Program::Pbr`] for parallax occlusion mapping.
+    BindHeightMap(u32),
+    /// Binds render target `id`'s colour image as `u_cloudShadowMap` in
+    /// [`Program::Pbr`] for projected volumetric cloud shadows.
+    BindCloudShadow(u32),
+    /// Draws the bound mesh once per full per-instance transform (translation,
+    /// rotation quaternion, uniform scale and colour tint).
+    DrawInstancedTransforms {
+        /// Indices per instance.
+        count: u32,
+        /// Packed per-instance transforms, [`INSTANCE_TRANSFORM_STRIDE`] floats
+        /// each: `[tx, ty, tz, scale]`, `[qx, qy, qz, qw]`, `[r, g, b, a]`.
+        transforms: Vec<[f32; INSTANCE_TRANSFORM_STRIDE]>,
+    },
+    /// Uploads the clipmap terrain's packed RGBA8 toroidal height atlas
+    /// (`width × height` texels packed as `R | (G << 8) | (B << 16) | (A << 24)`).
+    /// Only sent when a clipmap ring shifts.
+    UploadTerrain {
+        /// Texels across (`levels * tile_size`).
+        width: u32,
+        /// Texels down (`tile_size`).
+        height: u32,
+        /// `width · height` packed RGBA8 words.
+        texels: Vec<u32>,
+    },
+    /// Uploads the per-tile wind bend texture (`width × height` packed RGBA8
+    /// words: `R = bend_x`, `G = bend_z`, `B = gust_intensity`, `A = 255`) for
+    /// [`Program::Grass`].
+    UploadGrass {
+        /// Tile columns.
+        width: u32,
+        /// Tile rows.
+        height: u32,
+        /// `width · height` packed RGBA8 words.
+        texels: Vec<u32>,
+    },
+    /// Uploads the GGX-prefiltered octahedral sky IBL roughness mip strip
+    /// (`width × height` RGBA float texels, stored as RGBA16F on `u_skyIbl`).
+    UploadSkyIbl {
+        /// Texels across (`mip_count * tile_size`).
+        width: u32,
+        /// Texels down (`tile_size`).
+        height: u32,
+        /// `width · height · 4` floats.
+        texels: Vec<f32>,
+    },
+    /// Uploads the combined LTC + IES lighting lookup atlas (`width × height`
+    /// RGBA float texels, stored as RGBA16F on `u_lightLut`).
+    UploadLightLut {
+        /// Texels across (`2 * LTC_TABLE_SIZE`).
+        width: u32,
+        /// Texels down (`LTC_TABLE_SIZE + ies_profile_count`).
+        height: u32,
+        /// `width · height · 4` floats.
+        texels: Vec<f32>,
+    },
+    /// Uploads a `size × size × size` 3D colour-grading lookup table (packed
+    /// RGBA8 words, R fastest then G then B) sampled by [`Program::Tonemap`].
+    UploadGradingLut {
+        /// Side length of the cube (typically `32`).
+        size: u32,
+        /// `size³` packed RGBA8 words.
+        texels: Vec<u32>,
     },
 }
 
@@ -604,6 +910,75 @@ impl CommandBuffer {
                 w.extend(texels.iter().map(|f| f.to_bits()));
                 24
             }
+            Command::SetCull(cull) => {
+                w.push(*cull as u32);
+                25
+            }
+            Command::BindLut(id) => {
+                w.push(*id);
+                26
+            }
+            Command::BindFresnelLut(id) => {
+                w.push(*id);
+                27
+            }
+            Command::BindHeightMap(id) => {
+                w.push(*id);
+                28
+            }
+            Command::BindCloudShadow(id) => {
+                w.push(*id);
+                29
+            }
+            Command::DrawInstancedTransforms { count, transforms } => {
+                w.push(*count);
+                w.reserve(transforms.len() * INSTANCE_TRANSFORM_STRIDE);
+                for t in transforms {
+                    w.extend(t.iter().map(|f| f.to_bits()));
+                }
+                30
+            }
+            Command::UploadTerrain {
+                width,
+                height,
+                texels,
+            } => {
+                w.extend([*width, *height]);
+                w.extend_from_slice(texels);
+                31
+            }
+            Command::UploadGrass {
+                width,
+                height,
+                texels,
+            } => {
+                w.extend([*width, *height]);
+                w.extend_from_slice(texels);
+                32
+            }
+            Command::UploadSkyIbl {
+                width,
+                height,
+                texels,
+            } => {
+                w.extend([*width, *height]);
+                w.extend(texels.iter().map(|f| f.to_bits()));
+                33
+            }
+            Command::UploadLightLut {
+                width,
+                height,
+                texels,
+            } => {
+                w.extend([*width, *height]);
+                w.extend(texels.iter().map(|f| f.to_bits()));
+                34
+            }
+            Command::UploadGradingLut { size, texels } => {
+                w.push(*size);
+                w.extend_from_slice(texels);
+                35
+            }
         };
         let payload = (w.len() - header - 1) as u32;
         w[header] = op | (payload << 8);
@@ -634,6 +1009,87 @@ impl CommandBuffer {
         w[header] = 9 | (payload << 8);
     }
 
+    /// Appends a [`Command::DrawInstancedTransforms`] command directly from a
+    /// slice without intermediate allocation.
+    pub fn push_draw_instanced_transforms(
+        &mut self,
+        count: u32,
+        transforms: &[[f32; INSTANCE_TRANSFORM_STRIDE]],
+    ) {
+        let w = &mut self.words;
+        let header = w.len();
+        w.reserve(2 + transforms.len() * INSTANCE_TRANSFORM_STRIDE);
+        w.push(0);
+        w.push(count);
+        for t in transforms {
+            w.extend(t.iter().map(|f| f.to_bits()));
+        }
+        let payload = (w.len() - header - 1) as u32;
+        w[header] = 30 | (payload << 8);
+    }
+
+    /// Appends a [`Command::UploadTerrain`] command directly from packed RGBA8
+    /// words without cloning into a `Vec`.
+    pub fn push_upload_terrain(&mut self, width: u32, height: u32, texels: &[u32]) {
+        let w = &mut self.words;
+        let header = w.len();
+        w.reserve(3 + texels.len());
+        w.push(0);
+        w.extend([width, height]);
+        w.extend_from_slice(texels);
+        let payload = (w.len() - header - 1) as u32;
+        w[header] = 31 | (payload << 8);
+    }
+
+    /// Appends a [`Command::UploadGrass`] command directly from packed RGBA8
+    /// words without cloning into a `Vec`.
+    pub fn push_upload_grass(&mut self, width: u32, height: u32, texels: &[u32]) {
+        let w = &mut self.words;
+        let header = w.len();
+        w.reserve(3 + texels.len());
+        w.push(0);
+        w.extend([width, height]);
+        w.extend_from_slice(texels);
+        let payload = (w.len() - header - 1) as u32;
+        w[header] = 32 | (payload << 8);
+    }
+
+    /// Appends a [`Command::UploadSkyIbl`] command directly from a float slice.
+    pub fn push_upload_sky_ibl(&mut self, width: u32, height: u32, texels: &[f32]) {
+        let w = &mut self.words;
+        let header = w.len();
+        w.reserve(3 + texels.len());
+        w.push(0);
+        w.extend([width, height]);
+        w.extend(texels.iter().map(|f| f.to_bits()));
+        let payload = (w.len() - header - 1) as u32;
+        w[header] = 33 | (payload << 8);
+    }
+
+    /// Appends a [`Command::UploadLightLut`] command directly from a float slice.
+    pub fn push_upload_light_lut(&mut self, width: u32, height: u32, texels: &[f32]) {
+        let w = &mut self.words;
+        let header = w.len();
+        w.reserve(3 + texels.len());
+        w.push(0);
+        w.extend([width, height]);
+        w.extend(texels.iter().map(|f| f.to_bits()));
+        let payload = (w.len() - header - 1) as u32;
+        w[header] = 34 | (payload << 8);
+    }
+
+    /// Appends a [`Command::UploadGradingLut`] command directly from packed
+    /// RGBA8 words without cloning into a `Vec`.
+    pub fn push_upload_grading_lut(&mut self, size: u32, texels: &[u32]) {
+        let w = &mut self.words;
+        let header = w.len();
+        w.reserve(2 + texels.len());
+        w.push(0);
+        w.push(size);
+        w.extend_from_slice(texels);
+        let payload = (w.len() - header - 1) as u32;
+        w[header] = 35 | (payload << 8);
+    }
     /// Appends a SetLights command directly from an iterator of packed
     /// lights, without building a `Vec` first (no per-frame allocation).
     pub fn push_lights(&mut self, lights: impl Iterator<Item = [f32; LIGHT_STRIDE]>) {
@@ -657,6 +1113,37 @@ impl CommandBuffer {
         w.extend(vertices.iter().map(|f| f.to_bits()));
         let payload = (w.len() - header - 1) as u32;
         w[header] = 21 | (payload << 8);
+    }
+
+    /// Appends `SetUniformMat4(Uniform::Model, …)`, `BindMesh(mesh)`, and
+    /// `DrawIndexed { count, first: 0 }` directly as a single contiguous slice
+    /// for hot shadow-caster loops.
+    pub(crate) fn push_depth_draw(&mut self, model: &[f64; 16], mesh: u32, count: u32) {
+        self.words.extend_from_slice(&[
+            4 | (17 << 8),
+            Uniform::Model as u32,
+            (model[0] as f32).to_bits(),
+            (model[1] as f32).to_bits(),
+            (model[2] as f32).to_bits(),
+            (model[3] as f32).to_bits(),
+            (model[4] as f32).to_bits(),
+            (model[5] as f32).to_bits(),
+            (model[6] as f32).to_bits(),
+            (model[7] as f32).to_bits(),
+            (model[8] as f32).to_bits(),
+            (model[9] as f32).to_bits(),
+            (model[10] as f32).to_bits(),
+            (model[11] as f32).to_bits(),
+            (model[12] as f32).to_bits(),
+            (model[13] as f32).to_bits(),
+            (model[14] as f32).to_bits(),
+            (model[15] as f32).to_bits(),
+            7 | (1 << 8),
+            mesh,
+            8 | (2 << 8),
+            count,
+            0,
+        ]);
     }
 
     /// The capacity of the underlying buffer.
@@ -698,13 +1185,25 @@ mod tests {
         );
     }
 
-    /// Only the three post-process programs are full-screen passes; the
+    /// Only the post-process programs are full-screen passes; the
     /// mesh programs are not.
     #[test]
     fn fullscreen_programs_are_the_post_passes() {
         assert!(Program::Tonemap.is_fullscreen());
         assert!(Program::BloomDown.is_fullscreen() && Program::BloomUp.is_fullscreen());
-        assert!(!Program::Pbr.is_fullscreen() && !Program::Lit.is_fullscreen());
+        assert!(
+            Program::Clouds.is_fullscreen()
+                && Program::CloudApply.is_fullscreen()
+                && Program::CloudShadow.is_fullscreen()
+                && Program::Dof.is_fullscreen()
+                && Program::MotionBlur.is_fullscreen()
+        );
+        assert!(
+            !Program::Pbr.is_fullscreen()
+                && !Program::Lit.is_fullscreen()
+                && !Program::Grass.is_fullscreen()
+                && !Program::Velocity.is_fullscreen()
+        );
     }
 
     /// f32 payloads are stored as their bit patterns.
@@ -716,17 +1215,51 @@ mod tests {
     }
 
     /// clear drops every command but keeps the header, and Default equals
-    /// new. Uniform::COUNT is one past the last slot (the indirect light
-    /// switches `u_gi`, which follow the night-vision stage's 31, after the
-    /// air's last density box at 30); TAA's reprojection matrix, 23,
-    /// follows the shadow light at 22.
+    /// new. Uniform::COUNT is one past the last slot (`u_triplanar`, 79).
     #[test]
     fn clear_keeps_only_the_header() {
         let mut b = CommandBuffer::default();
         b.push(&Command::BindMesh(1));
         b.clear();
         assert_eq!(b, CommandBuffer::new());
-        assert_eq!(Uniform::COUNT, Uniform::Gi as u32 + 1);
+        assert_eq!(Uniform::COUNT, Uniform::Triplanar as u32 + 1);
+        assert_eq!(Uniform::Triplanar as u32, Uniform::CameraGrade as u32 + 1);
+        assert_eq!(Uniform::CameraGrade as u32, Uniform::CameraLens as u32 + 1);
+        assert_eq!(Uniform::CameraLens as u32, Uniform::CameraMotion as u32 + 1);
+        assert_eq!(Uniform::CameraMotion as u32, Uniform::CameraDof as u32 + 1);
+        assert_eq!(Uniform::CameraDof as u32, Uniform::ContactShadow as u32 + 1);
+        assert_eq!(
+            Uniform::ContactShadow as u32,
+            Uniform::LightLutParams as u32 + 1
+        );
+        assert_eq!(
+            Uniform::LightLutParams as u32,
+            Uniform::SkyIblParams as u32 + 1
+        );
+        assert_eq!(Uniform::SkyIblParams as u32, Uniform::SkySh6 as u32 + 1);
+        assert_eq!(Uniform::SkySh0 as u32, Uniform::OceanWater as u32 + 1);
+        assert_eq!(Uniform::OceanWater as u32, Uniform::OceanScale as u32 + 1);
+        assert_eq!(Uniform::OceanScale as u32, Uniform::OceanCascade as u32 + 1);
+        assert_eq!(Uniform::OceanCascade as u32, Uniform::Snow as u32 + 1);
+        assert_eq!(Uniform::Snow as u32, Uniform::GrassParams as u32 + 1);
+        assert_eq!(Uniform::GrassParams as u32, Uniform::GrassBounds as u32 + 1);
+        assert_eq!(
+            Uniform::GrassBounds as u32,
+            Uniform::TransmissionDiffuse as u32 + 1
+        );
+        assert_eq!(
+            Uniform::TransmissionDiffuse as u32,
+            Uniform::Impostor as u32 + 1
+        );
+        assert_eq!(Uniform::TerrainRing as u32, Uniform::CloudShadow as u32 + 1);
+        assert_eq!(Uniform::CloudShadow as u32, Uniform::CloudSky as u32 + 1);
+        assert_eq!(Uniform::CloudLayer as u32, Uniform::Parallax as u32 + 1);
+        assert_eq!(Uniform::Parallax as u32, Uniform::Subsurface as u32 + 1);
+        assert_eq!(Uniform::Subsurface as u32, Uniform::Film as u32 + 1);
+        assert_eq!(Uniform::Film as u32, Uniform::Sheen as u32 + 1);
+        assert_eq!(Uniform::Volume as u32, Uniform::Gi as u32 + 1);
+        assert_eq!(Uniform::Coat as u32, Uniform::Volume as u32 + 1);
+        assert_eq!(Uniform::Sheen as u32, Uniform::Coat as u32 + 1);
         assert_eq!(Uniform::ProbeOrigin as u32, Uniform::Vision as u32 + 1);
         assert_eq!(Uniform::Vision as u32, Uniform::AirVolume1Max as u32 + 1);
         assert_eq!(Uniform::Reproject as u32, Uniform::ShadowLight as u32 + 1);
@@ -793,6 +1326,109 @@ mod tests {
         });
         assert_eq!(streamed.words(), built.words());
         assert_eq!(streamed.words()[2], 24 | (10 << 8));
+    }
+
+    /// `push_upload_terrain` streams the packed RGBA8 terrain clipmap atlas
+    /// without cloning, writing the exact words of `Command::UploadTerrain`
+    /// (opcode 31).
+    #[test]
+    fn push_upload_terrain_matches_enum() {
+        let texels = [0x80_80_12_34u32, 0x7f_81_56_78u32, 0x80_80_ab_cdu32];
+        let mut streamed = CommandBuffer::new();
+        streamed.push_upload_terrain(3, 1, &texels);
+        let mut built = CommandBuffer::new();
+        built.push(&Command::UploadTerrain {
+            width: 3,
+            height: 1,
+            texels: texels.to_vec(),
+        });
+        assert_eq!(streamed.words(), built.words());
+        assert_eq!(streamed.words()[2], 31 | (5 << 8));
+    }
+
+    /// `push_upload_grass` streams the packed RGBA8 grass bend field without
+    /// cloning, writing the exact words of `Command::UploadGrass` (opcode 32).
+    #[test]
+    fn push_upload_grass_matches_enum() {
+        let texels = [0xff_00_80_80u32, 0xff_40_90_80u32, 0xff_80_a0_70u32];
+        let mut streamed = CommandBuffer::new();
+        streamed.push_upload_grass(3, 1, &texels);
+        let mut built = CommandBuffer::new();
+        built.push(&Command::UploadGrass {
+            width: 3,
+            height: 1,
+            texels: texels.to_vec(),
+        });
+        assert_eq!(streamed.words(), built.words());
+        assert_eq!(streamed.words()[2], 32 | (5 << 8));
+    }
+
+    /// `push_upload_sky_ibl` and `push_upload_light_lut` stream float slices
+    /// without cloning, writing the exact words of `Command::UploadSkyIbl`
+    /// (opcode 33) and `Command::UploadLightLut` (opcode 34).
+    #[test]
+    fn push_upload_sky_ibl_and_light_lut_match_enum() {
+        let texels = [0.25f32, 0.5, 1.0, 1.0, 0.1, 0.2, 0.3, 1.0];
+        let mut s_ibl = CommandBuffer::new();
+        s_ibl.push_upload_sky_ibl(2, 1, &texels);
+        let mut b_ibl = CommandBuffer::new();
+        b_ibl.push(&Command::UploadSkyIbl {
+            width: 2,
+            height: 1,
+            texels: texels.to_vec(),
+        });
+        assert_eq!(s_ibl.words(), b_ibl.words());
+        assert_eq!(s_ibl.words()[2], 33 | (10 << 8));
+
+        let mut s_lut = CommandBuffer::new();
+        s_lut.push_upload_light_lut(2, 1, &texels);
+        let mut b_lut = CommandBuffer::new();
+        b_lut.push(&Command::UploadLightLut {
+            width: 2,
+            height: 1,
+            texels: texels.to_vec(),
+        });
+        assert_eq!(s_lut.words(), b_lut.words());
+        assert_eq!(s_lut.words()[2], 34 | (10 << 8));
+    }
+
+    /// `push_upload_grading_lut` streams the packed RGBA8 3D colour-grading LUT
+    /// without cloning, writing the exact words of `Command::UploadGradingLut`
+    /// (opcode 35).
+    #[test]
+    fn push_upload_grading_lut_matches_enum() {
+        let texels = [1u32, 2, 3, 4, 5, 6, 7, 8];
+        let mut streamed = CommandBuffer::new();
+        streamed.push_upload_grading_lut(2, &texels);
+        let mut built = CommandBuffer::new();
+        built.push(&Command::UploadGradingLut {
+            size: 2,
+            texels: texels.to_vec(),
+        });
+        assert_eq!(streamed.words(), built.words());
+        assert_eq!(streamed.words()[2], 35 | (9 << 8));
+    }
+
+    /// `push_depth_draw` writes the exact words of `SetUniformMat4(Model)`,
+    /// `BindMesh`, and `DrawIndexed { count, first: 0 }`.
+    #[test]
+    fn push_depth_draw_matches_enum_sequence() {
+        let model = [
+            1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 13.0, 14.0, 15.0, 16.0,
+        ];
+        let mut fast = CommandBuffer::new();
+        fast.push_depth_draw(&model, 5, 36);
+        let mut slow = CommandBuffer::new();
+        slow.push(&Command::SetUniformMat4(
+            Uniform::Model,
+            model.map(|v| v as f32),
+        ));
+        slow.push(&Command::BindMesh(5));
+        slow.push(&Command::DrawIndexed {
+            count: 36,
+            first: 0,
+        });
+        assert_eq!(fast.words(), slow.words());
     }
 
     /// Ambient occlusion and reflections are drawn over the whole screen,

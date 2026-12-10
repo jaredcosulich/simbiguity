@@ -1,0 +1,66 @@
+# What simbiguity-snow can do, which demo shows it, and which tests prove it.
+# Read by `cargo run -p xtask -- site-report` for the engine status page.
+
+[[capability]]
+name = "Snowfall accumulation by exposure, slope shedding and wind drift"
+description = "Snow settles on upward-facing exposed surfaces in proportion to max(0, n·up) and sky visibility, leaves vertical walls bare, slides off roofs steeper than 50°, drifts to lee sides in wind, and turns to rain above +1 °C."
+demo = "demos/winter/#scene=overnight"
+model = "Per-element coverage map receiving snowfall at air temperature below +1 °C (USACE 1956 / Jennings et al. 2018), weighted by upward exposure max(0, n·up) and sky visibility, shedding above snow's 50° critical angle of repose, with SWE-conserving windward-to-leeward drift redistribution."
+assumptions = [
+    "Element-level snow depth without 3D granular avalanche collision geometry.",
+    "Uniform precipitation rate across the garden footprint, modulated by per-element exposure and sky visibility.",
+]
+valid_range = "Unit surface normals, sky visibility in [0, 1], precipitation rate >= 0 mm/h."
+references = [
+    { title = "U.S. Army Corps of Engineers, Snow Hydrology (1956) (rain-snow threshold and slope stability)", url = "https://usace.contentdm.oclc.org/digital/collection/p266001coll1/id/4172" },
+    { title = "Jennings, Winchell, Livneh & Molotch, Spatial variation of the rain-snow temperature threshold across the Northern Hemisphere, Nature Communications 9 (2018)", url = "https://doi.org/10.1038/s41467-018-03629-7" },
+]
+proves = ["tests::no_snow_on_vertical_walls", "tests::steep_roof_sheds_snow", "tests::warm_day_falls_as_rain_not_snow"]
+
+[[capability]]
+name = "Snowpack density and SWE-conserving compaction"
+description = "Fresh snowfall density follows air temperature (Hedstrom & Pomeroy 1998) — 10 cm of 100 kg/m³ snow holds exactly 10 mm of water — and compacts over time under overburden and metamorphism (Anderson 1976) while strictly conserving snow water equivalent."
+demo = "demos/winter/#scene=overnight"
+model = "Fresh snow density ρ_fresh(T) = 67.92 + 51.25·exp(T / 2.59) kg/m³ (Hedstrom & Pomeroy 1998); destructive and overburden densification rate dρ/dt after Anderson (1976) with exact SWE conservation depth = SWE / ρ."
+assumptions = [
+    "Single vertically lumped snowpack layer per surface element.",
+    "Compaction capped at firn/dense snow upper bound (550 kg/m³).",
+]
+valid_range = "Fresh snow densities 50–250 kg/m³, compacted pack up to 550 kg/m³, any positive dt."
+references = [
+    { title = "Hedstrom & Pomeroy, Measurements and modelling of snow interception in the boreal forest, Hydrological Processes 12 (1998)", url = "https://doi.org/10.1002/(SICI)1099-1085(199808/09)12:10/11<1611::AID-HYP684>3.0.CO;2-4" },
+    { title = "Anderson, A Point Energy and Mass Balance Model of a Snow Cover, NOAA Technical Report NWS 19 (1976)", url = "https://repository.library.noaa.gov/view/noaa/6392" },
+]
+proves = ["tests::fresh_snow_ten_cm_is_ten_mm_water", "tests::snow_water_equivalent_conserved_by_compaction"]
+
+[[capability]]
+name = "Surface energy-balance snowmelt and albedo aging"
+description = "Snow absorbs shortwave sun according to its aging albedo (0.85 fresh down to 0.50 old), exchanges longwave and sensible heat with air and wind, warms to 0 °C, and melts at 334 kJ/kg so sunny south-facing roofs clear before shaded north slopes."
+demo = "demos/winter/#scene=thaw"
+model = "Net surface flux Q = (1 − α)·(S_dir·max(0, n·sun) + S_diff·sky) + ε·(L_down − σ·T_s⁴) + ρ_air·c_p·C_h·(u₀ + u)·(T_air − T_s), warming cold content with c_ice = 2040 J/(kg·K) and melting at L_f = 334 kJ/kg."
+assumptions = [
+    "Surface temperature clamped at 0 °C while snow is present.",
+    "Capillary liquid-water retention capped at 7 % of solid SWE; excess drains immediately as runoff.",
+]
+valid_range = "Non-negative solar irradiance, finite air temperature and wind speed."
+references = [
+    { title = "Warren & Wiscombe, A model for the spectral albedo of snow, J. Atmos. Sci. 37 (1980)", url = "https://doi.org/10.1175/1520-0469(1980)037<2734:AMFTSA>2.0.CO;2" },
+    { title = "Bergman, Lavine, Incropera & DeWitt, Fundamentals of Heat and Mass Transfer, 7th ed. (latent heat of fusion L_f = 334 kJ/kg)", url = "https://www.wiley.com/en-us/Fundamentals+of+Heat+and+Mass+Transfer%2C+7th+Edition-p-9780470501979" },
+]
+proves = ["tests::melt_energy_per_kilogram", "tests::south_facing_slope_melts_faster_than_north"]
+
+[[capability]]
+name = "Pond and lake ice growth by Stefan's law"
+description = "Standing water freezes from the top down at h = √(2·k_ice·ΔT·t / (ρ_ice·L_f)) — reaching 11.1 cm after one day at −10 °C and doubling when time quadruples — slowed by insulating snow cover on top and thawing in reverse above 0 °C."
+demo = "demos/winter/#scene=pond"
+model = "Exact analytical step of Stefan's conduction equation with Ashton (1986) snow insulation resistance R_s = k_ice·h_snow/k_snow: h₁ = √((h₀ + R_s)² + 2·k_ice·ΔT·dt/(ρ_ice·L_f)) − R_s."
+assumptions = [
+    "1D vertical conduction through a uniform lake-ice slab over water at 0 °C.",
+    "Water-to-ice heat flux from deep lake turnover is neglected.",
+]
+valid_range = "Any finite air temperature and non-negative snow depth and time step."
+references = [
+    { title = "Ashton, River and Lake Ice Engineering (Water Resources Publications, 1986), Chapter 5 (Stefan ice growth and snow insulation)", url = "https://books.google.com/books?id=w4xRAAAAMAAJ" },
+    { title = "Sturm, Holmgren, König & Morris, The thermal conductivity of seasonal snow, Journal of Glaciology 43 (1997)", url = "https://doi.org/10.3189/S0022143000002781" },
+]
+proves = ["tests::stefan_ice_after_one_day_minus_10c", "tests::ice_thickness_grows_as_sqrt_time", "tests::snow_deterministic"]

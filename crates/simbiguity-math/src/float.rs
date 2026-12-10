@@ -99,28 +99,17 @@ fn scale_pow2(x: f64, k: i32) -> f64 {
     }
 }
 
-/// Square root, correctly rounded or within 1 ulp.
-///
-/// Newton's method: if `y` is a guess for √x, then `(y + x/y) / 2` is a
-/// better one, and each step roughly doubles the number of correct digits.
-/// A good first guess comes from halving the float's exponent bits.
+/// Square root, IEEE-754 correctly rounded (0 ulp) and bit-identical across
+/// native x86/ARM, SIMD WebAssembly, and scalar WebAssembly.
 /// Negative inputs return NaN.
+#[inline]
 pub fn sqrt(x: f64) -> f64 {
-    if x.is_nan() || x < 0.0 {
-        return f64::NAN;
-    }
-    if x == 0.0 || x == f64::INFINITY {
-        return x;
-    }
-    if x < f64::MIN_POSITIVE {
-        // Subnormal: scale up by 2^104 so the bit trick works, then back by 2^-52.
-        return scale_pow2(sqrt(scale_pow2(x, 104)), -52);
-    }
-    round_down_if_closer(sqrt_newton(x), x)
+    crate::simd::sqrt_f64(x)
 }
 
 /// Newton iterations for √x on a positive normal `x`, from a first guess
 /// made by halving the exponent bits.
+#[cfg(test)]
 fn sqrt_newton(x: f64) -> f64 {
     let mut y = f64::from_bits((x.to_bits() >> 1) + 0x1FF8_0000_0000_0000);
     for _ in 0..6 {
@@ -131,6 +120,7 @@ fn sqrt_newton(x: f64) -> f64 {
 
 /// Newton can settle one ulp high: returns the float just below `y` when its
 /// square is closer to `x`, otherwise `y`.
+#[cfg(test)]
 fn round_down_if_closer(y: f64, x: f64) -> f64 {
     let below = f64::from_bits(y.to_bits() - 1);
     if abs(below * below - x) < abs(y * y - x) {

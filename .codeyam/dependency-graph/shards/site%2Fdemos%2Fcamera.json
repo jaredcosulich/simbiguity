@@ -21,15 +21,21 @@
       ],
       "name": "DIAL_VALUES"
     },
+    "site/demos/camera/controls.js::GRADING_LABELS": {
+      "filePath": "site/demos/camera/controls.js",
+      "importedBy": [
+        "site/demos/camera/controls.js::fillDials"
+      ],
+      "imports": [],
+      "name": "GRADING_LABELS"
+    },
     "site/demos/camera/controls.js::bindControls": {
       "filePath": "site/demos/camera/controls.js",
       "importedBy": [
         "site/demos/camera/controls.test.js::__file_root__",
         "site/demos/camera/demo.js::main"
       ],
-      "imports": [
-        "site/demos/camera/state.js::PRESETS"
-      ],
+      "imports": [],
       "name": "bindControls"
     },
     "site/demos/camera/controls.js::dialOptions": {
@@ -50,7 +56,9 @@
       "imports": [
         "site/demos/camera/controls.js::DIAL_LABELS",
         "site/demos/camera/controls.js::DIAL_VALUES",
-        "site/demos/camera/controls.js::dialOptions"
+        "site/demos/camera/controls.js::GRADING_LABELS",
+        "site/demos/camera/controls.js::dialOptions",
+        "site/demos/camera/state.js::GRADINGS"
       ],
       "name": "fillDials"
     },
@@ -111,10 +119,13 @@
         "site/demos/camera/controls.js::syncControls",
         "site/demos/camera/readouts.js::readoutText",
         "site/demos/camera/readouts.js::writeReadouts",
+        "site/demos/camera/state.js::gradingCode",
         "site/demos/camera/state.js::hashFromState",
         "site/demos/camera/state.js::stateFromHash",
         "site/demos/camera/unsupported.js::drawOrExplain",
         "site/demos/circuit-3d/pointer.js::canvasSize",
+        "site/js/frame-pacer.js::FramePacer",
+        "site/js/frame-pacer.js::startFrameLoop",
         "site/js/orbit-input.js::bindOrbitZoom",
         "site/js/simbiguity-render.js::loadCircuit3D",
         "site/js/webgl2-executor.js::WebGL2Executor"
@@ -193,12 +204,23 @@
       "filePath": "site/demos/camera/state.js",
       "importedBy": [
         "site/demos/camera/state.js::hashFromState",
+        "site/demos/camera/state.js::presetOf",
         "site/demos/camera/state.js::stateFromHash"
       ],
       "imports": [
         "site/demos/camera/state.js::PRESETS"
       ],
       "name": "DEFAULTS"
+    },
+    "site/demos/camera/state.js::GRADINGS": {
+      "filePath": "site/demos/camera/state.js",
+      "importedBy": [
+        "site/demos/camera/controls.js::fillDials",
+        "site/demos/camera/state.js::gradingCode",
+        "site/demos/camera/state.js::stateFromHash"
+      ],
+      "imports": [],
+      "name": "GRADINGS"
     },
     "site/demos/camera/state.js::ISOS": {
       "filePath": "site/demos/camera/state.js",
@@ -212,7 +234,6 @@
     "site/demos/camera/state.js::PRESETS": {
       "filePath": "site/demos/camera/state.js",
       "importedBy": [
-        "site/demos/camera/controls.js::bindControls",
         "site/demos/camera/controls.js::pressedStates",
         "site/demos/camera/controls.test.js::__file_root__",
         "site/demos/camera/state.js::DEFAULTS",
@@ -230,6 +251,17 @@
       ],
       "imports": [],
       "name": "SHUTTERS"
+    },
+    "site/demos/camera/state.js::gradingCode": {
+      "filePath": "site/demos/camera/state.js",
+      "importedBy": [
+        "site/demos/camera/demo.js::main",
+        "site/demos/camera/state.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/camera/state.js::GRADINGS"
+      ],
+      "name": "gradingCode"
     },
     "site/demos/camera/state.js::hashFromState": {
       "filePath": "site/demos/camera/state.js",
@@ -257,6 +289,7 @@
         "site/demos/camera/state.test.js::__file_root__"
       ],
       "imports": [
+        "site/demos/camera/state.js::DEFAULTS",
         "site/demos/camera/state.js::PRESETS"
       ],
       "name": "presetOf"
@@ -270,6 +303,7 @@
       "imports": [
         "site/demos/camera/state.js::APERTURES",
         "site/demos/camera/state.js::DEFAULTS",
+        "site/demos/camera/state.js::GRADINGS",
         "site/demos/camera/state.js::ISOS",
         "site/demos/camera/state.js::SHUTTERS",
         "site/demos/camera/state.js::pick"
@@ -281,6 +315,7 @@
       "importedBy": [],
       "imports": [
         "site/demos/camera/state.js::PRESETS",
+        "site/demos/camera/state.js::gradingCode",
         "site/demos/camera/state.js::hashFromState",
         "site/demos/camera/state.js::presetOf",
         "site/demos/camera/state.js::stateFromHash"
@@ -293,9 +328,12 @@
         "site/demos/air/demo.js::main",
         "site/demos/camera/demo.js::main",
         "site/demos/camera/unsupported.test.js::__file_root__",
+        "site/demos/flagship-room/demo.js::__file_root__",
         "site/demos/indirect/demo.js::main",
+        "site/demos/landscape/demo.js::main",
         "site/demos/night/demo.js::main",
         "site/demos/obscura/demo.js::main",
+        "site/demos/sea/demo.js::main",
         "site/demos/shadows/demo.js::main",
         "site/demos/sun/demo.js::main",
         "site/demos/weather/demo.js::main"
@@ -305,10 +343,22 @@
       ],
       "name": "drawOrExplain"
     },
+    "site/demos/camera/unsupported.js::drawOrExplainPaced": {
+      "filePath": "site/demos/camera/unsupported.js",
+      "importedBy": [
+        "site/demos/camera/unsupported.test.js::__file_root__",
+        "site/demos/flagship-room/demo.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/camera/unsupported.js::unsupportedMessage"
+      ],
+      "name": "drawOrExplainPaced"
+    },
     "site/demos/camera/unsupported.js::unsupportedMessage": {
       "filePath": "site/demos/camera/unsupported.js",
       "importedBy": [
         "site/demos/camera/unsupported.js::drawOrExplain",
+        "site/demos/camera/unsupported.js::drawOrExplainPaced",
         "site/demos/camera/unsupported.test.js::__file_root__"
       ],
       "imports": [
@@ -321,6 +371,7 @@
       "importedBy": [],
       "imports": [
         "site/demos/camera/unsupported.js::drawOrExplain",
+        "site/demos/camera/unsupported.js::drawOrExplainPaced",
         "site/demos/camera/unsupported.js::unsupportedMessage",
         "site/js/gl-setup.js::HdrUnsupportedError"
       ],
@@ -353,6 +404,7 @@
         "site/js/orbit-input.js",
         "site/js/simbiguity-render.js",
         "site/js/webgl2-executor.js",
+        "site/js/frame-pacer.js",
         "site/demos/circuit-3d/pointer.js",
         "site/demos/camera/controls.js",
         "site/demos/camera/readouts.js",
@@ -399,9 +451,12 @@
         "site/demos/air/demo.js",
         "site/demos/camera/demo.js",
         "site/demos/camera/unsupported.test.js",
+        "site/demos/flagship-room/demo.js",
         "site/demos/indirect/demo.js",
+        "site/demos/landscape/demo.js",
         "site/demos/night/demo.js",
         "site/demos/obscura/demo.js",
+        "site/demos/sea/demo.js",
         "site/demos/shadows/demo.js",
         "site/demos/sun/demo.js",
         "site/demos/weather/demo.js"

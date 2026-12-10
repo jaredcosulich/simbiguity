@@ -1,0 +1,396 @@
+//! `extern "C"` browser bridge exports (`waves_ocean_*`) for the 3-cascade FFT
+//! ocean, floating buoy, sea-spray and sky-lit 3D renderer.
+
+use std::cell::RefCell;
+use std::string::ToString;
+use std::vec::Vec;
+
+use crate::ocean_scene::OceanWorld;
+use crate::status::{fail, ERR_HANDLE, ERR_PARAM, OK};
+
+thread_local! {
+    static OCEAN_SLOTS: RefCell<Vec<Option<OceanWorld>>> = const { RefCell::new(Vec::new()) };
+}
+
+fn insert_ocean(world: OceanWorld) -> u32 {
+    OCEAN_SLOTS.with(|slots| {
+        let mut slots = slots.borrow_mut();
+        if let Some(i) = slots.iter().position(Option::is_none) {
+            slots[i] = Some(world);
+            return i as u32 + 1;
+        }
+        slots.push(Some(world));
+        slots.len() as u32
+    })
+}
+
+fn with_ocean<R>(h: u32, missing: impl FnOnce() -> R, f: impl FnOnce(&mut OceanWorld) -> R) -> R {
+    OCEAN_SLOTS.with(|slots| {
+        let mut slots = slots.borrow_mut();
+        match slots.get_mut((h as usize).wrapping_sub(1)) {
+            Some(Some(w)) => f(w),
+            _ => missing(),
+        }
+    })
+}
+
+fn with_ocean_status(h: u32, f: impl FnOnce(&mut OceanWorld) -> i32) -> i32 {
+    with_ocean(
+        h,
+        || fail(ERR_HANDLE, "no such ocean handle".to_string()),
+        f,
+    )
+}
+
+/// Creates a 3-cascade spectral ocean with floating buoy and sky lighting.
+/// Returns a handle (`> 0`), or `0` on invalid parameters.
+#[no_mangle]
+pub extern "C" fn waves_ocean_new(
+    wind_speed: f64,
+    depth: f64,
+    fetch: f64,
+    hour: f64,
+    seed: u32,
+) -> u32 {
+    match OceanWorld::new(wind_speed, depth, fetch, hour, u64::from(seed)) {
+        Ok(w) => insert_ocean(w),
+        Err(e) => {
+            fail(ERR_PARAM, e.to_string());
+            0
+        }
+    }
+}
+
+/// Releases an ocean handle.
+#[no_mangle]
+pub extern "C" fn waves_ocean_free(h: u32) -> i32 {
+    OCEAN_SLOTS.with(|slots| {
+        let mut slots = slots.borrow_mut();
+        match slots.get_mut((h as usize).wrapping_sub(1)) {
+            Some(slot @ Some(_)) => {
+                *slot = None;
+                OK
+            }
+            _ => fail(ERR_HANDLE, "no such ocean handle".to_string()),
+        }
+    })
+}
+
+/// Updates wind speed (m/s), depth (m), fetch (m) and solar time (hours).
+#[no_mangle]
+pub extern "C" fn waves_ocean_set_params(
+    h: u32,
+    wind_speed: f64,
+    depth: f64,
+    fetch: f64,
+    hour: f64,
+) -> i32 {
+    with_ocean_status(h, |w| match w.set_params(wind_speed, depth, fetch, hour) {
+        Ok(()) => OK,
+        Err(e) => fail(ERR_PARAM, e.to_string()),
+    })
+}
+
+/// Enables (`1`) or disables (`0`) live `WeatherSim` wind coupling.
+#[no_mangle]
+pub extern "C" fn waves_ocean_set_weather_wind(h: u32, enabled: u32) -> i32 {
+    with_ocean_status(h, |w| {
+        w.set_weather_wind(enabled != 0);
+        OK
+    })
+}
+
+/// Sets the orbit camera around the floating buoy.
+#[no_mangle]
+pub extern "C" fn waves_ocean_set_camera(
+    h: u32,
+    yaw: f64,
+    pitch: f64,
+    distance: f64,
+    target_y: f64,
+) -> i32 {
+    with_ocean_status(h, |w| {
+        w.set_camera(yaw, pitch, distance, target_y);
+        OK
+    })
+}
+
+/// Steps the ocean waves, floating buoy and spray forward by `dt` seconds.
+#[no_mangle]
+pub extern "C" fn waves_ocean_step(h: u32, dt: f64) -> i32 {
+    with_ocean_status(h, |w| {
+        if !(dt.is_finite() && dt >= 0.0) {
+            return fail(ERR_PARAM, "dt must be finite and non-negative".to_string());
+        }
+        w.step(dt);
+        OK
+    })
+}
+
+/// Number of uploaded 3D meshes in the ocean scene.
+#[no_mangle]
+pub extern "C" fn waves_ocean_mesh_count(h: u32) -> u32 {
+    with_ocean(h, || 0, |w| w.mesh_count() as u32)
+}
+
+/// Pointer to interleaved position + normal `f32` vertices of mesh `i`.
+#[no_mangle]
+pub extern "C" fn waves_ocean_mesh_vertices_ptr(h: u32, i: u32) -> *const f32 {
+    with_ocean(h, core::ptr::null, |w| {
+        w.mesh(i as usize)
+            .map_or(core::ptr::null(), |m| m.vertices.as_ptr())
+    })
+}
+
+/// Number of `f32` floats in mesh `i`'s vertex buffer.
+#[no_mangle]
+pub extern "C" fn waves_ocean_mesh_vertices_len(h: u32, i: u32) -> u32 {
+    with_ocean(
+        h,
+        || 0,
+        |w| w.mesh(i as usize).map_or(0, |m| m.vertices.len() as u32),
+    )
+}
+
+/// Pointer to `u32` triangle indices of mesh `i`.
+#[no_mangle]
+pub extern "C" fn waves_ocean_mesh_indices_ptr(h: u32, i: u32) -> *const u32 {
+    with_ocean(h, core::ptr::null, |w| {
+        w.mesh(i as usize)
+            .map_or(core::ptr::null(), |m| m.indices.as_ptr())
+    })
+}
+
+/// Number of `u32` indices in mesh `i`.
+#[no_mangle]
+pub extern "C" fn waves_ocean_mesh_indices_len(h: u32, i: u32) -> u32 {
+    with_ocean(
+        h,
+        || 0,
+        |w| w.mesh(i as usize).map_or(0, |m| m.indices.len() as u32),
+    )
+}
+
+/// Pointer to the packed `3N × 2N` RGBA8 displacement/normal/foam atlas.
+#[no_mangle]
+pub extern "C" fn waves_ocean_atlas_ptr(h: u32) -> *const u8 {
+    with_ocean(h, core::ptr::null, |w| w.atlas_pixels().as_ptr())
+}
+
+/// Width of the ocean cascade atlas in texels (`3N`).
+#[no_mangle]
+pub extern "C" fn waves_ocean_atlas_width(h: u32) -> u32 {
+    with_ocean(h, || 0, |w| w.atlas_width())
+}
+
+/// Height of the ocean cascade atlas in texels (`2N`).
+#[no_mangle]
+pub extern "C" fn waves_ocean_atlas_height(h: u32) -> u32 {
+    with_ocean(h, || 0, |w| w.atlas_height())
+}
+
+/// Scene texture id for the ocean cascade atlas.
+#[no_mangle]
+pub extern "C" fn waves_ocean_atlas_tex_id(h: u32) -> u32 {
+    with_ocean(h, || 0, |w| w.atlas_texture_id())
+}
+
+/// Scene texture id for the detail normal map.
+#[no_mangle]
+pub extern "C" fn waves_ocean_normal_tex_id(h: u32) -> u32 {
+    with_ocean(h, || 0, |w| w.normal_texture_id())
+}
+
+/// Scene texture id for the detail foam-roughness ORM map.
+#[no_mangle]
+pub extern "C" fn waves_ocean_roughness_tex_id(h: u32) -> u32 {
+    with_ocean(h, || 0, |w| w.mr_texture_id())
+}
+
+/// Pointer to the `N × N` RGBA8 detail normal map.
+#[no_mangle]
+pub extern "C" fn waves_ocean_normal_map_ptr(h: u32) -> *const u8 {
+    with_ocean(h, core::ptr::null, |w| w.normal_pixels().as_ptr())
+}
+
+/// Pointer to the `N × N` RGBA8 detail foam-roughness ORM map.
+#[no_mangle]
+pub extern "C" fn waves_ocean_roughness_map_ptr(h: u32) -> *const u8 {
+    with_ocean(h, core::ptr::null, |w| w.mr_pixels().as_ptr())
+}
+
+/// Side length `N` of the square detail maps.
+#[no_mangle]
+pub extern "C" fn waves_ocean_detail_size(h: u32) -> u32 {
+    with_ocean(h, || 0, |w| w.detail_size())
+}
+
+/// Encodes one 3D frame into the draw-command buffer; returns word count.
+#[no_mangle]
+pub extern "C" fn waves_ocean_encode(h: u32, width: u32, height: u32) -> i32 {
+    with_ocean_status(h, |w| w.encode(width, height) as i32)
+}
+
+/// Pointer to the last encoded draw-command buffer words.
+#[no_mangle]
+pub extern "C" fn waves_ocean_cmd_ptr(h: u32) -> *const u32 {
+    with_ocean(h, core::ptr::null, |w| w.cmd_ptr())
+}
+
+/// Water surface elevation (m) at world `(x, z)` at the current time.
+#[no_mangle]
+pub extern "C" fn waves_ocean_height_at(h: u32, x: f64, z: f64) -> f64 {
+    with_ocean(h, || f64::NAN, |w| w.height_at(x, z))
+}
+
+/// Vertical water surface velocity (m/s) at world `(x, z)`.
+#[no_mangle]
+pub extern "C" fn waves_ocean_velocity_y_at(h: u32, x: f64, z: f64) -> f64 {
+    with_ocean(h, || f64::NAN, |w| w.velocity_y_at(x, z))
+}
+
+/// Measured significant wave height `H_s` (m).
+#[no_mangle]
+pub extern "C" fn waves_ocean_significant_height(h: u32) -> f64 {
+    with_ocean(h, || f64::NAN, |w| w.significant_height())
+}
+
+/// Dominant spectral peak wavelength (m).
+#[no_mangle]
+pub extern "C" fn waves_ocean_dominant_wavelength(h: u32) -> f64 {
+    with_ocean(h, || f64::NAN, |w| w.dominant_wavelength())
+}
+
+/// Dominant spectral peak phase speed (m/s).
+#[no_mangle]
+pub extern "C" fn waves_ocean_phase_speed(h: u32) -> f64 {
+    with_ocean(h, || f64::NAN, |w| w.phase_speed())
+}
+
+/// Floating buoy elevation (m).
+#[no_mangle]
+pub extern "C" fn waves_ocean_buoy_height(h: u32) -> f64 {
+    with_ocean(h, || f64::NAN, |w| w.buoy_height())
+}
+
+/// Floating buoy tilt from vertical (degrees).
+#[no_mangle]
+pub extern "C" fn waves_ocean_buoy_tilt_deg(h: u32) -> f64 {
+    with_ocean(h, || f64::NAN, |w| w.buoy_tilt_deg())
+}
+
+/// Fraction of ocean surface currently covered by whitecap foam (`0..1`).
+#[no_mangle]
+pub extern "C" fn waves_ocean_foam_coverage(h: u32) -> f64 {
+    with_ocean(h, || f64::NAN, |w| w.foam_coverage())
+}
+
+/// Active wind speed (m/s).
+#[no_mangle]
+pub extern "C" fn waves_ocean_wind_speed(h: u32) -> f64 {
+    with_ocean(h, || f64::NAN, |w| w.wind_speed())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn fnv1a_f64s(vals: &[f64]) -> u64 {
+        let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+        for &v in vals {
+            for b in v.to_le_bytes() {
+                hash ^= u64::from(b);
+                hash = hash.wrapping_mul(0x0100_0000_01b3);
+            }
+        }
+        hash
+    }
+
+    /// Full lifecycle check of the `waves_ocean_*` C-ABI exports: creation,
+    /// parameter updates, weather wind coupling, mesh & atlas upload pointers,
+    /// draw-command encoding, buoy readouts, and invalid-handle refusal.
+    #[test]
+    fn ocean_bridge_lifecycle_and_validation() {
+        assert_eq!(waves_ocean_new(-5.0, 80.0, 250_000.0, 12.0, 42), 0);
+        let h = waves_ocean_new(9.0, 80.0, 250_000.0, 18.85, 42);
+        assert_ne!(h, 0);
+        assert_eq!(waves_ocean_set_camera(h, 1.18, 0.14, 12.5, 1.0), OK);
+        assert_eq!(waves_ocean_set_weather_wind(h, 1), OK);
+        assert_eq!(waves_ocean_step(h, -1.0), ERR_PARAM);
+        assert_eq!(waves_ocean_step(h, 0.25), OK);
+        assert_eq!(waves_ocean_set_weather_wind(h, 0), OK);
+        assert_eq!(waves_ocean_set_params(h, 15.8, 100.0, 300_000.0, 14.5), OK);
+        assert_eq!(waves_ocean_step(h, 0.25), OK);
+
+        assert!(waves_ocean_mesh_count(h) >= 7);
+        assert!(!waves_ocean_mesh_vertices_ptr(h, 0).is_null());
+        assert!(waves_ocean_mesh_vertices_len(h, 0) > 0);
+        assert!(!waves_ocean_mesh_indices_ptr(h, 0).is_null());
+        assert!(waves_ocean_mesh_indices_len(h, 0) > 0);
+        assert!(!waves_ocean_atlas_ptr(h).is_null());
+        assert_eq!(waves_ocean_atlas_width(h), 192);
+        assert_eq!(waves_ocean_atlas_height(h), 128);
+        assert_eq!(waves_ocean_detail_size(h), 64);
+        let atlas_tex = waves_ocean_atlas_tex_id(h);
+        let normal_tex = waves_ocean_normal_tex_id(h);
+        let rough_tex = waves_ocean_roughness_tex_id(h);
+        assert_ne!(atlas_tex, normal_tex);
+        assert_ne!(normal_tex, rough_tex);
+        assert_ne!(atlas_tex, rough_tex);
+        assert!(!waves_ocean_normal_map_ptr(h).is_null());
+        assert!(!waves_ocean_roughness_map_ptr(h).is_null());
+        assert!(waves_ocean_encode(h, 320, 200) > 0);
+        assert!(!waves_ocean_cmd_ptr(h).is_null());
+
+        assert!(waves_ocean_significant_height(h) > 2.0);
+        assert!(waves_ocean_dominant_wavelength(h) > 50.0);
+        assert!(waves_ocean_phase_speed(h) > 8.0);
+        assert!(waves_ocean_buoy_height(h).is_finite());
+        assert!(waves_ocean_buoy_tilt_deg(h) >= 0.0);
+        assert!(waves_ocean_foam_coverage(h) >= 0.0);
+        assert!((waves_ocean_wind_speed(h) - 15.8).abs() < 1e-9);
+        assert!(waves_ocean_height_at(h, 1.5, -2.0).is_finite());
+        assert!(waves_ocean_velocity_y_at(h, 1.5, -2.0).is_finite());
+
+        assert_eq!(waves_ocean_free(h), OK);
+        assert_eq!(waves_ocean_free(h), ERR_HANDLE);
+        assert_eq!(waves_ocean_atlas_tex_id(h), 0);
+        assert_eq!(waves_ocean_normal_tex_id(h), 0);
+        assert_eq!(waves_ocean_roughness_tex_id(h), 0);
+        assert!(waves_ocean_height_at(h, 0.0, 0.0).is_nan());
+    }
+
+    /// Plan acceptance test (native half): deterministic ocean fixture produces
+    /// bit-identical sample hashes across repeated runs (checked against the
+    /// compiled WASM binary in `site/js/simbiguity-waves.test.js`).
+    #[test]
+    fn ocean_deterministic() {
+        let run = || {
+            let h = waves_ocean_new(9.0, 80.0, 250_000.0, 18.85, 42);
+            assert_ne!(h, 0);
+            for _ in 0..8 {
+                assert_eq!(waves_ocean_step(h, 0.25), OK);
+            }
+            let samples = [
+                waves_ocean_height_at(h, 0.0, 0.0),
+                waves_ocean_height_at(h, 7.5, -13.25),
+                waves_ocean_velocity_y_at(h, 7.5, -13.25),
+                waves_ocean_significant_height(h),
+                waves_ocean_dominant_wavelength(h),
+                waves_ocean_phase_speed(h),
+                waves_ocean_buoy_height(h),
+                waves_ocean_buoy_tilt_deg(h),
+                waves_ocean_foam_coverage(h),
+            ];
+            assert_eq!(waves_ocean_free(h), OK);
+            fnv1a_f64s(&samples)
+        };
+        let a = run();
+        let b = run();
+        assert_eq!(a, b, "native ocean must be bit-identical across runs");
+        assert_eq!(
+            a, 14_987_182_507_389_406_488_u64,
+            "native ocean hash must match scalar and SIMD WASM bit-for-bit"
+        );
+    }
+}

@@ -65,6 +65,7 @@ pub mod emitters;
 pub mod error;
 pub mod flip;
 pub mod grid;
+pub mod multigrid;
 pub mod params;
 pub mod poisson;
 pub mod stable;
@@ -74,6 +75,12 @@ pub use emitters::{Drain, Splash, Tap};
 pub use error::FluidError;
 pub use flip::{Liquid, LiquidInput, LiquidParams, LiquidState, Particle, WATER_DENSITY};
 pub use grid::{Boundaries, Boundary, Face, Grid};
-pub use poisson::{conjugate_gradient, PressureSystem, SolveStats};
+pub use multigrid::{CellKind, MultigridHierarchy, MultigridScratch};
+pub use poisson::{
+    conjugate_gradient, project, project_with_preconditioner, project_with_sources, Preconditioner,
+    PressureSystem, SolveStats,
+};
 pub use stable::{Emitter, Fluid, FluidInput, FluidParams, FluidState, AIR_VISCOSITY, GRAVITY};
-pub use surface::{marching_tetrahedra, particle_density, ScalarField, SurfaceMesh};
+pub use surface::{
+    marching_tetrahedra, particle_density, particle_density_narrow_band, ScalarField, SurfaceMesh,
+};

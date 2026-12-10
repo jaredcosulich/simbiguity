@@ -14,6 +14,7 @@ out vec3 v_world;
 out vec3 v_normal;
 out vec2 v_uv;
 out vec4 v_tangent;
+out vec4 v_tint;
 
 void main() {
   vec4 world = u_model * vec4(a_position, 1.0);
@@ -23,5 +24,6 @@ void main() {
   // A tangent lies in the surface, so it transforms like a position.
   v_tangent = vec4(mat3(u_model) * a_tangent.xyz, a_tangent.w);
   v_uv = a_uv;
+  v_tint = vec4(1.0);
   gl_Position = u_viewProj * world;
 }

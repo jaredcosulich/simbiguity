@@ -1,0 +1,64 @@
+# What simbiguity-flocks can do, which demo shows it, and which tests prove
+# it. Read by `cargo run -p xtask -- site-report` for the engine status page.
+
+[[capability]]
+name = "Topological boids murmuration (Reynolds 1987, Ballerini 2008)"
+description = "Thousands of starlings, sardines or midges coordinate using separation, alignment and cohesion over each animal's nearest ~7 topological neighbours within its field of view, staying strictly within species speed and turning-rate limits."
+demo = "demos/flocks/#scene=murmuration"
+model = "Reynolds three-rule steering evaluated over the k nearest neighbours (k = 7 for starlings, found with a deterministic counting-sort uniform spatial hash with index tie-breaking), angular turn-rate limiting, banking roll from lateral acceleration, and short-range clearance projection."
+assumptions = [
+    "Simple kinematic flight and swimming (min/max speed, maximum turn rate and banking angle) rather than full wingbeat aerodynamics or hydrodynamics.",
+    "Uniform spherical/box bounds and external wind vectors are passed in as plain numbers by the composing program.",
+    "Agents have point-sphere personal space (separation radius) without articulated wing collisions.",
+]
+valid_range = "1 to 10 000+ agents, finite positive dt, valid positive speed bounds (0 < min_speed <= cruise_speed <= max_speed)."
+references = [
+    { title = "Reynolds, Flocks, Herds, and Schools: A Distributed Behavioral Model, SIGGRAPH 1987", url = "https://doi.org/10.1145/37401.37406" },
+    { title = "Ballerini et al., Interaction ruling animal collective behavior depends on topological rather than metric distance, PNAS 105 (2008)", url = "https://doi.org/10.1073/pnas.0711437105" },
+]
+proves = ["tests::separation_keeps_minimum_distance", "tests::speeds_stay_within_species_limits", "tests::single_bird_flies_straight"]
+
+[[capability]]
+name = "Predator avoidance and flash-expansion waves"
+description = "A diving falcon or hunting fish triggers rapid outward flash-expansion, school splitting around the predator's path, and propagating agitation waves across the flock before it re-forms."
+demo = "demos/flocks/#scene=sardines"
+model = "Radial and path-perpendicular evasion steering inside a species fear radius, coupled with nearest-neighbour agitation wave propagation and autonomous pursuit or user-steered predator trajectories."
+assumptions = [
+    "Predators are steered kinematically (pursuit toward flock centroid or explicit target) without capture/mortality removal.",
+    "Alarm propagation decays exponentially per step along topological neighbour links.",
+]
+valid_range = "Any finite predator position and velocity inside or near the flock bounding volume."
+references = [
+    { title = "Procaccini et al., Propagating waves in starling, Sturnus vulgaris, flocks under predation, Animal Behaviour 82 (2011)", url = "https://doi.org/10.1016/j.anbehav.2011.07.006" },
+]
+proves = ["tests::predator_triggers_evasion_and_agitation"]
+
+[[capability]]
+name = "Vicsek phase transition (order parameter vs noise)"
+description = "The minimal Vicsek (1995) alignment model on a periodic 2D domain displays the continuous order-to-disorder phase transition: order parameter φ = |Σ vᵢ| / (N·v) approaches 1.0 at zero noise and drops below 0.1 at full noise η = 2π."
+demo = "demos/flocks/#scene=vicsek"
+model = "Discrete-time Vicsek update on an L×L periodic box: each particle adopts the mean heading angle of all particles within metric radius r (including itself) plus uniform angular noise Δθ ∈ [−η/2, +η/2], then steps by v₀ along the new heading."
+assumptions = [
+    "2D periodic square domain with constant speed v₀ and metric interaction radius r.",
+    "Synchronous (parallel) heading update using seeded PCG32 noise.",
+]
+valid_range = "N >= 1, density > 0, radius > 0, speed > 0, noise η in [0, 2π]."
+references = [
+    { title = "Vicsek, Czirók, Ben-Jacob, Cohen & Shochet, Novel Type of Phase Transition in a System of Self-Driven Particles, Phys. Rev. Lett. 75 (1995)", url = "https://doi.org/10.1103/PhysRevLett.75.1226" },
+]
+proves = ["tests::vicsek_zero_noise_orders", "tests::vicsek_max_noise_disordered"]
+
+[[capability]]
+name = "Deterministic simulation with wind and obstacles"
+description = "Fixed-step, seeded PCG32 collective motion produces bit-identical trajectories across native and WebAssembly builds, while responding to wind vectors, ground height and box/sphere obstacles passed in as plain numbers."
+demo = "demos/flocks/#scene=murmuration"
+model = "Pure-Rust deterministic math (`simbiguity-math::float`), counting-sort spatial hash with index tie-breaking, and `Simulation`/`Snapshot` contracts for lockstep composition with weather and terrain."
+assumptions = [
+    "Wind is treated as a uniform drift vector per step supplied by external code (such as simbiguity-weather).",
+    "Obstacles are represented by analytical boxes, spheres and a ground height plane or sampler.",
+]
+valid_range = "Any finite wind vector, obstacle list and 64-bit seed."
+references = [
+    { title = "Ballerini et al., Empirical investigation of starling flocks: a benchmark study in collective animal behaviour, Animal Behaviour 76 (2008)", url = "https://doi.org/10.1016/j.anbehav.2008.02.004" },
+]
+proves = ["tests::flock_deterministic", "tests::snapshot_restore_replays_identically"]

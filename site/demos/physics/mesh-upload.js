@@ -17,18 +17,31 @@ export function meshRangeToUpload(sameSession, uploaded, count) {
   return { from: sameSession ? uploaded : 0, to: count };
 }
 
-/** Uploads each session's meshes once, into `executor`. */
+/** Uploads each session's meshes and textures once, into `executor`. */
 export function createMeshUploader(executor) {
   let session = null;
   let uploaded = 0;
+  let uploadedTex = 0;
   return {
     sync(physics) {
-      const { from, to } = meshRangeToUpload(session === physics, uploaded, physics.getMeshCount());
+      const same = session === physics;
+      const { from, to } = meshRangeToUpload(same, uploaded, physics.getMeshCount());
+      if (!same) uploadedTex = 0;
       session = physics;
       for (let i = from; i < to; i++) {
-        executor.uploadMesh(i, physics.getMeshVertices(i), physics.getMeshIndices(i));
+        const surf = typeof physics.getMeshSurface === "function" ? physics.getMeshSurface(i) : null;
+        if (surf) executor.uploadMesh(i, physics.getMeshVertices(i), physics.getMeshIndices(i), surf);
+        else executor.uploadMesh(i, physics.getMeshVertices(i), physics.getMeshIndices(i));
       }
       uploaded = Math.max(from, to);
+      if (typeof physics.getTextureCount === "function" && typeof executor.uploadTexture === "function") {
+        const tCount = physics.getTextureCount();
+        for (let i = uploadedTex; i < tCount; i++) {
+          const t = physics.getTexture(i);
+          executor.uploadTexture(t.id, t.width, t.height, t.pixels, t.srgb);
+        }
+        uploadedTex = Math.max(uploadedTex, tCount);
+      }
     },
   };
 }

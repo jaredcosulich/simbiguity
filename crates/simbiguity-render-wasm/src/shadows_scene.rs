@@ -14,9 +14,11 @@
 
 use simbiguity_math::{Mat4, Vec3};
 use simbiguity_render::shadow::{penumbra_width, SUN_ANGULAR_RADIUS};
-use simbiguity_render::{LightSource, Material, Mesh, MeshId, Post, Scene, Shadow};
+use simbiguity_render::{
+    catalog_material, Finish, LightSource, Look, Material, Mesh, MeshId, Scene, Shadow,
+};
 
-use crate::camera_scene::{bulb_nits, OAK, PLASTER, SUN, TUNGSTEN};
+use crate::camera_scene::{bulb_nits, SUN, TUNGSTEN};
 
 /// Which room.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -80,11 +82,10 @@ fn block(s: &mut Scene, slab: MeshId, centre: Vec3, size: Vec3, m: Material) {
 pub fn shadows_scene(room: Room, size: usize) -> Scene {
     let (bulb_r, sun_r) = SIZES[size.min(SIZES.len() - 1)];
     let mut s = Scene::new();
-    s.post = Post::filmic();
     s.clear = [0.0, 0.0, 0.0, 1.0];
     let slab = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
-    let plaster = Material::pbr(PLASTER, 0.9, 0.0);
-    let oak = Material::pbr(OAK, 0.55, 0.0);
+    let plaster = catalog_material("lime-plaster", Finish::Raw, 0.0, 0).with_roughness(0.9);
+    let oak = catalog_material("oak", Finish::Raw, 0.0, 0).with_roughness(0.55);
     match room {
         Room::Bulb => {
             s.ev100 = 3.0;
@@ -165,12 +166,13 @@ pub fn shadows_scene(room: Room, size: usize) -> Scene {
             });
         }
     }
+    Look::realistic().apply_to_scene(&mut s);
     s
 }
 
 /// A plain wooden chair at the origin: seat, four legs and a back.
 fn chair(s: &mut Scene, slab: MeshId) {
-    let wood = Material::pbr([0.55, 0.36, 0.2], 0.5, 0.0);
+    let wood = catalog_material("oak", Finish::Raw, 0.0, 0).with_roughness(0.5);
     let t = 0.04;
     block(
         s,
@@ -213,8 +215,7 @@ fn chair(s: &mut Scene, slab: MeshId) {
 /// light it gives. The glass glows, so it casts no shadow of its own.
 fn hang_bulb(s: &mut Scene, at: Vec3, radius: f64, lumens: f64) {
     let ball = s.add_mesh(Mesh::sphere(radius.max(0.008), 16, 24));
-    let mut glass = Material::pbr(TUNGSTEN, 1.0, 0.0);
-    glass.emissive = bulb_nits(lumens, radius.max(0.008)) as f32;
+    let glass = Material::emissive(TUNGSTEN, 1.0, bulb_nits(lumens, radius.max(0.008)) as f32);
     s.add_node(ball, Mat4::translation(at), glass);
     s.lights.push(LightSource::Point {
         position: at,
@@ -227,7 +228,7 @@ fn hang_bulb(s: &mut Scene, at: Vec3, radius: f64, lumens: f64) {
 /// An open cube of bars, `side` metres across, centred on `at`: its twelve
 /// edges plus a cross on each face.
 fn lattice(s: &mut Scene, slab: MeshId, at: Vec3, side: f64) {
-    let iron = Material::pbr([0.12, 0.12, 0.13], 0.6, 1.0);
+    let iron = catalog_material("cast-iron", Finish::Raw, 0.0, 0).with_roughness(0.6);
     let t = 0.03;
     let h = side / 2.0;
     // Bars along each axis at the cube's edges (±h) and across each face's middle (0).
@@ -305,7 +306,7 @@ pub(crate) fn window_room(s: &mut Scene, slab: MeshId, plaster: Material, oak: M
     w(s, y0, y1, -r - 0.2, z0);
     w(s, y0, y1, z1, r + 0.2);
     // Glazing bars: two upright, two across.
-    let frame = Material::pbr([0.92, 0.92, 0.9], 0.5, 0.0);
+    let frame = catalog_material("porcelain", Finish::Raw, 0.0, 0).with_roughness(0.5);
     let bar = 0.05;
     for k in [1.0, 2.0] {
         let z = z0 + (z1 - z0) * k / 3.0;
@@ -327,8 +328,11 @@ pub(crate) fn window_room(s: &mut Scene, slab: MeshId, plaster: Material, oak: M
     }
     // The sky beyond: it glows, so it casts no shadow and the sun shines
     // straight through it.
-    let mut sky = Material::pbr(crate::camera_scene::SKY, 1.0, 0.0);
-    sky.emissive = crate::camera_scene::SKY_NITS as f32;
+    let sky = Material::emissive(
+        crate::camera_scene::SKY,
+        1.0,
+        crate::camera_scene::SKY_NITS as f32,
+    );
     block(
         s,
         slab,

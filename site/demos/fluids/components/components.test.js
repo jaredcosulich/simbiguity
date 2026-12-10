@@ -133,6 +133,29 @@ describe("Controls", () => {
     doc.ids.swirl.fire("click");
     assert.deepEqual(log, ["restart", "swirl"]);
   });
+
+  // Resolution, solver and narrow-band debug controls forward changes and update the debug toggle label.
+  it("handles resolution, solver and narrow-band debug controls", () => {
+    const log = [];
+    const c = new Controls({
+      restart() {},
+      swirl() {},
+      onResolution: (v) => log.push(["res", v]),
+      onSolver: (v) => log.push(["solver", v]),
+      onDebugBand: (v) => log.push(["debug", v]),
+    });
+    doc.ids.resolution.value = "64";
+    doc.ids.resolution.fire("change");
+    doc.ids.solver.value = "mic0";
+    doc.ids.solver.fire("change");
+    doc.ids["debug-band"].fire("click");
+    assert.equal(c.debugBand, true);
+    assert.equal(doc.ids["debug-band"].textContent, "Hide narrow band");
+    doc.ids["debug-band"].fire("click");
+    assert.equal(c.debugBand, false);
+    assert.equal(doc.ids["debug-band"].textContent, "Show narrow band");
+    assert.deepEqual(log, [["res", "64"], ["solver", "mic0"], ["debug", true], ["debug", false]]);
+  });
 });
 
 describe("ReadoutsPanel", () => {

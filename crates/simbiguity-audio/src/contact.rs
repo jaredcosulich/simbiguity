@@ -51,6 +51,10 @@ use simbiguity_math::float::{cos, powf, sqrt};
 
 use crate::error::{positive, within, AudioError};
 use crate::modal::{drive, ring, Mode, Solid};
+use simbiguity_materials::derived::{
+    effective_modulus as materials_effective_modulus, hertz_contact_time, hertz_max_indentation,
+    hertz_peak_force,
+};
 
 const PI: f64 = core::f64::consts::PI;
 
@@ -77,9 +81,13 @@ pub const PROFILE_SPACING: f64 = 20.0e-6;
 pub fn effective_modulus(a: &Solid, b: &Solid) -> Result<f64, AudioError> {
     let a = a.checked()?;
     let b = b.checked()?;
-    let compliance = (1.0 - a.poisson_ratio * a.poisson_ratio) / a.youngs_modulus
-        + (1.0 - b.poisson_ratio * b.poisson_ratio) / b.youngs_modulus;
-    Ok(1.0 / compliance)
+    materials_effective_modulus(
+        a.youngs_modulus,
+        a.poisson_ratio,
+        b.youngs_modulus,
+        b.poisson_ratio,
+    )
+    .map_err(|_| AudioError::InvalidParameter("elastic constant"))
 }
 
 /// A curved body striking another: what the physics engine knows at the
@@ -107,19 +115,25 @@ impl Collision {
         let r = positive(self.radius, "contact radius")?;
         let v = positive(self.speed, "impact speed")?;
         let e = effective_modulus(&self.striker, &self.struck)?;
-        Ok(powf(15.0 * m * v * v / (16.0 * e * sqrt(r)), 0.4))
+        hertz_max_indentation(m, r, v, e).map_err(|_| AudioError::InvalidParameter("collision"))
     }
 
     /// How long they touch, s: `τ = 2.94·δₘₐₓ/v` (Hertz).
     pub fn contact_time(&self) -> Result<f64, AudioError> {
-        Ok(2.94 * self.max_indentation()? / self.speed)
+        let m = positive(self.mass, "mass")?;
+        let r = positive(self.radius, "contact radius")?;
+        let v = positive(self.speed, "impact speed")?;
+        let e = effective_modulus(&self.striker, &self.struck)?;
+        hertz_contact_time(m, r, v, e).map_err(|_| AudioError::InvalidParameter("collision"))
     }
 
     /// The peak force, N: `(4/3)·E*·√R·δₘₐₓ^(3/2)`.
     pub fn peak_force(&self) -> Result<f64, AudioError> {
-        let d = self.max_indentation()?;
+        let m = positive(self.mass, "mass")?;
+        let r = positive(self.radius, "contact radius")?;
+        let v = positive(self.speed, "impact speed")?;
         let e = effective_modulus(&self.striker, &self.struck)?;
-        Ok(4.0 / 3.0 * e * sqrt(self.radius) * d * sqrt(d))
+        hertz_peak_force(m, r, v, e).map_err(|_| AudioError::InvalidParameter("collision"))
     }
 }
 

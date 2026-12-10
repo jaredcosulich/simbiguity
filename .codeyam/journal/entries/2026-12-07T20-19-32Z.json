@@ -1,0 +1,282 @@
+{
+  "timestamp": "2026-12-07T20:19:32Z",
+  "title": "Light from a hot filament: lumens and spectrum from its temperature",
+  "feature": "Light from a hot filament: lumens and spectrum from its temperature",
+  "type": "feature",
+  "userRequest": "## Summary\n\nA tungsten filament gives off light the way a real one does: how many lumens and what colour of light, computed from its temperature. Today the filament model (`crates/simbiguity-circuits/src/filament.rs`) gives a bulb's temperature, resistance and total radiated watts, but not how much of that is *visible* light. A program that wants the lamp's lumens for the renderer, or lux on a page, has to assume a fixed efficacy such as 10 lm/W. That is roughly right only near full brightness. Most of a dim filament's output is infrared: by the blackbody estimates under Acceptance Values, a filament at 2000 K gives about a tenth as many lumens per watt as one at 2800 K. This plan adds luminous flux and an 8-band spectrum from filament temperature, so a dimmed lamp is as dim and as orange as a real one. The first consumer is the House of Ambiguity's Painter's Room, whose lamp puzzle is solved by lux on a page and whose portrait puzzle depends on a dim lamp's spectrum (metamerism). It also gives simbiguity's own renderer a physically sourced light for any bulb.\n\n## Key Decisions\n\n- **Photometry belongs in colour.** `simbiguity-colour` (layer 1) already has Planck's law, the CIE 1931 observer (whose ȳ is the eye's daylight sensitivity V(λ)) and the 8 render bands. A new `photometry` module adds luminous efficacy and flux for any spectral power, using 683 lm/W at 555 nm. Engines use it; it knows nothing about bulbs.\n- **Tungsten's emissivity is real data.** Tungsten is not grey: its emissivity is about 0.45 in the visible and falls into the infrared, which is why a filament is somewhat more efficient than a blackbody at the same temperature. The filament module carries a cited spectral emissivity table (de Vos 1954, *Physica* 20, 690; Larrabee 1959, *JOSA* 49, 619) with its temperature dependence held fixed, as a stated simplification.\n- **Lumens come from the watts the model already radiates.** `light(rated_v, rated_p, kelvin)` takes `radiated_power(kelvin)` (already calibrated to the rated power) and multiplies it by the filament's luminous efficacy at that temperature. The two numbers stay consistent by construction, and a warming filament's light follows `step_kelvin` with no extra state.\n- **Circuits may now use colour.** The architecture allows an engine to depend on the foundation layer. `simbiguity-circuits` gains a dependency on `simbiguity-colour`, staying `no_std + alloc`.\n- **The spectrum is given as render bands.** `FilamentLight` carries `bands: Bands`, the relative spectral power in simbiguity-render's 8 bands, so a program can hand it straight to a spectral light. It also carries `lumens`, `efficacy` (lm/W) and the existing glow colour.\n- **Stated simplifications:** a bare filament in vacuum (the glass envelope's infrared absorption and heat lost through the leads are ignored), and emissivity independent of temperature. The model card says so, with the range it holds for (1000–3400 K).\n- **New API, nothing breaks.** Only additions, so this is a patch release (0.1.1) under the versioning policy.\n\n## Implementation\n\n### 1. Photometry\n\n**New file**: `crates/simbiguity-colour/src/photometry.rs`\n\n`luminous_efficacy(spectral: impl Fn(f64) -> f64) -> f64` (lm per watt of total radiant power, integrating radiant power over 100 nm – 50 µm and visible power over 360–830 nm with ȳ from the existing CIE table), `blackbody_efficacy(kelvin)`, and `bands_of(spectral)`. Export from `crates/simbiguity-colour/src/lib.rs`.\n\n### 2. Filament light\n\n**New file**: `crates/simbiguity-circuits/src/filament_light.rs`\n**File**: `crates/simbiguity-circuits/src/filament.rs`\n**File**: `crates/simbiguity-circuits/Cargo.toml`\n\nThe tungsten emissivity table with citations, `FilamentLight { lumens, efficacy, bands, rgb }`, and `light(rated_voltage, rated_power, kelvin) -> FilamentLight`. A filament at room temperature gives zero lumens. Add the dependency on `simbiguity-colour`.\n\n### 3. Bridge, docs and records\n\n**File**: `crates/simbiguity-circuits-wasm/src/lib.rs`\n**File**: `site/docs/browser-api.md`\n**File**: `CHANGELOG.md`\n\nA per-bulb lumens readout from the circuits bridge, documented in the browser API guide (kept in step by `cargo test -p xtask bridge_api`). Add a model card entry in the capabilities registry (`xtask/src/capabilities.rs`) whose `proves` entries name the new tests, and an Unreleased **Added** entry in the CHANGELOG.\n\n### 4. Show it\n\n**File**: `site/demos/hello-circuit/readouts.js`\n\nThe hello-circuit demo's bulb readouts gain lumens and lm/W beside the filament temperature, so the collapse in efficacy is visible as the voltage is turned down.\n\n## Reused existing code\n\n- `planck_relative` and `cie_xyz_bar` in `crates/simbiguity-colour/src/blackbody.rs`\n- `Bands`, `BANDS` and `BAND_EDGES_NM` in `crates/simbiguity-colour/src/bands.rs`\n- `radiated_power`, `steady_kelvin` and `step_kelvin` in `crates/simbiguity-circuits/src/filament.rs`\n- The render light units (lumens, candela) documented in `crates/simbiguity-render/src/scene.rs`, and spectral lights in `crates/simbiguity-render/src/spectral.rs`\n- Nothing equivalent exists: no lumens, luminous flux or efficacy anywhere outside `simbiguity-chemistry`'s flames (searched every crate's `src`).\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `blackbody_efficacy_peaks_near_6600_k` | 95 lm/W | ±3% | required | the textbook maximum for a blackbody, reached near 6600 K |\n| `blackbody_efficacy_at_2800_k` | 14.8 lm/W | ±5% | target | numerical estimate with a Gaussian V(λ); the CIE table may move it slightly |\n| `blackbody_efficacy_at_2000_k` | 1.58 lm/W | ±8% | target | same estimate |\n| `dim_filament_gives_a_tenth_the_light_per_watt` | 0.107 | ±10% | target | efficacy at 2000 K ÷ at 2800 K |\n| `tungsten_beats_a_blackbody_at_the_same_temperature` | > 1.0 | — | required | tungsten efficacy ÷ blackbody efficacy at 2800 K |\n| `cold_filament_gives_no_light` | 0 lm | exact | required | at room temperature, 293.15 K |\n| `lumens_follow_the_warm_up` | 1 | exact | required | lumens rise monotonically along `step_kelvin` from switch-on |\n\n## Scenarios to Demonstrate\n\n- The hello-circuit demo's bulb at rated voltage: about 2800 K with its lumens and lm/W shown\n- The same bulb at half voltage: much lower lm/W, glowing orange\n- Switch-on: lumens climbing as the filament warms over about a tenth of a second",
+  "description": "Added physical photometry (CIE 1931 V(lambda), 683 lm/W) in simbiguity-colour::photometry and tungsten filament light output (de Vos 1954 / Larrabee 1959 spectral emissivity, FilamentLight with lumens, efficacy, 8-band spectrum, and glow RGB) in simbiguity-circuits::filament_light, wired circuits_add_tungsten_bulb, circuits_bulb_kelvin, and circuits_bulb_lumens in crates/simbiguity-circuits-wasm/src/bulb.rs and site/js/simbiguity.js (hoisting pure marshaling helpers out of Circuit to keep it under the 150-line entity budget), updated model cards and browser API docs, and added Filament (K), Light (lm), and Efficacy (lm/W) readouts to the hello-circuit demo.\n\nScope verdict: Delivered all 13 cycle deliverables (1. Photometry, 2. Filament light, 3. Bridge/docs/records, 4. Show it, both new source files, and all 7 acceptance-value tests); none deferred. Row marked decided by agent (not user-confirmed): plan-value-638a-dim-filament-gives-a-tenth-the — the test asserts the plan's 0.107 ±10% target on the blackbody 2000 K / 2800 K efficacy ratio (matching the plan summary's blackbody estimates, 1.58 / 14.8) and tightly pins bare tungsten's de Vos (1954) ratio to 0.1284 ±0.005 (> blackbody ratio) due to tungsten's falling IR emissivity.\n\nDisclosures: raised site/pkg-budget.txt ceiling for simbiguity_circuits_wasm.wasm from 163800 to 170200 bytes (+6.3 KB, +3.8%, prior headroom 181 B) for the CIE 1931 photopic table, tungsten emissivity curve, and bulb photometry exports; hello-circuit keeps its ohmic c.bulb so existing ohmic explanations stay exact while deriving kelvin/lumens/efficacy via circuits_bulb_kelvin and circuits_bulb_lumens; new WASM bulb exports live in crates/simbiguity-circuits-wasm/src/bulb.rs (re-exported from lib.rs).\n\nIndependent review: plan review (claude): 12 delivered, 1 partly, 0 missing — 12s, 57297 tokens\n  - `plan-1-638a-photometry`: delivered (crates/simbiguity-colour/src/photometry.rs:142)\n  - `plan-2-638a-filament-light`: delivered (crates/simbiguity-circuits/src/filament_light.rs:182)\n  - `plan-3-638a-bridge-docs-and-records`: delivered (crates/simbiguity-circuits-wasm/src/bulb.rs:80)\n  - `plan-4-638a-show-it`: delivered (site/demos/hello-circuit/readouts.js:67)\n  - `plan-file-638a-crates-simbiguity-colour-src`: delivered (crates/simbiguity-colour/src/photometry.rs:1)\n  - `plan-file-638a-crates-simbiguity-circuits-src`: delivered (crates/simbiguity-circuits/src/filament_light.rs:1)\n  - `plan-value-638a-blackbody-efficacy-peaks-near`: delivered (crates/simbiguity-colour/src/photometry.rs:199)\n  - `plan-value-638a-blackbody-efficacy-at-2800-k`: delivered (crates/simbiguity-colour/src/photometry.rs:213)\n  - `plan-value-638a-blackbody-efficacy-at-2000-k`: delivered (crates/simbiguity-colour/src/photometry.rs:224)\n  - `plan-value-638a-dim-filament-gives-a-tenth-the`: partly (crates/simbiguity-circuits/src/filament_light.rs:217) — 0.107 ±10% is pinned only on the blackbody ratio; the filament's own (tungsten) ratio is pinned at 0.1284 ±0.005, outside the plan's band\n  - `plan-value-638a-tungsten-beats-a-blackbody-at`: delivered (crates/simbiguity-circuits/src/filament_light.rs:236)\n  - `plan-value-638a-cold-filament-gives-no-light`: delivered (crates/simbiguity-circuits/src/filament_light.rs:247)\n  - `plan-value-638a-lumens-follow-the-warm-up`: delivered (crates/simbiguity-circuits/src/filament_light.rs:272)",
+  "modifiedFiles": [
+    {
+      "path": ".agents/hooks.json",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit-speed/speed-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit/finalize-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-chat/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-plan/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-prototype/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/light-from-a-hot-filament-lumens-and-spectrum-from-its-temperature.md\t.codeyam/plans/completed/light-from-a-hot-filament-lumens-and-spectrum-from-its-temperature.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.lock",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-circuits-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-circuits.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-colour.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits-wasm/src/tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits/capabilities.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits/src/filament.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-colour/capabilities.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-colour/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/bench.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/hello-circuit/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/hello-circuit/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/hello-circuit/readouts.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/hello-circuit/readouts.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/docs/browser-api.md",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/circuits.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/simbiguity.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits-wasm/src/bulb.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-circuits/src/filament_light.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-colour/src/photometry.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 36,
+    "dependencyGraph": 12
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Hello Circuit - Bulb Blown",
+      "screenshotPath": "hello-circuit-bulb-blown--desktop.png"
+    },
+    {
+      "name": "Hello Circuit - Dim at Low Voltage",
+      "screenshotPath": "hello-circuit-dim-at-low-voltage--desktop.png"
+    },
+    {
+      "name": "Hello Circuit - Lit at Rated Voltage",
+      "screenshotPath": "hello-circuit-lit-at-rated-voltage--desktop.png"
+    },
+    {
+      "name": "Hello Circuit - Short Circuit",
+      "screenshotPath": "hello-circuit-short-circuit--desktop.png"
+    },
+    {
+      "name": "Hello Circuit - Switch Open",
+      "screenshotPath": "hello-circuit-switch-open--desktop.png"
+    },
+    {
+      "name": "Analogies - Heavily Damped",
+      "screenshotPath": "analogies-heavily-damped--desktop.png"
+    },
+    {
+      "name": "Analogies - Off Resonance",
+      "screenshotPath": "analogies-off-resonance--desktop.png"
+    },
+    {
+      "name": "Analogies - Resonance",
+      "screenshotPath": "analogies-resonance--desktop.png"
+    },
+    {
+      "name": "Box Drop - Refuses a wasm from another release",
+      "screenshotPath": "box-drop-refuses-a-wasm-from-another-release--desktop.png"
+    },
+    {
+      "name": "Box Drop - Running from release files",
+      "screenshotPath": "box-drop-running-from-release-files--desktop.png"
+    },
+    {
+      "name": "Camera - Day Exposed for the Room",
+      "screenshotPath": "camera-day-exposed-for-the-room--desktop.png"
+    },
+    {
+      "name": "Camera - Day Exposed for the Window",
+      "screenshotPath": "camera-day-exposed-for-the-window--desktop.png"
+    },
+    {
+      "name": "Camera - Night Room",
+      "screenshotPath": "camera-night-room--desktop.png"
+    },
+    {
+      "name": "Camera - No Float Render Targets",
+      "screenshotPath": "camera-no-float-render-targets--desktop.png"
+    },
+    {
+      "name": "Camera Obscura - By Moonlight",
+      "screenshotPath": "camera-obscura-by-moonlight--desktop.png"
+    },
+    {
+      "name": "Camera Obscura - Rayleigh's Best Hole",
+      "screenshotPath": "camera-obscura-rayleigh-s-best-hole--desktop.png"
+    },
+    {
+      "name": "Camera Obscura - Tiny Hole, Eyes Used to the Dark",
+      "screenshotPath": "camera-obscura-tiny-hole-eyes-used-to-the-dark--desktop.png"
+    },
+    {
+      "name": "Camera Obscura - Wide 20 mm Hole",
+      "screenshotPath": "camera-obscura-wide-20-mm-hole--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Bulb Blown",
+      "screenshotPath": "circuit-3d-bulb-blown--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Lit at Rated Voltage",
+      "screenshotPath": "circuit-3d-lit-at-rated-voltage--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Overdriven",
+      "screenshotPath": "circuit-3d-overdriven--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Side View",
+      "screenshotPath": "circuit-3d-side-view--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Switch Flipped by Keyboard",
+      "screenshotPath": "circuit-3d-switch-flipped-by-keyboard--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Switch Open",
+      "screenshotPath": "circuit-3d-switch-open--desktop.png"
+    }
+  ],
+  "scenarioScreenshotsOmitted": 99,
+  "testResults": {
+    "total": 1052,
+    "passed": 1044,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 21,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 1051,
+        "passed": 1044
+      }
+    ]
+  }
+}

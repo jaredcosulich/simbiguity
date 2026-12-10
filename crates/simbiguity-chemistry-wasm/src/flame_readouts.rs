@@ -14,8 +14,8 @@
 use std::format;
 use std::string::String;
 
-use simbiguity_chemistry::flicker::puffing_frequency;
-use simbiguity_chemistry::Flame;
+use simbiguity_chemistry::flicker::{puffing_frequency, ROOM_KELVIN};
+use simbiguity_chemistry::{kelvin_to_celsius, Flame};
 use simbiguity_core::Simulation;
 use simbiguity_plot::json::{hex, push_item, quote};
 
@@ -75,9 +75,19 @@ pub fn wick_json(kind: FlameKind, setting: f64) -> String {
     }
 }
 
+/// Formats a plume temperature above room temperature (`ROOM_KELVIN`):
+/// absolute Celsius plus the excess in kelvin, e.g. `"212 °C (+192 K)"`.
+pub fn plume_temp_text(excess: f64) -> String {
+    format!(
+        "{:.0} °C (+{excess:.0} K)",
+        kelvin_to_celsius(ROOM_KELVIN + excess)
+    )
+}
+
 /// The table rows, as a JSON list of `[what, how much]` pairs: light,
 /// heat, colour, burning, fuel left, burn-out time, smoke, flicker, lean,
-/// air at the flame and the plume above.
+/// air at the flame, the plume speed and temperatures above, and radiant
+/// heat at 10 cm.
 pub fn rows(flame: &Flame) -> String {
     let s = flame.state();
     let mut rows = String::new();
@@ -113,6 +123,16 @@ pub fn rows(flame: &Flame) -> String {
         "Hot air rising 50 cm above",
         format!("{:.2} m/s", flame.plume_speed(0.5)),
     );
+    let excess_10 = flame
+        .plume_excess_temperature(0.10, ROOM_KELVIN)
+        .unwrap_or(0.0);
+    let excess_20 = flame
+        .plume_excess_temperature(0.20, ROOM_KELVIN)
+        .unwrap_or(0.0);
+    let radiant_10 = flame.radiant_flux(0.10).unwrap_or(0.0);
+    row("Plume temperature 10 cm above", plume_temp_text(excess_10));
+    row("Plume temperature 20 cm above", plume_temp_text(excess_20));
+    row("Radiant heat at 10 cm", format!("{radiant_10:.0} W/m²"));
     rows
 }
 
@@ -185,8 +205,18 @@ mod tests {
         assert_eq!(wick_json(FlameKind::Door, 0.6), "null");
     }
 
-    /// A fresh household candle reads one candle's light, 80 W, 1900 K and
-    /// 6.86 g an hour, in eleven rows.
+    /// Plume excess temperatures are formatted as Celsius above room
+    /// temperature alongside the kelvin excess.
+    #[test]
+    fn plume_temp_text_formats_celsius_and_excess() {
+        assert_eq!(plume_temp_text(0.0), "20 °C (+0 K)");
+        assert_eq!(plume_temp_text(191.6), "212 °C (+192 K)");
+        assert_eq!(plume_temp_text(800.0), "820 °C (+800 K)");
+    }
+
+    /// A fresh household candle reads one candle's light, 80 W, 1900 K,
+    /// 6.86 g an hour, plume temperatures at 10 and 20 cm, and radiant heat
+    /// at 10 cm, in fourteen rows.
     #[test]
     fn rows_describe_a_fresh_candle() {
         let text = rows(&household_candle().unwrap());
@@ -194,6 +224,57 @@ mod tests {
         assert!(text.contains("[\"Heat given\",\"80 W\"]"));
         assert!(text.contains("[\"Colour temperature\",\"1900 K\"]"));
         assert!(text.contains("6.86 g of fuel an hour"));
-        assert_eq!(text.matches("],[").count(), 10);
+        assert!(text.contains("[\"Plume temperature 10 cm above\",\"212 °C (+192 K)\"]"));
+        assert!(text.contains("[\"Plume temperature 20 cm above\",\"77 °C (+57 K)\"]"));
+        assert!(text.contains("[\"Radiant heat at 10 cm\",\"191 W/m²\"]"));
+        assert_eq!(text.matches("],[").count(), 13);
+    }
+
+    /// Putting a candle out drops its plume temperature readouts to room
+    /// temperature (+0 K) and its radiant flux to 0 W/m².
+    #[test]
+    fn plume_rows_drop_to_zero_when_candle_is_put_out() {
+        let mut candle = household_candle().unwrap();
+        candle.put_out();
+        candle.step(simbiguity_core::Seconds(1.0));
+        let text = rows(&candle);
+        assert!(text.contains("[\"Plume temperature 10 cm above\",\"20 °C (+0 K)\"]"));
+        assert!(text.contains("[\"Plume temperature 20 cm above\",\"20 °C (+0 K)\"]"));
+        assert!(text.contains("[\"Radiant heat at 10 cm\",\"0 W/m²\"]"));
+    }
+
+    /// Turning a flame's wick setting down cools its plume temperature rows
+    /// and reduces its radiant heat readout proportionally.
+    #[test]
+    fn plume_rows_cool_when_wick_is_turned_down() {
+        let full = household_candle().unwrap();
+        let mut turned_down = household_candle().unwrap();
+        turned_down
+            .set_setting(0.5)
+            .expect("0.5 is a valid wick setting");
+        turned_down.step(simbiguity_core::Seconds(1.0));
+
+        let full_10 = full.plume_excess_temperature(0.10, ROOM_KELVIN).unwrap();
+        let low_10 = turned_down
+            .plume_excess_temperature(0.10, ROOM_KELVIN)
+            .unwrap();
+        let low_20 = turned_down
+            .plume_excess_temperature(0.20, ROOM_KELVIN)
+            .unwrap();
+        let low_rad = turned_down.radiant_flux(0.10).unwrap();
+        assert!(low_10 < full_10);
+
+        let text = rows(&turned_down);
+        assert!(text.contains(&format!(
+            "[\"Plume temperature 10 cm above\",\"{}\"]",
+            plume_temp_text(low_10)
+        )));
+        assert!(text.contains(&format!(
+            "[\"Plume temperature 20 cm above\",\"{}\"]",
+            plume_temp_text(low_20)
+        )));
+        assert!(text.contains(&format!(
+            "[\"Radiant heat at 10 cm\",\"{low_rad:.0} W/m²\"]"
+        )));
     }
 }

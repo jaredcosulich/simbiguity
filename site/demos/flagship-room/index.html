@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Flagship Period Room — simbiguity</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      font-family: system-ui, sans-serif;
+      --muted: color-mix(in srgb, CanvasText 60%, Canvas);
+      --line: color-mix(in srgb, CanvasText 25%, Canvas);
+      --line-strong: color-mix(in srgb, CanvasText 65%, Canvas);
+      --panel: color-mix(in srgb, CanvasText 6%, Canvas);
+      --active: color-mix(in srgb, CanvasText 15%, Canvas);
+    }
+    html { background: Canvas; color: CanvasText; }
+    body { max-width: 74rem; margin: 1.75rem auto; padding: 0 1.5rem; line-height: 1.55; }
+    a { color: inherit; }
+    .crumb { font-size: 0.9rem; opacity: 0.75; }
+    h1 { margin: 0.25rem 0; }
+    .lede { margin-top: 0; color: var(--muted); max-width: 58rem; }
+    .stage { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: 1.5rem; align-items: start; margin-top: 1.25rem; }
+    @media (max-width: 56rem) { .stage { grid-template-columns: 1fr; } }
+    .view { position: relative; }
+    canvas { width: 100%; aspect-ratio: 16 / 10; display: block; border-radius: 0.75rem; background: #0d0d10; cursor: grab; touch-action: none; outline: none; }
+    canvas:active { cursor: grabbing; }
+    canvas:focus-visible { box-shadow: 0 0 0 3px color-mix(in srgb, CanvasText 40%, Canvas); }
+    .hint { font-size: 0.85rem; color: var(--muted); margin: 0.45rem 0 0; }
+    kbd { font: inherit; font-size: 0.8rem; border: 1px solid var(--line-strong); border-radius: 0.25rem; padding: 0 0.3rem; }
+    .unsupported { margin-top: 0.75rem; padding: 0.75rem 1rem; border-radius: 0.5rem; border: 1px solid var(--line-strong); background: var(--panel); }
+    .panel { background: var(--panel); border-radius: 0.75rem; padding: 1rem 1.2rem; }
+    .readouts { display: grid; grid-template-columns: auto 1fr; gap: 0.22rem 0.75rem; margin: 0; font-size: 0.88rem; font-variant-numeric: tabular-nums; }
+    .readouts dt { color: var(--muted); }
+    .readouts dd { margin: 0; text-align: right; font-weight: 600; }
+    .controls { margin-top: 1rem; border-top: 1px solid var(--line); padding-top: 0.75rem; }
+    .controls h2 { font-size: 0.9rem; margin: 0.75rem 0 0.3rem; }
+    .controls h2:first-child { margin-top: 0; }
+    .btn-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.4rem; margin-top: 0.3rem; }
+    .btn-row.three { grid-template-columns: repeat(3, 1fr); }
+    .controls button { font: inherit; font-size: 0.86rem; padding: 0.38rem 0.5rem; border-radius: 0.45rem; border: 1px solid var(--line-strong); background: Canvas; color: inherit; cursor: pointer; }
+    .controls button[aria-pressed="true"] { background: var(--active); font-weight: 600; }
+    .controls button.full { width: 100%; margin-top: 0.5rem; }
+    .explain { margin-top: 1.5rem; max-width: 58rem; }
+    .explain h2 { font-size: 1.05rem; margin: 1rem 0 0.25rem; }
+    .explain p { margin: 0.25rem 0; }
+    .source { margin-top: 1.75rem; font-size: 0.88rem; color: var(--muted); }
+    .embed body { margin: 0.75rem auto; }
+    .embed .crumb, .embed h1, .embed .lede, .embed .explain, .embed .source { display: none; }
+  </style>
+  <script>if (new URLSearchParams(location.search).has("embed")) document.documentElement.classList.add("embed");</script>
+</head>
+<body>
+  <p class="crumb"><a href="../../">simbiguity</a> / demos</p>
+  <h1>Flagship Period Room</h1>
+  <p class="lede">
+    One furnished period room built entirely from the procedural prop kit (<code>simbiguity-props</code>):
+    real architectural dimensions (2.04&nbsp;&times;&nbsp;0.82&nbsp;m panelled oak door, 0.75&nbsp;m writing table,
+    0.45&nbsp;m turned-leg chair), swept skirting, architraves, picture rail and cornice, lathed brass lamps,
+    porcelain cup and green glass bottle, cast-iron radiator, wall switch and socket, varied book rows, and a
+    live XPBD cloth curtain&mdash;all lit with <code>Look::realistic()</code> and walkable in first person.
+  </p>
+
+  <div class="stage">
+    <div>
+      <div class="view">
+        <canvas id="view" tabindex="0" aria-label="A furnished period room with oak floorboards, swept mouldings, a writing table by a sunlit window, turned-leg chair, bookcase, sofa, rug, radiator, brass lamps and a moving linen curtain."></canvas>
+      </div>
+      <div id="unsupported" class="unsupported" hidden><p></p></div>
+      <p class="hint">
+        Drag on the canvas to look around. Walk the room with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>
+        or arrow keys. Switch lighting presets or compare three seeded chairs.
+      </p>
+    </div>
+
+    <div class="panel">
+      <dl class="readouts">
+        <dt>Lighting</dt><dd id="r-preset">Noon</dd>
+        <dt>View</dt><dd id="r-mode">Period room</dd>
+        <dt>Props</dt><dd id="r-props">&ndash;</dd>
+        <dt>Triangles</dt><dd id="r-tris">&ndash;</dd>
+        <dt>Exposure</dt><dd id="r-ev">&ndash;</dd>
+        <dt>Render scale</dt><dd id="r-scale">&ndash;</dd>
+        <dt>Frame time</dt><dd id="r-frame">&ndash;</dd>
+        <dt>Seed</dt><dd id="r-seed">101</dd>
+      </dl>
+
+      <div class="controls">
+        <h2>Lighting preset</h2>
+        <div class="btn-row">
+          <button type="button" data-preset="noon" aria-pressed="true">Noon daylight</button>
+          <button type="button" data-preset="golden" aria-pressed="false">Golden hour</button>
+          <button type="button" data-preset="lamplight" aria-pressed="false">Lamplight</button>
+          <button type="button" data-preset="moonlight" aria-pressed="false">Moonlight</button>
+        </div>
+
+        <h2>Showcase mode</h2>
+        <div class="btn-row">
+          <button type="button" data-mode="room" aria-pressed="true">Furnished room</button>
+          <button type="button" data-mode="seeds" aria-pressed="false">3-seed chair</button>
+        </div>
+
+        <h2>Variation seed</h2>
+        <div class="btn-row three">
+          <button type="button" data-seed="101" aria-pressed="true">Seed 101</button>
+          <button type="button" data-seed="202" aria-pressed="false">Seed 202</button>
+          <button type="button" data-seed="303" aria-pressed="false">Seed 303</button>
+        </div>
+
+        <button type="button" id="breeze-toggle" class="full" aria-pressed="false">Animate curtain breeze</button>
+        <button type="button" id="reset" class="full">Reset camera &amp; curtain</button>
+      </div>
+    </div>
+  </div>
+
+  <section class="explain">
+    <h2>Real dimensions &amp; procedural joinery</h2>
+    <p>
+      Every piece in <code>simbiguity-props</code> uses cited architectural dimensions: a 2.04&nbsp;&times;&nbsp;0.82&nbsp;m
+      four-panel oak door leaf with swept architrave, 0.12&nbsp;m torus skirting interrupted at the doorway,
+      picture rail and coved cornice swept with <code>TriMesh::sweep</code>, and turned furniture legs, lamp bases,
+      porcelain teacup and glass bottle revolved with <code>TriMesh::lathe</code>. Each prop emits simple convex
+      colliders separately from its high-detail visual mesh so the first-person character controller walks around
+      every piece cleanly.
+    </p>
+    <h2>Seeded imperfection</h2>
+    <p>
+      Nothing in a lived-in room sits on a perfect grid. Chairs, rugs, books, framed paintings and cups draw
+      deterministic perturbations from <code>simbiguity-core</code>&rsquo;s RNG: subtle turned-leg swell, backrest
+      rake, grain phase, colour tone and slight yaw. Switch to <strong>3-seed chair</strong> to compare three chairs
+      generated from three distinct seeds side by side.
+    </p>
+  </section>
+
+  <p class="source">
+    Source: <code>crates/simbiguity-geometry/src/extrude.rs</code>,
+    <code>crates/simbiguity-props/src/lib.rs</code>,
+    <code>crates/simbiguity-render-wasm/src/flagship_scene/mod.rs</code>,
+    <code>crates/simbiguity-render-wasm/src/flagship.rs</code>.
+  </p>
+
+  <script type="module" src="demo.js"></script>
+</body>
+</html>

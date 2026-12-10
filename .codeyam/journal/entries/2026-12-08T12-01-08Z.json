@@ -1,0 +1,147 @@
+{
+  "timestamp": "2026-12-08T12:01:08Z",
+  "title": "Close engine crate error-path and validation test coverage gaps",
+  "feature": "audit -- Finish \"Engine crates\" from Round 6: close the coverage gap from 85.6 to 90 percent with behavioura…",
+  "type": "feature",
+  "userRequest": "## Summary\n\nAn open item from the plan `audit--round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behavioural-tests-new` (\"Round 6: close the coverage gap from 85.6 to 90 percent with behavioural tests\"): \"2. Engine crates\". That plan's build left it undone or only partly done, and this plan finishes it.\n\n## What the source plan asked for\n\n**File**: `crates/simbiguity-circuits-view/src/board_layout.rs`\n**File**: `crates/simbiguity-circuits/src/mna.rs`\n**File**: `crates/simbiguity-circuits-puzzle/src/share.rs`\n**File**: `crates/simbiguity-circuits-puzzle/src/lib.rs`\n**File**: `crates/simbiguity-physics/src/world.rs`\n**File**: `crates/simbiguity-circuits-view/src/board.rs`\n**File**: `crates/simbiguity-circuits-view/src/lib.rs`\n\nCover the uncovered branches in the engine crates (`simbiguity-circuits`, `-physics`, `-math`, `-circuits-puzzle`, `-circuits-view`, `-plot`, `-render`). Focus on error paths and validation, such as:\n- every `InvalidValue` branch;\n- every `PhysicsError` variant;\n- the parser's error lines.\n\n## Why it was left open\n\nDeferred as this iteration was restricted to closing test-coverage gaps on bench_fixtures.\n\n## Implementation\n\n### 1. Finish \"Engine crates\"\n\nConfirm what is already in place at the evidence location above, then finish what the quoted section asks for.",
+  "description": "Added 12 new behavioural tests and expanded 1 existing test across all seven engine crates (`simbiguity-circuits`, `simbiguity-circuits-puzzle`, `simbiguity-circuits-view`, `simbiguity-physics`, `simbiguity-math`, `simbiguity-plot`, and `simbiguity-render`). Covered `Component::is_valid` and end-to-end MNA `CircuitIssue::InvalidValue` across all 12 component kinds (`component.rs`, `mna_tests.rs`); `LevelError` parser error paths, `IssueKind::matches` / `CircuitGoal::parse`, and version-2 share-code round-trips and `ShareError` paths (`level_format.rs`, `lib.rs`, `share.rs`); `BoardLayout::unpack` errors, `build_scene` part/LED-colour/rotation branches, and `CircuitView` missing-part/invalid-layout edge paths (`board_layout.rs`, `board.rs`, `view_tests.rs`); `PhysicsError` variants (`world.rs`); `SparseLu` duplicate/zero/refactor/`SolveError` paths (`linsolve.rs`); degenerate `Axes` bounds (`axes.rs`); and `CommandBuffer::decode` `DecodeError` paths (`decode.rs`). Scope verdict: delivered `plan-1-d956-finish-engine-crates` (1. Finish \"Engine crates\"); none deferred. Disclosure: whole-workspace line-coverage measurement (`--with-coverage` / `cargo llvm-cov`) is deferred to `session-finalize` under Fast Commit.\n\nIndependent review: plan review (claude): 1 delivered, 0 partly, 0 missing — 4s, 30476 tokens\n  - `plan-1-d956-finish-engine-crates`: delivered (crates/simbiguity-circuits/src/mna_tests.rs:441)",
+  "modifiedFiles": [
+    {
+      "path": ".agents/hooks.json",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit-speed/speed-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit/finalize-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-chat/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-plan/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-prototype/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/capture.js",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/audit--finish-engine-crates-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behavioura.md\t.codeyam/plans/completed/audit--finish-engine-crates-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behavioura.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenario-capture-clock.js",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenario-playwright.js",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": ".gitignore",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits-puzzle/src/level_format.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits-puzzle/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits-puzzle/src/share.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits-view/src/board.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits-view/src/board_layout.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits-view/src/view_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits/src/component.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits/src/mna_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-math/src/linsolve.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/world.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-plot/src/axes.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/decode.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/bench.json",
+      "status": "modified"
+    }
+  ],
+  "generated": {
+    "testCache": 31,
+    "dependencyGraph": 17
+  },
+  "testResults": {
+    "total": 1061,
+    "passed": 1053,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 16,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 1060,
+        "passed": 1053
+      }
+    ]
+  }
+}

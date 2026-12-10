@@ -1,0 +1,160 @@
+import { boot } from "../../js/boot.js";
+import { loadCircuit3D } from "../../js/simbiguity-render.js";
+import { WebGL2Executor } from "../../js/webgl2-executor.js";
+import { canvasSize } from "../circuit-3d/pointer.js";
+import { drawOrExplain, drawOrExplainPaced } from "../camera/unsupported.js";
+import {
+  bindFlagshipControls,
+  bindPointerLook,
+  bindWalkKeys,
+  syncButtons,
+  writeReadouts,
+} from "./controls.js";
+import { hashFromState, stateFromHash, walkAxes } from "./state.js";
+
+const yieldTask = () => new Promise((r) => setTimeout(r, 0));
+
+function uploadSceneAssets(exec, view) {
+  for (const m of view.meshes()) {
+    exec.uploadMesh(m.id, m.vertices, m.indices, m.surface);
+  }
+  for (const t of view.textures()) {
+    exec.uploadTexture(t.id, t.width, t.height, t.pixels, t.srgb);
+  }
+}
+
+function advanceInitialCurtain(view, state) {
+  if (state.t <= 0 || state.mode !== "room") return;
+  let rem = state.t;
+  while (rem > 0) {
+    const dt = Math.min(rem, 0.05);
+    view.step(0, 0, dt);
+    rem -= dt;
+  }
+}
+
+async function main() {
+  const canvas = document.getElementById("view");
+  const unsupported = document.getElementById("unsupported");
+  const gl = canvas.getContext("webgl2", { antialias: false, preserveDrawingBuffer: true });
+
+  const mod = await loadCircuit3D(
+    new URL("../../pkg/simbiguity_render_wasm.wasm", import.meta.url),
+  );
+  const Flagship = mod.Flagship;
+  const exec = await WebGL2Executor.create(gl, {});
+  await yieldTask();
+
+  let state = stateFromHash(location.hash, location.search);
+  let view = new Flagship(state);
+  advanceInitialCurtain(view, state);
+  uploadSceneAssets(exec, view);
+  await yieldTask();
+  syncButtons(document, state);
+
+  let lastFrameMs = 0;
+  let lastTime = performance.now();
+  let drawing = false;
+  let animateCurtain = false;
+  const keys = new Set();
+
+  const resizeCanvas = () => {
+    const [w, h] = canvasSize(canvas.clientWidth, canvas.clientHeight, window.devicePixelRatio);
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+    return [w, h];
+  };
+
+  async function draw() {
+    if (drawing) return;
+    drawing = true;
+    try {
+      const [w, h] = resizeCanvas();
+      const t0 = performance.now();
+      await drawOrExplainPaced(exec, view.frame(w, h), unsupported);
+      lastFrameMs = performance.now() - t0;
+      writeReadouts(document, view.readouts(), lastFrameMs);
+    } finally {
+      drawing = false;
+    }
+  }
+
+  function drawSync() {
+    const [w, h] = resizeCanvas();
+    const t0 = performance.now();
+    drawOrExplain(exec, view.frame(w, h), unsupported);
+    lastFrameMs = performance.now() - t0;
+    writeReadouts(document, view.readouts(), lastFrameMs);
+  }
+
+  async function rebuild(patch) {
+    state = { ...state, ...patch };
+    const nextHash = hashFromState(state);
+    if (location.hash !== nextHash) {
+      history.replaceState(null, "", nextHash || location.pathname + location.search);
+    }
+    view.free();
+    view = new Flagship(state);
+    uploadSceneAssets(exec, view);
+    await yieldTask();
+    syncButtons(document, state);
+    await draw();
+  }
+
+  function startLoop() {
+    lastTime = performance.now();
+    requestAnimationFrame(tick);
+  }
+
+  bindFlagshipControls(document, {
+    onRebuild: (patch) => {
+      void rebuild(patch);
+    },
+    onToggleBreeze: () => {
+      animateCurtain = !animateCurtain;
+      if (animateCurtain) startLoop();
+      return animateCurtain;
+    },
+    onReset: () => {
+      view.reset();
+      uploadSceneAssets(exec, view);
+      void draw();
+    },
+  });
+  bindPointerLook(canvas, (dyaw, dpitch) => {
+    view.look(dyaw, dpitch);
+    drawSync();
+  });
+  bindWalkKeys(window, keys, () => {
+    if (!animateCurtain) startLoop();
+  });
+
+  window.addEventListener("hashchange", () => {
+    const next = stateFromHash(location.hash);
+    if (next.preset !== state.preset || next.mode !== state.mode || next.seed !== state.seed) {
+      void rebuild(next);
+    }
+  });
+  new ResizeObserver(() => {
+    void draw();
+  }).observe(canvas);
+
+  await draw();
+  document.body.dataset.ready = "true";
+
+  function tick(now) {
+    const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
+    lastTime = now;
+    const [fwd, str] = walkAxes(keys);
+    if (fwd !== 0 || str !== 0 || (animateCurtain && state.mode === "room")) {
+      view.step(fwd, str, dt);
+      if (lastFrameMs > 0) view.reportFrameMs(lastFrameMs);
+      void draw();
+      requestAnimationFrame(tick);
+    }
+  }
+}
+
+boot(main);

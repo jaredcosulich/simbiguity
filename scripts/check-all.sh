@@ -1,7 +1,10 @@
 #!/bin/sh
+# Full human/CI check; the editor runs scripts/check-extra.sh plus its own checks and test partitions instead.
 set -e
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
+# Build WASM bridges into site/pkg/ before workspace tests (native-vs-WASM and budget tests read them).
+sh scripts/build-site.sh
 cargo test --workspace
 # The umbrella with every engine on: its prelude, doc tests and examples.
 cargo clippy -p simbiguity --all-features --all-targets -- -D warnings
@@ -10,5 +13,4 @@ cargo test -p simbiguity --all-features
 RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --all-features
 # Every worked example builds and runs to completion.
 cargo run -q -p simbiguity --all-features --example room_with_a_falling_book
-sh scripts/build-site.sh
 node --test "site/**/*.test.js"

@@ -89,17 +89,28 @@ extern crate std;
 pub use simbiguity_colour::blackbody;
 pub mod bloom;
 pub mod brdf;
+mod brdf_fresnel;
+mod brdf_layers;
 pub mod camera;
+pub mod catalog_material;
+pub mod clipmap;
+pub mod clouds;
 pub mod commands;
 pub mod cull;
 pub mod decode;
 pub mod eye;
 pub mod frame;
+pub mod ibl;
+pub mod look;
+pub mod ltc;
 pub mod media;
 pub mod mesh;
 pub mod motes;
+pub mod ocean;
 pub mod path;
 pub mod pathtrace;
+pub mod photometry;
+pub mod physical_camera;
 pub mod pick;
 pub mod pipeline;
 pub mod portals;
@@ -112,27 +123,51 @@ pub mod screen_gi;
 pub mod shadow;
 pub mod shadow_pass;
 pub mod spectral;
+pub mod subsurface;
 pub mod taa;
 pub mod tonemap;
+pub mod trace;
 pub mod vision;
 
-pub use camera::{Camera, FirstPersonCamera, OrbitCamera};
-pub use commands::{Blend, Command, CommandBuffer, Program, TargetFormat, Uniform};
+pub use camera::{Camera, FirstPersonCamera, OrbitCamera, PhysicalCamera};
+pub use catalog_material::{
+    bevel_radius_for, catalog_material, render_material, seed_uv_offset, seed_variation,
+    triplanar_weights, CachedMaps, Finish, MaterialCache, MaterialError, TextureRecipe,
+    DEFAULT_BEVEL_RADIUS, DEFAULT_TEXTURE_SIZE,
+};
+pub use clipmap::{
+    Clipmap, ClipmapConfig, ClipmapLevel, DemHeightfield, FlatHeightfield, FnHeightfield,
+    Heightfield, ProceduralTerrain, RingIndexSlices, Terrain,
+};
+pub use clouds::{CloudLayer, CloudNoiseVolume, CloudType};
+pub use commands::{
+    Blend, Command, CommandBuffer, Cull, Program, TargetFormat, Uniform, INSTANCE_TRANSFORM_STRIDE,
+};
 pub use cull::{Frustum, Plane};
 pub use decode::DecodeError;
-pub use eye::Eye;
-pub use frame::{encode_frame, encode_frame_culled, FrameBuf};
-pub use media::{DensityVolume, Medium};
+pub use eye::{AutoExposure, Eye, LuminanceHistogram};
+pub use frame::{encode_frame, encode_frame_culled, FrameBuf, InstanceStats};
+pub use ibl::{Sh9, SkyIbl};
+pub use look::{Look, LookFlags};
+pub use ltc::LtcTables;
+pub use media::{Atmosphere, DensityVolume, Medium, ScatterRgb};
 pub use mesh::Mesh;
 pub use motes::Motes;
+pub use ocean::OceanLayer;
+pub use photometry::{IesError, IesId, IesProfile};
 pub use pick::{Aabb, Hit, Ray};
-pub use pipeline::{HdrPipeline, Post, Tone};
+pub use pipeline::{CameraPost, HdrPipeline, Post, Tone};
 pub use portals::{Cell, CellId, Level, Portal, Visibility};
 pub use probes::{GiBox, GiScene, ProbeGrid, ProbeSettings, Probes};
 pub use sbmesh::{Model, Part, PartMaterial, SbmeshError};
 pub use scene::{
-    Daylight, Instances, Light, LightSource, LodLevel, Maps, Material, MeshId, Node, NodeId, Scene,
-    Shading, Texture, TextureId, MAX_LIGHTS, NO_TEXTURE,
+    Daylight, GrassLayer, Impostor, InstanceSet, InstanceTransform, Instances, Light, LightShape,
+    LightSource, LodLevel, Maps, Material, MeshId, Node, NodeId, Scene, Shading, Subsurface,
+    Texture, TextureId, MAX_LIGHTS, NO_TEXTURE,
 };
 pub use screen_gi::ScreenGi;
 pub use shadow::{Shadow, MAX_SHADOWS};
+pub use shadow_pass::{ShadowAllocation, ShadowBudget};
+pub use taa::{RenderScaleConfig, RenderScaleGovernor};
+pub use tonemap::GradingPreset;
+pub use trace::{Bsdf, PhotoRenderer, SphereLight, TraceScene};

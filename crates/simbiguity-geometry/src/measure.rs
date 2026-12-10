@@ -111,6 +111,128 @@ impl TriMesh {
         }
         out
     }
+
+    /// Discrete signed mean curvature `H` (in m⁻¹) at every vertex, computed
+    /// with Meyer, Desbrun, Schröder & Barr's (2003) cotangent
+    /// Laplace–Beltrami operator and mixed Voronoi vertex area.
+    ///
+    /// Positive values mark convex ridges and outward-curved surfaces (a
+    /// sphere of radius `r` has `H = 1 / r` at every vertex; a 0.5 m sphere
+    /// gives `2.0 m⁻¹`), `0` marks flat faces, and negative values mark
+    /// concave crevices where rust and grime collect. Coincident vertices
+    /// along UV seams or hard edges are welded before computing the operator
+    /// so closed solids report smooth curvature across seams and sharp
+    /// positive curvature along box edges.
+    pub fn vertex_curvature(&self) -> Vec<f64> {
+        let n = self.vertex_count();
+        if n == 0 {
+            return Vec::new();
+        }
+        // Weld coincident vertices (within 1 nm) so UV seams and split hard
+        // edges share one topological vertex in the cotangent stencil.
+        let quant = |p: Vec3| -> [i64; 3] {
+            [
+                simbiguity_math::float::round(p.x * 1e9) as i64,
+                simbiguity_math::float::round(p.y * 1e9) as i64,
+                simbiguity_math::float::round(p.z * 1e9) as i64,
+            ]
+        };
+        let mut order: Vec<([i64; 3], usize)> = self
+            .positions
+            .iter()
+            .enumerate()
+            .map(|(i, &p)| (quant(p), i))
+            .collect();
+        order.sort_unstable_by_key(|&(k, _)| k);
+
+        let mut weld_of = alloc::vec![0usize; n];
+        let mut weld_pos: Vec<Vec3> = Vec::new();
+        let mut weld_normal: Vec<Vec3> = Vec::new();
+        for (idx, &(key, v)) in order.iter().enumerate() {
+            if idx == 0 || order[idx - 1].0 != key {
+                weld_pos.push(self.positions[v]);
+                weld_normal.push(Vec3::ZERO);
+            }
+            let w = weld_pos.len() - 1;
+            weld_of[v] = w;
+        }
+        let nw = weld_pos.len();
+        let mut lap = alloc::vec![Vec3::ZERO; nw];
+        let mut area = alloc::vec![0.0f64; nw];
+
+        for tri in self.indices.chunks_exact(3) {
+            let ia = weld_of[tri[0] as usize];
+            let ib = weld_of[tri[1] as usize];
+            let ic = weld_of[tri[2] as usize];
+            if ia == ib || ib == ic || ic == ia {
+                continue;
+            }
+            let (pa, pb, pc) = (weld_pos[ia], weld_pos[ib], weld_pos[ic]);
+            let cross = (pb - pa).cross(pc - pa);
+            let twice_area = cross.length();
+            if twice_area <= 1e-18 {
+                continue;
+            }
+            let tri_area = 0.5 * twice_area;
+            weld_normal[ia] += cross;
+            weld_normal[ib] += cross;
+            weld_normal[ic] += cross;
+
+            // Edges and corner dot products for cotangents and obtuseness check.
+            let ab = pb - pa;
+            let ac = pc - pa;
+            let ba = pa - pb;
+            let bc = pc - pb;
+            let ca = pa - pc;
+            let cb = pb - pc;
+
+            let dot_a = ab.dot(ac);
+            let dot_b = ba.dot(bc);
+            let dot_c = ca.dot(cb);
+
+            let cot_a = dot_a / twice_area;
+            let cot_b = dot_b / twice_area;
+            let cot_c = dot_c / twice_area;
+
+            // Cotangent Laplacian accumulation: sum_j (cot α + cot β) (x_i - x_j).
+            lap[ia] += (pa - pb) * cot_c + (pa - pc) * cot_b;
+            lap[ib] += (pb - pc) * cot_a + (pb - pa) * cot_c;
+            lap[ic] += (pc - pa) * cot_b + (pc - pb) * cot_a;
+
+            // Mixed Voronoi area (Meyer et al. 2003, Fig. 4).
+            if dot_a < 0.0 {
+                area[ia] += tri_area * 0.5;
+                area[ib] += tri_area * 0.25;
+                area[ic] += tri_area * 0.25;
+            } else if dot_b < 0.0 {
+                area[ib] += tri_area * 0.5;
+                area[ia] += tri_area * 0.25;
+                area[ic] += tri_area * 0.25;
+            } else if dot_c < 0.0 {
+                area[ic] += tri_area * 0.5;
+                area[ia] += tri_area * 0.25;
+                area[ib] += tri_area * 0.25;
+            } else {
+                let lab2 = ab.length_squared();
+                let lbc2 = bc.length_squared();
+                let lca2 = ca.length_squared();
+                area[ia] += 0.125 * (lab2 * cot_c + lca2 * cot_b);
+                area[ib] += 0.125 * (lbc2 * cot_a + lab2 * cot_c);
+                area[ic] += 0.125 * (lca2 * cot_b + lbc2 * cot_a);
+            }
+        }
+
+        let mut weld_h = alloc::vec![0.0f64; nw];
+        for w in 0..nw {
+            if area[w] > 1e-18 {
+                if let Some(n_unit) = weld_normal[w].normalize() {
+                    // K = (1 / (2 A)) * lap = 2 H n  ⇒  H = (lap · n) / (4 A).
+                    weld_h[w] = lap[w].dot(n_unit) / (4.0 * area[w]);
+                }
+            }
+        }
+        (0..n).map(|i| weld_h[weld_of[i]]).collect()
+    }
 }
 
 #[cfg(test)]
@@ -188,5 +310,40 @@ mod tests {
         assert_eq!(per[0].0, 0);
         assert!((per[0].1 - 6.0).abs() < 1e-12 && (per[1].1 - 6.0).abs() < 1e-12);
         assert!(TriMesh::default().area_per_material().is_empty());
+    }
+
+    /// Acceptance value (`sphere_curvature_is_one_over_radius`): a subdivided
+    /// icosphere of radius `r = 0.5 m` has mean curvature `H = 1 / r = 2.0 m⁻¹`
+    /// at every vertex within ±2%.
+    #[test]
+    fn sphere_curvature_is_one_over_radius() {
+        let mesh = TriMesh::icosphere(0.5, 3);
+        let ks = mesh.vertex_curvature();
+        assert_eq!(ks.len(), mesh.vertex_count());
+        let expected = 2.0;
+        let tol = 0.02 * expected;
+        for (i, &k) in ks.iter().enumerate() {
+            assert!(
+                (k - expected).abs() <= tol,
+                "vertex {i}: curvature {k} outside {expected} ± {tol}"
+            );
+        }
+        let mean = ks.iter().sum::<f64>() / ks.len() as f64;
+        assert!((mean - 2.0).abs() <= 0.02 * 2.0, "mean curvature {mean}");
+    }
+
+    /// A flipped icosphere reports negative (concave) mean curvature `-1 / r`,
+    /// an interior vertex of a flat plane has zero curvature, and an empty mesh
+    /// yields an empty vector.
+    #[test]
+    fn flipped_sphere_and_empty_mesh_curvature() {
+        assert!(TriMesh::default().vertex_curvature().is_empty());
+        let flipped = TriMesh::icosphere(0.5, 2).flipped();
+        let ks = flipped.vertex_curvature();
+        let mean = ks.iter().sum::<f64>() / ks.len() as f64;
+        assert!((mean + 2.0).abs() < 0.05, "flipped mean curvature {mean}");
+        // A cuboid has split hard-edge vertices that weld to positive convex curvature.
+        let box_k = TriMesh::cuboid(Vec3::new(1.0, 1.0, 1.0)).vertex_curvature();
+        assert!(box_k.iter().all(|&k| k > 0.0));
     }
 }

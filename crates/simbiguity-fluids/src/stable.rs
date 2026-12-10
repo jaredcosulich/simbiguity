@@ -104,7 +104,7 @@ impl Fluid {
             grid.impose(a, field);
         }
         let mut fluid = Fluid {
-            system: PressureSystem::new(&grid),
+            system: PressureSystem::new_with(&grid, params.preconditioner),
             viscous: None,
             spread: None,
             state: FluidState {
@@ -180,7 +180,7 @@ impl Fluid {
     /// Re-assembles the systems that depend on the solids.
     fn rebuild(&mut self) {
         let h2 = self.params.cell_size * self.params.cell_size;
-        self.system = PressureSystem::new(&self.grid);
+        self.system = PressureSystem::new_with(&self.grid, self.params.preconditioner);
         self.viscous = (self.params.viscosity > 0.0).then(|| {
             let c = self.params.viscosity * self.params.dt / h2;
             [

@@ -1,0 +1,602 @@
+#![cfg_attr(
+    not(test),
+    deny(
+        clippy::unwrap_used,
+        clippy::expect_used,
+        clippy::panic,
+        clippy::unreachable
+    )
+)]
+#![deny(missing_docs)]
+//! # simbiguity-plants-wasm
+//!
+//! Hand-written browser bridge for [`simbiguity_plants`]: plain `extern "C"`
+//! exports driving 3D tree growth, shadow-voxel light competition,
+//! `simbiguity-sky` solar angles, instanced translucent leaves, and live
+//! `simbiguity-plot` leaf reflectance spectra.
+//!
+//! Every export is named `plants_<rest>` and paired with
+//! `site/js/engines/plants.js` and `site/docs/browser-api.md`.
+
+mod hud;
+pub mod meshes;
+pub mod presets;
+mod scene_build;
+pub mod status;
+pub mod view;
+mod wind;
+
+use std::cell::RefCell;
+use std::string::ToString;
+use std::vec::Vec;
+
+use status::{fail, ERR_HANDLE, ERR_INDEX, ERR_PARAM, OK};
+pub use view::{species_from_code, CompetitionMode, GardenView, SceneKind};
+
+/// Browser API version spoken by this bridge (`plants_abi_version`).
+pub const ABI_VERSION: u32 = 1;
+
+thread_local! {
+    static SLOTS: RefCell<Vec<Option<GardenView>>> = const { RefCell::new(Vec::new()) };
+}
+
+fn insert(view: GardenView) -> u32 {
+    SLOTS.with(|slots| {
+        let mut slots = slots.borrow_mut();
+        if let Some(pos) = slots.iter().position(Option::is_none) {
+            slots[pos] = Some(view);
+            (pos + 1) as u32
+        } else {
+            slots.push(Some(view));
+            slots.len() as u32
+        }
+    })
+}
+
+fn with_view<T>(h: u32, default: T, f: impl FnOnce(&mut GardenView) -> T) -> T {
+    if h == 0 {
+        fail(ERR_HANDLE, "invalid plants handle 0".to_string());
+        return default;
+    }
+    SLOTS.with(|slots| {
+        let mut slots = slots.borrow_mut();
+        match slots.get_mut((h - 1) as usize).and_then(Option::as_mut) {
+            Some(view) => f(view),
+            None => {
+                fail(ERR_HANDLE, "unknown or freed plants handle".to_string());
+                default
+            }
+        }
+    })
+}
+
+/// Reports the browser API version spoken by this WASM bridge.
+#[no_mangle]
+pub extern "C" fn plants_abi_version() -> u32 {
+    ABI_VERSION
+}
+
+/// Pointer to the UTF-8 bytes of the last error message.
+#[no_mangle]
+pub extern "C" fn plants_last_error_ptr() -> *const u8 {
+    status::last_error_ptr()
+}
+
+/// Byte length of the last error message.
+#[no_mangle]
+pub extern "C" fn plants_last_error_len() -> u32 {
+    status::last_error_len()
+}
+
+/// Builds a botanical garden scene (`0` field-oak, `1` crowded-stand,
+/// `2` birch-seasons, `3` autumn-maple, `4` birch-breeze, `5` storm-sapling,
+/// `6` meadow-gusts), with optional `species` (`0..=5`, or `u32::MAX` for
+/// scene default), `age` (`0` for scene default), and `seed`.
+/// Returns its handle, or `0` on failure.
+#[no_mangle]
+pub extern "C" fn plants_new(scene: u32, species: u32, age: u32, seed: u32) -> u32 {
+    let Some(kind) = SceneKind::from_code(scene) else {
+        fail(ERR_PARAM, "scene kind must be 0..=6".to_string());
+        return 0;
+    };
+    match GardenView::new(kind, species, age, u64::from(seed)) {
+        Ok(view) => insert(view),
+        Err(e) => {
+            fail(ERR_PARAM, e.to_string());
+            0
+        }
+    }
+}
+
+/// Frees garden scene `h`.
+#[no_mangle]
+pub extern "C" fn plants_free(h: u32) -> i32 {
+    if h == 0 {
+        return fail(ERR_HANDLE, "invalid plants handle 0".to_string());
+    }
+    SLOTS.with(|slots| {
+        let mut slots = slots.borrow_mut();
+        match slots.get_mut((h - 1) as usize) {
+            Some(slot) if slot.is_some() => {
+                *slot = None;
+                OK
+            }
+            _ => fail(ERR_HANDLE, "unknown or freed plants handle".to_string()),
+        }
+    })
+}
+
+/// Grows the focal tree (and any competitors) by one additional year.
+#[no_mangle]
+pub extern "C" fn plants_grow_year(h: u32) -> i32 {
+    with_view(h, ERR_HANDLE, |v| match v.grow_year() {
+        Ok(()) => OK,
+        Err(e) => fail(ERR_PARAM, e.to_string()),
+    })
+}
+
+/// Sets the tree age (`1..=60` years) deterministically from the seed.
+#[no_mangle]
+pub extern "C" fn plants_set_age(h: u32, age: u32) -> i32 {
+    with_view(h, ERR_HANDLE, |v| match v.set_age(age) {
+        Ok(()) => OK,
+        Err(e) => fail(ERR_PARAM, e.to_string()),
+    })
+}
+
+/// Switches the active species (`0` oak, `1` birch, `2` maple, `3` pine,
+/// `4` apple, `5` hedge).
+#[no_mangle]
+pub extern "C" fn plants_set_species(h: u32, species: u32) -> i32 {
+    let Some(sp) = species_from_code(species) else {
+        return fail(ERR_PARAM, "species code must be 0..=5".to_string());
+    };
+    with_view(h, ERR_HANDLE, |v| match v.set_species(sp) {
+        Ok(()) => OK,
+        Err(e) => fail(ERR_PARAM, e.to_string()),
+    })
+}
+
+/// Sets light competition mode (`0` alone, `1` second tree beside, `2` crowded stand).
+#[no_mangle]
+pub extern "C" fn plants_set_competition(h: u32, mode: u32) -> i32 {
+    let Some(m) = CompetitionMode::from_code(mode) else {
+        return fail(ERR_PARAM, "competition mode must be 0, 1 or 2".to_string());
+    };
+    with_view(h, ERR_HANDLE, |v| match v.set_competition(m) {
+        Ok(()) => OK,
+        Err(e) => fail(ERR_PARAM, e.to_string()),
+    })
+}
+
+/// Sets seasonal day of year (`1..=365`) and air temperature (`temperature_c`, °C).
+#[no_mangle]
+pub extern "C" fn plants_set_season(h: u32, day_of_year: f64, temperature_c: f64) -> i32 {
+    with_view(h, ERR_HANDLE, |v| {
+        match v.set_season(day_of_year, temperature_c) {
+            Ok(()) => OK,
+            Err(e) => fail(ERR_PARAM, e.to_string()),
+        }
+    })
+}
+
+/// Sets time of day (`5..=21` hours UTC) driving `simbiguity-sky::solar_position`.
+#[no_mangle]
+pub extern "C" fn plants_set_sun_hour(h: u32, hour_utc: f64) -> i32 {
+    with_view(h, ERR_HANDLE, |v| match v.set_sun_hour(hour_utc) {
+        Ok(()) => OK,
+        Err(e) => fail(ERR_PARAM, e.to_string()),
+    })
+}
+
+/// Sets mean wind speed (`0..=35` m/s). Zero resets branches and grass to rest.
+#[no_mangle]
+pub extern "C" fn plants_set_wind(h: u32, speed_m_s: f64) -> i32 {
+    with_view(h, ERR_HANDLE, |v| match v.set_wind_speed(speed_m_s) {
+        Ok(()) => OK,
+        Err(e) => fail(ERR_PARAM, e.to_string()),
+    })
+}
+
+/// Advances weather gusts, modal branch sway, and grass tile oscillators by `dt` seconds.
+#[no_mangle]
+pub extern "C" fn plants_step_wind(h: u32, dt: f64) -> i32 {
+    with_view(h, ERR_HANDLE, |v| match v.step_wind(dt) {
+        Ok(()) => OK,
+        Err(e) => fail(ERR_PARAM, e.to_string()),
+    })
+}
+
+/// Orbits the garden camera by `(d_yaw, d_pitch)` radians.
+#[no_mangle]
+pub extern "C" fn plants_orbit(h: u32, d_yaw: f64, d_pitch: f64) -> i32 {
+    with_view(h, ERR_HANDLE, |v| {
+        v.camera.orbit(d_yaw, d_pitch);
+        OK
+    })
+}
+
+/// Zooms the garden camera by `factor`.
+#[no_mangle]
+pub extern "C" fn plants_zoom(h: u32, factor: f64) -> i32 {
+    with_view(h, ERR_HANDLE, |v| {
+        v.camera.zoom(factor);
+        OK
+    })
+}
+
+/// Monotonic revision counter bumped whenever static meshes are rebuilt.
+#[no_mangle]
+pub extern "C" fn plants_mesh_version(h: u32) -> u32 {
+    with_view(h, 0, |v| v.mesh_version)
+}
+
+/// Number of static meshes in garden scene `h`.
+#[no_mangle]
+pub extern "C" fn plants_mesh_count(h: u32) -> i32 {
+    with_view(h, ERR_HANDLE, |v| v.scene.meshes.len() as i32)
+}
+
+/// Pointer to interleaved `[px, py, pz, nx, ny, nz]` vertex floats of mesh `id`.
+#[no_mangle]
+pub extern "C" fn plants_mesh_vertices_ptr(h: u32, id: u32) -> *const f32 {
+    with_view(h, core::ptr::null(), |v| match v.mesh(id) {
+        Some(m) => m.vertices.as_ptr(),
+        None => {
+            fail(ERR_INDEX, "mesh index out of range".to_string());
+            core::ptr::null()
+        }
+    })
+}
+
+/// Float count of mesh `id`'s vertex buffer.
+#[no_mangle]
+pub extern "C" fn plants_mesh_vertices_len(h: u32, id: u32) -> u32 {
+    with_view(h, 0, |v| v.mesh(id).map_or(0, |m| m.vertices.len() as u32))
+}
+
+/// Pointer to `u32` triangle indices of mesh `id`.
+#[no_mangle]
+pub extern "C" fn plants_mesh_indices_ptr(h: u32, id: u32) -> *const u32 {
+    with_view(h, core::ptr::null(), |v| match v.mesh(id) {
+        Some(m) => m.indices.as_ptr(),
+        None => {
+            fail(ERR_INDEX, "mesh index out of range".to_string());
+            core::ptr::null()
+        }
+    })
+}
+
+/// Index count of mesh `id`'s index buffer.
+#[no_mangle]
+pub extern "C" fn plants_mesh_indices_len(h: u32, id: u32) -> u32 {
+    with_view(h, 0, |v| v.mesh(id).map_or(0, |m| m.indices.len() as u32))
+}
+
+/// Encodes one 3D frame of garden scene `h` at `width × height` pixels; returns
+/// command word count, or a negative status code on error.
+#[no_mangle]
+pub extern "C" fn plants_encode(h: u32, width: u32, height: u32) -> i32 {
+    with_view(h, ERR_HANDLE, |v| v.encode(width, height) as i32)
+}
+
+/// Pointer to the last encoded 3D draw-command buffer.
+#[no_mangle]
+pub extern "C" fn plants_commands_ptr(h: u32) -> *const u32 {
+    with_view(h, core::ptr::null(), |v| v.commands_ptr())
+}
+
+/// Writes live botanical and spectral readouts as JSON and returns byte length.
+#[no_mangle]
+pub extern "C" fn plants_readouts(h: u32) -> i32 {
+    with_view(h, ERR_HANDLE, |v| v.write_readouts() as i32)
+}
+
+/// Pointer to the UTF-8 JSON readout buffer written by `plants_readouts`.
+#[no_mangle]
+pub extern "C" fn plants_text_ptr(h: u32) -> *const u8 {
+    with_view(h, core::ptr::null(), |v| v.text_ptr())
+}
+
+/// Builds the 380–780 nm leaf reflectance/transmittance `simbiguity-plot` chart.
+#[no_mangle]
+pub extern "C" fn plants_chart_draw(h: u32, width: f64, height: f64) -> i32 {
+    with_view(h, ERR_HANDLE, |v| {
+        v.draw_chart(width, height);
+        OK
+    })
+}
+
+/// Number of meshes in the last spectrum chart.
+#[no_mangle]
+pub extern "C" fn plants_chart_mesh_count(h: u32) -> i32 {
+    with_view(h, ERR_HANDLE, |v| v.chart_meshes.len() as i32)
+}
+
+/// Pointer to vertex floats of spectrum chart mesh `id`.
+#[no_mangle]
+pub extern "C" fn plants_chart_mesh_vertices_ptr(h: u32, id: u32) -> *const f32 {
+    with_view(h, core::ptr::null(), |v| {
+        v.chart_meshes
+            .get(id as usize)
+            .map_or(core::ptr::null(), |m| m.vertices.as_ptr())
+    })
+}
+
+/// Float count of spectrum chart mesh `id`.
+#[no_mangle]
+pub extern "C" fn plants_chart_mesh_vertices_len(h: u32, id: u32) -> u32 {
+    with_view(h, 0, |v| {
+        v.chart_meshes
+            .get(id as usize)
+            .map_or(0, |m| m.vertices.len() as u32)
+    })
+}
+
+/// Pointer to indices of spectrum chart mesh `id`.
+#[no_mangle]
+pub extern "C" fn plants_chart_mesh_indices_ptr(h: u32, id: u32) -> *const u32 {
+    with_view(h, core::ptr::null(), |v| {
+        v.chart_meshes
+            .get(id as usize)
+            .map_or(core::ptr::null(), |m| m.indices.as_ptr())
+    })
+}
+
+/// Index count of spectrum chart mesh `id`.
+#[no_mangle]
+pub extern "C" fn plants_chart_mesh_indices_len(h: u32, id: u32) -> u32 {
+    with_view(h, 0, |v| {
+        v.chart_meshes
+            .get(id as usize)
+            .map_or(0, |m| m.indices.len() as u32)
+    })
+}
+
+/// Pointer to command words of the last spectrum chart.
+#[no_mangle]
+pub extern "C" fn plants_chart_commands_ptr(h: u32) -> *const u32 {
+    with_view(h, core::ptr::null(), |v| v.chart_commands.as_ptr())
+}
+
+/// Word count of the last spectrum chart command buffer.
+#[no_mangle]
+pub extern "C" fn plants_chart_commands_len(h: u32) -> u32 {
+    with_view(h, 0, |v| v.chart_commands.len() as u32)
+}
+
+/// Pointer to UTF-8 JSON tick labels of the last spectrum chart.
+#[no_mangle]
+pub extern "C" fn plants_chart_labels_ptr(h: u32) -> *const u8 {
+    with_view(h, core::ptr::null(), |v| v.chart_labels.as_ptr())
+}
+
+/// Byte length of the spectrum chart tick labels JSON.
+#[no_mangle]
+pub extern "C" fn plants_chart_labels_len(h: u32) -> u32 {
+    with_view(h, 0, |v| v.chart_labels.len() as u32)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Verifies the WASM ABI version and numeric code decoders for scenes,
+    /// competition modes, and all six plant species.
+    #[test]
+    fn abi_and_preset_codes_round_trip() {
+        assert_eq!(plants_abi_version(), ABI_VERSION);
+        assert_eq!(SceneKind::from_code(0), Some(SceneKind::FieldOak));
+        assert_eq!(SceneKind::from_code(1), Some(SceneKind::CrowdedStand));
+        assert_eq!(SceneKind::from_code(2), Some(SceneKind::BirchSeasons));
+        assert_eq!(SceneKind::from_code(3), Some(SceneKind::AutumnMaple));
+        assert_eq!(SceneKind::from_code(4), Some(SceneKind::BirchBreeze));
+        assert_eq!(SceneKind::from_code(5), Some(SceneKind::StormSapling));
+        assert_eq!(SceneKind::from_code(6), Some(SceneKind::MeadowGusts));
+        assert_eq!(SceneKind::from_code(7), None);
+
+        assert_eq!(CompetitionMode::from_code(0), Some(CompetitionMode::Alone));
+        assert_eq!(CompetitionMode::from_code(1), Some(CompetitionMode::Pair));
+        assert_eq!(CompetitionMode::from_code(2), Some(CompetitionMode::Stand));
+        assert_eq!(CompetitionMode::from_code(9), None);
+
+        for code in 0..=5 {
+            assert!(species_from_code(code).is_some());
+        }
+        assert!(species_from_code(6).is_none());
+    }
+
+    /// Verifies `GardenView` builds 3D meshes, encodes draw commands, plots the
+    /// leaf spectrum chart, formats readouts, and preserves wood meshes on
+    /// seasonal scrubs.
+    #[test]
+    fn garden_view_lifecycle_encode_chart_and_readouts() {
+        let mut view = GardenView::new(SceneKind::FieldOak, u32::MAX, 12, 42).expect("view");
+        assert!(view.scene.meshes.len() >= 4);
+        let words = view.encode(640, 400);
+        assert!(words > 2);
+
+        view.draw_chart(300.0, 150.0);
+        assert!(!view.chart_meshes.is_empty());
+        assert!(view.chart_commands.len() > 2);
+        assert!(view.chart_labels.starts_with('['));
+
+        let len = view.write_readouts();
+        assert!(len > 20);
+        let prev_v = view.mesh_version;
+        view.set_season(286.0, 8.0).expect("season");
+        assert_eq!(view.mesh_version, prev_v, "season scrub keeps wood meshes");
+        view.set_sun_hour(16.0).expect("sun hour");
+        assert!(view.set_sun_hour(25.0).is_err());
+
+        view.grow_year().expect("grow year");
+        assert!(view.mesh_version > prev_v);
+        view.set_competition(CompetitionMode::Stand).expect("stand");
+        view.set_species(simbiguity_plants::SpeciesKind::Maple)
+            .expect("maple");
+        view.set_age(8).expect("age");
+        assert_eq!(view.plant.age_years(), 8);
+
+        assert!(!meshes::build_tree_wood_mesh(view.plant.branches())
+            .vertices
+            .is_empty());
+        assert!(!meshes::build_leaf_blade_mesh().vertices.is_empty());
+        assert!(!meshes::build_ground_mesh(40.0).vertices.is_empty());
+        assert!(!meshes::build_sun_marker_mesh().vertices.is_empty());
+    }
+
+    /// Verifies the `extern "C"` `plants_*` WASM exports handle valid handles
+    /// end-to-end and report structured errors on invalid handles or codes.
+    #[test]
+    fn extern_c_exports_handle_valid_and_invalid_handles() {
+        assert_eq!(plants_new(99, 0, 5, 1), 0);
+        assert!(plants_last_error_len() > 0);
+        assert!(plants_free(0) < 0);
+        assert!(plants_grow_year(9999) < 0);
+
+        let h = plants_new(0, 0, 6, 42);
+        assert!(h > 0);
+        assert!(plants_mesh_count(h) >= 4);
+        assert!(plants_mesh_version(h) >= 1);
+        assert!(plants_mesh_vertices_len(h, 0) > 0);
+        assert!(plants_mesh_indices_len(h, 0) > 0);
+        assert!(plants_encode(h, 320, 200) > 2);
+        assert!(plants_readouts(h) > 10);
+        assert_eq!(plants_chart_draw(h, 240.0, 120.0), OK);
+        assert!(plants_chart_mesh_count(h) > 0);
+        assert!(plants_chart_commands_len(h) > 2);
+        assert!(plants_chart_labels_len(h) > 2);
+        assert_eq!(plants_orbit(h, 0.2, 0.1), OK);
+        assert_eq!(plants_zoom(h, 0.9), OK);
+        assert_eq!(plants_set_season(h, 185.0, 22.0), OK);
+        assert_eq!(plants_set_sun_hour(h, 14.0), OK);
+        assert_eq!(plants_set_wind(h, 12.0), OK);
+        assert_eq!(plants_step_wind(h, 0.05), OK);
+        assert!(plants_set_wind(h, -1.0) < 0);
+        assert!(plants_step_wind(h, 5.0) < 0);
+        assert_eq!(plants_set_wind(h, 0.0), OK);
+        assert!(plants_set_species(h, 99) < 0);
+        assert!(plants_set_competition(h, 99) < 0);
+        assert_eq!(plants_free(h), OK);
+        assert!(plants_free(h) < 0);
+    }
+
+    /// Exercises `plants_set_age`, `plants_last_error_ptr`, and all mesh,
+    /// command, readout, and chart buffer pointer/length C ABI exports on valid
+    /// and out-of-range inputs.
+    #[test]
+    fn extern_c_buffer_pointers_and_set_age_work() {
+        assert_eq!(plants_new(99, 0, 5, 1), 0);
+        let err_len = plants_last_error_len() as usize;
+        assert!(err_len > 0);
+        let err_ptr = plants_last_error_ptr();
+        assert!(!err_ptr.is_null());
+        let err_msg = unsafe {
+            core::str::from_utf8(core::slice::from_raw_parts(err_ptr, err_len)).expect("utf8")
+        };
+        assert!(err_msg.contains("scene kind"));
+
+        assert_eq!(plants_set_age(0, 5), ERR_HANDLE);
+        assert!(plants_commands_ptr(0).is_null());
+        assert!(plants_text_ptr(0).is_null());
+        assert!(plants_chart_commands_ptr(0).is_null());
+        assert!(plants_chart_labels_ptr(0).is_null());
+
+        let h = plants_new(0, 0, 4, 42);
+        assert!(h > 0);
+        assert_eq!(plants_set_age(h, 5), OK);
+        assert_eq!(plants_set_age(h, 0), OK);
+
+        assert!(!plants_mesh_vertices_ptr(h, 0).is_null());
+        assert!(plants_mesh_vertices_ptr(h, 999).is_null());
+        assert!(!plants_mesh_indices_ptr(h, 0).is_null());
+        assert!(plants_mesh_indices_ptr(h, 999).is_null());
+
+        assert!(plants_encode(h, 160, 100) > 2);
+        assert!(!plants_commands_ptr(h).is_null());
+
+        let readout_len = plants_readouts(h);
+        assert!(readout_len > 10);
+        let text_ptr = plants_text_ptr(h);
+        assert!(!text_ptr.is_null());
+        let json = unsafe {
+            core::str::from_utf8(core::slice::from_raw_parts(text_ptr, readout_len as usize))
+                .expect("utf8")
+        };
+        assert!(json.contains("\"scene\""));
+
+        assert_eq!(plants_chart_draw(h, 240.0, 120.0), OK);
+        assert!(!plants_chart_mesh_vertices_ptr(h, 0).is_null());
+        assert!(plants_chart_mesh_vertices_ptr(h, 999).is_null());
+        assert!(plants_chart_mesh_vertices_len(h, 0) > 0);
+        assert_eq!(plants_chart_mesh_vertices_len(h, 999), 0);
+        assert!(!plants_chart_mesh_indices_ptr(h, 0).is_null());
+        assert!(plants_chart_mesh_indices_ptr(h, 999).is_null());
+        assert!(plants_chart_mesh_indices_len(h, 0) > 0);
+        assert_eq!(plants_chart_mesh_indices_len(h, 999), 0);
+        assert!(!plants_chart_commands_ptr(h).is_null());
+        let labels_len = plants_chart_labels_len(h) as usize;
+        assert!(labels_len > 2);
+        let labels_ptr = plants_chart_labels_ptr(h);
+        assert!(!labels_ptr.is_null());
+        let labels = unsafe {
+            core::str::from_utf8(core::slice::from_raw_parts(labels_ptr, labels_len)).expect("utf8")
+        };
+        assert!(labels.starts_with('['));
+
+        assert_eq!(plants_free(h), OK);
+    }
+
+    /// Verifies wind scenes (`BirchBreeze`, `StormSapling`, `MeadowGusts`),
+    /// storm oak-vs-sapling bending contrast, grass tuft mesh generation,
+    /// `WoodRig` deformation, and still-air zero-bend reset.
+    #[test]
+    fn wind_scenes_storm_contrast_and_still_air_reset() {
+        let mut storm =
+            GardenView::new(SceneKind::StormSapling, u32::MAX, 0, 42).expect("storm view");
+        storm.step_wind(0.25).expect("step storm");
+        let len = storm.write_readouts();
+        let json = unsafe {
+            let bytes = core::slice::from_raw_parts(storm.text_ptr(), len);
+            std::str::from_utf8(bytes).expect("utf8").to_string()
+        };
+        assert!(json.contains("\"scene\":\"storm-sapling\""));
+        assert!(json.contains("\"windSpeedMs\":24.0"));
+        assert!(!json.contains("\"saplingBendDeg\":null"));
+        assert!(storm.scene.grass.is_some());
+
+        // Still air resets branch and grass bend to zero immediately.
+        storm.set_wind_speed(0.0).expect("calm");
+        let len2 = storm.write_readouts();
+        let calm_json = unsafe {
+            let bytes = core::slice::from_raw_parts(storm.text_ptr(), len2);
+            std::str::from_utf8(bytes).expect("utf8").to_string()
+        };
+        assert!(calm_json.contains("\"windSpeedMs\":0.0"));
+        assert!(calm_json.contains("\"maxBendDeg\":0.0"));
+        assert!(calm_json.contains("\"grassMeanBend\":0.00"));
+
+        let mut meadow =
+            GardenView::new(SceneKind::MeadowGusts, u32::MAX, 0, 42).expect("meadow view");
+        assert!(meadow.encode(320, 200) > 2);
+        let mut breeze =
+            GardenView::new(SceneKind::BirchBreeze, u32::MAX, 0, 42).expect("breeze view");
+        assert!(breeze.encode(320, 200) > 2);
+        assert!(!meshes::build_grass_tuft_mesh().vertices.is_empty());
+
+        // Exercise WoodRig::deform_into directly via build_tree_wood_rig.
+        let (mut wood_mesh, rig) = meshes::build_tree_wood_rig(breeze.plant.branches());
+        let mut modes = simbiguity_plants::BranchModes::from_plant(
+            &breeze.plant,
+            simbiguity_plants::WoodProperties::for_species(simbiguity_plants::SpeciesKind::Birch),
+        )
+        .expect("birch modes");
+        modes.step(0.1, |_| simbiguity_math::Vec3::new(12.0, 0.0, 0.0));
+        let before = wood_mesh.vertices.clone();
+        rig.deform_into(modes.transforms(), &mut wood_mesh.vertices);
+        assert_ne!(wood_mesh.vertices, before);
+    }
+}
+
+#[cfg(test)]
+mod native_wasm_tests;

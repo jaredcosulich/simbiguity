@@ -335,3 +335,26 @@ proves = [
   "sim::tests::torch_dims_as_its_battery_drains",
   "sim::tests::discharge_snapshot_restore_replay_is_bit_identical",
 ]
+
+[[capability]]
+name = "Light from a hot filament"
+description = "Lumens, luminous efficacy (lm/W), 8-band spectrum and glow colour computed from a tungsten filament's temperature. Tungsten's selective emissivity beats an ideal black body at 2800 K, while dimming to 2000 K cuts luminous efficacy roughly tenfold."
+demo = "demos/hello-circuit/#closed"
+model = "Spectral emission ε(λ)·B(λ, T) using a published tungsten normal spectral emissivity table multiplied by Planck's law, integrated with CIE 1931 V(λ) in simbiguity-colour::photometry to get lm/W and multiplied by the filament's radiated_power(T) for lumens. A filament at or below room temperature (293.15 K) emits exact 0 lm."
+assumptions = [
+    "Bare filament in vacuum: infrared absorption by the glass envelope and heat lost through the lead wires or fill gas are ignored.",
+    "Tungsten's spectral emissivity curve is held fixed at its ~2600–2800 K values rather than varying with temperature.",
+]
+valid_range = "1000–3400 K (cold filaments at or below 293.15 K return exact 0 lm)."
+references = [
+    { title = "J. C. de Vos, A new determination of the emissivity of tungsten ribbon, Physica 20, 690–714 (1954)", url = "https://doi.org/10.1016/S0031-8914(54)80182-0" },
+    { title = "R. D. Larrabee, Spectral emissivity of tungsten, JOSA 49(6), 619–625 (1959)", url = "https://doi.org/10.1364/JOSA.49.000619" },
+]
+proves = [
+  "filament_light::tests::dim_filament_gives_a_tenth_the_light_per_watt",
+  "filament_light::tests::tungsten_beats_a_blackbody_at_the_same_temperature",
+  "filament_light::tests::cold_filament_gives_no_light",
+  "filament_light::tests::lumens_follow_the_warm_up",
+  "filament_light::tests",
+  "filament::tests::kelvin_for_power_inverts_radiated_power",
+]

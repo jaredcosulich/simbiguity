@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { poolReadoutText, readoutText, readoutTextFor, scientific } from "./format.js";
+import { formatStepMs, poolReadoutText, readoutText, readoutTextFor, scientific } from "./format.js";
 
 describe("poolReadoutText", () => {
   const r = { time: 2.34, litres: 0.1234, level: 0.405, jet: 2.7, torricelli: 2.819, fastest: 3.1 };
@@ -94,5 +94,25 @@ describe("readoutText", () => {
   // Rooms have no starting dye total, so no percentage is shown.
   it("omits the dye kept without a starting total", () => {
     assert.equal("kept" in readoutText(r, null), false);
+  });
+});
+
+describe("formatStepMs", () => {
+  // Sub-10 ms step times show two decimals, larger ones show one, and missing/negative values show a dash.
+  it("formats step durations and handles invalid inputs", () => {
+    assert.equal(formatStepMs(3.456), "3.46 ms");
+    assert.equal(formatStepMs(12.34), "12.3 ms");
+    assert.equal(formatStepMs(0), "0.00 ms");
+    assert.equal(formatStepMs(-1), "–");
+    assert.equal(formatStepMs(null), "–");
+    assert.equal(formatStepMs(NaN), "–");
+  });
+
+  // readoutTextFor attaches iterations and stepMs when perf metrics are supplied.
+  it("attaches perf metrics in readoutTextFor", () => {
+    const water = { time: 1, litres: 0.5, level: 0.1, jet: 0, torricelli: 0, fastest: 0.4 };
+    const out = readoutTextFor("fill", water, true, null, { iterations: 9, stepMs: 4.5 });
+    assert.equal(out.iterations, "9");
+    assert.equal(out.stepMs, "4.50 ms");
   });
 });

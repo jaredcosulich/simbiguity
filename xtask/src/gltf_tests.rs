@@ -220,3 +220,43 @@ fn get_pads_missing_components_with_zero() {
     assert_eq!(a.get::<3>(0), [1.0, 2.0, 0.0]);
     assert_eq!(a.count(), 2);
 }
+
+/// `parse_material_transmission` extracts `KHR_materials_transmission`,
+/// `KHR_materials_ior`, and `KHR_materials_volume`, warns when unsupported
+/// transmission/thickness textures are present, and defaults cleanly when absent.
+#[test]
+fn parse_material_transmission_reads_khr_extensions_and_warns_on_textures() {
+    let empty = crate::json::parse(r#"{}"#).unwrap();
+    let mut w = Vec::new();
+    assert_eq!(
+        parse_material_transmission(&empty, "Plain", &mut w),
+        MaterialTransmission::default()
+    );
+    assert!(w.is_empty());
+
+    let glass = crate::json::parse(
+        r#"{
+            "extensions": {
+                "KHR_materials_transmission": {
+                    "transmissionFactor": 0.95,
+                    "transmissionTexture": {"index": 0}
+                },
+                "KHR_materials_ior": { "ior": 1.52 },
+                "KHR_materials_volume": {
+                    "attenuationColor": [0.2, 0.8, 0.2],
+                    "attenuationDistance": 0.05,
+                    "thicknessTexture": {"index": 1}
+                }
+            }
+        }"#,
+    )
+    .unwrap();
+    let tx = parse_material_transmission(&glass, "Bottle", &mut w);
+    assert!((tx.transmission - 0.95).abs() < 1e-6);
+    assert!((tx.ior - 1.52).abs() < 1e-6);
+    assert_eq!(tx.attenuation_color, [0.2, 0.8, 0.2]);
+    assert!((tx.attenuation_distance - 0.05).abs() < 1e-6);
+    assert_eq!(w.len(), 2);
+    assert!(w[0].contains("transmissionTexture"));
+    assert!(w[1].contains("thicknessTexture"));
+}

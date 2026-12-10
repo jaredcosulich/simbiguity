@@ -240,12 +240,12 @@ proves = [
 [[capability]]
 name = "rigid-body contacts"
 description = "Spheres, boxes, capsules and convex hulls that land on, slide over, stack on and knock into each other and static triangle-mesh rooms, with friction and densities from the materials catalog."
-model = "Each step: a bounding-volume hierarchy finds close pairs; GJK (distance) and EPA (penetration) on the Minkowski difference give each pair a contact manifold of up to four points; sequential impulses (Catto 2005) then enforce 'do not approach' at every point and Coulomb friction |f| ≤ μN on the whole patch, sub-stepped with soft contacts (Catto's Solver2D 'soft step'), warm-started from the last step, with Newton's restitution for impacts above 0.25 m/s. Groups of touching bodies still for 0.5 s fall asleep until something awake touches them."
+model = "Each step: a bounding-volume hierarchy finds close pairs; GJK (distance) and EPA (penetration) on the Minkowski difference give each pair a contact manifold of up to four points; sequential impulses (Catto 2005) then enforce 'do not approach' at every point and stick-slip Coulomb friction on the whole patch (|f| ≤ μs·N while stuck at or below 1 mm/s, |f| ≤ μk·N while sliding, with the stuck state carried in the warm-start cache for exact replay), sub-stepped with soft contacts (Catto's Solver2D 'soft step'), warm-started from the last step, with Newton's restitution for impacts above 0.25 m/s. Groups of touching bodies still for 0.5 s fall asleep until something awake touches them."
 assumptions = [
-    "One μ serves as static and kinetic friction. A pair's μ is the handbook-measured value when the catalog has one, else √(μa·μb); finish and wetness factors on both surfaces multiply in. The legacy infinite ground keeps its product rule μ_ground·μ_body.",
+    "Contacts start stuck (μs) and switch to kinetic drag (μk) when post-substep relative sliding speed (or torsional rim speed) exceeds 1 mm/s, returning to μs once sliding speed drops back to or below 1 mm/s. A pair's (μs, μk) uses the handbook-measured pair when the catalog has one, else √(μa·μb) for each; finish and wetness factors on both surfaces multiply in. Hand-built bodies default to μk = 0.75 × μs. The legacy infinite ground keeps its product rule μ_ground·μ_body for both.",
     "A pair bounces with the larger of its two restitution coefficients.",
     "Contacts are stiff soft springs (240 Hz, capped at a quarter of the sub-step rate: 180 Hz at 12 sub-steps of a 1/60 s step; heavily damped), so a load sags by about g/ω² per contact before holding: the top of a stack of ten 1 m boxes settles about 0.8 mm (stack_of_ten_boxes_is_stable).",
-    "Friction acts once at the patch centre with a torsional term (arm 2/3 of the patch's mean radius), so sliding boxes do not twist; friction does not depend on speed or area.",
+    "Friction acts once at the patch centre with a torsional term (arm 2/3 of the patch's mean radius) following the same stick-slip rule, so sliding boxes do not twist; kinetic friction does not depend on speed or area.",
     "Hulls take the mass and inertia of their bounding box; a body given a known mass (with_mass, e.g. a hollow crate) keeps its solid inertia scaled to that mass.",
     "Static triangles are one-sided: a body behind a triangle passes through it.",
     "Kinematic bodies (the walker) are infinitely heavy to what they push and are moved only by the program.",
@@ -261,6 +261,13 @@ references = [
 proves = [
     "contact_tests::box_slides_down_incline_mu_0_2",
     "contact_tests::box_rests_on_incline_mu_0_7",
+    "contact_tests::sliding_block_stops_by_kinetic_friction",
+    "contact_tests::block_rests_below_the_static_angle",
+    "contact_tests::block_released_above_the_static_angle_accelerates_at_kinetic_rate",
+    "contact_tests::pushed_block_keeps_sliding_on_a_gentle_slope",
+    "contact_tests::key_rides_paper_below_the_static_limit",
+    "contact_tests::key_slips_on_paper_above_the_static_limit",
+    "contact_tests::spinning_block_uses_kinetic_torsional_friction",
     "contact_tests::stack_of_ten_boxes_is_stable",
     "contact_tests::elastic_sphere_pair_swaps_velocity",
     "contact_tests::box_on_static_mesh_table_rests",
@@ -364,4 +371,54 @@ proves = [
     "mechanism_tests::wrong_key_by_one_step_does_not_open",
     "mechanism_tests::counterweighted_lever_balances",
     "mechanism_tests::escapement_ticks_with_a_seconds_pendulum"
+]
+
+[[capability]]
+name = "brittle fracture"
+description = "Glass, porcelain and stone shatter from Hertzian impact stress into convex Voronoi shards that become ordinary rigid bodies, conserving volume, mass, linear momentum and angular momentum; ductile metals and wood bounce intact."
+model = "Each impact computes the Hertzian combined modulus E*, peak contact pressure p₀ and ring tensile stress σ_r = ((1 − 2ν)/3)·p₀ from the contact impulse and closing speed, and compares it against the object's seeded Weibull draw around its Griffith–Irwin strength σ₀ = K_IC / (Y·√(π·a)). When σ_r > σ_f, the excess energy ratio (σ_r/σ_f)^5 selects the fragment count, seeds cluster near the strike point, and exact 3D half-space bisector clipping partitions the convex hull into recentered Shape::Hull fragments."
+assumptions = [
+    "Only bodies with Breakable enabled and a brittle catalog material (Strength::brittle == true) can shatter; ductile metals (brass, steel, copper) and fibrous woods never shatter.",
+    "Fragments are strictly convex polyhedra bounded by flat bisector planes; concave hollows (such as thin-walled glass stems) are approximated by their convex hull.",
+    "Impact stress uses Hertzian elastic contact theory on an effective curvature radius R; resting contacts below the restitution threshold fall back to quasi-static force J/dt so objects do not break while sitting still.",
+]
+valid_range = "Fixed steps around 1/60 s; convex boxes, spheres, capsules and hulls; fragment counts capped per break (default 18) for interactive frame budgets."
+references = [
+    { title = "Griffith, The phenomena of rupture and flow in solids (Phil. Trans. R. Soc. A, 1921)", url = "https://doi.org/10.1098/rsta.1921.0006" },
+    { title = "Lawn, Fracture of Brittle Solids (Cambridge University Press, 2nd ed., 1993)", url = "https://doi.org/10.1017/CBO9780511623127" },
+    { title = "Johnson, Contact Mechanics (Cambridge University Press, 1985), ch. 4", url = "https://doi.org/10.1017/CBO9781139171731" },
+]
+proves = [
+    "fracture_tests::fragments_conserve_volume",
+    "fracture_tests::fragments_conserve_momentum",
+    "fracture_tests::fracture_deterministic_for_seed",
+    "fracture_tests::brass_never_shatters",
+    "fracture_tests::wine_glass_breaks_from_table_height_on_stone"
+]
+
+[[capability]]
+name = "granular materials and deformable ground"
+description = "Sand, gravel, sugar and soil simulated as XPBD granular particles with Coulomb friction, moisture-scaled capillary cohesion, two-way rigid-body coupling and Beverloo orifice flow, paired with a volume-conserving height-field ground that holds footprints."
+model = "Grains are solved by position-based dynamics with an O(N) counting-sort spatial hash, Macklin (2014) static/kinetic Coulomb contact friction, pre-predict contact stabilization, Janssen silo wall overburden saturation, scale-invariant contact sleeping and moisture-scaled capillary distance constraints. Rigid bodies couple two-way with grains via BVH broadphase impulses. Deformable ground uses a 2D height field whose press() displaces soil into an annular rim while conserving volume to machine precision and relaxes slopes above the talus angle."
+assumptions = [
+    "Grains are modelled as spherical particles with angular interlocking captured via Froude-gated friction enhancement rather than polyhedral grain shapes.",
+    "Capillary cohesion scales linearly with moisture up to the pendular-bridge saturation peak (~25% moisture) and uses a single material moisture parameter per grain set.",
+    "Deformable ground is a single-valued height field (no overhangs) and relaxes locally toward the material's angle of repose.",
+]
+valid_range = "Fixed steps of 1/60 s with 4 substeps; grain counts up to 5,000+ at interactive rates; hourglass orifices with D > 3d."
+references = [
+    { title = "Macklin, Müller, Chentanez & Kim, Unified Particle Physics for Real-Time Applications (SIGGRAPH 2014)", url = "https://doi.org/10.1145/2601097.2601152" },
+    { title = "Beverloo, Leniger & van de Velde, The flow of granular solids through orifices (Chem. Eng. Sci., 1961)", url = "https://doi.org/10.1016/0009-2509(61)85030-6" },
+    { title = "Janssen, Versuche über Getreidedruck in Silozellen (Zeitschrift des Vereins Deutscher Ingenieure, 1895)", url = "https://en.wikipedia.org/wiki/Janssen_effect" },
+]
+proves = [
+    "granular_tests::poured_dry_sand_angle_of_repose",
+    "granular_tests::beverloo_flow_rate",
+    "granular_tests::flow_rate_independent_of_fill_height",
+    "granular_tests::granular_mass_conserved",
+    "granular_tests::ground_field_volume_conserved_by_footprint",
+    "granular_tests::granular_deterministic",
+    "granular_tests::damp_sand_holds_steeper_wall_than_dry_sand",
+    "granular_tests::dropped_ball_craters_pile_and_grains_push_ball",
+    "granular_tests::character_walking_leaves_volume_conserving_footprints"
 ]

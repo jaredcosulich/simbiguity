@@ -33,3 +33,20 @@ export function drawOrExplain(exec, commands, overlay) {
   if (message !== null) overlay.querySelector("p").textContent = message;
   return message === null;
 }
+
+/**
+ * Asynchronous counterpart to `drawOrExplain` that yields between offscreen
+ * render passes via `exec.executePaced` so software WebGL2 backends do not
+ * block the main thread during heavy multi-pass frames.
+ */
+export async function drawOrExplainPaced(exec, commands, overlay) {
+  let message = null;
+  try {
+    await exec.executePaced(commands);
+  } catch (e) {
+    message = unsupportedMessage(e);
+  }
+  overlay.hidden = message === null;
+  if (message !== null) overlay.querySelector("p").textContent = message;
+  return message === null;
+}

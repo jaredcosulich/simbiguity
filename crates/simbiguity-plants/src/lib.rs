@@ -1,0 +1,581 @@
+//! # simbiguity-plants
+//!
+//! Deterministic botanical growth and foliar optics: trees and shrubs that
+//! **grow** toward the light, compete for crown space, thicken by Leonardo's
+//! rule, arrange leaves at the golden angle, and change colour with the
+//! seasons from measured pigment absorption spectra.
+//!
+//! - **Space colonisation** ([`colonisation`]): Runions, Lane & Prusinkiewicz
+//!   (2007) buds competing for crown attraction points with directional
+//!   phototropism toward the supplied sun vector.
+//! - **Light competition** ([`light`]): Palubicki et al. (2009) shadow-voxel
+//!   grid so crowded trees shade each other's lower branches and grow taller
+//!   and narrower than open-field trees.
+//! - **Pipe model** ([`pipe_model`]): Leonardo da Vinci's rule
+//!   `r_parent^n = Σ r_child^n` (`n = 2` conserves cross-sectional area
+//!   exactly across every fork).
+//! - **Phyllotaxis** ([`phyllotaxis`]): golden-angle spiral leaf arrangement
+//!   `360° · (1 − 1/φ) ≈ 137.508°` along shoots.
+//! - **Leaf optics** ([`leaf_optics`]): simplified PROSPECT N-plate reflectance
+//!   and transmittance model (Jacquemoud & Baret 1990) driven by cited
+//!   chlorophyll *a*, chlorophyll *b*, β-carotene and anthocyanin spectra from
+//!   `simbiguity-colour`.
+//! - **Species** ([`species`]): oak, birch, maple, pine, apple and hedge
+//!   shrub parameter sets.
+//!
+//! Pure `#![no_std]` with `alloc`, zero external dependencies, deterministic
+//! across native and WebAssembly builds.
+#![cfg_attr(
+    not(test),
+    deny(
+        clippy::unwrap_used,
+        clippy::expect_used,
+        clippy::panic,
+        clippy::unreachable
+    )
+)]
+#![no_std]
+#![forbid(unsafe_code)]
+#![deny(missing_docs)]
+
+extern crate alloc;
+#[cfg(any(test, feature = "std"))]
+extern crate std;
+
+mod canopy;
+pub mod colonisation;
+pub mod error;
+pub mod grass;
+pub mod leaf_optics;
+pub mod light;
+pub mod oscillator;
+pub mod phyllotaxis;
+pub mod pipe_model;
+pub mod species;
+pub mod sway;
+mod types;
+
+pub use colonisation::{BranchSegment, Leaf, Plant, PlantInput, PlantSnapshot, PlantState};
+pub use error::PlantError;
+pub use grass::{GrassBlade, GrassConfig, GrassField, WindField};
+pub use leaf_optics::{
+    model_leaf_optics, seasonal_pigments, LeafOptics, LeafPigments, SeasonState,
+};
+pub use light::{NeighbourCanopy, ShadowGrid};
+pub use phyllotaxis::{
+    arrange_shoot_leaves, golden_angle_deg, golden_angle_rad, golden_ratio, LeafPlacement,
+};
+pub use pipe_model::{area_conservation_residual, compute_tree_radii, parent_radius};
+pub use species::{CrownEnvelope, Species, SpeciesKind};
+pub use sway::{
+    cantilever_first_mode_hz, euler_bernoulli_drag_deflection_m, BranchModes, BranchTransform,
+    ModalOscillator, WoodProperties, AIR_DENSITY_KG_M3, BRANCH_DRAG_COEFF, CANTILEVER_BETA1_L,
+    LEAF_DRAG_COEFF,
+};
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use alloc::vec;
+    use simbiguity_core::{Seconds, Simulation, Snapshot};
+    use simbiguity_math::Vec3;
+
+    /// Acceptance test (`pipe_model_area_conserved_at_forks`):
+    /// For `n = 2`, parent cross-sectional area equals the sum of child areas
+    /// at every fork (`|r_parent^2 - sum r_child^2| <= 1e-9`).
+    #[test]
+    fn pipe_model_area_conserved_at_forks() {
+        let r = parent_radius(&[0.03, 0.04], 2.0, 0.01);
+        assert!((r - 0.05).abs() <= 1e-12, "3-4-5 pipe fork got {r}");
+        assert!((area_conservation_residual(r, &[0.03, 0.04]) - 0.0).abs() <= 1e-9);
+        let radii = compute_tree_radii(&[None, Some(0), Some(0)], 2.0, 0.01);
+        assert_eq!(radii.len(), 3);
+        assert!((area_conservation_residual(radii[0], &radii[1..]) - 0.0).abs() <= 1e-9);
+
+        let mut oak = Plant::new(Species::oak(), 42).expect("valid oak");
+        oak.grow_years(25, Vec3::Y, &[]).expect("grow 25 years");
+        let residual = oak.max_pipe_area_residual();
+        assert!(
+            (residual - 0.0).abs() <= 1e-9,
+            "pipe area conservation residual {residual} exceeded 0 ± 1e-9"
+        );
+        assert!(oak.trunk_radius() > oak.species().tip_radius_m);
+        assert!(oak.crown_width() > 0.0);
+    }
+
+    /// Acceptance test (`phyllotaxis_golden_angle`):
+    /// Golden divergence angle matches `360° * (1 - 1/phi) = 137.508° ± 0.001°`
+    /// and successive leaves placed along a shoot advance by that exact azimuth.
+    #[test]
+    fn phyllotaxis_golden_angle() {
+        assert!((golden_ratio() - 1.618_033_988_749_895).abs() <= 1e-12);
+        let deg = golden_angle_deg();
+        let rad = golden_angle_rad();
+        assert!((rad.to_degrees() - 137.508).abs() <= 0.001);
+        assert!(
+            (deg - 137.508).abs() <= 0.001,
+            "golden angle got {deg}, expected 137.508 ± 0.001"
+        );
+        let leaves = arrange_shoot_leaves(
+            Vec3::ZERO,
+            Vec3::new(0.0, 1.0, 0.0),
+            0.01,
+            8,
+            0.0,
+            0.08,
+            0.9,
+        );
+        assert_eq!(leaves.len(), 8);
+        for w in leaves.windows(2) {
+            let d0 = Vec3::new(w[0].position.x, 0.0, w[0].position.z)
+                .normalize()
+                .expect("radial dir 0");
+            let d1 = Vec3::new(w[1].position.x, 0.0, w[1].position.z)
+                .normalize()
+                .expect("radial dir 1");
+            let step_deg = d0.dot(d1).clamp(-1.0, 1.0).acos().to_degrees();
+            assert!(
+                (step_deg - deg).abs() <= 0.001,
+                "successive leaf angle {step_deg} != {deg}"
+            );
+        }
+    }
+
+    /// Acceptance test (`shoots_lean_toward_light`):
+    /// Under one-sided illumination the mean branch direction tilts positively
+    /// toward the light relative to overhead illumination.
+    #[test]
+    fn shoots_lean_toward_light() {
+        let side_light = Vec3::new(0.85, 0.52, 0.0).normalize().expect("unit");
+        let mut tilted = Plant::new(Species::birch(), 17).expect("valid birch");
+        tilted
+            .grow_years(18, side_light, &[])
+            .expect("grow side-lit");
+
+        let mut overhead = Plant::new(Species::birch(), 17).expect("valid birch");
+        overhead
+            .grow_years(18, Vec3::Y, &[])
+            .expect("grow overhead");
+
+        let horiz_light = Vec3::new(1.0, 0.0, 0.0);
+        let side_dot = tilted.mean_branch_direction().dot(horiz_light);
+        let overhead_dot = overhead.mean_branch_direction().dot(horiz_light);
+        assert!(
+            side_dot > overhead_dot + 0.05,
+            "side-lit dot {side_dot} did not lean toward light vs overhead {overhead_dot}"
+        );
+    }
+
+    /// Acceptance test (`crowded_trees_grow_taller_and_narrower`):
+    /// The same oak seed surrounded by four neighbours develops a significantly
+    /// higher height-to-crown-width ratio than one grown alone in an open field.
+    #[test]
+    fn crowded_trees_grow_taller_and_narrower() {
+        let light = Vec3::new(0.25, 0.94, 0.22).normalize().expect("unit");
+        let mut open = Plant::new(Species::oak(), 42).expect("valid oak");
+        open.grow_years(40, light, &[]).expect("grow open");
+
+        let neighbours = [
+            NeighbourCanopy::new(Vec3::new(3.5, 0.0, 0.3), 12.0, 4.0),
+            NeighbourCanopy::new(Vec3::new(-3.5, 0.0, -0.4), 12.0, 4.0),
+            NeighbourCanopy::new(Vec3::new(0.3, 0.0, 3.5), 12.0, 4.0),
+            NeighbourCanopy::new(Vec3::new(-0.3, 0.0, -3.5), 12.0, 4.0),
+        ];
+        let mut crowded = Plant::new(Species::oak(), 42).expect("valid oak");
+        crowded
+            .grow_years(40, light, &neighbours)
+            .expect("grow crowded");
+
+        let ratio = crowded.aspect_ratio() / open.aspect_ratio();
+        assert!(
+            ratio > 1.0,
+            "crowded/open aspect ratio {ratio} must exceed 1.0 (crowded {}, open {})",
+            crowded.aspect_ratio(),
+            open.aspect_ratio()
+        );
+        assert!(crowded.height() > open.height());
+    }
+
+    /// Acceptance test (`summer_leaf_reflectance_peaks_in_green`):
+    /// Modelled summer leaf visible reflectance peaks within `550 nm ± 20 nm`.
+    #[test]
+    fn summer_leaf_reflectance_peaks_in_green() {
+        let oak = Species::oak();
+        let summer = seasonal_pigments(&oak, 185.0, 22.0).expect("summer pigments");
+        let optics = model_leaf_optics(&summer.pigments);
+        assert!(
+            (optics.peak_visible_nm - 550.0).abs() <= 20.0,
+            "summer visible peak {} nm outside 550 ± 20 nm",
+            optics.peak_visible_nm
+        );
+        assert!(
+            optics.reflectance_rgb[1] > optics.reflectance_rgb[0]
+                && optics.reflectance_rgb[1] > optics.reflectance_rgb[2],
+            "summer leaf reflectance {:?} should be green-dominant",
+            optics.reflectance_rgb
+        );
+    }
+
+    /// Acceptance test (`plant_growth_deterministic`):
+    /// Two plants with identical species, seed, light, and neighbours produce
+    /// bit-identical branches and leaves.
+    #[test]
+    fn plant_growth_deterministic() {
+        let light = Vec3::new(0.3, 0.9, 0.3).normalize().expect("unit");
+        let nb = [NeighbourCanopy::new(Vec3::new(3.0, 0.0, 0.0), 10.0, 3.5)];
+        let mut a = Plant::new(Species::maple(), 12345).expect("a");
+        let mut b = Plant::new(Species::maple(), 12345).expect("b");
+        a.grow_years(20, light, &nb).expect("grow a");
+        b.grow_years(20, light, &nb).expect("grow b");
+        assert_eq!(a.branches(), b.branches());
+        assert_eq!(a.leaves(), b.leaves());
+    }
+
+    /// Seasonal phenology shifts a birch from green in summer to golden-yellow
+    /// in October and bare in winter, and a cool-autumn maple to crimson red.
+    #[test]
+    fn seasonal_leaf_colour_progression_and_abscission() {
+        let birch = Species::birch();
+        let autumn_birch = seasonal_pigments(&birch, 288.0, 9.0).expect("autumn birch");
+        let birch_opt = model_leaf_optics(&autumn_birch.pigments);
+        assert!(
+            birch_opt.reflectance_rgb[0] > birch_opt.reflectance_rgb[2]
+                && birch_opt.reflectance_rgb[1] > birch_opt.reflectance_rgb[2],
+            "autumn birch should be warm golden yellow: {:?}",
+            birch_opt.reflectance_rgb
+        );
+
+        let winter_birch = seasonal_pigments(&birch, 350.0, 1.0).expect("winter birch");
+        assert!(winter_birch.leaf_fraction < 0.05);
+
+        let maple = Species::maple();
+        let autumn_maple = seasonal_pigments(&maple, 288.0, 6.0).expect("autumn maple");
+        assert!(autumn_maple.pigments.anthocyanin > 10.0);
+        let maple_opt = model_leaf_optics(&autumn_maple.pigments);
+        assert!(
+            maple_opt.reflectance_rgb[0] > maple_opt.reflectance_rgb[1] * 1.2,
+            "cool autumn maple should be crimson red: {:?}",
+            maple_opt.reflectance_rgb
+        );
+        assert!(maple_opt.transmission_diffuse > 0.25);
+
+        // Evergreen pine retains foliage in winter.
+        let pine = Species::pine();
+        let winter_pine = seasonal_pigments(&pine, 355.0, -4.0).expect("winter pine");
+        assert!(winter_pine.leaf_fraction > 0.8);
+
+        // Preset pigment profiles produce distinct green, yellow, and crimson optics.
+        let sb = model_leaf_optics(&LeafPigments::summer_broadleaf());
+        let ay = model_leaf_optics(&LeafPigments::autumn_yellow());
+        let ar = model_leaf_optics(&LeafPigments::autumn_red());
+        assert!(sb.reflectance_rgb[1] > sb.reflectance_rgb[0]);
+        assert!(ay.reflectance_rgb[0] > ay.reflectance_rgb[2]);
+        assert!(ar.reflectance_rgb[0] > ar.reflectance_rgb[1]);
+    }
+
+    /// `Simulation` and `Snapshot` traits drive deterministic stepping and exact restore.
+    #[test]
+    fn simulation_and_snapshot_round_trip() {
+        let mut plant = Plant::new(Species::apple(), 7).expect("apple");
+        plant.apply(PlantInput::SetLightDirection(Vec3::new(0.2, 0.95, 0.1)));
+        plant.apply(PlantInput::SetNeighbours(vec![]));
+        plant.apply(PlantInput::GrowYears(5));
+        assert_eq!(plant.state().age_years, 5);
+        assert!(plant.leaf_optics().peak_visible_nm > 400.0);
+        assert!(plant.season_state().leaf_fraction > 0.0);
+        assert!(plant.crown_width() >= 0.0);
+
+        let snap = plant.snapshot();
+        plant.step(Seconds(2.0));
+        assert_eq!(plant.age_years(), 7);
+        assert!(plant.height() > 0.5);
+
+        plant.restore(&snap);
+        assert_eq!(plant.age_years(), 5);
+        let snap2 = plant.snapshot();
+        assert_eq!(snap, snap2);
+    }
+
+    /// Invalid parameters, light vectors, days of year, and temperatures return `PlantError`.
+    #[test]
+    fn plant_validation_rejects_invalid_inputs() {
+        let mut bad = Species::oak();
+        bad.pipe_exponent = 0.5;
+        assert!(Plant::new(bad, 1).is_err());
+
+        let mut ok = Plant::new(Species::hedge(), 1).expect("hedge");
+        assert_eq!(
+            ok.grow_year(Vec3::ZERO, &[]),
+            Err(PlantError::InvalidLightDirection)
+        );
+        assert!(ok.set_season(0.0, 15.0).is_err());
+        assert!(ok.set_season(400.0, 15.0).is_err());
+        assert!(ok.set_season(180.0, f64::NAN).is_err());
+        assert_eq!(SpeciesKind::ALL.len(), 6);
+        assert_eq!(SpeciesKind::from_slug("oak"), Some(SpeciesKind::Oak));
+        assert_eq!(SpeciesKind::from_slug("unknown"), None);
+        for kind in SpeciesKind::ALL {
+            assert!(kind.species().validate().is_ok());
+        }
+    }
+
+    /// Shadow grid exposure drops underneath deposited canopies and recovers in open sky.
+    #[test]
+    fn shadow_grid_shades_below_canopy() {
+        let mut grid = ShadowGrid::new(Vec3::new(-6.0, 0.0, -6.0), 1.0, 12, 12, 12);
+        let open_exp = grid.exposure_at(Vec3::new(0.0, 2.0, 0.0));
+        assert!((open_exp - 1.0).abs() <= 1e-12);
+        grid.deposit_point(Vec3::new(1.0, 5.0, 0.0), 0.5, Vec3::Y);
+        let nb = NeighbourCanopy::new(Vec3::new(0.0, 0.0, 0.0), 8.0, 3.0);
+        grid.deposit_neighbour(&nb, Vec3::Y);
+        let shaded_exp = grid.exposure_at(Vec3::new(0.0, 2.0, 0.0));
+        assert!(
+            shaded_exp < open_exp,
+            "shaded {shaded_exp} should be less than open {open_exp}"
+        );
+        let grad = grid.light_gradient_at(Vec3::new(0.0, 2.0, 0.0));
+        assert!(grad.is_finite());
+    }
+
+    /// Acceptance test (`cantilever_first_mode_frequency`):
+    /// Circular oak rod (`L = 2 m`, `r = 2 cm`, `E = 12 GPa`, `ρ = 700 kg/m³`)
+    /// has first cantilever natural frequency `5.79 Hz ± 1%`.
+    #[test]
+    fn cantilever_first_mode_frequency() {
+        let f = cantilever_first_mode_hz(2.0, 0.02, 12.0e9, 700.0);
+        let rel_err = (f - 5.79).abs() / 5.79;
+        assert!(
+            rel_err <= 0.01,
+            "cantilever f1 = {f:.4} Hz outside 5.79 Hz ± 1% (rel_err = {rel_err:.4})"
+        );
+        // Same value through BranchModes::from_segments for a bare 2 m rod.
+        let rod = BranchSegment {
+            id: 0,
+            start: Vec3::ZERO,
+            end: Vec3::new(0.0, 2.0, 0.0),
+            radius_start: 0.02,
+            radius: 0.02,
+            order: 0,
+            parent: None,
+            age_grown: 1,
+            exposure: 1.0,
+        };
+        let wood = WoodProperties::new(12.0e9, 700.0, 0.0).expect("oak wood");
+        let modes = BranchModes::from_segments(&[rod], &[], wood).expect("modes");
+        assert!((modes.trunk_frequency_hz() - f).abs() <= 1e-12);
+        assert_eq!(cantilever_first_mode_hz(0.0, 0.02, 12.0e9, 700.0), 0.0);
+    }
+
+    /// Acceptance test (`exact_oscillator_update_conserves_energy_undamped`):
+    /// Undamped `ModalOscillator` stepped 10 000 times conserves mechanical
+    /// energy with relative drift `<= 1e-12`.
+    #[test]
+    fn exact_oscillator_update_conserves_energy_undamped() {
+        let mut osc = ModalOscillator::new(5.79, 0.0);
+        osc.x = 0.05;
+        osc.v = 0.35;
+        let e0 = osc.energy();
+        assert!(e0 > 0.0);
+        for _ in 0..10_000 {
+            osc.step(1.0 / 60.0, 0.0);
+        }
+        let e1 = osc.energy();
+        let rel_drift = (e1 - e0).abs() / e0;
+        assert!(
+            rel_drift <= 1e-12,
+            "undamped oscillator energy drift {rel_drift:.3e} exceeded 1e-12 (e0={e0}, e1={e1})"
+        );
+    }
+
+    /// Acceptance test (`static_deflection_matches_drag_load`):
+    /// Under steady cross-flow wind, a damped bare circular cantilever settles
+    /// within `<= 2%` of the analytical Euler–Bernoulli static tip deflection.
+    #[test]
+    fn static_deflection_matches_drag_load() {
+        let length = 2.0;
+        let radius = 0.02;
+        let youngs = 12.0e9;
+        let wind_speed = 10.0;
+        let rod = BranchSegment {
+            id: 0,
+            start: Vec3::ZERO,
+            end: Vec3::new(0.0, length, 0.0),
+            radius_start: radius,
+            radius,
+            order: 0,
+            parent: None,
+            age_grown: 1,
+            exposure: 1.0,
+        };
+        let wood = WoodProperties::new(youngs, 700.0, 0.45).expect("wood");
+        let mut modes = BranchModes::from_segments(&[rod], &[], wood).expect("modes");
+        for _ in 0..400 {
+            modes.step(0.02, |_| Vec3::new(wind_speed, 0.0, 0.0));
+        }
+        let simulated = modes.tip_deflection(0).x;
+        let analytical = euler_bernoulli_drag_deflection_m(length, radius, youngs, wind_speed);
+        let rel_err = (simulated - analytical).abs() / analytical;
+        assert!(
+            rel_err <= 0.02,
+            "static deflection {simulated:.6} m differed from Euler-Bernoulli {analytical:.6} m by {:.2}% (> 2%)",
+            rel_err * 100.0
+        );
+    }
+
+    /// Acceptance test (`gust_travels_at_wind_speed`):
+    /// Travelling gust waves in `GrassField` propagate across the meadow at
+    /// `5.0 m/s ± 5%` when driven by a `5.0 m/s` `WindField`.
+    #[test]
+    fn gust_travels_at_wind_speed() {
+        let wind_speed = 5.0;
+        let mut wind = WindField::new(42);
+        wind.set_wind(simbiguity_math::Vec2::new(wind_speed, 0.0), 0.0);
+        wind.set_turbulence(0.6, 12.0);
+
+        let cfg = GrassConfig {
+            cols: 64,
+            rows: 4,
+            origin_xz: simbiguity_math::Vec2::new(-16.0, -2.0),
+            span_xz: simbiguity_math::Vec2::new(32.0, 4.0),
+            blade_frequency_hz: 2.5,
+            damping_ratio: 0.35,
+            drag_sensitivity: 0.015,
+        };
+        let mut field = GrassField::new(cfg).expect("grass field");
+
+        let dt = 0.01;
+        // Warm up past initial start-up transient.
+        for _ in 0..200 {
+            wind.step(dt);
+            field.step(dt, &wind);
+        }
+
+        let c_up = 16usize;
+        let c_down = 24usize;
+        let dx = field.tile_center(c_down, 2).x - field.tile_center(c_up, 2).x;
+        assert!((dx - 4.0).abs() <= 1e-9);
+
+        let n = 500usize;
+        let mut up = alloc::vec::Vec::with_capacity(n);
+        let mut down = alloc::vec::Vec::with_capacity(n);
+        for _ in 0..n {
+            wind.step(dt);
+            field.step(dt, &wind);
+            up.push(field.bend_at_tile(c_up, 2).x);
+            down.push(field.bend_at_tile(c_down, 2).x);
+        }
+
+        let mean_up = up.iter().sum::<f64>() / n as f64;
+        let mean_down = down.iter().sum::<f64>() / n as f64;
+        let mut best_lag = 1usize;
+        let mut best_corr = f64::NEG_INFINITY;
+        for lag in 10..=150 {
+            let count = n - lag;
+            let mut sum = 0.0;
+            for t in 0..count {
+                sum += (up[t] - mean_up) * (down[t + lag] - mean_down);
+            }
+            let corr = sum / count as f64;
+            if corr > best_corr {
+                best_corr = corr;
+                best_lag = lag;
+            }
+        }
+        let measured_speed = dx / (best_lag as f64 * dt);
+        let rel_err = (measured_speed - wind_speed).abs() / wind_speed;
+        assert!(
+            rel_err <= 0.05,
+            "measured gust wave speed {measured_speed:.3} m/s outside 5.0 m/s ± 5% (lag={best_lag}, rel_err={rel_err:.4})"
+        );
+    }
+
+    /// Exercises `WoodProperties` catalog loading/validation, all `ModalOscillator`
+    /// damping regimes, hierarchical `BranchModes` frequency/storm scaling, and
+    /// `WindField` / `GrassField` edge cases.
+    #[test]
+    fn sway_and_grass_unit_invariants() {
+        let oak = WoodProperties::from_catalog("oak").expect("oak catalog");
+        let pine = WoodProperties::from_catalog("pine").expect("pine catalog");
+        assert!(oak.youngs_modulus_pa > pine.youngs_modulus_pa);
+        assert!(WoodProperties::from_catalog("nonexistent").is_err());
+        assert!(WoodProperties::new(-1.0, 700.0, 0.1).is_err());
+        assert!(WoodProperties::new(1e10, 0.0, 0.1).is_err());
+        assert!(WoodProperties::new(1e10, 700.0, -0.1).is_err());
+        for kind in SpeciesKind::ALL {
+            assert!(WoodProperties::for_species(kind).youngs_modulus_pa > 0.0);
+        }
+
+        // Underdamped, critically damped, and overdamped oscillators converge to equilibrium.
+        let mut custom_osc = ModalOscillator::from_omega(core::f64::consts::TAU * 2.0, 0.3);
+        custom_osc.step(0.05, custom_osc.omega * custom_osc.omega * 0.25);
+        assert!(custom_osc.x > 0.0);
+        for z in [0.25, 1.0, 1.6] {
+            let mut osc = ModalOscillator::new(3.0, z);
+            let accel = osc.omega * osc.omega * 0.5;
+            for _ in 0..200 {
+                osc.step(0.05, accel);
+            }
+            assert!((osc.x - 0.5).abs() < 1e-3, "z={z} settled at {}", osc.x);
+            osc.reset();
+            assert_eq!(osc.x, 0.0);
+            assert_eq!(osc.v, 0.0);
+        }
+
+        // Mature oak vs juvenile sapling in storm wind + still-air rest guarantee.
+        let mut oak_tree = Plant::new(Species::oak(), 42).expect("oak");
+        oak_tree.grow_years(40, Vec3::Y, &[]).expect("grow oak");
+        let mut oak_modes =
+            BranchModes::from_plant(&oak_tree, WoodProperties::for_species(SpeciesKind::Oak))
+                .expect("oak modes");
+        assert!(oak_modes.frequency_hz(0) > 0.0);
+        assert!(oak_modes.twig_frequency_hz() > oak_modes.trunk_frequency_hz());
+        assert_eq!(oak_modes.max_bend_deg(), 0.0);
+        assert_eq!(oak_modes.trunk_bend_deg(), 0.0);
+
+        // Still air produces strictly zero wind, zero bend, and exact 128 RGBA8 packing.
+        let mut wf = WindField::new(9);
+        assert_eq!(wf.wind_at(Vec3::new(3.0, 2.0, -1.0)), Vec3::ZERO);
+        assert_eq!(wf.gust_envelope_at(Vec3::ZERO), 0.0);
+        let mut gf = GrassField::new(GrassConfig::default()).expect("gf");
+        gf.step(0.05, &wf);
+        assert_eq!(gf.mean_bend(), 0.0);
+        let mut packed = alloc::vec::Vec::new();
+        gf.pack_bend_rgba8(&mut packed);
+        assert!(packed
+            .iter()
+            .all(|&w| (w & 0xff) == 128 && ((w >> 8) & 0xff) == 128));
+
+        // Invalid GrassConfig parameters are rejected.
+        let bad_cfg = GrassConfig {
+            cols: 1,
+            ..GrassConfig::default()
+        };
+        assert!(GrassField::new(bad_cfg).is_err());
+
+        // Blade placement respects trunk exclusions and is deterministic.
+        let excl = [(simbiguity_math::Vec2::ZERO, 1.5)];
+        let blades = gf.generate_blades(2, 42, [0.2, 0.5, 0.1], &excl);
+        assert!(!blades.is_empty());
+        assert!(blades
+            .iter()
+            .all(|b| b.position.x * b.position.x + b.position.z * b.position.z >= 1.5 * 1.5));
+
+        // Wind bends branches and grass tiles and resets cleanly.
+        wf.set_wind(simbiguity_math::Vec2::new(15.0, 0.0), 3.0);
+        assert_eq!(wf.mean_wind(), simbiguity_math::Vec2::new(15.0, 0.0));
+        gf.step_with(0.1, |_| Vec3::new(12.0, 0.0, 0.0));
+        assert!(gf.sample_bend(0.0, 0.0).x > 0.0);
+        for _ in 0..30 {
+            wf.step(0.05);
+            oak_modes.step(0.05, |p| wf.wind_at(p));
+        }
+        assert!(oak_modes.max_bend_deg() > 0.1);
+        assert!(oak_modes.elapsed_s() > 1.0);
+        if let Some(leaf) = oak_tree.leaves().first() {
+            let (p, _) = oak_modes.deformed_leaf_transform(leaf, 1.5);
+            assert!(p.is_finite());
+        }
+        oak_modes.reset();
+        assert_eq!(oak_modes.max_bend_deg(), 0.0);
+    }
+}

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // codeyam-generated — DO NOT EDIT.
-// codeyam-editor: 0.1.7  protocol: 1  build: d961b14a21549c26f2b199c7fefc6ad6864d384d  source-sha256: 571a1949927453ff5d9dde4b66a1bec79cf5908d10a6521fb68fb2abb1f1b42d
+// codeyam-editor: 0.1.26  protocol: 1  build: ef677820d55f4cf3073991070f15cb5a76ba34dc  source-sha256: 571a1949927453ff5d9dde4b66a1bec79cf5908d10a6521fb68fb2abb1f1b42d
 
 // Render environment (colorScheme, deviceScaleFactor, userAgent, locale,
 // timezoneId, reduceMotion, forcedColors) is read from config when present

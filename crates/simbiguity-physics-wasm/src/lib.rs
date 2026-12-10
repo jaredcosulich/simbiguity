@@ -27,10 +27,13 @@ use simbiguity_physics::{
 };
 use simbiguity_physics_view::PhysicsView;
 use simbiguity_render::{encode_frame, FrameBuf};
+pub mod breakage;
 pub mod cloth;
+pub mod granular;
 pub mod hands;
 pub mod mechanisms;
 pub mod smooth;
+pub mod softbody;
 /// Status codes and the last-error message shared by every export.
 pub mod status;
 use status::{fail, ERR_HANDLE, ERR_INDEX, OK};
@@ -514,6 +517,92 @@ pub extern "C" fn physics_mesh_indices_len(h: u32, i: u32) -> i32 {
         }
     });
     len
+}
+
+/// Address of mesh `i`'s interleaved UV + tangent surface floats.
+#[no_mangle]
+pub extern "C" fn physics_mesh_surface_ptr(h: u32, i: u32) -> *const f32 {
+    let mut ptr = core::ptr::null();
+    with_session(h, |s| {
+        if let Some(m) = s.view.scene.meshes.get(i as usize) {
+            ptr = m.surface.as_ptr();
+            OK
+        } else {
+            -1
+        }
+    });
+    ptr
+}
+
+/// Number of `f32` values in mesh `i`'s surface buffer, or 0 if none/invalid.
+#[no_mangle]
+pub extern "C" fn physics_mesh_surface_len(h: u32, i: u32) -> i32 {
+    let mut len = 0;
+    with_session(h, |s| {
+        if let Some(m) = s.view.scene.meshes.get(i as usize) {
+            len = m.surface.len() as i32;
+            OK
+        } else {
+            -1
+        }
+    });
+    len
+}
+
+/// Number of procedural textures registered on the session's scene.
+#[no_mangle]
+pub extern "C" fn physics_texture_count(h: u32) -> i32 {
+    with_session(h, |s| s.view.scene.textures.len() as i32)
+}
+
+/// Width of texture `i` in texels.
+#[no_mangle]
+pub extern "C" fn physics_texture_width(h: u32, i: u32) -> i32 {
+    with_session(h, |s| match s.view.scene.textures.get(i as usize) {
+        Some(t) => t.width as i32,
+        None => -1,
+    })
+}
+
+/// Height of texture `i` in texels.
+#[no_mangle]
+pub extern "C" fn physics_texture_height(h: u32, i: u32) -> i32 {
+    with_session(h, |s| match s.view.scene.textures.get(i as usize) {
+        Some(t) => t.height as i32,
+        None => -1,
+    })
+}
+
+/// `1` if texture `i` is sRGB colour, `0` for linear data.
+#[no_mangle]
+pub extern "C" fn physics_texture_srgb(h: u32, i: u32) -> i32 {
+    with_session(h, |s| match s.view.scene.textures.get(i as usize) {
+        Some(t) => i32::from(t.srgb),
+        None => -1,
+    })
+}
+
+/// Address of texture `i`'s RGBA8 pixel bytes.
+#[no_mangle]
+pub extern "C" fn physics_texture_pixels_ptr(h: u32, i: u32) -> *const u8 {
+    let mut ptr = core::ptr::null();
+    with_session(h, |s| match s.view.scene.textures.get(i as usize) {
+        Some(t) => {
+            ptr = t.pixels.as_ptr();
+            OK
+        }
+        None => -1,
+    });
+    ptr
+}
+
+/// Byte length of texture `i`'s pixel buffer.
+#[no_mangle]
+pub extern "C" fn physics_texture_pixels_len(h: u32, i: u32) -> i32 {
+    with_session(h, |s| match s.view.scene.textures.get(i as usize) {
+        Some(t) => t.pixels.len() as i32,
+        None => -1,
+    })
 }
 
 /// Points the orbit camera: `yaw_deg` around and `pitch_deg` up/down (in
@@ -1340,6 +1429,54 @@ mod tests {
             verlet_drift,
             euler_drift
         );
+    }
+
+    /// Exercises the mesh-surface and procedural-texture bridge exports on a
+    /// valid encoded session, out-of-bounds indices, and an invalid handle.
+    #[test]
+    fn mesh_surface_and_texture_exports_cover_valid_and_invalid_queries() {
+        let h = physics_new_pendulum();
+        assert_ne!(h, 0);
+        assert!(physics_encode(h, 320, 200) > 0);
+
+        let mc = physics_mesh_count(h);
+        assert!(mc > 0);
+        assert!(!physics_mesh_surface_ptr(h, 0).is_null());
+        assert!(physics_mesh_surface_len(h, 0) >= 0);
+        assert!(physics_mesh_surface_ptr(h, mc as u32 + 5).is_null());
+        assert_eq!(physics_mesh_surface_len(h, mc as u32 + 5), 0);
+
+        let tc = physics_texture_count(h);
+        assert!(tc > 0);
+        for i in 0..(tc as u32) {
+            let w = physics_texture_width(h, i);
+            let ht = physics_texture_height(h, i);
+            let srgb = physics_texture_srgb(h, i);
+            let ptr = physics_texture_pixels_ptr(h, i);
+            let len = physics_texture_pixels_len(h, i);
+            assert!(w > 0 && ht > 0);
+            assert!(srgb == 0 || srgb == 1);
+            assert!(!ptr.is_null());
+            assert_eq!(len, w * ht * 4);
+        }
+
+        let oob = tc as u32 + 5;
+        assert_eq!(physics_texture_width(h, oob), -1);
+        assert_eq!(physics_texture_height(h, oob), -1);
+        assert_eq!(physics_texture_srgb(h, oob), -1);
+        assert!(physics_texture_pixels_ptr(h, oob).is_null());
+        assert_eq!(physics_texture_pixels_len(h, oob), -1);
+
+        assert!(physics_mesh_surface_ptr(0, 0).is_null());
+        assert_eq!(physics_mesh_surface_len(0, 0), 0);
+        assert_eq!(physics_texture_count(0), ERR_HANDLE);
+        assert_eq!(physics_texture_width(0, 0), ERR_HANDLE);
+        assert_eq!(physics_texture_height(0, 0), ERR_HANDLE);
+        assert_eq!(physics_texture_srgb(0, 0), ERR_HANDLE);
+        assert!(physics_texture_pixels_ptr(0, 0).is_null());
+        assert_eq!(physics_texture_pixels_len(0, 0), ERR_HANDLE);
+
+        assert_eq!(physics_free(h), OK);
     }
 }
 

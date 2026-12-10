@@ -1,0 +1,157 @@
+{
+  "timestamp": "2026-12-07T20:45:39Z",
+  "title": "Engine status captures that show an error page are caught",
+  "feature": "Engine status captures that show an error page are caught",
+  "type": "fix",
+  "userRequest": "## Root cause\n\nThe status page fetches `site/bench.json`; scenarios whose mock for that request had no body rendered the JSON parse error page, and the scenarios were accepted as captured because nothing in the page or its tests treats a failed bench fetch as a broken render.\n\n## Evidence\n\n- fnd-7663980d13c5 (wrong-result).\n- Status page bench section: `site/status/bench-section.js` consumes the bench JSON; its data source is produced at `scripts/check-budgets.sh:37`.\n\n## Smallest fix\n\nMake `site/status/bench-section.js` degrade to an inline 'benchmarks unavailable' note when the fetch or parse fails (with a test), and give every engine-status scenario's bench mock a real body under `.codeyam/`.\n\n## Cost of leaving it\n\nScreenshots meant to show the status page can show an error page and still count as evidence.",
+  "description": "Extracted `loadBench` out of `site/status/status.js`'s report try/catch into `site/status/bench-section.js` so fetch, HTTP status, JSON parse, or payload-shape errors resolve to `null` rather than triggering the full-page `renderLoadError` screen. Updated `renderBench` to compose `el`, `renderSectionIntro`, `renderBenchRow`, and `renderBenchTable`, degrading non-array values to an inline `Benchmarks unavailable.` note with `.empty` styling. Populated `GET /status/bench.json` mocks across all six engine-status scenarios with realistic 3-entry payloads matching `site/bench.json`, and added 9 unit tests in `site/status/bench-section.test.js`. Scope verdict: no project deliverables were owned by or deferred from this cycle; all plan items were delivered (bench-section degradation + unit tests and 6 scenario bench mocks); full audit/reconcile/recapture remain deferred to session-finalize under Fast Commit, and `prove-red` recorded no verdict on the 4 node tests because `.codeyam/editor.json` has no `targetedCommand` for the `node` runner.",
+  "modifiedFiles": [
+    {
+      "path": ".agents/hooks.json",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit-speed/speed-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit/finalize-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-chat/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-plan/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-prototype/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/engine-status-captures-that-show-an-error-page-are-caught.md\t.codeyam/plans/completed/engine-status-captures-that-show-an-error-page-are-caught.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/engine-status-all-green.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/engine-status-filtered-tests.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/engine-status-model-cards.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/engine-status-no-matching-tests.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/engine-status-one-failing.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/engine-status-untested-capability.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/bench.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/status/bench-section.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/status/status.js",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/red-proofs/engine-status-captures-that-show-an-error-page-are-caught.json",
+      "status": "added"
+    },
+    {
+      "path": "site/status/bench-section.test.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 5,
+    "dependencyGraph": 7
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Engine Status - All Green",
+      "screenshotPath": "engine-status-all-green--desktop.png"
+    },
+    {
+      "name": "Engine Status - Filtered Tests",
+      "screenshotPath": "engine-status-filtered-tests--desktop.png"
+    },
+    {
+      "name": "Engine Status - Model Cards",
+      "screenshotPath": "engine-status-model-cards--desktop.png"
+    },
+    {
+      "name": "Engine Status - No Matching Tests",
+      "screenshotPath": "engine-status-no-matching-tests--desktop.png"
+    },
+    {
+      "name": "Engine Status - One Failing",
+      "screenshotPath": "engine-status-one-failing--desktop.png"
+    },
+    {
+      "name": "Engine Status - Report Missing",
+      "screenshotPath": "engine-status-report-missing--desktop.png"
+    },
+    {
+      "name": "Engine Status - Untested Capability",
+      "screenshotPath": "engine-status-untested-capability--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 1061,
+    "passed": 1053,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 21,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 1060,
+        "passed": 1053
+      }
+    ]
+  }
+}

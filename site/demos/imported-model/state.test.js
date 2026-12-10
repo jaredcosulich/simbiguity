@@ -28,9 +28,10 @@ describe("hashFromState", () => {
     assert.equal(hashFromState({ model: "chair" }), "");
   });
 
-  // Any other model round-trips through the hash.
+  // Any other model round-trips through the hash, including the UV-less triplanar crate.
   it("round-trips the other models", () => {
-    for (const model of ["skinned", "corrupt"]) {
+    assert.ok(MODELS.includes("triplanar"));
+    for (const model of ["triplanar", "skinned", "corrupt"]) {
       assert.deepEqual(stateFromHash(hashFromState({ model })), { model });
     }
   });

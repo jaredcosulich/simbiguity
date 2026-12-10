@@ -19,15 +19,36 @@ use simbiguity_math::{Mat4, Vec3};
 
 use crate::brdf::exposure;
 use crate::camera::Camera;
-use crate::commands::{Blend, Command, CommandBuffer, Program, Uniform};
-use crate::media::Froxels;
-use crate::pipeline::{HdrPipeline, Tone};
+use crate::commands::{
+    Blend, Command, CommandBuffer, Cull, Program, Uniform, INSTANCE_TRANSFORM_STRIDE,
+};
+use crate::cull::Frustum;
+use crate::media::{Froxels, ATMOS_UNIFORM_COUNT};
+use crate::pick::Aabb;
+use crate::pipeline::{HdrPipeline, Tone, DEPTH_ATTACHMENT, SCENE_TARGET};
 use crate::portals::Visibility;
-use crate::scene::{MeshId, Node, NodeId, Scene, Shading, MAX_LIGHTS};
+use crate::scene::{Material, MeshId, Node, NodeId, Scene, Shading, MAX_LIGHTS, NO_TEXTURE};
 use crate::shadow_pass::Shadows;
 use crate::taa::TaaHistory;
+use crate::tonemap::{
+    generate_grading_lut, grain_strength, optical_vignette_k, GradingPreset, GRADING_LUT_SIZE,
+};
 
-mod gi;
+pub(crate) mod gi;
+
+/// Per-frame culling and LOD counts recorded by [`encode_frame`] across all
+/// [`crate::InstanceSet`]s in the scene.
+#[derive(Default, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct InstanceStats {
+    /// Instances drawn with their full-detail mesh (LOD 0).
+    pub lod0: u32,
+    /// Instances drawn with a coarser [`crate::LodLevel`] mesh.
+    pub lod_coarse: u32,
+    /// Instances drawn as octahedral billboard [`crate::Impostor`]s.
+    pub impostors: u32,
+    /// Instances skipped by frustum culling.
+    pub culled: u32,
+}
 
 /// Writes one frame of `scene` seen through `camera` at `width × height`
 /// pixels into `out` (which is cleared first).
@@ -36,12 +57,20 @@ mod gi;
 pub struct FrameBuf {
     /// Opaque nodes.
     pub opaque: Vec<usize>,
+    /// Physically transmissive nodes (refraction + Beer–Lambert pass).
+    pub transmissive: Vec<usize>,
     /// Translucent nodes.
     pub glass: Vec<usize>,
     /// Glow nodes.
     pub glows: Vec<usize>,
     /// Particle offsets.
     pub offsets: Vec<[f32; 3]>,
+    /// Reusable per-LOD transform buckets for [`crate::InstanceSet`] encoding.
+    pub inst_buckets: Vec<Vec<[f32; INSTANCE_TRANSFORM_STRIDE]>>,
+    /// Reusable impostor transform bucket for [`crate::InstanceSet`] encoding.
+    pub impostor_instances: Vec<[f32; INSTANCE_TRANSFORM_STRIDE]>,
+    /// Culling and LOD counts from the last encoded frame.
+    pub last_instance_stats: InstanceStats,
     /// Temporal anti-aliasing history: the jitter frame and last frame's
     /// camera. Kept across frames (not touched by [`FrameBuf::clear`]),
     /// which is why a view that wants TAA must reuse one `FrameBuf`.
@@ -49,6 +78,22 @@ pub struct FrameBuf {
     /// The [`crate::Probes::version`] last sent to the GPU, so the atlas
     /// crosses only when the probes change. Kept across frames.
     pub probes_sent: Option<u64>,
+    /// The [`crate::Clipmap::version`] last sent to the GPU, so the toroidal
+    /// height atlas crosses only when a clipmap ring shifts. Kept across frames.
+    pub terrain_sent: Option<u64>,
+    /// The [`crate::SkyIbl::version`] last sent to the GPU. Kept across frames.
+    pub sky_ibl_sent: Option<u64>,
+    /// `(ies_version, ies_len)` of the lighting LUT (LTC + IES) last sent to the GPU.
+    pub light_lut_sent: Option<(u64, usize)>,
+    /// Lazily generated LTC lookup tables reused across frames.
+    pub ltc_tables: Option<crate::ltc::LtcTables>,
+    /// Previous frame's unjittered camera-relative world → clip matrix, used
+    /// for motion-blur velocity reprojection even when TAA is disabled. Kept
+    /// across frames.
+    pub prev_view_proj: Option<Mat4>,
+    /// The [`GradingPreset`] 32³ 3D LUT last uploaded to the GPU, so the LUT
+    /// crosses only when the grading preset changes. Kept across frames.
+    pub grading_sent: Option<GradingPreset>,
 }
 
 impl FrameBuf {
@@ -59,6 +104,7 @@ impl FrameBuf {
     /// Clears the buffer.
     pub fn clear(&mut self) {
         self.opaque.clear();
+        self.transmissive.clear();
         self.glass.clear();
         self.glows.clear();
         self.offsets.clear();
@@ -66,6 +112,7 @@ impl FrameBuf {
     /// Total capacity.
     pub fn capacity(&self) -> usize {
         self.opaque.capacity()
+            + self.transmissive.capacity()
             + self.glass.capacity()
             + self.glows.capacity()
             + self.offsets.capacity()
@@ -111,15 +158,26 @@ fn encode(
 ) {
     out.clear();
     let (w, h) = (width.max(1), height.max(1));
+    let pipeline = HdrPipeline::with_render_scale(w, h, scene.render_scale);
+    let (rw, rh) = (pipeline.width, pipeline.height);
+    let origin = scene.floating_origin;
     let camera_vp = camera.view_projection(f64::from(w) / f64::from(h));
+    let rel_camera_vp = if origin == Vec3::ZERO {
+        camera_vp
+    } else {
+        camera_vp * Mat4::translation(origin)
+    };
+    let prev_rel_vp = buf.prev_view_proj;
+    buf.prev_view_proj = Some(rel_camera_vp);
     let taa = if scene.post.taa {
-        Some(buf.taa.begin(&camera_vp, w, h))
+        Some(buf.taa.begin_scaled(&rel_camera_vp, rw, rh, w, h))
     } else {
         buf.taa.reset();
         None
     };
-    let view_proj = mat(taa.as_ref().map_or(&camera_vp, |t| &t.view_proj));
+    let view_proj = mat(taa.as_ref().map_or(&rel_camera_vp, |t| &t.view_proj));
     let eye = camera.eye();
+    let rel_eye = eye - origin;
     // Deforming meshes go first, so every pass below (shadows included)
     // draws this frame's shape.
     for id in &scene.dynamic_meshes {
@@ -128,10 +186,22 @@ fn encode(
         }
     }
     gi::upload_probes(scene, &mut buf.probes_sent, out);
+    gi::upload_sky_ibl(scene, &mut buf.sky_ibl_sent, out);
+    let has_light_lut = gi::upload_light_lut(scene, buf, out);
     // Shadow maps are drawn from every opaque node, before culling: a box
     // out of view can still throw its shadow into view.
     draw_order(scene, eye, buf);
-    let shadows = Shadows::plan(scene, &buf.opaque);
+    let shadows = if scene.shadows.len() > crate::MAX_SHADOWS || visible.is_some() {
+        Shadows::plan_ranked(
+            scene,
+            &buf.opaque,
+            eye,
+            visible.map(|v| v.lights.as_slice()),
+            &crate::shadow_pass::ShadowBudget::default(),
+        )
+    } else {
+        Shadows::plan(scene, &buf.opaque)
+    };
     shadows.encode(scene, &buf.opaque, out);
     if let Some(v) = visible {
         draw_order_kept(scene, eye, Some(v.nodes.as_slice()), buf);
@@ -141,38 +211,116 @@ fn encode(
         program: None,
         view_proj,
         scene,
-        eye,
+        eye: rel_eye,
+        origin,
         lights: visible.map(|v| v.lights.as_slice()),
         lod_scale: f64::from(h) / simbiguity_math::float::tan(camera.fov_y() * 0.5),
         shadows: &shadows,
         gi: false,
+        sss: false,
+        has_snow: false,
+        has_light_lut,
+        has_triplanar: false,
     };
-    let has_particles = scene.instances.iter().any(|i| !i.offsets.is_empty());
+    let is_opaque_inst = |i: &crate::scene::Instances| {
+        !i.offsets.is_empty()
+            && i.material.emissive <= 0.0
+            && matches!(i.material.shading, Shading::Lit | Shading::Pbr)
+    };
+    let has_particles = scene
+        .instances
+        .iter()
+        .any(|i| !i.offsets.is_empty() && !is_opaque_inst(i));
     let glows = !buf.glows.is_empty() || has_particles;
-    // Light in the air needs real units, so only the physical camera
-    // draws a medium; clear air draws nothing extra.
-    let air = scene.post.tone == Tone::Filmic && scene.medium.is_active();
+    let has_transmission = !buf.transmissive.is_empty();
+    let has_sss = buf
+        .opaque
+        .iter()
+        .any(|&i| scene.nodes[i].material.has_subsurface());
+    let has_snow = buf
+        .opaque
+        .iter()
+        .any(|&i| scene.nodes[i].material.has_snow());
+    let has_triplanar = buf
+        .opaque
+        .iter()
+        .chain(buf.glass.iter())
+        .chain(buf.transmissive.iter())
+        .any(|&i| scene.nodes[i].material.has_triplanar())
+        || scene
+            .terrain
+            .as_ref()
+            .is_some_and(|t| t.material.has_triplanar())
+        || scene
+            .instance_sets
+            .iter()
+            .any(|s| s.material.has_triplanar());
+    // Light in the air and aerial perspective need real units, so only the
+    // physical camera draws them; clear air with no atmosphere draws nothing.
+    let active_atmos = (scene.post.tone == Tone::Filmic)
+        .then(|| scene.atmosphere.as_ref().filter(|a| a.is_active()))
+        .flatten();
+    let air =
+        scene.post.tone == Tone::Filmic && (scene.medium.is_active() || active_atmos.is_some());
+    // Volumetric clouds also need real units; clear sky (cover = 0) skips
+    // both the shadow map and ray-march passes completely.
+    let active_clouds = (scene.post.tone == Tone::Filmic)
+        .then(|| scene.clouds.as_ref().filter(|c| c.is_active()))
+        .flatten();
     // A physical camera always needs the HDR pipeline; the display look
-    // only when something glows, so a frame without glows draws straight
-    // to the screen and pays nothing.
-    // TAA blends frames in an off-screen history, so it needs the pipeline too.
-    let hdr =
-        (scene.post.tone == Tone::Filmic || glows || taa.is_some()).then(|| HdrPipeline::new(w, h));
-    let drawn_vp = taa.as_ref().map_or(&camera_vp, |t| &t.view_proj);
-    let inv_view_proj = drawn_vp.inverse().map(|m| mat(&m));
+    // only when something glows, uses transmission, subsurface scattering,
+    // TAA, or dynamic resolution scaling, so a plain frame draws straight to
+    // the screen and pays nothing.
+    let hdr = (scene.post.tone == Tone::Filmic
+        || glows
+        || taa.is_some()
+        || has_transmission
+        || has_sss
+        || rw != w
+        || rh != h)
+        .then_some(pipeline);
+    let drawn_vp = taa.as_ref().map_or(&rel_camera_vp, |t| &t.view_proj);
+    let inv_view_proj_f64 = drawn_vp.inverse();
+    let inv_view_proj = inv_view_proj_f64.map(|m| mat(&m));
     // Screen-space indirect light, like the air, needs real units.
     let gi = scene.post.tone == Tone::Filmic
         && scene.screen_gi.active()
         && hdr.is_some()
-        && inv_view_proj.is_some();
+        && inv_view_proj.is_some()
+        && !has_sss;
     // Set before anything is drawn: it tells the PBR shader where to put
-    // its indirect light.
+    // its indirect light or subsurface diffuse buffer.
     enc.gi = gi;
+    enc.sss = has_sss;
+    enc.has_snow = has_snow;
+    enc.has_triplanar = has_triplanar;
+    if let (Some(cloud), Some(p)) = (active_clouds, &hdr) {
+        p.cloud_shadow_begin(enc.out);
+        enc.use_program(Program::CloudShadow);
+        enc.out.push(&Command::BindVolume(cloud.volume_id));
+        for (slot, v) in Uniform::CLOUDS.iter().zip(cloud.uniforms().iter()) {
+            enc.out.push(&Command::SetUniformVec4(*slot, *v));
+        }
+        enc.out.push(&Command::SetUniformVec4(
+            Uniform::CloudShadow,
+            cloud.shadow_uniform(eye),
+        ));
+        p.cloud_shadow_pass(enc.out);
+        enc.program = None;
+    }
     match &hdr {
-        Some(p) => p.begin_with(gi, enc.out),
+        Some(p) => p.begin_with(gi || has_sss, enc.out),
         None => enc.out.push(&Command::Viewport(w, h)),
     }
-    enc.out.push(&Command::Clear(scene.clear));
+    if let (true, Some(p)) = (has_sss, &hdr) {
+        enc.encode_sss_thickness_pass(p, &buf.opaque);
+    }
+    let clear = if active_clouds.is_some() {
+        [0.0, 0.0, 0.0, 0.0]
+    } else {
+        scene.clear
+    };
+    enc.out.push(&Command::Clear(clear));
     enc.out.push(&Command::SetDepth {
         test: true,
         write: true,
@@ -181,6 +329,125 @@ fn encode(
 
     for &i in &buf.opaque {
         enc.draw(NodeId(i));
+    }
+    for inst in scene.instances.iter().filter(|i| is_opaque_inst(i)) {
+        enc.use_program(Program::Instanced);
+        let m = &inst.material;
+        enc.out.push(&Command::SetUniformVec4(
+            Uniform::Color,
+            [m.color[0], m.color[1], m.color[2], m.alpha],
+        ));
+        // Negative u_emissive signals opaque lit shading in instanced.frag.
+        enc.out
+            .push(&Command::SetUniformF32(Uniform::Emissive, -1.0));
+        enc.out
+            .push(&Command::SetUniformF32(Uniform::Scale, inst.scale as f32));
+        enc.out.push(&Command::BindMesh(inst.mesh.0));
+        let count = scene.meshes[inst.mesh.0 as usize].indices.len() as u32;
+        buf.offsets.clear();
+        buf.offsets.extend(
+            inst.offsets
+                .iter()
+                .map(|p| [p.x as f32, p.y as f32, p.z as f32]),
+        );
+        enc.out.push_draw_instanced(count, &buf.offsets);
+    }
+
+    if let Some(terrain) = scene.terrain.as_ref().filter(|t| t.visible) {
+        if buf.terrain_sent != Some(terrain.clipmap.version) {
+            let (aw, ah) = terrain.clipmap.atlas_size();
+            enc.out
+                .push_upload_terrain(aw, ah, terrain.clipmap.atlas_words());
+            buf.terrain_sent = Some(terrain.clipmap.version);
+        }
+        enc.draw_terrain(terrain);
+    }
+
+    buf.last_instance_stats = InstanceStats::default();
+    if !scene.instance_sets.is_empty() {
+        let frustum = Frustum::from_view_projection(&camera_vp);
+        for set in &scene.instance_sets {
+            if set.transforms.is_empty() {
+                continue;
+            }
+            enc.draw_instance_set(set, &frustum, eye, buf);
+        }
+    }
+
+    if let Some(grass) = scene.grass.as_ref() {
+        if !grass.transforms.is_empty()
+            && grass.grid_width > 0
+            && grass.grid_height > 0
+            && grass.bend_texels.len() == (grass.grid_width as usize) * (grass.grid_height as usize)
+        {
+            enc.out
+                .push_upload_grass(grass.grid_width, grass.grid_height, &grass.bend_texels);
+            let frustum = Frustum::from_view_projection(&camera_vp);
+            enc.draw_grass(grass, &frustum, buf);
+        }
+    }
+
+    if let Some(ocean) = scene.ocean.as_ref().filter(|o| o.visible) {
+        enc.draw_ocean(ocean);
+    }
+
+    let mut pre_sss_source: Option<u32> = None;
+    if let (true, Some(p)) = (has_sss, &hdr) {
+        if enc.program == Some(Program::Pbr) {
+            enc.out
+                .push(&Command::SetUniformVec4(Uniform::Subsurface, [0.0; 4]));
+        }
+        if has_transmission {
+            pre_sss_source = Some(p.sss_passes(
+                (enc.lod_scale * 0.5) as f32,
+                scene.post.tone == Tone::Filmic,
+                enc.out,
+            ));
+            enc.program = None;
+        }
+    }
+
+    if let (true, Some(p)) = (has_transmission, &hdr) {
+        match pre_sss_source {
+            Some(sss_src) => p.prepare_transmission_from(sss_src, enc.out),
+            None => p.prepare_transmission(enc.out),
+        }
+        enc.program = None;
+        enc.use_program(Program::Depth);
+        enc.out.push(&Command::SetUniformVec4(
+            Uniform::ShadowLight,
+            [eye.x as f32, eye.y as f32, eye.z as f32, 1.0],
+        ));
+        for &i in &buf.transmissive {
+            let mesh = enc.lod_mesh(NodeId(i));
+            let n = &scene.nodes[i];
+            let count = scene.meshes[mesh.0 as usize].indices.len() as u32;
+            enc.out
+                .push(&Command::SetUniformMat4(Uniform::Model, mat(&n.transform)));
+            enc.out.push(&Command::BindMesh(mesh.0));
+            enc.out.push(&Command::DrawIndexed { count, first: 0 });
+        }
+        enc.use_program(Program::Transmission);
+        p.begin_transmission_draw(enc.out);
+        let mut current_cull = Cull::Back;
+        for &i in &buf.transmissive {
+            let b = scene.world_bounds(NodeId(i));
+            let inside = eye.x > b.min.x
+                && eye.x < b.max.x
+                && eye.y > b.min.y
+                && eye.y < b.max.y
+                && eye.z > b.min.z
+                && eye.z < b.max.z;
+            let want_cull = if inside { Cull::Front } else { Cull::Back };
+            if want_cull != current_cull {
+                enc.out.push(&Command::SetCull(want_cull));
+                current_cull = want_cull;
+            }
+            enc.draw_transmissive(NodeId(i));
+        }
+        if current_cull != Cull::Back {
+            enc.out.push(&Command::SetCull(Cull::Back));
+        }
     }
 
     if !buf.glass.is_empty() {
@@ -204,7 +471,11 @@ fn encode(
     for &i in &buf.glows {
         enc.draw(NodeId(i));
     }
-    for inst in scene.instances.iter().filter(|i| !i.offsets.is_empty()) {
+    for inst in scene
+        .instances
+        .iter()
+        .filter(|i| !i.offsets.is_empty() && !is_opaque_inst(i))
+    {
         enc.use_program(Program::Instanced);
         let m = &inst.material;
         enc.out.push(&Command::SetUniformVec4(
@@ -257,14 +528,51 @@ fn encode(
     match &hdr {
         Some(p) => {
             let bloom = scene.post.tone == Tone::Filmic || glows;
-            let mut source = crate::pipeline::SCENE_TARGET;
+            let mut source = if has_sss {
+                p.sss_passes(
+                    (enc.lod_scale * 0.5) as f32,
+                    scene.post.tone == Tone::Filmic,
+                    enc.out,
+                )
+            } else {
+                crate::pipeline::SCENE_TARGET
+            };
             if let (true, Some(inv)) = (gi, inv_view_proj) {
                 source = enc.gi_passes(p, inv);
+            }
+            if let (Some(cloud), Some(inv)) = (active_clouds, inv_view_proj) {
+                p.clouds_begin(enc.out);
+                let uniforms = cloud.uniforms();
+                enc.use_program(Program::Clouds);
+                enc.out.push(&Command::BindVolume(cloud.volume_id));
+                enc.out
+                    .push(&Command::SetUniformMat4(Uniform::InvViewProj, inv));
+                for (slot, v) in Uniform::CLOUDS.iter().zip(uniforms.iter()) {
+                    enc.out.push(&Command::SetUniformVec4(*slot, *v));
+                }
+                let phase = ((cloud.frame_index % 16) as f32) / 16.0;
+                p.clouds_march_pass(phase, enc.out);
+
+                enc.use_program(Program::CloudApply);
+                enc.out
+                    .push(&Command::SetUniformMat4(Uniform::InvViewProj, inv));
+                for (slot, v) in Uniform::CLOUDS.iter().zip(uniforms.iter()) {
+                    enc.out.push(&Command::SetUniformVec4(*slot, *v));
+                }
+                source = p.clouds_apply_pass(source, enc.out);
             }
             if let (true, Some(inv)) = (air, inv_view_proj) {
                 p.air_begin(enc.out);
                 enc.use_program(Program::Air);
-                let froxels = Froxels::new(w, h, scene.medium.far);
+                let air_far = if active_atmos.is_some() {
+                    scene.medium.far.max(8_000.0)
+                } else {
+                    scene.medium.far
+                };
+                let mut froxels = Froxels::new(w, h, air_far);
+                if active_atmos.is_some() && !scene.medium.is_active() {
+                    froxels.slices = 16;
+                }
                 enc.out
                     .push(&Command::SetUniformMat4(Uniform::InvViewProj, inv));
                 for (slot, v) in Uniform::AIR
@@ -273,8 +581,168 @@ fn encode(
                 {
                     enc.out.push(&Command::SetUniformVec4(*slot, *v));
                 }
-                source = p.air_passes(source, enc.out);
+                let atmos_u =
+                    active_atmos.map_or([[0.0; 4]; ATMOS_UNIFORM_COUNT], |a| a.uniforms(origin.y));
+                for (slot, v) in Uniform::ATMOS.iter().zip(atmos_u.iter()) {
+                    enc.out.push(&Command::SetUniformVec4(*slot, *v));
+                }
+                p.air_march_pass(enc.out);
+
+                enc.use_program(Program::AirApply);
+                enc.out
+                    .push(&Command::SetUniformMat4(Uniform::InvViewProj, inv));
+                for (slot, v) in Uniform::ATMOS.iter().zip(atmos_u.iter()) {
+                    enc.out.push(&Command::SetUniformVec4(*slot, *v));
+                }
+                source = p.air_apply_pass(source, enc.out);
             }
+            let cam = scene.post.camera;
+            let cam_active = cam.enabled && scene.post.tone == Tone::Filmic;
+            let depth_proj = if let Some(inv_f64) = inv_view_proj_f64 {
+                let near = (inv_f64.transform_point(Vec3::new(0.0, 0.0, -1.0)) - rel_eye)
+                    .length()
+                    .max(1e-4);
+                let far = (inv_f64.transform_point(Vec3::new(0.0, 0.0, 1.0)) - rel_eye)
+                    .length()
+                    .max(near + 1e-3);
+                let nf = 1.0 / (near - far);
+                [((far + near) * nf) as f32, (2.0 * far * near * nf) as f32]
+            } else {
+                [-1.001, -0.2001]
+            };
+            let has_moving_nodes = buf
+                .opaque
+                .iter()
+                .any(|&i| scene.nodes[i].prev_transform.is_some());
+            let camera_moved = prev_rel_vp.is_some_and(|prev| prev != rel_camera_vp);
+            let shutter_scale = cam.lens.motion_blur_scale(cam.frame_dt_s) as f32;
+            let run_motion = cam_active
+                && cam.motion_blur
+                && shutter_scale > 1e-4
+                && (has_moving_nodes || camera_moved);
+            let build_velocity = run_motion || (taa.is_some() && has_moving_nodes);
+            if build_velocity {
+                let base_reproject = if let Some(t) = &taa {
+                    mat(&t.reproject)
+                } else if let (Some(prev), Some(inv_f64)) = (prev_rel_vp, inv_view_proj_f64) {
+                    mat(&(prev * inv_f64))
+                } else {
+                    mat(&Mat4::IDENTITY)
+                };
+                p.velocity_base_pass(base_reproject, depth_proj, enc.out);
+                if has_moving_nodes {
+                    let prev_vp = prev_rel_vp.unwrap_or(rel_camera_vp);
+                    enc.out.push(&Command::SetProgram(Program::Velocity));
+                    enc.out
+                        .push(&Command::SetUniformMat4(Uniform::ViewProj, view_proj));
+                    enc.out.push(&Command::SetUniformVec4(
+                        Uniform::CameraDof,
+                        [0.0, 0.0, depth_proj[0], depth_proj[1]],
+                    ));
+                    enc.out.push(&Command::SetUniformVec4(
+                        Uniform::Pass,
+                        [0.0, 0.0, 1.0 / rw as f32, 1.0 / rh as f32],
+                    ));
+                    enc.out.push(&Command::BindTexture {
+                        unit: 2,
+                        target: SCENE_TARGET,
+                        attachment: DEPTH_ATTACHMENT,
+                    });
+                    for &i in &buf.opaque {
+                        let n = &scene.nodes[i];
+                        let Some(prev_m) = n.prev_transform else {
+                            continue;
+                        };
+                        let rel_curr = if origin == Vec3::ZERO {
+                            n.transform
+                        } else {
+                            Mat4::translation(-origin) * n.transform
+                        };
+                        let rel_prev = if origin == Vec3::ZERO {
+                            prev_m
+                        } else {
+                            Mat4::translation(-origin) * prev_m
+                        };
+                        let Some(inv_curr) = rel_curr.inverse() else {
+                            continue;
+                        };
+                        let node_reproject = prev_vp * rel_prev * inv_curr;
+                        let mesh = enc.lod_mesh(NodeId(i));
+                        let count = scene.meshes[mesh.0 as usize].indices.len() as u32;
+                        enc.out
+                            .push(&Command::SetUniformMat4(Uniform::Model, mat(&rel_curr)));
+                        enc.out.push(&Command::SetUniformMat4(
+                            Uniform::Reproject,
+                            mat(&node_reproject),
+                        ));
+                        enc.out.push(&Command::SetUniformVec4(
+                            Uniform::CameraMotion,
+                            [0.0, 0.0, n.velocity_scale, 0.0],
+                        ));
+                        enc.out.push(&Command::BindMesh(mesh.0));
+                        enc.out.push(&Command::DrawIndexed { count, first: 0 });
+                    }
+                }
+                enc.program = None;
+            }
+            if run_motion {
+                source =
+                    p.motion_blur_passes(source, shutter_scale, 48.0, cam.frame_index, enc.out);
+                enc.program = None;
+            }
+            if cam_active && cam.dof {
+                let coc_scale_px = cam.lens.coc_scale_px(f64::from(rw)) as f32;
+                if coc_scale_px.abs() > 0.05 {
+                    let dof_u = [
+                        coc_scale_px,
+                        cam.lens.focus_m as f32,
+                        depth_proj[0],
+                        depth_proj[1],
+                    ];
+                    source = p.dof_passes(source, dof_u, enc.out);
+                    enc.program = None;
+                }
+            }
+            if cam_active
+                && cam.grading != GradingPreset::Neutral
+                && buf.grading_sent != Some(cam.grading)
+            {
+                let lut = generate_grading_lut(cam.grading);
+                enc.out.push_upload_grading_lut(GRADING_LUT_SIZE, &lut);
+                buf.grading_sent = Some(cam.grading);
+            }
+            let aspect = f64::from(w) / f64::from(h);
+            let camera_lens = if cam_active && cam.vignette {
+                let f = cam.lens.focal_length_mm.max(1e-6);
+                [
+                    (cam.lens.sensor_mm / f) as f32,
+                    ((cam.lens.sensor_mm / aspect) / f) as f32,
+                    optical_vignette_k(cam.lens.f_number) as f32,
+                    cam.chromatic_aberration,
+                ]
+            } else if cam_active {
+                [0.0, 0.0, 0.0, cam.chromatic_aberration]
+            } else {
+                [0.0; 4]
+            };
+            let camera_grade = if cam_active {
+                [
+                    if cam.grading != GradingPreset::Neutral {
+                        1.0
+                    } else {
+                        0.0
+                    },
+                    if cam.grain {
+                        grain_strength(cam.lens.iso) as f32
+                    } else {
+                        0.0
+                    },
+                    cam.frame_index as f32,
+                    0.0,
+                ]
+            } else {
+                [0.0; 4]
+            };
             // Night vision sits between exposure and the tone curve: it
             // needs the exposure (to get back to cd/m²) and how many
             // pixels make a degree (to size the acuity blur).
@@ -282,7 +750,17 @@ fn encode(
                 scene.ev100,
                 crate::vision::pixels_per_degree(f64::from(h), camera.fov_y()),
             );
-            p.finish_seen(&scene.post, taa.as_ref(), bloom, source, seen, enc.out)
+            p.finish_camera(
+                &scene.post,
+                taa.as_ref(),
+                bloom,
+                source,
+                seen,
+                camera_lens,
+                camera_grade,
+                build_velocity,
+                enc.out,
+            )
         }
         None => enc.out.push(&Command::SetDepth {
             test: true,
@@ -306,7 +784,9 @@ pub fn draw_order_kept(scene: &Scene, eye: Vec3, keep: Option<&[bool]>, buf: &mu
             n.visible && keep.map_or(true, |k| k.get(*i).copied().unwrap_or(false))
         });
     for (i, n) in visible {
-        if !n.material.is_blended() {
+        if n.material.is_transmissive() {
+            buf.transmissive.push(i);
+        } else if !n.material.is_blended() {
             buf.opaque.push(i);
         } else if n.material.shading != Shading::Glow {
             buf.glass.push(i);
@@ -318,6 +798,8 @@ pub fn draw_order_kept(scene: &Scene, eye: Vec3, keep: Option<&[bool]>, buf: &mu
         let n = &scene.nodes[i];
         (program_of(n.material.shading) as u32, n.mesh.0)
     });
+    buf.transmissive
+        .sort_by(|&a, &b| depth(&scene.nodes[b], eye).total_cmp(&depth(&scene.nodes[a], eye)));
     buf.glass
         .sort_by(|&a, &b| depth(&scene.nodes[b], eye).total_cmp(&depth(&scene.nodes[a], eye)));
 }
@@ -328,6 +810,8 @@ struct Encoder<'a> {
     view_proj: [f32; 16],
     scene: &'a Scene,
     eye: Vec3,
+    /// Camera-relative floating origin subtracted from world positions in f64.
+    origin: Vec3,
     /// Which of the scene's lights to send; `None` = the first eight.
     lights: Option<&'a [usize]>,
     /// Viewport height ÷ tan(half the field of view): multiply a size ÷
@@ -336,6 +820,15 @@ struct Encoder<'a> {
     shadows: &'a Shadows,
     /// The frame runs the screen-space indirect light passes.
     gi: bool,
+    /// The frame has at least one visible subsurface-scattering node.
+    sss: bool,
+    /// The frame has at least one visible snow-covered PBR node.
+    has_snow: bool,
+    /// The combined LTC + IES lighting LUT is uploaded and active on unit 13.
+    has_light_lut: bool,
+    /// The frame has at least one visible PBR node using triplanar projection
+    /// or a non-zero UV offset.
+    has_triplanar: bool,
 }
 
 impl Encoder<'_> {
@@ -366,17 +859,42 @@ impl Encoder<'_> {
             Uniform::Eye,
             [self.eye.x as f32, self.eye.y as f32, self.eye.z as f32, 1.0],
         ));
-        if matches!(p, Program::Pbr | Program::Ssr) {
+        if matches!(
+            p,
+            Program::Pbr
+                | Program::Terrain
+                | Program::InstancedXform
+                | Program::Grass
+                | Program::Ocean
+                | Program::Ssr
+                | Program::Transmission
+        ) {
             self.push_probe_uniforms();
         }
         let o = &mut *self.out;
+        if matches!(p, Program::Clouds | Program::CloudApply | Program::AirApply) {
+            o.push(&Command::SetUniformF32(
+                Uniform::Exposure,
+                exposure(self.scene.ev100) as f32,
+            ));
+        }
         // The air and the motes are lit by the same lights, through the
         // same shadow maps, as the surfaces.
         if matches!(
             p,
-            Program::Pbr | Program::Air | Program::Motes | Program::Ssr
+            Program::Pbr
+                | Program::Terrain
+                | Program::InstancedXform
+                | Program::Grass
+                | Program::Ocean
+                | Program::Impostor
+                | Program::Air
+                | Program::Motes
+                | Program::Ssr
+                | Program::Transmission
         ) {
             let s = self.scene;
+            let origin = self.origin;
             o.push(&Command::SetUniformF32(
                 Uniform::Exposure,
                 exposure(s.ev100) as f32,
@@ -407,6 +925,11 @@ impl Encoder<'_> {
                     .take(MAX_LIGHTS)
                     .map(|(i, l)| {
                         let mut p = l.pack();
+                        if p[3] > 0.5 && origin != Vec3::ZERO {
+                            p[0] -= origin.x as f32;
+                            p[1] -= origin.y as f32;
+                            p[2] -= origin.z as f32;
+                        }
                         p[14] = sh.slot_word(i);
                         p
                     }),
@@ -423,8 +946,85 @@ impl Encoder<'_> {
             {
                 o.push(&Command::BindProjector(image.0));
             }
+            if matches!(
+                p,
+                Program::Pbr
+                    | Program::Terrain
+                    | Program::InstancedXform
+                    | Program::Grass
+                    | Program::Ocean
+            ) {
+                if !self.has_light_lut {
+                    if let Some(lut) = s.energy_lut {
+                        o.push(&Command::BindLut(lut.0));
+                    }
+                }
+                let light_lut_params = if self.has_light_lut {
+                    let s_sz = crate::ltc::LTC_TABLE_SIZE as f32;
+                    let ies_rows = s.ies_profiles.len() as f32;
+                    [s_sz, s_sz + ies_rows, ies_rows, 1.0]
+                } else {
+                    [0.0; 4]
+                };
+                o.push(&Command::SetUniformVec4(
+                    Uniform::LightLutParams,
+                    light_lut_params,
+                ));
+                let has_cloud_shadow =
+                    s.post.tone == Tone::Filmic && s.clouds.as_ref().is_some_and(|c| c.is_active());
+                if let (true, Some(cloud)) = (has_cloud_shadow, s.clouds.as_ref()) {
+                    o.push(&Command::SetUniformVec4(
+                        Uniform::CloudShadow,
+                        cloud.shadow_uniform(self.eye),
+                    ));
+                    o.push(&Command::BindCloudShadow(
+                        crate::pipeline::CLOUD_SHADOW_TARGET,
+                    ));
+                } else {
+                    o.push(&Command::SetUniformVec4(Uniform::CloudShadow, [0.0; 4]));
+                }
+            }
             sh.push_uniforms(o);
+            if matches!(
+                p,
+                Program::Pbr
+                    | Program::Terrain
+                    | Program::InstancedXform
+                    | Program::Grass
+                    | Program::Ocean
+                    | Program::Ssr
+                    | Program::Transmission
+            ) {
+                self.push_sky_ibl_uniforms();
+            }
         }
+    }
+
+    /// Encodes the back-face depth pre-pass for visible subsurface-scattering
+    /// nodes so the PBR shader can compute optical thickness for thin-object
+    /// back-lit transmission, then switches back to the main scene target.
+    fn encode_sss_thickness_pass(&mut self, p: &HdrPipeline, opaque: &[usize]) {
+        p.prepare_sss_thickness(self.out);
+        self.program = None;
+        self.use_program(Program::Depth);
+        self.out.push(&Command::SetUniformVec4(
+            Uniform::ShadowLight,
+            [self.eye.x as f32, self.eye.y as f32, self.eye.z as f32, 1.0],
+        ));
+        for &i in opaque {
+            if !self.scene.nodes[i].material.has_subsurface() {
+                continue;
+            }
+            let mesh = self.lod_mesh(NodeId(i));
+            let n = &self.scene.nodes[i];
+            let count = self.scene.meshes[mesh.0 as usize].indices.len() as u32;
+            self.out
+                .push(&Command::SetUniformMat4(Uniform::Model, mat(&n.transform)));
+            self.out.push(&Command::BindMesh(mesh.0));
+            self.out.push(&Command::DrawIndexed { count, first: 0 });
+        }
+        p.begin_sss_scene(self.out);
+        self.program = None;
     }
 
     /// The mesh to draw for node `id` this frame, by its size on screen.
@@ -447,7 +1047,12 @@ impl Encoder<'_> {
         let m = &n.material;
         let count = self.scene.meshes[mesh.0 as usize].indices.len() as u32;
         let o = &mut *self.out;
-        o.push(&Command::SetUniformMat4(Uniform::Model, mat(&n.transform)));
+        let model = if self.origin == Vec3::ZERO {
+            n.transform
+        } else {
+            Mat4::translation(-self.origin) * n.transform
+        };
+        o.push(&Command::SetUniformMat4(Uniform::Model, mat(&model)));
         o.push(&Command::SetUniformVec4(
             Uniform::Color,
             [m.color[0], m.color[1], m.color[2], m.alpha],
@@ -463,15 +1068,450 @@ impl Encoder<'_> {
         if m.shading == Shading::Pbr {
             o.push(&Command::SetUniformVec4(
                 Uniform::Surface,
-                [m.roughness, m.metallic, 0.0, 0.0],
+                [m.roughness, m.metallic, m.transmission, m.ior],
+            ));
+            o.push(&Command::SetUniformVec4(
+                Uniform::Coat,
+                [
+                    m.clearcoat,
+                    m.clearcoat_roughness,
+                    m.anisotropy,
+                    m.anisotropy_rotation,
+                ],
+            ));
+            o.push(&Command::SetUniformVec4(
+                Uniform::Sheen,
+                [
+                    m.sheen_color[0],
+                    m.sheen_color[1],
+                    m.sheen_color[2],
+                    m.sheen_roughness,
+                ],
             ));
             let t = &m.maps;
             o.push(&Command::SetUniformVec4(
                 Uniform::UvScale,
-                [t.uv_scale[0], t.uv_scale[1], t.normal_strength, 0.0],
+                [
+                    t.uv_scale[0],
+                    t.uv_scale[1],
+                    t.normal_strength,
+                    if m.multiscatter { 1.0 } else { 0.0 },
+                ],
             ));
+            o.push(&Command::SetUniformVec4(
+                Uniform::Film,
+                [
+                    if m.fresnel_lut.is_some() { 1.0 } else { 0.0 },
+                    m.film_thickness_nm,
+                    m.film_max_thickness_nm,
+                    m.film_variation_nm,
+                ],
+            ));
+            if let Some(lut) = m.fresnel_lut {
+                o.push(&Command::BindFresnelLut(lut.0));
+            }
+            if self.sss {
+                if m.has_subsurface() {
+                    let d = m.burley_d_rgb();
+                    let thick = if m.thickness > 0.0 { m.thickness } else { -1.0 };
+                    o.push(&Command::SetUniformVec4(
+                        Uniform::Subsurface,
+                        [d[0], d[1], d[2], thick],
+                    ));
+                    o.push(&Command::BindTexture {
+                        unit: 4,
+                        target: crate::pipeline::THICKNESS_TARGET,
+                        attachment: 0,
+                    });
+                } else {
+                    o.push(&Command::SetUniformVec4(Uniform::Subsurface, [0.0; 4]));
+                }
+            }
+            if self.has_snow {
+                o.push(&Command::SetUniformVec4(Uniform::Snow, m.snow));
+            }
+            if self.has_triplanar {
+                o.push(&Command::SetUniformVec4(
+                    Uniform::Triplanar,
+                    [
+                        t.uv_offset[0],
+                        t.uv_offset[1],
+                        t.triplanar_scale,
+                        if t.triplanar { 1.0 } else { 0.0 },
+                    ],
+                ));
+            }
             o.push(&Command::BindTextures(t.words()));
+            if let Some(h) = t.height {
+                o.push(&Command::BindHeightMap(h.0));
+                o.push(&Command::SetUniformF32(Uniform::Parallax, t.parallax_scale));
+            } else {
+                o.push(&Command::SetUniformF32(Uniform::Parallax, 0.0));
+            }
+            o.push(&Command::SetUniformF32(
+                Uniform::TransmissionDiffuse,
+                m.transmission_diffuse,
+            ));
         }
+        o.push(&Command::BindMesh(mesh.0));
+        o.push(&Command::DrawIndexed { count, first: 0 });
+    }
+
+    fn push_pbr_material(&mut self, m: &Material) {
+        let emissive = if m.shading == Shading::Pbr && self.scene.post.tone == Tone::Filmic {
+            m.emissive * exposure(self.scene.ev100) as f32
+        } else {
+            m.emissive
+        };
+        let o = &mut *self.out;
+        o.push(&Command::SetUniformVec4(
+            Uniform::Color,
+            [m.color[0], m.color[1], m.color[2], m.alpha],
+        ));
+        o.push(&Command::SetUniformF32(Uniform::Emissive, emissive));
+        o.push(&Command::SetUniformVec4(
+            Uniform::Surface,
+            [m.roughness, m.metallic, m.transmission, m.ior],
+        ));
+        o.push(&Command::SetUniformVec4(
+            Uniform::Coat,
+            [
+                m.clearcoat,
+                m.clearcoat_roughness,
+                m.anisotropy,
+                m.anisotropy_rotation,
+            ],
+        ));
+        o.push(&Command::SetUniformVec4(
+            Uniform::Sheen,
+            [
+                m.sheen_color[0],
+                m.sheen_color[1],
+                m.sheen_color[2],
+                m.sheen_roughness,
+            ],
+        ));
+        let t = &m.maps;
+        o.push(&Command::SetUniformVec4(
+            Uniform::UvScale,
+            [
+                t.uv_scale[0],
+                t.uv_scale[1],
+                t.normal_strength,
+                if m.multiscatter { 1.0 } else { 0.0 },
+            ],
+        ));
+        o.push(&Command::SetUniformVec4(
+            Uniform::Film,
+            [
+                if m.fresnel_lut.is_some() { 1.0 } else { 0.0 },
+                m.film_thickness_nm,
+                m.film_max_thickness_nm,
+                m.film_variation_nm,
+            ],
+        ));
+        if let Some(lut) = m.fresnel_lut {
+            o.push(&Command::BindFresnelLut(lut.0));
+        }
+        if self.sss {
+            o.push(&Command::SetUniformVec4(Uniform::Subsurface, [0.0; 4]));
+        }
+        if self.has_triplanar {
+            o.push(&Command::SetUniformVec4(
+                Uniform::Triplanar,
+                [
+                    t.uv_offset[0],
+                    t.uv_offset[1],
+                    t.triplanar_scale,
+                    if t.triplanar { 1.0 } else { 0.0 },
+                ],
+            ));
+        }
+        o.push(&Command::BindTextures(t.words()));
+        o.push(&Command::SetUniformF32(Uniform::Parallax, 0.0));
+        o.push(&Command::SetUniformF32(
+            Uniform::TransmissionDiffuse,
+            m.transmission_diffuse,
+        ));
+    }
+
+    fn draw_terrain(&mut self, terrain: &crate::clipmap::Terrain) {
+        self.use_program(Program::Terrain);
+        self.push_pbr_material(&terrain.material);
+        let cfg = &terrain.clipmap.config;
+        let half_n = (cfg.validated_grid_size() / 2) as f32;
+        let span = (cfg.max_height - cfg.min_height).max(1e-3) as f32;
+        let levels = terrain.clipmap.levels.len() as f32;
+        let debug = if terrain.debug_rings { 1.0 } else { 0.0 };
+        self.out.push(&Command::SetUniformVec4(
+            Uniform::TerrainHeight,
+            [cfg.min_height as f32, span, levels, debug],
+        ));
+        let center_count = self
+            .scene
+            .meshes
+            .get(terrain.center_mesh.0 as usize)
+            .map_or(0, |m| m.indices.len() as u32);
+        let slices = terrain.clipmap.ring_slices;
+        for lv in &terrain.clipmap.levels {
+            let (wx, wz) = lv.world_origin();
+            let rx = (wx - self.origin.x) as f32;
+            let rz = (wz - self.origin.z) as f32;
+            let t = lv.tile_size as i64;
+            let mod_gx = lv.origin_gx.rem_euclid(t) as f32;
+            let mod_gz = lv.origin_gz.rem_euclid(t) as f32;
+            self.out.push(&Command::SetUniformVec4(
+                Uniform::TerrainRing,
+                [rx, rz, lv.spacing as f32, half_n],
+            ));
+            self.out.push(&Command::SetUniformVec4(
+                Uniform::TerrainAtlas,
+                [mod_gx, mod_gz, lv.tile_size as f32, lv.level as f32],
+            ));
+            if lv.level == 0 {
+                self.out.push(&Command::BindMesh(terrain.center_mesh.0));
+                self.out.push(&Command::DrawIndexed {
+                    count: center_count,
+                    first: 0,
+                });
+            } else {
+                self.out.push(&Command::BindMesh(terrain.ring_mesh.0));
+                self.out.push(&Command::DrawIndexed {
+                    count: slices.outer_count,
+                    first: 0,
+                });
+                let (trim_first, trim_count) = slices.trims[lv.trim_index()];
+                if trim_count > 0 {
+                    self.out.push(&Command::DrawIndexed {
+                        count: trim_count,
+                        first: trim_first,
+                    });
+                }
+            }
+        }
+    }
+
+    fn draw_instance_set(
+        &mut self,
+        set: &crate::scene::InstanceSet,
+        frustum: &Frustum,
+        world_eye: Vec3,
+        buf: &mut FrameBuf,
+    ) {
+        let Some(base_mesh) = self.scene.meshes.get(set.mesh.0 as usize) else {
+            return;
+        };
+        let bounds = base_mesh.bounds();
+        let r_base = ((bounds.max - bounds.min).length() * 0.5).max(0.25);
+        let num_buckets = 1 + set.lods.len();
+        if buf.inst_buckets.len() < num_buckets {
+            buf.inst_buckets.resize_with(num_buckets, Vec::new);
+        }
+        for b in buf.inst_buckets.iter_mut().take(num_buckets) {
+            b.clear();
+        }
+        buf.impostor_instances.clear();
+
+        let origin = self.origin;
+        let lod_scale = self.lod_scale;
+        let has_impostor = set.impostor.is_some();
+        let imp_below = set.impostor.map_or(0.0, |i| i.below_pixels);
+
+        for t in &set.transforms {
+            let r = r_base * t.scale.max(0.0);
+            let ext = Vec3::new(r, r, r);
+            let aabb = Aabb {
+                min: t.translation - ext,
+                max: t.translation + ext,
+            };
+            if !frustum.intersects_aabb(&aabb) {
+                buf.last_instance_stats.culled += 1;
+                continue;
+            }
+            let d = (t.translation - world_eye).length();
+            let px = if d <= r {
+                f64::INFINITY
+            } else {
+                r / d * lod_scale
+            };
+            let packed = t.pack(origin);
+            if has_impostor && px < imp_below {
+                buf.impostor_instances.push(packed);
+                buf.last_instance_stats.impostors += 1;
+            } else {
+                let lod = set.lod_index_for(px);
+                buf.inst_buckets[lod].push(packed);
+                if lod == 0 {
+                    buf.last_instance_stats.lod0 += 1;
+                } else {
+                    buf.last_instance_stats.lod_coarse += 1;
+                }
+            }
+        }
+
+        let any_mesh = buf
+            .inst_buckets
+            .iter()
+            .take(num_buckets)
+            .any(|b| !b.is_empty());
+        if any_mesh {
+            self.use_program(Program::InstancedXform);
+            self.push_pbr_material(&set.material);
+            for lod in 0..num_buckets {
+                if buf.inst_buckets[lod].is_empty() {
+                    continue;
+                }
+                let mesh_id = if lod == 0 {
+                    set.mesh
+                } else {
+                    set.lods[lod - 1].mesh
+                };
+                let count = self
+                    .scene
+                    .meshes
+                    .get(mesh_id.0 as usize)
+                    .map_or(0, |m| m.indices.len() as u32);
+                if count == 0 {
+                    continue;
+                }
+                self.out.push(&Command::BindMesh(mesh_id.0));
+                self.out
+                    .push_draw_instanced_transforms(count, &buf.inst_buckets[lod]);
+            }
+        }
+
+        if let (false, Some(imp)) = (buf.impostor_instances.is_empty(), set.impostor) {
+            let quad_count = self
+                .scene
+                .meshes
+                .get(imp.quad_mesh.0 as usize)
+                .map_or(0, |m| m.indices.len() as u32);
+            if quad_count > 0 {
+                self.use_program(Program::Impostor);
+                self.out.push(&Command::SetUniformVec4(
+                    Uniform::Color,
+                    [
+                        set.material.color[0],
+                        set.material.color[1],
+                        set.material.color[2],
+                        1.0,
+                    ],
+                ));
+                self.out.push(&Command::SetUniformVec4(
+                    Uniform::Impostor,
+                    [imp.grid as f32, imp.radius as f32, 0.0, 0.0],
+                ));
+                self.out.push(&Command::BindTextures([
+                    imp.atlas.0,
+                    NO_TEXTURE,
+                    NO_TEXTURE,
+                ]));
+                self.out.push(&Command::SetCull(Cull::Off));
+                self.out.push(&Command::BindMesh(imp.quad_mesh.0));
+                self.out
+                    .push_draw_instanced_transforms(quad_count, &buf.impostor_instances);
+                self.out.push(&Command::SetCull(Cull::Back));
+            }
+        }
+    }
+
+    fn draw_grass(
+        &mut self,
+        grass: &crate::scene::GrassLayer,
+        frustum: &Frustum,
+        buf: &mut FrameBuf,
+    ) {
+        let Some(mesh) = self.scene.meshes.get(grass.mesh.0 as usize) else {
+            return;
+        };
+        let count = mesh.indices.len() as u32;
+        if count == 0 {
+            return;
+        }
+        if buf.inst_buckets.is_empty() {
+            buf.inst_buckets.push(Vec::new());
+        }
+        let packed = &mut buf.inst_buckets[0];
+        packed.clear();
+        let origin = self.origin;
+        for t in &grass.transforms {
+            let r = (t.scale.max(0.25) * 1.4).max(0.5);
+            let ext = Vec3::new(r, r, r);
+            let aabb = Aabb {
+                min: t.translation - ext,
+                max: t.translation + ext,
+            };
+            if !frustum.intersects_aabb(&aabb) {
+                continue;
+            }
+            packed.push(t.pack(origin));
+        }
+        if packed.is_empty() {
+            return;
+        }
+
+        self.use_program(Program::Grass);
+        self.push_pbr_material(&grass.material);
+        let rel_min_x = (grass.origin_xz[0] - origin.x) as f32;
+        let rel_min_z = (grass.origin_xz[1] - origin.z) as f32;
+        let inv_sx = (1.0 / grass.span_xz[0].max(1e-4)) as f32;
+        let inv_sz = (1.0 / grass.span_xz[1].max(1e-4)) as f32;
+        self.out.push(&Command::SetUniformVec4(
+            Uniform::GrassBounds,
+            [rel_min_x, rel_min_z, inv_sx, inv_sz],
+        ));
+        self.out.push(&Command::SetUniformVec4(
+            Uniform::GrassParams,
+            [grass.max_bend, 0.0, 0.0, 0.0],
+        ));
+        self.out.push(&Command::SetCull(Cull::Off));
+        self.out.push(&Command::BindMesh(grass.mesh.0));
+        self.out.push_draw_instanced_transforms(count, packed);
+        self.out.push(&Command::SetCull(Cull::Back));
+    }
+
+    fn draw_ocean(&mut self, ocean: &crate::ocean::OceanLayer) {
+        self.use_program(Program::Ocean);
+        self.push_pbr_material(&ocean.material);
+        crate::ocean::encode_ocean_draws(self.out, self.scene, self.origin, ocean);
+    }
+
+    fn draw_transmissive(&mut self, id: NodeId) {
+        let mesh = self.lod_mesh(id);
+        let n = &self.scene.nodes[id.0];
+        let m = &n.material;
+        let count = self.scene.meshes[mesh.0 as usize].indices.len() as u32;
+        let sigma = m.sigma_a();
+        let emissive = if self.scene.post.tone == Tone::Filmic {
+            m.emissive * exposure(self.scene.ev100) as f32
+        } else {
+            m.emissive
+        };
+        let o = &mut *self.out;
+        let model = if self.origin == Vec3::ZERO {
+            n.transform
+        } else {
+            Mat4::translation(-self.origin) * n.transform
+        };
+        o.push(&Command::SetUniformMat4(Uniform::Model, mat(&model)));
+        o.push(&Command::SetUniformVec4(
+            Uniform::Color,
+            [m.color[0], m.color[1], m.color[2], m.alpha],
+        ));
+        o.push(&Command::SetUniformF32(Uniform::Emissive, emissive));
+        o.push(&Command::SetUniformVec4(
+            Uniform::Surface,
+            [m.roughness, m.metallic, m.transmission, m.ior],
+        ));
+        o.push(&Command::SetUniformVec4(
+            Uniform::Volume,
+            [
+                sigma[0] as f32,
+                sigma[1] as f32,
+                sigma[2] as f32,
+                m.dispersion,
+            ],
+        ));
         o.push(&Command::BindMesh(mesh.0));
         o.push(&Command::DrawIndexed { count, first: 0 });
     }
@@ -842,11 +1882,11 @@ mod tests {
         assert_eq!(surfaces.len(), 2);
         assert!(cs.contains(&Command::SetUniformVec4(
             Uniform::Surface,
-            [0.8, 0.0, 0.0, 0.0]
+            [0.8, 0.0, 0.0, 1.5]
         )));
         assert!(cs.contains(&Command::SetUniformVec4(
             Uniform::Surface,
-            [0.2, 1.0, 0.0, 0.0]
+            [0.2, 1.0, 0.0, 1.5]
         )));
     }
 
@@ -1277,5 +2317,496 @@ mod tests {
             _ => None,
         });
         assert_eq!(offsets, Some(5));
+    }
+
+    /// Transmissive PBR nodes trigger the back-face thickness pre-pass
+    /// (`SetCull(Cull::Front)` + `Program::Depth`) followed by the refraction
+    /// pass (`Program::Transmission` + `Uniform::Volume`) and restore back culling.
+    #[test]
+    fn transmissive_nodes_emit_thickness_and_transmission_passes() {
+        let mut s = pbr_scene(1);
+        s.post = crate::Post::filmic();
+        let glass = Material::pbr([0.96, 0.99, 0.97], 0.04, 0.0)
+            .with_transmission(1.0)
+            .with_ior(1.52)
+            .with_attenuation([0.2, 0.8, 0.2], 0.1);
+        let sphere = s.add_mesh(Mesh::sphere(0.3, 8, 12));
+        s.add_node(sphere, Mat4::translation(Vec3::new(0.0, 0.5, 0.0)), glass);
+        let cs = encode(&s);
+        assert!(cs.contains(&Command::SetProgram(Program::Transmission)));
+        assert!(cs.contains(&Command::SetCull(Cull::Front)));
+        assert!(cs.contains(&Command::SetCull(Cull::Back)));
+        assert!(cs
+            .iter()
+            .any(|c| matches!(c, Command::SetUniformVec4(Uniform::Volume, _))));
+        // Transmission nodes are not placed in the alpha-blended `glass` bucket.
+        let mut buf = FrameBuf::new();
+        draw_order(&s, eye(), &mut buf);
+        assert_eq!(buf.transmissive.len(), 1);
+        assert!(buf.glass.is_empty());
+    }
+
+    /// A scene with no visible subsurface-scattering nodes must emit zero SSS
+    /// commands (no `Program::Sss` pass, no `Uniform::Subsurface` upload, and
+    /// no SSS blur/lit render targets), paying zero cost.
+    #[test]
+    fn sss_pass_cost_zero_without_sss_nodes() {
+        let mut s = pbr_scene(1);
+        s.post = crate::Post::filmic();
+        let cs = encode(&s);
+        let sss_commands = cs
+            .iter()
+            .filter(|c| {
+                matches!(
+                    c,
+                    Command::SetProgram(Program::Sss)
+                        | Command::FullscreenPass(Program::Sss)
+                        | Command::SetUniformVec4(Uniform::Subsurface, _)
+                        | Command::CreateTarget {
+                            id: crate::pipeline::SSS_BLUR_TARGET | crate::pipeline::SSS_LIT_TARGET,
+                            ..
+                        }
+                )
+            })
+            .count();
+        assert_eq!(sss_commands, 0);
+    }
+
+    /// When at least one visible PBR node carries subsurface scattering, the
+    /// encoder emits the back-face thickness depth pass, uploads
+    /// `Uniform::Subsurface`, and runs the two separable `Program::Sss`
+    /// fullscreen passes.
+    #[test]
+    fn sss_nodes_emit_thickness_uniform_and_separable_passes() {
+        let mut s = pbr_scene(1);
+        s.post = crate::Post::filmic();
+        let marble = Material::pbr([0.80, 0.77, 0.73], 0.24, 0.0).with_subsurface_params(
+            [0.00851, 0.00556, 0.00395],
+            [0.99904, 0.99844, 0.99764],
+            0.0,
+            1.6,
+        );
+        let sphere = s.add_mesh(Mesh::sphere(0.3, 8, 12));
+        s.add_node(sphere, Mat4::translation(Vec3::new(0.0, 0.5, 0.0)), marble);
+        let cs = encode(&s);
+        let sss_passes = cs
+            .iter()
+            .filter(|c| matches!(c, Command::FullscreenPass(Program::Sss)))
+            .count();
+        assert_eq!(sss_passes, 2);
+        assert!(cs
+            .iter()
+            .any(|c| matches!(c, Command::SetUniformVec4(Uniform::Subsurface, _))));
+        assert!(cs.contains(&Command::SetCull(Cull::Front)));
+        assert!(cs.contains(&Command::SetCull(Cull::Back)));
+    }
+
+    /// Clear skies (no clouds or `cover == 0`) emit zero volumetric cloud
+    /// commands so clear days skip the shadow, march and composite passes.
+    #[test]
+    fn clear_sky_skips_cloud_passes() {
+        let mut s = pbr_scene(1);
+        s.post = crate::Post::filmic();
+        s.clouds = Some(crate::clouds::CloudLayer::clear());
+        let cs = encode(&s);
+        let cloud_cmds = cs
+            .iter()
+            .filter(|c| {
+                matches!(
+                    c,
+                    Command::SetProgram(
+                        Program::Clouds | Program::CloudApply | Program::CloudShadow
+                    ) | Command::FullscreenPass(
+                        Program::Clouds | Program::CloudApply | Program::CloudShadow
+                    ) | Command::BindCloudShadow(_)
+                )
+            })
+            .count();
+        assert_eq!(cloud_cmds, 0);
+    }
+
+    /// Active clouds in a filmic frame emit the 2D cloud shadow pass before
+    /// the scene draw, bind the cloud shadow map on PBR, and run the quarter-res
+    /// cloud march + full-res composite before the air/fog pass and tonemap.
+    #[test]
+    fn active_clouds_emit_shadow_march_and_apply_before_air() {
+        let mut s = pbr_scene(1);
+        s.post = crate::Post::filmic();
+        s.clouds = Some(crate::clouds::CloudLayer::cumulus(1250.0, 0.6));
+        s.medium = crate::media::Medium::fog(0.05);
+        let cs = encode(&s);
+
+        let shadow_pass = cs
+            .iter()
+            .position(|c| *c == Command::FullscreenPass(Program::CloudShadow))
+            .expect("cloud shadow pass");
+        let bind_shadow = cs
+            .iter()
+            .position(|c| *c == Command::BindCloudShadow(crate::pipeline::CLOUD_SHADOW_TARGET))
+            .expect("BindCloudShadow");
+        let cloud_march = cs
+            .iter()
+            .position(|c| *c == Command::FullscreenPass(Program::Clouds))
+            .expect("cloud ray march pass");
+        let cloud_apply = cs
+            .iter()
+            .position(|c| *c == Command::FullscreenPass(Program::CloudApply))
+            .expect("cloud composite pass");
+        let air_pass = cs
+            .iter()
+            .position(|c| *c == Command::FullscreenPass(Program::Air))
+            .expect("air pass");
+        assert!(shadow_pass < bind_shadow);
+        assert!(bind_shadow < cloud_march);
+        assert!(cloud_march < cloud_apply);
+        assert!(cloud_apply < air_pass);
+    }
+
+    /// Outdoor scene with clipmap terrain, instanced meshes with LOD + impostor,
+    /// aerial perspective atmosphere and floating origin encodes UploadTerrain
+    /// only when dirty, draws terrain + instanced + impostors, and runs air pass.
+    #[test]
+    fn outdoor_scene_encodes_terrain_instances_atmosphere_and_floating_origin() {
+        let mut s = Scene::new();
+        s.post = crate::Post::filmic();
+        s.floating_origin = Vec3::new(1000.0, 0.0, -2000.0);
+        let hf = crate::clipmap::FlatHeightfield { height: 0.0 };
+        let cfg = crate::clipmap::ClipmapConfig {
+            grid_size: 16,
+            levels: 3,
+            base_spacing: 2.0,
+            min_height: -10.0,
+            max_height: 100.0,
+        };
+        {
+            let t = s.add_terrain(cfg, Material::pbr([1.0; 3], 0.9, 0.0));
+            t.clipmap.update(1000.0, -2000.0, &hf);
+        }
+        let lod0 = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+        let lod1 = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+        let quad = s.add_mesh(crate::scene::Impostor::billboard_quad());
+        let atlas = s.add_texture(crate::scene::Texture {
+            width: 1,
+            height: 1,
+            pixels: vec![255, 255, 255, 255],
+            srgb: true,
+        });
+        s.add_instance_set(crate::scene::InstanceSet {
+            mesh: lod0,
+            material: Material::pbr([0.5; 3], 0.8, 0.0),
+            transforms: vec![
+                // Near: LOD 0
+                crate::scene::InstanceTransform {
+                    translation: Vec3::new(1000.0, 0.0, -2010.0),
+                    scale: 1.0,
+                    ..crate::scene::InstanceTransform::default()
+                },
+                // Mid: LOD 1
+                crate::scene::InstanceTransform {
+                    translation: Vec3::new(1000.0, 0.0, -2080.0),
+                    scale: 1.0,
+                    ..crate::scene::InstanceTransform::default()
+                },
+                // Far: Impostor
+                crate::scene::InstanceTransform {
+                    translation: Vec3::new(1000.0, 0.0, -2400.0),
+                    scale: 1.0,
+                    ..crate::scene::InstanceTransform::default()
+                },
+                // Behind camera: culled
+                crate::scene::InstanceTransform {
+                    translation: Vec3::new(1000.0, 0.0, -1950.0),
+                    scale: 1.0,
+                    ..crate::scene::InstanceTransform::default()
+                },
+            ],
+            lods: vec![crate::scene::LodLevel {
+                mesh: lod1,
+                below_pixels: 30.0,
+            }],
+            impostor: Some(crate::scene::Impostor {
+                atlas,
+                quad_mesh: quad,
+                grid: 8,
+                radius: 0.9,
+                below_pixels: 8.0,
+            }),
+        });
+        s.atmosphere = Some(crate::media::Atmosphere::rayleigh_only(
+            Vec3::new(0.0, 0.7, -0.7),
+            [1.0; 3],
+            100_000.0,
+        ));
+        let cam = crate::camera::FirstPersonCamera {
+            position: Vec3::new(1000.0, 5.0, -2000.0),
+            yaw: 0.0,
+            pitch: 0.0,
+            far: 4000.0,
+            ..crate::camera::FirstPersonCamera::default()
+        };
+        let mut buf = FrameBuf::new();
+        let mut out = CommandBuffer::new();
+        encode_frame(&s, &cam, 800, 600, &mut buf, &mut out);
+        let cs = CommandBuffer::decode(out.words()).expect("valid outdoor frame");
+        assert!(cs
+            .iter()
+            .any(|c| matches!(c, Command::UploadTerrain { .. })));
+        assert!(cs.contains(&Command::SetProgram(Program::Terrain)));
+        assert!(cs.contains(&Command::SetProgram(Program::InstancedXform)));
+        assert!(cs.contains(&Command::SetProgram(Program::Impostor)));
+        assert!(cs.contains(&Command::FullscreenPass(Program::Air)));
+        assert!(cs.contains(&Command::FullscreenPass(Program::AirApply)));
+        assert_eq!(buf.last_instance_stats.lod0, 1);
+        assert_eq!(buf.last_instance_stats.lod_coarse, 1);
+        assert_eq!(buf.last_instance_stats.impostors, 1);
+        assert_eq!(buf.last_instance_stats.culled, 1);
+
+        // Encoding again without changing clipmap version skips UploadTerrain.
+        encode_frame(&s, &cam, 800, 600, &mut buf, &mut out);
+        let cs2 = CommandBuffer::decode(out.words()).expect("valid second outdoor frame");
+        assert!(!cs2
+            .iter()
+            .any(|c| matches!(c, Command::UploadTerrain { .. })));
+    }
+
+    /// Advisory acceptance test: frustum culling + LOD/impostor bucketing +
+    /// command encoding of 10 000 instances completes cleanly with zero steady-state
+    /// allocations and every instance accounted for.
+    #[test]
+    fn ten_thousand_instances_encode_cost() {
+        let mut s = Scene::new();
+        let lod0 = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+        let lod1 = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+        let quad = s.add_mesh(crate::scene::Impostor::billboard_quad());
+        let atlas = s.add_texture(crate::scene::Texture {
+            width: 1,
+            height: 1,
+            pixels: vec![255, 255, 255, 255],
+            srgb: true,
+        });
+        let mut transforms = Vec::with_capacity(10_000);
+        for i in 0..10_000usize {
+            let x = ((i % 100) as f64 - 50.0) * 40.0;
+            let z = ((i / 100) as f64 - 50.0) * 40.0;
+            transforms.push(crate::scene::InstanceTransform {
+                translation: Vec3::new(x, 0.0, z),
+                scale: 1.5,
+                ..crate::scene::InstanceTransform::default()
+            });
+        }
+        s.add_instance_set(crate::scene::InstanceSet {
+            mesh: lod0,
+            material: Material::pbr([0.4; 3], 0.85, 0.0),
+            transforms,
+            lods: vec![crate::scene::LodLevel {
+                mesh: lod1,
+                below_pixels: 28.0,
+            }],
+            impostor: Some(crate::scene::Impostor {
+                atlas,
+                quad_mesh: quad,
+                grid: 8,
+                radius: 0.9,
+                below_pixels: 9.0,
+            }),
+        });
+        let cam = crate::camera::FirstPersonCamera {
+            position: Vec3::new(0.0, 20.0, 0.0),
+            yaw: 0.0,
+            pitch: -0.1,
+            far: 4_000.0,
+            ..crate::camera::FirstPersonCamera::default()
+        };
+        let mut buf = FrameBuf::new();
+        let mut out = CommandBuffer::new();
+        // Warm up buffers.
+        encode_frame(&s, &cam, 800, 600, &mut buf, &mut out);
+        let st = buf.last_instance_stats;
+        assert_eq!(st.lod0 + st.lod_coarse + st.impostors + st.culled, 10_000);
+        assert!(
+            st.culled > 3_000,
+            "frustum should cull behind-camera instances"
+        );
+        assert!(st.impostors > 0, "distant instances should use impostors");
+
+        // Second encode reuses all buffer allocations and measures the steady-state
+        // culling + encoding cost against the 2 ms native-release budget.
+        let cap_out = out.capacity();
+        let start = std::time::Instant::now();
+        const SAMPLES: u32 = 8;
+        for _ in 0..SAMPLES {
+            encode_frame(&s, &cam, 800, 600, &mut buf, &mut out);
+        }
+        let per_frame_ms = start.elapsed().as_secs_f64() * 1000.0 / f64::from(SAMPLES);
+        assert_eq!(out.capacity(), cap_out);
+        const RELEASE_BUDGET_MS: f64 = 2.0;
+        if cfg!(not(debug_assertions)) {
+            assert!(
+                per_frame_ms <= RELEASE_BUDGET_MS,
+                "10 000 instances encode took {per_frame_ms:.3} ms (budget <= {RELEASE_BUDGET_MS} ms)"
+            );
+        }
+    }
+
+    /// `Scene::grass` uploads the per-tile bend RGBA8 texture (opcode 32),
+    /// binds `Program::Grass`, sets `GrassBounds`/`GrassParams`, disables face
+    /// culling for double-sided grass blades, and emits `DrawInstancedTransforms`.
+    #[test]
+    fn grass_layer_uploads_bend_texture_and_draws_instanced() {
+        let mut s = Scene::new();
+        let m = s.add_mesh(Mesh::cuboid(Vec3::new(0.1, 0.5, 0.1)));
+        s.grass = Some(crate::scene::GrassLayer {
+            mesh: m,
+            material: Material::pbr([0.3, 0.6, 0.2], 0.6, 0.0).with_transmission_diffuse(0.3),
+            origin_xz: [-10.0, -10.0],
+            span_xz: [20.0, 20.0],
+            max_bend: 0.9,
+            grid_width: 2,
+            grid_height: 2,
+            bend_texels: vec![0xff00_8080; 4],
+            transforms: vec![crate::scene::InstanceTransform {
+                translation: Vec3::new(0.0, 0.0, 0.0),
+                scale: 1.0,
+                ..crate::scene::InstanceTransform::default()
+            }],
+        });
+        let cs = encode(&s);
+        assert!(cs.iter().any(|c| matches!(
+            c,
+            Command::UploadGrass {
+                width: 2,
+                height: 2,
+                ..
+            }
+        )));
+        assert!(cs.contains(&Command::SetProgram(Program::Grass)));
+        assert!(cs
+            .iter()
+            .any(|c| matches!(c, Command::SetUniformVec4(Uniform::GrassBounds, _))));
+        assert!(cs
+            .iter()
+            .any(|c| matches!(c, Command::SetUniformVec4(Uniform::GrassParams, _))));
+        assert!(cs.contains(&Command::SetCull(Cull::Off)));
+        assert!(cs
+            .iter()
+            .any(|c| matches!(c, Command::DrawInstancedTransforms { .. })));
+    }
+
+    /// `Uniform::Snow` is emitted only when a scene has at least one snow-covered
+    /// PBR material; scenes without snow emit zero `Uniform::Snow` commands.
+    #[test]
+    fn snow_uniform_is_emitted_only_when_a_scene_uses_snow() {
+        let bare = pbr_scene(1);
+        let bare_mat = Material::pbr([0.1, 0.1, 0.12], 0.6, 0.0);
+        assert!(!bare_mat.has_snow());
+        let bare_snow = encode(&bare)
+            .iter()
+            .filter(|c| matches!(c, Command::SetUniformVec4(Uniform::Snow, _)))
+            .count();
+        assert_eq!(bare_snow, 0);
+
+        let mut snowy = pbr_scene(1);
+        let roof = snowy.add_mesh(Mesh::cuboid(Vec3::new(2.0, 0.2, 2.0)));
+        let snow_mat = bare_mat.with_snow(0.9, 0.85, 0.7, true);
+        assert!(snow_mat.has_snow());
+        snowy.add_node(roof, Mat4::IDENTITY, snow_mat);
+        let cs = encode(&snowy);
+        assert!(cs.iter().any(|c| matches!(
+            c,
+            Command::SetUniformVec4(Uniform::Snow, [cov, alb, glint, mask])
+                if (*cov - 0.9).abs() < 1e-6
+                    && (*alb - 0.85).abs() < 1e-6
+                    && (*glint - 0.7).abs() < 1e-6
+                    && (*mask - 1.0).abs() < 1e-6
+        )));
+    }
+
+    /// Opaque `Lit`/`Pbr` instances with `emissive <= 0` draw in the depth-written
+    /// opaque pass with `u_emissive = -1.0` (before any blend switch), while
+    /// glowing/unlit instances keep the additive blend pass.
+    #[test]
+    fn opaque_lit_instances_draw_in_opaque_pass_with_negative_emissive() {
+        let mut s = Scene::new();
+        let sphere = s.add_mesh(Mesh::sphere(1.0, 4, 6));
+        s.instances.push(crate::Instances {
+            mesh: sphere,
+            material: Material::lit([0.72, 0.59, 0.40]),
+            scale: 0.01,
+            offsets: vec![Vec3::new(0.0, 0.1, 0.0), Vec3::new(0.02, 0.1, 0.0)],
+        });
+        let cs = encode(&s);
+        let draw_pos = cs
+            .iter()
+            .position(|c| matches!(c, Command::DrawInstanced { .. }))
+            .expect("opaque instanced draw missing");
+        assert!(
+            cs[..draw_pos].contains(&Command::SetUniformF32(Uniform::Emissive, -1.0)),
+            "expected u_emissive = -1.0 sentinel before opaque DrawInstanced"
+        );
+        assert!(
+            !cs[..draw_pos].contains(&Command::SetBlend(Blend::Additive)),
+            "opaque lit instances must not switch to additive blend"
+        );
+
+        // Adding a glowing instance still routes it to the additive pass with positive emissive.
+        s.instances.push(crate::Instances {
+            mesh: sphere,
+            material: Material::glow([1.0, 0.6, 0.2], 2.5),
+            scale: 0.01,
+            offsets: vec![Vec3::new(0.1, 0.2, 0.0)],
+        });
+        let cs2 = encode(&s);
+        let add_pos = cs2
+            .iter()
+            .position(|c| *c == Command::SetBlend(Blend::Additive))
+            .expect("glow instance should trigger additive pass");
+        assert!(
+            cs2[add_pos..]
+                .iter()
+                .any(|c| matches!(c, Command::DrawInstanced { offsets, .. } if offsets.len() == 1)),
+            "glow instance should draw after SetBlend(Additive)"
+        );
+    }
+
+    /// Physical camera post-processing uploads the 32³ grading LUT on preset
+    /// change, renders moving nodes through `Program::Velocity`, runs
+    /// `Program::MotionBlur` and `Program::Dof`, and sends `CameraLens` /
+    /// `CameraGrade` to the tone-map pass.
+    #[test]
+    fn physical_camera_post_emits_velocity_motion_blur_dof_and_cached_grading_lut() {
+        let mut s = pbr_scene(1);
+        s.post = crate::Post::filmic();
+        s.post.camera = crate::CameraPost::realistic();
+        s.post.camera.lens.f_number = 1.8;
+        s.post.camera.grading = crate::GradingPreset::DaylightFilm;
+        s.nodes[0].prev_transform = Some(Mat4::translation(Vec3::new(0.2, 0.0, 0.0)));
+        let mut buf = FrameBuf::new();
+        let mut out = CommandBuffer::new();
+        let cam = OrbitCamera::default();
+        encode_frame(&s, &cam, 640, 400, &mut buf, &mut out);
+        let cs1 = CommandBuffer::decode(out.words()).unwrap();
+        assert!(cs1.iter().any(|c| matches!(
+            c,
+            Command::UploadGradingLut {
+                size: crate::tonemap::GRADING_LUT_SIZE,
+                ..
+            }
+        )));
+        assert!(cs1.contains(&Command::SetProgram(Program::Velocity)));
+        assert!(cs1.contains(&Command::FullscreenPass(Program::MotionBlur)));
+        assert!(cs1.contains(&Command::FullscreenPass(Program::Dof)));
+        assert!(cs1
+            .iter()
+            .any(|c| matches!(c, Command::SetUniformVec4(Uniform::CameraLens, _))));
+        assert!(cs1
+            .iter()
+            .any(|c| matches!(c, Command::SetUniformVec4(Uniform::CameraGrade, _))));
+
+        // Second frame with the same grading preset skips re-uploading the 32³ LUT.
+        encode_frame(&s, &cam, 640, 400, &mut buf, &mut out);
+        let cs2 = CommandBuffer::decode(out.words()).unwrap();
+        assert!(!cs2
+            .iter()
+            .any(|c| matches!(c, Command::UploadGradingLut { .. })));
     }
 }

@@ -20,6 +20,9 @@
     .lede { margin-top: 0; color: var(--muted); max-width: 52rem; }
     .stage { display: grid; grid-template-columns: minmax(0, 1fr) 19rem; gap: 1.5rem; align-items: start; margin-top: 1.25rem; }
     @media (max-width: 52rem) { .stage { grid-template-columns: 1fr; } }
+    .view-wrap { position: relative; }
+    .crosshair { position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, 0.78); box-shadow: 0 0 3px rgba(0, 0, 0, 0.7); pointer-events: none; }
+    .crosshair[hidden] { display: none; }
     canvas { width: 100%; aspect-ratio: 16 / 10; display: block; border-radius: 0.75rem; background: #050506; cursor: grab; touch-action: none; outline: none; }
     canvas:focus-visible { box-shadow: 0 0 0 3px color-mix(in srgb, CanvasText 40%, Canvas); }
     .hint { font-size: 0.85rem; color: var(--muted); margin: 0.4rem 0 0; }
@@ -54,7 +57,10 @@
 
   <div class="stage">
     <div>
-      <canvas id="view" aria-label="A first-person view inside a house of ten rooms joined by doorways."></canvas>
+      <div class="view-wrap">
+        <canvas id="view" aria-label="A first-person view inside a house of ten rooms joined by doorways."></canvas>
+        <div class="crosshair" id="crosshair" hidden aria-hidden="true"></div>
+      </div>
       <p class="hint">Click the picture, then walk with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or the arrow keys. Drag to look around.</p>
     </div>
     <div class="panel">
@@ -67,6 +73,8 @@
         <dt>Lamps lighting it</dt><dd id="r-here">–</dd>
         <dt>Simplified shapes</dt><dd id="r-lod">–</dd>
         <dt>Culling + commands</dt><dd id="r-ms">–</dd>
+        <dt>Render scale</dt><dd id="r-scale">100 %</dd>
+        <dt>Autofocus</dt><dd id="r-focus">–</dd>
       </dl>
       <div class="controls">
         <h2>View</h2>
@@ -76,7 +84,8 @@
         </div>
         <h2>Doors</h2>
         <button type="button" id="door" class="wide" aria-pressed="false">Close the door to room 3</button>
-        <h2>Comfort</h2>
+        <h2>Camera &amp; comfort</h2>
+        <button type="button" id="af" class="wide" aria-pressed="false">Shallow autofocus (f/1.8)</button>
         <button type="button" id="bob" class="wide" aria-pressed="false">Head-bob</button>
         <button type="button" id="reset" class="wide">Back to the start</button>
       </div>

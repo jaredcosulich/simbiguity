@@ -50,7 +50,10 @@
 //! converges better than many passes over one big step.
 
 use crate::error::PhysicsError;
+use alloc::vec;
+use alloc::vec::Vec;
 use simbiguity_math::vec::Vec3;
+use simbiguity_math::F64x2;
 
 /// What a distance constraint stands for in a cloth. The solver treats all
 /// three the same way; the kind only decides which compliance it gets.
@@ -171,6 +174,313 @@ impl DistanceConstraint {
         *lambda += dl;
         positions[self.a] += n * (wa * dl);
         positions[self.b] -= n * (wb * dl);
+    }
+}
+
+/// Graph-coloured batches of [`DistanceConstraint`]s.
+///
+/// Within each range `(start, end)`, no two constraints share a particle and
+/// every constraint has the same [`ConstraintKind::tension_only`] flag. That
+/// guarantees projecting pairs of constraints in parallel with [`F64x2`]
+/// produces the exact same bits as projecting them one by one in order.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct ConstraintBatches {
+    /// Constraints reordered by colour and tension-only kind.
+    pub constraints: Vec<DistanceConstraint>,
+    /// `(start, end)` index ranges in `constraints` for each independent batch.
+    pub ranges: Vec<(usize, usize)>,
+}
+
+/// Partitions `constraints` into independent colour batches using a fast
+/// deterministic greedy colouring (at most 32 bitmask colours before falling
+/// back to linear colour scan).
+pub fn color_constraints(
+    constraints: &[DistanceConstraint],
+    particle_count: usize,
+) -> ConstraintBatches {
+    if constraints.is_empty() {
+        return ConstraintBatches::default();
+    }
+    let mut used_mask = vec![0u32; particle_count];
+    // Each colour holds two buckets: [0] = tension-only (stretch/shear), [1] = bilateral (bend).
+    let mut buckets: Vec<[Vec<DistanceConstraint>; 2]> = Vec::new();
+    let mut extra_used: Vec<Vec<bool>> = Vec::new();
+
+    for &c in constraints {
+        let kind_idx = usize::from(!c.kind.tension_only());
+        let mask = used_mask[c.a] | used_mask[c.b];
+        let free = !mask;
+        let color = if free != 0 {
+            let bit = free.trailing_zeros() as usize;
+            used_mask[c.a] |= 1u32 << bit;
+            used_mask[c.b] |= 1u32 << bit;
+            bit
+        } else {
+            let mut found = None;
+            for (idx, used) in extra_used.iter_mut().enumerate() {
+                if !used[c.a] && !used[c.b] {
+                    used[c.a] = true;
+                    used[c.b] = true;
+                    found = Some(32 + idx);
+                    break;
+                }
+            }
+            match found {
+                Some(col) => col,
+                None => {
+                    let mut used = vec![false; particle_count];
+                    used[c.a] = true;
+                    used[c.b] = true;
+                    let col = 32 + extra_used.len();
+                    extra_used.push(used);
+                    col
+                }
+            }
+        };
+        if buckets.len() <= color {
+            buckets.resize_with(color + 1, || [Vec::new(), Vec::new()]);
+        }
+        buckets[color][kind_idx].push(c);
+    }
+
+    let mut out = Vec::with_capacity(constraints.len());
+    let mut ranges = Vec::new();
+    for pair in buckets {
+        for bucket in pair {
+            if !bucket.is_empty() {
+                let start = out.len();
+                out.extend_from_slice(&bucket);
+                ranges.push((start, out.len()));
+            }
+        }
+    }
+    ConstraintBatches {
+        constraints: out,
+        ranges,
+    }
+}
+
+/// Clamps a two-lane XPBD multiplier delta `dl` for tension-only constraints
+/// so the accumulated multiplier `lam + dl` never goes positive.
+#[inline(always)]
+fn clamp_tension_dl_x2(lam: F64x2, dl: F64x2, zero: F64x2) -> F64x2 {
+    let sum = lam + dl;
+    F64x2::select(sum.le(zero), sum, zero) - lam
+}
+
+/// Projects an independent batch of constraints (no two constraints in `batch`
+/// may share a particle) two at a time using [`F64x2`].
+///
+/// Bit-identical to [`project_batch_scalar`] on the same batch.
+pub fn project_batch_simd(
+    batch: &[DistanceConstraint],
+    positions: &mut [Vec3],
+    inv_mass: &[f64],
+    h: f64,
+    lambdas: &mut [f64],
+) {
+    let n = batch.len().min(lambdas.len());
+    let inv_h2 = h * h;
+    let h2_v = F64x2::splat(inv_h2);
+    let zero = F64x2::splat(0.0);
+    let one = F64x2::splat(1.0);
+    let eps = F64x2::splat(1e-12);
+    let mut i = 0;
+    while i + 2 <= n {
+        let c0 = batch[i];
+        let c1 = batch[i + 1];
+        let wa = F64x2::new(inv_mass[c0.a], inv_mass[c1.a]);
+        let wb = F64x2::new(inv_mass[c0.b], inv_mass[c1.b]);
+        let alpha = F64x2::new(c0.compliance, c1.compliance) / h2_v;
+        let denom = wa + wb + alpha;
+        let pa0 = positions[c0.a];
+        let pa1 = positions[c1.a];
+        let pb0 = positions[c0.b];
+        let pb1 = positions[c1.b];
+        let dx = F64x2::new(pa0.x, pa1.x) - F64x2::new(pb0.x, pb1.x);
+        let dy = F64x2::new(pa0.y, pa1.y) - F64x2::new(pb0.y, pb1.y);
+        let dz = F64x2::new(pa0.z, pa1.z) - F64x2::new(pb0.z, pb1.z);
+        let len_sq = ((zero + dx * dx) + dy * dy) + dz * dz;
+        let len = len_sq.sqrt();
+        let active = denom.gt(zero) & len.gt(eps);
+        if active.all() {
+            let inv_len = one / len;
+            let nx = dx * inv_len;
+            let ny = dy * inv_len;
+            let nz = dz * inv_len;
+            let rest = F64x2::new(c0.rest, c1.rest);
+            let lam = F64x2::load(&lambdas[i..]);
+            let mut dl = (-(len - rest) - alpha * lam) / denom;
+            let t0 = c0.kind.tension_only();
+            let t1 = c1.kind.tension_only();
+            if t0 && t1 {
+                dl = clamp_tension_dl_x2(lam, dl, zero);
+            } else if t0 || t1 {
+                let clamped = clamp_tension_dl_x2(lam, dl, zero);
+                let mask = simbiguity_math::simd::Mask64x2::from_bools([t0, t1]);
+                dl = F64x2::select(mask, clamped, dl);
+            }
+            (lam + dl).store(&mut lambdas[i..i + 2]);
+            let sa = wa * dl;
+            let sb = wb * dl;
+            let [ax0, ax1] = (F64x2::new(pa0.x, pa1.x) + nx * sa).to_array();
+            let [ay0, ay1] = (F64x2::new(pa0.y, pa1.y) + ny * sa).to_array();
+            let [az0, az1] = (F64x2::new(pa0.z, pa1.z) + nz * sa).to_array();
+            let [bx0, bx1] = (F64x2::new(pb0.x, pb1.x) - nx * sb).to_array();
+            let [by0, by1] = (F64x2::new(pb0.y, pb1.y) - ny * sb).to_array();
+            let [bz0, bz1] = (F64x2::new(pb0.z, pb1.z) - nz * sb).to_array();
+            positions[c0.a] = Vec3::new(ax0, ay0, az0);
+            positions[c1.a] = Vec3::new(ax1, ay1, az1);
+            positions[c0.b] = Vec3::new(bx0, by0, bz0);
+            positions[c1.b] = Vec3::new(bx1, by1, bz1);
+        } else if active.any() {
+            c0.project(positions, inv_mass, h, &mut lambdas[i]);
+            c1.project(positions, inv_mass, h, &mut lambdas[i + 1]);
+        }
+        i += 2;
+    }
+    if i < n {
+        batch[i].project(positions, inv_mass, h, &mut lambdas[i]);
+    }
+}
+
+/// Projects an independent batch over structure-of-arrays `(px, py, pz)`
+/// positions, two constraints at a time using [`F64x2`]. Bit-identical to
+/// [`project_batch_scalar`].
+#[cfg(test)]
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn project_batch_simd_soa(
+    batch: &[DistanceConstraint],
+    px: &mut [f64],
+    py: &mut [f64],
+    pz: &mut [f64],
+    inv_mass: &[f64],
+    h: f64,
+    lambdas: &mut [f64],
+) {
+    let n = batch.len().min(lambdas.len());
+    if n == 0 {
+        return;
+    }
+    let h2 = h * h;
+    let h2_v = F64x2::splat(h2);
+    let zero = F64x2::splat(0.0);
+    let one = F64x2::splat(1.0);
+    let eps = F64x2::splat(1e-12);
+    let all_tension = batch[0].kind.tension_only();
+    let mut i = 0;
+    while i + 2 <= n {
+        let c0 = batch[i];
+        let c1 = batch[i + 1];
+        let wa = F64x2::new(inv_mass[c0.a], inv_mass[c1.a]);
+        let wb = F64x2::new(inv_mass[c0.b], inv_mass[c1.b]);
+        let alpha = F64x2::new(c0.compliance, c1.compliance) / h2_v;
+        let denom = wa + wb + alpha;
+        let ax = F64x2::new(px[c0.a], px[c1.a]);
+        let ay = F64x2::new(py[c0.a], py[c1.a]);
+        let az = F64x2::new(pz[c0.a], pz[c1.a]);
+        let bx = F64x2::new(px[c0.b], px[c1.b]);
+        let by = F64x2::new(py[c0.b], py[c1.b]);
+        let bz = F64x2::new(pz[c0.b], pz[c1.b]);
+        let dx = ax - bx;
+        let dy = ay - by;
+        let dz = az - bz;
+        let len = (((zero + dx * dx) + dy * dy) + dz * dz).sqrt();
+        let active = denom.gt(zero) & len.gt(eps);
+        if active.all() {
+            let inv_len = one / len;
+            let nx = dx * inv_len;
+            let ny = dy * inv_len;
+            let nz = dz * inv_len;
+            let rest = F64x2::new(c0.rest, c1.rest);
+            let lam = F64x2::load(&lambdas[i..]);
+            let mut dl = (-(len - rest) - alpha * lam) / denom;
+            if all_tension {
+                dl = clamp_tension_dl_x2(lam, dl, zero);
+            }
+            (lam + dl).store(&mut lambdas[i..i + 2]);
+            let sa = wa * dl;
+            let sb = wb * dl;
+            let [nax0, nax1] = (ax + nx * sa).to_array();
+            let [nay0, nay1] = (ay + ny * sa).to_array();
+            let [naz0, naz1] = (az + nz * sa).to_array();
+            let [nbx0, nbx1] = (bx - nx * sb).to_array();
+            let [nby0, nby1] = (by - ny * sb).to_array();
+            let [nbz0, nbz1] = (bz - nz * sb).to_array();
+            px[c0.a] = nax0;
+            px[c1.a] = nax1;
+            py[c0.a] = nay0;
+            py[c1.a] = nay1;
+            pz[c0.a] = naz0;
+            pz[c1.a] = naz1;
+            px[c0.b] = nbx0;
+            px[c1.b] = nbx1;
+            py[c0.b] = nby0;
+            py[c1.b] = nby1;
+            pz[c0.b] = nbz0;
+            pz[c1.b] = nbz1;
+        } else if active.any() {
+            project_one_soa(&c0, px, py, pz, inv_mass, h2, &mut lambdas[i]);
+            project_one_soa(&c1, px, py, pz, inv_mass, h2, &mut lambdas[i + 1]);
+        }
+        i += 2;
+    }
+    if i < n {
+        project_one_soa(&batch[i], px, py, pz, inv_mass, h2, &mut lambdas[i]);
+    }
+}
+
+#[cfg(test)]
+#[inline]
+fn project_one_soa(
+    c: &DistanceConstraint,
+    px: &mut [f64],
+    py: &mut [f64],
+    pz: &mut [f64],
+    inv_mass: &[f64],
+    h2: f64,
+    lambda: &mut f64,
+) {
+    let (wa, wb) = (inv_mass[c.a], inv_mass[c.b]);
+    let alpha = c.compliance / h2;
+    let denom = wa + wb + alpha;
+    if denom <= 0.0 {
+        return;
+    }
+    let dx = px[c.a] - px[c.b];
+    let dy = py[c.a] - py[c.b];
+    let dz = pz[c.a] - pz[c.b];
+    let len = simbiguity_math::float::sqrt(((0.0 + dx * dx) + dy * dy) + dz * dz);
+    if len <= 1e-12 {
+        return;
+    }
+    let inv = 1.0 / len;
+    let (nx, ny, nz) = (dx * inv, dy * inv, dz * inv);
+    let mut dl = (-(len - c.rest) - alpha * *lambda) / denom;
+    if c.kind.tension_only() {
+        dl = (*lambda + dl).min(0.0) - *lambda;
+    }
+    *lambda += dl;
+    let sa = wa * dl;
+    let sb = wb * dl;
+    px[c.a] += nx * sa;
+    py[c.a] += ny * sa;
+    pz[c.a] += nz * sa;
+    px[c.b] -= nx * sb;
+    py[c.b] -= ny * sb;
+    pz[c.b] -= nz * sb;
+}
+
+/// Scalar reference twin of [`project_batch_simd`].
+pub fn project_batch_scalar(
+    batch: &[DistanceConstraint],
+    positions: &mut [Vec3],
+    inv_mass: &[f64],
+    h: f64,
+    lambdas: &mut [f64],
+) {
+    for (c, lambda) in batch.iter().zip(lambdas.iter_mut()) {
+        c.project(positions, inv_mass, h, lambda);
     }
 }
 
@@ -403,5 +713,115 @@ mod tests {
         assert!(links[1].error(&x).abs() < 1e-12);
         // An empty chain is nothing to do, not a panic.
         project_chain(&[], &mut x, &w, 0.01, &mut [], &mut scratch);
+    }
+
+    /// `color_constraints` partitions arbitrary graphs (including hubs with
+    /// degree > 32) into independent, uniform-kind batches with no lost
+    /// constraints and no shared particles within any batch.
+    #[test]
+    fn color_constraints_partitions_into_independent_uniform_batches() {
+        assert!(color_constraints(&[], 0).constraints.is_empty());
+        let mut links = Vec::new();
+        // Star hub at particle 0 with 36 edges forces the >32-colour spill path.
+        for i in 1..=36 {
+            let kind = if i % 3 == 0 {
+                ConstraintKind::Bend
+            } else {
+                ConstraintKind::Stretch
+            };
+            links.push(DistanceConstraint::new(0, i, 1.0, 0.01, kind).unwrap());
+        }
+        let batches = color_constraints(&links, 37);
+        assert_eq!(batches.constraints.len(), links.len());
+        assert!(batches.ranges.len() >= 36);
+        for &(start, end) in &batches.ranges {
+            let slice = &batches.constraints[start..end];
+            assert!(!slice.is_empty());
+            let want_tension = slice[0].kind.tension_only();
+            let mut seen = [false; 37];
+            for c in slice {
+                assert_eq!(c.kind.tension_only(), want_tension);
+                assert!(!seen[c.a] && !seen[c.b], "shared particle in batch");
+                seen[c.a] = true;
+                seen[c.b] = true;
+            }
+        }
+    }
+
+    /// `project_batch_simd` and `project_batch_simd_soa` must match
+    /// `project_batch_scalar` bit for bit across stretch/bend constraints,
+    /// pinned particles, degenerate coincident pairs and odd batch lengths.
+    #[test]
+    fn project_batch_simd_and_soa_match_scalar_bit_for_bit() {
+        let positions_init = vec![
+            Vec3::new(0.0, 0.0, 0.0),
+            Vec3::new(1.4, 0.2, -0.1),
+            Vec3::new(2.0, 0.0, 0.0),
+            Vec3::new(2.5, 0.1, 0.3),
+            Vec3::new(5.0, 5.0, 5.0),
+            Vec3::new(5.0, 5.0, 5.0), // degenerate zero-length pair
+            Vec3::new(-1.0, 0.3, 0.7),
+            Vec3::new(0.2, -0.4, 0.1),
+            Vec3::new(3.0, 1.0, -2.0),
+            Vec3::new(4.1, 1.5, -1.7),
+        ];
+        let inv_mass = [0.0, 1.0, 0.5, 0.8, 1.0, 1.0, 0.0, 0.0, 1.2, 0.7];
+        let stretch_batch = vec![
+            DistanceConstraint::new(0, 1, 1.0, 0.0, ConstraintKind::Stretch).unwrap(),
+            DistanceConstraint::new(2, 3, 1.0, 0.02, ConstraintKind::Stretch).unwrap(),
+            DistanceConstraint::new(4, 5, 1.0, 0.0, ConstraintKind::Stretch).unwrap(),
+            DistanceConstraint::new(6, 7, 1.0, 0.0, ConstraintKind::Stretch).unwrap(),
+            DistanceConstraint::new(8, 9, 0.8, 0.05, ConstraintKind::Stretch).unwrap(),
+        ];
+        let mixed_batch = vec![
+            DistanceConstraint::new(0, 1, 1.0, 0.01, ConstraintKind::Stretch).unwrap(),
+            DistanceConstraint::new(2, 3, 1.0, 0.05, ConstraintKind::Bend).unwrap(),
+            DistanceConstraint::new(8, 9, 1.5, 0.02, ConstraintKind::Bend).unwrap(),
+        ];
+
+        for batch in [&stretch_batch, &mixed_batch] {
+            let mut p_scal = positions_init.clone();
+            let mut l_scal = vec![-0.01; batch.len()];
+            project_batch_scalar(batch, &mut p_scal, &inv_mass, 0.005, &mut l_scal);
+
+            let mut p_simd = positions_init.clone();
+            let mut l_simd = vec![-0.01; batch.len()];
+            project_batch_simd(batch, &mut p_simd, &inv_mass, 0.005, &mut l_simd);
+
+            for (a, b) in p_simd.iter().zip(&p_scal) {
+                assert_eq!(a.x.to_bits(), b.x.to_bits());
+                assert_eq!(a.y.to_bits(), b.y.to_bits());
+                assert_eq!(a.z.to_bits(), b.z.to_bits());
+            }
+            for (a, b) in l_simd.iter().zip(&l_scal) {
+                assert_eq!(a.to_bits(), b.to_bits());
+            }
+        }
+
+        // Uniform-kind SoA batch matches scalar bit for bit.
+        let mut p_scal = positions_init.clone();
+        let mut l_scal = vec![-0.01; stretch_batch.len()];
+        project_batch_scalar(&stretch_batch, &mut p_scal, &inv_mass, 0.005, &mut l_scal);
+        let mut px: Vec<f64> = positions_init.iter().map(|p| p.x).collect();
+        let mut py: Vec<f64> = positions_init.iter().map(|p| p.y).collect();
+        let mut pz: Vec<f64> = positions_init.iter().map(|p| p.z).collect();
+        let mut l_soa = vec![-0.01; stretch_batch.len()];
+        project_batch_simd_soa(
+            &stretch_batch,
+            &mut px,
+            &mut py,
+            &mut pz,
+            &inv_mass,
+            0.005,
+            &mut l_soa,
+        );
+        for (i, want) in p_scal.iter().enumerate() {
+            assert_eq!(px[i].to_bits(), want.x.to_bits());
+            assert_eq!(py[i].to_bits(), want.y.to_bits());
+            assert_eq!(pz[i].to_bits(), want.z.to_bits());
+        }
+        for (a, b) in l_soa.iter().zip(&l_scal) {
+            assert_eq!(a.to_bits(), b.to_bits());
+        }
     }
 }

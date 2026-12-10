@@ -183,10 +183,34 @@ impl Mesh {
         Mesh::from_trimesh(&TriMesh::cuboid(size))
     }
 
+    /// An axis-aligned box of `size` with every edge and corner rounded to
+    /// `radius`, centred on the origin (see [`TriMesh::rounded_cuboid`]).
+    pub fn rounded_cuboid(size: Vec3, radius: f64, segments: u32) -> Mesh {
+        Mesh::from_trimesh(&TriMesh::rounded_cuboid(size, radius, segments))
+    }
+
     /// A closed cylinder along +Y, centred on the origin (see
     /// [`TriMesh::cylinder`]).
     pub fn cylinder(radius: f64, height: f64, segments: u32) -> Mesh {
         Mesh::from_trimesh(&TriMesh::cylinder(radius, height, segments))
+    }
+
+    /// A closed cylinder along +Y with bevelled rims (see
+    /// [`TriMesh::bevelled_cylinder`]).
+    pub fn bevelled_cylinder(
+        radius: f64,
+        height: f64,
+        bevel: f64,
+        segments: u32,
+        bevel_segments: u32,
+    ) -> Mesh {
+        Mesh::from_trimesh(&TriMesh::bevelled_cylinder(
+            radius,
+            height,
+            bevel,
+            segments,
+            bevel_segments,
+        ))
     }
 
     /// A UV sphere centred on the origin (see [`TriMesh::sphere`]).
@@ -203,6 +227,38 @@ impl Mesh {
     /// [`TriMesh::tube`]).
     pub fn tube(path: &[Vec3], radius: f64, segments: u32) -> Mesh {
         Mesh::from_trimesh(&TriMesh::tube(path, radius, segments))
+    }
+
+    /// A double-sided open cylindrical drum lampshade centred on the origin so
+    /// both the outer fabric and the glowing interior are visible from below.
+    pub fn drum_shade(radius: f64, height: f64, segments: u32) -> Mesh {
+        let half_h = height * 0.5;
+        let outer = Mesh::tube(
+            &[Vec3::new(0.0, -half_h, 0.0), Vec3::new(0.0, half_h, 0.0)],
+            radius,
+            segments,
+        );
+        let inner = Mesh::tube(
+            &[Vec3::new(0.0, -half_h, 0.0), Vec3::new(0.0, half_h, 0.0)],
+            (radius - 0.004).max(0.01),
+            segments,
+        );
+        let base_v = outer.vertex_count() as u32;
+        let mut vertices = outer.vertices;
+        let mut indices = outer.indices;
+        for v in inner.vertices.chunks_exact(6) {
+            vertices.extend_from_slice(&[v[0], v[1], v[2], -v[3], -v[4], -v[5]]);
+        }
+        for tri in inner.indices.chunks_exact(3) {
+            indices.push(base_v + tri[0]);
+            indices.push(base_v + tri[2]);
+            indices.push(base_v + tri[1]);
+        }
+        Mesh {
+            vertices,
+            indices,
+            surface: Vec::new(),
+        }
     }
 }
 
@@ -506,5 +562,37 @@ mod tests {
         both.append(&plain);
         assert!(both.surface.is_empty());
         assert!(!both.has_surface());
+    }
+
+    /// `drum_shade` builds a double-sided cylinder with outward normals on the
+    /// first half of its vertices, inward normals on the second half, and valid
+    /// triangle indices throughout.
+    #[test]
+    fn drum_shade_has_outer_and_inner_walls_with_valid_normals() {
+        let m = Mesh::drum_shade(0.20, 0.22, 16);
+        let half_v = m.vertex_count() / 2;
+        assert!(half_v > 0 && m.vertex_count() == half_v * 2);
+        assert!(m.triangle_count() > 0);
+        for &idx in &m.indices {
+            assert!((idx as usize) < m.vertex_count());
+        }
+        for i in 0..half_v {
+            let p = m.position(i);
+            let n = m.normal(i);
+            assert!((n.length() - 1.0).abs() < 1e-5);
+            assert!(
+                p.x * n.x + p.z * n.z > 0.0,
+                "outer normal must point radially outward"
+            );
+        }
+        for i in half_v..m.vertex_count() {
+            let p = m.position(i);
+            let n = m.normal(i);
+            assert!((n.length() - 1.0).abs() < 1e-5);
+            assert!(
+                p.x * n.x + p.z * n.z < 0.0,
+                "inner normal must point radially inward"
+            );
+        }
     }
 }

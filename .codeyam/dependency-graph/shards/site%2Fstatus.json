@@ -19,13 +19,72 @@
       ],
       "name": "renderAssumptionList"
     },
+    "site/status/bench-section.js::__file_root__": {
+      "filePath": "site/status/bench-section.js",
+      "importedBy": [
+        "site/status/bench-section.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
+    "site/status/bench-section.js::isBenchEntry": {
+      "filePath": "site/status/bench-section.js",
+      "importedBy": [
+        "site/status/bench-section.js::loadBench"
+      ],
+      "imports": [],
+      "name": "isBenchEntry"
+    },
+    "site/status/bench-section.js::loadBench": {
+      "filePath": "site/status/bench-section.js",
+      "importedBy": [
+        "site/status/status.js::main"
+      ],
+      "imports": [
+        "site/status/bench-section.js::isBenchEntry"
+      ],
+      "name": "loadBench"
+    },
     "site/status/bench-section.js::renderBench": {
       "filePath": "site/status/bench-section.js",
       "importedBy": [
         "site/status/status.js::main"
       ],
-      "imports": [],
+      "imports": [
+        "site/status/bench-section.js::renderBenchTable",
+        "site/status/dom.js::el",
+        "site/status/section-intro.js::renderSectionIntro"
+      ],
       "name": "renderBench"
+    },
+    "site/status/bench-section.js::renderBenchRow": {
+      "filePath": "site/status/bench-section.js",
+      "importedBy": [
+        "site/status/bench-section.js::renderBenchTable"
+      ],
+      "imports": [
+        "site/status/dom.js::el"
+      ],
+      "name": "renderBenchRow"
+    },
+    "site/status/bench-section.js::renderBenchTable": {
+      "filePath": "site/status/bench-section.js",
+      "importedBy": [
+        "site/status/bench-section.js::renderBench"
+      ],
+      "imports": [
+        "site/status/bench-section.js::renderBenchRow",
+        "site/status/dom.js::el"
+      ],
+      "name": "renderBenchTable"
+    },
+    "site/status/bench-section.test.js::__file_root__": {
+      "filePath": "site/status/bench-section.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/status/bench-section.js::__file_root__"
+      ],
+      "name": "__file_root__"
     },
     "site/status/build-line.js::renderBuildLine": {
       "filePath": "site/status/build-line.js",
@@ -159,6 +218,9 @@
       "filePath": "site/status/dom.js",
       "importedBy": [
         "site/status/assumption-list.js::renderAssumptionList",
+        "site/status/bench-section.js::renderBench",
+        "site/status/bench-section.js::renderBenchRow",
+        "site/status/bench-section.js::renderBenchTable",
         "site/status/build-line.js::renderBuildLine",
         "site/status/capability-card.js::renderCard",
         "site/status/capability-group.js::renderCapabilityGroup",
@@ -174,6 +236,10 @@
         "site/status/pill.js::renderPill",
         "site/status/proof-item.js::renderProof",
         "site/status/proof-list.js::renderProofList",
+        "site/status/realism-section.js::renderComparison",
+        "site/status/realism-section.js::renderRealismComparisons",
+        "site/status/realism-section.js::renderRealismRow",
+        "site/status/realism-section.js::renderRealismTable",
         "site/status/reference-list.js::renderReferenceList",
         "site/status/section-intro.js::renderSectionIntro",
         "site/status/stat.js::renderStat",
@@ -324,6 +390,7 @@
       "importedBy": [
         "site/status/card-header.js::renderCardHeader",
         "site/status/crate-row.js::renderCrateRow",
+        "site/status/realism-section.js::renderRealismRow",
         "site/status/test-row.js::renderTestRow"
       ],
       "imports": [
@@ -356,6 +423,119 @@
         "site/status/report-view.js::proofSummary"
       ],
       "name": "renderProofList"
+    },
+    "site/status/realism-section.js::__file_root__": {
+      "filePath": "site/status/realism-section.js",
+      "importedBy": [
+        "site/status/realism-section.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/status/section-intro.js::renderSectionIntro"
+      ],
+      "name": "__file_root__"
+    },
+    "site/status/realism-section.js::formatFixed": {
+      "filePath": "site/status/realism-section.js",
+      "importedBy": [
+        "site/status/realism-section.js::formatFlip",
+        "site/status/realism-section.js::renderComparison",
+        "site/status/realism-section.js::renderRealismRow"
+      ],
+      "imports": [],
+      "name": "formatFixed"
+    },
+    "site/status/realism-section.js::formatFlip": {
+      "filePath": "site/status/realism-section.js",
+      "importedBy": [
+        "site/status/realism-section.js::renderRealismRow"
+      ],
+      "imports": [
+        "site/status/realism-section.js::formatFixed"
+      ],
+      "name": "formatFlip"
+    },
+    "site/status/realism-section.js::formatPercent": {
+      "filePath": "site/status/realism-section.js",
+      "importedBy": [
+        "site/status/realism-section.js::renderRealismRow"
+      ],
+      "imports": [],
+      "name": "formatPercent"
+    },
+    "site/status/realism-section.js::isRealismEntry": {
+      "filePath": "site/status/realism-section.js",
+      "importedBy": [
+        "site/status/realism-section.js::loadRealism"
+      ],
+      "imports": [],
+      "name": "isRealismEntry"
+    },
+    "site/status/realism-section.js::loadRealism": {
+      "filePath": "site/status/realism-section.js",
+      "importedBy": [],
+      "imports": [
+        "site/status/realism-section.js::isRealismEntry"
+      ],
+      "name": "loadRealism"
+    },
+    "site/status/realism-section.js::renderComparison": {
+      "filePath": "site/status/realism-section.js",
+      "importedBy": [
+        "site/status/realism-section.js::renderRealismComparisons"
+      ],
+      "imports": [
+        "site/status/dom.js::el",
+        "site/status/realism-section.js::formatFixed"
+      ],
+      "name": "renderComparison"
+    },
+    "site/status/realism-section.js::renderRealism": {
+      "filePath": "site/status/realism-section.js",
+      "importedBy": [
+        "site/status/status.js::main"
+      ],
+      "imports": [],
+      "name": "renderRealism"
+    },
+    "site/status/realism-section.js::renderRealismComparisons": {
+      "filePath": "site/status/realism-section.js",
+      "importedBy": [],
+      "imports": [
+        "site/status/dom.js::el",
+        "site/status/realism-section.js::renderComparison"
+      ],
+      "name": "renderRealismComparisons"
+    },
+    "site/status/realism-section.js::renderRealismRow": {
+      "filePath": "site/status/realism-section.js",
+      "importedBy": [
+        "site/status/realism-section.js::renderRealismTable"
+      ],
+      "imports": [
+        "site/status/dom.js::el",
+        "site/status/pill.js::renderPill",
+        "site/status/realism-section.js::formatFixed",
+        "site/status/realism-section.js::formatFlip",
+        "site/status/realism-section.js::formatPercent"
+      ],
+      "name": "renderRealismRow"
+    },
+    "site/status/realism-section.js::renderRealismTable": {
+      "filePath": "site/status/realism-section.js",
+      "importedBy": [],
+      "imports": [
+        "site/status/dom.js::el",
+        "site/status/realism-section.js::renderRealismRow"
+      ],
+      "name": "renderRealismTable"
+    },
+    "site/status/realism-section.test.js::__file_root__": {
+      "filePath": "site/status/realism-section.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/status/realism-section.js::__file_root__"
+      ],
+      "name": "__file_root__"
     },
     "site/status/reference-list.js::__file_root__": {
       "filePath": "site/status/reference-list.js",
@@ -584,8 +764,10 @@
     "site/status/section-intro.js::renderSectionIntro": {
       "filePath": "site/status/section-intro.js",
       "importedBy": [
+        "site/status/bench-section.js::renderBench",
         "site/status/capabilities-section.js::renderCapabilities",
         "site/status/crates-section.js::renderCrates",
+        "site/status/realism-section.js::__file_root__",
         "site/status/tests-section.js::renderTests"
       ],
       "imports": [
@@ -626,12 +808,14 @@
       "filePath": "site/status/status.js",
       "importedBy": [],
       "imports": [
+        "site/status/bench-section.js::loadBench",
         "site/status/bench-section.js::renderBench",
         "site/status/capabilities-section.js::renderCapabilities",
         "site/status/crates-section.js::renderCrates",
         "site/status/header.js::renderHeader",
         "site/status/load-error.js::renderLoadError",
         "site/status/load-report.js::loadReport",
+        "site/status/realism-section.js::renderRealism",
         "site/status/report-view.js::parseFilters",
         "site/status/report-view.js::reportUrl",
         "site/status/status.js::root",
@@ -755,9 +939,19 @@
     },
     "site/status/bench-section.js": {
       "importedBy": [
+        "site/status/bench-section.test.js",
         "site/status/status.js"
       ],
-      "imports": []
+      "imports": [
+        "site/status/dom.js",
+        "site/status/section-intro.js"
+      ]
+    },
+    "site/status/bench-section.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/status/bench-section.js"
+      ]
     },
     "site/status/build-line.js": {
       "importedBy": [
@@ -854,6 +1048,7 @@
     "site/status/dom.js": {
       "importedBy": [
         "site/status/assumption-list.js",
+        "site/status/bench-section.js",
         "site/status/build-line.js",
         "site/status/capability-card.js",
         "site/status/capability-group.js",
@@ -869,6 +1064,7 @@
         "site/status/pill.js",
         "site/status/proof-item.js",
         "site/status/proof-list.js",
+        "site/status/realism-section.js",
         "site/status/reference-list.js",
         "site/status/section-intro.js",
         "site/status/stat.js",
@@ -963,6 +1159,7 @@
       "importedBy": [
         "site/status/card-header.js",
         "site/status/crate-row.js",
+        "site/status/realism-section.js",
         "site/status/test-row.js"
       ],
       "imports": [
@@ -987,6 +1184,23 @@
         "site/status/dom.js",
         "site/status/proof-item.js",
         "site/status/report-view.js"
+      ]
+    },
+    "site/status/realism-section.js": {
+      "importedBy": [
+        "site/status/realism-section.test.js",
+        "site/status/status.js"
+      ],
+      "imports": [
+        "site/status/dom.js",
+        "site/status/pill.js",
+        "site/status/section-intro.js"
+      ]
+    },
+    "site/status/realism-section.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/status/realism-section.js"
       ]
     },
     "site/status/reference-list.js": {
@@ -1026,8 +1240,10 @@
     },
     "site/status/section-intro.js": {
       "importedBy": [
+        "site/status/bench-section.js",
         "site/status/capabilities-section.js",
         "site/status/crates-section.js",
+        "site/status/realism-section.js",
         "site/status/tests-section.js"
       ],
       "imports": [
@@ -1062,6 +1278,7 @@
         "site/status/load-error.js",
         "site/status/load-report.js",
         "site/status/report-view.js",
+        "site/status/realism-section.js",
         "site/status/tests-section.js",
         "site/status/bench-section.js"
       ]

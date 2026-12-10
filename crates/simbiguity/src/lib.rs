@@ -94,6 +94,11 @@ pub use simbiguity_anim as anim;
 #[cfg(feature = "texture")]
 pub use simbiguity_texture as texture;
 
+/// Procedural architectural prop kit: real-dimension furniture, mouldings,
+/// fixtures, clutter and period rooms (`simbiguity-props`).
+#[cfg(feature = "props")]
+pub use simbiguity_props as props;
+
 /// The weather: cloud cover, rain, wind and gusts, temperature and
 /// humidity through a day, seeded or scripted (`simbiguity-weather`).
 #[cfg(feature = "weather")]
@@ -134,6 +139,38 @@ pub use simbiguity_fluids as fluids;
 #[cfg(feature = "chemistry")]
 pub use simbiguity_chemistry as chemistry;
 
+/// The moisture engine: capillary uptake by sorptivity, nonlinear Richards
+/// diffusion, Magnus evaporation and advected solute staining / coffee rings
+/// in porous sheets (`simbiguity-moisture`).
+#[cfg(feature = "moisture")]
+pub use simbiguity_moisture as moisture;
+
+/// The collective-motion engine: topological Reynolds boids (starlings,
+/// sardines, midges), predator flash-expansion and the Vicsek phase-transition
+/// model (`simbiguity-flocks`).
+#[cfg(feature = "flocks")]
+pub use simbiguity_flocks as flocks;
+
+/// The landscape-evolution engine: tectonic uplift, Braun–Willett implicit
+/// stream-power river incision, Priority-Flood lakes, hillslope diffusion,
+/// talus slumping, layered rock strata, and shallow-water storm gullies
+/// (`simbiguity-terrain`).
+#[cfg(feature = "terrain")]
+pub use simbiguity_terrain as terrain;
+
+/// The botanical growth and foliar optics engine: space colonisation,
+/// shadow-voxel light competition, phototropism, Leonardo's pipe model,
+/// golden-angle phyllotaxis, and PROSPECT seasonal leaf pigments
+/// (`simbiguity-plants`).
+#[cfg(feature = "plants")]
+pub use simbiguity_plants as plants;
+
+/// The snow and ice engine: snowfall accumulation by exposure and slope,
+/// Hedstrom–Pomeroy density and Anderson compaction, energy-balance melting,
+/// hoarfrost, and Stefan's law lake ice (`simbiguity-snow`).
+#[cfg(feature = "snow")]
+pub use simbiguity_snow as snow;
+
 /// The names most programs need, in one `use`.
 ///
 /// ```
@@ -171,14 +208,35 @@ pub mod prelude {
     pub use simbiguity_audio::AudioError;
     #[cfg(feature = "circuits")]
     pub use simbiguity_circuits::{Circuit, CircuitError, CircuitInput, CircuitSim};
+    #[cfg(feature = "flocks")]
+    pub use simbiguity_flocks::{
+        Boid, Bounds, Flock, FlockError, FlockInput, Obstacle, Predator, Species, SpeciesKind,
+        VicsekInput, VicsekSim,
+    };
+    #[cfg(feature = "moisture")]
+    pub use simbiguity_moisture::{
+        AmbientAir, Boundary, MoistureError, MoistureInput, Sheet, SheetMaterial,
+    };
     #[cfg(feature = "optics")]
     pub use simbiguity_optics::{CameraObscura, OpticsError, ThinLens};
     #[cfg(feature = "physics")]
     pub use simbiguity_physics::{rigid::RigidBody, Ground, PhysicsError, PhysicsInput, World};
+    #[cfg(feature = "plants")]
+    pub use simbiguity_plants::{
+        BranchSegment, CrownEnvelope, Leaf, LeafOptics, LeafPigments, NeighbourCanopy, Plant,
+        PlantError, PlantInput, PlantSnapshot, PlantState, SeasonState, ShadowGrid,
+    };
     #[cfg(feature = "puzzle")]
     pub use simbiguity_puzzle::{Goal, Level, UndoStack};
     #[cfg(feature = "sky")]
     pub use simbiguity_sky::{Place, SkyError, UtcDateTime};
+    #[cfg(feature = "snow")]
+    pub use simbiguity_snow::{Ice, SnowCover, SnowElement, SnowError, SnowInput, WeatherInputs};
+    #[cfg(feature = "terrain")]
+    pub use simbiguity_terrain::{
+        EvolutionMode, Heightfield, LandscapeInput, LandscapeParams, LandscapePreset, LandscapeSim,
+        Layers, RockKind, RockLayer, TerrainError,
+    };
     #[cfg(feature = "thermal")]
     pub use simbiguity_thermal::{ThermalError, ThermalInput, ThermalNetwork};
     #[cfg(feature = "waves")]
@@ -190,6 +248,8 @@ pub mod prelude {
     pub use simbiguity_anim::{Ease, Timeline, Tween};
     #[cfg(feature = "plot")]
     pub use simbiguity_plot::{Chart, Series};
+    #[cfg(feature = "props")]
+    pub use simbiguity_props::{ConvexPart, Imperfection, Prop, PropError, PropPart};
     #[cfg(feature = "render")]
     pub use simbiguity_render::{
         Camera, CommandBuffer, FirstPersonCamera, FrameBuf, Mesh, OrbitCamera,

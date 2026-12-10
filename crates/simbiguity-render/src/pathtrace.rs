@@ -28,6 +28,11 @@ use simbiguity_core::Rng;
 use simbiguity_math::{float, Vec3};
 
 use crate::probes::{GiScene, EPSILON};
+pub use crate::trace::{
+    balance_heuristic, ggx_vndf_aniso_pdf, power_heuristic, sample_ggx_vndf_aniso, smith_g1_aniso,
+    trace_radiance, trace_radiance_with, Bsdf, BsdfSample, DirectStrategy, PhotoRenderer,
+    SphereLight, TraceHit, TraceMaterial, TraceScene, TraceTriangle,
+};
 
 /// Bounces always followed before Russian roulette may end a path.
 pub const MIN_BOUNCES: usize = 3;

@@ -2,7 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  CommandBufferError, LIGHT_STRIDE, MAGIC, MAX_LIGHTS, TARGET_GI_SCENE, UNIFORMS, VERSION, VERTEX_STRIDE, decodeCommands,
+  CommandBufferError, INSTANCE_TRANSFORM_STRIDE, LIGHT_STRIDE, MAGIC, MAX_LIGHTS, TARGET_GI_SCENE, UNIFORMS, VERSION, VERTEX_STRIDE, decodeCommands,
 } from "./command-decode.js";
 
 const head = (op, len) => op | (len << 8);
@@ -100,14 +100,25 @@ describe("decodeCommands projector", () => {
 });
 
 describe("UNIFORMS indirect light slots", () => {
-  // The irradiance probes add four uniform slots after the night-vision
-  // stage's, in the order Rust numbers them (ProbeOrigin = 32 … Gi = 35 in
-  // commands.rs): where the probe grid starts, how far apart its probes
-  // are, how many there are per axis, and the screen-space passes'
-  // settings.
-  it("lists the probe and GI slots at 32 to 35", () => {
-    assert.equal(UNIFORMS.length, 36);
-    assert.deepEqual(UNIFORMS.slice(32), ["u_probeOrigin", "u_probeSpacing", "u_probeCounts", "u_gi"]);
+  // The irradiance probes, surface, cloud, terrain, atmosphere, transmission,
+  // grass, snow, ocean, sky IBL, lighting LUT, contact-shadow, camera and triplanar slots
+  // follow the night-vision stage in the exact order Rust numbers them in commands.rs.
+  it("lists the probe GI surface cloud terrain atmosphere transmission grass snow ocean area light camera and triplanar slots at 32 to 79", () => {
+    assert.equal(UNIFORMS.length, 80);
+    assert.deepEqual(UNIFORMS.slice(32), [
+      "u_probeOrigin", "u_probeSpacing", "u_probeCounts", "u_gi", "u_attenuation", "u_coat", "u_sheen", "u_film", "u_subsurface", "u_parallax",
+      "u_cloudLayer", "u_cloudWind", "u_cloudSun", "u_cloudLight", "u_cloudSky", "u_cloudShadow",
+      "u_terrainRing", "u_terrainAtlas", "u_terrainHeight",
+      "u_atmosRayleigh", "u_atmosAerosol", "u_atmosScale", "u_atmosSun", "u_atmosSunColor", "u_atmosSkyColor",
+      "u_impostor", "u_transmissionDiffuse",
+      "u_grassBounds", "u_grassParams",
+      "u_snow",
+      "u_oceanCascade", "u_oceanScale", "u_oceanWater",
+      "u_skySh0", "u_skySh1", "u_skySh2", "u_skySh3", "u_skySh4", "u_skySh5", "u_skySh6",
+      "u_skyIblParams", "u_lightLutParams", "u_contactShadow",
+      "u_cameraDof", "u_cameraMotion", "u_cameraLens", "u_cameraGrade",
+      "u_triplanar",
+    ]);
   });
 });
 
@@ -160,5 +171,138 @@ describe("decodeCommands GI scene target", () => {
       { op: "target", id: 0, width: 64, height: 32, format: TARGET_GI_SCENE },
     ]);
     assert.throws(() => decodeCommands(words([head(15, 4), 0, 1, 1, 5])), /unknown target format 5/);
+  });
+});
+
+describe("decodeCommands cull", () => {
+  // SetCull (opcode 25) carries one mode word: 0 = back, 1 = front, 2 = none.
+  it("decodes back front and disabled culling modes", () => {
+    assert.deepEqual(
+      decodeCommands(words([head(25, 1), 0], [head(25, 1), 1], [head(25, 1), 2])),
+      [{ op: "cull", mode: 0 }, { op: "cull", mode: 1 }, { op: "cull", mode: 2 }],
+    );
+  });
+
+  // Invalid culling modes and wrong payload lengths are refused, matching Rust.
+  it("rejects unknown cull mode and wrong payload length", () => {
+    assert.throws(() => decodeCommands(words([head(25, 1), 3])), /unknown cull mode 3/);
+    assert.throws(() => decodeCommands(words([head(25, 0)])), /bad length 0 for opcode 25/);
+  });
+});
+
+describe("decodeCommands lut", () => {
+  // BindLut (opcode 26) carries one word, the texture id of the 32x32 multiscatter E_ss LUT.
+  it("decodes a LUT bind and rejects bad lengths", () => {
+    assert.deepEqual(decodeCommands(words([head(26, 1), 0])), [{ op: "lut", id: 0 }]);
+    assert.deepEqual(decodeCommands(words([head(26, 1), 5])), [{ op: "lut", id: 5 }]);
+    assert.throws(() => decodeCommands(words([head(26, 0)])), /bad length 0 for opcode 26/);
+    assert.throws(() => decodeCommands(words([head(26, 2), 1, 2])), /bad length 2 for opcode 26/);
+  });
+});
+
+describe("decodeCommands fresnelLut", () => {
+  // BindFresnelLut (opcode 27) carries one word, the texture id of a spectral metal or thin-film LUT.
+  it("decodes a Fresnel LUT bind and rejects bad lengths", () => {
+    assert.deepEqual(decodeCommands(words([head(27, 1), 0])), [{ op: "fresnelLut", id: 0 }]);
+    assert.deepEqual(decodeCommands(words([head(27, 1), 3])), [{ op: "fresnelLut", id: 3 }]);
+    assert.throws(() => decodeCommands(words([head(27, 0)])), /bad length 0 for opcode 27/);
+    assert.throws(() => decodeCommands(words([head(27, 2), 1, 2])), /bad length 2 for opcode 27/);
+  });
+});
+
+describe("decodeCommands heightMap", () => {
+  // BindHeightMap (opcode 28) carries one word, the texture id of a linear height map for parallax occlusion mapping.
+  it("decodes a height map bind and rejects bad lengths", () => {
+    assert.deepEqual(decodeCommands(words([head(28, 1), 0])), [{ op: "heightMap", id: 0 }]);
+    assert.deepEqual(decodeCommands(words([head(28, 1), 6])), [{ op: "heightMap", id: 6 }]);
+    assert.throws(() => decodeCommands(words([head(28, 0)])), /bad length 0 for opcode 28/);
+    assert.throws(() => decodeCommands(words([head(28, 2), 1, 2])), /bad length 2 for opcode 28/);
+  });
+});
+
+describe("decodeCommands cloudShadow", () => {
+  // BindCloudShadow (opcode 29) carries one word, the render target id of the 2D cloud shadow transmittance map.
+  it("decodes a cloud shadow target bind and rejects bad lengths", () => {
+    assert.deepEqual(decodeCommands(words([head(29, 1), 34])), [{ op: "cloudShadow", target: 34 }]);
+    assert.throws(() => decodeCommands(words([head(29, 0)])), /bad length 0 for opcode 29/);
+    assert.throws(() => decodeCommands(words([head(29, 2), 1, 2])), /bad length 2 for opcode 29/);
+  });
+});
+
+describe("decodeCommands instancedXform", () => {
+  // DrawInstancedTransforms (opcode 30) carries index count then 12 floats per instance transform.
+  it("decodes per-instance transforms and rejects partial strides", () => {
+    const xform = [1, 2, 3, 1.5, 0, 0, 0, 1, 0.75, 0.5, 0.25, 1];
+    assert.equal(xform.length, INSTANCE_TRANSFORM_STRIDE);
+    const [c] = decodeCommands(words([head(30, 1 + INSTANCE_TRANSFORM_STRIDE), 24, ...xform.map(f)]));
+    assert.equal(c.op, "instancedXform");
+    assert.equal(c.count, 24);
+    assert.deepEqual(Array.from(c.transforms), xform);
+    assert.throws(() => decodeCommands(words([head(30, 0)])), /bad length 0 for opcode 30/);
+    assert.throws(() => decodeCommands(words([head(30, 6), 24, 0, 0, 0, 0, 0])), /bad length 6 for opcode 30/);
+  });
+});
+
+describe("decodeCommands terrain", () => {
+  // UploadTerrain (opcode 31) carries width, height and width * height packed RGBA8 u32 texels.
+  it("decodes a terrain height atlas and rejects mismatched texel counts", () => {
+    const texels = [0xff000012, 0xff000034, 0xff000056, 0xff000078];
+    const [c] = decodeCommands(words([head(31, 6), 2, 2, ...texels]));
+    assert.equal(c.op, "terrain");
+    assert.equal(c.width, 2);
+    assert.equal(c.height, 2);
+    assert.deepEqual(Array.from(c.texels), texels);
+    assert.throws(() => decodeCommands(words([head(31, 1), 2])), /bad length 1 for opcode 31/);
+    assert.throws(() => decodeCommands(words([head(31, 5), 2, 2, 1, 2, 3])), /bad length 5 for opcode 31/);
+  });
+});
+
+describe("decodeCommands grass", () => {
+  // UploadGrass (opcode 32) carries width, height and width * height packed RGBA8 u32 bend texels.
+  it("decodes a grass bend atlas and rejects mismatched texel counts", () => {
+    const texels = [0xff008080, 0xff209080, 0xff40a080, 0xff60b080];
+    const [c] = decodeCommands(words([head(32, 6), 2, 2, ...texels]));
+    assert.equal(c.op, "grass");
+    assert.equal(c.width, 2);
+    assert.equal(c.height, 2);
+    assert.deepEqual(Array.from(c.texels), texels);
+    assert.throws(() => decodeCommands(words([head(32, 1), 2])), /bad length 1 for opcode 32/);
+    assert.throws(() => decodeCommands(words([head(32, 5), 2, 2, 1, 2, 3])), /bad length 5 for opcode 32/);
+  });
+});
+
+describe("decodeCommands skyIbl and lightLut", () => {
+  // UploadSkyIbl opcode 33 and UploadLightLut opcode 34 carry width, height and width * height * 4 RGBA floats.
+  it("decodes sky IBL and light LUT uploads and rejects mismatched float counts", () => {
+    const texels = [0.25, 0.5, 0.75, 1, 1.5, 2.5, 3.5, 1];
+    const [sky] = decodeCommands(words([head(33, 10), 2, 1, ...texels.map(f)]));
+    assert.equal(sky.op, "skyIbl");
+    assert.equal(sky.width, 2);
+    assert.equal(sky.height, 1);
+    assert.deepEqual(Array.from(sky.texels), texels);
+
+    const [lut] = decodeCommands(words([head(34, 10), 1, 2, ...texels.map(f)]));
+    assert.equal(lut.op, "lightLut");
+    assert.equal(lut.width, 1);
+    assert.equal(lut.height, 2);
+    assert.deepEqual(Array.from(lut.texels), texels);
+
+    for (const op of [33, 34]) {
+      assert.throws(() => decodeCommands(words([head(op, 1), 2])), new RegExp(`bad length 1 for opcode ${op}`));
+      assert.throws(() => decodeCommands(words([head(op, 5), 2, 1, 0, 0, 0])), new RegExp(`bad length 5 for opcode ${op}`));
+    }
+  });
+});
+
+describe("decodeCommands gradingLut", () => {
+  // UploadGradingLut (opcode 35) carries cube side size and size^3 packed RGBA8 u32 texels.
+  it("decodes a 3D grading LUT cube and rejects mismatched texel counts", () => {
+    const texels = [1, 2, 3, 4, 5, 6, 7, 8];
+    const [c] = decodeCommands(words([head(35, 9), 2, ...texels]));
+    assert.equal(c.op, "gradingLut");
+    assert.equal(c.size, 2);
+    assert.deepEqual(Array.from(c.texels), texels);
+    assert.throws(() => decodeCommands(words([head(35, 0)])), /bad length 0 for opcode 35/);
+    assert.throws(() => decodeCommands(words([head(35, 5), 2, 1, 2, 3, 4])), /bad length 5 for opcode 35/);
   });
 });

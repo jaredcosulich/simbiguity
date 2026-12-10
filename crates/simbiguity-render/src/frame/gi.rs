@@ -3,10 +3,26 @@
 //! shaders read, and the ambient-occlusion and reflection passes
 //! ([`crate::screen_gi`]) between drawing the scene and tone mapping it.
 
-use super::Encoder;
+use super::{Encoder, FrameBuf};
 use crate::commands::{Command, CommandBuffer, Program, Uniform};
+use crate::ltc::{LtcTables, LIGHT_LUT_WIDTH, LTC_TABLE_SIZE};
 use crate::pipeline::HdrPipeline;
-use crate::scene::Scene;
+use crate::portals::Level;
+use crate::probes::Probes;
+use crate::scene::{LightShape, LightSource, Scene};
+
+/// Ensures `scene` has automatic irradiance probes placed from its room bounds
+/// (or portal `level` cell bounds when provided) if none are attached yet.
+pub fn ensure_auto_probes(scene: &mut Scene, level: Option<&Level>) -> bool {
+    if scene.probes.is_some() {
+        return true;
+    }
+    scene.probes = match level {
+        Some(lvl) => Probes::auto_for_level(scene, lvl),
+        None => Probes::auto_for(scene),
+    };
+    scene.probes.is_some()
+}
 
 /// Sends `scene`'s probe atlas to the GPU only when the probes have
 /// changed since `sent` (the version last sent, updated here). A scene
@@ -21,6 +37,66 @@ pub(super) fn upload_probes(scene: &Scene, sent: &mut Option<u64>, out: &mut Com
         Some(_) => {}
         None => *sent = None,
     }
+}
+
+/// Sends `scene`'s prefiltered sky IBL octahedral atlas only when its version
+/// changes since `sent`.
+pub(super) fn upload_sky_ibl(scene: &Scene, sent: &mut Option<u64>, out: &mut CommandBuffer) {
+    match &scene.sky_ibl {
+        Some(ibl) if *sent != Some(ibl.version) && !ibl.texels.is_empty() => {
+            out.push_upload_sky_ibl(ibl.atlas_width, ibl.atlas_height, &ibl.texels);
+            *sent = Some(ibl.version);
+        }
+        Some(_) => {}
+        None => *sent = None,
+    }
+}
+
+/// Returns `true` when `scene` uses LTC area lights (rect / tube) or IES
+/// profiles and ensures the combined LTC + IES float atlas has been uploaded
+/// (cached across frames). Scenes with only IES profiles skip the expensive
+/// GGX LTC table fit and pack identity LTC rows alongside the IES polar rows.
+pub(super) fn upload_light_lut(scene: &Scene, buf: &mut FrameBuf, out: &mut CommandBuffer) -> bool {
+    let needs_ltc = scene.lights.iter().any(|l| {
+        matches!(
+            l,
+            LightSource::Area {
+                shape: LightShape::Rect { .. } | LightShape::Tube { .. },
+                ..
+            }
+        )
+    });
+    let needs = needs_ltc || !scene.ies_profiles.is_empty();
+    if !needs {
+        buf.light_lut_sent = None;
+        return false;
+    }
+    let key = (
+        scene.ies_version ^ if needs_ltc { 1u64 << 63 } else { 0 },
+        scene.ies_profiles.len(),
+    );
+    if buf.light_lut_sent != Some(key) {
+        let ies_rows: alloc::vec::Vec<_> = scene
+            .ies_profiles
+            .iter()
+            .map(|p| p.bake_polar_row(LIGHT_LUT_WIDTH as usize))
+            .collect();
+        let (w, h, texels) = if needs_ltc {
+            let tables = buf.ltc_tables.get_or_insert_with(LtcTables::default_tables);
+            tables.pack_atlas(&ies_rows)
+        } else {
+            let cells = LTC_TABLE_SIZE * LTC_TABLE_SIZE;
+            let stub = LtcTables {
+                size: LTC_TABLE_SIZE,
+                m_inv: alloc::vec![[1.0, 0.0, 0.0, 1.0]; cells],
+                amp: alloc::vec![[1.0, 0.0, 1.0, 1.0]; cells],
+            };
+            stub.pack_atlas(&ies_rows)
+        };
+        out.push_upload_light_lut(w, h, &texels);
+        buf.light_lut_sent = Some(key);
+    }
+    true
 }
 
 impl Encoder<'_> {
@@ -51,6 +127,24 @@ impl Encoder<'_> {
         o.push(&Command::SetUniformVec4(Uniform::ProbeSpacing, probe[1]));
         o.push(&Command::SetUniformVec4(Uniform::ProbeCounts, probe[2]));
         o.push(&Command::SetUniformVec4(Uniform::Gi, gi));
+        o.push(&Command::SetUniformVec4(
+            Uniform::ContactShadow,
+            self.scene.screen_gi.contact_shadow_uniform(),
+        ));
+    }
+
+    /// Pushes the sky IBL SH irradiance polynomial (`u_skySh0..u_skySh6`) and
+    /// prefiltered octahedral atlas parameters (`u_skyIblParams`).
+    pub(super) fn push_sky_ibl_uniforms(&mut self) {
+        let (sh, params) = match &self.scene.sky_ibl {
+            Some(ibl) => (ibl.sh.pack_uniforms(true), ibl.params_uniform()),
+            None => ([[0.0f32; 4]; 7], [0.0; 4]),
+        };
+        let o = &mut *self.out;
+        for (slot, val) in Uniform::SKY_SH.iter().zip(sh.iter()) {
+            o.push(&Command::SetUniformVec4(*slot, *val));
+        }
+        o.push(&Command::SetUniformVec4(Uniform::SkyIblParams, params));
     }
 
     /// Ambient occlusion (if on), then reflections, over the drawn scene;
@@ -76,10 +170,12 @@ impl Encoder<'_> {
 #[cfg(test)]
 mod tests {
     use super::super::{encode_frame, FrameBuf};
+    use super::ensure_auto_probes;
     use crate::camera::OrbitCamera;
     use crate::commands::{Command, CommandBuffer, Program, Uniform};
     use crate::mesh::Mesh;
     use crate::pipeline::Post;
+    use crate::portals::Level;
     use crate::probes::{GiScene, ProbeGrid, ProbeSettings, Probes};
     use crate::scene::{Material, Scene};
     use crate::screen_gi::ScreenGi;
@@ -200,5 +296,27 @@ mod tests {
         let cs = frame(&s, &mut FrameBuf::new());
         assert!(!cs.contains(&Command::FullscreenPass(Program::Gtao)));
         assert!(!cs.contains(&Command::FullscreenPass(Program::Ssr)));
+    }
+
+    /// `ensure_auto_probes` populates missing probes from either scene bounds
+    /// or portal level bounds and preserves existing probes.
+    #[test]
+    fn ensure_auto_probes_places_probes_from_scene_and_level() {
+        let mut s = scene();
+        s.probes = None;
+        assert!(ensure_auto_probes(&mut s, None));
+        assert!(s.probes.is_some());
+        let ver = s.probes.as_ref().unwrap().version();
+        assert!(ensure_auto_probes(&mut s, None));
+        assert_eq!(s.probes.as_ref().unwrap().version(), ver);
+
+        let mut lvl = Level::new();
+        lvl.add_cell(crate::pick::Aabb {
+            min: Vec3::new(-2.0, 0.0, -2.0),
+            max: Vec3::new(2.0, 3.0, 2.0),
+        });
+        s.probes = None;
+        assert!(ensure_auto_probes(&mut s, Some(&lvl)));
+        assert!(s.probes.is_some());
     }
 }

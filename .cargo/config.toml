@@ -1,0 +1,7 @@
+# Default target configuration for WebAssembly builds.
+# `scripts/build-site.sh` builds both a scalar `.wasm` (with `-simd128` for
+# browsers without SIMD) and a `.simd.wasm` (with `+simd128` for modern
+# browsers) by passing `RUSTFLAGS` explicitly. Direct
+# `cargo build --target wasm32-unknown-unknown` enables `simd128` by default.
+[target.wasm32-unknown-unknown]
+rustflags = ["-C", "target-feature=+simd128"]

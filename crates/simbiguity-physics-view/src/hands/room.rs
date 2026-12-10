@@ -9,7 +9,7 @@ use simbiguity_physics::error::PhysicsError;
 use simbiguity_physics::joints::Joint;
 use simbiguity_physics::rigid::{RigidBody, Shape};
 use simbiguity_physics::{HandSettings, World};
-use simbiguity_render::{LightSource, Material, Mesh, MeshId, Scene};
+use simbiguity_render::{LightSource, Look, Material, Mesh, MeshId, Scene};
 
 use super::{
     Hands, BOOK_AT, BOOK_HALF, BOOK_MASS, BOX_AT, BOX_FLOOR, BOX_FLOOR_HALF, BOX_WALL,
@@ -148,9 +148,10 @@ pub(super) fn build_scene() -> (Scene, Meshes, usize) {
             mat,
         );
     };
-    let floor = Material::pbr([0.36, 0.25, 0.16], 0.65, 0.0);
-    let plaster = Material::pbr([0.78, 0.76, 0.72], 0.9, 0.0);
-    let oak = Material::pbr([0.45, 0.3, 0.17], 0.6, 0.0);
+    use simbiguity_render::{catalog_material, Finish};
+    let floor = catalog_material("oak", Finish::Raw, 0.0, 1).with_roughness(0.65);
+    let plaster = catalog_material("lime-plaster", Finish::Raw, 0.0, 2).with_roughness(0.9);
+    let oak = catalog_material("oak", Finish::Raw, 0.0, 3).with_roughness(0.6);
     block(
         &mut scene,
         Vec3::new(0.0, -0.05, -0.5),
@@ -194,7 +195,7 @@ pub(super) fn build_scene() -> (Scene, Meshes, usize) {
         );
     }
     // The keyhole's brass blocks.
-    let brass = Material::pbr([0.91, 0.78, 0.42], 0.3, 1.0);
+    let brass = catalog_material("brass", Finish::Polished, 0.0, 4).with_roughness(0.3);
     for centre in keyhole_block_centres() {
         block(&mut scene, centre, KEYHOLE_BLOCK_HALF, brass);
     }
@@ -206,6 +207,7 @@ pub(super) fn build_scene() -> (Scene, Meshes, usize) {
     scene.ambient_lux = 130.0;
     scene.ev100 = 7.5;
     scene.clear = [0.05, 0.05, 0.06, 1.0];
+    Look::realistic().apply_to_scene(&mut scene);
     let statics = scene.nodes.len();
     (scene, meshes, statics)
 }
@@ -227,12 +229,15 @@ impl Hands {
             scene.add_node(cube, pose(i) * Mat4::scale(half(i) * 2.0), mat);
         };
 
+        use simbiguity_render::{catalog_material, Finish};
         draw_box(
             &mut self.scene,
             super::BOOK,
-            Material::pbr([0.55, 0.1, 0.1], 0.55, 0.0),
+            catalog_material("leather", Finish::Raw, 0.0, 5)
+                .with_tint([1.0, 0.28, 0.25])
+                .with_roughness(0.55),
         );
-        let pine = Material::pbr([0.72, 0.55, 0.34], 0.6, 0.0);
+        let pine = catalog_material("pine", Finish::Raw, 0.0, 6).with_roughness(0.6);
         for i in BOX_FLOOR..=6 {
             draw_box(&mut self.scene, i, pine);
         }
@@ -240,19 +245,22 @@ impl Hands {
         self.scene.add_node(
             ball,
             pose(super::MARBLE) * Mat4::scale(Vec3::new(r, r, r)),
-            Material::pbr([0.15, 0.35, 0.8], 0.1, 0.0),
+            catalog_material("glass", Finish::Polished, 0.0, 7)
+                .with_transmission(0.0)
+                .with_tint([0.16, 0.38, 0.85])
+                .with_roughness(0.1),
         );
         draw_box(
             &mut self.scene,
             super::WARDROBE,
-            Material::pbr([0.3, 0.18, 0.1], 0.6, 0.0),
+            catalog_material("walnut", Finish::Raw, 0.0, 8).with_roughness(0.6),
         );
         draw_box(
             &mut self.scene,
             super::DOOR,
-            Material::pbr([0.42, 0.26, 0.14], 0.7, 0.0),
+            catalog_material("oak", Finish::Raw, 0.0, 9).with_roughness(0.7),
         );
-        let brass = Material::pbr([0.91, 0.78, 0.42], 0.25, 1.0);
+        let brass = catalog_material("brass", Finish::Polished, 0.0, 10).with_roughness(0.25);
         self.scene.add_node(
             cube,
             pose(super::DOOR)
@@ -277,7 +285,7 @@ impl Hands {
                     2.0 * (PIN_HALF + PIN_RADIUS),
                     2.0 * PIN_RADIUS,
                 )),
-            Material::pbr([0.7, 0.72, 0.75], 0.3, 1.0),
+            catalog_material("steel", Finish::Polished, 0.0, 11).with_roughness(0.3),
         );
 
         let hand = &self.world.hands[0];
@@ -297,7 +305,7 @@ impl Hands {
 /// use) reaches 1. Strain beyond 0..1 is clamped.
 fn hand_marker(strain: f64) -> Material {
     let s = strain.clamp(0.0, 1.0) as f32;
-    Material::pbr([0.95, 0.85 - 0.7 * s, 0.6 - 0.5 * s], 0.5, 0.0).with_emissive(0.4)
+    Material::emissive([0.95, 0.85 - 0.7 * s, 0.6 - 0.5 * s], 0.5, 0.4)
 }
 
 #[cfg(test)]

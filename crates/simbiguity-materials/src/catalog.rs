@@ -5,7 +5,9 @@
 //! cite a [`Source`] (adding one to [`SOURCES`] if needed) for every number.
 
 use crate::{
-    cite, Cited, Elastic, Heat, Look, Material, MaterialError, Mechanics, Phase, Sound, Source,
+    catalog_granular as granular, catalog_layers as layers, catalog_strength as strength,
+    catalog_subsurface as sss, cite, Cited, Elastic, Geology, Heat, Layers, Look, Material,
+    MaterialError, Mechanics, Phase, Porous, Sound, Source, Subsurface, Transmission,
 };
 
 /// The source key for numbers that are judged rather than measured. They
@@ -102,6 +104,121 @@ pub const SOURCES: &[Source] = &[
         locator: "ISBN 978-3-540-22696-3",
     },
     Source {
+        key: "pope-fry",
+        title: "Pope & Fry, Absorption spectrum (380-700 nm) of pure water. II. Integrating cavity measurements, Applied Optics 36(33), pp. 8710-8723 (1997)",
+        locator: "https://doi.org/10.1364/AO.36.008710",
+    },
+    Source {
+        key: "filament",
+        title: "Guy & Agopian, Physically Based Rendering in Filament (§4.9 clearcoat, §4.10 cloth sheen, §4.11 anisotropy)",
+        locator: "https://google.github.io/filament/Filament.html",
+    },
+    Source {
+        key: "openpbr",
+        title: "Academy Software Foundation, OpenPBR Surface Specification (coat, fuzz/sheen and specular anisotropy reference values)",
+        locator: "https://academysoftwarefoundation.github.io/OpenPBR/",
+    },
+    Source {
+        key: "estevez-kulla",
+        title: "Estevez & Kulla, Production Friendly Microfacet Sheen BRDF, SIGGRAPH 2017 Course Notes (Charlie sheen parameters)",
+        locator: "https://blog.selfshadow.com/publications/s2017-shading-course/",
+    },
+    Source {
+        key: "hall-hoff",
+        title: "Hall & Hoff, Water Transport in Brick, Stone and Concrete, 3rd ed. (CRC Press, 2021), Chapters 3–4 (porosity and capillary sorptivity tables)",
+        locator: "ISBN 978-0-367-18954-9",
+    },
+    Source {
+        key: "alava-niskanen",
+        title: "Alava & Niskanen, The physics of paper, Reports on Progress in Physics 69(3), pp. 669–723 (2006)",
+        locator: "https://doi.org/10.1088/0034-4885/69/3/R03",
+    },
+    Source {
+        key: "pan-gibson",
+        title: "Pan & Gibson, Thermal and Moisture Transport in Fibrous Materials (Woodhead Publishing, 2006), Chapter 3 (wicking and porosity of cotton and linen)",
+        locator: "ISBN 978-1-84569-057-1",
+    },
+    Source {
+        key: "ashby",
+        title: "M. F. Ashby, Materials Selection in Mechanical Design, 4th ed. (Butterworth-Heinemann 2011), material property charts (fracture toughness, tensile strength, Weibull modulus)",
+        locator: "ISBN 978-1-85617-663-7",
+    },
+    Source {
+        key: "lawn",
+        title: "B. R. Lawn, Fracture of Brittle Solids, 2nd ed. (Cambridge University Press 1993), Ch. 1-2 (Griffith-Irwin toughness, surface flaws, Hertzian cone cracks)",
+        locator: "ISBN 978-0-521-40972-8",
+    },
+    Source {
+        key: "anderson",
+        title: "T. L. Anderson, Fracture Mechanics: Fundamentals and Applications, 4th ed. (CRC Press 2017), Tables 2.1-2.3 (fracture toughness of ceramics, rocks, ice and metals)",
+        locator: "ISBN 978-1-4987-2813-3",
+    },
+    Source {
+        key: "johnson-christy",
+        title: "Johnson & Christy, Optical Constants of the Noble Metals, Physical Review B 6(12), pp. 4370–4379 (1972)",
+        locator: "https://doi.org/10.1103/PhysRevB.6.4370",
+    },
+    Source {
+        key: "jensen-2001",
+        title: "Jensen, Marschner, Levoy & Hanrahan, A Practical Model for Subsurface Light Transport, SIGGRAPH 2001, Table 1 (measured σ_s' and σ_a)",
+        locator: "https://doi.org/10.1145/383259.383319",
+    },
+    Source {
+        key: "donner-jensen",
+        title: "Donner & Jensen, Light Diffusion in Multi-Layered Translucent Materials, SIGGRAPH 2005 / A Spectral BSSRDF for Shading Human Skin, EGSR 2006",
+        locator: "https://doi.org/10.1145/1073204.1073308",
+    },
+    Source {
+        key: "whipple-tucker",
+        title: "Whipple & Tucker, Dynamics of the stream-power river incision model: Implications for height limits of mountain ranges, landscape response timescales, and research needs, J. Geophys. Res. 104(B8), pp. 17661–17674 (1999)",
+        locator: "https://doi.org/10.1029/1999JB900120",
+    },
+    Source {
+        key: "stock-montgomery",
+        title: "Stock & Montgomery, Geologic constraints on bedrock river incision using the stream power law, J. Geophys. Res. 104(B3), pp. 4983–4993 (1999)",
+        locator: "https://doi.org/10.1029/98JB02139",
+    },
+    Source {
+        key: "selby",
+        title: "M. J. Selby, Hillslope Materials and Processes, 2nd ed. (Oxford University Press, 1993), Tables 5.2 and 12.1 (rock mass strength and talus angles of repose)",
+        locator: "ISBN 978-0-19-874183-1",
+    },
+    Source {
+        key: "hedstrom-pomeroy",
+        title: "Hedstrom & Pomeroy, Measurements and modelling of snow interception in the boreal forest, Hydrological Processes 12(10-11), pp. 1611–1625 (1998) (fresh snow density by air temperature)",
+        locator: "https://doi.org/10.1002/(SICI)1099-1085(199808/09)12:10/11<1611::AID-HYP684>3.0.CO;2-4",
+    },
+    Source {
+        key: "sturm-1997",
+        title: "Sturm, Holmgren, König & Morris, The thermal conductivity of seasonal snow, Journal of Glaciology 43(143), pp. 26–41 (1997)",
+        locator: "https://doi.org/10.3189/S0022143000002781",
+    },
+    Source {
+        key: "warren-wiscombe",
+        title: "Warren & Wiscombe, A model for the spectral albedo of snow, Journal of the Atmospheric Sciences 37(12), pp. 2734–2745 (1980)",
+        locator: "https://doi.org/10.1175/1520-0469(1980)037<2734:AMFTSA>2.0.CO;2",
+    },
+    Source {
+        key: "usace-1956",
+        title: "U.S. Army Corps of Engineers, Snow Hydrology: Summary Report of the Snow Investigations (North Pacific Division, Portland, OR, 1956)",
+        locator: "https://usace.contentdm.oclc.org/digital/collection/p266001coll1/id/4172",
+    },
+    Source {
+        key: "beverloo",
+        title: "W. A. Beverloo, H. A. Leniger & J. van de Velde, The flow of granular solids through orifices, Chemical Engineering Science 15(3-4), pp. 260–269 (1961)",
+        locator: "https://doi.org/10.1016/0009-2509(61)85030-6",
+    },
+    Source {
+        key: "nedderman",
+        title: "R. M. Nedderman, Statics and Kinematics of Granular Materials (Cambridge University Press, 1992), Ch. 2 & 10 (angle of repose, Beverloo C ≈ 0.58, k ≈ 1.5)",
+        locator: "ISBN 978-0-521-40435-8",
+    },
+    Source {
+        key: "et-repose",
+        title: "The Engineering ToolBox, Angle of Repose and Bulk Density of Granular Materials",
+        locator: "https://www.engineeringtoolbox.com/angle-repose-d_1982.html",
+    },
+    Source {
         key: ESTIMATE,
         title: "Estimate: judged against reference photographs and the ranges in the handbooks above, not measured",
         locator: "https://github.com/jaredcosulich/simbiguity/tree/main/crates/simbiguity-materials",
@@ -156,21 +273,166 @@ const fn look(
         roughness: cite(roughness, ESTIMATE),
         ior: None,
         texture,
+        transmission: None,
+        layers: None,
+        optical_constants: None,
+        subsurface: None,
+    })
+}
+
+/// A metal's look backed by measured complex refractive indices (`n + i·k`)
+/// in `simbiguity-colour::metals`.
+const fn look_metal(
+    albedo: [f64; 3],
+    albedo_src: &'static str,
+    roughness: f64,
+    texture: Option<&'static str>,
+    optical_constants: &'static str,
+) -> Option<Look> {
+    Some(Look {
+        albedo: cite(albedo, albedo_src),
+        roughness: cite(roughness, ESTIMATE),
+        ior: None,
+        texture,
+        transmission: None,
+        layers: None,
+        optical_constants: Some(optical_constants),
+        subsurface: None,
+    })
+}
+
+/// A solid's look with layered-surface parameters (clearcoat, sheen, anisotropy).
+const fn look_layered(
+    albedo: [f64; 3],
+    albedo_src: &'static str,
+    roughness: f64,
+    texture: Option<&'static str>,
+    layers: &'static Layers,
+) -> Option<Look> {
+    Some(Look {
+        albedo: cite(albedo, albedo_src),
+        roughness: cite(roughness, ESTIMATE),
+        ior: None,
+        texture,
+        transmission: None,
+        layers: Some(layers),
+        optical_constants: None,
+        subsurface: None,
+    })
+}
+
+/// A metal's look with both layered-surface parameters and measured optical constants.
+const fn look_metal_layered(
+    albedo: [f64; 3],
+    albedo_src: &'static str,
+    roughness: f64,
+    texture: Option<&'static str>,
+    layers: &'static Layers,
+    optical_constants: &'static str,
+) -> Option<Look> {
+    Some(Look {
+        albedo: cite(albedo, albedo_src),
+        roughness: cite(roughness, ESTIMATE),
+        ior: None,
+        texture,
+        transmission: None,
+        layers: Some(layers),
+        optical_constants: Some(optical_constants),
+        subsurface: None,
+    })
+}
+
+/// A solid's look with a measured index of refraction and optional texture recipe.
+const fn look_ior_textured(
+    albedo: [f64; 3],
+    roughness: f64,
+    ior: f64,
+    texture: Option<&'static str>,
+) -> Option<Look> {
+    Some(Look {
+        albedo: cite(albedo, ESTIMATE),
+        roughness: cite(roughness, ESTIMATE),
+        ior: Some(cite(ior, "refractiveindex")),
+        texture,
+        transmission: None,
+        layers: None,
+        optical_constants: None,
+        subsurface: None,
     })
 }
 
 /// A solid's look with a measured index of refraction.
+#[cfg(test)]
 const fn look_ior(albedo: [f64; 3], roughness: f64, ior: f64) -> Option<Look> {
+    look_ior_textured(albedo, roughness, ior, None)
+}
+
+/// A translucent dielectric's look with a measured index of refraction,
+/// optional texture recipe, and measured subsurface scattering parameters.
+const fn look_subsurface_textured(
+    albedo: [f64; 3],
+    roughness: f64,
+    ior: f64,
+    texture: Option<&'static str>,
+    subsurface: &'static Subsurface,
+) -> Option<Look> {
+    Some(Look {
+        albedo: cite(albedo, ESTIMATE),
+        roughness: cite(roughness, ESTIMATE),
+        ior: Some(cite(ior, "refractiveindex")),
+        texture,
+        transmission: None,
+        layers: None,
+        optical_constants: None,
+        subsurface: Some(subsurface),
+    })
+}
+
+/// A translucent dielectric's look with a measured index of refraction and
+/// measured subsurface scattering parameters.
+const fn look_subsurface(
+    albedo: [f64; 3],
+    roughness: f64,
+    ior: f64,
+    subsurface: &'static Subsurface,
+) -> Option<Look> {
+    look_subsurface_textured(albedo, roughness, ior, None, subsurface)
+}
+
+/// A see-through dielectric's look with measured index of refraction,
+/// volumetric Beer–Lambert attenuation and optional Cauchy dispersion `B` (µm²).
+#[allow(clippy::too_many_arguments)]
+const fn look_transmissive(
+    albedo: [f64; 3],
+    roughness: f64,
+    ior: f64,
+    attenuation_color: [f64; 3],
+    attenuation_src: &'static str,
+    attenuation_distance: f64,
+    dispersion: Option<f64>,
+) -> Option<Look> {
     Some(Look {
         albedo: cite(albedo, ESTIMATE),
         roughness: cite(roughness, ESTIMATE),
         ior: Some(cite(ior, "refractiveindex")),
         texture: None,
+        transmission: Some(Transmission {
+            factor: cite(1.0, ESTIMATE),
+            attenuation_color: cite(attenuation_color, attenuation_src),
+            attenuation_distance: cite(attenuation_distance, attenuation_src),
+            dispersion: match dispersion {
+                Some(b) => Some(cite(b, "refractiveindex")),
+                None => None,
+            },
+        }),
+        layers: None,
+        optical_constants: None,
+        subsurface: None,
     })
 }
 
 /// Elastic constants, each with its own source: Young's modulus `e` (Pa),
-/// Poisson's ratio `nu` and loss factor `eta`.
+/// Poisson's ratio `nu` and loss factor `eta`. Yield strength is `None`.
 const fn elastic(
     e: f64,
     e_src: &'static str,
@@ -183,6 +445,60 @@ const fn elastic(
         youngs_modulus: cite(e, e_src),
         poisson_ratio: cite(nu, nu_src),
         loss_factor: cite(eta, eta_src),
+        yield_strength: None,
+    })
+}
+
+/// Elastic constants for a ductile solid that yields plastically past
+/// `yield_pa` (Pa).
+#[allow(clippy::too_many_arguments)]
+const fn elastic_plastic(
+    e: f64,
+    e_src: &'static str,
+    nu: f64,
+    nu_src: &'static str,
+    eta: f64,
+    eta_src: &'static str,
+    yield_pa: f64,
+    yield_src: &'static str,
+) -> Option<Elastic> {
+    Some(Elastic {
+        youngs_modulus: cite(e, e_src),
+        poisson_ratio: cite(nu, nu_src),
+        loss_factor: cite(eta, eta_src),
+        yield_strength: Some(cite(yield_pa, yield_src)),
+    })
+}
+
+/// Porous water-transport constants, each with its source: open porosity `phi`,
+/// capillary sorptivity `s` (`m / √s`), and saturated moisture content `theta_sat`.
+const fn porous(
+    phi: f64,
+    phi_src: &'static str,
+    s: f64,
+    s_src: &'static str,
+    theta_sat: f64,
+    theta_src: &'static str,
+) -> Option<Porous> {
+    Some(Porous {
+        porosity: cite(phi, phi_src),
+        sorptivity: cite(s, s_src),
+        saturated_moisture: cite(theta_sat, theta_src),
+    })
+}
+
+/// Geomorphological erosion constants: stream-power erodibility `k` (`yr⁻¹` at
+/// `m = 0.5, n = 1.0`) and critical talus angle of repose `talus_deg` (degrees,
+/// stored in SI radians).
+const fn geology(
+    k: f64,
+    k_src: &'static str,
+    talus_deg: f64,
+    talus_src: &'static str,
+) -> Option<Geology> {
+    Some(Geology {
+        erodibility: cite(k, k_src),
+        talus_angle: cite(talus_deg * (core::f64::consts::PI / 180.0), talus_src),
     })
 }
 
@@ -194,10 +510,17 @@ pub const MATERIALS: &[Material] = &[
         name: "Oak",
         phase: Phase::Solid,
         metal: false,
-        look: look([0.42, 0.26, 0.13], ESTIMATE, 0.55, Some("oak")),
+        look: look_layered(
+            [0.42, 0.26, 0.13],
+            ESTIMATE,
+            0.55,
+            Some("oak"),
+            &layers::OAK,
+        ),
         mechanics: Mechanics {
             density: cite(700.0, "et-density"),
             friction: Some(cite(0.62, "et-friction")),
+            friction_kinetic: Some(cite(0.48, "et-friction")),
             elastic: elastic(
                 12.3e9,
                 "wood-handbook",
@@ -206,16 +529,28 @@ pub const MATERIALS: &[Material] = &[
                 0.01,
                 "cremer-heckl",
             ),
+            strength: Some(&strength::OAK),
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(0.17, "incropera"),
             specific_heat: cite(2385.0, "incropera"),
             emissivity: Some(cite(0.90, "et-emissivity")),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: Some(ABS_WOOD_FLOOR),
             barrier_thickness: Some(cite(0.044, ESTIMATE)),
         },
+        porous: porous(
+            0.52,
+            "wood-handbook",
+            0.04e-3,
+            "hall-hoff",
+            0.45,
+            "wood-handbook",
+        ),
+        geology: None,
     },
     Material {
         id: "pine",
@@ -226,27 +561,47 @@ pub const MATERIALS: &[Material] = &[
         mechanics: Mechanics {
             density: cite(500.0, "et-density"),
             friction: Some(cite(0.40, "et-friction")),
+            friction_kinetic: Some(cite(0.30, ESTIMATE)),
             elastic: elastic(8.5e9, "wood-handbook", 0.33, ESTIMATE, 0.01, "cremer-heckl"),
+            strength: Some(&strength::PINE),
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(0.15, "incropera"),
             specific_heat: cite(2805.0, "incropera"),
             emissivity: Some(cite(0.90, "et-emissivity")),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: Some(ABS_WOOD_FLOOR),
             barrier_thickness: Some(cite(0.018, ESTIMATE)),
         },
+        porous: porous(
+            0.66,
+            "wood-handbook",
+            0.08e-3,
+            "hall-hoff",
+            0.58,
+            "wood-handbook",
+        ),
+        geology: None,
     },
     Material {
         id: "walnut",
         name: "Walnut",
         phase: Phase::Solid,
         metal: false,
-        look: look([0.16, 0.09, 0.05], ESTIMATE, 0.5, Some("walnut")),
+        look: look_layered(
+            [0.16, 0.09, 0.05],
+            ESTIMATE,
+            0.5,
+            Some("walnut"),
+            &layers::WALNUT,
+        ),
         mechanics: Mechanics {
             density: cite(640.0, "et-density"),
             friction: Some(cite(0.50, ESTIMATE)),
+            friction_kinetic: Some(cite(0.375, ESTIMATE)),
             elastic: elastic(
                 11.6e9,
                 "wood-handbook",
@@ -255,16 +610,21 @@ pub const MATERIALS: &[Material] = &[
                 0.01,
                 "cremer-heckl",
             ),
+            strength: Some(&strength::WALNUT),
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(0.15, ESTIMATE),
             specific_heat: cite(2385.0, ESTIMATE),
             emissivity: Some(cite(0.90, "et-emissivity")),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: Some(ABS_WOOD_FLOOR),
             barrier_thickness: Some(cite(0.044, ESTIMATE)),
         },
+        porous: porous(0.56, "wood-handbook", 0.05e-3, ESTIMATE, 0.48, ESTIMATE),
+        geology: None,
     },
     // ── Masonry and stone ────────────────────────────────────────────────
     Material {
@@ -276,17 +636,23 @@ pub const MATERIALS: &[Material] = &[
         mechanics: Mechanics {
             density: cite(1920.0, "incropera"),
             friction: Some(cite(0.60, "et-friction")),
+            friction_kinetic: Some(cite(0.45, ESTIMATE)),
             elastic: elastic(16.0e9, "cremer-heckl", 0.2, ESTIMATE, 0.015, "cremer-heckl"),
+            strength: Some(&strength::BRICK),
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(0.72, "incropera"),
             specific_heat: cite(835.0, "incropera"),
             emissivity: Some(cite(0.93, "et-emissivity")),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: Some(ABS_BRICK),
             barrier_thickness: Some(cite(0.115, ESTIMATE)),
         },
+        porous: porous(0.25, "hall-hoff", 0.20e-3, "hall-hoff", 0.22, "hall-hoff"),
+        geology: None,
     },
     Material {
         id: "lime-plaster",
@@ -297,17 +663,23 @@ pub const MATERIALS: &[Material] = &[
         mechanics: Mechanics {
             density: cite(1600.0, "et-density"),
             friction: Some(cite(0.60, ESTIMATE)),
+            friction_kinetic: Some(cite(0.45, ESTIMATE)),
             elastic: elastic(7.0e9, ESTIMATE, 0.2, ESTIMATE, 0.01, ESTIMATE),
+            strength: Some(&strength::LIME_PLASTER),
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(0.70, "et-conductivity"),
             specific_heat: cite(840.0, "incropera"),
             emissivity: Some(cite(0.91, "et-emissivity")),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: Some(ABS_PLASTER),
             barrier_thickness: Some(cite(0.02, ESTIMATE)),
         },
+        porous: porous(0.32, "hall-hoff", 0.25e-3, "hall-hoff", 0.28, "hall-hoff"),
+        geology: None,
     },
     Material {
         id: "concrete",
@@ -318,6 +690,7 @@ pub const MATERIALS: &[Material] = &[
         mechanics: Mechanics {
             density: cite(2300.0, "incropera"),
             friction: Some(cite(0.60, ESTIMATE)),
+            friction_kinetic: Some(cite(0.45, ESTIMATE)),
             elastic: elastic(
                 30.0e9,
                 "et-youngs-modulus",
@@ -326,26 +699,38 @@ pub const MATERIALS: &[Material] = &[
                 0.006,
                 "cremer-heckl",
             ),
+            strength: Some(&strength::CONCRETE),
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(1.4, "incropera"),
             specific_heat: cite(880.0, "incropera"),
             emissivity: Some(cite(0.94, "et-emissivity")),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: Some(ABS_CONCRETE),
             barrier_thickness: Some(cite(0.15, ESTIMATE)),
         },
+        porous: porous(0.14, "hall-hoff", 0.03e-3, "hall-hoff", 0.12, "hall-hoff"),
+        geology: None,
     },
     Material {
         id: "marble",
         name: "Marble",
         phase: Phase::Solid,
         metal: false,
-        look: look_ior([0.80, 0.78, 0.74], 0.3, 1.572),
+        look: look_subsurface_textured(
+            [0.80, 0.78, 0.74],
+            0.3,
+            1.572,
+            Some("marble"),
+            &sss::MARBLE,
+        ),
         mechanics: Mechanics {
             density: cite(2680.0, "incropera"),
             friction: Some(cite(0.50, ESTIMATE)),
+            friction_kinetic: Some(cite(0.375, ESTIMATE)),
             elastic: elastic(
                 50.0e9,
                 "et-youngs-modulus",
@@ -354,58 +739,129 @@ pub const MATERIALS: &[Material] = &[
                 0.003,
                 ESTIMATE,
             ),
+            strength: Some(&strength::MARBLE),
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(2.8, "incropera"),
             specific_heat: cite(830.0, "incropera"),
             emissivity: Some(cite(0.89, "et-emissivity")),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: Some(ABS_HARD_SMOOTH),
             barrier_thickness: None,
         },
+        porous: None,
+        geology: geology(5.0e-6, "whipple-tucker", 38.0, "selby"),
     },
     Material {
         id: "granite",
         name: "Granite",
         phase: Phase::Solid,
         metal: false,
-        look: look_ior([0.35, 0.33, 0.31], 0.5, 1.544),
+        look: look_ior_textured([0.35, 0.33, 0.31], 0.5, 1.544, Some("granite")),
         mechanics: Mechanics {
             density: cite(2630.0, "incropera"),
             friction: Some(cite(0.60, ESTIMATE)),
+            friction_kinetic: Some(cite(0.45, ESTIMATE)),
             elastic: elastic(52.0e9, "et-youngs-modulus", 0.25, ESTIMATE, 0.003, ESTIMATE),
+            strength: Some(&strength::GRANITE),
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(2.79, "incropera"),
             specific_heat: cite(775.0, "incropera"),
             emissivity: Some(cite(0.45, "et-emissivity")),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: Some(ABS_HARD_SMOOTH),
             barrier_thickness: None,
         },
+        porous: None,
+        geology: geology(1.5e-6, "stock-montgomery", 40.0, "selby"),
     },
     Material {
         id: "slate",
         name: "Slate",
         phase: Phase::Solid,
         metal: false,
-        look: look([0.10, 0.11, 0.12], ESTIMATE, 0.6, None),
+        look: look([0.10, 0.11, 0.12], ESTIMATE, 0.6, Some("slate")),
         mechanics: Mechanics {
             density: cite(2800.0, "et-density"),
             friction: Some(cite(0.60, ESTIMATE)),
+            friction_kinetic: Some(cite(0.45, ESTIMATE)),
             elastic: elastic(60.0e9, ESTIMATE, 0.25, ESTIMATE, 0.004, ESTIMATE),
+            strength: Some(&strength::SLATE),
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(2.01, "et-conductivity"),
             specific_heat: cite(760.0, "et-specific-heat"),
             emissivity: Some(cite(0.70, "et-emissivity")),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: Some(ABS_HARD_SMOOTH),
             barrier_thickness: None,
         },
+        porous: None,
+        geology: geology(4.0e-6, "stock-montgomery", 38.0, "selby"),
+    },
+    Material {
+        id: "sandstone",
+        name: "Sandstone",
+        phase: Phase::Solid,
+        metal: false,
+        look: look([0.56, 0.44, 0.30], ESTIMATE, 0.80, None),
+        mechanics: Mechanics {
+            density: cite(2320.0, "et-density"),
+            friction: Some(cite(0.62, ESTIMATE)),
+            friction_kinetic: Some(cite(0.46, ESTIMATE)),
+            elastic: elastic(20.0e9, "et-youngs-modulus", 0.22, ESTIMATE, 0.008, ESTIMATE),
+            strength: Some(&strength::SANDSTONE),
+            granular: None,
+        },
+        heat: Heat {
+            conductivity: cite(2.3, "et-conductivity"),
+            specific_heat: cite(920.0, "et-specific-heat"),
+            emissivity: Some(cite(0.88, "et-emissivity")),
+            latent_heat_fusion: None,
+        },
+        sound: Sound {
+            absorption: Some(ABS_BRICK),
+            barrier_thickness: None,
+        },
+        porous: porous(0.16, "hall-hoff", 0.12e-3, "hall-hoff", 0.14, "hall-hoff"),
+        geology: geology(1.8e-5, "stock-montgomery", 35.0, "selby"),
+    },
+    Material {
+        id: "limestone",
+        name: "Limestone",
+        phase: Phase::Solid,
+        metal: false,
+        look: look([0.64, 0.61, 0.54], ESTIMATE, 0.70, None),
+        mechanics: Mechanics {
+            density: cite(2550.0, "et-density"),
+            friction: Some(cite(0.60, ESTIMATE)),
+            friction_kinetic: Some(cite(0.45, ESTIMATE)),
+            elastic: elastic(45.0e9, "et-youngs-modulus", 0.25, ESTIMATE, 0.005, ESTIMATE),
+            strength: Some(&strength::LIMESTONE),
+            granular: None,
+        },
+        heat: Heat {
+            conductivity: cite(1.3, "incropera"),
+            specific_heat: cite(840.0, "incropera"),
+            emissivity: Some(cite(0.90, "et-emissivity")),
+            latent_heat_fusion: None,
+        },
+        sound: Sound {
+            absorption: Some(ABS_CONCRETE),
+            barrier_thickness: None,
+        },
+        porous: porous(0.12, "hall-hoff", 0.05e-3, "hall-hoff", 0.10, "hall-hoff"),
+        geology: geology(6.0e-6, "whipple-tucker", 37.0, "selby"),
     },
     // ── Glass and ceramics ───────────────────────────────────────────────
     Material {
@@ -413,10 +869,19 @@ pub const MATERIALS: &[Material] = &[
         name: "Window glass",
         phase: Phase::Solid,
         metal: false,
-        look: look_ior([0.90, 0.93, 0.91], 0.02, 1.52),
+        look: look_transmissive(
+            [0.90, 0.93, 0.91],
+            0.02,
+            1.52,
+            [0.92, 0.98, 0.94],
+            ESTIMATE,
+            0.05,
+            Some(0.0042),
+        ),
         mechanics: Mechanics {
             density: cite(2500.0, "incropera"),
             friction: Some(cite(0.94, "serway")),
+            friction_kinetic: Some(cite(0.40, "serway")),
             elastic: elastic(
                 70.0e9,
                 "et-youngs-modulus",
@@ -425,37 +890,244 @@ pub const MATERIALS: &[Material] = &[
                 0.001,
                 "cremer-heckl",
             ),
+            strength: Some(&strength::GLASS),
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(1.4, "incropera"),
             specific_heat: cite(750.0, "incropera"),
             emissivity: Some(cite(0.92, "et-emissivity")),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: Some(ABS_GLASS),
             barrier_thickness: Some(cite(0.004, ESTIMATE)),
         },
+        porous: None,
+        geology: None,
+    },
+    Material {
+        id: "frosted-glass",
+        name: "Frosted glass",
+        phase: Phase::Solid,
+        metal: false,
+        look: look_transmissive(
+            [0.90, 0.93, 0.91],
+            0.45,
+            1.52,
+            [0.92, 0.98, 0.94],
+            ESTIMATE,
+            0.05,
+            Some(0.0042),
+        ),
+        mechanics: Mechanics {
+            density: cite(2500.0, "incropera"),
+            friction: Some(cite(0.94, "serway")),
+            friction_kinetic: Some(cite(0.40, "serway")),
+            elastic: elastic(
+                70.0e9,
+                "et-youngs-modulus",
+                0.22,
+                "et-poisson",
+                0.001,
+                "cremer-heckl",
+            ),
+            strength: Some(&strength::FROSTED_GLASS),
+            granular: None,
+        },
+        heat: Heat {
+            conductivity: cite(1.4, "incropera"),
+            specific_heat: cite(750.0, "incropera"),
+            emissivity: Some(cite(0.92, "et-emissivity")),
+            latent_heat_fusion: None,
+        },
+        sound: Sound {
+            absorption: Some(ABS_GLASS),
+            barrier_thickness: Some(cite(0.004, ESTIMATE)),
+        },
+        porous: None,
+        geology: None,
+    },
+    Material {
+        id: "bottle-glass",
+        name: "Green bottle glass",
+        phase: Phase::Solid,
+        metal: false,
+        look: look_transmissive(
+            [0.88, 0.94, 0.88],
+            0.03,
+            1.52,
+            [0.18, 0.65, 0.16],
+            ESTIMATE,
+            0.05,
+            Some(0.0042),
+        ),
+        mechanics: Mechanics {
+            density: cite(2520.0, "et-density"),
+            friction: Some(cite(0.94, "serway")),
+            friction_kinetic: Some(cite(0.40, "serway")),
+            elastic: elastic(
+                70.0e9,
+                "et-youngs-modulus",
+                0.22,
+                "et-poisson",
+                0.001,
+                "cremer-heckl",
+            ),
+            strength: Some(&strength::BOTTLE_GLASS),
+            granular: None,
+        },
+        heat: Heat {
+            conductivity: cite(1.1, "et-conductivity"),
+            specific_heat: cite(750.0, "incropera"),
+            emissivity: Some(cite(0.92, "et-emissivity")),
+            latent_heat_fusion: None,
+        },
+        sound: Sound {
+            absorption: Some(ABS_GLASS),
+            barrier_thickness: Some(cite(0.005, ESTIMATE)),
+        },
+        porous: None,
+        geology: None,
+    },
+    Material {
+        id: "crystal",
+        name: "Lead crystal glass",
+        phase: Phase::Solid,
+        metal: false,
+        look: look_transmissive(
+            [0.95, 0.95, 0.95],
+            0.01,
+            1.70,
+            [0.99, 0.99, 0.99],
+            ESTIMATE,
+            0.10,
+            Some(0.0145),
+        ),
+        mechanics: Mechanics {
+            density: cite(3100.0, "et-density"),
+            friction: Some(cite(0.90, ESTIMATE)),
+            friction_kinetic: Some(cite(0.40, ESTIMATE)),
+            elastic: elastic(62.0e9, ESTIMATE, 0.23, ESTIMATE, 0.0005, "cremer-heckl"),
+            strength: Some(&strength::CRYSTAL),
+            granular: None,
+        },
+        heat: Heat {
+            conductivity: cite(0.85, "et-conductivity"),
+            specific_heat: cite(650.0, ESTIMATE),
+            emissivity: Some(cite(0.92, "et-emissivity")),
+            latent_heat_fusion: None,
+        },
+        sound: Sound {
+            absorption: Some(ABS_HARD_SMOOTH),
+            barrier_thickness: None,
+        },
+        porous: None,
+        geology: None,
+    },
+    Material {
+        id: "ice",
+        name: "Ice",
+        phase: Phase::Solid,
+        metal: false,
+        look: look_transmissive(
+            [0.92, 0.94, 0.95],
+            0.08,
+            1.309,
+            [0.78, 0.94, 0.98],
+            ESTIMATE,
+            0.50,
+            Some(0.0028),
+        ),
+        mechanics: Mechanics {
+            density: cite(917.0, "serway-density"),
+            friction: Some(cite(0.10, "serway")),
+            friction_kinetic: Some(cite(0.03, "serway")),
+            elastic: elastic(9.3e9, ESTIMATE, 0.33, ESTIMATE, 0.01, ESTIMATE),
+            strength: Some(&strength::ICE),
+            granular: None,
+        },
+        heat: Heat {
+            conductivity: cite(2.22, "incropera"),
+            specific_heat: cite(2040.0, "incropera"),
+            emissivity: Some(cite(0.97, "et-emissivity")),
+            latent_heat_fusion: Some(cite(334_000.0, "incropera")),
+        },
+        sound: Sound {
+            absorption: Some(ABS_HARD_SMOOTH),
+            barrier_thickness: None,
+        },
+        porous: None,
+        geology: None,
+    },
+    Material {
+        id: "diamond",
+        name: "Diamond",
+        phase: Phase::Solid,
+        metal: false,
+        look: look_transmissive(
+            [0.95, 0.95, 0.95],
+            0.01,
+            2.417,
+            [0.995, 0.995, 0.995],
+            ESTIMATE,
+            0.10,
+            Some(0.0142),
+        ),
+        mechanics: Mechanics {
+            density: cite(3515.0, "et-density"),
+            friction: Some(cite(0.10, ESTIMATE)),
+            friction_kinetic: Some(cite(0.05, ESTIMATE)),
+            elastic: elastic(
+                1050.0e9,
+                "et-youngs-modulus",
+                0.20,
+                ESTIMATE,
+                0.0001,
+                ESTIMATE,
+            ),
+            strength: Some(&strength::DIAMOND),
+            granular: None,
+        },
+        heat: Heat {
+            conductivity: cite(2200.0, "incropera"),
+            specific_heat: cite(509.0, "incropera"),
+            emissivity: Some(cite(0.05, ESTIMATE)),
+            latent_heat_fusion: None,
+        },
+        sound: Sound {
+            absorption: Some(ABS_HARD_SMOOTH),
+            barrier_thickness: None,
+        },
+        porous: None,
+        geology: None,
     },
     Material {
         id: "porcelain",
         name: "Glazed porcelain",
         phase: Phase::Solid,
         metal: false,
-        look: look([0.85, 0.85, 0.83], ESTIMATE, 0.1, None),
+        look: look_subsurface([0.85, 0.85, 0.83], 0.1, 1.50, &sss::PORCELAIN),
         mechanics: Mechanics {
             density: cite(2400.0, "et-density"),
             friction: Some(cite(0.50, ESTIMATE)),
+            friction_kinetic: Some(cite(0.375, ESTIMATE)),
             elastic: elastic(70.0e9, ESTIMATE, 0.22, ESTIMATE, 0.001, ESTIMATE),
+            strength: Some(&strength::PORCELAIN),
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(1.5, "et-conductivity"),
             specific_heat: cite(1085.0, "et-specific-heat"),
             emissivity: Some(cite(0.92, "et-emissivity")),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: Some(ABS_HARD_SMOOTH),
             barrier_thickness: None,
         },
+        porous: None,
+        geology: None,
     },
     // ── Metals ───────────────────────────────────────────────────────────
     Material {
@@ -463,71 +1135,95 @@ pub const MATERIALS: &[Material] = &[
         name: "Brass",
         phase: Phase::Solid,
         metal: true,
-        look: look(
+        look: look_metal(
             [0.910, 0.778, 0.423],
             "physicallybased",
             0.25,
             Some("brass"),
+            "brass",
         ),
         mechanics: Mechanics {
             density: cite(8500.0, "et-density"),
             friction: Some(cite(0.50, ESTIMATE)),
-            elastic: elastic(
+            friction_kinetic: Some(cite(0.375, ESTIMATE)),
+            elastic: elastic_plastic(
                 110.0e9,
                 "et-youngs-modulus",
                 0.34,
                 "et-poisson",
                 0.001,
                 "cremer-heckl",
+                200.0e6,
+                "et-youngs-modulus",
             ),
+            strength: Some(&strength::BRASS),
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(109.0, "et-conductivity"),
             specific_heat: cite(380.0, "et-specific-heat"),
             emissivity: Some(cite(0.03, "et-emissivity")),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: Some(ABS_HARD_SMOOTH),
             barrier_thickness: None,
         },
+        porous: None,
+        geology: None,
     },
     Material {
         id: "copper",
         name: "Copper",
         phase: Phase::Solid,
         metal: true,
-        look: look([0.926, 0.721, 0.504], "physicallybased", 0.3, None),
+        look: look_metal(
+            [0.926, 0.721, 0.504],
+            "physicallybased",
+            0.3,
+            None,
+            "copper",
+        ),
         mechanics: Mechanics {
             density: cite(8933.0, "incropera"),
             friction: Some(cite(0.50, ESTIMATE)),
-            elastic: elastic(
+            friction_kinetic: Some(cite(0.375, ESTIMATE)),
+            elastic: elastic_plastic(
                 117.0e9,
                 "et-youngs-modulus",
                 0.34,
                 "et-poisson",
                 0.002,
                 "cremer-heckl",
+                70.0e6,
+                "et-youngs-modulus",
             ),
+            strength: Some(&strength::COPPER),
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(401.0, "incropera"),
             specific_heat: cite(385.0, "incropera"),
             emissivity: Some(cite(0.03, "et-emissivity")),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: Some(ABS_HARD_SMOOTH),
             barrier_thickness: None,
         },
+        porous: None,
+        geology: None,
     },
     Material {
         id: "cast-iron",
         name: "Cast iron",
         phase: Phase::Solid,
         metal: true,
-        look: look([0.531, 0.512, 0.496], "physicallybased", 0.6, None),
+        look: look_metal([0.531, 0.512, 0.496], "physicallybased", 0.6, None, "iron"),
         mechanics: Mechanics {
             density: cite(7200.0, "et-density"),
             friction: Some(cite(0.60, ESTIMATE)),
+            friction_kinetic: Some(cite(0.45, ESTIMATE)),
             elastic: elastic(
                 100.0e9,
                 "et-youngs-modulus",
@@ -536,26 +1232,82 @@ pub const MATERIALS: &[Material] = &[
                 0.005,
                 ESTIMATE,
             ),
+            strength: Some(&strength::CAST_IRON),
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(52.0, "et-conductivity"),
             specific_heat: cite(460.0, "et-specific-heat"),
             emissivity: Some(cite(0.64, "et-emissivity")),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: Some(ABS_HARD_SMOOTH),
             barrier_thickness: None,
         },
+        porous: None,
+        geology: None,
     },
     Material {
         id: "steel",
         name: "Carbon steel",
         phase: Phase::Solid,
         metal: true,
-        look: look([0.56, 0.57, 0.58], ESTIMATE, 0.35, None),
+        look: look_metal_layered(
+            [0.56, 0.57, 0.58],
+            ESTIMATE,
+            0.35,
+            None,
+            &layers::STEEL,
+            "iron",
+        ),
         mechanics: Mechanics {
             density: cite(7854.0, "incropera"),
             friction: Some(cite(0.50, ESTIMATE)),
+            friction_kinetic: Some(cite(0.375, ESTIMATE)),
+            elastic: elastic_plastic(
+                200.0e9,
+                "et-youngs-modulus",
+                0.30,
+                "et-poisson",
+                0.0002,
+                "cremer-heckl",
+                250.0e6,
+                "et-youngs-modulus",
+            ),
+            strength: Some(&strength::STEEL),
+            granular: None,
+        },
+        heat: Heat {
+            conductivity: cite(60.5, "incropera"),
+            specific_heat: cite(434.0, "incropera"),
+            emissivity: Some(cite(0.07, "et-emissivity")),
+            latent_heat_fusion: None,
+        },
+        sound: Sound {
+            absorption: Some(ABS_HARD_SMOOTH),
+            barrier_thickness: Some(cite(0.0015, ESTIMATE)),
+        },
+        porous: None,
+        geology: None,
+    },
+    Material {
+        id: "brushed-steel",
+        name: "Brushed steel",
+        phase: Phase::Solid,
+        metal: true,
+        look: look_metal_layered(
+            [0.64, 0.65, 0.67],
+            "physicallybased",
+            0.36,
+            Some("brushed-steel"),
+            &layers::BRUSHED_STEEL,
+            "iron",
+        ),
+        mechanics: Mechanics {
+            density: cite(7854.0, "incropera"),
+            friction: Some(cite(0.50, ESTIMATE)),
+            friction_kinetic: Some(cite(0.375, ESTIMATE)),
             elastic: elastic(
                 200.0e9,
                 "et-youngs-modulus",
@@ -564,44 +1316,217 @@ pub const MATERIALS: &[Material] = &[
                 0.0002,
                 "cremer-heckl",
             ),
+            strength: Some(&strength::STEEL),
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(60.5, "incropera"),
             specific_heat: cite(434.0, "incropera"),
-            emissivity: Some(cite(0.07, "et-emissivity")),
+            emissivity: Some(cite(0.15, "et-emissivity")),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: Some(ABS_HARD_SMOOTH),
             barrier_thickness: Some(cite(0.0015, ESTIMATE)),
         },
+        porous: None,
+        geology: None,
     },
     Material {
         id: "silver",
         name: "Silver",
         phase: Phase::Solid,
         metal: true,
-        look: look([0.962, 0.949, 0.922], "physicallybased", 0.15, None),
+        look: look_metal(
+            [0.962, 0.949, 0.922],
+            "physicallybased",
+            0.15,
+            None,
+            "silver",
+        ),
         mechanics: Mechanics {
             density: cite(10500.0, "incropera"),
             friction: Some(cite(0.50, ESTIMATE)),
-            elastic: elastic(
+            friction_kinetic: Some(cite(0.375, ESTIMATE)),
+            elastic: elastic_plastic(
                 83.0e9,
                 "et-youngs-modulus",
                 0.37,
                 "et-poisson",
                 0.001,
                 ESTIMATE,
+                55.0e6,
+                "et-youngs-modulus",
             ),
+            strength: Some(&strength::SILVER),
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(429.0, "incropera"),
             specific_heat: cite(235.0, "incropera"),
             emissivity: Some(cite(0.02, "et-emissivity")),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: Some(ABS_HARD_SMOOTH),
             barrier_thickness: None,
         },
+        porous: None,
+        geology: None,
+    },
+    Material {
+        id: "aluminium",
+        name: "Aluminium",
+        phase: Phase::Solid,
+        metal: true,
+        look: look_metal(
+            [0.912, 0.914, 0.920],
+            "physicallybased",
+            0.25,
+            None,
+            "aluminium",
+        ),
+        mechanics: Mechanics {
+            density: cite(2702.0, "incropera"),
+            friction: Some(cite(0.61, "et-friction")),
+            friction_kinetic: Some(cite(0.47, "et-friction")),
+            elastic: elastic_plastic(
+                69.0e9,
+                "et-youngs-modulus",
+                0.33,
+                "et-poisson",
+                0.0001,
+                "cremer-heckl",
+                95.0e6,
+                "et-youngs-modulus",
+            ),
+            strength: Some(&strength::ALUMINIUM),
+            granular: None,
+        },
+        heat: Heat {
+            conductivity: cite(237.0, "incropera"),
+            specific_heat: cite(903.0, "incropera"),
+            emissivity: Some(cite(0.09, "et-emissivity")),
+            latent_heat_fusion: None,
+        },
+        sound: Sound {
+            absorption: Some(ABS_HARD_SMOOTH),
+            barrier_thickness: None,
+        },
+        porous: None,
+        geology: None,
+    },
+    Material {
+        id: "lead",
+        name: "Lead",
+        phase: Phase::Solid,
+        metal: true,
+        look: look([0.632, 0.626, 0.641], "physicallybased", 0.45, None),
+        mechanics: Mechanics {
+            density: cite(11340.0, "incropera"),
+            friction: Some(cite(0.43, ESTIMATE)),
+            friction_kinetic: Some(cite(0.32, ESTIMATE)),
+            elastic: elastic_plastic(
+                16.0e9,
+                "et-youngs-modulus",
+                0.44,
+                "et-poisson",
+                0.015,
+                "cremer-heckl",
+                12.0e6,
+                "et-youngs-modulus",
+            ),
+            strength: Some(&strength::LEAD),
+            granular: None,
+        },
+        heat: Heat {
+            conductivity: cite(35.3, "incropera"),
+            specific_heat: cite(129.0, "incropera"),
+            emissivity: Some(cite(0.28, "et-emissivity")),
+            latent_heat_fusion: None,
+        },
+        sound: Sound {
+            absorption: Some(ABS_HARD_SMOOTH),
+            barrier_thickness: None,
+        },
+        porous: None,
+        geology: None,
+    },
+    Material {
+        id: "gold",
+        name: "Gold",
+        phase: Phase::Solid,
+        metal: true,
+        look: look_metal([1.000, 0.734, 0.353], "johnson-christy", 0.15, None, "gold"),
+        mechanics: Mechanics {
+            density: cite(19300.0, "incropera"),
+            friction: Some(cite(0.50, ESTIMATE)),
+            friction_kinetic: Some(cite(0.375, ESTIMATE)),
+            elastic: elastic_plastic(
+                79.0e9,
+                "et-youngs-modulus",
+                0.42,
+                "et-poisson",
+                0.001,
+                ESTIMATE,
+                205.0e6,
+                "et-youngs-modulus",
+            ),
+            strength: None,
+            granular: None,
+        },
+        heat: Heat {
+            conductivity: cite(317.0, "incropera"),
+            specific_heat: cite(129.0, "incropera"),
+            emissivity: Some(cite(0.02, "et-emissivity")),
+            latent_heat_fusion: None,
+        },
+        sound: Sound {
+            absorption: Some(ABS_HARD_SMOOTH),
+            barrier_thickness: None,
+        },
+        porous: None,
+        geology: None,
+    },
+    Material {
+        id: "chromium",
+        name: "Chromium",
+        phase: Phase::Solid,
+        metal: true,
+        look: look_metal(
+            [0.550, 0.556, 0.554],
+            "physicallybased",
+            0.10,
+            None,
+            "chromium",
+        ),
+        mechanics: Mechanics {
+            density: cite(7160.0, "incropera"),
+            friction: Some(cite(0.41, "et-friction")),
+            friction_kinetic: Some(cite(0.31, ESTIMATE)),
+            elastic: elastic(
+                279.0e9,
+                "et-youngs-modulus",
+                0.21,
+                "et-poisson",
+                0.0005,
+                ESTIMATE,
+            ),
+            strength: None,
+            granular: None,
+        },
+        heat: Heat {
+            conductivity: cite(93.7, "incropera"),
+            specific_heat: cite(449.0, "incropera"),
+            emissivity: Some(cite(0.08, "et-emissivity")),
+            latent_heat_fusion: None,
+        },
+        sound: Sound {
+            absorption: Some(ABS_HARD_SMOOTH),
+            barrier_thickness: None,
+        },
+        porous: None,
+        geology: None,
     },
     // ── Fibres, leather, paper and rubber ────────────────────────────────
     Material {
@@ -609,85 +1534,209 @@ pub const MATERIALS: &[Material] = &[
         name: "Wool carpet",
         phase: Phase::Solid,
         metal: false,
-        look: look([0.30, 0.10, 0.08], ESTIMATE, 1.0, None),
+        look: look_layered(
+            [0.30, 0.10, 0.08],
+            ESTIMATE,
+            1.0,
+            None,
+            &layers::WOOL_CARPET,
+        ),
         mechanics: Mechanics {
             density: cite(1310.0, "et-density"),
             friction: Some(cite(0.60, ESTIMATE)),
+            friction_kinetic: Some(cite(0.45, ESTIMATE)),
             // The pile as a whole, not the fibre: it gives like a mattress.
             elastic: elastic(2.0e5, ESTIMATE, 0.2, ESTIMATE, 0.3, ESTIMATE),
+            strength: None,
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(0.06, "et-conductivity"),
             specific_heat: cite(1360.0, "et-specific-heat"),
             emissivity: Some(cite(0.95, ESTIMATE)),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: Some(ABS_CARPET),
             barrier_thickness: None,
         },
+        porous: porous(0.75, "pan-gibson", 0.15e-3, ESTIMATE, 0.65, ESTIMATE),
+        geology: None,
     },
     Material {
         id: "cotton",
         name: "Cotton",
         phase: Phase::Solid,
         metal: false,
-        look: look([0.80, 0.80, 0.78], ESTIMATE, 0.95, None),
+        look: look_layered([0.80, 0.80, 0.78], ESTIMATE, 0.95, None, &layers::COTTON),
         mechanics: Mechanics {
             density: cite(1540.0, "et-density"),
             friction: Some(cite(0.50, ESTIMATE)),
+            friction_kinetic: Some(cite(0.375, ESTIMATE)),
             elastic: None,
+            strength: None,
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(0.04, "et-conductivity"),
             specific_heat: cite(1340.0, "et-specific-heat"),
             emissivity: Some(cite(0.77, "et-emissivity")),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: Some(ABS_LIGHT_FABRIC),
             barrier_thickness: None,
         },
+        porous: porous(
+            0.70,
+            "pan-gibson",
+            0.45e-3,
+            "pan-gibson",
+            0.65,
+            "pan-gibson",
+        ),
+        geology: None,
     },
     Material {
         id: "linen",
         name: "Linen",
         phase: Phase::Solid,
         metal: false,
-        look: look([0.72, 0.68, 0.58], ESTIMATE, 0.9, None),
+        look: look_layered(
+            [0.72, 0.68, 0.58],
+            ESTIMATE,
+            0.9,
+            Some("linen"),
+            &layers::LINEN,
+        ),
         mechanics: Mechanics {
             density: cite(1500.0, "et-density"),
             friction: Some(cite(0.50, ESTIMATE)),
+            friction_kinetic: Some(cite(0.375, ESTIMATE)),
             elastic: None,
+            strength: None,
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(0.09, ESTIMATE),
             specific_heat: cite(1300.0, ESTIMATE),
             emissivity: Some(cite(0.88, ESTIMATE)),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: Some(ABS_LIGHT_FABRIC),
             barrier_thickness: None,
         },
+        porous: porous(
+            0.65,
+            "pan-gibson",
+            0.40e-3,
+            "pan-gibson",
+            0.60,
+            "pan-gibson",
+        ),
+        geology: None,
+    },
+    Material {
+        id: "velvet",
+        name: "Velvet",
+        phase: Phase::Solid,
+        metal: false,
+        look: look_layered([0.22, 0.03, 0.05], ESTIMATE, 0.90, None, &layers::VELVET),
+        mechanics: Mechanics {
+            density: cite(1350.0, ESTIMATE),
+            friction: Some(cite(0.60, ESTIMATE)),
+            friction_kinetic: Some(cite(0.45, ESTIMATE)),
+            elastic: None,
+            strength: None,
+            granular: None,
+        },
+        heat: Heat {
+            conductivity: cite(0.05, ESTIMATE),
+            specific_heat: cite(1350.0, ESTIMATE),
+            emissivity: Some(cite(0.92, ESTIMATE)),
+            latent_heat_fusion: None,
+        },
+        sound: Sound {
+            absorption: Some(ABS_LIGHT_FABRIC),
+            barrier_thickness: None,
+        },
+        porous: porous(
+            0.75,
+            "pan-gibson",
+            0.35e-3,
+            "pan-gibson",
+            0.65,
+            "pan-gibson",
+        ),
+        geology: None,
+    },
+    Material {
+        id: "satin",
+        name: "Satin",
+        phase: Phase::Solid,
+        metal: false,
+        look: look_layered([0.16, 0.24, 0.48], ESTIMATE, 0.42, None, &layers::SATIN),
+        mechanics: Mechanics {
+            density: cite(1340.0, ESTIMATE),
+            friction: Some(cite(0.30, ESTIMATE)),
+            friction_kinetic: Some(cite(0.225, ESTIMATE)),
+            elastic: None,
+            strength: None,
+            granular: None,
+        },
+        heat: Heat {
+            conductivity: cite(0.05, ESTIMATE),
+            specific_heat: cite(1380.0, ESTIMATE),
+            emissivity: Some(cite(0.85, ESTIMATE)),
+            latent_heat_fusion: None,
+        },
+        sound: Sound {
+            absorption: Some(ABS_LIGHT_FABRIC),
+            barrier_thickness: None,
+        },
+        porous: porous(
+            0.55,
+            "pan-gibson",
+            0.25e-3,
+            "pan-gibson",
+            0.48,
+            "pan-gibson",
+        ),
+        geology: None,
     },
     Material {
         id: "leather",
         name: "Leather",
         phase: Phase::Solid,
         metal: false,
-        look: look([0.20, 0.09, 0.04], ESTIMATE, 0.6, None),
+        look: look_layered(
+            [0.20, 0.09, 0.04],
+            ESTIMATE,
+            0.6,
+            Some("leather"),
+            &layers::LEATHER,
+        ),
         mechanics: Mechanics {
             density: cite(860.0, "et-density"),
             friction: Some(cite(0.60, ESTIMATE)),
+            friction_kinetic: Some(cite(0.45, ESTIMATE)),
             elastic: elastic(1.0e8, ESTIMATE, 0.4, ESTIMATE, 0.1, ESTIMATE),
+            strength: None,
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(0.14, "et-conductivity"),
             specific_heat: cite(1500.0, "et-specific-heat"),
             emissivity: Some(cite(0.95, ESTIMATE)),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: None,
             barrier_thickness: None,
         },
+        porous: porous(0.40, ESTIMATE, 0.05e-3, ESTIMATE, 0.35, ESTIMATE),
+        geology: None,
     },
     Material {
         id: "paper",
@@ -698,17 +1747,30 @@ pub const MATERIALS: &[Material] = &[
         mechanics: Mechanics {
             density: cite(930.0, "incropera"),
             friction: Some(cite(0.40, ESTIMATE)),
+            friction_kinetic: Some(cite(0.30, ESTIMATE)),
             elastic: elastic(4.0e9, ESTIMATE, 0.3, ESTIMATE, 0.03, ESTIMATE),
+            strength: None,
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(0.18, "incropera"),
             specific_heat: cite(1340.0, "incropera"),
             emissivity: Some(cite(0.93, "et-emissivity")),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: None,
             barrier_thickness: None,
         },
+        porous: porous(
+            0.55,
+            "alava-niskanen",
+            0.35e-3,
+            "alava-niskanen",
+            0.50,
+            "alava-niskanen",
+        ),
+        geology: None,
     },
     Material {
         id: "rubber",
@@ -719,6 +1781,7 @@ pub const MATERIALS: &[Material] = &[
         mechanics: Mechanics {
             density: cite(1100.0, "incropera"),
             friction: Some(cite(0.90, ESTIMATE)),
+            friction_kinetic: Some(cite(0.675, ESTIMATE)),
             elastic: elastic(
                 0.05e9,
                 "et-youngs-modulus",
@@ -727,16 +1790,48 @@ pub const MATERIALS: &[Material] = &[
                 0.1,
                 "cremer-heckl",
             ),
+            strength: None,
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(0.13, "incropera"),
             specific_heat: cite(2010.0, "incropera"),
             emissivity: Some(cite(0.94, "et-emissivity")),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: Some(ABS_RUBBER_TILE),
             barrier_thickness: None,
         },
+        porous: None,
+        geology: None,
+    },
+    Material {
+        id: "lacquer",
+        name: "Lacquer",
+        phase: Phase::Solid,
+        metal: false,
+        look: look_layered([0.06, 0.04, 0.04], ESTIMATE, 0.35, None, &layers::LACQUER),
+        mechanics: Mechanics {
+            density: cite(1200.0, ESTIMATE),
+            friction: Some(cite(0.35, ESTIMATE)),
+            friction_kinetic: Some(cite(0.26, ESTIMATE)),
+            elastic: elastic(3.5e9, ESTIMATE, 0.35, ESTIMATE, 0.02, ESTIMATE),
+            strength: None,
+            granular: None,
+        },
+        heat: Heat {
+            conductivity: cite(0.20, ESTIMATE),
+            specific_heat: cite(1400.0, ESTIMATE),
+            emissivity: Some(cite(0.88, "et-emissivity")),
+            latent_heat_fusion: None,
+        },
+        sound: Sound {
+            absorption: Some(ABS_HARD_SMOOTH),
+            barrier_thickness: None,
+        },
+        porous: None,
+        geology: None,
     },
     // ── Ground, water and air ────────────────────────────────────────────
     Material {
@@ -748,17 +1843,131 @@ pub const MATERIALS: &[Material] = &[
         mechanics: Mechanics {
             density: cite(2050.0, "incropera"),
             friction: Some(cite(0.60, ESTIMATE)),
+            friction_kinetic: Some(cite(0.45, ESTIMATE)),
             elastic: elastic(50.0e6, ESTIMATE, 0.3, ESTIMATE, 0.1, ESTIMATE),
+            strength: None,
+            granular: Some(&granular::SOIL),
         },
         heat: Heat {
             conductivity: cite(0.52, "incropera"),
             specific_heat: cite(1840.0, "incropera"),
             emissivity: Some(cite(0.94, "et-emissivity")),
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: Some(ABS_SOIL),
             barrier_thickness: None,
         },
+        porous: porous(0.45, "hall-hoff", 0.30e-3, "hall-hoff", 0.40, "hall-hoff"),
+        geology: geology(1.2e-4, "whipple-tucker", 34.0, "selby"),
+    },
+    Material {
+        id: "dry-sand",
+        name: "Dry sand",
+        phase: Phase::Solid,
+        metal: false,
+        look: look([0.72, 0.59, 0.40], ESTIMATE, 0.95, None),
+        mechanics: Mechanics {
+            density: cite(2650.0, "et-density"),
+            friction: Some(cite(0.67, "nedderman")),
+            friction_kinetic: Some(cite(0.55, ESTIMATE)),
+            elastic: elastic(40.0e6, ESTIMATE, 0.30, ESTIMATE, 0.12, ESTIMATE),
+            strength: None,
+            granular: Some(&granular::DRY_SAND),
+        },
+        heat: Heat {
+            conductivity: cite(0.27, "incropera"),
+            specific_heat: cite(800.0, "incropera"),
+            emissivity: Some(cite(0.90, "et-emissivity")),
+            latent_heat_fusion: None,
+        },
+        sound: Sound {
+            absorption: Some(ABS_SOIL),
+            barrier_thickness: None,
+        },
+        porous: porous(0.42, "hall-hoff", 0.40e-3, "hall-hoff", 0.38, "hall-hoff"),
+        geology: None,
+    },
+    Material {
+        id: "wet-sand",
+        name: "Wet sand",
+        phase: Phase::Solid,
+        metal: false,
+        look: look([0.42, 0.33, 0.21], ESTIMATE, 0.62, None),
+        mechanics: Mechanics {
+            density: cite(2650.0, "et-density"),
+            friction: Some(cite(0.90, "et-repose")),
+            friction_kinetic: Some(cite(0.72, ESTIMATE)),
+            elastic: elastic(55.0e6, ESTIMATE, 0.32, ESTIMATE, 0.14, ESTIMATE),
+            strength: None,
+            granular: Some(&granular::WET_SAND),
+        },
+        heat: Heat {
+            conductivity: cite(1.13, "incropera"),
+            specific_heat: cite(1480.0, "incropera"),
+            emissivity: Some(cite(0.94, "et-emissivity")),
+            latent_heat_fusion: None,
+        },
+        sound: Sound {
+            absorption: Some(ABS_SOIL),
+            barrier_thickness: None,
+        },
+        porous: porous(0.42, "hall-hoff", 0.40e-3, "hall-hoff", 0.38, "hall-hoff"),
+        geology: None,
+    },
+    Material {
+        id: "gravel",
+        name: "Crushed gravel",
+        phase: Phase::Solid,
+        metal: false,
+        look: look([0.42, 0.41, 0.39], ESTIMATE, 0.92, None),
+        mechanics: Mechanics {
+            density: cite(2650.0, "et-density"),
+            friction: Some(cite(0.84, "et-repose")),
+            friction_kinetic: Some(cite(0.68, ESTIMATE)),
+            elastic: elastic(120.0e6, ESTIMATE, 0.28, ESTIMATE, 0.10, ESTIMATE),
+            strength: None,
+            granular: Some(&granular::GRAVEL),
+        },
+        heat: Heat {
+            conductivity: cite(0.70, "et-conductivity"),
+            specific_heat: cite(840.0, "et-specific-heat"),
+            emissivity: Some(cite(0.90, "et-emissivity")),
+            latent_heat_fusion: None,
+        },
+        sound: Sound {
+            absorption: Some(ABS_SOIL),
+            barrier_thickness: None,
+        },
+        porous: None,
+        geology: None,
+    },
+    Material {
+        id: "sugar",
+        name: "Granulated sugar",
+        phase: Phase::Solid,
+        metal: false,
+        look: look([0.92, 0.90, 0.86], ESTIMATE, 0.55, None),
+        mechanics: Mechanics {
+            density: cite(1590.0, "et-density"),
+            friction: Some(cite(0.62, "et-repose")),
+            friction_kinetic: Some(cite(0.50, ESTIMATE)),
+            elastic: elastic(30.0e6, ESTIMATE, 0.30, ESTIMATE, 0.10, ESTIMATE),
+            strength: None,
+            granular: Some(&granular::SUGAR),
+        },
+        heat: Heat {
+            conductivity: cite(0.20, ESTIMATE),
+            specific_heat: cite(1250.0, "et-specific-heat"),
+            emissivity: Some(cite(0.88, ESTIMATE)),
+            latent_heat_fusion: None,
+        },
+        sound: Sound {
+            absorption: Some(ABS_SOIL),
+            barrier_thickness: None,
+        },
+        porous: None,
+        geology: None,
     },
     Material {
         id: "water",
@@ -770,23 +1979,246 @@ pub const MATERIALS: &[Material] = &[
             roughness: cite(0.05, ESTIMATE),
             ior: Some(cite(1.333, "refractiveindex")),
             texture: None,
+            transmission: Some(Transmission {
+                factor: cite(1.0, ESTIMATE),
+                attenuation_color: cite([0.65, 0.93, 0.96], "pope-fry"),
+                attenuation_distance: cite(1.0, "pope-fry"),
+                dispersion: Some(cite(0.0031, "refractiveindex")),
+            }),
+            layers: None,
+            optical_constants: None,
+            subsurface: None,
         }),
         mechanics: Mechanics {
             // The textbook round value: a litre of water is a kilogram.
             // Measured, it is 999.97 at 4 °C and 998.2 at 20 °C.
             density: cite(1000.0, "serway-density"),
             friction: None,
+            friction_kinetic: None,
             elastic: None,
+            strength: None,
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(0.598, "et-water"),
             specific_heat: cite(4182.0, "et-water"),
             emissivity: Some(cite(0.96, "et-emissivity")),
+            latent_heat_fusion: Some(cite(334_000.0, "incropera")),
         },
         sound: Sound {
             absorption: Some(ABS_WATER),
             barrier_thickness: None,
         },
+        porous: None,
+        geology: None,
+    },
+    Material {
+        id: "fresh-snow",
+        name: "Fresh snow",
+        phase: Phase::Solid,
+        metal: false,
+        look: Some(Look {
+            albedo: cite([0.85, 0.87, 0.90], "warren-wiscombe"),
+            roughness: cite(0.85, ESTIMATE),
+            ior: Some(cite(1.309, "refractiveindex")),
+            texture: None,
+            transmission: None,
+            layers: None,
+            optical_constants: None,
+            subsurface: None,
+        }),
+        mechanics: Mechanics {
+            density: cite(100.0, "hedstrom-pomeroy"),
+            friction: Some(cite(0.15, ESTIMATE)),
+            friction_kinetic: Some(cite(0.08, ESTIMATE)),
+            elastic: elastic(1.0e6, ESTIMATE, 0.25, ESTIMATE, 0.15, ESTIMATE),
+            strength: None,
+            granular: None,
+        },
+        heat: Heat {
+            conductivity: cite(0.06, "sturm-1997"),
+            specific_heat: cite(2040.0, "incropera"),
+            emissivity: Some(cite(0.98, "warren-wiscombe")),
+            latent_heat_fusion: Some(cite(334_000.0, "incropera")),
+        },
+        sound: Sound {
+            absorption: Some(cite([0.15, 0.35, 0.60, 0.75, 0.85, 0.90], ESTIMATE)),
+            barrier_thickness: None,
+        },
+        porous: None,
+        geology: None,
+    },
+    Material {
+        id: "old-snow",
+        name: "Old snow",
+        phase: Phase::Solid,
+        metal: false,
+        look: Some(Look {
+            albedo: cite([0.52, 0.55, 0.60], "warren-wiscombe"),
+            roughness: cite(0.72, ESTIMATE),
+            ior: Some(cite(1.309, "refractiveindex")),
+            texture: None,
+            transmission: None,
+            layers: None,
+            optical_constants: None,
+            subsurface: None,
+        }),
+        mechanics: Mechanics {
+            density: cite(400.0, "usace-1956"),
+            friction: Some(cite(0.12, ESTIMATE)),
+            friction_kinetic: Some(cite(0.05, ESTIMATE)),
+            elastic: elastic(1.0e8, ESTIMATE, 0.28, ESTIMATE, 0.08, ESTIMATE),
+            strength: None,
+            granular: None,
+        },
+        heat: Heat {
+            conductivity: cite(0.35, "sturm-1997"),
+            specific_heat: cite(2040.0, "incropera"),
+            emissivity: Some(cite(0.97, "warren-wiscombe")),
+            latent_heat_fusion: Some(cite(334_000.0, "incropera")),
+        },
+        sound: Sound {
+            absorption: Some(cite([0.08, 0.15, 0.30, 0.45, 0.55, 0.60], ESTIMATE)),
+            barrier_thickness: None,
+        },
+        porous: None,
+        geology: None,
+    },
+    // ── Translucent organic & subsurface-scattering materials ────────────
+    Material {
+        id: "candle-wax",
+        name: "Candle wax",
+        phase: Phase::Solid,
+        metal: false,
+        look: look_subsurface([0.86, 0.74, 0.54], 0.32, 1.44, &sss::CANDLE_WAX),
+        mechanics: Mechanics {
+            density: cite(900.0, "et-density"),
+            friction: Some(cite(0.35, ESTIMATE)),
+            friction_kinetic: Some(cite(0.25, ESTIMATE)),
+            elastic: elastic(0.25e9, ESTIMATE, 0.40, ESTIMATE, 0.08, ESTIMATE),
+            strength: None,
+            granular: None,
+        },
+        heat: Heat {
+            conductivity: cite(0.25, "et-conductivity"),
+            specific_heat: cite(2500.0, "et-specific-heat"),
+            emissivity: Some(cite(0.92, ESTIMATE)),
+            latent_heat_fusion: None,
+        },
+        sound: Sound {
+            absorption: Some(ABS_RUBBER_TILE),
+            barrier_thickness: None,
+        },
+        porous: None,
+        geology: None,
+    },
+    Material {
+        id: "skin",
+        name: "Human skin",
+        phase: Phase::Solid,
+        metal: false,
+        look: look_subsurface([0.74, 0.49, 0.38], 0.38, 1.40, &sss::SKIN),
+        mechanics: Mechanics {
+            density: cite(1100.0, ESTIMATE),
+            friction: Some(cite(0.60, ESTIMATE)),
+            friction_kinetic: Some(cite(0.45, ESTIMATE)),
+            elastic: elastic(0.02e9, ESTIMATE, 0.48, ESTIMATE, 0.15, ESTIMATE),
+            strength: None,
+            granular: None,
+        },
+        heat: Heat {
+            conductivity: cite(0.37, "incropera"),
+            specific_heat: cite(3390.0, "incropera"),
+            emissivity: Some(cite(0.98, "et-emissivity")),
+            latent_heat_fusion: None,
+        },
+        sound: Sound {
+            absorption: Some(ABS_RUBBER_TILE),
+            barrier_thickness: None,
+        },
+        porous: None,
+        geology: None,
+    },
+    Material {
+        id: "milk",
+        name: "Whole milk",
+        phase: Phase::Liquid,
+        metal: false,
+        look: look_subsurface([0.94, 0.91, 0.84], 0.06, 1.35, &sss::MILK),
+        mechanics: Mechanics {
+            density: cite(1030.0, "et-density"),
+            friction: None,
+            friction_kinetic: None,
+            elastic: None,
+            strength: None,
+            granular: None,
+        },
+        heat: Heat {
+            conductivity: cite(0.55, "et-water"),
+            specific_heat: cite(3930.0, "et-water"),
+            emissivity: Some(cite(0.96, "et-emissivity")),
+            latent_heat_fusion: None,
+        },
+        sound: Sound {
+            absorption: Some(ABS_WATER),
+            barrier_thickness: None,
+        },
+        porous: None,
+        geology: None,
+    },
+    Material {
+        id: "jade",
+        name: "Jade",
+        phase: Phase::Solid,
+        metal: false,
+        look: look_subsurface([0.36, 0.64, 0.40], 0.16, 1.61, &sss::JADE),
+        mechanics: Mechanics {
+            density: cite(3000.0, "et-density"),
+            friction: Some(cite(0.45, ESTIMATE)),
+            friction_kinetic: Some(cite(0.35, ESTIMATE)),
+            elastic: elastic(120.0e9, ESTIMATE, 0.24, ESTIMATE, 0.002, ESTIMATE),
+            strength: None,
+            granular: None,
+        },
+        heat: Heat {
+            conductivity: cite(3.0, ESTIMATE),
+            specific_heat: cite(820.0, ESTIMATE),
+            emissivity: Some(cite(0.88, ESTIMATE)),
+            latent_heat_fusion: None,
+        },
+        sound: Sound {
+            absorption: Some(ABS_HARD_SMOOTH),
+            barrier_thickness: None,
+        },
+        porous: None,
+        geology: None,
+    },
+    Material {
+        id: "soap",
+        name: "Translucent soap",
+        phase: Phase::Solid,
+        metal: false,
+        look: look_subsurface([0.88, 0.84, 0.76], 0.26, 1.45, &sss::SOAP),
+        mechanics: Mechanics {
+            density: cite(1050.0, ESTIMATE),
+            friction: Some(cite(0.25, ESTIMATE)),
+            friction_kinetic: Some(cite(0.18, ESTIMATE)),
+            elastic: elastic(0.15e9, ESTIMATE, 0.42, ESTIMATE, 0.10, ESTIMATE),
+            strength: None,
+            granular: None,
+        },
+        heat: Heat {
+            conductivity: cite(0.22, ESTIMATE),
+            specific_heat: cite(1900.0, ESTIMATE),
+            emissivity: Some(cite(0.92, ESTIMATE)),
+            latent_heat_fusion: None,
+        },
+        sound: Sound {
+            absorption: Some(ABS_RUBBER_TILE),
+            barrier_thickness: None,
+        },
+        porous: None,
+        geology: None,
     },
     Material {
         id: "air",
@@ -797,17 +2229,23 @@ pub const MATERIALS: &[Material] = &[
         mechanics: Mechanics {
             density: cite(1.204, "et-air"),
             friction: None,
+            friction_kinetic: None,
             elastic: None,
+            strength: None,
+            granular: None,
         },
         heat: Heat {
             conductivity: cite(0.0257, "et-air"),
             specific_heat: cite(1005.0, "et-air"),
             emissivity: None,
+            latent_heat_fusion: None,
         },
         sound: Sound {
             absorption: None,
             barrier_thickness: None,
         },
+        porous: None,
+        geology: None,
     },
 ];
 
@@ -865,21 +2303,47 @@ mod tests {
                 "marble",
                 "granite",
                 "slate",
+                "sandstone",
+                "limestone",
                 "glass",
+                "frosted-glass",
+                "bottle-glass",
+                "crystal",
+                "ice",
+                "diamond",
                 "porcelain",
                 "brass",
                 "copper",
                 "cast-iron",
                 "steel",
+                "brushed-steel",
                 "silver",
+                "aluminium",
+                "lead",
+                "gold",
+                "chromium",
                 "wool-carpet",
                 "cotton",
                 "linen",
+                "velvet",
+                "satin",
                 "leather",
                 "paper",
                 "rubber",
+                "lacquer",
                 "soil",
+                "dry-sand",
+                "wet-sand",
+                "gravel",
+                "sugar",
                 "water",
+                "fresh-snow",
+                "old-snow",
+                "candle-wax",
+                "skin",
+                "milk",
+                "jade",
+                "soap",
                 "air",
             ]
         );
@@ -932,7 +2396,10 @@ mod tests {
     #[test]
     fn elastic_constants_are_in_their_physical_range() {
         for m in all() {
-            let floppy = matches!(m.id, "water" | "air" | "cotton" | "linen");
+            let floppy = matches!(
+                m.id,
+                "water" | "milk" | "air" | "cotton" | "linen" | "velvet" | "satin"
+            );
             match m.mechanics.elastic {
                 Some(el) => {
                     assert!(!floppy, "{} should have no elastic data", m.id);
@@ -993,6 +2460,7 @@ mod tests {
         }
         for p in crate::MEASURED_PAIRS {
             used.push(p.mu.source);
+            used.push(p.mu_kinetic.source);
         }
         for (i, s) in SOURCES.iter().enumerate() {
             assert!(
@@ -1008,7 +2476,22 @@ mod tests {
     /// so a renderer can paint oak with the oak generator.
     #[test]
     fn texture_recipes_name_real_presets() {
-        let presets = ["oak", "walnut", "floorboards", "plaster", "brass"];
+        let presets = [
+            "oak",
+            "walnut",
+            "floorboards",
+            "plaster",
+            "damask",
+            "brass",
+            "tarnished-brass",
+            "marble",
+            "granite",
+            "slate",
+            "leather",
+            "linen",
+            "brushed-steel",
+            "rust",
+        ];
         for m in all() {
             if let Some(t) = m.look.and_then(|l| l.texture) {
                 assert!(presets.contains(&t), "{} → {t}", m.id);
@@ -1029,6 +2512,323 @@ mod tests {
         assert_eq!(look.albedo, cite([0.90, 0.93, 0.91], ESTIMATE));
         assert_eq!(look.roughness, cite(0.02, ESTIMATE));
         assert_eq!(look.texture, None);
-        assert_eq!(find("glass").unwrap().look, Some(look));
+        let glass = find("glass").unwrap().look.unwrap();
+        assert_eq!(glass.ior, look.ior);
+        assert_eq!(glass.albedo, look.albedo);
+        assert_eq!(glass.roughness, look.roughness);
+        assert_eq!(
+            find("glass").unwrap().look,
+            look_transmissive(
+                [0.90, 0.93, 0.91],
+                0.02,
+                1.52,
+                [0.92, 0.98, 0.94],
+                ESTIMATE,
+                0.05,
+                Some(0.0042),
+            )
+        );
+    }
+
+    /// Transmissive catalog materials (glass, frosted glass, bottle glass,
+    /// crystal, ice, diamond, water) all carry cited attenuation and positive
+    /// refractive index, and dispersive gems/crystals carry Cauchy B > 0.
+    #[test]
+    fn transmissive_materials_carry_attenuation_and_dispersion() {
+        for id in [
+            "glass",
+            "frosted-glass",
+            "bottle-glass",
+            "crystal",
+            "ice",
+            "diamond",
+            "water",
+        ] {
+            let look = find(id).unwrap().look.unwrap();
+            assert!(look.ior.unwrap().value > 1.3, "{id}");
+            let tx = look.transmission.expect(id);
+            assert!(tx.factor.value > 0.9, "{id}");
+            assert!(tx.attenuation_distance.value > 0.0, "{id}");
+            assert!(
+                tx.attenuation_color
+                    .value
+                    .iter()
+                    .all(|&c| c > 0.0 && c <= 1.0),
+                "{id}"
+            );
+        }
+        assert!(find("frosted-glass").unwrap().look.unwrap().roughness.value >= 0.4);
+        assert!(
+            find("crystal")
+                .unwrap()
+                .look
+                .unwrap()
+                .transmission
+                .unwrap()
+                .dispersion
+                .unwrap()
+                .value
+                > 0.01
+        );
+        assert!(find("diamond").unwrap().look.unwrap().ior.unwrap().value > 2.4);
+    }
+
+    /// Kinetic friction can never exceed static friction: breaking free
+    /// takes at least as much push as sliding does. Every catalog material
+    /// with a static friction also carries a positive kinetic friction no
+    /// greater than it, and every measured pair satisfies μk ≤ μs; the
+    /// count of violations across materials and pairs must be 0.
+    #[test]
+    fn kinetic_never_exceeds_static_in_the_catalog() {
+        let mut violations = 0usize;
+        for m in all() {
+            match (m.mechanics.friction, m.mechanics.friction_kinetic) {
+                (Some(s), Some(k)) => {
+                    if !(k.value > 0.0 && k.value <= s.value) {
+                        violations += 1;
+                    }
+                }
+                (None, None) => {}
+                _ => violations += 1,
+            }
+        }
+        for p in crate::MEASURED_PAIRS {
+            if !(p.mu_kinetic.value > 0.0 && p.mu_kinetic.value <= p.mu.value) {
+                violations += 1;
+            }
+        }
+        assert_eq!(violations, 0);
+    }
+
+    /// Layered-surface catalog entries expose cited clearcoat, sheen and
+    /// anisotropy blocks in physical ranges.
+    #[test]
+    fn layered_catalog_entries_carry_cited_layers() {
+        let oak = find("oak").unwrap().look.unwrap().layers.unwrap();
+        assert!(oak.clearcoat.is_some());
+        let velvet = find("velvet").unwrap().look.unwrap().layers.unwrap();
+        assert!(velvet.sheen.is_some());
+        let satin = find("satin").unwrap().look.unwrap().layers.unwrap();
+        assert!(satin.sheen.is_some() && satin.anisotropy.is_some());
+        let brushed = find("brushed-steel").unwrap().look.unwrap().layers.unwrap();
+        assert!(brushed.anisotropy.is_some());
+        let lacquer = find("lacquer").unwrap().look.unwrap().layers.unwrap();
+        assert!(lacquer.clearcoat.is_some());
+    }
+
+    /// Subsurface-scattering catalog entries (marble, porcelain, candle-wax,
+    /// skin, milk, jade, soap) all carry cited positive RGB mean free paths,
+    /// single-scattering albedos in (0, 1], and Henyey–Greenstein `g` in (-1, 1).
+    #[test]
+    fn subsurface_catalog_entries_carry_measured_parameters_and_citations() {
+        for id in [
+            "marble",
+            "porcelain",
+            "candle-wax",
+            "skin",
+            "milk",
+            "jade",
+            "soap",
+        ] {
+            let look = find(id).unwrap().look.unwrap();
+            let sss = look.subsurface.expect(id);
+            assert!(
+                sss.mean_free_path.value.iter().all(|&m| m > 0.0 && m < 0.1),
+                "{id}: mfp = {:?}",
+                sss.mean_free_path.value
+            );
+            assert!(
+                sss.single_scatter_albedo
+                    .value
+                    .iter()
+                    .all(|&a| a > 0.0 && a <= 1.0),
+                "{id}: albedo = {:?}",
+                sss.single_scatter_albedo.value
+            );
+            assert!(sss.g.value.abs() < 1.0, "{id}: g = {}", sss.g.value);
+        }
+        // Marble, skin and milk cite Jensen et al. (2001) measured scattering data.
+        assert_eq!(
+            find("marble")
+                .unwrap()
+                .look
+                .unwrap()
+                .subsurface
+                .unwrap()
+                .mean_free_path
+                .source,
+            "jensen-2001"
+        );
+        assert_eq!(
+            find("skin")
+                .unwrap()
+                .look
+                .unwrap()
+                .subsurface
+                .unwrap()
+                .g
+                .source,
+            "donner-jensen"
+        );
+        assert_eq!(
+            find("milk")
+                .unwrap()
+                .look
+                .unwrap()
+                .subsurface
+                .unwrap()
+                .mean_free_path
+                .source,
+            "jensen-2001"
+        );
+    }
+
+    /// Granular catalog entries (soil, dry-sand, wet-sand, gravel, sugar) carry
+    /// cited static angle of repose, bulk density, grain diameter, Beverloo
+    /// parameters, and default moisture in physical ranges.
+    #[test]
+    fn granular_catalog_entries_carry_cited_properties() {
+        for id in ["soil", "dry-sand", "wet-sand", "gravel", "sugar"] {
+            let m = find(id).unwrap();
+            let g = m.mechanics.granular.expect(id);
+            let deg = g.angle_of_repose.value * 180.0 / core::f64::consts::PI;
+            assert!((25.0..=55.0).contains(&deg), "{id}: repose {deg}");
+            assert!(
+                g.bulk_density.value > 500.0 && g.bulk_density.value < m.mechanics.density.value,
+                "{id}: bulk density {}",
+                g.bulk_density.value
+            );
+            assert!(g.grain_diameter.value > 0.0 && g.grain_diameter.value < 0.05);
+            assert!((0.4..=0.8).contains(&g.beverloo_c.value));
+            assert!((1.0..=2.5).contains(&g.beverloo_k.value));
+            assert!((0.0..=1.0).contains(&g.moisture.value));
+        }
+        // Wet sand carries higher repose angle and positive moisture vs dry sand.
+        let dry = find("dry-sand").unwrap().mechanics.granular.unwrap();
+        let wet = find("wet-sand").unwrap().mechanics.granular.unwrap();
+        assert!(wet.angle_of_repose.value > dry.angle_of_repose.value);
+        assert!(wet.moisture.value > 0.0 && dry.moisture.value == 0.0);
+        // Dry sand matches the classic Beverloo & Nedderman parameters.
+        assert!((dry.bulk_density.value - 1500.0).abs() < 1e-9);
+        assert!((dry.beverloo_c.value - 0.58).abs() < 1e-9);
+        assert!((dry.beverloo_k.value - 1.5).abs() < 1e-9);
+    }
+
+    /// Runtime invocation of the `look_metal`, `look_layered`,
+    /// `look_metal_layered`, `look_subsurface`, and `look_subsurface_textured`
+    /// `const fn` helpers preserves cited albedo, roughness, texture, layer,
+    /// optical-constant, and subsurface fields without compile-time folding.
+    #[test]
+    fn look_const_builders_populate_runtime_fields() {
+        use core::hint::black_box;
+
+        let metal = black_box(look_metal(
+            black_box([0.95, 0.64, 0.54]),
+            black_box("physicallybased"),
+            black_box(0.25),
+            black_box(Some("copper")),
+            black_box("copper"),
+        ))
+        .unwrap();
+        assert_eq!(metal.albedo, cite([0.95, 0.64, 0.54], "physicallybased"));
+        assert_eq!(metal.roughness, cite(0.25, ESTIMATE));
+        assert_eq!(metal.texture, Some("copper"));
+        assert_eq!(metal.optical_constants, Some("copper"));
+        assert!(metal.layers.is_none() && metal.subsurface.is_none());
+
+        let layered = black_box(look_layered(
+            black_box([0.42, 0.26, 0.13]),
+            black_box(ESTIMATE),
+            black_box(0.55),
+            black_box(Some("oak")),
+            black_box(&layers::OAK),
+        ))
+        .unwrap();
+        assert_eq!(layered.albedo, cite([0.42, 0.26, 0.13], ESTIMATE));
+        assert_eq!(layered.texture, Some("oak"));
+        assert!(layered.layers.is_some() && layered.optical_constants.is_none());
+
+        let metal_layered = black_box(look_metal_layered(
+            black_box([0.56, 0.57, 0.58]),
+            black_box("physicallybased"),
+            black_box(0.30),
+            black_box(Some("steel")),
+            black_box(&layers::BRUSHED_STEEL),
+            black_box("steel"),
+        ))
+        .unwrap();
+        assert_eq!(metal_layered.optical_constants, Some("steel"));
+        assert!(metal_layered.layers.is_some());
+
+        let sss_tex = black_box(look_subsurface_textured(
+            black_box([0.80, 0.78, 0.74]),
+            black_box(0.3),
+            black_box(1.572),
+            black_box(Some("marble")),
+            black_box(&sss::MARBLE),
+        ))
+        .unwrap();
+        assert_eq!(sss_tex.ior, Some(cite(1.572, "refractiveindex")));
+        assert_eq!(sss_tex.texture, Some("marble"));
+        assert!(sss_tex.subsurface.is_some());
+
+        let sss_plain = black_box(look_subsurface(
+            black_box([0.95, 0.94, 0.91]),
+            black_box(0.2),
+            black_box(1.35),
+            black_box(&sss::MILK),
+        ))
+        .unwrap();
+        assert_eq!(sss_plain.ior, Some(cite(1.35, "refractiveindex")));
+        assert_eq!(sss_plain.texture, None);
+        assert!(sss_plain.subsurface.is_some());
+    }
+
+    /// Runtime invocation of `elastic_plastic`, `porous`, and `geology`
+    /// `const fn` helpers preserves cited values, yield strength, and degree-
+    /// to-radian conversion for talus angle.
+    #[test]
+    fn mechanics_and_transport_const_builders_populate_runtime_fields() {
+        use core::hint::black_box;
+
+        let ep = black_box(elastic_plastic(
+            black_box(200.0e9),
+            black_box("et-youngs-modulus"),
+            black_box(0.30),
+            black_box("et-poisson"),
+            black_box(0.001),
+            black_box("cremer-heckl"),
+            black_box(250.0e6),
+            black_box("et-youngs-modulus"),
+        ))
+        .unwrap();
+        assert_eq!(ep.youngs_modulus, cite(200.0e9, "et-youngs-modulus"));
+        assert_eq!(ep.poisson_ratio, cite(0.30, "et-poisson"));
+        assert_eq!(ep.loss_factor, cite(0.001, "cremer-heckl"));
+        assert_eq!(ep.yield_strength, Some(cite(250.0e6, "et-youngs-modulus")));
+
+        let p = black_box(porous(
+            black_box(0.25),
+            black_box("hall-hoff"),
+            black_box(0.20e-3),
+            black_box("hall-hoff"),
+            black_box(0.22),
+            black_box("hall-hoff"),
+        ))
+        .unwrap();
+        assert_eq!(p.porosity, cite(0.25, "hall-hoff"));
+        assert_eq!(p.sorptivity, cite(0.20e-3, "hall-hoff"));
+        assert_eq!(p.saturated_moisture, cite(0.22, "hall-hoff"));
+
+        let g = black_box(geology(
+            black_box(5.0e-6),
+            black_box("whipple-tucker"),
+            black_box(38.0),
+            black_box("selby"),
+        ))
+        .unwrap();
+        assert_eq!(g.erodibility, cite(5.0e-6, "whipple-tucker"));
+        assert_eq!(g.talus_angle.source, "selby");
+        assert!((g.talus_angle.value - 38.0_f64.to_radians()).abs() < 1e-12);
     }
 }

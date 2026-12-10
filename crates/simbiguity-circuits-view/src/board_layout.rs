@@ -548,6 +548,34 @@ mod tests_board_layout {
             BoardLayout::unpack(&bad_words).unwrap_err(),
             LayoutError::UnknownComponentKind
         );
+
+        // BadNodeId when a terminal references a node >= node_count.
+        let bad_node = [2, 1, 1, 5, 0, 0, 0, 0, 0, 0];
+        assert_eq!(
+            BoardLayout::unpack(&bad_node).unwrap_err(),
+            LayoutError::BadNodeId
+        );
+
+        // BadCoord when a placement cell is outside [-100, 100].
+        let bad_coord = [2, 1, 1, 0, 1, 200, 0, 0, 0, 0];
+        assert_eq!(
+            BoardLayout::unpack(&bad_coord).unwrap_err(),
+            LayoutError::BadCoord
+        );
+
+        // TrailingWords when extra words remain after all components are unpacked.
+        let trailing = [2, 1, 1, 0, 1, 0, 0, 0, 0, 0, 42];
+        assert_eq!(
+            BoardLayout::unpack(&trailing).unwrap_err(),
+            LayoutError::TrailingWords
+        );
+
+        // BufferTooShort inside a component payload (battery needs 8 words).
+        let truncated_battery = [2, 1, 1, 0, 1, 0, 0];
+        assert_eq!(
+            BoardLayout::unpack(&truncated_battery).unwrap_err(),
+            LayoutError::BufferTooShort
+        );
     }
 
     /// Test unpacking all kinds

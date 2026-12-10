@@ -6,7 +6,7 @@ use simbiguity_math::Vec3;
 
 use crate::gjk::{
     closest_on_triangle, closest_point_triangle, closest_segment_point, proximity, support,
-    Proximity,
+    support_scalar, support_soa, Proximity,
 };
 
 /// The eight corners of an axis-aligned box centred on `c` reaching `h`.
@@ -195,4 +195,59 @@ fn closest_segment_point_drops_onto_the_segment_and_clamps_at_its_ends() {
     assert_eq!(w, [0.0, 1.0]);
     let (q, _) = closest_segment_point(Vec3::new(3.0, 1.0, 0.0), a, a);
     assert!(close(q, a), "{q:?}");
+}
+
+/// Vectorised `support` and `support_soa` must match `support_scalar` bit for
+/// bit on empty, singleton, even, odd and exact-tie point sets, always
+/// breaking ties in favour of the earliest point.
+#[test]
+fn simd_support_and_soa_match_scalar_including_ties() {
+    assert_eq!(support(&[], Vec3::X), Vec3::ZERO);
+    assert_eq!(support_soa(&[], &[], &[], Vec3::X), 0);
+    let single = [Vec3::new(1.0, -2.0, 3.0)];
+    assert_eq!(support(&single, Vec3::X), single[0]);
+    assert_eq!(support_soa(&[1.0], &[-2.0], &[3.0], Vec3::X), 0);
+
+    // Exact ties along +X: index 1 and index 3 both have x = 2.0, so index 1 wins.
+    let tied = [
+        Vec3::new(0.0, 1.0, 0.0),
+        Vec3::new(2.0, 5.0, -1.0),
+        Vec3::new(1.5, 0.0, 0.0),
+        Vec3::new(2.0, -9.0, 4.0),
+        Vec3::new(2.0, 0.0, 0.0),
+    ];
+    let xs: alloc::vec::Vec<f64> = tied.iter().map(|p| p.x).collect();
+    let ys: alloc::vec::Vec<f64> = tied.iter().map(|p| p.y).collect();
+    let zs: alloc::vec::Vec<f64> = tied.iter().map(|p| p.z).collect();
+    for dir in [
+        Vec3::X,
+        Vec3::new(-1.0, 0.0, 0.0),
+        Vec3::new(0.3, -0.7, 0.5),
+    ] {
+        let want = support_scalar(&tied, dir);
+        let got = support(&tied, dir);
+        let got_soa = tied[support_soa(&xs, &ys, &zs, dir)];
+        assert_eq!(got, want);
+        assert_eq!(got_soa, want);
+    }
+
+    // Odd and even point clouds across varied directions.
+    for n in [2usize, 3, 15, 32] {
+        let pts: alloc::vec::Vec<Vec3> = (0..n)
+            .map(|i| {
+                let f = i as f64;
+                Vec3::new((f * 0.71).sin(), (f * 1.13).cos(), (f * 0.43).sin())
+            })
+            .collect();
+        let xs: alloc::vec::Vec<f64> = pts.iter().map(|p| p.x).collect();
+        let ys: alloc::vec::Vec<f64> = pts.iter().map(|p| p.y).collect();
+        let zs: alloc::vec::Vec<f64> = pts.iter().map(|p| p.z).collect();
+        for k in 0..40 {
+            let f = k as f64;
+            let d = Vec3::new((f * 0.53).cos(), (f * 0.89).sin(), (f * 1.27).cos());
+            let want = support_scalar(&pts, d);
+            assert_eq!(support(&pts, d), want);
+            assert_eq!(pts[support_soa(&xs, &ys, &zs, d)], want);
+        }
+    }
 }

@@ -1,0 +1,51 @@
+{
+  "provenAt": "2026-12-08T12:24:32Z",
+  "slug": "stop-committing-regenerated-benchmark-timings",
+  "paths": [
+    "scripts/check-budgets.sh",
+    ".gitignore"
+  ],
+  "runScope": [
+    "scripts/check-budgets.sh",
+    ".gitignore"
+  ],
+  "withFixSource": "re-run",
+  "tests": {
+    "check_budgets_tests::tests::test_check_budgets_propagates_bench_check_failure": {
+      "withoutFix": "fail",
+      "withFix": "pass",
+      "established": {
+        "kind": "measured"
+      }
+    },
+    "check_budgets_tests::tests::test_check_budgets_skips_bench_when_budget_file_absent": {
+      "withoutFix": "pass",
+      "withFix": "pass",
+      "established": {
+        "kind": "measured"
+      }
+    },
+    "check_budgets_tests::tests::test_check_budgets_writes_bench_timings_to_status_bench_json": {
+      "withoutFix": "fail",
+      "withFix": "pass",
+      "established": {
+        "kind": "measured"
+      }
+    },
+    "repo_hygiene_tests::tests::test_bench_timings_are_untracked_and_gitignored": {
+      "withoutFix": "fail",
+      "withFix": "pass",
+      "established": {
+        "kind": "measured"
+      }
+    }
+  },
+  "proof": {
+    "verdict": "proven",
+    "flipped": [
+      "check_budgets_tests::tests::test_check_budgets_writes_bench_timings_to_status_bench_json",
+      "check_budgets_tests::tests::test_check_budgets_propagates_bench_check_failure",
+      "repo_hygiene_tests::tests::test_bench_timings_are_untracked_and_gitignored"
+    ]
+  }
+}

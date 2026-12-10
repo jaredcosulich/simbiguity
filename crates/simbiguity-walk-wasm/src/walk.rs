@@ -8,7 +8,7 @@ use std::vec::Vec;
 
 use simbiguity_math::Vec3;
 use simbiguity_physics::PhysicsError;
-use simbiguity_render::Mesh;
+use simbiguity_render::{Mesh, Texture};
 
 use crate::status::{fail, ERR_HANDLE, ERR_INDEX, ERR_PARAM, ERR_PHYSICS, OK};
 pub use crate::view::{WalkView, REACH, WALK_READOUT_COUNT, WALK_STEP};
@@ -267,6 +267,71 @@ pub extern "C" fn walk_mesh_indices_len(h: u32, i: u32) -> i32 {
     with_mesh(h, i, |m| m.indices.len() as i32)
 }
 
+/// Address of mesh `i`'s interleaved UV + tangent surface floats.
+#[no_mangle]
+pub extern "C" fn walk_mesh_surface_ptr(h: u32, i: u32) -> *const f32 {
+    let mut ptr = core::ptr::null();
+    with_mesh(h, i, |m| {
+        ptr = m.surface.as_ptr();
+        OK
+    });
+    ptr
+}
+
+/// Number of `f32`s at [`walk_mesh_surface_ptr`] (`0` if the mesh has no UVs).
+#[no_mangle]
+pub extern "C" fn walk_mesh_surface_len(h: u32, i: u32) -> i32 {
+    with_mesh(h, i, |m| m.surface.len() as i32)
+}
+
+fn with_texture(h: u32, i: u32, f: impl FnOnce(&Texture) -> i32) -> i32 {
+    with(h, |v, _| match v.scene.textures.get(i as usize) {
+        Some(t) => f(t),
+        None => fail(ERR_INDEX, "no such texture".into()),
+    })
+}
+
+/// Number of procedural textures registered on the walk scene.
+#[no_mangle]
+pub extern "C" fn walk_texture_count(h: u32) -> i32 {
+    with(h, |v, _| v.scene.textures.len() as i32)
+}
+
+/// Width of texture `i` in texels.
+#[no_mangle]
+pub extern "C" fn walk_texture_width(h: u32, i: u32) -> i32 {
+    with_texture(h, i, |t| t.width as i32)
+}
+
+/// Height of texture `i` in texels.
+#[no_mangle]
+pub extern "C" fn walk_texture_height(h: u32, i: u32) -> i32 {
+    with_texture(h, i, |t| t.height as i32)
+}
+
+/// `1` if texture `i` is sRGB-encoded colour, `0` for linear data maps.
+#[no_mangle]
+pub extern "C" fn walk_texture_srgb(h: u32, i: u32) -> i32 {
+    with_texture(h, i, |t| i32::from(t.srgb))
+}
+
+/// Address of texture `i`'s RGBA8 pixel bytes.
+#[no_mangle]
+pub extern "C" fn walk_texture_pixels_ptr(h: u32, i: u32) -> *const u8 {
+    let mut ptr = core::ptr::null();
+    with_texture(h, i, |t| {
+        ptr = t.pixels.as_ptr();
+        OK
+    });
+    ptr
+}
+
+/// Byte length at [`walk_texture_pixels_ptr`].
+#[no_mangle]
+pub extern "C" fn walk_texture_pixels_len(h: u32, i: u32) -> i32 {
+    with_texture(h, i, |t| t.pixels.len() as i32)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -310,5 +375,100 @@ mod tests {
             assert_eq!(last_error(), "physics error");
             assert_eq!(message_through_exports(), "physics error");
         }
+    }
+
+    /// Wetting the walk demo's ramp darkens its material, lowers roughness,
+    /// raises clearcoat gloss, and keeps procedural textures cached on the scene.
+    #[test]
+    fn walk_ramp_wetness_darkens_and_turns_glossy() {
+        let mut view = WalkView::new().expect("walk view");
+        assert!(
+            !view.scene.textures.is_empty(),
+            "walk scene should cache procedural textures"
+        );
+        let ramp_idx = view
+            .labels
+            .iter()
+            .position(|l| l.starts_with("Ramp ("))
+            .expect("ramp label");
+        let dry = view.scene.nodes[ramp_idx].material;
+        assert!(dry.maps.triplanar);
+
+        view.set_ramp_wetness(1.0).expect("wet ramp");
+        let wet = view.scene.nodes[ramp_idx].material;
+        assert!(wet.maps.triplanar);
+        assert!(
+            wet.color[0] < dry.color[0],
+            "wet ramp should darken: dry={:?} wet={:?}",
+            dry.color,
+            wet.color
+        );
+        assert!(
+            wet.roughness < dry.roughness,
+            "wet ramp should get smoother: dry={} wet={}",
+            dry.roughness,
+            wet.roughness
+        );
+        assert!(
+            wet.clearcoat > dry.clearcoat,
+            "wet ramp should gain clearcoat gloss: dry={} wet={}",
+            dry.clearcoat,
+            wet.clearcoat
+        );
+    }
+
+    /// Walk mesh surface and texture C ABI exports (plus `with_texture`)
+    /// return valid dimensions and non-null pointers for live handles, and
+    /// return error codes / null pointers for out-of-range indices or freed
+    /// handles.
+    #[test]
+    fn walk_surface_and_texture_exports_and_fallbacks() {
+        let h = walk_new();
+        assert_ne!(h, 0);
+
+        let mc = walk_mesh_count(h);
+        assert!(mc > 0);
+        for i in 0..mc as u32 {
+            assert!(walk_mesh_surface_len(h, i) >= 0);
+            assert!(!walk_mesh_surface_ptr(h, i).is_null());
+        }
+        let oob_m = mc as u32;
+        assert_eq!(walk_mesh_surface_len(h, oob_m), ERR_INDEX);
+        assert!(walk_mesh_surface_ptr(h, oob_m).is_null());
+
+        let tc = walk_texture_count(h);
+        assert!(tc > 0);
+        for i in 0..tc as u32 {
+            let w = walk_texture_width(h, i);
+            let ht = walk_texture_height(h, i);
+            let srgb = walk_texture_srgb(h, i);
+            let plen = walk_texture_pixels_len(h, i);
+            assert!(w > 0 && ht > 0);
+            assert!(srgb == 0 || srgb == 1);
+            assert_eq!(plen, w * ht * 4);
+            assert!(!walk_texture_pixels_ptr(h, i).is_null());
+        }
+        assert_eq!(
+            with_texture(h, 0, |t| t.width as i32),
+            walk_texture_width(h, 0)
+        );
+        let oob_t = tc as u32;
+        assert_eq!(with_texture(h, oob_t, |t| t.width as i32), ERR_INDEX);
+        assert_eq!(walk_texture_width(h, oob_t), ERR_INDEX);
+        assert_eq!(walk_texture_height(h, oob_t), ERR_INDEX);
+        assert_eq!(walk_texture_srgb(h, oob_t), ERR_INDEX);
+        assert_eq!(walk_texture_pixels_len(h, oob_t), ERR_INDEX);
+        assert!(walk_texture_pixels_ptr(h, oob_t).is_null());
+
+        assert_eq!(walk_free(h), OK);
+        assert_eq!(walk_mesh_surface_len(h, 0), ERR_HANDLE);
+        assert!(walk_mesh_surface_ptr(h, 0).is_null());
+        assert_eq!(walk_texture_count(h), ERR_HANDLE);
+        assert_eq!(with_texture(h, 0, |t| t.width as i32), ERR_HANDLE);
+        assert_eq!(walk_texture_width(h, 0), ERR_HANDLE);
+        assert_eq!(walk_texture_height(h, 0), ERR_HANDLE);
+        assert_eq!(walk_texture_srgb(h, 0), ERR_HANDLE);
+        assert_eq!(walk_texture_pixels_len(h, 0), ERR_HANDLE);
+        assert!(walk_texture_pixels_ptr(h, 0).is_null());
     }
 }

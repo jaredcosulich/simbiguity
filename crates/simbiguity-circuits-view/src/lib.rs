@@ -46,7 +46,9 @@ pub use simbiguity_circuits;
 use simbiguity_circuits::{Circuit, CircuitInput, CircuitSim, Component, ComponentId};
 use simbiguity_core::{FixedClock, Seconds, Simulation};
 use simbiguity_math::Vec3;
-use simbiguity_render::{encode_frame, CommandBuffer, Material, OrbitCamera, Scene};
+use simbiguity_render::{
+    encode_frame, CommandBuffer, Look, LookFlags, Material, OrbitCamera, Scene,
+};
 
 use board::{build_scene, Parts};
 pub use bulb_light::{bulb_light, bulb_lumens, TUNGSTEN_LUMENS_PER_WATT};
@@ -621,6 +623,8 @@ impl CircuitView {
             let at = s.node(glass_id).transform.transform_point(Vec3::ZERO);
             s.lights.extend(bulb_light(at, watts, blown));
         }
+        s.shadows.retain(|sh| sh.light < s.lights.len());
+        Look::teaching(LookFlags::ALL.with_probes(s.probes.is_some())).apply_to_scene(s);
 
         for (i, &glass_id) in p.glasses.iter().enumerate() {
             let is_blown = blown_now[i];
@@ -640,8 +644,9 @@ impl CircuitView {
                 .and_then(|sol| sol.brightness(cid))
                 .unwrap_or(0.0);
             let rgb = s.node(glass).material.color;
-            s.node_mut(glass).material = simbiguity_render::Material::lit(rgb)
-                .with_alpha(0.8 + 0.2 * (brightness as f32).min(1.0));
+            s.node_mut(glass).material =
+                simbiguity_render::Material::emissive(rgb, 0.15, (brightness as f32).max(0.05))
+                    .with_alpha(0.8 + 0.2 * (brightness as f32).min(1.0));
             s.node_mut(halo).material = simbiguity_render::Material::glow(rgb, brightness as f32);
         }
 
@@ -676,6 +681,9 @@ impl CircuitView {
 
     /// Encodes the current frame for a `width × height` viewport.
     pub fn encode(&mut self, width: u32, height: u32) -> &[u32] {
+        if self.scene.probes.is_none() {
+            Look::realistic().apply_to_scene(&mut self.scene);
+        }
         encode_frame(
             &self.scene,
             &self.camera,

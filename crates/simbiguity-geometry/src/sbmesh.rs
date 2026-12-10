@@ -68,8 +68,16 @@ pub const FLAG_SURFACE: u32 = 1;
 /// Flag bit: the part's indices are stored as `u16`.
 pub const FLAG_U16: u32 = 2;
 
+/// Flag bit: the part carries six extra material floats after the base seven
+/// for optical transmission (`transmission`, `ior`, `attenuation_color[0..3]`,
+/// `attenuation_distance`).
+pub const FLAG_TRANSMISSION: u32 = 8;
+
 /// `f32`s in a stored material.
 pub const MATERIAL_FLOATS: usize = 7;
+
+/// Extra `f32`s stored when [`FLAG_TRANSMISSION`] is set.
+pub const TRANSMISSION_FLOATS: usize = 6;
 
 /// `f32`s per stored vertex: position then normal.
 pub const VERTEX_FLOATS: usize = 6;
@@ -78,7 +86,8 @@ pub const VERTEX_FLOATS: usize = 6;
 pub const SURFACE_FLOATS: usize = 6;
 
 /// The physically based material factors of one part: the subset of a
-/// glTF `pbrMetallicRoughness` material that survives without textures.
+/// glTF `pbrMetallicRoughness` material (plus `KHR_materials_transmission`,
+/// `KHR_materials_ior` and `KHR_materials_volume`) that survives without textures.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct PbrFactors {
     /// Linear RGB base colour, `0..=1` (glTF `baseColorFactor`).
@@ -91,6 +100,14 @@ pub struct PbrFactors {
     pub metallic: f32,
     /// Self-illumination strength (the brightest `emissiveFactor` channel).
     pub emissive: f32,
+    /// Optical transmission factor, `0..=1` (`KHR_materials_transmission`).
+    pub transmission: f32,
+    /// Index of refraction (`KHR_materials_ior`, default `1.5`).
+    pub ior: f32,
+    /// Linear RGB volumetric attenuation colour (`KHR_materials_volume`).
+    pub attenuation_color: [f32; 3],
+    /// Reference distance in metres (`KHR_materials_volume`, default `∞`).
+    pub attenuation_distance: f32,
 }
 
 impl Default for PbrFactors {
@@ -103,6 +120,10 @@ impl Default for PbrFactors {
             roughness: 1.0,
             metallic: 1.0,
             emissive: 0.0,
+            transmission: 0.0,
+            ior: 1.5,
+            attenuation_color: [1.0, 1.0, 1.0],
+            attenuation_distance: f32::INFINITY,
         }
     }
 }
@@ -118,7 +139,42 @@ impl PbrFactors {
             roughness: f[4],
             metallic: f[5],
             emissive: f[6],
+            transmission: 0.0,
+            ior: 1.5,
+            attenuation_color: [1.0, 1.0, 1.0],
+            attenuation_distance: f32::INFINITY,
         }
+    }
+
+    /// `true` when any transmission, non-default IOR, or volume attenuation
+    /// field differs from the opaque defaults.
+    pub fn has_transmission(&self) -> bool {
+        self.transmission > 0.0
+            || self.ior != 1.5
+            || self.attenuation_color != [1.0, 1.0, 1.0]
+            || self.attenuation_distance.is_finite()
+    }
+
+    /// The six transmission/volume floats stored when [`FLAG_TRANSMISSION`] is set.
+    pub fn transmission_floats(&self) -> [f32; TRANSMISSION_FLOATS] {
+        let [ar, ag, ab] = self.attenuation_color;
+        [
+            self.transmission,
+            self.ior,
+            ar,
+            ag,
+            ab,
+            self.attenuation_distance,
+        ]
+    }
+
+    /// Applies the six stored transmission/volume floats onto `self`.
+    pub fn with_transmission_floats(mut self, t: [f32; TRANSMISSION_FLOATS]) -> PbrFactors {
+        self.transmission = t[0];
+        self.ior = t[1];
+        self.attenuation_color = [t[2], t[3], t[4]];
+        self.attenuation_distance = t[5];
+        self
     }
 
     /// The seven floats stored in the file, in file order.
@@ -303,12 +359,22 @@ pub fn part_flags(mesh: &TriMesh) -> u32 {
 /// Appends one part (counts, flags, material, vertices, surface, indices).
 fn encode_part(out: &mut Vec<u8>, part: &Part) {
     let m = &part.mesh;
-    let flags = part_flags(m);
+    let tx = if part.factors.has_transmission() {
+        FLAG_TRANSMISSION
+    } else {
+        0
+    };
+    let flags = part_flags(m) | tx;
     put_u32(out, m.vertex_count() as u32);
     put_u32(out, m.indices.len() as u32);
     put_u32(out, flags);
     for f in part.factors.floats() {
         put_f32(out, f);
+    }
+    if tx != 0 {
+        for f in part.factors.transmission_floats() {
+            put_f32(out, f);
+        }
     }
     for (p, n) in m.positions.iter().zip(&m.normals) {
         for v in [p.x, p.y, p.z, n.x, n.y, n.z] {
@@ -384,7 +450,7 @@ fn read_part(r: &mut Reader<'_>, part: usize) -> Result<Part, SbmeshError> {
     let vertices = r.u32().ok_or(short)?;
     let indices = r.u32().ok_or(short)?;
     let flags = r.u32().ok_or(short)?;
-    if flags & !(FLAG_SURFACE | FLAG_U16) != 0 {
+    if flags & !(FLAG_SURFACE | FLAG_U16 | FLAG_TRANSMISSION) != 0 {
         return Err(SbmeshError::BadFlags { part, flags });
     }
     if indices % 3 != 0 {
@@ -393,6 +459,14 @@ fn read_part(r: &mut Reader<'_>, part: usize) -> Result<Part, SbmeshError> {
     let mut mat = [0.0f32; MATERIAL_FLOATS];
     for f in &mut mat {
         *f = r.f32().ok_or(short)?;
+    }
+    let mut factors = PbrFactors::from_floats(mat);
+    if flags & FLAG_TRANSMISSION != 0 {
+        let mut tx = [0.0f32; TRANSMISSION_FLOATS];
+        for f in &mut tx {
+            *f = r.f32().ok_or(short)?;
+        }
+        factors = factors.with_transmission_floats(tx);
     }
     let (n, k) = (vertices as usize, indices as usize);
     // Check the whole part fits before allocating, so a corrupt count can
@@ -418,10 +492,7 @@ fn read_part(r: &mut Reader<'_>, part: usize) -> Result<Part, SbmeshError> {
             vertices,
         });
     }
-    Ok(Part {
-        mesh,
-        factors: PbrFactors::from_floats(mat),
-    })
+    Ok(Part { mesh, factors })
 }
 
 /// Reads `n` stored vertices (position, normal) into `mesh`.
@@ -526,6 +597,7 @@ mod tests {
                 roughness: 0.75,
                 metallic: 0.0,
                 emissive: 0.0,
+                ..PbrFactors::default()
             },
         }
     }
@@ -617,5 +689,31 @@ mod tests {
                 vertices: 24
             })
         );
+    }
+
+    /// Transmissive `PbrFactors` set `FLAG_TRANSMISSION` and round-trip their
+    /// 6 extra floats cleanly, while opaque parts omit the extra payload.
+    #[test]
+    fn transmission_factors_round_trip_with_flag() {
+        let mut part = exact_part();
+        assert!(!part.factors.has_transmission());
+        let opaque_len = Model {
+            parts: vec![part.clone()],
+        }
+        .encode()
+        .len();
+        part.factors = part
+            .factors
+            .with_transmission_floats([1.0, 1.52, 0.2, 0.75, 0.2, 0.08]);
+        assert!(part.factors.has_transmission());
+        assert_eq!(
+            part.factors.transmission_floats(),
+            [1.0, 1.52, 0.2, 0.75, 0.2, 0.08]
+        );
+        let model = Model { parts: vec![part] };
+        let bytes = model.encode();
+        assert_eq!(bytes.len(), opaque_len + TRANSMISSION_FLOATS * 4);
+        let decoded = Model::decode(&bytes).expect("decode transmissive part");
+        assert_eq!(decoded, model);
     }
 }

@@ -78,3 +78,15 @@ name = "Indirect light that updates live"
 description = "Light that bounces: irradiance probes refreshed every frame match a reference path tracer to within 10 % on the walls of a Cornell box and give exactly the white-furnace answer, fade within half a second when a lamp switches off, and are joined by ground-truth ambient occlusion and screen-space reflections."
 demo = "demos/indirect/#t=0"
 proves = ["probes::tests", "probes::octahedral::tests", "probes::gi_scene::tests", "probes::grid::tests", "probes::lookup::tests", "probes::atlas::tests", "probes::blend::tests", "pathtrace::tests", "screen_gi::tests", "frame::gi::tests"]
+
+[[capability]]
+name = "Volumetric clouds shaped by the weather"
+description = "Ray-marched 3D clouds whose flat bases sit at the lifting condensation level (Espy's 125 m × (T − T_d)), shaped by Schneider–Vos vertical profiles and a deterministic tileable 3D Perlin–Worley noise volume, lit by a two-lobe Henyey–Greenstein forward-scattering phase and Wrenninge multiple-scattering octaves, casting moving 2D transmittance shadows across the ground."
+demo = "demos/weather/#view=sky&sky=seeded&hour=13.5&t=3"
+proves = ["clouds::tests"]
+
+[[capability]]
+name = "Outdoor worlds to the horizon"
+description = "Geometry clipmap terrain with toroidal 16-bit height updates and zero-crack border morphing, per-instance 3D transform instancing with frustum culling, screen-size LOD and octahedral billboard impostors, Rayleigh and aerosol aerial perspective composed into the froxel pass, and f64 floating origin."
+demo = "demos/landscape/"
+proves = ["clipmap::tests", "media::tests::aerial_transmittance_10km_clear_air", "scene::tests::instance_transform_roundtrip", "frame::tests::ten_thousand_instances_encode_cost"]

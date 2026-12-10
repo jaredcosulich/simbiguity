@@ -32,7 +32,7 @@ use simbiguity_math::{Mat4, Quat, Vec3};
 use simbiguity_render::mesh::Mesh;
 use simbiguity_render::sbmesh::{Model, Part, PartMaterial};
 
-use crate::gltf::{Glb, GltfError};
+use crate::gltf::{parse_material_transmission, Glb, GltfError};
 use crate::import_prim::mesh_primitives;
 use crate::json::Json;
 
@@ -121,7 +121,13 @@ fn check_extensions(json: &Json, warnings: &mut Vec<String>) -> Result<(), GltfE
     }
     if let Some(used) = json.get("extensionsUsed") {
         for name in used.items().iter().filter_map(Json::as_str) {
-            if name != "KHR_materials_emissive_strength" {
+            if !matches!(
+                name,
+                "KHR_materials_emissive_strength"
+                    | "KHR_materials_transmission"
+                    | "KHR_materials_ior"
+                    | "KHR_materials_volume"
+            ) {
                 warnings.push(format!("extension {name} is ignored"));
             }
         }
@@ -255,6 +261,11 @@ fn part_material(
             .unwrap_or(1.0);
         out.emissive = (e[0].max(e[1]).max(e[2]) * strength) as f32;
     }
+    let tx = parse_material_transmission(m, name, warnings);
+    out.transmission = tx.transmission;
+    out.ior = tx.ior;
+    out.attenuation_color = tx.attenuation_color;
+    out.attenuation_distance = tx.attenuation_distance;
     if m.get("alphaMode").and_then(Json::as_str) == Some("MASK") {
         warnings.push(format!(
             "material \"{name}\": alpha MASK drawn as blended transparency"

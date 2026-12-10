@@ -432,3 +432,54 @@ fn drained_battery_sources_no_current() {
         .issues()
         .contains(&CircuitIssue::BatteryDrained { battery: cell }));
 }
+
+/// Solving a circuit containing an invalid component of any kind (battery,
+/// resistor, bulb, tungsten bulb, diode, LED, capacitor, inductor, signal
+/// source, BJT, VCVS, or op-amp) halts in MNA and reports
+/// `CircuitIssue::InvalidValue` for every bad part.
+#[test]
+fn mna_solve_reports_invalid_value_for_every_component_kind() {
+    use crate::component::Polarity;
+
+    let mut c = Circuit::new();
+    let (a, b, e) = (c.node(), c.node(), c.node());
+    let bad_ids = vec![
+        c.add(
+            Component::Battery {
+                emf: 5.0,
+                internal_r: -0.5,
+                charge: None,
+            },
+            a,
+            b,
+        ),
+        c.add_resistor(a, b, -1.0),
+        c.add_bulb(a, b, 0.0, 3.0),
+        c.add(
+            Component::TungstenBulb {
+                rated_voltage: 12.0,
+                rated_power: 6.0,
+                kelvin: 0.0,
+                blown: false,
+            },
+            a,
+            b,
+        ),
+        c.add_diode(a, b, 0.0, 1.5),
+        c.add_led(a, b, "red", 0.0, 1e-18, 2.0),
+        c.add_capacitor(a, b, 0.0),
+        c.add_inductor(a, b, -1e-3),
+        c.add_signal_source(a, b, 9, 5.0, 60.0, 0.0, 0.0),
+        c.add_bjt(a, b, e, Polarity::Npn, 1e-15, 0.0, 1.0),
+        c.add_vcvs(a, b, a, b, f64::NAN),
+        c.add_opamp(a, b, e, 1e5, 0.0),
+    ];
+
+    let analysis = c.solve();
+    assert!(analysis.solution().is_none());
+    let expected: Vec<CircuitIssue> = bad_ids
+        .into_iter()
+        .map(|component| CircuitIssue::InvalidValue { component })
+        .collect();
+    assert_eq!(analysis.issues(), expected.as_slice());
+}

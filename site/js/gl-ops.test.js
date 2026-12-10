@@ -2,7 +2,8 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  createMesh, createMeshVao, createTexture, drawInstanced, setBlend, setDepth, setSurfaceDefaults, updateMeshVertices,
+  createMesh, createMeshVao, createTexture, drawInstanced, drawInstancedTransforms, setBlend, setCull, setDepth,
+  setSurfaceDefaults, updateMeshVertices, uploadGradingLutTexture, uploadGrassTexture, uploadTerrainTexture,
   uploadVolumeTexture,
 } from "./gl-ops.js";
 
@@ -10,7 +11,8 @@ import {
 function recordingGl() {
   const calls = [];
   const consts = {
-    BLEND: "BLEND", DEPTH_TEST: "DEPTH_TEST", SRC_ALPHA: "SRC_ALPHA", ONE_MINUS_SRC_ALPHA: "1-SRC_ALPHA", ONE: "ONE",
+    BLEND: "BLEND", DEPTH_TEST: "DEPTH_TEST", CULL_FACE: "CULL_FACE", BACK: "BACK", FRONT: "FRONT",
+    SRC_ALPHA: "SRC_ALPHA", ONE_MINUS_SRC_ALPHA: "1-SRC_ALPHA", ONE: "ONE",
     ARRAY_BUFFER: "ARRAY", ELEMENT_ARRAY_BUFFER: "ELEMENTS", STATIC_DRAW: "STATIC", DYNAMIC_DRAW: "DYNAMIC",
     FLOAT: "FLOAT", TRIANGLES: "TRIANGLES", UNSIGNED_INT: "U32",
     TEXTURE_2D: "TEXTURE_2D", SRGB8_ALPHA8: "SRGB8_ALPHA8", RGBA8: "RGBA8", RGBA: "RGBA", UNSIGNED_BYTE: "U8",
@@ -18,6 +20,7 @@ function recordingGl() {
     LINEAR_MIPMAP_LINEAR: "LINEAR_MIPMAP_LINEAR", LINEAR: "LINEAR",
     TEXTURE_WRAP_S: "WRAP_S", TEXTURE_WRAP_T: "WRAP_T", REPEAT: "REPEAT",
     TEXTURE_3D: "TEXTURE_3D", R8: "R8", RED: "RED", TEXTURE_WRAP_R: "WRAP_R", CLAMP_TO_EDGE: "CLAMP",
+    NEAREST: "NEAREST",
   };
   const gl = new Proxy(consts, {
     get(target, name) {
@@ -214,5 +217,99 @@ describe("uploadVolumeTexture", () => {
     assert.equal(uploadVolumeTexture(gl, 2, 2, 2, new Uint8Array(8), tex), tex);
     assert.ok(calls.some((c) => c[0] === "texSubImage3D"));
     assert.ok(!calls.some((c) => c[0] === "texImage3D" || c[0] === "createTexture"));
+  });
+
+  // Passing repeat=true wraps all three axes with REPEAT so tileable 3D cloud noise tiles seamlessly.
+  it("uses REPEAT wrap mode when repeat is true", () => {
+    const { gl, calls } = recordingGl();
+    uploadVolumeTexture(gl, 4, 4, 4, new Uint8Array(64), null, true);
+    assert.equal(calls.filter((c) => c[0] === "texParameteri" && c[3] === "REPEAT").length, 3);
+  });
+});
+
+describe("setCull", () => {
+  // Mode 0 culls back faces, mode 1 culls front faces (thickness pass), and mode 2 disables culling.
+  it("switches between back front and disabled face culling", () => {
+    const { gl, calls } = recordingGl();
+    setCull(gl, 0);
+    setCull(gl, 1);
+    setCull(gl, 2);
+    assert.deepEqual(calls, [
+      ["enable", "CULL_FACE"], ["cullFace", "BACK"],
+      ["enable", "CULL_FACE"], ["cullFace", "FRONT"],
+      ["disable", "CULL_FACE"],
+    ]);
+  });
+});
+
+describe("drawInstancedTransforms", () => {
+  // Sets attributes 5, 6 and 7 with 48-byte stride and divisor 1, draws instances, then resets divisors.
+  it("draws per-instance transforms and resets attribute divisors", () => {
+    const { gl, calls } = recordingGl();
+    drawInstancedTransforms(gl, {}, { count: 18, transforms: new Float32Array(24) });
+    assert.ok(calls.some((c) => c[0] === "drawElementsInstanced" && c[2] === 18 && c[5] === 2));
+    assert.deepEqual(
+      calls.filter((c) => c[0] === "vertexAttribPointer"),
+      [
+        ["vertexAttribPointer", 5, 4, "FLOAT", false, 48, 0],
+        ["vertexAttribPointer", 6, 4, "FLOAT", false, 48, 16],
+        ["vertexAttribPointer", 7, 4, "FLOAT", false, 48, 32],
+      ],
+    );
+    assert.deepEqual(
+      calls.filter((c) => c[0] === "disableVertexAttribArray"),
+      [["disableVertexAttribArray", 5], ["disableVertexAttribArray", 6], ["disableVertexAttribArray", 7]],
+    );
+  });
+
+  // Skips GL calls when the instance transform array is empty.
+  it("skips empty instance transform arrays", () => {
+    const { gl, calls } = recordingGl();
+    drawInstancedTransforms(gl, {}, { count: 18, transforms: new Float32Array(0) });
+    assert.deepEqual(calls, []);
+  });
+});
+
+describe("uploadTerrainTexture", () => {
+  // Creates a NEAREST CLAMP_TO_EDGE RGBA8 texture and updates same-sized atlases with texSubImage2D.
+  it("allocates nearest RGBA8 terrain atlas and refills same-sized atlas in place", () => {
+    const { gl, calls } = recordingGl();
+    const tex = uploadTerrainTexture(gl, 4, 2, new Uint32Array(8));
+    assert.ok(calls.some((c) => c[0] === "texImage2D" && c[3] === "RGBA8" && c[4] === 4 && c[5] === 2));
+    assert.equal(calls.filter((c) => c[0] === "texParameteri" && c[3] === "NEAREST").length, 2);
+    calls.length = 0;
+    assert.equal(uploadTerrainTexture(gl, 4, 2, new Uint32Array(8), tex, true), tex);
+    assert.ok(calls.some((c) => c[0] === "texSubImage2D"));
+    assert.ok(!calls.some((c) => c[0] === "texImage2D"));
+  });
+});
+
+describe("uploadGrassTexture", () => {
+  // Creates a LINEAR CLAMP_TO_EDGE RGBA8 texture and updates same-sized grass bend grids in place.
+  it("allocates linear RGBA8 grass bend texture and updates same-sized grids in place", () => {
+    const { gl, calls } = recordingGl();
+    const tex = uploadGrassTexture(gl, 4, 4, new Uint32Array(16));
+    assert.ok(calls.some((c) => c[0] === "texImage2D" && c[3] === "RGBA8" && c[4] === 4 && c[5] === 4));
+    assert.equal(calls.filter((c) => c[0] === "texParameteri" && c[3] === "LINEAR").length, 2);
+    assert.equal(calls.filter((c) => c[0] === "texParameteri" && c[3] === "CLAMP").length, 2);
+    calls.length = 0;
+    assert.equal(uploadGrassTexture(gl, 4, 4, new Uint32Array(16), tex, true), tex);
+    assert.ok(calls.some((c) => c[0] === "texSubImage2D"));
+    assert.ok(!calls.some((c) => c[0] === "texImage2D"));
+  });
+});
+
+describe("uploadGradingLutTexture", () => {
+  // Creates a LINEAR CLAMP_TO_EDGE RGBA8 3D texture and refills same-sized grading cubes in place.
+  it("allocates linear RGBA8 3D grading LUT texture and updates same-sized cubes in place", () => {
+    const { gl, calls } = recordingGl();
+    const tex = uploadGradingLutTexture(gl, 2, new Uint32Array(8));
+    assert.ok(calls.some((c) => c[0] === "texImage3D" && c[3] === "RGBA8" && c[4] === 2 && c[5] === 2 && c[6] === 2));
+    assert.equal(calls.filter((c) => c[0] === "texParameteri" && c[3] === "LINEAR").length, 2);
+    assert.equal(calls.filter((c) => c[0] === "texParameteri" && c[3] === "CLAMP").length, 3);
+    calls.length = 0;
+    assert.equal(uploadGradingLutTexture(gl, 2, new Uint32Array(8), tex, true), tex);
+    assert.ok(calls.some((c) => c[0] === "texSubImage3D"));
+    assert.ok(!calls.some((c) => c[0] === "texImage3D"));
   });
 });

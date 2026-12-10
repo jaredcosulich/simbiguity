@@ -7,6 +7,7 @@
 
 use crate::error::{finite, non_negative, positive, FluidError};
 use crate::grid::Boundaries;
+use crate::poisson::Preconditioner;
 
 /// Standard gravity, m/s².
 pub const GRAVITY: f64 = 9.81;
@@ -62,6 +63,8 @@ pub struct FluidParams {
     pub pressure_tolerance: f64,
     /// The most conjugate-gradient iterations one solve may take.
     pub max_iterations: u32,
+    /// Preconditioner for the pressure solve (`Multigrid` by default).
+    pub preconditioner: Preconditioner,
     /// Seed for the turbulence of emitters.
     pub seed: u64,
 }
@@ -89,6 +92,7 @@ impl FluidParams {
             vorticity: 0.0,
             pressure_tolerance: 1e-6,
             max_iterations: 400,
+            preconditioner: Preconditioner::Multigrid,
             seed: 1,
         }
     }

@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { formatReading, readouts } from "./readouts.js";
+import { formatReading, luminousEfficacy, readouts } from "./readouts.js";
 
 const ids = { battery: 0, mainSwitch: 1, bulb: 2, bypass: 3 };
 const none = { across: null, current: null, power: null, brightness: null };
@@ -87,5 +87,43 @@ describe("readouts", () => {
   // The battery label tracks the slider, not the engine.
   it("labels the battery from the state voltage", () => {
     assert.equal(readouts({ ...closed, volts: 17.5 }, null, [], ids).batteryLabel, "17.5 V");
+  });
+
+  // Filament temperature, lumens, and lm/W efficacy format cleanly when present
+  // and fall back to em dashes when power is zero or values are absent.
+  it("formats filament kelvin lumens and efficacy readouts", () => {
+    const parts = litParts();
+    parts[2].kelvin = 2800;
+    parts[2].lumens = 114;
+    const r = readouts(closed, parts, [], ids);
+    assert.equal(r.kelvin, "2800 K");
+    assert.equal(r.lumens, "114.0 lm");
+    assert.equal(r.efficacy, "19.0 lm/W");
+
+    const cold = litParts();
+    cold[2].power = 0;
+    cold[2].kelvin = 293;
+    cold[2].lumens = 0;
+    const rCold = readouts(closed, cold, [], ids);
+    assert.equal(rCold.kelvin, "293 K");
+    assert.equal(rCold.lumens, "0.0 lm");
+    assert.equal(rCold.efficacy, "—");
+  });
+});
+
+describe("luminousEfficacy", () => {
+  // Positive lumens and power divide to give lm/W.
+  it("divides lumens by positive power", () => {
+    assert.equal(luminousEfficacy(114, 6), 19);
+    assert.equal(luminousEfficacy(0, 6), 0);
+  });
+
+  // Zero, negative, missing, or non-finite inputs yield null rather than NaN or Infinity.
+  it("returns null for non-positive power or missing inputs", () => {
+    assert.equal(luminousEfficacy(10, 0), null);
+    assert.equal(luminousEfficacy(10, -2), null);
+    assert.equal(luminousEfficacy(null, 6), null);
+    assert.equal(luminousEfficacy(10, null), null);
+    assert.equal(luminousEfficacy(NaN, 6), null);
   });
 });

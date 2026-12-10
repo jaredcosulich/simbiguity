@@ -30,9 +30,16 @@
 //! natively.
 
 pub mod measure;
+pub mod ocean_bridge;
+pub mod ocean_buoy;
+pub mod ocean_lighting;
+mod ocean_pack;
+pub mod ocean_scene;
 pub mod raster;
 pub mod render;
 pub mod status;
+
+pub use ocean_bridge::*;
 
 use std::cell::RefCell;
 use std::string::ToString;

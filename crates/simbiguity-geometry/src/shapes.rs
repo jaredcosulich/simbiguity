@@ -25,7 +25,7 @@ const PI: f64 = core::f64::consts::PI;
 impl TriMesh {
     /// A grid of `rows × cols` vertices (already pushed from `base`, row by
     /// row) stitched into quads. `flip` reverses the winding.
-    fn stitch(&mut self, base: u32, rows: u32, cols: u32, flip: bool) {
+    pub(crate) fn stitch(&mut self, base: u32, rows: u32, cols: u32, flip: bool) {
         for r in 0..rows - 1 {
             for c in 0..cols - 1 {
                 let a = base + r * cols + c;
@@ -115,7 +115,7 @@ impl TriMesh {
 
     /// A flat disc of `radius` at height `y`, facing +Y (`up`) or −Y: a
     /// centre vertex and a ring of `segments`, fanned into triangles.
-    fn cap(&mut self, y: f64, up: bool, radius: f64, segments: u32) {
+    pub(crate) fn cap(&mut self, y: f64, up: bool, radius: f64, segments: u32) {
         let (n, vz) = if up { (Vec3::Y, -1.0) } else { (-Vec3::Y, 1.0) };
         let cap_uv = |x: f64, z: f64| [0.5 + 0.5 * x, 0.5 + 0.5 * vz * z];
         let centre = self.push(Vec3::new(0.0, y, 0.0), n, [0.5, 0.5], Vec3::X, 1.0);
@@ -245,11 +245,99 @@ impl TriMesh {
         m.stitch(0, n as u32, segments + 1, true);
         m
     }
+
+    /// A subdivided icosphere of `radius`, centred on the origin, with
+    /// nearly uniform triangle areas and shared watertight vertices (no
+    /// polar pinching). `subdivisions = 0` is a 20-triangle icosahedron;
+    /// each subdivision splits every triangle into four.
+    pub fn icosphere(radius: f64, subdivisions: u32) -> TriMesh {
+        use alloc::vec;
+        let phi = 0.5 * (1.0 + float::sqrt(5.0));
+        let mut verts: Vec<Vec3> = vec![
+            Vec3::new(-1.0, phi, 0.0),
+            Vec3::new(1.0, phi, 0.0),
+            Vec3::new(-1.0, -phi, 0.0),
+            Vec3::new(1.0, -phi, 0.0),
+            Vec3::new(0.0, -1.0, phi),
+            Vec3::new(0.0, 1.0, phi),
+            Vec3::new(0.0, -1.0, -phi),
+            Vec3::new(0.0, 1.0, -phi),
+            Vec3::new(phi, 0.0, -1.0),
+            Vec3::new(phi, 0.0, 1.0),
+            Vec3::new(-phi, 0.0, -1.0),
+            Vec3::new(-phi, 0.0, 1.0),
+        ]
+        .into_iter()
+        .map(|v| v.normalize().unwrap_or(Vec3::Y))
+        .collect();
+        let mut tris: Vec<[u32; 3]> = vec![
+            [0, 11, 5],
+            [0, 5, 1],
+            [0, 1, 7],
+            [0, 7, 10],
+            [0, 10, 11],
+            [1, 5, 9],
+            [5, 11, 4],
+            [11, 10, 2],
+            [10, 7, 6],
+            [7, 1, 8],
+            [3, 9, 4],
+            [3, 4, 2],
+            [3, 2, 6],
+            [3, 6, 8],
+            [3, 8, 9],
+            [4, 9, 5],
+            [2, 4, 11],
+            [6, 2, 10],
+            [8, 6, 7],
+            [9, 8, 1],
+        ];
+        // Cap subdivisions so a caller cannot accidentally allocate billions of vertices.
+        let steps = subdivisions.min(6);
+        for _ in 0..steps {
+            let mut edges: Vec<((u32, u32), u32)> = Vec::with_capacity(tris.len() * 3);
+            let mut next: Vec<[u32; 3]> = Vec::with_capacity(tris.len() * 4);
+            let mut mid = |a: u32, b: u32| -> u32 {
+                let key = if a < b { (a, b) } else { (b, a) };
+                if let Some(&(_, idx)) = edges.iter().find(|&&(k, _)| k == key) {
+                    return idx;
+                }
+                let p = (verts[a as usize] + verts[b as usize])
+                    .normalize()
+                    .unwrap_or(Vec3::Y);
+                let idx = verts.len() as u32;
+                verts.push(p);
+                edges.push((key, idx));
+                idx
+            };
+            for [a, b, c] in tris {
+                let ab = mid(a, b);
+                let bc = mid(b, c);
+                let ca = mid(c, a);
+                next.push([a, ab, ca]);
+                next.push([b, bc, ab]);
+                next.push([c, ca, bc]);
+                next.push([ab, bc, ca]);
+            }
+            tris = next;
+        }
+        let mut m = TriMesh::default();
+        for &n in &verts {
+            let u = 0.5 + float::atan2(n.x, n.z) / TAU;
+            let v = 0.5 + float::asin(n.y.clamp(-1.0, 1.0)) / PI;
+            let t = Vec3::new(n.z, 0.0, -n.x).normalize().unwrap_or(Vec3::X);
+            m.push(n * radius, n, [u, v], t, 1.0);
+        }
+        for [a, b, c] in tris {
+            m.tri(a, b, c);
+        }
+        m
+    }
 }
 
 /// `path` with every point closer than a nanometre to the one before it
 /// dropped, so no tube segment has zero length (and so no direction).
-fn dedup_path(path: &[Vec3]) -> Vec<Vec3> {
+pub(crate) fn dedup_path(path: &[Vec3]) -> Vec<Vec3> {
     let mut pts: Vec<Vec3> = Vec::with_capacity(path.len());
     for &p in path {
         if pts.last().map_or(true, |&q: &Vec3| q.distance(p) > 1e-9) {
@@ -262,7 +350,7 @@ fn dedup_path(path: &[Vec3]) -> Vec<Vec3> {
 /// The unit direction of a path at point `i` (at least two points). An
 /// end uses its one segment; a corner averages the segments either side,
 /// so its ring sits in the plane that bisects the bend (a mitre joint).
-fn path_tangent(pts: &[Vec3], i: usize) -> Vec3 {
+pub(crate) fn path_tangent(pts: &[Vec3], i: usize) -> Vec3 {
     let n = pts.len();
     let d = if i == 0 {
         pts[1] - pts[0]
@@ -313,7 +401,15 @@ mod tests {
     fn solids() -> Vec<(&'static str, TriMesh)> {
         vec![
             ("cuboid", TriMesh::cuboid(Vec3::new(2.0, 1.0, 3.0))),
+            (
+                "rounded_cuboid",
+                TriMesh::rounded_cuboid(Vec3::new(2.0, 1.0, 3.0), 0.05, 4),
+            ),
             ("cylinder", TriMesh::cylinder(0.5, 2.0, 16)),
+            (
+                "bevelled_cylinder",
+                TriMesh::bevelled_cylinder(0.5, 2.0, 0.04, 16, 4),
+            ),
             ("sphere", TriMesh::sphere(1.0, 8, 12)),
             ("capsule", TriMesh::capsule(0.5, 1.0, 4, 12)),
         ]
@@ -494,5 +590,22 @@ mod tests {
         for p in &t.positions {
             assert!((Vec3::new(0.0, p.y, p.z).length() - 0.25).abs() < 1e-12);
         }
+    }
+
+    /// An icosphere subdivides a regular icosahedron (`20 * 4^subdivisions`
+    /// faces) with every vertex at distance `radius` from the origin and
+    /// outward-facing normals.
+    #[test]
+    fn icosphere_places_vertices_on_sphere_and_scales_face_count() {
+        let m0 = TriMesh::icosphere(0.5, 0);
+        assert_eq!(m0.triangle_count(), 20);
+        assert_eq!(m0.vertex_count(), 12);
+        let m2 = TriMesh::icosphere(0.5, 2);
+        assert_eq!(m2.triangle_count(), 320);
+        for (&p, &n) in m2.positions.iter().zip(&m2.normals) {
+            assert!((p.length() - 0.5).abs() < 1e-12);
+            assert!((n - p.normalize().unwrap()).length() < 1e-12);
+        }
+        assert!(m2.signed_volume() > 0.0);
     }
 }

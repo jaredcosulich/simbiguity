@@ -454,4 +454,104 @@ mod tests {
             Err(ShareError::BadCharacter)
         );
     }
+
+    /// Verifies that every `PartKind` round-trips through its single-byte
+    /// share-code tag and unknown bytes return `None`.
+    #[test]
+    fn share_part_kind_byte_round_trip() {
+        let kinds = [
+            crate::PartKind::Battery,
+            crate::PartKind::Switch,
+            crate::PartKind::Bulb,
+            crate::PartKind::Wire,
+            crate::PartKind::Resistor,
+            crate::PartKind::Capacitor,
+            crate::PartKind::Inductor,
+        ];
+        for kind in kinds {
+            assert_eq!(u8_to_part_kind(part_kind_to_u8(kind)), Some(kind));
+        }
+        assert_eq!(u8_to_part_kind(0), None);
+        assert_eq!(u8_to_part_kind(99), None);
+        // Base64 decoder ignores `=` padding.
+        assert_eq!(decode_b64("aGVsbG8==").unwrap(), b"hello");
+    }
+
+    /// Verifies version-2 sandbox share codes round-trip wires, parts, and
+    /// rotations, accept version-1 wire payloads, and reject malformed codes.
+    #[test]
+    fn share_v2_round_trip_and_errors() {
+        let mut session = SandboxSession::new();
+        session.place(crate::level_format::LevelSolutionWire {
+            points: alloc::vec![(0, 0), (2, 0), (2, 1)],
+        });
+        for (idx, rot) in [0, 90, 180, 270].iter().enumerate() {
+            session.place_part(crate::level_format::LevelSolutionPart {
+                kind: crate::PartKind::Resistor,
+                x: idx as i32,
+                y: 1,
+                rot: *rot,
+                v1: 10.0 + idx as f64,
+            });
+        }
+        let code = encode_share_v2(&session);
+        let decoded = decode_share_v2(&code).unwrap();
+        assert_eq!(decoded.edits.wires.len(), 1);
+        assert_eq!(decoded.edits.parts.len(), 4);
+        assert_eq!(decoded.edits.parts[2].rot, 180);
+        assert_eq!(decoded.edits.parts[3].v1, 13.0);
+
+        // Version-1 share code decoded via decode_share_v2 loads its wires.
+        let mut puzzle = PuzzleSession::new(Level {
+            id: "level_1".into(),
+            title: "".into(),
+            hint: "".into(),
+            grid: (10, 10),
+            fixed_parts: alloc::vec![],
+            palette: alloc::vec![],
+            goals: alloc::vec![],
+            solution_wires: alloc::vec![],
+            solution_parts: alloc::vec![],
+        });
+        puzzle.place(crate::level_format::LevelSolutionWire {
+            points: alloc::vec![(0, 0), (1, 0)],
+        });
+        let v1_code = encode_solution(&puzzle);
+        let decoded_v1 = decode_share_v2(&v1_code).unwrap();
+        assert_eq!(decoded_v1.edits.wires.len(), 1);
+
+        // Error branches for decode_share_v2.
+        assert_eq!(
+            decode_share_v2("bad!").err(),
+            Some(ShareError::BadCharacter)
+        );
+        assert_eq!(decode_share_v2("AA").err(), Some(ShareError::TooShort));
+
+        let mut bad_crc = decode_b64(&code).unwrap();
+        let last = bad_crc.len() - 1;
+        bad_crc[last] ^= 1;
+        assert_eq!(
+            decode_share_v2(&encode_b64(&bad_crc)).err(),
+            Some(ShareError::CrcMismatch)
+        );
+
+        let mut bad_ver = decode_b64(&code).unwrap();
+        bad_ver[0] = 77;
+        let len = bad_ver.len();
+        let crc = crc32(&bad_ver[..len - 4]);
+        bad_ver[len - 4..].copy_from_slice(&crc.to_be_bytes());
+        assert_eq!(
+            decode_share_v2(&encode_b64(&bad_ver)).err(),
+            Some(ShareError::UnknownVersion)
+        );
+
+        // Version-1 payload without NUL terminator after level id returns LevelMismatch.
+        let mut unterminated_v1 = alloc::vec![1, b'a', b'b'];
+        let crc = crc32(&unterminated_v1);
+        unterminated_v1.extend_from_slice(&crc.to_be_bytes());
+        assert_eq!(
+            decode_share_v2(&encode_b64(&unterminated_v1)).err(),
+            Some(ShareError::LevelMismatch)
+        );
+    }
 }

@@ -1,0 +1,91 @@
+{
+  "timestamp": "2026-12-07T23:17:54Z",
+  "title": "perf -- JavaScript-only changes skip the Rust checks",
+  "feature": "perf -- JavaScript-only changes skip the Rust checks",
+  "type": "feature",
+  "userRequest": "## Summary\n\nNone of the four static checks in `.codeyam/editor.json` declares `inputs`, so every one of them runs on every gated change. `verify-build` says so on each run: \"declares no inputs, so it always runs\" (2026-12-07 speed review, `.codeyam/analysis/speed/2026-12-07.md`). As a result, a JavaScript-only edit under `site/js/` still pays for cargo fmt, cargo clippy, the slim Rust check, and `build-site` (12 WASM release builds, 18 s measured). `site/js/` files took 58 of the top hot-file edits in the last 14 days. Declare each check's inputs so a check runs only when something it reads has changed. Estimate: at least 20 s back per JS-only gated run (`build-site` 18 s plus the cargo checks' no-op time).\n\n## Key Decisions\n\n- Use the Rust input globs `verify-build`'s own advisory proposes for `cargo-fmt` and `cargo-clippy`, rather than inventing a list.\n- `build-site` reads every Rust crate the WASM bridges link, its own two scripts and the size budget, so its inputs are wide on the Rust side but exclude `site/js/**`.\n- Inputs must over-cover rather than under-cover: a check that misses a real input passes when it should fail. When unsure, include the path.\n\n## Implementation\n\n### 1. Declare inputs\n\n**File**: `.codeyam/editor.json`\n\nAdd an `inputs` array to each `staticChecks` entry:\n- `cargo-fmt`, `cargo-clippy` and `check-extra`: `**/*.rs`, `**/Cargo.toml`, `**/Cargo.lock`, `**/rust-toolchain.toml`, `**/rust-toolchain`, `**/.cargo/config.toml`, `**/rustfmt.toml`, `**/.rustfmt.toml`, `**/clippy.toml`, plus each check's own script for `check-extra` (`scripts/check-extra.sh`).\n- `build-site`: the Rust globs above, plus `scripts/build-site.sh`, `scripts/check-budgets.sh` and `site/pkg-budget.txt`.\n\n### 2. Prove the skip and the run\n\nMake a `site/js/`-only change and confirm `verify-build` reports all four checks as skipped or fresh. Then touch one `.rs` file and confirm all four run.\n\n## Reused existing code\n\n- The input globs printed by `codeyam-editor editor verify-build`'s \"static-check config that would make this run cheaper\" advisory.\n\n## Scenarios to Demonstrate\n\n- A `site/js/frame-pacer.js` edit: `verify-build` runs no cargo check.\n- A `crates/simbiguity-math/src/lib.rs` edit: all four checks run.\n- A `site/pkg-budget.txt` edit: `build-site` runs.",
+  "description": "Declared matching inputs and filePatterns glob arrays on all four staticChecks entries (cargo-fmt, cargo-clippy, check-extra, build-site) in .codeyam/editor.json so JavaScript-only edits under site/js/ skip all Rust checks in verify-build and clear the 'declares no inputs' advisory. Disclosure: every entry declares both inputs and identical filePatterns because verify-build skips non-matching checks via filePatterns while inputs suppresses advisories; entries also over-cover compile-time embedded assets (crates/simbiguity-sky/data/**, crates/simbiguity-circuits-puzzle/levels/**, site/models/*.sbmesh) and site/bench-budget.txt per the plan's over-cover rule. Added red-if-reverted hygiene unit tests and shared JSON helpers in xtask/src/repo_hygiene_tests.rs. Scope verdict: delivered plan-1-c63b-declare-inputs (1. Declare inputs) and plan-2-c63b-prove-the-skip-and-the-run (2. Prove the skip and the run); none deferred. Both deliverables were marked delivered (decided by agent under waived review check-in) with file, unit-test, and live verify-build evidence (site/js/frame-pacer.js: 0 ran, 4 skipped; Rust diff: 4/4 PASS; site/pkg-budget.txt: 1/4 build-site; scripts/check-extra.sh: 1/4 check-extra).\n\nIndependent review: plan review (claude): 0 delivered, 2 partly, 0 missing — 6s, 19788 tokens\n  - `plan-1-c63b-declare-inputs`: partly (xtask/src/repo_hygiene_tests.rs:169) — Tests require every static check to declare `inputs`, but the diff contains no change to .codeyam/editor.json, so the declarations themselves are not shown\n  - `plan-2-c63b-prove-the-skip-and-the-run`: partly (xtask/src/repo_hygiene_tests.rs:226) — Only static glob assertions on the config; nothing runs verify-build to show a site/js-only change skips the four checks or that a .rs edit runs them",
+  "modifiedFiles": [
+    {
+      "path": ".agents/hooks.json",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit-speed/speed-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit/finalize-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-chat/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-plan/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-prototype/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/perf--javascript-only-changes-skip-the-rust-checks.md\t.codeyam/plans/completed/perf--javascript-only-changes-skip-the-rust-checks.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/bench.json",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/repo_hygiene_tests.rs",
+      "status": "modified"
+    }
+  ],
+  "generated": {
+    "testCache": 3,
+    "dependencyGraph": 2
+  },
+  "testResults": {
+    "total": 1061,
+    "passed": 1053,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 21,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 1060,
+        "passed": 1053
+      }
+    ]
+  }
+}

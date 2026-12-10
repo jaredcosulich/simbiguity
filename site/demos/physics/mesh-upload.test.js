@@ -61,4 +61,32 @@ describe("createMeshUploader", () => {
     up.sync(session(2));
     assert.deepEqual(ex.ids, [0, 1, 0, 1]);
   });
+
+  // When a session carries surface UV/tangent data and procedural textures,
+  // the uploader forwards surface arrays and uploads each texture once per session.
+  it("forwards surface buffers and uploads textures once per session", () => {
+    const uploadedMeshes = [];
+    const uploadedTextures = [];
+    const ex = {
+      uploadMesh: (id, v, idx, surf) => uploadedMeshes.push([id, v, idx, surf]),
+      uploadTexture: (id, w, h, px, srgb) => uploadedTextures.push([id, w, h, px, srgb]),
+    };
+    const up = createMeshUploader(ex);
+    const s = {
+      ...session(2),
+      getMeshSurface: (i) => (i === 0 ? "surf0" : null),
+      getTextureCount: () => 2,
+      getTexture: (i) => ({ id: i, width: 16, height: 16, pixels: `px${i}`, srgb: i === 0 }),
+    };
+    up.sync(s);
+    up.sync(s);
+    assert.deepEqual(uploadedMeshes, [
+      [0, "v0", "i0", "surf0"],
+      [1, "v1", "i1", undefined],
+    ]);
+    assert.deepEqual(uploadedTextures, [
+      [0, 16, 16, "px0", true],
+      [1, 16, 16, "px1", false],
+    ]);
+  });
 });

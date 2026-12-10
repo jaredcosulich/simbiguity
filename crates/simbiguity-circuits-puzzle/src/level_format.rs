@@ -438,4 +438,65 @@ mod tests {
         assert!(parse_level("id 1\n solution part unknown 0 0").is_err());
         assert!(load_level("invalid").is_err());
     }
+
+    /// Verifies that malformed level directives and helper parsers report
+    /// `ParseError` or `MissingValue` rather than silently succeeding.
+    #[test]
+    fn test_parser_error_lines() {
+        // Missing id line returns ParseError.
+        assert_eq!(parse_level("title No Id"), Err(LevelError::ParseError));
+        // Unknown keyword returns ParseError.
+        assert_eq!(
+            parse_level("id 1\nlayout 0 0 0"),
+            Err(LevelError::ParseError)
+        );
+        // Solution wire missing coordinates returns MissingValue.
+        assert_eq!(
+            parse_level("id 1\nsolution wire 0 1 2"),
+            Err(LevelError::MissingValue {
+                line: "solution wire 0 1 2".into()
+            })
+        );
+        // Helper parsers reject too-short slices and non-numeric fields.
+        assert_eq!(
+            parse_fixed_part(&["fixed", "battery"]),
+            Err(LevelError::ParseError)
+        );
+        assert_eq!(
+            parse_fixed_part(&["fixed", "battery", "x", "0", "rot", "0"]),
+            Err(LevelError::ParseError)
+        );
+        assert_eq!(
+            parse_fixed_part(&["fixed", "battery", "0", "y", "rot", "0"]),
+            Err(LevelError::ParseError)
+        );
+        assert_eq!(
+            parse_fixed_part(&["fixed", "battery", "0", "0", "rot", "bad"]),
+            Err(LevelError::ParseError)
+        );
+        assert_eq!(
+            parse_palette_entry(&["palette", "wire"]),
+            Err(LevelError::ParseError)
+        );
+        assert_eq!(
+            parse_palette_entry(&["palette", "wire", "nan"]),
+            Err(LevelError::ParseError)
+        );
+        assert_eq!(
+            parse_solution_part(&["solution", "part", "wire"]),
+            Err(LevelError::ParseError)
+        );
+        assert_eq!(
+            parse_solution_part(&["solution", "part", "wire", "x", "0", "rot", "0"]),
+            Err(LevelError::ParseError)
+        );
+        assert_eq!(
+            parse_solution_part(&["solution", "part", "wire", "0", "y", "rot", "0"]),
+            Err(LevelError::ParseError)
+        );
+        assert_eq!(
+            parse_solution_part(&["solution", "part", "wire", "0", "0", "rot", "bad"]),
+            Err(LevelError::ParseError)
+        );
+    }
 }

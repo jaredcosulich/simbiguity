@@ -21,7 +21,22 @@
 //!   `blackbody_rgb` to get the colour.
 //! - **Smoke and a plume.** A small share of the fuel leaves as soot, and
 //!   the hot gas rises as a plume; [`Flame::plume_speed`] gives its speed
-//!   above the flame for the fluids engine.
+//!   above the flame for the fluids engine, while
+//!   [`Flame::plume_excess_temperature`], [`Flame::plume_temperature`] and
+//!   [`Flame::radiant_flux`] give the plume's centreline temperature and the
+//!   radiant heat reaching a nearby surface for the thermal engine.
+//!   The plume relations follow Heskestad (1984; restated openly in U.S. NRC
+//!   NUREG-1805, Chapter 9,
+//!   <https://www.nrc.gov/reading-rm/doc-collections/nuregs/staff/sr1805/>),
+//!   capped inside the continuous flame by McCaffrey's 800 K excess
+//!   (NBSIR 79-1910, <https://doi.org/10.6028/NBS.IR.79-1910>).
+//!   Simplifications: the correlations come from fires tens of centimetres
+//!   to metres across (at candle scale the shape is right and absolute
+//!   numbers are approximate to tens of percent); the plume is steady and
+//!   axisymmetric in still air (draughts are not coupled); only the
+//!   centreline is given (off-axis falls off roughly like a Gaussian); and
+//!   point-source radiation holds beyond about one flame length (4 cm for a
+//!   candle), overestimating nearer surfaces.
 //! - **Burning down.** The fuel runs out: a candle shortens by a known
 //!   length an hour (a candle is a clock), a lamp's reservoir empties.
 //! - **Flicker and lean** come from [`crate::flicker`].
@@ -64,6 +79,29 @@ pub const AIR_SPECIFIC_HEAT: f64 = 1005.0;
 /// Heskestad's coefficient for the speed up the middle of a fire plume:
 /// `w = 3.4 · B^⅓ · z^−⅓`.
 pub const PLUME_COEFFICIENT: f64 = 3.4;
+
+/// Heskestad's coefficient for the centreline excess temperature of a fire
+/// plume: `ΔT₀ = 9.1 · (T∞ / (g · c_p² · ρ∞²))^⅓ · Q_c^⅔ · (z − z₀)^−⁵⁄₃`
+/// with `Q_c` in kW and `c_p` in kJ/(kg·K).
+///
+/// Sources: Heskestad, "Engineering relations for fire plumes", *Fire
+/// Safety Journal* 7 (1984), <https://doi.org/10.1016/0379-7112(84)90005-5>;
+/// restated openly in U.S. NRC *Fire Dynamics Tools* (NUREG-1805),
+/// Chapter 9, <https://www.nrc.gov/reading-rm/doc-collections/nuregs/staff/sr1805/>.
+pub const PLUME_TEMPERATURE_COEFFICIENT: f64 = 9.1;
+
+/// McCaffrey's measured centreline excess temperature in the continuous
+/// flame zone, K: about 800 K above ambient.
+///
+/// Caps [`Flame::plume_excess_temperature`] inside the visible flame (and
+/// at or below the virtual origin `z₀`). [`Fuel::colour_temperature`]
+/// (about 1900 K for a candle) is the colour of glowing soot, not the
+/// temperature of the bulk gas, so it is not used as the cap.
+///
+/// Source: McCaffrey, *Purely Buoyant Diffusion Flames: Some Experimental
+/// Results*, NBSIR 79-1910, NIST (1979),
+/// <https://doi.org/10.6028/NBS.IR.79-1910>.
+pub const FLAME_EXCESS_CAP: f64 = 800.0;
 
 /// How much a wick that has grown too long speeds the burning: the rate is
 /// multiplied by `1 + excess / WICK_SCALE`, so a centimetre of untrimmed
@@ -251,6 +289,72 @@ impl Flame {
         PLUME_COEFFICIENT * powf(b, 1.0 / 3.0) * powf(height, -1.0 / 3.0)
     }
 
+    /// How many kelvin warmer than `ambient_kelvin` the rising plume's
+    /// centreline is `height` metres above the fuel surface (the wick).
+    ///
+    /// Uses Heskestad's far-field centreline relation
+    /// `ΔT₀ = 9.1 · (T∞ / (g · c_p² · ρ∞²))^⅓ · Q_c^⅔ · (z − z₀)^−⁵⁄₃`
+    /// with `Q_c = CONVECTIVE_FRACTION · Q` in kW, `c_p` in kJ/(kg·K),
+    /// virtual origin `z₀` from [`virtual_origin`], and ambient air density
+    /// scaled from [`AIR_DENSITY`] at [`ROOM_KELVIN`] by the ideal gas law.
+    /// Inside the visible flame (and at `height ≤ z₀`), the excess is capped
+    /// at [`FLAME_EXCESS_CAP`] (800 K, McCaffrey NBSIR 79-1910) rather than
+    /// diverging or using [`Fuel::colour_temperature`].
+    ///
+    /// An unlit flame returns `0.0`. Negative or non-finite `height`, or
+    /// non-positive or non-finite `ambient_kelvin`, returns
+    /// [`ChemistryError::InvalidParameter`].
+    pub fn plume_excess_temperature(
+        &self,
+        height: f64,
+        ambient_kelvin: f64,
+    ) -> Result<f64, ChemistryError> {
+        let z = in_range(height, 0.0, f64::MAX, "height")?;
+        let t_amb = in_range(
+            ambient_kelvin,
+            f64::MIN_POSITIVE,
+            f64::MAX,
+            "ambient temperature",
+        )?;
+        if !self.state.lit || self.state.heat_output <= 0.0 {
+            return Ok(0.0);
+        }
+        let dz = z - virtual_origin(self.state.heat_output, self.fuel.flame_diameter);
+        Ok(heskestad_plume_excess(
+            CONVECTIVE_FRACTION * self.state.heat_output,
+            dz,
+            t_amb,
+        ))
+    }
+
+    /// The absolute centreline temperature of the rising plume `height`
+    /// metres above the fuel surface, K:
+    /// `ambient_kelvin +` [`Flame::plume_excess_temperature`].
+    pub fn plume_temperature(
+        &self,
+        height: f64,
+        ambient_kelvin: f64,
+    ) -> Result<f64, ChemistryError> {
+        Ok(ambient_kelvin + self.plume_excess_temperature(height, ambient_kelvin)?)
+    }
+
+    /// Radiant heat flux reaching a surface `distance` metres from the flame,
+    /// W/m², from a point source: `q″ = (1 − CONVECTIVE_FRACTION) · Q / (4π r²)`.
+    ///
+    /// The point-source approximation holds beyond about one flame length
+    /// (about 4 cm for a candle); nearer surfaces get an overestimate.
+    ///
+    /// An unlit flame returns `0.0`. Non-positive or non-finite `distance`
+    /// returns [`ChemistryError::InvalidParameter`].
+    pub fn radiant_flux(&self, distance: f64) -> Result<f64, ChemistryError> {
+        let r = in_range(distance, f64::MIN_POSITIVE, f64::MAX, "distance")?;
+        if !self.state.lit || self.state.heat_output <= 0.0 {
+            return Ok(0.0);
+        }
+        let radiated = (1.0 - CONVECTIVE_FRACTION) * self.state.heat_output;
+        point_source_flux(radiated, r).ok_or(ChemistryError::InvalidParameter("distance"))
+    }
+
     /// The plume's buoyancy flux, m⁴/s³: the convected heat as the
     /// fluids engine's buoyancy source.
     pub fn buoyancy_flux(&self) -> f64 {
@@ -402,6 +506,56 @@ impl Snapshot for Flame {
     fn restore(&mut self, snapshot: &Flame) {
         *self = snapshot.clone();
     }
+}
+
+/// Heskestad's virtual origin `z₀` above the fuel surface, m:
+/// `z₀ = 0.083 · Q^(2/5) − 1.02 · D`, where `Q` is `heat_output` in
+/// kilowatts and `D` is `flame_diameter` in metres.
+///
+/// For an 80 W paraffin candle (`D = 2.25 cm`), `z₀ ≈ 7.3 mm`.
+///
+/// Sources: Heskestad, *Fire Safety Journal* 7 (1984),
+/// <https://doi.org/10.1016/0379-7112(84)90005-5>; U.S. NRC NUREG-1805,
+/// Chapter 9, <https://www.nrc.gov/reading-rm/doc-collections/nuregs/staff/sr1805/>.
+pub fn virtual_origin(heat_output: f64, flame_diameter: f64) -> f64 {
+    let q_kw = heat_output / 1000.0;
+    0.083 * powf(q_kw, 0.4) - 1.02 * flame_diameter
+}
+
+/// Ambient air density at `ambient_kelvin`, kg/m³, scaled from
+/// [`AIR_DENSITY`] at [`ROOM_KELVIN`] by the ideal gas law.
+fn air_density_at(ambient_kelvin: f64) -> f64 {
+    AIR_DENSITY * (ROOM_KELVIN / ambient_kelvin)
+}
+
+/// Heskestad's far-field centreline excess temperature, K, for convected
+/// heat `convected_heat_w` (W) at height `dz` (m) above the virtual origin,
+/// capped at [`FLAME_EXCESS_CAP`].
+fn heskestad_plume_excess(convected_heat_w: f64, dz: f64, ambient_kelvin: f64) -> f64 {
+    if dz <= 0.0 {
+        return FLAME_EXCESS_CAP;
+    }
+    let q_c_kw = convected_heat_w / 1000.0;
+    let cp_kj = AIR_SPECIFIC_HEAT / 1000.0;
+    let rho = air_density_at(ambient_kelvin);
+    let prefactor = PLUME_TEMPERATURE_COEFFICIENT
+        * powf(
+            ambient_kelvin / (GRAVITY * cp_kj * cp_kj * rho * rho),
+            1.0 / 3.0,
+        );
+    let excess = prefactor * powf(q_c_kw, 2.0 / 3.0) * powf(dz, -5.0 / 3.0);
+    if !excess.is_finite() || excess > FLAME_EXCESS_CAP {
+        FLAME_EXCESS_CAP
+    } else {
+        excess
+    }
+}
+
+/// Point-source radiant flux `radiated_w / (4π r²)`, W/m², or `None` when
+/// `4π r²` underflows to zero.
+fn point_source_flux(radiated_w: f64, distance: f64) -> Option<f64> {
+    let area = 4.0 * core::f64::consts::PI * distance * distance;
+    (area > 0.0).then(|| radiated_w / area)
 }
 
 /// Kilograms of fuel in each metre of a round candle `diameter` metres
@@ -701,5 +855,240 @@ mod tests {
             })
             .collect();
         assert_eq!(first, again);
+    }
+
+    fn convected_kilowatt_flame(convected_kw: f64) -> Flame {
+        let fuel = Fuel {
+            power: convected_kw * 1000.0 / CONVECTIVE_FRACTION,
+            ..PARAFFIN_WAX
+        };
+        Flame::new(fuel, 1.0, 1).unwrap()
+    }
+
+    /// Heskestad's textbook case: 1 kW of convected heat at z − z₀ = 1 m in
+    /// 293 K air gives a centreline excess of 24.9 K (within 0.5 %), and
+    /// `plume_temperature` adds the ambient temperature cleanly.
+    #[test]
+    fn plume_excess_matches_the_textbook_case() {
+        let flame = convected_kilowatt_flame(1.0);
+        let z0 = virtual_origin(flame.state().heat_output, flame.fuel().flame_diameter);
+        let excess = flame.plume_excess_temperature(z0 + 1.0, 293.0).unwrap();
+        assert!(close(excess, 24.9, 24.9 * 0.005), "{excess}");
+        assert!(close(
+            heskestad_plume_excess(1000.0, 1.0, 293.0),
+            excess,
+            1e-12
+        ));
+        let abs_temp = flame.plume_temperature(z0 + 1.0, 293.0).unwrap();
+        assert!(close(abs_temp, 293.0 + excess, 1e-12));
+    }
+
+    /// Doubling height above the virtual origin divides Heskestad's excess
+    /// temperature by 2^(5/3) ≈ 3.175.
+    #[test]
+    fn doubling_height_divides_excess_by_2_to_the_5_3() {
+        let flame = convected_kilowatt_flame(1.0);
+        let z0 = virtual_origin(flame.state().heat_output, flame.fuel().flame_diameter);
+        let at_1m = flame
+            .plume_excess_temperature(z0 + 1.0, ROOM_KELVIN)
+            .unwrap();
+        let at_2m = flame
+            .plume_excess_temperature(z0 + 2.0, ROOM_KELVIN)
+            .unwrap();
+        let ratio = at_1m / at_2m;
+        assert!(close(ratio, powf(2.0, 5.0 / 3.0), 1e-6), "{ratio}");
+        assert!(close(ratio, 3.175, 1e-3), "{ratio}");
+    }
+
+    /// Doubling the convected heat at fixed height above the virtual origin
+    /// multiplies excess temperature by 2^(2/3) ≈ 1.587.
+    #[test]
+    fn doubling_convected_heat_multiplies_excess_by_2_to_the_2_3() {
+        let low = convected_kilowatt_flame(1.0);
+        let high = convected_kilowatt_flame(2.0);
+        let z_low = virtual_origin(low.state().heat_output, low.fuel().flame_diameter) + 1.0;
+        let z_high = virtual_origin(high.state().heat_output, high.fuel().flame_diameter) + 1.0;
+        let dt_low = low.plume_excess_temperature(z_low, ROOM_KELVIN).unwrap();
+        let dt_high = high.plume_excess_temperature(z_high, ROOM_KELVIN).unwrap();
+        let ratio = dt_high / dt_low;
+        assert!(close(ratio, powf(2.0, 2.0 / 3.0), 1e-6), "{ratio}");
+        assert!(close(ratio, 1.587, 1e-3), "{ratio}");
+
+        // Turning a candle's wick down to half reduces excess by 0.5^(2/3) at fixed z − z₀.
+        let full = candle();
+        let mut half = candle();
+        half.apply(FlameInput::Setting(0.5));
+        half.step(Seconds(1.0));
+        let z_full = virtual_origin(full.state().heat_output, full.fuel().flame_diameter) + 0.2;
+        let z_half = virtual_origin(half.state().heat_output, half.fuel().flame_diameter) + 0.2;
+        let dt_full = full.plume_excess_temperature(z_full, ROOM_KELVIN).unwrap();
+        let dt_half = half.plume_excess_temperature(z_half, ROOM_KELVIN).unwrap();
+        assert!(close(dt_full / dt_half, powf(2.0, 2.0 / 3.0), 1e-3));
+    }
+
+    /// An unlit flame (put out or empty of fuel) produces zero plume excess,
+    /// ambient plume temperature, and zero radiant flux.
+    #[test]
+    fn unlit_flame_has_no_plume_excess() {
+        let mut c = candle();
+        c.put_out();
+        c.step(Seconds(1.0));
+        assert_eq!(c.plume_excess_temperature(0.10, ROOM_KELVIN), Ok(0.0));
+        assert_eq!(c.plume_temperature(0.10, ROOM_KELVIN), Ok(ROOM_KELVIN));
+        assert_eq!(c.radiant_flux(0.10), Ok(0.0));
+
+        let empty = Flame::new(PARAFFIN_WAX, 0.0, 1).unwrap();
+        assert_eq!(empty.plume_excess_temperature(0.10, ROOM_KELVIN), Ok(0.0));
+        assert_eq!(empty.radiant_flux(0.10), Ok(0.0));
+    }
+
+    /// Inside the continuous flame (1 cm above the wick) and at or below the
+    /// virtual origin z₀, plume excess stays finite and equals McCaffrey's
+    /// 800 K cap rather than diverging.
+    #[test]
+    fn inside_the_flame_excess_is_capped() {
+        let c = candle();
+        let z0 = virtual_origin(c.state().heat_output, c.fuel().flame_diameter);
+        assert_eq!(FLAME_EXCESS_CAP, 800.0);
+        for h in [0.0, z0 * 0.5, z0, 0.01] {
+            let excess = c.plume_excess_temperature(h, ROOM_KELVIN).unwrap();
+            assert!(excess.is_finite(), "height {h} gave {excess}");
+            assert_eq!(excess, 800.0, "height {h}");
+        }
+        assert_eq!(
+            c.plume_temperature(0.01, ROOM_KELVIN),
+            Ok(ROOM_KELVIN + 800.0)
+        );
+        assert_eq!(heskestad_plume_excess(1000.0, -0.05, ROOM_KELVIN), 800.0);
+        assert_eq!(heskestad_plume_excess(1000.0, 1e-300, ROOM_KELVIN), 800.0);
+    }
+
+    /// Heskestad's virtual origin z₀ = 0.083·Q^0.4 − 1.02·D puts an 80 W,
+    /// 22.5 mm paraffin candle's virtual origin at about 7.3 mm above the wick.
+    #[test]
+    fn candle_virtual_origin() {
+        let z0 = virtual_origin(PARAFFIN_WAX.power, PARAFFIN_WAX.flame_diameter);
+        assert!(close(z0, 0.0073, 0.0073 * 0.02), "{z0}");
+        assert!(close(
+            virtual_origin(0.0, PARAFFIN_WAX.flame_diameter),
+            -1.02 * PARAFFIN_WAX.flame_diameter,
+            1e-12
+        ));
+        assert!(virtual_origin(160.0, PARAFFIN_WAX.flame_diameter) > z0);
+    }
+
+    /// At 10 cm above an 80 W paraffin candle in a 20 °C room, Heskestad's
+    /// plume excess is about 191.6 K.
+    #[test]
+    fn candle_plume_excess_at_10_cm() {
+        let c = candle();
+        let excess = c.plume_excess_temperature(0.10, ROOM_KELVIN).unwrap();
+        assert!(close(excess, 191.6, 191.6 * 0.01), "{excess}");
+        let temp = c.plume_temperature(0.10, ROOM_KELVIN).unwrap();
+        assert!(close(temp, ROOM_KELVIN + excess, 1e-12));
+    }
+
+    /// At 20 cm above an 80 W paraffin candle in a 20 °C room, Heskestad's
+    /// plume excess is about 56.6 K.
+    #[test]
+    fn candle_plume_excess_at_20_cm() {
+        let c = candle();
+        let excess = c.plume_excess_temperature(0.20, ROOM_KELVIN).unwrap();
+        assert!(close(excess, 56.6, 56.6 * 0.01), "{excess}");
+    }
+
+    /// Moving up above a paraffin candle from 2 to 20 cm in 1 cm steps, the
+    /// plume never warms with height and strictly cools at every step above
+    /// the 4 cm flame cap.
+    #[test]
+    fn candle_plume_excess_falls_with_height() {
+        let c = candle();
+        let mut prev = c.plume_excess_temperature(0.02, ROOM_KELVIN).unwrap();
+        let mut falling = true;
+        for cm in 3..=20 {
+            let h = cm as f64 / 100.0;
+            let next = c.plume_excess_temperature(h, ROOM_KELVIN).unwrap();
+            if next > prev || (cm >= 5 && next >= prev) {
+                falling = false;
+            }
+            prev = next;
+        }
+        assert_eq!(u8::from(falling), 1);
+        assert!(prev < c.plume_excess_temperature(0.05, ROOM_KELVIN).unwrap());
+    }
+
+    /// A warmer 30 °C (303.15 K) room has thinner air (ideal gas law), giving
+    /// a slightly hotter plume excess of about 198.2 K at 10 cm above a candle.
+    #[test]
+    fn warmer_room_gives_a_hotter_plume() {
+        let c = candle();
+        let cool = c.plume_excess_temperature(0.10, ROOM_KELVIN).unwrap();
+        let warm = c.plume_excess_temperature(0.10, 303.15).unwrap();
+        assert!(air_density_at(303.15) < air_density_at(ROOM_KELVIN));
+        assert!(warm > cool, "{warm} <= {cool}");
+        assert!(close(warm, 198.2, 198.2 * 0.01), "{warm}");
+    }
+
+    /// Point-source radiant flux at 10 cm from an 80 W candle (30 % radiated)
+    /// is 0.3 × 80 / (4π·0.1²) ≈ 191.0 W/m², falling as 1/r².
+    #[test]
+    fn candle_radiant_flux_at_10_cm() {
+        let c = candle();
+        let at_10 = c.radiant_flux(0.10).unwrap();
+        assert!(close(at_10, 191.0, 191.0 * 0.01), "{at_10}");
+        let at_20 = c.radiant_flux(0.20).unwrap();
+        assert!(close(at_10 / at_20, 4.0, 1e-12));
+        assert_eq!(point_source_flux(24.0, 1e-200), None);
+    }
+
+    /// Negative or non-finite heights and distances, and non-positive or
+    /// non-finite ambient temperatures, return `InvalidParameter` (even when
+    /// the flame is unlit).
+    #[test]
+    fn negative_height_is_refused() {
+        let mut c = candle();
+        for bad_h in [-0.01, f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            assert_eq!(
+                c.plume_excess_temperature(bad_h, ROOM_KELVIN),
+                Err(ChemistryError::InvalidParameter("height"))
+            );
+            assert_eq!(
+                c.plume_temperature(bad_h, ROOM_KELVIN),
+                Err(ChemistryError::InvalidParameter("height"))
+            );
+        }
+        for bad_t in [0.0, -10.0, f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            assert_eq!(
+                c.plume_excess_temperature(0.10, bad_t),
+                Err(ChemistryError::InvalidParameter("ambient temperature"))
+            );
+            assert_eq!(
+                c.plume_temperature(0.10, bad_t),
+                Err(ChemistryError::InvalidParameter("ambient temperature"))
+            );
+        }
+        for bad_r in [
+            0.0,
+            -0.1,
+            f64::NAN,
+            f64::INFINITY,
+            f64::NEG_INFINITY,
+            f64::MIN_POSITIVE,
+        ] {
+            assert_eq!(
+                c.radiant_flux(bad_r),
+                Err(ChemistryError::InvalidParameter("distance"))
+            );
+        }
+        c.put_out();
+        c.step(Seconds(1.0));
+        assert_eq!(
+            c.plume_excess_temperature(-0.01, ROOM_KELVIN),
+            Err(ChemistryError::InvalidParameter("height"))
+        );
+        assert_eq!(
+            c.radiant_flux(0.0),
+            Err(ChemistryError::InvalidParameter("distance"))
+        );
     }
 }

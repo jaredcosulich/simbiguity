@@ -15,83 +15,39 @@
 // decoding lives in command-decode.js and GL setup in gl-setup.js.
 
 import {
-  CommandBufferError, NO_TEXTURE, TARGET_GI_SCENE, TARGET_SCENE, TARGET_SHADOW, TARGET_SHADOW_CUBE, decodeCommands,
+  CommandBufferError, decodeCommands,
 } from "./command-decode.js";
 import {
-  createMesh, createTexture, drawInstanced, setBlend, setDepth, setSurfaceDefaults, updateMeshVertices,
-  uploadVolumeTexture,
+  CLOUD_SHADOW_UNIT, FRESNEL_LUT_UNIT, HEIGHT_UNIT, LUT_UNIT, NEUTRAL, PROBE_UNIT, PROJECTOR_UNIT,
+  attachCubeFace, bindCloudShadowTarget, bindGradingLutAtlas, bindGrassBendAtlas, bindLightLutAtlas,
+  bindOneProgramSamplers, bindPassTexture, bindProgramSamplers, bindShadowTarget, bindSkyIblAtlas,
+  bindTerrainAtlas, bindTexturesSlot, bindUploadedMesh, bindUploadedTexture, bindUploadedVolume,
+  clearBoundTarget, drawFullscreenPass, resetFrameTextures, setLightsUniform, updateUploadedMesh,
+  uploadGradingLutAtlas, uploadGrassBendAtlas, uploadLightLutAtlas, uploadProbesAtlas, uploadSkyIblAtlas,
+  uploadTerrainAtlas, upsertVolume,
+} from "./gl-bindings.js";
+import {
+  createMesh, createTexture, drawInstanced, drawInstancedTransforms, setBlend, setCull, setDepth,
+  setSurfaceDefaults, uploadVolumeTexture,
 } from "./gl-ops.js";
 import {
-  HdrUnsupportedError, colorImages, createTarget, deleteTarget, linkProgram, uploadProbeTexture,
+  HdrUnsupportedError, checkShader, createTarget, deleteTarget, finishProgram, getOrStartShader,
+  linkProgram, startProgram, uploadProbeTexture,
 } from "./gl-setup.js";
+import { flushAndAwaitFence, isPaceFlushTarget } from "./gl-pace.js";
+import { GpuTimer } from "./frame-pacer.js";
 
 export {
-  CommandBufferError, LIGHT_STRIDE, MAGIC, MAX_LIGHTS, NO_TEXTURE, SCREEN, UNIFORMS, VERSION, decodeCommands,
+  CommandBufferError, INSTANCE_TRANSFORM_STRIDE, LIGHT_STRIDE, MAGIC, MAX_LIGHTS, NO_TEXTURE, SCREEN, UNIFORMS, VERSION, decodeCommands,
 } from "./command-decode.js";
+export {
+  CLOUD_SHADOW_UNIT, FRESNEL_LUT_UNIT, GRADING_LUT_UNIT, GRASS_BEND_UNIT, HEIGHT_UNIT, LUT_UNIT, PASS_SLOTS, PASS_UNITS, PROBE_UNIT, PROJECTOR_UNIT, SHADOW_CUBE_SLOTS, SHADOW_CUBE_UNIT,
+  SHADOW_SLOTS, SHADOW_UNIT, SKY_IBL_UNIT, TERRAIN_HEIGHT_UNIT, TEXTURE_SLOTS, VOLUME_UNIT,
+} from "./gl-bindings.js";
 export { HdrUnsupportedError } from "./gl-setup.js";
 // Frame pacing lives beside the executor: one rAF loop, a frame-time
-// histogram and the dynamic-resolution safety net (frame-pacer.js).
-export { FrameHistogram, FramePacer, startFrameLoop } from "./frame-pacer.js";
-
-/**
- * The sampler each BindTextures slot feeds, in slot order. Texture unit
- * `k` serves slot `k`.
- */
-export const TEXTURE_SLOTS = Object.freeze(["u_albedoMap", "u_metalRoughMap", "u_normalMap"]);
-
-/**
- * The samplers a full-screen pass reads, by BindTexture unit: 0, 1 and 2
- * (TAA reads the scene, its history and the scene's depth), and 3 and 4
- * (the indirect light pass also reads the occlusion and the indirect
- * light).
- */
-export const PASS_SLOTS = Object.freeze(["u_src0", "u_src1", "u_src2", "u_src3", "u_src4"]);
-
-/**
- * The GL texture unit behind each PASS_SLOTS entry. Slots 3 and 4 sit
- * above the shadow and volume units, so a pass can read them while the
- * shadow maps stay bound (the air pass reads both).
- */
-export const PASS_UNITS = Object.freeze([0, 1, 2, 13, 14]);
-
-/**
- * The texture unit the probes' atlas (`u_probes`) is bound on: unit 15,
- * the last of the 16 every WebGL2 fragment shader is guaranteed, because
- * every lower one has a job (the projector's picture holds 12). The atlas
- * stays bound across frames, so no other command may share its unit.
- */
-export const PROBE_UNIT = 15;
-
-/**
- * The samplers the PBR shader reads shadow slot `s` through: a flat map
- * (sun, spot) on unit `SHADOW_UNIT + s`, or a point light's cube on unit
- * `SHADOW_CUBE_UNIT + s`. Separate units, because one unit cannot serve a
- * 2D sampler and a cube sampler in the same draw.
- */
-export const SHADOW_SLOTS = Object.freeze(["u_shadow0", "u_shadow1", "u_shadow2", "u_shadow3"]);
-export const SHADOW_CUBE_SLOTS = Object.freeze(["u_shadowCube0", "u_shadowCube1", "u_shadowCube2", "u_shadowCube3"]);
-export const SHADOW_UNIT = 3;
-export const SHADOW_CUBE_UNIT = 7;
-
-/**
- * The texture unit the volume program samples its 3D density grid
- * (`u_volume`) through. BindVolume binds a volume's 3D texture here.
- */
-export const VOLUME_UNIT = 11;
-
-/**
- * The texture unit the PBR shader reads a projector light's picture
- * (`u_projMap`) from. BindProjector binds an uploaded texture here; with
- * none bound it samples white.
- */
-export const PROJECTOR_UNIT = 12;
-
-/**
- * What an empty slot samples: white for colour and metal/rough (so the
- * material's own values pass through unchanged) and a flat normal
- * (128, 128, 255) = (0, 0, 1) for the normal map.
- */
-const NEUTRAL = Object.freeze([[255, 255, 255, 255], [255, 255, 255, 255], [128, 128, 255, 255]]);
+// histogram, GPU timer queries, and the dynamic-resolution safety net (frame-pacer.js).
+export { FrameHistogram, FramePacer, GpuTimer, startFrameLoop } from "./frame-pacer.js";
 
 /** Shader sources per program id (Rust's `Program`), relative to this module. */
 export const PROGRAMS = Object.freeze([
@@ -111,6 +67,19 @@ export const PROGRAMS = Object.freeze([
   ["mesh.vert", "volume.frag"],
   ["fullscreen.vert", "gtao.frag"],
   ["fullscreen.vert", "ssr.frag"],
+  ["mesh.vert", "transmission.frag"],
+  ["fullscreen.vert", "sss.frag"],
+  ["fullscreen.vert", "clouds.frag"],
+  ["fullscreen.vert", "cloud_apply.frag"],
+  ["fullscreen.vert", "cloud_shadow.frag"],
+  ["terrain.vert", "pbr.frag"],
+  ["instanced_xform.vert", "pbr.frag"],
+  ["impostor.vert", "impostor.frag"],
+  ["grass.vert", "grass.frag"],
+  ["ocean.vert", "pbr.frag"],
+  ["fullscreen.vert", "dof.frag"],
+  ["fullscreen.vert", "motion_blur.frag"],
+  ["mesh.vert", "velocity.frag"],
 ]);
 
 /**
@@ -141,16 +110,52 @@ export class WebGL2Executor {
     if (!gl) throw new Error("WebGL2 is not available in this browser");
     const names = [...new Set(PROGRAMS.flat())];
     const sources = Object.fromEntries(await Promise.all(names.map(async (n) => [n, await fetchText(n)])));
-    return new WebGL2Executor(gl, sources, options);
+    // Pre-compile the shared core PBR + HDR/GI programs one per event-loop
+    // turn so software WebGL2 backends never block the main thread, and compile
+    // specialized scene programs (terrain, ocean, clouds, SSS, camera passes) lazily.
+    const EAGER_PROGRAMS = [4, 5, 6, 7, 8, 9, 14, 15];
+    const yieldTask = (ms = 0) => new Promise((r) => setTimeout(r, ms));
+    const parallel = gl.getExtension("KHR_parallel_shader_compile");
+    const shaders = new Map();
+    const programs = new Array(PROGRAMS.length).fill(null);
+    for (const i of EAGER_PROGRAMS) {
+      const [vs, fs] = PROGRAMS[i];
+      const label = `${vs}+${fs}`;
+      const vsShader = getOrStartShader(gl, shaders, gl.VERTEX_SHADER, vs, sources);
+      const fsShader = getOrStartShader(gl, shaders, gl.FRAGMENT_SHADER, fs, sources);
+      const prog = startProgram(gl, vsShader, fsShader);
+      if (parallel) {
+        while (!gl.getProgramParameter(prog, parallel.COMPLETION_STATUS_KHR)) {
+          await yieldTask(16);
+        }
+      }
+      checkShader(gl, vsShader, label);
+      checkShader(gl, fsShader, label);
+      const entry = finishProgram(gl, prog, label);
+      bindOneProgramSamplers(gl, entry.prog);
+      programs[i] = entry;
+      await yieldTask(0);
+    }
+    gl.useProgram(null);
+    return new WebGL2Executor(gl, sources, { ...options, programs, shaders, samplersBound: true });
   }
 
   constructor(gl, sources, options = {}) {
     this.gl = gl;
-    this.programs = PROGRAMS.map(([vs, fs]) => linkProgram(gl, sources[vs], sources[fs], `${vs}+${fs}`));
+    this.sources = sources;
+    this.shaders = options.shaders ?? new Map();
+    this.programs = options.lazyPrograms
+      ? new Array(PROGRAMS.length).fill(null)
+      : (options.programs ?? PROGRAMS.map(([vs, fs]) => linkProgram(gl, sources[vs], sources[fs], `${vs}+${fs}`)));
     this.meshes = new Map();
     this.textures = new Map();
     this.volumes = new Map();
     this.targets = new Map();
+    this.terrain = null;
+    this.grassBend = null;
+    this.skyIbl = null;
+    this.lightLut = null;
+    this.gradingLut = null;
     this.instanceBuffer = gl.createBuffer();
     this.current = null;
     this.currentId = -1;
@@ -158,6 +163,8 @@ export class WebGL2Executor {
     const ext = gl.getExtension("EXT_color_buffer_float");
     /** `true` when this browser can render HDR frames (half-float targets). */
     this.supportsHdr = options.floatTargets ?? Boolean(ext);
+    /** Non-blocking GPU frame timer via EXT_disjoint_timer_query_webgl2 when available. */
+    this.gpuTimer = new GpuTimer(gl);
     gl.enable(gl.CULL_FACE);
     gl.cullFace(gl.BACK);
     setSurfaceDefaults(gl);
@@ -166,31 +173,7 @@ export class WebGL2Executor {
     gl.activeTexture(gl.TEXTURE0 + PROBE_UNIT);
     this.probes = { tex: uploadProbeTexture(gl, 1, 1, new Float32Array(4)), width: 1, height: 1 };
     gl.activeTexture(gl.TEXTURE0);
-    // Point each program's samplers at their texture units, once.
-    for (const { prog } of this.programs) {
-      gl.useProgram(prog);
-      TEXTURE_SLOTS.forEach((name, k) => {
-        const loc = gl.getUniformLocation(prog, name);
-        if (loc) gl.uniform1i(loc, k);
-      });
-      PASS_SLOTS.forEach((name, k) => {
-        const loc = gl.getUniformLocation(prog, name);
-        if (loc) gl.uniform1i(loc, PASS_UNITS[k]);
-      });
-      const probes = gl.getUniformLocation(prog, "u_probes");
-      if (probes) gl.uniform1i(probes, PROBE_UNIT);
-      for (const [names, first] of [[SHADOW_SLOTS, SHADOW_UNIT], [SHADOW_CUBE_SLOTS, SHADOW_CUBE_UNIT]]) {
-        names.forEach((name, s) => {
-          const loc = gl.getUniformLocation(prog, name);
-          if (loc) gl.uniform1i(loc, first + s);
-        });
-      }
-      const volume = gl.getUniformLocation(prog, "u_volume");
-      if (volume) gl.uniform1i(volume, VOLUME_UNIT);
-      const projector = gl.getUniformLocation(prog, "u_projMap");
-      if (projector) gl.uniform1i(projector, PROJECTOR_UNIT);
-    }
-    gl.useProgram(null);
+    if (!options.samplersBound) bindProgramSamplers(gl, this.programs);
   }
 
   /**
@@ -216,175 +199,139 @@ export class WebGL2Executor {
     this.textures.set(id, createTexture(this.gl, width, height, pixels, srgb));
   }
 
-  /**
-   * Uploads (or refreshes) volume `id`: a `width × height × depth` grid of
-   * densities, one byte each, x fastest, then y, then z. Called every
-   * animation frame, so a volume of the same size is updated in place
-   * rather than reallocated.
-   */
-  uploadVolume(id, width, height, depth, data) {
-    const gl = this.gl;
-    const old = this.volumes.get(id);
-    if (old && old.width === width && old.height === height && old.depth === depth) {
-      uploadVolumeTexture(gl, width, height, depth, data, old.tex);
-      return;
-    }
-    if (old) gl.deleteTexture(old.tex);
-    const tex = uploadVolumeTexture(gl, width, height, depth, data);
-    this.volumes.set(id, { tex, width, height, depth });
+  /** Uploads (or refreshes in place) 3D density volume `id`. */
+  uploadVolume(id, width, height, depth, data, repeat = false) {
+    upsertVolume(this.gl, this.volumes, id, width, height, depth, data, uploadVolumeTexture, repeat);
+  }
+
+  /** Polls the latest completed GPU frame time in milliseconds, or `null`. */
+  lastGpuMs() {
+    return this.gpuTimer.poll();
   }
 
   /** Replays one frame. */
   execute(words) {
+    this.#paceToken += 1;
     const gl = this.gl;
     const cmds = decodeCommands(words);
+    this.gpuTimer.begin();
+
+    // Pre-allocate all render targets before issuing any draws so
+    // checkFramebufferStatus never stalls the main thread flushing earlier passes.
+    for (const c of cmds) {
+      if (c.op === "target") this.#ensureTarget(c);
+    }
 
     // Every frame starts on the screen with nothing bound for a pass to
     // read, so no target can be both drawn into and sampled.
     this.#bindTarget(null);
-    for (const unit of PASS_UNITS) {
-      gl.activeTexture(gl.TEXTURE0 + unit);
-      gl.bindTexture(gl.TEXTURE_2D, null);
-    }
-    for (let s = 0; s < SHADOW_SLOTS.length; s++) {
-      gl.activeTexture(gl.TEXTURE0 + SHADOW_UNIT + s);
-      gl.bindTexture(gl.TEXTURE_2D, null);
-      gl.activeTexture(gl.TEXTURE0 + SHADOW_CUBE_UNIT + s);
-      gl.bindTexture(gl.TEXTURE_CUBE_MAP, null);
-    }
-    gl.activeTexture(gl.TEXTURE0 + VOLUME_UNIT);
-    gl.bindTexture(gl.TEXTURE_3D, null);
-    gl.activeTexture(gl.TEXTURE0 + PROJECTOR_UNIT);
-    gl.bindTexture(gl.TEXTURE_2D, this.neutral[0]);
-    gl.activeTexture(gl.TEXTURE0);
+    resetFrameTextures(gl, this.neutral[0]);
     gl.depthMask(true);
+    setCull(gl, 0);
+
+    for (const c of cmds) this.#execCommand(c);
+    gl.bindVertexArray(null);
+    this.#bindTarget(null);
+    this.gpuTimer.end();
+  }
+
+  /**
+   * Replays one frame while yielding to the browser event loop between
+   * offscreen render passes (via non-blocking `fenceSync` polling). Every
+   * offscreen pass completes before the final screen pass draws to the default
+   * framebuffer, preventing software WebGL2 compositors (SwiftShader) from
+   * stalling the main thread during `ReadPixels`.
+   * @returns {Promise<boolean>} `true` if completed, `false` if superseded.
+   */
+  async executePaced(words) {
+    const token = ++this.#paceToken;
+    const gl = this.gl;
+    const cmds = decodeCommands(words);
+    this.gpuTimer.begin();
 
     for (const c of cmds) {
-      switch (c.op) {
-        case "clear":
-          gl.depthMask(true);
-          gl.clearColor(...c.rgba);
-          gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-          // The background is not light: keep it out of a scene's glow
-          // image (and a GI scene's surface and indirect images).
-          if (this.bound?.format === TARGET_SCENE || this.bound?.format === TARGET_GI_SCENE) {
-            for (let k = 1; k < colorImages(this.bound.format); k++) gl.clearBufferfv(gl.COLOR, k, [0, 0, 0, 0]);
-          }
-          break;
-        case "viewport": gl.viewport(0, 0, c.width, c.height); break;
-        case "program":
-          this.current = this.programs[c.id];
-          if (!this.current) throw new CommandBufferError(`unknown program ${c.id}`);
-          this.currentId = c.id;
-          gl.useProgram(this.current.prog);
-          break;
-        case "mat4": gl.uniformMatrix4fv(this.#loc(c.slot), false, c.value); break;
-        case "vec4": gl.uniform4fv(this.#loc(c.slot), c.value); break;
-        case "f32": gl.uniform1f(this.#loc(c.slot), c.value); break;
-        case "lights":
-          if (!this.current) throw new CommandBufferError("lights set before any program");
-          if (c.count > 0) gl.uniform4fv(this.current.lights, c.value);
-          gl.uniform1i(this.current.lightCount, c.count);
-          break;
-        case "mesh": {
-          const m = this.meshes.get(c.id);
-          if (!m) throw new CommandBufferError(`mesh ${c.id} was never uploaded`);
-          gl.bindVertexArray(m.vao);
-          break;
+      if (c.op === "target") this.#ensureTarget(c);
+    }
+
+    this.#bindTarget(null);
+    resetFrameTextures(gl, this.neutral[0]);
+    gl.depthMask(true);
+    setCull(gl, 0);
+
+    let drawsSinceFlush = 0;
+    for (const c of cmds) {
+      if (drawsSinceFlush > 0 && this.bound !== null && c.op === "bindTarget") {
+        if (c.id === null) {
+          drawsSinceFlush = 0;
+          await flushAndAwaitFence(gl);
+          if (this.#paceToken !== token) return false;
+        } else if (isPaceFlushTarget(c.id)) {
+          drawsSinceFlush = 0;
+          if (typeof gl.flush === "function") gl.flush();
         }
-        case "updateMesh": {
-          const m = this.meshes.get(c.id);
-          if (!m) throw new CommandBufferError(`mesh ${c.id} was never uploaded`);
-          gl.bindVertexArray(null);
-          if (!updateMeshVertices(gl, m, c.vertices)) {
-            throw new CommandBufferError(`mesh ${c.id} has ${m.floats} vertex floats, update has ${c.vertices.length}`);
-          }
-          break;
-        }
-        case "textures":
-          c.ids.forEach((id, unit) => {
-            if (id !== NO_TEXTURE && !this.textures.has(id)) {
-              throw new CommandBufferError(`texture ${id} was never uploaded`);
-            }
-            const tex = id === NO_TEXTURE ? this.neutral[unit] : this.textures.get(id);
-            gl.activeTexture(gl.TEXTURE0 + unit);
-            gl.bindTexture(gl.TEXTURE_2D, tex);
-          });
-          gl.activeTexture(gl.TEXTURE0);
-          break;
-        case "draw": gl.drawElements(gl.TRIANGLES, c.count, gl.UNSIGNED_INT, c.first * 4); break;
-        case "instanced": drawInstanced(gl, this.instanceBuffer, c); break;
-        case "blend": setBlend(gl, c.mode); break;
-        case "depth": setDepth(gl, c.test, c.write); break;
-        case "target": this.#ensureTarget(c); break;
-        case "bindTarget": this.#bindTarget(c.id === null ? null : this.#target(c.id)); break;
-        case "bindTexture": {
-          const t = this.#target(c.target);
-          const tex = t.textures[c.attachment];
-          if (!tex) throw new CommandBufferError(`target ${c.target} has no image ${c.attachment}`);
-          if (c.unit >= PASS_UNITS.length) throw new CommandBufferError(`no pass texture unit ${c.unit}`);
-          gl.activeTexture(gl.TEXTURE0 + PASS_UNITS[c.unit]);
-          gl.bindTexture(gl.TEXTURE_2D, tex);
-          gl.activeTexture(gl.TEXTURE0);
-          break;
-        }
-        case "cubeFace": {
-          const t = this.#target(c.target);
-          if (!t.cube) throw new CommandBufferError(`target ${c.target} is not a cube`);
-          this.#bindTarget(t);
-          gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_CUBE_MAP_POSITIVE_X + c.face, t.textures[0], 0);
-          break;
-        }
-        case "shadow": {
-          const t = this.#target(c.target);
-          if (t.format !== TARGET_SHADOW && t.format !== TARGET_SHADOW_CUBE) {
-            throw new CommandBufferError(`target ${c.target} is not a shadow map`);
-          }
-          gl.activeTexture(gl.TEXTURE0 + (t.cube ? SHADOW_CUBE_UNIT : SHADOW_UNIT) + c.slot);
-          gl.bindTexture(t.cube ? gl.TEXTURE_CUBE_MAP : gl.TEXTURE_2D, t.textures[0]);
-          gl.activeTexture(gl.TEXTURE0);
-          break;
-        }
-        case "volume": {
-          const v = this.volumes.get(c.id);
-          if (!v) throw new CommandBufferError(`volume ${c.id} was never uploaded`);
-          gl.activeTexture(gl.TEXTURE0 + VOLUME_UNIT);
-          gl.bindTexture(gl.TEXTURE_3D, v.tex);
-          gl.activeTexture(gl.TEXTURE0);
-          break;
-        }
-        case "projector": {
-          const tex = this.textures.get(c.id);
-          if (!tex) throw new CommandBufferError(`texture ${c.id} was never uploaded`);
-          gl.activeTexture(gl.TEXTURE0 + PROJECTOR_UNIT);
-          gl.bindTexture(gl.TEXTURE_2D, tex);
-          gl.activeTexture(gl.TEXTURE0);
-          break;
-        }
-        case "probes": {
-          // Kept until the next upload: frames send the atlas only when
-          // the probes change.
-          const p = this.probes;
-          const same = p.width === c.width && p.height === c.height;
-          gl.activeTexture(gl.TEXTURE0 + PROBE_UNIT);
-          if (!same) gl.deleteTexture(p.tex);
-          const tex = uploadProbeTexture(gl, c.width, c.height, c.texels, same ? p.tex : null, same);
-          this.probes = { tex, width: c.width, height: c.height };
-          gl.activeTexture(gl.TEXTURE0);
-          break;
-        }
-        case "pass":
-          if (!PASS_PROGRAMS.has(c.id)) {
-            throw new CommandBufferError(`program ${c.id} is not a full-screen pass`);
-          }
-          if (c.id !== this.currentId) throw new CommandBufferError(`pass ${c.id} drawn while program ${this.currentId} is bound`);
-          gl.bindVertexArray(null);
-          gl.drawArrays(gl.TRIANGLES, 0, 3);
-          break;
+      }
+      this.#execCommand(c);
+      if (c.op === "draw" || c.op === "instanced" || c.op === "instancedXform" || c.op === "pass") {
+        drawsSinceFlush += 1;
       }
     }
     gl.bindVertexArray(null);
     this.#bindTarget(null);
+    this.gpuTimer.end();
+    return true;
+  }
+
+  #paceToken = 0;
+
+  #execCommand(c) {
+    const gl = this.gl;
+    switch (c.op) {
+      case "clear": clearBoundTarget(gl, this.bound, c.rgba); break;
+      case "viewport": gl.viewport(0, 0, c.width, c.height); break;
+      case "program":
+        this.current = this.#program(c.id);
+        this.currentId = c.id;
+        gl.useProgram(this.current.prog);
+        if (c.id === 7 && this.gradingLut) bindGradingLutAtlas(gl, this.gradingLut);
+        if (c.id === 21 && this.terrain) bindTerrainAtlas(gl, this.terrain);
+        if (c.id === 24 && this.grassBend) bindGrassBendAtlas(gl, this.grassBend);
+        if (c.id === 15 && this.skyIbl) bindSkyIblAtlas(gl, this.skyIbl);
+        if ((c.id === 4 || c.id === 21 || c.id === 22 || c.id === 24 || c.id === 25) && this.lightLut) {
+          bindLightLutAtlas(gl, this.lightLut);
+        }
+        break;
+      case "mat4": gl.uniformMatrix4fv(this.#loc(c.slot), false, c.value); break;
+      case "vec4": gl.uniform4fv(this.#loc(c.slot), c.value); break;
+      case "f32": gl.uniform1f(this.#loc(c.slot), c.value); break;
+      case "lights": setLightsUniform(gl, this.current, c.count, c.value); break;
+      case "mesh": bindUploadedMesh(gl, this.meshes, c.id); break;
+      case "updateMesh": updateUploadedMesh(gl, this.meshes, c.id, c.vertices); break;
+      case "textures": bindTexturesSlot(gl, this.textures, this.neutral, c.ids); break;
+      case "draw": gl.drawElements(gl.TRIANGLES, c.count, gl.UNSIGNED_INT, c.first * 4); break;
+      case "instanced": drawInstanced(gl, this.instanceBuffer, c); break;
+      case "instancedXform": drawInstancedTransforms(gl, this.instanceBuffer, c); break;
+      case "terrain": this.terrain = uploadTerrainAtlas(gl, this.terrain, c); break;
+      case "grass": this.grassBend = uploadGrassBendAtlas(gl, this.grassBend, c); break;
+      case "skyIbl": this.skyIbl = uploadSkyIblAtlas(gl, this.skyIbl, c); break;
+      case "lightLut": this.lightLut = uploadLightLutAtlas(gl, this.lightLut, c); break;
+      case "gradingLut": this.gradingLut = uploadGradingLutAtlas(gl, this.gradingLut, c); break;
+      case "blend": setBlend(gl, c.mode); break;
+      case "depth": setDepth(gl, c.test, c.write); break;
+      case "cull": setCull(gl, c.mode); break;
+      case "target": this.#ensureTarget(c); break;
+      case "bindTarget": this.#bindTarget(c.id === null ? null : this.#target(c.id)); break;
+      case "bindTexture": bindPassTexture(gl, this.#target(c.target), c.unit, c.attachment, c.target); break;
+      case "cubeFace": this.bound = attachCubeFace(gl, this.#target(c.target), c.target, c.face); break;
+      case "shadow": bindShadowTarget(gl, this.#target(c.target), c.slot, c.target); break;
+      case "volume": bindUploadedVolume(gl, this.volumes, c.id); break;
+      case "projector": bindUploadedTexture(gl, this.textures, c.id, PROJECTOR_UNIT); break;
+      case "probes": this.probes = uploadProbesAtlas(gl, this.probes, c); break;
+      case "lut": bindUploadedTexture(gl, this.textures, c.id, LUT_UNIT); break;
+      case "fresnelLut": bindUploadedTexture(gl, this.textures, c.id, FRESNEL_LUT_UNIT); break;
+      case "heightMap": bindUploadedTexture(gl, this.textures, c.id, HEIGHT_UNIT); break;
+      case "cloudShadow": bindCloudShadowTarget(gl, this.#target(c.target), c.target); break;
+      case "pass": drawFullscreenPass(gl, PASS_PROGRAMS, this.currentId, c.id); break;
+    }
   }
 
   /** Allocates target `c.id`, or reallocates it if its size or format changed. */
@@ -405,6 +352,25 @@ export class WebGL2Executor {
   #bindTarget(t) {
     this.bound = t;
     this.gl.bindFramebuffer(this.gl.FRAMEBUFFER, t ? t.fbo : null);
+  }
+
+  #program(id) {
+    if (id < 0 || id >= PROGRAMS.length) {
+      throw new CommandBufferError(`unknown program ${id}`);
+    }
+    let entry = this.programs[id];
+    if (!entry) {
+      const [vs, fs] = PROGRAMS[id];
+      const label = `${vs}+${fs}`;
+      const gl = this.gl;
+      const vsShader = checkShader(gl, getOrStartShader(gl, this.shaders, gl.VERTEX_SHADER, vs, this.sources), label);
+      const fsShader = checkShader(gl, getOrStartShader(gl, this.shaders, gl.FRAGMENT_SHADER, fs, this.sources), label);
+      const prog = startProgram(gl, vsShader, fsShader);
+      entry = finishProgram(gl, prog, label);
+      bindOneProgramSamplers(gl, entry.prog);
+      this.programs[id] = entry;
+    }
+    return entry;
   }
 
   #loc(slot) {

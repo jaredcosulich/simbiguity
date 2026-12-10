@@ -43,7 +43,121 @@ update.
 
 ## [Unreleased]
 
-Nothing yet.
+### Breaking
+
+- **GPU instanced grass layer (`simbiguity-render`).** `simbiguity_render::Scene` gains `grass: Option<GrassLayer>` (default `None` on `Scene::new()`), `Program` gains `Grass = 24`, `Uniform` gains `GrassBounds` (59) and `GrassParams` (60) (`Uniform::COUNT = 61`), and `Command` gains `UploadGrass { width, height, texels }` (opcode 32).
+- **Geological erosion properties (`Geology`).** `simbiguity_materials::Material`
+  gains `geology: Option<Geology>` (cited stream-power erodibility `K` and
+  critical talus angle of repose) — add `geology` to any struct literal.
+- **Snow & pond ice (`simbiguity-materials`, `simbiguity-render`).**
+  - `simbiguity_materials::Heat` gains `latent_heat_fusion: Option<Cited<f64>>` (populated with `334,000 J/kg` on `ice`, `water`, `fresh-snow`, and `old-snow`) — add `latent_heat_fusion` to any struct literal.
+  - `simbiguity_render::Material` gains `snow: [f32; 4]` (defaulting to `[0.0; 4]` on `Material::pbr` / `lit` / `unlit` / `glow`) and `Uniform` gains `Snow = 41` (`Uniform::COUNT = 42`).
+- **Layered PBR surfaces (`simbiguity-render`, `simbiguity-materials`).**
+  - `simbiguity_render::Material` gains `clearcoat`, `clearcoat_roughness`, `sheen_color`, `sheen_roughness`, `anisotropy`, `anisotropy_rotation`, and `multiscatter` (defaulting to off/zero on `Material::pbr` / `lit` / `unlit` / `glow`); `Scene` gains `energy_lut: Option<TextureId>`; `Uniform` gains `Coat` (36) and `Sheen` (37) (`Uniform::COUNT = 38`); `Command` gains `BindLut(u32)` (opcode 25); `Bsdf` gains `Clearcoat`, `Sheen`, `AnisoGgx`, and `Layered`; `TraceHit` gains `tangent` and `bitangent`; `TraceScene` gains `ess_lut`.
+  - `simbiguity_materials::Look` gains `layers: Option<&'static Layers>`; `Finish` gains `Varnished`; `Surface` gains `clearcoat`, `clearcoat_roughness`, `sheen_color`, `sheen_roughness`, `anisotropy`, and `anisotropy_rotation`.
+- **Porous material properties (`Porous`).** `simbiguity_materials::Material`
+  gains `porous: Option<Porous>` (porosity, capillary sorptivity and
+  saturated moisture content, each `Cited`) — add `porous` to any struct
+  literal.
+- **Static and kinetic friction (`μs`, `μk`).** Rigid-body contacts now stick
+  up to `μs · N` while relative sliding speed stays at or below
+  `solver::SLIP_SPEED_THRESHOLD` (1 mm/s), then slip under kinetic drag
+  `μk · N` (and torsional friction follows the same rule), so sliding objects
+  coast further than before (steel on steel from 2 m/s stops in ~0.36 m rather
+  than ~0.28 m).
+  - `simbiguity_materials::Mechanics` gains
+    `friction_kinetic: Option<Cited<f64>>` and `FrictionPair` gains
+    `mu_kinetic: Cited<f64>` — add those fields to any struct literal.
+  - `simbiguity_physics::RigidBody` and `StaticBody` gain
+    `friction_kinetic: f64` — add `friction_kinetic` to any struct literal
+    (`RigidBody::new` and `StaticBody::new` default it to `0.75 × friction`,
+    and `made_of` fills both from the catalog).
+  - `simbiguity_physics::surface::{surface_of, pair_friction, SurfaceFriction}`
+    now carry and return both coefficients: `surface_of` returns
+    `(id, mu_s, mu_k, scale)`, `SurfaceFriction` is
+    `(Option<&str>, f64, f64, f64)`, and `pair_friction` returns `(mu_s, mu_k)`.
+
+### Added
+
+- **Procedural prop kit and flagship period room (`simbiguity-props`, `simbiguity-geometry`, `simbiguity-render-wasm`, `simbiguity-house-wasm`, `simbiguity-walk-wasm`).**
+  - `simbiguity-geometry` adds `TriMesh::lathe(profile, segments)` (smooth crease-aware surfaces of revolution with outward normals, UVs and tangents) and `TriMesh::sweep(profile, path)` (watertight parallel-transported mitred sweeps with ear-clipped end caps for open paths and twist-compensated closed loops).
+  - New Layer-4 `#![no_std]` presentation crate `simbiguity-props` (re-exported via `simbiguity::props` under the `props` feature): cited architectural `dimensions` (`2.04 × 0.82 m` BS 4787 doors, `0.45 m` seat height, `0.75 m` table height, UK Approved Document K stairs), swept `mouldings` (`skirting`, `architrave`, `cornice`, `picture_rail`), parametric `furniture` (`table`, `chair`, `shelf`, `bed`, `sofa_frame`), `fixtures` (`pendant`, `desk_lamp`, `light_switch`, `power_socket`, `radiator`), `clutter` (`book_row`, `book_stack`, `cup`, `bottle`, `picture_frame`, `rug`), and `room` assemblies (`door`, `window`, `stairs`, `room_shell`), all emitting catalog materials, separate convex physics colliders, and deterministic `Imperfection` perturbations.
+  - Flagship Period Room (`simbiguity-render-wasm::flagship_scene`, `simbiguity-render-wasm::flagship`, `site/js/flagship-bridge.js`, `site/demos/flagship-room/`): 22 procedural props, `Look::realistic()`, four lighting presets (`Noon`, `Golden Hour`, `Evening Lamplight`, `Moonlight`), 3-seed chair comparison (`#view=seeds`), live XPBD cloth curtain, first-person `CharacterController`, and realism-gate scoring in `xtask` (`site/realism-floor.txt`).
+  - `simbiguity-house-wasm` and `simbiguity-walk-wasm` upgraded to furnish their rooms from `simbiguity-props`.
+- **Landscapes carved by water (`simbiguity-terrain`, `simbiguity-terrain-wasm`, `simbiguity-materials`, `simbiguity-render`).**
+  - New `#![no_std]` engine `simbiguity-terrain` (re-exported via `simbiguity::terrain` under the `terrain` feature): `Heightfield`, `Layers`, `RockKind`, `RockLayer`, `LandscapeSim` (implementing `Simulation` and `Snapshot`), deterministic 2D value-noise/fBm (`noise`), Barnes–Lehman–Mulla (2014) Priority-Flood depression filling and lakes + D8 and MFD flow accumulation (`flow`), Braun–Willett (2013) O(n) implicit stream-power river incision (`stream_power`), linear hillslope diffusion and mass-conserving talus slumping (`hillslope`), and Mei–Decaudin–Hu (2007) shallow-water virtual-pipe storm gully erosion (`pipe`).
+  - `simbiguity-materials` adds `Geology` (`erodibility`, `talus_angle`) cited to Stock & Montgomery (1999), Whipple & Tucker (1999) and Selby (1993) across `granite`, `slate`, `marble`, `soil`, plus new `sandstone` and `limestone` rock catalog entries.
+  - `simbiguity-render::Heightfield` gains a defaulted `surface_at(x, z) -> (u8, u8)` hook packing per-texel river/lake masks and rock-layer codes into the toroidal clipmap height atlas (`site/js/shaders/terrain.vert`).
+  - New WebAssembly bridge `simbiguity-terrain-wasm` (`terrain_*` exports, `site/js/terrain-bridge.js`, `site/js/engines/terrain.js`) wired into `site/demos/landscape/` with Plateau, Granite-cap Mesa, Lake Basin, and Storm Gullies presets, an Erode control, and a live years/storm counter.
+- **Flocks and schools: collective motion (`simbiguity-flocks`, `simbiguity-flocks-wasm`).**
+  - New `#![no_std]` engine `simbiguity-flocks` (re-exported via `simbiguity::flocks` under the `flocks` feature): Reynolds boids with Ballerini topological `k`-nearest visible neighbours (`SpatialHash` deterministic counting-sort with index tie-breaking), species kinematic presets (`Species::starling`, `Species::sardine`, `Species::midge`), speed/turn-rate limits, coordinated banking roll, short-range clearance projection, predator flash-expansion and agitation waves (`Predator`), obstacles/bounds (`Obstacle`, `Bounds`), wind drift input, packed 12-float instancing transforms (`Flock::write_instance_transforms`), and the 2D periodic Vicsek (1995) order-to-disorder phase-transition model (`VicsekSim`).
+  - New WebAssembly bridge `simbiguity-flocks-wasm` (`flocks_*` exports, `site/js/flocks-bridge.js`, `site/js/engines/flocks.js`) coupling `simbiguity-flocks`, `simbiguity-render` transform instancing, `simbiguity-weather` wind and `simbiguity-plot` order-parameter charts, plus the interactive `site/demos/flocks/` showcase (starling murmuration, sardine school, Vicsek phase transition, single bird).
+- **Snow accumulation, energy-balance snowmelt & Stefan lake ice (`simbiguity-snow`, `simbiguity-snow-wasm`).**
+  - New Layer-3 `#![no_std]` engine `simbiguity-snow` (`SnowCover`, `SnowElement`, `WeatherInputs`, `Ice`, `accumulate`, `pack`, `melt`, `ice`): snowfall accumulation by upward exposure `max(0, n·up)` and sky visibility below `+1 °C`, shedding on slopes steeper than `50°`, SWE-conserving wind drift, Hedstrom–Pomeroy fresh snow density and Anderson SWE-conserving compaction, surface energy-balance snowmelt at `L_f = 334 kJ/kg` with aging albedo (`0.85 → 0.50`), clear-night hoarfrost, and Stefan's law lake/pond ice growth with Ashton snow insulation.
+  - `simbiguity-materials` adds `fresh-snow` and `old-snow` entries, `Heat::latent_heat_fusion`, and cited sources (`hedstrom-pomeroy`, `sturm-1997`, `warren-wiscombe`, `usace-1956`).
+  - `simbiguity-render` and `site/js/shaders/pbr.frag` add `Material::with_snow` and `Uniform::Snow` (`u_snow`, slot 41) for coverage-blended snow with subsurface scatter tint and sparse crystal glints, emitted only on snow-bearing scenes.
+  - New WASM bridge `simbiguity-snow-wasm` (`site/js/engines/snow.js`, `site/js/snow-bridge.js`) and interactive 3D Winter Garden demo (`site/demos/winter/`) with overnight snowfall, sunny roof thaw, 5-night pond freezing, steep roof shedding, and warm rainy day presets.
+- **Layered PBR surfaces: clearcoat, sheen, anisotropy, and multiscatter energy compensation.**
+  - `simbiguity-render::brdf` adds `clearcoat_lobe`, `charlie_d`, `neubelt_v`, `sheen_albedo_approx`, `aniso_alphas`, `ggx_d_aniso`, `smith_v_aniso`, `multiscatter_scale`, `directional_albedo`, `multiscatter_lut`, `sample_multiscatter_lut`, `rotate_tangent`, and `brdf_in_frame`, ported line-for-line to `site/js/shaders/pbr.frag` and paired with `screen_gi::env_brdf_clearcoat`, `Scene::enable_energy_lut`, and `Command::BindLut`.
+  - `simbiguity-render::trace` adds anisotropic GGX VNDF sampling (`sample_ggx_vndf_aniso`, `ggx_vndf_aniso_pdf`, `smith_g1_aniso`) and `Clearcoat`, `Sheen`, `AnisoGgx`, and `Layered` BSDF variants with frame-aware `eval_in_frame` / `pdf_in_frame` / `sample_in_frame`.
+  - `simbiguity-materials` adds cited `Layers` (`ClearcoatLayer`, `SheenLayer`, `AnisotropyLayer`), `Finish::Varnished`, layered data on existing entries (`oak`, `walnut`, `leather`, `wool-carpet`, `cotton`, `linen`, `steel`), and new entries `brushed-steel`, `velvet`, `satin`, and `lacquer`.
+  - `simbiguity-render-wasm` and the materials demo (`site/demos/materials/`) add `clearcoat`, `sheen`, `aniso`, and `multiscatter` presets along with mesh surface tangent and texture exports.
+- **Moisture transport, stains and coffee rings (`simbiguity-moisture`,
+  `simbiguity-moisture-wasm`).**
+  - New Layer-3 `#![no_std]` engine `simbiguity-moisture`: Kirchhoff-transformed
+    implicit Richards capillary diffusion calibrated to Hall & Hoff sorptivity
+    (`i = S·√t`), Magnus–Tetens evaporation driven by vapour-pressure deficit
+    with Deegan perimeter enhancement, upwind solute advection and evaporative
+    stain deposition (coffee-ring effect), and non-porous surface beading.
+  - Cited `Porous` data (porosity, sorptivity, saturated moisture content) in
+    `simbiguity-materials` for paper, cotton, linen, oak, pine, walnut, brick,
+    lime plaster, concrete, soil, wool carpet and leather (`None` for glass,
+    metals and glazed porcelain).
+  - New WASM bridge `simbiguity-moisture-wasm` (`site/js/engines/moisture.js`)
+    and interactive 3D PBR demo (`site/demos/moisture/`) with paper grain
+    wicking, cotton tea coffee rings, glass beading and warm-dry vs cold-humid
+    plaster wall drying.
+- **Flame plume temperature and radiant heat.**
+  - `simbiguity-chemistry::flames` adds `Flame::plume_excess_temperature`,
+    `Flame::plume_temperature`, `Flame::radiant_flux`, `virtual_origin`,
+    `PLUME_TEMPERATURE_COEFFICIENT` (Heskestad 1984 / NUREG-1805) and
+    `FLAME_EXCESS_CAP` (McCaffrey NBSIR 79-1910): centreline plume
+    temperature by height above the wick with ideal-gas ambient density and
+    McCaffrey's 800 K continuous-flame cap, plus point-source radiant flux
+    `(1 − χ_c)·Q / (4π r²)`.
+  - `simbiguity-chemistry-wasm::flame_readouts` adds `plume_temp_text` and
+    plume temperature (10 cm, 20 cm) and radiant heat (10 cm) rows to the
+    flames demo readouts.
+- **Photometry and hot-filament light.**
+  - `simbiguity-colour::photometry` (`luminous_efficacy`, `luminous_flux`,
+    `blackbody_efficacy`, `bands_of`, `photopic_sensitivity`,
+    `LUMINOUS_EFFICACY_PEAK`): luminous efficacy (lm/W), luminous flux (lm)
+    and 8-band spectral power for any spectral distribution using CIE 1931
+    `ȳ(λ)` and 683 lm/W at 555 nm.
+  - `simbiguity-circuits::filament_light` (`FilamentLight`, `light`, `lumens`,
+    `tungsten_efficacy`, `tungsten_emissivity`, `TUNGSTEN_EMISSIVITY`,
+    `ROOM_KELVIN`) and `filament::kelvin_for_power`, using cited tungsten
+    spectral emissivity data (de Vos 1954; Larrabee 1959). `simbiguity-circuits`
+    now depends on `simbiguity-colour` (`no_std + alloc`).
+  - `simbiguity-circuits-wasm` exports `circuits_add_tungsten_bulb`,
+    `circuits_bulb_kelvin` and `circuits_bulb_lumens` (with matching helpers in
+    `site/js/simbiguity.js` and filament/lumens/efficacy readouts in
+    `site/demos/hello-circuit/`).
+- `simbiguity_materials::{measured_pair_kinetic, kinetic_friction_between, DEFAULT_KINETIC_RATIO}`
+  with cited kinetic friction values for every solid catalog material and
+  measured pair (including `cast-iron` on `paper`).
+- `simbiguity_physics::solver::SLIP_SPEED_THRESHOLD` (1 mm/s) for
+  deterministic stick-slip switching persisted in `ContactCache`.
+- **Botanical growth and seasonal foliar optics (`simbiguity-plants`, `simbiguity-colour`, `simbiguity-render`, `simbiguity-plants-wasm`).**
+  - `simbiguity-plants` (feature `plants`): deterministic space-colonisation tree and shrub growth (`Plant`, `Species`, `SpeciesKind`), 3D shadow-voxel light competition (`ShadowGrid`, `NeighbourCanopy`), Leonardo's pipe model (`pipe_model`), golden-angle spiral phyllotaxis (`phyllotaxis`), and PROSPECT-style seasonal leaf reflectance/transmittance (`leaf_optics`).
+  - `simbiguity-colour::pigment_data`: cited in-vivo specific absorption spectra for chlorophyll *a*, chlorophyll *b*, β-carotene, and foliar anthocyanins (`CHLOROPHYLL_A_ABSORPTION`, `CHLOROPHYLL_B_ABSORPTION`, `BETA_CAROTENE_ABSORPTION`, `ANTHOCYANIN_ABSORPTION`).
+  - `simbiguity-render`: thin-surface `brdf::diffuse_transmission`, `Material::transmission_diffuse` (`with_transmission_diffuse`), `Uniform::TransmissionDiffuse` (`u_transmissionDiffuse` in `pbr.frag`).
+  - `simbiguity-plants-wasm` and `site/demos/garden/`: interactive 3D botanical garden composing `simbiguity-plants` with `simbiguity-sky::solar_position`, `TriMesh::tube` branches, instanced translucent leaves, and live `simbiguity-plot` leaf spectra.
+- **Modal branch sway and wind-driven grass waves (`simbiguity-plants`, `simbiguity-render`, `simbiguity-plants-wasm`).**
+  - `simbiguity-plants::oscillator` and `simbiguity-plants::sway`: Euler–Bernoulli first-mode cantilever natural frequency (`cantilever_first_mode_hz`, `euler_bernoulli_drag_deflection_m`), `WoodProperties` loaded from `simbiguity-materials` (`"oak"`, `"pine"`), exact analytic `ModalOscillator`, and parent-to-child coupled `BranchModes` (`from_plant`, `from_segments`, `step`, `deformed_leaf_transform`).
+  - `simbiguity-plants::grass`: seeded scrolling `WindField` (gusts travelling at mean wind speed) and 2D tile-grid damped oscillator `GrassField` with RGBA8 bend-texture packing (`pack_bend_rgba8`) and jittered blade placement (`generate_blades`).
+  - `simbiguity-render` and `site/js/`: `Program::Grass` (`grass.vert` + `grass.frag`), `Command::UploadGrass` (opcode 32), `Scene::grass: Option<GrassLayer>`, `Uniform::GrassBounds`/`GrassParams`, and `GRASS_BEND_UNIT`.
+  - `simbiguity-plants-wasm` and `site/demos/garden/`: `WeatherSim` gust coupling, `WoodRig` in-place vertex deformation (`Command::UpdateMesh`), `plants_set_wind`/`plants_step_wind` exports, and three wind showcase scenes (`birch-breeze`, `storm-sapling`, `meadow-gusts`) with wind speed slider and storm preset.
 
 ## [0.1.0]
 

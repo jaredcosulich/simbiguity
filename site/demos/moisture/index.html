@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Moisture: capillary wicking, stains &amp; coffee rings · simbiguity</title>
+  <style>
+    :root { color-scheme: light; --muted: #5b6170; --ink: #1b1f27; --card: #fff; --bg: #f6f5f2; --border: #dedbd4; }
+    html { background: var(--bg); }
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 1020px; margin: 1.5rem auto; padding: 0 1rem; line-height: 1.45; color: var(--ink); }
+    h1 { margin: 0 0 0.25rem; font-size: 1.75rem; }
+    .lede { color: var(--muted); margin: 0 0 1rem; max-width: 72ch; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 0.8rem 0 1rem; }
+    button, select { font: inherit; padding: 0.36rem 0.85rem; border-radius: 6px; border: 1px solid #c9c5bc; background: #fff; color: var(--ink); cursor: pointer; }
+    button:hover { background: #f3f1ec; }
+    .tabs button { border-radius: 999px; }
+    .tabs button[aria-selected="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .liquid-bar { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
+    .liquid-bar button[aria-pressed="true"] { background: #2c4a7c; color: #fff; border-color: #2c4a7c; font-weight: 600; }
+    section { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 1rem 1.2rem; margin: 1rem 0; }
+    section h2 { margin: 0 0 0.3rem; font-size: 1.15rem; }
+    section > p.blurb { margin: 0 0 0.85rem; color: var(--muted); font-size: 0.94rem; }
+    .stage { display: grid; grid-template-columns: minmax(0, 1fr) 295px; gap: 1.1rem; align-items: start; }
+    #view { display: block; width: 100%; aspect-ratio: 4 / 3; background: #1c1916; border-radius: 8px; touch-action: none; cursor: crosshair; }
+    .controls { display: flex; flex-wrap: wrap; gap: 0.55rem 0.8rem; align-items: center; margin-top: 0.75rem; }
+    .air-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem 1rem; margin-top: 0.75rem; padding-top: 0.7rem; border-top: 1px solid #ece9e2; font-size: 0.88rem; }
+    .air-controls label { display: flex; flex-direction: column; gap: 0.2rem; }
+    .air-controls input[type="range"] { width: 100%; }
+    .caption { font-size: 0.82rem; color: var(--muted); margin: 0.4rem 0 0; }
+    .readouts { display: flex; flex-direction: column; gap: 0.45rem; font-size: 0.9rem; font-variant-numeric: tabular-nums; background: #faf9f6; border: 1px solid #eae7df; border-radius: 8px; padding: 0.85rem 0.95rem; }
+    .readouts h3 { margin: 0 0 0.2rem; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+    .row { display: flex; justify-content: space-between; gap: 0.5rem; border-bottom: 1px solid #eeebe4; padding-bottom: 0.25rem; }
+    .row:last-of-type { border-bottom: none; padding-bottom: 0; }
+    .row b { font-weight: 600; text-align: right; white-space: nowrap; }
+    .why { font-size: 0.78rem; color: var(--muted); margin: -0.2rem 0 0.25rem; line-height: 1.35; }
+    .plaster-labels { display: flex; justify-content: space-around; font-size: 0.82rem; font-weight: 600; color: var(--muted); margin-top: 0.35rem; }
+    [hidden] { display: none !important; }
+    @media (max-width: 780px) { .stage { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <h1>Water that soaks in</h1>
+  <p class="lede">Capillary wicking by Hall &amp; Hoff sorptivity (<code>i = S·√t</code>), Richards nonlinear diffusion,
+    Magnus evaporation, and dissolved solutes that ride outward flow to leave dark coffee rings as they dry. Moisture and
+    stain grids drive <code>wet_material</code> PBR albedo and roughness textures in real time.</p>
+
+  <nav class="tabs" role="tablist" aria-label="Moisture scenarios">
+    <button role="tab" data-scene="paper">Ink on paper (grain)</button>
+    <button role="tab" data-scene="cloth">Tea on cotton (coffee ring)</button>
+    <button role="tab" data-scene="glass">Beading on glass</button>
+    <button role="tab" data-scene="plaster">Damp plaster wall</button>
+  </nav>
+
+  <section>
+    <h2 id="scene-title">Tea spill on a cotton napkin — drying to a coffee ring</h2>
+    <p id="scene-blurb" class="blurb"></p>
+
+    <div class="stage">
+      <div>
+        <canvas id="view"></canvas>
+        <div id="plaster-labels" class="plaster-labels" hidden>
+          <span>Left: Warm &amp; dry room</span>
+          <span>Right: Cold &amp; humid room (10 °C, 80 % RH)</span>
+        </div>
+        <p id="scene-caption" class="caption"></p>
+
+        <div class="controls">
+          <div class="liquid-bar" role="group" aria-label="Liquid to drip">
+            <span>Drip:</span>
+            <button data-liquid="water">Water</button>
+            <button data-liquid="tea">Tea</button>
+            <button data-liquid="coffee">Coffee</button>
+            <button data-liquid="ink">Ink</button>
+          </div>
+          <button id="drip-now">Drip centre</button>
+          <label>Speed
+            <select id="speed">
+              <option value="1">1×</option>
+              <option value="10">10×</option>
+              <option value="30">30×</option>
+              <option value="60">60×</option>
+              <option value="180">180×</option>
+            </select>
+          </label>
+          <button id="pause">Pause</button>
+          <button id="restart">Restart</button>
+        </div>
+
+        <div class="air-controls">
+          <label>
+            <span>Room temperature: <b id="temp-val">22 °C</b></span>
+            <input id="temp-slider" type="range" min="5" max="40" step="1" value="22">
+          </label>
+          <label>
+            <span>Relative humidity: <b id="rh-val">40 %</b></span>
+            <input id="rh-slider" type="range" min="10" max="95" step="5" value="40">
+          </label>
+        </div>
+      </div>
+
+      <aside class="readouts" aria-label="Physical readouts">
+        <h3>Live physics</h3>
+        <div class="row"><span>Simulated time</span><b id="r-time">0.0 s</b></div>
+        <div class="row"><span>Material</span><b id="r-material">cotton</b></div>
+        <div class="row"><span>Porosity / Sorptivity</span><b id="r-porous">–</b></div>
+        <div class="row"><span>Saturation e<sub>s</sub>(T)</span><b id="r-es">–</b></div>
+        <div class="row"><span>Vapour deficit (VPD)</span><b id="r-vpd">–</b></div>
+        <div class="row"><span>Absorbed in pores</span><b id="r-absorbed">–</b></div>
+        <div class="row"><span>Beaded on surface</span><b id="r-surface">–</b></div>
+        <div class="row" id="row-ring"><span>Rim / centre stain</span><b id="r-ring">–</b></div>
+        <p class="why" id="why-ring">Deegan coffee-ring ratio: capillary flow carries solute to the faster-evaporating rim.</p>
+        <div class="row" id="row-grain" hidden><span>Grain spread ratio</span><b id="r-grain">–</b></div>
+        <p class="why" id="why-grain" hidden>Horizontal vs vertical spread along machine-made paper fibres.</p>
+        <div class="row" id="row-warm" hidden><span>Warm wall moisture</span><b id="r-warm">–</b></div>
+        <div class="row" id="row-cold" hidden><span>Cold wall moisture</span><b id="r-cold">–</b></div>
+        <p class="why" id="why-plaster" hidden>Warm dry air has a much higher Magnus VPD than cold humid air, drying plaster far faster.</p>
+      </aside>
+    </div>
+  </section>
+
+  <script type="module" src="demo.js"></script>
+</body>
+</html>

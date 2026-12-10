@@ -43,10 +43,15 @@ export function galleryClass(w, check) {
   return class Gallery {
     /**
      * `mode`: 0 gallery, 1 normal-map comparison of preset `material`,
-     * 2 two oak seeds. Textures are `size` texels square, baked from `seed`.
+     * 2 two oak seeds, 3 aging & weathering, 4 marble/granite parallax.
+     * Textures are `size` texels square, baked from `seed`.
      */
-    constructor({ mode = 0, material = 3, seed = 1, size = 256 } = {}) {
-      const h = w.render_gallery_new(mode, material, seed, size);
+    constructor({ mode = 0, material = 3, seed = 1, size = 256, age, env, focus } = {}) {
+      const useWeathered = w.render_gallery_new_weathered
+        && (age !== undefined || env !== undefined || focus !== undefined || mode >= 3);
+      const h = useWeathered
+        ? w.render_gallery_new_weathered(mode, material, seed, size, age ?? 25, env ?? 0, focus ?? 0)
+        : w.render_gallery_new(mode, material, seed, size);
       if (h === 0) check(-7);
       this.handle = h;
     }

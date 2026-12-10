@@ -10,8 +10,11 @@ lib.rs: pub mod walk_level
 props.rs: pub struct Prop
 props.rs: struct Prop :: pub label: &'static str
 props.rs: struct Prop :: pub body: RigidBody
+props.rs: struct Prop :: pub material: &'static str
+props.rs: struct Prop :: pub seed: u64
 props.rs: struct Prop :: pub color: [f32; 3]
 props.rs: pub fn piece_material(label: &str) -> &'static str
+props.rs: pub fn room_furnishings() -> Vec<(&'static str, TriMesh, [f32; 3])>
 props.rs: pub const CRATE_HALF: f64 = 0.2
 props.rs: pub const CRATE_WALL: f64 = 0.015
 props.rs: pub const PYRAMID: Vec3 = Vec3::new(4.2, 0.0, 6.4)
@@ -58,6 +61,7 @@ view.rs: impl WalkView :: pub fn step(&mut self) -> Result<(), PhysicsError>
 view.rs: impl WalkView :: pub fn look(&mut self, d_yaw: f64, d_pitch: f64)
 view.rs: impl WalkView :: pub fn set_pose(&mut self, foot: Vec3, yaw: f64, pitch: f64)
 view.rs: impl WalkView :: pub fn camera(&self) -> FirstPersonCamera
+view.rs: impl WalkView :: pub fn scene(&self) -> &Scene
 view.rs: impl WalkView :: pub fn encode(&mut self, width: u32, height: u32) -> &[u32]
 view.rs: impl WalkView :: pub fn target_label(&self) -> &'static str
 view.rs: impl WalkView :: pub fn readouts(&self) -> [f64; WALK_READOUT_COUNT]
@@ -83,6 +87,14 @@ walk.rs: pub extern "C" fn walk_mesh_vertices_ptr(h: u32, i: u32) -> *const f32
 walk.rs: pub extern "C" fn walk_mesh_vertices_len(h: u32, i: u32) -> i32
 walk.rs: pub extern "C" fn walk_mesh_indices_ptr(h: u32, i: u32) -> *const u32
 walk.rs: pub extern "C" fn walk_mesh_indices_len(h: u32, i: u32) -> i32
+walk.rs: pub extern "C" fn walk_mesh_surface_ptr(h: u32, i: u32) -> *const f32
+walk.rs: pub extern "C" fn walk_mesh_surface_len(h: u32, i: u32) -> i32
+walk.rs: pub extern "C" fn walk_texture_count(h: u32) -> i32
+walk.rs: pub extern "C" fn walk_texture_width(h: u32, i: u32) -> i32
+walk.rs: pub extern "C" fn walk_texture_height(h: u32, i: u32) -> i32
+walk.rs: pub extern "C" fn walk_texture_srgb(h: u32, i: u32) -> i32
+walk.rs: pub extern "C" fn walk_texture_pixels_ptr(h: u32, i: u32) -> *const u8
+walk.rs: pub extern "C" fn walk_texture_pixels_len(h: u32, i: u32) -> i32
 walk_level.rs: pub const HALF: f64 = 8.0
 walk_level.rs: pub const WALL_HEIGHT: f64 = 3.0
 walk_level.rs: pub const RISER: f64 = 0.2

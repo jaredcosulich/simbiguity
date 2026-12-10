@@ -49,7 +49,8 @@ async function main() {
       return;
     }
     showFailure(document, canvas, null);
-    for (const m of view.meshes()) exec.uploadMesh(m.id, m.vertices, m.indices);
+    for (const m of view.meshes()) exec.uploadMesh(m.id, m.vertices, m.indices, m.surface);
+    for (const t of view.textures()) exec.uploadTexture(t.id, t.width, t.height, t.pixels, t.srgb);
     draw();
     renderReadouts(document, view.readouts());
     renderLog(logList, logLines(log));

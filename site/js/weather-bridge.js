@@ -9,6 +9,15 @@ import { DATES, FACINGS, PLACES } from "./sun-bridge.js";
 /** `f64`s in the weather readouts buffer (WX_READOUT_COUNT in weather.rs). */
 export const WX_READOUT_COUNT = 17;
 
+/** `f64`s in the cloud-info buffer (WX_CLOUD_INFO_COUNT in weather.rs). */
+export const WX_CLOUD_INFO_COUNT = 5;
+
+/** Cloud shape families in CloudType order (clouds.rs). */
+export const CLOUD_TYPES = Object.freeze(["Stratus", "Stratocumulus", "Cumulus", "Cumulonimbus"]);
+
+/** Camera viewpoints in WeatherViewMode order (weather.rs). */
+export const WEATHER_VIEWS = Object.freeze(["room", "sky", "cloud"]);
+
 /** The skies, by the index the bridge takes (SKIES in weather_scene.rs). */
 export const SKIES = Object.freeze(["seeded", "clear", "overcast", "storm"]);
 
@@ -41,6 +50,21 @@ export function weatherReadoutsFromArray(r) {
     elevation: r[14],
     dropSize: r[15],
     dropSpeed: r[16],
+  };
+}
+
+/** Names the slots of `render_weather_cloud_info`. Pure. */
+export function cloudInfoFromArray(c) {
+  if (c.length < WX_CLOUD_INFO_COUNT) {
+    throw new RangeError(`cloud info needs ${WX_CLOUD_INFO_COUNT} numbers, got ${c.length}`);
+  }
+  const kindIdx = Math.max(0, Math.min(CLOUD_TYPES.length - 1, Math.round(c[3])));
+  return {
+    baseM: c[0],
+    topM: c[1],
+    cover: c[2],
+    kind: CLOUD_TYPES[kindIdx],
+    lclM: c[4],
   };
 }
 
@@ -87,6 +111,38 @@ export function weatherClass(w, check) {
 
     orbit(dYawDeg, dPitchDeg) { check(w.render_weather_orbit(this.handle, dYawDeg, dPitchDeg)); }
     zoom(factor) { check(w.render_weather_zoom(this.handle, factor)); }
+
+    /** Switches camera viewpoint: "room", "sky", or "cloud". */
+    setView(view) {
+      if (!w.render_weather_set_view) return;
+      const idx = Math.max(0, WEATHER_VIEWS.indexOf(view));
+      check(w.render_weather_set_view(this.handle, idx));
+    }
+
+    /** Moves the outdoor camera to `altitudeM` metres above ground. */
+    setAltitude(altitudeM) {
+      if (!w.render_weather_set_altitude) return;
+      check(w.render_weather_set_altitude(this.handle, Number(altitudeM)));
+    }
+
+    /** The deterministic 3D R8 Perlin-Worley cloud noise volume, copied out for upload. */
+    cloudVolume() {
+      if (!w.render_weather_cloud_volume_size) return null;
+      const h = this.handle;
+      const size = check(w.render_weather_cloud_volume_size(h));
+      const len = check(w.render_weather_cloud_volume_len(h));
+      return {
+        size,
+        data: new Uint8Array(w.memory.buffer, w.render_weather_cloud_volume_ptr(h), len).slice(),
+      };
+    }
+
+    /** Current cloud base (LCL), top, cover and cloud type. */
+    cloudInfo() {
+      if (!w.render_weather_cloud_info) return null;
+      const len = check(w.render_weather_cloud_info(this.handle));
+      return cloudInfoFromArray(new Float64Array(w.memory.buffer, w.render_weather_cloud_info_ptr(this.handle), len));
+    }
 
     /** One frame's command words, copied out of linear memory. */
     frame(width, height) {

@@ -1,0 +1,56 @@
+{
+  "provenAt": "2026-12-07T20:44:23Z",
+  "slug": "engine-status-captures-that-show-an-error-page-are-caught",
+  "paths": [],
+  "runScope": [
+    "site/status/bench-section.js",
+    "site/status/bench-section.test.js"
+  ],
+  "neuters": [
+    {
+      "file": "site/status/bench-section.js",
+      "find": "  try {\n    const res = await fetchFn(url, { cache: \"no-store\" });\n    if (!res || !res.ok) return null;\n    const data = await res.json();\n    if (!Array.isArray(data) || !data.every(isBenchEntry)) return null;\n    return data;\n  } catch {\n    return null;\n  }",
+      "replace": "  const res = await fetchFn(url, { cache: \"no-store\" });\n  if (!res || !res.ok) return undefined;\n  return await res.json();"
+    },
+    {
+      "file": "site/status/bench-section.js",
+      "find": "  if (!Array.isArray(bench)) {\n    return [intro, el(\"p\", { class: \"empty\" }, \"Benchmarks unavailable.\")];\n  }",
+      "replace": "  if (!Array.isArray(bench)) return [];"
+    }
+  ],
+  "withFixSource": "re-run",
+  "tests": {
+    "test › degrades to an inline unavailable note when bench data is null or undefined": {
+      "withoutFix": "didNotBuild",
+      "withFix": "didNotBuild",
+      "established": {
+        "kind": "measured"
+      }
+    },
+    "test › renders the heading and table rows for valid entries": {
+      "withoutFix": "didNotBuild",
+      "withFix": "didNotBuild",
+      "established": {
+        "kind": "measured"
+      }
+    },
+    "test › returns null when JSON parsing fails": {
+      "withoutFix": "didNotBuild",
+      "withFix": "didNotBuild",
+      "established": {
+        "kind": "measured"
+      }
+    },
+    "test › returns null when fetch rejects": {
+      "withoutFix": "didNotBuild",
+      "withFix": "didNotBuild",
+      "established": {
+        "kind": "measured"
+      }
+    }
+  },
+  "proof": {
+    "verdict": "inconclusive",
+    "reason": "the without-fix world did not build, so none of the named tests got a verdict (test › returns null when JSON parsing fails, test › returns null when fetch rejects, test › degrades to an inline unavailable note when bench data is null or undefined, test › renders the heading and table rows for valid entries). Either revert a SMALLER --path set that still builds on its own, or disable the fix in place with --neuter-file / --neuter-find / --neuter-replace. If the names are new and not yet registered, check them first: a name the runner cannot select reports the same way"
+  }
+}

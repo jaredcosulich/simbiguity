@@ -45,7 +45,7 @@
 
 use alloc::vec::Vec;
 
-use simbiguity_math::Vec3;
+use simbiguity_math::{F64x2, Vec3};
 
 /// Most GJK rounds. Polytopes converge in a handful; smooth shapes are
 /// handled as a core point or segment plus a radius, so they converge too.
@@ -99,9 +99,75 @@ struct Support {
     b: Vec3,
 }
 
+/// Updates the running per-lane best dot product and point index for pair
+/// `(i, i + 1)` whenever either lane strictly beats its current best.
+#[inline(always)]
+fn update_best_x2(s: F64x2, i: usize, best_dot: &mut F64x2, best_idx: &mut [usize; 2]) {
+    let better = s.gt(*best_dot);
+    if better.any() {
+        *best_dot = F64x2::select(better, s, *best_dot);
+        let [b0, b1] = better.to_bools();
+        if b0 {
+            best_idx[0] = i;
+        }
+        if b1 {
+            best_idx[1] = i + 1;
+        }
+    }
+}
+
+/// Reduces the two per-lane best dot products and indices into a single
+/// `(best_dot, best_idx)`, breaking exact ties in favour of the earliest index.
+#[inline(always)]
+fn reduce_best_x2(best_dot: F64x2, best_idx: [usize; 2]) -> (f64, usize) {
+    let [d0, d1] = best_dot.to_array();
+    if d1 > d0 {
+        (d1, best_idx[1])
+    } else if d0 > d1 {
+        (d0, best_idx[0])
+    } else {
+        (d0, best_idx[0].min(best_idx[1]))
+    }
+}
+
 /// The point of `points` furthest along `d` (the first such, so ties are
-/// broken the same way every time).
+/// broken the same way every time). Vectorised two points at a time via
+/// [`F64x2`] and bit-identical to [`support_scalar`].
 pub fn support(points: &[Vec3], d: Vec3) -> Vec3 {
+    let n = points.len();
+    if n == 0 {
+        return Vec3::ZERO;
+    }
+    let dot0 = points[0].dot(d);
+    if n == 1 {
+        return points[0];
+    }
+    let zero = F64x2::splat(0.0);
+    let dx = F64x2::splat(d.x);
+    let dy = F64x2::splat(d.y);
+    let dz = F64x2::splat(d.z);
+    let mut best_dot = F64x2::splat(dot0);
+    let mut best_idx = [0usize, 0usize];
+    let mut i = 1;
+    while i + 2 <= n {
+        let p0 = points[i];
+        let p1 = points[i + 1];
+        let px = F64x2::new(p0.x, p1.x);
+        let py = F64x2::new(p0.y, p1.y);
+        let pz = F64x2::new(p0.z, p1.z);
+        let s = ((zero + px * dx) + py * dy) + pz * dz;
+        update_best_x2(s, i, &mut best_dot, &mut best_idx);
+        i += 2;
+    }
+    let (win_dot, mut win_idx) = reduce_best_x2(best_dot, best_idx);
+    if i < n && points[i].dot(d) > win_dot {
+        win_idx = i;
+    }
+    points[win_idx]
+}
+
+/// Scalar reference twin of [`support`].
+pub fn support_scalar(points: &[Vec3], d: Vec3) -> Vec3 {
     let mut best = points.first().copied().unwrap_or(Vec3::ZERO);
     let mut best_dot = best.dot(d);
     for &p in points.iter().skip(1) {
@@ -112,6 +178,43 @@ pub fn support(points: &[Vec3], d: Vec3) -> Vec3 {
         }
     }
     best
+}
+
+/// Structure-of-arrays [`support`] returning the index of the first point
+/// furthest along `d` (or `0` when empty). Contiguous [`F64x2::from_array`]
+/// over `(xs, ys, zs)` with zero per-iteration bounds checks, bit-identical to
+/// [`support_scalar`].
+pub fn support_soa(xs: &[f64], ys: &[f64], zs: &[f64], d: Vec3) -> usize {
+    let n = xs.len().min(ys.len()).min(zs.len());
+    if n <= 1 {
+        return 0;
+    }
+    let dot0 = ((0.0 + xs[0] * d.x) + ys[0] * d.y) + zs[0] * d.z;
+    let zero = F64x2::splat(0.0);
+    let dx = F64x2::splat(d.x);
+    let dy = F64x2::splat(d.y);
+    let dz = F64x2::splat(d.z);
+    let mut best_dot = F64x2::splat(dot0);
+    let mut best_idx = [0usize, 0usize];
+    let x_chunks = xs[1..n].chunks_exact(2);
+    let y_chunks = ys[1..n].chunks_exact(2);
+    let z_chunks = zs[1..n].chunks_exact(2);
+    let mut i = 1usize;
+    for ((xc, yc), zc) in x_chunks.zip(y_chunks).zip(z_chunks) {
+        let s = ((zero + F64x2::from_array([xc[0], xc[1]]) * dx)
+            + F64x2::from_array([yc[0], yc[1]]) * dy)
+            + F64x2::from_array([zc[0], zc[1]]) * dz;
+        update_best_x2(s, i, &mut best_dot, &mut best_idx);
+        i += 2;
+    }
+    let (win_dot, mut win_idx) = reduce_best_x2(best_dot, best_idx);
+    if i < n {
+        let s = ((0.0 + xs[i] * d.x) + ys[i] * d.y) + zs[i] * d.z;
+        if s > win_dot {
+            win_idx = i;
+        }
+    }
+    win_idx
 }
 
 fn support_pair(a: &[Vec3], b: &[Vec3], d: Vec3) -> Support {

@@ -4,7 +4,7 @@
 //!
 //! Each scene is a 2D [`Liquid`] (one cell deep) drawn as finished RGBA
 //! pixels, like the stirred tank: the water is wherever the smoothed
-//! particle density ([`particle_density`]) is at least ½, shaded darker
+//! particle density ([`particle_density_narrow_band`]) is at least ½, shaded darker
 //! with depth, with a bright line along the surface.
 
 use std::vec;
@@ -12,7 +12,8 @@ use std::vec::Vec;
 
 use simbiguity_core::Simulation;
 use simbiguity_fluids::{
-    particle_density, Drain, FluidError, Liquid, LiquidInput, LiquidParams, Splash, Tap, GRAVITY,
+    particle_density_narrow_band, Drain, FluidError, Liquid, LiquidInput, LiquidParams,
+    Preconditioner, Splash, Tap, GRAVITY,
 };
 
 /// Cells across.
@@ -78,6 +79,7 @@ const PEBBLE_EVERY: f64 = 3.0;
 const PEBBLE_SPOTS: [f64; 4] = [0.3, 0.7, 0.45, 0.6];
 
 /// Whole fixed steps in `seconds`.
+#[cfg(test)]
 fn float_steps(seconds: f64) -> u64 {
     simbiguity_math::float::round(seconds / POOL_DT) as u64
 }
@@ -96,17 +98,41 @@ pub struct PoolView {
     pub height: usize,
     /// The readouts, refreshed by [`PoolView::measure`].
     pub readouts: [f64; POOL_READOUT_COUNT],
+    /// When `true`, [`PoolView::render`] highlights narrow-band cells vs
+    /// grid-only interior cells and draws particle positions.
+    pub debug_narrow_band: bool,
 }
 
 impl PoolView {
-    /// Builds scene `kind`.
+    /// Builds scene `kind` at standard resolution with multigrid and a 3-cell
+    /// narrow band.
     pub fn new(kind: PoolKind) -> Result<PoolView, FluidError> {
-        let mut params = LiquidParams::water(POOL_NX, POOL_NY, 1, POOL_CELL, POOL_DT);
+        PoolView::new_with(kind, 1, Preconditioner::Multigrid, 3)
+    }
+
+    /// Builds scene `kind` scaled by `scale` (`1` or `2`), selecting
+    /// `preconditioner` and `narrow_band_cells` (`0` = full particles).
+    pub fn new_with(
+        kind: PoolKind,
+        scale: usize,
+        preconditioner: Preconditioner,
+        narrow_band_cells: usize,
+    ) -> Result<PoolView, FluidError> {
+        if !(1..=2).contains(&scale) {
+            return Err(FluidError::InvalidParameter("pool scale (1 or 2)"));
+        }
+        let nx = POOL_NX * scale;
+        let ny = POOL_NY * scale;
+        let cell = POOL_CELL / scale as f64;
+        let dt = POOL_DT / scale as f64;
+        let mut params = LiquidParams::water(nx, ny, 1, cell, dt);
         params.pressure_tolerance = 1e-5;
         params.max_iterations = 300;
+        params.preconditioner = preconditioner;
+        params.narrow_band_cells = narrow_band_cells;
         params.seed = 7 + kind as u64;
         let mut liquid = Liquid::new(params)?;
-        let w = POOL_NX as f64 * POOL_CELL;
+        let w = nx as f64 * cell;
         let z = [0.0, 1.0];
         match kind {
             PoolKind::Fill => {
@@ -153,6 +179,7 @@ impl PoolView {
             width,
             height,
             readouts: [0.0; POOL_READOUT_COUNT],
+            debug_narrow_band: false,
         };
         if kind == PoolKind::Ripple {
             view.drop_pebble(0.5);
@@ -178,19 +205,21 @@ impl PoolView {
     /// The height of the water's surface at `x` (metres), from the water in
     /// that column.
     fn surface_at(&self, x: f64) -> f64 {
-        let i = ((x / POOL_CELL) as usize).min(POOL_NX - 1);
+        let cell = self.liquid.grid().spacing();
+        let nx = self.liquid.grid().dims()[0];
+        let i = ((x / cell) as usize).min(nx - 1);
         self.liquid.column_depth(i, 0)
     }
 
     /// Steps `steps` fixed steps.
     pub fn advance(&mut self, steps: u32) {
+        let every = simbiguity_math::float::round(PEBBLE_EVERY / self.liquid.params().dt) as u64;
         for _ in 0..steps {
             self.liquid.advance();
-            if self.kind == PoolKind::Ripple {
+            if self.kind == PoolKind::Ripple && every > 0 {
                 // The pond drops a pebble by itself every few seconds, at a
                 // fixed cycle of spots, so it is never left still for long.
                 let step = self.liquid.fields().steps;
-                let every = float_steps(PEBBLE_EVERY);
                 if step % every == 0 {
                     let spot = PEBBLE_SPOTS[((step / every) as usize) % PEBBLE_SPOTS.len()];
                     self.drop_pebble(spot);
@@ -203,18 +232,23 @@ impl PoolView {
     /// Refreshes the readouts.
     pub fn measure(&mut self) {
         let f = self.liquid.fields();
-        // A 2D tank is one cell (1 cm) deep: litres per centimetre of depth.
-        let litres = self.liquid.volume() * 1000.0;
+        let cell = self.liquid.grid().spacing();
+        let nx = self.liquid.grid().dims()[0];
+        // A 2D tank is one cell deep; scale to a 1 cm reference slice so litres
+        // stay comparable across resolutions.
+        let litres = self.liquid.volume() * (POOL_CELL / cell) * 1000.0;
         let (level, jet) = match self.kind {
             PoolKind::Fill => {
-                let cols =
-                    ((BASIN_LEFT / POOL_CELL) as usize)..((BASIN_RIGHT / POOL_CELL) as usize);
+                let cols = ((BASIN_LEFT / cell) as usize)..((BASIN_RIGHT / cell) as usize);
                 let n = cols.len() as f64;
                 let depth: f64 = cols.map(|i| self.liquid.column_depth(i, 0)).sum::<f64>() / n;
                 (depth, 0.0)
             }
             PoolKind::Drain => {
-                let cols = 2..((TANK_WALL / POOL_CELL) as usize - 2);
+                let pad = (2.0 * (POOL_CELL / cell)) as usize;
+                let cols = pad..((TANK_WALL / cell) as usize)
+                    .saturating_sub(pad)
+                    .max(pad + 1);
                 let n = cols.len() as f64;
                 let depth: f64 = cols.map(|i| self.liquid.column_depth(i, 0)).sum::<f64>() / n;
                 // Height of the surface above the middle of the hole.
@@ -222,7 +256,7 @@ impl PoolView {
                 (head, self.jet_speed())
             }
             PoolKind::Ripple => {
-                let mid = POOL_NX / 2;
+                let mid = nx / 2;
                 (self.liquid.column_depth(mid, 0) - POND_DEPTH, 0.0)
             }
         };
@@ -264,24 +298,22 @@ impl PoolView {
     /// Draws the scene: pale air, stone-grey solids, water deepening from
     /// sky blue at the surface to deep blue below, and a bright surface line.
     pub fn render(&mut self) {
-        let field = particle_density(
+        let cell = self.liquid.grid().spacing();
+        let field = particle_density_narrow_band(
             self.liquid.grid(),
             self.liquid.particles(),
+            &self.liquid.fields().interior,
             self.liquid.particles_per_cell(),
             2,
-            POOL_CELL * 1.8,
+            cell * 1.8,
         );
         let grid = self.liquid.grid();
         let size = grid.size();
-        let px = POOL_CELL / POOL_PIXELS_PER_CELL as f64;
-        const AIR_TOP: [f64; 3] = [233.0, 240.0, 246.0];
-        const AIR_LOW: [f64; 3] = [246.0, 247.0, 244.0];
-        const STONE: [f64; 3] = [120.0, 116.0, 108.0];
-        const SHALLOW: [f64; 3] = [120.0, 186.0, 226.0];
-        const DEEP: [f64; 3] = [22.0, 78.0, 150.0];
-        const FOAM: [f64; 3] = [235.0, 247.0, 255.0];
-        const TAP: [f64; 3] = [70.0, 74.0, 82.0];
+        let px = size[0] / self.width as f64;
         let taps = self.liquid.taps().to_vec();
+        let debug = self.debug_narrow_band;
+        let interior = &self.liquid.fields().interior;
+        let liquid = &self.liquid.fields().liquid;
         // Walk each column of pixels from the top down, counting how far
         // below the water's surface we are, so deeper water reads darker.
         for x in 0..self.width {
@@ -290,10 +322,10 @@ impl PoolView {
             for y in 0..self.height {
                 let wy = size[1] - (y as f64 + 0.5) * px;
                 let fy = y as f64 / self.height as f64;
-                let p = [wx, wy, 0.5 * POOL_CELL];
+                let p = [wx, wy, 0.5 * cell];
                 let o = (y * self.width + x) * 4;
-                let mut colour = lerp3(AIR_TOP, AIR_LOW, fy);
-                let solid = grid.cell_at(p).map(|c| grid.is_solid(c)).unwrap_or(true);
+                let cell_ijk = grid.cell_at(p).ok();
+                let solid = cell_ijk.map(|c| grid.is_solid(c)).unwrap_or(true);
                 let d = if solid { 0.0 } else { field.sample(p) };
                 if d >= 0.5 {
                     depth += px;
@@ -301,36 +333,107 @@ impl PoolView {
                     // Clear air: the next water below starts a new surface.
                     depth = 0.0;
                 }
-                if solid {
-                    colour = STONE;
-                } else {
-                    if d >= 0.5 {
-                        colour = lerp3(SHALLOW, DEEP, (depth / 0.25).min(1.0));
-                        // A bright line along the top surface only.
-                        if depth <= 2.0 * px {
-                            colour = lerp3(FOAM, colour, depth / (2.0 * px));
-                        }
-                    } else if d > 0.38 {
-                        // A soft edge, so the surface is not jagged.
-                        colour = lerp3(colour, SHALLOW, (d - 0.38) / 0.12);
-                    }
-                }
-                for t in &taps {
-                    // The spout: a short dark pipe just above where water appears.
-                    if (wx - t.centre[0]).abs() < t.radius + 0.008
-                        && wy > t.centre[1] + t.radius
-                        && wy < size[1]
-                    {
-                        colour = TAP;
-                    }
-                }
+                let cell_idx = cell_ijk.map(|ijk| grid.cell(ijk[0], ijk[1], ijk[2]));
+                let is_interior = cell_idx.is_some_and(|c| interior[c]);
+                let is_liquid = cell_idx.is_some_and(|c| liquid[c]);
+                let colour = shade_pool_pixel(
+                    solid,
+                    debug,
+                    is_interior,
+                    is_liquid,
+                    d,
+                    depth,
+                    px,
+                    fy,
+                    wx,
+                    wy,
+                    size[1],
+                    &taps,
+                );
                 for (byte, c) in self.image[o..o + 3].iter_mut().zip(colour) {
                     *byte = c.clamp(0.0, 255.0) as u8;
                 }
                 self.image[o + 3] = 255;
             }
         }
+        if debug {
+            self.render_debug_particles(px, size[1]);
+        }
     }
+
+    /// Overlays particle positions as bright dots when narrow-band debug
+    /// visualisation is enabled.
+    fn render_debug_particles(&mut self, px: f64, height_m: f64) {
+        for p in self.liquid.particles() {
+            let x = (p.position[0] / px) as isize;
+            let y = ((height_m - p.position[1]) / px) as isize;
+            if x >= 0 && (x as usize) < self.width && y >= 0 && (y as usize) < self.height {
+                let o = (y as usize * self.width + x as usize) * 4;
+                self.image[o] = 250;
+                self.image[o + 1] = 253;
+                self.image[o + 2] = 255;
+                self.image[o + 3] = 255;
+            }
+        }
+    }
+}
+
+/// Computes the RGB colour of one pixel in the pool view, handling solid
+/// walls, narrow-band debug shading, normal depth-tinted water, and tap pipes.
+#[allow(clippy::too_many_arguments)]
+fn shade_pool_pixel(
+    solid: bool,
+    debug: bool,
+    is_interior: bool,
+    is_liquid: bool,
+    d: f64,
+    depth: f64,
+    px: f64,
+    fy: f64,
+    wx: f64,
+    wy: f64,
+    box_height: f64,
+    taps: &[Tap],
+) -> [f64; 3] {
+    const AIR_TOP: [f64; 3] = [233.0, 240.0, 246.0];
+    const AIR_LOW: [f64; 3] = [246.0, 247.0, 244.0];
+    const STONE: [f64; 3] = [120.0, 116.0, 108.0];
+    const SHALLOW: [f64; 3] = [120.0, 186.0, 226.0];
+    const DEEP: [f64; 3] = [22.0, 78.0, 150.0];
+    const FOAM: [f64; 3] = [235.0, 247.0, 255.0];
+    const TAP: [f64; 3] = [70.0, 74.0, 82.0];
+    const BAND_DEBUG: [f64; 3] = [56.0, 198.0, 206.0];
+    const INTERIOR_DEBUG: [f64; 3] = [25.0, 56.0, 130.0];
+
+    let mut colour = lerp3(AIR_TOP, AIR_LOW, fy);
+    if solid {
+        colour = STONE;
+    } else if debug {
+        if is_interior {
+            colour = INTERIOR_DEBUG;
+        } else if is_liquid {
+            colour = BAND_DEBUG;
+        }
+    } else if d >= 0.5 {
+        colour = lerp3(SHALLOW, DEEP, (depth / 0.25).min(1.0));
+        // A bright line along the top surface only.
+        if depth <= 2.0 * px {
+            colour = lerp3(FOAM, colour, depth / (2.0 * px));
+        }
+    } else if d > 0.38 {
+        // A soft edge, so the surface is not jagged.
+        colour = lerp3(colour, SHALLOW, (d - 0.38) / 0.12);
+    }
+    for t in taps {
+        // The spout: a short dark pipe just above where water appears.
+        if (wx - t.centre[0]).abs() < t.radius + 0.008
+            && wy > t.centre[1] + t.radius
+            && wy < box_height
+        {
+            colour = TAP;
+        }
+    }
+    colour
 }
 
 /// The colour a fraction `t` of the way from `a` to `b` (clamped to the
@@ -483,5 +586,46 @@ mod tests {
 
     fn float_sqrt(x: f64) -> f64 {
         simbiguity_math::float::sqrt(x)
+    }
+
+    /// `new_with` scales resolution cleanly for scale 1 or 2, rejects invalid
+    /// scales, and enabling `debug_narrow_band` shades interior cells, band
+    /// cells and particle dots distinctly.
+    #[test]
+    fn pool_scaled_and_debug_render_distinguish_band_and_interior() {
+        assert!(PoolView::new_with(PoolKind::Ripple, 0, Preconditioner::Multigrid, 3).is_err());
+        assert!(PoolView::new_with(PoolKind::Ripple, 3, Preconditioner::Multigrid, 3).is_err());
+
+        let fine =
+            PoolView::new_with(PoolKind::Fill, 2, Preconditioner::Mic0, 0).expect("scale 2 pool");
+        assert_eq!(fine.liquid.grid().dims(), [POOL_NX * 2, POOL_NY * 2, 1]);
+        assert_eq!(fine.liquid.params().preconditioner, Preconditioner::Mic0);
+        assert_eq!(fine.liquid.params().narrow_band_cells, 0);
+
+        let mut pond = scene(PoolKind::Ripple);
+        pond.advance(2);
+        pond.debug_narrow_band = true;
+        pond.render();
+        let has_interior_blue = pond
+            .image
+            .chunks_exact(4)
+            .any(|p| p[0] == 25 && p[1] == 56 && p[2] == 130);
+        let has_band_cyan = pond
+            .image
+            .chunks_exact(4)
+            .any(|p| p[0] == 56 && p[1] == 198 && p[2] == 206);
+        let has_particle_dot = pond
+            .image
+            .chunks_exact(4)
+            .any(|p| p[0] == 250 && p[1] == 253 && p[2] == 255);
+        assert!(
+            has_interior_blue,
+            "debug render should colour interior cells"
+        );
+        assert!(
+            has_band_cyan,
+            "debug render should colour narrow-band cells"
+        );
+        assert!(has_particle_dot, "debug render should draw particle dots");
     }
 }

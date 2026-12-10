@@ -53,9 +53,11 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use simbiguity_core::Rng;
-use simbiguity_math::Vec3;
+use simbiguity_geometry::Aabb;
+use simbiguity_math::{float, Vec3};
 
-use crate::scene::LightSource;
+use crate::portals::Level;
+use crate::scene::{LightSource, NodeId, Scene, Shading};
 
 mod atlas;
 mod blend;
@@ -160,6 +162,118 @@ impl Probes {
             cache: RayCache::default(),
             texels: Vec::new(),
         }
+    }
+
+    /// Automatically places a wall-to-wall probe grid from `scene`'s opaque
+    /// PBR geometry bounds, runs a short warm-up so bounce light is ready on
+    /// frame 1, and returns `None` if the scene has no bounded PBR geometry.
+    pub fn auto_for(scene: &Scene) -> Option<Probes> {
+        let mut bounds = Aabb::EMPTY;
+        for (i, n) in scene.nodes.iter().enumerate() {
+            if !n.visible || n.material.shading != Shading::Pbr || n.material.is_blended() {
+                continue;
+            }
+            let b = scene.world_bounds(NodeId(i));
+            if !b.is_empty() {
+                bounds = bounds.including(b.min).including(b.max);
+            }
+        }
+        if bounds.is_empty() {
+            return None;
+        }
+        Self::auto_for_bounds(scene, &bounds)
+    }
+
+    /// Automatically places a probe grid spanning the portal [`Level`]'s room
+    /// bounds (union of all [`crate::portals::Cell::bounds`]) and warms it up.
+    /// Falls back to [`Self::auto_for`] when `level.cells` is empty.
+    pub fn auto_for_level(scene: &Scene, level: &Level) -> Option<Probes> {
+        if level.cells.is_empty() {
+            return Self::auto_for(scene);
+        }
+        let mut bounds = Aabb::EMPTY;
+        for cell in &level.cells {
+            if !cell.bounds.is_empty() {
+                bounds = bounds.including(cell.bounds.min).including(cell.bounds.max);
+            }
+        }
+        if bounds.is_empty() {
+            return Self::auto_for(scene);
+        }
+        Self::auto_for_bounds(scene, &bounds)
+    }
+
+    /// Automatically places a probe grid spanning `bounds` for `scene`, sizing
+    /// the grid adaptively to stay fast and within WebGL2 texture limits
+    /// (at most 64 probes), and runs initial bounce updates so the atlas is
+    /// immediately populated.
+    pub fn auto_for_bounds(scene: &Scene, bounds: &Aabb) -> Option<Probes> {
+        if bounds.is_empty() {
+            return None;
+        }
+        let size = bounds.size();
+        let max_ext = size.x.max(size.y).max(size.z);
+        if !max_ext.is_finite() || max_ext < 0.05 {
+            return None;
+        }
+        // Keep probe volumes sane on multi-kilometre outdoor terrains.
+        let mut fitted = *bounds;
+        if max_ext > 80.0 {
+            let centre = (bounds.min + bounds.max) * 0.5;
+            let half = Vec3::new(
+                (size.x * 0.5).min(40.0),
+                (size.y * 0.5).min(20.0),
+                (size.z * 0.5).min(40.0),
+            );
+            fitted = Aabb {
+                min: centre - half,
+                max: centre + half,
+            };
+        }
+        // Ensure thin scenes (e.g. a flat ground plane) still have vertical probe height.
+        let min_span = 0.4;
+        if fitted.size().y < min_span {
+            fitted.max.y = fitted.min.y + min_span;
+        }
+        if fitted.size().x < min_span {
+            fitted.max.x = fitted.min.x + min_span;
+        }
+        if fitted.size().z < min_span {
+            fitted.max.z = fitted.min.z + min_span;
+        }
+
+        let fsize = fitted.size();
+        let min_dim = fsize.x.min(fsize.y).min(fsize.z);
+        let inset = (min_dim * 0.08).clamp(0.05, 0.25);
+        // Target at most 27 probes total so startup warm-up and atlas upload stay cheap.
+        let volume = (fsize.x * fsize.y * fsize.z).max(0.1);
+        let mut spacing = float::powf(volume / 16.0, 1.0 / 3.0).max(2.0);
+        let mut grid = ProbeGrid::spanning(&fitted, spacing, inset);
+        while grid.len() > 27 {
+            spacing *= 1.25;
+            grid = ProbeGrid::spanning(&fitted, spacing, inset);
+        }
+
+        let diag = fsize.length();
+        let rays = 16;
+        let settings = ProbeSettings {
+            rays_per_probe: rays,
+            rays_per_frame: rays * grid.len(),
+            hysteresis: 0.75,
+            max_distance: diag.clamp(4.0, 24.0),
+            normal_bias: (spacing * 0.1).clamp(0.05, 0.2),
+            ..ProbeSettings::default()
+        };
+        let mut probes = Probes::new(grid, settings);
+        let mut gi = GiScene::from_scene(scene);
+        if scene.ambient_lux > 0.0 {
+            let sky = scene.ambient_lux * core::f64::consts::FRAC_1_PI;
+            gi.sky = [sky, sky, sky];
+        }
+        for _ in 0..2 {
+            probes.update(&gi);
+        }
+        Some(probes)
     }
 
     /// The texture atlas as of the last [`Self::update`] (empty before the
@@ -694,5 +808,70 @@ mod tests {
         a.update(&scene);
         b.update(&scene);
         assert_eq!(a.texels(), b.texels());
+    }
+
+    /// Automatic probe placement sizes a bounded grid (≤ 64 probes) around the
+    /// scene's opaque PBR geometry and warms it up so bounce light is ready on
+    /// frame 1.
+    #[test]
+    fn auto_for_places_and_warms_probes_from_scene_bounds() {
+        let mut s = Scene::new();
+        s.ambient_lux = 10.0;
+        let m = s.add_mesh(crate::mesh::Mesh::cuboid(Vec3::new(6.0, 3.0, 6.0)));
+        s.add_node(
+            m,
+            simbiguity_math::Mat4::translation(Vec3::new(0.0, 1.5, 0.0)),
+            crate::scene::Material::pbr([0.7, 0.6, 0.5], 0.8, 0.0),
+        );
+        s.lights.push(LightSource::Point {
+            position: Vec3::new(0.0, 2.5, 0.0),
+            lumens: 1200.0,
+            range: 12.0,
+            color: [1.0; 3],
+        });
+        let probes = Probes::auto_for(&s).expect("bounded PBR scene gets auto probes");
+        assert!(!probes.grid.is_empty() && probes.grid.len() <= 64);
+        assert!(probes.updated_count() > 0);
+        assert!(!probes.texels().is_empty());
+        assert!(probes.version() > 0);
+    }
+
+    /// Portal-based levels place automatic probes across the union of all cell
+    /// bounds, falling back to scene bounds when a level has no cells.
+    #[test]
+    fn auto_for_level_uses_portal_cell_bounds() {
+        let mut s = Scene::new();
+        s.ambient_lux = 8.0;
+        let m = s.add_mesh(crate::mesh::Mesh::cuboid(Vec3::new(2.0, 2.0, 2.0)));
+        s.add_node(
+            m,
+            simbiguity_math::Mat4::IDENTITY,
+            crate::scene::Material::pbr([0.6; 3], 0.7, 0.0),
+        );
+        let mut level = Level::new();
+        level.add_cell(Aabb {
+            min: Vec3::new(-4.0, 0.0, -4.0),
+            max: Vec3::new(4.0, 3.0, 4.0),
+        });
+        let from_level = Probes::auto_for_level(&s, &level).expect("level gets probes");
+        assert!(from_level.grid.len() <= 64);
+        assert!(from_level.updated_count() > 0);
+
+        let empty_level = Level::new();
+        let fallback = Probes::auto_for_level(&s, &empty_level).expect("falls back to scene");
+        assert!(fallback.updated_count() > 0);
+    }
+
+    /// Empty or degenerate scenes return `None` instead of building a bogus
+    /// probe grid.
+    #[test]
+    fn auto_for_returns_none_for_empty_or_degenerate_scenes() {
+        let empty = Scene::new();
+        assert!(Probes::auto_for(&empty).is_none());
+        let tiny = Aabb {
+            min: Vec3::ZERO,
+            max: Vec3::new(0.01, 0.01, 0.01),
+        };
+        assert!(Probes::auto_for_bounds(&empty, &tiny).is_none());
     }
 }

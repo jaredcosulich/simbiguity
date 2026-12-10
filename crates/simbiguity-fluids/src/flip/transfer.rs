@@ -6,8 +6,10 @@ use alloc::vec;
 use alloc::vec::Vec;
 use simbiguity_math::float;
 
+use super::extrapolate::face_touches_mask;
 use super::Particle;
-use crate::grid::Grid;
+use crate::advect::face_position;
+use crate::grid::{Face, Grid};
 
 /// Crowding below this much over the fill density (after averaging with
 /// the neighbours) is treated as the normal scatter of randomly placed
@@ -145,6 +147,7 @@ pub(super) fn crowding(grid: &Grid, particles: &[Particle], per_cell: usize) -> 
 /// Cells at or below it (including the half-empty ones at the surface)
 /// are left alone, so still water stays exactly still. Returns an empty
 /// list (no sources at all) when `k` is zero.
+#[cfg(test)]
 pub(super) fn crowding_sources(
     grid: &Grid,
     particles: &[Particle],
@@ -153,14 +156,96 @@ pub(super) fn crowding_sources(
     k: f64,
     dt: f64,
 ) -> Vec<f64> {
+    crowding_sources_narrow_band(grid, particles, &[], per_cell, liquid, k, dt)
+}
+
+/// Adds the tent-weight contribution of deep `interior` cells (which carry no
+/// particles) onto neighbouring narrow-band cells so seam cells see normal
+/// density `1.0` instead of an artificial drop beside the interior.
+fn add_interior_crowding(grid: &Grid, interior: &[bool], crowd: &mut [f64]) {
+    let n = grid.dims();
+    let h = grid.spacing();
+    let active_axes = (0..3).filter(|&a| grid.active(a)).count();
+    let w_scale = 1.0 / (1usize << active_axes) as f64;
+    let per = |a: usize| if grid.active(a) { 2usize } else { 1usize };
+
+    for (c, &is_int) in interior.iter().enumerate() {
+        if !is_int {
+            continue;
+        }
+        let ijk = grid.cell_ijk(c);
+        // Only interior cells on the boundary can touch a non-interior cell's tent.
+        let on_boundary = (0..3).any(|a| {
+            if !grid.active(a) {
+                return false;
+            }
+            let lo_out = ijk[a] > 0 && {
+                let mut nb = ijk;
+                nb[a] -= 1;
+                !interior[grid.cell(nb[0], nb[1], nb[2])]
+            };
+            let hi_out = ijk[a] + 1 < n[a] && {
+                let mut nb = ijk;
+                nb[a] += 1;
+                !interior[grid.cell(nb[0], nb[1], nb[2])]
+            };
+            lo_out || hi_out
+        });
+        if !on_boundary {
+            continue;
+        }
+        for sk in 0..per(2) {
+            for sj in 0..per(1) {
+                for si in 0..per(0) {
+                    let s = [si, sj, sk];
+                    let mut g = [0.0; 3];
+                    for a in 0..3 {
+                        let p = if grid.active(a) {
+                            (ijk[a] as f64 + 0.25 + 0.5 * s[a] as f64) * h
+                        } else {
+                            0.5 * h
+                        };
+                        g[a] = (p / h - 0.5).clamp(0.0, (n[a] - 1) as f64);
+                    }
+                    let (base, t) = tent_base(grid, g, n);
+                    tent_corners(grid, base, t, |idx, w| {
+                        crowd[grid.cell(idx[0], idx[1], idx[2])] += w * w_scale;
+                    });
+                }
+            }
+        }
+    }
+    for (c, &is_int) in interior.iter().enumerate() {
+        if is_int {
+            crowd[c] = 1.0;
+        }
+    }
+}
+
+/// Like [`crowding_sources`], treating deep grid-only `interior` cells as
+/// having normal fill density (`1.0`) and requiring no particle-crowding
+/// push, so narrow-band particles beside the interior stay balanced.
+pub(super) fn crowding_sources_narrow_band(
+    grid: &Grid,
+    particles: &[Particle],
+    interior: &[bool],
+    per_cell: usize,
+    liquid: &[bool],
+    k: f64,
+    dt: f64,
+) -> Vec<f64> {
     if k == 0.0 {
         return Vec::new();
     }
-    let crowd = crowding(grid, particles, per_cell);
+    let has_interior = interior.len() == grid.cell_count() && interior.iter().any(|&v| v);
+    let mut crowd = crowding(grid, particles, per_cell);
+    if has_interior {
+        add_interior_crowding(grid, interior, &mut crowd);
+    }
     let n = grid.dims();
     (0..crowd.len())
         .map(|c| {
-            if !liquid[c] {
+            if !liquid[c] || (has_interior && interior[c]) {
                 return 0.0;
             }
             let ijk = grid.cell_ijk(c);
@@ -192,10 +277,82 @@ pub(super) fn crowding_sources(
         .collect()
 }
 
+/// RK2 midpoint backtrace of face `ijk` of component `a` through `old_u` over `dt`.
+fn backtrace_face(
+    grid: &Grid,
+    old_u: &[Vec<f64>; 3],
+    a: usize,
+    ijk: [usize; 3],
+    dt: f64,
+) -> [f64; 3] {
+    let p = face_position(grid, a, ijk);
+    let v1 = grid.velocity_at(old_u, p);
+    let mid = [
+        p[0] - 0.5 * dt * v1[0],
+        p[1] - 0.5 * dt * v1[1],
+        p[2] - 0.5 * dt * v1[2],
+    ];
+    let v2 = grid.velocity_at(old_u, mid);
+    [p[0] - dt * v2[0], p[1] - dt * v2[1], p[2] - dt * v2[2]]
+}
+
+/// Semi-Lagrangian RK2 grid velocity advection for faces touching deep
+/// `interior` liquid cells that carry no particles. Every free face bordering
+/// an `interior` cell takes the backtraced grid velocity directly so faces on
+/// the band/interior seam never suffer a one-sided particle-splat bias.
+pub(super) fn advect_interior_faces(
+    grid: &Grid,
+    old_u: &[Vec<f64>; 3],
+    interior: &[bool],
+    u: &mut [Vec<f64>; 3],
+    weight: &mut [Vec<f64>; 3],
+    dt: f64,
+) {
+    if interior.len() != grid.cell_count() || !interior.iter().any(|&v| v) {
+        return;
+    }
+    for a in 0..3 {
+        if !grid.active(a) {
+            continue;
+        }
+        let d = grid.face_dims(a);
+        let kinds = grid.face_kinds(a);
+        for k in 0..d[2] {
+            for j in 0..d[1] {
+                for i in 0..d[0] {
+                    let f = i + d[0] * (j + d[1] * k);
+                    if kinds[f] != Face::Free {
+                        continue;
+                    }
+                    let ijk = [i, j, k];
+                    if !face_touches_mask(grid, interior, a, ijk) {
+                        continue;
+                    }
+                    let back = backtrace_face(grid, old_u, a, ijk, dt);
+                    u[a][f] = grid.sample_face(a, &old_u[a], back);
+                    weight[a][f] = 1.0;
+                }
+            }
+        }
+    }
+}
+
 /// How full each cell is, 0 (no particle) to 1 (at least `per_cell`, the
 /// particles a freshly filled cell holds): a plain count of the particles
 /// inside the cell. Particles outside the box count nowhere.
+#[cfg(test)]
 pub(super) fn fill_fractions(grid: &Grid, particles: &[Particle], per_cell: usize) -> Vec<f64> {
+    fill_fractions_narrow_band(grid, particles, &[], per_cell)
+}
+
+/// Like [`fill_fractions`], reporting `1.0` for deep grid-only `interior`
+/// liquid cells.
+pub(super) fn fill_fractions_narrow_band(
+    grid: &Grid,
+    particles: &[Particle],
+    interior: &[bool],
+    per_cell: usize,
+) -> Vec<f64> {
     let mut count = vec![0usize; grid.cell_count()];
     for p in particles {
         if let Some(c) = super::motion::cell_of(grid, p.position) {
@@ -203,7 +360,18 @@ pub(super) fn fill_fractions(grid: &Grid, particles: &[Particle], per_cell: usiz
         }
     }
     let full = per_cell.max(1) as f64;
-    count.iter().map(|&n| (n as f64 / full).min(1.0)).collect()
+    let has_interior = interior.len() == count.len();
+    count
+        .iter()
+        .enumerate()
+        .map(|(c, &n)| {
+            if has_interior && interior[c] {
+                1.0
+            } else {
+                (n as f64 / full).min(1.0)
+            }
+        })
+        .collect()
 }
 
 /// A unique number for the sub-cell (of `m` per axis) holding `p`.
@@ -362,5 +530,59 @@ mod tests {
         assert_ne!(k(0.1, 0.1), k(0.6, 0.1));
         assert_ne!(k(0.1, 0.1), k(0.1, 0.6));
         assert_eq!(k(-0.01, 0.1), k(0.1, 0.1));
+    }
+
+    /// Deep grid-only interior cells report fill fraction 1.0 even with zero
+    /// particles, and request zero crowding divergence while shielding
+    /// adjacent band cells from under-counting density.
+    #[test]
+    fn narrow_band_fill_and_crowding_treat_interior_as_full() {
+        let g = grid();
+        let mut interior = vec![false; g.cell_count()];
+        interior[g.cell(1, 1, 0)] = true;
+        let f = fill_fractions_narrow_band(&g, &[], &interior, 4);
+        assert_eq!(f[g.cell(1, 1, 0)], 1.0);
+        assert_eq!(f[g.cell(0, 0, 0)], 0.0);
+
+        let mut water = even_fill();
+        water.extend(even_fill());
+        let liquid = vec![true; g.cell_count()];
+        let s = crowding_sources_narrow_band(&g, &water, &interior, 4, &liquid, 0.5, 0.1);
+        assert_eq!(s[g.cell(1, 1, 0)], 0.0);
+        assert!(s[g.cell(3, 3, 0)] > 0.0);
+    }
+
+    /// Every free face bordering an `interior` cell takes the RK2-backtraced
+    /// grid velocity directly and becomes valid, preventing one-sided particle
+    /// bias on the band/interior seam while leaving non-interior faces untouched.
+    #[test]
+    fn advect_interior_faces_advects_and_blends_seam_faces() {
+        let g = grid();
+        let old_u = [
+            vec![2.0; g.face_dims(0).iter().product()],
+            vec![0.0; g.face_dims(1).iter().product()],
+            vec![0.0; g.face_dims(2).iter().product()],
+        ];
+        let mut interior = vec![false; g.cell_count()];
+        interior[g.cell(1, 1, 0)] = true;
+        let mut u = [
+            vec![0.0; g.face_dims(0).iter().product()],
+            vec![0.0; g.face_dims(1).iter().product()],
+            vec![0.0; g.face_dims(2).iter().product()],
+        ];
+        let mut w = u.clone();
+        let f_zero = g.face(0, 1, 1, 0);
+        let f_seam = g.face(0, 2, 1, 0);
+        let f_band = g.face(0, 3, 1, 0);
+        u[0][f_seam] = 4.0;
+        w[0][f_seam] = 0.5;
+        u[0][f_band] = 5.0;
+        w[0][f_band] = 1.0;
+        advect_interior_faces(&g, &old_u, &interior, &mut u, &mut w, 0.1);
+        assert_eq!(u[0][f_zero], 2.0);
+        assert_eq!(w[0][f_zero], 1.0);
+        assert_eq!(u[0][f_seam], 2.0);
+        assert_eq!(w[0][f_seam], 1.0);
+        assert_eq!(u[0][f_band], 5.0);
     }
 }

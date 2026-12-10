@@ -1,5 +1,5 @@
 // codeyam-generated — DO NOT EDIT.
-// codeyam-editor: 0.1.7  protocol: 1  build: d961b14a21549c26f2b199c7fefc6ad6864d384d  source-sha256: e2c072c71dedb223625ddfd1fc667a3de88ec1da6399995ca6a752d582e8180e
+// codeyam-editor: 0.1.26  protocol: 1  build: ef677820d55f4cf3073991070f15cb5a76ba34dc  source-sha256: e2c072c71dedb223625ddfd1fc667a3de88ec1da6399995ca6a752d582e8180e
 const {
   hasLoadingMarkers,
   shouldStopWaitingForImages,

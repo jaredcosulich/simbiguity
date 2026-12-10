@@ -27,8 +27,8 @@ async function main() {
     drawOrExplain(exec, view.frame(w, h), document.getElementById("unsupported"));
   }
 
-  function render() {
-    view.set(state);
+  function render(relight = true) {
+    if (relight) view.set(state);
     draw();
     const r = view.readouts();
     writeReadouts(document, readoutText(r));
@@ -47,11 +47,14 @@ async function main() {
   bindHour(slider, go);
 
   bindOrbitZoom(canvas, () => view, draw);
-  new ResizeObserver(draw).observe(canvas);
-  window.addEventListener("hashchange", () => { state = stateFromHash(location.hash); render(); });
-
-  render();
+  render(false);
   document.body.dataset.ready = "true";
+
+  new ResizeObserver(() => {
+    const [w, h] = canvasSize(canvas.clientWidth, canvas.clientHeight, window.devicePixelRatio);
+    if (canvas.width !== w || canvas.height !== h) draw();
+  }).observe(canvas);
+  window.addEventListener("hashchange", () => { state = stateFromHash(location.hash); render(); });
 }
 
 boot(main);

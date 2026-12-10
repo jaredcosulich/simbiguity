@@ -1103,4 +1103,53 @@ mod tests {
 
         assert!(!PartKind::Battery.matches_component(&Component::Wire));
     }
+
+    /// Verifies that `IssueKind::matches` matches every corresponding
+    /// `CircuitIssue` variant, including `InvalidValue`, and rejects mismatches.
+    #[test]
+    fn test_issue_kind_invalid_value() {
+        use simbiguity_circuits::diagnostics::CircuitIssue;
+        use simbiguity_circuits::NodeId;
+
+        let comp = ComponentId::from_index(1);
+        let node = NodeId::from_index(0);
+
+        let invalid_val = CircuitIssue::InvalidValue { component: comp };
+        assert!(IssueKind::InvalidValue.matches(&invalid_val));
+        assert!(!IssueKind::ShortCircuit.matches(&invalid_val));
+
+        assert!(
+            IssueKind::SolverFailure.matches(&CircuitIssue::SolverFailure {
+                message: alloc::string::String::from("singular"),
+            })
+        );
+        assert!(
+            IssueKind::ShortCircuit.matches(&CircuitIssue::ShortCircuit {
+                battery: comp,
+                current: Some(100.0),
+            })
+        );
+        assert!(IssueKind::VoltageSourceLoop
+            .matches(&CircuitIssue::VoltageSourceLoop { battery: comp }));
+        assert!(IssueKind::FloatingNode.matches(&CircuitIssue::FloatingNode { node }));
+        assert!(IssueKind::OpenCircuit.matches(&CircuitIssue::OpenCircuit { battery: comp }));
+        assert!(IssueKind::BulbBlown.matches(&CircuitIssue::BulbBlown { bulb: comp }));
+        assert!(IssueKind::Inrush.matches(&CircuitIssue::Inrush { capacitor: comp }));
+        assert!(IssueKind::InvalidTimeStep.matches(&CircuitIssue::InvalidTimeStep));
+
+        // Goal parser covers valid and invalid goal directives.
+        assert_eq!(
+            CircuitGoal::parse("no_issue invalid_value"),
+            Some(CircuitGoal::NoIssue(IssueKind::InvalidValue))
+        );
+        assert_eq!(
+            CircuitGoal::parse("no_issue battery_loop"),
+            Some(CircuitGoal::NoIssue(IssueKind::VoltageSourceLoop))
+        );
+        assert_eq!(CircuitGoal::parse(""), None);
+        assert_eq!(CircuitGoal::parse("no_issue unknown"), None);
+        assert_eq!(CircuitGoal::parse("part_budget resistor 2"), None);
+        assert_eq!(CircuitGoal::parse("switch_states 0 bad:0 closed:1"), None);
+        assert_eq!(CircuitGoal::parse("unknown_goal 1"), None);
+    }
 }

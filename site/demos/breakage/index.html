@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Things that break — simbiguity</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      font-family: system-ui, sans-serif;
+      --muted: color-mix(in srgb, CanvasText 60%, Canvas);
+      --line: color-mix(in srgb, CanvasText 75%, Canvas);
+      --panel: color-mix(in srgb, CanvasText 6%, Canvas);
+    }
+    html { background: Canvas; color: CanvasText; }
+    body { max-width: 72rem; margin: 1.25rem auto; padding: 0 1.5rem; line-height: 1.55; }
+    a { color: inherit; }
+    .crumb { font-size: 0.9rem; opacity: 0.75; margin: 0; }
+    h1 { margin: 0.15rem 0; }
+    .lede { margin: 0 0 0.75rem; color: var(--muted); max-width: 54rem; font-size: 0.95rem; }
+    .stage { display: grid; grid-template-columns: minmax(0, 1fr) 21rem; gap: 1.25rem; align-items: start; margin-top: 0.75rem; }
+    @media (max-width: 52rem) { .stage { grid-template-columns: 1fr; } }
+    canvas { width: 100%; touch-action: none; cursor: grab; aspect-ratio: 16 / 10; display: block; border-radius: 0.75rem; background: #14161c; }
+    canvas:active { cursor: grabbing; }
+    .panel { background: var(--panel); border-radius: 0.75rem; padding: 0.75rem 1rem; }
+    .panel h2 { font-size: 0.9rem; margin: 0.65rem 0 0.25rem; }
+    .panel h2:first-child { margin-top: 0; }
+    .readouts { display: grid; grid-template-columns: auto 1fr; gap: 0.1rem 0.75rem; margin: 0; font-variant-numeric: tabular-nums; font-size: 0.86rem; }
+    .readouts dt { color: var(--muted); }
+    .readouts dd { margin: 0; text-align: right; font-weight: 600; }
+    .controls { display: grid; gap: 0.3rem; }
+    .controls-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.3rem; }
+    .controls-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0.3rem; }
+    .controls button, .controls-row button, .controls-pair button {
+      font: inherit; font-size: 0.86rem; padding: 0.3rem 0.5rem; border-radius: 0.45rem;
+      border: 1px solid var(--line); background: Canvas; color: inherit; cursor: pointer; text-align: left;
+    }
+    .controls-row button, .controls-pair button { text-align: center; }
+    button[aria-pressed="true"] { background: CanvasText; color: Canvas; }
+    .slider-wrap { display: grid; gap: 0.25rem; font-size: 0.9rem; }
+    .slider-label { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; }
+    input[type="range"] { width: 100%; accent-color: CanvasText; }
+    .hint { font-size: 0.85rem; color: var(--muted); margin: 0.5rem 0 0; }
+    .explain { margin-top: 1.25rem; max-width: 54rem; }
+    .explain h2 { font-size: 1.05rem; margin: 1rem 0 0.25rem; }
+    .explain p { margin: 0.25rem 0; }
+    .source { margin-top: 2rem; font-size: 0.9rem; color: var(--muted); }
+    .embed body { margin: 0.75rem auto; }
+    .embed .crumb, .embed h1, .embed .lede, .embed .explain, .embed .source { display: none; }
+  </style>
+  <script>if (new URLSearchParams(location.search).has("embed")) document.documentElement.classList.add("embed");</script>
+</head>
+<body>
+  <p class="crumb"><a href="../../">simbiguity</a> / demos</p>
+  <h1>Things that break</h1>
+  <p class="lede">
+    Brittle fracture of glass, porcelain and stone from Hertzian impact stress and Griffith–Irwin fracture mechanics:
+    a glass knocked off a table shatters on stone yet survives on wool carpet, porcelain cups progress from chip to
+    split to shatter with drop height, a steel ball punches through a window pane, and a brass cup bounces at any height.
+  </p>
+
+  <div class="stage">
+    <div>
+      <canvas id="view" tabindex="0" aria-label="Interactive 3D view of brittle fracture of glass, porcelain and brass vessels under impact stress."></canvas>
+      <p class="hint">
+        Drag to orbit the camera. Scroll to zoom. Pick a scene or adjust the drop height and floor material on the right.
+      </p>
+    </div>
+    <div class="panel">
+      <h2>Scenes</h2>
+      <div class="controls">
+        <button type="button" data-preset="glass-stone">Glass knocked onto stone</button>
+        <button type="button" data-preset="glass-carpet">Glass knocked onto carpet</button>
+        <button type="button" data-preset="porcelain-heights">Porcelain: chip → split → shatter</button>
+        <button type="button" data-preset="window-pane">Ball through window pane</button>
+        <button type="button" data-preset="drop-bench">Glass, porcelain &amp; brass bench</button>
+      </div>
+
+      <h2>Drop height &amp; floor</h2>
+      <div class="slider-wrap">
+        <label class="slider-label" for="height">
+          <span>Drop height</span>
+          <strong id="height-value">0.75 m</strong>
+        </label>
+        <input type="range" id="height" min="0.15" max="2.50" step="0.05" value="0.75">
+      </div>
+      <div class="controls-row" style="margin-top: 0.45rem;">
+        <button type="button" data-floor="stone">Stone</button>
+        <button type="button" data-floor="oak">Oak</button>
+        <button type="button" data-floor="carpet">Carpet</button>
+      </div>
+
+      <h2>Controls</h2>
+      <div class="controls-pair">
+        <button type="button" id="drop">Drop again</button>
+        <button type="button" id="pause" aria-pressed="true">Pause</button>
+      </div>
+
+      <h2>Measurements</h2>
+      <dl class="readouts">
+        <dt>Time</dt><dd data-readout="time">–</dd>
+        <dt>Floor</dt><dd data-readout="floor">–</dd>
+        <dt>Total pieces</dt><dd data-readout="totalPieces">–</dd>
+        <dt>Glass pieces</dt><dd data-readout="glassPieces">–</dd>
+        <dt>Porcelain pieces</dt><dd data-readout="porcelainPieces">–</dd>
+        <dt>Brass pieces</dt><dd data-readout="brassPieces">–</dd>
+        <dt>Peak ring stress</dt><dd data-readout="peakStress">–</dd>
+        <dt>Weibull strength</dt><dd data-readout="strength">–</dd>
+        <dt>Impact energy</dt><dd data-readout="impactEnergy">–</dd>
+      </dl>
+    </div>
+  </div>
+
+  <div class="explain">
+    <h2>Hertzian contact &amp; Griffith–Irwin strength</h2>
+    <p>
+      Every impact computes the combined contact modulus E* from the two materials' Young's moduli and Poisson's ratios.
+      On granite (E&nbsp;=&nbsp;52&nbsp;GPa), a glass dropped from 0.75&nbsp;m stops in tenths of a millisecond, creating
+      a Hertzian ring tensile stress σ<sub>r</sub>&nbsp;=&nbsp;((1&nbsp;−&nbsp;2ν)/3)·p<sub>0</sub> well above soda-lime
+      glass's Irwin strength σ<sub>f</sub>&nbsp;=&nbsp;K<sub>IC</sub>/(Y·√(π·a))&nbsp;≈&nbsp;53&nbsp;MPa. On wool carpet
+      (E&nbsp;=&nbsp;200&nbsp;kPa), E* drops by five orders of magnitude and the same glass survives intact.
+    </p>
+    <h2>Voronoi fragmentation &amp; conservation</h2>
+    <p>
+      When σ<sub>r</sub> exceeds the object's seeded Weibull strength, the excess energy ratio (σ<sub>r</sub>/σ<sub>f</sub>)<sup>5</sup>
+      sets the shard count. Seeds cluster near the impact point and exact 3D half-space clipping splits the convex solid
+      into Voronoi cells that become ordinary rigid bodies, conserving total volume, mass, linear momentum and angular momentum.
+    </p>
+  </div>
+  <p class="source">Source: <code>crates/simbiguity-materials/src/derived.rs</code>, <code>crates/simbiguity-physics/src/fracture.rs</code>, <code>crates/simbiguity-physics-view/src/breakage.rs</code>.</p>
+
+  <script type="module" src="./demo.js"></script>
+</body>
+</html>

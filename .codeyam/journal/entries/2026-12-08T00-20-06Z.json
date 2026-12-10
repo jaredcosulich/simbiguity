@@ -1,0 +1,99 @@
+{
+  "timestamp": "2026-12-08T00:20:06Z",
+  "title": "Enforce WASM size budgets for every bridge",
+  "feature": "Enforce WASM size budgets for every bridge",
+  "type": "fix",
+  "userRequest": "## Root cause\n`scripts/check-budgets.sh` maintains its own hardcoded list of 9 WASM bridges instead of checking every entry in `site/pkg-budget.txt` (or sharing the 12-bridge list in `scripts/build-site.sh`). Three newer bridges (`simbiguity-thermal-wasm`, `simbiguity-chemistry-wasm`, and `simbiguity-colour-wasm`) are built and have listed budgets, yet their upper limits are never enforced by the script or by `xtask`'s budget test (which only checks for budgets that are too loose).\n\n## Evidence\n- `fnd-48f8d1b6ddf5`, `fnd-61e4afd15163`\n- `scripts/build-site.sh:9` builds all 12 bridges including `simbiguity-thermal-wasm`, `simbiguity-chemistry-wasm`, and `simbiguity-colour-wasm`.\n- `scripts/check-budgets.sh:12` hardcodes only 9 bridges, omitting those three.\n- `site/pkg-budget.txt:73`, `site/pkg-budget.txt:109`, and `site/pkg-budget.txt:112` list budgets for them (`102900`, `85000`, `112500`), while on HEAD `simbiguity_thermal_wasm.wasm` measures 104807 bytes and `simbiguity_chemistry_wasm.wasm` measures 106598 bytes without failing the build.\n- `xtask/src/pkg_budget_tests.rs:63` only enforces the 5% upper slack check (`budget > actual * 1.05`), not `actual <= budget`.\n\n## Smallest fix\nUpdate `scripts/check-budgets.sh` to check every non-comment entry in `site/pkg-budget.txt` (and verify every bridge built by `scripts/build-site.sh` is listed), add an upper-bound check in `xtask/src/pkg_budget_tests.rs`, and reconcile the out-of-date budgets for `simbiguity_thermal_wasm.wasm` and `simbiguity_chemistry_wasm.wasm` in `site/pkg-budget.txt`.\n\n## Cost of leaving it\nDownload size regressions in the thermal, chemistry, and colour bridges accumulate silently while builds report green.",
+  "description": "Updated scripts/check-budgets.sh to replace its hardcoded 9-bridge loop with modular POSIX sh helpers (extract_bridges, verify_all_bridges_budgeted, check_budget_entry, check_wasm_budgets, check_bench_budgets) that verify every crate built by scripts/build-site.sh has a budget entry and enforce every non-comment entry in site/pkg-budget.txt. Added an explicit actual > budget upper-bound check alongside the 5% slack check in xtask/src/pkg_budget_tests.rs via extracted pure helpers (parse_pkg_budget, check_wasm_size), replaced the outdated 9-bridge test in xtask/src/check_budgets_tests.rs with 7 focused script tests covering all 12 bridges and failure modes, and reconciled the thermal (102900 -> 105000, measured 104807 B) and chemistry (85000 -> 108400, measured 108118 B) byte budgets in site/pkg-budget.txt. Scope verdict: no project deliverables owned or deferred by this cycle; all 3 items of the bug-fix plan were delivered (none deferred), with 4 tool-measured fault-pinning red proofs recorded.\n\nAbsolute timing budgets (reported, not blocking — not in the app's start path). Say each in the Present summary; they fail on a slower machine:\n  - site/pkg-budget.txt — absolute timing budget, checked by xtask/src/pkg_budget_tests.rs\n    → numbers measured on one machine fail on another: compare against a reference timed in the same run (\"≤ 3× the reference loop\"), or scale by a calibration run, instead of committing wall-clock medians",
+  "modifiedFiles": [
+    {
+      "path": ".agents/hooks.json",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit-speed/speed-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit/finalize-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-chat/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-plan/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-prototype/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/enforce-wasm-size-budgets-for-every-bridge.md\t.codeyam/plans/completed/enforce-wasm-size-budgets-for-every-bridge.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/check-budgets.sh",
+      "status": "modified"
+    },
+    {
+      "path": "site/bench.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/check_budgets_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/pkg_budget_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/red-proofs/enforce-wasm-size-budgets-for-every-bridge.json",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 3,
+    "dependencyGraph": 2
+  },
+  "testResults": {
+    "total": 1061,
+    "passed": 1053,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 19,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 1060,
+        "passed": 1053
+      }
+    ]
+  }
+}

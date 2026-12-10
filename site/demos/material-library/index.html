@@ -47,9 +47,9 @@
   <p class="crumb"><a href="../../">simbiguity</a> / demos</p>
   <h1>A procedural material library</h1>
   <p class="lede">
-    Worn floorboards, plaster, damask wallpaper, oak, walnut and brass, none of it loaded from an image.
-    Every texel is computed in Rust from a seed: grain from bent noise, grooves from a height map, tarnish
-    from noise pushing noise around. The same seed gives the same pixels on every machine.
+    Worn floorboards, plaster, damask, oak, walnut, brass, marble, granite, slate, leather, linen, brushed steel
+    and rust — none of it loaded from an image. Every texel is computed in Rust from a seed with height,
+    parallax depth, cavity AO and physically motivated weathering.
   </p>
 
   <div class="stage">
@@ -62,6 +62,8 @@
       <dl class="readouts">
         <dt>Textures</dt><dd id="r-textures">–</dd>
         <dt>Seed</dt><dd id="r-seed">–</dd>
+        <div id="row-age" hidden><dt>Age</dt><dd id="r-age">–</dd></div>
+        <div id="row-env" hidden><dt>Environment</dt><dd id="r-env">–</dd></div>
         <dt>Colour hash</dt><dd><code id="r-hash-a">–</code></dd>
         <div id="row-hash-b" hidden><dt>Seed + 1 hash</dt><dd><code id="r-hash-b">–</code></dd></div>
       </dl>
@@ -69,12 +71,22 @@
         <h2>View</h2>
         <div class="stack">
           <button type="button" data-view="gallery" aria-pressed="false">The room</button>
+          <button type="button" data-view="aging" aria-pressed="false">Aging &amp; weathering</button>
+          <button type="button" data-view="parallax" aria-pressed="false">Parallax stone &amp; detail</button>
           <button type="button" data-view="normals" aria-pressed="false">With and without normals</button>
           <button type="button" data-view="seeds" aria-pressed="false">Two seeds of oak</button>
         </div>
         <div id="material-row" hidden>
           <h2>Material</h2>
           <div class="row"><select id="material" aria-label="Material to compare"></select></div>
+        </div>
+        <div id="aging-controls" hidden>
+          <h2>Age <span id="age-label" style="float:right;font-weight:400;color:var(--muted)">25 yr</span></h2>
+          <div class="row"><input id="age" type="range" min="0" max="100" step="1" value="25" aria-label="Surface age in years" style="width:100%"></div>
+          <h2>Environment</h2>
+          <div class="row"><select id="env" aria-label="Aging environment"></select></div>
+          <h2>Subject</h2>
+          <div class="row"><select id="focus" aria-label="Aging subject"></select></div>
         </div>
         <h2>Bake</h2>
         <div class="stack">
@@ -106,6 +118,14 @@
       The shuffles behind the noise come from simbiguity's seeded random number generator. The colour hash is
       a fingerprint of every byte of the colour map. Reload the page and it stays the same; press "New seed"
       and you get a different tree.
+    </p>
+    <h2>Parallax depth &amp; weathering</h2>
+    <p>
+      Every baked material also carries a normalised <strong>height map</strong> and <strong>cavity AO</strong>.
+      The PBR shader marches the view ray through the height field (parallax occlusion mapping) so mortar grout
+      between marble and granite tiles recesses in 3D depth. Weathering layers place dust strictly on
+      upward-facing surfaces, edge wear on high-curvature ridges from <code>simbiguity-geometry</code>, and rust
+      in concave crevices using ISO 9223 atmospheric corrosion rates.
     </p>
   </section>
 

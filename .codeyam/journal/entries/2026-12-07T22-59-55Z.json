@@ -1,0 +1,626 @@
+{
+  "timestamp": "2026-12-07T22:59:55Z",
+  "title": "perf -- Commits stop re-running the whole test suite",
+  "feature": "perf -- Commits stop re-running the whole test suite",
+  "type": "perf",
+  "userRequest": "## Summary\n\nEvery commit and session checkpoint runs the `check-all` static check, which runs `scripts/check-all.sh`. That script repeats `cargo fmt`, `cargo clippy --workspace` and `scripts/build-site.sh`, each already a static check of its own, and it runs the **whole cargo test suite and the whole node test suite**, which the editor's partition test gate already covers. Measured on fast-sim-2 (2026-12-07 speed review, `.codeyam/analysis/speed/2026-12-07.md`): `check-all` took 112.8 s (finalize stage timing) and 122.6 s (`verify-build`); `commit` p50 93 s and `session-checkpoint` p50 85 s over 51 runs in ~22 h. Point the codeyam static check at a slim script that runs only what nothing else checks. Estimate: ~85 s back per gated run (~115 s measured − ~30 s estimated remainder), about 70 min per 22 h of work. `scripts/check-all.sh` stays unchanged as the one-command full check for people and CI.\n\n## Key Decisions\n\n- Keep `scripts/check-all.sh` as is. It is the human and CI \"check everything\" entry point; only the editor's static check changes.\n- The slim script keeps exactly the checks no other gate runs: umbrella `--all-features` clippy and tests, `cargo doc -D warnings`, and the worked-example run. Everything else in `check-all.sh` is already covered by `cargo-fmt`, `cargo-clippy`, `build-site`, or the cargo/node test partitions.\n- Rename the static check from `check-all` to `check-extra` so its name says what it covers.\n\n## Implementation\n\n### 1. Slim script\n\n**New file**: `scripts/check-extra.sh`\n\nPOSIX `sh`, `set -e`, with a header comment explaining that it is the editor's static check and holds only what no other check runs. Contents, taken from `scripts/check-all.sh`:\n- `cargo clippy -p simbiguity --all-features --all-targets -- -D warnings`\n- `cargo test -p simbiguity --all-features`\n- `RUSTDOCFLAGS=\"-D warnings\" cargo doc --workspace --no-deps --all-features`\n- `cargo run -q -p simbiguity --all-features --example room_with_a_falling_book`\n\n### 2. Point the static check at it\n\n**File**: `.codeyam/editor.json`\n\nIn `staticChecks`, replace the `check-all` entry's command `sh scripts/check-all.sh` with `sh scripts/check-extra.sh`, and rename it `check-extra`. Leave `cargo-fmt`, `cargo-clippy` and `build-site` as they are (the follow-up plan gives them `inputs`).\n\n### 3. Say why in the script being replaced\n\n**File**: `scripts/check-all.sh`\n\nAdd one comment line at the top: the editor runs `scripts/check-extra.sh` plus its own checks and test partitions instead of this script. Make no other change.\n\n## Reused existing code\n\n- `scripts/check-all.sh`: the source of the four commands kept.\n- `scripts/build-site.sh`: unchanged, still its own `build-site` static check.\n\n## Scenarios to Demonstrate\n\n- `codeyam-editor editor verify-build` lists `check-extra` instead of `check-all` and passes, with `check-extra` taking about 45 s or less on a warm cache (advisory goal; `check-all` took 112.8–122.6 s).\n- A deliberate rustdoc warning in a crate fails `check-extra`, proving the docs check still gates.\n- `sh scripts/check-all.sh` still runs everything when called by hand.",
+  "description": "Added slim static-check script scripts/check-extra.sh running only the four checks no other gate or test partition covers (umbrella --all-features clippy and tests, workspace rustdoc with -D warnings, and the room_with_a_falling_book worked example). Pointed .codeyam/editor.json staticChecks at sh scripts/check-extra.sh under the name check-extra (replacing check-all) while keeping cargo-fmt, cargo-clippy, and build-site intact. Added one explanatory comment to scripts/check-all.sh leaving it untouched as the full human/CI entry point, and added 3 hygiene tests in xtask/src/repo_hygiene_tests.rs. Warm-cache static-check time dropped from 119.59s (check-all) to 1.30s (check-extra); verified deliberate rustdoc warning fails check-extra (exit 101) and manual sh scripts/check-all.sh passes (exit 0 in 2m36s).\n\nScope verdict: Delivered all 4 of this cycle's deliverables (plan-1-686d-slim-script, plan-2-686d-point-the-static-check-at-it, plan-3-686d-say-why-in-the-script-being-replaced, plan-file-686d-scripts-check-extra-sh); none deferred. Note: all 4 rows were resolved delivered by agent (decided by agent) with verified file and green test evidence; plan-2-686d-point-the-static-check-at-it was resolved with .codeyam/editor.json + test_editor_static_checks_uses_check_extra because .codeyam/ files are excluded from the independent reviewer's diff.\n\nIndependent review: plan review (claude): 3 delivered, 1 partly, 0 missing — 9s, 20883 tokens\n  - `plan-1-686d-slim-script`: delivered (scripts/check-extra.sh:5)\n  - `plan-2-686d-point-the-static-check-at-it`: partly (xtask/src/repo_hygiene_tests.rs:103) — the test asserting the check-extra entry was added, but the diff contains no change to .codeyam/editor.json that renames check-all or repoints its command\n  - `plan-3-686d-say-why-in-the-script-being-replaced`: delivered (scripts/check-all.sh:2)\n  - `plan-file-686d-scripts-check-extra-sh`: delivered (scripts/check-extra.sh:1)",
+  "modifiedFiles": [
+    {
+      "path": ".agents/hooks.json",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit-speed/speed-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit/finalize-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-chat/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-plan/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-prototype/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/perf--commits-stop-re-running-the-whole-test-suite.md\t.codeyam/plans/completed/perf--commits-stop-re-running-the-whole-test-suite.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/finalize-debt.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/check-all.sh",
+      "status": "modified"
+    },
+    {
+      "path": "site/bench.json",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/repo_hygiene_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/check-extra.sh",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 141,
+    "testCache": 4,
+    "dependencyGraph": 2
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Analogies - Heavily Damped",
+      "screenshotPath": "analogies-heavily-damped--desktop.png"
+    },
+    {
+      "name": "Analogies - Off Resonance",
+      "screenshotPath": "analogies-off-resonance--desktop.png"
+    },
+    {
+      "name": "Analogies - Resonance",
+      "screenshotPath": "analogies-resonance--desktop.png"
+    },
+    {
+      "name": "Box Drop - Refuses a wasm from another release",
+      "screenshotPath": "box-drop-refuses-a-wasm-from-another-release--desktop.png"
+    },
+    {
+      "name": "Box Drop - Running from release files",
+      "screenshotPath": "box-drop-running-from-release-files--desktop.png"
+    },
+    {
+      "name": "Camera - Day Exposed for the Room",
+      "screenshotPath": "camera-day-exposed-for-the-room--desktop.png"
+    },
+    {
+      "name": "Camera - Day Exposed for the Window",
+      "screenshotPath": "camera-day-exposed-for-the-window--desktop.png"
+    },
+    {
+      "name": "Camera - Night Room",
+      "screenshotPath": "camera-night-room--desktop.png"
+    },
+    {
+      "name": "Camera - No Float Render Targets",
+      "screenshotPath": "camera-no-float-render-targets--desktop.png"
+    },
+    {
+      "name": "Camera Obscura - By Moonlight",
+      "screenshotPath": "camera-obscura-by-moonlight--desktop.png"
+    },
+    {
+      "name": "Camera Obscura - Rayleigh's Best Hole",
+      "screenshotPath": "camera-obscura-rayleigh-s-best-hole--desktop.png"
+    },
+    {
+      "name": "Camera Obscura - Tiny Hole, Eyes Used to the Dark",
+      "screenshotPath": "camera-obscura-tiny-hole-eyes-used-to-the-dark--desktop.png"
+    },
+    {
+      "name": "Camera Obscura - Wide 20 mm Hole",
+      "screenshotPath": "camera-obscura-wide-20-mm-hole--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Bulb Blown",
+      "screenshotPath": "circuit-3d-bulb-blown--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Lit at Rated Voltage",
+      "screenshotPath": "circuit-3d-lit-at-rated-voltage--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Overdriven",
+      "screenshotPath": "circuit-3d-overdriven--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Side View",
+      "screenshotPath": "circuit-3d-side-view--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Switch Flipped by Keyboard",
+      "screenshotPath": "circuit-3d-switch-flipped-by-keyboard--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Switch Open",
+      "screenshotPath": "circuit-3d-switch-open--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Warming Up",
+      "screenshotPath": "circuit-3d-warming-up--desktop.png"
+    },
+    {
+      "name": "Corrupted share link",
+      "screenshotPath": "corrupted-share-link--desktop.png"
+    },
+    {
+      "name": "Engine Status - All Green",
+      "screenshotPath": "engine-status-all-green--desktop.png"
+    },
+    {
+      "name": "Engine Status - Filtered Tests",
+      "screenshotPath": "engine-status-filtered-tests--desktop.png"
+    },
+    {
+      "name": "Engine Status - Model Cards",
+      "screenshotPath": "engine-status-model-cards--desktop.png"
+    },
+    {
+      "name": "Engine Status - No Matching Tests",
+      "screenshotPath": "engine-status-no-matching-tests--desktop.png"
+    },
+    {
+      "name": "Engine Status - One Failing",
+      "screenshotPath": "engine-status-one-failing--desktop.png"
+    },
+    {
+      "name": "Engine Status - Report Missing",
+      "screenshotPath": "engine-status-report-missing--desktop.png"
+    },
+    {
+      "name": "Engine Status - Untested Capability",
+      "screenshotPath": "engine-status-untested-capability--desktop.png"
+    },
+    {
+      "name": "Fluids - Candle Smoke in Still Air",
+      "screenshotPath": "fluids-candle-smoke-in-still-air--desktop.png"
+    },
+    {
+      "name": "Fluids - Candle in a Draught",
+      "screenshotPath": "fluids-candle-in-a-draught--desktop.png"
+    },
+    {
+      "name": "Fluids - Kettle Steam",
+      "screenshotPath": "fluids-kettle-steam--desktop.png"
+    },
+    {
+      "name": "Fluids - Pebble in a Pond",
+      "screenshotPath": "fluids-pebble-in-a-pond--desktop.png"
+    },
+    {
+      "name": "Fluids - Tank Emptying Through a Hole",
+      "screenshotPath": "fluids-tank-emptying-through-a-hole--desktop.png"
+    },
+    {
+      "name": "Fluids - Tank Swirled",
+      "screenshotPath": "fluids-tank-swirled--desktop.png"
+    },
+    {
+      "name": "Fluids - Tank at Rest",
+      "screenshotPath": "fluids-tank-at-rest--desktop.png"
+    },
+    {
+      "name": "Fluids - Tap Filling a Basin",
+      "screenshotPath": "fluids-tap-filling-a-basin--desktop.png"
+    },
+    {
+      "name": "Hello Circuit - Bulb Blown",
+      "screenshotPath": "hello-circuit-bulb-blown--desktop.png"
+    },
+    {
+      "name": "Hello Circuit - Dim at Low Voltage",
+      "screenshotPath": "hello-circuit-dim-at-low-voltage--desktop.png"
+    },
+    {
+      "name": "Hello Circuit - Lit at Rated Voltage",
+      "screenshotPath": "hello-circuit-lit-at-rated-voltage--desktop.png"
+    },
+    {
+      "name": "Hello Circuit - Short Circuit",
+      "screenshotPath": "hello-circuit-short-circuit--desktop.png"
+    },
+    {
+      "name": "Hello Circuit - Switch Open",
+      "screenshotPath": "hello-circuit-switch-open--desktop.png"
+    },
+    {
+      "name": "House - Door to Room 3 Closed",
+      "screenshotPath": "house-door-to-room-3-closed--desktop.png"
+    },
+    {
+      "name": "House - Map View of the Culling",
+      "screenshotPath": "house-map-view-of-the-culling--desktop.png"
+    },
+    {
+      "name": "House - Standing in a Doorway",
+      "screenshotPath": "house-standing-in-a-doorway--desktop.png"
+    },
+    {
+      "name": "House - Walk Down the Row of Doorways",
+      "screenshotPath": "house-walk-down-the-row-of-doorways--desktop.png"
+    },
+    {
+      "name": "Indirect Light - Half a Second After Switch-Off",
+      "screenshotPath": "indirect-light-half-a-second-after-switch-off--desktop.png"
+    },
+    {
+      "name": "Indirect Light - Lit Foyer",
+      "screenshotPath": "indirect-light-lit-foyer--desktop.png"
+    },
+    {
+      "name": "Indirect Light - Probes Off",
+      "screenshotPath": "indirect-light-probes-off--desktop.png"
+    },
+    {
+      "name": "Indirect Light - Reflections on the Floor",
+      "screenshotPath": "indirect-light-reflections-on-the-floor--desktop.png"
+    },
+    {
+      "name": "Indirect Light - Switch Just Flipped Off",
+      "screenshotPath": "indirect-light-switch-just-flipped-off--desktop.png"
+    },
+    {
+      "name": "Level select with progress",
+      "screenshotPath": "level-select-with-progress--desktop.png"
+    },
+    {
+      "name": "Light in the Air - Foggy Hallway",
+      "screenshotPath": "light-in-the-air-foggy-hallway--desktop.png"
+    },
+    {
+      "name": "Light in the Air - No Float Render Targets",
+      "screenshotPath": "light-in-the-air-no-float-render-targets--desktop.png"
+    },
+    {
+      "name": "Light in the Air - Smoky Study",
+      "screenshotPath": "light-in-the-air-smoky-study--desktop.png"
+    },
+    {
+      "name": "Light in the Air - Sunbeam Through Dusty Air",
+      "screenshotPath": "light-in-the-air-sunbeam-through-dusty-air--desktop.png"
+    },
+    {
+      "name": "Light in the Air - Sunbeam in Clear Air",
+      "screenshotPath": "light-in-the-air-sunbeam-in-clear-air--desktop.png"
+    },
+    {
+      "name": "Material Library - Plaster With and Without Normals",
+      "screenshotPath": "material-library-plaster-with-and-without-normals--desktop.png"
+    },
+    {
+      "name": "Material Library - The Room",
+      "screenshotPath": "material-library-the-room--desktop.png"
+    },
+    {
+      "name": "Material Library - Two Seeds of Oak",
+      "screenshotPath": "material-library-two-seeds-of-oak--desktop.png"
+    },
+    {
+      "name": "Materials - Bulb Twice as Far",
+      "screenshotPath": "materials-bulb-twice-as-far--desktop.png"
+    },
+    {
+      "name": "Materials - Eight Lights and a Refused Ninth",
+      "screenshotPath": "materials-eight-lights-and-a-refused-ninth--desktop.png"
+    },
+    {
+      "name": "Materials - One Bulb at One Metre",
+      "screenshotPath": "materials-one-bulb-at-one-metre--desktop.png"
+    },
+    {
+      "name": "Mechanisms - Door Closing",
+      "screenshotPath": "mechanisms-door-closing--desktop.png"
+    },
+    {
+      "name": "Mechanisms - Door Unlocked And Pushed",
+      "screenshotPath": "mechanisms-door-unlocked-and-pushed--desktop.png"
+    },
+    {
+      "name": "Mechanisms - Drawer Out",
+      "screenshotPath": "mechanisms-drawer-out--desktop.png"
+    },
+    {
+      "name": "Mechanisms - Lamp Swinging",
+      "screenshotPath": "mechanisms-lamp-swinging--desktop.png"
+    },
+    {
+      "name": "Mechanisms - Locked Door Pushed",
+      "screenshotPath": "mechanisms-locked-door-pushed--desktop.png"
+    },
+    {
+      "name": "Mechanisms - Room At Rest",
+      "screenshotPath": "mechanisms-room-at-rest--desktop.png"
+    },
+    {
+      "name": "Mid-build with live current flow",
+      "screenshotPath": "mid-build-with-live-current-flow--desktop.png"
+    },
+    {
+      "name": "Models from Blender - Chair",
+      "screenshotPath": "models-from-blender-chair--desktop.png"
+    },
+    {
+      "name": "Models from Blender - Damaged File",
+      "screenshotPath": "models-from-blender-damaged-file--desktop.png"
+    },
+    {
+      "name": "Models from Blender - Rigged Cube Warnings",
+      "screenshotPath": "models-from-blender-rigged-cube-warnings--desktop.png"
+    },
+    {
+      "name": "Night Vision - Chart at 0.05 lux",
+      "screenshotPath": "night-vision-chart-at-0-05-lux--desktop.png"
+    },
+    {
+      "name": "Night Vision - Chart at 0.05 lux Seen by a Camera",
+      "screenshotPath": "night-vision-chart-at-0-05-lux-seen-by-a-camera--desktop.png"
+    },
+    {
+      "name": "Night Vision - Chart at 0.5 lux",
+      "screenshotPath": "night-vision-chart-at-0-5-lux--desktop.png"
+    },
+    {
+      "name": "Night Vision - Chart at 5 lux",
+      "screenshotPath": "night-vision-chart-at-5-lux--desktop.png"
+    },
+    {
+      "name": "Night Vision - Chart at 500 lux",
+      "screenshotPath": "night-vision-chart-at-500-lux--desktop.png"
+    },
+    {
+      "name": "Night Vision - Moonlit Room with the Lamp Off",
+      "screenshotPath": "night-vision-moonlit-room-with-the-lamp-off--desktop.png"
+    },
+    {
+      "name": "Night Vision - Moonlit Room with the Lamp On",
+      "screenshotPath": "night-vision-moonlit-room-with-the-lamp-on--desktop.png"
+    },
+    {
+      "name": "Night Vision - No Float Render Targets",
+      "screenshotPath": "night-vision-no-float-render-targets--desktop.png"
+    },
+    {
+      "name": "Night Vision - Walking In from the Hall at 0 s",
+      "screenshotPath": "night-vision-walking-in-from-the-hall-at-0-s--desktop.png"
+    },
+    {
+      "name": "Night Vision - Walking In from the Hall at 150 s",
+      "screenshotPath": "night-vision-walking-in-from-the-hall-at-150-s--desktop.png"
+    },
+    {
+      "name": "Night Vision - Walking In from the Hall at 30 s",
+      "screenshotPath": "night-vision-walking-in-from-the-hall-at-30-s--desktop.png"
+    },
+    {
+      "name": "RC Charging Demo",
+      "screenshotPath": "rc-charging-demo--desktop.png"
+    },
+    {
+      "name": "Sandbox - Lit 9 V Bulb with Inspector",
+      "screenshotPath": "sandbox-lit-9-v-bulb-with-inspector--desktop.png"
+    },
+    {
+      "name": "Sandbox - Resistor and Scope",
+      "screenshotPath": "sandbox-resistor-and-scope--desktop.png"
+    },
+    {
+      "name": "Sandbox - Short Circuit",
+      "screenshotPath": "sandbox-short-circuit--desktop.png"
+    },
+    {
+      "name": "Shadows - Bulb Inside a Lattice",
+      "screenshotPath": "shadows-bulb-inside-a-lattice--desktop.png"
+    },
+    {
+      "name": "Shadows - Chair Under a Large Bulb",
+      "screenshotPath": "shadows-chair-under-a-large-bulb--desktop.png"
+    },
+    {
+      "name": "Shadows - Chair Under a Medium Bulb",
+      "screenshotPath": "shadows-chair-under-a-medium-bulb--desktop.png"
+    },
+    {
+      "name": "Shadows - Chair Under a Pinpoint Bulb",
+      "screenshotPath": "shadows-chair-under-a-pinpoint-bulb--desktop.png"
+    },
+    {
+      "name": "Shadows - No Float Render Targets",
+      "screenshotPath": "shadows-no-float-render-targets--desktop.png"
+    },
+    {
+      "name": "Shadows - Sunlight Through a Window",
+      "screenshotPath": "shadows-sunlight-through-a-window--desktop.png"
+    },
+    {
+      "name": "Short-circuit feedback",
+      "screenshotPath": "short-circuit-feedback--desktop.png"
+    },
+    {
+      "name": "Smoothness - Banister Without TAA",
+      "screenshotPath": "smoothness-banister-without-taa--desktop.png"
+    },
+    {
+      "name": "Smoothness - Heavy Moment",
+      "screenshotPath": "smoothness-heavy-moment--desktop.png"
+    },
+    {
+      "name": "Smoothness - Pendulum and Banister with TAA",
+      "screenshotPath": "smoothness-pendulum-and-banister-with-taa--desktop.png"
+    },
+    {
+      "name": "Solved state with explanation and share",
+      "screenshotPath": "solved-state-with-explanation-and-share--desktop.png"
+    },
+    {
+      "name": "Sun - Evening Crescent in the West",
+      "screenshotPath": "sun-evening-crescent-in-the-west--desktop.png"
+    },
+    {
+      "name": "Sun - Full Moon Through a South Window",
+      "screenshotPath": "sun-full-moon-through-a-south-window--desktop.png"
+    },
+    {
+      "name": "Sun - Hazy Afternoon",
+      "screenshotPath": "sun-hazy-afternoon--desktop.png"
+    },
+    {
+      "name": "Sun - June Evening in London",
+      "screenshotPath": "sun-june-evening-in-london--desktop.png"
+    },
+    {
+      "name": "Sun - Midnight Sun in Tromso",
+      "screenshotPath": "sun-midnight-sun-in-tromso--desktop.png"
+    },
+    {
+      "name": "Sun - Moonless Night",
+      "screenshotPath": "sun-moonless-night--desktop.png"
+    },
+    {
+      "name": "Sun - No Float Render Targets",
+      "screenshotPath": "sun-no-float-render-targets--desktop.png"
+    },
+    {
+      "name": "Sun - Polar Night in Tromso",
+      "screenshotPath": "sun-polar-night-in-tromso--desktop.png"
+    },
+    {
+      "name": "Sun - Summer Morning Through an East Window",
+      "screenshotPath": "sun-summer-morning-through-an-east-window--desktop.png"
+    },
+    {
+      "name": "Sun - Summer Noon Through a South Window",
+      "screenshotPath": "sun-summer-noon-through-a-south-window--desktop.png"
+    },
+    {
+      "name": "Sun - Winter Noon Through a South Window",
+      "screenshotPath": "sun-winter-noon-through-a-south-window--desktop.png"
+    },
+    {
+      "name": "Walk - Book Knocked off the Shelf",
+      "screenshotPath": "walk-book-knocked-off-the-shelf--desktop.png"
+    },
+    {
+      "name": "Walk - Books on the Shelf",
+      "screenshotPath": "walk-books-on-the-shelf--desktop.png"
+    },
+    {
+      "name": "Walk - Climbed the Stairs",
+      "screenshotPath": "walk-climbed-the-stairs--desktop.png"
+    },
+    {
+      "name": "Walk - Crate Pyramid",
+      "screenshotPath": "walk-crate-pyramid--desktop.png"
+    },
+    {
+      "name": "Walk - Crate Pyramid Toppled",
+      "screenshotPath": "walk-crate-pyramid-toppled--desktop.png"
+    },
+    {
+      "name": "Walk - Crosshair on the Crate",
+      "screenshotPath": "walk-crosshair-on-the-crate--desktop.png"
+    },
+    {
+      "name": "Walk - Dry Ramp Holds the Crate",
+      "screenshotPath": "walk-dry-ramp-holds-the-crate--desktop.png"
+    },
+    {
+      "name": "Walk - Landed Below the Ledge",
+      "screenshotPath": "walk-landed-below-the-ledge--desktop.png"
+    },
+    {
+      "name": "Walk - Sliding Along the 45 Degree Wall",
+      "screenshotPath": "walk-sliding-along-the-45-degree-wall--desktop.png"
+    },
+    {
+      "name": "Walk - Standing in the Room",
+      "screenshotPath": "walk-standing-in-the-room--desktop.png"
+    },
+    {
+      "name": "Walk - Stopped by the 50 Degree Slope",
+      "screenshotPath": "walk-stopped-by-the-50-degree-slope--desktop.png"
+    },
+    {
+      "name": "Walk - Up the 20 Degree Ramp",
+      "screenshotPath": "walk-up-the-20-degree-ramp--desktop.png"
+    },
+    {
+      "name": "Walk - Wet Ramp Lets the Crate Slide",
+      "screenshotPath": "walk-wet-ramp-lets-the-crate-slide--desktop.png"
+    },
+    {
+      "name": "Weather - Clear Afternoon",
+      "screenshotPath": "weather-clear-afternoon--desktop.png"
+    },
+    {
+      "name": "Weather - Cold Clear Winter Morning",
+      "screenshotPath": "weather-cold-clear-winter-morning--desktop.png"
+    },
+    {
+      "name": "Weather - Overcast Afternoon",
+      "screenshotPath": "weather-overcast-afternoon--desktop.png"
+    },
+    {
+      "name": "Weather - Seeded Clear Morning",
+      "screenshotPath": "weather-seeded-clear-morning--desktop.png"
+    },
+    {
+      "name": "Weather - Seeded Rainy Evening",
+      "screenshotPath": "weather-seeded-rainy-evening--desktop.png"
+    },
+    {
+      "name": "Weather - Storm at 9 pm",
+      "screenshotPath": "weather-storm-at-9-pm--desktop.png"
+    },
+    {
+      "name": "SandboxApp - Default",
+      "screenshotPath": "sandboxapp-default.png"
+    },
+    {
+      "name": "SandboxBoardArea - Default",
+      "screenshotPath": "sandboxboardarea-default--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 1061,
+    "passed": 1053,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 21,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 1060,
+        "passed": 1053
+      }
+    ]
+  }
+}

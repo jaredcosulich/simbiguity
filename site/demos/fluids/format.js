@@ -45,13 +45,28 @@ export function poolReadoutText(r, view) {
 }
 
 /**
+ * Formats a step duration in milliseconds for the solver readout.
+ * @param {number | null | undefined} ms
+ */
+export function formatStepMs(ms) {
+  if (!Number.isFinite(ms) || ms < 0) return "–";
+  return ms < 10 ? `${ms.toFixed(2)} ms` : `${ms.toFixed(1)} ms`;
+}
+
+/**
  * The readouts for whichever view is showing: the liquid views have their
  * own numbers (see `poolReadoutText`), the air views share `readoutText`.
  * @param {string} view
  * @param {object} r the session's readouts
  * @param {boolean} pool whether `view` is a liquid view
  * @param {number | null} smoke0 the tank's starting dye, for "kept"
+ * @param {{ iterations?: number | null, stepMs?: number | null } | null} perf optional solver timing and iterations
  */
-export function readoutTextFor(view, r, pool, smoke0 = null) {
-  return pool ? poolReadoutText(r, view) : readoutText(r, smoke0);
+export function readoutTextFor(view, r, pool, smoke0 = null, perf = null) {
+  const base = pool ? poolReadoutText(r, view) : readoutText(r, smoke0);
+  if (perf) {
+    if (Number.isFinite(perf.iterations)) base.iterations = `${perf.iterations}`;
+    if (perf.stepMs !== undefined) base.stepMs = formatStepMs(perf.stepMs);
+  }
+  return base;
 }

@@ -28,7 +28,19 @@
 //! and is what the tests check; [`TaaHistory`] is the per-view state that
 //! picks this frame's jitter, blend and ping-pong targets.
 
-use simbiguity_math::Mat4;
+use simbiguity_math::{float, Mat4};
+
+/// Default frame time budget for [`RenderScaleGovernor`], milliseconds (60 fps).
+pub const DEFAULT_BUDGET_MS: f64 = 1000.0 / 60.0;
+
+/// Default minimum render scale per axis (`0.5` = quarter the pixels).
+pub const DEFAULT_MIN_SCALE: f64 = 0.5;
+
+/// Default consecutive calm frames before [`RenderScaleGovernor`] grows the scale back.
+pub const DEFAULT_CALM_FRAMES: u32 = 30;
+
+/// Default per-frame scale recovery step once calm.
+pub const DEFAULT_RECOVER_STEP: f64 = 0.02;
 
 /// Frames in one jitter cycle: each pixel gets this many distinct samples.
 pub const JITTER_PERIOD: u64 = 16;
@@ -121,16 +133,40 @@ impl TaaHistory {
         self.frame
     }
 
+    /// Previous frame's unjittered world → clip matrix, if one has been recorded.
+    pub fn previous_view_proj(&self) -> Option<Mat4> {
+        self.previous.map(|(m, _, _)| m)
+    }
+
     /// Starts frame `self.frame()` for a camera whose unjittered
     /// world → clip matrix is `view_proj`, at `width × height` pixels.
     /// A resized view starts its history over.
     pub fn begin(&mut self, view_proj: &Mat4, width: u32, height: u32) -> TaaFrame {
+        self.begin_scaled(view_proj, width, height, width, height)
+    }
+
+    /// Like [`Self::begin`], separating the internal render resolution
+    /// (`render_width × render_height`) from the display / history resolution
+    /// (`display_width × display_height`) for dynamic-resolution TAA
+    /// upsampling.
+    ///
+    /// Jitter is computed in internal render pixels so samples cover each
+    /// shaded pixel evenly, while history continuity is keyed on the display
+    /// size so changing dynamic render scale never wipes temporal history.
+    pub fn begin_scaled(
+        &mut self,
+        view_proj: &Mat4,
+        render_width: u32,
+        render_height: u32,
+        display_width: u32,
+        display_height: u32,
+    ) -> TaaFrame {
         let (dx, dy) = jitter(self.frame);
-        let jitter = jitter_matrix(dx, dy, width, height);
-        let unjitter = jitter_matrix(-dx, -dy, width, height);
+        let jitter = jitter_matrix(dx, dy, render_width, render_height);
+        let unjitter = jitter_matrix(-dx, -dy, render_width, render_height);
         let history = self
             .previous
-            .filter(|&(_, w, h)| (w, h) == (width, height))
+            .filter(|&(_, w, h)| (w, h) == (display_width, display_height))
             .map(|(m, _, _)| m);
         let (reproject, moving) = match (history, view_proj.inverse()) {
             (Some(prev), Some(inv)) => {
@@ -155,10 +191,155 @@ impl TaaHistory {
             read: HISTORY_TARGETS[1 - parity],
             write: HISTORY_TARGETS[parity],
         };
-        self.previous = Some((*view_proj, width, height));
+        self.previous = Some((*view_proj, display_width, display_height));
         self.accumulated = self.accumulated.saturating_add(1);
         self.frame += 1;
         out
+    }
+}
+
+/// Configuration for [`RenderScaleGovernor`].
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct RenderScaleConfig {
+    /// Target frame time budget in milliseconds (default `16.667` ms for 60 fps).
+    pub budget_ms: f64,
+    /// Minimum allowed render scale per axis (`0.25..=1.0`, default `0.5`).
+    pub min_scale: f64,
+    /// Maximum allowed render scale per axis (default `1.0`).
+    pub max_scale: f64,
+    /// Consecutive calm frames required before growing the scale back.
+    pub calm_frames: u32,
+    /// Scale increment per calm frame during recovery.
+    pub recover_step: f64,
+}
+
+impl Default for RenderScaleConfig {
+    fn default() -> RenderScaleConfig {
+        RenderScaleConfig {
+            budget_ms: DEFAULT_BUDGET_MS,
+            min_scale: DEFAULT_MIN_SCALE,
+            max_scale: 1.0,
+            calm_frames: DEFAULT_CALM_FRAMES,
+            recover_step: DEFAULT_RECOVER_STEP,
+        }
+    }
+}
+
+/// Deterministic dynamic-resolution governor driven by measured frame timings.
+///
+/// The browser side (`site/js/frame-pacer.js`) only measures timings (GPU
+/// timer queries via `EXT_disjoint_timer_query_webgl2` when available, else
+/// frame cost and frame interval) and feeds them here; this struct decides
+/// the render scale deterministically. TAA upsamples the lower-resolution
+/// frame back to display size so realism never costs smoothness.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct RenderScaleGovernor {
+    /// Governor tuning parameters.
+    pub config: RenderScaleConfig,
+    scale: f64,
+    calm: u32,
+    last_gpu_ms: Option<f64>,
+}
+
+impl Default for RenderScaleGovernor {
+    fn default() -> RenderScaleGovernor {
+        RenderScaleGovernor::new(RenderScaleConfig::default())
+    }
+}
+
+impl RenderScaleGovernor {
+    /// Creates a governor starting at `config.max_scale`.
+    pub fn new(config: RenderScaleConfig) -> RenderScaleGovernor {
+        let max_scale = config.max_scale.clamp(0.25, 1.0);
+        let min_scale = config.min_scale.clamp(0.25, max_scale);
+        RenderScaleGovernor {
+            config: RenderScaleConfig {
+                budget_ms: config.budget_ms.max(1.0),
+                min_scale,
+                max_scale,
+                calm_frames: config.calm_frames,
+                recover_step: config.recover_step.max(0.0),
+            },
+            scale: max_scale,
+            calm: 0,
+            last_gpu_ms: None,
+        }
+    }
+
+    /// Current render scale (`min_scale..=max_scale`).
+    pub fn scale(&self) -> f64 {
+        self.scale
+    }
+
+    /// Most recent GPU frame time reported via timer query, if any.
+    pub fn last_gpu_ms(&self) -> Option<f64> {
+        self.last_gpu_ms
+    }
+
+    /// Overrides the current scale, clamped to `[min_scale, max_scale]`.
+    pub fn set_scale(&mut self, scale: f64) {
+        if scale.is_finite() {
+            self.scale = scale.clamp(self.config.min_scale, self.config.max_scale);
+        }
+    }
+
+    /// Resets the governor to full scale with zero calm streak.
+    pub fn reset(&mut self) {
+        self.scale = self.config.max_scale;
+        self.calm = 0;
+        self.last_gpu_ms = None;
+    }
+
+    /// Advances the governor by one frame's measured timings and returns the
+    /// render scale for the next frame.
+    ///
+    /// - `cost_ms`: CPU frame work time (milliseconds).
+    /// - `interval_ms`: wall-clock interval since the previous frame, if known.
+    /// - `gpu_ms`: GPU frame duration from `EXT_disjoint_timer_query`, if available.
+    ///
+    /// Identical timing sequences produce bit-identical render scales.
+    pub fn step(&mut self, cost_ms: f64, interval_ms: Option<f64>, gpu_ms: Option<f64>) -> f64 {
+        let budget = self.config.budget_ms;
+        let cost = if cost_ms.is_finite() {
+            cost_ms.max(0.0)
+        } else {
+            0.0
+        };
+        let gpu = gpu_ms.filter(|g| g.is_finite() && *g >= 0.0);
+        if let Some(g) = gpu {
+            self.last_gpu_ms = Some(g);
+        }
+        let late = interval_ms
+            .filter(|i| i.is_finite() && *i >= 0.0)
+            .is_some_and(|i| i > 1.5 * budget);
+        let paced = if late {
+            interval_ms.unwrap_or(cost).max(cost)
+        } else {
+            cost
+        };
+        let load = gpu.map_or(paced, |g| g.max(cost));
+
+        if load > 0.85 * budget {
+            let shrink = float::sqrt((0.70 * budget) / load);
+            self.scale = (self.scale * shrink).clamp(self.config.min_scale, self.config.max_scale);
+            self.calm = 0;
+        } else if load < 0.50 * budget {
+            self.calm = self.calm.saturating_add(1);
+            if self.calm >= self.config.calm_frames {
+                self.scale = (self.scale + self.config.recover_step)
+                    .clamp(self.config.min_scale, self.config.max_scale);
+            }
+        } else {
+            self.calm = 0;
+        }
+        self.scale
+    }
+
+    /// Internal render dimensions for a `display_width × display_height` canvas.
+    pub fn scaled_dimensions(&self, display_width: u32, display_height: u32) -> (u32, u32) {
+        let w = float::round(f64::from(display_width.max(1)) * self.scale) as u32;
+        let h = float::round(f64::from(display_height.max(1)) * self.scale) as u32;
+        (w.max(1), h.max(1))
     }
 }
 
@@ -393,5 +574,88 @@ mod tests {
             "coverage {}",
             previous[7]
         );
+    }
+
+    /// Identical timing sequences drive the render-scale governor to
+    /// bit-identical scales and stay clamped inside `[min_scale, max_scale]`.
+    #[test]
+    fn render_scale_governor_is_deterministic_and_bounded() {
+        let seq = [
+            (4.0, Some(16.0), None),
+            (28.0, Some(28.0), Some(30.0)),
+            (18.0, Some(18.0), Some(20.0)),
+            (3.0, Some(16.0), Some(4.0)),
+            (500.0, Some(500.0), Some(500.0)),
+        ];
+        let mut a = RenderScaleGovernor::default();
+        let mut b = RenderScaleGovernor::default();
+        for &(cost, interval, gpu) in &seq {
+            let sa = a.step(cost, interval, gpu);
+            let sb = b.step(cost, interval, gpu);
+            assert_eq!(sa.to_bits(), sb.to_bits());
+            assert!((a.config.min_scale..=a.config.max_scale).contains(&sa));
+        }
+        assert_eq!(a.scale(), a.config.min_scale);
+        assert_eq!(a.last_gpu_ms(), Some(500.0));
+        a.reset();
+        assert_eq!(a.scale(), a.config.max_scale);
+        assert_eq!(a.last_gpu_ms(), None);
+    }
+
+    /// Overload via CPU cost, late interval, or GPU timer shrinks the scale
+    /// immediately; calm frames grow it back only after `calm_frames`.
+    #[test]
+    fn render_scale_governor_shrinks_on_overload_and_recovers() {
+        let mut gov = RenderScaleGovernor::new(RenderScaleConfig {
+            budget_ms: 16.0,
+            min_scale: 0.5,
+            max_scale: 1.0,
+            calm_frames: 3,
+            recover_step: 0.25,
+        });
+        let after_gpu = gov.step(2.0, Some(16.0), Some(32.0));
+        assert!(
+            (after_gpu - float::sqrt(0.35)).abs() < 1e-12,
+            "after_gpu={after_gpu}"
+        );
+        gov.step(500.0, Some(16.0), None);
+        assert_eq!(gov.scale(), 0.5);
+        assert_eq!(gov.scaled_dimensions(800, 600), (400, 300));
+        gov.step(1.0, Some(16.0), Some(2.0));
+        gov.step(1.0, Some(16.0), Some(2.0));
+        assert_eq!(gov.scale(), 0.5);
+        assert_eq!(gov.step(1.0, Some(16.0), Some(2.0)), 0.75);
+        assert_eq!(gov.step(1.0, Some(16.0), Some(2.0)), 1.0);
+        assert_eq!(gov.step(1.0, Some(16.0), Some(2.0)), 1.0);
+    }
+
+    /// Changing dynamic internal render size while keeping display size fixed
+    /// preserves TAA temporal history; changing display size resets history.
+    #[test]
+    fn taa_begin_scaled_preserves_history_across_scale_changes() {
+        let mut taa = TaaHistory::new();
+        assert_eq!(taa.previous_view_proj(), None);
+        let vp = Mat4::perspective(1.0, 16.0 / 9.0, 0.1, 100.0);
+        let f0 = taa.begin_scaled(&vp, 1280, 720, 1280, 720);
+        assert_eq!(f0.blend, 1.0);
+        assert_eq!(taa.previous_view_proj(), Some(vp));
+        let f1 = taa.begin_scaled(&vp, 960, 540, 1280, 720);
+        assert!((f1.blend - 0.5).abs() < 1e-6, "blend={}", f1.blend);
+        let f2 = taa.begin_scaled(&vp, 640, 360, 1280, 720);
+        assert!((f2.blend - 1.0 / 3.0).abs() < 1e-6, "blend={}", f2.blend);
+        let f3 = taa.begin_scaled(&vp, 800, 450, 800, 450);
+        assert_eq!(f3.blend, 1.0, "display resize must reset history");
+    }
+
+    /// `RenderScaleGovernor::set_scale` clamps manual overrides to `[min_scale, max_scale]`.
+    #[test]
+    fn governor_set_scale_clamps_within_bounds() {
+        let mut gov = RenderScaleGovernor::default();
+        gov.set_scale(0.1);
+        assert_eq!(gov.scale(), gov.config.min_scale);
+        gov.set_scale(2.5);
+        assert_eq!(gov.scale(), gov.config.max_scale);
+        gov.set_scale(0.75);
+        assert_eq!(gov.scale(), 0.75);
     }
 }

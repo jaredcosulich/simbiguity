@@ -3,6 +3,8 @@
     "crates/simbiguity-colour/src/bands.rs::BANDS": {
       "filePath": "crates/simbiguity-colour/src/bands.rs",
       "importedBy": [
+        "crates/simbiguity-circuits/src/filament_light.rs::DARK",
+        "crates/simbiguity-circuits/src/filament_light.rs::FilamentLight",
         "crates/simbiguity-colour/src/bands.rs::BAND_EDGES_NM",
         "crates/simbiguity-colour/src/bands.rs::BAND_XYZ",
         "crates/simbiguity-colour/src/bands.rs::Bands",
@@ -10,7 +12,8 @@
         "crates/simbiguity-colour/src/bands.rs::band_of_sample",
         "crates/simbiguity-colour/src/bands.rs::band_xyz_weights",
         "crates/simbiguity-colour/src/bands.rs::summed_band_weights",
-        "crates/simbiguity-colour/src/lib.rs::__file_root__"
+        "crates/simbiguity-colour/src/lib.rs::__file_root__",
+        "crates/simbiguity-colour/src/photometry.rs::normalise_bands_to_peak"
       ],
       "imports": [],
       "name": "BANDS"
@@ -39,10 +42,15 @@
     "crates/simbiguity-colour/src/bands.rs::Bands": {
       "filePath": "crates/simbiguity-colour/src/bands.rs",
       "importedBy": [
+        "crates/simbiguity-circuits/src/filament_light.rs::DARK",
+        "crates/simbiguity-circuits/src/filament_light.rs::FilamentLight",
+        "crates/simbiguity-circuits/src/filament_light.rs::FilamentLight::bands",
         "crates/simbiguity-colour/src/bands.rs::Bands::from_spectrum",
         "crates/simbiguity-colour/src/bands.rs::Bands::product",
         "crates/simbiguity-colour/src/bands.rs::Bands::surface_xyz",
         "crates/simbiguity-colour/src/lib.rs::__file_root__",
+        "crates/simbiguity-colour/src/photometry.rs::bands_of",
+        "crates/simbiguity-colour/src/photometry.rs::normalise_bands_to_peak",
         "crates/simbiguity-colour-wasm/src/scenes.rs::banded_difference",
         "crates/simbiguity-render/src/spectral.rs::Scene",
         "crates/simbiguity-render/src/spectral.rs::Scene::set_light_spectrum",
@@ -230,6 +238,7 @@
       "filePath": "crates/simbiguity-colour/src/blackbody.rs",
       "importedBy": [
         "crates/simbiguity-chemistry-wasm/src/flame_picture.rs::flame_colour",
+        "crates/simbiguity-circuits/src/filament_light.rs::light",
         "crates/simbiguity-colour/src/lib.rs::__file_root__",
         "crates/simbiguity-colour-wasm/src/scenes.rs::blackbody"
       ],
@@ -304,7 +313,9 @@
     "crates/simbiguity-colour/src/blackbody.rs::planck_relative": {
       "filePath": "crates/simbiguity-colour/src/blackbody.rs",
       "importedBy": [
+        "crates/simbiguity-circuits/src/filament_light.rs::tungsten_radiance",
         "crates/simbiguity-colour/src/blackbody.rs::integrate_xyz",
+        "crates/simbiguity-colour/src/photometry.rs::blackbody_efficacy",
         "crates/simbiguity-render/src/vision.rs::s_over_p_blackbody"
       ],
       "imports": [
@@ -340,7 +351,8 @@
         "crates/simbiguity-colour/src/difference.rs::Lab",
         "crates/simbiguity-colour/src/difference.rs::Lab::from_xyz",
         "crates/simbiguity-colour/src/difference.rs::adapt",
-        "crates/simbiguity-colour/src/lib.rs::__file_root__"
+        "crates/simbiguity-colour/src/lib.rs::__file_root__",
+        "crates/simbiguity-plants/src/leaf_optics.rs::model_leaf_optics"
       ],
       "imports": [
         "crates/simbiguity-colour/src/cie.rs::Xyz::chromaticity",
@@ -566,10 +578,12 @@
       "importedBy": [
         "crates/simbiguity-colour/src/cie.rs::white_point",
         "crates/simbiguity-colour/src/difference.rs::lab_under",
+        "crates/simbiguity-colour/src/fresnel.rs::spectrum_to_linear_srgb",
         "crates/simbiguity-colour/src/lib.rs::__file_root__",
         "crates/simbiguity-colour-wasm/src/json.rs::seen_hex",
         "crates/simbiguity-colour-wasm/src/scenes.rs::banded_difference",
-        "crates/simbiguity-colour-wasm/src/scenes.rs::mixing"
+        "crates/simbiguity-colour-wasm/src/scenes.rs::mixing",
+        "crates/simbiguity-plants/src/leaf_optics.rs::model_leaf_optics"
       ],
       "imports": [
         "crates/simbiguity-colour/src/cie.rs::Xyz",
@@ -920,6 +934,7 @@
         "crates/simbiguity-colour/src/error.rs::fraction",
         "crates/simbiguity-colour/src/error.rs::positive",
         "crates/simbiguity-colour/src/lib.rs::__file_root__",
+        "crates/simbiguity-colour/src/metals.rs::metal_by_id",
         "crates/simbiguity-colour/src/metamerism.rs::lamplight_greens",
         "crates/simbiguity-colour/src/paint.rs::Paint",
         "crates/simbiguity-colour/src/paint.rs::Paint::aged_toward",
@@ -944,6 +959,7 @@
         "crates/simbiguity-colour/src/error.rs::ColourError::InvalidParameter",
         "crates/simbiguity-colour/src/error.rs::ColourError::NoLight",
         "crates/simbiguity-colour/src/error.rs::ColourError::NoMatch",
+        "crates/simbiguity-colour/src/error.rs::ColourError::UnknownMetal",
         "crates/simbiguity-colour/src/error.rs::ColourError::UnknownPigment",
         "crates/simbiguity-colour/src/error.rs::ColourError::fmt"
       ],
@@ -981,6 +997,15 @@
       "imports": [],
       "name": "ColourError::NoMatch"
     },
+    "crates/simbiguity-colour/src/error.rs::ColourError::UnknownMetal": {
+      "filePath": "crates/simbiguity-colour/src/error.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/error.rs::ColourError",
+        "crates/simbiguity-colour/src/error.rs::ColourError::fmt"
+      ],
+      "imports": [],
+      "name": "ColourError::UnknownMetal"
+    },
     "crates/simbiguity-colour/src/error.rs::ColourError::UnknownPigment": {
       "filePath": "crates/simbiguity-colour/src/error.rs",
       "importedBy": [
@@ -1000,6 +1025,7 @@
         "crates/simbiguity-colour/src/error.rs::ColourError::InvalidParameter",
         "crates/simbiguity-colour/src/error.rs::ColourError::NoLight",
         "crates/simbiguity-colour/src/error.rs::ColourError::NoMatch",
+        "crates/simbiguity-colour/src/error.rs::ColourError::UnknownMetal",
         "crates/simbiguity-colour/src/error.rs::ColourError::UnknownPigment"
       ],
       "name": "ColourError::fmt"
@@ -1038,6 +1064,621 @@
         "is_finite"
       ]
     },
+    "crates/simbiguity-colour/src/fresnel.rs::C64": {
+      "filePath": "crates/simbiguity-colour/src/fresnel.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/fresnel.rs::C64::add",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::div",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::mul",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::new",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::real",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::sqrt_principal",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::sub",
+        "crates/simbiguity-colour/src/fresnel.rs::conductor_fresnel_sp",
+        "crates/simbiguity-colour/src/fresnel.rs::thin_film_reflectance_nm"
+      ],
+      "imports": [
+        "crates/simbiguity-colour/src/fresnel.rs::C64::add",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::div",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::im",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::mul",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::new",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::norm_sq",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::re",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::real",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::sqrt_principal",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::sub",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::new",
+        "crates/simbiguity-math/src/float.rs::sqrt"
+      ],
+      "name": "C64"
+    },
+    "crates/simbiguity-colour/src/fresnel.rs::C64::add": {
+      "filePath": "crates/simbiguity-colour/src/fresnel.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/fresnel.rs::C64",
+        "crates/simbiguity-colour/src/fresnel.rs::conductor_fresnel_sp",
+        "crates/simbiguity-colour/src/fresnel.rs::thin_film_reflectance_nm"
+      ],
+      "imports": [
+        "crates/simbiguity-colour/src/fresnel.rs::C64",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::im",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::new",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::re",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::new"
+      ],
+      "inherentMethod": true,
+      "name": "C64::add",
+      "namedMethods": [
+        "new"
+      ]
+    },
+    "crates/simbiguity-colour/src/fresnel.rs::C64::div": {
+      "filePath": "crates/simbiguity-colour/src/fresnel.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/fresnel.rs::C64",
+        "crates/simbiguity-colour/src/fresnel.rs::conductor_fresnel_sp",
+        "crates/simbiguity-colour/src/fresnel.rs::thin_film_reflectance_nm"
+      ],
+      "imports": [
+        "crates/simbiguity-colour/src/fresnel.rs::C64",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::im",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::new",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::re",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::real",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::new"
+      ],
+      "inherentMethod": true,
+      "name": "C64::div",
+      "namedMethods": [
+        "new",
+        "real"
+      ]
+    },
+    "crates/simbiguity-colour/src/fresnel.rs::C64::im": {
+      "filePath": "crates/simbiguity-colour/src/fresnel.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/fresnel.rs::C64",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::add",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::div",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::mul",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::new",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::norm_sq",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::real",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::sqrt_principal",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::sub",
+        "crates/simbiguity-colour/src/fresnel.rs::conductor_fresnel_sp",
+        "crates/simbiguity-colour/src/fresnel.rs::thin_film_reflectance_nm"
+      ],
+      "imports": [],
+      "name": "C64::im"
+    },
+    "crates/simbiguity-colour/src/fresnel.rs::C64::mul": {
+      "filePath": "crates/simbiguity-colour/src/fresnel.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/fresnel.rs::C64",
+        "crates/simbiguity-colour/src/fresnel.rs::conductor_fresnel_sp",
+        "crates/simbiguity-colour/src/fresnel.rs::thin_film_reflectance_nm"
+      ],
+      "imports": [
+        "crates/simbiguity-colour/src/fresnel.rs::C64",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::im",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::new",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::re",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::new"
+      ],
+      "inherentMethod": true,
+      "name": "C64::mul",
+      "namedMethods": [
+        "new"
+      ]
+    },
+    "crates/simbiguity-colour/src/fresnel.rs::C64::new": {
+      "filePath": "crates/simbiguity-colour/src/fresnel.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/fresnel.rs::C64",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::add",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::div",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::mul",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::sqrt_principal",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::sub",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::from_control_points",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::new",
+        "crates/simbiguity-colour/src/fresnel.rs::conductor_fresnel_sp",
+        "crates/simbiguity-colour/src/fresnel.rs::thin_film_reflectance_nm"
+      ],
+      "imports": [
+        "crates/simbiguity-colour/src/fresnel.rs::C64",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::im",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::re",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::new"
+      ],
+      "inherentMethod": true,
+      "name": "C64::new"
+    },
+    "crates/simbiguity-colour/src/fresnel.rs::C64::norm_sq": {
+      "filePath": "crates/simbiguity-colour/src/fresnel.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/fresnel.rs::C64",
+        "crates/simbiguity-colour/src/fresnel.rs::conductor_fresnel_sp",
+        "crates/simbiguity-colour/src/fresnel.rs::thin_film_reflectance_nm"
+      ],
+      "imports": [
+        "crates/simbiguity-colour/src/fresnel.rs::C64::im",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::re"
+      ],
+      "inherentMethod": true,
+      "name": "C64::norm_sq"
+    },
+    "crates/simbiguity-colour/src/fresnel.rs::C64::re": {
+      "filePath": "crates/simbiguity-colour/src/fresnel.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/fresnel.rs::C64",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::add",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::div",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::mul",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::new",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::norm_sq",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::real",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::sqrt_principal",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::sub",
+        "crates/simbiguity-colour/src/fresnel.rs::conductor_fresnel_sp",
+        "crates/simbiguity-colour/src/fresnel.rs::thin_film_reflectance_nm"
+      ],
+      "imports": [],
+      "name": "C64::re"
+    },
+    "crates/simbiguity-colour/src/fresnel.rs::C64::real": {
+      "filePath": "crates/simbiguity-colour/src/fresnel.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/fresnel.rs::C64",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::div",
+        "crates/simbiguity-colour/src/fresnel.rs::conductor_fresnel_sp",
+        "crates/simbiguity-colour/src/fresnel.rs::thin_film_reflectance_nm"
+      ],
+      "imports": [
+        "crates/simbiguity-colour/src/fresnel.rs::C64",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::im",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::re"
+      ],
+      "inherentMethod": true,
+      "name": "C64::real"
+    },
+    "crates/simbiguity-colour/src/fresnel.rs::C64::sqrt_principal": {
+      "filePath": "crates/simbiguity-colour/src/fresnel.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/fresnel.rs::C64",
+        "crates/simbiguity-colour/src/fresnel.rs::conductor_fresnel_sp",
+        "crates/simbiguity-colour/src/fresnel.rs::thin_film_reflectance_nm"
+      ],
+      "imports": [
+        "crates/simbiguity-colour/src/fresnel.rs::C64",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::im",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::new",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::re",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::new",
+        "crates/simbiguity-math/src/float.rs::sqrt"
+      ],
+      "inherentMethod": true,
+      "name": "C64::sqrt_principal",
+      "namedMethods": [
+        "max",
+        "new",
+        "sqrt"
+      ]
+    },
+    "crates/simbiguity-colour/src/fresnel.rs::C64::sub": {
+      "filePath": "crates/simbiguity-colour/src/fresnel.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/fresnel.rs::C64",
+        "crates/simbiguity-colour/src/fresnel.rs::conductor_fresnel_sp",
+        "crates/simbiguity-colour/src/fresnel.rs::thin_film_reflectance_nm"
+      ],
+      "imports": [
+        "crates/simbiguity-colour/src/fresnel.rs::C64",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::im",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::new",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::re",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::new"
+      ],
+      "inherentMethod": true,
+      "name": "C64::sub",
+      "namedMethods": [
+        "new"
+      ]
+    },
+    "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex": {
+      "filePath": "crates/simbiguity-colour/src/fresnel.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::from_control_points",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::new",
+        "crates/simbiguity-colour/src/lib.rs::__file_root__",
+        "crates/simbiguity-colour/src/metals.rs::MetalOptical",
+        "crates/simbiguity-colour/src/metals.rs::MetalOptical::complex_index",
+        "crates/simbiguity-colour/src/spectrum.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-colour/src/fresnel.rs::C64::new",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::at",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::fresnel_linear_srgb",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::fresnel_spectrum",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::from_control_points",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::k",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::n",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::new",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::thin_film_linear_srgb",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::thin_film_spectrum",
+        "crates/simbiguity-colour/src/fresnel.rs::conductor_fresnel",
+        "crates/simbiguity-colour/src/fresnel.rs::interp_nk",
+        "crates/simbiguity-colour/src/fresnel.rs::spectrum_to_linear_srgb",
+        "crates/simbiguity-colour/src/fresnel.rs::thin_film_reflectance_nm",
+        "crates/simbiguity-colour/src/spectrum.rs::SAMPLES",
+        "crates/simbiguity-colour/src/spectrum.rs::Spectrum"
+      ],
+      "name": "ComplexIndex"
+    },
+    "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::at": {
+      "filePath": "crates/simbiguity-colour/src/fresnel.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex"
+      ],
+      "imports": [
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::k",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::n"
+      ],
+      "inherentMethod": true,
+      "name": "ComplexIndex::at",
+      "namedMethods": [
+        "at"
+      ]
+    },
+    "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::fresnel_linear_srgb": {
+      "filePath": "crates/simbiguity-colour/src/fresnel.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex"
+      ],
+      "imports": [
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::fresnel_spectrum",
+        "crates/simbiguity-colour/src/fresnel.rs::spectrum_to_linear_srgb"
+      ],
+      "inherentMethod": true,
+      "name": "ComplexIndex::fresnel_linear_srgb",
+      "namedMethods": [
+        "fresnel_spectrum"
+      ]
+    },
+    "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::fresnel_spectrum": {
+      "filePath": "crates/simbiguity-colour/src/fresnel.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::fresnel_linear_srgb"
+      ],
+      "imports": [
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::k",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::n",
+        "crates/simbiguity-colour/src/fresnel.rs::conductor_fresnel",
+        "crates/simbiguity-colour/src/spectrum.rs::SAMPLES",
+        "crates/simbiguity-colour/src/spectrum.rs::Spectrum"
+      ],
+      "inherentMethod": true,
+      "name": "ComplexIndex::fresnel_spectrum",
+      "namedMethods": [
+        "enumerate",
+        "iter_mut"
+      ]
+    },
+    "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::from_control_points": {
+      "filePath": "crates/simbiguity-colour/src/fresnel.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex"
+      ],
+      "imports": [
+        "crates/simbiguity-colour/src/fresnel.rs::C64::new",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::k",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::n",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::new",
+        "crates/simbiguity-colour/src/fresnel.rs::interp_nk",
+        "crates/simbiguity-colour/src/spectrum.rs::SAMPLES",
+        "crates/simbiguity-colour/src/spectrum.rs::Spectrum"
+      ],
+      "inherentMethod": true,
+      "name": "ComplexIndex::from_control_points",
+      "namedMethods": [
+        "is_empty",
+        "new",
+        "wavelength"
+      ]
+    },
+    "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::k": {
+      "filePath": "crates/simbiguity-colour/src/fresnel.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::at",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::fresnel_spectrum",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::from_control_points",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::new",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::thin_film_spectrum",
+        "crates/simbiguity-colour/src/fresnel.rs::conductor_fresnel",
+        "crates/simbiguity-colour/src/fresnel.rs::conductor_fresnel_sp"
+      ],
+      "imports": [
+        "crates/simbiguity-colour/src/spectrum.rs::Spectrum"
+      ],
+      "name": "ComplexIndex::k"
+    },
+    "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::n": {
+      "filePath": "crates/simbiguity-colour/src/fresnel.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::at",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::fresnel_spectrum",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::from_control_points",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::new",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::thin_film_spectrum",
+        "crates/simbiguity-colour/src/fresnel.rs::conductor_fresnel",
+        "crates/simbiguity-colour/src/fresnel.rs::conductor_fresnel_sp",
+        "crates/simbiguity-colour/src/fresnel.rs::dielectric_fresnel",
+        "crates/simbiguity-colour/src/fresnel.rs::dielectric_fresnel_sp"
+      ],
+      "imports": [
+        "crates/simbiguity-colour/src/spectrum.rs::Spectrum"
+      ],
+      "name": "ComplexIndex::n"
+    },
+    "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::new": {
+      "filePath": "crates/simbiguity-colour/src/fresnel.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/fresnel.rs::C64",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::add",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::div",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::mul",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::new",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::sqrt_principal",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::sub",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::from_control_points",
+        "crates/simbiguity-colour/src/fresnel.rs::conductor_fresnel_sp",
+        "crates/simbiguity-colour/src/fresnel.rs::thin_film_reflectance_nm"
+      ],
+      "imports": [
+        "crates/simbiguity-colour/src/fresnel.rs::C64::new",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::k",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::n",
+        "crates/simbiguity-colour/src/spectrum.rs::Spectrum"
+      ],
+      "inherentMethod": true,
+      "name": "ComplexIndex::new"
+    },
+    "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::thin_film_linear_srgb": {
+      "filePath": "crates/simbiguity-colour/src/fresnel.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex"
+      ],
+      "imports": [
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::thin_film_spectrum",
+        "crates/simbiguity-colour/src/fresnel.rs::spectrum_to_linear_srgb"
+      ],
+      "inherentMethod": true,
+      "name": "ComplexIndex::thin_film_linear_srgb",
+      "namedMethods": [
+        "thin_film_spectrum"
+      ]
+    },
+    "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::thin_film_spectrum": {
+      "filePath": "crates/simbiguity-colour/src/fresnel.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::thin_film_linear_srgb"
+      ],
+      "imports": [
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::k",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::n",
+        "crates/simbiguity-colour/src/fresnel.rs::thin_film_reflectance_nm",
+        "crates/simbiguity-colour/src/spectrum.rs::SAMPLES",
+        "crates/simbiguity-colour/src/spectrum.rs::Spectrum"
+      ],
+      "inherentMethod": true,
+      "name": "ComplexIndex::thin_film_spectrum",
+      "namedMethods": [
+        "enumerate",
+        "iter_mut",
+        "wavelength"
+      ]
+    },
+    "crates/simbiguity-colour/src/fresnel.rs::conductor_fresnel": {
+      "filePath": "crates/simbiguity-colour/src/fresnel.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::fresnel_spectrum",
+        "crates/simbiguity-colour/src/fresnel.rs::thin_film_reflectance_nm",
+        "crates/simbiguity-colour/src/lib.rs::__file_root__",
+        "crates/simbiguity-colour/src/spectrum.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::k",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::n",
+        "crates/simbiguity-colour/src/fresnel.rs::conductor_fresnel_sp"
+      ],
+      "name": "conductor_fresnel"
+    },
+    "crates/simbiguity-colour/src/fresnel.rs::conductor_fresnel_sp": {
+      "filePath": "crates/simbiguity-colour/src/fresnel.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/fresnel.rs::conductor_fresnel",
+        "crates/simbiguity-colour/src/lib.rs::__file_root__",
+        "crates/simbiguity-colour/src/spectrum.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-colour/src/fresnel.rs::C64",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::add",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::div",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::im",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::mul",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::new",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::norm_sq",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::re",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::real",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::sqrt_principal",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::sub",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::k",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::n",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::new"
+      ],
+      "name": "conductor_fresnel_sp",
+      "namedMethods": [
+        "add",
+        "clamp",
+        "div",
+        "max",
+        "mul",
+        "new",
+        "norm_sq",
+        "real",
+        "sqrt_principal",
+        "sub"
+      ]
+    },
+    "crates/simbiguity-colour/src/fresnel.rs::dielectric_fresnel": {
+      "filePath": "crates/simbiguity-colour/src/fresnel.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/lib.rs::__file_root__",
+        "crates/simbiguity-colour/src/spectrum.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::n",
+        "crates/simbiguity-colour/src/fresnel.rs::dielectric_fresnel_sp"
+      ],
+      "name": "dielectric_fresnel"
+    },
+    "crates/simbiguity-colour/src/fresnel.rs::dielectric_fresnel_sp": {
+      "filePath": "crates/simbiguity-colour/src/fresnel.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/fresnel.rs::dielectric_fresnel",
+        "crates/simbiguity-colour/src/lib.rs::__file_root__",
+        "crates/simbiguity-colour/src/spectrum.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::n",
+        "crates/simbiguity-math/src/float.rs::sqrt"
+      ],
+      "name": "dielectric_fresnel_sp",
+      "namedMethods": [
+        "clamp",
+        "is_finite",
+        "max",
+        "sqrt"
+      ]
+    },
+    "crates/simbiguity-colour/src/fresnel.rs::interp_nk": {
+      "filePath": "crates/simbiguity-colour/src/fresnel.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::from_control_points",
+        "crates/simbiguity-colour/src/metals.rs::MetalOptical",
+        "crates/simbiguity-colour/src/metals.rs::MetalOptical::at",
+        "crates/simbiguity-colour/src/metals.rs::MetalOptical::thin_film_spectrum"
+      ],
+      "imports": [],
+      "name": "interp_nk",
+      "namedMethods": [
+        "is_empty",
+        "len",
+        "windows"
+      ]
+    },
+    "crates/simbiguity-colour/src/fresnel.rs::spectrum_to_linear_srgb": {
+      "filePath": "crates/simbiguity-colour/src/fresnel.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::fresnel_linear_srgb",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::thin_film_linear_srgb",
+        "crates/simbiguity-colour/src/lib.rs::__file_root__",
+        "crates/simbiguity-colour/src/metals.rs::MetalOptical",
+        "crates/simbiguity-colour/src/metals.rs::MetalOptical::fresnel_linear_srgb",
+        "crates/simbiguity-colour/src/metals.rs::MetalOptical::thin_film_linear_srgb",
+        "crates/simbiguity-colour/src/spectrum.rs::__file_root__",
+        "crates/simbiguity-render/src/brdf_fresnel.rs::ThinFilm",
+        "crates/simbiguity-render/src/brdf_fresnel.rs::ThinFilm::linear_srgb",
+        "crates/simbiguity-render/src/brdf_fresnel.rs::spectral_fresnel"
+      ],
+      "imports": [
+        "crates/simbiguity-colour/src/cie.rs::surface_xyz",
+        "crates/simbiguity-colour/src/spectrum.rs::Spectrum"
+      ],
+      "name": "spectrum_to_linear_srgb",
+      "namedMethods": [
+        "clamp",
+        "d65",
+        "map",
+        "to_linear_srgb"
+      ]
+    },
+    "crates/simbiguity-colour/src/fresnel.rs::thin_film_reflectance": {
+      "filePath": "crates/simbiguity-colour/src/fresnel.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/lib.rs::__file_root__",
+        "crates/simbiguity-colour/src/spectrum.rs::__file_root__",
+        "crates/simbiguity-render/src/brdf_fresnel.rs::ThinFilm",
+        "crates/simbiguity-render/src/brdf_fresnel.rs::ThinFilm::linear_srgb",
+        "crates/simbiguity-render/src/brdf_fresnel.rs::spectral_fresnel"
+      ],
+      "imports": [
+        "crates/simbiguity-colour/src/fresnel.rs::thin_film_reflectance_nm",
+        "crates/simbiguity-colour/src/spectrum.rs::Spectrum"
+      ],
+      "name": "thin_film_reflectance",
+      "namedMethods": [
+        "from_fn"
+      ]
+    },
+    "crates/simbiguity-colour/src/fresnel.rs::thin_film_reflectance_nm": {
+      "filePath": "crates/simbiguity-colour/src/fresnel.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::thin_film_spectrum",
+        "crates/simbiguity-colour/src/fresnel.rs::thin_film_reflectance",
+        "crates/simbiguity-colour/src/lib.rs::__file_root__",
+        "crates/simbiguity-colour/src/metals.rs::MetalOptical",
+        "crates/simbiguity-colour/src/metals.rs::MetalOptical::thin_film_spectrum",
+        "crates/simbiguity-colour/src/spectrum.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-colour/src/fresnel.rs::C64",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::add",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::div",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::im",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::mul",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::new",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::norm_sq",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::re",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::real",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::sqrt_principal",
+        "crates/simbiguity-colour/src/fresnel.rs::C64::sub",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::new",
+        "crates/simbiguity-colour/src/fresnel.rs::conductor_fresnel",
+        "crates/simbiguity-math/src/float.rs::sin_cos",
+        "crates/simbiguity-math/src/float.rs::sqrt"
+      ],
+      "name": "thin_film_reflectance_nm",
+      "namedMethods": [
+        "add",
+        "clamp",
+        "div",
+        "is_finite",
+        "max",
+        "mul",
+        "new",
+        "norm_sq",
+        "real",
+        "sin_cos",
+        "sqrt",
+        "sqrt_principal",
+        "sub"
+      ]
+    },
     "crates/simbiguity-colour/src/lib.rs::__file_root__": {
       "filePath": "crates/simbiguity-colour/src/lib.rs",
       "importedBy": [
@@ -1059,18 +1700,369 @@
         "crates/simbiguity-colour/src/difference.rs::difference_under",
         "crates/simbiguity-colour/src/difference.rs::lab_under",
         "crates/simbiguity-colour/src/error.rs::ColourError",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex",
+        "crates/simbiguity-colour/src/fresnel.rs::conductor_fresnel",
+        "crates/simbiguity-colour/src/fresnel.rs::conductor_fresnel_sp",
+        "crates/simbiguity-colour/src/fresnel.rs::dielectric_fresnel",
+        "crates/simbiguity-colour/src/fresnel.rs::dielectric_fresnel_sp",
+        "crates/simbiguity-colour/src/fresnel.rs::spectrum_to_linear_srgb",
+        "crates/simbiguity-colour/src/fresnel.rs::thin_film_reflectance",
+        "crates/simbiguity-colour/src/fresnel.rs::thin_film_reflectance_nm",
+        "crates/simbiguity-colour/src/metals.rs::BRASS_OXIDE_IOR",
+        "crates/simbiguity-colour/src/metals.rs::IRON_OXIDE_IOR",
+        "crates/simbiguity-colour/src/metals.rs::METALS",
+        "crates/simbiguity-colour/src/metals.rs::MetalOptical",
+        "crates/simbiguity-colour/src/metals.rs::OIL_FILM_IOR",
+        "crates/simbiguity-colour/src/metals.rs::SOAP_FILM_IOR",
+        "crates/simbiguity-colour/src/metals.rs::metal_by_id",
         "crates/simbiguity-colour/src/metamerism.rs::MetamericPair",
         "crates/simbiguity-colour/src/metamerism.rs::lamplight_greens",
         "crates/simbiguity-colour/src/paint.rs::Paint",
         "crates/simbiguity-colour/src/paint.rs::k_over_s",
         "crates/simbiguity-colour/src/paint.rs::match_mix",
         "crates/simbiguity-colour/src/paint.rs::r_infinity",
+        "crates/simbiguity-colour/src/photometry.rs::LUMINOUS_EFFICACY_PEAK",
+        "crates/simbiguity-colour/src/photometry.rs::bands_of",
+        "crates/simbiguity-colour/src/photometry.rs::blackbody_efficacy",
+        "crates/simbiguity-colour/src/photometry.rs::luminous_efficacy",
+        "crates/simbiguity-colour/src/photometry.rs::luminous_flux",
+        "crates/simbiguity-colour/src/photometry.rs::photopic_sensitivity",
+        "crates/simbiguity-colour/src/pigment_data.rs::ANTHOCYANIN_ABSORPTION",
+        "crates/simbiguity-colour/src/pigment_data.rs::BETA_CAROTENE_ABSORPTION",
+        "crates/simbiguity-colour/src/pigment_data.rs::CHLOROPHYLL_A_ABSORPTION",
+        "crates/simbiguity-colour/src/pigment_data.rs::CHLOROPHYLL_B_ABSORPTION",
         "crates/simbiguity-colour/src/pigments.rs::PIGMENTS",
         "crates/simbiguity-colour/src/pigments.rs::Pigment",
         "crates/simbiguity-colour/src/pigments.rs::pigment_by_id",
         "crates/simbiguity-colour/src/spectrum.rs::Spectrum"
       ],
       "name": "__file_root__"
+    },
+    "crates/simbiguity-colour/src/metals.rs::ALUMINIUM_POINTS": {
+      "filePath": "crates/simbiguity-colour/src/metals.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/metals.rs::METALS"
+      ],
+      "imports": [],
+      "name": "ALUMINIUM_POINTS"
+    },
+    "crates/simbiguity-colour/src/metals.rs::BRASS_OXIDE_IOR": {
+      "filePath": "crates/simbiguity-colour/src/metals.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/lib.rs::__file_root__",
+        "crates/simbiguity-render/src/brdf_fresnel.rs::ThinFilm",
+        "crates/simbiguity-render/src/brdf_fresnel.rs::ThinFilm::brass_tarnish",
+        "crates/simbiguity-render-wasm/src/metal_scenes.rs::brass_tarnish_scene"
+      ],
+      "imports": [],
+      "name": "BRASS_OXIDE_IOR"
+    },
+    "crates/simbiguity-colour/src/metals.rs::BRASS_POINTS": {
+      "filePath": "crates/simbiguity-colour/src/metals.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/metals.rs::METALS"
+      ],
+      "imports": [],
+      "name": "BRASS_POINTS"
+    },
+    "crates/simbiguity-colour/src/metals.rs::CHROMIUM_POINTS": {
+      "filePath": "crates/simbiguity-colour/src/metals.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/metals.rs::METALS"
+      ],
+      "imports": [],
+      "name": "CHROMIUM_POINTS"
+    },
+    "crates/simbiguity-colour/src/metals.rs::COPPER_POINTS": {
+      "filePath": "crates/simbiguity-colour/src/metals.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/metals.rs::METALS"
+      ],
+      "imports": [],
+      "name": "COPPER_POINTS"
+    },
+    "crates/simbiguity-colour/src/metals.rs::GOLD_POINTS": {
+      "filePath": "crates/simbiguity-colour/src/metals.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/metals.rs::METALS"
+      ],
+      "imports": [],
+      "name": "GOLD_POINTS"
+    },
+    "crates/simbiguity-colour/src/metals.rs::IRON_OXIDE_IOR": {
+      "filePath": "crates/simbiguity-colour/src/metals.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/lib.rs::__file_root__",
+        "crates/simbiguity-render/src/brdf_fresnel.rs::ThinFilm",
+        "crates/simbiguity-render/src/brdf_fresnel.rs::ThinFilm::iron_oxide",
+        "crates/simbiguity-render-wasm/src/metal_scenes.rs::metal_temper_scene"
+      ],
+      "imports": [],
+      "name": "IRON_OXIDE_IOR"
+    },
+    "crates/simbiguity-colour/src/metals.rs::IRON_POINTS": {
+      "filePath": "crates/simbiguity-colour/src/metals.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/metals.rs::METALS"
+      ],
+      "imports": [],
+      "name": "IRON_POINTS"
+    },
+    "crates/simbiguity-colour/src/metals.rs::METALS": {
+      "filePath": "crates/simbiguity-colour/src/metals.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/lib.rs::__file_root__",
+        "crates/simbiguity-colour/src/metals.rs::metal_by_id",
+        "crates/simbiguity-render/src/brdf_fresnel.rs::ThinFilm::brass_tarnish",
+        "crates/simbiguity-render/src/brdf_fresnel.rs::ThinFilm::iron_oxide",
+        "crates/simbiguity-render-wasm/src/metal_scenes.rs::brass_tarnish_scene",
+        "crates/simbiguity-render-wasm/src/metal_scenes.rs::metal_temper_scene",
+        "crates/simbiguity-render-wasm/src/metal_scenes.rs::metals_scene"
+      ],
+      "imports": [
+        "crates/simbiguity-colour/src/metals.rs::ALUMINIUM_POINTS",
+        "crates/simbiguity-colour/src/metals.rs::BRASS_POINTS",
+        "crates/simbiguity-colour/src/metals.rs::CHROMIUM_POINTS",
+        "crates/simbiguity-colour/src/metals.rs::COPPER_POINTS",
+        "crates/simbiguity-colour/src/metals.rs::GOLD_POINTS",
+        "crates/simbiguity-colour/src/metals.rs::IRON_POINTS",
+        "crates/simbiguity-colour/src/metals.rs::MetalOptical",
+        "crates/simbiguity-colour/src/metals.rs::MetalOptical::id",
+        "crates/simbiguity-colour/src/metals.rs::MetalOptical::name",
+        "crates/simbiguity-colour/src/metals.rs::MetalOptical::points",
+        "crates/simbiguity-colour/src/metals.rs::MetalOptical::source",
+        "crates/simbiguity-colour/src/metals.rs::MetalOptical::symbol",
+        "crates/simbiguity-colour/src/metals.rs::SILVER_POINTS"
+      ],
+      "name": "METALS"
+    },
+    "crates/simbiguity-colour/src/metals.rs::MetalOptical": {
+      "filePath": "crates/simbiguity-colour/src/metals.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/lib.rs::__file_root__",
+        "crates/simbiguity-colour/src/metals.rs::METALS",
+        "crates/simbiguity-colour/src/metals.rs::metal_by_id",
+        "crates/simbiguity-render/src/brdf_fresnel.rs::ThinFilm",
+        "crates/simbiguity-render/src/brdf_fresnel.rs::ThinFilm::over_metal",
+        "crates/simbiguity-render/src/brdf_fresnel.rs::ThinFilmBase",
+        "crates/simbiguity-render/src/brdf_fresnel.rs::ThinFilmBase::Metal",
+        "crates/simbiguity-render/src/brdf_fresnel.rs::metal_fresnel_lut"
+      ],
+      "imports": [
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex",
+        "crates/simbiguity-colour/src/fresnel.rs::interp_nk",
+        "crates/simbiguity-colour/src/fresnel.rs::spectrum_to_linear_srgb",
+        "crates/simbiguity-colour/src/fresnel.rs::thin_film_reflectance_nm",
+        "crates/simbiguity-colour/src/metals.rs::MetalOptical::at",
+        "crates/simbiguity-colour/src/metals.rs::MetalOptical::complex_index",
+        "crates/simbiguity-colour/src/metals.rs::MetalOptical::fresnel_linear_srgb",
+        "crates/simbiguity-colour/src/metals.rs::MetalOptical::fresnel_spectrum",
+        "crates/simbiguity-colour/src/metals.rs::MetalOptical::id",
+        "crates/simbiguity-colour/src/metals.rs::MetalOptical::name",
+        "crates/simbiguity-colour/src/metals.rs::MetalOptical::points",
+        "crates/simbiguity-colour/src/metals.rs::MetalOptical::source",
+        "crates/simbiguity-colour/src/metals.rs::MetalOptical::symbol",
+        "crates/simbiguity-colour/src/metals.rs::MetalOptical::thin_film_linear_srgb",
+        "crates/simbiguity-colour/src/metals.rs::MetalOptical::thin_film_spectrum",
+        "crates/simbiguity-colour/src/spectrum.rs::SAMPLES",
+        "crates/simbiguity-colour/src/spectrum.rs::Spectrum"
+      ],
+      "name": "MetalOptical"
+    },
+    "crates/simbiguity-colour/src/metals.rs::MetalOptical::at": {
+      "filePath": "crates/simbiguity-colour/src/metals.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/metals.rs::MetalOptical"
+      ],
+      "imports": [
+        "crates/simbiguity-colour/src/fresnel.rs::interp_nk",
+        "crates/simbiguity-colour/src/metals.rs::MetalOptical::points"
+      ],
+      "inherentMethod": true,
+      "name": "MetalOptical::at"
+    },
+    "crates/simbiguity-colour/src/metals.rs::MetalOptical::complex_index": {
+      "filePath": "crates/simbiguity-colour/src/metals.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/metals.rs::MetalOptical",
+        "crates/simbiguity-colour/src/metals.rs::MetalOptical::fresnel_spectrum"
+      ],
+      "imports": [
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex",
+        "crates/simbiguity-colour/src/metals.rs::MetalOptical::points"
+      ],
+      "inherentMethod": true,
+      "name": "MetalOptical::complex_index",
+      "namedMethods": [
+        "from_control_points"
+      ]
+    },
+    "crates/simbiguity-colour/src/metals.rs::MetalOptical::fresnel_linear_srgb": {
+      "filePath": "crates/simbiguity-colour/src/metals.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/metals.rs::MetalOptical"
+      ],
+      "imports": [
+        "crates/simbiguity-colour/src/fresnel.rs::spectrum_to_linear_srgb",
+        "crates/simbiguity-colour/src/metals.rs::MetalOptical::fresnel_spectrum"
+      ],
+      "inherentMethod": true,
+      "name": "MetalOptical::fresnel_linear_srgb",
+      "namedMethods": [
+        "fresnel_spectrum"
+      ]
+    },
+    "crates/simbiguity-colour/src/metals.rs::MetalOptical::fresnel_spectrum": {
+      "filePath": "crates/simbiguity-colour/src/metals.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/metals.rs::MetalOptical",
+        "crates/simbiguity-colour/src/metals.rs::MetalOptical::fresnel_linear_srgb"
+      ],
+      "imports": [
+        "crates/simbiguity-colour/src/metals.rs::MetalOptical::complex_index",
+        "crates/simbiguity-colour/src/spectrum.rs::Spectrum"
+      ],
+      "inherentMethod": true,
+      "name": "MetalOptical::fresnel_spectrum",
+      "namedMethods": [
+        "complex_index",
+        "fresnel_spectrum"
+      ]
+    },
+    "crates/simbiguity-colour/src/metals.rs::MetalOptical::id": {
+      "filePath": "crates/simbiguity-colour/src/metals.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/metals.rs::METALS",
+        "crates/simbiguity-colour/src/metals.rs::MetalOptical",
+        "crates/simbiguity-colour/src/metals.rs::metal_by_id"
+      ],
+      "imports": [],
+      "name": "MetalOptical::id"
+    },
+    "crates/simbiguity-colour/src/metals.rs::MetalOptical::name": {
+      "filePath": "crates/simbiguity-colour/src/metals.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/metals.rs::METALS",
+        "crates/simbiguity-colour/src/metals.rs::MetalOptical"
+      ],
+      "imports": [],
+      "name": "MetalOptical::name"
+    },
+    "crates/simbiguity-colour/src/metals.rs::MetalOptical::points": {
+      "filePath": "crates/simbiguity-colour/src/metals.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/metals.rs::METALS",
+        "crates/simbiguity-colour/src/metals.rs::MetalOptical",
+        "crates/simbiguity-colour/src/metals.rs::MetalOptical::at",
+        "crates/simbiguity-colour/src/metals.rs::MetalOptical::complex_index",
+        "crates/simbiguity-colour/src/metals.rs::MetalOptical::thin_film_spectrum"
+      ],
+      "imports": [],
+      "name": "MetalOptical::points"
+    },
+    "crates/simbiguity-colour/src/metals.rs::MetalOptical::source": {
+      "filePath": "crates/simbiguity-colour/src/metals.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/metals.rs::METALS",
+        "crates/simbiguity-colour/src/metals.rs::MetalOptical"
+      ],
+      "imports": [],
+      "name": "MetalOptical::source"
+    },
+    "crates/simbiguity-colour/src/metals.rs::MetalOptical::symbol": {
+      "filePath": "crates/simbiguity-colour/src/metals.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/metals.rs::METALS",
+        "crates/simbiguity-colour/src/metals.rs::MetalOptical"
+      ],
+      "imports": [],
+      "name": "MetalOptical::symbol"
+    },
+    "crates/simbiguity-colour/src/metals.rs::MetalOptical::thin_film_linear_srgb": {
+      "filePath": "crates/simbiguity-colour/src/metals.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/metals.rs::MetalOptical"
+      ],
+      "imports": [
+        "crates/simbiguity-colour/src/fresnel.rs::spectrum_to_linear_srgb",
+        "crates/simbiguity-colour/src/metals.rs::MetalOptical::thin_film_spectrum"
+      ],
+      "inherentMethod": true,
+      "name": "MetalOptical::thin_film_linear_srgb",
+      "namedMethods": [
+        "thin_film_spectrum"
+      ]
+    },
+    "crates/simbiguity-colour/src/metals.rs::MetalOptical::thin_film_spectrum": {
+      "filePath": "crates/simbiguity-colour/src/metals.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/metals.rs::MetalOptical",
+        "crates/simbiguity-colour/src/metals.rs::MetalOptical::thin_film_linear_srgb"
+      ],
+      "imports": [
+        "crates/simbiguity-colour/src/fresnel.rs::interp_nk",
+        "crates/simbiguity-colour/src/fresnel.rs::thin_film_reflectance_nm",
+        "crates/simbiguity-colour/src/metals.rs::MetalOptical::points",
+        "crates/simbiguity-colour/src/spectrum.rs::SAMPLES",
+        "crates/simbiguity-colour/src/spectrum.rs::Spectrum"
+      ],
+      "inherentMethod": true,
+      "name": "MetalOptical::thin_film_spectrum",
+      "namedMethods": [
+        "enumerate",
+        "iter_mut",
+        "wavelength"
+      ]
+    },
+    "crates/simbiguity-colour/src/metals.rs::OIL_FILM_IOR": {
+      "filePath": "crates/simbiguity-colour/src/metals.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/lib.rs::__file_root__",
+        "crates/simbiguity-render/src/brdf_fresnel.rs::ThinFilm",
+        "crates/simbiguity-render/src/brdf_fresnel.rs::ThinFilm::oil_on_water",
+        "crates/simbiguity-render-wasm/src/metal_scenes.rs::thin_film_scene"
+      ],
+      "imports": [],
+      "name": "OIL_FILM_IOR"
+    },
+    "crates/simbiguity-colour/src/metals.rs::SILVER_POINTS": {
+      "filePath": "crates/simbiguity-colour/src/metals.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/metals.rs::METALS"
+      ],
+      "imports": [],
+      "name": "SILVER_POINTS"
+    },
+    "crates/simbiguity-colour/src/metals.rs::SOAP_FILM_IOR": {
+      "filePath": "crates/simbiguity-colour/src/metals.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/lib.rs::__file_root__",
+        "crates/simbiguity-render/src/brdf_fresnel.rs::ThinFilm",
+        "crates/simbiguity-render/src/brdf_fresnel.rs::ThinFilm::soap_bubble",
+        "crates/simbiguity-render-wasm/src/metal_scenes.rs::thin_film_scene"
+      ],
+      "imports": [],
+      "name": "SOAP_FILM_IOR"
+    },
+    "crates/simbiguity-colour/src/metals.rs::metal_by_id": {
+      "filePath": "crates/simbiguity-colour/src/metals.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/lib.rs::__file_root__",
+        "crates/simbiguity-materials/src/derived.rs::metal_albedo",
+        "crates/simbiguity-render/src/brdf_fresnel.rs::spectral_fresnel"
+      ],
+      "imports": [
+        "crates/simbiguity-colour/src/error.rs::ColourError",
+        "crates/simbiguity-colour/src/metals.rs::METALS",
+        "crates/simbiguity-colour/src/metals.rs::MetalOptical",
+        "crates/simbiguity-colour/src/metals.rs::MetalOptical::id"
+      ],
+      "name": "metal_by_id",
+      "namedMethods": [
+        "find",
+        "iter",
+        "ok_or"
+      ]
     },
     "crates/simbiguity-colour/src/metamerism.rs::LAMP_KELVIN": {
       "filePath": "crates/simbiguity-colour/src/metamerism.rs",
@@ -1489,6 +2481,276 @@
         "zip"
       ]
     },
+    "crates/simbiguity-colour/src/photometry.rs::IR_STEPS": {
+      "filePath": "crates/simbiguity-colour/src/photometry.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/photometry.rs::luminous_efficacy"
+      ],
+      "imports": [],
+      "name": "IR_STEPS"
+    },
+    "crates/simbiguity-colour/src/photometry.rs::LUMINOUS_EFFICACY_PEAK": {
+      "filePath": "crates/simbiguity-colour/src/photometry.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/lib.rs::__file_root__",
+        "crates/simbiguity-colour/src/photometry.rs::luminous_efficacy"
+      ],
+      "imports": [],
+      "name": "LUMINOUS_EFFICACY_PEAK"
+    },
+    "crates/simbiguity-colour/src/photometry.rs::RADIANT_MAX_NM": {
+      "filePath": "crates/simbiguity-colour/src/photometry.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/photometry.rs::luminous_efficacy"
+      ],
+      "imports": [],
+      "name": "RADIANT_MAX_NM"
+    },
+    "crates/simbiguity-colour/src/photometry.rs::RADIANT_MIN_NM": {
+      "filePath": "crates/simbiguity-colour/src/photometry.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/photometry.rs::luminous_efficacy"
+      ],
+      "imports": [],
+      "name": "RADIANT_MIN_NM"
+    },
+    "crates/simbiguity-colour/src/photometry.rs::UV_STEPS": {
+      "filePath": "crates/simbiguity-colour/src/photometry.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/photometry.rs::luminous_efficacy"
+      ],
+      "imports": [],
+      "name": "UV_STEPS"
+    },
+    "crates/simbiguity-colour/src/photometry.rs::VISIBLE_MAX_NM": {
+      "filePath": "crates/simbiguity-colour/src/photometry.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/photometry.rs::luminous_efficacy"
+      ],
+      "imports": [],
+      "name": "VISIBLE_MAX_NM"
+    },
+    "crates/simbiguity-colour/src/photometry.rs::VISIBLE_MIN_NM": {
+      "filePath": "crates/simbiguity-colour/src/photometry.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/photometry.rs::integrate_visible",
+        "crates/simbiguity-colour/src/photometry.rs::luminous_efficacy"
+      ],
+      "imports": [],
+      "name": "VISIBLE_MIN_NM"
+    },
+    "crates/simbiguity-colour/src/photometry.rs::VISIBLE_STEPS": {
+      "filePath": "crates/simbiguity-colour/src/photometry.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/photometry.rs::integrate_visible"
+      ],
+      "imports": [],
+      "name": "VISIBLE_STEPS"
+    },
+    "crates/simbiguity-colour/src/photometry.rs::VISIBLE_STEP_NM": {
+      "filePath": "crates/simbiguity-colour/src/photometry.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/photometry.rs::integrate_visible"
+      ],
+      "imports": [],
+      "name": "VISIBLE_STEP_NM"
+    },
+    "crates/simbiguity-colour/src/photometry.rs::bands_of": {
+      "filePath": "crates/simbiguity-colour/src/photometry.rs",
+      "importedBy": [
+        "crates/simbiguity-circuits/src/filament_light.rs::light",
+        "crates/simbiguity-colour/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-colour/src/bands.rs::Bands",
+        "crates/simbiguity-colour/src/photometry.rs::normalise_bands_to_peak",
+        "crates/simbiguity-colour/src/photometry.rs::sanitize",
+        "crates/simbiguity-colour/src/spectrum.rs::Spectrum"
+      ],
+      "name": "bands_of",
+      "namedMethods": [
+        "from_fn",
+        "from_spectrum"
+      ]
+    },
+    "crates/simbiguity-colour/src/photometry.rs::blackbody_efficacy": {
+      "filePath": "crates/simbiguity-colour/src/photometry.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-colour/src/blackbody.rs::planck_relative",
+        "crates/simbiguity-colour/src/photometry.rs::luminous_efficacy"
+      ],
+      "name": "blackbody_efficacy",
+      "namedMethods": [
+        "is_finite"
+      ]
+    },
+    "crates/simbiguity-colour/src/photometry.rs::integrate_log": {
+      "filePath": "crates/simbiguity-colour/src/photometry.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/photometry.rs::luminous_efficacy"
+      ],
+      "imports": [
+        "crates/simbiguity-colour/src/photometry.rs::sanitize",
+        "crates/simbiguity-math/src/float.rs::exp",
+        "crates/simbiguity-math/src/float.rs::ln"
+      ],
+      "name": "integrate_log",
+      "namedMethods": [
+        "exp",
+        "ln"
+      ]
+    },
+    "crates/simbiguity-colour/src/photometry.rs::integrate_visible": {
+      "filePath": "crates/simbiguity-colour/src/photometry.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/photometry.rs::luminous_efficacy"
+      ],
+      "imports": [
+        "crates/simbiguity-colour/src/photometry.rs::VISIBLE_MIN_NM",
+        "crates/simbiguity-colour/src/photometry.rs::VISIBLE_STEPS",
+        "crates/simbiguity-colour/src/photometry.rs::VISIBLE_STEP_NM",
+        "crates/simbiguity-colour/src/photometry.rs::photopic_sensitivity",
+        "crates/simbiguity-colour/src/photometry.rs::sanitize"
+      ],
+      "name": "integrate_visible"
+    },
+    "crates/simbiguity-colour/src/photometry.rs::luminous_efficacy": {
+      "filePath": "crates/simbiguity-colour/src/photometry.rs",
+      "importedBy": [
+        "crates/simbiguity-circuits/src/filament_light.rs::light",
+        "crates/simbiguity-circuits/src/filament_light.rs::tungsten_efficacy",
+        "crates/simbiguity-colour/src/lib.rs::__file_root__",
+        "crates/simbiguity-colour/src/photometry.rs::blackbody_efficacy",
+        "crates/simbiguity-colour/src/photometry.rs::luminous_flux"
+      ],
+      "imports": [
+        "crates/simbiguity-colour/src/photometry.rs::IR_STEPS",
+        "crates/simbiguity-colour/src/photometry.rs::LUMINOUS_EFFICACY_PEAK",
+        "crates/simbiguity-colour/src/photometry.rs::RADIANT_MAX_NM",
+        "crates/simbiguity-colour/src/photometry.rs::RADIANT_MIN_NM",
+        "crates/simbiguity-colour/src/photometry.rs::UV_STEPS",
+        "crates/simbiguity-colour/src/photometry.rs::VISIBLE_MAX_NM",
+        "crates/simbiguity-colour/src/photometry.rs::VISIBLE_MIN_NM",
+        "crates/simbiguity-colour/src/photometry.rs::integrate_log",
+        "crates/simbiguity-colour/src/photometry.rs::integrate_visible"
+      ],
+      "name": "luminous_efficacy",
+      "namedMethods": [
+        "is_finite"
+      ]
+    },
+    "crates/simbiguity-colour/src/photometry.rs::luminous_flux": {
+      "filePath": "crates/simbiguity-colour/src/photometry.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-colour/src/photometry.rs::luminous_efficacy"
+      ],
+      "name": "luminous_flux",
+      "namedMethods": [
+        "is_finite"
+      ]
+    },
+    "crates/simbiguity-colour/src/photometry.rs::normalise_bands_to_peak": {
+      "filePath": "crates/simbiguity-colour/src/photometry.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/photometry.rs::bands_of"
+      ],
+      "imports": [
+        "crates/simbiguity-colour/src/bands.rs::BANDS",
+        "crates/simbiguity-colour/src/bands.rs::Bands"
+      ],
+      "name": "normalise_bands_to_peak",
+      "namedMethods": [
+        "copied",
+        "fold",
+        "is_finite",
+        "iter",
+        "iter_mut",
+        "max",
+        "zip"
+      ]
+    },
+    "crates/simbiguity-colour/src/photometry.rs::photopic_sensitivity": {
+      "filePath": "crates/simbiguity-colour/src/photometry.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/lib.rs::__file_root__",
+        "crates/simbiguity-colour/src/photometry.rs::integrate_visible"
+      ],
+      "imports": [
+        "crates/simbiguity-colour/src/spectrum.rs::SAMPLES",
+        "crates/simbiguity-colour/src/spectrum.rs::START_NM",
+        "crates/simbiguity-colour/src/spectrum.rs::STEP_NM",
+        "crates/simbiguity-colour/src/tables.rs::CMF_1931",
+        "crates/simbiguity-math/src/float.rs::floor"
+      ],
+      "name": "photopic_sensitivity",
+      "namedMethods": [
+        "floor",
+        "is_finite"
+      ]
+    },
+    "crates/simbiguity-colour/src/photometry.rs::sanitize": {
+      "filePath": "crates/simbiguity-colour/src/photometry.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/photometry.rs::bands_of",
+        "crates/simbiguity-colour/src/photometry.rs::integrate_log",
+        "crates/simbiguity-colour/src/photometry.rs::integrate_visible"
+      ],
+      "imports": [],
+      "name": "sanitize",
+      "namedMethods": [
+        "is_finite"
+      ]
+    },
+    "crates/simbiguity-colour/src/pigment_data.rs::ANTHOCYANIN_ABSORPTION": {
+      "filePath": "crates/simbiguity-colour/src/pigment_data.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/lib.rs::__file_root__",
+        "crates/simbiguity-plants/src/leaf_optics.rs::model_leaf_optics"
+      ],
+      "imports": [
+        "crates/simbiguity-colour/src/spectrum.rs::SAMPLES"
+      ],
+      "name": "ANTHOCYANIN_ABSORPTION"
+    },
+    "crates/simbiguity-colour/src/pigment_data.rs::BETA_CAROTENE_ABSORPTION": {
+      "filePath": "crates/simbiguity-colour/src/pigment_data.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/lib.rs::__file_root__",
+        "crates/simbiguity-plants/src/leaf_optics.rs::model_leaf_optics"
+      ],
+      "imports": [
+        "crates/simbiguity-colour/src/spectrum.rs::SAMPLES"
+      ],
+      "name": "BETA_CAROTENE_ABSORPTION"
+    },
+    "crates/simbiguity-colour/src/pigment_data.rs::CHLOROPHYLL_A_ABSORPTION": {
+      "filePath": "crates/simbiguity-colour/src/pigment_data.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/lib.rs::__file_root__",
+        "crates/simbiguity-plants/src/leaf_optics.rs::model_leaf_optics"
+      ],
+      "imports": [
+        "crates/simbiguity-colour/src/spectrum.rs::SAMPLES"
+      ],
+      "name": "CHLOROPHYLL_A_ABSORPTION"
+    },
+    "crates/simbiguity-colour/src/pigment_data.rs::CHLOROPHYLL_B_ABSORPTION": {
+      "filePath": "crates/simbiguity-colour/src/pigment_data.rs",
+      "importedBy": [
+        "crates/simbiguity-colour/src/lib.rs::__file_root__",
+        "crates/simbiguity-plants/src/leaf_optics.rs::model_leaf_optics"
+      ],
+      "imports": [
+        "crates/simbiguity-colour/src/spectrum.rs::SAMPLES"
+      ],
+      "name": "CHLOROPHYLL_B_ABSORPTION"
+    },
     "crates/simbiguity-colour/src/pigment_data.rs::REFLECTANCE": {
       "filePath": "crates/simbiguity-colour/src/pigment_data.rs",
       "importedBy": [
@@ -1668,10 +2930,21 @@
       "importedBy": [
         "crates/simbiguity-colour/src/bands.rs::summed_band_weights",
         "crates/simbiguity-colour/src/cie.rs::colour_matching",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::fresnel_spectrum",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::from_control_points",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::thin_film_spectrum",
+        "crates/simbiguity-colour/src/metals.rs::MetalOptical",
+        "crates/simbiguity-colour/src/metals.rs::MetalOptical::thin_film_spectrum",
         "crates/simbiguity-colour/src/paint.rs::Paint",
         "crates/simbiguity-colour/src/paint.rs::Paint::layer_over",
         "crates/simbiguity-colour/src/paint.rs::Paint::mix",
         "crates/simbiguity-colour/src/paint.rs::Paint::reflectance",
+        "crates/simbiguity-colour/src/photometry.rs::photopic_sensitivity",
+        "crates/simbiguity-colour/src/pigment_data.rs::ANTHOCYANIN_ABSORPTION",
+        "crates/simbiguity-colour/src/pigment_data.rs::BETA_CAROTENE_ABSORPTION",
+        "crates/simbiguity-colour/src/pigment_data.rs::CHLOROPHYLL_A_ABSORPTION",
+        "crates/simbiguity-colour/src/pigment_data.rs::CHLOROPHYLL_B_ABSORPTION",
         "crates/simbiguity-colour/src/pigment_data.rs::REFLECTANCE",
         "crates/simbiguity-colour/src/spectrum.rs::Spectrum",
         "crates/simbiguity-colour/src/spectrum.rs::Spectrum::at",
@@ -1680,7 +2953,9 @@
         "crates/simbiguity-colour/src/spectrum.rs::Spectrum::new",
         "crates/simbiguity-colour/src/spectrum.rs::Spectrum::values",
         "crates/simbiguity-colour/src/tables.rs::CMF_1931",
-        "crates/simbiguity-colour/src/tables.rs::D65"
+        "crates/simbiguity-colour/src/tables.rs::D65",
+        "crates/simbiguity-plants/src/leaf_optics.rs::model_leaf_optics",
+        "crates/simbiguity-plants-wasm/src/hud.rs::build_spectrum_chart"
       ],
       "imports": [],
       "name": "SAMPLES"
@@ -1688,6 +2963,7 @@
     "crates/simbiguity-colour/src/spectrum.rs::START_NM": {
       "filePath": "crates/simbiguity-colour/src/spectrum.rs",
       "importedBy": [
+        "crates/simbiguity-colour/src/photometry.rs::photopic_sensitivity",
         "crates/simbiguity-colour/src/spectrum.rs::Spectrum",
         "crates/simbiguity-colour/src/spectrum.rs::Spectrum::at",
         "crates/simbiguity-colour/src/spectrum.rs::Spectrum::wavelength"
@@ -1698,6 +2974,7 @@
     "crates/simbiguity-colour/src/spectrum.rs::STEP_NM": {
       "filePath": "crates/simbiguity-colour/src/spectrum.rs",
       "importedBy": [
+        "crates/simbiguity-colour/src/photometry.rs::photopic_sensitivity",
         "crates/simbiguity-colour/src/spectrum.rs::Spectrum",
         "crates/simbiguity-colour/src/spectrum.rs::Spectrum::at",
         "crates/simbiguity-colour/src/spectrum.rs::Spectrum::wavelength"
@@ -1717,7 +2994,19 @@
         "crates/simbiguity-colour/src/cie.rs::white_point",
         "crates/simbiguity-colour/src/difference.rs::difference_under",
         "crates/simbiguity-colour/src/difference.rs::lab_under",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::fresnel_spectrum",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::from_control_points",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::k",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::n",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::new",
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex::thin_film_spectrum",
+        "crates/simbiguity-colour/src/fresnel.rs::spectrum_to_linear_srgb",
+        "crates/simbiguity-colour/src/fresnel.rs::thin_film_reflectance",
         "crates/simbiguity-colour/src/lib.rs::__file_root__",
+        "crates/simbiguity-colour/src/metals.rs::MetalOptical",
+        "crates/simbiguity-colour/src/metals.rs::MetalOptical::fresnel_spectrum",
+        "crates/simbiguity-colour/src/metals.rs::MetalOptical::thin_film_spectrum",
         "crates/simbiguity-colour/src/metamerism.rs::MetamericPair",
         "crates/simbiguity-colour/src/metamerism.rs::MetamericPair::copy",
         "crates/simbiguity-colour/src/metamerism.rs::MetamericPair::original",
@@ -1731,6 +3020,7 @@
         "crates/simbiguity-colour/src/paint.rs::Paint::reflectance",
         "crates/simbiguity-colour/src/paint.rs::Paint::scattering",
         "crates/simbiguity-colour/src/paint.rs::match_mix",
+        "crates/simbiguity-colour/src/photometry.rs::bands_of",
         "crates/simbiguity-colour/src/pigments.rs::Pigment",
         "crates/simbiguity-colour/src/pigments.rs::Pigment::reflectance",
         "crates/simbiguity-colour/src/pigments.rs::pigment",
@@ -1750,6 +3040,11 @@
         "crates/simbiguity-colour-wasm/src/json.rs::seen_hex",
         "crates/simbiguity-colour-wasm/src/scenes.rs::banded_difference",
         "crates/simbiguity-colour-wasm/src/scenes.rs::mixing",
+        "crates/simbiguity-plants/src/leaf_optics.rs::LeafOptics",
+        "crates/simbiguity-plants/src/leaf_optics.rs::LeafOptics::reflectance",
+        "crates/simbiguity-plants/src/leaf_optics.rs::LeafOptics::transmittance",
+        "crates/simbiguity-plants/src/leaf_optics.rs::model_leaf_optics",
+        "crates/simbiguity-plants-wasm/src/hud.rs::build_spectrum_chart",
         "crates/simbiguity-render/src/spectral.rs::Scene",
         "crates/simbiguity-render/src/spectral.rs::Scene::set_light_spectrum",
         "crates/simbiguity-render/src/spectral.rs::Scene::set_surface_reflectance",
@@ -1950,6 +3245,21 @@
       "inherentMethod": true,
       "name": "Spectrum::wavelength"
     },
+    "crates/simbiguity-colour/src/spectrum.rs::__file_root__": {
+      "filePath": "crates/simbiguity-colour/src/spectrum.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-colour/src/fresnel.rs::ComplexIndex",
+        "crates/simbiguity-colour/src/fresnel.rs::conductor_fresnel",
+        "crates/simbiguity-colour/src/fresnel.rs::conductor_fresnel_sp",
+        "crates/simbiguity-colour/src/fresnel.rs::dielectric_fresnel",
+        "crates/simbiguity-colour/src/fresnel.rs::dielectric_fresnel_sp",
+        "crates/simbiguity-colour/src/fresnel.rs::spectrum_to_linear_srgb",
+        "crates/simbiguity-colour/src/fresnel.rs::thin_film_reflectance",
+        "crates/simbiguity-colour/src/fresnel.rs::thin_film_reflectance_nm"
+      ],
+      "name": "__file_root__"
+    },
     "crates/simbiguity-colour/src/spectrum.rs::planck_spectrum": {
       "filePath": "crates/simbiguity-colour/src/spectrum.rs",
       "importedBy": [
@@ -1972,7 +3282,8 @@
       "filePath": "crates/simbiguity-colour/src/tables.rs",
       "importedBy": [
         "crates/simbiguity-colour/src/cie.rs::colour_matching",
-        "crates/simbiguity-colour/src/cie.rs::light_xyz"
+        "crates/simbiguity-colour/src/cie.rs::light_xyz",
+        "crates/simbiguity-colour/src/photometry.rs::photopic_sensitivity"
       ],
       "imports": [
         "crates/simbiguity-colour/src/spectrum.rs::SAMPLES"
@@ -1997,10 +3308,14 @@
         "crates/simbiguity-colour/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-circuits/src/filament_light.rs",
+        "crates/simbiguity-circuits/src/filament_light.rs",
         "crates/simbiguity-colour/src/lib.rs",
         "crates/simbiguity-colour/src/lib.rs",
         "crates/simbiguity-colour/src/lib.rs",
         "crates/simbiguity-colour/src/lib.rs",
+        "crates/simbiguity-colour/src/photometry.rs",
+        "crates/simbiguity-colour/src/photometry.rs",
         "crates/simbiguity-colour-wasm/src/scenes.rs",
         "crates/simbiguity-render/src/spectral.rs"
       ],
@@ -2023,8 +3338,11 @@
       ],
       "importedBy": [
         "crates/simbiguity-chemistry-wasm/src/flame_picture.rs",
+        "crates/simbiguity-circuits/src/filament_light.rs",
+        "crates/simbiguity-circuits/src/filament_light.rs",
         "crates/simbiguity-colour/src/lib.rs",
         "crates/simbiguity-colour/src/lib.rs",
+        "crates/simbiguity-colour/src/photometry.rs",
         "crates/simbiguity-colour-wasm/src/scenes.rs",
         "crates/simbiguity-render/src/lib.rs",
         "crates/simbiguity-render/src/vision.rs",
@@ -2046,6 +3364,7 @@
         "crates/simbiguity-colour/src/difference.rs",
         "crates/simbiguity-colour/src/difference.rs",
         "crates/simbiguity-colour/src/difference.rs",
+        "crates/simbiguity-colour/src/fresnel.rs",
         "crates/simbiguity-colour/src/lib.rs",
         "crates/simbiguity-colour/src/lib.rs",
         "crates/simbiguity-colour/src/lib.rs",
@@ -2059,7 +3378,9 @@
         "crates/simbiguity-colour-wasm/src/json.rs",
         "crates/simbiguity-colour-wasm/src/json.rs",
         "crates/simbiguity-colour-wasm/src/scenes.rs",
-        "crates/simbiguity-colour-wasm/src/scenes.rs"
+        "crates/simbiguity-colour-wasm/src/scenes.rs",
+        "crates/simbiguity-plants/src/leaf_optics.rs",
+        "crates/simbiguity-plants/src/leaf_optics.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs",
@@ -2117,6 +3438,7 @@
         "crates/simbiguity-colour/src/difference.rs",
         "crates/simbiguity-colour/src/lib.rs",
         "crates/simbiguity-colour/src/lib.rs",
+        "crates/simbiguity-colour/src/metals.rs",
         "crates/simbiguity-colour/src/metamerism.rs",
         "crates/simbiguity-colour/src/paint.rs",
         "crates/simbiguity-colour/src/paint.rs",
@@ -2130,6 +3452,42 @@
       ],
       "imports": []
     },
+    "crates/simbiguity-colour/src/fresnel.rs": {
+      "declaredBy": [
+        "crates/simbiguity-colour/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-colour/src/lib.rs",
+        "crates/simbiguity-colour/src/lib.rs",
+        "crates/simbiguity-colour/src/lib.rs",
+        "crates/simbiguity-colour/src/lib.rs",
+        "crates/simbiguity-colour/src/lib.rs",
+        "crates/simbiguity-colour/src/lib.rs",
+        "crates/simbiguity-colour/src/lib.rs",
+        "crates/simbiguity-colour/src/lib.rs",
+        "crates/simbiguity-colour/src/lib.rs",
+        "crates/simbiguity-colour/src/metals.rs",
+        "crates/simbiguity-colour/src/metals.rs",
+        "crates/simbiguity-colour/src/metals.rs",
+        "crates/simbiguity-colour/src/metals.rs",
+        "crates/simbiguity-colour/src/spectrum.rs",
+        "crates/simbiguity-colour/src/spectrum.rs",
+        "crates/simbiguity-colour/src/spectrum.rs",
+        "crates/simbiguity-colour/src/spectrum.rs",
+        "crates/simbiguity-colour/src/spectrum.rs",
+        "crates/simbiguity-colour/src/spectrum.rs",
+        "crates/simbiguity-colour/src/spectrum.rs",
+        "crates/simbiguity-colour/src/spectrum.rs",
+        "crates/simbiguity-render/src/brdf_fresnel.rs",
+        "crates/simbiguity-render/src/brdf_fresnel.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-colour/src/cie.rs",
+        "crates/simbiguity-colour/src/spectrum.rs",
+        "crates/simbiguity-colour/src/spectrum.rs"
+      ]
+    },
     "crates/simbiguity-colour/src/lib.rs": {
       "declaresModules": [
         "crates/simbiguity-colour/src/bands.rs",
@@ -2137,8 +3495,11 @@
         "crates/simbiguity-colour/src/cie.rs",
         "crates/simbiguity-colour/src/difference.rs",
         "crates/simbiguity-colour/src/error.rs",
+        "crates/simbiguity-colour/src/fresnel.rs",
+        "crates/simbiguity-colour/src/metals.rs",
         "crates/simbiguity-colour/src/metamerism.rs",
         "crates/simbiguity-colour/src/paint.rs",
+        "crates/simbiguity-colour/src/photometry.rs",
         "crates/simbiguity-colour/src/pigment_data.rs",
         "crates/simbiguity-colour/src/pigments.rs",
         "crates/simbiguity-colour/src/spectrum.rs",
@@ -2153,8 +3514,11 @@
         "crates/simbiguity-colour/src/cie.rs",
         "crates/simbiguity-colour/src/difference.rs",
         "crates/simbiguity-colour/src/error.rs",
+        "crates/simbiguity-colour/src/fresnel.rs",
+        "crates/simbiguity-colour/src/metals.rs",
         "crates/simbiguity-colour/src/metamerism.rs",
         "crates/simbiguity-colour/src/paint.rs",
+        "crates/simbiguity-colour/src/photometry.rs",
         "crates/simbiguity-colour/src/pigment_data.rs",
         "crates/simbiguity-colour/src/pigments.rs",
         "crates/simbiguity-colour/src/spectrum.rs",
@@ -2174,15 +3538,40 @@
         "crates/simbiguity-colour/src/difference.rs",
         "crates/simbiguity-colour/src/difference.rs",
         "crates/simbiguity-colour/src/error.rs",
+        "crates/simbiguity-colour/src/metals.rs",
+        "crates/simbiguity-colour/src/metals.rs",
+        "crates/simbiguity-colour/src/metals.rs",
+        "crates/simbiguity-colour/src/metals.rs",
+        "crates/simbiguity-colour/src/metals.rs",
+        "crates/simbiguity-colour/src/metals.rs",
+        "crates/simbiguity-colour/src/metals.rs",
         "crates/simbiguity-colour/src/metamerism.rs",
         "crates/simbiguity-colour/src/metamerism.rs",
         "crates/simbiguity-colour/src/paint.rs",
         "crates/simbiguity-colour/src/paint.rs",
         "crates/simbiguity-colour/src/paint.rs",
         "crates/simbiguity-colour/src/paint.rs",
+        "crates/simbiguity-colour/src/photometry.rs",
+        "crates/simbiguity-colour/src/photometry.rs",
+        "crates/simbiguity-colour/src/photometry.rs",
+        "crates/simbiguity-colour/src/photometry.rs",
+        "crates/simbiguity-colour/src/photometry.rs",
+        "crates/simbiguity-colour/src/photometry.rs",
+        "crates/simbiguity-colour/src/pigment_data.rs",
+        "crates/simbiguity-colour/src/pigment_data.rs",
+        "crates/simbiguity-colour/src/pigment_data.rs",
+        "crates/simbiguity-colour/src/pigment_data.rs",
         "crates/simbiguity-colour/src/pigments.rs",
         "crates/simbiguity-colour/src/pigments.rs",
         "crates/simbiguity-colour/src/pigments.rs",
+        "crates/simbiguity-colour/src/fresnel.rs",
+        "crates/simbiguity-colour/src/fresnel.rs",
+        "crates/simbiguity-colour/src/fresnel.rs",
+        "crates/simbiguity-colour/src/fresnel.rs",
+        "crates/simbiguity-colour/src/fresnel.rs",
+        "crates/simbiguity-colour/src/fresnel.rs",
+        "crates/simbiguity-colour/src/fresnel.rs",
+        "crates/simbiguity-colour/src/fresnel.rs",
         "crates/simbiguity-colour/src/spectrum.rs"
       ],
       "namedMethods": [
@@ -2190,6 +3579,48 @@
         "panic",
         "unreachable",
         "unwrap_used"
+      ]
+    },
+    "crates/simbiguity-colour/src/metals.rs": {
+      "declaredBy": [
+        "crates/simbiguity-colour/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-colour/src/lib.rs",
+        "crates/simbiguity-colour/src/lib.rs",
+        "crates/simbiguity-colour/src/lib.rs",
+        "crates/simbiguity-colour/src/lib.rs",
+        "crates/simbiguity-colour/src/lib.rs",
+        "crates/simbiguity-colour/src/lib.rs",
+        "crates/simbiguity-colour/src/lib.rs",
+        "crates/simbiguity-colour/src/lib.rs",
+        "crates/simbiguity-materials/src/derived.rs",
+        "crates/simbiguity-render/src/brdf_fresnel.rs",
+        "crates/simbiguity-render/src/brdf_fresnel.rs",
+        "crates/simbiguity-render/src/brdf_fresnel.rs",
+        "crates/simbiguity-render/src/brdf_fresnel.rs",
+        "crates/simbiguity-render/src/brdf_fresnel.rs",
+        "crates/simbiguity-render/src/brdf_fresnel.rs",
+        "crates/simbiguity-render/src/brdf_fresnel.rs",
+        "crates/simbiguity-render/src/brdf_fresnel.rs",
+        "crates/simbiguity-render/src/brdf_fresnel.rs",
+        "crates/simbiguity-render-wasm/src/metal_scenes.rs",
+        "crates/simbiguity-render-wasm/src/metal_scenes.rs",
+        "crates/simbiguity-render-wasm/src/metal_scenes.rs",
+        "crates/simbiguity-render-wasm/src/metal_scenes.rs",
+        "crates/simbiguity-render-wasm/src/metal_scenes.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-colour/src/error.rs",
+        "crates/simbiguity-colour/src/fresnel.rs",
+        "crates/simbiguity-colour/src/fresnel.rs",
+        "crates/simbiguity-colour/src/fresnel.rs",
+        "crates/simbiguity-colour/src/fresnel.rs",
+        "crates/simbiguity-colour/src/spectrum.rs",
+        "crates/simbiguity-colour/src/spectrum.rs"
+      ],
+      "namedMethods": [
+        "approx_constant"
       ]
     },
     "crates/simbiguity-colour/src/metamerism.rs": {
@@ -2242,15 +3673,56 @@
         "crates/simbiguity-colour/src/pigments.rs"
       ]
     },
+    "crates/simbiguity-colour/src/photometry.rs": {
+      "declaredBy": [
+        "crates/simbiguity-colour/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-circuits/src/filament_light.rs",
+        "crates/simbiguity-circuits/src/filament_light.rs",
+        "crates/simbiguity-circuits/src/filament_light.rs",
+        "crates/simbiguity-colour/src/lib.rs",
+        "crates/simbiguity-colour/src/lib.rs",
+        "crates/simbiguity-colour/src/lib.rs",
+        "crates/simbiguity-colour/src/lib.rs",
+        "crates/simbiguity-colour/src/lib.rs",
+        "crates/simbiguity-colour/src/lib.rs",
+        "crates/simbiguity-colour/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-colour/src/bands.rs",
+        "crates/simbiguity-colour/src/bands.rs",
+        "crates/simbiguity-colour/src/blackbody.rs",
+        "crates/simbiguity-colour/src/spectrum.rs",
+        "crates/simbiguity-colour/src/spectrum.rs",
+        "crates/simbiguity-colour/src/spectrum.rs",
+        "crates/simbiguity-colour/src/spectrum.rs",
+        "crates/simbiguity-colour/src/tables.rs",
+        "crates/simbiguity-colour/src/tables.rs",
+        "crates/simbiguity-colour/src/tables.rs",
+        "crates/simbiguity-colour/src/tables.rs"
+      ]
+    },
     "crates/simbiguity-colour/src/pigment_data.rs": {
       "declaredBy": [
         "crates/simbiguity-colour/src/lib.rs"
       ],
       "importedBy": [
         "crates/simbiguity-colour/src/lib.rs",
-        "crates/simbiguity-colour/src/pigments.rs"
+        "crates/simbiguity-colour/src/lib.rs",
+        "crates/simbiguity-colour/src/lib.rs",
+        "crates/simbiguity-colour/src/lib.rs",
+        "crates/simbiguity-colour/src/lib.rs",
+        "crates/simbiguity-colour/src/pigments.rs",
+        "crates/simbiguity-plants/src/leaf_optics.rs",
+        "crates/simbiguity-plants/src/leaf_optics.rs",
+        "crates/simbiguity-plants/src/leaf_optics.rs",
+        "crates/simbiguity-plants/src/leaf_optics.rs"
       ],
       "imports": [
+        "crates/simbiguity-colour/src/spectrum.rs",
+        "crates/simbiguity-colour/src/spectrum.rs",
         "crates/simbiguity-colour/src/spectrum.rs"
       ],
       "namedMethods": [
@@ -2297,16 +3769,30 @@
         "crates/simbiguity-colour/src/cie.rs",
         "crates/simbiguity-colour/src/cie.rs",
         "crates/simbiguity-colour/src/difference.rs",
+        "crates/simbiguity-colour/src/fresnel.rs",
+        "crates/simbiguity-colour/src/fresnel.rs",
         "crates/simbiguity-colour/src/lib.rs",
         "crates/simbiguity-colour/src/lib.rs",
+        "crates/simbiguity-colour/src/metals.rs",
+        "crates/simbiguity-colour/src/metals.rs",
         "crates/simbiguity-colour/src/metamerism.rs",
         "crates/simbiguity-colour/src/paint.rs",
         "crates/simbiguity-colour/src/paint.rs",
+        "crates/simbiguity-colour/src/photometry.rs",
+        "crates/simbiguity-colour/src/photometry.rs",
+        "crates/simbiguity-colour/src/photometry.rs",
+        "crates/simbiguity-colour/src/photometry.rs",
+        "crates/simbiguity-colour/src/pigment_data.rs",
+        "crates/simbiguity-colour/src/pigment_data.rs",
         "crates/simbiguity-colour/src/pigment_data.rs",
         "crates/simbiguity-colour/src/pigments.rs",
         "crates/simbiguity-colour/src/tables.rs",
         "crates/simbiguity-colour-wasm/src/json.rs",
         "crates/simbiguity-colour-wasm/src/scenes.rs",
+        "crates/simbiguity-plants/src/leaf_optics.rs",
+        "crates/simbiguity-plants/src/leaf_optics.rs",
+        "crates/simbiguity-plants-wasm/src/hud.rs",
+        "crates/simbiguity-plants-wasm/src/hud.rs",
         "crates/simbiguity-render/src/spectral.rs",
         "crates/simbiguity-render/src/spectral.rs"
       ],
@@ -2315,6 +3801,14 @@
         "crates/simbiguity-colour/src/error.rs",
         "crates/simbiguity-colour/src/error.rs",
         "crates/simbiguity-colour/src/tables.rs",
+        "crates/simbiguity-colour/src/fresnel.rs",
+        "crates/simbiguity-colour/src/fresnel.rs",
+        "crates/simbiguity-colour/src/fresnel.rs",
+        "crates/simbiguity-colour/src/fresnel.rs",
+        "crates/simbiguity-colour/src/fresnel.rs",
+        "crates/simbiguity-colour/src/fresnel.rs",
+        "crates/simbiguity-colour/src/fresnel.rs",
+        "crates/simbiguity-colour/src/fresnel.rs",
         "crates/simbiguity-colour/src/tables.rs"
       ]
     },
@@ -2327,6 +3821,10 @@
         "crates/simbiguity-colour/src/cie.rs",
         "crates/simbiguity-colour/src/cie.rs",
         "crates/simbiguity-colour/src/lib.rs",
+        "crates/simbiguity-colour/src/photometry.rs",
+        "crates/simbiguity-colour/src/photometry.rs",
+        "crates/simbiguity-colour/src/photometry.rs",
+        "crates/simbiguity-colour/src/photometry.rs",
         "crates/simbiguity-colour/src/spectrum.rs",
         "crates/simbiguity-colour/src/spectrum.rs"
       ],

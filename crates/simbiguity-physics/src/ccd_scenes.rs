@@ -306,6 +306,7 @@ pub fn pulled_sheet(accel: f64, seconds: f64) -> Result<f64, PhysicsError> {
         Vec3::new(0.0, 0.0002, 0.0),
     )?;
     sheet.friction = MU;
+    sheet.friction_kinetic = MU * simbiguity_materials::DEFAULT_KINETIC_RATIO;
     w.bodies.push(sheet);
     let mut key = RigidBody::new(
         KEY_MASS,
@@ -313,6 +314,7 @@ pub fn pulled_sheet(accel: f64, seconds: f64) -> Result<f64, PhysicsError> {
         Vec3::new(0.0, 0.0004 + KEY_HALF_THICK, 0.0),
     )?;
     key.friction = MU;
+    key.friction_kinetic = MU * simbiguity_materials::DEFAULT_KINETIC_RATIO;
     key.ccd = true;
     w.bodies.push(key);
     // Let the key settle onto the sheet first.

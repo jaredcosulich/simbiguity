@@ -1,0 +1,68 @@
+#version 300 es
+// Instanced wind-bent grass vertex shader (Program::Grass, paired with pbr.frag).
+// Rust computes the per-tile damped-oscillator bend state (crates/simbiguity-plants/src/grass.rs)
+// and uploads it as an RGBA8 texture (`u_grassBendMap`: R = bend_x, G = bend_z,
+// B = gust_intensity). This shader only bends each blade by its tile's value,
+// keeping all simulation logic in Rust.
+layout(location = 0) in vec3 a_position;
+layout(location = 1) in vec3 a_normal;
+layout(location = 3) in vec2 a_uv;
+layout(location = 4) in vec4 a_tangent;
+
+// Per-instance attributes (divisor = 1, 12 floats / 48 bytes per instance):
+layout(location = 5) in vec4 a_instPosScale; // xyz = blade root (rel origin), w = height scale
+layout(location = 6) in vec4 a_instRot;      // xyzw = yaw quaternion (qx, qy, qz, qw)
+layout(location = 7) in vec4 a_instTint;     // rgba = per-blade linear colour tint
+
+uniform mat4 u_viewProj;
+uniform vec4 u_grassBounds; // xy = grid min xz (rel origin), zw = inv_span_x, inv_span_z
+uniform vec4 u_grassParams; // x = max_bend, yzw = reserved
+uniform sampler2D u_grassBendMap;
+
+out vec3 v_world;
+out vec3 v_normal;
+out vec2 v_uv;
+out vec4 v_tangent;
+out vec4 v_tint;
+
+vec3 qrot(vec4 q, vec3 v) {
+  vec3 t = 2.0 * cross(q.xyz, v);
+  return v + q.w * t + cross(q.xyz, t);
+}
+
+void main() {
+  vec4 q = normalize(a_instRot);
+  float h = a_instPosScale.w;
+  // Normalized height along blade: 0 at root, 1 at tip.
+  float t = clamp(a_position.y, 0.0, 1.0);
+
+  // Sample per-tile bend state uploaded by Rust (128 encodes exact zero bend).
+  vec2 gridUv = clamp((a_instPosScale.xz - u_grassBounds.xy) * u_grassBounds.zw, 0.0, 1.0);
+  vec4 bendTex = texture(u_grassBendMap, gridUv);
+  vec2 bend = ((bendTex.rg * 255.0 - 128.0) / 127.0) * u_grassParams.x;
+  float gust = bendTex.b;
+
+  // Quadratic cantilever bend profile: root stays anchored, tip leans
+  // smoothly in the bend direction while conserving approximate arc length.
+  float bendMag = length(bend);
+  float droop = min(0.55, 0.42 * bendMag * bendMag);
+  vec3 local = qrot(q, a_position * h);
+  vec3 disp = vec3(bend.x * t * t * h, -droop * t * t * h, bend.y * t * t * h);
+  vec3 world = a_instPosScale.xyz + local + disp;
+
+  // Blend blade normal upward and tilt with wind bend so the meadow reads as
+  // bright sunlit grass while travelling gust crests shimmer clearly.
+  vec3 n0 = normalize(qrot(q, a_normal));
+  vec3 bendTilt = vec3(-bend.x, 0.0, -bend.y) * (0.65 * t);
+  vec3 n = normalize(mix(n0, vec3(0.0, 1.0, 0.0), 0.58) + bendTilt);
+
+  float ao = mix(0.68, 1.14, t);
+  float waveHighlight = 1.0 + 0.45 * gust * t;
+
+  v_world = world;
+  v_normal = n;
+  v_tangent = vec4(normalize(qrot(q, a_tangent.xyz)), a_tangent.w);
+  v_uv = a_uv;
+  v_tint = vec4(a_instTint.rgb * ao * waveHighlight, a_instTint.a);
+  gl_Position = u_viewProj * vec4(world, 1.0);
+}

@@ -15,58 +15,79 @@
 use crate::{cite, in_range, Cited, Material, MaterialError, Phase};
 use simbiguity_math::float::sqrt;
 
-/// A measured static friction coefficient for one pair of materials, dry.
+/// A measured dry friction pair: static coefficient `mu` and kinetic
+/// (sliding) coefficient `mu_kinetic`, each with its source.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct FrictionPair {
     /// One material's id.
     pub a: &'static str,
     /// The other material's id (order does not matter).
     pub b: &'static str,
-    /// Static coefficient μ, with its source.
+    /// Static coefficient μs, with its source.
     pub mu: Cited<f64>,
+    /// Kinetic (sliding) coefficient μk, with its source.
+    pub mu_kinetic: Cited<f64>,
 }
 
-/// Measured dry static friction pairs. They override the combining rule.
+/// Fallback ratio μk / μs used when a source gives only static friction.
+pub const DEFAULT_KINETIC_RATIO: f64 = 0.75;
+
+/// Measured dry friction pairs (static and kinetic). They override the
+/// combining rule.
 pub const MEASURED_PAIRS: &[FrictionPair] = &[
     FrictionPair {
         a: "steel",
         b: "steel",
         mu: cite(0.74, "serway"),
+        mu_kinetic: cite(0.57, "serway"),
     },
     FrictionPair {
         a: "copper",
         b: "steel",
         mu: cite(0.53, "serway"),
+        mu_kinetic: cite(0.36, "serway"),
     },
     FrictionPair {
         a: "glass",
         b: "glass",
         mu: cite(0.94, "serway"),
+        mu_kinetic: cite(0.40, "serway"),
     },
     FrictionPair {
         a: "rubber",
         b: "concrete",
         mu: cite(1.0, "serway"),
+        mu_kinetic: cite(0.80, "serway"),
     },
     FrictionPair {
         a: "oak",
         b: "oak",
         mu: cite(0.62, "et-friction"),
+        mu_kinetic: cite(0.48, "et-friction"),
     },
     FrictionPair {
         a: "leather",
         b: "oak",
         mu: cite(0.61, "et-friction"),
+        mu_kinetic: cite(0.52, "et-friction"),
     },
     FrictionPair {
         a: "brass",
         b: "steel",
         mu: cite(0.51, "et-friction"),
+        mu_kinetic: cite(0.44, "et-friction"),
     },
     FrictionPair {
         a: "cast-iron",
         b: "cast-iron",
         mu: cite(1.1, "et-friction"),
+        mu_kinetic: cite(0.15, "et-friction"),
+    },
+    FrictionPair {
+        a: "cast-iron",
+        b: "paper",
+        mu: cite(0.30, crate::ESTIMATE),
+        mu_kinetic: cite(0.225, crate::ESTIMATE),
     },
 ];
 
@@ -76,6 +97,12 @@ pub fn measured_pair(a: &str, b: &str) -> Option<&'static FrictionPair> {
     MEASURED_PAIRS
         .iter()
         .find(|p| (p.a == a && p.b == b) || (p.a == b && p.b == a))
+}
+
+/// The measured kinetic friction coefficient for materials `a` and `b`, in
+/// either order, if [`MEASURED_PAIRS`] has an entry for the pair.
+pub fn measured_pair_kinetic(a: &str, b: &str) -> Option<Cited<f64>> {
+    measured_pair(a, b).map(|p| p.mu_kinetic)
 }
 
 /// The static friction coefficient between two dry materials: the measured
@@ -90,6 +117,27 @@ pub fn friction_between(a: &Material, b: &Material) -> Option<f64> {
     Some(sqrt(mu_a * mu_b))
 }
 
+/// The kinetic (sliding) friction coefficient between two dry materials:
+/// the measured value if [`MEASURED_PAIRS`] has one, else the geometric
+/// mean of their representative kinetic values (falling back to
+/// [`DEFAULT_KINETIC_RATIO`] times static if a material omits kinetic).
+/// `None` if either is a fluid.
+pub fn kinetic_friction_between(a: &Material, b: &Material) -> Option<f64> {
+    if let Some(mu_k) = measured_pair_kinetic(a.id, b.id) {
+        return Some(mu_k.value);
+    }
+    let kinetic = |m: &Material| {
+        m.mechanics.friction_kinetic.map(|k| k.value).or_else(|| {
+            m.mechanics
+                .friction
+                .map(|s| s.value * DEFAULT_KINETIC_RATIO)
+        })
+    };
+    let mu_a = kinetic(a)?;
+    let mu_b = kinetic(b)?;
+    Some(sqrt(mu_a * mu_b))
+}
+
 /// How a solid surface has been finished.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Finish {
@@ -99,6 +147,10 @@ pub enum Finish {
     Polished,
     /// Scuffed by years of use: duller and a little grippier.
     Worn,
+    /// Coated with clear varnish or lacquer: adds a glossy dielectric
+    /// clearcoat (IOR 1.5, `F₀ = 0.04`) over the base surface while keeping
+    /// the underlying base roughness intact.
+    Varnished,
 }
 
 /// Polishing keeps this fraction of the roughness.
@@ -109,6 +161,12 @@ pub const POLISHED_FRICTION: f64 = 0.85;
 pub const WORN_ROUGHNESS: f64 = 0.3;
 /// Wear multiplies the friction coefficient by this.
 pub const WORN_FRICTION: f64 = 1.1;
+/// Clearcoat strength applied by [`Finish::Varnished`].
+pub const VARNISHED_CLEARCOAT: f64 = 0.95;
+/// Clearcoat perceptual roughness applied by [`Finish::Varnished`].
+pub const VARNISHED_CLEARCOAT_ROUGHNESS: f64 = 0.08;
+/// Varnishing keeps this fraction of the friction coefficient.
+pub const VARNISHED_FRICTION: f64 = 0.85;
 /// Fully wet, a non-metal keeps this fraction of its albedo: water fills the
 /// pores and traps light by total internal reflection (Lekner & Dorf,
 /// "Why some things are darker when wet", Applied Optics 27, 1988).
@@ -130,6 +188,18 @@ pub struct Surface {
     pub roughness: f64,
     /// Representative static friction coefficient, if the material has one.
     pub friction: Option<f64>,
+    /// Clearcoat top-layer strength `0..=1` (`0` = none).
+    pub clearcoat: f64,
+    /// Clearcoat perceptual roughness `0..=1`.
+    pub clearcoat_roughness: f64,
+    /// Linear RGB microfibre sheen tint (`0..=1` per channel).
+    pub sheen_color: [f64; 3],
+    /// Sheen perceptual roughness `0..=1`.
+    pub sheen_roughness: f64,
+    /// Specular anisotropy strength `-1..=1` (`0` = isotropic).
+    pub anisotropy: f64,
+    /// Anisotropy direction from the mesh tangent, radians.
+    pub anisotropy_rotation: f64,
 }
 
 impl Material {
@@ -140,10 +210,28 @@ impl Material {
     pub fn surface(&self, finish: Finish, wetness: f64) -> Result<Surface, MaterialError> {
         let look = self.look.ok_or(MaterialError::NoData("look"))?;
         let w = in_range(wetness, 0.0, 1.0, "wetness")?;
+        let (clearcoat, clearcoat_roughness) = look
+            .layers
+            .and_then(|l| l.clearcoat)
+            .map_or((0.0, 0.0), |c| (c.strength.value, c.roughness.value));
+        let (sheen_color, sheen_roughness) = look
+            .layers
+            .and_then(|l| l.sheen)
+            .map_or(([0.0; 3], 0.0), |s| (s.color.value, s.roughness.value));
+        let (anisotropy, anisotropy_rotation) = look
+            .layers
+            .and_then(|l| l.anisotropy)
+            .map_or((0.0, 0.0), |a| (a.strength.value, a.direction.value));
         let dry = Surface {
             albedo: look.albedo.value,
             roughness: look.roughness.value,
             friction: self.mechanics.friction.map(|f| f.value),
+            clearcoat,
+            clearcoat_roughness,
+            sheen_color,
+            sheen_roughness,
+            anisotropy,
+            anisotropy_rotation,
         };
         if self.phase != Phase::Solid {
             return Ok(dry);
@@ -153,20 +241,34 @@ impl Material {
 }
 
 /// `s` with `finish` applied: polishing smooths and slickens, wear dulls
-/// and roughens the grip. Colour is unchanged.
+/// and roughens the grip, and varnishing lays a glossy dielectric clearcoat
+/// over the base surface without erasing its underlying roughness. Colour is
+/// unchanged.
 pub fn apply_finish(s: Surface, finish: Finish) -> Surface {
-    let (roughness, friction_scale) = match finish {
-        Finish::Raw => (s.roughness, 1.0),
-        Finish::Polished => (s.roughness * POLISHED_ROUGHNESS, POLISHED_FRICTION),
-        Finish::Worn => (
-            s.roughness + (1.0 - s.roughness) * WORN_ROUGHNESS,
-            WORN_FRICTION,
-        ),
-    };
-    Surface {
-        albedo: s.albedo,
-        roughness,
-        friction: s.friction.map(|f| f * friction_scale),
+    match finish {
+        Finish::Raw => s,
+        Finish::Polished => Surface {
+            roughness: s.roughness * POLISHED_ROUGHNESS,
+            friction: s.friction.map(|f| f * POLISHED_FRICTION),
+            ..s
+        },
+        Finish::Worn => Surface {
+            roughness: s.roughness + (1.0 - s.roughness) * WORN_ROUGHNESS,
+            friction: s.friction.map(|f| f * WORN_FRICTION),
+            clearcoat: s.clearcoat * 0.5,
+            clearcoat_roughness: if s.clearcoat > 0.0 {
+                s.clearcoat_roughness + (1.0 - s.clearcoat_roughness) * WORN_ROUGHNESS
+            } else {
+                s.clearcoat_roughness
+            },
+            ..s
+        },
+        Finish::Varnished => Surface {
+            friction: s.friction.map(|f| f * VARNISHED_FRICTION),
+            clearcoat: s.clearcoat.max(VARNISHED_CLEARCOAT),
+            clearcoat_roughness: VARNISHED_CLEARCOAT_ROUGHNESS,
+            ..s
+        },
     }
 }
 
@@ -180,6 +282,7 @@ pub fn apply_wetness(s: Surface, w: f64, metal: bool) -> Surface {
         albedo: s.albedo.map(|c| c * darken),
         roughness: s.roughness * keep(WET_ROUGHNESS),
         friction: s.friction.map(|f| f * keep(WET_FRICTION)),
+        ..s
     }
 }
 
@@ -234,13 +337,45 @@ mod tests {
     }
 
     /// Every measured pair names two real catalog materials and cites a
-    /// real source, so a typo in an id cannot silently disable a pair.
+    /// real source for both static and kinetic coefficients, so a typo in
+    /// an id cannot silently disable a pair.
     #[test]
     fn measured_pairs_name_real_materials_and_sources() {
         for p in MEASURED_PAIRS {
             assert!(find(p.a).is_ok() && find(p.b).is_ok(), "{} / {}", p.a, p.b);
             assert!(crate::source(p.mu.source).is_some(), "{}", p.mu.source);
+            assert!(
+                crate::source(p.mu_kinetic.source).is_some(),
+                "{}",
+                p.mu_kinetic.source
+            );
         }
+    }
+
+    /// Measured kinetic pairs override the combining rule and are symmetric:
+    /// steel on steel is 0.57 (Serway Table 5.1), cast iron on paper is
+    /// 0.225 either way round, unmeasured oak on brick uses the geometric
+    /// mean √(0.48 × 0.45), and fluids have none.
+    #[test]
+    fn kinetic_friction_between_uses_measured_pairs_and_geometric_mean() {
+        let steel = get("steel");
+        assert_eq!(
+            measured_pair_kinetic("steel", "steel"),
+            Some(cite(0.57, "serway"))
+        );
+        assert_eq!(kinetic_friction_between(steel, steel), Some(0.57));
+        assert_eq!(
+            kinetic_friction_between(get("cast-iron"), get("paper")),
+            Some(0.225)
+        );
+        assert_eq!(
+            kinetic_friction_between(get("paper"), get("cast-iron")),
+            Some(0.225)
+        );
+        let oak_brick = kinetic_friction_between(get("oak"), get("brick")).unwrap();
+        assert!((oak_brick - sqrt(0.48 * 0.45)).abs() < 1e-12, "{oak_brick}");
+        assert_eq!(measured_pair_kinetic("oak", "brick"), None);
+        assert_eq!(kinetic_friction_between(get("water"), get("oak")), None);
     }
 
     /// Rain makes a garden path glossy and slippery from one number: for
@@ -336,6 +471,12 @@ mod tests {
             albedo: [0.4; 3],
             roughness: 0.5,
             friction: Some(1.0),
+            clearcoat: 0.0,
+            clearcoat_roughness: 0.0,
+            sheen_color: [0.0; 3],
+            sheen_roughness: 0.0,
+            anisotropy: 0.0,
+            anisotropy_rotation: 0.0,
         };
         let polished = apply_finish(s, Finish::Polished);
         assert!((polished.roughness - 0.15).abs() < 1e-12);
@@ -360,10 +501,35 @@ mod tests {
             albedo: [0.5; 3],
             roughness: 0.5,
             friction: Some(1.0),
+            clearcoat: 0.0,
+            clearcoat_roughness: 0.0,
+            sheen_color: [0.0; 3],
+            sheen_roughness: 0.0,
+            anisotropy: 0.0,
+            anisotropy_rotation: 0.0,
         };
         let half = apply_wetness(s, 0.5, false);
         assert!((half.albedo[0] - 0.5 * 0.8).abs() < 1e-12);
         assert!((half.roughness - 0.5 * 0.7).abs() < 1e-12);
         assert!((half.friction.unwrap() - 0.8).abs() < 1e-12);
+    }
+
+    /// Varnishing adds a glossy clearcoat without crushing base roughness, and
+    /// wearing a coated surface dulls and thins the clearcoat.
+    #[test]
+    fn varnished_finish_sets_clearcoat_and_preserves_base_roughness() {
+        let pine = get("pine");
+        let raw = pine.surface(Finish::Raw, 0.0).unwrap();
+        let varnished = pine.surface(Finish::Varnished, 0.0).unwrap();
+        assert_eq!(raw.clearcoat, 0.0);
+        assert_eq!(varnished.roughness, raw.roughness);
+        assert!((varnished.clearcoat - VARNISHED_CLEARCOAT).abs() < 1e-12);
+        assert!((varnished.clearcoat_roughness - VARNISHED_CLEARCOAT_ROUGHNESS).abs() < 1e-12);
+        assert!(varnished.friction.unwrap() < raw.friction.unwrap());
+
+        let oak_raw = get("oak").surface(Finish::Raw, 0.0).unwrap();
+        let oak_worn = get("oak").surface(Finish::Worn, 0.0).unwrap();
+        assert!(oak_worn.clearcoat < oak_raw.clearcoat);
+        assert!(oak_worn.clearcoat_roughness > oak_raw.clearcoat_roughness);
     }
 }

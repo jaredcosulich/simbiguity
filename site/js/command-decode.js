@@ -18,6 +18,34 @@ export const UNIFORMS = Object.freeze([
   "u_airVolume0Min", "u_airVolume0Max", "u_airVolume1Min", "u_airVolume1Max",
   "u_vision",
   "u_probeOrigin", "u_probeSpacing", "u_probeCounts", "u_gi",
+  "u_attenuation",
+  "u_coat", "u_sheen", "u_film", "u_subsurface", "u_parallax",
+  "u_cloudLayer", "u_cloudWind", "u_cloudSun", "u_cloudLight", "u_cloudSky", "u_cloudShadow",
+  "u_terrainRing", "u_terrainAtlas", "u_terrainHeight",
+  "u_atmosRayleigh", "u_atmosAerosol", "u_atmosScale", "u_atmosSun", "u_atmosSunColor", "u_atmosSkyColor",
+  "u_impostor",
+  "u_transmissionDiffuse",
+  "u_grassBounds",
+  "u_grassParams",
+  "u_snow",
+  "u_oceanCascade",
+  "u_oceanScale",
+  "u_oceanWater",
+  "u_skySh0",
+  "u_skySh1",
+  "u_skySh2",
+  "u_skySh3",
+  "u_skySh4",
+  "u_skySh5",
+  "u_skySh6",
+  "u_skyIblParams",
+  "u_lightLutParams",
+  "u_contactShadow",
+  "u_cameraDof",
+  "u_cameraMotion",
+  "u_cameraLens",
+  "u_cameraGrade",
+  "u_triplanar",
 ]);
 
 /** The texture-id word meaning "no texture in this slot" (u32::MAX). */
@@ -48,9 +76,12 @@ export const MAX_LIGHTS = 8;
 /** Floats per vertex in an UpdateMesh payload: position + normal. */
 export const VERTEX_STRIDE = 6;
 
+/** Floats per instance in DrawInstancedTransforms: pos+scale, quat, tint. */
+export const INSTANCE_TRANSFORM_STRIDE = 12;
+
 /** Payload sizes in words for fixed-size opcodes (9, 13, 21 and 24 are variable). */
 const FIXED = Object.freeze({
-  1: 4, 2: 2, 3: 1, 4: 17, 5: 5, 6: 2, 7: 1, 8: 2, 10: 1, 11: 2, 14: 3, 15: 4, 16: 1, 17: 3, 18: 1, 19: 2, 20: 2, 22: 1, 23: 1,
+  1: 4, 2: 2, 3: 1, 4: 17, 5: 5, 6: 2, 7: 1, 8: 2, 10: 1, 11: 2, 14: 3, 15: 4, 16: 1, 17: 3, 18: 1, 19: 2, 20: 2, 22: 1, 23: 1, 25: 1, 26: 1, 27: 1, 28: 1, 29: 1,
 });
 
 /** `true` when `len` is a valid payload length for a variable-size opcode. */
@@ -58,11 +89,12 @@ function variableLengthOk(op, len) {
   if (op === 9) return len >= 1 && (len - 1) % 3 === 0;
   if (op === 13) return len % LIGHT_STRIDE === 0;
   if (op === 21) return len >= 1 && (len - 1) % VERTEX_STRIDE === 0;
+  if (op === 30) return len >= 1 && (len - 1) % INSTANCE_TRANSFORM_STRIDE === 0;
   return false;
 }
 
 /** The variable-size opcodes. */
-const VARIABLE = new Set([9, 13, 21, 24]);
+const VARIABLE = new Set([9, 13, 21, 24, 30, 31, 32, 33, 34, 35]);
 
 /** Thrown for a buffer this executor cannot replay. */
 export class CommandBufferError extends Error {
@@ -92,9 +124,13 @@ export function decodeCommands(words) {
     const p = i + 1;
     if (p + len > words.length) throw new CommandBufferError(`truncated command at word ${i}`);
     const variable = VARIABLE.has(op);
-    const lengthOk = op === 24
+    const lengthOk = (op === 24 || op === 33 || op === 34)
       ? len >= 2 && words[p] * words[p + 1] * 4 === len - 2
-      : variable ? variableLengthOk(op, len) : FIXED[op] === len;
+      : (op === 31 || op === 32)
+        ? len >= 2 && words[p] * words[p + 1] === len - 2
+        : op === 35
+          ? len >= 1 && words[p] > 0 && words[p] * words[p] * words[p] === len - 1
+          : variable ? variableLengthOk(op, len) : FIXED[op] === len;
     if (!lengthOk) {
       if (FIXED[op] === undefined && !variable) throw new CommandBufferError(`unknown opcode ${op} at word ${i}`);
       throw new CommandBufferError(`bad length ${len} for opcode ${op} at word ${i}`);
@@ -137,6 +173,20 @@ export function decodeCommands(words) {
       case 24:
         out.push({ op: "probes", width: words[p], height: words[p + 1], texels: f32.subarray(p + 2, p + len) });
         break;
+      case 25:
+        if (words[p] > 2) throw new CommandBufferError(`unknown cull mode ${words[p]} at word ${i}`);
+        out.push({ op: "cull", mode: words[p] });
+        break;
+      case 26: out.push({ op: "lut", id: words[p] }); break;
+      case 27: out.push({ op: "fresnelLut", id: words[p] }); break;
+      case 28: out.push({ op: "heightMap", id: words[p] }); break;
+      case 29: out.push({ op: "cloudShadow", target: words[p] }); break;
+      case 30: out.push({ op: "instancedXform", count: words[p], transforms: f32.slice(p + 1, p + len) }); break;
+      case 31: out.push({ op: "terrain", width: words[p], height: words[p + 1], texels: words.subarray(p + 2, p + len) }); break;
+      case 32: out.push({ op: "grass", width: words[p], height: words[p + 1], texels: words.subarray(p + 2, p + len) }); break;
+      case 33: out.push({ op: "skyIbl", width: words[p], height: words[p + 1], texels: f32.subarray(p + 2, p + len) }); break;
+      case 34: out.push({ op: "lightLut", width: words[p], height: words[p + 1], texels: f32.subarray(p + 2, p + len) }); break;
+      case 35: out.push({ op: "gradingLut", size: words[p], texels: words.subarray(p + 1, p + len) }); break;
     }
     i = p + len;
   }

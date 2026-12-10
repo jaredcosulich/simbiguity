@@ -11,7 +11,10 @@
 
 use simbiguity_math::{float, Mat4, Vec3};
 use simbiguity_optics::{CameraObscura, ObscuraImage, GREEN};
-use simbiguity_render::{LightSource, Material, Mesh, MeshId, OrbitCamera, Post, Scene, TextureId};
+use simbiguity_render::{
+    catalog_material, Finish, LightSource, Look, LookFlags, Material, Mesh, MeshId, OrbitCamera,
+    Scene, TextureId,
+};
 
 use crate::obscura_garden::{picture, HALF_HEIGHT, HALF_WIDTH};
 
@@ -132,7 +135,6 @@ pub fn obscura_scene(hole: f64, screen: f64, sky: Sky, adjusted: bool) -> Scene 
     let screen = clamp_or(screen, SCREEN_MIN, SCREEN_MAX, 3.0);
     let img = optics(hole, screen, sky);
     let mut s = Scene::new();
-    s.post = Post::filmic();
     s.clear = [0.0, 0.0, 0.0, 1.0];
     s.ev100 = if adjusted {
         adjusted_ev100(img.illuminance * f64::from(SCREEN_ALBEDO) / core::f64::consts::PI)
@@ -142,9 +144,11 @@ pub fn obscura_scene(hole: f64, screen: f64, sky: Sky, adjusted: bool) -> Scene 
     s.ambient_lux = 0.0;
     let picture: TextureId = s.add_texture(picture());
     let slab = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
-    let dark = Material::pbr([0.35, 0.33, 0.3], 0.9, 0.0);
-    let floor = Material::pbr([0.3, 0.2, 0.12], 0.7, 0.0);
-    let white = Material::pbr([SCREEN_ALBEDO; 3], 0.95, 0.0);
+    let dark = catalog_material("concrete", Finish::Raw, 0.0, 0)
+        .with_tint([0.75, 0.72, 0.66])
+        .with_roughness(0.9);
+    let floor = catalog_material("walnut", Finish::Raw, 0.0, 0).with_roughness(0.7);
+    let white = Material::debug_pbr([SCREEN_ALBEDO; 3], 0.95, 0.0);
     let (w, h) = ROOM;
     let depth = SCREEN_MAX + 0.5;
     // Floor, ceiling, side walls and the front wall with the hole.
@@ -200,6 +204,7 @@ pub fn obscura_scene(hole: f64, screen: f64, sky: Sky, adjusted: bool) -> Scene 
         range: f64::INFINITY,
         color: [1.0, 1.0, 1.0],
     });
+    Look::teaching(LookFlags::ALL.without_probes().without_auto_exposure()).apply_to_scene(&mut s);
     s
 }
 

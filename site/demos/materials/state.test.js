@@ -1,7 +1,24 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { DISTANCES, hashFromState, luxAt, stateFromHash } from "./state.js";
+import {
+  DEFAULT_GLASS,
+  DEFAULT_MAX_SPP,
+  DEFAULT_METAL_FILM,
+  DISTANCES,
+  METAL_CHOICES,
+  PHOTO_SCENES,
+  glassStateFromHash,
+  hashFromState,
+  hashWithPhoto,
+  luxAt,
+  metalFilmStateFromHash,
+  metalIndex,
+  parseDemoHash,
+  photoStateFromHash,
+  scenePresetId,
+  stateFromHash,
+} from "./state.js";
 
 describe("stateFromHash", () => {
   // An empty hash is the default view: one bulb, 1 m above the spheres, no ninth-light test.
@@ -52,5 +69,225 @@ describe("DISTANCES", () => {
   // The page offers exactly the two distances the plan's scenarios compare.
   it("offers one and two metres", () => {
     assert.deepEqual([...DISTANCES], [1, 2]);
+  });
+});
+
+describe("photoStateFromHash", () => {
+  // An empty hash disables photo mode with a 50% split, no spp cap and the materials preset.
+  it("defaults to live materials view", () => {
+    assert.deepEqual(photoStateFromHash(""), {
+      photo: false,
+      split: 0.5,
+      spp: null,
+      scene: "materials",
+    });
+    assert.deepEqual([...PHOTO_SCENES], [
+      "materials",
+      "mis",
+      "sky",
+      "glass",
+      "bottle",
+      "frosted",
+      "prism",
+      "underwater",
+      "clearcoat",
+      "sheen",
+      "aniso",
+      "multiscatter",
+      "metals",
+      "temper",
+      "thinfilm",
+      "tarnish",
+      "marble",
+      "candle",
+      "backlit",
+      "milk",
+      "skybrass",
+      "arealights",
+    ]);
+    assert.equal(DEFAULT_MAX_SPP, 32);
+  });
+
+  // Explicit photo, split, spp and scene hash flags parse accurately.
+  it("reads photo split spp and scene preset", () => {
+    assert.deepEqual(photoStateFromHash("#scene=mis&photo&split=0.25&spp=8"), {
+      photo: true,
+      split: 0.25,
+      spp: 8,
+      scene: "mis",
+    });
+  });
+
+  // Out-of-range split, invalid spp and unknown scene names clamp or fall back safely.
+  it("clamps split and falls back on bad photo parameters", () => {
+    assert.deepEqual(photoStateFromHash("#photo&split=2&spp=0&scene=mars"), {
+      photo: true,
+      split: 1,
+      spp: null,
+      scene: "materials",
+    });
+    assert.equal(photoStateFromHash("#split=-1").split, 0);
+    assert.equal(photoStateFromHash("#split=abc&spp=999").split, 0.5);
+    assert.equal(photoStateFromHash("#spp=999").spp, null);
+  });
+});
+
+describe("glassStateFromHash", () => {
+  // Empty hash defaults to pure water IOR, smooth surface and subtle tint.
+  it("defaults to pure water parameters", () => {
+    assert.deepEqual(glassStateFromHash(""), { ...DEFAULT_GLASS });
+  });
+
+  // Explicit ior, rough and tint hash fields parse cleanly and clamp to slider limits.
+  it("parses and clamps glass parameters", () => {
+    assert.deepEqual(glassStateFromHash("#ior=1.52&rough=0.45&tint=0.8"), {
+      ior: 1.52,
+      roughness: 0.45,
+      tint: 0.8,
+    });
+    assert.deepEqual(glassStateFromHash("#ior=5&rough=-1&tint=2"), {
+      ior: 2.42,
+      roughness: 0,
+      tint: 1,
+    });
+    assert.deepEqual(glassStateFromHash("#ior=abc&rough=nan&tint=xyz"), { ...DEFAULT_GLASS });
+  });
+});
+
+describe("hashWithPhoto", () => {
+  // Default lighting and live materials mode produce an empty hash.
+  it("omits default lighting and photo values", () => {
+    assert.equal(hashWithPhoto({ distance: 1, lights: 1, ninth: false }, { photo: false, split: 0.5, spp: null, scene: "materials" }), "");
+  });
+
+  // Photo mode, non-default split, spp cap and scene preset round-trip cleanly.
+  it("round-trips combined lighting and photo state", () => {
+    const base = { distance: 2, lights: 1, ninth: false };
+    const photo = { photo: true, split: 0.25, spp: 16, scene: "sky" };
+    const h = hashWithPhoto(base, photo);
+    assert.equal(h, "#d=2&scene=sky&photo&split=0.25&spp=16");
+    assert.deepEqual(stateFromHash(h), base);
+    assert.deepEqual(photoStateFromHash(h), photo);
+  });
+
+  // Glass sliders serialize only when scene is glass and non-default, round-tripping cleanly.
+  it("round-trips interactive glass slider state", () => {
+    const base = { distance: 1, lights: 1, ninth: false };
+    const photo = { photo: false, split: 0.5, spp: null, scene: "glass" };
+    const glass = { ior: 1.52, roughness: 0.45, tint: 0.8 };
+    const h = hashWithPhoto(base, photo, glass);
+    assert.equal(h, "#scene=glass&ior=1.52&rough=0.45&tint=0.8");
+    assert.deepEqual(glassStateFromHash(h), glass);
+    assert.equal(hashWithPhoto(base, { ...photo, scene: "bottle" }, glass), "#scene=bottle");
+  });
+});
+
+describe("scenePresetId", () => {
+  // Preset names map to the bridge integer ids 0 through 19 and unknown names default to 0.
+  it("maps all materials glass layered metal and subsurface presets to integer ids", () => {
+    assert.equal(scenePresetId("materials"), 0);
+    assert.equal(scenePresetId("mis"), 1);
+    assert.equal(scenePresetId("sky"), 2);
+    assert.equal(scenePresetId("glass"), 3);
+    assert.equal(scenePresetId("bottle"), 4);
+    assert.equal(scenePresetId("frosted"), 5);
+    assert.equal(scenePresetId("prism"), 6);
+    assert.equal(scenePresetId("underwater"), 7);
+    assert.equal(scenePresetId("clearcoat"), 8);
+    assert.equal(scenePresetId("sheen"), 9);
+    assert.equal(scenePresetId("aniso"), 10);
+    assert.equal(scenePresetId("multiscatter"), 11);
+    assert.equal(scenePresetId("metals"), 12);
+    assert.equal(scenePresetId("temper"), 13);
+    assert.equal(scenePresetId("thinfilm"), 14);
+    assert.equal(scenePresetId("tarnish"), 15);
+    assert.equal(scenePresetId("marble"), 16);
+    assert.equal(scenePresetId("candle"), 17);
+    assert.equal(scenePresetId("backlit"), 18);
+    assert.equal(scenePresetId("milk"), 19);
+    assert.equal(scenePresetId("skybrass"), 20);
+    assert.equal(scenePresetId("arealights"), 21);
+    assert.equal(scenePresetId("unknown"), 0);
+  });
+
+  // Outdoor sky brass and area lights presets parse and round-trip through the URL hash.
+  it("round-trips skybrass and arealights scene hashes", () => {
+    const base = { distance: 1, lights: 1, ninth: false };
+    assert.equal(photoStateFromHash("#scene=skybrass").scene, "skybrass");
+    assert.equal(photoStateFromHash("#scene=arealights").scene, "arealights");
+    assert.equal(hashWithPhoto(base, { photo: false, split: 0.5, spp: null, scene: "skybrass" }), "#scene=skybrass");
+    assert.equal(hashWithPhoto(base, { photo: false, split: 0.5, spp: null, scene: "arealights" }), "#scene=arealights");
+  });
+});
+
+describe("metalFilmStateFromHash", () => {
+  // Empty hash defaults to tempered steel iron with a 48 nm oxide film.
+  it("defaults to iron with 48 nm oxide film", () => {
+    assert.deepEqual(metalFilmStateFromHash(""), { ...DEFAULT_METAL_FILM });
+    assert.deepEqual([...METAL_CHOICES], [
+      "gold",
+      "silver",
+      "copper",
+      "aluminium",
+      "iron",
+      "brass",
+      "chromium",
+    ]);
+  });
+
+  // Explicit metal id and thickness nm parse cleanly and clamp to 0 through 400 nm.
+  it("parses and clamps metal and film parameters", () => {
+    assert.deepEqual(metalFilmStateFromHash("#scene=temper&metal=gold&film=125"), {
+      metal: "gold",
+      film: 125,
+    });
+    assert.deepEqual(metalFilmStateFromHash("#metal=copper&film=999"), {
+      metal: "copper",
+      film: 400,
+    });
+    assert.deepEqual(metalFilmStateFromHash("#metal=silver&film=-20"), {
+      metal: "silver",
+      film: 0,
+    });
+    assert.deepEqual(metalFilmStateFromHash("#metal=unobtainium&film=abc"), {
+      ...DEFAULT_METAL_FILM,
+    });
+  });
+});
+
+describe("metalIndex", () => {
+  // Known catalog metal ids map to their Rust METALS index and unknown ids fall back to iron.
+  it("maps catalog metal ids to Rust indices", () => {
+    assert.equal(metalIndex("gold"), 0);
+    assert.equal(metalIndex("silver"), 1);
+    assert.equal(metalIndex("copper"), 2);
+    assert.equal(metalIndex("aluminium"), 3);
+    assert.equal(metalIndex("iron"), 4);
+    assert.equal(metalIndex("brass"), 5);
+    assert.equal(metalIndex("chromium"), 6);
+    assert.equal(metalIndex("unknown"), 4);
+  });
+});
+
+describe("parseDemoHash", () => {
+  // Combined hash parses lighting, photo, glass and metal film slices together.
+  it("parses all four materials demo state slices at once", () => {
+    const parsed = parseDemoHash("#d=2&scene=temper&metal=brass&film=34&photo&spp=8");
+    assert.deepEqual(parsed.state, { distance: 2, lights: 1, ninth: false });
+    assert.deepEqual(parsed.photoState, { photo: true, split: 0.5, spp: 8, scene: "temper" });
+    assert.deepEqual(parsed.glassState, { ...DEFAULT_GLASS });
+    assert.deepEqual(parsed.metalFilmState, { metal: "brass", film: 34 });
+  });
+
+  // Temper metal and film parameters round-trip through hashWithPhoto only on the temper preset.
+  it("round-trips temper metal and film parameters through hashWithPhoto", () => {
+    const base = { distance: 1, lights: 1, ninth: false };
+    const photo = { photo: false, split: 0.5, spp: null, scene: "temper" };
+    const metal = { metal: "copper", film: 22 };
+    const h = hashWithPhoto(base, photo, null, metal);
+    assert.equal(h, "#scene=temper&metal=copper&film=22");
+    assert.deepEqual(metalFilmStateFromHash(h), metal);
+    assert.equal(hashWithPhoto(base, { ...photo, scene: "metals" }, null, metal), "#scene=metals");
+    assert.equal(hashWithPhoto(base, photo, null, { ...DEFAULT_METAL_FILM }), "#scene=temper");
   });
 });

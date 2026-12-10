@@ -7,7 +7,7 @@ use simbiguity_physics::error::PhysicsError;
 use simbiguity_physics::joints::{Joint, JointLimit};
 use simbiguity_physics::rigid::RigidBody;
 use simbiguity_physics::World;
-use simbiguity_render::{LightSource, Material, Mesh, MeshId, Scene};
+use simbiguity_render::{LightSource, Look, Material, Mesh, MeshId, Scene};
 
 use super::{
     closer_damping, Mechanisms, CLOSER_STIFFNESS, DOOR, DOOR_HALF, DOOR_HINGE, DOOR_MASS,
@@ -101,6 +101,7 @@ pub(super) fn build_scene() -> (Scene, Meshes, usize) {
     scene.ambient_lux = 120.0;
     scene.ev100 = 7.5;
     scene.clear = [0.04, 0.045, 0.05, 1.0];
+    Look::realistic().apply_to_scene(&mut scene);
     let statics = scene.nodes.len();
     (scene, meshes, statics)
 }
@@ -119,13 +120,17 @@ impl Mechanisms {
         let cube = self.meshes.cuboid;
         let locked = self.world.joints[DOOR].is_locked();
 
+        use simbiguity_render::{catalog_material, Finish};
         // Door, with a brass handle (red when locked).
-        let oak = Material::pbr([0.42, 0.26, 0.14], 0.7, 0.0);
+        let oak = catalog_material("oak", Finish::Raw, 0.0, 1).with_roughness(0.7);
         self.scene.add_node(cube, pose(DOOR) * size(DOOR_HALF), oak);
         let handle = if locked {
-            Material::pbr([0.75, 0.12, 0.08], 0.35, 0.6)
+            catalog_material("lacquer", Finish::Raw, 0.0, 2)
+                .with_tint([0.9, 0.16, 0.10])
+                .with_roughness(0.35)
+                .with_metallic(0.6)
         } else {
-            Material::pbr([0.91, 0.78, 0.42], 0.25, 1.0)
+            catalog_material("brass", Finish::Polished, 0.0, 3).with_roughness(0.25)
         };
         for side in [1.0, -1.0] {
             let local = Vec3::new(0.32, 0.0, side * (DOOR_HALF.z + 0.03));
@@ -137,7 +142,7 @@ impl Mechanisms {
         }
 
         // Drawer box and its knob.
-        let pine = Material::pbr([0.7, 0.52, 0.32], 0.6, 0.0);
+        let pine = catalog_material("pine", Finish::Raw, 0.0, 4).with_roughness(0.6);
         self.scene
             .add_node(cube, pose(DRAWER) * size(DRAWER_HALF), pine);
         self.scene.add_node(
@@ -145,11 +150,11 @@ impl Mechanisms {
             pose(DRAWER)
                 * Mat4::translation(Vec3::new(0.0, 0.0, DRAWER_HALF.z + 0.02))
                 * Mat4::scale(Vec3::new(0.03, 0.03, 0.03)),
-            Material::pbr([0.91, 0.78, 0.42], 0.25, 1.0),
+            catalog_material("brass", Finish::Polished, 0.0, 5).with_roughness(0.25),
         );
 
         // Lever and its knob.
-        let steel = Material::pbr([0.6, 0.62, 0.65], 0.35, 1.0);
+        let steel = catalog_material("steel", Finish::Raw, 0.0, 6).with_roughness(0.35);
         self.scene
             .add_node(cube, pose(LEVER) * size(LEVER_HALF), steel);
         self.scene.add_node(
@@ -157,7 +162,9 @@ impl Mechanisms {
             pose(LEVER)
                 * Mat4::translation(Vec3::new(0.0, LEVER_HALF.y, 0.0))
                 * Mat4::scale(Vec3::new(0.06, 0.06, 0.06)),
-            Material::pbr([0.7, 0.08, 0.06], 0.4, 0.0),
+            catalog_material("lacquer", Finish::Raw, 0.0, 7)
+                .with_tint([0.85, 0.11, 0.08])
+                .with_roughness(0.4),
         );
 
         // Lamp: cord (along the body's own up axis) and a glowing shade.
@@ -166,12 +173,12 @@ impl Mechanisms {
             pose(LAMP)
                 * Mat4::translation(Vec3::new(0.0, LAMP_CORD / 2.0, 0.0))
                 * Mat4::scale(Vec3::new(0.012, LAMP_CORD, 0.012)),
-            Material::pbr([0.1, 0.1, 0.1], 0.6, 0.0),
+            catalog_material("rubber", Finish::Raw, 0.0, 8).with_roughness(0.6),
         );
         self.scene.add_node(
             self.meshes.ball,
             pose(LAMP) * Mat4::scale(Vec3::new(LAMP_RADIUS, LAMP_RADIUS, LAMP_RADIUS)),
-            Material::pbr([0.95, 0.8, 0.55], 0.5, 0.0).with_emissive(0.6),
+            Material::emissive([0.95, 0.8, 0.55], 0.5, 0.6),
         );
         self.scene.lights.push(LightSource::Point {
             position: b[LAMP].position - Vec3::new(0.0, LAMP_RADIUS + 0.02, 0.0),
@@ -194,10 +201,11 @@ fn build_room(scene: &mut Scene, meshes: &Meshes) {
             mat,
         );
     };
-    let plaster = Material::pbr([0.78, 0.76, 0.72], 0.9, 0.0);
-    let floor = Material::pbr([0.36, 0.25, 0.16], 0.65, 0.0);
-    let trim = Material::pbr([0.9, 0.9, 0.88], 0.6, 0.0);
-    let walnut = Material::pbr([0.3, 0.18, 0.1], 0.6, 0.0);
+    use simbiguity_render::{catalog_material, Finish};
+    let plaster = catalog_material("lime-plaster", Finish::Raw, 0.0, 9).with_roughness(0.9);
+    let floor = catalog_material("oak", Finish::Raw, 0.0, 10).with_roughness(0.65);
+    let trim = catalog_material("porcelain", Finish::Raw, 0.0, 11).with_roughness(0.6);
+    let walnut = catalog_material("walnut", Finish::Raw, 0.0, 12).with_roughness(0.6);
 
     block(
         scene,
@@ -286,7 +294,7 @@ fn build_room(scene: &mut Scene, meshes: &Meshes) {
     );
 
     // Lever's base plate on a post.
-    let steel = Material::pbr([0.25, 0.26, 0.28], 0.45, 1.0);
+    let steel = catalog_material("cast-iron", Finish::Raw, 0.0, 13).with_roughness(0.45);
     block(
         scene,
         Vec3::new(LEVER_PIVOT.x, LEVER_PIVOT.y / 2.0, -0.05),

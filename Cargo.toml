@@ -18,7 +18,11 @@ panic = "abort"
 strip = true
 
 # The wave engine's tests step large grids (a two-slit tank is ~10⁸ cell
-# updates); optimise just this crate in test/dev builds so they stay quick.
+# updates, and a three-cascade 256² FFT ocean transforms millions of complex
+# butterflies); optimise math and waves in dev builds so tests stay quick.
+[profile.dev.package.simbiguity-math]
+opt-level = 3
+
 [profile.dev.package.simbiguity-waves]
 opt-level = 3
 
@@ -30,4 +34,42 @@ opt-level = 3
 opt-level = 3
 
 [profile.release.package.simbiguity-fluids]
+opt-level = 3
+
+# The moisture solver steps a 2D implicit Kirchhoff-Richards grid each frame;
+# optimise it for speed in tests and release WASM, matching simbiguity-fluids.
+[profile.dev.package.simbiguity-moisture]
+opt-level = 3
+
+[profile.release.package.simbiguity-moisture]
+opt-level = 3
+
+# The flocks engine steps 5 000 birds with topological k-nearest spatial hashing
+# every frame; optimise it for speed in tests and release WASM.
+[profile.dev.package.simbiguity-flocks]
+opt-level = 3
+
+[profile.release.package.simbiguity-flocks]
+opt-level = 3
+
+# The terrain engine runs O(n) Braun-Willett stream-power and Priority-Flood
+# erosion over up to 512x512 grids for 1 000 steps; optimise it for speed in
+# tests and release WASM.
+[profile.dev.package.simbiguity-terrain]
+opt-level = 3
+
+[profile.release.package.simbiguity-terrain]
+opt-level = 3
+
+# The plants engine runs 50-year space-colonisation growth with 3D shadow-voxel
+# light grids and 81-band PROSPECT leaf optics; optimise for speed in dev & WASM.
+[profile.dev.package.simbiguity-plants]
+opt-level = 3
+
+[profile.release.package.simbiguity-plants]
+opt-level = 3
+
+# Granular XPBD tests step 5 000+ grains across hundreds of substeps;
+# optimise simbiguity-physics in dev/test builds so tests stay fast.
+[profile.dev.package.simbiguity-physics]
 opt-level = 3

@@ -127,6 +127,10 @@ pub struct World {
     pub gravity: Gravity,
     /// The floor, if there is one.
     pub ground: Option<Ground>,
+    /// Optional catalog material id for the infinite [`World::ground`] plane
+    /// (e.g. `"granite"`, `"oak"`, `"wool-carpet"`), used for Hertzian impact
+    /// stress and brittle fracture. Defaults to `"concrete"` when `None`.
+    pub ground_material: Option<&'static str>,
     /// The method used to advance particles each step.
     pub integrator: Integrator,
     /// Inputs waiting to be applied at the start of the next step.
@@ -146,6 +150,15 @@ pub struct World {
     /// Ropes and sheets, stepped by their own XPBD solver alongside the
     /// particles and rigid bodies ([`crate::cloth`]).
     pub cloths: alloc::vec::Vec<crate::cloth::Cloth>,
+    /// Volumetric deformable soft bodies solved with stable neo-Hookean XPBD
+    /// and optional von Mises plasticity ([`crate::softbody`]).
+    pub soft_bodies: alloc::vec::Vec<crate::softbody::SoftBody>,
+    /// Granular particle sets (sand, gravel, soil, sugar) stepped with XPBD
+    /// Coulomb friction and capillary cohesion ([`crate::granular`]).
+    pub grain_sets: alloc::vec::Vec<crate::granular::GrainSet>,
+    /// Deformable granular height-field patches that hold footprints and ruts
+    /// ([`crate::ground_field`]).
+    pub ground_fields: alloc::vec::Vec<crate::ground_field::GroundField>,
     /// Room geometry (triangle meshes) the rigid bodies collide with.
     pub statics: alloc::vec::Vec<crate::solver::StaticBody>,
     /// How rigid-body contacts are solved.
@@ -161,6 +174,8 @@ pub struct World {
     /// Gears, racks, ratchets, cams, lock stumps and escapements: rules
     /// that tie joints together into mechanisms ([`crate::mechanisms`]).
     pub couplings: alloc::vec::Vec<crate::mechanisms::Coupling>,
+    /// Brittle fracture events emitted during the most recent [`World::step`].
+    pub fracture_events: alloc::vec::Vec<crate::fracture::Fractured>,
 }
 
 impl World {
@@ -169,6 +184,27 @@ impl World {
     pub fn add_cloth(&mut self, cloth: crate::cloth::Cloth) -> usize {
         self.cloths.push(cloth);
         self.cloths.len() - 1
+    }
+
+    /// Adds a volumetric deformable soft body and returns its index in
+    /// [`World::soft_bodies`].
+    pub fn add_soft_body(&mut self, body: crate::softbody::SoftBody) -> usize {
+        self.soft_bodies.push(body);
+        self.soft_bodies.len() - 1
+    }
+
+    /// Adds a granular particle set and returns its index in
+    /// [`World::grain_sets`].
+    pub fn add_grain_set(&mut self, grains: crate::granular::GrainSet) -> usize {
+        self.grain_sets.push(grains);
+        self.grain_sets.len() - 1
+    }
+
+    /// Adds a deformable ground height-field patch and returns its index in
+    /// [`World::ground_fields`].
+    pub fn add_ground_field(&mut self, field: crate::ground_field::GroundField) -> usize {
+        self.ground_fields.push(field);
+        self.ground_fields.len() - 1
     }
 
     /// Simulated time elapsed since the world was created, in seconds.
@@ -249,6 +285,7 @@ impl World {
                 acceleration: Vec3::new(0.0, -9.81, 0.0),
             },
             ground: None,
+            ground_material: None,
             integrator: Integrator::VelocityVerlet,
             input_queue: alloc::vec::Vec::new(),
             attractors: alloc::vec::Vec::new(),
@@ -257,12 +294,16 @@ impl World {
             drags: alloc::vec::Vec::new(),
             drives: alloc::vec::Vec::new(),
             cloths: alloc::vec::Vec::new(),
+            soft_bodies: alloc::vec::Vec::new(),
+            grain_sets: alloc::vec::Vec::new(),
+            ground_fields: alloc::vec::Vec::new(),
             statics: alloc::vec::Vec::new(),
             rigid: crate::solver::RigidSettings::default(),
             contacts: crate::solver::ContactCache::default(),
             joints: alloc::vec::Vec::new(),
             hands: alloc::vec::Vec::new(),
             couplings: alloc::vec::Vec::new(),
+            fracture_events: alloc::vec::Vec::new(),
         }
     }
 
@@ -462,6 +503,18 @@ impl World {
             e.kinetic += ce.kinetic;
             e.potential_gravity += ce.potential_gravity;
             e.potential_spring += ce.potential_spring;
+        }
+        for sb in &self.soft_bodies {
+            let se = sb.energy(self.gravity.acceleration);
+            e.kinetic += se.kinetic;
+            e.potential_gravity += se.potential_gravity;
+            e.potential_spring += se.potential_spring;
+        }
+        for gs in &self.grain_sets {
+            let ge = gs.energy(self.gravity.acceleration);
+            e.kinetic += ge.kinetic;
+            e.potential_gravity += ge.potential_gravity;
+            e.potential_spring += ge.potential_spring;
         }
         e
     }
@@ -873,11 +926,71 @@ impl World {
         }
     }
 
+    /// Evaluates last step's contact impulses against any [`crate::Breakable`]
+    /// rigid bodies, replacing shattered bodies with convex Voronoi fragments
+    /// and recording [`crate::Fractured`] events in [`World::fracture_events`].
+    fn process_fractures(&mut self) {
+        let mut best: alloc::vec::Vec<crate::fracture::FractureAssessment> = alloc::vec::Vec::new();
+        for contact in &self.contacts.last_impacts {
+            for assessment in crate::fracture::fracture_check(
+                contact,
+                &self.bodies,
+                &self.statics,
+                self.ground_material,
+            ) {
+                if let Some(existing) = best.iter_mut().find(|a| a.body == assessment.body) {
+                    if assessment.peak_stress > existing.peak_stress {
+                        *existing = assessment;
+                    }
+                } else {
+                    best.push(assessment);
+                }
+            }
+        }
+        if best.is_empty() {
+            return;
+        }
+        best.sort_by_key(|a| a.body);
+
+        for assessment in best {
+            let body_idx = assessment.body;
+            let (mut frags, _polys) =
+                crate::fracture::fracture_body(&self.bodies[body_idx], &assessment);
+            if frags.len() < 2 {
+                continue;
+            }
+            let first = frags.remove(0);
+            self.bodies[body_idx] = first;
+            let mut frag_indices = alloc::vec::Vec::with_capacity(frags.len() + 1);
+            frag_indices.push(body_idx);
+            for f in frags {
+                let idx = self.bodies.len();
+                self.bodies.push(f);
+                frag_indices.push(idx);
+            }
+            // Clear warm-start entries referencing the replaced body index so
+            // the old intact body's impulse is not applied to fragment 0.
+            let b_u32 = body_idx as u32;
+            self.contacts
+                .entries
+                .retain(|e| e.key.0 != b_u32 && e.key.1 != b_u32);
+            self.fracture_events.push(crate::fracture::Fractured {
+                body: body_idx,
+                fragments: frag_indices,
+                point: assessment.point,
+                energy: assessment.impact_energy,
+                peak_stress: assessment.peak_stress,
+                strength: assessment.strength,
+            });
+        }
+    }
+
     /// Validates `dt` and executes one integration step.
     pub fn step(&mut self, dt: f64) -> Result<(), PhysicsError> {
         if dt.is_nan() || dt <= 0.0 {
             return Err(PhysicsError::InvalidTimeStep);
         }
+        self.fracture_events.clear();
 
         let body_pushes = self.queued_body_pushes();
         let active_pushes = self.process_inputs();
@@ -918,6 +1031,22 @@ impl World {
             &mut self.hands,
             &mut self.couplings,
         );
+
+        self.process_fractures();
+
+        let gravity = self.gravity.acceleration;
+        let ground = self.ground.as_ref();
+        let statics = &self.statics;
+        let bodies = &mut self.bodies;
+        for sb in &mut self.soft_bodies {
+            sb.step_in_world(dt, gravity, ground, statics, bodies)?;
+        }
+        for gs in &mut self.grain_sets {
+            gs.step_in_world(dt, gravity, ground, statics, bodies)?;
+        }
+        for gf in &mut self.ground_fields {
+            gf.collide_rigid_bodies(bodies);
+        }
 
         self.time += dt;
 
@@ -1133,5 +1262,70 @@ mod tests {
             )
             .unwrap();
         world.apply_drives(1.0);
+    }
+
+    /// Verifies that every fallible `World` operation reports the matching
+    /// `PhysicsError` variant on invalid inputs instead of panicking.
+    #[test]
+    fn test_physics_error_variants() {
+        let mut world = World::new();
+
+        // IndexOutOfBounds for add_drag, add_spring, and add_rod
+        assert_eq!(
+            world.add_drag(0, 1.0).unwrap_err(),
+            PhysicsError::IndexOutOfBounds
+        );
+        assert_eq!(
+            world.add_spring(0, 1, 1.0, 1.0, 0.0).unwrap_err(),
+            PhysicsError::IndexOutOfBounds
+        );
+        assert_eq!(
+            world.add_rod(0, 1, 1.0).unwrap_err(),
+            PhysicsError::IndexOutOfBounds
+        );
+
+        // NonPositiveMass for add_particle
+        assert_eq!(
+            world.add_particle(-1.0, Vec3::ZERO, false).unwrap_err(),
+            PhysicsError::NonPositiveMass
+        );
+        assert_eq!(
+            world.add_particle(0.0, Vec3::ZERO, false).unwrap_err(),
+            PhysicsError::NonPositiveMass
+        );
+
+        // Add valid particles for further tests
+        world.add_particle(1.0, Vec3::ZERO, false).unwrap();
+        world.add_particle(1.0, Vec3::ZERO, false).unwrap();
+
+        // InvalidParameter for add_drag, add_spring, and add_rod
+        assert_eq!(
+            world.add_drag(0, -1.0).unwrap_err(),
+            PhysicsError::InvalidParameter
+        );
+        assert_eq!(
+            world.add_spring(0, 1, -1.0, 1.0, 0.0).unwrap_err(),
+            PhysicsError::InvalidParameter
+        );
+        assert_eq!(
+            world.add_rod(0, 1, 0.0).unwrap_err(),
+            PhysicsError::InvalidParameter
+        );
+
+        // SelfConnectedSpring
+        assert_eq!(
+            world.add_spring(0, 0, 1.0, 1.0, 1.0).unwrap_err(),
+            PhysicsError::SelfConnectedSpring
+        );
+
+        // InvalidTimeStep
+        assert_eq!(world.step(-1.0).unwrap_err(), PhysicsError::InvalidTimeStep);
+        assert_eq!(world.step(0.0).unwrap_err(), PhysicsError::InvalidTimeStep);
+
+        // SelfConnectedRod
+        assert_eq!(
+            world.add_rod(0, 0, 1.0).unwrap_err(),
+            PhysicsError::SelfConnectedRod
+        );
     }
 }

@@ -12,6 +12,16 @@ use crate::contacts::{tangent_basis, Manifold};
 use crate::rigid::RigidBody;
 use crate::solver::{ContactCache, MAX_PUSH_SPEED, RESTITUTION_THRESHOLD};
 
+/// Relative sliding speed (m/s) at which a contact switches between static
+/// friction (`μs`, stuck) and kinetic friction (`μk`, sliding): 1 mm/s.
+///
+/// A contact starts stuck (`μs`). While the post-substep relative tangential
+/// speed (and torsional rim speed) at the patch stays at or below this
+/// threshold, the sideways impulse is capped at `μs · N`; once it exceeds
+/// this threshold the contact slips and uses `μk · N` until the sliding
+/// speed drops back to or below the threshold.
+pub const SLIP_SPEED_THRESHOLD: f64 = 1e-3;
+
 /// A body as the solver sees it.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct SolverBody {
@@ -90,6 +100,8 @@ pub(crate) struct Constraint {
     pub(crate) t1: Vec3,
     pub(crate) t2: Vec3,
     pub(crate) friction: f64,
+    pub(crate) friction_kinetic: f64,
+    pub(crate) stuck: bool,
     pub(crate) restitution: f64,
     pub(crate) points: Vec<Point>,
     pub(crate) patch: PatchFriction,
@@ -123,7 +135,7 @@ pub(crate) fn new_constraint(
     b: usize,
     key: (u32, u32, u32),
     m: Manifold,
-    friction: f64,
+    (friction, friction_kinetic): (f64, f64),
     restitution: f64,
 ) -> Constraint {
     let (t1, t2) = tangent_basis(m.normal);
@@ -135,6 +147,8 @@ pub(crate) fn new_constraint(
         t1,
         t2,
         friction,
+        friction_kinetic,
+        stuck: true,
         restitution,
         points: m
             .points
@@ -219,6 +233,7 @@ pub(crate) fn prepare(
     if let Some(o) = old {
         c.patch.lambda = (o.friction.dot(c.t1), o.friction.dot(c.t2));
         c.patch.lambda_twist = o.twist;
+        c.stuck = o.stuck;
     }
 
     for p in &mut c.points {
@@ -343,8 +358,14 @@ pub(crate) fn solve(
         apply(solver, c.a, c.b, p.ra, p.rb, c.normal * applied);
     }
 
-    // Friction: no sliding, up to μ times the patch's total normal impulse.
+    // Friction: no sliding, up to μs (while stuck) or μk (while sliding)
+    // times the patch's total normal impulse.
     let total_n: f64 = c.points.iter().map(|p| p.lambda_n).sum();
+    let mu = if c.stuck {
+        c.friction
+    } else {
+        c.friction_kinetic
+    };
     let f = c.patch;
     let vr = relative_velocity(&solver[c.a], &solver[c.b], f.ra, f.rb);
     let (v1, v2) = (vr.dot(c.t1), vr.dot(c.t2));
@@ -356,7 +377,7 @@ pub(crate) fn solve(
         let d2 = -(k11 * v2 - k12 * v1) / det;
         let mut l1 = f.lambda.0 + d1;
         let mut l2 = f.lambda.1 + d2;
-        let max = c.friction * total_n;
+        let max = mu * total_n;
         let len = sqrt(l1 * l1 + l2 * l2);
         if len > max {
             let s = if len > 0.0 { max / len } else { 0.0 };
@@ -371,12 +392,32 @@ pub(crate) fn solve(
     // Torsional friction: no spinning about the normal, up to μ·N·arm.
     if f.twist_mass > 0.0 && f.twist_radius > 0.0 {
         let spin = (solver[c.b].w - solver[c.a].w).dot(c.normal);
-        let max = c.friction * total_n * f.twist_radius;
+        let max = mu * total_n * f.twist_radius;
         let new = (f.lambda_twist - spin * f.twist_mass).clamp(-max, max);
         let applied = new - f.lambda_twist;
         c.patch.lambda_twist = new;
         apply_angular(solver, c.a, c.b, c.normal * applied);
     }
+}
+
+/// Updates whether contact `c` is stuck (`μs`) or sliding (`μk`) from the
+/// post-substep relative sliding speed at its patch. Run after all contacts
+/// in the substep have settled, so a resting body sharing weight across
+/// multiple triangles is judged on its true residual speed rather than an
+/// intermediate one-triangle velocity.
+pub(crate) fn update_stick_slip(c: &mut Constraint, solver: &[SolverBody]) {
+    let mut total_n = 0.0;
+    for p in &c.points {
+        total_n += p.lambda_n;
+    }
+    if total_n <= 0.0 {
+        return;
+    }
+    let vr = relative_velocity(&solver[c.a], &solver[c.b], c.patch.ra, c.patch.rb);
+    let (v1, v2) = (vr.dot(c.t1), vr.dot(c.t2));
+    let spin_slip = (solver[c.b].w - solver[c.a].w).dot(c.normal).abs() * c.patch.twist_radius;
+    c.stuck = v1 * v1 + v2 * v2 <= SLIP_SPEED_THRESHOLD * SLIP_SPEED_THRESHOLD
+        && spin_slip <= SLIP_SPEED_THRESHOLD;
 }
 
 pub(crate) fn apply_restitution(c: &mut Constraint, solver: &mut [SolverBody]) {

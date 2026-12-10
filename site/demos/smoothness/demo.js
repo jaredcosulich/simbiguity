@@ -55,7 +55,7 @@ async function main() {
       canvas.height = h;
     }
     exec.execute(view.encode(w, h));
-  }, pacer);
+  }, pacer, { gpuTimer: exec.gpuTimer });
 
   document.body.dataset.ready = "true";
 }

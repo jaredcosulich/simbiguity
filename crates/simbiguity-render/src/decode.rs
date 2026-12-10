@@ -6,8 +6,8 @@
 use alloc::vec::Vec;
 
 use crate::commands::{
-    Blend, Command, CommandBuffer, Program, TargetFormat, Uniform, LIGHT_STRIDE, MAGIC, SCREEN,
-    VERSION,
+    Blend, Command, CommandBuffer, Cull, Program, TargetFormat, Uniform, INSTANCE_TRANSFORM_STRIDE,
+    LIGHT_STRIDE, MAGIC, SCREEN, VERSION,
 };
 use crate::scene::MAX_LIGHTS;
 
@@ -276,6 +276,124 @@ fn decode_one(op: u32, p: &[u32], at: usize) -> Result<Command, DecodeError> {
                 texels: p[2..].iter().map(|w| f32::from_bits(*w)).collect(),
             }
         }
+        25 => {
+            need(1)?;
+            Command::SetCull(match p[0] {
+                0 => Cull::Back,
+                1 => Cull::Front,
+                2 => Cull::Off,
+                _ => return Err(bad),
+            })
+        }
+        26 => {
+            need(1)?;
+            Command::BindLut(p[0])
+        }
+        27 => {
+            need(1)?;
+            Command::BindFresnelLut(p[0])
+        }
+        28 => {
+            need(1)?;
+            Command::BindHeightMap(p[0])
+        }
+        29 => {
+            need(1)?;
+            Command::BindCloudShadow(p[0])
+        }
+        30 => {
+            if p.is_empty() || (p.len() - 1) % INSTANCE_TRANSFORM_STRIDE != 0 {
+                return Err(DecodeError::BadLength { op, at });
+            }
+            let transforms = p[1..]
+                .chunks(INSTANCE_TRANSFORM_STRIDE)
+                .map(|c| {
+                    let mut out = [0.0f32; INSTANCE_TRANSFORM_STRIDE];
+                    for (o, w) in out.iter_mut().zip(c) {
+                        *o = f32::from_bits(*w);
+                    }
+                    out
+                })
+                .collect();
+            Command::DrawInstancedTransforms {
+                count: p[0],
+                transforms,
+            }
+        }
+        31 => {
+            let length = DecodeError::BadLength { op, at };
+            let texels = p.len().checked_sub(2).ok_or(length)?;
+            let (width, height) = (p[0], p[1]);
+            if (width as usize).checked_mul(height as usize) != Some(texels) {
+                return Err(length);
+            }
+            Command::UploadTerrain {
+                width,
+                height,
+                texels: p[2..].to_vec(),
+            }
+        }
+        32 => {
+            let length = DecodeError::BadLength { op, at };
+            let texels = p.len().checked_sub(2).ok_or(length)?;
+            let (width, height) = (p[0], p[1]);
+            if (width as usize).checked_mul(height as usize) != Some(texels) {
+                return Err(length);
+            }
+            Command::UploadGrass {
+                width,
+                height,
+                texels: p[2..].to_vec(),
+            }
+        }
+        33 => {
+            let length = DecodeError::BadLength { op, at };
+            let texels = p.len().checked_sub(2).ok_or(length)?;
+            let (width, height) = (p[0], p[1]);
+            if (width as usize)
+                .checked_mul(height as usize)
+                .and_then(|n| n.checked_mul(4))
+                != Some(texels)
+            {
+                return Err(length);
+            }
+            Command::UploadSkyIbl {
+                width,
+                height,
+                texels: p[2..].iter().map(|w| f32::from_bits(*w)).collect(),
+            }
+        }
+        34 => {
+            let length = DecodeError::BadLength { op, at };
+            let texels = p.len().checked_sub(2).ok_or(length)?;
+            let (width, height) = (p[0], p[1]);
+            if (width as usize)
+                .checked_mul(height as usize)
+                .and_then(|n| n.checked_mul(4))
+                != Some(texels)
+            {
+                return Err(length);
+            }
+            Command::UploadLightLut {
+                width,
+                height,
+                texels: p[2..].iter().map(|w| f32::from_bits(*w)).collect(),
+            }
+        }
+        35 => {
+            let length = DecodeError::BadLength { op, at };
+            let texels = p.len().checked_sub(1).ok_or(length)?;
+            let size = p[0];
+            let s = size as usize;
+            let expected = s.checked_mul(s).and_then(|n| n.checked_mul(s));
+            if size == 0 || expected != Some(texels) {
+                return Err(length);
+            }
+            Command::UploadGradingLut {
+                size,
+                texels: p[1..].to_vec(),
+            }
+        }
         _ => return Err(DecodeError::UnknownOp { op, at }),
     })
 }
@@ -298,6 +416,19 @@ fn program(v: u32) -> Option<Program> {
         13 => Program::Volume,
         14 => Program::Gtao,
         15 => Program::Ssr,
+        16 => Program::Transmission,
+        17 => Program::Sss,
+        18 => Program::Clouds,
+        19 => Program::CloudApply,
+        20 => Program::CloudShadow,
+        21 => Program::Terrain,
+        22 => Program::InstancedXform,
+        23 => Program::Impostor,
+        24 => Program::Grass,
+        25 => Program::Ocean,
+        26 => Program::Dof,
+        27 => Program::MotionBlur,
+        28 => Program::Velocity,
         _ => return None,
     })
 }
@@ -341,6 +472,50 @@ fn uniform(v: u32) -> Option<Uniform> {
         ProbeSpacing,
         ProbeCounts,
         Gi,
+        Volume,
+        Coat,
+        Sheen,
+        Film,
+        Subsurface,
+        Parallax,
+        CloudLayer,
+        CloudWind,
+        CloudSun,
+        CloudLight,
+        CloudSky,
+        CloudShadow,
+        TerrainRing,
+        TerrainAtlas,
+        TerrainHeight,
+        AtmosRayleigh,
+        AtmosAerosol,
+        AtmosScale,
+        AtmosSun,
+        AtmosSunColor,
+        AtmosSkyColor,
+        Impostor,
+        TransmissionDiffuse,
+        GrassBounds,
+        GrassParams,
+        Snow,
+        OceanCascade,
+        OceanScale,
+        OceanWater,
+        SkySh0,
+        SkySh1,
+        SkySh2,
+        SkySh3,
+        SkySh4,
+        SkySh5,
+        SkySh6,
+        SkyIblParams,
+        LightLutParams,
+        ContactShadow,
+        CameraDof,
+        CameraMotion,
+        CameraLens,
+        CameraGrade,
+        Triplanar,
     ]
     .get(v as usize)
     .copied()
@@ -462,6 +637,72 @@ mod tests {
                 width: 2,
                 height: 1,
                 texels: vec![1.0, 2.0, 3.0, 1.0, 0.5, 0.25, 0.0, 1.0],
+            },
+            Command::SetUniformVec4(Uniform::Coat, [1.0, 0.1, 0.7, 0.5]),
+            Command::SetUniformVec4(Uniform::Sheen, [0.9, 0.3, 0.4, 0.35]),
+            Command::SetUniformVec4(Uniform::Subsurface, [0.008, 0.005, 0.003, -1.0]),
+            Command::SetUniformVec4(Uniform::Snow, [0.85, 0.85, 0.6, 1.0]),
+            Command::SetUniformVec4(Uniform::Triplanar, [0.25, 0.5, 2.0, 1.0]),
+            Command::SetProgram(Program::Sss),
+            Command::FullscreenPass(Program::Sss),
+            Command::BindLut(4),
+            Command::SetProgram(Program::Clouds),
+            Command::FullscreenPass(Program::Clouds),
+            Command::SetProgram(Program::CloudApply),
+            Command::FullscreenPass(Program::CloudApply),
+            Command::SetProgram(Program::CloudShadow),
+            Command::FullscreenPass(Program::CloudShadow),
+            Command::SetUniformVec4(Uniform::CloudLayer, [1250.0, 2850.0, 0.5, 2.0]),
+            Command::SetUniformVec4(Uniform::CloudShadow, [0.0, 0.0, 1.0 / 7000.0, 1.0]),
+            Command::BindCloudShadow(34),
+            Command::SetProgram(Program::Terrain),
+            Command::SetProgram(Program::InstancedXform),
+            Command::SetProgram(Program::Impostor),
+            Command::SetProgram(Program::Grass),
+            Command::SetUniformVec4(Uniform::TerrainRing, [0.0, 0.0, 2.5, 24.0]),
+            Command::SetUniformVec4(Uniform::TerrainAtlas, [0.0, 0.0, 52.0, 0.0]),
+            Command::SetUniformVec4(Uniform::TerrainHeight, [-20.0, 380.0, 7.0, 0.0]),
+            Command::SetUniformVec4(Uniform::AtmosRayleigh, [5.8e-6, 13.5e-6, 33.1e-6, 1.0]),
+            Command::SetUniformVec4(Uniform::AtmosAerosol, [1e-5, 1.2e-5, 1.5e-5, 0.76]),
+            Command::SetUniformVec4(Uniform::AtmosScale, [7994.0, 1200.0, 0.0, 90000.0]),
+            Command::SetUniformVec4(Uniform::AtmosSun, [0.0, 0.7, -0.7, 2.0]),
+            Command::SetUniformVec4(Uniform::AtmosSunColor, [1.0, 0.98, 0.95, 3000.0]),
+            Command::SetUniformVec4(Uniform::AtmosSkyColor, [0.3, 0.55, 0.95, 0.0]),
+            Command::SetUniformVec4(Uniform::Impostor, [8.0, 1.2, 0.0, 0.0]),
+            Command::SetUniformF32(Uniform::TransmissionDiffuse, 0.55),
+            Command::SetUniformVec4(Uniform::GrassBounds, [-14.0, -10.0, 1.0 / 28.0, 1.0 / 22.0]),
+            Command::SetUniformVec4(Uniform::GrassParams, [0.92, 0.0, 0.0, 0.0]),
+            Command::DrawInstancedTransforms {
+                count: 60,
+                transforms: vec![
+                    [1.0, 2.0, 3.0, 1.5, 0.0, 0.0, 0.0, 1.0, 0.8, 0.7, 0.6, 1.0],
+                    [
+                        -4.0, 5.0, -6.0, 2.2, 0.0, 0.70710677, 0.0, 0.70710677, 1.0, 1.0, 1.0, 1.0,
+                    ],
+                ],
+            },
+            Command::UploadTerrain {
+                width: 2,
+                height: 2,
+                texels: vec![0xFF00_0102, 0xFF00_0304, 0xFF00_0506, 0xFF00_0708],
+            },
+            Command::UploadGrass {
+                width: 2,
+                height: 2,
+                texels: vec![0xFF00_8080, 0xFF20_9080, 0xFF40_A080, 0xFF60_B080],
+            },
+            Command::SetProgram(Program::Dof),
+            Command::FullscreenPass(Program::Dof),
+            Command::SetProgram(Program::MotionBlur),
+            Command::FullscreenPass(Program::MotionBlur),
+            Command::SetProgram(Program::Velocity),
+            Command::SetUniformVec4(Uniform::CameraDof, [2.0, 12.0, 1.0, 0.1]),
+            Command::SetUniformVec4(Uniform::CameraMotion, [1.0, 28.0, 0.0, 20.0]),
+            Command::SetUniformVec4(Uniform::CameraLens, [0.5, 0.2, 0.05, 0.0]),
+            Command::SetUniformVec4(Uniform::CameraGrade, [0.001, 1.0, 1.6, 0.0]),
+            Command::UploadGradingLut {
+                size: 2,
+                texels: vec![1, 2, 3, 4, 5, 6, 7, 8],
             },
         ]
     }
@@ -606,17 +847,64 @@ mod tests {
     }
 
     /// Out-of-range program, uniform and blend values are rejected.
-    /// Program 15 is the screen-space reflections pass, the last one; 16
-    /// does not exist.
+    /// Program 20 is the cloud-shadow pass, the last one; 21 does not exist.
     #[test]
     fn out_of_range_enum_values_are_rejected() {
         let bad = Err(DecodeError::BadValue { at: 2 });
         assert_eq!(
-            CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 15]),
-            Ok(alloc::vec![Command::SetProgram(Program::Ssr)])
+            CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 16]),
+            Ok(alloc::vec![Command::SetProgram(Program::Transmission)])
         );
         assert_eq!(
-            CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 16]),
+            CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 17]),
+            Ok(alloc::vec![Command::SetProgram(Program::Sss)])
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 18]),
+            Ok(alloc::vec![Command::SetProgram(Program::Clouds)])
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 19]),
+            Ok(alloc::vec![Command::SetProgram(Program::CloudApply)])
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 20]),
+            Ok(alloc::vec![Command::SetProgram(Program::CloudShadow)])
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 21]),
+            Ok(alloc::vec![Command::SetProgram(Program::Terrain)])
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 22]),
+            Ok(alloc::vec![Command::SetProgram(Program::InstancedXform)])
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 23]),
+            Ok(alloc::vec![Command::SetProgram(Program::Impostor)])
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 24]),
+            Ok(alloc::vec![Command::SetProgram(Program::Grass)])
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 25]),
+            Ok(alloc::vec![Command::SetProgram(Program::Ocean)])
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 26]),
+            Ok(alloc::vec![Command::SetProgram(Program::Dof)])
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 27]),
+            Ok(alloc::vec![Command::SetProgram(Program::MotionBlur)])
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 28]),
+            Ok(alloc::vec![Command::SetProgram(Program::Velocity)])
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 29]),
             bad
         );
         assert_eq!(
@@ -775,18 +1063,84 @@ mod tests {
         assert_eq!(uniform(31), Some(Uniform::Vision));
     }
 
-    /// The indirect light uniforms come last: where the probes start (32),
-    /// their spacing (33), their counts (34), and the screen-space switches
-    /// `u_gi` (35). Slot 36 does not exist, so the JS table must stop at 35
-    /// too.
+    /// The indirect light uniforms sit at 32..=35, volumetric attenuation sits
+    /// at 36, layered surface uniforms `u_coat` (37) and `u_sheen` (38) follow,
+    /// spectral Fresnel / thin-film control `u_film` sits at 39, subsurface
+    /// scattering `u_subsurface` sits at 40, and parallax occlusion mapping
+    /// `u_parallax` sits at 41. Slot 42 does not exist, so the JS table must
+    /// stop at 41 too.
     #[test]
     fn gi_uniforms_are_thirty_two_to_thirty_five() {
         assert_eq!(uniform(32), Some(Uniform::ProbeOrigin));
         assert_eq!(uniform(33), Some(Uniform::ProbeSpacing));
         assert_eq!(uniform(34), Some(Uniform::ProbeCounts));
         assert_eq!(uniform(35), Some(Uniform::Gi));
-        assert_eq!(uniform(36), None);
-        assert_eq!(Uniform::COUNT, 36);
+        assert_eq!(uniform(36), Some(Uniform::Volume));
+        assert_eq!(uniform(37), Some(Uniform::Coat));
+        assert_eq!(uniform(38), Some(Uniform::Sheen));
+        assert_eq!(uniform(39), Some(Uniform::Film));
+        assert_eq!(uniform(40), Some(Uniform::Subsurface));
+        assert_eq!(uniform(41), Some(Uniform::Parallax));
+        assert_eq!(uniform(42), Some(Uniform::CloudLayer));
+        assert_eq!(uniform(43), Some(Uniform::CloudWind));
+        assert_eq!(uniform(44), Some(Uniform::CloudSun));
+        assert_eq!(uniform(45), Some(Uniform::CloudLight));
+        assert_eq!(uniform(46), Some(Uniform::CloudSky));
+        assert_eq!(uniform(47), Some(Uniform::CloudShadow));
+        assert_eq!(uniform(48), Some(Uniform::TerrainRing));
+        assert_eq!(uniform(49), Some(Uniform::TerrainAtlas));
+        assert_eq!(uniform(50), Some(Uniform::TerrainHeight));
+        assert_eq!(uniform(51), Some(Uniform::AtmosRayleigh));
+        assert_eq!(uniform(52), Some(Uniform::AtmosAerosol));
+        assert_eq!(uniform(53), Some(Uniform::AtmosScale));
+        assert_eq!(uniform(54), Some(Uniform::AtmosSun));
+        assert_eq!(uniform(55), Some(Uniform::AtmosSunColor));
+        assert_eq!(uniform(56), Some(Uniform::AtmosSkyColor));
+        assert_eq!(uniform(57), Some(Uniform::Impostor));
+        assert_eq!(uniform(58), Some(Uniform::TransmissionDiffuse));
+        assert_eq!(uniform(59), Some(Uniform::GrassBounds));
+        assert_eq!(uniform(60), Some(Uniform::GrassParams));
+        assert_eq!(uniform(61), Some(Uniform::Snow));
+        assert_eq!(uniform(62), Some(Uniform::OceanCascade));
+        assert_eq!(uniform(63), Some(Uniform::OceanScale));
+        assert_eq!(uniform(64), Some(Uniform::OceanWater));
+        assert_eq!(uniform(65), Some(Uniform::SkySh0));
+        assert_eq!(uniform(66), Some(Uniform::SkySh1));
+        assert_eq!(uniform(67), Some(Uniform::SkySh2));
+        assert_eq!(uniform(68), Some(Uniform::SkySh3));
+        assert_eq!(uniform(69), Some(Uniform::SkySh4));
+        assert_eq!(uniform(70), Some(Uniform::SkySh5));
+        assert_eq!(uniform(71), Some(Uniform::SkySh6));
+        assert_eq!(uniform(72), Some(Uniform::SkyIblParams));
+        assert_eq!(uniform(73), Some(Uniform::LightLutParams));
+        assert_eq!(uniform(74), Some(Uniform::ContactShadow));
+        assert_eq!(uniform(75), Some(Uniform::CameraDof));
+        assert_eq!(uniform(76), Some(Uniform::CameraMotion));
+        assert_eq!(uniform(77), Some(Uniform::CameraLens));
+        assert_eq!(uniform(78), Some(Uniform::CameraGrade));
+        assert_eq!(uniform(79), Some(Uniform::Triplanar));
+        assert_eq!(uniform(80), None);
+        assert_eq!(Uniform::COUNT, 80);
+    }
+
+    /// BindFresnelLut (opcode 27) carries one texture id word and rejects
+    /// empty or extra-word payloads.
+    #[test]
+    fn bind_fresnel_lut_decodes_and_rejects_bad_length() {
+        let mut buf = CommandBuffer::new();
+        buf.push(&Command::BindFresnelLut(7));
+        assert_eq!(
+            CommandBuffer::decode(buf.words()),
+            Ok(vec![Command::BindFresnelLut(7)])
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 27]),
+            Err(DecodeError::BadLength { op: 27, at: 2 })
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 27 | (2 << 8), 1, 2]),
+            Err(DecodeError::BadLength { op: 27, at: 2 })
+        );
     }
 
     /// A cube map has six faces and a frame has four shadow slots: face 6
@@ -844,5 +1198,219 @@ mod tests {
             CommandBuffer::decode(&[MAGIC, VERSION, header(0)]),
             Err(DecodeError::BadLength { op: 21, at: 2 })
         );
+    }
+
+    /// Unknown opcodes, invalid render-target formats, and malformed probe
+    /// uploads are rejected with the matching `DecodeError` variant.
+    #[test]
+    fn decode_rejects_unknown_op_bad_target_format_and_bad_probe_length() {
+        let header = |op: u32, n: u32| op | (n << 8);
+        // Unknown opcode 99.
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, header(99, 0)]),
+            Err(DecodeError::UnknownOp { op: 99, at: 2 })
+        );
+        // CreateTarget (op 15) with unknown format code 99.
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, header(15, 4), 1, 64, 64, 99]),
+            Err(DecodeError::BadValue { at: 2 })
+        );
+        // UploadProbes (op 24) with too few words (missing width/height) and mismatched texel count.
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, header(24, 1), 4]),
+            Err(DecodeError::BadLength { op: 24, at: 2 })
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, header(24, 4), 2, 2, 0, 0]),
+            Err(DecodeError::BadLength { op: 24, at: 2 })
+        );
+        // BindTarget(SCREEN) decodes to None; BindVolume and BindProjector round-trip ids.
+        assert_eq!(
+            CommandBuffer::decode(&[
+                MAGIC,
+                VERSION,
+                header(16, 1),
+                SCREEN,
+                header(22, 1),
+                7,
+                header(23, 1),
+                11,
+                header(26, 1),
+                3,
+            ]),
+            Ok(vec![
+                Command::BindTarget(None),
+                Command::BindVolume(7),
+                Command::BindProjector(11),
+                Command::BindLut(3),
+            ])
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, header(26, 0)]),
+            Err(DecodeError::BadLength { op: 26, at: 2 })
+        );
+    }
+
+    /// Transmission program (16), volume/attenuation uniform (36), and SetCull
+    /// (opcode 25) round-trip cleanly; invalid cull modes and wrong lengths fail.
+    #[test]
+    fn transmission_program_uniform_and_cull_round_trip() {
+        let cmds = vec![
+            Command::SetProgram(Program::Transmission),
+            Command::SetUniformVec4(Uniform::Volume, [1.0, 2.0, 3.0, 1.5]),
+            Command::SetCull(Cull::Back),
+            Command::SetCull(Cull::Front),
+            Command::SetCull(Cull::Off),
+        ];
+        let mut buf = CommandBuffer::new();
+        for c in &cmds {
+            buf.push(c);
+        }
+        assert_eq!(CommandBuffer::decode(buf.words()), Ok(cmds));
+        assert!(!Program::Transmission.is_fullscreen());
+        // Bad cull mode 3 and wrong length 0 are rejected.
+        let header = |op: u32, n: u32| op | (n << 8);
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, header(25, 1), 3]),
+            Err(DecodeError::BadValue { at: 2 })
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, header(25, 0)]),
+            Err(DecodeError::BadLength { op: 25, at: 2 })
+        );
+    }
+
+    /// `BindHeightMap` (opcode 28) and `Uniform::Parallax` (slot 41) round-trip
+    /// through the command buffer, and wrong payload lengths are rejected.
+    #[test]
+    fn bind_height_map_and_parallax_uniform_round_trip() {
+        let cmds = vec![
+            Command::BindHeightMap(6),
+            Command::SetUniformVec4(Uniform::Parallax, [0.04, 1.0, 0.0, 0.0]),
+        ];
+        let mut buf = CommandBuffer::new();
+        for c in &cmds {
+            buf.push(c);
+        }
+        assert_eq!(CommandBuffer::decode(buf.words()), Ok(cmds));
+        let header = |op: u32, n: u32| op | (n << 8);
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, header(28, 0)]),
+            Err(DecodeError::BadLength { op: 28, at: 2 })
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, header(28, 2), 1, 2]),
+            Err(DecodeError::BadLength { op: 28, at: 2 })
+        );
+    }
+
+    /// `BindCloudShadow` (opcode 29) and cloud uniform slots round-trip through
+    /// the command buffer, and wrong payload lengths are rejected.
+    #[test]
+    fn bind_cloud_shadow_and_cloud_programs_round_trip() {
+        let cmds = vec![
+            Command::BindCloudShadow(34),
+            Command::SetProgram(Program::Clouds),
+            Command::FullscreenPass(Program::CloudShadow),
+            Command::SetUniformVec4(Uniform::CloudLayer, [1250.0, 2850.0, 0.5, 2.0]),
+        ];
+        let mut buf = CommandBuffer::new();
+        for c in &cmds {
+            buf.push(c);
+        }
+        assert_eq!(CommandBuffer::decode(buf.words()), Ok(cmds));
+        let header = |op: u32, n: u32| op | (n << 8);
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, header(29, 0)]),
+            Err(DecodeError::BadLength { op: 29, at: 2 })
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, header(29, 2), 1, 2]),
+            Err(DecodeError::BadLength { op: 29, at: 2 })
+        );
+    }
+
+    /// `DrawInstancedTransforms` (opcode 30) and `UploadTerrain` (opcode 31)
+    /// reject malformed payload lengths and round-trip valid payloads.
+    #[test]
+    fn instanced_transforms_and_upload_terrain_validate_lengths() {
+        let header = |op: u32, n: u32| op | (n << 8);
+        // Op 30: needs 1 + k * 12 words.
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, header(30, 0)]),
+            Err(DecodeError::BadLength { op: 30, at: 2 })
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, header(30, 5), 12, 0, 0, 0, 0]),
+            Err(DecodeError::BadLength { op: 30, at: 2 })
+        );
+        // Op 31: needs 2 + width * height words.
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, header(31, 1), 2]),
+            Err(DecodeError::BadLength { op: 31, at: 2 })
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, header(31, 5), 2, 2, 1, 2, 3]),
+            Err(DecodeError::BadLength { op: 31, at: 2 })
+        );
+        // Op 32: needs 2 + width * height words.
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, header(32, 1), 2]),
+            Err(DecodeError::BadLength { op: 32, at: 2 })
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, header(32, 5), 2, 2, 1, 2, 3]),
+            Err(DecodeError::BadLength { op: 32, at: 2 })
+        );
+        // Op 35: needs 1 + size^3 words.
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, header(35, 0)]),
+            Err(DecodeError::BadLength { op: 35, at: 2 })
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, header(35, 5), 2, 1, 2, 3, 4]),
+            Err(DecodeError::BadLength { op: 35, at: 2 })
+        );
+    }
+
+    /// `UploadSkyIbl` (opcode 33), `UploadLightLut` (opcode 34), and the sky
+    /// IBL / lighting LUT / contact-shadow uniform slots round-trip through
+    /// the command buffer and reject malformed payload lengths.
+    #[test]
+    fn upload_sky_ibl_and_light_lut_round_trip_and_validate_lengths() {
+        let cmds = vec![
+            Command::UploadSkyIbl {
+                width: 2,
+                height: 1,
+                texels: vec![1.0, 2.0, 3.0, 1.0, 4.0, 5.0, 6.0, 1.0],
+            },
+            Command::UploadLightLut {
+                width: 1,
+                height: 2,
+                texels: vec![0.5, 0.25, 0.75, 1.0, 1.0, 0.0, 0.0, 1.0],
+            },
+            Command::SetUniformVec4(Uniform::SkySh0, [0.1, 0.2, 0.3, 0.4]),
+            Command::SetUniformVec4(Uniform::SkySh6, [0.5, 0.6, 0.7, 1.0]),
+            Command::SetUniformVec4(Uniform::SkyIblParams, [5.0, 32.0, 34.0, 1.0]),
+            Command::SetUniformVec4(Uniform::LightLutParams, [16.0, 18.0, 2.0, 1.0]),
+            Command::SetUniformVec4(Uniform::ContactShadow, [0.25, 0.06, 0.85, 1.0]),
+        ];
+        let mut buf = CommandBuffer::new();
+        for c in &cmds {
+            buf.push(c);
+        }
+        assert_eq!(CommandBuffer::decode(buf.words()), Ok(cmds));
+
+        let header = |op: u32, n: u32| op | (n << 8);
+        for op in [33u32, 34u32] {
+            assert_eq!(
+                CommandBuffer::decode(&[MAGIC, VERSION, header(op, 1), 2]),
+                Err(DecodeError::BadLength { op, at: 2 })
+            );
+            assert_eq!(
+                CommandBuffer::decode(&[MAGIC, VERSION, header(op, 5), 2, 1, 0, 0, 0]),
+                Err(DecodeError::BadLength { op, at: 2 })
+            );
+        }
     }
 }

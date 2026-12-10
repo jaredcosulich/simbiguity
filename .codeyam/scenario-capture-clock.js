@@ -1,5 +1,5 @@
 // codeyam-generated — DO NOT EDIT.
-// codeyam-editor: 0.1.7  protocol: 1  build: d961b14a21549c26f2b199c7fefc6ad6864d384d  source-sha256: 700b2af59c70189e9a1c23e2196ccb35cebd31842bd0c4a699247e7cb63ed654
+// codeyam-editor: 0.1.26  protocol: 1  build: ef677820d55f4cf3073991070f15cb5a76ba34dc  source-sha256: 700b2af59c70189e9a1c23e2196ccb35cebd31842bd0c4a699247e7cb63ed654
 // npm/scenario-capture-clock.js — deterministic time for a browser capture.
 //
 // A page that animates (a running simulation, a clock, a live chart) used to

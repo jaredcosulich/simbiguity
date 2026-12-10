@@ -17,17 +17,23 @@
 //! It only reads the simulation; physics never depends on this crate.
 extern crate alloc;
 
+pub mod breakage;
 mod cloth;
+pub mod granular;
 pub mod hands;
 pub mod mechanisms;
 pub mod smooth;
+pub mod softbody;
 
 use simbiguity_math::float::acos;
 use simbiguity_math::mat::Mat4;
 use simbiguity_math::quat::Quat;
 use simbiguity_math::vec::Vec3;
 use simbiguity_physics::World;
-use simbiguity_render::{Material, Mesh, MeshId, OrbitCamera, Scene};
+use simbiguity_render::{
+    catalog_material, render_material, Finish, Instances, LightSource, Look, Material,
+    MaterialCache, Mesh, MeshId, OrbitCamera, Scene,
+};
 
 /// Keeps a renderable scene in step with a physics world. Call
 /// [`PhysicsView::update`] after each physics step, then draw `scene` from
@@ -59,6 +65,14 @@ pub struct PhysicsView {
     rope_mesh: MeshId,
     /// One deforming mesh per sheet in `World::cloths` (ropes have none).
     xpbd_meshes: alloc::vec::Vec<Option<MeshId>>,
+    /// One deforming mesh per volumetric soft body in `World::soft_bodies`.
+    soft_body_meshes: alloc::vec::Vec<Option<MeshId>>,
+    /// One deforming mesh per deformable height field in `World::ground_fields`.
+    ground_field_meshes: alloc::vec::Vec<Option<MeshId>>,
+    /// Low-poly sphere mesh shared by instanced granular particles.
+    grain_mesh: MeshId,
+    /// Cached procedural catalog textures registered on [`Self::scene`].
+    materials: MaterialCache,
     vertex_buf: alloc::vec::Vec<f32>,
 }
 
@@ -67,12 +81,22 @@ impl PhysicsView {
     /// box) loaded, a default orbit camera, and trails and cloth off.
     pub fn new() -> Self {
         let mut scene = Scene::new();
+        scene.clear = [0.06, 0.07, 0.09, 1.0];
+        scene.ev100 = 8.0;
+        scene.ambient_lux = 180.0;
+        scene.lights.push(LightSource::Sun {
+            direction: Vec3::new(0.45, 0.9, 0.6).normalize().unwrap_or(Vec3::Y),
+            lux: 850.0,
+            color: [1.0, 0.97, 0.92],
+        });
+        Look::realistic().apply_to_scene(&mut scene);
         let particle_mesh = scene.add_mesh(Mesh::sphere(1.0, 16, 24));
-        let spring_mesh = scene.add_mesh(Mesh::cylinder(0.04, 1.0, 12));
-        let rod_mesh = scene.add_mesh(Mesh::cylinder(0.06, 1.0, 12));
-        let ground_mesh = scene.add_mesh(Mesh::cylinder(10.0, 0.1, 32)); // large flat cylinder for ground
-        let box_mesh = scene.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+        let spring_mesh = scene.add_mesh(Mesh::bevelled_cylinder(0.04, 1.0, 0.005, 12, 2));
+        let rod_mesh = scene.add_mesh(Mesh::bevelled_cylinder(0.06, 1.0, 0.006, 12, 2));
+        let ground_mesh = scene.add_mesh(Mesh::bevelled_cylinder(10.0, 0.1, 0.015, 32, 2));
+        let box_mesh = scene.add_mesh(Mesh::rounded_cuboid(Vec3::new(1.0, 1.0, 1.0), 0.015, 3));
         let rope_mesh = scene.add_mesh(Mesh::cylinder(0.015, 1.0, 8));
+        let grain_mesh = scene.add_mesh(Mesh::sphere(1.0, 6, 8));
         let camera = OrbitCamera::default();
 
         Self {
@@ -90,6 +114,10 @@ impl PhysicsView {
             norms_buf: alloc::vec::Vec::new(),
             rope_mesh,
             xpbd_meshes: alloc::vec::Vec::new(),
+            soft_body_meshes: alloc::vec::Vec::new(),
+            ground_field_meshes: alloc::vec::Vec::new(),
+            grain_mesh,
+            materials: MaterialCache::default(),
             vertex_buf: alloc::vec::Vec::new(),
         }
     }
@@ -98,18 +126,105 @@ impl PhysicsView {
     /// springs, rods, rigid bodies, cloth and (if enabled) orbit trails.
     pub fn update(&mut self, world: &World) {
         self.scene.nodes.clear();
+        self.scene.instances.clear();
 
-        let p_mats = [
-            Material::lit([0.8, 0.2, 0.2]),
-            Material::lit([0.2, 0.8, 0.2]),
-            Material::lit([0.2, 0.2, 0.8]),
-            Material::lit([0.8, 0.8, 0.2]),
-            Material::lit([0.8, 0.2, 0.8]),
-            Material::lit([0.2, 0.8, 0.8]),
+        let cat = |cache: &mut MaterialCache,
+                   scene: &mut Scene,
+                   id: &str,
+                   finish: Finish,
+                   seed: u64,
+                   triplanar: bool| {
+            let res = if triplanar {
+                cache.material_triplanar(scene, id, finish, 0.0, seed)
+            } else {
+                cache.material(scene, id, finish, 0.0, seed)
+            };
+            res.unwrap_or_else(|_| catalog_material("oak", Finish::Raw, 0.0, seed))
+        };
+
+        let p_ids = ["copper", "brass", "slate", "marble", "oak", "walnut"];
+        let p_mats: [Material; 6] = [
+            cat(
+                &mut self.materials,
+                &mut self.scene,
+                p_ids[0],
+                Finish::Polished,
+                1,
+                false,
+            ),
+            cat(
+                &mut self.materials,
+                &mut self.scene,
+                p_ids[1],
+                Finish::Polished,
+                2,
+                false,
+            ),
+            cat(
+                &mut self.materials,
+                &mut self.scene,
+                p_ids[2],
+                Finish::Raw,
+                3,
+                false,
+            ),
+            cat(
+                &mut self.materials,
+                &mut self.scene,
+                p_ids[3],
+                Finish::Polished,
+                4,
+                false,
+            ),
+            cat(
+                &mut self.materials,
+                &mut self.scene,
+                p_ids[4],
+                Finish::Varnished,
+                5,
+                false,
+            ),
+            cat(
+                &mut self.materials,
+                &mut self.scene,
+                p_ids[5],
+                Finish::Varnished,
+                6,
+                false,
+            ),
         ];
-        let s_mat = Material::lit([0.4, 0.4, 0.8]);
-        let r_mat = Material::lit([0.6, 0.6, 0.6]);
-        let g_mat = Material::lit([0.2, 0.8, 0.2]);
+        let pinned_mat = cat(
+            &mut self.materials,
+            &mut self.scene,
+            "cast-iron",
+            Finish::Raw,
+            7,
+            false,
+        );
+        let s_mat = cat(
+            &mut self.materials,
+            &mut self.scene,
+            "steel",
+            Finish::Polished,
+            8,
+            false,
+        );
+        let r_mat = cat(
+            &mut self.materials,
+            &mut self.scene,
+            "brushed-steel",
+            Finish::Raw,
+            9,
+            false,
+        );
+        let g_mat = cat(
+            &mut self.materials,
+            &mut self.scene,
+            "granite",
+            Finish::Raw,
+            10,
+            true,
+        );
 
         // Add ground
         if let Some(ref g) = world.ground {
@@ -173,13 +288,20 @@ impl PhysicsView {
                     m.indices.extend_from_slice(&[a, b, c, b, d, c]);
                 }
             }
-            self.scene
-                .add_node(m_id, Mat4::IDENTITY, Material::lit([0.3, 0.8, 0.8]));
+            let cloth_mat = cat(
+                &mut self.materials,
+                &mut self.scene,
+                "linen",
+                Finish::Raw,
+                11,
+                true,
+            );
+            self.scene.add_node(m_id, Mat4::IDENTITY, cloth_mat);
         } else {
             // Add particles
             for (i, p) in world.particles.iter().enumerate() {
                 let mat = if p.pinned {
-                    Material::lit([0.2, 0.2, 0.2])
+                    pinned_mat
                 } else {
                     p_mats[i % p_mats.len()]
                 };
@@ -205,8 +327,16 @@ impl PhysicsView {
             }
 
             // Add rigid bodies
-            for b in &world.bodies {
-                let mat = Material::lit([0.8, 0.4, 0.2]); // Orange
+            for (idx, b) in world.bodies.iter().enumerate() {
+                let id = b.material.unwrap_or("oak");
+                let mat = cat(
+                    &mut self.materials,
+                    &mut self.scene,
+                    id,
+                    Finish::Raw,
+                    100 + idx as u64,
+                    true,
+                );
                 let transform = Mat4::translation(b.position) * Mat4::rotation(b.orientation);
                 match b.shape {
                     simbiguity_physics::rigid::Shape::Sphere { r } => {
@@ -214,8 +344,8 @@ impl PhysicsView {
                         self.scene.add_node(self.particle_mesh, t, mat);
                     }
                     _ => {
-                        // The unit cuboid has size 1 (extents -0.5 to 0.5);
-                        // other shapes are drawn as their bounding box.
+                        // The unit rounded cuboid has size 1 (extents -0.5 to 0.5);
+                        // other shapes are drawn as their bevelled bounding box.
                         let size = b.shape.half_extents() * 2.0;
                         let t = transform * Mat4::scale(size);
                         self.scene.add_node(self.box_mesh, t, mat);
@@ -225,6 +355,8 @@ impl PhysicsView {
         }
 
         self.draw_cloths(world);
+        self.draw_soft_bodies(world);
+        self.draw_granular(world);
 
         if self.orbit_trail {
             if self.trails.len() < world.particles.len() {
@@ -242,6 +374,9 @@ impl PhysicsView {
                     self.add_line(w0, w1, self.rod_mesh, p_mats[i % p_mats.len()]);
                 }
             }
+        }
+        if self.scene.probes.is_none() && !self.scene.nodes.is_empty() {
+            Look::realistic().apply_to_scene(&mut self.scene);
         }
     }
 
@@ -273,6 +408,47 @@ impl PhysicsView {
             * Mat4::rotation(q)
             * Mat4::scale(Vec3::new(1.0, length, 1.0));
         self.scene.add_node(mesh, t, mat);
+    }
+
+    fn draw_granular(&mut self, world: &World) {
+        for gs in &world.grain_sets {
+            if gs.is_empty() {
+                continue;
+            }
+            let r = gs.radii[0];
+            let mat = gs
+                .material
+                .and_then(|id| render_material(id, Finish::Raw, gs.moisture, 0).ok())
+                .unwrap_or_else(|| catalog_material("dry-sand", Finish::Raw, gs.moisture, 0));
+            self.scene.instances.push(Instances {
+                mesh: self.grain_mesh,
+                material: mat,
+                scale: r,
+                offsets: gs.positions.clone(),
+            });
+        }
+        if self.ground_field_meshes.len() < world.ground_fields.len() {
+            self.ground_field_meshes
+                .resize(world.ground_fields.len(), None);
+        }
+        for (i, gf) in world.ground_fields.iter().enumerate() {
+            let m_id = if let Some(id) = self.ground_field_meshes[i] {
+                id
+            } else {
+                let id = self.scene.add_mesh(Mesh::default());
+                self.scene.dynamic_meshes.push(id);
+                self.ground_field_meshes[i] = Some(id);
+                id
+            };
+            granular::write_ground_field_mesh(gf, &mut self.scene.meshes[m_id.0 as usize]);
+            let mat = gf
+                .material
+                .and_then(|id| render_material(id, Finish::Raw, gf.moisture, i as u64 + 1).ok())
+                .unwrap_or_else(|| {
+                    catalog_material("dry-sand", Finish::Raw, gf.moisture, i as u64 + 1)
+                });
+            self.scene.add_node(m_id, Mat4::IDENTITY, mat);
+        }
     }
 }
 

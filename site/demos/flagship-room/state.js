@@ -1,0 +1,74 @@
+// state.js — URL hash/query state parsing and pure readout formatting for the
+// Flagship Period Room demo.
+
+export const PRESET_LABELS = Object.freeze({
+  noon: "Noon daylight",
+  golden: "Golden hour",
+  lamplight: "Evening lamplight",
+  moonlight: "Moonlight (lamps off)",
+});
+
+export const VALID_PRESETS = new Set(Object.keys(PRESET_LABELS));
+export const VALID_MODES = new Set(["room", "seeds"]);
+export const DEFAULT_SEED = 101;
+
+export const WALK_KEYS = new Set([
+  "KeyW",
+  "KeyA",
+  "KeyS",
+  "KeyD",
+  "ArrowUp",
+  "ArrowDown",
+  "ArrowLeft",
+  "ArrowRight",
+]);
+
+/** Parses lighting preset, showcase mode, variation seed and time offset from URL hash/search. */
+export function stateFromHash(hash, search = "") {
+  const merged = new URLSearchParams((search || "").replace(/^\?/, ""));
+  for (const [k, v] of new URLSearchParams((hash || "").replace(/^#/, ""))) {
+    merged.set(k, v);
+  }
+  const presetRaw = merged.get("preset") || "noon";
+  const modeRaw = merged.get("view") || merged.get("mode") || "room";
+  const seedRaw = Number(merged.get("seed"));
+  const tRaw = Number(merged.get("t"));
+  return {
+    preset: VALID_PRESETS.has(presetRaw) ? presetRaw : "noon",
+    mode: VALID_MODES.has(modeRaw) ? modeRaw : "room",
+    seed: Number.isFinite(seedRaw) && seedRaw >= 1 ? Math.round(seedRaw) : DEFAULT_SEED,
+    t: Number.isFinite(tRaw) && tRaw > 0 ? Math.min(tRaw, 10) : 0,
+  };
+}
+
+/** Encodes non-default flagship demo state back into a shareable URL hash. */
+export function hashFromState(state) {
+  const params = new URLSearchParams();
+  if (state.preset && state.preset !== "noon") params.set("preset", state.preset);
+  if (state.mode && state.mode !== "room") params.set("view", state.mode);
+  if (state.seed != null && state.seed !== DEFAULT_SEED) params.set("seed", String(state.seed));
+  const str = params.toString();
+  return str ? `#${str}` : "";
+}
+
+/** Converts live flagship readouts and frame time into display strings keyed by element id. */
+export function formatReadouts(r, frameMs = 0) {
+  return {
+    "r-preset": PRESET_LABELS[r.preset] || r.preset,
+    "r-mode": r.mode === "seeds" ? "3-seed chair" : "Period room",
+    "r-props": String(r.propCount),
+    "r-tris": r.triangleCount.toLocaleString("en-US"),
+    "r-ev": `EV ${r.ev100.toFixed(1)}`,
+    "r-scale": `${Math.round(r.renderScale * 100)}%`,
+    "r-frame": frameMs > 0 ? `${frameMs.toFixed(1)} ms` : "–",
+    "r-seed": String(r.seed),
+  };
+}
+
+/** Computes `(forward, strafe)` movement intent in `[-1, 1]` from currently pressed key codes. */
+export function walkAxes(keys) {
+  const has = (code) => (typeof keys.has === "function" ? keys.has(code) : keys.includes(code));
+  const fwd = (has("KeyW") || has("ArrowUp") ? 1 : 0) - (has("KeyS") || has("ArrowDown") ? 1 : 0);
+  const str = (has("KeyD") || has("ArrowRight") ? 1 : 0) - (has("KeyA") || has("ArrowLeft") ? 1 : 0);
+  return [fwd, str];
+}

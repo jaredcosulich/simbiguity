@@ -1,0 +1,65 @@
+# What simbiguity-terrain can do, which demo shows it, and which tests prove
+# it. Read by `cargo run -p xtask -- site-report` for the engine status page.
+
+[[capability]]
+name = "Implicit stream-power river incision (Braun & Willett 2013)"
+description = "Uplifted terrain is carved into branching valley networks by the stream-power law ∂h/∂t = U − K·A^m·S^n, solved with the unconditionally stable O(n) implicit upstream-to-downstream scheme so thousand-year time steps converge cleanly to the analytical slope-area scaling S ∝ A^(−m/n)."
+demo = "demos/landscape/#world=plateau&years=1000000"
+model = "Braun & Willett (2013) O(n) fastscape topological stack over D8 steepest-descent receivers with closed-form implicit solve for n = 1 and Newton-Raphson for general n."
+assumptions = [
+    "Detachment-limited bedrock incision in geological mode (transport-limited sediment is handled in storm pipe mode).",
+    "Fixed base-level boundary elevation on the grid perimeter.",
+    "Uniform precipitation intensity is folded into the cited rock erodibility coefficient K.",
+]
+valid_range = "Grid sizes >= 3x3, positive cell spacing, finite positive dt, m > 0, n > 0, K >= 0."
+references = [
+    { title = "Whipple & Tucker, Dynamics of the stream-power river incision model, J. Geophys. Res. 104 (1999)", url = "https://doi.org/10.1029/1999JB900120" },
+    { title = "Braun & Willett, A very efficient O(n), implicit and parallel method to solve the stream power equation governing fluvial incision and landscape evolution, Geomorphology 180-181 (2013)", url = "https://doi.org/10.1016/j.geomorph.2012.10.008" },
+]
+proves = ["tests/acceptance::steady_state_slope_area_exponent", "tests/acceptance::landscape_deterministic"]
+
+[[capability]]
+name = "Priority-flood depression filling, lakes and D8/MFD flow accumulation"
+description = "Closed basins fill into flat lakes via Priority-Flood (Barnes, Lehman & Mulla 2014) so every cell drains monotonically to the grid boundary with zero pits, while D8 and multiple-flow-direction accumulation trace exact drainage areas and braided river masks."
+demo = "demos/landscape/#world=basin&years=250000"
+model = "Improved Priority-Flood with deterministic binary min-heap and FIFO depression queue, plus exact D8 forest accumulation and slope-weighted MFD partitioning."
+assumptions = [
+    "Grid perimeter cells act as open base-level outlets.",
+    "Lake water surfaces are horizontal up to the lowest spillover rim cell.",
+]
+valid_range = "Any finite heightfield of size >= 3x3."
+references = [
+    { title = "Barnes, Lehman & Mulla, Priority-Flood: An optimal depression-filling and watershed-labeling algorithm for digital elevation models, Computers & Geosciences 62 (2014)", url = "https://doi.org/10.1016/j.cageo.2013.04.024" },
+]
+proves = ["tests/acceptance::priority_flood_leaves_no_pits", "tests/acceptance::flow_accumulation_sums_to_cell_count"]
+
+[[capability]]
+name = "Hillslope diffusion, talus slumping and layered bedrock ledges"
+description = "Linear hillslope diffusion rounds ridge crests according to ∂h/∂t = D·∇²h, mass-conserving talus slumping relaxes over-steep slopes to each rock's cited angle of repose, and vertical rock strata (granite, slate, limestone, sandstone, soil) from simbiguity-materials erode differentially into mesas and cliffs."
+demo = "demos/landscape/#world=mesa&years=600000"
+model = "Substepped explicit/implicit 5-point Laplacian diffusion, 8-neighbour mass-conserving talus relaxation using tan(talus_angle), and per-elevation rock stratigraphy citing Stock & Montgomery (1999) and Selby (1993)."
+assumptions = [
+    "Horizontal stratigraphy layers indexed by elevation (folded/faulted bedding is not yet modelled).",
+    "Isotropic soil creep diffusivity D across a given geological step.",
+]
+valid_range = "Diffusivity D >= 0, talus angles in (0, pi/2), positive layer thicknesses."
+references = [
+    { title = "Stock & Montgomery, Geologic constraints on bedrock river incision using the stream power law, J. Geophys. Res. 104 (1999)", url = "https://doi.org/10.1029/98JB02139" },
+    { title = "Selby, Hillslope Materials and Processes, 2nd ed. (Oxford University Press, 1993)", url = "https://global.oup.com/academic/product/hillslope-materials-and-processes-9780198741831" },
+]
+proves = ["tests/acceptance::hillslope_diffusion_matches_gaussian", "tests/acceptance::talus_relaxes_to_angle_of_repose"]
+
+[[capability]]
+name = "Shallow-water virtual-pipe storm gully erosion (Mei, Decaudin & Hu 2007)"
+description = "A fast rainfall-runoff shallow-water pipe solver simulates seconds-to-minutes storm events on bare slopes, carving branching rills and gullies and depositing alluvial fans."
+demo = "demos/landscape/#world=storm&storm=120"
+model = "Four-neighbour virtual hydrostatic pipe flux solver with volume-conserving flux scaling, velocity- and slope-dependent sediment transport capacity, erosion/deposition, semi-Lagrangian sediment advection, and evaporation."
+assumptions = [
+    "Small-slope shallow-water approximation on a regular square grid.",
+    "Single suspended sediment class without grain-size sorting.",
+]
+valid_range = "Grid sizes >= 3x3, positive rain rate, small hydrodynamic time step dt (0.005..=0.05 s)."
+references = [
+    { title = "Mei, Decaudin & Hu, Fast Hydraulic Erosion Simulation and Visualization on GPU, Pacific Graphics (2007)", url = "https://doi.org/10.1109/PG.2007.15" },
+]
+proves = ["tests/unit::all_four_presets_demonstrate_their_geomorphology", "tests/unit::pipe_state_clear_and_zero_dt_noop"]

@@ -163,6 +163,10 @@ pub fn level() -> Vec<Piece> {
         ));
     }
     add("Bookshelf (pine)", shelf, [0.62, 0.48, 0.30]);
+
+    for (label, mesh, color) in crate::props::room_furnishings() {
+        add(label, mesh, color);
+    }
     out
 }
 

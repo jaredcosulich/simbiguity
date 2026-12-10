@@ -11,6 +11,91 @@ use crate::grid::{Face, Grid};
 /// enough for a particle moving under a cell per step.
 const EXTRAPOLATION_LAYERS: usize = 3;
 
+/// Returns the padded bounding box `[lo, hi)` around all `valid` faces of
+/// component `a`, or `None` when no face is valid.
+fn valid_face_bounds(
+    grid: &Grid,
+    a: usize,
+    valid: &[bool],
+    layers: usize,
+) -> Option<([usize; 3], [usize; 3])> {
+    let d = grid.face_dims(a);
+    let mut lo = [usize::MAX; 3];
+    let mut hi = [0usize; 3];
+    let mut any_valid = false;
+    for (f, &ok) in valid.iter().enumerate() {
+        if ok {
+            any_valid = true;
+            let ijk = grid.face_ijk(a, f);
+            for b in 0..3 {
+                lo[b] = lo[b].min(ijk[b]);
+                hi[b] = hi[b].max(ijk[b]);
+            }
+        }
+    }
+    if !any_valid {
+        return None;
+    }
+    for b in 0..3 {
+        lo[b] = lo[b].saturating_sub(layers);
+        hi[b] = (hi[b] + layers + 1).min(d[b]);
+    }
+    Some((lo, hi))
+}
+
+/// Runs one extrapolation layer inside `[lo, hi)`, averaging valid face
+/// neighbours into each adjacent invalid free face. Returns `true` if any
+/// face became valid.
+#[allow(clippy::too_many_arguments)]
+fn extrapolate_layer(
+    d: [usize; 3],
+    kinds: &[Face],
+    lo: [usize; 3],
+    hi: [usize; 3],
+    field: &[f64],
+    valid: &[bool],
+    out: &mut [f64],
+    next: &mut [bool],
+) -> bool {
+    let mut changed = false;
+    for k in lo[2]..hi[2] {
+        for j in lo[1]..hi[1] {
+            for i in lo[0]..hi[0] {
+                let f = i + d[0] * (j + d[1] * k);
+                if valid[f] || kinds[f] != Face::Free {
+                    continue;
+                }
+                let ijk = [i, j, k];
+                let mut total = 0.0;
+                let mut count = 0.0;
+                for b in 0..3 {
+                    for step in [-1i64, 1] {
+                        let idx = ijk[b] as i64 + step;
+                        if idx < 0 || idx >= d[b] as i64 {
+                            continue;
+                        }
+                        let mut nb = ijk;
+                        nb[b] = idx as usize;
+                        let g = nb[0] + d[0] * (nb[1] + d[1] * nb[2]);
+                        if valid[g] {
+                            total += field[g];
+                            count += 1.0;
+                        }
+                    }
+                }
+                if count > 0.0 {
+                    out[f] = total / count;
+                    next[f] = true;
+                    changed = true;
+                } else {
+                    out[f] = 0.0;
+                }
+            }
+        }
+    }
+    changed
+}
+
 /// Extends `field` (component `a`) from its `valid` faces into the others,
 /// a layer at a time: each invalid face next to a valid one becomes the
 /// average of its valid neighbours. Faces held fixed by a wall are left
@@ -18,42 +103,22 @@ const EXTRAPOLATION_LAYERS: usize = 3;
 pub(super) fn extrapolate(grid: &Grid, a: usize, field: &mut [f64], mut valid: Vec<bool>) {
     let d = grid.face_dims(a);
     let kinds = grid.face_kinds(a);
+    let Some((lo, hi)) = valid_face_bounds(grid, a, &valid, EXTRAPOLATION_LAYERS) else {
+        field.fill(0.0);
+        return;
+    };
+
+    let mut next = valid.clone();
+    let mut out = field.to_vec();
     for _ in 0..EXTRAPOLATION_LAYERS {
-        let mut next = valid.clone();
-        let mut out = field.to_vec();
-        let mut changed = false;
-        for f in 0..field.len() {
-            if valid[f] || kinds[f] != Face::Free {
-                continue;
-            }
-            let ijk = grid.face_ijk(a, f);
-            let mut total = 0.0;
-            let mut count = 0.0;
-            for b in 0..3 {
-                for step in [-1i64, 1] {
-                    let j = ijk[b] as i64 + step;
-                    if j < 0 || j >= d[b] as i64 {
-                        continue;
-                    }
-                    let mut nb = ijk;
-                    nb[b] = j as usize;
-                    let g = grid.face(a, nb[0], nb[1], nb[2]);
-                    if valid[g] {
-                        total += field[g];
-                        count += 1.0;
-                    }
-                }
-            }
-            if count > 0.0 {
-                out[f] = total / count;
-                next[f] = true;
-                changed = true;
-            } else {
-                out[f] = 0.0;
+        let changed = extrapolate_layer(d, kinds, lo, hi, field, &valid, &mut out, &mut next);
+        for k in lo[2]..hi[2] {
+            for j in lo[1]..hi[1] {
+                let row = d[0] * (j + d[1] * k);
+                field[row + lo[0]..row + hi[0]].copy_from_slice(&out[row + lo[0]..row + hi[0]]);
+                valid[row + lo[0]..row + hi[0]].copy_from_slice(&next[row + lo[0]..row + hi[0]]);
             }
         }
-        field.copy_from_slice(&out);
-        valid = next;
         if !changed {
             break;
         }
@@ -66,26 +131,31 @@ pub(super) fn extrapolate(grid: &Grid, a: usize, field: &mut [f64], mut valid: V
     }
 }
 
+/// Whether face `ijk` of component `a` borders at least one cell marked `true`
+/// in `mask` (used for both liquid masks and narrow-band interior masks).
+pub(super) fn face_touches_mask(grid: &Grid, mask: &[bool], a: usize, ijk: [usize; 3]) -> bool {
+    let n = grid.dims();
+    let below = if ijk[a] > 0 {
+        let mut lo = ijk;
+        lo[a] -= 1;
+        mask[grid.cell(lo[0], lo[1], lo[2])]
+    } else {
+        false
+    };
+    let above = ijk[a] < n[a] && mask[grid.cell(ijk[0], ijk[1], ijk[2])];
+    below || above
+}
+
 /// Faces of component `a` with water on at least one side: the faces the
 /// pressure solve actually set. `liquid` marks the water cells.
 pub(super) fn faces_touching_liquid(grid: &Grid, liquid: &[bool], a: usize) -> Vec<bool> {
     let d = grid.face_dims(a);
-    let n = grid.dims();
     let mut valid = vec![false; d[0] * d[1] * d[2]];
     if !grid.active(a) {
         return valid;
     }
     for (f, v) in valid.iter_mut().enumerate() {
-        let ijk = grid.face_ijk(a, f);
-        let mut lo = ijk;
-        let below = if ijk[a] > 0 {
-            lo[a] -= 1;
-            liquid[grid.cell(lo[0], lo[1], lo[2])]
-        } else {
-            false
-        };
-        let above = ijk[a] < n[a] && liquid[grid.cell(ijk[0], ijk[1], ijk[2])];
-        *v = below || above;
+        *v = face_touches_mask(grid, liquid, a, grid.face_ijk(a, f));
     }
     valid
 }
@@ -159,5 +229,32 @@ mod tests {
         let y = faces_touching_liquid(&g, &liquid, 1);
         assert!(y[g.face(1, 1, 1, 0)] && y[g.face(1, 1, 2, 0)]);
         assert!(faces_touching_liquid(&g, &liquid, 2).iter().all(|v| !v));
+    }
+
+    /// Valid face bounds returns None for an empty mask and pads a single
+    /// valid face by `layers` clamped to the face dimensions.
+    #[test]
+    fn valid_face_bounds_pads_and_handles_empty() {
+        let g = grid();
+        let mut valid = vec![false; g.face_dims(0).iter().product()];
+        assert_eq!(valid_face_bounds(&g, 0, &valid, 2), None);
+        valid[g.face(0, 1, 1, 0)] = true;
+        assert_eq!(
+            valid_face_bounds(&g, 0, &valid, 2),
+            Some(([0, 0, 0], [4, 4, 1]))
+        );
+    }
+
+    /// `face_touches_mask` reports true when either adjacent cell is marked
+    /// and false for faces surrounded by unmarked cells.
+    #[test]
+    fn face_touches_mask_checks_both_adjacent_cells() {
+        let g = grid();
+        let mut mask = vec![false; g.cell_count()];
+        mask[g.cell(2, 2, 0)] = true;
+        assert!(face_touches_mask(&g, &mask, 0, [2, 2, 0]));
+        assert!(face_touches_mask(&g, &mask, 0, [3, 2, 0]));
+        assert!(!face_touches_mask(&g, &mask, 0, [1, 2, 0]));
+        assert!(!face_touches_mask(&g, &mask, 0, [0, 2, 0]));
     }
 }

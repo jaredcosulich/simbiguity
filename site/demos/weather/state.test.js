@@ -1,7 +1,10 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { CHOICES, hashFromState, stateFromHash } from "./state.js";
+import {
+  CHOICES, SPEEDS, VIEWS, advanceHour, defaultAltitudeForView, hashFromState, mergeWeatherState,
+  stateFromHash,
+} from "./state.js";
 
 const DEFAULT = {
   sky: "seeded", seed: 216, hour: 9, place: "london", date: "jun", facing: "w", t: null, noFloat: false,
@@ -40,6 +43,54 @@ describe("hashFromState", () => {
   it("round-trips a weather view through the hash", () => {
     const s = { ...DEFAULT, sky: "overcast", hour: 15, facing: "e", t: 2.5, noFloat: true };
     assert.deepEqual(stateFromHash(hashFromState(s)), s);
+  });
+
+  // Viewpoint, time-lapse speed and outdoor altitude survive a round trip too.
+  it("round-trips view speed and altitude through the hash", () => {
+    const s = { ...DEFAULT, view: "cloud", speed: "60", alt: 1650 };
+    assert.deepEqual(stateFromHash(hashFromState(s)), s);
+    assert.equal(stateFromHash("#view=bogus&speed=999&alt=2").view, undefined);
+    assert.equal(stateFromHash("#view=bogus&speed=999&alt=2").speed, undefined);
+    assert.equal(stateFromHash("#view=bogus&speed=999&alt=2").alt, undefined);
+  });
+});
+
+describe("defaultAltitudeForView", () => {
+  // Ground viewpoints default to 5 m; inside-cloud view places the camera 35% into the cloud layer.
+  it("picks 5 m outdoors and 35 percent into the layer for cloud view", () => {
+    assert.equal(defaultAltitudeForView("room", { baseM: 1200, topM: 2800 }), 5);
+    assert.equal(defaultAltitudeForView("sky", { baseM: 1200, topM: 2800 }), 5);
+    assert.equal(defaultAltitudeForView("cloud", { baseM: 1200, topM: 2800 }), 1760);
+    assert.equal(defaultAltitudeForView("cloud", null), 5);
+  });
+});
+
+describe("mergeWeatherState", () => {
+  // Switching viewpoints drops a stale manual altitude unless the patch supplies one.
+  it("clears manual altitude on viewpoint change and keeps it otherwise", () => {
+    const base = { ...DEFAULT, view: "sky", alt: 900 };
+    assert.equal(mergeWeatherState(base, { hour: 14 }).alt, 900);
+    assert.equal("alt" in mergeWeatherState(base, { view: "cloud" }), false);
+    assert.equal(mergeWeatherState(base, { view: "cloud", alt: 1500 }).alt, 1500);
+  });
+});
+
+describe("advanceHour", () => {
+  // Time-lapse advances hours and wraps cleanly past midnight; paused or 1x leaves hour unchanged.
+  it("advances and wraps hours only for time-lapse speeds above 1x", () => {
+    assert.equal(advanceHour(12, 1, "0"), 12);
+    assert.equal(advanceHour(12, 1, "1"), 12);
+    assert.equal(advanceHour(12, 0, "60"), 12);
+    assert.ok(Math.abs(advanceHour(12, 60, "60") - 13) < 1e-9);
+    assert.ok(Math.abs(advanceHour(23.5, 60, "60") - 0.5) < 1e-9);
+  });
+});
+
+describe("VIEWS and SPEEDS", () => {
+  // Lists the three viewpoints and four time-lapse multipliers offered by the controls.
+  it("exports the viewpoint and speed tables", () => {
+    assert.deepEqual(VIEWS, ["room", "sky", "cloud"]);
+    assert.deepEqual(SPEEDS, ["0", "1", "60", "300"]);
   });
 });
 

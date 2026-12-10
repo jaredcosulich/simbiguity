@@ -17,7 +17,7 @@
 //! [`Rng`], so the same seed always gives the same noise.
 
 use simbiguity_core::Rng;
-use simbiguity_math::float;
+use simbiguity_math::{float, F64x2};
 
 const SIZE: usize = 256;
 const MASK: usize = SIZE - 1;
@@ -42,19 +42,36 @@ pub struct Noise {
 
 /// Ken Perlin's quintic fade, `6t⁵ − 15t⁴ + 10t³`: flat at both ends so
 /// neither the noise nor its slope jumps at a grid line.
+#[inline]
 fn fade(t: f64) -> f64 {
     t * t * t * (t * (t * 6.0 - 15.0) + 10.0)
 }
 
+#[inline]
+fn fade_x2(t: F64x2) -> F64x2 {
+    t * t * t * (t * (t * F64x2::splat(6.0) - F64x2::splat(15.0)) + F64x2::splat(10.0))
+}
+
+#[inline]
 fn lerp(a: f64, b: f64, t: f64) -> f64 {
+    a + (b - a) * t
+}
+
+#[inline]
+fn lerp_x2(a: F64x2, b: F64x2, t: F64x2) -> F64x2 {
     a + (b - a) * t
 }
 
 /// The wrapped lattice indices `[i, i + 1]` of the cell whose lower corner
 /// is `floor` (already floored), in `0..period`. One division, not two.
+#[inline]
 fn cell(floor: f64, period: u32) -> [usize; 2] {
     let p = period.max(1) as usize;
-    let a = (floor as i64).rem_euclid(p as i64) as usize;
+    let a = if p.is_power_of_two() {
+        ((floor as i64) & (p as i64 - 1)) as usize
+    } else {
+        (floor as i64).rem_euclid(p as i64) as usize
+    };
     [a, if a + 1 == p { 0 } else { a + 1 }]
 }
 
@@ -150,6 +167,236 @@ impl Noise {
         let wu = self.fbm(u + 0.37, v + 0.11, fx, fy, octaves, gain);
         let wv = self.fbm(u + 0.73, v + 0.59, fx, fy, octaves, gain);
         self.fbm(u + strength * wu, v + strength * wv, fx, fy, octaves, gain)
+    }
+
+    /// Evaluates the four value-noise lattice corners for two lanes and
+    /// bilinearly blends them with fade weights `(tx, ty)`.
+    #[inline(always)]
+    fn value_corners_x2(
+        &self,
+        xs0: [usize; 2],
+        xs1: [usize; 2],
+        ys0: [usize; 2],
+        ys1: [usize; 2],
+        tx: F64x2,
+        ty: F64x2,
+    ) -> F64x2 {
+        let p00 = usize::from(self.perm[xs0[0] & MASK]);
+        let p10 = usize::from(self.perm[xs0[1] & MASK]);
+        let q00 = usize::from(self.perm[xs1[0] & MASK]);
+        let q10 = usize::from(self.perm[xs1[1] & MASK]);
+        let inv255 = F64x2::splat(255.0);
+        let c00 = F64x2::new(
+            f64::from(self.perm[(p00 + ys0[0]) & MASK]),
+            f64::from(self.perm[(q00 + ys1[0]) & MASK]),
+        ) / inv255;
+        let c10 = F64x2::new(
+            f64::from(self.perm[(p10 + ys0[0]) & MASK]),
+            f64::from(self.perm[(q10 + ys1[0]) & MASK]),
+        ) / inv255;
+        let c01 = F64x2::new(
+            f64::from(self.perm[(p00 + ys0[1]) & MASK]),
+            f64::from(self.perm[(q00 + ys1[1]) & MASK]),
+        ) / inv255;
+        let c11 = F64x2::new(
+            f64::from(self.perm[(p10 + ys0[1]) & MASK]),
+            f64::from(self.perm[(q10 + ys1[1]) & MASK]),
+        ) / inv255;
+        lerp_x2(lerp_x2(c00, c10, tx), lerp_x2(c01, c11, tx), ty)
+    }
+
+    /// Evaluates the four gradient-noise corner dot products for two lanes and
+    /// bilinearly blends them, scaled by `√2`.
+    #[allow(clippy::too_many_arguments)]
+    #[inline(always)]
+    fn gradient_corners_x2(
+        &self,
+        xs0: [usize; 2],
+        xs1: [usize; 2],
+        ys0: [usize; 2],
+        ys1: [usize; 2],
+        rx: F64x2,
+        ry: F64x2,
+        ry1: F64x2,
+        ty: F64x2,
+    ) -> F64x2 {
+        let rx1 = rx - F64x2::splat(1.0);
+        let p00 = usize::from(self.perm[xs0[0] & MASK]);
+        let p10 = usize::from(self.perm[xs0[1] & MASK]);
+        let q00 = usize::from(self.perm[xs1[0] & MASK]);
+        let q10 = usize::from(self.perm[xs1[1] & MASK]);
+        let g00a = GRADIENTS[usize::from(self.perm[(p00 + ys0[0]) & MASK]) & 7];
+        let g00b = GRADIENTS[usize::from(self.perm[(q00 + ys1[0]) & MASK]) & 7];
+        let g10a = GRADIENTS[usize::from(self.perm[(p10 + ys0[0]) & MASK]) & 7];
+        let g10b = GRADIENTS[usize::from(self.perm[(q10 + ys1[0]) & MASK]) & 7];
+        let g01a = GRADIENTS[usize::from(self.perm[(p00 + ys0[1]) & MASK]) & 7];
+        let g01b = GRADIENTS[usize::from(self.perm[(q00 + ys1[1]) & MASK]) & 7];
+        let g11a = GRADIENTS[usize::from(self.perm[(p10 + ys0[1]) & MASK]) & 7];
+        let g11b = GRADIENTS[usize::from(self.perm[(q10 + ys1[1]) & MASK]) & 7];
+        let d00 = F64x2::new(g00a.0, g00b.0) * rx + F64x2::new(g00a.1, g00b.1) * ry;
+        let d10 = F64x2::new(g10a.0, g10b.0) * rx1 + F64x2::new(g10a.1, g10b.1) * ry;
+        let d01 = F64x2::new(g01a.0, g01b.0) * rx + F64x2::new(g01a.1, g01b.1) * ry1;
+        let d11 = F64x2::new(g11a.0, g11b.0) * rx1 + F64x2::new(g11a.1, g11b.1) * ry1;
+        let tx = fade_x2(rx);
+        F64x2::splat(core::f64::consts::SQRT_2)
+            * lerp_x2(lerp_x2(d00, d10, tx), lerp_x2(d01, d11, tx), ty)
+    }
+
+    /// Two-lane SIMD [`Self::value`]: bit-identical to calling [`Self::value`]
+    /// on each lane independently.
+    #[inline]
+    pub fn value_x2(&self, x: F64x2, y: F64x2, px: u32, py: u32) -> F64x2 {
+        let fx = x.floor();
+        let fy = y.floor();
+        let tx = fade_x2(x - fx);
+        let ty = fade_x2(y - fy);
+        let [fx0, fx1] = fx.to_array();
+        let [fy0, fy1] = fy.to_array();
+        self.value_corners_x2(
+            cell(fx0, px),
+            cell(fx1, px),
+            cell(fy0, py),
+            cell(fy1, py),
+            tx,
+            ty,
+        )
+    }
+
+    /// Two-lane SIMD [`Self::value`] when both lanes share the same row `y`.
+    /// Bit-identical to `value_x2(x, F64x2::splat(y), px, py)`.
+    #[inline]
+    pub fn value_x2_row(&self, x: F64x2, y: f64, px: u32, py: u32) -> F64x2 {
+        let fx = x.floor();
+        let fy = float::floor(y);
+        let tx = fade_x2(x - fx);
+        let ty = F64x2::splat(fade(y - fy));
+        let [fx0, fx1] = fx.to_array();
+        let ys = cell(fy, py);
+        self.value_corners_x2(cell(fx0, px), cell(fx1, px), ys, ys, tx, ty)
+    }
+
+    /// Two-lane SIMD [`Self::gradient`]: bit-identical to calling
+    /// [`Self::gradient`] on each lane independently.
+    #[inline]
+    pub fn gradient_x2(&self, x: F64x2, y: F64x2, px: u32, py: u32) -> F64x2 {
+        let fx = x.floor();
+        let fy = y.floor();
+        let rx = x - fx;
+        let ry = y - fy;
+        let ry1 = ry - F64x2::splat(1.0);
+        let [fx0, fx1] = fx.to_array();
+        let [fy0, fy1] = fy.to_array();
+        self.gradient_corners_x2(
+            cell(fx0, px),
+            cell(fx1, px),
+            cell(fy0, py),
+            cell(fy1, py),
+            rx,
+            ry,
+            ry1,
+            fade_x2(ry),
+        )
+    }
+
+    /// Two-lane SIMD [`Self::gradient`] when both lanes share the same row `y`.
+    /// Bit-identical to `gradient_x2(x, F64x2::splat(y), px, py)`.
+    #[inline]
+    pub fn gradient_x2_row(&self, x: F64x2, y: f64, px: u32, py: u32) -> F64x2 {
+        let fx = x.floor();
+        let fy = float::floor(y);
+        let rx = x - fx;
+        let ry_s = y - fy;
+        let [fx0, fx1] = fx.to_array();
+        let ys = cell(fy, py);
+        self.gradient_corners_x2(
+            cell(fx0, px),
+            cell(fx1, px),
+            ys,
+            ys,
+            rx,
+            F64x2::splat(ry_s),
+            F64x2::splat(ry_s - 1.0),
+            F64x2::splat(fade(ry_s)),
+        )
+    }
+
+    /// Two-lane SIMD [`Self::fbm`]: bit-identical to calling [`Self::fbm`] on
+    /// each lane independently.
+    #[inline]
+    pub fn fbm_x2(&self, u: F64x2, v: F64x2, fx: u32, fy: u32, octaves: u32, gain: f64) -> F64x2 {
+        let mut sum = F64x2::splat(0.0);
+        let mut amp = 1.0;
+        let mut norm = 0.0;
+        let (mut px, mut py) = (fx.max(1), fy.max(1));
+        for _ in 0..octaves.max(1) {
+            sum += F64x2::splat(amp)
+                * self.gradient_x2(
+                    u * F64x2::splat(f64::from(px)),
+                    v * F64x2::splat(f64::from(py)),
+                    px,
+                    py,
+                );
+            norm += amp;
+            amp *= gain;
+            px = px.saturating_mul(2);
+            py = py.saturating_mul(2);
+        }
+        sum / F64x2::splat(norm)
+    }
+
+    /// Two-lane SIMD [`Self::fbm`] when both lanes share the same row `v`.
+    #[inline]
+    pub fn fbm_x2_row(&self, u: F64x2, v: f64, fx: u32, fy: u32, octaves: u32, gain: f64) -> F64x2 {
+        let mut sum = F64x2::splat(0.0);
+        let mut amp = 1.0;
+        let mut norm = 0.0;
+        let (mut px, mut py) = (fx.max(1), fy.max(1));
+        for _ in 0..octaves.max(1) {
+            sum += F64x2::splat(amp)
+                * self.gradient_x2_row(u * F64x2::splat(f64::from(px)), v * f64::from(py), px, py);
+            norm += amp;
+            amp *= gain;
+            px = px.saturating_mul(2);
+            py = py.saturating_mul(2);
+        }
+        sum / F64x2::splat(norm)
+    }
+
+    /// Two-lane SIMD [`Self::warped`] for a shared row `v`: bit-identical to
+    /// calling [`Self::warped`] on each lane independently.
+    #[allow(clippy::too_many_arguments)]
+    #[inline]
+    pub fn warped_x2_row(
+        &self,
+        u: F64x2,
+        v: f64,
+        fx: u32,
+        fy: u32,
+        octaves: u32,
+        gain: f64,
+        strength: f64,
+    ) -> F64x2 {
+        let wu = self.fbm_x2_row(u + F64x2::splat(0.37), v + 0.11, fx, fy, octaves, gain);
+        let wv = self.fbm_x2_row(u + F64x2::splat(0.73), v + 0.59, fx, fy, octaves, gain);
+        let s = F64x2::splat(strength);
+        self.fbm_x2(u + s * wu, F64x2::splat(v) + s * wv, fx, fy, octaves, gain)
+    }
+
+    /// Evaluates a row of `out.len()` gradient-noise samples at `x_i = x0 + i * dx`
+    /// and constant `y`, two lanes at a time. Bit-identical to calling
+    /// [`Self::gradient`] at each sample.
+    pub fn gradient_row(&self, x0: f64, dx: f64, y: f64, px: u32, py: u32, out: &mut [f64]) {
+        let n = out.len();
+        let mut i = 0;
+        while i + 2 <= n {
+            let xv = F64x2::new(x0 + (i as f64) * dx, x0 + ((i + 1) as f64) * dx);
+            self.gradient_x2_row(xv, y, px, py)
+                .store(&mut out[i..i + 2]);
+            i += 2;
+        }
+        if i < n {
+            out[i] = self.gradient(x0 + (i as f64) * dx, y, px, py);
+        }
     }
 }
 
@@ -254,5 +501,68 @@ mod tests {
         let h = 1e-6;
         assert!((fade(h) - fade(0.0)) / h < 1e-9);
         assert!((fade(1.0) - fade(1.0 - h)) / h < 1e-9);
+    }
+
+    /// Every two-lane SIMD noise method (`value_x2`, `value_x2_row`,
+    /// `gradient_x2`, `gradient_x2_row`, `fbm_x2`, `fbm_x2_row`,
+    /// `warped_x2_row` and `gradient_row`) must produce the exact same IEEE-754
+    /// bits as its scalar twin across positive, negative, integer and
+    /// non-power-of-two periods.
+    #[test]
+    fn simd_noise_methods_are_bit_identical_to_scalar() {
+        let n = Noise::new(0x51a0_0015);
+        let mut rng = Rng::new(0x1234_5678);
+        for &(px, py) in &[(1u32, 3u32), (8, 16), (12, 220), (5, 7)] {
+            for _ in 0..200 {
+                let x0 = rng.range(-10.0, 10.0);
+                let x1 = rng.range(-10.0, 10.0);
+                let y0 = rng.range(-10.0, 10.0);
+                let y1 = rng.range(-10.0, 10.0);
+                let xv = F64x2::new(x0, x1);
+                let yv = F64x2::new(y0, y1);
+
+                let v2 = n.value_x2(xv, yv, px, py).to_array();
+                assert_eq!(v2[0].to_bits(), n.value(x0, y0, px, py).to_bits());
+                assert_eq!(v2[1].to_bits(), n.value(x1, y1, px, py).to_bits());
+
+                let vr = n.value_x2_row(xv, y0, px, py).to_array();
+                assert_eq!(vr[0].to_bits(), n.value(x0, y0, px, py).to_bits());
+                assert_eq!(vr[1].to_bits(), n.value(x1, y0, px, py).to_bits());
+
+                let g2 = n.gradient_x2(xv, yv, px, py).to_array();
+                assert_eq!(g2[0].to_bits(), n.gradient(x0, y0, px, py).to_bits());
+                assert_eq!(g2[1].to_bits(), n.gradient(x1, y1, px, py).to_bits());
+
+                let gr = n.gradient_x2_row(xv, y0, px, py).to_array();
+                assert_eq!(gr[0].to_bits(), n.gradient(x0, y0, px, py).to_bits());
+                assert_eq!(gr[1].to_bits(), n.gradient(x1, y0, px, py).to_bits());
+
+                let f2 = n.fbm_x2(xv, yv, px, py, 3, 0.5).to_array();
+                assert_eq!(f2[0].to_bits(), n.fbm(x0, y0, px, py, 3, 0.5).to_bits());
+                assert_eq!(f2[1].to_bits(), n.fbm(x1, y1, px, py, 3, 0.5).to_bits());
+
+                let fr = n.fbm_x2_row(xv, y0, px, py, 3, 0.5).to_array();
+                assert_eq!(fr[0].to_bits(), n.fbm(x0, y0, px, py, 3, 0.5).to_bits());
+                assert_eq!(fr[1].to_bits(), n.fbm(x1, y0, px, py, 3, 0.5).to_bits());
+
+                let wr = n.warped_x2_row(xv, y0, px, py, 3, 0.5, 0.25).to_array();
+                assert_eq!(
+                    wr[0].to_bits(),
+                    n.warped(x0, y0, px, py, 3, 0.5, 0.25).to_bits()
+                );
+                assert_eq!(
+                    wr[1].to_bits(),
+                    n.warped(x1, y0, px, py, 3, 0.5, 0.25).to_bits()
+                );
+            }
+        }
+        for len in [0usize, 1, 7, 16] {
+            let mut row = alloc::vec![0.0; len];
+            n.gradient_row(-0.25, 0.13, 0.77, 12, 9, &mut row);
+            for (i, &got) in row.iter().enumerate() {
+                let want = n.gradient(-0.25 + (i as f64) * 0.13, 0.77, 12, 9);
+                assert_eq!(got.to_bits(), want.to_bits(), "len={len} i={i}");
+            }
+        }
     }
 }

@@ -1,0 +1,84 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+
+import {
+  defaultSceneState,
+  formatDayOfYear,
+  hashFromState,
+  SCENE_META,
+  stateFromHash,
+} from "./state.js";
+
+describe("defaultSceneState", () => {
+  // Returns preset defaults for every known scene slug and falls back to field-oak for unknown values.
+  it("returns scene defaults and falls back to field-oak for unknown slugs", () => {
+    for (const slug of Object.keys(SCENE_META)) {
+      const s = defaultSceneState(slug);
+      assert.equal(s.scene, slug);
+      assert.equal(s.species, SCENE_META[slug].species);
+      assert.equal(s.age, SCENE_META[slug].age);
+      assert.equal(s.still, false);
+    }
+    const fallback = defaultSceneState("nonexistent");
+    assert.equal(fallback.scene, "field-oak");
+    assert.equal(fallback.species, "oak");
+  });
+});
+
+describe("stateFromHash and hashFromState", () => {
+  // Parses valid overrides from URL hash parameters and ignores out-of-range or unknown values.
+  it("parses valid hash overrides and ignores invalid values", () => {
+    const s = stateFromHash("#scene=birch-seasons&species=maple&comp=pair&age=24&doy=120&temp=14.5&hour=11.5&wind=8.5&still=1");
+    assert.equal(s.scene, "birch-seasons");
+    assert.equal(s.species, "maple");
+    assert.equal(s.competition, "pair");
+    assert.equal(s.age, 24);
+    assert.equal(s.doy, 120);
+    assert.equal(s.temp, 14.5);
+    assert.equal(s.hour, 11.5);
+    assert.equal(s.wind, 8.5);
+    assert.equal(s.still, true);
+
+    const clamped = stateFromHash("#scene=field-oak&species=bogus&comp=bogus&age=999&doy=0&temp=999&hour=2&wind=99");
+    assert.equal(clamped.species, "oak");
+    assert.equal(clamped.competition, "alone");
+    assert.equal(clamped.age, 50);
+    assert.equal(clamped.doy, 185);
+    assert.equal(clamped.temp, 22);
+    assert.equal(clamped.hour, 14.2);
+    assert.equal(clamped.wind, 0);
+  });
+
+  // Serializes only non-default fields into a compact URL hash that round-trips cleanly.
+  it("omits default parameters and round-trips modified states", () => {
+    assert.equal(hashFromState(defaultSceneState("autumn-maple")), "#scene=autumn-maple");
+    assert.equal(hashFromState(defaultSceneState("birch-breeze")), "#scene=birch-breeze");
+    assert.equal(defaultSceneState("storm-sapling").wind, 24);
+    assert.equal(defaultSceneState("meadow-gusts").wind, 7.5);
+    const custom = {
+      ...defaultSceneState("field-oak"),
+      species: "pine",
+      age: 18,
+      competition: "stand",
+      doy: 345,
+      temp: 2.0,
+      hour: 9.5,
+      wind: 14.5,
+      still: true,
+    };
+    const hash = hashFromState(custom);
+    assert.deepEqual(stateFromHash(hash), custom);
+  });
+});
+
+describe("formatDayOfYear", () => {
+  // Formats calendar boundaries across the year and clamps out-of-range days cleanly.
+  it("formats calendar dates and clamps below 1 or above 365", () => {
+    assert.equal(formatDayOfYear(1), "Jan 1");
+    assert.equal(formatDayOfYear(32), "Feb 1");
+    assert.equal(formatDayOfYear(185), "Jul 4");
+    assert.equal(formatDayOfYear(365), "Dec 31");
+    assert.equal(formatDayOfYear(-5), "Jan 1");
+    assert.equal(formatDayOfYear(999), "Dec 31");
+  });
+});

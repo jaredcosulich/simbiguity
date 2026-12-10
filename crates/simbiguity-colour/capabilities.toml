@@ -97,3 +97,24 @@ references = [
     { title = "Peercy, Linear color representations for full spectral rendering, SIGGRAPH 1993", url = "https://doi.org/10.1145/166117.166145" },
 ]
 proves = ["bands::tests"]
+
+[[capability]]
+name = "Photometry: watts of light into lumens"
+description = "Luminous efficacy (lm/W), luminous flux (lm) and peak-normalised 8-band spectra for any spectral power distribution. An ideal black body peaks near 6600 K at about 95 lm/W and drops to ~15 lm/W at 2800 K and ~1.6 lm/W at 2000 K."
+demo = "demos/colour/#scene=blackbody"
+model = "K = 683 · ∫(360–830 nm) S(λ)·V(λ) dλ / ∫(100 nm–50 µm) S(λ) dλ, using the CIE 1931 2° ȳ(λ) table at 5 nm steps in the visible and log-spaced trapezoids across the UV and infrared tails; luminous flux is radiant watts times K."
+assumptions = [
+    "Photopic (daylight-adapted) vision V(λ) = ȳ(λ): does not include scotopic/mesopic shifts in very dim light.",
+    "Radiant power outside 100 nm – 50 µm is assumed negligible.",
+]
+valid_range = "Any non-negative finite spectral power distribution; black bodies at ~800–25 000 K."
+references = [
+    { title = "CIE 15:2004, Colorimetry, 3rd ed. (CIE 1931 2° ȳ = V(λ))", url = "https://cie.co.at/publications/colorimetry-3rd-edition" },
+    { title = "BIPM, SI Brochure, 9th ed., 2019 (definition of the candela, K_cd = 683 lm/W at 540 × 10¹² Hz)", url = "https://www.bipm.org/en/publications/si-brochure" },
+]
+proves = [
+    "photometry::tests::blackbody_efficacy_peaks_near_6600_k",
+    "photometry::tests::blackbody_efficacy_at_2800_k",
+    "photometry::tests::blackbody_efficacy_at_2000_k",
+    "photometry::tests",
+]

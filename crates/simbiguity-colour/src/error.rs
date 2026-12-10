@@ -11,6 +11,9 @@ pub enum ColourError {
     /// No pigment has this id. Ids are stable lower-case strings such as
     /// `"vermilion"` or `"lead_white"`; [`crate::pigments::PIGMENTS`] lists them.
     UnknownPigment,
+    /// No metal has this id. Ids are stable lower-case strings such as
+    /// `"gold"` or `"copper"`; [`crate::metals::METALS`] lists them.
+    UnknownMetal,
     /// A light gives off no visible light at all, so there is no white to
     /// measure colours against.
     NoLight,
@@ -24,6 +27,7 @@ impl fmt::Display for ColourError {
         match self {
             ColourError::InvalidParameter(what) => write!(f, "invalid parameter: {what}"),
             ColourError::UnknownPigment => write!(f, "no pigment has that id"),
+            ColourError::UnknownMetal => write!(f, "no metal has that id"),
             ColourError::NoLight => write!(f, "the light gives off no visible light"),
             ColourError::NoMatch(de) => {
                 write!(f, "no mix of those pigments gets closer than ΔE00 {de:.2}")

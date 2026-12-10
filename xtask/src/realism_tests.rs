@@ -1,0 +1,592 @@
+//! Tests for the measurable realism pipeline: FLIP perceptual error, image
+//! encoding, plausibility checks, cached reference rendering, floor parsing,
+//! and canonical demo scoring.
+
+#[cfg(test)]
+use std::collections::BTreeMap;
+use std::fs;
+
+use simbiguity_math::{Mat4, Vec3};
+use simbiguity_render::scene::{LightSource, Material, Scene};
+use simbiguity_render::{Look, Mesh, OrbitCamera, TextureId};
+
+use crate::realism::{
+    flip, flip_with_ppd, srgb_to_linear, DEFAULT_HEIGHT, DEFAULT_SAMPLES, DEFAULT_WIDTH,
+};
+use crate::realism_checks::{
+    clipped_fraction, crushed_fraction, floating_objects, lights_without_shadow, luminance_stats,
+    untextured_area_fraction, GBuffer, GBufferPixel,
+};
+use crate::realism_demos::{
+    build_demo, check_cmd, check_floors, parse_floors, run_cmd, score_scene, DemoFloor,
+    RealismScore,
+};
+use crate::realism_image::{colorize_heatmap, RgbImage};
+use crate::realism_render::{render_live, render_reference_cached, scene_cache_hash};
+
+fn build_floor_and_box_scene(box_bottom_y: f64, add_wall_contact: bool) -> Scene {
+    let mut scene = Scene::new();
+    let floor = scene.add_mesh(Mesh::cuboid(Vec3::new(6.0, 0.2, 6.0)));
+    scene.add_node(
+        floor,
+        Mat4::translation(Vec3::new(0.0, -0.1, 0.0)),
+        Material::pbr([0.5, 0.5, 0.5], 0.8, 0.0),
+    );
+
+    let box_mesh = scene.add_mesh(Mesh::cuboid(Vec3::new(0.5, 0.5, 0.5)));
+    scene.add_node(
+        box_mesh,
+        Mat4::translation(Vec3::new(0.0, box_bottom_y + 0.25, 0.0)),
+        Material::pbr([0.7, 0.4, 0.2], 0.6, 0.0),
+    );
+
+    if add_wall_contact {
+        let wall = scene.add_mesh(Mesh::cuboid(Vec3::new(0.2, 2.0, 2.0)));
+        scene.add_node(
+            wall,
+            Mat4::translation(Vec3::new(0.35, 1.0, 0.0)),
+            Material::pbr([0.8, 0.8, 0.8], 0.9, 0.0),
+        );
+    }
+
+    scene.lights.push(LightSource::Sun {
+        direction: Vec3::new(0.4, 0.8, 0.4).normalize().unwrap_or(Vec3::Y),
+        lux: 5_000.0,
+        color: [1.0, 0.98, 0.94],
+    });
+    scene.ev100 = 9.0;
+    scene.ambient_lux = 300.0;
+    Look::realistic().apply_to_scene(&mut scene);
+    scene
+}
+
+/// FLIP of two identical images must be zero within 1e-9, with every pixel in
+/// the heatmap equal to zero.
+#[test]
+fn flip_identical_images_is_zero() {
+    let mut pixels = Vec::with_capacity(16 * 16);
+    for y in 0..16 {
+        for x in 0..16 {
+            pixels.push([
+                f64::from(x) / 15.0,
+                f64::from(y) / 15.0,
+                f64::from((x + y) % 16) / 15.0,
+            ]);
+        }
+    }
+    let img = RgbImage {
+        width: 16,
+        height: 16,
+        pixels,
+    };
+    let (mean, heatmap) = flip(&img, &img);
+    assert!(
+        mean.abs() <= 1e-9,
+        "identical images must have FLIP 0, got {mean}"
+    );
+    assert_eq!(heatmap.len(), 256);
+    assert!(heatmap.iter().all(|&v| v.abs() <= 1e-9));
+}
+
+/// FLIP between solid black and solid white must equal 1.0 within ±0.01 so
+/// maximum contrast spans the full [0, 1] scale.
+#[test]
+fn flip_black_vs_white_is_one() {
+    let black = RgbImage::solid(16, 16, [0.0, 0.0, 0.0]);
+    let white = RgbImage::solid(16, 16, [1.0, 1.0, 1.0]);
+    let (mean, heatmap) = flip(&black, &white);
+    assert!(
+        (mean - 1.0).abs() <= 0.01,
+        "black vs white FLIP expected 1.0 ± 0.01, got {mean}"
+    );
+    assert_eq!(heatmap.len(), 256);
+}
+
+/// Swapping reference and test on flat colour patches must give the same FLIP
+/// error within 1e-6 (difference = 0.0), proving colour-term symmetry.
+#[test]
+fn flip_is_symmetric_for_colour_term() {
+    let warm = RgbImage::solid(16, 16, [0.82, 0.34, 0.18]);
+    let cool = RgbImage::solid(16, 16, [0.20, 0.56, 0.78]);
+    let (ab, _) = flip(&warm, &cool);
+    let (ba, _) = flip(&cool, &warm);
+    assert!(ab > 0.1, "distinct colours should produce non-zero FLIP");
+    let diff = (ab - ba).abs();
+    assert!(
+        (diff - 0.0).abs() <= 1e-6,
+        "FLIP colour term should be symmetric (expected diff 0.0 ± 1e-6): {ab} vs {ba}"
+    );
+}
+
+/// Shifting a high-contrast spatial edge produces a strictly positive FLIP
+/// error concentrated along the displaced edge and responds to viewing density.
+#[test]
+fn flip_edge_shift_detects_spatial_feature_error() {
+    let make_split = |split_x: u32| {
+        let mut pixels = Vec::with_capacity(24 * 16);
+        for _y in 0..16 {
+            for x in 0..24 {
+                pixels.push(if x < split_x { [0.1; 3] } else { [0.9; 3] });
+            }
+        }
+        RgbImage {
+            width: 24,
+            height: 16,
+            pixels,
+        }
+    };
+    let a = make_split(10);
+    let b = make_split(14);
+    let (mean_default, heatmap) = flip(&a, &b);
+    let (mean_low_ppd, _) = flip_with_ppd(&a, &b, 20.0);
+    assert!(mean_default > 0.05);
+    assert!(mean_low_ppd > 0.05);
+    // Error inside the shifted band should exceed error on untouched borders.
+    let band_err = heatmap[8 * 24 + 12];
+    let border_err = heatmap[8 * 24];
+    assert!(
+        band_err > border_err,
+        "shifted edge ({band_err}) should exceed untouched border ({border_err})"
+    );
+}
+
+/// Empty images return zero FLIP error and an empty heatmap, and sRGB decode
+/// respects the IEC 61966-2-1 linear segment and clamping bounds.
+#[test]
+fn flip_empty_image_and_srgb_decode_edges() {
+    let empty = RgbImage {
+        width: 0,
+        height: 0,
+        pixels: Vec::new(),
+    };
+    let (mean, heatmap) = flip(&empty, &empty);
+    assert_eq!(mean, 0.0);
+    assert!(heatmap.is_empty());
+
+    assert_eq!(srgb_to_linear(-0.2), 0.0);
+    assert!((srgb_to_linear(0.02) - 0.02 / 12.92).abs() < 1e-12);
+    assert!((srgb_to_linear(1.5) - 1.0).abs() < 1e-12);
+}
+
+/// An image with exactly half its pixels solid white and half mid-grey must
+/// report a clipped highlight fraction of exact 0.5.
+#[test]
+fn clipped_fraction_of_half_white_image() {
+    let mut pixels = vec![[1.0, 1.0, 1.0]; 32];
+    pixels.extend(vec![[0.4, 0.4, 0.4]; 32]);
+    let img = RgbImage {
+        width: 8,
+        height: 8,
+        pixels,
+    };
+    assert_eq!(clipped_fraction(&img), 0.5);
+    assert_eq!(clipped_fraction(&RgbImage::solid(0, 0, [1.0; 3])), 0.0);
+}
+
+/// Crushed-black detection counts near-black pixels accurately and handles
+/// empty images cleanly.
+#[test]
+fn crushed_fraction_counts_near_black_pixels() {
+    let mut pixels = vec![[0.005, 0.005, 0.005]; 10];
+    pixels.extend(vec![[0.3, 0.3, 0.3]; 30]);
+    let img = RgbImage {
+        width: 8,
+        height: 5,
+        pixels,
+    };
+    assert!((crushed_fraction(&img) - 0.25).abs() < 1e-12);
+    assert_eq!(crushed_fraction(&RgbImage::solid(0, 0, [0.0; 3])), 0.0);
+}
+
+/// Luminance histogram bins sum to 1.0, distinguish well-exposed scenes with
+/// dynamic range from flat or collapsed frames, and handle empty images.
+#[test]
+fn luminance_stats_detects_natural_range_and_collapsed_frames() {
+    let mut ramp = Vec::with_capacity(64);
+    for i in 0..64 {
+        let v = 0.1 + 0.7 * (f64::from(i) / 63.0);
+        ramp.push([v, v, v]);
+    }
+    let natural = luminance_stats(&RgbImage {
+        width: 8,
+        height: 8,
+        pixels: ramp,
+    });
+    let bin_sum: f64 = natural.histogram.iter().sum();
+    assert!((bin_sum - 1.0).abs() < 1e-12);
+    assert!(natural.in_natural_range);
+    assert!(natural.p95 - natural.p05 > 0.5);
+
+    let flat_black = luminance_stats(&RgbImage::solid(8, 8, [0.0, 0.0, 0.0]));
+    assert!(!flat_black.in_natural_range);
+
+    let flat_mid = luminance_stats(&RgbImage::solid(8, 8, [0.5, 0.5, 0.5]));
+    assert!(!flat_mid.in_natural_range);
+
+    let empty = luminance_stats(&RgbImage::solid(0, 0, [0.5; 3]));
+    assert!(!empty.in_natural_range);
+    assert_eq!(empty.median, 0.0);
+}
+
+/// Zero-dependency PNG encoding writes a valid PNG signature, IHDR width and
+/// height, IDAT, and IEND chunks; RGBA8 conversion and heatmap colouring clamp
+/// out-of-range inputs cleanly.
+#[test]
+fn rgb_image_png_encoding_rgba_and_heatmap() {
+    let img = RgbImage::from_rgba8(2, 2, &[255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255]);
+    assert_eq!(img.pixels.len(), 4);
+    assert_eq!(img.pixels[3], [0.0, 0.0, 0.0]);
+    let rgba = img.to_rgba8();
+    assert_eq!(rgba.len(), 16);
+    assert_eq!(&rgba[0..4], &[255, 0, 0, 255]);
+
+    let png = img.encode_png();
+    assert_eq!(&png[0..8], &[137, 80, 78, 71, 13, 10, 26, 10]);
+    assert_eq!(&png[12..16], b"IHDR");
+    assert_eq!(u32::from_be_bytes([png[16], png[17], png[18], png[19]]), 2);
+    assert_eq!(u32::from_be_bytes([png[20], png[21], png[22], png[23]]), 2);
+    assert!(png.windows(4).any(|w| w == b"IDAT"));
+    assert!(png.windows(4).any(|w| w == b"IEND"));
+
+    let heat = colorize_heatmap(&[-0.5, 0.0, 0.5, 1.5], 2, 2);
+    assert_eq!(heat.pixels.len(), 4);
+    assert!(heat.pixels[3][0] > heat.pixels[0][0]);
+}
+
+/// Untextured-area fraction measures only opaque PBR surfaces while ignoring
+/// sky misses and unlit/glow markers.
+#[test]
+fn untextured_area_fraction_tracks_material_maps() {
+    let mut scene = Scene::new();
+    let cube = scene.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+
+    let mut textured_mat = Material::pbr([0.8; 3], 0.5, 0.0);
+    textured_mat.maps.albedo = Some(TextureId(0));
+    scene.add_node(cube, Mat4::IDENTITY, textured_mat);
+    scene.add_node(cube, Mat4::IDENTITY, Material::pbr([0.5; 3], 0.7, 0.0));
+    scene.add_node(cube, Mat4::IDENTITY, Material::unlit([1.0; 3]));
+
+    let gbuf = GBuffer {
+        width: 4,
+        height: 1,
+        pixels: vec![
+            GBufferPixel {
+                depth: 1.0,
+                normal: Vec3::Y,
+                node: Some(0),
+            },
+            GBufferPixel {
+                depth: 1.0,
+                normal: Vec3::Y,
+                node: Some(1),
+            },
+            GBufferPixel {
+                depth: 1.0,
+                normal: Vec3::Y,
+                node: Some(2),
+            },
+            GBufferPixel {
+                depth: f64::INFINITY,
+                normal: Vec3::ZERO,
+                node: None,
+            },
+        ],
+    };
+    assert!((untextured_area_fraction(&scene, &gbuf) - 0.5).abs() < 1e-12);
+
+    let sky_only = GBuffer {
+        width: 1,
+        height: 1,
+        pixels: vec![GBufferPixel {
+            depth: f64::INFINITY,
+            normal: Vec3::ZERO,
+            node: None,
+        }],
+    };
+    assert_eq!(untextured_area_fraction(&scene, &sky_only), 0.0);
+}
+
+/// Lights without shadow configs are flagged via encoded frame decoding, while
+/// shadowed active lights and zero-intensity lights are not flagged.
+#[test]
+fn lights_without_shadow_flags_unshadowed_active_lights() {
+    let mut scene = build_floor_and_box_scene(0.0, false);
+    let cam = OrbitCamera::default();
+    assert_eq!(lights_without_shadow(&scene, &cam, 64, 64), 0);
+
+    // Add an active point light without a shadow config.
+    scene.lights.push(LightSource::Point {
+        position: Vec3::new(0.0, 2.0, 0.0),
+        lumens: 800.0,
+        range: 10.0,
+        color: [1.0, 0.9, 0.8],
+    });
+    assert_eq!(lights_without_shadow(&scene, &cam, 64, 64), 1);
+
+    // Turn the unshadowed light off: inactive lights do not require a shadow.
+    scene.lights[1] = LightSource::Point {
+        position: Vec3::new(0.0, 2.0, 0.0),
+        lumens: 0.0,
+        range: 10.0,
+        color: [1.0, 0.9, 0.8],
+    };
+    assert_eq!(lights_without_shadow(&scene, &cam, 64, 64), 0);
+}
+
+/// A box hovering 5 cm above a floor with no side or top contact must be
+/// detected as exactly 1 floating object.
+#[test]
+fn floating_box_detected() {
+    let scene = build_floor_and_box_scene(0.05, false);
+    assert_eq!(floating_objects(&scene), 1);
+}
+
+/// Grounded boxes and wall-attached fixtures hovering above the floor must not
+/// be flagged as floating objects.
+#[test]
+fn floating_objects_ignores_grounded_and_attached_geometry() {
+    let grounded = build_floor_and_box_scene(0.0, false);
+    assert_eq!(floating_objects(&grounded), 0);
+
+    let wall_mounted = build_floor_and_box_scene(0.5, true);
+    assert_eq!(floating_objects(&wall_mounted), 0);
+
+    let empty = Scene::new();
+    assert_eq!(floating_objects(&empty), 0);
+}
+
+/// Reference path-traced cache keys change when the scene mutates, and cached
+/// renders are written and reused deterministically from disk.
+#[test]
+fn scene_cache_hash_and_reference_cache_hit() {
+    let mut scene = build_floor_and_box_scene(0.0, false);
+    let cam = OrbitCamera {
+        target: Vec3::new(0.0, 0.25, 0.0),
+        distance: 3.0,
+        yaw: 0.5,
+        pitch: 0.3,
+        ..OrbitCamera::default()
+    };
+
+    let h1 = scene_cache_hash(&scene, &cam, 16, 12, 2);
+    scene.ev100 += 1.0;
+    let h2 = scene_cache_hash(&scene, &cam, 16, 12, 2);
+    assert_ne!(h1, h2, "changing exposure must invalidate the cache hash");
+
+    let cache_dir = std::env::temp_dir().join(format!(
+        "simbiguity-realism-cache-test-{}",
+        std::process::id()
+    ));
+    let _ = fs::remove_dir_all(&cache_dir);
+
+    let first = render_reference_cached(&scene, &cam, 16, 12, 2, Some(&cache_dir));
+    let expected_file = cache_dir.join(format!("{h2:016x}.rgba"));
+    assert!(
+        expected_file.exists(),
+        "expected cached reference at {}",
+        expected_file.display()
+    );
+
+    let second = render_reference_cached(&scene, &cam, 16, 12, 2, Some(&cache_dir));
+    assert_eq!(first, second, "cached reference read must match render");
+
+    let (live, gbuf) = render_live(&scene, &cam, 16, 12);
+    assert_eq!(live.pixels.len(), 16 * 12);
+    assert_eq!(gbuf.pixels.len(), 16 * 12);
+
+    let _ = fs::remove_dir_all(&cache_dir);
+}
+
+/// Floor file parsing ignores comments and blank lines, parses every supported
+/// metric, and rejects malformed lines, unknown metrics, and invalid numbers.
+#[test]
+fn parse_floors_handles_valid_and_invalid_inputs() {
+    let text = "\
+# Comment line
+
+walk flip 0.15
+walk clipped 0.05
+walk crushed 0.04
+walk untextured 0.90
+walk lights_without_shadow 0
+walk floating_objects 0
+";
+    let parsed = parse_floors(text).expect("valid floor file should parse");
+    assert_eq!(
+        parsed.get("walk"),
+        Some(&DemoFloor {
+            max_flip: Some(0.15),
+            max_clipped: Some(0.05),
+            max_crushed: Some(0.04),
+            max_untextured: Some(0.90),
+            max_lights_without_shadow: Some(0),
+            max_floating_objects: Some(0),
+        })
+    );
+
+    assert!(parse_floors("walk flip").is_err());
+    assert!(parse_floors("walk unknown_metric 0.1").is_err());
+    assert!(parse_floors("walk flip notanumber").is_err());
+    assert!(parse_floors("walk flip -0.1").is_err());
+    assert!(parse_floors("walk floating_objects -1").is_err());
+}
+
+/// Floor checking passes when every metric is within limits and reports every
+/// exceeded metric or missing demo score when limits are broken.
+#[test]
+fn check_floors_passes_and_reports_all_violations() {
+    let floors = parse_floors(
+        "walk flip 0.15\nwalk clipped 0.05\nwalk lights_without_shadow 0\nwalk floating_objects 0\n",
+    )
+    .unwrap();
+    let good = RealismScore {
+        slug: "walk".into(),
+        title: "Walkable worlds".into(),
+        flip_mean: 0.11,
+        clipped: 0.01,
+        crushed: 0.0,
+        untextured: 0.2,
+        lights_without_shadow: 0,
+        floating_objects: 0,
+        luminance_median: 0.35,
+        luminance_in_range: true,
+        samples: 16,
+        width: 128,
+        height: 80,
+    };
+    assert!(check_floors(&floors, std::slice::from_ref(&good)).is_ok());
+
+    let mut bad = good;
+    bad.flip_mean = 0.28;
+    bad.clipped = 0.12;
+    bad.lights_without_shadow = 2;
+    bad.floating_objects = 1;
+    let err = check_floors(&floors, &[bad]).expect_err("exceeded metrics should fail");
+    for needle in [
+        "FLIP",
+        "clipped",
+        "lights_without_shadow",
+        "floating_objects",
+    ] {
+        assert!(err.contains(needle), "expected {needle} in `{err}`");
+    }
+
+    let missing_err = check_floors(&floors, &[]).expect_err("missing demo should fail");
+    assert!(missing_err.contains("missing realism score for demo `walk`"));
+}
+
+/// Walk demo FLIP error after the realistic look must stay at or below the
+/// 0.15 target with zero unshadowed lights and zero floating objects.
+#[test]
+fn walk_demo_flip_after_realistic_look() {
+    let demo = build_demo("walk").expect("walk canonical demo must build");
+    let (score, _, _, _) = score_scene(
+        demo.slug,
+        demo.title,
+        &demo.scene,
+        &demo.camera,
+        DEFAULT_WIDTH,
+        DEFAULT_HEIGHT,
+        DEFAULT_SAMPLES,
+        None,
+    );
+    assert!(
+        score.flip_mean <= 0.15,
+        "walk demo FLIP {:.4} exceeds 0.15 target",
+        score.flip_mean
+    );
+    assert_eq!(score.lights_without_shadow, 0);
+    assert_eq!(score.floating_objects, 0);
+    assert!(score.luminance_in_range);
+}
+
+/// Side-by-side live vs reference scoring on the house demo highlights missing
+/// bounce light with a measurable FLIP score and non-uniform heatmap, while a
+/// deliberately broken capture (all lights turned off in the room) fails its
+/// floor gate.
+#[test]
+fn house_side_by_side_and_broken_room_fail_floor() {
+    let demo = build_demo("house").expect("house canonical demo must build");
+    let (baseline, live, reference, heatmap) = score_scene(
+        demo.slug,
+        demo.title,
+        &demo.scene,
+        &demo.camera,
+        64,
+        40,
+        4,
+        None,
+    );
+    assert_eq!(live.width, 64);
+    assert_eq!(reference.width, 64);
+    assert_eq!(heatmap.width, 64);
+    assert!(
+        baseline.flip_mean > 0.15,
+        "house live vs reference should reveal missing bounce light, got {:.4}",
+        baseline.flip_mean
+    );
+
+    // Deliberately break the room: turn off all lights and drop ambient to 0.
+    let mut broken_scene = demo.scene;
+    for light in &mut broken_scene.lights {
+        match light {
+            LightSource::Sun { lux, .. } | LightSource::Projector { lux, .. } => *lux = 0.0,
+            LightSource::Point { lumens, .. }
+            | LightSource::Spot { lumens, .. }
+            | LightSource::Area { lumens, .. } => *lumens = 0.0,
+        }
+    }
+    broken_scene.ambient_lux = 0.0;
+    broken_scene.probes = None;
+
+    let (broken_score, _, _, _) = score_scene(
+        "house",
+        "Walk Through a House",
+        &broken_scene,
+        &demo.camera,
+        64,
+        40,
+        4,
+        None,
+    );
+    assert!(
+        broken_score.crushed > 0.8,
+        "darkened room should crush blacks, got {:.3}",
+        broken_score.crushed
+    );
+
+    let mut floors = BTreeMap::new();
+    floors.insert(
+        "house".to_string(),
+        DemoFloor {
+            max_crushed: Some(0.25),
+            ..DemoFloor::default()
+        },
+    );
+    let err = check_floors(&floors, &[broken_score])
+        .expect_err("broken room with lights off must fail its floor");
+    assert!(err.contains("house: crushed"));
+}
+
+/// CLI argument parsing rejects unknown flags, missing values, zero samples,
+/// and missing floor files before doing work.
+#[test]
+fn cli_handlers_reject_invalid_arguments() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .unwrap();
+    assert!(run_cmd(root, &["--bogus".into()]).is_err());
+    assert!(run_cmd(root, &["--samples".into(), "0".into()]).is_err());
+    assert!(check_cmd(root, &[]).is_err());
+    assert!(check_cmd(
+        root,
+        &[
+            "nonexistent-floor.txt".into(),
+            "--samples".into(),
+            "0".into()
+        ]
+    )
+    .is_err());
+    assert!(check_cmd(root, &["nonexistent-floor.txt".into()]).is_err());
+    assert!(build_demo("nonexistent-demo").is_none());
+}

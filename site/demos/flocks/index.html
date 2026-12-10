@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Flocks and schools: collective motion · simbiguity</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6f4ef;
+      --card: #ffffff;
+      --ink: #1a1d24;
+      --muted: #586070;
+      --border: #ddd9d0;
+      --accent: #c85525;
+      --accent-blue: #2368a8;
+    }
+    html { background: var(--bg); color: var(--ink); }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 1120px;
+      margin: 1.4rem auto;
+      padding: 0 1.1rem 2rem;
+      line-height: 1.48;
+    }
+    .crumb { font-size: 0.88rem; color: var(--muted); margin: 0 0 0.25rem; }
+    .crumb a { color: inherit; }
+    h1 { margin: 0 0 0.3rem; font-size: 1.75rem; letter-spacing: -0.015em; }
+    .lede { color: var(--muted); margin: 0 0 0.9rem; max-width: 78ch; font-size: 0.96rem; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 0.7rem 0 1rem; }
+    button {
+      font: inherit;
+      font-size: 0.88rem;
+      padding: 0.38rem 0.85rem;
+      border-radius: 6px;
+      border: 1px solid #c6c1b6;
+      background: #fff;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    button:hover { background: #f2efe8; }
+    .tabs button { border-radius: 999px; }
+    .tabs button[aria-selected="true"] {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+      font-weight: 600;
+    }
+    .btn-row button[aria-pressed="true"] {
+      background: #234770;
+      color: #fff;
+      border-color: #234770;
+      font-weight: 600;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem 1.2rem;
+    }
+    .card h2 { margin: 0 0 0.25rem; font-size: 1.15rem; }
+    .blurb { margin: 0 0 0.85rem; color: var(--muted); font-size: 0.92rem; }
+    .stage {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 310px;
+      gap: 1.15rem;
+      align-items: start;
+    }
+    @media (max-width: 860px) { .stage { grid-template-columns: 1fr; } }
+    #view {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      border-radius: 8px;
+      background: #1a1728;
+      cursor: grab;
+      touch-action: none;
+    }
+    #view:active { cursor: grabbing; }
+    .hint { font-size: 0.82rem; color: var(--muted); margin: 0.42rem 0 0; }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem 0.75rem;
+      align-items: center;
+      margin-top: 0.75rem;
+    }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
+    .sliders {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 0.6rem 1.1rem;
+      margin-top: 0.75rem;
+      padding-top: 0.7rem;
+      border-top: 1px solid #ece8df;
+      font-size: 0.88rem;
+    }
+    .sliders label { display: flex; flex-direction: column; gap: 0.2rem; }
+    .sliders input[type="range"] { width: 100%; }
+    .sidebar { display: flex; flex-direction: column; gap: 0.85rem; }
+    .readouts {
+      background: #faf9f5;
+      border: 1px solid #e8e4db;
+      border-radius: 8px;
+      padding: 0.85rem 0.95rem;
+      font-size: 0.88rem;
+      font-variant-numeric: tabular-nums;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+    .readouts h3 {
+      margin: 0 0 0.15rem;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.5rem;
+      border-bottom: 1px solid #eeeae1;
+      padding-bottom: 0.22rem;
+    }
+    .row:last-of-type { border-bottom: none; padding-bottom: 0; }
+    .row b { font-weight: 600; text-align: right; white-space: nowrap; }
+    .phi-bar {
+      height: 7px;
+      border-radius: 999px;
+      background: #e5e1d8;
+      overflow: hidden;
+      margin: 0.15rem 0 0.25rem;
+    }
+    .phi-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #c85525, #2368a8);
+      transition: width 120ms linear;
+    }
+    .plot-card {
+      background: #faf9f5;
+      border: 1px solid #e8e4db;
+      border-radius: 8px;
+      padding: 0.7rem 0.8rem 0.8rem;
+    }
+    .plot-card h3 {
+      margin: 0 0 0.35rem;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+    }
+    .plot-area {
+      position: relative;
+      height: 152px;
+      margin-left: 2.1rem;
+      margin-bottom: 1.25rem;
+      background: #fff;
+      border: 1px solid #e3dfd6;
+      border-radius: 6px;
+    }
+    .plot-area canvas { display: block; width: 100%; height: 100%; border-radius: 5px; }
+    .plot-labels-overlay span {
+      font-size: 0.72rem;
+      color: var(--muted);
+      transform: translate(-50%, -50%);
+      white-space: nowrap;
+    }
+    .plot-legend {
+      display: flex;
+      gap: 0.8rem;
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-top: 0.35rem;
+    }
+    .swatch {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+      margin-right: 0.3rem;
+      vertical-align: -1px;
+    }
+    .explain {
+      margin-top: 1.25rem;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 0.9rem;
+    }
+    .explain article {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.85rem 1rem;
+      font-size: 0.88rem;
+    }
+    .explain h3 { margin: 0 0 0.25rem; font-size: 0.96rem; }
+    .explain p { margin: 0; color: var(--muted); }
+    [hidden] { display: none !important; }
+    .embed .crumb, .embed h1, .embed .lede, .embed .explain { display: none; }
+  </style>
+  <script>if (new URLSearchParams(location.search).has("embed")) document.documentElement.classList.add("embed");</script>
+</head>
+<body>
+  <p class="crumb"><a href="../../">simbiguity</a> / demos</p>
+  <h1>Flocks and schools: emergence of collective motion</h1>
+  <p class="lede">
+    Five thousand starlings wheeling at dusk, a school of sardines parting around a predator, and the
+    <strong>Vicsek (1995)</strong> phase transition from collective order to chaos. Each bird tracks
+    its nearest <strong>~7 topological neighbours</strong> (Ballerini et&nbsp;al. 2008) within species
+    speed and turn-rate limits, rendered through hardware transform instancing and paired with a live
+    <code>simbiguity-plot</code> order-parameter chart.
+  </p>
+
+  <nav class="tabs" role="tablist" aria-label="Collective motion scenes">
+    <button role="tab" data-scene="murmuration" aria-selected="true">Starling murmuration (5 000)</button>
+    <button role="tab" data-scene="sardines" aria-selected="false">Sardine school &amp; predator</button>
+    <button role="tab" data-scene="vicsek" aria-selected="false">Vicsek phase transition</button>
+    <button role="tab" data-scene="single" aria-selected="false">Single bird (0 neighbours)</button>
+  </nav>
+
+  <section class="card">
+    <h2 id="scene-title">Starling murmuration at dusk — 5 000 birds &amp; diving falcon</h2>
+    <p id="scene-blurb" class="blurb"></p>
+
+    <div class="stage">
+      <div>
+        <canvas id="view" aria-label="3D collective motion simulation canvas"></canvas>
+        <p id="scene-hint" class="hint"></p>
+
+        <div class="controls">
+          <div id="predator-controls" class="btn-row" role="group" aria-label="Predator controls">
+            <button id="pred-pursue" aria-pressed="true">Auto-swoop falcon</button>
+            <button id="pred-steer" aria-pressed="false">Steer with click</button>
+            <button id="pred-off" aria-pressed="false">No predator</button>
+          </div>
+          <button id="pause">Pause</button>
+          <button id="restart">Restart</button>
+        </div>
+
+        <div class="sliders">
+          <label id="noise-wrap">
+            <span>Angular noise η: <b id="noise-val">0.40 rad</b></span>
+            <input id="noise-slider" type="range" min="0" max="6.283" step="0.02" value="0.40">
+          </label>
+          <label id="wind-wrap">
+            <span>Weather wind drift: <b id="wind-val">0.45×</b></span>
+            <input id="wind-slider" type="range" min="0" max="2.5" step="0.05" value="0.45">
+          </label>
+        </div>
+      </div>
+
+      <aside class="sidebar">
+        <div class="readouts" aria-label="Live collective motion readouts">
+          <h3>Live measurements</h3>
+          <div class="row"><span>Species / model</span><b id="r-species">starling</b></div>
+          <div class="row"><span>Agents</span><b id="r-count">5 000</b></div>
+          <div class="row"><span>Order parameter φ</span><b id="r-phi">–</b></div>
+          <div class="phi-bar" aria-hidden="true"><div id="phi-fill" class="phi-fill"></div></div>
+          <div class="row"><span>Topological neighbours k</span><b id="r-k">7</b></div>
+          <div class="row"><span>Mean speed</span><b id="r-speed">–</b></div>
+          <div class="row" id="row-wind"><span>Wind (WeatherSim)</span><b id="r-wind">–</b></div>
+          <div class="row" id="row-pred"><span>Predator</span><b id="r-pred">–</b></div>
+          <div class="row" id="row-agit"><span>Agitation wave</span><b id="r-agit">–</b></div>
+          <div class="row" id="row-noise" hidden><span>Noise η</span><b id="r-noise">–</b></div>
+          <div class="row" id="row-heading" hidden><span>Heading</span><b id="r-heading">–</b></div>
+        </div>
+
+        <div class="plot-card">
+          <h3><span id="plot-title">Order parameter φ(t)</span><span id="plot-caption">0 → 1</span></h3>
+          <div id="phi-plot" class="plot-area">
+            <canvas aria-label="Order parameter plot"></canvas>
+          </div>
+          <div class="plot-legend">
+            <span id="legend-first"><i class="swatch" style="background:#298fe0"></i>Order φ = |Σvᵢ|/(N·v)</span>
+            <span id="legend-second"><i class="swatch" style="background:#d97329"></i>Agitation</span>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="explain">
+    <article>
+      <h3>Topological, not metric</h3>
+      <p>Starlings track a fixed number of nearest neighbours (~7, Ballerini et&nbsp;al. 2008) rather than a fixed radius, keeping the flock cohesive whether it compresses or expands under a falcon's stoop.</p>
+    </article>
+    <article>
+      <h3>Flash-expansion &amp; waves</h3>
+      <p>When the predator dives in, nearby birds accelerate radially and laterally away from its path while an agitation signal ripples outward through neighbour links, lighting up banking turns across the dusk sky.</p>
+    </article>
+    <article>
+      <h3>Vicsek phase transition</h3>
+      <p>Strip boids down to pure local alignment plus uniform angular noise η: below the critical noise, global order emerges spontaneously (φ&nbsp;→&nbsp;1); above it, alignment melts into disorder (φ&nbsp;→&nbsp;0).</p>
+    </article>
+  </section>
+
+  <script type="module" src="demo.js"></script>
+</body>
+</html>

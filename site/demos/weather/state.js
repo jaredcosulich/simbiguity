@@ -13,7 +13,13 @@
 //   #nofloat        behave like a browser without float render targets
 
 import { DATES, FACINGS, PLACES } from "../../js/sun-bridge.js";
-import { DEFAULT_SEED, SKIES } from "../../js/weather-bridge.js";
+import { DEFAULT_SEED, SKIES, WEATHER_VIEWS } from "../../js/weather-bridge.js";
+
+/** Time-lapse multipliers offered on the weather demo (0 = paused, 1 = real time). */
+export const SPEEDS = Object.freeze(["0", "1", "60", "300"]);
+
+/** Viewpoint choices ("room", "sky", "cloud"). */
+export const VIEWS = WEATHER_VIEWS;
 
 const DEFAULTS = Object.freeze({
   sky: "seeded",
@@ -22,6 +28,9 @@ const DEFAULTS = Object.freeze({
   place: "london",
   date: "jun",
   facing: "w",
+  view: "room",
+  speed: "1",
+  alt: null,
   t: null,
   noFloat: false,
 });
@@ -43,7 +52,10 @@ export function stateFromHash(hash) {
   const hour = Number(p.get("hour"));
   const seed = Number(p.get("seed"));
   const t = Number(p.get("t"));
-  return {
+  const alt = Number(p.get("alt"));
+  const view = VIEWS.includes(p.get("view")) ? p.get("view") : DEFAULTS.view;
+  const speed = SPEEDS.includes(p.get("speed")) ? p.get("speed") : DEFAULTS.speed;
+  const out = {
     sky: pick("sky"),
     seed: p.has("seed") && Number.isInteger(seed) && seed >= 0 && seed < 2 ** 32 ? seed : DEFAULTS.seed,
     hour: p.has("hour") && Number.isFinite(hour) && hour >= 0 && hour < 24 ? hour : DEFAULTS.hour,
@@ -53,16 +65,60 @@ export function stateFromHash(hash) {
     t: p.has("t") && Number.isFinite(t) && t >= 0 && t <= 60 ? t : null,
     noFloat: p.has("nofloat"),
   };
+  if (view !== DEFAULTS.view) out.view = view;
+  if (speed !== DEFAULTS.speed) out.speed = speed;
+  if (p.has("alt") && Number.isFinite(alt) && alt >= 4 && alt <= 9000) out.alt = alt;
+  return out;
 }
 
 /** The hash for `state` (defaults left out). */
 export function hashFromState(state) {
   const s = { ...DEFAULTS, ...state };
   const p = [];
-  for (const key of ["sky", "seed", "hour", "place", "date", "facing"]) {
+  for (const key of ["sky", "seed", "hour", "place", "date", "facing", "view", "speed"]) {
     if (s[key] !== DEFAULTS[key]) p.push(`${key}=${s[key]}`);
   }
+  if (s.alt !== null && s.alt !== undefined) p.push(`alt=${Math.round(s.alt)}`);
   if (s.t !== null) p.push(`t=${s.t}`);
   if (s.noFloat) p.push("nofloat");
   return p.length ? `#${p.join("&")}` : "";
+}
+
+/**
+ * Default camera altitude (metres) for a viewpoint when the user has not
+ * dragged the altitude slider explicitly. Pure.
+ * @param {string} mode "room", "sky" or "cloud"
+ * @param {{ baseM: number, topM: number } | null | undefined} info
+ */
+export function defaultAltitudeForView(mode, info) {
+  if (mode === "cloud" && info && Number.isFinite(info.baseM) && Number.isFinite(info.topM)) {
+    return Math.round(info.baseM + 0.35 * (info.topM - info.baseM));
+  }
+  return 5;
+}
+
+/**
+ * Merges a partial control change `patch` into `state`, clearing an explicit
+ * `alt` override whenever the viewpoint changes without supplying a new `alt`.
+ * Pure.
+ */
+export function mergeWeatherState(state, patch) {
+  const prevView = state.view ?? "room";
+  const merged = { ...state, ...patch };
+  if ("view" in patch && patch.view !== prevView && !("alt" in patch)) {
+    delete merged.alt;
+  }
+  return merged;
+}
+
+/**
+ * Advances local mean time `hour` (0..24) by `dt` real seconds at time-lapse
+ * multiplier `speed`. Returns `hour` unchanged for paused/real-time (`<= 1`)
+ * or non-positive `dt`. Pure.
+ */
+export function advanceHour(hour, dt, speed) {
+  const mult = Number(speed ?? "1");
+  if (!(mult > 1) || !(dt > 0) || !Number.isFinite(hour)) return hour;
+  const next = (hour + (dt * mult) / 3600) % 24;
+  return next < 0 ? next + 24 : next;
 }

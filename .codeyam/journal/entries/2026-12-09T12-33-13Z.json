@@ -1,0 +1,334 @@
+{
+  "timestamp": "2026-12-09T12:33:13Z",
+  "title": "Branches and grass that sway in the wind",
+  "feature": "Branches and grass that sway in the wind",
+  "type": "feature",
+  "userRequest": "## Summary\n\nA still tree looks like a model; a tree that moves looks alive. Branches sway at their own natural frequencies, thin twigs and leaves flutter faster, gusts roll across a meadow as a visible wave, and a strong wind bends a sapling far more than an old trunk. This plan makes plants **move in the wind** with real mechanics: each branch is a tapered cantilever with a natural frequency from beam theory, driven by aerodynamic drag `½ρC_dAv²` from the weather engine's wind and gusts, coupled parent-to-child so a trunk's sway carries its branches; grass is a field of instanced bending blades driven by a travelling gust field. It runs cheaply as a **modal** model (a few oscillators per branch), the same idea `simbiguity-audio` uses for ringing objects.\n\n## Key Decisions\n\n- **Modal branch dynamics** (Stam 1997, *Stochastic dynamics: simulating the effects of turbulence on flexible structures*; Habel et al. 2009): each branch segment is a damped oscillator at its first bending mode, `f = (1.875² / 2π) · √(EI / (ρA L⁴))` for a cantilever, with E and ρ from the wood's catalog entry and the radius from the plant engine. Cheap enough for thousands of branches, and stable at any frame rate when stepped exactly (analytic damped-oscillator update).\n- **Hierarchical coupling**: a branch's base moves with its parent's tip, giving the characteristic whip of a tree in a gust.\n- **Wind field from weather**: mean wind and gusts from `WeatherSim` plus a scrolling turbulence field (seeded) so gusts travel across a field at the wind speed — the \"waves in the wheat\" effect.\n- **Grass on the GPU, physics in Rust**: Rust computes the per-tile bend state (a 2D grid of oscillators); the vertex shader only bends each blade by its tile's value, keeping logic out of JS.\n- **Lives in `simbiguity-plants`**: sway is how a plant responds to load, so it belongs with the plant model; it takes wind as plain numbers.\n\n## Implementation\n\n### 1. Branch modes\n\n**New file**: `crates/simbiguity-plants/src/sway.rs`\n\n`BranchModes::from_plant(plant, wood)`, `step(dt, wind_at)`, exact damped-oscillator update, drag with leaf area.\n\n### 2. Grass field\n\n**New file**: `crates/simbiguity-plants/src/grass.rs`\n\n`GrassField` (tile grid of oscillators), `step(dt, wind_field)`, blade instance placement by seeded jitter.\n\n### 3. Rendering\n\n**New file**: `site/js/shaders/grass.vert`\n\nBends blades by the per-tile values Rust uploads as a texture; branch sway applied to the tree's instance transforms in the bridge.\n\n### 4. Demo\n\n**New file**: `site/demos/garden/index.html` (created by the plants plan)\n\nWind-speed slider and \"storm\" button; a meadow with gusts rolling across.\n\n## Reused existing code\n\n- `WeatherSim` from `crates/simbiguity-weather/src/evolve.rs` (wind speed, direction and gusts)\n- `Elastic` (`youngs_modulus`) and density from `crates/simbiguity-materials/src/lib.rs` (oak, pine)\n- the modal-oscillator idea from `crates/simbiguity-audio/src/modal.rs` (re-implemented in the plants crate; engines may not share code)\n- the plant branch list from the plants plan\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `cantilever_first_mode_frequency` | 5.79 Hz | ±1% | required | oak rod L = 2 m, r = 2 cm, E = 12 GPa, ρ = 700 kg/m³ |\n| `exact_oscillator_update_conserves_energy_undamped` | 0 | ≤ 1e-12 | required | relative, 10 000 steps |\n| `static_deflection_matches_drag_load` | 0 | ≤ 2% | required | steady wind, Euler–Bernoulli |\n| `gust_travels_at_wind_speed` | 5.0 m/s | ±5% | required | grass field, 5 m/s wind |\n| `sway_deterministic` | 0 | 0 | required | native vs WASM |\n\n## Scenarios to Demonstrate\n\n- A birch swaying gently in a breeze, twigs fluttering\n- A storm: sapling bent far over, old oak barely moving\n- A meadow with gusts rolling across as a wave\n- Still air: everything at rest",
+  "description": "Implemented modal Euler-Bernoulli cantilever branch sway (oscillator.rs and sway.rs) driven by aerodynamic drag and wood mechanics from simbiguity-materials, a travelling multi-harmonic WindField and 2D damped-oscillator GrassField (grass.rs), GPU instanced grass rendering (Program::Grass with grass.vert and dedicated lightweight grass.frag, Command::UploadGrass, Scene::grass), WeatherSim gust coupling and in-place WoodRig deformation in simbiguity-plants-wasm (split across view.rs, wind.rs, and scene_build.rs), and wind controls plus four new showcase scenarios (Birch Breeze, Storm Oak vs Sapling, Meadow Gusts, Still Air) in the Botanical Garden demo. Scope verdict: delivered all 13 cycle deliverables (Branch modes, Grass field, Rendering, Demo, all four planned files, and all five required acceptance tests: cantilever_first_mode_frequency, exact_oscillator_update_conserves_energy_undamped, static_deflection_matches_drag_load, gust_travels_at_wind_speed, and sway_deterministic); none deferred. Disclosures: paired grass.vert with lightweight grass.frag for software WebGL2 responsiveness, split oscillator.rs/wind.rs/scene_build.rs/wind-loop.js to stay within size budgets, and updated site/pkg-budget.txt for simbiguity_plants_wasm and simbiguity_moisture_wasm.\n\nIndependent review: plan review (claude): 13 delivered, 0 partly, 0 missing — 23s, 141445 tokens\n  - `plan-1-02d6-branch-modes`: delivered (crates/simbiguity-plants/src/sway.rs:319)\n  - `plan-2-02d6-grass-field`: delivered (crates/simbiguity-plants/src/grass.rs:312)\n  - `plan-3-02d6-rendering`: delivered (site/js/shaders/grass.vert:42)\n  - `plan-4-02d6-demo`: delivered (site/demos/garden/index.html:287)\n  - `plan-file-02d6-crates-simbiguity-plants-src`: delivered (crates/simbiguity-plants/src/sway.rs:1)\n  - `plan-file-02d6-crates-simbiguity-plants-src-2`: delivered (crates/simbiguity-plants/src/grass.rs:1)\n  - `plan-file-02d6-site-js-shaders-grass-vert`: delivered (site/js/shaders/grass.vert:1)\n  - `plan-file-02d6-site-demos-garden-index-html`: delivered (site/demos/garden/index.html:287)\n  - `plan-value-02d6-cantilever-first-mode-frequency`: delivered (crates/simbiguity-plants/src/lib.rs:344)\n  - `plan-value-02d6-exact-oscillator-update`: delivered (crates/simbiguity-plants/src/lib.rs:373)\n  - `plan-value-02d6-static-deflection-matches-drag`: delivered (crates/simbiguity-plants/src/lib.rs:393)\n  - `plan-value-02d6-gust-travels-at-wind-speed`: delivered (crates/simbiguity-plants/src/lib.rs:425)\n  - `plan-value-02d6-sway-deterministic`: delivered (crates/simbiguity-plants-wasm/src/native_wasm_tests.rs:306)",
+  "modifiedFiles": [
+    {
+      "path": ".agents/hooks.json",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit-speed/speed-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit/finalize-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-chat/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-plan/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-prototype/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/data-structure.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/branches-and-grass-that-sway-in-the-wind.md\t.codeyam/plans/completed/branches-and-grass-that-sway-in-the-wind.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.lock",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-plants-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-plants.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-render.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-plants-wasm/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-plants-wasm/src/hud.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-plants-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-plants-wasm/src/meshes.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-plants-wasm/src/native_wasm_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-plants-wasm/src/presets.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-plants-wasm/src/view.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-plants/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-plants/capabilities.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-plants/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/commands.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/decode.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/frame.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/garden/controls.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/garden/controls.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/garden/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/garden/handlers.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/garden/handlers.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/garden/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/garden/readouts.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/garden/readouts.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/garden/state.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/garden/state.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/docs/browser-api.md",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/command-decode.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/command-decode.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/plants.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/gl-bindings.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/gl-bindings.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/gl-ops.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/gl-ops.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/plants-bridge.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/plants-bridge.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgl2-executor.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgl2-executor.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/garden-birch-breeze.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/garden-meadow-gusts.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/garden-still-air.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/garden-storm-oak-vs-sapling.json",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-plants-wasm/src/scene_build.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-plants-wasm/src/wind.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-plants/src/grass.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-plants/src/oscillator.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-plants/src/sway.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/garden/wind-loop.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/garden/wind-loop.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/shaders/grass.frag",
+      "status": "added"
+    },
+    {
+      "path": "site/js/shaders/grass.vert",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 9,
+    "testCache": 21,
+    "dependencyGraph": 11
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Garden - Birch Breeze",
+      "screenshotPath": "garden-birch-breeze--desktop.png"
+    },
+    {
+      "name": "Garden - Meadow Gusts",
+      "screenshotPath": "garden-meadow-gusts--desktop.png"
+    },
+    {
+      "name": "Garden - Still Air",
+      "screenshotPath": "garden-still-air--desktop.png"
+    },
+    {
+      "name": "Garden - Storm Oak vs Sapling",
+      "screenshotPath": "garden-storm-oak-vs-sapling--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 1346,
+    "passed": 1335,
+    "failed": 3,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 11,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 1342,
+        "passed": 1335
+      }
+    ]
+  }
+}

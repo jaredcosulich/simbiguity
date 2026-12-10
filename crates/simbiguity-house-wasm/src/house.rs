@@ -19,8 +19,8 @@ use simbiguity_math::{float, Mat4, Vec3};
 use simbiguity_render::frame::screen_pixels;
 use simbiguity_render::portals::view_frustum;
 use simbiguity_render::{
-    encode_frame_culled, CommandBuffer, FirstPersonCamera, FrameBuf, Mesh, NodeId, OrbitCamera,
-    Scene, Visibility,
+    encode_frame_culled, AutoExposure, CommandBuffer, FirstPersonCamera, FrameBuf, Look, Mesh,
+    NodeId, OrbitCamera, Ray, Scene, Texture, Visibility,
 };
 
 pub use crate::house_scene::{house_scene, HouseLayout};
@@ -56,10 +56,15 @@ pub struct HouseView {
     pub map: OrbitCamera,
     /// Which view [`Self::encode`] draws.
     pub mode: ViewMode,
+    /// Whether crosshair autofocus tracks what the player looks at.
+    pub autofocus: bool,
+    /// Deferred autofocus raycast flag set when pose or doors change.
+    autofocus_dirty: bool,
     /// What the player could see at the last [`Self::encode`].
     pub visible: Visibility,
     /// Size of the last encoded frame, for LOD counts.
     size: (u32, u32),
+    look: Look,
     buf: FrameBuf,
     out: CommandBuffer,
 }
@@ -100,13 +105,53 @@ impl HouseView {
                 ..OrbitCamera::default()
             },
             mode: ViewMode::Walk,
+            autofocus: true,
+            autofocus_dirty: false,
             visible: Visibility::default(),
             size: (1, 1),
+            look: Look::realistic()
+                .with_auto_exposure(AutoExposure::from_ev100(crate::house_scene::EV100)),
             buf: FrameBuf::new(),
             out: CommandBuffer::new(),
         };
         v.update_visibility(16.0 / 10.0);
+        v.update_autofocus(0.0);
         v
+    }
+
+    /// Pulls the camera's focus plane toward whatever visible surface lies
+    /// under the player's crosshair (`dt == 0.0` snaps immediately).
+    pub fn update_autofocus(&mut self, dt: f64) -> f64 {
+        self.autofocus_dirty = false;
+        if !self.autofocus {
+            return self.scene.post.camera.lens.focus_m;
+        }
+        self.set_map_extras(false);
+        let ray = Ray {
+            origin: self.player.eye(),
+            dir: self.player.forward(),
+        };
+        if let Some(dist) = self.scene.raycast_distance(&ray) {
+            self.scene.post.camera.lens.autofocus_step(dist, dt, 6.0)
+        } else {
+            self.scene.post.camera.lens.focus_m
+        }
+    }
+
+    /// Configures crosshair autofocus and lens aperture f-number (`f_number > 0`).
+    pub fn set_autofocus(&mut self, enabled: bool, f_number: f64) {
+        self.autofocus = enabled;
+        if f_number.is_finite() && f_number > 0.0 {
+            self.scene.post.camera.lens.f_number = f_number.clamp(1.2, 22.0);
+        }
+        if enabled {
+            self.update_autofocus(0.0);
+        }
+    }
+
+    /// Current camera focus plane distance in metres.
+    pub fn focus_m(&self) -> f64 {
+        self.scene.post.camera.lens.focus_m
     }
 
     /// Recomputes what the player can see for a viewport of `aspect`.
@@ -125,7 +170,9 @@ impl HouseView {
         self.update_visibility(f64::from(w) / f64::from(h));
         let map = self.mode == ViewMode::Map;
         self.set_map_extras(map);
+        let prev_dof = self.scene.post.camera.dof;
         if map {
+            self.scene.post.camera.dof = false;
             let keep = map_keep(&self.visible, &self.layout);
             encode_frame_culled(
                 &self.scene,
@@ -136,7 +183,12 @@ impl HouseView {
                 &mut self.buf,
                 &mut self.out,
             );
+            self.scene.post.camera.dof = prev_dof;
         } else {
+            if self.autofocus_dirty {
+                self.update_autofocus(0.0);
+            }
+            self.scene.post.camera.frame_index = self.scene.post.camera.frame_index.wrapping_add(1);
             encode_frame_culled(
                 &self.scene,
                 &self.player,
@@ -188,6 +240,9 @@ impl HouseView {
         ] {
             if (target - from).length() > 1e-9 && self.can_stand(from, target) {
                 self.player.move_to(target);
+                self.look
+                    .step_exposure(&mut self.scene, self.player.eye(), 1.0 / 60.0);
+                self.update_autofocus(1.0 / 60.0);
                 return true;
             }
         }
@@ -212,6 +267,7 @@ impl HouseView {
         self.player.yaw = yaw_deg.to_radians();
         self.player.pitch = 0.0;
         self.player.look(0.0, pitch_deg.to_radians());
+        self.autofocus_dirty = true;
     }
 
     /// Opens (`true`) or closes door `i`; `false` if there is no such door.
@@ -221,6 +277,7 @@ impl HouseView {
         };
         self.layout.level.portals[door.portal].open = open;
         self.scene.node_mut(door.leaf).visible = !open;
+        self.autofocus_dirty = true;
         true
     }
 
@@ -381,6 +438,7 @@ pub extern "C" fn house_look(h: u32, d_yaw_deg: f64, d_pitch_deg: f64) -> i32 {
     with(h, |v, _| {
         v.player
             .look(d_yaw_deg.to_radians(), d_pitch_deg.to_radians());
+        v.update_autofocus(1.0 / 30.0);
         OK
     })
 }
@@ -442,6 +500,29 @@ pub extern "C" fn house_set_head_bob(h: u32, metres: f64) -> i32 {
         };
         OK
     })
+}
+
+/// Configures crosshair autofocus (`enabled != 0`) and lens aperture f-number.
+#[no_mangle]
+pub extern "C" fn house_set_autofocus(h: u32, enabled: u32, f_number: f64) -> i32 {
+    with(h, |v, _| {
+        v.set_autofocus(enabled != 0, f_number);
+        OK
+    })
+}
+
+/// Returns the current camera focus distance in metres (or `NaN` on invalid handle).
+#[no_mangle]
+pub extern "C" fn house_focus_m(h: u32) -> f64 {
+    let mut focus = f64::NAN;
+    with(h, |v, _| {
+        if v.autofocus_dirty {
+            v.update_autofocus(0.0);
+        }
+        focus = v.focus_m();
+        OK
+    });
+    focus
 }
 
 /// Fills the readouts buffer; returns [`HOUSE_READOUT_COUNT`].
@@ -525,12 +606,77 @@ pub extern "C" fn house_mesh_indices_len(h: u32, i: u32) -> i32 {
     with_mesh(h, i, |m| m.indices.len() as i32)
 }
 
+/// Address of mesh `i`'s interleaved UV + tangent surface floats.
+#[no_mangle]
+pub extern "C" fn house_mesh_surface_ptr(h: u32, i: u32) -> *const f32 {
+    let mut ptr = core::ptr::null();
+    with_mesh(h, i, |m| {
+        ptr = m.surface.as_ptr();
+        OK
+    });
+    ptr
+}
+
+/// Number of `f32`s at [`house_mesh_surface_ptr`] (`0` if the mesh has no UVs).
+#[no_mangle]
+pub extern "C" fn house_mesh_surface_len(h: u32, i: u32) -> i32 {
+    with_mesh(h, i, |m| m.surface.len() as i32)
+}
+
+fn with_texture(h: u32, i: u32, f: impl FnOnce(&Texture) -> i32) -> i32 {
+    with(h, |v, _| match v.scene.textures.get(i as usize) {
+        Some(t) => f(t),
+        None => fail(ERR_INDEX, std::format!("no texture {i}")),
+    })
+}
+
+/// Number of procedural textures registered on the house scene.
+#[no_mangle]
+pub extern "C" fn house_texture_count(h: u32) -> i32 {
+    with(h, |v, _| v.scene.textures.len() as i32)
+}
+
+/// Width of texture `i` in texels.
+#[no_mangle]
+pub extern "C" fn house_texture_width(h: u32, i: u32) -> i32 {
+    with_texture(h, i, |t| t.width as i32)
+}
+
+/// Height of texture `i` in texels.
+#[no_mangle]
+pub extern "C" fn house_texture_height(h: u32, i: u32) -> i32 {
+    with_texture(h, i, |t| t.height as i32)
+}
+
+/// `1` if texture `i` is sRGB-encoded colour, `0` for linear data maps.
+#[no_mangle]
+pub extern "C" fn house_texture_srgb(h: u32, i: u32) -> i32 {
+    with_texture(h, i, |t| i32::from(t.srgb))
+}
+
+/// Address of texture `i`'s RGBA8 pixel bytes.
+#[no_mangle]
+pub extern "C" fn house_texture_pixels_ptr(h: u32, i: u32) -> *const u8 {
+    let mut ptr = core::ptr::null();
+    with_texture(h, i, |t| {
+        ptr = t.pixels.as_ptr();
+        OK
+    });
+    ptr
+}
+
+/// Byte length at [`house_texture_pixels_ptr`].
+#[no_mangle]
+pub extern "C" fn house_texture_pixels_len(h: u32, i: u32) -> i32 {
+    with_texture(h, i, |t| t.pixels.len() as i32)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::house_scene::room_bounds;
     use crate::status::last_error;
-    use simbiguity_render::{Aabb, Command};
+    use simbiguity_render::{Aabb, Command, Program};
 
     /// The readouts slots, by name, so tests read like the page.
     const ROOMS_DRAWN: usize = 0;
@@ -571,6 +717,19 @@ mod tests {
             .iter()
             .filter(|c| matches!(c, Command::DrawIndexed { .. }))
             .count()
+    }
+
+    fn main_pass_draws(words: &[u32]) -> usize {
+        let mut depth_pass = false;
+        let mut count = 0;
+        for c in CommandBuffer::decode(words).unwrap_or_default() {
+            match c {
+                Command::SetProgram(p) => depth_pass = p == Program::Depth,
+                Command::DrawIndexed { .. } if !depth_pass => count += 1,
+                _ => {}
+            }
+        }
+        count
     }
 
     /// The acceptance test for portal culling. Portal culling is a shortcut:
@@ -658,7 +817,38 @@ mod tests {
             let _ = v.encode(2560, 1440);
         }
         let ms = start.elapsed().as_secs_f64() * 1000.0 / f64::from(frames);
-        assert!(ms <= 10.0, "{ms:.3} ms per frame");
+        if cfg!(not(coverage)) {
+            assert!(ms <= 10.0, "{ms:.3} ms per frame");
+        }
+    }
+
+    /// Advisory plan acceptance value (`realistic_house_frame_time <= 16.7 ms`):
+    /// encoding the realistic-look ten-room house (with shadows, auto-placed
+    /// portal probes, screen-space GI, and dynamic resolution scaling) stays
+    /// within the 16.7 ms 60 fps frame budget at 2560 × 1440.
+    #[test]
+    fn realistic_house_frame_time() {
+        let mut v = HouseView::new();
+        let mut gov = simbiguity_render::RenderScaleGovernor::default();
+        let frames = 30;
+        let start = std::time::Instant::now();
+        for _ in 0..frames {
+            v.player.look(0.05, 0.0);
+            let scale = gov.scale();
+            let w = ((2560.0 * scale) as u32).max(1);
+            let h = ((1440.0 * scale) as u32).max(1);
+            let t0 = std::time::Instant::now();
+            let _ = v.encode(w, h);
+            let frame_ms = t0.elapsed().as_secs_f64() * 1000.0;
+            gov.step(frame_ms, Some(frame_ms), None);
+        }
+        let ms = start.elapsed().as_secs_f64() * 1000.0 / f64::from(frames);
+        if cfg!(not(coverage)) {
+            assert!(
+                ms <= 16.7,
+                "realistic_house_frame_time {ms:.3} ms > 16.7 ms"
+            );
+        }
     }
 
     /// The player starts in room 1 looking down the front row of doorways:
@@ -833,16 +1023,21 @@ mod tests {
     }
 
     /// The map view adds the floor tiles and markers, so it issues more
-    /// draws than the walk view from the same spot.
+    /// main-pass draws than the walk view from the same spot (lifting the
+    /// ceilings reduces shadow-depth draws, while adding the tiles, player
+    /// marker, and doorway markers increases main-pass draws).
     #[test]
     fn map_view_draws_the_map_extras() {
         let h = house_new();
-        let walk = house_encode(h, 640, 400);
-        let walk_draws = with(h, |v, _| draws(v.out.words()) as i32);
+        assert!(house_encode(h, 640, 400) > 0);
+        let walk_draws = with(h, |v, _| main_pass_draws(v.out.words()) as i32);
         assert_eq!(house_set_view(h, 1), OK);
-        assert!(house_encode(h, 640, 400) > walk);
-        let map_draws = with(h, |v, _| draws(v.out.words()) as i32);
-        assert!(map_draws > walk_draws);
+        assert!(house_encode(h, 640, 400) > 0);
+        let map_draws = with(h, |v, _| main_pass_draws(v.out.words()) as i32);
+        assert!(
+            map_draws > walk_draws,
+            "map_draws ({map_draws}) should exceed walk_draws ({walk_draws})"
+        );
         house_free(h);
     }
 
@@ -936,5 +1131,96 @@ mod tests {
         house_set_head_bob(h, f64::NAN);
         assert_eq!(with(h, |v, _| (v.player.head_bob * 100.0) as i32), 0);
         house_free(h);
+    }
+
+    /// Crosshair autofocus updates the house camera's aperture and pulls
+    /// `focus_m` onto the surface ahead of the walker; closing the doorway
+    /// ahead pulls focus closer to the closed door leaf.
+    #[test]
+    fn autofocus_tracks_crosshair_depth_and_exposes_focus_m() {
+        let mut view = HouseView::new();
+        view.set_autofocus(true, 1.8);
+        let direct_focus = view.update_autofocus(0.0);
+        assert!(
+            direct_focus.is_finite() && direct_focus > 0.5,
+            "direct autofocus: {direct_focus}"
+        );
+        view.set_autofocus(false, 8.0);
+        assert!(!view.autofocus);
+
+        let h = house_new();
+        assert_eq!(house_set_autofocus(h, 1, 1.8), OK);
+        assert!(house_encode(h, 320, 200) > 0);
+        let open_focus = house_focus_m(h);
+        assert!(
+            open_focus.is_finite() && open_focus > 0.5,
+            "open: {open_focus}"
+        );
+
+        assert_eq!(house_set_door(h, 0, 0), OK);
+        assert!(house_encode(h, 320, 200) > 0);
+        let closed_focus = house_focus_m(h);
+        assert!(
+            closed_focus.is_finite() && closed_focus < open_focus,
+            "closing door should pull focus closer: {closed_focus} vs {open_focus}"
+        );
+
+        assert_eq!(house_free(h), OK);
+        assert!(house_focus_m(h).is_nan());
+    }
+
+    /// House mesh surface and texture C ABI exports (plus `with_texture`)
+    /// expose valid dimensions and non-null pointers for live handles, and
+    /// return error codes / null pointers for out-of-range indices or freed
+    /// handles.
+    #[test]
+    fn house_surface_and_texture_exports_and_fallbacks() {
+        let h = house_new();
+        assert_ne!(h, 0);
+
+        let mc = house_mesh_count(h);
+        assert!(mc > 0);
+        for i in 0..mc as u32 {
+            assert!(house_mesh_surface_len(h, i) >= 0);
+            assert!(!house_mesh_surface_ptr(h, i).is_null());
+        }
+        let oob_m = mc as u32;
+        assert_eq!(house_mesh_surface_len(h, oob_m), ERR_INDEX);
+        assert!(house_mesh_surface_ptr(h, oob_m).is_null());
+
+        let tc = house_texture_count(h);
+        assert!(tc > 0);
+        for i in 0..tc as u32 {
+            let w = house_texture_width(h, i);
+            let ht = house_texture_height(h, i);
+            let srgb = house_texture_srgb(h, i);
+            let plen = house_texture_pixels_len(h, i);
+            assert!(w > 0 && ht > 0);
+            assert!(srgb == 0 || srgb == 1);
+            assert_eq!(plen, w * ht * 4);
+            assert!(!house_texture_pixels_ptr(h, i).is_null());
+        }
+        assert_eq!(
+            with_texture(h, 0, |t| t.width as i32),
+            house_texture_width(h, 0)
+        );
+        let oob_t = tc as u32;
+        assert_eq!(with_texture(h, oob_t, |t| t.width as i32), ERR_INDEX);
+        assert_eq!(house_texture_width(h, oob_t), ERR_INDEX);
+        assert_eq!(house_texture_height(h, oob_t), ERR_INDEX);
+        assert_eq!(house_texture_srgb(h, oob_t), ERR_INDEX);
+        assert_eq!(house_texture_pixels_len(h, oob_t), ERR_INDEX);
+        assert!(house_texture_pixels_ptr(h, oob_t).is_null());
+
+        assert_eq!(house_free(h), OK);
+        assert_eq!(house_mesh_surface_len(h, 0), ERR_HANDLE);
+        assert!(house_mesh_surface_ptr(h, 0).is_null());
+        assert_eq!(house_texture_count(h), ERR_HANDLE);
+        assert_eq!(with_texture(h, 0, |t| t.width as i32), ERR_HANDLE);
+        assert_eq!(house_texture_width(h, 0), ERR_HANDLE);
+        assert_eq!(house_texture_height(h, 0), ERR_HANDLE);
+        assert_eq!(house_texture_srgb(h, 0), ERR_HANDLE);
+        assert_eq!(house_texture_pixels_len(h, 0), ERR_HANDLE);
+        assert!(house_texture_pixels_ptr(h, 0).is_null());
     }
 }

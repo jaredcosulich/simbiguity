@@ -22,9 +22,249 @@
 //! `site/js/shaders/composite.frag`; these `f64` versions are the tested
 //! reference.
 
+use alloc::vec::Vec;
 use simbiguity_math::float;
 
 pub use crate::brdf::exposure;
+
+/// Side length of the 3D colour-grading lookup texture (`32 × 32 × 32`).
+pub const GRADING_LUT_SIZE: u32 = 32;
+
+/// Built-in film colour-grading 3D LUT presets, applied after tone mapping.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[repr(u32)]
+pub enum GradingPreset {
+    /// Identity LUT: leaves tone-mapped colours untouched.
+    #[default]
+    Neutral = 0,
+    /// Warm golden highlights, subtly cool shadows and gentle film contrast.
+    DaylightFilm = 1,
+    /// Cool steel-blue midtones, softer contrast and muted saturation.
+    Overcast = 2,
+}
+
+impl GradingPreset {
+    /// Converts a numeric code (`0` = neutral, `1` = daylight film, `2` = overcast)
+    /// into a preset, defaulting to [`GradingPreset::Neutral`].
+    pub fn from_u32(v: u32) -> GradingPreset {
+        match v {
+            1 => GradingPreset::DaylightFilm,
+            2 => GradingPreset::Overcast,
+            _ => GradingPreset::Neutral,
+        }
+    }
+}
+
+/// Natural lens illumination falloff across a flat image plane: `cos⁴ θ` for
+/// an off-axis angle `theta_rad` (radians). At `20°`, `cos⁴ 20° ≈ 0.780`.
+pub fn cos4_vignette(theta_rad: f64) -> f64 {
+    let c = float::cos(theta_rad);
+    let c2 = c * c;
+    c2 * c2
+}
+
+/// Optical (mechanical barrel) vignetting coefficient scaled by aperture
+/// f-number `f_number`: wide apertures clip off-axis rays more strongly, while
+/// stopping down fades the optical term toward zero.
+pub fn optical_vignette_k(f_number: f64) -> f64 {
+    if !f_number.is_finite() || f_number <= 0.0 {
+        return 0.0;
+    }
+    let wide = (2.0 / f_number.max(1.0)).clamp(0.0, 1.5);
+    0.38 * wide * wide
+}
+
+/// Combined natural `cos⁴ θ` and aperture-scaled optical vignetting factor
+/// (`0..=1`) at normalized device coordinates `(ndc_x, ndc_y)` in `[-1, 1]`
+/// for a lens of `focal_length_mm`, `sensor_mm`, viewport `aspect`, and
+/// `f_number`.
+pub fn vignette_factor(
+    ndc_x: f64,
+    ndc_y: f64,
+    aspect: f64,
+    focal_length_mm: f64,
+    sensor_mm: f64,
+    f_number: f64,
+) -> f64 {
+    let f = focal_length_mm.max(1e-6);
+    let sx = ndc_x * (sensor_mm * 0.5);
+    let sy = ndc_y * (sensor_mm * 0.5 / aspect.max(1e-6));
+    let tan2 = (sx * sx + sy * sy) / (f * f);
+    let inv = 1.0 / (1.0 + tan2);
+    let natural = inv * inv;
+    let optical = (1.0 - optical_vignette_k(f_number) * tan2).clamp(0.0, 1.0);
+    natural * optical
+}
+
+/// Sensor/film grain amplitude scaled by ISO sensitivity.
+///
+/// Quiet at ISO 100 (`~0.003`), clearly visible in low light at ISO 3200 (`~0.073`).
+pub fn grain_strength(iso: f64) -> f64 {
+    if !iso.is_finite() || iso <= 0.0 {
+        return 0.0;
+    }
+    (0.015 * float::sqrt(iso / 100.0) - 0.012).max(0.0)
+}
+
+/// 32-bit PCG mixing step, mirrored identically in `site/js/shaders/composite.frag`.
+fn pcg(v: u32) -> u32 {
+    let state = v.wrapping_mul(747_796_405).wrapping_add(2_891_336_453);
+    let word = ((state >> ((state >> 28).wrapping_add(4))) ^ state).wrapping_mul(277_803_737);
+    (word >> 22) ^ word
+}
+
+/// Deterministic triangular-distributed grain noise in `[-1, 1]` for pixel
+/// `(x, y)` on frame `frame`. Identical inputs always yield bit-identical noise.
+pub fn grain_hash(x: u32, y: u32, frame: u32) -> f64 {
+    let seed = pcg(x ^ pcg(y ^ pcg(frame.wrapping_add(1))));
+    let h1 = pcg(seed);
+    let h2 = pcg(h1);
+    f64::from(h1 & 0xFFFF) / 65_535.0 + f64::from(h2 & 0xFFFF) / 65_535.0 - 1.0
+}
+
+/// Applies luminance-dependent, per-frame deterministic ISO grain to a
+/// display-encoded RGB colour (`0..=1`). Mirrored in `composite.frag`.
+pub fn apply_grain(rgb: [f64; 3], x: u32, y: u32, frame: u32, iso: f64) -> [f64; 3] {
+    let strength = grain_strength(iso);
+    if strength <= 0.0 {
+        return rgb;
+    }
+    let lum = (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]).clamp(0.0, 1.0);
+    let env = (lum / 0.025).clamp(0.0, 1.0) * (1.0 - 0.65 * lum);
+    let amp = strength * env;
+    let seed = pcg(x ^ pcg(y ^ pcg(frame.wrapping_add(1))));
+    let h1 = pcg(seed);
+    let h2 = pcg(h1);
+    let h3 = pcg(h2);
+    let h4 = pcg(h3);
+    let luma_n = f64::from(h1 & 0xFFFF) / 65_535.0 + f64::from(h2 & 0xFFFF) / 65_535.0 - 1.0;
+    let cr = f64::from(h3 & 0xFFFF) / 32_767.5 - 1.0;
+    let cg = f64::from((h3 >> 16) & 0xFFFF) / 32_767.5 - 1.0;
+    let cb = f64::from(h4 & 0xFFFF) / 32_767.5 - 1.0;
+    let n = [
+        0.75 * luma_n + 0.25 * cr,
+        0.75 * luma_n + 0.25 * cg,
+        0.75 * luma_n + 0.25 * cb,
+    ];
+    [
+        (rgb[0] + amp * n[0]).clamp(0.0, 1.0),
+        (rgb[1] + amp * n[1]).clamp(0.0, 1.0),
+        (rgb[2] + amp * n[2]).clamp(0.0, 1.0),
+    ]
+}
+
+/// Evaluates the colour-grading transfer curve of `preset` on a tone-mapped
+/// sRGB colour `rgb` in `[0, 1]`.
+pub fn grade_color(rgb: [f64; 3], preset: GradingPreset) -> [f64; 3] {
+    let r = rgb[0].clamp(0.0, 1.0);
+    let g = rgb[1].clamp(0.0, 1.0);
+    let b = rgb[2].clamp(0.0, 1.0);
+    match preset {
+        GradingPreset::Neutral => [r, g, b],
+        GradingPreset::DaylightFilm => {
+            // Gentle filmic S-curve contrast lift.
+            let s_curve = |v: f64| {
+                let s = v * v * (3.0 - 2.0 * v);
+                v + 0.16 * (s - v)
+            };
+            let (mut cr, mut cg, mut cb) = (s_curve(r), s_curve(g), s_curve(b));
+            let lum = 0.2126 * cr + 0.7152 * cg + 0.0722 * cb;
+            // Warm highlights (+R/+G), cool shadows (+B), slight saturation boost.
+            let hi = lum * lum;
+            let sh = (1.0 - lum) * (1.0 - lum);
+            cr = cr + 0.045 * hi - 0.015 * sh;
+            cg += 0.018 * hi;
+            cb = cb - 0.035 * hi + 0.030 * sh;
+            let lum2 = 0.2126 * cr + 0.7152 * cg + 0.0722 * cb;
+            let sat = 1.08;
+            [
+                (lum2 + (cr - lum2) * sat).clamp(0.0, 1.0),
+                (lum2 + (cg - lum2) * sat).clamp(0.0, 1.0),
+                (lum2 + (cb - lum2) * sat).clamp(0.0, 1.0),
+            ]
+        }
+        GradingPreset::Overcast => {
+            // Soft rolled contrast, muted saturation, cool steel-blue balance.
+            let lift = |v: f64| (0.02 + 0.94 * v).clamp(0.0, 1.0);
+            let (cr, cg, cb) = (lift(r), lift(g), lift(b));
+            let lum = 0.2126 * cr + 0.7152 * cg + 0.0722 * cb;
+            let sat = 0.82;
+            let mut rr = lum + (cr - lum) * sat;
+            let mut gg = lum + (cg - lum) * sat;
+            let mut bb = lum + (cb - lum) * sat;
+            let mid = 4.0 * lum * (1.0 - lum);
+            rr -= 0.032 * mid;
+            gg += 0.006 * mid;
+            bb += 0.045 * mid + 0.02 * (1.0 - lum);
+            [rr.clamp(0.0, 1.0), gg.clamp(0.0, 1.0), bb.clamp(0.0, 1.0)]
+        }
+    }
+}
+
+/// Generates a `32 × 32 × 32` 3D colour-grading LUT as packed RGBA8 `u32` words
+/// (`r | (g << 8) | (b << 16) | (255 << 24)`), with R varying fastest, then G,
+/// then B — matching WebGL2 `TEXTURE_3D` layout.
+pub fn generate_grading_lut(preset: GradingPreset) -> Vec<u32> {
+    let n = GRADING_LUT_SIZE as usize;
+    let inv = 1.0 / (n - 1) as f64;
+    let mut out = Vec::with_capacity(n * n * n);
+    for bi in 0..n {
+        let b = bi as f64 * inv;
+        for gi in 0..n {
+            let g = gi as f64 * inv;
+            for ri in 0..n {
+                let r = ri as f64 * inv;
+                let [or, og, ob] = grade_color([r, g, b], preset);
+                let br = float::round(or * 255.0).clamp(0.0, 255.0) as u32;
+                let bg = float::round(og * 255.0).clamp(0.0, 255.0) as u32;
+                let bb = float::round(ob * 255.0).clamp(0.0, 255.0) as u32;
+                out.push(br | (bg << 8) | (bb << 16) | (255 << 24));
+            }
+        }
+    }
+    out
+}
+
+/// CPU trilinear lookup reference matching WebGL2 `texture(u_gradingLut, ...)`
+/// on a `size³` packed RGBA8 LUT produced by [`generate_grading_lut`].
+pub fn sample_grading_lut(lut: &[u32], size: u32, rgb: [f64; 3]) -> [f64; 3] {
+    let n = size as usize;
+    if n < 2 || lut.len() != n * n * n {
+        return rgb;
+    }
+    let scale = (n - 1) as f64;
+    let coord = |v: f64| {
+        let s = v.clamp(0.0, 1.0) * scale;
+        let i0 = (float::floor(s) as usize).min(n - 2);
+        let t = s - i0 as f64;
+        (i0, i0 + 1, t)
+    };
+    let (r0, r1, tr) = coord(rgb[0]);
+    let (g0, g1, tg) = coord(rgb[1]);
+    let (b0, b1, tb) = coord(rgb[2]);
+    let texel = |ri: usize, gi: usize, bi: usize| -> [f64; 3] {
+        let w = lut[(bi * n + gi) * n + ri];
+        [
+            f64::from(w & 0xFF) / 255.0,
+            f64::from((w >> 8) & 0xFF) / 255.0,
+            f64::from((w >> 16) & 0xFF) / 255.0,
+        ]
+    };
+    let lerp3 = |a: [f64; 3], b: [f64; 3], t: f64| {
+        [
+            a[0] + (b[0] - a[0]) * t,
+            a[1] + (b[1] - a[1]) * t,
+            a[2] + (b[2] - a[2]) * t,
+        ]
+    };
+    let c00 = lerp3(texel(r0, g0, b0), texel(r1, g0, b0), tr);
+    let c10 = lerp3(texel(r0, g1, b0), texel(r1, g1, b0), tr);
+    let c01 = lerp3(texel(r0, g0, b1), texel(r1, g0, b1), tr);
+    let c11 = lerp3(texel(r0, g1, b1), texel(r1, g1, b1), tr);
+    let c0 = lerp3(c00, c10, tg);
+    let c1 = lerp3(c01, c11, tg);
+    lerp3(c0, c1, tb)
+}
 
 /// The exposure value at ISO 100 for a lens at f-number `aperture`, a
 /// shutter open for `shutter` seconds and a sensor at sensitivity `iso`:
@@ -313,5 +553,108 @@ mod tests {
         assert!(close(k, 0.4946, 1e-3), "{k}");
         assert!(close(filmic_curve(k), 0.5, 1e-12));
         assert!(close(filmic_curve(MIDDLE_GREY), MIDDLE_GREY, 1e-12));
+    }
+
+    /// Plan acceptance value (`cos4_vignette_at_20_degrees`): natural cos⁴ θ
+    /// illumination falloff at 20° off-axis is `cos⁴(20°) ≈ 0.780` (±0.002).
+    #[test]
+    fn cos4_vignette_at_20_degrees() {
+        let v = cos4_vignette(20f64.to_radians());
+        assert!(
+            close(v, 0.780, 0.002),
+            "expected cos⁴ 20° ≈ 0.780 ± 0.002, got {v:.6}"
+        );
+        assert_eq!(cos4_vignette(0.0), 1.0);
+    }
+
+    /// Plan acceptance value (`grain_deterministic_per_frame`): grain seeded
+    /// by `(x, y, frame_index)` produces bit-identical output for the same
+    /// frame index (0 difference, tolerance 0), and varies across frames.
+    #[test]
+    fn grain_deterministic_per_frame() {
+        let rgb = [0.35, 0.28, 0.22];
+        let mut max_diff = 0.0f64;
+        let mut changed_across_frames = false;
+        for y in 0..8u32 {
+            for x in 0..8u32 {
+                let a = apply_grain(rgb, x, y, 42, 3200.0);
+                let b = apply_grain(rgb, x, y, 42, 3200.0);
+                let c = apply_grain(rgb, x, y, 43, 3200.0);
+                for ch in 0..3 {
+                    max_diff = max_diff.max((a[ch] - b[ch]).abs());
+                    if (a[ch] - c[ch]).abs() > 1e-6 {
+                        changed_across_frames = true;
+                    }
+                }
+                assert_eq!(grain_hash(x, y, 42), grain_hash(x, y, 42));
+            }
+        }
+        assert_eq!(max_diff, 0.0, "same frame index must be bit-identical");
+        assert!(changed_across_frames, "different frames should vary grain");
+    }
+
+    /// Optical vignetting is stronger at wide apertures (f/1.8) and fades when
+    /// stopped down (f/16), while the frame centre always keeps factor 1.0.
+    #[test]
+    fn vignette_fades_when_stopped_down_and_preserves_centre() {
+        assert_eq!(vignette_factor(0.0, 0.0, 1.5, 50.0, 36.0, 1.8), 1.0);
+        let wide_corner = vignette_factor(1.0, 1.0, 1.5, 35.0, 36.0, 1.8);
+        let narrow_corner = vignette_factor(1.0, 1.0, 1.5, 35.0, 36.0, 16.0);
+        assert!(
+            wide_corner < narrow_corner,
+            "{wide_corner} vs {narrow_corner}"
+        );
+        assert!(narrow_corner < 1.0 && wide_corner > 0.0);
+        assert!(optical_vignette_k(1.8) > optical_vignette_k(16.0));
+        assert_eq!(optical_vignette_k(0.0), 0.0);
+        assert_eq!(optical_vignette_k(f64::NAN), 0.0);
+    }
+
+    /// Grain amplitude rises with ISO, stays quiet at low ISO, and vanishes on
+    /// pure black so shadows do not lift into grey.
+    #[test]
+    fn grain_scales_with_iso_and_preserves_black() {
+        assert!(grain_strength(3200.0) > grain_strength(800.0));
+        assert!(grain_strength(800.0) > grain_strength(100.0));
+        assert_eq!(grain_strength(0.0), 0.0);
+        assert_eq!(grain_strength(f64::NAN), 0.0);
+        assert_eq!(
+            apply_grain([0.0, 0.0, 0.0], 7, 11, 3, 3200.0),
+            [0.0, 0.0, 0.0]
+        );
+    }
+
+    /// The 32³ grading LUT encodes 32 768 RGBA8 texels: Neutral is an identity
+    /// mapping within 8-bit quantisation, DaylightFilm warms highlights and
+    /// Overcast cools midtones.
+    #[test]
+    fn grading_lut_presets_and_trilinear_lookup() {
+        assert_eq!(GradingPreset::from_u32(0), GradingPreset::Neutral);
+        assert_eq!(GradingPreset::from_u32(1), GradingPreset::DaylightFilm);
+        assert_eq!(GradingPreset::from_u32(2), GradingPreset::Overcast);
+        assert_eq!(GradingPreset::from_u32(99), GradingPreset::Neutral);
+
+        let neutral = generate_grading_lut(GradingPreset::Neutral);
+        assert_eq!(neutral.len(), (GRADING_LUT_SIZE as usize).pow(3));
+        let sample = [0.27, 0.54, 0.81];
+        let got = sample_grading_lut(&neutral, GRADING_LUT_SIZE, sample);
+        for c in 0..3 {
+            assert!(close(got[c], sample[c], 1.0 / 255.0 + 1e-6), "{got:?}");
+        }
+
+        let warm_hi = grade_color([0.8, 0.8, 0.8], GradingPreset::DaylightFilm);
+        assert!(
+            warm_hi[0] > warm_hi[2],
+            "DaylightFilm warms highlights: {warm_hi:?}"
+        );
+
+        let cool_mid = grade_color([0.5, 0.5, 0.5], GradingPreset::Overcast);
+        assert!(
+            cool_mid[2] > cool_mid[0],
+            "Overcast cools midtones: {cool_mid:?}"
+        );
+
+        // Invalid LUT dimensions fall back to the input colour safely.
+        assert_eq!(sample_grading_lut(&[], 0, sample), sample);
     }
 }

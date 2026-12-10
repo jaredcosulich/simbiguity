@@ -52,6 +52,10 @@ export class Waves {
     return new Tank(this, this.check(this.w.waves_tank_double_slit(separation, wavelength, courant)));
   }
 
+  ocean({ windSpeed = 9, depth = 80, fetch = 250000, hour = 17.65, seed = 42 } = {}) {
+    return new Ocean(this, this.check(this.w.waves_ocean_new(windSpeed, depth, fetch, hour, seed >>> 0)));
+  }
+
   /** Copies the handle's last rendered RGBA image onto `canvas`. */
   blit(handle, canvas) {
     const { w } = this;
@@ -119,6 +123,81 @@ class Tank {
     this.waves.blit(this.handle, canvas);
   }
   free() { this.waves.w.waves_free(this.handle); }
+}
+
+/** A 3-cascade spectral ocean with floating buoy and sky-lit 3D rendering. */
+class Ocean {
+  constructor(waves, handle) {
+    this.waves = waves;
+    this.handle = handle;
+  }
+
+  setParams({ windSpeed, depth, fetch, hour }) {
+    this.waves.status(this.waves.w.waves_ocean_set_params(this.handle, windSpeed, depth, fetch, hour));
+  }
+
+  setWeatherWind(enabled) {
+    this.waves.status(this.waves.w.waves_ocean_set_weather_wind(this.handle, enabled ? 1 : 0));
+  }
+
+  setCamera({ yaw, pitch, distance, targetY = 0.9 }) {
+    this.waves.status(this.waves.w.waves_ocean_set_camera(this.handle, yaw, pitch, distance, targetY));
+  }
+
+  step(dt) {
+    this.waves.status(this.waves.w.waves_ocean_step(this.handle, dt));
+  }
+
+  /** Uploads every static scene mesh (clipmap rings, buoy parts, spray) once. */
+  uploadMeshes(exec) {
+    const { w } = this.waves;
+    const count = w.waves_ocean_mesh_count(this.handle);
+    for (let i = 0; i < count; i++) {
+      if (exec.hasMesh(i)) continue;
+      const vPtr = w.waves_ocean_mesh_vertices_ptr(this.handle, i);
+      const vLen = w.waves_ocean_mesh_vertices_len(this.handle, i);
+      const iPtr = w.waves_ocean_mesh_indices_ptr(this.handle, i);
+      const iLen = w.waves_ocean_mesh_indices_len(this.handle, i);
+      const verts = new Float32Array(w.memory.buffer, vPtr, vLen).slice();
+      const idx = new Uint32Array(w.memory.buffer, iPtr, iLen).slice();
+      exec.uploadMesh(i, verts, idx);
+    }
+  }
+
+  /** Uploads the current frame's 3-cascade ocean atlas and detail normal/roughness maps. */
+  uploadTextures(exec) {
+    const { w } = this.waves;
+    const aw = w.waves_ocean_atlas_width(this.handle);
+    const ah = w.waves_ocean_atlas_height(this.handle);
+    const atlas = new Uint8Array(w.memory.buffer, w.waves_ocean_atlas_ptr(this.handle), aw * ah * 4);
+    exec.uploadTexture(w.waves_ocean_atlas_tex_id(this.handle), aw, ah, atlas, false);
+
+    const dn = w.waves_ocean_detail_size(this.handle);
+    const norm = new Uint8Array(w.memory.buffer, w.waves_ocean_normal_map_ptr(this.handle), dn * dn * 4);
+    exec.uploadTexture(w.waves_ocean_normal_tex_id(this.handle), dn, dn, norm, false);
+
+    const mr = new Uint8Array(w.memory.buffer, w.waves_ocean_roughness_map_ptr(this.handle), dn * dn * 4);
+    exec.uploadTexture(w.waves_ocean_roughness_tex_id(this.handle), dn, dn, mr, false);
+  }
+
+  /** Encodes one WebGL2 command buffer frame for `width × height` pixels. */
+  encode(width, height) {
+    const { w } = this.waves;
+    const len = this.waves.status(w.waves_ocean_encode(this.handle, width, height));
+    return new Uint32Array(w.memory.buffer, w.waves_ocean_cmd_ptr(this.handle), len).slice();
+  }
+
+  heightAt(x, z) { return this.waves.w.waves_ocean_height_at(this.handle, x, z); }
+  velocityYAt(x, z) { return this.waves.w.waves_ocean_velocity_y_at(this.handle, x, z); }
+  significantHeight() { return this.waves.w.waves_ocean_significant_height(this.handle); }
+  dominantWavelength() { return this.waves.w.waves_ocean_dominant_wavelength(this.handle); }
+  phaseSpeed() { return this.waves.w.waves_ocean_phase_speed(this.handle); }
+  buoyHeight() { return this.waves.w.waves_ocean_buoy_height(this.handle); }
+  buoyTiltDeg() { return this.waves.w.waves_ocean_buoy_tilt_deg(this.handle); }
+  foamCoverage() { return this.waves.w.waves_ocean_foam_coverage(this.handle); }
+  windSpeed() { return this.waves.w.waves_ocean_wind_speed(this.handle); }
+
+  free() { this.waves.w.waves_ocean_free(this.handle); }
 }
 
 /**

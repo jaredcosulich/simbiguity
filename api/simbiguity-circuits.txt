@@ -82,23 +82,38 @@ diagnostics.rs: impl CircuitIssue :: pub fn is_fatal(&self) -> bool
 error.rs: pub enum CircuitError
 error.rs: CircuitError :: UnknownComponent(ComponentId)
 error.rs: CircuitError :: UnknownNode(NodeId)
+filament.rs: pub use crate::filament_light::{light, lumens, tungsten_efficacy, tungsten_emissivity, FilamentLight, ROOM_KELVIN, TUNGSTEN_EMISSIVITY}
 filament.rs: pub const AMBIENT_KELVIN: f64 = 293.0
 filament.rs: pub const HOT_KELVIN: f64 = 2800.0
 filament.rs: pub const RESISTANCE_EXPONENT: f64 = 1.2
 filament.rs: pub const THERMAL_TIME_CONSTANT: f64 = 0.1
 filament.rs: pub fn resistance(rated_voltage: f64, rated_power: f64, kelvin: f64) -> f64
 filament.rs: pub fn radiated_power(rated_power: f64, kelvin: f64) -> f64
+filament.rs: pub fn kelvin_for_power(rated_power: f64, power: f64) -> f64
 filament.rs: pub fn heat_capacity(rated_power: f64) -> f64
 filament.rs: pub fn blow_kelvin(rated_power: f64) -> f64
 filament.rs: pub fn steady_kelvin(rated_voltage: f64, rated_power: f64, volts: f64) -> f64
 filament.rs: pub fn step_kelvin(rated_voltage: f64, rated_power: f64, volts: f64, kelvin: f64, dt: f64) -> f64
 filament.rs: pub fn steady_current_and_slope(rated_voltage: f64, rated_power: f64, volts: f64) -> (f64, f64)
 filament.rs: pub fn kelvin_after(rated_voltage: f64, rated_power: f64, volts: f64, kelvin: f64, blown: bool, dt: Option<f64>) -> f64
+filament_light.rs: pub const ROOM_KELVIN: f64 = 293.15
+filament_light.rs: pub const TUNGSTEN_EMISSIVITY: &[(f64, f64)] = &[
+filament_light.rs: pub struct FilamentLight
+filament_light.rs: struct FilamentLight :: pub lumens: f64
+filament_light.rs: struct FilamentLight :: pub efficacy: f64
+filament_light.rs: struct FilamentLight :: pub bands: Bands
+filament_light.rs: struct FilamentLight :: pub rgb: [f64; 3]
+filament_light.rs: impl FilamentLight :: pub const DARK: FilamentLight = FilamentLight
+filament_light.rs: pub fn tungsten_emissivity(nm: f64) -> f64
+filament_light.rs: pub fn tungsten_efficacy(kelvin: f64) -> f64
+filament_light.rs: pub fn lumens(rated_power: f64, kelvin: f64) -> f64
+filament_light.rs: pub fn light(rated_voltage: f64, rated_power: f64, kelvin: f64) -> FilamentLight
 lib.rs: pub mod chemistry
 lib.rs: pub mod component
 lib.rs: pub mod diagnostics
 lib.rs: pub mod error
 lib.rs: pub mod filament
+lib.rs: pub mod filament_light
 lib.rs: pub mod netlist
 lib.rs: pub mod sim
 lib.rs: pub mod solution
@@ -106,6 +121,7 @@ lib.rs: pub use chemistry::{Charge, Chemistry}
 lib.rs: pub use component::{Component, Integrator}
 lib.rs: pub use diagnostics::CircuitIssue
 lib.rs: pub use error::CircuitError
+lib.rs: pub use filament_light::FilamentLight
 lib.rs: pub use netlist::{Circuit, ComponentId, NodeId, Placed, SolverKind}
 lib.rs: pub use sim::{CircuitInput, CircuitSim}
 lib.rs: pub use solution::{Analysis, Solution}

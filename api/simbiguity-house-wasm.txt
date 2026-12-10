@@ -14,8 +14,12 @@ house.rs: struct HouseView :: pub layout: HouseLayout
 house.rs: struct HouseView :: pub player: FirstPersonCamera
 house.rs: struct HouseView :: pub map: OrbitCamera
 house.rs: struct HouseView :: pub mode: ViewMode
+house.rs: struct HouseView :: pub autofocus: bool
 house.rs: struct HouseView :: pub visible: Visibility
 house.rs: impl HouseView :: pub fn new() -> HouseView
+house.rs: impl HouseView :: pub fn update_autofocus(&mut self, dt: f64) -> f64
+house.rs: impl HouseView :: pub fn set_autofocus(&mut self, enabled: bool, f_number: f64)
+house.rs: impl HouseView :: pub fn focus_m(&self) -> f64
 house.rs: impl HouseView :: pub fn update_visibility(&mut self, aspect: f64)
 house.rs: impl HouseView :: pub fn encode(&mut self, width: u32, height: u32) -> &[u32]
 house.rs: impl HouseView :: pub fn walk(&mut self, forward: f64, strafe: f64) -> bool
@@ -37,6 +41,8 @@ house.rs: pub extern "C" fn house_set_door(h: u32, i: u32, open: i32) -> i32
 house.rs: pub extern "C" fn house_door_count(h: u32) -> i32
 house.rs: pub extern "C" fn house_set_view(h: u32, mode: u32) -> i32
 house.rs: pub extern "C" fn house_set_head_bob(h: u32, metres: f64) -> i32
+house.rs: pub extern "C" fn house_set_autofocus(h: u32, enabled: u32, f_number: f64) -> i32
+house.rs: pub extern "C" fn house_focus_m(h: u32) -> f64
 house.rs: pub extern "C" fn house_readouts(h: u32) -> i32
 house.rs: pub extern "C" fn house_readouts_ptr(h: u32) -> *const f64
 house.rs: pub extern "C" fn house_pose(h: u32) -> i32
@@ -45,6 +51,14 @@ house.rs: pub extern "C" fn house_mesh_vertices_ptr(h: u32, i: u32) -> *const f3
 house.rs: pub extern "C" fn house_mesh_vertices_len(h: u32, i: u32) -> i32
 house.rs: pub extern "C" fn house_mesh_indices_ptr(h: u32, i: u32) -> *const u32
 house.rs: pub extern "C" fn house_mesh_indices_len(h: u32, i: u32) -> i32
+house.rs: pub extern "C" fn house_mesh_surface_ptr(h: u32, i: u32) -> *const f32
+house.rs: pub extern "C" fn house_mesh_surface_len(h: u32, i: u32) -> i32
+house.rs: pub extern "C" fn house_texture_count(h: u32) -> i32
+house.rs: pub extern "C" fn house_texture_width(h: u32, i: u32) -> i32
+house.rs: pub extern "C" fn house_texture_height(h: u32, i: u32) -> i32
+house.rs: pub extern "C" fn house_texture_srgb(h: u32, i: u32) -> i32
+house.rs: pub extern "C" fn house_texture_pixels_ptr(h: u32, i: u32) -> *const u8
+house.rs: pub extern "C" fn house_texture_pixels_len(h: u32, i: u32) -> i32
 house_scene.rs: pub const COLUMNS: usize = 5
 house_scene.rs: pub const ROWS: usize = 2
 house_scene.rs: pub const ROOM: f64 = 4.0

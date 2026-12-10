@@ -64,4 +64,21 @@ mod tests {
         assert_eq!(axes.data_to_px(0.0, 100.0), (10.0, 20.0));
         assert_eq!(axes.data_to_px(10.0, 0.0), (210.0, 120.0));
     }
+
+    /// Degenerate or inverted data bounds (`x_max <= x_min` or `y_max <= y_min`)
+    /// fall back to the midpoint (0.5) instead of dividing by zero.
+    #[test]
+    fn degenerate_ranges_map_to_midpoint() {
+        let flat = Axes {
+            x_min: 5.0,
+            x_max: 5.0,
+            y_min: 10.0,
+            y_max: 2.0,
+            px_x: 10.0,
+            px_y: 20.0,
+            px_w: 200.0,
+            px_h: 100.0,
+        };
+        assert_eq!(flat.data_to_px(5.0, 6.0), (110.0, 70.0));
+    }
 }

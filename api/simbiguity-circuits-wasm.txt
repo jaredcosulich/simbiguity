@@ -4,12 +4,17 @@
 # programs can see: note it in CHANGELOG.md.
 alloc.rs: pub extern "C" fn circuits_mem_alloc(len: u32) -> *mut u8
 alloc.rs: pub unsafe extern "C" fn circuits_mem_free(ptr: *mut u8, len: u32)
+bulb.rs: pub extern "C" fn circuits_add_tungsten_bulb(h: u32, a: u32, b: u32, volts: f64, watts: f64) -> i32
+bulb.rs: pub extern "C" fn circuits_bulb_kelvin(h: u32, id: u32) -> f64
+bulb.rs: pub extern "C" fn circuits_bulb_lumens(h: u32, id: u32) -> f64
 issues.rs: pub fn issue_kind_code(issue: &CircuitIssue) -> i32
 issues.rs: pub fn issue_part_index(issue: &CircuitIssue) -> u32
 lib.rs: pub mod alloc
+lib.rs: pub mod bulb
 lib.rs: pub mod golden
 lib.rs: pub mod issues
 lib.rs: pub mod status
+lib.rs: pub use bulb::{circuits_add_tungsten_bulb, circuits_bulb_kelvin, circuits_bulb_lumens}
 lib.rs: pub const RESULT_STRIDE: usize = 4
 lib.rs: pub extern "C" fn circuits_new() -> u32
 lib.rs: pub extern "C" fn circuits_free(h: u32) -> i32

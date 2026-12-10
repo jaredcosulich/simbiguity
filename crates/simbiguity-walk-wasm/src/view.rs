@@ -22,7 +22,8 @@ use simbiguity_physics::{
     Shape, StaticBody, World,
 };
 use simbiguity_render::{
-    encode_frame, CommandBuffer, FirstPersonCamera, FrameBuf, Material, Mesh, NodeId, Scene,
+    encode_frame, AutoExposure, CommandBuffer, FirstPersonCamera, FrameBuf, LightSource, Look,
+    Material, MaterialCache, Mesh, NodeId, Scene,
 };
 
 use crate::props::{piece_material, props};
@@ -83,6 +84,7 @@ pub struct WalkView {
     pub ramp_wetness: f64,
     ramp: usize,
     pub(crate) scene: Scene,
+    materials: MaterialCache,
     nodes: Vec<NodeId>,
     colors: Vec<[f32; 3]>,
     prop_nodes: Vec<NodeId>,
@@ -91,15 +93,68 @@ pub struct WalkView {
     clock: FixedClock,
     previous_eye: Vec3,
     alpha: f64,
+    look: Look,
     buf: FrameBuf,
     pub(crate) out: CommandBuffer,
+}
+
+/// Textured, world-space triplanar catalog material for a level piece.
+fn piece_catalog_material(
+    cache: &mut MaterialCache,
+    scene: &mut Scene,
+    label: &str,
+    wetness: f64,
+    seed: u64,
+) -> Material {
+    let mat = if label == "Floor" {
+        cache.floorboards(scene, Finish::Raw, wetness, seed, true)
+    } else {
+        let id = piece_material(label);
+        cache.material_triplanar(scene, id, Finish::Raw, wetness, seed)
+    };
+    let mat = mat.unwrap_or_else(|_| {
+        simbiguity_render::catalog_material("concrete", Finish::Raw, wetness, seed)
+    });
+    if wetness <= 0.0 {
+        mat.with_clearcoat(0.0, 0.0)
+    } else {
+        mat
+    }
+}
+
+/// Textured catalog material for a loose prop (pine/oak crates, linen/leather books).
+fn prop_catalog_material(
+    cache: &mut MaterialCache,
+    scene: &mut Scene,
+    id: &str,
+    tint: [f32; 3],
+    seed: u64,
+) -> Material {
+    let base = cache
+        .material(scene, id, Finish::Raw, 0.0, seed)
+        .unwrap_or_else(|_| simbiguity_render::catalog_material("pine", Finish::Raw, 0.0, seed));
+    base.with_tint(tint)
 }
 
 impl WalkView {
     /// The room with the walker at [`START`], facing −Z.
     pub fn new() -> Result<WalkView, PhysicsError> {
         let mut scene = Scene::new();
-        scene.clear = [0.62, 0.70, 0.80, 1.0];
+        scene.clear = [0.35, 0.52, 0.82, 1.0];
+        scene.ev100 = 9.0;
+        scene.ambient_lux = 350.0;
+        scene.lights.push(LightSource::Sun {
+            direction: Vec3::new(0.45, 0.78, 0.43).normalize().unwrap_or(Vec3::Y),
+            lux: 4_500.0,
+            color: [1.0, 0.96, 0.88],
+        });
+        scene.lights.push(LightSource::Point {
+            position: Vec3::new(-2.0, 2.8, 3.0),
+            lumens: 2_200.0,
+            range: 14.0,
+            color: [1.0, 0.88, 0.70],
+        });
+        let mut materials = MaterialCache::default();
         let mut colliders = Vec::new();
         let mut labels = Vec::new();
         let mut nodes = Vec::new();
@@ -107,10 +162,28 @@ impl WalkView {
         let mut world = World::new();
         world.gravity.acceleration = Vec3::new(0.0, -GRAVITY, 0.0);
         let mut ramp = 0;
-        for piece in level() {
-            let mesh = scene.add_mesh(Mesh::from_trimesh(&piece.mesh));
-            nodes.push(scene.add_node(mesh, Mat4::IDENTITY, Material::lit(piece.color)));
-            colors.push(piece.color);
+        for (idx, piece) in level().into_iter().enumerate() {
+            let draw_mesh = if piece.label.starts_with("Crate (") {
+                let b = piece.mesh.bounds();
+                let size = b.max - b.min;
+                let centre = (b.min + b.max) * 0.5;
+                let rounded = simbiguity_geometry::TriMesh::rounded_cuboid(size, 0.008, 4)
+                    .transformed(&simbiguity_geometry::Transform::from_position(centre));
+                Mesh::from_trimesh(&rounded)
+            } else {
+                Mesh::from_trimesh(&piece.mesh)
+            };
+            let mesh = scene.add_mesh(draw_mesh);
+            let mat = piece_catalog_material(
+                &mut materials,
+                &mut scene,
+                piece.label,
+                0.0,
+                idx as u64 + 1,
+            );
+            let base_color = mat.color;
+            nodes.push(scene.add_node(mesh, Mat4::IDENTITY, mat));
+            colors.push(base_color);
             labels.push(piece.label);
             let collider = MeshCollider::new(piece.mesh)?;
             if piece.label.starts_with("Ramp (") {
@@ -131,20 +204,26 @@ impl WalkView {
             player_centre(&player),
         )?);
 
-        let cube = scene.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+        // Bevelled unit cube for props (collision bodies stay exact boxes):
+        // 0.012 radius on a 0.4 m crate yields a crisp ~5 mm rounded edge catching light.
+        let cube = scene.add_mesh(Mesh::rounded_cuboid(Vec3::new(1.0, 1.0, 1.0), 0.012, 4));
         let mut prop_labels = Vec::new();
         let mut prop_nodes = Vec::new();
         let mut prop_colors = Vec::new();
         for p in props()? {
             prop_labels.push(p.label);
-            prop_colors.push(p.color);
+            let mat =
+                prop_catalog_material(&mut materials, &mut scene, p.material, p.color, p.seed);
+            prop_colors.push(mat.color);
             prop_nodes.push(scene.add_node(
                 cube,
                 body_transform(&p.body, p.body.position, p.body.orientation),
-                Material::lit(p.color),
+                mat,
             ));
             world.bodies.push(p.body);
         }
+        let look = Look::realistic().with_auto_exposure(AutoExposure::from_ev100(scene.ev100));
+        look.apply_to_scene(&mut scene);
         let previous_eye = player.eye();
         let previous_bodies = poses(&world);
         let mut v = WalkView {
@@ -160,6 +239,7 @@ impl WalkView {
             ramp_wetness: 0.0,
             ramp,
             scene,
+            materials,
             nodes,
             colors,
             prop_nodes,
@@ -168,6 +248,7 @@ impl WalkView {
             clock: FixedClock::new(Seconds(WALK_STEP)),
             previous_eye,
             alpha: 1.0,
+            look,
             buf: FrameBuf::new(),
             out: CommandBuffer::new(),
         };
@@ -189,15 +270,31 @@ impl WalkView {
         Ok(())
     }
 
-    /// Sets how wet the ramp is (0 dry … 1 soaked) and wakes every prop so
-    /// a crate resting there feels the change.
+    /// Sets how wet the ramp is (0 dry … 1 soaked), updates its visual
+    /// darkening and glossiness, and wakes every prop so a crate resting there
+    /// feels the change.
     pub fn set_ramp_wetness(&mut self, wetness: f64) -> Result<(), PhysicsError> {
         let w = wetness.clamp(0.0, 1.0);
-        let (_, _, scale) = surface_of(piece_material("Ramp"), Finish::Raw, w)?;
+        let (_, _, _, scale) = surface_of(piece_material("Ramp"), Finish::Raw, w)?;
         if let Some(s) = self.world.statics.get_mut(self.ramp) {
             s.friction_scale = scale;
         }
         self.ramp_wetness = w;
+        if let Some(&ramp_node) = self.nodes.get(self.ramp) {
+            let label = self.labels.get(self.ramp).copied().unwrap_or("Ramp (20°)");
+            let mat = piece_catalog_material(
+                &mut self.materials,
+                &mut self.scene,
+                label,
+                w,
+                self.ramp as u64 + 1,
+            );
+            if let Some(slot) = self.colors.get_mut(self.ramp) {
+                *slot = mat.color;
+            }
+            self.scene.node_mut(ramp_node).material = mat;
+        }
+        self.aim();
         for b in &mut self.world.bodies {
             b.wake();
         }
@@ -208,10 +305,13 @@ impl WalkView {
     pub fn ramp_friction(&self) -> f64 {
         let crate_body = self.world.bodies.last();
         match (self.world.statics.get(self.ramp), crate_body) {
-            (Some(s), Some(b)) => pair_friction(
-                (s.material, s.friction, s.friction_scale),
-                (b.material, b.friction, b.friction_scale),
-            ),
+            (Some(s), Some(b)) => {
+                pair_friction(
+                    (s.material, s.friction, s.friction_kinetic, s.friction_scale),
+                    (b.material, b.friction, b.friction_kinetic, b.friction_scale),
+                )
+                .0
+            }
             _ => 0.0,
         }
     }
@@ -295,6 +395,8 @@ impl WalkView {
         if let Some(me) = self.world.bodies.first_mut() {
             me.position = after;
         }
+        self.look
+            .step_exposure(&mut self.scene, self.player.eye(), WALK_STEP);
         Ok(())
     }
 
@@ -343,6 +445,11 @@ impl WalkView {
         }
     }
 
+    /// The 3D scene drawn for the walkable room.
+    pub fn scene(&self) -> &Scene {
+        &self.scene
+    }
+
     /// Casts the crosshair ray from the eye and highlights what it hits.
     fn aim(&mut self) {
         let cam = FirstPersonCamera {
@@ -381,7 +488,7 @@ impl WalkView {
             updates.push((node, color));
         }
         for (node, color) in updates {
-            self.scene.node_mut(node).material = Material::lit(color);
+            self.scene.node_mut(node).material.color = color;
         }
     }
 

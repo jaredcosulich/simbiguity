@@ -1,0 +1,75 @@
+{
+  "timestamp": "2026-12-08T12:25:40Z",
+  "title": "Stop committing regenerated benchmark timings",
+  "feature": "Stop committing regenerated benchmark timings",
+  "type": "fix",
+  "userRequest": "## Root cause\nRuns rewrite site/bench.json with machine timings.\n\n## Evidence\nfnd-f71f0946f235, fnd-70bc703ac393; site/bench.json:1 dirty at 6876e1a.\n\n## Smallest fix\nWrite timings to a gitignored file instead of site/bench.json.\n\n## Cost of leaving it\nEvery session ends with an unexplained dirty tracked file.",
+  "description": "Updated check_bench_budgets in scripts/check-budgets.sh to write benchmark timings to site/status/bench.json (matching .github/workflows/pages.yml and site/status/report.json) and check budgets against that path, added site/status/bench.json to .gitignore, removed the unused tracked site/bench.json, and added 4 regression tests in xtask/src/check_budgets_tests.rs and xtask/src/repo_hygiene_tests.rs (3 fault-pinning and 1 survival guard verified by prove-red). Scope verdict: this cycle owns no project deliverables and none were deferred.",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/stop-committing-regenerated-benchmark-timings.md\t.codeyam/plans/completed/stop-committing-regenerated-benchmark-timings.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": ".gitignore",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/check-budgets.sh",
+      "status": "modified"
+    },
+    {
+      "path": "site/bench.json",
+      "status": "deleted"
+    },
+    {
+      "path": "xtask/src/check_budgets_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/repo_hygiene_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/red-proofs/stop-committing-regenerated-benchmark-timings.json",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 5,
+    "dependencyGraph": 9
+  },
+  "testResults": {
+    "total": 1061,
+    "passed": 1053,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 19,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 1060,
+        "passed": 1053
+      }
+    ]
+  }
+}

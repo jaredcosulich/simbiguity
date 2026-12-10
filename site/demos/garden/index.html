@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Botanical garden: trees that grow toward the light · simbiguity</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6f4ef;
+      --card: #ffffff;
+      --ink: #1a1d24;
+      --muted: #586070;
+      --border: #ddd9d0;
+      --accent: #2c6e49;
+      --warm: #b5451b;
+    }
+    html { background: var(--bg); color: var(--ink); }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 1140px;
+      margin: 1.4rem auto;
+      padding: 0 1.1rem 2rem;
+      line-height: 1.48;
+    }
+    .crumb { font-size: 0.88rem; color: var(--muted); margin: 0 0 0.25rem; }
+    .crumb a { color: inherit; }
+    h1 { margin: 0 0 0.3rem; font-size: 1.75rem; letter-spacing: -0.015em; }
+    .lede { color: var(--muted); margin: 0 0 0.9rem; max-width: 80ch; font-size: 0.96rem; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 0.7rem 0 1rem; }
+    button {
+      font: inherit;
+      font-size: 0.86rem;
+      padding: 0.36rem 0.8rem;
+      border-radius: 6px;
+      border: 1px solid #c6c1b6;
+      background: #fff;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    button:hover { background: #f2efe8; }
+    .tabs button { border-radius: 999px; }
+    .tabs button[aria-selected="true"] {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+      font-weight: 600;
+    }
+    .btn-row button[aria-pressed="true"] {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+    .btn-row button.storm-btn[aria-pressed="true"] {
+      background: var(--warm);
+      border-color: var(--warm);
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem 1.2rem;
+    }
+    .card h2 { margin: 0 0 0.25rem; font-size: 1.15rem; }
+    .blurb { margin: 0 0 0.85rem; color: var(--muted); font-size: 0.92rem; }
+    .stage {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 320px;
+      gap: 1.15rem;
+      align-items: start;
+    }
+    @media (max-width: 860px) { .stage { grid-template-columns: 1fr; } }
+    #view {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      border-radius: 8px;
+      background: #89b2df;
+      cursor: grab;
+      touch-action: none;
+    }
+    #view:active { cursor: grabbing; }
+    .hint { font-size: 0.82rem; color: var(--muted); margin: 0.42rem 0 0; }
+    .control-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem 0.65rem;
+      align-items: center;
+      margin-top: 0.7rem;
+    }
+    .control-label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      font-weight: 600;
+      min-width: 72px;
+    }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 0.32rem; align-items: center; }
+    .sliders {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 0.6rem 1.1rem;
+      margin-top: 0.75rem;
+      padding-top: 0.7rem;
+      border-top: 1px solid #ece8df;
+      font-size: 0.86rem;
+    }
+    .sliders label { display: flex; flex-direction: column; gap: 0.2rem; }
+    .sliders input[type="range"] { width: 100%; }
+    .sidebar { display: flex; flex-direction: column; gap: 0.85rem; }
+    .readouts {
+      background: #faf9f5;
+      border: 1px solid #e8e4db;
+      border-radius: 8px;
+      padding: 0.82rem 0.92rem;
+      font-size: 0.86rem;
+      font-variant-numeric: tabular-nums;
+      display: flex;
+      flex-direction: column;
+      gap: 0.34rem;
+    }
+    .readouts h3 {
+      margin: 0 0 0.12rem;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .leaf-chips { display: inline-flex; gap: 0.35rem; align-items: center; }
+    .chip {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      border: 1px solid rgba(0, 0, 0, 0.2);
+    }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.5rem;
+      border-bottom: 1px solid #eeeae1;
+      padding-bottom: 0.2rem;
+    }
+    .row:last-of-type { border-bottom: none; padding-bottom: 0; }
+    .row b { font-weight: 600; text-align: right; white-space: nowrap; }
+    .plot-card {
+      background: #faf9f5;
+      border: 1px solid #e8e4db;
+      border-radius: 8px;
+      padding: 0.7rem 0.8rem 0.8rem;
+    }
+    .plot-card h3 {
+      margin: 0 0 0.35rem;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+    }
+    .plot-area {
+      position: relative;
+      height: 148px;
+      margin-top: 0.55rem;
+      margin-left: 2.1rem;
+      margin-bottom: 1.25rem;
+      background: #fff;
+      border: 1px solid #e3dfd6;
+      border-radius: 6px;
+    }
+    .plot-area canvas { display: block; width: 100%; height: 100%; border-radius: 5px; }
+    .plot-labels-overlay span {
+      font-size: 0.72rem;
+      color: var(--muted);
+      transform: translate(-50%, -50%);
+      white-space: nowrap;
+    }
+    .plot-legend {
+      display: flex;
+      gap: 0.8rem;
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-top: 0.35rem;
+    }
+    .swatch {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+      margin-right: 0.3rem;
+      vertical-align: -1px;
+    }
+    .explain {
+      margin-top: 1.25rem;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 0.9rem;
+    }
+    .explain article {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.85rem 1rem;
+      font-size: 0.88rem;
+    }
+    .explain h3 { margin: 0 0 0.25rem; font-size: 0.96rem; }
+    .explain p { margin: 0; color: var(--muted); }
+    .embed .crumb, .embed h1, .embed .lede, .embed .explain { display: none; }
+  </style>
+  <script>if (new URLSearchParams(location.search).has("embed")) document.documentElement.classList.add("embed");</script>
+</head>
+<body>
+  <p class="crumb"><a href="../../">simbiguity</a> / demos</p>
+  <h1>Botanical garden: trees that grow toward the light</h1>
+  <p class="lede">
+    Trees and shrubs grown from a seedling by <strong>space colonisation</strong> (Runions et&nbsp;al. 2007)
+    and <strong>shadow-voxel light competition</strong> (Palubicki et&nbsp;al. 2009), thickened by
+    <strong>Leonardo's pipe model</strong> (<em>r</em>²&nbsp;=&nbsp;Σ<em>rᵢ</em>²), clothed with leaves at the
+    <strong>golden angle</strong> (137.508°), and coloured through the seasons from measured
+    <strong>chlorophyll, carotenoid and anthocyanin</strong> absorption spectra.
+  </p>
+
+  <nav class="tabs" role="tablist" aria-label="Garden showcase scenes">
+    <button role="tab" data-scene="field-oak" aria-selected="true">Field oak (50 yr)</button>
+    <button role="tab" data-scene="crowded-stand" aria-selected="false">Crowded stand (50 yr)</button>
+    <button role="tab" data-scene="birch-seasons" aria-selected="false">Birch seasons</button>
+    <button role="tab" data-scene="autumn-maple" aria-selected="false">Back-lit autumn maple</button>
+    <button role="tab" data-scene="birch-breeze" aria-selected="false">Birch breeze</button>
+    <button role="tab" data-scene="storm-sapling" aria-selected="false">Storm: oak vs sapling</button>
+    <button role="tab" data-scene="meadow-gusts" aria-selected="false">Gusty meadow</button>
+  </nav>
+
+  <section class="card">
+    <h2 id="scene-title">Field oak — 50 years of space colonisation in open sunlight</h2>
+    <p id="scene-blurb" class="blurb"></p>
+
+    <div class="stage">
+      <div>
+        <canvas id="view" aria-label="3D botanical tree growth simulation canvas"></canvas>
+        <p id="scene-hint" class="hint"></p>
+
+        <div class="control-group">
+          <span class="control-label">Species</span>
+          <div class="btn-row" role="group" aria-label="Tree species">
+            <button data-species="oak" aria-pressed="true">Oak</button>
+            <button data-species="birch" aria-pressed="false">Birch</button>
+            <button data-species="maple" aria-pressed="false">Maple</button>
+            <button data-species="pine" aria-pressed="false">Pine</button>
+            <button data-species="apple" aria-pressed="false">Apple</button>
+            <button data-species="hedge" aria-pressed="false">Hedge</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <span class="control-label">Growth</span>
+          <div class="btn-row" role="group" aria-label="Growth controls">
+            <button id="step-year">+1 year</button>
+            <button id="grow-toggle">Animate growth</button>
+            <button id="reset-seedling">Seedling (yr 1)</button>
+          </div>
+          <span class="control-label" style="margin-left:0.4rem;">Neighbours</span>
+          <div class="btn-row" role="group" aria-label="Light competition">
+            <button data-comp="alone" aria-pressed="true">Alone</button>
+            <button data-comp="pair" aria-pressed="false">+ Second tree</button>
+            <button data-comp="stand" aria-pressed="false">Crowded stand</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <span class="control-label">Seasons</span>
+          <div class="btn-row" role="group" aria-label="Seasonal presets">
+            <button data-season-doy="112" data-season-temp="13">Spring bud</button>
+            <button data-season-doy="185" data-season-temp="22">Summer green</button>
+            <button data-season-doy="286" data-season-temp="8">Autumn peak</button>
+            <button data-season-doy="345" data-season-temp="2">Winter bare</button>
+          </div>
+          <span class="control-label" style="margin-left:0.4rem;">Wind</span>
+          <div class="btn-row" role="group" aria-label="Wind presets">
+            <button data-wind="0" aria-pressed="true">Still</button>
+            <button data-wind="5.5" aria-pressed="false">Breeze</button>
+            <button data-wind="12" aria-pressed="false">Strong</button>
+            <button id="storm-btn" class="storm-btn" data-wind="24" aria-pressed="false">Storm</button>
+          </div>
+        </div>
+
+        <div class="sliders">
+          <label>
+            <span>Age: <b id="age-val">50 yr</b></span>
+            <input id="age-slider" type="range" min="1" max="50" step="1" value="50">
+          </label>
+          <label>
+            <span>Wind speed: <b id="wind-val">0.0 m/s (still)</b></span>
+            <input id="wind-slider" type="range" min="0" max="28" step="0.5" value="0">
+          </label>
+          <label>
+            <span>Day of year: <b id="doy-val">Jul 4 (day 185)</b></span>
+            <input id="doy-slider" type="range" min="1" max="365" step="1" value="185">
+          </label>
+          <label>
+            <span>Air temperature: <b id="temp-val">22.0 °C</b></span>
+            <input id="temp-slider" type="range" min="0" max="30" step="0.5" value="22">
+          </label>
+          <label>
+            <span>Sun hour (simbiguity-sky): <b id="hour-val">14:12 UTC</b></span>
+            <input id="hour-slider" type="range" min="7" max="18" step="0.2" value="14.2">
+          </label>
+        </div>
+      </div>
+
+      <aside class="sidebar">
+        <div class="readouts" aria-label="Live botanical and leaf optics readouts">
+          <h3>
+            <span>Botanical &amp; optical readouts</span>
+            <span class="leaf-chips" title="Reflected and transmitted leaf colour">
+              <i id="leaf-refl-swatch" class="chip"></i>
+              <i id="leaf-trans-swatch" class="chip"></i>
+            </span>
+          </h3>
+          <div class="row"><span>Species</span><b id="r-species">Oak</b></div>
+          <div class="row"><span>Age</span><b id="r-age">50 yr</b></div>
+          <div class="row"><span>Height / crown width</span><b><span id="r-height">–</span> / <span id="r-width">–</span></b></div>
+          <div class="row"><span>Height / width ratio</span><b id="r-aspect">–</b></div>
+          <div class="row"><span>Trunk base radius</span><b id="r-trunk">–</b></div>
+          <div class="row"><span>Branches / leaves</span><b><span id="r-branches">–</span> / <span id="r-leaves">–</span></b></div>
+          <div class="row"><span>Pipe-model residual</span><b id="r-pipe">–</b></div>
+          <div class="row"><span>Season &amp; temp</span><b id="r-season">–</b></div>
+          <div class="row"><span>Pigments (µg/cm²)</span><b id="r-pigments">–</b></div>
+          <div class="row"><span>Visible peak R(λ)</span><b id="r-peak">–</b></div>
+          <div class="row"><span>Diffuse transmittance</span><b id="r-td">–</b></div>
+          <div class="row"><span>Sun (simbiguity-sky)</span><b id="r-sun">–</b></div>
+          <div class="row"><span>Wind &amp; gust</span><b id="r-wind">0.0 m/s (still)</b></div>
+          <div class="row"><span>Trunk / twig f₁</span><b id="r-modes">–</b></div>
+          <div class="row"><span>Max branch bend</span><b id="r-bend">0.0°</b></div>
+          <div class="row"><span>Grass meadow</span><b id="r-grass">0% bend · 0.0 m/s</b></div>
+        </div>
+
+        <div class="plot-card">
+          <h3><span>Leaf spectrum (PROSPECT)</span><span>380–780 nm</span></h3>
+          <div id="spectrum-plot" class="plot-area">
+            <canvas aria-label="Leaf reflectance and transmittance spectrum plot"></canvas>
+          </div>
+          <div class="plot-legend">
+            <span><i class="swatch" style="background:#298a47"></i>Reflectance R(λ)</span>
+            <span><i class="swatch" style="background:#d96b24"></i>Transmittance T(λ)</span>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="explain">
+    <article>
+      <h3>Growth &amp; competition</h3>
+      <p>Each year, attraction points in the crown pull active buds while a 3D shadow-voxel grid shades interior and neighbour-blocked shoots. Forest-grown oaks self-prune lower limbs and stretch upward; open-field oaks spread wide.</p>
+    </article>
+    <article>
+      <h3>Leonardo's pipe model &amp; phyllotaxis</h3>
+      <p>Branch radii accumulate bottom-up so cross-sectional area is conserved across every fork (<em>r</em>²&nbsp;=&nbsp;Σ<em>rᵢ</em>²). Leaves spiral along outer twigs at the golden angle 137.508° to minimise self-shading.</p>
+    </article>
+    <article>
+      <h3>Pigment spectra &amp; back-lit glow</h3>
+      <p>Leaf colours are never hard-coded RGB: chlorophyll <em>a</em>/<em>b</em>, β-carotene and anthocyanin absorption curves drive an N-plate optical model converted via CIE 1931, while PBR diffuse transmission makes back-lit autumn leaves glow.</p>
+    </article>
+    <article>
+      <h3>Modal wind sway &amp; grass waves</h3>
+      <p>Each branch is a damped Euler–Bernoulli cantilever (<em>f</em>₁&nbsp;∝&nbsp;<em>r</em>/<em>L</em>²·√(<em>E</em>/<em>ρ</em>)) coupled parent-to-child and stepped analytically under aerodynamic drag ½<em>ρ</em><em>C</em><sub>d</sub><em>A</em><em>v</em>². A 2D Rust oscillator grid uploads per-tile bend textures so gusts roll across thousands of GPU grass blades at the wind speed.</p>
+    </article>
+  </section>
+
+  <script type="module" src="demo.js"></script>
+</body>
+</html>

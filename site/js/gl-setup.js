@@ -6,6 +6,8 @@
 
 import { TARGET_GI_SCENE, TARGET_SCENE, TARGET_SHADOW, TARGET_SHADOW_CUBE, UNIFORMS } from "./command-decode.js";
 
+const checkedTargetFormats = new WeakMap();
+
 /**
  * Uploads the irradiance probes' atlas (an UploadProbes command) as a
  * half-float RGBA texture, bilinearly filtered: into `tex` when it already
@@ -41,28 +43,52 @@ export class HdrUnsupportedError extends Error {
   }
 }
 
-/** Compiles one shader stage, throwing the driver's log on failure. */
-function compileShader(gl, type, src, label) {
+/** Starts compiling one shader stage without blocking on `COMPILE_STATUS`. */
+export function startShader(gl, type, src) {
   const s = gl.createShader(type);
   gl.shaderSource(s, src);
   gl.compileShader(s);
-  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
-    throw new Error(`shader ${label} failed to compile: ${gl.getShaderInfoLog(s)}`);
-  }
   return s;
 }
 
 /**
- * Compiles and links a vertex + fragment pair and looks up every uniform
- * slot Rust can name, plus the PBR light array (absent in other programs,
- * where the lookups return `null` and GL ignores writes to them).
- * @returns {{ prog: WebGLProgram, loc: Array<WebGLUniformLocation|null>, lights: WebGLUniformLocation|null, lightCount: WebGLUniformLocation|null }}
+ * Returns the cached compiled/in-flight shader handle for `(type, name)`,
+ * starting compilation from `sources[name]` on a cache miss.
  */
-export function linkProgram(gl, vs, fs, label) {
+export function getOrStartShader(gl, cache, type, name, sources) {
+  const key = `${type}:${name}`;
+  let s = cache.get(key);
+  if (!s) {
+    s = startShader(gl, type, sources[name]);
+    cache.set(key, s);
+  }
+  return s;
+}
+
+/** Verifies a compiled shader stage, throwing the driver's log on failure. */
+export function checkShader(gl, shader, label) {
+  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+    throw new Error(`shader ${label} failed to compile: ${gl.getShaderInfoLog(shader)}`);
+  }
+  return shader;
+}
+
+/** Compiles one shader stage, throwing the driver's log on failure. */
+function compileShader(gl, type, src, label) {
+  return checkShader(gl, startShader(gl, type, src), label);
+}
+
+/** Starts linking a program from already-compiled shader handles. */
+export function startProgram(gl, vsShader, fsShader) {
   const prog = gl.createProgram();
-  gl.attachShader(prog, compileShader(gl, gl.VERTEX_SHADER, vs, label));
-  gl.attachShader(prog, compileShader(gl, gl.FRAGMENT_SHADER, fs, label));
+  gl.attachShader(prog, vsShader);
+  gl.attachShader(prog, fsShader);
   gl.linkProgram(prog);
+  return prog;
+}
+
+/** Checks link status and looks up all uniform locations for a linked program. */
+export function finishProgram(gl, prog, label) {
   if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
     throw new Error(`program ${label} failed to link: ${gl.getProgramInfoLog(prog)}`);
   }
@@ -72,6 +98,18 @@ export function linkProgram(gl, vs, fs, label) {
     lights: gl.getUniformLocation(prog, "u_lights[0]"),
     lightCount: gl.getUniformLocation(prog, "u_lightCount"),
   };
+}
+
+/**
+ * Compiles and links a vertex + fragment pair and looks up every uniform
+ * slot Rust can name, plus the PBR light array (absent in other programs,
+ * where the lookups return `null` and GL ignores writes to them).
+ * @returns {{ prog: WebGLProgram, loc: Array<WebGLUniformLocation|null>, lights: WebGLUniformLocation|null, lightCount: WebGLUniformLocation|null }}
+ */
+export function linkProgram(gl, vs, fs, label) {
+  const vsShader = compileShader(gl, gl.VERTEX_SHADER, vs, label);
+  const fsShader = compileShader(gl, gl.FRAGMENT_SHADER, fs, label);
+  return finishProgram(gl, startProgram(gl, vsShader, fsShader), label);
 }
 
 /** One half-float RGBA texture, linearly filtered and clamped at the edges. */
@@ -193,11 +231,17 @@ export function createTarget(gl, width, height, format) {
     gl.drawBuffers(Array.from({ length: images }, (_, k) => gl.COLOR_ATTACHMENT0 + k));
     t = { fbo, textures, depth: null, width, height, format, cube: false };
   }
-  const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+  let checked = checkedTargetFormats.get(gl);
+  if (!checked) {
+    checked = new Set();
+    checkedTargetFormats.set(gl, checked);
+  }
+  const status = checked.has(format) ? gl.FRAMEBUFFER_COMPLETE : gl.checkFramebufferStatus(gl.FRAMEBUFFER);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   if (status !== gl.FRAMEBUFFER_COMPLETE) {
     deleteTarget(gl, t);
     throw new Error(`render target ${width}×${height} is incomplete (status 0x${status.toString(16)})`);
   }
+  checked.add(format);
   return t;
 }

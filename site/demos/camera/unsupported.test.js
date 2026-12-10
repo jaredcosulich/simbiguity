@@ -2,7 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
 import { HdrUnsupportedError } from "../../js/webgl2-executor.js";
-import { drawOrExplain, unsupportedMessage } from "./unsupported.js";
+import { drawOrExplain, drawOrExplainPaced, unsupportedMessage } from "./unsupported.js";
 
 describe("unsupportedMessage", () => {
   // A missing float-target extension is explained in words that name it.
@@ -44,5 +44,25 @@ describe("drawOrExplain", () => {
     assert.equal(drawn, false);
     assert.equal(o.hidden, false);
     assert.match(o.p.textContent, /no lower-quality fallback/);
+  });
+});
+
+describe("drawOrExplainPaced", () => {
+  // A paced HDR frame that succeeds hides the overlay and returns true.
+  it("hides the overlay when paced execute succeeds", async () => {
+    const o = overlay();
+    o.hidden = false;
+    const drawn = await drawOrExplainPaced({ executePaced: async () => true }, [], o);
+    assert.equal(drawn, true);
+    assert.equal(o.hidden, true);
+  });
+
+  // A paced HDR frame without float targets reveals the overlay with the explanation.
+  it("shows the reason when paced execute throws HdrUnsupportedError", async () => {
+    const o = overlay();
+    const drawn = await drawOrExplainPaced({ executePaced: async () => { throw new HdrUnsupportedError(); } }, [], o);
+    assert.equal(drawn, false);
+    assert.equal(o.hidden, false);
+    assert.match(o.p.textContent, /EXT_color_buffer_float/);
   });
 });

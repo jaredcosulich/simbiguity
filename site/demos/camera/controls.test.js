@@ -47,7 +47,9 @@ describe("pressedStates", () => {
   // At the room preset by night, "The room" and "Night" are pressed.
   it("presses the room and night for the default state", () => {
     assert.deepEqual(pressedStates({ ...PRESETS.room, daylight: false }), {
-      preset: { room: true, window: false },
+      preset: {
+        room: true, window: false, portrait: false, deep: false, freeze: false, smear: false, grain: false,
+      },
       day: { 0: true, 1: false },
     });
   });
@@ -55,7 +57,9 @@ describe("pressedStates", () => {
   // Dials that match neither preset press neither preset button.
   it("presses no preset for custom dials", () => {
     const p = pressedStates({ aperture: 4, shutter: 60, iso: 400, daylight: true });
-    assert.deepEqual(p.preset, { room: false, window: false });
+    assert.deepEqual(p.preset, {
+      room: false, window: false, portrait: false, deep: false, freeze: false, smear: false, grain: false,
+    });
     assert.deepEqual(p.day, { 0: false, 1: true });
   });
 });
@@ -74,37 +78,49 @@ function fakeDoc() {
     "[data-day]": [el({ day: "0" }), el({ day: "1" })],
   };
   const bloom = el();
+  const focus = el();
+  const focusOut = el();
+  const autofocus = el();
+  const grading = el();
+  const byId = { bloom, focus, "focus-out": focusOut, autofocus, grading };
   const doc = {
     querySelectorAll: (q) => buttons[q],
-    getElementById: (id) => (id === "bloom" ? bloom : null),
+    getElementById: (id) => byId[id] ?? null,
   };
   const dials = { aperture: el(), shutter: el(), iso: el() };
-  return { doc, dials, buttons, bloom, listeners };
+  return { doc, dials, buttons, bloom, focus, focusOut, autofocus, grading, listeners };
 }
 
 describe("syncControls", () => {
   // Every control is set to show the state: select values, the pressed
-  // preset and day buttons, and the bloom checkbox.
+  // preset and day buttons, focus slider/output, autofocus, grading, and bloom.
   it("shows the window preset by day without bloom", () => {
-    const { doc, dials, buttons, bloom } = fakeDoc();
-    syncControls(doc, dials, { ...PRESETS.window, daylight: true, bloom: false });
+    const { doc, dials, buttons, bloom, focus, focusOut, autofocus, grading } = fakeDoc();
+    syncControls(doc, dials, {
+      ...PRESETS.window, daylight: true, bloom: false, focus: 1.65, autofocus: true, grading: "daylight",
+    });
     assert.equal(dials.aperture.value, "8");
     assert.equal(dials.shutter.value, "250");
     assert.deepEqual(buttons["[data-preset]"].map((b) => b.attrs["aria-pressed"]), ["false", "true"]);
     assert.deepEqual(buttons["[data-day]"].map((b) => b.attrs["aria-pressed"]), ["false", "true"]);
     assert.equal(bloom.checked, false);
+    assert.equal(focus.value, "1.65");
+    assert.equal(focus.disabled, true);
+    assert.equal(focusOut.textContent, "1.65 m");
+    assert.equal(autofocus.checked, true);
+    assert.equal(grading.value, "daylight");
   });
 });
 
 describe("bindControls", () => {
   // Each control asks for its own change: a dial its number, a preset
-  // button all three dials, a day button daylight, the checkbox bloom.
+  // button all its fields, a day button daylight, bloom, focus, autofocus, grading.
   it("turns each control event into a state change", () => {
     const { doc, dials, listeners } = fakeDoc();
     const changes = [];
     bindControls(doc, dials, (c) => changes.push(c));
     dials.iso.value = "1600";
-    for (const l of listeners) l.fn({ target: { checked: false } });
+    for (const l of listeners) l.fn({ target: { checked: false, value: "2.25" } });
     assert.deepEqual(changes, [
       { aperture: Number.NaN },
       { shutter: Number.NaN },
@@ -114,6 +130,9 @@ describe("bindControls", () => {
       { daylight: false },
       { daylight: true },
       { bloom: false },
+      { focus: 2.25, autofocus: false },
+      { autofocus: false },
+      { grading: "2.25" },
     ]);
   });
 });

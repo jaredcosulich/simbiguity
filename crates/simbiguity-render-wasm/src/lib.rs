@@ -36,16 +36,25 @@
 //! - `render_abi_version()` reports the API version
 //!   ([`status::ABI_VERSION`]) so JavaScript can check it first.
 
+pub mod aging_scene;
 pub mod air;
 pub mod air_scene;
 pub mod camera;
 pub mod camera_scene;
+pub mod flagship;
+pub mod flagship_scene;
 pub mod gallery;
 pub mod gallery_scene;
+pub mod glass_scenes;
 pub mod indirect;
 pub mod indirect_scene;
+pub mod landscape;
+pub mod landscape_scene;
+pub mod lighting_scenes;
 pub mod materials;
+mod materials_camera;
 pub mod materials_scene;
+pub mod metal_scenes;
 pub mod models;
 pub mod night;
 pub mod night_scene;
@@ -55,12 +64,18 @@ pub mod obscura_scene;
 pub mod room_heat;
 pub mod shadows;
 pub mod shadows_scene;
+pub mod sss_scenes;
 pub mod status;
 pub mod sun;
 pub mod sun_scene;
 pub mod weather;
 pub mod weather_scene;
 
+pub use materials::{
+    render_materials_set_glass, render_materials_set_metal_film, render_photo_begin,
+    render_photo_pixels_len, render_photo_pixels_ptr, render_photo_progress, render_photo_scene,
+    render_photo_step,
+};
 pub use status::{last_error, ERR_HANDLE, ERR_INDEX, OK};
 
 /// Allocates `size` bytes in linear memory for JS to fill (a `.sbmesh`

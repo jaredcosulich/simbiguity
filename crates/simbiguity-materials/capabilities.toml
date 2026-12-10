@@ -20,17 +20,20 @@ proves = ["catalog::tests"]
 
 [[capability]]
 name = "Friction pairs, finishes and wet surfaces"
-description = "Measured friction pairs such as steel on steel (0.74) override the combining rule; polishing, wear and rain change a surface's gloss, colour and grip without making a new material."
-model = "Unmeasured pairs combine as μ = √(μa·μb); wetness w scales a non-metal's albedo by 1 − 0.4w, roughness by 1 − 0.6w and friction by 1 − 0.4w."
+description = "Measured static and kinetic friction pairs such as steel on steel (μs = 0.74, μk = 0.57) override the combining rule; polishing, wear and rain change a surface's gloss, colour and grip without making a new material."
+model = "Unmeasured pairs combine static and kinetic coefficients separately as μ = √(μa·μb); where a source gives only static friction, kinetic defaults to 0.75 × μs. Wetness w scales a non-metal's albedo by 1 − 0.4w, roughness by 1 − 0.6w and friction by 1 − 0.4w."
 assumptions = [
-    "Static, dry coefficients unless wetness is applied.",
+    "Dry coefficients unless wetness is applied; μk ≤ μs for every material and pair.",
     "Finish and wetness factors are documented modelling choices, not measurements.",
 ]
 references = [
     { title = "Lekner & Dorf, Why some things are darker when wet, Applied Optics 27 (1988)", url = "https://doi.org/10.1364/AO.27.001278" },
     { title = "Box2D documentation (friction mixing)", url = "https://box2d.org/documentation/" },
 ]
-proves = ["modifiers::tests"]
+proves = [
+    "modifiers::tests",
+    "catalog::tests::kinetic_never_exceeds_static_in_the_catalog",
+]
 
 [[capability]]
 name = "Derived quantities from the catalog"

@@ -3,14 +3,21 @@
 use alloc::vec::Vec;
 
 use simbiguity_geometry::Bvh;
-use simbiguity_math::{Mat4, Vec3};
+use simbiguity_math::{Mat4, Quat, Vec3};
 
-use crate::media::Medium;
+use crate::clipmap::{build_center_mesh, build_ring_mesh, Clipmap, ClipmapConfig, Terrain};
+use crate::clouds::CloudLayer;
+use crate::commands::{
+    Blend, Command, CommandBuffer, Program, TargetFormat, Uniform, INSTANCE_TRANSFORM_STRIDE,
+};
+use crate::ibl::SkyIbl;
+use crate::media::{Atmosphere, Medium};
 use crate::mesh::Mesh;
 use crate::motes::Motes;
+use crate::photometry::{IesId, IesProfile};
 use crate::pick::{Aabb, Hit, Ray};
 use crate::pipeline::Post;
-use crate::probes::Probes;
+use crate::probes::{oct_decode, oct_encode, Probes};
 use crate::screen_gi::ScreenGi;
 use crate::shadow::Shadow;
 
@@ -60,6 +67,125 @@ pub struct Material {
     pub metallic: f32,
     /// Textures for [`Shading::Pbr`] (none by default).
     pub maps: Maps,
+    /// Physically based optical transmission (`0..=1`) for [`Shading::Pbr`]:
+    /// `0` is opaque, `1` is clear or frosted glass/water/crystal refracting
+    /// what lies behind it (glTF `KHR_materials_transmission`).
+    pub transmission: f32,
+    /// Index of refraction (`n ≥ 1`, default `1.5` for ordinary glass/plastic,
+    /// `1.333` for water, `2.417` for diamond; glTF `KHR_materials_ior`).
+    pub ior: f32,
+    /// Linear RGB transmittance remaining after travelling
+    /// [`Self::attenuation_distance`] metres through a transmissive volume
+    /// (glTF `KHR_materials_volume` `attenuationColor`).
+    pub attenuation_color: [f32; 3],
+    /// Reference distance in metres at which [`Self::attenuation_color`] is
+    /// measured; `f32::INFINITY` means no volumetric absorption
+    /// (glTF `KHR_materials_volume` `attenuationDistance`).
+    pub attenuation_distance: f32,
+    /// Cauchy dispersion coefficient `B` in square micrometres (`µm²`), for
+    /// wavelength-dependent refraction in crystals and prisms (`0` = none).
+    pub dispersion: f32,
+    /// Clearcoat top-layer strength (`0..=1`, default `0`): a thin,
+    /// transparent dielectric coat (IOR 1.5, `F₀ = 0.04`) such as varnish or
+    /// lacquer riding over the base surface (Filament §4.9).
+    pub clearcoat: f32,
+    /// Clearcoat perceptual roughness (`0..=1`, default `0`).
+    pub clearcoat_roughness: f32,
+    /// Linear RGB microfibre sheen tint (`0..=1`, default `[0; 3]`): soft
+    /// grazing rim light for velvet, wool and woven fabrics (Estevez & Kulla
+    /// 2017).
+    pub sheen_color: [f32; 3],
+    /// Sheen perceptual roughness (`0..=1`, default `0`).
+    pub sheen_roughness: f32,
+    /// Specular anisotropy strength (`-1..=1`, default `0`): stretches
+    /// highlights along (`> 0`) or across (`< 0`) the mesh tangent (Burley
+    /// 2012). Zero reduces identically to isotropic GGX.
+    pub anisotropy: f32,
+    /// Rotation of the anisotropy direction in the tangent plane, radians
+    /// (default `0`).
+    pub anisotropy_rotation: f32,
+    /// Enables Kulla & Conty (2017) multiple-scattering energy compensation
+    /// on the GGX specular lobe so rough metals keep their brightness
+    /// (default `false` so existing scenes stay bit-identical).
+    pub multiscatter: bool,
+    /// Optional baked spectral conductor or thin-film Fresnel lookup texture
+    /// ([`crate::brdf::metal_fresnel_lut`] or [`crate::brdf::thin_film_lut`]).
+    /// When `Some`, replaces Schlick Fresnel in [`Shading::Pbr`].
+    pub fresnel_lut: Option<TextureId>,
+    /// Thin-film thickness in nanometres (`0` = no film / bare substrate).
+    pub film_thickness_nm: f32,
+    /// Maximum film thickness (nm) represented by the top row of a 2D
+    /// [`crate::brdf::thin_film_lut`] (default `640.0`).
+    pub film_max_thickness_nm: f32,
+    /// Optional spatial thickness variation amplitude in nanometres (`0` =
+    /// uniform thickness; positive values add smooth variation across UV for
+    /// soap bubbles and oil films).
+    pub film_variation_nm: f32,
+    /// Thin-film refractive index (`n_film ≥ 1`, e.g. `1.33` soap, `1.47` oil,
+    /// `2.40` iron oxide) for direct spectral evaluation in the path tracer.
+    pub film_ior: f32,
+    /// Optional key into `simbiguity_colour::metals::METALS` (e.g. `"gold"`,
+    /// `"copper"`, `"iron"`, `"brass"`) for direct spectral Fresnel evaluation
+    /// in the CPU BRDF and reference path tracer.
+    pub optical_metal: Option<&'static str>,
+    /// Measured subsurface scattering parameters (diffusion mean free path per
+    /// RGB channel, scale, single-scattering albedo, phase asymmetry `g`).
+    /// Disabled by default (`Subsurface::NONE`).
+    pub subsurface: Subsurface,
+    /// Constant optical thickness in metres for thin-object back-lit
+    /// transmission (`0.0` = compute per pixel from back-face depth pass,
+    /// `> 0.0` = explicit constant thickness override).
+    pub thickness: f32,
+    /// Thin-surface diffuse transmission fraction (`0..=1`, default `0`):
+    /// fraction of non-metallic diffuse light transmitted through a thin sheet
+    /// (leaves, petals, paper) when lit from behind ([`crate::brdf::diffuse_transmission`]).
+    pub transmission_diffuse: f32,
+    /// Snow-cover overlay parameters for [`Shading::Pbr`] (`u_snow`):
+    /// `[coverage (0..=1), snow_albedo (0.5..=0.95), glint (0..=1), mask_mode (0/1)]`.
+    /// When `mask_mode > 0.5`, coverage is multiplied per texel by the
+    /// Rust-uploaded mask in `metal_rough.r`. Default `[0.0; 4]` (off).
+    pub snow: [f32; 4],
+}
+
+/// Measured subsurface scattering parameters for translucent dielectrics
+/// (marble, candle wax, skin, milk, jade, porcelain, soap).
+///
+/// Stores physical diffusion mean free paths (`mfp`, metres) and reduced
+/// single-scattering albedos (`single_scatter_albedo`, `0..=1`) per RGB
+/// channel plus Henyey–Greenstein phase asymmetry `g`. Artistic "SSS radius"
+/// and Burley profile shape `d` are derived via [`crate::subsurface`].
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Subsurface {
+    /// Diffusion mean free path `ℓ_d = 1 / σ_tr` per linear RGB channel,
+    /// metres (`[0; 3]` = off).
+    pub mfp: [f32; 3],
+    /// Scale multiplier applied to [`Self::mfp`] (`0.0` = disabled, `1.0` =
+    /// physical scale).
+    pub scale: f32,
+    /// Reduced single-scattering albedo `α' = σ_s' / (σ_s' + σ_a)` per linear
+    /// RGB channel (`[0; 3]` = derive from `Material::color` via
+    /// [`crate::subsurface::single_scatter_from_albedo`]).
+    pub single_scatter_albedo: [f32; 3],
+    /// Henyey–Greenstein phase asymmetry `g ∈ (-1, 1)`.
+    pub g: f32,
+}
+
+impl Subsurface {
+    /// Subsurface scattering disabled.
+    pub const NONE: Subsurface = Subsurface {
+        mfp: [0.0; 3],
+        scale: 0.0,
+        single_scatter_albedo: [0.0; 3],
+        g: 0.0,
+    };
+
+    /// `true` when subsurface scattering is enabled with positive scale and
+    /// at least one positive mean free path channel.
+    pub fn is_active(&self) -> bool {
+        self.scale > 0.0
+            && self.scale.is_finite()
+            && self.mfp.iter().any(|&m| m.is_finite() && m > 0.0)
+    }
 }
 
 /// A texture registered with a [`Scene`]. Backends upload textures once, by id.
@@ -81,6 +207,76 @@ pub struct Texture {
     pub srgb: bool,
 }
 
+fn srgb_u8_to_linear(v: u8) -> f64 {
+    let s = f64::from(v) / 255.0;
+    if s <= 0.040_45 {
+        s / 12.92
+    } else {
+        simbiguity_math::float::powf((s + 0.055) / 1.055, 2.4)
+    }
+}
+
+/// Computes the mean linear RGB channel value for each texture in `textures`,
+/// decoding sRGB texels when `tex.srgb` is set.
+pub(crate) fn texture_means(textures: &[Texture]) -> Vec<[f32; 3]> {
+    textures
+        .iter()
+        .map(|tex| {
+            let px_count = tex.pixels.len() / 4;
+            if px_count == 0 {
+                return [1.0, 1.0, 1.0];
+            }
+            let step = (px_count / 4096).max(1);
+            let mut sum = [0.0_f64; 3];
+            let mut n = 0usize;
+            let mut i = 0usize;
+            while i < px_count {
+                let base = i * 4;
+                if tex.srgb {
+                    sum[0] += srgb_u8_to_linear(tex.pixels[base]);
+                    sum[1] += srgb_u8_to_linear(tex.pixels[base + 1]);
+                    sum[2] += srgb_u8_to_linear(tex.pixels[base + 2]);
+                } else {
+                    sum[0] += f64::from(tex.pixels[base]) / 255.0;
+                    sum[1] += f64::from(tex.pixels[base + 1]) / 255.0;
+                    sum[2] += f64::from(tex.pixels[base + 2]) / 255.0;
+                }
+                n += 1;
+                i += step;
+            }
+            let inv = 1.0 / (n.max(1) as f64);
+            [
+                (sum[0] * inv) as f32,
+                (sum[1] * inv) as f32,
+                (sum[2] * inv) as f32,
+            ]
+        })
+        .collect()
+}
+
+/// Folds a material's attached albedo and metallic-roughness texture means into
+/// its scalar `color`, `roughness`, and `metallic` fields so CPU light
+/// transport (`GiScene`, `TraceScene`) sees the textured surface's actual
+/// reflectance rather than the `[1, 1, 1]` tint multiplier.
+pub(crate) fn resolve_textured_material(mut mat: Material, means: &[[f32; 3]]) -> Material {
+    if let Some(id) = mat.maps.albedo {
+        if let Some(&mean) = means.get(id.0 as usize) {
+            mat.color = [
+                (mat.color[0] * mean[0]).clamp(0.0, 1.0),
+                (mat.color[1] * mean[1]).clamp(0.0, 1.0),
+                (mat.color[2] * mean[2]).clamp(0.0, 1.0),
+            ];
+        }
+    }
+    if let Some(id) = mat.maps.metal_rough {
+        if let Some(&mean) = means.get(id.0 as usize) {
+            mat.roughness = (mat.roughness * mean[1]).clamp(0.0, 1.0);
+            mat.metallic = (mat.metallic * mean[2]).clamp(0.0, 1.0);
+        }
+    }
+    mat
+}
+
 /// The textures a [`Shading::Pbr`] material samples, and how they repeat.
 ///
 /// Each map *multiplies* the material's own value, so a material with no
@@ -90,7 +286,10 @@ pub struct Texture {
 /// - `metal_rough`: G × [`Material::roughness`], B × [`Material::metallic`]
 ///   (the glTF 2.0 layout);
 /// - `normal`: tangent-space normals, byte `b` decoding to `(b − 128) / 127`,
-///   tilted by `normal_strength` (`0` = ignore the map, `1` = as baked).
+///   tilted by `normal_strength` (`0` = ignore the map, `1` = as baked);
+/// - `height`: normalised linear height map (`0` = trough, `1` = crest) used
+///   for parallax occlusion mapping at depth `parallax_scale` (in UV units;
+///   `0` = parallax off).
 ///
 /// The surface's UVs are multiplied by `uv_scale`, so `[4.0, 4.0]` repeats
 /// a tile four times each way.
@@ -98,14 +297,28 @@ pub struct Texture {
 pub struct Maps {
     /// Base colour map (sRGB).
     pub albedo: Option<TextureId>,
-    /// Roughness (G) and metalness (B) map.
+    /// Ambient occlusion (R), roughness (G) and metalness (B) map.
     pub metal_rough: Option<TextureId>,
     /// Tangent-space normal map.
     pub normal: Option<TextureId>,
+    /// Normalised linear height map for parallax occlusion mapping.
+    pub height: Option<TextureId>,
     /// Texture repeats per UV unit, along u and v.
     pub uv_scale: [f32; 2],
+    /// Texture coordinate offset `(du, dv)` applied after scaling, so
+    /// instances sharing one tile show distinct slices of the grain.
+    pub uv_offset: [f32; 2],
     /// How strongly the normal map tilts the surface.
     pub normal_strength: f32,
+    /// Parallax occlusion mapping depth in UV units (`0` = disabled).
+    pub parallax_scale: f32,
+    /// When `true`, sample the material's maps by world-space triplanar
+    /// projection (blended across XY, YZ and XZ by the surface normal)
+    /// instead of mesh UVs, scaled by [`Self::triplanar_scale`].
+    pub triplanar: bool,
+    /// World-space repeats per metre for triplanar projection (e.g. `2.0`
+    /// means one tile covers 0.5 m).
+    pub triplanar_scale: f32,
 }
 
 impl Maps {
@@ -114,8 +327,13 @@ impl Maps {
         albedo: None,
         metal_rough: None,
         normal: None,
+        height: None,
         uv_scale: [1.0, 1.0],
+        uv_offset: [0.0, 0.0],
         normal_strength: 1.0,
+        parallax_scale: 0.0,
+        triplanar: false,
+        triplanar_scale: 1.0,
     };
 
     /// The texture ids as the words of [`crate::Command::BindTextures`]:
@@ -140,6 +358,28 @@ impl Material {
             roughness: 0.5,
             metallic: 0.0,
             maps: Maps::NONE,
+            transmission: 0.0,
+            ior: 1.5,
+            attenuation_color: [1.0, 1.0, 1.0],
+            attenuation_distance: f32::INFINITY,
+            dispersion: 0.0,
+            clearcoat: 0.0,
+            clearcoat_roughness: 0.0,
+            sheen_color: [0.0; 3],
+            sheen_roughness: 0.0,
+            anisotropy: 0.0,
+            anisotropy_rotation: 0.0,
+            multiscatter: false,
+            fresnel_lut: None,
+            film_thickness_nm: 0.0,
+            film_max_thickness_nm: 640.0,
+            film_variation_nm: 0.0,
+            film_ior: 1.5,
+            optical_metal: None,
+            subsurface: Subsurface::NONE,
+            thickness: 0.0,
+            transmission_diffuse: 0.0,
+            snow: [0.0; 4],
         }
     }
 
@@ -153,6 +393,28 @@ impl Material {
             roughness: 0.5,
             metallic: 0.0,
             maps: Maps::NONE,
+            transmission: 0.0,
+            ior: 1.5,
+            attenuation_color: [1.0, 1.0, 1.0],
+            attenuation_distance: f32::INFINITY,
+            dispersion: 0.0,
+            clearcoat: 0.0,
+            clearcoat_roughness: 0.0,
+            sheen_color: [0.0; 3],
+            sheen_roughness: 0.0,
+            anisotropy: 0.0,
+            anisotropy_rotation: 0.0,
+            multiscatter: false,
+            fresnel_lut: None,
+            film_thickness_nm: 0.0,
+            film_max_thickness_nm: 640.0,
+            film_variation_nm: 0.0,
+            film_ior: 1.5,
+            optical_metal: None,
+            subsurface: Subsurface::NONE,
+            thickness: 0.0,
+            transmission_diffuse: 0.0,
+            snow: [0.0; 4],
         }
     }
 
@@ -166,6 +428,28 @@ impl Material {
             roughness: 0.5,
             metallic: 0.0,
             maps: Maps::NONE,
+            transmission: 0.0,
+            ior: 1.5,
+            attenuation_color: [1.0, 1.0, 1.0],
+            attenuation_distance: f32::INFINITY,
+            dispersion: 0.0,
+            clearcoat: 0.0,
+            clearcoat_roughness: 0.0,
+            sheen_color: [0.0; 3],
+            sheen_roughness: 0.0,
+            anisotropy: 0.0,
+            anisotropy_rotation: 0.0,
+            multiscatter: false,
+            fresnel_lut: None,
+            film_thickness_nm: 0.0,
+            film_max_thickness_nm: 640.0,
+            film_variation_nm: 0.0,
+            film_ior: 1.5,
+            optical_metal: None,
+            subsurface: Subsurface::NONE,
+            thickness: 0.0,
+            transmission_diffuse: 0.0,
+            snow: [0.0; 4],
         }
     }
 
@@ -183,7 +467,224 @@ impl Material {
             roughness: roughness.clamp(0.0, 1.0),
             metallic: metallic.clamp(0.0, 1.0),
             maps: Maps::NONE,
+            transmission: 0.0,
+            ior: 1.5,
+            attenuation_color: [1.0, 1.0, 1.0],
+            attenuation_distance: f32::INFINITY,
+            dispersion: 0.0,
+            clearcoat: 0.0,
+            clearcoat_roughness: 0.0,
+            sheen_color: [0.0; 3],
+            sheen_roughness: 0.0,
+            anisotropy: 0.0,
+            anisotropy_rotation: 0.0,
+            multiscatter: false,
+            fresnel_lut: None,
+            film_thickness_nm: 0.0,
+            film_max_thickness_nm: 640.0,
+            film_variation_nm: 0.0,
+            film_ior: 1.5,
+            optical_metal: None,
+            subsurface: Subsurface::NONE,
+            thickness: 0.0,
+            transmission_diffuse: 0.0,
+            snow: [0.0; 4],
         }
+    }
+
+    /// The same material with a dielectric clearcoat of `strength` and
+    /// perceptual `roughness` (both clamped to `0..=1`).
+    pub fn with_clearcoat(mut self, strength: f32, roughness: f32) -> Material {
+        self.clearcoat = strength.clamp(0.0, 1.0);
+        self.clearcoat_roughness = roughness.clamp(0.0, 1.0);
+        self
+    }
+
+    /// The same material with microfibre sheen `color` and perceptual
+    /// `roughness` (clamped to `0..=1`).
+    pub fn with_sheen(mut self, color: [f32; 3], roughness: f32) -> Material {
+        self.sheen_color = color.map(|c| c.clamp(0.0, 1.0));
+        self.sheen_roughness = roughness.clamp(0.0, 1.0);
+        self
+    }
+
+    /// The same material with directional specular `anisotropy` (`-1..=1`)
+    /// rotated by `rotation` radians in the tangent plane.
+    pub fn with_anisotropy(mut self, anisotropy: f32, rotation: f32) -> Material {
+        self.anisotropy = anisotropy.clamp(-1.0, 1.0);
+        self.anisotropy_rotation = rotation;
+        self
+    }
+
+    /// The same material with multiple-scattering energy compensation
+    /// toggled (`true` = Kulla–Conty energy conservation on rough metals).
+    pub const fn with_multiscatter(mut self, enabled: bool) -> Material {
+        self.multiscatter = enabled;
+        self
+    }
+
+    /// The same material with a baked spectral Fresnel or thin-film LUT.
+    pub const fn with_fresnel_lut(mut self, lut: TextureId) -> Material {
+        self.fresnel_lut = Some(lut);
+        self
+    }
+
+    /// The same material backed by measured optical constants `metal_id`
+    /// (for direct spectral path tracing) and its baked `lut` (for WebGL2).
+    pub const fn with_optical_metal(mut self, metal_id: &'static str, lut: TextureId) -> Material {
+        self.optical_metal = Some(metal_id);
+        self.fresnel_lut = Some(lut);
+        self
+    }
+
+    /// The same material coated with an Airy thin film of `thickness_nm` (nm)
+    /// and refractive index `film_ior`, using baked `lut` (`max_thickness_nm`
+    /// at the top row).
+    pub fn with_thin_film(
+        mut self,
+        lut: TextureId,
+        thickness_nm: f32,
+        film_ior: f32,
+        max_thickness_nm: f32,
+    ) -> Material {
+        self.fresnel_lut = Some(lut);
+        self.film_thickness_nm = if thickness_nm.is_finite() {
+            thickness_nm.max(0.0)
+        } else {
+            0.0
+        };
+        self.film_ior = if film_ior.is_finite() {
+            film_ior.max(1.0)
+        } else {
+            1.5
+        };
+        self.film_max_thickness_nm = if max_thickness_nm.is_finite() {
+            max_thickness_nm.max(1.0)
+        } else {
+            640.0
+        };
+        self
+    }
+
+    /// Adds smooth spatial film-thickness variation of `variation_nm` (nm)
+    /// across the surface (used for soap bubbles and oil-on-water puddles).
+    pub fn with_film_variation(mut self, variation_nm: f32) -> Material {
+        self.film_variation_nm = if variation_nm.is_finite() {
+            variation_nm.max(0.0)
+        } else {
+            0.0
+        };
+        self
+    }
+
+    /// Adds a snow-cover overlay blended onto this PBR surface (`u_snow`).
+    ///
+    /// - `coverage`: `0..=1` overall snow blend (`0` disables the overlay).
+    /// - `albedo`: snow broadband albedo (`0.50..=0.95`, fresh `0.85` → old `0.50`).
+    /// - `glint`: sparse ice-crystal sparkle intensity (`0..=1`).
+    /// - `use_mask`: when `true`, multiplies `coverage` by the per-texel snow
+    ///   mask stored in `maps.metal_rough`'s red channel.
+    pub fn with_snow(mut self, coverage: f32, albedo: f32, glint: f32, use_mask: bool) -> Material {
+        self.snow = [
+            if coverage.is_finite() {
+                coverage.clamp(0.0, 1.0)
+            } else {
+                0.0
+            },
+            if albedo.is_finite() {
+                albedo.clamp(0.45, 0.95)
+            } else {
+                0.85
+            },
+            if glint.is_finite() {
+                glint.clamp(0.0, 1.0)
+            } else {
+                0.0
+            },
+            if use_mask { 1.0 } else { 0.0 },
+        ];
+        self
+    }
+
+    /// An opaque PBR material explicitly tagged for debug, diagram, or
+    /// visual-aid geometry (axis markers, trails, gizmos, synthetic test
+    /// swatches) where no physical catalog material applies.
+    /// An emissive PBR material for self-luminous light-source geometry
+    /// (bulbs, candle flames, glowing LEDs, sky-lit window panes, indicator
+    /// markers). `strength` is clamped to a positive floor (`>= 0.01`) so this
+    /// constructor is reserved strictly for light-emitting surfaces.
+    pub fn emissive(color: [f32; 3], roughness: f32, strength: f32) -> Material {
+        Material::pbr(color, roughness, 0.0).with_emissive(strength.max(0.01))
+    }
+
+    /// A literal-colour PBR material reserved strictly for non-physical debug
+    /// overlays and colorimetric/radiometric calibration targets (e.g. a
+    /// Macbeth ColorChecker chart or neutral projection screen). Physical
+    /// scene surfaces must use [`crate::render_material`],
+    /// [`fn@crate::catalog_material`], or [`crate::MaterialCache`].
+    pub fn debug_pbr(color: [f32; 3], roughness: f32, metallic: f32) -> Material {
+        Material::pbr(color, roughness, metallic)
+    }
+
+    /// A neutral-albedo PBR material driven by its procedural or baked
+    /// texture `maps` (colour multiplier `[1, 1, 1]`).
+    pub fn textured(maps: Maps, roughness: f32, metallic: f32) -> Material {
+        Material::pbr([1.0, 1.0, 1.0], roughness, metallic).with_maps(maps)
+    }
+
+    /// `true` when this material carries a snow-cover overlay.
+    pub fn has_snow(&self) -> bool {
+        self.shading == Shading::Pbr && self.snow[0] > 0.0
+    }
+
+    /// `true` when this material uses world-space triplanar mapping or a
+    /// non-zero UV offset (`Uniform::Triplanar`).
+    pub fn has_triplanar(&self) -> bool {
+        self.shading == Shading::Pbr
+            && (self.maps.triplanar
+                || self.maps.uv_offset[0] != 0.0
+                || self.maps.uv_offset[1] != 0.0)
+    }
+
+    /// The same material with its perceptual roughness replaced (clamped to `0..=1`).
+    pub fn with_roughness(mut self, roughness: f32) -> Material {
+        self.roughness = roughness.clamp(0.0, 1.0);
+        self
+    }
+
+    /// The same material with its metalness replaced (clamped to `0..=1`).
+    pub fn with_metallic(mut self, metallic: f32) -> Material {
+        self.metallic = metallic.clamp(0.0, 1.0);
+        self
+    }
+
+    /// The same material with its base colour multiplied channel-wise by
+    /// `tint` (useful for dyed fabric, painted plaster or tinted glass).
+    pub fn with_tint(mut self, tint: [f32; 3]) -> Material {
+        self.color = [
+            (self.color[0] * tint[0]).clamp(0.0, 1.0),
+            (self.color[1] * tint[1]).clamp(0.0, 1.0),
+            (self.color[2] * tint[2]).clamp(0.0, 1.0),
+        ];
+        self
+    }
+
+    /// The same material with world-space triplanar projection enabled at
+    /// `repeats_per_metre` texture repeats per metre.
+    pub fn with_triplanar(mut self, repeats_per_metre: f32) -> Material {
+        self.maps.triplanar = true;
+        self.maps.triplanar_scale = if repeats_per_metre.is_finite() && repeats_per_metre > 0.0 {
+            repeats_per_metre
+        } else {
+            1.0
+        };
+        self
+    }
+
+    /// The same material with texture coordinate offset `uv_offset`.
+    pub const fn with_uv_offset(mut self, uv_offset: [f32; 2]) -> Material {
+        self.maps.uv_offset = uv_offset;
+        self
     }
 
     /// The same material with textures `maps`.
@@ -204,6 +705,138 @@ impl Material {
         self
     }
 
+    /// The same material with optical transmission factor `transmission` (`0..=1`).
+    pub fn with_transmission(mut self, transmission: f32) -> Material {
+        self.transmission = transmission.clamp(0.0, 1.0);
+        self
+    }
+
+    /// The same material with index of refraction `ior` (clamped to `≥ 1.0`).
+    pub fn with_ior(mut self, ior: f32) -> Material {
+        self.ior = if ior.is_finite() { ior.max(1.0) } else { 1.5 };
+        self
+    }
+
+    /// The same material with volumetric Beer–Lambert attenuation `color`
+    /// measured at `distance` metres.
+    pub fn with_attenuation(mut self, color: [f32; 3], distance: f32) -> Material {
+        self.attenuation_color = color.map(|c| c.clamp(0.0, 1.0));
+        self.attenuation_distance = if distance.is_finite() && distance > 0.0 {
+            distance
+        } else {
+            f32::INFINITY
+        };
+        self
+    }
+
+    /// The same material with Cauchy dispersion coefficient `dispersion` (`µm²`).
+    pub fn with_dispersion(mut self, dispersion: f32) -> Material {
+        self.dispersion = if dispersion.is_finite() {
+            dispersion.max(0.0)
+        } else {
+            0.0
+        };
+        self
+    }
+
+    /// Beer–Lambert absorption coefficients `σ_a` (`m⁻¹`) derived from
+    /// [`Self::attenuation_color`] and [`Self::attenuation_distance`].
+    pub fn sigma_a(&self) -> [f64; 3] {
+        crate::brdf::attenuation_to_sigma_a(
+            self.attenuation_color.map(f64::from),
+            f64::from(self.attenuation_distance),
+        )
+    }
+
+    /// `true` when this material uses physically based transmission
+    /// (screen-space refraction live, dielectric BSDF in path tracing).
+    pub fn is_transmissive(&self) -> bool {
+        self.shading == Shading::Pbr && self.transmission > 0.0
+    }
+
+    /// The same material with subsurface scattering diffusion mean free path
+    /// `mfp` (metres per RGB channel) and `scale` multiplier.
+    pub fn with_subsurface(mut self, mfp: [f32; 3], scale: f32) -> Material {
+        self.subsurface.mfp = mfp.map(|m| if m.is_finite() { m.max(0.0) } else { 0.0 });
+        self.subsurface.scale = if scale.is_finite() {
+            scale.max(0.0)
+        } else {
+            0.0
+        };
+        self
+    }
+
+    /// The same material with full measured subsurface scattering parameters:
+    /// diffusion mean free path `mfp` (m), reduced single-scattering albedo
+    /// `single_scatter_albedo` (`0..=1`), Henyey–Greenstein asymmetry `g`,
+    /// and `scale`.
+    pub fn with_subsurface_params(
+        mut self,
+        mfp: [f32; 3],
+        single_scatter_albedo: [f32; 3],
+        g: f32,
+        scale: f32,
+    ) -> Material {
+        self = self.with_subsurface(mfp, scale);
+        self.subsurface.single_scatter_albedo = single_scatter_albedo.map(|a| a.clamp(0.0, 1.0));
+        self.subsurface.g = if g.is_finite() {
+            g.clamp(-0.999, 0.999)
+        } else {
+            0.0
+        };
+        self
+    }
+
+    /// The same material with an explicit constant optical `thickness` (metres)
+    /// for thin-object back-lit transmission (`0.0` = derive from back-face
+    /// depth pass).
+    pub fn with_thickness(mut self, thickness: f32) -> Material {
+        self.thickness = if thickness.is_finite() {
+            thickness.max(0.0)
+        } else {
+            0.0
+        };
+        self
+    }
+
+    /// The same material with thin-surface diffuse transmission fraction
+    /// `transmission_diffuse` (`0..=1`, e.g. `0.45` for backlit leaves).
+    pub fn with_transmission_diffuse(mut self, transmission_diffuse: f32) -> Material {
+        self.transmission_diffuse = if transmission_diffuse.is_finite() {
+            transmission_diffuse.clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        self
+    }
+
+    /// `true` when this material uses subsurface scattering (screen-space
+    /// Burley diffusion live, volumetric random walk in path tracing).
+    pub fn has_subsurface(&self) -> bool {
+        self.shading == Shading::Pbr && !self.is_transmissive() && self.subsurface.is_active()
+    }
+
+    /// Effective Burley diffusion shape parameters `d` (metres per RGB channel)
+    /// converted from [`Self::subsurface`] using Christensen & Burley's fit.
+    pub fn burley_d_rgb(&self) -> [f32; 3] {
+        let mut d = [0.0f32; 3];
+        if !self.has_subsurface() {
+            return d;
+        }
+        for (c, out_d) in d.iter_mut().enumerate() {
+            let mfp = f64::from(self.subsurface.mfp[c]) * f64::from(self.subsurface.scale);
+            let a = if self.subsurface.single_scatter_albedo[c] > 0.0 {
+                crate::subsurface::albedo_from_single_scatter(f64::from(
+                    self.subsurface.single_scatter_albedo[c],
+                ))
+            } else {
+                f64::from(self.color[c]).clamp(0.0, 1.0)
+            };
+            *out_d = crate::subsurface::burley_d(a, mfp) as f32;
+        }
+        d
+    }
+
     /// `true` when this material needs blending (translucent or halo).
     pub fn is_blended(&self) -> bool {
         self.alpha < 1.0 || self.shading == Shading::Glow
@@ -217,6 +850,13 @@ pub struct Node {
     pub mesh: MeshId,
     /// Model → world transform.
     pub transform: Mat4,
+    /// Previous frame's model → world transform, when the node is moving
+    /// (used to write per-pixel motion vectors into the velocity buffer for
+    /// motion blur and TAA). `None` for static geometry.
+    pub prev_transform: Option<Mat4>,
+    /// Multiplier on this node's `(curr - prev)` screen displacement when
+    /// encoding tangent velocity for fast-spinning parts (default `1.0`).
+    pub velocity_scale: f32,
     /// Appearance.
     pub material: Material,
     /// Hidden nodes are neither drawn nor picked.
@@ -272,6 +912,401 @@ pub struct Instances {
     pub offsets: Vec<Vec3>,
 }
 
+/// Full per-instance placement and colour tint for outdoor instanced meshes
+/// (rocks, trees, bushes) inside an [`InstanceSet`].
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct InstanceTransform {
+    /// World-space position, metres.
+    pub translation: Vec3,
+    /// Unit rotation quaternion.
+    pub rotation: Quat,
+    /// Uniform scale factor.
+    pub scale: f64,
+    /// Linear RGB colour multiplier and alpha (`[1.0; 4]` = unchanged).
+    pub tint: [f32; 4],
+}
+
+impl Default for InstanceTransform {
+    fn default() -> InstanceTransform {
+        InstanceTransform {
+            translation: Vec3::ZERO,
+            rotation: Quat::IDENTITY,
+            scale: 1.0,
+            tint: [1.0, 1.0, 1.0, 1.0],
+        }
+    }
+}
+
+impl InstanceTransform {
+    /// Packs this transform relative to `floating_origin` into three 4-float
+    /// rows for [`Command::DrawInstancedTransforms`]:
+    /// `[tx, ty, tz, scale]`, `[qx, qy, qz, qw]`, `[r, g, b, a]`.
+    pub fn pack(&self, floating_origin: Vec3) -> [f32; INSTANCE_TRANSFORM_STRIDE] {
+        let rel = self.translation - floating_origin;
+        let q = self.rotation.normalize();
+        [
+            rel.x as f32,
+            rel.y as f32,
+            rel.z as f32,
+            self.scale as f32,
+            q.x as f32,
+            q.y as f32,
+            q.z as f32,
+            q.w as f32,
+            self.tint[0],
+            self.tint[1],
+            self.tint[2],
+            self.tint[3],
+        ]
+    }
+
+    /// Unpacks a 12-float row triple relative to `floating_origin` back into an
+    /// [`InstanceTransform`].
+    pub fn unpack(
+        packed: &[f32; INSTANCE_TRANSFORM_STRIDE],
+        floating_origin: Vec3,
+    ) -> InstanceTransform {
+        InstanceTransform {
+            translation: Vec3::new(
+                f64::from(packed[0]),
+                f64::from(packed[1]),
+                f64::from(packed[2]),
+            ) + floating_origin,
+            scale: f64::from(packed[3]),
+            rotation: Quat::new(
+                f64::from(packed[7]),
+                f64::from(packed[4]),
+                f64::from(packed[5]),
+                f64::from(packed[6]),
+            ),
+            tint: [packed[8], packed[9], packed[10], packed[11]],
+        }
+    }
+}
+
+/// An octahedral billboard impostor for distant copies in an [`InstanceSet`].
+///
+/// The atlas stores a `grid × grid` array of orthographic views of the source
+/// mesh whose view directions are decoded by [`crate::probes::oct_decode`]
+/// (with `+Y` at the centre of the octahedral square). Distant instances whose
+/// projected height falls below [`Self::below_pixels`] draw as camera-facing
+/// billboards sampling the matching octahedral cell.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Impostor {
+    /// Uploaded RGBA8 octahedral atlas texture (RGB shaded albedo, A coverage).
+    pub atlas: TextureId,
+    /// Uploaded unit quad mesh (`[-1, 1]²` in XY) drawn per impostor instance.
+    pub quad_mesh: MeshId,
+    /// Number of octahedral cells per side of the atlas (e.g. `8`).
+    pub grid: u32,
+    /// Bounding sphere radius of the source mesh at scale `1.0`, metres.
+    pub radius: f64,
+    /// Switch from mesh LODs to the impostor below this many screen pixels.
+    pub below_pixels: f64,
+}
+
+impl Impostor {
+    /// Builds the unit billboard quad mesh (`[-1, 1]²` in XY, UVs `0..1`).
+    pub fn billboard_quad() -> Mesh {
+        Mesh {
+            vertices: alloc::vec![
+                -1.0, -1.0, 0.0, 0.0, 0.0, 1.0, 1.0, -1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 0.0, 0.0,
+                0.0, 1.0, -1.0, 1.0, 0.0, 0.0, 0.0, 1.0,
+            ],
+            indices: alloc::vec![0, 1, 2, 0, 2, 3],
+            surface: alloc::vec![
+                0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0, 0.0,
+                0.0, 1.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0,
+            ],
+        }
+    }
+
+    /// View direction from the mesh centre toward octahedral cell `(i, j)` of a
+    /// `grid × grid` atlas (Y-up: `(0, 1, 0)` maps to the centre `[0, 0]`).
+    pub fn view_direction(i: u32, j: u32, grid: u32) -> Vec3 {
+        let g = f64::from(grid.max(1));
+        let u = (f64::from(i) + 0.5) / g * 2.0 - 1.0;
+        let v = (f64::from(j) + 0.5) / g * 2.0 - 1.0;
+        let d = oct_decode([u, v]);
+        // oct_decode uses +Z as the pole; map +Z -> +Y so overhead is centred.
+        Vec3::new(d.x, d.z, d.y).normalize().unwrap_or(Vec3::Y)
+    }
+
+    /// Encodes a unit Y-up view direction into octahedral coordinates `[-1, 1]²`.
+    pub fn encode_direction(dir: Vec3) -> [f64; 2] {
+        let n = dir.normalize().unwrap_or(Vec3::Y);
+        oct_encode(Vec3::new(n.x, n.z, n.y))
+    }
+
+    /// Emits Rust-encoded GPU render passes that render `mesh` into a
+    /// `grid × grid` octahedral atlas render target (`target_id`) of
+    /// `(grid * cell_size)²` pixels.
+    #[allow(clippy::too_many_arguments)]
+    pub fn encode_bake_passes(
+        target_id: u32,
+        mesh_id: MeshId,
+        index_count: u32,
+        bounds: &Aabb,
+        material: &Material,
+        grid: u32,
+        cell_size: u32,
+        out: &mut CommandBuffer,
+    ) {
+        let g = grid.max(1);
+        let cell = cell_size.max(4);
+        let atlas_px = g * cell;
+        let centre = (bounds.min + bounds.max) * 0.5;
+        let r = ((bounds.max - bounds.min).length() * 0.5).max(1e-3);
+        let proj = crate::camera::orthographic_projection(-r, r, -r, r, 0.01, 4.0 * r);
+
+        out.push(&Command::CreateTarget {
+            id: target_id,
+            width: atlas_px,
+            height: atlas_px,
+            format: TargetFormat::Color,
+        });
+        out.push(&Command::BindTarget(Some(target_id)));
+        out.push(&Command::Viewport(atlas_px, atlas_px));
+        out.push(&Command::Clear([0.0, 0.0, 0.0, 0.0]));
+        out.push(&Command::SetDepth {
+            test: true,
+            write: true,
+        });
+        out.push(&Command::SetBlend(Blend::Off));
+        out.push(&Command::SetProgram(Program::Lit));
+        out.push(&Command::SetUniformVec4(
+            Uniform::Color,
+            [material.color[0], material.color[1], material.color[2], 1.0],
+        ));
+        out.push(&Command::SetUniformF32(Uniform::Emissive, 0.0));
+        out.push(&Command::BindMesh(mesh_id.0));
+
+        for j in 0..g {
+            for i in 0..g {
+                let dir = Self::view_direction(i, j, g);
+                let up = if simbiguity_math::float::abs(dir.y) > 0.98 {
+                    Vec3::Z
+                } else {
+                    Vec3::Y
+                };
+                let eye = centre + dir * (2.0 * r);
+                let vp = proj * Mat4::look_at(eye, centre, up);
+                let mut vp32 = [0.0f32; 16];
+                for (o, v) in vp32.iter_mut().zip(vp.m.iter()) {
+                    *o = *v as f32;
+                }
+                // Place cell (i, j) into its sub-rectangle of the atlas via NDC scale/bias.
+                let inv_g = 1.0 / f64::from(g);
+                let ox = (f64::from(i) + 0.5) * 2.0 * inv_g - 1.0;
+                let oy = (f64::from(j) + 0.5) * 2.0 * inv_g - 1.0;
+                let tile = Mat4 {
+                    m: [
+                        inv_g, 0.0, 0.0, 0.0, 0.0, inv_g, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, ox, oy,
+                        0.0, 1.0,
+                    ],
+                };
+                let tiled_vp = tile * vp;
+                for (o, v) in vp32.iter_mut().zip(tiled_vp.m.iter()) {
+                    *o = *v as f32;
+                }
+                out.push(&Command::SetUniformMat4(Uniform::ViewProj, vp32));
+                out.push(&Command::SetUniformMat4(
+                    Uniform::Model,
+                    [
+                        1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0,
+                        1.0,
+                    ],
+                ));
+                out.push(&Command::DrawIndexed {
+                    count: index_count,
+                    first: 0,
+                });
+            }
+        }
+        out.push(&Command::BindTarget(None));
+    }
+
+    /// Bakes an RGBA8 octahedral atlas texture of `mesh` on the CPU using
+    /// orthographic software rasterization along each [`Self::view_direction`].
+    ///
+    /// RGB stores subtle directional shading (multiplied by the material colour
+    /// and per-instance tint in `impostor.frag`); A stores silhouette coverage.
+    pub fn bake_atlas_texture(
+        mesh: &Mesh,
+        material: &Material,
+        grid: u32,
+        cell_size: u32,
+    ) -> Texture {
+        let g = grid.max(1) as usize;
+        let cell = cell_size.max(4) as usize;
+        let width = g * cell;
+        let height = g * cell;
+        let mut pixels = alloc::vec![0u8; width * height * 4];
+        let bounds = mesh.bounds();
+        let centre = (bounds.min + bounds.max) * 0.5;
+        let radius = ((bounds.max - bounds.min).length() * 0.5).max(1e-3);
+        let mut zbuf = alloc::vec![f64::NEG_INFINITY; cell * cell];
+
+        let to_srgb_u8 = |c: f64| -> u8 {
+            let lin = c.clamp(0.0, 1.0);
+            let s = if lin <= 0.0031308 {
+                12.92 * lin
+            } else {
+                1.055 * simbiguity_math::float::powf(lin, 1.0 / 2.4) - 0.055
+            };
+            (s.clamp(0.0, 1.0) * 255.0 + 0.5) as u8
+        };
+
+        for j in 0..g {
+            for i in 0..g {
+                zbuf.fill(f64::NEG_INFINITY);
+                let dir = Self::view_direction(i as u32, j as u32, g as u32);
+                let up_hint = if simbiguity_math::float::abs(dir.y) > 0.98 {
+                    Vec3::Z
+                } else {
+                    Vec3::Y
+                };
+                let right = up_hint.cross(dir).normalize().unwrap_or(Vec3::X);
+                let up = dir.cross(right).normalize().unwrap_or(Vec3::Y);
+
+                for tri in mesh.indices.chunks_exact(3) {
+                    let p0 = mesh.position(tri[0] as usize) - centre;
+                    let p1 = mesh.position(tri[1] as usize) - centre;
+                    let p2 = mesh.position(tri[2] as usize) - centre;
+                    let face_n = (p1 - p0).cross(p2 - p0).normalize().unwrap_or(Vec3::Y);
+                    if face_n.dot(dir) < -0.15 {
+                        continue;
+                    }
+                    let proj = |p: Vec3| -> (f64, f64, f64) {
+                        let px = (p.dot(right) / radius * 0.5 + 0.5) * cell as f64;
+                        let py = (p.dot(up) / radius * 0.5 + 0.5) * cell as f64;
+                        let pz = p.dot(dir);
+                        (px, py, pz)
+                    };
+                    let (x0, y0, z0) = proj(p0);
+                    let (x1, y1, z1) = proj(p1);
+                    let (x2, y2, z2) = proj(p2);
+                    let area = (x1 - x0) * (y2 - y0) - (y1 - y0) * (x2 - x0);
+                    if simbiguity_math::float::abs(area) < 1e-6 {
+                        continue;
+                    }
+                    let inv_area = 1.0 / area;
+                    let min_x = simbiguity_math::float::floor(x0.min(x1).min(x2)).max(0.0) as usize;
+                    let max_x = (-simbiguity_math::float::floor(-x0.max(x1).max(x2)) as isize)
+                        .clamp(0, (cell - 1) as isize) as usize;
+                    let min_y = simbiguity_math::float::floor(y0.min(y1).min(y2)).max(0.0) as usize;
+                    let max_y = (-simbiguity_math::float::floor(-y0.max(y1).max(y2)) as isize)
+                        .clamp(0, (cell - 1) as isize) as usize;
+
+                    // Bake neutral directional shading (top-down sky occlusion + gentle facet contrast).
+                    let shade = (0.55 + 0.45 * (face_n.y * 0.5 + 0.5)).clamp(0.2, 1.0);
+                    let r_u8 = to_srgb_u8(f64::from(material.color[0]) * shade);
+                    let g_u8 = to_srgb_u8(f64::from(material.color[1]) * shade);
+                    let b_u8 = to_srgb_u8(f64::from(material.color[2]) * shade);
+
+                    for py in min_y..=max_y {
+                        let cy = py as f64 + 0.5;
+                        for px in min_x..=max_x {
+                            let cx = px as f64 + 0.5;
+                            let w0 = ((x1 - cx) * (y2 - cy) - (y1 - cy) * (x2 - cx)) * inv_area;
+                            let w1 = ((x2 - cx) * (y0 - cy) - (y2 - cy) * (x0 - cx)) * inv_area;
+                            let w2 = 1.0 - w0 - w1;
+                            if w0 >= -1e-4 && w1 >= -1e-4 && w2 >= -1e-4 {
+                                let z = w0 * z0 + w1 * z1 + w2 * z2;
+                                let zi = py * cell + px;
+                                if z > zbuf[zi] {
+                                    zbuf[zi] = z;
+                                    let idx = ((j * cell + py) * width + (i * cell + px)) * 4;
+                                    pixels[idx] = r_u8;
+                                    pixels[idx + 1] = g_u8;
+                                    pixels[idx + 2] = b_u8;
+                                    pixels[idx + 3] = 255;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Texture {
+            width: width as u32,
+            height: height as u32,
+            pixels,
+            srgb: true,
+        }
+    }
+}
+
+/// Many copies of a PBR mesh with full per-instance transforms (translation,
+/// rotation quaternion, uniform scale and colour tint), frustum culling,
+/// screen-size [`LodLevel`]s and optional octahedral billboard [`Impostor`].
+#[derive(Debug, Clone, PartialEq)]
+pub struct InstanceSet {
+    /// Highest-detail mesh (LOD 0).
+    pub mesh: MeshId,
+    /// Shared PBR material (tinted per instance by [`InstanceTransform::tint`]).
+    pub material: Material,
+    /// All instances in world space.
+    pub transforms: Vec<InstanceTransform>,
+    /// Coarser meshes chosen by projected screen height (coarsest last,
+    /// matching [`Node::lod`]).
+    pub lods: Vec<LodLevel>,
+    /// Optional octahedral billboard impostor for the most distant instances.
+    pub impostor: Option<Impostor>,
+}
+
+impl InstanceSet {
+    /// Picks the mesh LOD index (`0` = [`Self::mesh`], `k + 1` = `lods[k]`)
+    /// for an instance projected to `pixels` tall on screen.
+    pub fn lod_index_for(&self, pixels: f64) -> usize {
+        for (k, lod) in self.lods.iter().enumerate().rev() {
+            if pixels < lod.below_pixels {
+                return k + 1;
+            }
+        }
+        0
+    }
+
+    /// `true` when an instance at `pixels` screen height should render as the
+    /// octahedral billboard [`Self::impostor`].
+    pub fn uses_impostor(&self, pixels: f64) -> bool {
+        self.impostor
+            .as_ref()
+            .is_some_and(|imp| pixels < imp.below_pixels)
+    }
+}
+
+/// Instanced wind-bent grass field drawn with [`Program::Grass`]
+/// (`site/js/shaders/grass.vert` + `pbr.frag`).
+///
+/// Rust computes the per-tile bend state and packs it into `bend_texels`
+/// (`grid_width × grid_height` packed RGBA8 words: `R = bend_x`, `G = bend_z`,
+/// `B = gust_intensity`, `A = 255`). The vertex shader samples the texture
+/// bilinearly and bends each instanced blade from root (`y = 0`) to tip (`y = 1`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct GrassLayer {
+    /// Grass blade or tuft mesh (`y ∈ [0, 1]` from root to tip).
+    pub mesh: MeshId,
+    /// Shared PBR material (tinted per blade by [`InstanceTransform::tint`]).
+    pub material: Material,
+    /// World-space minimum corner `(min_x, min_z)` of the bend tile grid, metres.
+    pub origin_xz: [f64; 2],
+    /// World-space extent `(span_x, span_z)` of the bend tile grid, metres.
+    pub span_xz: [f64; 2],
+    /// Maximum horizontal bend displacement per unit blade height.
+    pub max_bend: f32,
+    /// Number of tile columns in `bend_texels`.
+    pub grid_width: u32,
+    /// Number of tile rows in `bend_texels`.
+    pub grid_height: u32,
+    /// Packed RGBA8 texels (`grid_width * grid_height` words).
+    pub bend_texels: Vec<u32>,
+    /// Per-blade instance transforms (root position, yaw quaternion, height scale, tint).
+    pub transforms: Vec<InstanceTransform>,
+}
+
+pub use crate::ocean::OceanLayer;
+
 /// One directional light plus ambient.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Light {
@@ -296,6 +1331,41 @@ impl Default for Light {
 /// The most lights one [`Shading::Pbr`] draw takes. The shader loops over a
 /// fixed-size uniform array, and the command decoder rejects a ninth.
 pub const MAX_LIGHTS: usize = 8;
+
+/// Physical emitter shape for an area light ([`LightSource::Area`]).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum LightShape {
+    /// Infinitesimal point emitter (may still carry an [`IesId`] fixture profile).
+    Point,
+    /// Uniform spherical emitter of `radius` metres (frosted bulb, globe lamp).
+    Sphere {
+        /// Emitter radius, metres.
+        radius: f64,
+    },
+    /// Uniform cylindrical tube emitter centred at the light's position along
+    /// unit `axis`, with total `length` and tube `radius` (metres).
+    Tube {
+        /// Unit axis along the tube.
+        axis: Vec3,
+        /// Full length of the glowing tube, metres.
+        length: f64,
+        /// Tube radius, metres.
+        radius: f64,
+    },
+    /// Uniform one-sided rectangular emitter (window, softbox, skylight)
+    /// spanned by unit `right` and `up` axes with full `width` and `height`
+    /// (metres). The emitting face normal is `right × up`.
+    Rect {
+        /// Unit vector along the rectangle's width.
+        right: Vec3,
+        /// Unit vector along the rectangle's height (perpendicular to `right`).
+        up: Vec3,
+        /// Full width of the rectangle, metres.
+        width: f64,
+        /// Full height of the rectangle, metres.
+        height: f64,
+    },
+}
 
 /// A light measured in real photometric units.
 ///
@@ -387,9 +1457,185 @@ pub enum LightSource {
         /// Linear RGB tint, multiplied with the picture.
         color: [f32; 3],
     },
+    /// A physically shaped emitter (sphere, tube, rectangle, or IES-shaped
+    /// fixture) measured in lumens.
+    Area {
+        /// Emitter centre in world space, metres.
+        position: Vec3,
+        /// Emitter geometry ([`LightShape`]).
+        shape: LightShape,
+        /// Total luminous flux, lumens.
+        lumens: f64,
+        /// Smooth cut-off distance; `f64::INFINITY` (or `0`) means never.
+        range: f64,
+        /// Linear RGB tint.
+        color: [f32; 3],
+        /// Photometric nadir (`θ = 0°`) aim direction for optional [`IesId`]
+        /// profiles (typically `-Vec3::Y` for pendant and ceiling lamps).
+        axis: Vec3,
+        /// Optional photometric distribution registered in [`Scene::ies_profiles`].
+        ies: Option<IesId>,
+    },
 }
 
 impl LightSource {
+    /// Builds a spherical area light of `radius` metres emitting `lumens`.
+    pub fn sphere(
+        position: Vec3,
+        radius: f64,
+        lumens: f64,
+        range: f64,
+        color: [f32; 3],
+    ) -> LightSource {
+        LightSource::Area {
+            position,
+            shape: LightShape::Sphere {
+                radius: radius.max(1e-4),
+            },
+            lumens,
+            range,
+            color,
+            axis: -Vec3::Y,
+            ies: None,
+        }
+    }
+
+    /// Builds a tube area light along `axis` with total `length` and `radius`
+    /// emitting `lumens`.
+    pub fn tube(
+        position: Vec3,
+        axis: Vec3,
+        length: f64,
+        radius: f64,
+        lumens: f64,
+        range: f64,
+        color: [f32; 3],
+    ) -> LightSource {
+        let dir = axis.normalize().unwrap_or(Vec3::X);
+        LightSource::Area {
+            position,
+            shape: LightShape::Tube {
+                axis: dir,
+                length: length.max(1e-3),
+                radius: radius.max(1e-4),
+            },
+            lumens,
+            range,
+            color,
+            axis: -Vec3::Y,
+            ies: None,
+        }
+    }
+
+    /// Builds a one-sided rectangular area light (window, softbox, skylight)
+    /// spanned by `right` and `up` (emitting along `right × up`) of `width × height`
+    /// metres and total luminous flux `lumens`.
+    #[allow(clippy::too_many_arguments)]
+    pub fn rect(
+        position: Vec3,
+        right: Vec3,
+        up: Vec3,
+        width: f64,
+        height: f64,
+        lumens: f64,
+        range: f64,
+        color: [f32; 3],
+    ) -> LightSource {
+        let r = right.normalize().unwrap_or(Vec3::X);
+        let u_raw = up - r * up.dot(r);
+        let u = u_raw
+            .normalize()
+            .unwrap_or_else(|| crate::pathtrace::basis(r).0);
+        let normal = r.cross(u).normalize().unwrap_or(-Vec3::Y);
+        LightSource::Area {
+            position,
+            shape: LightShape::Rect {
+                right: r,
+                up: u,
+                width: width.max(1e-3),
+                height: height.max(1e-3),
+            },
+            lumens,
+            range,
+            color,
+            axis: normal,
+            ies: None,
+        }
+    }
+
+    /// Attaches a photometric [`IesId`] profile aimed along `axis` (`θ = 0°`)
+    /// to an area or point light.
+    pub fn with_ies(self, ies: IesId, axis: Vec3) -> LightSource {
+        let aim = axis.normalize().unwrap_or(-Vec3::Y);
+        match self {
+            LightSource::Area {
+                position,
+                shape,
+                lumens,
+                range,
+                color,
+                ..
+            } => LightSource::Area {
+                position,
+                shape,
+                lumens,
+                range,
+                color,
+                axis: aim,
+                ies: Some(ies),
+            },
+            LightSource::Point {
+                position,
+                lumens,
+                range,
+                color,
+            } => LightSource::Area {
+                position,
+                shape: LightShape::Point,
+                lumens,
+                range,
+                color,
+                axis: aim,
+                ies: Some(ies),
+            },
+            other => other,
+        }
+    }
+
+    /// Emitter geometry shape of this light.
+    pub fn shape(&self) -> LightShape {
+        match *self {
+            LightSource::Area { shape, .. } => shape,
+            _ => LightShape::Point,
+        }
+    }
+
+    /// Optional IES photometric profile attached to this light.
+    pub fn ies(&self) -> Option<IesId> {
+        match *self {
+            LightSource::Area { ies, .. } => ies,
+            _ => None,
+        }
+    }
+
+    /// Effective physical/angular shadow-penumbra size derived from the
+    /// emitter's shape (`SUN_ANGULAR_RADIUS` for suns, emitter radius /
+    /// half-span for area lights, `default_size` for points and spots).
+    pub fn shadow_size(&self, default_size: f64) -> f64 {
+        match *self {
+            LightSource::Sun { .. } => crate::shadow::SUN_ANGULAR_RADIUS,
+            LightSource::Area { shape, .. } => match shape {
+                LightShape::Point => default_size,
+                LightShape::Sphere { radius } => radius.max(1e-3),
+                LightShape::Tube { length, radius, .. } => radius.max(length * 0.25),
+                LightShape::Rect { width, height, .. } => {
+                    0.5 * simbiguity_math::float::sqrt((width * height).max(1e-6))
+                }
+            },
+            _ => default_size,
+        }
+    }
+
     /// The light as the 16 floats the PBR shader reads (layout on
     /// [`crate::Command::SetLights`]). Lumens become candela here
     /// ([`crate::brdf::point_candela`], [`crate::brdf::spot_candela`]) so
@@ -397,8 +1643,9 @@ impl LightSource {
     /// (kind 3) sends its centre intensity `lux · throw²` as candela, its
     /// axis in the spot's place, and in the last vec4 the tangents of its
     /// half-width and half-height, the shadow slot, and its blur.
+    /// Area lights use kinds 4 (sphere), 5 (tube) and 6 (rect).
     pub fn pack(&self) -> [f32; crate::commands::LIGHT_STRIDE] {
-        use crate::brdf::{point_candela, spot_candela};
+        use crate::brdf::{point_candela, spot_candela, PI};
         let range_word = |r: f64| if r.is_finite() && r > 0.0 { r } else { 0.0 };
         let (pos, kind, color, intensity, axis, range, cones) = match *self {
             LightSource::Sun {
@@ -464,6 +1711,86 @@ impl LightSource {
                 p[15] = blur.max(0.0) as f32;
                 return p;
             }
+            LightSource::Area {
+                position,
+                shape,
+                lumens,
+                range,
+                color,
+                axis,
+                ies,
+            } => {
+                let ies_word = ies.map_or(0.0f32, |id| (id.0 + 1) as f32);
+                let aim = axis.normalize().unwrap_or(-Vec3::Y);
+                let mut p = match shape {
+                    LightShape::Point => Self::pack_words(
+                        position,
+                        1.0,
+                        color,
+                        point_candela(lumens),
+                        aim,
+                        range_word(range),
+                        [0.0, 0.0],
+                    ),
+                    LightShape::Sphere { radius } => Self::pack_words(
+                        position,
+                        4.0,
+                        color,
+                        point_candela(lumens),
+                        aim,
+                        range_word(range),
+                        [radius.max(1e-4), 0.0],
+                    ),
+                    LightShape::Tube {
+                        axis: tube_axis,
+                        length,
+                        radius,
+                    } => {
+                        let r = radius.max(1e-4);
+                        let len = length.max(1e-3);
+                        // Cylinder surface flux: Φ = π · L · (2π r len) = 2π² r len · L.
+                        let radiance = lumens / (2.0 * PI * PI * r * len);
+                        let dir = tube_axis.normalize().unwrap_or(Vec3::X);
+                        Self::pack_words(
+                            position,
+                            5.0,
+                            color,
+                            radiance,
+                            dir,
+                            range_word(range),
+                            [len * 0.5, r],
+                        )
+                    }
+                    LightShape::Rect {
+                        right,
+                        up,
+                        width,
+                        height,
+                    } => {
+                        let w = width.max(1e-3);
+                        let h = height.max(1e-3);
+                        // One-sided Lambertian rect flux: Φ = π · L · (w · h).
+                        let radiance = lumens / (PI * w * h);
+                        let r_dir = right.normalize().unwrap_or(Vec3::X);
+                        let u_raw = up - r_dir * up.dot(r_dir);
+                        let u_dir = u_raw
+                            .normalize()
+                            .unwrap_or_else(|| crate::pathtrace::basis(r_dir).0);
+                        let phi = crate::ltc::pack_rect_up_angle(r_dir, u_dir);
+                        Self::pack_words(
+                            position,
+                            6.0,
+                            color,
+                            radiance,
+                            r_dir * (w * 0.5),
+                            range_word(range),
+                            [phi, h * 0.5],
+                        )
+                    }
+                };
+                p[15] = ies_word;
+                return p;
+            }
         };
         Self::pack_words(pos, kind, color, intensity, axis, range, cones)
     }
@@ -474,7 +1801,8 @@ impl LightSource {
             LightSource::Sun { color, .. }
             | LightSource::Point { color, .. }
             | LightSource::Spot { color, .. }
-            | LightSource::Projector { color, .. } => color,
+            | LightSource::Projector { color, .. }
+            | LightSource::Area { color, .. } => color,
         }
     }
 
@@ -492,7 +1820,8 @@ impl LightSource {
             LightSource::Sun { .. } => None,
             LightSource::Point { position, .. }
             | LightSource::Spot { position, .. }
-            | LightSource::Projector { position, .. } => Some(position),
+            | LightSource::Projector { position, .. }
+            | LightSource::Area { position, .. } => Some(position),
         }
     }
 
@@ -537,6 +1866,22 @@ pub struct Scene {
     pub nodes: Vec<Node>,
     /// Instanced particle sets.
     pub instances: Vec<Instances>,
+    /// Full-transform instanced PBR sets with frustum culling, LODs and
+    /// optional octahedral impostors (forests, boulder fields, props).
+    pub instance_sets: Vec<InstanceSet>,
+    /// Optional geometry-clipmap terrain drawn to the horizon.
+    pub terrain: Option<Terrain>,
+    /// Optional instanced wind-bent grass meadow drawn with [`Program::Grass`].
+    pub grass: Option<GrassLayer>,
+    /// Optional three-cascade spectral ocean drawn with [`Program::Ocean`].
+    pub ocean: Option<OceanLayer>,
+    /// Optional exponential-atmosphere aerial perspective (Rayleigh + aerosol
+    /// extinction and sky in-scattering combined into the froxel air pass).
+    pub atmosphere: Option<Atmosphere>,
+    /// Camera-relative floating origin subtracted in `f64` from world
+    /// coordinates before narrowing to GPU `f32`, keeping 10 km+ worlds
+    /// jitter-free. `Vec3::ZERO` by default.
+    pub floating_origin: Vec3,
     /// The light [`Shading::Lit`] uses.
     pub light: Light,
     /// Lights in real units for [`Shading::Pbr`]. Only the first
@@ -596,6 +1941,22 @@ pub struct Scene {
     /// ([`crate::screen_gi`]), drawn under the physical camera. Off by
     /// default.
     pub screen_gi: ScreenGi,
+    /// Optional 32×32 GGX directional-albedo lookup texture
+    /// ([`crate::brdf::multiscatter_lut`]) bound for PBR materials with
+    /// [`Material::multiscatter`] enabled. `None` by default.
+    pub energy_lut: Option<TextureId>,
+    /// Volumetric cloud layer shaped by weather ([`crate::clouds::CloudLayer`]).
+    /// `None` (or `cover = 0`) skips both the cloud shadow and ray-march passes.
+    pub clouds: Option<CloudLayer>,
+    /// Internal dynamic-resolution render scale (`0.25..=1.0`, default `1.0`).
+    /// Driven by [`crate::RenderScaleGovernor`] so TAA upsamples to display size.
+    pub render_scale: f64,
+    /// Photometric IES lamp profiles registered on this scene, indexed by [`IesId`].
+    pub ies_profiles: Vec<IesProfile>,
+    /// Monotonic version counter bumped whenever [`Self::ies_profiles`] changes.
+    pub ies_version: u64,
+    /// Optional sky image-based lighting (SH diffuse + prefiltered GGX specular).
+    pub sky_ibl: Option<SkyIbl>,
 }
 
 impl Default for Scene {
@@ -605,6 +1966,12 @@ impl Default for Scene {
             textures: Vec::new(),
             nodes: Vec::new(),
             instances: Vec::new(),
+            instance_sets: Vec::new(),
+            terrain: None,
+            grass: None,
+            ocean: None,
+            atmosphere: None,
+            floating_origin: Vec3::ZERO,
             light: Light::default(),
             lights: Vec::new(),
             ambient_lux: 0.0,
@@ -620,6 +1987,12 @@ impl Default for Scene {
             spectral: crate::spectral::Spectral::default(),
             probes: None,
             screen_gi: ScreenGi::default(),
+            energy_lut: None,
+            clouds: None,
+            render_scale: 1.0,
+            ies_profiles: Vec::new(),
+            ies_version: 0,
+            sky_ibl: None,
         }
     }
 }
@@ -682,10 +2055,54 @@ impl Scene {
         MeshId(self.meshes.len() as u32 - 1)
     }
 
+    /// Registers a geometry-clipmap terrain on this scene, uploading its shared
+    /// center and coarse ring meshes and returning a mutable handle to it.
+    pub fn add_terrain(&mut self, config: ClipmapConfig, material: Material) -> &mut Terrain {
+        let n = config.validated_grid_size();
+        let center_mesh = self.add_mesh(build_center_mesh(n));
+        let (ring, _) = build_ring_mesh(n);
+        let ring_mesh = self.add_mesh(ring);
+        self.terrain.insert(Terrain {
+            clipmap: Clipmap::new(config),
+            center_mesh,
+            ring_mesh,
+            material,
+            world_size: config.level_half_extent(config.validated_levels() - 1) * 2.0,
+            debug_rings: false,
+            visible: true,
+        })
+    }
+
+    /// Adds a full-transform [`InstanceSet`] and returns its index.
+    pub fn add_instance_set(&mut self, set: InstanceSet) -> usize {
+        self.instance_sets.push(set);
+        self.instance_sets.len() - 1
+    }
+
     /// Registers a texture.
     pub fn add_texture(&mut self, texture: Texture) -> TextureId {
         self.textures.push(texture);
         TextureId(self.textures.len() as u32 - 1)
+    }
+
+    /// Registers an IES photometric lamp profile and returns its [`IesId`].
+    pub fn add_ies_profile(&mut self, profile: IesProfile) -> IesId {
+        self.ies_profiles.push(profile);
+        self.ies_version = self.ies_version.wrapping_add(1);
+        IesId(self.ies_profiles.len() as u32 - 1)
+    }
+
+    /// Registers the precomputed 32×32 GGX directional-albedo lookup table
+    /// ([`crate::brdf::multiscatter_lut`]) if not already present, and marks it
+    /// as [`Scene::energy_lut`] so frames bind it for multiple-scattering
+    /// energy compensation.
+    pub fn enable_energy_lut(&mut self) -> TextureId {
+        if let Some(id) = self.energy_lut {
+            return id;
+        }
+        let id = self.add_texture(crate::brdf::multiscatter_lut());
+        self.energy_lut = Some(id);
+        id
     }
 
     /// Places `mesh` with `transform` and `material`; visible, not pickable.
@@ -693,6 +2110,8 @@ impl Scene {
         self.nodes.push(Node {
             mesh,
             transform,
+            prev_transform: None,
+            velocity_scale: 1.0,
             material,
             visible: true,
             pick: None,
@@ -737,6 +2156,24 @@ impl Scene {
             distance,
         })
     }
+
+    /// Distance in metres to the nearest visible opaque node intersected by
+    /// `ray` (ignoring glow halos and nodes with `alpha < 0.5`), used for
+    /// crosshair autofocus.
+    pub fn raycast_distance(&self, ray: &Ray) -> Option<f64> {
+        let mut best: Option<f64> = None;
+        for (i, n) in self.nodes.iter().enumerate() {
+            if !n.visible || n.material.shading == Shading::Glow || n.material.alpha < 0.5 {
+                continue;
+            }
+            if let Some(t) = self.world_bounds(NodeId(i)).intersect(ray) {
+                if t > 1e-4 && best.map_or(true, |b| t < b) {
+                    best = Some(t);
+                }
+            }
+        }
+        best
+    }
 }
 
 #[cfg(test)]
@@ -765,12 +2202,20 @@ mod tests {
         }
     }
 
-    /// The nearest pickable node along the ray wins.
+    /// The nearest pickable node along the ray wins, and `raycast_distance`
+    /// returns the nearest visible AABB distance regardless of pick tags.
     #[test]
     fn pick_returns_the_nearest_hit() {
-        let hit = two_boxes().pick(&down_z()).unwrap();
+        let s = two_boxes();
+        let hit = s.pick(&down_z()).unwrap();
         assert_eq!(hit.tag, 1);
         assert!((hit.distance - 7.5).abs() < 1e-9);
+        assert!((s.raycast_distance(&down_z()).unwrap() - 7.5).abs() < 1e-9);
+        let miss = Ray {
+            origin: Vec3::new(5.0, 0.0, 10.0),
+            dir: -Vec3::Z,
+        };
+        assert_eq!(s.raycast_distance(&miss), None);
     }
 
     /// Hidden or untagged nodes are skipped.
@@ -1098,5 +2543,208 @@ mod tests {
         assert_eq!(p[11], 0.0, "infinite range packs as 0");
         assert_eq!((p[12], p[13]), (0.5, 0.25), "half-angle tangents");
         assert_eq!(p[15], 0.002, "blur");
+    }
+
+    /// Transmissive material builders clamp bounds, report `is_transmissive`,
+    /// and derive Beer–Lambert `sigma_a` from glTF attenuation colour and distance.
+    #[test]
+    fn material_transmission_builders_and_sigma_a() {
+        let opaque = Material::pbr([0.8; 3], 0.5, 0.0);
+        assert!(!opaque.is_transmissive());
+        assert_eq!(opaque.sigma_a(), [0.0; 3]);
+
+        let glass = Material::pbr([0.95; 3], 0.05, 0.0)
+            .with_transmission(1.0)
+            .with_ior(1.52)
+            .with_attenuation([0.5, 1.0, 0.25], 0.1)
+            .with_dispersion(0.015);
+        assert!(glass.is_transmissive());
+        assert!((glass.ior - 1.52).abs() < 1e-6);
+        assert!((glass.dispersion - 0.015).abs() < 1e-6);
+        let sigma = glass.sigma_a();
+        assert!((sigma[0] - (-(0.5_f64).ln() / 0.1)).abs() < 1e-4);
+        assert_eq!(sigma[1], 0.0);
+        assert!(sigma[2] > sigma[0]);
+    }
+
+    /// Subsurface material builders clamp non-finite / negative values, report
+    /// `has_subsurface`, and compute positive per-channel Burley `d` shape
+    /// parameters while remaining disabled on transmissive or unlit materials.
+    #[test]
+    fn material_subsurface_builders_and_burley_d() {
+        let plain = Material::pbr([0.8; 3], 0.3, 0.0);
+        assert!(!plain.has_subsurface());
+        assert_eq!(plain.burley_d_rgb(), [0.0; 3]);
+
+        let wax = plain
+            .with_subsurface_params([0.014, 0.007, 0.003], [0.997, 0.992, 0.962], 0.65, 1.5)
+            .with_thickness(0.012);
+        assert!(wax.has_subsurface());
+        assert!((wax.thickness - 0.012).abs() < 1e-6);
+        let d = wax.burley_d_rgb();
+        assert!(d[0] > d[1] && d[1] > d[2] && d[2] > 0.0);
+
+        // Simple `with_subsurface` falls back to material base colour albedo.
+        let simple = Material::pbr([0.8, 0.5, 0.3], 0.2, 0.0).with_subsurface([0.01; 3], 1.0);
+        assert!(simple.has_subsurface());
+        assert!(simple.burley_d_rgb().iter().all(|&x| x > 0.0));
+
+        // Non-finite inputs are sanitised to zero and transmissive materials disable SSS.
+        let bad = Material::pbr([0.8; 3], 0.2, 0.0)
+            .with_subsurface([f32::NAN, -1.0, 0.0], f32::INFINITY)
+            .with_thickness(-2.0);
+        assert!(!bad.has_subsurface());
+        assert_eq!(bad.thickness, 0.0);
+        assert!(!wax.with_transmission(1.0).has_subsurface());
+    }
+
+    /// Required acceptance test: `InstanceTransform` pack → encode → decode →
+    /// unpack round-trips within `1e-6` even with a large floating origin.
+    #[test]
+    fn instance_transform_roundtrip() {
+        let origin = Vec3::new(4_200.0, 0.0, -3_850.0);
+        let samples = [
+            InstanceTransform {
+                translation: Vec3::new(4_212.5, 58.25, -3_819.75),
+                rotation: Quat::from_axis_angle(
+                    Vec3::new(1.0, 2.0, -1.0).normalize().unwrap(),
+                    1.23,
+                )
+                .normalize(),
+                scale: 2.75,
+                tint: [0.92, 0.85, 0.78, 1.0],
+            },
+            InstanceTransform {
+                translation: Vec3::new(4_180.125, 12.5, -3_880.5),
+                rotation: Quat::from_axis_angle(Vec3::Y, -0.87).normalize(),
+                scale: 0.65,
+                tint: [0.55, 0.62, 0.58, 1.0],
+            },
+        ];
+        let packed: Vec<[f32; INSTANCE_TRANSFORM_STRIDE]> =
+            samples.iter().map(|t| t.pack(origin)).collect();
+
+        let mut buf = CommandBuffer::new();
+        buf.push_draw_instanced_transforms(240, &packed);
+        let decoded = CommandBuffer::decode(buf.words()).expect("valid command buffer");
+        assert_eq!(decoded.len(), 1);
+        let Command::DrawInstancedTransforms { count, transforms } = &decoded[0] else {
+            panic!("expected DrawInstancedTransforms");
+        };
+        assert_eq!(*count, 240);
+        assert_eq!(transforms.len(), samples.len());
+
+        for (want, raw) in samples.iter().zip(transforms.iter()) {
+            let got = InstanceTransform::unpack(raw, origin);
+            assert!((got.translation - want.translation).length() <= 1e-6);
+            assert!((got.scale - want.scale).abs() <= 1e-6);
+            let q_err = ((got.rotation.w - want.rotation.w).abs())
+                .max((got.rotation.x - want.rotation.x).abs())
+                .max((got.rotation.y - want.rotation.y).abs())
+                .max((got.rotation.z - want.rotation.z).abs());
+            assert!(q_err <= 1e-6, "quaternion error {q_err}");
+            for c in 0..4 {
+                assert!((got.tint[c] - want.tint[c]).abs() <= 1e-6);
+            }
+        }
+    }
+
+    /// Octahedral impostor view directions round-trip through `encode_direction`,
+    /// CPU atlas baking produces non-empty coverage, GPU bake passes emit valid
+    /// commands, and `InstanceSet` selects LODs and impostors by pixel size.
+    #[test]
+    fn impostor_atlas_bake_and_instance_set_lod_thresholds() {
+        let grid = 8u32;
+        for j in 0..grid {
+            for i in 0..grid {
+                let d = Impostor::view_direction(i, j, grid);
+                assert!((d.length() - 1.0).abs() < 1e-6);
+                let uv = Impostor::encode_direction(d);
+                let want_u = (f64::from(i) + 0.5) / f64::from(grid) * 2.0 - 1.0;
+                let want_v = (f64::from(j) + 0.5) / f64::from(grid) * 2.0 - 1.0;
+                assert!((uv[0] - want_u).abs() < 1e-5);
+                assert!((uv[1] - want_v).abs() < 1e-5);
+            }
+        }
+
+        let cube = Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0));
+        let mat = Material::pbr([0.5, 0.45, 0.4], 0.85, 0.0);
+        let tex = Impostor::bake_atlas_texture(&cube, &mat, 4, 8);
+        assert_eq!((tex.width, tex.height), (32, 32));
+        assert!(tex.srgb);
+        let covered = tex.pixels.chunks_exact(4).filter(|p| p[3] == 255).count();
+        assert!(
+            covered > 64,
+            "impostor atlas should cover pixels, got {covered}"
+        );
+
+        let mut cmds = CommandBuffer::new();
+        Impostor::encode_bake_passes(
+            40,
+            MeshId(0),
+            cube.indices.len() as u32,
+            &cube.bounds(),
+            &mat,
+            4,
+            8,
+            &mut cmds,
+        );
+        let decoded = CommandBuffer::decode(cmds.words()).expect("valid bake commands");
+        let draws = decoded
+            .iter()
+            .filter(|c| matches!(c, Command::DrawIndexed { .. }))
+            .count();
+        assert_eq!(draws, 16);
+
+        let quad = Impostor::billboard_quad();
+        assert_eq!(quad.indices.len(), 6);
+        assert_eq!(quad.surface.len(), 24);
+
+        let set = InstanceSet {
+            mesh: MeshId(0),
+            material: mat,
+            transforms: alloc::vec![InstanceTransform::default()],
+            lods: alloc::vec![LodLevel {
+                mesh: MeshId(1),
+                below_pixels: 30.0,
+            }],
+            impostor: Some(Impostor {
+                atlas: TextureId(0),
+                quad_mesh: MeshId(2),
+                grid: 4,
+                radius: 1.0,
+                below_pixels: 8.0,
+            }),
+        };
+        assert_eq!(set.lod_index_for(60.0), 0);
+        assert_eq!(set.lod_index_for(20.0), 1);
+        assert!(!set.uses_impostor(20.0));
+        assert!(set.uses_impostor(4.0));
+    }
+
+    /// Area lights derive physical shadow-penumbra sizes from their emitter
+    /// geometry, and `Scene::add_ies_profile` registers photometric profiles
+    /// while bumping `ies_version`.
+    #[test]
+    fn area_light_shadow_size_and_scene_ies_profiles() {
+        let mut s = Scene::new();
+        assert_eq!(s.ies_version, 0);
+        let id = s.add_ies_profile(crate::photometry::IesProfile::drum_shade());
+        assert_eq!(id, IesId(0));
+        assert_eq!(s.ies_version, 1);
+
+        let sphere = LightSource::sphere(Vec3::Y, 0.12, 800.0, 10.0, [1.0; 3]);
+        assert!((sphere.shadow_size(0.03) - 0.12).abs() < 1e-12);
+        let rect = LightSource::rect(Vec3::Y, Vec3::X, Vec3::Z, 1.0, 1.0, 1000.0, 10.0, [1.0; 3]);
+        assert!((rect.shadow_size(0.03) - 0.5).abs() < 1e-12);
+        let tube = LightSource::tube(Vec3::Y, Vec3::X, 1.2, 0.04, 1000.0, 10.0, [1.0; 3]);
+        assert!((tube.shadow_size(0.03) - 0.3).abs() < 1e-12);
+        let point = LightSource::Point {
+            position: Vec3::Y,
+            lumens: 800.0,
+            range: 10.0,
+            color: [1.0; 3],
+        };
+        assert!((point.shadow_size(0.03) - 0.03).abs() < 1e-12);
     }
 }

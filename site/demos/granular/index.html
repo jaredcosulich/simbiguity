@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sand, gravel and soil — simbiguity</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      font-family: system-ui, sans-serif;
+      --muted: color-mix(in srgb, CanvasText 60%, Canvas);
+      --line: color-mix(in srgb, CanvasText 75%, Canvas);
+      --panel: color-mix(in srgb, CanvasText 6%, Canvas);
+    }
+    html { background: Canvas; color: CanvasText; }
+    body { max-width: 72rem; margin: 0.75rem auto; padding: 0 1.5rem; line-height: 1.45; }
+    a { color: inherit; }
+    .crumb { font-size: 0.85rem; opacity: 0.75; margin: 0; }
+    h1 { margin: 0.1rem 0; font-size: 1.7rem; }
+    .lede { margin: 0 0 0.55rem; color: var(--muted); max-width: 56rem; font-size: 0.9rem; }
+    .stage { display: grid; grid-template-columns: minmax(0, 1fr) 21.5rem; gap: 1.15rem; align-items: start; margin-top: 0.5rem; }
+    @media (max-width: 52rem) { .stage { grid-template-columns: 1fr; } }
+    canvas { width: 100%; touch-action: none; cursor: grab; aspect-ratio: 16 / 10; display: block; border-radius: 0.75rem; background: #14161c; }
+    canvas:active { cursor: grabbing; }
+    .panel { background: var(--panel); border-radius: 0.75rem; padding: 0.6rem 0.9rem; }
+    .panel h2 { font-size: 0.85rem; margin: 0.48rem 0 0.2rem; }
+    .panel h2:first-child { margin-top: 0; }
+    .readouts { display: grid; grid-template-columns: auto 1fr; gap: 0.05rem 0.75rem; margin: 0; font-variant-numeric: tabular-nums; font-size: 0.82rem; }
+    .readouts dt { color: var(--muted); }
+    .readouts dd { margin: 0; text-align: right; font-weight: 600; }
+    .controls { display: grid; gap: 0.24rem; }
+    .controls-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.24rem; }
+    .controls-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0.24rem; }
+    .controls button, .controls-row button, .controls-pair button {
+      font: inherit; font-size: 0.81rem; padding: 0.24rem 0.45rem; border-radius: 0.4rem;
+      border: 1px solid var(--line); background: Canvas; color: inherit; cursor: pointer; text-align: left;
+    }
+    .controls-row button, .controls-pair button { text-align: center; }
+    button[aria-pressed="true"] { background: CanvasText; color: Canvas; }
+    .slider-wrap { display: grid; gap: 0.25rem; font-size: 0.9rem; }
+    .slider-label { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; }
+    input[type="range"] { width: 100%; accent-color: CanvasText; }
+    .hint { font-size: 0.85rem; color: var(--muted); margin: 0.5rem 0 0; }
+    .explain { margin-top: 1.25rem; max-width: 56rem; }
+    .explain h2 { font-size: 1.05rem; margin: 1rem 0 0.25rem; }
+    .explain p { margin: 0.25rem 0; }
+    .source { margin-top: 2rem; font-size: 0.9rem; color: var(--muted); }
+    .embed body { margin: 0.75rem auto; }
+    .embed .crumb, .embed h1, .embed .lede, .embed .explain, .embed .source { display: none; }
+  </style>
+  <script>if (new URLSearchParams(location.search).has("embed")) document.documentElement.classList.add("embed");</script>
+</head>
+<body>
+  <p class="crumb"><a href="../../">simbiguity</a> / demos</p>
+  <h1>Sand, gravel and soil</h1>
+  <p class="lede">
+    Granular materials pile into cones at a fixed angle of repose, pour through an hourglass at a steady Beverloo rate
+    regardless of fill height, stand steeply when damp with capillary cohesion, hold volume-conserving footprints on a
+    deformable beach, and crater under a falling steel ball.
+  </p>
+
+  <div class="stage">
+    <div>
+      <canvas id="view" tabindex="0" aria-label="Interactive 3D view of granular materials: hourglass, sand pile, damp sandcastle, beach footprints and ball crater."></canvas>
+      <p class="hint">
+        Drag to orbit. Scroll to zoom. Pick a scene, switch materials or drag moisture to watch a damp sandcastle dry out and slump.
+      </p>
+    </div>
+    <div class="panel">
+      <h2>Scenes</h2>
+      <div class="controls">
+        <button type="button" data-preset="hourglass">Hourglass (Beverloo flow)</button>
+        <button type="button" data-preset="sand-pile">Poured cone (angle of repose)</button>
+        <button type="button" data-preset="damp-sand">Dry cone vs damp sandcastle</button>
+        <button type="button" data-preset="beach-walk">Beach footprints (height field)</button>
+        <button type="button" data-preset="ball-crater">Steel ball crater (two-way rigid)</button>
+      </div>
+
+      <h2>Material &amp; moisture</h2>
+      <div class="controls-row">
+        <button type="button" data-material="dry-sand">Dry sand</button>
+        <button type="button" data-material="wet-sand">Wet sand</button>
+        <button type="button" data-material="gravel">Gravel</button>
+      </div>
+      <div class="controls-pair" style="margin-top: 0.3rem;">
+        <button type="button" data-material="sugar">Sugar</button>
+        <button type="button" data-material="soil">Garden soil</button>
+      </div>
+      <div class="slider-wrap" style="margin-top: 0.45rem;">
+        <label class="slider-label" for="moisture">
+          <span>Moisture (cohesion)</span>
+          <strong id="moisture-value">0%</strong>
+        </label>
+        <input type="range" id="moisture" min="0" max="1" step="0.02" value="0">
+      </div>
+
+      <h2>Controls</h2>
+      <div class="controls-pair">
+        <button type="button" id="reset">Pour again</button>
+        <button type="button" id="pause" aria-pressed="true">Pause</button>
+      </div>
+
+      <h2>Measurements</h2>
+      <dl class="readouts">
+        <dt>Time</dt><dd data-readout="time">–</dd>
+        <dt>Material</dt><dd data-readout="material">–</dd>
+        <dt>Grains</dt><dd data-readout="grains">–</dd>
+        <dt>Measured slope</dt><dd data-readout="measuredRepose">–</dd>
+        <dt>Catalog repose</dt><dd data-readout="catalogRepose">–</dd>
+        <dt>Moisture</dt><dd data-readout="moisture">–</dd>
+        <dt>Flow rate</dt><dd data-readout="flowRate">–</dd>
+        <dt>Beverloo law</dt><dd data-readout="beverlooRate">–</dd>
+        <dt>Discharged</dt><dd data-readout="grainsPassed">–</dd>
+        <dt>Footprint vol.</dt><dd data-readout="footprintVol">–</dd>
+        <dt>Volume drift</dt><dd data-readout="volumeError">–</dd>
+      </dl>
+    </div>
+  </div>
+
+  <div class="explain">
+    <h2>Angle of repose &amp; Macklin XPBD friction</h2>
+    <p>
+      Each grain is stepped with position-based contact constraints and Coulomb static/kinetic friction (Macklin et al. 2014).
+      Dry quartz sand (&mu;&nbsp;=&nbsp;0.67) piles into a cone near 34&deg;, while damp sand adds tension-only XPBD capillary
+      bridges and Mohr&ndash;Coulomb shear cohesion so a sandcastle stands steeply until moisture drops back to zero.
+    </p>
+    <h2>Beverloo discharge &amp; deformable height-field ground</h2>
+    <p>
+      In the hourglass, wall friction supports upper layers (Janssen&rsquo;s effect) so the mass flow rate through the neck
+      follows Beverloo&rsquo;s law W&nbsp;=&nbsp;C&middot;&rho;<sub>b</sub>&middot;&radic;g&middot;(D&nbsp;&minus;&nbsp;k&middot;d)<sup>5/2</sup>,
+      independent of fill height. On the beach, a 2D height field stores sand elevation per cell: each step of the character
+      controller depresses a sole impression, raises an equal-volume rim around it, and slumps slopes steeper than the talus angle
+      while conserving total volume to machine precision.
+    </p>
+  </div>
+  <p class="source">Source: <code>crates/simbiguity-physics/src/granular.rs</code>, <code>crates/simbiguity-physics/src/ground_field.rs</code>, <code>crates/simbiguity-materials/src/catalog_granular.rs</code>, <code>crates/simbiguity-physics-view/src/granular.rs</code>.</p>
+
+  <script type="module" src="./demo.js"></script>
+</body>
+</html>

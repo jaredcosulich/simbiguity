@@ -324,3 +324,63 @@ fn escape_quotes_and_escapes() {
     assert_eq!(escape("\u{1}"), "\"\\u0001\"");
     assert_eq!(escape("Ohm’s"), "\"Ohm’s\"");
 }
+
+/// Realism demo entries serialize into the report JSON's `realism` array with
+/// FLIP score, optional floor threshold, plausibility metrics, and image paths.
+#[test]
+fn to_json_carries_realism_scores_and_images() {
+    let mut report = join(&[]);
+    report.realism = vec![
+        RealismDemoReport {
+            slug: "house".into(),
+            title: "Walk Through a House".into(),
+            flip: 0.5187,
+            floor_flip: Some(0.56),
+            clipped: 0.0,
+            crushed: 0.025,
+            untextured: 0.75,
+            lights_without_shadow: 0,
+            floating_objects: 0,
+            luminance_median: 0.34,
+            luminance_in_range: true,
+            passed: true,
+            live_image: Some("realism/house-live.png".into()),
+            reference_image: Some("realism/house-ref.png".into()),
+            heatmap_image: Some("realism/house-flip.png".into()),
+        },
+        RealismDemoReport {
+            slug: "walk".into(),
+            title: "Walkable worlds".into(),
+            flip: 0.1104,
+            floor_flip: None,
+            clipped: 0.0,
+            crushed: 0.0,
+            untextured: 1.0,
+            lights_without_shadow: 1,
+            floating_objects: 2,
+            luminance_median: 0.42,
+            luminance_in_range: false,
+            passed: false,
+            live_image: None,
+            reference_image: None,
+            heatmap_image: None,
+        },
+    ];
+    let json = to_json(&report, &build());
+    for needle in [
+        "\"realism\": [",
+        "\"slug\": \"house\"",
+        "\"flip\": 0.5187",
+        "\"floorFlip\": 0.5600",
+        "\"floorFlip\": null",
+        "\"lightsWithoutShadow\": 1",
+        "\"floatingObjects\": 2",
+        "\"luminanceInRange\": false",
+        "\"passed\": false",
+        "\"liveImage\": \"realism/house-live.png\"",
+        "\"heatmapImage\": \"realism/house-flip.png\"",
+        "\"liveImage\": null",
+    ] {
+        assert!(json.contains(needle), "missing {needle} in\n{json}");
+    }
+}

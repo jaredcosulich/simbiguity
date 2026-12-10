@@ -1,0 +1,143 @@
+// materials-bridge.js — the materials demo's side of the 3D view bridge
+// (crates/simbiguity-render-wasm/src/materials.rs): wood, brass and plaster
+// under real bulbs, plus progressive reference path-traced photo mode.
+// `loadCircuit3D` builds the class with `materialsClass(exports, check)` and
+// returns it as `Materials`.
+
+/** `f64`s in the readouts buffer (`MAT_READOUT_COUNT` in materials.rs). */
+export const MAT_READOUT_COUNT = 5;
+
+/**
+ * Names the slots of the buffer `render_materials_readouts` fills. Pure.
+ * @param {ArrayLike<number>} r at least `MAT_READOUT_COUNT` numbers
+ */
+export function materialsReadoutsFromArray(r) {
+  if (r.length < MAT_READOUT_COUNT) {
+    throw new RangeError(`materials readouts need ${MAT_READOUT_COUNT} numbers, got ${r.length}`);
+  }
+  return {
+    lights: r[0],
+    lumens: r[1],
+    candela: r[2],
+    lux: r[3],
+    ev100: r[4],
+  };
+}
+
+/**
+ * The `Materials` class over instantiated bridge exports `w`; `check` turns a
+ * negative status into a thrown error with the bridge's message.
+ * @param {object} w the wasm instance's exports
+ * @param {(code: number) => number} check
+ */
+export function materialsClass(w, check) {
+  return class Materials {
+    /** `distance`: metres from the bulb to the spheres; `lights`: 1 bulb, or 2..8 in a ring. */
+    constructor({ distance = 1, lights = 1 } = {}) {
+      this.handle = w.render_materials_new(distance, lights);
+    }
+
+    /** Every mesh's vertex floats, indices, and optional UV+tangent surface buffer, copied out for upload. */
+    meshes() {
+      const h = this.handle;
+      const out = [];
+      const count = check(w.render_materials_mesh_count(h));
+      for (let i = 0; i < count; i++) {
+        const vlen = check(w.render_materials_mesh_vertices_len(h, i));
+        const ilen = check(w.render_materials_mesh_indices_len(h, i));
+        const slen = typeof w.render_materials_mesh_surface_len === "function"
+          ? check(w.render_materials_mesh_surface_len(h, i))
+          : 0;
+        out.push({
+          id: i,
+          vertices: new Float32Array(w.memory.buffer, w.render_materials_mesh_vertices_ptr(h, i), vlen).slice(),
+          indices: new Uint32Array(w.memory.buffer, w.render_materials_mesh_indices_ptr(h, i), ilen).slice(),
+          surface: slen > 0
+            ? new Float32Array(w.memory.buffer, w.render_materials_mesh_surface_ptr(h, i), slen).slice()
+            : null,
+        });
+      }
+      return out;
+    }
+
+    /** Every texture (e.g. the 32×32 multiscatter directional-albedo LUT), copied out for upload. */
+    textures() {
+      const h = this.handle;
+      if (typeof w.render_materials_texture_count !== "function") return [];
+      const out = [];
+      const count = check(w.render_materials_texture_count(h));
+      for (let i = 0; i < count; i++) {
+        const width = check(w.render_materials_texture_width(h, i));
+        const height = check(w.render_materials_texture_height(h, i));
+        const srgb = check(w.render_materials_texture_srgb(h, i)) !== 0;
+        const plen = check(w.render_materials_texture_pixels_len(h, i));
+        out.push({
+          id: i,
+          width,
+          height,
+          srgb,
+          pixels: new Uint8Array(w.memory.buffer, w.render_materials_texture_pixels_ptr(h, i), plen).slice(),
+        });
+      }
+      return out;
+    }
+
+    orbit(dYawDeg, dPitchDeg) { check(w.render_materials_orbit(this.handle, dYawDeg, dPitchDeg)); }
+    zoom(factor) { check(w.render_materials_zoom(this.handle, factor)); }
+
+    /** One frame's command words, copied out of linear memory. */
+    frame(width, height) {
+      const len = check(w.render_materials_encode(this.handle, width, height));
+      return new Uint32Array(w.memory.buffer, w.render_materials_commands_ptr(this.handle), len).slice();
+    }
+
+    /** `{ lights, lumens, candela, lux, ev100 }` for the first light. */
+    readouts() {
+      const len = check(w.render_materials_readouts(this.handle));
+      return materialsReadoutsFromArray(
+        new Float64Array(w.memory.buffer, w.render_materials_readouts_ptr(this.handle), len),
+      );
+    }
+
+    /** Switches the scene preset (0..=7: materials, mis, sky, glass, bottle, frosted, prism, underwater). */
+    setPhotoScene(preset) { check(w.render_photo_scene(this.handle, preset)); }
+
+    /** Updates interactive glass-of-water parameters `(ior, roughness, tint)`. */
+    setGlass(ior, roughness, tint) { check(w.render_materials_set_glass(this.handle, ior, roughness, tint)); }
+
+    /** Updates interactive metal picker index (`0..=6`) and thin-film thickness (nm, `0..=400`). */
+    setMetalFilm(metalIdx, thicknessNm) {
+      check(w.render_materials_set_metal_film(this.handle, metalIdx, thicknessNm));
+    }
+
+    /** Starts (or restarts) progressive path tracing of the current view. */
+    photoBegin(width, height) { check(w.render_photo_begin(this.handle, width, height)); }
+
+    /** Traces tiles within `budgetMs` ms; returns tiles traced. */
+    photoStep(budgetMs) { return check(w.render_photo_step(this.handle, budgetMs)); }
+
+    /** Fractional samples-per-pixel accumulated so far. */
+    photoProgress() { return w.render_photo_progress(this.handle); }
+
+    /** Current RGBA8 photo buffer as a fresh `Uint8ClampedArray` copy. */
+    photoPixels() {
+      const len = check(w.render_photo_pixels_len(this.handle));
+      return new Uint8ClampedArray(w.memory.buffer, w.render_photo_pixels_ptr(this.handle), len).slice();
+    }
+
+    free() { check(w.render_materials_free(this.handle)); }
+
+    /**
+     * Asks the Rust decoder whether a frame may carry `n` lights. Returns
+     * `null` when it may, otherwise the decoder's reason.
+     */
+    static checkLights(n) {
+      try {
+        check(w.render_materials_check_lights(n));
+        return null;
+      } catch (e) {
+        return e.message;
+      }
+    }
+  };
+}

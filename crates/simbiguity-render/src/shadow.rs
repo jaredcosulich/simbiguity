@@ -51,7 +51,7 @@
 use simbiguity_math::{float, Mat4, Vec3};
 
 use crate::pick::{Aabb, Ray};
-use crate::scene::LightSource;
+use crate::scene::{LightShape, LightSource};
 
 /// The most lights that cast shadows in one frame. Each needs its own map
 /// (six for a point light), so this bounds the cost of a frame.
@@ -83,6 +83,15 @@ pub const BIAS_CONSTANT: f64 = 0.5;
 /// How much bias each unit of `tan θ` (surface tilt from the light) adds,
 /// in texels, per texel the filter reaches out.
 pub const BIAS_SLOPE: f64 = 1.0;
+
+/// Base normal-offset shadow bias in texels (applied along the surface normal
+/// before sampling the shadow map, so grazing ceilings never shadow themselves).
+pub const NORMAL_BIAS_BASE: f64 = 1.5;
+
+/// Slope-dependent normal-offset shadow bias in texels, multiplied by
+/// `sin θ = √(1 − (n·l)²)` so tilted surfaces shift cleanly off quantized
+/// shadow texel staircases without peter-panning at normal incidence.
+pub const NORMAL_BIAS_SLOPE: f64 = 2.0;
 
 /// The steepest tilt the bias follows (`tan θ`, about 76°). Beyond it, a
 /// surface is nearly edge-on to the light and almost unlit anyway.
@@ -275,6 +284,18 @@ fn far_from(p: Vec3, bounds: &Aabb) -> f64 {
 /// The shadow map for `light` of size `size` (see [`Shadow::size`]),
 /// covering the shadow casters inside `bounds`.
 pub fn plan(light: &LightSource, size: f64, bounds: &Aabb) -> ShadowMap {
+    let resolution = match *light {
+        LightSource::Point { .. } => CUBE_SIZE,
+        LightSource::Area { shape, .. } if !matches!(shape, LightShape::Rect { .. }) => CUBE_SIZE,
+        _ => MAP_SIZE,
+    };
+    plan_sized(light, size, bounds, resolution)
+}
+
+/// Like [`plan`], using an explicit per-face pixel resolution `resolution`
+/// chosen by the shadow-atlas budget allocator ([`crate::shadow_pass`]).
+pub fn plan_sized(light: &LightSource, size: f64, bounds: &Aabb, resolution: u32) -> ShadowMap {
+    let res = resolution.max(16);
     let mut view_proj = [Mat4::IDENTITY; 6];
     match *light {
         LightSource::Sun { direction, .. } => {
@@ -282,14 +303,14 @@ pub fn plan(light: &LightSource, size: f64, bounds: &Aabb) -> ShadowMap {
             view_proj[0] = sun_view_projection(d, bounds);
             ShadowMap {
                 kind: MapKind::Sun,
-                size: MAP_SIZE,
+                size: res,
                 view_proj,
                 light: [d.x, d.y, d.z, 0.0],
                 params: [
-                    sun_extent(bounds) / f64::from(MAP_SIZE),
+                    sun_extent(bounds) / f64::from(res),
                     float::tan(size),
                     MapKind::Sun as u32 as f64,
-                    f64::from(MAP_SIZE),
+                    f64::from(res),
                 ],
             }
         }
@@ -304,14 +325,14 @@ pub fn plan(light: &LightSource, size: f64, bounds: &Aabb) -> ShadowMap {
             view_proj[0] = spot_view_projection(position, direction, outer, far);
             ShadowMap {
                 kind: MapKind::Spot,
-                size: MAP_SIZE,
+                size: res,
                 view_proj,
                 light: [position.x, position.y, position.z, 1.0],
                 params: [
-                    2.0 * float::tan(spot_fov(outer) / 2.0) / f64::from(MAP_SIZE),
+                    2.0 * float::tan(spot_fov(outer) / 2.0) / f64::from(res),
                     size,
                     MapKind::Spot as u32 as f64,
-                    f64::from(MAP_SIZE),
+                    f64::from(res),
                 ],
             }
         }
@@ -337,7 +358,7 @@ pub fn plan(light: &LightSource, size: f64, bounds: &Aabb) -> ShadowMap {
                 range,
                 color: [1.0; 3],
             };
-            plan(&spot, size, bounds)
+            plan_sized(&spot, size, bounds, res)
         }
         LightSource::Point {
             position, range, ..
@@ -348,17 +369,48 @@ pub fn plan(light: &LightSource, size: f64, bounds: &Aabb) -> ShadowMap {
             }
             ShadowMap {
                 kind: MapKind::Point,
-                size: CUBE_SIZE,
+                size: res,
                 view_proj,
                 light: [position.x, position.y, position.z, 1.0],
                 params: [
-                    2.0 / f64::from(CUBE_SIZE),
+                    2.0 / f64::from(res),
                     size,
                     MapKind::Point as u32 as f64,
-                    f64::from(CUBE_SIZE),
+                    f64::from(res),
                 ],
             }
         }
+        LightSource::Area {
+            position,
+            shape,
+            range,
+            ..
+        } => match shape {
+            LightShape::Rect { right, up, .. } => {
+                // One-sided rectangle emits into the half-space along `right × up`.
+                let normal = right.cross(up).normalize().unwrap_or(-Vec3::Y);
+                let wide_cone = 1.25;
+                let spot = LightSource::Spot {
+                    position,
+                    direction: normal,
+                    lumens: 0.0,
+                    inner: wide_cone,
+                    outer: wide_cone,
+                    range,
+                    color: [1.0; 3],
+                };
+                plan_sized(&spot, size, bounds, res)
+            }
+            LightShape::Point | LightShape::Sphere { .. } | LightShape::Tube { .. } => {
+                let pt = LightSource::Point {
+                    position,
+                    lumens: 0.0,
+                    range,
+                    color: [1.0; 3],
+                };
+                plan_sized(&pt, size, bounds, res)
+            }
+        },
     }
 }
 
@@ -397,6 +449,19 @@ pub fn depth_bias(texel: f64, n_dot_l: f64) -> f64 {
     texel * (BIAS_CONSTANT + BIAS_SLOPE * slope(n_dot_l))
 }
 
+/// World-space normal-offset distance (metres) scaled by shadow-map texel
+/// size and surface tilt `sin θ = √(1 − (n·l)²)`.
+///
+/// Shifting the shadow lookup point to `p = x + n · normal_offset_bias(texel, nl)`
+/// lifts grazing surfaces (such as a flat ceiling above a chandelier) off their
+/// own quantized shadow-map texel staircase, eliminating banded shadow acne
+/// without detaching contact edges on surfaces facing the light.
+pub fn normal_offset_bias(texel: f64, n_dot_l: f64) -> f64 {
+    let c = n_dot_l.clamp(0.0, 1.0);
+    let sin_theta = float::sqrt((1.0 - c * c).max(0.0));
+    texel * (NORMAL_BIAS_BASE + NORMAL_BIAS_SLOPE * sin_theta)
+}
+
 /// The distance from the light of the receiving surface at an offset
 /// `offset` (perpendicular to the light's rays) from a point `depth` metres
 /// away, for a flat surface with normal `normal` facing the light at
@@ -405,6 +470,37 @@ pub fn depth_bias(texel: f64, n_dot_l: f64) -> f64 {
 pub fn receiver_depth_at(depth: f64, offset: Vec3, normal: Vec3, n_dot_l: f64) -> f64 {
     let floor = 1.0 / float::sqrt(1.0 + MAX_SLOPE * MAX_SLOPE);
     depth + offset.dot(normal) / n_dot_l.max(floor)
+}
+
+/// Exact distance from a positional light at `light_pos` along the ray through
+/// `p + offset` to the flat receiver plane passing through `p` with unit normal
+/// `normal`.
+///
+/// For perspective shadow maps (point cube maps and spot lamps), the linear
+/// orthographic approximation [`receiver_depth_at`] diverges at grazing angles
+/// by `O(|offset|² / (d · cos²θ))`, producing concentric self-shadowing bands
+/// on flat ceilings above a lamp. Intersecting the perspective ray with the
+/// receiver plane gives the exact distance `((p − light_pos) · (-n)) / (dir · (-n))`
+/// (clamped to a safe envelope around `dr` near silhouettes).
+pub fn receiver_depth_perspective(
+    light_pos: Vec3,
+    p: Vec3,
+    offset: Vec3,
+    normal: Vec3,
+    dr: f64,
+) -> f64 {
+    let sample_vec = (p + offset) - light_pos;
+    let Some(sample_dir) = sample_vec.normalize() else {
+        return dr;
+    };
+    let denom = sample_dir.dot(-normal);
+    let plane_dist = (p - light_pos).dot(-normal);
+    let max_delta = MAX_SLOPE * offset.length();
+    if denom <= 0.05 || plane_dist <= 0.0 {
+        return dr;
+    }
+    let exact = plane_dist / denom;
+    exact.clamp((dr - max_delta).max(NEAR), dr + max_delta)
 }
 
 /// The width of the penumbra, metres, cast on a surface `receiver` metres
@@ -434,7 +530,8 @@ pub fn in_shadow(point: Vec3, occluders: &[Aabb], light: &LightSource) -> bool {
         LightSource::Sun { direction, .. } => (direction, f64::INFINITY),
         LightSource::Point { position, .. }
         | LightSource::Spot { position, .. }
-        | LightSource::Projector { position, .. } => {
+        | LightSource::Projector { position, .. }
+        | LightSource::Area { position, .. } => {
             let to = position - point;
             (to, to.length())
         }
@@ -777,5 +874,46 @@ mod tests {
         let r = float::sqrt(edge.x * edge.x + edge.y * edge.y);
         assert!(close(r, float::tan(0.5) / float::tan(0.55)), "{edge:?}");
         assert!(clip_w(&m, Vec3::new(0.0, 4.0, 0.0)) < 0.0);
+    }
+
+    /// `plan_sized` builds a shadow map at the requested resolution tier.
+    #[test]
+    fn plan_sized_uses_requested_resolution() {
+        let spot = LightSource::Spot {
+            position: Vec3::new(0.0, 3.0, 0.0),
+            direction: Vec3::new(0.0, -1.0, 0.0),
+            lumens: 1200.0,
+            inner: 0.4,
+            outer: 0.7,
+            range: 10.0,
+            color: [1.0; 3],
+        };
+        let m = plan_sized(&spot, 0.02, &table(), 256);
+        assert_eq!(m.size, 256);
+        assert_eq!(m.kind, MapKind::Spot);
+    }
+
+    /// Normal-offset shadow bias grows with texel width and at grazing angles,
+    /// and `receiver_depth_perspective` computes the exact plane-ray distance
+    /// along an offset PCF sample on a tilted receiver.
+    #[test]
+    fn normal_offset_bias_and_perspective_receiver_depth_are_exact() {
+        let head_on = normal_offset_bias(0.01, 1.0);
+        let grazing = normal_offset_bias(0.01, 0.1);
+        assert!((head_on - 0.01 * NORMAL_BIAS_BASE).abs() < 1e-12);
+        assert!(grazing > head_on);
+
+        let light = Vec3::new(0.0, 2.0, 0.0);
+        let receiver = Vec3::new(1.0, 3.0, 0.0);
+        let n = -Vec3::Y;
+        let dr = (receiver - light).length();
+        let offset = Vec3::new(0.05, 0.0, 0.0);
+        let expected = receiver_depth_perspective(light, receiver, offset, n, dr);
+        // Ray along `q = (receiver + offset) - light` hits plane `y = 3.0` at
+        // `t = (3.0 - 2.0) / q_dir.y`.
+        let q = (receiver + offset) - light;
+        let q_dir = q.normalize().unwrap();
+        let exact = (3.0 - light.y) / q_dir.y;
+        assert!((expected - exact).abs() < 1e-9, "got {expected} vs {exact}");
     }
 }

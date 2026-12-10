@@ -8,23 +8,39 @@ catalog.rs: pub fn source(key: &str) -> Option<&'static Source>
 catalog.rs: pub fn all() -> &'static [Material]
 catalog.rs: pub fn find(id: &str) -> Result<&'static Material, MaterialError>
 catalog.rs: pub const MATERIALS: &[Material] = &[
+derived.rs: pub fn effective_modulus(e1: f64, nu1: f64, e2: f64, nu2: f64) -> Result<f64, MaterialError>
+derived.rs: pub fn hertz_max_indentation(mass: f64, radius: f64, speed: f64, e_star: f64) -> Result<f64, MaterialError>
+derived.rs: pub fn hertz_contact_time(mass: f64, radius: f64, speed: f64, e_star: f64) -> Result<f64, MaterialError>
+derived.rs: pub fn hertz_peak_force(mass: f64, radius: f64, speed: f64, e_star: f64) -> Result<f64, MaterialError>
+derived.rs: pub fn hertz_peak_pressure(force: f64, radius: f64, e_star: f64) -> Result<f64, MaterialError>
+derived.rs: pub fn hertz_ring_tensile_stress(peak_pressure: f64, poisson_ratio: f64) -> Result<f64, MaterialError>
+derived.rs: pub fn griffith_strength(youngs_modulus: f64, surface_energy: f64, flaw_size: f64) -> Result<f64, MaterialError>
+derived.rs: pub fn irwin_strength(fracture_toughness: f64, flaw_size: f64, geometry_factor: f64) -> Result<f64, MaterialError>
 derived.rs: pub fn fresnel_f0(ior: f64) -> Result<f64, MaterialError>
+derived.rs: pub fn metal_albedo(m: &Material) -> Result<[f64; 3], MaterialError>
+derived.rs: pub fn attenuation_coefficients(t: &Transmission) -> Result<[f64; 3], MaterialError>
 derived.rs: pub fn thermal_diffusivity(m: &Material) -> f64
 derived.rs: pub fn mass(m: &Material, volume_m3: f64) -> Result<f64, MaterialError>
 derived.rs: pub fn absorption_area(m: &Material, surface_m2: f64) -> Result<[f64; 6], MaterialError>
 derived.rs: pub fn reverberation_time(volume_m3: f64, area_m2: f64) -> Result<f64, MaterialError>
 derived.rs: pub fn transmission_loss_db(m: &Material, frequency_hz: f64) -> Result<f64, MaterialError>
+derived.rs: pub fn beverloo_mass_flow_rate(beverloo_c: f64, bulk_density: f64, gravity: f64, orifice_diameter: f64, beverloo_k: f64, grain_diameter: f64) -> Result<f64, MaterialError>
+error.rs: pub enum MaterialError
+error.rs: MaterialError :: UnknownMaterial
+error.rs: MaterialError :: InvalidParameter(&'static str)
+error.rs: MaterialError :: NoData(&'static str)
+geology.rs: pub struct Geology
+geology.rs: struct Geology :: pub erodibility: Cited<f64>
+geology.rs: struct Geology :: pub talus_angle: Cited<f64>
 lib.rs: pub mod catalog
 lib.rs: pub mod derived
 lib.rs: pub mod modifiers
 lib.rs: pub use catalog::{all, find, source, ESTIMATE, SOURCES}
-lib.rs: pub use derived::{absorption_area, fresnel_f0, mass, reverberation_time, thermal_diffusivity, transmission_loss_db}
-lib.rs: pub use modifiers::{friction_between, measured_pair, Finish, FrictionPair, Surface, MEASURED_PAIRS}
+lib.rs: pub use derived::{absorption_area, attenuation_coefficients, beverloo_mass_flow_rate, effective_modulus, fresnel_f0, griffith_strength, hertz_contact_time, hertz_max_indentation, hertz_peak_force, hertz_peak_pressure, hertz_ring_tensile_stress, irwin_strength, mass, metal_albedo, reverberation_time, thermal_diffusivity, transmission_loss_db}
+lib.rs: pub use error::MaterialError
+lib.rs: pub use geology::Geology
+lib.rs: pub use modifiers::{friction_between, kinetic_friction_between, measured_pair, measured_pair_kinetic, Finish, FrictionPair, Surface, DEFAULT_KINETIC_RATIO, MEASURED_PAIRS, VARNISHED_CLEARCOAT, VARNISHED_CLEARCOAT_ROUGHNESS, VARNISHED_FRICTION}
 lib.rs: pub const OCTAVE_BANDS_HZ: [f64; 6] = [125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0]
-lib.rs: pub enum MaterialError
-lib.rs: MaterialError :: UnknownMaterial
-lib.rs: MaterialError :: InvalidParameter(&'static str)
-lib.rs: MaterialError :: NoData(&'static str)
 lib.rs: pub struct Source
 lib.rs: struct Source :: pub key: &'static str
 lib.rs: struct Source :: pub title: &'static str
@@ -36,27 +52,75 @@ lib.rs: pub enum Phase
 lib.rs: Phase :: Solid
 lib.rs: Phase :: Liquid
 lib.rs: Phase :: Gas
+lib.rs: pub struct Transmission
+lib.rs: struct Transmission :: pub factor: Cited<f64>
+lib.rs: struct Transmission :: pub attenuation_color: Cited<[f64; 3]>
+lib.rs: struct Transmission :: pub attenuation_distance: Cited<f64>
+lib.rs: struct Transmission :: pub dispersion: Option<Cited<f64>>
+lib.rs: pub struct ClearcoatLayer
+lib.rs: struct ClearcoatLayer :: pub strength: Cited<f64>
+lib.rs: struct ClearcoatLayer :: pub roughness: Cited<f64>
+lib.rs: pub struct SheenLayer
+lib.rs: struct SheenLayer :: pub color: Cited<[f64; 3]>
+lib.rs: struct SheenLayer :: pub roughness: Cited<f64>
+lib.rs: pub struct AnisotropyLayer
+lib.rs: struct AnisotropyLayer :: pub strength: Cited<f64>
+lib.rs: struct AnisotropyLayer :: pub direction: Cited<f64>
+lib.rs: pub struct Layers
+lib.rs: struct Layers :: pub clearcoat: Option<ClearcoatLayer>
+lib.rs: struct Layers :: pub sheen: Option<SheenLayer>
+lib.rs: struct Layers :: pub anisotropy: Option<AnisotropyLayer>
+lib.rs: pub struct Subsurface
+lib.rs: struct Subsurface :: pub mean_free_path: Cited<[f64; 3]>
+lib.rs: struct Subsurface :: pub single_scatter_albedo: Cited<[f64; 3]>
+lib.rs: struct Subsurface :: pub g: Cited<f64>
 lib.rs: pub struct Look
 lib.rs: struct Look :: pub albedo: Cited<[f64; 3]>
 lib.rs: struct Look :: pub roughness: Cited<f64>
 lib.rs: struct Look :: pub ior: Option<Cited<f64>>
 lib.rs: struct Look :: pub texture: Option<&'static str>
+lib.rs: struct Look :: pub transmission: Option<Transmission>
+lib.rs: struct Look :: pub layers: Option<&'static Layers>
+lib.rs: struct Look :: pub optical_constants: Option<&'static str>
+lib.rs: struct Look :: pub subsurface: Option<&'static Subsurface>
 lib.rs: pub const DEFAULT_DIELECTRIC_IOR: f64 = 1.5
 lib.rs: pub struct Mechanics
 lib.rs: struct Mechanics :: pub density: Cited<f64>
 lib.rs: struct Mechanics :: pub friction: Option<Cited<f64>>
+lib.rs: struct Mechanics :: pub friction_kinetic: Option<Cited<f64>>
 lib.rs: struct Mechanics :: pub elastic: Option<Elastic>
+lib.rs: struct Mechanics :: pub strength: Option<&'static Strength>
+lib.rs: struct Mechanics :: pub granular: Option<&'static Granular>
+lib.rs: pub struct Granular
+lib.rs: struct Granular :: pub angle_of_repose: Cited<f64>
+lib.rs: struct Granular :: pub bulk_density: Cited<f64>
+lib.rs: struct Granular :: pub grain_diameter: Cited<f64>
+lib.rs: struct Granular :: pub beverloo_c: Cited<f64>
+lib.rs: struct Granular :: pub beverloo_k: Cited<f64>
+lib.rs: struct Granular :: pub moisture: Cited<f64>
+lib.rs: pub struct Strength
+lib.rs: struct Strength :: pub tensile_strength: Cited<f64>
+lib.rs: struct Strength :: pub fracture_toughness: Cited<f64>
+lib.rs: struct Strength :: pub flaw_size: Cited<f64>
+lib.rs: struct Strength :: pub weibull_modulus: Cited<f64>
+lib.rs: struct Strength :: pub brittle: bool
 lib.rs: pub struct Elastic
 lib.rs: struct Elastic :: pub youngs_modulus: Cited<f64>
 lib.rs: struct Elastic :: pub poisson_ratio: Cited<f64>
 lib.rs: struct Elastic :: pub loss_factor: Cited<f64>
+lib.rs: struct Elastic :: pub yield_strength: Option<Cited<f64>>
 lib.rs: pub struct Heat
 lib.rs: struct Heat :: pub conductivity: Cited<f64>
 lib.rs: struct Heat :: pub specific_heat: Cited<f64>
 lib.rs: struct Heat :: pub emissivity: Option<Cited<f64>>
+lib.rs: struct Heat :: pub latent_heat_fusion: Option<Cited<f64>>
 lib.rs: pub struct Sound
 lib.rs: struct Sound :: pub absorption: Option<Cited<[f64; 6]>>
 lib.rs: struct Sound :: pub barrier_thickness: Option<Cited<f64>>
+lib.rs: pub struct Porous
+lib.rs: struct Porous :: pub porosity: Cited<f64>
+lib.rs: struct Porous :: pub sorptivity: Cited<f64>
+lib.rs: struct Porous :: pub saturated_moisture: Cited<f64>
 lib.rs: pub struct Material
 lib.rs: struct Material :: pub id: &'static str
 lib.rs: struct Material :: pub name: &'static str
@@ -66,22 +130,32 @@ lib.rs: struct Material :: pub look: Option<Look>
 lib.rs: struct Material :: pub mechanics: Mechanics
 lib.rs: struct Material :: pub heat: Heat
 lib.rs: struct Material :: pub sound: Sound
+lib.rs: struct Material :: pub porous: Option<Porous>
+lib.rs: struct Material :: pub geology: Option<Geology>
 lib.rs: impl Material :: pub fn for_each_citation(&self, mut f: impl FnMut(&'static str, &'static str))
 modifiers.rs: pub struct FrictionPair
 modifiers.rs: struct FrictionPair :: pub a: &'static str
 modifiers.rs: struct FrictionPair :: pub b: &'static str
 modifiers.rs: struct FrictionPair :: pub mu: Cited<f64>
+modifiers.rs: struct FrictionPair :: pub mu_kinetic: Cited<f64>
+modifiers.rs: pub const DEFAULT_KINETIC_RATIO: f64 = 0.75
 modifiers.rs: pub const MEASURED_PAIRS: &[FrictionPair] = &[
 modifiers.rs: pub fn measured_pair(a: &str, b: &str) -> Option<&'static FrictionPair>
+modifiers.rs: pub fn measured_pair_kinetic(a: &str, b: &str) -> Option<Cited<f64>>
 modifiers.rs: pub fn friction_between(a: &Material, b: &Material) -> Option<f64>
+modifiers.rs: pub fn kinetic_friction_between(a: &Material, b: &Material) -> Option<f64>
 modifiers.rs: pub enum Finish
 modifiers.rs: Finish :: Raw
 modifiers.rs: Finish :: Polished
 modifiers.rs: Finish :: Worn
+modifiers.rs: Finish :: Varnished
 modifiers.rs: pub const POLISHED_ROUGHNESS: f64 = 0.3
 modifiers.rs: pub const POLISHED_FRICTION: f64 = 0.85
 modifiers.rs: pub const WORN_ROUGHNESS: f64 = 0.3
 modifiers.rs: pub const WORN_FRICTION: f64 = 1.1
+modifiers.rs: pub const VARNISHED_CLEARCOAT: f64 = 0.95
+modifiers.rs: pub const VARNISHED_CLEARCOAT_ROUGHNESS: f64 = 0.08
+modifiers.rs: pub const VARNISHED_FRICTION: f64 = 0.85
 modifiers.rs: pub const WET_ALBEDO: f64 = 0.6
 modifiers.rs: pub const WET_ROUGHNESS: f64 = 0.4
 modifiers.rs: pub const WET_FRICTION: f64 = 0.6
@@ -89,6 +163,12 @@ modifiers.rs: pub struct Surface
 modifiers.rs: struct Surface :: pub albedo: [f64; 3]
 modifiers.rs: struct Surface :: pub roughness: f64
 modifiers.rs: struct Surface :: pub friction: Option<f64>
+modifiers.rs: struct Surface :: pub clearcoat: f64
+modifiers.rs: struct Surface :: pub clearcoat_roughness: f64
+modifiers.rs: struct Surface :: pub sheen_color: [f64; 3]
+modifiers.rs: struct Surface :: pub sheen_roughness: f64
+modifiers.rs: struct Surface :: pub anisotropy: f64
+modifiers.rs: struct Surface :: pub anisotropy_rotation: f64
 modifiers.rs: impl Material :: pub fn surface(&self, finish: Finish, wetness: f64) -> Result<Surface, MaterialError>
 modifiers.rs: pub fn apply_finish(s: Surface, finish: Finish) -> Surface
 modifiers.rs: pub fn apply_wetness(s: Surface, w: f64, metal: bool) -> Surface

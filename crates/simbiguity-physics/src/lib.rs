@@ -37,7 +37,10 @@ pub mod energy;
 pub mod error;
 pub mod escapement;
 pub mod forces;
+pub mod fracture;
 pub mod gjk;
+pub mod granular;
+pub mod ground_field;
 pub mod hands;
 mod impulse;
 pub mod integrate;
@@ -52,12 +55,15 @@ mod pairs;
 pub mod rigid;
 mod simulation;
 mod sleep;
+pub mod softbody;
 pub mod solver;
 pub mod surface;
 pub mod world;
 mod world_hands;
 mod world_joints;
 pub mod xpbd;
+mod xpbd_grid;
+mod xpbd_packed;
 
 pub use character::{CharacterController, CharacterInput, CharacterSettings};
 pub use cloth::{Cloth, ClothMaterial, Collider};
@@ -66,6 +72,12 @@ pub use energy::Energy;
 pub use error::PhysicsError;
 pub use escapement::{ClockDesign, ClockMovement, Escapement, Pallet};
 pub use forces::{Gravity, Spring};
+pub use fracture::{
+    fracture_body, fracture_check, sample_voronoi_seeds, sample_weibull_strength, total_momentum,
+    voronoi_cells, voronoi_fragments, Breakable, ConvexPolyhedron, FractureAssessment, Fractured,
+};
+pub use granular::{GrainContainer, GrainSet, OrificeFlowMeter};
+pub use ground_field::{GroundField, Pose};
 pub use hands::{Hand, HandSettings, Pick};
 pub use integrate::Integrator;
 pub use joints::{Joint, JointKind, JointLimit, JointMotor, JointSpring};
@@ -73,7 +85,8 @@ pub use locks::{Key, LeverLock, LeverLockDesign, SpringLatch, WardedKey, WardedL
 pub use mechanisms::{CamProfile, Coupling, CouplingKind};
 pub use mesh_collider::{Capsule, Contact, MeshCollider, SweepHit};
 pub use rigid::{RigidBody, Shape};
-pub use solver::{RigidSettings, RigidStats, StaticBody};
+pub use softbody::{SoftBody, SoftBodyMaterial};
+pub use solver::{ImpactContact, RigidSettings, RigidStats, StaticBody};
 pub use world::{Particle, PhysicsInput, World};
 
 #[cfg(test)]
@@ -91,7 +104,11 @@ mod contact_tests;
 #[cfg(test)]
 mod contacts_tests;
 #[cfg(test)]
+mod fracture_tests;
+#[cfg(test)]
 mod gjk_tests;
+#[cfg(test)]
+mod granular_tests;
 #[cfg(test)]
 mod gravity_tests;
 #[cfg(test)]
@@ -106,5 +123,7 @@ mod mesh_collider_tests;
 mod oscillator_tests;
 #[cfg(test)]
 mod rigid_tests;
+#[cfg(test)]
+mod softbody_tests;
 #[cfg(test)]
 mod world_tests;

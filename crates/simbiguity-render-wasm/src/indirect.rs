@@ -15,7 +15,8 @@ use std::vec::Vec;
 
 use simbiguity_math::{float, Vec3};
 use simbiguity_render::{
-    encode_frame, CommandBuffer, FrameBuf, GiScene, LightSource, Mesh, OrbitCamera, Probes,
+    encode_frame, CommandBuffer, FrameBuf, GiScene, LightSource, Look, LookFlags, Mesh,
+    OrbitCamera, Probes,
 };
 
 use crate::indirect_scene::{
@@ -171,20 +172,25 @@ impl IndirectView {
     }
 
     /// Turns effects on and off ([`FLAG_PROBES`], [`FLAG_AO`],
-    /// [`FLAG_REFLECTIONS`]). Without probes, surfaces get the even
-    /// ambient light; the probes keep their state, parked, for when they
-    /// come back.
+    /// [`FLAG_REFLECTIONS`]) as teaching opt-outs from [`Look::realistic`].
+    /// Without probes, surfaces get the even ambient light; the probes keep
+    /// their state, parked, for when they come back.
     pub fn set_flags(&mut self, flags: u32) {
         self.flags = flags & FLAG_ALL;
         let s = &mut self.foyer.scene;
-        let want = self.flags & FLAG_PROBES != 0;
-        if want && s.probes.is_none() {
+        let want_probes = self.flags & FLAG_PROBES != 0;
+        let want_ao = self.flags & FLAG_AO != 0;
+        let want_refl = self.flags & FLAG_REFLECTIONS != 0;
+        if want_probes && s.probes.is_none() {
             s.probes = self.parked.take();
-        } else if !want && s.probes.is_some() {
+        } else if !want_probes && s.probes.is_some() {
             self.parked = s.probes.take();
         }
-        s.screen_gi.ao = self.flags & FLAG_AO != 0;
-        s.screen_gi.reflections = self.flags & FLAG_REFLECTIONS != 0;
+        let look_flags = LookFlags::ALL
+            .with_probes(want_probes)
+            .with_ao(want_ao)
+            .with_reflections(want_refl);
+        Look::teaching(look_flags).apply_to_scene(s);
     }
 
     /// One fixed step: the filaments heat or cool toward the switch, the
@@ -608,7 +614,9 @@ mod tests {
             v.step();
         }
         let ms = start.elapsed().as_secs_f64() * 1000.0 / steps as f64;
-        assert!(ms < 250.0, "{ms:.1} ms a step");
+        if cfg!(not(coverage)) {
+            assert!(ms < 250.0, "{ms:.1} ms a step");
+        }
     }
 
     /// Turning the probes off parks them: the scene draws without probes

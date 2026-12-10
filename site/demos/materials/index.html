@@ -22,15 +22,33 @@
     .lede { margin-top: 0; color: var(--muted); max-width: 52rem; }
     .stage { display: grid; grid-template-columns: minmax(0, 1fr) 17rem; gap: 1.5rem; align-items: start; margin-top: 1.25rem; }
     @media (max-width: 52rem) { .stage { grid-template-columns: 1fr; } }
+    .viewport { position: relative; border-radius: 0.75rem; overflow: hidden; background: #050506; }
     canvas { width: 100%; aspect-ratio: 16 / 10; display: block; border-radius: 0.75rem; background: #050506; cursor: grab; touch-action: none; }
+    .viewport.frozen canvas { cursor: default; }
+    #photo-view { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; background: transparent; image-rendering: auto; }
+    .split-line { position: absolute; top: 0; bottom: 0; width: 2px; background: rgba(255, 255, 255, 0.85); box-shadow: 0 0 6px rgba(0, 0, 0, 0.65); pointer-events: none; transform: translateX(-1px); }
+    .view-tag { position: absolute; top: 0.6rem; padding: 0.15rem 0.5rem; border-radius: 0.35rem; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.01em; background: rgba(12, 12, 16, 0.72); color: #f8f9fa; pointer-events: none; backdrop-filter: blur(4px); }
+    .view-tag-left { left: 0.6rem; }
+    .view-tag-right { right: 0.6rem; }
+    .photo-controls { margin-top: 0.65rem; display: flex; flex-direction: column; gap: 0.35rem; }
+    .photo-controls[hidden], .glass-controls[hidden], .metal-controls[hidden] { display: none; }
+    .glass-controls, .metal-controls { margin-top: 0.65rem; display: flex; flex-direction: column; gap: 0.45rem; }
+    .glass-controls input[type="range"], .metal-controls input[type="range"] { width: 100%; margin: 0; }
+    .metal-controls select { width: 100%; font: inherit; font-size: 0.88rem; padding: 0.28rem 0.4rem; border-radius: 0.45rem; border: 1px solid var(--line); background: Canvas; color: inherit; }
+    .row + .row { margin-top: 0.4rem; }
+    .split-label { display: flex; justify-content: space-between; font-size: 0.85rem; color: var(--muted); }
+    .photo-controls input[type="range"] { width: 100%; margin: 0; }
+    .photo-status { margin: 0.1rem 0 0; font-size: 0.85rem; font-variant-numeric: tabular-nums; font-weight: 600; }
+    .photo-note { margin: 0; font-size: 0.8rem; color: var(--muted); }
     .hint { font-size: 0.85rem; color: var(--muted); margin: 0.4rem 0 0; }
-    .panel { background: var(--panel); border-radius: 0.75rem; padding: 1rem 1.25rem; }
-    .readouts { display: grid; grid-template-columns: auto 1fr; gap: 0.15rem 1rem; margin: 0; font-variant-numeric: tabular-nums; }
+    .panel { background: var(--panel); border-radius: 0.75rem; padding: 0.85rem 1.1rem; }
+    .readouts { display: grid; grid-template-columns: auto 1fr; gap: 0.1rem 1rem; margin: 0; font-variant-numeric: tabular-nums; font-size: 0.92rem; }
     .readouts dt { color: var(--muted); }
     .readouts dd { margin: 0; text-align: right; font-weight: 600; }
-    .controls h2 { font-size: 0.95rem; margin: 1rem 0 0.25rem; }
-    .row { display: flex; gap: 0.5rem; }
-    .controls button { flex: 1; font: inherit; padding: 0.4rem; border-radius: 0.5rem; border: 1px solid var(--line); background: Canvas; color: inherit; cursor: pointer; }
+    .controls h2 { font-size: 0.9rem; margin: 0.65rem 0 0.2rem; }
+    .row { display: flex; gap: 0.45rem; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.35rem; }
+    .controls button { flex: 1; font: inherit; font-size: 0.88rem; padding: 0.32rem 0.4rem; border-radius: 0.45rem; border: 1px solid var(--line); background: Canvas; color: inherit; cursor: pointer; }
     .controls button[aria-pressed="true"] { background: CanvasText; color: Canvas; }
     #ninth { width: 100%; margin-top: 0.5rem; }
     .verdict { margin: 0.5rem 0 0; font-size: 0.9rem; }
@@ -56,8 +74,14 @@
 
   <div class="stage">
     <div>
-      <canvas id="view" aria-label="A wooden ball and a brass ball on a plaster floor, lit by a bulb above them."></canvas>
-      <p class="hint">Drag to orbit, scroll to zoom.</p>
+      <div class="viewport" id="viewport">
+        <canvas id="view" aria-label="A wooden ball and a brass ball on a plaster floor, lit by a bulb above them."></canvas>
+        <canvas id="photo-view" aria-label="Reference path-traced photo of the current scene." hidden></canvas>
+        <div id="split-line" class="split-line" hidden></div>
+        <span id="label-live" class="view-tag view-tag-left" hidden>Live (WebGL2)</span>
+        <span id="label-photo" class="view-tag view-tag-right" hidden>Photo (path traced)</span>
+      </div>
+      <p class="hint" id="view-hint">Drag to orbit, scroll to zoom.</p>
     </div>
     <div class="panel">
       <dl class="readouts">
@@ -78,6 +102,107 @@
         <div class="row">
           <button type="button" data-lights="1" aria-pressed="false">One bulb</button>
           <button type="button" data-lights="8" aria-pressed="false">Eight</button>
+        </div>
+        <h2>Reference photo</h2>
+        <div class="row">
+          <button type="button" id="photo-toggle" aria-pressed="false">Photo</button>
+        </div>
+        <div class="photo-controls" id="photo-controls" hidden>
+          <label class="split-label" for="photo-split">
+            <span>Live / Photo split</span>
+            <span id="photo-split-value">50%</span>
+          </label>
+          <input type="range" id="photo-split" min="0" max="100" value="50">
+          <p class="photo-status" id="photo-progress">0.0 spp</p>
+          <p class="photo-note">Camera frozen while path tracing.</p>
+        </div>
+        <h2>Scene</h2>
+        <div class="row">
+          <button type="button" data-scene="materials" aria-pressed="true">Spheres</button>
+          <button type="button" data-scene="mis" aria-pressed="false">Glossy</button>
+          <button type="button" data-scene="sky" aria-pressed="false">Sky</button>
+        </div>
+        <h2>Glass &amp; water</h2>
+        <div class="row">
+          <button type="button" data-scene="glass" aria-pressed="false">Glass</button>
+          <button type="button" data-scene="bottle" aria-pressed="false">Bottle</button>
+          <button type="button" data-scene="frosted" aria-pressed="false">Frosted</button>
+        </div>
+        <div class="row">
+          <button type="button" data-scene="prism" aria-pressed="false">Prism</button>
+          <button type="button" data-scene="underwater" aria-pressed="false">Underwater</button>
+        </div>
+        <div class="glass-controls" id="glass-controls" hidden>
+          <div>
+            <label class="split-label" for="glass-ior">
+              <span>Refractive index (IOR)</span>
+              <span id="glass-ior-value">1.33</span>
+            </label>
+            <input type="range" id="glass-ior" min="1.00" max="2.42" step="0.01" value="1.33">
+          </div>
+          <div>
+            <label class="split-label" for="glass-rough">
+              <span>Roughness (frost)</span>
+              <span id="glass-rough-value">0.02</span>
+            </label>
+            <input type="range" id="glass-rough" min="0.00" max="0.80" step="0.01" value="0.02">
+          </div>
+          <div>
+            <label class="split-label" for="glass-tint">
+              <span>Absorption tint</span>
+              <span id="glass-tint-value">15%</span>
+            </label>
+            <input type="range" id="glass-tint" min="0.00" max="1.00" step="0.01" value="0.15">
+          </div>
+        </div>
+        <h2>Layered surfaces</h2>
+        <div class="grid-2">
+          <button type="button" data-scene="clearcoat" aria-pressed="false">Varnish oak</button>
+          <button type="button" data-scene="sheen" aria-pressed="false">Velvet &amp; satin</button>
+          <button type="button" data-scene="aniso" aria-pressed="false">Brushed steel</button>
+          <button type="button" data-scene="multiscatter" aria-pressed="false">Rough gold</button>
+        </div>
+        <h2>Metals &amp; thin films</h2>
+        <div class="grid-2">
+          <button type="button" data-scene="metals" aria-pressed="false">True metals</button>
+          <button type="button" data-scene="temper" aria-pressed="false">Steel temper</button>
+          <button type="button" data-scene="thinfilm" aria-pressed="false">Soap &amp; oil film</button>
+          <button type="button" data-scene="tarnish" aria-pressed="false">Old vs new brass</button>
+        </div>
+        <h2>Subsurface scattering</h2>
+        <div class="grid-2">
+          <button type="button" data-scene="marble" aria-pressed="false">Marble bust</button>
+          <button type="button" data-scene="candle" aria-pressed="false">Lit candle</button>
+          <button type="button" data-scene="backlit" aria-pressed="false">Back-lit skin</button>
+          <button type="button" data-scene="milk" aria-pressed="false">Milk vs water</button>
+        </div>
+        <h2>Area lights &amp; sky IBL</h2>
+        <div class="grid-2">
+          <button type="button" data-scene="skybrass" aria-pressed="false">Outdoor sky brass</button>
+          <button type="button" data-scene="arealights" aria-pressed="false">Area &amp; IES lamps</button>
+        </div>
+        <div class="metal-controls" id="metal-controls" hidden>
+          <div>
+            <label class="split-label" for="metal-picker">
+              <span>Metal substrate</span>
+            </label>
+            <select id="metal-picker">
+              <option value="iron">Steel / Iron (Fe)</option>
+              <option value="gold">Gold (Au)</option>
+              <option value="copper">Copper (Cu)</option>
+              <option value="silver">Silver (Ag)</option>
+              <option value="aluminium">Aluminium (Al)</option>
+              <option value="brass">Brass (Cu₇₀Zn₃₀)</option>
+              <option value="chromium">Chromium (Cr)</option>
+            </select>
+          </div>
+          <div>
+            <label class="split-label" for="film-thickness">
+              <span>Film thickness / temper</span>
+              <span id="film-thickness-value">48 nm · Blue</span>
+            </label>
+            <input type="range" id="film-thickness" min="0" max="400" step="1" value="48">
+          </div>
         </div>
         <button type="button" id="ninth">Try a ninth light</button>
         <p class="verdict" id="ninth-verdict" hidden></p>
@@ -101,6 +226,32 @@
       masking, Schlick Fresnel) is written in Rust and tested there. In the tests, a white surface never reflects
       more light than it receives, and swapping the light and the eye gives the same answer. The GPU shader is a
       line-for-line port of that code.
+    </p>
+    <h2>Glass, refraction and absorption</h2>
+    <p>
+      See-through dielectrics bend light by <strong>Snell's law</strong>, reflect more at grazing angles via
+      exact <strong>Fresnel</strong> equations (reaching 100&nbsp;% beyond the critical angle as total internal
+      reflection), blur through rough microfacets (frosted glass), and deepen in colour with path length by
+      <strong>Beer–Lambert</strong> absorption. Live mode uses screen-space refraction with back-face thickness;
+      Photo mode traces the full dielectric BSDF with caustics and Cauchy dispersion.
+    </p>
+    <h2>True metals &amp; thin-film interference</h2>
+    <p>
+      Coloured metals such as gold, copper and brass get their hue from measured complex refractive indices
+      (<em>n</em>&nbsp;+&nbsp;<em>ik</em>) across the visible spectrum (Johnson &amp; Christy; Rakić), evaluated by the
+      exact Born &amp; Wolf conductor Fresnel equations and integrated under D65 daylight. Adding a dielectric
+      oxide or soap layer introduces <strong>Airy thin-film interference</strong>: as an iron-oxide film on steel
+      grows from 0 to 400&nbsp;nm, constructive and destructive interference shifts reflections from bare steel
+      through straw, bronze, purple and blue.
+    </p>
+    <h2>Subsurface scattering</h2>
+    <p>
+      Marble, candle wax, human skin, milk, jade and soap scatter light below the surface before it re-emerges.
+      Each material stores measured diffusion mean free paths and single-scattering albedos per RGB channel
+      (Jensen et&nbsp;al. 2001; Donner &amp; Jensen), converted with Christensen &amp; Burley's (2015) normalised
+      diffusion profile. Live mode runs a separable screen-space Burley blur of the diffuse lighting plus
+      thickness-attenuated back-lit transmission (skipped at zero cost when no SSS material is visible); Photo
+      mode traces an unbiased volumetric random walk with Henyey–Greenstein phase sampling.
     </p>
     <h2>Why only eight?</h2>
     <p>

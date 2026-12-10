@@ -24,7 +24,9 @@
     .readouts { display: flex; flex-direction: column; gap: 0.35rem; font-variant-numeric: tabular-nums; }
     .readouts b { font-weight: 600; }
     .readouts .why { font-size: 0.8rem; color: var(--muted); margin: -0.2rem 0 0.3rem; }
-    .controls { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.8rem; }
+    .controls { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.8rem; align-items: center; }
+    .controls label { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.9rem; color: var(--muted); }
+    .controls select { font: inherit; padding: 0.25rem 0.55rem; border-radius: 999px; border: 1px solid color-mix(in srgb, CanvasText 30%, Canvas); background: Canvas; color: #1b1f27; }
     .caption { font-size: 0.85rem; color: var(--muted); margin: 0.4rem 0 0; }
     [data-only][hidden] { display: none; }
     @media (max-width: 760px) { .stage { grid-template-columns: 1fr; } }
@@ -59,13 +61,28 @@
           <button id="restart">Restart</button>
           <button id="swirl" data-only="tank" hidden>Swirl it</button>
           <button id="drop" data-only="ripple" hidden>Drop a pebble</button>
+          <button id="debug-band" data-only="fill drain ripple" hidden>Show narrow band</button>
+          <label>Resolution
+            <select id="resolution">
+              <option value="standard">Standard</option>
+              <option value="fine">Fine (2×)</option>
+              <option value="64" data-only="candle draught kettle">64³</option>
+            </select>
+          </label>
+          <label>Solver
+            <select id="solver">
+              <option value="multigrid">Multigrid (MGPCG)</option>
+              <option value="mic0">MIC(0)</option>
+            </select>
+          </label>
         </div>
       </div>
       <div class="readouts">
         <span>Simulated time: <b id="r-time">–</b></span>
         <span>Fastest flow: <b id="r-fastest">–</b></span>
-        <span data-only="candle draught kettle tank">Pressure-solve iterations: <b id="r-iterations">–</b></span>
+        <span>Pressure-solve iterations: <b id="r-iterations">–</b></span>
         <span class="why" data-only="candle draught kettle tank">Conjugate gradient, started from last step's pressure.</span>
+        <span>Solve step time: <b id="r-stepMs">–</b></span>
         <span data-only="candle draught kettle tank">Largest divergence: <b id="r-divergence">–</b></span>
         <span class="why" data-only="candle draught kettle tank">How much any cell is gaining or losing air. Incompressible flow keeps this near zero.</span>
         <span data-only="fill drain" hidden>Water: <b id="r-litres">–</b></span>

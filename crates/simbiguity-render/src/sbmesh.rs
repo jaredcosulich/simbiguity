@@ -11,15 +11,25 @@ use alloc::vec::Vec;
 
 use simbiguity_geometry::sbmesh as format;
 pub use simbiguity_geometry::sbmesh::{
-    SbmeshError, FLAG_SURFACE, FLAG_U16, HEADER_BYTES, MAGIC, MATERIAL_FLOATS, VERSION,
+    SbmeshError, FLAG_SURFACE, FLAG_TRANSMISSION, FLAG_U16, HEADER_BYTES, MAGIC, MATERIAL_FLOATS,
+    TRANSMISSION_FLOATS, VERSION,
 };
 
 use crate::mesh::Mesh;
+use crate::photometry::{profile_for_gltf_tag, IesProfile};
 use crate::pick::Aabb;
 use crate::scene::Material;
 
+/// Resolves an IES luminaire tag carried by an imported glTF light (e.g.
+/// `"drum-shade"`, `"downlight"`, `"desk-lamp"`, `"bare-bulb"`, or inline
+/// `IESNA` LM-63 data) into an [`IesProfile`].
+pub fn ies_profile_from_gltf_tag(tag: &str) -> Option<IesProfile> {
+    profile_for_gltf_tag(tag)
+}
+
 /// The physically based material factors of one part: the subset of a
-/// glTF `pbrMetallicRoughness` material that survives without textures.
+/// glTF `pbrMetallicRoughness` material (plus `KHR_materials_transmission`,
+/// `KHR_materials_ior` and `KHR_materials_volume`) that survives without textures.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct PartMaterial {
     /// Linear RGB base colour, `0..=1` (glTF `baseColorFactor`).
@@ -32,6 +42,14 @@ pub struct PartMaterial {
     pub metallic: f32,
     /// Self-illumination strength (the brightest `emissiveFactor` channel).
     pub emissive: f32,
+    /// Optical transmission factor, `0..=1` (`KHR_materials_transmission`).
+    pub transmission: f32,
+    /// Index of refraction (`KHR_materials_ior`, default `1.5`).
+    pub ior: f32,
+    /// Linear RGB volumetric attenuation colour (`KHR_materials_volume`).
+    pub attenuation_color: [f32; 3],
+    /// Reference distance in metres (`KHR_materials_volume`, default `∞`).
+    pub attenuation_distance: f32,
 }
 
 impl Default for PartMaterial {
@@ -44,6 +62,10 @@ impl Default for PartMaterial {
             roughness: 1.0,
             metallic: 1.0,
             emissive: 0.0,
+            transmission: 0.0,
+            ior: 1.5,
+            attenuation_color: [1.0, 1.0, 1.0],
+            attenuation_distance: f32::INFINITY,
         }
     }
 }
@@ -54,6 +76,9 @@ impl PartMaterial {
         Material::pbr(self.color, self.roughness, self.metallic)
             .with_alpha(self.alpha)
             .with_emissive(self.emissive)
+            .with_transmission(self.transmission)
+            .with_ior(self.ior)
+            .with_attenuation(self.attenuation_color, self.attenuation_distance)
     }
 
     /// The same factors as the file format stores them.
@@ -64,6 +89,10 @@ impl PartMaterial {
             roughness: self.roughness,
             metallic: self.metallic,
             emissive: self.emissive,
+            transmission: self.transmission,
+            ior: self.ior,
+            attenuation_color: self.attenuation_color,
+            attenuation_distance: self.attenuation_distance,
         }
     }
 }
@@ -76,6 +105,10 @@ impl From<format::PbrFactors> for PartMaterial {
             roughness: f.roughness,
             metallic: f.metallic,
             emissive: f.emissive,
+            transmission: f.transmission,
+            ior: f.ior,
+            attenuation_color: f.attenuation_color,
+            attenuation_distance: f.attenuation_distance,
         }
     }
 }
@@ -197,6 +230,7 @@ mod tests {
                         roughness: 0.3,
                         metallic: 1.0,
                         emissive: 0.0,
+                        ..PartMaterial::default()
                     },
                 },
                 Part {
@@ -438,5 +472,45 @@ mod tests {
         assert_eq!(shared.parts[1].mesh.triangle_count(), 1);
         assert_eq!(shared.merged().area_per_material().len(), 2);
         assert_eq!(Model::from_format(&shared), model);
+    }
+
+    /// Transmissive glass parts round-trip their transmission factor, IOR, and
+    /// volume attenuation through `.sbmesh` encoding and convert into a
+    /// transmissive renderer `Material`.
+    #[test]
+    fn transmissive_part_round_trips_and_builds_material() {
+        let glass = PartMaterial {
+            color: [0.95, 0.98, 0.95],
+            alpha: 1.0,
+            roughness: 0.05,
+            metallic: 0.0,
+            emissive: 0.0,
+            transmission: 0.95,
+            ior: 1.52,
+            attenuation_color: [0.2, 0.75, 0.2],
+            attenuation_distance: 0.08,
+        };
+        let model = Model {
+            parts: vec![Part {
+                mesh: triangle(),
+                material: glass,
+            }],
+        };
+        let bytes = model.encode();
+        let decoded = Model::decode(&bytes).expect("decode transmissive sbmesh");
+        assert_eq!(decoded, model);
+        let mat = decoded.parts[0].material.to_material();
+        assert!(mat.is_transmissive());
+        assert!((mat.ior - 1.52).abs() < 1e-6);
+        assert!((mat.attenuation_distance - 0.08).abs() < 1e-6);
+    }
+
+    /// `ies_profile_from_gltf_tag` resolves named luminaire tags from imported
+    /// glTF lights and returns `None` for unrecognised tags.
+    #[test]
+    fn ies_profile_from_gltf_tag_resolves_fixture_tags() {
+        assert!(ies_profile_from_gltf_tag("drum-shade").is_some());
+        assert!(ies_profile_from_gltf_tag("downlight").is_some());
+        assert!(ies_profile_from_gltf_tag("unknown-fixture").is_none());
     }
 }

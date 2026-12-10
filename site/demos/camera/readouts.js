@@ -21,9 +21,11 @@ export function verdict(v) {
 
 /** The text for every readout, keyed by element id suffix. */
 export function readoutText(r, state) {
+  const focus = state.focus ?? 3.1;
   return {
     dials: `f/${state.aperture} · 1/${state.shutter} s · ISO ${state.iso}`,
     ev: `EV ${r.ev100.toFixed(1)}`,
+    focus: `${focus.toFixed(2)} m${state.autofocus ? " (AF)" : ""}`,
     bulb: `${fmt(r.bulbNits)} cd/m² → ${fmt(r.bulbValue, 2)} (${verdict(r.bulbValue)})`,
     window: `${fmt(r.windowNits, 2)} cd/m² → ${fmt(r.windowValue, 2)} (${verdict(r.windowValue)})`,
     wall: `${fmt(r.wallValue, 3)} (${verdict(r.wallValue)})`,
@@ -32,5 +34,8 @@ export function readoutText(r, state) {
 
 /** Writes each `readoutText` entry into the element `r-<key>` of `doc`. */
 export function writeReadouts(doc, text) {
-  for (const [key, value] of Object.entries(text)) doc.getElementById(`r-${key}`).textContent = value;
+  for (const [key, value] of Object.entries(text)) {
+    const el = doc.getElementById(`r-${key}`);
+    if (el) el.textContent = value;
+  }
 }

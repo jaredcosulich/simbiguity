@@ -1,0 +1,95 @@
+{
+  "timestamp": "2026-12-09T20:49:22Z",
+  "title": "Enable multigrid default for LiquidParams::water by updating the shallow-wave speed benchmark",
+  "feature": "Enable multigrid default for LiquidParams::water by updating the shallow-wave speed benchmark",
+  "type": "feature",
+  "userRequest": "## Root cause\n`LiquidParams::water` retains `Preconditioner::Mic0` and `narrow_band_cells: 0` instead of adopting `Preconditioner::Multigrid` because `flip::tests::shallow_wave_speed_in_ten_centimetres` relies on the looser MIC(0) pressure residual to stay under its 5% upper speed cap (1.0395 m/s); solving more accurately with multigrid yields 1.0471 m/s on the 10-cell-deep discretisation.\n\n## Evidence\n- `fnd-6b9556e25d56`\n- `crates/simbiguity-fluids/src/flip/types.rs:102` sets `preconditioner: Preconditioner::Mic0` and `crates/simbiguity-fluids/src/flip/types.rs:103` sets `narrow_band_cells: 0` (documented at lines 68-71 as kept for compatibility with existing shallow-water benchmarks).\n- `crates/simbiguity-fluids/src/flip.rs:690` (`shallow_wave_speed_in_ten_centimetres`) asserts `(speed - expected).abs() <= 0.05 * expected` at line 722.\n\n## Smallest fix\nInvestigate the shallow-wave discretisation bias in `crates/simbiguity-fluids/src/flip.rs` (e.g., cell-depth/ghost-fluid surface placement or wave-speed test resolution), update `shallow_wave_speed_in_ten_centimetres` if the error is finite-depth/grid discretisation, and switch `LiquidParams::water` in `crates/simbiguity-fluids/src/flip/types.rs` to `Preconditioner::Multigrid`.\n\n## Cost of leaving it\nEvery caller constructing `LiquidParams::water` silently pays for the slower MIC(0) preconditioner unless it manually overrides `preconditioner`, creating a performance trap and diverging defaults between air (`FluidParams::air`) and water.",
+  "description": "Switched LiquidParams::water in crates/simbiguity-fluids/src/flip/types.rs to default to Preconditioner::Multigrid (matching FluidParams::air and Preconditioner::default()) while retaining narrow_band_cells: 0 for full-particle small boxes. Diagnosed the shallow_wave_speed_in_ten_centimetres speed excess (1.0471 m/s at tight tolerance for both Multigrid and MIC(0)) as a half-cell discretisation bias: the 5 mm (0.5 h) initial tilt dropped below 0.5 cells under PIC damping, clamping ghost-fluid theta to THETA_MIN = 0.1. Raised the seiche benchmark's initial tilt to 15 mm (1.5 cells) in crates/simbiguity-fluids/src/flip.rs while keeping the 100x20 grid, 1800 steps, and 5% speed bound unchanged (Multigrid measures 0.9615 m/s, MIC(0) measures 0.9639 m/s vs sqrt(gh) = 0.990 m/s). Added liquid_params_water_defaults_to_multigrid (proven fault-pinning via prove-red), removed redundant Multigrid overrides in narrow-band tests, and passed all 432 owed tests across simbiguity-fluids, simbiguity-fluids-wasm, simbiguity, and xtask. Scope verdict: this cycle owns no project deliverables; none deferred.",
+  "modifiedFiles": [
+    {
+      "path": ".agents/hooks.json",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit-speed/speed-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit/finalize-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-chat/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-plan/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-prototype/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/inherited-static-checks.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/enable-multigrid-default-for-liquidparams-water-by-updating-the-shallow-wave-speed-benchmark.md\t.codeyam/plans/completed/enable-multigrid-default-for-liquidparams-water-by-updating-the-shallow-wave-speed-benchmark.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/finalize-debt.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-fluids/src/flip.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-fluids/src/flip/types.rs",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/red-proofs/enable-multigrid-default-for-liquidparams-water-by-updating-the-shallow-wave-speed-benchmark.json",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 25,
+    "dependencyGraph": 17
+  },
+  "testResults": {
+    "total": 1418,
+    "passed": 1410,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 1,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 1417,
+        "passed": 1410
+      }
+    ]
+  }
+}

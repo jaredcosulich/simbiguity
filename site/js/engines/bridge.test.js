@@ -4,7 +4,17 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { Bridge, BridgeError, BridgeVersionError, bridgeFromExports, checkBridge } from "./bridge.js";
+import {
+  Bridge,
+  BridgeError,
+  BridgeVersionError,
+  bridgeFromExports,
+  checkBridge,
+  instantiate,
+  preferSimd,
+  supportsSimd,
+  wasmUrlFor,
+} from "./bridge.js";
 import * as physics from "./physics.js";
 
 /** A fake physics bridge that reports `version` and has every export. */
@@ -92,4 +102,97 @@ test("World.step passes the fixed dt to physics_advance", () => {
   const world = World.create("box_drop");
   world.step(1 / 60);
   assert.deepEqual(calls, [[5, 1 / 60]]);
+});
+
+// supportsSimd probes WebAssembly.validate with a tiny v128.const module and
+// returns a boolean (true on modern Node/browsers with baseline simd128).
+test("supportsSimd reports WebAssembly SIMD support", () => {
+  assert.equal(typeof supportsSimd(), "boolean");
+  assert.equal(supportsSimd(), true);
+});
+
+// wasmUrlFor rewrites plain .wasm strings and URLs to .simd.wasm when SIMD is
+// enabled, preserves query/hash suffixes, and leaves .simd.wasm, non-.wasm and
+// scalar-forced inputs untouched.
+test("wasmUrlFor rewrites wasm URLs for SIMD and preserves non-matching paths", () => {
+  assert.equal(wasmUrlFor("pkg/simbiguity_fluids_wasm.wasm", true), "pkg/simbiguity_fluids_wasm.simd.wasm");
+  assert.equal(wasmUrlFor("pkg/simbiguity_fluids_wasm.wasm?v=2#top", true), "pkg/simbiguity_fluids_wasm.simd.wasm?v=2#top");
+  assert.equal(wasmUrlFor("pkg/simbiguity_fluids_wasm.simd.wasm", true), "pkg/simbiguity_fluids_wasm.simd.wasm");
+  assert.equal(wasmUrlFor("pkg/simbiguity_fluids_wasm.wasm", false), "pkg/simbiguity_fluids_wasm.wasm");
+  assert.equal(wasmUrlFor("pkg/not_a_wasm.bin", true), "pkg/not_a_wasm.bin");
+
+  const u = new URL("https://example.test/pkg/simbiguity_physics_wasm.wasm?x=1");
+  const simdUrl = wasmUrlFor(u, true);
+  assert.ok(simdUrl instanceof URL);
+  assert.equal(simdUrl.href, "https://example.test/pkg/simbiguity_physics_wasm.simd.wasm?x=1");
+  assert.equal(wasmUrlFor(simdUrl, true), simdUrl);
+  assert.equal(wasmUrlFor(u, false), u);
+});
+
+// preferSimd respects a ?simd=0 browser query override to force the scalar
+// build, and ?simd=1 / default to use SIMD when supported.
+test("preferSimd respects simd query parameter override", () => {
+  const prevDescriptor = Object.getOwnPropertyDescriptor(globalThis, "location");
+  try {
+    Object.defineProperty(globalThis, "location", {
+      value: { search: "?simd=0" },
+      configurable: true,
+    });
+    assert.equal(preferSimd(), false);
+
+    Object.defineProperty(globalThis, "location", {
+      value: { search: "?simd=1" },
+      configurable: true,
+    });
+    assert.equal(preferSimd(), supportsSimd());
+  } finally {
+    if (prevDescriptor) {
+      Object.defineProperty(globalThis, "location", prevDescriptor);
+    } else {
+      delete globalThis.location;
+    }
+  }
+});
+
+// instantiate tries the sibling .simd.wasm first for URL loads, falls back
+// cleanly to the scalar .wasm on 404, and skips the SIMD probe when options.simd
+// is explicitly false.
+test("instantiate prefers simd wasm and falls back to scalar on 404", async () => {
+  const emptyWasm = Uint8Array.of(0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00);
+  const originalFetch = globalThis.fetch;
+  try {
+    // 1. SIMD build present -> fetches only .simd.wasm.
+    const seenOk = [];
+    globalThis.fetch = async (url) => {
+      seenOk.push(String(url));
+      return new Response(emptyWasm, { status: 200, headers: { "content-type": "application/wasm" } });
+    };
+    const instSimd = await instantiate("pkg/test_bridge.wasm");
+    assert.ok(instSimd instanceof WebAssembly.Instance);
+    assert.deepEqual(seenOk, ["pkg/test_bridge.simd.wasm"]);
+
+    // 2. SIMD build 404 -> falls back to scalar .wasm.
+    const seenFallback = [];
+    globalThis.fetch = async (url) => {
+      const s = String(url);
+      seenFallback.push(s);
+      if (s.endsWith(".simd.wasm")) return new Response("not found", { status: 404 });
+      return new Response(emptyWasm, { status: 200, headers: { "content-type": "application/wasm" } });
+    };
+    const instFallback = await instantiate("pkg/test_bridge.wasm");
+    assert.ok(instFallback instanceof WebAssembly.Instance);
+    assert.deepEqual(seenFallback, ["pkg/test_bridge.simd.wasm", "pkg/test_bridge.wasm"]);
+
+    // 3. Explicit { simd: false } -> fetches only scalar .wasm.
+    const seenScalar = [];
+    globalThis.fetch = async (url) => {
+      seenScalar.push(String(url));
+      return new Response(emptyWasm, { status: 200, headers: { "content-type": "application/wasm" } });
+    };
+    const instScalar = await instantiate("pkg/test_bridge.wasm", { simd: false });
+    assert.ok(instScalar instanceof WebAssembly.Instance);
+    assert.deepEqual(seenScalar, ["pkg/test_bridge.wasm"]);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });

@@ -65,7 +65,8 @@
       "importedBy": [
         "site/js/engines/bridge.js::bridgeFromExports",
         "site/js/engines/bridge.js::loadBridge",
-        "site/js/engines/bridge.test.js::__file_root__"
+        "site/js/engines/bridge.test.js::__file_root__",
+        "site/js/terrain-bridge.js::TerrainWorld"
       ],
       "imports": [
         "site/js/engines/bridge.js::BridgeError"
@@ -101,10 +102,15 @@
         "site/js/engines/circuits-view.js::circuitsViewFromExports",
         "site/js/engines/circuits.js::circuitsFromExports",
         "site/js/engines/colour.js::colourFromExports",
+        "site/js/engines/flocks.js::flocksFromExports",
         "site/js/engines/fluids.js::fluidsFromExports",
         "site/js/engines/house.js::houseFromExports",
+        "site/js/engines/moisture.js::moistureFromExports",
         "site/js/engines/physics.js::physicsFromExports",
+        "site/js/engines/plants.js::plantsFromExports",
         "site/js/engines/render.js::renderFromExports",
+        "site/js/engines/snow.js::snowFromExports",
+        "site/js/engines/terrain.js::terrainFromExports",
         "site/js/engines/thermal.js::thermalFromExports",
         "site/js/engines/walk.js::walkFromExports",
         "site/js/engines/waves.js::wavesFromExports"
@@ -132,11 +138,29 @@
       "filePath": "site/js/engines/bridge.js",
       "importedBy": [
         "site/examples/box-drop/load-physics.js::loadPhysicsForPage",
+        "site/js/engines/bridge.js::instantiateResponse",
         "site/js/engines/bridge.js::loadBridge",
-        "site/js/engines/engines.test.js::__file_root__"
+        "site/js/engines/bridge.test.js::__file_root__",
+        "site/js/engines/engines.test.js::__file_root__",
+        "site/js/simbiguity-render.js::loadCircuit3D",
+        "site/js/simbiguity.js::loadCircuits"
       ],
-      "imports": [],
+      "imports": [
+        "site/js/engines/bridge.js::instantiateResponse",
+        "site/js/engines/bridge.js::preferSimd",
+        "site/js/engines/bridge.js::wasmUrlFor"
+      ],
       "name": "instantiate"
+    },
+    "site/js/engines/bridge.js::instantiateResponse": {
+      "filePath": "site/js/engines/bridge.js",
+      "importedBy": [
+        "site/js/engines/bridge.js::instantiate"
+      ],
+      "imports": [
+        "site/js/engines/bridge.js::instantiate"
+      ],
+      "name": "instantiateResponse"
     },
     "site/js/engines/bridge.js::loadBridge": {
       "filePath": "site/js/engines/bridge.js",
@@ -147,10 +171,15 @@
         "site/js/engines/circuits.js::loadCircuits",
         "site/js/engines/colour.js::loadColour",
         "site/js/engines/engines.test.js::__file_root__",
+        "site/js/engines/flocks.js::loadFlocks",
         "site/js/engines/fluids.js::loadFluids",
         "site/js/engines/house.js::loadHouse",
+        "site/js/engines/moisture.js::loadMoisture",
         "site/js/engines/physics.js::loadPhysics",
+        "site/js/engines/plants.js::loadPlants",
         "site/js/engines/render.js::loadRender",
+        "site/js/engines/snow.js::loadSnow",
+        "site/js/engines/terrain.js::loadTerrain",
         "site/js/engines/thermal.js::loadThermal",
         "site/js/engines/walk.js::loadWalk",
         "site/js/engines/waves.js::loadWaves"
@@ -162,6 +191,38 @@
       ],
       "name": "loadBridge"
     },
+    "site/js/engines/bridge.js::preferSimd": {
+      "filePath": "site/js/engines/bridge.js",
+      "importedBy": [
+        "site/js/engines/bridge.js::instantiate",
+        "site/js/engines/bridge.js::wasmUrlFor",
+        "site/js/engines/bridge.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/engines/bridge.js::supportsSimd"
+      ],
+      "name": "preferSimd"
+    },
+    "site/js/engines/bridge.js::supportsSimd": {
+      "filePath": "site/js/engines/bridge.js",
+      "importedBy": [
+        "site/js/engines/bridge.js::preferSimd",
+        "site/js/engines/bridge.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "supportsSimd"
+    },
+    "site/js/engines/bridge.js::wasmUrlFor": {
+      "filePath": "site/js/engines/bridge.js",
+      "importedBy": [
+        "site/js/engines/bridge.js::instantiate",
+        "site/js/engines/bridge.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/engines/bridge.js::preferSimd"
+      ],
+      "name": "wasmUrlFor"
+    },
     "site/js/engines/bridge.test.js::__file_root__": {
       "filePath": "site/js/engines/bridge.test.js",
       "importedBy": [],
@@ -171,6 +232,10 @@
         "site/js/engines/bridge.js::BridgeVersionError",
         "site/js/engines/bridge.js::bridgeFromExports",
         "site/js/engines/bridge.js::checkBridge",
+        "site/js/engines/bridge.js::instantiate",
+        "site/js/engines/bridge.js::preferSimd",
+        "site/js/engines/bridge.js::supportsSimd",
+        "site/js/engines/bridge.js::wasmUrlFor",
         "site/js/engines/physics.js::__file_root__"
       ],
       "name": "__file_root__"
@@ -425,10 +490,14 @@
         "site/js/engines/circuits-view.js::__file_root__",
         "site/js/engines/circuits.js::__file_root__",
         "site/js/engines/colour.js::__file_root__",
+        "site/js/engines/flocks.js::__file_root__",
         "site/js/engines/fluids.js::__file_root__",
         "site/js/engines/house.js::__file_root__",
         "site/js/engines/physics.js::__file_root__",
+        "site/js/engines/plants.js::__file_root__",
         "site/js/engines/render.js::__file_root__",
+        "site/js/engines/snow.js::__file_root__",
+        "site/js/engines/terrain.js::__file_root__",
         "site/js/engines/thermal.js::__file_root__",
         "site/js/engines/walk.js::__file_root__",
         "site/js/engines/waves.js::__file_root__",
@@ -436,6 +505,68 @@
         "site/js/simbiguity.js::circuitClass"
       ],
       "name": "__file_root__"
+    },
+    "site/js/engines/flocks.js::EXPORTS": {
+      "filePath": "site/js/engines/flocks.js",
+      "importedBy": [
+        "site/js/engines/flocks.js::SPEC"
+      ],
+      "imports": [],
+      "name": "EXPORTS"
+    },
+    "site/js/engines/flocks.js::SPEC": {
+      "filePath": "site/js/engines/flocks.js",
+      "importedBy": [
+        "site/js/engines/flocks.js::flocksFromExports",
+        "site/js/engines/flocks.js::loadFlocks"
+      ],
+      "imports": [
+        "site/js/engines/flocks.js::EXPORTS"
+      ],
+      "name": "SPEC"
+    },
+    "site/js/engines/flocks.js::__file_root__": {
+      "filePath": "site/js/engines/flocks.js",
+      "importedBy": [
+        "site/js/engines/engines.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
+    "site/js/engines/flocks.js::flocksApi": {
+      "filePath": "site/js/engines/flocks.js",
+      "importedBy": [
+        "site/js/engines/flocks.js::flocksFromExports",
+        "site/js/engines/flocks.js::loadFlocks"
+      ],
+      "imports": [
+        "site/js/flocks-bridge.js::FlockScene",
+        "site/js/flocks-bridge.js::SCENES"
+      ],
+      "name": "flocksApi"
+    },
+    "site/js/engines/flocks.js::flocksFromExports": {
+      "filePath": "site/js/engines/flocks.js",
+      "importedBy": [],
+      "imports": [
+        "site/js/engines/bridge.js::bridgeFromExports",
+        "site/js/engines/flocks.js::SPEC",
+        "site/js/engines/flocks.js::flocksApi"
+      ],
+      "name": "flocksFromExports"
+    },
+    "site/js/engines/flocks.js::loadFlocks": {
+      "filePath": "site/js/engines/flocks.js",
+      "importedBy": [
+        "site/demos/flocks/demo.js::main",
+        "site/js/flocks-bridge.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/engines/bridge.js::loadBridge",
+        "site/js/engines/flocks.js::SPEC",
+        "site/js/engines/flocks.js::flocksApi"
+      ],
+      "name": "loadFlocks"
     },
     "site/js/engines/fluids.js::EXPORTS": {
       "filePath": "site/js/engines/fluids.js",
@@ -557,6 +688,72 @@
       ],
       "name": "loadHouse"
     },
+    "site/js/engines/moisture.js::EXPORTS": {
+      "filePath": "site/js/engines/moisture.js",
+      "importedBy": [
+        "site/js/engines/moisture.js::SPEC",
+        "site/js/moisture-bridge.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "EXPORTS"
+    },
+    "site/js/engines/moisture.js::SPEC": {
+      "filePath": "site/js/engines/moisture.js",
+      "importedBy": [
+        "site/js/engines/moisture.js::loadMoisture",
+        "site/js/engines/moisture.js::moistureFromExports"
+      ],
+      "imports": [
+        "site/js/engines/moisture.js::EXPORTS"
+      ],
+      "name": "SPEC"
+    },
+    "site/js/engines/moisture.js::__file_root__": {
+      "filePath": "site/js/engines/moisture.js",
+      "importedBy": [
+        "site/js/moisture-bridge.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
+    "site/js/engines/moisture.js::loadMoisture": {
+      "filePath": "site/js/engines/moisture.js",
+      "importedBy": [
+        "site/demos/moisture/demo.js::main",
+        "site/js/moisture-bridge.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/engines/bridge.js::loadBridge",
+        "site/js/engines/moisture.js::SPEC",
+        "site/js/engines/moisture.js::moistureApi"
+      ],
+      "name": "loadMoisture"
+    },
+    "site/js/engines/moisture.js::moistureApi": {
+      "filePath": "site/js/engines/moisture.js",
+      "importedBy": [
+        "site/js/engines/moisture.js::loadMoisture",
+        "site/js/engines/moisture.js::moistureFromExports"
+      ],
+      "imports": [
+        "site/js/moisture-bridge.js::LIQUIDS",
+        "site/js/moisture-bridge.js::MoistureScene",
+        "site/js/moisture-bridge.js::SCENES"
+      ],
+      "name": "moistureApi"
+    },
+    "site/js/engines/moisture.js::moistureFromExports": {
+      "filePath": "site/js/engines/moisture.js",
+      "importedBy": [
+        "site/js/moisture-bridge.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/engines/bridge.js::bridgeFromExports",
+        "site/js/engines/moisture.js::SPEC",
+        "site/js/engines/moisture.js::moistureApi"
+      ],
+      "name": "moistureFromExports"
+    },
     "site/js/engines/physics.js::EXPORTS": {
       "filePath": "site/js/engines/physics.js",
       "importedBy": [
@@ -625,6 +822,70 @@
       ],
       "name": "physicsFromExports"
     },
+    "site/js/engines/plants.js::EXPORTS": {
+      "filePath": "site/js/engines/plants.js",
+      "importedBy": [
+        "site/js/engines/plants.js::SPEC"
+      ],
+      "imports": [],
+      "name": "EXPORTS"
+    },
+    "site/js/engines/plants.js::SPEC": {
+      "filePath": "site/js/engines/plants.js",
+      "importedBy": [
+        "site/js/engines/plants.js::loadPlants",
+        "site/js/engines/plants.js::plantsFromExports"
+      ],
+      "imports": [
+        "site/js/engines/plants.js::EXPORTS"
+      ],
+      "name": "SPEC"
+    },
+    "site/js/engines/plants.js::__file_root__": {
+      "filePath": "site/js/engines/plants.js",
+      "importedBy": [
+        "site/js/engines/engines.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
+    "site/js/engines/plants.js::loadPlants": {
+      "filePath": "site/js/engines/plants.js",
+      "importedBy": [
+        "site/demos/garden/demo.js::main",
+        "site/js/plants-bridge.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/engines/bridge.js::loadBridge",
+        "site/js/engines/plants.js::SPEC",
+        "site/js/engines/plants.js::plantsApi"
+      ],
+      "name": "loadPlants"
+    },
+    "site/js/engines/plants.js::plantsApi": {
+      "filePath": "site/js/engines/plants.js",
+      "importedBy": [
+        "site/js/engines/plants.js::loadPlants",
+        "site/js/engines/plants.js::plantsFromExports"
+      ],
+      "imports": [
+        "site/js/plants-bridge.js::COMPETITION",
+        "site/js/plants-bridge.js::GardenScene",
+        "site/js/plants-bridge.js::SCENES",
+        "site/js/plants-bridge.js::SPECIES"
+      ],
+      "name": "plantsApi"
+    },
+    "site/js/engines/plants.js::plantsFromExports": {
+      "filePath": "site/js/engines/plants.js",
+      "importedBy": [],
+      "imports": [
+        "site/js/engines/bridge.js::bridgeFromExports",
+        "site/js/engines/plants.js::SPEC",
+        "site/js/engines/plants.js::plantsApi"
+      ],
+      "name": "plantsFromExports"
+    },
     "site/js/engines/render.js::EXPORTS": {
       "filePath": "site/js/engines/render.js",
       "importedBy": [
@@ -673,8 +934,10 @@
       "imports": [
         "site/js/air-bridge.js::airClass",
         "site/js/camera-bridge.js::cameraClass",
+        "site/js/flagship-bridge.js::flagshipClass",
         "site/js/gallery-bridge.js::galleryClass",
         "site/js/indirect-bridge.js::indirectClass",
+        "site/js/landscape-bridge.js::landscapeClass",
         "site/js/model-bridge.js::modelClass",
         "site/js/shadows-bridge.js::shadowsClass",
         "site/js/simbiguity-render.js::viewClasses",
@@ -692,6 +955,136 @@
         "site/js/engines/render.js::renderApi"
       ],
       "name": "renderFromExports"
+    },
+    "site/js/engines/snow.js::EXPORTS": {
+      "filePath": "site/js/engines/snow.js",
+      "importedBy": [
+        "site/js/engines/snow.js::SPEC"
+      ],
+      "imports": [],
+      "name": "EXPORTS"
+    },
+    "site/js/engines/snow.js::SPEC": {
+      "filePath": "site/js/engines/snow.js",
+      "importedBy": [
+        "site/js/engines/snow.js::loadSnow",
+        "site/js/engines/snow.js::snowFromExports"
+      ],
+      "imports": [
+        "site/js/engines/snow.js::EXPORTS"
+      ],
+      "name": "SPEC"
+    },
+    "site/js/engines/snow.js::__file_root__": {
+      "filePath": "site/js/engines/snow.js",
+      "importedBy": [
+        "site/js/engines/engines.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
+    "site/js/engines/snow.js::loadSnow": {
+      "filePath": "site/js/engines/snow.js",
+      "importedBy": [
+        "site/demos/winter/demo.js::main",
+        "site/js/snow-bridge.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/engines/bridge.js::loadBridge",
+        "site/js/engines/snow.js::SPEC",
+        "site/js/engines/snow.js::snowApi"
+      ],
+      "name": "loadSnow"
+    },
+    "site/js/engines/snow.js::snowApi": {
+      "filePath": "site/js/engines/snow.js",
+      "importedBy": [
+        "site/js/engines/snow.js::loadSnow",
+        "site/js/engines/snow.js::snowFromExports"
+      ],
+      "imports": [
+        "site/js/snow-bridge.js::SCENES",
+        "site/js/snow-bridge.js::SnowScene"
+      ],
+      "name": "snowApi"
+    },
+    "site/js/engines/snow.js::snowFromExports": {
+      "filePath": "site/js/engines/snow.js",
+      "importedBy": [
+        "site/js/snow-bridge.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/engines/bridge.js::bridgeFromExports",
+        "site/js/engines/snow.js::SPEC",
+        "site/js/engines/snow.js::snowApi"
+      ],
+      "name": "snowFromExports"
+    },
+    "site/js/engines/terrain.js::EXPORTS": {
+      "filePath": "site/js/engines/terrain.js",
+      "importedBy": [
+        "site/js/engines/terrain.js::SPEC",
+        "site/js/terrain-bridge.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "EXPORTS"
+    },
+    "site/js/engines/terrain.js::SPEC": {
+      "filePath": "site/js/engines/terrain.js",
+      "importedBy": [
+        "site/js/engines/terrain.js::loadTerrain",
+        "site/js/engines/terrain.js::terrainFromExports"
+      ],
+      "imports": [
+        "site/js/engines/terrain.js::EXPORTS"
+      ],
+      "name": "SPEC"
+    },
+    "site/js/engines/terrain.js::__file_root__": {
+      "filePath": "site/js/engines/terrain.js",
+      "importedBy": [
+        "site/js/engines/engines.test.js::__file_root__",
+        "site/js/terrain-bridge.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
+    "site/js/engines/terrain.js::loadTerrain": {
+      "filePath": "site/js/engines/terrain.js",
+      "importedBy": [
+        "site/demos/landscape/demo.js::main",
+        "site/js/terrain-bridge.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/engines/bridge.js::loadBridge",
+        "site/js/engines/terrain.js::SPEC",
+        "site/js/engines/terrain.js::terrainApi"
+      ],
+      "name": "loadTerrain"
+    },
+    "site/js/engines/terrain.js::terrainApi": {
+      "filePath": "site/js/engines/terrain.js",
+      "importedBy": [
+        "site/js/engines/terrain.js::loadTerrain",
+        "site/js/engines/terrain.js::terrainFromExports"
+      ],
+      "imports": [
+        "site/js/terrain-bridge.js::TERRAIN_PRESETS",
+        "site/js/terrain-bridge.js::TerrainWorld"
+      ],
+      "name": "terrainApi"
+    },
+    "site/js/engines/terrain.js::terrainFromExports": {
+      "filePath": "site/js/engines/terrain.js",
+      "importedBy": [
+        "site/js/terrain-bridge.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/engines/bridge.js::bridgeFromExports",
+        "site/js/engines/terrain.js::SPEC",
+        "site/js/engines/terrain.js::terrainApi"
+      ],
+      "name": "terrainFromExports"
     },
     "site/js/engines/thermal.js::EXPORTS": {
       "filePath": "site/js/engines/thermal.js",
@@ -842,7 +1235,9 @@
     },
     "site/js/engines/waves.js::loadWaves": {
       "filePath": "site/js/engines/waves.js",
-      "importedBy": [],
+      "importedBy": [
+        "site/demos/sea/demo.js::main"
+      ],
       "imports": [
         "site/js/engines/bridge.js::loadBridge",
         "site/js/engines/waves.js::SPEC",
@@ -893,13 +1288,21 @@
         "site/js/engines/circuits.js",
         "site/js/engines/colour.js",
         "site/js/engines/engines.test.js",
+        "site/js/engines/flocks.js",
         "site/js/engines/fluids.js",
         "site/js/engines/house.js",
+        "site/js/engines/moisture.js",
         "site/js/engines/physics.js",
+        "site/js/engines/plants.js",
         "site/js/engines/render.js",
+        "site/js/engines/snow.js",
+        "site/js/engines/terrain.js",
         "site/js/engines/thermal.js",
         "site/js/engines/walk.js",
-        "site/js/engines/waves.js"
+        "site/js/engines/waves.js",
+        "site/js/simbiguity-render.js",
+        "site/js/simbiguity.js",
+        "site/js/terrain-bridge.js"
       ],
       "imports": []
     },
@@ -912,7 +1315,6 @@
     },
     "site/js/engines/chemistry.js": {
       "importedBy": [
-        "site/js/engines/engines.test.js",
         "site/js/engines/engines.test.js"
       ],
       "imports": [
@@ -940,7 +1342,6 @@
     },
     "site/js/engines/colour.js": {
       "importedBy": [
-        "site/js/engines/engines.test.js",
         "site/js/engines/engines.test.js"
       ],
       "imports": [
@@ -964,8 +1365,23 @@
         "site/js/engines/fluids.js",
         "site/js/engines/chemistry.js",
         "site/js/engines/colour.js",
+        "site/js/engines/flocks.js",
+        "site/js/engines/terrain.js",
+        "site/js/engines/plants.js",
+        "site/js/engines/snow.js",
         "site/js/simbiguity.js",
         "site/js/simbiguity-render.js"
+      ]
+    },
+    "site/js/engines/flocks.js": {
+      "importedBy": [
+        "site/demos/flocks/demo.js",
+        "site/js/engines/engines.test.js",
+        "site/js/flocks-bridge.test.js"
+      ],
+      "imports": [
+        "site/js/flocks-bridge.js",
+        "site/js/engines/bridge.js"
       ]
     },
     "site/js/engines/fluids.js": {
@@ -987,6 +1403,16 @@
         "site/js/engines/bridge.js"
       ]
     },
+    "site/js/engines/moisture.js": {
+      "importedBy": [
+        "site/demos/moisture/demo.js",
+        "site/js/moisture-bridge.test.js"
+      ],
+      "imports": [
+        "site/js/moisture-bridge.js",
+        "site/js/engines/bridge.js"
+      ]
+    },
     "site/js/engines/physics.js": {
       "importedBy": [
         "site/examples/box-drop/load-physics.js",
@@ -994,6 +1420,17 @@
         "site/js/engines/engines.test.js"
       ],
       "imports": [
+        "site/js/engines/bridge.js"
+      ]
+    },
+    "site/js/engines/plants.js": {
+      "importedBy": [
+        "site/demos/garden/demo.js",
+        "site/js/engines/engines.test.js",
+        "site/js/plants-bridge.test.js"
+      ],
+      "imports": [
+        "site/js/plants-bridge.js",
         "site/js/engines/bridge.js"
       ]
     },
@@ -1005,13 +1442,37 @@
       "imports": [
         "site/js/air-bridge.js",
         "site/js/camera-bridge.js",
+        "site/js/flagship-bridge.js",
         "site/js/gallery-bridge.js",
         "site/js/indirect-bridge.js",
+        "site/js/landscape-bridge.js",
         "site/js/model-bridge.js",
         "site/js/shadows-bridge.js",
         "site/js/simbiguity-render.js",
         "site/js/sun-bridge.js",
         "site/js/weather-bridge.js",
+        "site/js/engines/bridge.js"
+      ]
+    },
+    "site/js/engines/snow.js": {
+      "importedBy": [
+        "site/demos/winter/demo.js",
+        "site/js/engines/engines.test.js",
+        "site/js/snow-bridge.test.js"
+      ],
+      "imports": [
+        "site/js/snow-bridge.js",
+        "site/js/engines/bridge.js"
+      ]
+    },
+    "site/js/engines/terrain.js": {
+      "importedBy": [
+        "site/demos/landscape/demo.js",
+        "site/js/engines/engines.test.js",
+        "site/js/terrain-bridge.test.js"
+      ],
+      "imports": [
+        "site/js/terrain-bridge.js",
         "site/js/engines/bridge.js"
       ]
     },
@@ -1035,6 +1496,7 @@
     },
     "site/js/engines/waves.js": {
       "importedBy": [
+        "site/demos/sea/demo.js",
         "site/js/engines/engines.test.js"
       ],
       "imports": [

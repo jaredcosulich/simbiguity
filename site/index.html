@@ -18,6 +18,21 @@
     .tags { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-top: auto; }
     .tag { font-size: 0.75rem; background: color-mix(in srgb, CanvasText 10%, Canvas); padding: 0.2rem 0.4rem; border-radius: 0.25rem; color: inherit; text-decoration: none; position: relative; z-index: 2; }
     .tag:hover { background: color-mix(in srgb, CanvasText 20%, Canvas); }
+    .realism-section { margin-top: 2.5rem; }
+    .realism-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; margin-bottom: 1rem; }
+    .realism-table th, .realism-table td { text-align: left; padding: 0.4rem 0.5rem; border-bottom: 1px solid color-mix(in srgb, CanvasText 18%, Canvas); }
+    .realism-table td.num, .realism-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .realism-badge { display: inline-block; font-size: 0.72rem; font-weight: 600; padding: 0.1rem 0.45rem; border-radius: 999px; color: #fff; background: #2f9e44; }
+    .realism-badge.fail { background: #e03131; }
+    .pill { display: inline-block; font-size: 0.72rem; font-weight: 600; padding: 0.08rem 0.5rem; border-radius: 999px; color: #fff; white-space: nowrap; }
+    .pill.passing { background: #2f9e44; }
+    .pill.failing { background: #e03131; }
+    .realism-comparisons { display: grid; gap: 0.6rem; }
+    .realism-detail { border: 1px solid color-mix(in srgb, CanvasText 18%, Canvas); border-radius: 0.5rem; padding: 0.45rem 0.7rem; }
+    .realism-compare { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; margin-top: 0.6rem; }
+    .realism-compare figure { margin: 0; }
+    .realism-compare img { width: 100%; aspect-ratio: 16/10; object-fit: cover; border-radius: 0.35rem; border: 1px solid color-mix(in srgb, CanvasText 20%, Canvas); display: block; }
+    .realism-compare figcaption { font-size: 0.75rem; opacity: 0.75; text-align: center; margin-top: 0.2rem; }
   </style>
 </head>
 <body>
@@ -27,11 +42,37 @@
     Every capability with a live demo, and every test that proves it, from the latest build.</p>
   <h2>Demos</h2>
   <div id="gallery" class="gallery"></div>
+  <section id="realism" class="realism-section" hidden>
+    <h2>Realism</h2>
+    <p class="tagline">Live renderer scored against the native path-traced reference (FLIP) and plausibility checks — <a href="status/#realism">full status report →</a></p>
+    <div id="realism-body"></div>
+  </section>
 
   <script type="module">
+    import {
+      loadRealism,
+      renderRealismComparisons,
+      renderRealismTable,
+    } from './status/realism-section.js';
+
+    function renderRealismSection(entries) {
+      if (!entries.length) return;
+      const section = document.getElementById('realism');
+      const body = document.getElementById('realism-body');
+      section.hidden = false;
+      const children = [renderRealismTable(entries, { demoBase: 'demos/' })];
+      const comparisons = renderRealismComparisons(entries, { imageBase: 'status/' });
+      if (comparisons) children.push(comparisons);
+      body.replaceChildren(...children);
+    }
+
     async function init() {
-      const response = await fetch('demos/manifest.json');
+      const [response, realism] = await Promise.all([
+        fetch('demos/manifest.json'),
+        loadRealism('status/report.json'),
+      ]);
       const manifests = await response.json();
+      const realismBySlug = new Map(realism.map(r => [r.slug, r]));
       
       const gallery = document.getElementById('gallery');
       const included = ["hello-circuit", "circuit-3d", "physics", "waves"];
@@ -44,17 +85,24 @@
         card.href = `demos/${m.slug}/`;
         
         const tags = m.capabilities.map(cap => `<object><a class="tag" href="status/#capability=${encodeURIComponent(cap)}">${cap}</a></object>`).join('');
+        const score = realismBySlug.get(m.slug);
+        const realismLine = score
+          ? `<p><span class="realism-badge${score.passed ? '' : ' fail'}">FLIP ${score.flip.toFixed(3)}</span></p>`
+          : '';
         
         card.innerHTML = `
           <img src="demos/${m.thumbnail}" alt="${m.title} thumbnail">
           <div class="card-content">
             <h3>${m.title}</h3>
             <p>${m.description}</p>
+            ${realismLine}
             <div class="tags">${tags}</div>
           </div>
         `;
         gallery.appendChild(card);
       }
+
+      renderRealismSection(realism);
     }
     init().catch(console.error);
   </script>

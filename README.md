@@ -27,6 +27,7 @@ lockstep on one clock.
 | `simbiguity-render` | Renderer-agnostic scene and draw-command data |
 | `simbiguity-plot3d` | 3D surfaces, scatter and time-series charts |
 | `simbiguity-texture` | Seeded, tileable procedural textures and normal maps |
+| `simbiguity-props` | Procedural architectural mouldings, furniture, fixtures, clutter and room shells at real dimensions |
 
 How the crates fit together, which may depend on which, and how to add a new
 engine: see [ARCHITECTURE.md](ARCHITECTURE.md). Those rules are checked by
@@ -71,6 +72,12 @@ and the versioning promise is in [CHANGELOG.md](CHANGELOG.md).
 Interactive demos live in [`site/`](site/) and are published to GitHub Pages. They
 double as the reference for how your own project can embed the engines.
 
+- [Flagship period room](site/demos/flagship-room/) — one furnished period room built
+  entirely from [`crates/simbiguity-props`](crates/simbiguity-props) with real architectural
+  dimensions (2.04 × 0.82 m panelled oak door, 0.75 m writing table, 0.45 m turned-leg
+  chair), swept mouldings, lathed fixtures and clutter, a live XPBD cloth curtain, four
+  lighting presets (noon, golden hour, lamplight, moonlight) and a 3-seed chair showcase,
+  lit with `Look::realistic()` and walkable in first person.
 - [Hello, circuit](site/demos/hello-circuit/) — a battery, a switch and a bulb, solved
   live by `simbiguity-circuits` through the hand-written bridge in
   [`crates/simbiguity-circuits-wasm`](crates/simbiguity-circuits-wasm) and the
@@ -111,18 +118,22 @@ double as the reference for how your own project can embed the engines.
   [`crates/simbiguity-fluids-wasm`](crates/simbiguity-fluids-wasm)); the smoke is
   ray-marched from a 3D density texture by
   [`site/js/shaders/volume.frag`](site/js/shaders/volume.frag).
-- [A camera in a dark room](site/demos/camera/) — one bulb and a sunlit window, seen
-  through a camera's aperture, shutter and ISO. The scene is drawn in high dynamic range,
-  then a filmic tone curve
-  ([`crates/simbiguity-render/src/tonemap.rs`](crates/simbiguity-render/src/tonemap.rs))
-  and an energy-preserving bloom
-  ([`crates/simbiguity-render/src/bloom.rs`](crates/simbiguity-render/src/bloom.rs)) map
-  it to the screen. Expose for the room and the window blows out; expose for the window
-  and the room goes black. Needs a browser that can render into floating-point images.
+- [A camera in a dark room](site/demos/camera/) — one bulb, a sunlit window, depth props
+  and a spinning fan, seen through a physical camera's aperture, shutter, ISO and focus
+  distance ([`crates/simbiguity-render/src/physical_camera.rs`](crates/simbiguity-render/src/physical_camera.rs)).
+  The scene is drawn in high dynamic range, then thin-lens depth of field, shutter-scaled
+  per-pixel motion blur, energy-preserving bloom
+  ([`crates/simbiguity-render/src/bloom.rs`](crates/simbiguity-render/src/bloom.rs)),
+  natural cos⁴ + aperture vignetting, a filmic tone curve, a 32³ 3D colour-grading LUT and
+  deterministic ISO-scaled film grain
+  ([`crates/simbiguity-render/src/tonemap.rs`](crates/simbiguity-render/src/tonemap.rs)) map
+  it to the screen. Expose for the room and the window blows out, or hold exposure constant
+  while trading bokeh, fan blur and grain. Needs a browser that can render into floating-point images.
 - [Walk through a house](site/demos/house/) — ten rooms joined by doorways, walked with a
-  first-person camera. Each frame draws only the rooms (and lamps) you could see through
-  open doorways, and swaps far objects for simpler shapes; a map view shows the decision
-  from above (bridge: [`crates/simbiguity-house-wasm`](crates/simbiguity-house-wasm)).
+  first-person camera with optional continuous crosshair autofocus and shallow depth of field.
+  Each frame draws only the rooms (and lamps) you could see through open doorways, and swaps
+  far objects for simpler shapes; a map view shows the decision from above (bridge:
+  [`crates/simbiguity-house-wasm`](crates/simbiguity-house-wasm)).
 - [Soft shadows](site/demos/shadows/) — a chair under a bare bulb, sunlight through a
   window frame and a bulb inside a lattice. Each light draws the scene from where it
   stands into a shadow map (a cube of six for a bulb), and the shadow's soft edge widens
@@ -181,6 +192,40 @@ double as the reference for how your own project can embed the engines.
   colliders, and the controller sweeps the capsule through them by collide and slide
   ([`crates/simbiguity-physics/src/character.rs`](crates/simbiguity-physics/src/character.rs);
   bridge: [`crates/simbiguity-walk-wasm`](crates/simbiguity-walk-wasm)).
+- [Outdoor worlds to the horizon](site/demos/landscape/) — a 4 km procedural mountain
+  landscape rendered with seven concentric geometry clipmap rings whose vertex count never
+  grows with world size ([`crates/simbiguity-render/src/clipmap.rs`](crates/simbiguity-render/src/clipmap.rs)),
+  10,000 instanced boulders with per-instance 3D transforms, frustum culling, screen-size
+  LOD and octahedral billboard impostors, and Rayleigh plus aerosol aerial perspective
+  ([`crates/simbiguity-render/src/media.rs`](crates/simbiguity-render/src/media.rs)). Walk
+  the hills in first person or fly high to inspect the crack-free rings. Needs a browser
+  that can render into floating-point images.
+- [Flocks and schools: emergence of collective motion](site/demos/flocks/) — five thousand
+  starlings wheeling at dusk under `simbiguity-weather` wind while a steerable falcon drives
+  flash-expansion waves, a school of sardines parting around a predator and reef boulders,
+  the Vicsek (1995) order-to-chaos phase transition paired with a live `simbiguity-plot`
+  order-parameter chart, and a lone starling baseline (`simbiguity-flocks` via
+  [`crates/simbiguity-flocks-wasm`](crates/simbiguity-flocks-wasm)).
+- [Botanical garden: trees that grow toward the light](site/demos/garden/) — oak, birch,
+  maple, pine, apple and hedge shrubs grown from a seedling by space colonisation and
+  shadow-voxel light competition, thickened by Leonardo's pipe model (`r² = Σrᵢ²`), clothed
+  with golden-angle phyllotaxis leaves (137.508°), and coloured through the seasons from
+  PROSPECT chlorophyll, carotenoid and anthocyanin spectra with back-lit PBR diffuse
+  translucency and a live 380–780 nm `simbiguity-plot` reflectance curve (`simbiguity-plants`
+  via [`crates/simbiguity-plants-wasm`](crates/simbiguity-plants-wasm)).
+- [Winter garden: snow & freezing ponds](site/demos/winter/) — a cottage, steep shed, fence
+  and garden pond through winter weather. [`crates/simbiguity-snow`](crates/simbiguity-snow)
+  accumulates snow by upward exposure `max(0, n·up)` below `+1 °C`, sheds slopes steeper
+  than `50°`, compacts snowpack while conserving SWE (Hedstrom–Pomeroy & Anderson), melts
+  south-facing roofs first by surface energy balance (`L_f = 334 kJ/kg`), and freezes the
+  pond by Stefan's law (bridge: [`crates/simbiguity-snow-wasm`](crates/simbiguity-snow-wasm)).
+- [Sand, gravel and soil](site/demos/granular/) — dry sand pouring through an hourglass at
+  a steady Beverloo rate regardless of fill height, cones piling at their static angle of
+  repose, damp sandcastles held steeply by moisture-scaled capillary bridges, volume-conserving
+  beach footprints on a 64×64 deformable height field, and a steel ball cratering a sand bed
+  ([`crates/simbiguity-physics/src/granular.rs`](crates/simbiguity-physics/src/granular.rs),
+  [`ground_field.rs`](crates/simbiguity-physics/src/ground_field.rs);
+  bridge: [`crates/simbiguity-physics-wasm`](crates/simbiguity-physics-wasm)).
 
 To run them locally you need the `wasm32-unknown-unknown` target
 (`rustup target add wasm32-unknown-unknown`) and Python 3 for a static server:
@@ -232,7 +277,7 @@ codeyam-editor start
 ```
 <!-- codeyam:run-and-edit:end -->
 
-<!-- codeyam:scenario-gallery:start d=a063399a82f8 -->
+<!-- codeyam:scenario-gallery:start d=1ea11a0dc79b -->
 ## Scenario gallery
 
 States captured as runnable scenarios with codeyam-editor:
@@ -273,15 +318,15 @@ Ball pit settled.
 
 What happens when a page's physics.js and its .wasm come from different releases: the version check refuses to start, the canvas and readouts are hidden, and the message names both versions and says to download both files from the same release.
 
+### Breakage - Drop Bench Glass Porcelain and Brass
+
+<img src=".codeyam/scenarios/screenshots/breakage-drop-bench-glass-porcelain-and-brass--desktop.png" alt="Breakage - Drop Bench Glass Porcelain and Brass" width="280">
+
+Side-by-side 1.20 m drop onto granite stone: the glass tumbler and porcelain cup shatter into Voronoi shards while the ductile brass cup bounces intact with 1 piece.
+
 ### Browser API Docs - Conventions
 
 <img src=".codeyam/scenarios/screenshots/browser-api-docs-conventions--desktop.png" alt="Browser API Docs - Conventions" width="280">
 
 The published browser API guide, rendered from browser-api.md: the export naming pattern, version checks, status codes and memory conventions, and a table of every engine's exports.
-
-### Camera - Day Exposed for the Room
-
-<img src=".codeyam/scenarios/screenshots/camera-day-exposed-for-the-room--desktop.png" alt="Camera - Day Exposed for the Room" width="280">
-
-Sunlight through the window with the camera still set for the room: the window and the sunlit patch blow out to white, as any honest camera would.
 <!-- codeyam:scenario-gallery:end -->

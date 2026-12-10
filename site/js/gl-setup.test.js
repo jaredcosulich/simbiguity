@@ -4,7 +4,10 @@ import assert from "node:assert/strict";
 import {
   TARGET_COLOR, TARGET_GI_SCENE, TARGET_SCENE, TARGET_SHADOW, TARGET_SHADOW_CUBE, UNIFORMS,
 } from "./command-decode.js";
-import { colorImages, createTarget, deleteTarget, linkProgram, uploadProbeTexture } from "./gl-setup.js";
+import {
+  checkShader, colorImages, createTarget, deleteTarget, finishProgram, getOrStartShader,
+  linkProgram, startProgram, startShader, uploadProbeTexture,
+} from "./gl-setup.js";
 
 /**
  * A fake WebGL2 context; `compiles` and `links` decide whether the driver
@@ -57,6 +60,51 @@ describe("linkProgram", () => {
   it("throws the link log", () => {
     const { gl } = fakeGl({ links: false });
     assert.throws(() => linkProgram(gl, "vs", "fs", "a+b"), /program a\+b failed to link: driver says no/);
+  });
+});
+
+describe("startShader checkShader startProgram finishProgram getOrStartShader", () => {
+  // Starting a shader compiles without querying COMPILE_STATUS, and checkShader verifies it afterwards.
+  it("starts shader compilation without blocking and verifies status in checkShader", () => {
+    const { gl, calls } = fakeGl();
+    const s = startShader(gl, gl.VERTEX_SHADER, "void main(){}");
+    assert.ok(!calls.some((c) => c[0] === "getShaderParameter"));
+    assert.equal(checkShader(gl, s, "mesh.vert"), s);
+    assert.ok(calls.some((c) => c[0] === "getShaderParameter"));
+
+    const bad = fakeGl({ compiles: false });
+    const badShader = startShader(bad.gl, bad.gl.FRAGMENT_SHADER, "broken");
+    assert.throws(() => checkShader(bad.gl, badShader, "bad.frag"), /shader bad\.frag failed to compile/);
+  });
+
+  // getOrStartShader caches compiled shader handles by stage and filename so shared stages compile once.
+  it("caches shader handles across calls in getOrStartShader", () => {
+    const { gl, calls } = fakeGl();
+    const cache = new Map();
+    const sources = { "mesh.vert": "vs", "pbr.frag": "fs" };
+    const first = getOrStartShader(gl, cache, gl.VERTEX_SHADER, "mesh.vert", sources);
+    const second = getOrStartShader(gl, cache, gl.VERTEX_SHADER, "mesh.vert", sources);
+    const frag = getOrStartShader(gl, cache, gl.FRAGMENT_SHADER, "pbr.frag", sources);
+    assert.equal(first, second);
+    assert.notEqual(first, frag);
+    assert.equal(calls.filter((c) => c[0] === "compileShader").length, 2);
+  });
+
+  // startProgram attaches and links without blocking, and finishProgram checks link status and uniform slots.
+  it("links asynchronously via startProgram and resolves uniforms in finishProgram", () => {
+    const { gl, calls } = fakeGl();
+    const vs = startShader(gl, gl.VERTEX_SHADER, "vs");
+    const fs = startShader(gl, gl.FRAGMENT_SHADER, "fs");
+    const prog = startProgram(gl, vs, fs);
+    assert.ok(!calls.some((c) => c[0] === "getProgramParameter"));
+    const finished = finishProgram(gl, prog, "vs+fs");
+    assert.equal(finished.prog, prog);
+    assert.equal(finished.loc.length, UNIFORMS.length);
+    assert.equal(finished.loc[79], "loc:u_triplanar");
+
+    const bad = fakeGl({ links: false });
+    const badProg = startProgram(bad.gl, {}, {});
+    assert.throws(() => finishProgram(bad.gl, badProg, "bad"), /program bad failed to link/);
   });
 });
 
@@ -172,6 +220,24 @@ describe("createTarget", () => {
     const { gl, calls } = fakeGl({ complete: false });
     assert.throws(() => createTarget(gl, 8, 8, TARGET_GI_SCENE), /is incomplete/);
     assert.equal(calls.filter((c) => c[0] === "deleteTexture").length, 5);
+  });
+
+  // Once a target format passes checkFramebufferStatus on a GL context,
+  // subsequent targets of the same format skip the synchronous stall while
+  // different formats are still checked once.
+  it("caches verified framebuffer formats per GL context", () => {
+    let statusChecks = 0;
+    const { gl } = fakeGl();
+    const origCheck = gl.checkFramebufferStatus;
+    gl.checkFramebufferStatus = (target) => {
+      statusChecks += 1;
+      return origCheck(target);
+    };
+    createTarget(gl, 64, 64, TARGET_COLOR);
+    createTarget(gl, 32, 32, TARGET_COLOR);
+    assert.equal(statusChecks, 1);
+    createTarget(gl, 64, 64, TARGET_SCENE);
+    assert.equal(statusChecks, 2);
   });
 });
 

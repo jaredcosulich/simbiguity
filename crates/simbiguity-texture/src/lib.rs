@@ -40,20 +40,25 @@ extern crate alloc;
 #[cfg(any(test, feature = "std"))]
 extern crate std;
 
+pub mod cloth;
 pub mod image;
+pub mod leather;
 pub mod library;
 pub mod maps;
 pub mod metal;
 pub mod noise;
 pub mod normal;
 pub mod plaster;
+pub mod stone;
 pub mod wallpaper;
+pub mod weathering;
 pub mod wood;
 
 pub use image::Image;
 pub use library::Preset;
 pub use maps::{MaterialMaps, Sample};
 pub use noise::Noise;
+pub use weathering::{Environment, WearMasks, WearState};
 
 /// Why a texture could not be made.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

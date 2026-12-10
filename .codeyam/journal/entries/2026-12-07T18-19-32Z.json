@@ -1,0 +1,893 @@
+{
+  "timestamp": "2026-12-07T18:19:32Z",
+  "title": "Friction that sticks, then slips: static and kinetic coefficients",
+  "feature": "Friction that sticks, then slips: static and kinetic coefficients",
+  "type": "feature",
+  "userRequest": "## Summary\n\nThings stick until they slip, then slide more easily, as real surfaces do. Today each body and catalog material has one friction coefficient. The catalog's values are *static* coefficients (the materials crate says so), but the contact solver uses that one value both to hold a resting object and to slow a sliding one, so everything slides as if it were gripping. A steel block given a push across steel stops in about 0.28 m instead of about 0.36 m. On a 30° steel slope it grinds to a halt instead of creeping on. This plan gives every contact a static coefficient μs (the limit while stuck) and a lower kinetic coefficient μk (the drag while sliding), with cited data. The first consumer is the House of Ambiguity's key-under-the-door puzzle: a key rides a sheet of paper drawn back under a door while the pull stays below μs·g, about 2.9 m/s² for iron on newsprint, slips above it, and then slides with less grip. Every stack of books, drawer and dragged object in a walkable room benefits too.\n\n## Key Decisions\n\n- **Two coefficients, both cited.** `Mechanics` in the materials catalog gains `friction_kinetic: Option<Cited<f64>>` beside the existing static `friction`. Values come from the sources already cited for static friction (The Engineering ToolBox and Serway & Jewett Table 5.1 list both). Where a source gives only static, kinetic is the static value × 0.75, marked as an estimate. `FrictionPair` gains `mu_kinetic` the same way.\n- **The solver remembers whether a contact is stuck.** A contact starts stuck. Its sideways impulse is capped at μs·N while the relative sliding speed at the patch stays below a small threshold (1 mm/s, stated in the docs). Once it breaks free, the cap is μk·N until the sliding speed falls back under the threshold. The stuck/sliding state lives in the contact's existing warm-start cache, so it is deterministic and replays exactly.\n- **Bodies carry both values.** `RigidBody` and `StaticBody` gain `friction_kinetic`, filled from the catalog by `made_of`. Hand-built bodies default to μk = 0.75 × μs, so existing scenes change only by sliding a little further.\n- **This is a breaking change, so it is 0.2.0.** New public fields break `RigidBody { .. }` and `StaticBody { .. }` literals, and sliding results change. The CHANGELOG lists both under **Breaking**, with what to change, per the versioning policy.\n- **Tests that pinned sliding distances are re-derived, not loosened.** Any existing test whose expected value changes is recomputed from μk with its derivation in the `///` comment.\n\n## Implementation\n\n### 1. Kinetic friction data\n\n**File**: `crates/simbiguity-materials/src/lib.rs`\n**File**: `crates/simbiguity-materials/src/catalog.rs`\n**File**: `crates/simbiguity-materials/src/modifiers.rs`\n\nAdd `friction_kinetic` to `Mechanics` and `mu_kinetic` to `FrictionPair`, with values and citations for every catalog material that has a static value (including `paper`, `cast-iron` and `steel`, which the key puzzle needs). Add a kinetic counterpart of `measured_pair` and a test that μk ≤ μs for every entry.\n\n### 2. Surfaces and bodies\n\n**File**: `crates/simbiguity-physics/src/surface.rs`\n**File**: `crates/simbiguity-physics/src/rigid.rs`\n**File**: `crates/simbiguity-physics/src/pairs.rs`\n\n`pair_friction` returns both coefficients for a pair (the same combining rule applied to each), and `surface_of` and `made_of` fill both.\n\n### 3. Stick, then slip\n\n**File**: `crates/simbiguity-physics/src/constraints.rs`\n**File**: `crates/simbiguity-physics/src/impulse.rs`\n**File**: `crates/simbiguity-physics/src/solver.rs`\n\nThe contact constraint carries μs, μk and a stuck flag. The friction clamp uses μs while stuck and μk while sliding, switching on the sliding-speed threshold. Torsional friction follows the same rule.\n\n### 4. Records\n\n**File**: `CHANGELOG.md`\n**File**: `xtask/src/capabilities.rs`\n\nA **Breaking** entry with migration notes, the regenerated `api/` listings, and a model card update naming the new tests.\n\n## Reused existing code\n\n- `pair_friction`, `surface_of` and `StaticBody` in `crates/simbiguity-physics/src/surface.rs`\n- `measured_pair` and `FrictionPair` in `crates/simbiguity-materials/src/modifiers.rs`\n- The patch friction impulse in `crates/simbiguity-physics/src/impulse.rs`, and the contact warm-start cache it already keeps\n- The inclined-plane test helper in `crates/simbiguity-physics/src/contact_tests.rs`\n- Nothing equivalent exists: no kinetic coefficient or stick/slip state anywhere in `simbiguity-physics` or `simbiguity-materials` (searched for kinetic, static, slip and stick).\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `sliding_block_stops_by_kinetic_friction` | 0.3577 m | ±2% | required | 2 m/s on flat, μk = 0.57: v²/(2μk·g) |\n| `block_rests_below_the_static_angle` | 0 m | ±1e-4 | required | 35° slope, μs = 0.74 (tan 35° = 0.700): no creep over 2 s |\n| `block_released_above_the_static_angle_accelerates_at_kinetic_rate` | 2.022 m/s² | ±3% | required | 40° slope (tan 40° = 0.839 > μs = 0.74), μk = 0.57: g(sin θ − μk cos θ) |\n| `pushed_block_keeps_sliding_on_a_gentle_slope` | 0.0624 m/s² | ±10% | required | 30° slope, started at 0.5 m/s, μk = 0.57: speeds up, not stops |\n| `key_rides_paper_below_the_static_limit` | 0 m | ±1e-3 | required | iron key on paper, μs = 0.3, paper drawn at 2.5 m/s² |\n| `key_slips_on_paper_above_the_static_limit` | > 0.01 m | — | required | same, drawn at 3.5 m/s²: the key lags the paper |\n| `kinetic_never_exceeds_static_in_the_catalog` | 0 | exact | required | count of materials and pairs with μk > μs |\n\n## Scenarios to Demonstrate\n\n- The physics demo: a block pushed across a table slides a little further than before and stops\n- A block on a ramp tilted past its static angle: still, then suddenly sliding\n- A sheet drawn from under an object: slowly it carries the object, quickly the object stays behind (the tablecloth trick)",
+  "description": "Added cited static (μs) and kinetic (μk) friction coefficients across simbiguity-materials and simbiguity-physics, with deterministic stick-slip state persisted in ContactCache (SLIP_SPEED_THRESHOLD = 1 mm/s) for both linear and torsional contact friction. Mechanics gains friction_kinetic, FrictionPair gains mu_kinetic (including cast-iron/paper), RigidBody and StaticBody gain friction_kinetic (defaulting to 0.75 × μs), and surface_of / pair_friction return both coefficients. Scope verdict: delivered all 11 deliverables of this cycle (1. Kinetic friction data, 2. Surfaces and bodies, 3. Stick, then slip, 4. Records, and all 7 pinned acceptance tests); none deferred. Disclosure: Ground in crates/simbiguity-physics/src/constraints.rs keeps its single friction multiplier scaling both static and kinetic body friction while contact constraints live in impulse.rs; Cargo.toml remains 0.1.0 with breaking notes under Unreleased in CHANGELOG.md until 0.2.0 is tagged.\n\nIndependent review: plan review (claude): 11 delivered, 0 partly, 0 missing — 15s, 109167 tokens\n  - `plan-1-d6ea-kinetic-friction-data`: delivered (crates/simbiguity-materials/src/modifiers.rs:120)\n  - `plan-2-d6ea-surfaces-and-bodies`: delivered (crates/simbiguity-physics/src/surface.rs:99)\n  - `plan-3-d6ea-stick-then-slip`: delivered (crates/simbiguity-physics/src/impulse.rs:404)\n  - `plan-4-d6ea-records`: delivered (CHANGELOG.md:46)\n  - `plan-value-d6ea-sliding-block-stops-by-kinetic`: delivered (crates/simbiguity-physics/src/contact_tests.rs:495)\n  - `plan-value-d6ea-block-rests-below-the-static`: delivered (crates/simbiguity-physics/src/contact_tests.rs:510)\n  - `plan-value-d6ea-block-released-above-the-static`: delivered (crates/simbiguity-physics/src/contact_tests.rs:532)\n  - `plan-value-d6ea-pushed-block-keeps-sliding-on-a`: delivered (crates/simbiguity-physics/src/contact_tests.rs:550)\n  - `plan-value-d6ea-key-rides-paper-below-the`: delivered (crates/simbiguity-physics/src/contact_tests.rs:631)\n  - `plan-value-d6ea-key-slips-on-paper-above-the`: delivered (crates/simbiguity-physics/src/contact_tests.rs:644)\n  - `plan-value-d6ea-kinetic-never-exceeds-static-in`: delivered (crates/simbiguity-materials/src/catalog.rs:1067)",
+  "modifiedFiles": [
+    {
+      "path": ".agents/hooks.json",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit-speed/speed-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit/finalize-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-chat/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-plan/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-prototype/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/friction-that-sticks-then-slips-static-and-kinetic-coefficients.md\t.codeyam/plans/completed/friction-that-sticks-then-slips-static-and-kinetic-coefficients.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/finalize-debt.json",
+      "status": "modified"
+    },
+    {
+      "path": ".gitignore",
+      "status": "modified"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-materials.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-physics.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-materials/capabilities.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-materials/src/catalog.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-materials/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-materials/src/modifiers.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/capabilities.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/ccd_scenes.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/ccd_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/constraints.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/contact_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/impulse.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/pairs.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/rigid.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/solver.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/surface.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-walk-wasm/src/view.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/bench.json",
+      "status": "modified"
+    }
+  ],
+  "generated": {
+    "screenshots": 207,
+    "dependencyGraph": 19
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Acoustics - In the Library Door Open",
+      "screenshotPath": "acoustics-in-the-library-door-open--desktop.png"
+    },
+    {
+      "name": "Acoustics - In the Library Door Shut",
+      "screenshotPath": "acoustics-in-the-library-door-shut--desktop.png"
+    },
+    {
+      "name": "Acoustics - In the Stone Hall",
+      "screenshotPath": "acoustics-in-the-stone-hall--desktop.png"
+    },
+    {
+      "name": "Acoustics - Library with a Wooden Floor",
+      "screenshotPath": "acoustics-library-with-a-wooden-floor--desktop.png"
+    },
+    {
+      "name": "Analogies - Heavily Damped",
+      "screenshotPath": "analogies-heavily-damped--desktop.png"
+    },
+    {
+      "name": "Analogies - Off Resonance",
+      "screenshotPath": "analogies-off-resonance--desktop.png"
+    },
+    {
+      "name": "Analogies - Resonance",
+      "screenshotPath": "analogies-resonance--desktop.png"
+    },
+    {
+      "name": "Ball pit settled",
+      "screenshotPath": "ball-pit-settled--desktop.png"
+    },
+    {
+      "name": "Box Drop - Refuses a wasm from another release",
+      "screenshotPath": "box-drop-refuses-a-wasm-from-another-release--desktop.png"
+    },
+    {
+      "name": "Box Drop - Running from release files",
+      "screenshotPath": "box-drop-running-from-release-files--desktop.png"
+    },
+    {
+      "name": "Browser API Docs - Conventions",
+      "screenshotPath": "browser-api-docs-conventions--desktop.png"
+    },
+    {
+      "name": "Camera - Day Exposed for the Room",
+      "screenshotPath": "camera-day-exposed-for-the-room--desktop.png"
+    },
+    {
+      "name": "Camera - Day Exposed for the Window",
+      "screenshotPath": "camera-day-exposed-for-the-window--desktop.png"
+    },
+    {
+      "name": "Camera - Night Room",
+      "screenshotPath": "camera-night-room--desktop.png"
+    },
+    {
+      "name": "Camera - No Float Render Targets",
+      "screenshotPath": "camera-no-float-render-targets--desktop.png"
+    },
+    {
+      "name": "Camera Obscura - By Moonlight",
+      "screenshotPath": "camera-obscura-by-moonlight--desktop.png"
+    },
+    {
+      "name": "Camera Obscura - Rayleigh's Best Hole",
+      "screenshotPath": "camera-obscura-rayleigh-s-best-hole--desktop.png"
+    },
+    {
+      "name": "Camera Obscura - Tiny Hole, Eyes Used to the Dark",
+      "screenshotPath": "camera-obscura-tiny-hole-eyes-used-to-the-dark--desktop.png"
+    },
+    {
+      "name": "Camera Obscura - Wide 20 mm Hole",
+      "screenshotPath": "camera-obscura-wide-20-mm-hole--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Bulb Blown",
+      "screenshotPath": "circuit-3d-bulb-blown--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Lit at Rated Voltage",
+      "screenshotPath": "circuit-3d-lit-at-rated-voltage--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Overdriven",
+      "screenshotPath": "circuit-3d-overdriven--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Side View",
+      "screenshotPath": "circuit-3d-side-view--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Switch Flipped by Keyboard",
+      "screenshotPath": "circuit-3d-switch-flipped-by-keyboard--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Switch Open",
+      "screenshotPath": "circuit-3d-switch-open--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Warming Up",
+      "screenshotPath": "circuit-3d-warming-up--desktop.png"
+    },
+    {
+      "name": "Circuit 3D Parallel - Working",
+      "screenshotPath": "circuit-3d-parallel-working.png"
+    },
+    {
+      "name": "Circuit Lab Demo",
+      "screenshotPath": "circuit-lab-demo--desktop.png"
+    },
+    {
+      "name": "Cloth - Springs",
+      "screenshotPath": "cloth--desktop.png"
+    },
+    {
+      "name": "Colour - Blue and Yellow Paint",
+      "screenshotPath": "colour-blue-and-yellow-paint--desktop.png"
+    },
+    {
+      "name": "Colour - Hot Bodies",
+      "screenshotPath": "colour-hot-bodies--desktop.png"
+    },
+    {
+      "name": "Colour - Pigments Aged Most of the Way",
+      "screenshotPath": "colour-pigments-aged-most-of-the-way--desktop.png"
+    },
+    {
+      "name": "Colour - Pigments by Candlelight",
+      "screenshotPath": "colour-pigments-by-candlelight--desktop.png"
+    },
+    {
+      "name": "Colour - Pigments in Daylight",
+      "screenshotPath": "colour-pigments-in-daylight--desktop.png"
+    },
+    {
+      "name": "Colour - Two Greens by Lamplight",
+      "screenshotPath": "colour-two-greens-by-lamplight--desktop.png"
+    },
+    {
+      "name": "Colour - Two Greens in Daylight",
+      "screenshotPath": "colour-two-greens-in-daylight--desktop.png"
+    },
+    {
+      "name": "Corrupted share link",
+      "screenshotPath": "corrupted-share-link--desktop.png"
+    },
+    {
+      "name": "Cradle mid-swing",
+      "screenshotPath": "cradle-mid-swing--desktop.png"
+    },
+    {
+      "name": "Curtain - Breeze",
+      "screenshotPath": "curtain-breeze--desktop.png"
+    },
+    {
+      "name": "Curtain - Still Air",
+      "screenshotPath": "curtain-still-air--desktop.png"
+    },
+    {
+      "name": "Double pendulum diverged",
+      "screenshotPath": "double-pendulum-diverged--desktop.png"
+    },
+    {
+      "name": "Engine Status - All Green",
+      "screenshotPath": "engine-status-all-green--desktop.png"
+    },
+    {
+      "name": "Engine Status - Filtered Tests",
+      "screenshotPath": "engine-status-filtered-tests--desktop.png"
+    },
+    {
+      "name": "Engine Status - Model Cards",
+      "screenshotPath": "engine-status-model-cards--desktop.png"
+    },
+    {
+      "name": "Engine Status - No Matching Tests",
+      "screenshotPath": "engine-status-no-matching-tests--desktop.png"
+    },
+    {
+      "name": "Engine Status - One Failing",
+      "screenshotPath": "engine-status-one-failing--desktop.png"
+    },
+    {
+      "name": "Engine Status - Report Missing",
+      "screenshotPath": "engine-status-report-missing--desktop.png"
+    },
+    {
+      "name": "Engine Status - Untested Capability",
+      "screenshotPath": "engine-status-untested-capability--desktop.png"
+    },
+    {
+      "name": "Euler orbit spiral",
+      "screenshotPath": "euler-orbit-spiral--desktop.png"
+    },
+    {
+      "name": "Figure eight",
+      "screenshotPath": "figure-eight--desktop.png"
+    },
+    {
+      "name": "Flag - Steady Wind",
+      "screenshotPath": "flag-steady-wind--desktop.png"
+    },
+    {
+      "name": "Fluids - Candle Smoke in Still Air",
+      "screenshotPath": "fluids-candle-smoke-in-still-air--desktop.png"
+    },
+    {
+      "name": "Fluids - Candle in a Draught",
+      "screenshotPath": "fluids-candle-in-a-draught--desktop.png"
+    },
+    {
+      "name": "Fluids - Kettle Steam",
+      "screenshotPath": "fluids-kettle-steam--desktop.png"
+    },
+    {
+      "name": "Fluids - Pebble in a Pond",
+      "screenshotPath": "fluids-pebble-in-a-pond--desktop.png"
+    },
+    {
+      "name": "Fluids - Tank Emptying Through a Hole",
+      "screenshotPath": "fluids-tank-emptying-through-a-hole--desktop.png"
+    },
+    {
+      "name": "Fluids - Tank Swirled",
+      "screenshotPath": "fluids-tank-swirled--desktop.png"
+    },
+    {
+      "name": "Fluids - Tank at Rest",
+      "screenshotPath": "fluids-tank-at-rest--desktop.png"
+    },
+    {
+      "name": "Fluids - Tap Filling a Basin",
+      "screenshotPath": "fluids-tap-filling-a-basin--desktop.png"
+    },
+    {
+      "name": "Hello Circuit - Bulb Blown",
+      "screenshotPath": "hello-circuit-bulb-blown--desktop.png"
+    },
+    {
+      "name": "Hello Circuit - Dim at Low Voltage",
+      "screenshotPath": "hello-circuit-dim-at-low-voltage--desktop.png"
+    },
+    {
+      "name": "Hello Circuit - Lit at Rated Voltage",
+      "screenshotPath": "hello-circuit-lit-at-rated-voltage--desktop.png"
+    },
+    {
+      "name": "Hello Circuit - Short Circuit",
+      "screenshotPath": "hello-circuit-short-circuit--desktop.png"
+    },
+    {
+      "name": "Hello Circuit - Switch Open",
+      "screenshotPath": "hello-circuit-switch-open--desktop.png"
+    },
+    {
+      "name": "House - Door to Room 3 Closed",
+      "screenshotPath": "house-door-to-room-3-closed--desktop.png"
+    },
+    {
+      "name": "House - Map View of the Culling",
+      "screenshotPath": "house-map-view-of-the-culling--desktop.png"
+    },
+    {
+      "name": "House - Standing in a Doorway",
+      "screenshotPath": "house-standing-in-a-doorway--desktop.png"
+    },
+    {
+      "name": "House - Walk Down the Row of Doorways",
+      "screenshotPath": "house-walk-down-the-row-of-doorways--desktop.png"
+    },
+    {
+      "name": "Indirect Light - Half a Second After Switch-Off",
+      "screenshotPath": "indirect-light-half-a-second-after-switch-off--desktop.png"
+    },
+    {
+      "name": "Indirect Light - Lit Foyer",
+      "screenshotPath": "indirect-light-lit-foyer--desktop.png"
+    },
+    {
+      "name": "Indirect Light - Probes Off",
+      "screenshotPath": "indirect-light-probes-off--desktop.png"
+    },
+    {
+      "name": "Indirect Light - Reflections on the Floor",
+      "screenshotPath": "indirect-light-reflections-on-the-floor--desktop.png"
+    },
+    {
+      "name": "Indirect Light - Switch Just Flipped Off",
+      "screenshotPath": "indirect-light-switch-just-flipped-off--desktop.png"
+    },
+    {
+      "name": "Landing - Demos",
+      "screenshotPath": "landing-demos--desktop.png"
+    },
+    {
+      "name": "Level select with progress",
+      "screenshotPath": "level-select-with-progress--desktop.png"
+    },
+    {
+      "name": "Light in the Air - Foggy Hallway",
+      "screenshotPath": "light-in-the-air-foggy-hallway--desktop.png"
+    },
+    {
+      "name": "Light in the Air - No Float Render Targets",
+      "screenshotPath": "light-in-the-air-no-float-render-targets--desktop.png"
+    },
+    {
+      "name": "Light in the Air - Smoky Study",
+      "screenshotPath": "light-in-the-air-smoky-study--desktop.png"
+    },
+    {
+      "name": "Light in the Air - Sunbeam Through Dusty Air",
+      "screenshotPath": "light-in-the-air-sunbeam-through-dusty-air--desktop.png"
+    },
+    {
+      "name": "Light in the Air - Sunbeam in Clear Air",
+      "screenshotPath": "light-in-the-air-sunbeam-in-clear-air--desktop.png"
+    },
+    {
+      "name": "Material Library - Plaster With and Without Normals",
+      "screenshotPath": "material-library-plaster-with-and-without-normals--desktop.png"
+    },
+    {
+      "name": "Material Library - The Room",
+      "screenshotPath": "material-library-the-room--desktop.png"
+    },
+    {
+      "name": "Material Library - Two Seeds of Oak",
+      "screenshotPath": "material-library-two-seeds-of-oak--desktop.png"
+    },
+    {
+      "name": "Materials - Bulb Twice as Far",
+      "screenshotPath": "materials-bulb-twice-as-far--desktop.png"
+    },
+    {
+      "name": "Materials - Eight Lights and a Refused Ninth",
+      "screenshotPath": "materials-eight-lights-and-a-refused-ninth--desktop.png"
+    },
+    {
+      "name": "Materials - One Bulb at One Metre",
+      "screenshotPath": "materials-one-bulb-at-one-metre--desktop.png"
+    },
+    {
+      "name": "Mechanisms - Door Closing",
+      "screenshotPath": "mechanisms-door-closing--desktop.png"
+    },
+    {
+      "name": "Mechanisms - Door Unlocked And Pushed",
+      "screenshotPath": "mechanisms-door-unlocked-and-pushed--desktop.png"
+    },
+    {
+      "name": "Mechanisms - Drawer Out",
+      "screenshotPath": "mechanisms-drawer-out--desktop.png"
+    },
+    {
+      "name": "Mechanisms - Lamp Swinging",
+      "screenshotPath": "mechanisms-lamp-swinging--desktop.png"
+    },
+    {
+      "name": "Mechanisms - Locked Door Pushed",
+      "screenshotPath": "mechanisms-locked-door-pushed--desktop.png"
+    },
+    {
+      "name": "Mechanisms - Room At Rest",
+      "screenshotPath": "mechanisms-room-at-rest--desktop.png"
+    },
+    {
+      "name": "Mid-build with live current flow",
+      "screenshotPath": "mid-build-with-live-current-flow--desktop.png"
+    },
+    {
+      "name": "Models from Blender - Chair",
+      "screenshotPath": "models-from-blender-chair--desktop.png"
+    },
+    {
+      "name": "Models from Blender - Damaged File",
+      "screenshotPath": "models-from-blender-damaged-file--desktop.png"
+    },
+    {
+      "name": "Models from Blender - Rigged Cube Warnings",
+      "screenshotPath": "models-from-blender-rigged-cube-warnings--desktop.png"
+    },
+    {
+      "name": "Night Vision - Chart at 0.05 lux",
+      "screenshotPath": "night-vision-chart-at-0-05-lux--desktop.png"
+    },
+    {
+      "name": "Night Vision - Chart at 0.05 lux Seen by a Camera",
+      "screenshotPath": "night-vision-chart-at-0-05-lux-seen-by-a-camera--desktop.png"
+    },
+    {
+      "name": "Night Vision - Chart at 0.5 lux",
+      "screenshotPath": "night-vision-chart-at-0-5-lux--desktop.png"
+    },
+    {
+      "name": "Night Vision - Chart at 5 lux",
+      "screenshotPath": "night-vision-chart-at-5-lux--desktop.png"
+    },
+    {
+      "name": "Night Vision - Chart at 500 lux",
+      "screenshotPath": "night-vision-chart-at-500-lux--desktop.png"
+    },
+    {
+      "name": "Night Vision - Moonlit Room with the Lamp Off",
+      "screenshotPath": "night-vision-moonlit-room-with-the-lamp-off--desktop.png"
+    },
+    {
+      "name": "Night Vision - Moonlit Room with the Lamp On",
+      "screenshotPath": "night-vision-moonlit-room-with-the-lamp-on--desktop.png"
+    },
+    {
+      "name": "Night Vision - No Float Render Targets",
+      "screenshotPath": "night-vision-no-float-render-targets--desktop.png"
+    },
+    {
+      "name": "Night Vision - Walking In from the Hall at 0 s",
+      "screenshotPath": "night-vision-walking-in-from-the-hall-at-0-s--desktop.png"
+    },
+    {
+      "name": "Night Vision - Walking In from the Hall at 150 s",
+      "screenshotPath": "night-vision-walking-in-from-the-hall-at-150-s--desktop.png"
+    },
+    {
+      "name": "Night Vision - Walking In from the Hall at 30 s",
+      "screenshotPath": "night-vision-walking-in-from-the-hall-at-30-s--desktop.png"
+    },
+    {
+      "name": "Physics Engine Demo",
+      "screenshotPath": "physics-engine-demo.png"
+    },
+    {
+      "name": "RC Charging Demo",
+      "screenshotPath": "rc-charging-demo--desktop.png"
+    },
+    {
+      "name": "Reaction Rates - Letter Held Too Long",
+      "screenshotPath": "reaction-rates-letter-held-too-long--desktop.png"
+    },
+    {
+      "name": "Reaction Rates - Letter Ink Appears",
+      "screenshotPath": "reaction-rates-letter-ink-appears--desktop.png"
+    },
+    {
+      "name": "Reaction Rates - Painting by a Window",
+      "screenshotPath": "reaction-rates-painting-by-a-window--desktop.png"
+    },
+    {
+      "name": "Reaction Rates - Radium Dial Century",
+      "screenshotPath": "reaction-rates-radium-dial-century--desktop.png"
+    },
+    {
+      "name": "Rope - Catenary",
+      "screenshotPath": "rope-catenary--desktop.png"
+    },
+    {
+      "name": "Sandbox - Lit 9 V Bulb with Inspector",
+      "screenshotPath": "sandbox-lit-9-v-bulb-with-inspector--desktop.png"
+    },
+    {
+      "name": "Sandbox - Resistor and Scope",
+      "screenshotPath": "sandbox-resistor-and-scope--desktop.png"
+    },
+    {
+      "name": "Sandbox - Short Circuit",
+      "screenshotPath": "sandbox-short-circuit--desktop.png"
+    },
+    {
+      "name": "Shadows - Bulb Inside a Lattice",
+      "screenshotPath": "shadows-bulb-inside-a-lattice--desktop.png"
+    },
+    {
+      "name": "Shadows - Chair Under a Large Bulb",
+      "screenshotPath": "shadows-chair-under-a-large-bulb--desktop.png"
+    },
+    {
+      "name": "Shadows - Chair Under a Medium Bulb",
+      "screenshotPath": "shadows-chair-under-a-medium-bulb--desktop.png"
+    },
+    {
+      "name": "Shadows - Chair Under a Pinpoint Bulb",
+      "screenshotPath": "shadows-chair-under-a-pinpoint-bulb--desktop.png"
+    },
+    {
+      "name": "Shadows - No Float Render Targets",
+      "screenshotPath": "shadows-no-float-render-targets--desktop.png"
+    },
+    {
+      "name": "Shadows - Sunlight Through a Window",
+      "screenshotPath": "shadows-sunlight-through-a-window--desktop.png"
+    },
+    {
+      "name": "Short-circuit feedback",
+      "screenshotPath": "short-circuit-feedback--desktop.png"
+    },
+    {
+      "name": "Smoothness - Banister Without TAA",
+      "screenshotPath": "smoothness-banister-without-taa--desktop.png"
+    },
+    {
+      "name": "Smoothness - Heavy Moment",
+      "screenshotPath": "smoothness-heavy-moment--desktop.png"
+    },
+    {
+      "name": "Smoothness - Pendulum and Banister with TAA",
+      "screenshotPath": "smoothness-pendulum-and-banister-with-taa--desktop.png"
+    },
+    {
+      "name": "Solved state with explanation and share",
+      "screenshotPath": "solved-state-with-explanation-and-share--desktop.png"
+    },
+    {
+      "name": "Sun - Evening Crescent in the West",
+      "screenshotPath": "sun-evening-crescent-in-the-west--desktop.png"
+    },
+    {
+      "name": "Sun - Full Moon Through a South Window",
+      "screenshotPath": "sun-full-moon-through-a-south-window--desktop.png"
+    },
+    {
+      "name": "Sun - Hazy Afternoon",
+      "screenshotPath": "sun-hazy-afternoon--desktop.png"
+    },
+    {
+      "name": "Sun - June Evening in London",
+      "screenshotPath": "sun-june-evening-in-london--desktop.png"
+    },
+    {
+      "name": "Sun - Midnight Sun in Tromso",
+      "screenshotPath": "sun-midnight-sun-in-tromso--desktop.png"
+    },
+    {
+      "name": "Sun - Moonless Night",
+      "screenshotPath": "sun-moonless-night--desktop.png"
+    },
+    {
+      "name": "Sun - No Float Render Targets",
+      "screenshotPath": "sun-no-float-render-targets--desktop.png"
+    },
+    {
+      "name": "Sun - Polar Night in Tromso",
+      "screenshotPath": "sun-polar-night-in-tromso--desktop.png"
+    },
+    {
+      "name": "Sun - Summer Morning Through an East Window",
+      "screenshotPath": "sun-summer-morning-through-an-east-window--desktop.png"
+    },
+    {
+      "name": "Sun - Summer Noon Through a South Window",
+      "screenshotPath": "sun-summer-noon-through-a-south-window--desktop.png"
+    },
+    {
+      "name": "Sun - Winter Noon Through a South Window",
+      "screenshotPath": "sun-winter-noon-through-a-south-window--desktop.png"
+    },
+    {
+      "name": "Tablecloth - Draped",
+      "screenshotPath": "tablecloth-draped--desktop.png"
+    },
+    {
+      "name": "Walk - Book Knocked off the Shelf",
+      "screenshotPath": "walk-book-knocked-off-the-shelf--desktop.png"
+    },
+    {
+      "name": "Walk - Books on the Shelf",
+      "screenshotPath": "walk-books-on-the-shelf--desktop.png"
+    },
+    {
+      "name": "Walk - Climbed the Stairs",
+      "screenshotPath": "walk-climbed-the-stairs--desktop.png"
+    },
+    {
+      "name": "Walk - Crate Pyramid",
+      "screenshotPath": "walk-crate-pyramid--desktop.png"
+    },
+    {
+      "name": "Walk - Crate Pyramid Toppled",
+      "screenshotPath": "walk-crate-pyramid-toppled--desktop.png"
+    },
+    {
+      "name": "Walk - Crosshair on the Crate",
+      "screenshotPath": "walk-crosshair-on-the-crate--desktop.png"
+    },
+    {
+      "name": "Walk - Dry Ramp Holds the Crate",
+      "screenshotPath": "walk-dry-ramp-holds-the-crate--desktop.png"
+    },
+    {
+      "name": "Walk - Landed Below the Ledge",
+      "screenshotPath": "walk-landed-below-the-ledge--desktop.png"
+    },
+    {
+      "name": "Walk - Sliding Along the 45 Degree Wall",
+      "screenshotPath": "walk-sliding-along-the-45-degree-wall--desktop.png"
+    },
+    {
+      "name": "Walk - Standing in the Room",
+      "screenshotPath": "walk-standing-in-the-room--desktop.png"
+    },
+    {
+      "name": "Walk - Stopped by the 50 Degree Slope",
+      "screenshotPath": "walk-stopped-by-the-50-degree-slope--desktop.png"
+    },
+    {
+      "name": "Walk - Up the 20 Degree Ramp",
+      "screenshotPath": "walk-up-the-20-degree-ramp--desktop.png"
+    },
+    {
+      "name": "Walk - Wet Ramp Lets the Crate Slide",
+      "screenshotPath": "walk-wet-ramp-lets-the-crate-slide--desktop.png"
+    },
+    {
+      "name": "Waves - Double-Slit Fringes",
+      "screenshotPath": "waves-double-slit-fringes--desktop.png"
+    },
+    {
+      "name": "Waves - Open Organ Pipe",
+      "screenshotPath": "waves-open-organ-pipe--desktop.png"
+    },
+    {
+      "name": "Waves - Plucked String",
+      "screenshotPath": "waves-plucked-string--desktop.png"
+    },
+    {
+      "name": "Waves - Slits Moved Closer",
+      "screenshotPath": "waves-slits-moved-closer--desktop.png"
+    },
+    {
+      "name": "Waves - Stopped Organ Pipe",
+      "screenshotPath": "waves-stopped-organ-pipe--desktop.png"
+    },
+    {
+      "name": "Waves - String Plucked in the Middle",
+      "screenshotPath": "waves-string-plucked-in-the-middle--desktop.png"
+    },
+    {
+      "name": "Waves - Unstable Time Step Refused",
+      "screenshotPath": "waves-unstable-time-step-refused--desktop.png"
+    },
+    {
+      "name": "Weather - Clear Afternoon",
+      "screenshotPath": "weather-clear-afternoon--desktop.png"
+    },
+    {
+      "name": "Weather - Cold Clear Winter Morning",
+      "screenshotPath": "weather-cold-clear-winter-morning--desktop.png"
+    },
+    {
+      "name": "Weather - Overcast Afternoon",
+      "screenshotPath": "weather-overcast-afternoon--desktop.png"
+    },
+    {
+      "name": "Weather - Seeded Clear Morning",
+      "screenshotPath": "weather-seeded-clear-morning--desktop.png"
+    },
+    {
+      "name": "Weather - Seeded Rainy Evening",
+      "screenshotPath": "weather-seeded-rainy-evening--desktop.png"
+    },
+    {
+      "name": "Weather - Storm at 9 pm",
+      "screenshotPath": "weather-storm-at-9-pm--desktop.png"
+    },
+    {
+      "name": "Breeze Control - Gentle Breeze",
+      "screenshotPath": "breeze-control-gentle-breeze--desktop.png"
+    },
+    {
+      "name": "Breeze Control - Preset Wind",
+      "screenshotPath": "breeze-control-preset-wind--desktop.png"
+    },
+    {
+      "name": "Energy Chart - Default",
+      "screenshotPath": "energy-chart-default--desktop.png"
+    },
+    {
+      "name": "Model Card - Model Only",
+      "screenshotPath": "model-card-model-only--desktop.png"
+    },
+    {
+      "name": "Model Card - One Of Each",
+      "screenshotPath": "model-card-one-of-each--desktop.png"
+    },
+    {
+      "name": "Model Card - Springs And Rods",
+      "screenshotPath": "model-card-springs-and-rods--desktop.png"
+    },
+    {
+      "name": "Physics Controls - Default",
+      "screenshotPath": "physics-controls-default--desktop.png"
+    },
+    {
+      "name": "Physics Header - Default",
+      "screenshotPath": "physics-header-default--desktop.png"
+    },
+    {
+      "name": "Physics Readouts - Default",
+      "screenshotPath": "physics-readouts-default--desktop.png"
+    },
+    {
+      "name": "SandboxApp - Default",
+      "screenshotPath": "sandboxapp-default.png"
+    },
+    {
+      "name": "SandboxBoardArea - Default",
+      "screenshotPath": "sandboxboardarea-default--desktop.png"
+    },
+    {
+      "name": "SandboxCanvas - Default",
+      "screenshotPath": "sandboxcanvas-default--desktop.png"
+    },
+    {
+      "name": "SandboxInspector - Default",
+      "screenshotPath": "sandboxinspector-default.png"
+    },
+    {
+      "name": "SandboxIssues - Default",
+      "screenshotPath": "sandboxissues-default--desktop.png"
+    },
+    {
+      "name": "SandboxOscilloscope - Default",
+      "screenshotPath": "sandboxoscilloscope-default.png"
+    },
+    {
+      "name": "SandboxPalette - Default",
+      "screenshotPath": "sandboxpalette-default.png"
+    },
+    {
+      "name": "SandboxSidebar - Default",
+      "screenshotPath": "sandboxsidebar-default.png"
+    },
+    {
+      "name": "SandboxToolbar - Default",
+      "screenshotPath": "sandboxtoolbar-default.png"
+    },
+    {
+      "name": "Simulation View - Default",
+      "screenshotPath": "simulation-view-default--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 1049,
+    "passed": 1041,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 36,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 1048,
+        "passed": 1041
+      }
+    ]
+  }
+}

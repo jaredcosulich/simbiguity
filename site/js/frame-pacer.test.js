@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { BUCKET_MS, FrameHistogram, FramePacer, startFrameLoop } from "./frame-pacer.js";
+import { BUCKET_MS, FrameHistogram, FramePacer, GpuTimer, startFrameLoop } from "./frame-pacer.js";
 
 describe("FrameHistogram", () => {
   // A histogram with nothing in it has no percentiles: 0, not NaN.
@@ -112,6 +112,109 @@ describe("FramePacer", () => {
     assert.equal(p.stats().dropped, 0);
     assert.equal(p.scale, scale);
   });
+
+  // Measured GPU frame time shrinks the scale even when JS cost and interval look cheap.
+  it("shrinks scale when GPU timer exceeds budget", () => {
+    const p = new FramePacer({ budgetMs: 16 });
+    const scale = p.frame(2, 16, 32);
+    assert.ok(Math.abs(scale - Math.sqrt(0.35)) < 1e-12);
+    assert.equal(p.stats().gpuMs, 32);
+  });
+
+  // Non-number interval or non-finite gpuMs values are ignored cleanly without NaN.
+  it("ignores non-number interval and invalid GPU timings", () => {
+    const p = new FramePacer({ budgetMs: 16 });
+    assert.equal(p.frame(4, "not-a-number", Number.NaN), 1);
+    assert.equal(p.frame(4, null, -5), 1);
+    assert.equal(p.stats().gpuMs, null);
+  });
+});
+
+describe("GpuTimer", () => {
+  // Gracefully disables itself when WebGL2 lacks EXT_disjoint_timer_query_webgl2.
+  it("reports null when timer extension is absent", () => {
+    const t = new GpuTimer({ getExtension: () => null });
+    assert.equal(t.supported, false);
+    t.begin();
+    t.end();
+    assert.equal(t.poll(), null);
+  });
+
+  // Reads completed nanosecond GPU queries into milliseconds and drops disjoint samples.
+  it("measures completed GPU queries and discards disjoint events", () => {
+    let disjoint = false;
+    let available = true;
+    let resultNs = 12_500_000;
+    const deleted = [];
+    const ext = { TIME_ELAPSED_EXT: 0x88bf, GPU_DISJOINT_EXT: 0x8fbb };
+    const gl = {
+      QUERY_RESULT_AVAILABLE: 1,
+      QUERY_RESULT: 2,
+      getExtension: (name) => (name === "EXT_disjoint_timer_query_webgl2" ? ext : null),
+      createQuery: () => ({ id: deleted.length + 1 }),
+      beginQuery: () => {},
+      endQuery: () => {},
+      getParameter: () => disjoint,
+      getQueryParameter: (_q, p) => (p === 1 ? available : resultNs),
+      deleteQuery: (q) => deleted.push(q),
+    };
+    const t = new GpuTimer(gl);
+    assert.equal(t.supported, true);
+    t.begin();
+    t.end();
+    assert.equal(t.poll(), 12.5);
+    assert.equal(t.lastMs, 12.5);
+    assert.equal(deleted.length, 1);
+
+    disjoint = true;
+    resultNs = 99_000_000;
+    t.begin();
+    t.end();
+    assert.equal(t.poll(), null);
+    assert.equal(t.lastMs, 12.5);
+
+    disjoint = false;
+    available = false;
+    t.begin();
+    t.end();
+    assert.equal(t.poll(), null);
+  });
+
+  // Falls back to core WebGL2 fenceSync for frame-in-flight backpressure and coarse GPU timing.
+  it("tracks WebGL2 fenceSync backpressure when timer query is absent", () => {
+    let t = 10;
+    let status = 0; // UNSIGNALED
+    let flushed = 0;
+    let deleted = 0;
+    const gl = {
+      SYNC_GPU_COMMANDS_COMPLETE: 1,
+      SYNC_STATUS: 2,
+      UNSIGNALED: 0,
+      SIGNALED: 1,
+      getExtension: () => null,
+      fenceSync: () => ({ id: 1 }),
+      getSyncParameter: () => status,
+      deleteSync: () => { deleted += 1; },
+      flush: () => { flushed += 1; },
+    };
+    const timer = new GpuTimer(gl, () => t);
+    assert.equal(timer.supported, false);
+    assert.equal(timer.hasFence, true);
+    assert.equal(timer.busy(), false);
+
+    timer.begin();
+    timer.end();
+    assert.equal(flushed, 1);
+    assert.equal(timer.busy(), true);
+    assert.equal(timer.poll(), null);
+
+    t = 45;
+    status = 1; // SIGNALED
+    assert.equal(timer.busy(), false);
+    assert.equal(deleted, 1);
+    assert.equal(timer.poll(), 35);
+    assert.equal(timer.poll(), null);
+  });
 });
 
 /** A fake clock and requestAnimationFrame the test steps by hand. */
@@ -167,5 +270,57 @@ describe("startFrameLoop", () => {
     clock.step(16);
     clock.step(16);
     assert.equal(n, 1);
+  });
+
+  // Slow drawn frames (CPU- or GPU-bound) yield to the compositor instead of re-entering rAF immediately.
+  it("yields after slow drawn frames", () => {
+    let t = 0;
+    let queued = null;
+    const via = [];
+    const pacer = new FramePacer();
+    startFrameLoop(
+      () => { t += 80; },
+      pacer,
+      {
+        raf: (fn) => { via.push("raf"); queued = fn; },
+        yieldFrame: (fn) => { via.push("yield"); queued = fn; },
+        now: () => t,
+      },
+    );
+    queued();
+    assert.deepEqual(via, ["raf", "yield"]);
+
+    // A GPU-bound frame returns quickly in JS but arrives late on the next rAF.
+    let t2 = 0;
+    let queued2 = null;
+    const via2 = [];
+    startFrameLoop(
+      () => { t2 += 2; },
+      new FramePacer(),
+      {
+        raf: (fn) => { via2.push("raf"); queued2 = fn; },
+        yieldFrame: (fn) => { via2.push("yield"); queued2 = fn; },
+        now: () => t2,
+      },
+    );
+    queued2();
+    t2 += 120;
+    queued2();
+    assert.deepEqual(via2, ["raf", "raf", "yield"]);
+  });
+
+  // Skips submitting another frame while the previous GPU fence is still unsignaled.
+  it("waits when gpuTimer reports busy", () => {
+    const clock = fakeLoop();
+    let busy = true;
+    let drawn = 0;
+    const gpuTimer = { busy: () => busy, poll: () => null };
+    startFrameLoop(() => { drawn += 1; }, new FramePacer(), { ...clock, gpuTimer });
+    clock.step(16);
+    clock.step(16);
+    assert.equal(drawn, 0);
+    busy = false;
+    clock.step(16);
+    assert.equal(drawn, 1);
   });
 });

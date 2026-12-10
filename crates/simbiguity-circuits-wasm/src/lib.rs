@@ -29,12 +29,15 @@
 #![deny(missing_docs)]
 
 pub mod alloc;
+pub mod bulb;
 pub mod golden;
 pub mod issues;
 mod slot;
 pub mod status;
 #[cfg(test)]
 mod tests;
+
+pub use bulb::{circuits_add_tungsten_bulb, circuits_bulb_kelvin, circuits_bulb_lumens};
 
 use std::string::ToString;
 
@@ -460,7 +463,7 @@ pub extern "C" fn circuits_replace_bulb(h: u32, id: u32) -> i32 {
             Err(e) => return e,
         };
         match s.sim.circuit().component(id) {
-            Component::Bulb { .. } => {
+            Component::Bulb { .. } | Component::TungstenBulb { .. } => {
                 s.sim.apply(CircuitInput::ReplaceBulb(id));
                 OK
             }

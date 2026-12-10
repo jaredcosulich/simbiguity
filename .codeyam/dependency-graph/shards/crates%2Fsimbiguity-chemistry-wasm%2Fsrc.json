@@ -878,6 +878,17 @@
         "time"
       ]
     },
+    "crates/simbiguity-chemistry-wasm/src/flame_readouts.rs::plume_temp_text": {
+      "filePath": "crates/simbiguity-chemistry-wasm/src/flame_readouts.rs",
+      "importedBy": [
+        "crates/simbiguity-chemistry-wasm/src/flame_readouts.rs::rows"
+      ],
+      "imports": [
+        "crates/simbiguity-chemistry/src/flicker.rs::ROOM_KELVIN",
+        "crates/simbiguity-chemistry/src/rates.rs::kelvin_to_celsius"
+      ],
+      "name": "plume_temp_text"
+    },
     "crates/simbiguity-chemistry-wasm/src/flame_readouts.rs::rows": {
       "filePath": "crates/simbiguity-chemistry-wasm/src/flame_readouts.rs",
       "importedBy": [
@@ -887,7 +898,9 @@
         "crates/simbiguity-chemistry-wasm/src/flame_readouts.rs::burns_out_text",
         "crates/simbiguity-chemistry-wasm/src/flame_readouts.rs::candles",
         "crates/simbiguity-chemistry-wasm/src/flame_readouts.rs::fuel_left_text",
+        "crates/simbiguity-chemistry-wasm/src/flame_readouts.rs::plume_temp_text",
         "crates/simbiguity-chemistry/src/flames.rs::Flame",
+        "crates/simbiguity-chemistry/src/flicker.rs::ROOM_KELVIN",
         "crates/simbiguity-chemistry/src/flicker.rs::puffing_frequency",
         "crates/simbiguity-plot/src/json.rs::push_item",
         "crates/simbiguity-plot/src/json.rs::quote"
@@ -903,10 +916,13 @@
         "heat_output",
         "lean",
         "new",
+        "plume_excess_temperature",
         "plume_speed",
+        "radiant_flux",
         "smoke_rate",
         "state",
-        "to_degrees"
+        "to_degrees",
+        "unwrap_or"
       ]
     },
     "crates/simbiguity-chemistry-wasm/src/flame_readouts.rs::wick_json": {
@@ -3270,13 +3286,9 @@
   "files": {
     "crates/simbiguity-chemistry-wasm/src/clock.rs": {
       "declaredBy": [
-        "crates/simbiguity-chemistry-wasm/src/lib.rs",
         "crates/simbiguity-chemistry-wasm/src/lib.rs"
       ],
       "importedBy": [
-        "crates/simbiguity-chemistry-wasm/src/lib.rs",
-        "crates/simbiguity-chemistry-wasm/src/view.rs",
-        "crates/simbiguity-chemistry-wasm/src/view.rs",
         "crates/simbiguity-chemistry-wasm/src/flame_view.rs",
         "crates/simbiguity-chemistry-wasm/src/flame_view.rs",
         "crates/simbiguity-chemistry-wasm/src/lib.rs",
@@ -3291,13 +3303,9 @@
     },
     "crates/simbiguity-chemistry-wasm/src/flame_kind.rs": {
       "declaredBy": [
-        "crates/simbiguity-chemistry-wasm/src/lib.rs",
         "crates/simbiguity-chemistry-wasm/src/lib.rs"
       ],
       "importedBy": [
-        "crates/simbiguity-chemistry-wasm/src/lib.rs",
-        "crates/simbiguity-chemistry-wasm/src/lib.rs",
-        "crates/simbiguity-chemistry-wasm/src/lib.rs",
         "crates/simbiguity-chemistry-wasm/src/flame_readouts.rs",
         "crates/simbiguity-chemistry-wasm/src/flame_readouts.rs",
         "crates/simbiguity-chemistry-wasm/src/flame_view.rs",
@@ -3321,11 +3329,9 @@
     },
     "crates/simbiguity-chemistry-wasm/src/flame_picture.rs": {
       "declaredBy": [
-        "crates/simbiguity-chemistry-wasm/src/lib.rs",
         "crates/simbiguity-chemistry-wasm/src/lib.rs"
       ],
       "importedBy": [
-        "crates/simbiguity-chemistry-wasm/src/lib.rs",
         "crates/simbiguity-chemistry-wasm/src/flame_readouts.rs",
         "crates/simbiguity-chemistry-wasm/src/flame_view.rs",
         "crates/simbiguity-chemistry-wasm/src/lib.rs"
@@ -3357,17 +3363,17 @@
     },
     "crates/simbiguity-chemistry-wasm/src/flame_readouts.rs": {
       "declaredBy": [
-        "crates/simbiguity-chemistry-wasm/src/lib.rs",
         "crates/simbiguity-chemistry-wasm/src/lib.rs"
       ],
       "importedBy": [
-        "crates/simbiguity-chemistry-wasm/src/lib.rs",
         "crates/simbiguity-chemistry-wasm/src/flame_view.rs",
         "crates/simbiguity-chemistry-wasm/src/flame_view.rs",
         "crates/simbiguity-chemistry-wasm/src/lib.rs"
       ],
       "imports": [
         "crates/simbiguity-chemistry/src/flicker.rs",
+        "crates/simbiguity-chemistry/src/flicker.rs",
+        "crates/simbiguity-chemistry/src/rates.rs",
         "crates/simbiguity-chemistry/src/flames.rs",
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-plot/src/json.rs",
@@ -3379,17 +3385,16 @@
         "crates/simbiguity-chemistry-wasm/src/flame_view.rs",
         "crates/simbiguity-chemistry-wasm/src/readouts.rs",
         "crates/simbiguity-chemistry-wasm/src/readouts.rs",
-        "crates/simbiguity-chemistry/src/flame_scenes.rs"
+        "crates/simbiguity-chemistry/src/flame_scenes.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-core/src/simulation.rs"
       ]
     },
     "crates/simbiguity-chemistry-wasm/src/flame_view.rs": {
       "declaredBy": [
-        "crates/simbiguity-chemistry-wasm/src/lib.rs",
         "crates/simbiguity-chemistry-wasm/src/lib.rs"
       ],
       "importedBy": [
-        "crates/simbiguity-chemistry-wasm/src/lib.rs",
-        "crates/simbiguity-chemistry-wasm/src/lib.rs",
         "crates/simbiguity-chemistry-wasm/src/flame_readouts.rs",
         "crates/simbiguity-chemistry-wasm/src/lib.rs",
         "crates/simbiguity-chemistry-wasm/src/lib.rs",
@@ -3524,13 +3529,9 @@
     },
     "crates/simbiguity-chemistry-wasm/src/running.rs": {
       "declaredBy": [
-        "crates/simbiguity-chemistry-wasm/src/lib.rs",
         "crates/simbiguity-chemistry-wasm/src/lib.rs"
       ],
       "importedBy": [
-        "crates/simbiguity-chemistry-wasm/src/lib.rs",
-        "crates/simbiguity-chemistry-wasm/src/lib.rs",
-        "crates/simbiguity-chemistry-wasm/src/slot.rs",
         "crates/simbiguity-chemistry-wasm/src/lib.rs",
         "crates/simbiguity-chemistry-wasm/src/lib.rs",
         "crates/simbiguity-chemistry-wasm/src/slot.rs"

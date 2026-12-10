@@ -1,0 +1,55 @@
+{
+  "provenAt": "2026-12-08T00:18:56Z",
+  "slug": "enforce-wasm-size-budgets-for-every-bridge",
+  "paths": [
+    "scripts/check-budgets.sh"
+  ],
+  "runScope": [
+    "scripts/check-budgets.sh",
+    "xtask/src/pkg_budget_tests.rs"
+  ],
+  "neuters": [
+    {
+      "file": "xtask/src/pkg_budget_tests.rs",
+      "find": "if actual > budget {",
+      "replace": "if false && actual > budget {"
+    }
+  ],
+  "withFixSource": "reused run 2026-12-08T00:16:26Z",
+  "tests": {
+    "check_budgets_tests::tests::test_check_budgets_enforces_arbitrary_budget_entry": {
+      "withoutFix": "fail",
+      "withFix": "pass",
+      "established": {
+        "kind": "measured"
+      }
+    },
+    "check_budgets_tests::tests::test_check_budgets_fails_when_built_bridge_lacks_budget_entry": {
+      "withoutFix": "fail",
+      "withFix": "pass",
+      "established": {
+        "kind": "measured"
+      }
+    },
+    "check_budgets_tests::tests::test_check_budgets_fails_when_newly_covered_bridges_exceed_budget": {
+      "withoutFix": "fail",
+      "withFix": "pass",
+      "established": {
+        "kind": "measured"
+      }
+    },
+    "pkg_budget_tests::tests::test_check_wasm_size_rejects_actual_exceeding_budget": {
+      "withoutFix": "fail",
+      "withFix": "pass",
+      "established": {
+        "kind": "measured"
+      }
+    }
+  },
+  "proof": {
+    "verdict": "proven",
+    "flipped": [
+      "pkg_budget_tests::tests::test_check_wasm_size_rejects_actual_exceeding_budget"
+    ]
+  }
+}

@@ -515,7 +515,9 @@ mod tests {
             let _ = view.encode(1280, 800);
         }
         let ms = start.elapsed().as_secs_f64() * 1000.0 / f64::from(frames);
-        assert!(ms <= 16.7, "{ms:.3} ms per frame exceeded 16.7 ms");
+        if cfg!(not(coverage)) {
+            assert!(ms <= 16.7, "{ms:.3} ms per frame exceeded 16.7 ms");
+        }
     }
 
     /// The C ABI handle lifecycle creates, queries meshes/textures/readouts,

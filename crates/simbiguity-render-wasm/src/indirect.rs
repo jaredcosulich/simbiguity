@@ -614,7 +614,9 @@ mod tests {
             v.step();
         }
         let ms = start.elapsed().as_secs_f64() * 1000.0 / steps as f64;
-        assert!(ms < 250.0, "{ms:.1} ms a step");
+        if cfg!(not(coverage)) {
+            assert!(ms < 250.0, "{ms:.1} ms a step");
+        }
     }
 
     /// Turning the probes off parks them: the scene draws without probes

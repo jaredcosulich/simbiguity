@@ -34,3 +34,8 @@ simbiguity-physics = { path = "../simbiguity-physics", version = "0.1.0", featur
 # The camera obscura demo takes its picture's brightness and blur from the
 # optics engine and throws it with the renderer's projected-image light.
 simbiguity-optics = { path = "../simbiguity-optics", version = "0.1.0", features = ["std"] }
+
+# `cargo llvm-cov` compiles with `--cfg coverage`; declaring it lets a test
+# leave out wall-clock budgets that an instrumented build cannot meet.
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(coverage)"] }

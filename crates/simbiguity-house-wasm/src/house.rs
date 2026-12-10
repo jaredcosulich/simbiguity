@@ -817,7 +817,9 @@ mod tests {
             let _ = v.encode(2560, 1440);
         }
         let ms = start.elapsed().as_secs_f64() * 1000.0 / f64::from(frames);
-        assert!(ms <= 10.0, "{ms:.3} ms per frame");
+        if cfg!(not(coverage)) {
+            assert!(ms <= 10.0, "{ms:.3} ms per frame");
+        }
     }
 
     /// Advisory plan acceptance value (`realistic_house_frame_time <= 16.7 ms`):
@@ -841,10 +843,12 @@ mod tests {
             gov.step(frame_ms, Some(frame_ms), None);
         }
         let ms = start.elapsed().as_secs_f64() * 1000.0 / f64::from(frames);
-        assert!(
-            ms <= 16.7,
-            "realistic_house_frame_time {ms:.3} ms > 16.7 ms"
-        );
+        if cfg!(not(coverage)) {
+            assert!(
+                ms <= 16.7,
+                "realistic_house_frame_time {ms:.3} ms > 16.7 ms"
+            );
+        }
     }
 
     /// The player starts in room 1 looking down the front row of doorways:

@@ -35,19 +35,19 @@ explains why the rules exist.
   2  Runtime        core: Simulation contract, fixed clock, seeded RNG
                          │
   1  Foundation     math, geometry (the shared mesh), materials (cited data),
-                    colour (spectra, pigments, paint)
+                    colour (spectra, pigments, paint), signals (filters, spectra, synchrony)
 ```
 
 Every crate under `crates/`, by layer:
 
 | Layer | Crates | May depend on |
 | --- | --- | --- |
-| 1 Foundation | `simbiguity-math`, `simbiguity-geometry`, `simbiguity-materials`, `simbiguity-colour` | foundation |
+| 1 Foundation | `simbiguity-math`, `simbiguity-geometry`, `simbiguity-materials`, `simbiguity-colour`, `simbiguity-signals` | foundation |
 | 2 Runtime | `simbiguity-core` | foundation |
 | 3 Engines | `simbiguity-audio`, `simbiguity-bioelectric`, `simbiguity-chemistry`, `simbiguity-ciphers`, `simbiguity-circuits`, `simbiguity-flocks`, `simbiguity-fluids`, `simbiguity-hemodynamics`, `simbiguity-life`, `simbiguity-moisture`, `simbiguity-optics`, `simbiguity-physics`, `simbiguity-plants`, `simbiguity-puzzle`, `simbiguity-sky`, `simbiguity-snow`, `simbiguity-terrain`, `simbiguity-thermal`, `simbiguity-waves`, `simbiguity-weather` | foundation, runtime |
 | 4 Presentation | `simbiguity-render`, `simbiguity-anim`, `simbiguity-plot`, `simbiguity-props`, `simbiguity-texture` | foundation, runtime, presentation |
 | 5 Views & games | `simbiguity-circuits-view`, `simbiguity-physics-view`, `simbiguity-circuits-puzzle` | layers 1–4 |
-| 6 Bridges | `simbiguity-bioelectric-wasm`, `simbiguity-ciphers-wasm`, `simbiguity-circuits-wasm`, `simbiguity-circuits-view-wasm`, `simbiguity-hemodynamics-wasm`, `simbiguity-physics-wasm`, `simbiguity-render-wasm`, `simbiguity-house-wasm`, `simbiguity-thermal-wasm`, `simbiguity-waves-wasm`, `simbiguity-audio-wasm`, `simbiguity-walk-wasm`, `simbiguity-fluids-wasm`, `simbiguity-chemistry-wasm`, `simbiguity-colour-wasm`, `simbiguity-moisture-wasm`, `simbiguity-flocks-wasm`, `simbiguity-terrain-wasm`, `simbiguity-plants-wasm`, `simbiguity-snow-wasm`, `simbiguity-life-wasm` | layers 1–5 |
+| 6 Bridges | `simbiguity-bioelectric-wasm`, `simbiguity-ciphers-wasm`, `simbiguity-circuits-wasm`, `simbiguity-circuits-view-wasm`, `simbiguity-hemodynamics-wasm`, `simbiguity-physics-wasm`, `simbiguity-render-wasm`, `simbiguity-house-wasm`, `simbiguity-thermal-wasm`, `simbiguity-waves-wasm`, `simbiguity-audio-wasm`, `simbiguity-walk-wasm`, `simbiguity-fluids-wasm`, `simbiguity-chemistry-wasm`, `simbiguity-colour-wasm`, `simbiguity-moisture-wasm`, `simbiguity-flocks-wasm`, `simbiguity-terrain-wasm`, `simbiguity-plants-wasm`, `simbiguity-snow-wasm`, `simbiguity-life-wasm`, `simbiguity-signals-wasm` | layers 1–5 |
 | 7 Umbrella | `simbiguity` | layers 1–4 |
 
 A crate's layer comes from its name when the name says it (`-wasm` is

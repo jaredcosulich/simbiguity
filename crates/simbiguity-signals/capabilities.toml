@@ -1,0 +1,93 @@
+# What simbiguity-signals can do, which demo shows it, and which tests prove
+# it. Read by `cargo run -p xtask -- site-report` for the engine status page.
+
+[[capability]]
+name = "Sampling, Nyquist folding and windowed-sinc resampling"
+description = "Computes the exact aliased frequency of any tone above Nyquist (a 130 Hz tone sampled at 200 Hz folds to 70 Hz) and resamples uniformly sampled signals with an anti-aliased Hann-windowed sinc kernel."
+demo = "demos/signals/#view=aliasing&tone=130&rate=200"
+model = "Nyquist-Shannon sampling theorem (f_alias = |f - round(f/fs) * fs|) and Hann-windowed sinc interpolation with anti-aliasing low-pass scaling when downsampling."
+assumptions = [
+    "Signals are uniformly sampled and finite.",
+    "Windowed-sinc resampling truncates the ideal sinc kernel to a finite half-width (16 zero crossings), trading a narrow transition band for bounded cost.",
+]
+valid_range = "Any positive finite sampling rate and non-negative finite frequency."
+references = [
+    { title = "Shannon, Communication in the Presence of Noise, Proc. IRE 37(1):10-21 (1949)", url = "https://en.wikipedia.org/wiki/Nyquist%E2%80%93Shannon_sampling_theorem" },
+]
+proves = ["tests::tone_above_nyquist_aliases", "tests::sampling_nyquist_alias_and_resample"]
+
+[[capability]]
+name = "RBJ biquad filters, Butterworth cascades and zero-phase filtfilt"
+description = "Deterministic low-pass, high-pass, band-pass and notch biquad filters from the RBJ Audio EQ Cookbook, cascaded for higher-order Butterworth responses, with odd-reflected forward-backward zero-phase filtering."
+demo = "demos/signals/#view=filter&hum=1.5&noise=1.2&notch=1&bandpass=1"
+model = "Direct Form II Transposed second-order IIR sections (RBJ Audio EQ Cookbook) using deterministic simbiguity-math trig, cascaded for even-order Butterworth poles, with forward-backward filtering for zero phase distortion."
+assumptions = [
+    "Signals are uniformly sampled and finite.",
+    "Biquad sections are linear time-invariant (LTI).",
+    "Zero-phase filtfilt applies the filter twice, squaring its magnitude response while cancelling phase lag.",
+]
+valid_range = "Cutoff frequencies strictly between 0 Hz and Nyquist (fs / 2); positive finite quality factor Q."
+references = [
+    { title = "Bristow-Johnson, Cookbook formulae for audio equalizer biquad filter coefficients (W3C Audio EQ Cookbook)", url = "https://www.w3.org/TR/audio-eq-cookbook/" },
+]
+proves = ["tests::butterworth_gain_at_cutoff", "tests::notch_removes_mains_hum", "tests::notch_keeps_alpha", "tests::filtfilt_has_zero_phase"]
+
+[[capability]]
+name = "Welch power spectral density and band power"
+description = "Estimates one-sided power spectral density by Welch's method with a Hann window and 50% segment overlap, normalised so the integrated PSD equals the signal's mean square (Parseval's theorem)."
+demo = "demos/signals/#view=filter&hum=1.5&noise=1.2&notch=1&bandpass=1"
+model = "Welch (1967) averaged modified periodograms over 50%-overlapping Hann-windowed power-of-two segments, scaled by 1 / (fs * sum(w^2)) with one-sided doubling of interior bins."
+assumptions = [
+    "Signals are uniformly sampled and finite.",
+    "The signal is wide-sense stationary within each analysis window.",
+]
+valid_range = "Power-of-two segment lengths >= 2 and <= signal length; positive finite sampling rate."
+references = [
+    { title = "Welch's method (Welch 1967, IEEE Trans. Audio Electroacoust. 15(2):70-73)", url = "https://en.wikipedia.org/wiki/Welch%27s_method" },
+]
+proves = ["tests::welch_power_matches_parseval", "tests::spectrum_windows_band_power_and_errors"]
+
+[[capability]]
+name = "Trial epoching, baseline correction and √N averaging"
+description = "Cuts time-locked epochs around event times, subtracts pre-stimulus baselines, and averages repeated trials so uncorrelated noise shrinks by 1/√N (100 trials reduce unit noise RMS to 0.1) while evoked responses emerge."
+demo = "demos/signals/#view=epochs&trials=100&noise=2.0"
+model = "Event-locked window extraction, pre-event mean subtraction, and sample-wise ensemble averaging across equal-length epochs."
+assumptions = [
+    "Signals are uniformly sampled and finite.",
+    "The evoked response is time-locked and consistent across trials while background noise is zero-mean and uncorrelated across trials.",
+]
+valid_range = "Any non-empty set of equal-length finite epochs with positive sampling rate."
+references = [
+    { title = "Luck, An Introduction to the Event-Related Potential Technique (MIT Press), trial averaging and signal-to-noise ratio", url = "https://en.wikipedia.org/wiki/Event-related_potential" },
+]
+proves = ["tests::averaging_shrinks_noise_by_root_n", "tests::epochs_extraction_baseline_and_errors"]
+
+[[capability]]
+name = "Synchrony: cross-correlation, coherence, Hilbert analytic signal and phase-locking value"
+description = "Measures coupling between two recordings via normalised cross-correlation, Welch magnitude-squared coherence, FFT-based Hilbert analytic signals, and Lachaux's phase-locking value (PLV = 1 for identical phases, dropping as phases drift)."
+demo = "demos/signals/#view=sync&detune=0.0&drift=0.0"
+model = "Pearson lag cross-correlation, Welch cross-spectral magnitude-squared coherence |P_xy|^2/(P_xx P_yy), discrete FFT Hilbert analytic signal, and PLV = |mean(exp(i (phi_a - phi_b)))|."
+assumptions = [
+    "Both signals are uniformly sampled at the same rate and have equal length.",
+    "Instantaneous phase is most interpretable for narrow-band signals.",
+]
+valid_range = "Non-empty equal-length finite signals; power-of-two segment lengths for coherence."
+references = [
+    { title = "Lachaux, Rodriguez, Martinerie & Varela, Measuring phase synchrony in brain signals, Hum. Brain Mapp. 8(4):194-208 (1999)", url = "https://doi.org/10.1002/(SICI)1097-0193(1999)8:4%3C194::AID-HBM4%3E3.0.CO;2-C" },
+]
+proves = ["tests::identical_phases_lock_fully", "tests::sync_xcorr_coherence_hilbert_and_plv"]
+
+[[capability]]
+name = "Robust scaling and spike clipping (Universal Brain Model preprocessing)"
+description = "Centres each channel by its median, scales by its interquartile range (IQR), and clips extreme outlier spikes (such as ±20) without distorting the bulk distribution."
+demo = "demos/signals/#view=filter&hum=1.5&noise=1.2&notch=1&bandpass=1&robust=1"
+model = "Per-channel robust standardisation (x - median) / IQR followed by symmetric hard clipping at ±limit, matching Meta FAIR's Universal Brain Model preprocessing pipeline."
+assumptions = [
+    "Samples are finite real numbers.",
+    "Constant channels (IQR = 0) map safely to zero rather than NaN.",
+]
+valid_range = "Any non-empty finite signal and positive finite clip threshold."
+references = [
+    { title = "Meta FAIR Universal Brain Model preprocessing pipeline", url = "https://github.com/facebookresearch/universal-brain" },
+]
+proves = ["tests::robust_scaling_clips_a_spike", "tests::scaling_quantiles_and_error_display"]

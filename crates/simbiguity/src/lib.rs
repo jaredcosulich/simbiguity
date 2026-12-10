@@ -122,6 +122,12 @@ pub use simbiguity_materials as materials;
 #[cfg(feature = "colour")]
 pub use simbiguity_colour as colour;
 
+/// Signal processing: sampling and aliasing, RBJ biquad and zero-phase
+/// filters, Welch power spectra, trial epoching and averaging, cross-correlation,
+/// coherence, phase locking, and robust scaling (`simbiguity-signals`).
+#[cfg(feature = "signals")]
+pub use simbiguity_signals as signals;
+
 /// The heat engine: cups, walls and rooms as thermal masses joined by
 /// conduction, convection and radiation, the thermal twin of an RC circuit
 /// (`simbiguity-thermal`).
@@ -226,6 +232,8 @@ pub mod prelude {
     pub use simbiguity_geometry::{Aabb, GeometryError, Transform, TriMesh};
     #[cfg(feature = "materials")]
     pub use simbiguity_materials::{Material, MaterialError};
+    #[cfg(feature = "signals")]
+    pub use simbiguity_signals::{Biquad, Cascade, Coherence, Psd, Signal, SignalError, Window};
 
     #[cfg(feature = "audio")]
     pub use simbiguity_audio::AudioError;

@@ -41,6 +41,7 @@ mod tests {
         ("simbiguity-materials", Layer::Foundation),
         ("simbiguity-geometry", Layer::Foundation),
         ("simbiguity-colour", Layer::Foundation),
+        ("simbiguity-signals", Layer::Foundation),
         ("simbiguity-core", Layer::Runtime),
         ("simbiguity-audio", Layer::Engine),
         ("simbiguity-bioelectric", Layer::Engine),

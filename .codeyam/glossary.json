@@ -1116,6 +1116,25 @@
     ]
   },
   {
+    "description": "Interactive Signals toolkit demo page showing filtering & Welch PSD, Nyquist aliasing, trial averaging (1/sqrt(N)), and phase synchrony (PLV & coherence).",
+    "filePath": "site/demos/signals/index.html",
+    "name": "SignalsPage",
+    "scenarios": [
+      "signals-filter-clean-10-hz-rhythm",
+      "signals-filter-buried-in-50-hz-hum-and-noise",
+      "signals-filter-notch-and-band-pass-restored",
+      "signals-aliasing-130-hz-at-200-hz-ghost-at-70-hz",
+      "signals-epochs-single-trial-buried-in-noise",
+      "signals-epochs-100-averaged-trials-emerge",
+      "signals-synchrony-phase-locked-plv-near-one",
+      "signals-synchrony-drifting-out-of-phase"
+    ],
+    "tags": [
+      "signals",
+      "demo"
+    ]
+  },
+  {
     "description": "Helper for SimbiguityError",
     "filePath": "site/js/simbiguity.js",
     "name": "SimbiguityError",
@@ -2047,6 +2066,25 @@
     "testFile": "crates/simbiguity-render/src/subsurface.rs"
   },
   {
+    "description": "Builds the CSS class and status banner text distinguishing aliased ghost tones from resolved tones.",
+    "filePath": "site/demos/signals/readouts.js",
+    "name": "aliasBannerInfo",
+    "tags": [
+      "signals",
+      "demo"
+    ],
+    "testFile": "site/demos/signals/readouts.test.js"
+  },
+  {
+    "description": "Returns the apparent folded frequency in [0, rate_hz/2] of a sinusoid sampled uniformly at rate_hz.",
+    "filePath": "crates/simbiguity-signals/src/sampling.rs",
+    "name": "alias_frequency",
+    "tags": [
+      "signals"
+    ],
+    "testFile": "crates/simbiguity-signals/src/tests.rs"
+  },
+  {
     "description": "Whether a mode is too high to sample (at or above 45% of the sample rate) and would alias to a false pitch.",
     "filePath": "crates/simbiguity-audio/src/modal.rs",
     "name": "aliases",
@@ -2132,6 +2170,15 @@
       "waves"
     ],
     "testFile": "crates/simbiguity-waves/src/audio.rs"
+  },
+  {
+    "description": "Computes the discrete-time Hilbert analytic signal via radix-2 FFT.",
+    "filePath": "crates/simbiguity-signals/src/sync.rs",
+    "name": "analytic_signal",
+    "tags": [
+      "signals"
+    ],
+    "testFile": "crates/simbiguity-signals/src/tests.rs"
   },
   {
     "description": "Full circuit analysis: rejects invalid values, solves, blows the most overloaded bulb and re-solves until none is over its limit, then lists blown bulbs last.",
@@ -2258,6 +2305,16 @@
       "sun-and-sky"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/sun_scene.rs"
+  },
+  {
+    "description": "Returns a new Signals demo state patched with the named preset configuration.",
+    "filePath": "site/demos/signals/controls.js",
+    "name": "applyPreset",
+    "tags": [
+      "signals",
+      "demo"
+    ],
+    "testFile": "site/demos/signals/controls.test.js"
   },
   {
     "description": "Applies non-default competition, season, sun hour, and wind overrides onto a newly constructed GardenScene with deterministic wind warm-up.",
@@ -3050,6 +3107,15 @@
     "testFile": "crates/simbiguity-render-wasm/src/sun_scene.rs"
   },
   {
+    "description": "Computes the sample-wise arithmetic mean across equal-length epochs so uncorrelated noise shrinks by 1/sqrt(N).",
+    "filePath": "crates/simbiguity-signals/src/epochs.rs",
+    "name": "average_epochs",
+    "tags": [
+      "signals"
+    ],
+    "testFile": "crates/simbiguity-signals/src/tests.rs"
+  },
+  {
     "description": "The moonlit room's average luminance the eye adapts to, from the moonlight's lux and the lamp, weighted the mesopic way so rods count at night.",
     "filePath": "crates/simbiguity-render-wasm/src/night_scene.rs",
     "name": "average_luminance",
@@ -3279,6 +3345,15 @@
     "testFile": "crates/simbiguity-colour/src/bands.rs"
   },
   {
+    "description": "Integrates one-sided Welch power spectral density across a closed frequency band [low_hz, high_hz].",
+    "filePath": "crates/simbiguity-signals/src/spectrum.rs",
+    "name": "band_power",
+    "tags": [
+      "signals"
+    ],
+    "testFile": "crates/simbiguity-signals/src/tests.rs"
+  },
+  {
     "description": "[`BAND_XYZ`]: the weights that turn banded light into XYZ.",
     "filePath": "crates/simbiguity-colour/src/bands.rs",
     "name": "band_xyz_weights",
@@ -3340,6 +3415,15 @@
     "filePath": "crates/simbiguity-circuits-view/src/board.rs",
     "name": "base_transform",
     "testFile": "crates/simbiguity-circuits-view/src/board.rs"
+  },
+  {
+    "description": "Subtracts the mean of the first baseline_samples samples from every sample in an epoch.",
+    "filePath": "crates/simbiguity-signals/src/epochs.rs",
+    "name": "baseline_correct",
+    "tags": [
+      "signals"
+    ],
+    "testFile": "crates/simbiguity-signals/src/tests.rs"
   },
   {
     "description": "Labels a reaction's numbers as measured or fitted for the readouts.",
@@ -5570,6 +5654,15 @@
     "testFile": "crates/simbiguity-chemistry-wasm/src/flame_readouts.rs"
   },
   {
+    "description": "Computes the per-biquad quality factors Q for an even-order Butterworth pole cascade.",
+    "filePath": "crates/simbiguity-signals/src/filter.rs",
+    "name": "butterworth_section_qs",
+    "tags": [
+      "signals"
+    ],
+    "testFile": "crates/simbiguity-signals/src/tests.rs"
+  },
+  {
     "description": "One-line document.getElementById wrapper in bioelectric controls.",
     "filePath": "site/demos/bioelectric/controls.js",
     "name": "byId",
@@ -5594,6 +5687,78 @@
       "justification": "one-line document.getElementById passthrough",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Shorthand DOM lookup helper in the Signals Aliasing view renderer.",
+    "filePath": "site/demos/signals/alias-view.js",
+    "name": "byId",
+    "scenarios": [
+      "signals-aliasing-130-hz-at-200-hz-ghost-at-70-hz"
+    ],
+    "tags": [
+      "signals",
+      "demo"
+    ]
+  },
+  {
+    "description": "Shorthand DOM lookup helper for Signals demo control elements.",
+    "filePath": "site/demos/signals/controls.js",
+    "name": "byId",
+    "scenarios": [
+      "signals-filter-notch-and-band-pass-restored"
+    ],
+    "tags": [
+      "signals",
+      "demo"
+    ]
+  },
+  {
+    "description": "Shorthand DOM lookup helper in the Signals demo entry module.",
+    "filePath": "site/demos/signals/demo.js",
+    "name": "byId",
+    "scenarios": [
+      "signals-filter-notch-and-band-pass-restored"
+    ],
+    "tags": [
+      "signals",
+      "demo"
+    ]
+  },
+  {
+    "description": "Shorthand DOM lookup helper in the Signals Trial Averaging view renderer.",
+    "filePath": "site/demos/signals/epochs-view.js",
+    "name": "byId",
+    "scenarios": [
+      "signals-epochs-100-averaged-trials-emerge"
+    ],
+    "tags": [
+      "signals",
+      "demo"
+    ]
+  },
+  {
+    "description": "Shorthand DOM lookup helper in the Signals Filter view renderer.",
+    "filePath": "site/demos/signals/filter-view.js",
+    "name": "byId",
+    "scenarios": [
+      "signals-filter-notch-and-band-pass-restored"
+    ],
+    "tags": [
+      "signals",
+      "demo"
+    ]
+  },
+  {
+    "description": "Shorthand DOM lookup helper in the Signals Synchrony view renderer.",
+    "filePath": "site/demos/signals/sync-view.js",
+    "name": "byId",
+    "scenarios": [
+      "signals-synchrony-phase-locked-plv-near-one"
+    ],
+    "tags": [
+      "signals",
+      "demo"
+    ]
   },
   {
     "description": "Calculate brightness from power",
@@ -8010,6 +8175,16 @@
     "testFile": "crates/simbiguity-weather/src/derived.rs"
   },
   {
+    "description": "Enforces minimum separation between band-pass low and high cutoff sliders.",
+    "filePath": "site/demos/signals/controls.js",
+    "name": "clampBandpassPair",
+    "tags": [
+      "signals",
+      "demo"
+    ],
+    "testFile": "site/demos/signals/controls.test.js"
+  },
+  {
     "description": "Clamps a camera focus distance in meters to the valid physical slider bounds, falling back to the default when non-finite.",
     "filePath": "site/demos/camera/state.js",
     "name": "clampFocus",
@@ -8040,6 +8215,16 @@
       "demo"
     ],
     "testFile": "site/demos/bioelectric/state.test.js"
+  },
+  {
+    "description": "Parses and clamps a numeric URL hash parameter with finite fallback.",
+    "filePath": "site/demos/signals/state.js",
+    "name": "clampNumber",
+    "tags": [
+      "signals",
+      "demo"
+    ],
+    "testFile": "site/demos/signals/state.test.js"
   },
   {
     "description": "Clamps and snaps precipitation rate to 0.5 mm/h steps in [0, 8].",
@@ -8192,6 +8377,16 @@
       "browser-api"
     ],
     "testFile": "site/js/engines/bioelectric.test.js"
+  },
+  {
+    "description": "Clears the signals WASM bridge last-error buffer before an FFI evaluation call.",
+    "filePath": "crates/simbiguity-signals-wasm/src/lib.rs",
+    "name": "clear_err",
+    "tags": [
+      "signals",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-signals-wasm/src/lib.rs"
   },
   {
     "description": "Clears the thread-local last error message in simbiguity-snow-wasm.",
@@ -8522,6 +8717,15 @@
     "filePath": "crates/simbiguity-render/src/subsurface.rs",
     "name": "coefficients_from_mfp_albedo",
     "testFile": "crates/simbiguity-render/src/subsurface.rs"
+  },
+  {
+    "description": "Estimates Welch magnitude-squared coherence between two equal-length signals.",
+    "filePath": "crates/simbiguity-signals/src/sync.rs",
+    "name": "coherence",
+    "tags": [
+      "signals"
+    ],
+    "testFile": "crates/simbiguity-signals/src/tests.rs"
   },
   {
     "description": "Scene: a coin spun on an oak table; returns how far its centre wanders after settling.",
@@ -8892,6 +9096,12 @@
       "optics"
     ],
     "testFile": "crates/simbiguity-plants/src/lib.rs"
+  },
+  {
+    "description": "charts.js — Canvas plotting primitives and pure axis-range helpers for the Signals demo.",
+    "filePath": "site/demos/signals/charts.js",
+    "name": "computeSymmetricRange",
+    "testFile": "site/demos/signals/charts.test.js"
   },
   {
     "description": "Computes attractors potential energy",
@@ -9734,6 +9944,15 @@
     "testFile": "crates/simbiguity-geometry/src/extrude.rs"
   },
   {
+    "description": "Computes mean-centred normalised lag cross-correlation between two equal-length signals.",
+    "filePath": "crates/simbiguity-signals/src/sync.rs",
+    "name": "cross_correlation",
+    "tags": [
+      "signals"
+    ],
+    "testFile": "crates/simbiguity-signals/src/tests.rs"
+  },
+  {
     "description": "How crowded each cell is relative to a fresh fill, 1 meaning normal: particle tent weights summed at the cell centre over the particles a full cell holds.",
     "filePath": "crates/simbiguity-fluids/src/flip/transfer.rs",
     "name": "crowding",
@@ -10035,6 +10254,16 @@
     "testFile": "crates/simbiguity-sky/src/sun.rs"
   },
   {
+    "description": "Unpacks the flat Float64Array output of signals_alias_eval into summary, waves, dots, and PSD.",
+    "filePath": "site/js/engines/signals.js",
+    "name": "decodeAliasOutput",
+    "tags": [
+      "signals",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/signals.test.js"
+  },
+  {
     "description": "Decodes a draw-command buffer into plain objects, rejecting bad headers, unknown opcodes and wrong lengths.",
     "filePath": "site/js/command-decode.js",
     "name": "decodeCommands",
@@ -10042,6 +10271,26 @@
       "3d-rendering"
     ],
     "testFile": "site/js/command-decode.test.js"
+  },
+  {
+    "description": "Unpacks the flat Float64Array output of signals_epochs_eval into summary, ERP traces, and root-N curve.",
+    "filePath": "site/js/engines/signals.js",
+    "name": "decodeEpochsOutput",
+    "tags": [
+      "signals",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/signals.test.js"
+  },
+  {
+    "description": "Unpacks the flat Float64Array output of signals_filter_eval into summary, traces, and Welch PSDs.",
+    "filePath": "site/js/engines/signals.js",
+    "name": "decodeFilterOutput",
+    "tags": [
+      "signals",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/signals.test.js"
   },
   {
     "description": "Decodes flat f64 WASM head output into summary metrics, 19 electrodes, and EEG/MEG grids.",
@@ -10072,6 +10321,16 @@
       "browser-api"
     ],
     "testFile": "site/js/engines/bioelectric.test.js"
+  },
+  {
+    "description": "Unpacks the flat Float64Array output of signals_sync_eval into PLV summary, traces, phases, coherence, and xcorr.",
+    "filePath": "site/js/engines/signals.js",
+    "name": "decodeSyncOutput",
+    "tags": [
+      "signals",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/signals.test.js"
   },
   {
     "description": "Names the 16 slots of `terrain_readouts`. Pure.",
@@ -10825,6 +11084,19 @@
     ]
   },
   {
+    "description": "Draws gridlines, axes, ticks, and rotated axis labels on a 2D canvas for Signals plots.",
+    "filePath": "site/demos/signals/charts.js",
+    "name": "drawAxes",
+    "scenarios": [
+      "signals-filter-notch-and-band-pass-restored",
+      "signals-aliasing-130-hz-at-200-hz-ghost-at-70-hz"
+    ],
+    "tags": [
+      "signals",
+      "demo"
+    ]
+  },
+  {
     "description": "Plots the Balloon-Windkessel normalised flow f(t), venous volume v(t) and deoxyhaemoglobin q(t) curves.",
     "filePath": "site/demos/hemodynamics/charts.js",
     "name": "drawBalloonChart",
@@ -10910,6 +11182,19 @@
     ],
     "tags": [
       "bioelectric",
+      "demo"
+    ]
+  },
+  {
+    "description": "Plots single-trial, true evoked response, and N-trial averaged waveforms with baseline shading and onset marker.",
+    "filePath": "site/demos/signals/epochs-view.js",
+    "name": "drawEvokedTrace",
+    "scenarios": [
+      "signals-epochs-single-trial-buried-in-noise",
+      "signals-epochs-100-averaged-trials-emerge"
+    ],
+    "tags": [
+      "signals",
       "demo"
     ]
   },
@@ -11009,6 +11294,19 @@
     ]
   },
   {
+    "description": "Plots unit-circle instantaneous phase-difference vectors exp(i dphi(t)) and the mean resultant PLV vector.",
+    "filePath": "site/demos/signals/sync-view.js",
+    "name": "drawPolarPhaseCircle",
+    "scenarios": [
+      "signals-synchrony-phase-locked-plv-near-one",
+      "signals-synchrony-drifting-out-of-phase"
+    ],
+    "tags": [
+      "signals",
+      "demo"
+    ]
+  },
+  {
     "description": "Strokes a smooth solid or dashed polyline on a 2D canvas context.",
     "filePath": "site/demos/hemodynamics/charts.js",
     "name": "drawPolyline",
@@ -11021,6 +11319,19 @@
     ],
     "tags": [
       "hemodynamics",
+      "demo"
+    ]
+  },
+  {
+    "description": "Plots a sampled trace polyline with configurable stroke, line width, and dash pattern onto a Signals chart canvas.",
+    "filePath": "site/demos/signals/charts.js",
+    "name": "drawPolyline",
+    "scenarios": [
+      "signals-filter-notch-and-band-pass-restored",
+      "signals-epochs-100-averaged-trials-emerge"
+    ],
+    "tags": [
+      "signals",
       "demo"
     ]
   },
@@ -11053,6 +11364,19 @@
     ]
   },
   {
+    "description": "Plots the log-scale theoretical sigma/sqrt(N) curve against measured trial-averaged noise RMS.",
+    "filePath": "site/demos/signals/epochs-view.js",
+    "name": "drawRootNLaw",
+    "scenarios": [
+      "signals-epochs-single-trial-buried-in-noise",
+      "signals-epochs-100-averaged-trials-emerge"
+    ],
+    "tags": [
+      "signals",
+      "demo"
+    ]
+  },
+  {
     "description": "Renders the 32-electrode overlay plot comparing Arrangement A and Arrangement B scalp voltages.",
     "filePath": "site/demos/bioelectric/silent-renderer.js",
     "name": "drawSensorComparison",
@@ -11061,6 +11385,19 @@
     ],
     "tags": [
       "bioelectric",
+      "demo"
+    ]
+  },
+  {
+    "description": "Plots one or more one-sided Welch power spectral density curves with an optional vertical reference marker.",
+    "filePath": "site/demos/signals/charts.js",
+    "name": "drawSpectrum",
+    "scenarios": [
+      "signals-filter-notch-and-band-pass-restored",
+      "signals-aliasing-130-hz-at-200-hz-ghost-at-70-hz"
+    ],
+    "tags": [
+      "signals",
       "demo"
     ]
   },
@@ -11076,6 +11413,19 @@
     ],
     "tags": [
       "hemodynamics",
+      "demo"
+    ]
+  },
+  {
+    "description": "Plots the two paired 10 Hz oscillations (Signal A and Signal B) over a 1.0 s display window.",
+    "filePath": "site/demos/signals/sync-view.js",
+    "name": "drawSyncTraces",
+    "scenarios": [
+      "signals-synchrony-phase-locked-plv-near-one",
+      "signals-synchrony-drifting-out-of-phase"
+    ],
+    "tags": [
+      "signals",
       "demo"
     ]
   },
@@ -11692,6 +12042,16 @@
     "testFile": "crates/simbiguity-physics/src/gjk_tests.rs"
   },
   {
+    "description": "Formats the explanatory insight paragraph for the Trial Averaging view.",
+    "filePath": "site/demos/signals/readouts.js",
+    "name": "epochsInsightText",
+    "tags": [
+      "signals",
+      "demo"
+    ],
+    "testFile": "site/demos/signals/readouts.test.js"
+  },
+  {
     "description": "Where a right ascension and declination stand in the sky over a place, as altitude and compass bearing, given Greenwich sidereal time.",
     "filePath": "crates/simbiguity-sky/src/coords.rs",
     "name": "equatorial_to_horizontal",
@@ -11758,6 +12118,46 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-render/src/tonemap.rs"
+  },
+  {
+    "description": "Evaluates Nyquist aliasing of a sinusoid into true trace, aliased ghost trace, discrete sample dots, and Welch PSD for the signals WASM bridge.",
+    "filePath": "crates/simbiguity-signals-wasm/src/eval_filter_alias.rs",
+    "name": "eval_alias",
+    "tags": [
+      "signals",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-signals-wasm/src/lib.rs"
+  },
+  {
+    "description": "Evaluates event-locked trial averaging and the empirical 1/sqrt(N) noise-shrinkage curve into a flat f64 buffer for the signals WASM bridge.",
+    "filePath": "crates/simbiguity-signals-wasm/src/eval_epochs_sync.rs",
+    "name": "eval_epochs",
+    "tags": [
+      "signals",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-signals-wasm/src/lib.rs"
+  },
+  {
+    "description": "Evaluates the 10 Hz alpha + 50 Hz mains hum + white noise filter pipeline and Welch PSDs into a flat f64 buffer for the signals WASM bridge.",
+    "filePath": "crates/simbiguity-signals-wasm/src/eval_filter_alias.rs",
+    "name": "eval_filter",
+    "tags": [
+      "signals",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-signals-wasm/src/lib.rs"
+  },
+  {
+    "description": "Evaluates PLV, instantaneous phase differences, Welch coherence, and cross-correlation between two oscillations into a flat f64 buffer for the signals WASM bridge.",
+    "filePath": "crates/simbiguity-signals-wasm/src/eval_epochs_sync.rs",
+    "name": "eval_sync",
+    "tags": [
+      "signals",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-signals-wasm/src/lib.rs"
   },
   {
     "description": "Scores every canonical 3D demo, writes side-by-side PNGs, checks floors, and returns report entries.",
@@ -11967,6 +12367,24 @@
       "continuous-collision"
     ],
     "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
+  },
+  {
+    "description": "Extracts equal-length time-locked epochs around event times in seconds that fit within a recording.",
+    "filePath": "crates/simbiguity-signals/src/epochs.rs",
+    "name": "extract_epochs",
+    "tags": [
+      "signals"
+    ],
+    "testFile": "crates/simbiguity-signals/src/tests.rs"
+  },
+  {
+    "description": "Extracts equal-length epochs around sample indices that fit completely within a signal slice.",
+    "filePath": "crates/simbiguity-signals/src/epochs.rs",
+    "name": "extract_epochs_samples",
+    "tags": [
+      "signals"
+    ],
+    "testFile": "crates/simbiguity-signals/src/tests.rs"
   },
   {
     "description": "Computes normalized luminance first- and second-derivative feature maps for edge and point detection.",
@@ -12712,6 +13130,16 @@
     "testFile": "crates/simbiguity-render-wasm/src/status.rs"
   },
   {
+    "description": "Records a UTF-8 error message in the signals WASM bridge last-error buffer, clears output, and returns 0.",
+    "filePath": "crates/simbiguity-signals-wasm/src/lib.rs",
+    "name": "fail",
+    "tags": [
+      "signals",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-signals-wasm/src/lib.rs"
+  },
+  {
     "description": "Records a UTF-8 error message in the terrain bridge thread-local buffer and returns the negative status code.",
     "filePath": "crates/simbiguity-terrain-wasm/src/status.rs",
     "name": "fail",
@@ -13070,6 +13498,16 @@
     "testFile": "crates/simbiguity-render/src/tonemap.rs"
   },
   {
+    "description": "Formats the pipeline summary and correlation/hum-drop insight paragraph for the Filter view.",
+    "filePath": "site/demos/signals/readouts.js",
+    "name": "filterInsightText",
+    "tags": [
+      "signals",
+      "demo"
+    ],
+    "testFile": "site/demos/signals/readouts.test.js"
+  },
+  {
     "description": "Keeps the tests matching every active filter; search matches description or Rust path, ignoring case.",
     "filePath": "site/status/report-view.js",
     "name": "filterTests",
@@ -13087,6 +13525,24 @@
       "flip"
     ],
     "testFile": "xtask/src/realism_tests.rs"
+  },
+  {
+    "description": "Applies a Biquad cascade forward and backward with odd-reflection edge padding and DC steady-state initialization for zero phase shift.",
+    "filePath": "crates/simbiguity-signals/src/filter.rs",
+    "name": "filtfilt",
+    "tags": [
+      "signals"
+    ],
+    "testFile": "crates/simbiguity-signals/src/tests.rs"
+  },
+  {
+    "description": "Applies a single Biquad filter forward and backward for zero phase distortion.",
+    "filePath": "crates/simbiguity-signals/src/filter.rs",
+    "name": "filtfilt_biquad",
+    "tags": [
+      "signals"
+    ],
+    "testFile": "crates/simbiguity-signals/src/tests.rs"
   },
   {
     "description": "Looks a material up by its stable id such as oak or cast-iron; unknown ids are an error, never a default.",
@@ -14390,6 +14846,16 @@
     "testFile": "site/demos/material-library/state.test.js"
   },
   {
+    "description": "Formats tone, Nyquist, apparent alias, and PSD peak readout strings for the Aliasing view.",
+    "filePath": "site/demos/signals/readouts.js",
+    "name": "formatAliasStats",
+    "tags": [
+      "signals",
+      "demo"
+    ],
+    "testFile": "site/demos/signals/readouts.test.js"
+  },
+  {
     "description": "Formats normalised flow, volume, deoxy-Hb and Mosso volume/mass readout strings.",
     "filePath": "site/demos/hemodynamics/readouts.js",
     "name": "formatBalloonReadouts",
@@ -14443,10 +14909,26 @@
     "testFile": "site/demos/moisture/state.test.js"
   },
   {
+    "description": "Formats single-trial RMS, N-trial RMS, theoretical RMS, and SNR readouts for the Trial Averaging view.",
+    "filePath": "site/demos/signals/readouts.js",
+    "name": "formatEpochsStats",
+    "tags": [
+      "signals",
+      "demo"
+    ],
+    "testFile": "site/demos/signals/readouts.test.js"
+  },
+  {
     "description": "Formats elapsed geological years or storm seconds for the counter readout.",
     "filePath": "site/demos/landscape/erosion.js",
     "name": "formatErosionTime",
     "testFile": "site/demos/landscape/erosion.test.js"
+  },
+  {
+    "description": "readouts.js — Pure DOM-free readout, banner, and insight formatters for the Signals demo.",
+    "filePath": "site/demos/signals/readouts.js",
+    "name": "formatFilterStats",
+    "testFile": "site/demos/signals/readouts.test.js"
   },
   {
     "description": "Writes the active filters back into a URL hash, omitting empty ones.",
@@ -14673,6 +15155,16 @@
     "filePath": "site/demos/fluids/format.js",
     "name": "formatStepMs",
     "testFile": "site/demos/fluids/format.test.js"
+  },
+  {
+    "description": "Formats PLV, 10 Hz coherence, peak cross-correlation, and mean phase difference readouts for the Synchrony view.",
+    "filePath": "site/demos/signals/readouts.js",
+    "name": "formatSyncStats",
+    "tags": [
+      "signals",
+      "demo"
+    ],
+    "testFile": "site/demos/signals/readouts.test.js"
   },
   {
     "description": "Formats signed whole-degree Celsius slider labels for the winter demo.",
@@ -17537,6 +18029,24 @@
     "testFile": "crates/simbiguity-geometry/src/room.rs"
   },
   {
+    "description": "Extracts the instantaneous Hilbert amplitude envelope |z[n]| of a signal.",
+    "filePath": "crates/simbiguity-signals/src/sync.rs",
+    "name": "instantaneous_amplitude",
+    "tags": [
+      "signals"
+    ],
+    "testFile": "crates/simbiguity-signals/src/tests.rs"
+  },
+  {
+    "description": "Extracts the instantaneous Hilbert phase arg(z[n]) in radians of a signal.",
+    "filePath": "crates/simbiguity-signals/src/sync.rs",
+    "name": "instantaneous_phase",
+    "tags": [
+      "signals"
+    ],
+    "testFile": "crates/simbiguity-signals/src/tests.rs"
+  },
+  {
     "description": "Instantiates a bridge from a URL, raw bytes or a compiled WebAssembly.Module, with no imports; falls back from streaming when a server sends the wrong MIME type.",
     "filePath": "site/js/engines/bridge.js",
     "name": "instantiate",
@@ -17675,6 +18185,15 @@
     "filePath": "crates/simbiguity-waves/src/ocean_grid.rs",
     "name": "invert_chop",
     "testFile": "crates/simbiguity-waves/src/ocean_grid.rs"
+  },
+  {
+    "description": "Computes the interquartile range (Q3 minus Q1) of a finite signal.",
+    "filePath": "crates/simbiguity-signals/src/scaling.rs",
+    "name": "iqr",
+    "tags": [
+      "signals"
+    ],
+    "testFile": "crates/simbiguity-signals/src/tests.rs"
   },
   {
     "description": "Reference irradiance at a surface point: exact direct lamp light plus pi times the mean radiance of cosine-sampled paths.",
@@ -18278,6 +18797,16 @@
       "landscape"
     ],
     "testFile": "site/js/landscape-bridge.test.js"
+  },
+  {
+    "description": "Returns the largest power of two less than or equal to n (minimum 2) for selecting Welch FFT segment sizes.",
+    "filePath": "crates/simbiguity-signals-wasm/src/eval_filter_alias.rs",
+    "name": "largest_pow2_le",
+    "tags": [
+      "signals",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-signals-wasm/src/lib.rs"
   },
   {
     "description": "The last error message the bridge recorded.",
@@ -19098,6 +19627,16 @@
     "testFile": "crates/simbiguity-physics-view/src/smooth/staircase.rs"
   },
   {
+    "description": "Generates evenly spaced fractional axis ticks with formatted labels for Signals demo plots.",
+    "filePath": "site/demos/signals/charts.js",
+    "name": "linearTicks",
+    "tags": [
+      "signals",
+      "demo"
+    ],
+    "testFile": "site/demos/signals/charts.test.js"
+  },
+  {
     "description": "Converts linear sRGB tristimulus values into CIE XYZ (D65).",
     "filePath": "xtask/src/realism.rs",
     "name": "linear_rgb_to_xyz",
@@ -19532,6 +20071,16 @@
       "justification": "browser fetch boundary",
       "kind": "platform-glue"
     }
+  },
+  {
+    "description": "Loads and instantiates the signals WebAssembly bridge and returns its high-level evaluator API.",
+    "filePath": "site/js/engines/signals.js",
+    "name": "loadSignals",
+    "tags": [
+      "signals",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/signals.test.js"
   },
   {
     "description": "Fetches, instantiates, and ABI-validates simbiguity_snow_wasm.wasm and returns the snow browser API.",
@@ -20634,6 +21183,19 @@
     }
   },
   {
+    "description": "Bootstraps the Signals WASM engine, parses URL hash state, wires controls, and renders the active view.",
+    "filePath": "site/demos/signals/demo.js",
+    "name": "main",
+    "scenarios": [
+      "signals-filter-clean-10-hz-rhythm",
+      "signals-filter-notch-and-band-pass-restored"
+    ],
+    "tags": [
+      "signals",
+      "demo"
+    ]
+  },
+  {
     "description": "Boots the Smoothness demo page: loads the WASM, wires the switch panel and URL hash, and runs the paced frame loop that skips drawing once a paused picture has settled.",
     "filePath": "site/demos/smoothness/demo.js",
     "name": "main",
@@ -21190,6 +21752,15 @@
       "joints"
     ],
     "testFile": "site/demos/mechanisms/mechanisms.test.js"
+  },
+  {
+    "description": "Computes the sample median (50th percentile) of a finite signal.",
+    "filePath": "crates/simbiguity-signals/src/scaling.rs",
+    "name": "median",
+    "tags": [
+      "signals"
+    ],
+    "testFile": "crates/simbiguity-signals/src/tests.rs"
   },
   {
     "description": "The median-volume raindrop diameter, mm, in rain falling at `rain_mm_per_h`: half the water arrives in drops bigger than this.  Marshall and Palmer (1948) found that drop sizes follow an exponential distribution whose slope is `Λ = 4.1 · R^−0.21` per mm. Its median volume diameter is `D₀ = 3.67 / Λ ≈ 0.895 · R^0.21`: about 1 mm in light rain and 2 mm in a downpour. Zero rain gives zero.",
@@ -22510,6 +23081,15 @@
     "testFile": "crates/simbiguity-sky/src/coords.rs"
   },
   {
+    "description": "Returns the Nyquist limit (rate_hz / 2) for a validated sampling rate.",
+    "filePath": "crates/simbiguity-signals/src/sampling.rs",
+    "name": "nyquist_hz",
+    "tags": [
+      "signals"
+    ],
+    "testFile": "crates/simbiguity-signals/src/tests.rs"
+  },
+  {
     "description": "The tap-the-table object at an index: its catalog material, simplified shape, strike point, mass and contact radius.",
     "filePath": "crates/simbiguity-audio-wasm/src/contact.rs",
     "name": "object",
@@ -23066,6 +23646,16 @@
     "testFile": "xtask/src/libtest_output_tests.rs"
   },
   {
+    "description": "Parses 1/true and 0/false boolean URL hash flags with fallback.",
+    "filePath": "site/demos/signals/state.js",
+    "name": "parseBool",
+    "tags": [
+      "signals",
+      "demo"
+    ],
+    "testFile": "site/demos/signals/state.test.js"
+  },
+  {
     "description": "Parses lighting, reference-photo, glass-slider, and metal/thin-film state slices from a materials demo URL hash in one call.",
     "filePath": "site/demos/materials/state.js",
     "name": "parseDemoHash",
@@ -23114,6 +23704,16 @@
       "demo"
     ],
     "testFile": "site/demos/hemodynamics/state.test.js"
+  },
+  {
+    "description": "Parses and validates URL hash state for all four views of the Signals demo.",
+    "filePath": "site/demos/signals/state.js",
+    "name": "parseHash",
+    "tags": [
+      "signals",
+      "demo"
+    ],
+    "testFile": "site/demos/signals/state.test.js"
   },
   {
     "description": "Parses state",
@@ -23497,6 +24097,15 @@
     "testFile": "crates/simbiguity-render/src/tonemap.rs"
   },
   {
+    "description": "Returns the (frequency_hz, psd_value) of the global spectral peak in a Psd.",
+    "filePath": "crates/simbiguity-signals/src/spectrum.rs",
+    "name": "peak_frequency",
+    "tags": [
+      "signals"
+    ],
+    "testFile": "crates/simbiguity-signals/src/tests.rs"
+  },
+  {
     "description": "Finds the loudest frequency in a band to a fraction of a hertz by scanning then golden-section search.",
     "filePath": "crates/simbiguity-waves/src/audio.rs",
     "name": "peak_frequency",
@@ -23504,6 +24113,25 @@
       "waves"
     ],
     "testFile": "crates/simbiguity-waves/src/audio.rs"
+  },
+  {
+    "description": "Returns the highest spectral peak within a closed frequency band [low_hz, high_hz].",
+    "filePath": "crates/simbiguity-signals/src/spectrum.rs",
+    "name": "peak_frequency_in_band",
+    "tags": [
+      "signals"
+    ],
+    "testFile": "crates/simbiguity-signals/src/tests.rs"
+  },
+  {
+    "description": "Computes zero-lag Pearson correlation coefficient between two equal-length signal slices.",
+    "filePath": "crates/simbiguity-signals-wasm/src/eval_filter_alias.rs",
+    "name": "pearson_r",
+    "tags": [
+      "signals",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-signals-wasm/src/lib.rs"
   },
   {
     "description": "The spot for the nth Drop a pebble press, cycling through four fixed fractions of the pond's width.",
@@ -23660,6 +24288,15 @@
       "moon-and-night-sky"
     ],
     "testFile": "crates/simbiguity-sky/src/moon.rs"
+  },
+  {
+    "description": "Computes Lachaux's Phase-Locking Value (PLV) between two real-valued signals via their Hilbert analytic phases.",
+    "filePath": "crates/simbiguity-signals/src/sync.rs",
+    "name": "phase_locking_value",
+    "tags": [
+      "signals"
+    ],
+    "testFile": "crates/simbiguity-signals/src/tests.rs"
   },
   {
     "description": "Phase speed `c_p = ω / k` in m/s for wavenumber `k` (rad/m) and depth `h` (m). In the shallow long-wave limit (`k·h → 0`), returns `√(g·h)`.",
@@ -25790,6 +26427,15 @@
     "testFile": "crates/simbiguity-chemistry-wasm/src/flame_readouts.rs"
   },
   {
+    "description": "Computes Phase-Locking Value |mean(exp(i(phi_a - phi_b)))| directly from two phase arrays.",
+    "filePath": "crates/simbiguity-signals/src/sync.rs",
+    "name": "plv_from_phases",
+    "tags": [
+      "signals"
+    ],
+    "testFile": "crates/simbiguity-signals/src/tests.rs"
+  },
+  {
     "description": "Helper for pnjlim",
     "filePath": "crates/simbiguity-circuits/src/mna.rs",
     "name": "pnjlim",
@@ -26319,6 +26965,19 @@
     ],
     "tags": [
       "hemodynamics",
+      "demo"
+    ]
+  },
+  {
+    "description": "Clears and fills a 2D canvas with a clean white plotting background for Signals charts.",
+    "filePath": "site/demos/signals/charts.js",
+    "name": "prepCanvas",
+    "scenarios": [
+      "signals-filter-notch-and-band-pass-restored",
+      "signals-aliasing-130-hz-at-200-hz-ghost-at-70-hz"
+    ],
+    "tags": [
+      "signals",
       "demo"
     ]
   },
@@ -27109,6 +27768,15 @@
     "testFile": "crates/simbiguity-circuits-view-wasm/src/part_codes.rs"
   },
   {
+    "description": "Computes the R-7 linear-interpolation quantile q in [0, 1] of a finite signal.",
+    "filePath": "crates/simbiguity-signals/src/scaling.rs",
+    "name": "quantile",
+    "tags": [
+      "signals"
+    ],
+    "testFile": "crates/simbiguity-signals/src/tests.rs"
+  },
+  {
     "description": "Nearest-rank p-quantile of frame costs; 0 for no frames.",
     "filePath": "xtask/src/walk_path.rs",
     "name": "quantile",
@@ -27116,6 +27784,15 @@
       "smoothness"
     ],
     "testFile": "xtask/src/walk_path.rs"
+  },
+  {
+    "description": "Evaluates the R-7 interpolated quantile on an already-sorted non-empty slice.",
+    "filePath": "crates/simbiguity-signals/src/scaling.rs",
+    "name": "quantile_sorted",
+    "tags": [
+      "signals"
+    ],
+    "testFile": "crates/simbiguity-signals/src/tests.rs"
   },
   {
     "description": "Quantizes a signed grass bend component in -1..=1 into an 8-bit unsigned texel with 0.0 mapping exactly to 128.",
@@ -28219,6 +28896,33 @@
     "testFile": "crates/simbiguity-thermal-wasm/src/slot.rs"
   },
   {
+    "description": "Evaluates the active Signals WASM view (filter, aliasing, epochs, or sync) and dispatches to its renderer.",
+    "filePath": "site/demos/signals/demo.js",
+    "name": "renderActiveView",
+    "scenarios": [
+      "signals-filter-notch-and-band-pass-restored",
+      "signals-aliasing-130-hz-at-200-hz-ghost-at-70-hz",
+      "signals-epochs-100-averaged-trials-emerge",
+      "signals-synchrony-phase-locked-plv-near-one"
+    ],
+    "tags": [
+      "signals",
+      "demo"
+    ]
+  },
+  {
+    "description": "Renders the true wave, aliased ghost wave, sampled dots, Nyquist banner, and Welch spectrum for the Aliasing view.",
+    "filePath": "site/demos/signals/alias-view.js",
+    "name": "renderAliasView",
+    "scenarios": [
+      "signals-aliasing-130-hz-at-200-hz-ghost-at-70-hz"
+    ],
+    "tags": [
+      "signals",
+      "demo"
+    ]
+  },
+  {
     "description": "Runs the hemodynamics WASM models for the active state and updates all three charts and numeric readouts.",
     "filePath": "site/demos/hemodynamics/demo.js",
     "name": "renderAll",
@@ -28413,6 +29117,19 @@
     "testFile": "site/docs/viewer.test.js"
   },
   {
+    "description": "Renders stat readouts, evoked response trace, root-N noise law chart, and insight text for the Trial Averaging view.",
+    "filePath": "site/demos/signals/epochs-view.js",
+    "name": "renderEpochsView",
+    "scenarios": [
+      "signals-epochs-single-trial-buried-in-noise",
+      "signals-epochs-100-averaged-trials-emerge"
+    ],
+    "tags": [
+      "signals",
+      "demo"
+    ]
+  },
+  {
     "description": "Rasterizes bilinearly interpolated diverging field pixels and iso-contours onto a topoplot canvas.",
     "filePath": "site/demos/bioelectric/head-renderer.js",
     "name": "renderFieldPixels",
@@ -28433,6 +29150,20 @@
       "demo"
     ],
     "testFile": "site/demos/imported-model/readouts-panel.test.js"
+  },
+  {
+    "description": "Renders the time-domain recording trace, Welch PSD comparison, stat cards, and pipeline insight for the Filter view.",
+    "filePath": "site/demos/signals/filter-view.js",
+    "name": "renderFilterView",
+    "scenarios": [
+      "signals-filter-clean-10-hz-rhythm",
+      "signals-filter-buried-in-50-hz-hum-and-noise",
+      "signals-filter-notch-and-band-pass-restored"
+    ],
+    "tags": [
+      "signals",
+      "demo"
+    ]
   },
   {
     "description": "The same render API as loadRender, over exports the caller instantiated themselves, after the same version check.",
@@ -28689,6 +29420,19 @@
     ],
     "tags": [
       "engine-status"
+    ]
+  },
+  {
+    "description": "Renders PLV, coherence, xcorr stats, paired oscillation traces, polar phase circle, and insight text for the Synchrony view.",
+    "filePath": "site/demos/signals/sync-view.js",
+    "name": "renderSyncView",
+    "scenarios": [
+      "signals-synchrony-phase-locked-plv-near-one",
+      "signals-synchrony-drifting-out-of-phase"
+    ],
+    "tags": [
+      "signals",
+      "demo"
     ]
   },
   {
@@ -31316,6 +32060,15 @@
     "testFile": "crates/simbiguity/examples/drop_table.rs"
   },
   {
+    "description": "Resamples a uniformly sampled signal between sampling rates using an anti-aliased Hann-windowed sinc kernel.",
+    "filePath": "crates/simbiguity-signals/src/sampling.rs",
+    "name": "resample",
+    "tags": [
+      "signals"
+    ],
+    "testFile": "crates/simbiguity-signals/src/tests.rs"
+  },
+  {
     "description": "Converts deep interior cells whose distance to air fell to `<= band_limit` back into particle-carrying narrow-band cells, sampling velocity from `u`.",
     "filePath": "crates/simbiguity-fluids/src/flip/motion.rs",
     "name": "reseed_band_cells",
@@ -31575,6 +32328,24 @@
       "ecology"
     ],
     "testFile": "crates/simbiguity-life/src/tests.rs"
+  },
+  {
+    "description": "Computes the root-mean-square amplitude of a finite non-empty signal.",
+    "filePath": "crates/simbiguity-signals/src/epochs.rs",
+    "name": "rms",
+    "tags": [
+      "signals"
+    ],
+    "testFile": "crates/simbiguity-signals/src/tests.rs"
+  },
+  {
+    "description": "Applies Universal Brain Model per-channel median/IQR standardisation with optional symmetric spike clipping.",
+    "filePath": "crates/simbiguity-signals/src/scaling.rs",
+    "name": "robust_scale",
+    "tags": [
+      "signals"
+    ],
+    "testFile": "crates/simbiguity-signals/src/tests.rs"
   },
   {
     "description": "Builds a flat-faceted detailed or coarse granite boulder mesh for outdoor instancing.",
@@ -32147,6 +32918,15 @@
     "testFile": "crates/simbiguity-circuits/src/sim.rs"
   },
   {
+    "description": "Generates count deterministic samples of amplitude * sin(2pi * freq_hz * t + phase_rad) at rate_hz.",
+    "filePath": "crates/simbiguity-signals/src/sampling.rs",
+    "name": "sample_sine",
+    "tags": [
+      "signals"
+    ],
+    "testFile": "crates/simbiguity-signals/src/tests.rs"
+  },
+  {
     "description": "Samples deterministic 3D Voronoi seed points biased radially toward the local impact point.",
     "filePath": "crates/simbiguity-physics/src/fracture/voronoi.rs",
     "name": "sample_voronoi_seeds",
@@ -32637,6 +33417,16 @@
     "testFile": "site/demos/bioelectric/state.test.js"
   },
   {
+    "description": "Serializes the active Signals demo view state into a compact URL hash string.",
+    "filePath": "site/demos/signals/state.js",
+    "name": "serializeHash",
+    "tags": [
+      "signals",
+      "demo"
+    ],
+    "testFile": "site/demos/signals/state.test.js"
+  },
+  {
     "description": "Writes the first few resonances rounded to whole hertz as a series, or a dash.",
     "filePath": "site/demos/waves/format.js",
     "name": "series",
@@ -32656,6 +33446,21 @@
     ],
     "tags": [
       "bioelectric",
+      "demo"
+    ]
+  },
+  {
+    "description": "Activates the selected Signals view tab and toggles panel visibility and ARIA state.",
+    "filePath": "site/demos/signals/controls.js",
+    "name": "setActiveTab",
+    "scenarios": [
+      "signals-filter-notch-and-band-pass-restored",
+      "signals-aliasing-130-hz-at-200-hz-ghost-at-70-hz",
+      "signals-epochs-100-averaged-trials-emerge",
+      "signals-synchrony-phase-locked-plv-near-one"
+    ],
+    "tags": [
+      "signals",
       "demo"
     ]
   },
@@ -33116,6 +33921,18 @@
     "testFile": "site/demos/colour/components/components.test.js"
   },
   {
+    "description": "Displays or hides the top-level error banner on the Signals demo page.",
+    "filePath": "site/demos/signals/demo.js",
+    "name": "showError",
+    "scenarios": [
+      "signals-filter-notch-and-band-pass-restored"
+    ],
+    "tags": [
+      "signals",
+      "demo"
+    ]
+  },
+  {
     "description": "Helper for showError",
     "filePath": "site/js/boot.js",
     "name": "showError",
@@ -33402,6 +34219,70 @@
       "indirect-light"
     ],
     "testFile": "crates/simbiguity-render/src/probes/octahedral.rs"
+  },
+  {
+    "description": "Wraps raw WebAssembly exports into the validated signals bridge API.",
+    "filePath": "site/js/engines/signals.js",
+    "name": "signalsFromExports",
+    "tags": [
+      "signals",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/signals.test.js"
+  },
+  {
+    "description": "Bridge ABI version checked by `site/js/engines/signals.js` on load.",
+    "filePath": "crates/simbiguity-signals-wasm/src/lib.rs",
+    "name": "signals_abi_version",
+    "testFile": "crates/simbiguity-signals-wasm/src/lib.rs"
+  },
+  {
+    "description": "Evaluates sampling and aliasing of a pure `tone_hz` sinusoid sampled at `rate_hz`, returning the continuous true wave, the continuous aliased \"ghost\" wave, the discrete sample points, and the Welch PSD. Output layout in `OUT_F64`: - `[0..8]`: `[n_dense, n_dots, n_bins, tone_hz, rate_hz, nyq_hz, alias_hz, psd_peak_hz]` - `n_dense`: continuous true wave over `0..0.10 s` - `n_dense`: continuous aliased ghost wave over `0..0.10 s` (passes through every sample dot) - `n_dots * 2`: interleaved `[t_s, sample_value]` over `0..0.10 s` - `n_bins`: Welch PSD frequency axis (Hz) - `n_bins`: Welch PSD power (units²/Hz)",
+    "filePath": "crates/simbiguity-signals-wasm/src/lib.rs",
+    "name": "signals_alias_eval",
+    "testFile": "crates/simbiguity-signals-wasm/src/lib.rs"
+  },
+  {
+    "description": "Evaluates event-locked trial averaging of an evoked bump buried in white noise, returning 1-trial, 10-trial, and N-trial averages plus the empirical `1 / √N` noise-shrinkage curve. Output layout in `OUT_F64`: - `[0..10]`: `[epoch_len, baseline_len, num_trials, noise_amp, single_rms, ten_rms, avg_rms, theoretical_rms, single_snr, avg_snr]` - `epoch_len`: true evoked waveform (`-0.2 s .. +0.6 s` at 200 Hz) - `epoch_len`: single baseline-corrected trial - `epoch_len`: 10-trial average - `epoch_len`: N-trial average - `8 * 3`: `[k, measured_noise_rms, theoretical_noise_rms]` for `k ∈ [1, 2, 5, 10, 20, 50, 100, 200]`",
+    "filePath": "crates/simbiguity-signals-wasm/src/lib.rs",
+    "name": "signals_epochs_eval",
+    "testFile": "crates/simbiguity-signals-wasm/src/lib.rs"
+  },
+  {
+    "description": "Evaluates the synthetic 10 Hz alpha + 50 Hz mains hum + white noise preprocessing pipeline (notch, band-pass, optional zero-phase `filtfilt`, optional Universal Brain Model robust scaling) and Welch PSDs. Output layout in `OUT_F64`: - `[0..14]`: `[n_trace, n_bins, rate_hz, raw_peak_hz, filt_peak_hz, raw_alpha_pwr, filt_alpha_pwr, raw_hum_pwr, filt_hum_pwr, corr_raw, corr_filt, raw_total_pwr, filt_total_pwr, notch_50_gain]` - `n_trace`: clean 10 Hz trace window - `n_trace`: raw noisy trace window - `n_trace`: filtered trace window - `n_bins`: Welch PSD frequency axis (Hz) - `n_bins`: raw Welch PSD (units²/Hz) - `n_bins`: filtered Welch PSD (units²/Hz)",
+    "filePath": "crates/simbiguity-signals-wasm/src/lib.rs",
+    "name": "signals_filter_eval",
+    "testFile": "crates/simbiguity-signals-wasm/src/lib.rs"
+  },
+  {
+    "description": "Byte length of the UTF-8 error message from the last failed call.",
+    "filePath": "crates/simbiguity-signals-wasm/src/lib.rs",
+    "name": "signals_last_error_len",
+    "testFile": "crates/simbiguity-signals-wasm/src/lib.rs"
+  },
+  {
+    "description": "Pointer to the UTF-8 error message from the last failed call.",
+    "filePath": "crates/simbiguity-signals-wasm/src/lib.rs",
+    "name": "signals_last_error_ptr",
+    "testFile": "crates/simbiguity-signals-wasm/src/lib.rs"
+  },
+  {
+    "description": "Number of `f64` values currently stored in the output buffer.",
+    "filePath": "crates/simbiguity-signals-wasm/src/lib.rs",
+    "name": "signals_out_len",
+    "testFile": "crates/simbiguity-signals-wasm/src/lib.rs"
+  },
+  {
+    "description": "Pointer to the flat `f64` output buffer from the most recent evaluation.",
+    "filePath": "crates/simbiguity-signals-wasm/src/lib.rs",
+    "name": "signals_out_ptr",
+    "testFile": "crates/simbiguity-signals-wasm/src/lib.rs"
+  },
+  {
+    "description": "Evaluates synchrony between two 10 Hz oscillations with configurable frequency detune, static phase offset, slow phase drift, and independent noise: PLV, instantaneous phase differences, Welch coherence, and cross-correlation. Output layout in `OUT_F64`: - `[0..10]`: `[n_trace, n_phase, n_coh, n_xcorr, plv, coh_at_10hz, max_xcorr, max_xcorr_lag_ms, mean_dphi_deg, rate_hz]` - `n_trace`: signal A (1.0 s window) - `n_trace`: signal B (1.0 s window) - `n_phase`: interior instantaneous phase differences `Δφ(t)` in radians - `n_coh`: coherence frequency axis (Hz) - `n_coh`: coherence values `C_xy(f)` in `[0, 1]` - `n_xcorr * 2`: interleaved `[lag_ms, cross_correlation]`",
+    "filePath": "crates/simbiguity-signals-wasm/src/lib.rs",
+    "name": "signals_sync_eval",
+    "testFile": "crates/simbiguity-signals-wasm/src/lib.rs"
   },
   {
     "description": "An item's line up to its body or terminator with whitespace collapsed, as written in the API listing.",
@@ -35462,6 +36343,16 @@
     "testFile": "crates/simbiguity-audio-wasm/src/lib.rs"
   },
   {
+    "description": "Writes an evaluation Result into the signals WASM bridge output buffer or records its SignalError.",
+    "filePath": "crates/simbiguity-signals-wasm/src/lib.rs",
+    "name": "store_result",
+    "tags": [
+      "signals",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-signals-wasm/src/lib.rs"
+  },
+  {
     "description": "Each part's stored filament temperature, Some for tungsten bulbs and None otherwise, seeding a solution.",
     "filePath": "crates/simbiguity-circuits/src/mna.rs",
     "name": "stored_kelvins",
@@ -36275,6 +37166,21 @@
     ]
   },
   {
+    "description": "Synchronizes all slider values, value readouts, checkboxes, and active view tab with current Signals demo state.",
+    "filePath": "site/demos/signals/controls.js",
+    "name": "syncControlsFromState",
+    "scenarios": [
+      "signals-filter-notch-and-band-pass-restored",
+      "signals-aliasing-130-hz-at-200-hz-ghost-at-70-hz",
+      "signals-epochs-100-averaged-trials-emerge",
+      "signals-synchrony-phase-locked-plv-near-one"
+    ],
+    "tags": [
+      "signals",
+      "demo"
+    ]
+  },
+  {
     "description": "Syncs erosion preset buttons, years counter, and Erode button label.",
     "filePath": "site/demos/landscape/erosion.js",
     "name": "syncErosionControls",
@@ -36299,6 +37205,16 @@
       "ui"
     ],
     "testFile": "site/demos/house/controls.test.js"
+  },
+  {
+    "description": "Formats the phase-clustering vs drift insight paragraph for the Synchrony view.",
+    "filePath": "site/demos/signals/readouts.js",
+    "name": "syncInsightText",
+    "tags": [
+      "signals",
+      "demo"
+    ],
+    "testFile": "site/demos/signals/readouts.test.js"
   },
   {
     "description": "Writes the material library state and readouts into the page: hashes, caption, pressed view button, material picker and bulb button.",
@@ -37317,6 +38233,15 @@
     "testFile": "crates/simbiguity-physics/src/fracture_tests.rs"
   },
   {
+    "description": "Integrates a full one-sided Psd over all bins (Parseval mean square).",
+    "filePath": "crates/simbiguity-signals/src/spectrum.rs",
+    "name": "total_power",
+    "tags": [
+      "signals"
+    ],
+    "testFile": "crates/simbiguity-signals/src/tests.rs"
+  },
+  {
     "description": "Total distance a contact covers from per-sample speeds, refusing speeds outside 0..100 m/s.",
     "filePath": "crates/simbiguity-audio/src/contact.rs",
     "name": "total_travel",
@@ -38202,6 +39127,15 @@
     "testFile": "crates/simbiguity-fluids/src/flip/extrapolate.rs"
   },
   {
+    "description": "Validates sampling rate, cutoff strictly below Nyquist, and positive Q, returning (cos_w0, alpha) for RBJ biquad design.",
+    "filePath": "crates/simbiguity-signals/src/filter.rs",
+    "name": "validate_biquad_params",
+    "tags": [
+      "signals"
+    ],
+    "testFile": "crates/simbiguity-signals/src/tests.rs"
+  },
+  {
     "description": "Validates that a tissue conductivity value in S/m is finite and strictly positive.",
     "filePath": "crates/simbiguity-bioelectric/src/dipole.rs",
     "name": "validate_conductivity",
@@ -38209,6 +39143,15 @@
       "bioelectric"
     ],
     "testFile": "crates/simbiguity-bioelectric/src/tests.rs"
+  },
+  {
+    "description": "Validates that two signal slices are non-empty, finite, and equal in length.",
+    "filePath": "crates/simbiguity-signals/src/sync.rs",
+    "name": "validate_pair",
+    "tags": [
+      "signals"
+    ],
+    "testFile": "crates/simbiguity-signals/src/tests.rs"
   },
   {
     "description": "Validates that a montage sphere radius is finite and strictly positive.",
@@ -38219,6 +39162,24 @@
       "montage"
     ],
     "testFile": "crates/simbiguity-bioelectric/src/tests.rs"
+  },
+  {
+    "description": "Validates a positive finite sampling rate in hertz and returns its Nyquist frequency.",
+    "filePath": "crates/simbiguity-signals/src/error.rs",
+    "name": "validate_rate",
+    "tags": [
+      "signals"
+    ],
+    "testFile": "crates/simbiguity-signals/src/tests.rs"
+  },
+  {
+    "description": "Validates that a signal slice is non-empty and contains only finite f64 values.",
+    "filePath": "crates/simbiguity-signals/src/error.rs",
+    "name": "validate_samples",
+    "tags": [
+      "signals"
+    ],
+    "testFile": "crates/simbiguity-signals/src/tests.rs"
   },
   {
     "description": "Accepts only a finite, non-negative amount of simulated time to advance a chemistry scene.",
@@ -39431,6 +40392,24 @@
     "testFile": "crates/simbiguity-walk-wasm/src/tests.rs"
   },
   {
+    "description": "Estimates one-sided power spectral density by Welch's method with a Hann window and 50% overlap.",
+    "filePath": "crates/simbiguity-signals/src/spectrum.rs",
+    "name": "welch_psd",
+    "tags": [
+      "signals"
+    ],
+    "testFile": "crates/simbiguity-signals/src/tests.rs"
+  },
+  {
+    "description": "Estimates Parseval-normalised Welch PSD with configurable taper window and segment overlap.",
+    "filePath": "crates/simbiguity-signals/src/spectrum.rs",
+    "name": "welch_psd_with_window",
+    "tags": [
+      "signals"
+    ],
+    "testFile": "crates/simbiguity-signals/src/tests.rs"
+  },
+  {
     "description": "`dry` as it looks at `wetness` (`0..=1`; see [`wetness`]).  Following Lagarde (2013): - the albedo darkens toward `0.2 ×` its dry value in proportion to wetness × porosity (soaked soil is about a fifth as bright); - the roughness falls toward that of a water film (`0.1`) in proportion to wetness, so every wet surface gains a sheen.  At wetness 0 the material is returned unchanged.",
     "filePath": "crates/simbiguity-render/src/rain.rs",
     "name": "wet_material",
@@ -39583,6 +40562,27 @@
     "testFile": "crates/simbiguity-render-wasm/src/shadows_scene.rs"
   },
   {
+    "description": "Generates periodic Rectangular, Hann, Hamming, or Blackman taper weights of length len.",
+    "filePath": "crates/simbiguity-signals/src/spectrum.rs",
+    "name": "window_weights",
+    "tags": [
+      "signals"
+    ],
+    "testFile": "crates/simbiguity-signals/src/tests.rs"
+  },
+  {
+    "description": "Binds a checkbox input to a boolean flag on the Signals demo state.",
+    "filePath": "site/demos/signals/controls.js",
+    "name": "wireCheckbox",
+    "scenarios": [
+      "signals-filter-notch-and-band-pass-restored"
+    ],
+    "tags": [
+      "signals",
+      "demo"
+    ]
+  },
+  {
     "description": "Wires tab buttons, per-view control handlers, and URL hashchange listeners for the Bioelectric demo.",
     "filePath": "site/demos/bioelectric/controls.js",
     "name": "wireControls",
@@ -39593,6 +40593,21 @@
     ],
     "tags": [
       "bioelectric",
+      "demo"
+    ]
+  },
+  {
+    "description": "Wires tab buttons, sliders, checkboxes, preset buttons, and URL hashchange events for the Signals demo.",
+    "filePath": "site/demos/signals/controls.js",
+    "name": "wireControls",
+    "scenarios": [
+      "signals-filter-notch-and-band-pass-restored",
+      "signals-aliasing-130-hz-at-200-hz-ghost-at-70-hz",
+      "signals-epochs-100-averaged-trials-emerge",
+      "signals-synchrony-phase-locked-plv-near-one"
+    ],
+    "tags": [
+      "signals",
       "demo"
     ]
   },
@@ -39617,6 +40632,18 @@
     ],
     "tags": [
       "bioelectric",
+      "demo"
+    ]
+  },
+  {
+    "description": "Binds an input range slider to a numeric field on the Signals demo state.",
+    "filePath": "site/demos/signals/controls.js",
+    "name": "wireRange",
+    "scenarios": [
+      "signals-filter-notch-and-band-pass-restored"
+    ],
+    "tags": [
+      "signals",
       "demo"
     ]
   },
@@ -40429,6 +41456,16 @@
       "browser-api"
     ],
     "testFile": "site/js/engines/bioelectric.test.js"
+  },
+  {
+    "description": "Binds evalFilter, evalAlias, evalEpochs, and evalSync wrappers over a verified Bridge instance.",
+    "filePath": "site/js/engines/signals.js",
+    "name": "wrapBridge",
+    "tags": [
+      "signals",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/signals.test.js"
   },
   {
     "description": "Folds an angle in degrees into the range minus 180 to 180.",

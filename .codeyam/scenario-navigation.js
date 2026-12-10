@@ -1,5 +1,5 @@
 // codeyam-generated — DO NOT EDIT.
-// codeyam-editor: 0.1.7  protocol: 1  build: 58880716737c6c3c4532f30831aa240db7dac56d  source-sha256: 5ba29f6d0f400160bdd22389469c9a931454a4fd4f1ea7079f99f5441cc11274
+// codeyam-editor: 0.1.27  protocol: 1  build: 79c7679df20c0e2640e1aa65b70d3e00844ab2d1  source-sha256: 97dd5612394cd023c2628aead4726a788e04224847318a6fe1c33a15cc714cdd
 // Reaching the scenario document: the TCP pre-flight, the iframe harness, and
 // the two loaders (iframe and top-level) that navigate a page to a scenario
 // URL. Split out of scenario-playwright.js, which keeps the post-load waits,
@@ -214,6 +214,61 @@ function isScenarioDocumentResponse(response, url) {
   );
 }
 
+// The suffix appended to a static-file URL's path to build a sibling that is
+// guaranteed not to exist. Long and codeyam-branded so no real project ships it.
+const SPA_FALLBACK_PROBE_SUFFIX = ".__codeyam_missing__";
+
+// The guaranteed-missing sibling of a static-file scenario URL, or null when
+// there is nothing to probe: an unparseable or non-http(s) URL, or a last path
+// segment with no file extension (`/settings`, `/`). Extension-less paths are
+// SPA routes, where answering with `index.html` is the correct behavior, so
+// they are never probed. Query and fragment are dropped: the probe asks only
+// "does this server invent a body for a path that does not exist". Pure.
+function spaFallbackProbeUrl(url) {
+  let parsed;
+  try {
+    parsed = new URL(url);
+  } catch (_) {
+    return null;
+  }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
+  const lastSegment = parsed.pathname.split("/").pop() || "";
+  if (!/\.[A-Za-z0-9]+$/.test(lastSegment)) return null;
+  parsed.pathname = `${parsed.pathname}${SPA_FALLBACK_PROBE_SUFFIX}`;
+  parsed.search = "";
+  parsed.hash = "";
+  return parsed.href;
+}
+
+// Fetch a URL through the page's browser context, so the probe carries the same
+// cookies and proxy route as the scenario load. Returns `{status, body}`.
+async function fetchThroughPageContext(page, url) {
+  const probe = await page.request.get(url, { maxRedirects: 0 });
+  return { status: probe.status(), body: await probe.body() };
+}
+
+// Was this static-file URL answered by the dev server's SPA fallback (the app's
+// `index.html` served with a 200 for a path that does not exist)? Decided by
+// probing a guaranteed-missing sibling: if the server answers that with the very
+// same body, the scenario URL's body says nothing about the file either. This
+// works for any server (trunk, vite, Next, a static host with a catch-all)
+// without knowing which one is running. Fails open: a probe that cannot run, a
+// probe the server refuses (4xx/5xx), or a missing/erroring scenario response
+// all answer false, so the probe can never fail a capture on its own error.
+// `fetchProbe(url)` resolves `{status, body}`.
+async function detectSpaFallback(response, url, fetchProbe) {
+  const probeUrl = spaFallbackProbeUrl(url);
+  if (!probeUrl || !response || typeof response.body !== "function") return false;
+  try {
+    if (response.status() >= 400) return false;
+    const [scenarioBody, probe] = await Promise.all([response.body(), fetchProbe(probeUrl)]);
+    if (!probe || probe.status >= 400) return false;
+    return Buffer.from(scenarioBody).equals(Buffer.from(probe.body));
+  } catch (_) {
+    return false;
+  }
+}
+
 // `preflight` is injectable so unit tests that drive a mock page can stay
 // network-free; production callers use the default real reachability check.
 // `logTiming` is injectable for the same reason: tests read the
@@ -226,6 +281,7 @@ async function loadScenarioInIframe(
     preflight = assertAppPortReachable,
     harnessOrigin,
     logTiming = logCaptureTiming,
+    fetchProbe = (probeUrl) => fetchThroughPageContext(page, probeUrl),
   } = {},
 ) {
   await preflight(url);
@@ -323,7 +379,8 @@ async function loadScenarioInIframe(
   } else {
     logTimedOutWait("document-response");
   }
-  return { frame, response };
+  const spaFallback = await detectSpaFallback(response, url, fetchProbe);
+  return { frame, response, spaFallback };
 }
 
 // Load the scenario as a top-level navigation instead of embedding it in
@@ -336,12 +393,16 @@ async function loadScenarioInIframe(
 async function loadScenarioTopLevel(
   page,
   url,
-  { preflight = assertAppPortReachable } = {},
+  {
+    preflight = assertAppPortReachable,
+    fetchProbe = (probeUrl) => fetchThroughPageContext(page, probeUrl),
+  } = {},
 ) {
   await preflight(url);
   const navStarted = Date.now();
+  let response;
   try {
-    const response = await page.goto(url, {
+    response = await page.goto(url, {
       waitUntil: "load",
       timeout: 30000,
     });
@@ -350,7 +411,6 @@ async function loadScenarioTopLevel(
       status: response ? response.status() : null,
       url,
     });
-    return { frame: page.mainFrame(), response };
   } catch (error) {
     if (error.message && error.message.toLowerCase().includes("timeout")) {
       let parsed = null;
@@ -392,6 +452,8 @@ async function loadScenarioTopLevel(
     }
     throw error;
   }
+  const spaFallback = await detectSpaFallback(response, url, fetchProbe);
+  return { frame: page.mainFrame(), response, spaFallback };
 }
 
 module.exports = {
@@ -404,6 +466,9 @@ module.exports = {
   resolveHarnessOrigin,
   buildHarnessUrl,
   isScenarioDocumentResponse,
+  SPA_FALLBACK_PROBE_SUFFIX,
+  spaFallbackProbeUrl,
+  detectSpaFallback,
   loadScenarioInIframe,
   loadScenarioTopLevel,
 };

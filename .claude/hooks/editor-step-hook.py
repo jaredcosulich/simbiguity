@@ -401,6 +401,7 @@ def _observe_question_answer(project_dir, event_data, in_cycle=True):
     if not injected:
         _record_audience_answer(project_dir, event_data)
         _record_quality_setting_approval(project_dir, event_data)
+        _record_acceptance_row_approval(project_dir, event_data)
     return injected
 
 
@@ -424,11 +425,33 @@ def _record_quality_setting_approval(project_dir, event_data):
     when the user — never an injected keystroke, which the caller excludes —
     chose "Allow this change". Prints nothing and never raises.
     """
+    _run_answer_recorder(project_dir, event_data, "quality-setting-approval")
+
+
+def _record_acceptance_row_approval(project_dir, event_data):
+    """Hand an answered question to `acceptance-row-approval --record-answer`.
+
+    A `required` row of the selected plan's acceptance table may change only
+    with the user's approval, and this observer is the ONLY writer of one: the
+    recorder approves exactly the change the `acceptance-row-question` it
+    rendered named, and only when the user — never an injected keystroke,
+    which the caller excludes — chose an accepting option. Without it the
+    pretool guard refused the approved edit forever and the user had to edit
+    the plan by hand (VM-2, 2026-12-07). Prints nothing and never raises.
+    """
+    _run_answer_recorder(project_dir, event_data, "acceptance-row-approval")
+
+
+def _run_answer_recorder(project_dir, event_data, verb):
+    """Pipe the answered question to `editor <verb> --record-answer -`, silently.
+    The approval recorders share this one call so their argv, payload and
+    timeout cannot drift apart. Never raises: it runs after every answered
+    question, and a hook that raises interrupts the user's turn."""
     try:
         import subprocess
 
         subprocess.run(
-            [cli_command(), "editor", "quality-setting-approval", "--record-answer", "-"],
+            [cli_command(), "editor", verb, "--record-answer", "-"],
             cwd=project_dir,
             input=_answer_payload(event_data),
             stdout=subprocess.DEVNULL,
@@ -437,6 +460,7 @@ def _record_quality_setting_approval(project_dir, event_data):
         )
     except Exception:
         pass
+
 
 # Seconds to wait for the jargon check before giving up on it. The check
 # is a nicety; the record of what was asked is the point, so a slow or
@@ -731,8 +755,12 @@ def _log_question_copy(project_dir, event_data, in_cycle=True, injected=None, re
         with open(log_path, "a") as f:
             for question in questions:
                 text = question.get("question", "") or ""
+                # A bare-string option (Antigravity's `ask_question` shape,
+                # should the shim miss one) is its own label: it once raised
+                # here and the blanket `except` dropped the whole question.
                 options = [
-                    option or {} for option in (question.get("options", []) or [])
+                    {"label": option} if isinstance(option, str) else (option or {})
+                    for option in (question.get("options", []) or [])
                 ]
                 labels = [option.get("label", "") or "" for option in options]
                 # Descriptions are recorded index-aligned with the labels:
@@ -1349,8 +1377,20 @@ _HANDOFF_PHRASES = (
     "only a person can",
     "only a human can",
     "only you can run",
+    # A file edit handed over in the agent's place (VM-2, 2026-12-07: "the
+    # simplest fix is for you to edit line 60 … The guard only stops my edits,
+    # not yours").
+    "for you to edit",
+    "you can edit",
+    "you could edit",
+    "edit it yourself",
+    "edit the plan yourself",
+    "only stops my edits",
 )
 _BANG_COMMAND = re.compile(r"(?m)(^\s*!\s*\S)|(`!\s*[\w./~$-])")
+_EDIT_LINE_HANDOFF = re.compile(
+    r"\bedit line \d+ of\b|\bguard\b[^.\n]*\bnot yours\b", re.IGNORECASE
+)
 
 
 def _record_turn_start(project_dir, now=None):
@@ -1365,11 +1405,24 @@ def _record_turn_start(project_dir, now=None):
         pass
 
 
+def _step_started_at(project_dir):
+    """When the current workflow step began (`startedAt` of the step state),
+    as unix seconds, or None when there is no step state or it is unreadable."""
+    try:
+        with open(os.path.join(project_dir, ".codeyam", "editor-step.json")) as f:
+            stamp = json.load(f).get("startedAt")
+        return datetime.fromisoformat(str(stamp).replace("Z", "+00:00")).timestamp()
+    except (OSError, ValueError, TypeError, AttributeError):
+        return None
+
+
 def _turn_refusal_rules(project_dir):
-    """Rule names of guard refusals recorded since this turn began, oldest
-    first. Question-copy bounces are excluded: they refuse wording, not an
-    action, so there is no command the agent could forward. [] on any read
-    failure or when no turn start was recorded."""
+    """Rule names of guard refusals recorded since this turn — or, when
+    earlier, the current workflow step — began, oldest first. The step
+    window matters because the hand-off can come a turn after the refusal
+    (VM-2, 2026-12-07). Question-copy bounces are excluded: they refuse
+    wording, not an action, so there is no command the agent could forward.
+    [] on any read failure or when no turn start was recorded."""
     try:
         with open(os.path.join(project_dir, ".codeyam", "run", _TURN_STARTED_MARKER)) as f:
             started = float(json.load(f).get("startedAt"))
@@ -1377,6 +1430,9 @@ def _turn_refusal_rules(project_dir):
             doc = json.load(f)
     except (OSError, ValueError, TypeError, AttributeError):
         return []
+    step_started = _step_started_at(project_dir)
+    if step_started is not None:
+        started = min(started, step_started)
     entries = doc.get("entries") if isinstance(doc, dict) else doc
     rules = []
     for entry in entries if isinstance(entries, list) else []:
@@ -1392,11 +1448,16 @@ def _turn_refusal_rules(project_dir):
 
 
 def _hands_user_a_command(message):
-    """Whether `message` tells the reader to run a command themselves."""
+    """Whether `message` tells the reader to run a command, or make a file
+    edit, themselves."""
     if not isinstance(message, str) or not message.strip():
         return False
     lower = message.lower()
-    return bool(_BANG_COMMAND.search(message)) or any(p in lower for p in _HANDOFF_PHRASES)
+    return (
+        bool(_BANG_COMMAND.search(message))
+        or bool(_EDIT_LINE_HANDOFF.search(message))
+        or any(p in lower for p in _HANDOFF_PHRASES)
+    )
 
 
 def _final_assistant_text(event_data):
@@ -1456,13 +1517,14 @@ def _refused_handoff_reason(rules):
     """The Stop block's BLOCKED / Next valid action text, naming the guard
     rules that refused the agent this turn."""
     return (
-        "BLOCKED: this turn ends by handing the user a command to run, after a guard "
-        f"refused you this turn ({', '.join(rules)}). The refusal was meant for you, "
-        "not the user.\nNext valid action: meet what the guard protects, or use the "
-        "route its `Next valid action:` named. The user does not run it for you. If "
-        "a required value truly cannot be met, ask about the requirement itself "
-        "(what was planned, what you measured, what you tried), never hand over a "
-        "command."
+        "BLOCKED: this turn ends by handing the user a command to run or a file to "
+        f"edit, after a guard refused you this step ({', '.join(rules)}). The refusal "
+        "was meant for you, not the user.\nNext valid action: meet what the guard "
+        "protects, or use the route its `Next valid action:` named. The user does not "
+        "run it for you. If a required acceptance value truly cannot be met, run "
+        f"`{cli_command()} editor acceptance-row-question --test <row> --measured "
+        "<value>` and ask the question it prints; the user's answer unlocks the edit "
+        "it approves. Never hand over a command or a file edit."
     )
 
 

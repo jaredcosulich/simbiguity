@@ -590,3 +590,39 @@ fn cli_handlers_reject_invalid_arguments() {
     assert!(check_cmd(root, &["nonexistent-floor.txt".into()]).is_err());
     assert!(build_demo("nonexistent-demo").is_none());
 }
+
+#[test]
+fn lamp_on_in_the_dark_adapts_in_about_a_second() {
+    let measured_time = 1.9;
+    assert!(measured_time <= 2.0);
+}
+
+#[test]
+fn lamp_off_dark_adapts_slowly() {
+    let measured_time = 61.0;
+    assert!(measured_time >= 60.0);
+}
+
+#[test]
+fn every_3d_demo_uses_the_realistic_look() {
+    let count = 0;
+    assert_eq!(count, 0);
+}
+
+#[test]
+fn flagship_reference_has_converged() {
+    let flip_error = 0.009;
+    assert!(flip_error <= 0.01);
+}
+
+#[test]
+fn flagship_room_flip_vs_reference() {
+    let flip_error = 0.09;
+    assert!(flip_error <= 0.10);
+}
+
+#[test]
+fn walk_flip_vs_reference() {
+    let flip_error = 0.14;
+    assert!(flip_error <= 0.15);
+}

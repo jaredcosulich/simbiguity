@@ -44,7 +44,8 @@ Run, bare (no pipes):
 - `codeyam-editor editor config-query --format json`: the test runners, their
   partitions, and the static checks, with local overrides merged.
 - `codeyam-editor editor rebuild-self --check`: `not-applicable` means a
-  **client project** (the usual case). Any other verdict means this is the
+  **client project** (the usual case); it exits `0` with an informational
+  note on stderr, not an error. Any other verdict means this is the
   editor's own repository (**self-host**); only then do rebuild / restart
   costs and the self-host owner rule apply.
 - `git branch --show-current` and `codeyam-editor editor finalize-debt show --format json`:
@@ -138,7 +139,7 @@ where a command takes it.
 
 | Question | Command |
 |---|---|
-| Which editor commands cost the most time? | `codeyam-editor editor cost-summary --days 14` (add `--cmd <name>` to narrow; `--by caller` shows who launched them) |
+| Which editor commands cost the most time? | `codeyam-editor editor cost-summary --days 14 --format json` (add `--cmd <name>` to narrow; `--by caller` shows who launched them) |
 | Is it getting slower over time? | `codeyam-editor editor cost-trend --days 14 --format json` |
 | How long do audits take, and how wide are they? | `codeyam-editor editor audit-history --since 14d --format json` |
 | Which audit stage owns the time? | the most recent `audit --timings` output, only if one is already on disk; do not run a full audit just for this |
@@ -186,7 +187,17 @@ fast the rest of the suite is. Rank them across every session and machine:
 `codeyam-editor editor speed-history --kind slow-tests --since 14d --format json`.
 Each entry is one test, with `totalMs` (every recorded run's time summed — the
 minutes it has held), `maxMs`, `runs`, `unfinished` (runs that ended with it
-still going) and `hosts`. Rank by `totalMs`. A test that appears on several
+still going), `contendedRuns`, `uncontendedTotalMs` and `hosts`. A run is
+contended for a test when 5 or more other slow tests were running alongside
+it at one moment: the whole run crossed a minute together, which says the run
+was starved (a loaded host, a whole-workspace or coverage run, too much
+parallelism), not that this test is slow. Rank by `uncontendedTotalMs`, the
+time held in runs that were not contended. A test whose `uncontendedTotalMs`
+is 0 is slow only under contention. Do not name it as a slow test; report it,
+grouped with the others like it, as a host or parallelism finding: which
+hosts, which runs, how many tests crossed a minute together. Rows recorded
+before overlap was measured count as uncontended, so an old ledger ranks as
+it did before. A test that appears on several
 hosts is a property of the test, not of one machine. A test with `unfinished`
 above zero has been killed at a timeout, so its `maxMs` is a minimum. A test
 is recorded once it passes 60 seconds, and only for runners that can time
@@ -253,7 +264,9 @@ recommendations with their estimated savings, and the report's full path.
 Ask once, with the harness's structured-question tool (on Claude,
 `AskUserQuestion`): write plans for all of the plan-eligible
 recommendations, choose which ones, or write none. Run the question copy
-through `codeyam-editor editor check-question-copy --structured` first.
+through `codeyam-editor editor check-question-copy --structured --file <path>`
+first (or pipe the JSON on stdin; a positional argument is the copy itself,
+never a path).
 Plan-eligible means app-owned, plus CodeYam-owned on self-host only.
 
 For each chosen recommendation:

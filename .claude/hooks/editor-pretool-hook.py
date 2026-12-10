@@ -72,10 +72,23 @@ from _step_metadata import cli_command, load_step_metadata, resolve_mode_table  
 PLAN_PATH_PREFIX = ".codeyam/plans/"
 
 
+def is_planning_path(project_dir, path):
+    """True for a plan file, a built-in planning-state store
+    (`PLANNING_STATE_FILES`, which includes the periodic-review log), or a
+    project-declared `git.planningFiles` entry — the same set the plan-only
+    push route ships at any step. `project_dir=None` reads no declarations."""
+    if path.startswith(PLAN_PATH_PREFIX) or path in PLANNING_STATE_FILES:
+        return True
+    return project_dir is not None and path in declared_planning_files(project_dir)
+
+
 def staged_paths_are_plans_only(project_dir):
-    """True iff `git diff --cached --name-only` is non-empty and every path
-    starts with `.codeyam/plans/`. An empty staged set returns False — the
-    commit would be a no-op and the existing error path is more useful."""
+    """True iff `git diff --cached --name-only` is non-empty and every path is
+    a planning path (`is_planning_path`: plans, planning-state stores such as
+    `.codeyam/periodic-reviews.jsonl`, declared `git.planningFiles`). So the
+    speed / security procedures' "record the run" commit works at any step.
+    An empty staged set returns False — the commit would be a no-op and the
+    existing error path is more useful."""
     try:
         result = subprocess.run(
             ["git", "diff", "--cached", "--name-only"],
@@ -91,7 +104,7 @@ def staged_paths_are_plans_only(project_dir):
     lines = [l for l in result.stdout.splitlines() if l.strip()]
     if not lines:
         return False
-    return all(l.startswith(PLAN_PATH_PREFIX) for l in lines)
+    return all(is_planning_path(project_dir, l) for l in lines)
 
 
 # The planning-state stores a proposed-plan decision commits beside the plan
@@ -156,8 +169,9 @@ def unpushed_range_is_plan_only(project_dir):
     return True
 
 
-def git_add_paths_are_plans_only(command):
-    """True iff a `git add` command targets only paths under .codeyam/plans/.
+def git_add_paths_are_plans_only(command, project_dir=None):
+    """True iff a `git add` command targets only planning paths
+    (`is_planning_path`; `project_dir` adds the declared `git.planningFiles`).
 
     Conservatively rejects any flag-like arg (-A/--all, -p/--patch,
     -i/--interactive, etc.) and a bare "." pathspec, since we cannot infer
@@ -173,7 +187,7 @@ def git_add_paths_are_plans_only(command):
     for tok in args:
         if tok.startswith("-") or tok == ".":
             return False
-    return all(p.startswith(PLAN_PATH_PREFIX) for p in args)
+    return all(is_planning_path(project_dir, p) for p in args)
 
 
 def merge_in_progress(project_dir):
@@ -278,6 +292,50 @@ def prototype_git_refusal(project_dir, command, git_start):
             "unpushed range is not plan-only",
         )
     return None
+
+
+# An upstream ref named in a `git merge` / `git rebase`: that integration stops
+# on a dirty tree exactly like `git pull` does.
+_UPSTREAM_REF = re.compile(r"(^|\s)(origin/\S+|\S*@\{(u|upstream)\})")
+
+
+def dirty_codeyam_paths(project_dir):
+    """Tracked `.codeyam/` paths with uncommitted changes, or [] when git fails."""
+    lines = _git_lines(
+        project_dir, ["status", "--porcelain", "--untracked-files=no", "--", ".codeyam"]
+    )
+    return [line[3:] for line in (lines or []) if len(line) > 3]
+
+
+def summarize_paths(paths, limit=5):
+    """The first `limit` paths comma-joined, with a `(+N more)` tail when
+    there are more — so a refusal names files without flooding the line."""
+    shown = ", ".join(paths[:limit])
+    extra = len(paths) - limit
+    return f"{shown} (+{extra} more)" if extra > 0 else shown
+
+
+def raw_pull_refusal(project_dir, command, git_start):
+    """`(dirty_paths, verb)` when `command` runs a raw upstream integration
+    (`git pull`, or `git merge` / `git rebase` onto an upstream ref) in this
+    project while codeyam's own tracked state is uncommitted, else None.
+
+    git refuses to integrate over an uncommitted change before any merge driver
+    runs, so that pull stops on files codeyam wrote and leaves the user to clean
+    them up. `codeyam-editor editor pull` commits that state first. A clean
+    tree passes through untouched."""
+    verb = next(
+        (v for v in ("pull", "merge", "rebase") if invokes_git_subcommand(command, v)),
+        None,
+    )
+    if verb is None:
+        return None
+    if verb != "pull" and not _UPSTREAM_REF.search(command):
+        return None
+    if runs_git_outside_project(command, verb, project_dir, git_start):
+        return None
+    dirty = dirty_codeyam_paths(project_dir)
+    return (dirty, verb) if dirty else None
 
 
 def _slug_label(state, slug):
@@ -6585,15 +6643,166 @@ def _required_row_kept(row, after_rows):
     )
 
 
-def acceptance_required_rows_preserved(before, after):
+def acceptance_required_rows_preserved(before, after, approvals=()):
     """True when every `required` row of section `before` survives in section
-    `after` (see `_required_row_kept`). Rows below `required`, unparseable
-    rows, formatting and added rows are not judged. Pure."""
+    `after` (see `_required_row_kept`), or changes exactly as one of
+    `approvals` — the user's recorded answers — allows (see
+    `_acceptance_change_approved`). Rows below `required`, unparseable rows,
+    formatting and added rows are not judged. Pure."""
     after_rows = acceptance_rows(after)
     return all(
         _required_row_kept(row, after_rows)
+        or any(_acceptance_change_approved(a, row, after_rows) for a in approvals)
         for row in acceptance_rows(before)
         if len(row) == 5 and row[4] == _ACCEPTANCE_LEVELS["required"]
+    )
+
+
+# Where `acceptance-row-approval --record-answer` (the question hook's
+# observer, fed only by a human answer) records the user's choice.
+_ACCEPTANCE_APPROVALS_LOG = ".codeyam/logs/acceptance-row-approvals.jsonl"
+_ACCEPTANCE_APPROVAL_VERB = re.compile(r"\beditor\s+acceptance-row-approval\b")
+
+
+def acceptance_row_approvals(project_dir, selected_plan):
+    """The recorded approvals for `selected_plan`, oldest first. A missing log
+    or a malformed line is skipped, never an error."""
+    try:
+        with open(os.path.join(project_dir, _ACCEPTANCE_APPROVALS_LOG), encoding="utf-8") as f:
+            lines = f.read().splitlines()
+    except (OSError, UnicodeDecodeError):
+        return []
+    approvals = []
+    for line in lines:
+        try:
+            entry = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(entry, dict) and entry.get("plan") == selected_plan:
+            approvals.append(entry)
+    return approvals
+
+
+_QUESTION_COPY_LOG = ".codeyam/logs/question-copy.jsonl"
+
+
+def unrecorded_acceptance_answer(project_dir, selected_plan, approvals):
+    """The Test of a `required` row whose `acceptance-row-question` the user
+    answered (per the question log) without that answer reaching the
+    recorder, else None.
+
+    An answer that is not "Keep working toward …", or that was logged with no
+    answer at all, should have produced an approval for that plan and Test; its
+    absence means the harness's answer never reached the recorder (Antigravity,
+    2026-12-08) — a defect to report, not something more asking can fix."""
+    prefix = f"The plan `{selected_plan}` requires `"
+    recorded = {a.get("test") for a in approvals}
+    try:
+        with open(os.path.join(project_dir, _QUESTION_COPY_LOG), encoding="utf-8") as f:
+            lines = f.read().splitlines()
+    except (OSError, UnicodeDecodeError):
+        return None
+    for line in reversed(lines):
+        try:
+            entry = json.loads(line)
+        except ValueError:
+            continue
+        if not isinstance(entry, dict) or entry.get("answerSource") != "user":
+            continue
+        question = entry.get("question")
+        if not isinstance(question, str) or not question.startswith(prefix):
+            continue
+        test = question[len(prefix):].split("`", 1)[0]
+        answer = entry.get("answer")
+        declined = isinstance(answer, str) and answer.startswith("Keep working toward")
+        if test and not declined and test not in recorded:
+            return test
+    return None
+
+
+def acceptance_edit_next_action(project_dir, selected_plan):
+    """The `Next valid action:` for a refused `required` acceptance-row edit.
+
+    Normally: meet the value, or ask `acceptance-row-question`'s question.
+    When the user already answered it and the answer never reached the
+    recorder, repeating "recorded automatically" sent a Gemini agent round
+    the loop until it handed the edit to the user — so name the defect."""
+    unrecorded = unrecorded_acceptance_answer(
+        project_dir, selected_plan, acceptance_row_approvals(project_dir, selected_plan)
+    )
+    if unrecorded:
+        return (
+            f"the user already answered the `acceptance-row-question` for `{unrecorded}`, "
+            "but that answer never reached the approval recorder, so no approval exists "
+            "for this edit. This is an editor bug in how this harness forwards answers: "
+            "report it to the user as one, with this message. Do not ask the question "
+            "again, and do not ask the user to edit the plan or run a command."
+        )
+    return (
+        "meet the requirement: fix the code until a test pins the plan's value and "
+        "passes, and keep working while progress is possible. If the value truly "
+        f"cannot be met, run `{cli_command()} editor acceptance-row-question --test "
+        "<the row's Test> --measured <what you measured> --tried \"<what you tried>\"` "
+        "and ask the question it prints exactly as printed. The user's answer is "
+        "recorded automatically, and the one edit their chosen option names then "
+        "passes this guard. Never hand the user a command, script or file edit: the "
+        "table and its edit stay yours."
+    )
+
+
+def _approval_row(spec):
+    """An approval's `before` spec as `(expected, tolerance, bound, level)` in
+    `_acceptance_row`'s terms, or None when malformed."""
+    if not isinstance(spec, dict):
+        return None
+    expected = spec.get("expected")
+    level = _ACCEPTANCE_LEVELS.get(spec.get("level"))
+    if not isinstance(expected, (int, float)) or level is None:
+        return None
+    tolerance = spec.get("tolerance")
+    if isinstance(tolerance, dict) and tolerance.get("kind") in ("abs", "rel"):
+        tolerance = (tolerance["kind"], float(tolerance.get("value", 0.0)))
+    elif tolerance is not None:
+        return None
+    return (float(expected), tolerance, spec.get("bound"), level)
+
+
+def _acceptance_change_approved(approval, row, after_rows):
+    """True when `approval` was given for `row` exactly as it stands, and
+    `after_rows` holds the change the user chose for it:
+    `accept` — the measured value, still `required`, same bound, a tolerance
+    no looser; `advisory` — the planned or measured value at `advisory` or
+    `target`, same bound, a tolerance no looser. Approving 120 → 137 does not
+    approve 120 → 0, and deleting the row is never approved."""
+    test, expected, tolerance, bound, level = row
+    if tolerance is not None and tolerance[0] == "raw":
+        return False
+    if approval.get("test") != test or _approval_row(approval.get("before")) != (
+        expected,
+        tolerance,
+        bound,
+        level,
+    ):
+        return False
+    measured = approval.get("measured")
+    if not isinstance(measured, (int, float)):
+        return False
+    choice = approval.get("choice")
+    if choice == "accept":
+        values, levels = (float(measured),), (_ACCEPTANCE_LEVELS["required"],)
+    elif choice == "advisory":
+        values = (expected, float(measured))
+        levels = (_ACCEPTANCE_LEVELS["advisory"], _ACCEPTANCE_LEVELS["target"])
+    else:
+        return False
+    return any(
+        len(other) == 5
+        and other[0] == test
+        and other[1] in values
+        and other[3] == bound
+        and other[4] in levels
+        and _acceptance_width(other[2], other[1]) <= _acceptance_width(tolerance, other[1])
+        for other in after_rows
     )
 
 
@@ -6647,7 +6856,11 @@ def acceptance_table_edit_target(project_dir, selected_plan, tool_name, tool_inp
     if after is None:
         return None
     before = acceptance_section(current) if current is not None else None
-    return None if acceptance_required_rows_preserved(before, acceptance_section(after)) else rel
+    after_section = acceptance_section(after)
+    if acceptance_required_rows_preserved(before, after_section):
+        return None
+    approvals = acceptance_row_approvals(project_dir, selected_plan)
+    return None if acceptance_required_rows_preserved(before, after_section, approvals) else rel
 
 
 def editor_config_parse_refusal(rel, error, line_text, tool_name, harness=None):
@@ -6778,15 +6991,60 @@ _QUALITY_APPROVAL_VERB = re.compile(r"\beditor\s+quality-setting-approval\b")
 _QUALITY_APPROVALS_LOG = ".codeyam/logs/quality-setting-approvals.jsonl"
 
 
-def quality_approval_forgery(command):
-    """What in `command` would record a quality-setting approval without a
-    human answer — `"verb"` for a direct call of the recorder, the log path
-    for a write into the approvals log — or None. Reading the log is fine."""
-    if _QUALITY_APPROVAL_VERB.search(elide_heredoc_bodies(command, keep_programs=False)):
+def _approval_forgery(command, verb, log):
+    """What in `command` would record an approval without a human answer —
+    `"verb"` for a direct call of the recorder `verb` matches, the log path
+    for a write into `log` — or None. Reading the log is fine."""
+    if verb.search(elide_heredoc_bodies(command, keep_programs=False)):
         return "verb"
     explicit, opaque, _append_only = write_targets(command)
     candidates = _path_tokens(command) if opaque else explicit
-    return next((p for p in candidates if p.endswith(_QUALITY_APPROVALS_LOG)), None)
+    return next((p for p in candidates if p.endswith(log)), None)
+
+
+def quality_approval_forgery(command):
+    """`_approval_forgery` for the quality-setting approval recorder and log."""
+    return _approval_forgery(command, _QUALITY_APPROVAL_VERB, _QUALITY_APPROVALS_LOG)
+
+
+def acceptance_approval_forgery(command):
+    """`_approval_forgery` for the acceptance-row approval recorder and log:
+    an approval there unlocks an edit to a `required` plan value, so one the
+    agent wrote itself would be the drift the table guard exists to stop."""
+    return _approval_forgery(command, _ACCEPTANCE_APPROVAL_VERB, _ACCEPTANCE_APPROVALS_LOG)
+
+
+def forged_approval(tool_name, tool_input, command_forgery, log):
+    """What this tool call would forge into approvals `log`: for Bash,
+    `command_forgery(command)`'s answer; for a file-writing tool aimed at the
+    log, the log path; otherwise None. One resolver for every approval log so
+    each forgery guard judges the same tools the same way."""
+    if tool_name == "Bash":
+        return command_forgery(tool_input.get("command", ""))
+    if tool_name in ("Write", "Edit", "MultiEdit"):
+        target = str(tool_input.get("file_path", "") or "")
+        if target.endswith(log):
+            return log
+    return None
+
+
+def acceptance_approval_forgery_refusal(shape):
+    """The `(reason, next_action)` pair for a refused acceptance-row approval
+    forgery."""
+    what = (
+        "calls the acceptance-row approval recorder directly"
+        if shape == "verb"
+        else f"writes into `{shape}`"
+    )
+    return (
+        f"this command {what}. A change to a `required` acceptance value is "
+        f"approved only by the user's own answer to the question "
+        f"`acceptance-row-question` prints; one written any other way is not an "
+        f"approval.",
+        f"run `{cli_command()} editor acceptance-row-question --test <row> "
+        f"--measured <value>` and ask the question it prints exactly as printed — "
+        f"the user's answer is recorded automatically.",
+    )
 
 
 def quality_approval_forgery_refusal(shape):
@@ -9718,18 +9976,28 @@ def main():
     # Quality-setting approval forgery guard. Unscoped like the guard above: a
     # forged approval unlocks a locked gate in any session. It must sit before
     # the "always allow codeyam-editor editor" short-circuit further down.
-    forged = None
-    if tool_name == "Bash":
-        forged = quality_approval_forgery(tool_input.get("command", ""))
-    elif tool_name in ("Write", "Edit", "MultiEdit"):
-        target = str(tool_input.get("file_path", "") or "")
-        if target.endswith(_QUALITY_APPROVALS_LOG):
-            forged = _QUALITY_APPROVALS_LOG
+    forged = forged_approval(tool_name, tool_input, quality_approval_forgery, _QUALITY_APPROVALS_LOG)
     if forged:
         reason, next_action = quality_approval_forgery_refusal(forged)
         block(
             project_dir,
             "quality-approval-forgery",
+            reason,
+            next_action,
+            detail=forged,
+            call=call,
+        )
+
+    # Acceptance-row approval forgery guard: the same shape, for the log that
+    # unlocks an edit to a `required` row of the plan's acceptance table.
+    forged = forged_approval(
+        tool_name, tool_input, acceptance_approval_forgery, _ACCEPTANCE_APPROVALS_LOG
+    )
+    if forged:
+        reason, next_action = acceptance_approval_forgery_refusal(forged)
+        block(
+            project_dir,
+            "acceptance-approval-forgery",
             reason,
             next_action,
             detail=forged,
@@ -10014,6 +10282,27 @@ def main():
                 call=call,
             )
 
+        pull_refusal = raw_pull_refusal(
+            project_dir,
+            tool_input.get("command", ""),
+            session_start_directory(event.get("cwd"), project_dir),
+        )
+        if pull_refusal:
+            dirty, verb = pull_refusal
+            shown = summarize_paths(dirty)
+            block(
+                project_dir,
+                "raw-git-pull",
+                f"`git {verb}` stops on codeyam's own uncommitted state ({shown}) and "
+                "leaves it for you to clean up.",
+                "run `codeyam-editor editor pull` instead (add `--ff-only`, or "
+                "`<remote> <branch>`, as you would for git). It commits codeyam's state as "
+                "one `chore: update codeyam state` commit, then pulls.",
+                evidence=f"`git {verb}` is in command position; `git status` shows "
+                f"{len(dirty)} modified tracked .codeyam/ path(s)",
+                call=call,
+            )
+
     # Every remaining rule is a workflow-step gate — only enforce in editor mode
     if not os.environ.get("CODEYAM_EDITOR_ACTIVE"):
         allow("CODEYAM_EDITOR_ACTIVE unset — step gates do not apply")
@@ -10051,12 +10340,7 @@ def main():
             "`required` value is one the plan says is wrong if missed; moving it to match "
             "the code is the drift the review gate exists to catch. Formatting, `target` "
             "and `advisory` rows, and raising a level are all allowed.",
-            "meet the requirement: fix the code until a test pins the plan's value and "
-            "passes, and keep working while progress is possible. If the value truly "
-            "cannot be met, ask ONE question about the requirement itself: state what "
-            "the value is for, what you measured, and what you tried, and ask whether "
-            "the product can accept the measured value. Never hand the user a command "
-            "or script to run: the table and its edit stay yours.",
+            acceptance_edit_next_action(project_dir, selected_plan),
             detail=acceptance_target,
             evidence=f"{resolved_context(project_dir, state_path)}; workflow at step {step}",
             call=call,
@@ -10429,7 +10713,7 @@ def main():
                 slug
                 and commit_slugs
                 and slug not in commit_slugs
-                and not git_add_paths_are_plans_only(command)
+                and not git_add_paths_are_plans_only(command, project_dir)
                 and not merge_in_progress(project_dir)
                 and not runs_git_outside_project(command, "add", project_dir, git_start)
             ):

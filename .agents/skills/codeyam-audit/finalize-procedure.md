@@ -69,6 +69,7 @@ recorded in that panel, of how far this run may go without them:
 - **`scheduled-finalize`** — run unattended through step 7 to merge-ready
   (`verify-full-finalize` exit 0), then stop and report. Do **not** push, and
   do not ask the ship question: it waits in the report for the user.
+  Release the branch hold (`audit-hold release`) before stopping.
 - **`scheduled-merge`** — the same, then treat the ship question as **already
   answered yes**: push → PR create/update → drive CI green → merge without
   asking. Every other rule still holds — the 8b stripped-body rule, the
@@ -264,7 +265,28 @@ like those cannot be detected statically; only running them finds them.
 
 ## 1. ORIENT — branch, debt, and the whole-repo preview
 
-Establish where you are before changing anything.
+**First, hold the branch for this whole run:**
+
+```bash
+codeyam-editor editor audit-hold acquire
+```
+
+While the hold stands, any other session's `editor push` to this branch is
+refused (a code push) or rerouted to `main` (a plan-only push), and
+`/codeyam-plan` ships new plans to `main` instead of committing them here. So
+the branch, and the PR CI run you will drive in step 8, move only when this
+run moves them. Your own `editor push` and `merge-pr` pass, because the hold is
+keyed on this session. Exit `2` means another live audit already holds the
+branch: stop and report its holder rather than running a second audit. The
+hold expires an hour after its last heartbeat (every long editor command
+re-stamps it), so a crashed run cannot close the branch forever.
+`audit-hold status` reports it. **Every ending releases it:** `merge-pr` does
+so on a successful merge; on any other ending (ship question answered no, a
+`scheduled-finalize` stop, a too-big plan left open, an abort) run
+`codeyam-editor editor audit-hold release` before the run report. Report-only
+mode touches nothing and takes no hold.
+
+Then establish where you are before changing anything.
 
 ```bash
 git branch --show-current                     # safe default: the current branch
@@ -512,6 +534,38 @@ to it:**
    the audit. What remains is the true debt.
 6. **Sweep** — step 5's `recapture-stale`, after the checkpoint commit step 5
    requires.
+
+**One fleet-split decision, after the edits and before the warm.** Both long
+phases can be split across fleet VMs, and they are decided together, at the
+point where both sizes are known. Skip this block when there is no fleet
+(`scripts/operator/fleet-dashboard/` is absent, as on every client project, or
+no VM has a heartbeat): the audit runs as written above. Otherwise, make the
+step-5 checkpoint commit first (the VMs sync to `HEAD`, not the working tree),
+then size both phases:
+
+```bash
+node scripts/operator/fleet-dashboard/vm-test-shard.js --auto --dry-run      # owed tests: per-shard projected seconds
+node scripts/operator/fleet-dashboard/vm-recapture-shard.js --auto --dry-run # stale frames (refuses below its threshold)
+```
+
+The test dry-run prints what finalize's Phase 1 owes (stale partitions, less
+what key proof already credits) and each shard's projected seconds, from
+`refresh-tests --owed --shard 1/N --dry-run`. **Split the tests when that
+projection totals more than 15 minutes; split the sweep when its dispatcher
+does not refuse.** Run each chosen dispatcher without `--dry-run`, then keep
+working locally. A test split replaces the flag-free warm. The VMs publish
+test-result records green or red, and `session-finalize`'s Phase 1 fetches
+them, credits each test a VM proved, and runs the rest here. A red record, or
+a VM that never reports, leaves its tests owed, so nothing is lost and nothing
+waits. A sweep split is collected as step 5 describes. The finalize's
+`[key-credit] finalize: fleet proved N test(s) (vm-5: a, …); M still owed
+locally` line is what the report quotes.
+
+When no VM is eligible (each skip prints its reason: stale heartbeat, busy, on
+another branch, or an editor version older than this one), report that reason
+with the local cost: the projected seconds the dry-run printed. The same
+push rule as the sweep applies: in **self-host mode**, dispatch without
+asking; in **client mode**, the side-ref push waits for the ship question.
 
 Why the compile gates come before the warm: each fix they force is a source
 edit, and every source edit re-stales the partitions the warm just paid for.
@@ -930,7 +984,9 @@ that points at a plan outlives the plan the day the plan is pruned or completed
 without the fix, and nothing gate-strength notices. The findings keep failing
 the strict audit, so `session-finalize` / `verify-full-finalize` will not pass
 and the branch is **not merge-ready** until the plan lands. That is the honest
-state. Carry on with every other fix in this pass, then end at step 7's ship
+state. (The one exception is a capture-timing collision the user explicitly
+approves baselining. See the `SCENARIO_DISTINCT_CAPTURE_COLLISION` rule below.)
+Carry on with every other fix in this pass, then end at step 7's ship
 question naming each open finding and the plan slug that owns it.
 
 **Never weaken a check to pass it, and never make an empty commit.** Do not
@@ -972,6 +1028,41 @@ The rules:
   For each re-recorded file this branch grew by more than the 25-line bar
   above, write a paydown plan (`plan-create --prefix audit`) and list it
   in the report.
+- **A `SCENARIO_DISTINCT_CAPTURE_COLLISION` (two scenarios that should differ
+  capture identical) is root-caused first and decided in this order — no
+  "fix it now or plan it?" question.** The rules below already answer that.
+  1. **Probe.** Add a temporary `waitFor` interaction step to the scenario
+     that should look different, targeting text or a selector that only its
+     state renders, then recapture that one scenario. `waitFor` holds the
+     interaction sequence until the target is visible, so the probe tells the
+     two causes apart. Remove the probe step afterwards.
+  2. **The probe times out → the interaction is dead.** Typical causes: a
+     wrong target, a handler that never fires, or a mock that never produces
+     the state. This is a scenario fix, under the bar. Fix the scenario
+     definition or its data in this pass, recapture, and confirm the
+     collision clears.
+  3. **The probe passes but the captures still match → a capture-timing
+     collision.** The state appeared, then reset before the screenshot. Seen
+     on `gethelpfooterlinks-clipboard-blocked ==
+     gethelpfooterlinks-with-transcript`: "Copied ✓" resets after 2 s, and
+     the post-click stability wait runs past that on the virtual clock. The
+     fix changes the capture harness's timing, a shared boundary every
+     scenario passes through, so it is **over the bar**. Write the plan
+     without asking (`plan-create --owns
+     "SCENARIO_DISTINCT_CAPTURE_COLLISION:<a> == <b>"`).
+  4. **The baseline question is the only one this finding may raise, and it
+     is asked at most once, after the plan exists.** A timing collision is
+     not the indistinguishable case in the next rule: the plan will let a
+     capture tell the two states apart. By default it therefore stays
+     visible, like any plan-owned finding, and the branch waits for the plan.
+     If no scenario-side change can distinguish the state today, ask the user
+     once whether to accept it into the baseline so the branch can merge
+     first. Name the plan slug that owns it and say what each answer does:
+     baseline it now, with a justification that cites the plan, or leave it
+     visible so the branch is not merge-ready until the plan lands. Only the
+     user's answer can make this exception to "Do not baseline those
+     findings" above. Never baseline it on your own judgement, and never ask
+     about it before the plan is written.
 - **Accepting a finding into the audit baseline** is allowed without asking in
   exactly one case: a finding the check's own documentation says a
   capture or test cannot distinguish (e.g. a genuine
@@ -1108,6 +1199,33 @@ crashed as it was about to start a sweep of about an hour.
 > why the frames will survive the merge. A `--target` run is never refused. A
 > sweep you stop for any reason resumes rather than restarts: each frame is
 > stamped fresh the moment it is captured.
+
+> **A sharded sweep across fleet VMs does NOT need the branch pushed.** When a
+> sweep is split across VMs (an operator relay asks for it, or the stale set is
+> in the thousands), dispatch it with
+> `node scripts/operator/fleet-dashboard/vm-recapture-shard.js --vms … --shards N`
+> (`--dry-run` first) and collect with
+> `codeyam-editor editor recapture-stale --collect-shards`. The dispatcher
+> pushes this checkout's `HEAD` to the side ref
+> `refs/codeyam/sweep-base/<branch>` — not the branch, so no PR CI starts and
+> the ship question still owns the branch push — and each VM syncs to exactly
+> that commit (`recapture-stale --prepare --base-sha <HEAD>`). That side ref is
+> the sanctioned transport: **never `editor push` the branch mid-audit to feed a
+> shard.** In **self-host mode**, dispatch without asking, as with
+> `windows-check --scratch`; in **client mode** it is still a push to the
+> user's remote, so it waits for the ship question unless the user has already
+> said yes to it. Commit the checkpoint first: the VMs sync to `HEAD`, not to
+> the working tree.
+>
+> **Falling back to a local sweep is a decision with a price — report it.**
+> When the sharded path cannot run (no eligible VM, the dispatcher refuses, the
+> side-ref push is refused), say so in the final report with the cost it adds:
+> the stale-frame count, the VMs that were requested, and the local sweep's
+> measured wall time (from `command-status recapture-stale` or the run's
+> `elapsed`). Measured on `editor-improvements-119` (2026-12-06): a sweep
+> requested across four VMs fell back to local on a refused branch push, and
+> 2,916 stale frames took 223 minutes over 12 `recapture-stale` runs — the
+> session's largest time sink, reported nowhere.
 
 > **A large sweep is not necessarily a two-hour sweep — and the sweep sizes its
 > own width, so leave `--concurrency` off.** With no width pinned,
@@ -1727,7 +1845,8 @@ questions.
   loop, and the merge (8b's stripped-body rule unchanged) — without asking
   again. The one exception is 8a's scope-change re-ask.
 - **No** stops here: the branch stays merge-ready locally, and the report says
-  so.
+  so. Run `codeyam-editor editor audit-hold release` first, so pushes to the
+  branch resume.
 
 **When a too-big plan from step 4b owns open findings**, the branch never
 reached `verify-full-finalize` exit 0, so it is not merge-ready: nothing is
@@ -1812,7 +1931,25 @@ With the branch pushed and merge-ready:
   known causes, and they look identical: this one (a conflict — no merge ref),
   and a CI-skip token in the tip commit message (see
   `scripts/lib/ci-skip-token.sh`). Check mergeability first; it is one call.
+- **A CI-skip tip is usually a plan-only push, and it is not a gap to fill.**
+  While the PR's CI is running, `editor push` tags a plan-only tip `[skip ci]`
+  so it does not cancel that run, so the tip gets no checks of its own. Do not
+  push a commit just to start a new run. `editor ci-failures <pr>` and
+  `editor merge-pr` both walk back to the newest commit with a pull-request
+  CI run, and accept the head when that run is green and every later commit
+  touches only planning or state paths. `ci-failures` reports `no failing
+  checks` and names both commits. `merge-pr` posts a `codeyam/ancestor-green`
+  success status on the head, linking the run, so the PR shows why it is
+  green. If that ancestor run is still going or red, or a later commit touches
+  source, `ci-failures` refuses with exit `2` and names which. A source change
+  always needs its own run.
 - Track CI. Any red check is handled by 8a below — there is no shortcut.
+- **`main` moving by plan commits alone is not a reason to merge `main` in
+  again, or to start a new CI run.** While this run holds the branch, other
+  sessions' plans land on `main` (`[skip ci]`, only `.codeyam/plans/` paths).
+  They change nothing CI tests. Merge `main` in only when GitHub reports the
+  PR `CONFLICTING`/`BEHIND`-and-required, never just because `main` has new
+  plan commits.
 - Drive to `gh pr view --json mergeable` → `MERGEABLE` /
   `mergeStateStatus: CLEAN`. A `CONFLICTING` state means origin moved again —
   merge it in (never rebase) and re-run the finalize gate.
@@ -2197,6 +2334,13 @@ non-GitHub remote, or a repo that defines no workflows at all reports
 unknown/not-applicable and exits `0` — this check never turns a network hiccup,
 or a project that simply has no CI, into a red gate.
 
+**More work follows the merge?** Start the next branch with
+`codeyam-editor editor branch-start <name>`, never `git switch -c <name>
+origin/main` (which makes the new branch track `main`, so its plan and
+review-record commits have no sanctioned way to publish). It creates the
+branch from the remote primary without tracking it and publishes it, so
+`editor push` ships its plan commits at any step.
+
 ### 8c. Offer a due review — after the ship flow, never inside it
 
 Interactive runs only (no argument): `scheduled-finalize` / `scheduled-merge`
@@ -2210,7 +2354,7 @@ codeyam-editor editor periodic-review status
 If nothing is `due`, end the run as usual. Otherwise ask ONE more,
 separate question: never folded into the ship question, which keeps its
 one-question contract. Offer each `due` review with this fixed copy, verbatim,
-plus "Not now":
+plus "Skip it, ask again next time":
 
 - speed due — **"Find what slows down your sessions"**: "Measures where time
   went in your recent sessions, explains how CodeYam builds and tests this
@@ -2218,8 +2362,8 @@ plus "Not now":
 - security due — **"Check this project for security risks"**: "A read-only
   security review that changes nothing you wrote. Each problem found is rated
   by how serious it is, and you pick which become plans."
-- **"Not now"**: "Nothing runs. The review stays due and is offered again at
-  the next session end or audit."
+- **"Skip it, ask again next time"**: "Nothing runs now. The review stays due
+  and is offered again at the next session end or audit."
 
 On a pick, run that review's skill (`/codeyam-audit-speed` or
 `/codeyam-audit-security`). It records its own run when it finishes, which

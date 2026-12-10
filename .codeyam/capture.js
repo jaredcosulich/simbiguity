@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // codeyam-generated — DO NOT EDIT.
-// codeyam-editor: 0.1.26  protocol: 1  build: ef677820d55f4cf3073991070f15cb5a76ba34dc  source-sha256: 571a1949927453ff5d9dde4b66a1bec79cf5908d10a6521fb68fb2abb1f1b42d
+// codeyam-editor: 0.1.27  protocol: 1  build: 79c7679df20c0e2640e1aa65b70d3e00844ab2d1  source-sha256: 0a30c020699420c2f486cbddc3a1587ea4ffa96ff50cc498c045bf77a3a82496
 
 // Render environment (colorScheme, deviceScaleFactor, userAgent, locale,
 // timezoneId, reduceMotion, forcedColors) is read from config when present
@@ -51,6 +51,7 @@ const {
   nondeterministicRecordPath,
   readCommittedFrame,
   commitChosenFrame,
+  captureClockTimeoutNote,
 } = require("./scenario-capture-clock");
 
 const {
@@ -452,10 +453,13 @@ function resolveCaptureReadiness(config, readStack = readStackReadySignal) {
 // The failure for a ready signal that never turned truthy. Names the expression
 // and the wait, and points at the one thing the author controls: their app
 // never set the signal (or the expression/timeout in stack.json is wrong).
+// When the capture clock ran (`readiness.clock`, from `waitForReadySignal`),
+// it also reports virtual vs real time, and — when virtual time fell under
+// half of real — names the clock as the bottleneck and the ways out.
 function readySignalTimeoutIssue(readiness, url) {
   return createIssue(
     "ready-signal",
-    `App never signalled ready: \`${readiness.signal}\` was still falsy after ${readiness.timeoutMs}ms. Your app never set its ready signal — set it once the first frame is painted, or fix capture.readySignal / capture.readyTimeoutMs in .codeyam/stack.json`,
+    `App never signalled ready: \`${readiness.signal}\` was still falsy after ${readiness.timeoutMs}ms. Your app never set its ready signal — set it once the first frame is painted, or fix capture.readySignal / capture.readyTimeoutMs in .codeyam/stack.json${captureClockTimeoutNote(readiness.clock)}`,
     { url },
   );
 }
@@ -1814,11 +1818,11 @@ async function runScenarioCheckOnce(
   });
 
   let loaded = false;
-  // Set when the top-level document turned out to be the proxy's
-  // dev-server-down placeholder. Gates the screenshot write below: the frame is
-  // the wrong pixels by definition, and overwriting a previously-correct PNG
-  // with codeyam's placeholder card is the failure that made this guard
-  // necessary — the stale image outlived the failed run and was believed.
+  // Set when the document is the proxy's dev-server-down placeholder or the SPA
+  // fallback served for a missing static file. Gates the screenshot write: the
+  // frame is the wrong pixels by definition, and overwriting a correct PNG with
+  // the wrong page is the failure that made this guard necessary — the stale
+  // image outlived the failed run and was believed.
   let devServerPlaceholder = false;
 
   try {
@@ -1842,8 +1846,8 @@ async function runScenarioCheckOnce(
     const response = loadResult.response;
     loaded = true;
 
-    const navigation = navigationStatusIssue(response, config, url);
-    devServerPlaceholder = navigation.devServerPlaceholder;
+    const navigation = navigationStatusIssue(response, config, url, loadResult);
+    devServerPlaceholder = navigation.devServerPlaceholder || navigation.spaFallback;
     if (navigation.issue) {
       pushIssue(issues, navigation.issue);
     }
@@ -1885,7 +1889,13 @@ async function runScenarioCheckOnce(
     timings.readyMs = Date.now() - settleStartedAt;
     Object.assign(timings, await readWasmLoadTimings(frame));
     if (!readyOutcome.ready) {
-      pushIssue(issues, readySignalTimeoutIssue(readiness, page.url() || url));
+      pushIssue(
+        issues,
+        readySignalTimeoutIssue(
+          { ...readiness, clock: readyOutcome.clock },
+          page.url() || url,
+        ),
+      );
     }
     const readyFastPath = readyOutcome.awaited && readyOutcome.ready;
     const stableOutcome = await waitForStablePage(

@@ -1,5 +1,5 @@
 // codeyam-generated — DO NOT EDIT.
-// codeyam-editor: 0.1.7  protocol: 1  build: 4540a41108f9deb8dcd0974fb5e7626e1336e8ce  source-sha256: 66c7166a2934585b37a4b85923f4cf7664dbef53f819bb3d56ba8acbb8bb14f8
+// codeyam-editor: 0.1.27  protocol: 1  build: 79c7679df20c0e2640e1aa65b70d3e00844ab2d1  source-sha256: 98009bf875664a34a08a93fd9c52179988e36b72050565773c483a8a28f1b4c3
 const { findScenarioError, SCENARIO_ERROR_MARKER } = require("./scenario-metrics");
 
 function createIssue(kind, message, extra = {}) {
@@ -185,10 +185,21 @@ function isDevServerPlaceholderResponse(response) {
 }
 
 // The verdict on the initial load's response: `issue` is the navigation issue
-// it earns (or null), and `devServerPlaceholder` says the document was the
-// proxy's dev-server-down placeholder, which must never be screenshotted.
-// Pure over a Playwright-shaped response.
-function navigationStatusIssue(response, config, url) {
+// it earns (or null), `devServerPlaceholder` says the document was the
+// proxy's dev-server-down placeholder, and `spaFallback` (present only when
+// true) says a static-file URL was answered with the app's fallback page —
+// neither may be screenshotted. `loadResult.spaFallback` is the loaders' probe
+// verdict (`detectSpaFallback` in scenario-navigation.js); omitted means no
+// fallback. Pure over a Playwright-shaped response.
+function navigationStatusIssue(response, config, url, loadResult = {}) {
+  const verdict = navigationResponseVerdict(response, config, url);
+  if (verdict.issue || loadResult.spaFallback !== true) return verdict;
+  return { devServerPlaceholder: false, spaFallback: true, issue: staticFileMissingIssue(url) };
+}
+
+// The response-only half of `navigationStatusIssue`: the placeholder header,
+// an error status, or a missing top-level response. Pure.
+function navigationResponseVerdict(response, config, url) {
   // The proxy's dev-server-down placeholder is a 200 carrying codeyam's own
   // sentinel header, so it is checked BEFORE the status branches below —
   // status alone cannot tell it from the app. Left unchecked, the capture
@@ -237,6 +248,23 @@ function navigationStatusIssue(response, config, url) {
     };
   }
   return { devServerPlaceholder: false, issue: null };
+}
+
+// The issue for a static-file URL the dev server answered with its SPA
+// fallback (the app's index page, 200) because the file does not exist. The
+// frame would be the app's home page filed under the static file's scenario,
+// so it fails the capture. The likeliest cause is a generated, gitignored file
+// that was never generated on this machine; the message says so.
+function staticFileMissingIssue(url) {
+  return createIssue(
+    "static-file-missing",
+    `Static file missing: ${url} was answered with the app's fallback page, ` +
+      "not the file. The dev server serves its index page for any path it " +
+      "cannot find, so this capture would show the app's home page instead. " +
+      "If the file is generated (and gitignored), it is absent on this " +
+      "machine: generate it, then re-run the capture.",
+    { url },
+  );
 }
 
 // Check for codeyam's scenario-renderer error fallback. We anchor on the

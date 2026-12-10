@@ -4145,6 +4145,15 @@
     "testFile": "crates/simbiguity-render/src/vision.rs"
   },
   {
+    "description": "Builds the oak PBR material used for the circuit board base.",
+    "filePath": "crates/simbiguity-circuits-view/src/board.rs",
+    "name": "board_wood",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-circuits-view/src/board.rs"
+  },
+  {
     "description": "Snapshot of every rigid body position and orientation in a World, kept as the previous step for interpolation.",
     "filePath": "crates/simbiguity-physics-view/src/smooth.rs",
     "name": "bodies",
@@ -4152,6 +4161,15 @@
       "smoothness"
     ],
     "testFile": "crates/simbiguity-physics-view/src/smooth.rs"
+  },
+  {
+    "description": "Builds the dark rubber PBR material used for component housings on the circuit board.",
+    "filePath": "crates/simbiguity-circuits-view/src/board.rs",
+    "name": "body_charcoal",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-circuits-view/src/board.rs"
   },
   {
     "description": "Every rigid body a look ray passes through within range, as body picks in body order.",
@@ -8555,6 +8573,16 @@
       "sky"
     ],
     "testFile": "crates/simbiguity-terrain-wasm/src/lib.rs"
+  },
+  {
+    "description": "Computes subsampled linear RGB mean colours for each texture in a Scene for live realism shading.",
+    "filePath": "xtask/src/realism_render.rs",
+    "name": "compute_texture_means",
+    "tags": [
+      "realism",
+      "render"
+    ],
+    "testFile": "xtask/src/realism_tests.rs"
   },
   {
     "description": "Accumulates Leonardo pipe-model radii bottom-up across a topologically ordered branch tree.",
@@ -14312,12 +14340,6 @@
     "testFile": "crates/simbiguity-render/src/tonemap.rs"
   },
   {
-    "description": "Looks up a granular material's display RGB colour and darkens it naturally with `moisture` (`0..=1`).",
-    "filePath": "crates/simbiguity-physics-view/src/granular.rs",
-    "name": "grain_material_color",
-    "testFile": "crates/simbiguity-physics-view/src/granular.rs"
-  },
-  {
     "description": "Maps sensor ISO sensitivity to film grain amplitude, growing from near-zero at ISO 100 to visible grain at ISO 3200+.",
     "filePath": "crates/simbiguity-render/src/tonemap.rs",
     "name": "grain_strength",
@@ -19401,16 +19423,6 @@
     "testFile": "crates/simbiguity-render/src/frame.rs"
   },
   {
-    "description": "Reads a material's linear RGB albedo from simbiguity-materials with a fallback colour.",
-    "filePath": "crates/simbiguity-snow-wasm/src/layout.rs",
-    "name": "mat_rgb",
-    "tags": [
-      "snow",
-      "3d-rendering"
-    ],
-    "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
-  },
-  {
     "description": "The proportions of `pigments` whose thick layer looks the same as a surface of reflectance `target` under `light` (ΔE₀₀ below 0.5). This is colour matching as a restorer or a paint shop does it, solved by the Gauss–Newton method on the logarithms of the weights (so they stay positive). Three numbers must match (L*, a*, b*) and one weight is fixed to set the scale, so use **four** pigments for an exact match in general. The returned weights sum to 1, in the order of `pigments`. Because the match is made under one light, the two surfaces may not match under another: that is metamerism. Fails with [`ColourError::NoMatch`] (the closest ΔE₀₀ found) when the pigments cannot reach the colour.",
     "filePath": "crates/simbiguity-colour/src/paint.rs",
     "name": "match_mix",
@@ -21726,6 +21738,15 @@
       "batteries"
     ],
     "testFile": "crates/simbiguity-circuits-wasm/src/tests.rs"
+  },
+  {
+    "description": "Builds the polished steel PBR material used for metallic circuit part leads and contacts.",
+    "filePath": "crates/simbiguity-circuits-view/src/board.rs",
+    "name": "part_steel",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-circuits-view/src/board.rs"
   },
   {
     "description": "The smooth how-much-water-is-here field from particles, each spreading a (1 - s squared) cubed bump, mirrored at walls, about 1 in water and 0 in air.",
@@ -29510,6 +29531,16 @@
     }
   },
   {
+    "description": "Applies precomputed texture mean colours onto a material albedo and roughness/metallic channels for live realism shading.",
+    "filePath": "xtask/src/realism_render.rs",
+    "name": "resolve_material_maps",
+    "tags": [
+      "realism",
+      "render"
+    ],
+    "testFile": "xtask/src/realism_tests.rs"
+  },
+  {
     "description": "Resolves a prop part catalog material through MaterialCache with tint, emissive and texture fallback.",
     "filePath": "crates/simbiguity-house-wasm/src/furnishing.rs",
     "name": "resolve_part_material",
@@ -32130,6 +32161,15 @@
     "testFile": "crates/simbiguity-render-wasm/src/sss_scenes.rs"
   },
   {
+    "description": "Builds the polished brass PBR material used for bulb sockets and terminals.",
+    "filePath": "crates/simbiguity-circuits-view/src/board.rs",
+    "name": "socket_brass",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-circuits-view/src/board.rs"
+  },
+  {
     "description": "Builds an upholstered period sofa or armchair frame with turned legs and linen cushions.",
     "filePath": "crates/simbiguity-props/src/furniture/seating.rs",
     "name": "sofa_frame",
@@ -32748,6 +32788,15 @@
       "flip"
     ],
     "testFile": "xtask/src/realism_tests.rs"
+  },
+  {
+    "description": "Converts an 8-bit sRGB channel value to linear floating-point reflectance.",
+    "filePath": "crates/simbiguity-render/src/scene.rs",
+    "name": "srgb_u8_to_linear",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render/src/scene.rs"
   },
   {
     "description": "Dark studio room with filmic tone-mapping so subsurface glow and soft shadow terminators read clearly without clipping.",
@@ -37432,6 +37481,15 @@
       "shadows"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/shadows_scene.rs"
+  },
+  {
+    "description": "Builds the polished copper PBR material used for connecting wires on the circuit board.",
+    "filePath": "crates/simbiguity-circuits-view/src/board.rs",
+    "name": "wire_copper",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-circuits-view/src/board.rs"
   },
   {
     "description": "Fills in wire and closed-switch currents from Kirchhoff's current law by walking the spanning forest from leaves to root.",

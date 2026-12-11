@@ -443,10 +443,10 @@ describe("wasm size investigation acceptance values", () => {
     ];
     const unmeasured = [];
     for (const planFile of followUpPlans) {
-      const content = fs.readFileSync(
-        path.join(REPO_ROOT, ".codeyam/plans", planFile),
-        "utf8",
-      );
+      const queuedPath = path.join(REPO_ROOT, ".codeyam/plans", planFile);
+      const completedPath = path.join(REPO_ROOT, ".codeyam/plans/completed", planFile);
+      const planPath = fs.existsSync(queuedPath) ? queuedPath : completedPath;
+      const content = fs.readFileSync(planPath, "utf8");
       const hasMeasuredBytes = /-[0-9,]+\s*B\b/.test(content);
       const mentionsRealWasm = /simbiguity_[a-z_]+_wasm\.wasm|walk|house|render|plants|circuits_view/.test(content);
       if (!hasMeasuredBytes || !mentionsRealWasm) {

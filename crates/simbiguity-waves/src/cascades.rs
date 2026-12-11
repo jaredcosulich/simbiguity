@@ -156,11 +156,22 @@ mod tests {
         assert!(gale.velocity_at(3.0, -4.0).y.is_finite());
     }
 
-    /// Maximum allowed per-step wall time (ms) for three optimised `256 × 256` cascades
-    /// (`spec ~1.2 ms + 6×2D FFT ~12.9 ms + unpack ~1.5 ms + normals/foam ~8.9 ms ≈ 24.5 ms`
-    /// measured at `opt-level = 3` on a single 2.25 GHz x86_64 core; calibrated from the
-    /// previously unexecuted 2.0 ms advisory figure with ~2.5× headroom for busy CI hosts).
-    const OCEAN_256_STEP_BUDGET_MS: f64 = 60.0;
+    use simbiguity_core::timing::{
+        check_ratio_budget, measure_interleaved_ratio, RatioMeasurement,
+    };
+    use simbiguity_math::{Complex, FftPlan};
+
+    /// Maximum allowed median ratio of one 3×256² `OceanCascades::step` over a
+    /// same-run reference batch of 6 × 256² 2D inverse FFTs (matching the 6
+    /// 2D IFFTs inside one three-cascade step).
+    ///
+    /// Replaces the fixed single-host `OCEAN_256_STEP_BUDGET_MS = 60.0 ms`
+    /// wall-clock limit (calibrated on one 2.25 GHz core where a step measured
+    /// ~24.5 ms = ~1.9× its 6 × 2D IFFT work) so the regression guard holds on
+    /// any machine. Separately note: the original 2.0 ms advisory target is
+    /// ~12× below the ~24.5 ms measured; pursuing that gap is left as an
+    /// explicit future decision.
+    const OCEAN_256_STEP_MAX_RATIO: f64 = 4.0;
 
     /// Returns whether the step-cost budget should be enforced for the active build:
     /// required whenever `simbiguity-waves` is compiled with optimisations enabled
@@ -170,44 +181,61 @@ mod tests {
         optimized && !coverage
     }
 
-    /// Times `iters` consecutive cascade steps and returns `(best_ms, avg_ms)`.
-    fn measure_step_cost_ms(cascades: &mut OceanCascades, iters: u32) -> (f64, f64) {
-        let mut best_ms = f64::INFINITY;
-        let mut total_ms = 0.0;
-        for i in 1..=iters {
-            let start = std::time::Instant::now();
-            cascades.step(f64::from(i) * 0.1);
-            let step_ms = start.elapsed().as_secs_f64() * 1000.0;
-            best_ms = best_ms.min(step_ms);
-            total_ms += step_ms;
+    /// Runs `count` deterministic `n × n` 2D inverse FFTs from `template` into
+    /// `buf` using `plan`, providing the same-run FFT reference loop for
+    /// [`ocean_256_step_cost`].
+    fn reference_fft2d_batch(
+        plan: &FftPlan,
+        template: &[Complex],
+        buf: &mut [Complex],
+        scratch: &mut [Complex],
+        count: usize,
+    ) {
+        for _ in 0..count {
+            buf.copy_from_slice(template);
+            let _ = plan.ifft2d_square_unnormalized(buf, scratch);
+            core::hint::black_box(buf[0]);
         }
-        (best_ms, total_ms / f64::from(iters))
     }
 
-    /// Validates measured step timings and enforces `best_ms <= budget_ms` when
-    /// `enforce` is `true`.
-    fn check_step_cost_budget(
-        best_ms: f64,
-        avg_ms: f64,
-        budget_ms: f64,
+    /// Times `rounds` interleaved pairs of `OceanCascades::step` against 6
+    /// same-resolution 2D inverse FFTs and returns the ratio summary.
+    fn measure_step_cost_ratio(cascades: &mut OceanCascades, rounds: usize) -> RatioMeasurement {
+        let n = cascades.cascades()[0].params().resolution;
+        let total = n * n;
+        let plan = FftPlan::new(n).expect("valid cascade FFT resolution");
+        let template: alloc::vec::Vec<Complex> = (0..total)
+            .map(|i| {
+                let x = (i as f64) * 1e-4;
+                Complex::new(float::sin(x) * 1e-3, float::cos(x) * 1e-3)
+            })
+            .collect();
+        let mut buf = alloc::vec![Complex::ZERO; total];
+        let mut scratch = alloc::vec![Complex::ZERO; total];
+        // Warm up the reference plan buffers once.
+        reference_fft2d_batch(&plan, &template, &mut buf, &mut scratch, 1);
+
+        let mut step_idx = 0u32;
+        measure_interleaved_ratio(
+            rounds,
+            || {
+                step_idx += 1;
+                cascades.step(f64::from(step_idx) * 0.1);
+            },
+            || {
+                reference_fft2d_batch(&plan, &template, &mut buf, &mut scratch, 6);
+            },
+        )
+    }
+
+    /// Validates measured ocean-vs-FFT ratios and enforces
+    /// `median_ratio <= max_ratio` when `enforce` is `true`.
+    fn check_step_cost_ratio(
+        measurement: &RatioMeasurement,
+        max_ratio: f64,
         enforce: bool,
     ) -> Result<(), std::string::String> {
-        if !(best_ms.is_finite() && best_ms > 0.0) {
-            return Err(std::format!(
-                "expected finite positive best_ms, got {best_ms}"
-            ));
-        }
-        if !(avg_ms.is_finite() && avg_ms > 0.0) {
-            return Err(std::format!(
-                "expected finite positive avg_ms, got {avg_ms}"
-            ));
-        }
-        if enforce && best_ms > budget_ms {
-            return Err(std::format!(
-                "expected 3x256^2 optimised step cost <= {budget_ms:.1} ms, got best {best_ms:.2} ms (avg {avg_ms:.2} ms)"
-            ));
-        }
-        Ok(())
+        check_ratio_budget(measurement, max_ratio, enforce, "ocean_256_step_cost")
     }
 
     /// Budget enforcement is active iff optimisations are enabled and coverage
@@ -220,37 +248,48 @@ mod tests {
         assert!(!should_enforce_step_cost_budget(false, true));
     }
 
-    /// Budget check rejects timings over budget only when enforcement is active,
-    /// and always rejects non-finite or non-positive timings.
+    /// Ratio budget check rejects measurements above `max_ratio` only when
+    /// enforcement is active, and always rejects non-finite or non-positive
+    /// ratios.
     #[test]
     fn step_cost_budget_check_enforces_limit_when_enabled() {
-        assert!(check_step_cost_budget(24.0, 26.0, OCEAN_256_STEP_BUDGET_MS, true).is_ok());
-        assert!(check_step_cost_budget(
-            OCEAN_256_STEP_BUDGET_MS,
-            65.0,
-            OCEAN_256_STEP_BUDGET_MS,
+        let mk = |median_ratio: f64| RatioMeasurement {
+            ratios: alloc::vec![median_ratio],
+            median_ratio,
+            min_ratio: median_ratio,
+            max_ratio: median_ratio,
+            median_subject_ms: 24.0,
+            median_reference_ms: 13.0,
+        };
+        assert!(check_step_cost_ratio(&mk(1.9), OCEAN_256_STEP_MAX_RATIO, true).is_ok());
+        assert!(check_step_cost_ratio(
+            &mk(OCEAN_256_STEP_MAX_RATIO),
+            OCEAN_256_STEP_MAX_RATIO,
             true
         )
         .is_ok());
 
-        let over = OCEAN_256_STEP_BUDGET_MS + 5.5;
-        let err = check_step_cost_budget(over, over + 1.0, OCEAN_256_STEP_BUDGET_MS, true)
-            .expect_err("over-budget step should fail when enforced");
-        assert!(err.contains("60.0 ms"), "unexpected error: {err}");
-        assert!(err.contains("65.50 ms"), "unexpected error: {err}");
-
-        assert!(check_step_cost_budget(120.0, 150.0, OCEAN_256_STEP_BUDGET_MS, false).is_ok());
-        assert!(check_step_cost_budget(0.0, 1.0, OCEAN_256_STEP_BUDGET_MS, false).is_err());
-        assert!(check_step_cost_budget(-0.1, 1.0, OCEAN_256_STEP_BUDGET_MS, false).is_err());
-        assert!(check_step_cost_budget(f64::NAN, 1.0, OCEAN_256_STEP_BUDGET_MS, false).is_err());
+        let over = OCEAN_256_STEP_MAX_RATIO + 0.5;
+        let err = check_step_cost_ratio(&mk(over), OCEAN_256_STEP_MAX_RATIO, true)
+            .expect_err("over-budget ratio should fail when enforced");
         assert!(
-            check_step_cost_budget(1.0, f64::INFINITY, OCEAN_256_STEP_BUDGET_MS, false).is_err()
+            err.contains("ocean_256_step_cost"),
+            "unexpected error: {err}"
+        );
+        assert!(err.contains("4.500x"), "unexpected error: {err}");
+
+        assert!(check_step_cost_ratio(&mk(10.0), OCEAN_256_STEP_MAX_RATIO, false).is_ok());
+        assert!(check_step_cost_ratio(&mk(0.0), OCEAN_256_STEP_MAX_RATIO, false).is_err());
+        assert!(check_step_cost_ratio(&mk(-0.1), OCEAN_256_STEP_MAX_RATIO, false).is_err());
+        assert!(check_step_cost_ratio(&mk(f64::NAN), OCEAN_256_STEP_MAX_RATIO, false).is_err());
+        assert!(
+            check_step_cost_ratio(&mk(f64::INFINITY), OCEAN_256_STEP_MAX_RATIO, false).is_err()
         );
     }
 
     /// Default workspace test runs compile `simbiguity-waves` with optimisations
-    /// enabled (`cfg(optimized_waves)`), so the 256×256 step budget is enforced
-    /// rather than silently skipped by `debug_assertions`.
+    /// enabled (`cfg(optimized_waves)`), so the 256×256 step ratio budget is
+    /// enforced rather than silently skipped by `debug_assertions`.
     #[test]
     fn default_test_build_enables_optimized_waves() {
         assert!(
@@ -263,26 +302,28 @@ mod tests {
         );
     }
 
-    /// Timing helper records positive finite step durations with `best_ms <= avg_ms`.
+    /// Ratio timing helper records finite positive ratios with `min <= median <= max`.
     #[test]
-    fn measure_step_cost_records_best_no_greater_than_average() {
+    fn measure_step_cost_records_ordered_positive_ratios() {
         let mut cascades = OceanCascades::new(
             OceanParams::open_sea(10.0, 100.0, 250.0, 64, 7),
             DEFAULT_CASCADE_SIZES,
         )
         .expect("3x64 cascades");
-        let (best_1, avg_1) = measure_step_cost_ms(&mut cascades, 1);
-        assert!(best_1.is_finite() && best_1 > 0.0);
-        assert!((best_1 - avg_1).abs() <= 1e-12);
+        let m1 = measure_step_cost_ratio(&mut cascades, 1);
+        assert_eq!(m1.ratios.len(), 1);
+        assert!(m1.median_ratio.is_finite() && m1.median_ratio > 0.0);
 
-        let (best_3, avg_3) = measure_step_cost_ms(&mut cascades, 3);
-        assert!(best_3.is_finite() && best_3 > 0.0);
-        assert!(avg_3.is_finite() && avg_3 >= best_3);
+        let m3 = measure_step_cost_ratio(&mut cascades, 3);
+        assert_eq!(m3.ratios.len(), 3);
+        assert!(m3.min_ratio <= m3.median_ratio);
+        assert!(m3.median_ratio <= m3.max_ratio);
     }
 
-    /// Stepping three `256 × 256` cascades natively stays within the step-cost
-    /// regression budget (`OCEAN_256_STEP_BUDGET_MS`) whenever `simbiguity-waves`
-    /// is compiled with optimisations enabled (including default `cargo test` runs).
+    /// Stepping three `256 × 256` cascades natively stays within the same-run
+    /// FFT ratio budget (`OCEAN_256_STEP_MAX_RATIO` × 6 same-resolution 2D
+    /// inverse FFTs) whenever `simbiguity-waves` is compiled with optimisations
+    /// enabled.
     #[test]
     fn ocean_256_step_cost() {
         let mut params = OceanParams::open_sea(10.0, 100.0, 250.0, 256, 7);
@@ -292,16 +333,21 @@ mod tests {
         // Warm up buffers.
         cascades.step(0.0);
         let enforce_budget = should_enforce_step_cost_budget(cfg!(optimized_waves), cfg!(coverage));
-        let iters = if enforce_budget { 5u32 } else { 1u32 };
-        let (best_ms, avg_ms) = measure_step_cost_ms(&mut cascades, iters);
+        let rounds = if enforce_budget { 5usize } else { 1usize };
+        let measurement = measure_step_cost_ratio(&mut cascades, rounds);
         if let Err(msg) =
-            check_step_cost_budget(best_ms, avg_ms, OCEAN_256_STEP_BUDGET_MS, enforce_budget)
+            check_step_cost_ratio(&measurement, OCEAN_256_STEP_MAX_RATIO, enforce_budget)
         {
             panic!("{msg}");
         }
         assert!(cascades.significant_wave_height() > 1.5);
         std::eprintln!(
-            "ocean_256_step_cost: best {best_ms:.2} ms/step, avg {avg_ms:.2} ms/step (3 x 256^2 cascades)"
+            "ocean_256_step_cost: median {:.3}x of 6x256^2 IFFT (range {:.3}x..{:.3}x; step {:.2} ms vs fft {:.2} ms)",
+            measurement.median_ratio,
+            measurement.min_ratio,
+            measurement.max_ratio,
+            measurement.median_subject_ms,
+            measurement.median_reference_ms,
         );
     }
 }

@@ -8,7 +8,6 @@ extern crate std;
 
 use alloc::vec;
 use alloc::vec::Vec;
-use std::time::Instant;
 
 use simbiguity_geometry::{SurfaceEmbedding, TetMesh, TriMesh};
 use simbiguity_math::vec::Vec3;
@@ -400,9 +399,10 @@ fn softbody_deterministic() {
     assert_eq!(h1 ^ h2, 0, "state hashes diverged: {h1:#x} vs {h2:#x}");
 }
 
-/// Advisory frame-cost check: one 60 Hz frame of a 1,080-tet rubber ball.
-/// Always verifies finite physical motion; enforces the ≤ 4 ms target under
-/// release optimisation (`!debug_assertions`).
+/// Advisory frame-cost regression check: stepping a 1,080-tet rubber ball
+/// verifies finite physical motion and stays within a machine-independent
+/// same-run ratio against the reference work loop (replacing the previous
+/// fixed 4.0 ms release budget).
 #[test]
 fn rubber_ball_1000_tets_frame_cost() {
     let mesh = TetMesh::sphere(0.18, 3).unwrap();
@@ -417,21 +417,31 @@ fn rubber_ball_1000_tets_frame_cost() {
         offset: 0.0,
     });
 
-    // Warm up one frame, then average over 5 frames.
+    // Warm up one frame, then compare 5 frames against a same-run reference loop.
     ball.step(DT, Vec3::new(0.0, -9.81, 0.0)).unwrap();
-    let t0 = Instant::now();
-    for _ in 0..5 {
-        ball.step(DT, Vec3::new(0.0, -9.81, 0.0)).unwrap();
-    }
-    let ms_per_frame = t0.elapsed().as_secs_f64() * 1000.0 / 5.0;
+    const REF_ITERS: u32 = 2_000_000;
+    const MAX_RATIO: f64 = 25.0;
+    let measurement = simbiguity_core::timing::measure_interleaved_ratio(
+        5,
+        || {
+            for _ in 0..5 {
+                ball.step(DT, Vec3::new(0.0, -9.81, 0.0)).unwrap();
+            }
+        },
+        || {
+            let _ = simbiguity_core::timing::reference_work_loop(REF_ITERS);
+        },
+    );
     assert!(ball.centroid().y.is_finite());
     assert!(ball.current_volume() > 0.0);
-    #[cfg(not(debug_assertions))]
-    assert!(
-        ms_per_frame <= 4.0,
-        "advisory 1,080-tet frame cost {ms_per_frame:.2} ms exceeded 4.0 ms target"
-    );
-    let _ = ms_per_frame;
+    if let Err(msg) = simbiguity_core::timing::check_ratio_budget(
+        &measurement,
+        MAX_RATIO,
+        cfg!(not(coverage)),
+        "rubber_ball_1000_tets_frame_cost",
+    ) {
+        panic!("{msg}");
+    }
 }
 
 /// `SoftBodyMaterial` checks all physical bounds and loads catalog entries

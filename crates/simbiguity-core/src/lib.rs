@@ -22,13 +22,15 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
-#[cfg(test)]
+#[cfg(any(feature = "std", test))]
 extern crate std;
 
 pub mod clock;
 pub mod lockstep;
 pub mod rng;
 pub mod simulation;
+#[cfg(all(any(feature = "std", test), not(target_arch = "wasm32")))]
+pub mod timing;
 
 pub use clock::{lerp, FixedClock, StepCount};
 pub use lockstep::{Lockstep, Steppable};

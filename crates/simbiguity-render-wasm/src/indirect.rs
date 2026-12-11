@@ -614,7 +614,9 @@ mod tests {
     /// build is many times slower, so this only guards against the work
     /// growing by an order of magnitude (it measures about 1.3 ms
     /// optimised). The rays per frame are checked exactly.
+    /// Calibrated for the reference machine; run in the serial real-time group.
     #[test]
+    #[ignore = "realtime_budget"]
     fn gi_frame_cost() {
         let mut v = IndirectView::new(Shot::Foyer, FLAG_ALL);
         let rays = v

@@ -839,7 +839,9 @@ mod tests {
     /// 0.03 ms in a release build), leaving the rest of a 60 fps frame for
     /// the GPU. Timed over 30 frames while turning, so the culling result
     /// changes every frame.
+    /// Calibrated for the reference machine; run in the serial real-time group.
     #[test]
+    #[ignore = "realtime_budget"]
     fn ten_room_house_frame_time() {
         let mut v = HouseView::new();
         let frames = 30;
@@ -858,7 +860,9 @@ mod tests {
     /// encoding the realistic-look ten-room house (with shadows, auto-placed
     /// portal probes, screen-space GI, and dynamic resolution scaling) stays
     /// within the 16.7 ms 60 fps frame budget at 2560 × 1440.
+    /// Calibrated for the reference machine; run in the serial real-time group.
     #[test]
+    #[ignore = "realtime_budget"]
     fn realistic_house_frame_time() {
         let mut v = HouseView::new();
         let mut gov = simbiguity_render::RenderScaleGovernor::default();

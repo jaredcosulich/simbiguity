@@ -2641,7 +2641,9 @@ mod tests {
 
     /// Advisory acceptance test: frustum culling + LOD/impostor bucketing +
     /// command encoding of 10 000 instances completes cleanly with zero steady-state
-    /// allocations and every instance accounted for.
+    /// allocations, every instance accounted for, and a machine-independent
+    /// same-run ratio against the reference work loop (replacing the previous
+    /// 2.0 ms fixed release budget).
     #[test]
     fn ten_thousand_instances_encode_cost() {
         let mut s = Scene::new();
@@ -2699,22 +2701,31 @@ mod tests {
         );
         assert!(st.impostors > 0, "distant instances should use impostors");
 
-        // Second encode reuses all buffer allocations and measures the steady-state
-        // culling + encoding cost against the 2 ms native-release budget.
+        // Steady-state culling + encoding reuses all buffer allocations and
+        // stays within a same-run ratio against the reference work loop.
         let cap_out = out.capacity();
-        let start = std::time::Instant::now();
         const SAMPLES: u32 = 8;
-        for _ in 0..SAMPLES {
-            encode_frame(&s, &cam, 800, 600, &mut buf, &mut out);
-        }
-        let per_frame_ms = start.elapsed().as_secs_f64() * 1000.0 / f64::from(SAMPLES);
+        const REF_ITERS: u32 = 1_000_000;
+        const MAX_RATIO: f64 = 12.0;
+        let measurement = simbiguity_core::timing::measure_interleaved_ratio(
+            5,
+            || {
+                for _ in 0..SAMPLES {
+                    encode_frame(&s, &cam, 800, 600, &mut buf, &mut out);
+                }
+            },
+            || {
+                let _ = simbiguity_core::timing::reference_work_loop(REF_ITERS);
+            },
+        );
         assert_eq!(out.capacity(), cap_out);
-        const RELEASE_BUDGET_MS: f64 = 2.0;
-        if cfg!(not(debug_assertions)) {
-            assert!(
-                per_frame_ms <= RELEASE_BUDGET_MS,
-                "10 000 instances encode took {per_frame_ms:.3} ms (budget <= {RELEASE_BUDGET_MS} ms)"
-            );
+        if let Err(msg) = simbiguity_core::timing::check_ratio_budget(
+            &measurement,
+            MAX_RATIO,
+            cfg!(not(coverage)),
+            "ten_thousand_instances_encode_cost",
+        ) {
+            panic!("{msg}");
         }
     }
 

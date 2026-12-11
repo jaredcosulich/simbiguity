@@ -33,3 +33,11 @@ simbiguity-materials = { path = "../simbiguity-materials", version = "0.2.0" }
 simbiguity-core = { path = "../simbiguity-core", version = "0.2.0" }
 # Procedural PBR texture generators (presentation layer: allowed).
 simbiguity-texture = { path = "../simbiguity-texture", version = "0.2.0" }
+
+[dev-dependencies]
+simbiguity-core = { path = "../simbiguity-core", version = "0.2.0", features = ["std"] }
+
+# `cargo llvm-cov` compiles with `--cfg coverage`; declaring it lets a test
+# leave out wall-clock budgets that an instrumented build cannot meet.
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(coverage)"] }

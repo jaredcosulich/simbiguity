@@ -20,6 +20,7 @@ lib.rs: pub mod clock
 lib.rs: pub mod lockstep
 lib.rs: pub mod rng
 lib.rs: pub mod simulation
+lib.rs: pub mod timing
 lib.rs: pub use clock::{lerp, FixedClock, StepCount}
 lib.rs: pub use lockstep::{Lockstep, Steppable}
 lib.rs: pub use rng::Rng
@@ -56,3 +57,14 @@ simulation.rs: pub trait Snapshot: Simulation
 simulation.rs: Snapshot :: type Snapshot: Clone
 simulation.rs: Snapshot :: fn snapshot(&self) -> Self::Snapshot
 simulation.rs: Snapshot :: fn restore(&mut self, snapshot: &Self::Snapshot)
+timing.rs: pub struct RatioMeasurement
+timing.rs: struct RatioMeasurement :: pub ratios: Vec<f64>
+timing.rs: struct RatioMeasurement :: pub median_ratio: f64
+timing.rs: struct RatioMeasurement :: pub min_ratio: f64
+timing.rs: struct RatioMeasurement :: pub max_ratio: f64
+timing.rs: struct RatioMeasurement :: pub median_subject_ms: f64
+timing.rs: struct RatioMeasurement :: pub median_reference_ms: f64
+timing.rs: pub fn median(values: &[f64]) -> f64
+timing.rs: pub fn measure_interleaved_ratio(rounds: usize, mut subject: impl FnMut(), mut reference: impl FnMut()) -> RatioMeasurement
+timing.rs: pub fn check_ratio_budget(measurement: &RatioMeasurement, max_ratio: f64, enforce: bool, label: &str) -> Result<(), String>
+timing.rs: pub fn reference_work_loop(iterations: u32) -> f64

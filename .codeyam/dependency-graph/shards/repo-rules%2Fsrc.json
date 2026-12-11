@@ -726,12 +726,7 @@
         "repo-rules/src/json.rs::Parser<'_>::object",
         "repo-rules/src/json.rs::Parser<'_>::value",
         "repo-rules/src/json.rs::Parser<'_>::word",
-        "repo-rules/src/json.rs::parse",
-        "repo-rules/src/static_checks.rs::build_site_gate_ready",
-        "repo-rules/src/static_checks.rs::collect_gated_commands",
-        "repo-rules/src/static_checks.rs::extract_section_commands",
-        "repo-rules/src/static_checks.rs::json_string_array",
-        "repo-rules/src/static_checks.rs::load_editor_json"
+        "repo-rules/src/json.rs::parse"
       ],
       "imports": [
         "repo-rules/src/json.rs::Json::Arr",
@@ -1349,8 +1344,7 @@
     "repo-rules/src/json.rs::__file_root__": {
       "filePath": "repo-rules/src/json.rs",
       "importedBy": [
-        "repo-rules/src/json_tests.rs::__file_root__",
-        "repo-rules/src/static_checks.rs::__file_root__"
+        "repo-rules/src/json_tests.rs::__file_root__"
       ],
       "imports": [],
       "name": "__file_root__"
@@ -1358,11 +1352,7 @@
     "repo-rules/src/json.rs::parse": {
       "filePath": "repo-rules/src/json.rs",
       "importedBy": [
-        "repo-rules/src/json.rs::Parser<'_>::number",
-        "repo-rules/src/static_checks.rs::load_editor_json",
-        "repo-rules/src/static_checks_tests.rs::build_site_gate_ready_validates_command_and_inputs",
-        "repo-rules/src/static_checks_tests.rs::collect_gated_commands_expands_local_shell_scripts",
-        "repo-rules/src/static_checks_tests.rs::extract_section_commands_reads_non_empty_commands"
+        "repo-rules/src/json.rs::Parser<'_>::number"
       ],
       "imports": [
         "repo-rules/src/json.rs::Json",
@@ -1423,9 +1413,8 @@
         "repo-rules/src/capabilities_tests.rs::every_proves_entry_in_the_repo_matches_a_test",
         "repo-rules/src/capabilities_tests.rs::every_simulation_capability_has_a_model_card",
         "repo-rules/src/test_descriptions_tests.rs::every_test_in_the_repo_has_a_real_description",
-        "repo-rules/src/static_checks_tests.rs::check_all_steps_not_gated",
-        "repo-rules/src/static_checks_tests.rs::check_over_budget_refusal_allows_under_and_exact_budget_and_errors_without_script",
-        "repo-rules/src/static_checks_tests.rs::over_budget_commit_refused"
+        "repo-rules/src/timing_budget_tests.rs::absolute_ms_regression_guards",
+        "repo-rules/src/timing_budget_tests.rs::timing_tests_inventoried"
       ],
       "imports": [],
       "name": "repo_root",
@@ -3364,6 +3353,579 @@
         "parent",
         "write"
       ]
+    },
+    "repo-rules/src/timing_budget.rs::InventoryEntry": {
+      "filePath": "repo-rules/src/timing_budget.rs",
+      "importedBy": [
+        "repo-rules/src/timing_budget.rs::TIMING_TEST_INVENTORY",
+        "repo-rules/src/timing_budget.rs::find_absolute_ms_regression_guards",
+        "repo-rules/src/timing_budget.rs::find_uninventoried_timing_tests",
+        "repo-rules/src/timing_budget_tests.rs::inventory_checker_flags_missing_and_stale_entries",
+        "repo-rules/src/timing_budget_tests.rs::regression_guard_checker_catches_fixed_ms_and_unignored_realtime_tests"
+      ],
+      "imports": [
+        "repo-rules/src/timing_budget.rs::InventoryEntry::file",
+        "repo-rules/src/timing_budget.rs::InventoryEntry::guards",
+        "repo-rules/src/timing_budget.rs::InventoryEntry::kind",
+        "repo-rules/src/timing_budget.rs::InventoryEntry::test",
+        "repo-rules/src/timing_budget.rs::ScannedTimingTest::file",
+        "repo-rules/src/timing_budget.rs::ScannedTimingTest::test",
+        "repo-rules/src/timing_budget.rs::TimingKind"
+      ],
+      "name": "InventoryEntry"
+    },
+    "repo-rules/src/timing_budget.rs::InventoryEntry::file": {
+      "filePath": "repo-rules/src/timing_budget.rs",
+      "importedBy": [
+        "repo-rules/src/timing_budget.rs::InventoryEntry",
+        "repo-rules/src/timing_budget.rs::ScannedTimingTest",
+        "repo-rules/src/timing_budget.rs::ScannedTimingTest::file",
+        "repo-rules/src/timing_budget.rs::TIMING_TEST_INVENTORY",
+        "repo-rules/src/timing_budget.rs::find_absolute_ms_regression_guards",
+        "repo-rules/src/timing_budget.rs::find_uninventoried_timing_tests",
+        "repo-rules/src/timing_budget.rs::scan_timing_tests_in_source"
+      ],
+      "imports": [
+        "repo-rules/src/timing_budget.rs::ScannedTimingTest::file"
+      ],
+      "name": "InventoryEntry::file"
+    },
+    "repo-rules/src/timing_budget.rs::InventoryEntry::guards": {
+      "filePath": "repo-rules/src/timing_budget.rs",
+      "importedBy": [
+        "repo-rules/src/timing_budget.rs::InventoryEntry",
+        "repo-rules/src/timing_budget.rs::TIMING_TEST_INVENTORY"
+      ],
+      "imports": [],
+      "name": "InventoryEntry::guards"
+    },
+    "repo-rules/src/timing_budget.rs::InventoryEntry::kind": {
+      "filePath": "repo-rules/src/timing_budget.rs",
+      "importedBy": [
+        "repo-rules/src/timing_budget.rs::InventoryEntry",
+        "repo-rules/src/timing_budget.rs::TIMING_TEST_INVENTORY",
+        "repo-rules/src/timing_budget.rs::find_absolute_ms_regression_guards"
+      ],
+      "imports": [
+        "repo-rules/src/timing_budget.rs::TimingKind"
+      ],
+      "name": "InventoryEntry::kind"
+    },
+    "repo-rules/src/timing_budget.rs::InventoryEntry::test": {
+      "filePath": "repo-rules/src/timing_budget.rs",
+      "importedBy": [
+        "repo-rules/src/timing_budget.rs::InventoryEntry",
+        "repo-rules/src/timing_budget.rs::ScannedTimingTest",
+        "repo-rules/src/timing_budget.rs::ScannedTimingTest::test",
+        "repo-rules/src/timing_budget.rs::TIMING_TEST_INVENTORY",
+        "repo-rules/src/timing_budget.rs::find_absolute_ms_regression_guards",
+        "repo-rules/src/timing_budget.rs::find_uninventoried_timing_tests",
+        "repo-rules/src/timing_budget.rs::scan_timing_tests_in_source"
+      ],
+      "imports": [
+        "repo-rules/src/timing_budget.rs::ScannedTimingTest::test"
+      ],
+      "name": "InventoryEntry::test"
+    },
+    "repo-rules/src/timing_budget.rs::ScannedTimingTest": {
+      "filePath": "repo-rules/src/timing_budget.rs",
+      "importedBy": [
+        "repo-rules/src/timing_budget.rs::find_absolute_ms_regression_guards",
+        "repo-rules/src/timing_budget.rs::find_uninventoried_timing_tests",
+        "repo-rules/src/timing_budget.rs::scan_timing_tests_in_source",
+        "repo-rules/src/timing_budget.rs::scan_workspace_timing_tests",
+        "repo-rules/src/timing_budget_tests.rs::inventory_checker_flags_missing_and_stale_entries",
+        "repo-rules/src/timing_budget_tests.rs::regression_guard_checker_catches_fixed_ms_and_unignored_realtime_tests",
+        "repo-rules/src/timing_budget_tests.rs::scanner_classifies_ratio_realtime_and_plain_tests"
+      ],
+      "imports": [
+        "repo-rules/src/timing_budget.rs::InventoryEntry::file",
+        "repo-rules/src/timing_budget.rs::InventoryEntry::test",
+        "repo-rules/src/timing_budget.rs::ScannedTimingTest::asserts_fixed_wall_clock",
+        "repo-rules/src/timing_budget.rs::ScannedTimingTest::file",
+        "repo-rules/src/timing_budget.rs::ScannedTimingTest::ignored_realtime_budget",
+        "repo-rules/src/timing_budget.rs::ScannedTimingTest::test",
+        "repo-rules/src/timing_budget.rs::ScannedTimingTest::uses_ratio_harness"
+      ],
+      "name": "ScannedTimingTest"
+    },
+    "repo-rules/src/timing_budget.rs::ScannedTimingTest::asserts_fixed_wall_clock": {
+      "filePath": "repo-rules/src/timing_budget.rs",
+      "importedBy": [
+        "repo-rules/src/timing_budget.rs::ScannedTimingTest",
+        "repo-rules/src/timing_budget.rs::find_absolute_ms_regression_guards",
+        "repo-rules/src/timing_budget.rs::scan_timing_tests_in_source"
+      ],
+      "imports": [],
+      "name": "ScannedTimingTest::asserts_fixed_wall_clock"
+    },
+    "repo-rules/src/timing_budget.rs::ScannedTimingTest::file": {
+      "filePath": "repo-rules/src/timing_budget.rs",
+      "importedBy": [
+        "repo-rules/src/timing_budget.rs::InventoryEntry",
+        "repo-rules/src/timing_budget.rs::InventoryEntry::file",
+        "repo-rules/src/timing_budget.rs::ScannedTimingTest",
+        "repo-rules/src/timing_budget.rs::TIMING_TEST_INVENTORY",
+        "repo-rules/src/timing_budget.rs::find_absolute_ms_regression_guards",
+        "repo-rules/src/timing_budget.rs::find_uninventoried_timing_tests",
+        "repo-rules/src/timing_budget.rs::scan_timing_tests_in_source"
+      ],
+      "imports": [
+        "repo-rules/src/timing_budget.rs::InventoryEntry::file"
+      ],
+      "name": "ScannedTimingTest::file"
+    },
+    "repo-rules/src/timing_budget.rs::ScannedTimingTest::ignored_realtime_budget": {
+      "filePath": "repo-rules/src/timing_budget.rs",
+      "importedBy": [
+        "repo-rules/src/timing_budget.rs::ScannedTimingTest",
+        "repo-rules/src/timing_budget.rs::find_absolute_ms_regression_guards",
+        "repo-rules/src/timing_budget.rs::scan_timing_tests_in_source"
+      ],
+      "imports": [],
+      "name": "ScannedTimingTest::ignored_realtime_budget"
+    },
+    "repo-rules/src/timing_budget.rs::ScannedTimingTest::test": {
+      "filePath": "repo-rules/src/timing_budget.rs",
+      "importedBy": [
+        "repo-rules/src/timing_budget.rs::InventoryEntry",
+        "repo-rules/src/timing_budget.rs::InventoryEntry::test",
+        "repo-rules/src/timing_budget.rs::ScannedTimingTest",
+        "repo-rules/src/timing_budget.rs::TIMING_TEST_INVENTORY",
+        "repo-rules/src/timing_budget.rs::find_absolute_ms_regression_guards",
+        "repo-rules/src/timing_budget.rs::find_uninventoried_timing_tests",
+        "repo-rules/src/timing_budget.rs::scan_timing_tests_in_source"
+      ],
+      "imports": [
+        "repo-rules/src/timing_budget.rs::InventoryEntry::test"
+      ],
+      "name": "ScannedTimingTest::test"
+    },
+    "repo-rules/src/timing_budget.rs::ScannedTimingTest::uses_ratio_harness": {
+      "filePath": "repo-rules/src/timing_budget.rs",
+      "importedBy": [
+        "repo-rules/src/timing_budget.rs::ScannedTimingTest",
+        "repo-rules/src/timing_budget.rs::find_absolute_ms_regression_guards",
+        "repo-rules/src/timing_budget.rs::scan_timing_tests_in_source"
+      ],
+      "imports": [],
+      "name": "ScannedTimingTest::uses_ratio_harness"
+    },
+    "repo-rules/src/timing_budget.rs::TIMING_TEST_INVENTORY": {
+      "filePath": "repo-rules/src/timing_budget.rs",
+      "importedBy": [
+        "repo-rules/src/timing_budget_tests.rs::absolute_ms_regression_guards",
+        "repo-rules/src/timing_budget_tests.rs::timing_tests_inventoried"
+      ],
+      "imports": [
+        "repo-rules/src/timing_budget.rs::InventoryEntry",
+        "repo-rules/src/timing_budget.rs::InventoryEntry::file",
+        "repo-rules/src/timing_budget.rs::InventoryEntry::guards",
+        "repo-rules/src/timing_budget.rs::InventoryEntry::kind",
+        "repo-rules/src/timing_budget.rs::InventoryEntry::test",
+        "repo-rules/src/timing_budget.rs::ScannedTimingTest::file",
+        "repo-rules/src/timing_budget.rs::ScannedTimingTest::test",
+        "repo-rules/src/timing_budget.rs::TimingKind",
+        "repo-rules/src/timing_budget.rs::TimingKind::ClockUnitTest",
+        "repo-rules/src/timing_budget.rs::TimingKind::PrintOnly",
+        "repo-rules/src/timing_budget.rs::TimingKind::RealtimeBudget",
+        "repo-rules/src/timing_budget.rs::TimingKind::SameRunRatio"
+      ],
+      "name": "TIMING_TEST_INVENTORY"
+    },
+    "repo-rules/src/timing_budget.rs::TimingKind": {
+      "filePath": "repo-rules/src/timing_budget.rs",
+      "importedBy": [
+        "repo-rules/src/timing_budget.rs::InventoryEntry",
+        "repo-rules/src/timing_budget.rs::InventoryEntry::kind",
+        "repo-rules/src/timing_budget.rs::TIMING_TEST_INVENTORY",
+        "repo-rules/src/timing_budget.rs::find_absolute_ms_regression_guards",
+        "repo-rules/src/timing_budget_tests.rs::inventory_checker_flags_missing_and_stale_entries",
+        "repo-rules/src/timing_budget_tests.rs::regression_guard_checker_catches_fixed_ms_and_unignored_realtime_tests"
+      ],
+      "imports": [
+        "repo-rules/src/timing_budget.rs::TimingKind::ClockUnitTest",
+        "repo-rules/src/timing_budget.rs::TimingKind::PrintOnly",
+        "repo-rules/src/timing_budget.rs::TimingKind::RealtimeBudget",
+        "repo-rules/src/timing_budget.rs::TimingKind::SameRunRatio"
+      ],
+      "name": "TimingKind"
+    },
+    "repo-rules/src/timing_budget.rs::TimingKind::ClockUnitTest": {
+      "filePath": "repo-rules/src/timing_budget.rs",
+      "importedBy": [
+        "repo-rules/src/timing_budget.rs::TIMING_TEST_INVENTORY",
+        "repo-rules/src/timing_budget.rs::TimingKind",
+        "repo-rules/src/timing_budget.rs::find_absolute_ms_regression_guards"
+      ],
+      "imports": [],
+      "name": "TimingKind::ClockUnitTest"
+    },
+    "repo-rules/src/timing_budget.rs::TimingKind::PrintOnly": {
+      "filePath": "repo-rules/src/timing_budget.rs",
+      "importedBy": [
+        "repo-rules/src/timing_budget.rs::TIMING_TEST_INVENTORY",
+        "repo-rules/src/timing_budget.rs::TimingKind",
+        "repo-rules/src/timing_budget.rs::find_absolute_ms_regression_guards"
+      ],
+      "imports": [],
+      "name": "TimingKind::PrintOnly"
+    },
+    "repo-rules/src/timing_budget.rs::TimingKind::RealtimeBudget": {
+      "filePath": "repo-rules/src/timing_budget.rs",
+      "importedBy": [
+        "repo-rules/src/timing_budget.rs::TIMING_TEST_INVENTORY",
+        "repo-rules/src/timing_budget.rs::TimingKind",
+        "repo-rules/src/timing_budget.rs::find_absolute_ms_regression_guards"
+      ],
+      "imports": [],
+      "name": "TimingKind::RealtimeBudget"
+    },
+    "repo-rules/src/timing_budget.rs::TimingKind::SameRunRatio": {
+      "filePath": "repo-rules/src/timing_budget.rs",
+      "importedBy": [
+        "repo-rules/src/timing_budget.rs::TIMING_TEST_INVENTORY",
+        "repo-rules/src/timing_budget.rs::TimingKind",
+        "repo-rules/src/timing_budget.rs::find_absolute_ms_regression_guards"
+      ],
+      "imports": [],
+      "name": "TimingKind::SameRunRatio"
+    },
+    "repo-rules/src/timing_budget.rs::body_asserts_fixed_wall_clock": {
+      "filePath": "repo-rules/src/timing_budget.rs",
+      "importedBy": [
+        "repo-rules/src/timing_budget.rs::scan_timing_tests_in_source"
+      ],
+      "imports": [
+        "repo-rules/src/timing_budget.rs::strip_line_comments"
+      ],
+      "name": "body_asserts_fixed_wall_clock",
+      "namedMethods": [
+        "any",
+        "as_str",
+        "collect",
+        "contains",
+        "find",
+        "iter",
+        "join",
+        "len",
+        "split_whitespace",
+        "unwrap_or"
+      ]
+    },
+    "repo-rules/src/timing_budget.rs::body_uses_ratio_harness": {
+      "filePath": "repo-rules/src/timing_budget.rs",
+      "importedBy": [
+        "repo-rules/src/timing_budget.rs::scan_timing_tests_in_source"
+      ],
+      "imports": [
+        "repo-rules/src/timing_budget.rs::strip_line_comments"
+      ],
+      "name": "body_uses_ratio_harness",
+      "namedMethods": [
+        "contains"
+      ]
+    },
+    "repo-rules/src/timing_budget.rs::body_uses_timing": {
+      "filePath": "repo-rules/src/timing_budget.rs",
+      "importedBy": [
+        "repo-rules/src/timing_budget.rs::scan_timing_tests_in_source"
+      ],
+      "imports": [
+        "repo-rules/src/timing_budget.rs::strip_line_comments"
+      ],
+      "name": "body_uses_timing",
+      "namedMethods": [
+        "contains"
+      ]
+    },
+    "repo-rules/src/timing_budget.rs::collect_rs": {
+      "filePath": "repo-rules/src/timing_budget.rs",
+      "importedBy": [
+        "repo-rules/src/timing_budget.rs::scan_workspace_timing_tests"
+      ],
+      "imports": [],
+      "name": "collect_rs",
+      "namedMethods": [
+        "and_then",
+        "display",
+        "extension",
+        "file_name",
+        "is_dir",
+        "is_some_and",
+        "map_err",
+        "path",
+        "push",
+        "read_dir",
+        "starts_with",
+        "to_str",
+        "to_string",
+        "unwrap_or"
+      ]
+    },
+    "repo-rules/src/timing_budget.rs::count_braces_outside_literals": {
+      "filePath": "repo-rules/src/timing_budget.rs",
+      "importedBy": [
+        "repo-rules/src/timing_budget.rs::extract_fn_body"
+      ],
+      "imports": [],
+      "name": "count_braces_outside_literals",
+      "namedMethods": [
+        "chars",
+        "clone",
+        "next",
+        "peek",
+        "peekable"
+      ]
+    },
+    "repo-rules/src/timing_budget.rs::extract_fn_body": {
+      "filePath": "repo-rules/src/timing_budget.rs",
+      "importedBy": [
+        "repo-rules/src/timing_budget.rs::scan_timing_tests_in_source"
+      ],
+      "imports": [
+        "repo-rules/src/timing_budget.rs::count_braces_outside_literals"
+      ],
+      "name": "extract_fn_body",
+      "namedMethods": [
+        "len",
+        "new",
+        "push",
+        "push_str"
+      ]
+    },
+    "repo-rules/src/timing_budget.rs::find_absolute_ms_regression_guards": {
+      "filePath": "repo-rules/src/timing_budget.rs",
+      "importedBy": [
+        "repo-rules/src/timing_budget_tests.rs::absolute_ms_regression_guards",
+        "repo-rules/src/timing_budget_tests.rs::regression_guard_checker_catches_fixed_ms_and_unignored_realtime_tests"
+      ],
+      "imports": [
+        "repo-rules/src/timing_budget.rs::InventoryEntry",
+        "repo-rules/src/timing_budget.rs::InventoryEntry::file",
+        "repo-rules/src/timing_budget.rs::InventoryEntry::kind",
+        "repo-rules/src/timing_budget.rs::InventoryEntry::test",
+        "repo-rules/src/timing_budget.rs::ScannedTimingTest",
+        "repo-rules/src/timing_budget.rs::ScannedTimingTest::asserts_fixed_wall_clock",
+        "repo-rules/src/timing_budget.rs::ScannedTimingTest::file",
+        "repo-rules/src/timing_budget.rs::ScannedTimingTest::ignored_realtime_budget",
+        "repo-rules/src/timing_budget.rs::ScannedTimingTest::test",
+        "repo-rules/src/timing_budget.rs::ScannedTimingTest::uses_ratio_harness",
+        "repo-rules/src/timing_budget.rs::TimingKind",
+        "repo-rules/src/timing_budget.rs::TimingKind::ClockUnitTest",
+        "repo-rules/src/timing_budget.rs::TimingKind::PrintOnly",
+        "repo-rules/src/timing_budget.rs::TimingKind::RealtimeBudget",
+        "repo-rules/src/timing_budget.rs::TimingKind::SameRunRatio"
+      ],
+      "name": "find_absolute_ms_regression_guards",
+      "namedMethods": [
+        "file",
+        "find",
+        "iter",
+        "new",
+        "push",
+        "test"
+      ]
+    },
+    "repo-rules/src/timing_budget.rs::find_uninventoried_timing_tests": {
+      "filePath": "repo-rules/src/timing_budget.rs",
+      "importedBy": [
+        "repo-rules/src/timing_budget_tests.rs::inventory_checker_flags_missing_and_stale_entries",
+        "repo-rules/src/timing_budget_tests.rs::timing_tests_inventoried"
+      ],
+      "imports": [
+        "repo-rules/src/timing_budget.rs::InventoryEntry",
+        "repo-rules/src/timing_budget.rs::InventoryEntry::file",
+        "repo-rules/src/timing_budget.rs::InventoryEntry::test",
+        "repo-rules/src/timing_budget.rs::ScannedTimingTest",
+        "repo-rules/src/timing_budget.rs::ScannedTimingTest::file",
+        "repo-rules/src/timing_budget.rs::ScannedTimingTest::test"
+      ],
+      "name": "find_uninventoried_timing_tests",
+      "namedMethods": [
+        "any",
+        "file",
+        "iter",
+        "new",
+        "push",
+        "test"
+      ]
+    },
+    "repo-rules/src/timing_budget.rs::parse_fn_name": {
+      "filePath": "repo-rules/src/timing_budget.rs",
+      "importedBy": [
+        "repo-rules/src/timing_budget.rs::scan_timing_tests_in_source"
+      ],
+      "imports": [],
+      "name": "parse_fn_name",
+      "namedMethods": [
+        "find",
+        "is_alphanumeric",
+        "strip_prefix",
+        "to_string",
+        "unwrap_or"
+      ]
+    },
+    "repo-rules/src/timing_budget.rs::scan_timing_tests_in_source": {
+      "filePath": "repo-rules/src/timing_budget.rs",
+      "importedBy": [
+        "repo-rules/src/timing_budget.rs::scan_workspace_timing_tests",
+        "repo-rules/src/timing_budget_tests.rs::scanner_classifies_ratio_realtime_and_plain_tests"
+      ],
+      "imports": [
+        "repo-rules/src/timing_budget.rs::InventoryEntry::file",
+        "repo-rules/src/timing_budget.rs::InventoryEntry::test",
+        "repo-rules/src/timing_budget.rs::ScannedTimingTest",
+        "repo-rules/src/timing_budget.rs::ScannedTimingTest::asserts_fixed_wall_clock",
+        "repo-rules/src/timing_budget.rs::ScannedTimingTest::file",
+        "repo-rules/src/timing_budget.rs::ScannedTimingTest::ignored_realtime_budget",
+        "repo-rules/src/timing_budget.rs::ScannedTimingTest::test",
+        "repo-rules/src/timing_budget.rs::ScannedTimingTest::uses_ratio_harness",
+        "repo-rules/src/timing_budget.rs::body_asserts_fixed_wall_clock",
+        "repo-rules/src/timing_budget.rs::body_uses_ratio_harness",
+        "repo-rules/src/timing_budget.rs::body_uses_timing",
+        "repo-rules/src/timing_budget.rs::extract_fn_body",
+        "repo-rules/src/timing_budget.rs::parse_fn_name"
+      ],
+      "name": "scan_timing_tests_in_source",
+      "namedMethods": [
+        "any",
+        "collect",
+        "contains",
+        "is_empty",
+        "iter",
+        "len",
+        "lines",
+        "new",
+        "push",
+        "starts_with",
+        "to_string",
+        "trim"
+      ]
+    },
+    "repo-rules/src/timing_budget.rs::scan_workspace_timing_tests": {
+      "filePath": "repo-rules/src/timing_budget.rs",
+      "importedBy": [
+        "repo-rules/src/timing_budget_tests.rs::absolute_ms_regression_guards",
+        "repo-rules/src/timing_budget_tests.rs::timing_tests_inventoried"
+      ],
+      "imports": [
+        "repo-rules/src/timing_budget.rs::ScannedTimingTest",
+        "repo-rules/src/timing_budget.rs::collect_rs",
+        "repo-rules/src/timing_budget.rs::scan_timing_tests_in_source"
+      ],
+      "name": "scan_workspace_timing_tests",
+      "namedMethods": [
+        "extend",
+        "is_dir",
+        "join",
+        "map_err",
+        "new",
+        "read_to_string",
+        "replace",
+        "sort",
+        "strip_prefix",
+        "to_string_lossy",
+        "unwrap_or"
+      ]
+    },
+    "repo-rules/src/timing_budget.rs::strip_line_comments": {
+      "filePath": "repo-rules/src/timing_budget.rs",
+      "importedBy": [
+        "repo-rules/src/timing_budget.rs::body_asserts_fixed_wall_clock",
+        "repo-rules/src/timing_budget.rs::body_uses_ratio_harness",
+        "repo-rules/src/timing_budget.rs::body_uses_timing"
+      ],
+      "imports": [],
+      "name": "strip_line_comments",
+      "namedMethods": [
+        "chars",
+        "len",
+        "lines",
+        "next",
+        "peek",
+        "peekable",
+        "push",
+        "with_capacity"
+      ]
+    },
+    "repo-rules/src/timing_budget_tests.rs::absolute_ms_regression_guards": {
+      "filePath": "repo-rules/src/timing_budget_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/lib.rs::repo_root",
+        "repo-rules/src/timing_budget.rs::TIMING_TEST_INVENTORY",
+        "repo-rules/src/timing_budget.rs::find_absolute_ms_regression_guards",
+        "repo-rules/src/timing_budget.rs::scan_workspace_timing_tests"
+      ],
+      "name": "absolute_ms_regression_guards",
+      "namedMethods": [
+        "expect",
+        "join",
+        "len"
+      ]
+    },
+    "repo-rules/src/timing_budget_tests.rs::inventory_checker_flags_missing_and_stale_entries": {
+      "filePath": "repo-rules/src/timing_budget_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/timing_budget.rs::InventoryEntry",
+        "repo-rules/src/timing_budget.rs::ScannedTimingTest",
+        "repo-rules/src/timing_budget.rs::TimingKind",
+        "repo-rules/src/timing_budget.rs::find_uninventoried_timing_tests"
+      ],
+      "name": "inventory_checker_flags_missing_and_stale_entries",
+      "namedMethods": [
+        "contains",
+        "into",
+        "len"
+      ]
+    },
+    "repo-rules/src/timing_budget_tests.rs::regression_guard_checker_catches_fixed_ms_and_unignored_realtime_tests": {
+      "filePath": "repo-rules/src/timing_budget_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/timing_budget.rs::InventoryEntry",
+        "repo-rules/src/timing_budget.rs::ScannedTimingTest",
+        "repo-rules/src/timing_budget.rs::TimingKind",
+        "repo-rules/src/timing_budget.rs::find_absolute_ms_regression_guards"
+      ],
+      "name": "regression_guard_checker_catches_fixed_ms_and_unignored_realtime_tests",
+      "namedMethods": [
+        "any",
+        "contains",
+        "into",
+        "iter",
+        "len"
+      ]
+    },
+    "repo-rules/src/timing_budget_tests.rs::scanner_classifies_ratio_realtime_and_plain_tests": {
+      "filePath": "repo-rules/src/timing_budget_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/timing_budget.rs::ScannedTimingTest",
+        "repo-rules/src/timing_budget.rs::scan_timing_tests_in_source"
+      ],
+      "name": "scanner_classifies_ratio_realtime_and_plain_tests",
+      "namedMethods": [
+        "into"
+      ]
+    },
+    "repo-rules/src/timing_budget_tests.rs::timing_tests_inventoried": {
+      "filePath": "repo-rules/src/timing_budget_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/lib.rs::repo_root",
+        "repo-rules/src/timing_budget.rs::TIMING_TEST_INVENTORY",
+        "repo-rules/src/timing_budget.rs::find_uninventoried_timing_tests",
+        "repo-rules/src/timing_budget.rs::scan_workspace_timing_tests"
+      ],
+      "name": "timing_tests_inventoried",
+      "namedMethods": [
+        "expect",
+        "join",
+        "len"
+      ]
     }
   },
   "files": {
@@ -3472,23 +4034,12 @@
         "repo-rules/src/json_tests.rs"
       ],
       "importedBy": [
+        "repo-rules/src/repo_hygiene_tests.rs",
+        "repo-rules/src/repo_hygiene_tests.rs",
+        "repo-rules/src/repo_hygiene_tests.rs",
+        "repo-rules/src/repo_hygiene_tests.rs",
         "repo-rules/src/json_tests.rs",
-        "repo-rules/src/lib.rs",
-        "repo-rules/src/repo_hygiene_tests.rs",
-        "repo-rules/src/repo_hygiene_tests.rs",
-        "repo-rules/src/repo_hygiene_tests.rs",
-        "repo-rules/src/repo_hygiene_tests.rs",
-        "repo-rules/src/static_checks.rs",
-        "repo-rules/src/static_checks.rs",
-        "repo-rules/src/static_checks.rs",
-        "repo-rules/src/static_checks_tests.rs",
-        "repo-rules/src/static_checks_tests.rs",
-        "repo-rules/src/static_checks_tests.rs",
-        "repo-rules/src/static_checks_tests.rs",
-        "repo-rules/src/static_checks_tests.rs",
-        "repo-rules/src/static_checks_tests.rs",
-        "repo-rules/src/static_checks_tests.rs",
-        "repo-rules/src/static_checks_tests.rs"
+        "repo-rules/src/lib.rs"
       ],
       "imports": [
         "repo-rules/src/json_tests.rs"
@@ -3535,8 +4086,8 @@
         "repo-rules/src/capabilities.rs",
         "repo-rules/src/json.rs",
         "repo-rules/src/public_api.rs",
-        "repo-rules/src/static_checks.rs",
         "repo-rules/src/test_descriptions.rs",
+        "repo-rules/src/timing_budget.rs",
         "repo-rules/src/architecture_tests.rs",
         "repo-rules/src/bridge_api_tests.rs",
         "repo-rules/src/check_budgets_tests.rs",
@@ -3544,9 +4095,12 @@
         "repo-rules/src/public_api_tests.rs",
         "repo-rules/src/realism_floor_tests.rs",
         "repo-rules/src/repo_hygiene_tests.rs",
-        "repo-rules/src/test_ownership.rs"
+        "repo-rules/src/test_ownership.rs",
+        "repo-rules/src/timing_budget_tests.rs"
       ],
       "importedBy": [
+        "repo-rules/src/pkg_budget_tests.rs",
+        "repo-rules/src/repo_hygiene_tests.rs",
         "repo-rules/src/architecture_tests.rs",
         "repo-rules/src/architecture_tests.rs",
         "repo-rules/src/architecture_tests.rs",
@@ -3555,22 +4109,20 @@
         "repo-rules/src/capabilities_tests.rs",
         "repo-rules/src/capabilities_tests.rs",
         "repo-rules/src/check_budgets_tests.rs",
-        "repo-rules/src/pkg_budget_tests.rs",
         "repo-rules/src/public_api.rs",
         "repo-rules/src/public_api.rs",
         "repo-rules/src/public_api_tests.rs",
         "repo-rules/src/realism_floor_tests.rs",
-        "repo-rules/src/repo_hygiene_tests.rs",
         "repo-rules/src/test_descriptions_tests.rs",
         "repo-rules/src/test_ownership.rs",
-        "repo-rules/src/static_checks_tests.rs"
+        "repo-rules/src/timing_budget_tests.rs"
       ],
       "imports": [
         "repo-rules/src/capabilities.rs",
         "repo-rules/src/json.rs",
         "repo-rules/src/public_api.rs",
-        "repo-rules/src/static_checks.rs",
         "repo-rules/src/test_descriptions.rs",
+        "repo-rules/src/timing_budget.rs",
         "repo-rules/src/architecture_tests.rs",
         "repo-rules/src/bridge_api_tests.rs",
         "repo-rules/src/check_budgets_tests.rs",
@@ -3578,7 +4130,8 @@
         "repo-rules/src/public_api_tests.rs",
         "repo-rules/src/realism_floor_tests.rs",
         "repo-rules/src/repo_hygiene_tests.rs",
-        "repo-rules/src/test_ownership.rs"
+        "repo-rules/src/test_ownership.rs",
+        "repo-rules/src/timing_budget_tests.rs"
       ],
       "namedMethods": [
         "contains",
@@ -3600,7 +4153,8 @@
         "repo-rules/src/public_api_tests.rs",
         "repo-rules/src/realism_floor_tests.rs",
         "repo-rules/src/repo_hygiene_tests.rs",
-        "repo-rules/src/test_ownership.rs"
+        "repo-rules/src/test_ownership.rs",
+        "repo-rules/src/timing_budget_tests.rs"
       ]
     },
     "repo-rules/src/pkg_budget_tests.rs": {
@@ -3806,9 +4360,9 @@
         "repo-rules/src/test_ownership_tests.rs"
       ],
       "importedBy": [
+        "repo-rules/src/repo_hygiene_tests.rs",
+        "repo-rules/src/repo_hygiene_tests.rs",
         "repo-rules/src/lib.rs",
-        "repo-rules/src/repo_hygiene_tests.rs",
-        "repo-rules/src/repo_hygiene_tests.rs",
         "repo-rules/src/test_ownership_js.rs",
         "repo-rules/src/test_ownership_js.rs",
         "repo-rules/src/test_ownership_js.rs",
@@ -3862,6 +4416,42 @@
         "contains",
         "from",
         "new"
+      ]
+    },
+    "repo-rules/src/timing_budget.rs": {
+      "declaredBy": [
+        "repo-rules/src/lib.rs"
+      ],
+      "importedBy": [
+        "repo-rules/src/lib.rs",
+        "repo-rules/src/timing_budget_tests.rs",
+        "repo-rules/src/timing_budget_tests.rs",
+        "repo-rules/src/timing_budget_tests.rs",
+        "repo-rules/src/timing_budget_tests.rs",
+        "repo-rules/src/timing_budget_tests.rs",
+        "repo-rules/src/timing_budget_tests.rs",
+        "repo-rules/src/timing_budget_tests.rs",
+        "repo-rules/src/timing_budget_tests.rs"
+      ],
+      "imports": []
+    },
+    "repo-rules/src/timing_budget_tests.rs": {
+      "declaredBy": [
+        "repo-rules/src/lib.rs"
+      ],
+      "importedBy": [
+        "repo-rules/src/lib.rs"
+      ],
+      "imports": [
+        "repo-rules/src/lib.rs",
+        "repo-rules/src/timing_budget.rs",
+        "repo-rules/src/timing_budget.rs",
+        "repo-rules/src/timing_budget.rs",
+        "repo-rules/src/timing_budget.rs",
+        "repo-rules/src/timing_budget.rs",
+        "repo-rules/src/timing_budget.rs",
+        "repo-rules/src/timing_budget.rs",
+        "repo-rules/src/timing_budget.rs"
       ]
     }
   }

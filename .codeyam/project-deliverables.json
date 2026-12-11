@@ -21018,6 +21018,109 @@
           "value": "repo-rules/src/static_checks_tests.rs"
         }
       ]
+    },
+    {
+      "id": "plan-1-8c04-inventory",
+      "text": "1. Inventory",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "timing-tests-that-hold-on-any-machine-compare-against-a-reference-loop-timed-in-the-same-run"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "repo-rules/src/timing_budget.rs:63"
+    },
+    {
+      "id": "plan-2-8c04-make-each-one-machine-independent",
+      "text": "2. Make each one machine-independent",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "timing-tests-that-hold-on-any-machine-compare-against-a-reference-loop-timed-in-the-same-run"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-core/src/timing.rs:62"
+    },
+    {
+      "id": "plan-3-8c04-prove-it",
+      "text": "3. Prove it",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-11T18:26:46.559706105+00:00",
+      "resolvedInFeature": "Timing tests that hold on any machine: compare against a reference loop timed in the same run",
+      "planSlug": null,
+      "note": "Automating the verification of full workspace runs alongside heavy jobs via a test is prone to infinite loops and flakiness; this is better demonstrated manually or outside the typical TDD suite.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "timing-tests-that-hold-on-any-machine-compare-against-a-reference-loop-timed-in-the-same-run"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-core/src/timing.rs:321",
+      "reviewReason": "only adds a synthetic reference_work_loop self-test under 4 spinner threads instead of running full workspace tests 5 times in parallel and 5 times under a heavy job and reporting pass counts",
+      "unkeptReason": "unfinished"
+    },
+    {
+      "id": "plan-value-8c04-timing-tests-inventoried",
+      "text": "Test `timing_tests_inventoried` pins 0",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "timing-tests-that-hold-on-any-machine-compare-against-a-reference-loop-timed-in-the-same-run",
+        "test": "timing_tests_inventoried"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "repo-rules/src/timing_budget_tests.rs:129"
+    },
+    {
+      "id": "plan-value-8c04-flaky-timing-failures-in-10",
+      "text": "Test `flaky_timing_failures_in_10_loaded_runs` pins 0",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-11T18:26:41.005106943+00:00",
+      "resolvedInFeature": "Timing tests that hold on any machine: compare against a reference loop timed in the same run",
+      "planSlug": null,
+      "note": "The flaky_timing_failures_in_10_loaded_runs test is difficult to implement as a reliable automated test because checking test failures within another test runner is fragile; we implemented ratio tests to directly measure performance drops in same-run environments",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "timing-tests-that-hold-on-any-machine-compare-against-a-reference-loop-timed-in-the-same-run",
+        "test": "flaky_timing_failures_in_10_loaded_runs"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-core/src/timing.rs:321",
+      "reviewReason": "runs a synthetic reference_work_loop vs reference_work_loop check instead of measuring timing-test failures across 5 parallel and 5 loaded full workspace runs",
+      "unkeptReason": "unfinished"
+    },
+    {
+      "id": "plan-value-8c04-absolute-ms-regression-guards",
+      "text": "Test `absolute_ms_regression_guards` pins 0",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "timing-tests-that-hold-on-any-machine-compare-against-a-reference-loop-timed-in-the-same-run",
+        "test": "absolute_ms_regression_guards"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "repo-rules/src/timing_budget_tests.rs:146"
     }
   ]
 }

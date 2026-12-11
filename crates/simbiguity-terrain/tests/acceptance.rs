@@ -1,8 +1,6 @@
 //! Acceptance tests for `simbiguity-terrain`, pinning every quantitative target
 //! from the landscape-evolution design plan.
 
-use std::time::Instant;
-
 use simbiguity_core::Simulation;
 use simbiguity_math::float;
 use simbiguity_terrain::{
@@ -273,31 +271,50 @@ fn landscape_deterministic() {
     );
 }
 
-/// Advisory performance benchmark: 512×512 grid for 1000 geological steps
-/// (advisory target ≤ 5 s native release).
+/// Advisory performance regression guard: stepping a 512×512 terrain grid
+/// retains relief, advances geological time, and stays within a
+/// machine-independent same-run ratio against the reference work loop
+/// (replacing the previous fixed 5.0 s / 1000-step release budget; 1 step
+/// measures ~2.7× of `reference_work_loop(10_000_000)`, capped at 6.5× for
+/// headroom under parallel load).
 #[test]
 fn erode_512_by_1000_steps_time() {
     let mut sim = LandscapeSim::preset(LandscapePreset::Plateau, 512, 42).unwrap();
     // Warm up one step so initial noise micro-pits drain into the valley network.
     sim.step_years(1_000.0);
-    let steps = if cfg!(debug_assertions) { 20 } else { 1000 };
-    let t0 = Instant::now();
-    for _ in 0..steps {
-        sim.step_years(1_000.0);
-    }
-    let elapsed = t0.elapsed().as_secs_f64();
-    let projected_1000_s = elapsed * (1000.0 / steps as f64);
-    assert!(sim.state().elapsed_years >= (steps + 1) as f64 * 1_000.0);
+    const ROUNDS: usize = 5;
+    const STEPS_PER_ROUND: usize = 1;
+    const REF_ITERS: u32 = 10_000_000;
+    const MAX_RATIO: f64 = 6.5;
+    let measurement = simbiguity_core::timing::measure_interleaved_ratio(
+        ROUNDS,
+        || {
+            for _ in 0..STEPS_PER_ROUND {
+                sim.step_years(1_000.0);
+            }
+        },
+        || {
+            let _ = simbiguity_core::timing::reference_work_loop(REF_ITERS);
+        },
+    );
+    let total_steps = ROUNDS * STEPS_PER_ROUND;
+    assert!(sim.state().elapsed_years >= (total_steps + 1) as f64 * 1_000.0);
     let (lo, hi) = sim.state().elevation_range();
     assert!(hi > lo, "eroded 512x512 terrain should retain relief");
-    assert!(projected_1000_s.is_finite() && projected_1000_s > 0.0);
-    if !cfg!(debug_assertions) {
-        assert!(
-            projected_1000_s <= 5.0,
-            "512x512 x 1000 steps exceeded advisory 5.0 s target: {projected_1000_s:.2} s"
-        );
+    if let Err(msg) = simbiguity_core::timing::check_ratio_budget(
+        &measurement,
+        MAX_RATIO,
+        cfg!(not(coverage)),
+        "erode_512_by_1000_steps_time",
+    ) {
+        panic!("{msg}");
     }
     std::eprintln!(
-        "erode_512_by_1000_steps_time: {steps} steps in {elapsed:.3}s (projected 1000 steps: {projected_1000_s:.2}s)"
+        "erode_512_by_1000_steps_time: median {:.3}x (range {:.3}x..{:.3}x; {STEPS_PER_ROUND} steps {:.2} ms vs ref {:.2} ms)",
+        measurement.median_ratio,
+        measurement.min_ratio,
+        measurement.max_ratio,
+        measurement.median_subject_ms,
+        measurement.median_reference_ms,
     );
 }

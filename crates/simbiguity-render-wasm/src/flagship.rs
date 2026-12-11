@@ -569,7 +569,9 @@ mod tests {
     /// Measures CPU frame-encoding time for the flagship period room at 1440p
     /// (`2560 × 1440`) over 20 frames with dynamic resolution active, checking
     /// that each frame stays within the 16.7 ms (60 fps) budget.
+    /// Calibrated for the reference machine; run in the serial real-time group.
     #[test]
+    #[ignore = "realtime_budget"]
     fn flagship_room_frame_time() {
         let mut view =
             FlagshipView::new(FlagshipPreset::Noon, FlagshipViewMode::Room, DEFAULT_SEED);
@@ -589,7 +591,9 @@ mod tests {
     /// 1920s painter's room props (28 props including easel, chest of drawers,
     /// fireplace, shuttered window, green-shaded lamp, lit candlestick, writing
     /// box and pocket watch) stays within the 16.7 ms 60 fps budget at 1440p.
+    /// Calibrated for the reference machine; run in the serial real-time group.
     #[test]
+    #[ignore = "realtime_budget"]
     fn flagship_room_frame_time_with_new_props() {
         let mut view = FlagshipView::new(
             FlagshipPreset::Lamplight,

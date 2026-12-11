@@ -251,6 +251,7 @@ fn mis_agrees_with_light_sampling_only() {
 /// Stepping the progressive photo renderer at `640 × 400` with a frame budget
 /// stays within the 16 ms interactive frame budget and advances progress.
 #[test]
+#[ignore = "realtime_budget"]
 fn photo_step_respects_time_budget() {
     let mut s = Scene::new();
     s.ev100 = 4.0;

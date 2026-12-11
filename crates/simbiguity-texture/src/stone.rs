@@ -276,24 +276,37 @@ mod tests {
     }
 
     /// Advisory acceptance value (`marble_512_generation_time`): baking a
-    /// 512×512 Carrara marble tile succeeds within the 150 ms native release
-    /// budget and produces a non-empty recessed grout height range.
+    /// 512×512 Carrara marble tile produces the expected dimensions and
+    /// recessed grout height range, and stays within a machine-independent
+    /// same-run ratio against the reference work loop (replacing the previous
+    /// fixed 150 ms release budget).
     #[test]
     fn marble_512_generation_time() {
-        let t0 = std::time::Instant::now();
-        let Ok(m) = marble(1, 512) else {
-            panic!("512 marble bake failed")
-        };
-        let elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
+        const REF_ITERS: u32 = 2_000_000;
+        const MAX_RATIO: f64 = 40.0;
+        let mut last = None;
+        let measurement = simbiguity_core::timing::measure_interleaved_ratio(
+            3,
+            || {
+                let Ok(m) = marble(1, 512) else {
+                    panic!("512 marble bake failed")
+                };
+                last = Some(m);
+            },
+            || {
+                let _ = simbiguity_core::timing::reference_work_loop(REF_ITERS);
+            },
+        );
+        let m = last.expect("marble tile generated");
         assert_eq!((m.albedo.width, m.albedo.height), (512, 512));
         assert!(m.height_range > 0.003);
-        let budget_ms = 150.0;
-        #[cfg(not(debug_assertions))]
-        assert!(
-            elapsed_ms <= budget_ms,
-            "marble 512x512 took {elapsed_ms:.1} ms, expected <= {budget_ms} ms"
-        );
-        #[cfg(debug_assertions)]
-        let _ = (elapsed_ms, budget_ms);
+        if let Err(msg) = simbiguity_core::timing::check_ratio_budget(
+            &measurement,
+            MAX_RATIO,
+            cfg!(not(coverage)),
+            "marble_512_generation_time",
+        ) {
+            panic!("{msg}");
+        }
     }
 }

@@ -43,6 +43,9 @@ update.
 
 ## [Unreleased]
 
+### Added
+- `simbiguity_core::timing` (behind `std`, native targets): shared interleaved ratio timing harness (`RatioMeasurement`, `median`, `measure_interleaved_ratio`, `check_ratio_budget`, `reference_work_loop`) for machine-independent performance regression guards.
+
 ## [0.2.0]
 
 Realism for first-person rooms (an eye that adapts, the realistic look in every

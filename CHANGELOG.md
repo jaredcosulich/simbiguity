@@ -43,6 +43,10 @@ update.
 
 ## [Unreleased]
 
+### Fixed
+
+- Indirect light no longer pulses with a four-frame period in still scenes.
+
 ### Added
 
 - **Rhythms engine (`simbiguity-rhythms`, `simbiguity-rhythms-wasm`).** Added a Layer-3 `#![no_std]` coupled-oscillator and neural-rhythm engine (re-exported via `simbiguity::rhythms` under the `rhythms` feature) with Kuramoto phase networks (`PhaseNetwork`, `Coupling::AllToAll`, `Coupling::Matrix`, `FrequencyDistribution::Lorentzian` and `Gaussian`, `OrderParameter`), two-oscillator Adler locking/anti-phase opposition/beating (`Pair`, `PairMode`), Wilson–Cowan excitatory–inhibitory populations (`WilsonCowan`, `WilsonCowanParams`), and the six-variable Jansen & Rit (1995) cortical column model (`JansenRit`, `JansenRitParams`) with EEG-like millivolt output and FFT spectral helpers (`power_spectrum`, `peak_frequency_hz`), all implementing `Simulation` and `Snapshot` with RK4 + Euler–Maruyama seeded noise, plus the `simbiguity-rhythms-wasm` browser bridge (`site/js/engines/rhythms.js`) and interactive `site/demos/rhythms/` demo.

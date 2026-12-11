@@ -1,0 +1,31 @@
+{
+  "provenAt": "2026-12-11T03:12:52Z",
+  "slug": "bounce-light-that-settles-probes-stop-pulsing-every-four-frames-in-still-scenes",
+  "paths": [],
+  "runScope": [
+    "crates/simbiguity-render/src/probes.rs"
+  ],
+  "neuters": [
+    {
+      "file": "crates/simbiguity-render/src/probes.rs",
+      "find": "let mask = self.rotation_seen[p] | (1u8 << r);",
+      "replace": "let mask = 1u8 << r;"
+    }
+  ],
+  "withFixSource": "re-run",
+  "tests": {
+    "probes::tests::still_scene_bounce_light_settles": {
+      "withoutFix": "fail",
+      "withFix": "pass",
+      "established": {
+        "kind": "measured"
+      }
+    }
+  },
+  "proof": {
+    "verdict": "proven",
+    "flipped": [
+      "probes::tests::still_scene_bounce_light_settles"
+    ]
+  }
+}

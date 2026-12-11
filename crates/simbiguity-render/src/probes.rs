@@ -36,9 +36,13 @@
 //! over when the walls change).
 //!
 //! **Hysteresis** smooths the noise of a few dozen random rays: each
-//! update blends the new estimate into the old one, keeping
-//! [`ProbeSettings::hysteresis`] of the old. When a lamp switches off the
-//! bounce light fades over a few updates instead of popping.
+//! probe stores the latest irradiance and distance estimate from each of
+//! its [`ROTATIONS`] ray rotations (four times the probe texels in memory)
+//! and blends the mean of the seen rotations into the displayed texels,
+//! keeping [`ProbeSettings::hysteresis`] of the old. Averaging the
+//! rotations before smoothing means a still scene settles to one steady
+//! value instead of pulsing every four updates, while switching a lamp off
+//! still fades the bounce light smoothly instead of popping.
 //!
 //! What the probes leave out on purpose: the direct light of the scene's
 //! [`LightSource`]s, which the shader computes exactly. Rays never see a
@@ -66,7 +70,7 @@ mod grid;
 mod lookup;
 mod octahedral;
 
-use blend::{blend_samples, Sample};
+use blend::{blend_rotation_mean, blend_samples, Sample};
 use gi_scene::{light_key, LightKey};
 use octahedral::{random_rotation, rotate};
 
@@ -75,6 +79,25 @@ pub use gi_scene::{unit_light, GiBox, GiScene, SurfaceHit, EPSILON};
 pub use grid::{ProbeGrid, ProbeSettings};
 pub use lookup::Lookup;
 pub use octahedral::{fibonacci_direction, oct_decode, oct_encode, texel_direction, INNER, TILE};
+
+/// FNV-1a fingerprint of the scene's current light `(color, strength)` values
+/// so `Probes::update` can detect lamp dimming or switching without storing a
+/// separate vector.
+fn strengths_hash(strengths: &[([f64; 3], f64)]) -> u64 {
+    let mut h = 0xcbf2_9ce4_8422_2325_u64;
+    let mix = |h: &mut u64, bits: u64| {
+        *h ^= bits;
+        *h = h.wrapping_mul(0x0000_0100_0000_01b3);
+    };
+    mix(&mut h, strengths.len() as u64);
+    for &(color, strength) in strengths {
+        for c in color {
+            mix(&mut h, c.to_bits());
+        }
+        mix(&mut h, strength.to_bits());
+    }
+    h
+}
 
 /// The ray rotations a probe cycles through, one per update. Successive
 /// updates look between each other's rays, so the probes average
@@ -124,6 +147,12 @@ enum Bounce {
 }
 
 /// A grid of irradiance probes and what they have seen so far.
+///
+/// Alongside the displayed irradiance and distance texels, each probe keeps
+/// the latest estimate from each of its [`ROTATIONS`] ray rotations — four
+/// times the probe texels (`ROTATIONS × INNER²` irradiance and distance
+/// texels per probe). Blending the mean of those rotation slots with
+/// hysteresis stops still scenes from pulsing with a four-update period.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Probes {
     /// Where they stand.
@@ -135,6 +164,20 @@ pub struct Probes {
     /// Per probe, [`INNER`]² texels of (mean distance, mean squared
     /// distance) to the nearest surface, metres.
     distance: Vec<[f64; 2]>,
+    /// Per probe and rotation (`grid.len() × ROTATIONS × INNER²`), the latest
+    /// irradiance estimate for that rotation (4× the probe texels).
+    rotation_irradiance: Vec<[f64; 3]>,
+    /// Per probe and rotation (`grid.len() × ROTATIONS × INNER²`), the latest
+    /// distance estimate for that rotation (4× the probe texels).
+    rotation_distance: Vec<[f64; 2]>,
+    /// Per probe, bitmask of which rotations (`0..ROTATIONS`) have a stored
+    /// estimate.
+    rotation_seen: Vec<u8>,
+    /// Fingerprint of the light `(color, strength)` values used during the
+    /// most recent update; when a lamp dims or switches, stale rotation slots
+    /// shaded under the old strengths are cleared so hysteresis responds
+    /// immediately without averaging across mismatched lamp strengths.
+    last_strengths_hash: u64,
     /// How many times each probe has been updated.
     updates: Vec<u32>,
     next: usize,
@@ -150,11 +193,16 @@ impl Probes {
     /// Probes on `grid` that have seen nothing yet (all dark).
     pub fn new(grid: ProbeGrid, settings: ProbeSettings) -> Probes {
         let texels = grid.len() * INNER * INNER;
+        let rot_texels = texels * ROTATIONS;
         Probes {
             grid,
             settings,
             irradiance: vec![[0.0; 3]; texels],
             distance: vec![[0.0; 2]; texels],
+            rotation_irradiance: vec![[0.0; 3]; rot_texels],
+            rotation_distance: vec![[0.0; 2]; rot_texels],
+            rotation_seen: vec![0; grid.len()],
+            last_strengths_hash: 0,
             updates: vec![0; grid.len()],
             next: 0,
             frame: 0,
@@ -283,22 +331,33 @@ impl Probes {
         &self.texels
     }
 
-    /// Forgets what the rays hit, so the next updates trace them afresh:
-    /// call it when the scene's surfaces change.
+    /// Clears every probe's per-rotation estimate slots so stale geometry or
+    /// light layouts are not averaged into subsequent updates.
+    fn clear_rotation_slots(&mut self) {
+        self.rotation_irradiance.fill([0.0; 3]);
+        self.rotation_distance.fill([0.0; 2]);
+        self.rotation_seen.fill(0);
+    }
+
+    /// Forgets what the rays hit and clears the per-rotation estimates, so
+    /// the next updates trace them afresh: call it when the scene's surfaces
+    /// change.
     pub fn forget_rays(&mut self) {
         self.cache = RayCache::default();
+        self.clear_rotation_slots();
     }
 
     /// Makes the cache match the settings and `scene`'s lamps, clearing it
-    /// if either changed.
+    /// (along with the per-rotation estimates) if either changed.
     fn sync_cache(&mut self, scene: &GiScene) {
         let rays = self.settings.rays_per_probe.max(1);
         let keys: Vec<LightKey> = scene.lights.iter().map(light_key).collect();
-        let c = &mut self.cache;
-        if c.rays == rays && c.lights == keys {
+        if self.cache.rays == rays && self.cache.lights == keys {
             return;
         }
+        self.clear_rotation_slots();
         let slots = self.grid.len() * ROTATIONS;
+        let c = &mut self.cache;
         c.rays = rays;
         c.dirs.clear();
         for r in 0..ROTATIONS {
@@ -384,6 +443,35 @@ impl Probes {
             .clamp(1, self.grid.len().max(1))
     }
 
+    /// Stores probe `p`'s freshly shaded rotation-`r` estimate in its slot
+    /// and blends the mean of all seen rotations into the displayed texels.
+    fn record_rotation(&mut self, p: usize, r: usize, samples: &[Sample]) {
+        const TEXELS: usize = INNER * INNER;
+        let slot_base = (p * ROTATIONS + r) * TEXELS;
+        blend_samples(
+            samples,
+            &mut self.rotation_irradiance[slot_base..slot_base + TEXELS],
+            &mut self.rotation_distance[slot_base..slot_base + TEXELS],
+        );
+        let mask = self.rotation_seen[p] | (1u8 << r);
+        self.rotation_seen[p] = mask;
+        let h = if self.updates[p] == 0 {
+            0.0
+        } else {
+            self.settings.hysteresis
+        };
+        let base = p * TEXELS;
+        let rot_base = p * ROTATIONS * TEXELS;
+        blend_rotation_mean(
+            &self.rotation_irradiance[rot_base..rot_base + ROTATIONS * TEXELS],
+            &self.rotation_distance[rot_base..rot_base + ROTATIONS * TEXELS],
+            mask,
+            h,
+            &mut self.irradiance[base..base + TEXELS],
+            &mut self.distance[base..base + TEXELS],
+        );
+    }
+
     /// One frame's work: the next [`Self::probes_per_frame`] probes, in
     /// turn, shade their rays (traced through `scene` the first time each
     /// rotation is used, then remembered) and blend in what they saw.
@@ -397,8 +485,6 @@ impl Probes {
         self.sync_cache(scene);
         let count = self.probes_per_frame();
         let mut samples = Vec::with_capacity(self.settings.rays_per_probe);
-        let mut fresh_irr = vec![[0.0; 3]; INNER * INNER];
-        let mut fresh_dist = vec![[0.0; 2]; INNER * INNER];
         let strengths: Vec<([f64; 3], f64)> = scene
             .lights
             .iter()
@@ -407,26 +493,18 @@ impl Probes {
                 (c.map(f64::from), s)
             })
             .collect();
+        let s_hash = strengths_hash(&strengths);
+        if self.last_strengths_hash != s_hash {
+            self.clear_rotation_slots();
+            self.last_strengths_hash = s_hash;
+        }
         for k in 0..count {
             let p = (self.next + k) % n;
             let r = self.updates[p] as usize % ROTATIONS;
             self.build_rays(p, r, scene);
             self.refresh_bounce(p, r);
             self.shade(p, r, scene, &strengths, &mut samples);
-            blend_samples(&samples, &mut fresh_irr, &mut fresh_dist);
-            let first = self.updates[p] == 0;
-            let h = if first { 0.0 } else { self.settings.hysteresis };
-            let base = p * INNER * INNER;
-            for t in 0..INNER * INNER {
-                let old = &mut self.irradiance[base + t];
-                for c in 0..3 {
-                    old[c] = h * old[c] + (1.0 - h) * fresh_irr[t][c];
-                }
-                let od = &mut self.distance[base + t];
-                for c in 0..2 {
-                    od[c] = h * od[c] + (1.0 - h) * fresh_dist[t][c];
-                }
-            }
+            self.record_rotation(p, r, &samples);
             self.updates[p] = self.updates[p].saturating_add(1);
         }
         self.next = (self.next + count) % n;
@@ -493,6 +571,12 @@ impl Probes {
     /// How many probes have been updated at least once.
     pub fn updated_count(&self) -> usize {
         self.updates.iter().filter(|&&u| u > 0).count()
+    }
+
+    /// Number of probes in the grid (test helper).
+    #[cfg(test)]
+    pub(crate) fn grid_len(&self) -> usize {
+        self.grid.len()
     }
 }
 
@@ -571,6 +655,35 @@ pub(crate) mod rooms {
             [0.0; 3],
             alloc::vec![lamp],
         )
+    }
+
+    /// A closed room lit by a single point lamp near the −x wall, paired with
+    /// probes at `hysteresis`. The lamp creates a bright hotspot near the −x
+    /// wall and ceiling while the opposite surfaces rely on bounced light, so
+    /// the four ray rotations have noticeably different estimates.
+    pub(crate) fn lamp_room_with_hysteresis(hysteresis: f64) -> (GiScene, super::Probes) {
+        let (red, green, white) = ([0.63, 0.065, 0.05], [0.14, 0.45, 0.091], [0.725; 3]);
+        let lamp = LightSource::Point {
+            position: Vec3::new(0.15, 1.85, 1.0),
+            lumens: 1000.0,
+            range: f64::INFINITY,
+            color: [1.0; 3],
+        };
+        let scene = closed(
+            [red, green, white, white, white, white],
+            [0.0; 3],
+            alloc::vec![lamp],
+        );
+        let grid = super::ProbeGrid::spanning(&INSIDE, 1.0, 0.1);
+        let rays = 16;
+        let settings = super::ProbeSettings {
+            rays_per_probe: rays,
+            rays_per_frame: rays * grid.len(),
+            hysteresis,
+            ..super::ProbeSettings::default()
+        };
+        let probes = super::Probes::new(grid, settings);
+        (scene, probes)
     }
 
     /// Points on every wall of [`INSIDE`] (a 3 × 3 grid on each, away from
@@ -797,17 +910,370 @@ mod tests {
         assert!(float::abs(half / full - 0.5) < 0.01, "{}", half / full);
     }
 
-    /// Forgetting the rays and tracing them again changes nothing in a
-    /// static room: the cache is only a shortcut.
+    /// Forgetting the rays drops both the ray-hit cache and the per-rotation
+    /// estimate slots: retracing a previously cached rotation produces the
+    /// exact same rotation-slot estimate in a static room, clears stale seen
+    /// slots immediately, and converges back to the same settled irradiance.
     #[test]
     fn forget_rays_retraces_the_same_answer() {
         let scene = cornell();
-        let mut a = settled(&scene, 1.0, 3);
+        let mut a = settled(&scene, 1.0, ROTATIONS);
         let mut b = a.clone();
         b.forget_rays();
+        assert!(b.rotation_seen.iter().all(|&m| m == 0));
         a.update(&scene);
         b.update(&scene);
-        assert_eq!(a.texels(), b.texels());
+        // Rotation 0 was cached in `a` and retraced afresh in `b`: every
+        // probe's retraced ray hits and unit direct light match bit-for-bit,
+        // probe 0's rotation-0 slot (shaded before probe 0's irradiance
+        // diverges from `a`) matches bit-for-bit, and every probe's seen mask
+        // records only rotation 0 (stale slots were cleared).
+        const TEXELS: usize = INNER * INNER;
+        let rays = a.cache.rays;
+        let lights = a.cache.lights.len();
+        for p in 0..a.grid_len() {
+            assert_eq!(b.rotation_seen[p], 1u8);
+            let ray_slot = (p * ROTATIONS) * rays;
+            assert_eq!(
+                a.cache.hits[ray_slot..ray_slot + rays],
+                b.cache.hits[ray_slot..ray_slot + rays]
+            );
+            assert_eq!(
+                a.cache.unit[ray_slot * lights..(ray_slot + rays) * lights],
+                b.cache.unit[ray_slot * lights..(ray_slot + rays) * lights]
+            );
+        }
+        assert_eq!(
+            a.rotation_irradiance[0..TEXELS],
+            b.rotation_irradiance[0..TEXELS]
+        );
+        assert_eq!(
+            a.rotation_distance[0..TEXELS],
+            b.rotation_distance[0..TEXELS]
+        );
+        // Continuing in the static room settles both to the same irradiance.
+        for _ in 0..200 {
+            a.update(&scene);
+            b.update(&scene);
+        }
+        let at = (Vec3::new(1.0, 2.0, 1.0), -Vec3::Y);
+        let ea = sum(a.irradiance(at.0, at.1));
+        let eb = sum(b.irradiance(at.0, at.1));
+        assert!(
+            float::abs(ea - eb) / ea < 1e-6,
+            "settled irradiance diverged after forget_rays: {ea} vs {eb}"
+        );
+    }
+
+    /// Bounced light in a scene where nothing changes is one fixed amount, so
+    /// once the probes have seen every ray rotation it must stop changing. With
+    /// four fixed rotations blended by a moving average, it used to cycle
+    /// every four updates instead: a wall lit by bounced light visibly pulsed.
+    #[test]
+    fn still_scene_bounce_light_settles() {
+        // A closed room lit by one lamp; read a wall the lamp barely sees
+        // directly, so its probe light is mostly bounce. Low hysteresis, as
+        // the house uses, makes the cycle large.
+        let (scene, mut probes) = rooms::lamp_room_with_hysteresis(0.6);
+        for _ in 0..(40 * ROTATIONS) {
+            probes.update(&scene);
+        }
+        let point = Vec3::new(0.05, 1.0, 1.0);
+        let normal = Vec3::X;
+        let mut lo = f64::MAX;
+        let mut hi = f64::MIN;
+        for _ in 0..(2 * ROTATIONS * probes.grid_len()) {
+            probes.update(&scene);
+            let g = probes.irradiance(point, normal)[1];
+            lo = lo.min(g);
+            hi = hi.max(g);
+        }
+        assert!(hi / lo <= 1.001, "bounce light still cycles: {lo} to {hi}");
+    }
+
+    /// Once settled in a still scene, every probe's displayed irradiance
+    /// equals the arithmetic mean of its four per-rotation estimates within
+    /// 1e-9 (the plan's acceptance tolerance).
+    #[test]
+    fn settled_value_is_the_mean_of_the_rotations() {
+        let (scene, mut probes) = rooms::lamp_room_with_hysteresis(0.6);
+        for _ in 0..(80 * ROTATIONS) {
+            probes.update(&scene);
+        }
+        const TEXELS: usize = INNER * INNER;
+        let all_mask = (1u8 << ROTATIONS) - 1;
+        let mut max_diff = 0.0_f64;
+        for p in 0..probes.grid_len() {
+            assert_eq!(probes.rotation_seen[p], all_mask);
+            let base = p * TEXELS;
+            let rot_base = p * ROTATIONS * TEXELS;
+            for t in 0..TEXELS {
+                for c in 0..3 {
+                    let mean = (0..ROTATIONS)
+                        .map(|s| probes.rotation_irradiance[rot_base + s * TEXELS + t][c])
+                        .sum::<f64>()
+                        / ROTATIONS as f64;
+                    let diff = float::abs(probes.irradiance[base + t][c] - mean);
+                    max_diff = max_diff.max(diff);
+                }
+            }
+        }
+        assert!(
+            max_diff <= 1e-9,
+            "settled irradiance differs from mean of rotations by {max_diff}"
+        );
+    }
+
+    /// Switching a lamp on still fades bounce light in across multiple
+    /// updates at hysteresis 0.6 instead of popping in one frame: crossing
+    /// 90% of the new settled bounce light takes at least 2 updates.
+    #[test]
+    fn lamp_switch_still_fades_in() {
+        let (mut scene, mut probes) = rooms::lamp_room_with_hysteresis(0.6);
+        let original_lumens = match scene.lights[0] {
+            LightSource::Point { lumens, .. } => lumens,
+            _ => unreachable!(),
+        };
+        // Start with the lamp dimmed off so all rays are cached and probes are dark.
+        if let LightSource::Point { lumens, .. } = &mut scene.lights[0] {
+            *lumens = 0.0;
+        }
+        for _ in 0..(2 * ROTATIONS) {
+            probes.update(&scene);
+        }
+        let point = Vec3::new(0.05, 1.0, 1.0);
+        let normal = Vec3::X;
+        assert_eq!(sum(probes.irradiance(point, normal)), 0.0);
+
+        // Find the settled target irradiance once the lamp is switched on.
+        if let LightSource::Point { lumens, .. } = &mut scene.lights[0] {
+            *lumens = original_lumens;
+        }
+        let mut target_probes = probes.clone();
+        for _ in 0..(40 * ROTATIONS) {
+            target_probes.update(&scene);
+        }
+        let target = sum(target_probes.irradiance(point, normal));
+        assert!(target > 0.0);
+
+        // Count updates needed to cross 90% of the settled bounce light.
+        let mut updates_to_90 = None;
+        for step in 1..=(20 * ROTATIONS) {
+            probes.update(&scene);
+            let current = sum(probes.irradiance(point, normal));
+            if current >= 0.9 * target {
+                updates_to_90 = Some(step);
+                break;
+            }
+        }
+        let crossed = updates_to_90.expect("bounce light must reach 90% of settled target");
+        assert!(
+            crossed >= 2,
+            "lamp switch popped in {crossed} update(s) instead of fading in"
+        );
+    }
+
+    /// Updating probes with per-rotation averaging fires the exact same ray
+    /// budget per frame (no extra ray tracing or shading) and keeps warm-cache
+    /// update time within 1.1× of the pre-fix single-rotation update.
+    #[test]
+    fn probe_update_cost() {
+        let scene = cornell();
+        let grid = ProbeGrid::spanning(&INSIDE, 1.0, 0.1);
+        let rays = ProbeSettings::default().rays_per_probe;
+        let settings = ProbeSettings {
+            rays_per_probe: rays,
+            rays_per_frame: rays * grid.len(),
+            hysteresis: 0.6,
+            ..ProbeSettings::default()
+        };
+        let mut after = Probes::new(grid, settings);
+        let expected_rays = after.probes_per_frame() * rays;
+        // Warm the ray cache so all ROTATIONS are cached.
+        for _ in 0..(2 * ROTATIONS) {
+            assert_eq!(after.update(&scene), expected_rays);
+        }
+        let mut before = after.clone();
+
+        // Pre-fix single-rotation EMA update using the exact same warm cache
+        // and ray budget, without per-rotation averaging.
+        let baseline_update = |p_state: &mut Probes, sc: &GiScene| -> usize {
+            let n = p_state.grid.len();
+            p_state.sync_cache(sc);
+            let count = p_state.probes_per_frame();
+            let mut samples = Vec::with_capacity(p_state.settings.rays_per_probe);
+            const TEXELS: usize = INNER * INNER;
+            let mut fresh_irr = [[0.0; 3]; TEXELS];
+            let mut fresh_dist = [[0.0; 2]; TEXELS];
+            let strengths: Vec<([f64; 3], f64)> = sc
+                .lights
+                .iter()
+                .map(|l| {
+                    let (_, s, c) = unit_light(l);
+                    (c.map(f64::from), s)
+                })
+                .collect();
+            for k in 0..count {
+                let p = (p_state.next + k) % n;
+                let r = p_state.updates[p] as usize % ROTATIONS;
+                p_state.build_rays(p, r, sc);
+                p_state.refresh_bounce(p, r);
+                p_state.shade(p, r, sc, &strengths, &mut samples);
+                blend_samples(&samples, &mut fresh_irr, &mut fresh_dist);
+                let h = if p_state.updates[p] == 0 {
+                    0.0
+                } else {
+                    p_state.settings.hysteresis
+                };
+                let base = p * TEXELS;
+                for t in 0..TEXELS {
+                    let old = &mut p_state.irradiance[base + t];
+                    for c in 0..3 {
+                        old[c] = h * old[c] + (1.0 - h) * fresh_irr[t][c];
+                    }
+                    let od = &mut p_state.distance[base + t];
+                    for c in 0..2 {
+                        od[c] = h * od[c] + (1.0 - h) * fresh_dist[t][c];
+                    }
+                }
+                p_state.updates[p] = p_state.updates[p].saturating_add(1);
+            }
+            p_state.next = (p_state.next + count) % n;
+            p_state.frame += 1;
+            p_state.version += 1;
+            let mut texels = core::mem::take(&mut p_state.texels);
+            p_state.write_texels(&mut texels);
+            p_state.texels = texels;
+            count * p_state.settings.rays_per_probe
+        };
+
+        // Interleave rounds and take the median ratio to suppress scheduler jitter.
+        let iters = 20;
+        let mut ratios = Vec::with_capacity(5);
+        for _ in 0..5 {
+            let t0 = std::time::Instant::now();
+            for _ in 0..iters {
+                assert_eq!(baseline_update(&mut before, &scene), expected_rays);
+            }
+            let before_ns = t0.elapsed().as_nanos() as f64;
+
+            let t1 = std::time::Instant::now();
+            for _ in 0..iters {
+                assert_eq!(after.update(&scene), expected_rays);
+            }
+            let after_ns = t1.elapsed().as_nanos() as f64;
+            ratios.push(after_ns / before_ns);
+        }
+        ratios.sort_by(|a, b| a.total_cmp(b));
+        let median_ratio = ratios[ratios.len() / 2];
+        assert!(
+            median_ratio <= 1.1,
+            "probe_update_cost median ratio {median_ratio:.3}x exceeded 1.1x ({ratios:?})"
+        );
+    }
+
+    /// Cache invalidation via `sync_cache` (when a lamp moves or
+    /// `rays_per_probe` changes) clears the per-rotation slots so stale
+    /// geometry or lamp layouts never dilute subsequent updates.
+    #[test]
+    fn clear_rotation_slots_resets_seen_mask_and_slot_buffers() {
+        let (mut scene, mut probes) = rooms::lamp_room_with_hysteresis(0.6);
+        for _ in 0..ROTATIONS {
+            probes.update(&scene);
+        }
+        let all_mask = (1u8 << ROTATIONS) - 1;
+        assert!(probes.rotation_seen.iter().all(|&m| m == all_mask));
+
+        // Moving a lamp invalidates the cache inside `sync_cache` and clears
+        // prior rotation slots before storing the newly shaded rotation.
+        if let LightSource::Point { position, .. } = &mut scene.lights[0] {
+            position.x += 0.5;
+        }
+        probes.update(&scene);
+        // After one update (rotation 0), only bit 0 is set and slots 1..4 are zeroed.
+        const TEXELS: usize = INNER * INNER;
+        for p in 0..probes.grid_len() {
+            assert_eq!(probes.rotation_seen[p], 1u8);
+            for s in 1..ROTATIONS {
+                let slot = (p * ROTATIONS + s) * TEXELS;
+                assert!(probes.rotation_irradiance[slot..slot + TEXELS]
+                    .iter()
+                    .all(|&v| v == [0.0; 3]));
+                assert!(probes.rotation_distance[slot..slot + TEXELS]
+                    .iter()
+                    .all(|&v| v == [0.0; 2]));
+            }
+        }
+    }
+
+    /// `record_rotation` applies zero hysteresis on a probe's first update,
+    /// records the rotation bit, and blends the mean of seen rotations on
+    /// subsequent updates.
+    #[test]
+    fn record_rotation_uses_zero_hysteresis_on_first_update_and_averages_seen_slots() {
+        let (_, mut probes) = rooms::lamp_room_with_hysteresis(0.6);
+        let dir_samples = |radiance: [f64; 3], distance: f64| -> Vec<Sample> {
+            (0..64)
+                .map(|k| Sample {
+                    dir: fibonacci_direction(k, 64),
+                    radiance,
+                    distance,
+                })
+                .collect()
+        };
+        // First update (updates[0] == 0): hysteresis is bypassed (h = 0).
+        let s0 = dir_samples([1.0, 0.0, 0.0], 2.0);
+        probes.record_rotation(0, 0, &s0);
+        probes.updates[0] = 1;
+        assert_eq!(probes.rotation_seen[0], 0b0001);
+        let pi = core::f64::consts::PI;
+        assert!(float::abs(probes.irradiance[0][0] - pi) < 1e-6);
+
+        // Second update (updates[0] == 1): mean of slots {0, 1} is 2*pi,
+        // blended with h = 0.6 gives 0.6 * pi + 0.4 * 2*pi = 1.4 * pi.
+        let s1 = dir_samples([3.0, 0.0, 0.0], 2.0);
+        probes.record_rotation(0, 1, &s1);
+        assert_eq!(probes.rotation_seen[0], 0b0011);
+        assert!(float::abs(probes.irradiance[0][0] - 1.4 * pi) < 1e-5);
+    }
+
+    /// Dimming a lamp clears stale rotation slots shaded under the old lamp
+    /// strength so hysteresis immediately targets the new brightness, then
+    /// refills all four rotation slots once the lamp holds steady.
+    #[test]
+    fn dimming_lamp_clears_stale_rotation_slots_for_immediate_response() {
+        let (mut scene, mut probes) = rooms::lamp_room_with_hysteresis(0.6);
+        for _ in 0..ROTATIONS {
+            probes.update(&scene);
+        }
+        let all_mask = (1u8 << ROTATIONS) - 1;
+        assert!(probes.rotation_seen.iter().all(|&m| m == all_mask));
+
+        if let LightSource::Point { lumens, .. } = &mut scene.lights[0] {
+            *lumens *= 0.5;
+        }
+        probes.update(&scene);
+        assert!(probes.rotation_seen.iter().all(|&m| m == 1u8));
+
+        for _ in 1..ROTATIONS {
+            probes.update(&scene);
+        }
+        assert!(probes.rotation_seen.iter().all(|&m| m == all_mask));
+    }
+
+    /// `strengths_hash` is deterministic for identical light lists and
+    /// changes when any lamp's strength, colour, or count changes.
+    #[test]
+    fn strengths_hash_distinguishes_strength_colour_and_count() {
+        let a = [([1.0, 1.0, 1.0], 1000.0)];
+        let b = [([1.0, 1.0, 1.0], 1000.0)];
+        let dimmed = [([1.0, 1.0, 1.0], 500.0)];
+        let tinted = [([1.0, 0.8, 0.6], 1000.0)];
+        let two = [([1.0, 1.0, 1.0], 1000.0), ([1.0, 1.0, 1.0], 1000.0)];
+        assert_eq!(strengths_hash(&a), strengths_hash(&b));
+        assert_ne!(strengths_hash(&a), strengths_hash(&dimmed));
+        assert_ne!(strengths_hash(&a), strengths_hash(&tinted));
+        assert_ne!(strengths_hash(&a), strengths_hash(&two));
     }
 
     /// Automatic probe placement sizes a bounded grid (≤ 64 probes) around the

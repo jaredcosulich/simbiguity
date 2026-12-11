@@ -4613,6 +4613,21 @@
     "testFile": "crates/simbiguity-colour/src/blackbody.rs"
   },
   {
+    "description": "Averages the seen rotation slots for one irradiance probe across all octahedral texels and blends that mean into the displayed irradiance and distance texels with hysteresis.",
+    "filePath": "crates/simbiguity-render/src/probes/blend.rs",
+    "name": "blend_rotation_mean",
+    "tags": [
+      "indirect-light"
+    ],
+    "testFile": "crates/simbiguity-render/src/probes/blend.rs",
+    "tests": [
+      "probes::blend::tests::blend_rotation_mean_averages_all_seen_slots_with_zero_hysteresis",
+      "probes::blend::tests::blend_rotation_mean_skips_unseen_slots_in_partial_mask",
+      "probes::blend::tests::blend_rotation_mean_keeps_old_fraction_with_hysteresis",
+      "probes::blend::tests::blend_rotation_mean_with_empty_mask_leaves_texels_unchanged"
+    ]
+  },
+  {
     "description": "Turns one probe update's rays into per-texel irradiance (pi times cosine-weighted mean radiance) and sharpened mean and squared distances.",
     "filePath": "crates/simbiguity-render/src/probes/blend.rs",
     "name": "blend_samples",
@@ -40528,6 +40543,19 @@
       "colour-science"
     ],
     "testFile": "crates/simbiguity-render/src/spectral.rs"
+  },
+  {
+    "description": "Computes a deterministic FNV-1a fingerprint of the scene light color and strength values so Probes::update detects lamp dimming or switching and clears stale per-rotation slots.",
+    "filePath": "crates/simbiguity-render/src/probes.rs",
+    "name": "strengths_hash",
+    "tags": [
+      "indirect-light"
+    ],
+    "testFile": "crates/simbiguity-render/src/probes.rs",
+    "tests": [
+      "probes::tests::strengths_hash_distinguishes_strength_colour_and_count",
+      "probes::tests::dimming_lamp_clears_stale_rotation_slots_for_immediate_response"
+    ]
   },
   {
     "description": "The sound of a hit exciting a body's modes: each mode starts at gain times contact spectrum times impulse over the reference impulse.",

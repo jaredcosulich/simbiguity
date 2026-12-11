@@ -20149,11 +20149,47 @@
       "runner": "cargo"
     },
     {
+      "description": "With zero hysteresis and all four rotation slots seen, `blend_rotation_mean` sets each texel to the exact arithmetic mean of all four slots for both irradiance and distance.",
+      "file": "crates/simbiguity-render/src/probes/blend.rs",
+      "format": "cargo",
+      "key": "probes::blend::tests::blend_rotation_mean_averages_all_seen_slots_with_zero_hysteresis",
+      "line": 265,
+      "registeredAt": "2026-12-11T03:13:32.213104006+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Hysteresis blends `h * old + (1 - h) * mean(seen)` so changes fade in smoothly and repeated calls against fixed rotation slots converge to the slot mean without oscillating.",
+      "file": "crates/simbiguity-render/src/probes/blend.rs",
+      "format": "cargo",
+      "key": "probes::blend::tests::blend_rotation_mean_keeps_old_fraction_with_hysteresis",
+      "line": 319,
+      "registeredAt": "2026-12-11T03:13:32.213104006+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "When only a subset of rotations has been seen, `blend_rotation_mean` ignores unseen slots completely and divides by the seen slot count so early updates are not diluted by zeroes or stale data.",
+      "file": "crates/simbiguity-render/src/probes/blend.rs",
+      "format": "cargo",
+      "key": "probes::blend::tests::blend_rotation_mean_skips_unseen_slots_in_partial_mask",
+      "line": 293,
+      "registeredAt": "2026-12-11T03:13:32.213104006+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "An empty seen mask (`0`) leaves displayed irradiance and distance untouched rather than dividing by zero.",
+      "file": "crates/simbiguity-render/src/probes/blend.rs",
+      "format": "cargo",
+      "key": "probes::blend::tests::blend_rotation_mean_with_empty_mask_leaves_texels_unchanged",
+      "line": 348,
+      "registeredAt": "2026-12-11T03:13:32.213104006+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "`depth_weight` equals `cos^DEPTH_SHARPNESS` across typical and boundary cosines.",
       "file": "crates/simbiguity-render/src/probes/blend.rs",
       "format": "cargo",
       "key": "probes::blend::tests::depth_weight_matches_powi_depth_sharpness",
-      "line": 199,
+      "line": 250,
       "registeredAt": "2026-12-11T00:04:45.350161821+00:00",
       "runner": "cargo"
     },
@@ -20162,7 +20198,7 @@
       "file": "crates/simbiguity-render/src/probes/blend.rs",
       "format": "cargo",
       "key": "probes::blend::tests::distance_map_follows_the_nearest_side",
-      "line": 161,
+      "line": 212,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -20171,7 +20207,7 @@
       "file": "crates/simbiguity-render/src/probes/blend.rs",
       "format": "cargo",
       "key": "probes::blend::tests::even_radiance_gives_pi_times_radiance",
-      "line": 101,
+      "line": 152,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -20180,7 +20216,7 @@
       "file": "crates/simbiguity-render/src/probes/blend.rs",
       "format": "cargo",
       "key": "probes::blend::tests::light_from_one_side_lights_only_that_side",
-      "line": 119,
+      "line": 170,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -20189,7 +20225,7 @@
       "file": "crates/simbiguity-render/src/probes/blend.rs",
       "format": "cargo",
       "key": "probes::blend::tests::no_samples_gives_zero",
-      "line": 149,
+      "line": 200,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -20198,7 +20234,7 @@
       "file": "crates/simbiguity-render/src/probes/blend.rs",
       "format": "cargo",
       "key": "probes::blend::tests::texel_directions_match_octahedral_grid",
-      "line": 186,
+      "line": 237,
       "registeredAt": "2026-12-11T00:04:45.350161821+00:00",
       "runner": "cargo"
     },
@@ -20297,7 +20333,7 @@
       "file": "crates/simbiguity-render/src/probes/grid.rs",
       "format": "cargo",
       "key": "probes::grid::tests::coverage_is_the_room",
-      "line": 234,
+      "line": 236,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -20306,7 +20342,7 @@
       "file": "crates/simbiguity-render/src/probes/grid.rs",
       "format": "cargo",
       "key": "probes::grid::tests::default_settings",
-      "line": 243,
+      "line": 245,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -20315,7 +20351,7 @@
       "file": "crates/simbiguity-render/src/probes/grid.rs",
       "format": "cargo",
       "key": "probes::grid::tests::in_cell_keeps_at_least_two_per_axis",
-      "line": 177,
+      "line": 179,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -20324,7 +20360,7 @@
       "file": "crates/simbiguity-render/src/probes/grid.rs",
       "format": "cargo",
       "key": "probes::grid::tests::in_cell_puts_a_probe_in_the_middle_of_each_cell",
-      "line": 155,
+      "line": 157,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -20333,7 +20369,7 @@
       "file": "crates/simbiguity-render/src/probes/grid.rs",
       "format": "cargo",
       "key": "probes::grid::tests::in_cell_stretches_spacing_to_fit",
-      "line": 168,
+      "line": 170,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -20342,7 +20378,7 @@
       "file": "crates/simbiguity-render/src/probes/grid.rs",
       "format": "cargo",
       "key": "probes::grid::tests::index_and_position_agree",
-      "line": 189,
+      "line": 191,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -20351,7 +20387,7 @@
       "file": "crates/simbiguity-render/src/probes/grid.rs",
       "format": "cargo",
       "key": "probes::grid::tests::spanning_clamps_inset_and_keeps_two",
-      "line": 220,
+      "line": 222,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -20360,7 +20396,7 @@
       "file": "crates/simbiguity-render/src/probes/grid.rs",
       "format": "cargo",
       "key": "probes::grid::tests::spanning_runs_wall_to_wall",
-      "line": 209,
+      "line": 211,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -20540,7 +20576,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::auto_for_level_uses_portal_cell_bounds",
-      "line": 842,
+      "line": 1232,
       "registeredAt": "2026-12-09T12:59:11.702271067+00:00",
       "runner": "cargo"
     },
@@ -20549,7 +20585,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::auto_for_places_and_warms_probes_from_scene_bounds",
-      "line": 817,
+      "line": 1207,
       "registeredAt": "2026-12-09T12:59:11.702271067+00:00",
       "runner": "cargo"
     },
@@ -20558,8 +20594,17 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::auto_for_returns_none_for_empty_or_degenerate_scenes",
-      "line": 868,
+      "line": 1258,
       "registeredAt": "2026-12-09T12:59:11.702271067+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Cache invalidation via `sync_cache` (when a lamp moves or `rays_per_probe` changes) clears the per-rotation slots so stale geometry or lamp layouts never dilute subsequent updates.",
+      "file": "crates/simbiguity-render/src/probes.rs",
+      "format": "cargo",
+      "key": "probes::tests::clear_rotation_slots_resets_seen_mask_and_slot_buffers",
+      "line": 1103,
+      "registeredAt": "2026-12-11T03:13:32.213104006+00:00",
       "runner": "cargo"
     },
     {
@@ -20567,7 +20612,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::cornell_box_probe_irradiance_matches_path_tracer",
-      "line": 654,
+      "line": 767,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -20576,7 +20621,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::dark_room_gives_dark_probes",
-      "line": 729,
+      "line": 842,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -20585,8 +20630,17 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::dimming_a_lamp_scales_the_bounce_light",
-      "line": 785,
+      "line": 898,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Dimming a lamp clears stale rotation slots shaded under the old lamp strength so hysteresis immediately targets the new brightness, then refills all four rotation slots once the lamp holds steady.",
+      "file": "crates/simbiguity-render/src/probes.rs",
+      "format": "cargo",
+      "key": "probes::tests::dimming_lamp_clears_stale_rotation_slots_for_immediate_response",
+      "line": 1168,
+      "registeredAt": "2026-12-11T03:13:32.213104006+00:00",
       "runner": "cargo"
     },
     {
@@ -20594,8 +20648,17 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::forget_rays_retraces_the_same_answer",
-      "line": 803,
+      "line": 918,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Switching a lamp on still fades bounce light in across multiple updates at hysteresis 0.6 instead of popping in one frame: crossing 90% of the new settled bounce light takes at least 2 updates.",
+      "file": "crates/simbiguity-render/src/probes.rs",
+      "format": "cargo",
+      "key": "probes::tests::lamp_switch_still_fades_in",
+      "line": 1031,
+      "registeredAt": "2026-12-11T03:13:32.213104006+00:00",
       "runner": "cargo"
     },
     {
@@ -20608,11 +20671,29 @@
       "runner": "cargo"
     },
     {
+      "description": "Updating probes with per-rotation averaging fires the exact same ray budget per frame (no extra ray tracing or shading) and keeps warm-cache update cost low.",
+      "file": "crates/simbiguity-render/src/probes.rs",
+      "format": "cargo",
+      "key": "probes::tests::probe_update_cost",
+      "line": 1080,
+      "registeredAt": "2026-12-11T03:13:32.213104006+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`record_rotation` applies zero hysteresis on a probe's first update, records the rotation bit, and blends the mean of seen rotations on subsequent updates.",
+      "file": "crates/simbiguity-render/src/probes.rs",
+      "format": "cargo",
+      "key": "probes::tests::record_rotation_uses_zero_hysteresis_on_first_update_and_averages_seen_slots",
+      "line": 1137,
+      "registeredAt": "2026-12-11T03:13:32.213104006+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Light that bounced off the red wall is redder than light that bounced off the green one: the ceiling beside the red wall gets more red than green, and beside the green wall the reverse. This is the colour bleeding the demo shows on the Foyer's ceiling.",
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::red_wall_bleeds_red_onto_the_ceiling",
-      "line": 719,
+      "line": 832,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -20626,12 +20707,39 @@
       "runner": "cargo"
     },
     {
+      "description": "Once settled in a still scene, every probe's displayed irradiance equals the arithmetic mean of its four per-rotation estimates within 1e-9 (the plan's acceptance tolerance).",
+      "file": "crates/simbiguity-render/src/probes.rs",
+      "format": "cargo",
+      "key": "probes::tests::settled_value_is_the_mean_of_the_rotations",
+      "line": 998,
+      "registeredAt": "2026-12-11T03:13:32.213104006+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Why the probes span the room from wall to wall: the same Cornell box with the probes floating in the middle of their cells ([`ProbeGrid::in_cell`], the outer layer a quarter-metre out from each wall) reads the walls too bright — those probes see more of the lit room than the walls do. Spanning ([`ProbeGrid::spanning`]) must beat it.",
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::spanning_probes_beat_cell_centred_probes_on_the_walls",
-      "line": 681,
+      "line": 794,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Bounced light in a scene where nothing changes is one fixed amount, so once the probes have seen every ray rotation it must stop changing. With four fixed rotations blended by a moving average, it used to cycle every four updates instead: a wall lit by bounced light visibly pulsed.",
+      "file": "crates/simbiguity-render/src/probes.rs",
+      "format": "cargo",
+      "key": "probes::tests::still_scene_bounce_light_settles",
+      "line": 973,
+      "registeredAt": "2026-12-11T03:13:32.213104006+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`strengths_hash` is deterministic for identical light lists and changes when any lamp's strength, colour, or count changes.",
+      "file": "crates/simbiguity-render/src/probes.rs",
+      "format": "cargo",
+      "key": "probes::tests::strengths_hash_distinguishes_strength_colour_and_count",
+      "line": 1191,
+      "registeredAt": "2026-12-11T03:13:32.213104006+00:00",
       "runner": "cargo"
     },
     {
@@ -20639,7 +20747,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::update_bumps_version_and_repacks_atlas",
-      "line": 771,
+      "line": 884,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -20648,7 +20756,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::update_follows_the_ray_budget",
-      "line": 742,
+      "line": 855,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -20657,7 +20765,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::updates_are_deterministic",
-      "line": 761,
+      "line": 874,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -20666,7 +20774,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::white_furnace_probe_returns_one",
-      "line": 633,
+      "line": 746,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },

@@ -112,7 +112,9 @@ pub struct ProbeSettings {
     /// turn.
     pub rays_per_frame: usize,
     /// The fraction of the old estimate each update keeps (`0..1`): more
-    /// is smoother and slower to follow a change.
+    /// is smoother and slower to follow a change. Blended against the mean
+    /// of the probe's seen ray rotations, so even a low hysteresis settles
+    /// to one steady value in a still scene.
     pub hysteresis: f64,
     /// How far rays look, metres.
     pub max_distance: f64,

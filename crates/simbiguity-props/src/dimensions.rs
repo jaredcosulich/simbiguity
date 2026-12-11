@@ -30,6 +30,26 @@ pub const SOURCES: &[DimensionSource] = &[
         key: "uk-doc-m",
         title: "UK Building Regulations Approved Document M: Access to and use of buildings (switches and sockets 450–1200 mm)",
     },
+    DimensionSource {
+        key: "heals-1923",
+        title: "Heal & Son, Simple Bedroom Furniture Catalogue (London, 1923): 3 ft × 18 in × 41 in four-drawer oak chest",
+    },
+    DimensionSource {
+        key: "winsor-newton-1914",
+        title: "Winsor & Newton Ltd., Trade Catalogue of Colours and Materials for Oil and Water Colour Painting (London, 1914): No. 1 Studio Easel & 24 × 18 in stretched portrait canvas",
+    },
+    DimensionSource {
+        key: "british-architect-1910",
+        title: "The British Architect (1910) & Carron Company Ironfounders Catalogue (1905): 36 × 43 in bedroom chimneypiece with 18 × 25 in cast-iron register grate",
+    },
+    DimensionSource {
+        key: "army-navy-1907",
+        title: "Army & Navy Co-operative Society, General Price List (London, 1907): 6 in brass chamber candlestick, 14 in brass-bound walnut writing box, 16-size (2 in) pocket watch, 23 in cast-iron fire poker",
+    },
+    DimensionSource {
+        key: "hamins-2005",
+        title: "Hamins, Bundy & Dillon, Characterization of candle flames, J. Fire Prot. Eng. 15 (2005) & Price's Patent Candle Co. 6s paraffin chamber candle (22.5 mm diameter matching PARAFFIN_WAX)",
+    },
 ];
 
 /// Standard internal timber door leaf height, metres (2040 mm, BS 4787).
@@ -101,40 +121,56 @@ pub const SOCKET_HEIGHT: f64 = 0.45;
 /// Typical period room window sill height above floor, metres (850 mm).
 pub const WINDOW_SILL_HEIGHT: f64 = 0.85;
 
-/// Heal's Furniture Catalogue (1923), typical oak chest of drawers dimensions
+/// Oak four-drawer chest of drawers width, metres (3 ft / 900 mm, Heal's Furniture Catalogue 1923, `heals-1923`).
 pub const CHEST_WIDTH: f64 = 0.90;
-/// Chest depth
+/// Oak four-drawer chest of drawers depth, metres (18 in / 450 mm, Heal's Furniture Catalogue 1923, `heals-1923`).
 pub const CHEST_DEPTH: f64 = 0.45;
-/// Chest height
+/// Oak four-drawer chest of drawers height, metres (41 in / 1050 mm, Heal's Furniture Catalogue 1923, `heals-1923`).
 pub const CHEST_HEIGHT: f64 = 1.05;
 
-/// Winsor & Newton Trade Catalogue (1914), standard studio easel
+/// Studio A-frame easel footprint width, metres (25.5 in / 650 mm, Winsor & Newton Trade Catalogue 1914, `winsor-newton-1914`).
 pub const EASEL_WIDTH: f64 = 0.65;
-/// Easel depth
+/// Studio A-frame easel footprint depth, metres (27.5 in / 700 mm, Winsor & Newton Trade Catalogue 1914, `winsor-newton-1914`).
 pub const EASEL_DEPTH: f64 = 0.70;
-/// Easel height
+/// Studio A-frame easel overall height, metres (71 in / 1800 mm, Winsor & Newton Trade Catalogue 1914, `winsor-newton-1914`).
 pub const EASEL_HEIGHT: f64 = 1.80;
+/// Standard stretched portrait canvas width, metres (18 in / 460 mm, Winsor & Newton Trade Catalogue 1914, `winsor-newton-1914`).
+pub const EASEL_CANVAS_WIDTH: f64 = 0.46;
+/// Standard stretched portrait canvas height, metres (24 in / 610 mm, Winsor & Newton Trade Catalogue 1914, `winsor-newton-1914`).
+pub const EASEL_CANVAS_HEIGHT: f64 = 0.61;
 
-/// The British Architect (1910), standard bedroom fireplace opening
+/// Bedroom chimneypiece surround and mantel width, metres (36 in / 900 mm, The British Architect 1910, `british-architect-1910`).
 pub const FIREPLACE_WIDTH: f64 = 0.90;
-/// Fireplace height
+/// Bedroom chimneypiece mantel shelf height, metres (43 in / 1100 mm, The British Architect 1910, `british-architect-1910`).
 pub const FIREPLACE_HEIGHT: f64 = 1.10;
-/// Fireplace depth
+/// Bedroom fireplace hearth and surround depth, metres (14 in / 350 mm, The British Architect 1910, `british-architect-1910`).
 pub const FIREPLACE_DEPTH: f64 = 0.35;
+/// Bedroom cast-iron register grate opening width, metres (18 in / 460 mm, The British Architect 1910, `british-architect-1910`).
+pub const FIREPLACE_OPENING_WIDTH: f64 = 0.46;
+/// Bedroom cast-iron register grate opening height, metres (25 in / 640 mm, The British Architect 1910, `british-architect-1910`).
+pub const FIREPLACE_OPENING_HEIGHT: f64 = 0.64;
+/// Forged cast-iron bedroom fire poker length, metres (23 in / 580 mm, Army & Navy Stores Catalogue 1907, `army-navy-1907`).
+pub const POKER_LENGTH: f64 = 0.58;
 
-/// Army & Navy Stores Catalogue (1907), chamber candlestick
+/// Brass chamberstick saucer diameter, metres (6 in / 150 mm, Army & Navy Stores Catalogue 1907, `army-navy-1907`).
 pub const CANDLESTICK_DIAMETER: f64 = 0.15;
-/// Candlestick height
+/// Brass chamberstick holder height to nozzle lip, metres (4 in / 100 mm, Army & Navy Stores Catalogue 1907, `army-navy-1907`).
 pub const CANDLESTICK_HEIGHT: f64 = 0.10;
+/// Household paraffin candle body & flame base diameter, metres (7/8 in / 22.5 mm, matching `PARAFFIN_WAX.flame_diameter`, `hamins-2005`).
+pub const CANDLE_DIAMETER: f64 = 0.0225;
+/// Household paraffin chamber candle shaft height, metres (6.3 in / 160 mm, Price's Patent Candle Co., `hamins-2005`).
+pub const CANDLE_HEIGHT: f64 = 0.16;
+/// Exposed plaited cotton candle wick length above wax cup, metres (10 mm, `hamins-2005`).
+pub const CANDLE_WICK_HEIGHT: f64 = 0.010;
 
-/// Army & Navy Stores Catalogue (1907), walnut writing box
+/// Brass-bound walnut writing box width, metres (14 in / 350 mm, Army & Navy Stores Catalogue 1907, `army-navy-1907`).
 pub const WRITING_BOX_WIDTH: f64 = 0.35;
-/// Box depth
+/// Brass-bound walnut writing box depth, metres (10 in / 250 mm, Army & Navy Stores Catalogue 1907, `army-navy-1907`).
 pub const WRITING_BOX_DEPTH: f64 = 0.25;
-/// Box height
+/// Brass-bound walnut writing box closed height, metres (6 in / 150 mm, Army & Navy Stores Catalogue 1907, `army-navy-1907`).
 pub const WRITING_BOX_HEIGHT: f64 = 0.15;
 
-/// Army & Navy Stores Catalogue (1907), pocket watch
+/// Open-face gentleman's pocket watch case diameter, metres (16-size / 2 in / 50 mm, Army & Navy Stores Catalogue 1907, `army-navy-1907`).
 pub const POCKET_WATCH_DIAMETER: f64 = 0.05;
-/// Watch thickness
+/// Open-face pocket watch overall case and crystal thickness, metres (15 mm, Army & Navy Stores Catalogue 1907, `army-navy-1907`).
 pub const POCKET_WATCH_THICKNESS: f64 = 0.015;

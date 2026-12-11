@@ -13,7 +13,7 @@ use simbiguity_render::{
 };
 
 use crate::flagship_scene::{
-    build_flagship_room, build_seed_showcase, FlagshipPreset, FlagshipRoom, FlagshipViewMode,
+    build_flagship_room, build_showcase, FlagshipPreset, FlagshipRoom, FlagshipViewMode,
     DEFAULT_SEED,
 };
 use crate::status::{fail, ERR_HANDLE, ERR_INDEX, OK};
@@ -58,10 +58,12 @@ impl FlagshipView {
     pub fn new(preset: FlagshipPreset, mode: FlagshipViewMode, seed: u64) -> FlagshipView {
         let room = match mode {
             FlagshipViewMode::Room => build_flagship_room(preset, seed),
-            FlagshipViewMode::Seeds => build_seed_showcase(seed),
+            other => build_showcase(other, seed),
         };
         let (foot, yaw, pitch) = match mode {
             FlagshipViewMode::Room => (ROOM_START_FOOT, ROOM_START_YAW, ROOM_START_PITCH),
+            FlagshipViewMode::OpenProps => (Vec3::new(0.05, 0.0, 1.45), 0.0, -0.22),
+            FlagshipViewMode::StudioSeeds => (Vec3::new(0.0, 0.0, 2.35), 0.0, -0.20),
             FlagshipViewMode::Seeds => (SEEDS_START_FOOT, SEEDS_START_YAW, SEEDS_START_PITCH),
         };
         let settings = CharacterSettings {
@@ -228,18 +230,29 @@ thread_local! {
     static VIEWS: RefCell<Vec<Option<FlagshipView>>> = const { RefCell::new(Vec::new()) };
 }
 
-fn with_view<T>(handle: u32, default: T, f: impl FnOnce(&mut FlagshipView) -> T) -> T {
+#[inline(never)]
+fn with_view_dyn(handle: u32, f: &mut dyn FnMut(&mut FlagshipView)) -> bool {
     VIEWS.with(|cell| {
         let mut list = cell.borrow_mut();
         let idx = handle.checked_sub(1).map(|i| i as usize);
         match idx.and_then(|i| list.get_mut(i)).and_then(Option::as_mut) {
-            Some(v) => f(v),
+            Some(v) => {
+                f(v);
+                true
+            }
             None => {
-                fail(ERR_HANDLE, "invalid flagship handle".into());
-                default
+                crate::status::fail_str(ERR_HANDLE, "invalid flagship handle");
+                false
             }
         }
     })
+}
+
+fn with_view<T>(handle: u32, mut default: T, mut f: impl FnMut(&mut FlagshipView) -> T) -> T {
+    with_view_dyn(handle, &mut |v| {
+        default = f(v);
+    });
+    default
 }
 
 /// Allocates a new flagship period room view and returns its handle (never 0).
@@ -569,6 +582,35 @@ mod tests {
         let ms = start.elapsed().as_secs_f64() * 1000.0 / f64::from(frames);
         if cfg!(not(coverage)) {
             assert!(ms <= 16.7, "{ms:.3} ms per frame exceeded 16.7 ms");
+        }
+    }
+
+    /// Target acceptance test: encoding the flagship period room with all new
+    /// 1920s painter's room props (28 props including easel, chest of drawers,
+    /// fireplace, shuttered window, green-shaded lamp, lit candlestick, writing
+    /// box and pocket watch) stays within the 16.7 ms 60 fps budget at 1440p.
+    #[test]
+    fn flagship_room_frame_time_with_new_props() {
+        let mut view = FlagshipView::new(
+            FlagshipPreset::Lamplight,
+            FlagshipViewMode::Room,
+            DEFAULT_SEED,
+        );
+        assert_eq!(view.room.prop_count, 28);
+        let _ = view.encode(2560, 1440);
+        let frames = 20;
+        let start = std::time::Instant::now();
+        for _ in 0..frames {
+            view.look_delta(0.02, 0.0);
+            let words = view.encode(2560, 1440);
+            assert!(!words.is_empty());
+        }
+        let ms = start.elapsed().as_secs_f64() * 1000.0 / f64::from(frames);
+        if cfg!(not(coverage)) {
+            assert!(
+                ms <= 16.7,
+                "1440p flagship room frame time with new props {ms:.3} ms exceeded 16.7 ms"
+            );
         }
     }
 

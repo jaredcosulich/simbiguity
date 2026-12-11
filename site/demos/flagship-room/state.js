@@ -13,7 +13,13 @@ export const PRESET_LABELS = Object.freeze({
 });
 
 export const VALID_PRESETS = new Set(Object.keys(PRESET_LABELS));
-export const VALID_MODES = new Set(["room", "seeds"]);
+export const VALID_MODES = new Set(["room", "seeds", "open", "studio"]);
+export const MODE_LABELS = Object.freeze({
+  room: "Period room",
+  seeds: "3-seed chair",
+  open: "Open parts",
+  studio: "3-seed easel & box",
+});
 export const DEFAULT_SEED = 101;
 
 export const WALK_KEYS = new Set([
@@ -85,7 +91,7 @@ export function cameraPoseFromHash(hash, search = "") {
 export function formatReadouts(r, frameMs = 0) {
   return {
     "r-preset": PRESET_LABELS[r.preset] || r.preset,
-    "r-mode": r.mode === "seeds" ? "3-seed chair" : "Period room",
+    "r-mode": MODE_LABELS[r.mode] || "Period room",
     "r-props": String(r.propCount),
     "r-tris": r.triangleCount.toLocaleString("en-US"),
     "r-ev": `EV ${r.ev100.toFixed(1)}`,

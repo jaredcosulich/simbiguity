@@ -9,9 +9,9 @@ mod shell;
 mod window;
 
 pub use door::{door, DoorSpec};
-pub use fireplace::fireplace;
+pub use fireplace::{fireplace, Fireplace};
 pub use shell::{room_shell, stairs, RoomSpec, StairSpec};
-pub use window::{window, WindowSpec};
+pub use window::{window, window_assembly, WindowAssembly, WindowSpec};
 
 #[cfg(test)]
 mod tests {

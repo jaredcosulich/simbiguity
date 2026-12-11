@@ -4,6 +4,7 @@ import fs from "node:fs";
 import { loadCircuits } from "../js/simbiguity.js";
 import { GameState } from "../demos/circuit-puzzles/game-state.js";
 
+// Verifies solving puzzle level 1 satisfies every goal and emits a non-empty share code.
 test("game_state_solving_level_1_produces_a_share_code", async () => {
     const wasmBytes = fs.readFileSync(new URL("../pkg/simbiguity_circuits_view_wasm.wasm", import.meta.url));
     const { exports: w } = await loadCircuits(wasmBytes);

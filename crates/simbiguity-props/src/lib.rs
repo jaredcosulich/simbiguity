@@ -88,6 +88,7 @@ pub struct ConvexPart {
 
 impl ConvexPart {
     /// An axis-aligned box collider spanning `min..max`.
+    #[inline(never)]
     pub fn from_min_max(min: Vec3, max: Vec3) -> ConvexPart {
         ConvexPart {
             centre: (min + max) * 0.5,
@@ -97,6 +98,7 @@ impl ConvexPart {
     }
 
     /// An axis-aligned box collider at `centre` with full `size`.
+    #[inline(never)]
     pub fn from_centre_size(centre: Vec3, size: Vec3) -> ConvexPart {
         ConvexPart {
             centre,
@@ -106,6 +108,7 @@ impl ConvexPart {
     }
 
     /// A copy of this collider moved and rotated by `t`.
+    #[inline(never)]
     pub fn transformed(&self, t: &Transform) -> ConvexPart {
         let abs_scale = Vec3::new(t.scale.x.abs(), t.scale.y.abs(), t.scale.z.abs());
         ConvexPart {
@@ -148,6 +151,7 @@ pub struct PropPart {
 
 impl PropPart {
     /// Creates a non-emissive part with natural tint `[1.0; 3]`.
+    #[inline(never)]
     pub fn new(mesh: TriMesh, material: &'static str, finish: Finish, seed: u64) -> PropPart {
         PropPart {
             mesh: mesh.with_material(material),
@@ -172,6 +176,7 @@ impl PropPart {
     }
 
     /// Returns a transformed copy of this part.
+    #[inline(never)]
     pub fn transformed(&self, t: &Transform) -> PropPart {
         PropPart {
             mesh: self.mesh.transformed(t),
@@ -211,12 +216,14 @@ impl Prop {
     }
 
     /// Appends all parts and colliders from `other`.
+    #[inline(never)]
     pub fn append(&mut self, other: Prop) {
         self.parts.extend(other.parts);
         self.colliders.extend(other.colliders);
     }
 
     /// Returns a copy of this prop placed by `transform`.
+    #[inline(never)]
     pub fn transformed(&self, transform: &Transform) -> Prop {
         Prop {
             parts: self
@@ -261,6 +268,98 @@ impl Prop {
     /// Total triangle count across all visual parts.
     pub fn triangle_count(&self) -> usize {
         self.parts.iter().map(|p| p.mesh.triangle_count()).sum()
+    }
+}
+
+/// A movable sub-prop mounted on a hinge (such as a writing-box lid, a folding
+/// shutter leaf or a watch hand) that rotates about `axis` passing through
+/// `pivot`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct HingedPart {
+    /// The moving part's visual meshes and convex colliders in its rest pose (`angle == 0`).
+    pub prop: Prop,
+    /// Pivot point in the parent assembly's local coordinates, metres.
+    pub pivot: Vec3,
+    /// Unit rotation axis in the parent assembly's local coordinates.
+    pub axis: Vec3,
+    /// Minimum allowed rotation angle from the rest pose, radians.
+    pub min_angle: f64,
+    /// Maximum allowed rotation angle from the rest pose, radians.
+    pub max_angle: f64,
+}
+
+impl HingedPart {
+    /// Rigid transform placing this part at `angle` radians (clamped to
+    /// `[min_angle, max_angle]`) around `axis` through `pivot`.
+    pub fn transform_at(&self, angle: f64) -> Transform {
+        let clamped = angle.clamp(self.min_angle, self.max_angle);
+        pivot_transform(self.pivot, self.axis, clamped)
+    }
+
+    /// Returns a copy of `self.prop` rotated to `angle` radians (clamped to
+    /// `[min_angle, max_angle]`).
+    pub fn at_angle(&self, angle: f64) -> Prop {
+        self.prop.transformed(&self.transform_at(angle))
+    }
+}
+
+/// A movable sub-prop mounted on a linear slide (such as a chest drawer) that
+/// translates along `axis` by `0..=max_travel` metres from its closed pose.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SlidingPart {
+    /// The moving part's visual meshes and convex colliders in its closed pose (`offset == 0`).
+    pub prop: Prop,
+    /// Unit slide direction in the parent assembly's local coordinates.
+    pub axis: Vec3,
+    /// Maximum outward travel from the closed pose, metres.
+    pub max_travel: f64,
+}
+
+impl SlidingPart {
+    /// Rigid translation placing this part at `distance` metres along `axis`
+    /// (clamped to `[0.0, max_travel]`).
+    pub fn transform_at(&self, distance: f64) -> Transform {
+        let d = distance.clamp(0.0, self.max_travel);
+        Transform::from_position(self.axis * d)
+    }
+
+    /// Returns a copy of `self.prop` slid outward by `distance` metres
+    /// (clamped to `[0.0, max_travel]`).
+    pub fn at_offset(&self, distance: f64) -> Prop {
+        self.prop.transformed(&self.transform_at(distance))
+    }
+}
+
+/// Rigid rotation by `angle` radians about `axis` passing through `pivot`.
+#[inline(never)]
+pub(crate) fn pivot_transform(pivot: Vec3, axis: Vec3, angle: f64) -> Transform {
+    if angle.abs() <= 1e-12 {
+        Transform::IDENTITY
+    } else {
+        let rot = Quat::from_axis_angle(axis.normalize().unwrap_or(Vec3::Y), angle);
+        Transform {
+            position: pivot - rot.rotate(pivot),
+            rotation: rot,
+            ..Transform::IDENTITY
+        }
+    }
+}
+
+/// Helper: appends multiple bevelled boxes `(centre, size)` to `mesh`.
+#[inline(never)]
+pub(crate) fn append_bevel_boxes(
+    mesh: &mut TriMesh,
+    boxes: &[([f64; 3], [f64; 3])],
+    radius: f64,
+    segs: u32,
+) {
+    for &(c, s) in boxes {
+        mesh.append(&bevel_box(
+            Vec3::new(c[0], c[1], c[2]),
+            Vec3::new(s[0], s[1], s[2]),
+            radius,
+            segs,
+        ));
     }
 }
 
@@ -329,6 +428,7 @@ pub(crate) fn check_positive(val: f64, what: &'static str) -> Result<(), PropErr
 }
 
 /// Helper: a bevelled box of `size` centred at `centre`.
+#[inline(never)]
 pub(crate) fn bevel_box(centre: Vec3, size: Vec3, radius: f64, segs: u32) -> TriMesh {
     TriMesh::rounded_cuboid(size, radius, segs).transformed(&Transform::from_position(centre))
 }
@@ -433,5 +533,33 @@ mod tests {
         assert!(imp.tilt.abs() <= 0.02);
         assert_eq!(imp.floor_transform().position.y, 0.0);
         assert_eq!(imp, Imperfection::from_seed(42, 0.15, 0.03, 0.02));
+    }
+
+    /// `pivot_transform` keeps the pivot fixed while rotating other points, and
+    /// `append_bevel_boxes` appends valid bevelled cuboids into a shared mesh.
+    #[test]
+    fn pivot_transform_and_append_bevel_boxes_helpers() {
+        let pivot = Vec3::new(0.2, 0.5, -0.3);
+        let id = pivot_transform(pivot, Vec3::Y, 0.0);
+        assert_eq!(id, Transform::IDENTITY);
+
+        let rot = pivot_transform(pivot, Vec3::Y, core::f64::consts::FRAC_PI_2);
+        assert!((rot.transform_point(pivot) - pivot).length() < 1e-12);
+        let probe = pivot + Vec3::new(1.0, 0.0, 0.0);
+        let moved = rot.transform_point(probe);
+        assert!((moved - (pivot + Vec3::new(0.0, 0.0, -1.0))).length() < 1e-12);
+
+        let mut mesh = TriMesh::default();
+        append_bevel_boxes(
+            &mut mesh,
+            &[
+                ([0.0, 0.1, 0.0], [0.2, 0.2, 0.2]),
+                ([0.5, 0.1, 0.0], [0.2, 0.2, 0.2]),
+            ],
+            0.005,
+            2,
+        );
+        assert_eq!(mesh.validate(), Ok(()));
+        assert!(mesh.triangle_count() > 24);
     }
 }

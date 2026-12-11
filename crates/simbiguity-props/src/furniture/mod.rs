@@ -9,8 +9,8 @@ mod seating;
 use simbiguity_core::Rng;
 use simbiguity_geometry::TriMesh;
 
-pub use casegoods::{bed, chest_of_drawers, shelf, table};
-pub use easel::easel;
+pub use casegoods::{bed, chest_of_drawers, shelf, table, ChestOfDrawers};
+pub use easel::{easel, easel_with, EaselSpec};
 pub use seating::{chair, sofa_frame};
 
 /// Turned furniture leg profile from `y = 0` (floor) up to `height` with subtle

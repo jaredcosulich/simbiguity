@@ -3,7 +3,7 @@
 //! photometry, and `Look::realistic()`.
 
 use simbiguity_math::Vec3;
-use simbiguity_props::dimensions::TABLE_HEIGHT;
+use simbiguity_props::dimensions::{CHEST_HEIGHT, TABLE_HEIGHT};
 use simbiguity_render::{IesId, LightSource, Look, Scene, Shadow};
 
 use crate::sun_scene::{sun_sky, SunSettings, SunSky};
@@ -153,6 +153,13 @@ fn apply_lamplight(scene: &mut Scene, shade_ies: IesId) {
         )
         .with_ies(shade_ies, -Vec3::Y),
     );
+    scene.lights.push(LightSource::sphere(
+        Vec3::new(1.64, CHEST_HEIGHT + 0.20, -1.94),
+        0.012,
+        65.0,
+        2.4,
+        [1.0, 0.62, 0.24],
+    ));
     scene.lights.push(LightSource::rect(
         Vec3::new(2.26, 1.60, -0.15),
         Vec3::Z,

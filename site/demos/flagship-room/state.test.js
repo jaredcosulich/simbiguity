@@ -57,6 +57,22 @@ describe("stateFromHash", () => {
       { preset: "noon", to: null, mode: "room", seed: DEFAULT_SEED, t: 0, adapt: 0, compare: false },
     );
   });
+
+  // Accepts open and studio showcase view modes from URL hash.
+  it("parses open and studio showcase modes", () => {
+    assert.deepEqual(stateFromHash("#view=open"), {
+      preset: "noon",
+      mode: "open",
+      seed: DEFAULT_SEED,
+      t: 0,
+    });
+    assert.deepEqual(stateFromHash("#view=studio&seed=202"), {
+      preset: "noon",
+      mode: "studio",
+      seed: 202,
+      t: 0,
+    });
+  });
 });
 
 describe("hashFromState", () => {
@@ -71,6 +87,15 @@ describe("hashFromState", () => {
     const hash = hashFromState(s);
     assert.equal(hash, "#preset=moonlight&view=seeds&seed=303");
     assert.deepEqual(stateFromHash(hash), { ...s, to: null, t: 0, adapt: 0, compare: false });
+  });
+
+  // Serializes open and studio showcase modes into #view=... hashes.
+  it("round-trips open and studio showcase modes", () => {
+    assert.equal(hashFromState({ preset: "noon", mode: "open", seed: DEFAULT_SEED }), "#view=open");
+    assert.equal(
+      hashFromState({ preset: "noon", mode: "studio", seed: DEFAULT_SEED }),
+      "#view=studio",
+    );
   });
 });
 
@@ -120,6 +145,36 @@ describe("formatReadouts", () => {
     assert.equal(out["r-mode"], "3-seed chair");
     assert.equal(out["r-adapt"], "0.015 cd/m²");
     assert.equal(out["r-frame"], "–");
+  });
+
+  // Uses dedicated labels for open and studio showcase modes.
+  it("formats open and studio mode labels", () => {
+    const openOut = formatReadouts(
+      {
+        preset: "noon",
+        mode: "open",
+        propCount: 5,
+        triangleCount: 12000,
+        ev100: 5.4,
+        renderScale: 0.85,
+        seed: 101,
+      },
+      6.2,
+    );
+    const studioOut = formatReadouts(
+      {
+        preset: "noon",
+        mode: "studio",
+        propCount: 6,
+        triangleCount: 18000,
+        ev100: 5.4,
+        renderScale: 0.85,
+        seed: 101,
+      },
+      7.1,
+    );
+    assert.equal(openOut["r-mode"], "Open parts");
+    assert.equal(studioOut["r-mode"], "3-seed easel & box");
   });
 });
 

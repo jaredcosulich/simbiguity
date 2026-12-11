@@ -303,7 +303,7 @@ codeyam-editor start
 ```
 <!-- codeyam:run-and-edit:end -->
 
-<!-- codeyam:scenario-gallery:start d=1ea11a0dc79b -->
+<!-- codeyam:scenario-gallery:start d=7e561c1f62ea -->
 ## Scenario gallery
 
 States captured as runnable scenarios with codeyam-editor:
@@ -338,21 +338,21 @@ Demonstrates physics features
 
 Ball pit settled.
 
-### Box Drop - Refuses a wasm from another release
+### Bioelectric Head - Radial Dipole MEG Blind
 
-<img src=".codeyam/scenarios/screenshots/box-drop-refuses-a-wasm-from-another-release--desktop.png" alt="Box Drop - Refuses a wasm from another release" width="280">
+<img src=".codeyam/scenarios/screenshots/bioelectric-head-radial-dipole-meg-blind--desktop.png" alt="Bioelectric Head - Radial Dipole MEG Blind" width="280">
 
-What happens when a page's physics.js and its .wasm come from different releases: the version check refuses to start, the canvas and readouts are hidden, and the message names both versions and says to download both files from the same release.
+Rotating the cortical dipole purely radial (0°): EEG still sees a strong scalp potential peak, while the Sarvas MEG field collapses identically to 0.00 fT.
 
-### Breakage - Drop Bench Glass Porcelain and Brass
+### Bioelectric Heart - Arm Swap Inverts Lead I
 
-<img src=".codeyam/scenarios/screenshots/breakage-drop-bench-glass-porcelain-and-brass--desktop.png" alt="Breakage - Drop Bench Glass Porcelain and Brass" width="280">
+<img src=".codeyam/scenarios/screenshots/bioelectric-heart-arm-swap-inverts-lead-i--desktop.png" alt="Bioelectric Heart - Arm Swap Inverts Lead I" width="280">
 
-Side-by-side 1.20 m drop onto granite stone: the glass tumbler and porcelain cup shatter into Voronoi shards while the ductile brass cup bounces intact with 1 piece.
+Heart dipole at normal +60° axis with LA and RA arm electrodes swapped: Lead I inverts by exactly -1x, Leads II and III exchange, and apparent axis shifts to +120°.
 
-### Browser API Docs - Conventions
+### Bioelectric Silent Source - Helmholtz Non-Uniqueness
 
-<img src=".codeyam/scenarios/screenshots/browser-api-docs-conventions--desktop.png" alt="Browser API Docs - Conventions" width="280">
+<img src=".codeyam/scenarios/screenshots/bioelectric-silent-source-helmholtz-non-uniqueness--desktop.png" alt="Bioelectric Silent Source - Helmholtz Non-Uniqueness" width="280">
 
-The published browser API guide, rendered from browser-api.md: the export naming pattern, version checks, status codes and memory conventions, and a table of every engine's exports.
+Two dramatically different internal dipole configurations inside a 32-electrode glass globe produce identical scalp potentials (max difference < 1e-14 uV), illustrating Helmholtz (1853).
 <!-- codeyam:scenario-gallery:end -->

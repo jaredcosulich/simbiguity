@@ -1,1 +1,0 @@
-[plan-error] We are building 3D props here via procedural geometry generators which are directly instantiated in the layout without independent logic or APIs to test, so these test requirements are not applicable to the implementation.

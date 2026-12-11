@@ -36,6 +36,7 @@ function walkImports(baseDir, startFile, visited = new Set()) {
     }
 }
 
+// Verifies every demo directory under site/demos/ is listed in manifest.json.
 test('every_demo_directory_is_in_the_manifest', () => {
     const demosDir = path.join(__dirname, 'demos');
     const manifestPath = path.join(demosDir, 'manifest.json');
@@ -54,6 +55,7 @@ test('every_demo_directory_is_in_the_manifest', () => {
     }
 });
 
+// Verifies every demo index.html and its transitive ES module imports resolve on disk.
 test('smoke test all demos resolve their imports', () => {
     const demosDir = path.join(__dirname, 'demos');
     const dirs = fs.readdirSync(demosDir, { withFileTypes: true })

@@ -305,12 +305,25 @@ thread_local! {
     static VIEWS: RefCell<Vec<Option<LandscapeView>>> = const { RefCell::new(Vec::new()) };
 }
 
-fn with_view<T>(handle: u32, f: impl FnOnce(&mut LandscapeView) -> T) -> Option<T> {
-    let idx = handle.checked_sub(1)? as usize;
+#[inline(never)]
+fn with_view_dyn(handle: u32, f: &mut dyn FnMut(&mut LandscapeView)) {
+    let Some(idx) = handle.checked_sub(1).map(|i| i as usize) else {
+        return;
+    };
     VIEWS.with(|vs| {
         let mut vs = vs.borrow_mut();
-        vs.get_mut(idx)?.as_mut().map(f)
-    })
+        if let Some(Some(v)) = vs.get_mut(idx) {
+            f(v);
+        }
+    });
+}
+
+fn with_view<T>(handle: u32, mut f: impl FnMut(&mut LandscapeView) -> T) -> Option<T> {
+    let mut out = None;
+    with_view_dyn(handle, &mut |v| {
+        out = Some(f(v));
+    });
+    out
 }
 
 /// Creates a new landscape view and returns its handle (`≥ 1`).

@@ -37,7 +37,7 @@ function fakeFlagshipDoc() {
   const presets = ["noon", "golden", "lamplight", "moonlight"].map((preset) =>
     makeEl({ preset }),
   );
-  const modes = ["room", "seeds"].map((mode) => makeEl({ mode }));
+  const modes = ["room", "seeds", "open", "studio"].map((mode) => makeEl({ mode }));
   const seeds = ["101", "202", "303"].map((seed) => makeEl({ seed }));
   const els = {
     "r-preset": makeEl(),
@@ -75,7 +75,7 @@ describe("syncButtons", () => {
     );
     assert.deepEqual(
       modes.map((b) => b.attrs["aria-pressed"]),
-      ["false", "true"],
+      ["false", "true", "false", "false"],
     );
     assert.deepEqual(
       seeds.map((b) => b.attrs["aria-pressed"]),
@@ -129,12 +129,16 @@ describe("bindFlagshipControls", () => {
     });
     presets[1].emit("click");
     modes[1].emit("click");
+    modes[2].emit("click");
+    modes[3].emit("click");
     seeds[2].emit("click");
     els["breeze-toggle"].emit("click");
     els.reset.emit("click");
     assert.deepEqual(patches, [
       { preset: "golden", mode: "room" },
       { mode: "seeds" },
+      { mode: "open" },
+      { mode: "studio" },
       { seed: 303 },
     ]);
     assert.equal(els["breeze-toggle"].attrs["aria-pressed"], "true");

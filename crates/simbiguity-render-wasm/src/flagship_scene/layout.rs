@@ -9,7 +9,8 @@ use simbiguity_materials::Finish;
 use simbiguity_math::{Mat4, Quat, Vec3};
 use simbiguity_physics::{Cloth, ClothMaterial, Collider, MeshCollider};
 use simbiguity_props::dimensions::{
-    SOCKET_HEIGHT, STANDARD_DOOR_HEIGHT, STANDARD_DOOR_WIDTH, SWITCH_HEIGHT, TABLE_HEIGHT,
+    CHEST_HEIGHT, FIREPLACE_DEPTH, SOCKET_HEIGHT, STANDARD_DOOR_HEIGHT, STANDARD_DOOR_WIDTH,
+    SWITCH_HEIGHT, TABLE_HEIGHT,
 };
 use simbiguity_props::room::{DoorSpec, RoomSpec, WindowSpec};
 use simbiguity_props::{clutter, fixtures, furniture, room, Imperfection, Prop};
@@ -296,20 +297,28 @@ pub(super) fn place_furniture_and_books(
     }
 
     if let Ok(es) = furniture::easel(seed + 101) {
-        let tf = Transform::from_position(Vec3::new(1.68, 0.0, 1.38));
+        let tf = Transform {
+            position: Vec3::new(1.66, 0.0, 1.05),
+            rotation: Quat::from_axis_angle(Vec3::Y, -2.18),
+            ..Transform::IDENTITY
+        };
         place_prop(scene, cache, colliders, &es, &tf, true, true);
         prop_count += 1;
     }
 
     if let Ok(chest) = furniture::chest_of_drawers(seed + 102) {
-        let tf = Transform::from_position(Vec3::new(1.82, 0.0, -hz + 0.26));
-        place_prop(scene, cache, colliders, &chest, &tf, true, true);
+        let tf = Transform::from_position(Vec3::new(1.82, 0.0, -hz + 0.24));
+        place_prop(scene, cache, colliders, &chest.to_prop(), &tf, true, true);
         prop_count += 1;
     }
 
     if let Ok(fp) = room::fireplace(seed + 103) {
-        let tf = Transform::from_position(Vec3::new(0.0, 0.0, hz - 0.2));
-        place_prop(scene, cache, colliders, &fp, &tf, true, true);
+        let tf = Transform {
+            position: Vec3::new(0.0, 0.0, hz - FIREPLACE_DEPTH * 0.5),
+            rotation: Quat::from_axis_angle(Vec3::Y, core::f64::consts::PI),
+            ..Transform::IDENTITY
+        };
+        place_prop(scene, cache, colliders, &fp.to_prop(), &tf, true, true);
         prop_count += 1;
     }
 
@@ -397,20 +406,25 @@ pub(super) fn place_fixtures_and_clutter(
     }
 
     if let Ok(cs) = clutter::candlestick(seed + 104) {
-        let tf = Transform::from_position(Vec3::new(1.66, 1.05, -hz + 0.26));
-        place_prop(scene, cache, colliders, &cs, &tf, false, false);
+        let tf = Transform::from_position(Vec3::new(1.64, CHEST_HEIGHT, -hz + 0.26));
+        let prop = if lit { cs.to_prop_lit() } else { cs.to_prop() };
+        place_prop(scene, cache, colliders, &prop, &tf, false, false);
         prop_count += 1;
     }
 
     if let Ok(wb) = clutter::writing_box(seed + 105) {
-        let tf = Transform::from_position(Vec3::new(1.24, TABLE_HEIGHT, -0.10));
-        place_prop(scene, cache, colliders, &wb, &tf, false, false);
+        let tf = Transform {
+            position: Vec3::new(1.24, TABLE_HEIGHT, -0.10),
+            rotation: Quat::from_axis_angle(Vec3::Y, -core::f64::consts::FRAC_PI_2),
+            ..Transform::IDENTITY
+        };
+        place_prop(scene, cache, colliders, &wb.to_prop(), &tf, false, false);
         prop_count += 1;
     }
 
     if let Ok(pw) = clutter::pocket_watch(seed + 106) {
-        let tf = Transform::from_position(Vec3::new(1.98, 1.05, -hz + 0.30));
-        place_prop(scene, cache, colliders, &pw, &tf, false, false);
+        let tf = Transform::from_position(Vec3::new(1.98, CHEST_HEIGHT, -hz + 0.30));
+        place_prop(scene, cache, colliders, &pw.to_prop(), &tf, false, false);
         prop_count += 1;
     }
 

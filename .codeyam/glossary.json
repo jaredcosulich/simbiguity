@@ -2442,6 +2442,15 @@
     "testFile": "crates/simbiguity-circuits-view/src/board.rs"
   },
   {
+    "description": "Appends a slice of centre-and-size bevelled boxes into a shared TriMesh.",
+    "filePath": "crates/simbiguity-props/src/lib.rs",
+    "name": "append_bevel_boxes",
+    "tags": [
+      "props"
+    ],
+    "testFile": "crates/simbiguity-props/src/lib.rs"
+  },
+  {
     "description": "Transforms a scene node's mesh triangles and normals into world space and appends their AABBs for BVH construction.",
     "filePath": "crates/simbiguity-render/src/trace/scene.rs",
     "name": "append_node_triangles",
@@ -3722,6 +3731,16 @@
     "testFile": "crates/simbiguity-moisture-wasm/src/lib.rs"
   },
   {
+    "description": "Builds a bevelled timber beam mesh oriented between two 3D endpoints for easel legs, mast and stays.",
+    "filePath": "crates/simbiguity-props/src/furniture/easel.rs",
+    "name": "beam_between",
+    "tags": [
+      "props",
+      "furniture"
+    ],
+    "testFile": "crates/simbiguity-props/tests/acceptance.rs"
+  },
+  {
     "description": "Formats a compass bearing as degrees plus the nearest of eight compass points.",
     "filePath": "site/demos/sun/readouts.js",
     "name": "bearing",
@@ -4530,7 +4549,11 @@
       "bioelectric",
       "browser-api"
     ],
-    "testFile": "site/js/engines/bioelectric.test.js"
+    "testFile": "site/js/engines/bioelectric.test.js",
+    "untestabilityReason": {
+      "justification": "WASM C ABI export exercised via compiled .wasm binary by Node integration tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "WASM entry point computing 10-20 EEG scalp potentials and Sarvas MEG radial field grids into the flat output buffer.",
@@ -4540,7 +4563,11 @@
       "bioelectric",
       "browser-api"
     ],
-    "testFile": "site/js/engines/bioelectric.test.js"
+    "testFile": "site/js/engines/bioelectric.test.js",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "WASM entry point computing peak 6-lead ECG voltages, Einthoven residual, axis, and P-QRS-T cycle traces.",
@@ -4550,7 +4577,11 @@
       "bioelectric",
       "browser-api"
     ],
-    "testFile": "site/js/engines/bioelectric.test.js"
+    "testFile": "site/js/engines/bioelectric.test.js",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Returns byte length of the UTF-8 error message from the last failed WASM call.",
@@ -4560,7 +4591,11 @@
       "bioelectric",
       "browser-api"
     ],
-    "testFile": "site/js/engines/bioelectric.test.js"
+    "testFile": "site/js/engines/bioelectric.test.js",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Returns linear-memory pointer to the UTF-8 error message from the last failed WASM call.",
@@ -4570,7 +4605,11 @@
       "bioelectric",
       "browser-api"
     ],
-    "testFile": "site/js/engines/bioelectric.test.js"
+    "testFile": "site/js/engines/bioelectric.test.js",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Returns element length of the flat f64 bioelectric output buffer.",
@@ -4580,7 +4619,11 @@
       "bioelectric",
       "browser-api"
     ],
-    "testFile": "site/js/engines/bioelectric.test.js"
+    "testFile": "site/js/engines/bioelectric.test.js",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Returns linear-memory pointer to the flat f64 bioelectric output buffer.",
@@ -4590,7 +4633,11 @@
       "bioelectric",
       "browser-api"
     ],
-    "testFile": "site/js/engines/bioelectric.test.js"
+    "testFile": "site/js/engines/bioelectric.test.js",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "WASM entry point computing Helmholtz null-space silent source comparison and MNE localisation on a 32-electrode sphere.",
@@ -4600,7 +4647,11 @@
       "bioelectric",
       "browser-api"
     ],
-    "testFile": "site/js/engines/bioelectric.test.js"
+    "testFile": "site/js/engines/bioelectric.test.js",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Builds the low-poly starling silhouette mesh instanced across the murmuration.",
@@ -5798,6 +5849,27 @@
     "testFile": "crates/simbiguity-physics-view/src/softbody.rs"
   },
   {
+    "description": "Builds the flagship studio showcase scenes for 3-seed chair comparison, articulated open props, and 3-seed easel and writing box comparison.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
+    "name": "build_showcase",
+    "tags": [
+      "flagship-room",
+      "props",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs"
+  },
+  {
+    "description": "Constructs left and right panelled pine folding interior shutter leaves with brass hinge barrels and pull knobs as HingedParts.",
+    "filePath": "crates/simbiguity-props/src/room/window.rs",
+    "name": "build_shutter_leaves",
+    "tags": [
+      "props",
+      "room"
+    ],
+    "testFile": "crates/simbiguity-props/tests/acceptance.rs"
+  },
+  {
     "description": "Turns solved unknowns into node voltages, voltage across, currents including wires via KCL, powers and bulb brightness.",
     "filePath": "crates/simbiguity-circuits/src/mna.rs",
     "name": "build_solution",
@@ -6375,7 +6447,7 @@
     "description": "A chamberstick and saucer with a paraffin candle",
     "filePath": "crates/simbiguity-props/src/clutter.rs",
     "name": "candlestick",
-    "testFile": "crates/simbiguity-props/src/clutter.rs"
+    "testFile": "crates/simbiguity-props/tests/acceptance.rs"
   },
   {
     "description": "Computes the first Euler-Bernoulli cantilever bending-mode natural frequency in Hz for a circular woody rod.",
@@ -7480,7 +7552,7 @@
     "description": "A chest of drawers with separable drawers",
     "filePath": "crates/simbiguity-props/src/furniture/casegoods.rs",
     "name": "chest_of_drawers",
-    "testFile": "crates/simbiguity-props/src/furniture/casegoods.rs"
+    "testFile": "crates/simbiguity-props/tests/acceptance.rs"
   },
   {
     "description": "Builds the directional chevron arrow mesh instanced for Vicsek particles.",
@@ -7578,7 +7650,11 @@
       "ciphers",
       "browser-api"
     ],
-    "testFile": "site/js/engines/ciphers.test.js"
+    "testFile": "site/js/engines/ciphers.test.js",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Allocates a linear-memory byte buffer for passing UTF-8 strings from JavaScript into simbiguity-ciphers-wasm.",
@@ -7588,7 +7664,11 @@
       "ciphers",
       "browser-api"
     ],
-    "testFile": "site/js/engines/ciphers.test.js"
+    "testFile": "site/js/engines/ciphers.test.js",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "WASM export computing per-key-letter English fit scores into FITS_BUF and returning the key length or 0 on error.",
@@ -7598,7 +7678,11 @@
       "ciphers",
       "browser-api"
     ],
-    "testFile": "site/js/engines/ciphers.test.js"
+    "testFile": "site/js/engines/ciphers.test.js",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "WASM export that deciphers UTF-8 text with a Vigenere keyword, returning 1 on success and 0 on invalid key.",
@@ -7608,7 +7692,11 @@
       "ciphers",
       "browser-api"
     ],
-    "testFile": "site/js/engines/ciphers.test.js"
+    "testFile": "site/js/engines/ciphers.test.js",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "WASM export that deciphers UTF-8 text with a Caesar shift and writes the result to the output buffer.",
@@ -7618,7 +7706,11 @@
       "ciphers",
       "browser-api"
     ],
-    "testFile": "site/js/engines/ciphers.test.js"
+    "testFile": "site/js/engines/ciphers.test.js",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "WASM export that enciphers UTF-8 text with a Vigenere keyword, returning 1 on success and 0 on invalid key.",
@@ -7628,7 +7720,11 @@
       "ciphers",
       "browser-api"
     ],
-    "testFile": "site/js/engines/ciphers.test.js"
+    "testFile": "site/js/engines/ciphers.test.js",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "WASM export that enciphers UTF-8 text with a Caesar shift and writes the result to the output buffer.",
@@ -7638,7 +7734,11 @@
       "ciphers",
       "browser-api"
     ],
-    "testFile": "site/js/engines/ciphers.test.js"
+    "testFile": "site/js/engines/ciphers.test.js",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "WASM export returning the 0..=1 English letter-frequency fit score for UTF-8 text.",
@@ -7648,7 +7748,11 @@
       "ciphers",
       "browser-api"
     ],
-    "testFile": "site/js/engines/ciphers.test.js"
+    "testFile": "site/js/engines/ciphers.test.js",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "WASM export returning the estimated Vigenere keyword length (1..=20) for UTF-8 ciphertext.",
@@ -7658,7 +7762,11 @@
       "ciphers",
       "browser-api"
     ],
-    "testFile": "site/js/engines/ciphers.test.js"
+    "testFile": "site/js/engines/ciphers.test.js",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Returns the linear-memory pointer to the 20-element f64 buffer written by ciphers_column_fit.",
@@ -7668,7 +7776,11 @@
       "ciphers",
       "browser-api"
     ],
-    "testFile": "site/js/engines/ciphers.test.js"
+    "testFile": "site/js/engines/ciphers.test.js",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Frees a linear-memory byte buffer previously allocated by ciphers_alloc.",
@@ -7678,7 +7790,11 @@
       "ciphers",
       "browser-api"
     ],
-    "testFile": "site/js/engines/ciphers.test.js"
+    "testFile": "site/js/engines/ciphers.test.js",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "WASM export returning the index of coincidence for UTF-8 text.",
@@ -7688,7 +7804,11 @@
       "ciphers",
       "browser-api"
     ],
-    "testFile": "site/js/engines/ciphers.test.js"
+    "testFile": "site/js/engines/ciphers.test.js",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Returns the byte length of the static UTF-8 output buffer written by string-returning cipher exports.",
@@ -7698,7 +7818,11 @@
       "ciphers",
       "browser-api"
     ],
-    "testFile": "site/js/engines/ciphers.test.js"
+    "testFile": "site/js/engines/ciphers.test.js",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Returns the linear-memory pointer to the static UTF-8 output buffer written by string-returning cipher exports.",
@@ -7708,7 +7832,11 @@
       "ciphers",
       "browser-api"
     ],
-    "testFile": "site/js/engines/ciphers.test.js"
+    "testFile": "site/js/engines/ciphers.test.js",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "WASM export that recovers the Vigenere keyword into the output buffer, returning 1 on success and 0 on error.",
@@ -7718,7 +7846,11 @@
       "ciphers",
       "browser-api"
     ],
-    "testFile": "site/js/engines/ciphers.test.js"
+    "testFile": "site/js/engines/ciphers.test.js",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Returns the Circuit class bound to already-instantiated circuits exports, so engines/circuits.js can reuse it after checking the bridge's version.",
@@ -9240,7 +9372,11 @@
       "bioelectric",
       "browser-api"
     ],
-    "testFile": "site/js/engines/bioelectric.test.js"
+    "testFile": "site/js/engines/bioelectric.test.js",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Clears the signals WASM bridge last-error buffer before an FFI evaluation call.",
@@ -9250,7 +9386,11 @@
       "signals",
       "browser-api"
     ],
-    "testFile": "crates/simbiguity-signals-wasm/src/lib.rs"
+    "testFile": "crates/simbiguity-signals-wasm/src/lib.rs",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Clears the turbid WASM bridge's last-error UTF-8 buffer before a new evaluation call.",
@@ -9976,7 +10116,11 @@
       "learn",
       "wasm"
     ],
-    "testFile": "site/integration/learn-wasm.test.js"
+    "testFile": "site/integration/learn-wasm.test.js",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Commits a simulation runner output buffer and metrics array to WASM static buffers or records the error message.",
@@ -12140,7 +12284,7 @@
     "description": "A desk lamp taking a spec.",
     "filePath": "crates/simbiguity-props/src/fixtures.rs",
     "name": "desk_lamp_with",
-    "testFile": "crates/simbiguity-props/src/fixtures.rs"
+    "testFile": "crates/simbiguity-props/tests/acceptance.rs"
   },
   {
     "description": "Determinant of a transform's 3x3 part; negative means the transform mirrors and the winding must flip.",
@@ -12308,7 +12452,11 @@
       "bioelectric",
       "browser-api"
     ],
-    "testFile": "site/js/engines/bioelectric.test.js"
+    "testFile": "site/js/engines/bioelectric.test.js",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Computes wavelength-dependent index of refraction anchored to ior_d at the 589.3 nm sodium D line using Cauchy dispersion slope b.",
@@ -13668,7 +13816,17 @@
     "description": "A studio easel, adjustable for canvas height, with a canvas on primed linen",
     "filePath": "crates/simbiguity-props/src/furniture/easel.rs",
     "name": "easel",
-    "testFile": "crates/simbiguity-props/src/furniture/easel.rs"
+    "testFile": "crates/simbiguity-props/tests/acceptance.rs"
+  },
+  {
+    "description": "Builds an adjustable Winsor & Newton style studio A-frame easel with custom ledge height, canvas size, brass thumb-screws and stretched primed-linen canvas.",
+    "filePath": "crates/simbiguity-props/src/furniture/easel.rs",
+    "name": "easel_with",
+    "tags": [
+      "props",
+      "furniture"
+    ],
+    "testFile": "crates/simbiguity-props/tests/acceptance.rs"
   },
   {
     "description": "The scale on a lunar periodic term containing the Sun's anomaly: e for M, e squared for 2M, because the Earth's orbit is slowly getting rounder.",
@@ -15180,7 +15338,11 @@
       "bioelectric",
       "browser-api"
     ],
-    "testFile": "site/js/engines/bioelectric.test.js"
+    "testFile": "site/js/engines/bioelectric.test.js",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Records a chemistry bridge error message and returns its status code.",
@@ -15290,7 +15452,11 @@
       "signals",
       "browser-api"
     ],
-    "testFile": "crates/simbiguity-signals-wasm/src/lib.rs"
+    "testFile": "crates/simbiguity-signals-wasm/src/lib.rs",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Records a UTF-8 error message in the terrain bridge thread-local buffer and returns the negative status code.",
@@ -15336,6 +15502,24 @@
     "testFile": "crates/simbiguity-waves-wasm/src/status.rs"
   },
   {
+    "description": "Records a formatted invalid-handle error message and returns ERR_HANDLE.",
+    "filePath": "crates/simbiguity-render-wasm/src/status.rs",
+    "name": "fail_handle",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/status.rs"
+  },
+  {
+    "description": "Records a formatted out-of-range mesh or texture index error message and returns ERR_INDEX.",
+    "filePath": "crates/simbiguity-render-wasm/src/status.rs",
+    "name": "fail_index",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/status.rs"
+  },
+  {
     "description": "Records a ThermalError as an ERR_PARAM bridge error via a single non-inlined path to keep WASM binary size compact.",
     "filePath": "crates/simbiguity-thermal-wasm/src/lib.rs",
     "name": "fail_param",
@@ -15343,6 +15527,15 @@
       "heat"
     ],
     "testFile": "crates/simbiguity-thermal-wasm/src/lib.rs"
+  },
+  {
+    "description": "Records a static error string as the last render error and returns the supplied status code.",
+    "filePath": "crates/simbiguity-render-wasm/src/status.rs",
+    "name": "fail_str",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/status.rs"
   },
   {
     "description": "The sentence under could-not-be-loaded: the reader's error message quoted, trimmed, ending in exactly one full stop.",
@@ -15944,7 +16137,7 @@
     "description": "A bedroom fireplace surround and mantel sized to a cited opening, a cast-iron grate, a fender, and a poker as its own part",
     "filePath": "crates/simbiguity-props/src/room/fireplace.rs",
     "name": "fireplace",
-    "testFile": "crates/simbiguity-props/src/room/fireplace.rs"
+    "testFile": "crates/simbiguity-props/tests/acceptance.rs"
   },
   {
     "description": "The first line where the source's listing and the committed one disagree, phrased for a test failure.",
@@ -19293,7 +19486,11 @@
       "hemodynamics",
       "browser-api"
     ],
-    "testFile": "site/js/engines/hemodynamics.test.js"
+    "testFile": "site/js/engines/hemodynamics.test.js",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Allocates an f64 input buffer in WebAssembly linear memory for passing time series from JavaScript.",
@@ -19303,7 +19500,11 @@
       "hemodynamics",
       "browser-api"
     ],
-    "testFile": "site/js/engines/hemodynamics.test.js"
+    "testFile": "site/js/engines/hemodynamics.test.js",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Integrates the four-state Balloon-Windkessel model over a neural drive trace and outputs interleaved flow, volume, deoxy-Hb, BOLD and Mosso mL delta.",
@@ -19313,7 +19514,11 @@
       "hemodynamics",
       "browser-api"
     ],
-    "testFile": "site/js/engines/hemodynamics.test.js"
+    "testFile": "site/js/engines/hemodynamics.test.js",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Frees an f64 buffer previously allocated by hemodynamics_alloc_f64.",
@@ -19323,7 +19528,11 @@
       "hemodynamics",
       "browser-api"
     ],
-    "testFile": "site/js/engines/hemodynamics.test.js"
+    "testFile": "site/js/engines/hemodynamics.test.js",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Convolves a sustained boxcar neural block with the selected HRF and stores the series in OUT_BUF.",
@@ -19333,7 +19542,11 @@
       "hemodynamics",
       "browser-api"
     ],
-    "testFile": "site/js/engines/hemodynamics.test.js"
+    "testFile": "site/js/engines/hemodynamics.test.js",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Convolves discrete neural event onsets and amplitudes with the selected HRF and stores the series in OUT_BUF.",
@@ -19343,7 +19556,11 @@
       "hemodynamics",
       "browser-api"
     ],
-    "testFile": "site/js/engines/hemodynamics.test.js"
+    "testFile": "site/js/engines/hemodynamics.test.js",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Applies ridge-regularised least-squares deconvolution with the canonical HRF to an observed BOLD series over WASM.",
@@ -19353,7 +19570,11 @@
       "hemodynamics",
       "browser-api"
     ],
-    "testFile": "site/js/engines/hemodynamics.test.js"
+    "testFile": "site/js/engines/hemodynamics.test.js",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Evaluates the canonical double-gamma or Cohen gamma-variate HRF at a single timestamp over the WASM C ABI.",
@@ -19363,7 +19584,11 @@
       "hemodynamics",
       "browser-api"
     ],
-    "testFile": "site/js/engines/hemodynamics.test.js"
+    "testFile": "site/js/engines/hemodynamics.test.js",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Returns the byte length of the UTF-8 error message from the last failed hemodynamics WASM call.",
@@ -19373,7 +19598,11 @@
       "hemodynamics",
       "browser-api"
     ],
-    "testFile": "site/js/engines/hemodynamics.test.js"
+    "testFile": "site/js/engines/hemodynamics.test.js",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Returns a pointer to the UTF-8 error message from the last failed hemodynamics WASM call.",
@@ -19383,7 +19612,11 @@
       "hemodynamics",
       "browser-api"
     ],
-    "testFile": "site/js/engines/hemodynamics.test.js"
+    "testFile": "site/js/engines/hemodynamics.test.js",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Returns a pointer to the 5-element arterial Windkessel summary metrics array (systolic, diastolic, MAP, pulse pressure, tau).",
@@ -19393,7 +19626,11 @@
       "hemodynamics",
       "browser-api"
     ],
-    "testFile": "site/js/engines/hemodynamics.test.js"
+    "testFile": "site/js/engines/hemodynamics.test.js",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Returns the number of f64 elements currently stored in the hemodynamics WASM output buffer.",
@@ -19403,7 +19640,11 @@
       "hemodynamics",
       "browser-api"
     ],
-    "testFile": "site/js/engines/hemodynamics.test.js"
+    "testFile": "site/js/engines/hemodynamics.test.js",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Returns a pointer to the output f64 buffer populated by the most recent hemodynamics simulation call.",
@@ -19413,7 +19654,11 @@
       "hemodynamics",
       "browser-api"
     ],
-    "testFile": "site/js/engines/hemodynamics.test.js"
+    "testFile": "site/js/engines/hemodynamics.test.js",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Runs the three-element arterial Windkessel model to steady periodic state and outputs pressure waveforms plus cycle summary metrics.",
@@ -19423,7 +19668,11 @@
       "hemodynamics",
       "browser-api"
     ],
-    "testFile": "site/js/engines/hemodynamics.test.js"
+    "testFile": "site/js/engines/hemodynamics.test.js",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "The Henyey-Greenstein phase function: how scattered light is shared out by angle, from back-scattering through even fog to forward-scattering dust, normalised to one over the sphere.",
@@ -21064,7 +21313,11 @@
     "testFile": "crates/simbiguity-waves/src/cascades.rs",
     "tests": [
       "cascades::tests::default_test_build_enables_optimized_waves"
-    ]
+    ],
+    "untestabilityReason": {
+      "justification": "Cargo build.rs compile-time script emitting cfg flags; not instrumented by cargo llvm-cov",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Returns true when air temperature is below the +1 C rain-snow threshold so precipitation falls as snow.",
@@ -21920,7 +22173,11 @@
       "learn",
       "wasm"
     ],
-    "testFile": "site/integration/learn-wasm.test.js"
+    "testFile": "site/integration/learn-wasm.test.js",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Returns the UTF-8 byte length of the last learn WASM error message.",
@@ -21930,7 +22187,11 @@
       "learn",
       "wasm"
     ],
-    "testFile": "site/integration/learn-wasm.test.js"
+    "testFile": "site/integration/learn-wasm.test.js",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Returns the pointer to the last learn WASM error message bytes.",
@@ -21940,7 +22201,11 @@
       "learn",
       "wasm"
     ],
-    "testFile": "site/integration/learn-wasm.test.js"
+    "testFile": "site/integration/learn-wasm.test.js",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "WASM export running masked recording restoration and RVQ codebook evaluation.",
@@ -21950,7 +22215,11 @@
       "learn",
       "wasm"
     ],
-    "testFile": "site/integration/learn-wasm.test.js"
+    "testFile": "site/integration/learn-wasm.test.js",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Returns the pointer to the 10-element f64 summary metrics array in WASM memory.",
@@ -21960,7 +22229,11 @@
       "learn",
       "wasm"
     ],
-    "testFile": "site/integration/learn-wasm.test.js"
+    "testFile": "site/integration/learn-wasm.test.js",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Returns the length of the most recent f64 output buffer in learn WASM memory.",
@@ -21970,7 +22243,11 @@
       "learn",
       "wasm"
     ],
-    "testFile": "site/integration/learn-wasm.test.js"
+    "testFile": "site/integration/learn-wasm.test.js",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Returns the pointer to the most recent f64 output buffer in learn WASM memory.",
@@ -21980,7 +22257,11 @@
       "learn",
       "wasm"
     ],
-    "testFile": "site/integration/learn-wasm.test.js"
+    "testFile": "site/integration/learn-wasm.test.js",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "WASM export running the overfitting feature-count sweep with optional L2 penalty.",
@@ -21990,7 +22271,11 @@
       "learn",
       "wasm"
     ],
-    "testFile": "site/integration/learn-wasm.test.js"
+    "testFile": "site/integration/learn-wasm.test.js",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "WASM export comparing mean-pooled linear probe and attentive probe on painting recordings.",
@@ -22000,7 +22285,11 @@
       "learn",
       "wasm"
     ],
-    "testFile": "site/integration/learn-wasm.test.js"
+    "testFile": "site/integration/learn-wasm.test.js",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "WASM export fitting a power-law scaling curve across five MLP widths.",
@@ -22010,7 +22299,11 @@
       "learn",
       "wasm"
     ],
-    "testFile": "site/integration/learn-wasm.test.js"
+    "testFile": "site/integration/learn-wasm.test.js",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Fits closed-form ordinary least squares linear regression with an intercept via LU decomposition.",
@@ -23700,7 +23993,11 @@
     "testFile": "crates/simbiguity-waves/src/cascades.rs",
     "tests": [
       "cascades::tests::default_test_build_enables_optimized_waves"
-    ]
+    ],
+    "untestabilityReason": {
+      "justification": "Cargo build.rs compile-time script emitting cfg flags; not instrumented by cargo llvm-cov",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Clockwork example: prints each mechanism scene's result beside its textbook answer.",
@@ -25964,7 +26261,11 @@
       "neurons",
       "wasm"
     ],
-    "testFile": "crates/simbiguity-neurons-wasm/src/lib.rs"
+    "testFile": "crates/simbiguity-neurons-wasm/src/lib.rs",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "WASM C ABI export executing Helmholtz two-site nerve-speed subtraction.",
@@ -25994,7 +26295,11 @@
       "neurons",
       "wasm"
     ],
-    "testFile": "crates/simbiguity-neurons-wasm/src/lib.rs"
+    "testFile": "crates/simbiguity-neurons-wasm/src/lib.rs",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "WASM C ABI export simulating a Hodgkin-Huxley membrane patch with up to two pulses.",
@@ -26024,7 +26329,11 @@
       "neurons",
       "wasm"
     ],
-    "testFile": "crates/simbiguity-neurons-wasm/src/lib.rs"
+    "testFile": "crates/simbiguity-neurons-wasm/src/lib.rs",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "WASM C ABI export computing the simulated and analytic LIF firing-rate vs current curve.",
@@ -26074,7 +26383,11 @@
       "neurons",
       "wasm"
     ],
-    "testFile": "crates/simbiguity-neurons-wasm/src/lib.rs"
+    "testFile": "crates/simbiguity-neurons-wasm/src/lib.rs",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Turns a contact manifold into a solver constraint: the normal, two friction directions, the pair friction and restitution, and empty impulses.",
@@ -29598,6 +29911,15 @@
     "testFile": "crates/simbiguity-physics-view/src/hands/room.rs"
   },
   {
+    "description": "Builds a rigid Transform rotating about an arbitrary 3D axis passing through a pivot point.",
+    "filePath": "crates/simbiguity-props/src/lib.rs",
+    "name": "pivot_transform",
+    "tags": [
+      "props"
+    ],
+    "testFile": "crates/simbiguity-props/src/lib.rs"
+  },
+  {
     "description": "Deterministically mixes pixel index and pass number into a non-zero per-sample RNG seed.",
     "filePath": "crates/simbiguity-render/src/trace/photo.rs",
     "name": "pixel_seed",
@@ -30191,7 +30513,7 @@
     "description": "A pocket watch with hands",
     "filePath": "crates/simbiguity-props/src/clutter.rs",
     "name": "pocket_watch",
-    "testFile": "crates/simbiguity-props/src/clutter.rs"
+    "testFile": "crates/simbiguity-props/tests/acceptance.rs"
   },
   {
     "description": "The point a given distance along a polyline, clamped to its ends.",
@@ -31503,16 +31825,6 @@
     "description": "Builds the deep bevelled timber window sill and separated outer jamb and head frame slabs.",
     "filePath": "crates/simbiguity-props/src/room/window.rs",
     "name": "push_window_frame",
-    "tags": [
-      "props",
-      "room"
-    ],
-    "testFile": "crates/simbiguity-props/src/room/mod.rs"
-  },
-  {
-    "description": "Appends a varnished pine interior shutter leaf folded flush beside the left window jamb so daylight through the opening is unobstructed.",
-    "filePath": "crates/simbiguity-props/src/room/window.rs",
-    "name": "push_window_shutter",
     "tags": [
       "props",
       "room"
@@ -38046,7 +38358,11 @@
       "hemodynamics",
       "browser-api"
     ],
-    "testFile": "site/js/engines/hemodynamics.test.js"
+    "testFile": "site/js/engines/hemodynamics.test.js",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Formats a LearnError into the static WASM error buffer and returns -1.",
@@ -38056,7 +38372,11 @@
       "learn",
       "wasm"
     ],
-    "testFile": "site/integration/learn-wasm.test.js"
+    "testFile": "site/integration/learn-wasm.test.js",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Stores a NeuronError string in LAST_ERROR and returns -1 for the C ABI.",
@@ -38951,49 +39271,81 @@
     "description": "Evaluates sampling and aliasing of a pure `tone_hz` sinusoid sampled at `rate_hz`, returning the continuous true wave, the continuous aliased \"ghost\" wave, the discrete sample points, and the Welch PSD. Output layout in `OUT_F64`: - `[0..8]`: `[n_dense, n_dots, n_bins, tone_hz, rate_hz, nyq_hz, alias_hz, psd_peak_hz]` - `n_dense`: continuous true wave over `0..0.10 s` - `n_dense`: continuous aliased ghost wave over `0..0.10 s` (passes through every sample dot) - `n_dots * 2`: interleaved `[t_s, sample_value]` over `0..0.10 s` - `n_bins`: Welch PSD frequency axis (Hz) - `n_bins`: Welch PSD power (units²/Hz)",
     "filePath": "crates/simbiguity-signals-wasm/src/lib.rs",
     "name": "signals_alias_eval",
-    "testFile": "crates/simbiguity-signals-wasm/src/lib.rs"
+    "testFile": "crates/simbiguity-signals-wasm/src/lib.rs",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Evaluates event-locked trial averaging of an evoked bump buried in white noise, returning 1-trial, 10-trial, and N-trial averages plus the empirical `1 / √N` noise-shrinkage curve. Output layout in `OUT_F64`: - `[0..10]`: `[epoch_len, baseline_len, num_trials, noise_amp, single_rms, ten_rms, avg_rms, theoretical_rms, single_snr, avg_snr]` - `epoch_len`: true evoked waveform (`-0.2 s .. +0.6 s` at 200 Hz) - `epoch_len`: single baseline-corrected trial - `epoch_len`: 10-trial average - `epoch_len`: N-trial average - `8 * 3`: `[k, measured_noise_rms, theoretical_noise_rms]` for `k ∈ [1, 2, 5, 10, 20, 50, 100, 200]`",
     "filePath": "crates/simbiguity-signals-wasm/src/lib.rs",
     "name": "signals_epochs_eval",
-    "testFile": "crates/simbiguity-signals-wasm/src/lib.rs"
+    "testFile": "crates/simbiguity-signals-wasm/src/lib.rs",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Evaluates the synthetic 10 Hz alpha + 50 Hz mains hum + white noise preprocessing pipeline (notch, band-pass, optional zero-phase `filtfilt`, optional Universal Brain Model robust scaling) and Welch PSDs. Output layout in `OUT_F64`: - `[0..14]`: `[n_trace, n_bins, rate_hz, raw_peak_hz, filt_peak_hz, raw_alpha_pwr, filt_alpha_pwr, raw_hum_pwr, filt_hum_pwr, corr_raw, corr_filt, raw_total_pwr, filt_total_pwr, notch_50_gain]` - `n_trace`: clean 10 Hz trace window - `n_trace`: raw noisy trace window - `n_trace`: filtered trace window - `n_bins`: Welch PSD frequency axis (Hz) - `n_bins`: raw Welch PSD (units²/Hz) - `n_bins`: filtered Welch PSD (units²/Hz)",
     "filePath": "crates/simbiguity-signals-wasm/src/lib.rs",
     "name": "signals_filter_eval",
-    "testFile": "crates/simbiguity-signals-wasm/src/lib.rs"
+    "testFile": "crates/simbiguity-signals-wasm/src/lib.rs",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Byte length of the UTF-8 error message from the last failed call.",
     "filePath": "crates/simbiguity-signals-wasm/src/lib.rs",
     "name": "signals_last_error_len",
-    "testFile": "crates/simbiguity-signals-wasm/src/lib.rs"
+    "testFile": "crates/simbiguity-signals-wasm/src/lib.rs",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Pointer to the UTF-8 error message from the last failed call.",
     "filePath": "crates/simbiguity-signals-wasm/src/lib.rs",
     "name": "signals_last_error_ptr",
-    "testFile": "crates/simbiguity-signals-wasm/src/lib.rs"
+    "testFile": "crates/simbiguity-signals-wasm/src/lib.rs",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Number of `f64` values currently stored in the output buffer.",
     "filePath": "crates/simbiguity-signals-wasm/src/lib.rs",
     "name": "signals_out_len",
-    "testFile": "crates/simbiguity-signals-wasm/src/lib.rs"
+    "testFile": "crates/simbiguity-signals-wasm/src/lib.rs",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Pointer to the flat `f64` output buffer from the most recent evaluation.",
     "filePath": "crates/simbiguity-signals-wasm/src/lib.rs",
     "name": "signals_out_ptr",
-    "testFile": "crates/simbiguity-signals-wasm/src/lib.rs"
+    "testFile": "crates/simbiguity-signals-wasm/src/lib.rs",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Evaluates synchrony between two 10 Hz oscillations with configurable frequency detune, static phase offset, slow phase drift, and independent noise: PLV, instantaneous phase differences, Welch coherence, and cross-correlation. Output layout in `OUT_F64`: - `[0..10]`: `[n_trace, n_phase, n_coh, n_xcorr, plv, coh_at_10hz, max_xcorr, max_xcorr_lag_ms, mean_dphi_deg, rate_hz]` - `n_trace`: signal A (1.0 s window) - `n_trace`: signal B (1.0 s window) - `n_phase`: interior instantaneous phase differences `Δφ(t)` in radians - `n_coh`: coherence frequency axis (Hz) - `n_coh`: coherence values `C_xy(f)` in `[0, 1]` - `n_xcorr * 2`: interleaved `[lag_ms, cross_correlation]`",
     "filePath": "crates/simbiguity-signals-wasm/src/lib.rs",
     "name": "signals_sync_eval",
-    "testFile": "crates/simbiguity-signals-wasm/src/lib.rs"
+    "testFile": "crates/simbiguity-signals-wasm/src/lib.rs",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "An item's line up to its body or terminator with whitespace collapsed, as written in the API listing.",
@@ -40270,7 +40622,11 @@
       "bioelectric",
       "browser-api"
     ],
-    "testFile": "site/js/engines/bioelectric.test.js"
+    "testFile": "site/js/engines/bioelectric.test.js",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Converts polar and azimuth degrees on a head sphere into a 3D Vec3 coordinate.",
@@ -41234,7 +41590,11 @@
       "signals",
       "browser-api"
     ],
-    "testFile": "crates/simbiguity-signals-wasm/src/lib.rs"
+    "testFile": "crates/simbiguity-signals-wasm/src/lib.rs",
+    "untestabilityReason": {
+      "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Each part's stored filament temperature, Some for tungsten bulbs and None otherwise, seeding a solution.",
@@ -45922,6 +46282,16 @@
     "testFile": "crates/simbiguity-props/src/room/mod.rs"
   },
   {
+    "description": "Builds a glazed period sash window separating the stationary frame from its hinged folding interior shutter leaves.",
+    "filePath": "crates/simbiguity-props/src/room/window.rs",
+    "name": "window_assembly",
+    "tags": [
+      "props",
+      "room"
+    ],
+    "testFile": "crates/simbiguity-props/tests/acceptance.rs"
+  },
+  {
     "description": "Adds the window room: walls with a framed window opening the sun shines through onto the floor.",
     "filePath": "crates/simbiguity-render-wasm/src/shadows_scene.rs",
     "name": "window_room",
@@ -46394,6 +46764,121 @@
     "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
   },
   {
+    "description": "Non-generic dynamic-dispatch cloud info lookup for WeatherView slots.",
+    "filePath": "crates/simbiguity-render-wasm/src/weather.rs",
+    "name": "with_cloud_info_dyn",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
+  },
+  {
+    "description": "Non-generic dynamic-dispatch handle lookup for AirView slots to avoid WASM monomorphization bloat.",
+    "filePath": "crates/simbiguity-render-wasm/src/air.rs",
+    "name": "with_dyn",
+    "tags": [
+      "3d-rendering",
+      "air"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/air.rs"
+  },
+  {
+    "description": "Non-generic dynamic-dispatch handle lookup for CameraView slots to avoid WASM monomorphization bloat.",
+    "filePath": "crates/simbiguity-render-wasm/src/camera.rs",
+    "name": "with_dyn",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/camera.rs"
+  },
+  {
+    "description": "Non-generic dynamic-dispatch handle lookup for GalleryView slots to avoid WASM monomorphization bloat.",
+    "filePath": "crates/simbiguity-render-wasm/src/gallery.rs",
+    "name": "with_dyn",
+    "tags": [
+      "3d-rendering",
+      "textures"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/gallery.rs"
+  },
+  {
+    "description": "Non-generic dynamic-dispatch handle lookup for IndirectView slots to avoid WASM monomorphization bloat.",
+    "filePath": "crates/simbiguity-render-wasm/src/indirect.rs",
+    "name": "with_dyn",
+    "tags": [
+      "indirect-light"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/indirect.rs"
+  },
+  {
+    "description": "Non-generic dynamic-dispatch handle lookup for MaterialsView slots to avoid WASM monomorphization bloat.",
+    "filePath": "crates/simbiguity-render-wasm/src/materials.rs",
+    "name": "with_dyn",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
+  },
+  {
+    "description": "Non-generic dynamic-dispatch handle lookup for ModelView slots to avoid WASM monomorphization bloat.",
+    "filePath": "crates/simbiguity-render-wasm/src/models.rs",
+    "name": "with_dyn",
+    "tags": [
+      "model-import",
+      "wasm-bridge"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/models.rs"
+  },
+  {
+    "description": "Non-generic dynamic-dispatch handle lookup for NightView slots to avoid WASM monomorphization bloat.",
+    "filePath": "crates/simbiguity-render-wasm/src/night.rs",
+    "name": "with_dyn",
+    "tags": [
+      "3d-rendering",
+      "night-vision"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/night.rs"
+  },
+  {
+    "description": "Non-generic dynamic-dispatch handle lookup for ObscuraView slots to avoid WASM monomorphization bloat.",
+    "filePath": "crates/simbiguity-render-wasm/src/obscura.rs",
+    "name": "with_dyn",
+    "tags": [
+      "optics",
+      "obscura-demo"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/obscura.rs"
+  },
+  {
+    "description": "Non-generic dynamic-dispatch handle lookup for ShadowsView slots to avoid WASM monomorphization bloat.",
+    "filePath": "crates/simbiguity-render-wasm/src/shadows.rs",
+    "name": "with_dyn",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/shadows.rs"
+  },
+  {
+    "description": "Non-generic dynamic-dispatch handle lookup for SunView slots to avoid WASM monomorphization bloat.",
+    "filePath": "crates/simbiguity-render-wasm/src/sun.rs",
+    "name": "with_dyn",
+    "tags": [
+      "sun-and-sky"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/sun.rs"
+  },
+  {
+    "description": "Non-generic dynamic-dispatch handle lookup for WeatherView slots to avoid WASM monomorphization bloat.",
+    "filePath": "crates/simbiguity-render-wasm/src/weather.rs",
+    "name": "with_dyn",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
+  },
+  {
     "description": "Runs a closure on a string or pipe session, or returns ERR_HANDLE with a message for a missing or tank handle.",
     "filePath": "crates/simbiguity-waves-wasm/src/lib.rs",
     "name": "with_line",
@@ -46543,6 +47028,112 @@
       "walkable-worlds"
     ],
     "testFile": "crates/simbiguity-walk-wasm/src/tests.rs"
+  },
+  {
+    "description": "Non-generic dynamic-dispatch mesh lookup for AirView slots.",
+    "filePath": "crates/simbiguity-render-wasm/src/air.rs",
+    "name": "with_mesh_dyn",
+    "tags": [
+      "3d-rendering",
+      "air"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/air.rs"
+  },
+  {
+    "description": "Non-generic dynamic-dispatch mesh lookup for CameraView slots.",
+    "filePath": "crates/simbiguity-render-wasm/src/camera.rs",
+    "name": "with_mesh_dyn",
+    "tags": [
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/camera.rs"
+  },
+  {
+    "description": "Non-generic dynamic-dispatch mesh lookup for GalleryView slots.",
+    "filePath": "crates/simbiguity-render-wasm/src/gallery.rs",
+    "name": "with_mesh_dyn",
+    "tags": [
+      "3d-rendering",
+      "textures"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/gallery.rs"
+  },
+  {
+    "description": "Non-generic dynamic-dispatch mesh lookup for IndirectView slots.",
+    "filePath": "crates/simbiguity-render-wasm/src/indirect.rs",
+    "name": "with_mesh_dyn",
+    "tags": [
+      "indirect-light"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/indirect.rs"
+  },
+  {
+    "description": "Non-generic dynamic-dispatch mesh lookup for MaterialsView slots.",
+    "filePath": "crates/simbiguity-render-wasm/src/materials.rs",
+    "name": "with_mesh_dyn",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
+  },
+  {
+    "description": "Non-generic dynamic-dispatch mesh lookup for ModelView slots.",
+    "filePath": "crates/simbiguity-render-wasm/src/models.rs",
+    "name": "with_mesh_dyn",
+    "tags": [
+      "model-import",
+      "wasm-bridge"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/models.rs"
+  },
+  {
+    "description": "Non-generic dynamic-dispatch mesh lookup for NightView slots.",
+    "filePath": "crates/simbiguity-render-wasm/src/night.rs",
+    "name": "with_mesh_dyn",
+    "tags": [
+      "3d-rendering",
+      "night-vision"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/night.rs"
+  },
+  {
+    "description": "Non-generic dynamic-dispatch mesh lookup for ObscuraView slots.",
+    "filePath": "crates/simbiguity-render-wasm/src/obscura.rs",
+    "name": "with_mesh_dyn",
+    "tags": [
+      "optics",
+      "obscura-demo"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/obscura.rs"
+  },
+  {
+    "description": "Non-generic dynamic-dispatch mesh lookup for ShadowsView slots.",
+    "filePath": "crates/simbiguity-render-wasm/src/shadows.rs",
+    "name": "with_mesh_dyn",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/shadows.rs"
+  },
+  {
+    "description": "Non-generic dynamic-dispatch mesh lookup for SunView slots.",
+    "filePath": "crates/simbiguity-render-wasm/src/sun.rs",
+    "name": "with_mesh_dyn",
+    "tags": [
+      "sun-and-sky"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/sun.rs"
+  },
+  {
+    "description": "Non-generic dynamic-dispatch mesh lookup for WeatherView slots.",
+    "filePath": "crates/simbiguity-render-wasm/src/weather.rs",
+    "name": "with_mesh_dyn",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
   },
   {
     "description": "Looks up a live OceanWorld by 1-based handle in the thread-local slot table and invokes a closure or fallback on missing handles.",
@@ -46708,6 +47299,46 @@
     "testFile": "crates/simbiguity-walk-wasm/src/walk.rs"
   },
   {
+    "description": "Non-generic dynamic-dispatch texture lookup for GalleryView slots.",
+    "filePath": "crates/simbiguity-render-wasm/src/gallery.rs",
+    "name": "with_texture_dyn",
+    "tags": [
+      "3d-rendering",
+      "textures"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/gallery.rs"
+  },
+  {
+    "description": "Non-generic dynamic-dispatch texture lookup for MaterialsView slots.",
+    "filePath": "crates/simbiguity-render-wasm/src/materials.rs",
+    "name": "with_texture_dyn",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
+  },
+  {
+    "description": "Non-generic dynamic-dispatch texture lookup for ModelView slots.",
+    "filePath": "crates/simbiguity-render-wasm/src/models.rs",
+    "name": "with_texture_dyn",
+    "tags": [
+      "model-import",
+      "wasm-bridge"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/models.rs"
+  },
+  {
+    "description": "Non-generic dynamic-dispatch texture lookup for ObscuraView slots.",
+    "filePath": "crates/simbiguity-render-wasm/src/obscura.rs",
+    "name": "with_texture_dyn",
+    "tags": [
+      "optics",
+      "obscura-demo"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/obscura.rs"
+  },
+  {
     "description": "Runs a closure on the chemistry scene behind a handle, or reports the handle error.",
     "filePath": "crates/simbiguity-chemistry-wasm/src/slot.rs",
     "name": "with_view",
@@ -46805,6 +47436,27 @@
       "heat"
     ],
     "testFile": "crates/simbiguity-thermal-wasm/src/slot.rs"
+  },
+  {
+    "description": "Non-generic dynamic-dispatch handle lookup for FlagshipView slots.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "name": "with_view_dyn",
+    "tags": [
+      "flagship-room",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
+    "description": "Non-generic dynamic-dispatch handle lookup for LandscapeView slots.",
+    "filePath": "crates/simbiguity-render-wasm/src/landscape.rs",
+    "name": "with_view_dyn",
+    "tags": [
+      "3d-rendering",
+      "outdoor",
+      "landscape"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
   },
   {
     "description": "Non-monomorphized handle lookup helper for the thermal bridge slot table that reduces WASM code bloat.",
@@ -47442,7 +48094,7 @@
     "description": "A walnut writing box with a hinged lid",
     "filePath": "crates/simbiguity-props/src/clutter.rs",
     "name": "writing_box",
-    "testFile": "crates/simbiguity-props/src/clutter.rs"
+    "testFile": "crates/simbiguity-props/tests/acceptance.rs"
   },
   {
     "description": "Non-inlined 3D point transform helper keeping directional cascade planning compact in WASM builds.",

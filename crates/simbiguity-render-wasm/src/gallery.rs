@@ -15,7 +15,7 @@ use simbiguity_render::{encode_frame, CommandBuffer, FrameBuf, Mesh, OrbitCamera
 
 use crate::aging_scene::AgingFocus;
 use crate::gallery_scene::{gallery_scene, GalleryScene, Mode};
-use crate::status::{fail, ERR_HANDLE, ERR_INDEX, OK};
+use crate::status::{fail, ERR_HANDLE, OK};
 
 /// Error code for a texture size the generator refuses.
 pub const ERR_TEXTURE_SIZE: i32 = -7;
@@ -182,7 +182,15 @@ thread_local! {
     static VIEWS: RefCell<Vec<Option<Slot>>> = const { RefCell::new(Vec::new()) };
 }
 
-fn with(h: u32, f: impl FnOnce(&mut GalleryView, &mut [f64; GAL_READOUT_COUNT]) -> i32) -> i32 {
+fn with(h: u32, mut f: impl FnMut(&mut GalleryView, &mut [f64; GAL_READOUT_COUNT]) -> i32) -> i32 {
+    with_dyn(h, &mut f)
+}
+
+#[inline(never)]
+fn with_dyn(
+    h: u32,
+    f: &mut dyn FnMut(&mut GalleryView, &mut [f64; GAL_READOUT_COUNT]) -> i32,
+) -> i32 {
     VIEWS.with(|t| {
         let mut t = t.borrow_mut();
         match (h as usize)
@@ -191,7 +199,7 @@ fn with(h: u32, f: impl FnOnce(&mut GalleryView, &mut [f64; GAL_READOUT_COUNT]) 
             .and_then(Option::as_mut)
         {
             Some((v, r)) => f(v, r),
-            None => fail(ERR_HANDLE, std::format!("no gallery view with handle {h}")),
+            None => crate::status::fail_handle("gallery", h),
         }
     })
 }
@@ -316,18 +324,34 @@ pub extern "C" fn render_gallery_readouts_ptr(h: u32) -> *const f64 {
     ptr
 }
 
-fn with_mesh(h: u32, i: u32, f: impl FnOnce(&Mesh) -> i32) -> i32 {
-    with(h, |v, _| match v.gallery.scene.meshes.get(i as usize) {
-        Some(m) => f(m),
-        None => fail(ERR_INDEX, std::format!("no mesh {i}")),
-    })
+fn with_mesh(h: u32, i: u32, mut f: impl FnMut(&Mesh) -> i32) -> i32 {
+    with_mesh_dyn(h, i, &mut f)
 }
 
-fn with_texture(h: u32, i: u32, f: impl FnOnce(&Texture) -> i32) -> i32 {
-    with(h, |v, _| match v.gallery.scene.textures.get(i as usize) {
-        Some(t) => f(t),
-        None => fail(ERR_INDEX, std::format!("no texture {i}")),
-    })
+#[inline(never)]
+fn with_mesh_dyn(h: u32, i: u32, f: &mut dyn FnMut(&Mesh) -> i32) -> i32 {
+    with_dyn(
+        h,
+        &mut |v, _| match v.gallery.scene.meshes.get(i as usize) {
+            Some(m) => f(m),
+            None => crate::status::fail_index("mesh", i),
+        },
+    )
+}
+
+fn with_texture(h: u32, i: u32, mut f: impl FnMut(&Texture) -> i32) -> i32 {
+    with_texture_dyn(h, i, &mut f)
+}
+
+#[inline(never)]
+fn with_texture_dyn(h: u32, i: u32, f: &mut dyn FnMut(&Texture) -> i32) -> i32 {
+    with_dyn(
+        h,
+        &mut |v, _| match v.gallery.scene.textures.get(i as usize) {
+            Some(t) => f(t),
+            None => crate::status::fail_index("texture", i),
+        },
+    )
 }
 
 /// Number of meshes in the scene.
@@ -431,7 +455,7 @@ pub extern "C" fn render_gallery_texture_pixels_len(h: u32, i: u32) -> i32 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::status::last_error;
+    use crate::status::{last_error, ERR_INDEX};
 
     /// The whole round trip a page makes: build the normals view, read
     /// meshes (with UVs) and textures out, encode a frame that binds those

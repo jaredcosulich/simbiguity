@@ -19,16 +19,19 @@ test("presetFromTokens picks torch, then lc, else rc", () => {
     assert.strictEqual(presetFromTokens(new Set()), "rc");
 });
 
+// Empty hash defaults to the closed RC preset with integrator 0.
 test("stateFromHash parses empty string to defaults", () => {
     assert.deepStrictEqual(stateFromHash(""), { preset: "rc", integrator: 0, closed: true });
 });
 
+// Parses #lc and #trap tokens into the corresponding preset and integrator index.
 test("stateFromHash parses #lc and #trap", () => {
     assert.deepStrictEqual(stateFromHash("#lc"), { preset: "lc", integrator: 0, closed: true });
     assert.deepStrictEqual(stateFromHash("#trap"), { preset: "rc", integrator: 1, closed: true });
     assert.deepStrictEqual(stateFromHash("#lc&trap"), { preset: "lc", integrator: 1, closed: true });
 });
 
+// Encodes non-default preset and integrator selections back into a minimal URL hash.
 test("hashFromState produces expected hash", () => {
     assert.strictEqual(hashFromState({ preset: "rc", integrator: 0 }), "");
     assert.strictEqual(hashFromState({ preset: "lc", integrator: 0 }), "#lc");

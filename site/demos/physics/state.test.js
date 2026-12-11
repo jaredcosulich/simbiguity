@@ -2,12 +2,14 @@ import test from "node:test";
 import assert from "node:assert";
 import { formatState, onlyWindChanged, parseState } from "./state.js";
 
+// Empty hash defaults to the pendulum preset using Verlet integration.
 test("parseState defaults", () => {
     const s = parseState("");
     assert.strictEqual(s.preset, "pendulum");
     assert.strictEqual(s.integrator, "verlet");
 });
 
+// Parses explicit preset and integrator query parameters from the URL hash.
 test("parseState with values", () => {
     const s = parseState("#preset=chain&integrator=explicit_euler");
     assert.strictEqual(s.preset, "chain");

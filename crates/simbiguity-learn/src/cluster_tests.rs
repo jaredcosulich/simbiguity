@@ -114,4 +114,6 @@ fn cluster_error_paths() {
         cluster_purity(&[0, 1], &[0]),
         Err(LearnError::ShapeMismatch { .. })
     ));
+    let centroids = DenseMatrix::from_row_major(1, 2, alloc::vec![0.0, 0.0]).unwrap();
+    assert_eq!(farthest_point_index(&x, &centroids, &[0, 0, 0]), 2);
 }

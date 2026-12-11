@@ -182,7 +182,15 @@ thread_local! {
     static VIEWS: RefCell<Vec<Option<Slot>>> = const { RefCell::new(Vec::new()) };
 }
 
-fn with(h: u32, f: impl FnOnce(&mut NightView, &mut [f64; NIGHT_READOUT_COUNT]) -> i32) -> i32 {
+fn with(h: u32, mut f: impl FnMut(&mut NightView, &mut [f64; NIGHT_READOUT_COUNT]) -> i32) -> i32 {
+    with_dyn(h, &mut f)
+}
+
+#[inline(never)]
+fn with_dyn(
+    h: u32,
+    f: &mut dyn FnMut(&mut NightView, &mut [f64; NIGHT_READOUT_COUNT]) -> i32,
+) -> i32 {
     VIEWS.with(|t| {
         let mut t = t.borrow_mut();
         match (h as usize)
@@ -191,7 +199,7 @@ fn with(h: u32, f: impl FnOnce(&mut NightView, &mut [f64; NIGHT_READOUT_COUNT]) 
             .and_then(Option::as_mut)
         {
             Some((v, r)) => f(v, r),
-            None => fail(ERR_HANDLE, std::format!("no night view with handle {h}")),
+            None => crate::status::fail_handle("night", h),
         }
     })
 }
@@ -295,10 +303,15 @@ pub extern "C" fn render_night_readouts_ptr(h: u32) -> *const f64 {
     ptr
 }
 
-fn with_mesh(h: u32, i: u32, f: impl FnOnce(&Mesh) -> i32) -> i32 {
-    with(h, |v, _| match v.scene.meshes.get(i as usize) {
+fn with_mesh(h: u32, i: u32, mut f: impl FnMut(&Mesh) -> i32) -> i32 {
+    with_mesh_dyn(h, i, &mut f)
+}
+
+#[inline(never)]
+fn with_mesh_dyn(h: u32, i: u32, f: &mut dyn FnMut(&Mesh) -> i32) -> i32 {
+    with_dyn(h, &mut |v, _| match v.scene.meshes.get(i as usize) {
         Some(m) => f(m),
-        None => fail(ERR_INDEX, std::format!("no mesh {i}")),
+        None => crate::status::fail_index("mesh", i),
     })
 }
 

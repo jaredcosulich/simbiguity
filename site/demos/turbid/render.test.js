@@ -61,6 +61,7 @@ function withWindow(fn) {
   }
 }
 
+// Verifies slab cross-section and radial reflectance plots draw banana traces and detector labels.
 test("drawSlabCrossSection_and_drawReflectanceCurve_render_banana_traces_and_curves", () => {
   withWindow(() => {
     const slabData = {
@@ -90,6 +91,7 @@ test("drawSlabCrossSection_and_drawReflectanceCurve_render_banana_traces_and_cur
   });
 });
 
+// Verifies head-layer paths and HbO2/HbR spectra plots draw gauges and the 797 nm isosbestic marker.
 test("drawHeadLayers_and_drawHeadSpectra_render_channels_gauges_and_isosbestic_marker", () => {
   withWindow(() => {
     const headData = {
@@ -121,6 +123,7 @@ test("drawHeadLayers_and_drawHeadSpectra_render_channels_gauges_and_isosbestic_m
   });
 });
 
+// Verifies finger-candle transmission and three-material glow plots render photon paths and swatches.
 test("drawFingerCandle_and_drawMaterialsGlow_render_candle_paths_and_three_materials", () => {
   withWindow(() => {
     const handData = {

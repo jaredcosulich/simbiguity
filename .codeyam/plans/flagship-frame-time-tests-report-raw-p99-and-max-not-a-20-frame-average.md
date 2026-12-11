@@ -3,6 +3,7 @@ title: "Flagship frame-time tests report raw p99 and max, not a 20-frame average
 mode: backend
 createdAt: "2026-12-11T17:00:00Z"
 source: manual
+dependsOn: ["real-time-budgets-run-every-time-a-serial-realtime-budget-step-in-ci-and-the-editor"]
 ---
 
 ## Summary

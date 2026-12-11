@@ -1428,7 +1428,12 @@
         "repo-rules/src/test_descriptions_tests.rs::every_test_in_the_repo_has_a_real_description",
         "repo-rules/src/test_descriptions_tests.rs::tests_without_doc_comment",
         "repo-rules/src/timing_budget_tests.rs::absolute_ms_regression_guards",
-        "repo-rules/src/timing_budget_tests.rs::timing_tests_inventoried"
+        "repo-rules/src/timing_budget_tests.rs::timing_tests_inventoried",
+        "repo-rules/src/wasm_budget_tests.rs::ScriptFixture",
+        "repo-rules/src/wasm_budget_tests.rs::ScriptFixture::run",
+        "repo-rules/src/wasm_budget_tests.rs::live_pkg_baseline_matches_all_budgeted_bridges_and_v0_2_0_totals",
+        "repo-rules/src/wasm_budget_tests.rs::ratchet_rejects_excess_headroom",
+        "repo-rules/src/wasm_budget_tests.rs::release_growth_cap_enforced"
       ],
       "imports": [],
       "name": "repo_root",
@@ -3972,6 +3977,505 @@
         "join",
         "len"
       ]
+    },
+    "repo-rules/src/wasm_budget.rs::ReleaseBaseline": {
+      "filePath": "repo-rules/src/wasm_budget.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_budget.rs::check_release_growth_caps",
+        "repo-rules/src/wasm_budget.rs::parse_release_baseline"
+      ],
+      "imports": [
+        "repo-rules/src/wasm_budget.rs::ReleaseBaseline::approvals",
+        "repo-rules/src/wasm_budget.rs::ReleaseBaseline::baselines"
+      ],
+      "name": "ReleaseBaseline"
+    },
+    "repo-rules/src/wasm_budget.rs::ReleaseBaseline::approvals": {
+      "filePath": "repo-rules/src/wasm_budget.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_budget.rs::ReleaseBaseline",
+        "repo-rules/src/wasm_budget.rs::check_release_growth_caps",
+        "repo-rules/src/wasm_budget.rs::parse_release_baseline"
+      ],
+      "imports": [],
+      "name": "ReleaseBaseline::approvals"
+    },
+    "repo-rules/src/wasm_budget.rs::ReleaseBaseline::baselines": {
+      "filePath": "repo-rules/src/wasm_budget.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_budget.rs::ReleaseBaseline",
+        "repo-rules/src/wasm_budget.rs::check_release_growth_caps",
+        "repo-rules/src/wasm_budget.rs::parse_release_baseline"
+      ],
+      "imports": [],
+      "name": "ReleaseBaseline::baselines"
+    },
+    "repo-rules/src/wasm_budget.rs::TOTAL_SCALAR_TARGET": {
+      "filePath": "repo-rules/src/wasm_budget.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_budget.rs::check_release_growth_caps"
+      ],
+      "imports": [],
+      "name": "TOTAL_SCALAR_TARGET"
+    },
+    "repo-rules/src/wasm_budget.rs::__file_root__": {
+      "filePath": "repo-rules/src/wasm_budget.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_budget_tests.rs::__file_root__"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
+    "repo-rules/src/wasm_budget.rs::check_ratchet": {
+      "filePath": "repo-rules/src/wasm_budget.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/wasm_budget.rs::has_excess_headroom",
+        "repo-rules/src/wasm_budget.rs::tightened_budget"
+      ],
+      "name": "check_ratchet"
+    },
+    "repo-rules/src/wasm_budget.rs::check_release_cap": {
+      "filePath": "repo-rules/src/wasm_budget.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_budget.rs::check_release_growth_caps"
+      ],
+      "imports": [],
+      "name": "check_release_cap",
+      "namedMethods": [
+        "saturating_mul"
+      ]
+    },
+    "repo-rules/src/wasm_budget.rs::check_release_growth_caps": {
+      "filePath": "repo-rules/src/wasm_budget.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/wasm_budget.rs::ReleaseBaseline",
+        "repo-rules/src/wasm_budget.rs::ReleaseBaseline::approvals",
+        "repo-rules/src/wasm_budget.rs::ReleaseBaseline::baselines",
+        "repo-rules/src/wasm_budget.rs::TOTAL_SCALAR_TARGET",
+        "repo-rules/src/wasm_budget.rs::check_release_cap",
+        "repo-rules/src/wasm_budget.rs::sum_scalar_bytes"
+      ],
+      "name": "check_release_growth_caps",
+      "namedMethods": [
+        "as_str",
+        "copied",
+        "get",
+        "is_some",
+        "iter",
+        "map",
+        "new",
+        "push"
+      ]
+    },
+    "repo-rules/src/wasm_budget.rs::has_excess_headroom": {
+      "filePath": "repo-rules/src/wasm_budget.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_budget.rs::check_ratchet"
+      ],
+      "imports": [],
+      "name": "has_excess_headroom",
+      "namedMethods": [
+        "saturating_mul"
+      ]
+    },
+    "repo-rules/src/wasm_budget.rs::is_reason_comment": {
+      "filePath": "repo-rules/src/wasm_budget.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_budget.rs::parse_release_baseline"
+      ],
+      "imports": [],
+      "name": "is_reason_comment",
+      "namedMethods": [
+        "and_then",
+        "is_empty",
+        "map",
+        "strip_prefix",
+        "trim",
+        "trim_start",
+        "unwrap_or"
+      ]
+    },
+    "repo-rules/src/wasm_budget.rs::is_scalar_wasm": {
+      "filePath": "repo-rules/src/wasm_budget.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_budget.rs::sum_scalar_bytes"
+      ],
+      "imports": [],
+      "name": "is_scalar_wasm",
+      "namedMethods": [
+        "ends_with"
+      ]
+    },
+    "repo-rules/src/wasm_budget.rs::parse_approval_entry": {
+      "filePath": "repo-rules/src/wasm_budget.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_budget.rs::parse_release_baseline"
+      ],
+      "imports": [],
+      "name": "parse_approval_entry",
+      "namedMethods": [
+        "len",
+        "map_err",
+        "parse",
+        "to_string"
+      ]
+    },
+    "repo-rules/src/wasm_budget.rs::parse_baseline_entry": {
+      "filePath": "repo-rules/src/wasm_budget.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_budget.rs::parse_release_baseline"
+      ],
+      "imports": [],
+      "name": "parse_baseline_entry",
+      "namedMethods": [
+        "len",
+        "map_err",
+        "parse",
+        "to_string"
+      ]
+    },
+    "repo-rules/src/wasm_budget.rs::parse_release_baseline": {
+      "filePath": "repo-rules/src/wasm_budget.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/wasm_budget.rs::ReleaseBaseline",
+        "repo-rules/src/wasm_budget.rs::ReleaseBaseline::approvals",
+        "repo-rules/src/wasm_budget.rs::ReleaseBaseline::baselines",
+        "repo-rules/src/wasm_budget.rs::is_reason_comment",
+        "repo-rules/src/wasm_budget.rs::parse_approval_entry",
+        "repo-rules/src/wasm_budget.rs::parse_baseline_entry"
+      ],
+      "name": "parse_release_baseline",
+      "namedMethods": [
+        "collect",
+        "copied",
+        "default",
+        "first",
+        "insert",
+        "is_empty",
+        "lines",
+        "split_once",
+        "split_whitespace",
+        "starts_with",
+        "to_string",
+        "trim"
+      ]
+    },
+    "repo-rules/src/wasm_budget.rs::sum_scalar_bytes": {
+      "filePath": "repo-rules/src/wasm_budget.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_budget.rs::check_release_growth_caps"
+      ],
+      "imports": [
+        "repo-rules/src/wasm_budget.rs::is_scalar_wasm"
+      ],
+      "name": "sum_scalar_bytes",
+      "namedMethods": [
+        "filter",
+        "fold",
+        "into_iter",
+        "saturating_add"
+      ]
+    },
+    "repo-rules/src/wasm_budget.rs::tightened_budget": {
+      "filePath": "repo-rules/src/wasm_budget.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_budget.rs::check_ratchet"
+      ],
+      "imports": [],
+      "name": "tightened_budget",
+      "namedMethods": [
+        "div_ceil"
+      ]
+    },
+    "repo-rules/src/wasm_budget_tests.rs::NEXT_DIR_ID": {
+      "filePath": "repo-rules/src/wasm_budget_tests.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_budget_tests.rs::ScriptFixture",
+        "repo-rules/src/wasm_budget_tests.rs::ScriptFixture::new"
+      ],
+      "imports": [
+        "repo-rules/src/wasm_budget_tests.rs::ScriptFixture::new"
+      ],
+      "name": "NEXT_DIR_ID",
+      "namedMethods": [
+        "new"
+      ]
+    },
+    "repo-rules/src/wasm_budget_tests.rs::ScriptFixture": {
+      "filePath": "repo-rules/src/wasm_budget_tests.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_budget_tests.rs::check_budgets_script_handles_baseline_cli_and_pass_ordering",
+        "repo-rules/src/wasm_budget_tests.rs::ratchet_rejects_excess_headroom",
+        "repo-rules/src/wasm_budget_tests.rs::release_growth_cap_enforced"
+      ],
+      "imports": [
+        "repo-rules/src/lib.rs::repo_root",
+        "repo-rules/src/wasm_budget_tests.rs::NEXT_DIR_ID",
+        "repo-rules/src/wasm_budget_tests.rs::ScriptFixture::budget_path",
+        "repo-rules/src/wasm_budget_tests.rs::ScriptFixture::build_script",
+        "repo-rules/src/wasm_budget_tests.rs::ScriptFixture::dir",
+        "repo-rules/src/wasm_budget_tests.rs::ScriptFixture::drop",
+        "repo-rules/src/wasm_budget_tests.rs::ScriptFixture::new",
+        "repo-rules/src/wasm_budget_tests.rs::ScriptFixture::run"
+      ],
+      "name": "ScriptFixture"
+    },
+    "repo-rules/src/wasm_budget_tests.rs::ScriptFixture::budget_path": {
+      "filePath": "repo-rules/src/wasm_budget_tests.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_budget_tests.rs::ScriptFixture",
+        "repo-rules/src/wasm_budget_tests.rs::ScriptFixture::new",
+        "repo-rules/src/wasm_budget_tests.rs::ScriptFixture::run"
+      ],
+      "imports": [],
+      "name": "ScriptFixture::budget_path"
+    },
+    "repo-rules/src/wasm_budget_tests.rs::ScriptFixture::build_script": {
+      "filePath": "repo-rules/src/wasm_budget_tests.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_budget_tests.rs::ScriptFixture",
+        "repo-rules/src/wasm_budget_tests.rs::ScriptFixture::new",
+        "repo-rules/src/wasm_budget_tests.rs::ScriptFixture::run"
+      ],
+      "imports": [],
+      "name": "ScriptFixture::build_script"
+    },
+    "repo-rules/src/wasm_budget_tests.rs::ScriptFixture::dir": {
+      "filePath": "repo-rules/src/wasm_budget_tests.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_budget_tests.rs::ScriptFixture",
+        "repo-rules/src/wasm_budget_tests.rs::ScriptFixture::drop",
+        "repo-rules/src/wasm_budget_tests.rs::ScriptFixture::new",
+        "repo-rules/src/wasm_budget_tests.rs::ScriptFixture::run",
+        "repo-rules/src/wasm_budget_tests.rs::check_budgets_script_handles_baseline_cli_and_pass_ordering"
+      ],
+      "imports": [],
+      "name": "ScriptFixture::dir"
+    },
+    "repo-rules/src/wasm_budget_tests.rs::ScriptFixture::drop": {
+      "filePath": "repo-rules/src/wasm_budget_tests.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_budget_tests.rs::ScriptFixture"
+      ],
+      "imports": [
+        "repo-rules/src/wasm_budget_tests.rs::ScriptFixture::dir"
+      ],
+      "name": "ScriptFixture::drop",
+      "namedMethods": [
+        "remove_dir_all"
+      ]
+    },
+    "repo-rules/src/wasm_budget_tests.rs::ScriptFixture::new": {
+      "filePath": "repo-rules/src/wasm_budget_tests.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_budget_tests.rs::NEXT_DIR_ID",
+        "repo-rules/src/wasm_budget_tests.rs::ScriptFixture",
+        "repo-rules/src/wasm_budget_tests.rs::ScriptFixture::run",
+        "repo-rules/src/wasm_budget_tests.rs::check_budgets_script_handles_baseline_cli_and_pass_ordering",
+        "repo-rules/src/wasm_budget_tests.rs::check_release_growth_caps_covers_exact_math_approvals_and_scalar_sum",
+        "repo-rules/src/wasm_budget_tests.rs::parse_release_baseline_handles_approvals_and_rejects_errors",
+        "repo-rules/src/wasm_budget_tests.rs::ratchet_rejects_excess_headroom",
+        "repo-rules/src/wasm_budget_tests.rs::release_growth_cap_enforced"
+      ],
+      "imports": [
+        "repo-rules/src/wasm_budget_tests.rs::NEXT_DIR_ID",
+        "repo-rules/src/wasm_budget_tests.rs::ScriptFixture::budget_path",
+        "repo-rules/src/wasm_budget_tests.rs::ScriptFixture::build_script",
+        "repo-rules/src/wasm_budget_tests.rs::ScriptFixture::dir"
+      ],
+      "inherentMethod": true,
+      "name": "ScriptFixture::new",
+      "namedMethods": [
+        "any",
+        "create_dir_all",
+        "ends_with",
+        "fetch_add",
+        "id",
+        "iter",
+        "join",
+        "process",
+        "remove_dir_all",
+        "temp_dir",
+        "unwrap",
+        "write"
+      ]
+    },
+    "repo-rules/src/wasm_budget_tests.rs::ScriptFixture::run": {
+      "filePath": "repo-rules/src/wasm_budget_tests.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_budget_tests.rs::ScriptFixture",
+        "repo-rules/src/wasm_budget_tests.rs::check_budgets_script_handles_baseline_cli_and_pass_ordering",
+        "repo-rules/src/wasm_budget_tests.rs::ratchet_rejects_excess_headroom",
+        "repo-rules/src/wasm_budget_tests.rs::release_growth_cap_enforced"
+      ],
+      "imports": [
+        "repo-rules/src/lib.rs::repo_root",
+        "repo-rules/src/wasm_budget_tests.rs::ScriptFixture::budget_path",
+        "repo-rules/src/wasm_budget_tests.rs::ScriptFixture::build_script",
+        "repo-rules/src/wasm_budget_tests.rs::ScriptFixture::dir",
+        "repo-rules/src/wasm_budget_tests.rs::ScriptFixture::new"
+      ],
+      "inherentMethod": true,
+      "name": "ScriptFixture::run",
+      "namedMethods": [
+        "arg",
+        "current_dir",
+        "expect",
+        "join",
+        "new",
+        "output"
+      ]
+    },
+    "repo-rules/src/wasm_budget_tests.rs::__file_root__": {
+      "filePath": "repo-rules/src/wasm_budget_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/wasm_budget.rs::__file_root__"
+      ],
+      "name": "__file_root__"
+    },
+    "repo-rules/src/wasm_budget_tests.rs::check_budgets_script_handles_baseline_cli_and_pass_ordering": {
+      "filePath": "repo-rules/src/wasm_budget_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/wasm_budget_tests.rs::ScriptFixture",
+        "repo-rules/src/wasm_budget_tests.rs::ScriptFixture::dir",
+        "repo-rules/src/wasm_budget_tests.rs::ScriptFixture::new",
+        "repo-rules/src/wasm_budget_tests.rs::ScriptFixture::run",
+        "repo-rules/src/wasm_budget_tests.rs::combined_output"
+      ],
+      "name": "check_budgets_script_handles_baseline_cli_and_pass_ordering",
+      "namedMethods": [
+        "contains",
+        "join",
+        "new",
+        "run",
+        "status",
+        "success",
+        "unwrap",
+        "write"
+      ]
+    },
+    "repo-rules/src/wasm_budget_tests.rs::check_release_growth_caps_covers_exact_math_approvals_and_scalar_sum": {
+      "filePath": "repo-rules/src/wasm_budget_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/wasm_budget_tests.rs::ScriptFixture::new"
+      ],
+      "name": "check_release_growth_caps_covers_exact_math_approvals_and_scalar_sum",
+      "namedMethods": [
+        "contains",
+        "is_empty",
+        "is_none",
+        "is_some",
+        "len",
+        "to_string",
+        "unwrap"
+      ]
+    },
+    "repo-rules/src/wasm_budget_tests.rs::combined_output": {
+      "filePath": "repo-rules/src/wasm_budget_tests.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_budget_tests.rs::check_budgets_script_handles_baseline_cli_and_pass_ordering",
+        "repo-rules/src/wasm_budget_tests.rs::ratchet_rejects_excess_headroom",
+        "repo-rules/src/wasm_budget_tests.rs::release_growth_cap_enforced"
+      ],
+      "imports": [],
+      "name": "combined_output",
+      "namedMethods": [
+        "from_utf8_lossy",
+        "stderr",
+        "stdout"
+      ]
+    },
+    "repo-rules/src/wasm_budget_tests.rs::live_pkg_baseline_matches_all_budgeted_bridges_and_v0_2_0_totals": {
+      "filePath": "repo-rules/src/wasm_budget_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/lib.rs::repo_root"
+      ],
+      "name": "live_pkg_baseline_matches_all_budgeted_bridges_and_v0_2_0_totals",
+      "namedMethods": [
+        "as_str",
+        "baselines",
+        "contains_key",
+        "expect",
+        "is_empty",
+        "iter",
+        "join",
+        "len",
+        "map",
+        "read_to_string",
+        "sum",
+        "values"
+      ]
+    },
+    "repo-rules/src/wasm_budget_tests.rs::parse_release_baseline_handles_approvals_and_rejects_errors": {
+      "filePath": "repo-rules/src/wasm_budget_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/wasm_budget_tests.rs::ScriptFixture::new"
+      ],
+      "name": "parse_release_baseline_handles_approvals_and_rejects_errors",
+      "namedMethods": [
+        "approvals",
+        "baselines",
+        "contains",
+        "expect",
+        "get",
+        "unwrap_err"
+      ]
+    },
+    "repo-rules/src/wasm_budget_tests.rs::ratchet_rejects_excess_headroom": {
+      "filePath": "repo-rules/src/wasm_budget_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/lib.rs::repo_root",
+        "repo-rules/src/wasm_budget_tests.rs::ScriptFixture",
+        "repo-rules/src/wasm_budget_tests.rs::ScriptFixture::new",
+        "repo-rules/src/wasm_budget_tests.rs::ScriptFixture::run",
+        "repo-rules/src/wasm_budget_tests.rs::combined_output"
+      ],
+      "name": "ratchet_rejects_excess_headroom",
+      "namedMethods": [
+        "contains",
+        "exists",
+        "expect",
+        "is_err",
+        "join",
+        "len",
+        "metadata",
+        "new",
+        "read_to_string",
+        "run",
+        "success",
+        "unwrap"
+      ]
+    },
+    "repo-rules/src/wasm_budget_tests.rs::release_growth_cap_enforced": {
+      "filePath": "repo-rules/src/wasm_budget_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/lib.rs::repo_root",
+        "repo-rules/src/wasm_budget_tests.rs::ScriptFixture",
+        "repo-rules/src/wasm_budget_tests.rs::ScriptFixture::new",
+        "repo-rules/src/wasm_budget_tests.rs::ScriptFixture::run",
+        "repo-rules/src/wasm_budget_tests.rs::combined_output"
+      ],
+      "name": "release_growth_cap_enforced",
+      "namedMethods": [
+        "contains",
+        "expect",
+        "is_empty",
+        "join",
+        "new",
+        "read_to_string",
+        "run",
+        "success"
+      ]
     }
   },
   "files": {
@@ -4146,6 +4650,7 @@
         "repo-rules/src/static_checks.rs",
         "repo-rules/src/test_descriptions.rs",
         "repo-rules/src/timing_budget.rs",
+        "repo-rules/src/wasm_budget.rs",
         "repo-rules/src/architecture_tests.rs",
         "repo-rules/src/bridge_api_tests.rs",
         "repo-rules/src/check_budgets_tests.rs",
@@ -4175,7 +4680,8 @@
         "repo-rules/src/test_descriptions_tests.rs",
         "repo-rules/src/test_descriptions_tests.rs",
         "repo-rules/src/test_ownership.rs",
-        "repo-rules/src/timing_budget_tests.rs"
+        "repo-rules/src/timing_budget_tests.rs",
+        "repo-rules/src/wasm_budget_tests.rs"
       ],
       "imports": [
         "repo-rules/src/capabilities.rs",
@@ -4184,6 +4690,7 @@
         "repo-rules/src/static_checks.rs",
         "repo-rules/src/test_descriptions.rs",
         "repo-rules/src/timing_budget.rs",
+        "repo-rules/src/wasm_budget.rs",
         "repo-rules/src/architecture_tests.rs",
         "repo-rules/src/bridge_api_tests.rs",
         "repo-rules/src/check_budgets_tests.rs",
@@ -4303,16 +4810,12 @@
     },
     "repo-rules/src/static_checks.rs": {
       "declaredBy": [
-        "repo-rules/src/lib.rs",
-        "repo-rules/src/lib.rs",
         "repo-rules/src/lib.rs"
       ],
       "declaresModules": [
         "repo-rules/src/static_checks_tests.rs"
       ],
       "importedBy": [
-        "repo-rules/src/lib.rs",
-        "repo-rules/src/lib.rs",
         "repo-rules/src/lib.rs",
         "repo-rules/src/static_checks_tests.rs"
       ],
@@ -4486,11 +4989,9 @@
     },
     "repo-rules/src/timing_budget.rs": {
       "declaredBy": [
-        "repo-rules/src/lib.rs",
         "repo-rules/src/lib.rs"
       ],
       "importedBy": [
-        "repo-rules/src/lib.rs",
         "repo-rules/src/lib.rs",
         "repo-rules/src/timing_budget_tests.rs",
         "repo-rules/src/timing_budget_tests.rs",
@@ -4505,11 +5006,9 @@
     },
     "repo-rules/src/timing_budget_tests.rs": {
       "declaredBy": [
-        "repo-rules/src/lib.rs",
         "repo-rules/src/lib.rs"
       ],
       "importedBy": [
-        "repo-rules/src/lib.rs",
         "repo-rules/src/lib.rs"
       ],
       "imports": [
@@ -4522,6 +5021,59 @@
         "repo-rules/src/timing_budget.rs",
         "repo-rules/src/timing_budget.rs",
         "repo-rules/src/timing_budget.rs"
+      ]
+    },
+    "repo-rules/src/wasm_budget.rs": {
+      "declaredBy": [
+        "repo-rules/src/lib.rs"
+      ],
+      "declaresModules": [
+        "repo-rules/src/wasm_budget_tests.rs"
+      ],
+      "importedBy": [
+        "repo-rules/src/lib.rs",
+        "repo-rules/src/wasm_budget_tests.rs"
+      ],
+      "imports": [
+        "repo-rules/src/wasm_budget_tests.rs"
+      ],
+      "namedMethods": [
+        "collect",
+        "is_empty",
+        "len",
+        "lines",
+        "map_err",
+        "new",
+        "parse",
+        "push",
+        "split_whitespace",
+        "starts_with",
+        "to_string",
+        "trim"
+      ],
+      "testGatedModules": [
+        "repo-rules/src/wasm_budget_tests.rs"
+      ]
+    },
+    "repo-rules/src/wasm_budget_tests.rs": {
+      "declaredBy": [
+        "repo-rules/src/wasm_budget.rs"
+      ],
+      "importedBy": [
+        "repo-rules/src/wasm_budget.rs"
+      ],
+      "imports": [
+        "repo-rules/src/wasm_budget.rs",
+        "repo-rules/src/lib.rs"
+      ],
+      "namedMethods": [
+        "contains",
+        "empty",
+        "is_err",
+        "is_ok",
+        "iter",
+        "to_string",
+        "unwrap_err"
       ]
     }
   }

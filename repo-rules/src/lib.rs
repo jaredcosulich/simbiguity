@@ -27,6 +27,7 @@ pub mod public_api;
 pub mod static_checks;
 pub mod test_descriptions;
 pub mod timing_budget;
+pub mod wasm_budget;
 
 #[cfg(test)]
 mod architecture_tests;

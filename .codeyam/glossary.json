@@ -7366,6 +7366,16 @@
     "testFile": "crates/simbiguity-snow/src/tests.rs"
   },
   {
+    "description": "Checks a measured WASM artifact against its budget, rejecting over-budget regressions and excess headroom with the exact tightened limit.",
+    "filePath": "repo-rules/src/wasm_budget.rs",
+    "name": "check_ratchet",
+    "tags": [
+      "repo-rules",
+      "wasm-budget"
+    ],
+    "testFile": "repo-rules/src/wasm_budget_tests.rs"
+  },
+  {
     "description": "Validates a RatioMeasurement and enforces median_ratio <= max_ratio when enforcement is enabled.",
     "filePath": "crates/simbiguity-core/src/timing.rs",
     "name": "check_ratio_budget",
@@ -7373,6 +7383,26 @@
       "timing-tests"
     ],
     "testFile": "crates/simbiguity-core/src/timing.rs"
+  },
+  {
+    "description": "Compares an actual budget or scalar total against an explicit approved ceiling or the default 10% cumulative per-release growth cap.",
+    "filePath": "repo-rules/src/wasm_budget.rs",
+    "name": "check_release_cap",
+    "tags": [
+      "repo-rules",
+      "wasm-budget"
+    ],
+    "testFile": "repo-rules/src/wasm_budget_tests.rs"
+  },
+  {
+    "description": "Evaluates every budgeted WASM bridge and the total scalar WASM budget sum against a ReleaseBaseline, returning all growth-cap violations.",
+    "filePath": "repo-rules/src/wasm_budget.rs",
+    "name": "check_release_growth_caps",
+    "tags": [
+      "repo-rules",
+      "wasm-budget"
+    ],
+    "testFile": "repo-rules/src/wasm_budget_tests.rs"
   },
   {
     "description": "Shared right-hand-side length check returning DimensionMismatch.",
@@ -19405,6 +19435,16 @@
     "testFile": "crates/simbiguity-waves/src/audio.rs"
   },
   {
+    "description": "Returns true when a WASM budget exceeds the measured artifact size by more than the downward-ratchet threshold max(4000, measured * 4%).",
+    "filePath": "repo-rules/src/wasm_budget.rs",
+    "name": "has_excess_headroom",
+    "tags": [
+      "repo-rules",
+      "wasm-budget"
+    ],
+    "testFile": "repo-rules/src/wasm_budget_tests.rs"
+  },
+  {
     "description": "Fixed integer hash in 0..1 that scatters the garden's flowers and leaves, identical on every machine.",
     "filePath": "crates/simbiguity-render-wasm/src/obscura_garden.rs",
     "name": "hash",
@@ -21793,6 +21833,26 @@
       "justification": "Cargo build.rs compile-time script emitting cfg flags; not instrumented by cargo llvm-cov",
       "kind": "platform-glue"
     }
+  },
+  {
+    "description": "Returns true when a trimmed baseline comment line is a non-empty '# reason:' justification comment.",
+    "filePath": "repo-rules/src/wasm_budget.rs",
+    "name": "is_reason_comment",
+    "tags": [
+      "repo-rules",
+      "wasm-budget"
+    ],
+    "testFile": "repo-rules/src/wasm_budget_tests.rs"
+  },
+  {
+    "description": "Classifies whether an artifact filename names a scalar non-SIMD WASM bridge ending in .wasm without .simd.wasm.",
+    "filePath": "repo-rules/src/wasm_budget.rs",
+    "name": "is_scalar_wasm",
+    "tags": [
+      "repo-rules",
+      "wasm-budget"
+    ],
+    "testFile": "repo-rules/src/wasm_budget_tests.rs"
   },
   {
     "description": "Returns true when air temperature is below the +1 C rain-snow threshold so precipitation falls as snow.",
@@ -28190,6 +28250,16 @@
     "testFile": "crates/simbiguity-life/src/tests.rs"
   },
   {
+    "description": "Parses and validates an 'approve <target> <cap>' release-baseline exception entry, requiring a numeric cap and an attached reason.",
+    "filePath": "repo-rules/src/wasm_budget.rs",
+    "name": "parse_approval_entry",
+    "tags": [
+      "repo-rules",
+      "wasm-budget"
+    ],
+    "testFile": "repo-rules/src/wasm_budget_tests.rs"
+  },
+  {
     "description": "The version to release and whether --dry-run was given, from the command's arguments.",
     "filePath": "xtask/src/release.rs",
     "name": "parse_args",
@@ -28197,6 +28267,16 @@
       "public-api"
     ],
     "testFile": "xtask/src/release_tests.rs"
+  },
+  {
+    "description": "Parses and validates a '<artifact> <bytes>' line from a release baseline file.",
+    "filePath": "repo-rules/src/wasm_budget.rs",
+    "name": "parse_baseline_entry",
+    "tags": [
+      "repo-rules",
+      "wasm-budget"
+    ],
+    "testFile": "repo-rules/src/wasm_budget_tests.rs"
   },
   {
     "description": "Parses the benchmark results from JSON.",
@@ -28209,6 +28289,16 @@
     "filePath": "xtask/src/bench.rs",
     "name": "parse_budget",
     "testFile": "xtask/src/bench.rs"
+  },
+  {
+    "description": "Parses '<artifact> <bytes>' entries from site/pkg-budget.txt, skipping comments and blank lines while rejecting malformed or empty files.",
+    "filePath": "repo-rules/src/wasm_budget.rs",
+    "name": "parse_budget_entries",
+    "tags": [
+      "repo-rules",
+      "wasm-budget"
+    ],
+    "testFile": "repo-rules/src/wasm_budget_tests.rs"
   },
   {
     "description": "Parses all six restored performance, realism, and WASM size budgets into a BudgetSnapshot.",
@@ -28415,6 +28505,16 @@
       "realism"
     ],
     "testFile": "xtask/src/budget_restore.rs"
+  },
+  {
+    "description": "Parses site/pkg-baseline.txt into release baseline byte sizes and reasoned growth-cap approvals.",
+    "filePath": "repo-rules/src/wasm_budget.rs",
+    "name": "parse_release_baseline",
+    "tags": [
+      "repo-rules",
+      "wasm-budget"
+    ],
+    "testFile": "repo-rules/src/wasm_budget_tests.rs"
   },
   {
     "description": "Parses a numeric 3D smoke room kind from the WASM boundary or records an error message and returns None.",
@@ -42677,6 +42777,16 @@
     "testFile": "crates/simbiguity-turbid/src/spectroscopy.rs"
   },
   {
+    "description": "Sums byte sizes across all scalar non-SIMD WASM bridge entries using saturating addition.",
+    "filePath": "repo-rules/src/wasm_budget.rs",
+    "name": "sum_scalar_bytes",
+    "tags": [
+      "repo-rules",
+      "wasm-budget"
+    ],
+    "testFile": "repo-rules/src/wasm_budget_tests.rs"
+  },
+  {
     "description": "Headline numbers for the status page: test totals, crates, and proven/failing/untested capabilities.",
     "filePath": "site/status/report-view.js",
     "name": "summarize",
@@ -44237,6 +44347,16 @@
       "public-api"
     ],
     "testFile": "repo-rules/src/public_api_tests.rs"
+  },
+  {
+    "description": "Computes the tightened WASM budget limit from a measured byte size using exact integer arithmetic: ceil_500 of measured plus max(2000, measured * 2%).",
+    "filePath": "repo-rules/src/wasm_budget.rs",
+    "name": "tightened_budget",
+    "tags": [
+      "repo-rules",
+      "wasm-budget"
+    ],
+    "testFile": "repo-rules/src/wasm_budget_tests.rs"
   },
   {
     "description": "Builds a synthetic tilted-edge Float32Array shadow distance map matching shadow_filter::tests::tilted_edge_map.",

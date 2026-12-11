@@ -1,0 +1,620 @@
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output};
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+use super::*;
+use crate::repo_root;
+
+static NEXT_DIR_ID: AtomicUsize = AtomicUsize::new(0);
+
+/// Isolated temporary workspace for invoking `scripts/check-budgets.sh` without
+/// touching tracked files; automatically cleaned up on drop.
+struct ScriptFixture {
+    dir: PathBuf,
+    budget_path: PathBuf,
+    build_script: PathBuf,
+}
+
+impl ScriptFixture {
+    fn new(
+        tag: &str,
+        bridges: &[&str],
+        budget_content: &str,
+        artifacts: &[(&str, usize)],
+        baseline_content: Option<&str>,
+    ) -> Self {
+        let id = NEXT_DIR_ID.fetch_add(1, Ordering::Relaxed);
+        let dir =
+            std::env::temp_dir().join(format!("wasm-budget-{}-{}-{id}", std::process::id(), tag));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+
+        let budget_path = dir.join("pkg-budget.txt");
+        fs::write(&budget_path, budget_content).unwrap();
+
+        let has_simd = artifacts
+            .iter()
+            .any(|(name, _)| name.ends_with(".simd.wasm"));
+        let simd_line = if has_simd {
+            "simd_file=\"${stem}.simd.wasm\"\n"
+        } else {
+            ""
+        };
+        let build_script = dir.join("build-site.sh");
+        fs::write(
+            &build_script,
+            format!(
+                "#!/usr/bin/env sh\nbridges=\"{}\"\n{simd_line}",
+                bridges.join(" ")
+            ),
+        )
+        .unwrap();
+
+        for (name, size) in artifacts {
+            fs::write(dir.join(name), vec![b'x'; *size]).unwrap();
+        }
+
+        if let Some(content) = baseline_content {
+            fs::write(dir.join("pkg-baseline.txt"), content).unwrap();
+        }
+
+        Self {
+            dir,
+            budget_path,
+            build_script,
+        }
+    }
+
+    fn run(&self, explicit_baseline: Option<&Path>) -> Output {
+        let script = repo_root().join("scripts/check-budgets.sh");
+        let mut cmd = Command::new("sh");
+        cmd.current_dir(&self.dir)
+            .arg(script)
+            .arg(&self.budget_path)
+            .arg(&self.dir)
+            .arg(&self.build_script);
+        if let Some(baseline) = explicit_baseline {
+            cmd.arg(baseline);
+        }
+        cmd.output().expect("scripts/check-budgets.sh must execute")
+    }
+}
+
+impl Drop for ScriptFixture {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.dir);
+    }
+}
+
+fn combined_output(output: &Output) -> String {
+    format!(
+        "{}{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    )
+}
+
+/// Required acceptance test (`ratchet_rejects_excess_headroom == 0`): verifies
+/// `scripts/check-budgets.sh` rejects budgets whose headroom exceeds
+/// `max(4000, measured * 0.04)` for both small (<= 100 KB) and large (> 100 KB)
+/// bridges, prints the exact tightened limit `ceil_500(measured + max(2000, measured * 0.02))`,
+/// allows budgets right on the threshold, and accepts every built artifact in
+/// `site/pkg/` against `site/pkg-budget.txt`.
+#[test]
+fn ratchet_rejects_excess_headroom() {
+    let mut failures = 0usize;
+
+    // 1. Small bridge (<= 100 KB): measured = 25_000, threshold = 4_000.
+    //    headroom = 4_001 (budget 29_001) must fail and suggest tightened_budget(25_000) = 27_000.
+    let small_excess = ScriptFixture::new(
+        "ratchet-small-excess",
+        &["simbiguity-alpha-wasm"],
+        "# reason: stale headroom\nsimbiguity_alpha_wasm.wasm 29001\n",
+        &[("simbiguity_alpha_wasm.wasm", 25_000)],
+        None,
+    );
+    let out = small_excess.run(None);
+    let msg = combined_output(&out);
+    if out.status.success() || !msg.contains("excess headroom") || !msg.contains("tighten to 27000")
+    {
+        failures += 1;
+    }
+
+    // 2. Small bridge right at the 4_000 B boundary must pass.
+    let small_boundary = ScriptFixture::new(
+        "ratchet-small-ok",
+        &["simbiguity-alpha-wasm"],
+        "# reason: exact 4000 B headroom\nsimbiguity_alpha_wasm.wasm 29000\n",
+        &[("simbiguity_alpha_wasm.wasm", 25_000)],
+        None,
+    );
+    if !small_boundary.run(None).status.success() {
+        failures += 1;
+    }
+
+    // 3. Large bridge (> 100 KB): measured = 300_000, threshold = 12_000 (4%).
+    //    headroom = 12_001 (budget 312_001) must fail and suggest tightened_budget(300_000) = 306_000.
+    let large_excess = ScriptFixture::new(
+        "ratchet-large-excess",
+        &["simbiguity-big-wasm"],
+        "# reason: stale headroom\nsimbiguity_big_wasm.wasm 312001\n",
+        &[("simbiguity_big_wasm.wasm", 300_000)],
+        None,
+    );
+    let out = large_excess.run(None);
+    let msg = combined_output(&out);
+    if out.status.success()
+        || !msg.contains("excess headroom")
+        || !msg.contains("tighten to 306000")
+    {
+        failures += 1;
+    }
+
+    // 4. Large bridge right at 4% headroom (12_000 B) must pass.
+    let large_boundary = ScriptFixture::new(
+        "ratchet-large-ok",
+        &["simbiguity-big-wasm"],
+        "# reason: exact 4% headroom\nsimbiguity_big_wasm.wasm 312000\n",
+        &[("simbiguity_big_wasm.wasm", 300_000)],
+        None,
+    );
+    if !large_boundary.run(None).status.success() {
+        failures += 1;
+    }
+
+    // 5. All built artifacts in site/pkg/ must satisfy the ratchet against site/pkg-budget.txt.
+    let root = repo_root();
+    let budget_src =
+        fs::read_to_string(root.join("site/pkg-budget.txt")).expect("read site/pkg-budget.txt");
+    let entries = parse_budget_entries(&budget_src).expect("parse site/pkg-budget.txt");
+    for (artifact, budget) in entries {
+        let wasm_path = root.join("site/pkg").join(&artifact);
+        if wasm_path.exists() {
+            let measured = fs::metadata(&wasm_path).unwrap().len();
+            if check_ratchet(&artifact, measured, budget).is_err() {
+                failures += 1;
+            }
+        }
+    }
+
+    assert_eq!(
+        failures, 0,
+        "ratchet_rejects_excess_headroom must record 0 failures"
+    );
+}
+
+/// Required acceptance test (`release_growth_cap_enforced == 0`): verifies
+/// `scripts/check-budgets.sh` enforces the 10% cumulative per-release growth
+/// cap per file and on the total scalar WASM sum against `pkg-baseline.txt`,
+/// honors explicit reasoned `approve` entries while rejecting unreasoned or
+/// exceeded approvals, and confirms live `site/pkg-budget.txt` passes against
+/// `site/pkg-baseline.txt`.
+#[test]
+fn release_growth_cap_enforced() {
+    let mut failures = 0usize;
+
+    // 1. Per-file budget 1 byte over +10% baseline cap must fail.
+    let over_file_cap = ScriptFixture::new(
+        "growth-file-over",
+        &["simbiguity-alpha-wasm"],
+        "# reason: grew too much\nsimbiguity_alpha_wasm.wasm 110001\n",
+        &[("simbiguity_alpha_wasm.wasm", 109_000)],
+        Some("simbiguity_alpha_wasm.wasm 100000\n"),
+    );
+    let out = over_file_cap.run(None);
+    let msg = combined_output(&out);
+    if out.status.success() || !msg.contains("10% release growth cap") {
+        failures += 1;
+    }
+
+    // 2. Per-file budget at exact +10% cap must pass.
+    let exact_file_cap = ScriptFixture::new(
+        "growth-file-ok",
+        &["simbiguity-alpha-wasm"],
+        "# reason: exact 10%\nsimbiguity_alpha_wasm.wasm 110000\n",
+        &[("simbiguity_alpha_wasm.wasm", 109_000)],
+        Some("simbiguity_alpha_wasm.wasm 100000\n"),
+    );
+    if !exact_file_cap.run(None).status.success() {
+        failures += 1;
+    }
+
+    // 3. Explicit reasoned approval lifts per-file cap up to approved ceiling
+    //    while total scalar sum is still enforced (here alpha approved + beta shrunk).
+    let approved_ok = ScriptFixture::new(
+        "growth-approved-ok",
+        &["simbiguity-alpha-wasm", "simbiguity-beta-wasm"],
+        "# reason: alpha\nsimbiguity_alpha_wasm.wasm 120000\n# reason: beta\nsimbiguity_beta_wasm.wasm 90000\n",
+        &[
+            ("simbiguity_alpha_wasm.wasm", 119_000),
+            ("simbiguity_beta_wasm.wasm", 89_000),
+        ],
+        Some(
+            "simbiguity_alpha_wasm.wasm 100000\n\
+             simbiguity_beta_wasm.wasm 100000\n\
+             approve simbiguity_alpha_wasm.wasm 120000 # new solver architecture\n",
+        ),
+    );
+    if !approved_ok.run(None).status.success() {
+        failures += 1;
+    }
+
+    // 4. Total scalar sum exceeding +10% fails even when per-file growth is approved.
+    let total_sum_over = ScriptFixture::new(
+        "growth-total-over",
+        &["simbiguity-alpha-wasm", "simbiguity-beta-wasm"],
+        "# reason: alpha\nsimbiguity_alpha_wasm.wasm 125000\n# reason: beta\nsimbiguity_beta_wasm.wasm 100000\n",
+        &[
+            ("simbiguity_alpha_wasm.wasm", 124_000),
+            ("simbiguity_beta_wasm.wasm", 99_000),
+        ],
+        Some(
+            "simbiguity_alpha_wasm.wasm 100000\n\
+             simbiguity_beta_wasm.wasm 100000\n\
+             # reason: approved per-file jump only\n\
+             approve simbiguity_alpha_wasm.wasm 130000\n",
+        ),
+    );
+    let out = total_sum_over.run(None);
+    let msg = combined_output(&out);
+    if out.status.success() || !msg.contains("total scalar WASM budget sum") {
+        failures += 1;
+    }
+
+    // 5. Unreasoned approval must be rejected.
+    let no_reason = ScriptFixture::new(
+        "growth-no-reason",
+        &["simbiguity-alpha-wasm"],
+        "# reason: alpha\nsimbiguity_alpha_wasm.wasm 120000\n",
+        &[("simbiguity_alpha_wasm.wasm", 119_000)],
+        Some(
+            "simbiguity_alpha_wasm.wasm 100000\n\
+             approve simbiguity_alpha_wasm.wasm 125000\n",
+        ),
+    );
+    let out = no_reason.run(None);
+    if out.status.success() || !combined_output(&out).contains("must include a reason") {
+        failures += 1;
+    }
+
+    // 6. Live site/pkg-budget.txt must pass all growth caps against site/pkg-baseline.txt.
+    let root = repo_root();
+    let budget_src =
+        fs::read_to_string(root.join("site/pkg-budget.txt")).expect("read site/pkg-budget.txt");
+    let baseline_src =
+        fs::read_to_string(root.join("site/pkg-baseline.txt")).expect("read site/pkg-baseline.txt");
+    let budgets = parse_budget_entries(&budget_src).expect("parse site/pkg-budget.txt");
+    let baseline = parse_release_baseline(&baseline_src).expect("parse site/pkg-baseline.txt");
+    if !check_release_growth_caps(&budgets, &baseline).is_empty() {
+        failures += 1;
+    }
+
+    assert_eq!(
+        failures, 0,
+        "release_growth_cap_enforced must record 0 failures"
+    );
+}
+
+/// Verifies `tightened_budget` applies `ceil_500(measured + max(2000, measured * 0.02))`
+/// across small, boundary (`100_000` / `100_001`), exact-multiple, and large
+/// bridge sizes without floating-point rounding drift.
+#[test]
+fn tightened_budget_matches_exact_ceiling_formula() {
+    assert_eq!(tightened_budget(0), 2_000);
+    assert_eq!(tightened_budget(1), 2_500);
+    assert_eq!(tightened_budget(24_830), 27_000);
+    assert_eq!(tightened_budget(99_500), 101_500);
+    assert_eq!(tightened_budget(100_000), 102_000);
+    assert_eq!(tightened_budget(100_001), 102_500);
+    assert_eq!(tightened_budget(300_000), 306_000);
+    assert_eq!(tightened_budget(682_061), 696_000);
+    assert_eq!(tightened_budget(923_757), 942_500);
+}
+
+/// Verifies `has_excess_headroom` and `check_ratchet` distinguish under-budget,
+/// exact-threshold, excess-headroom, and over-budget artifacts accurately.
+#[test]
+fn ratchet_checks_boundaries_and_regressions() {
+    // At or over budget: never excess headroom, regression fails check_ratchet.
+    assert!(!has_excess_headroom(50_000, 50_000));
+    assert!(!has_excess_headroom(50_001, 50_000));
+    let over_err = check_ratchet("a.wasm", 50_001, 50_000).unwrap_err();
+    assert!(over_err.contains("exceeds budget"));
+
+    // Small bridge: max(4000, 0.04 * measured) = 4000.
+    assert!(!has_excess_headroom(50_000, 54_000));
+    assert!(check_ratchet("a.wasm", 50_000, 54_000).is_ok());
+    assert!(has_excess_headroom(50_000, 54_001));
+    let small_err = check_ratchet("a.wasm", 50_000, 54_001).unwrap_err();
+    assert!(small_err.contains("excess headroom") && small_err.contains("tighten to 52000"));
+
+    // Crossover at 100_000 / 100_001: exact integer threshold without FP error.
+    assert!(!has_excess_headroom(100_000, 104_000));
+    assert!(has_excess_headroom(100_000, 104_001));
+    assert!(!has_excess_headroom(100_001, 104_001));
+    assert!(has_excess_headroom(100_001, 104_002));
+
+    // Large bridge: measured = 200_000 -> 4% = 8_000.
+    assert!(!has_excess_headroom(200_000, 208_000));
+    assert!(has_excess_headroom(200_000, 208_001));
+    let large_err = check_ratchet("big.wasm", 200_000, 208_001).unwrap_err();
+    assert!(large_err.contains("tighten to 204000"));
+}
+
+/// Verifies `is_scalar_wasm` and `sum_scalar_bytes` include `.wasm` bridges
+/// and exclude `.simd.wasm` and non-WASM entries.
+#[test]
+fn scalar_classification_and_summing_exclude_simd() {
+    assert!(is_scalar_wasm("simbiguity_render_wasm.wasm"));
+    assert!(!is_scalar_wasm("simbiguity_render_wasm.simd.wasm"));
+    assert!(!is_scalar_wasm("simbiguity_render_wasm.js"));
+    assert!(!is_scalar_wasm(""));
+
+    let entries = [
+        ("a.wasm", 10_000u64),
+        ("a.simd.wasm", 9_900),
+        ("b.wasm", 25_000),
+        ("b.simd.wasm", 24_500),
+        ("notes.txt", 999),
+    ];
+    assert_eq!(sum_scalar_bytes(entries), 35_000);
+    assert_eq!(sum_scalar_bytes(std::iter::empty()), 0);
+}
+
+/// Verifies `is_reason_comment`, `parse_approval_entry`, and
+/// `parse_baseline_entry` accept valid formats and reject malformed or
+/// unreasoned entries.
+#[test]
+fn baseline_line_helpers_validate_syntax_and_reasons() {
+    assert!(is_reason_comment("# reason: architectural expansion"));
+    assert!(is_reason_comment("#   reason:   ok"));
+    assert!(!is_reason_comment("# reason:   "));
+    assert!(!is_reason_comment("# regular comment"));
+    assert!(!is_reason_comment("reason: missing hash"));
+
+    assert_eq!(
+        parse_approval_entry(
+            &["approve", "a.wasm", "120000"],
+            "approve a.wasm 120000",
+            true
+        ),
+        Ok(("a.wasm".to_string(), 120_000))
+    );
+    assert!(
+        parse_approval_entry(&["approve", "a.wasm"], "approve a.wasm", true)
+            .unwrap_err()
+            .contains("Malformed approval")
+    );
+    assert!(
+        parse_approval_entry(&["approve", "a.wasm", "12KB"], "approve a.wasm 12KB", true)
+            .unwrap_err()
+            .contains("Non-numeric approval cap")
+    );
+    assert!(parse_approval_entry(
+        &["approve", "a.wasm", "120000"],
+        "approve a.wasm 120000",
+        false
+    )
+    .unwrap_err()
+    .contains("must include a reason"));
+
+    assert_eq!(
+        parse_baseline_entry(&["a.wasm", "100000"], "a.wasm 100000"),
+        Ok(("a.wasm".to_string(), 100_000))
+    );
+    assert!(parse_baseline_entry(&["a.wasm"], "a.wasm")
+        .unwrap_err()
+        .contains("Malformed baseline"));
+    assert!(parse_baseline_entry(&["a.wasm", "abc"], "a.wasm abc")
+        .unwrap_err()
+        .contains("Non-numeric baseline"));
+}
+
+/// Verifies `parse_release_baseline` handles comments, blank lines, preceding
+/// `# reason:` comments, inline `# ...` reasons, and rejects blank-line gaps
+/// or empty baseline files.
+#[test]
+fn parse_release_baseline_handles_approvals_and_rejects_errors() {
+    let valid = "\
+# v0.2.0 baseline
+a.wasm 100000
+a.simd.wasm 99000
+
+# reason: new solver pass
+approve a.wasm 125000
+approve total_scalar 250000 # planned expansion
+";
+    let parsed = parse_release_baseline(valid).expect("valid baseline should parse");
+    assert_eq!(parsed.baselines.get("a.wasm"), Some(&100_000));
+    assert_eq!(parsed.baselines.get("a.simd.wasm"), Some(&99_000));
+    assert_eq!(parsed.approvals.get("a.wasm"), Some(&125_000));
+    assert_eq!(parsed.approvals.get(TOTAL_SCALAR_TARGET), Some(&250_000));
+
+    // Blank line clears pending # reason:.
+    let blank_gap = "a.wasm 100000\n# reason: separated\n\napprove a.wasm 125000\n";
+    assert!(parse_release_baseline(blank_gap)
+        .unwrap_err()
+        .contains("must include a reason"));
+
+    // Non-reason comment clears pending # reason:.
+    let other_comment = "a.wasm 100000\n# reason: old\n# note\napprove a.wasm 125000\n";
+    assert!(parse_release_baseline(other_comment)
+        .unwrap_err()
+        .contains("must include a reason"));
+
+    // Empty or comment-only file fails.
+    assert!(parse_release_baseline("# comments only\n\n")
+        .unwrap_err()
+        .contains("No baseline entries"));
+}
+
+/// Verifies `parse_budget_entries` parses standard budget lines and rejects
+/// malformed, non-numeric, or empty budget files.
+#[test]
+fn parse_budget_entries_parses_and_rejects_invalid_lines() {
+    let valid = "# reason: test\na.wasm 100000\n\nb.simd.wasm 95000\n";
+    assert_eq!(
+        parse_budget_entries(valid),
+        Ok(vec![
+            ("a.wasm".to_string(), 100_000),
+            ("b.simd.wasm".to_string(), 95_000),
+        ])
+    );
+    assert!(parse_budget_entries("# empty\n").is_err());
+    assert!(parse_budget_entries("a.wasm 100 extra\n")
+        .unwrap_err()
+        .contains("Malformed"));
+    assert!(parse_budget_entries("a.wasm 100KB\n")
+        .unwrap_err()
+        .contains("Non-numeric"));
+}
+
+/// Verifies `check_release_cap` and `check_release_growth_caps` enforce exact
+/// integer 10% caps, honor per-artifact and `total_scalar` approvals, exclude
+/// SIMD from the scalar sum, and include newly-added scalar bridges in the sum.
+#[test]
+fn check_release_growth_caps_covers_exact_math_approvals_and_scalar_sum() {
+    // Non-multiple-of-10 baseline: 24_830 * 1.1 = 27_313.0 exact.
+    assert!(check_release_cap("c.wasm budget", 27_313, 24_830, None, "approved").is_none());
+    assert!(check_release_cap("c.wasm budget", 27_314, 24_830, None, "approved").is_some());
+
+    // Approval overrides default 10% cap, and exceeding approval fails.
+    assert!(check_release_cap("c.wasm budget", 30_000, 24_830, Some(30_000), "approved").is_none());
+    let over_approved = check_release_cap(
+        "c.wasm budget",
+        30_001,
+        24_830,
+        Some(30_000),
+        "approved release cap",
+    )
+    .unwrap();
+    assert!(over_approved.contains("exceeds approved release cap"));
+
+    // SIMD growth does not trigger total_scalar cap when SIMD itself is approved.
+    let baseline = parse_release_baseline(
+        "a.wasm 100000\n\
+         a.simd.wasm 100000\n\
+         approve a.simd.wasm 150000 # simd unrolling\n",
+    )
+    .unwrap();
+    let budgets = vec![
+        ("a.wasm".to_string(), 105_000),
+        ("a.simd.wasm".to_string(), 140_000),
+    ];
+    assert!(check_release_growth_caps(&budgets, &baseline).is_empty());
+
+    // A brand-new scalar bridge absent from baseline still counts toward total_scalar sum.
+    let with_new_bridge = vec![
+        ("a.wasm".to_string(), 100_000),
+        ("a.simd.wasm".to_string(), 100_000),
+        ("new.wasm".to_string(), 10_001),
+    ];
+    let violations = check_release_growth_caps(&with_new_bridge, &baseline);
+    assert_eq!(violations.len(), 1);
+    assert!(violations[0].contains("total scalar WASM budget sum"));
+
+    // Explicit total_scalar approval lifts the sum cap up to the approved ceiling.
+    let approved_sum_baseline = parse_release_baseline(
+        "a.wasm 100000\n\
+         a.simd.wasm 100000\n\
+         approve total_scalar 115000 # added new bridge\n",
+    )
+    .unwrap();
+    assert!(check_release_growth_caps(&with_new_bridge, &approved_sum_baseline).is_empty());
+}
+
+/// Verifies `scripts/check-budgets.sh` baseline path resolution, explicit 4th
+/// argument errors, multi-pass reporting (ratchet + growth cap together), and
+/// Pass-1 fast-fail behavior on over-budget regressions.
+#[test]
+fn check_budgets_script_handles_baseline_cli_and_pass_ordering() {
+    // Explicit missing 4th arg fails cleanly.
+    let fixture = ScriptFixture::new(
+        "explicit-missing-baseline",
+        &["simbiguity-alpha-wasm"],
+        "# reason: ok\nsimbiguity_alpha_wasm.wasm 100000\n",
+        &[("simbiguity_alpha_wasm.wasm", 99_000)],
+        None,
+    );
+    let missing = fixture.dir.join("does-not-exist.txt");
+    let out = fixture.run(Some(&missing));
+    assert!(!out.status.success());
+    assert!(combined_output(&out).contains("is missing"));
+
+    // Explicit 4th arg outside budget dir is honored.
+    let custom_baseline = fixture.dir.join("custom-baseline.txt");
+    fs::write(&custom_baseline, "simbiguity_alpha_wasm.wasm 80000\n").unwrap();
+    let out = fixture.run(Some(&custom_baseline));
+    assert!(!out.status.success());
+    assert!(combined_output(&out).contains("10% release growth cap"));
+
+    // Both ratchet (Pass 2) and growth cap (Pass 3) violations are reported together.
+    let both = ScriptFixture::new(
+        "both-pass2-and-pass3",
+        &["simbiguity-alpha-wasm"],
+        "# reason: bloated and loose\nsimbiguity_alpha_wasm.wasm 120000\n",
+        &[("simbiguity_alpha_wasm.wasm", 100_000)],
+        Some("simbiguity_alpha_wasm.wasm 100000\n"),
+    );
+    let out = both.run(None);
+    let msg = combined_output(&out);
+    assert!(!out.status.success());
+    assert!(
+        msg.contains("excess headroom") && msg.contains("10% release growth cap"),
+        "expected both ratchet and growth-cap errors, got: {msg}"
+    );
+
+    // Pass 1 over-budget exits immediately without reporting ratchet noise for other files.
+    let pass1_first = ScriptFixture::new(
+        "pass1-short-circuit",
+        &["simbiguity-alpha-wasm", "simbiguity-beta-wasm"],
+        "# reason: a\nsimbiguity_alpha_wasm.wasm 50000\n# reason: b\nsimbiguity_beta_wasm.wasm 50000\n",
+        &[
+            ("simbiguity_alpha_wasm.wasm", 50_001),
+            ("simbiguity_beta_wasm.wasm", 1),
+        ],
+        Some("simbiguity_alpha_wasm.wasm 10000\nsimbiguity_beta_wasm.wasm 10000\n"),
+    );
+    let out = pass1_first.run(None);
+    let msg = combined_output(&out);
+    assert!(!out.status.success());
+    assert!(msg.contains("exceeds budget"));
+    assert!(
+        !msg.contains("excess headroom") && !msg.contains("release growth cap"),
+        "Pass 1 failure should exit before Pass 2/3, got: {msg}"
+    );
+}
+
+/// Verifies `site/pkg-baseline.txt` covers all 54 bridges listed in
+/// `site/pkg-budget.txt` (27 scalar + 27 SIMD) with the exact `v0.2.0`
+/// baseline totals (`7,291,736 B` scalar, `14,511,611 B` combined).
+#[test]
+fn live_pkg_baseline_matches_all_budgeted_bridges_and_v0_2_0_totals() {
+    let root = repo_root();
+    let budget_src =
+        fs::read_to_string(root.join("site/pkg-budget.txt")).expect("read site/pkg-budget.txt");
+    let baseline_src =
+        fs::read_to_string(root.join("site/pkg-baseline.txt")).expect("read site/pkg-baseline.txt");
+
+    let budgets = parse_budget_entries(&budget_src).expect("parse site/pkg-budget.txt");
+    let baseline = parse_release_baseline(&baseline_src).expect("parse site/pkg-baseline.txt");
+
+    assert_eq!(baseline.baselines.len(), 54);
+    assert_eq!(budgets.len(), baseline.baselines.len());
+    for (artifact, _) in &budgets {
+        assert!(
+            baseline.baselines.contains_key(artifact),
+            "site/pkg-baseline.txt is missing baseline for {artifact}"
+        );
+    }
+
+    let scalar_sum = sum_scalar_bytes(baseline.baselines.iter().map(|(k, v)| (k.as_str(), *v)));
+    let total_sum: u64 = baseline.baselines.values().sum();
+    assert_eq!(scalar_sum, 7_291_736);
+    assert_eq!(total_sum, 14_511_611);
+    assert!(
+        check_release_growth_caps(&budgets, &baseline).is_empty(),
+        "live site/pkg-budget.txt must pass growth caps against site/pkg-baseline.txt"
+    );
+}

@@ -1,0 +1,87 @@
+{
+  "timestamp": "2026-12-11T22:16:43Z",
+  "title": "Ratchet WASM size budgets and cap per-release growth",
+  "feature": "Ratchet WASM size budgets and cap per-release growth",
+  "type": "feature",
+  "userRequest": "## Summary\n\nFrom `docs/wasm-size-report.md` (commit `8e8cb475`, `rustc 1.99.0`), `site/pkg-budget.txt` limits currently only move upward because `budgets_loosened` checks only the two thermal WASM files and nothing caps cumulative growth across a release cycle (between `v0.1.0` and `v0.2.0`, `render` grew +157%, `physics` +133%, `house` +176%, `walk` +118%, and `waves` +331%). Across the 54 budgeted files (14,511,611 B actual vs 14,646,100 B budgeted), several files carry stale headroom.\n\nApplying the proposed `ceil_500(measured + max(2000, measured * 0.02))` rule and enforcing downward ratcheting locks in every future byte saved by the companion WASM reduction plans (e.g. `-134,428 B` on `walk`, `-25,166 B` to `-26,363 B` on `house`/`circuits_view`, `-12,167 B` on `render`, `-25,758 B` across `opt-level = \"z\"` crates).\n\n## What to do\n\n- Add a release baseline file (`site/pkg-baseline.txt`) recording measured sizes at the latest release tag (`v0.2.0`).\n- Extend `scripts/check-budgets.sh` to enforce:\n  1. downward ratcheting whenever `budget - measured > max(4000, measured * 0.04)` (printing the tightened limit),\n  2. a 10% cumulative per-release growth cap over `site/pkg-baseline.txt` unless an explicit approval entry is recorded, and\n  3. a total scalar sum check across all budgeted bridges.\n- Add unit tests in `repo-rules` covering the ratchet and growth-cap rules.\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level |\n|---|---|---|---|\n| `ratchet_rejects_excess_headroom` | 0 | exact | required |\n| `release_growth_cap_enforced` | 0 | exact | required |",
+  "description": "Added a v0.2.0 WASM release baseline (site/pkg-baseline.txt covering all 54 bridges: 7,291,736 B scalar, 14,511,611 B total), extended scripts/check-budgets.sh with downward budget ratcheting (rejecting headroom > max(4000, measured * 4%) and printing ceil_500(measured + max(2000, measured * 2%))), 10% cumulative per-release growth caps per bridge and on the total scalar budget sum (with reasoned approve exceptions), and mirrored the policy in repo-rules/src/wasm_budget.rs with 10 unit and acceptance tests in repo-rules/src/wasm_budget_tests.rs plus static-check input wiring for site/pkg-baseline.txt. Scope verdict: delivered both this-cycle deliverables (plan-value-98bc-ratchet-rejects-excess-headroom and plan-value-98bc-release-growth-cap-enforced); none deferred. Disclosure: site/pkg-budget.txt was left untouched because all 54 built artifacts in site/pkg/ already pass the ratchet threshold, the 10% per-release growth cap, and the total scalar budget sum against site/pkg-baseline.txt.\n\nAbsolute timing budgets (reported, not blocking — not in the app's start path). Say each in the Present summary; they fail on a slower machine:\n  - site/pkg-baseline.txt — absolute timing budget, checked by scripts/check-budgets.sh\n    → numbers measured on one machine fail on another: compare against a reference timed in the same run (\"≤ 3× the reference loop\"), or scale by a calibration run, instead of committing wall-clock medians\n\nIndependent review: plan review (gemini): 2 delivered, 0 partly, 0 missing — 39s, 40287 tokens\n  - `plan-value-98bc-ratchet-rejects-excess-headroom`: delivered (repo-rules/src/wasm_budget_tests.rs:105)\n  - `plan-value-98bc-release-growth-cap-enforced`: delivered (repo-rules/src/wasm_budget_tests.rs:194)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/ratchet-wasm-size-budgets.md\t.codeyam/plans/completed/ratchet-wasm-size-budgets.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/static_checks.rs",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/check-budgets.sh",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/wasm_budget.rs",
+      "status": "added"
+    },
+    {
+      "path": "repo-rules/src/wasm_budget_tests.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/pkg-baseline.txt",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 6,
+    "dependencyGraph": 3
+  },
+  "testResults": {
+    "total": 1785,
+    "passed": 1770,
+    "failed": 1,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 19,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 3554,
+        "passed": 3540
+      }
+    ]
+  }
+}

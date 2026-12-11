@@ -24,4 +24,4 @@ From `docs/wasm-size-report.md` (commit `8e8cb475`, `rustc 1.99.0`), `Cargo.toml
 
 | Test | Expected | Tolerance | Level |
 |---|---|---|---|
-| `five_bridges_scalar_bytes_saved` | -25000 | max | required |
+| `five_bridges_scalar_bytes_saved` | <= -25000 | — | required |

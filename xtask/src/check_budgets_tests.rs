@@ -55,6 +55,8 @@ mod tests {
         "simbiguity_perception_wasm.simd.wasm",
         "simbiguity_rhythms_wasm.wasm",
         "simbiguity_rhythms_wasm.simd.wasm",
+        "simbiguity_learn_wasm.wasm",
+        "simbiguity_learn_wasm.simd.wasm",
     ];
 
     fn repo_root() -> PathBuf {

@@ -674,6 +674,22 @@
     ]
   },
   {
+    "description": "Interactive demo page for simbiguity-learn showing linear vs attentive probes, overfitting and ridge regularisation, 75% masked reconstruction with RVQ, and power-law scaling.",
+    "filePath": "site/demos/learn/index.html",
+    "name": "LearnPage",
+    "scenarios": [
+      "learn-clean-decoding-both-probes",
+      "learn-local-token-attentive-probe-wins",
+      "learn-overfitting-50-features-20-examples",
+      "learn-masked-restoration-75-percent-and-rvq",
+      "learn-power-law-scaling-five-sizes"
+    ],
+    "tags": [
+      "learn",
+      "demo"
+    ]
+  },
+  {
     "description": "Generic puzzle level",
     "filePath": "crates/simbiguity-puzzle/src/lib.rs",
     "name": "Level",
@@ -1494,6 +1510,16 @@
       "wind"
     ],
     "testFile": "crates/simbiguity-plants/src/lib.rs"
+  },
+  {
+    "description": "Computes classification accuracy as the fraction of predictions matching ground-truth labels.",
+    "filePath": "crates/simbiguity-learn/src/evaluate.rs",
+    "name": "accuracy",
+    "tags": [
+      "learn",
+      "evaluate"
+    ],
+    "testFile": "crates/simbiguity-learn/src/evaluate_tests.rs"
   },
   {
     "description": "Narkowicz's per-channel ACES fit, kept only as the comparison that chose the AgX-style curve because it bends hues about twice as much.",
@@ -2396,6 +2422,16 @@
     "testFile": "crates/simbiguity-render-wasm/src/sun_scene.rs"
   },
   {
+    "description": "Applies a curated Learn demo preset to a state object.",
+    "filePath": "site/demos/learn/state.js",
+    "name": "applyPreset",
+    "tags": [
+      "learn",
+      "demo"
+    ],
+    "testFile": "site/demos/learn/state.test.js"
+  },
+  {
     "description": "Applies a named membrane, axon, or network preset onto Neurons demo state.",
     "filePath": "site/demos/neurons/state.js",
     "name": "applyPreset",
@@ -2414,6 +2450,18 @@
       "demo"
     ],
     "testFile": "site/demos/signals/controls.test.js"
+  },
+  {
+    "description": "Writes a map of readout element IDs to formatted metric strings into the Learn demo DOM.",
+    "filePath": "site/demos/learn/demo.js",
+    "name": "applyReadouts",
+    "scenarios": [
+      "learn-clean-decoding-both-probes"
+    ],
+    "tags": [
+      "learn",
+      "demo"
+    ]
   },
   {
     "description": "Applies non-default competition, season, sun hour, and wind overrides onto a newly constructed GardenScene with deterministic wind warm-up.",
@@ -2590,6 +2638,16 @@
     "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
   },
   {
+    "description": "Zeroes out sample entries wherever the boolean mask is true.",
+    "filePath": "crates/simbiguity-learn/src/masked.rs",
+    "name": "apply_mask",
+    "tags": [
+      "learn",
+      "masked"
+    ],
+    "testFile": "crates/simbiguity-learn/src/masked_tests.rs"
+  },
+  {
     "description": "Configures cool moonlight through the window with lamps off and mesopic/scotopic vision enabled.",
     "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
     "name": "apply_moonlight",
@@ -2735,6 +2793,16 @@
       "3d-rendering"
     ],
     "testFile": "site/js/flocks-bridge.test.js"
+  },
+  {
+    "description": "Returns the earliest index holding the maximum value in a slice.",
+    "filePath": "crates/simbiguity-learn/src/logistic.rs",
+    "name": "argmax",
+    "tags": [
+      "learn",
+      "linear"
+    ],
+    "testFile": "crates/simbiguity-learn/src/linear_tests.rs"
   },
   {
     "description": "Places oriented leaves spirally along a branch segment advancing azimuth by the exact golden divergence angle.",
@@ -5451,6 +5519,16 @@
     "testFile": "crates/simbiguity-terrain/tests/unit.rs"
   },
   {
+    "description": "Synthesises 8-channel 4-painting token sequences for clean or local-token probe modes.",
+    "filePath": "crates/simbiguity-learn-wasm/src/probes_overfit.rs",
+    "name": "build_probe_dataset",
+    "tags": [
+      "learn",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-learn-wasm/src/experiments_tests.rs"
+  },
+  {
     "description": "Builds a circular grid of visual-field probe points within grid_radius_deg at spacing grid_step_deg.",
     "filePath": "crates/simbiguity-perception-wasm/src/retinotopy.rs",
     "name": "build_probe_grid",
@@ -6751,6 +6829,16 @@
       "moon-and-night-sky"
     ],
     "testFile": "crates/simbiguity-sky/src/night.rs"
+  },
+  {
+    "description": "Verifies that training and held-out index slices share no overlapping examples.",
+    "filePath": "crates/simbiguity-learn/src/evaluate.rs",
+    "name": "check_no_leakage",
+    "tags": [
+      "learn",
+      "evaluate"
+    ],
+    "testFile": "crates/simbiguity-learn/src/evaluate_tests.rs"
   },
   {
     "description": "Validates that a non-negative hemodynamics parameter (onset, impedance, regulariser) is finite and >= 0.",
@@ -8539,6 +8627,16 @@
     "testFile": "site/demos/hemodynamics/state.test.js"
   },
   {
+    "description": "Clamps a numeric value to [min, max] with a fallback for non-finite inputs.",
+    "filePath": "site/demos/learn/state.js",
+    "name": "clamp",
+    "tags": [
+      "learn",
+      "demo"
+    ],
+    "testFile": "site/demos/learn/state.test.js"
+  },
+  {
     "description": "Clamps a numeric input to [min, max] with fallback on non-finite values.",
     "filePath": "site/demos/neurons/state.js",
     "name": "clamp",
@@ -9141,6 +9239,16 @@
     "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
   },
   {
+    "description": "Computes clustering purity in [0, 1] by summing the dominant ground-truth label count per cluster.",
+    "filePath": "crates/simbiguity-learn/src/cluster.rs",
+    "name": "cluster_purity",
+    "tags": [
+      "learn",
+      "clustering"
+    ],
+    "testFile": "crates/simbiguity-learn/src/cluster_tests.rs"
+  },
+  {
     "description": "Halves each active axis with ceiling rounding (`(n + 1) / 2`); a flat axis (`n == 1`) stays `1`.",
     "filePath": "crates/simbiguity-fluids/src/multigrid.rs",
     "name": "coarsen_dims",
@@ -9207,6 +9315,16 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "Gathers ground-truth and reconstructed values strictly at masked positions.",
+    "filePath": "crates/simbiguity-learn/src/masked.rs",
+    "name": "collect_masked_entries",
+    "tags": [
+      "learn",
+      "masked"
+    ],
+    "testFile": "crates/simbiguity-learn/src/masked_tests.rs"
   },
   {
     "description": "Counts dynamic glass, porcelain and brass pieces in the Breakage world and assembles BreakageReadouts.",
@@ -9492,6 +9610,16 @@
     "testFile": "site/status/report-view.test.js"
   },
   {
+    "description": "Stores a RunResult into static WASM output/metrics buffers or records its error string.",
+    "filePath": "crates/simbiguity-learn-wasm/src/lib.rs",
+    "name": "commit_result",
+    "tags": [
+      "learn",
+      "wasm"
+    ],
+    "testFile": "site/integration/learn-wasm.test.js"
+  },
+  {
     "description": "Commits a simulation runner output buffer and metrics array to WASM static buffers or records the error message.",
     "filePath": "crates/simbiguity-neurons-wasm/src/lib.rs",
     "name": "commit_result",
@@ -9562,6 +9690,16 @@
     "filePath": "site/demos/signals/charts.js",
     "name": "computeSymmetricRange",
     "testFile": "site/demos/signals/charts.test.js"
+  },
+  {
+    "description": "Evaluates classification accuracy of a LogisticModel on a labelled dataset.",
+    "filePath": "crates/simbiguity-learn/src/logistic.rs",
+    "name": "compute_accuracy",
+    "tags": [
+      "learn",
+      "linear"
+    ],
+    "testFile": "crates/simbiguity-learn/src/linear_tests.rs"
   },
   {
     "description": "Computes attractors potential energy",
@@ -10507,6 +10645,16 @@
     "testFile": "crates/simbiguity-signals/src/tests.rs"
   },
   {
+    "description": "Runs deterministic k-fold cross-validation and returns fold scores, mean, and standard deviation.",
+    "filePath": "crates/simbiguity-learn/src/evaluate.rs",
+    "name": "cross_validate",
+    "tags": [
+      "learn",
+      "evaluate"
+    ],
+    "testFile": "crates/simbiguity-learn/src/evaluate_tests.rs"
+  },
+  {
     "description": "How crowded each cell is relative to a fresh fill, 1 meaning normal: particle tent weights summed at the cell centre over the particles a full cell holds.",
     "filePath": "crates/simbiguity-fluids/src/flip/transfer.rs",
     "name": "crowding",
@@ -10939,6 +11087,16 @@
     "testFile": "site/js/engines/rhythms.test.js"
   },
   {
+    "description": "Decodes learn_masked_restore recording matrices, mask flags, and RVQ MSEs.",
+    "filePath": "site/js/engines/learn-decode.js",
+    "name": "decodeMaskedRestore",
+    "tags": [
+      "learn",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/learn-decode.test.js"
+  },
+  {
     "description": "Decodes interleaved half-centre oscillator voltage and conductance traces plus spike metrics from WASM f64 slices.",
     "filePath": "site/js/engines/neurons-decode.js",
     "name": "decodeOscillator",
@@ -10949,10 +11107,30 @@
     "testFile": "site/js/engines/neurons-decode.test.js"
   },
   {
+    "description": "Decodes learn_overfit_sweep f64 output buffer and weights into JS arrays.",
+    "filePath": "site/js/engines/learn-decode.js",
+    "name": "decodeOverfitSweep",
+    "tags": [
+      "learn",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/learn-decode.test.js"
+  },
+  {
     "description": "Decodes raw output from `rhythms_pair_eval` / `rhythms_pair_live_*`.",
     "filePath": "site/js/engines/rhythms.js",
     "name": "decodePairOutput",
     "testFile": "site/js/engines/rhythms.test.js"
+  },
+  {
+    "description": "Decodes learn_probe_compare f64 output buffer and summary metrics into JS arrays.",
+    "filePath": "site/js/engines/learn-decode.js",
+    "name": "decodeProbeCompare",
+    "tags": [
+      "learn",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/learn-decode.test.js"
   },
   {
     "description": "Decodes the flat f64 buffer from perception_reaction_eval into Donders stats, Hick curve, PDFs and paired samples.",
@@ -10993,6 +11171,16 @@
       "browser-api"
     ],
     "testFile": "site/demos/perception/decoders.test.js"
+  },
+  {
+    "description": "Decodes learn_scaling_law model size points and power-law fit metrics.",
+    "filePath": "site/js/engines/learn-decode.js",
+    "name": "decodeScalingLaw",
+    "tags": [
+      "learn",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/learn-decode.test.js"
   },
   {
     "description": "Decodes the flat f64 buffer from perception_sdt_eval into observer stats, ROC curve and PDF points.",
@@ -11206,6 +11394,16 @@
     "testFile": "site/demos/softbodies/state.test.js"
   },
   {
+    "description": "Returns the curated default preset slug for a Learn demo panel.",
+    "filePath": "site/demos/learn/readouts.js",
+    "name": "defaultPresetForPanel",
+    "tags": [
+      "learn",
+      "demo"
+    ],
+    "testFile": "site/demos/learn/readouts.test.js"
+  },
+  {
     "description": "Maps a rhythms demo panel identifier (fireflies, pair, cortex) to its default preset id.",
     "filePath": "site/demos/rhythms/controls.js",
     "name": "defaultPresetForPanel",
@@ -11250,6 +11448,16 @@
       "demo"
     ],
     "testFile": "site/demos/hemodynamics/state.test.js"
+  },
+  {
+    "description": "Builds the initial URL-hash state for the Learn demo on the clean-probes preset.",
+    "filePath": "site/demos/learn/state.js",
+    "name": "defaultState",
+    "tags": [
+      "learn",
+      "demo"
+    ],
+    "testFile": "site/demos/learn/state.test.js"
   },
   {
     "description": "Returns the default Neurons demo state positioned on the suprathreshold Hodgkin-Huxley preset.",
@@ -11689,6 +11897,16 @@
     "testFile": "site/demos/bioelectric/draw-utils.test.js"
   },
   {
+    "description": "Maps signed recording values onto a cream-teal-crimson diverging RGB colour scale.",
+    "filePath": "site/demos/learn/chart-primitives.js",
+    "name": "divergingColor",
+    "tags": [
+      "learn",
+      "demo"
+    ],
+    "testFile": "site/demos/learn/chart-primitives.test.js"
+  },
+  {
     "description": "Names a doc-test by its item and file:line with a generated description.",
     "filePath": "xtask/src/report.rs",
     "name": "doc_test",
@@ -11899,6 +12117,31 @@
     ],
     "tags": [
       "bioelectric",
+      "demo"
+    ]
+  },
+  {
+    "description": "Plots per-token softmax attention weights against the uniform mean-pool reference line.",
+    "filePath": "site/demos/learn/charts.js",
+    "name": "drawAttentionChart",
+    "scenarios": [
+      "learn-clean-decoding-both-probes",
+      "learn-local-token-attentive-probe-wins"
+    ],
+    "tags": [
+      "learn",
+      "demo"
+    ]
+  },
+  {
+    "description": "Draws Cartesian gridlines, tick labels, axes, and axis titles on a Canvas 2D chart.",
+    "filePath": "site/demos/learn/chart-primitives.js",
+    "name": "drawAxes",
+    "scenarios": [
+      "learn-clean-decoding-both-probes"
+    ],
+    "tags": [
+      "learn",
       "demo"
     ]
   },
@@ -12218,6 +12461,18 @@
     ]
   },
   {
+    "description": "Renders side-by-side Original, Masked, and Restored 8-channel x 12-step recording heatmaps.",
+    "filePath": "site/demos/learn/charts.js",
+    "name": "drawMaskedHeatmaps",
+    "scenarios": [
+      "learn-masked-restoration-75-percent-and-rvq"
+    ],
+    "tags": [
+      "learn",
+      "demo"
+    ]
+  },
+  {
     "description": "Renders the Hodgkin-Huxley membrane voltage trace with shaded current pulse bands and peak annotation.",
     "filePath": "site/demos/neurons/charts.js",
     "name": "drawMembraneChart",
@@ -12296,6 +12551,30 @@
     "testFile": "site/demos/rhythms/views.test.js"
   },
   {
+    "description": "Plots training vs held-out accuracy as feature dimensionality sweeps past N examples.",
+    "filePath": "site/demos/learn/charts.js",
+    "name": "drawOverfitCurveChart",
+    "scenarios": [
+      "learn-overfitting-50-features-20-examples"
+    ],
+    "tags": [
+      "learn",
+      "demo"
+    ]
+  },
+  {
+    "description": "Plots learned feature weights distinguishing signal channels from noise channels.",
+    "filePath": "site/demos/learn/charts.js",
+    "name": "drawOverfitWeightsChart",
+    "scenarios": [
+      "learn-overfitting-50-features-20-examples"
+    ],
+    "tags": [
+      "learn",
+      "demo"
+    ]
+  },
+  {
     "description": "Draws the wrapped phase-difference trajectory phi(t) in degrees and the analytical equilibrium line phi*.",
     "filePath": "site/demos/rhythms/pair-view.js",
     "name": "drawPairChart",
@@ -12361,6 +12640,19 @@
     ]
   },
   {
+    "description": "Plots linear vs attentive probe cross-entropy loss trajectories over 80 gradient steps.",
+    "filePath": "site/demos/learn/charts.js",
+    "name": "drawProbeLossChart",
+    "scenarios": [
+      "learn-clean-decoding-both-probes",
+      "learn-local-token-attentive-probe-wins"
+    ],
+    "tags": [
+      "learn",
+      "demo"
+    ]
+  },
+  {
     "description": "Plots the three-element arterial Windkessel pressure waveform alongside the compliant-artery reference.",
     "filePath": "site/demos/hemodynamics/charts.js",
     "name": "drawPulseChart",
@@ -12410,6 +12702,42 @@
     ],
     "tags": [
       "signals",
+      "demo"
+    ]
+  },
+  {
+    "description": "Plots residual vector quantisation MSE per codebook level.",
+    "filePath": "site/demos/learn/charts.js",
+    "name": "drawRvqErrorChart",
+    "scenarios": [
+      "learn-masked-restoration-75-percent-and-rvq"
+    ],
+    "tags": [
+      "learn",
+      "demo"
+    ]
+  },
+  {
+    "description": "Plots held-out classification accuracy across the five MLP widths.",
+    "filePath": "site/demos/learn/charts.js",
+    "name": "drawScalingAccuracyChart",
+    "scenarios": [
+      "learn-power-law-scaling-five-sizes"
+    ],
+    "tags": [
+      "learn",
+      "demo"
+    ]
+  },
+  {
+    "description": "Plots held-out MLP loss vs parameter count on log-log axes with the fitted power-law line.",
+    "filePath": "site/demos/learn/charts.js",
+    "name": "drawScalingLawChart",
+    "scenarios": [
+      "learn-power-law-scaling-five-sizes"
+    ],
+    "tags": [
+      "learn",
       "demo"
     ]
   },
@@ -14420,6 +14748,16 @@
     "testFile": "crates/simbiguity-render/src/shadow.rs"
   },
   {
+    "description": "Finds the point farthest from its assigned centroid to deterministically re-seed an empty cluster.",
+    "filePath": "crates/simbiguity-learn/src/cluster.rs",
+    "name": "farthest_point_index",
+    "tags": [
+      "learn",
+      "clustering"
+    ],
+    "testFile": "crates/simbiguity-learn/src/cluster_tests.rs"
+  },
+  {
     "description": "Evaluates deterministic multi-octave 2D fractional Brownian motion value noise in 0..=1.",
     "filePath": "crates/simbiguity-terrain/src/noise.rs",
     "name": "fbm_2d",
@@ -14965,6 +15303,16 @@
     "testFile": "crates/simbiguity-render/src/ltc.rs"
   },
   {
+    "description": "Assembles normal equations (X^T X + lambda I) w = X^T y and solves them via LU decomposition.",
+    "filePath": "crates/simbiguity-learn/src/linear.rs",
+    "name": "fit_linear_system",
+    "tags": [
+      "learn",
+      "linear"
+    ],
+    "testFile": "crates/simbiguity-learn/src/linear_tests.rs"
+  },
+  {
     "description": "Fits one normalized inverse LTC matrix entry plus GGX magnitude and Fresnel moment via deterministic coordinate search.",
     "filePath": "crates/simbiguity-render/src/ltc.rs",
     "name": "fit_ltc_entry",
@@ -14974,6 +15322,16 @@
       "area-lights"
     ],
     "testFile": "crates/simbiguity-render/src/ltc.rs"
+  },
+  {
+    "description": "Fits a log-log power-law scaling curve L = a * C^p with R^2 via ordinary least squares.",
+    "filePath": "crates/simbiguity-learn/src/scaling.rs",
+    "name": "fit_power_law",
+    "tags": [
+      "learn",
+      "scaling"
+    ],
+    "testFile": "crates/simbiguity-learn/src/scaling_tests.rs"
   },
   {
     "description": "An Arrhenius law with a given activation energy fitted so a fresh reaction reaches a progress after a time at a temperature.",
@@ -16202,6 +16560,16 @@
     "testFile": "site/demos/hemodynamics/state.test.js"
   },
   {
+    "description": "Serialises non-default Learn demo state fields into a URL hash string.",
+    "filePath": "site/demos/learn/state.js",
+    "name": "formatHash",
+    "tags": [
+      "learn",
+      "demo"
+    ],
+    "testFile": "site/demos/learn/state.test.js"
+  },
+  {
     "description": "Serializes modified Neurons demo state into a compact URL hash string.",
     "filePath": "site/demos/neurons/state.js",
     "name": "formatHash",
@@ -16265,6 +16633,16 @@
     "testFile": "site/demos/sea/state.test.js"
   },
   {
+    "description": "Formats masked R^2, MSE, hidden cell counts, and RVQ distortion drop.",
+    "filePath": "site/demos/learn/readouts.js",
+    "name": "formatMaskedReadouts",
+    "tags": [
+      "learn",
+      "demo"
+    ],
+    "testFile": "site/demos/learn/readouts.test.js"
+  },
+  {
     "description": "Formats Hodgkin-Huxley rest, peak, spike count, Q10 factor, and LIF rheobase/rate readouts.",
     "filePath": "site/demos/neurons/readouts.js",
     "name": "formatMembraneReadouts",
@@ -16312,6 +16690,16 @@
     "testFile": "site/demos/life/cross-panel.test.js"
   },
   {
+    "description": "Formats training, held-out, generalisation gap, and shuffled-label readouts.",
+    "filePath": "site/demos/learn/readouts.js",
+    "name": "formatOverfitReadouts",
+    "tags": [
+      "learn",
+      "demo"
+    ],
+    "testFile": "site/demos/learn/readouts.test.js"
+  },
+  {
     "description": "Formats two-oscillator Adler pair metrics into display strings.",
     "filePath": "site/demos/rhythms/readouts.js",
     "name": "formatPairReadouts",
@@ -16344,6 +16732,16 @@
       "snow"
     ],
     "testFile": "site/demos/winter/controls.test.js"
+  },
+  {
+    "description": "Formats probe accuracies and peak attention token into Learn demo readout strings.",
+    "filePath": "site/demos/learn/readouts.js",
+    "name": "formatProbeReadouts",
+    "tags": [
+      "learn",
+      "demo"
+    ],
+    "testFile": "site/demos/learn/readouts.test.js"
   },
   {
     "description": "Formats arterial systolic/diastolic, pulse pressure vs reference, MAP and decay tau readout strings.",
@@ -16399,6 +16797,16 @@
       "snow"
     ],
     "testFile": "site/demos/winter/readouts.test.js"
+  },
+  {
+    "description": "Formats power-law exponent, log-log R^2, loss range, and best held-out accuracy.",
+    "filePath": "site/demos/learn/readouts.js",
+    "name": "formatScalingReadouts",
+    "tags": [
+      "learn",
+      "demo"
+    ],
+    "testFile": "site/demos/learn/readouts.test.js"
   },
   {
     "description": "Formats max sensor difference, Arrangement A/B source norms, and MNE localisation error readouts.",
@@ -16925,6 +17333,16 @@
       "area-lights"
     ],
     "testFile": "crates/simbiguity-render/src/ltc.rs"
+  },
+  {
+    "description": "Generates a deterministic boolean mask hiding approximately mask_ratio of entries.",
+    "filePath": "crates/simbiguity-learn/src/masked.rs",
+    "name": "generate_mask",
+    "tags": [
+      "learn",
+      "masked"
+    ],
+    "testFile": "crates/simbiguity-learn/src/masked_tests.rs"
   },
   {
     "description": "Generates ground contacts",
@@ -19161,6 +19579,18 @@
     "testFile": "crates/simbiguity-bioelectric/src/tests.rs"
   },
   {
+    "description": "Wires Learn demo controls, loads the WASM engine, and renders the active experiment panel.",
+    "filePath": "site/demos/learn/demo.js",
+    "name": "init",
+    "scenarios": [
+      "learn-clean-decoding-both-probes"
+    ],
+    "tags": [
+      "learn",
+      "demo"
+    ]
+  },
+  {
     "description": "Initializes the Neurons demo page, wires controls, loads the WASM engine, and triggers the initial render.",
     "filePath": "site/demos/neurons/demo.js",
     "name": "init",
@@ -19203,6 +19633,36 @@
       "rhythms",
       "demo"
     ]
+  },
+  {
+    "description": "Deterministically initialises attentive probe query and classifier weights from a seed.",
+    "filePath": "crates/simbiguity-learn/src/probe_trainer.rs",
+    "name": "init_attentive_probe",
+    "tags": [
+      "learn",
+      "probe"
+    ],
+    "testFile": "crates/simbiguity-learn/src/probe_tests.rs"
+  },
+  {
+    "description": "Deterministically initialises logistic regression weights from a seed.",
+    "filePath": "crates/simbiguity-learn/src/logistic.rs",
+    "name": "init_logistic_model",
+    "tags": [
+      "learn",
+      "linear"
+    ],
+    "testFile": "crates/simbiguity-learn/src/linear_tests.rs"
+  },
+  {
+    "description": "Deterministically initialises two-layer MLP weights with Xavier scaling.",
+    "filePath": "crates/simbiguity-learn/src/mlp.rs",
+    "name": "init_mlp",
+    "tags": [
+      "learn",
+      "mlp"
+    ],
+    "testFile": "crates/simbiguity-learn/src/mlp_tests.rs"
   },
   {
     "description": "Chooses initial view mode from URL hash and state (`fly` default for erosion).",
@@ -19935,6 +20395,16 @@
     "testFile": "crates/simbiguity-sky/src/coords.rs"
   },
   {
+    "description": "Partitions 0..n deterministically into k disjoint held-out folds.",
+    "filePath": "crates/simbiguity-learn/src/evaluate.rs",
+    "name": "k_fold_splits",
+    "tags": [
+      "learn",
+      "evaluate"
+    ],
+    "testFile": "crates/simbiguity-learn/src/evaluate_tests.rs"
+  },
+  {
     "description": "The Kubelka–Munk ratio `K/S = (1 − R)² / 2R` of a layer too thick to see through with reflectance `r`. A perfect white (`R = 1`) has `K/S = 0`; a reflectance of one half has `K/S = 0.25`.",
     "filePath": "crates/simbiguity-colour/src/paint.rs",
     "name": "k_over_s",
@@ -20082,6 +20552,16 @@
     "filePath": "crates/simbiguity-materials/src/modifiers.rs",
     "name": "kinetic_friction_between",
     "testFile": "crates/simbiguity-materials/src/modifiers.rs"
+  },
+  {
+    "description": "Selects initial k-means centroids with probability proportional to squared distance using Rng.",
+    "filePath": "crates/simbiguity-learn/src/cluster.rs",
+    "name": "kmeans_plus_plus_init",
+    "tags": [
+      "learn",
+      "clustering"
+    ],
+    "testFile": "crates/simbiguity-learn/src/cluster_tests.rs"
   },
   {
     "description": "The knob transform at the tip of the lever lifted by an angle.",
@@ -20547,6 +21027,136 @@
       "flames"
     ],
     "testFile": "crates/simbiguity-chemistry/src/flicker.rs"
+  },
+  {
+    "description": "Constructs the high-level JS engine facade around a verified learn WASM bridge.",
+    "filePath": "site/js/engines/learn.js",
+    "name": "learnApi",
+    "tags": [
+      "learn",
+      "browser-api"
+    ],
+    "testFile": "site/integration/learn-wasm.test.js"
+  },
+  {
+    "description": "Wraps already-instantiated learn WASM exports with typed experiment methods.",
+    "filePath": "site/js/engines/learn.js",
+    "name": "learnFromExports",
+    "tags": [
+      "learn",
+      "browser-api"
+    ],
+    "testFile": "site/integration/learn-wasm.test.js"
+  },
+  {
+    "description": "Returns the browser ABI version spoken by the simbiguity-learn WASM bridge.",
+    "filePath": "crates/simbiguity-learn-wasm/src/lib.rs",
+    "name": "learn_abi_version",
+    "tags": [
+      "learn",
+      "wasm"
+    ],
+    "testFile": "site/integration/learn-wasm.test.js"
+  },
+  {
+    "description": "Returns the UTF-8 byte length of the last learn WASM error message.",
+    "filePath": "crates/simbiguity-learn-wasm/src/lib.rs",
+    "name": "learn_last_error_len",
+    "tags": [
+      "learn",
+      "wasm"
+    ],
+    "testFile": "site/integration/learn-wasm.test.js"
+  },
+  {
+    "description": "Returns the pointer to the last learn WASM error message bytes.",
+    "filePath": "crates/simbiguity-learn-wasm/src/lib.rs",
+    "name": "learn_last_error_ptr",
+    "tags": [
+      "learn",
+      "wasm"
+    ],
+    "testFile": "site/integration/learn-wasm.test.js"
+  },
+  {
+    "description": "WASM export running masked recording restoration and RVQ codebook evaluation.",
+    "filePath": "crates/simbiguity-learn-wasm/src/lib.rs",
+    "name": "learn_masked_restore",
+    "tags": [
+      "learn",
+      "wasm"
+    ],
+    "testFile": "site/integration/learn-wasm.test.js"
+  },
+  {
+    "description": "Returns the pointer to the 10-element f64 summary metrics array in WASM memory.",
+    "filePath": "crates/simbiguity-learn-wasm/src/lib.rs",
+    "name": "learn_metrics_ptr",
+    "tags": [
+      "learn",
+      "wasm"
+    ],
+    "testFile": "site/integration/learn-wasm.test.js"
+  },
+  {
+    "description": "Returns the length of the most recent f64 output buffer in learn WASM memory.",
+    "filePath": "crates/simbiguity-learn-wasm/src/lib.rs",
+    "name": "learn_out_len",
+    "tags": [
+      "learn",
+      "wasm"
+    ],
+    "testFile": "site/integration/learn-wasm.test.js"
+  },
+  {
+    "description": "Returns the pointer to the most recent f64 output buffer in learn WASM memory.",
+    "filePath": "crates/simbiguity-learn-wasm/src/lib.rs",
+    "name": "learn_out_ptr",
+    "tags": [
+      "learn",
+      "wasm"
+    ],
+    "testFile": "site/integration/learn-wasm.test.js"
+  },
+  {
+    "description": "WASM export running the overfitting feature-count sweep with optional L2 penalty.",
+    "filePath": "crates/simbiguity-learn-wasm/src/lib.rs",
+    "name": "learn_overfit_sweep",
+    "tags": [
+      "learn",
+      "wasm"
+    ],
+    "testFile": "site/integration/learn-wasm.test.js"
+  },
+  {
+    "description": "WASM export comparing mean-pooled linear probe and attentive probe on painting recordings.",
+    "filePath": "crates/simbiguity-learn-wasm/src/lib.rs",
+    "name": "learn_probe_compare",
+    "tags": [
+      "learn",
+      "wasm"
+    ],
+    "testFile": "site/integration/learn-wasm.test.js"
+  },
+  {
+    "description": "WASM export fitting a power-law scaling curve across five MLP widths.",
+    "filePath": "crates/simbiguity-learn-wasm/src/lib.rs",
+    "name": "learn_scaling_law",
+    "tags": [
+      "learn",
+      "wasm"
+    ],
+    "testFile": "site/integration/learn-wasm.test.js"
+  },
+  {
+    "description": "Fits closed-form ordinary least squares linear regression with an intercept via LU decomposition.",
+    "filePath": "crates/simbiguity-learn/src/linear.rs",
+    "name": "least_squares",
+    "tags": [
+      "learn",
+      "linear"
+    ],
+    "testFile": "crates/simbiguity-learn/src/linear_tests.rs"
   },
   {
     "description": "A `size × size` tile of vegetable-tanned saddle leather covering 20 cm × 20 cm.",
@@ -21416,6 +22026,16 @@
       "justification": "fetch and WebAssembly.instantiate; the class it returns is tested through houseClass",
       "kind": "platform-glue"
     }
+  },
+  {
+    "description": "Fetches, instantiates, and ABI-checks the simbiguity-learn WebAssembly module.",
+    "filePath": "site/js/engines/learn.js",
+    "name": "loadLearn",
+    "tags": [
+      "learn",
+      "browser-api"
+    ],
+    "testFile": "site/integration/learn-wasm.test.js"
   },
   {
     "description": "Fetches, instantiates, and verifies simbiguity_life_wasm.wasm and returns the browser life API.",
@@ -23197,6 +23817,16 @@
     "testFile": "crates/simbiguity-sky/src/coords.rs"
   },
   {
+    "description": "Averages rows of a token embedding sequence matrix into a single feature vector.",
+    "filePath": "crates/simbiguity-learn/src/probe.rs",
+    "name": "mean_pool",
+    "tags": [
+      "learn",
+      "probe"
+    ],
+    "testFile": "crates/simbiguity-learn/src/probe_tests.rs"
+  },
+  {
     "description": "Mean positive curvature of a curved armrest cylinder, computed via `TriMesh::vertex_curvature` so wear follows real mesh geometry.",
     "filePath": "crates/simbiguity-render-wasm/src/aging_scene.rs",
     "name": "mean_positive_curvature",
@@ -23569,6 +24199,16 @@
       "colour-science"
     ],
     "testFile": "site/demos/colour/components/components.test.js"
+  },
+  {
+    "description": "Computes training accuracy of an Mlp on a labelled dataset.",
+    "filePath": "crates/simbiguity-learn/src/mlp.rs",
+    "name": "mlp_accuracy",
+    "tags": [
+      "learn",
+      "mlp"
+    ],
+    "testFile": "crates/simbiguity-learn/src/mlp_tests.rs"
   },
   {
     "description": "Recognises a mod declaration and whether it is inline or out-of-line.",
@@ -24122,6 +24762,16 @@
     "testFile": "crates/simbiguity-fluids/src/flip/motion.rs"
   },
   {
+    "description": "Computes mean squared error between target and predicted slices.",
+    "filePath": "crates/simbiguity-learn/src/evaluate.rs",
+    "name": "mse",
+    "tags": [
+      "learn",
+      "evaluate"
+    ],
+    "testFile": "crates/simbiguity-learn/src/evaluate_tests.rs"
+  },
+  {
     "description": "Says clear when nothing was filtered, else where the muffling starts.",
     "filePath": "site/demos/acoustics/format.js",
     "name": "muffleText",
@@ -24226,6 +24876,16 @@
       "hands"
     ],
     "testFile": "crates/simbiguity-physics/src/hands/pick.rs"
+  },
+  {
+    "description": "Returns the index of the centroid minimising squared Euclidean distance to a point.",
+    "filePath": "crates/simbiguity-learn/src/cluster.rs",
+    "name": "nearest_centroid",
+    "tags": [
+      "learn",
+      "clustering"
+    ],
+    "testFile": "crates/simbiguity-learn/src/cluster_tests.rs"
   },
   {
     "description": "The EPA polytope face nearest the origin: the current best guess of the shallowest way out of an overlap.",
@@ -24672,6 +25332,16 @@
     "testFile": "crates/simbiguity-perception/tests/acceptance.rs"
   },
   {
+    "description": "Divides a vector in place by its Euclidean norm, returning false if near zero.",
+    "filePath": "crates/simbiguity-learn/src/pca.rs",
+    "name": "normalise",
+    "tags": [
+      "learn",
+      "pca"
+    ],
+    "testFile": "crates/simbiguity-learn/src/pca_tests.rs"
+  },
+  {
     "description": "Scales an 8-band spectrum so its brightest band is `1.0`, returning all zeros when no positive finite band exists.",
     "filePath": "crates/simbiguity-colour/src/photometry.rs",
     "name": "normalise_bands_to_peak",
@@ -25026,6 +25696,16 @@
       "math"
     ],
     "testFile": "crates/simbiguity-flocks/src/tests.rs"
+  },
+  {
+    "description": "Projects out components along previously extracted principal axes via Gram-Schmidt.",
+    "filePath": "crates/simbiguity-learn/src/pca.rs",
+    "name": "orthogonalise",
+    "tags": [
+      "learn",
+      "pca"
+    ],
+    "testFile": "crates/simbiguity-learn/src/pca_tests.rs"
   },
   {
     "description": "An orthographic projection squeezing a box into the clip cube with no perspective; the sun's shadow camera uses it.",
@@ -25433,6 +26113,16 @@
       "demo"
     ],
     "testFile": "site/demos/hemodynamics/state.test.js"
+  },
+  {
+    "description": "Parses a Learn demo URL hash into clamped state aligned with a valid preset.",
+    "filePath": "site/demos/learn/state.js",
+    "name": "parseHash",
+    "tags": [
+      "learn",
+      "demo"
+    ],
+    "testFile": "site/demos/learn/state.test.js"
   },
   {
     "description": "Parses URL hash parameters and presets into a validated Neurons demo state object.",
@@ -28855,6 +29545,16 @@
     "testFile": "crates/simbiguity-render/src/trace/tests.rs"
   },
   {
+    "description": "Extracts the dominant unit eigenvector and Rayleigh eigenvalue of a deflated covariance matrix.",
+    "filePath": "crates/simbiguity-learn/src/pca.rs",
+    "name": "power_iteration",
+    "tags": [
+      "learn",
+      "pca"
+    ],
+    "testFile": "crates/simbiguity-learn/src/pca_tests.rs"
+  },
+  {
     "description": "A twin wall power socket (146 × 86 mm) mounted flush against `z = 0` and projecting into `+Z`, with a bevelled brass plate and porcelain socket inserts.",
     "filePath": "crates/simbiguity-props/src/fixtures.rs",
     "name": "power_socket",
@@ -29221,6 +29921,16 @@
       "heat"
     ],
     "testFile": "site/demos/thermal/readouts.test.js"
+  },
+  {
+    "description": "Computes classification accuracy of an AttentiveProbe over token sequences.",
+    "filePath": "crates/simbiguity-learn/src/probe_trainer.rs",
+    "name": "probe_accuracy",
+    "tags": [
+      "learn",
+      "probe"
+    ],
+    "testFile": "crates/simbiguity-learn/src/probe_tests.rs"
   },
   {
     "description": "Builds the current or node-voltage Probe JavaScript asked for, refusing a part or node id the circuit does not have.",
@@ -29894,6 +30604,16 @@
       "colour-science"
     ],
     "testFile": "crates/simbiguity-colour/src/paint.rs"
+  },
+  {
+    "description": "Computes coefficient of determination R^2 between target and predicted slices.",
+    "filePath": "crates/simbiguity-learn/src/evaluate.rs",
+    "name": "r_squared",
+    "tags": [
+      "learn",
+      "evaluate"
+    ],
+    "testFile": "crates/simbiguity-learn/src/evaluate_tests.rs"
   },
   {
     "description": "Scene: a pinion turning a rack; returns the pinion angle and rack travel.",
@@ -30719,6 +31439,26 @@
     "testFile": "site/demos/colour/format.test.js"
   },
   {
+    "description": "Computes mean squared error strictly over masked entries of a reconstructed batch.",
+    "filePath": "crates/simbiguity-learn/src/masked.rs",
+    "name": "reconstruction_mse",
+    "tags": [
+      "learn",
+      "masked"
+    ],
+    "testFile": "crates/simbiguity-learn/src/masked_tests.rs"
+  },
+  {
+    "description": "Computes R^2 strictly over masked entries of a reconstructed batch.",
+    "filePath": "crates/simbiguity-learn/src/masked.rs",
+    "name": "reconstruction_r2",
+    "tags": [
+      "learn",
+      "masked"
+    ],
+    "testFile": "crates/simbiguity-learn/src/masked_tests.rs"
+  },
+  {
     "description": "Records rigid-body impact events and writes converged contact impulses back into the contact cache.",
     "filePath": "crates/simbiguity-physics/src/solver.rs",
     "name": "record_impacts_and_cache",
@@ -30958,6 +31698,18 @@
       "heat"
     ],
     "testFile": "crates/simbiguity-thermal-wasm/src/slot.rs"
+  },
+  {
+    "description": "Synchronises controls and dispatches rendering to the currently active Learn experiment panel.",
+    "filePath": "site/demos/learn/demo.js",
+    "name": "renderActive",
+    "scenarios": [
+      "learn-clean-decoding-both-probes"
+    ],
+    "tags": [
+      "learn",
+      "demo"
+    ]
   },
   {
     "description": "Dispatches rendering to the active Perception view module after syncing tabs and URL hash.",
@@ -31364,6 +32116,18 @@
     "testFile": "site/demos/imported-model/log-list.test.js"
   },
   {
+    "description": "Runs masked restoration + RVQ in WASM and renders heatmaps, RVQ bars, and readouts.",
+    "filePath": "site/demos/learn/demo.js",
+    "name": "renderMasked",
+    "scenarios": [
+      "learn-masked-restoration-75-percent-and-rvq"
+    ],
+    "tags": [
+      "learn",
+      "demo"
+    ]
+  },
+  {
     "description": "Runs Hodgkin-Huxley pulse simulation and LIF f-I curve and draws Panel 1 charts and readouts.",
     "filePath": "site/demos/neurons/demo.js",
     "name": "renderMembrane",
@@ -31418,6 +32182,18 @@
     ]
   },
   {
+    "description": "Runs the overfitting sweep in WASM and renders accuracy curves, weights, and readouts.",
+    "filePath": "site/demos/learn/demo.js",
+    "name": "renderOverfit",
+    "scenarios": [
+      "learn-overfitting-50-features-20-examples"
+    ],
+    "tags": [
+      "learn",
+      "demo"
+    ]
+  },
+  {
     "description": "A coloured status pill for a test result or capability status.",
     "filePath": "site/status/pill.js",
     "name": "renderPill",
@@ -31429,6 +32205,19 @@
     ],
     "tags": [
       "engine-status"
+    ]
+  },
+  {
+    "description": "Runs probe comparison in WASM and renders loss curves, attention weights, and readouts.",
+    "filePath": "site/demos/learn/demo.js",
+    "name": "renderProbes",
+    "scenarios": [
+      "learn-clean-decoding-both-probes",
+      "learn-local-token-attentive-probe-wins"
+    ],
+    "tags": [
+      "learn",
+      "demo"
     ]
   },
   {
@@ -31538,6 +32327,18 @@
     ],
     "tags": [
       "perception",
+      "demo"
+    ]
+  },
+  {
+    "description": "Runs power-law scaling in WASM and renders log-log loss, accuracy bars, and readouts.",
+    "filePath": "site/demos/learn/demo.js",
+    "name": "renderScaling",
+    "scenarios": [
+      "learn-power-law-scaling-five-sizes"
+    ],
+    "tags": [
+      "learn",
       "demo"
     ]
   },
@@ -34563,6 +35364,26 @@
     "testFile": "crates/simbiguity-rhythms-wasm/src/lib.rs"
   },
   {
+    "description": "Fits closed-form L2-regularised ridge regression with an unpenalised intercept.",
+    "filePath": "crates/simbiguity-learn/src/linear.rs",
+    "name": "ridge",
+    "tags": [
+      "learn",
+      "linear"
+    ],
+    "testFile": "crates/simbiguity-learn/src/linear_tests.rs"
+  },
+  {
+    "description": "Fits closed-form ridge regression through the origin solving (X^T X + lambda I) w = X^T y.",
+    "filePath": "crates/simbiguity-learn/src/linear.rs",
+    "name": "ridge_no_intercept",
+    "tags": [
+      "learn",
+      "linear"
+    ],
+    "testFile": "crates/simbiguity-learn/src/linear_tests.rs"
+  },
+  {
     "description": "Computes signed distance and outward unit normal from a rigid body shape to a world-space point.",
     "filePath": "crates/simbiguity-physics/src/softbody/contacts.rs",
     "name": "rigid_body_distance",
@@ -35090,6 +35911,16 @@
     "testFile": "crates/simbiguity-neurons-wasm/src/lib.rs"
   },
   {
+    "description": "Runs deterministic 75%-masked recording reconstruction and multi-level RVQ distortion experiment.",
+    "filePath": "crates/simbiguity-learn-wasm/src/masked_scaling.rs",
+    "name": "run_masked_restore",
+    "tags": [
+      "learn",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-learn-wasm/src/experiments_tests.rs"
+  },
+  {
     "description": "Simulates a two-neuron reciprocal-inhibition half-centre oscillator with 4 ms symmetry break and packs voltages, conductances, and alternation metrics.",
     "filePath": "crates/simbiguity-neurons-wasm/src/axon_network.rs",
     "name": "run_network_oscillator",
@@ -35100,6 +35931,16 @@
     "testFile": "crates/simbiguity-neurons-wasm/src/lib.rs"
   },
   {
+    "description": "Runs deterministic feature-count overfitting sweep and ridge regularisation experiment.",
+    "filePath": "crates/simbiguity-learn-wasm/src/probes_overfit.rs",
+    "name": "run_overfit_sweep",
+    "tags": [
+      "learn",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-learn-wasm/src/experiments_tests.rs"
+  },
+  {
     "description": "Executes Barnes-Lehman-Mulla Improved Priority-Flood over reusable scratch queues to fill depressions and record flat lake depths.",
     "filePath": "crates/simbiguity-terrain/src/priority_flood.rs",
     "name": "run_priority_flood_with_eps",
@@ -35108,6 +35949,26 @@
       "hydrology"
     ],
     "testFile": "crates/simbiguity-terrain/tests/acceptance.rs"
+  },
+  {
+    "description": "Runs deterministic mean-pooled linear probe vs attentive probe experiment on 8-channel token sequences.",
+    "filePath": "crates/simbiguity-learn-wasm/src/probes_overfit.rs",
+    "name": "run_probe_compare",
+    "tags": [
+      "learn",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-learn-wasm/src/experiments_tests.rs"
+  },
+  {
+    "description": "Trains five deterministic two-layer MLPs of increasing width and fits a log-log power-law curve.",
+    "filePath": "crates/simbiguity-learn-wasm/src/masked_scaling.rs",
+    "name": "run_scaling_law",
+    "tags": [
+      "learn",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-learn-wasm/src/experiments_tests.rs"
   },
   {
     "description": "Helper to run a single benchmark iteration and measure elapsed time",
@@ -35418,6 +36279,16 @@
       "textures"
     ],
     "testFile": "crates/simbiguity-texture/src/lib.rs"
+  },
+  {
+    "description": "Linearly maps a domain value onto a canvas pixel range with degenerate-domain guard.",
+    "filePath": "site/demos/learn/chart-primitives.js",
+    "name": "scaleLinear",
+    "tags": [
+      "learn",
+      "demo"
+    ],
+    "testFile": "site/demos/learn/chart-primitives.test.js"
   },
   {
     "description": "Linearly maps a data coordinate into a pixel coordinate range with degenerate-range guard.",
@@ -35940,6 +36811,18 @@
     ]
   },
   {
+    "description": "Updates or hides the Learn demo status banner for loading and error states.",
+    "filePath": "site/demos/learn/demo.js",
+    "name": "setStatus",
+    "scenarios": [
+      "learn-clean-decoding-both-probes"
+    ],
+    "tags": [
+      "learn",
+      "demo"
+    ]
+  },
+  {
     "description": "Displays or hides the Neurons demo status or error banner.",
     "filePath": "site/demos/neurons/demo.js",
     "name": "setStatus",
@@ -35962,6 +36845,18 @@
     "testFile": "site/js/gl-ops.test.js"
   },
   {
+    "description": "Sets textContent on a Learn demo element by DOM ID if present.",
+    "filePath": "site/demos/learn/demo.js",
+    "name": "setText",
+    "scenarios": [
+      "learn-clean-decoding-both-probes"
+    ],
+    "tags": [
+      "learn",
+      "demo"
+    ]
+  },
+  {
     "description": "Queues a SetWind input of the given speed along +z for every cloth in a world, applied at the next step so replays stay deterministic.",
     "filePath": "crates/simbiguity-physics/src/cloth_scenes.rs",
     "name": "set_breeze",
@@ -35979,6 +36874,16 @@
       "browser-api"
     ],
     "testFile": "site/js/engines/hemodynamics.test.js"
+  },
+  {
+    "description": "Formats a LearnError into the static WASM error buffer and returns -1.",
+    "filePath": "crates/simbiguity-learn-wasm/src/lib.rs",
+    "name": "set_error",
+    "tags": [
+      "learn",
+      "wasm"
+    ],
+    "testFile": "site/integration/learn-wasm.test.js"
   },
   {
     "description": "Stores a NeuronError string in LAST_ERROR and returns -1 for the C ABI.",
@@ -36094,6 +36999,18 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-anim/src/spring.rs"
+  },
+  {
+    "description": "Sizes a Canvas 2D element for device pixel ratio and clears it with a white background.",
+    "filePath": "site/demos/learn/chart-primitives.js",
+    "name": "setupCanvas",
+    "scenarios": [
+      "learn-clean-decoding-both-probes"
+    ],
+    "tags": [
+      "learn",
+      "demo"
+    ]
   },
   {
     "description": "Sizes a 2D canvas backing store for device pixel ratio and clears it before rendering.",
@@ -36764,6 +37681,26 @@
     "testFile": "crates/simbiguity-physics-view/src/granular.rs"
   },
   {
+    "description": "Performs a deterministic in-place Fisher-Yates shuffle on an index slice.",
+    "filePath": "crates/simbiguity-learn/src/evaluate.rs",
+    "name": "shuffle_indices",
+    "tags": [
+      "learn",
+      "evaluate"
+    ],
+    "testFile": "crates/simbiguity-learn/src/evaluate_tests.rs"
+  },
+  {
+    "description": "Returns a deterministic Fisher-Yates permutation of labels for a chance-level baseline.",
+    "filePath": "crates/simbiguity-learn/src/evaluate.rs",
+    "name": "shuffled_labels",
+    "tags": [
+      "learn",
+      "evaluate"
+    ],
+    "testFile": "crates/simbiguity-learn/src/evaluate_tests.rs"
+  },
+  {
     "description": "Minus one for a negative number and plus one otherwise, so a box collider picks which face a point leaves through.",
     "filePath": "crates/simbiguity-physics/src/cloth_collider.rs",
     "name": "sign",
@@ -37015,6 +37952,26 @@
       "budgets"
     ],
     "testFile": "xtask/src/budget_restore.rs"
+  },
+  {
+    "description": "Extracts rows at given indices from a DenseMatrix into a new DenseMatrix.",
+    "filePath": "crates/simbiguity-learn/src/evaluate.rs",
+    "name": "slice_rows",
+    "tags": [
+      "learn",
+      "evaluate"
+    ],
+    "testFile": "crates/simbiguity-learn/src/evaluate_tests.rs"
+  },
+  {
+    "description": "Extracts elements at given indices from a slice into a Vec.",
+    "filePath": "crates/simbiguity-learn/src/evaluate.rs",
+    "name": "slice_values",
+    "tags": [
+      "learn",
+      "evaluate"
+    ],
+    "testFile": "crates/simbiguity-learn/src/evaluate_tests.rs"
   },
   {
     "description": "The sound of something scraping or rolling across a body: surface drive noise passed through the body's modes.",
@@ -37588,6 +38545,16 @@
       "mechanisms"
     ],
     "testFile": "crates/simbiguity-physics/src/mechanism_rows.rs"
+  },
+  {
+    "description": "Computes numerically stable softmax probabilities using deterministic exp.",
+    "filePath": "crates/simbiguity-learn/src/logistic.rs",
+    "name": "softmax",
+    "tags": [
+      "learn",
+      "linear"
+    ],
+    "testFile": "crates/simbiguity-learn/src/linear_tests.rs"
   },
   {
     "description": "Sun elevation, azimuth, declination, hour angle and equation of time for a UTC moment and place.",
@@ -38196,6 +39163,16 @@
       "simbiguity-foundations"
     ],
     "testFile": "crates/simbiguity-math/src/float.rs"
+  },
+  {
+    "description": "Computes squared Euclidean distance between two equal-length slices.",
+    "filePath": "crates/simbiguity-learn/src/cluster.rs",
+    "name": "squared_distance",
+    "tags": [
+      "learn",
+      "clustering"
+    ],
+    "testFile": "crates/simbiguity-learn/src/cluster_tests.rs"
   },
   {
     "description": "Encodes linear light as an sRGB byte with the IEC 61966-2-1 curve.",
@@ -39098,6 +40075,16 @@
     "testFile": "xtask/src/test_descriptions_tests.rs"
   },
   {
+    "description": "Strokes a polyline across scaled plot coordinates on a Canvas 2D context.",
+    "filePath": "site/demos/learn/chart-primitives.js",
+    "name": "strokeLine",
+    "tags": [
+      "learn",
+      "demo"
+    ],
+    "testFile": "site/demos/learn/chart-primitives.test.js"
+  },
+  {
     "description": "Strokes a signal or noise Gaussian probability density polyline on the SDT canvas.",
     "filePath": "site/demos/perception/sdt-view.js",
     "name": "strokePdfCurve",
@@ -39854,6 +40841,18 @@
     ],
     "tags": [
       "hemodynamics",
+      "demo"
+    ]
+  },
+  {
+    "description": "Synchronises Learn demo tabs, preset buttons, summary banner, and sliders from state.",
+    "filePath": "site/demos/learn/demo.js",
+    "name": "syncControlsFromState",
+    "scenarios": [
+      "learn-clean-decoding-both-probes"
+    ],
+    "tags": [
+      "learn",
       "demo"
     ]
   },
@@ -41103,6 +42102,16 @@
     "testFile": "crates/simbiguity-optics/src/trace.rs"
   },
   {
+    "description": "Deterministically shuffles and splits 0..n into disjoint train and test index sets.",
+    "filePath": "crates/simbiguity-learn/src/evaluate.rs",
+    "name": "train_test_split",
+    "tags": [
+      "learn",
+      "evaluate"
+    ],
+    "testFile": "crates/simbiguity-learn/src/evaluate_tests.rs"
+  },
+  {
     "description": "Applies a separable 2D radix-2 forward or inverse FFT over a row-major buffer by transforming rows, transposing, transforming columns, and transposing back.",
     "filePath": "crates/simbiguity-math/src/fft.rs",
     "name": "transform_2d",
@@ -41595,6 +42604,18 @@
     ]
   },
   {
+    "description": "Replaces the URL hash from current Learn demo state and triggers a re-render.",
+    "filePath": "site/demos/learn/demo.js",
+    "name": "updateHashAndRender",
+    "scenarios": [
+      "learn-clean-decoding-both-probes"
+    ],
+    "tags": [
+      "learn",
+      "demo"
+    ]
+  },
+  {
     "description": "Pure DOM mutation helper",
     "filePath": "site/demos/circuit-puzzles/components/level-select.js",
     "name": "updateLevelSelectUI",
@@ -41960,6 +42981,16 @@
     "testFile": "crates/simbiguity-signals/src/tests.rs"
   },
   {
+    "description": "Validates non-empty design matrix, matching label length, and in-range class indices.",
+    "filePath": "crates/simbiguity-learn/src/logistic.rs",
+    "name": "validate_classification_data",
+    "tags": [
+      "learn",
+      "linear"
+    ],
+    "testFile": "crates/simbiguity-learn/src/linear_tests.rs"
+  },
+  {
     "description": "Validates that a tissue conductivity value in S/m is finite and strictly positive.",
     "filePath": "crates/simbiguity-bioelectric/src/dipole.rs",
     "name": "validate_conductivity",
@@ -42031,6 +43062,16 @@
       "heat"
     ],
     "testFile": "crates/simbiguity-thermal-wasm/src/view.rs"
+  },
+  {
+    "description": "Validates non-empty uniform-width token sequences and in-range classification labels.",
+    "filePath": "crates/simbiguity-learn/src/probe.rs",
+    "name": "validate_sequences",
+    "tags": [
+      "learn",
+      "probe"
+    ],
+    "testFile": "crates/simbiguity-learn/src/probe_tests.rs"
   },
   {
     "description": "Interpolates smoothstep 2D value noise deterministically over integer lattice hashes.",
@@ -43502,6 +44543,18 @@
     ],
     "tags": [
       "signals",
+      "demo"
+    ]
+  },
+  {
+    "description": "Attaches click, slider input, hashchange, and resize listeners for the Learn demo.",
+    "filePath": "site/demos/learn/demo.js",
+    "name": "wireEvents",
+    "scenarios": [
+      "learn-clean-decoding-both-probes"
+    ],
+    "tags": [
+      "learn",
       "demo"
     ]
   },

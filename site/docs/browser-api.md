@@ -441,3 +441,10 @@ kelvin, or `0` for CIE daylight (D65).
 |---|---|
 | status | `rhythms_abi_version`, `rhythms_last_error_len`, `rhythms_last_error_ptr`, `rhythms_out_len`, `rhythms_out_ptr` |
 | simulation | `rhythms_cortex_eval`, `rhythms_kuramoto_eval`, `rhythms_kuramoto_live_init`, `rhythms_kuramoto_live_step`, `rhythms_pair_eval`, `rhythms_pair_live_init`, `rhythms_pair_live_step`, `rhythms_wilson_cowan_eval` |
+
+### learn: `simbiguity_learn_wasm.wasm`, `engines/learn.js`
+
+| Group | Exports |
+|---|---|
+| status | `learn_abi_version`, `learn_last_error_len`, `learn_last_error_ptr`, `learn_metrics_ptr`, `learn_out_len`, `learn_out_ptr` |
+| simulation | `learn_masked_restore`, `learn_overfit_sweep`, `learn_probe_compare`, `learn_scaling_law` |

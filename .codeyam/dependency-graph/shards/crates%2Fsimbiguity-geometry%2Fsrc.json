@@ -98,14 +98,6 @@
         "crates/simbiguity-render/src/shadow.rs::plan_sized",
         "crates/simbiguity-render/src/shadow.rs::sun_extent",
         "crates/simbiguity-render/src/shadow.rs::sun_view_projection",
-        "crates/simbiguity-render/src/shadow_pass.rs::Shadows",
-        "crates/simbiguity-render/src/shadow_pass.rs::Shadows::plan_for_bounds",
-        "crates/simbiguity-render/src/shadow_pass.rs::Shadows::plan_ranked_for_bounds",
-        "crates/simbiguity-render/src/shadow_pass.rs::allocate_shadow_budget",
-        "crates/simbiguity-render/src/shadow_pass.rs::caster_bounds",
-        "crates/simbiguity-render/src/shadow_pass.rs::caster_bounds_cached",
-        "crates/simbiguity-render/src/shadow_pass.rs::combine_caster_bounds",
-        "crates/simbiguity-render/src/shadow_pass.rs::light_contribution",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_parts",
         "crates/simbiguity-render/src/trace/scene.rs::append_node_triangles",
@@ -114,7 +106,15 @@
         "xtask/src/realism_checks.rs::collect_solid_node_bounds",
         "xtask/src/realism_checks.rs::is_attached_to_neighbor",
         "xtask/src/realism_checks.rs::min_downward_gap",
-        "crates/simbiguity/src/lib.rs::__file_root__"
+        "crates/simbiguity/src/lib.rs::__file_root__",
+        "crates/simbiguity-render/src/shadow_pass.rs::Shadows",
+        "crates/simbiguity-render/src/shadow_pass.rs::Shadows::plan_for_bounds",
+        "crates/simbiguity-render/src/shadow_pass.rs::Shadows::plan_ranked_for_bounds",
+        "crates/simbiguity-render/src/shadow_pass.rs::allocate_shadow_budget",
+        "crates/simbiguity-render/src/shadow_pass.rs::caster_bounds",
+        "crates/simbiguity-render/src/shadow_pass.rs::caster_bounds_cached",
+        "crates/simbiguity-render/src/shadow_pass.rs::combine_caster_bounds",
+        "crates/simbiguity-render/src/shadow_pass.rs::light_contribution"
       ],
       "imports": [
         "crates/simbiguity-geometry/src/aabb.rs::Aabb::around",
@@ -2875,11 +2875,11 @@
     "crates/simbiguity-geometry/src/sbmesh.rs::FLAG_SURFACE": {
       "filePath": "crates/simbiguity-geometry/src/sbmesh.rs",
       "importedBy": [
+        "crates/simbiguity-render/src/sbmesh.rs::__file_root__",
         "crates/simbiguity-geometry/src/sbmesh.rs::encode_part",
         "crates/simbiguity-geometry/src/sbmesh.rs::part_body_bytes",
         "crates/simbiguity-geometry/src/sbmesh.rs::part_flags",
-        "crates/simbiguity-geometry/src/sbmesh.rs::read_part",
-        "crates/simbiguity-render/src/sbmesh.rs::__file_root__"
+        "crates/simbiguity-geometry/src/sbmesh.rs::read_part"
       ],
       "imports": [
         "crates/simbiguity-geometry/src/sbmesh.rs::Reader<'_>::u32"
@@ -2889,9 +2889,9 @@
     "crates/simbiguity-geometry/src/sbmesh.rs::FLAG_TRANSMISSION": {
       "filePath": "crates/simbiguity-geometry/src/sbmesh.rs",
       "importedBy": [
+        "crates/simbiguity-render/src/sbmesh.rs::__file_root__",
         "crates/simbiguity-geometry/src/sbmesh.rs::encode_part",
-        "crates/simbiguity-geometry/src/sbmesh.rs::read_part",
-        "crates/simbiguity-render/src/sbmesh.rs::__file_root__"
+        "crates/simbiguity-geometry/src/sbmesh.rs::read_part"
       ],
       "imports": [
         "crates/simbiguity-geometry/src/sbmesh.rs::Reader<'_>::u32"
@@ -2901,11 +2901,11 @@
     "crates/simbiguity-geometry/src/sbmesh.rs::FLAG_U16": {
       "filePath": "crates/simbiguity-geometry/src/sbmesh.rs",
       "importedBy": [
+        "crates/simbiguity-render/src/sbmesh.rs::__file_root__",
         "crates/simbiguity-geometry/src/sbmesh.rs::encode_part",
         "crates/simbiguity-geometry/src/sbmesh.rs::part_body_bytes",
         "crates/simbiguity-geometry/src/sbmesh.rs::part_flags",
-        "crates/simbiguity-geometry/src/sbmesh.rs::read_part",
-        "crates/simbiguity-render/src/sbmesh.rs::__file_root__"
+        "crates/simbiguity-geometry/src/sbmesh.rs::read_part"
       ],
       "imports": [
         "crates/simbiguity-geometry/src/sbmesh.rs::Reader<'_>::u32"
@@ -2915,9 +2915,9 @@
     "crates/simbiguity-geometry/src/sbmesh.rs::HEADER_BYTES": {
       "filePath": "crates/simbiguity-geometry/src/sbmesh.rs",
       "importedBy": [
+        "crates/simbiguity-render/src/sbmesh.rs::__file_root__",
         "crates/simbiguity-geometry/src/sbmesh.rs::Model",
-        "crates/simbiguity-geometry/src/sbmesh.rs::Model::decode",
-        "crates/simbiguity-render/src/sbmesh.rs::__file_root__"
+        "crates/simbiguity-geometry/src/sbmesh.rs::Model::decode"
       ],
       "imports": [],
       "name": "HEADER_BYTES"
@@ -2925,10 +2925,10 @@
     "crates/simbiguity-geometry/src/sbmesh.rs::MAGIC": {
       "filePath": "crates/simbiguity-geometry/src/sbmesh.rs",
       "importedBy": [
+        "crates/simbiguity-render/src/sbmesh.rs::__file_root__",
         "crates/simbiguity-geometry/src/sbmesh.rs::Model",
         "crates/simbiguity-geometry/src/sbmesh.rs::Model::encode",
-        "crates/simbiguity-geometry/src/sbmesh.rs::read_header",
-        "crates/simbiguity-render/src/sbmesh.rs::__file_root__"
+        "crates/simbiguity-geometry/src/sbmesh.rs::read_header"
       ],
       "imports": [],
       "name": "MAGIC"
@@ -2936,11 +2936,11 @@
     "crates/simbiguity-geometry/src/sbmesh.rs::MATERIAL_FLOATS": {
       "filePath": "crates/simbiguity-geometry/src/sbmesh.rs",
       "importedBy": [
+        "crates/simbiguity-render/src/sbmesh.rs::__file_root__",
         "crates/simbiguity-geometry/src/sbmesh.rs::PbrFactors",
         "crates/simbiguity-geometry/src/sbmesh.rs::PbrFactors::floats",
         "crates/simbiguity-geometry/src/sbmesh.rs::PbrFactors::from_floats",
-        "crates/simbiguity-geometry/src/sbmesh.rs::read_part",
-        "crates/simbiguity-render/src/sbmesh.rs::__file_root__"
+        "crates/simbiguity-geometry/src/sbmesh.rs::read_part"
       ],
       "imports": [],
       "name": "MATERIAL_FLOATS"
@@ -2948,11 +2948,11 @@
     "crates/simbiguity-geometry/src/sbmesh.rs::Model": {
       "filePath": "crates/simbiguity-geometry/src/sbmesh.rs",
       "importedBy": [
-        "crates/simbiguity-geometry/src/sbmesh.rs::Model::decode",
         "crates/simbiguity-render/src/sbmesh.rs::Model",
         "crates/simbiguity-render/src/sbmesh.rs::Model::decode",
         "crates/simbiguity-render/src/sbmesh.rs::Model::from_format",
-        "crates/simbiguity-render/src/sbmesh.rs::Model::to_format"
+        "crates/simbiguity-render/src/sbmesh.rs::Model::to_format",
+        "crates/simbiguity-geometry/src/sbmesh.rs::Model::decode"
       ],
       "imports": [
         "crates/simbiguity-geometry/src/sbmesh.rs::HEADER_BYTES",
@@ -2993,9 +2993,9 @@
     "crates/simbiguity-geometry/src/sbmesh.rs::Model::decode": {
       "filePath": "crates/simbiguity-geometry/src/sbmesh.rs",
       "importedBy": [
-        "crates/simbiguity-geometry/src/sbmesh.rs::Model",
         "crates/simbiguity-render/src/sbmesh.rs::Model",
-        "crates/simbiguity-render/src/sbmesh.rs::Model::decode"
+        "crates/simbiguity-render/src/sbmesh.rs::Model::decode",
+        "crates/simbiguity-geometry/src/sbmesh.rs::Model"
       ],
       "imports": [
         "crates/simbiguity-geometry/src/sbmesh.rs::HEADER_BYTES",
@@ -3079,12 +3079,12 @@
     "crates/simbiguity-geometry/src/sbmesh.rs::Part": {
       "filePath": "crates/simbiguity-geometry/src/sbmesh.rs",
       "importedBy": [
+        "crates/simbiguity-render/src/sbmesh.rs::Model",
+        "crates/simbiguity-render/src/sbmesh.rs::Model::to_format",
         "crates/simbiguity-geometry/src/sbmesh.rs::Model",
         "crates/simbiguity-geometry/src/sbmesh.rs::Model::parts",
         "crates/simbiguity-geometry/src/sbmesh.rs::encode_part",
-        "crates/simbiguity-geometry/src/sbmesh.rs::read_part",
-        "crates/simbiguity-render/src/sbmesh.rs::Model",
-        "crates/simbiguity-render/src/sbmesh.rs::Model::to_format"
+        "crates/simbiguity-geometry/src/sbmesh.rs::read_part"
       ],
       "imports": [
         "crates/simbiguity-geometry/src/sbmesh.rs::Part::factors",
@@ -3126,15 +3126,15 @@
     "crates/simbiguity-geometry/src/sbmesh.rs::PbrFactors": {
       "filePath": "crates/simbiguity-geometry/src/sbmesh.rs",
       "importedBy": [
+        "crates/simbiguity-render/src/sbmesh.rs::PartMaterial",
+        "crates/simbiguity-render/src/sbmesh.rs::PartMaterial::from",
+        "crates/simbiguity-render/src/sbmesh.rs::PartMaterial::to_factors",
         "crates/simbiguity-geometry/src/sbmesh.rs::Part",
         "crates/simbiguity-geometry/src/sbmesh.rs::Part::factors",
         "crates/simbiguity-geometry/src/sbmesh.rs::PbrFactors::default",
         "crates/simbiguity-geometry/src/sbmesh.rs::PbrFactors::from_floats",
         "crates/simbiguity-geometry/src/sbmesh.rs::PbrFactors::with_transmission_floats",
-        "crates/simbiguity-geometry/src/sbmesh.rs::read_part",
-        "crates/simbiguity-render/src/sbmesh.rs::PartMaterial",
-        "crates/simbiguity-render/src/sbmesh.rs::PartMaterial::from",
-        "crates/simbiguity-render/src/sbmesh.rs::PartMaterial::to_factors"
+        "crates/simbiguity-geometry/src/sbmesh.rs::read_part"
       ],
       "imports": [
         "crates/simbiguity-geometry/src/sbmesh.rs::MATERIAL_FLOATS",
@@ -3599,14 +3599,14 @@
         "crates/simbiguity-geometry/src/error.rs::GeometryError::Sbmesh",
         "crates/simbiguity-geometry/src/error.rs::GeometryError::from",
         "crates/simbiguity-geometry/src/lib.rs::__file_root__",
+        "crates/simbiguity-render/src/lib.rs::__file_root__",
+        "crates/simbiguity-render/src/sbmesh.rs::Model",
+        "crates/simbiguity-render/src/sbmesh.rs::Model::decode",
         "crates/simbiguity-geometry/src/sbmesh.rs::Model",
         "crates/simbiguity-geometry/src/sbmesh.rs::Model::decode",
         "crates/simbiguity-geometry/src/sbmesh.rs::SbmeshError::message",
         "crates/simbiguity-geometry/src/sbmesh.rs::read_header",
-        "crates/simbiguity-geometry/src/sbmesh.rs::read_part",
-        "crates/simbiguity-render/src/lib.rs::__file_root__",
-        "crates/simbiguity-render/src/sbmesh.rs::Model",
-        "crates/simbiguity-render/src/sbmesh.rs::Model::decode"
+        "crates/simbiguity-geometry/src/sbmesh.rs::read_part"
       ],
       "imports": [
         "crates/simbiguity-geometry/src/sbmesh.rs::Reader::bytes",
@@ -3771,11 +3771,11 @@
     "crates/simbiguity-geometry/src/sbmesh.rs::TRANSMISSION_FLOATS": {
       "filePath": "crates/simbiguity-geometry/src/sbmesh.rs",
       "importedBy": [
+        "crates/simbiguity-render/src/sbmesh.rs::__file_root__",
         "crates/simbiguity-geometry/src/sbmesh.rs::PbrFactors",
         "crates/simbiguity-geometry/src/sbmesh.rs::PbrFactors::transmission_floats",
         "crates/simbiguity-geometry/src/sbmesh.rs::PbrFactors::with_transmission_floats",
-        "crates/simbiguity-geometry/src/sbmesh.rs::read_part",
-        "crates/simbiguity-render/src/sbmesh.rs::__file_root__"
+        "crates/simbiguity-geometry/src/sbmesh.rs::read_part"
       ],
       "imports": [],
       "name": "TRANSMISSION_FLOATS"
@@ -3783,12 +3783,12 @@
     "crates/simbiguity-geometry/src/sbmesh.rs::VERSION": {
       "filePath": "crates/simbiguity-geometry/src/sbmesh.rs",
       "importedBy": [
+        "crates/simbiguity-render/src/sbmesh.rs::__file_root__",
         "crates/simbiguity-geometry/src/sbmesh.rs::Model",
         "crates/simbiguity-geometry/src/sbmesh.rs::Model::encode",
         "crates/simbiguity-geometry/src/sbmesh.rs::SbmeshError",
         "crates/simbiguity-geometry/src/sbmesh.rs::SbmeshError::message",
-        "crates/simbiguity-geometry/src/sbmesh.rs::read_header",
-        "crates/simbiguity-render/src/sbmesh.rs::__file_root__"
+        "crates/simbiguity-geometry/src/sbmesh.rs::read_header"
       ],
       "imports": [
         "crates/simbiguity-geometry/src/sbmesh.rs::Reader<'_>::u32"
@@ -5497,14 +5497,6 @@
         "crates/simbiguity-geometry/src/measure.rs::TriMesh",
         "crates/simbiguity-geometry/src/room.rs::TriMesh",
         "crates/simbiguity-geometry/src/room.rs::TriMesh::room_shell",
-        "crates/simbiguity-geometry/src/sbmesh.rs::Model",
-        "crates/simbiguity-geometry/src/sbmesh.rs::Model::merged",
-        "crates/simbiguity-geometry/src/sbmesh.rs::Part",
-        "crates/simbiguity-geometry/src/sbmesh.rs::Part::mesh",
-        "crates/simbiguity-geometry/src/sbmesh.rs::part_flags",
-        "crates/simbiguity-geometry/src/sbmesh.rs::read_part",
-        "crates/simbiguity-geometry/src/sbmesh.rs::read_surface",
-        "crates/simbiguity-geometry/src/sbmesh.rs::read_vertices",
         "crates/simbiguity-geometry/src/shapes.rs::TriMesh",
         "crates/simbiguity-geometry/src/shapes.rs::TriMesh::capsule",
         "crates/simbiguity-geometry/src/shapes.rs::TriMesh::cuboid",
@@ -5608,7 +5600,15 @@
         "crates/simbiguity-walk-wasm/src/walk_level.rs::face",
         "crates/simbiguity-walk-wasm/src/walk_level.rs::level",
         "crates/simbiguity-walk-wasm/src/walk_level.rs::wedge",
-        "crates/simbiguity/src/lib.rs::__file_root__"
+        "crates/simbiguity/src/lib.rs::__file_root__",
+        "crates/simbiguity-geometry/src/sbmesh.rs::Model",
+        "crates/simbiguity-geometry/src/sbmesh.rs::Model::merged",
+        "crates/simbiguity-geometry/src/sbmesh.rs::Part",
+        "crates/simbiguity-geometry/src/sbmesh.rs::Part::mesh",
+        "crates/simbiguity-geometry/src/sbmesh.rs::part_flags",
+        "crates/simbiguity-geometry/src/sbmesh.rs::read_part",
+        "crates/simbiguity-geometry/src/sbmesh.rs::read_surface",
+        "crates/simbiguity-geometry/src/sbmesh.rs::read_vertices"
       ],
       "imports": [
         "crates/simbiguity-geometry/src/aabb.rs::Aabb",
@@ -6145,11 +6145,11 @@
         "crates/simbiguity-render/src/sbmesh.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/shadow.rs",
-        "crates/simbiguity-render/src/shadow_pass.rs",
         "crates/simbiguity-render/src/trace/scene.rs",
         "crates/simbiguity-render-wasm/src/indirect_scene.rs",
         "xtask/src/realism_checks.rs",
-        "crates/simbiguity/src/lib.rs"
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity-render/src/shadow_pass.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/mat.rs",
@@ -6497,7 +6497,6 @@
         "crates/simbiguity-geometry/src/lib.rs",
         "crates/simbiguity-geometry/src/measure.rs",
         "crates/simbiguity-geometry/src/room.rs",
-        "crates/simbiguity-geometry/src/sbmesh.rs",
         "crates/simbiguity-geometry/src/shapes.rs",
         "crates/simbiguity-geometry/src/tetmesh.rs",
         "crates/simbiguity-house-wasm/src/furnishing.rs",
@@ -6526,7 +6525,8 @@
         "crates/simbiguity-walk-wasm/src/props.rs",
         "crates/simbiguity-walk-wasm/src/view.rs",
         "crates/simbiguity-walk-wasm/src/walk_level.rs",
-        "crates/simbiguity/src/lib.rs"
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity-geometry/src/sbmesh.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs",

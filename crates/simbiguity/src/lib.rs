@@ -221,6 +221,13 @@ pub use simbiguity_perception as perception;
 #[cfg(feature = "rhythms")]
 pub use simbiguity_rhythms as rhythms;
 
+/// Small, deterministic learning machines: least squares, ridge and logistic
+/// regression, linear and attentive probes, k-means++, residual vector
+/// quantisation, PCA, masked reconstruction, two-layer MLP, cross-validation
+/// and power-law scaling curves (`simbiguity-learn`).
+#[cfg(feature = "learn")]
+pub use simbiguity_learn as learn;
+
 /// The names most programs need, in one `use`.
 ///
 /// ```
@@ -274,6 +281,17 @@ pub mod prelude {
     pub use simbiguity_hemodynamics::{
         Balloon, BalloonInput, BalloonParams, BalloonState, CardiacWave, HemodynamicsError, Hrf,
         Windkessel, WindkesselInput, WindkesselParams, WindkesselState,
+    };
+    #[cfg(feature = "learn")]
+    pub use simbiguity_learn::{
+        accuracy, apply_mask, check_no_leakage, cluster_purity, cross_validate, fit_power_law,
+        generate_mask, k_fold_splits, least_squares, mean_pool, mse, r_squared, reconstruction_mse,
+        reconstruction_r2, ridge, ridge_no_intercept, shuffled_labels, train_test_split,
+        AttentiveProbe, AttentiveProbeConfig, AttentiveProbeInput, AttentiveProbeState,
+        AttentiveProbeTrainer, CvReport, KMeans, LearnError, LinearModel, LinearProbe,
+        LogisticConfig, LogisticInput, LogisticModel, LogisticState, LogisticTrainer,
+        MaskedReconstructor, Mlp, MlpConfig, MlpInput, MlpState, MlpTrainer, Pca, PowerLawFit,
+        ResidualVectorQuantizer, Split,
     };
     #[cfg(feature = "life")]
     pub use simbiguity_life::{

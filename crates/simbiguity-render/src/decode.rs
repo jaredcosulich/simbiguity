@@ -403,6 +403,16 @@ fn decode_one(op: u32, p: &[u32], at: usize) -> Result<Command, DecodeError> {
                 height: p[3],
             }
         }
+        37 => {
+            need(2)?;
+            if p[1] as usize >= crate::shadow::MAX_SHADOWS {
+                return Err(bad);
+            }
+            Command::BindShadowLayer {
+                target: p[0],
+                layer: p[1],
+            }
+        }
         _ => return Err(DecodeError::UnknownOp { op, at }),
     })
 }
@@ -625,6 +635,10 @@ mod tests {
             Command::BindCubeFace {
                 target: 17,
                 face: 5,
+            },
+            Command::BindShadowLayer {
+                target: 20,
+                layer: 2,
             },
             Command::BindShadow {
                 slot: 3,
@@ -1403,6 +1417,15 @@ mod tests {
         assert_eq!(
             CommandBuffer::decode(&[MAGIC, VERSION, header(35, 5), 2, 1, 2, 3, 4]),
             Err(DecodeError::BadLength { op: 35, at: 2 })
+        );
+        // Op 37: BindShadowLayer needs target + layer (0..4).
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, header(37, 1), 20]),
+            Err(DecodeError::BadLength { op: 37, at: 2 })
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, header(37, 2), 20, 4]),
+            Err(DecodeError::BadValue { at: 2 })
         );
     }
 

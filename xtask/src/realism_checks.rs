@@ -8,7 +8,7 @@ use simbiguity_math::Vec3;
 use simbiguity_render::camera::Camera;
 use simbiguity_render::commands::{Command, CommandBuffer};
 use simbiguity_render::scene::{LightSource, Scene, Shading, MAX_LIGHTS};
-use simbiguity_render::shadow::MAX_SHADOWS;
+use simbiguity_render::shadow::{ARRAY_TARGET, MAX_SHADOWS};
 use simbiguity_render::{encode_frame, FrameBuf};
 
 use crate::realism_image::RgbImage;
@@ -179,16 +179,27 @@ pub fn lights_without_shadow(
 
     let mut encoded_lights = 0usize;
     let mut bound_shadow_slots: HashSet<u32> = HashSet::new();
+    let mut drawn_flat_layers: HashSet<u32> = HashSet::new();
+    let mut flat_array_bound = false;
     for cmd in &commands {
         match cmd {
             Command::SetLights(lights) => {
                 encoded_lights = encoded_lights.max(lights.len());
+            }
+            Command::BindShadowLayer { target, layer } if *target == ARRAY_TARGET => {
+                drawn_flat_layers.insert(*layer);
+            }
+            Command::BindShadow { target, .. } if *target == ARRAY_TARGET => {
+                flat_array_bound = true;
             }
             Command::BindShadow { slot, .. } => {
                 bound_shadow_slots.insert(*slot);
             }
             _ => {}
         }
+    }
+    if flat_array_bound {
+        bound_shadow_slots.extend(drawn_flat_layers);
     }
 
     let active_indices: Vec<usize> = scene

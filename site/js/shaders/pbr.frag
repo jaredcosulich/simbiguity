@@ -78,18 +78,17 @@ uniform sampler2D u_normalMap;
 uniform vec4 u_uvScale;     // xy repeats, z normal-map strength, w multiscatter (1 = on)
 uniform vec4 u_triplanar;   // xy uv_offset, z world-space scale (repeats/m), w triplanar (>0.5)
 // Shadows (crates/simbiguity-render/src/shadow.rs). A light whose packed
-// word [3].z is s + 1 reads shadow slot s: a flat map of distances
-// (u_shadowS, through u_shadowMat[s]) for the sun and spot lamps, or a cube
-// of them (u_shadowCubeS, by direction) for a point bulb. Per slot:
-// u_shadowParams = texel size (m; at 1 m for perspective maps), light size
-// (m; tan of angular radius for the sun), kind (0 sun, 1 spot, 2 point),
-// pixels across.
+// word [3].z is s + 1 reads shadow slot s: layer s of the shared flat
+// shadow-map array (u_shadowMaps, through u_shadowMat[s]) for the sun and
+// spot lamps, or a cube of them (u_shadowCubeS, by direction) for a point
+// bulb. Smaller tiered flat maps draw into the bottom-left corner of their
+// layer and are scaled by u_shadowParams[s].w / textureSize(u_shadowMaps, 0).x.
+// Per slot: u_shadowParams = texel size (m; at 1 m for perspective maps),
+// light size (m; tan of angular radius for the sun), kind (0 sun, 1 spot,
+// 2 point), pixels across.
 uniform mat4 u_shadowMat[4];
 uniform vec4 u_shadowParams[4];
-uniform sampler2D u_shadow0;
-uniform sampler2D u_shadow1;
-uniform sampler2D u_shadow2;
-uniform sampler2D u_shadow3;
+uniform highp sampler2DArray u_shadowMaps;
 uniform samplerCube u_shadowCube0;
 uniform samplerCube u_shadowCube1;
 uniform samplerCube u_shadowCube2;
@@ -771,12 +770,9 @@ vec3 mapped_normal(vec3 n, vec2 uv) {
   return normalize(t * ts.x + b * ts.y + n * ts.z);
 }
 
-// Exact single-texel fetch from 2D shadow slot s (R32F, NEAREST).
+// Exact single-texel fetch from 2D shadow array slot s (R32F, NEAREST).
 float fetch_shadow_2d(int s, ivec2 tc) {
-  if (s == 0) return texelFetch(u_shadow0, tc, 0).r;
-  if (s == 1) return texelFetch(u_shadow1, tc, 0).r;
-  if (s == 2) return texelFetch(u_shadow2, tc, 0).r;
-  return texelFetch(u_shadow3, tc, 0).r;
+  return texelFetch(u_shadowMaps, ivec3(tc, s), 0).r;
 }
 
 // Nearest distance sample from point-light cube shadow slot s.

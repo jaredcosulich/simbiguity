@@ -613,18 +613,19 @@ describe("WebGL2Executor textures", () => {
 describe("WebGL2Executor shadows", () => {
   /** A fake GL that records which texture each unit holds, and how. */
   const shadowGl = () => {
-    const log = { units: {}, faces: [], samplers: {} };
+    const log = { units: {}, faces: [], layers: [], samplers: {} };
     let next = 0;
     let unit = 0;
     const noop = () => {};
     const gl = new Proxy({
-      TEXTURE0: 33984, TEXTURE_2D: "2D", TEXTURE_CUBE_MAP: "CUBE", TEXTURE_CUBE_MAP_POSITIVE_X: 34069,
+      TEXTURE0: 33984, TEXTURE_2D: "2D", TEXTURE_2D_ARRAY: "2D_ARRAY", TEXTURE_CUBE_MAP: "CUBE", TEXTURE_CUBE_MAP_POSITIVE_X: 34069,
       COLOR_ATTACHMENT0: 0x8ce0, FRAMEBUFFER_COMPLETE: 36053,
       checkFramebufferStatus: () => 36053,
       createTexture: () => ({ tex: next++ }),
       activeTexture: (u) => { unit = u - 33984; },
       bindTexture: (target, t) => { if (t) log.units[unit] = [target, t.tex]; },
       framebufferTexture2D: (_fb, _att, face) => log.faces.push(face),
+      framebufferTextureLayer: (_fb, _att, _tex, _lvl, layer) => log.layers.push(layer),
       getUniformLocation: (_prog, name) => name,
       uniform1i: (loc, v) => { if (String(loc).startsWith("u_shadow")) log.samplers[loc] = v; },
       getShaderParameter: () => true, getProgramParameter: () => true,
@@ -643,35 +644,38 @@ describe("WebGL2Executor shadows", () => {
     }
   };
 
-  // A sun map (target 16) and a bulb's cube (target 17) are drawn, the
-  // cube face by face, then bound for the PBR pass: flat maps from unit 3,
-  // cubes from unit 7, each slot on its own unit, so a 2D sampler and a
-  // cube sampler never share one.
-  it("draws cube faces and binds maps to their slots' units", () => withShaders(async () => {
+  // Flat shadow maps draw into layers of the shared array (target 20) and
+  // a bulb's cube (target 17) draws face by face, then both are bound for
+  // the PBR pass: the flat array on unit 3 (u_shadowMaps) and cubes from
+  // unit 7, so a 2D array sampler and a cube sampler never share a unit.
+  it("draws shadow array layers and cube faces and binds maps to their units", () => withShaders(async () => {
     const { gl, log } = shadowGl();
     const exec = await WebGL2Executor.create(gl, { floatTargets: true });
     exec.execute(words([head(3, 1), 4]));
-    assert.equal(log.samplers.u_shadow0, 3);
+    assert.equal(log.samplers.u_shadowMaps, 3);
     assert.equal(log.samplers.u_shadowCube1, 8);
     exec.execute(words(
-      [head(15, 4), 16, 64, 64, 2],
+      [head(15, 4), 20, 64, 64, 2],
       [head(15, 4), 17, 32, 32, 3],
+      [head(37, 2), 20, 2],
       [head(19, 2), 17, 4],
       [head(16, 1), 0xffffffff],
-      [head(20, 2), 0, 16],
+      [head(20, 2), 0, 20],
       [head(20, 2), 1, 17],
     ));
+    assert.equal(log.layers.at(-1), 2);
     assert.equal(log.faces.at(-1), 34069 + 4);
-    assert.equal(log.units[3][0], "2D");
+    assert.equal(log.units[3][0], "2D_ARRAY");
     assert.equal(log.units[8][0], "CUBE");
   }));
 
-  // Drawing into a cube face of a flat target, or binding a colour image
-  // as a shadow map, is a malformed frame and refused by name.
-  it("refuses cube faces of flat targets and non-shadow maps", () => withShaders(async () => {
+  // Drawing into a cube face of a flat array, a shadow layer of a cube, or
+  // binding a colour image as a shadow map is malformed and refused by name.
+  it("refuses cube faces of flat targets shadow layers of cubes and non-shadow maps", () => withShaders(async () => {
     const { gl } = shadowGl();
     const exec = await WebGL2Executor.create(gl, { floatTargets: true });
-    assert.throws(() => exec.execute(words([head(15, 4), 16, 64, 64, 2], [head(19, 2), 16, 0])), /target 16 is not a cube/);
+    assert.throws(() => exec.execute(words([head(15, 4), 20, 64, 64, 2], [head(19, 2), 20, 0])), /target 20 is not a cube/);
+    assert.throws(() => exec.execute(words([head(15, 4), 17, 32, 32, 3], [head(37, 2), 17, 0])), /target 17 is not a shadow array/);
     assert.throws(() => exec.execute(words([head(15, 4), 1, 64, 64, 1], [head(20, 2), 0, 1])), /target 1 is not a shadow map/);
   }));
 
@@ -740,7 +744,7 @@ describe("PROGRAMS and PASS_SLOTS", () => {
     assert.deepEqual([...PASS_UNITS], [0, 1, 2, 13, 14]);
     assert.equal(PASS_UNITS.length, PASS_SLOTS.length);
     const others = [
-      ...[0, 1, 2, 3].map((s) => SHADOW_UNIT + s), ...[0, 1, 2, 3].map((s) => SHADOW_CUBE_UNIT + s),
+      SHADOW_UNIT, ...[0, 1, 2, 3].map((s) => SHADOW_CUBE_UNIT + s),
       VOLUME_UNIT, PROJECTOR_UNIT, PROBE_UNIT,
     ];
     assert.equal(PROBE_UNIT, 15);

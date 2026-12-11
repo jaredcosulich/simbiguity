@@ -317,3 +317,14 @@ describe("decodeCommands viewportRect", () => {
     assert.throws(() => decodeCommands(words([head(36, 3), 0, 0, 1024])), /bad length 3 for opcode 36/);
   });
 });
+
+describe("decodeCommands shadowLayer", () => {
+  // BindShadowLayer (opcode 37) carries the shadow-array target id and a layer index in 0..4.
+  it("decodes a shadow layer bind and rejects out-of-range layers or bad lengths", () => {
+    assert.deepEqual(decodeCommands(words([head(37, 2), 20, 0])), [{ op: "shadowLayer", target: 20, layer: 0 }]);
+    assert.deepEqual(decodeCommands(words([head(37, 2), 20, 3])), [{ op: "shadowLayer", target: 20, layer: 3 }]);
+    assert.throws(() => decodeCommands(words([head(37, 2), 20, 4])), /shadow layer 4/);
+    assert.throws(() => decodeCommands(words([head(37, 1), 20])), /bad length 1 for opcode 37/);
+    assert.throws(() => decodeCommands(words([head(37, 3), 20, 0, 1])), /bad length 3 for opcode 37/);
+  });
+});

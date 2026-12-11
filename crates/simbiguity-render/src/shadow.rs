@@ -72,9 +72,15 @@ pub const MAP_SIZE: u32 = 1024;
 /// Pixels across each of the six faces of a point light's cube map.
 pub const CUBE_SIZE: u32 = 512;
 
-/// The render target id of shadow slot 0; slot `s` is `FIRST_TARGET + s`.
-/// Well clear of the HDR pipeline's targets ([`crate::pipeline`]).
+/// The render target id of shadow cube slot 0; point-light cube slot `s` is
+/// `FIRST_TARGET + s`. Well clear of the HDR pipeline's targets
+/// ([`crate::pipeline`]).
 pub const FIRST_TARGET: u32 = 16;
+
+/// The shared [`crate::commands::TargetFormat::ShadowMap`] 2D texture-array
+/// target holding all flat (sun, spot, projector, rect-area) shadow maps:
+/// layer `s` (`0..MAX_SHADOWS`) holds slot `s`.
+pub const ARRAY_TARGET: u32 = FIRST_TARGET + MAX_SHADOWS as u32;
 
 /// The distance a shadow map is cleared to: "nothing in the way".
 pub const FAR: f32 = 1.0e30;

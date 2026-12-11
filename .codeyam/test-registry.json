@@ -24531,6 +24531,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Multiple flat shadow maps (sun and spot) share one `ARRAY_TARGET` allocated once at `MAP_SIZE`, draw into their respective layers via `BindShadowLayer`, and bind the array once at the end.",
+      "file": "crates/simbiguity-render/src/shadow_pass.rs",
+      "format": "cargo",
+      "key": "shadow_pass::tests::multiple_flat_lights_share_one_shadow_array_target",
+      "line": 760,
+      "registeredAt": "2026-12-11T06:58:43.425010192+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "With nothing solid to cast a shadow there is nothing to draw, so no map is planned even though a light asked for one.",
       "file": "crates/simbiguity-render/src/shadow_pass.rs",
       "format": "cargo",
@@ -27685,7 +27694,7 @@
       "file": "site/js/gl-setup.test.js",
       "format": "junit-xml",
       "key": "test › allocates a new bilinear half-float texture for a new size",
-      "line": 261,
+      "line": 269,
       "registeredAt": "2026-12-07T01:56:19.356073089+00:00",
       "runner": "node"
     },
@@ -27928,7 +27937,7 @@
       "file": "site/js/gl-bindings.test.js",
       "format": "junit-xml",
       "key": "test › assigns every sampler uniform to its fixed texture unit",
-      "line": 43,
+      "line": 44,
       "registeredAt": "2026-12-08T15:50:53.618609980+00:00",
       "runner": "node"
     },
@@ -27937,7 +27946,7 @@
       "file": "site/js/gl-bindings.test.js",
       "format": "junit-xml",
       "key": "test › attaches cube faces and rejects 2D targets",
-      "line": 219,
+      "line": 221,
       "registeredAt": "2026-12-08T15:50:53.618728494+00:00",
       "runner": "node"
     },
@@ -27951,12 +27960,21 @@
       "runner": "node"
     },
     {
-      "description": "Verifies bindShadowTarget binds 2D and cube shadow targets on their respective unit ranges and rejects non-shadow targets.",
+      "description": "Attaches each requested layer of a shadow-array target via framebufferTextureLayer and rejects non-array targets.",
       "file": "site/js/gl-bindings.test.js",
       "format": "junit-xml",
-      "key": "test › binds 2D and cube shadow targets and rejects colour targets",
-      "line": 116,
-      "registeredAt": "2026-12-08T15:50:53.618804238+00:00",
+      "key": "test › attaches shadow array layers and rejects cube or colour targets",
+      "line": 239,
+      "registeredAt": "2026-12-11T06:58:43.425010192+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Binds the 2D shadow array on SHADOW_UNIT and cube shadow maps on SHADOW_CUBE_UNIT + slot, rejecting non-shadow targets.",
+      "file": "site/js/gl-bindings.test.js",
+      "format": "junit-xml",
+      "key": "test › binds 2D array and cube shadow targets and rejects colour targets",
+      "line": 118,
+      "registeredAt": "2026-12-11T06:58:43.425010192+00:00",
       "runner": "node"
     },
     {
@@ -27973,7 +27991,7 @@
       "file": "site/js/gl-bindings.test.js",
       "format": "junit-xml",
       "key": "test › binds a cloud shadow target and rejects missing colour images",
-      "line": 266,
+      "line": 289,
       "registeredAt": "2026-12-09T03:32:29.606974903+00:00",
       "runner": "node"
     },
@@ -28027,7 +28045,7 @@
       "file": "site/js/gl-bindings.test.js",
       "format": "junit-xml",
       "key": "test › binds u_terrainHeightMap on a single program",
-      "line": 301,
+      "line": 324,
       "registeredAt": "2026-12-09T05:14:32.407789749+00:00",
       "runner": "node"
     },
@@ -28036,7 +28054,7 @@
       "file": "site/js/gl-bindings.test.js",
       "format": "junit-xml",
       "key": "test › binds uploaded LUT and projector textures and rejects missing ids",
-      "line": 133,
+      "line": 135,
       "registeredAt": "2026-12-08T15:50:53.618852334+00:00",
       "runner": "node"
     },
@@ -28054,7 +28072,7 @@
       "file": "site/js/gl-bindings.test.js",
       "format": "junit-xml",
       "key": "test › binds uploaded mesh VAOs and rejects missing ids",
-      "line": 190,
+      "line": 192,
       "registeredAt": "2026-12-08T15:50:53.618903445+00:00",
       "runner": "node"
     },
@@ -28063,7 +28081,7 @@
       "file": "site/js/gl-bindings.test.js",
       "format": "junit-xml",
       "key": "test › binds uploaded textures and neutral fallbacks",
-      "line": 84,
+      "line": 86,
       "registeredAt": "2026-12-08T15:50:53.618966835+00:00",
       "runner": "node"
     },
@@ -28072,7 +28090,7 @@
       "file": "site/js/gl-bindings.test.js",
       "format": "junit-xml",
       "key": "test › binds uploaded volumes and rejects missing ids",
-      "line": 147,
+      "line": 149,
       "registeredAt": "2026-12-08T15:50:53.619026039+00:00",
       "runner": "node"
     },
@@ -28081,7 +28099,7 @@
       "file": "site/js/gl-bindings.test.js",
       "format": "junit-xml",
       "key": "test › binds valid pass attachments and rejects invalid ones",
-      "line": 104,
+      "line": 106,
       "registeredAt": "2026-12-08T15:50:53.619079218+00:00",
       "runner": "node"
     },
@@ -28297,7 +28315,7 @@
       "file": "site/js/gl-setup.test.js",
       "format": "junit-xml",
       "key": "test › caches verified framebuffer formats per GL context",
-      "line": 228,
+      "line": 236,
       "registeredAt": "2026-12-09T18:19:19.091845773+00:00",
       "runner": "node"
     },
@@ -28819,7 +28837,7 @@
       "file": "site/js/gl-bindings.test.js",
       "format": "junit-xml",
       "key": "test › clears auxiliary attachments only for scene and GI targets",
-      "line": 172,
+      "line": 174,
       "registeredAt": "2026-12-08T15:50:53.619129181+00:00",
       "runner": "node"
     },
@@ -29278,7 +29296,7 @@
       "file": "site/js/gl-setup.test.js",
       "format": "junit-xml",
       "key": "test › counts the colour images of each target format",
-      "line": 248,
+      "line": 256,
       "registeredAt": "2026-12-07T01:56:19.356059239+00:00",
       "runner": "node"
     },
@@ -29487,6 +29505,15 @@
       "key": "test › decodes a projector bind",
       "line": 89,
       "registeredAt": "2026-12-07T03:17:39.832838939+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "BindShadowLayer (opcode 36) carries the shadow-array target id and a layer index in 0..4.",
+      "file": "site/js/command-decode.test.js",
+      "format": "junit-xml",
+      "key": "test › decodes a shadow layer bind and rejects out-of-range layers or bad lengths",
+      "line": 312,
+      "registeredAt": "2026-12-11T06:58:43.425010192+00:00",
       "runner": "node"
     },
     {
@@ -30493,17 +30520,8 @@
       "file": "site/js/gl-bindings.test.js",
       "format": "junit-xml",
       "key": "test › draws bound pass programs and rejects invalid pass draws",
-      "line": 237,
+      "line": 260,
       "registeredAt": "2026-12-08T15:50:53.619213292+00:00",
-      "runner": "node"
-    },
-    {
-      "description": "A sun map (target 16) and a bulb's cube (target 17) are drawn, the cube face by face, then bound for the PBR pass: flat maps from unit 3, cubes from unit 7, each slot on its own unit, so a 2D sampler and a cube sampler never share one.",
-      "file": "site/js/webgl2-executor.test.js",
-      "format": "junit-xml",
-      "key": "test › draws cube faces and binds maps to their slots' units",
-      "line": 650,
-      "registeredAt": "2026-12-06T17:21:02.755559995+00:00",
       "runner": "node"
     },
     {
@@ -30585,6 +30603,15 @@
       "key": "test › draws probe loss and attention charts",
       "line": 50,
       "registeredAt": "2026-12-11T01:17:46.533778226+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Flat shadow maps draw into layers of the shared array (target 20) and a bulb's cube (target 17) draws face by face, then both are bound for the PBR pass: the flat array on unit 3 (u_shadowMaps) and cubes from unit 7, so a 2D array sampler and a cube sampler never share a unit.",
+      "file": "site/js/webgl2-executor.test.js",
+      "format": "junit-xml",
+      "key": "test › draws shadow array layers and cube faces and binds maps to their units",
+      "line": 645,
+      "registeredAt": "2026-12-11T06:58:43.425010192+00:00",
       "runner": "node"
     },
     {
@@ -32617,7 +32644,7 @@
       "file": "site/js/gl-setup.test.js",
       "format": "junit-xml",
       "key": "test › frees every GI scene image on an incomplete framebuffer",
-      "line": 219,
+      "line": 227,
       "registeredAt": "2026-12-07T01:56:19.356045087+00:00",
       "runner": "node"
     },
@@ -32671,7 +32698,7 @@
       "file": "site/js/gl-setup.test.js",
       "format": "junit-xml",
       "key": "test › gives a GI scene target four colour images and a depth image",
-      "line": 204,
+      "line": 212,
       "registeredAt": "2026-12-07T01:56:19.356031958+00:00",
       "runner": "node"
     },
@@ -32698,17 +32725,17 @@
       "file": "site/js/gl-setup.test.js",
       "format": "junit-xml",
       "key": "test › gives a shadow cube six faces",
-      "line": 189,
+      "line": 196,
       "registeredAt": "2026-12-06T17:21:02.755602048+00:00",
       "runner": "node"
     },
     {
-      "description": "A sun or spot shadow map is one 32-bit float image of distances (R32F, read texel by texel) plus a depth buffer for drawing it.",
+      "description": "Flat shadow maps share one 4-layer 32-bit float TEXTURE_2D_ARRAY (R32F, read texel by texel) plus a depth renderbuffer, with layer 0 attached initially and BindShadowLayer switching layers during the pass.",
       "file": "site/js/gl-setup.test.js",
       "format": "junit-xml",
-      "key": "test › gives a shadow map one float image and a depth buffer",
-      "line": 176,
-      "registeredAt": "2026-12-06T17:21:02.755615017+00:00",
+      "key": "test › gives a shadow map a four-layer float array and a depth buffer",
+      "line": 177,
+      "registeredAt": "2026-12-11T06:58:43.425010192+00:00",
       "runner": "node"
     },
     {
@@ -33630,6 +33657,15 @@
       "runner": "node"
     },
     {
+      "description": "Every shader must link on any WebGL2 GPU, so no stage may use more samplers than the 16 the standard guarantees. Sharing a texture unit between two samplers does not help: the limit counts sampler uniforms. This test caught pbr.frag at 17.",
+      "file": "site/js/shader-limits.test.js",
+      "format": "junit-xml",
+      "key": "test › keeps every shader stage within the 16 guaranteed texture units",
+      "line": 30,
+      "registeredAt": "2026-12-11T06:58:43.425010192+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Every spot is inside the pond, away from its walls.",
       "file": "site/demos/fluids/components/components.test.js",
       "format": "junit-xml",
@@ -33672,6 +33708,15 @@
       "key": "test › keeps only the latest cap samples",
       "line": 107,
       "registeredAt": "2026-12-07T12:25:06.727626247+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Packing the four flat shadow maps into one sampler2DArray drops pbr.frag from 17 samplers to 14, leaving headroom for future samplers without hitting the 16-unit ceiling again.",
+      "file": "site/js/shader-limits.test.js",
+      "format": "junit-xml",
+      "key": "test › keeps pbr.frag at 14 samplers or fewer with headroom to grow",
+      "line": 43,
+      "registeredAt": "2026-12-11T06:58:43.425010192+00:00",
       "runner": "node"
     },
     {
@@ -37225,7 +37270,7 @@
       "file": "site/js/gl-bindings.test.js",
       "format": "junit-xml",
       "key": "test › reallocates resized probe atlases and updates same-sized ones in place",
-      "line": 158,
+      "line": 160,
       "registeredAt": "2026-12-08T15:50:53.619290900+00:00",
       "runner": "node"
     },
@@ -37410,12 +37455,12 @@
       "runner": "node"
     },
     {
-      "description": "Drawing into a cube face of a flat target, or binding a colour image as a shadow map, is a malformed frame and refused by name.",
+      "description": "Drawing into a cube face of a flat array, a shadow layer of a cube, or binding a colour image as a shadow map is malformed and refused by name.",
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
-      "key": "test › refuses cube faces of flat targets and non-shadow maps",
-      "line": 671,
-      "registeredAt": "2026-12-06T17:21:02.755847513+00:00",
+      "key": "test › refuses cube faces of flat targets shadow layers of cubes and non-shadow maps",
+      "line": 668,
+      "registeredAt": "2026-12-11T06:58:43.425010192+00:00",
       "runner": "node"
     },
     {
@@ -37801,7 +37846,7 @@
       "file": "site/js/gl-bindings.test.js",
       "format": "junit-xml",
       "key": "test › rejects missing texture ids",
-      "line": 93,
+      "line": 95,
       "registeredAt": "2026-12-08T15:50:53.619397277+00:00",
       "runner": "node"
     },
@@ -38377,7 +38422,7 @@
       "file": "site/js/gl-bindings.test.js",
       "format": "junit-xml",
       "key": "test › resets transient frame texture units while leaving probes bound",
-      "line": 71,
+      "line": 72,
       "registeredAt": "2026-12-08T15:50:53.619532981+00:00",
       "runner": "node"
     },
@@ -38998,7 +39043,7 @@
       "file": "site/js/gl-bindings.test.js",
       "format": "junit-xml",
       "key": "test › reuses same-size volumes and reallocates on resize or repeat change",
-      "line": 279,
+      "line": 302,
       "registeredAt": "2026-12-09T03:32:29.608131844+00:00",
       "runner": "node"
     },
@@ -39025,7 +39070,7 @@
       "file": "site/js/gl-setup.test.js",
       "format": "junit-xml",
       "key": "test › rewrites a same-sized texture in place",
-      "line": 276,
+      "line": 284,
       "registeredAt": "2026-12-07T01:56:19.356086610+00:00",
       "runner": "node"
     },
@@ -40708,7 +40753,7 @@
       "file": "site/js/gl-bindings.test.js",
       "format": "junit-xml",
       "key": "test › skips samplers absent from a shader program",
-      "line": 61,
+      "line": 62,
       "registeredAt": "2026-12-08T15:50:53.619756608+00:00",
       "runner": "node"
     },
@@ -42085,7 +42130,7 @@
       "file": "site/js/gl-bindings.test.js",
       "format": "junit-xml",
       "key": "test › updates vertex buffers in place and rejects length mismatches",
-      "line": 201,
+      "line": 203,
       "registeredAt": "2026-12-08T15:50:53.619855220+00:00",
       "runner": "node"
     },
@@ -42148,7 +42193,7 @@
       "file": "site/js/gl-bindings.test.js",
       "format": "junit-xml",
       "key": "test › uploads updates in place reallocates and binds sky IBL and light LUT atlases",
-      "line": 344,
+      "line": 367,
       "registeredAt": "2026-12-09T18:19:25.470707498+00:00",
       "runner": "node"
     },
@@ -42157,7 +42202,7 @@
       "file": "site/js/gl-bindings.test.js",
       "format": "junit-xml",
       "key": "test › uploads updates in place reallocates and binds the 3D grading LUT",
-      "line": 377,
+      "line": 400,
       "registeredAt": "2026-12-09T17:39:59.097629272+00:00",
       "runner": "node"
     },
@@ -42166,7 +42211,7 @@
       "file": "site/js/gl-bindings.test.js",
       "format": "junit-xml",
       "key": "test › uploads updates in place reallocates and binds the grass bend atlas",
-      "line": 326,
+      "line": 349,
       "registeredAt": "2026-12-09T12:21:11.274114721+00:00",
       "runner": "node"
     },
@@ -42175,7 +42220,7 @@
       "file": "site/js/gl-bindings.test.js",
       "format": "junit-xml",
       "key": "test › uploads, updates in place, reallocates and binds the terrain height atlas",
-      "line": 308,
+      "line": 331,
       "registeredAt": "2026-12-09T05:14:32.408252573+00:00",
       "runner": "node"
     },
@@ -42742,7 +42787,7 @@
       "file": "site/js/gl-bindings.test.js",
       "format": "junit-xml",
       "key": "test › writes lights uniform and rejects unbound program",
-      "line": 250,
+      "line": 273,
       "registeredAt": "2026-12-08T15:50:53.619963032+00:00",
       "runner": "node"
     },

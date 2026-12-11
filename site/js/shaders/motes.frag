@@ -23,10 +23,7 @@ uniform vec4 u_lights[32];
 uniform int u_lightCount;
 uniform mat4 u_shadowMat[4];
 uniform vec4 u_shadowParams[4];
-uniform sampler2D u_shadow0;
-uniform sampler2D u_shadow1;
-uniform sampler2D u_shadow2;
-uniform sampler2D u_shadow3;
+uniform highp sampler2DArray u_shadowMaps;
 uniform samplerCube u_shadowCube0;
 uniform samplerCube u_shadowCube1;
 uniform samplerCube u_shadowCube2;
@@ -47,10 +44,11 @@ layout(location = 2) out vec4 o_surface;
 layout(location = 3) out vec4 o_indirect;
 
 float sample_shadow_2d(int s, vec2 uv) {
-  if (s == 0) return textureLod(u_shadow0, uv, 0.0).r;
-  if (s == 1) return textureLod(u_shadow1, uv, 0.0).r;
-  if (s == 2) return textureLod(u_shadow2, uv, 0.0).r;
-  return textureLod(u_shadow3, uv, 0.0).r;
+  float atlas = float(textureSize(u_shadowMaps, 0).x);
+  float scale = u_shadowParams[s].w / atlas;
+  float halfTexel = 0.5 / atlas;
+  vec2 auv = clamp(uv * scale, vec2(halfTexel), vec2(max(scale - halfTexel, halfTexel)));
+  return textureLod(u_shadowMaps, vec3(auv, float(s)), 0.0).r;
 }
 
 float stored(int s, int kind, vec3 q, vec3 lp) {

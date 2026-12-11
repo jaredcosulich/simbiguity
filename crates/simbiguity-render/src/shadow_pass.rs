@@ -479,25 +479,46 @@ impl Shadows {
         });
         out.push(&Command::SetBlend(Blend::Off));
         out.push(&Command::SetProgram(Program::Depth));
-        for (slot, map) in self.maps[..self.count].iter().enumerate() {
-            let target = shadow::FIRST_TARGET + slot as u32;
-            let cube = map.kind == MapKind::Point;
+        let flat_size = self.maps[..self.count]
+            .iter()
+            .filter(|m| m.kind != MapKind::Point)
+            .map(|m| m.size)
+            .max()
+            .unwrap_or(0);
+        let has_flat = flat_size > 0;
+        if has_flat {
+            let array_size = flat_size.max(shadow::MAP_SIZE);
             out.push(&Command::CreateTarget {
-                id: target,
-                width: map.size,
-                height: map.size,
-                format: if cube {
-                    TargetFormat::ShadowCube
-                } else {
-                    TargetFormat::ShadowMap
-                },
+                id: shadow::ARRAY_TARGET,
+                width: array_size,
+                height: array_size,
+                format: TargetFormat::ShadowMap,
             });
+        }
+        for (slot, map) in self.maps[..self.count].iter().enumerate() {
+            let cube = map.kind == MapKind::Point;
+            let target = if cube {
+                shadow::FIRST_TARGET + slot as u32
+            } else {
+                shadow::ARRAY_TARGET
+            };
+            if cube {
+                out.push(&Command::CreateTarget {
+                    id: target,
+                    width: map.size,
+                    height: map.size,
+                    format: TargetFormat::ShadowCube,
+                });
+            }
             out.push(&Command::SetUniformVec4(
                 Uniform::ShadowLight,
                 f32x4(map.light),
             ));
             if map.is_cascaded() {
-                out.push(&Command::BindTarget(Some(target)));
+                out.push(&Command::BindShadowLayer {
+                    target,
+                    layer: slot as u32,
+                });
                 out.push(&Command::Viewport(map.size, map.size));
                 out.push(&Command::Clear([
                     shadow::FAR,
@@ -529,7 +550,10 @@ impl Shadows {
                             face: face as u32,
                         }
                     } else {
-                        Command::BindTarget(Some(target))
+                        Command::BindShadowLayer {
+                            target,
+                            layer: slot as u32,
+                        }
                     });
                     out.push(&Command::Viewport(map.size, map.size));
                     out.push(&Command::Clear([
@@ -547,11 +571,19 @@ impl Shadows {
             }
         }
         out.push(&Command::BindTarget(None));
-        for slot in 0..self.count {
+        if has_flat {
             out.push(&Command::BindShadow {
-                slot: slot as u32,
-                target: shadow::FIRST_TARGET + slot as u32,
+                slot: 0,
+                target: shadow::ARRAY_TARGET,
             });
+        }
+        for (slot, map) in self.maps[..self.count].iter().enumerate() {
+            if map.kind == MapKind::Point {
+                out.push(&Command::BindShadow {
+                    slot: slot as u32,
+                    target: shadow::FIRST_TARGET + slot as u32,
+                });
+            }
         }
     }
 
@@ -856,14 +888,19 @@ mod tests {
         assert!(!cs.iter().any(|c| matches!(c, Command::BindCubeFace { .. })));
         assert_eq!(
             cs.iter()
-                .filter(|c| **c == Command::BindTarget(Some(shadow::FIRST_TARGET)))
+                .filter(|c| **c
+                    == Command::BindShadowLayer {
+                        target: shadow::ARRAY_TARGET,
+                        layer: 0,
+                    })
                 .count(),
             1
         );
     }
 
-    /// The passes end by returning to the screen and binding every map to
-    /// its slot, so the main pass that follows can sample them.
+    /// The passes end by returning to the screen and binding the shared flat
+    /// shadow array plus each point light's cube map, so the main pass that
+    /// follows can sample them.
     #[test]
     fn passes_end_on_the_screen_with_maps_bound() {
         let (s, opaque) = room(&[sun(), bulb(2.0)]);
@@ -874,7 +911,7 @@ mod tests {
             cs[n - 2],
             Command::BindShadow {
                 slot: 0,
-                target: shadow::FIRST_TARGET
+                target: shadow::ARRAY_TARGET
             }
         );
         assert_eq!(
@@ -884,6 +921,56 @@ mod tests {
                 target: shadow::FIRST_TARGET + 1
             }
         );
+    }
+
+    /// Multiple flat shadow maps (sun and spot) share one `ARRAY_TARGET`
+    /// allocated once at `MAP_SIZE`, draw into their respective layers via
+    /// `BindShadowLayer`, and bind the array once at the end.
+    #[test]
+    fn multiple_flat_lights_share_one_shadow_array_target() {
+        let spot = LightSource::Spot {
+            position: Vec3::new(1.0, 3.0, 0.0),
+            direction: -Vec3::Y,
+            lumens: 1200.0,
+            inner: 0.3,
+            outer: 0.7,
+            range: 15.0,
+            color: [1.0; 3],
+        };
+        let (s, opaque) = room(&[sun(), spot]);
+        let cs = commands(&s, &opaque);
+        let array_creates = cs
+            .iter()
+            .filter(|c| {
+                **c == Command::CreateTarget {
+                    id: shadow::ARRAY_TARGET,
+                    width: shadow::MAP_SIZE,
+                    height: shadow::MAP_SIZE,
+                    format: TargetFormat::ShadowMap,
+                }
+            })
+            .count();
+        assert_eq!(array_creates, 1);
+        let layers: Vec<u32> = cs
+            .iter()
+            .filter_map(|c| match c {
+                Command::BindShadowLayer { target, layer } if *target == shadow::ARRAY_TARGET => {
+                    Some(*layer)
+                }
+                _ => None,
+            })
+            .collect();
+        assert_eq!(layers, [0, 1]);
+        let array_binds = cs
+            .iter()
+            .filter(|c| {
+                **c == Command::BindShadow {
+                    slot: 0,
+                    target: shadow::ARRAY_TARGET,
+                }
+            })
+            .count();
+        assert_eq!(array_binds, 1);
     }
 
     /// Each light learns which slot holds its map through one word, slot + 1,

@@ -7,7 +7,7 @@ import {
 } from "./command-decode.js";
 import {
   CLOUD_SHADOW_UNIT, GRADING_LUT_UNIT, GRASS_BEND_UNIT, LUT_UNIT, PASS_SLOTS, PASS_UNITS, PROBE_UNIT, PROJECTOR_UNIT, SHADOW_CUBE_SLOTS, SHADOW_CUBE_UNIT,
-  SHADOW_SLOTS, SHADOW_UNIT, SKY_IBL_UNIT, TERRAIN_HEIGHT_UNIT, TEXTURE_SLOTS, VOLUME_UNIT, attachCubeFace, bindCloudShadowTarget,
+  SHADOW_SAMPLER, SHADOW_UNIT, SKY_IBL_UNIT, TERRAIN_HEIGHT_UNIT, TEXTURE_SLOTS, VOLUME_UNIT, attachCubeFace, attachShadowLayer, bindCloudShadowTarget,
   bindGradingLutAtlas, bindGrassBendAtlas, bindLightLutAtlas, bindOneProgramSamplers, bindPassTexture, bindProgramSamplers, bindShadowTarget, bindSkyIblAtlas,
   bindTerrainAtlas, bindTexturesSlot, bindUploadedMesh, bindUploadedTexture, bindUploadedVolume, clearBoundTarget, drawFullscreenPass,
   resetFrameTextures, setLightsUniform, updateUploadedMesh, uploadGradingLutAtlas, uploadGrassBendAtlas, uploadLightLutAtlas, uploadProbesAtlas, uploadSkyIblAtlas,
@@ -22,6 +22,7 @@ function makeGl() {
   const gl = new Proxy({
     TEXTURE0: 33984,
     TEXTURE_2D: "2D",
+    TEXTURE_2D_ARRAY: "2D_ARRAY",
     TEXTURE_3D: "3D",
     TEXTURE_CUBE_MAP: "CUBE",
     activeTexture: (u) => { unit = u - 33984; },
@@ -45,7 +46,7 @@ describe("bindProgramSamplers", () => {
     bindProgramSamplers(gl, [{ prog: {} }]);
     TEXTURE_SLOTS.forEach((name, k) => assert.equal(log.samplers[name], k));
     PASS_SLOTS.forEach((name, k) => assert.equal(log.samplers[name], PASS_UNITS[k]));
-    SHADOW_SLOTS.forEach((name, s) => assert.equal(log.samplers[name], SHADOW_UNIT + s));
+    assert.equal(log.samplers[SHADOW_SAMPLER], SHADOW_UNIT);
     SHADOW_CUBE_SLOTS.forEach((name, s) => assert.equal(log.samplers[name], SHADOW_CUBE_UNIT + s));
     assert.equal(log.samplers.u_probes, PROBE_UNIT);
     assert.equal(log.samplers.u_volume, VOLUME_UNIT);
@@ -74,6 +75,7 @@ describe("resetFrameTextures", () => {
     resetFrameTextures(gl, white);
     assert.ok(log.binds.some(([u, t, tex]) => u === PROJECTOR_UNIT && t === "2D" && tex === white));
     assert.ok(log.binds.some(([u, t, tex]) => u === LUT_UNIT && t === "2D" && tex === white));
+    assert.ok(log.binds.some(([u, t, tex]) => u === SHADOW_UNIT && t === "2D_ARRAY" && tex === null));
     assert.ok(log.binds.some(([u, t, tex]) => u === VOLUME_UNIT && t === "3D" && tex === null));
     assert.ok(!log.binds.some(([u]) => u === PROBE_UNIT));
   });
@@ -112,13 +114,13 @@ describe("bindPassTexture", () => {
 });
 
 describe("bindShadowTarget", () => {
-  // Binds 2D and cube shadow maps on their respective unit ranges and rejects non-shadow targets.
-  it("binds 2D and cube shadow targets and rejects colour targets", () => {
+  // Binds the 2D shadow array on SHADOW_UNIT and cube shadow maps on SHADOW_CUBE_UNIT + slot, rejecting non-shadow targets.
+  it("binds 2D array and cube shadow targets and rejects colour targets", () => {
     const { gl, log } = makeGl();
-    bindShadowTarget(gl, { format: TARGET_SHADOW, cube: false, textures: ["s2d"] }, 1, 10);
-    bindShadowTarget(gl, { format: TARGET_SHADOW_CUBE, cube: true, textures: ["scube"] }, 2, 11);
+    bindShadowTarget(gl, { format: TARGET_SHADOW, cube: false, array: true, textures: ["sarr"] }, 0, 20);
+    bindShadowTarget(gl, { format: TARGET_SHADOW_CUBE, cube: true, array: false, textures: ["scube"] }, 2, 11);
     assert.deepEqual(log.binds, [
-      [SHADOW_UNIT + 1, "2D", "s2d"],
+      [SHADOW_UNIT, "2D_ARRAY", "sarr"],
       [SHADOW_CUBE_UNIT + 2, "CUBE", "scube"],
     ]);
     assert.throws(
@@ -229,6 +231,27 @@ describe("attachCubeFace", () => {
     assert.equal(attachCubeFace(gl, cube, 4, 3), cube);
     assert.deepEqual(attached, [[13, "ctex"]]);
     assert.throws(() => attachCubeFace(gl, { cube: false }, 4, 0), /target 4 is not a cube/);
+  });
+});
+
+describe("attachShadowLayer", () => {
+  // Attaches each requested layer of a shadow-array target via framebufferTextureLayer and rejects non-array targets.
+  it("attaches shadow array layers and rejects cube or colour targets", () => {
+    const attached = [];
+    const bound = [];
+    const gl = {
+      FRAMEBUFFER: "FB",
+      COLOR_ATTACHMENT0: "CA0",
+      bindFramebuffer: (_t, fbo) => bound.push(fbo),
+      framebufferTextureLayer: (_fb, _att, tex, lvl, layer) => attached.push([tex, lvl, layer]),
+    };
+    const arr = { array: true, fbo: "fboArr", textures: ["arrTex"] };
+    assert.equal(attachShadowLayer(gl, arr, 20, 0), arr);
+    assert.equal(attachShadowLayer(gl, arr, 20, 3), arr);
+    assert.deepEqual(bound, ["fboArr", "fboArr"]);
+    assert.deepEqual(attached, [["arrTex", 0, 0], ["arrTex", 0, 3]]);
+    assert.throws(() => attachShadowLayer(gl, { array: false, cube: true }, 17, 0), /target 17 is not a shadow array/);
+    assert.throws(() => attachShadowLayer(gl, { cube: false }, 1, 0), /target 1 is not a shadow array/);
   });
 });
 

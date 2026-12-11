@@ -62,8 +62,8 @@ export const SCREEN = 0xffffffff;
 
 /**
  * CreateTarget formats: a scene target (light + glow + depth), one colour
- * image, a shadow map (one float image of distances + depth) or a cube of
- * six of them for a point light.
+ * image, a 4-layer flat shadow-map array (float distances + depth) or a cube of
+ * six faces for a point light.
  */
 export const TARGET_SCENE = 0;
 export const TARGET_COLOR = 1;
@@ -85,9 +85,9 @@ export const VERTEX_STRIDE = 6;
 /** Floats per instance in DrawInstancedTransforms: pos+scale, quat, tint. */
 export const INSTANCE_TRANSFORM_STRIDE = 12;
 
-/** Payload sizes in words for fixed-size opcodes (9, 13, 21 and 24 are variable). */
+/** Payload sizes in words for fixed-size opcodes (9, 13, 21, 24 and 30–35 are variable). */
 const FIXED = Object.freeze({
-  1: 4, 2: 2, 3: 1, 4: 17, 5: 5, 6: 2, 7: 1, 8: 2, 10: 1, 11: 2, 14: 3, 15: 4, 16: 1, 17: 3, 18: 1, 19: 2, 20: 2, 22: 1, 23: 1, 25: 1, 26: 1, 27: 1, 28: 1, 29: 1, 36: 4,
+  1: 4, 2: 2, 3: 1, 4: 17, 5: 5, 6: 2, 7: 1, 8: 2, 10: 1, 11: 2, 14: 3, 15: 4, 16: 1, 17: 3, 18: 1, 19: 2, 20: 2, 22: 1, 23: 1, 25: 1, 26: 1, 27: 1, 28: 1, 29: 1, 36: 4, 37: 2,
 });
 
 /** `true` when `len` is a valid payload length for a variable-size opcode. */
@@ -194,6 +194,12 @@ export function decodeCommands(words) {
       case 34: out.push({ op: "lightLut", width: words[p], height: words[p + 1], texels: f32.subarray(p + 2, p + len) }); break;
       case 35: out.push({ op: "gradingLut", size: words[p], texels: words.subarray(p + 1, p + len) }); break;
       case 36: out.push({ op: "viewportRect", x: words[p], y: words[p + 1], width: words[p + 2], height: words[p + 3] }); break;
+      case 37:
+        if (words[p + 1] >= MAX_SHADOWS) {
+          throw new CommandBufferError(`shadow layer ${words[p + 1]} at word ${i}; layers are 0..${MAX_SHADOWS - 1}`);
+        }
+        out.push({ op: "shadowLayer", target: words[p], layer: words[p + 1] });
+        break;
     }
     i = p + len;
   }

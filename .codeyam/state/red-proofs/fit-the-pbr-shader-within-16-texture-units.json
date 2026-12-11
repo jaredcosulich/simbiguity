@@ -1,0 +1,29 @@
+{
+  "provenAt": "2026-12-11T04:00:15Z",
+  "slug": "fit-the-pbr-shader-within-16-texture-units",
+  "paths": [
+    "site/js/shaders/pbr.frag"
+  ],
+  "runScope": [
+    "site/js/shaders/pbr.frag"
+  ],
+  "tests": {
+    "keeps every shader stage within the 16 guaranteed texture units": {
+      "withoutFix": "missing",
+      "withFix": "missing",
+      "established": {
+        "kind": "attestedByHand",
+        "method": "Direct revert of site/js/shaders/pbr.frag to HEAD (17 samplers) vs packed sampler2DArray u_shadowMaps fix (14 samplers), run through codeyam-editor editor refresh-tests --file site/js/shader-limits.test.js (since no configured runner claims .frag sourceFilePatterns)",
+        "evidence": "Without fix (run 5cdca468-416f-40b4-8834-a85b3eeb6eb4, .codeyam/state/test-runs/node-1796961260-1.log): FAIL AssertionError deepEqual got ['pbr.frag: 17 samplers (u_projMap, u_cloudShadowMap, u_essLut, u_fresnelLut, u_heightMap, u_albedoMap, u_metalRoughMap, u_normalMap, u_shadow0, u_shadow1, u_shadow2, u_shadow3, u_shadowCube0, u_shadowCube1, u_shadowCube2, u_shadowCube3, u_probes)'] expected []. With fix (run dc95399b-66c7-417e-bcc9-1ae74191d109, .codeyam/state/test-runs/node-1796961420-1.log): PASS (both keeps every shader stage within the 16 guaranteed texture units and keeps pbr.frag at 14 samplers or fewer with headroom to grow passed)."
+      }
+    }
+  },
+  "proof": {
+    "verdict": "provenByHand",
+    "attested": [
+      "keeps every shader stage within the 16 guaranteed texture units"
+    ],
+    "method": "Direct revert of site/js/shaders/pbr.frag to HEAD (17 samplers) vs packed sampler2DArray u_shadowMaps fix (14 samplers), run through codeyam-editor editor refresh-tests --file site/js/shader-limits.test.js (since no configured runner claims .frag sourceFilePatterns)",
+    "evidence": "Without fix (run 5cdca468-416f-40b4-8834-a85b3eeb6eb4, .codeyam/state/test-runs/node-1796961260-1.log): FAIL AssertionError deepEqual got ['pbr.frag: 17 samplers (u_projMap, u_cloudShadowMap, u_essLut, u_fresnelLut, u_heightMap, u_albedoMap, u_metalRoughMap, u_normalMap, u_shadow0, u_shadow1, u_shadow2, u_shadow3, u_shadowCube0, u_shadowCube1, u_shadowCube2, u_shadowCube3, u_probes)'] expected []. With fix (run dc95399b-66c7-417e-bcc9-1ae74191d109, .codeyam/state/test-runs/node-1796961420-1.log): PASS (both keeps every shader stage within the 16 guaranteed texture units and keeps pbr.frag at 14 samplers or fewer with headroom to grow passed)."
+  }
+}

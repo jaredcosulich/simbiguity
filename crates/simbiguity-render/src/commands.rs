@@ -46,8 +46,11 @@
 //! | 30 | `DrawInstancedTransforms` | index count (`u32`), then `12 × f32` (3 `vec4` rows) per instance |
 //! | 31 | `UploadTerrain`  | width height (`u32`), then `width · height` packed RGBA8 `u32`s |
 //! | 32 | `UploadGrass`    | width height (`u32`), then `width · height` packed RGBA8 `u32`s |
-//! | 33 | `UploadGradingLut` | size (`u32`), then `size³` packed RGBA8 `u32`s (3D grading LUT) |
+//! | 33 | `UploadSkyIbl`   | width height (`u32`), then `width · height · 4` `f32`     |
+//! | 34 | `UploadLightLut` | width height (`u32`), then `width · height · 4` `f32`     |
+//! | 35 | `UploadGradingLut` | size (`u32`), then `size³` packed RGBA8 `u32`s (3D grading LUT) |
 //! | 36 | `ViewportRect`   | x y width height (`u32`) sub-viewport for shadow-atlas cascades |
+//! | 37 | `BindShadowLayer` | target id, layer `0..4` (`u32`)                          |
 //!
 //! A decoder must reject a wrong magic, an unknown version and an unknown
 //! opcode rather than guess; the payload length lets it skip nothing
@@ -507,8 +510,10 @@ pub enum TargetFormat {
     Scene = 0,
     /// One half-float RGBA image, for full-screen passes.
     Color = 1,
-    /// A shadow map: one 32-bit float image of distances (metres) and a
-    /// depth buffer, sampled without filtering.
+    /// A flat shadow-map array: [`crate::shadow::MAX_SHADOWS`] layers of
+    /// 32-bit float images of distances (metres) and one shared depth buffer,
+    /// sampled without filtering. Drawn one layer at a time
+    /// ([`Command::BindShadowLayer`]).
     ShadowMap = 2,
     /// A point light's shadow map: six 32-bit float images on the faces
     /// of a cube, and one depth buffer they share. Drawn one face at a time
@@ -656,11 +661,22 @@ pub enum Command {
         /// Which face.
         face: u32,
     },
-    /// Lets [`Program::Pbr`] read shadow map target `target` as shadow
-    /// slot `slot` (`0..4`, [`crate::shadow::MAX_SHADOWS`]). A light whose
-    /// packed slot word names this slot is tested against it.
+    /// Draws from now on go into layer `layer` (`0..4`,
+    /// [`crate::shadow::MAX_SHADOWS`]) of [`TargetFormat::ShadowMap`] array
+    /// target `target`.
+    BindShadowLayer {
+        /// The shadow-map array target.
+        target: u32,
+        /// Which layer (`0..4`, matching shadow slot `s`).
+        layer: u32,
+    },
+    /// Lets [`Program::Pbr`] (plus [`Program::Air`] and [`Program::Motes`])
+    /// read shadow map target `target`. A [`TargetFormat::ShadowMap`] target
+    /// binds the shared 4-layer array on `u_shadowMaps`; a
+    /// [`TargetFormat::ShadowCube`] target binds slot `slot` (`0..4`,
+    /// [`crate::shadow::MAX_SHADOWS`]) on `u_shadowCube<slot>`.
     BindShadow {
-        /// The shadow slot.
+        /// The shadow slot (used for cubes; `0` for the shared flat array).
         slot: u32,
         /// A [`TargetFormat::ShadowMap`] or [`TargetFormat::ShadowCube`] target.
         target: u32,
@@ -912,6 +928,10 @@ impl CommandBuffer {
             Command::BindCubeFace { target, face } => {
                 w.extend([*target, *face]);
                 19
+            }
+            Command::BindShadowLayer { target, layer } => {
+                w.extend([*target, *layer]);
+                37
             }
             Command::BindShadow { slot, target } => {
                 w.extend([*slot, *target]);

@@ -5314,6 +5314,36 @@
     "testFile": "site/demos/fluids/state.test.js"
   },
   {
+    "description": "Builds baseline and in-memory mutated pbr.frag shader sources for shadow-filter parity fault-injection checks without modifying tracked files.",
+    "filePath": "scripts/shader-parity/mutations.js",
+    "name": "buildParityVariants",
+    "tags": [
+      "shader-parity",
+      "shadows"
+    ],
+    "testFile": "site/integration/shadow-parity.prototype.test.js"
+  },
+  {
+    "description": "Generates the tilted-edge, all-lit, and all-dark R32F Float32Array shadow maps used by the WebGL2 parity runner.",
+    "filePath": "scripts/shader-parity/webgl2-runner.js",
+    "name": "buildShadowMaps",
+    "tags": [
+      "shader-parity",
+      "shadows"
+    ],
+    "testFile": "site/integration/shadow-parity.prototype.test.js"
+  },
+  {
+    "description": "Builds the flat XZ receiver quad vertices and matching orthographic view and shadow matrix for zero-edit pbr.frag shadow readback.",
+    "filePath": "scripts/shader-parity/webgl2-runner.js",
+    "name": "buildShadowSceneGeometry",
+    "tags": [
+      "shader-parity",
+      "shadows"
+    ],
+    "testFile": "site/integration/shadow-parity.prototype.test.js"
+  },
+  {
     "description": "Builds one torch (cell plus 1.5 V bulb) per TORCH_CELLS entry in a circuit and labels the table rows.",
     "filePath": "site/demos/rc-charging/torch-preset.js",
     "name": "buildTorches",
@@ -10289,6 +10319,26 @@
       "snow"
     ],
     "testFile": "crates/simbiguity-snow/src/tests.rs"
+  },
+  {
+    "description": "Prototype f64 JS mirror of shadow_filter::compare_bilinear that blends four 0 or 1 texel shadow comparisons bilinearly.",
+    "filePath": "scripts/shader-parity/reference.js",
+    "name": "compareBilinear",
+    "tags": [
+      "shader-parity",
+      "shadows"
+    ],
+    "testFile": "site/integration/shadow-parity.prototype.test.js"
+  },
+  {
+    "description": "Clamps integer shadow-map coordinates and compares one stored distance texel against receiver distance.",
+    "filePath": "scripts/shader-parity/reference.js",
+    "name": "compareTexel",
+    "tags": [
+      "shader-parity",
+      "shadows"
+    ],
+    "testFile": "site/integration/shadow-parity.prototype.test.js"
   },
   {
     "description": "Bilinear-weighted shadow comparison at normalized `uv` in a `size × size` distance map: compares each of the four surrounding texels against `receiver_distance` individually and blends the four 0/1 results by the sub-texel position. Never averages raw distances.",
@@ -16158,6 +16208,26 @@
       "demo"
     ],
     "testFile": "site/demos/signals/readouts.test.js"
+  },
+  {
+    "description": "Prototype f64 JS mirror of shadow_filter::filter_lit_fraction evaluating the 12-tap rotated Poisson-disc PCF shadow filter.",
+    "filePath": "scripts/shader-parity/reference.js",
+    "name": "filterLitFraction",
+    "tags": [
+      "shader-parity",
+      "shadows"
+    ],
+    "testFile": "site/integration/shadow-parity.prototype.test.js"
+  },
+  {
+    "description": "Clamps a penumbra radius in texels to MIN_FILTER_TEXELS through MAX_FILTER_TEXELS for bilinear PCF or 1.0 through MAX_FILTER_TEXELS for nearest.",
+    "filePath": "scripts/shader-parity/reference.js",
+    "name": "filterRadiusTexels",
+    "tags": [
+      "shader-parity",
+      "shadows"
+    ],
+    "testFile": "site/integration/shadow-parity.prototype.test.js"
   },
   {
     "description": "Keeps the tests matching every active filter; search matches description or Rust path, ignoring case.",
@@ -22469,6 +22539,16 @@
     "testFile": "crates/simbiguity-render-wasm/src/shadows_scene.rs"
   },
   {
+    "description": "Launches headless Chromium with ANGLE SwiftShader WebGL2, renders all shader variants into an RGBA32F FBO, and returns float readbacks.",
+    "filePath": "scripts/shader-parity/webgl2-runner.js",
+    "name": "launchAndRenderShadowVariants",
+    "tags": [
+      "shader-parity",
+      "shadows"
+    ],
+    "testFile": "site/integration/shadow-parity.prototype.test.js"
+  },
+  {
     "description": "Kubelka's finite-layer reflectance at one wavelength.",
     "filePath": "crates/simbiguity-colour/src/paint.rs",
     "name": "layer",
@@ -23683,6 +23763,16 @@
       "browser-api"
     ],
     "testFile": "site/js/engines/engines.test.js"
+  },
+  {
+    "description": "Resolves Playwright from local project or system node_modules paths and returns null when absent.",
+    "filePath": "scripts/shader-parity/webgl2-runner.js",
+    "name": "loadPlaywright",
+    "tags": [
+      "shader-parity",
+      "shadows"
+    ],
+    "testFile": "site/integration/shadow-parity.prototype.test.js"
   },
   {
     "description": "Fetches and validates the realism array from report.json, degrading to an empty array on failure.",
@@ -25468,6 +25558,16 @@
     "testFile": "crates/simbiguity-render-wasm/src/aging_scene.rs"
   },
   {
+    "description": "Computes max and mean absolute error between GPU shadow visibility readback and filterLitFraction over the interior pixel margin.",
+    "filePath": "scripts/shader-parity/reference.js",
+    "name": "measureInteriorParity",
+    "tags": [
+      "shader-parity",
+      "shadows"
+    ],
+    "testFile": "site/integration/shadow-parity.prototype.test.js"
+  },
+  {
     "description": "Stimulates one end of a compartmental axon and measures spike arrival times and conduction speed between two electrodes.",
     "filePath": "crates/simbiguity-neurons/src/axon.rs",
     "name": "measure_conduction_velocity",
@@ -26520,6 +26620,66 @@
       "layered-surfaces"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/materials_scene.rs"
+  },
+  {
+    "description": "In-memory pbr.frag fault injector that replaces bilinear comparison blending with bilinear raw-depth averaging before comparison.",
+    "filePath": "scripts/shader-parity/mutations.js",
+    "name": "mutateAverageDepth",
+    "tags": [
+      "shader-parity",
+      "shadows"
+    ],
+    "testFile": "site/integration/shadow-parity.prototype.test.js"
+  },
+  {
+    "description": "In-memory pbr.frag fault injector that lowers MIN_FILTER_TEXELS from 1.5 to 0.5 to break the near-hard sun filter floor.",
+    "filePath": "scripts/shader-parity/mutations.js",
+    "name": "mutateBrokenFloor",
+    "tags": [
+      "shader-parity",
+      "shadows"
+    ],
+    "testFile": "site/integration/shadow-parity.prototype.test.js"
+  },
+  {
+    "description": "In-memory pbr.frag fault injector that transposes the 2D PCF Poisson-disc rotation matrix sign.",
+    "filePath": "scripts/shader-parity/mutations.js",
+    "name": "mutateFlippedRotation",
+    "tags": [
+      "shader-parity",
+      "shadows"
+    ],
+    "testFile": "site/integration/shadow-parity.prototype.test.js"
+  },
+  {
+    "description": "In-memory pbr.frag fault injector that freezes the per-frame TAA shadow rotation jitter at frame zero.",
+    "filePath": "scripts/shader-parity/mutations.js",
+    "name": "mutateFrozenFrame",
+    "tags": [
+      "shader-parity",
+      "shadows"
+    ],
+    "testFile": "site/integration/shadow-parity.prototype.test.js"
+  },
+  {
+    "description": "In-memory pbr.frag fault injector that replaces compare_bilinear_2d with nearest-texel shadow comparison.",
+    "filePath": "scripts/shader-parity/mutations.js",
+    "name": "mutateNearest",
+    "tags": [
+      "shader-parity",
+      "shadows"
+    ],
+    "testFile": "site/integration/shadow-parity.prototype.test.js"
+  },
+  {
+    "description": "In-memory pbr.frag fault injector that shifts tap zero of POISSON_12 to simulate a mismatched tap table.",
+    "filePath": "scripts/shader-parity/mutations.js",
+    "name": "mutateShiftedPoissonTap",
+    "tags": [
+      "shader-parity",
+      "shadows"
+    ],
+    "testFile": "site/integration/shadow-parity.prototype.test.js"
   },
   {
     "description": "The identifier right after a keyword prefix such as pub enum.",
@@ -34300,6 +34460,16 @@
     ]
   },
   {
+    "description": "Self-contained browser-side WebGL2 RGBA32F pass renderer passed to Playwright page.evaluate for shadow-filter parity measurement.",
+    "filePath": "scripts/shader-parity/webgl2-runner.js",
+    "name": "renderShadowVariantsInPage",
+    "tags": [
+      "shader-parity",
+      "shadows"
+    ],
+    "testFile": "site/integration/shadow-parity.prototype.test.js"
+  },
+  {
     "description": "Evaluates the Silent Source null-space demo through WASM and updates both glass globes, comparison chart, and stats.",
     "filePath": "site/demos/bioelectric/demo.js",
     "name": "renderSilent",
@@ -37845,6 +38015,16 @@
     }
   },
   {
+    "description": "Orchestrates headless SwiftShader WebGL2 rendering of pbr.frag variants and summarizes interior parity error metrics against reference math.",
+    "filePath": "scripts/shader-parity/shadow-filter.js",
+    "name": "runShadowParityInBrowser",
+    "tags": [
+      "shader-parity",
+      "shadows"
+    ],
+    "testFile": "site/integration/shadow-parity.prototype.test.js"
+  },
+  {
     "description": "Runs Helmholtz two-site near and far stimulation latency subtraction on an axon and packs traces plus metrics.",
     "filePath": "crates/simbiguity-neurons-wasm/src/axon_network.rs",
     "name": "run_axon_helmholtz",
@@ -39305,6 +39485,16 @@
       "shadows"
     ],
     "testFile": "site/js/gl-setup.test.js"
+  },
+  {
+    "description": "Prototype f64 JS mirror of shadow_filter::shadow_rotation_angle computing per-pixel per-frame temporal interleaved gradient noise.",
+    "filePath": "scripts/shader-parity/reference.js",
+    "name": "shadowRotationAngle",
+    "tags": [
+      "shader-parity",
+      "shadows"
+    ],
+    "testFile": "site/integration/shadow-parity.prototype.test.js"
   },
   {
     "description": "Deterministic per-pixel, per-frame PCF disc rotation angle (radians) using temporal interleaved gradient noise offset by the TAA frame step. Mirrors `pbr.frag` so TAA integrates many disc rotations over a 16-frame cycle.",
@@ -42445,6 +42635,16 @@
     "testFile": "site/demos/hemodynamics/readouts.test.js"
   },
   {
+    "description": "Converts per-variant GPU shadow readbacks into soft frame 0, soft frame 7, active sun floor, and all-dark parity metrics.",
+    "filePath": "scripts/shader-parity/shadow-filter.js",
+    "name": "summarizeVariantParity",
+    "tags": [
+      "shader-parity",
+      "shadows"
+    ],
+    "testFile": "site/integration/shadow-parity.prototype.test.js"
+  },
+  {
     "description": "The band weights summed afresh from the colour-matching table: what [`BAND_XYZ`] was written out from.",
     "filePath": "crates/simbiguity-colour/src/bands.rs",
     "name": "summed_band_weights",
@@ -43976,6 +44176,16 @@
       "public-api"
     ],
     "testFile": "repo-rules/src/public_api_tests.rs"
+  },
+  {
+    "description": "Builds a synthetic tilted-edge Float32Array shadow distance map matching shadow_filter::tests::tilted_edge_map.",
+    "filePath": "scripts/shader-parity/reference.js",
+    "name": "tiltedEdgeMap",
+    "tags": [
+      "shader-parity",
+      "shadows"
+    ],
+    "testFile": "site/integration/shadow-parity.prototype.test.js"
   },
   {
     "description": "Seconds at a constant rate to go from one progress to another; infinite with no rate.",

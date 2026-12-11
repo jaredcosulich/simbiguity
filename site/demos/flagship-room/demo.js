@@ -10,7 +10,7 @@ import {
   syncButtons,
   writeReadouts,
 } from "./controls.js";
-import { hashFromState, stateFromHash, walkAxes } from "./state.js";
+import { cameraPoseFromHash, hashFromState, stateFromHash, walkAxes } from "./state.js";
 
 const yieldTask = () => new Promise((r) => setTimeout(r, 0));
 
@@ -33,6 +33,26 @@ function advanceInitialCurtain(view, state) {
   }
 }
 
+function applyInitialCameraPose(view, state, pose) {
+  if (state.mode !== "room") return;
+  if (pose.fwd !== 0 || pose.str !== 0) {
+    const walkSpeed = 2.6;
+    const dist = Math.hypot(pose.fwd, pose.str);
+    const totalT = dist / walkSpeed;
+    const fwdAxis = pose.fwd / dist;
+    const strAxis = pose.str / dist;
+    let rem = totalT;
+    while (rem > 0) {
+      const dt = Math.min(rem, 0.05);
+      view.step(fwdAxis, strAxis, dt);
+      rem -= dt;
+    }
+  }
+  if (pose.yaw !== 0 || pose.pitch !== 0) {
+    view.look((pose.yaw * Math.PI) / 180, (pose.pitch * Math.PI) / 180);
+  }
+}
+
 async function main() {
   const canvas = document.getElementById("view");
   const unsupported = document.getElementById("unsupported");
@@ -48,6 +68,7 @@ async function main() {
   let state = stateFromHash(location.hash, location.search);
   let view = new Flagship(state);
   advanceInitialCurtain(view, state);
+  applyInitialCameraPose(view, state, cameraPoseFromHash(location.hash, location.search));
   uploadSceneAssets(exec, view);
   await yieldTask();
   syncButtons(document, state);

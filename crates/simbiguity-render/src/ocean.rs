@@ -176,11 +176,11 @@ mod tests {
         scene
     }
 
-    /// Verifies `Uniform::COUNT == 80` and that `Program::Ocean` plus the
+    /// Verifies `Uniform::COUNT == 86` and that `Program::Ocean` plus the
     /// three ocean uniforms roundtrip cleanly through the draw-command codec.
     #[test]
     fn ocean_uniform_count_and_program_roundtrip() {
-        assert_eq!(Uniform::COUNT, 80);
+        assert_eq!(Uniform::COUNT, 86);
         let mut buf = CommandBuffer::new();
         buf.push(&Command::SetProgram(Program::Ocean));
         buf.push(&Command::SetUniformVec4(

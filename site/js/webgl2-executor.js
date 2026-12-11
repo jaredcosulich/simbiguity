@@ -288,6 +288,7 @@ export class WebGL2Executor {
     switch (c.op) {
       case "clear": clearBoundTarget(gl, this.bound, c.rgba); break;
       case "viewport": gl.viewport(0, 0, c.width, c.height); break;
+      case "viewportRect": gl.viewport(c.x, c.y, c.width, c.height); break;
       case "program":
         this.current = this.#program(c.id);
         this.currentId = c.id;

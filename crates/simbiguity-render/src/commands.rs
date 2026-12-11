@@ -47,6 +47,7 @@
 //! | 31 | `UploadTerrain`  | width height (`u32`), then `width · height` packed RGBA8 `u32`s |
 //! | 32 | `UploadGrass`    | width height (`u32`), then `width · height` packed RGBA8 `u32`s |
 //! | 33 | `UploadGradingLut` | size (`u32`), then `size³` packed RGBA8 `u32`s (3D grading LUT) |
+//! | 36 | `ViewportRect`   | x y width height (`u32`) sub-viewport for shadow-atlas cascades |
 //!
 //! A decoder must reject a wrong magic, an unknown version and an unknown
 //! opcode rather than guess; the payload length lets it skip nothing
@@ -410,11 +411,27 @@ pub enum Uniform {
     /// `vec4 u_triplanar`: `xy` = UV offset `(du, dv)`, `z` = world-space
     /// repeats per metre, `w` = `1` when triplanar projection is active (`0` = UV).
     Triplanar = 79,
+    /// `float u_shadowFrame`: deterministic TAA frame index used to rotate the
+    /// shadow PCF disc each frame so temporal anti-aliasing averages out grain.
+    ShadowFrame = 80,
+    /// `mat4 u_shadowCascadeMat1`: world → clip of sun shadow cascade 1 (mid).
+    ShadowCascadeMat1 = 81,
+    /// `mat4 u_shadowCascadeMat2`: world → clip of sun shadow cascade 2 (far).
+    ShadowCascadeMat2 = 82,
+    /// `vec4 u_shadowCascadeSplits`: far view-depth split distances `(s0, s1, s2)`
+    /// in metres, and `slot + 1` in `w` (`0` when no cascaded sun map is active).
+    ShadowCascadeSplits = 83,
+    /// `vec4 u_shadowCascadeTexels`: world-space texel size (m) of cascades 0, 1, 2
+    /// in `xyz`, and each cascade quadrant's pixel resolution in `w`.
+    ShadowCascadeTexels = 84,
+    /// `vec4 u_shadowCascadeDir`: unit camera forward direction in `xyz` (for
+    /// view-space depth selection) and camera near plane distance in `w`.
+    ShadowCascadeDir = 85,
 }
 
 impl Uniform {
     /// Number of slots.
-    pub const COUNT: u32 = 80;
+    pub const COUNT: u32 = 86;
 
     /// The seven spherical-harmonic sky-IBL uniform slots in [`crate::Sh9::pack_uniforms`] order.
     pub const SKY_SH: [Uniform; 7] = [
@@ -758,6 +775,18 @@ pub enum Command {
         /// `size³` packed RGBA8 words.
         texels: Vec<u32>,
     },
+    /// Sets a sub-viewport rectangle `(x, y, width, height)` in pixels, used to
+    /// draw sun shadow cascades into quadrants of one shadow-atlas target.
+    ViewportRect {
+        /// Left pixel offset.
+        x: u32,
+        /// Bottom pixel offset.
+        y: u32,
+        /// Rectangle width in pixels.
+        width: u32,
+        /// Rectangle height in pixels.
+        height: u32,
+    },
 }
 
 /// A frame's commands, encoded. Decoding lives in [`crate::decode`].
@@ -978,6 +1007,15 @@ impl CommandBuffer {
                 w.push(*size);
                 w.extend_from_slice(texels);
                 35
+            }
+            Command::ViewportRect {
+                x,
+                y,
+                width,
+                height,
+            } => {
+                w.extend([*x, *y, *width, *height]);
+                36
             }
         };
         let payload = (w.len() - header - 1) as u32;
@@ -1215,14 +1253,35 @@ mod tests {
     }
 
     /// clear drops every command but keeps the header, and Default equals
-    /// new. Uniform::COUNT is one past the last slot (`u_triplanar`, 79).
+    /// new. Uniform::COUNT is one past the last slot (`u_shadowCascadeDir`, 85).
     #[test]
     fn clear_keeps_only_the_header() {
         let mut b = CommandBuffer::default();
         b.push(&Command::BindMesh(1));
         b.clear();
         assert_eq!(b, CommandBuffer::new());
-        assert_eq!(Uniform::COUNT, Uniform::Triplanar as u32 + 1);
+        assert_eq!(Uniform::COUNT, Uniform::ShadowCascadeDir as u32 + 1);
+        assert_eq!(
+            Uniform::ShadowCascadeDir as u32,
+            Uniform::ShadowCascadeTexels as u32 + 1
+        );
+        assert_eq!(
+            Uniform::ShadowCascadeTexels as u32,
+            Uniform::ShadowCascadeSplits as u32 + 1
+        );
+        assert_eq!(
+            Uniform::ShadowCascadeSplits as u32,
+            Uniform::ShadowCascadeMat2 as u32 + 1
+        );
+        assert_eq!(
+            Uniform::ShadowCascadeMat2 as u32,
+            Uniform::ShadowCascadeMat1 as u32 + 1
+        );
+        assert_eq!(
+            Uniform::ShadowCascadeMat1 as u32,
+            Uniform::ShadowFrame as u32 + 1
+        );
+        assert_eq!(Uniform::ShadowFrame as u32, Uniform::Triplanar as u32 + 1);
         assert_eq!(Uniform::Triplanar as u32, Uniform::CameraGrade as u32 + 1);
         assert_eq!(Uniform::CameraGrade as u32, Uniform::CameraLens as u32 + 1);
         assert_eq!(Uniform::CameraLens as u32, Uniform::CameraMotion as u32 + 1);

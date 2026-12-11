@@ -65,6 +65,7 @@ update.
 
 ### Breaking
 
+- **Smooth shadow edges & directional cascades (`simbiguity-render`).** `Uniform` gains `ShadowFrame = 80`, `ShadowCascadeMat1 = 81`, `ShadowCascadeMat2 = 82`, `ShadowCascadeSplits = 83`, `ShadowCascadeTexels = 84`, and `ShadowCascadeDir = 85` (`Uniform::COUNT = 86`); `Command` gains `ViewportRect { x, y, width, height }` (opcode 36); `ShadowMap` gains `cascade_count`, `cascade_splits`, `cascade_texels`, `camera_forward`, and `camera_near` (plus `is_cascaded()` and `quadrant_size()`); `Shadows` gains `push_uniforms_with_frame`; and `simbiguity_render::shadow` adds `MIN_FILTER_TEXELS`, `PCF_TAPS`, `POISSON_DISK_12`, `CASCADE_COUNT`, `CASCADE_MAP_SIZE`, `CASCADE_LAMBDA`, `DEFAULT_SHADOW_DISTANCE`, `Cascade`, `CascadeView`, `practical_splits`, `sun_cascades`, `sun_cascades_sized`, `plan_sized_with_camera`, `filter_radius_texels`, `shadow_rotation_angle`, `compare_bilinear`, and `filter_lit_fraction`.
 - **GPU instanced grass layer (`simbiguity-render`).** `simbiguity_render::Scene` gains `grass: Option<GrassLayer>` (default `None` on `Scene::new()`), `Program` gains `Grass = 24`, `Uniform` gains `GrassBounds` (59) and `GrassParams` (60) (`Uniform::COUNT = 61`), and `Command` gains `UploadGrass { width, height, texels }` (opcode 32).
 - **Geological erosion properties (`Geology`).** `simbiguity_materials::Material`
   gains `geology: Option<Geology>` (cited stream-power erodibility `K` and

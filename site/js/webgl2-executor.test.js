@@ -88,8 +88,8 @@ describe("UNIFORMS", () => {
   // froxel grid and two density boxes, the night-vision stage's parameters,
   // then the indirect light's four: the probe grid's origin, spacing and
   // counts, and the GI settings.
-  it("lists the eighty slots in Rust order", () => {
-    assert.equal(UNIFORMS.length, 80);
+  it("lists the eighty-six slots in Rust order", () => {
+    assert.equal(UNIFORMS.length, 86);
     assert.equal(UNIFORMS[31], "u_vision");
     assert.equal(UNIFORMS[32], "u_probeOrigin");
     assert.equal(UNIFORMS[35], "u_gi");
@@ -121,6 +121,12 @@ describe("UNIFORMS", () => {
     assert.equal(UNIFORMS[77], "u_cameraLens");
     assert.equal(UNIFORMS[78], "u_cameraGrade");
     assert.equal(UNIFORMS[79], "u_triplanar");
+    assert.equal(UNIFORMS[80], "u_shadowFrame");
+    assert.equal(UNIFORMS[81], "u_shadowCascadeMat1");
+    assert.equal(UNIFORMS[82], "u_shadowCascadeMat2");
+    assert.equal(UNIFORMS[83], "u_shadowCascadeSplits");
+    assert.equal(UNIFORMS[84], "u_shadowCascadeTexels");
+    assert.equal(UNIFORMS[85], "u_shadowCascadeDir");
     assert.equal(SKY_IBL_UNIT, 3);
     assert.equal(HEIGHT_UNIT, 11);
     assert.equal(GRASS_BEND_UNIT, 11);
@@ -1170,6 +1176,27 @@ describe("WebGL2Executor face culling", () => {
       assert.equal(linked, eagerLinks + 1);
       exec.execute(words([head(3, 1), 25]));
       assert.equal(linked, eagerLinks + 1);
+    } finally {
+      global.fetch = originalFetch;
+    }
+  });
+
+  // ViewportRect replays gl.viewport with explicit x and y quadrant offsets for cascaded shadow maps.
+  it("executes viewportRect with sub-viewport origin and size", async () => {
+    const originalFetch = global.fetch;
+    global.fetch = async () => new Response("fake shader text");
+    try {
+      const viewports = [];
+      const noop = () => {};
+      const gl = new Proxy({
+        VERTEX_SHADER: "VS", FRAGMENT_SHADER: "FS",
+        viewport: (...args) => { viewports.push(args); },
+        getShaderParameter: () => true, getProgramParameter: () => true,
+        createShader: () => ({}), createProgram: () => ({}),
+      }, { get: (t, k) => (k in t ? t[k] : noop) });
+      const exec = await WebGL2Executor.create(gl, { floatTargets: true });
+      exec.execute(words([head(36, 4), 1024, 512, 1024, 1024]));
+      assert.deepEqual(viewports, [[1024, 512, 1024, 1024]]);
     } finally {
       global.fetch = originalFetch;
     }

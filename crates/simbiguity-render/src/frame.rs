@@ -28,6 +28,7 @@ use crate::pick::Aabb;
 use crate::pipeline::{HdrPipeline, Tone, DEPTH_ATTACHMENT, SCENE_TARGET};
 use crate::portals::Visibility;
 use crate::scene::{Material, MeshId, Node, NodeId, Scene, Shading, MAX_LIGHTS, NO_TEXTURE};
+use crate::shadow::CascadeView;
 use crate::shadow_pass::Shadows;
 use crate::taa::TaaHistory;
 use crate::tonemap::{
@@ -219,12 +220,14 @@ fn encode(
     };
     let prev_rel_vp = buf.prev_view_proj;
     buf.prev_view_proj = Some(rel_camera_vp);
+    let taa_frame = buf.taa.frame();
     let taa = if scene.post.taa {
         Some(buf.taa.begin_scaled(&rel_camera_vp, rw, rh, w, h))
     } else {
         buf.taa.reset();
         None
     };
+    let shadow_frame = if taa.is_some() { taa_frame } else { 0 };
     let view_proj = mat(taa.as_ref().map_or(&rel_camera_vp, |t| &t.view_proj));
     let eye = camera.eye();
     let rel_eye = eye - origin;
@@ -242,17 +245,27 @@ fn encode(
     // out of view can still throw its shadow into view.
     draw_order(scene, eye, buf);
     buf.refresh_mesh_bounds(scene);
+    let cascade_view = CascadeView {
+        eye,
+        view_proj: camera_vp,
+    };
     let shadows = if scene.shadows.len() > crate::MAX_SHADOWS || visible.is_some() {
-        Shadows::plan_ranked_with_bounds(
+        Shadows::plan_ranked_with_bounds_and_camera(
             scene,
             &buf.opaque,
             eye,
             visible.map(|v| v.lights.as_slice()),
             &crate::shadow_pass::ShadowBudget::default(),
             &buf.mesh_bounds,
+            Some(&cascade_view),
         )
     } else {
-        Shadows::plan_with_bounds(scene, &buf.opaque, &buf.mesh_bounds)
+        Shadows::plan_with_bounds_and_camera(
+            scene,
+            &buf.opaque,
+            &buf.mesh_bounds,
+            Some(&cascade_view),
+        )
     };
     shadows.encode(scene, &buf.opaque, out);
     if let Some(v) = visible {
@@ -268,6 +281,7 @@ fn encode(
         lights: visible.map(|v| v.lights.as_slice()),
         lod_scale: f64::from(h) / simbiguity_math::float::tan(camera.fov_y() * 0.5),
         shadows: &shadows,
+        shadow_frame,
         gi: false,
         sss: false,
         has_snow: false,
@@ -850,10 +864,12 @@ pub fn draw_order_kept(scene: &Scene, eye: Vec3, keep: Option<&[bool]>, buf: &mu
         let n = &scene.nodes[i];
         (program_of(n.material.shading) as u32, n.mesh.0)
     });
-    buf.transmissive
-        .sort_by(|&a, &b| depth(&scene.nodes[b], eye).total_cmp(&depth(&scene.nodes[a], eye)));
-    buf.glass
-        .sort_by(|&a, &b| depth(&scene.nodes[b], eye).total_cmp(&depth(&scene.nodes[a], eye)));
+    sort_by_depth_desc(&mut buf.transmissive, scene, eye);
+    sort_by_depth_desc(&mut buf.glass, scene, eye);
+}
+
+fn sort_by_depth_desc(list: &mut [usize], scene: &Scene, eye: Vec3) {
+    list.sort_by(|&a, &b| depth(&scene.nodes[b], eye).total_cmp(&depth(&scene.nodes[a], eye)));
 }
 
 struct Encoder<'a> {
@@ -870,6 +886,8 @@ struct Encoder<'a> {
     /// distance by this to get pixels on screen.
     lod_scale: f64,
     shadows: &'a Shadows,
+    /// Deterministic TAA frame index for shadow PCF rotation.
+    shadow_frame: u64,
     /// The frame runs the screen-space indirect light passes.
     gi: bool,
     /// The frame has at least one visible subsurface-scattering node.
@@ -1036,7 +1054,7 @@ impl Encoder<'_> {
                     o.push(&Command::SetUniformVec4(Uniform::CloudShadow, [0.0; 4]));
                 }
             }
-            sh.push_uniforms(o);
+            sh.push_uniforms_with_frame(self.shadow_frame, o);
             if matches!(
                 p,
                 Program::Pbr

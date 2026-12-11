@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import {
   DEFAULT_SEED,
+  cameraPoseFromHash,
   formatReadouts,
   hashFromState,
   stateFromHash,
@@ -115,5 +116,32 @@ describe("walkAxes", () => {
   // Opposing keys cancel cleanly to zero.
   it("cancels opposing keys", () => {
     assert.deepEqual(walkAxes(new Set(["KeyW", "KeyS", "KeyA", "KeyD"])), [0, 0]);
+  });
+});
+
+describe("cameraPoseFromHash", () => {
+  // Missing pose parameters default to zero walk and look offsets.
+  it("returns zero offsets for empty inputs", () => {
+    assert.deepEqual(cameraPoseFromHash("", ""), { fwd: 0, str: 0, yaw: 0, pitch: 0 });
+  });
+
+  // Parses walk and look offsets from hash and search with hash taking precedence.
+  it("parses walk and look offsets with hash precedence", () => {
+    assert.deepEqual(
+      cameraPoseFromHash("#preset=moonlight&fwd=1.1&yaw=15&pitch=-20", "?fwd=0.5&str=-0.4"),
+      { fwd: 1.1, str: -0.4, yaw: 15, pitch: -20 },
+    );
+  });
+
+  // Clamps out-of-range offsets and falls back to zero on non-numeric values.
+  it("clamps extreme values and ignores non-numeric inputs", () => {
+    assert.deepEqual(
+      cameraPoseFromHash("#fwd=99&str=-50&yaw=999&pitch=-200"),
+      { fwd: 6, str: -6, yaw: 180, pitch: -75 },
+    );
+    assert.deepEqual(
+      cameraPoseFromHash("#fwd=abc&str=&yaw=NaN&pitch=Infinity"),
+      { fwd: 0, str: 0, yaw: 0, pitch: 0 },
+    );
   });
 });

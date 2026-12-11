@@ -51,6 +51,26 @@ export function hashFromState(state) {
   return str ? `#${str}` : "";
 }
 
+/** Parses optional camera walk/look offsets (`fwd`, `str`, `yaw`, `pitch` in metres/degrees) from URL hash/search. */
+export function cameraPoseFromHash(hash, search = "") {
+  const merged = new URLSearchParams((search || "").replace(/^\?/, ""));
+  for (const [k, v] of new URLSearchParams((hash || "").replace(/^#/, ""))) {
+    merged.set(k, v);
+  }
+  const num = (key, limit) => {
+    const raw = merged.get(key);
+    if (raw == null || raw === "") return 0;
+    const v = Number(raw);
+    return Number.isFinite(v) ? Math.max(-limit, Math.min(limit, v)) : 0;
+  };
+  return {
+    fwd: num("fwd", 6),
+    str: num("str", 6),
+    yaw: num("yaw", 180),
+    pitch: num("pitch", 75),
+  };
+}
+
 /** Converts live flagship readouts and frame time into display strings keyed by element id. */
 export function formatReadouts(r, frameMs = 0) {
   return {

@@ -46,6 +46,12 @@ export const UNIFORMS = Object.freeze([
   "u_cameraLens",
   "u_cameraGrade",
   "u_triplanar",
+  "u_shadowFrame",
+  "u_shadowCascadeMat1",
+  "u_shadowCascadeMat2",
+  "u_shadowCascadeSplits",
+  "u_shadowCascadeTexels",
+  "u_shadowCascadeDir",
 ]);
 
 /** The texture-id word meaning "no texture in this slot" (u32::MAX). */
@@ -81,7 +87,7 @@ export const INSTANCE_TRANSFORM_STRIDE = 12;
 
 /** Payload sizes in words for fixed-size opcodes (9, 13, 21 and 24 are variable). */
 const FIXED = Object.freeze({
-  1: 4, 2: 2, 3: 1, 4: 17, 5: 5, 6: 2, 7: 1, 8: 2, 10: 1, 11: 2, 14: 3, 15: 4, 16: 1, 17: 3, 18: 1, 19: 2, 20: 2, 22: 1, 23: 1, 25: 1, 26: 1, 27: 1, 28: 1, 29: 1,
+  1: 4, 2: 2, 3: 1, 4: 17, 5: 5, 6: 2, 7: 1, 8: 2, 10: 1, 11: 2, 14: 3, 15: 4, 16: 1, 17: 3, 18: 1, 19: 2, 20: 2, 22: 1, 23: 1, 25: 1, 26: 1, 27: 1, 28: 1, 29: 1, 36: 4,
 });
 
 /** `true` when `len` is a valid payload length for a variable-size opcode. */
@@ -187,6 +193,7 @@ export function decodeCommands(words) {
       case 33: out.push({ op: "skyIbl", width: words[p], height: words[p + 1], texels: f32.subarray(p + 2, p + len) }); break;
       case 34: out.push({ op: "lightLut", width: words[p], height: words[p + 1], texels: f32.subarray(p + 2, p + len) }); break;
       case 35: out.push({ op: "gradingLut", size: words[p], texels: words.subarray(p + 1, p + len) }); break;
+      case 36: out.push({ op: "viewportRect", x: words[p], y: words[p + 1], width: words[p + 2], height: words[p + 3] }); break;
     }
     i = p + len;
   }

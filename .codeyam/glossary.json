@@ -2451,6 +2451,16 @@
     "testFile": "crates/simbiguity-render-wasm/src/sun_scene.rs"
   },
   {
+    "description": "Applies optional URL-parsed walk and look offsets to the Flagship WASM view before first frame capture.",
+    "filePath": "site/demos/flagship-room/demo.js",
+    "name": "applyInitialCameraPose",
+    "tags": [
+      "flagship-room",
+      "demo"
+    ],
+    "testFile": "site/demos/flagship-room/state.test.js"
+  },
+  {
     "description": "Applies a curated Learn demo preset to a state object.",
     "filePath": "site/demos/learn/state.js",
     "name": "applyPreset",
@@ -6239,6 +6249,12 @@
     "testFile": "site/js/camera-bridge.test.js"
   },
   {
+    "description": "Parses optional camera walk/look offsets (`fwd`, `str`, `yaw`, `pitch` in metres/degrees) from URL hash/search.",
+    "filePath": "site/demos/flagship-room/state.js",
+    "name": "cameraPoseFromHash",
+    "testFile": "site/demos/flagship-room/state.test.js"
+  },
+  {
     "description": "Names the seven slots of the camera readouts buffer; a short buffer is a RangeError.",
     "filePath": "site/js/camera-bridge.js",
     "name": "cameraReadoutsFromArray",
@@ -6498,6 +6514,12 @@
       "colour-science"
     ],
     "testFile": "crates/simbiguity-colour/src/difference.rs"
+  },
+  {
+    "description": "Cube root via Halley's method (exact to `f64` machine precision without linking `exp`/`ln`/`powf` into every 3D WASM bridge).",
+    "filePath": "crates/simbiguity-render/src/shadow_cascades.rs",
+    "name": "cbrt",
+    "testFile": "crates/simbiguity-render/src/shadow_cascades.rs"
   },
   {
     "description": "The wrapped lattice indices of a noise cell, so noise repeats every period.",
@@ -9944,6 +9966,18 @@
       "snow"
     ],
     "testFile": "crates/simbiguity-snow/src/tests.rs"
+  },
+  {
+    "description": "Bilinear-weighted shadow comparison at normalized `uv` in a `size × size` distance map: compares each of the four surrounding texels against `receiver_distance` individually and blends the four 0/1 results by the sub-texel position. Never averages raw distances.",
+    "filePath": "crates/simbiguity-render/src/shadow_filter.rs",
+    "name": "compare_bilinear",
+    "testFile": "crates/simbiguity-render/src/shadow_filter.rs"
+  },
+  {
+    "description": "Compares `receiver_distance` against a single texel `(ix, iy)` of `map` (`size × size`), returning `1.0` when lit and `0.0` when shadowed.",
+    "filePath": "crates/simbiguity-render/src/shadow_filter.rs",
+    "name": "compare_texel",
+    "testFile": "crates/simbiguity-render/src/shadow_filter.rs"
   },
   {
     "description": "Compiles one shader stage, throwing the driver log on failure.",
@@ -14466,6 +14500,12 @@
     "testFile": "crates/simbiguity-props/src/room/mod.rs"
   },
   {
+    "description": "Extracts `(forward, cam_near, cam_far, inv_vp)` from a [`CascadeView`], returning `None` if `view_proj` is singular.",
+    "filePath": "crates/simbiguity-render/src/shadow_cascades.rs",
+    "name": "extract_view_frame",
+    "testFile": "crates/simbiguity-render/src/shadow_cascades.rs"
+  },
+  {
     "description": "Extends one velocity component from its known faces into the air, a layer at a time, up to three cells; faces it never reaches are set to zero.",
     "filePath": "crates/simbiguity-fluids/src/flip/extrapolate.rs",
     "name": "extrapolate",
@@ -15603,6 +15643,18 @@
       "engine-status"
     ],
     "testFile": "site/status/report-view.test.js"
+  },
+  {
+    "description": "CPU reference of `pbr.frag`'s percentage-closer filter over [`POISSON_DISK_12`]. Evaluates the lit fraction in `[0, 1]` at `uv` on a `size × size` distance map with filter radius `radius_texels` (clamped to [`MIN_FILTER_TEXELS`] on the bilinear path, or `1.0` on the legacy nearest path), disc rotation `angle` (radians), and `receiver_distance`. When `bilinear` is `true`, each tap performs a 2×2 bilinear-weighted comparison ([`compare_bilinear`]); when `false`, each tap snaps to the nearest texel.",
+    "filePath": "crates/simbiguity-render/src/shadow_filter.rs",
+    "name": "filter_lit_fraction",
+    "testFile": "crates/simbiguity-render/src/shadow_filter.rs"
+  },
+  {
+    "description": "Clamps a penumbra radius in texels to `[MIN_FILTER_TEXELS, MAX_FILTER_TEXELS]` so near-hard shadows still span enough texels for smooth bilinear filtering.",
+    "filePath": "crates/simbiguity-render/src/shadow_filter.rs",
+    "name": "filter_radius_texels",
+    "testFile": "crates/simbiguity-render/src/shadow_filter.rs"
   },
   {
     "description": "Applies the FLIP achromatic and chromatic CSF filters across YCxCz planes.",
@@ -25609,6 +25661,16 @@
     "testFile": "crates/simbiguity-render/src/tonemap.rs"
   },
   {
+    "description": "Non-inlined 4x4 matrix multiplication helper keeping directional cascade planning compact in WASM builds.",
+    "filePath": "crates/simbiguity-render/src/shadow_cascades.rs",
+    "name": "mul_mat",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render/src/shadow_cascades.rs"
+  },
+  {
     "description": "Computes Wrenninge multiple-scattering octave sum so optically thick cumulus clouds remain bright white while preserving self-shadowing.",
     "filePath": "crates/simbiguity-render/src/clouds.rs",
     "name": "multiple_scatter_octaves",
@@ -29537,6 +29599,12 @@
     "testFile": "crates/simbiguity-render/src/shadow_pass.rs"
   },
   {
+    "description": "Like [`plan_sized`], using `view` when provided to build a three-cascade directional shadow map for [`LightSource::Sun`] packed into one square atlas of side `resolution` (four `resolution / 2` quadrants). Falls back to a single [`sun_view_projection`] map when `view` is `None`.",
+    "filePath": "crates/simbiguity-render/src/shadow.rs",
+    "name": "plan_sized_with_camera",
+    "testFile": "crates/simbiguity-render/src/shadow.rs"
+  },
+  {
     "description": "Planck's law spectral radiance at a wavelength and temperature, up to a constant factor.",
     "filePath": "crates/simbiguity-colour/src/blackbody.rs",
     "name": "planck_relative",
@@ -30153,6 +30221,12 @@
     "testFile": "site/demos/material-library/panel.test.js"
   },
   {
+    "description": "Populates a cascaded directional [`ShadowMap`] for sun direction `d`, angular radius `size`, caster `bounds`, atlas side `res`, and `view`.",
+    "filePath": "crates/simbiguity-render/src/shadow_cascades.rs",
+    "name": "populate_cascaded_sun_map",
+    "testFile": "crates/simbiguity-render/src/shadow_cascades.rs"
+  },
+  {
     "description": "Populates cumulative ratio convergence series and expected-vs-observed bar series from a CrossReport.",
     "filePath": "crates/simbiguity-life-wasm/src/cross.rs",
     "name": "populate_cross_series",
@@ -30430,6 +30504,12 @@
       "contact-sounds"
     ],
     "testFile": "crates/simbiguity-math/src/float.rs"
+  },
+  {
+    "description": "Practical-split cascade boundaries (Zhang et al. 2006) between `near` and `far` for `count` cascades (`1..=CASCADE_COUNT`) with blend factor `lambda` (`0` = uniform, `1` = logarithmic). Split `i` (`1..count`) is `lambda * near * (far / near)^(i / count) + (1 - lambda) * (near + (far - near) * i / count)`.",
+    "filePath": "crates/simbiguity-render/src/shadow_cascades.rs",
+    "name": "practical_splits",
+    "testFile": "crates/simbiguity-render/src/shadow_cascades.rs"
   },
   {
     "description": "The pre-run slice for a scene: an hour for the letter, ten years for the slow scenes.",
@@ -38170,6 +38250,12 @@
     "testFile": "site/js/gl-setup.test.js"
   },
   {
+    "description": "Deterministic per-pixel, per-frame PCF disc rotation angle (radians) using temporal interleaved gradient noise offset by the TAA frame step. Mirrors `pbr.frag` so TAA integrates many disc rotations over a 16-frame cycle.",
+    "filePath": "crates/simbiguity-render/src/shadow_filter.rs",
+    "name": "shadow_rotation_angle",
+    "testFile": "crates/simbiguity-render/src/shadow_filter.rs"
+  },
+  {
     "description": "The Shadows class over the sh_* bridge exports: rooms, meshes, frames, readouts, orbit and zoom.",
     "filePath": "site/js/shadows-bridge.js",
     "name": "shadowsClass",
@@ -39808,6 +39894,16 @@
     "testFile": "crates/simbiguity-chemistry/src/flames.rs"
   },
   {
+    "description": "Sorts a slice of transparent or transmissive node indices back-to-front by distance from the camera eye.",
+    "filePath": "crates/simbiguity-render/src/frame.rs",
+    "name": "sort_by_depth_desc",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render/src/frame.rs"
+  },
+  {
     "description": "Sorts floats and merges values within 1e-12 of each other.",
     "filePath": "crates/simbiguity-geometry/src/room.rs",
     "name": "sort_dedup",
@@ -41276,6 +41372,18 @@
       "sun-and-sky"
     ],
     "testFile": "site/js/sun-bridge.test.js"
+  },
+  {
+    "description": "Computes [`CASCADE_COUNT`] view-fitted, texel-snapped sun/moon cascades using the default 16:10 aspect ratio and [`MAP_SIZE`] per-cascade quadrant resolution.",
+    "filePath": "crates/simbiguity-render/src/shadow_cascades.rs",
+    "name": "sun_cascades",
+    "testFile": "crates/simbiguity-render/src/shadow_cascades.rs"
+  },
+  {
+    "description": "Computes [`CASCADE_COUNT`] view-fitted, texel-snapped directional cascades for `view` and `casters` at explicit `quadrant_size` pixels per cascade. Each cascade covers one practical-split slice of the camera frustum up to `shadow_distance` (clipped to the caster sphere diameter when the eye sits inside the casters, such as an interior room). The orthographic box centre is snapped in light space to whole texels so shadow edges never crawl as the camera moves, and the near plane extends toward the light to retain off-frustum shadow casters.",
+    "filePath": "crates/simbiguity-render/src/shadow_cascades.rs",
+    "name": "sun_cascades_sized",
+    "testFile": "crates/simbiguity-render/src/shadow_cascades.rs"
   },
   {
     "description": "The Sun's apparent ecliptic longitude and distance in km for a Julian day, to about 0.01 degree, as the Moon's phase needs them.",
@@ -47155,6 +47263,16 @@
     "filePath": "crates/simbiguity-props/src/clutter.rs",
     "name": "writing_box",
     "testFile": "crates/simbiguity-props/src/clutter.rs"
+  },
+  {
+    "description": "Non-inlined 3D point transform helper keeping directional cascade planning compact in WASM builds.",
+    "filePath": "crates/simbiguity-render/src/shadow_cascades.rs",
+    "name": "xform",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render/src/shadow_cascades.rs"
   },
   {
     "description": "Converts CIE xyY chromaticity and luminance to linear sRGB; D65 white gives equal channels.",

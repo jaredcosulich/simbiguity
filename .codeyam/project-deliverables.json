@@ -20964,6 +20964,60 @@
       },
       "reviewVerdict": "delivered",
       "reviewEvidence": "site/integration/wasm-size.test.js:465"
+    },
+    {
+      "id": "plan-value-f831-over-budget-commit-refused",
+      "text": "Test `over_budget_commit_refused` pins 1",
+      "status": "delivered",
+      "resolvedAt": "2026-12-11T18:27:25.540963177+00:00",
+      "resolvedInFeature": "The editor runs check-all, so an over-budget build can't be committed",
+      "planSlug": null,
+      "note": "over_budget_commit_refused now verifies the full real repo chain (.codeyam/editor.json build-site gate -> scripts/build-site.sh set -eu + check-budgets.sh invocation -> real scripts/check-budgets.sh against real site/pkg-budget.txt and real scripts/build-site.sh refusing simbiguity_ciphers_wasm.wasm at real limit+1 = 25001 > 25000). Additionally proved live in Step 5 via scratch edit to crates/simbiguity-ciphers-wasm/src/lib.rs (25004 > 25000) where verify-build --changed failed build-site with CODEYAM_VERIFY_BUILD: FAIL before reverting cleanly per plan.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "the-editor-runs-check-all-so-an-over-budget-build-cannot-be-committed",
+        "test": "over_budget_commit_refused"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "repo-rules/src/static_checks_tests.rs:30",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "static_checks::tests::over_budget_commit_refused"
+        },
+        {
+          "kind": "file",
+          "value": "repo-rules/src/static_checks_tests.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-f831-check-all-steps-not-gated",
+      "text": "Test `check_all_steps_not_gated` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-11T18:27:44.195936547+00:00",
+      "resolvedInFeature": "The editor runs check-all, so an over-budget build can't be committed",
+      "planSlug": null,
+      "note": "Verified by static_checks::tests::check_all_steps_not_gated asserting uncovered_check_all_steps(&repo_root()).len() == 0 and build_site_gate_ready == Ok(true).",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "the-editor-runs-check-all-so-an-over-budget-build-cannot-be-committed",
+        "test": "check_all_steps_not_gated"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "repo-rules/src/static_checks_tests.rs:8",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "static_checks::tests::check_all_steps_not_gated"
+        },
+        {
+          "kind": "file",
+          "value": "repo-rules/src/static_checks_tests.rs"
+        }
+      ]
     }
   ]
 }

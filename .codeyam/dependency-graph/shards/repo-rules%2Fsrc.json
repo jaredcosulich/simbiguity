@@ -726,7 +726,12 @@
         "repo-rules/src/json.rs::Parser<'_>::object",
         "repo-rules/src/json.rs::Parser<'_>::value",
         "repo-rules/src/json.rs::Parser<'_>::word",
-        "repo-rules/src/json.rs::parse"
+        "repo-rules/src/json.rs::parse",
+        "repo-rules/src/static_checks.rs::build_site_gate_ready",
+        "repo-rules/src/static_checks.rs::collect_gated_commands",
+        "repo-rules/src/static_checks.rs::extract_section_commands",
+        "repo-rules/src/static_checks.rs::json_string_array",
+        "repo-rules/src/static_checks.rs::load_editor_json"
       ],
       "imports": [
         "repo-rules/src/json.rs::Json::Arr",
@@ -1344,7 +1349,8 @@
     "repo-rules/src/json.rs::__file_root__": {
       "filePath": "repo-rules/src/json.rs",
       "importedBy": [
-        "repo-rules/src/json_tests.rs::__file_root__"
+        "repo-rules/src/json_tests.rs::__file_root__",
+        "repo-rules/src/static_checks.rs::__file_root__"
       ],
       "imports": [],
       "name": "__file_root__"
@@ -1352,7 +1358,11 @@
     "repo-rules/src/json.rs::parse": {
       "filePath": "repo-rules/src/json.rs",
       "importedBy": [
-        "repo-rules/src/json.rs::Parser<'_>::number"
+        "repo-rules/src/json.rs::Parser<'_>::number",
+        "repo-rules/src/static_checks.rs::load_editor_json",
+        "repo-rules/src/static_checks_tests.rs::build_site_gate_ready_validates_command_and_inputs",
+        "repo-rules/src/static_checks_tests.rs::collect_gated_commands_expands_local_shell_scripts",
+        "repo-rules/src/static_checks_tests.rs::extract_section_commands_reads_non_empty_commands"
       ],
       "imports": [
         "repo-rules/src/json.rs::Json",
@@ -1412,7 +1422,10 @@
         "repo-rules/src/capabilities_tests.rs::every_crate_manifest_in_the_repo_parses",
         "repo-rules/src/capabilities_tests.rs::every_proves_entry_in_the_repo_matches_a_test",
         "repo-rules/src/capabilities_tests.rs::every_simulation_capability_has_a_model_card",
-        "repo-rules/src/test_descriptions_tests.rs::every_test_in_the_repo_has_a_real_description"
+        "repo-rules/src/test_descriptions_tests.rs::every_test_in_the_repo_has_a_real_description",
+        "repo-rules/src/static_checks_tests.rs::check_all_steps_not_gated",
+        "repo-rules/src/static_checks_tests.rs::check_over_budget_refusal_allows_under_and_exact_budget_and_errors_without_script",
+        "repo-rules/src/static_checks_tests.rs::over_budget_commit_refused"
       ],
       "imports": [],
       "name": "repo_root",
@@ -1841,6 +1854,447 @@
         "map_err",
         "read_to_string",
         "unwrap_or_default",
+        "write"
+      ]
+    },
+    "repo-rules/src/static_checks.rs::NEXT_FIXTURE_ID": {
+      "filePath": "repo-rules/src/static_checks.rs",
+      "importedBy": [
+        "repo-rules/src/static_checks.rs::TempFixtureDir",
+        "repo-rules/src/static_checks.rs::TempFixtureDir::create"
+      ],
+      "imports": [],
+      "name": "NEXT_FIXTURE_ID",
+      "namedMethods": [
+        "new"
+      ]
+    },
+    "repo-rules/src/static_checks.rs::REQUIRED_BUILD_SITE_INPUTS": {
+      "filePath": "repo-rules/src/static_checks.rs",
+      "importedBy": [
+        "repo-rules/src/static_checks.rs::build_site_gate_ready"
+      ],
+      "imports": [],
+      "name": "REQUIRED_BUILD_SITE_INPUTS"
+    },
+    "repo-rules/src/static_checks.rs::TempFixtureDir": {
+      "filePath": "repo-rules/src/static_checks.rs",
+      "importedBy": [
+        "repo-rules/src/static_checks.rs::check_over_budget_refusal"
+      ],
+      "imports": [
+        "repo-rules/src/static_checks.rs::NEXT_FIXTURE_ID",
+        "repo-rules/src/static_checks.rs::TempFixtureDir::create",
+        "repo-rules/src/static_checks.rs::TempFixtureDir::drop",
+        "repo-rules/src/static_checks.rs::TempFixtureDir::path"
+      ],
+      "name": "TempFixtureDir"
+    },
+    "repo-rules/src/static_checks.rs::TempFixtureDir::create": {
+      "filePath": "repo-rules/src/static_checks.rs",
+      "importedBy": [
+        "repo-rules/src/static_checks.rs::TempFixtureDir",
+        "repo-rules/src/static_checks.rs::check_over_budget_refusal"
+      ],
+      "imports": [
+        "repo-rules/src/static_checks.rs::NEXT_FIXTURE_ID"
+      ],
+      "inherentMethod": true,
+      "name": "TempFixtureDir::create",
+      "namedMethods": [
+        "create_dir_all",
+        "fetch_add",
+        "id",
+        "join",
+        "map_err",
+        "process",
+        "remove_dir_all",
+        "temp_dir"
+      ]
+    },
+    "repo-rules/src/static_checks.rs::TempFixtureDir::drop": {
+      "filePath": "repo-rules/src/static_checks.rs",
+      "importedBy": [
+        "repo-rules/src/static_checks.rs::TempFixtureDir"
+      ],
+      "imports": [],
+      "name": "TempFixtureDir::drop",
+      "namedMethods": [
+        "remove_dir_all"
+      ]
+    },
+    "repo-rules/src/static_checks.rs::TempFixtureDir::path": {
+      "filePath": "repo-rules/src/static_checks.rs",
+      "importedBy": [
+        "repo-rules/src/static_checks.rs::TempFixtureDir",
+        "repo-rules/src/static_checks.rs::check_over_budget_refusal"
+      ],
+      "imports": [],
+      "inherentMethod": true,
+      "name": "TempFixtureDir::path"
+    },
+    "repo-rules/src/static_checks.rs::__file_root__": {
+      "filePath": "repo-rules/src/static_checks.rs",
+      "importedBy": [
+        "repo-rules/src/static_checks_tests.rs::__file_root__"
+      ],
+      "imports": [
+        "repo-rules/src/json.rs::__file_root__"
+      ],
+      "name": "__file_root__"
+    },
+    "repo-rules/src/static_checks.rs::build_site_gate_ready": {
+      "filePath": "repo-rules/src/static_checks.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/json.rs::Json",
+        "repo-rules/src/static_checks.rs::REQUIRED_BUILD_SITE_INPUTS",
+        "repo-rules/src/static_checks.rs::json_string_array"
+      ],
+      "name": "build_site_gate_ready",
+      "namedMethods": [
+        "all",
+        "and_then",
+        "as_str",
+        "contains",
+        "find",
+        "get",
+        "items",
+        "iter",
+        "ok_or_else",
+        "to_string"
+      ]
+    },
+    "repo-rules/src/static_checks.rs::check_over_budget_refusal": {
+      "filePath": "repo-rules/src/static_checks.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/static_checks.rs::TempFixtureDir",
+        "repo-rules/src/static_checks.rs::TempFixtureDir::create",
+        "repo-rules/src/static_checks.rs::TempFixtureDir::path",
+        "repo-rules/src/static_checks.rs::interpret_budget_output",
+        "repo-rules/src/static_checks.rs::write_over_budget_fixture"
+      ],
+      "name": "check_over_budget_refusal",
+      "namedMethods": [
+        "arg",
+        "canonicalize",
+        "create",
+        "current_dir",
+        "display",
+        "join",
+        "map_err",
+        "new",
+        "output",
+        "path"
+      ]
+    },
+    "repo-rules/src/static_checks.rs::collect_gated_commands": {
+      "filePath": "repo-rules/src/static_checks.rs",
+      "importedBy": [
+        "repo-rules/src/static_checks.rs::uncovered_check_all_steps"
+      ],
+      "imports": [
+        "repo-rules/src/json.rs::Json",
+        "repo-rules/src/static_checks.rs::expand_script_commands",
+        "repo-rules/src/static_checks.rs::extract_section_commands"
+      ],
+      "name": "collect_gated_commands",
+      "namedMethods": [
+        "extend",
+        "new",
+        "push"
+      ]
+    },
+    "repo-rules/src/static_checks.rs::command_is_covered": {
+      "filePath": "repo-rules/src/static_checks.rs",
+      "importedBy": [
+        "repo-rules/src/static_checks.rs::uncovered_check_all_steps"
+      ],
+      "imports": [],
+      "name": "command_is_covered",
+      "namedMethods": [
+        "any",
+        "ends_with",
+        "iter",
+        "starts_with",
+        "strip_prefix",
+        "trim"
+      ]
+    },
+    "repo-rules/src/static_checks.rs::expand_script_commands": {
+      "filePath": "repo-rules/src/static_checks.rs",
+      "importedBy": [
+        "repo-rules/src/static_checks.rs::collect_gated_commands"
+      ],
+      "imports": [
+        "repo-rules/src/static_checks.rs::extract_shell_commands",
+        "repo-rules/src/static_checks.rs::invoked_shell_script"
+      ],
+      "name": "expand_script_commands",
+      "namedMethods": [
+        "display",
+        "is_file",
+        "join",
+        "map_err",
+        "new",
+        "read_to_string"
+      ]
+    },
+    "repo-rules/src/static_checks.rs::extract_section_commands": {
+      "filePath": "repo-rules/src/static_checks.rs",
+      "importedBy": [
+        "repo-rules/src/static_checks.rs::collect_gated_commands"
+      ],
+      "imports": [
+        "repo-rules/src/json.rs::Json"
+      ],
+      "name": "extract_section_commands",
+      "namedMethods": [
+        "and_then",
+        "as_str",
+        "collect",
+        "filter",
+        "filter_map",
+        "get",
+        "is_empty",
+        "items",
+        "iter",
+        "map",
+        "to_string",
+        "trim",
+        "unwrap_or"
+      ]
+    },
+    "repo-rules/src/static_checks.rs::extract_shell_commands": {
+      "filePath": "repo-rules/src/static_checks.rs",
+      "importedBy": [
+        "repo-rules/src/static_checks.rs::expand_script_commands",
+        "repo-rules/src/static_checks.rs::uncovered_check_all_steps"
+      ],
+      "imports": [],
+      "name": "extract_shell_commands",
+      "namedMethods": [
+        "collect",
+        "filter",
+        "is_empty",
+        "lines",
+        "map",
+        "starts_with",
+        "to_string",
+        "trim"
+      ]
+    },
+    "repo-rules/src/static_checks.rs::interpret_budget_output": {
+      "filePath": "repo-rules/src/static_checks.rs",
+      "importedBy": [
+        "repo-rules/src/static_checks.rs::check_over_budget_refusal"
+      ],
+      "imports": [],
+      "name": "interpret_budget_output",
+      "namedMethods": [
+        "contains",
+        "from_utf8_lossy",
+        "stderr",
+        "stdout",
+        "success"
+      ]
+    },
+    "repo-rules/src/static_checks.rs::invoked_shell_script": {
+      "filePath": "repo-rules/src/static_checks.rs",
+      "importedBy": [
+        "repo-rules/src/static_checks.rs::expand_script_commands"
+      ],
+      "imports": [],
+      "name": "invoked_shell_script",
+      "namedMethods": [
+        "ends_with",
+        "is_none",
+        "next",
+        "split_whitespace"
+      ]
+    },
+    "repo-rules/src/static_checks.rs::json_string_array": {
+      "filePath": "repo-rules/src/static_checks.rs",
+      "importedBy": [
+        "repo-rules/src/static_checks.rs::build_site_gate_ready"
+      ],
+      "imports": [
+        "repo-rules/src/json.rs::Json"
+      ],
+      "name": "json_string_array",
+      "namedMethods": [
+        "as_str",
+        "collect",
+        "filter_map",
+        "get",
+        "items",
+        "iter",
+        "map",
+        "unwrap_or_default"
+      ]
+    },
+    "repo-rules/src/static_checks.rs::load_editor_json": {
+      "filePath": "repo-rules/src/static_checks.rs",
+      "importedBy": [
+        "repo-rules/src/static_checks.rs::uncovered_check_all_steps"
+      ],
+      "imports": [
+        "repo-rules/src/json.rs::Json",
+        "repo-rules/src/json.rs::parse"
+      ],
+      "name": "load_editor_json",
+      "namedMethods": [
+        "display",
+        "join",
+        "map_err",
+        "parse",
+        "read_to_string"
+      ]
+    },
+    "repo-rules/src/static_checks.rs::uncovered_check_all_steps": {
+      "filePath": "repo-rules/src/static_checks.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/static_checks.rs::collect_gated_commands",
+        "repo-rules/src/static_checks.rs::command_is_covered",
+        "repo-rules/src/static_checks.rs::extract_shell_commands",
+        "repo-rules/src/static_checks.rs::load_editor_json"
+      ],
+      "name": "uncovered_check_all_steps",
+      "namedMethods": [
+        "collect",
+        "display",
+        "filter",
+        "into_iter",
+        "join",
+        "map_err",
+        "read_to_string"
+      ]
+    },
+    "repo-rules/src/static_checks.rs::write_over_budget_fixture": {
+      "filePath": "repo-rules/src/static_checks.rs",
+      "importedBy": [
+        "repo-rules/src/static_checks.rs::check_over_budget_refusal"
+      ],
+      "imports": [],
+      "name": "write_over_budget_fixture",
+      "namedMethods": [
+        "join",
+        "map_err",
+        "write"
+      ]
+    },
+    "repo-rules/src/static_checks_tests.rs::__file_root__": {
+      "filePath": "repo-rules/src/static_checks_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/static_checks.rs::__file_root__"
+      ],
+      "name": "__file_root__"
+    },
+    "repo-rules/src/static_checks_tests.rs::build_site_gate_ready_validates_command_and_inputs": {
+      "filePath": "repo-rules/src/static_checks_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/json.rs::parse"
+      ],
+      "name": "build_site_gate_ready_validates_command_and_inputs",
+      "namedMethods": [
+        "collect",
+        "is_err",
+        "iter",
+        "join",
+        "len",
+        "map",
+        "parse",
+        "unwrap"
+      ]
+    },
+    "repo-rules/src/static_checks_tests.rs::check_all_steps_not_gated": {
+      "filePath": "repo-rules/src/static_checks_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/lib.rs::repo_root"
+      ],
+      "name": "check_all_steps_not_gated",
+      "namedMethods": [
+        "expect",
+        "len"
+      ]
+    },
+    "repo-rules/src/static_checks_tests.rs::check_over_budget_refusal_allows_under_and_exact_budget_and_errors_without_script": {
+      "filePath": "repo-rules/src/static_checks_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/lib.rs::repo_root"
+      ],
+      "name": "check_over_budget_refusal_allows_under_and_exact_budget_and_errors_without_script",
+      "namedMethods": [
+        "create",
+        "is_err",
+        "path",
+        "unwrap"
+      ]
+    },
+    "repo-rules/src/static_checks_tests.rs::collect_gated_commands_expands_local_shell_scripts": {
+      "filePath": "repo-rules/src/static_checks_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/json.rs::parse"
+      ],
+      "name": "collect_gated_commands_expands_local_shell_scripts",
+      "namedMethods": [
+        "create",
+        "create_dir_all",
+        "is_empty",
+        "join",
+        "parse",
+        "path",
+        "unwrap",
+        "write"
+      ]
+    },
+    "repo-rules/src/static_checks_tests.rs::extract_section_commands_reads_non_empty_commands": {
+      "filePath": "repo-rules/src/static_checks_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/json.rs::parse"
+      ],
+      "name": "extract_section_commands_reads_non_empty_commands",
+      "namedMethods": [
+        "is_empty",
+        "parse",
+        "unwrap"
+      ]
+    },
+    "repo-rules/src/static_checks_tests.rs::over_budget_commit_refused": {
+      "filePath": "repo-rules/src/static_checks_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/lib.rs::repo_root"
+      ],
+      "name": "over_budget_commit_refused",
+      "namedMethods": [
+        "any",
+        "arg",
+        "create",
+        "current_dir",
+        "expect",
+        "from",
+        "is_empty",
+        "join",
+        "lines",
+        "new",
+        "next",
+        "output",
+        "parse",
+        "path",
+        "read_to_string",
+        "split_whitespace",
+        "starts_with",
+        "trim",
+        "unwrap",
         "write"
       ]
     },
@@ -3023,7 +3477,18 @@
         "repo-rules/src/repo_hygiene_tests.rs",
         "repo-rules/src/repo_hygiene_tests.rs",
         "repo-rules/src/repo_hygiene_tests.rs",
-        "repo-rules/src/repo_hygiene_tests.rs"
+        "repo-rules/src/repo_hygiene_tests.rs",
+        "repo-rules/src/static_checks.rs",
+        "repo-rules/src/static_checks.rs",
+        "repo-rules/src/static_checks.rs",
+        "repo-rules/src/static_checks_tests.rs",
+        "repo-rules/src/static_checks_tests.rs",
+        "repo-rules/src/static_checks_tests.rs",
+        "repo-rules/src/static_checks_tests.rs",
+        "repo-rules/src/static_checks_tests.rs",
+        "repo-rules/src/static_checks_tests.rs",
+        "repo-rules/src/static_checks_tests.rs",
+        "repo-rules/src/static_checks_tests.rs"
       ],
       "imports": [
         "repo-rules/src/json_tests.rs"
@@ -3070,6 +3535,7 @@
         "repo-rules/src/capabilities.rs",
         "repo-rules/src/json.rs",
         "repo-rules/src/public_api.rs",
+        "repo-rules/src/static_checks.rs",
         "repo-rules/src/test_descriptions.rs",
         "repo-rules/src/architecture_tests.rs",
         "repo-rules/src/bridge_api_tests.rs",
@@ -3096,12 +3562,14 @@
         "repo-rules/src/realism_floor_tests.rs",
         "repo-rules/src/repo_hygiene_tests.rs",
         "repo-rules/src/test_descriptions_tests.rs",
-        "repo-rules/src/test_ownership.rs"
+        "repo-rules/src/test_ownership.rs",
+        "repo-rules/src/static_checks_tests.rs"
       ],
       "imports": [
         "repo-rules/src/capabilities.rs",
         "repo-rules/src/json.rs",
         "repo-rules/src/public_api.rs",
+        "repo-rules/src/static_checks.rs",
         "repo-rules/src/test_descriptions.rs",
         "repo-rules/src/architecture_tests.rs",
         "repo-rules/src/bridge_api_tests.rs",
@@ -3216,6 +3684,66 @@
         "repo-rules/src/test_ownership.rs",
         "repo-rules/src/test_ownership.rs",
         "repo-rules/src/json.rs"
+      ]
+    },
+    "repo-rules/src/static_checks.rs": {
+      "declaredBy": [
+        "repo-rules/src/lib.rs"
+      ],
+      "declaresModules": [
+        "repo-rules/src/static_checks_tests.rs"
+      ],
+      "importedBy": [
+        "repo-rules/src/lib.rs",
+        "repo-rules/src/static_checks_tests.rs"
+      ],
+      "imports": [
+        "repo-rules/src/json.rs",
+        "repo-rules/src/json.rs",
+        "repo-rules/src/json.rs",
+        "repo-rules/src/static_checks_tests.rs"
+      ],
+      "testGatedModules": [
+        "repo-rules/src/static_checks_tests.rs"
+      ]
+    },
+    "repo-rules/src/static_checks_tests.rs": {
+      "declaredBy": [
+        "repo-rules/src/static_checks.rs"
+      ],
+      "importedBy": [
+        "repo-rules/src/static_checks.rs"
+      ],
+      "imports": [
+        "repo-rules/src/static_checks.rs",
+        "repo-rules/src/lib.rs",
+        "repo-rules/src/json.rs",
+        "repo-rules/src/json.rs",
+        "repo-rules/src/json.rs",
+        "repo-rules/src/json.rs",
+        "repo-rules/src/json.rs",
+        "repo-rules/src/json.rs",
+        "repo-rules/src/json.rs",
+        "repo-rules/src/json.rs"
+      ],
+      "namedMethods": [
+        "arg",
+        "contains",
+        "create",
+        "create_dir_all",
+        "exists",
+        "is_dir",
+        "is_empty",
+        "is_err",
+        "join",
+        "new",
+        "output",
+        "path",
+        "to_path_buf",
+        "to_string",
+        "unwrap",
+        "unwrap_err",
+        "write"
       ]
     },
     "repo-rules/src/test_descriptions.rs": {

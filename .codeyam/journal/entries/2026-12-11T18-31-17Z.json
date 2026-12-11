@@ -1,0 +1,75 @@
+{
+  "timestamp": "2026-12-11T18:31:17Z",
+  "title": "The editor runs check-all, so an over-budget build can't be committed",
+  "feature": "The editor runs check-all, so an over-budget build can't be committed",
+  "type": "feature",
+  "userRequest": "## Summary\n\n`9a1011fd` (\"Fit the PBR shader within 16 texture units\") was committed while `scripts/build-site.sh` failed. Three WASM files were 181–518 bytes over their `site/pkg-budget.txt` limits. An unrelated later commit (`d112b554`) had to raise them so the build passed.\n\nCI runs `sh scripts/check-all.sh` on every push, but codeyam's static checks don't. `codeyam-editor editor verify-build` says so itself:\n\n> NOTICE: CI runs `sh scripts/check-all.sh` … but no staticChecks or testRunners entry runs it, so a plan can commit while it fails. Adopt it as a static check.\n\n## Implementation\n\n**File**: `.codeyam/editor.json`, through `codeyam-editor editor configure-static-check`, not hand edits\n**File**: `scripts/check-all.sh` only if it needs splitting\n\n1. Make sure whatever codeyam runs before a commit includes everything `check-all.sh` checks that could fail a push: the WASM size budgets from `build-site.sh`, `cargo doc` with `-D warnings`, the all-features umbrella build, and the worked example. Either adopt `check-all.sh` as a static check, as the notice suggests, or add only the missing pieces if running all of it costs too much time per commit. Record the time each option adds.\n2. Show it works: in a scratch commit, push one WASM file 1 byte over its limit and confirm the commit is refused. Then revert the scratch change.\n\n## Rules\n\n- No limit is changed in this plan.\n- `Codeyam-Finalize: deferred` is expected on this commit.\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `over_budget_commit_refused` | 1 | exact | required | a scratch commit with a WASM file over its limit is refused before commit |\n| `check_all_steps_not_gated` | 0 | exact | required | steps in `scripts/check-all.sh` that no codeyam check or test runner covers |",
+  "description": "Scope verdict: DELIVERED both cycle deliverables — plan-value-f831-check-all-steps-not-gated (decided by agent; independent review: delivered) and plan-value-f831-over-budget-commit-refused (decided by agent; independent review: delivered); DEFERRED: none deferred. Verified that .codeyam/editor.json already covers all 9 executable steps of scripts/check-all.sh via split staticChecks (cargo-fmt, cargo-clippy, check-extra, build-site) and testRunners (cargo, node), while keeping check-all.sh out of staticChecks as required by repo_hygiene_tests::test_editor_static_checks_uses_check_extra. Measured timings on this host: warm split static checks take 80.80s total (cargo-fmt 3.81s, cargo-clippy 0.60s, check-extra 3.21s, build-site 73.18s; 0s on JS-only edits) and cold 4.01s / 49.42s / 105.53s / 300.06s, compared to ~120-300s+ duplicating fmt/clippy/build-site and re-running full cargo+node suites if check-all.sh were added as a static check. Disclosure: live scratch proof via verify-build --changed crates/simbiguity-ciphers-wasm/src/lib.rs pushed simbiguity_ciphers_wasm.wasm 4 bytes over its 25,000-byte limit (25004 > 25000 due to WASM section alignment), failed build-site in 7.31s with CODEYAM_VERIFY_BUILD: FAIL, and was reverted cleanly; automated test over_budget_commit_refused verifies exact +1 byte refusal (25001 > 25000) through the real scripts/check-budgets.sh + site/pkg-budget.txt + scripts/build-site.sh + .codeyam/editor.json chain. Added repo-rules/src/static_checks.rs (13 functions) and repo-rules/src/static_checks_tests.rs (13 tests), and tightened repo_hygiene_tests.rs to assert exact static check commands and site/realism-floor.txt coverage on build-site. No budget limit was changed.\n\nIndependent review: plan review (gemini): 2 delivered, 0 partly, 0 missing — 142s, 41356 tokens\n  - `plan-value-f831-over-budget-commit-refused`: delivered (repo-rules/src/static_checks_tests.rs:30)\n  - `plan-value-f831-check-all-steps-not-gated`: delivered (repo-rules/src/static_checks_tests.rs:8)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/the-editor-runs-check-all-so-an-over-budget-build-cannot-be-committed.md\t.codeyam/plans/completed/the-editor-runs-check-all-so-an-over-budget-build-cannot-be-committed.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/repo_hygiene_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/static_checks.rs",
+      "status": "added"
+    },
+    {
+      "path": "repo-rules/src/static_checks_tests.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 3,
+    "dependencyGraph": 2
+  },
+  "testResults": {
+    "total": 1763,
+    "passed": 1755,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 1,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 3507,
+        "passed": 3493
+      }
+    ]
+  }
+}

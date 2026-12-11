@@ -24,6 +24,7 @@
 pub mod capabilities;
 pub mod json;
 pub mod public_api;
+pub mod static_checks;
 pub mod test_descriptions;
 
 #[cfg(test)]

@@ -3798,6 +3798,18 @@
     "testFile": "xtask/src/bench_fixtures.rs"
   },
   {
+    "description": "Tests all 26 shifts of a column histogram against English letter frequencies and returns the minimum chi-squared shift in alphabet order.",
+    "filePath": "crates/simbiguity-ciphers/src/analysis.rs",
+    "name": "best_column_shift",
+    "tags": [
+      "ciphers"
+    ],
+    "testFile": "crates/simbiguity-ciphers/src/analysis.rs",
+    "tests": [
+      "analysis::tests::best_column_shift_recovers_shift_and_handles_empty_column"
+    ]
+  },
+  {
     "description": "Computes the equal-variance Gaussian likelihood-ratio criterion beta = exp(d' * c) from hit and false-alarm rates.",
     "filePath": "crates/simbiguity-perception/src/detection.rs",
     "name": "beta",
@@ -7429,6 +7441,18 @@
     "testFile": "site/js/flocks-bridge.test.js"
   },
   {
+    "description": "Computes Pearson's chi-squared statistic comparing observed 26-letter counts against Lewand (2000) modern English letter frequencies.",
+    "filePath": "crates/simbiguity-ciphers/src/frequency.rs",
+    "name": "chi_squared",
+    "tags": [
+      "ciphers"
+    ],
+    "testFile": "crates/simbiguity-ciphers/src/test_mod.rs",
+    "tests": [
+      "test_mod::tests::test_chi_squared"
+    ]
+  },
+  {
     "description": "Computes Pearson's chi-squared goodness-of-fit statistic comparing observed counts to expected weights.",
     "filePath": "crates/simbiguity-life/src/stats.rs",
     "name": "chi_squared",
@@ -7493,6 +7517,156 @@
       "tungsten-filament-bulbs"
     ],
     "testFile": "crates/simbiguity-colour/src/blackbody.rs"
+  },
+  {
+    "description": "Returns the WebAssembly bridge ABI version (1) verified by site/js/engines/ciphers.js on load.",
+    "filePath": "crates/simbiguity-ciphers-wasm/src/lib.rs",
+    "name": "ciphers_abi_version",
+    "tags": [
+      "ciphers",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/ciphers.test.js"
+  },
+  {
+    "description": "Allocates a linear-memory byte buffer for passing UTF-8 strings from JavaScript into simbiguity-ciphers-wasm.",
+    "filePath": "crates/simbiguity-ciphers-wasm/src/lib.rs",
+    "name": "ciphers_alloc",
+    "tags": [
+      "ciphers",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/ciphers.test.js"
+  },
+  {
+    "description": "WASM export computing per-key-letter English fit scores into FITS_BUF and returning the key length or 0 on error.",
+    "filePath": "crates/simbiguity-ciphers-wasm/src/lib.rs",
+    "name": "ciphers_column_fit",
+    "tags": [
+      "ciphers",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/ciphers.test.js"
+  },
+  {
+    "description": "WASM export that deciphers UTF-8 text with a Vigenere keyword, returning 1 on success and 0 on invalid key.",
+    "filePath": "crates/simbiguity-ciphers-wasm/src/lib.rs",
+    "name": "ciphers_decipher_keyword",
+    "tags": [
+      "ciphers",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/ciphers.test.js"
+  },
+  {
+    "description": "WASM export that deciphers UTF-8 text with a Caesar shift and writes the result to the output buffer.",
+    "filePath": "crates/simbiguity-ciphers-wasm/src/lib.rs",
+    "name": "ciphers_decipher_shift",
+    "tags": [
+      "ciphers",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/ciphers.test.js"
+  },
+  {
+    "description": "WASM export that enciphers UTF-8 text with a Vigenere keyword, returning 1 on success and 0 on invalid key.",
+    "filePath": "crates/simbiguity-ciphers-wasm/src/lib.rs",
+    "name": "ciphers_encipher_keyword",
+    "tags": [
+      "ciphers",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/ciphers.test.js"
+  },
+  {
+    "description": "WASM export that enciphers UTF-8 text with a Caesar shift and writes the result to the output buffer.",
+    "filePath": "crates/simbiguity-ciphers-wasm/src/lib.rs",
+    "name": "ciphers_encipher_shift",
+    "tags": [
+      "ciphers",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/ciphers.test.js"
+  },
+  {
+    "description": "WASM export returning the 0..=1 English letter-frequency fit score for UTF-8 text.",
+    "filePath": "crates/simbiguity-ciphers-wasm/src/lib.rs",
+    "name": "ciphers_english_fit",
+    "tags": [
+      "ciphers",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/ciphers.test.js"
+  },
+  {
+    "description": "WASM export returning the estimated Vigenere keyword length (1..=20) for UTF-8 ciphertext.",
+    "filePath": "crates/simbiguity-ciphers-wasm/src/lib.rs",
+    "name": "ciphers_estimate_key_length",
+    "tags": [
+      "ciphers",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/ciphers.test.js"
+  },
+  {
+    "description": "Returns the linear-memory pointer to the 20-element f64 buffer written by ciphers_column_fit.",
+    "filePath": "crates/simbiguity-ciphers-wasm/src/lib.rs",
+    "name": "ciphers_fits_ptr",
+    "tags": [
+      "ciphers",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/ciphers.test.js"
+  },
+  {
+    "description": "Frees a linear-memory byte buffer previously allocated by ciphers_alloc.",
+    "filePath": "crates/simbiguity-ciphers-wasm/src/lib.rs",
+    "name": "ciphers_free",
+    "tags": [
+      "ciphers",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/ciphers.test.js"
+  },
+  {
+    "description": "WASM export returning the index of coincidence for UTF-8 text.",
+    "filePath": "crates/simbiguity-ciphers-wasm/src/lib.rs",
+    "name": "ciphers_index_of_coincidence",
+    "tags": [
+      "ciphers",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/ciphers.test.js"
+  },
+  {
+    "description": "Returns the byte length of the static UTF-8 output buffer written by string-returning cipher exports.",
+    "filePath": "crates/simbiguity-ciphers-wasm/src/lib.rs",
+    "name": "ciphers_out_len",
+    "tags": [
+      "ciphers",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/ciphers.test.js"
+  },
+  {
+    "description": "Returns the linear-memory pointer to the static UTF-8 output buffer written by string-returning cipher exports.",
+    "filePath": "crates/simbiguity-ciphers-wasm/src/lib.rs",
+    "name": "ciphers_out_ptr",
+    "tags": [
+      "ciphers",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/ciphers.test.js"
+  },
+  {
+    "description": "WASM export that recovers the Vigenere keyword into the output buffer, returning 1 on success and 0 on error.",
+    "filePath": "crates/simbiguity-ciphers-wasm/src/lib.rs",
+    "name": "ciphers_recover_key",
+    "tags": [
+      "ciphers",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/ciphers.test.js"
   },
   {
     "description": "Returns the Circuit class bound to already-instantiated circuits exports, so engines/circuits.js can reuse it after checking the bridge's version.",
@@ -9672,6 +9846,33 @@
     "testFile": "crates/simbiguity-colour-wasm/src/lib.rs"
   },
   {
+    "description": "Tallies the 26-letter frequency histogram and total letter count for a single periodic column of a polyalphabetic ciphertext.",
+    "filePath": "crates/simbiguity-ciphers/src/analysis.rs",
+    "name": "column_counts",
+    "tags": [
+      "ciphers"
+    ],
+    "testFile": "crates/simbiguity-ciphers/src/analysis.rs",
+    "tests": [
+      "analysis::tests::mean_column_ics_peaks_at_true_period",
+      "analysis::tests::best_column_shift_recovers_shift_and_handles_empty_column"
+    ]
+  },
+  {
+    "description": "Returns a 0..=1 English fit score for each letter of a guessed keyword against the corresponding ciphertext column.",
+    "filePath": "crates/simbiguity-ciphers/src/analysis.rs",
+    "name": "column_fit",
+    "tags": [
+      "ciphers"
+    ],
+    "testFile": "crates/simbiguity-ciphers/src/test_mod.rs",
+    "tests": [
+      "test_mod::tests::wrong_key_letter_shows_in_column_fit",
+      "test_mod::tests::column_fit_rises_from_flame_to_lamb_to_lamp",
+      "analysis::tests::column_fit_validates_key_errors"
+    ]
+  },
+  {
     "description": "Merges transformed local AABBs of every shadow-casting node in opaque using a caller-supplied mesh bounds lookup.",
     "filePath": "crates/simbiguity-render/src/shadow_pass.rs",
     "name": "combine_caster_bounds",
@@ -11077,6 +11278,31 @@
       "audio"
     ],
     "testFile": "site/demos/acoustics/format.test.js"
+  },
+  {
+    "description": "Deciphers Vigenere ciphertext with a keyword of 1..=20 letters, preserving letter case and punctuation.",
+    "filePath": "crates/simbiguity-ciphers/src/keyword.rs",
+    "name": "decipher",
+    "tags": [
+      "ciphers"
+    ],
+    "testFile": "crates/simbiguity-ciphers/src/test_mod.rs",
+    "tests": [
+      "test_mod::tests::keyword_cipher_matches_the_textbook_example",
+      "test_mod::tests::decipher_undoes_encipher"
+    ]
+  },
+  {
+    "description": "Deciphers a Caesar shift cipher by shifting letters backward modulo 26.",
+    "filePath": "crates/simbiguity-ciphers/src/shift.rs",
+    "name": "decipher",
+    "tags": [
+      "ciphers"
+    ],
+    "testFile": "crates/simbiguity-ciphers/src/test_mod.rs",
+    "tests": [
+      "test_mod::tests::shift_of_three_is_caesar"
+    ]
   },
   {
     "description": "The sun's declination and the equation of time at a Julian day, following NOAA's solar calculator.",
@@ -13499,6 +13725,32 @@
     "testFile": "crates/simbiguity-physics-view/src/breakage.rs"
   },
   {
+    "description": "Enciphers text with a Vigenere keyword of 1..=20 letters, preserving letter case and punctuation.",
+    "filePath": "crates/simbiguity-ciphers/src/keyword.rs",
+    "name": "encipher",
+    "tags": [
+      "ciphers"
+    ],
+    "testFile": "crates/simbiguity-ciphers/src/test_mod.rs",
+    "tests": [
+      "test_mod::tests::keyword_cipher_matches_the_textbook_example",
+      "test_mod::tests::decipher_undoes_encipher"
+    ]
+  },
+  {
+    "description": "Enciphers text with a Caesar shift cipher modulo 26, preserving case and passing punctuation through untouched.",
+    "filePath": "crates/simbiguity-ciphers/src/shift.rs",
+    "name": "encipher",
+    "tags": [
+      "ciphers"
+    ],
+    "testFile": "crates/simbiguity-ciphers/src/test_mod.rs",
+    "tests": [
+      "test_mod::tests::shift_of_three_is_caesar",
+      "test_mod::tests::punctuation_passes_through"
+    ]
+  },
+  {
     "description": "The shared frame compiler behind encode_frame and encode_frame_culled, with optional visibility.",
     "filePath": "crates/simbiguity-render/src/frame.rs",
     "name": "encode",
@@ -13678,6 +13930,30 @@
     "testFile": "crates/simbiguity-waves-wasm/src/ocean_pack.rs"
   },
   {
+    "description": "Scores how closely a text's letter distribution matches modern English on a 0..=1 scale.",
+    "filePath": "crates/simbiguity-ciphers/src/frequency.rs",
+    "name": "english_fit",
+    "tags": [
+      "ciphers"
+    ],
+    "testFile": "crates/simbiguity-ciphers/src/test_mod.rs",
+    "tests": [
+      "test_mod::tests::test_english_fit"
+    ]
+  },
+  {
+    "description": "Normalizes a 26-letter frequency histogram's chi-squared distance from English into a 0..=1 fit score.",
+    "filePath": "crates/simbiguity-ciphers/src/frequency.rs",
+    "name": "english_fit_from_counts",
+    "tags": [
+      "ciphers"
+    ],
+    "testFile": "crates/simbiguity-ciphers/src/frequency.rs",
+    "tests": [
+      "frequency::tests::english_fit_from_counts_handles_empty_english_and_skewed_counts"
+    ]
+  },
+  {
     "description": "Lazily loads the base render WASM bridge and constructs the procedural Landscape hills view on first use.",
     "filePath": "site/demos/landscape/controller.js",
     "name": "ensureBaseView",
@@ -13817,6 +14093,18 @@
       "engine-status"
     ],
     "testFile": "xtask/src/report_tests.rs"
+  },
+  {
+    "description": "Estimates a Vigenere keyword length (1..=20) using Friedman per-column index of coincidence cross-checked with Kasiski trigram repeat distances.",
+    "filePath": "crates/simbiguity-ciphers/src/analysis.rs",
+    "name": "estimate_key_length",
+    "tags": [
+      "ciphers"
+    ],
+    "testFile": "crates/simbiguity-ciphers/src/test_mod.rs",
+    "tests": [
+      "test_mod::tests::lamp_key_length_is_found"
+    ]
   },
   {
     "description": "Computes the analytical Euler-Bernoulli static tip deflection in metres of a circular cantilever under steady cross-flow wind drag.",
@@ -14148,6 +14436,18 @@
       "flip"
     ],
     "testFile": "xtask/src/realism_tests.rs"
+  },
+  {
+    "description": "Extracts ASCII alphabetic characters from text as lowercase 0..26 letter indices, stripping whitespace and punctuation.",
+    "filePath": "crates/simbiguity-ciphers/src/analysis.rs",
+    "name": "extract_letters",
+    "tags": [
+      "ciphers"
+    ],
+    "testFile": "crates/simbiguity-ciphers/src/analysis.rs",
+    "tests": [
+      "analysis::tests::extract_letters_folds_case_and_strips_non_letters"
+    ]
   },
   {
     "description": "Extracts outward boundary triangles (those appearing in only one tet).",
@@ -19888,6 +20188,18 @@
     "testFile": "crates/simbiguity-thermal-wasm/src/slot.rs"
   },
   {
+    "description": "Computes the index of coincidence of ASCII letters in a text (~0.0655 for English, ~0.0385 for uniform random letters).",
+    "filePath": "crates/simbiguity-ciphers/src/analysis.rs",
+    "name": "index_of_coincidence",
+    "tags": [
+      "ciphers"
+    ],
+    "testFile": "crates/simbiguity-ciphers/src/test_mod.rs",
+    "tests": [
+      "test_mod::tests::random_letters_index_of_coincidence"
+    ]
+  },
+  {
     "description": "The Indirect class over the render bridge exports: construct, meshes, switch, effects, advance, orbit, zoom, frame, readouts, free.",
     "filePath": "site/js/indirect-bridge.js",
     "name": "indirectClass",
@@ -20402,6 +20714,18 @@
     "testFile": "crates/simbiguity-waves/src/ocean_grid.rs"
   },
   {
+    "description": "Computes the exact finite-sample index of coincidence from a 26-letter count histogram and its total.",
+    "filePath": "crates/simbiguity-ciphers/src/analysis.rs",
+    "name": "ioc_from_counts",
+    "tags": [
+      "ciphers"
+    ],
+    "testFile": "crates/simbiguity-ciphers/src/analysis.rs",
+    "tests": [
+      "analysis::tests::mean_column_ics_peaks_at_true_period"
+    ]
+  },
+  {
     "description": "Computes the interquartile range (Q3 minus Q1) of a finite signal.",
     "filePath": "crates/simbiguity-signals/src/scaling.rs",
     "name": "iqr",
@@ -20788,6 +21112,18 @@
       "colour-science"
     ],
     "testFile": "crates/simbiguity-colour/src/paint.rs"
+  },
+  {
+    "description": "Tallies Kasiski repeat-distance divisor votes from repeated 3-letter sequences across candidate key lengths 2..=max_k.",
+    "filePath": "crates/simbiguity-ciphers/src/analysis.rs",
+    "name": "kasiski_trigram_votes",
+    "tags": [
+      "ciphers"
+    ],
+    "testFile": "crates/simbiguity-ciphers/src/analysis.rs",
+    "tests": [
+      "analysis::tests::kasiski_trigram_votes_tallies_repeat_divisors"
+    ]
   },
   {
     "description": "Drops simplex corners whose barycentric weight is zero, keeping only those the closest point is made of.",
@@ -21643,6 +21979,18 @@
     "testFile": "crates/simbiguity-chemistry/src/scenes.rs"
   },
   {
+    "description": "Counts occurrences of each of the 26 ASCII letters in text, folding uppercase and lowercase together.",
+    "filePath": "crates/simbiguity-ciphers/src/frequency.rs",
+    "name": "letter_counts",
+    "tags": [
+      "ciphers"
+    ],
+    "testFile": "crates/simbiguity-ciphers/src/test_mod.rs",
+    "tests": [
+      "test_mod::tests::test_frequency"
+    ]
+  },
+  {
     "description": "Every piece of the walk demo's room in a fixed order: floor, walls, ten 0.2 m stairs and a 2 m landing, a 20 degree ramp, a 50 degree slope, a 45 degree wall, a crate and a low platform.",
     "filePath": "crates/simbiguity-walk-wasm/src/walk_level.rs",
     "name": "level",
@@ -22271,6 +22619,19 @@
       "chemistry"
     ],
     "testFile": "site/js/engines/engines.test.js"
+  },
+  {
+    "description": "Loads the simbiguity-ciphers-wasm binary and returns the JavaScript wrapper API for shift/keyword ciphers and cryptanalysis.",
+    "filePath": "site/js/engines/ciphers.js",
+    "name": "loadCiphers",
+    "tags": [
+      "ciphers",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/ciphers.test.js",
+    "tests": [
+      "test › loadCiphers is defined"
+    ]
   },
   {
     "description": "Instantiates the 3D view WASM bridge and returns the Circuit3D class wrapping its exports.",
@@ -23328,6 +23689,18 @@
     ]
   },
   {
+    "description": "Initializes the interactive Ciphers demo page, loads the WASM engine, binds controls, and performs the initial render.",
+    "filePath": "site/demos/ciphers/demo.js",
+    "name": "main",
+    "scenarios": [
+      "ciphers-demo"
+    ],
+    "tags": [
+      "ciphers",
+      "demo"
+    ]
+  },
+  {
     "description": "Helper for main",
     "filePath": "site/demos/circuit-3d-parallel/demo.js",
     "name": "main",
@@ -24206,6 +24579,18 @@
       "reaction"
     ],
     "testFile": "crates/simbiguity-perception/tests/acceptance.rs"
+  },
+  {
+    "description": "Computes the Friedman mean per-column index of coincidence across candidate key lengths 1..=max_k and tracks the peak value.",
+    "filePath": "crates/simbiguity-ciphers/src/analysis.rs",
+    "name": "mean_column_ics",
+    "tags": [
+      "ciphers"
+    ],
+    "testFile": "crates/simbiguity-ciphers/src/analysis.rs",
+    "tests": [
+      "analysis::tests::mean_column_ics_peaks_at_true_period"
+    ]
   },
   {
     "description": "The mean tilt of the Earth's axis to its orbit, Meeus 22.2: 23 degrees 26 minutes 21.448 seconds at J2000, shrinking about 47 arcseconds a century.",
@@ -26754,6 +27139,19 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Extracts 0..26 letter shifts from a keyword string, returning EmptyKey when no ASCII letters exist or KeyTooLong past 20 letters.",
+    "filePath": "crates/simbiguity-ciphers/src/keyword.rs",
+    "name": "parse_key",
+    "tags": [
+      "ciphers"
+    ],
+    "testFile": "crates/simbiguity-ciphers/src/keyword.rs",
+    "tests": [
+      "keyword::tests::parse_key_accepts_valid_keys_up_to_twenty_letters",
+      "keyword::tests::parse_key_rejects_empty_non_letter_and_overlong_keys"
+    ]
   },
   {
     "description": "Parse level from content string",
@@ -31928,6 +32326,18 @@
       "hands"
     ],
     "testFile": "crates/simbiguity-physics/src/hands/grip.rs"
+  },
+  {
+    "description": "Deterministically estimates keyword length and recovers each uppercase keyword letter via per-column chi-squared minimization.",
+    "filePath": "crates/simbiguity-ciphers/src/analysis.rs",
+    "name": "recover_key",
+    "tags": [
+      "ciphers"
+    ],
+    "testFile": "crates/simbiguity-ciphers/src/test_mod.rs",
+    "tests": [
+      "test_mod::tests::lamp_key_is_recovered"
+    ]
   },
   {
     "description": "Adds an axis-aligned rectangle in pixels to a mesh.",
@@ -37194,6 +37604,19 @@
     "testFile": "site/demos/landscape/controller.test.js"
   },
   {
+    "description": "Selects the best candidate key length above the IC threshold using Kasiski votes as a tie-breaker, folding harmonics to their smallest qualifying divisor.",
+    "filePath": "crates/simbiguity-ciphers/src/analysis.rs",
+    "name": "select_key_length",
+    "tags": [
+      "ciphers"
+    ],
+    "testFile": "crates/simbiguity-ciphers/src/analysis.rs",
+    "tests": [
+      "analysis::tests::select_key_length_folds_harmonic_to_smallest_divisor",
+      "analysis::tests::select_key_length_uses_kasiski_tiebreaker"
+    ]
+  },
+  {
     "description": "Prunes lower branches shaded for consecutive seasons while retaining trunk segments and branches with sunlit descendants.",
     "filePath": "crates/simbiguity-plants/src/canopy.rs",
     "name": "self_prune_shaded",
@@ -37572,6 +37995,18 @@
     "testFile": "site/demos/rhythms/views.test.js"
   },
   {
+    "description": "Wires input fields, encipher/decipher/break buttons, and hashchange listeners for the Ciphers demo.",
+    "filePath": "site/demos/ciphers/demo.js",
+    "name": "setupEvents",
+    "scenarios": [
+      "ciphers-demo"
+    ],
+    "tags": [
+      "ciphers",
+      "demo"
+    ]
+  },
+  {
     "description": "Central state syncing between UI components, hash state, and physics loop",
     "filePath": "site/demos/physics/ui-controller.js",
     "name": "setupUI",
@@ -37833,6 +38268,18 @@
       "furniture"
     ],
     "testFile": "crates/simbiguity-props/src/furniture/mod.rs"
+  },
+  {
+    "description": "Rotates a 26-letter frequency array by a candidate Caesar shift to simulate deciphering a column.",
+    "filePath": "crates/simbiguity-ciphers/src/analysis.rs",
+    "name": "shift_counts",
+    "tags": [
+      "ciphers"
+    ],
+    "testFile": "crates/simbiguity-ciphers/src/analysis.rs",
+    "tests": [
+      "analysis::tests::best_column_shift_recovers_shift_and_handles_empty_column"
+    ]
   },
   {
     "description": "A convex core moved by a displacement, used to take another body back to where it started the step.",
@@ -42719,6 +43166,19 @@
     "testFile": "crates/simbiguity-learn/src/evaluate_tests.rs"
   },
   {
+    "description": "Applies forward or reverse Vigenere keyword shifting to ASCII letters while preserving case and passing non-letters through unchanged.",
+    "filePath": "crates/simbiguity-ciphers/src/keyword.rs",
+    "name": "transform",
+    "tags": [
+      "ciphers"
+    ],
+    "testFile": "crates/simbiguity-ciphers/src/test_mod.rs",
+    "tests": [
+      "test_mod::tests::keyword_cipher_matches_the_textbook_example",
+      "test_mod::tests::decipher_undoes_encipher"
+    ]
+  },
+  {
     "description": "Applies a separable 2D radix-2 forward or inverse FFT over a row-major buffer by transforming rows, transposing, transforming columns, and transposing back.",
     "filePath": "crates/simbiguity-math/src/fft.rs",
     "name": "transform_2d",
@@ -43309,6 +43769,18 @@
       "batteries"
     ],
     "testFile": "site/demos/rc-charging/torch-preset.test.js"
+  },
+  {
+    "description": "Synchronizes URL hash state, recomputes letter frequencies, index of coincidence, and column fits via WASM, and refreshes demo readouts.",
+    "filePath": "site/demos/ciphers/demo.js",
+    "name": "updateUI",
+    "scenarios": [
+      "ciphers-demo"
+    ],
+    "tags": [
+      "ciphers",
+      "demo"
+    ]
   },
   {
     "description": "Overwrites an uploaded mesh vertex buffer in place after validating vertex float count.",

@@ -56,20 +56,47 @@ pub fn chi_squared(counts: &[usize; 26], total_letters: usize) -> f64 {
     chi_sq
 }
 
-/// English fit
-pub fn english_fit(text: &str) -> f64 {
-    let counts = letter_counts(text);
-    let total: usize = counts.iter().sum();
+/// Computes a 0..=1 English fit score from precomputed letter counts.
+pub(crate) fn english_fit_from_counts(counts: &[usize; 26], total: usize) -> f64 {
     if total == 0 {
         return 0.0;
     }
 
-    let chi_sq = chi_squared(&counts, total);
+    let chi_sq = chi_squared(counts, total);
     // Rough normalization: 0 chi_sq is 1.0 fit, higher chi_sq is lower fit
     let max_expected_chi_sq = (total as f64) * 3.0; // arbitrary scale for 0-1 range
     if chi_sq >= max_expected_chi_sq {
         0.0
     } else {
         1.0 - (chi_sq / max_expected_chi_sq)
+    }
+}
+
+/// English fit
+pub fn english_fit(text: &str) -> f64 {
+    let counts = letter_counts(text);
+    let total: usize = counts.iter().sum();
+    english_fit_from_counts(&counts, total)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Proves that `english_fit_from_counts` returns 0.0 on empty counts, scores English-like counts high, and clamps extreme mismatch to 0.0.
+    #[test]
+    fn english_fit_from_counts_handles_empty_english_and_skewed_counts() {
+        assert_eq!(english_fit_from_counts(&[0; 26], 0), 0.0);
+
+        let mut english_like = [0usize; 26];
+        for (i, &freq) in ENGLISH_FREQUENCIES.iter().enumerate() {
+            english_like[i] = (freq * 1000.0) as usize;
+        }
+        let total: usize = english_like.iter().sum();
+        assert!(english_fit_from_counts(&english_like, total) > 0.95);
+
+        let mut all_z = [0usize; 26];
+        all_z[25] = 100;
+        assert_eq!(english_fit_from_counts(&all_z, 100), 0.0);
     }
 }

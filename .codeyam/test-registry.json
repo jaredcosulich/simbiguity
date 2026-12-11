@@ -460,6 +460,69 @@
       "runner": "cargo"
     },
     {
+      "description": "Proves that `best_column_shift` recovers a known Caesar shift on English prose and breaks zero-letter ties in alphabet order (`0` = `'A'`).",
+      "file": "crates/simbiguity-ciphers/src/analysis.rs",
+      "format": "cargo",
+      "key": "analysis::tests::best_column_shift_recovers_shift_and_handles_empty_column",
+      "line": 295,
+      "registeredAt": "2026-12-11T04:20:09.152839292+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Proves that `column_fit` rejects empty, non-letter, and overlong (>20 letter) keys with the appropriate `CipherError`.",
+      "file": "crates/simbiguity-ciphers/src/analysis.rs",
+      "format": "cargo",
+      "key": "analysis::tests::column_fit_validates_key_errors",
+      "line": 309,
+      "registeredAt": "2026-12-11T04:20:09.152839292+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Proves that `extract_letters` folds ASCII case and strips punctuation so cryptanalysis operates solely on 0..26 letter indices.",
+      "file": "crates/simbiguity-ciphers/src/analysis.rs",
+      "format": "cargo",
+      "key": "analysis::tests::extract_letters_folds_case_and_strips_non_letters",
+      "line": 237,
+      "registeredAt": "2026-12-11T04:20:09.152839292+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Proves that `kasiski_trigram_votes` detects repeated trigrams spaced by multiples of the key length and ignores too-short inputs.",
+      "file": "crates/simbiguity-ciphers/src/analysis.rs",
+      "format": "cargo",
+      "key": "analysis::tests::kasiski_trigram_votes_tallies_repeat_divisors",
+      "line": 255,
+      "registeredAt": "2026-12-11T04:20:09.152839292+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Proves that `mean_column_ics` peaks at the true period of a repeated monoalphabetic pattern and tracks `best_ic`.",
+      "file": "crates/simbiguity-ciphers/src/analysis.rs",
+      "format": "cargo",
+      "key": "analysis::tests::mean_column_ics_peaks_at_true_period",
+      "line": 245,
+      "registeredAt": "2026-12-11T04:20:09.152839292+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Proves that `select_key_length` folds a harmonic multiple (like 8) down to its fundamental divisor (4) when the divisor clears the IC threshold.",
+      "file": "crates/simbiguity-ciphers/src/analysis.rs",
+      "format": "cargo",
+      "key": "analysis::tests::select_key_length_folds_harmonic_to_smallest_divisor",
+      "line": 273,
+      "registeredAt": "2026-12-11T04:20:09.152839292+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Proves that `select_key_length` uses Kasiski votes to break near-equal IC ties between candidate key lengths.",
+      "file": "crates/simbiguity-ciphers/src/analysis.rs",
+      "format": "cargo",
+      "key": "analysis::tests::select_key_length_uses_kasiski_tiebreaker",
+      "line": 283,
+      "registeredAt": "2026-12-11T04:20:09.152839292+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Doubling the hole's diameter quadruples its area and so the image's brightness; doubling the distance to the wall quarters it (the inverse-square law).",
       "file": "crates/simbiguity-optics/src/aperture.rs",
       "format": "cargo",
@@ -9869,6 +9932,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Proves that `english_fit_from_counts` returns 0.0 on empty counts, scores English-like counts high, and clamps extreme mismatch to 0.0.",
+      "file": "crates/simbiguity-ciphers/src/frequency.rs",
+      "format": "cargo",
+      "key": "frequency::tests::english_fit_from_counts_handles_empty_english_and_skewed_counts",
+      "line": 88,
+      "registeredAt": "2026-12-11T04:20:09.152839292+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "ComplexIndex interpolates control points, clamps out-of-range wavelengths, and converts flat reflectance spectra cleanly to linear sRGB.",
       "file": "crates/simbiguity-colour/src/fresnel.rs",
       "format": "cargo",
@@ -13025,6 +13097,24 @@
       "key": "json::tests::zero_kelvin_means_daylight",
       "line": 137,
       "registeredAt": "2026-12-07T04:45:05.446308247+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Proves that `parse_key` extracts 0..26 shifts, ignores non-letter characters, and accepts keys up to 20 letters long.",
+      "file": "crates/simbiguity-ciphers/src/keyword.rs",
+      "format": "cargo",
+      "key": "keyword::tests::parse_key_accepts_valid_keys_up_to_twenty_letters",
+      "line": 61,
+      "registeredAt": "2026-12-11T04:20:09.152839292+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Proves that `parse_key` returns `EmptyKey` on blank or punctuation-only strings and `KeyTooLong` past 20 letters.",
+      "file": "crates/simbiguity-ciphers/src/keyword.rs",
+      "format": "cargo",
+      "key": "keyword::tests::parse_key_rejects_empty_non_letter_and_overlong_keys",
+      "line": 68,
+      "registeredAt": "2026-12-11T04:20:09.152839292+00:00",
       "runner": "cargo"
     },
     {
@@ -42711,11 +42801,29 @@
       "runner": "cargo"
     },
     {
+      "description": "Proves the Library puzzle feedback progression on *Gitanjali* 27 enciphered with `LAMP`: `FLAME` fits 0 columns, `LAMB` fits 3, and `LAMP` lifts all 4 columns above 0.5.",
+      "file": "crates/simbiguity-ciphers/src/test_mod.rs",
+      "format": "cargo",
+      "key": "test_mod::tests::column_fit_rises_from_flame_to_lamb_to_lamp",
+      "line": 311,
+      "registeredAt": "2026-12-11T04:20:09.152839292+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Proves that none of the source or test files in `simbiguity-ciphers` contain hollow literal-vs-literal `assert_eq!` assertions.",
+      "file": "crates/simbiguity-ciphers/src/test_mod.rs",
+      "format": "cargo",
+      "key": "test_mod::tests::constant_assertions_in_cipher_tests",
+      "line": 376,
+      "registeredAt": "2026-12-11T04:20:09.152839292+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies that deciphering an enciphered string returns the original plaintext.",
       "file": "crates/simbiguity-ciphers/src/test_mod.rs",
       "format": "cargo",
       "key": "test_mod::tests::decipher_undoes_encipher",
-      "line": 37,
+      "line": 222,
       "registeredAt": "2026-12-10T20:47:04.135976411+00:00",
       "runner": "cargo"
     },
@@ -42724,7 +42832,7 @@
       "file": "crates/simbiguity-ciphers/src/test_mod.rs",
       "format": "cargo",
       "key": "test_mod::tests::english_index_of_coincidence",
-      "line": 57,
+      "line": 251,
       "registeredAt": "2026-12-10T20:47:04.865384135+00:00",
       "runner": "cargo"
     },
@@ -42733,7 +42841,7 @@
       "file": "crates/simbiguity-ciphers/src/test_mod.rs",
       "format": "cargo",
       "key": "test_mod::tests::frequency_table_sums_to_one",
-      "line": 49,
+      "line": 243,
       "registeredAt": "2026-12-10T20:47:05.567756156+00:00",
       "runner": "cargo"
     },
@@ -42742,7 +42850,7 @@
       "file": "crates/simbiguity-ciphers/src/test_mod.rs",
       "format": "cargo",
       "key": "test_mod::tests::keyword_cipher_matches_the_textbook_example",
-      "line": 18,
+      "line": 203,
       "registeredAt": "2026-12-10T20:47:06.313758373+00:00",
       "runner": "cargo"
     },
@@ -42751,7 +42859,7 @@
       "file": "crates/simbiguity-ciphers/src/test_mod.rs",
       "format": "cargo",
       "key": "test_mod::tests::lamp_key_is_recovered",
-      "line": 88,
+      "line": 287,
       "registeredAt": "2026-12-10T20:47:07.040596554+00:00",
       "runner": "cargo"
     },
@@ -42760,8 +42868,17 @@
       "file": "crates/simbiguity-ciphers/src/test_mod.rs",
       "format": "cargo",
       "key": "test_mod::tests::lamp_key_length_is_found",
-      "line": 79,
+      "line": 271,
       "registeredAt": "2026-12-10T20:47:07.832834736+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Proves that `count_literal_assert_eq` catches hollow literal-vs-literal assertions while ignoring genuine variable assertions, comments, and string literals.",
+      "file": "crates/simbiguity-ciphers/src/test_mod.rs",
+      "format": "cargo",
+      "key": "test_mod::tests::literal_assert_eq_scanner_detects_hollow_checks",
+      "line": 362,
+      "registeredAt": "2026-12-11T04:20:09.152839292+00:00",
       "runner": "cargo"
     },
     {
@@ -42769,7 +42886,7 @@
       "file": "crates/simbiguity-ciphers/src/test_mod.rs",
       "format": "cargo",
       "key": "test_mod::tests::punctuation_passes_through",
-      "line": 111,
+      "line": 323,
       "registeredAt": "2026-12-10T20:47:08.527799885+00:00",
       "runner": "cargo"
     },
@@ -42778,7 +42895,7 @@
       "file": "crates/simbiguity-ciphers/src/test_mod.rs",
       "format": "cargo",
       "key": "test_mod::tests::random_letters_index_of_coincidence",
-      "line": 66,
+      "line": 258,
       "registeredAt": "2026-12-10T20:47:09.234614670+00:00",
       "runner": "cargo"
     },
@@ -42787,7 +42904,7 @@
       "file": "crates/simbiguity-ciphers/src/test_mod.rs",
       "format": "cargo",
       "key": "test_mod::tests::shift_of_three_is_caesar",
-      "line": 28,
+      "line": 213,
       "registeredAt": "2026-12-10T20:47:09.926016538+00:00",
       "runner": "cargo"
     },
@@ -42796,7 +42913,7 @@
       "file": "crates/simbiguity-ciphers/src/test_mod.rs",
       "format": "cargo",
       "key": "test_mod::tests::test_chi_squared",
-      "line": 120,
+      "line": 334,
       "registeredAt": "2026-12-10T20:47:10.665424178+00:00",
       "runner": "cargo"
     },
@@ -42805,7 +42922,7 @@
       "file": "crates/simbiguity-ciphers/src/test_mod.rs",
       "format": "cargo",
       "key": "test_mod::tests::test_english_fit",
-      "line": 128,
+      "line": 350,
       "registeredAt": "2026-12-10T20:47:11.370186267+00:00",
       "runner": "cargo"
     },
@@ -42814,7 +42931,7 @@
       "file": "crates/simbiguity-ciphers/src/test_mod.rs",
       "format": "cargo",
       "key": "test_mod::tests::test_frequency",
-      "line": 8,
+      "line": 192,
       "registeredAt": "2026-12-10T19:58:22.466339843+00:00",
       "runner": "cargo"
     },
@@ -42823,7 +42940,7 @@
       "file": "crates/simbiguity-ciphers/src/test_mod.rs",
       "format": "cargo",
       "key": "test_mod::tests::wrong_key_letter_shows_in_column_fit",
-      "line": 97,
+      "line": 295,
       "registeredAt": "2026-12-10T20:47:12.077578072+00:00",
       "runner": "cargo"
     },

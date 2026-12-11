@@ -7,8 +7,8 @@ a crate may only use crates from the layers allowed below it.
 
 The rules on this page are enforced by a test,
 `the_real_crate_graph_obeys_the_architecture` in
-[`xtask/src/architecture_tests.rs`](xtask/src/architecture_tests.rs).
-If you break one, `cargo test -p xtask` fails and names the crate, the
+[`repo-rules/src/architecture_tests.rs`](repo-rules/src/architecture_tests.rs).
+If you break one, `cargo test -p repo-rules` fails and names the crate, the
 dependency and the rule. **The test is the source of truth**; this page
 explains why the rules exist.
 
@@ -113,11 +113,11 @@ follows the same habits:
   `#![deny(missing_docs)]`, and `cargo doc` runs with warnings as errors in
   `scripts/check-all.sh`.
 
-`cargo test -p xtask` checks the mechanical habits
+`cargo test -p repo-rules` checks the mechanical habits
 (`every_crate_denies_missing_docs`,
 `every_engine_has_an_error_enum_and_implements_simulation`); the
 exceptions are listed, with reasons, in `NOT_STEPPED` and `NO_ERRORS` in
-[`xtask/src/architecture_tests.rs`](xtask/src/architecture_tests.rs).
+[`repo-rules/src/architecture_tests.rs`](repo-rules/src/architecture_tests.rs).
 
 **Combining engines happens in your program.** This repository stays a set
 of building blocks. The example
@@ -133,7 +133,7 @@ explains the versioning promise.
 
 1. Create `crates/simbiguity-<name>/` with `#![no_std]` and path dependencies
    on `simbiguity-math` and/or `simbiguity-core` only.
-2. Add it to `LAYER_TABLE` in `xtask/src/architecture_tests.rs` (a `-wasm`
+2. Add it to `LAYER_TABLE` in `repo-rules/src/architecture_tests.rs` (a `-wasm`
    or `-view` crate is placed by its name and needs no entry).
 3. Add it to the layer diagram and table on this page, in backticks.
 4. Add a `<name>` feature to `crates/simbiguity/Cargo.toml` (and its `std`
@@ -147,7 +147,7 @@ explains the versioning promise.
    `api/simbiguity-<name>.txt`, and note it under *Unreleased* in
    `CHANGELOG.md`.
 
-Run `cargo test -p xtask`; until every step is done it tells you which one
+Run `cargo test -p repo-rules`; until every step is done it tells you which one
 is missing.
 
 ## Test ownership
@@ -156,10 +156,10 @@ A test reads only files inside its own crate or folder so incremental test
 selection always knows which tests an edit owes. Any Rust `include_str!` or
 `include_bytes!` that intentionally crosses out of its crate must be
 allowlisted in `OUT_OF_CRATE_INCLUDES` in
-[`xtask/src/repo_hygiene_tests.rs`](xtask/src/repo_hygiene_tests.rs) and
+[`repo-rules/src/repo_hygiene_tests.rs`](repo-rules/src/repo_hygiene_tests.rs) and
 declared on the owning crate's test partition. Plain Node tests under `site/`
 read only `site/` sources (never `site/pkg/` or files outside `site/`); Node
 tests that load compiled `.wasm` binaries or cross-repo fixtures live in
 `site/integration/` under the `node-wasm` partition. Both rules are enforced
 by `include_targets_stay_inside_their_crate` and
-`node_tests_read_only_site_sources` in `cargo test -p xtask`.
+`node_tests_read_only_site_sources` in `cargo test -p repo-rules`.

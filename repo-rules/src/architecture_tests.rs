@@ -2,7 +2,7 @@
 //!
 //! `ARCHITECTURE.md` explains the layers for a reader; this file is the
 //! source of truth. Every crate under `crates/` gets a layer, and each layer
-//! may only depend on the layers allowed below it. `cargo test -p xtask`
+//! may only depend on the layers allowed below it. `cargo test -p repo-rules`
 //! fails, naming the crate, the edge and the broken rule, the moment a
 //! change pulls rendering into a simulation, wires two engines together,
 //! adds an outside dependency, or adds a crate nobody placed in a layer.
@@ -289,7 +289,7 @@ mod tests {
             }
             let Some(layer) = layer_of(name) else {
                 out.push(format!(
-                    "{name} has no layer: add it to LAYER_TABLE in xtask/src/architecture_tests.rs \
+                    "{name} has no layer: add it to LAYER_TABLE in repo-rules/src/architecture_tests.rs \
                      and to the diagram in ARCHITECTURE.md"
                 ));
                 continue;
@@ -332,9 +332,7 @@ mod tests {
     }
 
     fn crates_dir() -> PathBuf {
-        Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("..")
-            .join("crates")
+        crate::repo_root().join("crates")
     }
 
     /// The `name = "…"` from a manifest's `[package]` table.
@@ -596,12 +594,8 @@ mod tests {
     /// learner reads never falls behind the real crate graph.
     #[test]
     fn architecture_md_names_every_crate() {
-        let doc = std::fs::read_to_string(
-            Path::new(env!("CARGO_MANIFEST_DIR"))
-                .join("..")
-                .join("ARCHITECTURE.md"),
-        )
-        .expect("ARCHITECTURE.md exists at the repo root");
+        let doc = std::fs::read_to_string(crate::repo_root().join("ARCHITECTURE.md"))
+            .expect("ARCHITECTURE.md exists at the repo root");
         let (crates, _) = read_repo();
         let missing: Vec<&str> = crates
             .iter()

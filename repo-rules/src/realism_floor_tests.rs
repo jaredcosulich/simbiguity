@@ -37,12 +37,7 @@ mod tests {
         "simbiguity-walk-wasm",
     ];
 
-    fn repo_root() -> PathBuf {
-        Path::new(env!("CARGO_MANIFEST_DIR"))
-            .parent()
-            .expect("xtask lives directly under the repository root")
-            .to_path_buf()
-    }
+    use crate::repo_root;
 
     /// Strips `#[cfg(test)]` tail modules and `//` line comments so the floor
     /// scan checks production code only.

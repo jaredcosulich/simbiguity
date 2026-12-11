@@ -61,12 +61,7 @@ mod tests {
         "simbiguity_turbid_wasm.simd.wasm",
     ];
 
-    fn repo_root() -> PathBuf {
-        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .parent()
-            .unwrap()
-            .to_path_buf()
-    }
+    use crate::repo_root;
 
     fn check_budgets_script() -> PathBuf {
         repo_root().join("scripts/check-budgets.sh")

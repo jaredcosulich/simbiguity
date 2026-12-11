@@ -14,12 +14,7 @@ mod tests {
     use std::fs;
     use std::path::{Path, PathBuf};
 
-    fn repo_root() -> PathBuf {
-        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .parent()
-            .expect("xtask lives one level below the repo root")
-            .to_path_buf()
-    }
+    use crate::repo_root;
 
     /// One bridge crate and the engine name its exports start with.
     struct Bridge {

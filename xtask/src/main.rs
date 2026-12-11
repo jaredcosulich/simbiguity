@@ -11,42 +11,33 @@
 //! fail the command: showing them is the point of the page.
 
 mod acceptance_tests;
-mod architecture_tests;
 mod bench;
 mod bench_fixtures;
-mod bridge_api_tests;
 #[cfg(test)]
 mod budget_restore;
-mod capabilities;
-mod check_budgets_tests;
 mod cpu_clock;
 mod glb_write;
 mod gltf;
 mod import_mesh;
 mod import_prim;
-mod json;
 mod libtest_output;
-mod pkg_budget_tests;
-mod public_api;
-mod public_api_tests;
 mod realism;
 mod realism_checks;
 mod realism_demos;
-mod realism_floor_tests;
 mod realism_image;
 mod realism_render;
 #[cfg(test)]
 mod realism_tests;
 mod release;
 mod release_tests;
-mod repo_hygiene_tests;
 mod report;
 mod screenshot_tests;
 mod simd_tests;
-mod test_descriptions;
-#[cfg(test)]
-mod test_ownership;
 mod walk_path;
+
+pub(crate) use repo_rules::{
+    capabilities, crate_dirs, dependencies, json, public_api, test_descriptions,
+};
 
 use std::fs::{self, File};
 use std::path::{Path, PathBuf};
@@ -329,17 +320,6 @@ fn site_report(args: &[String]) -> Result<(), String> {
     Ok(())
 }
 
-/// Every `crates/<name>/Cargo.toml`, sorted by name.
-pub(crate) fn crate_dirs(root: &Path) -> Result<Vec<PathBuf>, String> {
-    let mut dirs: Vec<PathBuf> = fs::read_dir(root.join("crates"))
-        .map_err(|e| e.to_string())?
-        .filter_map(|e| e.ok().map(|e| e.path()))
-        .filter(|p| p.join("Cargo.toml").exists())
-        .collect();
-    dirs.sort();
-    Ok(dirs)
-}
-
 /// Run one crate's tests with stdout and stderr interleaved in one log, so
 /// each `Running` header lands above the results it introduces.
 fn run_tests(root: &Path, name: &str, log_path: &Path) -> Result<(), String> {
@@ -378,36 +358,6 @@ fn manifest_value(manifest: &str, key: &str) -> Option<String> {
         }
     }
     None
-}
-
-/// (workspace path dependencies, everything else) across the dependency,
-/// dev-dependency and build-dependency tables.
-fn dependencies(manifest: &str) -> (Vec<String>, Vec<String>) {
-    let mut workspace = Vec::new();
-    let mut external = Vec::new();
-    let mut in_deps = false;
-    for line in manifest.lines() {
-        let line = line.trim();
-        if line.starts_with('[') {
-            in_deps = line.ends_with("dependencies]");
-            continue;
-        }
-        if !in_deps || line.is_empty() || line.starts_with('#') {
-            continue;
-        }
-        if let Some((name, spec)) = line.split_once('=') {
-            let name = name.trim().to_string();
-            let list = if spec.contains("path") {
-                &mut workspace
-            } else {
-                &mut external
-            };
-            if !list.contains(&name) {
-                list.push(name);
-            }
-        }
-    }
-    (workspace, external)
 }
 
 fn workspace_repository(root: &Path) -> Option<String> {

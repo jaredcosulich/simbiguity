@@ -542,70 +542,70 @@
     },
     {
       "description": "A browser bridge depending on another bridge is rejected: each bridge is a separate `.wasm` file, and linking one into another would duplicate its exports.",
-      "file": "xtask/src/architecture_tests.rs",
+      "file": "repo-rules/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::a_bridge_depending_on_another_bridge_fails",
-      "line": 502,
+      "line": 508,
       "registeredAt": "2026-12-06T20:59:52.083973569+00:00",
       "runner": "cargo"
     },
     {
       "description": "A crate nobody placed in a layer fails with directions to the table, so every new crate gets a deliberate place in the architecture.",
-      "file": "xtask/src/architecture_tests.rs",
+      "file": "repo-rules/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::a_crate_missing_from_the_layer_table_fails",
-      "line": 527,
+      "line": 531,
       "registeredAt": "2026-12-06T20:59:52.083973569+00:00",
       "runner": "cargo"
     },
     {
       "description": "Views may combine an engine with the renderer: that glue is exactly what the view layer is for, so this edge is allowed.",
-      "file": "xtask/src/architecture_tests.rs",
+      "file": "repo-rules/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::a_view_may_combine_an_engine_with_render",
-      "line": 559,
+      "line": 563,
       "registeredAt": "2026-12-06T20:59:52.083973569+00:00",
       "runner": "cargo"
     },
     {
       "description": "A healthy engine that uses only maths and the runtime passes: the fixtures below each break exactly one rule against this baseline.",
-      "file": "xtask/src/architecture_tests.rs",
+      "file": "repo-rules/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::a_well_behaved_engine_passes",
-      "line": 454,
+      "line": 458,
       "registeredAt": "2026-12-06T20:59:52.083973569+00:00",
       "runner": "cargo"
     },
     {
       "description": "Two engines wired together are rejected, so each engine can be imported alone; code that needs both passes numbers between them.",
-      "file": "xtask/src/architecture_tests.rs",
+      "file": "repo-rules/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::an_engine_depending_on_another_engine_fails",
-      "line": 477,
+      "line": 481,
       "registeredAt": "2026-12-06T20:59:52.083973569+00:00",
       "runner": "cargo"
     },
     {
       "description": "A simulation that imports the renderer is rejected: physics and circuits must stay usable in a headless test or a server, so rendering reads simulation output and never the other way round.",
-      "file": "xtask/src/architecture_tests.rs",
+      "file": "repo-rules/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::an_engine_depending_on_render_fails",
-      "line": 466,
+      "line": 470,
       "registeredAt": "2026-12-06T20:59:52.083973569+00:00",
       "runner": "cargo"
     },
     {
       "description": "An engine the umbrella crate can't reach fails, so `simbiguity` with the right feature really does give access to every engine.",
-      "file": "xtask/src/architecture_tests.rs",
+      "file": "repo-rules/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::an_engine_missing_from_the_umbrella_fails",
-      "line": 536,
+      "line": 540,
       "registeredAt": "2026-12-06T20:59:52.083973569+00:00",
       "runner": "cargo"
     },
     {
       "description": "An engine with no error enum and no `Simulation` impl is caught, with a message naming the habit; an exempt calculator (sky) is not asked for a `Simulation`.",
-      "file": "xtask/src/architecture_tests.rs",
+      "file": "repo-rules/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::an_engine_missing_its_habits_fails",
       "line": 648,
@@ -614,25 +614,25 @@
     },
     {
       "description": "Any outside crate is rejected, because simbiguity is meant to be read end to end by a learner with nothing hidden in a dependency.",
-      "file": "xtask/src/architecture_tests.rs",
+      "file": "repo-rules/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::an_external_dependency_fails",
-      "line": 516,
+      "line": 520,
       "registeredAt": "2026-12-06T20:59:52.083973569+00:00",
       "runner": "cargo"
     },
     {
       "description": "ARCHITECTURE.md names every crate under `crates/`, so the diagram a learner reads never falls behind the real crate graph.",
-      "file": "xtask/src/architecture_tests.rs",
+      "file": "repo-rules/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::architecture_md_names_every_crate",
-      "line": 592,
+      "line": 596,
       "registeredAt": "2026-12-06T20:59:52.083973569+00:00",
       "runner": "cargo"
     },
     {
       "description": "Every crate under `crates/` denies missing docs, so a public item can't land without a doc comment: an outside program learns the API from `cargo doc`, never by reading the source.",
-      "file": "xtask/src/architecture_tests.rs",
+      "file": "repo-rules/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::every_crate_denies_missing_docs",
       "line": 615,
@@ -641,7 +641,7 @@
     },
     {
       "description": "Every engine exports its own error enum and implements the shared `Simulation` contract (bar the listed, explained exceptions), so an outside program handles errors and steps engines the same way for all of them.",
-      "file": "xtask/src/architecture_tests.rs",
+      "file": "repo-rules/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::every_engine_has_an_error_enum_and_implements_simulation",
       "line": 634,
@@ -650,7 +650,7 @@
     },
     {
       "description": "The source readers find a re-exported error enum and a `Simulation` impl, and ignore an enum lib.rs never exports.",
-      "file": "xtask/src/architecture_tests.rs",
+      "file": "repo-rules/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::habit_readers_find_error_enums_and_simulation_impls",
       "line": 667,
@@ -659,43 +659,43 @@
     },
     {
       "description": "The manifest helpers read the facts the rules need: the package name, the umbrella's `dep:` features and a real `#![no_std]` line (a doc comment that merely mentions no_std doesn't count).",
-      "file": "xtask/src/architecture_tests.rs",
+      "file": "repo-rules/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::manifest_helpers_read_names_features_and_no_std",
-      "line": 575,
+      "line": 579,
       "registeredAt": "2026-12-06T20:59:52.083973569+00:00",
       "runner": "cargo"
     },
     {
       "description": "An engine without `#![no_std]` or without a capabilities.toml fails: the first keeps it running in WASM and on small devices, the second keeps the public engine status page complete.",
-      "file": "xtask/src/architecture_tests.rs",
+      "file": "repo-rules/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::missing_no_std_or_capabilities_fails",
-      "line": 546,
+      "line": 550,
       "registeredAt": "2026-12-06T20:59:52.083973569+00:00",
       "runner": "cargo"
     },
     {
       "description": "The umbrella crate may list itself as a dev-dependency (that is how its example gets the engines it needs under plain `cargo test`), but any other crate depending on the umbrella is still rejected.",
-      "file": "xtask/src/architecture_tests.rs",
+      "file": "repo-rules/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::only_a_self_dependency_on_the_umbrella_is_allowed",
-      "line": 488,
+      "line": 492,
       "registeredAt": "2026-12-07T01:17:00.801891118+00:00",
       "runner": "cargo"
     },
     {
       "description": "The real repository obeys every layering rule. This is the test that keeps simbiguity modular as new engines arrive: if it fails, its message names the crate, the dependency and the rule it broke.",
-      "file": "xtask/src/architecture_tests.rs",
+      "file": "repo-rules/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::the_real_crate_graph_obeys_the_architecture",
-      "line": 437,
+      "line": 441,
       "registeredAt": "2026-12-06T20:59:52.083973569+00:00",
       "runner": "cargo"
     },
     {
       "description": "Only the trailing test module is cut. A test-only method earlier in the file (as in circuits' `sim.rs`) must not hide the real `impl Simulation` after it, and test code itself is still dropped.",
-      "file": "xtask/src/architecture_tests.rs",
+      "file": "repo-rules/src/architecture_tests.rs",
       "format": "cargo",
       "key": "architecture_tests::tests::without_test_module_cuts_only_the_test_module",
       "line": 685,
@@ -1860,37 +1860,37 @@
     },
     {
       "description": "The Rust exports, the engine module's `EXPORTS` list and the names in the browser API document are the same set for every bridge. A name only in Rust is undocumented; one only in JavaScript or the docs promises something the `.wasm` does not have.",
-      "file": "xtask/src/bridge_api_tests.rs",
+      "file": "repo-rules/src/bridge_api_tests.rs",
       "format": "cargo",
       "key": "bridge_api_tests::tests::bridge_exports_match_js_and_docs",
-      "line": 192,
+      "line": 187,
       "registeredAt": "2026-12-06T22:57:36.455957668+00:00",
       "runner": "cargo"
     },
     {
       "description": "Renaming exports must not change what the engine computes. The circuits bridge's golden file records a hash of the \"hello\" circuit's results (a 12 V battery, a closed switch and a 12 V / 6 W bulb), and `golden_determinism_check` proves the engine still produces it. This test pins that file to the value it had before the browser API was renamed, so the hash can't quietly be regenerated to match new output.",
-      "file": "xtask/src/bridge_api_tests.rs",
+      "file": "repo-rules/src/bridge_api_tests.rs",
       "format": "cargo",
       "key": "bridge_api_tests::tests::circuits_golden_hashes_unchanged",
-      "line": 237,
+      "line": 232,
       "registeredAt": "2026-12-06T22:57:36.455957668+00:00",
       "runner": "cargo"
     },
     {
       "description": "Each bridge exports `<engine>_abi_version`, the number its JavaScript module compares against before calling anything else. Without it a game could pair a new `.wasm` with an old module and fail in a confusing way deep inside a frame, instead of with one clear message at load time.",
-      "file": "xtask/src/bridge_api_tests.rs",
+      "file": "repo-rules/src/bridge_api_tests.rs",
       "format": "cargo",
       "key": "bridge_api_tests::tests::every_bridge_reports_its_abi_version",
-      "line": 174,
+      "line": 169,
       "registeredAt": "2026-12-06T22:57:36.455957668+00:00",
       "runner": "cargo"
     },
     {
       "description": "Every export is named `<engine>_<rest>`: the engine's name first, so two bridges loaded on one page can never be confused, then lowercase words joined by underscores. A bridge also may not use a longer engine's prefix (`circuits_view_…` inside the circuits bridge), which would make the name ambiguous.",
-      "file": "xtask/src/bridge_api_tests.rs",
+      "file": "repo-rules/src/bridge_api_tests.rs",
       "format": "cargo",
       "key": "bridge_api_tests::tests::every_export_follows_the_naming_pattern",
-      "line": 139,
+      "line": 134,
       "registeredAt": "2026-12-06T22:57:36.455957668+00:00",
       "runner": "cargo"
     },
@@ -2426,16 +2426,16 @@
     },
     {
       "description": "The repo-wide check walks every crate and labels each dangling entry with its crate and capability. A throwaway `crates/` with one crate whose manifest names one real and one missing test reports only the missing one; a crate without a manifest is skipped.",
-      "file": "xtask/src/capabilities_tests.rs",
+      "file": "repo-rules/src/capabilities_tests.rs",
       "format": "cargo",
       "key": "capabilities::tests::dangling_proves_labels_entries_with_crate_and_capability",
-      "line": 302,
+      "line": 298,
       "registeredAt": "2026-12-06T17:34:35.011144048+00:00",
       "runner": "cargo"
     },
     {
       "description": "Escaped quotes, backslashes, newlines and tabs are decoded.",
-      "file": "xtask/src/capabilities_tests.rs",
+      "file": "repo-rules/src/capabilities_tests.rs",
       "format": "cargo",
       "key": "capabilities::tests::decodes_string_escapes",
       "line": 55,
@@ -2444,7 +2444,7 @@
     },
     {
       "description": "An empty manifest has no capabilities.",
-      "file": "xtask/src/capabilities_tests.rs",
+      "file": "repo-rules/src/capabilities_tests.rs",
       "format": "cargo",
       "key": "capabilities::tests::empty_manifest_is_empty",
       "line": 106,
@@ -2453,32 +2453,34 @@
     },
     {
       "description": "Every crate's real `capabilities.toml` must parse. The engine status page is built from these files on deploy, so one malformed manifest takes the whole site down; checking them here makes `cargo test` catch it long before a push to main does.",
+      "file": "repo-rules/src/capabilities_tests.rs",
       "format": "cargo",
       "key": "capabilities::tests::every_crate_manifest_in_the_repo_parses",
+      "line": 141,
       "registeredAt": "2026-12-06T13:50:29Z",
       "runner": "cargo"
     },
     {
       "description": "Every `proves` entry in every real `capabilities.toml` must name a test that exists. The engine status page marks a capability \"untested\" when its entries match nothing, so a renamed test or a typo would quietly publish a tested capability as unproven. Tests are found by reading source, so this runs in milliseconds under `cargo test`, long before a deploy would notice.",
-      "file": "xtask/src/capabilities_tests.rs",
+      "file": "repo-rules/src/capabilities_tests.rs",
       "format": "cargo",
       "key": "capabilities::tests::every_proves_entry_in_the_repo_matches_a_test",
-      "line": 286,
+      "line": 284,
       "registeredAt": "2026-12-06T17:34:35.011144048+00:00",
       "runner": "cargo"
     },
     {
       "description": "Every capability of every simulation crate in the repo states its model, its assumptions and at least one reference. This is the check that keeps the status page honest: an engine cannot claim a capability without saying which physics it trusts and where to read about it.",
-      "file": "xtask/src/capabilities_tests.rs",
+      "file": "repo-rules/src/capabilities_tests.rs",
       "format": "cargo",
       "key": "capabilities::tests::every_simulation_capability_has_a_model_card",
-      "line": 492,
+      "line": 489,
       "registeredAt": "2026-12-06T14:57:08.556201463+00:00",
       "runner": "cargo"
     },
     {
       "description": "A hash inside a string is text, not a comment.",
-      "file": "xtask/src/capabilities_tests.rs",
+      "file": "repo-rules/src/capabilities_tests.rs",
       "format": "cargo",
       "key": "capabilities::tests::hash_inside_a_string_is_kept",
       "line": 48,
@@ -2487,7 +2489,7 @@
     },
     {
       "description": "A key before any table is an error naming its line.",
-      "file": "xtask/src/capabilities_tests.rs",
+      "file": "repo-rules/src/capabilities_tests.rs",
       "format": "cargo",
       "key": "capabilities::tests::key_before_first_table_is_an_error",
       "line": 66,
@@ -2496,7 +2498,7 @@
     },
     {
       "description": "A line that is not key = value is an error.",
-      "file": "xtask/src/capabilities_tests.rs",
+      "file": "repo-rules/src/capabilities_tests.rs",
       "format": "cargo",
       "key": "capabilities::tests::line_without_equals_is_an_error",
       "line": 82,
@@ -2505,16 +2507,16 @@
     },
     {
       "description": "A citation nobody can follow is worse than none, so the parser refuses a reference with no title, no web link, a stray key, or a bare string where an inline `{ title, url }` table belongs — each with the line.",
-      "file": "xtask/src/capabilities_tests.rs",
+      "file": "repo-rules/src/capabilities_tests.rs",
       "format": "cargo",
       "key": "capabilities::tests::malformed_references_are_errors",
-      "line": 403,
+      "line": 399,
       "registeredAt": "2026-12-06T14:57:08.556201463+00:00",
       "runner": "cargo"
     },
     {
       "description": "Malformed strings are refused with a reason.",
-      "file": "xtask/src/capabilities_tests.rs",
+      "file": "repo-rules/src/capabilities_tests.rs",
       "format": "cargo",
       "key": "capabilities::tests::malformed_strings_are_errors",
       "line": 96,
@@ -2523,25 +2525,25 @@
     },
     {
       "description": "A complete card is missing nothing; a capability with no card is missing all three required parts, named in the order a learner reads them. `valid_range` is encouraged but not required.",
-      "file": "xtask/src/capabilities_tests.rs",
+      "file": "repo-rules/src/capabilities_tests.rs",
       "format": "cargo",
       "key": "capabilities::tests::missing_card_fields_lists_what_is_absent",
-      "line": 451,
+      "line": 448,
       "registeredAt": "2026-12-06T14:57:08.556201463+00:00",
       "runner": "cargo"
     },
     {
       "description": "A capability with no card is reported by crate and name, so the failure message tells the author exactly which manifest entry to fix. Presentation crates report nothing even without cards.",
-      "file": "xtask/src/capabilities_tests.rs",
+      "file": "repo-rules/src/capabilities_tests.rs",
       "format": "cargo",
       "key": "capabilities::tests::model_card_gaps_name_the_crate_and_capability",
-      "line": 473,
+      "line": 470,
       "registeredAt": "2026-12-06T14:57:08.556201463+00:00",
       "runner": "cargo"
     },
     {
       "description": "A proves array may span lines, with comments and a trailing comma.",
-      "file": "xtask/src/capabilities_tests.rs",
+      "file": "repo-rules/src/capabilities_tests.rs",
       "format": "cargo",
       "key": "capabilities::tests::parses_a_multi_line_array",
       "line": 33,
@@ -2550,7 +2552,7 @@
     },
     {
       "description": "A full manifest yields one capability per table, with every key read.",
-      "file": "xtask/src/capabilities_tests.rs",
+      "file": "repo-rules/src/capabilities_tests.rs",
       "format": "cargo",
       "key": "capabilities::tests::parses_every_key_of_each_capability",
       "line": 5,
@@ -2559,7 +2561,7 @@
     },
     {
       "description": "A pattern matches one test by its full path.",
-      "file": "xtask/src/capabilities_tests.rs",
+      "file": "repo-rules/src/capabilities_tests.rs",
       "format": "cargo",
       "key": "capabilities::tests::proves_matches_a_full_test_path",
       "line": 112,
@@ -2568,7 +2570,7 @@
     },
     {
       "description": "A pattern naming a module matches every test in it and below it.",
-      "file": "xtask/src/capabilities_tests.rs",
+      "file": "repo-rules/src/capabilities_tests.rs",
       "format": "cargo",
       "key": "capabilities::tests::proves_matches_a_module_and_its_submodules",
       "line": 123,
@@ -2577,7 +2579,7 @@
     },
     {
       "description": "A test at the binary root matches by its bare name.",
-      "file": "xtask/src/capabilities_tests.rs",
+      "file": "repo-rules/src/capabilities_tests.rs",
       "format": "cargo",
       "key": "capabilities::tests::proves_matches_a_root_test_by_name",
       "line": 131,
@@ -2586,52 +2588,52 @@
     },
     {
       "description": "Keys inside a reference may come in either order, and an empty list is allowed by the parser (the model-card check is what demands one).",
-      "file": "xtask/src/capabilities_tests.rs",
+      "file": "repo-rules/src/capabilities_tests.rs",
       "format": "cargo",
       "key": "capabilities::tests::references_accept_any_key_order_and_an_empty_list",
-      "line": 389,
+      "line": 385,
       "registeredAt": "2026-12-06T14:57:08.556201463+00:00",
       "runner": "cargo"
     },
     {
       "description": "A model card's four keys are read from the manifest: the one-line model, each assumption, the valid range, and every reference as a title plus a link a learner can follow.",
-      "file": "xtask/src/capabilities_tests.rs",
+      "file": "repo-rules/src/capabilities_tests.rs",
       "format": "cargo",
       "key": "capabilities::tests::references_parse_as_title_and_url",
-      "line": 346,
+      "line": 342,
       "registeredAt": "2026-12-06T14:57:08.556201463+00:00",
       "runner": "cargo"
     },
     {
       "description": "Engines that compute how the world behaves need model cards; crates that only present a simulation (rendering, animation, plotting, maths helpers, puzzles, browser bridges) do not. A brand-new engine crate is covered by default, so it cannot ship without one by accident.",
-      "file": "xtask/src/capabilities_tests.rs",
+      "file": "repo-rules/src/capabilities_tests.rs",
       "format": "cargo",
       "key": "capabilities::tests::simulation_crates_need_model_cards_and_presentation_crates_do_not",
-      "line": 424,
+      "line": 420,
       "registeredAt": "2026-12-06T14:57:08.556201463+00:00",
       "runner": "cargo"
     },
     {
       "description": "`source_tests` reads a crate's tests straight from its source, without compiling it. A throwaway crate with one unit test in `src/lib.rs` and one integration test in `tests/ohm.rs` yields both, the integration test filed under the module `tests/ohm` just as the status report files it.",
-      "file": "xtask/src/capabilities_tests.rs",
+      "file": "repo-rules/src/capabilities_tests.rs",
       "format": "cargo",
       "key": "capabilities::tests::source_tests_finds_unit_and_integration_tests",
-      "line": 242,
+      "line": 240,
       "registeredAt": "2026-12-06T17:34:35.011144048+00:00",
       "runner": "cargo"
     },
     {
       "description": "A crate with no `src/lib.rs` and no `tests/` directory has no tests to find, and reading it must not fail.",
-      "file": "xtask/src/capabilities_tests.rs",
+      "file": "repo-rules/src/capabilities_tests.rs",
       "format": "cargo",
       "key": "capabilities::tests::source_tests_of_an_empty_directory_is_empty",
-      "line": 270,
+      "line": 268,
       "registeredAt": "2026-12-06T17:34:35.011144048+00:00",
       "runner": "cargo"
     },
     {
       "description": "A misspelled key is reported rather than silently dropped.",
-      "file": "xtask/src/capabilities_tests.rs",
+      "file": "repo-rules/src/capabilities_tests.rs",
       "format": "cargo",
       "key": "capabilities::tests::unknown_key_is_an_error",
       "line": 74,
@@ -2640,34 +2642,34 @@
     },
     {
       "description": "Entries naming a real test, a real module or a module prefix all match, so a capability that names its tests correctly reports nothing.",
-      "file": "xtask/src/capabilities_tests.rs",
+      "file": "repo-rules/src/capabilities_tests.rs",
       "format": "cargo",
       "key": "capabilities::tests::unmatched_proves_accepts_tests_modules_and_prefixes",
-      "line": 187,
+      "line": 185,
       "registeredAt": "2026-12-06T17:34:35.011144048+00:00",
       "runner": "cargo"
     },
     {
       "description": "The three real mistakes this guard was written for: a path that skips an inner `mod tests`, a test name that never existed, and a JavaScript file `cargo test` never runs. Each is reported with its capability, in manifest order.",
-      "file": "xtask/src/capabilities_tests.rs",
+      "file": "repo-rules/src/capabilities_tests.rs",
       "format": "cargo",
       "key": "capabilities::tests::unmatched_proves_reports_each_dangling_entry_with_its_capability",
-      "line": 206,
+      "line": 204,
       "registeredAt": "2026-12-06T17:34:35.011144048+00:00",
       "runner": "cargo"
     },
     {
       "description": "With no tests at all, every entry is dangling; an empty `proves` list has nothing to check.",
-      "file": "xtask/src/capabilities_tests.rs",
+      "file": "repo-rules/src/capabilities_tests.rs",
       "format": "cargo",
       "key": "capabilities::tests::unmatched_proves_with_no_tests_flags_every_entry",
-      "line": 229,
+      "line": 227,
       "registeredAt": "2026-12-06T17:34:35.011144048+00:00",
       "runner": "cargo"
     },
     {
       "description": "A capability must have a name.",
-      "file": "xtask/src/capabilities_tests.rs",
+      "file": "repo-rules/src/capabilities_tests.rs",
       "format": "cargo",
       "key": "capabilities::tests::unnamed_capability_is_an_error",
       "line": 89,
@@ -3837,112 +3839,112 @@
     },
     {
       "description": "Verifies `scripts/check-budgets.sh` enforces any entry present in the budget file rather than relying on a hardcoded bridge list.",
-      "file": "xtask/src/check_budgets_tests.rs",
+      "file": "repo-rules/src/check_budgets_tests.rs",
       "format": "cargo",
       "key": "check_budgets_tests::tests::test_check_budgets_enforces_arbitrary_budget_entry",
-      "line": 290,
+      "line": 289,
       "registeredAt": "2026-12-08T00:15:40.947405304+00:00",
       "runner": "cargo"
     },
     {
       "description": "Verifies `scripts/check-budgets.sh` rejects missing files, malformed lines, non-numeric budgets, and comment-only budget files.",
-      "file": "xtask/src/check_budgets_tests.rs",
+      "file": "repo-rules/src/check_budgets_tests.rs",
       "format": "cargo",
       "key": "check_budgets_tests::tests::test_check_budgets_fails_on_invalid_inputs",
-      "line": 362,
+      "line": 361,
       "registeredAt": "2026-12-08T00:15:40.947405304+00:00",
       "runner": "cargo"
     },
     {
       "description": "Verifies `scripts/check-budgets.sh` fails if a bridge listed in `build-site.sh` has no corresponding entry in `pkg-budget.txt`.",
-      "file": "xtask/src/check_budgets_tests.rs",
+      "file": "repo-rules/src/check_budgets_tests.rs",
       "format": "cargo",
       "key": "check_budgets_tests::tests::test_check_budgets_fails_when_built_bridge_lacks_budget_entry",
-      "line": 313,
+      "line": 312,
       "registeredAt": "2026-12-08T00:15:40.947405304+00:00",
       "runner": "cargo"
     },
     {
       "description": "Verifies exceeding the budget on any of the three newly-enforced bridges (`thermal`, `chemistry`, `colour`) fails the check against the real `scripts/build-site.sh`.",
-      "file": "xtask/src/check_budgets_tests.rs",
+      "file": "repo-rules/src/check_budgets_tests.rs",
       "format": "cargo",
       "key": "check_budgets_tests::tests::test_check_budgets_fails_when_newly_covered_bridges_exceed_budget",
-      "line": 256,
+      "line": 255,
       "registeredAt": "2026-12-08T00:15:40.947405304+00:00",
       "runner": "cargo"
     },
     {
       "description": "Verifies `scripts/check-budgets.sh` fails when a budgeted WASM artifact is missing from the output directory.",
-      "file": "xtask/src/check_budgets_tests.rs",
+      "file": "repo-rules/src/check_budgets_tests.rs",
       "format": "cargo",
       "key": "check_budgets_tests::tests::test_check_budgets_fails_when_wasm_artifact_is_missing",
-      "line": 339,
+      "line": 338,
       "registeredAt": "2026-12-08T00:15:40.947405304+00:00",
       "runner": "cargo"
     },
     {
       "description": "Verifies `check_realism_floors` invokes `xtask check-realism` with `site/realism-floor.txt` when the floor file is present and propagates failures.",
-      "file": "xtask/src/check_budgets_tests.rs",
+      "file": "repo-rules/src/check_budgets_tests.rs",
       "format": "cargo",
       "key": "check_budgets_tests::tests::test_check_budgets_invokes_check_realism_when_floor_file_present",
-      "line": 608,
+      "line": 607,
       "platformGate": "unix",
       "registeredAt": "2026-12-09T19:50:33.089040861+00:00",
       "runner": "cargo"
     },
     {
       "description": "Verifies `scripts/check-budgets.sh` passes when all 12 bridges built by the real `scripts/build-site.sh` have budgets, comments/blank lines are ignored, and every artifact fits within its limit.",
-      "file": "xtask/src/check_budgets_tests.rs",
+      "file": "repo-rules/src/check_budgets_tests.rs",
       "format": "cargo",
       "key": "check_budgets_tests::tests::test_check_budgets_passes_for_all_build_site_bridges_with_comments",
-      "line": 235,
+      "line": 234,
       "registeredAt": "2026-12-08T00:15:40.947405304+00:00",
       "runner": "cargo"
     },
     {
       "description": "Verifies `check_bench_budgets` fails the script when `xtask check-bench` returns a non-zero exit status and still never creates `site/bench.json`.",
-      "file": "xtask/src/check_budgets_tests.rs",
+      "file": "repo-rules/src/check_budgets_tests.rs",
       "format": "cargo",
       "key": "check_budgets_tests::tests::test_check_budgets_propagates_bench_check_failure",
-      "line": 535,
+      "line": 534,
       "platformGate": "unix",
       "registeredAt": "2026-12-08T12:21:19.901761764+00:00",
       "runner": "cargo"
     },
     {
       "description": "Verifies `scripts/check-budgets.sh` requires a `.simd.wasm` budget entry for every bridge whenever the build script produces `.simd.wasm` outputs.",
-      "file": "xtask/src/check_budgets_tests.rs",
+      "file": "repo-rules/src/check_budgets_tests.rs",
       "format": "cargo",
       "key": "check_budgets_tests::tests::test_check_budgets_requires_simd_budget_entry_when_build_script_emits_simd",
-      "line": 570,
+      "line": 569,
       "registeredAt": "2026-12-08T13:39:59.517978379+00:00",
       "runner": "cargo"
     },
     {
       "description": "Ensures `scripts/check-budgets.sh` remains valid POSIX sh syntax so it runs reliably under dash and any POSIX shell.",
-      "file": "xtask/src/check_budgets_tests.rs",
+      "file": "repo-rules/src/check_budgets_tests.rs",
       "format": "cargo",
       "key": "check_budgets_tests::tests::test_check_budgets_script_is_valid_posix_sh",
-      "line": 218,
+      "line": 217,
       "registeredAt": "2026-12-08T00:15:40.947405304+00:00",
       "runner": "cargo"
     },
     {
       "description": "Verifies `check_bench_budgets` skips invoking `cargo` and writes no benchmark JSON files when `site/bench-budget.txt` is absent.",
-      "file": "xtask/src/check_budgets_tests.rs",
+      "file": "repo-rules/src/check_budgets_tests.rs",
       "format": "cargo",
       "key": "check_budgets_tests::tests::test_check_budgets_skips_bench_when_budget_file_absent",
-      "line": 502,
+      "line": 501,
       "platformGate": "unix",
       "registeredAt": "2026-12-08T12:21:19.901761764+00:00",
       "runner": "cargo"
     },
     {
       "description": "Verifies `check_bench_budgets` writes benchmark timings to the gitignored `site/status/bench.json` path and passes that same path to `check-bench`, never writing the removed tracked `site/bench.json`.",
-      "file": "xtask/src/check_budgets_tests.rs",
+      "file": "repo-rules/src/check_budgets_tests.rs",
       "format": "cargo",
       "key": "check_budgets_tests::tests::test_check_budgets_writes_bench_timings_to_status_bench_json",
-      "line": 450,
+      "line": 449,
       "platformGate": "unix",
       "registeredAt": "2026-12-08T12:21:19.901761764+00:00",
       "runner": "cargo"
@@ -12634,7 +12636,7 @@
       "file": "crates/simbiguity-rhythms/tests/acceptance.rs",
       "format": "cargo",
       "key": "jansen_rit_makes_alpha",
-      "line": 150,
+      "line": 152,
       "registeredAt": "2026-12-11T01:13:25.369512061+00:00",
       "runner": "cargo"
     },
@@ -12802,7 +12804,7 @@
     },
     {
       "description": "Whitespace around and between tokens is allowed; anything after the one document is an error, so a truncated or concatenated file is caught.",
-      "file": "xtask/src/json_tests.rs",
+      "file": "repo-rules/src/json_tests.rs",
       "format": "cargo",
       "key": "json::tests::allows_whitespace_but_not_trailing_text",
       "line": 37,
@@ -12811,7 +12813,7 @@
     },
     {
       "description": "`as_usize` accepts only whole, non-negative numbers: glTF counts and indices are numbers in JSON, and `1.5` or `-1` must not become an index.",
-      "file": "xtask/src/json_tests.rs",
+      "file": "repo-rules/src/json_tests.rs",
       "format": "cargo",
       "key": "json::tests::as_usize_only_accepts_whole_non_negative_numbers",
       "line": 69,
@@ -12829,7 +12831,7 @@
     },
     {
       "description": "Every escape decodes, including a `\\uXXXX` surrogate pair: `🪑` is the two halves of one emoji (U+1FA91, a chair), which UTF-16 needs two code units to spell.",
-      "file": "xtask/src/json_tests.rs",
+      "file": "repo-rules/src/json_tests.rs",
       "format": "cargo",
       "key": "json::tests::decodes_escapes_and_surrogate_pairs",
       "line": 29,
@@ -12838,7 +12840,7 @@
     },
     {
       "description": "`floats::<N>` reads a fixed-length numeric array (a translation, a quaternion, a 4×4 matrix) and refuses the wrong length or a non-number.",
-      "file": "xtask/src/json_tests.rs",
+      "file": "repo-rules/src/json_tests.rs",
       "format": "cargo",
       "key": "json::tests::floats_reads_exact_length_numeric_arrays",
       "line": 80,
@@ -12865,7 +12867,7 @@
     },
     {
       "description": "Objects keep their keys in file order, which keeps import warnings in a stable, readable order.",
-      "file": "xtask/src/json_tests.rs",
+      "file": "repo-rules/src/json_tests.rs",
       "format": "cargo",
       "key": "json::tests::keeps_object_keys_in_file_order",
       "line": 20,
@@ -12901,7 +12903,7 @@
     },
     {
       "description": "Asking an object for a missing key, or a non-object for any key, gives `None`; `items` and `keys` of the wrong kind are empty, so lookups chain without panicking.",
-      "file": "xtask/src/json_tests.rs",
+      "file": "repo-rules/src/json_tests.rs",
       "format": "cargo",
       "key": "json::tests::lookups_on_the_wrong_kind_are_empty",
       "line": 91,
@@ -12910,7 +12912,7 @@
     },
     {
       "description": "Malformed documents return an error naming the byte offset, never a panic: an unclosed array, a missing colon, a bare word and an unclosed string.",
-      "file": "xtask/src/json_tests.rs",
+      "file": "repo-rules/src/json_tests.rs",
       "format": "cargo",
       "key": "json::tests::malformed_json_is_an_error_with_a_position",
       "line": 47,
@@ -12919,7 +12921,7 @@
     },
     {
       "description": "The six kinds of JSON value each parse to their own variant: this is the whole grammar of JSON in one line, read by recursive descent.",
-      "file": "xtask/src/json_tests.rs",
+      "file": "repo-rules/src/json_tests.rs",
       "format": "cargo",
       "key": "json::tests::parses_every_kind_of_value",
       "line": 6,
@@ -12955,7 +12957,7 @@
     },
     {
       "description": "Nesting is capped, so a hostile file of ten thousand `[` cannot overflow the stack of a recursive parser.",
-      "file": "xtask/src/json_tests.rs",
+      "file": "repo-rules/src/json_tests.rs",
       "format": "cargo",
       "key": "json::tests::refuses_nesting_deeper_than_the_cap",
       "line": 59,
@@ -13084,7 +13086,7 @@
       "file": "crates/simbiguity-rhythms/tests/acceptance.rs",
       "format": "cargo",
       "key": "kuramoto_below_critical_stays_incoherent",
-      "line": 98,
+      "line": 99,
       "registeredAt": "2026-12-11T01:13:25.369512061+00:00",
       "runner": "cargo"
     },
@@ -13093,7 +13095,7 @@
       "file": "crates/simbiguity-rhythms/tests/acceptance.rs",
       "format": "cargo",
       "key": "kuramoto_order_above_critical",
-      "line": 117,
+      "line": 119,
       "registeredAt": "2026-12-11T01:13:25.369512061+00:00",
       "runner": "cargo"
     },
@@ -15571,7 +15573,7 @@
       "file": "crates/simbiguity-turbid/src/medium_tests.rs",
       "format": "cargo",
       "key": "medium::tests::layered_slab_validation_bounds_and_presets",
-      "line": 53,
+      "line": 54,
       "registeredAt": "2026-12-11T00:57:12.263241780+00:00",
       "runner": "cargo"
     },
@@ -15589,7 +15591,7 @@
       "file": "crates/simbiguity-turbid/src/medium_tests.rs",
       "format": "cargo",
       "key": "medium::tests::turbid_error_display_covers_all_variants",
-      "line": 114,
+      "line": 115,
       "registeredAt": "2026-12-11T00:57:12.263241780+00:00",
       "runner": "cargo"
     },
@@ -18711,7 +18713,7 @@
       "file": "crates/simbiguity-rhythms/tests/acceptance.rs",
       "format": "cargo",
       "key": "pair_anti_phase_locks_in_opposition",
-      "line": 74,
+      "line": 75,
       "registeredAt": "2026-12-11T01:13:25.369512061+00:00",
       "runner": "cargo"
     },
@@ -18720,7 +18722,7 @@
       "file": "crates/simbiguity-rhythms/tests/acceptance.rs",
       "format": "cargo",
       "key": "pair_beats_when_too_weak",
-      "line": 40,
+      "line": 41,
       "registeredAt": "2026-12-11T01:13:25.369512061+00:00",
       "runner": "cargo"
     },
@@ -18729,7 +18731,7 @@
       "file": "crates/simbiguity-rhythms/tests/acceptance.rs",
       "format": "cargo",
       "key": "pair_locks_at_thirty_degrees",
-      "line": 16,
+      "line": 17,
       "registeredAt": "2026-12-11T01:13:25.369512061+00:00",
       "runner": "cargo"
     },
@@ -19536,64 +19538,64 @@
     },
     {
       "description": "Verifies `check_wasm_size` passes when the artifact fits on or within budget and the budget stays within the 5% slack limit.",
-      "file": "xtask/src/pkg_budget_tests.rs",
+      "file": "repo-rules/src/pkg_budget_tests.rs",
       "format": "cargo",
       "key": "pkg_budget_tests::tests::test_check_wasm_size_accepts_within_budget_and_slack",
-      "line": 198,
+      "line": 192,
       "registeredAt": "2026-12-08T00:15:40.947405304+00:00",
       "runner": "cargo"
     },
     {
       "description": "Verifies `check_wasm_size` rejects any artifact whose actual size exceeds its budget, ensuring size regressions never pass silently.",
-      "file": "xtask/src/pkg_budget_tests.rs",
+      "file": "repo-rules/src/pkg_budget_tests.rs",
       "format": "cargo",
       "key": "pkg_budget_tests::tests::test_check_wasm_size_rejects_actual_exceeding_budget",
-      "line": 207,
+      "line": 201,
       "registeredAt": "2026-12-08T00:15:40.947405304+00:00",
       "runner": "cargo"
     },
     {
       "description": "Verifies `check_wasm_size` rejects budgets more than 5% above the measured artifact size so slack cannot accumulate unnoticed.",
-      "file": "xtask/src/pkg_budget_tests.rs",
+      "file": "repo-rules/src/pkg_budget_tests.rs",
       "format": "cargo",
       "key": "pkg_budget_tests::tests::test_check_wasm_size_rejects_loose_budget_over_five_percent",
-      "line": 224,
+      "line": 218,
       "registeredAt": "2026-12-08T00:15:40.947405304+00:00",
       "runner": "cargo"
     },
     {
       "description": "Verifies `parse_pkg_budget` accepts valid entries preceded by `# reason:` comments while ignoring blank lines and other commentary.",
-      "file": "xtask/src/pkg_budget_tests.rs",
+      "file": "repo-rules/src/pkg_budget_tests.rs",
       "format": "cargo",
       "key": "pkg_budget_tests::tests::test_parse_pkg_budget_accepts_valid_entries_and_ignores_comments",
-      "line": 111,
+      "line": 105,
       "registeredAt": "2026-12-08T00:15:40.947405304+00:00",
       "runner": "cargo"
     },
     {
       "description": "Verifies `parse_pkg_budget` rejects lines with wrong column counts or non-numeric budgets instead of silently skipping or panicking.",
-      "file": "xtask/src/pkg_budget_tests.rs",
+      "file": "repo-rules/src/pkg_budget_tests.rs",
       "format": "cargo",
       "key": "pkg_budget_tests::tests::test_parse_pkg_budget_rejects_malformed_and_non_numeric_lines",
-      "line": 169,
+      "line": 163,
       "registeredAt": "2026-12-08T00:15:40.947405304+00:00",
       "runner": "cargo"
     },
     {
       "description": "Verifies `parse_pkg_budget` rejects entries without an immediately preceding `# reason:` line, including top-of-file entries and separated reason comments.",
-      "file": "xtask/src/pkg_budget_tests.rs",
+      "file": "repo-rules/src/pkg_budget_tests.rs",
       "format": "cargo",
       "key": "pkg_budget_tests::tests::test_parse_pkg_budget_rejects_missing_reason_comment",
-      "line": 140,
+      "line": 134,
       "registeredAt": "2026-12-08T00:15:40.947405304+00:00",
       "runner": "cargo"
     },
     {
       "description": "Ensures package budgets are documented and tight",
-      "file": "xtask/src/pkg_budget_tests.rs",
+      "file": "repo-rules/src/pkg_budget_tests.rs",
       "format": "cargo",
       "key": "pkg_budget_tests::tests::test_pkg_budget_reasons_and_limits",
-      "line": 87,
+      "line": 81,
       "registeredAt": "2026-11-28T17:20:23.885923564+00:00",
       "runner": "cargo"
     },
@@ -20804,100 +20806,100 @@
     },
     {
       "description": "The failure message names the first line that differs, or says one listing is longer when they agree as far as both go.",
-      "file": "xtask/src/public_api_tests.rs",
+      "file": "repo-rules/src/public_api_tests.rs",
       "format": "cargo",
       "key": "public_api_tests::tests::first_difference_names_the_changed_line",
-      "line": 138,
+      "line": 132,
       "registeredAt": "2026-12-07T01:13:07.764228232+00:00",
       "runner": "cargo"
     },
     {
       "description": "The identifier reader stops at the first character that can't be part of a Rust name; the crate name is the directory's last part.",
-      "file": "xtask/src/public_api_tests.rs",
+      "file": "repo-rules/src/public_api_tests.rs",
       "format": "cargo",
       "key": "public_api_tests::tests::identifier_and_crate_name_read_names",
-      "line": 163,
+      "line": 157,
       "registeredAt": "2026-12-07T01:13:07.764228232+00:00",
       "runner": "cargo"
     },
     {
       "description": "`*_tests.rs` files and `tests.rs` modules hold test code only, so the listing skips them; ordinary modules are kept.",
-      "file": "xtask/src/public_api_tests.rs",
+      "file": "repo-rules/src/public_api_tests.rs",
       "format": "cargo",
       "key": "public_api_tests::tests::is_test_file_spots_test_only_files",
-      "line": 152,
+      "line": 146,
       "registeredAt": "2026-12-07T01:13:07.764228232+00:00",
       "runner": "cargo"
     },
     {
       "description": "The committed `api/<crate>.txt` listings match what the source says today. If this fails, a public name changed: run `cargo run -p xtask -- public-api`, read the diff, and note the change in CHANGELOG.md so outside programs learn about it.",
-      "file": "xtask/src/public_api_tests.rs",
+      "file": "repo-rules/src/public_api_tests.rs",
       "format": "cargo",
       "key": "public_api_tests::tests::public_api_listing_matches",
-      "line": 22,
+      "line": 16,
       "registeredAt": "2026-12-07T01:13:07.764228232+00:00",
       "runner": "cargo"
     },
     {
       "description": "A signature split over several lines (as `cargo fmt` writes long ones) is joined into one listing line.",
-      "file": "xtask/src/public_api_tests.rs",
+      "file": "repo-rules/src/public_api_tests.rs",
       "format": "cargo",
       "key": "public_api_tests::tests::scan_joins_multi_line_signatures",
-      "line": 109,
+      "line": 103,
       "registeredAt": "2026-12-07T01:13:07.764228232+00:00",
       "runner": "cargo"
     },
     {
       "description": "Methods are labelled with the `impl` they live in, so two types' `new` functions don't read as the same item.",
-      "file": "xtask/src/public_api_tests.rs",
+      "file": "repo-rules/src/public_api_tests.rs",
       "format": "cargo",
       "key": "public_api_tests::tests::scan_labels_methods_with_their_impl",
-      "line": 83,
+      "line": 77,
       "registeredAt": "2026-12-07T01:13:07.764228232+00:00",
       "runner": "cargo"
     },
     {
       "description": "Enum variants and trait methods are public without the word `pub`, so the scanner lists them too: adding a variant breaks an outside program's exhaustive `match`.",
-      "file": "xtask/src/public_api_tests.rs",
+      "file": "repo-rules/src/public_api_tests.rs",
       "format": "cargo",
       "key": "public_api_tests::tests::scan_lists_enum_variants_and_trait_methods",
-      "line": 92,
+      "line": 86,
       "registeredAt": "2026-12-07T01:13:07.764228232+00:00",
       "runner": "cargo"
     },
     {
       "description": "A public function, struct and const are listed by signature, with the body and the private helper left out: only names an outside program can call belong in the listing.",
-      "file": "xtask/src/public_api_tests.rs",
+      "file": "repo-rules/src/public_api_tests.rs",
       "format": "cargo",
       "key": "public_api_tests::tests::scan_lists_pub_items_and_skips_private_ones",
-      "line": 67,
+      "line": 61,
       "registeredAt": "2026-12-07T01:13:07.764228232+00:00",
       "runner": "cargo"
     },
     {
       "description": "Test modules are not public API, even when they hold `pub` items.",
-      "file": "xtask/src/public_api_tests.rs",
+      "file": "repo-rules/src/public_api_tests.rs",
       "format": "cargo",
       "key": "public_api_tests::tests::scan_skips_test_modules",
-      "line": 119,
+      "line": 113,
       "registeredAt": "2026-12-07T01:13:07.764228232+00:00",
       "runner": "cargo"
     },
     {
       "description": "A `pub use` keeps its whole braced list on one tidy line: the re-exported names are exactly what an outside program imports.",
-      "file": "xtask/src/public_api_tests.rs",
+      "file": "repo-rules/src/public_api_tests.rs",
       "format": "cargo",
       "key": "public_api_tests::tests::tidy_use_keeps_the_braced_names",
-      "line": 127,
+      "line": 121,
       "registeredAt": "2026-12-07T01:13:07.764228232+00:00",
       "runner": "cargo"
     },
     {
       "description": "Against a scratch repository with one crate: `write_all` writes `api/<crate>.txt` exactly as `expected_listing` describes it, after which `differences` finds nothing; change the source and the stale listing is reported by name. This is the whole public-api round trip.",
-      "file": "xtask/src/public_api_tests.rs",
+      "file": "repo-rules/src/public_api_tests.rs",
       "format": "cargo",
       "key": "public_api_tests::tests::write_all_then_differences_round_trip",
-      "line": 37,
+      "line": 31,
       "registeredAt": "2026-12-07T01:18:29.909511573+00:00",
       "runner": "cargo"
     },
@@ -21650,37 +21652,37 @@
     },
     {
       "description": "Every 3D demo, view, bridge and example that constructs a `simbiguity_render::Scene` must configure it through `Look::realistic` or `Look::teaching` (0 violations).",
-      "file": "xtask/src/realism_floor_tests.rs",
+      "file": "repo-rules/src/realism_floor_tests.rs",
       "format": "cargo",
       "key": "realism_floor_tests::tests::every_3d_demo_uses_a_look",
-      "line": 154,
+      "line": 149,
       "registeredAt": "2026-12-09T12:59:11.702271067+00:00",
       "runner": "cargo"
     },
     {
       "description": "The floor scanners detect both a missing Look and legacy Lit shading while ignoring comments and inline `#[cfg(test)]` modules.",
-      "file": "xtask/src/realism_floor_tests.rs",
+      "file": "repo-rules/src/realism_floor_tests.rs",
       "format": "cargo",
       "key": "realism_floor_tests::tests::floor_scanners_catch_regressions_and_ignore_tests",
-      "line": 262,
+      "line": 257,
       "registeredAt": "2026-12-09T12:59:11.702271067+00:00",
       "runner": "cargo"
     },
     {
       "description": "No 3D scene outside `simbiguity-render` and 2D plotting may use the old Blinn-Phong `Material::lit` or `Shading::Lit` (0 violations).",
-      "file": "xtask/src/realism_floor_tests.rs",
+      "file": "repo-rules/src/realism_floor_tests.rs",
       "format": "cargo",
       "key": "realism_floor_tests::tests::no_lit_shading_in_3d_scenes",
-      "line": 194,
+      "line": 189,
       "registeredAt": "2026-12-09T12:59:11.702271067+00:00",
       "runner": "cargo"
     },
     {
       "description": "No 3D bridge, view or example outside `simbiguity-render` and 2D plotting may construct a PBR material directly via `Material::pbr(` (whether given an inline array literal, a local variable, or a named constant); physical surfaces use `catalog_material` / `render_material` / `MaterialCache`, light sources use `Material::emissive`, and calibration/debug geometry uses `Material::debug_pbr` (acceptance value: 0 violations).",
-      "file": "xtask/src/realism_floor_tests.rs",
+      "file": "repo-rules/src/realism_floor_tests.rs",
       "format": "cargo",
       "key": "realism_floor_tests::tests::no_literal_colours_in_3d_bridges",
-      "line": 230,
+      "line": 225,
       "registeredAt": "2026-12-09T22:39:07.202759386+00:00",
       "runner": "cargo"
     },
@@ -22091,83 +22093,92 @@
     },
     {
       "description": "Every `include_str!` and `include_bytes!` inside `crates/*/src/**/*.rs` points to a file inside its own crate directory unless explicitly allowlisted in `OUT_OF_CRATE_INCLUDES` and declared on the crate's test partition, so edits to embedded data always trigger the tests that read them.",
-      "file": "xtask/src/repo_hygiene_tests.rs",
+      "file": "repo-rules/src/repo_hygiene_tests.rs",
       "format": "cargo",
       "key": "repo_hygiene_tests::tests::include_targets_stay_inside_their_crate",
-      "line": 405,
+      "line": 399,
       "registeredAt": "2026-12-10T22:29:27.029629441+00:00",
       "runner": "cargo"
     },
     {
       "description": "Every plain Node test under `site/**/*.test.js` outside `site/integration/` reads only files inside `site/` and never `site/pkg/`, so plain JS unit tests stay isolated from Rust/WASM builds while WASM integration tests live together in `site/integration/`.",
-      "file": "xtask/src/repo_hygiene_tests.rs",
+      "file": "repo-rules/src/repo_hygiene_tests.rs",
       "format": "cargo",
       "key": "repo_hygiene_tests::tests::node_tests_read_only_site_sources",
-      "line": 421,
+      "line": 415,
       "registeredAt": "2026-12-10T22:29:27.029629441+00:00",
       "runner": "cargo"
     },
     {
       "description": "Regenerated machine benchmark timings are never tracked in git and their output path (`site/status/bench.json`) is gitignored so budget runs do not leave dirty tracked files behind.",
-      "file": "xtask/src/repo_hygiene_tests.rs",
+      "file": "repo-rules/src/repo_hygiene_tests.rs",
       "format": "cargo",
       "key": "repo_hygiene_tests::tests::test_bench_timings_are_untracked_and_gitignored",
-      "line": 350,
+      "line": 344,
       "registeredAt": "2026-12-08T12:21:19.901761764+00:00",
       "runner": "cargo"
     },
     {
       "description": "`scripts/check-all.sh` stays intact as the human and CI full-check entry point while noting that the editor runs `scripts/check-extra.sh` instead.",
-      "file": "xtask/src/repo_hygiene_tests.rs",
+      "file": "repo-rules/src/repo_hygiene_tests.rs",
       "format": "cargo",
       "key": "repo_hygiene_tests::tests::test_check_all_script_stays_full_entry_point",
-      "line": 305,
+      "line": 299,
       "registeredAt": "2026-12-07T21:02:46.122035939+00:00",
       "runner": "cargo"
     },
     {
       "description": "`scripts/check-extra.sh` is valid POSIX sh and runs only the checks no other editor static check or test partition covers (umbrella `--all-features` clippy/tests, workspace rustdoc, and the worked example), never re-running the full workspace or node test suites.",
-      "file": "xtask/src/repo_hygiene_tests.rs",
+      "file": "repo-rules/src/repo_hygiene_tests.rs",
       "format": "cargo",
       "key": "repo_hygiene_tests::tests::test_check_extra_script_is_valid_and_slim",
-      "line": 47,
+      "line": 41,
       "registeredAt": "2026-12-07T21:02:46.122035939+00:00",
       "runner": "cargo"
     },
     {
       "description": "Each Rust static check over-covers the non-Rust files it reads (shell scripts, budget files, and compile-time `include_str!`/`include_bytes!` assets) while keeping script/budget globs scoped to the check that reads them.",
-      "file": "xtask/src/repo_hygiene_tests.rs",
+      "file": "repo-rules/src/repo_hygiene_tests.rs",
       "format": "cargo",
       "key": "repo_hygiene_tests::tests::test_editor_static_checks_cover_scripts_budgets_and_embedded_data",
-      "line": 227,
+      "line": 221,
       "registeredAt": "2026-12-07T23:14:29.178979349+00:00",
       "runner": "cargo"
     },
     {
       "description": "Every static check in `.codeyam/editor.json` declares non-empty, matching `inputs` and `filePatterns` arrays containing the core Rust toolchain globs and excluding JavaScript paths, so `verify-build` skips Rust checks on JS-only changes without advisory warnings.",
-      "file": "xtask/src/repo_hygiene_tests.rs",
+      "file": "repo-rules/src/repo_hygiene_tests.rs",
       "format": "cargo",
       "key": "repo_hygiene_tests::tests::test_editor_static_checks_declare_matching_inputs_and_file_patterns",
-      "line": 169,
+      "line": 163,
       "registeredAt": "2026-12-07T23:14:29.178979349+00:00",
       "runner": "cargo"
     },
     {
       "description": "`.codeyam/editor.json` points the editor's static check at `scripts/check-extra.sh` under the name `check-extra` rather than `check-all`, while keeping `cargo-fmt`, `cargo-clippy`, and `build-site`.",
-      "file": "xtask/src/repo_hygiene_tests.rs",
+      "file": "repo-rules/src/repo_hygiene_tests.rs",
       "format": "cargo",
       "key": "repo_hygiene_tests::tests::test_editor_static_checks_uses_check_extra",
-      "line": 133,
+      "line": 127,
       "registeredAt": "2026-12-07T21:02:46.122035939+00:00",
       "runner": "cargo"
     },
     {
       "description": "Ensures no junk files in tree",
-      "file": "xtask/src/repo_hygiene_tests.rs",
+      "file": "repo-rules/src/repo_hygiene_tests.rs",
       "format": "cargo",
       "key": "repo_hygiene_tests::tests::test_no_junk_files_in_tree",
-      "line": 18,
+      "line": 12,
       "registeredAt": "2026-11-28T17:20:24.020481845+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The `repo-rules` and `xtask` test partitions in `.codeyam/editor.json` stay decoupled: `repo-rules` owns the repo-wide rule inputs with no engine dependencies, and `xtask` owns only `xtask/**/*` and root manifests so editing a crate's `Cargo.toml` or `ARCHITECTURE.md` never triggers the realism and import tooling tests.",
+      "file": "repo-rules/src/repo_hygiene_tests.rs",
+      "format": "cargo",
+      "key": "repo_hygiene_tests::tests::test_repo_rules_and_xtask_partitions_are_decoupled",
+      "line": 431,
+      "registeredAt": "2026-12-11T02:40:51.269671719+00:00",
       "runner": "cargo"
     },
     {
@@ -23012,7 +23023,7 @@
       "file": "crates/simbiguity-rhythms/tests/acceptance.rs",
       "format": "cargo",
       "key": "same_seed_same_rhythm",
-      "line": 256,
+      "line": 258,
       "registeredAt": "2026-12-11T01:13:25.369512061+00:00",
       "runner": "cargo"
     },
@@ -42449,7 +42460,7 @@
     },
     {
       "description": "Braces in strings, char literals and comments do not count.",
-      "file": "xtask/src/test_descriptions_tests.rs",
+      "file": "repo-rules/src/test_descriptions_tests.rs",
       "format": "cargo",
       "key": "test_descriptions::tests::brace_delta_ignores_literals_and_comments",
       "line": 145,
@@ -42458,7 +42469,7 @@
     },
     {
       "description": "Attributes between the comment and the test do not hide the comment.",
-      "file": "xtask/src/test_descriptions_tests.rs",
+      "file": "repo-rules/src/test_descriptions_tests.rs",
       "format": "cargo",
       "key": "test_descriptions::tests::comment_above_skips_other_attributes",
       "line": 40,
@@ -42467,7 +42478,7 @@
     },
     {
       "description": "The guard rejects a missing description and the bulk placeholder (alone or tacked onto a real sentence), and accepts a real one.",
-      "file": "xtask/src/test_descriptions_tests.rs",
+      "file": "repo-rules/src/test_descriptions_tests.rs",
       "format": "cargo",
       "key": "test_descriptions::tests::description_problem_flags_missing_and_placeholder_text",
       "line": 229,
@@ -42476,7 +42487,7 @@
     },
     {
       "description": "Every test in the repo (each engine crate and xtask itself) has a real description, because those comments are published on the status page. A new test with no comment, or with the placeholder, fails here with its file and line.",
-      "file": "xtask/src/test_descriptions_tests.rs",
+      "file": "repo-rules/src/test_descriptions_tests.rs",
       "format": "cargo",
       "key": "test_descriptions::tests::every_test_in_the_repo_has_a_real_description",
       "line": 250,
@@ -42485,7 +42496,7 @@
     },
     {
       "description": "A test inside an inline tests module gets its module path, line and comment.",
-      "file": "xtask/src/test_descriptions_tests.rs",
+      "file": "repo-rules/src/test_descriptions_tests.rs",
       "format": "cargo",
       "key": "test_descriptions::tests::finds_a_commented_test_in_an_inline_module",
       "line": 9,
@@ -42494,7 +42505,7 @@
     },
     {
       "description": "Leaving an inline module returns later tests to the outer module.",
-      "file": "xtask/src/test_descriptions_tests.rs",
+      "file": "repo-rules/src/test_descriptions_tests.rs",
       "format": "cargo",
       "key": "test_descriptions::tests::inline_module_closes_at_its_brace",
       "line": 68,
@@ -42503,7 +42514,7 @@
     },
     {
       "description": "Declaration parsing understands visibility and rejects non-modules.",
-      "file": "xtask/src/test_descriptions_tests.rs",
+      "file": "repo-rules/src/test_descriptions_tests.rs",
       "format": "cargo",
       "key": "test_descriptions::tests::parses_module_and_fn_declarations",
       "line": 129,
@@ -42512,7 +42523,7 @@
     },
     {
       "description": "A path attribute applies only to the item right after it.",
-      "file": "xtask/src/test_descriptions_tests.rs",
+      "file": "repo-rules/src/test_descriptions_tests.rs",
       "format": "cargo",
       "key": "test_descriptions::tests::path_attribute_does_not_leak_past_its_item",
       "line": 117,
@@ -42521,7 +42532,7 @@
     },
     {
       "description": "Out-of-line modules are reported for the walk, with any path attribute.",
-      "file": "xtask/src/test_descriptions_tests.rs",
+      "file": "repo-rules/src/test_descriptions_tests.rs",
       "format": "cargo",
       "key": "test_descriptions::tests::reports_child_modules_with_path_attributes",
       "line": 84,
@@ -42530,7 +42541,7 @@
     },
     {
       "description": "A root file that does not exist yields no tests rather than an error.",
-      "file": "xtask/src/test_descriptions_tests.rs",
+      "file": "repo-rules/src/test_descriptions_tests.rs",
       "format": "cargo",
       "key": "test_descriptions::tests::scan_of_a_missing_root_is_empty",
       "line": 183,
@@ -42539,7 +42550,7 @@
     },
     {
       "description": "The walk follows mod declarations into flat, nested and path-attribute files.",
-      "file": "xtask/src/test_descriptions_tests.rs",
+      "file": "repo-rules/src/test_descriptions_tests.rs",
       "format": "cargo",
       "key": "test_descriptions::tests::scan_walks_the_module_tree_on_disk",
       "line": 154,
@@ -42548,7 +42559,7 @@
     },
     {
       "description": "A test with no comment has no description, and module docs are not one.",
-      "file": "xtask/src/test_descriptions_tests.rs",
+      "file": "repo-rules/src/test_descriptions_tests.rs",
       "format": "cargo",
       "key": "test_descriptions::tests::uncommented_test_has_no_description",
       "line": 58,
@@ -42674,7 +42685,7 @@
     },
     {
       "description": "`extract_js_read_targets` captures local `new URL`, `readFileSync`, `readFile`, and `path.join`/`path.resolve(__dirname, ...)` calls while skipping remote URLs, comments, and quoted text.",
-      "file": "xtask/src/test_ownership_tests.rs",
+      "file": "repo-rules/src/test_ownership_tests.rs",
       "format": "cargo",
       "key": "test_ownership::tests::extract_js_read_targets_captures_local_reads_and_skips_remote_urls",
       "line": 137,
@@ -42683,7 +42694,7 @@
     },
     {
       "description": "`extract_rust_include_paths` finds normal, raw-string, and bracketed `include_str!`/`include_bytes!` targets while ignoring comments, string literals, and identifier-prefixed lookalikes.",
-      "file": "xtask/src/test_ownership_tests.rs",
+      "file": "repo-rules/src/test_ownership_tests.rs",
       "format": "cargo",
       "key": "test_ownership::tests::extract_rust_include_paths_handles_macros_raw_strings_and_false_positives",
       "line": 107,
@@ -42692,7 +42703,7 @@
     },
     {
       "description": "`find_disallowed_node_test_reads` flags plain Node tests reading `site/pkg/` or outside `site/`, while ignoring tests under `site/integration/` and allowing reads of normal `site/` sources.",
-      "file": "xtask/src/test_ownership_tests.rs",
+      "file": "repo-rules/src/test_ownership_tests.rs",
       "format": "cargo",
       "key": "test_ownership::tests::find_disallowed_node_test_reads_flags_pkg_and_outside_site_but_skips_integration",
       "line": 204,
@@ -42701,7 +42712,7 @@
     },
     {
       "description": "`find_out_of_crate_includes` flags a stray `include_str!(\"../../../README.md\")` with the crate name and allowlist hint, while permitting in-crate includes and explicitly allowlisted out-of-crate assets.",
-      "file": "xtask/src/test_ownership_tests.rs",
+      "file": "repo-rules/src/test_ownership_tests.rs",
       "format": "cargo",
       "key": "test_ownership::tests::find_out_of_crate_includes_flags_stray_readme_and_respects_allowlist",
       "line": 167,
@@ -42710,7 +42721,7 @@
     },
     {
       "description": "`glob_matches` supports single-segment `*` wildcards that stop at `/` and multi-segment `**` wildcards that cross nested directories.",
-      "file": "xtask/src/test_ownership_tests.rs",
+      "file": "repo-rules/src/test_ownership_tests.rs",
       "format": "cargo",
       "key": "test_ownership::tests::glob_matches_single_and_double_star_patterns",
       "line": 52,
@@ -42719,7 +42730,7 @@
     },
     {
       "description": "`normalize_lexical` collapses `.` and `..` components without needing the path to exist on disk, while preserving leading `..` when a relative path escapes its root.",
-      "file": "xtask/src/test_ownership_tests.rs",
+      "file": "repo-rules/src/test_ownership_tests.rs",
       "format": "cargo",
       "key": "test_ownership::tests::normalize_lexical_resolves_dot_and_parent_components",
       "line": 30,
@@ -42728,7 +42739,7 @@
     },
     {
       "description": "`strip_c_style_comments` removes line and block comments (nested for Rust, flat for JS) while keeping string literals containing `//` or `/*` intact.",
-      "file": "xtask/src/test_ownership_tests.rs",
+      "file": "repo-rules/src/test_ownership_tests.rs",
       "format": "cargo",
       "key": "test_ownership::tests::strip_c_style_comments_preserves_strings_and_handles_nesting",
       "line": 77,
@@ -43397,7 +43408,7 @@
       "file": "xtask/src/main_tests.rs",
       "format": "cargo",
       "key": "tests::civil_from_days_converts_known_dates",
-      "line": 58,
+      "line": 43,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
       "runner": "cargo"
     },
@@ -43475,19 +43486,19 @@
     },
     {
       "description": "Only directories under crates/ with a Cargo.toml count, sorted by name.",
-      "file": "xtask/src/main_tests.rs",
+      "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::crate_dirs_lists_crates_sorted",
-      "line": 77,
+      "line": 142,
       "registeredAt": "2026-11-26T19:12:14.789253623+00:00",
       "runner": "cargo"
     },
     {
       "description": "A repository without a crates directory is an error, not an empty list.",
-      "file": "xtask/src/main_tests.rs",
+      "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::crate_dirs_without_crates_is_an_error",
-      "line": 100,
+      "line": 165,
       "registeredAt": "2026-11-26T19:12:14.789253623+00:00",
       "runner": "cargo"
     },
@@ -43511,19 +43522,19 @@
     },
     {
       "description": "A manifest with no dependency tables has none of either kind.",
-      "file": "xtask/src/main_tests.rs",
+      "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::dependencies_of_a_bare_manifest",
-      "line": 51,
+      "line": 135,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
       "runner": "cargo"
     },
     {
       "description": "Path dependencies are workspace crates; everything else is external.",
-      "file": "xtask/src/main_tests.rs",
+      "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::dependencies_split_workspace_from_external",
-      "line": 43,
+      "line": 127,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
       "runner": "cargo"
     },
@@ -44009,7 +44020,7 @@
       "file": "xtask/src/main_tests.rs",
       "format": "cargo",
       "key": "tests::import_and_sample_commands_report_bad_input",
-      "line": 158,
+      "line": 114,
       "registeredAt": "2026-12-06T15:54:19.983667213+00:00",
       "runner": "cargo"
     },
@@ -44018,7 +44029,7 @@
       "file": "xtask/src/main_tests.rs",
       "format": "cargo",
       "key": "tests::import_refuses_a_non_glb_file",
-      "line": 179,
+      "line": 135,
       "registeredAt": "2026-12-06T15:54:19.983667213+00:00",
       "runner": "cargo"
     },
@@ -44387,7 +44398,7 @@
       "file": "xtask/src/main_tests.rs",
       "format": "cargo",
       "key": "tests::now_iso8601_has_the_utc_shape",
-      "line": 67,
+      "line": 52,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
       "runner": "cargo"
     },
@@ -44752,6 +44763,24 @@
       "runner": "cargo"
     },
     {
+      "description": "`repo_root` resolves to the workspace root containing the root manifest, `crates/`, and `repo-rules/` so every rule test reads the same tree.",
+      "file": "repo-rules/src/lib.rs",
+      "format": "cargo",
+      "key": "tests::repo_root_points_to_workspace_root",
+      "line": 172,
+      "registeredAt": "2026-12-11T02:40:51.269671719+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`repo-rules` itself takes zero workspace or external dependencies so edits to simulation or rendering crates never recompile or re-run the repository rule suite.",
+      "file": "repo-rules/src/lib.rs",
+      "format": "cargo",
+      "key": "tests::repo_rules_has_zero_dependencies",
+      "line": 183,
+      "registeredAt": "2026-12-11T02:40:51.269671719+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "The bridge reports the browser API version its JavaScript module (`site/js/engines/colour.js`) expects: 1.",
       "file": "crates/simbiguity-colour-wasm/src/lib.rs",
       "format": "cargo",
@@ -44819,7 +44848,7 @@
       "file": "xtask/src/main_tests.rs",
       "format": "cargo",
       "key": "tests::sample_then_import_writes_model_and_log",
-      "line": 131,
+      "line": 87,
       "registeredAt": "2026-12-06T15:54:19.983667213+00:00",
       "runner": "cargo"
     },
@@ -44990,7 +45019,7 @@
       "file": "xtask/src/main_tests.rs",
       "format": "cargo",
       "key": "tests::site_report_rejects_an_unknown_argument",
-      "line": 106,
+      "line": 62,
       "registeredAt": "2026-11-26T19:12:14.789253623+00:00",
       "runner": "cargo"
     },
@@ -44999,7 +45028,7 @@
       "file": "xtask/src/main_tests.rs",
       "format": "cargo",
       "key": "tests::site_report_requires_a_path_after_out",
-      "line": 113,
+      "line": 69,
       "registeredAt": "2026-11-26T19:12:14.789253623+00:00",
       "runner": "cargo"
     },
@@ -45332,7 +45361,7 @@
       "file": "crates/simbiguity/src/lib.rs",
       "format": "cargo",
       "key": "tests::test_simbiguity",
-      "line": 362,
+      "line": 394,
       "registeredAt": "2026-11-26T20:42:10.739280329+00:00",
       "runner": "cargo"
     },
@@ -45449,7 +45478,7 @@
       "file": "crates/simbiguity/src/lib.rs",
       "format": "cargo",
       "key": "tests::version_matches_the_crate_manifest",
-      "line": 371,
+      "line": 403,
       "registeredAt": "2026-11-26T12:57:45.925589+00:00",
       "runner": "cargo"
     },
@@ -47526,7 +47555,7 @@
       "file": "crates/simbiguity-rhythms/tests/acceptance.rs",
       "format": "cargo",
       "key": "wilson_cowan_oscillates_and_restores",
-      "line": 211,
+      "line": 213,
       "registeredAt": "2026-12-11T01:13:25.369512061+00:00",
       "runner": "cargo"
     },

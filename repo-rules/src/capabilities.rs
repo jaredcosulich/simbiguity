@@ -1,8 +1,8 @@
 //! Read a crate's `capabilities.toml`: what the engine can do, which demo
 //! shows it, and which tests prove it.
 //!
-//! Only the TOML subset the manifests need is understood, so the xtask
-//! stays dependency-free:
+//! Only the TOML subset the manifests need is understood, so `repo-rules` and
+//! `xtask` stay dependency-free:
 //!
 //! ```toml
 //! # comment
@@ -259,7 +259,8 @@ fn references(value: &str) -> Result<Vec<Reference>, String> {
 /// browser bridges only *present* a simulation, so cards are optional
 /// there. New engine crates are covered by default.
 pub fn needs_model_card(krate: &str) -> bool {
-    const PRESENTATION: [&str; 9] = [
+    const PRESENTATION: [&str; 10] = [
+        "repo-rules",
         "simbiguity",
         "simbiguity-anim",
         "simbiguity-math",

@@ -139,9 +139,7 @@ fn proves_matches_a_root_test_by_name() {
 /// catch it long before a push to main does.
 #[test]
 fn every_crate_manifest_in_the_repo_parses() {
-    let crates = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("..")
-        .join("crates");
+    let crates = crate::repo_root().join("crates");
     let mut checked = 0;
     for entry in std::fs::read_dir(&crates).expect("crates/ is readable") {
         let path = entry
@@ -284,9 +282,7 @@ fn source_tests_of_an_empty_directory_is_empty() {
 /// deploy would notice.
 #[test]
 fn every_proves_entry_in_the_repo_matches_a_test() {
-    let crates = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("..")
-        .join("crates");
+    let crates = crate::repo_root().join("crates");
     assert_eq!(
         dangling_proves(&crates),
         Ok(Vec::new()),
@@ -438,6 +434,7 @@ fn simulation_crates_need_model_cards_and_presentation_crates_do_not() {
         "simbiguity-circuits-wasm",
         "simbiguity-circuits-view",
         "simbiguity-circuits-puzzle",
+        "repo-rules",
         "xtask",
     ] {
         assert!(!needs_model_card(presenter), "{presenter}");
@@ -490,9 +487,7 @@ fn model_card_gaps_name_the_crate_and_capability() {
 /// without saying which physics it trusts and where to read about it.
 #[test]
 fn every_simulation_capability_has_a_model_card() {
-    let crates = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("..")
-        .join("crates");
+    let crates = crate::repo_root().join("crates");
     let mut gaps = Vec::new();
     let mut carded = 0;
     for entry in std::fs::read_dir(&crates).expect("crates/ is readable") {

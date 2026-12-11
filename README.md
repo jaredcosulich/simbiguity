@@ -31,7 +31,7 @@ lockstep on one clock.
 
 How the crates fit together, which may depend on which, and how to add a new
 engine: see [ARCHITECTURE.md](ARCHITECTURE.md). Those rules are checked by
-`cargo test -p xtask`.
+`cargo test -p repo-rules`.
 
 ## Use it from your own Rust program
 

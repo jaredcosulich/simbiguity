@@ -1,18 +1,12 @@
 #[cfg(test)]
 mod tests {
-    use std::path::{Path, PathBuf};
+    use std::path::Path;
 
     use crate::public_api::{
         api_dir, crate_name, differences, expected_listing, first_difference, identifier,
         is_test_file, scan, tidy_use, write_all,
     };
-
-    fn repo_root() -> PathBuf {
-        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .parent()
-            .expect("xtask sits inside the repo")
-            .to_path_buf()
-    }
+    use crate::repo_root;
 
     /// The committed `api/<crate>.txt` listings match what the source says
     /// today. If this fails, a public name changed: run

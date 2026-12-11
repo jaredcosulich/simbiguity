@@ -1,14 +1,8 @@
 #[cfg(test)]
 mod tests {
-    use std::path::PathBuf;
     use std::process::Command;
 
-    fn repo_root() -> PathBuf {
-        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .parent()
-            .unwrap()
-            .to_path_buf()
-    }
+    use crate::repo_root;
 
     /// No leftovers are committed: git tracks no merge debris (`.orig`,
     /// `.rej`), stray patches, `scratch*` files, or loose `.rs` files at the
@@ -426,5 +420,82 @@ mod tests {
             "plain node tests must not read site/pkg/ or files outside site/:\n{}",
             violations.join("\n")
         );
+    }
+
+    /// The `repo-rules` and `xtask` test partitions in `.codeyam/editor.json`
+    /// stay decoupled: `repo-rules` owns the repo-wide rule inputs with no
+    /// engine dependencies, and `xtask` owns only `xtask/**/*` and root
+    /// manifests so editing a crate's `Cargo.toml` or `ARCHITECTURE.md` never
+    /// triggers the realism and import tooling tests.
+    #[test]
+    fn test_repo_rules_and_xtask_partitions_are_decoupled() {
+        let root = repo_root();
+        let text = std::fs::read_to_string(root.join(".codeyam/editor.json"))
+            .expect(".codeyam/editor.json must be readable");
+        let parsed = crate::json::parse(&text).expect(".codeyam/editor.json must be valid JSON");
+        let partitions = parsed
+            .get("testPartitions")
+            .expect("testPartitions key must exist")
+            .items();
+
+        let find_partition = |target_name: &str| {
+            partitions
+                .iter()
+                .find(|p| p.get("name").and_then(|v| v.as_str()) == Some(target_name))
+                .unwrap_or_else(|| panic!("missing test partition '{target_name}'"))
+        };
+
+        let rules = find_partition("repo-rules");
+        assert_eq!(
+            string_array_field(rules, "repo-rules", "runnerArgs"),
+            vec!["-p", "repo-rules"]
+        );
+        assert!(
+            string_array_field(rules, "repo-rules", "dependsOn").is_empty(),
+            "repo-rules partition must have empty dependsOn"
+        );
+        let rules_inputs = string_array_field(rules, "repo-rules", "sourceFilePatterns");
+        for required in [
+            "repo-rules/**/*",
+            "ARCHITECTURE.md",
+            "CHANGELOG.md",
+            "api/**/*",
+            "crates/*/Cargo.toml",
+            "site/docs/browser-api.md",
+        ] {
+            assert!(
+                rules_inputs.contains(&required),
+                "repo-rules partition missing '{required}': {rules_inputs:?}"
+            );
+        }
+
+        let xtask = find_partition("xtask");
+        assert_eq!(
+            string_array_field(xtask, "xtask", "runnerArgs"),
+            vec!["-p", "xtask"]
+        );
+        assert!(
+            string_array_field(xtask, "xtask", "dependsOn").is_empty(),
+            "xtask partition must have empty dependsOn"
+        );
+        let xtask_inputs = string_array_field(xtask, "xtask", "sourceFilePatterns");
+        assert!(
+            xtask_inputs.contains(&"xtask/**/*"),
+            "xtask partition missing 'xtask/**/*': {xtask_inputs:?}"
+        );
+        for stripped in [
+            "ARCHITECTURE.md",
+            "CHANGELOG.md",
+            "api/**/*",
+            "crates/*/Cargo.toml",
+            "site/docs/browser-api.md",
+            "scripts/check-budgets.sh",
+            "site/pkg-budget.txt",
+        ] {
+            assert!(
+                !xtask_inputs.contains(&stripped),
+                "xtask partition must not retain repo-wide input '{stripped}': {xtask_inputs:?}"
+            );
+        }
     }
 }

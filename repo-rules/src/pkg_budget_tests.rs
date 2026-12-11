@@ -1,19 +1,13 @@
 #[cfg(test)]
 mod tests {
     use std::fs;
-    use std::path::PathBuf;
+
+    use crate::repo_root;
 
     #[derive(Debug, PartialEq, Eq)]
     struct BudgetEntry {
         name: String,
         budget: u64,
-    }
-
-    fn repo_root() -> PathBuf {
-        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .parent()
-            .unwrap()
-            .to_path_buf()
     }
 
     /// Parses `pkg-budget.txt` content into `(name, budget)` entries,

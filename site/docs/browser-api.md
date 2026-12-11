@@ -207,7 +207,7 @@ Every version tag (`v*`) publishes a GitHub release with:
 
 Every export of every bridge, grouped by the object it acts on. This list,
 each engine module's `EXPORTS` array and the Rust source are checked against
-each other by `xtask/src/bridge_api_tests.rs`, so it is always complete.
+each other by `repo-rules/src/bridge_api_tests.rs`, so it is always complete.
 
 ### physics: `simbiguity_physics_wasm.wasm`, `engines/physics.js`
 

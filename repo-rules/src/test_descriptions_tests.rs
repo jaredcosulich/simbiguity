@@ -242,13 +242,13 @@ fn description_problem_flags_missing_and_placeholder_text() {
     );
 }
 
-// Every test in the repo (each engine crate and xtask itself) has a real
+// Every test in the repo (each engine crate, repo-rules and xtask) has a real
 // description, because those comments are published on the status page.
 // A new test with no comment, or with the placeholder, fails here with its
 // file and line.
 #[test]
 fn every_test_in_the_repo_has_a_real_description() {
-    let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+    let repo = crate::repo_root();
     let mut crate_dirs: Vec<std::path::PathBuf> = std::fs::read_dir(repo.join("crates"))
         .expect("crates/ is readable")
         .filter_map(Result::ok)
@@ -256,6 +256,7 @@ fn every_test_in_the_repo_has_a_real_description() {
         .filter(|p| p.join("Cargo.toml").is_file())
         .collect();
     crate_dirs.sort();
+    crate_dirs.push(repo.join("repo-rules"));
     crate_dirs.push(repo.join("xtask"));
 
     let mut scanned = 0;

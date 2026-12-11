@@ -472,7 +472,10 @@ mod tests {
         assert_eq!(walk_texture_pixels_len(h, oob_t), ERR_INDEX);
         assert!(walk_texture_pixels_ptr(h, oob_t).is_null());
 
+        assert_eq!(walk_step_exposure(h, -1.0), ERR_PARAM);
+        assert_eq!(walk_step_exposure(h, 0.1), OK);
         assert_eq!(walk_free(h), OK);
+        assert_eq!(walk_step_exposure(h, 0.1), ERR_HANDLE);
         assert_eq!(walk_mesh_surface_len(h, 0), ERR_HANDLE);
         assert!(walk_mesh_surface_ptr(h, 0).is_null());
         assert_eq!(walk_texture_count(h), ERR_HANDLE);

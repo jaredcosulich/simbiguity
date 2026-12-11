@@ -34,12 +34,28 @@ fn with_ocean<R>(h: u32, missing: impl FnOnce() -> R, f: impl FnOnce(&mut OceanW
     })
 }
 
+#[inline(never)]
+fn bad_ocean_handle() -> i32 {
+    fail(ERR_HANDLE, "no such ocean handle".to_string())
+}
+
 fn with_ocean_status(h: u32, f: impl FnOnce(&mut OceanWorld) -> i32) -> i32 {
-    with_ocean(
-        h,
-        || fail(ERR_HANDLE, "no such ocean handle".to_string()),
-        f,
-    )
+    with_ocean(h, bad_ocean_handle, f)
+}
+
+#[inline(never)]
+fn ocean_u32(h: u32, f: fn(&OceanWorld) -> u32) -> u32 {
+    with_ocean(h, || 0, |w| f(w))
+}
+
+#[inline(never)]
+fn ocean_f64(h: u32, f: fn(&OceanWorld) -> f64) -> f64 {
+    with_ocean(h, || f64::NAN, |w| f(w))
+}
+
+#[inline(never)]
+fn ocean_ptr<T>(h: u32, f: fn(&OceanWorld) -> *const T) -> *const T {
+    with_ocean(h, core::ptr::null, |w| f(w))
 }
 
 /// Creates a 3-cascade spectral ocean with floating buoy and sky lighting.
@@ -71,7 +87,7 @@ pub extern "C" fn waves_ocean_free(h: u32) -> i32 {
                 *slot = None;
                 OK
             }
-            _ => fail(ERR_HANDLE, "no such ocean handle".to_string()),
+            _ => bad_ocean_handle(),
         }
     })
 }
@@ -130,7 +146,7 @@ pub extern "C" fn waves_ocean_step(h: u32, dt: f64) -> i32 {
 /// Number of uploaded 3D meshes in the ocean scene.
 #[no_mangle]
 pub extern "C" fn waves_ocean_mesh_count(h: u32) -> u32 {
-    with_ocean(h, || 0, |w| w.mesh_count() as u32)
+    ocean_u32(h, |w| w.mesh_count() as u32)
 }
 
 /// Pointer to interleaved position + normal `f32` vertices of mesh `i`.
@@ -174,55 +190,55 @@ pub extern "C" fn waves_ocean_mesh_indices_len(h: u32, i: u32) -> u32 {
 /// Pointer to the packed `3N × 2N` RGBA8 displacement/normal/foam atlas.
 #[no_mangle]
 pub extern "C" fn waves_ocean_atlas_ptr(h: u32) -> *const u8 {
-    with_ocean(h, core::ptr::null, |w| w.atlas_pixels().as_ptr())
+    ocean_ptr(h, |w| w.atlas_pixels().as_ptr())
 }
 
 /// Width of the ocean cascade atlas in texels (`3N`).
 #[no_mangle]
 pub extern "C" fn waves_ocean_atlas_width(h: u32) -> u32 {
-    with_ocean(h, || 0, |w| w.atlas_width())
+    ocean_u32(h, OceanWorld::atlas_width)
 }
 
 /// Height of the ocean cascade atlas in texels (`2N`).
 #[no_mangle]
 pub extern "C" fn waves_ocean_atlas_height(h: u32) -> u32 {
-    with_ocean(h, || 0, |w| w.atlas_height())
+    ocean_u32(h, OceanWorld::atlas_height)
 }
 
 /// Scene texture id for the ocean cascade atlas.
 #[no_mangle]
 pub extern "C" fn waves_ocean_atlas_tex_id(h: u32) -> u32 {
-    with_ocean(h, || 0, |w| w.atlas_texture_id())
+    ocean_u32(h, OceanWorld::atlas_texture_id)
 }
 
 /// Scene texture id for the detail normal map.
 #[no_mangle]
 pub extern "C" fn waves_ocean_normal_tex_id(h: u32) -> u32 {
-    with_ocean(h, || 0, |w| w.normal_texture_id())
+    ocean_u32(h, OceanWorld::normal_texture_id)
 }
 
 /// Scene texture id for the detail foam-roughness ORM map.
 #[no_mangle]
 pub extern "C" fn waves_ocean_roughness_tex_id(h: u32) -> u32 {
-    with_ocean(h, || 0, |w| w.mr_texture_id())
+    ocean_u32(h, OceanWorld::mr_texture_id)
 }
 
 /// Pointer to the `N × N` RGBA8 detail normal map.
 #[no_mangle]
 pub extern "C" fn waves_ocean_normal_map_ptr(h: u32) -> *const u8 {
-    with_ocean(h, core::ptr::null, |w| w.normal_pixels().as_ptr())
+    ocean_ptr(h, |w| w.normal_pixels().as_ptr())
 }
 
 /// Pointer to the `N × N` RGBA8 detail foam-roughness ORM map.
 #[no_mangle]
 pub extern "C" fn waves_ocean_roughness_map_ptr(h: u32) -> *const u8 {
-    with_ocean(h, core::ptr::null, |w| w.mr_pixels().as_ptr())
+    ocean_ptr(h, |w| w.mr_pixels().as_ptr())
 }
 
 /// Side length `N` of the square detail maps.
 #[no_mangle]
 pub extern "C" fn waves_ocean_detail_size(h: u32) -> u32 {
-    with_ocean(h, || 0, |w| w.detail_size())
+    ocean_u32(h, OceanWorld::detail_size)
 }
 
 /// Encodes one 3D frame into the draw-command buffer; returns word count.
@@ -234,7 +250,7 @@ pub extern "C" fn waves_ocean_encode(h: u32, width: u32, height: u32) -> i32 {
 /// Pointer to the last encoded draw-command buffer words.
 #[no_mangle]
 pub extern "C" fn waves_ocean_cmd_ptr(h: u32) -> *const u32 {
-    with_ocean(h, core::ptr::null, |w| w.cmd_ptr())
+    ocean_ptr(h, OceanWorld::cmd_ptr)
 }
 
 /// Water surface elevation (m) at world `(x, z)` at the current time.
@@ -252,43 +268,43 @@ pub extern "C" fn waves_ocean_velocity_y_at(h: u32, x: f64, z: f64) -> f64 {
 /// Measured significant wave height `H_s` (m).
 #[no_mangle]
 pub extern "C" fn waves_ocean_significant_height(h: u32) -> f64 {
-    with_ocean(h, || f64::NAN, |w| w.significant_height())
+    ocean_f64(h, OceanWorld::significant_height)
 }
 
 /// Dominant spectral peak wavelength (m).
 #[no_mangle]
 pub extern "C" fn waves_ocean_dominant_wavelength(h: u32) -> f64 {
-    with_ocean(h, || f64::NAN, |w| w.dominant_wavelength())
+    ocean_f64(h, OceanWorld::dominant_wavelength)
 }
 
 /// Dominant spectral peak phase speed (m/s).
 #[no_mangle]
 pub extern "C" fn waves_ocean_phase_speed(h: u32) -> f64 {
-    with_ocean(h, || f64::NAN, |w| w.phase_speed())
+    ocean_f64(h, OceanWorld::phase_speed)
 }
 
 /// Floating buoy elevation (m).
 #[no_mangle]
 pub extern "C" fn waves_ocean_buoy_height(h: u32) -> f64 {
-    with_ocean(h, || f64::NAN, |w| w.buoy_height())
+    ocean_f64(h, OceanWorld::buoy_height)
 }
 
 /// Floating buoy tilt from vertical (degrees).
 #[no_mangle]
 pub extern "C" fn waves_ocean_buoy_tilt_deg(h: u32) -> f64 {
-    with_ocean(h, || f64::NAN, |w| w.buoy_tilt_deg())
+    ocean_f64(h, OceanWorld::buoy_tilt_deg)
 }
 
 /// Fraction of ocean surface currently covered by whitecap foam (`0..1`).
 #[no_mangle]
 pub extern "C" fn waves_ocean_foam_coverage(h: u32) -> f64 {
-    with_ocean(h, || f64::NAN, |w| w.foam_coverage())
+    ocean_f64(h, OceanWorld::foam_coverage)
 }
 
 /// Active wind speed (m/s).
 #[no_mangle]
 pub extern "C" fn waves_ocean_wind_speed(h: u32) -> f64 {
-    with_ocean(h, || f64::NAN, |w| w.wind_speed())
+    ocean_f64(h, OceanWorld::wind_speed)
 }
 
 #[cfg(test)]

@@ -625,7 +625,9 @@ mod tests {
         assert_eq!(render_flagship_readouts(h), FLAGSHIP_READOUT_COUNT as i32);
         assert!(render_flagship_encode(h, 320, 200) > 0);
         assert_eq!(render_flagship_reset(h), OK);
+        assert_eq!(render_flagship_step_exposure(h, 0.1), OK);
         assert_eq!(render_flagship_free(h), OK);
+        assert_eq!(render_flagship_step_exposure(h, 0.1), ERR_HANDLE);
         assert_eq!(render_flagship_encode(h, 320, 200), ERR_HANDLE);
     }
 
@@ -680,7 +682,9 @@ mod tests {
         assert_eq!(updated[10] as u32, 1);
         assert_eq!(updated[11] as u64, 77);
 
+        assert_eq!(render_flagship_step_exposure(h, 0.1), OK);
         assert_eq!(render_flagship_free(h), OK);
+        assert_eq!(render_flagship_step_exposure(h, 0.1), ERR_HANDLE);
         assert!(render_flagship_commands_ptr(h).is_null());
         assert!(render_flagship_readouts_ptr(h).is_null());
         assert_eq!(render_flagship_look(h, 0.1, 0.0), ERR_HANDLE);
@@ -741,7 +745,9 @@ mod tests {
         assert_eq!(render_flagship_texture_pixels_len(h, oob_t), ERR_INDEX);
         assert!(render_flagship_texture_pixels_ptr(h, oob_t).is_null());
 
+        assert_eq!(render_flagship_step_exposure(h, 0.1), OK);
         assert_eq!(render_flagship_free(h), OK);
+        assert_eq!(render_flagship_step_exposure(h, 0.1), ERR_HANDLE);
         assert_eq!(render_flagship_mesh_vertices_len(h, 0), ERR_HANDLE);
         assert!(render_flagship_mesh_vertices_ptr(h, 0).is_null());
         assert_eq!(render_flagship_mesh_indices_len(h, 0), ERR_HANDLE);

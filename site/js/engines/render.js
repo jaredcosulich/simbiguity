@@ -47,7 +47,7 @@ export const EXPORTS = Object.freeze([
   "render_flagship_mesh_vertices_ptr", "render_flagship_new", "render_flagship_readouts",
   "render_flagship_readouts_ptr", "render_flagship_report_frame_ms", "render_flagship_reset",
   "render_flagship_set_mode", "render_flagship_set_preset", "render_flagship_set_seed",
-  "render_flagship_step", "render_flagship_texture_count", "render_flagship_texture_height",
+  "render_flagship_step", "render_flagship_step_exposure", "render_flagship_texture_count", "render_flagship_texture_height",
   "render_flagship_texture_pixels_len", "render_flagship_texture_pixels_ptr",
   "render_flagship_texture_srgb", "render_flagship_texture_width",
   "render_gallery_commands_ptr",

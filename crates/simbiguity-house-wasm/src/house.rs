@@ -1051,7 +1051,9 @@ mod tests {
         assert!((r[0] - 6.0).abs() < 1e-9 && (r[1] + 2.0).abs() < 1e-9);
         assert!((r[2] - 45.0).abs() < 1e-9 && (r[3] - 10.0).abs() < 1e-9);
         assert_eq!(house_readouts(h), HOUSE_READOUT_COUNT as i32);
+        assert_eq!(house_step_exposure(h, 0.1), OK);
         assert_eq!(house_free(h), OK);
+        assert_eq!(house_step_exposure(h, 0.1), ERR_HANDLE);
     }
 
     /// The map view adds the floor tiles and markers, so it issues more
@@ -1080,7 +1082,9 @@ mod tests {
         assert_eq!(house_encode(0, 640, 400), ERR_HANDLE);
         assert!(last_error().contains("handle 0"));
         let h = house_new();
+        assert_eq!(house_step_exposure(h, 0.1), OK);
         assert_eq!(house_free(h), OK);
+        assert_eq!(house_step_exposure(h, 0.1), ERR_HANDLE);
         assert_eq!(house_free(h), ERR_HANDLE);
         assert_eq!(house_walk(h, 1.0, 0.0), ERR_HANDLE);
         assert!(house_commands_ptr(h).is_null());
@@ -1197,7 +1201,9 @@ mod tests {
             "closing door should pull focus closer: {closed_focus} vs {open_focus}"
         );
 
+        assert_eq!(house_step_exposure(h, 0.1), OK);
         assert_eq!(house_free(h), OK);
+        assert_eq!(house_step_exposure(h, 0.1), ERR_HANDLE);
         assert!(house_focus_m(h).is_nan());
     }
 
@@ -1244,7 +1250,9 @@ mod tests {
         assert_eq!(house_texture_pixels_len(h, oob_t), ERR_INDEX);
         assert!(house_texture_pixels_ptr(h, oob_t).is_null());
 
+        assert_eq!(house_step_exposure(h, 0.1), OK);
         assert_eq!(house_free(h), OK);
+        assert_eq!(house_step_exposure(h, 0.1), ERR_HANDLE);
         assert_eq!(house_mesh_surface_len(h, 0), ERR_HANDLE);
         assert!(house_mesh_surface_ptr(h, 0).is_null());
         assert_eq!(house_texture_count(h), ERR_HANDLE);

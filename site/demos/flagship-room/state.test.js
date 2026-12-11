@@ -62,15 +62,21 @@ describe("stateFromHash", () => {
   it("parses open and studio showcase modes", () => {
     assert.deepEqual(stateFromHash("#view=open"), {
       preset: "noon",
+      to: null,
       mode: "open",
       seed: DEFAULT_SEED,
       t: 0,
+      adapt: 0,
+      compare: false,
     });
     assert.deepEqual(stateFromHash("#view=studio&seed=202"), {
       preset: "noon",
+      to: null,
       mode: "studio",
       seed: 202,
       t: 0,
+      adapt: 0,
+      compare: false,
     });
   });
 });

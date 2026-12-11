@@ -48,6 +48,7 @@ export function applyWalkState(walk, state, setWet) {
     walk.setPose(t.x, t.y, t.z, t.yaw, t.pitch);
     walk.advance(0);
   }
+  if (typeof walk.stepExposure === "function") walk.stepExposure(5.0);
 }
 
 /**
@@ -74,6 +75,7 @@ export function createWalkLoop({
   function tick(now) {
     const intervalMs = last ? now - last : null;
     const dt = last ? Math.min(0.1, intervalMs / 1000) : STEP;
+    const exposureDt = last ? Math.min(5.0, Math.max(0, intervalMs / 1000)) : STEP;
     last = now;
     const readouts = walk.readouts();
     const active = dirty || held.size > 0 || auto.steps > 0 || isWalkMoving(readouts);
@@ -86,8 +88,8 @@ export function createWalkLoop({
       costMs = draw(intervalMs);
       lastDrawnEv = walk.readouts().ev100;
       dirty = false;
-    } else if (dt > 0 && typeof walk.stepExposure === "function") {
-      walk.stepExposure(dt);
+    } else if (exposureDt > 0 && typeof walk.stepExposure === "function") {
+      walk.stepExposure(exposureDt);
       const afterEv = walk.readouts().ev100;
       if (Number.isFinite(afterEv)) {
         if (!Number.isFinite(lastDrawnEv)) lastDrawnEv = readouts.ev100;

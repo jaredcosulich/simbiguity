@@ -39,7 +39,7 @@ view.rs: pub const PUSH_REACH: f64 = 2.5
 view.rs: pub const PUSH_SPEED: f64 = 3.5
 view.rs: pub const PUSH_MAX_IMPULSE: f64 = 25.0
 view.rs: pub const GRAVITY: f64 = 9.80665
-view.rs: pub const WALK_READOUT_COUNT: usize = 15
+view.rs: pub const WALK_READOUT_COUNT: usize = 17
 view.rs: pub struct WalkView
 view.rs: struct WalkView :: pub colliders: Vec<MeshCollider>
 view.rs: struct WalkView :: pub labels: Vec<&'static str>
@@ -58,6 +58,9 @@ view.rs: impl WalkView :: pub fn ramp_friction(&self) -> f64
 view.rs: impl WalkView :: pub fn push(&mut self) -> bool
 view.rs: impl WalkView :: pub fn advance(&mut self, seconds: f64) -> Result<u32, PhysicsError>
 view.rs: impl WalkView :: pub fn step(&mut self) -> Result<(), PhysicsError>
+view.rs: impl WalkView :: pub fn step_exposure(&mut self, dt: f64) -> f64
+view.rs: impl WalkView :: pub fn adaptation_luminance(&self) -> f64
+view.rs: impl WalkView :: pub fn ev100(&self) -> f64
 view.rs: impl WalkView :: pub fn look(&mut self, d_yaw: f64, d_pitch: f64)
 view.rs: impl WalkView :: pub fn set_pose(&mut self, foot: Vec3, yaw: f64, pitch: f64)
 view.rs: impl WalkView :: pub fn camera(&self) -> FirstPersonCamera
@@ -71,6 +74,7 @@ walk.rs: pub extern "C" fn walk_new() -> u32
 walk.rs: pub extern "C" fn walk_free(h: u32) -> i32
 walk.rs: pub extern "C" fn walk_set_input(h: u32, forward: f64, strafe: f64) -> i32
 walk.rs: pub extern "C" fn walk_advance(h: u32, seconds: f64) -> i32
+walk.rs: pub extern "C" fn walk_step_exposure(h: u32, dt: f64) -> i32
 walk.rs: pub extern "C" fn walk_look(h: u32, d_yaw_deg: f64, d_pitch_deg: f64) -> i32
 walk.rs: pub extern "C" fn walk_set_pose(h: u32, x: f64, y: f64, z: f64, yaw_deg: f64, pitch_deg: f64) -> i32
 walk.rs: pub extern "C" fn walk_push(h: u32) -> i32

@@ -320,6 +320,13 @@ fn bsdf_sampling_and_heuristics_are_consistent() {
     assert_eq!(balance_heuristic(0.0, 0.0), 0.0);
     assert_eq!(power_heuristic(0.0, 0.0), 0.0);
 
+    // Uniform hemisphere sampling produces unit vectors in the upper hemisphere around n.
+    let mut hemi_rng = Rng::new(77);
+    let d1 = crate::trace::vndf::uniform_hemisphere(n, &mut hemi_rng);
+    let d2 = crate::trace::vndf::uniform_hemisphere(n, &mut hemi_rng);
+    assert!((d1.length() - 1.0).abs() < 1e-12 && d1.dot(n) >= 0.0);
+    assert!((d2.length() - 1.0).abs() < 1e-12 && d2.dot(n) >= 0.0);
+
     // Smith G1 is bounded in (0, 1] above the horizon and 0 below.
     assert_eq!(smith_g1(0.0, 0.2), 0.0);
     assert!(smith_g1(0.8, 0.2) > 0.0 && smith_g1(0.8, 0.2) <= 1.0);

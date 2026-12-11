@@ -52,10 +52,10 @@ describe("flagshipReadoutsFromArray", () => {
   // Decodes open and studio showcase mode indices into named mode strings.
   it("decodes open and studio showcase mode codes", () => {
     const open = flagshipReadoutsFromArray([
-      0, 1.6, 1.4, 0, -12, 5.4, 0.85, 5, 12000, 0, FLAGSHIP_MODES.open, 101,
+      0, 1.6, 1.4, 0, -12, 5.4, 0.85, 5, 12000, 0, FLAGSHIP_MODES.open, 101, 1.0,
     ]);
     const studio = flagshipReadoutsFromArray([
-      0, 1.6, 2.3, 0, -11, 5.4, 0.85, 6, 18000, 0, FLAGSHIP_MODES.studio, 101,
+      0, 1.6, 2.3, 0, -11, 5.4, 0.85, 6, 18000, 0, FLAGSHIP_MODES.studio, 101, 1.0,
     ]);
     assert.equal(open.mode, "open");
     assert.equal(studio.mode, "studio");

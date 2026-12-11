@@ -469,6 +469,7 @@ commands.rs: Command :: BindTarget(Option<u32>)
 commands.rs: Command :: BindTexture
 commands.rs: Command :: FullscreenPass(Program)
 commands.rs: Command :: BindCubeFace
+commands.rs: Command :: BindShadowLayer
 commands.rs: Command :: BindShadow
 commands.rs: Command :: UpdateMesh
 commands.rs: Command :: BindVolume(u32)
@@ -758,6 +759,8 @@ look.rs: impl Look :: pub fn apply_with_level(&self, scene: &mut Scene, level: &
 look.rs: impl Look :: pub fn apply_to_scene(&self, scene: &mut Scene)
 look.rs: impl Look :: pub fn apply_to_scene_with_level(&self, scene: &mut Scene, level: &Level)
 look.rs: impl Look :: pub fn step_exposure(&mut self, scene: &mut Scene, eye: Vec3, dt: f64) -> f64
+look.rs: impl Look :: pub fn adaptation_luminance(&self) -> f64
+look.rs: impl Look :: pub fn ev100(&self) -> f64
 look.rs: impl Look :: pub fn step_resolution(&mut self, scene: &mut Scene, cost_ms: f64, interval_ms: Option<f64>, gpu_ms: Option<f64>) -> f64
 ltc.rs: pub const LTC_TABLE_SIZE: usize = 16
 ltc.rs: pub const LIGHT_LUT_WIDTH: u32 = (LTC_TABLE_SIZE * 2) as u32
@@ -917,6 +920,7 @@ pathtrace.rs: pub const MIN_BOUNCES: usize = 3
 pathtrace.rs: pub const MAX_BOUNCES: usize = 64
 pathtrace.rs: pub const MAX_DISTANCE: f64 = 1.0e4
 pathtrace.rs: pub fn basis(n: Vec3) -> (Vec3, Vec3)
+pathtrace.rs: pub fn cosine_direction_uv(n: Vec3, u1: f64, u2: f64) -> Vec3
 pathtrace.rs: pub fn cosine_direction(n: Vec3, rng: &mut Rng) -> Vec3
 pathtrace.rs: pub fn radiance(scene: &GiScene, origin: Vec3, dir: Vec3, rng: &mut Rng) -> [f64; 3]
 pathtrace.rs: pub fn irradiance(scene: &GiScene, point: Vec3, normal: Vec3, samples: usize, seed: u64) -> [f64; 3]
@@ -1490,6 +1494,7 @@ shadow.rs: pub const MAX_SHADOWS: usize = 4
 shadow.rs: pub const MAP_SIZE: u32 = 1024
 shadow.rs: pub const CUBE_SIZE: u32 = 512
 shadow.rs: pub const FIRST_TARGET: u32 = 16
+shadow.rs: pub const ARRAY_TARGET: u32 = FIRST_TARGET + MAX_SHADOWS as u32
 shadow.rs: pub const FAR: f32 = 1.0e30
 shadow.rs: pub const NEAR: f64 = 0.02
 shadow.rs: pub const MAX_FILTER_TEXELS: f64 = 24.0
@@ -1698,6 +1703,8 @@ trace/bsdf.rs: Bsdf :: Spectral
 trace/bsdf.rs: Bsdf :: Subsurface
 trace/bsdf.rs: pub fn sample_dielectric(n: Vec3, v: Vec3, eta_i: f64, eta_t: f64, roughness: f64, rng: &mut Rng) -> Option<(Vec3, bool)>
 trace/bsdf.rs: impl Bsdf :: pub fn from_material(material: &Material) -> Bsdf
+trace/bsdf.rs: impl Bsdf :: pub fn primary_roughness(&self) -> f64
+trace/bsdf.rs: impl Bsdf :: pub fn regularized(&self, min_r: f64) -> Bsdf
 trace/bsdf.rs: impl Bsdf :: pub fn eval(&self, n: Vec3, v: Vec3, l: Vec3) -> [f64; 3]
 trace/bsdf.rs: impl Bsdf :: pub fn eval_in_frame(&self, n: Vec3, t: Vec3, b: Vec3, v: Vec3, l: Vec3, lut: Option<&Texture>) -> [f64; 3]
 trace/bsdf.rs: impl Bsdf :: pub fn pdf(&self, n: Vec3, v: Vec3, l: Vec3) -> f64
@@ -1725,6 +1732,9 @@ trace/photo.rs: pub const PHOTO_TILE_SIZE: u32 = 8
 trace/photo.rs: pub const PHOTO_MAX_BOUNCES: usize = 12
 trace/photo.rs: pub struct PhotoRenderer
 trace/photo.rs: impl PhotoRenderer :: pub fn new(scene: TraceScene, camera: &impl Camera, width: u32, height: u32) -> PhotoRenderer
+trace/photo.rs: impl PhotoRenderer :: pub fn with_seed(scene: TraceScene, camera: &impl Camera, width: u32, height: u32, seed: u64) -> PhotoRenderer
+trace/photo.rs: impl PhotoRenderer :: pub fn trace_pixel_sample(&self, x: u32, y: u32, pass: u32) -> [f64; 3]
+trace/photo.rs: impl PhotoRenderer :: pub fn exposure_scale(&self) -> f64
 trace/photo.rs: impl PhotoRenderer :: pub fn width(&self) -> u32
 trace/photo.rs: impl PhotoRenderer :: pub fn height(&self) -> u32
 trace/photo.rs: impl PhotoRenderer :: pub fn total_tiles(&self) -> usize
@@ -1735,6 +1745,7 @@ trace/photo.rs: impl PhotoRenderer :: pub fn radiance_at(&self, x: u32, y: u32) 
 trace/photo.rs: impl PhotoRenderer :: pub fn step_tiles(&mut self, max_tiles: usize) -> usize
 trace/photo.rs: impl PhotoRenderer :: pub fn step_until(&mut self, mut has_budget: impl FnMut() -> bool) -> usize
 trace/photo.rs: pub fn pixel_seed(pixel_index: usize, pass: u32) -> u64
+trace/photo.rs: pub fn pixel_seed_with(pixel_index: usize, pass: u32, seed: u64) -> u64
 trace/scene.rs: pub struct TraceTriangle
 trace/scene.rs: struct TraceTriangle :: pub p: [Vec3; 3]
 trace/scene.rs: struct TraceTriangle :: pub n: [Vec3; 3]
@@ -1770,6 +1781,7 @@ trace/scene.rs: pub struct TraceScene
 trace/scene.rs: struct TraceScene :: pub triangles: Vec<TraceTriangle>
 trace/scene.rs: struct TraceScene :: pub materials: Vec<TraceMaterial>
 trace/scene.rs: struct TraceScene :: pub lights: Vec<LightSource>
+trace/scene.rs: struct TraceScene :: pub ies_profiles: Vec<IesProfile>
 trace/scene.rs: struct TraceScene :: pub area_lights: Vec<SphereLight>
 trace/scene.rs: struct TraceScene :: pub sky: [f64; 3]
 trace/scene.rs: struct TraceScene :: pub ev100: f64

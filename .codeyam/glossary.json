@@ -740,7 +740,11 @@
     "tags": [
       "indirect-light"
     ],
-    "testFile": "crates/simbiguity-render/src/probes/gi_scene.rs"
+    "testFile": "crates/simbiguity-render/src/probes/gi_scene.rs",
+    "untestabilityReason": {
+      "justification": "Type alias pub(super) type LightKey = [f64; 13] with no runtime executable statements; exercised via light_key.",
+      "kind": "type-only"
+    }
   },
   {
     "description": "The procedural material library demo page: WebGL2 canvas, 14 procedural materials with height/AO/parallax occlusion mapping, physically motivated weathering (age 0-100 yr slider, environment and hero subject pickers), colour hashes and readouts.",
@@ -3495,6 +3499,16 @@
     "testFile": "crates/simbiguity-fluids/src/advect.rs"
   },
   {
+    "description": "Non-generic helper recording invalid or freed plants handle errors to avoid monomorphizing error formatting in the WASM bridge.",
+    "filePath": "crates/simbiguity-plants-wasm/src/lib.rs",
+    "name": "bad_handle",
+    "tags": [
+      "wasm",
+      "plants"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
     "description": "Records ERR_HANDLE with an invalid landscape handle message for the WASM bridge.",
     "filePath": "crates/simbiguity-render-wasm/src/landscape.rs",
     "name": "bad_handle",
@@ -3515,6 +3529,16 @@
       "landscape"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
+  },
+  {
+    "description": "Non-generic helper recording invalid ocean handle errors to keep the waves WASM bridge within size budget.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
+    "name": "bad_ocean_handle",
+    "tags": [
+      "wasm",
+      "waves"
+    ],
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs"
   },
   {
     "description": "Bakes a texture preset from a seed and registers its albedo (sRGB), metal/rough and normal maps as scene textures.",
@@ -26797,6 +26821,36 @@
       "justification": "browser IntersectionObserver boundary",
       "kind": "platform-glue"
     }
+  },
+  {
+    "description": "Non-generic f64 getter helper for OceanWorld WASM bridge exports.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
+    "name": "ocean_f64",
+    "tags": [
+      "wasm",
+      "waves"
+    ],
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs"
+  },
+  {
+    "description": "Non-generic pointer getter helper for OceanWorld WASM bridge exports.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
+    "name": "ocean_ptr",
+    "tags": [
+      "wasm",
+      "waves"
+    ],
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs"
+  },
+  {
+    "description": "Non-generic u32 getter helper for OceanWorld WASM bridge exports.",
+    "filePath": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
+    "name": "ocean_u32",
+    "tags": [
+      "wasm",
+      "waves"
+    ],
+    "testFile": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs"
   },
   {
     "description": "Inverse of the octahedral map: the unit direction at a point of the square.",

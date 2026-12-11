@@ -8,12 +8,14 @@ mod tests {
 
     /// *Gitanjali*, poem 27, by Rabindranath Tagore (1912), public domain.
     /// Source: Project Gutenberg eBook #7164 (652 ASCII letters, >= 300 required).
+    /// Matches Gutenberg poem 27 verbatim, keeping a plain-ASCII straight
+    /// apostrophe (`'`) in stanza 5 ("A moment's flash") instead of U+2019.
     /// This is the Library passage enciphered with `LAMP` in the House of Ambiguity.
     const GITANJALI_27: &str = "\
 Light, oh where is the light? Kindle it with the burning fire of desire!
-There is the lamp but never a flicker of a flame,\u{2014}is such thy fate, my heart! Ah, death were better by far for thee!
+There is the lamp but never a flicker of a flame\u{2014}is such thy fate, my heart? Ah, death were better by far for thee!
 Misery knocks at thy door, and her message is that thy lord is wakeful, and he calls thee to the love-tryst through the darkness of night.
-The sky is overcast with clouds and the rain is ceaseless. I know not what this is that stirs in me,\u{2014}I know not its meaning.
+The sky is overcast with clouds and the rain is ceaseless. I know not what this is that stirs in me\u{2014}I know not its meaning.
 A moment's flash of lightning drags down a deeper gloom on my sight, and my heart gropes for the path to where the music of the night calls me.
 Light, oh where is the light! Kindle it with the burning fire of desire! It thunders and the wind rushes screaming through the void. The night is black as a black stone. Let not the hours pass by in the dark. Kindle the lamp of love with thy life.";
 
@@ -248,11 +250,64 @@ Light, oh where is the light! Kindle it with the burning fire of desire! It thun
         assert!((sum - 1.0).abs() < 0.001);
     }
 
-    /// Proves that the sum of squared probabilities in the English frequency table equals the textbook English index of coincidence (~0.0655), which lets cryptanalysis distinguish English from uniform noise.
+    /// Proves both that the English frequency table's squared probabilities sum to ~0.0655 and that `analysis::index_of_coincidence` measures natural English (`GITANJALI_27`) at ~0.06728, well above the 1/26 (~0.0385) random baseline.
     #[test]
     fn english_index_of_coincidence() {
         let sum_sq: f64 = ENGLISH_FREQUENCIES.iter().map(|f| f * f).sum();
         assert!((sum_sq - 0.0655).abs() < 0.0005);
+
+        let ioc = crate::analysis::index_of_coincidence(GITANJALI_27);
+        assert!(
+            ioc > 0.055,
+            "measured English IoC must stay well above the ~0.0385 random baseline, got {ioc}"
+        );
+        assert!(
+            (ioc - 0.06728).abs() < 0.0005,
+            "expected GITANJALI_27 IoC near 0.06728 (28558 / 424452), got {ioc}"
+        );
+    }
+
+    /// Proves that `GITANJALI_27` matches Project Gutenberg eBook #7164 poem 27 punctuation for punctuation (allowing only the documented plain-ASCII straight apostrophe in stanza 5) and contains both corrected em-dash phrases verbatim.
+    #[test]
+    fn gitanjali_fixture_matches_gutenberg() {
+        assert!(
+            GITANJALI_27.contains("a flicker of a flame\u{2014}is such thy fate, my heart? Ah, death"),
+            "stanza 2 must match Gutenberg #7164 without comma before em dash and with '?' after 'my heart'"
+        );
+        assert!(
+            GITANJALI_27.contains("that stirs in me\u{2014}I know not its meaning."),
+            "stanza 4 must match Gutenberg #7164 without comma before em dash"
+        );
+        assert!(
+            !GITANJALI_27.contains(",\u{2014}"),
+            "Gutenberg #7164 poem 27 has no comma before an em dash"
+        );
+        assert!(
+            !GITANJALI_27.contains("my heart!"),
+            "Gutenberg #7164 poem 27 ends 'my heart?' with a question mark, not an exclamation mark"
+        );
+
+        let fixture_punct: Vec<char> = GITANJALI_27
+            .chars()
+            .filter(|c| !c.is_alphanumeric() && !c.is_whitespace())
+            .map(|c| if c == '\'' { '\u{2019}' } else { c })
+            .collect();
+        let gutenberg_punct: &[char] = &[
+            ',', '?', '!', // stanza 1
+            '\u{2014}', ',', '?', ',', '!', // stanza 2
+            ',', ',', '-', '.', // stanza 3
+            '.', '\u{2014}', '.', // stanza 4
+            '\u{2019}', ',', '.', // stanza 5
+            ',', '!', '!', '.', '.', '.', '.', // stanza 6
+        ];
+        let max_len = fixture_punct.len().max(gutenberg_punct.len());
+        let diff_count = (0..max_len)
+            .filter(|&i| fixture_punct.get(i) != gutenberg_punct.get(i))
+            .count();
+        assert_eq!(
+            diff_count, 0,
+            "expected 0 punctuation differences from Gutenberg #7164 poem 27, got {diff_count}: fixture={fixture_punct:?} vs gutenberg={gutenberg_punct:?}"
+        );
     }
 
     /// Proves that a 20,000-letter uniform random text has an index of coincidence near 1/26 (~0.0385), establishing the flat baseline of polyalphabetic ciphertext.

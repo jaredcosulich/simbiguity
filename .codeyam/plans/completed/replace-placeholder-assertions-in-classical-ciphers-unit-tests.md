@@ -46,6 +46,6 @@ Letters are unchanged, so every cipher result and test value stays the same. Run
 
 | Test | Expected | Tolerance | Level | Note |
 |---|---|---|---|---|
-| `english_index_of_coincidence` | computed IoC of `GITANJALI_27` | ±0.003 | required | measured by `analysis::index_of_coincidence`, and above 0.055 |
+| `english_index_of_coincidence` | 0.06728 | ±0.003 | required | measured by `analysis::index_of_coincidence` on `GITANJALI_27` (28558 / 424452), and above 0.055 |
 | `gitanjali_fixture_matches_gutenberg` | 0 | exact | required | punctuation differences from Gutenberg #7164 poem 27, apart from the documented straight apostrophe; check the two corrected phrases appear exactly |
 | `constant_assertions_in_cipher_tests` | 0 | exact | required | unchanged guard still passes |

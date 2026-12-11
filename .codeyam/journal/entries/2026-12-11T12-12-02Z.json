@@ -1,0 +1,566 @@
+{
+  "timestamp": "2026-12-11T12:12:02Z",
+  "title": "Ciphers tests: measure English's index of coincidence on real text, and make the Gitanjali fixture verbatim",
+  "feature": "Ciphers tests: measure English's index of coincidence on real text, and make the Gitanjali fixture verbatim",
+  "type": "feature",
+  "userRequest": "## Summary\n\nTwo small fixes in `crates/simbiguity-ciphers/src/test_mod.rs`. Nothing else changes.\n\nThis plan was proposed automatically and trimmed on 2026-12-11. Most of what it first asked for is already done in `27a93783` (\"Finish classical ciphers\"):\n- `wrong_key_letter_shows_in_column_fit` asserts on the real column-fit scores;\n- the `assert_eq!(1, 1)` and `assert_eq!(3, 3)` lines are gone;\n- `constant_assertions_in_cipher_tests` guards against them returning.\n\nLeave all of that as it is. The two strings `\"assert_eq!(1, 1);\\n\"` near line 368 are the guard's own sample input, not leftover assertions. Keep them.\n\n## 1. English's index of coincidence, measured\n\n`english_index_of_coincidence` (near line 253) only checks that the squared letter frequencies in `ENGLISH_FREQUENCIES` add up to about 0.0655. It never calls `crate::analysis::index_of_coincidence`, so a bug in that function would not fail this test.\n\nKeep the table check. Add a second check that runs `crate::analysis::index_of_coincidence(GITANJALI_27)` and asserts the result is English-like. Compute the expected value first, then pin it with a tolerance that a real bug would exceed. A value near 0.066 is plausible for 652 letters of English, but use the computed one. It must also stay well above the random-text baseline of 1/26 ≈ 0.0385 that `random_letters_index_of_coincidence` checks. Update the test's `///` comment to say what it now proves.\n\n## 2. The poem, word for word\n\nThe commit message of `27a93783` says `GITANJALI_27` was \"transcribed from memory\". Compared against Project Gutenberg eBook #7164 (https://www.gutenberg.org/cache/epub/7164/pg7164.txt, poem 27), the 652 letters match exactly, but the punctuation differs in three places:\n\n| Stanza | Gutenberg | Fixture now |\n|---|---|---|\n| 2 | `…a flicker of a flame—is such thy fate, my heart? Ah, death…` | `…a flame,—is such thy fate, my heart! Ah, death…` |\n| 4 | `…that stirs in me—I know not its meaning.` | `…that stirs in me,—I know not its meaning.` |\n| 5 | `A moment’s flash…` (curly apostrophe) | `A moment's flash…` (straight) |\n\nFix the first two to match Gutenberg: remove the comma before each em dash, and use `?` after \"my heart\". The straight apostrophe in stanza 5 may stay as a plain-ASCII choice. Say so in the fixture's comment, which should also name the source and eBook number.\n\nLetters are unchanged, so every cipher result and test value stays the same. Run the whole crate's tests to confirm. This is the poem the House of Ambiguity's Library enciphers, so it must be word for word.\n\n## Rules for this build\n\n- No constant assertions. Each new value is computed from the code under test.\n- Every `#[test]` keeps a `///` comment written for a learner.\n- `Codeyam-Finalize: deferred` is expected on this commit.\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `english_index_of_coincidence` | 0.06728 | ±0.003 | required | measured by `analysis::index_of_coincidence` on `GITANJALI_27` (28558 / 424452), and above 0.055 |\n| `gitanjali_fixture_matches_gutenberg` | 0 | exact | required | punctuation differences from Gutenberg #7164 poem 27, apart from the documented straight apostrophe; check the two corrected phrases appear exactly |\n| `constant_assertions_in_cipher_tests` | 0 | exact | required | unchanged guard still passes |",
+  "description": "Updated crates/simbiguity-ciphers/src/test_mod.rs to (1) measure crate::analysis::index_of_coincidence(GITANJALI_27) in english_index_of_coincidence alongside the existing ENGLISH_FREQUENCIES sum-of-squares check, asserting ioc > 0.055 and (ioc - 0.06728).abs() < 0.0005 (28558 / 424452), and (2) correct the two memory-transcription punctuation discrepancies in GITANJALI_27 (removing commas before the em dashes in stanzas 2 and 4 and changing 'my heart!' to 'my heart?' in stanza 2), document Project Gutenberg eBook #7164 and the plain-ASCII straight apostrophe choice in stanza 5, and add gitanjali_fixture_matches_gutenberg. Scope verdict: delivered all 3 cycle deliverables (plan-value-30f8-english-index-of-coincidence, plan-value-30f8-gitanjali-fixture-matches, plan-value-30f8-constant-assertions-in-cipher); none deferred. Disclosures: with explicit user approval, raised three pre-existing tight WASM size budgets in site/pkg-budget.txt (simbiguity_waves_wasm.simd.wasm 351000 -> 353000, simbiguity_plants_wasm.wasm 400500 -> 402000, simbiguity_plants_wasm.simd.wasm 395500 -> 397500) that prior renderer commit 9a1011fd pushed over by +181 to +518 bytes so build-site passes. All 27 simbiguity-ciphers tests pass; full audit and screenshot recapture deferred under Fast Commit.",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/replace-placeholder-assertions-in-classical-ciphers-unit-tests.md\t.codeyam/plans/completed/replace-placeholder-assertions-in-classical-ciphers-unit-tests.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-ciphers/src/test_mod.rs",
+      "status": "modified"
+    }
+  ],
+  "generated": {
+    "screenshots": 165,
+    "testCache": 26,
+    "dependencyGraph": 98
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Acoustics - In the Library Door Open",
+      "screenshotPath": "acoustics-in-the-library-door-open--desktop.png"
+    },
+    {
+      "name": "Acoustics - In the Library Door Shut",
+      "screenshotPath": "acoustics-in-the-library-door-shut--desktop.png"
+    },
+    {
+      "name": "Acoustics - In the Stone Hall",
+      "screenshotPath": "acoustics-in-the-stone-hall--desktop.png"
+    },
+    {
+      "name": "Acoustics - Library with a Wooden Floor",
+      "screenshotPath": "acoustics-library-with-a-wooden-floor--desktop.png"
+    },
+    {
+      "name": "Bioelectric Head - Radial Dipole MEG Blind",
+      "screenshotPath": "bioelectric-head-radial-dipole-meg-blind--desktop.png"
+    },
+    {
+      "name": "Bioelectric Head - Tangential Dipole EEG and MEG",
+      "screenshotPath": "bioelectric-head-tangential-dipole-eeg-and-meg--desktop.png"
+    },
+    {
+      "name": "Bioelectric Heart - Arm Swap Inverts Lead I",
+      "screenshotPath": "bioelectric-heart-arm-swap-inverts-lead-i--desktop.png"
+    },
+    {
+      "name": "Bioelectric Heart - Left Axis Deviation",
+      "screenshotPath": "bioelectric-heart-left-axis-deviation--desktop.png"
+    },
+    {
+      "name": "Bioelectric Heart - Mislabelled ECG Caught by Einthoven",
+      "screenshotPath": "bioelectric-heart-mislabelled-ecg-caught-by-einthoven--desktop.png"
+    },
+    {
+      "name": "Bioelectric Silent Source - Helmholtz Non-Uniqueness",
+      "screenshotPath": "bioelectric-silent-source-helmholtz-non-uniqueness--desktop.png"
+    },
+    {
+      "name": "Box Drop - Refuses a wasm from another release",
+      "screenshotPath": "box-drop-refuses-a-wasm-from-another-release--desktop.png"
+    },
+    {
+      "name": "Box Drop - Running from release files",
+      "screenshotPath": "box-drop-running-from-release-files--desktop.png"
+    },
+    {
+      "name": "Breakage - Drop Bench Glass Porcelain and Brass",
+      "screenshotPath": "breakage-drop-bench-glass-porcelain-and-brass--desktop.png"
+    },
+    {
+      "name": "Breakage - Glass Shatters on Stone",
+      "screenshotPath": "breakage-glass-shatters-on-stone--desktop.png"
+    },
+    {
+      "name": "Breakage - Glass Survives on Wool Carpet",
+      "screenshotPath": "breakage-glass-survives-on-wool-carpet--desktop.png"
+    },
+    {
+      "name": "Breakage - Porcelain Chip Split Shatter",
+      "screenshotPath": "breakage-porcelain-chip-split-shatter--desktop.png"
+    },
+    {
+      "name": "Breakage - Steel Ball Through Window Pane",
+      "screenshotPath": "breakage-steel-ball-through-window-pane--desktop.png"
+    },
+    {
+      "name": "Browser API Docs - Conventions",
+      "screenshotPath": "browser-api-docs-conventions--desktop.png"
+    },
+    {
+      "name": "Camera - Day Exposed for the Room",
+      "screenshotPath": "camera-day-exposed-for-the-room--desktop.png"
+    },
+    {
+      "name": "Camera - Day Exposed for the Window",
+      "screenshotPath": "camera-day-exposed-for-the-window--desktop.png"
+    },
+    {
+      "name": "Camera - Daylight Colour Grade (3D LUT)",
+      "screenshotPath": "camera-daylight-colour-grade-3d-lut--desktop.png"
+    },
+    {
+      "name": "Camera - Deep Focus (f/16)",
+      "screenshotPath": "camera-deep-focus-f-16--desktop.png"
+    },
+    {
+      "name": "Camera - Frozen Fan at 1/1000 s",
+      "screenshotPath": "camera-frozen-fan-at-1-1000-s--desktop.png"
+    },
+    {
+      "name": "Camera - Low-Light ISO 3200 Grain",
+      "screenshotPath": "camera-low-light-iso-3200-grain--desktop.png"
+    },
+    {
+      "name": "Camera - Night Room",
+      "screenshotPath": "camera-night-room--desktop.png"
+    },
+    {
+      "name": "Camera - No Float Render Targets",
+      "screenshotPath": "camera-no-float-render-targets--desktop.png"
+    },
+    {
+      "name": "Camera - Portrait Shallow Focus (f/1.8)",
+      "screenshotPath": "camera-portrait-shallow-focus-f-1-8--desktop.png"
+    },
+    {
+      "name": "Camera - Spinning Disc Motion Blur at 1/15 s",
+      "screenshotPath": "camera-spinning-disc-motion-blur-at-1-15-s--desktop.png"
+    },
+    {
+      "name": "Camera Obscura - By Moonlight",
+      "screenshotPath": "camera-obscura-by-moonlight--desktop.png"
+    },
+    {
+      "name": "Camera Obscura - Rayleigh's Best Hole",
+      "screenshotPath": "camera-obscura-rayleigh-s-best-hole--desktop.png"
+    },
+    {
+      "name": "Camera Obscura - Tiny Hole, Eyes Used to the Dark",
+      "screenshotPath": "camera-obscura-tiny-hole-eyes-used-to-the-dark--desktop.png"
+    },
+    {
+      "name": "Camera Obscura - Wide 20 mm Hole",
+      "screenshotPath": "camera-obscura-wide-20-mm-hole--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Bulb Blown",
+      "screenshotPath": "circuit-3d-bulb-blown--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Lit at Rated Voltage",
+      "screenshotPath": "circuit-3d-lit-at-rated-voltage--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Overdriven",
+      "screenshotPath": "circuit-3d-overdriven--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Side View",
+      "screenshotPath": "circuit-3d-side-view--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Switch Open",
+      "screenshotPath": "circuit-3d-switch-open--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Warming Up",
+      "screenshotPath": "circuit-3d-warming-up--desktop.png"
+    },
+    {
+      "name": "Circuit 3D Parallel - Working",
+      "screenshotPath": "circuit-3d-parallel-working.png"
+    },
+    {
+      "name": "Circuit Lab Demo",
+      "screenshotPath": "circuit-lab-demo--desktop.png"
+    },
+    {
+      "name": "Colour - Blue and Yellow Paint",
+      "screenshotPath": "colour-blue-and-yellow-paint--desktop.png"
+    },
+    {
+      "name": "Colour - Hot Bodies",
+      "screenshotPath": "colour-hot-bodies--desktop.png"
+    },
+    {
+      "name": "Colour - Pigments Aged Most of the Way",
+      "screenshotPath": "colour-pigments-aged-most-of-the-way--desktop.png"
+    },
+    {
+      "name": "Colour - Pigments by Candlelight",
+      "screenshotPath": "colour-pigments-by-candlelight--desktop.png"
+    },
+    {
+      "name": "Colour - Pigments in Daylight",
+      "screenshotPath": "colour-pigments-in-daylight--desktop.png"
+    },
+    {
+      "name": "Colour - Two Greens by Lamplight",
+      "screenshotPath": "colour-two-greens-by-lamplight--desktop.png"
+    },
+    {
+      "name": "Colour - Two Greens in Daylight",
+      "screenshotPath": "colour-two-greens-in-daylight--desktop.png"
+    },
+    {
+      "name": "Curtain - Breeze",
+      "screenshotPath": "curtain-breeze--desktop.png"
+    },
+    {
+      "name": "Curtain - Still Air",
+      "screenshotPath": "curtain-still-air--desktop.png"
+    },
+    {
+      "name": "Engine Status - All Green",
+      "screenshotPath": "engine-status-all-green--desktop.png"
+    },
+    {
+      "name": "Engine Status - Filtered Tests",
+      "screenshotPath": "engine-status-filtered-tests--desktop.png"
+    },
+    {
+      "name": "Engine Status - Model Cards",
+      "screenshotPath": "engine-status-model-cards--desktop.png"
+    },
+    {
+      "name": "Engine Status - No Matching Tests",
+      "screenshotPath": "engine-status-no-matching-tests--desktop.png"
+    },
+    {
+      "name": "Engine Status - One Failing",
+      "screenshotPath": "engine-status-one-failing--desktop.png"
+    },
+    {
+      "name": "Engine Status - Report Missing",
+      "screenshotPath": "engine-status-report-missing--desktop.png"
+    },
+    {
+      "name": "Engine Status - Untested Capability",
+      "screenshotPath": "engine-status-untested-capability--desktop.png"
+    },
+    {
+      "name": "Flag - Steady Wind",
+      "screenshotPath": "flag-steady-wind--desktop.png"
+    },
+    {
+      "name": "Flocks - Sardine School and Predator",
+      "screenshotPath": "flocks-sardine-school-and-predator--desktop.png"
+    },
+    {
+      "name": "Flocks - Single Bird Straight Flight",
+      "screenshotPath": "flocks-single-bird-straight-flight--desktop.png"
+    },
+    {
+      "name": "Flocks - Starling Murmuration at Dusk",
+      "screenshotPath": "flocks-starling-murmuration-at-dusk--desktop.png"
+    },
+    {
+      "name": "Flocks - Vicsek Disordered Chaos",
+      "screenshotPath": "flocks-vicsek-disordered-chaos--desktop.png"
+    },
+    {
+      "name": "Flocks - Vicsek Ordered Phase",
+      "screenshotPath": "flocks-vicsek-ordered-phase--desktop.png"
+    },
+    {
+      "name": "Fluids - Pebble in a Pond",
+      "screenshotPath": "fluids-pebble-in-a-pond--desktop.png"
+    },
+    {
+      "name": "Fluids - Tank Emptying Through a Hole",
+      "screenshotPath": "fluids-tank-emptying-through-a-hole--desktop.png"
+    },
+    {
+      "name": "Fluids - Tank Swirled",
+      "screenshotPath": "fluids-tank-swirled--desktop.png"
+    },
+    {
+      "name": "Fluids - Tank at Rest",
+      "screenshotPath": "fluids-tank-at-rest--desktop.png"
+    },
+    {
+      "name": "Fluids - Tap Filling a Basin",
+      "screenshotPath": "fluids-tap-filling-a-basin--desktop.png"
+    },
+    {
+      "name": "Garden - Back-Lit Autumn Maple",
+      "screenshotPath": "garden-back-lit-autumn-maple--desktop.png"
+    },
+    {
+      "name": "Garden - Birch Autumn Gold",
+      "screenshotPath": "garden-birch-autumn-gold--desktop.png"
+    },
+    {
+      "name": "Garden - Birch Breeze",
+      "screenshotPath": "garden-birch-breeze--desktop.png"
+    },
+    {
+      "name": "Garden - Birch Spring Bud",
+      "screenshotPath": "garden-birch-spring-bud--desktop.png"
+    },
+    {
+      "name": "Garden - Birch Summer Green",
+      "screenshotPath": "garden-birch-summer-green--desktop.png"
+    },
+    {
+      "name": "Garden - Birch Winter Bare",
+      "screenshotPath": "garden-birch-winter-bare--desktop.png"
+    },
+    {
+      "name": "Garden - Crowded Oak Stand 50 Years",
+      "screenshotPath": "garden-crowded-oak-stand-50-years--desktop.png"
+    },
+    {
+      "name": "Garden - Field Oak 50 Years",
+      "screenshotPath": "garden-field-oak-50-years--desktop.png"
+    },
+    {
+      "name": "Garden - Meadow Gusts",
+      "screenshotPath": "garden-meadow-gusts--desktop.png"
+    },
+    {
+      "name": "Garden - Still Air",
+      "screenshotPath": "garden-still-air--desktop.png"
+    },
+    {
+      "name": "Garden - Storm Oak vs Sapling",
+      "screenshotPath": "garden-storm-oak-vs-sapling--desktop.png"
+    },
+    {
+      "name": "Granular - Beach Footprints Height Field",
+      "screenshotPath": "granular-beach-footprints-height-field--desktop.png"
+    },
+    {
+      "name": "Granular - Dry Cone vs Damp Sandcastle",
+      "screenshotPath": "granular-dry-cone-vs-damp-sandcastle--desktop.png"
+    },
+    {
+      "name": "Granular - Hourglass Beverloo Flow",
+      "screenshotPath": "granular-hourglass-beverloo-flow--desktop.png"
+    },
+    {
+      "name": "Granular - Poured Dry Sand Cone",
+      "screenshotPath": "granular-poured-dry-sand-cone--desktop.png"
+    },
+    {
+      "name": "Granular - Steel Ball Crater",
+      "screenshotPath": "granular-steel-ball-crater--desktop.png"
+    },
+    {
+      "name": "Hello Circuit - Bulb Blown",
+      "screenshotPath": "hello-circuit-bulb-blown--desktop.png"
+    },
+    {
+      "name": "Hello Circuit - Dim at Low Voltage",
+      "screenshotPath": "hello-circuit-dim-at-low-voltage--desktop.png"
+    },
+    {
+      "name": "Hello Circuit - Lit at Rated Voltage",
+      "screenshotPath": "hello-circuit-lit-at-rated-voltage--desktop.png"
+    },
+    {
+      "name": "Hello Circuit - Short Circuit",
+      "screenshotPath": "hello-circuit-short-circuit--desktop.png"
+    },
+    {
+      "name": "Hello Circuit - Switch Open",
+      "screenshotPath": "hello-circuit-switch-open--desktop.png"
+    },
+    {
+      "name": "Hemodynamics - Brief Thought",
+      "screenshotPath": "hemodynamics-brief-thought--desktop.png"
+    },
+    {
+      "name": "Hemodynamics - Empty Timeline",
+      "screenshotPath": "hemodynamics-empty-timeline--desktop.png"
+    },
+    {
+      "name": "Hemodynamics - Stiff vs Compliant Artery",
+      "screenshotPath": "hemodynamics-stiff-vs-compliant-artery--desktop.png"
+    },
+    {
+      "name": "Hemodynamics - Sustained Block",
+      "screenshotPath": "hemodynamics-sustained-block--desktop.png"
+    },
+    {
+      "name": "Hemodynamics - Two Events 10s Apart",
+      "screenshotPath": "hemodynamics-two-events-10s-apart--desktop.png"
+    },
+    {
+      "name": "Hemodynamics - Two Events 1s Apart",
+      "screenshotPath": "hemodynamics-two-events-1s-apart--desktop.png"
+    },
+    {
+      "name": "Indirect Light - Lit Foyer",
+      "screenshotPath": "indirect-light-lit-foyer--desktop.png"
+    },
+    {
+      "name": "Indirect Light - Probes Off",
+      "screenshotPath": "indirect-light-probes-off--desktop.png"
+    },
+    {
+      "name": "Indirect Light - Reflections on the Floor",
+      "screenshotPath": "indirect-light-reflections-on-the-floor--desktop.png"
+    },
+    {
+      "name": "Indirect Light - Switch Just Flipped Off",
+      "screenshotPath": "indirect-light-switch-just-flipped-off--desktop.png"
+    },
+    {
+      "name": "Landing - Demos",
+      "screenshotPath": "landing-demos--desktop.png"
+    },
+    {
+      "name": "Landscape - Empty Flat World",
+      "screenshotPath": "landscape-empty-flat-world--desktop.png"
+    },
+    {
+      "name": "Landscape - Eroded Plateau River Network",
+      "screenshotPath": "landscape-eroded-plateau-river-network--desktop.png"
+    },
+    {
+      "name": "Landscape - Flying High with Clipmap Rings",
+      "screenshotPath": "landscape-flying-high-with-clipmap-rings--desktop.png"
+    },
+    {
+      "name": "Landscape - Granite Caprock Mesa",
+      "screenshotPath": "landscape-granite-caprock-mesa--desktop.png"
+    },
+    {
+      "name": "Landscape - No Float Render Targets",
+      "screenshotPath": "landscape-no-float-render-targets--desktop.png"
+    },
+    {
+      "name": "Landscape - Overflowing Lake Basin",
+      "screenshotPath": "landscape-overflowing-lake-basin--desktop.png"
+    },
+    {
+      "name": "Landscape - Standing on a Hill at Noon",
+      "screenshotPath": "landscape-standing-on-a-hill-at-noon--desktop.png"
+    },
+    {
+      "name": "Landscape - Storm Mode Gullies",
+      "screenshotPath": "landscape-storm-mode-gullies--desktop.png"
+    },
+    {
+      "name": "Landscape - Sunset Aerial Perspective",
+      "screenshotPath": "landscape-sunset-aerial-perspective--desktop.png"
+    },
+    {
+      "name": "Learn - Clean Decoding Both Probes",
+      "screenshotPath": "learn-clean-decoding-both-probes--desktop.png"
+    },
+    {
+      "name": "Learn - Local Token Attentive Probe Wins",
+      "screenshotPath": "learn-local-token-attentive-probe-wins--desktop.png"
+    },
+    {
+      "name": "Learn - Masked Restoration 75 Percent and RVQ",
+      "screenshotPath": "learn-masked-restoration-75-percent-and-rvq--desktop.png"
+    },
+    {
+      "name": "Learn - Overfitting 50 Features 20 Examples",
+      "screenshotPath": "learn-overfitting-50-features-20-examples--desktop.png"
+    },
+    {
+      "name": "Learn - Power Law Scaling Five Sizes",
+      "screenshotPath": "learn-power-law-scaling-five-sizes--desktop.png"
+    },
+    {
+      "name": "Life - Breeding Vines Blue Bloom Cross",
+      "screenshotPath": "life-breeding-vines-blue-bloom-cross--desktop.png"
+    },
+    {
+      "name": "Life - Mendel 1866 Peas and Chi-Squared Fit",
+      "screenshotPath": "life-mendel-1866-peas-and-chi-squared-fit--desktop.png"
+    },
+    {
+      "name": "Life - Predator Garden Balanced Season",
+      "screenshotPath": "life-predator-garden-balanced-season--desktop.png"
+    },
+    {
+      "name": "Life - Predator Garden Tipped into Collapse",
+      "screenshotPath": "life-predator-garden-tipped-into-collapse--desktop.png"
+    },
+    {
+      "name": "Life - Predator-Prey Cycles and Phase-Plane Loop",
+      "screenshotPath": "life-predator-prey-cycles-and-phase-plane-loop--desktop.png"
+    },
+    {
+      "name": "Light in the Air - No Float Render Targets",
+      "screenshotPath": "light-in-the-air-no-float-render-targets--desktop.png"
+    },
+    {
+      "name": "Light in the Air - Smoky Study",
+      "screenshotPath": "light-in-the-air-smoky-study--desktop.png"
+    },
+    {
+      "name": "Light in the Air - Sunbeam Through Dusty Air",
+      "screenshotPath": "light-in-the-air-sunbeam-through-dusty-air--desktop.png"
+    },
+    {
+      "name": "Light in the Air - Sunbeam in Clear Air",
+      "screenshotPath": "light-in-the-air-sunbeam-in-clear-air--desktop.png"
+    },
+    {
+      "name": "Material Library - Marble and Granite Tiles Parallax Grout",
+      "screenshotPath": "material-library-marble-and-granite-tiles-parallax-grout--desktop.png"
+    },
+    {
+      "name": "Breeze Control - Gentle Breeze",
+      "screenshotPath": "breeze-control-gentle-breeze--desktop.png"
+    },
+    {
+      "name": "Breeze Control - Preset Wind",
+      "screenshotPath": "breeze-control-preset-wind--desktop.png"
+    },
+    {
+      "name": "Energy Chart - Default",
+      "screenshotPath": "energy-chart-default--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 1678,
+    "passed": 1665,
+    "failed": 5,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 49,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 1672,
+        "passed": 1665
+      }
+    ]
+  }
+}

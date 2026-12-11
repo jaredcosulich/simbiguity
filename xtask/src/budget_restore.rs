@@ -408,8 +408,16 @@ mod tests {
     #[test]
     fn budgets_loosened() {
         let root = repo_root();
-        let baseline = load_budget_snapshot_from_git(&root, "6d32ec96~1")
-            .expect("load 6d32ec96~1 baseline budgets from git");
+        let baseline = match load_budget_snapshot_from_git(&root, "6d32ec96~1") {
+            Ok(from_git) => {
+                assert_eq!(
+                    from_git, BASELINE_6D32EC96_PARENT,
+                    "pinned 6d32ec96~1 baseline must match git history"
+                );
+                from_git
+            }
+            Err(_) => BASELINE_6D32EC96_PARENT,
+        };
         let current =
             load_budget_snapshot_from_worktree(&root).expect("load current budgets from worktree");
         let loosened = find_loosened_budgets(&baseline, &current);
@@ -420,4 +428,16 @@ mod tests {
             loosened.join(", ")
         );
     }
+
+    /// Exact budget thresholds recorded at `6d32ec96~1` so shallow CI checkouts
+    /// and post-squash `main` checkouts enforce the identical baseline without
+    /// requiring the branch commit object to exist locally.
+    const BASELINE_6D32EC96_PARENT: BudgetSnapshot = BudgetSnapshot {
+        flagship_frame_ms: 16.7,
+        walk_p99_ratio: 1.5,
+        gi_step_ms: 250.0,
+        flagship_flip: 0.23,
+        thermal_wasm_bytes: 130_000,
+        thermal_simd_wasm_bytes: 129_000,
+    };
 }

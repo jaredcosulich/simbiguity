@@ -23,4 +23,4 @@ Measured saving when gating `cloth`, `fracture`, `softbody`, and `granular` out 
 
 | Test | Expected | Tolerance | Level |
 |---|---|---|---|
-| `walk_wasm_size_reduced_bytes` | -130000 | max | required |
+| `walk_wasm_size_reduced_bytes` | <= -130000 | — | required |

@@ -1,0 +1,87 @@
+{
+  "timestamp": "2026-12-11T21:47:09Z",
+  "title": "Feature-gate optional physics subsystems in WASM bridges",
+  "feature": "Feature-gate optional physics subsystems in WASM bridges",
+  "type": "feature",
+  "userRequest": "## Summary\n\nFrom `docs/wasm-size-report.md` (commit `8e8cb475`, `rustc 1.99.0`), `simbiguity_walk_wasm.wasm` currently links 36,055 B of `simbiguity_physics::granular`, 27,932 B of `simbiguity_physics::fracture`, and 17,467 B of `simbiguity_physics::cloth` because `World::step` unconditionally steps every subsystem.\n\nMeasured saving when gating `cloth`, `fracture`, `softbody`, and `granular` out of `World::step`:\n- `simbiguity_walk_wasm.wasm`: `682,061 B` -> `547,633 B` (**-134,428 B**, -19.7%).\n\n## What to do\n\n- Add Cargo features (`cloth`, `fracture`, `softbody`, `granular`, all enabled by default for native tests and `simbiguity-physics-wasm`) to `crates/simbiguity-physics/Cargo.toml`.\n- Gate the corresponding `World` fields, `World::step` calls, and modules behind `#[cfg(feature = \"...\")]`.\n- Configure `crates/simbiguity-walk-wasm/Cargo.toml` with `default-features = false` so it links only rigid bodies, collisions, and the character controller.\n- Tighten `simbiguity_walk_wasm.wasm` and `simbiguity_walk_wasm.simd.wasm` limits in `site/pkg-budget.txt` to lock in the ~134 KB reduction.\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level |\n|---|---|---|---|\n| `walk_wasm_size_reduced_bytes` | <= -130000 | — | required |",
+  "description": "Added Cargo features (`cloth`, `fracture`, `softbody`, `granular`, all enabled in `default` so native tests and `simbiguity-physics-wasm` keep full functionality) to `crates/simbiguity-physics/Cargo.toml` and gated the optional modules (`cloth`, `cloth_scenes`, `xpbd_grid`, `xpbd_packed`, `fracture`, `softbody`, `granular`, `ground_field`, plus shared `cloth_collider`/`xpbd` under `any(cloth, softbody, granular)`), `World` fields (`cloths`, `soft_bodies`, `grain_sets`, `ground_fields`, `fracture_events`), `PhysicsInput::SetWind`, `add_*` methods, `process_fractures`, `World::compute_energy` loops, `World::step` calls, `RigidBody::breakable`, and `CharacterController::step_on_ground_field` behind `#[cfg(feature = \"...\")]`. Configured `crates/simbiguity-walk-wasm/Cargo.toml` with `default-features = false` on `simbiguity-physics` so `simbiguity_walk_wasm` links only rigid bodies, collisions, and the character controller. Rebuilt scalar and SIMD release WASM artifacts, cutting `simbiguity_walk_wasm.wasm` from 682,061 B to 545,592 B (-136,469 B, -20.0%) and `simbiguity_walk_wasm.simd.wasm` from 671,334 B to 536,582 B (-134,752 B, -20.1%), and tightened `site/pkg-budget.txt` limits from 689,000 -> 552,000 B (scalar) and 678,000 -> 543,000 B (SIMD). Verified `cargo clippy --all-targets -- -D warnings` across all individual feature combinations and `--no-default-features`, passed `scripts/check-budgets.sh` and all 1,136 owed tests via `refresh-tests --owed`, and added `walk_wasm_size_reduced_bytes` (with shared `budget_of` helper) in `repo-rules/src/pkg_budget_tests.rs` plus `test_rigid_world_steps_without_optional_subsystems` in `crates/simbiguity-physics/src/world.rs`. Scope verdict: delivered `plan-value-bb56-walk-wasm-size-reduced-bytes` (`walk_wasm_size_reduced_bytes` pins <= -130000, measured -136,469 B scalar / -134,752 B SIMD); none deferred.\n\nAbsolute timing budgets (reported, not blocking — not in the app's start path). Say each in the Present summary; they fail on a slower machine:\n  - site/pkg-budget.txt — absolute timing budget, checked by repo-rules/src/pkg_budget_tests.rs\n    → numbers measured on one machine fail on another: compare against a reference timed in the same run (\"≤ 3× the reference loop\"), or scale by a calibration run, instead of committing wall-clock medians\n\nIndependent review: plan review (gemini): 1 delivered, 0 partly, 0 missing — 37s, 18134 tokens\n  - `plan-value-bb56-walk-wasm-size-reduced-bytes`: delivered (repo-rules/src/pkg_budget_tests.rs:354)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/feature-gate-physics-subsystems-in-wasm.md\t.codeyam/plans/completed/feature-gate-physics-subsystems-in-wasm.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/character.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/rigid.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/world.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-walk-wasm/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/pkg_budget_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget.txt",
+      "status": "modified"
+    }
+  ],
+  "generated": {
+    "testCache": 29,
+    "dependencyGraph": 11
+  },
+  "testResults": {
+    "total": 1785,
+    "passed": 1770,
+    "failed": 1,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 21,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 3554,
+        "passed": 3540
+      }
+    ]
+  }
+}

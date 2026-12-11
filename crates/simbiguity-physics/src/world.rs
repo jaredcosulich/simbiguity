@@ -65,6 +65,7 @@ pub enum PhysicsInput {
         acceleration: Vec3,
     },
     /// Sets the wind blowing on cloth `cloth` ([`World::cloths`]), m/s.
+    #[cfg(feature = "cloth")]
     SetWind {
         /// Index of the cloth in [`World::cloths`].
         cloth: usize,
@@ -149,15 +150,19 @@ pub struct World {
     pub drives: alloc::vec::Vec<(usize, crate::forces::Drive)>,
     /// Ropes and sheets, stepped by their own XPBD solver alongside the
     /// particles and rigid bodies ([`crate::cloth`]).
+    #[cfg(feature = "cloth")]
     pub cloths: alloc::vec::Vec<crate::cloth::Cloth>,
     /// Volumetric deformable soft bodies solved with stable neo-Hookean XPBD
     /// and optional von Mises plasticity ([`crate::softbody`]).
+    #[cfg(feature = "softbody")]
     pub soft_bodies: alloc::vec::Vec<crate::softbody::SoftBody>,
     /// Granular particle sets (sand, gravel, soil, sugar) stepped with XPBD
     /// Coulomb friction and capillary cohesion ([`crate::granular`]).
+    #[cfg(feature = "granular")]
     pub grain_sets: alloc::vec::Vec<crate::granular::GrainSet>,
     /// Deformable granular height-field patches that hold footprints and ruts
     /// ([`crate::ground_field`]).
+    #[cfg(feature = "granular")]
     pub ground_fields: alloc::vec::Vec<crate::ground_field::GroundField>,
     /// Room geometry (triangle meshes) the rigid bodies collide with.
     pub statics: alloc::vec::Vec<crate::solver::StaticBody>,
@@ -178,12 +183,14 @@ pub struct World {
     /// and breaking tension ([`crate::rope`]).
     pub ropes: alloc::vec::Vec<crate::rope::Rope>,
     /// Brittle fracture events emitted during the most recent [`World::step`].
+    #[cfg(feature = "fracture")]
     pub fracture_events: alloc::vec::Vec<crate::fracture::Fractured>,
 }
 
 impl World {
     /// Adds a rope or sheet of cloth and returns its index in
     /// [`World::cloths`].
+    #[cfg(feature = "cloth")]
     pub fn add_cloth(&mut self, cloth: crate::cloth::Cloth) -> usize {
         self.cloths.push(cloth);
         self.cloths.len() - 1
@@ -191,6 +198,7 @@ impl World {
 
     /// Adds a volumetric deformable soft body and returns its index in
     /// [`World::soft_bodies`].
+    #[cfg(feature = "softbody")]
     pub fn add_soft_body(&mut self, body: crate::softbody::SoftBody) -> usize {
         self.soft_bodies.push(body);
         self.soft_bodies.len() - 1
@@ -198,6 +206,7 @@ impl World {
 
     /// Adds a granular particle set and returns its index in
     /// [`World::grain_sets`].
+    #[cfg(feature = "granular")]
     pub fn add_grain_set(&mut self, grains: crate::granular::GrainSet) -> usize {
         self.grain_sets.push(grains);
         self.grain_sets.len() - 1
@@ -205,6 +214,7 @@ impl World {
 
     /// Adds a deformable ground height-field patch and returns its index in
     /// [`World::ground_fields`].
+    #[cfg(feature = "granular")]
     pub fn add_ground_field(&mut self, field: crate::ground_field::GroundField) -> usize {
         self.ground_fields.push(field);
         self.ground_fields.len() - 1
@@ -296,9 +306,13 @@ impl World {
             time: 0.0,
             drags: alloc::vec::Vec::new(),
             drives: alloc::vec::Vec::new(),
+            #[cfg(feature = "cloth")]
             cloths: alloc::vec::Vec::new(),
+            #[cfg(feature = "softbody")]
             soft_bodies: alloc::vec::Vec::new(),
+            #[cfg(feature = "granular")]
             grain_sets: alloc::vec::Vec::new(),
+            #[cfg(feature = "granular")]
             ground_fields: alloc::vec::Vec::new(),
             statics: alloc::vec::Vec::new(),
             rigid: crate::solver::RigidSettings::default(),
@@ -307,6 +321,7 @@ impl World {
             hands: alloc::vec::Vec::new(),
             couplings: alloc::vec::Vec::new(),
             ropes: alloc::vec::Vec::new(),
+            #[cfg(feature = "fracture")]
             fracture_events: alloc::vec::Vec::new(),
         }
     }
@@ -495,6 +510,7 @@ impl World {
     /// Measures the world's kinetic, gravitational and spring energy in
     /// joules, including any cloth. Useful for checking conservation.
     pub fn compute_energy(&self) -> Energy {
+        #[allow(unused_mut)]
         let mut e = Energy {
             kinetic: self.compute_kinetic_energy(),
             potential_gravity: self.compute_uniform_gravity_potential()
@@ -502,18 +518,21 @@ impl World {
                 + self.compute_mutual_gravity_potential(),
             potential_spring: self.compute_spring_potential(),
         };
+        #[cfg(feature = "cloth")]
         for c in &self.cloths {
             let ce = c.energy(self.gravity.acceleration);
             e.kinetic += ce.kinetic;
             e.potential_gravity += ce.potential_gravity;
             e.potential_spring += ce.potential_spring;
         }
+        #[cfg(feature = "softbody")]
         for sb in &self.soft_bodies {
             let se = sb.energy(self.gravity.acceleration);
             e.kinetic += se.kinetic;
             e.potential_gravity += se.potential_gravity;
             e.potential_spring += se.potential_spring;
         }
+        #[cfg(feature = "granular")]
         for gs in &self.grain_sets {
             let ge = gs.energy(self.gravity.acceleration);
             e.kinetic += ge.kinetic;
@@ -880,6 +899,7 @@ impl World {
                 PhysicsInput::SetGravity { acceleration } => {
                     self.gravity.acceleration = acceleration;
                 }
+                #[cfg(feature = "cloth")]
                 PhysicsInput::SetWind { cloth, velocity } => {
                     if let Some(c) = self.cloths.get_mut(cloth) {
                         c.wind = velocity;
@@ -933,6 +953,7 @@ impl World {
     /// Evaluates last step's contact impulses against any [`crate::Breakable`]
     /// rigid bodies, replacing shattered bodies with convex Voronoi fragments
     /// and recording [`crate::Fractured`] events in [`World::fracture_events`].
+    #[cfg(feature = "fracture")]
     fn process_fractures(&mut self) {
         let mut best: alloc::vec::Vec<crate::fracture::FractureAssessment> = alloc::vec::Vec::new();
         for contact in &self.contacts.last_impacts {
@@ -994,6 +1015,7 @@ impl World {
         if dt.is_nan() || dt <= 0.0 {
             return Err(PhysicsError::InvalidTimeStep);
         }
+        #[cfg(feature = "fracture")]
         self.fracture_events.clear();
 
         let body_pushes = self.queued_body_pushes();
@@ -1016,6 +1038,7 @@ impl World {
             self.gravity.acceleration.length(),
         );
 
+        #[cfg(feature = "cloth")]
         for c in &mut self.cloths {
             c.step(dt, self.gravity.acceleration)?;
         }
@@ -1037,20 +1060,28 @@ impl World {
             &mut self.ropes,
         );
 
+        #[cfg(feature = "fracture")]
         self.process_fractures();
 
-        let gravity = self.gravity.acceleration;
-        let ground = self.ground.as_ref();
-        let statics = &self.statics;
-        let bodies = &mut self.bodies;
-        for sb in &mut self.soft_bodies {
-            sb.step_in_world(dt, gravity, ground, statics, bodies)?;
-        }
-        for gs in &mut self.grain_sets {
-            gs.step_in_world(dt, gravity, ground, statics, bodies)?;
-        }
-        for gf in &mut self.ground_fields {
-            gf.collide_rigid_bodies(bodies);
+        #[cfg(any(feature = "softbody", feature = "granular"))]
+        {
+            let gravity = self.gravity.acceleration;
+            let ground = self.ground.as_ref();
+            let statics = &self.statics;
+            let bodies = &mut self.bodies;
+            #[cfg(feature = "softbody")]
+            for sb in &mut self.soft_bodies {
+                sb.step_in_world(dt, gravity, ground, statics, bodies)?;
+            }
+            #[cfg(feature = "granular")]
+            {
+                for gs in &mut self.grain_sets {
+                    gs.step_in_world(dt, gravity, ground, statics, bodies)?;
+                }
+                for gf in &mut self.ground_fields {
+                    gf.collide_rigid_bodies(bodies);
+                }
+            }
         }
 
         self.time += dt;
@@ -1332,5 +1363,33 @@ mod tests {
             world.add_rod(0, 0, 1.0).unwrap_err(),
             PhysicsError::SelfConnectedRod
         );
+    }
+
+    /// Stepping a world with rigid bodies, a ground plane, and particles
+    /// advances time, moves falling bodies, and computes finite energy both
+    /// with default features and with all optional subsystems disabled.
+    #[test]
+    fn test_rigid_world_steps_without_optional_subsystems() {
+        let mut world = World::new();
+        world.setup_box_drop().unwrap();
+        let initial_y = world.bodies[0].position.y;
+        world
+            .add_particle(1.0, Vec3::new(0.0, 2.0, 0.0), false)
+            .unwrap();
+
+        for _ in 0..30 {
+            world.step(1.0 / 60.0).unwrap();
+        }
+
+        assert!(
+            (world.time() - 0.5).abs() < 1e-9,
+            "30 steps at 60 Hz must advance time to 0.5 s"
+        );
+        assert!(
+            world.bodies[0].position.y < initial_y,
+            "falling rigid body must descend under gravity"
+        );
+        let energy = world.compute_energy();
+        assert!(energy.kinetic.is_finite() && energy.potential_gravity.is_finite());
     }
 }

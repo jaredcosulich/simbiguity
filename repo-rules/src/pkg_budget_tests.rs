@@ -49,6 +49,15 @@ mod tests {
         Ok(entries)
     }
 
+    /// Looks up a bridge's byte budget by filename, panicking if missing.
+    fn budget_of(entries: &[BudgetEntry], name: &str) -> u64 {
+        entries
+            .iter()
+            .find(|e| e.name == name)
+            .unwrap_or_else(|| panic!("missing budget entry for {name}"))
+            .budget
+    }
+
     /// Checks a measured WASM artifact size against its budget: fails when
     /// `actual > budget` (size regression) or when `budget > actual * 1.05`
     /// (budget is too loose to catch future growth).
@@ -263,13 +272,6 @@ simbiguity_thermal_wasm.wasm 105000
         let budget_content =
             fs::read_to_string(root.join("site/pkg-budget.txt")).expect("read site/pkg-budget.txt");
         let entries = parse_pkg_budget(&budget_content).unwrap_or_else(|e| panic!("{e}"));
-        let budget_of = |name: &str| -> u64 {
-            entries
-                .iter()
-                .find(|e| e.name == name)
-                .unwrap_or_else(|| panic!("missing budget entry for {name}"))
-                .budget
-        };
 
         // Baseline opt-level = 3 scalar sizes (docs/wasm-size-report.md, commit 8e8cb475)
         // and pre-change scalar budgets in site/pkg-budget.txt.
@@ -295,7 +297,7 @@ simbiguity_thermal_wasm.wasm 105000
         let mut all_built = true;
 
         for (file, baseline_bytes, pre_budget) in scalar_targets {
-            let new_budget = budget_of(file);
+            let new_budget = budget_of(&entries, file);
             assert!(
                 new_budget < pre_budget,
                 "{file} budget ({new_budget}) must be tightened below {pre_budget}"
@@ -315,7 +317,7 @@ simbiguity_thermal_wasm.wasm 105000
         }
 
         for (file, pre_budget) in simd_pre_budgets {
-            let new_budget = budget_of(file);
+            let new_budget = budget_of(&entries, file);
             assert!(
                 new_budget < pre_budget,
                 "{file} budget ({new_budget}) must be tightened below {pre_budget}"
@@ -338,6 +340,92 @@ simbiguity_thermal_wasm.wasm 105000
             assert!(
                 scalar_bytes_saved <= -25_000,
                 "five_bridges_scalar_bytes_saved = {scalar_bytes_saved} B, expected <= -25000 B"
+            );
+        }
+    }
+
+    /// Feature-gating `cloth`, `fracture`, `softbody`, and `granular` in
+    /// `simbiguity-physics` (all enabled by default) and disabling default
+    /// features in `simbiguity-walk-wasm` must tighten both walk WASM budgets
+    /// in `site/pkg-budget.txt` and reduce `simbiguity_walk_wasm.wasm` by at
+    /// least 130 000 bytes from its 682 061 B baseline
+    /// (`walk_wasm_size_reduced_bytes <= -130000`).
+    #[test]
+    fn walk_wasm_size_reduced_bytes() {
+        let root = repo_root();
+
+        let physics_toml = fs::read_to_string(root.join("crates/simbiguity-physics/Cargo.toml"))
+            .expect("read simbiguity-physics Cargo.toml");
+        let default_line = physics_toml
+            .lines()
+            .find(|l| l.trim_start().starts_with("default ="))
+            .expect("simbiguity-physics Cargo.toml must define default features");
+        for feat in ["cloth", "fracture", "softbody", "granular"] {
+            assert!(
+                default_line.contains(&format!("\"{feat}\"")),
+                "simbiguity-physics default features must enable {feat}: {default_line}"
+            );
+            assert!(
+                physics_toml
+                    .lines()
+                    .any(|l| l.trim_start().starts_with(&format!("{feat} ="))),
+                "simbiguity-physics Cargo.toml must declare feature {feat}"
+            );
+        }
+
+        let walk_toml = fs::read_to_string(root.join("crates/simbiguity-walk-wasm/Cargo.toml"))
+            .expect("read simbiguity-walk-wasm Cargo.toml");
+        let physics_dep = walk_toml
+            .lines()
+            .find(|l| l.trim_start().starts_with("simbiguity-physics"))
+            .expect("simbiguity-walk-wasm must depend on simbiguity-physics");
+        assert!(
+            physics_dep.contains("default-features = false"),
+            "simbiguity-walk-wasm must set default-features = false on simbiguity-physics: {physics_dep}"
+        );
+
+        let budget_content =
+            fs::read_to_string(root.join("site/pkg-budget.txt")).expect("read site/pkg-budget.txt");
+        let entries = parse_pkg_budget(&budget_content).unwrap_or_else(|e| panic!("{e}"));
+
+        // Pre-change budgets and baseline sizes from docs/wasm-size-report.md (commit 8e8cb475).
+        let scalar_pre_budget: i64 = 689_000;
+        let simd_pre_budget: i64 = 678_000;
+        let scalar_baseline: i64 = 682_061;
+        let simd_baseline: i64 = 671_334;
+
+        let scalar_budget = budget_of(&entries, "simbiguity_walk_wasm.wasm");
+        let simd_budget = budget_of(&entries, "simbiguity_walk_wasm.simd.wasm");
+        assert!(
+            (scalar_budget as i64 - scalar_pre_budget) <= -130_000,
+            "simbiguity_walk_wasm.wasm budget ({scalar_budget}) must drop at least 130000 B from {scalar_pre_budget}"
+        );
+        assert!(
+            (simd_budget as i64 - simd_pre_budget) <= -130_000,
+            "simbiguity_walk_wasm.simd.wasm budget ({simd_budget}) must drop at least 130000 B from {simd_pre_budget}"
+        );
+
+        let scalar_path = root.join("site/pkg/simbiguity_walk_wasm.wasm");
+        if scalar_path.exists() {
+            let actual = fs::metadata(&scalar_path).unwrap().len();
+            check_wasm_size("simbiguity_walk_wasm.wasm", actual, scalar_budget)
+                .unwrap_or_else(|e| panic!("{e}"));
+            let delta = actual as i64 - scalar_baseline;
+            assert!(
+                delta <= -130_000,
+                "walk_wasm_size_reduced_bytes = {delta} B (actual {actual} vs baseline {scalar_baseline}), expected <= -130000 B"
+            );
+        }
+
+        let simd_path = root.join("site/pkg/simbiguity_walk_wasm.simd.wasm");
+        if simd_path.exists() {
+            let actual = fs::metadata(&simd_path).unwrap().len();
+            check_wasm_size("simbiguity_walk_wasm.simd.wasm", actual, simd_budget)
+                .unwrap_or_else(|e| panic!("{e}"));
+            let delta = actual as i64 - simd_baseline;
+            assert!(
+                delta <= -130_000,
+                "walk_wasm_simd_size_reduced_bytes = {delta} B (actual {actual} vs baseline {simd_baseline}), expected <= -130000 B"
             );
         }
     }

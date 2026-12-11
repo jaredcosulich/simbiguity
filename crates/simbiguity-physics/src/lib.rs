@@ -27,8 +27,11 @@ mod cam;
 pub mod ccd;
 pub mod ccd_scenes;
 pub mod character;
+#[cfg(feature = "cloth")]
 pub mod cloth;
+#[cfg(any(feature = "cloth", feature = "softbody", feature = "granular"))]
 pub mod cloth_collider;
+#[cfg(feature = "cloth")]
 pub mod cloth_scenes;
 pub mod collide;
 pub mod constraints;
@@ -37,9 +40,12 @@ pub mod energy;
 pub mod error;
 pub mod escapement;
 pub mod forces;
+#[cfg(feature = "fracture")]
 pub mod fracture;
 pub mod gjk;
+#[cfg(feature = "granular")]
 pub mod granular;
+#[cfg(feature = "granular")]
 pub mod ground_field;
 pub mod hands;
 mod impulse;
@@ -56,28 +62,36 @@ pub mod rigid;
 pub mod rope;
 mod simulation;
 mod sleep;
+#[cfg(feature = "softbody")]
 pub mod softbody;
 pub mod solver;
 pub mod surface;
 pub mod world;
 mod world_hands;
 mod world_joints;
+#[cfg(any(feature = "cloth", feature = "softbody", feature = "granular"))]
 pub mod xpbd;
+#[cfg(feature = "cloth")]
 mod xpbd_grid;
+#[cfg(feature = "cloth")]
 mod xpbd_packed;
 
 pub use character::{CharacterController, CharacterInput, CharacterSettings};
+#[cfg(feature = "cloth")]
 pub use cloth::{Cloth, ClothMaterial, Collider};
 pub use constraints::{Ground, Rod};
 pub use energy::Energy;
 pub use error::PhysicsError;
 pub use escapement::{ClockDesign, ClockMovement, Escapement, Pallet};
 pub use forces::{Gravity, Spring};
+#[cfg(feature = "fracture")]
 pub use fracture::{
     fracture_body, fracture_check, sample_voronoi_seeds, sample_weibull_strength, total_momentum,
     voronoi_cells, voronoi_fragments, Breakable, ConvexPolyhedron, FractureAssessment, Fractured,
 };
+#[cfg(feature = "granular")]
 pub use granular::{GrainContainer, GrainSet, OrificeFlowMeter};
+#[cfg(feature = "granular")]
 pub use ground_field::{GroundField, Pose};
 pub use hands::{Hand, HandSettings, Pick};
 pub use integrate::Integrator;
@@ -87,6 +101,7 @@ pub use mechanisms::{CamProfile, Coupling, CouplingKind};
 pub use mesh_collider::{Capsule, Contact, MeshCollider, SweepHit};
 pub use rigid::{RigidBody, Shape};
 pub use rope::{capstan_ratio, Pulley, Rope, RopeId};
+#[cfg(feature = "softbody")]
 pub use softbody::{SoftBody, SoftBodyMaterial};
 pub use solver::{ImpactContact, RigidSettings, RigidStats, StaticBody};
 pub use world::{Particle, PhysicsInput, World};
@@ -97,7 +112,7 @@ mod ccd_scene_tests;
 mod ccd_tests;
 #[cfg(test)]
 mod character_tests;
-#[cfg(test)]
+#[cfg(all(test, feature = "cloth"))]
 mod cloth_tests;
 #[cfg(test)]
 mod collide_tests;
@@ -105,11 +120,11 @@ mod collide_tests;
 mod contact_tests;
 #[cfg(test)]
 mod contacts_tests;
-#[cfg(test)]
+#[cfg(all(test, feature = "fracture"))]
 mod fracture_tests;
 #[cfg(test)]
 mod gjk_tests;
-#[cfg(test)]
+#[cfg(all(test, feature = "granular"))]
 mod granular_tests;
 #[cfg(test)]
 mod gravity_tests;
@@ -127,7 +142,7 @@ mod oscillator_tests;
 mod rigid_tests;
 #[cfg(test)]
 mod rope_tests;
-#[cfg(test)]
+#[cfg(all(test, feature = "softbody"))]
 mod softbody_tests;
 #[cfg(test)]
 mod world_tests;

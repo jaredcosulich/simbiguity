@@ -176,9 +176,11 @@ simbiguity_house_wasm.simd.wasm 400000
 # reason: area lights, IES photometry, Sky IBL, contact shadows, physical camera post-processing, catalog materials, MaterialCache procedural textures, bevelled crates/furniture and triplanar mapping in walk demo (measured 628787 bytes)
 # reason: simbiguity-props procedural prop kit (swept oak skirting, woven rug, bevelled table, turned-leg walnut chairs, cast-iron radiator) in the walkable room (measured 666616 bytes)
 # reason: the physics world it links now solves ropes over pulleys (tension-only rope constraints, capstan friction, breaking tension) in every World::step (measured 678468 bytes), +11.9 KB (+1.8%)
-simbiguity_walk_wasm.wasm 689000
+# reason: feature-gate optional physics subsystems (cloth, fracture, softbody, granular) out of simbiguity-walk-wasm via default-features = false (measured 545592 bytes), -136.5 KB (-20.0%)
+simbiguity_walk_wasm.wasm 552000
 # reason: WebAssembly SIMD (simd128) build of walk bridge linking simbiguity-physics ropes over pulleys (measured 667725 bytes), +11.6 KB (+1.8%)
-simbiguity_walk_wasm.simd.wasm 678000
+# reason: feature-gate optional physics subsystems (cloth, fracture, softbody, granular) out of simbiguity-walk-wasm SIMD build via default-features = false (measured 536582 bytes), -134.8 KB (-20.1%)
+simbiguity_walk_wasm.simd.wasm 543000
 
 # New fluids bridge: the stable-fluids solver (built for speed, opt-level 3), three 3D smoke rooms with the shared frame encoder, and the 2D stir tank's raster (measured 156.4 KB);
 # reason: then the shared frame encoder's TAA, light in the air, dust motes and UpdateMesh, merged in from upstream (measured 165.4 KB), +9 KB (5.8% over the first measurement, 3.4% over the 160 KB budget)

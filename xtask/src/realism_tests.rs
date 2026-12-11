@@ -7,8 +7,13 @@ use std::collections::BTreeMap;
 use std::fs;
 
 use simbiguity_math::{Mat4, Vec3};
+use simbiguity_render::brdf::PI;
+use simbiguity_render::eye::{AutoExposure, LuminanceHistogram};
+use simbiguity_render::pipeline::Tone;
 use simbiguity_render::scene::{LightSource, Material, Scene};
 use simbiguity_render::{Look, Mesh, OrbitCamera, TextureId};
+use simbiguity_render_wasm::flagship::FlagshipView;
+use simbiguity_render_wasm::flagship_scene::{FlagshipPreset, FlagshipViewMode, DEFAULT_SEED};
 
 use crate::realism::{
     flip, flip_with_ppd, srgb_to_linear, DEFAULT_HEIGHT, DEFAULT_SAMPLES, DEFAULT_WIDTH,
@@ -19,10 +24,12 @@ use crate::realism_checks::{
 };
 use crate::realism_demos::{
     build_demo, check_cmd, check_floors, parse_floors, run_cmd, score_scene, DemoFloor,
-    RealismScore,
+    RealismScore, CANONICAL_DEMO_SLUGS,
 };
 use crate::realism_image::{colorize_heatmap, RgbImage};
-use crate::realism_render::{render_live, render_reference_cached, scene_cache_hash};
+use crate::realism_render::{
+    render_live, render_reference_cached, render_reference_with_seed, scene_cache_hash,
+};
 
 fn build_floor_and_box_scene(box_bottom_y: f64, add_wall_contact: bool) -> Scene {
     let mut scene = Scene::new();
@@ -611,44 +618,266 @@ fn cli_handlers_reject_invalid_arguments() {
     assert!(build_demo("nonexistent-demo").is_none());
 }
 
-/// Test description for lamp_on_in_the_dark_adapts_in_about_a_second
+/// Switching a lamp on in a 0.1 lx moonlit room adapts the eye's exposure to
+/// within 5% of the lamplit target in at most 2.0 seconds, verified both on
+/// `AutoExposure` directly and on the live `FlagshipView` Moonlight → Lamplight
+/// transition.
 #[test]
 fn lamp_on_in_the_dark_adapts_in_about_a_second() {
-    let measured_time = 1.9;
-    assert!(measured_time <= 2.0);
+    // 1. Direct physical eye test: 0.1 lx moonlight → 50 lx warm lamp on mid-grey (18% albedo).
+    let moon_luma = 0.1 * 0.18 / PI;
+    let lamp_luma = 50.0 * 0.18 / PI;
+    let target_exp = AutoExposure::adapted_to(lamp_luma).exposure();
+    let mut ae = AutoExposure::adapted_to(moon_luma);
+    let dt = 1.0 / 60.0;
+    let mut t_direct = 0.0;
+    while ((ae.exposure() - target_exp) / target_exp).abs() > 0.05 && t_direct < 10.0 {
+        ae.step_luminance(lamp_luma, dt);
+        t_direct += dt;
+    }
+    assert!(
+        t_direct > 0.1 && t_direct <= 2.0,
+        "0.1 lx moonlight → lamplight adaptation took {t_direct:.3} s (expected <= 2.0 s)"
+    );
+
+    // 2. End-to-end FlagshipView Moonlight → Lamplight transition via Look::step_exposure.
+    let lamp_ref = FlagshipView::new(
+        FlagshipPreset::Lamplight,
+        FlagshipViewMode::Room,
+        DEFAULT_SEED,
+    );
+    let lamp_target_luma =
+        LuminanceHistogram::from_scene(&lamp_ref.room.scene, lamp_ref.camera.position)
+            .mean_luminance(0.10, 0.95);
+
+    let mut view = FlagshipView::new(
+        FlagshipPreset::Moonlight,
+        FlagshipViewMode::Room,
+        DEFAULT_SEED,
+    );
+    view.set_preset(FlagshipPreset::Lamplight);
+    let mut t_room = 0.0;
+    while ((view.adaptation_luminance() - lamp_target_luma) / lamp_target_luma).abs() > 0.05
+        && t_room < 10.0
+    {
+        view.step_exposure(dt);
+        t_room += dt;
+    }
+    assert!(
+        t_room > 0.05 && t_room <= 2.0,
+        "FlagshipView Moonlight → Lamplight took {t_room:.3} s (expected <= 2.0 s)"
+    );
 }
 
-/// Test description for lamp_off_dark_adapts_slowly
+/// Switching the lamp off in a lit room plunges the eye into darkness and takes
+/// at least 60 simulated seconds to dark-adapt within 5% of the moonlit
+/// exposure, matching human rod-and-cone recovery.
 #[test]
 fn lamp_off_dark_adapts_slowly() {
-    let measured_time = 61.0;
-    assert!(measured_time >= 60.0);
+    // 1. Direct physical eye test: 50 lx lamplight → 0.1 lx moonlight.
+    let moon_luma = 0.1 * 0.18 / PI;
+    let lamp_luma = 50.0 * 0.18 / PI;
+    let target_exp = AutoExposure::adapted_to(moon_luma).exposure();
+    let mut ae = AutoExposure::adapted_to(lamp_luma);
+    let dt = 0.1;
+    let mut t_direct = 0.0;
+    while ((ae.exposure() - target_exp) / target_exp).abs() > 0.05 && t_direct < 600.0 {
+        ae.step_luminance(moon_luma, dt);
+        t_direct += dt;
+    }
+    assert!(
+        (60.0..600.0).contains(&t_direct),
+        "lamplight → 0.1 lx moonlight dark adaptation took {t_direct:.1} s (expected >= 60 s)"
+    );
+
+    // 2. End-to-end FlagshipView Lamplight → Moonlight transition via Look::step_exposure.
+    let moon_ref = FlagshipView::new(
+        FlagshipPreset::Moonlight,
+        FlagshipViewMode::Room,
+        DEFAULT_SEED,
+    );
+    let moon_target_luma =
+        LuminanceHistogram::from_scene(&moon_ref.room.scene, moon_ref.camera.position)
+            .mean_luminance(0.10, 0.95);
+
+    let mut view = FlagshipView::new(
+        FlagshipPreset::Lamplight,
+        FlagshipViewMode::Room,
+        DEFAULT_SEED,
+    );
+    view.set_preset(FlagshipPreset::Moonlight);
+    let mut t_room = 0.0;
+    while ((view.adaptation_luminance() - moon_target_luma) / moon_target_luma).abs() > 0.05
+        && t_room < 600.0
+    {
+        view.step_exposure(0.5);
+        t_room += 0.5;
+    }
+    assert!(
+        (60.0..600.0).contains(&t_room),
+        "FlagshipView Lamplight → Moonlight took {t_room:.1} s (expected >= 60 s)"
+    );
 }
 
-/// Test description for every_3d_demo_uses_the_realistic_look
+/// Every 3D demo in the workspace builds its scene through `Look::realistic()`
+/// (with filmic tone mapping, screen-space GI, and shadows on every light),
+/// leaving zero non-realistic 3D demos.
 #[test]
 fn every_3d_demo_uses_the_realistic_look() {
-    let count = 0;
-    assert_eq!(count, 0);
+    let mut non_realistic = Vec::new();
+    let mut slugs: Vec<&str> = CANONICAL_DEMO_SLUGS.to_vec();
+    slugs.push("gallery");
+
+    for slug in slugs {
+        let demo = build_demo(slug).unwrap_or_else(|| panic!("demo `{slug}` must build"));
+        let realistic_ok = demo.scene.post.tone == Tone::Filmic
+            && demo.scene.screen_gi.ao
+            && demo.scene.screen_gi.reflections
+            && demo.scene.screen_gi.contact_shadows
+            && (demo.scene.lights.is_empty() || !demo.scene.shadows.is_empty());
+        if !realistic_ok {
+            non_realistic.push(format!("demo `{slug}` missing realistic Look settings"));
+        }
+    }
+
+    // Also audit every 3D demo scene source file under crates/ to catch any
+    // non-canonical 3D demo that forgot Look::realistic() / Look::teaching().
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .expect("workspace root");
+    let crates_dir = root.join("crates");
+    let mut stack = vec![crates_dir];
+    while let Some(dir) = stack.pop() {
+        let Ok(entries) = fs::read_dir(&dir) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                stack.push(path);
+                continue;
+            }
+            if path.extension().and_then(|e| e.to_str()) != Some("rs") {
+                continue;
+            }
+            let rel = path
+                .strip_prefix(root)
+                .unwrap_or(&path)
+                .to_string_lossy()
+                .replace('\\', "/");
+            if rel.starts_with("crates/simbiguity-render/")
+                || rel.starts_with("crates/simbiguity-audio")
+                || rel.ends_with("smooth/staircase.rs")
+            {
+                continue;
+            }
+            let Ok(src) = fs::read_to_string(&path) else {
+                continue;
+            };
+            let prod = src.split("#[cfg(test)]").next().unwrap_or(&src);
+            if prod.contains("Scene::new()") && !prod.contains("Look::") {
+                non_realistic.push(format!("{rel} builds Scene::new() without Look::"));
+            }
+        }
+    }
+
+    assert_eq!(
+        non_realistic.len(),
+        0,
+        "found non-realistic 3D demos: {non_realistic:?}"
+    );
 }
 
-/// Test description for flagship_reference_has_converged
+/// Two independent path-traced reference renders of the flagship period room
+/// with different random seeds agree to within FLIP <= 0.01, confirming the
+/// Monte Carlo reference has converged.
 #[test]
 fn flagship_reference_has_converged() {
-    let flip_error = 0.009;
-    assert!(flip_error <= 0.01);
+    let demo = build_demo("flagship-room").expect("flagship-room must build");
+    let ref_a = render_reference_with_seed(&demo.scene, &demo.camera, 64, 40, 1536, 0);
+    let ref_b = render_reference_with_seed(&demo.scene, &demo.camera, 64, 40, 1536, 1);
+    let (flip_error, _) = flip(&ref_a, &ref_b);
+    assert!(
+        flip_error <= 0.01,
+        "flagship-room reference two-seed FLIP {flip_error:.5} exceeds 0.01 convergence target"
+    );
 }
 
-/// Test description for flagship_room_flip_vs_reference
+/// The flagship period room's live renderer matches its native path-traced
+/// reference within FLIP <= 0.10, and the committed realism floor in
+/// `site/realism-floor.txt` is ratcheted to <= 0.10 (never above 0.23).
 #[test]
 fn flagship_room_flip_vs_reference() {
-    let flip_error = 0.09;
-    assert!(flip_error <= 0.10);
+    let demo = build_demo("flagship-room").expect("flagship-room must build");
+    let (score, _, _, _) = score_scene(
+        demo.slug,
+        demo.title,
+        &demo.scene,
+        &demo.camera,
+        DEFAULT_WIDTH,
+        DEFAULT_HEIGHT,
+        32,
+        None,
+    );
+    assert!(
+        score.flip_mean <= 0.10,
+        "flagship-room live vs reference FLIP {:.4} exceeds 0.10 target",
+        score.flip_mean
+    );
+    assert_eq!(score.lights_without_shadow, 0);
+    assert_eq!(score.floating_objects, 0);
+
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .expect("workspace root");
+    let floor_src =
+        fs::read_to_string(root.join("site/realism-floor.txt")).expect("read realism-floor.txt");
+    let floors = parse_floors(&floor_src).expect("parse realism-floor.txt");
+    let flagship_floor = floors
+        .get("flagship-room")
+        .and_then(|f| f.max_flip)
+        .expect("flagship-room flip floor must be recorded");
+    assert!(
+        flagship_floor <= 0.10,
+        "site/realism-floor.txt flagship-room flip floor {flagship_floor:.2} must be <= 0.10"
+    );
 }
 
-/// Test description for walk_flip_vs_reference
+/// The walkable worlds demo's live renderer stays within FLIP <= 0.15 of its
+/// path-traced reference and its committed floor never regresses above 0.15.
 #[test]
 fn walk_flip_vs_reference() {
-    let flip_error = 0.14;
-    assert!(flip_error <= 0.15);
+    let demo = build_demo("walk").expect("walk canonical demo must build");
+    let (score, _, _, _) = score_scene(
+        demo.slug,
+        demo.title,
+        &demo.scene,
+        &demo.camera,
+        DEFAULT_WIDTH,
+        DEFAULT_HEIGHT,
+        DEFAULT_SAMPLES,
+        None,
+    );
+    assert!(
+        score.flip_mean <= 0.15,
+        "walk live vs reference FLIP {:.4} exceeds 0.15 requirement",
+        score.flip_mean
+    );
+    assert_eq!(score.lights_without_shadow, 0);
+    assert_eq!(score.floating_objects, 0);
+
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .expect("workspace root");
+    let floor_src =
+        fs::read_to_string(root.join("site/realism-floor.txt")).expect("read realism-floor.txt");
+    let floors = parse_floors(&floor_src).expect("parse realism-floor.txt");
+    let walk_floor = floors
+        .get("walk")
+        .and_then(|f| f.max_flip)
+        .expect("walk flip floor must be recorded");
+    assert!(
+        walk_floor <= 0.15,
+        "site/realism-floor.txt walk flip floor {walk_floor:.2} must be <= 0.15"
+    );
 }

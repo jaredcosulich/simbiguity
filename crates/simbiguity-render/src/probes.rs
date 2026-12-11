@@ -280,36 +280,34 @@ impl Probes {
         }
         // Ensure thin scenes (e.g. a flat ground plane) still have vertical probe height.
         let min_span = 0.4;
-        if fitted.size().y < min_span {
-            fitted.max.y = fitted.min.y + min_span;
-        }
-        if fitted.size().x < min_span {
-            fitted.max.x = fitted.min.x + min_span;
-        }
-        if fitted.size().z < min_span {
-            fitted.max.z = fitted.min.z + min_span;
-        }
+        fitted.max = Vec3::new(
+            fitted.max.x.max(fitted.min.x + min_span),
+            fitted.max.y.max(fitted.min.y + min_span),
+            fitted.max.z.max(fitted.min.z + min_span),
+        );
 
         let fsize = fitted.size();
         let min_dim = fsize.x.min(fsize.y).min(fsize.z);
-        let inset = (min_dim * 0.08).clamp(0.05, 0.25);
-        // Target at most 27 probes total so startup warm-up and atlas upload stay cheap.
+        let inset = (min_dim * 0.08).clamp(0.05, 0.22);
+        // Target at most 48 probes total (within the 64-probe WebGL2 atlas limit)
+        // so rooms get fine horizontal and mid-height coverage without inflating
+        // startup warm-up.
         let volume = (fsize.x * fsize.y * fsize.z).max(0.1);
-        let mut spacing = float::powf(volume / 16.0, 1.0 / 3.0).max(2.0);
+        let mut spacing = float::powf(volume / 48.0, 1.0 / 3.0).max(1.0);
         let mut grid = ProbeGrid::spanning(&fitted, spacing, inset);
-        while grid.len() > 27 {
-            spacing *= 1.25;
+        while grid.len() > 48 {
+            spacing *= 1.1;
             grid = ProbeGrid::spanning(&fitted, spacing, inset);
         }
 
         let diag = fsize.length();
-        let rays = 16;
+        let rays = 48;
         let settings = ProbeSettings {
             rays_per_probe: rays,
             rays_per_frame: rays * grid.len(),
-            hysteresis: 0.75,
+            hysteresis: 0.25,
             max_distance: diag.clamp(4.0, 24.0),
-            normal_bias: (spacing * 0.1).clamp(0.05, 0.2),
+            normal_bias: (spacing * 0.1).clamp(0.05, 0.18),
             ..ProbeSettings::default()
         };
         let mut probes = Probes::new(grid, settings);
@@ -318,9 +316,13 @@ impl Probes {
             let sky = scene.ambient_lux * core::f64::consts::FRAC_1_PI;
             gi.sky = [sky, sky, sky];
         }
-        for _ in 0..2 {
+        // Warm up across three full 4-rotation cycles with low hysteresis so
+        // multi-bounce indoor indirect light converges before frame 1, then
+        // restore smooth runtime hysteresis.
+        for _ in 0..12 {
             probes.update(&gi);
         }
+        probes.settings.hysteresis = 0.75;
         Some(probes)
     }
 

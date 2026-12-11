@@ -49,16 +49,17 @@ describe("loadHouse", () => {
 describe("houseReadoutsFromArray", () => {
   // Every slot gets its name, in the order house.rs writes them.
   it("names every house readout slot", () => {
-    const r = houseReadoutsFromArray([3, 10, 40, 200, 2, 3, 10, 1, 2, 1, 4, 30]);
+    const r = houseReadoutsFromArray([3, 10, 40, 200, 2, 3, 10, 1, 2, 1, 4, 30, 5.5, 3.2]);
     assert.deepEqual(r, {
       roomsDrawn: 3, rooms: 10, objectsDrawn: 40, objects: 200, portals: 2, lightsInFrame: 3, lights: 10,
       room: 1, lightsHere: 2, doorsClosed: 1, reducedDetail: 4, lodObjects: 30,
+      ev100: 5.5, adaptationLuminance: 3.2,
     });
   });
 
   // A short buffer means the page and the bridge disagree; it is reported instead of read as zeros.
   it("rejects a short house readout buffer", () => {
-    assert.throws(() => houseReadoutsFromArray(new Float64Array(HOUSE_READOUT_COUNT - 1)), /need 12 numbers, got 11/);
+    assert.throws(() => houseReadoutsFromArray(new Float64Array(HOUSE_READOUT_COUNT - 1)), /need 14 numbers, got 13/);
   });
 });
 
@@ -67,7 +68,7 @@ function fakeExports() {
   const memory = { buffer: new ArrayBuffer(2048) };
   new Float32Array(memory.buffer, 0, 18).set(Array.from({ length: 18 }, (_, i) => i));
   new Uint32Array(memory.buffer, 128, 3).set([0, 1, 2]);
-  new Float64Array(memory.buffer, 256, 12).set([3, 10, 40, 200, 2, 3, 10, 1, 2, 0, 4, 30]);
+  new Float64Array(memory.buffer, 256, 14).set([3, 10, 40, 200, 2, 3, 10, 1, 2, 0, 4, 30, 5.2, 2.8]);
   new Uint32Array(memory.buffer, 512, 2).set([7, 8]);
   const calls = [];
   const log = (name, ret = 0) => (...args) => { calls.push([name, ...args]); return ret; };
@@ -78,9 +79,9 @@ function fakeExports() {
     house_mesh_vertices_ptr: () => 0, house_mesh_vertices_len: () => 18,
     house_mesh_indices_ptr: () => 128, house_mesh_indices_len: () => 3,
     house_encode: log("encode", 2), house_commands_ptr: () => 512,
-    house_readouts: () => 12, house_readouts_ptr: () => 256,
+    house_readouts: () => 14, house_readouts_ptr: () => 256,
     house_pose: () => 4,
-    house_look: log("look"), house_walk: log("walk", 1), house_set_pose: log("pose"),
+    house_look: log("look"), house_walk: log("walk", 1), house_step_exposure: log("stepExposure"), house_set_pose: log("pose"),
     house_set_door: log("door"), house_door_count: () => 11, house_set_view: log("view"),
     house_set_head_bob: log("bob"),
     house_set_autofocus: log("autofocus"),
@@ -121,6 +122,7 @@ describe("houseClass", () => {
     const { w, calls } = fakeExports();
     const h = new (houseClass(w, check))();
     assert.equal(h.walk(1, 0), true);
+    h.stepExposure(0.05);
     h.look(10, -5);
     h.setPose(1, -2, -90, 0);
     h.setDoor(1, false);
@@ -131,7 +133,7 @@ describe("houseClass", () => {
     assert.equal(h.focusM(), 3.25);
     h.free();
     assert.deepEqual(calls, [
-      ["walk", 4, 1, 0], ["look", 4, 10, -5], ["pose", 4, 1, -2, -90, 0], ["door", 4, 1, 0],
+      ["walk", 4, 1, 0], ["stepExposure", 4, 0.05], ["look", 4, 10, -5], ["pose", 4, 1, -2, -90, 0], ["door", 4, 1, 0],
       ["view", 4, 1], ["view", 4, 0], ["bob", 4, 0.03], ["autofocus", 4, 1, 1.8], ["free", 4],
     ]);
   });

@@ -56,6 +56,7 @@ export function bindWalkLookInput(canvas, view, { draw, remember, requestFrame =
     const [f, s, turn] = moveFor(held, dt);
     if (turn) view.look(turn, 0);
     if (f || s) view.walk(f, s);
+    view.stepExposure?.(dt);
     draw(intervalMs);
     requestFrame(tick);
   }
@@ -96,4 +97,54 @@ export function bindHouseControls(doc, { onDoor, onView, onBob, onAf, onReset })
   doc.getElementById("bob")?.addEventListener("click", onBob);
   doc.getElementById("af")?.addEventListener("click", onAf);
   doc.getElementById("reset")?.addEventListener("click", onReset);
+}
+
+/** Minimum EV drift required before software-WebGL house views trigger a redraw. */
+export const HOUSE_EXPOSURE_REDRAW_EV = 0.02;
+
+/**
+ * Creates a throttled requestAnimationFrame eye-adaptation loop for the house
+ * view. Steps `view.stepExposure(dt)` every frame, only re-rendering when EV
+ * drifts by at least `HOUSE_EXPOSURE_REDRAW_EV` to avoid stalling software WebGL.
+ */
+export function createExposureLoop(
+  view,
+  draw,
+  { now = () => performance.now(), requestFrame = requestAnimationFrame } = {},
+) {
+  let running = false;
+  let last = 0;
+  let lastDrawnEv = NaN;
+
+  function tick(ts) {
+    const dt = Math.min(0.1, Math.max(0, (ts - last) / 1000));
+    last = ts;
+    if (dt > 0) {
+      const beforeEv = view.readouts().ev100;
+      view.stepExposure(dt);
+      const afterEv = view.readouts().ev100;
+      if (Math.abs(afterEv - lastDrawnEv) >= HOUSE_EXPOSURE_REDRAW_EV) {
+        draw(dt * 1000);
+        lastDrawnEv = afterEv;
+      }
+      if (Math.abs(afterEv - beforeEv) > 5e-4) {
+        requestFrame(tick);
+        return;
+      }
+    }
+    running = false;
+  }
+
+  return {
+    kick() {
+      lastDrawnEv = view.readouts().ev100;
+      if (running) return;
+      running = true;
+      last = now();
+      requestFrame(tick);
+    },
+    isRunning() {
+      return running;
+    },
+  };
 }

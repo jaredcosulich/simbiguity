@@ -8,7 +8,9 @@ use std::vec::Vec;
 
 use simbiguity_math::Vec3;
 use simbiguity_physics::{CharacterController, CharacterInput, CharacterSettings};
-use simbiguity_render::{encode_frame, CommandBuffer, FirstPersonCamera, FrameBuf, Look};
+use simbiguity_render::{
+    encode_frame, AutoExposure, CommandBuffer, FirstPersonCamera, FrameBuf, Look,
+};
 
 use crate::flagship_scene::{
     build_flagship_room, build_seed_showcase, FlagshipPreset, FlagshipRoom, FlagshipViewMode,
@@ -17,7 +19,7 @@ use crate::flagship_scene::{
 use crate::status::{fail, ERR_HANDLE, ERR_INDEX, OK};
 
 /// Number of `f64` values reported by [`render_flagship_readouts`].
-pub const FLAGSHIP_READOUT_COUNT: usize = 12;
+pub const FLAGSHIP_READOUT_COUNT: usize = 13;
 
 /// Default player start pose (foot position) inside the flagship room:
 /// near the south-west corner looking diagonally across the rug, chair,
@@ -82,7 +84,9 @@ impl FlagshipView {
             far: 40.0,
             ..FirstPersonCamera::default()
         };
-        let look = Look::realistic().with_render_scale(room.scene.render_scale);
+        let look = Look::realistic()
+            .with_render_scale(room.scene.render_scale)
+            .with_auto_exposure(AutoExposure::from_ev100(room.scene.ev100));
         let mut buf = FrameBuf::new();
         buf.ltc_tables = Some(simbiguity_render::LtcTables::default_tables());
         let mut view = FlagshipView {
@@ -98,14 +102,21 @@ impl FlagshipView {
         view
     }
 
-    /// Rebuilds the scene with a new lighting preset, keeping camera pose in room mode.
+    /// Rebuilds the scene with a new lighting preset, keeping camera pose and
+    /// eye adaptation state in room mode so the eye visibly adapts to the new
+    /// lighting (brightening in ~1 s when a lamp switches on, or dark-adapting
+    /// slowly over a minute+ when the lamp switches off).
     pub fn set_preset(&mut self, preset: FlagshipPreset) {
         if self.room.preset == preset && self.room.mode == FlagshipViewMode::Room {
             return;
         }
         let seed = self.room.seed;
+        let prev_auto_exposure = self.look.auto_exposure;
         self.room = build_flagship_room(preset, seed);
-        self.look = Look::realistic().with_render_scale(self.room.scene.render_scale);
+        self.look = Look::realistic()
+            .with_render_scale(self.room.scene.render_scale)
+            .with_auto_exposure(prev_auto_exposure);
+        self.room.scene.ev100 = self.look.ev100();
         let ltc_tables = self.buf.ltc_tables.take();
         self.buf = FrameBuf::new();
         self.buf.ltc_tables = ltc_tables;
@@ -133,16 +144,42 @@ impl FlagshipView {
         self.camera.pitch = (self.camera.pitch + d_pitch).clamp(-lim, lim);
     }
 
-    /// Steps walking movement and cloth curtain simulation by `dt` seconds.
+    /// Steps walking movement, cloth curtain simulation, and eye auto-exposure
+    /// by `dt` seconds.
     pub fn step(&mut self, forward: f64, strafe: f64, dt: f64) {
-        let dt = dt.clamp(0.0, 0.05);
-        if dt > 0.0 {
+        let clamped_dt = dt.clamp(0.0, 0.05);
+        if clamped_dt > 0.0 {
             let input = CharacterInput::from_yaw(forward, strafe, self.camera.yaw);
-            let _ = self.player.step(&input, &self.room.colliders, dt);
+            let _ = self.player.step(&input, &self.room.colliders, clamped_dt);
             self.camera.position = self.player.eye();
-            self.room.step_cloth(dt);
+            self.room.step_cloth(clamped_dt);
+            self.look
+                .step_exposure(&mut self.room.scene, self.camera.position, clamped_dt);
         }
         self.refresh_readouts();
+    }
+
+    /// Advances eye auto-exposure by `dt` seconds (without moving the walker or
+    /// cloth) and returns the adapted EV₁₀₀.
+    pub fn step_exposure(&mut self, dt: f64) -> f64 {
+        let ev = if dt.is_finite() && dt > 0.0 {
+            self.look
+                .step_exposure(&mut self.room.scene, self.camera.position, dt)
+        } else {
+            self.room.scene.ev100
+        };
+        self.refresh_readouts();
+        ev
+    }
+
+    /// Current eye adaptation luminance, cd/m².
+    pub fn adaptation_luminance(&self) -> f64 {
+        self.look.adaptation_luminance()
+    }
+
+    /// Current active camera EV₁₀₀.
+    pub fn ev100(&self) -> f64 {
+        self.room.scene.ev100
     }
 
     /// Feeds measured frame cost (milliseconds) into the dynamic-resolution governor.
@@ -182,6 +219,7 @@ impl FlagshipView {
             self.room.preset as u32 as f64,
             self.room.mode as u32 as f64,
             self.room.seed as f64,
+            self.look.adaptation_luminance(),
         ];
     }
 }
@@ -280,11 +318,20 @@ pub extern "C" fn render_flagship_look(handle: u32, d_yaw: f64, d_pitch: f64) ->
     })
 }
 
-/// Steps walking physics and cloth curtain simulation.
+/// Steps walking physics, cloth curtain simulation, and eye auto-exposure.
 #[no_mangle]
 pub extern "C" fn render_flagship_step(handle: u32, forward: f64, strafe: f64, dt: f64) -> i32 {
     with_view(handle, ERR_HANDLE, |v| {
         v.step(forward, strafe, dt);
+        OK
+    })
+}
+
+/// Advances eye auto-exposure by `dt` seconds (leaving walking/cloth unchanged).
+#[no_mangle]
+pub extern "C" fn render_flagship_step_exposure(handle: u32, dt: f64) -> i32 {
+    with_view(handle, ERR_HANDLE, |v| {
+        v.step_exposure(dt);
         OK
     })
 }
@@ -506,8 +553,9 @@ mod tests {
         assert!((view.camera.yaw - (SEEDS_START_YAW + 0.2)).abs() < 1e-12);
     }
 
-    /// Advisory acceptance test: encoding the flagship period room stays well
-    /// within the 16.7 ms 60 fps CPU frame budget with dynamic resolution.
+    /// Measures CPU frame-encoding time for the flagship period room at 1440p
+    /// (`2560 × 1440`) over 20 frames with dynamic resolution active, checking
+    /// that each frame stays within the 16.7 ms (60 fps) budget.
     #[test]
     fn flagship_room_frame_time() {
         let mut view =
@@ -516,7 +564,7 @@ mod tests {
         let start = std::time::Instant::now();
         for _ in 0..frames {
             view.look_delta(0.02, 0.0);
-            let _ = view.encode(1280, 800);
+            let _ = view.encode(2560, 1440);
         }
         let ms = start.elapsed().as_secs_f64() * 1000.0 / f64::from(frames);
         if cfg!(not(coverage)) {

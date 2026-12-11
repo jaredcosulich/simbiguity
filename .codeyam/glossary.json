@@ -1696,6 +1696,16 @@
     "testFile": "crates/simbiguity-render-wasm/src/sss_scenes.rs"
   },
   {
+    "description": "Accumulates a weighted radiance contribution into a pixel total while clamping firefly spikes above a luminance cap.",
+    "filePath": "crates/simbiguity-render/src/trace/integrator.rs",
+    "name": "add_capped",
+    "tags": [
+      "3d-rendering",
+      "reference-renderer"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/tests.rs"
+  },
+  {
     "description": "Adds an oak armchair centred at `origin` (standing on `y = origin.y`).",
     "filePath": "crates/simbiguity-render-wasm/src/aging_scene.rs",
     "name": "add_chair",
@@ -1964,6 +1974,16 @@
       "weather"
     ],
     "testFile": "site/demos/weather/state.test.js"
+  },
+  {
+    "description": "Replays an optional URL hash preset transition and deterministic eye-adaptation duration for reproducible mid-adaptation captures.",
+    "filePath": "site/demos/flagship-room/loop.js",
+    "name": "advanceInitialAdaptation",
+    "tags": [
+      "flagship-room",
+      "auto-exposure"
+    ],
+    "testFile": "site/demos/flagship-room/loop.test.js"
   },
   {
     "description": "Steps the cloth curtain forward to match a URL time offset before first frame capture.",
@@ -10521,6 +10541,16 @@
     "testFile": "crates/simbiguity-render/src/pathtrace.rs"
   },
   {
+    "description": "Draws a cosine-weighted hemisphere direction around a surface normal from stratified or QMC (u1, u2) coordinates.",
+    "filePath": "crates/simbiguity-render/src/pathtrace.rs",
+    "name": "cosine_direction_uv",
+    "tags": [
+      "indirect-light",
+      "reference-renderer"
+    ],
+    "testFile": "crates/simbiguity-render/src/pathtrace.rs"
+  },
+  {
     "description": "How many times a brace appears in a line, ignoring brace char literals, so the scanner's block stack stays balanced.",
     "filePath": "repo-rules/src/public_api.rs",
     "name": "count",
@@ -10632,6 +10662,26 @@
       "image"
     ],
     "testFile": "xtask/src/realism_tests.rs"
+  },
+  {
+    "description": "Creates a throttled requestAnimationFrame eye-adaptation loop for the house demo gated by a 0.02 EV redraw threshold.",
+    "filePath": "site/demos/house/controls.js",
+    "name": "createExposureLoop",
+    "tags": [
+      "house",
+      "auto-exposure"
+    ],
+    "testFile": "site/demos/house/controls.test.js"
+  },
+  {
+    "description": "Creates the Flagship Room demo requestAnimationFrame loop controller driving movement, curtain breeze, and live auto-exposure stepping.",
+    "filePath": "site/demos/flagship-room/loop.js",
+    "name": "createFlagshipLoop",
+    "tags": [
+      "flagship-room",
+      "auto-exposure"
+    ],
+    "testFile": "site/demos/flagship-room/loop.test.js"
   },
   {
     "description": "Creates the garden demo control callback table and growth-animation interval controller decoupled from DOM globals.",
@@ -17300,6 +17350,16 @@
     "testFile": "site/demos/sea/state.test.js"
   },
   {
+    "description": "Formats an eye adaptation luminance value in cd/m² across orders of magnitude from sub-0.1 moonlight to bright daylight.",
+    "filePath": "site/js/exposure-format.js",
+    "name": "formatLuminance",
+    "tags": [
+      "auto-exposure",
+      "formatting"
+    ],
+    "testFile": "site/js/exposure-format.test.js"
+  },
+  {
     "description": "Formats masked R^2, MSE, hidden cell counts, and RVQ distortion drop.",
     "filePath": "site/demos/learn/readouts.js",
     "name": "formatMaskedReadouts",
@@ -19864,6 +19924,16 @@
     "testFile": "crates/simbiguity-house-wasm/src/house.rs"
   },
   {
+    "description": "C ABI export advancing the walkable house view eye auto-exposure by dt seconds.",
+    "filePath": "crates/simbiguity-house-wasm/src/house.rs",
+    "name": "house_step_exposure",
+    "tags": [
+      "house-culling",
+      "auto-exposure"
+    ],
+    "testFile": "crates/simbiguity-house-wasm/src/house.rs"
+  },
+  {
     "description": "WASM export returning the number of cached procedural textures on the house scene.",
     "filePath": "crates/simbiguity-house-wasm/src/house.rs",
     "name": "house_texture_count",
@@ -20354,6 +20424,16 @@
       "rhythms",
       "demo"
     ]
+  },
+  {
+    "description": "Resolves data-ref reference comparison images relative to module baseUrl and wires the compare-toggle button to toggle show-compare layout.",
+    "filePath": "site/demos/flagship-room/controls.js",
+    "name": "initComparePanel",
+    "tags": [
+      "flagship-room",
+      "demo"
+    ],
+    "testFile": "site/demos/flagship-room/controls.test.js"
   },
   {
     "description": "Deterministically initialises attentive probe query and classifier weights from a seed.",
@@ -20942,6 +21022,16 @@
       "sun-and-sky"
     ],
     "testFile": "crates/simbiguity-sky/src/sun.rs"
+  },
+  {
+    "description": "Checks whether an emissive mesh AABB coincides with a scene point/spot/area light so probe baking suppresses double-counted bulb emission.",
+    "filePath": "crates/simbiguity-render/src/probes/gi_scene.rs",
+    "name": "is_light_bulb_bounds",
+    "tags": [
+      "indirect-light",
+      "probes"
+    ],
+    "testFile": "crates/simbiguity-render/src/probes/gi_scene.rs"
   },
   {
     "description": "Whether the moon rather than the sun is the light shining in: only when the sun is at or below the horizon and the moon is giving light.",
@@ -29509,6 +29599,16 @@
     "testFile": "crates/simbiguity-render/src/trace/tests.rs"
   },
   {
+    "description": "Computes a deterministic per-pixel, per-pass RNG seed mixed with an independent base seed for two-seed convergence checks.",
+    "filePath": "crates/simbiguity-render/src/trace/photo.rs",
+    "name": "pixel_seed_with",
+    "tags": [
+      "3d-rendering",
+      "reference-renderer"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/tests.rs"
+  },
+  {
     "description": "Pixels per degree of visual angle for a view's height and vertical field of view.",
     "filePath": "crates/simbiguity-render/src/vision.rs",
     "name": "pixels_per_degree",
@@ -31619,6 +31719,16 @@
     "testFile": "crates/simbiguity-props/src/fixtures.rs"
   },
   {
+    "description": "Computes the base-b radical inverse van der Corput / Halton sequence coordinate in [0, 1) for quasi-Monte Carlo path tracing.",
+    "filePath": "crates/simbiguity-render/src/trace/photo.rs",
+    "name": "radical_inverse",
+    "tags": [
+      "3d-rendering",
+      "reference-renderer"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/tests.rs"
+  },
+  {
     "description": "Catalogue entry: radium-226 decaying with its measured 1600-year half-life.",
     "filePath": "crates/simbiguity-chemistry/src/catalog.rs",
     "name": "radium_226_decay",
@@ -32483,6 +32593,16 @@
       "house-culling"
     ],
     "testFile": "crates/simbiguity-house-wasm/src/house.rs"
+  },
+  {
+    "description": "CLI handler for xtask reference <demo> rendering on-demand path-traced reference PNGs with optional live comparison, FLIP heatmap, and convergence check.",
+    "filePath": "xtask/src/realism_demos.rs",
+    "name": "reference_cmd",
+    "tags": [
+      "realism",
+      "cli"
+    ],
+    "testFile": "xtask/src/realism_tests.rs"
   },
   {
     "description": "Parses a manifest's inline-table array of references into title + http(s) url citations, rejecting missing titles, non-web links and unknown keys.",
@@ -33910,6 +34030,16 @@
     "description": "Steps walking physics and cloth curtain simulation.",
     "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
     "name": "render_flagship_step",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
+    "description": "C ABI export advancing the flagship period room eye auto-exposure by dt seconds without moving the camera or cloth.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "name": "render_flagship_step_exposure",
+    "tags": [
+      "flagship-room",
+      "auto-exposure"
+    ],
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
@@ -35513,6 +35643,16 @@
     "description": "Runs the native PhotoRenderer path tracer to a fixed sample count with disk caching by scene hash.",
     "filePath": "xtask/src/realism_render.rs",
     "name": "render_reference_cached",
+    "tags": [
+      "realism",
+      "render"
+    ],
+    "testFile": "xtask/src/realism_tests.rs"
+  },
+  {
+    "description": "Renders a native path-traced reference image for a scene and camera using PhotoRenderer with an explicit RNG base seed.",
+    "filePath": "xtask/src/realism_render.rs",
+    "name": "render_reference_with_seed",
     "tags": [
       "realism",
       "render"
@@ -43221,6 +43361,16 @@
     "testFile": "crates/simbiguity-render/src/trace/tests.rs"
   },
   {
+    "description": "Traces one Monte Carlo camera ray using Cranley-Patterson shifted Halton QMC coordinates for faster reference convergence.",
+    "filePath": "crates/simbiguity-render/src/trace/integrator.rs",
+    "name": "trace_radiance_qmc",
+    "tags": [
+      "3d-rendering",
+      "reference-renderer"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/tests.rs"
+  },
+  {
     "description": "Traces path radiance with an optional stratified wavelength sample for clean spectral dispersion in progressive photo mode.",
     "filePath": "crates/simbiguity-render/src/trace/integrator.rs",
     "name": "trace_radiance_stratified",
@@ -44847,6 +44997,16 @@
       "rigid-body-contacts"
     ],
     "testFile": "crates/simbiguity-walk-wasm/src/props_tests.rs"
+  },
+  {
+    "description": "C ABI export advancing the walkable worlds eye auto-exposure by dt seconds while standing still.",
+    "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
+    "name": "walk_step_exposure",
+    "tags": [
+      "walkable-worlds",
+      "auto-exposure"
+    ],
+    "testFile": "crates/simbiguity-walk-wasm/src/tests.rs"
   },
   {
     "description": "Bridge export: length of the name of the piece under the crosshair.",

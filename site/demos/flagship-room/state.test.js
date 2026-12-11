@@ -11,13 +11,16 @@ import {
 } from "./state.js";
 
 describe("stateFromHash", () => {
-  // An empty hash and query default to noon period room with seed 101 and time 0.
+  // An empty hash and query default to noon period room with seed 101, zero time, no adaptation transition and compare off.
   it("returns default state for empty inputs", () => {
     assert.deepEqual(stateFromHash("", ""), {
       preset: "noon",
+      to: null,
       mode: "room",
       seed: DEFAULT_SEED,
       t: 0,
+      adapt: 0,
+      compare: false,
     });
   });
 
@@ -25,15 +28,25 @@ describe("stateFromHash", () => {
   it("parses preset mode seed and time with hash precedence", () => {
     assert.deepEqual(
       stateFromHash("#preset=lamplight&seed=202", "?preset=golden&view=seeds&t=1.5"),
-      { preset: "lamplight", mode: "seeds", seed: 202, t: 1.5 },
+      { preset: "lamplight", to: null, mode: "seeds", seed: 202, t: 1.5, adapt: 0, compare: false },
     );
+  });
+
+  // Parses deterministic eye-adaptation transitions and reference comparison flag from hash.
+  it("parses adaptation transition target duration and compare flag", () => {
+    assert.deepEqual(
+      stateFromHash("#preset=moonlight&to=lamplight&adapt=0.4&compare=1"),
+      { preset: "moonlight", to: "lamplight", mode: "room", seed: DEFAULT_SEED, t: 0, adapt: 0.4, compare: true },
+    );
+    assert.equal(stateFromHash("#compare=0").compare, false);
+    assert.equal(stateFromHash("#adapt=9999").adapt, 600);
   });
 
   // Invalid values fall back safely and time offset clamps at 10 seconds.
   it("falls back on invalid values and clamps time", () => {
     assert.deepEqual(
-      stateFromHash("#preset=bogus&view=bad&seed=-5&t=99"),
-      { preset: "noon", mode: "room", seed: DEFAULT_SEED, t: 10 },
+      stateFromHash("#preset=bogus&to=invalid&view=bad&seed=-5&t=99&adapt=-2"),
+      { preset: "noon", to: null, mode: "room", seed: DEFAULT_SEED, t: 10, adapt: 0, compare: false },
     );
   });
 
@@ -41,7 +54,7 @@ describe("stateFromHash", () => {
   it("rejects non-numeric seed and negative time", () => {
     assert.deepEqual(
       stateFromHash("#seed=abc&t=-3"),
-      { preset: "noon", mode: "room", seed: DEFAULT_SEED, t: 0 },
+      { preset: "noon", to: null, mode: "room", seed: DEFAULT_SEED, t: 0, adapt: 0, compare: false },
     );
   });
 });
@@ -57,7 +70,7 @@ describe("hashFromState", () => {
     const s = { preset: "moonlight", mode: "seeds", seed: 303 };
     const hash = hashFromState(s);
     assert.equal(hash, "#preset=moonlight&view=seeds&seed=303");
-    assert.deepEqual(stateFromHash(hash), { ...s, t: 0 });
+    assert.deepEqual(stateFromHash(hash), { ...s, to: null, t: 0, adapt: 0, compare: false });
   });
 });
 
@@ -71,6 +84,7 @@ describe("formatReadouts", () => {
         propCount: 22,
         triangleCount: 36314,
         ev100: 7.4,
+        adaptationLuminance: 4.25,
         renderScale: 0.85,
         seed: 101,
       },
@@ -81,6 +95,7 @@ describe("formatReadouts", () => {
     assert.equal(out["r-props"], "22");
     assert.equal(out["r-tris"], "36,314");
     assert.equal(out["r-ev"], "EV 7.4");
+    assert.equal(out["r-adapt"], "4.25 cd/m²");
     assert.equal(out["r-scale"], "85%");
     assert.equal(out["r-frame"], "12.3 ms");
     assert.equal(out["r-seed"], "101");
@@ -95,6 +110,7 @@ describe("formatReadouts", () => {
         propCount: 3,
         triangleCount: 4500,
         ev100: -2.6,
+        adaptationLuminance: 0.015,
         renderScale: 1.0,
         seed: 202,
       },
@@ -102,6 +118,7 @@ describe("formatReadouts", () => {
     );
     assert.equal(out["r-preset"], "Moonlight (lamps off)");
     assert.equal(out["r-mode"], "3-seed chair");
+    assert.equal(out["r-adapt"], "0.015 cd/m²");
     assert.equal(out["r-frame"], "–");
   });
 });

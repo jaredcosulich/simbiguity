@@ -410,6 +410,16 @@ impl Look {
         ev
     }
 
+    /// The scene luminance the camera's eye is currently adapted to, cd/m².
+    pub fn adaptation_luminance(&self) -> f64 {
+        self.auto_exposure.adaptation_luminance()
+    }
+
+    /// The active EV₁₀₀ implied by the eye's current adaptation state.
+    pub fn ev100(&self) -> f64 {
+        self.auto_exposure.ev100()
+    }
+
     /// Advances the dynamic-resolution governor with the latest measured frame
     /// timings (`cost_ms`, optional `interval_ms`, optional `gpu_ms` from
     /// `EXT_disjoint_timer_query`) and updates `scene.render_scale`.

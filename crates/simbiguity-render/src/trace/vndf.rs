@@ -154,7 +154,7 @@ pub(crate) fn specular_choice_prob(color: [f64; 3], metallic: f64, n_dot_v: f64)
     if total <= 0.0 {
         0.5
     } else {
-        (w_spec / total).clamp(0.35, 0.9)
+        (w_spec / total).clamp(0.08, 0.92)
     }
 }
 

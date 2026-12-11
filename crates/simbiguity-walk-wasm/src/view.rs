@@ -49,7 +49,7 @@ pub const GRAVITY: f64 = 9.80665;
 
 /// Values [`crate::walk::walk_readouts`] reports, in order (see
 /// [`WalkView::readouts`]).
-pub const WALK_READOUT_COUNT: usize = 15;
+pub const WALK_READOUT_COUNT: usize = 17;
 
 /// The colour a piece takes on while it is under the crosshair is its own
 /// colour mixed this far toward [`HIGHLIGHT`].
@@ -400,6 +400,27 @@ impl WalkView {
         Ok(())
     }
 
+    /// Advances eye auto-exposure by `dt` seconds (even when standing still)
+    /// and returns the adapted EV₁₀₀.
+    pub fn step_exposure(&mut self, dt: f64) -> f64 {
+        if dt.is_finite() && dt > 0.0 {
+            self.look
+                .step_exposure(&mut self.scene, self.player.eye(), dt)
+        } else {
+            self.scene.ev100
+        }
+    }
+
+    /// Current eye adaptation luminance, cd/m².
+    pub fn adaptation_luminance(&self) -> f64 {
+        self.look.adaptation_luminance()
+    }
+
+    /// Current active camera EV₁₀₀.
+    pub fn ev100(&self) -> f64 {
+        self.scene.ev100
+    }
+
     /// Turns by `d_yaw` and tilts by `d_pitch` radians (pitch is kept
     /// within ±85°).
     pub fn look(&mut self, d_yaw: f64, d_pitch: f64) {
@@ -522,7 +543,8 @@ impl WalkView {
     /// pitch°, on the ground (1/0), walking speed m/s, vertical speed m/s,
     /// slope underfoot °, thing under the crosshair (1-based, 0 = none),
     /// its distance m, props moving, props asleep, ramp friction μ, speed
-    /// of the crate on the ramp m/s]`.
+    /// of the crate on the ramp m/s, exposure EV100, adaptation luminance
+    /// cd/m²]`.
     pub fn readouts(&self) -> [f64; WALK_READOUT_COUNT] {
         let p = &self.player;
         let v = p.velocity;
@@ -548,6 +570,8 @@ impl WalkView {
                 .bodies
                 .last()
                 .map_or(0.0, |b| b.linear_velocity.length()),
+            self.scene.ev100,
+            self.look.adaptation_luminance(),
         ]
     }
 }

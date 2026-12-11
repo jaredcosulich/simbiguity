@@ -2,7 +2,7 @@ import { boot } from "../../js/boot.js";
 import { loadHouse } from "../../js/house-bridge.js";
 import { FramePacer, WebGL2Executor } from "../../js/webgl2-executor.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
-import { bindHouseControls, bindWalkLookInput, syncHouseUi } from "./controls.js";
+import { bindHouseControls, bindWalkLookInput, createExposureLoop, syncHouseUi } from "./controls.js";
 import {
   BOB_METRES, FEATURE_DOOR, hashFromState, pushSample, START, stateFromHash, toggleDoor,
 } from "./state.js";
@@ -62,15 +62,19 @@ async function main() {
     writeHash();
   }
 
+  const exposureLoop = createExposureLoop(view, draw);
+  const kickExposureLoop = () => exposureLoop.kick();
+
   function go(next) {
     remember();
     state = { ...state, ...next };
     writeHash();
     apply();
     draw();
+    kickExposureLoop();
   }
 
-  bindWalkLookInput(canvas, view, { draw, remember });
+  bindWalkLookInput(canvas, view, { draw, remember: () => { remember(); kickExposureLoop(); } });
   bindHouseControls(document, {
     onDoor: () => go({ closed: toggleDoor(state.closed, FEATURE_DOOR) }),
     onView: (map) => go({ map }),
@@ -81,11 +85,13 @@ async function main() {
       writeHash();
       apply();
       draw();
+      kickExposureLoop();
     },
   });
 
   apply();
   draw();
+  kickExposureLoop();
   document.body.dataset.ready = "true";
 
   new ResizeObserver(() => {

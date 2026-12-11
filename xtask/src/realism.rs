@@ -2,7 +2,7 @@
 //! native reference path tracer (Andersson et al. 2020) plus fast plausibility
 //! checks computed directly from the scene, encoded draw commands and G-buffer.
 
-pub use crate::realism_demos::{check_cmd, evaluate_for_report, run_cmd};
+pub use crate::realism_demos::{check_cmd, evaluate_for_report, reference_cmd, run_cmd};
 use crate::realism_image::RgbImage;
 
 /// Default viewing density in pixels per degree (Andersson et al. 2020:

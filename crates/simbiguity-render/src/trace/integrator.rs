@@ -8,7 +8,7 @@ use simbiguity_core::Rng;
 use simbiguity_geometry::Ray;
 use simbiguity_math::{float, Vec3};
 
-use crate::brdf::{beer_lambert, dispersed_ior, illuminance, range_window};
+use crate::brdf::{beer_lambert, dispersed_ior, exposure, illuminance_with_ies, range_window};
 use crate::pathtrace::{MAX_DISTANCE, MIN_BOUNCES};
 use crate::probes::EPSILON;
 use crate::scene::LightSource;
@@ -79,8 +79,9 @@ pub fn trace_radiance(scene: &TraceScene, ray: Ray, max_bounces: usize, rng: &mu
 }
 
 /// Like [`trace_radiance`], with an explicit stratified wavelength draw
-/// `wave_u ∈ [0, 1)` used when the path first encounters a dispersing
-/// dielectric so progressive renders sweep the spectrum evenly per pixel.
+/// `wave_u ∈ [0, 1)` and optional low-discrepancy bounce-1 hemisphere draw
+/// `bounce1_uv` so progressive renders sweep the spectrum and indirect
+/// hemisphere evenly per pixel.
 pub fn trace_radiance_stratified(
     scene: &TraceScene,
     ray: Ray,
@@ -94,6 +95,36 @@ pub fn trace_radiance_stratified(
         max_bounces,
         DirectStrategy::Mis,
         Some(wave_u),
+        None,
+        rng,
+    )
+}
+
+/// Low-discrepancy QMC draws for the first two indirect bounces:
+/// `(uv, lobe_u)` per bounce, each component in `[0, 1)`.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct BounceQmc {
+    pub bounce0: ((f64, f64), f64),
+    pub bounce1: ((f64, f64), f64),
+}
+
+/// Like [`trace_radiance_stratified`], additionally stratifying the first two
+/// indirect bounce directions and BSDF lobe choices with low-discrepancy draws.
+pub(crate) fn trace_radiance_qmc(
+    scene: &TraceScene,
+    ray: Ray,
+    max_bounces: usize,
+    wave_u: f64,
+    qmc: BounceQmc,
+    rng: &mut Rng,
+) -> [f64; 3] {
+    trace_radiance_inner(
+        scene,
+        ray,
+        max_bounces,
+        DirectStrategy::Mis,
+        Some(wave_u),
+        Some(qmc),
         rng,
     )
 }
@@ -106,7 +137,7 @@ pub fn trace_radiance_with(
     strategy: DirectStrategy,
     rng: &mut Rng,
 ) -> [f64; 3] {
-    trace_radiance_inner(scene, ray, max_bounces, strategy, None, rng)
+    trace_radiance_inner(scene, ray, max_bounces, strategy, None, None, rng)
 }
 
 fn trace_radiance_inner(
@@ -115,14 +146,24 @@ fn trace_radiance_inner(
     max_bounces: usize,
     strategy: DirectStrategy,
     wave_u: Option<f64>,
+    qmc: Option<BounceQmc>,
     rng: &mut Rng,
 ) -> [f64; 3] {
     let mut total = [0.0; 3];
     let mut weight = [1.0; 3];
     let mut prev_bsdf_pdf = 0.0;
     let mut prev_specular = false;
+    let mut path_min_roughness = 0.0;
     let mut in_medium: Option<[f64; 3]> = None;
     let mut wavelength_nm: Option<f64> = None;
+    // Soft firefly guard for indirect bounces (`bounce >= 1`) in progressive
+    // photo renders: 6× display white never triggers on normal diffuse/glossy
+    // bounces or white-furnace tests, only on near-singularity 1/d² spikes.
+    let indirect_cap = if qmc.is_some() {
+        6.0 / exposure(scene.ev100).max(1e-12)
+    } else {
+        f64::INFINITY
+    };
     let area_count = scene.area_lights.len();
     let p_select = if area_count > 0 {
         1.0 / area_count as f64
@@ -202,7 +243,15 @@ fn trace_radiance_inner(
                     weight[c] *= t[c];
                 }
             }
-            if dispersion > 0.0 && wavelength_nm.is_none() {
+            // Single-wavelength spectral splitting is only perceptible on
+            // optically smooth primary/specular glass paths; rough frosted
+            // glass and diffuse-bounce rays wash out dispersion while
+            // single-channel splitting injects severe RGB firefly noise.
+            if dispersion > 0.0
+                && wavelength_nm.is_none()
+                && roughness <= 0.025
+                && (bounce == 0 || prev_specular)
+            {
                 let u = wave_u.unwrap_or_else(|| rng.next_f64());
                 let (lam, rgb) = wavelength_rgb(u);
                 wavelength_nm = Some(lam);
@@ -219,14 +268,26 @@ fn trace_radiance_inner(
             } else {
                 (n_mat, 1.0)
             };
-            if roughness > 0.025 && hit.front_face {
+            let eff_roughness = if bounce > 0 && path_min_roughness > 0.0 {
+                roughness.max(path_min_roughness)
+            } else {
+                roughness
+            };
+            if eff_roughness > 0.025 && hit.front_face {
                 let analytic = direct_analytic(scene, mat, hit.point, origin, n, t, b, v);
-                for c in 0..3 {
-                    total[c] += weight[c] * analytic[c];
-                }
+                add_capped(
+                    &mut total,
+                    weight,
+                    analytic,
+                    if bounce > 0 {
+                        indirect_cap
+                    } else {
+                        f64::INFINITY
+                    },
+                );
             }
             let Some((next_dir, transmitted)) =
-                sample_dielectric(n, v, eta_i, eta_t, roughness, rng)
+                sample_dielectric(n, v, eta_i, eta_t, eff_roughness, rng)
             else {
                 break;
             };
@@ -295,14 +356,46 @@ fn trace_radiance_inner(
             }
         }
 
-        let analytic = direct_analytic(scene, mat, hit.point, origin, n, t, b, v);
-        let area = direct_area(scene, mat, origin, n, t, b, v, p_select, strategy, rng);
-        for c in 0..3 {
-            total[c] += weight[c] * (analytic[c] + area[c]);
-        }
+        // Path-space roughness regularization (Jendersie & Grosch 2019):
+        // after a rough bounce, widen subsequent specular lobes so glossy-
+        // after-diffuse (DGS) peaks converge without fireflies while leaving
+        // direct camera rays and pure specular paths completely untouched.
+        let eff_mat = if bounce > 0 && path_min_roughness > 0.0 {
+            TraceMaterial {
+                bsdf: mat.bsdf.regularized(path_min_roughness),
+                emission: mat.emission,
+            }
+        } else {
+            *mat
+        };
 
-        // Sample the next bounce direction from the BSDF.
-        let Some(sample) = mat.bsdf.sample_in_frame(n, t, b, v, lut, rng) else {
+        let analytic = direct_analytic(scene, &eff_mat, hit.point, origin, n, t, b, v);
+        let area = direct_area(scene, &eff_mat, origin, n, t, b, v, p_select, strategy, rng);
+        add_capped(
+            &mut total,
+            weight,
+            [
+                analytic[0] + area[0],
+                analytic[1] + area[1],
+                analytic[2] + area[2],
+            ],
+            if bounce > 0 {
+                indirect_cap
+            } else {
+                f64::INFINITY
+            },
+        );
+
+        // Sample the next bounce direction from the BSDF (QMC-stratified on bounces 0–1).
+        let (uv, lobe_u) = match (bounce, qmc) {
+            (0, Some(q)) => (Some(q.bounce0.0), Some(q.bounce0.1)),
+            (1, Some(q)) => (Some(q.bounce1.0), Some(q.bounce1.1)),
+            _ => (None, None),
+        };
+        let Some(sample) = eff_mat
+            .bsdf
+            .sample_in_frame_stratified(n, t, b, v, lut, uv, lobe_u, rng)
+        else {
             break;
         };
         let n_dot_l = n.dot(sample.dir);
@@ -314,6 +407,10 @@ fn trace_radiance_inner(
         }
         prev_bsdf_pdf = sample.pdf;
         prev_specular = false;
+        let hit_r = eff_mat.bsdf.primary_roughness();
+        if hit_r > 0.25 {
+            path_min_roughness = path_min_roughness.max(hit_r.min(0.65));
+        }
 
         // Russian roulette after MIN_BOUNCES.
         if bounce + 1 >= MIN_BOUNCES {
@@ -330,6 +427,15 @@ fn trace_radiance_inner(
     }
 
     total
+}
+
+fn add_capped(total: &mut [f64; 3], weight: [f64; 3], rad: [f64; 3], cap: f64) {
+    let contrib = [weight[0] * rad[0], weight[1] * rad[1], weight[2] * rad[2]];
+    let peak = contrib[0].max(contrib[1]).max(contrib[2]);
+    let scale = if peak > cap { cap / peak } else { 1.0 };
+    for c in 0..3 {
+        total[c] += contrib[c] * scale;
+    }
 }
 
 /// Direct radiance from analytic (delta) lights via next-event estimation.
@@ -350,7 +456,7 @@ pub(super) fn direct_analytic(
         let Some((l_dir, dist, color)) = light_ray(light, hit_point) else {
             continue;
         };
-        let e = illuminance(light, hit_point, n);
+        let e = illuminance_with_ies(light, hit_point, n, &scene.ies_profiles);
         if e <= 0.0 || scene.occluded(origin, l_dir, (dist - EPSILON).max(0.0)) {
             continue;
         }

@@ -141,8 +141,6 @@ pub fn build_flagship_room(preset: FlagshipPreset, seed: u64) -> FlagshipRoom {
     prop_count += place_fixtures_and_clutter(&mut scene, &mut cache, &mut colliders, preset, seed);
     let (cloth, cloth_mesh) = place_curtain_and_rail(&mut scene, &mut cache, seed);
 
-    configure_lighting(&mut scene, preset, shade_ies);
-
     let triangle_count = scene.meshes.iter().map(Mesh::triangle_count).sum();
     let mut room = FlagshipRoom {
         scene,
@@ -159,6 +157,7 @@ pub fn build_flagship_room(preset: FlagshipPreset, seed: u64) -> FlagshipRoom {
         vertex_buf: Vec::new(),
     };
     room.write_cloth();
+    configure_lighting(&mut room.scene, preset, shade_ies);
     room
 }
 

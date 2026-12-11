@@ -8,6 +8,7 @@ const r = {
   grounded: true, speed: 1.4, verticalSpeed: 0, slope: 0.2,
   target: 3, targetDistance: 4.567,
   moving: 0, asleep: 25, rampFriction: 0.498, rampCrateSpeed: 0,
+  ev100: 11.4, adaptationLuminance: 48.2,
 };
 
 describe("readoutTexts", () => {
@@ -26,6 +27,8 @@ describe("readoutTexts", () => {
       "r-props": "0 moving, 25 asleep",
       "r-ramp-mu": "0.50 > 0.36",
       "r-ramp-crate": "at rest",
+      "r-ev": "EV 11.4",
+      "r-adapt": "48.2 cd/m²",
     });
   });
 

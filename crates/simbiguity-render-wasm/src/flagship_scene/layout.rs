@@ -55,6 +55,9 @@ pub(super) fn resolve_prop_material(
         }
     }
     mat = mat.with_tint(tint);
+    if mat.is_transmissive() && tint != [1.0, 1.0, 1.0] {
+        mat = mat.with_attenuation(tint, 0.03);
+    }
     if emissive > 0.0 {
         mat = mat.with_emissive(emissive);
     }

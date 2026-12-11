@@ -130,4 +130,30 @@ describe("createWalkLoop", () => {
     assert.equal(yieldCount, 1);
     assert.equal(rafCount, 0);
   });
+
+  // Steps eye auto-exposure while idle and only redraws WebGL when EV drifts by at least 0.02 stops.
+  it("steps exposure while idle and gates redraws by EV drift", () => {
+    let ev100 = 10.0;
+    const walk = fakeWalk({ grounded: true, speed: 0, verticalSpeed: 0, moving: 0, ev100 });
+    walk.stepExposure = (dt) => {
+      walk.calls.push(["stepExposure", dt]);
+      ev100 += 0.015;
+      walk.setReadouts({ ev100 });
+    };
+    let draws = 0;
+    const loop = createWalkLoop({
+      walk,
+      held: new Set(),
+      draw: () => { draws += 1; return 4; },
+      remember: () => {},
+      raf: () => {},
+      yieldFrame: () => {},
+    });
+    loop.clearDirty();
+    loop.tick(16);
+    assert.equal(draws, 0);
+    loop.tick(32);
+    assert.equal(draws, 1);
+    assert.equal(walk.calls.filter(([op]) => op === "stepExposure").length, 2);
+  });
 });

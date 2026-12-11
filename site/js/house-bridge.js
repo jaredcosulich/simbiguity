@@ -28,7 +28,7 @@ export async function loadHouse(url) {
 }
 
 /** `f64`s in the house readouts buffer (HOUSE_READOUT_COUNT in house.rs). */
-export const HOUSE_READOUT_COUNT = 12;
+export const HOUSE_READOUT_COUNT = 14;
 
 /**
  * Names the slots of the buffer `house_readouts` fills. Pure.
@@ -51,6 +51,8 @@ export function houseReadoutsFromArray(r) {
     doorsClosed: r[9],
     reducedDetail: r[10],
     lodObjects: r[11],
+    ev100: r[12],
+    adaptationLuminance: r[13],
   };
 }
 
@@ -120,6 +122,13 @@ export function houseClass(w, check) {
 
     /** Walks; `true` if the player moved (walls and closed doors stop them). */
     walk(forward, strafe) { return check(w.house_walk(this.handle, forward, strafe)) === 1; }
+
+    /** Advances eye auto-exposure by `dt` seconds. */
+    stepExposure(dt) {
+      if (typeof w.house_step_exposure === "function") {
+        check(w.house_step_exposure(this.handle, dt));
+      }
+    }
 
     setPose(x, z, yawDeg, pitchDeg) { check(w.house_set_pose(this.handle, x, z, yawDeg, pitchDeg)); }
 

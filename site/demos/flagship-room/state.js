@@ -1,6 +1,10 @@
 // state.js — URL hash/query state parsing and pure readout formatting for the
 // Flagship Period Room demo.
 
+import { formatLuminance } from "../../js/exposure-format.js";
+
+export { formatLuminance };
+
 export const PRESET_LABELS = Object.freeze({
   noon: "Noon daylight",
   golden: "Golden hour",
@@ -23,21 +27,27 @@ export const WALK_KEYS = new Set([
   "ArrowRight",
 ]);
 
-/** Parses lighting preset, showcase mode, variation seed and time offset from URL hash/search. */
+/** Parses lighting preset, showcase mode, variation seed, time offset and optional adaptation transition from URL hash/search. */
 export function stateFromHash(hash, search = "") {
   const merged = new URLSearchParams((search || "").replace(/^\?/, ""));
   for (const [k, v] of new URLSearchParams((hash || "").replace(/^#/, ""))) {
     merged.set(k, v);
   }
   const presetRaw = merged.get("preset") || "noon";
+  const toRaw = merged.get("to") || "";
   const modeRaw = merged.get("view") || merged.get("mode") || "room";
   const seedRaw = Number(merged.get("seed"));
   const tRaw = Number(merged.get("t"));
+  const adaptRaw = Number(merged.get("adapt"));
+  const compare = merged.has("compare") && merged.get("compare") !== "0";
   return {
     preset: VALID_PRESETS.has(presetRaw) ? presetRaw : "noon",
+    to: VALID_PRESETS.has(toRaw) ? toRaw : null,
     mode: VALID_MODES.has(modeRaw) ? modeRaw : "room",
     seed: Number.isFinite(seedRaw) && seedRaw >= 1 ? Math.round(seedRaw) : DEFAULT_SEED,
     t: Number.isFinite(tRaw) && tRaw > 0 ? Math.min(tRaw, 10) : 0,
+    adapt: Number.isFinite(adaptRaw) && adaptRaw >= 0 ? Math.min(adaptRaw, 600) : 0,
+    compare,
   };
 }
 
@@ -79,6 +89,7 @@ export function formatReadouts(r, frameMs = 0) {
     "r-props": String(r.propCount),
     "r-tris": r.triangleCount.toLocaleString("en-US"),
     "r-ev": `EV ${r.ev100.toFixed(1)}`,
+    "r-adapt": formatLuminance(r.adaptationLuminance),
     "r-scale": `${Math.round(r.renderScale * 100)}%`,
     "r-frame": frameMs > 0 ? `${frameMs.toFixed(1)} ms` : "–",
     "r-seed": String(r.seed),

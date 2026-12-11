@@ -14,7 +14,7 @@ use crate::brdf::{
     alpha, aniso_alphas, brdf_in_frame, fresnel_dielectric_exact, ggx_d, ggx_transmission, lambert,
     refract, rotate_tangent, schlick_f, visibility, DIELECTRIC_F0, PI,
 };
-use crate::pathtrace::{basis, cosine_direction};
+use crate::pathtrace::{basis, cosine_direction, cosine_direction_uv};
 use crate::scene::{Material, Shading, Texture};
 pub use crate::trace::vndf::{
     ggx_vndf_aniso_pdf, ggx_vndf_pdf, sample_ggx_vndf, sample_ggx_vndf_aniso, smith_g1,
@@ -488,6 +488,66 @@ impl Bsdf {
         }
     }
 
+    /// Effective perceptual roughness of this BSDF's primary scattering lobe,
+    /// used for path-space roughness regularization (Jendersie & Grosch 2019).
+    pub fn primary_roughness(&self) -> f64 {
+        match *self {
+            Bsdf::Lambert { .. } => 1.0,
+            Bsdf::Ggx { roughness, .. }
+            | Bsdf::Dielectric { roughness, .. }
+            | Bsdf::Clearcoat { roughness, .. }
+            | Bsdf::Sheen { roughness, .. }
+            | Bsdf::AnisoGgx { roughness, .. }
+            | Bsdf::Layered { roughness, .. }
+            | Bsdf::Spectral { roughness, .. }
+            | Bsdf::Subsurface { roughness, .. } => roughness.clamp(0.0, 1.0),
+        }
+    }
+
+    /// Returns a copy whose microfacet roughnesses are at least `min_r`
+    /// (path-space roughness regularization to eliminate glossy-after-diffuse
+    /// fireflies on secondary bounces while preserving energy).
+    pub fn regularized(&self, min_r: f64) -> Bsdf {
+        if min_r <= 0.0 {
+            return *self;
+        }
+        let r = min_r.clamp(0.0, 1.0);
+        let mut out = *self;
+        match &mut out {
+            Bsdf::Lambert { .. } | Bsdf::Dielectric { .. } | Bsdf::Subsurface { .. } => {}
+            Bsdf::Ggx { roughness, .. }
+            | Bsdf::AnisoGgx { roughness, .. }
+            | Bsdf::Spectral { roughness, .. } => *roughness = roughness.max(r),
+            Bsdf::Clearcoat {
+                roughness,
+                clearcoat_roughness,
+                ..
+            } => {
+                *roughness = roughness.max(r);
+                *clearcoat_roughness = clearcoat_roughness.max(r);
+            }
+            Bsdf::Sheen {
+                roughness,
+                sheen_roughness,
+                ..
+            } => {
+                *roughness = roughness.max(r);
+                *sheen_roughness = sheen_roughness.max(r);
+            }
+            Bsdf::Layered {
+                roughness,
+                clearcoat_roughness,
+                sheen_roughness,
+                ..
+            } => {
+                *roughness = roughness.max(r);
+                *clearcoat_roughness = clearcoat_roughness.max(r);
+                *sheen_roughness = sheen_roughness.max(r);
+            }
+        }
+        out
+    }
+
     /// Evaluates the BSDF `f(l, v)` per linear RGB channel using a default
     /// tangent frame from [`basis`].
     ///
@@ -740,6 +800,25 @@ impl Bsdf {
         lut: Option<&Texture>,
         rng: &mut Rng,
     ) -> Option<BsdfSample> {
+        self.sample_in_frame_stratified(n, t, b, v, lut, None, None, rng)
+    }
+
+    /// Like [`Bsdf::sample_in_frame`], optionally accepting a stratified
+    /// low-discrepancy pair `uv = Some((u1, u2))` in `[0, 1)²` and lobe
+    /// selection draw `lobe_u = Some(u)` in `[0, 1)` (keeps Monte Carlo
+    /// unbiased while accelerating indirect convergence).
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn sample_in_frame_stratified(
+        &self,
+        n: Vec3,
+        t: Vec3,
+        b: Vec3,
+        v: Vec3,
+        lut: Option<&Texture>,
+        uv: Option<(f64, f64)>,
+        lobe_u: Option<f64>,
+        rng: &mut Rng,
+    ) -> Option<BsdfSample> {
         let n_dot_v = n.dot(v);
         if n_dot_v <= 0.0 {
             return None;
@@ -763,8 +842,7 @@ impl Bsdf {
             });
         }
         let reflect_vndf = |tr: Vec3, br: Vec3, at: f64, ab: f64, rng: &mut Rng| -> Option<Vec3> {
-            let u1 = rng.next_f64();
-            let u2 = rng.next_f64();
+            let (u1, u2) = uv.unwrap_or_else(|| (rng.next_f64(), rng.next_f64()));
             let h = sample_ggx_vndf_aniso(n, tr, br, v, at, ab, u1, u2);
             let vh = v.dot(h);
             if vh <= 0.0 {
@@ -773,8 +851,14 @@ impl Bsdf {
             let l = (h * (2.0 * vh) - v).normalize()?;
             (n.dot(l) > 0.0).then_some(l)
         };
+        let cos_dir = |rng: &mut Rng| -> Vec3 {
+            match uv {
+                Some((u1, u2)) => cosine_direction_uv(n, u1, u2),
+                None => cosine_direction(n, rng),
+            }
+        };
         let dir = match *self {
-            Bsdf::Lambert { .. } => cosine_direction(n, rng),
+            Bsdf::Lambert { .. } => cos_dir(rng),
             Bsdf::Dielectric { .. } => return None,
             _ => {
                 let m = self.as_material();
@@ -791,7 +875,7 @@ impl Bsdf {
                 let u = if p_coat == 0.0 && p_sheen == 0.0 && p_spec >= 1.0 {
                     0.0
                 } else {
-                    rng.next_f64()
+                    lobe_u.unwrap_or_else(|| rng.next_f64())
                 };
                 if u < p_coat {
                     let ac = alpha(clearcoat_roughness);
@@ -808,7 +892,7 @@ impl Bsdf {
                         reflect_vndf(t, b, a, a, rng)?
                     }
                 } else {
-                    cosine_direction(n, rng)
+                    cos_dir(rng)
                 }
             }
         };

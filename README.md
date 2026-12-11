@@ -234,6 +234,15 @@ double as the reference for how your own project can embed the engines.
   Otto Frank's arterial Windkessel to watch pulse pressure double at unchanged MAP
   ([`crates/simbiguity-hemodynamics`](crates/simbiguity-hemodynamics);
   bridge: [`crates/simbiguity-hemodynamics-wasm`](crates/simbiguity-hemodynamics-wasm)).
+- [Neurons: membranes, axons & small networks](site/demos/neurons/) — inject subthreshold or
+  suprathreshold pulses into a 1952 Hodgkin–Huxley membrane to watch the +40 mV spike, `m/h/n`
+  gates, and refractory period beside a leaky integrate-and-fire `f–I` curve (1.5 nA rheobase,
+  72.13 Hz at 2 nA); time a propagating spike along a squid giant axon with Helmholtz's 1850
+  two-site latency subtraction, cool or warm it with Q10 = 3 kinetics, and toggle myelin to see
+  saltatory conduction leap node to node at >5× bare speed; or couple two mutually inhibiting
+  neurons into a 180° anti-phase half-centre oscillator
+  ([`crates/simbiguity-neurons`](crates/simbiguity-neurons);
+  bridge: [`crates/simbiguity-neurons-wasm`](crates/simbiguity-neurons-wasm)).
 
 To run them locally you need the `wasm32-unknown-unknown` target
 (`rustup target add wasm32-unknown-unknown`) and Python 3 for a static server:

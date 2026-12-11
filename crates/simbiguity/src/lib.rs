@@ -200,6 +200,13 @@ pub use simbiguity_snow as snow;
 #[cfg(feature = "life")]
 pub use simbiguity_life as life;
 
+/// The excitable-cell engine: leaky integrate-and-fire, the 1952 Hodgkin–Huxley
+/// squid axon with Q10 temperature scaling, passive and active compartmental
+/// cables, myelinated saltatory conduction, and alpha-synapse networks
+/// (`simbiguity-neurons`).
+#[cfg(feature = "neurons")]
+pub use simbiguity_neurons as neurons;
+
 /// The names most programs need, in one `use`.
 ///
 /// ```
@@ -263,6 +270,14 @@ pub mod prelude {
     #[cfg(feature = "moisture")]
     pub use simbiguity_moisture::{
         AmbientAir, Boundary, MoistureError, MoistureInput, Sheet, SheetMaterial,
+    };
+    #[cfg(feature = "neurons")]
+    pub use simbiguity_neurons::{
+        AxonParams, CompartmentKind, CompartmentSpec, Compartmental, CompartmentalInput,
+        CompartmentalState, ConductionMeasurement, HelmholtzResult, HhInput, HhParams, HhState,
+        HodgkinHuxley, Lif, LifInput, LifParams, LifState, MyelinatedAxonParams, Network,
+        NetworkInput, NetworkState, NeuronError, NeuronId, SpikeEvent, Stimulus, Synapse,
+        SynapseId, SynapseKind, SynapseParams, SynapseState,
     };
     #[cfg(feature = "optics")]
     pub use simbiguity_optics::{CameraObscura, OpticsError, ThinLens};

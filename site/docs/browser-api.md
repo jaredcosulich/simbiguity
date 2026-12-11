@@ -420,3 +420,10 @@ kelvin, or `0` for CIE daylight (D65).
 |---|---|
 | status | `signals_abi_version`, `signals_last_error_len`, `signals_last_error_ptr`, `signals_out_len`, `signals_out_ptr` |
 | simulation | `signals_alias_eval`, `signals_epochs_eval`, `signals_filter_eval`, `signals_sync_eval` |
+
+### neurons: `simbiguity_neurons_wasm.wasm`, `engines/neurons.js`
+
+| Group | Exports |
+|---|---|
+| status | `neurons_abi_version`, `neurons_alloc_f64`, `neurons_free_f64`, `neurons_last_error_len`, `neurons_last_error_ptr`, `neurons_metrics_ptr`, `neurons_out_len`, `neurons_out_ptr` |
+| simulation | `neurons_axon_helmholtz`, `neurons_axon_propagate`, `neurons_hh_simulate`, `neurons_lif_fi_curve`, `neurons_network_oscillator` |

@@ -49,6 +49,8 @@ mod tests {
         "simbiguity_hemodynamics_wasm.simd.wasm",
         "simbiguity_signals_wasm.wasm",
         "simbiguity_signals_wasm.simd.wasm",
+        "simbiguity_neurons_wasm.wasm",
+        "simbiguity_neurons_wasm.simd.wasm",
     ];
 
     fn repo_root() -> PathBuf {

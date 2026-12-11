@@ -1,0 +1,113 @@
+# What simbiguity-neurons can do, which demo shows it, and which tests prove it.
+# Read by `cargo run -p xtask -- site-report` for the engine status page.
+
+[[capability]]
+name = "Leaky integrate-and-fire membrane and f-I curve"
+description = "Subthreshold RC membrane charging (parallel to the circuits engine's RC demo), threshold reset, refractory period, exact rheobase current, and firing-rate vs current (f-I) curve."
+demo = "demos/neurons/#panel=membrane&preset=fi-curve"
+model = "tau_m * dV/dt = -(V - V_rest) + R_m * I_ext with exact exponential integration, threshold reset, and analytic inter-spike interval T = t_ref + tau_m * ln((V_inf - V_reset) / (V_inf - V_th))."
+assumptions = [
+    "Single isopotential point compartment with linear subthreshold leak (no active spike waveform).",
+    "Instantaneous reset to V_reset upon crossing V_threshold and fixed absolute refractory duration.",
+    "Constant membrane resistance R_m and capacitance C_m; no ion concentration changes.",
+]
+valid_range = "Positive resistance R_m and time constant tau_m, V_threshold strictly above V_reset and V_rest, and positive time steps dt_ms."
+references = [
+    { title = "Dayan & Abbott, Theoretical Neuroscience, ch. 5 (Model Neurons I)", url = "https://mitpress.mit.edu/9780262541855/theoretical-neuroscience/" },
+]
+proves = [
+    "lif::tests::lif_rheobase",
+    "lif::tests::lif_rate_at_two_nanoamps",
+    "lif::tests::lif_subthreshold_follows_rc_charging_curve",
+    "lif::tests::lif_refractory_period_caps_firing_rate",
+    "lif::tests::lif_snapshot_restore_with_noise_is_bit_identical",
+]
+
+[[capability]]
+name = "Hodgkin-Huxley action potential and temperature scaling"
+description = "The 1952 four-variable squid giant axon membrane (V, m, h, n) in modern sign convention (rest near -65 mV), all-or-none action potential overshoot >= +30 mV, absolute refractory period, and Q10 = 3 gating acceleration phi(T) = 3^((T - 6.3)/10)."
+demo = "demos/neurons/#panel=membrane&preset=suprathreshold"
+model = "C_m dV/dt = I_ext - g_Na m^3 h (V - E_Na) - g_K n^4 (V - E_K) - g_L (V - E_L) with Rush-Larsen exponential-Euler gating and semi-implicit exponential-Euler voltage step."
+assumptions = [
+    "Single-compartment squid-axon Na+ and K+ channel kinetics (1952), not mammalian myelinated channels.",
+    "Constant reversal potentials E_Na, E_K, E_L (no intracellular or extracellular ion concentration drift).",
+    "Uniform Q10 = 3 temperature scaling applied identically to all three gates.",
+]
+valid_range = "Positive capacitance C_m, non-negative conductances, and time step dt_ms <= min(0.1, 0.05 / phi(T))."
+references = [
+    { title = "Hodgkin & Huxley, A quantitative description of membrane current and its application to conduction and excitation in nerve, J. Physiol. 117(4):500-544 (1952)", url = "https://doi.org/10.1113/jphysiol.1952.sp004764" },
+    { title = "Dayan & Abbott, Theoretical Neuroscience, ch. 5-6", url = "https://mitpress.mit.edu/9780262541855/theoretical-neuroscience/" },
+]
+proves = [
+    "hh::tests::hh_rests_near_minus_65",
+    "hh::tests::hh_spike_overshoots",
+    "hh::tests::temperature_factor_at_16_3_c",
+    "hh::tests::second_spike_fails_when_refractory",
+    "hh::tests::hh_subthreshold_pulse_decays_without_spiking",
+]
+
+[[capability]]
+name = "Passive cable equation and compartmental axial currents"
+description = "1D cylindrical compartment chains solved by backward Euler with the O(N) Thomas tridiagonal solver, matching the passive electrotonic length constant lambda = sqrt(d * R_m / (4 * R_i)) and reporting membrane currents, axial currents, and A*m current dipoles."
+demo = "demos/neurons/#panel=axon&preset=helmholtz"
+model = "C_m dV_j/dt = sum_k g_{j,k} (V_k - V_j) - I_ion,j + I_ext,j with strictly diagonally dominant tridiagonal backward Euler solve."
+assumptions = [
+    "Cylindrical 1D compartments with uniform radial potential and extracellular space at constant ground.",
+    "Sealed ends (zero axial current across the two tips of the cable).",
+    "No dendritic branching within a single chain (unbranched 1D cable).",
+]
+valid_range = "Positive compartment lengths, diameters, R_i, C_m, and R_m; compartment length small compared to lambda for spatial accuracy."
+references = [
+    { title = "Cable theory (Wikipedia)", url = "https://en.wikipedia.org/wiki/Cable_theory" },
+    { title = "Dayan & Abbott, Theoretical Neuroscience, ch. 6 (Cable Theory)", url = "https://mitpress.mit.edu/9780262541855/theoretical-neuroscience/" },
+]
+proves = [
+    "cable::tests::passive_cable_length_constant",
+    "cable::tests::thomas_solver_matches_hand_computed_system",
+    "cable::tests::cable_conserves_current_and_reports_dipoles",
+]
+
+[[capability]]
+name = "Axon conduction, myelin saltatory conduction and Helmholtz timing"
+description = "Action potential propagation down bare squid axons (~18.8 m/s at 18.5 C), temperature-dependent speed, emergent saltatory conduction (>= 5x speedup) from passive myelinated internodes between active nodes of Ranvier, and Helmholtz's 1850 two-site latency subtraction."
+demo = "demos/neurons/#panel=axon&preset=myelinated"
+model = "Compartmental Hodgkin-Huxley chain with optional passive low-C_m / high-R_m myelinated internodes alternating with dense-channel active nodes of Ranvier."
+assumptions = [
+    "Squid-axon HH channel kinetics at active segments and nodes (scaled density at nodes of Ranvier).",
+    "Ideal passive myelin sheath with constant lumped C_myelin and R_myelin (no paranodal/periaxonal sub-sheath pathway).",
+    "No ephaptic coupling between neighbouring axons.",
+]
+valid_range = "At least 3 compartments (or 3 nodes for myelinated cables), positive diameters and resistivities, and dt_ms <= 0.05 / phi(T)."
+references = [
+    { title = "Hodgkin & Huxley, J. Physiol. 117(4):500-544 (1952)", url = "https://doi.org/10.1113/jphysiol.1952.sp004764" },
+    { title = "Hursh, Conduction velocity and diameter of nerve fibers, Am. J. Physiol. 127:131-139 (1939)", url = "https://doi.org/10.1152/ajplegacy.1939.127.1.131" },
+]
+proves = [
+    "axon::tests::squid_axon_conduction_velocity",
+    "axon::tests::myelin_speeds_conduction",
+    "axon::tests::warming_axon_speeds_conduction",
+    "axon::tests::helmholtz_two_site_subtraction_recovers_axon_speed",
+    "axon::tests::axon_conducts_from_either_end",
+]
+
+[[capability]]
+name = "Alpha synapses and deterministic spiking networks"
+description = "Excitatory and inhibitory alpha-function conductance synapses with transmission delays, deterministic network stepping with seeded noise currents via simbiguity-core::Rng, and a two-neuron mutually inhibitory half-centre oscillator."
+demo = "demos/neurons/#panel=network&preset=oscillator"
+model = "g_syn(t) = g_max * (t/tau) * exp(1 - t/tau) integrated exactly via its 2-state linear ODE, driving I_syn = g_syn * (E_syn - V_post)."
+assumptions = [
+    "Deterministic chemical synapses with fixed conductance weight (no short-term facilitation/depression or STDP).",
+    "Instantaneous spike detection on upward threshold crossing with constant axonal delay.",
+    "Independent seeded Gaussian noise currents per neuron when noise is enabled.",
+]
+valid_range = "Non-negative g_max and delay_ms, positive tau_ms, and step sizes within the constituent neurons' stability limits."
+references = [
+    { title = "Dayan & Abbott, Theoretical Neuroscience, ch. 5 (Synaptic Conductances)", url = "https://mitpress.mit.edu/9780262541855/theoretical-neuroscience/" },
+]
+proves = [
+    "synapse::tests::alpha_synapse_peaks_at_delay_plus_tau",
+    "synapse::tests::excitatory_and_inhibitory_signs_at_rest",
+    "network::tests::half_centre_oscillator_alternates",
+    "network::tests::excitatory_synapse_triggers_postsynaptic_spike",
+    "network::tests::same_inputs_same_spikes",
+]

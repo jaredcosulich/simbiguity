@@ -781,6 +781,24 @@
     "testFile": "site/js/moisture-bridge.test.js"
   },
   {
+    "description": "Interactive three-panel Neurons demo covering Hodgkin-Huxley membranes, LIF f-I curves, bare/myelinated axons, Helmholtz 1850 timing, and a half-centre oscillator.",
+    "filePath": "site/demos/neurons/index.html",
+    "name": "NeuronsPage",
+    "scenarios": [
+      "neurons-membrane-action-potential-and-f-i-curve",
+      "neurons-subthreshold-pulse-and-rest",
+      "neurons-refractory-period",
+      "neurons-helmholtz-squid-axon-18-5c",
+      "neurons-cold-axon-6-3c",
+      "neurons-myelinated-saltatory-conduction",
+      "neurons-half-centre-oscillator-network"
+    ],
+    "tags": [
+      "neurons",
+      "demo"
+    ]
+  },
+  {
     "description": "Computes human-readable tick values for axes based on a data range.",
     "filePath": "crates/simbiguity-plot/src/ticks.rs",
     "name": "NiceTicks",
@@ -2124,6 +2142,33 @@
     "testFile": "crates/simbiguity-render/src/brdf.rs"
   },
   {
+    "description": "Hodgkin-Huxley sodium inactivation forward rate alpha_h in ms^-1 at 6.3 C.",
+    "filePath": "crates/simbiguity-neurons/src/kinetics.rs",
+    "name": "alpha_h",
+    "tags": [
+      "neurons"
+    ],
+    "testFile": "crates/simbiguity-neurons/src/kinetics.rs"
+  },
+  {
+    "description": "Hodgkin-Huxley sodium activation forward rate alpha_m in ms^-1 at 6.3 C.",
+    "filePath": "crates/simbiguity-neurons/src/kinetics.rs",
+    "name": "alpha_m",
+    "tags": [
+      "neurons"
+    ],
+    "testFile": "crates/simbiguity-neurons/src/kinetics.rs"
+  },
+  {
+    "description": "Hodgkin-Huxley potassium activation forward rate alpha_n in ms^-1 at 6.3 C.",
+    "filePath": "crates/simbiguity-neurons/src/kinetics.rs",
+    "name": "alpha_n",
+    "tags": [
+      "neurons"
+    ],
+    "testFile": "crates/simbiguity-neurons/src/kinetics.rs"
+  },
+  {
     "description": "Whether two convex shapes already touch (within two TOI tolerances), so the sweep leaves that pair to the contacts.",
     "filePath": "crates/simbiguity-physics/src/ccd.rs",
     "name": "already_touching",
@@ -2305,6 +2350,16 @@
       "sun-and-sky"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/sun_scene.rs"
+  },
+  {
+    "description": "Applies a named membrane, axon, or network preset onto Neurons demo state.",
+    "filePath": "site/demos/neurons/state.js",
+    "name": "applyPreset",
+    "tags": [
+      "neurons",
+      "demo"
+    ],
+    "testFile": "site/demos/neurons/state.test.js"
   },
   {
     "description": "Returns a new Signals demo state patched with the named preset configuration.",
@@ -3150,6 +3205,26 @@
     "testFile": "crates/simbiguity-optics/src/trace.rs"
   },
   {
+    "description": "Computes a Q10-safe integration step dt in ms for a given temperature.",
+    "filePath": "site/demos/neurons/state.js",
+    "name": "axonDtForTemp",
+    "tags": [
+      "neurons",
+      "demo"
+    ],
+    "testFile": "site/demos/neurons/state.test.js"
+  },
+  {
+    "description": "Selects an appropriate axon simulation window duration in ms based on myelination, diameter, and temperature.",
+    "filePath": "site/demos/neurons/state.js",
+    "name": "axonDurationForState",
+    "tags": [
+      "neurons",
+      "demo"
+    ],
+    "testFile": "site/demos/neurons/state.test.js"
+  },
+  {
     "description": "Update solution and residual vectors in one F64x2 pass while tracking the infinity norm of the updated residual",
     "filePath": "crates/simbiguity-fluids/src/poisson/cg.rs",
     "name": "axpy_pair_and_max_abs",
@@ -3568,6 +3643,33 @@
       "simd"
     ],
     "testFile": "xtask/src/bench_fixtures.rs"
+  },
+  {
+    "description": "Hodgkin-Huxley sodium inactivation backward rate beta_h in ms^-1 at 6.3 C.",
+    "filePath": "crates/simbiguity-neurons/src/kinetics.rs",
+    "name": "beta_h",
+    "tags": [
+      "neurons"
+    ],
+    "testFile": "crates/simbiguity-neurons/src/kinetics.rs"
+  },
+  {
+    "description": "Hodgkin-Huxley sodium activation backward rate beta_m in ms^-1 at 6.3 C.",
+    "filePath": "crates/simbiguity-neurons/src/kinetics.rs",
+    "name": "beta_m",
+    "tags": [
+      "neurons"
+    ],
+    "testFile": "crates/simbiguity-neurons/src/kinetics.rs"
+  },
+  {
+    "description": "Hodgkin-Huxley potassium activation backward rate beta_n in ms^-1 at 6.3 C.",
+    "filePath": "crates/simbiguity-neurons/src/kinetics.rs",
+    "name": "beta_n",
+    "tags": [
+      "neurons"
+    ],
+    "testFile": "crates/simbiguity-neurons/src/kinetics.rs"
   },
   {
     "description": "Helper: a bevelled box of `size` centred at `centre`.",
@@ -4962,6 +5064,16 @@
       "demos"
     ],
     "testFile": "xtask/src/realism_tests.rs"
+  },
+  {
+    "description": "Constructs bare squid, bare thin, or myelinated compartmental axons with default electrode indices and stimulus amplitudes for WASM demo exports.",
+    "filePath": "crates/simbiguity-neurons-wasm/src/axon_network.rs",
+    "name": "build_demo_axon",
+    "tags": [
+      "neurons",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-neurons-wasm/src/lib.rs"
   },
   {
     "description": "Builds bevelled left/right door jambs and head transom for a panelled door assembly.",
@@ -6364,6 +6476,15 @@
     "testFile": "crates/simbiguity-circuits/src/mna_tests.rs"
   },
   {
+    "description": "Validates that a named floating-point neuron parameter is finite.",
+    "filePath": "crates/simbiguity-neurons/src/error.rs",
+    "name": "check_finite",
+    "tags": [
+      "neurons"
+    ],
+    "testFile": "crates/simbiguity-neurons/src/lif.rs"
+  },
+  {
     "description": "Verifies measured RealismScores against all parsed demo floors, returning every violation.",
     "filePath": "xtask/src/realism_demos.rs",
     "name": "check_floors",
@@ -6418,6 +6539,15 @@
     "testFile": "crates/simbiguity-hemodynamics/src/tests.rs"
   },
   {
+    "description": "Validates that a named floating-point neuron parameter is finite and non-negative.",
+    "filePath": "crates/simbiguity-neurons/src/error.rs",
+    "name": "check_non_negative",
+    "tags": [
+      "neurons"
+    ],
+    "testFile": "crates/simbiguity-neurons/src/lif.rs"
+  },
+  {
     "description": "Evaluates Hertzian ring tensile stress against a body's Griffith-Irwin Weibull fracture strength for one impact.",
     "filePath": "crates/simbiguity-physics/src/fracture.rs",
     "name": "check_one_body",
@@ -6443,6 +6573,15 @@
       "geometry"
     ],
     "testFile": "crates/simbiguity-geometry/src/room.rs"
+  },
+  {
+    "description": "Validates that a named floating-point neuron parameter is finite and strictly positive.",
+    "filePath": "crates/simbiguity-neurons/src/error.rs",
+    "name": "check_positive",
+    "tags": [
+      "neurons"
+    ],
+    "testFile": "crates/simbiguity-neurons/src/lif.rs"
   },
   {
     "description": "Validates that a dimension is finite and strictly positive.",
@@ -8129,6 +8268,16 @@
     "testFile": "site/demos/hemodynamics/state.test.js"
   },
   {
+    "description": "Clamps a numeric input to [min, max] with fallback on non-finite values.",
+    "filePath": "site/demos/neurons/state.js",
+    "name": "clamp",
+    "tags": [
+      "neurons",
+      "demo"
+    ],
+    "testFile": "site/demos/neurons/state.test.js"
+  },
+  {
     "description": "Clamps a number between a low and a high bound, used to keep the hole and screen inside the sliders' ranges.",
     "filePath": "site/demos/obscura/state.js",
     "name": "clamp",
@@ -9040,6 +9189,16 @@
       "engine-status"
     ],
     "testFile": "site/status/report-view.test.js"
+  },
+  {
+    "description": "Commits a simulation runner output buffer and metrics array to WASM static buffers or records the error message.",
+    "filePath": "crates/simbiguity-neurons-wasm/src/lib.rs",
+    "name": "commit_result",
+    "tags": [
+      "neurons",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-neurons-wasm/src/lib.rs"
   },
   {
     "description": "Advances snowpack density under Anderson (1976) overburden and destructive metamorphism while strictly conserving SWE.",
@@ -10264,6 +10423,16 @@
     "testFile": "site/js/engines/signals.test.js"
   },
   {
+    "description": "Decodes packed axon propagation spacetime buffers and electrode traces from WASM f64 slices.",
+    "filePath": "site/js/engines/neurons-decode.js",
+    "name": "decodeAxonPropagate",
+    "tags": [
+      "neurons",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/neurons-decode.test.js"
+  },
+  {
     "description": "Decodes a draw-command buffer into plain objects, rejecting bad headers, unknown opcodes and wrong lengths.",
     "filePath": "site/js/command-decode.js",
     "name": "decodeCommands",
@@ -10281,6 +10450,16 @@
       "browser-api"
     ],
     "testFile": "site/js/engines/signals.test.js"
+  },
+  {
+    "description": "Decodes interleaved LIF firing-rate vs current triples and summary metrics from WASM f64 slices.",
+    "filePath": "site/js/engines/neurons-decode.js",
+    "name": "decodeFiCurve",
+    "tags": [
+      "neurons",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/neurons-decode.test.js"
   },
   {
     "description": "Unpacks the flat Float64Array output of signals_filter_eval into summary, traces, and Welch PSDs.",
@@ -10311,6 +10490,36 @@
       "browser-api"
     ],
     "testFile": "site/js/engines/bioelectric.test.js"
+  },
+  {
+    "description": "Decodes interleaved Helmholtz near/far recording traces and latency subtraction metrics from WASM f64 slices.",
+    "filePath": "site/js/engines/neurons-decode.js",
+    "name": "decodeHelmholtz",
+    "tags": [
+      "neurons",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/neurons-decode.test.js"
+  },
+  {
+    "description": "Decodes interleaved Hodgkin-Huxley voltage, gating, and current traces plus spike metrics from WASM f64 slices.",
+    "filePath": "site/js/engines/neurons-decode.js",
+    "name": "decodeHh",
+    "tags": [
+      "neurons",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/neurons-decode.test.js"
+  },
+  {
+    "description": "Decodes interleaved half-centre oscillator voltage and conductance traces plus spike metrics from WASM f64 slices.",
+    "filePath": "site/js/engines/neurons-decode.js",
+    "name": "decodeOscillator",
+    "tags": [
+      "neurons",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/neurons-decode.test.js"
   },
   {
     "description": "Decodes flat f64 WASM silent-source output into summary stats, 32 sensors, and 18 dipole triplets.",
@@ -10492,6 +10701,16 @@
       "demo"
     ],
     "testFile": "site/demos/hemodynamics/state.test.js"
+  },
+  {
+    "description": "Returns the default Neurons demo state positioned on the suprathreshold Hodgkin-Huxley preset.",
+    "filePath": "site/demos/neurons/state.js",
+    "name": "defaultState",
+    "tags": [
+      "neurons",
+      "demo"
+    ],
+    "testFile": "site/demos/neurons/state.test.js"
   },
   {
     "description": "The opening three-quarter orbit camera of the 3D circuit.",
@@ -11097,6 +11316,34 @@
     ]
   },
   {
+    "description": "Renders the space-by-time axon membrane voltage heatmap with node-of-Ranvier ticks and electrode lines.",
+    "filePath": "site/demos/neurons/charts.js",
+    "name": "drawAxonSpacetime",
+    "scenarios": [
+      "neurons-helmholtz-squid-axon-18-5c",
+      "neurons-myelinated-saltatory-conduction",
+      "neurons-cold-axon-6-3c"
+    ],
+    "tags": [
+      "neurons",
+      "demo"
+    ]
+  },
+  {
+    "description": "Renders dual electrode or Helmholtz near/far latency subtraction voltage traces with delta-t bracket.",
+    "filePath": "site/demos/neurons/charts.js",
+    "name": "drawAxonTraces",
+    "scenarios": [
+      "neurons-helmholtz-squid-axon-18-5c",
+      "neurons-myelinated-saltatory-conduction",
+      "neurons-cold-axon-6-3c"
+    ],
+    "tags": [
+      "neurons",
+      "demo"
+    ]
+  },
+  {
     "description": "Plots the Balloon-Windkessel normalised flow f(t), venous volume v(t) and deoxyhaemoglobin q(t) curves.",
     "filePath": "site/demos/hemodynamics/charts.js",
     "name": "drawBalloonChart",
@@ -11199,6 +11446,19 @@
     ]
   },
   {
+    "description": "Renders the analytic and simulated LIF firing-rate vs current curve with rheobase and 2 nA callouts.",
+    "filePath": "site/demos/neurons/charts.js",
+    "name": "drawFiCurveChart",
+    "scenarios": [
+      "neurons-membrane-action-potential-and-f-i-curve",
+      "neurons-subthreshold-pulse-and-rest"
+    ],
+    "tags": [
+      "neurons",
+      "demo"
+    ]
+  },
+  {
     "description": "Encodes the world's current frame, uploads each mesh the first time it appears, and replays the draw-command buffer on the WebGL2 executor.",
     "filePath": "site/examples/box-drop/draw-frame.js",
     "name": "drawFrame",
@@ -11217,6 +11477,19 @@
     "testFile": "site/js/gl-bindings.test.js"
   },
   {
+    "description": "Renders the Hodgkin-Huxley m, h, and n channel gating probability trajectories.",
+    "filePath": "site/demos/neurons/charts.js",
+    "name": "drawGatesChart",
+    "scenarios": [
+      "neurons-membrane-action-potential-and-f-i-curve",
+      "neurons-refractory-period"
+    ],
+    "tags": [
+      "neurons",
+      "demo"
+    ]
+  },
+  {
     "description": "Renders a translucent 3D glass globe with 32 voltage-colored scalp electrodes and internal dipole arrows.",
     "filePath": "site/demos/bioelectric/silent-renderer.js",
     "name": "drawGlassGlobe",
@@ -11225,6 +11498,20 @@
     ],
     "tags": [
       "bioelectric",
+      "demo"
+    ]
+  },
+  {
+    "description": "Draws Cartesian grid lines, tick labels, axes, and axis titles onto a 2D canvas for Neurons charts.",
+    "filePath": "site/demos/neurons/chart-primitives.js",
+    "name": "drawGridAndAxes",
+    "scenarios": [
+      "neurons-membrane-action-potential-and-f-i-curve",
+      "neurons-helmholtz-squid-axon-18-5c",
+      "neurons-half-centre-oscillator-network"
+    ],
+    "tags": [
+      "neurons",
       "demo"
     ]
   },
@@ -11259,6 +11546,44 @@
       "outdoor"
     ],
     "testFile": "site/js/gl-ops.test.js"
+  },
+  {
+    "description": "Renders the Hodgkin-Huxley membrane voltage trace with shaded current pulse bands and peak annotation.",
+    "filePath": "site/demos/neurons/charts.js",
+    "name": "drawMembraneChart",
+    "scenarios": [
+      "neurons-membrane-action-potential-and-f-i-curve",
+      "neurons-subthreshold-pulse-and-rest",
+      "neurons-refractory-period"
+    ],
+    "tags": [
+      "neurons",
+      "demo"
+    ]
+  },
+  {
+    "description": "Renders reciprocal alpha-synapse inhibitory conductance traces g_AB and g_BA.",
+    "filePath": "site/demos/neurons/charts.js",
+    "name": "drawNetworkConductances",
+    "scenarios": [
+      "neurons-half-centre-oscillator-network"
+    ],
+    "tags": [
+      "neurons",
+      "demo"
+    ]
+  },
+  {
+    "description": "Renders alternating Neuron A and Neuron B membrane voltage traces for the half-centre oscillator.",
+    "filePath": "site/demos/neurons/charts.js",
+    "name": "drawNetworkVoltages",
+    "scenarios": [
+      "neurons-half-centre-oscillator-network"
+    ],
+    "tags": [
+      "neurons",
+      "demo"
+    ]
   },
   {
     "description": "Replays a frame, or shows the unsupported-HDR overlay with the reason when the browser lacks float targets; returns whether it drew.",
@@ -14856,6 +15181,16 @@
     "testFile": "site/demos/signals/readouts.test.js"
   },
   {
+    "description": "Formats axon velocity, electrode arrival times, optional Helmholtz subtraction, and myelin speedup telemetry.",
+    "filePath": "site/demos/neurons/readouts.js",
+    "name": "formatAxonReadouts",
+    "tags": [
+      "neurons",
+      "demo"
+    ],
+    "testFile": "site/demos/neurons/readouts.test.js"
+  },
+  {
     "description": "Formats normalised flow, volume, deoxy-Hb and Mosso volume/mass readout strings.",
     "filePath": "site/demos/hemodynamics/readouts.js",
     "name": "formatBalloonReadouts",
@@ -14980,6 +15315,16 @@
     "testFile": "site/demos/hemodynamics/state.test.js"
   },
   {
+    "description": "Serializes modified Neurons demo state into a compact URL hash string.",
+    "filePath": "site/demos/neurons/state.js",
+    "name": "formatHash",
+    "tags": [
+      "neurons",
+      "demo"
+    ],
+    "testFile": "site/demos/neurons/state.test.js"
+  },
+  {
     "description": "Formats EEG potential range, MEG radial peak, radial fraction, and dipole radius readouts.",
     "filePath": "site/demos/bioelectric/readouts.js",
     "name": "formatHeadStats",
@@ -15017,6 +15362,16 @@
     "testFile": "site/demos/sea/state.test.js"
   },
   {
+    "description": "Formats Hodgkin-Huxley rest, peak, spike count, Q10 factor, and LIF rheobase/rate readouts.",
+    "filePath": "site/demos/neurons/readouts.js",
+    "name": "formatMembraneReadouts",
+    "tags": [
+      "neurons",
+      "demo"
+    ],
+    "testFile": "site/demos/neurons/readouts.test.js"
+  },
+  {
     "description": "Produces clamped, formatted input values and display labels for the metal substrate picker and thin-film thickness slider.",
     "filePath": "site/demos/materials/metal-controls.js",
     "name": "formatMetalFilmReadouts",
@@ -15026,6 +15381,26 @@
       "thin-film"
     ],
     "testFile": "site/demos/materials/metal-controls.test.js"
+  },
+  {
+    "description": "Formats half-centre oscillator spike counts, alternations, cycle period, and phase pattern label.",
+    "filePath": "site/demos/neurons/readouts.js",
+    "name": "formatNetworkReadouts",
+    "tags": [
+      "neurons",
+      "demo"
+    ],
+    "testFile": "site/demos/neurons/readouts.test.js"
+  },
+  {
+    "description": "Formats a finite number with fixed decimal digits and optional unit, or em-dash when missing.",
+    "filePath": "site/demos/neurons/readouts.js",
+    "name": "formatNumber",
+    "tags": [
+      "neurons",
+      "demo"
+    ],
+    "testFile": "site/demos/neurons/readouts.test.js"
   },
   {
     "description": "Formats the seeded offspring swatch grid (or historical 1866 dataset note). Pure.",
@@ -16751,6 +17126,15 @@
     "testFile": "crates/simbiguity-physics-view/src/hands/readouts.rs"
   },
   {
+    "description": "Runs Helmholtz 1850 near-site and far-site stimulation subtraction on a cable to recover conduction velocity.",
+    "filePath": "crates/simbiguity-neurons/src/axon.rs",
+    "name": "helmholtz_experiment",
+    "tags": [
+      "neurons"
+    ],
+    "testFile": "crates/simbiguity-neurons/src/axon.rs"
+  },
+  {
     "description": "Builds the ergonomic JavaScript API over a verified hemodynamics WASM Bridge instance.",
     "filePath": "site/js/engines/hemodynamics.js",
     "name": "hemodynamicsApi",
@@ -17821,6 +18205,20 @@
       "eeg"
     ],
     "testFile": "crates/simbiguity-bioelectric/src/tests.rs"
+  },
+  {
+    "description": "Initializes the Neurons demo page, wires controls, loads the WASM engine, and triggers the initial render.",
+    "filePath": "site/demos/neurons/demo.js",
+    "name": "init",
+    "scenarios": [
+      "neurons-membrane-action-potential-and-f-i-curve",
+      "neurons-helmholtz-squid-axon-18-5c",
+      "neurons-half-centre-oscillator-network"
+    ],
+    "tags": [
+      "neurons",
+      "demo"
+    ]
   },
   {
     "description": "Chooses initial view mode from URL hash and state (`fly` default for erosion).",
@@ -19156,6 +19554,15 @@
     "testFile": "crates/simbiguity-chemistry/src/catalog.rs"
   },
   {
+    "description": "Computes the passive cable electrotonic length constant lambda = sqrt(d * R_m / (4 * R_i)) in mm.",
+    "filePath": "crates/simbiguity-neurons/src/tridiagonal.rs",
+    "name": "length_constant_mm",
+    "tags": [
+      "neurons"
+    ],
+    "testFile": "crates/simbiguity-neurons/src/cable.rs"
+  },
+  {
     "description": "The lensmaker's equation: focal length from refractive index, both surface radii and centre thickness, 1/f = (n − 1)[1/R₁ − 1/R₂ + (n − 1)d/(nR₁R₂)]; a symmetric crown-glass lens with 10 cm radii has f = 10 cm.",
     "filePath": "crates/simbiguity-optics/src/lens.rs",
     "name": "lensmaker",
@@ -19999,6 +20406,16 @@
       "browser-api"
     ],
     "testFile": "site/js/moisture-bridge.test.js"
+  },
+  {
+    "description": "Fetches, instantiates, ABI-checks, and wraps the simbiguity-neurons-wasm bridge for browsers and Node.",
+    "filePath": "site/js/engines/neurons.js",
+    "name": "loadNeurons",
+    "tags": [
+      "neurons",
+      "browser-api"
+    ],
+    "testFile": "site/integration/neurons-wasm.test.js"
   },
   {
     "description": "Helper for loadPhysics",
@@ -21693,6 +22110,15 @@
     "testFile": "crates/simbiguity-render-wasm/src/aging_scene.rs"
   },
   {
+    "description": "Stimulates one end of a compartmental axon and measures spike arrival times and conduction speed between two electrodes.",
+    "filePath": "crates/simbiguity-neurons/src/axon.rs",
+    "name": "measure_conduction_velocity",
+    "tags": [
+      "neurons"
+    ],
+    "testFile": "crates/simbiguity-neurons/src/axon.rs"
+  },
+  {
     "description": "Measures reverberation time from a response by a T30 fit to its Schroeder decay, as ISO 3382 does.",
     "filePath": "crates/simbiguity-audio/src/impulse.rs",
     "name": "measure_rt60",
@@ -22776,6 +23202,156 @@
     "testFile": "crates/simbiguity-render/src/brdf_layers.rs"
   },
   {
+    "description": "Wraps a validated neurons WASM bridge instance with ergonomic JS simulation methods.",
+    "filePath": "site/js/engines/neurons.js",
+    "name": "neuronsApi",
+    "tags": [
+      "neurons",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/neurons.test.js"
+  },
+  {
+    "description": "Wraps already-instantiated neurons WASM exports after ABI version and export-list verification.",
+    "filePath": "site/js/engines/neurons.js",
+    "name": "neuronsFromExports",
+    "tags": [
+      "neurons",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/neurons.test.js"
+  },
+  {
+    "description": "Returns the neurons WASM browser bridge ABI version number 1.",
+    "filePath": "crates/simbiguity-neurons-wasm/src/lib.rs",
+    "name": "neurons_abi_version",
+    "tags": [
+      "neurons",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-neurons-wasm/src/lib.rs"
+  },
+  {
+    "description": "Allocates a zeroed f64 buffer in WASM linear memory for JS inputs.",
+    "filePath": "crates/simbiguity-neurons-wasm/src/lib.rs",
+    "name": "neurons_alloc_f64",
+    "tags": [
+      "neurons",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-neurons-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM C ABI export executing Helmholtz two-site nerve-speed subtraction.",
+    "filePath": "crates/simbiguity-neurons-wasm/src/lib.rs",
+    "name": "neurons_axon_helmholtz",
+    "tags": [
+      "neurons",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-neurons-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM C ABI export executing bare or myelinated axon propagation.",
+    "filePath": "crates/simbiguity-neurons-wasm/src/lib.rs",
+    "name": "neurons_axon_propagate",
+    "tags": [
+      "neurons",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-neurons-wasm/src/lib.rs"
+  },
+  {
+    "description": "Frees an f64 buffer previously allocated by neurons_alloc_f64.",
+    "filePath": "crates/simbiguity-neurons-wasm/src/lib.rs",
+    "name": "neurons_free_f64",
+    "tags": [
+      "neurons",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-neurons-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM C ABI export simulating a Hodgkin-Huxley membrane patch with up to two pulses.",
+    "filePath": "crates/simbiguity-neurons-wasm/src/lib.rs",
+    "name": "neurons_hh_simulate",
+    "tags": [
+      "neurons",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-neurons-wasm/src/lib.rs"
+  },
+  {
+    "description": "Returns the byte length of the last neurons bridge UTF-8 error string.",
+    "filePath": "crates/simbiguity-neurons-wasm/src/lib.rs",
+    "name": "neurons_last_error_len",
+    "tags": [
+      "neurons",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-neurons-wasm/src/lib.rs"
+  },
+  {
+    "description": "Returns a pointer to the last neurons bridge UTF-8 error string.",
+    "filePath": "crates/simbiguity-neurons-wasm/src/lib.rs",
+    "name": "neurons_last_error_ptr",
+    "tags": [
+      "neurons",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-neurons-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM C ABI export computing the simulated and analytic LIF firing-rate vs current curve.",
+    "filePath": "crates/simbiguity-neurons-wasm/src/lib.rs",
+    "name": "neurons_lif_fi_curve",
+    "tags": [
+      "neurons",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-neurons-wasm/src/lib.rs"
+  },
+  {
+    "description": "Returns a pointer to the 8-element f64 summary metrics array.",
+    "filePath": "crates/simbiguity-neurons-wasm/src/lib.rs",
+    "name": "neurons_metrics_ptr",
+    "tags": [
+      "neurons",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-neurons-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM C ABI export simulating the two-neuron reciprocal-inhibition half-centre oscillator.",
+    "filePath": "crates/simbiguity-neurons-wasm/src/lib.rs",
+    "name": "neurons_network_oscillator",
+    "tags": [
+      "neurons",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-neurons-wasm/src/lib.rs"
+  },
+  {
+    "description": "Returns the number of f64 values stored in the neurons WASM output buffer.",
+    "filePath": "crates/simbiguity-neurons-wasm/src/lib.rs",
+    "name": "neurons_out_len",
+    "tags": [
+      "neurons",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-neurons-wasm/src/lib.rs"
+  },
+  {
+    "description": "Returns a pointer to the neurons WASM f64 output buffer.",
+    "filePath": "crates/simbiguity-neurons-wasm/src/lib.rs",
+    "name": "neurons_out_ptr",
+    "tags": [
+      "neurons",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-neurons-wasm/src/lib.rs"
+  },
+  {
     "description": "Turns a contact manifold into a solver constraint: the normal, two friction directions, the pair friction and restitution, and empty impulses.",
     "filePath": "crates/simbiguity-physics/src/impulse.rs",
     "name": "new_constraint",
@@ -23704,6 +24280,16 @@
       "demo"
     ],
     "testFile": "site/demos/hemodynamics/state.test.js"
+  },
+  {
+    "description": "Parses URL hash parameters and presets into a validated Neurons demo state object.",
+    "filePath": "site/demos/neurons/state.js",
+    "name": "parseHash",
+    "tags": [
+      "neurons",
+      "demo"
+    ],
+    "testFile": "site/demos/neurons/state.test.js"
   },
   {
     "description": "Parses and validates URL hash state for all four views of the Signals demo.",
@@ -28939,6 +29525,20 @@
     ]
   },
   {
+    "description": "Synchronizes controls and URL hash from state and renders the active Neurons demo panel.",
+    "filePath": "site/demos/neurons/demo.js",
+    "name": "renderAll",
+    "scenarios": [
+      "neurons-membrane-action-potential-and-f-i-curve",
+      "neurons-helmholtz-squid-axon-18-5c",
+      "neurons-half-centre-oscillator-network"
+    ],
+    "tags": [
+      "neurons",
+      "demo"
+    ]
+  },
+  {
     "description": "Builds the render module's public object from checked Bridge helpers: the bridge itself plus the render view classes.",
     "filePath": "site/js/engines/render.js",
     "name": "renderApi",
@@ -28957,6 +29557,20 @@
     "tags": [
       "engine-status",
       "model-cards"
+    ]
+  },
+  {
+    "description": "Runs axon propagation, optional Helmholtz subtraction and bare reference comparison, and draws Panel 2.",
+    "filePath": "site/demos/neurons/demo.js",
+    "name": "renderAxon",
+    "scenarios": [
+      "neurons-helmholtz-squid-axon-18-5c",
+      "neurons-myelinated-saltatory-conduction",
+      "neurons-cold-axon-6-3c"
+    ],
+    "tags": [
+      "neurons",
+      "demo"
     ]
   },
   {
@@ -29244,6 +29858,20 @@
     "testFile": "site/demos/imported-model/log-list.test.js"
   },
   {
+    "description": "Runs Hodgkin-Huxley pulse simulation and LIF f-I curve and draws Panel 1 charts and readouts.",
+    "filePath": "site/demos/neurons/demo.js",
+    "name": "renderMembrane",
+    "scenarios": [
+      "neurons-membrane-action-potential-and-f-i-curve",
+      "neurons-subthreshold-pulse-and-rest",
+      "neurons-refractory-period"
+    ],
+    "tags": [
+      "neurons",
+      "demo"
+    ]
+  },
+  {
     "description": "A capability's model card: the one-line model, then a disclosure summarising and listing its assumptions, valid range and references. Nothing without a model.",
     "filePath": "site/status/model-card.js",
     "name": "renderModelCard",
@@ -29269,6 +29897,18 @@
     "tags": [
       "engine-status",
       "model-cards"
+    ]
+  },
+  {
+    "description": "Runs the two-neuron half-centre oscillator and draws Panel 3 voltage, conductance, and readout views.",
+    "filePath": "site/demos/neurons/demo.js",
+    "name": "renderNetwork",
+    "scenarios": [
+      "neurons-half-centre-oscillator-network"
+    ],
+    "tags": [
+      "neurons",
+      "demo"
     ]
   },
   {
@@ -32705,6 +33345,26 @@
     "testFile": "xtask/src/release_tests.rs"
   },
   {
+    "description": "Runs Helmholtz two-site near and far stimulation latency subtraction on an axon and packs traces plus metrics.",
+    "filePath": "crates/simbiguity-neurons-wasm/src/axon_network.rs",
+    "name": "run_axon_helmholtz",
+    "tags": [
+      "neurons",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-neurons-wasm/src/lib.rs"
+  },
+  {
+    "description": "Simulates action potential propagation along a bare or myelinated axon and packs spacetime voltages, electrode traces, and velocity metrics.",
+    "filePath": "crates/simbiguity-neurons-wasm/src/axon_network.rs",
+    "name": "run_axon_propagate",
+    "tags": [
+      "neurons",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-neurons-wasm/src/lib.rs"
+  },
+  {
     "description": "CLI handler for xtask realism that scores all canonical demos and prints a summary table.",
     "filePath": "xtask/src/realism_demos.rs",
     "name": "run_cmd",
@@ -32713,6 +33373,36 @@
       "cli"
     ],
     "testFile": "xtask/src/realism_tests.rs"
+  },
+  {
+    "description": "Simulates a Hodgkin-Huxley membrane patch with optional paired pulses and packs voltage, gating, and spike metrics.",
+    "filePath": "crates/simbiguity-neurons-wasm/src/membrane.rs",
+    "name": "run_hh_simulate",
+    "tags": [
+      "neurons",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-neurons-wasm/src/lib.rs"
+  },
+  {
+    "description": "Evaluates simulated and analytic LIF firing rates across a current sweep and packs curve data plus rheobase metrics.",
+    "filePath": "crates/simbiguity-neurons-wasm/src/membrane.rs",
+    "name": "run_lif_fi_curve",
+    "tags": [
+      "neurons",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-neurons-wasm/src/lib.rs"
+  },
+  {
+    "description": "Simulates a two-neuron reciprocal-inhibition half-centre oscillator with 4 ms symmetry break and packs voltages, conductances, and alternation metrics.",
+    "filePath": "crates/simbiguity-neurons-wasm/src/axon_network.rs",
+    "name": "run_network_oscillator",
+    "tags": [
+      "neurons",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-neurons-wasm/src/lib.rs"
   },
   {
     "description": "Executes Barnes-Lehman-Mulla Improved Priority-Flood over reusable scratch queues to fill depressions and record flat lake depths.",
@@ -32753,6 +33443,15 @@
       "engine-status"
     ],
     "testFile": "xtask/src/libtest_output_tests.rs"
+  },
+  {
+    "description": "Advances one Hodgkin-Huxley gating variable using Rush-Larsen exponential Euler.",
+    "filePath": "crates/simbiguity-neurons/src/kinetics.rs",
+    "name": "rush_larsen",
+    "tags": [
+      "neurons"
+    ],
+    "testFile": "crates/simbiguity-neurons/src/kinetics.rs"
   },
   {
     "description": "A `size × size` tile of flaking iron rust covering 30 cm: layered ferric-oxide blisters standing proud beside pitted dark iron crevices.",
@@ -33024,6 +33723,16 @@
       "textures"
     ],
     "testFile": "crates/simbiguity-texture/src/lib.rs"
+  },
+  {
+    "description": "Linearly maps a data coordinate into a pixel coordinate range with degenerate-range guard.",
+    "filePath": "site/demos/neurons/chart-primitives.js",
+    "name": "scaleLinear",
+    "tags": [
+      "neurons",
+      "demo"
+    ],
+    "testFile": "site/demos/neurons/chart-primitives.test.js"
   },
   {
     "description": "Multiplies by 2 to the k, splitting large shifts so the power-of-two factor never overflows.",
@@ -33516,6 +34225,18 @@
     ]
   },
   {
+    "description": "Displays or hides the Neurons demo status or error banner.",
+    "filePath": "site/demos/neurons/demo.js",
+    "name": "setStatus",
+    "scenarios": [
+      "neurons-membrane-action-potential-and-f-i-curve"
+    ],
+    "tags": [
+      "neurons",
+      "demo"
+    ]
+  },
+  {
     "description": "Sets the constant UV and tangent a mesh without surface data reads.",
     "filePath": "site/js/gl-ops.js",
     "name": "setSurfaceDefaults",
@@ -33543,6 +34264,16 @@
       "browser-api"
     ],
     "testFile": "site/js/engines/hemodynamics.test.js"
+  },
+  {
+    "description": "Stores a NeuronError string in LAST_ERROR and returns -1 for the C ABI.",
+    "filePath": "crates/simbiguity-neurons-wasm/src/lib.rs",
+    "name": "set_error",
+    "tags": [
+      "neurons",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-neurons-wasm/src/lib.rs"
   },
   {
     "description": "Stores a UTF-8 error message for retrieval across the snow WASM C-ABI.",
@@ -33608,6 +34339,20 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-anim/src/spring.rs"
+  },
+  {
+    "description": "Sizes a 2D canvas backing store for device pixel ratio and clears it before rendering.",
+    "filePath": "site/demos/neurons/chart-primitives.js",
+    "name": "setupCanvas",
+    "scenarios": [
+      "neurons-membrane-action-potential-and-f-i-curve",
+      "neurons-helmholtz-squid-axon-18-5c",
+      "neurons-half-centre-oscillator-network"
+    ],
+    "tags": [
+      "neurons",
+      "demo"
+    ]
   },
   {
     "description": "Central state syncing between UI components, hash state, and physics loop",
@@ -35228,6 +35973,24 @@
     "testFile": "crates/simbiguity-moisture/src/lib.rs"
   },
   {
+    "description": "Solves a tridiagonal linear system in O(N) time via the Thomas algorithm.",
+    "filePath": "crates/simbiguity-neurons/src/tridiagonal.rs",
+    "name": "solve_tridiagonal",
+    "tags": [
+      "neurons"
+    ],
+    "testFile": "crates/simbiguity-neurons/src/tridiagonal.rs"
+  },
+  {
+    "description": "Allocation-free Thomas tridiagonal solver using caller-owned scratch buffers.",
+    "filePath": "crates/simbiguity-neurons/src/tridiagonal.rs",
+    "name": "solve_tridiagonal_with_scratch",
+    "tags": [
+      "neurons"
+    ],
+    "testFile": "crates/simbiguity-neurons/src/tridiagonal.rs"
+  },
+  {
     "description": "Reads optional solver/resolution overrides (`res`, `solver`, `debug`) from the URL hash without altering the core `stateFromHash` shape. @param {string} hash @returns {{ resolution: string, solver: string, debugBand: boolean }}",
     "filePath": "site/demos/fluids/state.js",
     "name": "solverOptionsFromHash",
@@ -36136,6 +36899,15 @@
     "testFile": "crates/simbiguity-circuits/src/filament.rs"
   },
   {
+    "description": "Computes equilibrium gating variables m_inf, h_inf, and n_inf at a given membrane voltage.",
+    "filePath": "crates/simbiguity-neurons/src/kinetics.rs",
+    "name": "steady_state_gates",
+    "tags": [
+      "neurons"
+    ],
+    "testFile": "crates/simbiguity-neurons/src/kinetics.rs"
+  },
+  {
     "description": "Computes closed-form bare lake-ice thickness in metres via Stefan's square-root conduction law.",
     "filePath": "crates/simbiguity-snow/src/ice.rs",
     "name": "stefan_thickness",
@@ -36442,6 +37214,20 @@
       "engine-status"
     ],
     "testFile": "xtask/src/test_descriptions_tests.rs"
+  },
+  {
+    "description": "Strokes an (xs, ys) data series polyline onto a Neurons 2D plot box.",
+    "filePath": "site/demos/neurons/chart-primitives.js",
+    "name": "strokeSeries",
+    "scenarios": [
+      "neurons-membrane-action-potential-and-f-i-curve",
+      "neurons-helmholtz-squid-axon-18-5c",
+      "neurons-half-centre-oscillator-network"
+    ],
+    "tags": [
+      "neurons",
+      "demo"
+    ]
   },
   {
     "description": "Builds the shared plaster floor and back-wall studio room used by layered-surface preset scenes.",
@@ -37166,6 +37952,20 @@
     ]
   },
   {
+    "description": "Synchronizes panel tabs, preset pills, sliders, checkboxes, and readout labels from demo state.",
+    "filePath": "site/demos/neurons/demo.js",
+    "name": "syncControlsFromState",
+    "scenarios": [
+      "neurons-membrane-action-potential-and-f-i-curve",
+      "neurons-helmholtz-squid-axon-18-5c",
+      "neurons-half-centre-oscillator-network"
+    ],
+    "tags": [
+      "neurons",
+      "demo"
+    ]
+  },
+  {
     "description": "Synchronizes all slider values, value readouts, checkboxes, and active view tab with current Signals demo state.",
     "filePath": "site/demos/signals/controls.js",
     "name": "syncControlsFromState",
@@ -37350,6 +38150,15 @@
       "thin-film"
     ],
     "testFile": "site/demos/materials/metal-controls.test.js"
+  },
+  {
+    "description": "Computes Q10 = 3 temperature gating scale factor phi = 3^((T - 6.3)/10).",
+    "filePath": "crates/simbiguity-neurons/src/kinetics.rs",
+    "name": "temperature_factor",
+    "tags": [
+      "neurons"
+    ],
+    "testFile": "crates/simbiguity-neurons/src/hh.rs"
   },
   {
     "description": "Samples an image with a 3x3 tent filter, the blur used when the bloom chain upsamples.",
@@ -39380,6 +40189,16 @@
     "testFile": "site/demos/obscura/readouts.test.js"
   },
   {
+    "description": "Maps membrane voltage in mV to a clamped high-contrast RGB triple for spacetime heatmaps.",
+    "filePath": "site/demos/neurons/chart-primitives.js",
+    "name": "voltageToRgb",
+    "tags": [
+      "neurons",
+      "demo"
+    ],
+    "testFile": "site/demos/neurons/chart-primitives.test.js"
+  },
+  {
     "description": "Clips a ConvexPolyhedron into exact half-space Voronoi cells and prunes slivers below min_volume_fraction.",
     "filePath": "crates/simbiguity-physics/src/fracture/voronoi.rs",
     "name": "voronoi_cells",
@@ -39396,6 +40215,15 @@
       "brittle-fracture"
     ],
     "testFile": "crates/simbiguity-physics/src/fracture_tests.rs"
+  },
+  {
+    "description": "Evaluates x / (exp(x / y) - 1) smoothly via Taylor expansion near the removable singularity at x = 0.",
+    "filePath": "crates/simbiguity-neurons/src/kinetics.rs",
+    "name": "vtrap",
+    "tags": [
+      "neurons"
+    ],
+    "testFile": "crates/simbiguity-neurons/src/kinetics.rs"
   },
   {
     "description": "Wakes every sleeping body joined through any chain of joints to an awake one.",
@@ -40612,6 +41440,20 @@
     ]
   },
   {
+    "description": "Attaches click, input, checkbox, hashchange, and resize event listeners for the Neurons demo.",
+    "filePath": "site/demos/neurons/demo.js",
+    "name": "wireEvents",
+    "scenarios": [
+      "neurons-membrane-action-potential-and-f-i-curve",
+      "neurons-helmholtz-squid-axon-18-5c",
+      "neurons-half-centre-oscillator-network"
+    ],
+    "tags": [
+      "neurons",
+      "demo"
+    ]
+  },
+  {
     "description": "Attaches slider, preset, and interactive scalp-map pointer-drag listeners for the Head view.",
     "filePath": "site/demos/bioelectric/controls.js",
     "name": "wireHeadControls",
@@ -41612,6 +42454,20 @@
       "moisture"
     ],
     "testFile": "site/demos/moisture/readouts.test.js"
+  },
+  {
+    "description": "Renders labeled telemetry items into a Neurons demo readout strip container.",
+    "filePath": "site/demos/neurons/readouts.js",
+    "name": "writeReadouts",
+    "scenarios": [
+      "neurons-membrane-action-potential-and-f-i-curve",
+      "neurons-helmholtz-squid-axon-18-5c",
+      "neurons-half-centre-oscillator-network"
+    ],
+    "tags": [
+      "neurons",
+      "demo"
+    ]
   },
   {
     "description": "Writes each night readout line into its r-<key> element.",

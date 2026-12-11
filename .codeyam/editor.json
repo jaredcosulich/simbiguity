@@ -545,6 +545,8 @@
         "simbiguity-geometry",
         "simbiguity-materials",
         "simbiguity-math",
+        "simbiguity-neurons",
+        "simbiguity-neurons-wasm",
         "simbiguity-optics",
         "simbiguity-physics",
         "simbiguity-props",
@@ -1564,6 +1566,8 @@
         "simbiguity-life-wasm",
         "simbiguity-materials",
         "simbiguity-math",
+        "simbiguity-neurons",
+        "simbiguity-neurons-wasm",
         "simbiguity-optics",
         "simbiguity-physics",
         "simbiguity-physics-view",
@@ -1594,6 +1598,7 @@
         "crates/simbiguity-circuits-wasm/**/*",
         "crates/simbiguity-circuits-view-wasm/**/*",
         "crates/simbiguity-hemodynamics-wasm/**/*",
+        "crates/simbiguity-neurons-wasm/**/*",
         "crates/simbiguity-physics-wasm/**/*",
         "crates/simbiguity-waves-wasm/**/*",
         "crates/simbiguity-snow-wasm/**/*",
@@ -1643,6 +1648,47 @@
       ],
       "sourceFilePatterns": [
         "crates/simbiguity-signals-wasm/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-core",
+        "simbiguity-math"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-neurons",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-neurons"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-neurons/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-core",
+        "simbiguity-neurons",
+        "simbiguity-math"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-neurons-wasm",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-neurons-wasm"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-neurons-wasm/**/*",
         "Cargo.toml",
         "Cargo.lock",
         "rust-toolchain.toml"

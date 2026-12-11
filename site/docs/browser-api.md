@@ -434,3 +434,10 @@ kelvin, or `0` for CIE daylight (D65).
 |---|---|
 | status | `perception_abi_version`, `perception_alloc_f64`, `perception_free_f64`, `perception_last_error_len`, `perception_last_error_ptr`, `perception_out_len`, `perception_out_ptr` |
 | simulation | `perception_donders_from_samples`, `perception_reaction_eval`, `perception_retinotopy_compare`, `perception_retinotopy_forward`, `perception_retinotopy_inverse`, `perception_retinotopy_point`, `perception_sdt_eval`, `perception_sdt_from_rates`, `perception_staircase_replay`, `perception_staircase_run`, `perception_weber_eval` |
+
+### rhythms: `simbiguity_rhythms_wasm.wasm`, `engines/rhythms.js`
+
+| Group | Exports |
+|---|---|
+| status | `rhythms_abi_version`, `rhythms_last_error_len`, `rhythms_last_error_ptr`, `rhythms_out_len`, `rhythms_out_ptr` |
+| simulation | `rhythms_cortex_eval`, `rhythms_kuramoto_eval`, `rhythms_kuramoto_live_init`, `rhythms_kuramoto_live_step`, `rhythms_pair_eval`, `rhythms_pair_live_init`, `rhythms_pair_live_step`, `rhythms_wilson_cowan_eval` |

@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rhythms: Coupled Oscillators, Synchrony &amp; the Alpha Rhythm · simbiguity</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6f5f2;
+      --card: #ffffff;
+      --ink: #1b1f27;
+      --muted: #5b6170;
+      --border: #dfddd6;
+      --accent: #1d4ed8;
+      --teal: #0f766e;
+      --amber: #b45309;
+    }
+    html { background: var(--bg); }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 1200px;
+      margin: 0.7rem auto 1.25rem;
+      padding: 0 1.25rem;
+      line-height: 1.42;
+      color: var(--ink);
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 1rem;
+      margin-bottom: 0.2rem;
+    }
+    h1 { margin: 0; font-size: 1.42rem; letter-spacing: -0.02em; }
+    .back-link { color: var(--muted); text-decoration: none; font-size: 0.88rem; }
+    .back-link:hover { color: var(--ink); text-decoration: underline; }
+    .lede { color: var(--muted); margin: 0.1rem 0 0.55rem; max-width: 98ch; font-size: 0.89rem; }
+
+    .tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.45rem 0 0.65rem; }
+    button {
+      font: inherit;
+      font-size: 0.85rem;
+      padding: 0.36rem 0.88rem;
+      border-radius: 999px;
+      border: 1px solid #c9c6bd;
+      background: var(--card);
+      color: var(--ink);
+      cursor: pointer;
+    }
+    button:hover { border-color: var(--ink); }
+    .tabs button[aria-selected="true"] {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+      font-weight: 600;
+    }
+    .btn-subtle { border-radius: 6px; padding: 0.3rem 0.72rem; font-size: 0.82rem; }
+    .btn-primary {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+      border-radius: 6px;
+      padding: 0.32rem 0.82rem;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.78rem 1rem;
+      margin-bottom: 0.72rem;
+    }
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 0.35rem;
+    }
+    .panel h2 { margin: 0; font-size: 1rem; }
+    .preset-row { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+    .panel-note { color: var(--muted); font-size: 0.84rem; margin: 0 0 0.55rem; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.78rem; }
+    @media (max-width: 860px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    canvas { width: 100%; height: 290px; display: block; border-radius: 8px; border: 1px solid var(--border); }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.65rem 1.2rem;
+      margin-top: 0.65rem;
+      font-size: 0.84rem;
+    }
+    .slider-label {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      flex: 1 1 210px;
+    }
+    .slider-label input[type="range"] { flex: 1; accent-color: var(--accent); }
+    .mono { font-family: ui-monospace, SFMono-Regular, monospace; font-size: 0.82rem; }
+    .check-label { display: inline-flex; align-items: center; gap: 0.35rem; cursor: pointer; }
+
+    .readout-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem 1.4rem;
+      margin-top: 0.6rem;
+      padding-top: 0.55rem;
+      border-top: 1px solid #efede7;
+      font-size: 0.85rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .readout-strip span { color: var(--muted); }
+    .readout-strip strong { color: var(--ink); margin-left: 0.25rem; }
+
+    #status-msg {
+      padding: 0.5rem 0.75rem;
+      border-radius: 6px;
+      margin-bottom: 0.6rem;
+      font-size: 0.85rem;
+      background: #eef2ff;
+      color: #1e3a8a;
+    }
+    #status-msg.error { background: #fef2f2; color: #991b1b; }
+    .panel-section[hidden] { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Rhythms: Coupled Oscillators, Synchrony &amp; the Alpha Rhythm</h1>
+    <a class="back-link" href="../../">← All simbiguity demos</a>
+  </header>
+  <p class="lede">
+    Synchrony turns individual oscillators into a collective signal — from fireflies blinking in step and Huygens's two clocks on one beam to the 10 Hz alpha wave in Hans Berger's EEG.
+  </p>
+
+  <div id="status-msg">Loading rhythms WebAssembly engine…</div>
+
+  <div class="tabs" role="tablist" aria-label="Rhythms views">
+    <button type="button" role="tab" data-panel="fireflies" aria-selected="true">Fireflies (Kuramoto)</button>
+    <button type="button" role="tab" data-panel="pair" aria-selected="false">Two Metronomes (Adler)</button>
+    <button type="button" role="tab" data-panel="cortex" aria-selected="false">Cortex &amp; Alpha Rhythm (Jansen–Rit)</button>
+  </div>
+
+  <p id="preset-summary" class="panel-note"></p>
+
+  <section class="panel panel-section" data-panel="fireflies">
+    <div class="panel-head">
+      <h2>Ring of Coupled Fireflies &amp; Order Parameter</h2>
+      <div class="preset-row">
+        <button type="button" class="btn-subtle" data-preset="incoherent">Below critical (K = 0.4)</button>
+        <button type="button" class="btn-subtle" data-preset="synchronised">Above critical (K = 2.4)</button>
+        <button type="button" class="btn-primary play-toggle">Play live</button>
+      </div>
+    </div>
+    <div class="grid-2">
+      <canvas id="firefly-canvas" aria-label="Coupled firefly phase ring and order parameter arrow"></canvas>
+      <canvas id="order-canvas" aria-label="Order parameter r over time"></canvas>
+    </div>
+    <div class="controls-row">
+      <label class="slider-label">
+        Coupling K
+        <input id="k-slider" type="range" min="0" max="4" step="0.05" value="2.4">
+        <span id="k-val" class="mono">2.40</span>
+      </label>
+      <label class="slider-label">
+        Frequency spread γ
+        <input id="gamma-slider" type="range" min="0.1" max="1.2" step="0.05" value="0.5">
+        <span id="gamma-val" class="mono">0.50</span>
+      </label>
+    </div>
+    <div class="readout-strip">
+      <div><span>Order parameter r:</span><strong id="ro-r">—</strong></div>
+      <div><span>Theory r∞:</span><strong id="ro-r-theory">—</strong></div>
+      <div><span>Critical coupling K_c:</span><strong id="ro-kc">—</strong></div>
+      <div><span>Mean phase ψ:</span><strong id="ro-psi">—</strong></div>
+      <div><span>Regime:</span><strong id="ro-ff-state">—</strong></div>
+    </div>
+  </section>
+
+  <section class="panel panel-section" data-panel="pair" hidden>
+    <div class="panel-head">
+      <h2>Two Metronomes on One Beam (Locking vs Beating)</h2>
+      <div class="preset-row">
+        <button type="button" class="btn-subtle" data-preset="locked-in-phase">Locked in phase (30°)</button>
+        <button type="button" class="btn-subtle" data-preset="locked-anti-phase">Locked in opposition</button>
+        <button type="button" class="btn-subtle" data-preset="beating">Beating (K &lt; |Δω|)</button>
+        <button type="button" class="btn-primary play-toggle">Play live</button>
+      </div>
+    </div>
+    <div class="grid-2">
+      <canvas id="metronome-canvas" aria-label="Two swinging metronomes and phase difference dial"></canvas>
+      <canvas id="pair-canvas" aria-label="Phase difference over time"></canvas>
+    </div>
+    <div class="controls-row">
+      <label class="slider-label">
+        Coupling K
+        <input id="pair-k-slider" type="range" min="0" max="2.5" step="0.05" value="1.0">
+        <span id="pair-k-val" class="mono">1.00</span>
+      </label>
+      <label class="slider-label">
+        Detuning Δω (rad/s)
+        <input id="pair-dw-slider" type="range" min="-1.2" max="1.2" step="0.05" value="0.5">
+        <span id="pair-dw-val" class="mono">0.50</span>
+      </label>
+      <label class="check-label">
+        <input id="pair-anti" type="checkbox">
+        Anti-phase coupling (−K)
+      </label>
+    </div>
+    <div class="readout-strip">
+      <div><span>Regime:</span><strong id="ro-pair-regime">—</strong></div>
+      <div><span>Phase difference φ:</span><strong id="ro-pair-phi">—</strong></div>
+      <div><span>Analytical lock / beat:</span><strong id="ro-pair-target">—</strong></div>
+      <div><span>Lock margin K / |Δω|:</span><strong id="ro-pair-ratio">—</strong></div>
+    </div>
+  </section>
+
+  <section class="panel panel-section" data-panel="cortex" hidden>
+    <div class="panel-head">
+      <h2>Cortical Column EEG &amp; Berger's Alpha Rhythm</h2>
+      <div class="preset-row">
+        <button type="button" class="btn-subtle" data-preset="alpha">Eyes closed — Alpha (~10 Hz)</button>
+        <button type="button" class="btn-subtle" data-preset="eyes-open">Eyes open — Alpha blocked</button>
+      </div>
+    </div>
+    <div class="grid-2">
+      <canvas id="eeg-canvas" aria-label="Simulated cortical column EEG voltage in millivolts"></canvas>
+      <canvas id="spectrum-canvas" aria-label="EEG power spectrum showing 8 to 12 Hz alpha band"></canvas>
+    </div>
+    <div class="controls-row">
+      <label class="slider-label">
+        Exogenous input p
+        <input id="cortex-input-slider" type="range" min="60" max="700" step="5" value="220">
+        <span id="cortex-input-val" class="mono">220 s⁻¹</span>
+      </label>
+      <label class="slider-label">
+        Input noise σ_p
+        <input id="cortex-noise-slider" type="range" min="0" max="6" step="0.1" value="1.5">
+        <span id="cortex-noise-val" class="mono">1.5</span>
+      </label>
+    </div>
+    <div class="readout-strip">
+      <div><span>Peak frequency:</span><strong id="ro-peak-hz">—</strong></div>
+      <div><span>Alpha band share (8–12 Hz):</span><strong id="ro-alpha-share">—</strong></div>
+      <div><span>Peak-to-peak amplitude:</span><strong id="ro-eeg-amp">—</strong></div>
+      <div><span>Regime:</span><strong id="ro-cortex-regime">—</strong></div>
+    </div>
+  </section>
+
+  <script type="module" src="./demo.js"></script>
+</body>
+</html>

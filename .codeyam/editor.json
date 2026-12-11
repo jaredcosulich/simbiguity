@@ -1612,7 +1612,8 @@
         "Cargo.toml",
         "Cargo.lock",
         "rust-toolchain.toml",
-        "crates/simbiguity-perception-wasm/**/*"
+        "crates/simbiguity-perception-wasm/**/*",
+        "crates/simbiguity-rhythms-wasm/**/*"
       ],
       "testFilePatterns": [
         "site/integration/**/*.test.js"
@@ -1734,6 +1735,47 @@
       ],
       "sourceFilePatterns": [
         "crates/simbiguity-perception-wasm/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-core",
+        "simbiguity-math"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-rhythms",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-rhythms"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-rhythms/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-core",
+        "simbiguity-math",
+        "simbiguity-rhythms"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-rhythms-wasm",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-rhythms-wasm"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-rhythms-wasm/**/*",
         "Cargo.toml",
         "Cargo.lock",
         "rust-toolchain.toml"

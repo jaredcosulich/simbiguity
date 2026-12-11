@@ -1,0 +1,306 @@
+{
+  "timestamp": "2026-12-11T01:23:30Z",
+  "title": "Rhythms engine: coupled oscillators, synchrony and the alpha rhythm",
+  "feature": "Rhythms engine: coupled oscillators, synchrony and the alpha rhythm",
+  "type": "feature",
+  "userRequest": "## Summary\n\nA new engine, `simbiguity-rhythms`, simulates things that oscillate together: coupled phase oscillators (Kuramoto), two oscillators locking or beating (Adler), and neural populations whose excitation and inhibition produce brain rhythms (Wilson–Cowan, and the Jansen–Rit model of the alpha rhythm near 10 Hz). Synchrony is how EEG becomes visible at all: millions of neurons in step make a voltage on the scalp. It is also behind fireflies flashing together, applause falling into rhythm, and Huygens's two pendulum clocks that fell into step on one beam in 1665. In the House of Ambiguity it drives \"Two clocks on one wall\" (Thomas Hartley's clocks) and the rhythm in \"A letter from Jena\" (Berger's alpha waves), from \"The brain and the heart\" in `ambiguity-house/docs/puzzle-brainstorm.md`. One of the Universal Brain Model's tutorial datasets records two people's brains at once (InterGenSynchrony), and the engine lets a learner see what \"two brains in sync\" could and could not mean.\n\n## Key Decisions\n\n- **Abstract oscillators, not mechanics.** Physical pendulums stay in `simbiguity-physics`. This engine models phase and population dynamics, the level at which synchrony is a law. A game can drive the house's clock puzzle with either and compare them.\n- **Models:**\n  - `PhaseNetwork`: N phase oscillators with natural frequencies, an all-to-all or matrix coupling, noise from a seeded `Rng`, and the order parameter r·e^{iψ}.\n  - `Pair`: the two-oscillator case with its locking condition K ≥ |Δω| and locked phase φ* = asin(Δω/K); in-phase and anti-phase coupling.\n  - `WilsonCowan`: excitatory–inhibitory populations with sigmoid gains.\n  - `JansenRit`: the six-variable cortical column model with its 1995 parameters, giving an EEG-like output in millivolts.\n- **Implements `Simulation`** with RK4 at a fixed step; stochastic terms by Euler–Maruyama with the seeded RNG.\n- **Natural frequencies drawn from cited distributions** (Lorentzian or Gaussian) so the critical coupling has a closed form to test against.\n- **Errors:** `RhythmsError` for empty networks, mismatched matrices or non-positive steps.\n\n## Implementation\n\n### 1. The engine\n\n**New file**: `crates/simbiguity-rhythms/src/lib.rs`\n**New file**: `crates/simbiguity-rhythms/src/kuramoto.rs`\n**New file**: `crates/simbiguity-rhythms/src/pair.rs`\n**New file**: `crates/simbiguity-rhythms/src/wilson_cowan.rs`\n**New file**: `crates/simbiguity-rhythms/src/jansen_rit.rs`\n**New file**: `crates/simbiguity-rhythms/src/error.rs`\n**New file**: `crates/simbiguity-rhythms/capabilities.toml`\n\n### 2. Wiring\n\n**File**: `Cargo.toml`\n**File**: `crates/simbiguity/Cargo.toml`\n**File**: `xtask/src/architecture_tests.rs`\n**File**: `ARCHITECTURE.md`\n**File**: `.codeyam/editor.json`\n\nWorkspace member, `rhythms` umbrella feature, `Layer::Engine`, layer-table row, `testPartitions` entry.\n\n### 3. Bridge and demo\n\n**New file**: `crates/simbiguity-rhythms-wasm/src/lib.rs`\n**New file**: `site/demos/rhythms/index.html` (with `demo.js`, `state.js` and tests)\n\nA ring of fireflies blinking at their own rates, with a coupling slider: below the critical value they flicker apart, above it they pulse together, and the order parameter is drawn as an arrow. A pair panel: two metronomes that lock or beat. A cortex panel: the Jansen–Rit output, with its 10 Hz rhythm and a slider for input that pushes it out of alpha.\n\n### 4. Records\n\n**File**: `CHANGELOG.md`\n**File**: `xtask/src/capabilities.rs`\n\nModel card. Assumptions: phase-only oscillators (amplitude ignored in Kuramoto), mean-field populations with no space, deterministic except for seeded noise. References: Strogatz 2000, \"From Kuramoto to Crawford\" (https://doi.org/10.1016/S0167-2789(00)00094-4), Jansen & Rit 1995 (https://doi.org/10.1007/BF00199471), Wilson & Cowan 1972 (https://doi.org/10.1016/S0006-3495(72)86068-5), \"Kuramoto model\" (https://en.wikipedia.org/wiki/Kuramoto_model).\n\n## Reused existing code\n\n- `Simulation`, the fixed clock and `Rng` from `crates/simbiguity-core/src/simulation.rs`, `crates/simbiguity-core/src/clock.rs`, `crates/simbiguity-core/src/rng.rs`\n- `sin_cos`, `exp` from `crates/simbiguity-math/src/float.rs`; `fft_in_place` from `crates/simbiguity-math/src/fft.rs` for the peak-frequency test\n- The plant sway oscillator in `crates/simbiguity-plants/src/oscillator.rs` is a single driven oscillator for animation, not coupled phase dynamics; nothing equivalent exists (searched for kuramoto, synchron, order parameter, wilson, jansen).\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `pair_locks_at_thirty_degrees` | 0.5236 rad | ±1e-3 | required | Δω 0.5, K 1: φ* = asin(0.5) |\n| `pair_beats_when_too_weak` | 15.708 s | ±0.5% | required | Δω 0.5, K 0.3: T = 2π/√(Δω² − K²) |\n| `kuramoto_below_critical_stays_incoherent` | ≤ 0.1 | — | target | Lorentzian γ 0.5 (K_c 1.0), K 0.5, N 2000 |\n| `kuramoto_order_above_critical` | 0.7071 | ±0.03 | target | same network, K 2.0: r = √(1 − K_c/K) |\n| `jansen_rit_makes_alpha` | 10 Hz | ±2 | target | 1995 parameters, peak of the output spectrum |\n| `same_seed_same_rhythm` | 1 | exact | required | bit-identical rerun |\n\n## Scenarios to Demonstrate\n\n- Fireflies below and above the critical coupling\n- Two metronomes: locked in phase, locked in opposition, and beating\n- The alpha rhythm, then input raised until it breaks up (as when Berger's subject opened their eyes)",
+  "description": "Built the no_std simbiguity-rhythms engine (Kuramoto PhaseNetwork, two-oscillator Adler Pair, Wilson-Cowan E-I populations, Jansen-Rit 1995 cortical column and FFT power spectrum), the simbiguity-rhythms-wasm browser bridge (lib.rs and cortex.rs), the site/js/engines/rhythms.js ES module, and the interactive /demos/rhythms/ demo with 7 verified scenarios across Fireflies, Two Metronomes, and Cortex & Alpha Rhythm. Scope verdict: delivered all 19 plan deliverables (engine crate, workspace/umbrella/architecture wiring, WASM bridge and demo, capabilities model cards and changelog, and all 6 pinned acceptance value tests plus anti-phase and Wilson-Cowan tests); none deferred. Disclosure: split render.js into per-panel view modules, extracted readouts.js and controls.js from demo.js, and split cortex.rs out of rhythms-wasm lib.rs to keep every file under the 500-line budget; eyes-open alpha-blocking preset uses p = 600 s^-1 (slider 60..700).\n\nAbsolute timing budgets (reported, not blocking — not in the app's start path). Say each in the Present summary; they fail on a slower machine:\n  - site/pkg-budget.txt — absolute timing budget, checked by xtask/src/check_budgets_tests.rs\n    → numbers measured on one machine fail on another: compare against a reference timed in the same run (\"≤ 3× the reference loop\"), or scale by a calibration run, instead of committing wall-clock medians\n\nIndependent review: plan review (gemini): 19 delivered, 0 partly, 0 missing — 138s, 150458 tokens\n  - `plan-1-3585-the-engine`: delivered (crates/simbiguity-rhythms/src/lib.rs:32)\n  - `plan-2-3585-wiring`: delivered (crates/simbiguity/Cargo.toml:50)\n  - `plan-3-3585-bridge-and-demo`: delivered (crates/simbiguity-rhythms-wasm/src/lib.rs:1)\n  - `plan-4-3585-records`: delivered (CHANGELOG.md:48)\n  - `plan-file-3585-crates-simbiguity-rhythms-src`: delivered (crates/simbiguity-rhythms/src/lib.rs:1)\n  - `plan-file-3585-crates-simbiguity-rhythms-src-2`: delivered (crates/simbiguity-rhythms/src/kuramoto.rs:1)\n  - `plan-file-3585-crates-simbiguity-rhythms-src-3`: delivered (crates/simbiguity-rhythms/src/pair.rs:1)\n  - `plan-file-3585-crates-simbiguity-rhythms-src-4`: delivered (crates/simbiguity-rhythms/src/wilson_cowan.rs:1)\n  - `plan-file-3585-crates-simbiguity-rhythms-src-5`: delivered (crates/simbiguity-rhythms/src/jansen_rit.rs:1)\n  - `plan-file-3585-crates-simbiguity-rhythms-src-6`: delivered (crates/simbiguity-rhythms/src/error.rs:1)\n  - `plan-file-3585-crates-simbiguity-rhythms`: delivered (crates/simbiguity-rhythms/capabilities.toml:1)\n  - `plan-file-3585-crates-simbiguity-rhythms-wasm`: delivered (crates/simbiguity-rhythms-wasm/src/lib.rs:1)\n  - `plan-file-3585-site-demos-rhythms-index-html`: delivered (site/demos/rhythms/index.html:1)\n  - `plan-value-3585-pair-locks-at-thirty-degrees`: delivered (crates/simbiguity-rhythms/tests/acceptance.rs:33)\n  - `plan-value-3585-pair-beats-when-too-weak`: delivered (crates/simbiguity-rhythms/tests/acceptance.rs:67)\n  - `plan-value-3585-kuramoto-below-critical-stays`: delivered (crates/simbiguity-rhythms/tests/acceptance.rs:112)\n  - `plan-value-3585-kuramoto-order-above-critical`: delivered (crates/simbiguity-rhythms/tests/acceptance.rs:143)\n  - `plan-value-3585-jansen-rit-makes-alpha`: delivered (crates/simbiguity-rhythms/tests/acceptance.rs:167)\n  - `plan-value-3585-same-seed-same-rhythm`: delivered (crates/simbiguity-rhythms/tests/acceptance.rs:299)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/data-structure.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/rhythms-engine-coupled-oscillators-synchrony-and-the-alpha-rhythm.md\t.codeyam/plans/completed/rhythms-engine-coupled-oscillators-synchrony-and-the-alpha-rhythm.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/scenario-taxonomy.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "ARCHITECTURE.md",
+      "status": "modified"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.lock",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/build-site.sh",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/manifest.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/docs/browser-api.md",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/architecture_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/check_budgets_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/coverage-plan/rhythmspage.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/rhythms-cortex-alpha-blocked-eyes-open.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/rhythms-cortex-alpha-rhythm-eyes-closed.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/rhythms-fireflies-above-critical-coupling.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/rhythms-fireflies-below-critical-coupling.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/rhythms-two-metronomes-beating.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/rhythms-two-metronomes-locked-in-opposition.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/rhythms-two-metronomes-locked-in-phase.json",
+      "status": "added"
+    },
+    {
+      "path": "api/simbiguity-rhythms-wasm.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/simbiguity-rhythms.txt",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-rhythms-wasm/Cargo.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-rhythms-wasm/src/cortex.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-rhythms-wasm/src/lib.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-rhythms/Cargo.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-rhythms/capabilities.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-rhythms/src/error.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-rhythms/src/jansen_rit.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-rhythms/src/kuramoto.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-rhythms/src/lib.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-rhythms/src/pair.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-rhythms/src/wilson_cowan.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-rhythms/tests/acceptance.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/rhythms/canvas-utils.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/rhythms/controls.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/rhythms/cortex-view.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/rhythms/demo.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/rhythms/fireflies-view.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/rhythms/index.html",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/rhythms/pair-view.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/rhythms/readouts.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/rhythms/readouts.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/rhythms/state.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/rhythms/state.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/rhythms/thumb.png",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/rhythms/views.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/integration/rhythms-wasm.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/rhythms.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/rhythms.test.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 15,
+    "testCache": 14,
+    "dependencyGraph": 40
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Rhythms - Cortex Alpha Blocked (Eyes Open)",
+      "screenshotPath": "rhythms-cortex-alpha-blocked-eyes-open--desktop.png"
+    },
+    {
+      "name": "Rhythms - Cortex Alpha Rhythm (Eyes Closed)",
+      "screenshotPath": "rhythms-cortex-alpha-rhythm-eyes-closed--desktop.png"
+    },
+    {
+      "name": "Rhythms - Fireflies Above Critical Coupling",
+      "screenshotPath": "rhythms-fireflies-above-critical-coupling--desktop.png"
+    },
+    {
+      "name": "Rhythms - Fireflies Below Critical Coupling",
+      "screenshotPath": "rhythms-fireflies-below-critical-coupling--desktop.png"
+    },
+    {
+      "name": "Rhythms - Two Metronomes Beating",
+      "screenshotPath": "rhythms-two-metronomes-beating--desktop.png"
+    },
+    {
+      "name": "Rhythms - Two Metronomes Locked in Opposition",
+      "screenshotPath": "rhythms-two-metronomes-locked-in-opposition--desktop.png"
+    },
+    {
+      "name": "Rhythms - Two Metronomes Locked in Phase",
+      "screenshotPath": "rhythms-two-metronomes-locked-in-phase--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 1674,
+    "passed": 1665,
+    "failed": 1,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 17,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 3344,
+        "passed": 3330
+      }
+    ]
+  }
+}

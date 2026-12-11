@@ -214,6 +214,13 @@ pub use simbiguity_neurons as neurons;
 #[cfg(feature = "perception")]
 pub use simbiguity_perception as perception;
 
+/// The coupled-oscillator and neural-rhythm engine: Kuramoto phase networks,
+/// two-oscillator Adler locking and beating, Wilson–Cowan excitatory–inhibitory
+/// populations, and the Jansen–Rit cortical column alpha rhythm
+/// (`simbiguity-rhythms`).
+#[cfg(feature = "rhythms")]
+pub use simbiguity_rhythms as rhythms;
+
 /// The names most programs need, in one `use`.
 ///
 /// ```
@@ -305,6 +312,13 @@ pub mod prelude {
     };
     #[cfg(feature = "puzzle")]
     pub use simbiguity_puzzle::{Goal, Level, UndoStack};
+    #[cfg(feature = "rhythms")]
+    pub use simbiguity_rhythms::{
+        Coupling, FrequencyDistribution, JansenRit, JansenRitInput, JansenRitParams,
+        JansenRitState, OrderParameter, Pair, PairInput, PairMode, PairState, PhaseNetwork,
+        PhaseNetworkInput, PhaseNetworkState, RhythmsError, WilsonCowan, WilsonCowanInput,
+        WilsonCowanParams, WilsonCowanState,
+    };
     #[cfg(feature = "sky")]
     pub use simbiguity_sky::{Place, SkyError, UtcDateTime};
     #[cfg(feature = "snow")]

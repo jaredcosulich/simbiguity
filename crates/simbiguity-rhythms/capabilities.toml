@@ -1,0 +1,78 @@
+# What simbiguity-rhythms can do, which demo shows it, and which tests
+# prove it. Read by `cargo run -p xtask -- site-report` for the engine status page.
+
+[[capability]]
+name = "Kuramoto coupled phase oscillators and synchrony transition"
+description = "Population of N coupled phase oscillators with Lorentzian or Gaussian natural frequencies, all-to-all O(N) or dense-matrix coupling, Euler–Maruyama noise, and the complex order parameter r·e^(iψ)."
+demo = "demos/rhythms/#panel=fireflies&k=2.4"
+model = "Kuramoto mean-field phase dynamics dθ_i/dt = ω_i + (1/N) Σ_j K_ij sin(θ_j − θ_i) + σ ξ_i(t) integrated by fixed-step RK4 with Euler–Maruyama noise."
+assumptions = [
+    "Phase-only oscillators: oscillator amplitudes are constant and ignored.",
+    "Mean-field / instantaneous coupling with no spatial propagation delays.",
+    "Deterministic except for seeded PCG32 noise.",
+]
+valid_range = "N >= 1, finite natural frequencies and coupling weights, non-negative noise, positive time step dt."
+references = [
+    { title = "Strogatz, From Kuramoto to Crawford, Physica D 143(1-4):1-20 (2000)", url = "https://doi.org/10.1016/S0167-2789(00)00094-4" },
+    { title = "Kuramoto model (Wikipedia)", url = "https://en.wikipedia.org/wiki/Kuramoto_model" },
+]
+proves = [
+    "tests/acceptance::kuramoto_below_critical_stays_incoherent",
+    "tests/acceptance::kuramoto_order_above_critical",
+    "tests/acceptance::same_seed_same_rhythm",
+]
+
+[[capability]]
+name = "Two-oscillator Adler locking, anti-phase opposition and beating"
+description = "Two coupled phase oscillators showing the locking threshold K >= |Δω|, equilibrium phase φ* = asin(Δω / K), anti-phase opposition (Huygens clocks), and periodic beating T = 2π / √(Δω² − K²)."
+demo = "demos/rhythms/#panel=pair&preset=locked-in-phase"
+model = "Adler phase-difference equation dφ/dt = Δω ∓ K sin(φ) for in-phase and anti-phase sinusoidal coupling, integrated by fixed-step RK4."
+assumptions = [
+    "Phase-only oscillators with pure first-harmonic sinusoidal coupling (no inertial pendulum swing or escapement impulse dynamics).",
+    "Deterministic except for optional seeded phase noise.",
+]
+valid_range = "Finite angular frequencies ω_1, ω_2, non-negative coupling strength K, positive time step dt."
+references = [
+    { title = "Strogatz, From Kuramoto to Crawford, Physica D 143(1-4):1-20 (2000)", url = "https://doi.org/10.1016/S0167-2789(00)00094-4" },
+    { title = "Kuramoto model (Wikipedia)", url = "https://en.wikipedia.org/wiki/Kuramoto_model" },
+]
+proves = [
+    "tests/acceptance::pair_locks_at_thirty_degrees",
+    "tests/acceptance::pair_beats_when_too_weak",
+    "tests/acceptance::pair_anti_phase_locks_in_opposition",
+]
+
+[[capability]]
+name = "Wilson–Cowan excitatory–inhibitory neural population dynamics"
+description = "Coupled excitatory and inhibitory neural populations with baseline-shifted logistic firing-rate sigmoids and refractory limits producing limit-cycle oscillations."
+demo = "demos/rhythms/#panel=cortex&preset=alpha"
+model = "Wilson–Cowan (1972) two-population mean-field ODEs τ_e dE/dt = −E + (k_e − r_e E) S_e(c_1 E − c_2 I + P), τ_i dI/dt = −I + (k_i − r_i I) S_i(c_3 E − c_4 I + Q)."
+assumptions = [
+    "Spatially homogeneous mean-field populations with no axonal conduction delays.",
+    "Firing rates follow smooth static sigmoids rather than individual spikes.",
+]
+valid_range = "Positive time constants τ_e, τ_i and sigmoid gains, non-negative refractory weights and noise, positive time step dt."
+references = [
+    { title = "Wilson & Cowan, Excitatory and inhibitory interactions in localized populations of model neurons, Biophysical Journal 12(1):1-24 (1972)", url = "https://doi.org/10.1016/S0006-3495(72)86068-5" },
+]
+proves = [
+    "tests/acceptance::wilson_cowan_oscillates_and_restores",
+]
+
+[[capability]]
+name = "Jansen–Rit cortical column and EEG alpha rhythm"
+description = "Six-variable cortical column model (pyramidal, excitatory and inhibitory interneurons) generating an EEG-like voltage in millivolts with a spontaneous ~10 Hz alpha rhythm that breaks up under elevated sensory input."
+demo = "demos/rhythms/#panel=cortex&preset=alpha"
+model = "Jansen & Rit (1995) six-ODE neural mass model with second-order synaptic impulse responses and sigmoid firing rate S(v) = 2 e_0 / (1 + exp(r(v_0 − v)))."
+assumptions = [
+    "Single spatially lumped cortical column with mean-field postsynaptic potentials and no spatial spread.",
+    "Stochastic exogenous input modelled as white Gaussian Euler–Maruyama noise from a seeded RNG.",
+]
+valid_range = "Positive synaptic gains and dendritic rate constants, non-negative connectivity and noise, positive time step dt (internally substepped to <= 2 ms)."
+references = [
+    { title = "Jansen & Rit, Electroencephalogram and visual evoked potential generation in a mathematical model of coupled cortical columns, Biol. Cybern. 73:357-366 (1995)", url = "https://doi.org/10.1007/BF00199471" },
+]
+proves = [
+    "tests/acceptance::jansen_rit_makes_alpha",
+    "tests/acceptance::same_seed_same_rhythm",
+]

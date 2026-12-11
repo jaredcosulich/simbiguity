@@ -929,6 +929,24 @@
     "testFile": "site/demos/fluids/components/components.test.js"
   },
   {
+    "description": "Interactive Rhythms demo page showcasing Kuramoto firefly synchrony, two-metronome Adler locking and beating, and Jansen-Rit cortical alpha rhythm and eyes-open blocking.",
+    "filePath": "site/demos/rhythms/index.html",
+    "name": "RhythmsPage",
+    "scenarios": [
+      "rhythms-fireflies-below-critical-coupling",
+      "rhythms-fireflies-above-critical-coupling",
+      "rhythms-two-metronomes-locked-in-phase",
+      "rhythms-two-metronomes-locked-in-opposition",
+      "rhythms-two-metronomes-beating",
+      "rhythms-cortex-alpha-rhythm-eyes-closed",
+      "rhythms-cortex-alpha-blocked-eyes-open"
+    ],
+    "tags": [
+      "rhythms",
+      "demo"
+    ]
+  },
+  {
     "description": "A 3D smoke or steam scene handle: meshes, smoke volume bytes, frame commands and camera moves.",
     "filePath": "site/js/simbiguity-fluids.js",
     "name": "Room",
@@ -5935,6 +5953,18 @@
     }
   },
   {
+    "description": "Shorthand DOM element lookup by id for the rhythms demo controller.",
+    "filePath": "site/demos/rhythms/demo.js",
+    "name": "byId",
+    "scenarios": [
+      "rhythms-fireflies-above-critical-coupling"
+    ],
+    "tags": [
+      "rhythms",
+      "demo"
+    ]
+  },
+  {
     "description": "Shorthand DOM lookup helper in the Signals Aliasing view renderer.",
     "filePath": "site/demos/signals/alias-view.js",
     "name": "byId",
@@ -6669,6 +6699,15 @@
     "testFile": "crates/simbiguity-perception/tests/simulations_and_errors.rs"
   },
   {
+    "description": "Validates that a named rhythms parameter is finite, returning RhythmsError::InvalidParameter otherwise.",
+    "filePath": "crates/simbiguity-rhythms/src/error.rs",
+    "name": "check_finite",
+    "tags": [
+      "rhythms"
+    ],
+    "testFile": "crates/simbiguity-rhythms/src/error.rs"
+  },
+  {
     "description": "Verifies measured RealismScores against all parsed demo floors, returning every violation.",
     "filePath": "xtask/src/realism_demos.rs",
     "name": "check_floors",
@@ -6742,6 +6781,15 @@
     "testFile": "crates/simbiguity-perception/tests/simulations_and_errors.rs"
   },
   {
+    "description": "Validates that a named rhythms parameter is finite and non-negative.",
+    "filePath": "crates/simbiguity-rhythms/src/error.rs",
+    "name": "check_non_negative",
+    "tags": [
+      "rhythms"
+    ],
+    "testFile": "crates/simbiguity-rhythms/src/error.rs"
+  },
+  {
     "description": "Evaluates Hertzian ring tensile stress against a body's Griffith-Irwin Weibull fracture strength for one impact.",
     "filePath": "crates/simbiguity-physics/src/fracture.rs",
     "name": "check_one_body",
@@ -6802,6 +6850,15 @@
     "filePath": "crates/simbiguity-props/src/lib.rs",
     "name": "check_positive",
     "testFile": "crates/simbiguity-props/src/lib.rs"
+  },
+  {
+    "description": "Validates that a named rhythms parameter is finite and strictly positive.",
+    "filePath": "crates/simbiguity-rhythms/src/error.rs",
+    "name": "check_positive",
+    "tags": [
+      "rhythms"
+    ],
+    "testFile": "crates/simbiguity-rhythms/src/error.rs"
   },
   {
     "description": "Validates that a snow or ice thermophysical parameter is finite and strictly positive.",
@@ -8509,6 +8566,16 @@
       "demo"
     ],
     "testFile": "site/demos/perception/state.test.js"
+  },
+  {
+    "description": "Clamps a numeric parameter into a closed [lo, hi] interval for rhythms URL-hash parsing.",
+    "filePath": "site/demos/rhythms/state.js",
+    "name": "clamp",
+    "tags": [
+      "rhythms",
+      "demo"
+    ],
+    "testFile": "site/demos/rhythms/state.test.js"
   },
   {
     "description": "Keeps a number within a range; the walk input's -1..1.",
@@ -10790,6 +10857,12 @@
     "testFile": "site/js/command-decode.test.js"
   },
   {
+    "description": "Decodes raw output from `rhythms_cortex_eval`.",
+    "filePath": "site/js/engines/rhythms.js",
+    "name": "decodeCortexOutput",
+    "testFile": "site/js/engines/rhythms.test.js"
+  },
+  {
     "description": "Unpacks the flat Float64Array output of signals_epochs_eval into summary, ERP traces, and root-N curve.",
     "filePath": "site/js/engines/signals.js",
     "name": "decodeEpochsOutput",
@@ -10860,6 +10933,12 @@
     "testFile": "site/js/engines/neurons-decode.test.js"
   },
   {
+    "description": "Decodes raw output from `rhythms_kuramoto_eval` / `rhythms_kuramoto_live_*`.",
+    "filePath": "site/js/engines/rhythms.js",
+    "name": "decodeKuramotoOutput",
+    "testFile": "site/js/engines/rhythms.test.js"
+  },
+  {
     "description": "Decodes interleaved half-centre oscillator voltage and conductance traces plus spike metrics from WASM f64 slices.",
     "filePath": "site/js/engines/neurons-decode.js",
     "name": "decodeOscillator",
@@ -10868,6 +10947,12 @@
       "browser-api"
     ],
     "testFile": "site/js/engines/neurons-decode.test.js"
+  },
+  {
+    "description": "Decodes raw output from `rhythms_pair_eval` / `rhythms_pair_live_*`.",
+    "filePath": "site/js/engines/rhythms.js",
+    "name": "decodePairOutput",
+    "testFile": "site/js/engines/rhythms.test.js"
   },
   {
     "description": "Decodes the flat f64 buffer from perception_reaction_eval into Donders stats, Hick curve, PDFs and paired samples.",
@@ -10974,6 +11059,12 @@
       "browser-api"
     ],
     "testFile": "site/demos/perception/decoders.test.js"
+  },
+  {
+    "description": "Decodes raw output from `rhythms_wilson_cowan_eval`.",
+    "filePath": "site/js/engines/rhythms.js",
+    "name": "decodeWilsonCowanOutput",
+    "testFile": "site/js/engines/rhythms.test.js"
   },
   {
     "description": "Helper for decode_b64",
@@ -11115,6 +11206,16 @@
     "testFile": "site/demos/softbodies/state.test.js"
   },
   {
+    "description": "Maps a rhythms demo panel identifier (fireflies, pair, cortex) to its default preset id.",
+    "filePath": "site/demos/rhythms/controls.js",
+    "name": "defaultPresetForPanel",
+    "tags": [
+      "rhythms",
+      "demo"
+    ],
+    "testFile": "site/demos/rhythms/views.test.js"
+  },
+  {
     "description": "Builds the default interactive state for a given flocks demo scene slug.",
     "filePath": "site/demos/flocks/state.js",
     "name": "defaultSceneState",
@@ -11169,6 +11270,16 @@
       "demo"
     ],
     "testFile": "site/demos/perception/state.test.js"
+  },
+  {
+    "description": "Builds a validated initial rhythms demo state object from a named preset id.",
+    "filePath": "site/demos/rhythms/state.js",
+    "name": "defaultState",
+    "tags": [
+      "rhythms",
+      "demo"
+    ],
+    "testFile": "site/demos/rhythms/state.test.js"
   },
   {
     "description": "The opening three-quarter orbit camera of the 3D circuit.",
@@ -11336,6 +11447,18 @@
       "night-vision"
     ],
     "testFile": "crates/simbiguity-render/src/vision.rs"
+  },
+  {
+    "description": "Plain-English regime label for the Jansen–Rit cortical column.",
+    "filePath": "site/demos/rhythms/state.js",
+    "name": "describeCortexRegime",
+    "testFile": "site/demos/rhythms/state.test.js"
+  },
+  {
+    "description": "Plain-English regime label for the two-oscillator pair.",
+    "filePath": "site/demos/rhythms/state.js",
+    "name": "describePairRegime",
+    "testFile": "site/demos/rhythms/state.test.js"
   },
   {
     "description": "A turned brass desk lamp resting on `y = 0` (height ~0.46 m) with weighted foot, turned column, linen shade and warm bulb.",
@@ -11910,6 +12033,16 @@
     ]
   },
   {
+    "description": "Draws the 2-second Jansen-Rit cortical column EEG voltage waveform in millivolts on a 2D canvas.",
+    "filePath": "site/demos/rhythms/cortex-view.js",
+    "name": "drawEegTrace",
+    "tags": [
+      "rhythms",
+      "demo"
+    ],
+    "testFile": "site/demos/rhythms/views.test.js"
+  },
+  {
     "description": "Renders the torso circle, hexaxial compass, Einthoven triangle leads, cardiac dipole vector, and limb vertices.",
     "filePath": "site/demos/bioelectric/heart-renderer.js",
     "name": "drawEinthovenTriangle",
@@ -11959,6 +12092,16 @@
       "neurons",
       "demo"
     ]
+  },
+  {
+    "description": "Draws the twilight ring of coupled fireflies flashing by phase alongside the complex Kuramoto order-parameter arrow.",
+    "filePath": "site/demos/rhythms/fireflies-view.js",
+    "name": "drawFireflyRing",
+    "tags": [
+      "rhythms",
+      "demo"
+    ],
+    "testFile": "site/demos/rhythms/views.test.js"
   },
   {
     "description": "Encodes the world's current frame, uploads each mesh the first time it appears, and replays the draw-command buffer on the WebGL2 executor.",
@@ -12089,6 +12232,16 @@
     ]
   },
   {
+    "description": "Draws two wooden-body metronomes on a shared Huygens beam with a central phase-difference dial.",
+    "filePath": "site/demos/rhythms/pair-view.js",
+    "name": "drawMetronomes",
+    "tags": [
+      "rhythms",
+      "demo"
+    ],
+    "testFile": "site/demos/rhythms/views.test.js"
+  },
+  {
     "description": "Renders reciprocal alpha-synapse inhibitory conductance traces g_AB and g_BA.",
     "filePath": "site/demos/neurons/charts.js",
     "name": "drawNetworkConductances",
@@ -12131,6 +12284,26 @@
       "ui"
     ],
     "testFile": "site/demos/camera/unsupported.test.js"
+  },
+  {
+    "description": "Draws the Kuramoto order parameter r(t) time series with its analytical large-N asymptote.",
+    "filePath": "site/demos/rhythms/fireflies-view.js",
+    "name": "drawOrderChart",
+    "tags": [
+      "rhythms",
+      "demo"
+    ],
+    "testFile": "site/demos/rhythms/views.test.js"
+  },
+  {
+    "description": "Draws the wrapped phase-difference trajectory phi(t) in degrees and the analytical equilibrium line phi*.",
+    "filePath": "site/demos/rhythms/pair-view.js",
+    "name": "drawPairChart",
+    "tags": [
+      "rhythms",
+      "demo"
+    ],
+    "testFile": "site/demos/rhythms/views.test.js"
   },
   {
     "description": "Annotates the canonical HRF peak lag and post-stimulus undershoot markers on the timeline chart.",
@@ -12288,6 +12461,16 @@
       "signals",
       "demo"
     ]
+  },
+  {
+    "description": "Draws the 0-40 Hz cortical EEG power spectrum with a shaded 8-12 Hz alpha band and peak frequency marker.",
+    "filePath": "site/demos/rhythms/cortex-view.js",
+    "name": "drawSpectrumChart",
+    "tags": [
+      "rhythms",
+      "demo"
+    ],
+    "testFile": "site/demos/rhythms/views.test.js"
   },
   {
     "description": "Draws the trial-by-trial Levitt staircase trajectory, correct/miss/reversal markers and threshold lines.",
@@ -14711,6 +14894,12 @@
     "testFile": "crates/simbiguity-thermal/src/scenes.rs"
   },
   {
+    "description": "Firefly flash intensity in `[0, 1]` from phase `theta` (rad): peaks sharply near `theta = 0 (mod 2π)` like a real bioluminescent flash pulse.",
+    "filePath": "site/demos/rhythms/state.js",
+    "name": "fireflyGlow",
+    "testFile": "site/demos/rhythms/state.test.js"
+  },
+  {
     "description": "A bedroom fireplace surround and mantel sized to a cited opening, a cast-iron grate, a fender, and a poker as its own part",
     "filePath": "crates/simbiguity-props/src/room/fireplace.rs",
     "name": "fireplace",
@@ -15902,6 +16091,12 @@
     "testFile": "site/demos/rc-charging/torch.test.js"
   },
   {
+    "description": "Formats Jansen–Rit cortical column EEG/PSD metrics into display strings.",
+    "filePath": "site/demos/rhythms/readouts.js",
+    "name": "formatCortexReadouts",
+    "testFile": "site/demos/rhythms/readouts.test.js"
+  },
+  {
     "description": "Formats an ISO timestamp as a short UTC date like 26 Nov 2026.",
     "filePath": "site/status/report-view.js",
     "name": "formatDate",
@@ -15959,6 +16154,12 @@
       "engine-status"
     ],
     "testFile": "site/status/report-view.test.js"
+  },
+  {
+    "description": "Formats Kuramoto firefly order-parameter metrics into display strings.",
+    "filePath": "site/demos/rhythms/readouts.js",
+    "name": "formatFireflyReadouts",
+    "testFile": "site/demos/rhythms/readouts.test.js"
   },
   {
     "description": "Formats a finite number to fixed decimal places or em-dash when non-finite.",
@@ -16019,6 +16220,12 @@
       "demo"
     ],
     "testFile": "site/demos/perception/state.test.js"
+  },
+  {
+    "description": "Serialises state back to a compact URL hash string (including leading `#`).",
+    "filePath": "site/demos/rhythms/state.js",
+    "name": "formatHash",
+    "testFile": "site/demos/rhythms/state.test.js"
   },
   {
     "description": "Formats EEG potential range, MEG radial peak, radial fraction, and dipole radius readouts.",
@@ -16103,6 +16310,12 @@
     "filePath": "site/demos/life/cross-panel.js",
     "name": "formatOffspringHtml",
     "testFile": "site/demos/life/cross-panel.test.js"
+  },
+  {
+    "description": "Formats two-oscillator Adler pair metrics into display strings.",
+    "filePath": "site/demos/rhythms/readouts.js",
+    "name": "formatPairReadouts",
+    "testFile": "site/demos/rhythms/readouts.test.js"
   },
   {
     "description": "Formats a 0..1 fraction as a whole percentage, or a dash when missing.",
@@ -18978,6 +19191,20 @@
     ]
   },
   {
+    "description": "Bootstraps the rhythms demo page, wiring controls, loading the WASM bridge, and performing the initial render.",
+    "filePath": "site/demos/rhythms/demo.js",
+    "name": "init",
+    "scenarios": [
+      "rhythms-fireflies-above-critical-coupling",
+      "rhythms-two-metronomes-locked-in-phase",
+      "rhythms-cortex-alpha-rhythm-eyes-closed"
+    ],
+    "tags": [
+      "rhythms",
+      "demo"
+    ]
+  },
+  {
     "description": "Chooses initial view mode from URL hash and state (`fly` default for erosion).",
     "filePath": "site/demos/landscape/controller.js",
     "name": "initialTerrainViewMode",
@@ -19577,6 +19804,12 @@
     "filePath": "crates/simbiguity-render-wasm/src/sss_scenes.rs",
     "name": "jade_sss",
     "testFile": "crates/simbiguity-render-wasm/src/sss_scenes.rs"
+  },
+  {
+    "description": "Evaluates the Jansen–Rit firing-rate sigmoid `S(v) = 2 e₀ / (1 + exp(r (v₀ − v)))`.",
+    "filePath": "crates/simbiguity-rhythms/src/jansen_rit.rs",
+    "name": "jansen_rit_sigmoid",
+    "testFile": "crates/simbiguity-rhythms/src/jansen_rit.rs"
   },
   {
     "description": "Sub-pixel camera offset for a frame, Halton base 2 and 3 minus one half, cycling every 16 frames.",
@@ -21297,6 +21530,12 @@
     }
   },
   {
+    "description": "Fetches, instantiates and checks the rhythms WASM bridge. @param {string | URL | BufferSource | WebAssembly.Module} [source]",
+    "filePath": "site/js/engines/rhythms.js",
+    "name": "loadRhythms",
+    "testFile": "site/js/engines/rhythms.test.js"
+  },
+  {
     "description": "Loads and instantiates the signals WebAssembly bridge and returns its high-level evaluator API.",
     "filePath": "site/js/engines/signals.js",
     "name": "loadSignals",
@@ -21473,6 +21712,15 @@
       "demo"
     ],
     "testFile": "site/demos/imported-model/state.test.js"
+  },
+  {
+    "description": "Clamped logistic function 1 / (1 + exp(-z)) used by the Wilson-Cowan firing-rate sigmoid.",
+    "filePath": "crates/simbiguity-rhythms/src/wilson_cowan.rs",
+    "name": "logistic",
+    "tags": [
+      "rhythms"
+    ],
+    "testFile": "crates/simbiguity-rhythms/src/wilson_cowan.rs"
   },
   {
     "description": "Catalog shorthand building a solid's look with no measured index of refraction; roughness cites the estimate source.",
@@ -24902,10 +25150,30 @@
     "testFile": "xtask/src/walk_path.rs"
   },
   {
+    "description": "Packs Kuramoto order parameter, critical coupling, oscillator phases, natural frequencies, and r(t) history into the flat f64 WASM output buffer.",
+    "filePath": "crates/simbiguity-rhythms-wasm/src/lib.rs",
+    "name": "pack_kuramoto",
+    "tags": [
+      "rhythms",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-rhythms-wasm/src/lib.rs"
+  },
+  {
     "description": "Packs all three cascades into `atlas_pixels` (`3N × 2N` RGBA8) and cascade 2 into `normal_pixels` + `mr_pixels` (`N × N` RGBA8), updating quantization scales on `scene.ocean`.",
     "filePath": "crates/simbiguity-waves-wasm/src/ocean_pack.rs",
     "name": "pack_ocean_textures",
     "testFile": "crates/simbiguity-waves-wasm/src/ocean_pack.rs"
+  },
+  {
+    "description": "Packs two-oscillator Adler locking status, analytical phase or beat period, current phases, and time-series history into the flat f64 WASM output buffer.",
+    "filePath": "crates/simbiguity-rhythms-wasm/src/lib.rs",
+    "name": "pack_pair",
+    "tags": [
+      "rhythms",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-rhythms-wasm/src/lib.rs"
   },
   {
     "description": "Packs a view readouts, camera angles in degrees and animation time into the flat buffer JS reads.",
@@ -25137,6 +25405,16 @@
     "testFile": "site/demos/perception/state.test.js"
   },
   {
+    "description": "Parses a query parameter string into a finite number, falling back when invalid or non-finite.",
+    "filePath": "site/demos/rhythms/state.js",
+    "name": "parseFinite",
+    "tags": [
+      "rhythms",
+      "demo"
+    ],
+    "testFile": "site/demos/rhythms/state.test.js"
+  },
+  {
     "description": "Parses and validates Bioelectric demo URL hash state for Head, Heart, and Silent views.",
     "filePath": "site/demos/bioelectric/state.js",
     "name": "parseHash",
@@ -25175,6 +25453,12 @@
       "demo"
     ],
     "testFile": "site/demos/perception/state.test.js"
+  },
+  {
+    "description": "Parses URL hash (e.g. `#panel=fireflies&k=0.4`) into a validated state object.",
+    "filePath": "site/demos/rhythms/state.js",
+    "name": "parseHash",
+    "testFile": "site/demos/rhythms/state.test.js"
   },
   {
     "description": "Parses and validates URL hash state for all four views of the Signals demo.",
@@ -25651,6 +25935,12 @@
       "waves"
     ],
     "testFile": "crates/simbiguity-waves/src/audio.rs"
+  },
+  {
+    "description": "Returns the non-DC peak frequency (Hz) of `samples` sampled at `sample_rate_hz`, computed via [`power_spectrum`].",
+    "filePath": "crates/simbiguity-rhythms/src/jansen_rit.rs",
+    "name": "peak_frequency_hz",
+    "testFile": "crates/simbiguity-rhythms/src/jansen_rit.rs"
   },
   {
     "description": "Returns the highest spectral peak within a closed frequency band [low_hz, high_hz].",
@@ -28571,6 +28861,12 @@
     "testFile": "crates/simbiguity-props/src/fixtures.rs"
   },
   {
+    "description": "Computes the one-sided Hann-windowed power spectrum `(freq_hz, power)` of a real time series using the largest power-of-two prefix (or full slice if already a power of two) via `simbiguity_math::fft::fft_in_place`. The DC mean is removed before windowing so steady offsets do not mask oscillatory peaks.",
+    "filePath": "crates/simbiguity-rhythms/src/jansen_rit.rs",
+    "name": "power_spectrum",
+    "testFile": "crates/simbiguity-rhythms/src/jansen_rit.rs"
+  },
+  {
     "description": "Power V times I of each component, treating a floating component as zero.",
     "filePath": "crates/simbiguity-circuits/src/mna.rs",
     "name": "powers",
@@ -31294,6 +31590,24 @@
     ],
     "tags": [
       "engine-status"
+    ]
+  },
+  {
+    "description": "Evaluates the active rhythms panel via WASM and renders its canvases and readout strip.",
+    "filePath": "site/demos/rhythms/demo.js",
+    "name": "renderStatic",
+    "scenarios": [
+      "rhythms-fireflies-below-critical-coupling",
+      "rhythms-fireflies-above-critical-coupling",
+      "rhythms-two-metronomes-locked-in-phase",
+      "rhythms-two-metronomes-locked-in-opposition",
+      "rhythms-two-metronomes-beating",
+      "rhythms-cortex-alpha-rhythm-eyes-closed",
+      "rhythms-cortex-alpha-blocked-eyes-open"
+    ],
+    "tags": [
+      "rhythms",
+      "demo"
     ]
   },
   {
@@ -34147,6 +34461,108 @@
     "testFile": "crates/simbiguity-render-wasm/src/sun_scene.rs"
   },
   {
+    "description": "Wraps a verified rhythms WASM bridge into high-level Kuramoto, Adler pair, Jansen-Rit cortex, and Wilson-Cowan evaluators.",
+    "filePath": "site/js/engines/rhythms.js",
+    "name": "rhythmsApi",
+    "tags": [
+      "rhythms",
+      "wasm"
+    ],
+    "testFile": "site/js/engines/rhythms.test.js"
+  },
+  {
+    "description": "Wraps already-instantiated exports after ABI checks.",
+    "filePath": "site/js/engines/rhythms.js",
+    "name": "rhythmsFromExports",
+    "testFile": "site/js/engines/rhythms.test.js"
+  },
+  {
+    "description": "Browser ABI version spoken by this bridge (`1`).",
+    "filePath": "crates/simbiguity-rhythms-wasm/src/lib.rs",
+    "name": "rhythms_abi_version",
+    "testFile": "crates/simbiguity-rhythms-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM entry point simulating the Jansen-Rit cortical column and returning the EEG trace, alpha band share, peak frequency, and 0-40 Hz power spectrum.",
+    "filePath": "crates/simbiguity-rhythms-wasm/src/cortex.rs",
+    "name": "rhythms_cortex_eval",
+    "tags": [
+      "rhythms",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-rhythms-wasm/src/lib.rs"
+  },
+  {
+    "description": "Simulates a Lorentzian Kuramoto network from `t = 0` to `duration` seconds at step `dt`, returning `[r, psi, k_c, r_theory, n, phases..., omegas..., hist_len, (t, r)...]` in `OUT_BUF`.",
+    "filePath": "crates/simbiguity-rhythms-wasm/src/lib.rs",
+    "name": "rhythms_kuramoto_eval",
+    "testFile": "crates/simbiguity-rhythms-wasm/src/lib.rs"
+  },
+  {
+    "description": "Initialises the live-playing Kuramoto network and writes its initial snapshot.",
+    "filePath": "crates/simbiguity-rhythms-wasm/src/lib.rs",
+    "name": "rhythms_kuramoto_live_init",
+    "testFile": "crates/simbiguity-rhythms-wasm/src/lib.rs"
+  },
+  {
+    "description": "Steps the live Kuramoto network forward by `steps` ticks of `dt` seconds.",
+    "filePath": "crates/simbiguity-rhythms-wasm/src/lib.rs",
+    "name": "rhythms_kuramoto_live_step",
+    "testFile": "crates/simbiguity-rhythms-wasm/src/lib.rs"
+  },
+  {
+    "description": "Byte length of the UTF-8 error message from the last failed call.",
+    "filePath": "crates/simbiguity-rhythms-wasm/src/lib.rs",
+    "name": "rhythms_last_error_len",
+    "testFile": "crates/simbiguity-rhythms-wasm/src/lib.rs"
+  },
+  {
+    "description": "Pointer to the UTF-8 error message from the last failed call.",
+    "filePath": "crates/simbiguity-rhythms-wasm/src/lib.rs",
+    "name": "rhythms_last_error_ptr",
+    "testFile": "crates/simbiguity-rhythms-wasm/src/lib.rs"
+  },
+  {
+    "description": "Number of `f64` elements currently in the output buffer.",
+    "filePath": "crates/simbiguity-rhythms-wasm/src/lib.rs",
+    "name": "rhythms_out_len",
+    "testFile": "crates/simbiguity-rhythms-wasm/src/lib.rs"
+  },
+  {
+    "description": "Pointer to the most recent output `f64` buffer written by a rhythms call.",
+    "filePath": "crates/simbiguity-rhythms-wasm/src/lib.rs",
+    "name": "rhythms_out_ptr",
+    "testFile": "crates/simbiguity-rhythms-wasm/src/lib.rs"
+  },
+  {
+    "description": "Simulates a two-oscillator Adler [`Pair`] from `t = 0` to `duration` seconds at step `dt`, returning `[is_locked, locked_phase, beat_period, theta1, theta2, phi, samples_len, (t, theta1, theta2, phi)...]` in `OUT_BUF`.",
+    "filePath": "crates/simbiguity-rhythms-wasm/src/lib.rs",
+    "name": "rhythms_pair_eval",
+    "testFile": "crates/simbiguity-rhythms-wasm/src/lib.rs"
+  },
+  {
+    "description": "Initialises the live-playing two-oscillator pair and writes its initial snapshot.",
+    "filePath": "crates/simbiguity-rhythms-wasm/src/lib.rs",
+    "name": "rhythms_pair_live_init",
+    "testFile": "crates/simbiguity-rhythms-wasm/src/lib.rs"
+  },
+  {
+    "description": "Steps the live two-oscillator pair forward by `steps` ticks of `dt` seconds.",
+    "filePath": "crates/simbiguity-rhythms-wasm/src/lib.rs",
+    "name": "rhythms_pair_live_step",
+    "testFile": "crates/simbiguity-rhythms-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM entry point simulating Wilson-Cowan excitatory-inhibitory neural populations and packing the E/I trajectory and amplitude into the output buffer.",
+    "filePath": "crates/simbiguity-rhythms-wasm/src/cortex.rs",
+    "name": "rhythms_wilson_cowan_eval",
+    "tags": [
+      "rhythms",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-rhythms-wasm/src/lib.rs"
+  },
+  {
     "description": "Computes signed distance and outward unit normal from a rigid body shape to a world-space point.",
     "filePath": "crates/simbiguity-physics/src/softbody/contacts.rs",
     "name": "rigid_body_distance",
@@ -35585,6 +36001,16 @@
     "testFile": "crates/simbiguity-perception-wasm/src/lib.rs"
   },
   {
+    "description": "Stores a formatted RhythmsError in the bridge error slot and returns -1 across the C ABI.",
+    "filePath": "crates/simbiguity-rhythms-wasm/src/lib.rs",
+    "name": "set_error",
+    "tags": [
+      "rhythms",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-rhythms-wasm/src/lib.rs"
+  },
+  {
     "description": "Stores a UTF-8 error message for retrieval across the snow WASM C-ABI.",
     "filePath": "crates/simbiguity-snow-wasm/src/status.rs",
     "name": "set_error",
@@ -35593,6 +36019,16 @@
       "browser-api"
     ],
     "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
+    "description": "Stores a plain UTF-8 message in the rhythms WASM bridge error slot and returns -1.",
+    "filePath": "crates/simbiguity-rhythms-wasm/src/lib.rs",
+    "name": "set_error_msg",
+    "tags": [
+      "rhythms",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-rhythms-wasm/src/lib.rs"
   },
   {
     "description": "Scene helper: replaces a joint's motor, refusing a joint that does not exist.",
@@ -35687,6 +36123,16 @@
       "perception",
       "demo"
     ]
+  },
+  {
+    "description": "Resizes a rhythms demo 2D canvas for device pixel ratio (capped at 2x) and returns the scaled context and logical size.",
+    "filePath": "site/demos/rhythms/canvas-utils.js",
+    "name": "setupCanvas",
+    "tags": [
+      "rhythms",
+      "demo"
+    ],
+    "testFile": "site/demos/rhythms/views.test.js"
   },
   {
     "description": "Central state syncing between UI components, hash state, and physics loop",
@@ -36284,6 +36730,18 @@
     ],
     "tags": [
       "perception",
+      "demo"
+    ]
+  },
+  {
+    "description": "Displays or hides the loading/error status banner in the rhythms demo page.",
+    "filePath": "site/demos/rhythms/demo.js",
+    "name": "showStatus",
+    "scenarios": [
+      "rhythms-fireflies-above-critical-coupling"
+    ],
+    "tags": [
+      "rhythms",
       "demo"
     ]
   },
@@ -37866,6 +38324,19 @@
     "testFile": "site/js/frame-pacer.test.js"
   },
   {
+    "description": "Starts a requestAnimationFrame live simulation loop stepping the Kuramoto or Adler WASM state.",
+    "filePath": "site/demos/rhythms/demo.js",
+    "name": "startLive",
+    "scenarios": [
+      "rhythms-fireflies-above-critical-coupling",
+      "rhythms-two-metronomes-locked-in-phase"
+    ],
+    "tags": [
+      "rhythms",
+      "demo"
+    ]
+  },
+  {
     "description": "Simulation loop, update dispatch, and WebGL execution",
     "filePath": "site/demos/physics/loop.js",
     "name": "startPhysicsLoop",
@@ -38503,6 +38974,18 @@
       "landscape"
     ],
     "testFile": "site/demos/landscape/controller.test.js"
+  },
+  {
+    "description": "Cancels the live animation loop and restores the Play live button state.",
+    "filePath": "site/demos/rhythms/demo.js",
+    "name": "stopLive",
+    "scenarios": [
+      "rhythms-fireflies-above-critical-coupling"
+    ],
+    "tags": [
+      "rhythms",
+      "demo"
+    ]
   },
   {
     "description": "Keeps a generated sound as the bridge's shared samples and returns its length, or refuses the error with a negative code.",
@@ -39293,6 +39776,18 @@
     "testFile": "site/demos/obscura/controls.test.js"
   },
   {
+    "description": "Delegates tab, preset, and slider DOM synchronisation to syncTabsAndControls with current controller state.",
+    "filePath": "site/demos/rhythms/demo.js",
+    "name": "syncControls",
+    "scenarios": [
+      "rhythms-fireflies-above-critical-coupling"
+    ],
+    "tags": [
+      "rhythms",
+      "demo"
+    ]
+  },
+  {
     "description": "Syncs all sea-demo sliders, outputs and toggle buttons in `doc` to `state`.",
     "filePath": "site/demos/sea/controls.js",
     "name": "syncControls",
@@ -39465,6 +39960,16 @@
       "joints"
     ],
     "testFile": "site/demos/mechanisms/controls.test.js"
+  },
+  {
+    "description": "Synchronises active tab ARIA state, visible panel section, preset summary, sliders, and play/pause labels with demo state.",
+    "filePath": "site/demos/rhythms/controls.js",
+    "name": "syncTabsAndControls",
+    "tags": [
+      "rhythms",
+      "demo"
+    ],
+    "testFile": "site/demos/rhythms/views.test.js"
   },
   {
     "description": "Synchronises active tab ARIA state, visible view panel and preset summary text with current demo state.",
@@ -41036,6 +41541,12 @@
     "testFile": "site/demos/landscape/controller.test.js"
   },
   {
+    "description": "Writes formatted cortex EEG readouts into the DOM.",
+    "filePath": "site/demos/rhythms/readouts.js",
+    "name": "updateCortexReadouts",
+    "testFile": "site/demos/rhythms/readouts.test.js"
+  },
+  {
     "description": "Pure DOM mutation helper",
     "filePath": "site/demos/circuit-puzzles/components/explanation-ui.js",
     "name": "updateExplanationUI",
@@ -41043,6 +41554,12 @@
       "justification": "Pure DOM mutation helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Writes formatted firefly readouts into the DOM.",
+    "filePath": "site/demos/rhythms/readouts.js",
+    "name": "updateFireflyReadouts",
+    "testFile": "site/demos/rhythms/readouts.test.js"
   },
   {
     "description": "Pure DOM mutation helper",
@@ -41066,6 +41583,18 @@
     ]
   },
   {
+    "description": "Synchronises the browser URL hash with the current rhythms demo state via history.replaceState.",
+    "filePath": "site/demos/rhythms/demo.js",
+    "name": "updateHash",
+    "scenarios": [
+      "rhythms-fireflies-above-critical-coupling"
+    ],
+    "tags": [
+      "rhythms",
+      "demo"
+    ]
+  },
+  {
     "description": "Pure DOM mutation helper",
     "filePath": "site/demos/circuit-puzzles/components/level-select.js",
     "name": "updateLevelSelectUI",
@@ -41083,6 +41612,12 @@
       "3d-rendering"
     ],
     "testFile": "site/js/gl-ops.test.js"
+  },
+  {
+    "description": "Writes formatted two-metronome readouts into the DOM.",
+    "filePath": "site/demos/rhythms/readouts.js",
+    "name": "updatePairReadouts",
+    "testFile": "site/demos/rhythms/readouts.test.js"
   },
   {
     "description": "Writes each torch's charge, voltage, brightness and status, plots both voltages and shows the simulated clock.",
@@ -41432,6 +41967,15 @@
       "bioelectric"
     ],
     "testFile": "crates/simbiguity-bioelectric/src/tests.rs"
+  },
+  {
+    "description": "Validates Kuramoto all-to-all coupling finiteness or dense N-by-N matrix dimensions and finiteness.",
+    "filePath": "crates/simbiguity-rhythms/src/kuramoto.rs",
+    "name": "validate_coupling",
+    "tags": [
+      "rhythms"
+    ],
+    "testFile": "crates/simbiguity-rhythms/src/kuramoto.rs"
   },
   {
     "description": "Validates that two signal slices are non-empty, finite, and equal in length.",
@@ -42824,6 +43368,12 @@
     "testFile": "crates/simbiguity-chemistry-wasm/src/flame_readouts.rs"
   },
   {
+    "description": "Evaluates the baseline-shifted Wilson–Cowan sigmoid `S(x)` and its upper asymptote `k = 1 − 1 / (1 + exp(a θ))`.",
+    "filePath": "crates/simbiguity-rhythms/src/wilson_cowan.rs",
+    "name": "wilson_cowan_sigmoid",
+    "testFile": "crates/simbiguity-rhythms/src/wilson_cowan.rs"
+  },
+  {
     "description": "Whether a state names its own breeze; null or undefined mean keep the preset's own wind.",
     "filePath": "site/demos/physics/components/breeze-control.js",
     "name": "windIsSet",
@@ -42968,6 +43518,16 @@
       "neurons",
       "demo"
     ]
+  },
+  {
+    "description": "Binds tab switches, preset buttons, parameter sliders, play/pause toggles, and hashchange events for the rhythms demo.",
+    "filePath": "site/demos/rhythms/controls.js",
+    "name": "wireEvents",
+    "tags": [
+      "rhythms",
+      "demo"
+    ],
+    "testFile": "site/demos/rhythms/views.test.js"
   },
   {
     "description": "Attaches slider, preset, and interactive scalp-map pointer-drag listeners for the Head view.",
@@ -43946,6 +44506,18 @@
     "testFile": "crates/simbiguity-flocks/src/tests.rs"
   },
   {
+    "description": "Wraps an angle in radians into `(-π, π]`.",
+    "filePath": "crates/simbiguity-rhythms/src/pair.rs",
+    "name": "wrap_signed_pi",
+    "testFile": "crates/simbiguity-rhythms/src/pair.rs"
+  },
+  {
+    "description": "Wraps an angle in radians into `[0, 2π)`.",
+    "filePath": "crates/simbiguity-rhythms/src/pair.rs",
+    "name": "wrap_two_pi",
+    "testFile": "crates/simbiguity-rhythms/src/pair.rs"
+  },
+  {
     "description": "Renders or hides the Mendelian cross artifacts panel inside `doc`.",
     "filePath": "site/demos/life/cross-panel.js",
     "name": "writeCrossArtifacts",
@@ -44249,6 +44821,16 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-flocks/src/tests.rs"
+  },
+  {
+    "description": "Stores a packed f64 output vector in the rhythms WASM bridge static buffer and returns its length.",
+    "filePath": "crates/simbiguity-rhythms-wasm/src/lib.rs",
+    "name": "write_out_buf",
+    "tags": [
+      "rhythms",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-rhythms-wasm/src/lib.rs"
   },
   {
     "description": "Appends a length-prefixed, CRC32-checksummed PNG chunk to an output byte buffer.",

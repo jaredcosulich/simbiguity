@@ -231,7 +231,7 @@ mod tests {
 
     use super::*;
 
-    // Verifies validate_cortex_args rejects non-finite, negative warmup, and non-positive duration or rate.
+    /// Cortex argument validation rejects negative or non-finite warmups and non-positive durations or sample rates.
     #[test]
     fn cortex_arg_validation_rejects_bad_inputs() {
         assert!(validate_cortex_args(0.0, 2.0, 250.0).is_ok());
@@ -280,7 +280,7 @@ mod tests {
         ));
     }
 
-    // Verifies record_cortex_trace clamps sample counts, computes summary statistics, and advances time.
+    /// Recording a cortex trace clamps short sample counts to the minimum floor, computes min/mean/max statistics, and advances simulation time.
     #[test]
     fn cortex_trace_recording_bounds_and_stats() {
         let mut col = JansenRit::alpha(42);
@@ -291,7 +291,7 @@ mod tests {
         assert!(col.state().time > 0.7);
     }
 
-    // Verifies pack_cortex_trace writes header fields and decimates long traces to at most 513 points.
+    /// Packing a cortex trace writes the summary header fields and decimates long recordings to at most 513 points while keeping the final sample.
     #[test]
     fn cortex_trace_packing_header_and_decimation() {
         let samples: Vec<f64> = (0..1024).map(|i| i as f64 * 0.5).collect();
@@ -306,7 +306,7 @@ mod tests {
         assert_eq!(out[out.len() - 1], 511.5);
     }
 
-    // Verifies append_cortex_spectrum removes DC, finds a 10 Hz peak, computes alpha share, and handles flat/short traces.
+    /// Appending a cortex spectrum removes DC offset, recovers a 10 Hz peak with near-unity alpha share, and handles flat or single-sample traces safely.
     #[test]
     fn cortex_spectrum_append_peak_alpha_and_edge_cases() {
         let fs = 256.0;

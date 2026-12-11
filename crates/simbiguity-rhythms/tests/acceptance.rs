@@ -317,7 +317,7 @@ fn same_seed_same_rhythm() {
     assert_eq!(identical, 1);
 }
 
-// Verifies zero custom FFT or PSD implementations remain in simbiguity-rhythms source files.
+/// No custom FFT or PSD implementation remains in simbiguity-rhythms source files.
 #[test]
 fn spectrum_code_in_rhythms() {
     let src_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");

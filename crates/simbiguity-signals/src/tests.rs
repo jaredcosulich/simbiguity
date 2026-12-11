@@ -591,7 +591,7 @@ fn scaling_quantiles_and_error_display() {
     }
 }
 
-// Verifies default_welch_segment_len across empty, short, boundary, large, and Welch round-trip inputs.
+/// Default Welch segment lengths pick safe power-of-two window sizes across empty, short, boundary, and large inputs and round-trip cleanly through Welch PSD.
 #[test]
 fn default_welch_segment_len_boundaries_and_psd() {
     assert_eq!(default_welch_segment_len(0), 0);

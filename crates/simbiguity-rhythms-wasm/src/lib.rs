@@ -441,7 +441,7 @@ mod tests {
         }
     }
 
-    // Verifies rhythms WASM budgets stay <= 79500 B scalar / <= 78500 B SIMD and built artifacts fit within them.
+    /// The rhythms WASM binary size budgets stay within 79,500 B (scalar) and 78,500 B (SIMD) and built artifacts fit under them.
     #[test]
     fn wasm_size_rhythms() {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))

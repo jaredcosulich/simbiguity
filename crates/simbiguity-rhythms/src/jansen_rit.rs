@@ -398,7 +398,7 @@ mod tests {
         assert!((peak - 10.0).abs() < 1e-9, "got {peak}");
     }
 
-    // Verifies map_signal_error covers empty/window, sample-rate, and fallback sample errors.
+    /// Signal error mapping translates empty or undersized windows, bad sample rates, and non-finite samples to the matching rhythms errors.
     #[test]
     fn signal_error_mapping_covers_all_variants() {
         assert_eq!(
@@ -425,7 +425,7 @@ mod tests {
         ));
     }
 
-    // Verifies compute_welch_psd, power_spectrum, and peak_frequency_hz match simbiguity-signals and reject bad inputs.
+    /// The rhythms Welch PSD and peak-frequency wrappers match simbiguity-signals directly and reject empty or invalid inputs.
     #[test]
     fn welch_wrappers_match_signals_and_reject_invalid_inputs() {
         assert_eq!(power_spectrum(&[], 250.0), Err(RhythmsError::EmptyNetwork));

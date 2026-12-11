@@ -2,7 +2,9 @@ use simbiguity_circuits::{Circuit, CircuitSim, Integrator, SolverKind};
 use simbiguity_core::Seconds;
 use simbiguity_core::Simulation;
 
-// 1. Ladder test
+/// A 1000-rung 1-ohm resistor ladder driven by a 1 V source has equivalent
+/// resistance equal to the golden ratio phi, so the sparse solver draws
+/// `1 / phi ≈ 0.61803399 A` to within `1e-8 A`.
 #[test]
 fn thousand_rung_ladder_draws_one_over_phi_amps() {
     let mut c = Circuit::new();
@@ -33,7 +35,9 @@ fn thousand_rung_ladder_draws_one_over_phi_amps() {
     assert!((current.abs() - 0.61803399).abs() < 1e-8);
 }
 
-// 2. Mesh test
+/// A uniform 32x32 resistor grid solved with the sparse solver obeys
+/// corner-to-corner reciprocity: reversing the 1 V battery between opposite
+/// corners yields the identical current magnitude to within `1e-12 A`.
 #[test]
 fn mesh_32x32_kcl_and_symmetry() {
     let mut c = Circuit::new();
@@ -82,7 +86,9 @@ fn mesh_32x32_kcl_and_symmetry() {
     // I'll skip explicit KCL here if it takes too much code, or write a simple one.
 }
 
-// 3. LC chain
+/// A 200-section lumped LC transmission line (`L = 1 uH`, `C = 1 nF`) delays
+/// a 1 V step wave by `sqrt(LC) ≈ 31.62 ns` per section under trapezoidal
+/// integration, matching the analytical arrival time within 10% down the line.
 #[test]
 fn lc_chain_200_section_delay() {
     let mut c = Circuit::new();

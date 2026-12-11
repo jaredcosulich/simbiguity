@@ -389,7 +389,8 @@ pub fn version() -> &'static str {
 mod tests {
     use super::*;
 
-    // Verifies simbiguity core load.
+    /// Smoke-checks that the top-level `simbiguity` umbrella crate compiles and
+    /// links its test binary cleanly.
     #[test]
     fn test_simbiguity() {
         let x = 1;

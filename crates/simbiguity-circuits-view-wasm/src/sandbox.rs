@@ -405,7 +405,9 @@ pub extern "C" fn circuits_view_sandbox_part_info(
 mod tests {
     use super::*;
 
-    // Ensure sandbox module initializes properly and handles basic lifecycle
+    /// The circuits sandbox WASM bridge creates a live handle, places and
+    /// removes parts, rejects an unknown handle, and cleanly executes value
+    /// edits, undo/redo, reset, issue text, and share-link round-trips.
     #[test]
     fn test_sandbox_lifecycle() {
         let h = circuits_view_sandbox_new();

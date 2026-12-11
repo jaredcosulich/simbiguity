@@ -284,7 +284,9 @@ impl Snapshot for WilsonCowan {
 mod tests {
     use super::*;
 
-    // Verifies baseline-shifted sigmoid, zero rest state stability, and clamped noisy substepping.
+    /// The Wilson-Cowan sigmoid vanishes at zero input, keeps the zero rest
+    /// state stationary with zero external drive, validates parameters, and
+    /// clamps noisy activity to `[0, 1]`.
     #[test]
     fn sigmoid_rest_state_validation_and_substepping() {
         let (s0, k) = wilson_cowan_sigmoid(0.0, 1.3, 4.0);

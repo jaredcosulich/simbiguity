@@ -225,13 +225,15 @@ mod tests {
         }
     }
 
-    // Confirms the exported ABI version constant matches the JS bridge contract.
+    /// Confirms the exported perception WASM ABI version equals 1 so the
+    /// JavaScript bridge contract stays in lockstep.
     #[test]
     fn abi_version_is_one() {
         assert_eq!(perception_abi_version(), 1);
     }
 
-    // Exercises Weber, SDT, staircase, reaction and retinotopy C-ABI exports end to end.
+    /// Exercises the Weber, SDT, staircase, reaction-time, and retinotopy C-ABI
+    /// exports end to end against reference psychophysics values.
     #[test]
     fn perception_bridge_exports_round_trip() {
         let _lock = GUARD.lock().unwrap();

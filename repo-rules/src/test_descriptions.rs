@@ -19,8 +19,8 @@ pub struct TestSource {
     pub file: String,
     /// 1-based line of the `fn`.
     pub line: usize,
-    /// The `///` or `//` comment block above the test, joined into one
-    /// sentence-friendly line; `None` when the test has no comment.
+    /// The `///` doc-comment block above the test, joined into one
+    /// sentence-friendly line; `None` when the test has no doc comment.
     pub description: Option<String>,
 }
 
@@ -211,7 +211,7 @@ fn strip_visibility(line: &str) -> &str {
     line.strip_prefix("pub ").unwrap_or(line)
 }
 
-/// The contiguous `///` / `//` block above the attribute group that holds
+/// The contiguous `///` doc-comment block above the attribute group that holds
 /// `#[test]` (other attributes like `#[should_panic]` may sit in between).
 fn comment_above(lines: &[&str], test_attr_line: usize) -> Option<String> {
     let mut i = test_attr_line;
@@ -222,10 +222,7 @@ fn comment_above(lines: &[&str], test_attr_line: usize) -> Option<String> {
         if line.starts_with("#[") {
             continue;
         }
-        if line.starts_with("//!") {
-            break;
-        }
-        if let Some(text) = line.strip_prefix("///").or_else(|| line.strip_prefix("//")) {
+        if let Some(text) = line.strip_prefix("///") {
             parts.push(text.trim().to_string());
             continue;
         }

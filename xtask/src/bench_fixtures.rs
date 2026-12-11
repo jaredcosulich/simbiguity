@@ -584,7 +584,8 @@ mod tests {
         assert_eq!(compute_stats(vec![]), (0.0, 0.0));
     }
 
-    // Ensure bench_fixtures fixture exists and runs properly
+    /// `run_single` runs a named benchmark fixture when it exists (`Lu::decompose
+    /// (n=10)`) and returns `None` for an unknown fixture name.
     #[test]
     fn run_single_runs_fixture_if_exists() {
         let res = super::run_single("Lu::decompose (n=10)");

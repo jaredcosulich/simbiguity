@@ -481,7 +481,9 @@ impl Snapshot for PhaseNetwork {
 mod tests {
     use super::*;
 
-    // Verifies complex order parameter computation, distribution validation, and critical coupling formulas.
+    /// The Kuramoto order parameter returns `r = 1` for identical phases,
+    /// validates frequency distributions, and matches the Gaussian and
+    /// Lorentzian critical coupling formulas.
     #[test]
     fn order_parameter_and_distributions_validate_and_compute_kc() {
         assert_eq!(OrderParameter::from_phases(&[]), OrderParameter::default());
@@ -516,7 +518,9 @@ mod tests {
         assert_eq!(lorentz.theoretical_order(0.5), Some(0.0));
     }
 
-    // Verifies dense matrix coupling, dimension checks, runtime control inputs, and snapshot restore.
+    /// `PhaseNetwork` enforces matrix-coupling dimensions, increases order
+    /// under strong coupling, handles runtime control inputs, and restores
+    /// snapshots cleanly.
     #[test]
     fn matrix_coupling_inputs_validation_and_snapshot() {
         assert!(PhaseNetwork::from_distribution(

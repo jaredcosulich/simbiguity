@@ -9,7 +9,8 @@ fn xtask(args: &[&str]) -> std::process::Output {
         .expect("xtask runs")
 }
 
-// With no subcommand the binary fails and prints its usage.
+/// Invoking `xtask` with no subcommand exits non-zero and prints the usage
+/// line to stderr.
 #[test]
 fn no_subcommand_prints_usage() {
     let out = xtask(&[]);
@@ -18,7 +19,8 @@ fn no_subcommand_prints_usage() {
         .contains("usage: cargo run -p xtask -- [site-report|bench]"));
 }
 
-// An unknown subcommand fails the same way.
+/// Invoking `xtask` with an unknown subcommand exits non-zero and prints the
+/// usage hint to stderr.
 #[test]
 fn unknown_subcommand_prints_usage() {
     let out = xtask(&["build-everything"]);
@@ -26,7 +28,8 @@ fn unknown_subcommand_prints_usage() {
     assert!(String::from_utf8_lossy(&out.stderr).contains("usage:"));
 }
 
-// A site-report error is reported with its prefix and a failing exit code.
+/// Passing an invalid flag to `xtask site-report` exits non-zero and prints
+/// the `site-report:` prefixed error message to stderr.
 #[test]
 fn site_report_error_fails_the_command() {
     let out = xtask(&["site-report", "--bogus"]);

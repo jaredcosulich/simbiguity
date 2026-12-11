@@ -1,6 +1,7 @@
 use super::*;
 
-// A full manifest yields one capability per table, with every key read.
+/// A complete capabilities manifest yields one capability per `[[capability]]`
+/// table with its name, description, demo link, and `proves` patterns parsed.
 #[test]
 fn parses_every_key_of_each_capability() {
     let text = r#"
@@ -28,7 +29,8 @@ proves = []
     assert!(caps[1].proves.is_empty());
 }
 
-// A proves array may span lines, with comments and a trailing comma.
+/// A `proves` array may span multiple lines with inline `#` comments and a
+/// trailing comma without losing any entries.
 #[test]
 fn parses_a_multi_line_array() {
     let text = r#"
@@ -43,14 +45,16 @@ proves = [
     assert_eq!(caps[0].proves, vec!["a::tests", "tests/analysis::bridge"]);
 }
 
-// A hash inside a string is text, not a comment.
+/// A `#` character inside a quoted string (such as a URL fragment) is kept as
+/// literal text rather than starting a comment.
 #[test]
 fn hash_inside_a_string_is_kept() {
     let caps = parse("[[capability]]\nname = \"x\"\ndemo = \"demos/a/#closed\" # note\n").unwrap();
     assert_eq!(caps[0].demo.as_deref(), Some("demos/a/#closed"));
 }
 
-// Escaped quotes, backslashes, newlines and tabs are decoded.
+/// Escaped quotes, backslashes, newlines, and tabs inside quoted capability
+/// strings are decoded into their literal characters.
 #[test]
 fn decodes_string_escapes() {
     let caps = parse(
@@ -61,7 +65,8 @@ name = "say \"hi\" \\ there\n\tok""#,
     assert_eq!(caps[0].name, "say \"hi\" \\ there\n\tok");
 }
 
-// A key before any table is an error naming its line.
+/// A key-value pair placed before the first `[[capability]]` header is
+/// rejected with the offending line number.
 #[test]
 fn key_before_first_table_is_an_error() {
     let e = parse("name = \"x\"\n").unwrap_err();
@@ -69,7 +74,8 @@ fn key_before_first_table_is_an_error() {
     assert!(e.message.contains("before the first"));
 }
 
-// A misspelled key is reported rather than silently dropped.
+/// A misspelled capability key is reported as an error with its line number
+/// rather than being silently ignored.
 #[test]
 fn unknown_key_is_an_error() {
     let e = parse("[[capability]]\nname = \"x\"\ndemos = \"y\"\n").unwrap_err();
@@ -77,21 +83,24 @@ fn unknown_key_is_an_error() {
     assert!(e.message.contains("unknown key `demos`"));
 }
 
-// A line that is not key = value is an error.
+/// A non-comment line missing an `=` assignment is rejected with its line
+/// number.
 #[test]
 fn line_without_equals_is_an_error() {
     let e = parse("[[capability]]\nname\n").unwrap_err();
     assert_eq!(e.line, 2);
 }
 
-// A capability must have a name.
+/// Every `[[capability]]` table must declare a `name`; omitting it produces
+/// an error identifying the unnamed entry.
 #[test]
 fn unnamed_capability_is_an_error() {
     let e = parse("[[capability]]\ndescription = \"x\"\n").unwrap_err();
     assert!(e.message.contains("#1 has no name"));
 }
 
-// Malformed strings are refused with a reason.
+/// Unquoted values, unclosed strings, trailing tokens, bad escapes, and
+/// non-array `proves` values are all rejected as parse errors.
 #[test]
 fn malformed_strings_are_errors() {
     assert!(parse("[[capability]]\nname = x\n").is_err());
@@ -101,13 +110,15 @@ fn malformed_strings_are_errors() {
     assert!(parse("[[capability]]\nname = \"x\"\nproves = \"a\"\n").is_err());
 }
 
-// An empty manifest has no capabilities.
+/// A manifest containing only comments and blank lines parses cleanly to an
+/// empty capability list.
 #[test]
 fn empty_manifest_is_empty() {
     assert_eq!(parse("# nothing yet\n\n").unwrap(), vec![]);
 }
 
-// A pattern matches one test by its full path.
+/// A `proves` pattern naming a full module-and-function path matches only
+/// that exact test.
 #[test]
 fn proves_matches_a_full_test_path() {
     assert!(proves(
@@ -118,7 +129,8 @@ fn proves_matches_a_full_test_path() {
     assert!(!proves("tests/analysis::ohms_law", "tests/analysis", "kvl"));
 }
 
-// A pattern naming a module matches every test in it and below it.
+/// A `proves` pattern naming a module matches every test inside that module
+/// and its submodules without matching unrelated prefixes.
 #[test]
 fn proves_matches_a_module_and_its_submodules() {
     assert!(proves("mna::tests", "mna::tests", "x"));
@@ -126,7 +138,8 @@ fn proves_matches_a_module_and_its_submodules() {
     assert!(!proves("mna", "mna_extra::tests", "x"));
 }
 
-// A test at the binary root matches by its bare name.
+/// A test declared directly at the test binary root matches a `proves`
+/// pattern given by its bare function name.
 #[test]
 fn proves_matches_a_root_test_by_name() {
     assert!(proves("smoke", "", "smoke"));

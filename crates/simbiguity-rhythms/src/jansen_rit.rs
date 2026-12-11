@@ -361,7 +361,9 @@ mod tests {
 
     use super::*;
 
-    // Verifies parameter validation, RK4 substepping, snapshot restore, and exact sine peak FFT.
+    /// The Jansen-Rit column validates parameters, advances deterministically
+    /// with RK4 substepping, restores snapshots exactly, and recovers a 10 Hz
+    /// sine peak in its power spectrum.
     #[test]
     fn params_validation_substepping_snapshot_and_spectrum() {
         // Half-activation potential v0 = 6.0 mV yields exactly e0 = 2.5 s^-1.

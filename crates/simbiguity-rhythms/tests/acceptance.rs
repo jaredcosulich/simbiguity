@@ -14,7 +14,7 @@ use simbiguity_signals::{
     baseline_correct, default_welch_segment_len, peak_frequency_in_band, welch_psd,
 };
 
-// Verifies that two coupled oscillators with Δω = 0.5 and K = 1.0 lock at φ* = asin(0.5) = 30°.
+/// Verifies that two coupled oscillators with Δω = 0.5 and K = 1.0 lock at φ* = asin(0.5) = 30°.
 #[test]
 #[allow(clippy::approx_constant)]
 fn pair_locks_at_thirty_degrees() {
@@ -39,7 +39,7 @@ fn pair_locks_at_thirty_degrees() {
     );
 }
 
-// Verifies that when K < |Δω|, two oscillators beat with exact Adler period T = 2π / √(Δω² − K²).
+/// Verifies that when K < |Δω|, two oscillators beat with exact Adler period T = 2π / √(Δω² − K²).
 #[test]
 fn pair_beats_when_too_weak() {
     // Δω = 0.5 rad/s, K = 0.3 rad/s → exact beat period T = 2π / √(0.25 − 0.09) = 15.708 s (±0.5%).
@@ -73,7 +73,7 @@ fn pair_beats_when_too_weak() {
     );
 }
 
-// Verifies that anti-phase coupling locks two oscillators near 180° opposition (Huygens clocks).
+/// Verifies that anti-phase coupling locks two oscillators near 180° opposition (Huygens clocks).
 #[test]
 fn pair_anti_phase_locks_in_opposition() {
     // Huygens anti-phase coupling: Δω = 0.25, K = 1.2 → φ* = wrap(π + asin(0.25/1.2)).
@@ -97,7 +97,7 @@ fn pair_anti_phase_locks_in_opposition() {
     );
 }
 
-// Verifies that a 2000-oscillator Lorentzian Kuramoto network stays incoherent (r <= 0.1) below K_c.
+/// Verifies that a 2000-oscillator Lorentzian Kuramoto network stays incoherent (r <= 0.1) below K_c.
 #[test]
 fn kuramoto_below_critical_stays_incoherent() {
     // Lorentzian γ = 0.5 (K_c = 1.0), K = 0.5, N = 2000 → r ≤ 0.1.
@@ -116,7 +116,7 @@ fn kuramoto_below_critical_stays_incoherent() {
     assert!(r <= 0.1, "expected incoherent r <= 0.1, got {r:.4}");
 }
 
-// Verifies that above K_c, a 2000-oscillator Lorentzian Kuramoto network matches r = √(1 − K_c/K).
+/// Verifies that above K_c, a 2000-oscillator Lorentzian Kuramoto network matches r = √(1 − K_c/K).
 #[test]
 #[allow(clippy::approx_constant)]
 fn kuramoto_order_above_critical() {
@@ -150,7 +150,7 @@ fn kuramoto_order_above_critical() {
     );
 }
 
-// Verifies that Jansen-Rit 1995 parameters generate a ~10 Hz alpha rhythm that breaks up at p = 600.
+/// Verifies that Jansen-Rit 1995 parameters generate a ~10 Hz alpha rhythm that breaks up at p = 600.
 #[test]
 fn jansen_rit_makes_alpha() {
     // Classic Jansen & Rit (1995) parameters produce a ~10 Hz (±2 Hz) alpha peak,
@@ -224,7 +224,7 @@ fn jansen_rit_makes_alpha() {
     );
 }
 
-// Verifies that Wilson-Cowan excitatory-inhibitory populations sustain limit cycles and restore exactly.
+/// Verifies that Wilson-Cowan excitatory-inhibitory populations sustain limit cycles and restore exactly.
 #[test]
 fn wilson_cowan_oscillates_and_restores() {
     let mut wc = WilsonCowan::new(WilsonCowanParams::oscillatory(), 7).expect("valid WC params");
@@ -269,7 +269,7 @@ fn wilson_cowan_oscillates_and_restores() {
     assert_eq!(wc.state(), &final_first);
 }
 
-// Verifies bit-identical determinism across repeated seeded runs of noisy oscillators and cortex models.
+/// Verifies bit-identical determinism across repeated seeded runs of noisy oscillators and cortex models.
 #[test]
 fn same_seed_same_rhythm() {
     // Bit-identical rerun across stochastic Kuramoto, Pair, Wilson–Cowan, and Jansen–Rit.

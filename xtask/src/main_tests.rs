@@ -22,7 +22,8 @@ cc = { version = "1" }
 default = []
 "#;
 
-// Package keys are read from the package table only, with escaped quotes.
+/// `manifest_value` reads string keys only from the `[package]` table,
+/// decodes escaped quotes, and ignores keys in other tables or non-strings.
 #[test]
 fn manifest_value_reads_the_package_table() {
     assert_eq!(
@@ -38,7 +39,8 @@ fn manifest_value_reads_the_package_table() {
     assert_eq!(manifest_value("[lib]\nname = \"x\"\n", "name"), None);
 }
 
-// Day zero is the Unix epoch and leap days land correctly.
+/// `civil_from_days` maps day 0 to the Unix epoch (1970-01-01) and converts
+/// negative offsets, leap days (2000-02-29), and modern dates accurately.
 #[test]
 fn civil_from_days_converts_known_dates() {
     assert_eq!(civil_from_days(0), (1970, 1, 1));
@@ -47,7 +49,8 @@ fn civil_from_days_converts_known_dates() {
     assert_eq!(civil_from_days(20_783), (2026, 11, 26));
 }
 
-// The timestamp is in the ISO 8601 UTC shape the page parses.
+/// `now_iso8601` formats the current UTC clock in the 20-character
+/// `YYYY-MM-DDTHH:MM:SSZ` shape expected by the status page.
 #[test]
 fn now_iso8601_has_the_utc_shape() {
     let now = now_iso8601();
@@ -57,14 +60,16 @@ fn now_iso8601_has_the_utc_shape() {
     assert_eq!(&now[10..11], "T");
 }
 
-// An unknown flag is refused before any test runs.
+/// `site_report` rejects an unrecognized CLI flag immediately before running
+/// any cargo tests.
 #[test]
 fn site_report_rejects_an_unknown_argument() {
     let err = site_report(&["--bogus".to_string()]).unwrap_err();
     assert_eq!(err, "unknown argument `--bogus`");
 }
 
-// The out flag needs a path after it.
+/// `site_report` returns an explicit error when `--out` is passed without a
+/// following output file path.
 #[test]
 fn site_report_requires_a_path_after_out() {
     let err = site_report(&["--out".to_string()]).unwrap_err();

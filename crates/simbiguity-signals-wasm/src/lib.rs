@@ -184,7 +184,9 @@ pub unsafe extern "C" fn signals_sync_eval(
 mod tests {
     use super::*;
 
-    // Verifies the WASM filter evaluator strips 50 Hz hum and recovers high correlation with the 10 Hz alpha rhythm.
+    /// The signals WASM filter evaluator attenuates 50 Hz mains hum by over
+    /// 98% and restores strong correlation (`> 0.85`) with the 10 Hz alpha
+    /// rhythm.
     #[test]
     fn wasm_filter_eval_recovers_10hz_and_attenuates_50hz_hum() {
         let out = eval_filter(200.0, 1.8, 1.2, true, 30.0, true, 6.0, 18.0, true, false)
@@ -207,7 +209,8 @@ mod tests {
         );
     }
 
-    // Verifies the WASM alias evaluator folds a 130 Hz tone sampled at 200 Hz into a 70 Hz ghost peak.
+    /// The signals WASM alias evaluator folds a 130 Hz tone sampled at 200 Hz
+    /// to a 70 Hz ghost frequency matching the Welch spectrum peak.
     #[test]
     fn wasm_alias_eval_folds_130hz_at_200hz_to_70hz() {
         let out = eval_alias(130.0, 200.0).expect("alias eval succeeds");
@@ -220,7 +223,9 @@ mod tests {
         );
     }
 
-    // Verifies the WASM epochs evaluator shrinks noise RMS according to sigma / sqrt(N) across 100 trials.
+    /// The signals WASM epochs evaluator reduces white-noise RMS by
+    /// `1 / sqrt(100)` across 100 averaged trials, matching the analytical
+    /// `sigma / sqrt(N)` bound.
     #[test]
     fn wasm_epochs_eval_shrinks_noise_with_100_trials() {
         let out = eval_epochs(100, 2.0, 42).expect("epochs eval succeeds");
@@ -235,7 +240,8 @@ mod tests {
         assert!((avg_rms - theory).abs() < 0.05);
     }
 
-    // Verifies the WASM synchrony evaluator separates phase-locked (PLV near 1) from drifting oscillators.
+    /// The signals WASM synchrony evaluator reports PLV near 1 for
+    /// phase-locked oscillators and below 0.5 for frequency-drifting ones.
     #[test]
     fn wasm_sync_eval_distinguishes_locked_and_drifting() {
         let locked = eval_sync(0.0, 45.0, 0.0, 0.0).expect("locked sync eval");
@@ -244,7 +250,8 @@ mod tests {
         assert!(drifting[4] < 0.5, "drifting PLV {}", drifting[4]);
     }
 
-    // Confirms the exported ABI version constant matches the JS bridge contract.
+    /// Confirms the exported signals WASM ABI version equals 1 so the
+    /// JavaScript bridge contract stays in lockstep.
     #[test]
     fn abi_version_is_one() {
         assert_eq!(signals_abi_version(), 1);

@@ -1,0 +1,171 @@
+{
+  "timestamp": "2026-12-11T19:58:27Z",
+  "title": "Test descriptions must be doc comments: tighten the rule and fix the 54 tests it missed",
+  "feature": "Test descriptions must be doc comments: tighten the rule and fix the 54 tests it missed",
+  "type": "feature",
+  "userRequest": "## Summary\n\n`CLAUDE.md` requires a `///` description comment directly above every `#[test]`. The rule's check doesn't enforce that. `comment_above` in `repo-rules/src/test_descriptions.rs` (near line 228) accepts a plain `//` line as well as `///`. As a result, whole acceptance suites shipped with no doc comments. At `v0.2.0`:\n\n| File | Tests | With `///` |\n|---|---|---|\n| `crates/simbiguity-hemodynamics/src/tests.rs` | 19 | 0 |\n| `crates/simbiguity-signals/src/tests.rs` | 16 | 0 |\n| `crates/simbiguity-perception/tests/acceptance.rs` | 11 | 0 |\n| `crates/simbiguity-rhythms/tests/acceptance.rs` | 8 | 0 |\n\nThere may be more. The new check will find them.\n\n## Implementation\n\n### 1. Tighten the check\n\n**File**: `repo-rules/src/test_descriptions.rs`\n\n`comment_above` accepts only `///` lines. Attributes between the comment and `#[test]` stay allowed, as they are now. Add a unit test showing a test preceded only by `// description` fails, and one preceded by `/// description` passes.\n\n### 2. Fix every test the tighter check flags\n\nTurn each `//` description into a `///` comment written for a learner: what the test proves and why it matters, as in the neurons and learn crates. Don't just swap the slashes where the text is a terse label. Change no test logic.\n\n## Rules\n\n- No test logic changes, and no test removed.\n- `Codeyam-Finalize: deferred` is expected on this commit.\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `plain_comment_is_not_a_test_description` | 1 | exact | required | the check rejects a `#[test]` described only by `//` |\n| `tests_without_doc_comment` | 0 | exact | required | `#[test]` functions in the workspace with no `///` description directly above |",
+  "description": "Tightened `comment_above` in `repo-rules/src/test_descriptions.rs` to accept only `///` doc comments (rejecting plain `//` comments while preserving intervening `#[...]` attributes), updated stale doc comments, added `plain_comment_is_not_a_test_description` and `tests_without_doc_comment` in `repo-rules/src/test_descriptions_tests.rs`, and converted all flagged tests across 26 test files (the 54 originally identified tests in `simbiguity-hemodynamics`, `simbiguity-signals`, `simbiguity-perception`, and `simbiguity-rhythms` plus 114 additional tests caught across `crates/`, `repo-rules/`, and `xtask/`) to learner-facing `///` doc comments with zero test-logic changes. Scope verdict: delivered all 4 cycle deliverables (`1. Tighten the check`, `2. Fix every test the tighter check flags`, `plain_comment_is_not_a_test_description` pinning 1, and `tests_without_doc_comment` pinning 0); none deferred.\n\nIndependent review: plan review (gemini): 4 delivered, 0 partly, 0 missing — 83s, 51206 tokens\n  - `plan-1-c0e0-tighten-the-check`: delivered (repo-rules/src/test_descriptions.rs:225)\n  - `plan-2-c0e0-fix-every-test-the-tighter-check`: delivered (crates/simbiguity-circuits/tests/large.rs:5)\n  - `plan-value-c0e0-plain-comment-is-not-a-test`: delivered (repo-rules/src/test_descriptions_tests.rs:10)\n  - `plan-value-c0e0-tests-without-doc-comment`: delivered (repo-rules/src/test_descriptions_tests.rs:324)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/test-descriptions-must-be-doc-comments-tighten-the-rule-and-fix-the-54-tests-it-missed.md\t.codeyam/plans/completed/test-descriptions-must-be-doc-comments-tighten-the-rule-and-fix-the-54-tests-it-missed.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/finalize-debt.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits-view-wasm/src/sandbox.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits-wasm/src/tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits/tests/large.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-hemodynamics/src/tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-life-wasm/src/tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-life/src/tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-perception-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-perception/tests/acceptance.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-perception/tests/simulations_and_errors.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-view/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-rhythms-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-rhythms/src/error.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-rhythms/src/jansen_rit.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-rhythms/src/kuramoto.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-rhythms/src/pair.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-rhythms/src/wilson_cowan.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-rhythms/tests/acceptance.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-signals-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-signals/src/tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/capabilities_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/test_descriptions.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/test_descriptions_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/bench_fixtures.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/libtest_output_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/main_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/report_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/tests/cli.rs",
+      "status": "modified"
+    }
+  ],
+  "generated": {
+    "testCache": 59,
+    "dependencyGraph": 43
+  },
+  "testResults": {
+    "total": 1746,
+    "passed": 1738,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 1,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 3490,
+        "passed": 3476
+      }
+    ]
+  }
+}

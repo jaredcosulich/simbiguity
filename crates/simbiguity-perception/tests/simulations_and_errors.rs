@@ -11,7 +11,9 @@ use simbiguity_perception::{
     StaircaseStepMode, VisualPoint,
 };
 
-// Verifies Snapshot::snapshot and Snapshot::restore reproduce identical future trajectories and apply inputs across all three perception simulations.
+/// `Snapshot::snapshot` and `Snapshot::restore` reproduce identical future
+/// trajectories and input transitions across `Staircase`, `DetectionSim`, and
+/// `ReactionSim`.
 #[test]
 fn snapshot_restore_reproduces_identical_future_across_all_sims() {
     // 1. Staircase snapshot & restore + apply inputs + geometric step mode
@@ -98,7 +100,8 @@ fn snapshot_restore_reproduces_identical_future_across_all_sims() {
     assert!(rsim.state().last_rt_s.is_none());
 }
 
-// Verifies every PerceptionError variant formats cleanly and invalid parameters or out-of-range coordinates return errors.
+/// Every `PerceptionError` variant formats a non-empty message, and invalid
+/// parameters, out-of-range V1 coordinates, and special floats fail cleanly.
 #[test]
 fn error_variants_and_display_formatting() {
     let cases: [PerceptionError; 10] = [
@@ -170,7 +173,9 @@ fn error_variants_and_display_formatting() {
     assert_eq!(d1.std_error_s, 0.0);
 }
 
-// Directly exercises public helper methods across Observer, Staircase, ExGaussian, RetinotopyParams and CorticalLesion.
+/// Public helper methods across `Observer`, `Staircase`, `ExGaussian`,
+/// `VisualPoint`, `CorticalPoint`, `RetinotopyParams`, and `CorticalLesion`
+/// compute consistent rates, reversals, geometry, and scotoma coverage.
 #[test]
 fn public_helper_methods_are_exercised() {
     // Observer::expected_rates and Observer::sample_trial

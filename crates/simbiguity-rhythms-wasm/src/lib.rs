@@ -360,7 +360,9 @@ mod tests {
         }
     }
 
-    // Verifies ABI version, Kuramoto eval/live snapshots, and invalid argument rejection.
+    /// The rhythms WASM bridge exports ABI version 1, runs batch and live
+    /// Kuramoto evaluations, and rejects invalid oscillator counts or step
+    /// sizes with a diagnostic error.
     #[test]
     fn abi_version_and_kuramoto_eval_and_live() {
         assert_eq!(rhythms_abi_version(), 1);
@@ -386,7 +388,9 @@ mod tests {
         }
     }
 
-    // Verifies Adler pair eval/live in-phase locking, anti-phase mode, and validation errors.
+    /// The rhythms WASM bridge computes Adler in-phase locking (`pi/6` at
+    /// `K = 1, detuning = 0.5`), supports anti-phase mode, and rejects invalid
+    /// live or batch inputs.
     #[test]
     fn pair_eval_and_live_in_phase_and_anti_phase() {
         unsafe {
@@ -411,7 +415,8 @@ mod tests {
         }
     }
 
-    // Verifies Jansen-Rit cortex alpha spectrum, Wilson-Cowan oscillations, and parameter checks.
+    /// The rhythms WASM bridge reproduces the ~10 Hz Jansen-Rit alpha peak and
+    /// sustained Wilson-Cowan oscillations while rejecting invalid parameters.
     #[test]
     fn cortex_and_wilson_cowan_eval_and_validation() {
         unsafe {

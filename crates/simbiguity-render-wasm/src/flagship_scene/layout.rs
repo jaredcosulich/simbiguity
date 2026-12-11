@@ -293,13 +293,13 @@ pub(super) fn place_furniture_and_books(
     }
 
     if let Ok(es) = furniture::easel(seed + 101) {
-        let tf = Transform::from_position(Vec3::new(-1.0, 0.0, 0.0));
+        let tf = Transform::from_position(Vec3::new(1.68, 0.0, 1.38));
         place_prop(scene, cache, colliders, &es, &tf, true, true);
         prop_count += 1;
     }
 
     if let Ok(chest) = furniture::chest_of_drawers(seed + 102) {
-        let tf = Transform::from_position(Vec3::new(1.0, 0.0, 0.0));
+        let tf = Transform::from_position(Vec3::new(1.82, 0.0, -hz + 0.26));
         place_prop(scene, cache, colliders, &chest, &tf, true, true);
         prop_count += 1;
     }
@@ -394,19 +394,19 @@ pub(super) fn place_fixtures_and_clutter(
     }
 
     if let Ok(cs) = clutter::candlestick(seed + 104) {
-        let tf = Transform::from_position(Vec3::new(1.0, 1.05, 0.0));
+        let tf = Transform::from_position(Vec3::new(1.66, 1.05, -hz + 0.26));
         place_prop(scene, cache, colliders, &cs, &tf, false, false);
         prop_count += 1;
     }
 
     if let Ok(wb) = clutter::writing_box(seed + 105) {
-        let tf = Transform::from_position(Vec3::new(1.2, TABLE_HEIGHT, 0.0));
+        let tf = Transform::from_position(Vec3::new(1.24, TABLE_HEIGHT, -0.10));
         place_prop(scene, cache, colliders, &wb, &tf, false, false);
         prop_count += 1;
     }
 
     if let Ok(pw) = clutter::pocket_watch(seed + 106) {
-        let tf = Transform::from_position(Vec3::new(1.1, 1.05, 0.2));
+        let tf = Transform::from_position(Vec3::new(1.98, 1.05, -hz + 0.30));
         place_prop(scene, cache, colliders, &pw, &tf, false, false);
         prop_count += 1;
     }

@@ -298,7 +298,7 @@ impl FlagshipRoom {
 mod tests {
     use super::*;
 
-    /// Every lighting preset builds a furnished room with 22 props, shadows on
+    /// Every lighting preset builds a furnished room with 28 props, shadows on
     /// every light, probes baked, and distinct lighting/vision configuration.
     #[test]
     fn all_four_presets_build_furnished_room_with_expected_lighting() {

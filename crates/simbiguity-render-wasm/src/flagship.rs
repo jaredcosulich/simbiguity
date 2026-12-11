@@ -83,12 +83,14 @@ impl FlagshipView {
             ..FirstPersonCamera::default()
         };
         let look = Look::realistic().with_render_scale(room.scene.render_scale);
+        let mut buf = FrameBuf::new();
+        buf.ltc_tables = Some(simbiguity_render::LtcTables::default_tables());
         let mut view = FlagshipView {
             room,
             player,
             camera,
             look,
-            buf: FrameBuf::new(),
+            buf,
             cmds: CommandBuffer::new(),
             readouts: [0.0; FLAGSHIP_READOUT_COUNT],
         };
@@ -104,7 +106,9 @@ impl FlagshipView {
         let seed = self.room.seed;
         self.room = build_flagship_room(preset, seed);
         self.look = Look::realistic().with_render_scale(self.room.scene.render_scale);
+        let ltc_tables = self.buf.ltc_tables.take();
         self.buf = FrameBuf::new();
+        self.buf.ltc_tables = ltc_tables;
         self.refresh_readouts();
     }
 
@@ -516,7 +520,7 @@ mod tests {
         }
         let ms = start.elapsed().as_secs_f64() * 1000.0 / f64::from(frames);
         if cfg!(not(coverage)) {
-            assert!(ms <= 75.0, "{ms:.3} ms per frame exceeded 75.0 ms");
+            assert!(ms <= 16.7, "{ms:.3} ms per frame exceeded 16.7 ms");
         }
     }
 

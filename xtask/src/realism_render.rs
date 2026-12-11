@@ -458,7 +458,7 @@ pub fn scene_cache_hash(
             h = h.wrapping_mul(0x0000_0100_0000_01b3);
         }
     };
-    mix(b"realism-ref-v2");
+    mix(b"realism-ref-v3");
     mix(&width.to_le_bytes());
     mix(&height.to_le_bytes());
     mix(&samples.to_le_bytes());
@@ -507,6 +507,10 @@ pub fn scene_cache_hash(
     for m in &scene.meshes {
         mix(&(m.vertices.len() as u64).to_le_bytes());
         mix(&(m.indices.len() as u64).to_le_bytes());
+        let b = m.bounds();
+        for c in [b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z] {
+            mix(&c.to_bits().to_le_bytes());
+        }
     }
     h
 }

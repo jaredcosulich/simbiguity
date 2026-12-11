@@ -122,4 +122,38 @@ mod tests {
         )
         .is_err());
     }
+
+    /// An open interior shutter leaf rests folded beside the left jamb
+    /// (`max.x <= -width / 2`) so it never blocks daylight through the
+    /// window opening, and has valid non-empty geometry.
+    #[test]
+    fn window_shutter_folds_beside_jamb_without_blocking_opening() {
+        let spec = WindowSpec {
+            width: 1.5,
+            height: 1.6,
+            depth: 0.16,
+            shutters: true,
+            glazed: false,
+            ..WindowSpec::default()
+        };
+        let prop = window(spec, 19).unwrap();
+        let shutter = prop
+            .parts
+            .iter()
+            .find(|p| p.material == "pine" && p.finish == simbiguity_materials::Finish::Varnished)
+            .expect("shuttered window must include varnished pine shutter leaf");
+        assert_eq!(shutter.mesh.validate(), Ok(()));
+        let b = shutter.mesh.bounds();
+        assert!(
+            b.max.x <= -spec.width * 0.5 + 1e-6,
+            "shutter leaf must fold clear of the opening (max.x = {}, jamb = {})",
+            b.max.x,
+            -spec.width * 0.5
+        );
+        assert!(
+            b.min.x < -spec.width * 0.5,
+            "shutter leaf must extend past the left jamb: min.x = {}",
+            b.min.x
+        );
+    }
 }

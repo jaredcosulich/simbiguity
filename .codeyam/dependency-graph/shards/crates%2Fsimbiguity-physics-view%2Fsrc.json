@@ -5824,6 +5824,7 @@
         "crates/simbiguity-physics-view/src/smooth.rs::PIVOT",
         "crates/simbiguity-physics-view/src/smooth.rs::STEP_HZ",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::alpha",
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::applied_taa",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::bob_at",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::bob_drawn",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::camera",
@@ -5845,9 +5846,11 @@
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::previous_bodies",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::previous_particles",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::shown_alpha",
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::snapshot_previous_state",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::state_hash",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::statics",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::still_frames",
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::sync_taa_look",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::taa",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::time",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::total_steps",
@@ -5931,6 +5934,7 @@
         "crates/simbiguity-physics-view/src/smooth.rs::PIVOT",
         "crates/simbiguity-physics-view/src/smooth.rs::STEP_HZ",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth",
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::applied_taa",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::camera",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::clock",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::drawn_size",
@@ -5947,6 +5951,7 @@
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::place_dynamic",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::previous_bodies",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::previous_particles",
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::snapshot_previous_state",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::statics",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::still_frames",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::taa",
@@ -5992,6 +5997,18 @@
       ],
       "inherentMethod": true,
       "name": "Smooth::alpha"
+    },
+    "crates/simbiguity-physics-view/src/smooth.rs::Smooth::applied_taa": {
+      "filePath": "crates/simbiguity-physics-view/src/smooth.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth",
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::alpha",
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::new",
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::sync_taa_look",
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::world"
+      ],
+      "imports": [],
+      "name": "Smooth::applied_taa"
     },
     "crates/simbiguity-physics-view/src/smooth.rs::Smooth::bob_at": {
       "filePath": "crates/simbiguity-physics-view/src/smooth.rs",
@@ -6122,39 +6139,17 @@
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::frame_buf",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::place_dynamic",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::still_frames",
-        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::taa",
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::sync_taa_look",
         "crates/simbiguity-physics-view/src/smooth.rs::commands",
         "crates/simbiguity-physics-view/src/smooth.rs::scene",
-        "crates/simbiguity-render/src/frame.rs::encode_frame",
-        "crates/simbiguity-render/src/look.rs::Look::apply",
-        "crates/simbiguity-render/src/look.rs::Look::apply_core",
-        "crates/simbiguity-render/src/look.rs::Look::apply_to_scene",
-        "crates/simbiguity-render/src/look.rs::Look::apply_to_scene_with_level",
-        "crates/simbiguity-render/src/look.rs::Look::apply_with_level",
-        "crates/simbiguity-render/src/look.rs::Look::auto_exposure",
-        "crates/simbiguity-render/src/look.rs::Look::default",
-        "crates/simbiguity-render/src/look.rs::Look::flags",
-        "crates/simbiguity-render/src/look.rs::Look::governor",
-        "crates/simbiguity-render/src/look.rs::Look::post",
-        "crates/simbiguity-render/src/look.rs::Look::realistic",
-        "crates/simbiguity-render/src/look.rs::Look::screen_gi",
-        "crates/simbiguity-render/src/look.rs::Look::shadow_budget",
-        "crates/simbiguity-render/src/look.rs::Look::shadow_size",
-        "crates/simbiguity-render/src/look.rs::Look::step_exposure",
-        "crates/simbiguity-render/src/look.rs::Look::step_resolution",
-        "crates/simbiguity-render/src/look.rs::Look::teaching",
-        "crates/simbiguity-render/src/look.rs::Look::with_auto_exposure",
-        "crates/simbiguity-render/src/look.rs::Look::with_render_scale",
-        "crates/simbiguity-render/src/look.rs::LookFlags"
+        "crates/simbiguity-render/src/frame.rs::encode_frame"
       ],
       "inherentMethod": true,
       "name": "Smooth::encode",
       "namedMethods": [
-        "apply_to_scene",
         "place_dynamic",
         "saturating_add",
-        "teaching",
-        "with_taa",
+        "sync_taa_look",
         "words"
       ]
     },
@@ -6172,14 +6167,11 @@
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::drift",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::drift_time",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::paused",
-        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::previous_bodies",
-        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::previous_particles",
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::snapshot_previous_state",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::still_frames",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::world",
         "crates/simbiguity-physics-view/src/smooth.rs::alpha",
-        "crates/simbiguity-physics-view/src/smooth.rs::bodies",
         "crates/simbiguity-physics-view/src/smooth.rs::last_steps",
-        "crates/simbiguity-physics-view/src/smooth.rs::positions",
         "crates/simbiguity-physics-view/src/smooth.rs::world",
         "crates/simbiguity-physics/src/error.rs::PhysicsError"
       ],
@@ -6190,6 +6182,7 @@
         "get",
         "is_finite",
         "min",
+        "snapshot_previous_state",
         "step"
       ]
     },
@@ -6328,6 +6321,7 @@
         "crates/simbiguity-physics-view/src/smooth.rs::STEP_HZ",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::alpha",
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::applied_taa",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::camera",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::clock",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::drawn_size",
@@ -6482,9 +6476,9 @@
       "importedBy": [
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::alpha",
-        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::frame",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::new",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::place_dynamic",
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::snapshot_previous_state",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::world"
       ],
       "imports": [
@@ -6503,8 +6497,8 @@
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::alpha",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::bob_at",
-        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::frame",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::new",
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::snapshot_previous_state",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::world"
       ],
       "imports": [
@@ -6530,6 +6524,30 @@
       ],
       "inherentMethod": true,
       "name": "Smooth::shown_alpha"
+    },
+    "crates/simbiguity-physics-view/src/smooth.rs::Smooth::snapshot_previous_state": {
+      "filePath": "crates/simbiguity-physics-view/src/smooth.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth",
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::alpha",
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::frame",
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::world"
+      ],
+      "imports": [
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::previous_bodies",
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::previous_particles",
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::world",
+        "crates/simbiguity-physics-view/src/smooth.rs::bodies",
+        "crates/simbiguity-physics-view/src/smooth.rs::world"
+      ],
+      "inherentMethod": true,
+      "name": "Smooth::snapshot_previous_state",
+      "namedMethods": [
+        "clear",
+        "extend",
+        "iter",
+        "map"
+      ]
     },
     "crates/simbiguity-physics-view/src/smooth.rs::Smooth::state_hash": {
       "filePath": "crates/simbiguity-physics-view/src/smooth.rs",
@@ -6579,14 +6597,53 @@
       "imports": [],
       "name": "Smooth::still_frames"
     },
+    "crates/simbiguity-physics-view/src/smooth.rs::Smooth::sync_taa_look": {
+      "filePath": "crates/simbiguity-physics-view/src/smooth.rs",
+      "importedBy": [
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth",
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::encode"
+      ],
+      "imports": [
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::applied_taa",
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::taa",
+        "crates/simbiguity-physics-view/src/smooth.rs::scene",
+        "crates/simbiguity-render/src/look.rs::Look::apply",
+        "crates/simbiguity-render/src/look.rs::Look::apply_core",
+        "crates/simbiguity-render/src/look.rs::Look::apply_to_scene",
+        "crates/simbiguity-render/src/look.rs::Look::apply_to_scene_with_level",
+        "crates/simbiguity-render/src/look.rs::Look::apply_with_level",
+        "crates/simbiguity-render/src/look.rs::Look::auto_exposure",
+        "crates/simbiguity-render/src/look.rs::Look::default",
+        "crates/simbiguity-render/src/look.rs::Look::flags",
+        "crates/simbiguity-render/src/look.rs::Look::governor",
+        "crates/simbiguity-render/src/look.rs::Look::post",
+        "crates/simbiguity-render/src/look.rs::Look::realistic",
+        "crates/simbiguity-render/src/look.rs::Look::screen_gi",
+        "crates/simbiguity-render/src/look.rs::Look::shadow_budget",
+        "crates/simbiguity-render/src/look.rs::Look::shadow_size",
+        "crates/simbiguity-render/src/look.rs::Look::step_exposure",
+        "crates/simbiguity-render/src/look.rs::Look::step_resolution",
+        "crates/simbiguity-render/src/look.rs::Look::teaching",
+        "crates/simbiguity-render/src/look.rs::Look::with_auto_exposure",
+        "crates/simbiguity-render/src/look.rs::Look::with_render_scale",
+        "crates/simbiguity-render/src/look.rs::LookFlags"
+      ],
+      "inherentMethod": true,
+      "name": "Smooth::sync_taa_look",
+      "namedMethods": [
+        "apply_to_scene",
+        "teaching",
+        "with_taa"
+      ]
+    },
     "crates/simbiguity-physics-view/src/smooth.rs::Smooth::taa": {
       "filePath": "crates/simbiguity-physics-view/src/smooth.rs",
       "importedBy": [
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::alpha",
-        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::encode",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::idle",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::new",
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::sync_taa_look",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::world"
       ],
       "imports": [],
@@ -6645,6 +6702,7 @@
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::heavy_moment",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::new",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::place_dynamic",
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::snapshot_previous_state",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::state_hash",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::time",
         "crates/simbiguity-physics-view/src/smooth.rs::bodies",
@@ -6672,6 +6730,7 @@
         "crates/simbiguity-physics-view/src/smooth.rs::STEP_HZ",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::alpha",
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::applied_taa",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::camera",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::clock",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::drawn_size",
@@ -6688,6 +6747,7 @@
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::place_dynamic",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::previous_bodies",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::previous_particles",
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::snapshot_previous_state",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::statics",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::still_frames",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::taa",
@@ -6758,10 +6818,10 @@
       "importedBy": [
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::alpha",
-        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::frame",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::heavy_moment",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::new",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::place_dynamic",
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::snapshot_previous_state",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::state_hash",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::world"
       ],
@@ -6838,7 +6898,6 @@
       "importedBy": [
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::alpha",
-        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::frame",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::new",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::world"
       ],
@@ -6868,6 +6927,7 @@
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::heavy_moment",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::new",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::place_dynamic",
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::sync_taa_look",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::world"
       ],
       "imports": [
@@ -6885,6 +6945,7 @@
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::heavy_moment",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::new",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::place_dynamic",
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::snapshot_previous_state",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::state_hash",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::time",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::world",

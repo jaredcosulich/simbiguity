@@ -69,11 +69,29 @@
     "crates/simbiguity-render/src/probes/blend.rs::DEPTH_SHARPNESS": {
       "filePath": "crates/simbiguity-render/src/probes/blend.rs",
       "importedBy": [
-        "crates/simbiguity-render/src/probes/blend.rs::blend_samples",
         "crates/simbiguity-render/src/probes.rs::__file_root__"
       ],
       "imports": [],
       "name": "DEPTH_SHARPNESS"
+    },
+    "crates/simbiguity-render/src/probes/blend.rs::DIRS": {
+      "filePath": "crates/simbiguity-render/src/probes/blend.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/probes/blend.rs::texel_directions"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/probes/octahedral.rs::INNER"
+      ],
+      "name": "DIRS",
+      "namedMethods": [
+        "new",
+        "sync"
+      ]
     },
     "crates/simbiguity-render/src/probes/blend.rs::Sample": {
       "filePath": "crates/simbiguity-render/src/probes/blend.rs",
@@ -134,20 +152,46 @@
         "crates/simbiguity-render/src/probes.rs::Probes::update"
       ],
       "imports": [
-        "crates/simbiguity-render/src/probes/blend.rs::DEPTH_SHARPNESS",
         "crates/simbiguity-render/src/probes/blend.rs::Sample",
         "crates/simbiguity-render/src/probes/blend.rs::Sample::dir",
         "crates/simbiguity-render/src/probes/blend.rs::Sample::distance",
         "crates/simbiguity-render/src/probes/blend.rs::Sample::radiance",
-        "crates/simbiguity-render/src/probes/octahedral.rs::INNER",
-        "crates/simbiguity-render/src/probes/octahedral.rs::texel_direction"
+        "crates/simbiguity-render/src/probes/blend.rs::depth_weight",
+        "crates/simbiguity-render/src/probes/blend.rs::texel_directions"
       ],
       "name": "blend_samples",
       "namedMethods": [
-        "dot",
-        "iter_mut",
-        "map",
-        "zip"
+        "enumerate",
+        "iter"
+      ]
+    },
+    "crates/simbiguity-render/src/probes/blend.rs::depth_weight": {
+      "filePath": "crates/simbiguity-render/src/probes/blend.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/probes/blend.rs::blend_samples"
+      ],
+      "imports": [],
+      "name": "depth_weight"
+    },
+    "crates/simbiguity-render/src/probes/blend.rs::texel_directions": {
+      "filePath": "crates/simbiguity-render/src/probes/blend.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/probes/blend.rs::blend_samples"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/probes/blend.rs::DIRS",
+        "crates/simbiguity-render/src/probes/octahedral.rs::INNER",
+        "crates/simbiguity-render/src/probes/octahedral.rs::texel_direction"
+      ],
+      "name": "texel_directions",
+      "namedMethods": [
+        "from_fn",
+        "get_or_init"
       ]
     },
     "crates/simbiguity-render/src/probes/gi_scene.rs::EPSILON": {
@@ -1268,7 +1312,8 @@
         "crates/simbiguity-render/src/probes/atlas.rs::Probes",
         "crates/simbiguity-render/src/probes/atlas.rs::Probes::write_texels",
         "crates/simbiguity-render/src/probes/atlas.rs::border_source",
-        "crates/simbiguity-render/src/probes/blend.rs::blend_samples",
+        "crates/simbiguity-render/src/probes/blend.rs::DIRS",
+        "crates/simbiguity-render/src/probes/blend.rs::texel_directions",
         "crates/simbiguity-render/src/probes/lookup.rs::Probes",
         "crates/simbiguity-render/src/probes/lookup.rs::Probes::read",
         "crates/simbiguity-render/src/probes/lookup.rs::Probes::sample_distance",
@@ -1464,7 +1509,7 @@
     "crates/simbiguity-render/src/probes/octahedral.rs::texel_direction": {
       "filePath": "crates/simbiguity-render/src/probes/octahedral.rs",
       "importedBy": [
-        "crates/simbiguity-render/src/probes/blend.rs::blend_samples",
+        "crates/simbiguity-render/src/probes/blend.rs::texel_directions",
         "crates/simbiguity-render/src/probes.rs::__file_root__"
       ],
       "imports": [
@@ -1509,6 +1554,7 @@
         "crates/simbiguity-render/src/probes/octahedral.rs",
         "crates/simbiguity-render/src/probes/octahedral.rs",
         "crates/simbiguity-render/src/probes/octahedral.rs",
+        "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs"
       ]
     },
@@ -1533,9 +1579,9 @@
         "crates/simbiguity-render/src/trace/integrator.rs",
         "crates/simbiguity-render/src/trace/scene.rs",
         "crates/simbiguity-render/src/trace/subsurface.rs",
+        "crates/simbiguity-render-wasm/src/indirect.rs",
         "crates/simbiguity-render-wasm/src/indirect_scene.rs",
-        "xtask/src/realism_render.rs",
-        "crates/simbiguity-render-wasm/src/indirect.rs"
+        "xtask/src/realism_render.rs"
       ],
       "imports": [
         "crates/simbiguity-geometry/src/aabb.rs",

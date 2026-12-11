@@ -6083,6 +6083,16 @@
     "testFile": "crates/simbiguity-render/src/shadow_pass.rs"
   },
   {
+    "description": "Computes the combined world-space AABB of shadow-casting opaque nodes using precomputed per-mesh local AABBs from FrameBuf.",
+    "filePath": "crates/simbiguity-render/src/shadow_pass.rs",
+    "name": "caster_bounds_cached",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render/src/shadow_pass.rs"
+  },
+  {
     "description": "Whether a node casts shadows: visible, opaque and not glowing.",
     "filePath": "crates/simbiguity-render/src/shadow_pass.rs",
     "name": "casts_shadow",
@@ -9157,6 +9167,16 @@
     "testFile": "crates/simbiguity-colour-wasm/src/lib.rs"
   },
   {
+    "description": "Merges transformed local AABBs of every shadow-casting node in opaque using a caller-supplied mesh bounds lookup.",
+    "filePath": "crates/simbiguity-render/src/shadow_pass.rs",
+    "name": "combine_caster_bounds",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render/src/shadow_pass.rs"
+  },
+  {
     "description": "Combines colour HyAB error and edge/point feature error into per-pixel FLIP scores and their mean.",
     "filePath": "xtask/src/realism.rs",
     "name": "combine_flip_errors",
@@ -10849,6 +10869,15 @@
       "continuous-collision"
     ],
     "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
+  },
+  {
+    "description": "Computes the DEPTH_SHARPNESS (8th power) cosine weight for octahedral probe distance blending using repeated squaring.",
+    "filePath": "crates/simbiguity-render/src/probes/blend.rs",
+    "name": "depth_weight",
+    "tags": [
+      "indirect-light"
+    ],
+    "testFile": "crates/simbiguity-render/src/probes/blend.rs"
   },
   {
     "description": "Evaluates the classic two-species Lotka-Volterra ODE derivatives (dx/dt, dy/dt).",
@@ -13502,6 +13531,15 @@
     "testFile": "crates/simbiguity-waves-wasm/src/status.rs"
   },
   {
+    "description": "Records a ThermalError as an ERR_PARAM bridge error via a single non-inlined path to keep WASM binary size compact.",
+    "filePath": "crates/simbiguity-thermal-wasm/src/lib.rs",
+    "name": "fail_param",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal-wasm/src/lib.rs"
+  },
+  {
     "description": "The sentence under could-not-be-loaded: the reader's error message quoted, trimmed, ending in exactly one full stop.",
     "filePath": "site/demos/imported-model/state.js",
     "name": "failedReason",
@@ -13942,6 +13980,15 @@
       "rigid-body-contacts"
     ],
     "testFile": "crates/simbiguity-physics/src/contact_tests.rs"
+  },
+  {
+    "description": "Compares a current BudgetSnapshot against a baseline snapshot and returns every budget that grew looser.",
+    "filePath": "xtask/src/budget_restore.rs",
+    "name": "find_loosened_budgets",
+    "tags": [
+      "budgets"
+    ],
+    "testFile": "xtask/src/budget_restore.rs"
   },
   {
     "description": "Helper for find_pairs_broadphase",
@@ -15937,15 +15984,6 @@
       "heat"
     ],
     "testFile": "site/demos/thermal/readouts.test.js"
-  },
-  {
-    "description": "Builds the gauges list (name, heat flow) and adds each watched link to the circuit as a resistor.",
-    "filePath": "crates/simbiguity-thermal-wasm/src/readouts.rs",
-    "name": "gauges_json",
-    "tags": [
-      "heat"
-    ],
-    "testFile": "crates/simbiguity-thermal-wasm/src/readouts.rs"
   },
   {
     "description": "Evaluates a normalized Gaussian pulse used to synthesize P-QRS-T cardiac dipole trajectories.",
@@ -20578,6 +20616,24 @@
     "testFile": "site/js/simbiguity-waves.test.js"
   },
   {
+    "description": "Loads and parses the five tracked budget files at a given git revision via git show.",
+    "filePath": "xtask/src/budget_restore.rs",
+    "name": "load_budget_snapshot_from_git",
+    "tags": [
+      "budgets"
+    ],
+    "testFile": "xtask/src/budget_restore.rs"
+  },
+  {
+    "description": "Loads and parses the five tracked budget files from the current workspace tree.",
+    "filePath": "xtask/src/budget_restore.rs",
+    "name": "load_budget_snapshot_from_worktree",
+    "tags": [
+      "budgets"
+    ],
+    "testFile": "xtask/src/budget_restore.rs"
+  },
+  {
     "description": "Loads a specific level by id",
     "filePath": "crates/simbiguity-circuits-puzzle/src/level_format.rs",
     "name": "load_level",
@@ -24351,6 +24407,15 @@
     "testFile": "xtask/src/bench.rs"
   },
   {
+    "description": "Parses all six restored performance, realism, and WASM size budgets into a BudgetSnapshot.",
+    "filePath": "xtask/src/budget_restore.rs",
+    "name": "parse_budget_snapshot",
+    "tags": [
+      "budgets"
+    ],
+    "testFile": "xtask/src/budget_restore.rs"
+  },
+  {
     "description": "Parses bright-star catalogue text, skipping comments and blank lines and naming the line number of the first unreadable line.",
     "filePath": "crates/simbiguity-sky/src/stars.rs",
     "name": "parse_catalog",
@@ -24390,6 +24455,25 @@
     }
   },
   {
+    "description": "Extracts the per-frame millisecond ceiling asserted in flagship_room_frame_time.",
+    "filePath": "xtask/src/budget_restore.rs",
+    "name": "parse_flagship_frame_budget_ms",
+    "tags": [
+      "budgets",
+      "flagship-room"
+    ],
+    "testFile": "xtask/src/budget_restore.rs"
+  },
+  {
+    "description": "Parses the leading unsigned decimal float literal immediately following prefix in haystack.",
+    "filePath": "xtask/src/budget_restore.rs",
+    "name": "parse_float_after",
+    "tags": [
+      "budgets"
+    ],
+    "testFile": "xtask/src/budget_restore.rs"
+  },
+  {
     "description": "Parses per-demo realism floor ceilings from site/realism-floor.txt format.",
     "filePath": "xtask/src/realism_demos.rs",
     "name": "parse_floors",
@@ -24398,6 +24482,16 @@
       "floors"
     ],
     "testFile": "xtask/src/realism_tests.rs"
+  },
+  {
+    "description": "Extracts the per-step millisecond ceiling asserted in gi_frame_cost.",
+    "filePath": "xtask/src/budget_restore.rs",
+    "name": "parse_gi_step_budget_ms",
+    "tags": [
+      "budgets",
+      "indirect-light"
+    ],
+    "testFile": "xtask/src/budget_restore.rs"
   },
   {
     "description": "Helper for parse_goal",
@@ -24455,6 +24549,15 @@
     }
   },
   {
+    "description": "Extracts a named WASM artifact byte budget from site/pkg-budget.txt.",
+    "filePath": "xtask/src/budget_restore.rs",
+    "name": "parse_pkg_budget_bytes",
+    "tags": [
+      "budgets"
+    ],
+    "testFile": "xtask/src/budget_restore.rs"
+  },
+  {
     "description": "Parses a numeric pool scene kind from the WASM boundary or records an error message and returns None.",
     "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
     "name": "parse_pool_kind",
@@ -24475,6 +24578,16 @@
       "simd"
     ],
     "testFile": "xtask/src/bench.rs"
+  },
+  {
+    "description": "Extracts a named demo metric floor value from site/realism-floor.txt.",
+    "filePath": "xtask/src/budget_restore.rs",
+    "name": "parse_realism_floor_metric",
+    "tags": [
+      "budgets",
+      "realism"
+    ],
+    "testFile": "xtask/src/budget_restore.rs"
   },
   {
     "description": "Parses a numeric 3D smoke room kind from the WASM boundary or records an error message and returns None.",
@@ -24519,6 +24632,16 @@
       "floors"
     ],
     "testFile": "xtask/src/realism_tests.rs"
+  },
+  {
+    "description": "Extracts the P99_RATIO_BUDGET constant value from xtask/src/walk_path.rs.",
+    "filePath": "xtask/src/budget_restore.rs",
+    "name": "parse_walk_p99_budget",
+    "tags": [
+      "budgets",
+      "smoothness"
+    ],
+    "testFile": "xtask/src/budget_restore.rs"
   },
   {
     "description": "Bytes a .sbmesh part body needs for n vertices and k indices under its flags; None on overflow from corrupt counts.",
@@ -27784,15 +27907,6 @@
     "testFile": "crates/simbiguity-circuits-view-wasm/src/probes.rs"
   },
   {
-    "description": "Builds the probes list (name, temperature, colour) and adds each probe's circuit role.",
-    "filePath": "crates/simbiguity-thermal-wasm/src/readouts.rs",
-    "name": "probes_json",
-    "tags": [
-      "heat"
-    ],
-    "testFile": "crates/simbiguity-thermal-wasm/src/readouts.rs"
-  },
-  {
     "description": "Samples a cam profile from a function of angle at equal steps round a turn.",
     "filePath": "crates/simbiguity-physics/src/locks.rs",
     "name": "profile",
@@ -28181,6 +28295,15 @@
     "testFile": "crates/simbiguity-geometry/src/tetmesh.rs"
   },
   {
+    "description": "Appends a comma separator to the thermal circuit JSON buffer when it already contains an entry.",
+    "filePath": "crates/simbiguity-thermal-wasm/src/readouts.rs",
+    "name": "push_circuit_sep",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal-wasm/src/readouts.rs"
+  },
+  {
     "description": "Appends front- and back-facing flat-shaded triangles for thin wing and fin geometry.",
     "filePath": "crates/simbiguity-flocks-wasm/src/meshes.rs",
     "name": "push_double_sided_tri",
@@ -28302,6 +28425,16 @@
     "description": "Builds the deep bevelled timber window sill and separated outer jamb and head frame slabs.",
     "filePath": "crates/simbiguity-props/src/room/window.rs",
     "name": "push_window_frame",
+    "tags": [
+      "props",
+      "room"
+    ],
+    "testFile": "crates/simbiguity-props/src/room/mod.rs"
+  },
+  {
+    "description": "Appends a varnished pine interior shutter leaf folded flush beside the left window jamb so daylight through the opening is unobstructed.",
+    "filePath": "crates/simbiguity-props/src/room/window.rs",
+    "name": "push_window_shutter",
     "tags": [
       "props",
       "room"
@@ -35192,6 +35325,15 @@
     "testFile": "crates/simbiguity-math/src/quat.rs"
   },
   {
+    "description": "Returns the substring immediately following the first occurrence of needle in haystack.",
+    "filePath": "xtask/src/budget_restore.rs",
+    "name": "slice_after",
+    "tags": [
+      "budgets"
+    ],
+    "testFile": "xtask/src/budget_restore.rs"
+  },
+  {
     "description": "The sound of something scraping or rolling across a body: surface drive noise passed through the body's modes.",
     "filePath": "crates/simbiguity-audio/src/contact.rs",
     "name": "slide",
@@ -38449,6 +38591,15 @@
       "indirect-light"
     ],
     "testFile": "crates/simbiguity-render/src/probes/octahedral.rs"
+  },
+  {
+    "description": "Returns the cached array of unit octahedral directions for all INNER x INNER interior probe texels.",
+    "filePath": "crates/simbiguity-render/src/probes/blend.rs",
+    "name": "texel_directions",
+    "tags": [
+      "indirect-light"
+    ],
+    "testFile": "crates/simbiguity-render/src/probes/blend.rs"
   },
   {
     "description": "The text buffer as a Rust string (for native tests).",
@@ -42155,6 +42306,15 @@
     "testFile": "crates/simbiguity-thermal-wasm/src/slot.rs"
   },
   {
+    "description": "Non-monomorphized handle lookup helper for the thermal bridge slot table that reduces WASM code bloat.",
+    "filePath": "crates/simbiguity-thermal-wasm/src/slot.rs",
+    "name": "with_view_dyn",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal-wasm/src/slot.rs"
+  },
+  {
     "description": "Accepts a finite number within an inclusive range or names the invalid parameter.",
     "filePath": "crates/simbiguity-audio/src/error.rs",
     "name": "within",
@@ -42610,6 +42770,15 @@
     "testFile": "xtask/src/realism_tests.rs"
   },
   {
+    "description": "Formats a duration in seconds directly into an existing String buffer without intermediate allocations.",
+    "filePath": "crates/simbiguity-thermal-wasm/src/readouts.rs",
+    "name": "write_duration",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal-wasm/src/readouts.rs"
+  },
+  {
     "description": "Serializes three-species Conservatory garden counts, extinction flags, and season status to readout JSON.",
     "filePath": "crates/simbiguity-life-wasm/src/readouts.rs",
     "name": "write_garden_json",
@@ -42618,6 +42787,15 @@
       "browser-api"
     ],
     "testFile": "crates/simbiguity-life-wasm/src/tests.rs"
+  },
+  {
+    "description": "Appends formatted thermal gauge JSON entries and their corresponding circuit resistor rows into output buffers.",
+    "filePath": "crates/simbiguity-thermal-wasm/src/readouts.rs",
+    "name": "write_gauges",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal-wasm/src/readouts.rs"
   },
   {
     "description": "Writes (or updates in-place) a smooth triangle mesh representing `field`.",
@@ -42655,6 +42833,15 @@
       "browser-api"
     ],
     "testFile": "crates/simbiguity-life-wasm/src/tests.rs"
+  },
+  {
+    "description": "Appends formatted thermal probe JSON entries and their corresponding circuit capacitor or battery rows into output buffers.",
+    "filePath": "crates/simbiguity-thermal-wasm/src/readouts.rs",
+    "name": "write_probes",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal-wasm/src/readouts.rs"
   },
   {
     "description": "Appends Punnett-square gamete headers and row-major cell objects to cross readout JSON.",
@@ -42696,6 +42883,15 @@
       "realism"
     ],
     "testFile": "xtask/src/report_tests.rs"
+  },
+  {
+    "description": "Formats thermal resistance (1/G) in K/W with adaptive precision directly into an existing String buffer.",
+    "filePath": "crates/simbiguity-thermal-wasm/src/readouts.rs",
+    "name": "write_resistance",
+    "tags": [
+      "heat"
+    ],
+    "testFile": "crates/simbiguity-thermal-wasm/src/readouts.rs"
   },
   {
     "description": "Writes interleaved `[px, py, pz, nx, ny, nz]` `f32` vertices for a triangle surface with area-weighted smooth vertex normals.",

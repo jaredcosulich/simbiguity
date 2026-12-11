@@ -54,7 +54,17 @@ impl LtcTables {
 
     /// Generates the default `LTC_TABLE_SIZE × LTC_TABLE_SIZE` tables.
     pub fn default_tables() -> LtcTables {
-        generate_ltc_tables(LTC_TABLE_SIZE)
+        #[cfg(any(test, feature = "std"))]
+        {
+            static DEFAULT: std::sync::OnceLock<LtcTables> = std::sync::OnceLock::new();
+            DEFAULT
+                .get_or_init(|| generate_ltc_tables(LTC_TABLE_SIZE))
+                .clone()
+        }
+        #[cfg(not(any(test, feature = "std")))]
+        {
+            generate_ltc_tables(LTC_TABLE_SIZE)
+        }
     }
 
     /// Bilinearly samples `(m_inv, mag, fresnel)` at `(roughness, n_dot_v)`.
@@ -772,5 +782,16 @@ mod tests {
         ];
         let ff = polygon_form_factor(&quad, false);
         assert!((ff - 0.2395).abs() <= 1e-3, "form factor={ff:.6}");
+    }
+
+    /// Cached `LtcTables::default_tables()` matches a freshly generated
+    /// `LTC_TABLE_SIZE × LTC_TABLE_SIZE` table bit for bit across repeat calls.
+    #[test]
+    fn default_tables_cache_matches_fresh_generation() {
+        let fresh = LtcTables::generate(LTC_TABLE_SIZE);
+        let cached_a = LtcTables::default_tables();
+        let cached_b = LtcTables::default_tables();
+        assert_eq!(cached_a, fresh);
+        assert_eq!(cached_b, cached_a);
     }
 }

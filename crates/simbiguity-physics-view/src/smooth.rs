@@ -63,6 +63,7 @@ pub struct Smooth {
     pub interpolate: bool,
     /// Temporal anti-aliasing on the drawn frames.
     pub taa: bool,
+    applied_taa: bool,
     /// Let the camera drift slowly from side to side (what makes thin
     /// edges shimmer without TAA). Driven by real time, not the simulation.
     pub drift: bool,
@@ -139,6 +140,7 @@ impl Smooth {
             last_steps: 0,
             interpolate: true,
             taa: true,
+            applied_taa: true,
             drift: true,
             paused: false,
             heavy: false,
@@ -167,8 +169,7 @@ impl Smooth {
         let count = self.clock.advance(Seconds(real_dt));
         let dt = self.clock.step().get();
         for _ in 0..count.steps {
-            self.previous_particles = positions(&self.world);
-            self.previous_bodies = bodies(&self.world);
+            self.snapshot_previous_state();
             self.world.step(dt)?;
         }
         self.alpha = count.alpha;
@@ -336,7 +337,7 @@ impl Smooth {
         self.place_dynamic();
         // Realistic look by default; the TAA button switches TAA off as a
         // teaching opt-out so learners can see the banister shimmer without it.
-        Look::teaching(LookFlags::ALL.with_taa(self.taa)).apply_to_scene(&mut self.scene);
+        self.sync_taa_look();
         let mut camera = self.camera;
         camera.yaw += 0.12 * sin_cos(self.drift_time * 0.35).0;
         encode_frame(
@@ -348,6 +349,30 @@ impl Smooth {
             &mut self.commands,
         );
         self.commands.words()
+    }
+
+    /// Copies the current particle positions and rigid-body poses into the
+    /// interpolation scratch buffers without reallocating steady-state Vecs.
+    fn snapshot_previous_state(&mut self) {
+        self.previous_particles.clear();
+        self.previous_particles
+            .extend(self.world.particles.iter().map(|p| p.position));
+        self.previous_bodies.clear();
+        self.previous_bodies.extend(
+            self.world
+                .bodies
+                .iter()
+                .map(|b| (b.position, b.orientation)),
+        );
+    }
+
+    /// Re-applies the teaching look only when `self.taa` has toggled, avoiding
+    /// redundant per-frame scene setup.
+    fn sync_taa_look(&mut self) {
+        if self.taa != self.applied_taa {
+            Look::teaching(LookFlags::ALL.with_taa(self.taa)).apply_to_scene(&mut self.scene);
+            self.applied_taa = self.taa;
+        }
     }
 
     /// Replaces the moving nodes (rod, bob, books) with where they are
@@ -609,5 +634,50 @@ mod tests {
         let n = s.encode(64, 40).len();
         assert!(n > 0);
         assert_eq!(s.commands().len(), n);
+    }
+
+    /// Steady-state stepping reuses the previous-state snapshot buffers in
+    /// place without heap reallocation, keeping walk-path frame costs flat.
+    #[test]
+    fn snapshot_previous_state_reuses_buffers_without_reallocating() {
+        let mut s = Smooth::new().unwrap();
+        s.heavy_moment().unwrap();
+        s.frame(1.0 / STEP_HZ).unwrap();
+        let p_ptr = s.previous_particles.as_ptr();
+        let p_cap = s.previous_particles.capacity();
+        let b_ptr = s.previous_bodies.as_ptr();
+        let b_cap = s.previous_bodies.capacity();
+        for _ in 0..20 {
+            let expected_bob = s.world.particles[1].position;
+            let expected_body0 = (s.world.bodies[0].position, s.world.bodies[0].orientation);
+            s.frame(1.0 / STEP_HZ).unwrap();
+            assert_eq!(s.previous_particles[1], expected_bob);
+            assert_eq!(s.previous_bodies[0], expected_body0);
+            assert_eq!(s.previous_particles.as_ptr(), p_ptr);
+            assert_eq!(s.previous_particles.capacity(), p_cap);
+            assert_eq!(s.previous_bodies.as_ptr(), b_ptr);
+            assert_eq!(s.previous_bodies.capacity(), b_cap);
+        }
+    }
+
+    /// `sync_taa_look` skips re-applying `Look` when TAA is unchanged and
+    /// updates `scene.post.taa` as soon as `taa` toggles off and back on.
+    #[test]
+    fn sync_taa_look_updates_scene_only_when_taa_toggles() {
+        let mut s = Smooth::new().unwrap();
+        assert!(s.scene().post.taa);
+        s.encode(64, 40);
+        assert!(s.scene().post.taa);
+        // Flip scene.post.taa directly: unchanged `self.taa` must not re-apply Look.
+        s.scene.post.taa = false;
+        s.sync_taa_look();
+        assert!(!s.scene().post.taa);
+        // Toggling `self.taa` off and back on applies the teaching look each time.
+        s.taa = false;
+        s.sync_taa_look();
+        assert!(!s.scene().post.taa);
+        s.taa = true;
+        s.sync_taa_look();
+        assert!(s.scene().post.taa);
     }
 }

@@ -17,46 +17,63 @@ pub(super) struct Sample {
     pub(super) distance: f64,
 }
 
+fn texel_directions() -> [Vec3; INNER * INNER] {
+    #[cfg(any(test, feature = "std"))]
+    {
+        static DIRS: std::sync::OnceLock<[Vec3; INNER * INNER]> = std::sync::OnceLock::new();
+        *DIRS.get_or_init(|| core::array::from_fn(|t| texel_direction(t % INNER, t / INNER)))
+    }
+    #[cfg(not(any(test, feature = "std")))]
+    {
+        core::array::from_fn(|t| texel_direction(t % INNER, t / INNER))
+    }
+}
+
+#[inline]
+fn depth_weight(cos: f64) -> f64 {
+    let c2 = cos * cos;
+    let c4 = c2 * c2;
+    c4 * c4
+}
+
 /// Turns one update's rays into a fresh estimate for every texel:
 /// irradiance `π · Σ cos·L / Σ cos` (the cosine-weighted average radiance
 /// over the hemisphere around the texel's direction, times π, is exactly
 /// the irradiance a surface facing that way receives) and the
 /// `cos^`[`DEPTH_SHARPNESS`]-weighted mean distance and squared distance.
 pub(super) fn blend_samples(samples: &[Sample], irr: &mut [[f64; 3]], dist: &mut [[f64; 2]]) {
-    for j in 0..INNER {
-        for i in 0..INNER {
-            let t = j * INNER + i;
-            let dir = texel_direction(i, j);
-            let (mut e, mut we) = ([0.0; 3], 0.0);
-            let (mut d, mut wd) = ([0.0; 2], 0.0);
-            for s in samples {
-                let cos = dir.dot(s.dir);
-                if cos <= 0.0 {
-                    continue;
-                }
-                for (e, r) in e.iter_mut().zip(s.radiance) {
-                    *e += cos * r;
-                }
-                we += cos;
-                let mut w = 1.0;
-                for _ in 0..DEPTH_SHARPNESS {
-                    w *= cos;
-                }
-                d[0] += w * s.distance;
-                d[1] += w * s.distance * s.distance;
-                wd += w;
+    let dirs = texel_directions();
+    for (t, &dir) in dirs.iter().enumerate() {
+        let (mut e0, mut e1, mut e2, mut we) = (0.0, 0.0, 0.0, 0.0);
+        let (mut d0, mut d1, mut wd) = (0.0, 0.0, 0.0);
+        for s in samples {
+            let cos = dir.x * s.dir.x + dir.y * s.dir.y + dir.z * s.dir.z;
+            if cos <= 0.0 {
+                continue;
             }
-            irr[t] = if we > 0.0 {
-                e.map(|x| core::f64::consts::PI * x / we)
-            } else {
-                [0.0; 3]
-            };
-            dist[t] = if wd > 0.0 {
-                d.map(|x| x / wd)
-            } else {
-                [0.0; 2]
-            };
+            e0 += cos * s.radiance[0];
+            e1 += cos * s.radiance[1];
+            e2 += cos * s.radiance[2];
+            we += cos;
+            let w = depth_weight(cos);
+            let dist_s = s.distance;
+            let wd_s = w * dist_s;
+            d0 += wd_s;
+            d1 += wd_s * dist_s;
+            wd += w;
         }
+        irr[t] = if we > 0.0 {
+            let scale = core::f64::consts::PI / we;
+            [e0 * scale, e1 * scale, e2 * scale]
+        } else {
+            [0.0; 3]
+        };
+        dist[t] = if wd > 0.0 {
+            let inv = 1.0 / wd;
+            [d0 * inv, d1 * inv]
+        } else {
+            [0.0; 2]
+        };
     }
 }
 
@@ -160,6 +177,33 @@ mod tests {
             if x < -0.8 {
                 assert!(d[0] > 4.5, "far side {}", d[0]);
             }
+        }
+    }
+
+    /// Cached `texel_directions` matches `texel_direction(x, y)` for every
+    /// octahedral texel and returns unit vectors.
+    #[test]
+    fn texel_directions_match_octahedral_grid() {
+        let dirs = texel_directions();
+        assert_eq!(dirs.len(), INNER * INNER);
+        for (t, &d) in dirs.iter().enumerate() {
+            let expected = texel_direction(t % INNER, t / INNER);
+            assert_eq!(d, expected);
+            assert!((d.length() - 1.0).abs() < 1e-12);
+        }
+    }
+
+    /// `depth_weight` equals `cos^DEPTH_SHARPNESS` across typical and boundary
+    /// cosines.
+    #[test]
+    fn depth_weight_matches_powi_depth_sharpness() {
+        for cos in [0.0, 0.25, 0.5, 0.75, 1.0] {
+            let expected = simbiguity_math::float::powf(cos, f64::from(DEPTH_SHARPNESS));
+            assert!(
+                (depth_weight(cos) - expected).abs() < 1e-12,
+                "cos={cos}: got {} vs {expected}",
+                depth_weight(cos)
+            );
         }
     }
 }

@@ -14,7 +14,7 @@ use simbiguity_math::Vec3;
 
 use crate::brdf::{point_candela, spot_candela};
 use crate::commands::{Blend, Command, CommandBuffer, Program, TargetFormat, Uniform};
-use crate::frame::mat;
+use crate::frame::{mat, CachedMeshBounds};
 use crate::pick::Aabb;
 use crate::scene::{LightShape, LightSource, Node, Scene, MAX_LIGHTS};
 use crate::shadow::{self, MapKind, ShadowMap, CUBE_SIZE, MAP_SIZE, MAX_SHADOWS};
@@ -275,11 +275,28 @@ impl Shadows {
     /// `opaque` (node indices). Entries naming a light that does not exist
     /// (or is beyond [`MAX_LIGHTS`]) or one already served are skipped.
     pub fn plan(scene: &Scene, opaque: &[usize]) -> Shadows {
-        let mut s = Shadows::NONE;
         if scene.shadows.is_empty() {
-            return s;
+            return Shadows::NONE;
         }
         let bounds = caster_bounds(scene, opaque);
+        Self::plan_for_bounds(scene, &bounds)
+    }
+
+    /// Like [`Self::plan`], reusing precomputed per-mesh local AABBs.
+    pub(crate) fn plan_with_bounds(
+        scene: &Scene,
+        opaque: &[usize],
+        mesh_bounds: &[CachedMeshBounds],
+    ) -> Shadows {
+        if scene.shadows.is_empty() {
+            return Shadows::NONE;
+        }
+        let bounds = caster_bounds_cached(scene, opaque, mesh_bounds);
+        Self::plan_for_bounds(scene, &bounds)
+    }
+
+    fn plan_for_bounds(scene: &Scene, bounds: &Aabb) -> Shadows {
+        let mut s = Shadows::NONE;
         if bounds.is_empty() {
             return s;
         }
@@ -292,7 +309,7 @@ impl Shadows {
             if sh.light >= lights || s.light[..s.count].contains(&sh.light) {
                 continue;
             }
-            let map = shadow::plan(&scene.lights[sh.light], sh.size, &bounds);
+            let map = shadow::plan(&scene.lights[sh.light], sh.size, bounds);
             s.light[s.count] = sh.light;
             s.allocated_texels += map.faces() as u64 * u64::from(map.size) * u64::from(map.size);
             s.maps[s.count] = map;
@@ -312,21 +329,47 @@ impl Shadows {
         active_lights: Option<&[usize]>,
         budget: &ShadowBudget,
     ) -> Shadows {
-        let mut s = Shadows::NONE;
         if scene.shadows.is_empty() {
-            return s;
+            return Shadows::NONE;
         }
         let bounds = caster_bounds(scene, opaque);
+        Self::plan_ranked_for_bounds(scene, &bounds, eye, active_lights, budget)
+    }
+
+    /// Like [`Self::plan_ranked`], reusing precomputed per-mesh local AABBs.
+    pub(crate) fn plan_ranked_with_bounds(
+        scene: &Scene,
+        opaque: &[usize],
+        eye: Vec3,
+        active_lights: Option<&[usize]>,
+        budget: &ShadowBudget,
+        mesh_bounds: &[CachedMeshBounds],
+    ) -> Shadows {
+        if scene.shadows.is_empty() {
+            return Shadows::NONE;
+        }
+        let bounds = caster_bounds_cached(scene, opaque, mesh_bounds);
+        Self::plan_ranked_for_bounds(scene, &bounds, eye, active_lights, budget)
+    }
+
+    fn plan_ranked_for_bounds(
+        scene: &Scene,
+        bounds: &Aabb,
+        eye: Vec3,
+        active_lights: Option<&[usize]>,
+        budget: &ShadowBudget,
+    ) -> Shadows {
+        let mut s = Shadows::NONE;
         if bounds.is_empty() {
             return s;
         }
-        let (allocs, fallback) = allocate_shadow_budget(scene, eye, &bounds, active_lights, budget);
+        let (allocs, fallback) = allocate_shadow_budget(scene, eye, bounds, active_lights, budget);
         s.probe_fallback_count = fallback.len();
         for a in allocs {
             if s.count >= MAX_SHADOWS {
                 break;
             }
-            let map = shadow::plan_sized(&scene.lights[a.light], a.size, &bounds, a.resolution);
+            let map = shadow::plan_sized(&scene.lights[a.light], a.size, bounds, a.resolution);
             s.light[s.count] = a.light;
             s.maps[s.count] = map;
             s.allocated_texels += a.texels;
@@ -422,19 +465,33 @@ impl Shadows {
     }
 }
 
-/// The box around every shadow caster among `opaque`: what the sun's map
-/// must cover and how far a lamp's camera must see.
-fn caster_bounds(scene: &Scene, opaque: &[usize]) -> Aabb {
-    let mesh_bounds: alloc::vec::Vec<Aabb> = scene.meshes.iter().map(|m| m.bounds()).collect();
+/// Combines the world-space AABBs of every shadow-casting node in `opaque`
+/// using `mesh_aabb` to look up each mesh's local bounding box.
+fn combine_caster_bounds(
+    scene: &Scene,
+    opaque: &[usize],
+    mesh_aabb: impl Fn(usize) -> Aabb,
+) -> Aabb {
     let mut bounds = Aabb::EMPTY;
     for &i in opaque {
         let n = &scene.nodes[i];
         if casts_shadow(n) {
-            let b = mesh_bounds[n.mesh.0 as usize].transformed(&n.transform);
+            let b = mesh_aabb(n.mesh.0 as usize).transformed(&n.transform);
             bounds = bounds.including(b.min).including(b.max);
         }
     }
     bounds
+}
+
+/// The box around every shadow caster among `opaque`: what the sun's map
+/// must cover and how far a lamp's camera must see.
+fn caster_bounds(scene: &Scene, opaque: &[usize]) -> Aabb {
+    let mesh_bounds: alloc::vec::Vec<Aabb> = scene.meshes.iter().map(|m| m.bounds()).collect();
+    combine_caster_bounds(scene, opaque, |idx| mesh_bounds[idx])
+}
+
+fn caster_bounds_cached(scene: &Scene, opaque: &[usize], mesh_bounds: &[CachedMeshBounds]) -> Aabb {
+    combine_caster_bounds(scene, opaque, |idx| mesh_bounds[idx].bounds)
 }
 
 /// One depth draw per shadow caster among `opaque`.
@@ -935,5 +992,59 @@ mod tests {
         let (alloc, fallback) = allocate_shadow_budget(&s, Vec3::ZERO, &bounds, None, &budget);
         assert_eq!(alloc.len(), 2);
         assert!(fallback.is_empty());
+    }
+
+    /// Cached shadow planning (`plan_with_bounds` and `plan_ranked_with_bounds`)
+    /// produces the exact same shadow maps and texel counts as uncached
+    /// `plan` and `plan_ranked`, including empty-shadow scenes.
+    #[test]
+    fn cached_shadow_planning_matches_uncached_planning() {
+        let (s, opaque) = room(&[sun(), bulb(2.5)]);
+        let mut buf = crate::FrameBuf::new();
+        buf.refresh_mesh_bounds(&s);
+
+        let uncached = Shadows::plan(&s, &opaque);
+        let cached = Shadows::plan_with_bounds(&s, &opaque, &buf.mesh_bounds);
+        assert_eq!(cached.count, uncached.count);
+        assert_eq!(cached.light, uncached.light);
+        assert_eq!(cached.allocated_texels, uncached.allocated_texels);
+        for slot in 0..cached.count {
+            assert_eq!(cached.maps[slot].view_proj, uncached.maps[slot].view_proj);
+            assert_eq!(cached.maps[slot].params, uncached.maps[slot].params);
+        }
+
+        let budget = ShadowBudget::default();
+        let eye = Vec3::new(0.0, 1.6, 3.0);
+        let uncached_r = Shadows::plan_ranked(&s, &opaque, eye, None, &budget);
+        let cached_r =
+            Shadows::plan_ranked_with_bounds(&s, &opaque, eye, None, &budget, &buf.mesh_bounds);
+        assert_eq!(cached_r.count, uncached_r.count);
+        assert_eq!(cached_r.light, uncached_r.light);
+        assert_eq!(cached_r.allocated_texels, uncached_r.allocated_texels);
+        for slot in 0..cached_r.count {
+            assert_eq!(
+                cached_r.maps[slot].view_proj,
+                uncached_r.maps[slot].view_proj
+            );
+        }
+
+        let mut no_shadows = s;
+        no_shadows.shadows.clear();
+        assert_eq!(
+            Shadows::plan_with_bounds(&no_shadows, &opaque, &buf.mesh_bounds).count,
+            0
+        );
+        assert_eq!(
+            Shadows::plan_ranked_with_bounds(
+                &no_shadows,
+                &opaque,
+                eye,
+                None,
+                &budget,
+                &buf.mesh_bounds
+            )
+            .count,
+            0
+        );
     }
 }

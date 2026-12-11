@@ -397,6 +397,26 @@ fn scene_cache_hash_and_reference_cache_hit() {
     let _ = fs::remove_dir_all(&cache_dir);
 }
 
+/// Translating a mesh's baked vertices (same vertex and index count, identity
+/// node transform) must change `scene_cache_hash` so moved props invalidate
+/// stale cached path-traced references.
+#[test]
+fn scene_cache_hash_invalidates_on_baked_mesh_translation() {
+    let mut scene = build_floor_and_box_scene(0.0, false);
+    let cam = OrbitCamera::default();
+    let before = scene_cache_hash(&scene, &cam, 32, 20, 4);
+
+    // Shift vertex X coordinates in place without altering vertex/index counts.
+    for v in scene.meshes[1].vertices.chunks_exact_mut(6) {
+        v[0] += 0.35;
+    }
+    let after = scene_cache_hash(&scene, &cam, 32, 20, 4);
+    assert_ne!(
+        before, after,
+        "translating baked mesh vertices must invalidate scene_cache_hash"
+    );
+}
+
 /// Floor file parsing ignores comments and blank lines, parses every supported
 /// metric, and rejects malformed lines, unknown metrics, and invalid numbers.
 #[test]

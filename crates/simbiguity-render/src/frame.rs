@@ -50,6 +50,35 @@ pub struct InstanceStats {
     pub culled: u32,
 }
 
+/// Cached local AABB for one scene mesh, keyed on vertex buffer address and
+/// length so static meshes are not rescanned every frame.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct CachedMeshBounds {
+    pub(crate) ptr: usize,
+    pub(crate) len: usize,
+    pub(crate) bounds: Aabb,
+}
+
+impl CachedMeshBounds {
+    pub(crate) const EMPTY: CachedMeshBounds = CachedMeshBounds {
+        ptr: 0,
+        len: usize::MAX,
+        bounds: Aabb::EMPTY,
+    };
+
+    pub(crate) fn matches(self, mesh: &crate::mesh::Mesh) -> bool {
+        self.ptr == mesh.vertices.as_ptr() as usize && self.len == mesh.vertices.len()
+    }
+
+    pub(crate) fn from_mesh(mesh: &crate::mesh::Mesh) -> CachedMeshBounds {
+        CachedMeshBounds {
+            ptr: mesh.vertices.as_ptr() as usize,
+            len: mesh.vertices.len(),
+            bounds: mesh.bounds(),
+        }
+    }
+}
+
 /// Writes one frame of `scene` seen through `camera` at `width × height`
 /// pixels into `out` (which is cleared first).
 /// A reusable buffer for frame encoding allocations.
@@ -94,6 +123,9 @@ pub struct FrameBuf {
     /// The [`GradingPreset`] 32³ 3D LUT last uploaded to the GPU, so the LUT
     /// crosses only when the grading preset changes. Kept across frames.
     pub grading_sent: Option<GradingPreset>,
+    /// Cached local bounding boxes per scene mesh so static meshes are not
+    /// rescanned every frame.
+    pub(crate) mesh_bounds: Vec<CachedMeshBounds>,
 }
 
 impl FrameBuf {
@@ -116,6 +148,24 @@ impl FrameBuf {
             + self.glass.capacity()
             + self.glows.capacity()
             + self.offsets.capacity()
+    }
+
+    /// Updates the cached per-mesh local AABBs for `scene`, recomputing only
+    /// meshes that were added, reallocated, resized, or marked dynamic.
+    pub(crate) fn refresh_mesh_bounds(&mut self, scene: &Scene) {
+        self.mesh_bounds
+            .resize(scene.meshes.len(), CachedMeshBounds::EMPTY);
+        for (i, m) in scene.meshes.iter().enumerate() {
+            if !self.mesh_bounds[i].matches(m) {
+                self.mesh_bounds[i] = CachedMeshBounds::from_mesh(m);
+            }
+        }
+        for id in &scene.dynamic_meshes {
+            let idx = id.0 as usize;
+            if let Some(m) = scene.meshes.get(idx) {
+                self.mesh_bounds[idx] = CachedMeshBounds::from_mesh(m);
+            }
+        }
     }
 }
 
@@ -191,16 +241,18 @@ fn encode(
     // Shadow maps are drawn from every opaque node, before culling: a box
     // out of view can still throw its shadow into view.
     draw_order(scene, eye, buf);
+    buf.refresh_mesh_bounds(scene);
     let shadows = if scene.shadows.len() > crate::MAX_SHADOWS || visible.is_some() {
-        Shadows::plan_ranked(
+        Shadows::plan_ranked_with_bounds(
             scene,
             &buf.opaque,
             eye,
             visible.map(|v| v.lights.as_slice()),
             &crate::shadow_pass::ShadowBudget::default(),
+            &buf.mesh_bounds,
         )
     } else {
-        Shadows::plan(scene, &buf.opaque)
+        Shadows::plan_with_bounds(scene, &buf.opaque, &buf.mesh_bounds)
     };
     shadows.encode(scene, &buf.opaque, out);
     if let Some(v) = visible {
@@ -2808,5 +2860,40 @@ mod tests {
         assert!(!cs2
             .iter()
             .any(|c| matches!(c, Command::UploadGradingLut { .. })));
+    }
+
+    /// `FrameBuf::refresh_mesh_bounds` caches static mesh AABBs across frames,
+    /// invalidates when a mesh's vertex buffer is resized or replaced, and
+    /// always recomputes meshes listed in `scene.dynamic_meshes`.
+    #[test]
+    fn refresh_mesh_bounds_caches_static_and_updates_dynamic_and_resized_meshes() {
+        let mut s = Scene::new();
+        let static_id = s.add_mesh(Mesh::cuboid(Vec3::new(2.0, 2.0, 2.0)));
+        let dyn_id = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+        s.dynamic_meshes.push(dyn_id);
+
+        let mut buf = FrameBuf::new();
+        buf.refresh_mesh_bounds(&s);
+        assert_eq!(buf.mesh_bounds.len(), 2);
+        assert_eq!(
+            buf.mesh_bounds[static_id.0 as usize].bounds.max,
+            Vec3::new(1.0, 1.0, 1.0)
+        );
+        assert_eq!(
+            buf.mesh_bounds[dyn_id.0 as usize].bounds.max,
+            Vec3::new(0.5, 0.5, 0.5)
+        );
+
+        // Mutate the dynamic mesh's vertices in place (same pointer and len):
+        // refresh_mesh_bounds must still recompute its bounds.
+        s.meshes[dyn_id.0 as usize].vertices[0] = 4.0;
+        buf.refresh_mesh_bounds(&s);
+        assert_eq!(buf.mesh_bounds[dyn_id.0 as usize].bounds.max.x, 4.0);
+
+        // Replace the static mesh with a differently sized cuboid (new buffer):
+        // cache key changes so its cached AABB updates automatically.
+        s.meshes[static_id.0 as usize] = Mesh::cuboid(Vec3::new(6.0, 2.0, 2.0));
+        buf.refresh_mesh_bounds(&s);
+        assert_eq!(buf.mesh_bounds[static_id.0 as usize].bounds.max.x, 3.0);
     }
 }

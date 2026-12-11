@@ -15,6 +15,8 @@ mod architecture_tests;
 mod bench;
 mod bench_fixtures;
 mod bridge_api_tests;
+#[cfg(test)]
+mod budget_restore;
 mod capabilities;
 mod check_budgets_tests;
 mod cpu_clock;

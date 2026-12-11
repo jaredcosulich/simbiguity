@@ -87,18 +87,7 @@ pub fn window(spec: WindowSpec, seed: u64) -> Result<Prop, PropError> {
     }
 
     if spec.shutters {
-        let shutter = bevel_box(
-            Vec3::new(0.0, 0.0, d * 0.5 - 0.01),
-            Vec3::new(w * 0.48, h - 0.02, 0.02),
-            0.003,
-            2,
-        );
-        prop.push_part(PropPart::new(
-            shutter,
-            "pine",
-            Finish::Varnished,
-            imp.wear_seed.wrapping_add(15),
-        ));
+        push_window_shutter(&mut prop, w, h, d, imp.wear_seed);
     }
 
     prop.push_collider(ConvexPart::from_centre_size(
@@ -217,4 +206,20 @@ fn push_window_architrave(prop: &mut Prop, w: f64, h: f64, d: f64, base_seed: u6
             }
         }
     }
+}
+
+fn push_window_shutter(prop: &mut Prop, w: f64, h: f64, d: f64, base_seed: u64) {
+    let leaf_w = w * 0.48;
+    let shutter = bevel_box(
+        Vec3::new(-(w * 0.5 + leaf_w * 0.5), 0.0, d * 0.5 - 0.01),
+        Vec3::new(leaf_w, h - 0.02, 0.02),
+        0.003,
+        2,
+    );
+    prop.push_part(PropPart::new(
+        shutter,
+        "pine",
+        Finish::Varnished,
+        base_seed.wrapping_add(15),
+    ));
 }

@@ -90,14 +90,18 @@ async function main() {
     canvas.focus();
   });
 
-  new ResizeObserver(() => draw()).observe(canvas);
-  window.addEventListener("hashchange", () => { apply(stateFromHash(location.hash)); draw(); });
-
   apply(stateFromHash(location.hash));
   draw();
   loop.clearDirty();
   document.body.dataset.ready = "true";
   requestAnimationFrame(loop.tick);
+
+  new ResizeObserver(() => {
+    const dpr = window.devicePixelRatio * pacer.scale;
+    const [w, h] = canvasSize(canvas.clientWidth, canvas.clientHeight, dpr);
+    if (canvas.width !== w || canvas.height !== h) draw();
+  }).observe(canvas);
+  window.addEventListener("hashchange", () => { apply(stateFromHash(location.hash)); draw(); });
 }
 
 boot(main);

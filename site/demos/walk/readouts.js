@@ -1,6 +1,8 @@
 // readouts.js — words for the walk demo's numbers. Pure except
 // `writeReadouts`, which puts them into the page's `r-*` elements.
 
+import { formatLuminance } from "../../js/exposure-format.js";
+
 /**
  * The panel's texts for one set of readouts (see walk-bridge.js), keyed
  * by element id.
@@ -20,6 +22,8 @@ export function readoutTexts(r, label) {
     "r-props": `${r.moving} moving, ${r.asleep} asleep`,
     "r-ramp-mu": `${r.rampFriction.toFixed(2)} ${r.rampFriction > TAN_RAMP ? ">" : "<"} ${TAN_RAMP.toFixed(2)}`,
     "r-ramp-crate": r.rampCrateSpeed > 0.005 ? `sliding, ${r.rampCrateSpeed.toFixed(2)} m/s` : "at rest",
+    "r-ev": Number.isFinite(r.ev100) ? `EV ${r.ev100.toFixed(1)}` : "–",
+    "r-adapt": formatLuminance(r.adaptationLuminance),
   };
 }
 

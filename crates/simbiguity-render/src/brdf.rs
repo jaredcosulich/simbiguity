@@ -234,9 +234,10 @@ pub fn brdf_in_frame(
     };
 
     let td = f64::from(material.transmission_diffuse).clamp(0.0, 1.0);
+    let tr = f64::from(material.transmission).clamp(0.0, 1.0);
     let mut out = [0.0; 3];
     for k in 0..3 {
-        let diffuse = lambert(color[k] * (1.0 - metallic) * (1.0 - td));
+        let diffuse = lambert(color[k] * (1.0 - metallic) * (1.0 - tr) * (1.0 - td));
         out[k] = (1.0 - f[k]) * diffuse + dv * f[k] * ms[k];
     }
 

@@ -28,6 +28,34 @@
         "status": "added"
       }
     },
+    "BioelectricPage": {
+      "empty": {
+        "status": "n-a",
+        "reason": "Stateless bioelectric calculator always renders a physical dipole or cardiac axis; no empty collection state exists."
+      },
+      "single": {
+        "status": "covered"
+      },
+      "typical": {
+        "status": "covered"
+      },
+      "many": {
+        "status": "covered"
+      },
+      "loading": {
+        "status": "n-a",
+        "reason": "Local static WebAssembly module loads immediately with no async network fetch or loading skeleton."
+      },
+      "edge": {
+        "status": "covered"
+      },
+      "error": {
+        "status": "covered"
+      },
+      "key-interaction": {
+        "status": "covered"
+      }
+    },
     "BreakagePage": {
       "empty": {
         "status": "n-a",
@@ -324,6 +352,34 @@
         "reason": "Every interacted state the controls can reach is linkable by URL hash and captured directly: open, lit, dim, blown and short."
       }
     },
+    "HemodynamicsPage": {
+      "empty": {
+        "status": "added"
+      },
+      "single": {
+        "status": "covered"
+      },
+      "typical": {
+        "status": "covered"
+      },
+      "many": {
+        "status": "covered"
+      },
+      "loading": {
+        "status": "n-a",
+        "reason": "WASM bridge loads and renders synchronously before first paint; no visible loading spinner exists."
+      },
+      "edge": {
+        "status": "covered"
+      },
+      "error": {
+        "status": "n-a",
+        "reason": "Hash inputs clamp deterministically (state.test.js) and WASM bridge errors only occur on missing .wasm assets (hemodynamics.test.js)."
+      },
+      "key-interaction": {
+        "status": "added"
+      }
+    },
     "LandscapePage": {
       "empty": {
         "status": "added"
@@ -347,6 +403,66 @@
       },
       "error": {
         "status": "added"
+      },
+      "key-interaction": {
+        "status": "added"
+      }
+    },
+    "LearnPage": {
+      "empty": {
+        "status": "n-a",
+        "reason": "Deterministic synthetic learning experiments always generate 8-channel recordings in-browser; there is no empty user collection."
+      },
+      "single": {
+        "status": "n-a",
+        "reason": "Experiments operate on fixed multi-example cohorts and five MLP widths; there is no single-item list state."
+      },
+      "typical": {
+        "status": "added"
+      },
+      "many": {
+        "status": "added"
+      },
+      "loading": {
+        "status": "n-a",
+        "reason": "Local static WebAssembly module loads before first render; there is no async network loading skeleton."
+      },
+      "edge": {
+        "status": "added"
+      },
+      "error": {
+        "status": "n-a",
+        "reason": "Slider and URL hash bounds clamp deterministically (unit-tested in state.test.js), and WASM error handling is covered by Rust and integration tests."
+      },
+      "key-interaction": {
+        "status": "added"
+      }
+    },
+    "LifePage": {
+      "empty": {
+        "status": "n-a",
+        "reason": "Every scene initializes a live ecological or Mendelian simulation from Rust with validated defaults; an empty state cannot occur in the demo UI."
+      },
+      "single": {
+        "status": "n-a",
+        "reason": "The page renders one active simulation scene at a time with fixed chart and readout panels rather than a variable-length collection."
+      },
+      "typical": {
+        "status": "added"
+      },
+      "many": {
+        "status": "added"
+      },
+      "loading": {
+        "status": "n-a",
+        "reason": "WASM instantiates and computes the initial trajectories before data-ready and first paint; there is no visible loading state."
+      },
+      "edge": {
+        "status": "added"
+      },
+      "error": {
+        "status": "n-a",
+        "reason": "Numeric parameters are clamped by sliders and state.js hash validation; engine or WebGL boot errors use the shared boot.js banner."
       },
       "key-interaction": {
         "status": "added"
@@ -440,6 +556,34 @@
         "status": "added"
       }
     },
+    "NeuronsPage": {
+      "empty": {
+        "status": "added"
+      },
+      "single": {
+        "status": "added"
+      },
+      "typical": {
+        "status": "added"
+      },
+      "many": {
+        "status": "added"
+      },
+      "loading": {
+        "status": "n-a",
+        "reason": "Local static WebAssembly module loads on boot before first paint; no visible loading skeleton exists."
+      },
+      "edge": {
+        "status": "added"
+      },
+      "error": {
+        "status": "n-a",
+        "reason": "Slider ranges and URL hash inputs clamp deterministically (unit-tested in state.test.js); WASM error paths are verified in site/integration/neurons-wasm.test.js."
+      },
+      "key-interaction": {
+        "status": "added"
+      }
+    },
     "NightPage": {
       "empty": {
         "status": "n-a",
@@ -468,6 +612,65 @@
       },
       "key-interaction": {
         "status": "added"
+      }
+    },
+    "PerceptionPage": {
+      "empty": {
+        "status": "n-a",
+        "reason": "Demo always boots into a deterministic populated psychophysics preset; there is no empty-list state."
+      },
+      "single": {
+        "status": "covered"
+      },
+      "typical": {
+        "status": "covered"
+      },
+      "many": {
+        "status": "covered"
+      },
+      "loading": {
+        "status": "n-a",
+        "reason": "Local static WASM module instantiates in under 50 ms before first render; there is no loading skeleton state."
+      },
+      "edge": {
+        "status": "covered"
+      },
+      "error": {
+        "status": "n-a",
+        "reason": "Interactive controls clamp inputs in state.js; invalid WASM parameter error paths are unit-tested in perception-wasm.test.js."
+      },
+      "key-interaction": {
+        "status": "covered"
+      }
+    },
+    "RhythmsPage": {
+      "empty": {
+        "status": "n-a",
+        "reason": "Deterministic simulation page always opens into an active oscillator or cortical preset; there is no empty list state."
+      },
+      "single": {
+        "status": "n-a",
+        "reason": "Coupled synchrony requires at least two oscillators or a cortical column; a single item boundary does not exist on this view."
+      },
+      "typical": {
+        "status": "covered"
+      },
+      "many": {
+        "status": "covered"
+      },
+      "loading": {
+        "status": "n-a",
+        "reason": "Local WASM binary instantiates immediately on load before screenshot settle; transient loading banner is not a resting view state."
+      },
+      "edge": {
+        "status": "covered"
+      },
+      "error": {
+        "status": "n-a",
+        "reason": "Error banner only appears if the bundled WASM binary fails to fetch, which cannot occur in a valid build."
+      },
+      "key-interaction": {
+        "status": "covered"
       }
     },
     "SandboxApp": {
@@ -557,6 +760,35 @@
         "status": "added"
       }
     },
+    "SignalsPage": {
+      "empty": {
+        "status": "n-a",
+        "reason": "Stateless signal calculator always synthesizes and plots a deterministic recording; no empty collection state exists."
+      },
+      "single": {
+        "status": "covered"
+      },
+      "typical": {
+        "status": "covered"
+      },
+      "many": {
+        "status": "covered"
+      },
+      "loading": {
+        "status": "n-a",
+        "reason": "Local static WebAssembly module loads immediately before first render with no async network skeleton."
+      },
+      "edge": {
+        "status": "covered"
+      },
+      "error": {
+        "status": "n-a",
+        "reason": "All slider and hash inputs clamp to valid ranges (unit-tested in state.test.js and controls.test.js); WASM error handling is unit-tested in signals.test.js."
+      },
+      "key-interaction": {
+        "status": "covered"
+      }
+    },
     "SoftBodiesPage": {
       "empty": {
         "status": "n-a",
@@ -582,6 +814,35 @@
       "error": {
         "status": "n-a",
         "reason": "Unknown URL hash presets fall back to ball (tested in state.test.js), and WASM boot failures are handled by shared boot.js."
+      },
+      "key-interaction": {
+        "status": "added"
+      }
+    },
+    "TurbidPage": {
+      "empty": {
+        "status": "n-a",
+        "reason": "Stateless turbid-media physics calculator always evaluates an optical slab, 4-layer head, or finger; no empty collection state exists."
+      },
+      "single": {
+        "status": "added"
+      },
+      "typical": {
+        "status": "added"
+      },
+      "many": {
+        "status": "added"
+      },
+      "loading": {
+        "status": "n-a",
+        "reason": "Static local WebAssembly bridge loads immediately before first paint with no async fetch skeleton."
+      },
+      "edge": {
+        "status": "added"
+      },
+      "error": {
+        "status": "n-a",
+        "reason": "All slider and hash parameters are clamped cleanly in state.js and unit-tested; engine error paths are covered by turbid.test.js and eval_tests.rs."
       },
       "key-interaction": {
         "status": "added"

@@ -36,8 +36,9 @@ describe("stateFromHash", () => {
 describe("PRESET", () => {
   // The numbers match Rust's `Preset::from_index` order, which is how
   // the engine knows which moment the page asked for.
-  it("numbers the presets 0 to 5 in the engine's order", () => {
-    assert.deepEqual(Object.values(PRESET), [0, 1, 2, 3, 4, 5]);
+  it("numbers the presets 0 to 9 in the engine's order", () => {
+    assert.deepEqual(Object.values(PRESET), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
     assert.equal(PRESET["lamp-swinging"], 5);
+    assert.equal(PRESET["block-and-tackle"], 9);
   });
 });

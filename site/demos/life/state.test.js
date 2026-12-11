@@ -1,0 +1,87 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+
+import {
+  defaultSceneState,
+  GARDEN_PRESETS,
+  hashFromState,
+  SCENE_META,
+  SCENE_SLUGS,
+  stateFromHash,
+} from "./state.js";
+
+describe("defaultSceneState", () => {
+  // Valid scene slugs produce their expected crossMode and balanced defaults.
+  it("builds defaults for each known scene slug", () => {
+    const cycles = defaultSceneState("cycles");
+    assert.equal(cycles.scene, "cycles");
+    assert.equal(cycles.prey, 6.0);
+    assert.equal(cycles.predators, 1.8);
+    assert.equal(cycles.crossMode, 0);
+
+    const mendel = defaultSceneState("mendel");
+    assert.equal(mendel.scene, "mendel");
+    assert.equal(mendel.crossMode, 3);
+    assert.equal(mendel.count, 20);
+  });
+
+  // Unknown or missing scene names fall back safely to the cycles scene.
+  it("falls back to cycles for unknown or empty scenes", () => {
+    assert.equal(defaultSceneState("unknown").scene, "cycles");
+    assert.equal(defaultSceneState("").scene, "cycles");
+    assert.equal(defaultSceneState(null).scene, "cycles");
+    assert.equal(SCENE_SLUGS.length, 4);
+    assert.ok(SCENE_META.garden.title.includes("Predator Garden"));
+  });
+});
+
+describe("stateFromHash", () => {
+  // Hash query parameters override defaults and apply named garden presets.
+  it("parses garden presets and numeric overrides from hash", () => {
+    const collapsed = stateFromHash("#scene=garden&preset=collapse");
+    assert.equal(collapsed.scene, "garden");
+    assert.equal(collapsed.preset, "collapse");
+    assert.equal(collapsed.aphids, GARDEN_PRESETS.collapse.aphids);
+    assert.equal(collapsed.ladybirds, GARDEN_PRESETS.collapse.ladybirds);
+    assert.equal(collapsed.birds, GARDEN_PRESETS.collapse.birds);
+
+    const custom = stateFromHash("#scene=cycles&prey=8.5&predators=2.25");
+    assert.equal(custom.prey, 8.5);
+    assert.equal(custom.predators, 2.25);
+  });
+
+  // Out-of-range and non-numeric hash values clamp to safe bounds or fall back.
+  it("clamps out of range values and ignores invalid numbers", () => {
+    const clamped = stateFromHash("#scene=mendel&n=999999&mode=99&pa=-5&pb=8&seed=0");
+    assert.equal(clamped.count, 10000);
+    assert.equal(clamped.crossMode, 3);
+    assert.equal(clamped.parentA, 0);
+    assert.equal(clamped.parentB, 4);
+    assert.equal(clamped.seed, 1);
+
+    const invalid = stateFromHash("#scene=garden&aphids=abc&preset=missing");
+    assert.equal(invalid.preset, "balanced");
+    assert.equal(invalid.aphids, GARDEN_PRESETS.balanced.aphids);
+  });
+});
+
+describe("hashFromState", () => {
+  // Serializing demo state emits compact hashes and omits default parameters.
+  it("serializes scene preset count and mendel mode concisely", () => {
+    assert.equal(hashFromState(defaultSceneState("cycles")), "#scene=cycles");
+    assert.equal(hashFromState(defaultSceneState("garden")), "#scene=garden");
+    assert.equal(
+      hashFromState({ ...defaultSceneState("garden"), preset: "collapse" }),
+      "#scene=garden&preset=collapse",
+    );
+    assert.equal(
+      hashFromState({ ...defaultSceneState("vines"), count: 1000 }),
+      "#scene=vines&n=1000",
+    );
+    assert.equal(
+      hashFromState({ ...defaultSceneState("mendel"), crossMode: 2, count: 1000 }),
+      "#scene=mendel&n=1000&mode=2",
+    );
+    assert.equal(hashFromState({ scene: "bogus" }), "#scene=cycles");
+  });
+});

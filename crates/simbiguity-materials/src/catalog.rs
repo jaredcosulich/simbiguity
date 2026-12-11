@@ -504,6 +504,66 @@ const fn geology(
 
 /// The catalog. Ids are stable: programs and imported models name them.
 pub const MATERIALS: &[Material] = &[
+    Material {
+        id: "paraffin-wax",
+        name: "Paraffin wax",
+        phase: Phase::Solid,
+        metal: false,
+        look: look_subsurface([0.90, 0.88, 0.82], 0.28, 1.45, &sss::CANDLE_WAX),
+        mechanics: Mechanics {
+            density: cite(900.0, "et-density"),
+            friction: Some(cite(0.35, ESTIMATE)),
+            friction_kinetic: Some(cite(0.25, ESTIMATE)),
+            elastic: elastic(0.25e9, ESTIMATE, 0.40, ESTIMATE, 0.08, ESTIMATE),
+            strength: None,
+            granular: None,
+        },
+        heat: Heat {
+            conductivity: cite(0.25, "et-conductivity"),
+            specific_heat: cite(2500.0, "et-specific-heat"),
+            emissivity: Some(cite(0.92, ESTIMATE)),
+            latent_heat_fusion: None,
+        },
+        sound: Sound {
+            absorption: Some(ABS_RUBBER_TILE),
+            barrier_thickness: None,
+        },
+        porous: None,
+        geology: None,
+    },
+    Material {
+        id: "primed-canvas",
+        name: "Primed canvas",
+        phase: Phase::Solid,
+        metal: false,
+        look: look_layered(
+            [0.88, 0.85, 0.80],
+            ESTIMATE,
+            0.85,
+            Some("linen"),
+            &layers::LINEN,
+        ),
+        mechanics: Mechanics {
+            density: cite(1500.0, ESTIMATE),
+            friction: Some(cite(0.70, ESTIMATE)),
+            friction_kinetic: Some(cite(0.55, ESTIMATE)),
+            elastic: elastic(0.3e9, ESTIMATE, 0.30, ESTIMATE, 0.1, ESTIMATE),
+            strength: None,
+            granular: None,
+        },
+        heat: Heat {
+            conductivity: cite(0.1, ESTIMATE),
+            specific_heat: cite(1300.0, ESTIMATE),
+            emissivity: Some(cite(0.90, ESTIMATE)),
+            latent_heat_fusion: None,
+        },
+        sound: Sound {
+            absorption: Some(ABS_LIGHT_FABRIC),
+            barrier_thickness: None,
+        },
+        porous: None,
+        geology: None,
+    },
     // ── Woods ────────────────────────────────────────────────────────────
     Material {
         id: "oak",
@@ -2294,6 +2354,8 @@ mod tests {
         assert_eq!(
             ids,
             [
+                "paraffin-wax",
+                "primed-canvas",
                 "oak",
                 "pine",
                 "walnut",

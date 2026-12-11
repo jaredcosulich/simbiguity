@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Living things: predators, prey &amp; Mendelian crosses · simbiguity</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6f4ef;
+      --card: #ffffff;
+      --ink: #1a1d24;
+      --muted: #586070;
+      --border: #ddd9d0;
+      --accent-green: #248a52;
+      --accent-orange: #d45527;
+      --accent-blue: #2368a8;
+    }
+    html { background: var(--bg); color: var(--ink); }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 1140px;
+      margin: 0.75rem auto;
+      padding: 0 1.1rem 1.8rem;
+      line-height: 1.44;
+    }
+    .crumb { font-size: 0.85rem; color: var(--muted); margin: 0 0 0.15rem; }
+    .crumb a { color: inherit; }
+    h1 { margin: 0 0 0.2rem; font-size: 1.55rem; letter-spacing: -0.015em; }
+    .lede { color: var(--muted); margin: 0 0 0.55rem; max-width: 92ch; font-size: 0.9rem; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.45rem 0 0.65rem; }
+    button, select {
+      font: inherit;
+      font-size: 0.88rem;
+      padding: 0.38rem 0.85rem;
+      border-radius: 6px;
+      border: 1px solid #c6c1b6;
+      background: #fff;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    button:hover { background: #f2efe8; }
+    .tabs button { border-radius: 999px; }
+    .tabs button[aria-selected="true"] {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+      font-weight: 600;
+    }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+    .btn-row button[aria-pressed="true"] {
+      background: #234770;
+      color: #fff;
+      border-color: #234770;
+      font-weight: 600;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem 1.2rem;
+    }
+    .card h2 { margin: 0 0 0.25rem; font-size: 1.15rem; }
+    .blurb { margin: 0 0 0.85rem; color: var(--muted); font-size: 0.92rem; }
+    .status-badge {
+      padding: 0.45rem 0.8rem;
+      border-radius: 7px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin-bottom: 0.85rem;
+      border: 1px solid #d4d0c5;
+      background: #f5f3ec;
+    }
+    .status-badge[data-tone="ok"] { background: #e8f5ee; border-color: #9fd4b5; color: #165934; }
+    .status-badge[data-tone="warn"] { background: #fdf0ea; border-color: #ebb59d; color: #8c2d0f; }
+    .status-badge[data-tone="blue"] { background: #e8f1fb; border-color: #9ec2ea; color: #154980; }
+    .stage {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 330px;
+      gap: 1.15rem;
+      align-items: start;
+    }
+    @media (max-width: 900px) { .stage { grid-template-columns: 1fr; } }
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 0.9rem;
+    }
+    .plot-card {
+      background: #faf9f5;
+      border: 1px solid #e8e4db;
+      border-radius: 8px;
+      padding: 0.7rem 0.85rem 0.8rem;
+    }
+    .plot-card h3 {
+      margin: 0 0 0.35rem;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+    .plot-area {
+      position: relative;
+      height: 155px;
+      margin-left: 2.2rem;
+      margin-bottom: 1.15rem;
+      background: #fff;
+      border: 1px solid #e3dfd6;
+      border-radius: 6px;
+    }
+    .plot-area canvas { display: block; width: 100%; height: 100%; border-radius: 5px; }
+    .plot-labels-overlay span {
+      font-size: 0.72rem;
+      color: var(--muted);
+      transform: translate(-50%, -50%);
+      white-space: nowrap;
+    }
+    .plot-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 0.35rem;
+    }
+    .swatch {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+      margin-right: 0.3rem;
+      vertical-align: -1px;
+    }
+    .controls-box {
+      margin-top: 0.9rem;
+      padding-top: 0.8rem;
+      border-top: 1px solid #ece8df;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+    .sliders {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 0.65rem 1.1rem;
+      font-size: 0.88rem;
+    }
+    .sliders label { display: flex; flex-direction: column; gap: 0.22rem; }
+    .sliders input[type="range"] { width: 100%; }
+    .cross-artifacts {
+      margin-top: 0.95rem;
+      padding-top: 0.85rem;
+      border-top: 1px solid #ece8df;
+      display: grid;
+      grid-template-columns: minmax(220px, 1fr) minmax(260px, 1.25fr);
+      gap: 1rem;
+    }
+    @media (max-width: 720px) { .cross-artifacts { grid-template-columns: 1fr; } }
+    .artifact-box {
+      background: #faf9f5;
+      border: 1px solid #e8e4db;
+      border-radius: 8px;
+      padding: 0.75rem 0.9rem;
+    }
+    .artifact-box h3 {
+      margin: 0 0 0.45rem;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+    table.punnett {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+      text-align: center;
+    }
+    table.punnett th, table.punnett td {
+      border: 1px solid #dcd7cc;
+      padding: 0.38rem 0.4rem;
+    }
+    table.punnett th { background: #f0ede4; font-weight: 600; }
+    table.punnett td strong { display: block; font-size: 0.92rem; }
+    table.punnett td span { font-size: 0.75rem; color: var(--muted); }
+    table.ratios {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.83rem;
+      font-variant-numeric: tabular-nums;
+    }
+    table.ratios th, table.ratios td {
+      border-bottom: 1px solid #e8e4db;
+      padding: 0.32rem 0.35rem;
+      text-align: left;
+    }
+    table.ratios th { font-size: 0.76rem; color: var(--muted); text-transform: uppercase; }
+    .cell-dominant, .cell-dom-dom { background: #fbe9e7; color: #7a1c14; }
+    .cell-intermediate, .cell-dom-rec, .cell-rec-dom { background: #f5e6f7; color: #5e1d69; }
+    .cell-recessive { background: #e3f0fc; color: #11477d; }
+    .pill {
+      display: inline-block;
+      padding: 0.12rem 0.48rem;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.78rem;
+    }
+    .offspring-grid { grid-column: 1 / -1; }
+    .bloom-header { font-size: 0.82rem; color: var(--muted); margin-bottom: 0.4rem; font-weight: 600; }
+    .bloom-list { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+    .bloom {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 0.24rem 0.48rem;
+      border-radius: 6px;
+      border: 1px solid rgba(0,0,0,0.1);
+      font-size: 0.78rem;
+      line-height: 1.2;
+    }
+    .bloom small { font-size: 0.68rem; opacity: 0.88; }
+    .sidebar { display: flex; flex-direction: column; gap: 0.85rem; }
+    .readouts {
+      background: #faf9f5;
+      border: 1px solid #e8e4db;
+      border-radius: 8px;
+      padding: 0.85rem 0.95rem;
+      font-size: 0.86rem;
+      font-variant-numeric: tabular-nums;
+      display: flex;
+      flex-direction: column;
+      gap: 0.38rem;
+    }
+    .readouts h3 {
+      margin: 0 0 0.15rem;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.5rem;
+      border-bottom: 1px solid #eeeae1;
+      padding-bottom: 0.22rem;
+    }
+    .row:last-of-type { border-bottom: none; padding-bottom: 0; }
+    .row b { font-weight: 600; text-align: right; }
+    .explain {
+      margin-top: 1.25rem;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 0.9rem;
+    }
+    .explain article {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.85rem 1rem;
+      font-size: 0.88rem;
+    }
+    .explain h3 { margin: 0 0 0.25rem; font-size: 0.96rem; }
+    .explain p { margin: 0; color: var(--muted); }
+    .hint { font-size: 0.82rem; color: var(--muted); margin: 0.2rem 0 0; }
+    [hidden] { display: none !important; }
+    .embed .crumb, .embed h1, .embed .lede, .embed .explain { display: none; }
+  </style>
+  <script>if (new URLSearchParams(location.search).has("embed")) document.documentElement.classList.add("embed");</script>
+</head>
+<body>
+  <p class="crumb"><a href="../../">simbiguity</a> / demos</p>
+  <h1>Living things as simulations: predators, prey &amp; Mendelian crosses</h1>
+  <p class="lede">
+    Populations that rise and fall together, and inheritance that follows Mendel's rules.
+    <code>simbiguity-life</code> integrates <strong>Lotka–Volterra</strong> cycles and a three-species
+    <strong>Conservatory garden food chain</strong> with logistic prey growth and a single-individual
+    extinction threshold, then crosses plants with exact rational <strong>Punnett squares</strong>,
+    PCG32-seeded offspring, and Pearson's <strong>χ² goodness-of-fit test</strong>.
+  </p>
+
+  <nav class="tabs" role="tablist" aria-label="Living things scenes">
+    <button role="tab" data-scene="cycles" aria-selected="true">Predator–prey cycles</button>
+    <button role="tab" data-scene="garden" aria-selected="false">The Predator Garden (3 species)</button>
+    <button role="tab" data-scene="vines" aria-selected="false">The Breeding Vines (blue bloom)</button>
+    <button role="tab" data-scene="mendel" aria-selected="false">Mendel's 1866 peas &amp; χ²</button>
+  </nav>
+
+  <section class="card">
+    <h2 id="scene-title">Predator–prey oscillations — Lotka–Volterra &amp; conserved phase loop</h2>
+    <p id="scene-blurb" class="blurb"></p>
+    <div id="status-badge" class="status-badge" hidden></div>
+
+    <div class="stage">
+      <div>
+        <div class="charts-grid">
+          <div class="plot-card">
+            <h3><span id="primary-plot-title">Populations over time</span><span id="primary-plot-caption"></span></h3>
+            <div id="primary-plot" class="plot-area">
+              <canvas aria-label="Primary simulation chart"></canvas>
+            </div>
+            <div class="plot-legend">
+              <span id="primary-legend-a"><i class="swatch" style="background:#248a52"></i><span class="lbl">Prey</span></span>
+              <span id="primary-legend-b"><i class="swatch" style="background:#d45527"></i><span class="lbl">Predators</span></span>
+              <span id="primary-legend-c" hidden><i class="swatch" style="background:#2368a8"></i><span class="lbl">Birds</span></span>
+            </div>
+          </div>
+
+          <div class="plot-card">
+            <h3><span id="secondary-plot-title">Phase-plane orbit</span><span id="secondary-plot-caption"></span></h3>
+            <div id="secondary-plot" class="plot-area">
+              <canvas aria-label="Secondary phase-plane or ratio chart"></canvas>
+            </div>
+            <div class="plot-legend">
+              <span id="secondary-legend-a"><i class="swatch" style="background:#2970c2"></i><span class="lbl">Orbit</span></span>
+              <span id="secondary-legend-b"><i class="swatch" style="background:#d45527"></i><span class="lbl">Equilibrium</span></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Controls for Tab 1: Predator-prey cycles -->
+        <div id="controls-cycles" class="controls-box">
+          <div class="btn-row" role="group" aria-label="Lotka-Volterra presets">
+            <button data-lv-preset="classic">Classic orbit (6.0, 1.8)</button>
+            <button data-lv-preset="small">Small cycle near equilibrium (4.2, 2.75)</button>
+            <button data-lv-preset="equilibrium">Exact equilibrium (4.0, 2.75)</button>
+          </div>
+          <div class="sliders">
+            <label>
+              <span>Initial prey x₀: <b id="val-prey">6.0</b></span>
+              <input id="slider-prey" type="range" min="0.5" max="12.0" step="0.1" value="6.0">
+            </label>
+            <label>
+              <span>Initial predators y₀: <b id="val-predators">1.8</b></span>
+              <input id="slider-predators" type="range" min="0.5" max="8.0" step="0.05" value="1.8">
+            </label>
+          </div>
+        </div>
+
+        <!-- Controls for Tab 2: The Predator Garden -->
+        <div id="controls-garden" class="controls-box" hidden>
+          <div class="btn-row" role="group" aria-label="Garden balance presets">
+            <button data-garden-preset="balanced" aria-pressed="true">Balanced season (520 / 32 / 4)</button>
+            <button data-garden-preset="alt" aria-pressed="false">Second balance (740 / 44 / 5)</button>
+            <button data-garden-preset="collapse" aria-pressed="false">Tip into collapse: too many birds (28)</button>
+            <button data-garden-preset="overdose" aria-pressed="false">Ladybird surge &amp; crash (110)</button>
+          </div>
+          <div class="sliders">
+            <label>
+              <span>Starting aphids A₀: <b id="val-aphids">520</b></span>
+              <input id="slider-aphids" type="range" min="50" max="1600" step="10" value="520">
+            </label>
+            <label>
+              <span>Starting ladybirds L₀: <b id="val-ladybirds">32</b></span>
+              <input id="slider-ladybirds" type="range" min="1" max="120" step="1" value="32">
+            </label>
+            <label>
+              <span>Starting birds B₀: <b id="val-birds">4</b></span>
+              <input id="slider-birds" type="range" min="1" max="30" step="1" value="4">
+            </label>
+          </div>
+        </div>
+
+        <!-- Controls for Tabs 3 & 4: Mendelian crosses -->
+        <div id="controls-cross" class="controls-box" hidden>
+          <div id="mendel-mode-row" class="btn-row" hidden>
+            <button data-mendel-mode="3" aria-pressed="true">Mendel's 1866 counts (5 474 : 1 850)</button>
+            <button data-mendel-mode="1" aria-pressed="false">Seeded monohybrid Rr × Rr (3 : 1)</button>
+            <button data-mendel-mode="2" aria-pressed="false">Seeded dihybrid RrYy × RrYy (9 : 3 : 3 : 1)</button>
+          </div>
+          <div class="btn-row">
+            <label id="parent-a-wrap">
+              Parent 1:
+              <select id="select-parent-a">
+                <option value="0">BB (crimson)</option>
+                <option value="1" selected>Bb (violet-pink carrier)</option>
+                <option value="2">bb (cerulean blue)</option>
+              </select>
+            </label>
+            <label id="parent-b-wrap">
+              Parent 2:
+              <select id="select-parent-b">
+                <option value="0">BB (crimson)</option>
+                <option value="1" selected>Bb (violet-pink carrier)</option>
+                <option value="2">bb (cerulean blue)</option>
+              </select>
+            </label>
+            <button id="batch-20" aria-pressed="true">Grow 20 offspring</button>
+            <button id="batch-1000" aria-pressed="false">Grow 1 000 offspring</button>
+            <button id="new-seed">New seeded cross</button>
+          </div>
+        </div>
+
+        <!-- Punnett square, expected vs observed table, and offspring blooms -->
+        <div id="cross-artifacts" class="cross-artifacts" hidden>
+          <div class="artifact-box">
+            <h3>Exact Punnett square</h3>
+            <table id="punnett-table" class="punnett"></table>
+          </div>
+          <div class="artifact-box">
+            <h3>Expected ratios vs observed counts</h3>
+            <table class="ratios">
+              <thead>
+                <tr><th>Phenotype</th><th>Exact ratio</th><th>Expected</th><th>Observed</th></tr>
+              </thead>
+              <tbody id="ratio-table"></tbody>
+            </table>
+          </div>
+          <div id="offspring-grid" class="artifact-box offspring-grid"></div>
+        </div>
+      </div>
+
+      <aside class="sidebar">
+        <div class="readouts" aria-label="Live simulation readouts">
+          <h3>Live measurements</h3>
+          <div id="readout-rows"></div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="explain">
+    <article>
+      <h3>Conserved cycles &amp; extinction</h3>
+      <p>Two-species Lotka–Volterra orbits conserve their Hamiltonian first integral V(x, y) with period 2π/√(αγ) ≈ 9.472. Adding logistic aphid capacity K = 2 000, birds, and a 1-individual extinction floor lets a garden either settle into balance or collapse.</p>
+    </article>
+    <article>
+      <h3>Exact Punnett rationals, seeded crosses</h3>
+      <p>Expected ratios come from enumerating the 2<sup>L</sup> × 2<sup>L</sup> Punnett grid exactly as rationals (1/4 : 1/2 : 1/4 for incomplete dominance, 3/4 : 1/4 for monohybrid, 9:3:3:1 for dihybrid), while individual plants are drawn with a seeded PCG32 RNG.</p>
+    </article>
+    <article>
+      <h3>Pearson's χ² judge</h3>
+      <p>Chi-squared Σ(Oᵢ − Eᵢ)²/Eᵢ measures how far a real cross departs from its Punnett expectation — showing why a 20-plant cross scatters around 3:1 and why Mendel's 5 474 round : 1 850 wrinkled peas fit 3:1 with χ² = 0.263.</p>
+    </article>
+  </section>
+
+  <script type="module" src="demo.js"></script>
+</body>
+</html>

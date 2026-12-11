@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import {
   DEFAULT_SEED,
+  cameraPoseFromHash,
   formatReadouts,
   hashFromState,
   stateFromHash,
@@ -10,13 +11,16 @@ import {
 } from "./state.js";
 
 describe("stateFromHash", () => {
-  // An empty hash and query default to noon period room with seed 101 and time 0.
+  // An empty hash and query default to noon period room with seed 101, zero time, no adaptation transition and compare off.
   it("returns default state for empty inputs", () => {
     assert.deepEqual(stateFromHash("", ""), {
       preset: "noon",
+      to: null,
       mode: "room",
       seed: DEFAULT_SEED,
       t: 0,
+      adapt: 0,
+      compare: false,
     });
   });
 
@@ -24,15 +28,25 @@ describe("stateFromHash", () => {
   it("parses preset mode seed and time with hash precedence", () => {
     assert.deepEqual(
       stateFromHash("#preset=lamplight&seed=202", "?preset=golden&view=seeds&t=1.5"),
-      { preset: "lamplight", mode: "seeds", seed: 202, t: 1.5 },
+      { preset: "lamplight", to: null, mode: "seeds", seed: 202, t: 1.5, adapt: 0, compare: false },
     );
+  });
+
+  // Parses deterministic eye-adaptation transitions and reference comparison flag from hash.
+  it("parses adaptation transition target duration and compare flag", () => {
+    assert.deepEqual(
+      stateFromHash("#preset=moonlight&to=lamplight&adapt=0.4&compare=1"),
+      { preset: "moonlight", to: "lamplight", mode: "room", seed: DEFAULT_SEED, t: 0, adapt: 0.4, compare: true },
+    );
+    assert.equal(stateFromHash("#compare=0").compare, false);
+    assert.equal(stateFromHash("#adapt=9999").adapt, 600);
   });
 
   // Invalid values fall back safely and time offset clamps at 10 seconds.
   it("falls back on invalid values and clamps time", () => {
     assert.deepEqual(
-      stateFromHash("#preset=bogus&view=bad&seed=-5&t=99"),
-      { preset: "noon", mode: "room", seed: DEFAULT_SEED, t: 10 },
+      stateFromHash("#preset=bogus&to=invalid&view=bad&seed=-5&t=99&adapt=-2"),
+      { preset: "noon", to: null, mode: "room", seed: DEFAULT_SEED, t: 10, adapt: 0, compare: false },
     );
   });
 
@@ -40,8 +54,30 @@ describe("stateFromHash", () => {
   it("rejects non-numeric seed and negative time", () => {
     assert.deepEqual(
       stateFromHash("#seed=abc&t=-3"),
-      { preset: "noon", mode: "room", seed: DEFAULT_SEED, t: 0 },
+      { preset: "noon", to: null, mode: "room", seed: DEFAULT_SEED, t: 0, adapt: 0, compare: false },
     );
+  });
+
+  // Accepts open and studio showcase view modes from URL hash.
+  it("parses open and studio showcase modes", () => {
+    assert.deepEqual(stateFromHash("#view=open"), {
+      preset: "noon",
+      to: null,
+      mode: "open",
+      seed: DEFAULT_SEED,
+      t: 0,
+      adapt: 0,
+      compare: false,
+    });
+    assert.deepEqual(stateFromHash("#view=studio&seed=202"), {
+      preset: "noon",
+      to: null,
+      mode: "studio",
+      seed: 202,
+      t: 0,
+      adapt: 0,
+      compare: false,
+    });
   });
 });
 
@@ -56,7 +92,16 @@ describe("hashFromState", () => {
     const s = { preset: "moonlight", mode: "seeds", seed: 303 };
     const hash = hashFromState(s);
     assert.equal(hash, "#preset=moonlight&view=seeds&seed=303");
-    assert.deepEqual(stateFromHash(hash), { ...s, t: 0 });
+    assert.deepEqual(stateFromHash(hash), { ...s, to: null, t: 0, adapt: 0, compare: false });
+  });
+
+  // Serializes open and studio showcase modes into #view=... hashes.
+  it("round-trips open and studio showcase modes", () => {
+    assert.equal(hashFromState({ preset: "noon", mode: "open", seed: DEFAULT_SEED }), "#view=open");
+    assert.equal(
+      hashFromState({ preset: "noon", mode: "studio", seed: DEFAULT_SEED }),
+      "#view=studio",
+    );
   });
 });
 
@@ -70,6 +115,7 @@ describe("formatReadouts", () => {
         propCount: 22,
         triangleCount: 36314,
         ev100: 7.4,
+        adaptationLuminance: 4.25,
         renderScale: 0.85,
         seed: 101,
       },
@@ -80,6 +126,7 @@ describe("formatReadouts", () => {
     assert.equal(out["r-props"], "22");
     assert.equal(out["r-tris"], "36,314");
     assert.equal(out["r-ev"], "EV 7.4");
+    assert.equal(out["r-adapt"], "4.25 cd/m²");
     assert.equal(out["r-scale"], "85%");
     assert.equal(out["r-frame"], "12.3 ms");
     assert.equal(out["r-seed"], "101");
@@ -94,6 +141,7 @@ describe("formatReadouts", () => {
         propCount: 3,
         triangleCount: 4500,
         ev100: -2.6,
+        adaptationLuminance: 0.015,
         renderScale: 1.0,
         seed: 202,
       },
@@ -101,7 +149,38 @@ describe("formatReadouts", () => {
     );
     assert.equal(out["r-preset"], "Moonlight (lamps off)");
     assert.equal(out["r-mode"], "3-seed chair");
+    assert.equal(out["r-adapt"], "0.015 cd/m²");
     assert.equal(out["r-frame"], "–");
+  });
+
+  // Uses dedicated labels for open and studio showcase modes.
+  it("formats open and studio mode labels", () => {
+    const openOut = formatReadouts(
+      {
+        preset: "noon",
+        mode: "open",
+        propCount: 5,
+        triangleCount: 12000,
+        ev100: 5.4,
+        renderScale: 0.85,
+        seed: 101,
+      },
+      6.2,
+    );
+    const studioOut = formatReadouts(
+      {
+        preset: "noon",
+        mode: "studio",
+        propCount: 6,
+        triangleCount: 18000,
+        ev100: 5.4,
+        renderScale: 0.85,
+        seed: 101,
+      },
+      7.1,
+    );
+    assert.equal(openOut["r-mode"], "Open parts");
+    assert.equal(studioOut["r-mode"], "3-seed easel & box");
   });
 });
 
@@ -115,5 +194,32 @@ describe("walkAxes", () => {
   // Opposing keys cancel cleanly to zero.
   it("cancels opposing keys", () => {
     assert.deepEqual(walkAxes(new Set(["KeyW", "KeyS", "KeyA", "KeyD"])), [0, 0]);
+  });
+});
+
+describe("cameraPoseFromHash", () => {
+  // Missing pose parameters default to zero walk and look offsets.
+  it("returns zero offsets for empty inputs", () => {
+    assert.deepEqual(cameraPoseFromHash("", ""), { fwd: 0, str: 0, yaw: 0, pitch: 0 });
+  });
+
+  // Parses walk and look offsets from hash and search with hash taking precedence.
+  it("parses walk and look offsets with hash precedence", () => {
+    assert.deepEqual(
+      cameraPoseFromHash("#preset=moonlight&fwd=1.1&yaw=15&pitch=-20", "?fwd=0.5&str=-0.4"),
+      { fwd: 1.1, str: -0.4, yaw: 15, pitch: -20 },
+    );
+  });
+
+  // Clamps out-of-range offsets and falls back to zero on non-numeric values.
+  it("clamps extreme values and ignores non-numeric inputs", () => {
+    assert.deepEqual(
+      cameraPoseFromHash("#fwd=99&str=-50&yaw=999&pitch=-200"),
+      { fwd: 6, str: -6, yaw: 180, pitch: -75 },
+    );
+    assert.deepEqual(
+      cameraPoseFromHash("#fwd=abc&str=&yaw=NaN&pitch=Infinity"),
+      { fwd: 0, str: 0, yaw: 0, pitch: 0 },
+    );
   });
 });

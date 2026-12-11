@@ -320,6 +320,13 @@ fn bsdf_sampling_and_heuristics_are_consistent() {
     assert_eq!(balance_heuristic(0.0, 0.0), 0.0);
     assert_eq!(power_heuristic(0.0, 0.0), 0.0);
 
+    // Uniform hemisphere sampling produces unit vectors in the upper hemisphere around n.
+    let mut hemi_rng = Rng::new(77);
+    let d1 = crate::trace::vndf::uniform_hemisphere(n, &mut hemi_rng);
+    let d2 = crate::trace::vndf::uniform_hemisphere(n, &mut hemi_rng);
+    assert!((d1.length() - 1.0).abs() < 1e-12 && d1.dot(n) >= 0.0);
+    assert!((d2.length() - 1.0).abs() < 1e-12 && d2.dot(n) >= 0.0);
+
     // Smith G1 is bounded in (0, 1] above the horizon and 0 below.
     assert_eq!(smith_g1(0.0, 0.2), 0.0);
     assert!(smith_g1(0.8, 0.2) > 0.0 && smith_g1(0.8, 0.2) <= 1.0);
@@ -828,4 +835,52 @@ fn layered_bsdf_variants_and_aniso_vndf_work() {
         }
         assert!(got_sample, "expected valid importance sample");
     }
+}
+
+/// Path-space roughness regularization raises microfacet roughness floors while
+/// preserving Lambertian surfaces and reporting each BSDF's primary roughness.
+#[test]
+fn bsdf_primary_roughness_and_regularization_raise_floor() {
+    let ggx = Bsdf::from_material(&Material::pbr([0.8; 3], 0.12, 0.9));
+    assert!((ggx.primary_roughness() - 0.12).abs() < 1e-6);
+    let reg = ggx.regularized(0.35);
+    assert!((reg.primary_roughness() - 0.35).abs() < 1e-6);
+    // Regularizing with a smaller floor leaves a rougher surface unchanged.
+    assert!((reg.regularized(0.2).primary_roughness() - 0.35).abs() < 1e-6);
+
+    let lambert = Bsdf::Lambert { albedo: [0.5; 3] };
+    assert_eq!(lambert.primary_roughness(), 1.0);
+    assert_eq!(lambert.regularized(0.4), lambert);
+}
+
+/// `PhotoRenderer::with_seed` decorrelates per-pixel seeds via `pixel_seed_with`,
+/// exposes its `exposure_scale`, and traces individual samples deterministically
+/// via `trace_pixel_sample`.
+#[test]
+fn photo_renderer_with_seed_exposure_and_pixel_samples() {
+    let mut s = Scene::new();
+    s.ambient_lux = 20.0;
+    s.ev100 = 4.0;
+    let trace_scene = TraceScene::from_scene(&s);
+    let camera = OrbitCamera {
+        target: Vec3::ZERO,
+        yaw: 0.0,
+        pitch: 0.0,
+        distance: 2.0,
+        ..OrbitCamera::default()
+    };
+
+    assert_ne!(
+        super::photo::pixel_seed_with(0, 0, 0),
+        super::photo::pixel_seed_with(0, 0, 1)
+    );
+    assert_eq!(super::photo::pixel_seed_with(5, 3, 0), pixel_seed(5, 3));
+
+    let r0 = PhotoRenderer::with_seed(trace_scene.clone(), &camera, 8, 8, 0);
+    let r1 = PhotoRenderer::with_seed(trace_scene, &camera, 8, 8, 1);
+    assert!((r0.exposure_scale() - exposure(4.0)).abs() < 1e-12);
+    let sample_a = r0.trace_pixel_sample(3, 3, 0);
+    let sample_b = r1.trace_pixel_sample(3, 3, 0);
+    assert!(sample_a.iter().all(|v| v.is_finite() && *v >= 0.0));
+    assert_eq!(sample_a, sample_b);
 }

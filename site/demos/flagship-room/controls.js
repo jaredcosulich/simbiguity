@@ -94,3 +94,32 @@ export function bindWalkKeys(win, keys, onStartWalk) {
     keys.delete(e.code);
   });
 }
+
+/**
+ * Resolves `img[data-ref]` reference images relative to `baseUrl` and wires the
+ * `#compare-toggle` button to toggle the `show-compare` layout class on `doc.body`.
+ */
+export function initComparePanel(doc, baseUrl, initialOpen, onToggle) {
+  for (const img of doc.querySelectorAll("img[data-ref]")) {
+    img.src = new URL(img.dataset.ref, baseUrl).href;
+  }
+  let open = Boolean(initialOpen);
+  const compareBtn = doc.getElementById("compare-toggle");
+  const sync = () => {
+    doc.body?.classList?.toggle("show-compare", open);
+    compareBtn?.setAttribute("aria-pressed", String(open));
+  };
+  sync();
+  compareBtn?.addEventListener("click", () => {
+    open = !open;
+    sync();
+    onToggle?.(open);
+  });
+  return {
+    isOpen: () => open,
+    setOpen(next) {
+      open = Boolean(next);
+      sync();
+    },
+  };
+}

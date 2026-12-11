@@ -102,6 +102,18 @@ pub extern "C" fn walk_advance(h: u32, seconds: f64) -> i32 {
     })
 }
 
+/// Advances eye auto-exposure by `dt` seconds (even while standing still).
+#[no_mangle]
+pub extern "C" fn walk_step_exposure(h: u32, dt: f64) -> i32 {
+    if !dt.is_finite() || dt < 0.0 {
+        return fail(ERR_PARAM, "invalid parameter".into());
+    }
+    with(h, |v, _| {
+        v.step_exposure(dt);
+        OK
+    })
+}
+
 /// Turns by `d_yaw_deg` (positive turns left) and tilts by `d_pitch_deg`.
 #[no_mangle]
 pub extern "C" fn walk_look(h: u32, d_yaw_deg: f64, d_pitch_deg: f64) -> i32 {
@@ -460,7 +472,10 @@ mod tests {
         assert_eq!(walk_texture_pixels_len(h, oob_t), ERR_INDEX);
         assert!(walk_texture_pixels_ptr(h, oob_t).is_null());
 
+        assert_eq!(walk_step_exposure(h, -1.0), ERR_PARAM);
+        assert_eq!(walk_step_exposure(h, 0.1), OK);
         assert_eq!(walk_free(h), OK);
+        assert_eq!(walk_step_exposure(h, 0.1), ERR_HANDLE);
         assert_eq!(walk_mesh_surface_len(h, 0), ERR_HANDLE);
         assert!(walk_mesh_surface_ptr(h, 0).is_null());
         assert_eq!(walk_texture_count(h), ERR_HANDLE);

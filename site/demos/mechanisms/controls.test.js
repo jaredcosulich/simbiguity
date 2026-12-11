@@ -69,7 +69,7 @@ describe("showReadouts", () => {
     const p = fakePanel();
     showReadouts(p, { time: 2, door: 0, locked: 1, drawer: 0, lever: 40, lamp: 0, sleeping: 4 });
     assert.deepEqual(p.readouts.map((e) => e.textContent), [
-      "2.00 s", "0.0°", "locked", "0.0 cm", "40.0°", "0.0°", "4 of 4",
+      "2.00 s", "0.0°", "locked", "0.0 cm", "40.0°", "0.0°", "4 of 11",
     ]);
     assert.equal(p.acts[1].textContent, "Solve the puzzle (unlock)");
   });

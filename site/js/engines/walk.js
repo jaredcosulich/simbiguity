@@ -22,7 +22,7 @@ export const EXPORTS = Object.freeze([
   "walk_mesh_indices_len", "walk_mesh_indices_ptr", "walk_mesh_surface_len",
   "walk_mesh_surface_ptr", "walk_mesh_vertices_len", "walk_mesh_vertices_ptr", "walk_new",
   "walk_push", "walk_readouts", "walk_readouts_ptr", "walk_reset_props", "walk_set_input",
-  "walk_set_pose", "walk_set_ramp_wetness", "walk_target_label_len", "walk_target_label_ptr",
+  "walk_set_pose", "walk_set_ramp_wetness", "walk_step_exposure", "walk_target_label_len", "walk_target_label_ptr",
   "walk_texture_count", "walk_texture_height", "walk_texture_pixels_len",
   "walk_texture_pixels_ptr", "walk_texture_srgb", "walk_texture_width",
 ]);

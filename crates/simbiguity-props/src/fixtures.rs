@@ -133,9 +133,50 @@ pub fn pendant(drop_length: f64, lit: bool, seed: u64) -> Result<Prop, PropError
     Ok(prop)
 }
 
+/// Desk lamp shade material.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DeskLampShade {
+    /// Linen shade
+    Linen,
+    /// Green cased glass shade
+    GreenCasedGlass,
+}
+
+/// Specification for [`desk_lamp_with`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DeskLampSpec {
+    /// Shade material and profile.
+    pub shade: DeskLampShade,
+    /// Whether the bulb and shade are illuminated.
+    pub lit: bool,
+}
+
+impl Default for DeskLampSpec {
+    fn default() -> DeskLampSpec {
+        DeskLampSpec {
+            shade: DeskLampShade::Linen,
+            lit: false,
+        }
+    }
+}
+
 /// A turned brass desk lamp resting on `y = 0` (height ~0.46 m) with weighted
 /// foot, turned column, linen shade and warm bulb.
 pub fn desk_lamp(lit: bool, seed: u64) -> Prop {
+    desk_lamp_with(
+        DeskLampSpec {
+            shade: DeskLampShade::Linen,
+            lit,
+        },
+        seed,
+    )
+}
+
+/// A turned brass desk lamp resting on `y = 0` (height ~0.46 m) built from
+/// `spec`, choosing either the classic linen drum shade or a period green
+/// cased-glass banker's reading shade.
+pub fn desk_lamp_with(spec: DeskLampSpec, seed: u64) -> Prop {
+    let lit = spec.lit;
     let imp = Imperfection::from_seed(seed, 0.05, 0.008, 0.0);
 
     // Turned brass base + stem + finial up to y = 0.465.
@@ -158,17 +199,54 @@ pub fn desk_lamp(lit: bool, seed: u64) -> Prop {
         18,
     );
 
-    // Lathed thick linen shade around y = 0.26..0.44.
-    let shade = TriMesh::lathe(
-        &[
-            [0.125, 0.265],
-            [0.132, 0.265],
-            [0.086, 0.440],
-            [0.080, 0.440],
-            [0.125, 0.265],
-        ],
-        22,
-    );
+    let (shade, shade_mat, shade_finish, shade_tint, shade_emissive) = match spec.shade {
+        DeskLampShade::Linen => (
+            // Lathed thick linen shade around y = 0.26..0.44 (byte-identical to original desk_lamp).
+            TriMesh::lathe(
+                &[
+                    [0.125, 0.265],
+                    [0.132, 0.265],
+                    [0.086, 0.440],
+                    [0.080, 0.440],
+                    [0.125, 0.265],
+                ],
+                22,
+            ),
+            "linen",
+            Finish::Raw,
+            if lit {
+                [1.0, 0.87, 0.64]
+            } else {
+                [0.90, 0.86, 0.78]
+            },
+            if lit { 4.2 } else { 0.0 },
+        ),
+        DeskLampShade::GreenCasedGlass => (
+            // Period flared emerald cased-glass reading shade with rolled lower rim.
+            TriMesh::lathe(
+                &[
+                    [0.132, 0.268],
+                    [0.140, 0.272],
+                    [0.128, 0.340],
+                    [0.092, 0.415],
+                    [0.044, 0.438],
+                    [0.038, 0.436],
+                    [0.085, 0.410],
+                    [0.120, 0.338],
+                    [0.132, 0.268],
+                ],
+                22,
+            ),
+            "glass",
+            Finish::Polished,
+            if lit {
+                [0.24, 0.78, 0.34]
+            } else {
+                [0.07, 0.34, 0.14]
+            },
+            if lit { 3.6 } else { 0.0 },
+        ),
+    };
 
     let bulb = TriMesh::sphere(0.028, 8, 12)
         .transformed(&Transform::from_position(Vec3::new(0.0, 0.34, 0.0)));
@@ -181,13 +259,14 @@ pub fn desk_lamp(lit: bool, seed: u64) -> Prop {
         imp.wear_seed,
     ));
     prop.push_part(
-        PropPart::new(shade, "linen", Finish::Raw, imp.wear_seed.wrapping_add(2))
-            .with_tint(if lit {
-                [1.0, 0.87, 0.64]
-            } else {
-                [0.90, 0.86, 0.78]
-            })
-            .with_emissive(if lit { 4.2 } else { 0.0 }),
+        PropPart::new(
+            shade,
+            shade_mat,
+            shade_finish,
+            imp.wear_seed.wrapping_add(2),
+        )
+        .with_tint(shade_tint)
+        .with_emissive(shade_emissive),
     );
     prop.push_part(
         PropPart::new(

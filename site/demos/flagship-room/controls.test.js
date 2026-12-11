@@ -5,6 +5,7 @@ import {
   bindFlagshipControls,
   bindPointerLook,
   bindWalkKeys,
+  initComparePanel,
   LOOK_RAD_PER_PX,
   syncButtons,
   writeReadouts,
@@ -36,7 +37,7 @@ function fakeFlagshipDoc() {
   const presets = ["noon", "golden", "lamplight", "moonlight"].map((preset) =>
     makeEl({ preset }),
   );
-  const modes = ["room", "seeds"].map((mode) => makeEl({ mode }));
+  const modes = ["room", "seeds", "open", "studio"].map((mode) => makeEl({ mode }));
   const seeds = ["101", "202", "303"].map((seed) => makeEl({ seed }));
   const els = {
     "r-preset": makeEl(),
@@ -44,6 +45,7 @@ function fakeFlagshipDoc() {
     "r-props": makeEl(),
     "r-tris": makeEl(),
     "r-ev": makeEl(),
+    "r-adapt": makeEl(),
     "r-scale": makeEl(),
     "r-frame": makeEl(),
     "r-seed": makeEl(),
@@ -73,7 +75,7 @@ describe("syncButtons", () => {
     );
     assert.deepEqual(
       modes.map((b) => b.attrs["aria-pressed"]),
-      ["false", "true"],
+      ["false", "true", "false", "false"],
     );
     assert.deepEqual(
       seeds.map((b) => b.attrs["aria-pressed"]),
@@ -94,6 +96,7 @@ describe("writeReadouts", () => {
         propCount: 22,
         triangleCount: 36314,
         ev100: 8.0,
+        adaptationLuminance: 6.4,
         renderScale: 0.85,
         seed: 101,
       },
@@ -102,6 +105,7 @@ describe("writeReadouts", () => {
     assert.equal(els["r-preset"].textContent, "Noon daylight");
     assert.equal(els["r-props"].textContent, "22");
     assert.equal(els["r-ev"].textContent, "EV 8.0");
+    assert.equal(els["r-adapt"].textContent, "6.40 cd/m²");
     assert.equal(els["r-frame"].textContent, "9.5 ms");
   });
 });
@@ -125,12 +129,16 @@ describe("bindFlagshipControls", () => {
     });
     presets[1].emit("click");
     modes[1].emit("click");
+    modes[2].emit("click");
+    modes[3].emit("click");
     seeds[2].emit("click");
     els["breeze-toggle"].emit("click");
     els.reset.emit("click");
     assert.deepEqual(patches, [
       { preset: "golden", mode: "room" },
       { mode: "seeds" },
+      { mode: "open" },
+      { mode: "studio" },
       { seed: 303 },
     ]);
     assert.equal(els["breeze-toggle"].attrs["aria-pressed"], "true");
@@ -173,5 +181,45 @@ describe("bindWalkKeys", () => {
     assert.deepEqual([...keys], ["KeyW", "KeyD"]);
     win.emit("keyup", { code: "KeyW" });
     assert.deepEqual([...keys], ["KeyD"]);
+  });
+});
+
+describe("initComparePanel", () => {
+  // Resolves data-ref image URLs relative to module base and toggles show-compare class and aria-pressed.
+  it("hydrates reference images and toggles compare panel state", () => {
+    const imgLive = makeEl({ ref: "ref/flagship-room-live.png" });
+    const imgFlip = makeEl({ ref: "ref/flagship-room-flip.png" });
+    const compareBtn = makeEl();
+    const classes = new Set();
+    const doc = {
+      body: {
+        classList: {
+          toggle(cls, force) {
+            if (force) classes.add(cls);
+            else classes.delete(cls);
+          },
+        },
+      },
+      getElementById: (id) => (id === "compare-toggle" ? compareBtn : null),
+      querySelectorAll: (q) => (q === "img[data-ref]" ? [imgLive, imgFlip] : []),
+    };
+    const seen = [];
+    const panel = initComparePanel(
+      doc,
+      "http://localhost:8080/demos/flagship-room/demo.js",
+      true,
+      (open) => seen.push(open),
+    );
+    assert.equal(imgLive.src, "http://localhost:8080/demos/flagship-room/ref/flagship-room-live.png");
+    assert.equal(imgFlip.src, "http://localhost:8080/demos/flagship-room/ref/flagship-room-flip.png");
+    assert.equal(panel.isOpen(), true);
+    assert.equal(classes.has("show-compare"), true);
+    assert.equal(compareBtn.attrs["aria-pressed"], "true");
+
+    compareBtn.emit("click");
+    assert.equal(panel.isOpen(), false);
+    assert.equal(classes.has("show-compare"), false);
+    assert.equal(compareBtn.attrs["aria-pressed"], "false");
+    assert.deepEqual(seen, [false]);
   });
 });

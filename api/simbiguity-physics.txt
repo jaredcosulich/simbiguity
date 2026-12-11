@@ -527,6 +527,7 @@ lib.rs: pub mod mechanism_scenes
 lib.rs: pub mod mechanisms
 lib.rs: pub mod mesh_collider
 lib.rs: pub mod rigid
+lib.rs: pub mod rope
 lib.rs: pub mod softbody
 lib.rs: pub mod solver
 lib.rs: pub mod surface
@@ -549,6 +550,7 @@ lib.rs: pub use locks::{Key, LeverLock, LeverLockDesign, SpringLatch, WardedKey,
 lib.rs: pub use mechanisms::{CamProfile, Coupling, CouplingKind}
 lib.rs: pub use mesh_collider::{Capsule, Contact, MeshCollider, SweepHit}
 lib.rs: pub use rigid::{RigidBody, Shape}
+lib.rs: pub use rope::{capstan_ratio, Pulley, Rope, RopeId}
 lib.rs: pub use softbody::{SoftBody, SoftBodyMaterial}
 lib.rs: pub use solver::{ImpactContact, RigidSettings, RigidStats, StaticBody}
 lib.rs: pub use world::{Particle, PhysicsInput, World}
@@ -743,6 +745,41 @@ rigid.rs: impl RigidBody :: pub fn apply_inv_inertia_world(&self, v: Vec3) -> Ve
 rigid.rs: impl RigidBody :: pub fn apply_inertia_world(&self, v: Vec3) -> Vec3
 rigid.rs: impl RigidBody :: pub fn integrate_angular_velocity(&mut self, dt: f64) -> Vec3
 rigid.rs: impl RigidBody :: pub fn integrate_orientation(&mut self, dt: f64, w: Vec3)
+rope.rs: pub struct RopeId(pub usize)
+rope.rs: impl RopeId :: pub const fn index(self) -> usize
+rope.rs: pub fn capstan_ratio(friction: f64, wrap_angle: f64) -> f64
+rope.rs: pub struct Pulley
+rope.rs: struct Pulley :: pub body: Option<usize>
+rope.rs: struct Pulley :: pub anchor: Vec3
+rope.rs: struct Pulley :: pub friction: f64
+rope.rs: struct Pulley :: pub wrap_angle: f64
+rope.rs: impl Pulley :: pub fn fixed(anchor: Vec3) -> Result<Pulley, PhysicsError>
+rope.rs: impl Pulley :: pub fn on_body(bodies: &[RigidBody], body: usize, anchor: Vec3) -> Result<Pulley, PhysicsError>
+rope.rs: impl Pulley :: pub fn post(anchor: Vec3, friction: f64, wrap_angle: f64) -> Result<Pulley, PhysicsError>
+rope.rs: impl Pulley :: pub fn with_friction(mut self, friction: f64, wrap_angle: f64) -> Result<Pulley, PhysicsError>
+rope.rs: impl Pulley :: pub fn world_anchor(&self, bodies: &[RigidBody]) -> Vec3
+rope.rs: impl Pulley :: pub fn capstan_ratio(&self) -> f64
+rope.rs: pub struct Rope
+rope.rs: struct Rope :: pub a: Option<usize>
+rope.rs: struct Rope :: pub anchor_a: Vec3
+rope.rs: struct Rope :: pub b: Option<usize>
+rope.rs: struct Rope :: pub anchor_b: Vec3
+rope.rs: struct Rope :: pub pulleys: Vec<Pulley>
+rope.rs: struct Rope :: pub length: f64
+rope.rs: struct Rope :: pub breaking_tension: Option<f64>
+rope.rs: impl Rope :: pub fn new(bodies: &[RigidBody], a: Option<usize>, anchor_a: Vec3, b: Option<usize>, anchor_b: Vec3) -> Result<Rope, PhysicsError>
+rope.rs: impl Rope :: pub fn between(bodies: &[RigidBody], a: usize, anchor_a: Vec3, b: usize, anchor_b: Vec3) -> Result<Rope, PhysicsError>
+rope.rs: impl Rope :: pub fn with_pulley(mut self, pulley: Pulley) -> Result<Rope, PhysicsError>
+rope.rs: impl Rope :: pub fn with_pulleys(self, pulleys: impl IntoIterator<Item = Pulley>) -> Result<Rope, PhysicsError>
+rope.rs: impl Rope :: pub fn with_length(mut self, length: f64) -> Result<Rope, PhysicsError>
+rope.rs: impl Rope :: pub fn with_breaking_tension(mut self, max_tension: f64) -> Result<Rope, PhysicsError>
+rope.rs: impl Rope :: pub fn tension(&self) -> f64
+rope.rs: impl Rope :: pub fn segment_tensions(&self) -> &[f64]
+rope.rs: impl Rope :: pub fn points(&self, bodies: &[RigidBody]) -> Vec<Vec3>
+rope.rs: impl Rope :: pub fn segment_lengths(&self, bodies: &[RigidBody]) -> Vec<f64>
+rope.rs: impl Rope :: pub fn current_length(&self, bodies: &[RigidBody]) -> f64
+rope.rs: impl Rope :: pub fn is_parted(&self) -> bool
+rope.rs: impl Rope :: pub fn part(&mut self)
 sleep.rs: pub const SLEEP_LINEAR: f64 = 0.05
 sleep.rs: pub const SLEEP_ANGULAR: f64 = 0.05
 softbody.rs: pub struct SoftBodyMaterial
@@ -892,6 +929,7 @@ world.rs: struct World :: pub contacts: crate::solver::ContactCache
 world.rs: struct World :: pub joints: alloc::vec::Vec<crate::joints::Joint>
 world.rs: struct World :: pub hands: alloc::vec::Vec<crate::hands::Hand>
 world.rs: struct World :: pub couplings: alloc::vec::Vec<crate::mechanisms::Coupling>
+world.rs: struct World :: pub ropes: alloc::vec::Vec<crate::rope::Rope>
 world.rs: struct World :: pub fracture_events: alloc::vec::Vec<crate::fracture::Fractured>
 world.rs: impl World :: pub fn add_cloth(&mut self, cloth: crate::cloth::Cloth) -> usize
 world.rs: impl World :: pub fn add_soft_body(&mut self, body: crate::softbody::SoftBody) -> usize
@@ -932,6 +970,15 @@ world_hands.rs: impl World :: pub fn add_hand(&mut self, settings: HandSettings,
 world_hands.rs: impl World :: pub fn pick(&self, origin: Vec3, dir: Vec3, max_distance: f64) -> Option<Pick>
 world_hands.rs: impl World :: pub fn grab(&mut self, hand: usize, body: usize, at: Vec3) -> Result<(), PhysicsError>
 world_hands.rs: impl World :: pub fn is_jointed(&self, body: usize) -> bool
+world_joints.rs: impl World :: pub fn add_rope(&mut self, mut rope: Rope) -> Result<RopeId, PhysicsError>
+world_joints.rs: impl World :: pub fn rope(&self, id: RopeId) -> Option<&Rope>
+world_joints.rs: impl World :: pub fn ropes(&self) -> &[Rope]
+world_joints.rs: impl World :: pub fn rope_tension(&self, id: RopeId) -> f64
+world_joints.rs: impl World :: pub fn rope_segment_tensions(&self, id: RopeId) -> &[f64]
+world_joints.rs: impl World :: pub fn rope_segment_lengths(&self, id: RopeId) -> Vec<f64>
+world_joints.rs: impl World :: pub fn rope_length(&self, id: RopeId) -> f64
+world_joints.rs: impl World :: pub fn rope_parted(&self, id: RopeId) -> bool
+world_joints.rs: impl World :: pub fn part_rope(&mut self, id: RopeId) -> Result<(), PhysicsError>
 world_joints.rs: impl World :: pub fn add_joint(&mut self, joint: Joint) -> Result<usize, PhysicsError>
 world_joints.rs: impl World :: pub fn add_coupling(&mut self, coupling: Coupling) -> Result<usize, PhysicsError>
 world_joints.rs: impl World :: pub fn set_engaged(&mut self, index: usize, on: bool) -> Result<(), PhysicsError>

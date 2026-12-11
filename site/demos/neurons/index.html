@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Neurons: Membranes, Axons &amp; Networks · simbiguity</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6f5f2;
+      --card: #ffffff;
+      --ink: #1b1f27;
+      --muted: #5b6170;
+      --border: #dfddd6;
+      --accent: #b91c1c;
+      --teal: #0f766e;
+    }
+    html { background: var(--bg); }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 1180px;
+      margin: 0.75rem auto 1.25rem;
+      padding: 0 1.25rem;
+      line-height: 1.4;
+      color: var(--ink);
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 1rem;
+      margin-bottom: 0.2rem;
+    }
+    h1 { margin: 0; font-size: 1.45rem; letter-spacing: -0.02em; }
+    .back-link { color: var(--muted); text-decoration: none; font-size: 0.88rem; }
+    .back-link:hover { color: var(--ink); text-decoration: underline; }
+    .lede { color: var(--muted); margin: 0.15rem 0 0.6rem; max-width: 96ch; font-size: 0.9rem; }
+    .lede a { color: var(--teal); text-decoration: none; }
+    .lede a:hover { text-decoration: underline; }
+
+    .panel-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin: 0.5rem 0 0.55rem;
+    }
+    .preset-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      margin: 0 0 0.65rem;
+    }
+    button {
+      font: inherit;
+      font-size: 0.86rem;
+      padding: 0.36rem 0.9rem;
+      border-radius: 999px;
+      border: 1px solid #c9c6bd;
+      background: var(--card);
+      color: var(--ink);
+      cursor: pointer;
+    }
+    button:hover { border-color: var(--ink); }
+    .panel-tabs button[aria-selected="true"] {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+      font-weight: 600;
+    }
+    .preset-tabs button {
+      font-size: 0.81rem;
+      padding: 0.28rem 0.75rem;
+    }
+    .preset-tabs button[aria-selected="true"] {
+      background: #fee2e2;
+      color: #991b1b;
+      border-color: #fca5a5;
+      font-weight: 600;
+    }
+    .btn-subtle { border-radius: 6px; padding: 0.3rem 0.7rem; font-size: 0.82rem; }
+
+    .summary-bar {
+      background: #efede6;
+      border-left: 3px solid var(--accent);
+      padding: 0.45rem 0.8rem;
+      border-radius: 0 6px 6px 0;
+      font-size: 0.86rem;
+      margin-bottom: 0.7rem;
+    }
+    #status-msg {
+      padding: 0.5rem 0.8rem;
+      border-radius: 6px;
+      margin-bottom: 0.6rem;
+      font-size: 0.86rem;
+      background: #eef2ff;
+    }
+    #status-msg.error { background: #fee2e2; color: #991b1b; }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.75rem 1rem;
+      margin-bottom: 0.75rem;
+    }
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 0.25rem;
+    }
+    .panel h2 { margin: 0; font-size: 0.98rem; }
+    .panel-note { color: var(--muted); font-size: 0.81rem; margin: 0 0 0.45rem; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+    @media (max-width: 820px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .canvas-wrap { position: relative; width: 100%; }
+    #membrane-v-canvas { width: 100%; height: 215px; display: block; }
+    #membrane-gates-canvas { width: 100%; height: 155px; display: block; }
+    #lif-fi-canvas { width: 100%; height: 215px; display: block; }
+    #axon-spacetime-canvas { width: 100%; height: 250px; display: block; }
+    #axon-traces-canvas { width: 100%; height: 250px; display: block; }
+    #network-v-canvas { width: 100%; height: 215px; display: block; }
+    #network-g-canvas { width: 100%; height: 165px; display: block; }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.9rem;
+      font-size: 0.79rem;
+      color: var(--muted);
+      margin-top: 0.35rem;
+      align-items: center;
+    }
+    .swatch {
+      display: inline-block;
+      width: 14px;
+      height: 3px;
+      vertical-align: middle;
+      margin-right: 5px;
+      border-radius: 2px;
+    }
+    .swatch.dashed {
+      height: 0;
+      border-top: 2px dashed currentColor;
+      background: transparent !important;
+    }
+
+    .readout-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem 1.35rem;
+      margin-top: 0.65rem;
+      padding-top: 0.55rem;
+      border-top: 1px solid #efede7;
+      font-size: 0.85rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .readout-strip span { color: var(--muted); }
+    .readout-strip strong { color: var(--ink); margin-left: 0.25rem; }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem 1.35rem;
+      align-items: center;
+      margin-bottom: 0.6rem;
+      font-size: 0.84rem;
+    }
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+    .control-group label { color: var(--muted); }
+    .control-group input[type="range"] { width: 125px; accent-color: var(--accent); }
+    .control-val {
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+      min-width: 5.2rem;
+    }
+    .check-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      cursor: pointer;
+      user-select: none;
+    }
+    .schematic {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 1.25rem;
+      padding: 0.55rem 0.85rem;
+      background: #faf9f6;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.82rem;
+      margin-bottom: 0.6rem;
+    }
+    .node-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      font-weight: 700;
+      color: #fff;
+    }
+    .node-a { background: #b91c1c; }
+    .node-b { background: #0f766e; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Neurons: Membranes, Axons &amp; Small Networks</h1>
+    <a class="back-link" href="../../">← All simbiguity demos</a>
+  </header>
+  <p class="lede">
+    From a passive <a href="../rc-charging/">RC membrane</a> to the 1952 Hodgkin–Huxley action potential,
+    Helmholtz's 1850 nerve-speed measurement, myelinated saltatory conduction, and a two-neuron half-centre oscillator —
+    computed in real units by <code>simbiguity-neurons</code> in WebAssembly.
+  </p>
+
+  <div class="panel-tabs" role="tablist" aria-label="Simulation panels">
+    <button type="button" role="tab" data-panel="membrane" aria-selected="true">1. Membrane &amp; f–I Curve</button>
+    <button type="button" role="tab" data-panel="axon" aria-selected="false">2. Axon, Myelin &amp; Helmholtz</button>
+    <button type="button" role="tab" data-panel="network" aria-selected="false">3. Half-Centre Network</button>
+  </div>
+
+  <div id="status-msg" hidden></div>
+  <div id="preset-summary" class="summary-bar"></div>
+
+  <!-- PANEL 1: MEMBRANE -->
+  <section data-panel-section="membrane">
+    <div class="preset-tabs" role="tablist" aria-label="Membrane presets">
+      <button type="button" role="tab" data-preset="rest">At rest</button>
+      <button type="button" role="tab" data-preset="subthreshold">Subthreshold pulse</button>
+      <button type="button" role="tab" data-preset="suprathreshold" aria-selected="true">Action potential</button>
+      <button type="button" role="tab" data-preset="refractory">Refractory period</button>
+      <button type="button" role="tab" data-preset="fi-curve">f–I curve (LIF)</button>
+    </div>
+
+    <div class="panel">
+      <div class="controls-row">
+        <div class="control-group">
+          <label for="membrane-current">Injected pulse</label>
+          <input id="membrane-current" type="range" min="0" max="25" step="0.5" value="15">
+          <span id="membrane-current-val" class="control-val">15.0 µA/cm²</span>
+        </div>
+        <div class="control-group">
+          <label for="membrane-temp">Temperature</label>
+          <input id="membrane-temp" type="range" min="4" max="24" step="0.5" value="6.3">
+          <span id="membrane-temp-val" class="control-val">6.3 °C</span>
+        </div>
+        <div class="control-group">
+          <label for="second-pulse">2nd pulse delay</label>
+          <input id="second-pulse" type="range" min="0" max="15" step="0.5" value="0">
+          <span id="second-pulse-val" class="control-val">Off</span>
+        </div>
+        <div class="control-group">
+          <label for="lif-refractory">LIF t_ref</label>
+          <input id="lif-refractory" type="range" min="0" max="6" step="0.5" value="0">
+          <span id="lif-refractory-val" class="control-val">0.0 ms</span>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <div class="panel-head">
+            <h2>Hodgkin–Huxley membrane potential</h2>
+          </div>
+          <p class="panel-note">Shaded band marks the current pulse; dashed line is resting potential (−65 mV).</p>
+          <div class="canvas-wrap"><canvas id="membrane-v-canvas"></canvas></div>
+          <div class="panel-head" style="margin-top:0.55rem">
+            <h2>Channel gating variables (m, h, n)</h2>
+          </div>
+          <div class="canvas-wrap"><canvas id="membrane-gates-canvas"></canvas></div>
+          <div class="legend">
+            <span><i class="swatch" style="background:#d97706"></i>m (Na⁺ activation)</span>
+            <span><i class="swatch" style="background:#2563eb"></i>h (Na⁺ inactivation)</span>
+            <span><i class="swatch" style="background:#059669"></i>n (K⁺ activation)</span>
+          </div>
+        </div>
+
+        <div>
+          <div class="panel-head">
+            <h2>Firing rate vs. current (LIF f–I curve)</h2>
+          </div>
+          <p class="panel-note">V_rest −70 mV, V_th −55 mV, R 10 MΩ, τ 10 ms. Silent below rheobase (1.5 nA), then 72.13 Hz at 2.0 nA.</p>
+          <div class="canvas-wrap"><canvas id="lif-fi-canvas"></canvas></div>
+          <div class="legend">
+            <span><i class="swatch" style="background:#0f766e"></i>Analytic T = t_ref + τ ln(RI / (RI − ΔV))</span>
+            <span><i class="swatch" style="background:#1b1f27"></i>Simulated LIF</span>
+          </div>
+          <div class="panel-note" style="margin-top:0.85rem; padding:0.65rem 0.8rem; background:#faf9f6; border:1px solid var(--border); border-radius:8px; line-height:1.45;">
+            <strong style="color:var(--ink);">Why the passive membrane is an RC circuit:</strong>
+            Below threshold, membrane capacitance <code>C_m</code> and leak resistance <code>R_m</code> form a parallel RC filter
+            with time constant <code>τ = R_m C_m</code> — the exact same differential equation as the circuits engine's
+            <a href="../rc-charging/" style="color:var(--teal);">RC Charging demo</a>. Voltage-gated Na⁺ and K⁺ channels add the
+            all-or-none spike on top.
+          </div>
+        </div>
+      </div>
+
+      <div id="membrane-readouts" class="readout-strip"></div>
+    </div>
+  </section>
+
+  <!-- PANEL 2: AXON -->
+  <section data-panel-section="axon" hidden>
+    <div class="preset-tabs" role="tablist" aria-label="Axon presets">
+      <button type="button" role="tab" data-preset="helmholtz">Helmholtz 1850 (squid 18.5 °C)</button>
+      <button type="button" role="tab" data-preset="cold-axon">Cold axon (6.3 °C)</button>
+      <button type="button" role="tab" data-preset="warm-axon">Warm axon (22.0 °C)</button>
+      <button type="button" role="tab" data-preset="myelinated">Myelinated saltatory (10 µm)</button>
+      <button type="button" role="tab" data-preset="bare-10um">Bare 10 µm axon</button>
+    </div>
+
+    <div class="panel">
+      <div class="controls-row">
+        <label class="check-label">
+          <input id="axon-myelin" type="checkbox">
+          Myelinated (nodes of Ranvier + passive internodes)
+        </label>
+        <label class="check-label">
+          <input id="axon-helmholtz" type="checkbox" checked>
+          Helmholtz near/far subtraction
+        </label>
+        <div class="control-group">
+          <label for="axon-temp">Temperature</label>
+          <input id="axon-temp" type="range" min="6.3" max="24" step="0.5" value="18.5">
+          <span id="axon-temp-val" class="control-val">18.5 °C</span>
+        </div>
+        <button id="axon-stim-end" type="button" class="btn-subtle">Stimulate: Near end →</button>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <div class="panel-head">
+            <h2>Action potential propagation (space × time)</h2>
+          </div>
+          <p class="panel-note">Gold ticks mark active nodes of Ranvier on myelinated axons; dashed lines mark electrodes A &amp; B.</p>
+          <div class="canvas-wrap"><canvas id="axon-spacetime-canvas"></canvas></div>
+          <div class="legend">
+            <span><i class="swatch" style="background:#182a4e"></i>−80 mV (rest)</span>
+            <span><i class="swatch" style="background:#e1aa3c"></i>−10 mV</span>
+            <span><i class="swatch" style="background:#fdbe85"></i>+40 mV (spike peak)</span>
+          </div>
+        </div>
+
+        <div>
+          <div class="panel-head">
+            <h2 id="axon-trace-title">Helmholtz's 1850 two-site latency subtraction</h2>
+          </div>
+          <p class="panel-note">Divide distance Δx by latency difference Δt to recover conduction speed in m/s.</p>
+          <div class="canvas-wrap"><canvas id="axon-traces-canvas"></canvas></div>
+        </div>
+      </div>
+
+      <div id="axon-readouts" class="readout-strip"></div>
+    </div>
+  </section>
+
+  <!-- PANEL 3: NETWORK -->
+  <section data-panel-section="network" hidden>
+    <div class="preset-tabs" role="tablist" aria-label="Network presets">
+      <button type="button" role="tab" data-preset="oscillator">Half-centre oscillator</button>
+      <button type="button" role="tab" data-preset="uncoupled">Uncoupled (g_inh = 0)</button>
+    </div>
+
+    <div class="panel">
+      <div class="schematic">
+        <span class="node-badge node-a">A</span>
+        <span>⊣ Inhibitory alpha synapses (E_syn = −80 mV, delay 0.5 ms) ⊢</span>
+        <span class="node-badge node-b">B</span>
+      </div>
+
+      <div class="controls-row">
+        <div class="control-group">
+          <label for="net-inhibition">Mutual inhibition g_max</label>
+          <input id="net-inhibition" type="range" min="0" max="2.5" step="0.1" value="1.2">
+          <span id="net-inhibition-val" class="control-val">1.20 mS/cm²</span>
+        </div>
+        <div class="control-group">
+          <label for="net-drive">Tonic drive</label>
+          <input id="net-drive" type="range" min="8" max="16" step="0.5" value="10">
+          <span id="net-drive-val" class="control-val">10.0 µA/cm²</span>
+        </div>
+        <div class="control-group">
+          <label for="net-tau">Synapse τ</label>
+          <input id="net-tau" type="range" min="1" max="8" step="0.5" value="1.5">
+          <span id="net-tau-val" class="control-val">1.5 ms</span>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <div class="panel-head">
+            <h2>Reciprocal inhibition: alternating spikes</h2>
+          </div>
+          <p class="panel-note">When Neuron A fires, its inhibitory wave holds Neuron B silent until g_inh decays and B rebounds.</p>
+          <div class="canvas-wrap"><canvas id="network-v-canvas"></canvas></div>
+          <div class="legend">
+            <span><i class="swatch" style="background:#b91c1c"></i>Neuron A</span>
+            <span><i class="swatch" style="background:#0f766e"></i>Neuron B</span>
+          </div>
+        </div>
+
+        <div>
+          <div class="panel-head">
+            <h2>Alpha-function inhibitory conductances</h2>
+          </div>
+          <p class="panel-note">g_syn(t) = g_max · (t / τ) · exp(1 − t / τ) delivered after synaptic delay.</p>
+          <div class="canvas-wrap"><canvas id="network-g-canvas"></canvas></div>
+          <div class="legend">
+            <span><i class="swatch" style="background:#b91c1c"></i>g(A → B)</span>
+            <span><i class="swatch dashed" style="color:#0f766e"></i>g(B → A)</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="network-readouts" class="readout-strip"></div>
+    </div>
+  </section>
+
+  <script type="module" src="./demo.js"></script>
+</body>
+</html>

@@ -93,6 +93,7 @@ comes next: the render bridge's sun scene is `render_sun_new`,
 | chemistry (reaction rates: letter, painting, radium dial; flames: candle, door draught, oil lamp) | `simbiguity_chemistry_wasm.wasm` | `engines/chemistry.js` |
 | colour (spectra, historical pigments, paint mixing, metamerism) | `simbiguity_colour_wasm.wasm` | `engines/colour.js` |
 | snow (snowfall accumulation, compaction, energy-balance melt, Stefan lake ice) | `simbiguity_snow_wasm.wasm` | `engines/snow.js` |
+| life (Lotka–Volterra predator–prey cycles, 3-species garden food chain, Mendelian Punnett crosses & chi-squared) | `simbiguity_life_wasm.wasm` | `engines/life.js` |
 
 ## Versions
 
@@ -206,7 +207,7 @@ Every version tag (`v*`) publishes a GitHub release with:
 
 Every export of every bridge, grouped by the object it acts on. This list,
 each engine module's `EXPORTS` array and the Rust source are checked against
-each other by `xtask/src/bridge_api_tests.rs`, so it is always complete.
+each other by `repo-rules/src/bridge_api_tests.rs`, so it is always complete.
 
 ### physics: `simbiguity_physics_wasm.wasm`, `engines/physics.js`
 
@@ -229,7 +230,7 @@ each other by `xtask/src/bridge_api_tests.rs`, so it is always complete.
 | memory | `render_mem_alloc`, `render_mem_free` |
 | air | `render_air_advance`, `render_air_commands_ptr`, `render_air_encode`, `render_air_free`, `render_air_mesh_count`, `render_air_mesh_indices_len`, `render_air_mesh_indices_ptr`, `render_air_mesh_vertices_len`, `render_air_mesh_vertices_ptr`, `render_air_new`, `render_air_orbit`, `render_air_readouts`, `render_air_readouts_ptr`, `render_air_zoom` |
 | camera | `render_camera_commands_ptr`, `render_camera_encode`, `render_camera_focus_m`, `render_camera_free`, `render_camera_mesh_count`, `render_camera_mesh_indices_len`, `render_camera_mesh_indices_ptr`, `render_camera_mesh_vertices_len`, `render_camera_mesh_vertices_ptr`, `render_camera_new`, `render_camera_orbit`, `render_camera_readouts`, `render_camera_readouts_ptr`, `render_camera_set_lens`, `render_camera_step`, `render_camera_zoom` |
-| flagship | `render_flagship_commands_ptr`, `render_flagship_encode`, `render_flagship_free`, `render_flagship_look`, `render_flagship_mesh_count`, `render_flagship_mesh_indices_len`, `render_flagship_mesh_indices_ptr`, `render_flagship_mesh_surface_len`, `render_flagship_mesh_surface_ptr`, `render_flagship_mesh_vertices_len`, `render_flagship_mesh_vertices_ptr`, `render_flagship_new`, `render_flagship_readouts`, `render_flagship_readouts_ptr`, `render_flagship_report_frame_ms`, `render_flagship_reset`, `render_flagship_set_mode`, `render_flagship_set_preset`, `render_flagship_set_seed`, `render_flagship_step`, `render_flagship_texture_count`, `render_flagship_texture_height`, `render_flagship_texture_pixels_len`, `render_flagship_texture_pixels_ptr`, `render_flagship_texture_srgb`, `render_flagship_texture_width` |
+| flagship | `render_flagship_commands_ptr`, `render_flagship_encode`, `render_flagship_free`, `render_flagship_look`, `render_flagship_mesh_count`, `render_flagship_mesh_indices_len`, `render_flagship_mesh_indices_ptr`, `render_flagship_mesh_surface_len`, `render_flagship_mesh_surface_ptr`, `render_flagship_mesh_vertices_len`, `render_flagship_mesh_vertices_ptr`, `render_flagship_new`, `render_flagship_readouts`, `render_flagship_readouts_ptr`, `render_flagship_report_frame_ms`, `render_flagship_reset`, `render_flagship_set_mode`, `render_flagship_set_preset`, `render_flagship_set_seed`, `render_flagship_step`, `render_flagship_step_exposure`, `render_flagship_texture_count`, `render_flagship_texture_height`, `render_flagship_texture_pixels_len`, `render_flagship_texture_pixels_ptr`, `render_flagship_texture_srgb`, `render_flagship_texture_width` |
 | gallery | `render_gallery_commands_ptr`, `render_gallery_encode`, `render_gallery_free`, `render_gallery_mesh_count`, `render_gallery_mesh_indices_len`, `render_gallery_mesh_indices_ptr`, `render_gallery_mesh_surface_len`, `render_gallery_mesh_surface_ptr`, `render_gallery_mesh_vertices_len`, `render_gallery_mesh_vertices_ptr`, `render_gallery_new`, `render_gallery_new_weathered`, `render_gallery_orbit`, `render_gallery_readouts`, `render_gallery_readouts_ptr`, `render_gallery_set_time`, `render_gallery_texture_count`, `render_gallery_texture_height`, `render_gallery_texture_pixels_len`, `render_gallery_texture_pixels_ptr`, `render_gallery_texture_srgb`, `render_gallery_texture_width`, `render_gallery_zoom` |
 | indirect | `render_indirect_advance`, `render_indirect_commands_ptr`, `render_indirect_encode`, `render_indirect_free`, `render_indirect_mesh_count`, `render_indirect_mesh_indices_len`, `render_indirect_mesh_indices_ptr`, `render_indirect_mesh_vertices_len`, `render_indirect_mesh_vertices_ptr`, `render_indirect_new`, `render_indirect_orbit`, `render_indirect_readouts`, `render_indirect_readouts_ptr`, `render_indirect_set_flags`, `render_indirect_set_light`, `render_indirect_zoom` |
 | landscape | `render_landscape_commands_ptr`, `render_landscape_encode`, `render_landscape_free`, `render_landscape_look`, `render_landscape_mesh_count`, `render_landscape_mesh_indices_len`, `render_landscape_mesh_indices_ptr`, `render_landscape_mesh_surface_len`, `render_landscape_mesh_surface_ptr`, `render_landscape_mesh_vertices_len`, `render_landscape_mesh_vertices_ptr`, `render_landscape_new`, `render_landscape_readouts`, `render_landscape_readouts_ptr`, `render_landscape_reset`, `render_landscape_set_debug_rings`, `render_landscape_set_sky`, `render_landscape_set_view`, `render_landscape_set_world`, `render_landscape_step`, `render_landscape_texture_count`, `render_landscape_texture_height`, `render_landscape_texture_pixels_len`, `render_landscape_texture_pixels_ptr`, `render_landscape_texture_srgb`, `render_landscape_texture_width` |
@@ -318,7 +319,7 @@ kelvin, or `0` for CIE daylight (D65).
 | Group | Exports |
 |---|---|
 | status | `house_abi_version`, `house_last_error_len`, `house_last_error_ptr` |
-| walk-through | `house_door_count`, `house_focus_m`, `house_free`, `house_look`, `house_new`, `house_pose`, `house_readouts`, `house_readouts_ptr`, `house_set_autofocus`, `house_set_door`, `house_set_head_bob`, `house_set_pose`, `house_set_view`, `house_walk` |
+| walk-through | `house_door_count`, `house_focus_m`, `house_free`, `house_look`, `house_new`, `house_pose`, `house_readouts`, `house_readouts_ptr`, `house_set_autofocus`, `house_set_door`, `house_set_head_bob`, `house_set_pose`, `house_set_view`, `house_step_exposure`, `house_walk` |
 | drawing | `house_commands_ptr`, `house_encode`, `house_mesh_count`, `house_mesh_indices_len`, `house_mesh_indices_ptr`, `house_mesh_surface_len`, `house_mesh_surface_ptr`, `house_mesh_vertices_len`, `house_mesh_vertices_ptr`, `house_texture_count`, `house_texture_height`, `house_texture_pixels_len`, `house_texture_pixels_ptr`, `house_texture_srgb`, `house_texture_width` |
 
 ### walk: `simbiguity_walk_wasm.wasm`, `engines/walk.js`
@@ -326,7 +327,7 @@ kelvin, or `0` for CIE daylight (D65).
 | Group | Exports |
 |---|---|
 | status | `walk_abi_version`, `walk_last_error_len`, `walk_last_error_ptr` |
-| walking | `walk_advance`, `walk_free`, `walk_look`, `walk_new`, `walk_readouts`, `walk_readouts_ptr`, `walk_set_input`, `walk_set_pose`, `walk_target_label_len`, `walk_target_label_ptr` |
+| walking | `walk_advance`, `walk_free`, `walk_look`, `walk_new`, `walk_readouts`, `walk_readouts_ptr`, `walk_set_input`, `walk_set_pose`, `walk_step_exposure`, `walk_target_label_len`, `walk_target_label_ptr` |
 | props | `walk_push`, `walk_reset_props`, `walk_set_ramp_wetness` |
 | drawing | `walk_commands_ptr`, `walk_encode`, `walk_mesh_count`, `walk_mesh_indices_len`, `walk_mesh_indices_ptr`, `walk_mesh_surface_len`, `walk_mesh_surface_ptr`, `walk_mesh_vertices_len`, `walk_mesh_vertices_ptr`, `walk_texture_count`, `walk_texture_height`, `walk_texture_pixels_len`, `walk_texture_pixels_ptr`, `walk_texture_srgb`, `walk_texture_width` |
 
@@ -383,3 +384,74 @@ kelvin, or `0` for CIE daylight (D65).
 | status | `snow_abi_version`, `snow_last_error_len`, `snow_last_error_ptr` |
 | simulation | `snow_advance`, `snow_fingerprint`, `snow_free`, `snow_new`, `snow_orbit`, `snow_readouts`, `snow_set_precip`, `snow_set_temp`, `snow_text_ptr`, `snow_zoom` |
 | drawing | `snow_commands_ptr`, `snow_encode`, `snow_mesh_count`, `snow_mesh_indices_len`, `snow_mesh_indices_ptr`, `snow_mesh_surface_len`, `snow_mesh_surface_ptr`, `snow_mesh_vertices_len`, `snow_mesh_vertices_ptr`, `snow_texture_count`, `snow_texture_height`, `snow_texture_pixels_len`, `snow_texture_pixels_ptr`, `snow_texture_srgb`, `snow_texture_width` |
+
+### ciphers: `simbiguity_ciphers_wasm.wasm`, `engines/ciphers.js`
+
+| Group | Exports |
+|---|---|
+| status | `ciphers_abi_version`, `ciphers_alloc`, `ciphers_free`, `ciphers_out_len`, `ciphers_out_ptr`, `ciphers_fits_ptr` |
+| simulation | `ciphers_column_fit`, `ciphers_decipher_keyword`, `ciphers_decipher_shift`, `ciphers_encipher_keyword`, `ciphers_encipher_shift`, `ciphers_english_fit`, `ciphers_estimate_key_length`, `ciphers_index_of_coincidence`, `ciphers_recover_key` |
+
+### life: `simbiguity_life_wasm.wasm`, `engines/life.js`
+
+| Group | Exports |
+|---|---|
+| status | `life_abi_version`, `life_last_error_len`, `life_last_error_ptr` |
+| simulation | `life_free`, `life_new`, `life_readouts`, `life_run_season`, `life_set_cross`, `life_set_cycles`, `life_set_garden`, `life_step`, `life_text_ptr` |
+| plot | `life_commands_len`, `life_commands_ptr`, `life_draw`, `life_labels_len`, `life_labels_ptr`, `life_mesh_count`, `life_mesh_indices_len`, `life_mesh_indices_ptr`, `life_mesh_vertices_len`, `life_mesh_vertices_ptr` |
+
+### bioelectric: `simbiguity_bioelectric_wasm.wasm`, `engines/bioelectric.js`
+
+| Group | Exports |
+|---|---|
+| status | `bioelectric_abi_version`, `bioelectric_last_error_len`, `bioelectric_last_error_ptr`, `bioelectric_out_len`, `bioelectric_out_ptr` |
+| simulation | `bioelectric_head_eval`, `bioelectric_heart_eval`, `bioelectric_silent_eval` |
+
+### hemodynamics: `simbiguity_hemodynamics_wasm.wasm`, `engines/hemodynamics.js`
+
+| Group | Exports |
+|---|---|
+| status | `hemodynamics_abi_version`, `hemodynamics_alloc_f64`, `hemodynamics_free_f64`, `hemodynamics_last_error_len`, `hemodynamics_last_error_ptr`, `hemodynamics_metrics_ptr`, `hemodynamics_out_len`, `hemodynamics_out_ptr` |
+| simulation | `hemodynamics_balloon_simulate`, `hemodynamics_hrf_convolve_block`, `hemodynamics_hrf_convolve_events`, `hemodynamics_hrf_deconvolve`, `hemodynamics_hrf_eval`, `hemodynamics_windkessel_simulate` |
+
+### signals: `simbiguity_signals_wasm.wasm`, `engines/signals.js`
+
+| Group | Exports |
+|---|---|
+| status | `signals_abi_version`, `signals_last_error_len`, `signals_last_error_ptr`, `signals_out_len`, `signals_out_ptr` |
+| simulation | `signals_alias_eval`, `signals_epochs_eval`, `signals_filter_eval`, `signals_sync_eval` |
+
+### neurons: `simbiguity_neurons_wasm.wasm`, `engines/neurons.js`
+
+| Group | Exports |
+|---|---|
+| status | `neurons_abi_version`, `neurons_alloc_f64`, `neurons_free_f64`, `neurons_last_error_len`, `neurons_last_error_ptr`, `neurons_metrics_ptr`, `neurons_out_len`, `neurons_out_ptr` |
+| simulation | `neurons_axon_helmholtz`, `neurons_axon_propagate`, `neurons_hh_simulate`, `neurons_lif_fi_curve`, `neurons_network_oscillator` |
+
+### perception: `simbiguity_perception_wasm.wasm`, `engines/perception.js`
+
+| Group | Exports |
+|---|---|
+| status | `perception_abi_version`, `perception_alloc_f64`, `perception_free_f64`, `perception_last_error_len`, `perception_last_error_ptr`, `perception_out_len`, `perception_out_ptr` |
+| simulation | `perception_donders_from_samples`, `perception_reaction_eval`, `perception_retinotopy_compare`, `perception_retinotopy_forward`, `perception_retinotopy_inverse`, `perception_retinotopy_point`, `perception_sdt_eval`, `perception_sdt_from_rates`, `perception_staircase_replay`, `perception_staircase_run`, `perception_weber_eval` |
+
+### rhythms: `simbiguity_rhythms_wasm.wasm`, `engines/rhythms.js`
+
+| Group | Exports |
+|---|---|
+| status | `rhythms_abi_version`, `rhythms_last_error_len`, `rhythms_last_error_ptr`, `rhythms_out_len`, `rhythms_out_ptr` |
+| simulation | `rhythms_cortex_eval`, `rhythms_kuramoto_eval`, `rhythms_kuramoto_live_init`, `rhythms_kuramoto_live_step`, `rhythms_pair_eval`, `rhythms_pair_live_init`, `rhythms_pair_live_step`, `rhythms_wilson_cowan_eval` |
+
+### learn: `simbiguity_learn_wasm.wasm`, `engines/learn.js`
+
+| Group | Exports |
+|---|---|
+| status | `learn_abi_version`, `learn_last_error_len`, `learn_last_error_ptr`, `learn_metrics_ptr`, `learn_out_len`, `learn_out_ptr` |
+| simulation | `learn_masked_restore`, `learn_overfit_sweep`, `learn_probe_compare`, `learn_scaling_law` |
+
+### turbid: `simbiguity_turbid_wasm.wasm`, `engines/turbid.js`
+
+| Group | Exports |
+|---|---|
+| status | `turbid_abi_version`, `turbid_last_error_len`, `turbid_last_error_ptr`, `turbid_out_len`, `turbid_out_ptr` |
+| simulation | `turbid_hand_eval`, `turbid_head_eval`, `turbid_slab_eval` |

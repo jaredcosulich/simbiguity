@@ -1,0 +1,354 @@
+{
+  "timestamp": "2026-12-11T01:22:16Z",
+  "title": "Learn engine: deterministic learners, probes, quantisation, masked reconstruction and scaling laws",
+  "feature": "Learn engine: small deterministic learners, probes, quantisation, masked reconstruction and scaling laws",
+  "type": "feature",
+  "userRequest": "## Summary\n\nA new engine, `simbiguity-learn`, makes small, deterministic learning machines that a learner can read line by line: least squares and ridge regression (the linear probe), logistic regression, an attentive probe (a learned query that weighs tokens), k-means and residual vector quantisation (the tokeniser the Universal Brain Model uses for its targets), PCA, masked reconstruction (predicting hidden pieces from visible ones, the model's whole training objective, at a size you can watch), cross-validation, and power-law fitting for scaling laws. It answers \"what is this model actually doing?\" for Meta FAIR's Universal Brain Model with toy versions of each of its ideas, and each idea is checked by a test with a hand-computed answer. In the House of Ambiguity it drives \"The reading machine\", from \"The brain and the heart\" in `ambiguity-house/docs/puzzle-brainstorm.md`: from A.'s recordings of Mira looking at her own paintings, build a rule that says which painting from a new recording, and restore a water-damaged roll. Beyond the house it is a general base for any simbiguity lesson about fitting, overfitting and prediction.\n\n## Key Decisions\n\n- **Small and exact, not a deep-learning framework.** Closed forms where they exist (least squares, ridge, PCA by power iteration on a covariance matrix), fixed-iteration gradient descent elsewhere, all from `simbiguity-math`. No autodiff library: the few models with gradients (logistic regression, the attentive probe, a two-layer network) have hand-written, tested gradients.\n- **Deterministic by construction:** k-means++ seeding, data splits and initial weights come from `simbiguity-core::Rng` with an explicit seed; the order of every sum is fixed, so runs are bit-identical across native and WASM.\n- **The paper's ideas, each as a function a learner can call:**\n  - linear probe against attentive probe (the paper found linear probes discard most of what foundation models know)\n  - masked reconstruction with a chosen mask ratio (the paper hides 75%)\n  - residual vector quantisation with several levels\n  - power-law fit L = a·C^(−b) with R² (scaling laws)\n  - held-out evaluation and leakage checks (the paper keeps benchmark data out of pretraining)\n- **Implements `Simulation`** for iterative trainers (one optimiser step per `step`), so a demo can animate training; closed-form fits are pure functions.\n- **Errors:** `LearnError` for empty data, mismatched shapes, singular systems (with a suggestion to add ridge) and invalid ratios.\n\n## Implementation\n\n### 1. The engine\n\n**New file**: `crates/simbiguity-learn/src/lib.rs`\n**New file**: `crates/simbiguity-learn/src/linear.rs` — least squares, ridge, logistic regression\n**New file**: `crates/simbiguity-learn/src/probe.rs` — mean-pooled linear probe, attentive probe\n**New file**: `crates/simbiguity-learn/src/cluster.rs` — k-means++, residual vector quantisation\n**New file**: `crates/simbiguity-learn/src/pca.rs`\n**New file**: `crates/simbiguity-learn/src/masked.rs` — masking, reconstruction, reconstruction error\n**New file**: `crates/simbiguity-learn/src/mlp.rs` — a two-layer network with hand-written gradients\n**New file**: `crates/simbiguity-learn/src/evaluate.rs` — splits, k-fold cross-validation, accuracy, R², shuffled-label baselines\n**New file**: `crates/simbiguity-learn/src/scaling.rs` — power-law fit\n**New file**: `crates/simbiguity-learn/src/error.rs`\n**New file**: `crates/simbiguity-learn/capabilities.toml`\n\n### 2. Wiring\n\n**File**: `Cargo.toml`\n**File**: `crates/simbiguity/Cargo.toml`\n**File**: `xtask/src/architecture_tests.rs`\n**File**: `ARCHITECTURE.md`\n**File**: `.codeyam/editor.json`\n\nWorkspace member, `learn` umbrella feature, `Layer::Engine`, layer-table row, `testPartitions` entry.\n\n### 3. Bridge and demo\n\n**New file**: `crates/simbiguity-learn-wasm/src/lib.rs`\n**New file**: `site/demos/learn/index.html` (with `demo.js`, `state.js` and tests)\n\nSynthetic \"recordings\": eight channels whose pattern depends on which of four pictures was shown, plus noise. The visitor trains a linear probe and an attentive probe and compares held-out accuracy; adds more features than examples and watches training accuracy reach 100% while held-out accuracy falls to chance; hides 75% of a recording and sees it reconstructed from the channels' correlations; and fits a scaling curve to models of growing size.\n\n### 4. Records\n\n**File**: `CHANGELOG.md`\n**File**: `xtask/src/capabilities.rs`\n\nModel card. Assumptions: small dense data in memory; convex losses converge, non-convex ones (the MLP, the attentive probe) reach a seed-dependent local minimum; no GPU. References: Hastie, Tibshirani & Friedman, *The Elements of Statistical Learning* (free PDF, https://hastie.su.domains/ElemStatLearn/), He et al. 2022, masked autoencoders (https://arxiv.org/abs/2111.06377), Zeghidour et al. 2021, residual vector quantisation in SoundStream (https://arxiv.org/abs/2107.03312), the Universal Brain Model paper (https://github.com/facebookresearch/universal-brain/blob/main/paper/universal_brain_model.pdf).\n\n## Reused existing code\n\n- `DenseMatrix` from `crates/simbiguity-math/src/mat.rs` and `lu_solve` from `crates/simbiguity-math/src/linsolve.rs`\n- `exp`, `ln`, `sqrt` from `crates/simbiguity-math/src/float.rs`\n- `Simulation` and `Rng` from `crates/simbiguity-core/src/simulation.rs` and `crates/simbiguity-core/src/rng.rs`\n- Nothing equivalent exists: no regression, clustering, PCA or classifier code in `crates/` (searched for regression, kmeans, k_means, pca, logistic, probe, quantiz).\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `least_squares_recovers_a_line` | 2 | ±1e-12 | required | slope of exact y = 2x + 1 (the intercept, 1, in the same test) |\n| `ridge_shrinks_by_the_formula` | 0 | ±1e-12 | required | 1-D: w − Σxy/(Σx² + λ) |\n| `power_law_fit` | −0.1 | ±1e-9 | required | exponent of exact L = 5·C^(−0.1); R² = 1 |\n| `masked_channel_from_its_twin` | 0.81 | ±0.02 | target | R² predicting a masked channel from one with correlation 0.9 |\n| `kmeans_finds_separated_clusters` | 1.0 | exact | required | purity on three well-separated seeded clusters |\n| `rvq_levels_reduce_error` | 1 | exact | required | reconstruction error strictly falls with each level |\n| `attentive_probe_finds_the_local_token` | ≥ 0.95 | — | target | held-out accuracy when the label lives in one token |\n| `mean_pooled_linear_probe_misses_it` | ≤ 0.65 | — | target | same task |\n| `too_many_features_fit_training_perfectly` | 1.0 | exact | target | 50 features, 20 examples, 2 balanced classes: training accuracy |\n| `too_many_features_fail_held_out` | ≤ 0.65 | — | target | same model: held-out accuracy |\n| `same_seed_same_model` | 1 | exact | required | bit-identical rerun |\n\n## Scenarios to Demonstrate\n\n- A clean decoding task where both probes succeed\n- A task where only the attentive probe succeeds, and why\n- Overfitting: perfect on the training set, chance on new data\n- A recording with 75% hidden, then restored\n- A scaling curve: five model sizes on a log-log line",
+  "description": "Built the zero-dependency, no_std simbiguity-learn engine crate (OLS, ridge, logistic regression, mean-pooled linear and learned-query attentive probes, k-means++, multi-level RVQ, PCA, masked reconstruction, two-layer tanh MLP, cross-validation/leakage checks, and power-law scaling fits), the simbiguity-learn-wasm browser bridge, and the interactive Learn demo with five captured scenarios. Scope verdict: all 28 deliverables for this cycle were delivered (engine modules, umbrella and architecture wiring, WASM bridge and browser demo, model-card capabilities and changelog, plus all 11 acceptance-value tests); none deferred. Disclosures: linear.rs/logistic.rs, probe.rs/probe_trainer.rs, experiments.rs/probes_overfit.rs/masked_scaling.rs, chart-primitives.js, and readouts.js were split into focused sibling modules to stay under the 500-line file budget while preserving the planned public APIs.\n\nAbsolute timing budgets (reported, not blocking — not in the app's start path). Say each in the Present summary; they fail on a slower machine:\n  - site/pkg-budget.txt — absolute timing budget, checked by xtask/src/check_budgets_tests.rs\n    → numbers measured on one machine fail on another: compare against a reference timed in the same run (\"≤ 3× the reference loop\"), or scale by a calibration run, instead of committing wall-clock medians\n\nIndependent review: plan review (gemini): 28 delivered, 0 partly, 0 missing — 181s, 198167 tokens\n  - `plan-1-b3be-the-engine`: delivered (crates/simbiguity-learn/src/lib.rs:34)\n  - `plan-2-b3be-wiring`: delivered (crates/simbiguity/Cargo.toml:49)\n  - `plan-3-b3be-bridge-and-demo`: delivered (crates/simbiguity-learn-wasm/src/lib.rs:83)\n  - `plan-4-b3be-records`: delivered (CHANGELOG.md:48)\n  - `plan-file-b3be-crates-simbiguity-learn-src-lib`: delivered (crates/simbiguity-learn/src/lib.rs:1)\n  - `plan-file-b3be-crates-simbiguity-learn-src`: delivered (crates/simbiguity-learn/src/linear.rs:1)\n  - `plan-file-b3be-crates-simbiguity-learn-src-2`: delivered (crates/simbiguity-learn/src/probe.rs:1)\n  - `plan-file-b3be-crates-simbiguity-learn-src-3`: delivered (crates/simbiguity-learn/src/cluster.rs:1)\n  - `plan-file-b3be-crates-simbiguity-learn-src-pca`: delivered (crates/simbiguity-learn/src/pca.rs:1)\n  - `plan-file-b3be-crates-simbiguity-learn-src-4`: delivered (crates/simbiguity-learn/src/masked.rs:1)\n  - `plan-file-b3be-crates-simbiguity-learn-src-mlp`: delivered (crates/simbiguity-learn/src/mlp.rs:1)\n  - `plan-file-b3be-crates-simbiguity-learn-src-5`: delivered (crates/simbiguity-learn/src/evaluate.rs:1)\n  - `plan-file-b3be-crates-simbiguity-learn-src-6`: delivered (crates/simbiguity-learn/src/scaling.rs:1)\n  - `plan-file-b3be-crates-simbiguity-learn-src-7`: delivered (crates/simbiguity-learn/src/error.rs:1)\n  - `plan-file-b3be-crates-simbiguity-learn`: delivered (crates/simbiguity-learn/capabilities.toml:1)\n  - `plan-file-b3be-crates-simbiguity-learn-wasm-src`: delivered (crates/simbiguity-learn-wasm/src/lib.rs:1)\n  - `plan-file-b3be-site-demos-learn-index-html`: delivered (site/demos/learn/index.html:1)\n  - `plan-value-b3be-least-squares-recovers-a-line`: delivered (crates/simbiguity-learn/src/linear_tests.rs:10)\n  - `plan-value-b3be-ridge-shrinks-by-the-formula`: delivered (crates/simbiguity-learn/src/linear_tests.rs:36)\n  - `plan-value-b3be-power-law-fit`: delivered (crates/simbiguity-learn/src/scaling_tests.rs:7)\n  - `plan-value-b3be-masked-channel-from-its-twin`: delivered (crates/simbiguity-learn/src/masked_tests.rs:9)\n  - `plan-value-b3be-kmeans-finds-separated-clusters`: delivered (crates/simbiguity-learn/src/cluster_tests.rs:7)\n  - `plan-value-b3be-rvq-levels-reduce-error`: delivered (crates/simbiguity-learn/src/cluster_tests.rs:36)\n  - `plan-value-b3be-attentive-probe-finds-the-local`: delivered (crates/simbiguity-learn/src/probe_tests.rs:50)\n  - `plan-value-b3be-mean-pooled-linear-probe-misses`: delivered (crates/simbiguity-learn/src/probe_tests.rs:97)\n  - `plan-value-b3be-too-many-features-fit-training`: delivered (crates/simbiguity-learn/src/linear_tests.rs:90)\n  - `plan-value-b3be-too-many-features-fail-held-out`: delivered (crates/simbiguity-learn/src/linear_tests.rs:114)\n  - `plan-value-b3be-same-seed-same-model`: delivered (crates/simbiguity-learn/src/mlp_tests.rs:25)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/data-structure.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/learn-engine-small-deterministic-learners-probes-quantisation-masked-reconstruction-and-scaling-laws.md\t.codeyam/plans/completed/learn-engine-small-deterministic-learners-probes-quantisation-masked-reconstruction-and-scaling-laws.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/scenario-taxonomy.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "ARCHITECTURE.md",
+      "status": "modified"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.lock",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/build-site.sh",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/manifest.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/docs/browser-api.md",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/architecture_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/check_budgets_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/coverage-plan/learnpage.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/learn-clean-decoding-both-probes.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/learn-local-token-attentive-probe-wins.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/learn-masked-restoration-75-percent-and-rvq.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/learn-overfitting-50-features-20-examples.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/learn-power-law-scaling-five-sizes.json",
+      "status": "added"
+    },
+    {
+      "path": "api/simbiguity-learn-wasm.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/simbiguity-learn.txt",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-learn-wasm/Cargo.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-learn-wasm/src/experiments.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-learn-wasm/src/experiments_tests.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-learn-wasm/src/lib.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-learn-wasm/src/masked_scaling.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-learn-wasm/src/probes_overfit.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-learn/Cargo.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-learn/capabilities.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-learn/src/cluster.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-learn/src/cluster_tests.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-learn/src/error.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-learn/src/evaluate.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-learn/src/evaluate_tests.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-learn/src/lib.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-learn/src/linear.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-learn/src/linear_tests.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-learn/src/logistic.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-learn/src/masked.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-learn/src/masked_tests.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-learn/src/mlp.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-learn/src/mlp_tests.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-learn/src/pca.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-learn/src/pca_tests.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-learn/src/probe.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-learn/src/probe_tests.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-learn/src/probe_trainer.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-learn/src/scaling.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-learn/src/scaling_tests.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/learn/chart-primitives.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/learn/chart-primitives.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/learn/charts.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/learn/charts.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/learn/demo.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/learn/index.html",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/learn/readouts.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/learn/readouts.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/learn/state.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/learn/state.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/learn/thumb.png",
+      "status": "added"
+    },
+    {
+      "path": "site/integration/learn-wasm.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/learn-decode.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/learn-decode.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/learn.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/learn.test.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 11,
+    "testCache": 17,
+    "dependencyGraph": 71
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Learn - Clean Decoding Both Probes",
+      "screenshotPath": "learn-clean-decoding-both-probes--desktop.png"
+    },
+    {
+      "name": "Learn - Local Token Attentive Probe Wins",
+      "screenshotPath": "learn-local-token-attentive-probe-wins--desktop.png"
+    },
+    {
+      "name": "Learn - Masked Restoration 75 Percent and RVQ",
+      "screenshotPath": "learn-masked-restoration-75-percent-and-rvq--desktop.png"
+    },
+    {
+      "name": "Learn - Overfitting 50 Features 20 Examples",
+      "screenshotPath": "learn-overfitting-50-features-20-examples--desktop.png"
+    },
+    {
+      "name": "Learn - Power Law Scaling Five Sizes",
+      "screenshotPath": "learn-power-law-scaling-five-sizes--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 1645,
+    "passed": 1636,
+    "failed": 1,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 17,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 1643,
+        "passed": 1636
+      }
+    ]
+  }
+}

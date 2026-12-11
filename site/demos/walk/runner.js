@@ -48,6 +48,7 @@ export function applyWalkState(walk, state, setWet) {
     walk.setPose(t.x, t.y, t.z, t.yaw, t.pitch);
     walk.advance(0);
   }
+  if (typeof walk.stepExposure === "function") walk.stepExposure(5.0);
 }
 
 /**
@@ -69,12 +70,15 @@ export function createWalkLoop({
   let last = 0;
   let idle = 0;
   let userMoved = false;
+  let lastDrawnEv = NaN;
 
   function tick(now) {
     const intervalMs = last ? now - last : null;
     const dt = last ? Math.min(0.1, intervalMs / 1000) : STEP;
+    const exposureDt = last ? Math.min(5.0, Math.max(0, intervalMs / 1000)) : STEP;
     last = now;
-    const active = dirty || held.size > 0 || auto.steps > 0 || isWalkMoving(walk.readouts());
+    const readouts = walk.readouts();
+    const active = dirty || held.size > 0 || auto.steps > 0 || isWalkMoving(readouts);
     let costMs = 0;
     if (active) {
       const intent = frameIntent(held, auto);
@@ -82,7 +86,18 @@ export function createWalkLoop({
       walk.setInput(intent.forward, intent.strafe);
       auto = afterSteps(intent.auto, walk.advance(dt));
       costMs = draw(intervalMs);
+      lastDrawnEv = walk.readouts().ev100;
       dirty = false;
+    } else if (exposureDt > 0 && typeof walk.stepExposure === "function") {
+      walk.stepExposure(exposureDt);
+      const afterEv = walk.readouts().ev100;
+      if (Number.isFinite(afterEv)) {
+        if (!Number.isFinite(lastDrawnEv)) lastDrawnEv = readouts.ev100;
+        if (Math.abs(afterEv - lastDrawnEv) >= 0.02) {
+          costMs = draw(intervalMs);
+          lastDrawnEv = afterEv;
+        }
+      }
     }
     idle = active ? 0 : idle + 1;
     if (userMoved && idle === IDLE_SAVE_FRAMES) {

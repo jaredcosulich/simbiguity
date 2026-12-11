@@ -1,0 +1,486 @@
+use alloc::format;
+use alloc::vec;
+
+use simbiguity_core::{Rng, Seconds, Simulation, Snapshot};
+
+use crate::{
+    chi_squared, chi_squared_ratios, cross, expected_genotype_ratios, expected_ratios, offspring,
+    offspring_with_rng, Allele, Dominance, Garden, GardenInput, GardenParams, Gene, Genotype,
+    LifeError, LotkaVolterra, LotkaVolterraInput, LotkaVolterraParams, Phenotype, Rational,
+    TraitExpression, DEFAULT_SEASON_DAYS, EXTINCTION_THRESHOLD, MENDEL_GREEN_PEAS,
+    MENDEL_ROUND_PEAS, MENDEL_WRINKLED_PEAS, MENDEL_YELLOW_PEAS,
+};
+
+// Starting at the interior coexistence equilibrium drifts by at most 1e-9 over 100 time units.
+#[test]
+fn equilibrium_stays_put() {
+    let mut sim = LotkaVolterra::classic(4.0, 2.75).unwrap();
+    assert_eq!(sim.equilibrium(), (4.0, 2.75));
+    for _ in 0..1000 {
+        sim.try_step(Seconds(0.1)).unwrap();
+    }
+    assert!((sim.prey() - 4.0).abs() <= 1e-9);
+    assert!((sim.predators() - 2.75).abs() <= 1e-9);
+    assert!((sim.time() - 100.0).abs() <= 1e-9);
+}
+
+// A small orbit around equilibrium oscillates with the textbook period 2pi/sqrt(alpha*gamma) ~= 9.472.
+#[test]
+fn small_cycles_have_the_textbook_period() {
+    let mut sim = LotkaVolterra::classic(4.02, 2.75).unwrap();
+    let analytic = sim.small_cycle_period();
+    assert!((analytic - 9.472).abs() / 9.472 < 0.001);
+
+    let dt = 0.01;
+    let mut prev_y = sim.predators();
+    let mut crossings = vec![];
+    for _ in 0..4000 {
+        let prev_t = sim.time();
+        sim.try_step(Seconds(dt)).unwrap();
+        let y = sim.predators();
+        if prev_y < 2.75 && y >= 2.75 && sim.prey() > 4.0 {
+            let frac = (2.75 - prev_y) / (y - prev_y);
+            crossings.push(prev_t + frac * dt);
+        }
+        prev_y = y;
+    }
+    assert!(crossings.len() >= 3);
+    let measured = crossings[2] - crossings[1];
+    assert!(
+        (measured - 9.472).abs() / 9.472 <= 0.01,
+        "measured period {measured} drifted from 9.472"
+    );
+}
+
+// RK4 integration conserves the Lotka-Volterra Hamiltonian invariant within 1e-6 over 10 cycles.
+#[test]
+fn invariant_is_conserved() {
+    let mut sim = LotkaVolterra::classic(6.0, 1.8).unwrap();
+    let v0 = sim.invariant();
+    let ten_cycles = sim.small_cycle_period() * 10.0;
+    let steps = 2000;
+    let dt = ten_cycles / (steps as f64);
+    for _ in 0..steps {
+        sim.try_step(Seconds(dt)).unwrap();
+    }
+    let rel_drift = ((sim.invariant() - v0) / v0).abs();
+    assert!(
+        rel_drift <= 1e-6,
+        "relative drift {rel_drift} exceeded 1e-6"
+    );
+}
+
+// LotkaVolterra rejects invalid rates, negative populations, and bad dt, and obeys Simulation/Snapshot.
+#[test]
+fn lotka_volterra_validation_and_simulation_traits() {
+    assert_eq!(
+        LotkaVolterra::new(
+            LotkaVolterraParams {
+                alpha: 0.0,
+                ..LotkaVolterraParams::classic()
+            },
+            4.0,
+            2.0,
+        ),
+        Err(LifeError::InvalidParameter("alpha"))
+    );
+    assert_eq!(
+        LotkaVolterra::new(
+            LotkaVolterraParams {
+                beta: -1.0,
+                ..LotkaVolterraParams::classic()
+            },
+            4.0,
+            2.0,
+        ),
+        Err(LifeError::InvalidParameter("beta"))
+    );
+    assert_eq!(
+        LotkaVolterra::new(
+            LotkaVolterraParams {
+                delta: f64::NAN,
+                ..LotkaVolterraParams::classic()
+            },
+            4.0,
+            2.0,
+        ),
+        Err(LifeError::InvalidParameter("delta"))
+    );
+    assert_eq!(
+        LotkaVolterra::new(
+            LotkaVolterraParams {
+                gamma: f64::INFINITY,
+                ..LotkaVolterraParams::classic()
+            },
+            4.0,
+            2.0,
+        ),
+        Err(LifeError::InvalidParameter("gamma"))
+    );
+    assert_eq!(
+        LotkaVolterra::classic(-0.1, 2.0),
+        Err(LifeError::InvalidParameter("prey"))
+    );
+    assert_eq!(
+        LotkaVolterra::classic(2.0, f64::NAN),
+        Err(LifeError::InvalidParameter("predators"))
+    );
+
+    let zero = LotkaVolterra::classic(0.0, 2.0).unwrap();
+    assert!(zero.invariant().is_nan());
+
+    let mut sim = LotkaVolterra::classic(5.0, 2.0).unwrap();
+    assert_eq!(sim.try_step(Seconds(-0.1)), Err(LifeError::InvalidTimeStep));
+    assert_eq!(
+        sim.try_step(Seconds(f64::NAN)),
+        Err(LifeError::InvalidTimeStep)
+    );
+    sim.try_step(Seconds(0.0)).unwrap();
+    assert_eq!(sim.state().steps, 0);
+
+    let snap = sim.snapshot();
+    sim.step(Seconds(0.5));
+    assert_eq!(sim.state().steps, 1);
+    sim.apply(LotkaVolterraInput::SetPopulations {
+        prey: 7.0,
+        predators: 3.0,
+    });
+    assert_eq!((sim.prey(), sim.predators()), (7.0, 3.0));
+    let alt = LotkaVolterraParams {
+        alpha: 1.2,
+        beta: 0.3,
+        delta: 0.2,
+        gamma: 0.5,
+    };
+    sim.apply(LotkaVolterraInput::SetParams(alt));
+    assert_eq!(sim.state().params, alt);
+
+    sim.restore(&snap);
+    assert_eq!(sim, snap);
+}
+
+// Any garden population driven below 1 individual is clamped to 0 and never resurrects.
+#[test]
+fn extinct_stays_extinct() {
+    let mut g = Garden::conservatory(500.0, 0.5, 4.0).unwrap();
+    assert_eq!(g.ladybirds(), 0.0);
+    assert!(g.state().any_extinct());
+    for _ in 0..90 {
+        g.try_step(Seconds(1.0)).unwrap();
+    }
+    assert_eq!(g.ladybirds(), 0.0);
+
+    let mut collapsed = Garden::collapsed().unwrap();
+    for _ in 0..180 {
+        collapsed.try_step(Seconds(0.5)).unwrap();
+    }
+    assert_eq!(collapsed.ladybirds(), 0.0);
+    assert!(collapsed.aphids() > 1500.0);
+    // Stepping further must never resurrect an extinct population.
+    for _ in 0..60 {
+        collapsed.try_step(Seconds(0.5)).unwrap();
+    }
+    assert_eq!(collapsed.ladybirds(), 0.0);
+}
+
+// The balanced Conservatory garden persists across a 90-day season and obeys Simulation/Snapshot.
+#[test]
+fn garden_balanced_survives_season_and_validates_inputs() {
+    let mut g = Garden::balanced().unwrap();
+    let (ea, el, eb) = g.equilibrium();
+    assert!((ea - 600.0).abs() < 1e-6);
+    assert!((el - 35.0).abs() < 1e-6);
+    assert!((eb - 4.0).abs() < 1e-6);
+
+    let snap = g.snapshot();
+    for _ in 0..180 {
+        g.step(Seconds(DEFAULT_SEASON_DAYS / 180.0));
+    }
+    assert!(g.state().all_alive());
+    assert!(g.aphids() >= EXTINCTION_THRESHOLD);
+    assert!(g.ladybirds() >= EXTINCTION_THRESHOLD);
+    assert!(g.birds() >= EXTINCTION_THRESHOLD);
+    assert!((g.time() - DEFAULT_SEASON_DAYS).abs() < 1e-9);
+
+    assert_eq!(g.try_step(Seconds(-1.0)), Err(LifeError::InvalidTimeStep));
+    g.try_step(Seconds(0.0)).unwrap();
+
+    g.apply(GardenInput::SetPopulations {
+        aphids: 0.2,
+        ladybirds: 10.0,
+        birds: 2.0,
+    });
+    assert_eq!(g.aphids(), 0.0);
+    assert_eq!(g.time(), 0.0);
+    g.step(Seconds(2.0));
+    assert_eq!(g.aphids(), 0.0);
+
+    let mut p = GardenParams::conservatory();
+    p.aphid_capacity = 2500.0;
+    g.apply(GardenInput::SetParams(p));
+    assert_eq!(g.state().params.aphid_capacity, 2500.0);
+
+    g.restore(&snap);
+    assert_eq!(g, snap);
+}
+
+// Garden::new rejects zero, negative, or non-finite rates, carrying capacity, and initial counts.
+#[test]
+fn garden_rejects_invalid_parameters() {
+    let base = GardenParams::conservatory();
+    let bad_cases: [(&str, GardenParams); 8] = [
+        (
+            "aphid_growth_rate",
+            GardenParams {
+                aphid_growth_rate: 0.0,
+                ..base
+            },
+        ),
+        (
+            "aphid_capacity",
+            GardenParams {
+                aphid_capacity: -10.0,
+                ..base
+            },
+        ),
+        (
+            "ladybird_predation",
+            GardenParams {
+                ladybird_predation: 0.0,
+                ..base
+            },
+        ),
+        (
+            "ladybird_conversion",
+            GardenParams {
+                ladybird_conversion: f64::NAN,
+                ..base
+            },
+        ),
+        (
+            "ladybird_mortality",
+            GardenParams {
+                ladybird_mortality: -0.1,
+                ..base
+            },
+        ),
+        (
+            "bird_predation",
+            GardenParams {
+                bird_predation: 0.0,
+                ..base
+            },
+        ),
+        (
+            "bird_conversion",
+            GardenParams {
+                bird_conversion: f64::INFINITY,
+                ..base
+            },
+        ),
+        (
+            "bird_mortality",
+            GardenParams {
+                bird_mortality: -1.0,
+                ..base
+            },
+        ),
+    ];
+    for (field, params) in bad_cases {
+        assert_eq!(
+            Garden::new(params, 100.0, 10.0, 2.0),
+            Err(LifeError::InvalidParameter(field))
+        );
+    }
+    assert_eq!(
+        Garden::conservatory(-1.0, 10.0, 2.0),
+        Err(LifeError::InvalidParameter("aphids"))
+    );
+    assert_eq!(
+        Garden::conservatory(100.0, -1.0, 2.0),
+        Err(LifeError::InvalidParameter("ladybirds"))
+    );
+    assert_eq!(
+        Garden::conservatory(100.0, 10.0, -1.0),
+        Err(LifeError::InvalidParameter("birds"))
+    );
+}
+
+// An Aa x Aa monohybrid cross produces an exact 3/4 dominant to 1/4 recessive phenotype ratio.
+#[test]
+fn monohybrid_cross_expects_three_to_one() {
+    let gene = Gene::mendel_seed_shape();
+    let parent = Genotype::from_symbols("Aa").unwrap();
+    let ratios = expected_ratios(&parent, &parent, &[gene]).unwrap();
+    assert_eq!(ratios.len(), 2);
+    assert_eq!(ratios[0].0.traits, vec![TraitExpression::Dominant]);
+    assert_eq!(ratios[0].1, Rational::raw(3, 4));
+    assert_eq!(ratios[0].1.as_f64(), 0.75);
+    assert_eq!(ratios[1].0.traits, vec![TraitExpression::Recessive]);
+    assert_eq!(ratios[1].1, Rational::raw(1, 4));
+    assert_eq!(ratios[1].1.as_f64(), 0.25);
+}
+
+// An unlinked AaBb x AaBb dihybrid cross enumerates exact 9/16, 3/16, 3/16, 1/16 ratios.
+#[test]
+fn dihybrid_cross_expects_nine_three_three_one() {
+    let genes = [Gene::mendel_seed_shape(), Gene::mendel_seed_colour()];
+    let parent = Genotype::from_symbols("AaBb").unwrap();
+    let ratios = expected_ratios(&parent, &parent, &genes).unwrap();
+    let fracs: alloc::vec::Vec<Rational> = ratios.iter().map(|(_, r)| *r).collect();
+    assert_eq!(
+        fracs,
+        vec![
+            Rational::raw(9, 16),
+            Rational::raw(3, 16),
+            Rational::raw(3, 16),
+            Rational::raw(1, 16),
+        ]
+    );
+    let sum: f64 = fracs.iter().map(|r| r.as_f64()).sum();
+    assert_eq!(sum, 1.0);
+}
+
+// Incomplete dominance on Rr x Rr gives an exact 1/4 red, 1/2 pink, 1/4 white Punnett ratio.
+#[test]
+fn incomplete_dominance_gives_pink() {
+    let snap = Gene::snapdragon_flower();
+    assert_eq!(snap.dominance, Dominance::Incomplete);
+    let parent = Genotype::from_symbols("Rr").unwrap();
+    let ratios = expected_ratios(&parent, &parent, &[snap]).unwrap();
+    assert_eq!(ratios.len(), 3);
+    assert_eq!(ratios[0].1, Rational::raw(1, 4));
+    assert_eq!(ratios[1].0.traits, vec![TraitExpression::Intermediate]);
+    assert_eq!(ratios[1].0.label(&[snap]), "pink");
+    assert_eq!(ratios[1].1, Rational::raw(2, 4));
+    assert_eq!(ratios[1].1.as_f64(), 0.5);
+    assert_eq!(ratios[2].1, Rational::raw(1, 4));
+}
+
+// 10 000 seeded Aa x Aa offspring scatter within 0.02 of the exact 0.75 dominant expectation.
+#[test]
+fn seeded_offspring_scatter_near_the_expectation() {
+    let gene = Gene::mendel_seed_shape();
+    let parent = Genotype::from_symbols("Aa").unwrap();
+    let kids = offspring(&parent, &parent, 12345, 10_000).unwrap();
+    assert_eq!(kids.len(), 10_000);
+    let dom = kids
+        .iter()
+        .filter(|g| g.phenotype(&[gene]).unwrap().traits == [TraitExpression::Dominant])
+        .count();
+    let frac = (dom as f64) / 10_000.0;
+    assert!(
+        (frac - 0.75).abs() <= 0.02,
+        "dominant fraction {frac} outside 0.75 ± 0.02"
+    );
+}
+
+// Identical seeds produce identical offspring genotype sequences across calls and Rng wrappers.
+#[test]
+fn same_seed_same_offspring() {
+    let pa = Genotype::from_symbols("Bb").unwrap();
+    let pb = Genotype::from_symbols("Bb").unwrap();
+    let first = offspring(&pa, &pb, 777, 128).unwrap();
+    let second = offspring(&pa, &pb, 777, 128).unwrap();
+    assert_eq!(first, second);
+    let exact_match = usize::from(first == second);
+    assert_eq!(exact_match, 1);
+
+    let mut rng = Rng::new(777);
+    let third = offspring_with_rng(&pa, &pb, &mut rng, 128).unwrap();
+    assert_eq!(first, third);
+}
+
+// Genotype canonicalization, Punnett squares, Rational reduction, and error guards work as specified.
+#[test]
+fn genetics_canonicalization_punnett_and_errors() {
+    let vine = Gene::conservatory_bloom();
+    assert_eq!(Allele::Dominant.symbol(&vine), 'B');
+    assert_eq!(Allele::Recessive.symbol(&vine), 'b');
+    let expr = vine.express(Allele::Dominant, Allele::Recessive);
+    assert_eq!(expr, TraitExpression::Intermediate);
+    assert_eq!(vine.label_for(expr), "violet-pink");
+    let a = Genotype::monohybrid(Allele::Recessive, Allele::Dominant);
+    let b = Genotype::from_symbols("bB").unwrap();
+    assert_eq!(a, b);
+    assert_eq!(a.loci_count(), 1);
+    assert_eq!(a.gametes().len(), 2);
+    assert_eq!(a.format_symbols(&[vine]), "Bb");
+    assert_eq!(a.format_symbols(&[]), "Aa");
+    assert_eq!(a.phenotype(&[vine]).unwrap().label(&[vine]), "violet-pink");
+
+    let sq = cross(&a, &b).unwrap();
+    assert_eq!(sq.cell_count(), 4);
+    let g_ratios = expected_genotype_ratios(&a, &b).unwrap();
+    assert_eq!(g_ratios.len(), 3);
+    assert_eq!(g_ratios[1].1.reduced(), Rational::new(1, 2).unwrap());
+
+    assert_eq!(
+        Rational::new(1, 0),
+        Err(LifeError::InvalidParameter("rational denominator"))
+    );
+    assert_eq!(Rational::new(6, 8).unwrap(), Rational::raw(3, 4));
+    assert!(Genotype::new(vec![]).is_err());
+    assert!(Genotype::from_symbols("A").is_err());
+    assert!(Genotype::from_symbols("A1").is_err());
+    assert!(a.phenotype(&[]).is_err());
+
+    let di = Genotype::from_symbols("AaBb").unwrap();
+    assert!(cross(&a, &di).is_err());
+    assert!(expected_ratios(&a, &a, &[vine, vine]).is_err());
+    assert!(offspring(&a, &di, 1, 5).is_err());
+
+    let ph = Phenotype {
+        traits: vec![TraitExpression::Dominant, TraitExpression::Recessive],
+    };
+    let genes = [Gene::mendel_seed_shape(), Gene::mendel_seed_colour()];
+    assert_eq!(ph.label(&genes), "round · green");
+}
+
+// Mendel's 1866 counts of 5474 round : 1850 wrinkled fit 3:1 with chi-squared near 0.263.
+#[test]
+fn mendels_peas_fit_three_to_one() {
+    let chi2 = chi_squared(&[MENDEL_ROUND_PEAS, MENDEL_WRINKLED_PEAS], &[3.0, 1.0]).unwrap();
+    assert!((chi2 - 0.263).abs() <= 0.01, "got chi2 = {chi2}");
+
+    let chi2_rat = chi_squared_ratios(
+        &[MENDEL_ROUND_PEAS, MENDEL_WRINKLED_PEAS],
+        &[Rational::raw(3, 4), Rational::raw(1, 4)],
+    )
+    .unwrap();
+    assert!((chi2_rat - chi2).abs() < 1e-12);
+
+    let colour_chi2 = chi_squared(&[MENDEL_YELLOW_PEAS, MENDEL_GREEN_PEAS], &[3.0, 1.0]).unwrap();
+    assert!((colour_chi2 - 0.015).abs() <= 0.005);
+}
+
+// chi_squared rejects empty or invalid inputs and LifeError formats clear diagnostic messages.
+#[test]
+fn chi_squared_and_error_display_edges() {
+    assert_eq!(chi_squared(&[], &[]), Err(LifeError::EmptySample));
+    assert_eq!(chi_squared(&[10], &[1.0, 1.0]), Err(LifeError::EmptySample));
+    assert_eq!(
+        chi_squared(&[0, 0], &[3.0, 1.0]),
+        Err(LifeError::EmptySample)
+    );
+    assert_eq!(
+        chi_squared(&[5, 5], &[0.0, 1.0]),
+        Err(LifeError::InvalidParameter("expected_weights"))
+    );
+    assert_eq!(
+        chi_squared(&[5, 5], &[f64::INFINITY, 1.0]),
+        Err(LifeError::InvalidParameter("expected_weights"))
+    );
+    assert_eq!(chi_squared_ratios(&[], &[]), Err(LifeError::EmptySample));
+    assert_eq!(
+        chi_squared_ratios(&[5, 5], &[Rational::raw(0, 4), Rational::raw(4, 4)]),
+        Err(LifeError::InvalidParameter("expected_ratios"))
+    );
+
+    assert_eq!(
+        format!("{}", LifeError::InvalidParameter("alpha")),
+        "invalid parameter: alpha"
+    );
+    assert!(format!("{}", LifeError::InvalidTimeStep).contains("dt"));
+    assert!(format!("{}", LifeError::EmptySample).contains("non-empty"));
+}

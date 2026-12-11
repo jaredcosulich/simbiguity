@@ -1,7 +1,14 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { bindHouseControls, bindWalkLookInput, LOOK_DEG_PER_PX, syncHouseUi } from "./controls.js";
+import {
+  bindHouseControls,
+  bindWalkLookInput,
+  createExposureLoop,
+  HOUSE_EXPOSURE_REDRAW_EV,
+  LOOK_DEG_PER_PX,
+  syncHouseUi,
+} from "./controls.js";
 import { FEATURE_DOOR, START } from "./state.js";
 
 function makeEl(dataset = {}) {
@@ -148,5 +155,47 @@ describe("bindWalkLookInput", () => {
     assert.deepEqual(events[1], ["draw"]);
     canvas.emit("pointerup");
     assert.deepEqual(events[2], ["remember"]);
+  });
+});
+
+describe("createExposureLoop", () => {
+  // Steps auto-exposure without triggering expensive WebGL redraws until EV drifts by at least 0.02 stops.
+  it("gates software WebGL redraws by EV drift threshold and stops when settled", () => {
+    let ev100 = 2.0;
+    let delta = 0.008;
+    let steps = 0;
+    const draws = [];
+    const frames = [];
+    const view = {
+      stepExposure() {
+        steps += 1;
+        ev100 += delta;
+      },
+      readouts: () => ({ ev100 }),
+    };
+    const loop = createExposureLoop(view, (ms) => draws.push(ms), {
+      now: () => 100,
+      requestFrame: (cb) => frames.push(cb),
+    });
+    loop.kick();
+    assert.equal(loop.isRunning(), true);
+    assert.equal(frames.length, 1);
+
+    // First two frames accumulate 0.016 EV (< 0.02): steps run, zero redraws yet.
+    frames.shift()(120);
+    frames.shift()(140);
+    assert.equal(steps, 2);
+    assert.equal(draws.length, 0);
+
+    // Third frame crosses HOUSE_EXPOSURE_REDRAW_EV (0.024 >= 0.02): triggers one redraw.
+    frames.shift()(160);
+    assert.equal(draws.length, 1);
+    assert.ok(HOUSE_EXPOSURE_REDRAW_EV > 0);
+
+    // Once EV change drops below settle threshold, loop stops rescheduling.
+    delta = 1e-4;
+    frames.shift()(180);
+    assert.equal(frames.length, 0);
+    assert.equal(loop.isRunning(), false);
   });
 });

@@ -53,6 +53,15 @@ use simbiguity_math::{float, Mat4, Vec3};
 use crate::pick::{Aabb, Ray};
 use crate::scene::{LightShape, LightSource};
 
+pub use crate::shadow_cascades::{
+    practical_splits, sun_cascades, sun_cascades_sized, Cascade, CascadeView, CASCADE_COUNT,
+    CASCADE_LAMBDA, CASCADE_MAP_SIZE, DEFAULT_SHADOW_DISTANCE,
+};
+pub use crate::shadow_filter::{
+    compare_bilinear, filter_lit_fraction, filter_radius_texels, shadow_rotation_angle,
+    MIN_FILTER_TEXELS, PCF_TAPS, POISSON_DISK_12,
+};
+
 /// The most lights that cast shadows in one frame. Each needs its own map
 /// (six for a point light), so this bounds the cost of a frame.
 pub const MAX_SHADOWS: usize = 4;
@@ -63,9 +72,15 @@ pub const MAP_SIZE: u32 = 1024;
 /// Pixels across each of the six faces of a point light's cube map.
 pub const CUBE_SIZE: u32 = 512;
 
-/// The render target id of shadow slot 0; slot `s` is `FIRST_TARGET + s`.
-/// Well clear of the HDR pipeline's targets ([`crate::pipeline`]).
+/// The render target id of shadow cube slot 0; point-light cube slot `s` is
+/// `FIRST_TARGET + s`. Well clear of the HDR pipeline's targets
+/// ([`crate::pipeline`]).
 pub const FIRST_TARGET: u32 = 16;
+
+/// The shared [`crate::commands::TargetFormat::ShadowMap`] 2D texture-array
+/// target holding all flat (sun, spot, projector, rect-area) shadow maps:
+/// layer `s` (`0..MAX_SHADOWS`) holds slot `s`.
+pub const ARRAY_TARGET: u32 = FIRST_TARGET + MAX_SHADOWS as u32;
 
 /// The distance a shadow map is cleared to: "nothing in the way".
 pub const FAR: f32 = 1.0e30;
@@ -154,10 +169,11 @@ pub enum MapKind {
 pub struct ShadowMap {
     /// Which layout.
     pub kind: MapKind,
-    /// Pixels across (each face, for a cube).
+    /// Pixels across (each face, for a cube; total atlas side for cascaded sun).
     pub size: u32,
-    /// World → clip for each image: `[0]` only for the sun and spot lights,
-    /// all six cube faces (in [`CUBE_FACES`] order) for a point light.
+    /// World → clip for each image: `[0]` for single sun/spot maps, `[0..3]`
+    /// for a cascaded sun map, and all six cube faces (in [`CUBE_FACES`] order)
+    /// for a point light.
     pub view_proj: [Mat4; 6],
     /// What the depth pass needs to measure distance: the light's position
     /// and `1`, or for the sun the direction toward it and `0`.
@@ -167,6 +183,18 @@ pub struct ShadowMap {
     /// light's [`Shadow::size`] (as `tan` of its angular radius for the
     /// sun), the [`MapKind`], and the map's pixel count across.
     pub params: [f64; 4],
+    /// Number of cascades packed in this map (`0` for non-cascaded maps,
+    /// [`CASCADE_COUNT`] for a cascaded directional map).
+    pub cascade_count: u8,
+    /// Far view-depth split distance (metres) for each cascade.
+    pub cascade_splits: [f32; CASCADE_COUNT],
+    /// World-space texel width (metres) for each cascade.
+    pub cascade_texels: [f32; CASCADE_COUNT],
+    /// Unit camera forward vector used to compute view-space depth for cascade
+    /// selection.
+    pub camera_forward: [f32; 3],
+    /// Camera near plane distance (metres) for cascade blend bands.
+    pub camera_near: f32,
 }
 
 impl ShadowMap {
@@ -179,6 +207,11 @@ impl ShadowMap {
         view_proj: [Mat4 { m: [0.0; 16] }; 6],
         light: [0.0; 4],
         params: [0.0; 4],
+        cascade_count: 0,
+        cascade_splits: [0.0; CASCADE_COUNT],
+        cascade_texels: [0.0; CASCADE_COUNT],
+        camera_forward: [0.0; 3],
+        camera_near: 0.0,
     };
 
     /// How many images this map is drawn as: six for a cube, else one.
@@ -187,6 +220,22 @@ impl ShadowMap {
             6
         } else {
             1
+        }
+    }
+
+    /// Whether this slot packs multiple directional shadow cascades in a 2×2
+    /// quadrant atlas.
+    pub fn is_cascaded(&self) -> bool {
+        self.kind == MapKind::Sun && self.cascade_count > 1
+    }
+
+    /// Pixel resolution of each cascade quadrant (half the atlas side when
+    /// cascaded, else `self.size`).
+    pub fn quadrant_size(&self) -> u32 {
+        if self.is_cascaded() {
+            (self.size / 2).max(16)
+        } else {
+            self.size
         }
     }
 }
@@ -209,7 +258,7 @@ pub fn orthographic(left: f64, right: f64, bottom: f64, top: f64, near: f64, far
 
 /// An "up" for a camera looking along `dir`: world up, unless `dir` is
 /// (nearly) vertical, where up would be parallel to the view and useless.
-fn up_for(dir: Vec3) -> Vec3 {
+pub(crate) fn up_for(dir: Vec3) -> Vec3 {
     if float::abs(dir.y) > 0.99 {
         Vec3::Z
     } else {
@@ -295,24 +344,44 @@ pub fn plan(light: &LightSource, size: f64, bounds: &Aabb) -> ShadowMap {
 /// Like [`plan`], using an explicit per-face pixel resolution `resolution`
 /// chosen by the shadow-atlas budget allocator ([`crate::shadow_pass`]).
 pub fn plan_sized(light: &LightSource, size: f64, bounds: &Aabb, resolution: u32) -> ShadowMap {
+    plan_sized_with_camera(light, size, bounds, resolution, None)
+}
+
+/// Like [`plan_sized`], using `view` when provided to build a three-cascade
+/// directional shadow map for [`LightSource::Sun`] packed into one square atlas
+/// of side `resolution` (four `resolution / 2` quadrants). Falls back to a
+/// single [`sun_view_projection`] map when `view` is `None`.
+#[inline(never)]
+pub fn plan_sized_with_camera(
+    light: &LightSource,
+    size: f64,
+    bounds: &Aabb,
+    resolution: u32,
+    view: Option<&CascadeView>,
+) -> ShadowMap {
     let res = resolution.max(16);
-    let mut view_proj = [Mat4::IDENTITY; 6];
+    let mut map = ShadowMap::NONE;
+    map.view_proj = [Mat4::IDENTITY; 6];
+    map.size = res;
     match *light {
         LightSource::Sun { direction, .. } => {
             let d = direction.normalize().unwrap_or(Vec3::Y);
-            view_proj[0] = sun_view_projection(d, bounds);
-            ShadowMap {
-                kind: MapKind::Sun,
-                size: res,
-                view_proj,
-                light: [d.x, d.y, d.z, 0.0],
-                params: [
+            map.kind = MapKind::Sun;
+            map.light = [d.x, d.y, d.z, 0.0];
+            if let Some(cv) = view {
+                crate::shadow_cascades::populate_cascaded_sun_map(
+                    &mut map, d, size, bounds, res, cv,
+                );
+            } else {
+                map.view_proj[0] = sun_view_projection(d, bounds);
+                map.params = [
                     sun_extent(bounds) / f64::from(res),
                     float::tan(size),
                     MapKind::Sun as u32 as f64,
                     f64::from(res),
-                ],
+                ];
             }
+            map
         }
         LightSource::Spot {
             position,
@@ -322,22 +391,17 @@ pub fn plan_sized(light: &LightSource, size: f64, bounds: &Aabb, resolution: u32
             ..
         } => {
             let far = clip_far(far_from(position, bounds), range);
-            view_proj[0] = spot_view_projection(position, direction, outer, far);
-            ShadowMap {
-                kind: MapKind::Spot,
-                size: res,
-                view_proj,
-                light: [position.x, position.y, position.z, 1.0],
-                params: [
-                    2.0 * float::tan(spot_fov(outer) / 2.0) / f64::from(res),
-                    size,
-                    MapKind::Spot as u32 as f64,
-                    f64::from(res),
-                ],
-            }
+            map.kind = MapKind::Spot;
+            map.view_proj[0] = spot_view_projection(position, direction, outer, far);
+            map.light = [position.x, position.y, position.z, 1.0];
+            map.params = [
+                2.0 * float::tan(spot_fov(outer) / 2.0) / f64::from(res),
+                size,
+                MapKind::Spot as u32 as f64,
+                f64::from(res),
+            ];
+            map
         }
-        // A projector casts shadows like a spot lamp whose cone just
-        // contains the picture's corners.
         LightSource::Projector {
             position,
             direction,
@@ -358,27 +422,24 @@ pub fn plan_sized(light: &LightSource, size: f64, bounds: &Aabb, resolution: u32
                 range,
                 color: [1.0; 3],
             };
-            plan_sized(&spot, size, bounds, res)
+            plan_sized_with_camera(&spot, size, bounds, res, view)
         }
         LightSource::Point {
             position, range, ..
         } => {
             let far = clip_far(far_from(position, bounds), range);
-            for (face, m) in view_proj.iter_mut().enumerate() {
+            for (face, m) in map.view_proj.iter_mut().enumerate() {
                 *m = cube_face_view_projection(position, face, far);
             }
-            ShadowMap {
-                kind: MapKind::Point,
-                size: res,
-                view_proj,
-                light: [position.x, position.y, position.z, 1.0],
-                params: [
-                    2.0 / f64::from(res),
-                    size,
-                    MapKind::Point as u32 as f64,
-                    f64::from(res),
-                ],
-            }
+            map.kind = MapKind::Point;
+            map.light = [position.x, position.y, position.z, 1.0];
+            map.params = [
+                2.0 / f64::from(res),
+                size,
+                MapKind::Point as u32 as f64,
+                f64::from(res),
+            ];
+            map
         }
         LightSource::Area {
             position,
@@ -387,7 +448,6 @@ pub fn plan_sized(light: &LightSource, size: f64, bounds: &Aabb, resolution: u32
             ..
         } => match shape {
             LightShape::Rect { right, up, .. } => {
-                // One-sided rectangle emits into the half-space along `right × up`.
                 let normal = right.cross(up).normalize().unwrap_or(-Vec3::Y);
                 let wide_cone = 1.25;
                 let spot = LightSource::Spot {
@@ -399,7 +459,7 @@ pub fn plan_sized(light: &LightSource, size: f64, bounds: &Aabb, resolution: u32
                     range,
                     color: [1.0; 3],
                 };
-                plan_sized(&spot, size, bounds, res)
+                plan_sized_with_camera(&spot, size, bounds, res, view)
             }
             LightShape::Point | LightShape::Sphere { .. } | LightShape::Tube { .. } => {
                 let pt = LightSource::Point {
@@ -408,7 +468,7 @@ pub fn plan_sized(light: &LightSource, size: f64, bounds: &Aabb, resolution: u32
                     range,
                     color: [1.0; 3],
                 };
-                plan_sized(&pt, size, bounds, res)
+                plan_sized_with_camera(&pt, size, bounds, res, view)
             }
         },
     }

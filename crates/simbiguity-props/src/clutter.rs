@@ -5,9 +5,12 @@
 use simbiguity_core::Rng;
 use simbiguity_geometry::{Transform, TriMesh};
 use simbiguity_materials::Finish;
-use simbiguity_math::{Quat, Vec3};
+use simbiguity_math::{float, Quat, Vec3};
 
-use crate::{bevel_box, check_positive, ConvexPart, Imperfection, Prop, PropError, PropPart};
+use crate::{
+    append_bevel_boxes, bevel_box, check_positive, ConvexPart, HingedPart, Imperfection, Prop,
+    PropError, PropPart,
+};
 
 /// Period cloth and leather book-binding palette (linear RGB).
 const BOOK_TINTS: [[f32; 3]; 8] = [
@@ -359,6 +362,705 @@ pub fn rug(width: f64, depth: f64, seed: u64) -> Result<Prop, PropError> {
         Vec3::new(width, thick, depth),
     ));
     Ok(prop)
+}
+
+/// A brass chamberstick (saucer, nozzle and finger ring) with a separable
+/// paraffin-wax candle and exposed flame position at the wick tip.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Candlestick {
+    /// Turned brass saucer, candle sconce/nozzle and swept finger-ring handle resting on `y = 0`.
+    pub holder: Prop,
+    /// Separable paraffin-wax candle with melted cup and cotton wick seated in the nozzle.
+    pub candle: Prop,
+    /// Position of the candle flame base at the wick tip in prop-local coordinates, metres.
+    pub flame_position: Vec3,
+    /// Base diameter of the paraffin candle flame, metres (matches `PARAFFIN_WAX.flame_diameter`).
+    pub flame_diameter: f64,
+}
+
+impl Candlestick {
+    /// Combines the brass holder and unlit paraffin candle into one [`Prop`].
+    pub fn to_prop(&self) -> Prop {
+        let mut out = self.holder.clone();
+        out.append(self.candle.clone());
+        out
+    }
+
+    /// Combines the brass holder, paraffin candle and a glowing emissive flame
+    /// teardrop placed at [`Self::flame_position`].
+    pub fn to_prop_lit(&self) -> Prop {
+        let mut out = self.to_prop();
+        let r = self.flame_diameter * 0.24;
+        let h = 0.036;
+        let flame = TriMesh::lathe(
+            &[
+                [0.0, 0.0],
+                [r * 0.72, h * 0.14],
+                [r, h * 0.34],
+                [r * 0.78, h * 0.62],
+                [r * 0.34, h * 0.86],
+                [0.0, h],
+            ],
+            12,
+        )
+        .transformed(&Transform::from_position(self.flame_position));
+        let flame_seed = self
+            .candle
+            .parts
+            .first()
+            .map_or(1, |p| p.seed.wrapping_add(11));
+        out.push_part(
+            PropPart::new(flame, "frosted-glass", Finish::Raw, flame_seed)
+                .with_tint([1.0, 0.78, 0.32])
+                .with_emissive(16.0),
+        );
+        out
+    }
+}
+
+/// Builds a brass chamberstick (`0.15 × 0.10 m`, `army-navy-1907`) resting on
+/// `y = 0` with a separable `0.0225 m` paraffin candle (`hamins-2005`,
+/// matching `PARAFFIN_WAX`) and its flame position exposed at the wick.
+pub fn candlestick(seed: u64) -> Result<Candlestick, PropError> {
+    use crate::dimensions::{
+        CANDLESTICK_DIAMETER, CANDLESTICK_HEIGHT, CANDLE_DIAMETER, CANDLE_HEIGHT,
+        CANDLE_WICK_HEIGHT,
+    };
+
+    let imp = Imperfection::from_seed(seed, 0.0, 0.0, 0.0);
+    let mut rng = Rng::with_stream(seed, 97);
+    let sym = |r: &mut Rng| r.next_f64() * 2.0 - 1.0;
+    let collar_swell = 1.0 + sym(&mut rng) * 0.06;
+    let wax_dip = sym(&mut rng) * 0.0008;
+
+    let saucer_r = CANDLESTICK_DIAMETER * 0.5; // 0.075 m
+    let h = CANDLESTICK_HEIGHT; // 0.10 m
+    let socket_floor_y = 0.032;
+    let candle_r = CANDLE_DIAMETER * 0.5; // 0.01125 m
+
+    // Turned brass saucer + flared rim + central stem + beaded candle nozzle.
+    let mut brass = TriMesh::lathe(
+        &[
+            [0.0, 0.0],
+            [saucer_r * 0.62, 0.0],
+            [saucer_r * 0.94, 0.010],
+            [saucer_r, 0.018],
+            [saucer_r * 0.96, 0.022],
+            [saucer_r * 0.88, 0.014],
+            [0.024, 0.009],
+            [0.022, 0.024],
+            [0.015 * collar_swell, 0.044],
+            [0.020 * collar_swell, 0.058],
+            [0.015, 0.074],
+            [0.017, 0.092],
+            [0.024 * collar_swell, h - 0.002],
+            [0.024 * collar_swell, h],
+            [candle_r + 0.002, h],
+            [candle_r + 0.0015, socket_floor_y],
+            [0.0, socket_floor_y],
+        ],
+        20,
+    );
+
+    // Curved brass finger-ring handle swept along a C-loop tucked flush with the saucer rim.
+    let ring_prof = [
+        [-0.0025, -0.0035],
+        [0.0025, -0.0035],
+        [0.0025, 0.0035],
+        [-0.0025, 0.0035],
+    ];
+    let ring_path = [
+        Vec3::new(saucer_r * 0.70, 0.016, 0.0),
+        Vec3::new(saucer_r - 0.002, 0.024, 0.0),
+        Vec3::new(saucer_r - 0.002, 0.046, 0.0),
+        Vec3::new(saucer_r * 0.82, 0.056, 0.0),
+        Vec3::new(saucer_r * 0.66, 0.044, 0.0),
+        Vec3::new(saucer_r * 0.70, 0.020, 0.0),
+    ];
+    brass.append(&TriMesh::sweep(&ring_prof, &ring_path));
+
+    let mut holder = Prop::new();
+    holder.push_part(PropPart::new(
+        brass,
+        "brass",
+        Finish::Polished,
+        imp.wear_seed,
+    ));
+    holder.push_collider(ConvexPart::from_centre_size(
+        Vec3::new(0.0, 0.011, 0.0),
+        Vec3::new(CANDLESTICK_DIAMETER, 0.022, CANDLESTICK_DIAMETER),
+    ));
+    holder.push_collider(ConvexPart::from_centre_size(
+        Vec3::new(0.0, h * 0.5, 0.0),
+        Vec3::new(0.048, h, 0.048),
+    ));
+
+    // Separable paraffin-wax candle seated in the brass socket with cupped top and cotton wick.
+    let c_top = socket_floor_y + CANDLE_HEIGHT;
+    let cup_y = c_top - 0.004 + wax_dip;
+    let wax = TriMesh::lathe(
+        &[
+            [0.0, socket_floor_y],
+            [candle_r * 0.96, socket_floor_y],
+            [candle_r, socket_floor_y + 0.010],
+            [candle_r, c_top - 0.008],
+            [candle_r * 0.94, c_top],
+            [candle_r * 0.68, c_top - 0.0015],
+            [0.003, cup_y],
+            [0.0, cup_y],
+        ],
+        16,
+    );
+    let wick = TriMesh::cylinder(0.0012, CANDLE_WICK_HEIGHT + 0.004, 8).transformed(
+        &Transform::from_position(Vec3::new(
+            0.0,
+            cup_y + (CANDLE_WICK_HEIGHT + 0.004) * 0.5 - 0.002,
+            0.0,
+        )),
+    );
+    let flame_position = Vec3::new(0.0, cup_y + CANDLE_WICK_HEIGHT * 0.85, 0.0);
+
+    let mut candle = Prop::new();
+    candle.push_part(PropPart::new(
+        wax,
+        "paraffin-wax",
+        Finish::Raw,
+        imp.wear_seed.wrapping_add(2),
+    ));
+    candle.push_part(
+        PropPart::new(wick, "linen", Finish::Raw, imp.wear_seed.wrapping_add(3))
+            .with_tint([0.14, 0.12, 0.10]),
+    );
+    candle.push_collider(ConvexPart::from_min_max(
+        Vec3::new(-candle_r, socket_floor_y, -candle_r),
+        Vec3::new(candle_r, c_top + CANDLE_WICK_HEIGHT, candle_r),
+    ));
+
+    Ok(Candlestick {
+        holder,
+        candle,
+        flame_position,
+        flame_diameter: CANDLE_DIAMETER,
+    })
+}
+
+/// A brass-bound walnut writing box resting on `y = 0` (lock escutcheon facing
+/// `+Z`) with a hinged lid as its own movable [`HingedPart`].
+#[derive(Debug, Clone, PartialEq)]
+pub struct WritingBox {
+    /// Lower walnut case with baize writing slope, inkwell recess, brass corners and hinge barrels.
+    pub body: Prop,
+    /// Hinged walnut lid with brass corner straps and top cartouche rotating about the rear edge.
+    pub lid: HingedPart,
+}
+
+impl WritingBox {
+    /// Combines the lower case and closed lid (`angle == 0.0`) into one [`Prop`].
+    pub fn to_prop(&self) -> Prop {
+        self.to_prop_open(0.0)
+    }
+
+    /// Combines the lower case and lid rotated open by `angle` radians.
+    pub fn to_prop_open(&self, angle: f64) -> Prop {
+        let mut out = self.body.clone();
+        out.append(self.lid.at_angle(angle));
+        out
+    }
+}
+
+/// Builds a brass-bound walnut writing box (`0.35 × 0.25 × 0.15 m`,
+/// `army-navy-1907`) resting on `y = 0` with a hinged lid as its own part.
+pub fn writing_box(seed: u64) -> Result<WritingBox, PropError> {
+    use crate::dimensions::{WRITING_BOX_DEPTH, WRITING_BOX_HEIGHT, WRITING_BOX_WIDTH};
+
+    let imp = Imperfection::from_seed(seed, 0.0, 0.0, 0.0);
+    let mut rng = Rng::with_stream(seed, 103);
+    let sym = |r: &mut Rng| r.next_f64() * 2.0 - 1.0;
+    let wood_shift = (sym(&mut rng) * 0.04) as f32;
+    let walnut_tint = [
+        1.0 + wood_shift,
+        1.0 + wood_shift * 0.7,
+        1.0 - wood_shift * 0.4,
+    ];
+    let cartouche_w = 0.068 + sym(&mut rng) * 0.008;
+
+    let w = WRITING_BOX_WIDTH;
+    let d = WRITING_BOX_DEPTH;
+    let h = WRITING_BOX_HEIGHT;
+    let split_y = 0.104;
+    let lid_h = h - split_y;
+    let wall = 0.015;
+    let floor_t = 0.014;
+    let inner_w = w - 2.0 * wall;
+    let inner_d = d - 2.0 * wall;
+    let wall_h = split_y - floor_t;
+    let wall_yc = floor_t + wall_h * 0.5;
+
+    // Lower walnut case (hollow 5-sided box with pen-tray divider).
+    let mut body_wood = TriMesh::default();
+    append_bevel_boxes(
+        &mut body_wood,
+        &[
+            ([0.0, floor_t * 0.5, 0.0], [w, floor_t, d]),
+            ([-(w * 0.5 - wall * 0.5), wall_yc, 0.0], [wall, wall_h, d]),
+            ([w * 0.5 - wall * 0.5, wall_yc, 0.0], [wall, wall_h, d]),
+            (
+                [0.0, wall_yc, d * 0.5 - wall * 0.5],
+                [inner_w + 0.004, wall_h, wall],
+            ),
+            (
+                [0.0, wall_yc, -(d * 0.5 - wall * 0.5)],
+                [inner_w + 0.004, wall_h, wall],
+            ),
+            // Interior divider wall creating the rear inkwell & pen compartment.
+            (
+                [0.0, floor_t + wall_h * 0.42, -(inner_d * 0.5 - 0.048)],
+                [inner_w, wall_h * 0.84, 0.008],
+            ),
+            (
+                [
+                    inner_w * 0.5 - 0.048,
+                    floor_t + wall_h * 0.42,
+                    -(inner_d * 0.5 - 0.024),
+                ],
+                [0.008, wall_h * 0.84, 0.044],
+            ),
+        ],
+        0.002,
+        2,
+    );
+
+    // Green baize writing surface inside the main compartment.
+    let baize = bevel_box(
+        Vec3::new(0.0, floor_t + 0.005, 0.024),
+        Vec3::new(inner_w - 0.008, 0.008, inner_d - 0.056),
+        0.001,
+        1,
+    );
+
+    // Small glass inkwell with brass cap seated in the rear-right compartment.
+    let ink_pos = Vec3::new(inner_w * 0.5 - 0.024, floor_t, -(inner_d * 0.5 - 0.024));
+    let ink_glass = bevel_box(
+        ink_pos + Vec3::new(0.0, 0.018, 0.0),
+        Vec3::new(0.032, 0.036, 0.032),
+        0.003,
+        2,
+    );
+    let mut body_brass = TriMesh::bevelled_cylinder(0.011, 0.010, 0.002, 12, 2).transformed(
+        &Transform::from_position(ink_pos + Vec3::new(0.0, 0.041, 0.0)),
+    );
+    // Front keyhole escutcheon, brass corner straps, and two rear hinge barrels.
+    append_bevel_boxes(
+        &mut body_brass,
+        &[
+            (
+                [0.0, split_y - 0.024, d * 0.5 - 0.001],
+                [0.026, 0.034, 0.004],
+            ),
+            (
+                [-(w * 0.5 - 0.012), 0.014, d * 0.5 - 0.001],
+                [0.026, 0.024, 0.004],
+            ),
+            (
+                [w * 0.5 - 0.012, 0.014, d * 0.5 - 0.001],
+                [0.026, 0.024, 0.004],
+            ),
+            (
+                [-(w * 0.5 - 0.012), 0.014, -(d * 0.5 - 0.001)],
+                [0.026, 0.024, 0.004],
+            ),
+            (
+                [w * 0.5 - 0.012, 0.014, -(d * 0.5 - 0.001)],
+                [0.026, 0.024, 0.004],
+            ),
+        ],
+        0.001,
+        1,
+    );
+    for hx in [-w * 0.30, w * 0.30] {
+        body_brass.append(
+            &TriMesh::cylinder(0.0035, 0.036, 8).transformed(&Transform {
+                position: Vec3::new(hx, split_y, -d * 0.5),
+                rotation: Quat::from_axis_angle(Vec3::Z, core::f64::consts::FRAC_PI_2),
+                ..Transform::IDENTITY
+            }),
+        );
+    }
+
+    let mut body = Prop::new();
+    body.push_part(
+        PropPart::new(body_wood, "walnut", Finish::Varnished, imp.wear_seed).with_tint(walnut_tint),
+    );
+    body.push_part(
+        PropPart::new(baize, "linen", Finish::Raw, imp.wear_seed.wrapping_add(1))
+            .with_tint([0.11, 0.30, 0.16]),
+    );
+    body.push_part(PropPart::new(
+        ink_glass,
+        "glass",
+        Finish::Polished,
+        imp.wear_seed.wrapping_add(2),
+    ));
+    body.push_part(PropPart::new(
+        body_brass,
+        "brass",
+        Finish::Polished,
+        imp.wear_seed.wrapping_add(3),
+    ));
+    // Separate convex colliders for bottom and four walls leaving interior open.
+    body.push_collider(ConvexPart::from_min_max(
+        Vec3::new(-w * 0.5, 0.0, -d * 0.5),
+        Vec3::new(w * 0.5, floor_t, d * 0.5),
+    ));
+    body.push_collider(ConvexPart::from_min_max(
+        Vec3::new(-w * 0.5, floor_t, -d * 0.5),
+        Vec3::new(-w * 0.5 + wall, split_y, d * 0.5),
+    ));
+    body.push_collider(ConvexPart::from_min_max(
+        Vec3::new(w * 0.5 - wall, floor_t, -d * 0.5),
+        Vec3::new(w * 0.5, split_y, d * 0.5),
+    ));
+    body.push_collider(ConvexPart::from_min_max(
+        Vec3::new(-inner_w * 0.5, floor_t, d * 0.5 - wall),
+        Vec3::new(inner_w * 0.5, split_y, d * 0.5),
+    ));
+    body.push_collider(ConvexPart::from_min_max(
+        Vec3::new(-inner_w * 0.5, floor_t, -d * 0.5),
+        Vec3::new(inner_w * 0.5, split_y, -d * 0.5 + wall),
+    ));
+
+    // Hinged walnut lid (hollow skirt + bevelled top + brass corner plates + nameplate cartouche).
+    let lid_top_t = 0.016;
+    let skirt_h = lid_h - lid_top_t;
+    let skirt_yc = split_y + skirt_h * 0.5;
+    let mut lid_wood = TriMesh::default();
+    append_bevel_boxes(
+        &mut lid_wood,
+        &[
+            ([0.0, h - lid_top_t * 0.5, 0.0], [w, lid_top_t, d]),
+            ([-(w * 0.5 - wall * 0.5), skirt_yc, 0.0], [wall, skirt_h, d]),
+            ([w * 0.5 - wall * 0.5, skirt_yc, 0.0], [wall, skirt_h, d]),
+            (
+                [0.0, skirt_yc, d * 0.5 - wall * 0.5],
+                [inner_w + 0.004, skirt_h, wall],
+            ),
+            (
+                [0.0, skirt_yc, -(d * 0.5 - wall * 0.5)],
+                [inner_w + 0.004, skirt_h, wall],
+            ),
+        ],
+        0.0025,
+        2,
+    );
+    let mut lid_brass = TriMesh::default();
+    append_bevel_boxes(
+        &mut lid_brass,
+        &[
+            ([0.0, h - 0.001, 0.0], [cartouche_w, 0.004, 0.024]),
+            (
+                [-(w * 0.5 - 0.015), h - 0.001, d * 0.5 - 0.015],
+                [0.028, 0.004, 0.028],
+            ),
+            (
+                [w * 0.5 - 0.015, h - 0.001, d * 0.5 - 0.015],
+                [0.028, 0.004, 0.028],
+            ),
+            (
+                [-(w * 0.5 - 0.015), h - 0.001, -(d * 0.5 - 0.015)],
+                [0.028, 0.004, 0.028],
+            ),
+            (
+                [w * 0.5 - 0.015, h - 0.001, -(d * 0.5 - 0.015)],
+                [0.028, 0.004, 0.028],
+            ),
+        ],
+        0.001,
+        1,
+    );
+
+    let mut lid_prop = Prop::new();
+    lid_prop.push_part(
+        PropPart::new(
+            lid_wood,
+            "walnut",
+            Finish::Varnished,
+            imp.wear_seed.wrapping_add(5),
+        )
+        .with_tint(walnut_tint),
+    );
+    lid_prop.push_part(PropPart::new(
+        lid_brass,
+        "brass",
+        Finish::Polished,
+        imp.wear_seed.wrapping_add(6),
+    ));
+    lid_prop.push_collider(ConvexPart::from_min_max(
+        Vec3::new(-w * 0.5, split_y, -d * 0.5),
+        Vec3::new(w * 0.5, h, d * 0.5),
+    ));
+
+    let lid = HingedPart {
+        prop: lid_prop,
+        pivot: Vec3::new(0.0, split_y, -d * 0.5),
+        axis: -Vec3::X,
+        min_angle: 0.0,
+        max_angle: 100.0_f64.to_radians(),
+    };
+
+    Ok(WritingBox { body, lid })
+}
+
+/// An open-face gentleman's pocket watch resting flat on `y = 0` (dial facing
+/// `+Y`, 12 o'clock toward `-Z`) with separate case, dial, domed crystal,
+/// hour/minute hands and exposed hands pivot.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PocketWatch {
+    /// Turned silver/brass case body, bezel, winding crown and bow ring.
+    pub case: Prop,
+    /// White enamel dial face with 12 hour chapter ticks.
+    pub dial: Prop,
+    /// Domed glass crystal lens covering the dial.
+    pub crystal: Prop,
+    /// Hour hand rotating clockwise (`-Y`) about [`Self::hands_pivot`] (`0.0` = 12 o'clock).
+    pub hour_hand: HingedPart,
+    /// Minute hand rotating clockwise (`-Y`) about [`Self::hands_pivot`] (`0.0` = 12 o'clock).
+    pub minute_hand: HingedPart,
+    /// Pivot centre of the watch hands in prop-local coordinates, metres.
+    pub hands_pivot: Vec3,
+}
+
+impl PocketWatch {
+    /// Combines every watch part in its default pose (set to 10:10) into one [`Prop`].
+    pub fn to_prop(&self) -> Prop {
+        self.to_prop_at_time(10.0, 10.0)
+    }
+
+    /// Combines every watch part with the hands rotated to `hours` and `minutes`.
+    pub fn to_prop_at_time(&self, hours: f64, minutes: f64) -> Prop {
+        let wrap = |x: f64| {
+            let r = x % 1.0;
+            if r < 0.0 {
+                r + 1.0
+            } else {
+                r
+            }
+        };
+        let min_ang = wrap(minutes / 60.0) * core::f64::consts::TAU;
+        let hour_ang = wrap((hours + minutes / 60.0) / 12.0) * core::f64::consts::TAU;
+        let mut out = self.case.clone();
+        out.append(self.dial.clone());
+        out.append(self.hour_hand.at_angle(hour_ang));
+        out.append(self.minute_hand.at_angle(min_ang));
+        out.append(self.crystal.clone());
+        out
+    }
+}
+
+/// Builds an open-face pocket watch (`0.050 × 0.015 m`, `army-navy-1907`)
+/// resting on `y = 0` with separate case, dial, crystal, hour/minute hands
+/// and the hands' pivot exposed.
+pub fn pocket_watch(seed: u64) -> Result<PocketWatch, PropError> {
+    use crate::dimensions::{POCKET_WATCH_DIAMETER, POCKET_WATCH_THICKNESS};
+
+    let imp = Imperfection::from_seed(seed, 0.0, 0.0, 0.0);
+    let mut rng = Rng::with_stream(seed, 107);
+    let crown_swell = 1.0 + (rng.next_f64() - 0.5) * 0.08;
+    let case_mat = if seed % 2 == 0 { "brass" } else { "silver" };
+
+    let r = POCKET_WATCH_DIAMETER * 0.5 - 0.0002; // 0.0248 m -> 0.0496 m diameter
+    let t = POCKET_WATCH_THICKNESS; // 0.015 m
+    let dial_y = 0.0102;
+    let hands_pivot = Vec3::new(0.0, 0.0113, 0.0);
+
+    // 1. Turned open-face case with curved back, bezel rim, winding pendant crown & bow.
+    let mut case_mesh = TriMesh::lathe(
+        &[
+            [0.0, 0.0],
+            [r * 0.72, 0.0],
+            [r * 0.94, 0.0022],
+            [r, 0.0062],
+            [r * 0.98, 0.0106],
+            [r * 0.92, 0.0126],
+            [r * 0.86, 0.0126],
+            [r * 0.85, dial_y],
+            [0.0, dial_y],
+        ],
+        24,
+    );
+    // Compact winding crown at 12 o'clock (-Z), kept within ±2% of 0.050 m overall Z.
+    let crown = TriMesh::lathe(
+        &[
+            [0.0, 0.0],
+            [0.0024, 0.0],
+            [0.0024, 0.0010],
+            [0.0038 * crown_swell, 0.0014],
+            [0.0038 * crown_swell, 0.0032],
+            [0.0, 0.0036],
+        ],
+        12,
+    )
+    .transformed(&Transform {
+        position: Vec3::new(0.0, 0.0068, -(r - 0.0034)),
+        rotation: Quat::from_axis_angle(Vec3::X, -core::f64::consts::FRAC_PI_2),
+        ..Transform::IDENTITY
+    });
+    case_mesh.append(&crown);
+
+    // Swept bow ring resting neatly around the winding crown.
+    let bow_prof = [
+        [-0.0008, -0.0008],
+        [0.0008, -0.0008],
+        [0.0008, 0.0008],
+        [-0.0008, 0.0008],
+    ];
+    let bow_z = -(r - 0.0026);
+    let bow_path = [
+        Vec3::new(-0.0028, 0.0068, bow_z),
+        Vec3::new(-0.0066, 0.0068, bow_z + 0.0022),
+        Vec3::new(-0.0050, 0.0068, bow_z - 0.0014),
+        Vec3::new(0.0, 0.0068, bow_z - 0.0018),
+        Vec3::new(0.0050, 0.0068, bow_z - 0.0014),
+        Vec3::new(0.0066, 0.0068, bow_z + 0.0022),
+        Vec3::new(0.0028, 0.0068, bow_z),
+    ];
+    case_mesh.append(&TriMesh::sweep(&bow_prof, &bow_path));
+
+    let mut case = Prop::new();
+    case.push_part(PropPart::new(
+        case_mesh,
+        case_mat,
+        Finish::Polished,
+        imp.wear_seed,
+    ));
+    case.push_collider(ConvexPart::from_centre_size(
+        Vec3::new(0.0, 0.0063, 0.0),
+        Vec3::new(POCKET_WATCH_DIAMETER, 0.0126, POCKET_WATCH_DIAMETER),
+    ));
+
+    // 2. White enamel porcelain dial + 12 dark hour chapter ticks.
+    let dial_r = r * 0.855;
+    let dial_disc = TriMesh::cylinder(dial_r, 0.0008, 22).transformed(&Transform::from_position(
+        Vec3::new(0.0, dial_y + 0.0004, 0.0),
+    ));
+    let mut ticks = TriMesh::default();
+    for k in 0..12 {
+        let ang = (k as f64) * core::f64::consts::TAU / 12.0;
+        let (s, c) = float::sin_cos(ang);
+        let tr = dial_r * 0.84;
+        let major = k % 3 == 0;
+        let tick = bevel_box(
+            Vec3::ZERO,
+            Vec3::new(
+                if major { 0.0012 } else { 0.0007 },
+                0.0004,
+                if major { 0.0032 } else { 0.0022 },
+            ),
+            0.0001,
+            1,
+        )
+        .transformed(&Transform {
+            position: Vec3::new(tr * s, dial_y + 0.0009, -tr * c),
+            rotation: Quat::from_axis_angle(Vec3::Y, -ang),
+            ..Transform::IDENTITY
+        });
+        ticks.append(&tick);
+    }
+    let mut dial = Prop::new();
+    dial.push_part(
+        PropPart::new(
+            dial_disc,
+            "porcelain",
+            Finish::Polished,
+            imp.wear_seed.wrapping_add(1),
+        )
+        .with_tint([0.97, 0.95, 0.90]),
+    );
+    dial.push_part(
+        PropPart::new(
+            ticks,
+            "cast-iron",
+            Finish::Raw,
+            imp.wear_seed.wrapping_add(2),
+        )
+        .with_tint([0.12, 0.14, 0.18]),
+    );
+    dial.push_collider(ConvexPart::from_centre_size(
+        Vec3::new(0.0, dial_y + 0.0005, 0.0),
+        Vec3::new(dial_r * 2.0, 0.0010, dial_r * 2.0),
+    ));
+
+    // 3. Domed glass crystal rising smoothly to exact POCKET_WATCH_THICKNESS (0.015 m).
+    let crystal_r = r * 0.87;
+    let crystal_mesh = TriMesh::lathe(
+        &[
+            [0.0, t - 0.0012],
+            [crystal_r * 0.55, t - 0.0016],
+            [crystal_r * 0.92, 0.0122],
+            [crystal_r, 0.0124],
+            [crystal_r * 0.96, 0.0132],
+            [crystal_r * 0.58, t - 0.0004],
+            [0.0, t],
+        ],
+        22,
+    );
+    let mut crystal = Prop::new();
+    crystal.push_part(PropPart::new(
+        crystal_mesh,
+        "glass",
+        Finish::Polished,
+        imp.wear_seed.wrapping_add(3),
+    ));
+    crystal.push_collider(ConvexPart::from_min_max(
+        Vec3::new(-crystal_r, 0.0122, -crystal_r),
+        Vec3::new(crystal_r, t, crystal_r),
+    ));
+
+    // 4. Hour and minute hands centred on `hands_pivot` pointing toward 12 o'clock (-Z).
+    let make_hand = |len: f64, width: f64, y: f64, seed_off: u64| -> HingedPart {
+        let mut hm = bevel_box(
+            Vec3::new(0.0, y, -len * 0.42),
+            Vec3::new(width, 0.0004, len),
+            0.0001,
+            1,
+        );
+        hm.append(
+            &TriMesh::cylinder(0.0013, 0.0007, 8)
+                .transformed(&Transform::from_position(Vec3::new(0.0, y, 0.0))),
+        );
+        let mut hp = Prop::new();
+        hp.push_part(
+            PropPart::new(
+                hm,
+                "cast-iron",
+                Finish::Polished,
+                imp.wear_seed.wrapping_add(seed_off),
+            )
+            .with_tint([0.12, 0.16, 0.26]),
+        );
+        hp.push_collider(ConvexPart::from_centre_size(
+            Vec3::new(0.0, y, -len * 0.42),
+            Vec3::new(width.max(0.002), 0.0006, len),
+        ));
+        HingedPart {
+            prop: hp,
+            pivot: hands_pivot,
+            axis: -Vec3::Y,
+            min_angle: 0.0,
+            max_angle: core::f64::consts::TAU,
+        }
+    };
+
+    let hour_hand = make_hand(dial_r * 0.58, 0.0014, hands_pivot.y, 4);
+    let minute_hand = make_hand(dial_r * 0.84, 0.0010, hands_pivot.y + 0.0005, 5);
+
+    Ok(PocketWatch {
+        case,
+        dial,
+        crystal,
+        hour_hand,
+        minute_hand,
+        hands_pivot,
+    })
 }
 
 #[cfg(test)]

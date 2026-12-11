@@ -45,6 +45,7 @@ test('boot.js shows message when WebGL2 is missing', async () => {
     delete global.document;
 });
 
+// Renders a visible error banner when the demo boot promise rejects.
 test('boot.js renders error message on rejected promise', async () => {
     let prependedWith = null;
     

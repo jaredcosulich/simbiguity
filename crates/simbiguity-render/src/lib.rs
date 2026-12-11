@@ -121,6 +121,8 @@ pub mod sbmesh;
 pub mod scene;
 pub mod screen_gi;
 pub mod shadow;
+mod shadow_cascades;
+mod shadow_filter;
 pub mod shadow_pass;
 pub mod spectral;
 pub mod subsurface;

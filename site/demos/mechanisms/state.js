@@ -10,6 +10,10 @@ export const PRESET = Object.freeze({
   unlocked: 3,
   "drawer-out": 4,
   "lamp-swinging": 5,
+  atwood: 6,
+  "sash-raised": 7,
+  "sash-broken": 8,
+  "block-and-tackle": 9,
 });
 
 /**

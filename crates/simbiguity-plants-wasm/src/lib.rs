@@ -53,9 +53,22 @@ fn insert(view: GardenView) -> u32 {
     })
 }
 
+#[inline(never)]
+fn bad_handle(zero: bool) -> i32 {
+    fail(
+        ERR_HANDLE,
+        if zero {
+            "invalid plants handle 0"
+        } else {
+            "unknown or freed plants handle"
+        }
+        .to_string(),
+    )
+}
+
 fn with_view<T>(h: u32, default: T, f: impl FnOnce(&mut GardenView) -> T) -> T {
     if h == 0 {
-        fail(ERR_HANDLE, "invalid plants handle 0".to_string());
+        bad_handle(true);
         return default;
     }
     SLOTS.with(|slots| {
@@ -63,7 +76,7 @@ fn with_view<T>(h: u32, default: T, f: impl FnOnce(&mut GardenView) -> T) -> T {
         match slots.get_mut((h - 1) as usize).and_then(Option::as_mut) {
             Some(view) => f(view),
             None => {
-                fail(ERR_HANDLE, "unknown or freed plants handle".to_string());
+                bad_handle(false);
                 default
             }
         }

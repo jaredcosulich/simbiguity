@@ -34,12 +34,13 @@ describe("walkReadoutsFromArray", () => {
   // The last four describe the loose props: how many move, how many
   // sleep, the ramp's grip on its crate and that crate's speed.
   it("names every walk readout slot", () => {
-    const r = [1, 2, 3, 45, -10, 1, 1.4, -0.5, 20, 7, 3.25, 2, 23, 0.5, 0.6];
+    const r = [1, 2, 3, 45, -10, 1, 1.4, -0.5, 20, 7, 3.25, 2, 23, 0.5, 0.6, 11.2, 42.5];
     assert.deepEqual(walkReadoutsFromArray(r), {
       x: 1, y: 2, z: 3, yaw: 45, pitch: -10,
       grounded: true, speed: 1.4, verticalSpeed: -0.5, slope: 20,
       target: 7, targetDistance: 3.25,
       moving: 2, asleep: 23, rampFriction: 0.5, rampCrateSpeed: 0.6,
+      ev100: 11.2, adaptationLuminance: 42.5,
     });
     assert.equal(walkReadoutsFromArray(new Float64Array(WALK_READOUT_COUNT)).grounded, false);
   });
@@ -47,7 +48,7 @@ describe("walkReadoutsFromArray", () => {
   // A short buffer means the page and the bridge disagree; it is reported
   // instead of being read as undefined.
   it("rejects a short walk readout buffer", () => {
-    assert.throws(() => walkReadoutsFromArray([1, 2, 3]), /need 15 numbers, got 3/);
+    assert.throws(() => walkReadoutsFromArray([1, 2, 3]), /need 17 numbers, got 3/);
   });
 });
 
@@ -57,7 +58,7 @@ function fakeExports() {
   new Float32Array(memory.buffer, 0, 9).set([0, 1, 2, 3, 4, 5, 6, 7, 8]);
   new Uint32Array(memory.buffer, 128, 3).set([0, 1, 2]);
   new Uint32Array(memory.buffer, 256, 4).set([1, 2, 3, 4]);
-  new Float64Array(memory.buffer, 512, 15).set([0, 0, 5, 0, 0, 1, 0, 0, 0, 2, 4, 0, 25, 0.5, 0]);
+  new Float64Array(memory.buffer, 512, 17).set([0, 0, 5, 0, 0, 1, 0, 0, 0, 2, 4, 0, 25, 0.5, 0, 10.5, 35.0]);
   new Uint8Array(memory.buffer, 1024, 4).set([87, 97, 108, 108]); // "Wall"
   const calls = [];
   const rec = (name, ret = 0) => (...a) => { calls.push([name, ...a]); return ret; };
@@ -69,11 +70,12 @@ function fakeExports() {
     walk_mesh_indices_ptr: () => 128, walk_mesh_indices_len: () => 3,
     walk_set_input: rec("input"),
     walk_advance: rec("advance", 3),
+    walk_step_exposure: rec("stepExposure"),
     walk_look: rec("look"),
     walk_set_pose: rec("pose"),
     walk_encode: rec("encode", 4),
     walk_commands_ptr: () => 256,
-    walk_readouts: () => 15, walk_readouts_ptr: () => 512,
+    walk_readouts: () => 17, walk_readouts_ptr: () => 512,
     walk_target_label_len: () => 4, walk_target_label_ptr: () => 1024,
     walk_push: rec("push", 1),
     walk_reset_props: rec("reset"),
@@ -108,10 +110,11 @@ describe("walkClass", () => {
     const walk = new (walkClass(w, check, new TextDecoder()))();
     walk.setInput(1, 0);
     assert.equal(walk.advance(1 / 20), 3);
+    walk.stepExposure(0.05);
     walk.look(5, -2);
     walk.setPose(-6, 0, 3.5, 0, -10);
     assert.deepEqual(calls.slice(1), [
-      ["input", 2, 1, 0], ["advance", 2, 1 / 20], ["look", 2, 5, -2], ["pose", 2, -6, 0, 3.5, 0, -10],
+      ["input", 2, 1, 0], ["advance", 2, 1 / 20], ["stepExposure", 2, 0.05], ["look", 2, 5, -2], ["pose", 2, -6, 0, 3.5, 0, -10],
     ]);
   });
 

@@ -1,0 +1,302 @@
+{
+  "timestamp": "2026-12-11T00:20:11Z",
+  "title": "Perception engine: Weber's law, signal detection, reaction times and V1 retinotopy",
+  "feature": "Perception engine: Weber's law, signal detection, reaction times and the visual field's map on the cortex",
+  "type": "feature",
+  "userRequest": "## Summary\n\nA new engine, `simbiguity-perception`, simulates a perceiving observer: how much a stimulus must change before it is noticed (Weber and Fechner), how sensitivity is separated from caution (signal detection theory), how long a decision takes (Donders's subtraction method and Hick's law), how a staircase homes in on a threshold, and how the visual field maps onto the visual cortex (retinotopy with cortical magnification). These are the classic experiments of psychology, and they are the \"tasks\" behind brain recordings: the Universal Brain Model's benchmark spans vision, audition, motor and executive-function tasks built on exactly these paradigms. In the House of Ambiguity it drives \"The wounded map\" (Mira's brother's blind patch placed on the cortex, after Gordon Holmes's 1918 map), \"The quickest hand\" and \"Weighing a feeling\", from \"The brain and the heart\" in `ambiguity-house/docs/puzzle-brainstorm.md`.\n\n## Key Decisions\n\n- **A model observer, not a person.** The engine simulates responses of an observer with stated parameters (Weber fraction, d′, criterion, reaction-time distribution), so a puzzle's answer is checked against the model, and a player's own responses can be analysed with the same tools.\n- **Modules:**\n  - `weber`: just-noticeable differences, Fechner's logarithmic scale, Stevens's power law with cited exponents.\n  - `detection`: d′ and criterion from hit and false-alarm rates, ROC curves, two-alternative forced choice; the inverse normal CDF (Acklam or Wichura AS241) implemented here, since `simbiguity-math` has none.\n  - `psychometric`: cumulative-normal and Weibull psychometric functions; Levitt's up-down staircases.\n  - `reaction`: simple and choice reaction times as an ex-Gaussian distribution with seeded sampling; Donders's subtraction; Hick's law.\n  - `retinotopy`: the visual field to V1 map by the complex-log model with Horton & Hoyt's cortical magnification (17.3/(E + 0.75) mm per degree), lesion to scotoma and back, and the blind spot.\n- **Implements `Simulation`** only for staircases and sampled trials (a trial is one step); the rest are pure functions. A crate-level note in `NOT_STEPPED` is not needed.\n- **Errors:** `PerceptionError` for rates outside (0, 1), non-positive intensities or eccentricities outside the modelled field.\n\n## Implementation\n\n### 1. The engine\n\n**New file**: `crates/simbiguity-perception/src/lib.rs`\n**New file**: `crates/simbiguity-perception/src/weber.rs`\n**New file**: `crates/simbiguity-perception/src/detection.rs`\n**New file**: `crates/simbiguity-perception/src/psychometric.rs`\n**New file**: `crates/simbiguity-perception/src/reaction.rs`\n**New file**: `crates/simbiguity-perception/src/retinotopy.rs`\n**New file**: `crates/simbiguity-perception/src/error.rs`\n**New file**: `crates/simbiguity-perception/capabilities.toml`\n\n### 2. Wiring\n\n**File**: `Cargo.toml`\n**File**: `crates/simbiguity/Cargo.toml`\n**File**: `xtask/src/architecture_tests.rs`\n**File**: `ARCHITECTURE.md`\n**File**: `.codeyam/editor.json`\n\nWorkspace member, `perception` umbrella feature, `Layer::Engine`, layer-table row, `testPartitions` entry.\n\n### 3. Bridge and demo\n\n**New file**: `crates/simbiguity-perception-wasm/src/lib.rs`\n**New file**: `site/demos/perception/index.html` (with `demo.js`, `state.js` and tests)\n\nThe visitor is the observer. Which of two grey patches is lighter, with a staircase converging on their own threshold. A reaction-time test, simple then choice, with the subtraction done for them. A visual-field map: click a lesion on the cortex and see the blind patch in the visual field, or draw a blind patch and find which lesions explain it.\n\n### 4. Records\n\n**File**: `CHANGELOG.md`\n**File**: `xtask/src/capabilities.rs`\n\nModel card. Assumptions: equal-variance Gaussian signal detection; reaction times independent across trials; retinotopy for V1 only, idealised and symmetric between hemispheres. References: Macmillan & Creelman, *Detection Theory* (2005), \"Weber–Fechner law\" (https://en.wikipedia.org/wiki/Weber%E2%80%93Fechner_law), Levitt 1971 (https://doi.org/10.1121/1.1912375), Horton & Hoyt 1991 (https://doi.org/10.1001/archopht.1991.01080060080030), Donders 1868 via \"Mental chronometry\" (https://en.wikipedia.org/wiki/Mental_chronometry).\n\n## Reused existing code\n\n- `Simulation` and `Rng` from `crates/simbiguity-core/src/simulation.rs` and `crates/simbiguity-core/src/rng.rs`\n- `exp`, `ln`, `sqrt` from `crates/simbiguity-math/src/float.rs`\n- Nothing equivalent exists: no detection-theory, psychometric, reaction-time or retinotopy code in `crates/` (searched for d_prime, psychometric, staircase, weber, retinotop, inverse normal). The house's bench notebook can store a player's trials and pass them here.\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `inverse_normal_accuracy` | ≤ 1e-9 | — | required | max error against tabulated quantiles |\n| `d_prime_from_rates` | 2.000 | ±0.002 | required | hits 0.8413, false alarms 0.1587 |\n| `unbiased_criterion_is_zero` | 0 | ±1e-6 | required | same rates |\n| `hick_three_choices` | 0.5 s | ±1e-12 | required | a 0.2 s, b 0.15 s/bit, n 3: a + b·log₂(n + 1) |\n| `weber_jnd` | 2 g | ±1e-12 | required | Weber fraction 0.02 at 100 g |\n| `cortical_distance_central_ten_degrees` | 46.06 mm | ±0.05 | required | 17.3·ln((10 + 0.75)/0.75) |\n| `two_down_one_up_converges` | 0.707 | ±0.02 | target | Levitt staircase on a model observer, seeded, 2000 trials |\n| `donders_subtraction` | 80 ms | ±5 | target | model simple 200 ms, choice 280 ms, 200 trials each |\n| `same_seed_same_trials` | 1 | exact | required | bit-identical rerun |\n\n## Scenarios to Demonstrate\n\n- A cautious observer and a bold observer with the same d′ and different hit rates\n- A staircase converging, trial by trial\n- A lesion in the left occipital pole and the matching right-side blind patch near the centre\n- Two lesions that produce the same blind patch",
+  "description": "Added the deterministic, zero-dependency, no_std simbiguity-perception engine crate (Weber/Fechner/Stevens psychophysics, equal-variance Gaussian SDT with Acklam+Halley inverse normal CDF, cumulative-normal & Weibull psychometric curves with Levitt up-down staircases, ex-Gaussian reaction times with Donders subtraction and Hick-Hyman law, and Horton & Hoyt complex-log V1 cortical retinotopy with forward/inverse lesions, equivalent lesions and blind spots), its flat C-ABI WASM bridge (simbiguity-perception-wasm, 77.9 KB scalar / 76.7 KB SIMD), browser API (site/js/engines/perception.js), and interactive demo (site/demos/perception/) with 5 captured scenarios. Split retinotopy_lesions.rs, WASM bridge submodules, and per-view demo modules to stay within the 500-line file and 150-line entity size budgets. Scope verdict: delivered all 23 cycle deliverables (engine crate, workspace/architecture/API/budget wiring, WASM bridge & interactive demo, model card & CHANGELOG, and all 9 acceptance-value tests); none deferred (full finalize sweep deferred under Fast Commit).\n\nAbsolute timing budgets (reported, not blocking — not in the app's start path). Say each in the Present summary; they fail on a slower machine:\n  - site/pkg-budget.txt — absolute timing budget, checked by xtask/src/check_budgets_tests.rs\n    → numbers measured on one machine fail on another: compare against a reference timed in the same run (\"≤ 3× the reference loop\"), or scale by a calibration run, instead of committing wall-clock medians\n\nIndependent review: plan review (gemini): 23 delivered, 0 partly, 0 missing — 123s, 185653 tokens\n  - `plan-1-863b-the-engine`: delivered (crates/simbiguity-perception/src/lib.rs:35)\n  - `plan-2-863b-wiring`: delivered (crates/simbiguity/Cargo.toml:48)\n  - `plan-3-863b-bridge-and-demo`: delivered (crates/simbiguity-perception-wasm/src/lib.rs:1)\n  - `plan-4-863b-records`: delivered (CHANGELOG.md:48)\n  - `plan-file-863b-crates-simbiguity-perception-src`: delivered (crates/simbiguity-perception/src/lib.rs:1)\n  - `plan-file-863b-crates-simbiguity-perception-src-2`: delivered (crates/simbiguity-perception/src/weber.rs:1)\n  - `plan-file-863b-crates-simbiguity-perception-src-3`: delivered (crates/simbiguity-perception/src/detection.rs:1)\n  - `plan-file-863b-crates-simbiguity-perception-src-4`: delivered (crates/simbiguity-perception/src/psychometric.rs:1)\n  - `plan-file-863b-crates-simbiguity-perception-src-5`: delivered (crates/simbiguity-perception/src/reaction.rs:1)\n  - `plan-file-863b-crates-simbiguity-perception-src-6`: delivered (crates/simbiguity-perception/src/retinotopy.rs:1)\n  - `plan-file-863b-crates-simbiguity-perception-src-7`: delivered (crates/simbiguity-perception/src/error.rs:1)\n  - `plan-file-863b-crates-simbiguity-perception`: delivered (crates/simbiguity-perception/capabilities.toml:1)\n  - `plan-file-863b-crates-simbiguity-perception-2`: delivered (crates/simbiguity-perception-wasm/src/lib.rs:1)\n  - `plan-file-863b-site-demos-perception-index-html`: delivered (site/demos/perception/index.html:1)\n  - `plan-value-863b-inverse-normal-accuracy`: delivered (crates/simbiguity-perception/tests/acceptance.rs:17)\n  - `plan-value-863b-d-prime-from-rates`: delivered (crates/simbiguity-perception/tests/acceptance.rs:63)\n  - `plan-value-863b-unbiased-criterion-is-zero`: delivered (crates/simbiguity-perception/tests/acceptance.rs:83)\n  - `plan-value-863b-hick-three-choices`: delivered (crates/simbiguity-perception/tests/acceptance.rs:153)\n  - `plan-value-863b-weber-jnd`: delivered (crates/simbiguity-perception/tests/acceptance.rs:118)\n  - `plan-value-863b-cortical-distance-central-ten`: delivered (crates/simbiguity-perception/tests/acceptance.rs:251)\n  - `plan-value-863b-two-down-one-up-converges`: delivered (crates/simbiguity-perception/tests/acceptance.rs:212)\n  - `plan-value-863b-donders-subtraction`: delivered (crates/simbiguity-perception/tests/acceptance.rs:169)\n  - `plan-value-863b-same-seed-same-trials`: delivered (crates/simbiguity-perception/tests/acceptance.rs:345)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/data-structure.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/perception-engine-weber-s-law-signal-detection-reaction-times-and-the-visual-field-s-map-on-the-cortex.md\t.codeyam/plans/completed/perception-engine-weber-s-law-signal-detection-reaction-times-and-the-visual-field-s-map-on-the-cortex.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/scenario-taxonomy.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "ARCHITECTURE.md",
+      "status": "modified"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.lock",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/build-site.sh",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/manifest.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/docs/browser-api.md",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/architecture_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/check_budgets_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/coverage-plan/perceptionpage.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/perception-cautious-vs-bold-observers.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/perception-left-occipital-pole-lesion.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/perception-reaction-times-donders-and-hick.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/perception-staircase-converging.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/perception-two-lesions-same-blind-patch.json",
+      "status": "added"
+    },
+    {
+      "path": "api/simbiguity-perception-wasm.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/simbiguity-perception.txt",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-perception-wasm/Cargo.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-perception-wasm/src/lib.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-perception-wasm/src/retinotopy.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-perception-wasm/src/staircase_reaction.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-perception/Cargo.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-perception/capabilities.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-perception/src/detection.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-perception/src/error.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-perception/src/lib.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-perception/src/psychometric.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-perception/src/reaction.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-perception/src/retinotopy.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-perception/src/retinotopy_lesions.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-perception/src/weber.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-perception/tests/acceptance.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-perception/tests/simulations_and_errors.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/perception/canvas.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/perception/canvas.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/perception/controls.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/perception/decoders.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/perception/demo.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/perception/index.html",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/perception/reaction-view.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/perception/retinotopy-view.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/perception/sdt-view.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/perception/staircase-view.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/perception/state.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/perception/state.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/perception/thumb.png",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/perception/views.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/integration/perception-wasm.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/perception.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 11,
+    "testCache": 16,
+    "dependencyGraph": 13
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Perception - Cautious vs Bold Observers",
+      "screenshotPath": "perception-cautious-vs-bold-observers--desktop.png"
+    },
+    {
+      "name": "Perception - Left Occipital Pole Lesion",
+      "screenshotPath": "perception-left-occipital-pole-lesion--desktop.png"
+    },
+    {
+      "name": "Perception - Reaction Times Donders and Hick",
+      "screenshotPath": "perception-reaction-times-donders-and-hick--desktop.png"
+    },
+    {
+      "name": "Perception - Staircase Converging",
+      "screenshotPath": "perception-staircase-converging--desktop.png"
+    },
+    {
+      "name": "Perception - Two Lesions Same Blind Patch",
+      "screenshotPath": "perception-two-lesions-same-blind-patch--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 1617,
+    "passed": 1609,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 1,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 3104,
+        "passed": 3090
+      }
+    ]
+  }
+}

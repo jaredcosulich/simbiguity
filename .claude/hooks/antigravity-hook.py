@@ -34,6 +34,13 @@ Tool names and PascalCase arguments are translated through TOOL_NAME_MAP and
 `ReplacementContent`, `CodeContent`). An unmapped tool that carries a file
 path is logged once per conversation to stderr.
 
+`ask_question` is translated both ways: its bare-string `options` become
+Claude's `[{"label"}]` (Gemini's `(Recommended) ` label prefix removed), and on
+PostToolUse its answer — `A<n>: <label>` text, read from a result field when
+the payload carries one, else from the entry after the call in
+`transcriptPath` — becomes `tool_response: {"answers": {question: label}}`,
+the shape every answer recorder in the step hook reads.
+
 A refusal is a stdout DOCUMENT, not an exit code — which is the translation
 this shim exists for. Antigravity has no UserPromptSubmit; PreInvocation (once
 per agent invocation) is where the step context goes. PostToolUse has no
@@ -68,6 +75,14 @@ import subprocess
 import sys
 import time
 import urllib.request
+
+# The ask_question translation is installed beside this file. Guarded: a copy
+# of the shim without it still forwards every other event, untranslated.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+try:
+    import _antigravity_ask_question as ask_question
+except ImportError:
+    ask_question = None
 
 SESSION_RECORD_REL = os.path.join(".codeyam", "state", "antigravity-session.json")
 UNMAPPED_TOOLS_REL = os.path.join(".codeyam", "state", "antigravity-unmapped-tools.json")
@@ -158,6 +173,15 @@ def to_claude_tool_input(args):
         value = first(*keys)
         if value is not None:
             out[alias] = value
+    return out
+
+
+def claude_tool_input(name, args):
+    """`to_claude_tool_input`, plus the `ask_question` question shape (see
+    `_antigravity_ask_question.claude_questions`)."""
+    out = to_claude_tool_input(args)
+    if name == "ask_question" and ask_question is not None:
+        out = ask_question.claude_questions(out)
     return out
 
 
@@ -388,7 +412,7 @@ def pre_tool_use(project_dir, payload):
     name = call.get("name") or ""
     claude = base_payload("PreToolUse", payload)
     claude["tool_name"] = TOOL_NAME_MAP.get(name, name)
-    claude["tool_input"] = to_claude_tool_input(call.get("args"))
+    claude["tool_input"] = claude_tool_input(name, call.get("args"))
     note_unmapped_file_tool(project_dir, payload, name, claude["tool_input"])
     result = run_hook(project_dir, "editor-pretool-hook.py", claude)
     if result is None:
@@ -414,7 +438,20 @@ def post_tool_use(project_dir, payload):
     name = call.get("name") or ""
     claude = base_payload("PostToolUse", payload)
     claude["tool_name"] = TOOL_NAME_MAP.get(name, name)
-    claude["tool_input"] = to_claude_tool_input(call.get("args"))
+    claude["tool_input"] = claude_tool_input(name, call.get("args"))
+    if name == "ask_question":
+        # The step hook's answer observers (question copy, acceptance-row,
+        # quality-setting, audience) read Claude's `tool_response.answers`;
+        # without it no Antigravity approval was ever recorded.
+        # A parse bug must not also cost the step hook's run, so it degrades
+        # to no response, as before this translation existed.
+        try:
+            response = ask_question.ask_question_response(payload, claude["tool_input"])
+        except Exception as e:
+            sys.stderr.write(f"antigravity-hook: ask_question answer: {e}\n")
+            response = None
+        if response is not None:
+            claude["tool_response"] = response
     result = run_hook(project_dir, "editor-step-hook.py", claude)
     hold_notice(project_dir, payload, post_tool_context(result.stdout if result else ""))
     return {}

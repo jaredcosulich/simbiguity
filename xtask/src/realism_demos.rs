@@ -18,6 +18,8 @@ use simbiguity_render::OrbitCamera;
 use simbiguity_render_wasm::camera::{CameraView, Dials};
 use simbiguity_render_wasm::flagship::FlagshipView;
 use simbiguity_render_wasm::flagship_scene::{FlagshipPreset, FlagshipViewMode, DEFAULT_SEED};
+use simbiguity_render_wasm::gallery::GalleryView;
+use simbiguity_render_wasm::gallery_scene::Mode as GalleryMode;
 use simbiguity_render_wasm::indirect::{IndirectView, Shot, FLAG_ALL};
 use simbiguity_render_wasm::materials::MaterialsView;
 use simbiguity_render_wasm::shadows::ShadowsView;
@@ -30,7 +32,7 @@ use crate::realism_checks::{
     untextured_area_fraction,
 };
 use crate::realism_image::{colorize_heatmap, RgbImage};
-use crate::realism_render::{render_live, render_reference_cached};
+use crate::realism_render::{render_live, render_reference_cached, render_reference_with_seed};
 use crate::report::RealismDemoReport;
 
 /// All realism metrics measured for one 3D demo scenario.
@@ -239,6 +241,7 @@ pub fn build_demo(slug: &str) -> Option<CanonicalDemo> {
         "circuit-3d" => {
             let mut v = CircuitView::new(12.0, true);
             v.seek(0.5);
+            let _ = v.encode(64, 40);
             Some(CanonicalDemo {
                 slug: "circuit-3d",
                 title: "Circuit in 3D",
@@ -247,6 +250,15 @@ pub fn build_demo(slug: &str) -> Option<CanonicalDemo> {
             })
         }
         "physics" => Some(build_physics_demo()),
+        "gallery" | "material-library" => {
+            let v = GalleryView::new(GalleryMode::Gallery, 1, 64).ok()?;
+            Some(CanonicalDemo {
+                slug: "gallery",
+                title: "Material Library",
+                scene: v.gallery.scene,
+                camera: DemoCamera::Orbit(v.camera),
+            })
+        }
         _ => None,
     }
 }
@@ -619,6 +631,133 @@ pub fn check_cmd(root: &Path, args: &[String]) -> Result<(), String> {
     }
 
     check_floors(&floors, &scores)
+}
+
+/// CLI handler for `cargo run -p xtask -- reference <demo> [--out <path>] [--width <w>] [--height <h>] [--samples <n>] [--seed <seed>] [--compare]`.
+pub fn reference_cmd(root: &Path, args: &[String]) -> Result<(), String> {
+    let demo_slug = args.first().ok_or(
+        "usage: reference <demo> [--out <path>] [--width <w>] [--height <h>] [--samples <n>] [--seed <n>] [--compare]",
+    )?;
+    let demo = build_demo(demo_slug).ok_or_else(|| {
+        format!(
+            "unknown demo `{demo_slug}` (known: {}, gallery)",
+            CANONICAL_DEMO_SLUGS.join(", ")
+        )
+    })?;
+
+    let mut out_path = root
+        .join("target/xtask/reference")
+        .join(format!("{}-ref.png", demo.slug));
+    let mut width = DEFAULT_WIDTH;
+    let mut height = DEFAULT_HEIGHT;
+    let mut samples = DEFAULT_SAMPLES;
+    let mut seed = 0u64;
+    let mut compare = false;
+    let mut convergence = false;
+
+    let mut i = 1;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--out" => {
+                i += 1;
+                out_path = PathBuf::from(args.get(i).ok_or("--out needs a path")?);
+            }
+            "--width" => {
+                i += 1;
+                width = parse_samples_arg(args, i).map_err(|_| "invalid --width value")?;
+            }
+            "--height" => {
+                i += 1;
+                height = parse_samples_arg(args, i).map_err(|_| "invalid --height value")?;
+            }
+            "--samples" => {
+                i += 1;
+                samples = parse_samples_arg(args, i)?;
+            }
+            "--seed" => {
+                i += 1;
+                seed = args
+                    .get(i)
+                    .ok_or("--seed needs an integer")?
+                    .parse::<u64>()
+                    .map_err(|_| "invalid --seed value")?;
+            }
+            "--compare" => compare = true,
+            "--convergence" => convergence = true,
+            other => return Err(format!("unknown argument `{other}`")),
+        }
+        i += 1;
+    }
+
+    let start = std::time::Instant::now();
+    let reference =
+        render_reference_with_seed(&demo.scene, &demo.camera, width, height, samples, seed);
+    if let Some(parent) = out_path.parent() {
+        if !parent.as_os_str().is_empty() {
+            fs::create_dir_all(parent)
+                .map_err(|e| format!("creating {}: {e}", parent.display()))?;
+        }
+    }
+    fs::write(&out_path, reference.encode_png())
+        .map_err(|e| format!("writing {}: {e}", out_path.display()))?;
+
+    let elapsed = start.elapsed().as_secs_f64();
+    if compare {
+        let (live, _) = render_live(&demo.scene, &demo.camera, width, height);
+        let (flip_mean, heatmap_vals) = flip(&reference, &live);
+        let heatmap = colorize_heatmap(&heatmap_vals, width, height);
+        let dir = out_path.parent().unwrap_or_else(|| Path::new("."));
+        let live_path = dir.join(format!("{}-live.png", demo.slug));
+        let flip_path = dir.join(format!("{}-flip.png", demo.slug));
+        fs::write(&live_path, live.encode_png())
+            .map_err(|e| format!("writing {}: {e}", live_path.display()))?;
+        fs::write(&flip_path, heatmap.encode_png())
+            .map_err(|e| format!("writing {}: {e}", flip_path.display()))?;
+        println!(
+            "reference: {} ({}x{}, {} spp, seed {}) -> {} (flip={:.4}, {:.2}s)",
+            demo.slug,
+            width,
+            height,
+            samples,
+            seed,
+            out_path.display(),
+            flip_mean,
+            elapsed
+        );
+    } else {
+        println!(
+            "reference: {} ({}x{}, {} spp, seed {}) -> {} ({:.2}s)",
+            demo.slug,
+            width,
+            height,
+            samples,
+            seed,
+            out_path.display(),
+            elapsed
+        );
+    }
+    if convergence {
+        let reference_b = render_reference_with_seed(
+            &demo.scene,
+            &demo.camera,
+            width,
+            height,
+            samples,
+            seed.wrapping_add(1),
+        );
+        let (conv_flip, _) = flip(&reference, &reference_b);
+        println!(
+            "convergence: {} ({}x{}, {} spp, seed {} vs {}) flip={:.5}",
+            demo.slug,
+            width,
+            height,
+            samples,
+            seed,
+            seed.wrapping_add(1),
+            conv_flip
+        );
+    }
+    Ok(())
 }
 
 #[cfg(test)]

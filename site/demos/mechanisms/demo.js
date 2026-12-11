@@ -16,12 +16,23 @@ async function main() {
   const room = new Mechanisms();
   for (const m of room.meshes()) exec.uploadMesh(m.id, m.vertices, m.indices);
 
-  const state = stateFromHash(location.hash);
+  let state = stateFromHash(location.hash);
   room.preset(state.preset);
   room.pause(state.paused);
   syncPause(document, state.paused);
+  showReadouts(document, room.readouts());
+  window.addEventListener("hashchange", () => {
+    state = stateFromHash(location.hash);
+    room.preset(state.preset);
+    room.pause(state.paused);
+    syncPause(document, state.paused);
+    showReadouts(document, room.readouts());
+  });
   bindControls(document, {
-    onAct: (name) => room.act(name),
+    onAct: (name) => {
+      room.act(name);
+      showReadouts(document, room.readouts());
+    },
     onPause: () => {
       state.paused = !state.paused;
       room.pause(state.paused);

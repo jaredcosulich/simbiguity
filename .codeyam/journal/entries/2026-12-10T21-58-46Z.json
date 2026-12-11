@@ -1,0 +1,314 @@
+{
+  "timestamp": "2026-12-10T21:58:46Z",
+  "title": "Living things as simulations: predators and prey, a garden food chain, and Mendelian crosses",
+  "feature": "Living things as simulations: predators and prey, a garden's food chain, and Mendelian crosses",
+  "type": "feature",
+  "userRequest": "## Summary\n\nLiving things become simbiguity simulations: populations that rise and fall together, and inheritance that follows Mendel's rules. A new engine, `simbiguity-life`, models predators and prey (Lotka–Volterra, with logistic growth and a third species for a garden food chain), and crosses plants with seeded Mendelian genetics: dominant and recessive alleles, Punnett-square expectations, and seeded offspring that scatter around them as real crosses do. The House of Ambiguity's Conservatory needs both. In \"the predator garden\", the player balances aphids, ladybirds and birds so the garden survives a season, and more than one balance works. In \"the breeding vines\", the player cross-pollinates flowers to raise a blue bloom hidden behind a recessive allele. Both are iterative by nature: each season or cross is an attempt, and the populations and offspring counts show whether the player is getting closer. Mendel's own counts give the engine a historical test.\n\n## Key Decisions\n\n- **One engine crate, two modules.** `simbiguity-life` is `#![no_std]` with `alloc` and depends on `simbiguity-core` (for `Simulation`, `Snapshot` and `Rng`) and `simbiguity-math`. It is registered as an Engine-layer crate and exposed through the facade under a `life` feature.\n- **Populations integrate deterministically.**\n  - Classic RK4 with a fixed step, implemented in the crate, since `simbiguity-math` has no ODE helper.\n  - The two-species model conserves its Lotka–Volterra invariant, and the tests use that to catch integration error.\n  - The garden model adds logistic growth with a carrying capacity for the prey, and a top predator. A population that falls below one individual is extinct and stays at zero, so a garden can really fail.\n  - Parameters for the garden species (aphid growth, ladybird appetite) come from cited ecology sources, with honest \"illustrative\" labels where field values vary widely.\n- **Genetics is exact where it can be, seeded where nature is random.**\n  - Expected ratios come from enumerating the Punnett square exactly, as rationals, with no sampling.\n  - Actual offspring are drawn with the seeded `Rng`, so a cross of 20 plants scatters around 3:1 as Mendel's did, and the same seed gives the same plants.\n  - Genes can be dominant/recessive or incompletely dominant (pink snapdragons), and independent genes assort independently. Linkage is out of scope and stated as such.\n- **Chi-squared is the engine's own judge.** A `chi_squared` against expected ratios lets a puzzle ask \"is this 3:1?\" honestly, and lets the notes show why Mendel's 5474:1850 is a 3:1 ratio.\n- **No answer keys.** The engine simulates and measures. A puzzle decides what a surviving garden or a blue bloom means.\n\n## Implementation\n\n### 1. The engine\n\n**New file**: `crates/simbiguity-life/src/lib.rs`\n**New file**: `crates/simbiguity-life/src/populations.rs`\n**New file**: `crates/simbiguity-life/src/garden.rs`\n**New file**: `crates/simbiguity-life/src/genetics.rs`\n**New file**: `crates/simbiguity-life/src/stats.rs`\n**New file**: `crates/simbiguity-life/src/error.rs`\n\n- `LotkaVolterra` and `Garden` implement `Simulation` and `Snapshot`.\n- `Genotype`, `Gene`, `Dominance`, `cross`, `expected_ratios` and `offspring(seed, n)` live in the genetics module.\n- `chi_squared` lives in the stats module.\n- Invalid parameters (negative rates, a carrying capacity ≤ 0) return `LifeError`.\n\n### 2. Wiring\n\n**File**: `Cargo.toml`\n**File**: `crates/simbiguity/Cargo.toml`\n**File**: `xtask/src/architecture_tests.rs`\n**File**: `.codeyam/editor.json`\n\nAdd the workspace member, the facade feature, `Layer::Engine` registration, and a `testPartitions` entry. The last new crate was blocked at push without one.\n\n### 3. Bridge and demo\n\n**New file**: `crates/simbiguity-life-wasm/src/lib.rs`\n**New file**: `site/demos/life/index.html` (with `demo.js`, `state.js`, `readouts.js` and their tests, following `site/demos/flocks/`)\n**File**: `site/docs/browser-api.md`\n\nTwo panels:\n\n- **A garden:** sliders for each species, a season run as a chart of all three populations over time, and a phase-plane view for two species.\n- **A cross:** pick two parents, see the Punnett square, grow 20 or 1000 offspring, and compare counts with the expected ratio.\n\n### 4. Records\n\n**File**: `CHANGELOG.md`\n**File**: `xtask/src/capabilities.rs`\n\nAn Unreleased **Added** entry, and a model card. It states the models' simplifications: well-mixed populations, no seasons in the classic model, independent assortment only. It cites the Wikipedia pages for the Lotka–Volterra equations and Mendelian inheritance, and Mendel's 1866 paper (open via the Electronic Scholarly Publishing Project's translation).\n\n## Reused existing code\n\n- `Simulation`, `Snapshot` and `Rng` in `crates/simbiguity-core/src/rng.rs` and the core crate\n- The engine crate layout, wasm bridge and demo structure of `crates/simbiguity-flocks/src/lib.rs` and `site/demos/flocks/demo.js`, and charts from `simbiguity-plot`\n- Nothing equivalent exists: no population, ODE integrator, genetics or chi-squared code anywhere in `crates/` (searched for lotka, logistic, mendel, punnett and rk4).\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `equilibrium_stays_put` | 0 | ±1e-9 | required | α = 1.1, β = 0.4, δ = 0.1, γ = 0.4 started at (4, 2.75): drift over 100 time units |\n| `small_cycles_have_the_textbook_period` | 9.472 | ±1% | required | 2π/√(αγ) for a small orbit around that equilibrium |\n| `invariant_is_conserved` | ≤ 1e-6 | — | required | relative drift of the Lotka–Volterra invariant over 10 cycles |\n| `extinct_stays_extinct` | 0 | exact | required | a population driven below 1 stays at 0 |\n| `monohybrid_cross_expects_three_to_one` | 0.75 | exact | required | Aa × Aa, dominant phenotype fraction |\n| `dihybrid_cross_expects_nine_three_three_one` | 1 | exact | required | AaBb × AaBb gives 9/16, 3/16, 3/16, 1/16 |\n| `incomplete_dominance_gives_pink` | 0.5 | exact | required | Rr × Rr, intermediate phenotype fraction |\n| `seeded_offspring_scatter_near_the_expectation` | 0.75 | ±0.02 | required | dominant fraction in 10 000 seeded Aa × Aa offspring |\n| `mendels_peas_fit_three_to_one` | 0.263 | ±0.01 | required | χ² of 5474 round : 1850 wrinkled against 3:1 |\n| `same_seed_same_offspring` | 1 | exact | required | identical offspring lists for the same seed |\n\n## Scenarios to Demonstrate\n\n- A predator–prey cycle with its chart and phase-plane loop\n- A garden balanced to last a season, then the same garden tipped into collapse\n- A cross of two blue-carrying pinks giving a few blue blooms among 20 offspring\n- Mendel's counts beside the expected 3:1, with the χ² shown",
+  "description": "Added the no_std simbiguity-life engine crate (RK4 Lotka-Volterra predator-prey cycles, three-species Conservatory garden food chain with logistic prey capacity and absorbing <1 extinction floor, exact rational Punnett-square Mendelian crosses, PCG32-seeded offspring, and Pearson chi-squared goodness-of-fit), the simbiguity-life-wasm browser bridge, and the interactive site/demos/life/ showcase with 5 captured scenarios and full unit test suites. Scope verdict: delivered all 22 plan deliverables (engine modules, facade/architecture wiring, WASM bridge and demo, model card and changelog, and all 10 required acceptance tests); none deferred. Disclosures: extracted controls.js, cross-panel.js, rational.rs, and cross.rs to stay under the 500-line file budget, and recorded the model card in crates/simbiguity-life/capabilities.toml (covered automatically by xtask/src/capabilities.rs).\n\nAbsolute timing budgets (reported, not blocking — not in the app's start path). Say each in the Present summary; they fail on a slower machine:\n  - site/pkg-budget.txt — absolute timing budget, checked by xtask/src/check_budgets_tests.rs\n    → numbers measured on one machine fail on another: compare against a reference timed in the same run (\"≤ 3× the reference loop\"), or scale by a calibration run, instead of committing wall-clock medians\n\nIndependent review: plan review (gemini): 22 delivered, 0 partly, 0 missing — 98s, 148495 tokens\n  - `plan-1-91cd-the-engine`: delivered (crates/simbiguity-life/src/lib.rs:45)\n  - `plan-2-91cd-wiring`: delivered (crates/simbiguity/Cargo.toml:43)\n  - `plan-3-91cd-bridge-and-demo`: delivered (site/demos/life/index.html:284)\n  - `plan-4-91cd-records`: delivered (crates/simbiguity-life/capabilities.toml:4)\n  - `plan-file-91cd-crates-simbiguity-life-src-lib-rs`: delivered (crates/simbiguity-life/src/lib.rs:1)\n  - `plan-file-91cd-crates-simbiguity-life-src`: delivered (crates/simbiguity-life/src/populations.rs:1)\n  - `plan-file-91cd-crates-simbiguity-life-src-2`: delivered (crates/simbiguity-life/src/garden.rs:1)\n  - `plan-file-91cd-crates-simbiguity-life-src-3`: delivered (crates/simbiguity-life/src/genetics.rs:1)\n  - `plan-file-91cd-crates-simbiguity-life-src-stats`: delivered (crates/simbiguity-life/src/stats.rs:1)\n  - `plan-file-91cd-crates-simbiguity-life-src-error`: delivered (crates/simbiguity-life/src/error.rs:1)\n  - `plan-file-91cd-crates-simbiguity-life-wasm-src`: delivered (crates/simbiguity-life-wasm/src/lib.rs:1)\n  - `plan-file-91cd-site-demos-life-index-html`: delivered (site/demos/life/index.html:1)\n  - `plan-value-91cd-equilibrium-stays-put`: delivered (crates/simbiguity-life/src/tests.rs:22)\n  - `plan-value-91cd-small-cycles-have-the-textbook`: delivered (crates/simbiguity-life/src/tests.rs:50)\n  - `plan-value-91cd-invariant-is-conserved`: delivered (crates/simbiguity-life/src/tests.rs:68)\n  - `plan-value-91cd-extinct-stays-extinct`: delivered (crates/simbiguity-life/src/tests.rs:177)\n  - `plan-value-91cd-monohybrid-cross-expects-three`: delivered (crates/simbiguity-life/src/tests.rs:318)\n  - `plan-value-91cd-dihybrid-cross-expects-nine`: delivered (crates/simbiguity-life/src/tests.rs:331)\n  - `plan-value-91cd-incomplete-dominance-gives-pink`: delivered (crates/simbiguity-life/src/tests.rs:356)\n  - `plan-value-91cd-seeded-offspring-scatter-near`: delivered (crates/simbiguity-life/src/tests.rs:373)\n  - `plan-value-91cd-mendels-peas-fit-three-to-one`: delivered (crates/simbiguity-life/src/tests.rs:444)\n  - `plan-value-91cd-same-seed-same-offspring`: delivered (crates/simbiguity-life/src/tests.rs:387)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/data-structure.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/analogies-demo-omits-material-texture-uploads-before-rendering.md",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/plans/living-things-as-simulations-predators-and-prey-a-garden-s-food-chain-and-mendelian-crosses.md\t.codeyam/plans/completed/living-things-as-simulations-predators-and-prey-a-garden-s-food-chain-and-mendelian-crosses.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/enforce-ocean-256x256-step-cost-budget-in-default-test-runs.md",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/proposed-plans.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/finalize-debt.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/scenario-taxonomy.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "ARCHITECTURE.md",
+      "status": "modified"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.lock",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/build-site.sh",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/manifest.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/docs/browser-api.md",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/architecture_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/check_budgets_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/life-breeding-vines-blue-bloom-cross.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/life-mendel-1866-peas-and-chi-squared-fit.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/life-predator-garden-balanced-season.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/life-predator-garden-tipped-into-collapse.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/life-predator-prey-cycles-and-phase-plane-loop.json",
+      "status": "added"
+    },
+    {
+      "path": "api/simbiguity-life-wasm.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/simbiguity-life.txt",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-life-wasm/Cargo.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-life-wasm/src/charts.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-life-wasm/src/cross.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-life-wasm/src/lib.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-life-wasm/src/readouts.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-life-wasm/src/status.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-life-wasm/src/tests.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-life-wasm/src/view.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-life/Cargo.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-life/capabilities.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-life/src/error.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-life/src/garden.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-life/src/genetics.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-life/src/lib.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-life/src/populations.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-life/src/rational.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-life/src/stats.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-life/src/tests.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/life/controls.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/life/controls.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/life/cross-panel.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/life/cross-panel.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/life/demo.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/life/index.html",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/life/readouts.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/life/readouts.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/life/state.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/life/state.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/life.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/life-bridge.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/life-bridge.test.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 11,
+    "testCache": 13,
+    "dependencyGraph": 83
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Life - Breeding Vines Blue Bloom Cross",
+      "screenshotPath": "life-breeding-vines-blue-bloom-cross--desktop.png"
+    },
+    {
+      "name": "Life - Mendel 1866 Peas and Chi-Squared Fit",
+      "screenshotPath": "life-mendel-1866-peas-and-chi-squared-fit--desktop.png"
+    },
+    {
+      "name": "Life - Predator Garden Balanced Season",
+      "screenshotPath": "life-predator-garden-balanced-season--desktop.png"
+    },
+    {
+      "name": "Life - Predator Garden Tipped into Collapse",
+      "screenshotPath": "life-predator-garden-tipped-into-collapse--desktop.png"
+    },
+    {
+      "name": "Life - Predator-Prey Cycles and Phase-Plane Loop",
+      "screenshotPath": "life-predator-prey-cycles-and-phase-plane-loop--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 1489,
+    "passed": 1481,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 1,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 1488,
+        "passed": 1481
+      }
+    ]
+  }
+}

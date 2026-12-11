@@ -1,0 +1,96 @@
+# What simbiguity-perception can do, which demo shows it, and which tests
+# prove it. Read by `cargo run -p xtask -- site-report` for the engine status page.
+
+[[capability]]
+name = "Weber's law, Fechner's scale and Stevens's power law"
+description = "Just-noticeable differences (ΔI = k·I), Fechner's logarithmic sensation scale, and Stevens's power law with cited sensory exponents across nine modalities."
+demo = "demos/perception/#view=staircase"
+model = "Weber's proportional difference threshold ΔI = k·I, Fechner's integral S = k_s·ln(I / I_0), and Stevens's power law ψ = k_s·I^a."
+assumptions = [
+    "Weber's fraction k is constant over the mid-range of stimulus intensities (breaks down near absolute detection threshold and saturation).",
+    "Stevens exponents represent population geometric means from magnitude-estimation experiments.",
+]
+valid_range = "Strictly positive finite intensities and Weber fractions in the mid-intensity psychophysical range."
+references = [
+    { title = "Weber–Fechner law (Wikipedia)", url = "https://en.wikipedia.org/wiki/Weber%E2%80%93Fechner_law" },
+]
+proves = [
+    "tests/acceptance::weber_jnd",
+]
+
+[[capability]]
+name = "Equal-variance Gaussian signal detection theory"
+description = "Sensitivity d', response criterion c, likelihood ratio β, ROC curves, 2AFC conversion, and deterministic double-precision normal CDF and inverse normal CDF."
+demo = "demos/perception/#view=detection&preset=cautious-vs-bold"
+model = "Equal-variance Gaussian noise N(-d'/2, 1) and signal N(+d'/2, 1) decision variables; Acklam rational approximation with Halley refinement for Φ⁻¹(p)."
+assumptions = [
+    "Equal-variance Gaussian signal and noise distributions (symmetric ROC curves around the minor diagonal).",
+    "Independent, identically distributed trials with stationary sensitivity d' and criterion c.",
+]
+valid_range = "Hit rates, false-alarm rates and quantiles strictly in (0, 1); finite d' and criterion c."
+references = [
+    { title = "Macmillan & Creelman, Detection Theory: A User's Guide (2nd ed., 2005)", url = "https://doi.org/10.4324/9781410611147" },
+]
+proves = [
+    "tests/acceptance::inverse_normal_accuracy",
+    "tests/acceptance::d_prime_from_rates",
+    "tests/acceptance::unbiased_criterion_is_zero",
+    "tests/acceptance::sdt_roc_and_two_afc_identities",
+    "tests/acceptance::same_seed_same_trials",
+]
+
+[[capability]]
+name = "Psychometric functions and Levitt adaptive staircases"
+description = "Cumulative-normal and Weibull psychometric curves with guess and lapse asymptotes, paired with deterministic seeded Levitt up–down staircases (1-down 1-up, 2-down 1-up targeting 70.7%, 3-down 1-up)."
+demo = "demos/perception/#view=staircase&seed=42"
+model = "Psychometric curve ψ(x) = γ + (1 - γ - λ)·F(x) driven by a Markov up–down stepping rule converging where ψ(x)^D = (1 - ψ(x))^U."
+assumptions = [
+    "Stationary observer threshold across trials (no fatigue, adaptation, or perceptual learning during a staircase run).",
+    "Independent Bernoulli responses conditional on the current stimulus intensity.",
+]
+valid_range = "Finite stimulus bounds with positive step delta (linear) or ratio > 1 (geometric), guess + lapse < 1."
+references = [
+    { title = "Levitt, Transformed Up-Down Methods in Psychoacoustics, J. Acoust. Soc. Am. 49(2B):467-477 (1971)", url = "https://doi.org/10.1121/1.1912375" },
+]
+proves = [
+    "tests/acceptance::two_down_one_up_converges",
+    "tests/acceptance::same_seed_same_trials",
+    "tests/simulations_and_errors::snapshot_restore_reproduces_identical_future_across_all_sims",
+]
+
+[[capability]]
+name = "Ex-Gaussian reaction times, Donders subtraction and Hick's law"
+description = "Seeded ex-Gaussian reaction-time sampling and overflow-free density evaluation, Donders's simple-vs-choice subtraction with standard error, and Hick–Hyman choice latency."
+demo = "demos/perception/#view=reaction&seed=7"
+model = "Convolution of Gaussian N(μ, σ²) and exponential Exp(1/τ) latencies; Donders additive-stage subtraction; Hick's law RT = a + b·log₂(n + 1)."
+assumptions = [
+    "Reaction times are independent across trials with no sequential priming or speed–accuracy drift.",
+    "Donders's pure-insertion assumption: adding a choice stage does not alter perceptual or motor stage durations.",
+]
+valid_range = "Positive σ and τ, non-negative Hick intercept and slope, and at least one choice."
+references = [
+    { title = "Mental chronometry (Wikipedia — Donders 1868 & Hick 1952)", url = "https://en.wikipedia.org/wiki/Mental_chronometry" },
+]
+proves = [
+    "tests/acceptance::hick_three_choices",
+    "tests/acceptance::donders_subtraction",
+    "tests/acceptance::same_seed_same_trials",
+]
+
+[[capability]]
+name = "V1 cortical retinotopy, lesions, scotomas and blind spot"
+description = "Complex-log visual-field-to-V1 mapping with Horton & Hoyt cortical magnification (17.3 / (E + 0.75) mm/deg), forward lesion-to-scotoma and inverse scotoma-to-lesion recovery, equivalent lesions producing the same blind patch, and the physiological blind spot."
+demo = "demos/perception/#view=retinotopy&preset=occipital-pole"
+model = "Complex-log monopole map w = A·ln((z + a)/a) with A = 17.3 mm, a = 0.75° (Horton & Hoyt 1991), contralateral and vertically inverted between visual field and calcarine banks."
+assumptions = [
+    "Idealised 2D V1 sheet only, symmetric between left and right hemispheres without sulcal folding or individual anatomical variability.",
+    "Circular cortical lesions evaluated on the flat V1 coordinate plane.",
+]
+valid_range = "Visual eccentricities in [0°, 90°] and cortical coordinates inside the V1 vertical-meridian boundary."
+references = [
+    { title = "Horton & Hoyt, The Representation of the Visual Field in Human Striate Cortex, Arch. Ophthalmol. 109(6):816-824 (1991)", url = "https://doi.org/10.1001/archopht.1991.01080060080030" },
+]
+proves = [
+    "tests/acceptance::cortical_distance_central_ten_degrees",
+    "tests/acceptance::retinotopy_lesions_blind_spot_and_equivalent_solutions",
+]

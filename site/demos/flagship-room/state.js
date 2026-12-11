@@ -1,6 +1,10 @@
 // state.js — URL hash/query state parsing and pure readout formatting for the
 // Flagship Period Room demo.
 
+import { formatLuminance } from "../../js/exposure-format.js";
+
+export { formatLuminance };
+
 export const PRESET_LABELS = Object.freeze({
   noon: "Noon daylight",
   golden: "Golden hour",
@@ -9,7 +13,13 @@ export const PRESET_LABELS = Object.freeze({
 });
 
 export const VALID_PRESETS = new Set(Object.keys(PRESET_LABELS));
-export const VALID_MODES = new Set(["room", "seeds"]);
+export const VALID_MODES = new Set(["room", "seeds", "open", "studio"]);
+export const MODE_LABELS = Object.freeze({
+  room: "Period room",
+  seeds: "3-seed chair",
+  open: "Open parts",
+  studio: "3-seed easel & box",
+});
 export const DEFAULT_SEED = 101;
 
 export const WALK_KEYS = new Set([
@@ -23,21 +33,27 @@ export const WALK_KEYS = new Set([
   "ArrowRight",
 ]);
 
-/** Parses lighting preset, showcase mode, variation seed and time offset from URL hash/search. */
+/** Parses lighting preset, showcase mode, variation seed, time offset and optional adaptation transition from URL hash/search. */
 export function stateFromHash(hash, search = "") {
   const merged = new URLSearchParams((search || "").replace(/^\?/, ""));
   for (const [k, v] of new URLSearchParams((hash || "").replace(/^#/, ""))) {
     merged.set(k, v);
   }
   const presetRaw = merged.get("preset") || "noon";
+  const toRaw = merged.get("to") || "";
   const modeRaw = merged.get("view") || merged.get("mode") || "room";
   const seedRaw = Number(merged.get("seed"));
   const tRaw = Number(merged.get("t"));
+  const adaptRaw = Number(merged.get("adapt"));
+  const compare = merged.has("compare") && merged.get("compare") !== "0";
   return {
     preset: VALID_PRESETS.has(presetRaw) ? presetRaw : "noon",
+    to: VALID_PRESETS.has(toRaw) ? toRaw : null,
     mode: VALID_MODES.has(modeRaw) ? modeRaw : "room",
     seed: Number.isFinite(seedRaw) && seedRaw >= 1 ? Math.round(seedRaw) : DEFAULT_SEED,
     t: Number.isFinite(tRaw) && tRaw > 0 ? Math.min(tRaw, 10) : 0,
+    adapt: Number.isFinite(adaptRaw) && adaptRaw >= 0 ? Math.min(adaptRaw, 600) : 0,
+    compare,
   };
 }
 
@@ -51,14 +67,35 @@ export function hashFromState(state) {
   return str ? `#${str}` : "";
 }
 
+/** Parses optional camera walk/look offsets (`fwd`, `str`, `yaw`, `pitch` in metres/degrees) from URL hash/search. */
+export function cameraPoseFromHash(hash, search = "") {
+  const merged = new URLSearchParams((search || "").replace(/^\?/, ""));
+  for (const [k, v] of new URLSearchParams((hash || "").replace(/^#/, ""))) {
+    merged.set(k, v);
+  }
+  const num = (key, limit) => {
+    const raw = merged.get(key);
+    if (raw == null || raw === "") return 0;
+    const v = Number(raw);
+    return Number.isFinite(v) ? Math.max(-limit, Math.min(limit, v)) : 0;
+  };
+  return {
+    fwd: num("fwd", 6),
+    str: num("str", 6),
+    yaw: num("yaw", 180),
+    pitch: num("pitch", 75),
+  };
+}
+
 /** Converts live flagship readouts and frame time into display strings keyed by element id. */
 export function formatReadouts(r, frameMs = 0) {
   return {
     "r-preset": PRESET_LABELS[r.preset] || r.preset,
-    "r-mode": r.mode === "seeds" ? "3-seed chair" : "Period room",
+    "r-mode": MODE_LABELS[r.mode] || "Period room",
     "r-props": String(r.propCount),
     "r-tris": r.triangleCount.toLocaleString("en-US"),
     "r-ev": `EV ${r.ev100.toFixed(1)}`,
+    "r-adapt": formatLuminance(r.adaptationLuminance),
     "r-scale": `${Math.round(r.renderScale * 100)}%`,
     "r-frame": frameMs > 0 ? `${frameMs.toFixed(1)} ms` : "–",
     "r-seed": String(r.seed),

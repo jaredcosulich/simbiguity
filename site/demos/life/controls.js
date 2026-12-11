@@ -1,0 +1,204 @@
+// controls.js — scene tabs, Lotka–Volterra/garden presets, sliders and Mendelian
+// cross controls for the Living Things demo.
+
+import { GARDEN_PRESETS, SCENE_META, SCENE_SLUGS } from "./state.js";
+
+/** Preset initial populations for the two-species Lotka–Volterra tab. */
+export const LV_PRESETS = Object.freeze({
+  classic: { prey: 6.0, predators: 1.8 },
+  small: { prey: 4.2, predators: 2.75 },
+  equilibrium: { prey: 4.0, predators: 2.75 },
+});
+
+/** Resolves a Lotka–Volterra preset slug to `{ prey, predators }`. Pure. */
+export function lvPresetValues(key) {
+  return Object.hasOwn(LV_PRESETS, key) ? LV_PRESETS[key] : LV_PRESETS.classic;
+}
+
+/** Returns `[value, label]` options for the parent-genotype `<select>` menus. Pure. */
+export function parentOptions(isVines) {
+  return isVines
+    ? [
+        ["0", "BB (crimson)"],
+        ["1", "Bb (violet-pink carrier)"],
+        ["2", "bb (cerulean blue)"],
+      ]
+    : [
+        ["0", "RR (homozygous round)"],
+        ["1", "Rr (heterozygous round)"],
+        ["2", "rr (wrinkled)"],
+      ];
+}
+
+/**
+ * Computes tab selection, plot metadata, control visibility, and formatted
+ * slider labels for `state`. Pure.
+ * @param {Record<string, any>} state
+ */
+export function controlStates(state) {
+  const scene = Object.hasOwn(SCENE_META, state.scene) ? state.scene : "cycles";
+  const meta = SCENE_META[scene];
+  const scenes = {};
+  for (const slug of SCENE_SLUGS) scenes[slug] = slug === scene;
+
+  const isVines = scene === "vines";
+  const isCross = isVines || scene === "mendel";
+  const hideParents = !isVines && state.crossMode >= 2;
+
+  const gardenPressed = {};
+  for (const key of Object.keys(GARDEN_PRESETS)) {
+    gardenPressed[key] = state.preset === key;
+  }
+
+  return {
+    scene,
+    scenes,
+    title: meta.title,
+    blurb: meta.blurb,
+    primaryPlotTitle: meta.primaryPlotTitle,
+    primaryPlotCaption: meta.primaryPlotCaption,
+    primaryLegendA: meta.primaryLegendA,
+    primaryLegendB: meta.primaryLegendB,
+    primaryLegendC: meta.primaryLegendC,
+    secondaryPlotTitle: meta.secondaryPlotTitle,
+    secondaryPlotCaption: meta.secondaryPlotCaption,
+    secondaryLegendA: meta.secondaryLegendA,
+    secondaryLegendB: meta.secondaryLegendB,
+    showCycles: scene === "cycles",
+    showGarden: scene === "garden",
+    showCross: isCross,
+    showMendelModes: scene === "mendel",
+    hideParents,
+    preyValue: String(state.prey),
+    preyText: Number(state.prey).toFixed(2),
+    predatorsValue: String(state.predators),
+    predatorsText: Number(state.predators).toFixed(2),
+    aphidsValue: String(state.aphids),
+    aphidsText: String(Math.round(state.aphids)),
+    ladybirdsValue: String(state.ladybirds),
+    ladybirdsText: String(Math.round(state.ladybirds)),
+    birdsValue: String(state.birds),
+    birdsText: String(Math.round(state.birds)),
+    gardenPressed,
+    parentChoices: parentOptions(isVines),
+    parentAValue: String(state.parentA),
+    parentBValue: String(state.parentB),
+    crossMode: Number(state.crossMode),
+    batch20Pressed: state.count === 20,
+    batch1000Pressed: state.count === 1000,
+  };
+}
+
+/** Synchronizes tabs, legends, sliders, parent selectors and aria attributes in `doc`. */
+export function syncControls(doc, state) {
+  const view = controlStates(state);
+  doc.getElementById("scene-title").textContent = view.title;
+  doc.getElementById("scene-blurb").textContent = view.blurb;
+
+  for (const tab of doc.querySelectorAll("[data-scene]")) {
+    tab.setAttribute("aria-selected", String(view.scenes[tab.dataset.scene] === true));
+  }
+
+  doc.getElementById("primary-plot-title").textContent = view.primaryPlotTitle;
+  doc.getElementById("primary-plot-caption").textContent = view.primaryPlotCaption;
+  doc.querySelector("#primary-legend-a .lbl").textContent = view.primaryLegendA;
+  doc.querySelector("#primary-legend-b .lbl").textContent = view.primaryLegendB;
+  const legC = doc.getElementById("primary-legend-c");
+  legC.hidden = !view.primaryLegendC;
+  if (view.primaryLegendC) {
+    legC.querySelector(".lbl").textContent = view.primaryLegendC;
+  }
+
+  doc.getElementById("secondary-plot-title").textContent = view.secondaryPlotTitle;
+  doc.getElementById("secondary-plot-caption").textContent = view.secondaryPlotCaption;
+  doc.querySelector("#secondary-legend-a .lbl").textContent = view.secondaryLegendA;
+  doc.querySelector("#secondary-legend-b .lbl").textContent = view.secondaryLegendB;
+
+  doc.getElementById("controls-cycles").hidden = !view.showCycles;
+  doc.getElementById("controls-garden").hidden = !view.showGarden;
+  doc.getElementById("controls-cross").hidden = !view.showCross;
+
+  if (view.showCycles) {
+    doc.getElementById("slider-prey").value = view.preyValue;
+    doc.getElementById("val-prey").textContent = view.preyText;
+    doc.getElementById("slider-predators").value = view.predatorsValue;
+    doc.getElementById("val-predators").textContent = view.predatorsText;
+  } else if (view.showGarden) {
+    doc.getElementById("slider-aphids").value = view.aphidsValue;
+    doc.getElementById("val-aphids").textContent = view.aphidsText;
+    doc.getElementById("slider-ladybirds").value = view.ladybirdsValue;
+    doc.getElementById("val-ladybirds").textContent = view.ladybirdsText;
+    doc.getElementById("slider-birds").value = view.birdsValue;
+    doc.getElementById("val-birds").textContent = view.birdsText;
+    for (const btn of doc.querySelectorAll("[data-garden-preset]")) {
+      btn.setAttribute("aria-pressed", String(view.gardenPressed[btn.dataset.gardenPreset] === true));
+    }
+  } else {
+    doc.getElementById("mendel-mode-row").hidden = !view.showMendelModes;
+    const optionsHtml = view.parentChoices
+      .map(([v, label]) => `<option value="${v}">${label}</option>`)
+      .join("");
+    const selA = doc.getElementById("select-parent-a");
+    const selB = doc.getElementById("select-parent-b");
+    selA.innerHTML = optionsHtml;
+    selB.innerHTML = optionsHtml;
+    selA.value = view.parentAValue;
+    selB.value = view.parentBValue;
+
+    doc.getElementById("parent-a-wrap").hidden = view.hideParents;
+    doc.getElementById("parent-b-wrap").hidden = view.hideParents;
+
+    for (const btn of doc.querySelectorAll("[data-mendel-mode]")) {
+      btn.setAttribute("aria-pressed", String(Number(btn.dataset.mendelMode) === view.crossMode));
+    }
+    doc.getElementById("batch-20").setAttribute("aria-pressed", String(view.batch20Pressed));
+    doc.getElementById("batch-1000").setAttribute("aria-pressed", String(view.batch1000Pressed));
+  }
+}
+
+/** Attaches click, input and change listeners for all demo controls in `doc`. */
+export function bindControls(doc, handlers) {
+  for (const tab of doc.querySelectorAll("[data-scene]")) {
+    tab.addEventListener("click", () => handlers.onScene(tab.dataset.scene));
+  }
+
+  for (const btn of doc.querySelectorAll("[data-lv-preset]")) {
+    btn.addEventListener("click", () => handlers.onLvPreset(btn.dataset.lvPreset));
+  }
+
+  doc.getElementById("slider-prey").addEventListener("input", (e) => {
+    handlers.onPrey(Number(e.target.value));
+  });
+  doc.getElementById("slider-predators").addEventListener("input", (e) => {
+    handlers.onPredators(Number(e.target.value));
+  });
+
+  for (const btn of doc.querySelectorAll("[data-garden-preset]")) {
+    btn.addEventListener("click", () => handlers.onGardenPreset(btn.dataset.gardenPreset));
+  }
+
+  for (const [id, key] of [
+    ["slider-aphids", "aphids"],
+    ["slider-ladybirds", "ladybirds"],
+    ["slider-birds", "birds"],
+  ]) {
+    doc.getElementById(id).addEventListener("input", (e) => {
+      handlers.onGardenSlider(key, Number(e.target.value));
+    });
+  }
+
+  for (const btn of doc.querySelectorAll("[data-mendel-mode]")) {
+    btn.addEventListener("click", () => handlers.onMendelMode(Number(btn.dataset.mendelMode)));
+  }
+
+  doc.getElementById("select-parent-a").addEventListener("change", (e) => {
+    handlers.onParentA(Number(e.target.value));
+  });
+  doc.getElementById("select-parent-b").addEventListener("change", (e) => {
+    handlers.onParentB(Number(e.target.value));
+  });
+
+  doc.getElementById("batch-20").addEventListener("click", () => handlers.onBatchCount(20));
+  doc.getElementById("batch-1000").addEventListener("click", () => handlers.onBatchCount(1000));
+  doc.getElementById("new-seed").addEventListener("click", () => handlers.onNewSeed());
+}

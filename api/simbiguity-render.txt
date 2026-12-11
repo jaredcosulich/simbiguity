@@ -420,7 +420,13 @@ commands.rs: Uniform :: CameraMotion = 76
 commands.rs: Uniform :: CameraLens = 77
 commands.rs: Uniform :: CameraGrade = 78
 commands.rs: Uniform :: Triplanar = 79
-commands.rs: impl Uniform :: pub const COUNT: u32 = 80
+commands.rs: Uniform :: ShadowFrame = 80
+commands.rs: Uniform :: ShadowCascadeMat1 = 81
+commands.rs: Uniform :: ShadowCascadeMat2 = 82
+commands.rs: Uniform :: ShadowCascadeSplits = 83
+commands.rs: Uniform :: ShadowCascadeTexels = 84
+commands.rs: Uniform :: ShadowCascadeDir = 85
+commands.rs: impl Uniform :: pub const COUNT: u32 = 86
 commands.rs: impl Uniform :: pub const SKY_SH: [Uniform; 7] = [
 commands.rs: impl Uniform :: pub const ATMOS: [Uniform; crate::media::ATMOS_UNIFORM_COUNT] = [
 commands.rs: impl Uniform :: pub const CLOUDS: [Uniform; crate::clouds::CLOUD_UNIFORM_COUNT] = [
@@ -463,6 +469,7 @@ commands.rs: Command :: BindTarget(Option<u32>)
 commands.rs: Command :: BindTexture
 commands.rs: Command :: FullscreenPass(Program)
 commands.rs: Command :: BindCubeFace
+commands.rs: Command :: BindShadowLayer
 commands.rs: Command :: BindShadow
 commands.rs: Command :: UpdateMesh
 commands.rs: Command :: BindVolume(u32)
@@ -479,6 +486,7 @@ commands.rs: Command :: UploadGrass
 commands.rs: Command :: UploadSkyIbl
 commands.rs: Command :: UploadLightLut
 commands.rs: Command :: UploadGradingLut
+commands.rs: Command :: ViewportRect
 commands.rs: pub struct CommandBuffer
 commands.rs: impl CommandBuffer :: pub fn new() -> CommandBuffer
 commands.rs: impl CommandBuffer :: pub fn clear(&mut self)
@@ -751,6 +759,8 @@ look.rs: impl Look :: pub fn apply_with_level(&self, scene: &mut Scene, level: &
 look.rs: impl Look :: pub fn apply_to_scene(&self, scene: &mut Scene)
 look.rs: impl Look :: pub fn apply_to_scene_with_level(&self, scene: &mut Scene, level: &Level)
 look.rs: impl Look :: pub fn step_exposure(&mut self, scene: &mut Scene, eye: Vec3, dt: f64) -> f64
+look.rs: impl Look :: pub fn adaptation_luminance(&self) -> f64
+look.rs: impl Look :: pub fn ev100(&self) -> f64
 look.rs: impl Look :: pub fn step_resolution(&mut self, scene: &mut Scene, cost_ms: f64, interval_ms: Option<f64>, gpu_ms: Option<f64>) -> f64
 ltc.rs: pub const LTC_TABLE_SIZE: usize = 16
 ltc.rs: pub const LIGHT_LUT_WIDTH: u32 = (LTC_TABLE_SIZE * 2) as u32
@@ -910,6 +920,7 @@ pathtrace.rs: pub const MIN_BOUNCES: usize = 3
 pathtrace.rs: pub const MAX_BOUNCES: usize = 64
 pathtrace.rs: pub const MAX_DISTANCE: f64 = 1.0e4
 pathtrace.rs: pub fn basis(n: Vec3) -> (Vec3, Vec3)
+pathtrace.rs: pub fn cosine_direction_uv(n: Vec3, u1: f64, u2: f64) -> Vec3
 pathtrace.rs: pub fn cosine_direction(n: Vec3, rng: &mut Rng) -> Vec3
 pathtrace.rs: pub fn radiance(scene: &GiScene, origin: Vec3, dir: Vec3, rng: &mut Rng) -> [f64; 3]
 pathtrace.rs: pub fn irradiance(scene: &GiScene, point: Vec3, normal: Vec3, samples: usize, seed: u64) -> [f64; 3]
@@ -1477,10 +1488,13 @@ screen_gi.rs: pub fn contact_shadow_visibility(max_dist: f64, thickness: f64, st
 screen_gi.rs: pub fn gtao_slice(h1: f64, h2: f64, n: f64) -> f64
 screen_gi.rs: pub fn env_brdf(f0: [f64; 3], roughness: f64, n_dot_v: f64) -> [f64; 3]
 screen_gi.rs: pub fn env_brdf_clearcoat(f0: [f64; 3], roughness: f64, n_dot_v: f64, clearcoat: f64, clearcoat_roughness: f64) -> ([f64; 3], f64)
+shadow.rs: pub use crate::shadow_cascades::{practical_splits, sun_cascades, sun_cascades_sized, Cascade, CascadeView, CASCADE_COUNT, CASCADE_LAMBDA, CASCADE_MAP_SIZE, DEFAULT_SHADOW_DISTANCE}
+shadow.rs: pub use crate::shadow_filter::{compare_bilinear, filter_lit_fraction, filter_radius_texels, shadow_rotation_angle, MIN_FILTER_TEXELS, PCF_TAPS, POISSON_DISK_12}
 shadow.rs: pub const MAX_SHADOWS: usize = 4
 shadow.rs: pub const MAP_SIZE: u32 = 1024
 shadow.rs: pub const CUBE_SIZE: u32 = 512
 shadow.rs: pub const FIRST_TARGET: u32 = 16
+shadow.rs: pub const ARRAY_TARGET: u32 = FIRST_TARGET + MAX_SHADOWS as u32
 shadow.rs: pub const FAR: f32 = 1.0e30
 shadow.rs: pub const NEAR: f64 = 0.02
 shadow.rs: pub const MAX_FILTER_TEXELS: f64 = 24.0
@@ -1504,8 +1518,15 @@ shadow.rs: struct ShadowMap :: pub size: u32
 shadow.rs: struct ShadowMap :: pub view_proj: [Mat4; 6]
 shadow.rs: struct ShadowMap :: pub light: [f64; 4]
 shadow.rs: struct ShadowMap :: pub params: [f64; 4]
+shadow.rs: struct ShadowMap :: pub cascade_count: u8
+shadow.rs: struct ShadowMap :: pub cascade_splits: [f32; CASCADE_COUNT]
+shadow.rs: struct ShadowMap :: pub cascade_texels: [f32; CASCADE_COUNT]
+shadow.rs: struct ShadowMap :: pub camera_forward: [f32; 3]
+shadow.rs: struct ShadowMap :: pub camera_near: f32
 shadow.rs: impl ShadowMap :: pub const NONE: ShadowMap = ShadowMap
 shadow.rs: impl ShadowMap :: pub fn faces(&self) -> usize
+shadow.rs: impl ShadowMap :: pub fn is_cascaded(&self) -> bool
+shadow.rs: impl ShadowMap :: pub fn quadrant_size(&self) -> u32
 shadow.rs: pub fn orthographic(left: f64, right: f64, bottom: f64, top: f64, near: f64, far: f64) -> Mat4
 shadow.rs: pub fn sun_view_projection(toward: Vec3, bounds: &Aabb) -> Mat4
 shadow.rs: pub fn sun_extent(bounds: &Aabb) -> f64
@@ -1515,6 +1536,7 @@ shadow.rs: pub const CUBE_FACES: [(Vec3, Vec3); 6] = [
 shadow.rs: pub fn cube_face_view_projection(position: Vec3, face: usize, far: f64) -> Mat4
 shadow.rs: pub fn plan(light: &LightSource, size: f64, bounds: &Aabb) -> ShadowMap
 shadow.rs: pub fn plan_sized(light: &LightSource, size: f64, bounds: &Aabb, resolution: u32) -> ShadowMap
+shadow.rs: pub fn plan_sized_with_camera(light: &LightSource, size: f64, bounds: &Aabb, resolution: u32, view: Option<&CascadeView>) -> ShadowMap
 shadow.rs: pub fn slope(n_dot_l: f64) -> f64
 shadow.rs: pub fn depth_bias(texel: f64, n_dot_l: f64) -> f64
 shadow.rs: pub fn normal_offset_bias(texel: f64, n_dot_l: f64) -> f64
@@ -1522,6 +1544,29 @@ shadow.rs: pub fn receiver_depth_at(depth: f64, offset: Vec3, normal: Vec3, n_do
 shadow.rs: pub fn receiver_depth_perspective(light_pos: Vec3, p: Vec3, offset: Vec3, normal: Vec3, dr: f64) -> f64
 shadow.rs: pub fn penumbra_width(size: f64, receiver: f64, blocker: f64, sun: bool) -> f64
 shadow.rs: pub fn in_shadow(point: Vec3, occluders: &[Aabb], light: &LightSource) -> bool
+shadow_cascades.rs: pub const CASCADE_COUNT: usize = 3
+shadow_cascades.rs: pub const CASCADE_MAP_SIZE: u32 = MAP_SIZE * 2
+shadow_cascades.rs: pub const CASCADE_LAMBDA: f64 = 0.75
+shadow_cascades.rs: pub const DEFAULT_SHADOW_DISTANCE: f64 = 40.0
+shadow_cascades.rs: pub struct CascadeView
+shadow_cascades.rs: struct CascadeView :: pub eye: Vec3
+shadow_cascades.rs: struct CascadeView :: pub view_proj: Mat4
+shadow_cascades.rs: impl CascadeView :: pub fn from_camera(camera: &impl Camera, aspect: f64) -> CascadeView
+shadow_cascades.rs: pub struct Cascade
+shadow_cascades.rs: struct Cascade :: pub view_proj: Mat4
+shadow_cascades.rs: struct Cascade :: pub split_near: f64
+shadow_cascades.rs: struct Cascade :: pub split_far: f64
+shadow_cascades.rs: struct Cascade :: pub texel: f64
+shadow_cascades.rs: pub fn practical_splits(near: f64, far: f64, count: usize, lambda: f64) -> [f64; CASCADE_COUNT + 1]
+shadow_cascades.rs: pub fn sun_cascades(toward: Vec3, camera: &impl Camera, casters: &Aabb, shadow_distance: f64) -> [Cascade; CASCADE_COUNT]
+shadow_cascades.rs: pub fn sun_cascades_sized(toward: Vec3, view: &CascadeView, casters: &Aabb, shadow_distance: f64, quadrant_size: u32) -> [Cascade; CASCADE_COUNT]
+shadow_filter.rs: pub const MIN_FILTER_TEXELS: f64 = 1.5
+shadow_filter.rs: pub const PCF_TAPS: usize = 12
+shadow_filter.rs: pub const POISSON_DISK_12: [[f64; 2]; PCF_TAPS] = [
+shadow_filter.rs: pub fn filter_radius_texels(penumbra_texels: f64) -> f64
+shadow_filter.rs: pub fn shadow_rotation_angle(frag_x: f64, frag_y: f64, frame: u64) -> f64
+shadow_filter.rs: pub fn compare_bilinear(map: &[f32], size: usize, uv: [f64; 2], receiver_distance: f64) -> f64
+shadow_filter.rs: pub fn filter_lit_fraction(map: &[f32], size: usize, uv: [f64; 2], radius_texels: f64, angle: f64, receiver_distance: f64, bilinear: bool) -> f64
 shadow_pass.rs: pub const DEFAULT_ATLAS_TEXELS: u64 = 2048 * 2048
 shadow_pass.rs: pub struct ShadowBudget
 shadow_pass.rs: struct ShadowBudget :: pub max_slots: usize
@@ -1547,6 +1592,7 @@ shadow_pass.rs: impl Shadows :: pub fn plan_ranked(scene: &Scene, opaque: &[usiz
 shadow_pass.rs: impl Shadows :: pub fn slot_word(&self, i: usize) -> f32
 shadow_pass.rs: impl Shadows :: pub fn encode(&self, scene: &Scene, opaque: &[usize], out: &mut CommandBuffer)
 shadow_pass.rs: impl Shadows :: pub fn push_uniforms(&self, out: &mut CommandBuffer)
+shadow_pass.rs: impl Shadows :: pub fn push_uniforms_with_frame(&self, frame: u64, out: &mut CommandBuffer)
 shadow_pass.rs: pub fn evaluate_point_shadow_factor(x: Vec3, n: Vec3, light_pos: Vec3, light_size: f64, res: u32, sample_stored: impl Fn(Vec3) -> f64) -> f64
 spectral.rs: pub struct Spectral
 spectral.rs: struct Spectral :: pub lights: alloc::vec::Vec<(usize, Bands)>
@@ -1657,6 +1703,8 @@ trace/bsdf.rs: Bsdf :: Spectral
 trace/bsdf.rs: Bsdf :: Subsurface
 trace/bsdf.rs: pub fn sample_dielectric(n: Vec3, v: Vec3, eta_i: f64, eta_t: f64, roughness: f64, rng: &mut Rng) -> Option<(Vec3, bool)>
 trace/bsdf.rs: impl Bsdf :: pub fn from_material(material: &Material) -> Bsdf
+trace/bsdf.rs: impl Bsdf :: pub fn primary_roughness(&self) -> f64
+trace/bsdf.rs: impl Bsdf :: pub fn regularized(&self, min_r: f64) -> Bsdf
 trace/bsdf.rs: impl Bsdf :: pub fn eval(&self, n: Vec3, v: Vec3, l: Vec3) -> [f64; 3]
 trace/bsdf.rs: impl Bsdf :: pub fn eval_in_frame(&self, n: Vec3, t: Vec3, b: Vec3, v: Vec3, l: Vec3, lut: Option<&Texture>) -> [f64; 3]
 trace/bsdf.rs: impl Bsdf :: pub fn pdf(&self, n: Vec3, v: Vec3, l: Vec3) -> f64
@@ -1684,6 +1732,9 @@ trace/photo.rs: pub const PHOTO_TILE_SIZE: u32 = 8
 trace/photo.rs: pub const PHOTO_MAX_BOUNCES: usize = 12
 trace/photo.rs: pub struct PhotoRenderer
 trace/photo.rs: impl PhotoRenderer :: pub fn new(scene: TraceScene, camera: &impl Camera, width: u32, height: u32) -> PhotoRenderer
+trace/photo.rs: impl PhotoRenderer :: pub fn with_seed(scene: TraceScene, camera: &impl Camera, width: u32, height: u32, seed: u64) -> PhotoRenderer
+trace/photo.rs: impl PhotoRenderer :: pub fn trace_pixel_sample(&self, x: u32, y: u32, pass: u32) -> [f64; 3]
+trace/photo.rs: impl PhotoRenderer :: pub fn exposure_scale(&self) -> f64
 trace/photo.rs: impl PhotoRenderer :: pub fn width(&self) -> u32
 trace/photo.rs: impl PhotoRenderer :: pub fn height(&self) -> u32
 trace/photo.rs: impl PhotoRenderer :: pub fn total_tiles(&self) -> usize
@@ -1694,6 +1745,7 @@ trace/photo.rs: impl PhotoRenderer :: pub fn radiance_at(&self, x: u32, y: u32) 
 trace/photo.rs: impl PhotoRenderer :: pub fn step_tiles(&mut self, max_tiles: usize) -> usize
 trace/photo.rs: impl PhotoRenderer :: pub fn step_until(&mut self, mut has_budget: impl FnMut() -> bool) -> usize
 trace/photo.rs: pub fn pixel_seed(pixel_index: usize, pass: u32) -> u64
+trace/photo.rs: pub fn pixel_seed_with(pixel_index: usize, pass: u32, seed: u64) -> u64
 trace/scene.rs: pub struct TraceTriangle
 trace/scene.rs: struct TraceTriangle :: pub p: [Vec3; 3]
 trace/scene.rs: struct TraceTriangle :: pub n: [Vec3; 3]
@@ -1729,6 +1781,7 @@ trace/scene.rs: pub struct TraceScene
 trace/scene.rs: struct TraceScene :: pub triangles: Vec<TraceTriangle>
 trace/scene.rs: struct TraceScene :: pub materials: Vec<TraceMaterial>
 trace/scene.rs: struct TraceScene :: pub lights: Vec<LightSource>
+trace/scene.rs: struct TraceScene :: pub ies_profiles: Vec<IesProfile>
 trace/scene.rs: struct TraceScene :: pub area_lights: Vec<SphereLight>
 trace/scene.rs: struct TraceScene :: pub sky: [f64; 3]
 trace/scene.rs: struct TraceScene :: pub ev100: f64

@@ -151,6 +151,24 @@ When the user asks you to actually make a change:
 From that point the prototype contract governs: edit files freely, drive the
 live preview, iterate visually, and leave the edits in the working tree.
 
+## When the user asks for an audit
+
+An audit (`/codeyam-audit`) commits, pushes and runs the whole-repo check, so
+it never runs in this chat. It runs in the Build tab, where its progress is
+visible. When the user asks to audit, finalize, or "get this branch
+merge-ready":
+
+1. Say in one line that you are handing off to the Build tab to run the audit
+   there.
+2. Run `codeyam-editor editor launch-audit`.
+3. If it is refused (exit 2), relay its reason in plain words and stop.
+   Otherwise end your turn. Do **not** run the audit yourself; the editor has
+   already moved to Build and started it.
+
+If the user asks what is left, or whether the branch can merge, and fast
+commits are waiting on the full check, mention once that an audit settles them
+and offer to start it.
+
 ## Ending
 
 The user ends this chat with the "I'm done" button, which sends you an

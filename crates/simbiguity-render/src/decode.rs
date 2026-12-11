@@ -394,6 +394,25 @@ fn decode_one(op: u32, p: &[u32], at: usize) -> Result<Command, DecodeError> {
                 texels: p[1..].to_vec(),
             }
         }
+        36 => {
+            need(4)?;
+            Command::ViewportRect {
+                x: p[0],
+                y: p[1],
+                width: p[2],
+                height: p[3],
+            }
+        }
+        37 => {
+            need(2)?;
+            if p[1] as usize >= crate::shadow::MAX_SHADOWS {
+                return Err(bad);
+            }
+            Command::BindShadowLayer {
+                target: p[0],
+                layer: p[1],
+            }
+        }
         _ => return Err(DecodeError::UnknownOp { op, at }),
     })
 }
@@ -516,6 +535,12 @@ fn uniform(v: u32) -> Option<Uniform> {
         CameraLens,
         CameraGrade,
         Triplanar,
+        ShadowFrame,
+        ShadowCascadeMat1,
+        ShadowCascadeMat2,
+        ShadowCascadeSplits,
+        ShadowCascadeTexels,
+        ShadowCascadeDir,
     ]
     .get(v as usize)
     .copied()
@@ -611,6 +636,10 @@ mod tests {
                 target: 17,
                 face: 5,
             },
+            Command::BindShadowLayer {
+                target: 20,
+                layer: 2,
+            },
             Command::BindShadow {
                 slot: 3,
                 target: 17,
@@ -704,6 +733,18 @@ mod tests {
                 size: 2,
                 texels: vec![1, 2, 3, 4, 5, 6, 7, 8],
             },
+            Command::ViewportRect {
+                x: 1024,
+                y: 0,
+                width: 1024,
+                height: 1024,
+            },
+            Command::SetUniformF32(Uniform::ShadowFrame, 7.0),
+            Command::SetUniformMat4(Uniform::ShadowCascadeMat1, [1.0; 16]),
+            Command::SetUniformMat4(Uniform::ShadowCascadeMat2, [2.0; 16]),
+            Command::SetUniformVec4(Uniform::ShadowCascadeSplits, [3.9, 14.0, 40.0, 1.0]),
+            Command::SetUniformVec4(Uniform::ShadowCascadeTexels, [0.004, 0.015, 0.06, 1024.0]),
+            Command::SetUniformVec4(Uniform::ShadowCascadeDir, [0.0, 0.0, -1.0, 0.1]),
         ]
     }
 
@@ -1119,8 +1160,14 @@ mod tests {
         assert_eq!(uniform(77), Some(Uniform::CameraLens));
         assert_eq!(uniform(78), Some(Uniform::CameraGrade));
         assert_eq!(uniform(79), Some(Uniform::Triplanar));
-        assert_eq!(uniform(80), None);
-        assert_eq!(Uniform::COUNT, 80);
+        assert_eq!(uniform(80), Some(Uniform::ShadowFrame));
+        assert_eq!(uniform(81), Some(Uniform::ShadowCascadeMat1));
+        assert_eq!(uniform(82), Some(Uniform::ShadowCascadeMat2));
+        assert_eq!(uniform(83), Some(Uniform::ShadowCascadeSplits));
+        assert_eq!(uniform(84), Some(Uniform::ShadowCascadeTexels));
+        assert_eq!(uniform(85), Some(Uniform::ShadowCascadeDir));
+        assert_eq!(uniform(86), None);
+        assert_eq!(Uniform::COUNT, 86);
     }
 
     /// BindFresnelLut (opcode 27) carries one texture id word and rejects
@@ -1371,6 +1418,15 @@ mod tests {
             CommandBuffer::decode(&[MAGIC, VERSION, header(35, 5), 2, 1, 2, 3, 4]),
             Err(DecodeError::BadLength { op: 35, at: 2 })
         );
+        // Op 37: BindShadowLayer needs target + layer (0..4).
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, header(37, 1), 20]),
+            Err(DecodeError::BadLength { op: 37, at: 2 })
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, header(37, 2), 20, 4]),
+            Err(DecodeError::BadValue { at: 2 })
+        );
     }
 
     /// `UploadSkyIbl` (opcode 33), `UploadLightLut` (opcode 34), and the sky
@@ -1412,5 +1468,9 @@ mod tests {
                 Err(DecodeError::BadLength { op, at: 2 })
             );
         }
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, header(36, 3), 0, 0, 1024]),
+            Err(DecodeError::BadLength { op: 36, at: 2 })
+        );
     }
 }

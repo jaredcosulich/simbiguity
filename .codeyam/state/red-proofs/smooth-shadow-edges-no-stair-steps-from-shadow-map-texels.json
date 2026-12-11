@@ -1,0 +1,31 @@
+{
+  "provenAt": "2026-12-11T03:23:32Z",
+  "slug": "smooth-shadow-edges-no-stair-steps-from-shadow-map-texels",
+  "paths": [],
+  "runScope": [
+    "crates/simbiguity-render/src/shadow_filter.rs"
+  ],
+  "neuters": [
+    {
+      "file": "crates/simbiguity-render/src/shadow_filter.rs",
+      "find": "} else if bilinear {",
+      "replace": "} else if false && bilinear {"
+    }
+  ],
+  "withFixSource": "re-run",
+  "tests": {
+    "shadow_filter::tests::filtered_edge_has_no_texel_staircase": {
+      "withoutFix": "fail",
+      "withFix": "pass",
+      "established": {
+        "kind": "measured"
+      }
+    }
+  },
+  "proof": {
+    "verdict": "proven",
+    "flipped": [
+      "shadow_filter::tests::filtered_edge_has_no_texel_staircase"
+    ]
+  }
+}

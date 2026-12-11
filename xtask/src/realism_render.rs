@@ -7,11 +7,15 @@ use std::path::Path;
 
 use simbiguity_geometry::Ray;
 use simbiguity_math::{Mat4, Vec3};
-use simbiguity_render::brdf::{ambient, brdf, exposure, illuminance, illuminance_with_ies, PI};
+use simbiguity_render::brdf::{
+    ambient, brdf, exposure, illuminance, illuminance_with_ies, schlick_f, sheen_albedo_approx,
+    MIN_ROUGHNESS, PI,
+};
 use simbiguity_render::camera::Camera;
 use simbiguity_render::pathtrace::TraceHit;
 use simbiguity_render::probes::EPSILON;
 use simbiguity_render::scene::{LightSource, Material, Scene, Shading};
+use simbiguity_render::screen_gi::env_brdf_clearcoat;
 use simbiguity_render::tonemap::{srgb_encode, tonemap};
 use simbiguity_render::{PhotoRenderer, TraceScene};
 
@@ -94,62 +98,90 @@ pub fn render_live(
 
     let wf = f64::from(w);
     let hf = f64::from(h);
+    // When TAA is active on the scene, integrate a 2×2 rotated-grid subpixel
+    // pattern matching the live WebGL2 temporal anti-aliasing kernel.
+    let offsets: &[(f64, f64)] = if scene.post.taa {
+        &[(0.25, 0.25), (0.75, 0.25), (0.25, 0.75), (0.75, 0.75)]
+    } else {
+        &[(0.5, 0.5)]
+    };
+    let inv_samples = 1.0 / (offsets.len() as f64);
 
     for y in 0..h {
         for x in 0..w {
+            let mut rad_sum = [0.0; 3];
+            for &(ox, oy) in offsets {
+                let ndc_x = 2.0 * (f64::from(x) + ox) / wf - 1.0;
+                let ndc_y = 1.0 - 2.0 * (f64::from(y) + oy) / hf;
+                let near = inv_vp.transform_point(Vec3::new(ndc_x, ndc_y, -1.0));
+                let far = inv_vp.transform_point(Vec3::new(ndc_x, ndc_y, 1.0));
+                let ray = Ray::new(eye, (far - near).normalize().unwrap_or(fallback_dir));
+
+                let tri_hit = trace_scene.intersect(&ray, 1.0e4);
+                let max_t = tri_hit.map_or(1.0e4, |h| h.distance);
+                let light_hit = trace_scene.intersect_area_light(&ray, max_t);
+
+                let sample_rad = if let Some((li, _)) = light_hit {
+                    trace_scene.area_lights[li].radiance_toward(-ray.dir)
+                } else if let Some(hit) = tri_hit {
+                    let node_idx = mat_to_node.get(hit.material).copied();
+                    let material = node_idx
+                        .and_then(|ni| scene.nodes.get(ni))
+                        .map(|n| resolve_material_maps(n.material, &tex_means))
+                        .unwrap_or_else(|| Material::pbr([0.5; 3], 0.5, 0.0));
+                    shade_live_hit(
+                        scene,
+                        &trace_scene,
+                        &shadowed_lights,
+                        &hit,
+                        &ray,
+                        &material,
+                        exp,
+                    )
+                } else {
+                    sky_nits
+                };
+                rad_sum[0] += sample_rad[0];
+                rad_sum[1] += sample_rad[1];
+                rad_sum[2] += sample_rad[2];
+            }
+            pixels.push(tone_and_encode(
+                [
+                    rad_sum[0] * inv_samples,
+                    rad_sum[1] * inv_samples,
+                    rad_sum[2] * inv_samples,
+                ],
+                exp,
+            ));
+
+            // Center-pixel G-buffer for untextured/depth/normal plausibility checks.
             let ndc_x = 2.0 * (f64::from(x) + 0.5) / wf - 1.0;
             let ndc_y = 1.0 - 2.0 * (f64::from(y) + 0.5) / hf;
             let near = inv_vp.transform_point(Vec3::new(ndc_x, ndc_y, -1.0));
             let far = inv_vp.transform_point(Vec3::new(ndc_x, ndc_y, 1.0));
             let ray = Ray::new(eye, (far - near).normalize().unwrap_or(fallback_dir));
-
             let tri_hit = trace_scene.intersect(&ray, 1.0e4);
             let max_t = tri_hit.map_or(1.0e4, |h| h.distance);
-            let light_hit = trace_scene.intersect_area_light(&ray, max_t);
-
-            if let Some((li, _)) = light_hit {
-                let l = &trace_scene.area_lights[li];
-                let rad = l.radiance_toward(-ray.dir);
-                pixels.push(tone_and_encode(rad, exp));
+            if trace_scene.intersect_area_light(&ray, max_t).is_some() {
                 gbuf.push(GBufferPixel {
                     depth: max_t,
                     normal: -ray.dir,
                     node: None,
                 });
-                continue;
-            }
-
-            let Some(hit) = tri_hit else {
-                pixels.push(tone_and_encode(sky_nits, exp));
+            } else if let Some(hit) = tri_hit {
+                let node_idx = mat_to_node.get(hit.material).copied();
+                gbuf.push(GBufferPixel {
+                    depth: hit.distance,
+                    normal: hit.normal,
+                    node: node_idx,
+                });
+            } else {
                 gbuf.push(GBufferPixel {
                     depth: f64::INFINITY,
                     normal: Vec3::ZERO,
                     node: None,
                 });
-                continue;
-            };
-
-            let node_idx = mat_to_node.get(hit.material).copied();
-            let material = node_idx
-                .and_then(|ni| scene.nodes.get(ni))
-                .map(|n| resolve_material_maps(n.material, &tex_means))
-                .unwrap_or_else(|| Material::pbr([0.5; 3], 0.5, 0.0));
-
-            let rad = shade_live_hit(
-                scene,
-                &trace_scene,
-                &shadowed_lights,
-                &hit,
-                &ray,
-                &material,
-                exp,
-            );
-            pixels.push(tone_and_encode(rad, exp));
-            gbuf.push(GBufferPixel {
-                depth: hit.distance,
-                normal: hit.normal,
-                node: node_idx,
-            });
+            }
         }
     }
 
@@ -300,28 +332,77 @@ fn shade_direct_lights(
 
 fn shade_indirect_ambient(scene: &Scene, hit: &TraceHit, v: Vec3, material: &Material) -> [f64; 3] {
     let n = hit.normal;
-    let n_dot_v = n.dot(v).max(0.0);
-    if let Some(probes) = &scene.probes {
-        let irrad = probes.irradiance_or(scene.ambient_lux, hit.point, n);
-        let non_metal = 1.0 - f64::from(material.metallic).clamp(0.0, 1.0);
-        [
-            (f64::from(material.color[0]) * non_metal / PI) * irrad[0],
-            (f64::from(material.color[1]) * non_metal / PI) * irrad[1],
-            (f64::from(material.color[2]) * non_metal / PI) * irrad[2],
-        ]
+    let nv = n.dot(v).clamp(0.0, 1.0);
+    let irrad = if let Some(probes) = &scene.probes {
+        probes.irradiance_or(scene.ambient_lux, hit.point, n)
     } else if let Some(ibl) = &scene.sky_ibl {
-        let irrad = ibl.sh.irradiance(n);
-        let non_metal = 1.0 - f64::from(material.metallic).clamp(0.0, 1.0);
-        [
-            (f64::from(material.color[0]) * non_metal / PI) * irrad[0],
-            (f64::from(material.color[1]) * non_metal / PI) * irrad[1],
-            (f64::from(material.color[2]) * non_metal / PI) * irrad[2],
-        ]
+        ibl.sh.irradiance(n)
     } else if scene.ambient_lux > 0.0 {
-        ambient(material, n_dot_v, scene.ambient_lux)
+        return ambient(material, nv, scene.ambient_lux);
     } else {
-        [0.0; 3]
+        return [0.0; 3];
+    };
+
+    // Match `site/js/shaders/pbr.frag` indirect shading: diffuse + split-sum
+    // specular (`env_brdf_clearcoat`), sheen and clearcoat layers.
+    let metallic = f64::from(material.metallic).clamp(0.0, 1.0);
+    let roughness = f64::from(material.roughness).clamp(MIN_ROUGHNESS, 1.0);
+    let transmission = f64::from(material.transmission).clamp(0.0, 1.0);
+    let color = material.color.map(f64::from);
+    let ior = f64::from(material.ior).max(1.0);
+    let r0 = (ior - 1.0) / (ior + 1.0);
+    let df0 = r0 * r0;
+    let f0 = color.map(|c| df0 * (1.0 - metallic) + c * metallic);
+    let fv = schlick_f(f0, nv);
+    let (mut spec, coat_fc) = env_brdf_clearcoat(
+        f0,
+        roughness,
+        nv,
+        f64::from(material.clearcoat),
+        f64::from(material.clearcoat_roughness),
+    );
+    let mut diff = [0.0; 3];
+    for c in 0..3 {
+        diff[c] =
+            (1.0 - fv[c]) * color[c] * (1.0 - metallic) * (1.0 - transmission) * irrad[c] / PI;
     }
+    let sheen = material.sheen_color.map(|c| f64::from(c).clamp(0.0, 1.0));
+    let sheen_max = sheen[0].max(sheen[1]).max(sheen[2]);
+    if sheen_max > 0.0 {
+        let sr = f64::from(material.sheen_roughness).clamp(MIN_ROUGHNESS, 1.0);
+        let e_s = sheen_albedo_approx(nv, sr);
+        let atten = (1.0 - sheen_max * e_s).clamp(0.0, 1.0);
+        for c in 0..3 {
+            diff[c] = diff[c] * atten + sheen[c] * e_s * irrad[c] / PI;
+            spec[c] *= atten;
+        }
+    }
+    if coat_fc > 0.0 {
+        for d in &mut diff {
+            *d *= 1.0 - coat_fc;
+        }
+    }
+    let mut out = [0.0; 3];
+    for c in 0..3 {
+        out[c] = diff[c] + spec[c] * irrad[c] / PI;
+    }
+    // For transmissive glass, include Beer–Lambert attenuated background estimate
+    // from the opposite-hemisphere probe irradiance so glass reads tinted rather
+    // than opaque grey.
+    if transmission > 0.0 {
+        let back_irrad = if let Some(probes) = &scene.probes {
+            probes.irradiance_or(scene.ambient_lux, hit.point, -n)
+        } else {
+            irrad
+        };
+        let atten = material
+            .attenuation_color
+            .map(|c| f64::from(c).clamp(0.0, 1.0));
+        for c in 0..3 {
+            out[c] += transmission * (1.0 - fv[c]) * atten[c] * back_irrad[c] / PI;
+        }
+    }
+    out
 }
 
 fn shade_live_hit(
@@ -458,7 +539,7 @@ pub fn scene_cache_hash(
             h = h.wrapping_mul(0x0000_0100_0000_01b3);
         }
     };
-    mix(b"realism-ref-v2");
+    mix(b"realism-ref-v6");
     mix(&width.to_le_bytes());
     mix(&height.to_le_bytes());
     mix(&samples.to_le_bytes());
@@ -507,8 +588,84 @@ pub fn scene_cache_hash(
     for m in &scene.meshes {
         mix(&(m.vertices.len() as u64).to_le_bytes());
         mix(&(m.indices.len() as u64).to_le_bytes());
+        let b = m.bounds();
+        for c in [b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z] {
+            mix(&c.to_bits().to_le_bytes());
+        }
     }
     h
+}
+
+/// Renders the path-traced reference image (`PhotoRenderer`) to `samples`
+/// passes with an explicit RNG `seed`, parallelising pixel rows across CPU
+/// cores while producing bit-identical output to single-threaded `PhotoRenderer`.
+pub fn render_reference_with_seed(
+    scene: &Scene,
+    camera: &impl Camera,
+    width: u32,
+    height: u32,
+    samples: u32,
+    seed: u64,
+) -> RgbImage {
+    let w = width.max(1);
+    let h = height.max(1);
+    let spp = samples.max(1);
+    let trace_scene = TraceScene::from_scene(scene);
+    let photo = PhotoRenderer::with_seed(trace_scene, camera, w, h, seed);
+    let exp = photo.exposure_scale();
+    let inv_spp = 1.0 / f64::from(spp);
+
+    let threads = std::thread::available_parallelism()
+        .map(std::num::NonZeroUsize::get)
+        .unwrap_or(1)
+        .min(h as usize)
+        .max(1);
+    let mut rows: Vec<Vec<[f64; 3]>> = (0..h as usize)
+        .map(|_| vec![[0.0; 3]; w as usize])
+        .collect();
+
+    let rows_per_chunk = (h as usize).div_ceil(threads);
+    std::thread::scope(|scope| {
+        for (chunk_idx, chunk) in rows.chunks_mut(rows_per_chunk).enumerate() {
+            let y_start = chunk_idx * rows_per_chunk;
+            let photo_ref = &photo;
+            scope.spawn(move || {
+                for (dy, row) in chunk.iter_mut().enumerate() {
+                    let y = (y_start + dy) as u32;
+                    for (x, pixel) in row.iter_mut().enumerate() {
+                        let mut sum = [0.0; 3];
+                        for pass in 0..spp {
+                            let rad = photo_ref.trace_pixel_sample(x as u32, y, pass);
+                            sum[0] += rad[0];
+                            sum[1] += rad[1];
+                            sum[2] += rad[2];
+                        }
+                        let exposed = [
+                            sum[0] * inv_spp * exp,
+                            sum[1] * inv_spp * exp,
+                            sum[2] * inv_spp * exp,
+                        ];
+                        let mapped = tonemap(exposed);
+                        *pixel = [
+                            srgb_encode(mapped[0]),
+                            srgb_encode(mapped[1]),
+                            srgb_encode(mapped[2]),
+                        ];
+                    }
+                }
+            });
+        }
+    });
+
+    let mut pixels = Vec::with_capacity((w as usize) * (h as usize));
+    for row in rows {
+        pixels.extend(row);
+    }
+    RgbImage {
+        width: w,
+        height: h,
+        pixels,
+    }
 }
 
 /// Renders the path-traced reference image (`PhotoRenderer`) to `samples`
@@ -539,18 +696,15 @@ pub fn render_reference_cached(
         }
     }
 
-    let trace_scene = TraceScene::from_scene(scene);
-    let mut photo = PhotoRenderer::new(trace_scene, camera, w, h);
-    let total_tiles = photo.total_tiles() * (spp as usize);
-    photo.step_tiles(total_tiles);
-    let rgba = photo.pixels();
+    let img = render_reference_with_seed(scene, camera, w, h, spp, 0);
+    let rgba = img.to_rgba8();
 
     if let Some(path) = &cache_path {
         if let Some(parent) = path.parent() {
             let _ = fs::create_dir_all(parent);
         }
-        let _ = fs::write(path, rgba);
+        let _ = fs::write(path, &rgba);
     }
 
-    RgbImage::from_rgba8(w, h, rgba)
+    RgbImage::from_rgba8(w, h, &rgba)
 }

@@ -41,14 +41,22 @@ pub struct SurfaceHit {
     pub inside: bool,
 }
 
+/// One world-space triangle in a [`GiScene`] built from a mesh [`Scene`],
+/// referencing its owning [`GiBox`] for albedo and emission.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct GiTri([Vec3; 3], u32);
+
 /// The world as the probes see it: boxes in a bounding volume hierarchy
-/// ([`Bvh`], shared with physics and picking), the lamps that light them,
-/// and the sky that escaping rays see.
+/// ([`Bvh`], shared with physics and picking), optional exact mesh triangles
+/// when built from a [`Scene`], the lamps that light them, and the sky that
+/// escaping rays see.
 #[derive(Debug, Clone, PartialEq)]
 pub struct GiScene {
     /// The surfaces.
     pub boxes: Vec<GiBox>,
+    /// Shared BVH over `triangles` (when non-empty) or `boxes` otherwise.
     bvh: Bvh,
+    triangles: Vec<GiTri>,
     /// The lamps (direct light, with shadow rays).
     pub lights: Vec<LightSource>,
     /// Photometric IES profiles referenced by [`LightSource::Area::ies`].
@@ -67,6 +75,7 @@ impl GiScene {
         GiScene {
             boxes,
             bvh,
+            triangles: Vec::new(),
             lights,
             ies_profiles: Vec::new(),
             sky: [0.0; 3],
@@ -74,42 +83,112 @@ impl GiScene {
         }
     }
 
-    /// The boxes of every visible, opaque PBR node of `scene` (each node's
-    /// world bounding box: exact for the boxes walls and furniture are
-    /// made of, a stand-in for anything rounder), with its diffuse colour
-    /// (a metal scatters nothing diffusely) and glow, and the scene's
-    /// lamps and ambient light.
+    /// The boxes and exact mesh triangles of every visible, opaque PBR node of
+    /// `scene`, with its diffuse colour (a metal scatters nothing diffusely)
+    /// and glow, and the scene's lamps and ambient light.
     pub fn from_scene(scene: &Scene) -> GiScene {
         let tex_means = crate::scene::texture_means(&scene.textures);
         let mut boxes = Vec::new();
+        let mut triangles = Vec::new();
+        let mut tri_boxes = Vec::new();
         for (i, n) in scene.nodes.iter().enumerate() {
-            if !n.visible || n.material.shading != Shading::Pbr || n.material.is_blended() {
+            if !n.visible
+                || n.material.shading != Shading::Pbr
+                || n.material.is_blended()
+                || n.material.is_transmissive()
+            {
                 continue;
             }
+            let bounds = scene.world_bounds(crate::scene::NodeId(i));
             let m = crate::scene::resolve_textured_material(n.material, &tex_means);
             let diffuse = f64::from(1.0 - m.metallic.clamp(0.0, 1.0));
             let c = m.color.map(f64::from);
+            // Zero emission on small bulb shells coincident with a LightSource
+            // so probes do not double-count direct lamp radiance.
+            let emit = if m.emissive > 0.0 && is_light_bulb_bounds(&bounds, &scene.lights) {
+                0.0
+            } else {
+                f64::from(m.emissive)
+            };
+            let box_index = boxes.len();
             boxes.push(GiBox {
-                bounds: scene.world_bounds(crate::scene::NodeId(i)),
+                bounds,
                 albedo: c.map(|x| x * diffuse),
-                emission: c.map(|x| x * f64::from(m.emissive)),
+                emission: c.map(|x| x * emit),
             });
+            if let Some(mesh) = scene.meshes.get(n.mesh.0 as usize) {
+                let vc = mesh.vertex_count();
+                for tri in mesh.indices.chunks_exact(3) {
+                    let mut p = [Vec3::ZERO; 3];
+                    let mut bb = Aabb::EMPTY;
+                    let mut ok = true;
+                    for (dst, &raw) in p.iter_mut().zip(tri) {
+                        let idx = raw as usize;
+                        if idx >= vc {
+                            ok = false;
+                            break;
+                        }
+                        let pt = n.transform.transform_point(mesh.position(idx));
+                        *dst = pt;
+                        bb = bb.including(pt);
+                    }
+                    if ok {
+                        triangles.push(GiTri(p, box_index as u32));
+                        tri_boxes.push(bb);
+                    }
+                }
+            }
         }
-        let mut g = GiScene::new(boxes, scene.lights.clone());
-        g.ies_profiles = scene.ies_profiles.clone();
-        g.ambient_lux = scene.ambient_lux;
-        g
+        if triangles.is_empty() {
+            for b in &boxes {
+                tri_boxes.push(b.bounds);
+            }
+        }
+        GiScene {
+            boxes,
+            bvh: Bvh::build(&tri_boxes),
+            triangles,
+            lights: scene.lights.clone(),
+            ies_profiles: scene.ies_profiles.clone(),
+            sky: [0.0; 3],
+            ambient_lux: scene.ambient_lux,
+        }
     }
 
     /// The nearest surface along the ray from `origin` in unit direction
     /// `dir`, no further than `max` metres.
     pub fn cast(&self, origin: Vec3, dir: Vec3, max: f64) -> Option<SurfaceHit> {
         let ray = Ray::new(origin, dir);
+        let use_tris = !self.triangles.is_empty();
         let (index, distance) = self.bvh.nearest(&ray, |i| {
-            self.boxes[i].bounds.intersect(&ray).filter(|&t| t <= max)
+            if use_tris {
+                let tri = self.triangles.get(i)?;
+                let h = ray.intersect_triangle(tri.0[0], tri.0[1], tri.0[2])?;
+                (h.t > EPSILON && h.t <= max).then_some(h.t)
+            } else {
+                self.boxes
+                    .get(i)?
+                    .bounds
+                    .intersect(&ray)
+                    .filter(|&t| t <= max)
+            }
         })?;
-        let b = &self.boxes[index].bounds;
         let point = origin + dir * distance;
+        if let Some(tri) = self.triangles.get(index) {
+            let gn = (tri.0[1] - tri.0[0])
+                .cross(tri.0[2] - tri.0[0])
+                .normalize()
+                .unwrap_or(-dir);
+            let normal = if gn.dot(dir) < 0.0 { gn } else { -gn };
+            return Some(SurfaceHit {
+                distance,
+                point,
+                normal,
+                index: tri.1 as usize,
+                inside: false,
+            });
+        }
+        let b = &self.boxes.get(index)?.bounds;
         let inside = distance <= 0.0;
         Some(SurfaceHit {
             distance,
@@ -294,6 +373,21 @@ pub(super) fn light_key(light: &LightSource) -> LightKey {
         }
     }
     key
+}
+
+/// Returns whether `bounds` is a small bulb shell centred on a positional light.
+fn is_light_bulb_bounds(bounds: &Aabb, lights: &[LightSource]) -> bool {
+    let diag2 = (bounds.max - bounds.min).length_squared();
+    if diag2 <= 0.0 || diag2 >= 0.75 {
+        return false;
+    }
+    let centre = bounds.centre();
+    lights.iter().any(|l| match *l {
+        LightSource::Point { position, .. }
+        | LightSource::Spot { position, .. }
+        | LightSource::Area { position, .. } => (centre - position).length_squared() <= 4e-4,
+        _ => false,
+    })
 }
 
 /// The outward normal of the face of `b` that `point` lies on. A ray that

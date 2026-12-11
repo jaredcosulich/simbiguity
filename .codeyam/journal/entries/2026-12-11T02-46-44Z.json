@@ -1,0 +1,179 @@
+{
+  "timestamp": "2026-12-11T02:46:44Z",
+  "title": "Split repo rule tests out of xtask into zero-dependency repo-rules crate",
+  "feature": "perf -- Split the repo's rule tests out of xtask into their own crate",
+  "type": "feature",
+  "userRequest": "## Summary\n\n`xtask` mixes two jobs. It holds the repo's **rules**: architecture layers, repo hygiene, budgets, capabilities, bridge API, public API snapshot, and test descriptions (~116 tests that read files across the whole repo). It also holds **tooling**: mesh/glTF import, realism rendering, bench, report, release (~167 tests that depend on a dozen engine crates). Because they share one partition, an edit to any engine crate reruns the rules, and an edit to any `crates/*/Cargo.toml` or checked script (declared as xtask inputs by the prerequisite plan) reruns the realism and import tooling. This plan moves the rule tests into their own workspace crate, `repo-rules`, with no engine dependencies. Each edit then reruns only the side it touches.\n\n## Key Decisions\n\n- **A crate, not a test filter.** A codeyam partition picks its tests by `runnerArgs` (`-p <pkg>`). A separate crate gets a clean `-p repo-rules`, its own `sourceFilePatterns`, and an empty `dependsOn`, so engine edits never reach it through the dependency graph. A name filter on `-p xtask` would still build all of xtask's engine dependencies.\n- **`repo-rules` depends on no simbiguity crate.** It reads the tree as text (Cargo.toml files, scripts, docs). If a rule needs data from an engine (for example `public_api` walking `simbiguity::prelude`), keep that rule in xtask and say why in the move list. Do not pull an engine dependency into `repo-rules`.\n- **CLAUDE.md and ARCHITECTURE.md keep naming one command.** Update their \"`cargo test -p xtask` checks the layers\" lines to `cargo test -p repo-rules`. The layer table moves with `architecture_tests.rs`, and CLAUDE.md's Layout section must name its new path.\n- **Shared helpers move, not duplicate.** `json`, `dependencies`, and the file-walk helpers the rule tests use move into `repo-rules` (or stay in xtask if tooling also needs them; at most one small copy, flagged in a doc comment).\n\n## Implementation\n\n### 1. New crate and workspace member\n\n**New file**: `repo-rules/Cargo.toml` and `repo-rules/src/lib.rs`\n\nAdd `\"repo-rules\"` to `members` in the root `Cargo.toml` (today `[\"crates/*\", \"xtask\"]`). The crate is test-only plus the small helpers. Its lib doc explains what \"the repo's rules\" are and points to ARCHITECTURE.md.\n\n### 2. Move the rule tests\n\n**File**: `xtask/src/main.rs`\n\nMove these modules into `repo-rules/src/`, keeping each `///` test description: `architecture_tests`, `repo_hygiene_tests`, `check_budgets_tests`, `capabilities_tests` (with `capabilities`, if it is only used by them), `bridge_api_tests`, `pkg_budget_tests`, `realism_floor_tests`, `test_descriptions_tests` (with `test_descriptions`). Also move `public_api_tests` if it can run without an engine dependency; otherwise it stays in xtask. Also move the two ownership guard tests added by the prerequisite plan.\n\nCheck every `crate::` path (at plan time: `crate::dependencies`, `crate::public_api`, `crate::json`) and every repo-root path computed from `CARGO_MANIFEST_DIR`. The crate moves from `xtask/` to `repo-rules/`, so the root is still one `..` up.\n\nThen follow the test registry: run `codeyam-editor editor reconcile-registry` and apply its renames, so registry and evidence keys follow the tests from the `xtask` runner keys to the `repo-rules` ones.\n\n### 3. Partitions\n\n**File**: `.codeyam/editor.json`\n\n- Add a `repo-rules` partition: runner `cargo`, `runnerArgs` `-p repo-rules`, `dependsOn` `[]`. Its `sourceFilePatterns` are `repo-rules/**/*` plus the repo-wide inputs the prerequisite plan put on xtask (`crates/*/Cargo.toml`, the checked scripts, `site/docs/browser-api.md`, the budget/floor files, `ARCHITECTURE.md`, `CHANGELOG.md`, `api/**/*`), plus the root manifests.\n- Strip those repo-wide inputs from the `xtask` partition again, leaving `xtask/**/*` and the root manifests.\n\n### 4. Docs\n\n**File**: `ARCHITECTURE.md`, **File**: `CLAUDE.md`\n\nPoint every \"`cargo test -p xtask` checks the layers\" and \"`xtask/src/architecture_tests.rs`\" reference at the new crate and path.\n\n## Reused existing code\n\n- `LAYER_TABLE` in `xtask/src/architecture_tests.rs`: moves unchanged.\n- `xtask/src/json.rs` (used by `repo_hygiene_tests`), `xtask/src/public_api.rs` (used by `architecture_tests` and `public_api_tests`).\n- `codeyam-editor editor reconcile-registry` and `codeyam-editor editor rename-test` for the registry move.\n- `codeyam-editor editor edit-reach` as the before/after check.\n\n## Scenarios to Demonstrate\n\nChecked with `codeyam-editor editor edit-reach` (no test can pin these; they are config outcomes):\n\n- Edit a crate's `Cargo.toml` → owed tests are that crate plus `repo-rules`, without the realism/import tooling tests.\n- Edit `xtask/src/gltf.rs` → owes `xtask` only.\n- Edit `ARCHITECTURE.md` → owes `repo-rules` only (today: all 268 xtask tests).\n- Add a crate without a layer → `cargo test -p repo-rules` fails naming it, as `-p xtask` did before.",
+  "description": "Split simbiguity's 128 repository-wide rule tests and zero-dependency manifest/source parsers out of `xtask` into a dedicated zero-dependency workspace member `repo-rules` (`repo-rules/Cargo.toml`, `repo-rules/src/lib.rs`) with its own decoupled `.codeyam/editor.json` test partition. Hoisted shared `crate_dirs`, `dependencies`, and test-only `repo_root` helpers into `repo-rules/src/lib.rs`, added `repo-rules` as a dependency of `xtask` for zero duplication, relocated 17 rule/parser source files, migrated 48 glossary entries (+ new `repo_root`) and 128 test-registry entries, updated docs/CI references (`ARCHITECTURE.md`, `CLAUDE.md`, `README.md`, `site/docs/browser-api.md`, `.github/workflows/release.yml`), and added 3 regression tests (`repo_rules_has_zero_dependencies`, `repo_root_points_to_workspace_root`, `test_repo_rules_and_xtask_partitions_are_decoupled`).\n\nScope verdict — Delivered: all 5 cycle deliverables (`plan-1-d095-new-crate-and-workspace-member`, `plan-2-d095-move-the-rule-tests`, `plan-3-d095-partitions`, `plan-4-d095-docs`, `plan-file-d095-repo-rules-cargo-toml`). Deferred: none.\n\nDisclosure: In `codeyam-editor editor edit-reach`, editing a crate's `Cargo.toml` reports only the first matching partition in `.codeyam/editor.json` under `build-input-rule` (for example `crates/simbiguity-circuits/Cargo.toml` reports `simbiguity-circuits` while `crates/simbiguity-audio/Cargo.toml` reports `repo-rules`); in both cases `xtask` is no longer reached, matching the goal of keeping realism/import tooling out of manifest edits.\n\nIndependent review: plan review (gemini): 5 delivered, 0 partly, 0 missing — 70s, 31824 tokens\n  - `plan-1-d095-new-crate-and-workspace-member`: delivered (Cargo.toml:3)\n  - `plan-2-d095-move-the-rule-tests`: delivered (repo-rules/src/lib.rs:29)\n  - `plan-3-d095-partitions`: delivered (.codeyam/editor.json:579)\n  - `plan-4-d095-docs`: delivered (ARCHITECTURE.md:11)\n  - `plan-file-d095-repo-rules-cargo-toml`: delivered (repo-rules/Cargo.toml:1)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/perf--split-the-repo-s-rule-tests-out-of-xtask-into-their-own-crate.md\t.codeyam/plans/completed/perf--split-the-repo-s-rule-tests-out-of-xtask-into-their-own-crate.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": ".github/workflows/release.yml",
+      "status": "modified"
+    },
+    {
+      "path": "ARCHITECTURE.md",
+      "status": "modified"
+    },
+    {
+      "path": "CLAUDE.md",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.lock",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "README.md",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/architecture_tests.rs\trepo-rules/src/architecture_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/bridge_api_tests.rs\trepo-rules/src/bridge_api_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/capabilities.rs\trepo-rules/src/capabilities.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/capabilities_tests.rs\trepo-rules/src/capabilities_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/check_budgets_tests.rs\trepo-rules/src/check_budgets_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/json.rs\trepo-rules/src/json.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/json_tests.rs\trepo-rules/src/json_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/pkg_budget_tests.rs\trepo-rules/src/pkg_budget_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/public_api.rs\trepo-rules/src/public_api.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/public_api_tests.rs\trepo-rules/src/public_api_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/realism_floor_tests.rs\trepo-rules/src/realism_floor_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/repo_hygiene_tests.rs\trepo-rules/src/repo_hygiene_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/test_descriptions.rs\trepo-rules/src/test_descriptions.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/test_descriptions_tests.rs\trepo-rules/src/test_descriptions_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/test_ownership.rs\trepo-rules/src/test_ownership.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/test_ownership_js.rs\trepo-rules/src/test_ownership_js.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/test_ownership_tests.rs\trepo-rules/src/test_ownership_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/docs/browser-api.md",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/main.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/main_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/Cargo.toml",
+      "status": "added"
+    },
+    {
+      "path": "repo-rules/src/lib.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 6,
+    "dependencyGraph": 105
+  },
+  "testResults": {
+    "total": 1717,
+    "passed": 1708,
+    "failed": 1,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 17,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 3387,
+        "passed": 3373
+      }
+    ]
+  }
+}

@@ -7,6 +7,8 @@
 //   #closed=1,5      doors 1 and 5 closed (all open by default)
 //   #bob             head-bob on (off by default, for motion comfort)
 
+import { formatLuminance } from "../../js/exposure-format.js";
+
 /** Where the player starts: room 1, looking down the front row of doorways. */
 export const START = Object.freeze({ x: 1, z: -2, yaw: -90, pitch: 0 });
 
@@ -155,6 +157,8 @@ export function readoutTexts(r, samples) {
     "r-here": String(r.lightsHere),
     "r-lod": `${r.reducedDetail} of ${r.lodObjects}`,
     "r-ms": frameTimeText(samples),
+    "r-ev": Number.isFinite(r.ev100) ? `EV ${r.ev100.toFixed(1)}` : "–",
+    "r-adapt": formatLuminance(r.adaptationLuminance),
   };
 }
 

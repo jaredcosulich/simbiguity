@@ -1,0 +1,525 @@
+{
+  "entities": {
+    "crates/simbiguity-ciphers/src/analysis.rs::best_column_shift": {
+      "filePath": "crates/simbiguity-ciphers/src/analysis.rs",
+      "importedBy": [
+        "crates/simbiguity-ciphers/src/analysis.rs::recover_key"
+      ],
+      "imports": [
+        "crates/simbiguity-ciphers/src/analysis.rs::shift_counts",
+        "crates/simbiguity-ciphers/src/frequency.rs::chi_squared"
+      ],
+      "name": "best_column_shift"
+    },
+    "crates/simbiguity-ciphers/src/analysis.rs::column_counts": {
+      "filePath": "crates/simbiguity-ciphers/src/analysis.rs",
+      "importedBy": [
+        "crates/simbiguity-ciphers/src/analysis.rs::column_fit",
+        "crates/simbiguity-ciphers/src/analysis.rs::mean_column_ics",
+        "crates/simbiguity-ciphers/src/analysis.rs::recover_key"
+      ],
+      "imports": [],
+      "name": "column_counts",
+      "namedMethods": [
+        "get",
+        "get_mut",
+        "len"
+      ]
+    },
+    "crates/simbiguity-ciphers/src/analysis.rs::column_fit": {
+      "filePath": "crates/simbiguity-ciphers/src/analysis.rs",
+      "importedBy": [
+        "crates/simbiguity-ciphers-wasm/src/lib.rs::ciphers_column_fit"
+      ],
+      "imports": [
+        "crates/simbiguity-ciphers/src/analysis.rs::column_counts",
+        "crates/simbiguity-ciphers/src/analysis.rs::extract_letters",
+        "crates/simbiguity-ciphers/src/analysis.rs::shift_counts",
+        "crates/simbiguity-ciphers/src/error.rs::CipherError",
+        "crates/simbiguity-ciphers/src/frequency.rs::english_fit_from_counts",
+        "crates/simbiguity-ciphers/src/keyword.rs::parse_key"
+      ],
+      "name": "column_fit",
+      "namedMethods": [
+        "enumerate",
+        "iter",
+        "len",
+        "push",
+        "with_capacity"
+      ]
+    },
+    "crates/simbiguity-ciphers/src/analysis.rs::estimate_key_length": {
+      "filePath": "crates/simbiguity-ciphers/src/analysis.rs",
+      "importedBy": [
+        "crates/simbiguity-ciphers/src/analysis.rs::recover_key",
+        "crates/simbiguity-ciphers-wasm/src/lib.rs::ciphers_estimate_key_length"
+      ],
+      "imports": [
+        "crates/simbiguity-ciphers/src/analysis.rs::extract_letters",
+        "crates/simbiguity-ciphers/src/analysis.rs::kasiski_trigram_votes",
+        "crates/simbiguity-ciphers/src/analysis.rs::mean_column_ics",
+        "crates/simbiguity-ciphers/src/analysis.rs::select_key_length"
+      ],
+      "name": "estimate_key_length",
+      "namedMethods": [
+        "clamp",
+        "len"
+      ]
+    },
+    "crates/simbiguity-ciphers/src/analysis.rs::extract_letters": {
+      "filePath": "crates/simbiguity-ciphers/src/analysis.rs",
+      "importedBy": [
+        "crates/simbiguity-ciphers/src/analysis.rs::column_fit",
+        "crates/simbiguity-ciphers/src/analysis.rs::estimate_key_length",
+        "crates/simbiguity-ciphers/src/analysis.rs::recover_key",
+        "crates/simbiguity-ciphers/src/keyword.rs::parse_key"
+      ],
+      "imports": [],
+      "name": "extract_letters",
+      "namedMethods": [
+        "bytes",
+        "collect",
+        "filter",
+        "is_ascii_alphabetic",
+        "map",
+        "to_ascii_lowercase"
+      ]
+    },
+    "crates/simbiguity-ciphers/src/analysis.rs::index_of_coincidence": {
+      "filePath": "crates/simbiguity-ciphers/src/analysis.rs",
+      "importedBy": [
+        "crates/simbiguity-ciphers-wasm/src/lib.rs::ciphers_index_of_coincidence"
+      ],
+      "imports": [
+        "crates/simbiguity-ciphers/src/analysis.rs::ioc_from_counts",
+        "crates/simbiguity-ciphers/src/frequency.rs::letter_counts"
+      ],
+      "name": "index_of_coincidence",
+      "namedMethods": [
+        "iter",
+        "sum"
+      ]
+    },
+    "crates/simbiguity-ciphers/src/analysis.rs::ioc_from_counts": {
+      "filePath": "crates/simbiguity-ciphers/src/analysis.rs",
+      "importedBy": [
+        "crates/simbiguity-ciphers/src/analysis.rs::index_of_coincidence",
+        "crates/simbiguity-ciphers/src/analysis.rs::mean_column_ics"
+      ],
+      "imports": [],
+      "name": "ioc_from_counts",
+      "namedMethods": [
+        "saturating_sub"
+      ]
+    },
+    "crates/simbiguity-ciphers/src/analysis.rs::kasiski_trigram_votes": {
+      "filePath": "crates/simbiguity-ciphers/src/analysis.rs",
+      "importedBy": [
+        "crates/simbiguity-ciphers/src/analysis.rs::estimate_key_length"
+      ],
+      "imports": [],
+      "name": "kasiski_trigram_votes",
+      "namedMethods": [
+        "is_multiple_of",
+        "len",
+        "min"
+      ]
+    },
+    "crates/simbiguity-ciphers/src/analysis.rs::mean_column_ics": {
+      "filePath": "crates/simbiguity-ciphers/src/analysis.rs",
+      "importedBy": [
+        "crates/simbiguity-ciphers/src/analysis.rs::estimate_key_length"
+      ],
+      "imports": [
+        "crates/simbiguity-ciphers/src/analysis.rs::column_counts",
+        "crates/simbiguity-ciphers/src/analysis.rs::ioc_from_counts"
+      ],
+      "name": "mean_column_ics"
+    },
+    "crates/simbiguity-ciphers/src/analysis.rs::recover_key": {
+      "filePath": "crates/simbiguity-ciphers/src/analysis.rs",
+      "importedBy": [
+        "crates/simbiguity-ciphers-wasm/src/lib.rs::ciphers_recover_key"
+      ],
+      "imports": [
+        "crates/simbiguity-ciphers/src/analysis.rs::best_column_shift",
+        "crates/simbiguity-ciphers/src/analysis.rs::column_counts",
+        "crates/simbiguity-ciphers/src/analysis.rs::estimate_key_length",
+        "crates/simbiguity-ciphers/src/analysis.rs::extract_letters",
+        "crates/simbiguity-ciphers/src/error.rs::CipherError"
+      ],
+      "name": "recover_key",
+      "namedMethods": [
+        "push",
+        "with_capacity"
+      ]
+    },
+    "crates/simbiguity-ciphers/src/analysis.rs::select_key_length": {
+      "filePath": "crates/simbiguity-ciphers/src/analysis.rs",
+      "importedBy": [
+        "crates/simbiguity-ciphers/src/analysis.rs::estimate_key_length"
+      ],
+      "imports": [],
+      "name": "select_key_length",
+      "namedMethods": [
+        "is_multiple_of",
+        "max"
+      ]
+    },
+    "crates/simbiguity-ciphers/src/analysis.rs::shift_counts": {
+      "filePath": "crates/simbiguity-ciphers/src/analysis.rs",
+      "importedBy": [
+        "crates/simbiguity-ciphers/src/analysis.rs::best_column_shift",
+        "crates/simbiguity-ciphers/src/analysis.rs::column_fit"
+      ],
+      "imports": [],
+      "name": "shift_counts",
+      "namedMethods": [
+        "copied",
+        "enumerate",
+        "get",
+        "iter_mut",
+        "unwrap_or"
+      ]
+    },
+    "crates/simbiguity-ciphers/src/error.rs::CipherError": {
+      "filePath": "crates/simbiguity-ciphers/src/error.rs",
+      "importedBy": [
+        "crates/simbiguity-ciphers/src/analysis.rs::column_fit",
+        "crates/simbiguity-ciphers/src/analysis.rs::recover_key",
+        "crates/simbiguity-ciphers/src/keyword.rs::decipher",
+        "crates/simbiguity-ciphers/src/keyword.rs::encipher",
+        "crates/simbiguity-ciphers/src/keyword.rs::parse_key",
+        "crates/simbiguity-ciphers/src/keyword.rs::transform",
+        "crates/simbiguity-ciphers/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-ciphers/src/error.rs::CipherError::EmptyKey",
+        "crates/simbiguity-ciphers/src/error.rs::CipherError::KeyTooLong"
+      ],
+      "name": "CipherError"
+    },
+    "crates/simbiguity-ciphers/src/error.rs::CipherError::EmptyKey": {
+      "filePath": "crates/simbiguity-ciphers/src/error.rs",
+      "importedBy": [
+        "crates/simbiguity-ciphers/src/error.rs::CipherError"
+      ],
+      "imports": [],
+      "name": "CipherError::EmptyKey"
+    },
+    "crates/simbiguity-ciphers/src/error.rs::CipherError::KeyTooLong": {
+      "filePath": "crates/simbiguity-ciphers/src/error.rs",
+      "importedBy": [
+        "crates/simbiguity-ciphers/src/error.rs::CipherError"
+      ],
+      "imports": [],
+      "name": "CipherError::KeyTooLong"
+    },
+    "crates/simbiguity-ciphers/src/frequency.rs::ENGLISH_FREQUENCIES": {
+      "filePath": "crates/simbiguity-ciphers/src/frequency.rs",
+      "importedBy": [
+        "crates/simbiguity-ciphers/src/frequency.rs::chi_squared"
+      ],
+      "imports": [],
+      "name": "ENGLISH_FREQUENCIES"
+    },
+    "crates/simbiguity-ciphers/src/frequency.rs::chi_squared": {
+      "filePath": "crates/simbiguity-ciphers/src/frequency.rs",
+      "importedBy": [
+        "crates/simbiguity-ciphers/src/analysis.rs::best_column_shift",
+        "crates/simbiguity-ciphers/src/frequency.rs::english_fit_from_counts"
+      ],
+      "imports": [
+        "crates/simbiguity-ciphers/src/frequency.rs::ENGLISH_FREQUENCIES"
+      ],
+      "name": "chi_squared"
+    },
+    "crates/simbiguity-ciphers/src/frequency.rs::english_fit": {
+      "filePath": "crates/simbiguity-ciphers/src/frequency.rs",
+      "importedBy": [
+        "crates/simbiguity-ciphers-wasm/src/lib.rs::ciphers_english_fit"
+      ],
+      "imports": [
+        "crates/simbiguity-ciphers/src/frequency.rs::english_fit_from_counts",
+        "crates/simbiguity-ciphers/src/frequency.rs::letter_counts"
+      ],
+      "name": "english_fit",
+      "namedMethods": [
+        "iter",
+        "sum"
+      ]
+    },
+    "crates/simbiguity-ciphers/src/frequency.rs::english_fit_from_counts": {
+      "filePath": "crates/simbiguity-ciphers/src/frequency.rs",
+      "importedBy": [
+        "crates/simbiguity-ciphers/src/analysis.rs::column_fit",
+        "crates/simbiguity-ciphers/src/frequency.rs::english_fit"
+      ],
+      "imports": [
+        "crates/simbiguity-ciphers/src/frequency.rs::chi_squared"
+      ],
+      "name": "english_fit_from_counts"
+    },
+    "crates/simbiguity-ciphers/src/frequency.rs::letter_counts": {
+      "filePath": "crates/simbiguity-ciphers/src/frequency.rs",
+      "importedBy": [
+        "crates/simbiguity-ciphers/src/analysis.rs::index_of_coincidence",
+        "crates/simbiguity-ciphers/src/frequency.rs::english_fit"
+      ],
+      "imports": [],
+      "name": "letter_counts",
+      "namedMethods": [
+        "chars",
+        "is_ascii_alphabetic",
+        "to_ascii_lowercase"
+      ]
+    },
+    "crates/simbiguity-ciphers/src/keyword.rs::decipher": {
+      "filePath": "crates/simbiguity-ciphers/src/keyword.rs",
+      "importedBy": [
+        "crates/simbiguity-ciphers/src/keyword.rs::transform",
+        "crates/simbiguity-ciphers-wasm/src/lib.rs::ciphers_decipher_keyword"
+      ],
+      "imports": [
+        "crates/simbiguity-ciphers/src/error.rs::CipherError",
+        "crates/simbiguity-ciphers/src/keyword.rs::transform"
+      ],
+      "name": "decipher"
+    },
+    "crates/simbiguity-ciphers/src/keyword.rs::encipher": {
+      "filePath": "crates/simbiguity-ciphers/src/keyword.rs",
+      "importedBy": [
+        "crates/simbiguity-ciphers-wasm/src/lib.rs::ciphers_encipher_keyword"
+      ],
+      "imports": [
+        "crates/simbiguity-ciphers/src/error.rs::CipherError",
+        "crates/simbiguity-ciphers/src/keyword.rs::transform"
+      ],
+      "name": "encipher"
+    },
+    "crates/simbiguity-ciphers/src/keyword.rs::parse_key": {
+      "filePath": "crates/simbiguity-ciphers/src/keyword.rs",
+      "importedBy": [
+        "crates/simbiguity-ciphers/src/analysis.rs::column_fit",
+        "crates/simbiguity-ciphers/src/keyword.rs::transform"
+      ],
+      "imports": [
+        "crates/simbiguity-ciphers/src/analysis.rs::extract_letters",
+        "crates/simbiguity-ciphers/src/error.rs::CipherError"
+      ],
+      "name": "parse_key",
+      "namedMethods": [
+        "is_empty",
+        "len"
+      ]
+    },
+    "crates/simbiguity-ciphers/src/keyword.rs::transform": {
+      "filePath": "crates/simbiguity-ciphers/src/keyword.rs",
+      "importedBy": [
+        "crates/simbiguity-ciphers/src/keyword.rs::decipher",
+        "crates/simbiguity-ciphers/src/keyword.rs::encipher"
+      ],
+      "imports": [
+        "crates/simbiguity-ciphers/src/error.rs::CipherError",
+        "crates/simbiguity-ciphers/src/keyword.rs::decipher",
+        "crates/simbiguity-ciphers/src/keyword.rs::parse_key"
+      ],
+      "name": "transform",
+      "namedMethods": [
+        "chars",
+        "is_ascii_alphabetic",
+        "is_ascii_lowercase",
+        "len",
+        "push",
+        "with_capacity"
+      ]
+    },
+    "crates/simbiguity-ciphers/src/lib.rs::__file_root__": {
+      "filePath": "crates/simbiguity-ciphers/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-ciphers/src/error.rs::CipherError"
+      ],
+      "name": "__file_root__"
+    },
+    "crates/simbiguity-ciphers/src/shift.rs::decipher": {
+      "filePath": "crates/simbiguity-ciphers/src/shift.rs",
+      "importedBy": [
+        "crates/simbiguity-ciphers-wasm/src/lib.rs::ciphers_decipher_shift"
+      ],
+      "imports": [
+        "crates/simbiguity-ciphers/src/shift.rs::encipher"
+      ],
+      "name": "decipher"
+    },
+    "crates/simbiguity-ciphers/src/shift.rs::encipher": {
+      "filePath": "crates/simbiguity-ciphers/src/shift.rs",
+      "importedBy": [
+        "crates/simbiguity-ciphers/src/shift.rs::decipher",
+        "crates/simbiguity-ciphers-wasm/src/lib.rs::ciphers_encipher_shift"
+      ],
+      "imports": [],
+      "name": "encipher",
+      "namedMethods": [
+        "chars",
+        "is_ascii_alphabetic",
+        "is_ascii_lowercase",
+        "len",
+        "push",
+        "with_capacity"
+      ]
+    }
+  },
+  "files": {
+    "crates/simbiguity-ciphers/src/analysis.rs": {
+      "declaredBy": [
+        "crates/simbiguity-ciphers/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-ciphers/src/keyword.rs",
+        "crates/simbiguity-ciphers/src/lib.rs",
+        "crates/simbiguity-ciphers/src/test_mod.rs",
+        "crates/simbiguity-ciphers/src/test_mod.rs",
+        "crates/simbiguity-ciphers/src/test_mod.rs",
+        "crates/simbiguity-ciphers/src/test_mod.rs",
+        "crates/simbiguity-ciphers/src/test_mod.rs",
+        "crates/simbiguity-ciphers/src/test_mod.rs",
+        "crates/simbiguity-ciphers/src/test_mod.rs",
+        "crates/simbiguity-ciphers/src/test_mod.rs",
+        "crates/simbiguity-ciphers-wasm/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-ciphers/src/error.rs",
+        "crates/simbiguity-ciphers/src/frequency.rs",
+        "crates/simbiguity-ciphers/src/frequency.rs",
+        "crates/simbiguity-ciphers/src/frequency.rs",
+        "crates/simbiguity-ciphers/src/keyword.rs",
+        "crates/simbiguity-ciphers/src/shift.rs"
+      ]
+    },
+    "crates/simbiguity-ciphers/src/error.rs": {
+      "declaredBy": [
+        "crates/simbiguity-ciphers/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-ciphers/src/analysis.rs",
+        "crates/simbiguity-ciphers/src/keyword.rs",
+        "crates/simbiguity-ciphers/src/lib.rs",
+        "crates/simbiguity-ciphers/src/lib.rs"
+      ],
+      "imports": []
+    },
+    "crates/simbiguity-ciphers/src/frequency.rs": {
+      "declaredBy": [
+        "crates/simbiguity-ciphers/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-ciphers/src/analysis.rs",
+        "crates/simbiguity-ciphers/src/analysis.rs",
+        "crates/simbiguity-ciphers/src/analysis.rs",
+        "crates/simbiguity-ciphers/src/lib.rs",
+        "crates/simbiguity-ciphers/src/test_mod.rs",
+        "crates/simbiguity-ciphers-wasm/src/lib.rs"
+      ],
+      "imports": []
+    },
+    "crates/simbiguity-ciphers/src/keyword.rs": {
+      "declaredBy": [
+        "crates/simbiguity-ciphers/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-ciphers/src/analysis.rs",
+        "crates/simbiguity-ciphers/src/lib.rs",
+        "crates/simbiguity-ciphers/src/test_mod.rs",
+        "crates/simbiguity-ciphers/src/test_mod.rs",
+        "crates/simbiguity-ciphers/src/test_mod.rs",
+        "crates/simbiguity-ciphers/src/test_mod.rs",
+        "crates/simbiguity-ciphers/src/test_mod.rs",
+        "crates/simbiguity-ciphers/src/test_mod.rs",
+        "crates/simbiguity-ciphers/src/test_mod.rs",
+        "crates/simbiguity-ciphers/src/test_mod.rs",
+        "crates/simbiguity-ciphers/src/test_mod.rs",
+        "crates/simbiguity-ciphers/src/test_mod.rs",
+        "crates/simbiguity-ciphers/src/test_mod.rs",
+        "crates/simbiguity-ciphers-wasm/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-ciphers/src/analysis.rs",
+        "crates/simbiguity-ciphers/src/error.rs"
+      ]
+    },
+    "crates/simbiguity-ciphers/src/lib.rs": {
+      "declaresModules": [
+        "crates/simbiguity-ciphers/src/analysis.rs",
+        "crates/simbiguity-ciphers/src/error.rs",
+        "crates/simbiguity-ciphers/src/frequency.rs",
+        "crates/simbiguity-ciphers/src/keyword.rs",
+        "crates/simbiguity-ciphers/src/shift.rs",
+        "crates/simbiguity-ciphers/src/test_mod.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-ciphers/src/analysis.rs",
+        "crates/simbiguity-ciphers/src/error.rs",
+        "crates/simbiguity-ciphers/src/frequency.rs",
+        "crates/simbiguity-ciphers/src/keyword.rs",
+        "crates/simbiguity-ciphers/src/shift.rs",
+        "crates/simbiguity-ciphers/src/error.rs",
+        "crates/simbiguity-ciphers/src/test_mod.rs"
+      ],
+      "testGatedModules": [
+        "crates/simbiguity-ciphers/src/test_mod.rs"
+      ]
+    },
+    "crates/simbiguity-ciphers/src/shift.rs": {
+      "declaredBy": [
+        "crates/simbiguity-ciphers/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-ciphers/src/analysis.rs",
+        "crates/simbiguity-ciphers/src/lib.rs",
+        "crates/simbiguity-ciphers/src/test_mod.rs",
+        "crates/simbiguity-ciphers/src/test_mod.rs",
+        "crates/simbiguity-ciphers-wasm/src/lib.rs"
+      ],
+      "imports": []
+    },
+    "crates/simbiguity-ciphers/src/test_mod.rs": {
+      "declaredBy": [
+        "crates/simbiguity-ciphers/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-ciphers/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-ciphers/src/frequency.rs",
+        "crates/simbiguity-ciphers/src/shift.rs",
+        "crates/simbiguity-ciphers/src/shift.rs",
+        "crates/simbiguity-core/src/rng.rs",
+        "crates/simbiguity-ciphers/src/keyword.rs",
+        "crates/simbiguity-ciphers/src/keyword.rs",
+        "crates/simbiguity-ciphers/src/keyword.rs",
+        "crates/simbiguity-ciphers/src/keyword.rs",
+        "crates/simbiguity-ciphers/src/analysis.rs",
+        "crates/simbiguity-ciphers/src/analysis.rs",
+        "crates/simbiguity-ciphers/src/keyword.rs",
+        "crates/simbiguity-ciphers/src/analysis.rs",
+        "crates/simbiguity-ciphers/src/keyword.rs",
+        "crates/simbiguity-ciphers/src/analysis.rs",
+        "crates/simbiguity-ciphers/src/keyword.rs",
+        "crates/simbiguity-ciphers/src/analysis.rs",
+        "crates/simbiguity-ciphers/src/keyword.rs",
+        "crates/simbiguity-ciphers/src/analysis.rs",
+        "crates/simbiguity-ciphers/src/analysis.rs",
+        "crates/simbiguity-ciphers/src/analysis.rs",
+        "crates/simbiguity-ciphers/src/keyword.rs",
+        "crates/simbiguity-ciphers/src/keyword.rs",
+        "crates/simbiguity-ciphers/src/keyword.rs"
+      ]
+    }
+  }
+}

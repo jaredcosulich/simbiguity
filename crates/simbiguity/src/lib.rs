@@ -74,6 +74,12 @@ pub use simbiguity_sky as sky;
 #[cfg(feature = "optics")]
 pub use simbiguity_optics as optics;
 
+/// Bioelectric fields: EEG scalp potentials, MEG magnetic fields (Sarvas),
+/// ECG limb leads (Einthoven), and the non-unique inverse problem
+/// (`simbiguity-bioelectric`).
+#[cfg(feature = "bioelectric")]
+pub use simbiguity_bioelectric as bioelectric;
+
 /// The puzzle engine: levels, goals checked against any simulation, and
 /// undo/redo built on snapshots (`simbiguity-puzzle`).
 #[cfg(feature = "puzzle")]
@@ -116,6 +122,12 @@ pub use simbiguity_materials as materials;
 #[cfg(feature = "colour")]
 pub use simbiguity_colour as colour;
 
+/// Signal processing: sampling and aliasing, RBJ biquad and zero-phase
+/// filters, Welch power spectra, trial epoching and averaging, cross-correlation,
+/// coherence, phase locking, and robust scaling (`simbiguity-signals`).
+#[cfg(feature = "signals")]
+pub use simbiguity_signals as signals;
+
 /// The heat engine: cups, walls and rooms as thermal masses joined by
 /// conduction, convection and radiation, the thermal twin of an RC circuit
 /// (`simbiguity-thermal`).
@@ -132,6 +144,16 @@ pub use simbiguity_geometry as geometry;
 /// fluids, with buoyancy so hot air rises (`simbiguity-fluids`).
 #[cfg(feature = "fluids")]
 pub use simbiguity_fluids as fluids;
+
+/// The classical ciphers engine (`simbiguity-ciphers`).
+#[cfg(feature = "ciphers")]
+pub use simbiguity_ciphers as ciphers;
+
+/// The hemodynamics engine: the canonical fMRI hemodynamic response function,
+/// the four-state Balloon–Windkessel model and Otto Frank's arterial
+/// windkessel (`simbiguity-hemodynamics`).
+#[cfg(feature = "hemodynamics")]
+pub use simbiguity_hemodynamics as hemodynamics;
 
 /// The chemistry engine: reaction rates by half-life, Arrhenius and light
 /// dose, for ink that browns, paper that scorches and paint that fades
@@ -171,6 +193,47 @@ pub use simbiguity_plants as plants;
 #[cfg(feature = "snow")]
 pub use simbiguity_snow as snow;
 
+/// The ecology and Mendelian inheritance engine: Lotka–Volterra predator–prey
+/// cycles, a three-species Conservatory garden food chain with extinction,
+/// exact Punnett-square ratios, seeded crosses, and Pearson's chi-squared
+/// (`simbiguity-life`).
+#[cfg(feature = "life")]
+pub use simbiguity_life as life;
+
+/// The excitable-cell engine: leaky integrate-and-fire, the 1952 Hodgkin–Huxley
+/// squid axon with Q10 temperature scaling, passive and active compartmental
+/// cables, myelinated saltatory conduction, and alpha-synapse networks
+/// (`simbiguity-neurons`).
+#[cfg(feature = "neurons")]
+pub use simbiguity_neurons as neurons;
+
+/// The perception and psychophysics engine: Weber–Fechner and Stevens laws,
+/// signal detection theory, psychometric functions and Levitt staircases,
+/// ex-Gaussian reaction times with Donders/Hick laws, and V1 cortical
+/// retinotopy (`simbiguity-perception`).
+#[cfg(feature = "perception")]
+pub use simbiguity_perception as perception;
+
+/// The coupled-oscillator and neural-rhythm engine: Kuramoto phase networks,
+/// two-oscillator Adler locking and beating, Wilson–Cowan excitatory–inhibitory
+/// populations, and the Jansen–Rit cortical column alpha rhythm
+/// (`simbiguity-rhythms`).
+#[cfg(feature = "rhythms")]
+pub use simbiguity_rhythms as rhythms;
+
+/// Small, deterministic learning machines: least squares, ridge and logistic
+/// regression, linear and attentive probes, k-means++, residual vector
+/// quantisation, PCA, masked reconstruction, two-layer MLP, cross-validation
+/// and power-law scaling curves (`simbiguity-learn`).
+#[cfg(feature = "learn")]
+pub use simbiguity_learn as learn;
+
+/// Light transport in turbid media: diffusion theory, seeded Monte Carlo
+/// photon tracing, Modified Beer–Lambert fNIRS spectroscopy, and cited
+/// biological chromophore spectra (`simbiguity-turbid`).
+#[cfg(feature = "turbid")]
+pub use simbiguity_turbid as turbid;
+
 /// The names most programs need, in one `use`.
 ///
 /// ```
@@ -203,9 +266,16 @@ pub mod prelude {
     pub use simbiguity_geometry::{Aabb, GeometryError, Transform, TriMesh};
     #[cfg(feature = "materials")]
     pub use simbiguity_materials::{Material, MaterialError};
+    #[cfg(feature = "signals")]
+    pub use simbiguity_signals::{Biquad, Cascade, Coherence, Psd, Signal, SignalError, Window};
 
     #[cfg(feature = "audio")]
     pub use simbiguity_audio::AudioError;
+    #[cfg(feature = "bioelectric")]
+    pub use simbiguity_bioelectric::{
+        BioelectricError, ConcentricSpheres, CurrentDipole, EcgLeads, HomogeneousSphere, LeadField,
+        LeadSwap, Reference, Shell, Torso, VolumeConductor,
+    };
     #[cfg(feature = "circuits")]
     pub use simbiguity_circuits::{Circuit, CircuitError, CircuitInput, CircuitSim};
     #[cfg(feature = "flocks")]
@@ -213,12 +283,50 @@ pub mod prelude {
         Boid, Bounds, Flock, FlockError, FlockInput, Obstacle, Predator, Species, SpeciesKind,
         VicsekInput, VicsekSim,
     };
+    #[cfg(feature = "hemodynamics")]
+    pub use simbiguity_hemodynamics::{
+        Balloon, BalloonInput, BalloonParams, BalloonState, CardiacWave, HemodynamicsError, Hrf,
+        Windkessel, WindkesselInput, WindkesselParams, WindkesselState,
+    };
+    #[cfg(feature = "learn")]
+    pub use simbiguity_learn::{
+        accuracy, apply_mask, check_no_leakage, cluster_purity, cross_validate, fit_power_law,
+        generate_mask, k_fold_splits, least_squares, mean_pool, mse, r_squared, reconstruction_mse,
+        reconstruction_r2, ridge, ridge_no_intercept, shuffled_labels, train_test_split,
+        AttentiveProbe, AttentiveProbeConfig, AttentiveProbeInput, AttentiveProbeState,
+        AttentiveProbeTrainer, CvReport, KMeans, LearnError, LinearModel, LinearProbe,
+        LogisticConfig, LogisticInput, LogisticModel, LogisticState, LogisticTrainer,
+        MaskedReconstructor, Mlp, MlpConfig, MlpInput, MlpState, MlpTrainer, Pca, PowerLawFit,
+        ResidualVectorQuantizer, Split,
+    };
+    #[cfg(feature = "life")]
+    pub use simbiguity_life::{
+        chi_squared, cross, expected_ratios, offspring, Allele, Dominance, Garden, GardenInput,
+        GardenParams, Gene, Genotype, LifeError, LotkaVolterra, LotkaVolterraInput,
+        LotkaVolterraParams, Phenotype, PunnettSquare, Rational,
+    };
     #[cfg(feature = "moisture")]
     pub use simbiguity_moisture::{
         AmbientAir, Boundary, MoistureError, MoistureInput, Sheet, SheetMaterial,
     };
+    #[cfg(feature = "neurons")]
+    pub use simbiguity_neurons::{
+        AxonParams, CompartmentKind, CompartmentSpec, Compartmental, CompartmentalInput,
+        CompartmentalState, ConductionMeasurement, HelmholtzResult, HhInput, HhParams, HhState,
+        HodgkinHuxley, Lif, LifInput, LifParams, LifState, MyelinatedAxonParams, Network,
+        NetworkInput, NetworkState, NeuronError, NeuronId, SpikeEvent, Stimulus, Synapse,
+        SynapseId, SynapseKind, SynapseParams, SynapseState,
+    };
     #[cfg(feature = "optics")]
     pub use simbiguity_optics::{CameraObscura, OpticsError, ThinLens};
+    #[cfg(feature = "perception")]
+    pub use simbiguity_perception::{
+        BlindSpot, CorticalLesion, CorticalPoint, DetectionInput, DetectionSim, DetectionState,
+        DondersEstimate, ExGaussian, Eye, Hemisphere, Modality, Observer, PerceptionError,
+        PsychometricFunction, PsychometricKind, ReactionInput, ReactionSim, ReactionState,
+        RetinotopyParams, Staircase, StaircaseInput, StaircaseRule, StaircaseState,
+        StaircaseStepMode, VisualPoint,
+    };
     #[cfg(feature = "physics")]
     pub use simbiguity_physics::{rigid::RigidBody, Ground, PhysicsError, PhysicsInput, World};
     #[cfg(feature = "plants")]
@@ -228,6 +336,13 @@ pub mod prelude {
     };
     #[cfg(feature = "puzzle")]
     pub use simbiguity_puzzle::{Goal, Level, UndoStack};
+    #[cfg(feature = "rhythms")]
+    pub use simbiguity_rhythms::{
+        Coupling, FrequencyDistribution, JansenRit, JansenRitInput, JansenRitParams,
+        JansenRitState, OrderParameter, Pair, PairInput, PairMode, PairState, PhaseNetwork,
+        PhaseNetworkInput, PhaseNetworkState, RhythmsError, WilsonCowan, WilsonCowanInput,
+        WilsonCowanParams, WilsonCowanState,
+    };
     #[cfg(feature = "sky")]
     pub use simbiguity_sky::{Place, SkyError, UtcDateTime};
     #[cfg(feature = "snow")]
@@ -239,6 +354,14 @@ pub mod prelude {
     };
     #[cfg(feature = "thermal")]
     pub use simbiguity_thermal::{ThermalError, ThermalInput, ThermalNetwork};
+    #[cfg(feature = "turbid")]
+    pub use simbiguity_turbid::{
+        banana_sensitivity, differential_pathlength_factor, diffuse_reflectance,
+        haemoglobin_isosbestic_nm, mean_photon_pathlength, run_monte_carlo, slab_transmittance,
+        solve_mbll, subtract_short_channel, HaemoglobinChange, Layer, LayeredSlab,
+        MonteCarloConfig, MonteCarloResult, OpticalMedium, PhotonOutcome, PhotonPath, RgbMedium,
+        ShortChannelResult, TurbidError,
+    };
     #[cfg(feature = "waves")]
     pub use simbiguity_waves::{Pipe, Tank, WaveError, WaveString};
     #[cfg(feature = "weather")]

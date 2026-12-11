@@ -88,15 +88,18 @@ simbiguity_render_wasm.simd.wasm 912000
 # reason: shared frame encoder SSS pass + 5 new translucent catalog materials (candle-wax, skin, milk, jade, soap) and subsurface citations in simbiguity-materials (measured 507042 bytes), +8.3 KB (+1.6%)
 # reason: shared frame encoder outdoor world passes (clipmap terrain, transform instancing + impostors, aerial perspective, floating origin) (measured 520052 bytes), +9.9 KB
 # reason: area lights, IES photometry, Sky IBL, contact shadows, physical camera post-processing, catalog materials, MaterialCache procedural textures, bevelled primitives and Uniform::Triplanar in physics-view (measured 746105 bytes)
-simbiguity_physics_wasm.wasm 757500
-# reason: WebAssembly SIMD (simd128) build of physics bridge with area lights, physical camera post-processing, catalog materials, MaterialCache, bevelled primitives and Uniform::Triplanar (measured 734450 bytes)
-simbiguity_physics_wasm.simd.wasm 745500
+# reason: ropes over pulleys: tension-only rope constraint, capstan friction, breaking tension, and Mechanisms demo Atwood machine, counterweighted sash window, and four-fall block and tackle (measured 774017 bytes), +27.9 KB (+3.7%)
+simbiguity_physics_wasm.wasm 785000
+# reason: WebAssembly SIMD (simd128) build of physics bridge with ropes over pulleys, Atwood machine, sash window, and block and tackle (measured 761791 bytes), +27.3 KB (+3.7%)
+simbiguity_physics_wasm.simd.wasm 773000
 
 # reason: new waves bridge: strings, pipes, ripple tank, audio and spectrum, Rust-side raster (81 KB); tightened with scalar sqrt fallback (measured 81991 bytes)
 # reason: area lights, IES photometry, Sky IBL, contact shadows, physical camera post-processing, catalog materials, bevelled buoy meshes and Uniform::Triplanar in waves ocean 3D bridge (measured 349164 bytes)
-simbiguity_waves_wasm.wasm 354500
+# reason: per-rotation probe averaging in simbiguity-render so still-scene bounce light settles without 4-frame pulsing (measured 354628 bytes)
+simbiguity_waves_wasm.wasm 356000
 # reason: WebAssembly SIMD (simd128) build of waves bridge with area lights, physical camera post-processing, catalog materials, bevelled buoy meshes and Uniform::Triplanar (measured 345424 bytes)
-simbiguity_waves_wasm.simd.wasm 351000
+# reason: shared simbiguity-render updates from 16-texture-unit PBR shader fit (9a1011fd) pushed SIMD build slightly over prior tight limit (measured 351518 bytes)
+simbiguity_waves_wasm.simd.wasm 353000
 
 # reason: new audio bridge: two-room acoustics, doorway transmission, impulse responses, impact clicks, Rust-side raster (measured 74.9 KB)
 # reason: contact sounds: modal synthesis (bars, plates, rings), Hertz impacts, rolling and scraping, and the tap-the-table scenes, split into small tested helpers (measured 109387 bytes), +31.6 KB
@@ -125,9 +128,9 @@ simbiguity_audio_wasm.simd.wasm 156500
 # reason: optical_constants keys plus gold and chromium entries in simbiguity-materials catalog (+1.0 KB)
 # reason: 5 new subsurface-scattering materials and citations in simbiguity-materials catalog (measured 122086 bytes), +3.1 KB
 # reason: Geology erodibility/talus fields, 3 geomorphology citations, and sandstone + limestone entries in simbiguity-materials catalog (measured 124943 bytes), +2.9 KB
-# reason: 4 new granular materials and citations in simbiguity-materials catalog
+# reason: 4 new granular materials and citations in simbiguity-materials catalog, plus paraffin-wax/primed-canvas offset by compact readout formatting
 simbiguity_thermal_wasm.wasm 130000
-# reason: WebAssembly SIMD (simd128) build of the thermal bridge with Geology and granular materials catalog
+# reason: WebAssembly SIMD (simd128) build of the thermal bridge with Geology and granular materials catalog, plus compact readout formatting
 simbiguity_thermal_wasm.simd.wasm 129000
 
 # The walkable house gets its own bridge so it never weighs down the other 3D demos.
@@ -172,9 +175,10 @@ simbiguity_house_wasm.simd.wasm 400000
 # reason: shared frame encoder outdoor world passes (clipmap terrain, transform instancing + impostors, aerial perspective, floating origin) (measured 431782 bytes), +9.1 KB
 # reason: area lights, IES photometry, Sky IBL, contact shadows, physical camera post-processing, catalog materials, MaterialCache procedural textures, bevelled crates/furniture and triplanar mapping in walk demo (measured 628787 bytes)
 # reason: simbiguity-props procedural prop kit (swept oak skirting, woven rug, bevelled table, turned-leg walnut chairs, cast-iron radiator) in the walkable room (measured 666616 bytes)
-simbiguity_walk_wasm.wasm 677000
-# reason: WebAssembly SIMD (simd128) build of walk bridge furnished with simbiguity-props procedural prop kit (measured 656158 bytes)
-simbiguity_walk_wasm.simd.wasm 666500
+# reason: the physics world it links now solves ropes over pulleys (tension-only rope constraints, capstan friction, breaking tension) in every World::step (measured 678468 bytes), +11.9 KB (+1.8%)
+simbiguity_walk_wasm.wasm 689000
+# reason: WebAssembly SIMD (simd128) build of walk bridge linking simbiguity-physics ropes over pulleys (measured 667725 bytes), +11.6 KB (+1.8%)
+simbiguity_walk_wasm.simd.wasm 678000
 
 # New fluids bridge: the stable-fluids solver (built for speed, opt-level 3), three 3D smoke rooms with the shared frame encoder, and the 2D stir tank's raster (measured 156.4 KB);
 # reason: then the shared frame encoder's TAA, light in the air, dust motes and UpdateMesh, merged in from upstream (measured 165.4 KB), +9 KB (5.8% over the first measurement, 3.4% over the 160 KB budget)
@@ -211,15 +215,17 @@ simbiguity_colour_wasm.simd.wasm 110500
 # reason: shared frame encoder outdoor world passes (clipmap terrain, transform instancing + impostors, aerial perspective, floating origin) (measured 199061 bytes), +9.5 KB
 # reason: shared frame encoder grass layer pass (Program::Grass, Command::UploadGrass, Uniform::GrassBounds/GrassParams) (measured 203204 bytes), +4.1 KB (+2.0%)
 # reason: area lights, IES photometry, Sky IBL, contact shadows, physical camera post-processing, catalog materials and Uniform::Triplanar in moisture 3D bridge (measured 298056 bytes)
-simbiguity_moisture_wasm.wasm 303000
-# reason: WebAssembly SIMD (simd128) build of moisture bridge with area lights, physical camera post-processing, catalog materials and Uniform::Triplanar (measured 298746 bytes)
-simbiguity_moisture_wasm.simd.wasm 303500
+# reason: per-rotation probe averaging in simbiguity-render so still-scene bounce light settles without 4-frame pulsing (measured 303500 bytes)
+simbiguity_moisture_wasm.wasm 305000
+# reason: WebAssembly SIMD (simd128) build of moisture bridge with per-rotation probe averaging in simbiguity-render (measured 304112 bytes)
+simbiguity_moisture_wasm.simd.wasm 305500
 
 # reason: new flocks bridge: topological boids murmuration (opt-level 3), predator evasion, Vicsek phase transition, WeatherSim wind, instanced 3D rendering and simbiguity-plot chart (measured 215102 bytes)
 # reason: area lights, IES photometry, Sky IBL, contact shadows, physical camera post-processing, catalog materials and Uniform::Triplanar in flocks 3D views (measured 338618 bytes)
-simbiguity_flocks_wasm.wasm 344000
-# reason: WebAssembly SIMD (simd128) build of flocks bridge with area lights, physical camera post-processing, catalog materials and Uniform::Triplanar (measured 335485 bytes)
-simbiguity_flocks_wasm.simd.wasm 341000
+# reason: per-rotation probe averaging in simbiguity-render so still-scene bounce light settles without 4-frame pulsing (measured 344384 bytes)
+simbiguity_flocks_wasm.wasm 346000
+# reason: WebAssembly SIMD (simd128) build of flocks bridge with per-rotation probe averaging in simbiguity-render (measured 341173 bytes)
+simbiguity_flocks_wasm.simd.wasm 342500
 
 # reason: new terrain bridge: Braun-Willett stream-power incision, Priority-Flood lakes, hillslope diffusion, talus slumping, layered rock catalog, shallow-water pipe storm gullies (opt-level 3), and clipmap 3D encoder (measured 249073 bytes)
 # reason: Look::realistic() default look, Uniform::Snow, opaque lit Instances, snow + granular materials catalog, area lights (LTC tables, sphere/tube/rect), IES photometry, Sky IBL, contact shadows and physical camera post-processing in the shared frame encoder
@@ -228,11 +234,59 @@ simbiguity_terrain_wasm.wasm 355000
 simbiguity_terrain_wasm.simd.wasm 356000
 
 # reason: area lights, IES photometry, Sky IBL, contact shadows, physical camera post-processing, catalog materials and Uniform::Triplanar in plants 3D bridge (measured 394249 bytes)
-simbiguity_plants_wasm.wasm 400500
+# reason: shared simbiguity-render updates from 16-texture-unit PBR shader fit (9a1011fd) pushed scalar build slightly over prior tight limit (measured 400681 bytes)
+simbiguity_plants_wasm.wasm 402000
 # reason: WebAssembly SIMD (simd128) build of plants bridge with area lights, physical camera post-processing, catalog materials and Uniform::Triplanar (measured 389427 bytes)
-simbiguity_plants_wasm.simd.wasm 395500
+# reason: shared simbiguity-render updates from 16-texture-unit PBR shader fit (9a1011fd) pushed SIMD build slightly over prior tight limit (measured 395803 bytes)
+simbiguity_plants_wasm.simd.wasm 397500
 
 # reason: area lights, IES photometry, Sky IBL, contact shadows, physical camera post-processing, catalog materials, bevelled cottage geometry and Uniform::Triplanar in snow 3D bridge (measured 304823 bytes)
-simbiguity_snow_wasm.wasm 309500
-# reason: WebAssembly SIMD (simd128) build of snow bridge with area lights, physical camera post-processing, catalog materials, bevelled geometry and Uniform::Triplanar (measured 301764 bytes)
-simbiguity_snow_wasm.simd.wasm 306500
+# reason: per-rotation probe averaging in simbiguity-render so still-scene bounce light settles without 4-frame pulsing (measured 310297 bytes)
+simbiguity_snow_wasm.wasm 311500
+# reason: WebAssembly SIMD (simd128) build of snow bridge with per-rotation probe averaging in simbiguity-render (measured 307160 bytes)
+simbiguity_snow_wasm.simd.wasm 308500
+# reason: classical ciphers engine WebAssembly build
+simbiguity_ciphers_wasm.wasm 25000
+# reason: classical ciphers engine WebAssembly SIMD build
+simbiguity_ciphers_wasm.simd.wasm 25000
+
+# reason: new life bridge: Lotka–Volterra predator–prey cycles, 3-species Conservatory garden food chain, Mendelian Punnett-square crosses, chi-squared test, and simbiguity-plot charts (measured 107073 bytes)
+simbiguity_life_wasm.wasm 109500
+# reason: WebAssembly SIMD (simd128) build of the life bridge (measured 106460 bytes)
+simbiguity_life_wasm.simd.wasm 109000
+
+# reason: new bioelectric engine WebAssembly build: EEG infinite/sphere/4-shell Legendre, MEG Sarvas, ECG Einthoven & lead swaps, lead field, MNE/wMNE & null-space (measured 87178 bytes)
+simbiguity_bioelectric_wasm.wasm 90000
+# reason: new bioelectric engine WebAssembly SIMD build (measured 85812 bytes)
+simbiguity_bioelectric_wasm.simd.wasm 89000
+# reason: new hemodynamics bridge (canonical HRF, Balloon-Windkessel, arterial Windkessel) (measured 69284 bytes)
+simbiguity_hemodynamics_wasm.wasm 72000
+# reason: WebAssembly SIMD (simd128) build of the hemodynamics bridge (measured 68405 bytes)
+simbiguity_hemodynamics_wasm.simd.wasm 71000
+
+# reason: new signals foundation WebAssembly build: sampling/aliasing, RBJ biquad & zero-phase filtfilt, Welch PSD, trial averaging, coherence & PLV, robust scaling (measured 91869 bytes)
+simbiguity_signals_wasm.wasm 94500
+# reason: new signals foundation WebAssembly SIMD build (measured 90446 bytes)
+simbiguity_signals_wasm.simd.wasm 93000
+# reason: new neurons bridge (LIF, Hodgkin-Huxley with Q10, compartmental cable, bare & myelinated axons, Helmholtz timing, alpha-synapse half-centre oscillator) (measured 83984 bytes)
+simbiguity_neurons_wasm.wasm 87000
+# reason: WebAssembly SIMD (simd128) build of the neurons bridge (measured 82929 bytes)
+simbiguity_neurons_wasm.simd.wasm 86000
+
+# reason: new perception engine WebAssembly build: Weber/Fechner/Stevens, SDT/ROC, psychometric/Levitt staircases, ex-Gaussian RT/Donders/Hick, V1 retinotopy & lesions (measured 77969 bytes)
+simbiguity_perception_wasm.wasm 81000
+# reason: new perception engine WebAssembly SIMD build (measured 76764 bytes)
+simbiguity_perception_wasm.simd.wasm 80000
+
+# reason: new rhythms engine WebAssembly build: Kuramoto phase networks, two-oscillator Adler pair, Wilson-Cowan E-I populations, Jansen-Rit alpha column & FFT spectrum (measured 76807 bytes)
+simbiguity_rhythms_wasm.wasm 79500
+# reason: new rhythms engine WebAssembly SIMD build (measured 75756 bytes)
+simbiguity_rhythms_wasm.simd.wasm 78500
+# reason: new learn bridge (OLS/ridge/logistic, linear & attentive probes, k-means++/RVQ, PCA, masked reconstruction, 2-layer MLP, power-law scaling) (measured 114438 bytes)
+simbiguity_learn_wasm.wasm 118000
+# reason: WebAssembly SIMD (simd128) build of the learn bridge (measured 112678 bytes)
+simbiguity_learn_wasm.simd.wasm 116000
+# reason: new turbid bridge (Farrell diffusion, seeded MCML photon tracing, 4-layer head fNIRS MBLL, finger candlelight & subsurface comparison) (measured 91488 bytes)
+simbiguity_turbid_wasm.wasm 94000
+# reason: WebAssembly SIMD (simd128) build of the turbid bridge (measured 89987 bytes)
+simbiguity_turbid_wasm.simd.wasm 92500

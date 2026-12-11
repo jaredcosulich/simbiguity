@@ -53,17 +53,23 @@ pub fn basis(n: Vec3) -> (Vec3, Vec3) {
 }
 
 /// A direction on the hemisphere around unit `n`, chosen with probability
+/// ∝ cos θ from uniform `(u1, u2) ∈ [0, 1)²` (Malley's method).
+pub fn cosine_direction_uv(n: Vec3, u1: f64, u2: f64) -> Vec3 {
+    let r = float::sqrt(u1.clamp(0.0, 1.0));
+    let (s, c) = float::sin_cos(2.0 * core::f64::consts::PI * u2);
+    let (t, b) = basis(n);
+    let up = float::sqrt((1.0 - u1.clamp(0.0, 1.0)).max(0.0));
+    (t * (r * c) + b * (r * s) + n * up)
+        .normalize()
+        .unwrap_or(n)
+}
+
+/// A direction on the hemisphere around unit `n`, chosen with probability
 /// ∝ cos θ (Malley's method: pick a point evenly on the unit disc, then
 /// lift it onto the hemisphere).
 pub fn cosine_direction(n: Vec3, rng: &mut Rng) -> Vec3 {
     let (u1, u2) = (rng.next_f64(), rng.next_f64());
-    let r = float::sqrt(u1);
-    let (s, c) = float::sin_cos(2.0 * core::f64::consts::PI * u2);
-    let (t, b) = basis(n);
-    let up = float::sqrt((1.0 - u1).max(0.0));
-    (t * (r * c) + b * (r * s) + n * up)
-        .normalize()
-        .unwrap_or(n)
+    cosine_direction_uv(n, u1, u2)
 }
 
 /// Radiance arriving at `origin` from unit direction `dir` (nits): one
@@ -238,5 +244,22 @@ mod tests {
         let a = irradiance(&s, Vec3::new(1.0, 0.0, 1.0), Vec3::Y, 100, 9);
         let b = irradiance(&s, Vec3::new(1.0, 0.0, 1.0), Vec3::Y, 100, 9);
         assert_eq!(a, b);
+    }
+
+    /// Cosine-weighted hemisphere sampling from explicit `(u1, u2)` coordinates
+    /// stays in the upper hemisphere around the normal and maps `(0, _)` to the
+    /// normal itself.
+    #[test]
+    fn cosine_direction_uv_lies_in_hemisphere_around_normal() {
+        let n = Vec3::new(0.0, 1.0, 0.0);
+        let pole = cosine_direction_uv(n, 0.0, 0.0);
+        assert!((pole - n).length() < 1e-12);
+        for &u1 in &[0.1, 0.25, 0.5, 0.75, 0.95] {
+            for &u2 in &[0.0, 0.25, 0.5, 0.75] {
+                let d = cosine_direction_uv(n, u1, u2);
+                assert!((d.length() - 1.0).abs() < 1e-9);
+                assert!(d.dot(n) >= 0.0);
+            }
+        }
     }
 }

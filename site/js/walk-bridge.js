@@ -28,7 +28,7 @@ export async function loadWalk(url) {
 }
 
 /** `f64`s in the walk readouts buffer (WALK_READOUT_COUNT in walk.rs). */
-export const WALK_READOUT_COUNT = 15;
+export const WALK_READOUT_COUNT = 17;
 
 /**
  * Names the slots of the buffer `walk_readouts` fills. Pure.
@@ -54,6 +54,8 @@ export function walkReadoutsFromArray(r) {
     asleep: r[12],
     rampFriction: r[13],
     rampCrateSpeed: r[14],
+    ev100: r[15],
+    adaptationLuminance: r[16],
   };
 }
 
@@ -117,6 +119,13 @@ export function walkClass(w, check, utf8) {
 
     /** Banks `seconds` of real time; returns the fixed steps that ran. */
     advance(seconds) { return check(w.walk_advance(this.handle, seconds)); }
+
+    /** Advances eye auto-exposure by `dt` seconds (even while standing still). */
+    stepExposure(dt) {
+      if (typeof w.walk_step_exposure === "function") {
+        check(w.walk_step_exposure(this.handle, dt));
+      }
+    }
 
     /** Positive yaw turns left, positive pitch looks up (degrees). */
     look(dYawDeg, dPitchDeg) { check(w.walk_look(this.handle, dYawDeg, dPitchDeg)); }

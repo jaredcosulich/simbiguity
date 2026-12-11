@@ -22,7 +22,7 @@ export const EXPORTS = Object.freeze([
   "house_mesh_indices_len", "house_mesh_indices_ptr", "house_mesh_surface_len",
   "house_mesh_surface_ptr", "house_mesh_vertices_len", "house_mesh_vertices_ptr", "house_new",
   "house_pose", "house_readouts", "house_readouts_ptr", "house_set_autofocus", "house_set_door",
-  "house_set_head_bob", "house_set_pose", "house_set_view", "house_texture_count",
+  "house_set_head_bob", "house_set_pose", "house_set_view", "house_step_exposure", "house_texture_count",
   "house_texture_height", "house_texture_pixels_len", "house_texture_pixels_ptr",
   "house_texture_srgb", "house_texture_width", "house_walk",
 ]);

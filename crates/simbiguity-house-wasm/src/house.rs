@@ -32,7 +32,7 @@ use crate::status::{fail, ERR_HANDLE, ERR_INDEX, OK};
 pub const BODY_RADIUS: f64 = 0.25;
 
 /// Values [`house_readouts`] reports, in order (see [`HouseView::readouts`]).
-pub const HOUSE_READOUT_COUNT: usize = 12;
+pub const HOUSE_READOUT_COUNT: usize = 14;
 
 /// Which picture to draw.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -226,6 +226,26 @@ impl HouseView {
             * Mat4::scale(Vec3::new(0.08, 0.08, 1.2));
     }
 
+    /// Advances eye auto-exposure by `dt` seconds and returns the adapted EV₁₀₀.
+    pub fn step_exposure(&mut self, dt: f64) -> f64 {
+        if dt.is_finite() && dt > 0.0 {
+            self.look
+                .step_exposure(&mut self.scene, self.player.eye(), dt)
+        } else {
+            self.scene.ev100
+        }
+    }
+
+    /// Current eye adaptation luminance, cd/m².
+    pub fn adaptation_luminance(&self) -> f64 {
+        self.look.adaptation_luminance()
+    }
+
+    /// Current active camera EV₁₀₀.
+    pub fn ev100(&self) -> f64 {
+        self.scene.ev100
+    }
+
     /// Walks `forward` metres ahead and `strafe` metres right, stopping at
     /// walls and closed doors and sliding along them. Returns `true` if
     /// the player moved at all.
@@ -285,7 +305,8 @@ impl HouseView {
     /// `[rooms drawn, rooms, objects drawn, objects, doorways looked
     /// through, lights in the frame, lights, the player's room (1-based, 0
     /// = none), lights reaching it, doors closed, objects at reduced
-    /// detail, objects with levels of detail]`.
+    /// detail, objects with levels of detail, exposure EV100, adaptation
+    /// luminance cd/m²]`.
     pub fn readouts(&self) -> [f64; HOUSE_READOUT_COUNT] {
         let v = &self.visible;
         let level = &self.layout.level;
@@ -313,6 +334,8 @@ impl HouseView {
             level.portals.iter().filter(|p| !p.open).count() as f64,
             reduced as f64,
             self.layout.lod_nodes.len() as f64,
+            self.scene.ev100,
+            self.look.adaptation_luminance(),
         ]
     }
 }
@@ -447,6 +470,15 @@ pub extern "C" fn house_look(h: u32, d_yaw_deg: f64, d_pitch_deg: f64) -> i32 {
 #[no_mangle]
 pub extern "C" fn house_walk(h: u32, forward: f64, strafe: f64) -> i32 {
     with(h, |v, _| i32::from(v.walk(forward, strafe)))
+}
+
+/// Advances eye auto-exposure by `dt` seconds.
+#[no_mangle]
+pub extern "C" fn house_step_exposure(h: u32, dt: f64) -> i32 {
+    with(h, |v, _| {
+        v.step_exposure(dt);
+        OK
+    })
 }
 
 /// See [`HouseView::set_pose`].
@@ -1019,7 +1051,9 @@ mod tests {
         assert!((r[0] - 6.0).abs() < 1e-9 && (r[1] + 2.0).abs() < 1e-9);
         assert!((r[2] - 45.0).abs() < 1e-9 && (r[3] - 10.0).abs() < 1e-9);
         assert_eq!(house_readouts(h), HOUSE_READOUT_COUNT as i32);
+        assert_eq!(house_step_exposure(h, 0.1), OK);
         assert_eq!(house_free(h), OK);
+        assert_eq!(house_step_exposure(h, 0.1), ERR_HANDLE);
     }
 
     /// The map view adds the floor tiles and markers, so it issues more
@@ -1048,7 +1082,9 @@ mod tests {
         assert_eq!(house_encode(0, 640, 400), ERR_HANDLE);
         assert!(last_error().contains("handle 0"));
         let h = house_new();
+        assert_eq!(house_step_exposure(h, 0.1), OK);
         assert_eq!(house_free(h), OK);
+        assert_eq!(house_step_exposure(h, 0.1), ERR_HANDLE);
         assert_eq!(house_free(h), ERR_HANDLE);
         assert_eq!(house_walk(h, 1.0, 0.0), ERR_HANDLE);
         assert!(house_commands_ptr(h).is_null());
@@ -1165,7 +1201,9 @@ mod tests {
             "closing door should pull focus closer: {closed_focus} vs {open_focus}"
         );
 
+        assert_eq!(house_step_exposure(h, 0.1), OK);
         assert_eq!(house_free(h), OK);
+        assert_eq!(house_step_exposure(h, 0.1), ERR_HANDLE);
         assert!(house_focus_m(h).is_nan());
     }
 
@@ -1212,7 +1250,9 @@ mod tests {
         assert_eq!(house_texture_pixels_len(h, oob_t), ERR_INDEX);
         assert!(house_texture_pixels_ptr(h, oob_t).is_null());
 
+        assert_eq!(house_step_exposure(h, 0.1), OK);
         assert_eq!(house_free(h), OK);
+        assert_eq!(house_step_exposure(h, 0.1), ERR_HANDLE);
         assert_eq!(house_mesh_surface_len(h, 0), ERR_HANDLE);
         assert!(house_mesh_surface_ptr(h, 0).is_null());
         assert_eq!(house_texture_count(h), ERR_HANDLE);

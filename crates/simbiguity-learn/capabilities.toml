@@ -1,0 +1,98 @@
+# What simbiguity-learn can do, which demo shows it, and which tests prove it.
+# Read by `cargo run -p xtask -- site-report` for the engine status page.
+
+[[capability]]
+name = "Least squares, ridge and logistic regression"
+description = "Closed-form ordinary least squares and ridge regression via LU decomposition, plus deterministic multinomial logistic regression with hand-written gradients and step-by-step Simulation training."
+demo = "demos/learn/#panel=overfit&preset=overfitting"
+model = "Linear regression solves (X^T X + lambda I) w = X^T y via partial-pivoting LU; multinomial logistic regression minimises regularised cross-entropy via deterministic momentum gradient descent."
+assumptions = [
+    "Small dense datasets held in memory; no GPU or sparse solvers.",
+    "Convex losses converge to the global optimum given a stable step size; collinear unregularised designs return LearnError::SingularSystem.",
+]
+valid_range = "Finite inputs, non-negative lambda/l2, positive learning rate, and at least 2 classes for logistic regression."
+references = [
+    { title = "Hastie, Tibshirani & Friedman, The Elements of Statistical Learning (ch. 3-4)", url = "https://hastie.su.domains/ElemStatLearn/" },
+]
+proves = [
+    "linear::tests::least_squares_recovers_a_line",
+    "linear::tests::ridge_shrinks_by_the_formula",
+    "linear::tests::too_many_features_fit_training_perfectly",
+    "linear::tests::too_many_features_fail_held_out",
+]
+
+[[capability]]
+name = "Mean-pooled linear probe vs attentive probe"
+description = "Compares a mean-pooled linear probe against a learned-query attentive probe (scaled dot-product softmax attention with hand-written gradients) on token sequences where class identity may live in one local token."
+demo = "demos/learn/#panel=probes&preset=local-token"
+model = "Linear probe averages sequence tokens before logistic regression; attentive probe computes alpha = softmax(H q / sqrt(D)), pools z = sum_t alpha_t H_t, and classifies softmax(W z + b)."
+assumptions = [
+    "Non-convex joint objective in (q, W, b) reaches a seed-dependent local minimum.",
+    "Fixed-order deterministic sums ensure bit-identical runs across native and WASM.",
+]
+valid_range = "Non-empty token sequences of uniform feature dimension with at least 2 classes."
+references = [
+    { title = "Meta FAIR, Universal Brain Model", url = "https://github.com/facebookresearch/universal-brain/blob/main/paper/universal_brain_model.pdf" },
+]
+proves = [
+    "probe::tests::attentive_probe_finds_the_local_token",
+    "probe::tests::mean_pooled_linear_probe_misses_it",
+]
+
+[[capability]]
+name = "K-means++ clustering, residual vector quantisation and PCA"
+description = "Deterministic k-means++ seeding and Lloyd clustering, multi-level residual vector quantisation (RVQ) codebooks whose error falls strictly per level, and PCA via covariance power iteration with deflation."
+demo = "demos/learn/#panel=masked&preset=masked-restore"
+model = "K-means++ seeds proportional to squared distance using simbiguity-core::Rng; RVQ fits successive codebooks to residuals; PCA extracts eigenvectors by deflated power iteration."
+assumptions = [
+    "Euclidean squared-distance distortion in dense memory; k-means reaches a seed-dependent local minimum.",
+    "PCA computes the top-k directions of the sample covariance matrix without full SVD.",
+]
+valid_range = "Non-empty finite matrices with 1 <= k <= n (k-means/RVQ) and 1 <= n_components <= d (PCA)."
+references = [
+    { title = "Zeghidour et al., SoundStream: An End-to-End Neural Audio Codec (2021)", url = "https://arxiv.org/abs/2107.03312" },
+    { title = "Hastie, Tibshirani & Friedman, The Elements of Statistical Learning (ch. 14)", url = "https://hastie.su.domains/ElemStatLearn/" },
+]
+proves = [
+    "cluster::tests::kmeans_finds_separated_clusters",
+    "cluster::tests::rvq_levels_reduce_error",
+    "pca::tests::pca_recovers_dominant_axis",
+]
+
+[[capability]]
+name = "Masked reconstruction of hidden channels"
+description = "Hides a chosen fraction of channels or time slices (such as 75%) and reconstructs the missing values from visible correlations using the regularised conditional linear estimator."
+demo = "demos/learn/#panel=masked&preset=masked-restore"
+model = "Conditional Gaussian / ridge estimator x_hat_M = mu_M + Sigma_{M,V} (Sigma_{V,V} + lambda I)^{-1} (x_V - mu_V) fitted on clean training recordings."
+assumptions = [
+    "Linear cross-channel correlations carry the predictive signal between visible and masked entries.",
+    "Small ridge diagonal keeps the visible covariance block invertible under any mask pattern.",
+]
+valid_range = "Mask ratio strictly inside (0, 1) and non-negative ridge parameter."
+references = [
+    { title = "He et al., Masked Autoencoders Are Scalable Vision Learners (2022)", url = "https://arxiv.org/abs/2111.06377" },
+    { title = "Meta FAIR, Universal Brain Model", url = "https://github.com/facebookresearch/universal-brain/blob/main/paper/universal_brain_model.pdf" },
+]
+proves = [
+    "masked::tests::masked_channel_from_its_twin",
+]
+
+[[capability]]
+name = "Two-layer MLP, held-out evaluation and power-law scaling"
+description = "Deterministic two-layer tanh MLP with hand-written gradients, leakage-checked train/test and k-fold splits, shuffled-label baselines, and log-log power-law fits L = a * C^p with R^2."
+demo = "demos/learn/#panel=scaling&preset=scaling-law"
+model = "Two-layer network softmax(W2 tanh(W1 x + b1) + b2) trained via Simulation steps; scaling laws fit ln L = ln a + p ln C by ordinary least squares."
+assumptions = [
+    "Small dense networks in memory with no GPU; non-convex MLP training depends on the explicit seed.",
+    "Power-law fit assumes strictly positive scales C and losses L.",
+]
+valid_range = "Positive scale and loss values (>= 2 distinct scales) for power-law fitting; positive hidden_dim and learning_rate for MLP."
+references = [
+    { title = "Meta FAIR, Universal Brain Model", url = "https://github.com/facebookresearch/universal-brain/blob/main/paper/universal_brain_model.pdf" },
+    { title = "Hastie, Tibshirani & Friedman, The Elements of Statistical Learning (ch. 7, 11)", url = "https://hastie.su.domains/ElemStatLearn/" },
+]
+proves = [
+    "scaling::tests::power_law_fit",
+    "mlp::tests::same_seed_same_model",
+    "evaluate::tests::leakage_check_catches_overlap",
+]

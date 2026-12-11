@@ -98,7 +98,9 @@ pub mod abi {
     }
 
     /// Readouts: `[time s, door °, locked 0/1, drawer cm, lever °, lamp °,
-    /// bodies asleep]`; NaN past the end.
+    /// bodies asleep, atwood accel m/s², atwood tension N, sash cm,
+    /// sash tension N, sash parted 0/1, tackle tension N, tackle cm]`;
+    /// NaN past the end.
     #[no_mangle]
     pub extern "C" fn physics_mech_readout(h: u32, i: u32) -> f64 {
         with(h, f64::NAN, |s| {
@@ -111,6 +113,13 @@ pub mod abi {
                 4 => r.lever_deg,
                 5 => r.lamp_deg,
                 6 => r.sleeping,
+                7 => r.atwood_accel,
+                8 => r.atwood_tension,
+                9 => r.sash_cm,
+                10 => r.sash_tension,
+                11 => r.sash_parted,
+                12 => r.tackle_tension,
+                13 => r.tackle_cm,
                 _ => f64::NAN,
             }
         })
@@ -223,8 +232,8 @@ pub mod abi {
             assert_eq!(physics_mech_readout(h, 2), 1.0);
             assert_eq!(physics_mech_preset(h, 4), OK);
             assert!(physics_mech_readout(h, 3) > 30.0);
-            assert_eq!(physics_mech_act(h, 9), -2);
-            assert_eq!(physics_mech_preset(h, 9), -2);
+            assert_eq!(physics_mech_act(h, 99), -2);
+            assert_eq!(physics_mech_preset(h, 99), -2);
             assert_eq!(physics_mech_pause(h, 1), OK);
             assert_eq!(physics_mech_frame(h, 1.0), 0);
             physics_mech_free(h);

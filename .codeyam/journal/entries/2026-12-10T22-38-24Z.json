@@ -1,0 +1,231 @@
+{
+  "timestamp": "2026-12-10T22:38:24Z",
+  "title": "perf -- Every file a test reads belongs to that test's partition",
+  "feature": "perf -- Every file a test reads belongs to that test's partition",
+  "type": "feature",
+  "userRequest": "## Summary\n\ncodeyam-editor picks the tests an edit owes from the partition table in `.codeyam/editor.json`, so a partition must name every file its tests read. Several tests read files outside their own partition. An edit to one of those files reaches no tests, or the wrong ones, and the test input key can mark a stale test green. This plan makes each of those cross-boundary reads either move inside the owning partition or be declared on it. It also adds a repo test that keeps it that way, so the rule \"each partition owns what its tests read\" is enforced in the repo, not just remembered.\n\nGaps found with `codeyam-editor editor edit-reach` (2026-12-10):\n\n| Edited file | Who actually reads it | What codeyam-editor runs today |\n|---|---|---|\n| `crates/simbiguity-circuits-wasm/src/*.rs` | `site/js/determinism.test.js`, `site/test/ac.test.js` (they load `site/pkg/simbiguity_circuits_wasm.wasm`) | only `simbiguity-circuits-wasm`, never the node tests |\n| `crates/simbiguity-circuits-wasm/golden-hashes.json` | `site/js/determinism.test.js` | only `simbiguity-circuits-wasm` |\n| `site/models/chair.sbmesh`, `triplanar.sbmesh`, `corrupt.sbmesh` | `include_bytes!` in `crates/simbiguity-render-wasm/src/models.rs` tests | `unsupported`, so nothing runs |\n| `site/demos/manifest.json`, `site/demos/**/index.html` | `site/smoke.test.js` | `unsupported`, and also listed in `testCacheIgnorePatterns` |\n| `scripts/check-extra.sh`, `scripts/check-all.sh`, `scripts/check-budgets.sh` | `xtask/src/repo_hygiene_tests.rs`, `xtask/src/check_budgets_tests.rs` | `unsupported`, and `scripts/**` is in `testCacheIgnorePatterns` |\n| `site/docs/browser-api.md`, `site/*-budget.txt`, `site/realism-floor.txt` | xtask bridge-API / budget / realism-floor tests | `unsupported` or ignored |\n| `crates/*/Cargo.toml` (any crate) | `xtask/src/architecture_tests.rs` (the layer table) | only the edited crate's own partition |\n\n## Key Decisions\n\n- **Move a read inside its partition when the read is test-only; declare it when the file really belongs elsewhere.** The two node tests that load built WASM are Rust-to-JS integration tests, so they move into their own folder and partition. The render-wasm model tests deliberately check the real demo assets, so those assets stay in `site/models/` and the partition declares them.\n- **New `site/integration/` folder and `node-wasm` partition** for tests that need `site/pkg` built from Rust. This keeps the ~100 plain JS unit tests in the `node` partition from depending on every Rust crate, and makes the Rust→JS edge one named, visible thing.\n- **The guard lives in the repo, not in codeyam config.** The repo test checks a rule on the source tree (includes stay inside the crate unless allowlisted; node tests read only `site/` sources unless they sit in `site/integration/`). It never parses `.codeyam/editor.json`, so the repo doesn't depend on codeyam's internal schema. Each allowlist entry says which partition must declare it.\n- **xtask gets its repo-wide inputs declared now, accepting over-selection.** Correct first: an edit to any `crates/*/Cargo.toml` or a checked script will rerun all of xtask. The follow-up plan \"split repo-wide rule tests out of xtask\" narrows that again.\n- **Considered and rejected:** removing `scripts/**` from `testCacheIgnorePatterns` wholesale. Only the three scripts the tests read get un-ignored, so unrelated script edits stay free.\n\n## Implementation\n\n### 1. Integration partition for node tests that load built WASM\n\n**File**: `site/js/determinism.test.js` (moves into the new `site/integration/` folder)\n**File**: `site/test/ac.test.js` (moves into the new `site/integration/` folder)\n\nFix the relative `new URL(...)` paths after the move. Then, in `.codeyam/editor.json`:\n\n- Add a `node-wasm` entry to `testPartitions` (runner `node`). Its `sourceFilePatterns` are `site/integration/**/*.js`, `crates/simbiguity-circuits-wasm/**/*`, `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`. Its `dependsOn` is `simbiguity-circuits-wasm` plus that crate's own `dependsOn` list. Copy that list from the existing `simbiguity-circuits-wasm` partition.\n- Add `site/integration/**` to the `node` partition's `excludePatterns`.\n- Make sure the node runner's `command` glob (`site/**/*.test.js`) still picks the moved files up. Confirm the junit test ids, then run `codeyam-editor editor rename-test` for each moved test so registry entries and evidence follow.\n\nCheck with `codeyam-editor editor edit-reach crates/simbiguity-circuits-wasm/src/lib.rs`. It must now list `node-wasm`.\n\n### 2. Declare render-wasm's site model inputs\n\n**File**: `.codeyam/editor.json`\n\nAdd `site/models/chair.sbmesh`, `site/models/triplanar.sbmesh`, and `site/models/corrupt.sbmesh` to the `simbiguity-render-wasm` partition's `sourceFilePatterns`. Clippy's static check already lists `site/models/*.sbmesh` as an input, so this matches.\n\nCheck: `edit-reach site/models/chair.sbmesh` → `simbiguity-render-wasm`, no longer `unsupported`.\n\n### 3. Smoke test owns the demo pages it walks\n\n**File**: `.codeyam/editor.json`\n\n`site/smoke.test.js` reads `site/demos/manifest.json` and each demo's `index.html` (following `<script src>`). Two changes:\n- Add `site/demos/manifest.json`, `site/demos/**/index.html`, and `site/index.html` to the `node` partition's `sourceFilePatterns`.\n- Remove those same patterns from `testCacheIgnorePatterns`.\n\nIf, at execution, the smoke test reads other files the ignore list hides (`site/examples/**/index.html`?), handle them the same way. Read the test to see.\n\n### 4. Declare xtask's repo-wide inputs\n\n**File**: `.codeyam/editor.json`\n\nAdd these to the `xtask` partition's `sourceFilePatterns`: `crates/*/Cargo.toml`, `scripts/check-extra.sh`, `scripts/check-all.sh`, `scripts/check-budgets.sh`, `scripts/build-site.sh`, `site/docs/browser-api.md`, `site/pkg-budget.txt`, `site/bench-budget.txt`, `site/realism-floor.txt`. Remove the scripts and budget files from `testCacheIgnorePatterns` (keep `site/bench.json` ignored; see the `bench-json-rewritten-by-every-build` memory).\n\nBefore writing the list, confirm it by grepping `xtask/src/*_tests.rs` for paths read at runtime. The grep that found these at plan time matched string literals starting `crates`, `site`, `scripts`, `ARCHITECTURE`.\n\n### 5. Ownership guard test\n\n**File**: `xtask/src/repo_hygiene_tests.rs`\n\nAdd two tests, each with a `///` description written for a learner:\n\n- `include_targets_stay_inside_their_crate`: scan `crates/*/src/**/*.rs` for `include_str!` / `include_bytes!`. Resolve each path relative to the including file. Fail if the path leaves the crate's directory, unless it appears in an `OUT_OF_CRATE_INCLUDES` allowlist constant. Each allowlist line names the crate, the glob, and the reason, e.g. `(\"simbiguity-render-wasm\", \"site/models/*.sbmesh\", \"tests load the real demo assets\")`.\n- `node_tests_read_only_site_sources`: scan `site/**/*.test.js` outside `site/integration/` for `readFileSync`/`new URL(` targets. Fail on any target under `site/pkg/` or outside `site/`. This is the rule that keeps plain JS tests from silently depending on Rust builds.\n\nAdd a short \"Test ownership\" paragraph to `ARCHITECTURE.md`. It says a test reads only its own crate or folder, and that cross-boundary reads are allowlisted in the guard and declared on the partition. The test failure message should point there.\n\n## Reused existing code\n\n- `xtask/src/repo_hygiene_tests.rs` already walks the repo and checks `scripts/check-extra.sh` / `scripts/check-all.sh`. Reuse its repo-root and file-walk helpers.\n- `xtask/src/architecture_tests.rs` `LAYER_TABLE`: the existing pattern of rules written down as code with a teaching doc.\n- `include_bytes!` sites in `crates/simbiguity-render-wasm/src/models.rs` (`CHAIR`, `TRIPLANAR`, `CORRUPT`) are the only out-of-crate includes today. The `include_str!` sites in `crates/simbiguity-sky/src/stars.rs` and `crates/simbiguity-circuits-puzzle/src/level_format.rs` already stay inside their crates.\n- `codeyam-editor editor edit-reach <file>` is the before/after check for every step. `codeyam-editor editor test-key \"<test>\"` shows a test's `reached files` and `non-code inputs`.\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `include_targets_stay_inside_their_crate` | 0 | — | required | unallowlisted out-of-crate includes |\n| `node_tests_read_only_site_sources` | 0 | — | required | plain node tests reading `site/pkg` or outside `site/` |\n\n## Scenarios to Demonstrate\n\n- `edit-reach` on each file in the Summary table: no row says `unsupported`, and each lists the partition that reads it.\n- Edit `crates/simbiguity-circuits-wasm/golden-hashes.json` → `refresh-tests --owed --dry-run` owes the `node-wasm` determinism test.\n- Edit `site/js/thermal-bridge.js` → owes only `node`, not `node-wasm` (the plain JS tests stay cheap).\n- Add a stray `include_str!(\"../../../README.md\")` to a crate → the guard fails and names the crate and the allowlist.",
+  "description": "Scope verdict: delivered all 7 cycle deliverables (1. integration partition for WASM-loading node tests, 2. render-wasm site model inputs, 3. smoke test demo manifest/HTML ownership, 4. xtask repo-wide inputs, 5. Rust and Node test-ownership guard tests + ARCHITECTURE.md documentation, plus both acceptance tests pinning 0 violations); none deferred. Moved all 18 WASM-loading JS test files (7 pure-WASM moved wholesale, 11 mixed split so fast mock unit tests stay in site/) into site/integration/ under a new node-wasm partition declaring all 9 loaded WASM bridge crates and their transitive dependencies (placed after all Rust crate partitions and before node in .codeyam/editor.json), updated 37 test-registry paths via rename-test and 7 glossary testFile paths, declared cross-boundary inputs on simbiguity-render-wasm, node, and xtask while narrowing testCacheIgnorePatterns to the 3 unrelated scripts and site/bench.json, and added static ownership scanners in xtask/src/test_ownership.rs and xtask/src/test_ownership_js.rs with 7 unit tests in xtask/src/test_ownership_tests.rs plus the 2 repo_hygiene_tests guards. Disclosures: expanded site/integration/ beyond the 2 files named in the plan (determinism.test.js, ac.test.js) to all 18 WASM-loading JS test files so node_tests_read_only_site_sources passes with 0 violations without allowlist hacks; codeyam-editor's edit-reach projection does not yet propagate across cross-runner dependsOn or multi-partition sourceFilePatterns and returns 0 tests on non-code files with empty import-graph nodes, though test-key confirms node-wasm invalidates on golden-hashes.json edits and zero Summary-table files report unsupported.\n\nIndependent review: plan review (gemini): 7 delivered, 0 partly, 0 missing — 80s, 88107 tokens\n  - `plan-1-31f7-integration-partition-for-node`: delivered (.codeyam/editor.json:1488)\n  - `plan-2-31f7-declare-render-wasm-s-site-model`: delivered (.codeyam/editor.json:565)\n  - `plan-3-31f7-smoke-test-owns-the-demo-pages-it`: delivered (.codeyam/editor.json:1518)\n  - `plan-4-31f7-declare-xtask-s-repo-wide-inputs`: delivered (.codeyam/editor.json:588)\n  - `plan-5-31f7-ownership-guard-test`: delivered (xtask/src/repo_hygiene_tests.rs:405)\n  - `plan-value-31f7-include-targets-stay-inside`: delivered (xtask/src/repo_hygiene_tests.rs:408)\n  - `plan-value-31f7-node-tests-read-only-site`: delivered (xtask/src/repo_hygiene_tests.rs:423)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/perf--every-file-a-test-reads-belongs-to-that-test-s-partition.md\t.codeyam/plans/completed/perf--every-file-a-test-reads-belongs-to-that-test-s-partition.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "ARCHITECTURE.md",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/analogies/analogies.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/breakage/breakage.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/circuit-3d/demo.test.js",
+      "status": "deleted"
+    },
+    {
+      "path": "site/demos/circuit-lab/experiments.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/circuit-puzzles/game-state.test.js",
+      "status": "deleted"
+    },
+    {
+      "path": "site/demos/granular/granular.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/physics/physics.test.js",
+      "status": "deleted"
+    },
+    {
+      "path": "site/demos/sandbox/sandbox-api.test.js",
+      "status": "deleted"
+    },
+    {
+      "path": "site/demos/softbodies/softbodies.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/determinism.test.js",
+      "status": "deleted"
+    },
+    {
+      "path": "site/js/flocks-bridge.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/life-bridge.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/nonlinear.test.js",
+      "status": "deleted"
+    },
+    {
+      "path": "site/js/plants-bridge.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/simbiguity-waves.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/snow-bridge.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/terrain-bridge.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/test/ac.test.js",
+      "status": "deleted"
+    },
+    {
+      "path": "xtask/src/main.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/repo_hygiene_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/integration/ac.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/integration/analogies.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/integration/breakage-wasm.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/integration/circuit-3d-demo.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/integration/circuit-lab-experiments.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/integration/circuit-puzzles-game-state.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/integration/determinism.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/integration/flocks-wasm.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/integration/granular-wasm.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/integration/life-wasm.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/integration/nonlinear.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/integration/physics.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/integration/plants-wasm.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/integration/sandbox-api.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/integration/snow-wasm.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/integration/softbodies-wasm.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/integration/terrain-wasm.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/integration/waves-wasm.test.js",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/test_ownership.rs",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/test_ownership_js.rs",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/test_ownership_tests.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 6,
+    "dependencyGraph": 22
+  },
+  "testResults": {
+    "total": 1489,
+    "passed": 1481,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 1,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 2976,
+        "passed": 2962
+      }
+    ]
+  }
+}

@@ -7,10 +7,12 @@ import {
   bindFlagshipControls,
   bindPointerLook,
   bindWalkKeys,
+  initComparePanel,
   syncButtons,
   writeReadouts,
 } from "./controls.js";
-import { hashFromState, stateFromHash, walkAxes } from "./state.js";
+import { advanceInitialAdaptation, createFlagshipLoop } from "./loop.js";
+import { cameraPoseFromHash, hashFromState, stateFromHash } from "./state.js";
 
 const yieldTask = () => new Promise((r) => setTimeout(r, 0));
 
@@ -33,6 +35,26 @@ function advanceInitialCurtain(view, state) {
   }
 }
 
+function applyInitialCameraPose(view, state, pose) {
+  if (state.mode !== "room") return;
+  if (pose.fwd !== 0 || pose.str !== 0) {
+    const walkSpeed = 2.6;
+    const dist = Math.hypot(pose.fwd, pose.str);
+    const totalT = dist / walkSpeed;
+    const fwdAxis = pose.fwd / dist;
+    const strAxis = pose.str / dist;
+    let rem = totalT;
+    while (rem > 0) {
+      const dt = Math.min(rem, 0.05);
+      view.step(fwdAxis, strAxis, dt);
+      rem -= dt;
+    }
+  }
+  if (pose.yaw !== 0 || pose.pitch !== 0) {
+    view.look((pose.yaw * Math.PI) / 180, (pose.pitch * Math.PI) / 180);
+  }
+}
+
 async function main() {
   const canvas = document.getElementById("view");
   const unsupported = document.getElementById("unsupported");
@@ -48,14 +70,17 @@ async function main() {
   let state = stateFromHash(location.hash, location.search);
   let view = new Flagship(state);
   advanceInitialCurtain(view, state);
+  applyInitialCameraPose(view, state, cameraPoseFromHash(location.hash, location.search));
+  advanceInitialAdaptation(view, state);
   uploadSceneAssets(exec, view);
   await yieldTask();
   syncButtons(document, state);
+  initComparePanel(document, import.meta.url, state.compare, (compare) => {
+    state = { ...state, compare };
+  });
 
   let lastFrameMs = 0;
-  let lastTime = performance.now();
   let drawing = false;
-  let animateCurtain = false;
   const keys = new Set();
 
   const resizeCanvas = () => {
@@ -89,34 +114,44 @@ async function main() {
     writeReadouts(document, view.readouts(), lastFrameMs);
   }
 
+  const loop = createFlagshipLoop({
+    getView: () => view,
+    getState: () => state,
+    getLastFrameMs: () => lastFrameMs,
+    keys,
+    draw,
+  });
+
   async function rebuild(patch) {
-    state = { ...state, ...patch };
+    const prev = state;
+    state = { ...state, ...patch, to: null, adapt: 0 };
     const nextHash = hashFromState(state);
     if (location.hash !== nextHash) {
       history.replaceState(null, "", nextHash || location.pathname + location.search);
     }
-    view.free();
-    view = new Flagship(state);
+    const presetOnly =
+      prev.mode === "room" &&
+      state.mode === "room" &&
+      prev.seed === state.seed &&
+      prev.preset !== state.preset;
+    if (presetOnly) {
+      view.setPreset(state.preset);
+    } else {
+      view.free();
+      view = new Flagship(state);
+    }
     uploadSceneAssets(exec, view);
     await yieldTask();
     syncButtons(document, state);
     await draw();
-  }
-
-  function startLoop() {
-    lastTime = performance.now();
-    requestAnimationFrame(tick);
+    loop.setAdapting(presetOnly);
   }
 
   bindFlagshipControls(document, {
     onRebuild: (patch) => {
       void rebuild(patch);
     },
-    onToggleBreeze: () => {
-      animateCurtain = !animateCurtain;
-      if (animateCurtain) startLoop();
-      return animateCurtain;
-    },
+    onToggleBreeze: () => loop.toggleBreeze(),
     onReset: () => {
       view.reset();
       uploadSceneAssets(exec, view);
@@ -128,7 +163,7 @@ async function main() {
     drawSync();
   });
   bindWalkKeys(window, keys, () => {
-    if (!animateCurtain) startLoop();
+    if (!loop.isBreezeActive()) loop.startLoop();
   });
 
   window.addEventListener("hashchange", () => {
@@ -143,18 +178,6 @@ async function main() {
 
   await draw();
   document.body.dataset.ready = "true";
-
-  function tick(now) {
-    const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
-    lastTime = now;
-    const [fwd, str] = walkAxes(keys);
-    if (fwd !== 0 || str !== 0 || (animateCurtain && state.mode === "room")) {
-      view.step(fwd, str, dt);
-      if (lastFrameMs > 0) view.reportFrameMs(lastFrameMs);
-      void draw();
-      requestAnimationFrame(tick);
-    }
-  }
 }
 
 boot(main);

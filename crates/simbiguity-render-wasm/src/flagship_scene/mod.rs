@@ -18,8 +18,9 @@ use std::vec::Vec;
 use simbiguity_geometry::Transform;
 use simbiguity_math::{Quat, Vec3};
 use simbiguity_physics::{Cloth, MeshCollider};
+use simbiguity_props::dimensions::CHEST_HEIGHT;
 use simbiguity_props::room::RoomSpec;
-use simbiguity_props::{furniture, room, Imperfection};
+use simbiguity_props::{clutter, furniture, room, Imperfection};
 use simbiguity_render::{
     IesProfile, LightSource, Look, MaterialCache, Mesh, MeshId, NodeId, Scene,
 };
@@ -81,13 +82,18 @@ impl FlagshipPreset {
     }
 }
 
-/// View mode: either the walkable furnished room or the 3-seed chair showcase.
+/// View mode: walkable furnished room, 3-seed chair showcase, articulated open
+/// props showcase, or 3-seed studio easel & writing box comparison.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FlagshipViewMode {
     /// Full furnished period room (walkable in first person).
     Room = 0,
     /// Single prop (a turned-leg chair) shown side-by-side at three seeds.
     Seeds = 1,
+    /// Writing box with its hinged lid open and chest of drawers with a drawer slid out.
+    OpenProps = 2,
+    /// Three seeds of the studio easel and the walnut writing box side by side.
+    StudioSeeds = 3,
 }
 
 impl FlagshipViewMode {
@@ -95,6 +101,8 @@ impl FlagshipViewMode {
     pub fn from_code(code: u32) -> FlagshipViewMode {
         match code {
             1 => FlagshipViewMode::Seeds,
+            2 => FlagshipViewMode::OpenProps,
+            3 => FlagshipViewMode::StudioSeeds,
             _ => FlagshipViewMode::Room,
         }
     }
@@ -141,8 +149,6 @@ pub fn build_flagship_room(preset: FlagshipPreset, seed: u64) -> FlagshipRoom {
     prop_count += place_fixtures_and_clutter(&mut scene, &mut cache, &mut colliders, preset, seed);
     let (cloth, cloth_mesh) = place_curtain_and_rail(&mut scene, &mut cache, seed);
 
-    configure_lighting(&mut scene, preset, shade_ies);
-
     let triangle_count = scene.meshes.iter().map(Mesh::triangle_count).sum();
     let mut room = FlagshipRoom {
         scene,
@@ -159,14 +165,12 @@ pub fn build_flagship_room(preset: FlagshipPreset, seed: u64) -> FlagshipRoom {
         vertex_buf: Vec::new(),
     };
     room.write_cloth();
+    configure_lighting(&mut room.scene, preset, shade_ies);
     room
 }
 
-/// Builds the 3-seed prop showcase: three turned-leg chairs generated from
-/// `seed`, `seed + 101`, and `seed + 202` standing side by side on oak
-/// floorboards so subtle seeded variations (wood, rake, turned legs, linen tone)
-/// are immediately visible.
-pub fn build_seed_showcase(seed: u64) -> FlagshipRoom {
+/// Builds one of the studio showcase views (`Seeds`, `OpenProps`, `StudioSeeds`).
+pub fn build_showcase(mode: FlagshipViewMode, seed: u64) -> FlagshipRoom {
     let mut scene = Scene::new();
     let mut cache = MaterialCache::default();
     let mut colliders = Vec::new();
@@ -196,21 +200,144 @@ pub fn build_seed_showcase(seed: u64) -> FlagshipRoom {
     }
 
     let seeds = [seed, seed.wrapping_add(101), seed.wrapping_add(202)];
-    let xs = [-0.92, 0.0, 0.92];
-    for (i, (&s, &x)) in seeds.iter().zip(&xs).enumerate() {
-        let ch = furniture::chair(s);
-        let imp = Imperfection::from_seed(s, 0.14, 0.015, 0.0);
-        let base_yaw = match i {
-            0 => 0.30,
-            1 => 0.14,
-            _ => -0.22,
-        };
-        let tf = Transform {
-            position: Vec3::new(x + imp.offset_xz[0], 0.0, -0.15 + imp.offset_xz[1]),
-            rotation: Quat::from_axis_angle(Vec3::Y, base_yaw + imp.yaw),
-            ..Transform::IDENTITY
-        };
-        place_prop(&mut scene, &mut cache, &mut colliders, &ch, &tf, true, true);
+    let mut prop_count = 0usize;
+    match mode {
+        FlagshipViewMode::OpenProps => {
+            if let Ok(chest) = furniture::chest_of_drawers(seed + 102) {
+                let open = chest.to_prop_with_offsets(&[0.0, 0.0, 0.21, 0.08]);
+                let tf = Transform {
+                    position: Vec3::new(-0.36, 0.0, -0.35),
+                    rotation: Quat::from_axis_angle(Vec3::Y, 0.28),
+                    ..Transform::IDENTITY
+                };
+                place_prop(
+                    &mut scene,
+                    &mut cache,
+                    &mut colliders,
+                    &open,
+                    &tf,
+                    true,
+                    true,
+                );
+                prop_count += 1;
+            }
+            if let Ok(wb) = clutter::writing_box(seed + 105) {
+                let open = wb.to_prop_open(1.38);
+                let tf = Transform {
+                    position: Vec3::new(-0.28, CHEST_HEIGHT, -0.32),
+                    rotation: Quat::from_axis_angle(Vec3::Y, 0.22),
+                    ..Transform::IDENTITY
+                };
+                place_prop(
+                    &mut scene,
+                    &mut cache,
+                    &mut colliders,
+                    &open,
+                    &tf,
+                    false,
+                    false,
+                );
+                prop_count += 1;
+            }
+            if let Ok(cs) = clutter::candlestick(seed + 104) {
+                let tf = Transform::from_position(Vec3::new(-0.66, CHEST_HEIGHT, -0.44));
+                place_prop(
+                    &mut scene,
+                    &mut cache,
+                    &mut colliders,
+                    &cs.to_prop_lit(),
+                    &tf,
+                    false,
+                    false,
+                );
+                prop_count += 1;
+            }
+            if let Ok(pw) = clutter::pocket_watch(seed + 106) {
+                let tf = Transform::from_position(Vec3::new(-0.02, CHEST_HEIGHT, -0.22));
+                place_prop(
+                    &mut scene,
+                    &mut cache,
+                    &mut colliders,
+                    &pw.to_prop(),
+                    &tf,
+                    false,
+                    false,
+                );
+                prop_count += 1;
+            }
+            if let Ok(fp) = room::fireplace(seed + 103) {
+                let tf = Transform {
+                    position: Vec3::new(0.76, 0.0, -0.58),
+                    rotation: Quat::from_axis_angle(Vec3::Y, -0.32),
+                    ..Transform::IDENTITY
+                };
+                place_prop(
+                    &mut scene,
+                    &mut cache,
+                    &mut colliders,
+                    &fp.to_prop(),
+                    &tf,
+                    true,
+                    true,
+                );
+                prop_count += 1;
+            }
+        }
+        FlagshipViewMode::StudioSeeds => {
+            let xs = [-1.08, 0.0, 1.08];
+            for (i, (&s, &x)) in seeds.iter().zip(&xs).enumerate() {
+                let yaw = match i {
+                    0 => 0.16,
+                    1 => 0.0,
+                    _ => -0.16,
+                };
+                if let Ok(es) = furniture::easel(s) {
+                    let tf = Transform {
+                        position: Vec3::new(x, 0.0, -0.55),
+                        rotation: Quat::from_axis_angle(Vec3::Y, yaw),
+                        ..Transform::IDENTITY
+                    };
+                    place_prop(&mut scene, &mut cache, &mut colliders, &es, &tf, true, true);
+                    prop_count += 1;
+                }
+                if let Ok(wb) = clutter::writing_box(s) {
+                    let tf = Transform {
+                        position: Vec3::new(x, 0.0, 0.35),
+                        rotation: Quat::from_axis_angle(Vec3::Y, yaw),
+                        ..Transform::IDENTITY
+                    };
+                    place_prop(
+                        &mut scene,
+                        &mut cache,
+                        &mut colliders,
+                        &wb.to_prop_open(0.95),
+                        &tf,
+                        false,
+                        false,
+                    );
+                    prop_count += 1;
+                }
+            }
+        }
+        _ => {
+            let xs = [-0.92, 0.0, 0.92];
+            for (i, (&s, &x)) in seeds.iter().zip(&xs).enumerate() {
+                let ch = furniture::chair(s);
+                let imp = Imperfection::from_seed(s, 0.14, 0.015, 0.0);
+                let base_yaw = match i {
+                    0 => 0.30,
+                    1 => 0.14,
+                    _ => -0.22,
+                };
+                let tf = Transform {
+                    position: Vec3::new(x + imp.offset_xz[0], 0.0, -0.15 + imp.offset_xz[1]),
+                    rotation: Quat::from_axis_angle(Vec3::Y, base_yaw + imp.yaw),
+                    ..Transform::IDENTITY
+                };
+                place_prop(&mut scene, &mut cache, &mut colliders, &ch, &tf, true, true);
+                prop_count += 1;
+            }
+        }
     }
 
     scene.lights.push(
@@ -246,15 +373,23 @@ pub fn build_seed_showcase(seed: u64) -> FlagshipRoom {
         colliders,
         cloth: None,
         cloth_mesh: None,
-        prop_count: 3,
+        prop_count,
         triangle_count,
         preset: FlagshipPreset::Noon,
-        mode: FlagshipViewMode::Seeds,
+        mode,
         seed,
         sky_node: None,
         time_s: 0.0,
         vertex_buf: Vec::new(),
     }
+}
+
+/// Builds the 3-seed prop showcase: three turned-leg chairs generated from
+/// `seed`, `seed + 101`, and `seed + 202` standing side by side on oak
+/// floorboards so subtle seeded variations (wood, rake, turned legs, linen tone)
+/// are immediately visible.
+pub fn build_seed_showcase(seed: u64) -> FlagshipRoom {
+    build_showcase(FlagshipViewMode::Seeds, seed)
 }
 
 impl FlagshipRoom {
@@ -298,7 +433,7 @@ impl FlagshipRoom {
 mod tests {
     use super::*;
 
-    /// Every lighting preset builds a furnished room with 22 props, shadows on
+    /// Every lighting preset builds a furnished room with 28 props, shadows on
     /// every light, probes baked, and distinct lighting/vision configuration.
     #[test]
     fn all_four_presets_build_furnished_room_with_expected_lighting() {
@@ -308,7 +443,7 @@ mod tests {
         let moon = build_flagship_room(FlagshipPreset::Moonlight, DEFAULT_SEED);
 
         for r in [&noon, &golden, &lamp, &moon] {
-            assert_eq!(r.prop_count, 22);
+            assert_eq!(r.prop_count, 28);
             assert!(r.triangle_count > 20_000);
             assert!(r.cloth.is_some());
             assert!(!r.colliders.is_empty());
@@ -352,6 +487,21 @@ mod tests {
         assert_eq!(FlagshipPreset::from_code(2), FlagshipPreset::Lamplight);
         assert_eq!(FlagshipPreset::from_code(99), FlagshipPreset::Noon);
         assert_eq!(FlagshipViewMode::from_code(1), FlagshipViewMode::Seeds);
+        assert_eq!(FlagshipViewMode::from_code(2), FlagshipViewMode::OpenProps);
+        assert_eq!(
+            FlagshipViewMode::from_code(3),
+            FlagshipViewMode::StudioSeeds
+        );
         assert_eq!(FlagshipViewMode::from_code(42), FlagshipViewMode::Room);
+
+        let open = build_showcase(FlagshipViewMode::OpenProps, DEFAULT_SEED);
+        assert_eq!(open.mode, FlagshipViewMode::OpenProps);
+        assert_eq!(open.prop_count, 5);
+        assert!(open.triangle_count > 5_000);
+
+        let studio = build_showcase(FlagshipViewMode::StudioSeeds, DEFAULT_SEED);
+        assert_eq!(studio.mode, FlagshipViewMode::StudioSeeds);
+        assert_eq!(studio.prop_count, 6);
+        assert!(studio.triangle_count > 5_000);
     }
 }

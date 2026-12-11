@@ -28,6 +28,7 @@ use crate::pick::Aabb;
 use crate::pipeline::{HdrPipeline, Tone, DEPTH_ATTACHMENT, SCENE_TARGET};
 use crate::portals::Visibility;
 use crate::scene::{Material, MeshId, Node, NodeId, Scene, Shading, MAX_LIGHTS, NO_TEXTURE};
+use crate::shadow::CascadeView;
 use crate::shadow_pass::Shadows;
 use crate::taa::TaaHistory;
 use crate::tonemap::{
@@ -48,6 +49,35 @@ pub struct InstanceStats {
     pub impostors: u32,
     /// Instances skipped by frustum culling.
     pub culled: u32,
+}
+
+/// Cached local AABB for one scene mesh, keyed on vertex buffer address and
+/// length so static meshes are not rescanned every frame.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct CachedMeshBounds {
+    pub(crate) ptr: usize,
+    pub(crate) len: usize,
+    pub(crate) bounds: Aabb,
+}
+
+impl CachedMeshBounds {
+    pub(crate) const EMPTY: CachedMeshBounds = CachedMeshBounds {
+        ptr: 0,
+        len: usize::MAX,
+        bounds: Aabb::EMPTY,
+    };
+
+    pub(crate) fn matches(self, mesh: &crate::mesh::Mesh) -> bool {
+        self.ptr == mesh.vertices.as_ptr() as usize && self.len == mesh.vertices.len()
+    }
+
+    pub(crate) fn from_mesh(mesh: &crate::mesh::Mesh) -> CachedMeshBounds {
+        CachedMeshBounds {
+            ptr: mesh.vertices.as_ptr() as usize,
+            len: mesh.vertices.len(),
+            bounds: mesh.bounds(),
+        }
+    }
 }
 
 /// Writes one frame of `scene` seen through `camera` at `width × height`
@@ -94,6 +124,9 @@ pub struct FrameBuf {
     /// The [`GradingPreset`] 32³ 3D LUT last uploaded to the GPU, so the LUT
     /// crosses only when the grading preset changes. Kept across frames.
     pub grading_sent: Option<GradingPreset>,
+    /// Cached local bounding boxes per scene mesh so static meshes are not
+    /// rescanned every frame.
+    pub(crate) mesh_bounds: Vec<CachedMeshBounds>,
 }
 
 impl FrameBuf {
@@ -116,6 +149,24 @@ impl FrameBuf {
             + self.glass.capacity()
             + self.glows.capacity()
             + self.offsets.capacity()
+    }
+
+    /// Updates the cached per-mesh local AABBs for `scene`, recomputing only
+    /// meshes that were added, reallocated, resized, or marked dynamic.
+    pub(crate) fn refresh_mesh_bounds(&mut self, scene: &Scene) {
+        self.mesh_bounds
+            .resize(scene.meshes.len(), CachedMeshBounds::EMPTY);
+        for (i, m) in scene.meshes.iter().enumerate() {
+            if !self.mesh_bounds[i].matches(m) {
+                self.mesh_bounds[i] = CachedMeshBounds::from_mesh(m);
+            }
+        }
+        for id in &scene.dynamic_meshes {
+            let idx = id.0 as usize;
+            if let Some(m) = scene.meshes.get(idx) {
+                self.mesh_bounds[idx] = CachedMeshBounds::from_mesh(m);
+            }
+        }
     }
 }
 
@@ -169,12 +220,14 @@ fn encode(
     };
     let prev_rel_vp = buf.prev_view_proj;
     buf.prev_view_proj = Some(rel_camera_vp);
+    let taa_frame = buf.taa.frame();
     let taa = if scene.post.taa {
         Some(buf.taa.begin_scaled(&rel_camera_vp, rw, rh, w, h))
     } else {
         buf.taa.reset();
         None
     };
+    let shadow_frame = if taa.is_some() { taa_frame } else { 0 };
     let view_proj = mat(taa.as_ref().map_or(&rel_camera_vp, |t| &t.view_proj));
     let eye = camera.eye();
     let rel_eye = eye - origin;
@@ -191,16 +244,28 @@ fn encode(
     // Shadow maps are drawn from every opaque node, before culling: a box
     // out of view can still throw its shadow into view.
     draw_order(scene, eye, buf);
+    buf.refresh_mesh_bounds(scene);
+    let cascade_view = CascadeView {
+        eye,
+        view_proj: camera_vp,
+    };
     let shadows = if scene.shadows.len() > crate::MAX_SHADOWS || visible.is_some() {
-        Shadows::plan_ranked(
+        Shadows::plan_ranked_with_bounds_and_camera(
             scene,
             &buf.opaque,
             eye,
             visible.map(|v| v.lights.as_slice()),
             &crate::shadow_pass::ShadowBudget::default(),
+            &buf.mesh_bounds,
+            Some(&cascade_view),
         )
     } else {
-        Shadows::plan(scene, &buf.opaque)
+        Shadows::plan_with_bounds_and_camera(
+            scene,
+            &buf.opaque,
+            &buf.mesh_bounds,
+            Some(&cascade_view),
+        )
     };
     shadows.encode(scene, &buf.opaque, out);
     if let Some(v) = visible {
@@ -216,6 +281,7 @@ fn encode(
         lights: visible.map(|v| v.lights.as_slice()),
         lod_scale: f64::from(h) / simbiguity_math::float::tan(camera.fov_y() * 0.5),
         shadows: &shadows,
+        shadow_frame,
         gi: false,
         sss: false,
         has_snow: false,
@@ -798,10 +864,12 @@ pub fn draw_order_kept(scene: &Scene, eye: Vec3, keep: Option<&[bool]>, buf: &mu
         let n = &scene.nodes[i];
         (program_of(n.material.shading) as u32, n.mesh.0)
     });
-    buf.transmissive
-        .sort_by(|&a, &b| depth(&scene.nodes[b], eye).total_cmp(&depth(&scene.nodes[a], eye)));
-    buf.glass
-        .sort_by(|&a, &b| depth(&scene.nodes[b], eye).total_cmp(&depth(&scene.nodes[a], eye)));
+    sort_by_depth_desc(&mut buf.transmissive, scene, eye);
+    sort_by_depth_desc(&mut buf.glass, scene, eye);
+}
+
+fn sort_by_depth_desc(list: &mut [usize], scene: &Scene, eye: Vec3) {
+    list.sort_by(|&a, &b| depth(&scene.nodes[b], eye).total_cmp(&depth(&scene.nodes[a], eye)));
 }
 
 struct Encoder<'a> {
@@ -818,6 +886,8 @@ struct Encoder<'a> {
     /// distance by this to get pixels on screen.
     lod_scale: f64,
     shadows: &'a Shadows,
+    /// Deterministic TAA frame index for shadow PCF rotation.
+    shadow_frame: u64,
     /// The frame runs the screen-space indirect light passes.
     gi: bool,
     /// The frame has at least one visible subsurface-scattering node.
@@ -984,7 +1054,7 @@ impl Encoder<'_> {
                     o.push(&Command::SetUniformVec4(Uniform::CloudShadow, [0.0; 4]));
                 }
             }
-            sh.push_uniforms(o);
+            sh.push_uniforms_with_frame(self.shadow_frame, o);
             if matches!(
                 p,
                 Program::Pbr
@@ -2808,5 +2878,40 @@ mod tests {
         assert!(!cs2
             .iter()
             .any(|c| matches!(c, Command::UploadGradingLut { .. })));
+    }
+
+    /// `FrameBuf::refresh_mesh_bounds` caches static mesh AABBs across frames,
+    /// invalidates when a mesh's vertex buffer is resized or replaced, and
+    /// always recomputes meshes listed in `scene.dynamic_meshes`.
+    #[test]
+    fn refresh_mesh_bounds_caches_static_and_updates_dynamic_and_resized_meshes() {
+        let mut s = Scene::new();
+        let static_id = s.add_mesh(Mesh::cuboid(Vec3::new(2.0, 2.0, 2.0)));
+        let dyn_id = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+        s.dynamic_meshes.push(dyn_id);
+
+        let mut buf = FrameBuf::new();
+        buf.refresh_mesh_bounds(&s);
+        assert_eq!(buf.mesh_bounds.len(), 2);
+        assert_eq!(
+            buf.mesh_bounds[static_id.0 as usize].bounds.max,
+            Vec3::new(1.0, 1.0, 1.0)
+        );
+        assert_eq!(
+            buf.mesh_bounds[dyn_id.0 as usize].bounds.max,
+            Vec3::new(0.5, 0.5, 0.5)
+        );
+
+        // Mutate the dynamic mesh's vertices in place (same pointer and len):
+        // refresh_mesh_bounds must still recompute its bounds.
+        s.meshes[dyn_id.0 as usize].vertices[0] = 4.0;
+        buf.refresh_mesh_bounds(&s);
+        assert_eq!(buf.mesh_bounds[dyn_id.0 as usize].bounds.max.x, 4.0);
+
+        // Replace the static mesh with a differently sized cuboid (new buffer):
+        // cache key changes so its cached AABB updates automatically.
+        s.meshes[static_id.0 as usize] = Mesh::cuboid(Vec3::new(6.0, 2.0, 2.0));
+        buf.refresh_mesh_bounds(&s);
+        assert_eq!(buf.mesh_bounds[static_id.0 as usize].bounds.max.x, 3.0);
     }
 }

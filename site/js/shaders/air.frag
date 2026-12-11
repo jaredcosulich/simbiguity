@@ -43,16 +43,25 @@ uniform vec4 u_lights[32];
 uniform int u_lightCount;
 uniform mat4 u_shadowMat[4];
 uniform vec4 u_shadowParams[4];
-uniform sampler2D u_shadow0;
-uniform sampler2D u_shadow1;
-uniform sampler2D u_shadow2;
-uniform sampler2D u_shadow3;
+uniform highp sampler2DArray u_shadowMaps;
 uniform samplerCube u_shadowCube0;
 uniform samplerCube u_shadowCube1;
 uniform samplerCube u_shadowCube2;
 uniform samplerCube u_shadowCube3;
+uniform mat4 u_shadowCascadeMat1;
+uniform mat4 u_shadowCascadeMat2;
+uniform vec4 u_shadowCascadeSplits;
+uniform vec4 u_shadowCascadeTexels;
 
 out vec4 o_color;
+
+float sample_shadow_2d(int s, vec2 uv) {
+  float atlas = float(textureSize(u_shadowMaps, 0).x);
+  float scale = u_shadowParams[s].w / atlas;
+  float halfTexel = 0.5 / atlas;
+  vec2 auv = clamp(uv * scale, vec2(halfTexel), vec2(max(scale - halfTexel, halfTexel)));
+  return textureLod(u_shadowMaps, vec3(auv, float(s)), 0.0).r;
+}
 
 float stored(int s, int kind, vec3 q, vec3 lp) {
   if (kind == 2) {
@@ -62,14 +71,24 @@ float stored(int s, int kind, vec3 q, vec3 lp) {
     if (s == 2) return textureLod(u_shadowCube2, d, 0.0).r;
     return textureLod(u_shadowCube3, d, 0.0).r;
   }
+  if (kind == 0 && u_shadowCascadeSplits.w > 0.5 && int(u_shadowCascadeSplits.w - 0.5) == s) {
+    for (int ci = 0; ci < 3; ci++) {
+      mat4 cm = ci == 0 ? u_shadowMat[s] : (ci == 1 ? u_shadowCascadeMat1 : u_shadowCascadeMat2);
+      vec4 c = cm * vec4(q, 1.0);
+      if (c.w <= 0.0) continue;
+      vec2 uv = c.xy / c.w * 0.5 + 0.5;
+      if (all(greaterThanEqual(uv, vec2(0.0))) && all(lessThanEqual(uv, vec2(1.0)))) {
+        vec2 qOff = ci == 0 ? vec2(0.0, 0.0) : (ci == 1 ? vec2(0.5, 0.0) : vec2(0.0, 0.5));
+        return sample_shadow_2d(s, uv * 0.5 + qOff);
+      }
+    }
+    return NOTHING;
+  }
   vec4 c = u_shadowMat[s] * vec4(q, 1.0);
   if (c.w <= 0.0) return NOTHING;
   vec2 uv = c.xy / c.w * 0.5 + 0.5;
   if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) return NOTHING;
-  if (s == 0) return textureLod(u_shadow0, uv, 0.0).r;
-  if (s == 1) return textureLod(u_shadow1, uv, 0.0).r;
-  if (s == 2) return textureLod(u_shadow2, uv, 0.0).r;
-  return textureLod(u_shadow3, uv, 0.0).r;
+  return sample_shadow_2d(s, uv);
 }
 
 float visible(int s, vec3 x, vec3 lp) {

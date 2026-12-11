@@ -1,0 +1,52 @@
+# What simbiguity-life can do, which demo shows it, and which tests prove
+# it. Read by `cargo run -p xtask -- site-report` for the engine status page.
+
+[[capability]]
+name = "Lotka–Volterra predator–prey cycles"
+description = "Deterministic fourth-order Runge–Kutta integration of two-species predator–prey oscillations around their coexistence equilibrium, conserving the Lotka–Volterra Hamiltonian invariant and reproducing the textbook small-cycle period 2π/√(αγ)."
+demo = "demos/life/#scene=cycles"
+model = "Classical two-species Lotka–Volterra equations (dx/dt = αx − βxy, dy/dt = δxy − γy) integrated with fixed-substep classic RK4."
+assumptions = [
+    "Well-mixed continuous populations with mass-action encounters and no spatial refuge.",
+    "No seasonal forcing or carrying capacity in the classical two-species formulation.",
+    "Prey growth and predator conversion respond instantaneously without gestation lag.",
+]
+valid_range = "Positive rates α, β, δ, γ > 0; non-negative populations x, y >= 0; finite time steps dt >= 0."
+references = [
+    { title = "Wikipedia: Lotka–Volterra equations", url = "https://en.wikipedia.org/wiki/Lotka%E2%80%93Volterra_equations" },
+]
+proves = ["tests::equilibrium_stays_put", "tests::small_cycles_have_the_textbook_period", "tests::invariant_is_conserved"]
+
+[[capability]]
+name = "Three-species garden food chain with logistic prey and extinction"
+description = "A Conservatory food chain coupling logistic aphid growth (with carrying capacity K), ladybird biocontrol, and insectivorous birds, with a hard single-individual extinction threshold so over-predation permanently collapses a trophic level."
+demo = "demos/life/#scene=garden"
+model = "Three-level Rosenzweig–MacArthur / Lotka–Volterra food chain (dA/dt = rA(1 − A/K) − β_AL·A·L, dL/dt = δ_LA·A·L − γ_L·L − β_LB·L·B, dB/dt = δ_BL·L·B − γ_B·B) stepped by RK4 with an absorbing extinction floor at 1.0 individual."
+assumptions = [
+    "Well-mixed garden bed over a single growing season without external re-colonisation once a population drops below 1 individual.",
+    "Linear (Type I) functional response per predator rather than saturating handling-time Holling Type II.",
+    "Species rates are illustrative garden-scale values anchored to published aphid intrinsic growth and coccinellid predation rates.",
+]
+valid_range = "Positive growth/predation/mortality rates and carrying capacity K > 0; non-negative initial counts; populations < 1.0 are absorbed at 0.0."
+references = [
+    { title = "Wikipedia: Lotka–Volterra equations", url = "https://en.wikipedia.org/wiki/Lotka%E2%80%93Volterra_equations" },
+    { title = "Dixon, Aphid Ecology (2nd ed., Chapman & Hall, 1998)", url = "https://en.wikipedia.org/wiki/Aphid" },
+]
+proves = ["tests::extinct_stays_extinct", "tests::garden_balanced_survives_season_and_validates_inputs"]
+
+[[capability]]
+name = "Mendelian inheritance, Punnett squares, and seeded crosses"
+description = "Exact rational Punnett-square phenotype and genotype expectations for complete and incomplete dominance across unlinked loci, paired with reproducible PCG32-seeded offspring draws and Pearson's χ² goodness-of-fit test against Mendel's 1866 pea counts."
+demo = "demos/life/#scene=vines"
+model = "Independent Mendelian segregation across L unlinked diploid loci (2^L × 2^L Punnett grid reduced to exact rationals), seeded gamete sampling via simbiguity-core::Rng, and Pearson's chi-squared statistic Σ (Oᵢ − Eᵢ)² / Eᵢ."
+assumptions = [
+    "Independent assortment only: genes sit on separate chromosomes (or far apart), so genetic linkage and crossing-over are out of scope.",
+    "Single-locus phenotypes follow either complete dominance (3:1 F2) or incomplete dominance (1:2:1 F2, as in pink snapdragons and Conservatory vines).",
+    "Equal gamete viability and fertilization probability with no lethal alleles or epistasis.",
+]
+valid_range = "1 to 4 unlinked loci for exact Punnett enumeration; any sample size N >= 1 and 64-bit seed for offspring draws; positive expected ratios for χ²."
+references = [
+    { title = "Mendel, Versuche über Pflanzen-Hybriden (1866), English translation via ESP", url = "https://www.esp.org/foundations/genetics/classical/gm-65.pdf" },
+    { title = "Wikipedia: Mendelian inheritance", url = "https://en.wikipedia.org/wiki/Mendelian_inheritance" },
+]
+proves = ["tests::monohybrid_cross_expects_three_to_one", "tests::dihybrid_cross_expects_nine_three_three_one", "tests::incomplete_dominance_gives_pink", "tests::seeded_offspring_scatter_near_the_expectation", "tests::mendels_peas_fit_three_to_one", "tests::same_seed_same_offspring"]

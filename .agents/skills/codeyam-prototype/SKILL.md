@@ -37,7 +37,7 @@ invisible to you otherwise: prototyping edits before a plan exists, so the
 Confirm-gate guards that would catch this cannot fire yet.
 
 If it reports drift or overlap, tell the user what it found and offer to sync
-first — `git pull --rebase` on a still-clean tree is one command, while the
+first — `codeyam-editor editor pull` on a clean tree is one command, while the
 same collision found after the edits costs a stash/pull/pop and hand-resolved
 conflicts, and may reveal a sibling already shipped the work. It is advisory:
 proceeding on a named collision is a fine choice, discovering it three hours
@@ -187,6 +187,30 @@ When you receive that message:
 
 5. Do **NOT** commit the plan. The editor's feature-commit step at the
    end of the workflow will sweep it in alongside the source changes.
+
+## Outside the editor
+
+When `CODEYAM_EDITOR_ACTIVE` is unset (a plain terminal session, e.g. on a
+laptop), there is no Live Preview, no button, and no Build cycle on this
+machine. The sections above still apply except:
+
+- **Showing your work:** skip `preview-nav`. Start the app with the dev
+  command `codeyam-editor editor project-info` reports and give the user the
+  URL; for an app with no visual output (CLI, library), run it and show the
+  output. `codeyam-editor editor register` still works for scenarios.
+- **Ending:** when the user says to finish, formalize, or hand off:
+  1. Write the plan body and run `plan-create … --source prototype --step 11`
+     (backend: `--mode backend --step 8`), exactly as above.
+  2. Run `codeyam-editor editor prototype-handoff <slug> --dry-run` and show
+     the user the path list and gate verdicts. Leave unrelated edits out with
+     `--exclude <path>`.
+  3. On their go-ahead, run it without `--dry-run`. It commits the plan and
+     code together and pushes them, so a VM working this branch starts the
+     plan at Deconstruct. On a `BLOCKED:` refusal, follow its
+     `Next valid action:` line.
+  4. Do **NOT** run `launch-plan` — there is no editor to switch.
+- **Committing:** the `git add` / `git commit` rule still holds.
+  `prototype-handoff` is the only way out-of-editor prototype work is committed.
 
 ## Allowed tools
 

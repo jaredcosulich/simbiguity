@@ -43,12 +43,13 @@
   <p class="crumb"><a href="../../">simbiguity</a> / demos</p>
   <h1>Mechanisms</h1>
   <p class="lede">
-    A door on its hinges, a drawer on its runners, a lever and a hanging lamp. Nothing here is animated: each
-    is a rigid body held by a joint, so pushing, stopping, closing and locking all come out of the physics.
+    A door on its hinges, a drawer on its runners, a lever, a hanging lamp, and ropes over pulleys: an Atwood machine,
+    a counterweighted sash window and a four-fall block and tackle. Nothing here is animated: each is a rigid body held
+    by a joint or a tension-only rope constraint, so pushing, balancing, lifting and a parting cord all come out of the physics.
   </p>
 
   <div class="stage">
-    <canvas id="view" aria-label="A room with a wooden door in a white frame, a walnut cabinet with a drawer, a steel lever on a post and a glowing lamp hanging from the ceiling."></canvas>
+    <canvas id="view" aria-label="A room with a wooden door, a walnut cabinet with a drawer, a steel lever, a hanging lamp, an Atwood machine, a counterweighted sash window and a four-fall block and tackle lifting a heavy crate."></canvas>
     <div class="panel">
       <h2>Do something</h2>
       <div class="controls">
@@ -57,9 +58,13 @@
         <button type="button" data-act="drawer">Pull / push the drawer</button>
         <button type="button" data-act="lever">Throw the lever</button>
         <button type="button" data-act="lamp">Bump the lamp</button>
+        <button type="button" data-act="atwood">Drop Atwood weights</button>
+        <button type="button" data-act="sash">Push up sash window</button>
+        <button type="button" data-act="sash-break">Break sash cord</button>
+        <button type="button" data-act="tackle">Haul block &amp; tackle</button>
         <button type="button" id="pause" aria-pressed="false">Pause</button>
       </div>
-      <h2>Joints</h2>
+      <h2>Joints &amp; Ropes</h2>
       <dl class="readouts">
         <dt>Time</dt><dd data-readout="time">–</dd>
         <dt>Door angle</dt><dd data-readout="door">–</dd>
@@ -67,6 +72,13 @@
         <dt>Drawer out</dt><dd data-readout="drawer">–</dd>
         <dt>Lever</dt><dd data-readout="lever">–</dd>
         <dt>Lamp swing</dt><dd data-readout="lamp">–</dd>
+        <dt>Atwood accel</dt><dd data-readout="atwoodAccel">–</dd>
+        <dt>Atwood tension</dt><dd data-readout="atwoodTension">–</dd>
+        <dt>Sash height</dt><dd data-readout="sash">–</dd>
+        <dt>Sash cord</dt><dd data-readout="sashTension">–</dd>
+        <dt>Sash status</dt><dd data-readout="sashParted">–</dd>
+        <dt>Tackle pull (4 falls)</dt><dd data-readout="tackleTension">–</dd>
+        <dt>Crate lift</dt><dd data-readout="tackle">–</dd>
         <dt>Asleep</dt><dd data-readout="sleeping">–</dd>
       </dl>
     </div>
@@ -92,8 +104,17 @@
       Locking the door closes its limit to a single angle. The world, not a script, now holds the door: a push
       meets the same kind of impulse a wall would give. Solving the puzzle opens the limit again.
     </p>
+    <h2>Ropes over pulleys: counterweights and block &amp; tackle</h2>
+    <p>
+      A rope is an inequality constraint on the total length of its straight segments through fixed or moving pulleys:
+      it carries tension when taut and goes slack (0&nbsp;N) when lifted from below. On the Atwood machine (2&nbsp;kg and
+      1&nbsp;kg), the heavy weight descends at g(m₁&nbsp;−&nbsp;m₂)/(m₁&nbsp;+&nbsp;m₂)&nbsp;=&nbsp;3.27&nbsp;m/s² under
+      13.08&nbsp;N of tension. The 6&nbsp;kg sash window is balanced by two 3&nbsp;kg iron weights in the frame (29.4&nbsp;N
+      per cord), so it stays wherever you leave it until a cord parts. The 40&nbsp;kg crate hangs on four falls over two
+      moving and two fixed sheaves, so 98.1&nbsp;N (a quarter of its 392.4&nbsp;N weight) holds and lifts it.
+    </p>
   </div>
-  <p class="source">Source: <code>crates/simbiguity-physics/src/joints.rs</code>, <code>crates/simbiguity-physics-view/src/mechanisms.rs</code>, <code>crates/simbiguity-physics-wasm/src/mechanisms.rs</code>.</p>
+  <p class="source">Source: <code>crates/simbiguity-physics/src/joints.rs</code>, <code>crates/simbiguity-physics/src/rope.rs</code>, <code>crates/simbiguity-physics-view/src/mechanisms.rs</code>, <code>crates/simbiguity-physics-wasm/src/mechanisms.rs</code>.</p>
 
   <script type="module" src="./demo.js"></script>
 </body>

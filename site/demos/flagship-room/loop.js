@@ -1,0 +1,108 @@
+// loop.js — pure-of-DOM-globals initial adaptation replay and rAF loop
+// controller for the Flagship Period Room demo.
+
+import { walkAxes } from "./state.js";
+
+/** EV change per frame below which idle auto-exposure adaptation stops looping. */
+export const ADAPT_STOP_DELTA_EV = 5e-4;
+
+/**
+ * Replays an optional `#preset=X&to=Y&adapt=S` preset switch and deterministic
+ * eye-adaptation advance so deep-linked scenarios capture exact mid-adaptation
+ * moments without waiting on wall-clock time.
+ */
+export function advanceInitialAdaptation(view, state) {
+  if (state.mode !== "room") return false;
+  let switched = false;
+  if (state.to && state.to !== state.preset) {
+    view.setPreset(state.to);
+    state.preset = state.to;
+    switched = true;
+  }
+  if (state.adapt > 0) {
+    let rem = state.adapt;
+    while (rem > 0) {
+      const step = Math.min(rem, rem > 5 ? 1.0 : 0.05);
+      view.stepExposure(step);
+      rem -= step;
+    }
+  }
+  return switched;
+}
+
+/**
+ * Creates the Flagship Room demo's requestAnimationFrame loop controller.
+ * Drives walking, curtain breeze, and live eye-adaptation stepping after a
+ * lighting preset change, stopping the loop once motion and exposure settle.
+ */
+export function createFlagshipLoop({
+  getView,
+  getState,
+  getLastFrameMs,
+  keys,
+  draw,
+  now = () => performance.now(),
+  raf = (fn) => requestAnimationFrame(fn),
+}) {
+  let lastTime = now();
+  let loopRunning = false;
+  let animateCurtain = false;
+  let adapting = false;
+
+  function tick(ts) {
+    const dt = Math.min(0.1, Math.max(0, (ts - lastTime) / 1000));
+    lastTime = ts;
+    const view = getView();
+    const state = getState();
+    const [fwd, str] = walkAxes(keys);
+    const moving = fwd !== 0 || str !== 0 || (animateCurtain && state.mode === "room");
+    if (moving) {
+      view.step(fwd, str, dt);
+      const frameMs = getLastFrameMs();
+      if (frameMs > 0) view.reportFrameMs(frameMs);
+      void draw();
+      raf(tick);
+      return;
+    }
+    if (adapting && state.mode === "room" && dt > 0) {
+      const beforeEv = view.readouts().ev100;
+      view.stepExposure(dt);
+      const afterEv = view.readouts().ev100;
+      if (Math.abs(afterEv - beforeEv) > ADAPT_STOP_DELTA_EV) {
+        void draw();
+        raf(tick);
+        return;
+      }
+      adapting = false;
+      void draw();
+    }
+    loopRunning = false;
+  }
+
+  function startLoop() {
+    if (loopRunning) return;
+    loopRunning = true;
+    lastTime = now();
+    raf(tick);
+  }
+
+  return {
+    tick,
+    startLoop,
+    setAdapting(next) {
+      adapting = Boolean(next);
+      if (adapting) startLoop();
+    },
+    toggleBreeze() {
+      animateCurtain = !animateCurtain;
+      if (animateCurtain) startLoop();
+      return animateCurtain;
+    },
+    isBreezeActive() {
+      return animateCurtain;
+    },
+    isRunning() {
+      return loopRunning;
+    },
+  };
+}

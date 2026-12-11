@@ -19,7 +19,7 @@ use simbiguity_render::{
     Mesh, Model, OrbitCamera, PartMaterial, Scene, Texture,
 };
 
-use crate::status::{fail, ERR_HANDLE, ERR_INDEX, OK};
+use crate::status::{fail, ERR_HANDLE, OK};
 
 /// Error code for bytes that are not a valid `.sbmesh`.
 pub const ERR_BAD_MODEL: i32 = -7;
@@ -223,7 +223,15 @@ thread_local! {
     static VIEWS: RefCell<Vec<Option<Slot>>> = const { RefCell::new(Vec::new()) };
 }
 
-fn with(h: u32, f: impl FnOnce(&mut ModelView, &mut [f64; MDL_READOUT_COUNT]) -> i32) -> i32 {
+fn with(h: u32, mut f: impl FnMut(&mut ModelView, &mut [f64; MDL_READOUT_COUNT]) -> i32) -> i32 {
+    with_dyn(h, &mut f)
+}
+
+#[inline(never)]
+fn with_dyn(
+    h: u32,
+    f: &mut dyn FnMut(&mut ModelView, &mut [f64; MDL_READOUT_COUNT]) -> i32,
+) -> i32 {
     VIEWS.with(|t| {
         let mut t = t.borrow_mut();
         match (h as usize)
@@ -232,7 +240,7 @@ fn with(h: u32, f: impl FnOnce(&mut ModelView, &mut [f64; MDL_READOUT_COUNT]) ->
             .and_then(Option::as_mut)
         {
             Some((v, r)) => f(v, r),
-            None => fail(ERR_HANDLE, std::format!("no model view with handle {h}")),
+            None => crate::status::fail_handle("model", h),
         }
     })
 }
@@ -344,10 +352,15 @@ pub extern "C" fn render_model_readouts_ptr(h: u32) -> *const f64 {
     ptr
 }
 
-fn with_mesh(h: u32, i: u32, f: impl FnOnce(&Mesh) -> i32) -> i32 {
-    with(h, |v, _| match v.scene.meshes.get(i as usize) {
+fn with_mesh(h: u32, i: u32, mut f: impl FnMut(&Mesh) -> i32) -> i32 {
+    with_mesh_dyn(h, i, &mut f)
+}
+
+#[inline(never)]
+fn with_mesh_dyn(h: u32, i: u32, f: &mut dyn FnMut(&Mesh) -> i32) -> i32 {
+    with_dyn(h, &mut |v, _| match v.scene.meshes.get(i as usize) {
         Some(m) => f(m),
-        None => fail(ERR_INDEX, std::format!("no mesh {i}")),
+        None => crate::status::fail_index("mesh", i),
     })
 }
 
@@ -408,10 +421,15 @@ pub extern "C" fn render_model_mesh_surface_len(h: u32, i: u32) -> i32 {
     with_mesh(h, i, |m| m.surface.len() as i32)
 }
 
-fn with_texture(h: u32, i: u32, f: impl FnOnce(&Texture) -> i32) -> i32 {
-    with(h, |v, _| match v.scene.textures.get(i as usize) {
+fn with_texture(h: u32, i: u32, mut f: impl FnMut(&Texture) -> i32) -> i32 {
+    with_texture_dyn(h, i, &mut f)
+}
+
+#[inline(never)]
+fn with_texture_dyn(h: u32, i: u32, f: &mut dyn FnMut(&Texture) -> i32) -> i32 {
+    with_dyn(h, &mut |v, _| match v.scene.textures.get(i as usize) {
         Some(t) => f(t),
-        None => fail(ERR_INDEX, std::format!("no texture {i}")),
+        None => crate::status::fail_index("texture", i),
     })
 }
 
@@ -459,7 +477,7 @@ pub extern "C" fn render_model_texture_pixels_len(h: u32, i: u32) -> i32 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::status::last_error;
+    use crate::status::{last_error, ERR_INDEX};
     use simbiguity_render::{Part, PartMaterial};
 
     /// The demo's chair, as imported by `cargo run -p xtask -- import-mesh`.

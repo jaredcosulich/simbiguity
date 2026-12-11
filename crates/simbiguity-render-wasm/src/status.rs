@@ -19,9 +19,28 @@ thread_local! {
 }
 
 /// Records `message` as the last error and returns `code`.
+#[inline(never)]
 pub fn fail(code: i32, message: String) -> i32 {
     LAST_ERROR.with(|e| *e.borrow_mut() = message);
     code
+}
+
+/// Records `"no {kind} view with handle {h}"` and returns [`ERR_HANDLE`].
+#[inline(never)]
+pub(crate) fn fail_handle(kind: &str, h: u32) -> i32 {
+    fail(ERR_HANDLE, std::format!("no {kind} view with handle {h}"))
+}
+
+/// Records `"no {kind} {i}"` and returns [`ERR_INDEX`].
+#[inline(never)]
+pub(crate) fn fail_index(kind: &str, i: u32) -> i32 {
+    fail(ERR_INDEX, std::format!("no {kind} {i}"))
+}
+
+/// Records a static message and returns `code`.
+#[inline(never)]
+pub(crate) fn fail_str(code: i32, msg: &str) -> i32 {
+    fail(code, String::from(msg))
 }
 
 /// The last error message, for native callers and tests.
@@ -98,5 +117,16 @@ mod tests {
     fn render_bridge_reports_abi_version_1() {
         assert_eq!(render_abi_version(), 1);
         assert_eq!(render_abi_version(), ABI_VERSION);
+    }
+
+    /// Shared status error helpers format handle, index and static messages cleanly.
+    #[test]
+    fn fail_handle_index_and_str_helpers() {
+        assert_eq!(fail_handle("flagship", 9), ERR_HANDLE);
+        assert_eq!(last_error(), "no flagship view with handle 9");
+        assert_eq!(fail_index("mesh", 4), ERR_INDEX);
+        assert_eq!(last_error(), "no mesh 4");
+        assert_eq!(fail_str(ERR_HANDLE, "invalid flagship handle"), ERR_HANDLE);
+        assert_eq!(last_error(), "invalid flagship handle");
     }
 }

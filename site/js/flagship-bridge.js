@@ -2,7 +2,7 @@
 // crates/simbiguity-render-wasm/src/flagship.rs (render_flagship_*).
 
 /** `f64`s in the readouts buffer (FLAGSHIP_READOUT_COUNT in flagship.rs). */
-export const FLAGSHIP_READOUT_COUNT = 12;
+export const FLAGSHIP_READOUT_COUNT = 13;
 
 export const FLAGSHIP_PRESETS = Object.freeze({
   noon: 0,
@@ -14,10 +14,12 @@ export const FLAGSHIP_PRESETS = Object.freeze({
 export const FLAGSHIP_MODES = Object.freeze({
   room: 0,
   seeds: 1,
+  open: 2,
+  studio: 3,
 });
 
 const PRESET_NAMES = ["noon", "golden", "lamplight", "moonlight"];
-const MODE_NAMES = ["room", "seeds"];
+const MODE_NAMES = ["room", "seeds", "open", "studio"];
 
 /** Names the slots of `render_flagship_readouts`. Pure. */
 export function flagshipReadoutsFromArray(r) {
@@ -37,6 +39,7 @@ export function flagshipReadoutsFromArray(r) {
     preset: PRESET_NAMES[Math.round(r[9])] ?? "noon",
     mode: MODE_NAMES[Math.round(r[10])] ?? "room",
     seed: Math.round(r[11]),
+    adaptationLuminance: r[12],
   };
 }
 
@@ -127,6 +130,12 @@ export function flagshipClass(w, check) {
 
     step(forward, strafe, dt) {
       check(w.render_flagship_step(this.handle, forward, strafe, dt));
+    }
+
+    stepExposure(dt) {
+      if (w.render_flagship_step_exposure) {
+        check(w.render_flagship_step_exposure(this.handle, dt));
+      }
     }
 
     reportFrameMs(ms) {

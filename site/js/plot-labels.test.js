@@ -38,6 +38,7 @@ describe('renderLabels', () => {
         document.body.appendChild(container);
     });
 
+    // Renders plot labels into a dedicated overlay element without removing sibling canvases.
     it('renders labels into a dedicated overlay without clearing siblings', () => {
         const sibling = document.createElement('canvas');
         container.appendChild(sibling);

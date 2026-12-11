@@ -31,7 +31,7 @@ lockstep on one clock.
 
 How the crates fit together, which may depend on which, and how to add a new
 engine: see [ARCHITECTURE.md](ARCHITECTURE.md). Those rules are checked by
-`cargo test -p xtask`.
+`cargo test -p repo-rules`.
 
 ## Use it from your own Rust program
 
@@ -226,6 +226,32 @@ double as the reference for how your own project can embed the engines.
   ([`crates/simbiguity-physics/src/granular.rs`](crates/simbiguity-physics/src/granular.rs),
   [`ground_field.rs`](crates/simbiguity-physics/src/ground_field.rs);
   bridge: [`crates/simbiguity-physics-wasm`](crates/simbiguity-physics-wasm)).
+- [Hemodynamics: delayed blood flow & arterial pulse](site/demos/hemodynamics/) — click a
+  neural timeline to watch the SPM canonical double-gamma HRF peak near 5 s and dip near
+  15.5 s, compare two events 1 s apart (blurred into one bump) against 10 s apart (two
+  peaks), inspect the nonlinear four-state Balloon–Windkessel compartments (Grubb's law
+  `v = f^0.32` and Angelo Mosso's head-tipping blood volume in millilitres), and stiffen
+  Otto Frank's arterial Windkessel to watch pulse pressure double at unchanged MAP
+  ([`crates/simbiguity-hemodynamics`](crates/simbiguity-hemodynamics);
+  bridge: [`crates/simbiguity-hemodynamics-wasm`](crates/simbiguity-hemodynamics-wasm)).
+- [Neurons: membranes, axons & small networks](site/demos/neurons/) — inject subthreshold or
+  suprathreshold pulses into a 1952 Hodgkin–Huxley membrane to watch the +40 mV spike, `m/h/n`
+  gates, and refractory period beside a leaky integrate-and-fire `f–I` curve (1.5 nA rheobase,
+  72.13 Hz at 2 nA); time a propagating spike along a squid giant axon with Helmholtz's 1850
+  two-site latency subtraction, cool or warm it with Q10 = 3 kinetics, and toggle myelin to see
+  saltatory conduction leap node to node at >5× bare speed; or couple two mutually inhibiting
+  neurons into a 180° anti-phase half-centre oscillator
+  ([`crates/simbiguity-neurons`](crates/simbiguity-neurons);
+  bridge: [`crates/simbiguity-neurons-wasm`](crates/simbiguity-neurons-wasm)).
+- [Turbid media: skin, blood, milk, wax & fNIRS](site/demos/turbid/) — trace seeded MCML photon
+  paths inside a scattering slab alongside the analytic source–detector sensitivity banana and
+  Farrell–Patterson–Wilson dipole reflectance; inspect a 4-layer head fNIRS probe where brain
+  activation drives opposing 760 nm and 850 nm shifts across Prahl's ~800 nm isosbestic point
+  and an 8 mm short channel strips scalp contamination; or hold a finger before a candle to see
+  red pass through while blue dies at the surface beside Milk, Marble, and Skin halos
+  cross-checked against `simbiguity-materials`
+  ([`crates/simbiguity-turbid`](crates/simbiguity-turbid);
+  bridge: [`crates/simbiguity-turbid-wasm`](crates/simbiguity-turbid-wasm)).
 
 To run them locally you need the `wasm32-unknown-unknown` target
 (`rustup target add wasm32-unknown-unknown`) and Python 3 for a static server:
@@ -277,7 +303,7 @@ codeyam-editor start
 ```
 <!-- codeyam:run-and-edit:end -->
 
-<!-- codeyam:scenario-gallery:start d=1ea11a0dc79b -->
+<!-- codeyam:scenario-gallery:start d=7e561c1f62ea -->
 ## Scenario gallery
 
 States captured as runnable scenarios with codeyam-editor:
@@ -312,21 +338,21 @@ Demonstrates physics features
 
 Ball pit settled.
 
-### Box Drop - Refuses a wasm from another release
+### Bioelectric Head - Radial Dipole MEG Blind
 
-<img src=".codeyam/scenarios/screenshots/box-drop-refuses-a-wasm-from-another-release--desktop.png" alt="Box Drop - Refuses a wasm from another release" width="280">
+<img src=".codeyam/scenarios/screenshots/bioelectric-head-radial-dipole-meg-blind--desktop.png" alt="Bioelectric Head - Radial Dipole MEG Blind" width="280">
 
-What happens when a page's physics.js and its .wasm come from different releases: the version check refuses to start, the canvas and readouts are hidden, and the message names both versions and says to download both files from the same release.
+Rotating the cortical dipole purely radial (0°): EEG still sees a strong scalp potential peak, while the Sarvas MEG field collapses identically to 0.00 fT.
 
-### Breakage - Drop Bench Glass Porcelain and Brass
+### Bioelectric Heart - Arm Swap Inverts Lead I
 
-<img src=".codeyam/scenarios/screenshots/breakage-drop-bench-glass-porcelain-and-brass--desktop.png" alt="Breakage - Drop Bench Glass Porcelain and Brass" width="280">
+<img src=".codeyam/scenarios/screenshots/bioelectric-heart-arm-swap-inverts-lead-i--desktop.png" alt="Bioelectric Heart - Arm Swap Inverts Lead I" width="280">
 
-Side-by-side 1.20 m drop onto granite stone: the glass tumbler and porcelain cup shatter into Voronoi shards while the ductile brass cup bounces intact with 1 piece.
+Heart dipole at normal +60° axis with LA and RA arm electrodes swapped: Lead I inverts by exactly -1x, Leads II and III exchange, and apparent axis shifts to +120°.
 
-### Browser API Docs - Conventions
+### Bioelectric Silent Source - Helmholtz Non-Uniqueness
 
-<img src=".codeyam/scenarios/screenshots/browser-api-docs-conventions--desktop.png" alt="Browser API Docs - Conventions" width="280">
+<img src=".codeyam/scenarios/screenshots/bioelectric-silent-source-helmholtz-non-uniqueness--desktop.png" alt="Bioelectric Silent Source - Helmholtz Non-Uniqueness" width="280">
 
-The published browser API guide, rendered from browser-api.md: the export naming pattern, version checks, status codes and memory conventions, and a table of every engine's exports.
+Two dramatically different internal dipole configurations inside a 32-electrode glass globe produce identical scalp potentials (max difference < 1e-14 uV), illustrating Helmholtz (1853).
 <!-- codeyam:scenario-gallery:end -->

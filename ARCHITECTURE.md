@@ -7,8 +7,8 @@ a crate may only use crates from the layers allowed below it.
 
 The rules on this page are enforced by a test,
 `the_real_crate_graph_obeys_the_architecture` in
-[`xtask/src/architecture_tests.rs`](xtask/src/architecture_tests.rs).
-If you break one, `cargo test -p xtask` fails and names the crate, the
+[`repo-rules/src/architecture_tests.rs`](repo-rules/src/architecture_tests.rs).
+If you break one, `cargo test -p repo-rules` fails and names the crate, the
 dependency and the rule. **The test is the source of truth**; this page
 explains why the rules exist.
 
@@ -23,29 +23,31 @@ explains why the rules exist.
                          │ (may use 1–4)
        ┌─────────────────┴─────────────────┐
   3  Engines                           4  Presentation
-     audio, chemistry, circuits,          render, anim, plot, props, texture
-     flocks, fluids, moisture, optics,    (may use 1, 2 and each other)
-     physics, plants, puzzle, sky, snow,  never an engine
-     terrain, thermal, waves, weather
+     audio, bioelectric, chemistry,       render, anim, plot, props, texture
+     ciphers, circuits, flocks, fluids,   (may use 1, 2 and each other)
+     hemodynamics, learn, life, moisture, never an engine
+     neurons, optics, perception, physics, plants,
+     puzzle, rhythms, sky, snow, terrain, thermal,
+     turbid, waves, weather
      (may use 1 and 2 only;
       never each other)
        └─────────────────┬─────────────────┘
   2  Runtime        core: Simulation contract, fixed clock, seeded RNG
                          │
   1  Foundation     math, geometry (the shared mesh), materials (cited data),
-                    colour (spectra, pigments, paint)
+                    colour (spectra, pigments, paint), signals (filters, spectra, synchrony)
 ```
 
 Every crate under `crates/`, by layer:
 
 | Layer | Crates | May depend on |
 | --- | --- | --- |
-| 1 Foundation | `simbiguity-math`, `simbiguity-geometry`, `simbiguity-materials`, `simbiguity-colour` | foundation |
+| 1 Foundation | `simbiguity-math`, `simbiguity-geometry`, `simbiguity-materials`, `simbiguity-colour`, `simbiguity-signals` | foundation |
 | 2 Runtime | `simbiguity-core` | foundation |
-| 3 Engines | `simbiguity-audio`, `simbiguity-chemistry`, `simbiguity-circuits`, `simbiguity-flocks`, `simbiguity-fluids`, `simbiguity-moisture`, `simbiguity-optics`, `simbiguity-physics`, `simbiguity-plants`, `simbiguity-puzzle`, `simbiguity-sky`, `simbiguity-snow`, `simbiguity-terrain`, `simbiguity-thermal`, `simbiguity-waves`, `simbiguity-weather` | foundation, runtime |
+| 3 Engines | `simbiguity-audio`, `simbiguity-bioelectric`, `simbiguity-chemistry`, `simbiguity-ciphers`, `simbiguity-circuits`, `simbiguity-flocks`, `simbiguity-fluids`, `simbiguity-hemodynamics`, `simbiguity-learn`, `simbiguity-life`, `simbiguity-moisture`, `simbiguity-neurons`, `simbiguity-optics`, `simbiguity-perception`, `simbiguity-physics`, `simbiguity-plants`, `simbiguity-puzzle`, `simbiguity-rhythms`, `simbiguity-sky`, `simbiguity-snow`, `simbiguity-terrain`, `simbiguity-thermal`, `simbiguity-turbid`, `simbiguity-waves`, `simbiguity-weather` | foundation, runtime |
 | 4 Presentation | `simbiguity-render`, `simbiguity-anim`, `simbiguity-plot`, `simbiguity-props`, `simbiguity-texture` | foundation, runtime, presentation |
 | 5 Views & games | `simbiguity-circuits-view`, `simbiguity-physics-view`, `simbiguity-circuits-puzzle` | layers 1–4 |
-| 6 Bridges | `simbiguity-circuits-wasm`, `simbiguity-circuits-view-wasm`, `simbiguity-physics-wasm`, `simbiguity-render-wasm`, `simbiguity-house-wasm`, `simbiguity-thermal-wasm`, `simbiguity-waves-wasm`, `simbiguity-audio-wasm`, `simbiguity-walk-wasm`, `simbiguity-fluids-wasm`, `simbiguity-chemistry-wasm`, `simbiguity-colour-wasm`, `simbiguity-moisture-wasm`, `simbiguity-flocks-wasm`, `simbiguity-terrain-wasm`, `simbiguity-plants-wasm`, `simbiguity-snow-wasm` | layers 1–5 |
+| 6 Bridges | `simbiguity-bioelectric-wasm`, `simbiguity-ciphers-wasm`, `simbiguity-circuits-wasm`, `simbiguity-circuits-view-wasm`, `simbiguity-hemodynamics-wasm`, `simbiguity-learn-wasm`, `simbiguity-neurons-wasm`, `simbiguity-perception-wasm`, `simbiguity-physics-wasm`, `simbiguity-render-wasm`, `simbiguity-rhythms-wasm`, `simbiguity-house-wasm`, `simbiguity-thermal-wasm`, `simbiguity-turbid-wasm`, `simbiguity-waves-wasm`, `simbiguity-audio-wasm`, `simbiguity-walk-wasm`, `simbiguity-fluids-wasm`, `simbiguity-chemistry-wasm`, `simbiguity-colour-wasm`, `simbiguity-moisture-wasm`, `simbiguity-flocks-wasm`, `simbiguity-terrain-wasm`, `simbiguity-plants-wasm`, `simbiguity-snow-wasm`, `simbiguity-life-wasm`, `simbiguity-signals-wasm` | layers 1–5 |
 | 7 Umbrella | `simbiguity` | layers 1–4 |
 
 A crate's layer comes from its name when the name says it (`-wasm` is
@@ -103,19 +105,19 @@ follows the same habits:
   `step(dt)`, `apply(input)`, `state()`, and `Snapshot` for exact
   save/restore where the engine supports it. That is what lets a program
   step several engines together on one `Lockstep` clock. The exceptions are
-  engines with nothing to step: `simbiguity-audio`, `simbiguity-optics` and
-  `simbiguity-sky` are calculators, and `simbiguity-puzzle` is a harness over other engines.
+  engines with nothing to step: `simbiguity-audio`, `simbiguity-bioelectric`, `simbiguity-ciphers`, `simbiguity-optics`,
+  `simbiguity-sky` and `simbiguity-turbid` are calculators, and `simbiguity-puzzle` is a harness over other engines.
 - **SI units**, in the name or the doc comment, as listed in
   [`CONVENTIONS.md`](CONVENTIONS.md).
 - **Every public item is documented**: each crate has
   `#![deny(missing_docs)]`, and `cargo doc` runs with warnings as errors in
   `scripts/check-all.sh`.
 
-`cargo test -p xtask` checks the mechanical habits
+`cargo test -p repo-rules` checks the mechanical habits
 (`every_crate_denies_missing_docs`,
 `every_engine_has_an_error_enum_and_implements_simulation`); the
 exceptions are listed, with reasons, in `NOT_STEPPED` and `NO_ERRORS` in
-[`xtask/src/architecture_tests.rs`](xtask/src/architecture_tests.rs).
+[`repo-rules/src/architecture_tests.rs`](repo-rules/src/architecture_tests.rs).
 
 **Combining engines happens in your program.** This repository stays a set
 of building blocks. The example
@@ -131,7 +133,7 @@ explains the versioning promise.
 
 1. Create `crates/simbiguity-<name>/` with `#![no_std]` and path dependencies
    on `simbiguity-math` and/or `simbiguity-core` only.
-2. Add it to `LAYER_TABLE` in `xtask/src/architecture_tests.rs` (a `-wasm`
+2. Add it to `LAYER_TABLE` in `repo-rules/src/architecture_tests.rs` (a `-wasm`
    or `-view` crate is placed by its name and needs no entry).
 3. Add it to the layer diagram and table on this page, in backticks.
 4. Add a `<name>` feature to `crates/simbiguity/Cargo.toml` (and its `std`
@@ -145,5 +147,19 @@ explains the versioning promise.
    `api/simbiguity-<name>.txt`, and note it under *Unreleased* in
    `CHANGELOG.md`.
 
-Run `cargo test -p xtask`; until every step is done it tells you which one
+Run `cargo test -p repo-rules`; until every step is done it tells you which one
 is missing.
+
+## Test ownership
+
+A test reads only files inside its own crate or folder so incremental test
+selection always knows which tests an edit owes. Any Rust `include_str!` or
+`include_bytes!` that intentionally crosses out of its crate must be
+allowlisted in `OUT_OF_CRATE_INCLUDES` in
+[`repo-rules/src/repo_hygiene_tests.rs`](repo-rules/src/repo_hygiene_tests.rs) and
+declared on the owning crate's test partition. Plain Node tests under `site/`
+read only `site/` sources (never `site/pkg/` or files outside `site/`); Node
+tests that load compiled `.wasm` binaries or cross-repo fixtures live in
+`site/integration/` under the `node-wasm` partition. Both rules are enforced
+by `include_targets_stay_inside_their_crate` and
+`node_tests_read_only_site_sources` in `cargo test -p repo-rules`.

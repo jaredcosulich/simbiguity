@@ -22,6 +22,9 @@ import * as flocks from "./flocks.js";
 import * as terrain from "./terrain.js";
 import * as plants from "./plants.js";
 import * as snow from "./snow.js";
+import * as hemodynamics from "./hemodynamics.js";
+import * as neurons from "./neurons.js";
+import * as turbid from "./turbid.js";
 import { circuitClass } from "../simbiguity.js";
 import { viewClasses } from "../simbiguity-render.js";
 
@@ -43,6 +46,9 @@ const MODULES = [
   { mod: terrain, load: terrain.loadTerrain, fromExports: terrain.terrainFromExports },
   { mod: plants, load: plants.loadPlants, fromExports: plants.plantsFromExports },
   { mod: snow, load: snow.loadSnow, fromExports: snow.snowFromExports },
+  { mod: hemodynamics, load: hemodynamics.loadHemodynamics, fromExports: hemodynamics.hemodynamicsFromExports },
+  { mod: neurons, load: neurons.loadNeurons, fromExports: neurons.neuronsFromExports },
+  { mod: turbid, load: turbid.loadTurbid, fromExports: turbid.turbidFromExports },
 ];
 
 /** Fake exports for `mod` that report `version` and have every export. */

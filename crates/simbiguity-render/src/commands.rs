@@ -46,7 +46,11 @@
 //! | 30 | `DrawInstancedTransforms` | index count (`u32`), then `12 × f32` (3 `vec4` rows) per instance |
 //! | 31 | `UploadTerrain`  | width height (`u32`), then `width · height` packed RGBA8 `u32`s |
 //! | 32 | `UploadGrass`    | width height (`u32`), then `width · height` packed RGBA8 `u32`s |
-//! | 33 | `UploadGradingLut` | size (`u32`), then `size³` packed RGBA8 `u32`s (3D grading LUT) |
+//! | 33 | `UploadSkyIbl`   | width height (`u32`), then `width · height · 4` `f32`     |
+//! | 34 | `UploadLightLut` | width height (`u32`), then `width · height · 4` `f32`     |
+//! | 35 | `UploadGradingLut` | size (`u32`), then `size³` packed RGBA8 `u32`s (3D grading LUT) |
+//! | 36 | `ViewportRect`   | x y width height (`u32`) sub-viewport for shadow-atlas cascades |
+//! | 37 | `BindShadowLayer` | target id, layer `0..4` (`u32`)                          |
 //!
 //! A decoder must reject a wrong magic, an unknown version and an unknown
 //! opcode rather than guess; the payload length lets it skip nothing
@@ -410,11 +414,27 @@ pub enum Uniform {
     /// `vec4 u_triplanar`: `xy` = UV offset `(du, dv)`, `z` = world-space
     /// repeats per metre, `w` = `1` when triplanar projection is active (`0` = UV).
     Triplanar = 79,
+    /// `float u_shadowFrame`: deterministic TAA frame index used to rotate the
+    /// shadow PCF disc each frame so temporal anti-aliasing averages out grain.
+    ShadowFrame = 80,
+    /// `mat4 u_shadowCascadeMat1`: world → clip of sun shadow cascade 1 (mid).
+    ShadowCascadeMat1 = 81,
+    /// `mat4 u_shadowCascadeMat2`: world → clip of sun shadow cascade 2 (far).
+    ShadowCascadeMat2 = 82,
+    /// `vec4 u_shadowCascadeSplits`: far view-depth split distances `(s0, s1, s2)`
+    /// in metres, and `slot + 1` in `w` (`0` when no cascaded sun map is active).
+    ShadowCascadeSplits = 83,
+    /// `vec4 u_shadowCascadeTexels`: world-space texel size (m) of cascades 0, 1, 2
+    /// in `xyz`, and each cascade quadrant's pixel resolution in `w`.
+    ShadowCascadeTexels = 84,
+    /// `vec4 u_shadowCascadeDir`: unit camera forward direction in `xyz` (for
+    /// view-space depth selection) and camera near plane distance in `w`.
+    ShadowCascadeDir = 85,
 }
 
 impl Uniform {
     /// Number of slots.
-    pub const COUNT: u32 = 80;
+    pub const COUNT: u32 = 86;
 
     /// The seven spherical-harmonic sky-IBL uniform slots in [`crate::Sh9::pack_uniforms`] order.
     pub const SKY_SH: [Uniform; 7] = [
@@ -490,8 +510,10 @@ pub enum TargetFormat {
     Scene = 0,
     /// One half-float RGBA image, for full-screen passes.
     Color = 1,
-    /// A shadow map: one 32-bit float image of distances (metres) and a
-    /// depth buffer, sampled without filtering.
+    /// A flat shadow-map array: [`crate::shadow::MAX_SHADOWS`] layers of
+    /// 32-bit float images of distances (metres) and one shared depth buffer,
+    /// sampled without filtering. Drawn one layer at a time
+    /// ([`Command::BindShadowLayer`]).
     ShadowMap = 2,
     /// A point light's shadow map: six 32-bit float images on the faces
     /// of a cube, and one depth buffer they share. Drawn one face at a time
@@ -639,11 +661,22 @@ pub enum Command {
         /// Which face.
         face: u32,
     },
-    /// Lets [`Program::Pbr`] read shadow map target `target` as shadow
-    /// slot `slot` (`0..4`, [`crate::shadow::MAX_SHADOWS`]). A light whose
-    /// packed slot word names this slot is tested against it.
+    /// Draws from now on go into layer `layer` (`0..4`,
+    /// [`crate::shadow::MAX_SHADOWS`]) of [`TargetFormat::ShadowMap`] array
+    /// target `target`.
+    BindShadowLayer {
+        /// The shadow-map array target.
+        target: u32,
+        /// Which layer (`0..4`, matching shadow slot `s`).
+        layer: u32,
+    },
+    /// Lets [`Program::Pbr`] (plus [`Program::Air`] and [`Program::Motes`])
+    /// read shadow map target `target`. A [`TargetFormat::ShadowMap`] target
+    /// binds the shared 4-layer array on `u_shadowMaps`; a
+    /// [`TargetFormat::ShadowCube`] target binds slot `slot` (`0..4`,
+    /// [`crate::shadow::MAX_SHADOWS`]) on `u_shadowCube<slot>`.
     BindShadow {
-        /// The shadow slot.
+        /// The shadow slot (used for cubes; `0` for the shared flat array).
         slot: u32,
         /// A [`TargetFormat::ShadowMap`] or [`TargetFormat::ShadowCube`] target.
         target: u32,
@@ -757,6 +790,18 @@ pub enum Command {
         size: u32,
         /// `size³` packed RGBA8 words.
         texels: Vec<u32>,
+    },
+    /// Sets a sub-viewport rectangle `(x, y, width, height)` in pixels, used to
+    /// draw sun shadow cascades into quadrants of one shadow-atlas target.
+    ViewportRect {
+        /// Left pixel offset.
+        x: u32,
+        /// Bottom pixel offset.
+        y: u32,
+        /// Rectangle width in pixels.
+        width: u32,
+        /// Rectangle height in pixels.
+        height: u32,
     },
 }
 
@@ -884,6 +929,10 @@ impl CommandBuffer {
                 w.extend([*target, *face]);
                 19
             }
+            Command::BindShadowLayer { target, layer } => {
+                w.extend([*target, *layer]);
+                37
+            }
             Command::BindShadow { slot, target } => {
                 w.extend([*slot, *target]);
                 20
@@ -978,6 +1027,15 @@ impl CommandBuffer {
                 w.push(*size);
                 w.extend_from_slice(texels);
                 35
+            }
+            Command::ViewportRect {
+                x,
+                y,
+                width,
+                height,
+            } => {
+                w.extend([*x, *y, *width, *height]);
+                36
             }
         };
         let payload = (w.len() - header - 1) as u32;
@@ -1215,14 +1273,35 @@ mod tests {
     }
 
     /// clear drops every command but keeps the header, and Default equals
-    /// new. Uniform::COUNT is one past the last slot (`u_triplanar`, 79).
+    /// new. Uniform::COUNT is one past the last slot (`u_shadowCascadeDir`, 85).
     #[test]
     fn clear_keeps_only_the_header() {
         let mut b = CommandBuffer::default();
         b.push(&Command::BindMesh(1));
         b.clear();
         assert_eq!(b, CommandBuffer::new());
-        assert_eq!(Uniform::COUNT, Uniform::Triplanar as u32 + 1);
+        assert_eq!(Uniform::COUNT, Uniform::ShadowCascadeDir as u32 + 1);
+        assert_eq!(
+            Uniform::ShadowCascadeDir as u32,
+            Uniform::ShadowCascadeTexels as u32 + 1
+        );
+        assert_eq!(
+            Uniform::ShadowCascadeTexels as u32,
+            Uniform::ShadowCascadeSplits as u32 + 1
+        );
+        assert_eq!(
+            Uniform::ShadowCascadeSplits as u32,
+            Uniform::ShadowCascadeMat2 as u32 + 1
+        );
+        assert_eq!(
+            Uniform::ShadowCascadeMat2 as u32,
+            Uniform::ShadowCascadeMat1 as u32 + 1
+        );
+        assert_eq!(
+            Uniform::ShadowCascadeMat1 as u32,
+            Uniform::ShadowFrame as u32 + 1
+        );
+        assert_eq!(Uniform::ShadowFrame as u32, Uniform::Triplanar as u32 + 1);
         assert_eq!(Uniform::Triplanar as u32, Uniform::CameraGrade as u32 + 1);
         assert_eq!(Uniform::CameraGrade as u32, Uniform::CameraLens as u32 + 1);
         assert_eq!(Uniform::CameraLens as u32, Uniform::CameraMotion as u32 + 1);

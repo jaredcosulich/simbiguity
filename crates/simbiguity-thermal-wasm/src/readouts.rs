@@ -15,82 +15,117 @@
 //! a fixed temperature, the heater a current source, and each watched link a
 //! resistor of `1/G` kelvin per watt.
 
-use std::format;
+use core::fmt::Write;
 use std::string::String;
 
-use simbiguity_plot::json::{hex, push_item, quote};
+use simbiguity_plot::json::{hex, quote};
 
 use crate::{View, COLORS};
 
 /// A duration as a learner would say it: `"45 s"`, `"12 min 30 s"`,
 /// `"3 h 05 min"`.
 pub fn duration(seconds: f64) -> String {
+    let mut out = String::new();
+    write_duration(&mut out, seconds);
+    out
+}
+
+fn write_duration(out: &mut String, seconds: f64) {
     let s = seconds.max(0.0) as u64;
     if s < 60 {
-        format!("{s} s")
+        let _ = write!(out, "{s} s");
     } else if s < 3600 {
-        format!("{} min {:02} s", s / 60, s % 60)
+        let _ = write!(out, "{} min {:02} s", s / 60, s % 60);
     } else {
-        format!("{} h {:02} min", s / 3600, (s % 3600) / 60)
+        let _ = write!(out, "{} h {:02} min", s / 3600, (s % 3600) / 60);
     }
 }
 
 /// A thermal resistance in K/W with sensible precision.
 pub fn resistance(conductance: f64) -> String {
+    let mut out = String::new();
+    write_resistance(&mut out, conductance);
+    out
+}
+
+fn write_resistance(out: &mut String, conductance: f64) {
     if conductance <= 0.0 {
-        return String::from("open (no heat flows)");
+        out.push_str("open (no heat flows)");
+        return;
     }
     let r = 1.0 / conductance;
     if r >= 10.0 {
-        format!("{r:.0} K/W")
+        let _ = write!(out, "{r:.0} K/W");
     } else if r >= 0.1 {
-        format!("{r:.2} K/W")
+        let _ = write!(out, "{r:.2} K/W");
     } else {
-        format!("{r:.4} K/W")
+        let _ = write!(out, "{r:.4} K/W");
     }
 }
 
 /// The readouts for `view`, in the shape the module docs describe.
 pub fn json(view: &View) -> String {
     let scene = view.scene();
-    let mut circuit = String::new();
-    let probes = probes_json(view, &mut circuit);
+    let mut out = String::with_capacity(512);
+    let mut circuit = String::with_capacity(256);
+    let (_, unit) = view.kind().time_unit();
+
+    out.push_str("{\"time\":\"");
+    write_duration(&mut out, view.time());
+    out.push_str("\",\"axes\":\"Temperature in °C (up) against time in ");
+    out.push_str(unit);
+    out.push_str(" (across)\",\"heater\":");
+    out.push_str(heater_json(scene.heater.is_some(), view.heater_on()));
+    let _ = write!(
+        out,
+        ",\"heaterWatts\":\"{:.0} W\",\"probes\":[",
+        scene.heater_watts
+    );
+    write_probes(view, &mut out, &mut circuit);
     if let Some(node) = scene.heater {
         let watts = scene.network.power(node).unwrap_or(0.0);
-        push_item(
-            &mut circuit,
-            circuit_entry("heater", "current source", &format!("{watts:.0} W")),
+        push_circuit_sep(&mut circuit);
+        let _ = write!(
+            circuit,
+            "{{\"part\":\"heater\",\"as\":\"current source\",\"value\":\"{watts:.0} W\"}}"
         );
     }
-    let gauges = gauges_json(view, &mut circuit);
-    let (_, unit) = view.kind().time_unit();
-    let axes = format!("Temperature in °C (up) against time in {unit} (across)");
-    format!(
-        "{{\"time\":{},\"axes\":{},\"heater\":{},\"heaterWatts\":\"{:.0} W\",\"probes\":[{probes}],\"gauges\":[{gauges}],\"circuit\":[{circuit}]}}",
-        quote(&duration(view.time())),
-        quote(&axes),
-        heater_json(scene.heater.is_some(), view.heater_on()),
-        scene.heater_watts
-    )
+    out.push_str("],\"gauges\":[");
+    write_gauges(view, &mut out, &mut circuit);
+    out.push_str("],\"circuit\":[");
+    out.push_str(&circuit);
+    out.push_str("]}");
+    out
 }
 
 /// One row of the circuit table: `part` acts `as` a circuit element of
 /// `value`.
 pub fn circuit_entry(part: &str, role: &str, value: &str) -> String {
-    format!(
-        "{{\"part\":{},\"as\":{},\"value\":{}}}",
-        quote(part),
-        quote(role),
-        quote(value)
-    )
+    let mut out = String::new();
+    out.push('{');
+    out.push_str("\"part\":");
+    out.push_str(&quote(part));
+    out.push_str(",\"as\":");
+    out.push_str(&quote(role));
+    out.push_str(",\"value\":");
+    out.push_str(&quote(value));
+    out.push('}');
+    out
 }
 
 /// The circuit role of a probed node: a mass is a capacitor of its heat
 /// capacity, a boundary a battery holding its temperature.
 pub fn node_as_circuit(capacity: Option<f64>, celsius: f64) -> (&'static str, String) {
+    let mut value = String::new();
     match capacity {
-        Some(c) => ("capacitor", format!("{c:.0} J/K")),
-        None => ("battery", format!("held at {celsius:.1} °C")),
+        Some(c) => {
+            let _ = write!(value, "{c:.0} J/K");
+            ("capacitor", value)
+        }
+        None => {
+            let _ = write!(value, "held at {celsius:.1} °C");
+            ("battery", value)
+        }
     }
 }
 
@@ -104,42 +139,62 @@ pub fn heater_json(has_heater: bool, on: bool) -> &'static str {
     }
 }
 
-/// The probes list body (name, °C, curve colour), adding each probe's
-/// circuit role to `circuit` as it goes.
-fn probes_json(view: &View, circuit: &mut String) -> String {
-    let net = &view.scene().network;
-    let mut probes = String::new();
-    for (i, p) in view.scene().probes.iter().enumerate() {
-        let t = view.celsius(p.node);
-        push_item(
-            &mut probes,
-            format!(
-                "{{\"name\":{},\"celsius\":\"{t:.1} °C\",\"color\":\"{}\"}}",
-                quote(p.name),
-                hex(COLORS[i % COLORS.len()])
-            ),
-        );
-        let (role, value) = node_as_circuit(net.capacity(p.node).ok().flatten(), t);
-        push_item(circuit, circuit_entry(p.name, role, &value));
+fn push_circuit_sep(buf: &mut String) {
+    if !buf.is_empty() {
+        buf.push(',');
     }
-    probes
 }
 
-/// The gauges list body (name, W), adding each watched link to `circuit`
-/// as a resistor.
-fn gauges_json(view: &View, circuit: &mut String) -> String {
+/// Appends the probes list body and each probe's circuit role.
+fn write_probes(view: &View, out: &mut String, circuit: &mut String) {
     let net = &view.scene().network;
-    let mut gauges = String::new();
-    for g in &view.scene().gauges {
-        let q = net.flow(g.link).unwrap_or(0.0);
-        push_item(
-            &mut gauges,
-            format!("{{\"name\":{},\"watts\":\"{q:.1} W\"}}", quote(g.name)),
+    for (i, p) in view.scene().probes.iter().enumerate() {
+        if i > 0 {
+            out.push(',');
+        }
+        let t = view.celsius(p.node);
+        let qname = quote(p.name);
+        let _ = write!(
+            out,
+            "{{\"name\":{qname},\"celsius\":\"{t:.1} °C\",\"color\":\"{}\"}}",
+            hex(COLORS[i % COLORS.len()])
         );
-        let r = resistance(net.conductance(g.link).unwrap_or(0.0));
-        push_item(circuit, circuit_entry(g.name, "resistor", &r));
+        push_circuit_sep(circuit);
+        match net.capacity(p.node).ok().flatten() {
+            Some(c) => {
+                let _ = write!(
+                    circuit,
+                    "{{\"part\":{qname},\"as\":\"capacitor\",\"value\":\"{c:.0} J/K\"}}"
+                );
+            }
+            None => {
+                let _ = write!(
+                    circuit,
+                    "{{\"part\":{qname},\"as\":\"battery\",\"value\":\"held at {t:.1} °C\"}}"
+                );
+            }
+        }
     }
-    gauges
+}
+
+/// Appends the gauges list body and each watched link's circuit resistor.
+fn write_gauges(view: &View, out: &mut String, circuit: &mut String) {
+    let net = &view.scene().network;
+    for (i, g) in view.scene().gauges.iter().enumerate() {
+        if i > 0 {
+            out.push(',');
+        }
+        let q = net.flow(g.link).unwrap_or(0.0);
+        let qname = quote(g.name);
+        let _ = write!(out, "{{\"name\":{qname},\"watts\":\"{q:.1} W\"}}");
+        push_circuit_sep(circuit);
+        let _ = write!(
+            circuit,
+            "{{\"part\":{qname},\"as\":\"resistor\",\"value\":\""
+        );
+        write_resistance(circuit, net.conductance(g.link).unwrap_or(0.0));
+        circuit.push_str("\"}");
+    }
 }
 
 #[cfg(test)]

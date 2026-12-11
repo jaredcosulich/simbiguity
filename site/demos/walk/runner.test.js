@@ -9,7 +9,7 @@ import {
   isWalkMoving,
   SLOW_FRAME_MS,
 } from "./runner.js";
-import { SETTLE_STEPS, START } from "./state.js";
+import { SETTLE_STEPS, START, STEP } from "./state.js";
 
 function fakeWalk(readouts = { grounded: true, speed: 0, verticalSpeed: 0, moving: 0 }) {
   const calls = [];
@@ -43,14 +43,16 @@ describe("isWalkMoving", () => {
 });
 
 describe("applyWalkState", () => {
-  // A bare starting view runs initial settle steps so loose props come to rest before frame 1.
+  // A bare starting view runs initial settle steps and settles eye adaptation before frame 1.
   it("settles initial props on a bare default view", () => {
     const walk = fakeWalk();
+    walk.stepExposure = (dt) => { walk.calls.push(["stepExposure", dt]); };
     let wet = null;
     applyWalkState(walk, { at: START, walk: 0, steps: 0, wet: 0, push: false, then: null }, (w) => { wet = w; });
     assert.equal(wet, 0);
     const advances = walk.calls.filter(([op]) => op === "advance");
     assert.equal(advances.length, INITIAL_SETTLE_STEPS);
+    assert.deepEqual(walk.calls.filter(([op]) => op === "stepExposure"), [["stepExposure", 5.0]]);
   });
 
   // A deep-linked push or wet-ramp view advances by zero first instead of pre-settling, then replays steps and then-pose.
@@ -129,5 +131,51 @@ describe("createWalkLoop", () => {
     loop.tick(16);
     assert.equal(yieldCount, 1);
     assert.equal(rafCount, 0);
+  });
+
+  // Steps eye auto-exposure while idle and only redraws WebGL when EV drifts by at least 0.02 stops.
+  it("steps exposure while idle and gates redraws by EV drift", () => {
+    let ev100 = 10.0;
+    const walk = fakeWalk({ grounded: true, speed: 0, verticalSpeed: 0, moving: 0, ev100 });
+    walk.stepExposure = (dt) => {
+      walk.calls.push(["stepExposure", dt]);
+      ev100 += 0.015;
+      walk.setReadouts({ ev100 });
+    };
+    let draws = 0;
+    const loop = createWalkLoop({
+      walk,
+      held: new Set(),
+      draw: () => { draws += 1; return 4; },
+      remember: () => {},
+      raf: () => {},
+      yieldFrame: () => {},
+    });
+    loop.clearDirty();
+    loop.tick(16);
+    assert.equal(draws, 0);
+    loop.tick(32);
+    assert.equal(draws, 1);
+    assert.equal(walk.calls.filter(([op]) => op === "stepExposure").length, 2);
+  });
+
+  // Passes real elapsed time (clamped to 5 s) to idle stepExposure so slow software-WebGL frames converge without starving captures.
+  it("uses real elapsed time for idle exposure on slow frames", () => {
+    const walk = fakeWalk({ grounded: true, speed: 0, verticalSpeed: 0, moving: 0, ev100: 10.0 });
+    walk.stepExposure = (dt) => { walk.calls.push(["stepExposure", dt]); };
+    const loop = createWalkLoop({
+      walk,
+      held: new Set(),
+      draw: () => 4,
+      remember: () => {},
+      raf: () => {},
+      yieldFrame: () => {},
+    });
+    loop.clearDirty();
+    loop.tick(100);
+    loop.tick(2600);
+    loop.tick(12600);
+    const dts = walk.calls.filter(([op]) => op === "stepExposure").map(([, dt]) => dt);
+    assert.deepEqual(dts, [STEP, 2.5, 5.0]);
   });
 });

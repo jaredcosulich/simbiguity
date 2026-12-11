@@ -17,7 +17,7 @@ use simbiguity_math::{Mat4, Vec3};
 use crate::brdf::exposure;
 use crate::camera::Camera;
 use crate::tonemap::{srgb_encode, tonemap};
-use crate::trace::integrator::trace_radiance_stratified;
+use crate::trace::integrator::{trace_radiance_qmc, BounceQmc};
 use crate::trace::scene::TraceScene;
 
 /// Tile edge in pixels (`8 × 8 = 64` pixels per tile) so incremental steps stay
@@ -46,11 +46,24 @@ pub struct PhotoRenderer {
     completed_passes: u32,
     max_bounces: usize,
     exposure_scale: f64,
+    seed: u64,
 }
 
 impl PhotoRenderer {
     /// Starts a new progressive photo of `scene` from `camera` at `width × height`.
     pub fn new(scene: TraceScene, camera: &impl Camera, width: u32, height: u32) -> PhotoRenderer {
+        PhotoRenderer::with_seed(scene, camera, width, height, 0)
+    }
+
+    /// Starts a new progressive photo with an explicit base RNG `seed` so two
+    /// independent renders can be compared to verify Monte Carlo convergence.
+    pub fn with_seed(
+        scene: TraceScene,
+        camera: &impl Camera,
+        width: u32,
+        height: u32,
+        seed: u64,
+    ) -> PhotoRenderer {
         let w = width.max(1);
         let h = height.max(1);
         let aspect = f64::from(w) / f64::from(h);
@@ -89,7 +102,62 @@ impl PhotoRenderer {
             completed_passes: 0,
             max_bounces: PHOTO_MAX_BOUNCES,
             exposure_scale,
+            seed,
         }
+    }
+
+    /// Traces a single stratified sample for pixel `(x, y)` on `pass`,
+    /// returning linear RGB radiance (nits). Safe to invoke in parallel across
+    /// pixels for bit-identical multi-threaded reference renders.
+    pub fn trace_pixel_sample(&self, x: u32, y: u32, pass: u32) -> [f64; 3] {
+        let w = self.width as usize;
+        let idx = (y as usize) * w + (x as usize);
+        let mut rng = Rng::new(pixel_seed_with(idx, pass, self.seed));
+        let mut base_rng = Rng::new(pixel_seed_with(idx, 0, self.seed) ^ 0xA24B_AED4_963E_E407);
+        let ox = base_rng.next_f64();
+        let oy = base_rng.next_f64();
+        let ob0_u = base_rng.next_f64();
+        let ob0_v = base_rng.next_f64();
+        let ob0_l = base_rng.next_f64();
+        let ob1_u = base_rng.next_f64();
+        let ob1_v = base_rng.next_f64();
+        let ob1_l = base_rng.next_f64();
+        let p = f64::from(pass);
+        let fract = |v: f64| v - simbiguity_math::float::floor(v);
+        let jx = fract(ox + p * 0.754_877_666_246_692_7);
+        let jy = fract(oy + p * 0.569_840_290_998_053_2);
+        // Cranley-Patterson shifted Halton sequence (primes 2, 3, 5, 7, 11, 13)
+        // stratifying the first two indirect bounces and lobe selections.
+        let s = pass + 1;
+        let qmc = BounceQmc {
+            bounce0: (
+                (
+                    fract(ob0_u + radical_inverse(s, 2)),
+                    fract(ob0_v + radical_inverse(s, 3)),
+                ),
+                fract(ob0_l + radical_inverse(s, 5)),
+            ),
+            bounce1: (
+                (
+                    fract(ob1_u + radical_inverse(s, 7)),
+                    fract(ob1_v + radical_inverse(s, 11)),
+                ),
+                fract(ob1_l + radical_inverse(s, 13)),
+            ),
+        };
+        let ray = self.camera_ray(
+            f64::from(x) + jx,
+            f64::from(y) + jy,
+            f64::from(self.width),
+            f64::from(self.height),
+        );
+        let wave_u = (f64::from(pass % 4) + rng.next_f64()) * 0.25;
+        trace_radiance_qmc(&self.scene, ray, self.max_bounces, wave_u, qmc, &mut rng)
+    }
+
+    /// Linear exposure multiplier (`exposure(scene.ev100)`).
+    pub fn exposure_scale(&self) -> f64 {
+        self.exposure_scale
     }
 
     /// Image width in pixels.
@@ -174,20 +242,12 @@ impl PhotoRenderer {
         let x1 = (x0 + PHOTO_TILE_SIZE).min(self.width);
         let y1 = (y0 + PHOTO_TILE_SIZE).min(self.height);
         let w = self.width as usize;
-        let wf = f64::from(self.width);
-        let hf = f64::from(self.height);
         let pass = self.completed_passes;
 
         for y in y0..y1 {
             for x in x0..x1 {
                 let idx = (y as usize) * w + (x as usize);
-                let mut rng = Rng::new(pixel_seed(idx, pass));
-                let jx = rng.next_f64();
-                let jy = rng.next_f64();
-                let ray = self.camera_ray(f64::from(x) + jx, f64::from(y) + jy, wf, hf);
-                let wave_u = (f64::from(pass % 4) + rng.next_f64()) * 0.25;
-                let rad =
-                    trace_radiance_stratified(&self.scene, ray, self.max_bounces, wave_u, &mut rng);
+                let rad = self.trace_pixel_sample(x, y, pass);
 
                 let sum = &mut self.accum[idx];
                 sum[0] += rad[0];
@@ -230,21 +290,40 @@ impl PhotoRenderer {
 
 /// Deterministic per-pixel, per-sample seed (SplitMix64 mix constants).
 pub fn pixel_seed(pixel_index: usize, pass: u32) -> u64 {
+    pixel_seed_with(pixel_index, pass, 0)
+}
+
+/// Deterministic per-pixel, per-sample seed mixed with an explicit base `seed`.
+pub fn pixel_seed_with(pixel_index: usize, pass: u32, seed: u64) -> u64 {
     let mut z = (pixel_index as u64)
         .wrapping_mul(0x9E37_79B9_7F4A_7C15)
         .wrapping_add(
             u64::from(pass)
                 .wrapping_add(1)
                 .wrapping_mul(0xBF58_476D_1CE4_E5B9),
-        );
+        )
+        .wrapping_add(seed.wrapping_mul(0x94D0_49BB_1331_11EB));
     z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
     z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
-    let seed = z ^ (z >> 31);
-    if seed == 0 {
+    let out = z ^ (z >> 31);
+    if out == 0 {
         1
     } else {
-        seed
+        out
     }
+}
+
+/// Base-`b` Van der Corput radical inverse in `[0, 1)`.
+fn radical_inverse(mut n: u32, base: u32) -> f64 {
+    let inv_base = 1.0 / f64::from(base);
+    let mut f = inv_base;
+    let mut r = 0.0;
+    while n > 0 {
+        r += f * f64::from(n % base);
+        n /= base;
+        f *= inv_base;
+    }
+    r
 }
 
 fn to_u8(s: f64) -> u8 {

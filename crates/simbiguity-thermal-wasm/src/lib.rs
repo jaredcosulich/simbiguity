@@ -43,6 +43,11 @@ use slot::with_view;
 use status::{fail, ERR_PARAM, OK};
 pub use view::{Kind, View, COLORS};
 
+#[inline(never)]
+fn fail_param(e: simbiguity_thermal::ThermalError) -> i32 {
+    fail(ERR_PARAM, e.to_string())
+}
+
 /// Builds scene `kind` (`0` tea, `1` room, `2` lamp) and returns its handle,
 /// or `0` if it could not be built.
 #[no_mangle]
@@ -54,7 +59,7 @@ pub extern "C" fn thermal_new(kind: u32) -> u32 {
     match View::new(kind) {
         Ok(view) => slot::insert(view),
         Err(e) => {
-            fail(ERR_PARAM, e.to_string());
+            fail_param(e);
             0
         }
     }
@@ -72,7 +77,7 @@ pub extern "C" fn thermal_free(h: u32) -> i32 {
 pub extern "C" fn thermal_advance(h: u32, seconds: f64) -> i32 {
     with_view(h, |v| match v.advance(seconds) {
         Ok(steps) => steps as i32,
-        Err(e) => fail(ERR_PARAM, e.to_string()),
+        Err(e) => fail_param(e),
     })
 }
 
@@ -81,7 +86,7 @@ pub extern "C" fn thermal_advance(h: u32, seconds: f64) -> i32 {
 pub extern "C" fn thermal_set_heater(h: u32, on: i32) -> i32 {
     with_view(h, |v| match v.set_heater(on != 0) {
         Ok(()) => OK,
-        Err(e) => fail(ERR_PARAM, e.to_string()),
+        Err(e) => fail_param(e),
     })
 }
 

@@ -44,6 +44,21 @@
     .explain { margin-top: 1.5rem; max-width: 58rem; }
     .explain h2 { font-size: 1.05rem; margin: 1rem 0 0.25rem; }
     .explain p { margin: 0.25rem 0; }
+    .ref-compare { margin-top: 1.5rem; background: var(--panel); border-radius: 0.75rem; padding: 1rem 1.2rem; }
+    .ref-compare h2 { font-size: 1.05rem; margin: 0 0 0.25rem; }
+    .ref-compare .lede { font-size: 0.88rem; margin-bottom: 0.75rem; }
+    .ref-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.85rem; }
+    @media (max-width: 48rem) { .ref-grid { grid-template-columns: 1fr; } }
+    .ref-grid figure { margin: 0; display: grid; gap: 0.3rem; }
+    .ref-grid img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 0.5rem; border: 1px solid var(--line); background: #0d0d10; display: block; }
+    .ref-grid figcaption { font-size: 0.8rem; color: var(--muted); text-align: center; }
+    .show-compare .lede { display: none; }
+    .show-compare .stage { grid-template-columns: minmax(0, 1fr) 17.5rem; margin-top: 0.5rem; }
+    .show-compare canvas { aspect-ratio: 16 / 9; max-height: 20rem; }
+    .show-compare .hint { display: none; }
+    .show-compare .ref-compare { margin-top: 0.75rem; padding: 0.7rem 0.9rem; }
+    .show-compare .ref-compare h2 { font-size: 0.95rem; }
+    .show-compare .ref-compare .ref-lede { display: block; font-size: 0.82rem; color: var(--muted); margin: 0 0 0.5rem; }
     .source { margin-top: 1.75rem; font-size: 0.88rem; color: var(--muted); }
     .embed body { margin: 0.75rem auto; }
     .embed .crumb, .embed h1, .embed .lede, .embed .explain, .embed .source { display: none; }
@@ -71,6 +86,28 @@
         Drag on the canvas to look around. Walk the room with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>
         or arrow keys. Switch lighting presets or compare three seeded chairs.
       </p>
+
+      <section class="ref-compare" id="reference">
+        <h2>Live renderer vs path-traced reference &amp; FLIP error map</h2>
+        <p class="ref-lede">
+          Scored against the native Monte Carlo path tracer with FLIP
+          (<code>cargo run -p xtask -- reference flagship-room --compare</code>; floor ratcheted to <strong>FLIP &le; 0.10</strong>).
+        </p>
+        <div class="ref-grid">
+          <figure>
+            <img id="ref-live" data-ref="ref/flagship-room-live.png" alt="Flagship period room rendered by the live PBR and irradiance probe pipeline">
+            <figcaption>Live renderer</figcaption>
+          </figure>
+          <figure>
+            <img id="ref-path" data-ref="ref/flagship-room-ref.png" alt="Flagship period room path-traced reference render">
+            <figcaption>Path-traced reference</figcaption>
+          </figure>
+          <figure>
+            <img id="ref-flip" data-ref="ref/flagship-room-flip.png" alt="FLIP perceptual error map between live renderer and path-traced reference">
+            <figcaption>FLIP error map (darker = closer)</figcaption>
+          </figure>
+        </div>
+      </section>
     </div>
 
     <div class="panel">
@@ -80,6 +117,7 @@
         <dt>Props</dt><dd id="r-props">&ndash;</dd>
         <dt>Triangles</dt><dd id="r-tris">&ndash;</dd>
         <dt>Exposure</dt><dd id="r-ev">&ndash;</dd>
+        <dt>Eye adaptation</dt><dd id="r-adapt">&ndash;</dd>
         <dt>Render scale</dt><dd id="r-scale">&ndash;</dd>
         <dt>Frame time</dt><dd id="r-frame">&ndash;</dd>
         <dt>Seed</dt><dd id="r-seed">101</dd>
@@ -98,6 +136,8 @@
         <div class="btn-row">
           <button type="button" data-mode="room" aria-pressed="true">Furnished room</button>
           <button type="button" data-mode="seeds" aria-pressed="false">3-seed chair</button>
+          <button type="button" data-mode="open" aria-pressed="false">Open parts</button>
+          <button type="button" data-mode="studio" aria-pressed="false">3-seed easel &amp; box</button>
         </div>
 
         <h2>Variation seed</h2>
@@ -108,6 +148,7 @@
         </div>
 
         <button type="button" id="breeze-toggle" class="full" aria-pressed="false">Animate curtain breeze</button>
+        <button type="button" id="compare-toggle" class="full" aria-pressed="false">Compare with reference &amp; FLIP</button>
         <button type="button" id="reset" class="full">Reset camera &amp; curtain</button>
       </div>
     </div>

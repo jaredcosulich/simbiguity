@@ -112,14 +112,25 @@ impl Mesh {
 
     /// The smallest box holding every vertex (empty mesh → a point at 0).
     pub fn bounds(&self) -> Aabb {
-        let mut b = Aabb::EMPTY;
-        for i in 0..self.vertex_count() {
-            b = b.including(self.position(i));
+        let mut any = false;
+        let mut min = [f32::INFINITY; 3];
+        let mut max = [f32::NEG_INFINITY; 3];
+        for v in self.vertices.chunks_exact(VERTEX_STRIDE) {
+            min[0] = min[0].min(v[0]);
+            min[1] = min[1].min(v[1]);
+            min[2] = min[2].min(v[2]);
+            max[0] = max[0].max(v[0]);
+            max[1] = max[1].max(v[1]);
+            max[2] = max[2].max(v[2]);
+            any = true;
         }
-        if b.is_empty() {
+        if !any {
             Aabb::point(Vec3::ZERO)
         } else {
-            b
+            Aabb {
+                min: Vec3::new(f64::from(min[0]), f64::from(min[1]), f64::from(min[2])),
+                max: Vec3::new(f64::from(max[0]), f64::from(max[1]), f64::from(max[2])),
+            }
         }
     }
 

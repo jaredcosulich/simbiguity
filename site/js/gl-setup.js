@@ -4,7 +4,9 @@
 // which targets exist, their sizes and what reads them are all decided in
 // crates/simbiguity-render/src/pipeline.rs.
 
-import { TARGET_GI_SCENE, TARGET_SCENE, TARGET_SHADOW, TARGET_SHADOW_CUBE, UNIFORMS } from "./command-decode.js";
+import {
+  MAX_SHADOWS, TARGET_GI_SCENE, TARGET_SCENE, TARGET_SHADOW, TARGET_SHADOW_CUBE, UNIFORMS,
+} from "./command-decode.js";
 
 const checkedTargetFormats = new WeakMap();
 
@@ -148,44 +150,67 @@ export function deleteTarget(gl, t) {
 }
 
 /**
- * One 32-bit float image of distances on `bind` (TEXTURE_2D, or each face
- * of a TEXTURE_CUBE_MAP), read texel by texel: averaging distances across
- * an edge would invent surfaces that are not there, so the shader does its
- * own filtering on the comparisons instead.
+ * Six 32-bit float images on the faces of a TEXTURE_CUBE_MAP, read texel by
+ * texel: averaging distances across an edge would invent surfaces that are
+ * not there, so the shader does its own filtering on the comparisons instead.
  */
-function shadowTexture(gl, size, cube) {
+function shadowCubeTexture(gl, size) {
   const tex = gl.createTexture();
-  const bind = cube ? gl.TEXTURE_CUBE_MAP : gl.TEXTURE_2D;
-  gl.bindTexture(bind, tex);
-  const faces = cube ? [0, 1, 2, 3, 4, 5].map((k) => gl.TEXTURE_CUBE_MAP_POSITIVE_X + k) : [gl.TEXTURE_2D];
-  for (const f of faces) gl.texImage2D(f, 0, gl.R32F, size, size, 0, gl.RED, gl.FLOAT, null);
-  gl.texParameteri(bind, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-  gl.texParameteri(bind, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-  gl.texParameteri(bind, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(bind, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  if (cube) gl.texParameteri(bind, gl.TEXTURE_WRAP_R, gl.CLAMP_TO_EDGE);
-  gl.bindTexture(bind, null);
+  gl.bindTexture(gl.TEXTURE_CUBE_MAP, tex);
+  for (let k = 0; k < 6; k++) {
+    gl.texImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_X + k, 0, gl.R32F, size, size, 0, gl.RED, gl.FLOAT, null);
+  }
+  gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_WRAP_R, gl.CLAMP_TO_EDGE);
+  gl.bindTexture(gl.TEXTURE_CUBE_MAP, null);
   return tex;
 }
 
 /**
- * Allocates a shadow-map target (format 2) or a point light's cube of them
- * (format 3): a float image (or cube) of distances and a depth buffer. A
- * cube starts with its +x face attached; BindCubeFace attaches the others.
+ * A `layers`-slice 32-bit float TEXTURE_2D_ARRAY holding all flat (sun, spot,
+ * projector, rect-area) shadow maps in one sampler unit so fragment shaders
+ * stay within WebGL2's 16 guaranteed texture units. Read with NEAREST and
+ * clamped per layer.
+ */
+function shadowArrayTexture(gl, size, layers) {
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex);
+  gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.R32F, size, size, layers, 0, gl.RED, gl.FLOAT, null);
+  gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.bindTexture(gl.TEXTURE_2D_ARRAY, null);
+  return tex;
+}
+
+/**
+ * Allocates the shared 4-layer flat shadow-map array (format 2) or a point
+ * light's cube of shadow faces (format 3), each with a depth renderbuffer.
+ * A cube starts with its +x face attached (`BindCubeFace` switches faces);
+ * the array starts with layer 0 attached (`BindShadowLayer` switches layers).
  */
 function createShadowTarget(gl, width, height, format) {
   const cube = format === TARGET_SHADOW_CUBE;
   const fbo = gl.createFramebuffer();
   gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
-  const tex = shadowTexture(gl, width, cube);
-  const face = cube ? gl.TEXTURE_CUBE_MAP_POSITIVE_X : gl.TEXTURE_2D;
-  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, face, tex, 0);
+  let tex;
+  if (cube) {
+    tex = shadowCubeTexture(gl, width);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_CUBE_MAP_POSITIVE_X, tex, 0);
+  } else {
+    tex = shadowArrayTexture(gl, width, MAX_SHADOWS);
+    gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, tex, 0, 0);
+  }
   const depth = gl.createRenderbuffer();
   gl.bindRenderbuffer(gl.RENDERBUFFER, depth);
   gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, width, height);
   gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depth);
   gl.drawBuffers([gl.COLOR_ATTACHMENT0]);
-  return { fbo, textures: [tex], depth, width, height, format, cube };
+  return { fbo, textures: [tex], depth, width, height, format, cube, array: !cube };
 }
 
 /** How many colour images a target of `format` draws into. */

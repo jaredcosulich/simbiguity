@@ -1,0 +1,501 @@
+#[cfg(test)]
+mod tests {
+    use std::process::Command;
+
+    use crate::repo_root;
+
+    /// No leftovers are committed: git tracks no merge debris (`.orig`,
+    /// `.rej`), stray patches, `scratch*` files, or loose `.rs` files at the
+    /// repo root. Those come from interrupted edits and confuse anyone who
+    /// clones the project to learn from it.
+    #[test]
+    fn test_no_junk_files_in_tree() {
+        let root = repo_root();
+        let output = Command::new("git")
+            .current_dir(&root)
+            .args(["ls-files"])
+            .output()
+            .unwrap();
+
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        for line in stdout.lines() {
+            if line.ends_with(".orig")
+                || line.ends_with(".rej")
+                || line.ends_with(".patch")
+                || line == "patch.diff"
+                || line.starts_with("scratch")
+            {
+                panic!("Junk file found in tree: {}", line);
+            }
+            if line.ends_with(".rs") && !line.contains("/") {
+                panic!("Root-level Rust file found in tree: {}", line);
+            }
+        }
+    }
+
+    /// `scripts/check-extra.sh` is valid POSIX sh and runs only the checks no
+    /// other editor static check or test partition covers (umbrella
+    /// `--all-features` clippy/tests, workspace rustdoc, and the worked
+    /// example), never re-running the full workspace or node test suites.
+    #[test]
+    fn test_check_extra_script_is_valid_and_slim() {
+        let root = repo_root();
+        let script = root.join("scripts/check-extra.sh");
+        let text = std::fs::read_to_string(&script)
+            .expect("scripts/check-extra.sh must exist and be readable");
+
+        let syntax = Command::new("sh")
+            .arg("-n")
+            .arg(&script)
+            .output()
+            .expect("sh -n should execute");
+        assert!(
+            syntax.status.success(),
+            "scripts/check-extra.sh failed sh -n: {}",
+            String::from_utf8_lossy(&syntax.stderr)
+        );
+
+        let commands: Vec<&str> = text
+            .lines()
+            .map(str::trim)
+            .filter(|line| !line.is_empty() && !line.starts_with('#'))
+            .collect();
+
+        assert!(
+            commands.contains(&"set -e"),
+            "scripts/check-extra.sh must enable set -e"
+        );
+        for required in [
+            "cargo clippy -p simbiguity --all-features --all-targets -- -D warnings",
+            "cargo test -p simbiguity --all-features",
+            "RUSTDOCFLAGS=\"-D warnings\" cargo doc --workspace --no-deps --all-features",
+            "cargo run -q -p simbiguity --all-features --example room_with_a_falling_book",
+        ] {
+            assert!(
+                commands.contains(&required),
+                "scripts/check-extra.sh missing required check: {required}"
+            );
+        }
+        for forbidden in [
+            "cargo fmt",
+            "cargo clippy --workspace",
+            "cargo test --workspace",
+            "build-site.sh",
+            "node --test",
+        ] {
+            assert!(
+                !commands.iter().any(|cmd| cmd.contains(forbidden)),
+                "scripts/check-extra.sh must not duplicate {forbidden}"
+            );
+        }
+    }
+
+    fn editor_static_checks() -> Vec<crate::json::Json> {
+        let root = repo_root();
+        let text = std::fs::read_to_string(root.join(".codeyam/editor.json"))
+            .expect(".codeyam/editor.json must be readable");
+        let parsed = crate::json::parse(&text).expect(".codeyam/editor.json must be valid JSON");
+        parsed
+            .get("staticChecks")
+            .expect("staticChecks key must exist")
+            .items()
+            .to_vec()
+    }
+
+    fn string_array_field<'a>(
+        entry: &'a crate::json::Json,
+        check_name: &str,
+        key: &str,
+    ) -> Vec<&'a str> {
+        entry
+            .get(key)
+            .unwrap_or_else(|| panic!("static check '{check_name}' must declare '{key}'"))
+            .items()
+            .iter()
+            .map(|item| {
+                item.as_str().unwrap_or_else(|| {
+                    panic!("static check '{check_name}' field '{key}' must contain only strings")
+                })
+            })
+            .collect()
+    }
+
+    /// `.codeyam/editor.json` points the editor's static check at
+    /// `scripts/check-extra.sh` under the name `check-extra` rather than
+    /// `check-all`, while keeping `cargo-fmt`, `cargo-clippy`, and `build-site`.
+    #[test]
+    fn test_editor_static_checks_uses_check_extra() {
+        let checks = editor_static_checks();
+
+        let entries: Vec<(&str, &str)> = checks
+            .iter()
+            .map(|entry| {
+                (
+                    entry.get("name").and_then(|v| v.as_str()).unwrap_or(""),
+                    entry.get("command").and_then(|v| v.as_str()).unwrap_or(""),
+                )
+            })
+            .collect();
+
+        assert!(
+            entries.contains(&("check-extra", "sh scripts/check-extra.sh")),
+            "staticChecks must contain check-extra -> sh scripts/check-extra.sh, got {entries:?}"
+        );
+        assert!(
+            !entries
+                .iter()
+                .any(|(name, cmd)| *name == "check-all" || cmd.contains("check-all.sh")),
+            "staticChecks must no longer run check-all.sh, got {entries:?}"
+        );
+        for kept in ["cargo-fmt", "cargo-clippy", "build-site"] {
+            assert!(
+                entries.iter().any(|(name, _)| *name == kept),
+                "staticChecks must keep {kept}, got {entries:?}"
+            );
+        }
+    }
+
+    /// Every static check in `.codeyam/editor.json` declares non-empty,
+    /// matching `inputs` and `filePatterns` arrays containing the core Rust
+    /// toolchain globs and excluding JavaScript paths, so `verify-build` skips
+    /// Rust checks on JS-only changes without advisory warnings.
+    #[test]
+    fn test_editor_static_checks_declare_matching_inputs_and_file_patterns() {
+        const RUST_CORE_GLOBS: &[&str] = &[
+            "**/*.rs",
+            "**/Cargo.toml",
+            "**/Cargo.lock",
+            "**/rust-toolchain.toml",
+            "**/rust-toolchain",
+            "**/.cargo/config.toml",
+            "**/rustfmt.toml",
+            "**/.rustfmt.toml",
+            "**/clippy.toml",
+        ];
+
+        let checks = editor_static_checks();
+        assert!(!checks.is_empty(), "staticChecks must not be empty");
+
+        for entry in &checks {
+            let name = entry
+                .get("name")
+                .and_then(|v| v.as_str())
+                .expect("every staticChecks entry must have a string name");
+            let inputs = string_array_field(entry, name, "inputs");
+            let file_patterns = string_array_field(entry, name, "filePatterns");
+
+            assert!(
+                !inputs.is_empty(),
+                "static check '{name}' must declare non-empty inputs"
+            );
+            assert_eq!(
+                inputs, file_patterns,
+                "static check '{name}' must keep inputs and filePatterns identical so verify-build both skips non-matching files and suppresses advisories"
+            );
+
+            for required in RUST_CORE_GLOBS {
+                assert!(
+                    inputs.contains(required),
+                    "static check '{name}' is missing required Rust glob '{required}'"
+                );
+            }
+
+            for glob in &inputs {
+                assert!(
+                    *glob != "**/*"
+                        && *glob != "*"
+                        && *glob != "site/**"
+                        && !glob.contains("site/js")
+                        && !glob.ends_with(".js"),
+                    "static check '{name}' must not match JavaScript files via glob '{glob}'"
+                );
+            }
+        }
+    }
+
+    /// Each Rust static check over-covers the non-Rust files it reads (shell
+    /// scripts, budget files, and compile-time `include_str!`/`include_bytes!`
+    /// assets) while keeping script/budget globs scoped to the check that reads
+    /// them.
+    #[test]
+    fn test_editor_static_checks_cover_scripts_budgets_and_embedded_data() {
+        let checks = editor_static_checks();
+        let find_inputs = |target_name: &str| -> Vec<&str> {
+            let entry = checks
+                .iter()
+                .find(|e| e.get("name").and_then(|v| v.as_str()) == Some(target_name))
+                .unwrap_or_else(|| panic!("missing static check '{target_name}'"));
+            string_array_field(entry, target_name, "inputs")
+        };
+
+        let expected: &[(&str, &[&str])] = &[
+            (
+                "cargo-clippy",
+                &[
+                    "crates/simbiguity-sky/data/**",
+                    "crates/simbiguity-circuits-puzzle/levels/**",
+                    "site/models/*.sbmesh",
+                ],
+            ),
+            (
+                "check-extra",
+                &[
+                    "crates/simbiguity-sky/data/**",
+                    "crates/simbiguity-circuits-puzzle/levels/**",
+                    "site/models/*.sbmesh",
+                    "scripts/check-extra.sh",
+                ],
+            ),
+            (
+                "build-site",
+                &[
+                    "crates/simbiguity-sky/data/**",
+                    "crates/simbiguity-circuits-puzzle/levels/**",
+                    "scripts/build-site.sh",
+                    "scripts/check-budgets.sh",
+                    "site/pkg-budget.txt",
+                    "site/bench-budget.txt",
+                ],
+            ),
+        ];
+
+        for (check_name, required_globs) in expected {
+            let inputs = find_inputs(check_name);
+            for glob in *required_globs {
+                assert!(
+                    inputs.contains(glob),
+                    "static check '{check_name}' must include '{glob}', got {inputs:?}"
+                );
+            }
+        }
+
+        for non_budget_check in ["cargo-fmt", "cargo-clippy", "check-extra"] {
+            let inputs = find_inputs(non_budget_check);
+            for build_only in [
+                "scripts/build-site.sh",
+                "scripts/check-budgets.sh",
+                "site/pkg-budget.txt",
+                "site/bench-budget.txt",
+            ] {
+                assert!(
+                    !inputs.contains(&build_only),
+                    "static check '{non_budget_check}' should not trigger on build-site-only input '{build_only}'"
+                );
+            }
+        }
+
+        for non_extra_check in ["cargo-fmt", "cargo-clippy", "build-site"] {
+            let inputs = find_inputs(non_extra_check);
+            assert!(
+                !inputs.contains(&"scripts/check-extra.sh"),
+                "static check '{non_extra_check}' should not trigger on scripts/check-extra.sh"
+            );
+        }
+    }
+
+    /// `scripts/check-all.sh` stays intact as the human and CI full-check entry
+    /// point while noting that the editor runs `scripts/check-extra.sh` instead.
+    #[test]
+    fn test_check_all_script_stays_full_entry_point() {
+        let root = repo_root();
+        let script = root.join("scripts/check-all.sh");
+        let text = std::fs::read_to_string(&script)
+            .expect("scripts/check-all.sh must exist and be readable");
+
+        let syntax = Command::new("sh")
+            .arg("-n")
+            .arg(&script)
+            .output()
+            .expect("sh -n should execute");
+        assert!(
+            syntax.status.success(),
+            "scripts/check-all.sh failed sh -n: {}",
+            String::from_utf8_lossy(&syntax.stderr)
+        );
+
+        assert!(
+            text.lines()
+                .take(4)
+                .any(|line| line.starts_with('#') && line.contains("scripts/check-extra.sh")),
+            "scripts/check-all.sh should note scripts/check-extra.sh in its top comment"
+        );
+        for expected in [
+            "cargo fmt --all -- --check",
+            "cargo clippy --workspace --all-targets -- -D warnings",
+            "cargo test --workspace",
+            "cargo clippy -p simbiguity --all-features --all-targets -- -D warnings",
+            "cargo test -p simbiguity --all-features",
+            "RUSTDOCFLAGS=\"-D warnings\" cargo doc --workspace --no-deps --all-features",
+            "cargo run -q -p simbiguity --all-features --example room_with_a_falling_book",
+            "sh scripts/build-site.sh",
+            "node --test \"site/**/*.test.js\"",
+        ] {
+            assert!(
+                text.lines().any(|line| line.trim() == expected),
+                "scripts/check-all.sh must keep command: {expected}"
+            );
+        }
+    }
+
+    /// Regenerated machine benchmark timings are never tracked in git and their
+    /// output path (`site/status/bench.json`) is gitignored so budget runs do
+    /// not leave dirty tracked files behind.
+    #[test]
+    fn test_bench_timings_are_untracked_and_gitignored() {
+        let root = repo_root();
+        let tracked = Command::new("git")
+            .current_dir(&root)
+            .args([
+                "ls-files",
+                "--",
+                "site/bench.json",
+                "site/status/bench.json",
+            ])
+            .output()
+            .expect("git ls-files should execute");
+        assert!(
+            tracked.status.success(),
+            "git ls-files failed: {}",
+            String::from_utf8_lossy(&tracked.stderr)
+        );
+        let tracked_files = String::from_utf8_lossy(&tracked.stdout);
+        assert!(
+            tracked_files.trim().is_empty(),
+            "benchmark timing outputs must not be tracked in git, found: {tracked_files}"
+        );
+        assert!(
+            !root.join("site/bench.json").exists(),
+            "legacy tracked site/bench.json must remain deleted"
+        );
+
+        let ignored = Command::new("git")
+            .current_dir(&root)
+            .args(["check-ignore", "site/status/bench.json"])
+            .output()
+            .expect("git check-ignore should execute");
+        assert!(
+            ignored.status.success(),
+            "site/status/bench.json must be gitignored: {}",
+            String::from_utf8_lossy(&ignored.stderr)
+        );
+    }
+
+    /// Compile-time `include_str!`/`include_bytes!` targets that intentionally
+    /// read files outside the including crate's directory. Every entry here
+    /// must also be declared in that crate's `sourceFilePatterns` in
+    /// `.codeyam/editor.json`.
+    const OUT_OF_CRATE_INCLUDES: &[(&str, &str, &str)] = &[(
+        "simbiguity-render-wasm",
+        "site/models/*.sbmesh",
+        "tests load the real demo assets",
+    )];
+
+    /// Every `include_str!` and `include_bytes!` inside `crates/*/src/**/*.rs`
+    /// points to a file inside its own crate directory unless explicitly
+    /// allowlisted in `OUT_OF_CRATE_INCLUDES` and declared on the crate's test
+    /// partition, so edits to embedded data always trigger the tests that read
+    /// them.
+    #[test]
+    fn include_targets_stay_inside_their_crate() {
+        let violations =
+            crate::test_ownership::find_out_of_crate_includes(&repo_root(), OUT_OF_CRATE_INCLUDES);
+        assert_eq!(
+            violations.len(),
+            0,
+            "unallowlisted out-of-crate include_str!/include_bytes! targets found:\n{}",
+            violations.join("\n")
+        );
+    }
+
+    /// Every plain Node test under `site/**/*.test.js` outside
+    /// `site/integration/` reads only files inside `site/` and never
+    /// `site/pkg/`, so plain JS unit tests stay isolated from Rust/WASM builds
+    /// while WASM integration tests live together in `site/integration/`.
+    #[test]
+    fn node_tests_read_only_site_sources() {
+        let violations = crate::test_ownership::find_disallowed_node_test_reads(&repo_root());
+        assert_eq!(
+            violations.len(),
+            0,
+            "plain node tests must not read site/pkg/ or files outside site/:\n{}",
+            violations.join("\n")
+        );
+    }
+
+    /// The `repo-rules` and `xtask` test partitions in `.codeyam/editor.json`
+    /// stay decoupled: `repo-rules` owns the repo-wide rule inputs with no
+    /// engine dependencies, and `xtask` owns only `xtask/**/*` and root
+    /// manifests so editing a crate's `Cargo.toml` or `ARCHITECTURE.md` never
+    /// triggers the realism and import tooling tests.
+    #[test]
+    fn test_repo_rules_and_xtask_partitions_are_decoupled() {
+        let root = repo_root();
+        let text = std::fs::read_to_string(root.join(".codeyam/editor.json"))
+            .expect(".codeyam/editor.json must be readable");
+        let parsed = crate::json::parse(&text).expect(".codeyam/editor.json must be valid JSON");
+        let partitions = parsed
+            .get("testPartitions")
+            .expect("testPartitions key must exist")
+            .items();
+
+        let find_partition = |target_name: &str| {
+            partitions
+                .iter()
+                .find(|p| p.get("name").and_then(|v| v.as_str()) == Some(target_name))
+                .unwrap_or_else(|| panic!("missing test partition '{target_name}'"))
+        };
+
+        let rules = find_partition("repo-rules");
+        assert_eq!(
+            string_array_field(rules, "repo-rules", "runnerArgs"),
+            vec!["-p", "repo-rules"]
+        );
+        assert!(
+            string_array_field(rules, "repo-rules", "dependsOn").is_empty(),
+            "repo-rules partition must have empty dependsOn"
+        );
+        let rules_inputs = string_array_field(rules, "repo-rules", "sourceFilePatterns");
+        for required in [
+            "repo-rules/**/*",
+            "ARCHITECTURE.md",
+            "CHANGELOG.md",
+            "api/**/*",
+            "crates/*/Cargo.toml",
+            "site/docs/browser-api.md",
+        ] {
+            assert!(
+                rules_inputs.contains(&required),
+                "repo-rules partition missing '{required}': {rules_inputs:?}"
+            );
+        }
+
+        let xtask = find_partition("xtask");
+        assert_eq!(
+            string_array_field(xtask, "xtask", "runnerArgs"),
+            vec!["-p", "xtask"]
+        );
+        assert!(
+            string_array_field(xtask, "xtask", "dependsOn").is_empty(),
+            "xtask partition must have empty dependsOn"
+        );
+        let xtask_inputs = string_array_field(xtask, "xtask", "sourceFilePatterns");
+        assert!(
+            xtask_inputs.contains(&"xtask/**/*"),
+            "xtask partition missing 'xtask/**/*': {xtask_inputs:?}"
+        );
+        for stripped in [
+            "ARCHITECTURE.md",
+            "CHANGELOG.md",
+            "api/**/*",
+            "crates/*/Cargo.toml",
+            "site/docs/browser-api.md",
+            "scripts/check-budgets.sh",
+            "site/pkg-budget.txt",
+        ] {
+            assert!(
+                !xtask_inputs.contains(&stripped),
+                "xtask partition must not retain repo-wide input '{stripped}': {xtask_inputs:?}"
+            );
+        }
+    }
+}

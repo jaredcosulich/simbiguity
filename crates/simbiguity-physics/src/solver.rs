@@ -57,7 +57,9 @@ use crate::mechanism_rows::{coupling_links, solve_couplings, warm_start_coupling
 use crate::mechanisms::Coupling;
 use crate::pairs::find_contacts;
 use crate::rigid::RigidBody;
+use crate::rope::{check_breaking_ropes, solve_ropes, warm_start_ropes, Rope};
 use crate::sleep::{is_awake, update_sleep};
+use crate::world_joints::rope_links;
 
 pub use crate::impulse::SLIP_SPEED_THRESHOLD;
 pub use crate::sleep::{SLEEP_ANGULAR, SLEEP_LINEAR};
@@ -345,12 +347,40 @@ pub fn step_mechanisms(
     hands: &mut [Hand],
     couplings: &mut [Coupling],
 ) {
+    step_with_ropes(
+        bodies,
+        statics,
+        ground,
+        dt,
+        settings,
+        cache,
+        joints,
+        hands,
+        couplings,
+        &mut [],
+    );
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn step_with_ropes(
+    bodies: &mut [RigidBody],
+    statics: &[StaticBody],
+    ground: Option<&Ground>,
+    dt: f64,
+    settings: &RigidSettings,
+    cache: &mut ContactCache,
+    joints: &mut [Joint],
+    hands: &mut [Hand],
+    couplings: &mut [Coupling],
+    ropes: &mut [Rope],
+) {
     let n = bodies.len();
     let valid = |j: &Joint| joint_valid(j, n);
     let substeps = settings.substeps.max(1);
     let h = dt / substeps as f64;
     let grips = grip_rows(hands, bodies, h);
-    let coupled = coupling_links(couplings, joints);
+    let mut coupled = coupling_links(couplings, joints);
+    coupled.extend(rope_links(ropes, n));
     wake_joined(bodies, joints, &coupled);
     if !bodies.iter().any(is_awake) {
         // Everything is asleep (or a still kinematic body): nothing moves
@@ -395,6 +425,7 @@ pub fn step_mechanisms(
             warm_start_joint(j, bodies, &mut solver);
         }
         warm_start_couplings(couplings, joints, bodies, &mut solver);
+        warm_start_ropes(ropes, bodies, joints, &mut solver);
         for c in &constraints {
             warm_start(c, &mut solver);
         }
@@ -408,10 +439,12 @@ pub fn step_mechanisms(
                 solve_joint(j, bodies, &mut solver, h, Some(&joint_soft));
             }
             solve_couplings(couplings, joints, bodies, &mut solver, h, Some(&joint_soft));
+            solve_ropes(ropes, bodies, joints, &mut solver, h, Some(&joint_soft));
             for c in &mut constraints {
                 solve(c, bodies, &mut solver, h, Some(&soft));
             }
         }
+        check_breaking_ropes(ropes, bodies, joints, &mut solver);
         // Move.
         for (b, s) in bodies.iter_mut().zip(&solver) {
             if b.sleeping && !b.kinematic {
@@ -425,6 +458,7 @@ pub fn step_mechanisms(
                 solve_joint(j, bodies, &mut solver, h, None);
             }
             solve_couplings(couplings, joints, bodies, &mut solver, h, None);
+            solve_ropes(ropes, bodies, joints, &mut solver, h, None);
             for c in &mut constraints {
                 solve(c, bodies, &mut solver, h, None);
             }
@@ -456,9 +490,26 @@ pub fn step_mechanisms(
         update_sleep(bodies, &constraints, &links, dt);
     }
 
-    // Record active impacts for brittle fracture and audio bridges.
+    record_impacts_and_cache(
+        bodies,
+        &constraints,
+        start.as_ref().map_or(0, StepStart::count),
+        caught,
+        dt,
+        cache,
+    );
+}
+
+fn record_impacts_and_cache(
+    bodies: &[RigidBody],
+    constraints: &[crate::impulse::Constraint],
+    swept: usize,
+    caught: usize,
+    dt: f64,
+    cache: &mut ContactCache,
+) {
     cache.last_impacts.clear();
-    for c in &constraints {
+    for c in constraints {
         let mut total_impulse = 0.0;
         let mut max_approach = 0.0_f64;
         let mut weighted_point = Vec3::ZERO;
@@ -493,7 +544,6 @@ pub fn step_mechanisms(
         }
     }
 
-    // Remember impulses for the next step.
     let mut entries: Vec<CacheEntry> = constraints
         .iter()
         .map(|c| CacheEntry {
@@ -515,7 +565,7 @@ pub fn step_mechanisms(
         sleeping: bodies.iter().filter(|b| b.sleeping).count(),
         manifolds: constraints.len(),
         points: constraints.iter().map(|c| c.points.len()).sum(),
-        swept: start.as_ref().map_or(0, StepStart::count),
+        swept,
         caught,
     };
 }

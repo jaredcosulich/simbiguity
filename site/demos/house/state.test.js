@@ -126,6 +126,7 @@ describe("readoutTexts", () => {
   const r = {
     roomsDrawn: 3, rooms: 10, objectsDrawn: 40, objects: 200, portals: 2, lightsInFrame: 3, lights: 10,
     room: 2, lightsHere: 2, doorsClosed: 0, reducedDetail: 4, lodObjects: 30,
+    ev100: 4.6, adaptationLuminance: 2.15,
   };
 
   // Each readout is written as a part of the whole, so the saving from culling is plain to see.
@@ -139,7 +140,16 @@ describe("readoutTexts", () => {
       "r-here": "2",
       "r-lod": "4 of 30",
       "r-ms": "2.00 ms",
+      "r-ev": "EV 4.6",
+      "r-adapt": "2.15 cd/m²",
     });
+  });
+
+  // Non-finite EV and luminance readouts display en-dashes rather than NaN.
+  it("dashes missing exposure readouts", () => {
+    const out = readoutTexts({ ...r, ev100: Number.NaN, adaptationLuminance: 0 }, []);
+    assert.equal(out["r-ev"], "–");
+    assert.equal(out["r-adapt"], "–");
   });
 
   // Room 0 means the player is in no room at all.

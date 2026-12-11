@@ -1,0 +1,157 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+
+import {
+  ADAPT_STOP_DELTA_EV,
+  advanceInitialAdaptation,
+  createFlagshipLoop,
+} from "./loop.js";
+
+function fakeView(initialEv = 4.0, evDeltaPerStep = 0.05) {
+  const calls = [];
+  let ev100 = initialEv;
+  return {
+    calls,
+    setEvDelta(d) {
+      evDeltaPerStep = d;
+    },
+    setPreset(p) {
+      calls.push(["setPreset", p]);
+    },
+    step(f, s, dt) {
+      calls.push(["step", f, s, dt]);
+    },
+    stepExposure(dt) {
+      calls.push(["stepExposure", dt]);
+      ev100 += evDeltaPerStep;
+    },
+    reportFrameMs(ms) {
+      calls.push(["reportFrameMs", ms]);
+    },
+    readouts() {
+      return { ev100 };
+    },
+  };
+}
+
+describe("advanceInitialAdaptation", () => {
+  // Ignores seeds showcase mode even when to and adapt are present.
+  it("does nothing outside room mode", () => {
+    const view = fakeView();
+    const state = { mode: "seeds", preset: "moonlight", to: "lamplight", adapt: 2 };
+    assert.equal(advanceInitialAdaptation(view, state), false);
+    assert.deepEqual(view.calls, []);
+    assert.equal(state.preset, "moonlight");
+  });
+
+  // Switches to target preset and advances exposure in fine steps for short durations.
+  it("switches preset and steps short adaptation in 50 ms increments", () => {
+    const view = fakeView();
+    const state = { mode: "room", preset: "moonlight", to: "lamplight", adapt: 0.4 };
+    assert.equal(advanceInitialAdaptation(view, state), true);
+    assert.equal(state.preset, "lamplight");
+    assert.deepEqual(view.calls[0], ["setPreset", "lamplight"]);
+    const dts = view.calls.filter(([op]) => op === "stepExposure").map(([, dt]) => dt);
+    const total = dts.reduce((a, b) => a + b, 0);
+    assert.ok(Math.abs(total - 0.4) < 1e-9);
+    assert.ok(dts.every((dt) => dt <= 0.05 + 1e-9));
+  });
+
+  // Uses coarse 1 second steps while over 5 seconds remain so 120 second dark adaptation stays fast.
+  it("uses 1 second steps for long dark adaptation durations", () => {
+    const view = fakeView();
+    const state = { mode: "room", preset: "lamplight", to: "moonlight", adapt: 120 };
+    advanceInitialAdaptation(view, state);
+    const dts = view.calls.filter(([op]) => op === "stepExposure").map(([, dt]) => dt);
+    const total = dts.reduce((a, b) => a + b, 0);
+    assert.ok(Math.abs(total - 120) < 1e-9);
+    assert.ok(dts[0] === 1.0);
+    assert.ok(dts.length < 250);
+  });
+
+  // Does not switch preset when target equals current preset or is null.
+  it("skips preset switch when target is absent or unchanged", () => {
+    const view = fakeView();
+    const state = { mode: "room", preset: "noon", to: "noon", adapt: 0 };
+    assert.equal(advanceInitialAdaptation(view, state), false);
+    assert.deepEqual(view.calls, []);
+  });
+});
+
+describe("createFlagshipLoop", () => {
+  // Walking keys step the character controller, report frame timing, draw, and keep looping.
+  it("steps movement and reports frame time while walk keys are held", () => {
+    const view = fakeView();
+    const keys = new Set(["KeyW"]);
+    const rafs = [];
+    let draws = 0;
+    const loop = createFlagshipLoop({
+      getView: () => view,
+      getState: () => ({ mode: "room" }),
+      getLastFrameMs: () => 8.5,
+      keys,
+      draw: () => {
+        draws += 1;
+      },
+      now: () => 1000,
+      raf: (fn) => rafs.push(fn),
+    });
+    loop.startLoop();
+    assert.equal(loop.isRunning(), true);
+    rafs.shift()(1020);
+    assert.deepEqual(view.calls[0], ["step", 1, 0, 0.02]);
+    assert.deepEqual(view.calls[1], ["reportFrameMs", 8.5]);
+    assert.equal(draws, 1);
+    assert.equal(rafs.length, 1);
+  });
+
+  // Auto-exposure loops while EV changes above threshold and stops cleanly once converged.
+  it("steps auto-exposure until EV change falls below threshold", () => {
+    const view = fakeView(2.0, 0.05);
+    const rafs = [];
+    let draws = 0;
+    const loop = createFlagshipLoop({
+      getView: () => view,
+      getState: () => ({ mode: "room" }),
+      getLastFrameMs: () => 0,
+      keys: new Set(),
+      draw: () => {
+        draws += 1;
+      },
+      now: () => 100,
+      raf: (fn) => rafs.push(fn),
+    });
+    loop.setAdapting(true);
+    assert.equal(rafs.length, 1);
+    rafs.shift()(120);
+    assert.equal(draws, 1);
+    assert.equal(rafs.length, 1);
+
+    // Once EV change drops below ADAPT_STOP_DELTA_EV, draw one final frame and stop looping.
+    view.setEvDelta(ADAPT_STOP_DELTA_EV * 0.1);
+    rafs.shift()(140);
+    assert.equal(draws, 2);
+    assert.equal(rafs.length, 0);
+    assert.equal(loop.isRunning(), false);
+  });
+
+  // Toggling curtain breeze starts the loop and returns the updated active flag.
+  it("toggles curtain breeze and starts the loop when enabled", () => {
+    const view = fakeView();
+    const rafs = [];
+    const loop = createFlagshipLoop({
+      getView: () => view,
+      getState: () => ({ mode: "room" }),
+      getLastFrameMs: () => 0,
+      keys: new Set(),
+      draw: () => {},
+      now: () => 0,
+      raf: (fn) => rafs.push(fn),
+    });
+    assert.equal(loop.toggleBreeze(), true);
+    assert.equal(loop.isBreezeActive(), true);
+    assert.equal(rafs.length, 1);
+    assert.equal(loop.toggleBreeze(), false);
+    assert.equal(loop.isBreezeActive(), false);
+  });
+});

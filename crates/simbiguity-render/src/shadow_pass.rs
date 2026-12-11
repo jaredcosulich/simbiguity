@@ -14,10 +14,12 @@ use simbiguity_math::Vec3;
 
 use crate::brdf::{point_candela, spot_candela};
 use crate::commands::{Blend, Command, CommandBuffer, Program, TargetFormat, Uniform};
-use crate::frame::mat;
+use crate::frame::{mat, CachedMeshBounds};
 use crate::pick::Aabb;
 use crate::scene::{LightShape, LightSource, Node, Scene, MAX_LIGHTS};
-use crate::shadow::{self, MapKind, ShadowMap, CUBE_SIZE, MAP_SIZE, MAX_SHADOWS};
+use crate::shadow::{
+    self, CascadeView, MapKind, ShadowMap, CASCADE_MAP_SIZE, CUBE_SIZE, MAP_SIZE, MAX_SHADOWS,
+};
 
 /// Default shadow-atlas texel budget: one 2048 × 2048 atlas (4 194 304 texels).
 ///
@@ -182,7 +184,23 @@ pub fn allocate_shadow_budget(
     }
 
     // Highest contribution first; deterministic tie-break by light index.
-    candidates.sort_by(|a, b| b.2.total_cmp(&a.2).then_with(|| a.0.cmp(&b.0)));
+    // Insertion sort avoids linking driftsort/quicksort into every 3D WASM
+    // bridge for this small (typically ≤ 8) candidate list.
+    for i in 1..candidates.len() {
+        let mut j = i;
+        while j > 0 {
+            let ord = candidates[j]
+                .2
+                .total_cmp(&candidates[j - 1].2)
+                .then_with(|| candidates[j - 1].0.cmp(&candidates[j].0));
+            if ord == core::cmp::Ordering::Greater {
+                candidates.swap(j - 1, j);
+                j -= 1;
+            } else {
+                break;
+            }
+        }
+    }
 
     let slot_cap = budget.max_slots.min(MAX_SHADOWS);
     let mut allocated = Vec::new();
@@ -208,9 +226,12 @@ pub fn allocate_shadow_budget(
                     ..
                 }
         );
+        let is_sun = matches!(scene.lights[light_idx], LightSource::Sun { .. });
         let faces: u64 = if is_point { 6 } else { 1 };
         let tiers: &[u32] = if is_point {
             &[CUBE_SIZE, 256, 128]
+        } else if is_sun {
+            &[CASCADE_MAP_SIZE, MAP_SIZE, 512, 256]
         } else {
             &[MAP_SIZE, 512, 256]
         };
@@ -275,11 +296,49 @@ impl Shadows {
     /// `opaque` (node indices). Entries naming a light that does not exist
     /// (or is beyond [`MAX_LIGHTS`]) or one already served are skipped.
     pub fn plan(scene: &Scene, opaque: &[usize]) -> Shadows {
-        let mut s = Shadows::NONE;
         if scene.shadows.is_empty() {
-            return s;
+            return Shadows::NONE;
         }
         let bounds = caster_bounds(scene, opaque);
+        Self::plan_for_bounds(scene, &bounds)
+    }
+
+    /// Like [`Self::plan`], reusing precomputed per-mesh local AABBs.
+    #[cfg(test)]
+    pub(crate) fn plan_with_bounds(
+        scene: &Scene,
+        opaque: &[usize],
+        mesh_bounds: &[CachedMeshBounds],
+    ) -> Shadows {
+        Self::plan_with_bounds_and_camera(scene, opaque, mesh_bounds, None)
+    }
+
+    /// Like [`Self::plan_with_bounds`], fitting directional cascades to `view`
+    /// when provided.
+    #[inline(never)]
+    pub(crate) fn plan_with_bounds_and_camera(
+        scene: &Scene,
+        opaque: &[usize],
+        mesh_bounds: &[CachedMeshBounds],
+        view: Option<&CascadeView>,
+    ) -> Shadows {
+        if scene.shadows.is_empty() {
+            return Shadows::NONE;
+        }
+        let bounds = caster_bounds_cached(scene, opaque, mesh_bounds);
+        Self::plan_for_bounds_with_camera(scene, &bounds, view)
+    }
+
+    fn plan_for_bounds(scene: &Scene, bounds: &Aabb) -> Shadows {
+        Self::plan_for_bounds_with_camera(scene, bounds, None)
+    }
+
+    fn plan_for_bounds_with_camera(
+        scene: &Scene,
+        bounds: &Aabb,
+        view: Option<&CascadeView>,
+    ) -> Shadows {
+        let mut s = Shadows::NONE;
         if bounds.is_empty() {
             return s;
         }
@@ -292,7 +351,12 @@ impl Shadows {
             if sh.light >= lights || s.light[..s.count].contains(&sh.light) {
                 continue;
             }
-            let map = shadow::plan(&scene.lights[sh.light], sh.size, &bounds);
+            let light = &scene.lights[sh.light];
+            let map = if view.is_some() && matches!(light, LightSource::Sun { .. }) {
+                shadow::plan_sized_with_camera(light, sh.size, bounds, CASCADE_MAP_SIZE, view)
+            } else {
+                shadow::plan(light, sh.size, bounds)
+            };
             s.light[s.count] = sh.light;
             s.allocated_texels += map.faces() as u64 * u64::from(map.size) * u64::from(map.size);
             s.maps[s.count] = map;
@@ -312,21 +376,78 @@ impl Shadows {
         active_lights: Option<&[usize]>,
         budget: &ShadowBudget,
     ) -> Shadows {
-        let mut s = Shadows::NONE;
         if scene.shadows.is_empty() {
-            return s;
+            return Shadows::NONE;
         }
         let bounds = caster_bounds(scene, opaque);
+        Self::plan_ranked_for_bounds_with_camera(scene, &bounds, eye, active_lights, budget, None)
+    }
+
+    /// Like [`Self::plan_ranked`], reusing precomputed per-mesh local AABBs.
+    #[cfg(test)]
+    pub(crate) fn plan_ranked_with_bounds(
+        scene: &Scene,
+        opaque: &[usize],
+        eye: Vec3,
+        active_lights: Option<&[usize]>,
+        budget: &ShadowBudget,
+        mesh_bounds: &[CachedMeshBounds],
+    ) -> Shadows {
+        Self::plan_ranked_with_bounds_and_camera(
+            scene,
+            opaque,
+            eye,
+            active_lights,
+            budget,
+            mesh_bounds,
+            None,
+        )
+    }
+
+    /// Like [`Self::plan_ranked_with_bounds`], fitting directional cascades to
+    /// `view` when provided.
+    #[inline(never)]
+    pub(crate) fn plan_ranked_with_bounds_and_camera(
+        scene: &Scene,
+        opaque: &[usize],
+        eye: Vec3,
+        active_lights: Option<&[usize]>,
+        budget: &ShadowBudget,
+        mesh_bounds: &[CachedMeshBounds],
+        view: Option<&CascadeView>,
+    ) -> Shadows {
+        if scene.shadows.is_empty() {
+            return Shadows::NONE;
+        }
+        let bounds = caster_bounds_cached(scene, opaque, mesh_bounds);
+        Self::plan_ranked_for_bounds_with_camera(scene, &bounds, eye, active_lights, budget, view)
+    }
+
+    fn plan_ranked_for_bounds_with_camera(
+        scene: &Scene,
+        bounds: &Aabb,
+        eye: Vec3,
+        active_lights: Option<&[usize]>,
+        budget: &ShadowBudget,
+        view: Option<&CascadeView>,
+    ) -> Shadows {
+        let mut s = Shadows::NONE;
         if bounds.is_empty() {
             return s;
         }
-        let (allocs, fallback) = allocate_shadow_budget(scene, eye, &bounds, active_lights, budget);
+        let (allocs, fallback) = allocate_shadow_budget(scene, eye, bounds, active_lights, budget);
         s.probe_fallback_count = fallback.len();
         for a in allocs {
             if s.count >= MAX_SHADOWS {
                 break;
             }
-            let map = shadow::plan_sized(&scene.lights[a.light], a.size, &bounds, a.resolution);
+            let map = shadow::plan_sized_with_camera(
+                &scene.lights[a.light],
+                a.size,
+                bounds,
+                a.resolution,
+                view,
+            );
             s.light[s.count] = a.light;
             s.maps[s.count] = map;
             s.allocated_texels += a.texels;
@@ -347,6 +468,7 @@ impl Shadows {
     /// Draws every map: each caster among `opaque` from each light (once,
     /// or once per cube face), then binds the maps to their slots for the
     /// PBR pass. Emits nothing when no light casts shadows.
+    #[inline(never)]
     pub fn encode(&self, scene: &Scene, opaque: &[usize], out: &mut CommandBuffer) {
         if self.count == 0 {
             return;
@@ -357,31 +479,45 @@ impl Shadows {
         });
         out.push(&Command::SetBlend(Blend::Off));
         out.push(&Command::SetProgram(Program::Depth));
-        for (slot, map) in self.maps[..self.count].iter().enumerate() {
-            let target = shadow::FIRST_TARGET + slot as u32;
-            let cube = map.kind == MapKind::Point;
+        let flat_size = self.maps[..self.count]
+            .iter()
+            .filter(|m| m.kind != MapKind::Point)
+            .map(|m| m.size)
+            .max()
+            .unwrap_or(0);
+        let has_flat = flat_size > 0;
+        if has_flat {
+            let array_size = flat_size.max(shadow::MAP_SIZE);
             out.push(&Command::CreateTarget {
-                id: target,
-                width: map.size,
-                height: map.size,
-                format: if cube {
-                    TargetFormat::ShadowCube
-                } else {
-                    TargetFormat::ShadowMap
-                },
+                id: shadow::ARRAY_TARGET,
+                width: array_size,
+                height: array_size,
+                format: TargetFormat::ShadowMap,
             });
+        }
+        for (slot, map) in self.maps[..self.count].iter().enumerate() {
+            let cube = map.kind == MapKind::Point;
+            let target = if cube {
+                shadow::FIRST_TARGET + slot as u32
+            } else {
+                shadow::ARRAY_TARGET
+            };
+            if cube {
+                out.push(&Command::CreateTarget {
+                    id: target,
+                    width: map.size,
+                    height: map.size,
+                    format: TargetFormat::ShadowCube,
+                });
+            }
             out.push(&Command::SetUniformVec4(
                 Uniform::ShadowLight,
                 f32x4(map.light),
             ));
-            for face in 0..map.faces() {
-                out.push(&if cube {
-                    Command::BindCubeFace {
-                        target,
-                        face: face as u32,
-                    }
-                } else {
-                    Command::BindTarget(Some(target))
+            if map.is_cascaded() {
+                out.push(&Command::BindShadowLayer {
+                    target,
+                    layer: slot as u32,
                 });
                 out.push(&Command::Viewport(map.size, map.size));
                 out.push(&Command::Clear([
@@ -390,19 +526,64 @@ impl Shadows {
                     shadow::FAR,
                     1.0,
                 ]));
-                out.push(&Command::SetUniformMat4(
-                    Uniform::ViewProj,
-                    mat(&map.view_proj[face]),
-                ));
-                draw_casters(scene, opaque, out);
+                let q = map.quadrant_size();
+                let quadrants = [(0, 0), (q, 0), (0, q)];
+                let count = usize::from(map.cascade_count).min(quadrants.len());
+                for (c, &(qx, qy)) in quadrants.iter().enumerate().take(count) {
+                    out.push(&Command::ViewportRect {
+                        x: qx,
+                        y: qy,
+                        width: q,
+                        height: q,
+                    });
+                    out.push(&Command::SetUniformMat4(
+                        Uniform::ViewProj,
+                        mat(&map.view_proj[c]),
+                    ));
+                    draw_casters(scene, opaque, out);
+                }
+            } else {
+                for face in 0..map.faces() {
+                    out.push(&if cube {
+                        Command::BindCubeFace {
+                            target,
+                            face: face as u32,
+                        }
+                    } else {
+                        Command::BindShadowLayer {
+                            target,
+                            layer: slot as u32,
+                        }
+                    });
+                    out.push(&Command::Viewport(map.size, map.size));
+                    out.push(&Command::Clear([
+                        shadow::FAR,
+                        shadow::FAR,
+                        shadow::FAR,
+                        1.0,
+                    ]));
+                    out.push(&Command::SetUniformMat4(
+                        Uniform::ViewProj,
+                        mat(&map.view_proj[face]),
+                    ));
+                    draw_casters(scene, opaque, out);
+                }
             }
         }
         out.push(&Command::BindTarget(None));
-        for slot in 0..self.count {
+        if has_flat {
             out.push(&Command::BindShadow {
-                slot: slot as u32,
-                target: shadow::FIRST_TARGET + slot as u32,
+                slot: 0,
+                target: shadow::ARRAY_TARGET,
             });
+        }
+        for (slot, map) in self.maps[..self.count].iter().enumerate() {
+            if map.kind == MapKind::Point {
+                out.push(&Command::BindShadow {
+                    slot: slot as u32,
+                    target: shadow::FIRST_TARGET + slot as u32,
+                });
+            }
         }
     }
 
@@ -420,21 +601,91 @@ impl Shadows {
             ));
         }
     }
+
+    /// Like [`Self::push_uniforms`], also sending the TAA frame index for
+    /// per-frame PCF disc rotation and any active directional cascade matrices
+    /// and split parameters.
+    #[inline(never)]
+    pub fn push_uniforms_with_frame(&self, frame: u64, out: &mut CommandBuffer) {
+        self.push_uniforms(out);
+        let frame_step = (frame % crate::taa::JITTER_PERIOD) as f32;
+        out.push(&Command::SetUniformF32(Uniform::ShadowFrame, frame_step));
+        if let Some((slot, m)) = self.maps[..self.count]
+            .iter()
+            .enumerate()
+            .find(|(_, m)| m.is_cascaded())
+        {
+            out.push(&Command::SetUniformMat4(
+                Uniform::ShadowCascadeMat1,
+                mat(&m.view_proj[1]),
+            ));
+            out.push(&Command::SetUniformMat4(
+                Uniform::ShadowCascadeMat2,
+                mat(&m.view_proj[2]),
+            ));
+            out.push(&Command::SetUniformVec4(
+                Uniform::ShadowCascadeSplits,
+                [
+                    m.cascade_splits[0],
+                    m.cascade_splits[1],
+                    m.cascade_splits[2],
+                    (slot + 1) as f32,
+                ],
+            ));
+            out.push(&Command::SetUniformVec4(
+                Uniform::ShadowCascadeTexels,
+                [
+                    m.cascade_texels[0],
+                    m.cascade_texels[1],
+                    m.cascade_texels[2],
+                    m.quadrant_size() as f32,
+                ],
+            ));
+            out.push(&Command::SetUniformVec4(
+                Uniform::ShadowCascadeDir,
+                [
+                    m.camera_forward[0],
+                    m.camera_forward[1],
+                    m.camera_forward[2],
+                    m.camera_near,
+                ],
+            ));
+        } else {
+            out.push(&Command::SetUniformVec4(
+                Uniform::ShadowCascadeSplits,
+                [0.0; 4],
+            ));
+        }
+    }
+}
+
+/// Combines the world-space AABBs of every shadow-casting node in `opaque`
+/// using `mesh_aabb` to look up each mesh's local bounding box.
+fn combine_caster_bounds(
+    scene: &Scene,
+    opaque: &[usize],
+    mesh_aabb: impl Fn(usize) -> Aabb,
+) -> Aabb {
+    let mut bounds = Aabb::EMPTY;
+    for &i in opaque {
+        let n = &scene.nodes[i];
+        if casts_shadow(n) {
+            let b = mesh_aabb(n.mesh.0 as usize).transformed(&n.transform);
+            bounds = bounds.including(b.min).including(b.max);
+        }
+    }
+    bounds
 }
 
 /// The box around every shadow caster among `opaque`: what the sun's map
 /// must cover and how far a lamp's camera must see.
 fn caster_bounds(scene: &Scene, opaque: &[usize]) -> Aabb {
     let mesh_bounds: alloc::vec::Vec<Aabb> = scene.meshes.iter().map(|m| m.bounds()).collect();
-    let mut bounds = Aabb::EMPTY;
-    for &i in opaque {
-        let n = &scene.nodes[i];
-        if casts_shadow(n) {
-            let b = mesh_bounds[n.mesh.0 as usize].transformed(&n.transform);
-            bounds = bounds.including(b.min).including(b.max);
-        }
-    }
-    bounds
+    combine_caster_bounds(scene, opaque, |idx| mesh_bounds[idx])
+}
+
+fn caster_bounds_cached(scene: &Scene, opaque: &[usize], mesh_bounds: &[CachedMeshBounds]) -> Aabb {
+    combine_caster_bounds(scene, opaque, |idx| mesh_bounds[idx].bounds)
 }
 
 /// One depth draw per shadow caster among `opaque`.
@@ -637,14 +888,19 @@ mod tests {
         assert!(!cs.iter().any(|c| matches!(c, Command::BindCubeFace { .. })));
         assert_eq!(
             cs.iter()
-                .filter(|c| **c == Command::BindTarget(Some(shadow::FIRST_TARGET)))
+                .filter(|c| **c
+                    == Command::BindShadowLayer {
+                        target: shadow::ARRAY_TARGET,
+                        layer: 0,
+                    })
                 .count(),
             1
         );
     }
 
-    /// The passes end by returning to the screen and binding every map to
-    /// its slot, so the main pass that follows can sample them.
+    /// The passes end by returning to the screen and binding the shared flat
+    /// shadow array plus each point light's cube map, so the main pass that
+    /// follows can sample them.
     #[test]
     fn passes_end_on_the_screen_with_maps_bound() {
         let (s, opaque) = room(&[sun(), bulb(2.0)]);
@@ -655,7 +911,7 @@ mod tests {
             cs[n - 2],
             Command::BindShadow {
                 slot: 0,
-                target: shadow::FIRST_TARGET
+                target: shadow::ARRAY_TARGET
             }
         );
         assert_eq!(
@@ -665,6 +921,56 @@ mod tests {
                 target: shadow::FIRST_TARGET + 1
             }
         );
+    }
+
+    /// Multiple flat shadow maps (sun and spot) share one `ARRAY_TARGET`
+    /// allocated once at `MAP_SIZE`, draw into their respective layers via
+    /// `BindShadowLayer`, and bind the array once at the end.
+    #[test]
+    fn multiple_flat_lights_share_one_shadow_array_target() {
+        let spot = LightSource::Spot {
+            position: Vec3::new(1.0, 3.0, 0.0),
+            direction: -Vec3::Y,
+            lumens: 1200.0,
+            inner: 0.3,
+            outer: 0.7,
+            range: 15.0,
+            color: [1.0; 3],
+        };
+        let (s, opaque) = room(&[sun(), spot]);
+        let cs = commands(&s, &opaque);
+        let array_creates = cs
+            .iter()
+            .filter(|c| {
+                **c == Command::CreateTarget {
+                    id: shadow::ARRAY_TARGET,
+                    width: shadow::MAP_SIZE,
+                    height: shadow::MAP_SIZE,
+                    format: TargetFormat::ShadowMap,
+                }
+            })
+            .count();
+        assert_eq!(array_creates, 1);
+        let layers: Vec<u32> = cs
+            .iter()
+            .filter_map(|c| match c {
+                Command::BindShadowLayer { target, layer } if *target == shadow::ARRAY_TARGET => {
+                    Some(*layer)
+                }
+                _ => None,
+            })
+            .collect();
+        assert_eq!(layers, [0, 1]);
+        let array_binds = cs
+            .iter()
+            .filter(|c| {
+                **c == Command::BindShadow {
+                    slot: 0,
+                    target: shadow::ARRAY_TARGET,
+                }
+            })
+            .count();
+        assert_eq!(array_binds, 1);
     }
 
     /// Each light learns which slot holds its map through one word, slot + 1,
@@ -935,5 +1241,126 @@ mod tests {
         let (alloc, fallback) = allocate_shadow_budget(&s, Vec3::ZERO, &bounds, None, &budget);
         assert_eq!(alloc.len(), 2);
         assert!(fallback.is_empty());
+    }
+
+    /// Cached shadow planning (`plan_with_bounds` and `plan_ranked_with_bounds`)
+    /// produces the exact same shadow maps and texel counts as uncached
+    /// `plan` and `plan_ranked`, including empty-shadow scenes.
+    #[test]
+    fn cached_shadow_planning_matches_uncached_planning() {
+        let (s, opaque) = room(&[sun(), bulb(2.5)]);
+        let mut buf = crate::FrameBuf::new();
+        buf.refresh_mesh_bounds(&s);
+
+        let uncached = Shadows::plan(&s, &opaque);
+        let cached = Shadows::plan_with_bounds(&s, &opaque, &buf.mesh_bounds);
+        assert_eq!(cached.count, uncached.count);
+        assert_eq!(cached.light, uncached.light);
+        assert_eq!(cached.allocated_texels, uncached.allocated_texels);
+        for slot in 0..cached.count {
+            assert_eq!(cached.maps[slot].view_proj, uncached.maps[slot].view_proj);
+            assert_eq!(cached.maps[slot].params, uncached.maps[slot].params);
+        }
+
+        let budget = ShadowBudget::default();
+        let eye = Vec3::new(0.0, 1.6, 3.0);
+        let uncached_r = Shadows::plan_ranked(&s, &opaque, eye, None, &budget);
+        let cached_r =
+            Shadows::plan_ranked_with_bounds(&s, &opaque, eye, None, &budget, &buf.mesh_bounds);
+        assert_eq!(cached_r.count, uncached_r.count);
+        assert_eq!(cached_r.light, uncached_r.light);
+        assert_eq!(cached_r.allocated_texels, uncached_r.allocated_texels);
+        for slot in 0..cached_r.count {
+            assert_eq!(
+                cached_r.maps[slot].view_proj,
+                uncached_r.maps[slot].view_proj
+            );
+        }
+
+        let mut no_shadows = s;
+        no_shadows.shadows.clear();
+        assert_eq!(
+            Shadows::plan_with_bounds(&no_shadows, &opaque, &buf.mesh_bounds).count,
+            0
+        );
+        assert_eq!(
+            Shadows::plan_ranked_with_bounds(
+                &no_shadows,
+                &opaque,
+                eye,
+                None,
+                &budget,
+                &buf.mesh_bounds
+            )
+            .count,
+            0
+        );
+    }
+
+    /// With a camera view provided, a directional sun shadow plans a 3-cascade
+    /// 2048² atlas, encodes three 1024² `ViewportRect` quadrant passes, and
+    /// emits `ShadowFrame` plus all five cascade uniforms.
+    #[test]
+    fn cascaded_sun_encodes_quadrant_viewports_and_frame_uniforms() {
+        let (s, opaque) = room(&[sun()]);
+        let mut buf = crate::FrameBuf::new();
+        buf.refresh_mesh_bounds(&s);
+        let cam = crate::camera::FirstPersonCamera {
+            position: Vec3::new(0.0, 1.5, 3.0),
+            ..crate::camera::FirstPersonCamera::default()
+        };
+        let view = CascadeView::from_camera(&cam, 16.0 / 10.0);
+        let shadows =
+            Shadows::plan_with_bounds_and_camera(&s, &opaque, &buf.mesh_bounds, Some(&view));
+        assert_eq!(shadows.count, 1);
+        let m = shadows.maps[0];
+        assert!(m.is_cascaded());
+        assert_eq!(m.size, CASCADE_MAP_SIZE);
+        assert_eq!(m.quadrant_size(), MAP_SIZE);
+
+        let mut out = CommandBuffer::new();
+        shadows.encode(&s, &opaque, &mut out);
+        shadows.push_uniforms_with_frame(19, &mut out);
+        let cmds = CommandBuffer::decode(out.words()).unwrap();
+        let rects: Vec<(u32, u32, u32, u32)> = cmds
+            .iter()
+            .filter_map(|c| match *c {
+                Command::ViewportRect {
+                    x,
+                    y,
+                    width,
+                    height,
+                } => Some((x, y, width, height)),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            rects,
+            alloc::vec![
+                (0, 0, MAP_SIZE, MAP_SIZE),
+                (MAP_SIZE, 0, MAP_SIZE, MAP_SIZE),
+                (0, MAP_SIZE, MAP_SIZE, MAP_SIZE),
+            ]
+        );
+        assert!(cmds.iter().any(|c| matches!(
+            *c,
+            Command::SetUniformF32(Uniform::ShadowFrame, v) if (v - 3.0).abs() < 1e-6
+        )));
+        assert!(cmds
+            .iter()
+            .any(|c| matches!(*c, Command::SetUniformMat4(Uniform::ShadowCascadeMat1, _))));
+        assert!(cmds
+            .iter()
+            .any(|c| matches!(*c, Command::SetUniformMat4(Uniform::ShadowCascadeMat2, _))));
+        assert!(cmds.iter().any(|c| matches!(
+            *c,
+            Command::SetUniformVec4(Uniform::ShadowCascadeSplits, v) if (v[3] - 1.0).abs() < 1e-6
+        )));
+        assert!(cmds
+            .iter()
+            .any(|c| matches!(*c, Command::SetUniformVec4(Uniform::ShadowCascadeTexels, _))));
+        assert!(cmds
+            .iter()
+            .any(|c| matches!(*c, Command::SetUniformVec4(Uniform::ShadowCascadeDir, _))));
     }
 }

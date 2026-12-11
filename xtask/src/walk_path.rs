@@ -120,6 +120,7 @@ mod tests {
     fn walk_path_p99_frame_ratio() {
         // Measure only while no other xtask test is compiling.
         let _quiet = crate::acceptance_tests::tests::one_heavy_test_at_a_time();
+        assert_eq!(P99_RATIO_BUDGET, 1.5);
         let costs = frame_costs(3).unwrap();
         assert_eq!(costs.len(), FRAMES);
         let ratio = p99_ratio(&costs);

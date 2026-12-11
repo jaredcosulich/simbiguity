@@ -1,0 +1,326 @@
+{
+  "timestamp": "2026-12-10T23:28:40Z",
+  "title": "Signals: sampling, filters, spectra, trial averaging and synchrony toolkit",
+  "feature": "Signals: sampling, filters, spectra, trial averaging and synchrony, as one shared toolkit",
+  "type": "feature",
+  "userRequest": "## Summary\n\nA new foundation crate, `simbiguity-signals`, gives every engine and demo one tested way to treat a recorded quantity as a signal: sample it, filter it, find its spectrum, average repeated trials, and measure how two signals move together. Today the only signal tool is the FFT in `simbiguity-math`. The audio crate keeps its own small filters, and every new demo that plots a trace would otherwise grow its own. The first consumers are the brain and heart puzzles in the House of Ambiguity (\"The brain and the heart\" in `ambiguity-house/docs/puzzle-brainstorm.md`). \"A letter from Jena\" needs a notch filter for mains hum and a spectrum that shows a 10 Hz rhythm. \"The reading machine\" needs trial averaging. It follows the preprocessing of Meta FAIR's Universal Brain Model (band-pass, 50/60 Hz notch, resampling, robust scaling clipped at ±20), so a learner can reproduce a real pipeline step by step. Useful well beyond the brain: the oscilloscope letter, organ tuning, seismographs, any noisy measurement.\n\n## Key Decisions\n\n- **Foundation layer, not an engine.** Filters and spectra are shared math, like the FFT. Putting them in layer 1 (depending only on `simbiguity-math`) lets every engine use them without breaking the \"engines never depend on each other\" rule. It has nothing to step, so it does not implement `Simulation`.\n- **Plain `&[f64]` in, `Vec<f64>` out**, with the sampling rate passed explicitly in hertz. A small `Signal { rate_hz, samples }` struct is offered for convenience, not required.\n- **Filters are biquads from the RBJ Audio EQ Cookbook** (low-pass, high-pass, band-pass, notch), cascaded for higher orders, with a zero-phase forward-backward option. Coefficients come from `simbiguity-math::float`, so results are bit-identical across native and WASM.\n- **Spectra by Welch's method** with a Hann window and 50% overlap, normalised so the integrated power equals the signal's mean square (Parseval).\n- **Synchrony measures:** cross-correlation, magnitude-squared coherence, and the phase-locking value via the FFT-based analytic signal (Hilbert transform).\n- **Epochs and averaging:** cut a signal around event times, baseline-correct, average. The test of averaging is the √N law, the reason evoked responses are visible at all.\n- **Robust scaling:** median and interquartile range, then clipping, exactly the Universal Brain Model's per-channel step.\n- **Errors, not panics:** a rate ≤ 0, a cutoff at or above Nyquist, or an empty signal returns `SignalError`.\n\n## Implementation\n\n### 1. The crate\n\n**New file**: `crates/simbiguity-signals/src/lib.rs`\n**New file**: `crates/simbiguity-signals/src/sampling.rs` — resampling (polyphase or windowed-sinc), `alias_frequency(f, rate)`, Nyquist\n**New file**: `crates/simbiguity-signals/src/filter.rs` — `Biquad`, `Cascade`, `filtfilt`, frequency response\n**New file**: `crates/simbiguity-signals/src/spectrum.rs` — windows, `welch_psd`, `band_power`, peak frequency\n**New file**: `crates/simbiguity-signals/src/epochs.rs` — epoching, baseline correction, averaging\n**New file**: `crates/simbiguity-signals/src/sync.rs` — cross-correlation, coherence, analytic signal, phase-locking value\n**New file**: `crates/simbiguity-signals/src/scaling.rs` — robust scaling and clipping\n**New file**: `crates/simbiguity-signals/src/error.rs`\n**New file**: `crates/simbiguity-signals/capabilities.toml`\n\n### 2. Wiring\n\n**File**: `Cargo.toml`\n**File**: `crates/simbiguity/Cargo.toml`\n**File**: `xtask/src/architecture_tests.rs`\n**File**: `ARCHITECTURE.md`\n**File**: `.codeyam/editor.json`\n\nAdd the workspace member; a `signals` feature on the umbrella; `Layer::Foundation` in `LAYER_TABLE` and the layer table in `ARCHITECTURE.md`; a `testPartitions` entry.\n\n### 3. Bridge and demo\n\n**New file**: `crates/simbiguity-signals-wasm/src/lib.rs`\n**New file**: `site/demos/signals/index.html` (with `demo.js`, `state.js` and tests, following `site/demos/flocks/`)\n\nThe page shows a synthetic \"recording\": a 10 Hz rhythm buried in 50 Hz hum and white noise. A visitor changes the sampling rate and watches a 130 Hz tone alias to 70 Hz, adds a notch, sweeps a band-pass, sees the Welch spectrum update, and averages 1, 10 and 100 trials of an evoked bump to watch it emerge.\n\n### 4. Records\n\n**File**: `CHANGELOG.md`\n**File**: `xtask/src/capabilities.rs`\n\nChangelog entry and model card. Assumptions: uniformly sampled, finite signals; biquads are linear time-invariant; Welch assumes stationarity within the window. References: the RBJ Audio EQ Cookbook (https://www.w3.org/TR/audio-eq-cookbook/), Welch 1967 via Wikipedia \"Welch's method\" (https://en.wikipedia.org/wiki/Welch%27s_method), \"Phase locking value\" (Lachaux et al. 1999), and the Universal Brain Model README's preprocessing table (https://github.com/facebookresearch/universal-brain).\n\n## Reused existing code\n\n- `fft_in_place`, `ifft_in_place` and `FftPlan` from `crates/simbiguity-math/src/fft.rs`\n- `exp`, `ln` and `sin_cos` from `crates/simbiguity-math/src/float.rs`\n- `Rng::normal` from `crates/simbiguity-core/src/rng.rs` (tests and demo noise only)\n- Crate, bridge and demo layout of `crates/simbiguity-flocks/src/lib.rs`, `crates/simbiguity-flocks-wasm/src/lib.rs`, `site/demos/flocks/demo.js`\n- Existing filters: `crates/simbiguity-audio/src/spatial.rs` and `crates/simbiguity-audio/src/impulse.rs` hold audio-specific filtering. Nothing general exists (searched for biquad, lowpass, welch, coherence). Moving audio onto this crate is a later, separate change.\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `tone_above_nyquist_aliases` | 70 | exact | required | 130 Hz sampled at 200 Hz appears at 70 Hz |\n| `butterworth_gain_at_cutoff` | 0.7071 | ±0.005 | required | 2nd-order low-pass, 30 Hz cutoff, 200 Hz rate |\n| `notch_removes_mains_hum` | ≤ 0.01 | — | required | 50 Hz notch, Q 30, at 200 Hz: steady-state amplitude of a unit 50 Hz sine |\n| `notch_keeps_alpha` | 1.0 | ±0.01 | required | same notch, gain at 10 Hz |\n| `welch_power_matches_parseval` | 0.5 | ±1% | required | unit-amplitude 10 Hz sine, integrated PSD |\n| `averaging_shrinks_noise_by_root_n` | 0.1 | ±0.01 | target | 100 trials of unit white noise, seeded |\n| `identical_phases_lock_fully` | 1.0 | ±1e-6 | required | phase-locking value of a sine with itself |\n| `robust_scaling_clips_a_spike` | ≤ 20 | — | required | 1000 samples with one 1e6 spike |\n| `filtfilt_has_zero_phase` | 0 | ±1e-3 rad | required | 10 Hz sine through a 30 Hz low-pass, forward-backward |\n\n## Scenarios to Demonstrate\n\n- A clean 10 Hz rhythm, then hum and noise added until the trace is unreadable, then the notch and band-pass bring it back\n- A 130 Hz tone at 200 Hz sampling: the \"ghost\" at 70 Hz\n- One trial of an evoked bump (invisible) against 100 averaged (clear)\n- Two signals drifting in and out of phase: the phase-locking value rising and falling",
+  "description": "Added the Layer-1 no_std foundation crate simbiguity-signals (sampling/aliasing and Hann-windowed sinc resampling, RBJ Audio EQ Cookbook biquads, Butterworth cascades, zero-phase filtfilt, Parseval-normalised Welch PSD, event-locked epoching and root-N trial averaging, cross-correlation, coherence, FFT Hilbert analytic signal and Lachaux PLV, and Universal Brain Model robust median/IQR scaling with +-20 clipping), its simbiguity-signals-wasm browser bridge, site/js/engines/signals.js, and the 4-view interactive site/demos/signals/ demo with 8 captured scenarios. Scope verdict: all 24 plan deliverables delivered (0 deferred), including all 9 acceptance-value Rust unit tests, 5 WASM evaluator tests, and 21 JS unit tests across 6 files. Disclosures: simbiguity-signals tests use a local deterministic SplitMix64+Box-Muller PRNG to keep Layer-1 Foundation free of simbiguity-core dev-dependencies; demo.js and simbiguity-signals-wasm/src/lib.rs were split into modular files to stay under size budgets; site/pkg-budget.txt and check_budgets_tests.rs were updated for simbiguity_signals_wasm.\n\nAbsolute timing budgets (reported, not blocking — not in the app's start path). Say each in the Present summary; they fail on a slower machine:\n  - site/pkg-budget.txt — absolute timing budget, checked by xtask/src/check_budgets_tests.rs\n    → numbers measured on one machine fail on another: compare against a reference timed in the same run (\"≤ 3× the reference loop\"), or scale by a calibration run, instead of committing wall-clock medians\n\nIndependent review: plan review (gemini): 24 delivered, 0 partly, 0 missing — 112s, 149128 tokens\n  - `plan-1-2f3a-the-crate`: delivered (crates/simbiguity-signals/src/lib.rs:27)\n  - `plan-2-2f3a-wiring`: delivered (crates/simbiguity/Cargo.toml:33)\n  - `plan-3-2f3a-bridge-and-demo`: delivered (crates/simbiguity-signals-wasm/src/lib.rs:93)\n  - `plan-4-2f3a-records`: delivered (CHANGELOG.md:47)\n  - `plan-file-2f3a-crates-simbiguity-signals-src`: delivered (crates/simbiguity-signals/src/lib.rs:1)\n  - `plan-file-2f3a-crates-simbiguity-signals-src-2`: delivered (crates/simbiguity-signals/src/sampling.rs:1)\n  - `plan-file-2f3a-crates-simbiguity-signals-src-3`: delivered (crates/simbiguity-signals/src/filter.rs:1)\n  - `plan-file-2f3a-crates-simbiguity-signals-src-4`: delivered (crates/simbiguity-signals/src/spectrum.rs:1)\n  - `plan-file-2f3a-crates-simbiguity-signals-src-5`: delivered (crates/simbiguity-signals/src/epochs.rs:1)\n  - `plan-file-2f3a-crates-simbiguity-signals-src-6`: delivered (crates/simbiguity-signals/src/sync.rs:1)\n  - `plan-file-2f3a-crates-simbiguity-signals-src-7`: delivered (crates/simbiguity-signals/src/scaling.rs:1)\n  - `plan-file-2f3a-crates-simbiguity-signals-src-8`: delivered (crates/simbiguity-signals/src/error.rs:1)\n  - `plan-file-2f3a-crates-simbiguity-signals`: delivered (crates/simbiguity-signals/capabilities.toml:1)\n  - `plan-file-2f3a-crates-simbiguity-signals-wasm`: delivered (crates/simbiguity-signals-wasm/src/lib.rs:1)\n  - `plan-file-2f3a-site-demos-signals-index-html`: delivered (site/demos/signals/index.html:1)\n  - `plan-value-2f3a-tone-above-nyquist-aliases`: delivered (crates/simbiguity-signals/src/tests.rs:63)\n  - `plan-value-2f3a-butterworth-gain-at-cutoff`: delivered (crates/simbiguity-signals/src/tests.rs:82)\n  - `plan-value-2f3a-notch-removes-mains-hum`: delivered (crates/simbiguity-signals/src/tests.rs:109)\n  - `plan-value-2f3a-notch-keeps-alpha`: delivered (crates/simbiguity-signals/src/tests.rs:125)\n  - `plan-value-2f3a-welch-power-matches-parseval`: delivered (crates/simbiguity-signals/src/tests.rs:137)\n  - `plan-value-2f3a-averaging-shrinks-noise-by-root`: delivered (crates/simbiguity-signals/src/tests.rs:150)\n  - `plan-value-2f3a-identical-phases-lock-fully`: delivered (crates/simbiguity-signals/src/tests.rs:172)\n  - `plan-value-2f3a-robust-scaling-clips-a-spike`: delivered (crates/simbiguity-signals/src/tests.rs:183)\n  - `plan-value-2f3a-filtfilt-has-zero-phase`: delivered (crates/simbiguity-signals/src/tests.rs:205)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/signals-sampling-filters-spectra-trial-averaging-and-synchrony-as-one-shared-toolkit.md\t.codeyam/plans/completed/signals-sampling-filters-spectra-trial-averaging-and-synchrony-as-one-shared-toolkit.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/scenario-taxonomy.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "ARCHITECTURE.md",
+      "status": "modified"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.lock",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/build-site.sh",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/manifest.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/docs/browser-api.md",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/architecture_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/check_budgets_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/coverage-plan/signalspage.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/signals-aliasing-130-hz-at-200-hz-ghost-at-70-hz.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/signals-epochs-100-averaged-trials-emerge.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/signals-epochs-single-trial-buried-in-noise.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/signals-filter-buried-in-50-hz-hum-and-noise.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/signals-filter-clean-10-hz-rhythm.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/signals-filter-notch-and-band-pass-restored.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/signals-synchrony-drifting-out-of-phase.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/signals-synchrony-phase-locked-plv-near-one.json",
+      "status": "added"
+    },
+    {
+      "path": "api/simbiguity-signals-wasm.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/simbiguity-signals.txt",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-signals-wasm/Cargo.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-signals-wasm/src/eval_epochs_sync.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-signals-wasm/src/eval_filter_alias.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-signals-wasm/src/lib.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-signals/Cargo.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-signals/capabilities.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-signals/src/epochs.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-signals/src/error.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-signals/src/filter.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-signals/src/lib.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-signals/src/sampling.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-signals/src/scaling.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-signals/src/spectrum.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-signals/src/sync.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-signals/src/tests.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/signals/alias-view.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/signals/charts.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/signals/charts.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/signals/controls.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/signals/controls.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/signals/demo.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/signals/epochs-view.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/signals/filter-view.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/signals/index.html",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/signals/readouts.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/signals/readouts.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/signals/state.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/signals/state.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/signals/sync-view.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/signals/thumb.png",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/signals/views.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/signals.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/signals.test.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 17,
+    "testCache": 14,
+    "dependencyGraph": 42
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Signals Aliasing - 130 Hz at 200 Hz Ghost at 70 Hz",
+      "screenshotPath": "signals-aliasing-130-hz-at-200-hz-ghost-at-70-hz--desktop.png"
+    },
+    {
+      "name": "Signals Epochs - 100 Averaged Trials Emerge",
+      "screenshotPath": "signals-epochs-100-averaged-trials-emerge--desktop.png"
+    },
+    {
+      "name": "Signals Epochs - Single Trial Buried in Noise",
+      "screenshotPath": "signals-epochs-single-trial-buried-in-noise--desktop.png"
+    },
+    {
+      "name": "Signals Filter - Buried in 50 Hz Hum and Noise",
+      "screenshotPath": "signals-filter-buried-in-50-hz-hum-and-noise--desktop.png"
+    },
+    {
+      "name": "Signals Filter - Clean 10 Hz Rhythm",
+      "screenshotPath": "signals-filter-clean-10-hz-rhythm--desktop.png"
+    },
+    {
+      "name": "Signals Filter - Notch and Band-Pass Restored",
+      "screenshotPath": "signals-filter-notch-and-band-pass-restored--desktop.png"
+    },
+    {
+      "name": "Signals Synchrony - Drifting Out of Phase",
+      "screenshotPath": "signals-synchrony-drifting-out-of-phase--desktop.png"
+    },
+    {
+      "name": "Signals Synchrony - Phase-Locked PLV Near One",
+      "screenshotPath": "signals-synchrony-phase-locked-plv-near-one--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 1595,
+    "passed": 1587,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 1,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 3082,
+        "passed": 3068
+      }
+    ]
+  }
+}

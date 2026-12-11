@@ -1,0 +1,139 @@
+//! WebAssembly browser bridge for `simbiguity-turbid`.
+//!
+//! Exposes three flat evaluation entry points (`turbid_slab_eval`,
+//! `turbid_head_eval`, `turbid_hand_eval`) that write their outputs into a
+//! reusable `f64` buffer read by JavaScript via a `Float64Array` view over
+//! linear memory (`site/js/engines/turbid.js`).
+
+#![deny(missing_docs)]
+#![allow(static_mut_refs)]
+#![allow(clippy::missing_safety_doc)]
+
+extern crate alloc;
+
+pub mod eval;
+
+use alloc::format;
+use alloc::string::String;
+use alloc::vec::Vec;
+
+/// Reusable flat `f64` output buffer read by JS via `turbid_out_ptr`.
+static mut OUT_F64: Vec<f64> = Vec::new();
+/// Last error message bytes read by JS via `turbid_last_error_ptr`.
+static mut LAST_ERR: String = String::new();
+
+unsafe fn clear_err() {
+    LAST_ERR.clear();
+}
+
+unsafe fn fail(msg: impl Into<String>) -> u32 {
+    LAST_ERR = msg.into();
+    OUT_F64.clear();
+    0
+}
+
+/// Bridge ABI version checked by `site/js/engines/turbid.js` on load.
+#[no_mangle]
+pub extern "C" fn turbid_abi_version() -> u32 {
+    1
+}
+
+/// Pointer to the flat `f64` output buffer from the most recent evaluation.
+#[no_mangle]
+pub unsafe extern "C" fn turbid_out_ptr() -> *const f64 {
+    OUT_F64.as_ptr()
+}
+
+/// Number of `f64` values currently stored in the output buffer.
+#[no_mangle]
+pub unsafe extern "C" fn turbid_out_len() -> usize {
+    OUT_F64.len()
+}
+
+/// Pointer to the UTF-8 error message from the last failed call.
+#[no_mangle]
+pub unsafe extern "C" fn turbid_last_error_ptr() -> *const u8 {
+    LAST_ERR.as_ptr()
+}
+
+/// Byte length of the UTF-8 error message from the last failed call.
+#[no_mangle]
+pub unsafe extern "C" fn turbid_last_error_len() -> usize {
+    LAST_ERR.len()
+}
+
+/// Evaluates the homogeneous Slab panel: Farrell diffusion vs MCML radial
+/// reflectance, 2D PMDF banana sensitivity grid, and seeded photon traces.
+///
+/// Returns `1` on success, `0` on failure (check `turbid_last_error_*`).
+#[no_mangle]
+pub unsafe extern "C" fn turbid_slab_eval(
+    mu_a: f64,
+    mu_s_prime: f64,
+    g: f64,
+    n_in: f64,
+    rho_mm: f64,
+    photons: u32,
+    seed: u32,
+) -> u32 {
+    clear_err();
+    match eval::eval_slab(
+        mu_a,
+        mu_s_prime,
+        g,
+        n_in,
+        rho_mm,
+        photons,
+        seed,
+        &mut OUT_F64,
+    ) {
+        Ok(()) => 1,
+        Err(e) => fail(format!("{e}")),
+    }
+}
+
+/// Evaluates the 4-layer adult head fNIRS panel: 760 nm & 850 nm detector
+/// signals, short-channel scalp subtraction, MBLL recovery, and Prahl spectra.
+///
+/// Returns `1` on success, `0` on failure.
+#[no_mangle]
+pub unsafe extern "C" fn turbid_head_eval(
+    brain_delta_hbo2: f64,
+    brain_delta_hbr: f64,
+    scalp_delta_hbt: f64,
+    long_rho_mm: f64,
+    short_rho_mm: f64,
+    seed: u32,
+) -> u32 {
+    clear_err();
+    match eval::eval_head(
+        brain_delta_hbo2,
+        brain_delta_hbr,
+        scalp_delta_hbt,
+        long_rho_mm,
+        short_rho_mm,
+        seed,
+        &mut OUT_F64,
+    ) {
+        Ok(()) => 1,
+        Err(e) => fail(format!("{e}")),
+    }
+}
+
+/// Evaluates the candlelight-through-a-finger panel and Milk / Marble / Skin /
+/// Candle Wax subsurface scattering glow comparison.
+///
+/// Returns `1` on success, `0` on failure.
+#[no_mangle]
+pub unsafe extern "C" fn turbid_hand_eval(
+    thickness_mm: f64,
+    oxygenation: f64,
+    melanin: f64,
+    seed: u32,
+) -> u32 {
+    clear_err();
+    match eval::eval_hand(thickness_mm, oxygenation, melanin, seed, &mut OUT_F64) {
+        Ok(()) => 1,
+        Err(e) => fail(format!("{e}")),
+    }
+}

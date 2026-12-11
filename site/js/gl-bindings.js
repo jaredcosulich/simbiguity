@@ -32,19 +32,22 @@ export const PASS_UNITS = Object.freeze([0, 1, 2, 13, 14]);
 
 /**
  * The texture unit the probes' atlas (`u_probes`) is bound on: unit 15,
- * the last of the 16 every WebGL2 fragment shader is guaranteed, because
- * every lower one has a job (the projector's picture holds 12). The atlas
+ * the last of the 16 every WebGL2 fragment shader is guaranteed. The atlas
  * stays bound across frames, so no other command may share its unit.
+ * (Units 4–6 are free after packing the four flat shadow maps into one
+ * `sampler2DArray` on unit 3.)
  */
 export const PROBE_UNIT = 15;
 
 /**
- * The samplers the PBR shader reads shadow slot `s` through: a flat map
- * (sun, spot) on unit `SHADOW_UNIT + s`, or a point light's cube on unit
- * `SHADOW_CUBE_UNIT + s`. Separate units, because one unit cannot serve a
- * 2D sampler and a cube sampler in the same draw.
+ * The samplers the PBR, air and motes shaders read shadow slot `s` through:
+ * all four flat maps (sun, spot, projector, rect-area) live as layers `0..3`
+ * of one `sampler2DArray` (`u_shadowMaps`) on `SHADOW_UNIT` (unit 3; units
+ * 4–6 are free), and each point light's cube sits on `SHADOW_CUBE_UNIT + s`
+ * (units 7–10). Separate units, because one unit cannot serve a 2D array
+ * sampler and a cube sampler in the same draw.
  */
-export const SHADOW_SLOTS = Object.freeze(["u_shadow0", "u_shadow1", "u_shadow2", "u_shadow3"]);
+export const SHADOW_SAMPLER = "u_shadowMaps";
 export const SHADOW_CUBE_SLOTS = Object.freeze(["u_shadowCube0", "u_shadowCube1", "u_shadowCube2", "u_shadowCube3"]);
 export const SHADOW_UNIT = 3;
 export const SHADOW_CUBE_UNIT = 7;
@@ -138,12 +141,12 @@ export function bindOneProgramSamplers(gl, prog) {
   });
   const probes = gl.getUniformLocation(prog, "u_probes");
   if (probes) gl.uniform1i(probes, PROBE_UNIT);
-  for (const [names, first] of [[SHADOW_SLOTS, SHADOW_UNIT], [SHADOW_CUBE_SLOTS, SHADOW_CUBE_UNIT]]) {
-    names.forEach((name, s) => {
-      const loc = gl.getUniformLocation(prog, name);
-      if (loc) gl.uniform1i(loc, first + s);
-    });
-  }
+  const shadowMaps = gl.getUniformLocation(prog, SHADOW_SAMPLER);
+  if (shadowMaps) gl.uniform1i(shadowMaps, SHADOW_UNIT);
+  SHADOW_CUBE_SLOTS.forEach((name, s) => {
+    const loc = gl.getUniformLocation(prog, name);
+    if (loc) gl.uniform1i(loc, SHADOW_CUBE_UNIT + s);
+  });
   const volume = gl.getUniformLocation(prog, "u_volume");
   if (volume) gl.uniform1i(volume, VOLUME_UNIT);
   const heightMap = gl.getUniformLocation(prog, "u_heightMap");
@@ -182,9 +185,9 @@ export function resetFrameTextures(gl, neutralWhite) {
     gl.activeTexture(gl.TEXTURE0 + unit);
     gl.bindTexture(gl.TEXTURE_2D, null);
   }
-  for (let s = 0; s < SHADOW_SLOTS.length; s++) {
-    gl.activeTexture(gl.TEXTURE0 + SHADOW_UNIT + s);
-    gl.bindTexture(gl.TEXTURE_2D, null);
+  gl.activeTexture(gl.TEXTURE0 + SHADOW_UNIT);
+  gl.bindTexture(gl.TEXTURE_2D_ARRAY, null);
+  for (let s = 0; s < SHADOW_CUBE_SLOTS.length; s++) {
     gl.activeTexture(gl.TEXTURE0 + SHADOW_CUBE_UNIT + s);
     gl.bindTexture(gl.TEXTURE_CUBE_MAP, null);
   }
@@ -223,13 +226,18 @@ export function bindPassTexture(gl, target, unit, attachment, targetId) {
   gl.activeTexture(gl.TEXTURE0);
 }
 
-/** Binds a shadow map (2D or cube) onto shadow slot `slot`. */
+/** Binds a shadow map (2D array on SHADOW_UNIT, or cube on SHADOW_CUBE_UNIT + slot). */
 export function bindShadowTarget(gl, target, slot, targetId) {
   if (target.format !== TARGET_SHADOW && target.format !== TARGET_SHADOW_CUBE) {
     throw new CommandBufferError(`target ${targetId} is not a shadow map`);
   }
-  gl.activeTexture(gl.TEXTURE0 + (target.cube ? SHADOW_CUBE_UNIT : SHADOW_UNIT) + slot);
-  gl.bindTexture(target.cube ? gl.TEXTURE_CUBE_MAP : gl.TEXTURE_2D, target.textures[0]);
+  if (target.cube) {
+    gl.activeTexture(gl.TEXTURE0 + SHADOW_CUBE_UNIT + slot);
+    gl.bindTexture(gl.TEXTURE_CUBE_MAP, target.textures[0]);
+  } else {
+    gl.activeTexture(gl.TEXTURE0 + SHADOW_UNIT);
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, target.textures[0]);
+  }
   gl.activeTexture(gl.TEXTURE0);
 }
 
@@ -392,6 +400,14 @@ export function attachCubeFace(gl, target, targetId, face) {
   if (!target.cube) throw new CommandBufferError(`target ${targetId} is not a cube`);
   gl.bindFramebuffer(gl.FRAMEBUFFER, target.fbo);
   gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_CUBE_MAP_POSITIVE_X + face, target.textures[0], 0);
+  return target;
+}
+
+/** Attaches one layer of a flat shadow-map array target and returns the target to mark bound. */
+export function attachShadowLayer(gl, target, targetId, layer) {
+  if (!target.array) throw new CommandBufferError(`target ${targetId} is not a shadow array`);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, target.fbo);
+  gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, target.textures[0], 0, layer);
   return target;
 }
 

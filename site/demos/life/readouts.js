@@ -1,0 +1,114 @@
+// readouts.js — formats live ecology and Mendelian genetics readouts and
+// updates the sidebar, Punnett square, and offspring bloom preview.
+
+/**
+ * Formats bridge readouts into key/value rows for the sidebar panel. Pure.
+ * @param {Record<string, any>} r
+ * @param {string} scene
+ */
+export function formatReadoutRows(r, scene) {
+  if (scene === "cycles") {
+    return [
+      ["Model", "2-species Lotka–Volterra (RK4)"],
+      ["Prey x(t)", Number(r.prey).toFixed(2)],
+      ["Predators y(t)", Number(r.predators).toFixed(2)],
+      ["Equilibrium (x*, y*)", `(${Number(r.eq_prey).toFixed(2)}, ${Number(r.eq_predators).toFixed(2)})`],
+      ["Small-cycle period 2π/√(αγ)", `${Number(r.period).toFixed(3)} t`],
+      ["Invariant V(x, y)", Number(r.invariant).toFixed(5)],
+      ["Relative drift |ΔV/V₀|", String(r.invariant_drift)],
+      ["Rates (α, β, δ, γ)", `${r.alpha}, ${r.beta}, ${r.delta}, ${r.gamma}`],
+    ];
+  }
+  if (scene === "garden") {
+    const aliveText = r.all_alive
+      ? "All 3 species survive (≥ 1)"
+      : [
+          r.aphids_extinct ? "aphids extinct" : null,
+          r.ladybirds_extinct ? "ladybirds extinct" : null,
+          r.birds_extinct ? "birds extinct" : null,
+        ].filter(Boolean).join(", ");
+    return [
+      ["Season status", String(r.status)],
+      ["Trophic survival", aliveText],
+      ["Start (A₀ / L₀ / B₀)", `${r.start_aphids} / ${r.start_ladybirds} / ${r.start_birds}`],
+      ["Day 90 Aphids", `${Number(r.aphids).toFixed(0)} (peak ${Number(r.peak_aphids).toFixed(0)})`],
+      ["Day 90 Ladybirds", r.ladybirds_extinct ? "0 (EXTINCT)" : Number(r.ladybirds).toFixed(1)],
+      ["Day 90 Birds", r.birds_extinct ? "0 (EXTINCT)" : Number(r.birds).toFixed(1)],
+      ["Coexistence target", `${r.eq_aphids} / ${r.eq_ladybirds} / ${r.eq_birds}`],
+      ["Carrying capacity K", "2 000 aphids"],
+    ];
+  }
+
+  const isMendel1866 = Number(r.cross_mode) === 3;
+  const modeLabel = isMendel1866
+    ? "Mendel 1866 F2 (historical)"
+    : Number(r.cross_mode) === 2
+      ? "Dihybrid (2 unlinked genes)"
+      : Number(r.cross_mode) === 1
+        ? "Monohybrid (complete dominance)"
+        : "Breeding vines (incomplete dominance)";
+
+  return [
+    ["Cross mode", modeLabel],
+    ["Parent 1", `${r.parent_a} (${r.parent_a_label})`],
+    ["Parent 2", `${r.parent_b} (${r.parent_b_label})`],
+    ["Offspring counted N", Number(r.total).toLocaleString("en-US")],
+    [scene === "vines" ? "Cerulean blue blooms (bb)" : "Recessive count", String(r.recessive_count)],
+    ["Pearson χ²", Number(r.chi_squared).toFixed(3)],
+    [
+      "Mendel 1866 (5474 : 1850)",
+      `χ² = ${Number(r.mendel_1866?.chi_squared ?? 0.263).toFixed(3)} (3 : 1)`,
+    ],
+    ["Seed", isMendel1866 ? "1866 paper" : `PCG32 #${r.seed}`],
+  ];
+}
+
+/**
+ * Computes the status banner visibility, message, and visual tone. Pure.
+ * @param {Record<string, any>} r
+ * @param {string} scene
+ */
+export function formatStatusBadge(r, scene) {
+  if (scene === "garden") {
+    return {
+      hidden: false,
+      text: String(r.status),
+      tone: r.all_alive && r.peak_aphids < 1500 ? "ok" : "warn",
+    };
+  }
+  if (scene === "vines") {
+    return {
+      hidden: false,
+      text:
+        r.recessive_count > 0
+          ? `Raised ${r.recessive_count} cerulean blue (bb) bloom${r.recessive_count === 1 ? "" : "s"} out of ${r.total} offspring (χ² = ${Number(r.chi_squared).toFixed(3)})`
+          : `No blue (bb) bloom in this batch of ${r.total} — cross two carriers (Bb × Bb) or grow another batch`,
+      tone: r.recessive_count > 0 ? "blue" : "warn",
+    };
+  }
+  if (scene === "mendel") {
+    return {
+      hidden: false,
+      text: `Pearson goodness-of-fit χ² = ${Number(r.chi_squared).toFixed(3)} against exact Punnett ratios`,
+      tone: "ok",
+    };
+  }
+  return { hidden: true, text: "", tone: "" };
+}
+
+/** Renders the sidebar readout rows and top status badge into `doc`. */
+export function writeReadouts(doc, r, scene) {
+  const list = doc.getElementById("readout-rows");
+  const rows = formatReadoutRows(r, scene);
+  list.innerHTML = rows
+    .map(([k, v]) => `<div class="row"><span>${k}</span><b>${v}</b></div>`)
+    .join("");
+
+  const badge = doc.getElementById("status-badge");
+  const status = formatStatusBadge(r, scene);
+  badge.hidden = status.hidden;
+  if (!status.hidden) {
+    badge.textContent = status.text;
+    badge.dataset.tone = status.tone;
+  }
+}

@@ -6,6 +6,7 @@
         "crates/simbiguity-chemistry-wasm/src/view.rs::chart_axes",
         "crates/simbiguity-chemistry-wasm/src/view.rs::scrolling_axes",
         "crates/simbiguity-flocks-wasm/src/hud.rs::build_chart",
+        "crates/simbiguity-life-wasm/src/charts.rs::render_series_chart",
         "crates/simbiguity-plants-wasm/src/hud.rs::build_spectrum_chart",
         "crates/simbiguity-plot/src/chart.rs::Chart",
         "crates/simbiguity-plot/src/chart.rs::Chart::axes",
@@ -118,17 +119,18 @@
     "crates/simbiguity-plot/src/chart.rs::Chart": {
       "filePath": "crates/simbiguity-plot/src/chart.rs",
       "importedBy": [
-        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity-chemistry-wasm/src/flame_view.rs::FlameView",
         "crates/simbiguity-chemistry-wasm/src/flame_view.rs::FlameView::draw",
         "crates/simbiguity-chemistry-wasm/src/view.rs::View",
         "crates/simbiguity-chemistry-wasm/src/view.rs::View::draw",
         "crates/simbiguity-chemistry-wasm/src/view.rs::chart_commands",
         "crates/simbiguity-flocks-wasm/src/hud.rs::build_chart",
+        "crates/simbiguity-life-wasm/src/charts.rs::render_series_chart",
         "crates/simbiguity-plants-wasm/src/hud.rs::build_spectrum_chart",
         "crates/simbiguity-plot/src/lib.rs::__file_root__",
         "crates/simbiguity-thermal-wasm/src/view.rs::View",
-        "crates/simbiguity-thermal-wasm/src/view.rs::View::draw"
+        "crates/simbiguity-thermal-wasm/src/view.rs::View::draw",
+        "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
         "crates/simbiguity-plot/src/axes.rs::Axes",
@@ -208,6 +210,7 @@
         "crates/simbiguity-chemistry-wasm/src/flame_picture.rs::picture",
         "crates/simbiguity-chemistry-wasm/src/view.rs::chart_commands",
         "crates/simbiguity-flocks-wasm/src/hud.rs::build_chart",
+        "crates/simbiguity-life-wasm/src/charts.rs::render_series_chart",
         "crates/simbiguity-plants-wasm/src/hud.rs::build_spectrum_chart",
         "crates/simbiguity-plot/src/lib.rs::__file_root__",
         "crates/simbiguity-thermal-wasm/src/view.rs::View",
@@ -227,7 +230,7 @@
       "importedBy": [
         "crates/simbiguity-chemistry-wasm/src/flame_readouts.rs::json",
         "crates/simbiguity-chemistry-wasm/src/readouts.rs::reaction_json",
-        "crates/simbiguity-thermal-wasm/src/readouts.rs::probes_json"
+        "crates/simbiguity-thermal-wasm/src/readouts.rs::write_probes"
       ],
       "imports": [],
       "name": "hex",
@@ -241,6 +244,7 @@
         "crates/simbiguity-chemistry-wasm/src/flame_picture.rs::picture",
         "crates/simbiguity-chemistry-wasm/src/view.rs::chart_commands",
         "crates/simbiguity-flocks-wasm/src/hud.rs::build_chart",
+        "crates/simbiguity-life-wasm/src/charts.rs::render_series_chart",
         "crates/simbiguity-plants-wasm/src/hud.rs::build_spectrum_chart",
         "crates/simbiguity-thermal-wasm/src/view.rs::View",
         "crates/simbiguity-thermal-wasm/src/view.rs::View::draw"
@@ -263,10 +267,7 @@
       "filePath": "crates/simbiguity-plot/src/json.rs",
       "importedBy": [
         "crates/simbiguity-chemistry-wasm/src/flame_readouts.rs::rows",
-        "crates/simbiguity-chemistry-wasm/src/readouts.rs::json",
-        "crates/simbiguity-thermal-wasm/src/readouts.rs::gauges_json",
-        "crates/simbiguity-thermal-wasm/src/readouts.rs::json",
-        "crates/simbiguity-thermal-wasm/src/readouts.rs::probes_json"
+        "crates/simbiguity-chemistry-wasm/src/readouts.rs::json"
       ],
       "imports": [],
       "name": "push_item",
@@ -285,9 +286,8 @@
         "crates/simbiguity-chemistry-wasm/src/readouts.rs::reaction_json",
         "crates/simbiguity-plot/src/json.rs::labels_json",
         "crates/simbiguity-thermal-wasm/src/readouts.rs::circuit_entry",
-        "crates/simbiguity-thermal-wasm/src/readouts.rs::gauges_json",
-        "crates/simbiguity-thermal-wasm/src/readouts.rs::json",
-        "crates/simbiguity-thermal-wasm/src/readouts.rs::probes_json"
+        "crates/simbiguity-thermal-wasm/src/readouts.rs::write_gauges",
+        "crates/simbiguity-thermal-wasm/src/readouts.rs::write_probes"
       ],
       "imports": [],
       "name": "quote",
@@ -334,7 +334,6 @@
     "crates/simbiguity-plot/src/series.rs::Series": {
       "filePath": "crates/simbiguity-plot/src/series.rs",
       "importedBy": [
-        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity-chemistry-wasm/src/flame_view.rs::FlameView",
         "crates/simbiguity-chemistry-wasm/src/flame_view.rs::FlameView::chart_series",
         "crates/simbiguity-chemistry-wasm/src/flame_view.rs::FlameView::kind",
@@ -357,6 +356,20 @@
         "crates/simbiguity-flocks-wasm/src/view.rs::FlocksView::new",
         "crates/simbiguity-flocks-wasm/src/view.rs::FlocksView::phi_series",
         "crates/simbiguity-flocks-wasm/src/view.rs::FlocksView::record_chart_sample",
+        "crates/simbiguity-life-wasm/src/charts.rs::auto_bounds",
+        "crates/simbiguity-life-wasm/src/charts.rs::phase_bounds",
+        "crates/simbiguity-life-wasm/src/charts.rs::render_series_chart",
+        "crates/simbiguity-life-wasm/src/cross.rs::populate_cross_series",
+        "crates/simbiguity-life-wasm/src/tests.rs::readout_tones_status_branches_and_chart_bounds",
+        "crates/simbiguity-life-wasm/src/view.rs::LifeView",
+        "crates/simbiguity-life-wasm/src/view.rs::LifeView::eq_marker",
+        "crates/simbiguity-life-wasm/src/view.rs::LifeView::new",
+        "crates/simbiguity-life-wasm/src/view.rs::LifeView::phase_series",
+        "crates/simbiguity-life-wasm/src/view.rs::LifeView::rebuild_cross_series",
+        "crates/simbiguity-life-wasm/src/view.rs::LifeView::reset_population_series",
+        "crates/simbiguity-life-wasm/src/view.rs::LifeView::series_a",
+        "crates/simbiguity-life-wasm/src/view.rs::LifeView::series_b",
+        "crates/simbiguity-life-wasm/src/view.rs::LifeView::series_c",
         "crates/simbiguity-plants-wasm/src/hud.rs::build_spectrum_chart",
         "crates/simbiguity-plot/src/chart.rs::Chart",
         "crates/simbiguity-plot/src/chart.rs::Chart::series",
@@ -365,7 +378,8 @@
         "crates/simbiguity-thermal-wasm/src/view.rs::View::kind",
         "crates/simbiguity-thermal-wasm/src/view.rs::View::new",
         "crates/simbiguity-thermal-wasm/src/view.rs::View::scene",
-        "crates/simbiguity-thermal-wasm/src/view.rs::View::series"
+        "crates/simbiguity-thermal-wasm/src/view.rs::View::series",
+        "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
         "crates/simbiguity-plot/src/series.rs::Series::capacity",
@@ -559,6 +573,7 @@
       "importedBy": [
         "crates/simbiguity-chemistry-wasm/src/view.rs",
         "crates/simbiguity-flocks-wasm/src/hud.rs",
+        "crates/simbiguity-life-wasm/src/charts.rs",
         "crates/simbiguity-plants-wasm/src/hud.rs",
         "crates/simbiguity-plot/src/chart.rs",
         "crates/simbiguity-plot/src/chart.rs",
@@ -573,20 +588,22 @@
         "crates/simbiguity-plot/src/lib.rs"
       ],
       "importedBy": [
-        "crates/simbiguity/src/lib.rs",
         "crates/simbiguity-chemistry-wasm/src/flame_picture.rs",
         "crates/simbiguity-chemistry-wasm/src/flame_view.rs",
         "crates/simbiguity-chemistry-wasm/src/view.rs",
         "crates/simbiguity-chemistry-wasm/src/view.rs",
         "crates/simbiguity-flocks-wasm/src/hud.rs",
         "crates/simbiguity-flocks-wasm/src/hud.rs",
+        "crates/simbiguity-life-wasm/src/charts.rs",
+        "crates/simbiguity-life-wasm/src/charts.rs",
         "crates/simbiguity-plants-wasm/src/hud.rs",
         "crates/simbiguity-plants-wasm/src/hud.rs",
         "crates/simbiguity-plot/src/lib.rs",
         "crates/simbiguity-plot/src/lib.rs",
         "crates/simbiguity-plot/src/lib.rs",
         "crates/simbiguity-thermal-wasm/src/view.rs",
-        "crates/simbiguity-thermal-wasm/src/view.rs"
+        "crates/simbiguity-thermal-wasm/src/view.rs",
+        "crates/simbiguity/src/lib.rs"
       ],
       "imports": [
         "crates/simbiguity-plot/src/axes.rs",
@@ -626,9 +643,9 @@
         "crates/simbiguity-chemistry-wasm/src/readouts.rs",
         "crates/simbiguity-chemistry-wasm/src/view.rs",
         "crates/simbiguity-flocks-wasm/src/hud.rs",
+        "crates/simbiguity-life-wasm/src/charts.rs",
         "crates/simbiguity-plants-wasm/src/hud.rs",
         "crates/simbiguity-plot/src/lib.rs",
-        "crates/simbiguity-thermal-wasm/src/readouts.rs",
         "crates/simbiguity-thermal-wasm/src/readouts.rs",
         "crates/simbiguity-thermal-wasm/src/readouts.rs",
         "crates/simbiguity-thermal-wasm/src/view.rs"
@@ -689,18 +706,22 @@
         "crates/simbiguity-plot/src/lib.rs"
       ],
       "importedBy": [
-        "crates/simbiguity/src/lib.rs",
         "crates/simbiguity-chemistry-wasm/src/flame_view.rs",
         "crates/simbiguity-chemistry-wasm/src/view.rs",
         "crates/simbiguity-circuits-wasm/src/slot.rs",
         "crates/simbiguity-circuits-wasm/src/slot.rs",
         "crates/simbiguity-flocks-wasm/src/hud.rs",
         "crates/simbiguity-flocks-wasm/src/view.rs",
+        "crates/simbiguity-life-wasm/src/charts.rs",
+        "crates/simbiguity-life-wasm/src/cross.rs",
+        "crates/simbiguity-life-wasm/src/tests.rs",
+        "crates/simbiguity-life-wasm/src/view.rs",
         "crates/simbiguity-plants-wasm/src/hud.rs",
         "crates/simbiguity-plot/src/chart.rs",
         "crates/simbiguity-plot/src/lib.rs",
         "crates/simbiguity-plot/src/lib.rs",
-        "crates/simbiguity-thermal-wasm/src/view.rs"
+        "crates/simbiguity-thermal-wasm/src/view.rs",
+        "crates/simbiguity/src/lib.rs"
       ],
       "imports": []
     },

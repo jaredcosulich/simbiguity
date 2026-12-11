@@ -8,16 +8,18 @@ use std::vec::Vec;
 
 use simbiguity_math::Vec3;
 use simbiguity_physics::{CharacterController, CharacterInput, CharacterSettings};
-use simbiguity_render::{encode_frame, CommandBuffer, FirstPersonCamera, FrameBuf, Look};
+use simbiguity_render::{
+    encode_frame, AutoExposure, CommandBuffer, FirstPersonCamera, FrameBuf, Look,
+};
 
 use crate::flagship_scene::{
-    build_flagship_room, build_seed_showcase, FlagshipPreset, FlagshipRoom, FlagshipViewMode,
+    build_flagship_room, build_showcase, FlagshipPreset, FlagshipRoom, FlagshipViewMode,
     DEFAULT_SEED,
 };
 use crate::status::{fail, ERR_HANDLE, ERR_INDEX, OK};
 
 /// Number of `f64` values reported by [`render_flagship_readouts`].
-pub const FLAGSHIP_READOUT_COUNT: usize = 12;
+pub const FLAGSHIP_READOUT_COUNT: usize = 13;
 
 /// Default player start pose (foot position) inside the flagship room:
 /// near the south-west corner looking diagonally across the rug, chair,
@@ -56,10 +58,12 @@ impl FlagshipView {
     pub fn new(preset: FlagshipPreset, mode: FlagshipViewMode, seed: u64) -> FlagshipView {
         let room = match mode {
             FlagshipViewMode::Room => build_flagship_room(preset, seed),
-            FlagshipViewMode::Seeds => build_seed_showcase(seed),
+            other => build_showcase(other, seed),
         };
         let (foot, yaw, pitch) = match mode {
             FlagshipViewMode::Room => (ROOM_START_FOOT, ROOM_START_YAW, ROOM_START_PITCH),
+            FlagshipViewMode::OpenProps => (Vec3::new(0.05, 0.0, 1.45), 0.0, -0.22),
+            FlagshipViewMode::StudioSeeds => (Vec3::new(0.0, 0.0, 2.35), 0.0, -0.20),
             FlagshipViewMode::Seeds => (SEEDS_START_FOOT, SEEDS_START_YAW, SEEDS_START_PITCH),
         };
         let settings = CharacterSettings {
@@ -82,13 +86,17 @@ impl FlagshipView {
             far: 40.0,
             ..FirstPersonCamera::default()
         };
-        let look = Look::realistic().with_render_scale(room.scene.render_scale);
+        let look = Look::realistic()
+            .with_render_scale(room.scene.render_scale)
+            .with_auto_exposure(AutoExposure::from_ev100(room.scene.ev100));
+        let mut buf = FrameBuf::new();
+        buf.ltc_tables = Some(simbiguity_render::LtcTables::default_tables());
         let mut view = FlagshipView {
             room,
             player,
             camera,
             look,
-            buf: FrameBuf::new(),
+            buf,
             cmds: CommandBuffer::new(),
             readouts: [0.0; FLAGSHIP_READOUT_COUNT],
         };
@@ -96,15 +104,24 @@ impl FlagshipView {
         view
     }
 
-    /// Rebuilds the scene with a new lighting preset, keeping camera pose in room mode.
+    /// Rebuilds the scene with a new lighting preset, keeping camera pose and
+    /// eye adaptation state in room mode so the eye visibly adapts to the new
+    /// lighting (brightening in ~1 s when a lamp switches on, or dark-adapting
+    /// slowly over a minute+ when the lamp switches off).
     pub fn set_preset(&mut self, preset: FlagshipPreset) {
         if self.room.preset == preset && self.room.mode == FlagshipViewMode::Room {
             return;
         }
         let seed = self.room.seed;
+        let prev_auto_exposure = self.look.auto_exposure;
         self.room = build_flagship_room(preset, seed);
-        self.look = Look::realistic().with_render_scale(self.room.scene.render_scale);
+        self.look = Look::realistic()
+            .with_render_scale(self.room.scene.render_scale)
+            .with_auto_exposure(prev_auto_exposure);
+        self.room.scene.ev100 = self.look.ev100();
+        let ltc_tables = self.buf.ltc_tables.take();
         self.buf = FrameBuf::new();
+        self.buf.ltc_tables = ltc_tables;
         self.refresh_readouts();
     }
 
@@ -129,16 +146,42 @@ impl FlagshipView {
         self.camera.pitch = (self.camera.pitch + d_pitch).clamp(-lim, lim);
     }
 
-    /// Steps walking movement and cloth curtain simulation by `dt` seconds.
+    /// Steps walking movement, cloth curtain simulation, and eye auto-exposure
+    /// by `dt` seconds.
     pub fn step(&mut self, forward: f64, strafe: f64, dt: f64) {
-        let dt = dt.clamp(0.0, 0.05);
-        if dt > 0.0 {
+        let clamped_dt = dt.clamp(0.0, 0.05);
+        if clamped_dt > 0.0 {
             let input = CharacterInput::from_yaw(forward, strafe, self.camera.yaw);
-            let _ = self.player.step(&input, &self.room.colliders, dt);
+            let _ = self.player.step(&input, &self.room.colliders, clamped_dt);
             self.camera.position = self.player.eye();
-            self.room.step_cloth(dt);
+            self.room.step_cloth(clamped_dt);
+            self.look
+                .step_exposure(&mut self.room.scene, self.camera.position, clamped_dt);
         }
         self.refresh_readouts();
+    }
+
+    /// Advances eye auto-exposure by `dt` seconds (without moving the walker or
+    /// cloth) and returns the adapted EV₁₀₀.
+    pub fn step_exposure(&mut self, dt: f64) -> f64 {
+        let ev = if dt.is_finite() && dt > 0.0 {
+            self.look
+                .step_exposure(&mut self.room.scene, self.camera.position, dt)
+        } else {
+            self.room.scene.ev100
+        };
+        self.refresh_readouts();
+        ev
+    }
+
+    /// Current eye adaptation luminance, cd/m².
+    pub fn adaptation_luminance(&self) -> f64 {
+        self.look.adaptation_luminance()
+    }
+
+    /// Current active camera EV₁₀₀.
+    pub fn ev100(&self) -> f64 {
+        self.room.scene.ev100
     }
 
     /// Feeds measured frame cost (milliseconds) into the dynamic-resolution governor.
@@ -178,6 +221,7 @@ impl FlagshipView {
             self.room.preset as u32 as f64,
             self.room.mode as u32 as f64,
             self.room.seed as f64,
+            self.look.adaptation_luminance(),
         ];
     }
 }
@@ -186,18 +230,29 @@ thread_local! {
     static VIEWS: RefCell<Vec<Option<FlagshipView>>> = const { RefCell::new(Vec::new()) };
 }
 
-fn with_view<T>(handle: u32, default: T, f: impl FnOnce(&mut FlagshipView) -> T) -> T {
+#[inline(never)]
+fn with_view_dyn(handle: u32, f: &mut dyn FnMut(&mut FlagshipView)) -> bool {
     VIEWS.with(|cell| {
         let mut list = cell.borrow_mut();
         let idx = handle.checked_sub(1).map(|i| i as usize);
         match idx.and_then(|i| list.get_mut(i)).and_then(Option::as_mut) {
-            Some(v) => f(v),
+            Some(v) => {
+                f(v);
+                true
+            }
             None => {
-                fail(ERR_HANDLE, "invalid flagship handle".into());
-                default
+                crate::status::fail_str(ERR_HANDLE, "invalid flagship handle");
+                false
             }
         }
     })
+}
+
+fn with_view<T>(handle: u32, mut default: T, mut f: impl FnMut(&mut FlagshipView) -> T) -> T {
+    with_view_dyn(handle, &mut |v| {
+        default = f(v);
+    });
+    default
 }
 
 /// Allocates a new flagship period room view and returns its handle (never 0).
@@ -276,11 +331,20 @@ pub extern "C" fn render_flagship_look(handle: u32, d_yaw: f64, d_pitch: f64) ->
     })
 }
 
-/// Steps walking physics and cloth curtain simulation.
+/// Steps walking physics, cloth curtain simulation, and eye auto-exposure.
 #[no_mangle]
 pub extern "C" fn render_flagship_step(handle: u32, forward: f64, strafe: f64, dt: f64) -> i32 {
     with_view(handle, ERR_HANDLE, |v| {
         v.step(forward, strafe, dt);
+        OK
+    })
+}
+
+/// Advances eye auto-exposure by `dt` seconds (leaving walking/cloth unchanged).
+#[no_mangle]
+pub extern "C" fn render_flagship_step_exposure(handle: u32, dt: f64) -> i32 {
+    with_view(handle, ERR_HANDLE, |v| {
+        v.step_exposure(dt);
         OK
     })
 }
@@ -479,7 +543,7 @@ mod tests {
             FlagshipView::new(FlagshipPreset::Noon, FlagshipViewMode::Room, DEFAULT_SEED);
         let words = view.encode(640, 400);
         assert!(!words.is_empty());
-        assert_eq!(view.readouts[7] as usize, 22);
+        assert_eq!(view.readouts[7] as usize, 28);
         assert_eq!(view.readouts[9] as u32, 0);
 
         let before_pos = view.player.position;
@@ -502,8 +566,9 @@ mod tests {
         assert!((view.camera.yaw - (SEEDS_START_YAW + 0.2)).abs() < 1e-12);
     }
 
-    /// Advisory acceptance test: encoding the flagship period room stays well
-    /// within the 16.7 ms 60 fps CPU frame budget with dynamic resolution.
+    /// Measures CPU frame-encoding time for the flagship period room at 1440p
+    /// (`2560 × 1440`) over 20 frames with dynamic resolution active, checking
+    /// that each frame stays within the 16.7 ms (60 fps) budget.
     #[test]
     fn flagship_room_frame_time() {
         let mut view =
@@ -512,11 +577,40 @@ mod tests {
         let start = std::time::Instant::now();
         for _ in 0..frames {
             view.look_delta(0.02, 0.0);
-            let _ = view.encode(1280, 800);
+            let _ = view.encode(2560, 1440);
         }
         let ms = start.elapsed().as_secs_f64() * 1000.0 / f64::from(frames);
         if cfg!(not(coverage)) {
             assert!(ms <= 16.7, "{ms:.3} ms per frame exceeded 16.7 ms");
+        }
+    }
+
+    /// Target acceptance test: encoding the flagship period room with all new
+    /// 1920s painter's room props (28 props including easel, chest of drawers,
+    /// fireplace, shuttered window, green-shaded lamp, lit candlestick, writing
+    /// box and pocket watch) stays within the 16.7 ms 60 fps budget at 1440p.
+    #[test]
+    fn flagship_room_frame_time_with_new_props() {
+        let mut view = FlagshipView::new(
+            FlagshipPreset::Lamplight,
+            FlagshipViewMode::Room,
+            DEFAULT_SEED,
+        );
+        assert_eq!(view.room.prop_count, 28);
+        let _ = view.encode(2560, 1440);
+        let frames = 20;
+        let start = std::time::Instant::now();
+        for _ in 0..frames {
+            view.look_delta(0.02, 0.0);
+            let words = view.encode(2560, 1440);
+            assert!(!words.is_empty());
+        }
+        let ms = start.elapsed().as_secs_f64() * 1000.0 / f64::from(frames);
+        if cfg!(not(coverage)) {
+            assert!(
+                ms <= 16.7,
+                "1440p flagship room frame time with new props {ms:.3} ms exceeded 16.7 ms"
+            );
         }
     }
 
@@ -531,7 +625,9 @@ mod tests {
         assert_eq!(render_flagship_readouts(h), FLAGSHIP_READOUT_COUNT as i32);
         assert!(render_flagship_encode(h, 320, 200) > 0);
         assert_eq!(render_flagship_reset(h), OK);
+        assert_eq!(render_flagship_step_exposure(h, 0.1), OK);
         assert_eq!(render_flagship_free(h), OK);
+        assert_eq!(render_flagship_step_exposure(h, 0.1), ERR_HANDLE);
         assert_eq!(render_flagship_encode(h, 320, 200), ERR_HANDLE);
     }
 
@@ -586,7 +682,9 @@ mod tests {
         assert_eq!(updated[10] as u32, 1);
         assert_eq!(updated[11] as u64, 77);
 
+        assert_eq!(render_flagship_step_exposure(h, 0.1), OK);
         assert_eq!(render_flagship_free(h), OK);
+        assert_eq!(render_flagship_step_exposure(h, 0.1), ERR_HANDLE);
         assert!(render_flagship_commands_ptr(h).is_null());
         assert!(render_flagship_readouts_ptr(h).is_null());
         assert_eq!(render_flagship_look(h, 0.1, 0.0), ERR_HANDLE);
@@ -647,7 +745,9 @@ mod tests {
         assert_eq!(render_flagship_texture_pixels_len(h, oob_t), ERR_INDEX);
         assert!(render_flagship_texture_pixels_ptr(h, oob_t).is_null());
 
+        assert_eq!(render_flagship_step_exposure(h, 0.1), OK);
         assert_eq!(render_flagship_free(h), OK);
+        assert_eq!(render_flagship_step_exposure(h, 0.1), ERR_HANDLE);
         assert_eq!(render_flagship_mesh_vertices_len(h, 0), ERR_HANDLE);
         assert!(render_flagship_mesh_vertices_ptr(h, 0).is_null());
         assert_eq!(render_flagship_mesh_indices_len(h, 0), ERR_HANDLE);

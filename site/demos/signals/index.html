@@ -1,0 +1,535 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Signals: Filters, Spectra, Aliasing, Averaging &amp; Synchrony — simbiguity</title>
+  <style>
+    :root {
+      --bg: #f8f9fa;
+      --surface: #ffffff;
+      --border: #dee2e6;
+      --text: #1a1d21;
+      --muted: #5c636a;
+      --accent: #1971c2;
+      --accent-soft: #e7f5ff;
+      --danger: #c92a2a;
+      --warn: #d9480f;
+      --ok: #2b8a3e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0.9rem 1.75rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.2rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    header p {
+      margin: 0.15rem 0 0;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .nav-link {
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+    .tabs {
+      display: flex;
+      gap: 0.5rem;
+      padding: 0.75rem 1.75rem 0;
+      max-width: 1260px;
+      margin: 0 auto;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      border-bottom: none;
+      border-radius: 8px 8px 0 0;
+      padding: 0.6rem 1.05rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .tab-btn:hover { color: var(--text); background: #eef1f4; }
+    .tab-btn.active {
+      background: var(--surface);
+      color: var(--accent);
+      border-color: var(--border);
+      margin-bottom: -1px;
+      padding-bottom: calc(0.6rem + 1px);
+    }
+    main {
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 1.25rem 1.75rem 2.5rem;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.1rem 1.25rem;
+      margin-bottom: 1rem;
+    }
+    .card h2 {
+      margin: 0 0 0.3rem;
+      font-size: 1.02rem;
+      font-weight: 700;
+    }
+    .card .subtitle {
+      margin: 0 0 0.75rem;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1rem;
+    }
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.9rem 1.4rem;
+      align-items: center;
+    }
+    .control {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      min-width: 155px;
+    }
+    .control label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+    .control label span {
+      font-family: monospace;
+      color: var(--text);
+    }
+    .btn-row {
+      display: flex;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    button.preset {
+      background: #f1f3f5;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.38rem 0.72rem;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.preset:hover {
+      background: var(--accent-soft);
+      border-color: #74c0fc;
+      color: var(--accent);
+    }
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+    .stat {
+      background: #f8f9fa;
+      border: 1px solid #e9ecef;
+      border-radius: 8px;
+      padding: 0.65rem 0.85rem;
+    }
+    .stat-label {
+      font-size: 0.73rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .stat-value {
+      font-family: monospace;
+      font-size: 1.02rem;
+      font-weight: 700;
+      margin-top: 0.2rem;
+    }
+    canvas {
+      display: block;
+      margin: 0 auto;
+      max-width: 100%;
+      height: auto;
+    }
+    .banner {
+      padding: 0.72rem 1rem;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+      border: 1px solid transparent;
+    }
+    .banner-ok { background: #ebfbee; color: var(--ok); border-color: #b2f2bb; }
+    .banner-warn { background: #fff4e6; color: var(--warn); border-color: #ffd8a8; }
+    .banner-error { background: #fff5f5; color: var(--danger); border-color: #ffc9c9; }
+    .insight {
+      font-size: 0.87rem;
+      color: var(--text);
+      background: var(--accent-soft);
+      border-left: 3px solid var(--accent);
+      padding: 0.68rem 0.95rem;
+      border-radius: 0 6px 6px 0;
+      margin-top: 0.5rem;
+    }
+    .checkbox-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .legend {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 0.5rem;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    .swatch {
+      width: 14px;
+      height: 3px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+    @media (max-width: 860px) {
+      .grid-2 { grid-template-columns: 1fr; }
+      .stats-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Signals: Sampling, Filters, Spectra, Averaging &amp; Synchrony</h1>
+      <p>One shared signal-processing toolkit — RBJ biquads, zero-phase filtfilt, Welch PSD, √N trial averaging, and phase-locking value</p>
+    </div>
+    <a href="../../" class="nav-link">← Back to simbiguity</a>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Signal toolkit views">
+    <button class="tab-btn active" role="tab" aria-selected="true" data-view-tab="filter">1. Filters &amp; Welch Spectrum</button>
+    <button class="tab-btn" role="tab" aria-selected="false" data-view-tab="aliasing">2. Sampling &amp; Aliasing</button>
+    <button class="tab-btn" role="tab" aria-selected="false" data-view-tab="epochs">3. Trial Averaging (√N)</button>
+    <button class="tab-btn" role="tab" aria-selected="false" data-view-tab="sync">4. Synchrony (PLV &amp; Coherence)</button>
+  </nav>
+
+  <main>
+    <div id="error-banner" class="banner banner-error" hidden></div>
+
+    <!-- VIEW 1: FILTERS & WELCH SPECTRUM -->
+    <section data-view-panel="filter">
+      <div class="card">
+        <div class="controls-bar">
+          <div class="control">
+            <label for="f-hum">50 Hz Mains Hum <span id="f-hum-val">1.6</span></label>
+            <input id="f-hum" type="range" min="0" max="3" step="0.1" value="1.6">
+          </div>
+          <div class="control">
+            <label for="f-noise">White Noise σ <span id="f-noise-val">1.2</span></label>
+            <input id="f-noise" type="range" min="0" max="2.5" step="0.1" value="1.2">
+          </div>
+          <div class="control">
+            <label for="f-bplow">Band-Pass Low <span id="f-bplow-val">6 Hz</span></label>
+            <input id="f-bplow" type="range" min="1" max="20" step="1" value="6">
+          </div>
+          <div class="control">
+            <label for="f-bphigh">Band-Pass High <span id="f-bphigh-val">18 Hz</span></label>
+            <input id="f-bphigh" type="range" min="12" max="45" step="1" value="18">
+          </div>
+          <label class="checkbox-label">
+            <input id="f-notch" type="checkbox" checked> 50 Hz Notch (Q=30)
+          </label>
+          <label class="checkbox-label">
+            <input id="f-bandpass" type="checkbox" checked> Band-Pass
+          </label>
+          <label class="checkbox-label">
+            <input id="f-zerophase" type="checkbox" checked> Zero-Phase (filtfilt)
+          </label>
+          <label class="checkbox-label">
+            <input id="f-robust" type="checkbox"> UBM Robust Scale (±20)
+          </label>
+          <div class="btn-row">
+            <button type="button" class="preset" id="preset-clean">Clean 10 Hz</button>
+            <button type="button" class="preset" id="preset-buried">Buried in Hum &amp; Noise</button>
+            <button type="button" class="preset" id="preset-restored">Notch + Band-Pass</button>
+            <button type="button" class="preset" id="preset-ubm">UBM Pipeline</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat">
+          <div class="stat-label">Filtered Peak Frequency</div>
+          <div class="stat-value" id="stat-filt-peak">—</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Correlation with 10 Hz</div>
+          <div class="stat-value" id="stat-filt-corr">—</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">50 Hz Hum Power</div>
+          <div class="stat-value" id="stat-hum-pwr">—</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Alpha Band Power (8–12 Hz)</div>
+          <div class="stat-value" id="stat-alpha-pwr">—</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>Time-Domain Recording (10 Hz Alpha + Hum + Noise)</h2>
+          <p class="subtitle">1.0 s settled window sampled at 200 Hz. Toggle notch and band-pass to recover the hidden 10 Hz rhythm.</p>
+          <canvas id="filter-trace-canvas" width="560" height="290"></canvas>
+          <div class="legend">
+            <span class="legend-item"><span class="swatch" style="background:#ced4da"></span>Raw recording</span>
+            <span class="legend-item"><span class="swatch" style="background:#2b8a3e"></span>True 10 Hz rhythm</span>
+            <span class="legend-item"><span class="swatch" style="background:#1971c2"></span>Filtered output</span>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Welch Power Spectral Density (Hann, 50% Overlap)</h2>
+          <p class="subtitle">One-sided PSD normalised by Parseval's theorem (integrated power = mean square).</p>
+          <canvas id="filter-psd-canvas" width="560" height="290"></canvas>
+          <div class="legend">
+            <span class="legend-item"><span class="swatch" style="background:#e8590c"></span>Raw PSD</span>
+            <span class="legend-item"><span class="swatch" style="background:#1971c2"></span>Filtered PSD</span>
+          </div>
+        </div>
+      </div>
+      <div id="filter-insight" class="insight"></div>
+    </section>
+
+    <!-- VIEW 2: SAMPLING & ALIASING -->
+    <section data-view-panel="aliasing" hidden>
+      <div class="card">
+        <div class="controls-bar">
+          <div class="control" style="min-width: 210px;">
+            <label for="a-tone">True Tone Frequency <span id="a-tone-val">130 Hz</span></label>
+            <input id="a-tone" type="range" min="10" max="220" step="5" value="130">
+          </div>
+          <div class="control" style="min-width: 210px;">
+            <label for="a-rate">Sampling Rate (fs) <span id="a-rate-val">200 Hz</span></label>
+            <input id="a-rate" type="range" min="80" max="400" step="10" value="200">
+          </div>
+          <div class="btn-row">
+            <button type="button" class="preset" id="preset-alias-130">130 Hz @ 200 Hz (Ghost 70 Hz)</button>
+            <button type="button" class="preset" id="preset-alias-ok">130 Hz @ 320 Hz (Resolved)</button>
+            <button type="button" class="preset" id="preset-alias-180">180 Hz @ 200 Hz (Ghost 20 Hz)</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="alias-banner" class="banner banner-warn"></div>
+
+      <div class="stats-row">
+        <div class="stat">
+          <div class="stat-label">True Tone</div>
+          <div class="stat-value" id="stat-a-tone">—</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Nyquist Limit (fs / 2)</div>
+          <div class="stat-value" id="stat-a-nyq">—</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Apparent Frequency</div>
+          <div class="stat-value" id="stat-a-alias">—</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Welch PSD Peak</div>
+          <div class="stat-value" id="stat-a-peak">—</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>True Wave, Sampled Dots &amp; Aliased "Ghost" (0–100 ms)</h2>
+          <p class="subtitle">Every dark dot lands identically on both the true tone and the folded ghost wave.</p>
+          <canvas id="alias-trace-canvas" width="560" height="290"></canvas>
+          <div class="legend">
+            <span class="legend-item"><span class="swatch" style="background:#adb5bd"></span>True continuous tone</span>
+            <span class="legend-item"><span class="swatch" style="background:#e03131"></span>Apparent (aliased) wave</span>
+            <span class="legend-item"><span class="swatch" style="background:#1971c2"></span>Sampled points</span>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Sampled Welch Spectrum (0 to Nyquist)</h2>
+          <p class="subtitle">Energy above Nyquist folds back into [0, fs/2] so a 130 Hz tone at 200 Hz peaks at 70 Hz.</p>
+          <canvas id="alias-psd-canvas" width="560" height="290"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: TRIAL AVERAGING -->
+    <section data-view-panel="epochs" hidden>
+      <div class="card">
+        <div class="controls-bar">
+          <div class="control" style="min-width: 220px;">
+            <label for="e-trials">Averaged Trials (N) <span id="e-trials-val">100</span></label>
+            <input id="e-trials" type="range" min="1" max="200" step="1" value="100">
+          </div>
+          <div class="control" style="min-width: 200px;">
+            <label for="e-noise">Per-Trial Noise σ <span id="e-noise-val">2.0</span></label>
+            <input id="e-noise" type="range" min="0.2" max="4.0" step="0.1" value="2.0">
+          </div>
+          <div class="btn-row">
+            <button type="button" class="preset" id="preset-trials-1">1 Trial (Invisible)</button>
+            <button type="button" class="preset" id="preset-trials-10">10 Trials</button>
+            <button type="button" class="preset" id="preset-trials-100">100 Trials (Clear)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat">
+          <div class="stat-label">Single-Trial Noise RMS</div>
+          <div class="stat-value" id="stat-e-rms1">—</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">N-Trial Noise RMS</div>
+          <div class="stat-value" id="stat-e-rmsn">—</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Theory (<span style="text-transform:none">σ</span> / √N)</div>
+          <div class="stat-value" id="stat-e-theory">—</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Evoked Peak SNR</div>
+          <div class="stat-value" id="stat-e-snr">—</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>Evoked Response: 1 Trial vs 100 Averaged (−200 to +600 ms)</h2>
+          <p class="subtitle">Each trial is baseline-corrected on [−200, 0] ms before averaging. The hidden P300 bump emerges cleanly.</p>
+          <canvas id="epochs-trace-canvas" width="560" height="290"></canvas>
+          <div class="legend">
+            <span class="legend-item"><span class="swatch" style="background:#ced4da"></span>Single trial (N=1)</span>
+            <span class="legend-item"><span class="swatch" style="background:#2b8a3e"></span>True evoked bump</span>
+            <span class="legend-item"><span class="swatch" style="background:#1971c2"></span>N-trial average</span>
+          </div>
+        </div>
+        <div class="card">
+          <h2>The √N Law: Noise RMS vs Trial Count N</h2>
+          <p class="subtitle">Averaging 100 uncorrelated trials shrinks background noise by exactly 10× (σ / √100).</p>
+          <canvas id="epochs-law-canvas" width="560" height="290"></canvas>
+          <div class="legend">
+            <span class="legend-item"><span class="swatch" style="background:#495057"></span>Theory σ / √N</span>
+            <span class="legend-item"><span class="swatch" style="background:#e8590c"></span>Measured RMS</span>
+          </div>
+        </div>
+      </div>
+      <div id="epochs-insight" class="insight"></div>
+    </section>
+
+    <!-- VIEW 4: SYNCHRONY -->
+    <section data-view-panel="sync" hidden>
+      <div class="card">
+        <div class="controls-bar">
+          <div class="control">
+            <label for="s-detune">Freq Detune Δf <span id="s-detune-val">0.00 Hz</span></label>
+            <input id="s-detune" type="range" min="0" max="1.5" step="0.05" value="0">
+          </div>
+          <div class="control">
+            <label for="s-phase">Phase Offset Δφ₀ <span id="s-phase-val">45°</span></label>
+            <input id="s-phase" type="range" min="-180" max="180" step="5" value="45">
+          </div>
+          <div class="control">
+            <label for="s-drift">Phase Drift <span id="s-drift-val">0.0 rad</span></label>
+            <input id="s-drift" type="range" min="0" max="3.5" step="0.1" value="0">
+          </div>
+          <div class="control">
+            <label for="s-noise">Noise σ <span id="s-noise-val">0.00</span></label>
+            <input id="s-noise" type="range" min="0" max="1.5" step="0.05" value="0">
+          </div>
+          <div class="btn-row">
+            <button type="button" class="preset" id="preset-sync-locked">Phase-Locked (PLV = 1)</button>
+            <button type="button" class="preset" id="preset-sync-drift">Drifting Out of Phase</button>
+            <button type="button" class="preset" id="preset-sync-uncoupled">Noisy &amp; Uncoupled</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat">
+          <div class="stat-label">Phase-Locking Value (PLV)</div>
+          <div class="stat-value" id="stat-s-plv">—</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">10 Hz Welch Coherence</div>
+          <div class="stat-value" id="stat-s-coh">—</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Peak Cross-Correlation</div>
+          <div class="stat-value" id="stat-s-xcorr">—</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Mean Phase Diff <span style="text-transform:none">Δφ</span></div>
+          <div class="stat-value" id="stat-s-dphi">—</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>Two Oscillations (Signal A &amp; Signal B, 1.0 s)</h2>
+          <p class="subtitle">Constant phase offset keeps PLV = 1.0; frequency detune or drift spreads Δφ(t) around the circle.</p>
+          <canvas id="sync-trace-canvas" width="560" height="290"></canvas>
+          <div class="legend">
+            <span class="legend-item"><span class="swatch" style="background:#1971c2"></span>Signal A (10 Hz)</span>
+            <span class="legend-item"><span class="swatch" style="background:#c92a2a"></span>Signal B</span>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Phase-Difference Circle (Hilbert Analytic Signal)</h2>
+          <p class="subtitle">Each dot is exp(i Δφ(t)); the length of the crimson resultant vector IS the Phase-Locking Value.</p>
+          <canvas id="sync-polar-canvas" width="560" height="290"></canvas>
+        </div>
+      </div>
+      <div id="sync-insight" class="insight"></div>
+    </section>
+  </main>
+
+  <script type="module" src="demo.js"></script>
+</body>
+</html>

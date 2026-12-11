@@ -13,6 +13,7 @@ use simbiguity_math::{float, Mat4, Vec3};
 
 use crate::brdf::{exposure, multiscatter_lut, point_candela, spot_candela, spot_cone, PI};
 use crate::pathtrace::basis;
+use crate::photometry::IesProfile;
 use crate::probes::EPSILON;
 use crate::scene::{LightSource, Scene, Shading, Texture};
 use crate::trace::bsdf::Bsdf;
@@ -231,6 +232,8 @@ pub struct TraceScene {
     pub materials: Vec<TraceMaterial>,
     /// Analytic lights evaluated by next-event estimation.
     pub lights: Vec<LightSource>,
+    /// Photometric IES profiles referenced by [`LightSource::Area::ies`].
+    pub ies_profiles: Vec<IesProfile>,
     /// Spherical area lights evaluated by MIS (light + BSDF sampling).
     pub area_lights: Vec<SphereLight>,
     /// Uniform sky radiance (nits) returned when a ray misses everything.
@@ -251,6 +254,7 @@ impl TraceScene {
             bvh: Bvh::build(&[]),
             materials: Vec::new(),
             lights: Vec::new(),
+            ies_profiles: Vec::new(),
             area_lights: Vec::new(),
             sky: [0.0; 3],
             ev100: 4.0,
@@ -389,6 +393,7 @@ impl TraceScene {
             tangents,
             materials,
             lights,
+            ies_profiles: scene.ies_profiles.clone(),
             area_lights,
             sky,
             ev100: scene.ev100,
@@ -430,6 +435,7 @@ impl TraceScene {
             tangents: Vec::new(),
             materials,
             lights,
+            ies_profiles: Vec::new(),
             area_lights,
             sky,
             ev100: 4.0,

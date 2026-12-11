@@ -10,7 +10,7 @@ import {
 } from "./flagship-bridge.js";
 
 describe("flagshipReadoutsFromArray", () => {
-  // Decodes all 12 numeric slots into named camera, lighting, geometry and seed fields.
+  // Decodes all 13 numeric slots into named camera, lighting, geometry, seed and adaptation fields.
   it("decodes a full readout array into structured fields", () => {
     const arr = new Float64Array([
       -1.35, 1.65, 1.55,
@@ -20,6 +20,7 @@ describe("flagshipReadoutsFromArray", () => {
       FLAGSHIP_PRESETS.golden,
       FLAGSHIP_MODES.room,
       101,
+      4.25,
     ]);
     assert.deepEqual(flagshipReadoutsFromArray(arr), {
       eye: { x: -1.35, y: 1.65, z: 1.55 },
@@ -32,6 +33,7 @@ describe("flagshipReadoutsFromArray", () => {
       preset: "golden",
       mode: "room",
       seed: 101,
+      adaptationLuminance: 4.25,
     });
   });
 
@@ -42,9 +44,21 @@ describe("flagshipReadoutsFromArray", () => {
 
   // Unknown preset or mode indices fall back safely to noon and room.
   it("falls back to noon and room for unknown codes", () => {
-    const out = flagshipReadoutsFromArray([0, 0, 0, 0, 0, 0, 1, 3, 100, 99, 99, 7]);
+    const out = flagshipReadoutsFromArray([0, 0, 0, 0, 0, 0, 1, 3, 100, 99, 99, 7, 1.0]);
     assert.equal(out.preset, "noon");
     assert.equal(out.mode, "room");
+  });
+
+  // Decodes open and studio showcase mode indices into named mode strings.
+  it("decodes open and studio showcase mode codes", () => {
+    const open = flagshipReadoutsFromArray([
+      0, 1.6, 1.4, 0, -12, 5.4, 0.85, 5, 12000, 0, FLAGSHIP_MODES.open, 101, 1.0,
+    ]);
+    const studio = flagshipReadoutsFromArray([
+      0, 1.6, 2.3, 0, -11, 5.4, 0.85, 6, 18000, 0, FLAGSHIP_MODES.studio, 101, 1.0,
+    ]);
+    assert.equal(open.mode, "open");
+    assert.equal(studio.mode, "studio");
   });
 });
 
@@ -59,7 +73,7 @@ describe("flagshipClass", () => {
     const u8 = new Uint8Array(memory.buffer, 256, 8);
     u8.set([255, 128, 64, 255]);
     const f64 = new Float64Array(memory.buffer, 512, FLAGSHIP_READOUT_COUNT);
-    f64.set([0, 1.6, 0, 0, 0, 3.8, 0.85, 22, 36000, 2, 0, 202]);
+    f64.set([0, 1.6, 0, 0, 0, 3.8, 0.85, 22, 36000, 2, 0, 202, 2.5]);
 
     const calls = [];
     const exports = {
@@ -101,6 +115,10 @@ describe("flagshipClass", () => {
         calls.push(["step", h, f, s, dt]);
         return 0;
       },
+      render_flagship_step_exposure: (h, dt) => {
+        calls.push(["stepExposure", h, dt]);
+        return 0;
+      },
       render_flagship_report_frame_ms: (h, ms) => {
         calls.push(["ms", h, ms]);
         return 0;
@@ -125,15 +143,18 @@ describe("flagshipClass", () => {
     assert.equal(v.textures().length, 1);
     assert.deepEqual([...v.frame(640, 400)], [42, 43]);
     assert.equal(v.readouts().preset, "lamplight");
+    assert.equal(v.readouts().adaptationLuminance, 2.5);
     v.setPreset("moonlight");
     v.setMode("seeds");
     v.setSeed(303);
     v.look(0.1, -0.05);
     v.step(1, 0, 0.016);
+    v.stepExposure(0.05);
     v.reportFrameMs(8.5);
     v.reset();
     v.free();
     assert.equal(calls[0][0], "new");
+    assert.ok(calls.some(([op, h, dt]) => op === "stepExposure" && h === 7 && dt === 0.05));
     assert.equal(calls[calls.length - 1][0], "free");
   });
 });

@@ -103,8 +103,8 @@ describe("UNIFORMS indirect light slots", () => {
   // The irradiance probes, surface, cloud, terrain, atmosphere, transmission,
   // grass, snow, ocean, sky IBL, lighting LUT, contact-shadow, camera and triplanar slots
   // follow the night-vision stage in the exact order Rust numbers them in commands.rs.
-  it("lists the probe GI surface cloud terrain atmosphere transmission grass snow ocean area light camera and triplanar slots at 32 to 79", () => {
-    assert.equal(UNIFORMS.length, 80);
+  it("lists the probe GI surface cloud terrain atmosphere transmission grass snow ocean area light camera triplanar and shadow cascade slots at 32 to 85", () => {
+    assert.equal(UNIFORMS.length, 86);
     assert.deepEqual(UNIFORMS.slice(32), [
       "u_probeOrigin", "u_probeSpacing", "u_probeCounts", "u_gi", "u_attenuation", "u_coat", "u_sheen", "u_film", "u_subsurface", "u_parallax",
       "u_cloudLayer", "u_cloudWind", "u_cloudSun", "u_cloudLight", "u_cloudSky", "u_cloudShadow",
@@ -118,6 +118,7 @@ describe("UNIFORMS indirect light slots", () => {
       "u_skyIblParams", "u_lightLutParams", "u_contactShadow",
       "u_cameraDof", "u_cameraMotion", "u_cameraLens", "u_cameraGrade",
       "u_triplanar",
+      "u_shadowFrame", "u_shadowCascadeMat1", "u_shadowCascadeMat2", "u_shadowCascadeSplits", "u_shadowCascadeTexels", "u_shadowCascadeDir",
     ]);
   });
 });
@@ -304,5 +305,26 @@ describe("decodeCommands gradingLut", () => {
     assert.deepEqual(Array.from(c.texels), texels);
     assert.throws(() => decodeCommands(words([head(35, 0)])), /bad length 0 for opcode 35/);
     assert.throws(() => decodeCommands(words([head(35, 5), 2, 1, 2, 3, 4])), /bad length 5 for opcode 35/);
+  });
+});
+
+describe("decodeCommands viewportRect", () => {
+  // ViewportRect opcode 36 carries x, y, width, height sub-viewport coordinates for shadow cascade quadrants.
+  it("decodes a sub-viewport rectangle and rejects bad lengths", () => {
+    assert.deepEqual(decodeCommands(words([head(36, 4), 1024, 0, 1024, 1024])), [
+      { op: "viewportRect", x: 1024, y: 0, width: 1024, height: 1024 },
+    ]);
+    assert.throws(() => decodeCommands(words([head(36, 3), 0, 0, 1024])), /bad length 3 for opcode 36/);
+  });
+});
+
+describe("decodeCommands shadowLayer", () => {
+  // BindShadowLayer (opcode 37) carries the shadow-array target id and a layer index in 0..4.
+  it("decodes a shadow layer bind and rejects out-of-range layers or bad lengths", () => {
+    assert.deepEqual(decodeCommands(words([head(37, 2), 20, 0])), [{ op: "shadowLayer", target: 20, layer: 0 }]);
+    assert.deepEqual(decodeCommands(words([head(37, 2), 20, 3])), [{ op: "shadowLayer", target: 20, layer: 3 }]);
+    assert.throws(() => decodeCommands(words([head(37, 2), 20, 4])), /shadow layer 4/);
+    assert.throws(() => decodeCommands(words([head(37, 1), 20])), /bad length 1 for opcode 37/);
+    assert.throws(() => decodeCommands(words([head(37, 3), 20, 0, 1])), /bad length 3 for opcode 37/);
   });
 });

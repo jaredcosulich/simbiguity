@@ -11,6 +11,7 @@ lib.rs: pub use simbiguity_waves as waves
 lib.rs: pub use simbiguity_audio as audio
 lib.rs: pub use simbiguity_sky as sky
 lib.rs: pub use simbiguity_optics as optics
+lib.rs: pub use simbiguity_bioelectric as bioelectric
 lib.rs: pub use simbiguity_puzzle as puzzle
 lib.rs: pub use simbiguity_render as render
 lib.rs: pub use simbiguity_anim as anim
@@ -19,33 +20,51 @@ lib.rs: pub use simbiguity_props as props
 lib.rs: pub use simbiguity_weather as weather
 lib.rs: pub use simbiguity_materials as materials
 lib.rs: pub use simbiguity_colour as colour
+lib.rs: pub use simbiguity_signals as signals
 lib.rs: pub use simbiguity_thermal as thermal
 lib.rs: pub use simbiguity_geometry as geometry
 lib.rs: pub use simbiguity_fluids as fluids
+lib.rs: pub use simbiguity_ciphers as ciphers
+lib.rs: pub use simbiguity_hemodynamics as hemodynamics
 lib.rs: pub use simbiguity_chemistry as chemistry
 lib.rs: pub use simbiguity_moisture as moisture
 lib.rs: pub use simbiguity_flocks as flocks
 lib.rs: pub use simbiguity_terrain as terrain
 lib.rs: pub use simbiguity_plants as plants
 lib.rs: pub use simbiguity_snow as snow
+lib.rs: pub use simbiguity_life as life
+lib.rs: pub use simbiguity_neurons as neurons
+lib.rs: pub use simbiguity_perception as perception
+lib.rs: pub use simbiguity_rhythms as rhythms
+lib.rs: pub use simbiguity_learn as learn
+lib.rs: pub use simbiguity_turbid as turbid
 lib.rs: pub mod prelude
 lib.rs: mod prelude :: pub use simbiguity_core::{FixedClock, Lockstep, Rng, Seconds, Simulation, Snapshot, Steppable}
 lib.rs: mod prelude :: pub use simbiguity_math::{Mat4, Quat, Vec2, Vec3}
 lib.rs: mod prelude :: pub use simbiguity_colour::{ColourError, Pigment, Spectrum}
 lib.rs: mod prelude :: pub use simbiguity_geometry::{Aabb, GeometryError, Transform, TriMesh}
 lib.rs: mod prelude :: pub use simbiguity_materials::{Material, MaterialError}
+lib.rs: mod prelude :: pub use simbiguity_signals::{Biquad, Cascade, Coherence, Psd, Signal, SignalError, Window}
 lib.rs: mod prelude :: pub use simbiguity_audio::AudioError
+lib.rs: mod prelude :: pub use simbiguity_bioelectric::{BioelectricError, ConcentricSpheres, CurrentDipole, EcgLeads, HomogeneousSphere, LeadField, LeadSwap, Reference, Shell, Torso, VolumeConductor}
 lib.rs: mod prelude :: pub use simbiguity_circuits::{Circuit, CircuitError, CircuitInput, CircuitSim}
 lib.rs: mod prelude :: pub use simbiguity_flocks::{Boid, Bounds, Flock, FlockError, FlockInput, Obstacle, Predator, Species, SpeciesKind, VicsekInput, VicsekSim}
+lib.rs: mod prelude :: pub use simbiguity_hemodynamics::{Balloon, BalloonInput, BalloonParams, BalloonState, CardiacWave, HemodynamicsError, Hrf, Windkessel, WindkesselInput, WindkesselParams, WindkesselState}
+lib.rs: mod prelude :: pub use simbiguity_learn::{accuracy, apply_mask, check_no_leakage, cluster_purity, cross_validate, fit_power_law, generate_mask, k_fold_splits, least_squares, mean_pool, mse, r_squared, reconstruction_mse, reconstruction_r2, ridge, ridge_no_intercept, shuffled_labels, train_test_split, AttentiveProbe, AttentiveProbeConfig, AttentiveProbeInput, AttentiveProbeState, AttentiveProbeTrainer, CvReport, KMeans, LearnError, LinearModel, LinearProbe, LogisticConfig, LogisticInput, LogisticModel, LogisticState, LogisticTrainer, MaskedReconstructor, Mlp, MlpConfig, MlpInput, MlpState, MlpTrainer, Pca, PowerLawFit, ResidualVectorQuantizer, Split}
+lib.rs: mod prelude :: pub use simbiguity_life::{chi_squared, cross, expected_ratios, offspring, Allele, Dominance, Garden, GardenInput, GardenParams, Gene, Genotype, LifeError, LotkaVolterra, LotkaVolterraInput, LotkaVolterraParams, Phenotype, PunnettSquare, Rational}
 lib.rs: mod prelude :: pub use simbiguity_moisture::{AmbientAir, Boundary, MoistureError, MoistureInput, Sheet, SheetMaterial}
+lib.rs: mod prelude :: pub use simbiguity_neurons::{AxonParams, CompartmentKind, CompartmentSpec, Compartmental, CompartmentalInput, CompartmentalState, ConductionMeasurement, HelmholtzResult, HhInput, HhParams, HhState, HodgkinHuxley, Lif, LifInput, LifParams, LifState, MyelinatedAxonParams, Network, NetworkInput, NetworkState, NeuronError, NeuronId, SpikeEvent, Stimulus, Synapse, SynapseId, SynapseKind, SynapseParams, SynapseState}
 lib.rs: mod prelude :: pub use simbiguity_optics::{CameraObscura, OpticsError, ThinLens}
+lib.rs: mod prelude :: pub use simbiguity_perception::{BlindSpot, CorticalLesion, CorticalPoint, DetectionInput, DetectionSim, DetectionState, DondersEstimate, ExGaussian, Eye, Hemisphere, Modality, Observer, PerceptionError, PsychometricFunction, PsychometricKind, ReactionInput, ReactionSim, ReactionState, RetinotopyParams, Staircase, StaircaseInput, StaircaseRule, StaircaseState, StaircaseStepMode, VisualPoint}
 lib.rs: mod prelude :: pub use simbiguity_physics::{rigid::RigidBody, Ground, PhysicsError, PhysicsInput, World}
 lib.rs: mod prelude :: pub use simbiguity_plants::{BranchSegment, CrownEnvelope, Leaf, LeafOptics, LeafPigments, NeighbourCanopy, Plant, PlantError, PlantInput, PlantSnapshot, PlantState, SeasonState, ShadowGrid}
 lib.rs: mod prelude :: pub use simbiguity_puzzle::{Goal, Level, UndoStack}
+lib.rs: mod prelude :: pub use simbiguity_rhythms::{Coupling, FrequencyDistribution, JansenRit, JansenRitInput, JansenRitParams, JansenRitState, OrderParameter, Pair, PairInput, PairMode, PairState, PhaseNetwork, PhaseNetworkInput, PhaseNetworkState, RhythmsError, WilsonCowan, WilsonCowanInput, WilsonCowanParams, WilsonCowanState}
 lib.rs: mod prelude :: pub use simbiguity_sky::{Place, SkyError, UtcDateTime}
 lib.rs: mod prelude :: pub use simbiguity_snow::{Ice, SnowCover, SnowElement, SnowError, SnowInput, WeatherInputs}
 lib.rs: mod prelude :: pub use simbiguity_terrain::{EvolutionMode, Heightfield, LandscapeInput, LandscapeParams, LandscapePreset, LandscapeSim, Layers, RockKind, RockLayer, TerrainError}
 lib.rs: mod prelude :: pub use simbiguity_thermal::{ThermalError, ThermalInput, ThermalNetwork}
+lib.rs: mod prelude :: pub use simbiguity_turbid::{banana_sensitivity, differential_pathlength_factor, diffuse_reflectance, haemoglobin_isosbestic_nm, mean_photon_pathlength, run_monte_carlo, slab_transmittance, solve_mbll, subtract_short_channel, HaemoglobinChange, Layer, LayeredSlab, MonteCarloConfig, MonteCarloResult, OpticalMedium, PhotonOutcome, PhotonPath, RgbMedium, ShortChannelResult, TurbidError}
 lib.rs: mod prelude :: pub use simbiguity_waves::{Pipe, Tank, WaveError, WaveString}
 lib.rs: mod prelude :: pub use simbiguity_weather::{WeatherError, WeatherInput, WeatherSim}
 lib.rs: mod prelude :: pub use simbiguity_anim::{Ease, Timeline, Tween}

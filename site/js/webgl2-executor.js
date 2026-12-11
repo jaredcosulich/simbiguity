@@ -19,12 +19,12 @@ import {
 } from "./command-decode.js";
 import {
   CLOUD_SHADOW_UNIT, FRESNEL_LUT_UNIT, HEIGHT_UNIT, LUT_UNIT, NEUTRAL, PROBE_UNIT, PROJECTOR_UNIT,
-  attachCubeFace, bindCloudShadowTarget, bindGradingLutAtlas, bindGrassBendAtlas, bindLightLutAtlas,
-  bindOneProgramSamplers, bindPassTexture, bindProgramSamplers, bindShadowTarget, bindSkyIblAtlas,
-  bindTerrainAtlas, bindTexturesSlot, bindUploadedMesh, bindUploadedTexture, bindUploadedVolume,
-  clearBoundTarget, drawFullscreenPass, resetFrameTextures, setLightsUniform, updateUploadedMesh,
-  uploadGradingLutAtlas, uploadGrassBendAtlas, uploadLightLutAtlas, uploadProbesAtlas, uploadSkyIblAtlas,
-  uploadTerrainAtlas, upsertVolume,
+  attachCubeFace, attachShadowLayer, bindCloudShadowTarget, bindGradingLutAtlas, bindGrassBendAtlas,
+  bindLightLutAtlas, bindOneProgramSamplers, bindPassTexture, bindProgramSamplers, bindShadowTarget,
+  bindSkyIblAtlas, bindTerrainAtlas, bindTexturesSlot, bindUploadedMesh, bindUploadedTexture,
+  bindUploadedVolume, clearBoundTarget, drawFullscreenPass, resetFrameTextures, setLightsUniform,
+  updateUploadedMesh, uploadGradingLutAtlas, uploadGrassBendAtlas, uploadLightLutAtlas,
+  uploadProbesAtlas, uploadSkyIblAtlas, uploadTerrainAtlas, upsertVolume,
 } from "./gl-bindings.js";
 import {
   createMesh, createTexture, drawInstanced, drawInstancedTransforms, setBlend, setCull, setDepth,
@@ -42,7 +42,7 @@ export {
 } from "./command-decode.js";
 export {
   CLOUD_SHADOW_UNIT, FRESNEL_LUT_UNIT, GRADING_LUT_UNIT, GRASS_BEND_UNIT, HEIGHT_UNIT, LUT_UNIT, PASS_SLOTS, PASS_UNITS, PROBE_UNIT, PROJECTOR_UNIT, SHADOW_CUBE_SLOTS, SHADOW_CUBE_UNIT,
-  SHADOW_SLOTS, SHADOW_UNIT, SKY_IBL_UNIT, TERRAIN_HEIGHT_UNIT, TEXTURE_SLOTS, VOLUME_UNIT,
+  SHADOW_SAMPLER, SHADOW_UNIT, SKY_IBL_UNIT, TERRAIN_HEIGHT_UNIT, TEXTURE_SLOTS, VOLUME_UNIT,
 } from "./gl-bindings.js";
 export { HdrUnsupportedError } from "./gl-setup.js";
 // Frame pacing lives beside the executor: one rAF loop, a frame-time
@@ -288,6 +288,7 @@ export class WebGL2Executor {
     switch (c.op) {
       case "clear": clearBoundTarget(gl, this.bound, c.rgba); break;
       case "viewport": gl.viewport(0, 0, c.width, c.height); break;
+      case "viewportRect": gl.viewport(c.x, c.y, c.width, c.height); break;
       case "program":
         this.current = this.#program(c.id);
         this.currentId = c.id;
@@ -322,6 +323,7 @@ export class WebGL2Executor {
       case "bindTarget": this.#bindTarget(c.id === null ? null : this.#target(c.id)); break;
       case "bindTexture": bindPassTexture(gl, this.#target(c.target), c.unit, c.attachment, c.target); break;
       case "cubeFace": this.bound = attachCubeFace(gl, this.#target(c.target), c.target, c.face); break;
+      case "shadowLayer": this.bound = attachShadowLayer(gl, this.#target(c.target), c.target, c.layer); break;
       case "shadow": bindShadowTarget(gl, this.#target(c.target), c.slot, c.target); break;
       case "volume": bindUploadedVolume(gl, this.volumes, c.id); break;
       case "projector": bindUploadedTexture(gl, this.textures, c.id, PROJECTOR_UNIT); break;

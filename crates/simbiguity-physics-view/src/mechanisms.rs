@@ -77,6 +77,41 @@ const DOOR: usize = 0;
 const DRAWER: usize = 1;
 const LEVER: usize = 2;
 const LAMP: usize = 3;
+const ATWOOD_HEAVY: usize = 4;
+const ATWOOD_LIGHT: usize = 5;
+const SASH: usize = 6;
+const SASH_WEIGHT_L: usize = 7;
+const SASH_WEIGHT_R: usize = 8;
+const TACKLE_CRATE: usize = 9;
+const TACKLE_HAUL: usize = 10;
+
+/// Rope indices in [`World::ropes`].
+const ATWOOD_ROPE: usize = 0;
+const SASH_ROPE_L: usize = 1;
+const SASH_ROPE_R: usize = 2;
+const TACKLE_ROPE: usize = 3;
+
+/// Atwood machine masses (2 kg and 1 kg) and travel (m).
+pub const ATWOOD_HEAVY_MASS: f64 = 2.0;
+/// Lighter Atwood weight mass, kg.
+pub const ATWOOD_LIGHT_MASS: f64 = 1.0;
+const ATWOOD_TRAVEL: f64 = 0.55;
+
+/// Sash window (6 kg) balanced by two 3 kg counterweights.
+pub const SASH_MASS: f64 = 6.0;
+/// Each sash counterweight's mass, kg.
+pub const SASH_WEIGHT_MASS: f64 = 3.0;
+/// Maximum sash travel above the sill, metres.
+pub const SASH_TRAVEL: f64 = 0.42;
+const SASH_PUSH: f64 = 48.0;
+const SASH_PUSH_TIME: f64 = 0.4;
+
+/// Four-fall block and tackle: 40 kg crate balanced by a 10 kg hauling weight.
+pub const TACKLE_CRATE_MASS: f64 = 40.0;
+/// Hauling counterweight mass, kg (a quarter of [`TACKLE_CRATE_MASS`]).
+pub const TACKLE_HAUL_MASS: f64 = 10.0;
+const TACKLE_PULL: f64 = 85.0;
+const TACKLE_PULL_TIME: f64 = 0.6;
 
 /// A push being held on a body for a while.
 #[derive(Debug, Clone, Copy)]
@@ -94,6 +129,7 @@ pub struct Mechanisms {
     clock: FixedClock,
     holds: Vec<Hold>,
     door_limit: JointLimit,
+    atwood_accel: f64,
     /// Hold the simulation still.
     pub paused: bool,
     /// Frames drawn since anything that changes the picture; see
@@ -144,6 +180,7 @@ impl Mechanisms {
             clock: FixedClock::new(Seconds::from_hz(STEP_HZ)),
             holds: Vec::new(),
             door_limit,
+            atwood_accel: 0.0,
             paused: false,
             still_frames: 0,
             drawn_size: (0, 0),
@@ -201,7 +238,17 @@ impl Mechanisms {
             h.left -= dt;
         }
         self.holds.retain(|h| h.left > 1e-9);
-        self.world.step(dt)
+        let v_before = (
+            self.world.bodies[ATWOOD_HEAVY].linear_velocity.y,
+            self.world.bodies[ATWOOD_LIGHT].linear_velocity.y,
+        );
+        self.world.step(dt)?;
+        let v_after = (
+            self.world.bodies[ATWOOD_HEAVY].linear_velocity.y,
+            self.world.bodies[ATWOOD_LIGHT].linear_velocity.y,
+        );
+        self.atwood_accel = ((v_after.1 - v_before.1) - (v_after.0 - v_before.0)) / (2.0 * dt);
+        Ok(())
     }
 
     fn hold(&mut self, body: usize, force: Vec3, at: Vec3, seconds: f64) {

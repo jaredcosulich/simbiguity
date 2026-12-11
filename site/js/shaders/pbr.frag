@@ -78,22 +78,27 @@ uniform sampler2D u_normalMap;
 uniform vec4 u_uvScale;     // xy repeats, z normal-map strength, w multiscatter (1 = on)
 uniform vec4 u_triplanar;   // xy uv_offset, z world-space scale (repeats/m), w triplanar (>0.5)
 // Shadows (crates/simbiguity-render/src/shadow.rs). A light whose packed
-// word [3].z is s + 1 reads shadow slot s: a flat map of distances
-// (u_shadowS, through u_shadowMat[s]) for the sun and spot lamps, or a cube
-// of them (u_shadowCubeS, by direction) for a point bulb. Per slot:
-// u_shadowParams = texel size (m; at 1 m for perspective maps), light size
-// (m; tan of angular radius for the sun), kind (0 sun, 1 spot, 2 point),
-// pixels across.
+// word [3].z is s + 1 reads shadow slot s: layer s of the shared flat
+// shadow-map array (u_shadowMaps, through u_shadowMat[s]) for the sun and
+// spot lamps, or a cube of them (u_shadowCubeS, by direction) for a point
+// bulb. Smaller tiered flat maps draw into the bottom-left corner of their
+// layer and are scaled by u_shadowParams[s].w / textureSize(u_shadowMaps, 0).x.
+// Per slot: u_shadowParams = texel size (m; at 1 m for perspective maps),
+// light size (m; tan of angular radius for the sun), kind (0 sun, 1 spot,
+// 2 point), pixels across.
 uniform mat4 u_shadowMat[4];
 uniform vec4 u_shadowParams[4];
-uniform sampler2D u_shadow0;
-uniform sampler2D u_shadow1;
-uniform sampler2D u_shadow2;
-uniform sampler2D u_shadow3;
+uniform highp sampler2DArray u_shadowMaps;
 uniform samplerCube u_shadowCube0;
 uniform samplerCube u_shadowCube1;
 uniform samplerCube u_shadowCube2;
 uniform samplerCube u_shadowCube3;
+uniform float u_shadowFrame;
+uniform mat4 u_shadowCascadeMat1;
+uniform mat4 u_shadowCascadeMat2;
+uniform vec4 u_shadowCascadeSplits;
+uniform vec4 u_shadowCascadeTexels;
+uniform vec4 u_shadowCascadeDir;
 // Irradiance probes (crates/simbiguity-render/src/probes.rs,
 // Probes::uniforms and Probes::write_texels). One atlas: per probe an
 // 8x8 tile (6x6 octahedral texels inside a wrapped border), irradiance
@@ -108,6 +113,7 @@ uniform vec4 u_gi;
 
 // shadow.rs constants.
 const float MAX_FILTER_TEXELS = 24.0;
+const float MIN_FILTER_TEXELS = 1.5;
 const float BIAS_CONSTANT = 0.5;
 const float BIAS_SLOPE = 1.0;
 const float NORMAL_BIAS_BASE = 1.5;
@@ -115,11 +121,11 @@ const float NORMAL_BIAS_SLOPE = 2.0;
 const float MAX_SLOPE = 4.0;
 const float NEAR = 0.02;
 const float NOTHING = 1.0e30;
-const vec2 POISSON[16] = vec2[16](
-  vec2(-0.942016, -0.399062), vec2(0.945586, -0.768907), vec2(-0.094184, -0.929389), vec2(0.344959, 0.293878),
-  vec2(-0.915886, 0.457714), vec2(-0.815442, -0.879125), vec2(-0.382775, 0.276768), vec2(0.974844, 0.756484),
-  vec2(0.443233, -0.975116), vec2(0.537430, -0.473734), vec2(-0.264969, -0.418930), vec2(0.791975, 0.190909),
-  vec2(-0.241888, 0.997065), vec2(-0.814100, 0.914376), vec2(0.199841, 0.786414), vec2(0.143832, -0.141008));
+const int PCF_TAPS = 12;
+const vec2 POISSON_12[12] = vec2[12](
+  vec2( 0.204124,  0.000000), vec2(-0.260699,  0.238822), vec2( 0.039904, -0.454688), vec2( 0.328595,  0.428593),
+  vec2(-0.603011, -0.106664), vec2( 0.571225, -0.363367), vec2(-0.191064,  0.710747), vec2(-0.364379, -0.701590),
+  vec2( 0.790557,  0.288710), vec2(-0.822442,  0.339492), vec2( 0.396472, -0.847237), vec2( 0.292982,  0.934074));
 
 in vec3 v_world;
 in vec3 v_normal;
@@ -764,25 +770,94 @@ vec3 mapped_normal(vec3 n, vec2 uv) {
   return normalize(t * ts.x + b * ts.y + n * ts.z);
 }
 
-// The distance slot s's map stores in the direction of world point q from
-// a light at (or, for the sun, toward) lp; NOTHING when q is off the map.
-// Samplers cannot be indexed by a variable in GLSL ES 3.00, hence the ifs.
-float stored(int s, int kind, vec3 q, vec3 lp) {
-  if (kind == 2) {
-    vec3 d = q - lp;
-    if (s == 0) return textureLod(u_shadowCube0, d, 0.0).r;
-    if (s == 1) return textureLod(u_shadowCube1, d, 0.0).r;
-    if (s == 2) return textureLod(u_shadowCube2, d, 0.0).r;
-    return textureLod(u_shadowCube3, d, 0.0).r;
-  }
-  vec4 c = u_shadowMat[s] * vec4(q, 1.0);
+// Exact single-texel fetch from 2D shadow array slot s (R32F, NEAREST).
+float fetch_shadow_2d(int s, ivec2 tc) {
+  return texelFetch(u_shadowMaps, ivec3(tc, s), 0).r;
+}
+
+// Nearest distance sample from point-light cube shadow slot s.
+float sample_shadow_cube(int s, vec3 d) {
+  if (s == 0) return textureLod(u_shadowCube0, d, 0.0).r;
+  if (s == 1) return textureLod(u_shadowCube1, d, 0.0).r;
+  if (s == 2) return textureLod(u_shadowCube2, d, 0.0).r;
+  return textureLod(u_shadowCube3, d, 0.0).r;
+}
+
+// Single-texel distance lookup inside a 2D map (or cascade quadrant).
+float stored_2d(int s, mat4 mat, ivec2 origin, int dim, vec3 q) {
+  vec4 c = mat * vec4(q, 1.0);
   if (c.w <= 0.0) return NOTHING;
   vec2 uv = c.xy / c.w * 0.5 + 0.5;
   if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) return NOTHING;
-  if (s == 0) return textureLod(u_shadow0, uv, 0.0).r;
-  if (s == 1) return textureLod(u_shadow1, uv, 0.0).r;
-  if (s == 2) return textureLod(u_shadow2, uv, 0.0).r;
-  return textureLod(u_shadow3, uv, 0.0).r;
+  ivec2 tc = clamp(ivec2(floor(uv * float(dim))), ivec2(0), ivec2(dim - 1)) + origin;
+  return fetch_shadow_2d(s, tc);
+}
+
+// shadow.rs `compare_bilinear`: 2x2 texelFetch comparison with bilinear
+// weights on the 0/1 results (never averages raw distances).
+float compare_bilinear_2d(int s, vec2 uv, ivec2 origin, int dim, float refDist) {
+  if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) return 1.0;
+  vec2 p = uv * float(dim) - 0.5;
+  ivec2 i0 = ivec2(floor(p));
+  vec2 f = p - vec2(i0);
+  ivec2 hi = ivec2(dim - 1);
+  ivec2 c0 = clamp(i0, ivec2(0), hi) + origin;
+  ivec2 c1 = clamp(i0 + ivec2(1), ivec2(0), hi) + origin;
+  float b00 = fetch_shadow_2d(s, ivec2(c0.x, c0.y)) < refDist ? 0.0 : 1.0;
+  float b10 = fetch_shadow_2d(s, ivec2(c1.x, c0.y)) < refDist ? 0.0 : 1.0;
+  float b01 = fetch_shadow_2d(s, ivec2(c0.x, c1.y)) < refDist ? 0.0 : 1.0;
+  float b11 = fetch_shadow_2d(s, ivec2(c1.x, c1.y)) < refDist ? 0.0 : 1.0;
+  return mix(mix(b00, b10, f.x), mix(b01, b11, f.x), f.y);
+}
+
+// Face-local 2x2 bilinear shadow comparison on a point-light cube map, using
+// the OpenGL cube-face (sc, tc) table verified by `cube_faces_match_gpu_sampling`.
+float compare_bilinear_cube(int s, vec3 d, float res, float refDist) {
+  vec3 ad = abs(d);
+  vec3 fn;
+  vec3 du;
+  vec3 dv;
+  float u;
+  float v;
+  if (ad.x >= ad.y && ad.x >= ad.z) {
+    float ma = max(ad.x, 1e-6);
+    if (d.x >= 0.0) {
+      fn = vec3(1.0, 0.0, 0.0); du = vec3(0.0, 0.0, -1.0); dv = vec3(0.0, -1.0, 0.0);
+      u = -d.z / ma; v = -d.y / ma;
+    } else {
+      fn = vec3(-1.0, 0.0, 0.0); du = vec3(0.0, 0.0, 1.0); dv = vec3(0.0, -1.0, 0.0);
+      u = d.z / ma; v = -d.y / ma;
+    }
+  } else if (ad.y >= ad.x && ad.y >= ad.z) {
+    float ma = max(ad.y, 1e-6);
+    if (d.y >= 0.0) {
+      fn = vec3(0.0, 1.0, 0.0); du = vec3(1.0, 0.0, 0.0); dv = vec3(0.0, 0.0, 1.0);
+      u = d.x / ma; v = d.z / ma;
+    } else {
+      fn = vec3(0.0, -1.0, 0.0); du = vec3(1.0, 0.0, 0.0); dv = vec3(0.0, 0.0, -1.0);
+      u = d.x / ma; v = -d.z / ma;
+    }
+  } else {
+    float ma = max(ad.z, 1e-6);
+    if (d.z >= 0.0) {
+      fn = vec3(0.0, 0.0, 1.0); du = vec3(1.0, 0.0, 0.0); dv = vec3(0.0, -1.0, 0.0);
+      u = d.x / ma; v = -d.y / ma;
+    } else {
+      fn = vec3(0.0, 0.0, -1.0); du = vec3(-1.0, 0.0, 0.0); dv = vec3(0.0, -1.0, 0.0);
+      u = -d.x / ma; v = -d.y / ma;
+    }
+  }
+  vec2 p = (vec2(u, v) * 0.5 + 0.5) * res - 0.5;
+  vec2 i0 = floor(p);
+  vec2 f = p - i0;
+  float invRes = 2.0 / max(res, 1.0);
+  vec2 ndc0 = (i0 + 0.5) * invRes - 1.0;
+  vec2 ndc1 = ndc0 + invRes;
+  float b00 = sample_shadow_cube(s, fn + du * ndc0.x + dv * ndc0.y) < refDist ? 0.0 : 1.0;
+  float b10 = sample_shadow_cube(s, fn + du * ndc1.x + dv * ndc0.y) < refDist ? 0.0 : 1.0;
+  float b01 = sample_shadow_cube(s, fn + du * ndc0.x + dv * ndc1.y) < refDist ? 0.0 : 1.0;
+  float b11 = sample_shadow_cube(s, fn + du * ndc1.x + dv * ndc1.y) < refDist ? 0.0 : 1.0;
+  return mix(mix(b00, b10, f.x), mix(b01, b11, f.x), f.y);
 }
 
 // shadow.rs `slope` and `depth_bias`.
@@ -797,21 +872,12 @@ float penumbra_width(float size, float receiver, float blocker, bool sun) {
   return sun ? size * gap : size * gap / max(blocker, NEAR);
 }
 
-// How much of light lp (kind from the slot) reaches world point x with
-// normal n, from 0 (shadowed) to 1 (lit), through shadow slot s.
-// 1. Blocker search: average the distances of whatever lies nearer the
-//    light than the surface, over a disc as wide as the softest penumbra.
-// 2. Percentage-closer filtering: the fraction of comparisons that pass,
-//    over a disc as wide as the penumbra those blockers cast.
-// Uses normal-offset bias scaled by texel size and sin(theta), plus exact
-// perspective plane-ray intersection on point/spot maps so grazing ceilings
-// show zero shadow acne banding.
-float shadow_factor(int s, vec3 x, vec3 n, vec3 l, vec3 lp) {
-  vec4 prm = u_shadowParams[s];
-  int kind = int(prm.z + 0.5);
+// Evaluates PCSS + 12-tap bilinear-weighted PCF on one shadow map or cascade.
+float shadow_factor_slice(
+  int s, int kind, mat4 mat, ivec2 origin, int dim, float texel, float size,
+  vec3 x, vec3 n, vec3 l, vec3 lp, mat2 rot
+) {
   bool sun = kind == 0;
-  if (sun) lp = normalize(lp);
-  float texel = sun ? prm.x : prm.x * length(lp - x);
   float nl = clamp(dot(n, l), 0.0, 1.0);
   float sinTheta = sqrt(max(1.0 - nl * nl, 0.0));
   float nOff = texel * (NORMAL_BIAS_BASE + NORMAL_BIAS_SLOPE * sinTheta);
@@ -821,26 +887,21 @@ float shadow_factor(int s, vec3 x, vec3 n, vec3 l, vec3 lp) {
   float pDist = dot(p - lp, -n);
   float bias = texel * (BIAS_CONSTANT + BIAS_SLOPE * slope_of(nl));
   float follow = 1.0 / max(nl, 1.0 / sqrt(1.0 + MAX_SLOPE * MAX_SLOPE));
-  // Two directions across the light's rays.
   vec3 ray = -l;
   vec3 ta = normalize(cross(ray, abs(ray.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
   vec3 tb = cross(ray, ta);
-  // Turn the disc by a per-pixel angle so neighbours sample differently;
-  // the eye averages the grain into a smooth edge rather than bands.
-  float ang = 6.2831853 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-  mat2 rot = mat2(cos(ang), sin(ang), -sin(ang), cos(ang));
 
-  float size = prm.y;
+  float minRadius = MIN_FILTER_TEXELS * texel;
   float limit = MAX_FILTER_TEXELS * texel;
-  float search = clamp(sun ? size * 4.0 : size * 3.0, texel, limit);
+  float search = clamp(sun ? size * 4.0 : size * 3.0, minRadius, limit);
   float maxSearchDelta = MAX_SLOPE * search;
   float pDistPos = max(pDist, 1e-4);
   float sum = 0.0;
   float found = 0.0;
-  for (int i = 0; i < 16; i++) {
-    vec2 o = rot * POISSON[i] * search;
+  for (int i = 0; i < PCF_TAPS; i++) {
+    vec2 o = rot * POISSON_12[i] * search;
     vec3 off = ta * o.x + tb * o.y;
-    float d = stored(s, kind, p + off, lp);
+    float d = kind == 2 ? sample_shadow_cube(s, (p + off) - lp) : stored_2d(s, mat, origin, dim, p + off);
     float offN = dot(off, n);
     float expected = sun
       ? (dr + offN * follow)
@@ -851,20 +912,73 @@ float shadow_factor(int s, vec3 x, vec3 n, vec3 l, vec3 lp) {
     }
   }
   if (found == 0.0) return 1.0;
-  float radius = clamp(penumbra_width(size, dr, sum / found, sun), texel, limit);
+  float radius = clamp(penumbra_width(size, dr, sum / found, sun), minRadius, limit);
   float maxPcfDelta = MAX_SLOPE * radius;
   float lit = 0.0;
-  for (int i = 0; i < 16; i++) {
-    vec2 o = rot * POISSON[i] * radius;
+  for (int i = 0; i < PCF_TAPS; i++) {
+    vec2 o = rot * POISSON_12[i] * radius;
     vec3 off = ta * o.x + tb * o.y;
-    float d = stored(s, kind, p + off, lp);
     float offN = dot(off, n);
     float expected = sun
       ? (dr + offN * follow)
       : clamp(pDistPos * sqrt(dr2 + dot(o, o)) / max(pDistPos - offN, 0.05 * dr), max(dr - maxPcfDelta, NEAR), dr + maxPcfDelta);
-    lit += d < expected - bias ? 0.0 : 1.0;
+    float refDist = expected - bias;
+    if (kind == 2) {
+      lit += compare_bilinear_cube(s, (p + off) - lp, float(dim), refDist);
+    } else {
+      vec4 c = mat * vec4(p + off, 1.0);
+      lit += c.w <= 0.0 ? 1.0 : compare_bilinear_2d(s, c.xy / c.w * 0.5 + 0.5, origin, dim, refDist);
+    }
   }
-  return lit / 16.0;
+  return lit / float(PCF_TAPS);
+}
+
+// How much of light lp (kind from the slot) reaches world point x with
+// normal n, from 0 (shadowed) to 1 (lit), through shadow slot s.
+// Uses per-frame temporal interleaved-gradient-noise disc rotation, bilinear-
+// weighted 2x2 comparisons, a 1.5-texel minimum filter floor, and view-depth
+// cascade selection with a 10% blend band for directional sun/moon maps.
+float shadow_factor(int s, vec3 x, vec3 n, vec3 l, vec3 lp) {
+  vec4 prm = u_shadowParams[s];
+  int kind = int(prm.z + 0.5);
+  bool sun = kind == 0;
+  if (sun) lp = normalize(lp);
+  vec2 ignCoord = gl_FragCoord.xy + 5.588238 * mod(u_shadowFrame, 16.0);
+  float ang = 6.2831853 * fract(52.9829189 * fract(dot(ignCoord, vec2(0.06711056, 0.00583715))));
+  mat2 rot = mat2(cos(ang), sin(ang), -sin(ang), cos(ang));
+
+  bool cascaded = sun && u_shadowCascadeSplits.w > 0.5 && int(u_shadowCascadeSplits.w - 0.5) == s;
+  int q = cascaded ? int(u_shadowCascadeTexels.w + 0.5) : int(prm.w + 0.5);
+  int baseCascade = 0;
+  float blendW = 0.0;
+  if (cascaded) {
+    float viewDepth = dot(x - u_eye.xyz, u_shadowCascadeDir.xyz);
+    float s0 = u_shadowCascadeSplits.x;
+    float s1 = u_shadowCascadeSplits.y;
+    float cNear = u_shadowCascadeDir.w;
+    baseCascade = viewDepth <= s0 ? 0 : (viewDepth <= s1 ? 1 : 2);
+    if (baseCascade == 0) {
+      float band = max(0.1 * (s0 - cNear), 0.05);
+      blendW = smoothstep(s0 - band, s0, viewDepth);
+    } else if (baseCascade == 1) {
+      float band = max(0.1 * (s1 - s0), 0.05);
+      blendW = smoothstep(s1 - band, s1, viewDepth);
+    }
+  }
+
+  float vis = 1.0;
+  for (int pass = 0; pass < 2; pass++) {
+    if (pass == 1 && blendW <= 0.0) break;
+    int ci = cascaded ? (pass == 0 ? baseCascade : baseCascade + 1) : 0;
+    mat4 cm = (!cascaded || ci == 0) ? u_shadowMat[s] : (ci == 1 ? u_shadowCascadeMat1 : u_shadowCascadeMat2);
+    ivec2 co = (!cascaded || ci == 0) ? ivec2(0, 0) : (ci == 1 ? ivec2(q, 0) : ivec2(0, q));
+    float ct = cascaded
+      ? (ci == 0 ? u_shadowCascadeTexels.x : (ci == 1 ? u_shadowCascadeTexels.y : u_shadowCascadeTexels.z))
+      : (sun ? prm.x : prm.x * length(lp - x));
+    float vPass = shadow_factor_slice(s, kind, cm, co, q, ct, prm.y, x, n, l, lp, rot);
+    vis = pass == 0 ? vPass : mix(vis, vPass, blendW);
+  }
+  return vis;
 }
 
 void main() {

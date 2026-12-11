@@ -1,0 +1,320 @@
+{
+  "entities": {
+    "scripts/wasm-size/analyze.js::analyzeWasmBytes": {
+      "filePath": "scripts/wasm-size/analyze.js",
+      "importedBy": [
+        "scripts/wasm-size/analyze.js::analyzeWasmFile",
+        "site/integration/wasm-size.test.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/wasm-size/parse.js::parseWasmSections",
+        "scripts/wasm-size/symbols.js::classifyCategory",
+        "scripts/wasm-size/symbols.js::classifyCrate",
+        "scripts/wasm-size/symbols.js::demangleRustSymbol",
+        "scripts/wasm-size/symbols.js::groupGenericStems"
+      ],
+      "name": "analyzeWasmBytes"
+    },
+    "scripts/wasm-size/analyze.js::analyzeWasmFile": {
+      "filePath": "scripts/wasm-size/analyze.js",
+      "importedBy": [
+        "scripts/wasm-size.js::analysis",
+        "scripts/wasm-size.js::runBatch",
+        "site/integration/wasm-size.test.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/wasm-size/analyze.js::analyzeWasmBytes"
+      ],
+      "name": "analyzeWasmFile"
+    },
+    "scripts/wasm-size/analyze.js::detectUnusedCodeFlags": {
+      "filePath": "scripts/wasm-size/analyze.js",
+      "importedBy": [
+        "scripts/wasm-size.js::runBatch",
+        "site/integration/wasm-size.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "detectUnusedCodeFlags"
+    },
+    "scripts/wasm-size/budget.js::computeGrowth": {
+      "filePath": "scripts/wasm-size/budget.js",
+      "importedBy": [
+        "scripts/wasm-size.js::runBatch",
+        "site/integration/wasm-size.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "computeGrowth"
+    },
+    "scripts/wasm-size/budget.js::parseBudgetFile": {
+      "filePath": "scripts/wasm-size/budget.js",
+      "importedBy": [
+        "scripts/wasm-size.js::runBatch",
+        "site/integration/wasm-size.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "parseBudgetFile"
+    },
+    "scripts/wasm-size/budget.js::selectAuditTargets": {
+      "filePath": "scripts/wasm-size/budget.js",
+      "importedBy": [
+        "site/integration/wasm-size.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "selectAuditTargets"
+    },
+    "scripts/wasm-size/parse.js::countImportedFunctions": {
+      "filePath": "scripts/wasm-size/parse.js",
+      "importedBy": [
+        "scripts/wasm-size/parse.js::parseWasmSections",
+        "site/integration/wasm-size.test.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/wasm-size/parse.js::readLeb128",
+        "scripts/wasm-size/parse.js::readUtf8Name"
+      ],
+      "name": "countImportedFunctions"
+    },
+    "scripts/wasm-size/parse.js::parseWasmSections": {
+      "filePath": "scripts/wasm-size/parse.js",
+      "importedBy": [
+        "scripts/wasm-size/analyze.js::analyzeWasmBytes",
+        "site/integration/wasm-size.test.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/wasm-size/parse.js::countImportedFunctions",
+        "scripts/wasm-size/parse.js::readCodeBodies",
+        "scripts/wasm-size/parse.js::readLeb128",
+        "scripts/wasm-size/parse.js::readNameSubsection",
+        "scripts/wasm-size/parse.js::readUtf8Name"
+      ],
+      "name": "parseWasmSections"
+    },
+    "scripts/wasm-size/parse.js::readCodeBodies": {
+      "filePath": "scripts/wasm-size/parse.js",
+      "importedBy": [
+        "scripts/wasm-size/parse.js::parseWasmSections",
+        "site/integration/wasm-size.test.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/wasm-size/parse.js::readLeb128"
+      ],
+      "name": "readCodeBodies"
+    },
+    "scripts/wasm-size/parse.js::readLeb128": {
+      "filePath": "scripts/wasm-size/parse.js",
+      "importedBy": [
+        "scripts/wasm-size/parse.js::countImportedFunctions",
+        "scripts/wasm-size/parse.js::parseWasmSections",
+        "scripts/wasm-size/parse.js::readCodeBodies",
+        "scripts/wasm-size/parse.js::readNameSubsection",
+        "scripts/wasm-size/parse.js::readUtf8Name",
+        "site/integration/wasm-size.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "readLeb128"
+    },
+    "scripts/wasm-size/parse.js::readNameSubsection": {
+      "filePath": "scripts/wasm-size/parse.js",
+      "importedBy": [
+        "scripts/wasm-size/parse.js::parseWasmSections",
+        "site/integration/wasm-size.test.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/wasm-size/parse.js::readLeb128",
+        "scripts/wasm-size/parse.js::readUtf8Name"
+      ],
+      "name": "readNameSubsection"
+    },
+    "scripts/wasm-size/parse.js::readUtf8Name": {
+      "filePath": "scripts/wasm-size/parse.js",
+      "importedBy": [
+        "scripts/wasm-size/parse.js::countImportedFunctions",
+        "scripts/wasm-size/parse.js::parseWasmSections",
+        "scripts/wasm-size/parse.js::readNameSubsection",
+        "site/integration/wasm-size.test.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/wasm-size/parse.js::readLeb128"
+      ],
+      "name": "readUtf8Name"
+    },
+    "scripts/wasm-size/report.js::formatBytes": {
+      "filePath": "scripts/wasm-size/report.js",
+      "importedBy": [
+        "scripts/wasm-size/report.js::formatContributorsSection",
+        "scripts/wasm-size/report.js::formatSizeTable",
+        "site/integration/wasm-size.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "formatBytes"
+    },
+    "scripts/wasm-size/report.js::formatContributorsSection": {
+      "filePath": "scripts/wasm-size/report.js",
+      "importedBy": [
+        "scripts/wasm-size/report.js::formatReport",
+        "site/integration/wasm-size.test.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/wasm-size/report.js::formatBytes"
+      ],
+      "name": "formatContributorsSection"
+    },
+    "scripts/wasm-size/report.js::formatReport": {
+      "filePath": "scripts/wasm-size/report.js",
+      "importedBy": [
+        "site/integration/wasm-size.test.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/wasm-size/report.js::formatContributorsSection",
+        "scripts/wasm-size/report.js::formatSizeTable"
+      ],
+      "name": "formatReport"
+    },
+    "scripts/wasm-size/report.js::formatSignedBytes": {
+      "filePath": "scripts/wasm-size/report.js",
+      "importedBy": [
+        "scripts/wasm-size/report.js::formatSizeTable",
+        "site/integration/wasm-size.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "formatSignedBytes"
+    },
+    "scripts/wasm-size/report.js::formatSignedPct": {
+      "filePath": "scripts/wasm-size/report.js",
+      "importedBy": [
+        "scripts/wasm-size/report.js::formatSizeTable",
+        "site/integration/wasm-size.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "formatSignedPct"
+    },
+    "scripts/wasm-size/report.js::formatSizeTable": {
+      "filePath": "scripts/wasm-size/report.js",
+      "importedBy": [
+        "scripts/wasm-size/report.js::formatReport",
+        "site/integration/wasm-size.test.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/wasm-size/report.js::formatBytes",
+        "scripts/wasm-size/report.js::formatSignedBytes",
+        "scripts/wasm-size/report.js::formatSignedPct"
+      ],
+      "name": "formatSizeTable"
+    },
+    "scripts/wasm-size/symbols.js::classifyCategory": {
+      "filePath": "scripts/wasm-size/symbols.js",
+      "importedBy": [
+        "scripts/wasm-size/analyze.js::analyzeWasmBytes",
+        "site/integration/wasm-size.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "classifyCategory"
+    },
+    "scripts/wasm-size/symbols.js::classifyCrate": {
+      "filePath": "scripts/wasm-size/symbols.js",
+      "importedBy": [
+        "scripts/wasm-size/analyze.js::analyzeWasmBytes",
+        "site/integration/wasm-size.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "classifyCrate"
+    },
+    "scripts/wasm-size/symbols.js::createV0Parser": {
+      "filePath": "scripts/wasm-size/symbols.js",
+      "importedBy": [
+        "scripts/wasm-size/symbols.js::demangleRustSymbol"
+      ],
+      "imports": [
+        "scripts/wasm-size/symbols.js::decodeBase62"
+      ],
+      "name": "createV0Parser"
+    },
+    "scripts/wasm-size/symbols.js::decodeBase62": {
+      "filePath": "scripts/wasm-size/symbols.js",
+      "importedBy": [
+        "scripts/wasm-size/symbols.js::createV0Parser"
+      ],
+      "imports": [],
+      "name": "decodeBase62"
+    },
+    "scripts/wasm-size/symbols.js::demangleLegacy": {
+      "filePath": "scripts/wasm-size/symbols.js",
+      "importedBy": [
+        "scripts/wasm-size/symbols.js::demangleRustSymbol"
+      ],
+      "imports": [],
+      "name": "demangleLegacy"
+    },
+    "scripts/wasm-size/symbols.js::demangleRustSymbol": {
+      "filePath": "scripts/wasm-size/symbols.js",
+      "importedBy": [
+        "scripts/wasm-size/analyze.js::analyzeWasmBytes",
+        "site/integration/wasm-size.test.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/wasm-size/symbols.js::createV0Parser",
+        "scripts/wasm-size/symbols.js::demangleLegacy"
+      ],
+      "name": "demangleRustSymbol"
+    },
+    "scripts/wasm-size/symbols.js::groupGenericStems": {
+      "filePath": "scripts/wasm-size/symbols.js",
+      "importedBy": [
+        "scripts/wasm-size/analyze.js::analyzeWasmBytes",
+        "site/integration/wasm-size.test.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/wasm-size/symbols.js::normalizeGenericStem"
+      ],
+      "name": "groupGenericStems"
+    },
+    "scripts/wasm-size/symbols.js::normalizeGenericStem": {
+      "filePath": "scripts/wasm-size/symbols.js",
+      "importedBy": [
+        "scripts/wasm-size/symbols.js::groupGenericStems",
+        "site/integration/wasm-size.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "normalizeGenericStem"
+    }
+  },
+  "files": {
+    "scripts/wasm-size/analyze.js": {
+      "importedBy": [
+        "scripts/wasm-size.js",
+        "site/integration/wasm-size.test.js"
+      ],
+      "imports": [
+        "scripts/wasm-size/parse.js",
+        "scripts/wasm-size/symbols.js"
+      ]
+    },
+    "scripts/wasm-size/budget.js": {
+      "importedBy": [
+        "scripts/wasm-size.js",
+        "site/integration/wasm-size.test.js"
+      ],
+      "imports": []
+    },
+    "scripts/wasm-size/parse.js": {
+      "importedBy": [
+        "scripts/wasm-size/analyze.js",
+        "site/integration/wasm-size.test.js"
+      ],
+      "imports": []
+    },
+    "scripts/wasm-size/report.js": {
+      "importedBy": [
+        "site/integration/wasm-size.test.js"
+      ],
+      "imports": []
+    },
+    "scripts/wasm-size/symbols.js": {
+      "importedBy": [
+        "scripts/wasm-size/analyze.js",
+        "site/integration/wasm-size.test.js"
+      ],
+      "imports": []
+    }
+  }
+}

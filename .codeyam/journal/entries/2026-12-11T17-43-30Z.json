@@ -1,0 +1,119 @@
+{
+  "timestamp": "2026-12-11T17:43:30Z",
+  "title": "Investigate smaller WASM: where the bytes go, what limits make sense, and what to cut",
+  "feature": "Investigate smaller WASM: where the bytes go, what limits make sense, and what to cut",
+  "type": "feature",
+  "userRequest": "## Summary\n\nAn investigation, not a build. The goal is smaller WebAssembly files, and to know what a reasonable size limit is for each one. Smaller is better. Nobody yet knows how small is reasonable, and this plan finds out.\n\nIt waits for the realism work (`finish-props-…`) so it never delays the `v0.2.0` release. Its output is a report and a set of follow-up plans. It changes no code and no limits.\n\n## Why\n\n`site/pkg-budget.txt` lists about 75 WASM files with a byte limit each. Most entries record each time a feature pushed a file over its limit, and the limit was raised by a little, with a `# reason:`. Each raise was explained and small. But between 2026-12-10 and 2026-12-11 alone:\n- the bounce-light commit `37008d58` raised seven limits by 0.4–0.7%;\n- the ciphers commit `d112b554` raised three more, after the shader fix `9a1011fd` shipped over budget.\n\nNothing tracks the total. `budgets_loosened` guards only the two thermal WASM files. So the limits only ever go up, and nobody knows whether the files are as small as they could be.\n\nThe build already optimises for size: `opt-level = \"z\"`, `lto = true`, `codegen-units = 1`, `panic = \"abort\"`, `strip = true` in `[profile.release]`. Some packages override it for speed, such as the fluid solver. So the easy wins are taken. What remains is what code each file links, and why.\n\n## What to find out\n\n### 1. Where the bytes go\n\nFor every file in `site/pkg-budget.txt`, at the current tag:\n- its size now, and its size at `v0.1.0`;\n- the growth, in bytes and percent;\n- the largest contributors by crate and by function, read from the WASM name section with a small tool inside the repo. No external dependencies or npm packages.\n\nFlag files that carry code their demo never calls. For example:\n- the renderer linked by bridges that only plot;\n- shadows or global illumination linked by 2D demos;\n- `core::fmt`, panic and float-formatting machinery;\n- generic functions instantiated many times over.\n\n### 2. What shrinks them, and at what cost\n\nMeasure each candidate on the five largest files and on the house's own `house_wasm.wasm`, recording bytes saved and any effect on speed or behaviour:\n- splitting crates or features so a bridge links only what it calls; the circuits bridge vs the circuit-3D bridge already shows this pattern;\n- removing `core::fmt` from release paths, replacing formatted text with fixed strings or streamed writers (`e29c2064` did this for thermal);\n- cutting repeated generic code;\n- whether the SIMD builds earn their size in measured speed;\n- per-package `opt-level` overrides that trade size for speed, and whether they are worth it;\n- an optimiser pass after the build, only if it can run without adding a dependency to the repo. Say so if not.\n\n### 3. What a reasonable limit is\n\nPropose a rule for limits that only tightens unless someone decides otherwise. For example:\n- each limit is set to the measured size plus a small fixed headroom;\n- the total growth of each file since the last release tag is capped, so anything larger needs an explicit decision rather than a string of small raises;\n- a limit drops whenever a file shrinks.\n\nInclude what other WebAssembly projects of similar scope ship, with sources, as context for what \"small\" means.\n\n## Output\n\n- `docs/wasm-size-report.md`: the measurements, the contributors, the candidates with their measured savings, and the proposed rule.\n- One proposed follow-up plan per worthwhile change, each with its expected saving, in `.codeyam/plans/` for review. None of them are run here.\n\n## Rules\n\n- Change no source code and no limits in this plan. Measure only.\n- Every number in the report is measured in this run, from a named build and commit, never estimated.\n- `Codeyam-Finalize: deferred` is expected on this commit.\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `every_budgeted_file_is_measured` | 0 | exact | required | files in `site/pkg-budget.txt` with no current size, `v0.1.0` size and top contributors in the report |\n| `candidates_have_measured_savings` | 0 | exact | required | proposed changes without a measured byte saving on at least one real file |\n| `limits_unchanged` | 0 | exact | required | changes to `site/pkg-budget.txt` in this plan's commit |",
+  "description": "Completed the WASM size investigation at commit 8e8cb475 (rustc 1.99.0) with zero changes to engine source code or site/pkg-budget.txt. Built a zero-dependency WebAssembly section and RFC 2603 Rust v0/legacy name-section analyzer under scripts/wasm-size/ (scripts/wasm-size.js CLI + parse.js, symbols.js, analyze.js, budget.js, report.js) covered by 17 passing tests in site/integration/wasm-size.test.js. Measured all 54 budgeted WASM modules (v0.1.0 vs v0.2.0) with 100% named crate and function attribution, benchmarked all six size-reduction candidates with real release builds and V8 timings (including -134,428 B on simbiguity_walk_wasm.wasm via physics subsystem feature gating, -26,363 B on simbiguity_circuits_view_wasm.wasm and -25,166 B on simbiguity_house_wasm.wasm by removing dynamic f64::clamp float-formatting panic paths and release format! calls, -12,209 B on house and -12,167 B on render by de-monomorphizing frame::encode, -16 to -20 KB per 3D bridge via optional render pass feature gating, and -25,758 B from dropping 5 unneeded opt-level=3 overrides), authored docs/wasm-size-report.md with a proposed downward-ratcheting budget rule and cited external comparisons, and created six measured follow-up plans in .codeyam/plans/. Scope verdict: delivered all 3 cycle deliverables (plan-value-a981-every-budgeted-file-is-measured, plan-value-a981-candidates-have-measured-savings, plan-value-a981-limits-unchanged); none deferred. Disclosure: site/pkg-budget.txt contains 54 WASM files (27 scalar + 27 SIMD) rather than the ~75 estimated in plan prose; all 54 are measured.\n\nIndependent review: plan review (gemini): 3 delivered, 0 partly, 0 missing — 92s, 89509 tokens\n  - `plan-value-a981-every-budgeted-file-is-measured`: delivered (site/integration/wasm-size.test.js:400)\n  - `plan-value-a981-candidates-have-measured-savings`: delivered (site/integration/wasm-size.test.js:431)\n  - `plan-value-a981-limits-unchanged`: delivered (site/integration/wasm-size.test.js:465)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/investigate-smaller-wasm-where-the-bytes-go-what-limits-make-sense-and-what-to-cut.md\t.codeyam/plans/completed/investigate-smaller-wasm-where-the-bytes-go-what-limits-make-sense-and-what-to-cut.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/finalize-debt.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/cut-repeated-generic-code-in-wasm.md",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/plans/drop-unneeded-opt-level-3-overrides.md",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/plans/feature-gate-optional-render-passes.md",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/plans/feature-gate-physics-subsystems-in-wasm.md",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/plans/ratchet-wasm-size-budgets.md",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/plans/remove-core-fmt-from-release-paths.md",
+      "status": "added"
+    },
+    {
+      "path": "docs/wasm-size-report.md",
+      "status": "added"
+    },
+    {
+      "path": "scripts/wasm-size.js",
+      "status": "added"
+    },
+    {
+      "path": "scripts/wasm-size/analyze.js",
+      "status": "added"
+    },
+    {
+      "path": "scripts/wasm-size/budget.js",
+      "status": "added"
+    },
+    {
+      "path": "scripts/wasm-size/parse.js",
+      "status": "added"
+    },
+    {
+      "path": "scripts/wasm-size/report.js",
+      "status": "added"
+    },
+    {
+      "path": "scripts/wasm-size/symbols.js",
+      "status": "added"
+    },
+    {
+      "path": "site/integration/wasm-size.test.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 3,
+    "dependencyGraph": 45
+  },
+  "testResults": {
+    "total": 1763,
+    "passed": 1755,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 1,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 3507,
+        "passed": 3493
+      }
+    ]
+  }
+}

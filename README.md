@@ -243,6 +243,15 @@ double as the reference for how your own project can embed the engines.
   neurons into a 180° anti-phase half-centre oscillator
   ([`crates/simbiguity-neurons`](crates/simbiguity-neurons);
   bridge: [`crates/simbiguity-neurons-wasm`](crates/simbiguity-neurons-wasm)).
+- [Turbid media: skin, blood, milk, wax & fNIRS](site/demos/turbid/) — trace seeded MCML photon
+  paths inside a scattering slab alongside the analytic source–detector sensitivity banana and
+  Farrell–Patterson–Wilson dipole reflectance; inspect a 4-layer head fNIRS probe where brain
+  activation drives opposing 760 nm and 850 nm shifts across Prahl's ~800 nm isosbestic point
+  and an 8 mm short channel strips scalp contamination; or hold a finger before a candle to see
+  red pass through while blue dies at the surface beside Milk, Marble, and Skin halos
+  cross-checked against `simbiguity-materials`
+  ([`crates/simbiguity-turbid`](crates/simbiguity-turbid);
+  bridge: [`crates/simbiguity-turbid-wasm`](crates/simbiguity-turbid-wasm)).
 
 To run them locally you need the `wasm32-unknown-unknown` target
 (`rustup target add wasm32-unknown-unknown`) and Python 3 for a static server:

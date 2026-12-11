@@ -1590,7 +1590,9 @@
         "simbiguity-waves-wasm",
         "simbiguity-weather",
         "simbiguity-perception",
-        "simbiguity-perception-wasm"
+        "simbiguity-perception-wasm",
+        "simbiguity-turbid",
+        "simbiguity-turbid-wasm"
       ],
       "excludePatterns": [],
       "name": "node-wasm",
@@ -1613,7 +1615,8 @@
         "Cargo.lock",
         "rust-toolchain.toml",
         "crates/simbiguity-perception-wasm/**/*",
-        "crates/simbiguity-rhythms-wasm/**/*"
+        "crates/simbiguity-rhythms-wasm/**/*",
+        "crates/simbiguity-turbid-wasm/**/*"
       ],
       "testFilePatterns": [
         "site/integration/**/*.test.js"
@@ -1817,6 +1820,48 @@
       ],
       "sourceFilePatterns": [
         "crates/simbiguity-learn-wasm/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-core",
+        "simbiguity-materials",
+        "simbiguity-math"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-turbid",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-turbid"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-turbid/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-core",
+        "simbiguity-math",
+        "simbiguity-turbid"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-turbid-wasm",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-turbid-wasm"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-turbid-wasm/**/*",
         "Cargo.toml",
         "Cargo.lock",
         "rust-toolchain.toml"

@@ -54,6 +54,18 @@
     }
   },
   {
+    "description": "DOM helper returning document.getElementById(id) for the Turbid Media demo.",
+    "filePath": "site/demos/turbid/demo.js",
+    "name": "$",
+    "scenarios": [
+      "turbid-slab-banana-and-photon-paths-25mm"
+    ],
+    "tags": [
+      "turbid",
+      "demo"
+    ]
+  },
+  {
     "description": "Shorthand for document.getElementById.",
     "filePath": "site/demos/waves/components/pipe-panel.js",
     "name": "$",
@@ -1362,6 +1374,23 @@
     "testFile": "site/js/thermal-bridge.test.js"
   },
   {
+    "description": "Interactive three-panel Turbid Media demo covering diffusion vs seeded MCML photon transport and the sensitivity banana, 4-layer head fNIRS with 760/850 nm MBLL and short-channel subtraction, candlelight through a finger, and Milk/Marble/Skin subsurface scattering.",
+    "filePath": "site/demos/turbid/index.html",
+    "name": "TurbidPage",
+    "scenarios": [
+      "turbid-slab-banana-and-photon-paths-25mm",
+      "turbid-slab-deep-separation-35mm",
+      "turbid-head-brain-activation-burst",
+      "turbid-head-burst-with-scalp-drift-regression",
+      "turbid-hand-candlelight-through-a-finger",
+      "turbid-materials-milk-vs-marble-vs-skin"
+    ],
+    "tags": [
+      "turbid",
+      "demo"
+    ]
+  },
+  {
     "description": "Undo/redo stack for simulation snapshots",
     "filePath": "crates/simbiguity-puzzle/src/lib.rs",
     "name": "UndoStack",
@@ -2452,6 +2481,12 @@
     "testFile": "site/demos/signals/controls.test.js"
   },
   {
+    "description": "Applies a named preset (slab, head, or hand/materials) onto the current Turbid Media demo state.",
+    "filePath": "site/demos/turbid/state.js",
+    "name": "applyPreset",
+    "testFile": "site/demos/turbid/state.test.js"
+  },
+  {
     "description": "Writes a map of readout element IDs to formatted metric strings into the Learn demo DOM.",
     "filePath": "site/demos/learn/demo.js",
     "name": "applyReadouts",
@@ -3514,6 +3549,12 @@
     "testFile": "crates/simbiguity-fluids/src/flip/motion.rs"
   },
   {
+    "description": "Photon Measurement Density Function (PMDF — the classic fNIRS \"banana\" sensitivity profile) at point `(x, y, z)` (metres, `z ≥ 0` downward) for a source at `(0, 0, 0)` and detector at `(rho_m, 0, 0)` (Feng, Zeng & Chance 1995). The banana peaks in depth near `z_peak ≈ ρ / (2√2)` midway between source and detector (`x = ρ / 2`), diving deeper as `rho_m` increases.",
+    "filePath": "crates/simbiguity-turbid/src/diffusion.rs",
+    "name": "banana_sensitivity",
+    "testFile": "crates/simbiguity-turbid/src/diffusion.rs"
+  },
+  {
     "description": "An octave band's table label: hertz below 1 kHz, kilohertz from there up.",
     "filePath": "site/demos/acoustics/format.js",
     "name": "bandLabel",
@@ -4143,6 +4184,18 @@
     ],
     "tags": [
       "hemodynamics",
+      "demo"
+    ]
+  },
+  {
+    "description": "Binds click, input, hashchange, and resize listeners for the Turbid Media demo controls.",
+    "filePath": "site/demos/turbid/demo.js",
+    "name": "bindEvents",
+    "scenarios": [
+      "turbid-slab-banana-and-photon-paths-25mm"
+    ],
+    "tags": [
+      "turbid",
       "demo"
     ]
   },
@@ -4798,6 +4851,20 @@
     "testFile": "crates/simbiguity-props/src/clutter.rs"
   },
   {
+    "description": "Initializes the Turbid Media demo by binding events, loading the WASM bridge, and rendering the initial panel.",
+    "filePath": "site/demos/turbid/demo.js",
+    "name": "boot",
+    "scenarios": [
+      "turbid-slab-banana-and-photon-paths-25mm",
+      "turbid-head-brain-activation-burst",
+      "turbid-hand-candlelight-through-a-finger"
+    ],
+    "tags": [
+      "turbid",
+      "demo"
+    ]
+  },
+  {
     "description": "Helper for boot",
     "filePath": "site/js/boot.js",
     "name": "boot",
@@ -4849,6 +4916,12 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-anim/src/easing.rs"
+  },
+  {
+    "description": "Internal boundary reflection factor `A = (1 + R_j) / (1 − R_φ)` for the extrapolated boundary condition `z_b = 2 A D` (Haskell et al. 1994). Computed by 64-point midpoint quadrature of the exact unpolarized Fresnel reflectance over the internal hemisphere `cos θ ∈ [0, 1]`, giving `A = 1.0` for matched boundaries (`n_medium == n_ambient`) and `A ≈ 2.95` for tissue in air (`n = 1.4`).",
+    "filePath": "crates/simbiguity-turbid/src/diffusion.rs",
+    "name": "boundary_factor_a",
+    "testFile": "crates/simbiguity-turbid/src/diffusion.rs"
   },
   {
     "description": "Sums D8 contributing drainage area cells across all perimeter boundary outlets.",
@@ -6184,6 +6257,12 @@
     "testFile": "crates/simbiguity-fluids/src/multigrid.rs"
   },
   {
+    "description": "Converts linear transmitted candlelight RGB glow intensities into displayable 8-bit RGB values.",
+    "filePath": "site/demos/turbid/draw-utils.js",
+    "name": "candleGlowBytes",
+    "testFile": "site/demos/turbid/draw-utils.test.js"
+  },
+  {
     "description": "Ready-made scene: a candle near a shut door stepped 200 times a second so its 10 Hz flicker and the draught it feels are seen.",
     "filePath": "crates/simbiguity-chemistry/src/flame_scenes.rs",
     "name": "candle_by_door",
@@ -7056,6 +7135,12 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Validates that `wavelength_nm` lies in `[MIN_WAVELENGTH_NM, MAX_WAVELENGTH_NM]`.",
+    "filePath": "crates/simbiguity-turbid/src/chromophores.rs",
+    "name": "check_wavelength",
+    "testFile": "crates/simbiguity-turbid/src/chromophores.rs"
   },
   {
     "description": "Refuses a counterweighted lever's weight unless it is a positive, finite mass at a finite arm.",
@@ -8927,6 +9012,12 @@
     "testFile": "crates/simbiguity-signals-wasm/src/lib.rs"
   },
   {
+    "description": "Clears the turbid WASM bridge's last-error UTF-8 buffer before a new evaluation call.",
+    "filePath": "crates/simbiguity-turbid-wasm/src/lib.rs",
+    "name": "clear_err",
+    "testFile": "crates/simbiguity-turbid-wasm/src/eval_tests.rs"
+  },
+  {
     "description": "Clears the thread-local last error message in simbiguity-snow-wasm.",
     "filePath": "crates/simbiguity-snow-wasm/src/status.rs",
     "name": "clear_error",
@@ -10636,6 +10727,12 @@
     "testFile": "crates/simbiguity-geometry/src/extrude.rs"
   },
   {
+    "description": "Resolves Fresnel reflection, Snell refraction, or top/bottom slab escape when a Monte Carlo photon packet reaches a layer interface.",
+    "filePath": "crates/simbiguity-turbid/src/tracer.rs",
+    "name": "cross_boundary",
+    "testFile": "crates/simbiguity-turbid/src/monte_carlo_tests.rs"
+  },
+  {
     "description": "Computes mean-centred normalised lag cross-correlation between two equal-length signals.",
     "filePath": "crates/simbiguity-signals/src/sync.rs",
     "name": "cross_correlation",
@@ -11041,6 +11138,12 @@
     "testFile": "site/js/engines/signals.test.js"
   },
   {
+    "description": "Decodes the turbid_hand_eval f64 output buffer into finger RGB transmittance/glow, Milk/Marble/Skin/Wax profiles, and RGB photon paths.",
+    "filePath": "site/js/engines/turbid.js",
+    "name": "decodeHandOutput",
+    "testFile": "site/js/engines/turbid.test.js"
+  },
+  {
     "description": "Decodes flat f64 WASM head output into summary metrics, 19 electrodes, and EEG/MEG grids.",
     "filePath": "site/js/engines/bioelectric.js",
     "name": "decodeHeadOutput",
@@ -11049,6 +11152,12 @@
       "browser-api"
     ],
     "testFile": "site/js/engines/bioelectric.test.js"
+  },
+  {
+    "description": "Decodes the turbid_head_eval f64 output buffer into 760/850 nm intensity changes, raw vs short-channel-cleaned MBLL concentrations, layer sensitivities, and Prahl spectra.",
+    "filePath": "site/js/engines/turbid.js",
+    "name": "decodeHeadOutput",
+    "testFile": "site/js/engines/turbid.test.js"
   },
   {
     "description": "Decodes flat f64 WASM heart output into peak 6-lead voltages and interleaved P-QRS-T traces.",
@@ -11203,6 +11312,12 @@
     "testFile": "site/js/engines/bioelectric.test.js"
   },
   {
+    "description": "Decodes the turbid_slab_eval f64 output buffer into summary optical metrics, radial diffusion vs MCML reflectance curves, banana grid, and photon traces.",
+    "filePath": "site/js/engines/turbid.js",
+    "name": "decodeSlabOutput",
+    "testFile": "site/js/engines/turbid.test.js"
+  },
+  {
     "description": "Decodes the flat f64 buffer from perception_staircase_replay including NaN-to-null threshold mapping.",
     "filePath": "site/js/engines/perception.js",
     "name": "decodeStaircaseReplayOutput",
@@ -11237,6 +11352,12 @@
     "filePath": "site/js/terrain-bridge.js",
     "name": "decodeTerrainReadouts",
     "testFile": "site/js/terrain-bridge.test.js"
+  },
+  {
+    "description": "Decodes a packed sequence of MCML photon trajectories (outcome, exit weight, and (x, z) mm coordinates) from the turbid WASM f64 buffer.",
+    "filePath": "site/js/engines/turbid.js",
+    "name": "decodeTraceList",
+    "testFile": "site/js/engines/turbid.test.js"
   },
   {
     "description": "Decodes interleaved staircase trial tuples (stimulus, correct, reversal) from a flat f64 output buffer.",
@@ -11488,6 +11609,12 @@
       "demo"
     ],
     "testFile": "site/demos/rhythms/state.test.js"
+  },
+  {
+    "description": "Returns the default UI state for the Turbid Media demo (Slab panel, banana-25 preset).",
+    "filePath": "site/demos/turbid/state.js",
+    "name": "defaultState",
+    "testFile": "site/demos/turbid/state.test.js"
   },
   {
     "description": "The opening three-quarter orbit camera of the 3D circuit.",
@@ -11753,6 +11880,18 @@
     "testFile": "xtask/src/public_api_tests.rs"
   },
   {
+    "description": "Dimensionless Differential Pathlength Factor `DPF(ρ) = ⟨L⟩(ρ) / ρ` relating straight-line source–detector separation `ρ` to the mean path photons actually wander through the medium (typically `5–7` in adult head tissue in the near-infrared).",
+    "filePath": "crates/simbiguity-turbid/src/diffusion.rs",
+    "name": "differential_pathlength_factor",
+    "testFile": "crates/simbiguity-turbid/src/diffusion.rs"
+  },
+  {
+    "description": "Semi-infinite steady-state spatially resolved diffuse reflectance `R(ρ)` (`m⁻²`) at radial source–detector distance `ρ` (`rho_m`, metres) by the Farrell, Patterson & Wilson (1992) extrapolated-boundary dipole solution: ```text R(ρ) = (a′ / 4π) · [ z₀ (μ_eff + 1/r₁) exp(−μ_eff r₁) / r₁² + z_v (μ_eff + 1/r₂) exp(−μ_eff r₂) / r₂² ] ``` where `z₀ = 1 / μ_t′`, `z_b = 2 A D`, `z_v = z₀ + 2 z_b`, `r₁ = √(ρ² + z₀²)`, and `r₂ = √(ρ² + z_v²)`. Returned per **transmitted** incident photon; multiply by `1 − specular_reflectance(medium.n, n_ambient)` to express per total incident photon in air (as in MCML).",
+    "filePath": "crates/simbiguity-turbid/src/diffusion.rs",
+    "name": "diffuse_reflectance",
+    "testFile": "crates/simbiguity-turbid/src/diffusion.rs"
+  },
+  {
     "description": "Evaluates Lambertian diffuse transmission albedo_t / pi * max(0, -n.l) for thin translucent surfaces such as backlit leaves.",
     "filePath": "crates/simbiguity-render/src/brdf.rs",
     "name": "diffuse_transmission",
@@ -11771,6 +11910,12 @@
       "demo"
     ],
     "testFile": "site/demos/bioelectric/state.test.js"
+  },
+  {
+    "description": "Semi-infinite dipole fluence Green's function `Φ(x, y, z)` (`m⁻²`) for a unit isotropic source at `(sx, 0, z₀)` with extrapolated zero boundary at `z = −z_b`.",
+    "filePath": "crates/simbiguity-turbid/src/diffusion.rs",
+    "name": "dipole_fluence",
+    "testFile": "crates/simbiguity-turbid/src/diffusion.rs"
   },
   {
     "description": "Evaluates next-event estimation direct radiance from analytic delta lights with shadow rays.",
@@ -12337,6 +12482,19 @@
     ]
   },
   {
+    "description": "Draws the candle flame, finger slab with seeded red/green/blue MCML photon paths, and transmitted crimson glow.",
+    "filePath": "site/demos/turbid/render-hand.js",
+    "name": "drawFingerCandle",
+    "scenarios": [
+      "turbid-hand-candlelight-through-a-finger",
+      "turbid-materials-milk-vs-marble-vs-skin"
+    ],
+    "tags": [
+      "turbid",
+      "demo"
+    ]
+  },
+  {
     "description": "Draws the twilight ring of coupled fireflies flashing by phase alongside the complex Kuramoto order-parameter arrow.",
     "filePath": "site/demos/rhythms/fireflies-view.js",
     "name": "drawFireflyRing",
@@ -12404,6 +12562,19 @@
     ]
   },
   {
+    "description": "Draws the 4-layer head cross-section (scalp, skull, CSF, brain), 8 mm short vs 30 mm long optical arcs, and opposing 760/850 nm detector gauges.",
+    "filePath": "site/demos/turbid/render-head.js",
+    "name": "drawHeadLayers",
+    "scenarios": [
+      "turbid-head-brain-activation-burst",
+      "turbid-head-burst-with-scalp-drift-regression"
+    ],
+    "tags": [
+      "turbid",
+      "demo"
+    ]
+  },
+  {
     "description": "Draws the circular scalp outline, nose triangle, and left/right ear markers on a topoplot.",
     "filePath": "site/demos/bioelectric/head-renderer.js",
     "name": "drawHeadOutline",
@@ -12412,6 +12583,19 @@
     ],
     "tags": [
       "bioelectric",
+      "demo"
+    ]
+  },
+  {
+    "description": "Plots Prahl HbO2 and HbR molar extinction spectra across 650-950 nm with vertical markers at 760 nm, the isosbestic point, and 850 nm.",
+    "filePath": "site/demos/turbid/render-head.js",
+    "name": "drawHeadSpectra",
+    "scenarios": [
+      "turbid-head-brain-activation-burst",
+      "turbid-head-burst-with-scalp-drift-regression"
+    ],
+    "tags": [
+      "turbid",
       "demo"
     ]
   },
@@ -12469,6 +12653,19 @@
     ],
     "tags": [
       "learn",
+      "demo"
+    ]
+  },
+  {
+    "description": "Draws side-by-side radial RGB subsurface scattering halos and Jensen diffuse mean free paths for Milk, Marble, and Skin.",
+    "filePath": "site/demos/turbid/render-hand.js",
+    "name": "drawMaterialsGlow",
+    "scenarios": [
+      "turbid-hand-candlelight-through-a-finger",
+      "turbid-materials-milk-vs-marble-vs-skin"
+    ],
+    "tags": [
+      "turbid",
       "demo"
     ]
   },
@@ -12678,6 +12875,19 @@
     ]
   },
   {
+    "description": "Draws the log-scale radially resolved reflectance R_d(rho) plot comparing Farrell dipole diffusion against MCML Monte Carlo rings.",
+    "filePath": "site/demos/turbid/render-slab.js",
+    "name": "drawReflectanceCurve",
+    "scenarios": [
+      "turbid-slab-banana-and-photon-paths-25mm",
+      "turbid-slab-deep-separation-35mm"
+    ],
+    "tags": [
+      "turbid",
+      "demo"
+    ]
+  },
+  {
     "description": "Scales y-axes and renders the shaded canonical HRF, Balloon BOLD and optional deconvolved neural curves.",
     "filePath": "site/demos/hemodynamics/timeline-chart.js",
     "name": "drawResponseCurves",
@@ -12774,6 +12984,19 @@
     ],
     "tags": [
       "bioelectric",
+      "demo"
+    ]
+  },
+  {
+    "description": "Draws the semi-infinite slab side view with PMDF sensitivity banana heatmap, 140 seeded MCML photon walks, and source/detector markers.",
+    "filePath": "site/demos/turbid/render-slab.js",
+    "name": "drawSlabCrossSection",
+    "scenarios": [
+      "turbid-slab-banana-and-photon-paths-25mm",
+      "turbid-slab-deep-separation-35mm"
+    ],
+    "tags": [
+      "turbid",
       "demo"
     ]
   },
@@ -13146,6 +13369,12 @@
       "colour-science"
     ],
     "testFile": "crates/simbiguity-render/src/spectral.rs"
+  },
+  {
+    "description": "Effective internal diffuse reflectance `R_eff = (A − 1) / (A + 1)` derived from [`boundary_factor_a`].",
+    "filePath": "crates/simbiguity-turbid/src/diffusion.rs",
+    "name": "effective_internal_reflectance",
+    "testFile": "crates/simbiguity-turbid/src/diffusion.rs"
   },
   {
     "description": "Hertz's combined contact stiffness E* of two solids, 1/E* = (1-nu1^2)/E1 + (1-nu2^2)/E2; the softer one dominates.",
@@ -13624,6 +13853,24 @@
     "testFile": "crates/simbiguity-signals-wasm/src/lib.rs"
   },
   {
+    "description": "Evaluates the candlelight-through-a-finger panel and the Milk / Marble / Skin / Candle Wax side-by-side subsurface scattering comparison.",
+    "filePath": "crates/simbiguity-turbid-wasm/src/eval.rs",
+    "name": "eval_hand",
+    "testFile": "crates/simbiguity-turbid-wasm/src/eval.rs"
+  },
+  {
+    "description": "Evaluates the 4-layer adult head fNIRS panel: 760 nm and 850 nm detector intensity changes, short-separation scalp subtraction, MBLL recovery, and Prahl haemoglobin spectra (650–950 nm).",
+    "filePath": "crates/simbiguity-turbid-wasm/src/eval.rs",
+    "name": "eval_head",
+    "testFile": "crates/simbiguity-turbid-wasm/src/eval.rs"
+  },
+  {
+    "description": "Evaluates the homogeneous slab panel: Farrell diffusion vs MCML radial reflectance, 2D PMDF banana sensitivity field, and seeded wandering photon traces. `mu_a_per_mm` and `mu_s_prime_per_mm` are in `mm⁻¹`; `rho_mm` is in `mm`.",
+    "filePath": "crates/simbiguity-turbid-wasm/src/eval.rs",
+    "name": "eval_slab",
+    "testFile": "crates/simbiguity-turbid-wasm/src/eval.rs"
+  },
+  {
     "description": "Evaluates PLV, instantaneous phase differences, Welch coherence, and cross-correlation between two oscillations into a flat f64 buffer for the signals WASM bridge.",
     "filePath": "crates/simbiguity-signals-wasm/src/eval_epochs_sync.rs",
     "name": "eval_sync",
@@ -13632,6 +13879,23 @@
       "browser-api"
     ],
     "testFile": "crates/simbiguity-signals-wasm/src/lib.rs"
+  },
+  {
+    "description": "Runs the active Turbid Media panel's WASM evaluation and renders its canvases and readout strip.",
+    "filePath": "site/demos/turbid/demo.js",
+    "name": "evaluateAndRender",
+    "scenarios": [
+      "turbid-slab-banana-and-photon-paths-25mm",
+      "turbid-slab-deep-separation-35mm",
+      "turbid-head-brain-activation-burst",
+      "turbid-head-burst-with-scalp-drift-regression",
+      "turbid-hand-candlelight-through-a-finger",
+      "turbid-materials-milk-vs-marble-vs-skin"
+    ],
+    "tags": [
+      "turbid",
+      "demo"
+    ]
   },
   {
     "description": "Scores every canonical 3D demo, writes side-by-side PNGs, checks floors, and returns report entries.",
@@ -14633,6 +14897,12 @@
     "testFile": "crates/simbiguity-thermal-wasm/src/status.rs"
   },
   {
+    "description": "Records a UTF-8 error message in the turbid WASM bridge's LAST_ERR buffer, clears OUT_F64, and returns 0.",
+    "filePath": "crates/simbiguity-turbid-wasm/src/lib.rs",
+    "name": "fail",
+    "testFile": "crates/simbiguity-turbid-wasm/src/eval_tests.rs"
+  },
+  {
     "description": "Records a readable error message for the walk bridge and returns the status code.",
     "filePath": "crates/simbiguity-walk-wasm/src/status.rs",
     "name": "fail",
@@ -15159,6 +15429,12 @@
     }
   },
   {
+    "description": "Vascularised soft tissue (such as a human finger) at `wavelength_nm` (`[450, 950]` nm), given blood oxygen saturation `spo2` in `[0, 1]` and blood volume fraction `blood_fraction` (typically `0.02–0.05` for a finger; whole blood haemoglobin concentration is `2.3 mM` = `150 g/L`).",
+    "filePath": "crates/simbiguity-turbid/src/presets.rs",
+    "name": "finger_tissue_at",
+    "testFile": "crates/simbiguity-turbid/src/presets.rs"
+  },
+  {
     "description": "Fingerprint and handling-smudge roughness-breakup mask (`0..=1`) at `(u, v)` proportional to `handling` (`0..=1`).",
     "filePath": "crates/simbiguity-texture/src/weathering.rs",
     "name": "fingerprints",
@@ -15271,6 +15547,12 @@
       "demo"
     ],
     "testFile": "site/demos/imported-model/fit-canvas.test.js"
+  },
+  {
+    "description": "Pure canvas sizing and colour-mapping utilities for the turbid media demo.",
+    "filePath": "site/demos/turbid/draw-utils.js",
+    "name": "fitCanvas",
+    "testFile": "site/demos/turbid/draw-utils.test.js"
   },
   {
     "description": "Matches a canvas's pixel size to its plot area, reporting false when the plot has no area.",
@@ -16449,6 +16731,12 @@
     "testFile": "site/demos/rc-charging/torch.test.js"
   },
   {
+    "description": "Pure readout and control-label formatters for the turbid media demo.",
+    "filePath": "site/demos/turbid/readouts.js",
+    "name": "formatControlLabels",
+    "testFile": "site/demos/turbid/readouts.test.js"
+  },
+  {
     "description": "Formats Jansen–Rit cortical column EEG/PSD metrics into display strings.",
     "filePath": "site/demos/rhythms/readouts.js",
     "name": "formatCortexReadouts",
@@ -16550,6 +16838,12 @@
     "testFile": "site/demos/materials/glass-controls.test.js"
   },
   {
+    "description": "Formats Hand & Materials readouts (finger RGB transmittances, red/blue transmission ratio, and Jensen Skin1 red mean free path).",
+    "filePath": "site/demos/turbid/readouts.js",
+    "name": "formatHandReadouts",
+    "testFile": "site/demos/turbid/readouts.test.js"
+  },
+  {
     "description": "Serialises a hemodynamics demo state object back into a compact URL hash string.",
     "filePath": "site/demos/hemodynamics/state.js",
     "name": "formatHash",
@@ -16594,6 +16888,12 @@
     "filePath": "site/demos/rhythms/state.js",
     "name": "formatHash",
     "testFile": "site/demos/rhythms/state.test.js"
+  },
+  {
+    "description": "Formats Head fNIRS readouts (isosbestic wavelength, 8 mm scalp+skull fraction, raw vs clean MBLL haemoglobin recovery).",
+    "filePath": "site/demos/turbid/readouts.js",
+    "name": "formatHeadReadouts",
+    "testFile": "site/demos/turbid/readouts.test.js"
   },
   {
     "description": "Formats EEG potential range, MEG radial peak, radial fraction, and dipole radius readouts.",
@@ -16819,6 +17119,12 @@
     "testFile": "site/demos/bioelectric/readouts.test.js"
   },
   {
+    "description": "Formats Slab panel optical metrics (mu_eff, penetration depth, DPF, mean path, R_d, total reflectance) as label/value pairs.",
+    "filePath": "site/demos/turbid/readouts.js",
+    "name": "formatSlabReadouts",
+    "testFile": "site/demos/turbid/readouts.test.js"
+  },
+  {
     "description": "Formats state",
     "filePath": "site/demos/analogies/state.js",
     "name": "formatState",
@@ -16906,6 +17212,12 @@
       "snow"
     ],
     "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
+    "description": "Forward Modified Beer–Lambert model: predicts natural-log optical density changes `ΔOD(λ_i)` at each wavelength given effective photon pathlengths `L_i = ρ · DPF_i` (metres) and haemoglobin changes (`mol/L`).",
+    "filePath": "crates/simbiguity-turbid/src/spectroscopy.rs",
+    "name": "forward_optical_density",
+    "testFile": "crates/simbiguity-turbid/src/spectroscopy.rs"
   },
   {
     "description": "Solves L y = P b with the implied unit diagonal.",
@@ -17072,6 +17384,12 @@
       "materials"
     ],
     "testFile": "crates/simbiguity-materials/src/derived.rs"
+  },
+  {
+    "description": "Unpolarized Fresnel specular reflectance at a planar dielectric interface from medium `n_i` into medium `n_t` at incidence cosine `cos_i ∈ [0, 1]`.",
+    "filePath": "crates/simbiguity-turbid/src/diffusion.rs",
+    "name": "fresnel_reflectance",
+    "testFile": "crates/simbiguity-turbid/src/diffusion.rs"
   },
   {
     "description": "Static friction between two materials: a measured pair if one exists, else the geometric mean of their representative values.",
@@ -17860,6 +18178,12 @@
     "testFile": "crates/simbiguity-render-wasm/src/weather_scene.rs"
   },
   {
+    "description": "Wavelength in nanometres where the oxy- and deoxyhaemoglobin extinction curves cross in the near-infrared (the isosbestic point, near 800 nm). Below this wavelength `HbR` absorbs more strongly than `HbO₂`; above it `HbO₂` absorbs more strongly than `HbR`. That crossover is why pairing a wavelength below 800 nm (such as 760 nm) with one above 800 nm (such as 850 nm) cleanly separates oxygenated from deoxygenated blood.",
+    "filePath": "crates/simbiguity-turbid/src/chromophores.rs",
+    "name": "haemoglobin_isosbestic_nm",
+    "testFile": "crates/simbiguity-turbid/src/chromophores.rs"
+  },
+  {
     "description": "The size of the next smaller bloom level: half of each side, at least one pixel.",
     "filePath": "crates/simbiguity-render/src/bloom.rs",
     "name": "half",
@@ -18367,6 +18691,18 @@
     "testFile": "crates/simbiguity-physics-view/src/granular.rs"
   },
   {
+    "description": "Molar extinction coefficient `ε_HbO₂` of oxyhaemoglobin in `cm⁻¹ M⁻¹` (base-10, Prahl's compilation) at `wavelength_nm` in `[450, 950]` nm.",
+    "filePath": "crates/simbiguity-turbid/src/chromophores.rs",
+    "name": "hbo2_extinction",
+    "testFile": "crates/simbiguity-turbid/src/chromophores.rs"
+  },
+  {
+    "description": "Molar extinction coefficient `ε_HbR` of deoxyhaemoglobin in `cm⁻¹ M⁻¹` (base-10, Prahl's compilation) at `wavelength_nm` in `[450, 950]` nm.",
+    "filePath": "crates/simbiguity-turbid/src/chromophores.rs",
+    "name": "hbr_extinction",
+    "testFile": "crates/simbiguity-turbid/src/chromophores.rs"
+  },
+  {
     "description": "Selects physics explanation text for centre blindness, radial MEG blindness, 4-shell skull smearing, sphere, or infinite models.",
     "filePath": "site/demos/bioelectric/readouts.js",
     "name": "headInsightText",
@@ -18401,6 +18737,12 @@
     "tags": [
       "3d-rendering"
     ]
+  },
+  {
+    "description": "Maps a normalized banana sensitivity intensity in [0, 1] into an amber-gold RGBA color string.",
+    "filePath": "site/demos/turbid/draw-utils.js",
+    "name": "heatColor",
+    "testFile": "site/demos/turbid/draw-utils.test.js"
   },
   {
     "description": "Filament heat capacity chosen so its thermal time constant is 0.1 s at working temperature.",
@@ -19964,6 +20306,12 @@
     "filePath": "crates/simbiguity-fluids/src/flip/motion.rs",
     "name": "interior_outflow_faces",
     "testFile": "crates/simbiguity-fluids/src/flip/motion.rs"
+  },
+  {
+    "description": "Linearly interpolates `(eps_hbo2, eps_hbr)` from [`HAEMOGLOBIN_TABLE`].",
+    "filePath": "crates/simbiguity-turbid/src/chromophores.rs",
+    "name": "interp_haemoglobin",
+    "testFile": "crates/simbiguity-turbid/src/chromophores.rs"
   },
   {
     "description": "Linearly interpolates complex refractive index control points (wavelength_nm, n, k) with endpoint clamping.",
@@ -22204,6 +22552,12 @@
     "testFile": "site/js/thermal-bridge.test.js"
   },
   {
+    "description": "Fetches, instantiates, and ABI-validates simbiguity_turbid_wasm.wasm (preferring SIMD when supported) and returns the turbid engine API.",
+    "filePath": "site/js/engines/turbid.js",
+    "name": "loadTurbid",
+    "testFile": "site/js/engines/turbid.test.js"
+  },
+  {
     "description": "Fetches, instantiates and checks the walk bridge.",
     "filePath": "site/js/engines/walk.js",
     "name": "loadWalk",
@@ -23538,6 +23892,12 @@
     "testFile": "crates/simbiguity-render-wasm/src/sss_scenes.rs"
   },
   {
+    "description": "Carrara / white marble (Jensen et al. 2001, Table 1): `μ_s′ = [2.19, 2.62, 3.00] mm⁻¹`, `μ_a = [0.0021, 0.0041, 0.0071] mm⁻¹`, `g = 0.0`, `n = 1.50`.",
+    "filePath": "crates/simbiguity-turbid/src/presets.rs",
+    "name": "marble_jensen",
+    "testFile": "crates/simbiguity-turbid/src/presets.rs"
+  },
+  {
     "description": "Evaluates one texel of Carrara marble tiles at `(u, v)`.",
     "filePath": "crates/simbiguity-texture/src/stone.rs",
     "name": "marble_sample",
@@ -23817,6 +24177,12 @@
     "testFile": "crates/simbiguity-sky/src/coords.rs"
   },
   {
+    "description": "Mean pathlength `⟨L⟩(ρ)` (metres) of photons detected at separation `ρ` in a semi-infinite homogeneous medium, computed from the dipole solution via `⟨L⟩(ρ) = −∂(ln R(ρ)) / ∂μ_a` (Arridge, Cope & Delpy 1992). Because `d/dμ_eff [(μ_eff + 1/r) exp(−μ_eff r) / r²] = −μ_eff exp(−μ_eff r) / r`, this evaluates analytically without numerical differencing.",
+    "filePath": "crates/simbiguity-turbid/src/diffusion.rs",
+    "name": "mean_photon_pathlength",
+    "testFile": "crates/simbiguity-turbid/src/diffusion.rs"
+  },
+  {
     "description": "Averages rows of a token embedding sequence matrix into a single feature vector.",
     "filePath": "crates/simbiguity-learn/src/probe.rs",
     "name": "mean_pool",
@@ -23919,6 +24285,12 @@
       "weather"
     ],
     "testFile": "crates/simbiguity-weather/src/derived.rs"
+  },
+  {
+    "description": "Melanosome absorption coefficient `μ_a,mel(λ)` in `m⁻¹` using Jacques' (1998) empirical power law `6.6×10¹³ · λ_nm⁻³·³³` for unit melanosome volume fraction. Multiply by the epidermis melanosome volume fraction (typically `0.01–0.04` for light skin, `0.10–0.16` for medium skin, `0.25–0.40` for dark skin) to obtain epidermal melanin absorption.",
+    "filePath": "crates/simbiguity-turbid/src/chromophores.rs",
+    "name": "melanin_absorption",
+    "testFile": "crates/simbiguity-turbid/src/chromophores.rs"
   },
   {
     "description": "Computes the exact joules needed to warm snow mass to 0 C and melt it at L_f = 334 kJ/kg.",
@@ -24076,6 +24448,12 @@
       "waves"
     ],
     "testFile": "site/demos/waves/format.test.js"
+  },
+  {
+    "description": "Whole milk (Jensen et al. 2001, Table 1): `μ_s′ = [2.55, 3.21, 3.77] mm⁻¹`, `μ_a = [0.0011, 0.0024, 0.014] mm⁻¹`, `g = 0.75`, `n = 1.35`.",
+    "filePath": "crates/simbiguity-turbid/src/presets.rs",
+    "name": "milk_jensen",
+    "testFile": "crates/simbiguity-turbid/src/presets.rs"
   },
   {
     "description": "Measured Jensen et al. (2001) whole milk material.",
@@ -24585,6 +24963,12 @@
       "browser-api"
     ],
     "testFile": "crates/simbiguity-moisture-wasm/src/lib.rs"
+  },
+  {
+    "description": "Converts a base-10 molar extinction coefficient `ε` (`cm⁻¹ M⁻¹`) and molar concentration `c` (`mol/L`) into an SI absorption coefficient `μ_a` (`m⁻¹`).",
+    "filePath": "crates/simbiguity-turbid/src/chromophores.rs",
+    "name": "molar_to_mu_a",
+    "testFile": "crates/simbiguity-turbid/src/chromophores.rs"
   },
   {
     "description": "Net torque about a pivot from signed point weights under gravity, Σ mᵢ·g·xᵢ; zero means the lever balances.",
@@ -25412,6 +25796,12 @@
     "testFile": "xtask/src/import_mesh_tests.rs"
   },
   {
+    "description": "Parses and clamps a numeric URL hash parameter with a finite fallback for the Turbid Media demo.",
+    "filePath": "site/demos/turbid/state.js",
+    "name": "numParam",
+    "testFile": "site/demos/turbid/state.test.js"
+  },
+  {
     "description": "Reads one numeric hash setting, clamped to its range, or its default.",
     "filePath": "site/demos/acoustics/state.js",
     "name": "number",
@@ -25638,6 +26028,12 @@
     "testFile": "crates/simbiguity-geometry/src/room.rs"
   },
   {
+    "description": "Natural-log optical density change `ΔOD = −ln(I / I₀)` from detected intensity `intensity` and baseline intensity `baseline_intensity`.",
+    "filePath": "crates/simbiguity-turbid/src/spectroscopy.rs",
+    "name": "optical_density_change",
+    "testFile": "crates/simbiguity-turbid/src/spectroscopy.rs"
+  },
+  {
     "description": "Computes the mechanical/optical cat's-eye vignetting coefficient as a function of lens f-number.",
     "filePath": "crates/simbiguity-render/src/tonemap.rs",
     "name": "optical_vignette_k",
@@ -25751,6 +26147,12 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-anim/src/easing.rs"
+  },
+  {
+    "description": "Encodes PhotonOutcome (Reflected, Transmitted, Absorbed) as a numeric tag (0, 1, 2) for the flat f64 WASM output buffer.",
+    "filePath": "crates/simbiguity-turbid-wasm/src/eval.rs",
+    "name": "outcome_code",
+    "testFile": "crates/simbiguity-turbid-wasm/src/eval_tests.rs"
   },
   {
     "description": "Meters outdoor camera EV100 exposure from outdoor illuminance so sunlit clouds, sky, and shaded meadow sit cleanly inside the filmic curve.",
@@ -26159,6 +26561,12 @@
       "demo"
     ],
     "testFile": "site/demos/signals/state.test.js"
+  },
+  {
+    "description": "Parses the Turbid Media URL hash into a validated panel, preset, and slider parameter state object.",
+    "filePath": "site/demos/turbid/state.js",
+    "name": "parseHash",
+    "testFile": "site/demos/turbid/state.test.js"
   },
   {
     "description": "Parses state",
@@ -30408,6 +30816,12 @@
     "testFile": "crates/simbiguity-physics/src/xpbd_packed.rs"
   },
   {
+    "description": "Packs a list of photon traces into `out`: `[count, (outcome_code, exit_weight, n_pts, x0_mm, z0_mm, ...), ...]`.",
+    "filePath": "crates/simbiguity-turbid-wasm/src/eval.rs",
+    "name": "push_traces",
+    "testFile": "crates/simbiguity-turbid-wasm/src/eval.rs"
+  },
+  {
     "description": "Appends one flat-shaded triangle with computed outward normal to a mesh buffer.",
     "filePath": "crates/simbiguity-flocks-wasm/src/meshes.rs",
     "name": "push_tri",
@@ -32264,6 +32678,26 @@
       "demo"
     ],
     "testFile": "site/demos/imported-model/readouts-panel.test.js"
+  },
+  {
+    "description": "Writes formatted readout HTML pairs into a named Turbid Media readout strip element.",
+    "filePath": "site/demos/turbid/demo.js",
+    "name": "renderReadouts",
+    "scenarios": [
+      "turbid-slab-banana-and-photon-paths-25mm",
+      "turbid-head-brain-activation-burst",
+      "turbid-hand-candlelight-through-a-finger"
+    ],
+    "tags": [
+      "turbid",
+      "demo"
+    ]
+  },
+  {
+    "description": "Renders label/value readout pairs into an HTML snippet for the Turbid Media readout strip.",
+    "filePath": "site/demos/turbid/readouts.js",
+    "name": "renderReadoutsHtml",
+    "testFile": "site/demos/turbid/readouts.test.js"
   },
   {
     "description": "Renders the Realism section heading, score table, and side-by-side comparisons on the status page.",
@@ -35921,6 +36355,12 @@
     "testFile": "crates/simbiguity-learn-wasm/src/experiments_tests.rs"
   },
   {
+    "description": "Runs a deterministic, seeded Monte Carlo photon transport simulation through `slab`.",
+    "filePath": "crates/simbiguity-turbid/src/monte_carlo.rs",
+    "name": "run_monte_carlo",
+    "testFile": "crates/simbiguity-turbid/src/monte_carlo.rs"
+  },
+  {
     "description": "Simulates a two-neuron reciprocal-inhibition half-centre oscillator with 4 ms symmetry break and packs voltages, conductances, and alternation metrics.",
     "filePath": "crates/simbiguity-neurons-wasm/src/axon_network.rs",
     "name": "run_network_oscillator",
@@ -36153,6 +36593,12 @@
     "testFile": "crates/simbiguity-render/src/tonemap.rs"
   },
   {
+    "description": "Samples a Henyey-Greenstein scattering deflection cosine cos(theta) in [-1, 1] from anisotropy g and uniform draw u.",
+    "filePath": "crates/simbiguity-turbid/src/tracer.rs",
+    "name": "sample_henyey_greenstein_cos",
+    "testFile": "crates/simbiguity-turbid/src/monte_carlo_tests.rs"
+  },
+  {
     "description": "Bilinearly samples a precomputed directional-albedo LUT texture matching GPU texel-centre filtering.",
     "filePath": "crates/simbiguity-render/src/brdf_layers.rs",
     "name": "sample_multiscatter_lut",
@@ -36359,6 +36805,12 @@
       "heat"
     ],
     "testFile": "crates/simbiguity-thermal/src/network.rs"
+  },
+  {
+    "description": "Rotates a photon unit direction vector by deflection cosine and azimuth angle following MCML scattering geometry.",
+    "filePath": "crates/simbiguity-turbid/src/tracer.rs",
+    "name": "scatter_direction",
+    "testFile": "crates/simbiguity-turbid/src/monte_carlo_tests.rs"
   },
   {
     "description": "Deterministically scatters instanced boulders across the 4 km heightfield with unit quaternion rotations and natural stone tints.",
@@ -36722,6 +37174,12 @@
     "testFile": "site/demos/signals/state.test.js"
   },
   {
+    "description": "Serializes the active Turbid Media demo panel and parameters into a bookmarkable URL hash.",
+    "filePath": "site/demos/turbid/state.js",
+    "name": "serializeHash",
+    "testFile": "site/demos/turbid/state.test.js"
+  },
+  {
     "description": "Writes the first few resonances rounded to whole hertz as a series, or a dash.",
     "filePath": "site/demos/waves/format.js",
     "name": "series",
@@ -36831,6 +37289,18 @@
     ],
     "tags": [
       "neurons",
+      "demo"
+    ]
+  },
+  {
+    "description": "Shows, hides, or styles the Turbid Media demo status/error banner element.",
+    "filePath": "site/demos/turbid/demo.js",
+    "name": "setStatus",
+    "scenarios": [
+      "turbid-slab-banana-and-photon-paths-25mm"
+    ],
+    "tags": [
+      "turbid",
       "demo"
     ]
   },
@@ -37871,6 +38341,18 @@
     "testFile": "xtask/src/main_tests.rs"
   },
   {
+    "description": "Human skin (Jensen et al. 2001, Table 1 Skin1; Donner & Jensen 2005): `μ_s′ = [0.74, 0.88, 1.01] mm⁻¹`, `μ_a = [0.032, 0.17, 0.48] mm⁻¹`, `g = 0.80`, `n = 1.40`.",
+    "filePath": "crates/simbiguity-turbid/src/presets.rs",
+    "name": "skin_jensen",
+    "testFile": "crates/simbiguity-turbid/src/presets.rs"
+  },
+  {
+    "description": "Skin tissue absorption spectrum (`m⁻¹`) on the 5 nm grid from 650 nm to 780 nm (inclusive), matching `simbiguity-colour`'s spectral spacing so skin-rendering pipelines can consume the overlap directly without depending on `simbiguity-colour`. Each entry is `(wavelength_nm, mu_a_per_m)`.",
+    "filePath": "crates/simbiguity-turbid/src/chromophores.rs",
+    "name": "skin_overlap_650_780_nm",
+    "testFile": "crates/simbiguity-turbid/src/chromophores.rs"
+  },
+  {
     "description": "Measured Jensen et al. (2001) / Donner & Jensen human skin material.",
     "filePath": "crates/simbiguity-render-wasm/src/sss_scenes.rs",
     "name": "skin_sss",
@@ -37928,6 +38410,12 @@
       "reference-renderer"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
+  },
+  {
+    "description": "Total steady-state diffuse transmittance `T(d)` (dimensionless fraction in `[0, 1]`) through a homogeneous slab of thickness `d` (`thickness_m`, metres) illuminated at normal incidence, using the extrapolated-boundary method of images (Contini, Martelli & Zaccanti 1997). Includes the entry transmission factor `1 − R_sp` so results compare directly with [`crate::monte_carlo::run_monte_carlo`].",
+    "filePath": "crates/simbiguity-turbid/src/diffusion.rs",
+    "name": "slab_transmittance",
+    "testFile": "crates/simbiguity-turbid/src/diffusion.rs"
   },
   {
     "description": "A `size × size` tile of riven blue-grey slate covering 1 m × 1 m: stepped metamorphic cleavage terraces, fine foliation ripples and faint iron-oxide mineral veins.",
@@ -38704,6 +39192,12 @@
     "testFile": "crates/simbiguity-physics/src/joints_tests.rs"
   },
   {
+    "description": "Solves the Modified Beer–Lambert law at two or more wavelengths for `(ΔHbO₂, ΔHbR)` (`mol/L`) using [`simbiguity_math::lu_solve`]. - For 2 wavelengths, solves the exact `2 × 2` system directly. - For 3+ wavelengths, solves the `2 × 2` normal equations `Aᵀ A x = Aᵀ b`. - Returns [`TurbidError::SingularWavelengths`] when wavelengths are duplicate or yield a numerically singular extinction matrix.",
+    "filePath": "crates/simbiguity-turbid/src/spectroscopy.rs",
+    "name": "solve_mbll",
+    "testFile": "crates/simbiguity-turbid/src/spectroscopy.rs"
+  },
+  {
     "description": "Solves the circuit as it stands: topology, pre-solve source checks, floating islands, MNA assembly, LU solve, results and open-circuit batteries.",
     "filePath": "crates/simbiguity-circuits/src/mna.rs",
     "name": "solve_once",
@@ -38959,6 +39453,12 @@
       "reference-renderer"
     ],
     "testFile": "crates/simbiguity-render/src/trace/tests.rs"
+  },
+  {
+    "description": "Normal-incidence Fresnel specular reflectance `R_sp = ((n_m − n_a)/(n_m + n_a))²`.",
+    "filePath": "crates/simbiguity-turbid/src/diffusion.rs",
+    "name": "specular_reflectance",
+    "testFile": "crates/simbiguity-turbid/src/diffusion.rs"
   },
   {
     "description": "The reaction-rates speed picker's choices.",
@@ -40201,6 +40701,18 @@
     "testFile": "crates/simbiguity-fluids/src/poisson.rs"
   },
   {
+    "description": "Subtracts superficial scalp/skull interference from a long-separation channel (`~30 mm`) using linear least-squares regression against a simultaneously recorded short-separation channel (`~8 mm`).",
+    "filePath": "crates/simbiguity-turbid/src/spectroscopy.rs",
+    "name": "subtract_short_channel",
+    "testFile": "crates/simbiguity-turbid/src/spectroscopy.rs"
+  },
+  {
+    "description": "Single-sample superficial subtraction using the known ratio of superficial pathlengths `L_long_scalp / L_short_scalp`: `ΔOD_brain_est = ΔOD_long − ratio · ΔOD_short`.",
+    "filePath": "crates/simbiguity-turbid/src/spectroscopy.rs",
+    "name": "subtract_superficial_od",
+    "testFile": "crates/simbiguity-turbid/src/spectroscopy.rs"
+  },
+  {
     "description": "Headline numbers for the status page: test totals, crates, and proven/failing/untested capabilities.",
     "filePath": "site/status/report-view.js",
     "name": "summarize",
@@ -40807,6 +41319,20 @@
       "sun-and-sky"
     ],
     "testFile": "site/demos/sun/controls.test.js"
+  },
+  {
+    "description": "Synchronizes panel tabs, preset pills, summary text, and slider labels with the current Turbid Media demo state.",
+    "filePath": "site/demos/turbid/demo.js",
+    "name": "syncControls",
+    "scenarios": [
+      "turbid-slab-banana-and-photon-paths-25mm",
+      "turbid-head-brain-activation-burst",
+      "turbid-hand-candlelight-through-a-finger"
+    ],
+    "tags": [
+      "turbid",
+      "demo"
+    ]
   },
   {
     "description": "Syncs winter scene title, blurb, caption, tab selection, speed selector, and pause button label.",
@@ -41764,6 +42290,12 @@
     "testFile": "crates/simbiguity-physics-view/src/softbody.rs"
   },
   {
+    "description": "Composite tissue absorption coefficient `μ_a(λ)` in `m⁻¹` summed across oxyhaemoglobin (`mol/L`), deoxyhaemoglobin (`mol/L`), water volume fraction (`0..=1`), and melanosome volume fraction (`0..=1`).",
+    "filePath": "crates/simbiguity-turbid/src/chromophores.rs",
+    "name": "tissue_absorption",
+    "testFile": "crates/simbiguity-turbid/src/chromophores.rs"
+  },
+  {
     "description": "TMA finite-depth spectral attenuation factor `Φ(ω, h) ∈ [0, 1]` (Bouws et al., 1985), limiting long-wave energy in shallow water while returning `1.0` in deep water (`ω·√(h/g) ≥ 2`).",
     "filePath": "crates/simbiguity-waves/src/spectrum.rs",
     "name": "tma_depth_factor",
@@ -41914,6 +42446,12 @@
       "smoothness"
     ],
     "testFile": "site/demos/smoothness/state.test.js"
+  },
+  {
+    "description": "Gamma-compresses a linear radial reflectance sample relative to a peak channel value into an 8-bit display byte.",
+    "filePath": "site/demos/turbid/draw-utils.js",
+    "name": "toneMapChannel",
+    "testFile": "site/demos/turbid/draw-utils.test.js"
   },
   {
     "description": "Applies camera exposure, AgX filmic tonemapping, and sRGB encoding to linear radiance.",
@@ -42087,6 +42625,12 @@
     "testFile": "crates/simbiguity-render/src/trace/tests.rs"
   },
   {
+    "description": "Traces one MCML photon packet through a multi-layer slab with implicit absorption weighting, Russian roulette, and optional (x, z) path recording.",
+    "filePath": "crates/simbiguity-turbid/src/tracer.rs",
+    "name": "trace_single_photon",
+    "testFile": "crates/simbiguity-turbid/src/monte_carlo_tests.rs"
+  },
+  {
     "description": "Handles a ray hitting a [`Bsdf::Subsurface`] surface: dielectric boundary reflection/refraction (or index-matched straight entry when `ior <= 1`), unbiased RGB null-scattering random walk inside the mesh, and exit with next-event estimation + MIS.",
     "filePath": "crates/simbiguity-render/src/trace/subsurface.rs",
     "name": "trace_subsurface_walk",
@@ -42258,6 +42802,60 @@
       "continuous-collision"
     ],
     "testFile": "crates/simbiguity-physics/src/ccd_scene_tests.rs"
+  },
+  {
+    "description": "Validates raw WebAssembly exports against the turbid ABI contract and returns the wrapped turbid engine API.",
+    "filePath": "site/js/engines/turbid.js",
+    "name": "turbidFromExports",
+    "testFile": "site/js/engines/turbid.test.js"
+  },
+  {
+    "description": "Returns the turbid WASM browser bridge ABI version (1) verified by site/js/engines/turbid.js on load.",
+    "filePath": "crates/simbiguity-turbid-wasm/src/lib.rs",
+    "name": "turbid_abi_version",
+    "testFile": "crates/simbiguity-turbid-wasm/src/eval_tests.rs"
+  },
+  {
+    "description": "WASM export that evaluates candlelight transillumination through a finger and side-by-side Milk, Marble, Skin, and Candle Wax subsurface halos.",
+    "filePath": "crates/simbiguity-turbid-wasm/src/lib.rs",
+    "name": "turbid_hand_eval",
+    "testFile": "crates/simbiguity-turbid-wasm/src/eval_tests.rs"
+  },
+  {
+    "description": "WASM export that evaluates 4-layer adult head fNIRS at 760 and 850 nm with short-channel scalp subtraction, MBLL recovery, and Prahl haemoglobin spectra.",
+    "filePath": "crates/simbiguity-turbid-wasm/src/lib.rs",
+    "name": "turbid_head_eval",
+    "testFile": "crates/simbiguity-turbid-wasm/src/eval_tests.rs"
+  },
+  {
+    "description": "Returns the byte length of the last UTF-8 error message recorded by the turbid WASM bridge.",
+    "filePath": "crates/simbiguity-turbid-wasm/src/lib.rs",
+    "name": "turbid_last_error_len",
+    "testFile": "crates/simbiguity-turbid-wasm/src/eval_tests.rs"
+  },
+  {
+    "description": "Returns the linear-memory byte pointer to the last UTF-8 error message from the turbid WASM bridge.",
+    "filePath": "crates/simbiguity-turbid-wasm/src/lib.rs",
+    "name": "turbid_last_error_ptr",
+    "testFile": "crates/simbiguity-turbid-wasm/src/eval_tests.rs"
+  },
+  {
+    "description": "Returns the number of f64 elements currently stored in the turbid WASM bridge's output buffer.",
+    "filePath": "crates/simbiguity-turbid-wasm/src/lib.rs",
+    "name": "turbid_out_len",
+    "testFile": "crates/simbiguity-turbid-wasm/src/eval_tests.rs"
+  },
+  {
+    "description": "Returns the linear-memory pointer to the turbid WASM bridge's flat f64 evaluation output buffer.",
+    "filePath": "crates/simbiguity-turbid-wasm/src/lib.rs",
+    "name": "turbid_out_ptr",
+    "testFile": "crates/simbiguity-turbid-wasm/src/eval_tests.rs"
+  },
+  {
+    "description": "WASM export that evaluates Farrell dipole diffusion vs MCML reflectance, the 2D sensitivity banana, and seeded photon walks for a homogeneous turbid slab.",
+    "filePath": "crates/simbiguity-turbid-wasm/src/lib.rs",
+    "name": "turbid_slab_eval",
+    "testFile": "crates/simbiguity-turbid-wasm/src/eval_tests.rs"
   },
   {
     "description": "The angle of the rotation taking one orientation to another, the short way round.",
@@ -42659,6 +43257,18 @@
     "testFile": "site/js/gl-bindings.test.js"
   },
   {
+    "description": "Updates the browser URL hash with the serialized Turbid Media demo state without adding history entries.",
+    "filePath": "site/demos/turbid/demo.js",
+    "name": "updateUrl",
+    "scenarios": [
+      "turbid-slab-banana-and-photon-paths-25mm"
+    ],
+    "tags": [
+      "turbid",
+      "demo"
+    ]
+  },
+  {
     "description": "Displays the visitor's recorded simple/choice means and WASM Donders subtraction estimate.",
     "filePath": "site/demos/perception/reaction-view.js",
     "name": "updateUserRtReadout",
@@ -43007,6 +43617,12 @@
       "rhythms"
     ],
     "testFile": "crates/simbiguity-rhythms/src/kuramoto.rs"
+  },
+  {
+    "description": "Validates a strictly positive finite distance and valid ambient index.",
+    "filePath": "crates/simbiguity-turbid/src/diffusion.rs",
+    "name": "validate_diffusion_inputs",
+    "testFile": "crates/simbiguity-turbid/src/diffusion.rs"
   },
   {
     "description": "Validates that two signal slices are non-empty, finite, and equal in length.",
@@ -43756,6 +44372,12 @@
     "testFile": "crates/simbiguity-physics/src/mechanisms.rs"
   },
   {
+    "description": "Pure water absorption coefficient `μ_a,water(λ)` in `m⁻¹` at `wavelength_nm` in `[450, 950]` nm.",
+    "filePath": "crates/simbiguity-turbid/src/chromophores.rs",
+    "name": "water_absorption",
+    "testFile": "crates/simbiguity-turbid/src/chromophores.rs"
+  },
+  {
     "description": "Beer–Lambert water body colour (linear RGB) computed from Pope & Fry (1997) water absorption coefficients `σ_a` and water depth `depth` (m).",
     "filePath": "crates/simbiguity-waves-wasm/src/ocean_lighting.rs",
     "name": "water_body_color",
@@ -44242,6 +44864,12 @@
       "waves"
     ],
     "testFile": "crates/simbiguity-waves-wasm/src/lib.rs"
+  },
+  {
+    "description": "Paraffin / beeswax candle wax: deep warm red/amber penetration with strong blue absorption so candle crowns glow amber (`g = 0.65`, `n = 1.44`).",
+    "filePath": "crates/simbiguity-turbid/src/presets.rs",
+    "name": "wax_candle",
+    "testFile": "crates/simbiguity-turbid/src/presets.rs"
   },
   {
     "description": "Measured paraffin/beeswax candle subsurface material.",
@@ -45518,6 +46146,12 @@
       "browser-api"
     ],
     "testFile": "site/js/engines/signals.test.js"
+  },
+  {
+    "description": "Wraps a checked turbid WASM Bridge instance into high-level evalSlab, evalHead, and evalHand helpers.",
+    "filePath": "site/js/engines/turbid.js",
+    "name": "wrapBridge",
+    "testFile": "site/js/engines/turbid.test.js"
   },
   {
     "description": "Folds an angle in degrees into the range minus 180 to 180.",

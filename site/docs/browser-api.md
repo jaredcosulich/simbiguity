@@ -448,3 +448,10 @@ kelvin, or `0` for CIE daylight (D65).
 |---|---|
 | status | `learn_abi_version`, `learn_last_error_len`, `learn_last_error_ptr`, `learn_metrics_ptr`, `learn_out_len`, `learn_out_ptr` |
 | simulation | `learn_masked_restore`, `learn_overfit_sweep`, `learn_probe_compare`, `learn_scaling_law` |
+
+### turbid: `simbiguity_turbid_wasm.wasm`, `engines/turbid.js`
+
+| Group | Exports |
+|---|---|
+| status | `turbid_abi_version`, `turbid_last_error_len`, `turbid_last_error_ptr`, `turbid_out_len`, `turbid_out_ptr` |
+| simulation | `turbid_hand_eval`, `turbid_head_eval`, `turbid_slab_eval` |

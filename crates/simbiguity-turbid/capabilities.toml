@@ -1,0 +1,62 @@
+# What simbiguity-turbid can do, which demo shows it, and which tests prove it.
+# Read by `cargo run -p xtask -- site-report` for the engine status page.
+
+[[capability]]
+name = "Diffusion theory: effective attenuation, dipole reflectance and subsurface cross-check"
+description = "Computes effective attenuation μ_eff = √(3 μ_a (μ_a + μ_s′)), penetration depth δ = 1/μ_eff, Farrell-Patterson-Wilson semi-infinite dipole reflectance R(ρ), mean photon pathlength, DPF, PMDF sensitivity banana, and reproduces Jensen et al. (2001) catalogued skin and marble diffuse mean free paths."
+demo = "demos/turbid/#panel=slab&preset=banana-25&rho=25"
+model = "Steady-state diffusion approximation with extrapolated boundary condition (Farrell, Patterson & Wilson 1992; Haskell et al. 1994; Arridge, Cope & Delpy 1992; Feng, Zeng & Chance 1995)."
+assumptions = [
+    "Scattering strongly dominates absorption (μ_s′ ≫ μ_a).",
+    "Detectors lie more than a few transport mean free paths (ρ ≳ 3 ℓ_t′) from sources and boundaries.",
+    "Homogeneous semi-infinite or planar slab geometry; no fluorescence or polarisation.",
+]
+valid_range = "Positive μ_a and μ_s′ with μ_s′ ≫ μ_a, refractive index n >= 1, and source-detector separation ρ > 0."
+references = [
+    { title = "Farrell, Patterson & Wilson, A diffusion theory model of spatially resolved, steady-state diffuse reflectance, Med. Phys. 19(4):879-888 (1992)", url = "https://doi.org/10.1118/1.596777" },
+    { title = "Jensen, Marschner, Levoy & Hanrahan, A Practical Model for Subsurface Light Transport, SIGGRAPH (2001)", url = "https://graphics.stanford.edu/papers/bssrdf/" },
+]
+proves = [
+    "diffusion::tests::effective_attenuation",
+    "diffusion::tests::penetration_depth",
+    "diffusion::tests::skin_mean_free_path_matches_catalog",
+]
+
+[[capability]]
+name = "Seeded multi-layer Monte Carlo photon transport (MCML)"
+description = "Traces bounded, PCG32-seeded photon packets with Henyey-Greenstein scattering, exact unpolarized Fresnel layer boundaries, and Russian roulette across multi-layer planar slabs; agrees with diffusion reflectance at ρ = 10-30 mm and proves an 8 mm fNIRS short channel sees >= 90% scalp and skull."
+demo = "demos/turbid/#panel=hand&preset=candle-finger&thick=10"
+model = "Variance-reduced photon packet Monte Carlo in multi-layer planar media (Wang, Jacques & Zheng 1995, MCML) with Henyey-Greenstein phase function and implicit absorption weighting."
+assumptions = [
+    "Planar homogeneous layers with smooth dielectric interfaces.",
+    "Incoherent radiative transport; no wave interference, fluorescence, or polarisation.",
+    "Finite photon budget introduces stochastic variance scaling as 1/√N, made bit-reproducible by explicit PCG32 seeding.",
+]
+valid_range = "Any non-empty stack of planar layers with finite positive optical coefficients, g in (-1, 1), and n >= 1."
+references = [
+    { title = "Wang, Jacques & Zheng, MCML - Monte Carlo modeling of light transport in multi-layered tissues, Comput. Methods Programs Biomed. 47:131-146 (1995)", url = "https://omlc.org/software/mc/" },
+]
+proves = [
+    "monte_carlo::tests::diffusion_matches_monte_carlo",
+    "monte_carlo::tests::short_channel_sees_only_scalp",
+    "monte_carlo::tests::same_seed_same_photons",
+]
+
+[[capability]]
+name = "Modified Beer-Lambert fNIRS spectroscopy and cited chromophore spectra"
+description = "Tabulates cited oxy- and deoxyhaemoglobin (Prahl / omlc.org), water and melanin spectra across 650-950 nm (plus 450-650 nm visible extension), resolves the ~800 nm isosbestic crossing, solves multi-wavelength Modified Beer-Lambert equations via LU decomposition, and subtracts scalp contamination using a short-separation channel."
+demo = "demos/turbid/#panel=head&preset=burst"
+model = "Modified Beer-Lambert law ΔOD(λ) = 100 ln(10) [ε_HbO₂(λ) ΔHbO₂ + ε_HbR(λ) ΔHbR] L(λ) solved via dense LU decomposition, paired with Saager-Berger short-separation linear regression."
+assumptions = [
+    "Small absorption perturbations so differential pathlength L(λ) remains constant around baseline.",
+    "Haemoglobin (HbO₂, HbR) accounts for dynamic absorption changes while water and melanin stay constant.",
+    "Linear superposition of chromophore absorption spectra; no fluorescence.",
+]
+valid_range = "Wavelengths in 450-950 nm (primary fNIRS window 650-950 nm) with at least two distinct wavelengths."
+references = [
+    { title = "Prahl, Optical Absorption of Hemoglobin (OMLC)", url = "https://omlc.org/spectra/hemoglobin/" },
+]
+proves = [
+    "chromophores::tests::haemoglobin_isosbestic_point",
+    "spectroscopy::tests::beer_lambert_round_trip",
+]

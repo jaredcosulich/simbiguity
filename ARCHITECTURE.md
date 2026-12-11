@@ -28,7 +28,7 @@ explains why the rules exist.
      hemodynamics, learn, life, moisture, never an engine
      neurons, optics, perception, physics, plants,
      puzzle, rhythms, sky, snow, terrain, thermal,
-     waves, weather
+     turbid, waves, weather
      (may use 1 and 2 only;
       never each other)
        └─────────────────┬─────────────────┘
@@ -44,10 +44,10 @@ Every crate under `crates/`, by layer:
 | --- | --- | --- |
 | 1 Foundation | `simbiguity-math`, `simbiguity-geometry`, `simbiguity-materials`, `simbiguity-colour`, `simbiguity-signals` | foundation |
 | 2 Runtime | `simbiguity-core` | foundation |
-| 3 Engines | `simbiguity-audio`, `simbiguity-bioelectric`, `simbiguity-chemistry`, `simbiguity-ciphers`, `simbiguity-circuits`, `simbiguity-flocks`, `simbiguity-fluids`, `simbiguity-hemodynamics`, `simbiguity-learn`, `simbiguity-life`, `simbiguity-moisture`, `simbiguity-neurons`, `simbiguity-optics`, `simbiguity-perception`, `simbiguity-physics`, `simbiguity-plants`, `simbiguity-puzzle`, `simbiguity-rhythms`, `simbiguity-sky`, `simbiguity-snow`, `simbiguity-terrain`, `simbiguity-thermal`, `simbiguity-waves`, `simbiguity-weather` | foundation, runtime |
+| 3 Engines | `simbiguity-audio`, `simbiguity-bioelectric`, `simbiguity-chemistry`, `simbiguity-ciphers`, `simbiguity-circuits`, `simbiguity-flocks`, `simbiguity-fluids`, `simbiguity-hemodynamics`, `simbiguity-learn`, `simbiguity-life`, `simbiguity-moisture`, `simbiguity-neurons`, `simbiguity-optics`, `simbiguity-perception`, `simbiguity-physics`, `simbiguity-plants`, `simbiguity-puzzle`, `simbiguity-rhythms`, `simbiguity-sky`, `simbiguity-snow`, `simbiguity-terrain`, `simbiguity-thermal`, `simbiguity-turbid`, `simbiguity-waves`, `simbiguity-weather` | foundation, runtime |
 | 4 Presentation | `simbiguity-render`, `simbiguity-anim`, `simbiguity-plot`, `simbiguity-props`, `simbiguity-texture` | foundation, runtime, presentation |
 | 5 Views & games | `simbiguity-circuits-view`, `simbiguity-physics-view`, `simbiguity-circuits-puzzle` | layers 1–4 |
-| 6 Bridges | `simbiguity-bioelectric-wasm`, `simbiguity-ciphers-wasm`, `simbiguity-circuits-wasm`, `simbiguity-circuits-view-wasm`, `simbiguity-hemodynamics-wasm`, `simbiguity-learn-wasm`, `simbiguity-neurons-wasm`, `simbiguity-perception-wasm`, `simbiguity-physics-wasm`, `simbiguity-render-wasm`, `simbiguity-rhythms-wasm`, `simbiguity-house-wasm`, `simbiguity-thermal-wasm`, `simbiguity-waves-wasm`, `simbiguity-audio-wasm`, `simbiguity-walk-wasm`, `simbiguity-fluids-wasm`, `simbiguity-chemistry-wasm`, `simbiguity-colour-wasm`, `simbiguity-moisture-wasm`, `simbiguity-flocks-wasm`, `simbiguity-terrain-wasm`, `simbiguity-plants-wasm`, `simbiguity-snow-wasm`, `simbiguity-life-wasm`, `simbiguity-signals-wasm` | layers 1–5 |
+| 6 Bridges | `simbiguity-bioelectric-wasm`, `simbiguity-ciphers-wasm`, `simbiguity-circuits-wasm`, `simbiguity-circuits-view-wasm`, `simbiguity-hemodynamics-wasm`, `simbiguity-learn-wasm`, `simbiguity-neurons-wasm`, `simbiguity-perception-wasm`, `simbiguity-physics-wasm`, `simbiguity-render-wasm`, `simbiguity-rhythms-wasm`, `simbiguity-house-wasm`, `simbiguity-thermal-wasm`, `simbiguity-turbid-wasm`, `simbiguity-waves-wasm`, `simbiguity-audio-wasm`, `simbiguity-walk-wasm`, `simbiguity-fluids-wasm`, `simbiguity-chemistry-wasm`, `simbiguity-colour-wasm`, `simbiguity-moisture-wasm`, `simbiguity-flocks-wasm`, `simbiguity-terrain-wasm`, `simbiguity-plants-wasm`, `simbiguity-snow-wasm`, `simbiguity-life-wasm`, `simbiguity-signals-wasm` | layers 1–5 |
 | 7 Umbrella | `simbiguity` | layers 1–4 |
 
 A crate's layer comes from its name when the name says it (`-wasm` is
@@ -105,8 +105,8 @@ follows the same habits:
   `step(dt)`, `apply(input)`, `state()`, and `Snapshot` for exact
   save/restore where the engine supports it. That is what lets a program
   step several engines together on one `Lockstep` clock. The exceptions are
-  engines with nothing to step: `simbiguity-audio`, `simbiguity-bioelectric`, `simbiguity-ciphers`, `simbiguity-optics` and
-  `simbiguity-sky` are calculators, and `simbiguity-puzzle` is a harness over other engines.
+  engines with nothing to step: `simbiguity-audio`, `simbiguity-bioelectric`, `simbiguity-ciphers`, `simbiguity-optics`,
+  `simbiguity-sky` and `simbiguity-turbid` are calculators, and `simbiguity-puzzle` is a harness over other engines.
 - **SI units**, in the name or the doc comment, as listed in
   [`CONVENTIONS.md`](CONVENTIONS.md).
 - **Every public item is documented**: each crate has

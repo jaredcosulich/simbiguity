@@ -228,6 +228,12 @@ pub use simbiguity_rhythms as rhythms;
 #[cfg(feature = "learn")]
 pub use simbiguity_learn as learn;
 
+/// Light transport in turbid media: diffusion theory, seeded Monte Carlo
+/// photon tracing, Modified Beer–Lambert fNIRS spectroscopy, and cited
+/// biological chromophore spectra (`simbiguity-turbid`).
+#[cfg(feature = "turbid")]
+pub use simbiguity_turbid as turbid;
+
 /// The names most programs need, in one `use`.
 ///
 /// ```
@@ -348,6 +354,14 @@ pub mod prelude {
     };
     #[cfg(feature = "thermal")]
     pub use simbiguity_thermal::{ThermalError, ThermalInput, ThermalNetwork};
+    #[cfg(feature = "turbid")]
+    pub use simbiguity_turbid::{
+        banana_sensitivity, differential_pathlength_factor, diffuse_reflectance,
+        haemoglobin_isosbestic_nm, mean_photon_pathlength, run_monte_carlo, slab_transmittance,
+        solve_mbll, subtract_short_channel, HaemoglobinChange, Layer, LayeredSlab,
+        MonteCarloConfig, MonteCarloResult, OpticalMedium, PhotonOutcome, PhotonPath, RgbMedium,
+        ShortChannelResult, TurbidError,
+    };
     #[cfg(feature = "waves")]
     pub use simbiguity_waves::{Pipe, Tank, WaveError, WaveString};
     #[cfg(feature = "weather")]

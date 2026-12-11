@@ -67,6 +67,7 @@ mod tests {
         ("simbiguity-perception", Layer::Engine),
         ("simbiguity-rhythms", Layer::Engine),
         ("simbiguity-learn", Layer::Engine),
+        ("simbiguity-turbid", Layer::Engine),
         ("simbiguity-anim", Layer::Presentation),
         ("simbiguity-plot", Layer::Presentation),
         ("simbiguity-props", Layer::Presentation),
@@ -167,6 +168,10 @@ mod tests {
         (
             "simbiguity-puzzle",
             "a harness: it checks goals against any engine's Simulation and steps nothing itself",
+        ),
+        (
+            "simbiguity-turbid",
+            "a calculator: diffusion theory, seeded Monte Carlo photon transport and Beer-Lambert spectroscopy have no time-stepped state",
         ),
     ];
 

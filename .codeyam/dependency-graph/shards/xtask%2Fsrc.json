@@ -192,8 +192,6 @@
     "xtask/src/bench_fixtures.rs::BenchResult": {
       "filePath": "xtask/src/bench_fixtures.rs",
       "importedBy": [
-        "xtask/src/bench.rs::check_bench",
-        "xtask/src/bench.rs::gate_ratios",
         "xtask/src/bench_fixtures.rs::bench",
         "xtask/src/bench_fixtures.rs::bench_advect_32_cubed",
         "xtask/src/bench_fixtures.rs::bench_cloth_64x64",
@@ -207,7 +205,9 @@
         "xtask/src/bench_fixtures.rs::run_all",
         "xtask/src/bench_fixtures.rs::run_single",
         "xtask/src/bench_fixtures.rs::simd_speedup_summary",
-        "xtask/src/bench_fixtures.rs::to_json"
+        "xtask/src/bench_fixtures.rs::to_json",
+        "xtask/src/bench.rs::check_bench",
+        "xtask/src/bench.rs::gate_ratios"
       ],
       "imports": [
         "xtask/src/bench_fixtures.rs::BenchResult::median_us",
@@ -264,8 +264,8 @@
     "xtask/src/bench_fixtures.rs::SIMD_SPEEDUP_PAIRS": {
       "filePath": "xtask/src/bench_fixtures.rs",
       "importedBy": [
-        "xtask/src/bench.rs::check_bench",
-        "xtask/src/bench_fixtures.rs::simd_speedup_summary"
+        "xtask/src/bench_fixtures.rs::simd_speedup_summary",
+        "xtask/src/bench.rs::check_bench"
       ],
       "imports": [],
       "name": "SIMD_SPEEDUP_PAIRS"
@@ -588,9 +588,9 @@
     "xtask/src/bench_fixtures.rs::run_single": {
       "filePath": "xtask/src/bench_fixtures.rs",
       "importedBy": [
+        "xtask/src/bench_fixtures.rs::run_all",
         "xtask/src/bench.rs::check_bench",
-        "xtask/src/bench.rs::run",
-        "xtask/src/bench_fixtures.rs::run_all"
+        "xtask/src/bench.rs::run"
       ],
       "imports": [
         "crates/simbiguity-circuits-view/src/lib.rs::CircuitView",
@@ -1301,8 +1301,8 @@
     "xtask/src/capabilities.rs::parse": {
       "filePath": "xtask/src/capabilities.rs",
       "importedBy": [
-        "xtask/src/main.rs::site_report",
-        "xtask/src/capabilities.rs::dangling_proves"
+        "xtask/src/capabilities.rs::dangling_proves",
+        "xtask/src/main.rs::site_report"
       ],
       "imports": [
         "xtask/src/capabilities.rs::Capability",
@@ -1938,6 +1938,7 @@
     "xtask/src/glb_write.rs::Doc": {
       "filePath": "xtask/src/glb_write.rs",
       "importedBy": [
+        "xtask/src/import_prim_tests.rs::glb_of",
         "xtask/src/glb_write.rs::chair",
         "xtask/src/glb_write.rs::cube",
         "xtask/src/glb_write.rs::skinned_cube",
@@ -1946,8 +1947,7 @@
         "xtask/src/import_mesh_tests.rs::normals_use_the_inverse_transpose",
         "xtask/src/import_mesh_tests.rs::parent_transforms_multiply_into_children",
         "xtask/src/import_mesh_tests.rs::shared_meshes_are_instanced_per_node",
-        "xtask/src/import_mesh_tests.rs::tri_doc",
-        "xtask/src/import_prim_tests.rs::glb_of"
+        "xtask/src/import_mesh_tests.rs::tri_doc"
       ],
       "imports": [
         "xtask/src/glb_write.rs::Bin",
@@ -2198,6 +2198,7 @@
     "xtask/src/glb_write.rs::Node": {
       "filePath": "xtask/src/glb_write.rs",
       "importedBy": [
+        "xtask/src/import_prim_tests.rs::glb_of",
         "xtask/src/glb_write.rs::Doc",
         "xtask/src/glb_write.rs::Doc::nodes",
         "xtask/src/glb_write.rs::chair",
@@ -2213,8 +2214,7 @@
         "xtask/src/import_mesh_tests.rs::rotation_turns_positions_and_normals",
         "xtask/src/import_mesh_tests.rs::shared_meshes_are_instanced_per_node",
         "xtask/src/import_mesh_tests.rs::translation_is_baked_in",
-        "xtask/src/import_mesh_tests.rs::tri_doc",
-        "xtask/src/import_prim_tests.rs::glb_of"
+        "xtask/src/import_mesh_tests.rs::tri_doc"
       ],
       "imports": [
         "xtask/src/glb_write.rs::Mat::name",
@@ -2315,6 +2315,8 @@
     "xtask/src/glb_write.rs::Prim": {
       "filePath": "xtask/src/glb_write.rs",
       "importedBy": [
+        "xtask/src/import_prim_tests.rs::glb_of",
+        "xtask/src/import_prim_tests.rs::quad",
         "xtask/src/glb_write.rs::Doc",
         "xtask/src/glb_write.rs::Doc::meshes",
         "xtask/src/glb_write.rs::Prim::from_mesh",
@@ -2322,9 +2324,7 @@
         "xtask/src/glb_write.rs::cube",
         "xtask/src/import_mesh_tests.rs::normals_use_the_inverse_transpose",
         "xtask/src/import_mesh_tests.rs::prim_from_mesh_flips_v_for_gltf",
-        "xtask/src/import_mesh_tests.rs::tri_prim",
-        "xtask/src/import_prim_tests.rs::glb_of",
-        "xtask/src/import_prim_tests.rs::quad"
+        "xtask/src/import_mesh_tests.rs::tri_prim"
       ],
       "imports": [
         "crates/simbiguity-render/src/mesh.rs::Mesh",
@@ -4631,16 +4631,6 @@
         "xtask/src/gltf.rs::GltfError::Json",
         "xtask/src/gltf.rs::GltfError::fmt",
         "xtask/src/gltf.rs::parse_material_transmission",
-        "xtask/src/import_mesh.rs::check_extensions",
-        "xtask/src/import_mesh.rs::import_glb",
-        "xtask/src/import_mesh.rs::local_transform",
-        "xtask/src/import_mesh.rs::part_material",
-        "xtask/src/import_mesh.rs::roots",
-        "xtask/src/import_mesh.rs::top_level_warnings",
-        "xtask/src/import_prim.rs::attribute_warnings",
-        "xtask/src/import_prim.rs::mesh_primitives",
-        "xtask/src/import_prim.rs::read_indices",
-        "xtask/src/import_prim.rs::read_streams",
         "xtask/src/import_prim_tests.rs::attribute_warnings_name_what_was_dropped",
         "xtask/src/json.rs::Json::Arr",
         "xtask/src/json.rs::Json::Obj",
@@ -4654,7 +4644,17 @@
         "xtask/src/json.rs::Parser<'_>::object",
         "xtask/src/json.rs::Parser<'_>::value",
         "xtask/src/json.rs::Parser<'_>::word",
-        "xtask/src/json.rs::parse"
+        "xtask/src/json.rs::parse",
+        "xtask/src/import_mesh.rs::check_extensions",
+        "xtask/src/import_mesh.rs::import_glb",
+        "xtask/src/import_mesh.rs::local_transform",
+        "xtask/src/import_mesh.rs::part_material",
+        "xtask/src/import_mesh.rs::roots",
+        "xtask/src/import_mesh.rs::top_level_warnings",
+        "xtask/src/import_prim.rs::attribute_warnings",
+        "xtask/src/import_prim.rs::mesh_primitives",
+        "xtask/src/import_prim.rs::read_indices",
+        "xtask/src/import_prim.rs::read_streams"
       ],
       "imports": [
         "xtask/src/json.rs::Json::Arr",
@@ -5284,14 +5284,14 @@
       "importedBy": [
         "xtask/src/gltf.rs::Glb::parse",
         "xtask/src/gltf_tests.rs::parse_material_transmission_reads_khr_extensions_and_warns_on_textures",
+        "xtask/src/import_prim_tests.rs::attribute_warnings_name_what_was_dropped",
+        "xtask/src/import_prim_tests.rs::no_indices_means_in_order",
+        "xtask/src/json.rs::Parser<'_>::number",
         "xtask/src/import_mesh_tests.rs::a_node_matrix_is_column_major",
         "xtask/src/import_mesh_tests.rs::required_extensions_refuse_used_ones_warn",
         "xtask/src/import_mesh_tests.rs::roots_without_scenes_are_parentless_nodes",
         "xtask/src/import_mesh_tests.rs::top_level_features_are_counted_in_warnings",
-        "xtask/src/import_mesh_tests.rs::transmission_khr_extensions_are_accepted_and_mapped_to_part_material",
-        "xtask/src/import_prim_tests.rs::attribute_warnings_name_what_was_dropped",
-        "xtask/src/import_prim_tests.rs::no_indices_means_in_order",
-        "xtask/src/json.rs::Parser<'_>::number"
+        "xtask/src/import_mesh_tests.rs::transmission_khr_extensions_are_accepted_and_mapped_to_part_material"
       ],
       "imports": [
         "xtask/src/json.rs::Json",
@@ -5589,10 +5589,10 @@
     "xtask/src/main.rs::crate_dirs": {
       "filePath": "xtask/src/main.rs",
       "importedBy": [
-        "xtask/src/main.rs::site_report",
         "xtask/src/public_api.rs::differences",
         "xtask/src/public_api.rs::write_all",
-        "xtask/src/test_ownership.rs::find_out_of_crate_includes"
+        "xtask/src/test_ownership.rs::find_out_of_crate_includes",
+        "xtask/src/main.rs::site_report"
       ],
       "imports": [],
       "name": "crate_dirs",
@@ -8417,6 +8417,7 @@
     "xtask/src/realism_image.rs::RgbImage": {
       "filePath": "xtask/src/realism_image.rs",
       "importedBy": [
+        "xtask/src/realism_image.rs::colorize_heatmap",
         "xtask/src/realism.rs::flip",
         "xtask/src/realism.rs::flip_with_ppd",
         "xtask/src/realism.rs::to_ycxcz_planes",
@@ -8425,7 +8426,6 @@
         "xtask/src/realism_checks.rs::luminance_stats",
         "xtask/src/realism_demos.rs::score_scene",
         "xtask/src/realism_demos.rs::write_demo_images",
-        "xtask/src/realism_image.rs::colorize_heatmap",
         "xtask/src/realism_render.rs::render_live",
         "xtask/src/realism_render.rs::render_reference_cached",
         "xtask/src/realism_tests.rs::clipped_fraction_of_half_white_image",
@@ -8826,8 +8826,7 @@
       "filePath": "xtask/src/realism_render.rs",
       "importedBy": [
         "xtask/src/realism_render.rs::render_reference_cached",
-        "xtask/src/realism_tests.rs::scene_cache_hash_and_reference_cache_hit",
-        "xtask/src/realism_tests.rs::scene_cache_hash_invalidates_on_baked_mesh_translation"
+        "xtask/src/realism_tests.rs::scene_cache_hash_and_reference_cache_hit"
       ],
       "imports": [
         "crates/simbiguity-render/src/camera.rs::Camera",
@@ -8836,7 +8835,6 @@
       ],
       "name": "scene_cache_hash",
       "namedMethods": [
-        "bounds",
         "eye",
         "from",
         "len",
@@ -8949,8 +8947,7 @@
         "xtask/src/realism_tests.rs::floating_box_detected",
         "xtask/src/realism_tests.rs::floating_objects_ignores_grounded_and_attached_geometry",
         "xtask/src/realism_tests.rs::lights_without_shadow_flags_unshadowed_active_lights",
-        "xtask/src/realism_tests.rs::scene_cache_hash_and_reference_cache_hit",
-        "xtask/src/realism_tests.rs::scene_cache_hash_invalidates_on_baked_mesh_translation"
+        "xtask/src/realism_tests.rs::scene_cache_hash_and_reference_cache_hit"
       ],
       "imports": [
         "crates/simbiguity-math/src/mat.rs::Mat4",
@@ -9490,9 +9487,9 @@
     "xtask/src/release.rs::run": {
       "filePath": "xtask/src/release.rs",
       "importedBy": [
-        "xtask/src/main.rs::main",
         "xtask/src/release.rs::check_listings_current",
-        "xtask/src/release.rs::parse_args"
+        "xtask/src/release.rs::parse_args",
+        "xtask/src/main.rs::main"
       ],
       "imports": [
         "xtask/src/public_api.rs::differences",
@@ -9531,8 +9528,8 @@
     "xtask/src/report.rs::Build": {
       "filePath": "xtask/src/report.rs",
       "importedBy": [
-        "xtask/src/main.rs::site_report",
-        "xtask/src/report.rs::to_json"
+        "xtask/src/report.rs::to_json",
+        "xtask/src/main.rs::site_report"
       ],
       "imports": [
         "xtask/src/report.rs::Build::commit",
@@ -9768,8 +9765,8 @@
     "xtask/src/report.rs::CrateInput": {
       "filePath": "xtask/src/report.rs",
       "importedBy": [
-        "xtask/src/main.rs::site_report",
-        "xtask/src/report.rs::join"
+        "xtask/src/report.rs::join",
+        "xtask/src/main.rs::site_report"
       ],
       "imports": [
         "xtask/src/capabilities.rs::Capability",
@@ -10386,10 +10383,10 @@
     "xtask/src/report.rs::RealismDemoReport": {
       "filePath": "xtask/src/report.rs",
       "importedBy": [
-        "xtask/src/realism_demos.rs::evaluate_for_report",
         "xtask/src/report.rs::Report",
         "xtask/src/report.rs::Report::realism",
-        "xtask/src/report.rs::write_realism_json"
+        "xtask/src/report.rs::write_realism_json",
+        "xtask/src/realism_demos.rs::evaluate_for_report"
       ],
       "imports": [
         "xtask/src/report.rs::CrateReport::passed",
@@ -11638,8 +11635,8 @@
     "xtask/src/test_descriptions.rs::scan": {
       "filePath": "xtask/src/test_descriptions.rs",
       "importedBy": [
-        "xtask/src/main.rs::site_report",
-        "xtask/src/capabilities.rs::source_tests"
+        "xtask/src/capabilities.rs::source_tests",
+        "xtask/src/main.rs::site_report"
       ],
       "imports": [
         "xtask/src/test_descriptions.rs::TestSource",
@@ -12578,10 +12575,10 @@
         "xtask/src/main.rs"
       ],
       "importedBy": [
+        "xtask/src/walk_path.rs",
         "xtask/src/main.rs",
         "xtask/src/simd_tests.rs",
-        "xtask/src/simd_tests.rs",
-        "xtask/src/walk_path.rs"
+        "xtask/src/simd_tests.rs"
       ],
       "imports": [
         "xtask/src/main.rs",
@@ -12728,15 +12725,15 @@
         "xtask/src/capabilities_tests.rs"
       ],
       "importedBy": [
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
         "xtask/src/report.rs",
         "xtask/src/report.rs",
         "xtask/src/report.rs",
         "xtask/src/report.rs",
-        "xtask/src/capabilities_tests.rs"
+        "xtask/src/capabilities_tests.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs"
       ],
       "imports": [
         "xtask/src/test_descriptions.rs",
@@ -12810,8 +12807,8 @@
       "importedBy": [
         "xtask/src/bench_fixtures.rs",
         "xtask/src/bench_fixtures.rs",
-        "xtask/src/main.rs",
-        "xtask/src/walk_path.rs"
+        "xtask/src/walk_path.rs",
+        "xtask/src/main.rs"
       ],
       "imports": []
     },
@@ -12820,19 +12817,19 @@
         "xtask/src/main.rs"
       ],
       "importedBy": [
-        "xtask/src/import_mesh_tests.rs",
-        "xtask/src/import_mesh_tests.rs",
-        "xtask/src/import_mesh_tests.rs",
-        "xtask/src/import_mesh_tests.rs",
-        "xtask/src/import_mesh_tests.rs",
-        "xtask/src/import_mesh_tests.rs",
-        "xtask/src/import_mesh_tests.rs",
-        "xtask/src/import_mesh_tests.rs",
-        "xtask/src/import_mesh_tests.rs",
-        "xtask/src/import_mesh_tests.rs",
         "xtask/src/import_prim_tests.rs",
         "xtask/src/import_prim_tests.rs",
         "xtask/src/import_prim_tests.rs",
+        "xtask/src/import_mesh_tests.rs",
+        "xtask/src/import_mesh_tests.rs",
+        "xtask/src/import_mesh_tests.rs",
+        "xtask/src/import_mesh_tests.rs",
+        "xtask/src/import_mesh_tests.rs",
+        "xtask/src/import_mesh_tests.rs",
+        "xtask/src/import_mesh_tests.rs",
+        "xtask/src/import_mesh_tests.rs",
+        "xtask/src/import_mesh_tests.rs",
+        "xtask/src/import_mesh_tests.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
@@ -12968,8 +12965,8 @@
         "xtask/src/import_prim_tests.rs"
       ],
       "importedBy": [
-        "xtask/src/import_mesh.rs",
         "xtask/src/import_prim_tests.rs",
+        "xtask/src/import_mesh.rs",
         "xtask/src/main.rs"
       ],
       "imports": [
@@ -13033,6 +13030,11 @@
         "xtask/src/gltf.rs",
         "xtask/src/gltf_tests.rs",
         "xtask/src/gltf_tests.rs",
+        "xtask/src/import_prim_tests.rs",
+        "xtask/src/import_prim_tests.rs",
+        "xtask/src/import_prim_tests.rs",
+        "xtask/src/import_prim_tests.rs",
+        "xtask/src/json_tests.rs",
         "xtask/src/import_mesh.rs",
         "xtask/src/import_mesh_tests.rs",
         "xtask/src/import_mesh_tests.rs",
@@ -13044,11 +13046,6 @@
         "xtask/src/import_mesh_tests.rs",
         "xtask/src/import_mesh_tests.rs",
         "xtask/src/import_prim.rs",
-        "xtask/src/import_prim_tests.rs",
-        "xtask/src/import_prim_tests.rs",
-        "xtask/src/import_prim_tests.rs",
-        "xtask/src/import_prim_tests.rs",
-        "xtask/src/json_tests.rs",
         "xtask/src/main.rs",
         "xtask/src/repo_hygiene_tests.rs",
         "xtask/src/repo_hygiene_tests.rs",
@@ -13102,13 +13099,13 @@
         "xtask/src/libtest_output_tests.rs"
       ],
       "importedBy": [
-        "xtask/src/libtest_output_tests.rs",
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
         "xtask/src/report.rs",
         "xtask/src/report.rs",
         "xtask/src/report_tests.rs",
-        "xtask/src/report_tests.rs"
+        "xtask/src/report_tests.rs",
+        "xtask/src/libtest_output_tests.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs"
       ],
       "imports": [
         "xtask/src/libtest_output_tests.rs"
@@ -13143,7 +13140,6 @@
         "xtask/src/bench.rs",
         "xtask/src/bench_fixtures.rs",
         "xtask/src/bridge_api_tests.rs",
-        "xtask/src/budget_restore.rs",
         "xtask/src/capabilities.rs",
         "xtask/src/check_budgets_tests.rs",
         "xtask/src/cpu_clock.rs",
@@ -13175,12 +13171,12 @@
         "xtask/src/main_tests.rs"
       ],
       "importedBy": [
-        "xtask/src/main_tests.rs",
+        "xtask/src/acceptance_tests.rs",
         "xtask/src/public_api.rs",
         "xtask/src/public_api.rs",
         "xtask/src/test_ownership.rs",
-        "xtask/src/acceptance_tests.rs",
-        "xtask/src/architecture_tests.rs"
+        "xtask/src/architecture_tests.rs",
+        "xtask/src/main_tests.rs"
       ],
       "imports": [
         "xtask/src/acceptance_tests.rs",
@@ -13188,7 +13184,6 @@
         "xtask/src/bench.rs",
         "xtask/src/bench_fixtures.rs",
         "xtask/src/bridge_api_tests.rs",
-        "xtask/src/budget_restore.rs",
         "xtask/src/capabilities.rs",
         "xtask/src/check_budgets_tests.rs",
         "xtask/src/cpu_clock.rs",
@@ -13242,7 +13237,6 @@
         "xtask/src/main_tests.rs"
       ],
       "testGatedModules": [
-        "xtask/src/budget_restore.rs",
         "xtask/src/realism_tests.rs",
         "xtask/src/test_ownership.rs",
         "xtask/src/main_tests.rs"
@@ -13298,22 +13292,22 @@
         "xtask/src/main.rs"
       ],
       "importedBy": [
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
-        "xtask/src/release.rs",
-        "xtask/src/release.rs",
         "xtask/src/acceptance_tests.rs",
+        "xtask/src/public_api_tests.rs",
+        "xtask/src/public_api_tests.rs",
+        "xtask/src/public_api_tests.rs",
+        "xtask/src/public_api_tests.rs",
+        "xtask/src/public_api_tests.rs",
+        "xtask/src/public_api_tests.rs",
+        "xtask/src/public_api_tests.rs",
+        "xtask/src/public_api_tests.rs",
+        "xtask/src/public_api_tests.rs",
+        "xtask/src/public_api_tests.rs",
+        "xtask/src/release.rs",
+        "xtask/src/release.rs",
         "xtask/src/architecture_tests.rs",
-        "xtask/src/public_api_tests.rs",
-        "xtask/src/public_api_tests.rs",
-        "xtask/src/public_api_tests.rs",
-        "xtask/src/public_api_tests.rs",
-        "xtask/src/public_api_tests.rs",
-        "xtask/src/public_api_tests.rs",
-        "xtask/src/public_api_tests.rs",
-        "xtask/src/public_api_tests.rs",
-        "xtask/src/public_api_tests.rs",
-        "xtask/src/public_api_tests.rs"
+        "xtask/src/main.rs",
+        "xtask/src/main.rs"
       ],
       "imports": [
         "xtask/src/main.rs",
@@ -13345,9 +13339,6 @@
         "xtask/src/main.rs"
       ],
       "importedBy": [
-        "xtask/src/budget_restore.rs",
-        "xtask/src/budget_restore.rs",
-        "xtask/src/budget_restore.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/realism_demos.rs",
@@ -13415,10 +13406,6 @@
         "xtask/src/main.rs"
       ],
       "importedBy": [
-        "xtask/src/budget_restore.rs",
-        "xtask/src/budget_restore.rs",
-        "xtask/src/budget_restore.rs",
-        "xtask/src/budget_restore.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
@@ -13596,19 +13583,19 @@
         "xtask/src/main.rs"
       ],
       "importedBy": [
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
         "xtask/src/main.rs",
-        "xtask/src/main.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs"
+        "xtask/src/main.rs"
       ],
       "imports": [
         "xtask/src/public_api.rs",
@@ -13659,14 +13646,14 @@
         "xtask/src/report_tests.rs"
       ],
       "importedBy": [
+        "xtask/src/report_tests.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
-        "xtask/src/realism_demos.rs",
-        "xtask/src/report_tests.rs"
+        "xtask/src/realism_demos.rs"
       ],
       "imports": [
         "xtask/src/capabilities.rs",
@@ -13776,12 +13763,12 @@
         "xtask/src/test_descriptions_tests.rs"
       ],
       "importedBy": [
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
         "xtask/src/report.rs",
         "xtask/src/report_tests.rs",
+        "xtask/src/test_descriptions_tests.rs",
         "xtask/src/capabilities.rs",
-        "xtask/src/test_descriptions_tests.rs"
+        "xtask/src/main.rs",
+        "xtask/src/main.rs"
       ],
       "imports": [
         "xtask/src/test_descriptions_tests.rs"
@@ -13823,7 +13810,6 @@
     },
     "xtask/src/test_ownership.rs": {
       "declaredBy": [
-        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "declaresModules": [
@@ -13831,8 +13817,6 @@
         "xtask/src/test_ownership_tests.rs"
       ],
       "importedBy": [
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
         "xtask/src/test_ownership_js.rs",
         "xtask/src/test_ownership_js.rs",
         "xtask/src/test_ownership_js.rs",
@@ -13843,6 +13827,7 @@
         "xtask/src/test_ownership_js.rs",
         "xtask/src/test_ownership_js.rs",
         "xtask/src/test_ownership_tests.rs",
+        "xtask/src/main.rs",
         "xtask/src/repo_hygiene_tests.rs",
         "xtask/src/repo_hygiene_tests.rs"
       ],

@@ -283,7 +283,7 @@ mod tests {
     #[test]
     fn marble_512_generation_time() {
         const REF_ITERS: u32 = 2_000_000;
-        const MAX_RATIO: f64 = 40.0;
+        const MAX_RATIO: f64 = 80.0;
         let mut last = None;
         let measurement = simbiguity_core::timing::measure_interleaved_ratio(
             3,

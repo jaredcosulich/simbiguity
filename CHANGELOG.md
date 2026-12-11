@@ -43,12 +43,26 @@ update.
 
 ## [Unreleased]
 
+## [0.2.0]
+
+Realism for first-person rooms (an eye that adapts, the realistic look in every
+3D view, smooth shadow edges, settled bounce light, a PBR shader that fits
+WebGL2's 16 texture units), real 1920s painter's room props, candle-plume
+physics, and new engines: signals, neurons, bioelectric fields, hemodynamics,
+perception, rhythms, learning machines, turbid media, life, ropes and pulleys,
+and classical ciphers. Breaking: the renderer's uniforms, commands and shadow
+textures change, and three browser bridges return more readouts; see
+**Breaking** below for what to change.
+
 ### Fixed
 
 - Indirect light no longer pulses with a four-frame period in still scenes.
+- The PBR shader (`site/js/shaders/pbr.frag`) declared 17 samplers and failed to link on GPUs that offer only WebGL2's guaranteed 16 texture units; it now uses 14, and `site/js/shader-limits.test.js` keeps every shader within 16.
 
 ### Added
 
+- **Realistic first-person look (`simbiguity-render`, `xtask`).** Auto-exposure with real-time adaptation (about a second to adapt to a lamp in the dark, a minute or more to dark-adapt) in every first-person view; every 3D demo on `Look::realistic()`; the flagship room within FLIP 0.10 of its path-traced reference (floor tightened from 0.23); and `cargo xtask reference <demo>` for reference renders on demand.
+- **`repo-rules` crate.** Repository-wide rule tests move out of `xtask` into a zero-dependency `repo-rules` workspace member.
 - **1920s painter's room props (`simbiguity-props`, `simbiguity-materials`, `simbiguity-render-wasm`).** Added real procedural shapes, moving parts, cited period dimensions (`dimensions::SOURCES` entries for Heal's 1923, Winsor & Newton 1914, *The British Architect* 1910, Army & Navy Stores 1907 and Hamins–Bundy–Dillon 2005), separate convex colliders and seeded imperfections: articulated moving-part primitives (`HingedPart`, `SlidingPart`), four-drawer oak chest (`furniture::chest_of_drawers` / `ChestOfDrawers` with sliding drawers), adjustable studio easel with stretched primed-linen canvas (`furniture::easel`, `furniture::easel_with`, `EaselSpec`), bedroom fireplace with swept mantel, cast-iron register grate, hearth fender and removable poker (`room::fireplace` / `Fireplace`), folding interior window shutters (`WindowSpec::shutters`, `room::window_assembly` / `WindowAssembly`), brass chamberstick with separable paraffin candle and exposed `flame_position`/`flame_diameter` matching `PARAFFIN_WAX` (`clutter::candlestick` / `Candlestick`), brass-bound walnut writing box with hinged lid (`clutter::writing_box` / `WritingBox`), open-face pocket watch with crystal, dial, hands and `hands_pivot` (`clutter::pocket_watch` / `PocketWatch`), and `fixtures::desk_lamp_with(DeskLampSpec)` with `DeskLampShade::Linen` and `DeskLampShade::GreenCasedGlass` (leaving `fixtures::desk_lamp` unchanged), plus `"paraffin-wax"` and `"primed-canvas"` catalog materials and updated flagship period room showcases (`open` and `studio` views alongside `Moonlight` and `Evening Lamplight`).
 - **Classical ciphers engine (`simbiguity-ciphers`, `simbiguity-ciphers-wasm`).** Added a Layer-3 `#![no_std]` classical cryptography engine (re-exported via `simbiguity::ciphers` under the `ciphers` feature) covering shift (Caesar) and keyword (Vigenère) ciphers (`shift::encipher`, `shift::decipher`, `keyword::encipher`, `keyword::decipher`), Lewand (2000) modern English letter frequencies (`ENGLISH_FREQUENCIES`, `letter_counts`, `chi_squared`, `english_fit`), and deterministic cryptanalysis (`index_of_coincidence`, `estimate_key_length` via Friedman per-column index of coincidence with Kasiski repeat-distance cross-check, `column_fit`, and `recover_key`), plus the `simbiguity-ciphers-wasm` browser bridge (`site/js/engines/ciphers.js`) and interactive `site/demos/ciphers/` demo.
 - **Rhythms engine (`simbiguity-rhythms`, `simbiguity-rhythms-wasm`).** Added a Layer-3 `#![no_std]` coupled-oscillator and neural-rhythm engine (re-exported via `simbiguity::rhythms` under the `rhythms` feature) with Kuramoto phase networks (`PhaseNetwork`, `Coupling::AllToAll`, `Coupling::Matrix`, `FrequencyDistribution::Lorentzian` and `Gaussian`, `OrderParameter`), two-oscillator Adler locking/anti-phase opposition/beating (`Pair`, `PairMode`), Wilson–Cowan excitatory–inhibitory populations (`WilsonCowan`, `WilsonCowanParams`), and the six-variable Jansen & Rit (1995) cortical column model (`JansenRit`, `JansenRitParams`) with EEG-like millivolt output and FFT spectral helpers (`power_spectrum`, `peak_frequency_hz`), all implementing `Simulation` and `Snapshot` with RK4 + Euler–Maruyama seeded noise, plus the `simbiguity-rhythms-wasm` browser bridge (`site/js/engines/rhythms.js`) and interactive `site/demos/rhythms/` demo.
@@ -65,6 +79,8 @@ update.
 
 ### Breaking
 
+- **Flat shadow maps are one texture array (`simbiguity-render`, browser executor).** The four flat shadow maps (`u_shadow0`..`u_shadow3`) become one 4-layer R32F `TEXTURE_2D_ARRAY` sampled as `u_shadowMaps`; `Command` gains `BindShadowLayer { target, layer }` (opcode 37), and flat shadow targets share `shadow::ARRAY_TARGET = 20`. Programs that vendor `webgl2-executor.js`, `gl-setup.js`, `gl-bindings.js`, `command-decode.js` and the shaders must update them together from this release.
+- **Auto-exposure readouts (`simbiguity-house-wasm`, `simbiguity-walk-wasm`, `simbiguity-render-wasm::flagship`).** The house, walk and flagship views step a physically based eye (`Look::step_exposure`) every frame and report EV100 and adaptation luminance: `HOUSE_READOUT_COUNT` 12 → 14, `WALK_READOUT_COUNT` 15 → 17, `FLAGSHIP_READOUT_COUNT` = 13. Code that reads these readouts by fixed length must use the new counts.
 - **Smooth shadow edges & directional cascades (`simbiguity-render`).** `Uniform` gains `ShadowFrame = 80`, `ShadowCascadeMat1 = 81`, `ShadowCascadeMat2 = 82`, `ShadowCascadeSplits = 83`, `ShadowCascadeTexels = 84`, and `ShadowCascadeDir = 85` (`Uniform::COUNT = 86`); `Command` gains `ViewportRect { x, y, width, height }` (opcode 36); `ShadowMap` gains `cascade_count`, `cascade_splits`, `cascade_texels`, `camera_forward`, and `camera_near` (plus `is_cascaded()` and `quadrant_size()`); `Shadows` gains `push_uniforms_with_frame`; and `simbiguity_render::shadow` adds `MIN_FILTER_TEXELS`, `PCF_TAPS`, `POISSON_DISK_12`, `CASCADE_COUNT`, `CASCADE_MAP_SIZE`, `CASCADE_LAMBDA`, `DEFAULT_SHADOW_DISTANCE`, `Cascade`, `CascadeView`, `practical_splits`, `sun_cascades`, `sun_cascades_sized`, `plan_sized_with_camera`, `filter_radius_texels`, `shadow_rotation_angle`, `compare_bilinear`, and `filter_lit_fraction`.
 - **GPU instanced grass layer (`simbiguity-render`).** `simbiguity_render::Scene` gains `grass: Option<GrassLayer>` (default `None` on `Scene::new()`), `Program` gains `Grass = 24`, `Uniform` gains `GrassBounds` (59) and `GrassParams` (60) (`Uniform::COUNT = 61`), and `Command` gains `UploadGrass { width, height, texels }` (opcode 32).
 - **Geological erosion properties (`Geology`).** `simbiguity_materials::Material`

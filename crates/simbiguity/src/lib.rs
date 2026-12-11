@@ -207,6 +207,13 @@ pub use simbiguity_life as life;
 #[cfg(feature = "neurons")]
 pub use simbiguity_neurons as neurons;
 
+/// The perception and psychophysics engine: Weber–Fechner and Stevens laws,
+/// signal detection theory, psychometric functions and Levitt staircases,
+/// ex-Gaussian reaction times with Donders/Hick laws, and V1 cortical
+/// retinotopy (`simbiguity-perception`).
+#[cfg(feature = "perception")]
+pub use simbiguity_perception as perception;
+
 /// The names most programs need, in one `use`.
 ///
 /// ```
@@ -281,6 +288,14 @@ pub mod prelude {
     };
     #[cfg(feature = "optics")]
     pub use simbiguity_optics::{CameraObscura, OpticsError, ThinLens};
+    #[cfg(feature = "perception")]
+    pub use simbiguity_perception::{
+        BlindSpot, CorticalLesion, CorticalPoint, DetectionInput, DetectionSim, DetectionState,
+        DondersEstimate, ExGaussian, Eye, Hemisphere, Modality, Observer, PerceptionError,
+        PsychometricFunction, PsychometricKind, ReactionInput, ReactionSim, ReactionState,
+        RetinotopyParams, Staircase, StaircaseInput, StaircaseRule, StaircaseState,
+        StaircaseStepMode, VisualPoint,
+    };
     #[cfg(feature = "physics")]
     pub use simbiguity_physics::{rigid::RigidBody, Ground, PhysicsError, PhysicsInput, World};
     #[cfg(feature = "plants")]

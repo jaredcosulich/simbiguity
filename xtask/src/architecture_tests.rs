@@ -64,6 +64,7 @@ mod tests {
         ("simbiguity-snow", Layer::Engine),
         ("simbiguity-life", Layer::Engine),
         ("simbiguity-neurons", Layer::Engine),
+        ("simbiguity-perception", Layer::Engine),
         ("simbiguity-anim", Layer::Presentation),
         ("simbiguity-plot", Layer::Presentation),
         ("simbiguity-props", Layer::Presentation),

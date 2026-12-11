@@ -1539,6 +1539,7 @@
       ],
       "sourceFilePatterns": [
         "crates/simbiguity-hemodynamics-wasm/**/*",
+        "crates/simbiguity-perception-wasm/**/*",
         "Cargo.toml",
         "Cargo.lock",
         "rust-toolchain.toml"
@@ -1587,7 +1588,9 @@
         "simbiguity-texture",
         "simbiguity-waves",
         "simbiguity-waves-wasm",
-        "simbiguity-weather"
+        "simbiguity-weather",
+        "simbiguity-perception",
+        "simbiguity-perception-wasm"
       ],
       "excludePatterns": [],
       "name": "node-wasm",
@@ -1608,7 +1611,8 @@
         "crates/simbiguity-flocks-wasm/**/*",
         "Cargo.toml",
         "Cargo.lock",
-        "rust-toolchain.toml"
+        "rust-toolchain.toml",
+        "crates/simbiguity-perception-wasm/**/*"
       ],
       "testFilePatterns": [
         "site/integration/**/*.test.js"
@@ -1689,6 +1693,47 @@
       ],
       "sourceFilePatterns": [
         "crates/simbiguity-neurons-wasm/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-core",
+        "simbiguity-math"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-perception",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-perception"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-perception/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-core",
+        "simbiguity-math",
+        "simbiguity-perception"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-perception-wasm",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-perception-wasm"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-perception-wasm/**/*",
         "Cargo.toml",
         "Cargo.lock",
         "rust-toolchain.toml"

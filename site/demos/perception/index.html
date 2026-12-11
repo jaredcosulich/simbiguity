@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Perception: Weber, Signal Detection, Reaction Times &amp; V1 Retinotopy · simbiguity</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6f5f2;
+      --card: #ffffff;
+      --ink: #1b1f27;
+      --muted: #5b6170;
+      --border: #dfddd6;
+      --accent: #1d4ed8;
+      --cautious: #0f766e;
+      --bold: #b91c1c;
+      --violet: #6d28d9;
+    }
+    html { background: var(--bg); }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 1200px;
+      margin: 0.7rem auto 1.25rem;
+      padding: 0 1.25rem;
+      line-height: 1.4;
+      color: var(--ink);
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 1rem;
+      margin-bottom: 0.2rem;
+    }
+    h1 { margin: 0; font-size: 1.42rem; letter-spacing: -0.02em; }
+    .back-link { color: var(--muted); text-decoration: none; font-size: 0.88rem; }
+    .back-link:hover { color: var(--ink); text-decoration: underline; }
+    .lede { color: var(--muted); margin: 0.1rem 0 0.55rem; max-width: 98ch; font-size: 0.89rem; }
+
+    .tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.45rem 0 0.65rem; }
+    button {
+      font: inherit;
+      font-size: 0.86rem;
+      padding: 0.36rem 0.88rem;
+      border-radius: 999px;
+      border: 1px solid #c9c6bd;
+      background: var(--card);
+      color: var(--ink);
+      cursor: pointer;
+    }
+    button:hover { border-color: var(--ink); }
+    .tabs button[aria-selected="true"] {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+      font-weight: 600;
+    }
+    .btn-subtle { border-radius: 6px; padding: 0.3rem 0.72rem; font-size: 0.82rem; }
+    .btn-primary {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+      border-radius: 6px;
+      padding: 0.34rem 0.85rem;
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+    .btn-primary:hover { opacity: 0.9; }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.72rem 0.95rem;
+      margin-bottom: 0.72rem;
+    }
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 0.2rem;
+    }
+    .panel h2 { margin: 0; font-size: 0.98rem; }
+    .panel-note { color: var(--muted); font-size: 0.82rem; margin: 0 0 0.45rem; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+    @media (max-width: 860px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .canvas-wrap { position: relative; width: 100%; }
+    canvas { width: 100%; display: block; border-radius: 6px; }
+    #sdt-dist-canvas, #sdt-roc-canvas { height: 245px; }
+    #staircase-canvas { height: 225px; }
+    #rt-dist-canvas, #rt-hick-canvas { height: 220px; }
+    #cortex-canvas, #visual-canvas { height: 300px; cursor: crosshair; }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.85rem;
+      font-size: 0.79rem;
+      color: var(--muted);
+      margin-top: 0.4rem;
+      align-items: center;
+    }
+    .swatch {
+      display: inline-block;
+      width: 13px;
+      height: 3px;
+      vertical-align: middle;
+      margin-right: 5px;
+      border-radius: 2px;
+    }
+    .dot-swatch {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      vertical-align: middle;
+      margin-right: 5px;
+    }
+
+    .readout-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem 1.3rem;
+      margin-top: 0.55rem;
+      padding-top: 0.5rem;
+      border-top: 1px solid #efede7;
+      font-size: 0.85rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .readout-strip span { color: var(--muted); }
+    .readout-strip strong { color: var(--ink); margin-left: 0.25rem; }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.6rem 1.1rem;
+      margin-top: 0.5rem;
+      font-size: 0.84rem;
+    }
+    .slider-label {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      flex: 1 1 200px;
+    }
+    .slider-label input[type="range"] { flex: 1; accent-color: var(--accent); }
+    .mono { font-family: ui-monospace, SFMono-Regular, monospace; font-size: 0.81rem; }
+
+    .view-section[hidden] { display: none; }
+
+    /* Interactive grey-patch 2AFC task */
+    .patches-box {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.85rem;
+      margin: 0.5rem 0;
+    }
+    .patch-btn {
+      height: 112px;
+      border-radius: 8px;
+      border: 2px solid #cbd5e1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding-bottom: 0.55rem;
+      font-weight: 600;
+      font-size: 0.84rem;
+      color: #ffffff;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+      transition: transform 0.08s ease;
+    }
+    .patch-btn:active { transform: scale(0.985); }
+
+    /* Interactive reaction-time box */
+    .rt-arena {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.65rem 0.9rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #f9f8f5;
+      margin-top: 0.45rem;
+    }
+    .rt-lamps { display: flex; gap: 0.75rem; align-items: center; }
+    .rt-lamp {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      border: 2px solid #cbd5e1;
+      background: #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 0.82rem;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .rt-lamp.lit {
+      background: #f59e0b;
+      border-color: #b45309;
+      color: #ffffff;
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.55);
+    }
+
+    #status-msg {
+      padding: 0.55rem 0.85rem;
+      border-radius: 6px;
+      background: #fef3c7;
+      border: 1px solid #f59e0b;
+      margin-bottom: 0.75rem;
+      font-size: 0.88rem;
+    }
+    #status-msg.error { background: #fee2e2; border-color: #dc2626; color: #991b1b; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Perception: Weber, Signal Detection, Reaction Times &amp; V1 Retinotopy</h1>
+    <a href="../../" class="back-link">← All demos</a>
+  </header>
+  <p class="lede">
+    The classic paradigms of psychophysics and cortical vision in one deterministic engine: separate sensitivity
+    (<em>d′</em>) from caution (<em>c</em>), converge on a lightness threshold with a Levitt staircase, isolate
+    decision time via Donders's subtraction and Hick's law, and map lesions on V1 to blind patches in the visual field.
+  </p>
+
+  <div id="status-msg" hidden></div>
+
+  <nav class="tabs" role="tablist" aria-label="Perception scenarios">
+    <button role="tab" data-preset="cautious-vs-bold" aria-selected="true">Cautious vs bold (same d′)</button>
+    <button role="tab" data-preset="staircase" aria-selected="false">Staircase &amp; Weber JND</button>
+    <button role="tab" data-preset="reaction" aria-selected="false">Reaction times (Donders &amp; Hick)</button>
+    <button role="tab" data-preset="occipital-pole" aria-selected="false">Left occipital pole lesion</button>
+    <button role="tab" data-preset="two-lesions" aria-selected="false">Two lesions · same blind patch</button>
+  </nav>
+
+  <p id="preset-summary" class="panel-note"></p>
+
+  <!-- VIEW 1: SIGNAL DETECTION THEORY -->
+  <div id="view-detection" class="view-section">
+    <div class="grid-2">
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Internal evidence distributions (noise vs signal)</h2>
+        </div>
+        <p class="panel-note">
+          Equal-variance Gaussian noise <em>N(−d′/2, 1)</em> and signal <em>N(+d′/2, 1)</em>. Moving the criterion
+          <em>c</em> trades hits against false alarms without changing sensitivity <em>d′</em>.
+        </p>
+        <div class="canvas-wrap"><canvas id="sdt-dist-canvas"></canvas></div>
+        <div class="legend">
+          <span><span class="swatch" style="background:#64748b;"></span>Noise distribution</span>
+          <span><span class="swatch" style="background:#1d4ed8;"></span>Signal + noise</span>
+          <span><span class="swatch" style="background:#0f766e;"></span>Cautious criterion c<sub>A</sub></span>
+          <span><span class="swatch" style="background:#b91c1c;"></span>Bold criterion c<sub>B</sub></span>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>ROC curve (both observers share one d′)</h2>
+        </div>
+        <p class="panel-note">
+          Cautious and bold observers occupy different points on the <strong>exact same</strong> iso-sensitivity curve
+          (area under curve = 2AFC accuracy = Φ(d′/√2)).
+        </p>
+        <div class="canvas-wrap"><canvas id="sdt-roc-canvas"></canvas></div>
+        <div class="legend">
+          <span><span class="swatch" style="background:#1d4ed8;"></span>ROC curve (d′)</span>
+          <span><span class="dot-swatch" style="background:#0f766e;"></span>Cautious observer A</span>
+          <span><span class="dot-swatch" style="background:#b91c1c;"></span>Bold observer B</span>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel">
+      <div class="controls-row">
+        <label class="slider-label">
+          Sensitivity d′
+          <input type="range" id="sdt-dprime" min="0.4" max="3.6" step="0.05" value="2.00">
+          <span id="sdt-dprime-val" class="mono">2.00</span>
+        </label>
+        <label class="slider-label">
+          Cautious c<sub>A</sub>
+          <input type="range" id="sdt-crit-a" min="-1.5" max="1.8" step="0.05" value="0.70">
+          <span id="sdt-crit-a-val" class="mono">+0.70</span>
+        </label>
+        <label class="slider-label">
+          Bold c<sub>B</sub>
+          <input type="range" id="sdt-crit-b" min="-1.8" max="1.5" step="0.05" value="-0.70">
+          <span id="sdt-crit-b-val" class="mono">−0.70</span>
+        </label>
+      </div>
+      <div class="readout-strip">
+        <span>Cautious A (Hit / FA):<strong id="sdt-a-rates">—</strong></span>
+        <span>Bold B (Hit / FA):<strong id="sdt-b-rates">—</strong></span>
+        <span>ROC AUC (= 2AFC):<strong id="sdt-auc">—</strong></span>
+        <span>Likelihood β<sub>A</sub> / β<sub>B</sub>:<strong id="sdt-betas">—</strong></span>
+      </div>
+    </section>
+  </div>
+
+  <!-- VIEW 2: STAIRCASE & WEBER -->
+  <div id="view-staircase" class="view-section" hidden>
+    <div class="grid-2">
+      <section class="panel">
+        <div class="panel-head">
+          <h2>2-down 1-up Levitt staircase (trial by trial)</h2>
+          <button id="staircase-reseed" class="btn-subtle">New seed</button>
+        </div>
+        <p class="panel-note">
+          Model observer (2AFC cumulative normal) stepped deterministically: filled circles are correct trials, hollow
+          are misses, diamonds mark reversals converging on <strong>70.7%</strong>.
+        </p>
+        <div class="canvas-wrap"><canvas id="staircase-canvas"></canvas></div>
+        <div class="legend">
+          <span><span class="dot-swatch" style="background:#1d4ed8;"></span>Correct trial</span>
+          <span><span class="dot-swatch" style="background:#ffffff;border:2px solid #b91c1c;"></span>Incorrect trial</span>
+          <span><span class="dot-swatch" style="background:#d97706;"></span>Reversal</span>
+          <span><span class="swatch" style="background:#0f766e;"></span>True 70.7% threshold</span>
+        </div>
+        <div class="readout-strip">
+          <span>Target p:<strong id="sc-target">70.7%</strong></span>
+          <span>True Δ:<strong id="sc-true">—</strong></span>
+          <span>Estimated Δ:<strong id="sc-est">—</strong></span>
+          <span>Reversals:<strong id="sc-reversals">—</strong></span>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Be the observer: which grey patch is lighter?</h2>
+          <button id="patch-reset" class="btn-subtle">Reset task</button>
+        </div>
+        <p class="panel-note">
+          Your own clicks drive a live 2-down 1-up WASM staircase on luminance contrast <em>ΔL / L</em>, measuring your
+          personal Weber fraction on this screen.
+        </p>
+        <div class="patches-box">
+          <button id="patch-left" class="patch-btn" type="button">Left is lighter</button>
+          <button id="patch-right" class="patch-btn" type="button">Right is lighter</button>
+        </div>
+        <div class="readout-strip">
+          <span>Current ΔL/L:<strong id="user-sc-delta">—</strong></span>
+          <span>Trials:<strong id="user-sc-trials">0</strong></span>
+          <span>Reversals:<strong id="user-sc-rev">0</strong></span>
+          <span>Your threshold:<strong id="user-sc-thresh">Keep going…</strong></span>
+        </div>
+        <div class="readout-strip">
+          <span>Weber JND (100 g, k = 0.02):<strong id="weber-jnd-ref">2.00 g</strong></span>
+          <span>Stevens brightness (I<sup>0.33</sup>) vs shock (I<sup>3.5</sup>):<strong id="stevens-ref">—</strong></span>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- VIEW 3: REACTION TIMES -->
+  <div id="view-reaction" class="view-section" hidden>
+    <div class="grid-2">
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Ex-Gaussian reaction times &amp; Donders subtraction</h2>
+          <button id="rt-reseed" class="btn-subtle">Resample (200 trials)</button>
+        </div>
+        <p class="panel-note">
+          Right-skewed ex-Gaussian latencies (Gaussian <em>μ, σ</em> + exponential tail <em>τ</em>). Subtracting simple
+          RT from choice RT isolates the decision stage.
+        </p>
+        <div class="canvas-wrap"><canvas id="rt-dist-canvas"></canvas></div>
+        <div class="legend">
+          <span><span class="swatch" style="background:#0f766e;"></span>Simple RT (model ≈ 200 ms)</span>
+          <span><span class="swatch" style="background:#b91c1c;"></span>Choice RT (model ≈ 280 ms)</span>
+        </div>
+        <div class="readout-strip">
+          <span>Simple mean:<strong id="rt-simple-mean">—</strong></span>
+          <span>Choice mean:<strong id="rt-choice-mean">—</strong></span>
+          <span>Donders Δ:<strong id="rt-donders-delta">—</strong></span>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Hick's law: RT = a + b · log₂(n + 1)</h2>
+        </div>
+        <p class="panel-note">
+          Choice latency grows linearly with stimulus information in bits (<em>a = 200 ms, b = 150 ms/bit</em>; at
+          <em>n = 3</em> choices, <em>RT = 500 ms</em>).
+        </p>
+        <div class="canvas-wrap"><canvas id="rt-hick-canvas"></canvas></div>
+        <div class="readout-strip">
+          <span>n = 1 choice:<strong id="rt-hick-1">—</strong></span>
+          <span>n = 3 choices:<strong id="rt-hick-3">—</strong></span>
+          <span>n = 7 choices:<strong id="rt-hick-7">—</strong></span>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Try it yourself: simple vs 2-choice reaction time</h2>
+        <div style="display:flex; gap:0.5rem;">
+          <button id="rt-try-simple" class="btn-primary">Run Simple trial</button>
+          <button id="rt-try-choice" class="btn-subtle">Run Choice trial</button>
+          <button id="rt-try-clear" class="btn-subtle">Clear</button>
+        </div>
+      </div>
+      <div class="rt-arena">
+        <div>
+          <div id="rt-prompt" style="font-weight:600; font-size:0.9rem;">Click "Run Simple trial" or "Run Choice trial" — tap the lit lamp as soon as it turns amber.</div>
+          <div id="rt-user-readout" class="panel-note" style="margin:0.2rem 0 0;">No visitor trials recorded yet.</div>
+        </div>
+        <div class="rt-lamps">
+          <button id="rt-lamp-left" class="rt-lamp" type="button">L</button>
+          <button id="rt-lamp-right" class="rt-lamp" type="button">R</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- VIEW 4: V1 RETINOTOPY -->
+  <div id="view-retinotopy" class="view-section" hidden>
+    <div class="grid-2">
+      <section class="panel">
+        <div class="panel-head">
+          <h2 id="cortex-heading">Left V1 cortical sheet (Horton &amp; Hoyt 1991)</h2>
+        </div>
+        <p class="panel-note">
+          Complex-log map <em>w = 17.3 · ln((z + 0.75) / 0.75)</em> mm. Click or drag anywhere on cortex to move Lesion A
+          (dashed curve = V1/V2 vertical-meridian border).
+        </p>
+        <div class="canvas-wrap"><canvas id="cortex-canvas"></canvas></div>
+        <div class="legend">
+          <span><span class="dot-swatch" style="background:rgba(185,28,28,0.7);"></span>Lesion A</span>
+          <span id="legend-lesion-b" hidden><span class="dot-swatch" style="background:rgba(29,78,216,0.55);"></span>Lesion B (alternative)</span>
+          <span><span class="swatch" style="background:#64748b;"></span>V1/V2 border</span>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Visual field &amp; resulting blind patch (scotoma)</h2>
+        </div>
+        <p class="panel-note">
+          Contralateral and vertically inverted (Gordon Holmes 1918). Right hemifield maps to Left V1; upper visual
+          field maps to the lower (ventral) calcarine bank.
+        </p>
+        <div class="canvas-wrap"><canvas id="visual-canvas"></canvas></div>
+        <div class="legend">
+          <span><span class="dot-swatch" style="background:#b91c1c;"></span>Blind patch (Lesion A)</span>
+          <span id="legend-scotoma-both" hidden><span class="dot-swatch" style="background:#6d28d9;"></span>Shared blind patch (A ∩ B)</span>
+          <span id="legend-blindspot" hidden><span class="dot-swatch" style="background:#0f766e;"></span>Physiological blind spot</span>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel">
+      <div class="controls-row">
+        <label class="slider-label">
+          Lesion radius
+          <input type="range" id="ret-radius" min="3" max="14" step="0.5" value="7.0">
+          <span id="ret-radius-val" class="mono">7.0 mm</span>
+        </label>
+        <div style="display:flex; flex-wrap:wrap; gap:0.45rem; align-items:center;">
+          <button id="ret-mode-single" class="btn-subtle">Single lesion</button>
+          <button id="ret-mode-compare" class="btn-subtle">Two equivalent lesions</button>
+          <button id="ret-mode-draw" class="btn-subtle">Draw blind patch → find lesions</button>
+          <button id="ret-toggle-eye" class="btn-subtle">Eye: Binocular</button>
+        </div>
+      </div>
+      <div class="readout-strip">
+        <span>Lesion A:<strong id="ret-lesion-a">—</strong></span>
+        <span>Projected centre:<strong id="ret-proj">—</strong></span>
+        <span>M(E) at centre:<strong id="ret-mag">—</strong></span>
+        <span>0°→10° cortex:<strong id="ret-dist10">46.06 mm</strong></span>
+        <span id="ret-iou-wrap" hidden>Scotoma match (IoU):<strong id="ret-iou">—</strong></span>
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="demo.js"></script>
+</body>
+</html>

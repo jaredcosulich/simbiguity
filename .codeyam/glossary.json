@@ -833,6 +833,22 @@
     "testFile": "site/js/simbiguity-waves.test.js"
   },
   {
+    "description": "Interactive Perception demo page showing signal detection theory (d' and ROC), Levitt staircases and Weber JND, ex-Gaussian reaction times (Donders and Hick), and V1 cortical retinotopy lesions.",
+    "filePath": "site/demos/perception/index.html",
+    "name": "PerceptionPage",
+    "scenarios": [
+      "perception-cautious-vs-bold-observers",
+      "perception-staircase-converging",
+      "perception-reaction-times-donders-and-hick",
+      "perception-left-occipital-pole-lesion",
+      "perception-two-lesions-same-blind-patch"
+    ],
+    "tags": [
+      "perception",
+      "demo"
+    ]
+  },
+  {
     "description": "Inputs for simulation preset, integrator, and parameters",
     "filePath": "site/demos/physics/components/controls.js",
     "name": "PhysicsControls",
@@ -1469,6 +1485,16 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-render/src/tonemap.rs"
+  },
+  {
+    "description": "Computes Acklam's rational initial approximation to the standard normal quantile function prior to Halley refinement.",
+    "filePath": "crates/simbiguity-perception/src/detection.rs",
+    "name": "acklam_initial",
+    "tags": [
+      "perception",
+      "detection"
+    ],
+    "testFile": "crates/simbiguity-perception/tests/acceptance.rs"
   },
   {
     "description": "Deterministic arccosine on the closed unit interval; NaN outside.",
@@ -3645,6 +3671,16 @@
     "testFile": "xtask/src/bench_fixtures.rs"
   },
   {
+    "description": "Computes the equal-variance Gaussian likelihood-ratio criterion beta = exp(d' * c) from hit and false-alarm rates.",
+    "filePath": "crates/simbiguity-perception/src/detection.rs",
+    "name": "beta",
+    "tags": [
+      "perception",
+      "detection"
+    ],
+    "testFile": "crates/simbiguity-perception/tests/acceptance.rs"
+  },
+  {
     "description": "Hodgkin-Huxley sodium inactivation backward rate beta_h in ms^-1 at 6.3 C.",
     "filePath": "crates/simbiguity-neurons/src/kinetics.rs",
     "name": "beta_h",
@@ -4894,6 +4930,16 @@
     "testFile": "crates/simbiguity-texture/src/metal.rs"
   },
   {
+    "description": "Bins reaction-time samples into an equal-width probability density histogram.",
+    "filePath": "site/demos/perception/state.js",
+    "name": "buildHistogramDensity",
+    "tags": [
+      "perception",
+      "demo"
+    ],
+    "testFile": "site/demos/perception/state.test.js"
+  },
+  {
     "description": "Helper for buildLayout",
     "filePath": "site/demos/circuit-lab/experiments.js",
     "name": "buildLayout",
@@ -5387,6 +5433,16 @@
     "testFile": "crates/simbiguity-terrain/tests/unit.rs"
   },
   {
+    "description": "Builds a circular grid of visual-field probe points within grid_radius_deg at spacing grid_step_deg.",
+    "filePath": "crates/simbiguity-perception-wasm/src/retinotopy.rs",
+    "name": "build_probe_grid",
+    "tags": [
+      "perception",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-perception-wasm/src/lib.rs"
+  },
+  {
     "description": "Helper for build_puzzle_view",
     "filePath": "crates/simbiguity-circuits-view-wasm/src/puzzle.rs",
     "name": "build_puzzle_view",
@@ -5801,6 +5857,84 @@
     }
   },
   {
+    "description": "One-line document.getElementById wrapper in Perception demo controls.",
+    "filePath": "site/demos/perception/controls.js",
+    "name": "byId",
+    "tags": [
+      "perception",
+      "demo"
+    ],
+    "untestabilityReason": {
+      "justification": "one-line document.getElementById passthrough",
+      "kind": "trivial-wrapper"
+    }
+  },
+  {
+    "description": "One-line document.getElementById wrapper in Perception demo entry point.",
+    "filePath": "site/demos/perception/demo.js",
+    "name": "byId",
+    "tags": [
+      "perception",
+      "demo"
+    ],
+    "untestabilityReason": {
+      "justification": "one-line document.getElementById passthrough",
+      "kind": "trivial-wrapper"
+    }
+  },
+  {
+    "description": "One-line document.getElementById wrapper in Perception reaction-time view.",
+    "filePath": "site/demos/perception/reaction-view.js",
+    "name": "byId",
+    "tags": [
+      "perception",
+      "demo"
+    ],
+    "untestabilityReason": {
+      "justification": "one-line document.getElementById passthrough",
+      "kind": "trivial-wrapper"
+    }
+  },
+  {
+    "description": "One-line document.getElementById wrapper in Perception retinotopy view.",
+    "filePath": "site/demos/perception/retinotopy-view.js",
+    "name": "byId",
+    "tags": [
+      "perception",
+      "demo"
+    ],
+    "untestabilityReason": {
+      "justification": "one-line document.getElementById passthrough",
+      "kind": "trivial-wrapper"
+    }
+  },
+  {
+    "description": "One-line document.getElementById wrapper in Perception SDT view.",
+    "filePath": "site/demos/perception/sdt-view.js",
+    "name": "byId",
+    "tags": [
+      "perception",
+      "demo"
+    ],
+    "untestabilityReason": {
+      "justification": "one-line document.getElementById passthrough",
+      "kind": "trivial-wrapper"
+    }
+  },
+  {
+    "description": "One-line document.getElementById wrapper in Perception staircase view.",
+    "filePath": "site/demos/perception/staircase-view.js",
+    "name": "byId",
+    "tags": [
+      "perception",
+      "demo"
+    ],
+    "untestabilityReason": {
+      "justification": "one-line document.getElementById passthrough",
+      "kind": "trivial-wrapper"
+    }
+  },
+  {
     "description": "Shorthand DOM lookup helper in the Signals Aliasing view renderer.",
     "filePath": "site/demos/signals/alias-view.js",
     "name": "byId",
@@ -6029,6 +6163,16 @@
       "3d-rendering"
     ],
     "testFile": "site/demos/circuit-3d/pointer.test.js"
+  },
+  {
+    "description": "Inverts canvas pixel coordinates back to V1 cortical sheet coordinates (u, v) in mm.",
+    "filePath": "site/demos/perception/canvas.js",
+    "name": "canvasToCortex",
+    "tags": [
+      "perception",
+      "demo"
+    ],
+    "testFile": "site/demos/perception/canvas.test.js"
   },
   {
     "description": "Groups capabilities by crate, crates with the most live demos first.",
@@ -6409,6 +6553,16 @@
     "testFile": "site/integration/determinism.test.js"
   },
   {
+    "description": "Validates non-negative psychometric guess and lapse rates satisfying guess + lapse < 1.",
+    "filePath": "crates/simbiguity-perception/src/psychometric.rs",
+    "name": "check_asymptotes",
+    "tags": [
+      "perception",
+      "psychometric"
+    ],
+    "testFile": "crates/simbiguity-perception/tests/simulations_and_errors.rs"
+  },
+  {
     "description": "Helper for check_bjt_convergence",
     "filePath": "crates/simbiguity-circuits/src/mna.rs",
     "name": "check_bjt_convergence",
@@ -6467,6 +6621,16 @@
     }
   },
   {
+    "description": "Validates that a visual eccentricity in degrees lies within [0, max_deg] for V1 retinotopic mapping.",
+    "filePath": "crates/simbiguity-perception/src/retinotopy.rs",
+    "name": "check_eccentricity",
+    "tags": [
+      "perception",
+      "retinotopy"
+    ],
+    "testFile": "crates/simbiguity-perception/tests/simulations_and_errors.rs"
+  },
+  {
     "description": "Refuses glTF extensions the file requires, like Draco compression, and warns about used ones it ignores.",
     "filePath": "xtask/src/import_mesh.rs",
     "name": "check_extensions",
@@ -6493,6 +6657,16 @@
       "neurons"
     ],
     "testFile": "crates/simbiguity-neurons/src/lif.rs"
+  },
+  {
+    "description": "Validates that a perception parameter is finite or returns PerceptionError::NonFiniteInput.",
+    "filePath": "crates/simbiguity-perception/src/error.rs",
+    "name": "check_finite",
+    "tags": [
+      "perception",
+      "validation"
+    ],
+    "testFile": "crates/simbiguity-perception/tests/simulations_and_errors.rs"
   },
   {
     "description": "Verifies measured RealismScores against all parsed demo floors, returning every violation.",
@@ -6558,6 +6732,16 @@
     "testFile": "crates/simbiguity-neurons/src/lif.rs"
   },
   {
+    "description": "Validates that a perception parameter is finite and non-negative or returns PerceptionError::NegativeValue.",
+    "filePath": "crates/simbiguity-perception/src/error.rs",
+    "name": "check_non_negative",
+    "tags": [
+      "perception",
+      "validation"
+    ],
+    "testFile": "crates/simbiguity-perception/tests/simulations_and_errors.rs"
+  },
+  {
     "description": "Evaluates Hertzian ring tensile stress against a body's Griffith-Irwin Weibull fracture strength for one impact.",
     "filePath": "crates/simbiguity-physics/src/fracture.rs",
     "name": "check_one_body",
@@ -6576,6 +6760,16 @@
     }
   },
   {
+    "description": "Validates that a probability or response rate lies strictly inside (0, 1) or returns PerceptionError::RateOutOfRange.",
+    "filePath": "crates/simbiguity-perception/src/error.rs",
+    "name": "check_open_rate",
+    "tags": [
+      "perception",
+      "validation"
+    ],
+    "testFile": "crates/simbiguity-perception/tests/simulations_and_errors.rs"
+  },
+  {
     "description": "Rejects the first door or window that does not fit its wall or overlaps an earlier one, naming it by list position.",
     "filePath": "crates/simbiguity-geometry/src/room.rs",
     "name": "check_openings",
@@ -6592,6 +6786,16 @@
       "neurons"
     ],
     "testFile": "crates/simbiguity-neurons/src/lif.rs"
+  },
+  {
+    "description": "Validates that a perception parameter is strictly positive and finite or returns PerceptionError::NonPositiveValue.",
+    "filePath": "crates/simbiguity-perception/src/error.rs",
+    "name": "check_positive",
+    "tags": [
+      "perception",
+      "validation"
+    ],
+    "testFile": "crates/simbiguity-perception/tests/simulations_and_errors.rs"
   },
   {
     "description": "Validates that a dimension is finite and strictly positive.",
@@ -8297,6 +8501,16 @@
     "testFile": "site/demos/obscura/state.test.js"
   },
   {
+    "description": "Clamps a numeric demo parameter between inclusive lower and upper bounds.",
+    "filePath": "site/demos/perception/state.js",
+    "name": "clamp",
+    "tags": [
+      "perception",
+      "demo"
+    ],
+    "testFile": "site/demos/perception/state.test.js"
+  },
+  {
     "description": "Keeps a number within a range; the walk input's -1..1.",
     "filePath": "site/demos/walk/controls.js",
     "name": "clamp",
@@ -9657,10 +9871,70 @@
     "testFile": "crates/simbiguity-props/src/mouldings.rs"
   },
   {
+    "description": "Applies Hautus's log-linear correction (count + 0.5) / (trials + 1) to keep empirical rates strictly inside (0, 1).",
+    "filePath": "crates/simbiguity-perception/src/detection.rs",
+    "name": "correct_extreme_rate",
+    "tags": [
+      "perception",
+      "detection"
+    ],
+    "testFile": "crates/simbiguity-perception/tests/acceptance.rs"
+  },
+  {
     "description": "Carbon-steel corrosion depth in micrometres after `age_years` in `env`, following ISO 9223 (`r_corr`) and ISO 9224 (`D(t) = r_corr · t^b`).",
     "filePath": "crates/simbiguity-texture/src/weathering.rs",
     "name": "corrosion_depth_um",
     "testFile": "crates/simbiguity-texture/src/weathering.rs"
+  },
+  {
+    "description": "Computes isotropic scale and centered plot-box offsets for the flattened V1 cortical sheet canvas.",
+    "filePath": "site/demos/perception/canvas.js",
+    "name": "cortexMetrics",
+    "tags": [
+      "perception",
+      "demo"
+    ],
+    "testFile": "site/demos/perception/canvas.test.js"
+  },
+  {
+    "description": "Maps flattened V1 cortical coordinates (u, v) in mm to canvas pixel coordinates.",
+    "filePath": "site/demos/perception/canvas.js",
+    "name": "cortexToCanvas",
+    "tags": [
+      "perception",
+      "demo"
+    ],
+    "testFile": "site/demos/perception/canvas.test.js"
+  },
+  {
+    "description": "Computes Horton & Hoyt horizontal-meridian cortical distance in millimetres for eccentricity ticks.",
+    "filePath": "site/demos/perception/state.js",
+    "name": "corticalDistanceMm",
+    "tags": [
+      "perception",
+      "demo"
+    ],
+    "testFile": "site/demos/perception/state.test.js"
+  },
+  {
+    "description": "Computes Horton & Hoyt V1 cortical distance u(E) = 17.3 * ln((E + 0.75) / 0.75) in millimetres from the occipital pole.",
+    "filePath": "crates/simbiguity-perception/src/retinotopy.rs",
+    "name": "cortical_distance_mm",
+    "tags": [
+      "perception",
+      "retinotopy"
+    ],
+    "testFile": "crates/simbiguity-perception/tests/acceptance.rs"
+  },
+  {
+    "description": "Maps a flattened Horton & Hoyt V1 cortical coordinate (u, v) on a hemisphere back to visual-field degrees.",
+    "filePath": "crates/simbiguity-perception/src/retinotopy.rs",
+    "name": "cortical_to_visual",
+    "tags": [
+      "perception",
+      "retinotopy"
+    ],
+    "testFile": "crates/simbiguity-perception/tests/acceptance.rs"
   },
   {
     "description": "Deterministic cosine via sin_cos.",
@@ -9935,6 +10209,30 @@
     "testFile": "site/js/gl-ops.test.js"
   },
   {
+    "description": "Initialises timer and sample-buffer state for the interactive visitor simple/choice reaction-time test.",
+    "filePath": "site/demos/perception/reaction-view.js",
+    "name": "createUserRt",
+    "scenarios": [
+      "perception-reaction-times-donders-and-hick"
+    ],
+    "tags": [
+      "perception",
+      "demo"
+    ]
+  },
+  {
+    "description": "Initialises state for the interactive two-grey-patch visitor staircase.",
+    "filePath": "site/demos/perception/staircase-view.js",
+    "name": "createUserStaircase",
+    "scenarios": [
+      "perception-staircase-converging"
+    ],
+    "tags": [
+      "perception",
+      "demo"
+    ]
+  },
+  {
     "description": "Creates the walk demo animation loop that skips idle redraws, preserves deep-linked hashes, and yields on slow frames.",
     "filePath": "site/demos/walk/runner.js",
     "name": "createWalkLoop",
@@ -10090,6 +10388,16 @@
     "filePath": "crates/simbiguity-physics-wasm/src/lib.rs",
     "name": "create_tennis_racket",
     "testFile": "crates/simbiguity-physics-wasm/src/lib.rs"
+  },
+  {
+    "description": "Computes the equal-variance signal-detection decision criterion c = -0.5 * (z(H) + z(FA)).",
+    "filePath": "crates/simbiguity-perception/src/detection.rs",
+    "name": "criterion",
+    "tags": [
+      "perception",
+      "detection"
+    ],
+    "testFile": "crates/simbiguity-perception/tests/acceptance.rs"
   },
   {
     "description": "Computes the critical angle arcsin(n_to / n_from) in radians for total internal reflection from a denser to rarer medium.",
@@ -10321,6 +10629,26 @@
     "testFile": "crates/simbiguity-terrain/tests/acceptance.rs"
   },
   {
+    "description": "Computes equal-variance signal-detection sensitivity d' = z(H) - z(FA) from hit and false-alarm rates.",
+    "filePath": "crates/simbiguity-perception/src/detection.rs",
+    "name": "d_prime",
+    "tags": [
+      "perception",
+      "detection"
+    ],
+    "testFile": "crates/simbiguity-perception/tests/acceptance.rs"
+  },
+  {
+    "description": "Converts an unbiased two-alternative forced-choice proportion correct into equal-variance sensitivity d' = sqrt(2) * z(P_c).",
+    "filePath": "crates/simbiguity-perception/src/detection.rs",
+    "name": "d_prime_2afc",
+    "tags": [
+      "perception",
+      "detection"
+    ],
+    "testFile": "crates/simbiguity-perception/tests/acceptance.rs"
+  },
+  {
     "description": "Bakes a tile of green and gold damask wallpaper: a mirrored medallion on a half-drop lattice, raised satin print on matte ground.",
     "filePath": "crates/simbiguity-texture/src/wallpaper.rs",
     "name": "damask",
@@ -10542,6 +10870,56 @@
     "testFile": "site/js/engines/neurons-decode.test.js"
   },
   {
+    "description": "Decodes the flat f64 buffer from perception_reaction_eval into Donders stats, Hick curve, PDFs and paired samples.",
+    "filePath": "site/js/engines/perception.js",
+    "name": "decodeReactionOutput",
+    "tags": [
+      "perception",
+      "browser-api"
+    ],
+    "testFile": "site/demos/perception/decoders.test.js"
+  },
+  {
+    "description": "Decodes the flat f64 buffer from perception_retinotopy_compare into Jaccard IoU and bitmasked scotoma grid points.",
+    "filePath": "site/js/engines/perception.js",
+    "name": "decodeRetinotopyCompareOutput",
+    "tags": [
+      "perception",
+      "browser-api"
+    ],
+    "testFile": "site/demos/perception/decoders.test.js"
+  },
+  {
+    "description": "Decodes the flat f64 buffer from perception_retinotopy_forward into projected center, 10-deg distance and blinded points.",
+    "filePath": "site/js/engines/perception.js",
+    "name": "decodeRetinotopyForwardOutput",
+    "tags": [
+      "perception",
+      "browser-api"
+    ],
+    "testFile": "site/demos/perception/decoders.test.js"
+  },
+  {
+    "description": "Decodes the flat f64 buffer from perception_retinotopy_inverse into ranked cortical lesion candidates.",
+    "filePath": "site/js/engines/perception.js",
+    "name": "decodeRetinotopyInverseOutput",
+    "tags": [
+      "perception",
+      "browser-api"
+    ],
+    "testFile": "site/demos/perception/decoders.test.js"
+  },
+  {
+    "description": "Decodes the flat f64 buffer from perception_sdt_eval into observer stats, ROC curve and PDF points.",
+    "filePath": "site/js/engines/perception.js",
+    "name": "decodeSdtOutput",
+    "tags": [
+      "perception",
+      "browser-api"
+    ],
+    "testFile": "site/demos/perception/decoders.test.js"
+  },
+  {
     "description": "Decodes flat f64 WASM silent-source output into summary stats, 32 sensors, and 18 dipole triplets.",
     "filePath": "site/js/engines/bioelectric.js",
     "name": "decodeSilentOutput",
@@ -10550,6 +10928,26 @@
       "browser-api"
     ],
     "testFile": "site/js/engines/bioelectric.test.js"
+  },
+  {
+    "description": "Decodes the flat f64 buffer from perception_staircase_replay including NaN-to-null threshold mapping.",
+    "filePath": "site/js/engines/perception.js",
+    "name": "decodeStaircaseReplayOutput",
+    "tags": [
+      "perception",
+      "browser-api"
+    ],
+    "testFile": "site/demos/perception/decoders.test.js"
+  },
+  {
+    "description": "Decodes the flat f64 buffer from perception_staircase_run into threshold estimates and trial history.",
+    "filePath": "site/js/engines/perception.js",
+    "name": "decodeStaircaseRunOutput",
+    "tags": [
+      "perception",
+      "browser-api"
+    ],
+    "testFile": "site/demos/perception/decoders.test.js"
   },
   {
     "description": "Unpacks the flat Float64Array output of signals_sync_eval into PLV summary, traces, phases, coherence, and xcorr.",
@@ -10566,6 +10964,16 @@
     "filePath": "site/js/terrain-bridge.js",
     "name": "decodeTerrainReadouts",
     "testFile": "site/js/terrain-bridge.test.js"
+  },
+  {
+    "description": "Decodes interleaved staircase trial tuples (stimulus, correct, reversal) from a flat f64 output buffer.",
+    "filePath": "site/js/engines/perception.js",
+    "name": "decodeTrialHistory",
+    "tags": [
+      "perception",
+      "browser-api"
+    ],
+    "testFile": "site/demos/perception/decoders.test.js"
   },
   {
     "description": "Helper for decode_b64",
@@ -10595,6 +11003,26 @@
       "browser-api"
     ],
     "testFile": "crates/simbiguity-life-wasm/src/tests.rs"
+  },
+  {
+    "description": "Decodes a numeric ABI code (0/1/2) into an optional monocular Eye for blind-spot masking.",
+    "filePath": "crates/simbiguity-perception-wasm/src/retinotopy.rs",
+    "name": "decode_eye",
+    "tags": [
+      "perception",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-perception-wasm/src/lib.rs"
+  },
+  {
+    "description": "Decodes a numeric ABI code (0/1) into Hemisphere::Left or Hemisphere::Right.",
+    "filePath": "crates/simbiguity-perception-wasm/src/retinotopy.rs",
+    "name": "decode_hemi",
+    "tags": [
+      "perception",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-perception-wasm/src/lib.rs"
   },
   {
     "description": "Decodes a numeric UI selector code into a single-locus monohybrid parent Genotype.",
@@ -10731,6 +11159,16 @@
       "demo"
     ],
     "testFile": "site/demos/neurons/state.test.js"
+  },
+  {
+    "description": "Builds a validated default Perception demo state object seeded from a named preset.",
+    "filePath": "site/demos/perception/state.js",
+    "name": "defaultState",
+    "tags": [
+      "perception",
+      "demo"
+    ],
+    "testFile": "site/demos/perception/state.test.js"
   },
   {
     "description": "The opening three-quarter orbit camera of the 3D circuit.",
@@ -11137,6 +11575,16 @@
     "testFile": "xtask/src/report_tests.rs"
   },
   {
+    "description": "Computes Donders's subtraction (choice mean minus simple mean) and its two-sample standard error from reaction-time slices.",
+    "filePath": "crates/simbiguity-perception/src/reaction.rs",
+    "name": "donders_subtraction",
+    "tags": [
+      "perception",
+      "reaction"
+    ],
+    "testFile": "crates/simbiguity-perception/tests/acceptance.rs"
+  },
+  {
     "description": "Builds a BS 4787 panelled door assembly (default 2.04 x 0.82 m) with frame, architrave, leaf and hardware.",
     "filePath": "crates/simbiguity-props/src/room/door.rs",
     "name": "door",
@@ -11411,6 +11859,31 @@
     ]
   },
   {
+    "description": "Draws the flattened Horton & Hoyt V1 cortical sheet, V1/V2 vertical-meridian border, eccentricity ticks and lesions.",
+    "filePath": "site/demos/perception/retinotopy-view.js",
+    "name": "drawCortexSheet",
+    "scenarios": [
+      "perception-left-occipital-pole-lesion",
+      "perception-two-lesions-same-blind-patch"
+    ],
+    "tags": [
+      "perception",
+      "demo"
+    ]
+  },
+  {
+    "description": "Draws a dashed vertical observer decision-criterion line and label on the SDT evidence canvas.",
+    "filePath": "site/demos/perception/sdt-view.js",
+    "name": "drawCriterionLine",
+    "scenarios": [
+      "perception-cautious-vs-bold-observers"
+    ],
+    "tags": [
+      "perception",
+      "demo"
+    ]
+  },
+  {
     "description": "Draws the projected current dipole dot and orientation arrow (or radial bullseye) on a topoplot.",
     "filePath": "site/demos/bioelectric/head-renderer.js",
     "name": "drawDipoleMarker",
@@ -11557,6 +12030,18 @@
     ]
   },
   {
+    "description": "Draws Hick's law choice latency curve for n = 1..8 choices highlighting n = 3 at 500 ms.",
+    "filePath": "site/demos/perception/reaction-view.js",
+    "name": "drawHickChart",
+    "scenarios": [
+      "perception-reaction-times-donders-and-hick"
+    ],
+    "tags": [
+      "perception",
+      "demo"
+    ]
+  },
+  {
     "description": "Draws the bound mesh once per xyz offset with an instanced attribute.",
     "filePath": "site/js/gl-ops.js",
     "name": "drawInstanced",
@@ -11575,6 +12060,19 @@
       "outdoor"
     ],
     "testFile": "site/js/gl-ops.test.js"
+  },
+  {
+    "description": "Draws a labelled circular cortical lesion overlay on the flattened V1 sheet canvas.",
+    "filePath": "site/demos/perception/retinotopy-view.js",
+    "name": "drawLesionCircle",
+    "scenarios": [
+      "perception-left-occipital-pole-lesion",
+      "perception-two-lesions-same-blind-patch"
+    ],
+    "tags": [
+      "perception",
+      "demo"
+    ]
   },
   {
     "description": "Renders the Hodgkin-Huxley membrane voltage trace with shaded current pulse bands and peak annotation.",
@@ -11703,6 +12201,18 @@
     ]
   },
   {
+    "description": "Draws simple and choice RT histograms overlaid with exact ex-Gaussian PDFs and Donders subtraction bracket.",
+    "filePath": "site/demos/perception/reaction-view.js",
+    "name": "drawReactionDistributions",
+    "scenarios": [
+      "perception-reaction-times-donders-and-hick"
+    ],
+    "tags": [
+      "perception",
+      "demo"
+    ]
+  },
+  {
     "description": "Scales y-axes and renders the shaded canonical HRF, Balloon BOLD and optional deconvolved neural curves.",
     "filePath": "site/demos/hemodynamics/timeline-chart.js",
     "name": "drawResponseCurves",
@@ -11731,6 +12241,30 @@
     ]
   },
   {
+    "description": "Draws the noise and signal-plus-noise evidence PDFs, d' peak bracket, and cautious/bold criteria.",
+    "filePath": "site/demos/perception/sdt-view.js",
+    "name": "drawSdtDistributions",
+    "scenarios": [
+      "perception-cautious-vs-bold-observers"
+    ],
+    "tags": [
+      "perception",
+      "demo"
+    ]
+  },
+  {
+    "description": "Draws the equal-variance Gaussian ROC curve with both cautious and bold operating points.",
+    "filePath": "site/demos/perception/sdt-view.js",
+    "name": "drawSdtRoc",
+    "scenarios": [
+      "perception-cautious-vs-bold-observers"
+    ],
+    "tags": [
+      "perception",
+      "demo"
+    ]
+  },
+  {
     "description": "Renders the 32-electrode overlay plot comparing Arrangement A and Arrangement B scalp voltages.",
     "filePath": "site/demos/bioelectric/silent-renderer.js",
     "name": "drawSensorComparison",
@@ -11752,6 +12286,18 @@
     ],
     "tags": [
       "signals",
+      "demo"
+    ]
+  },
+  {
+    "description": "Draws the trial-by-trial Levitt staircase trajectory, correct/miss/reversal markers and threshold lines.",
+    "filePath": "site/demos/perception/staircase-view.js",
+    "name": "drawStaircaseChart",
+    "scenarios": [
+      "perception-staircase-converging"
+    ],
+    "tags": [
+      "perception",
       "demo"
     ]
   },
@@ -11821,6 +12367,19 @@
       "landscape"
     ],
     "testFile": "site/demos/landscape/controller.test.js"
+  },
+  {
+    "description": "Draws the polar visual-field grid, forward or compared scotoma masks, blind spot and inverse drawn points.",
+    "filePath": "site/demos/perception/retinotopy-view.js",
+    "name": "drawVisualField",
+    "scenarios": [
+      "perception-left-occipital-pole-lesion",
+      "perception-two-lesions-same-blind-patch"
+    ],
+    "tags": [
+      "perception",
+      "demo"
+    ]
   },
   {
     "description": "Draws the centered MEG BLIND banner overlay when radial magnetic field vanishes.",
@@ -12194,6 +12753,26 @@
     "testFile": "crates/simbiguity-render/src/frame.rs"
   },
   {
+    "description": "Encodes a JS hemisphere string ('left' or 'right') into the perception WASM ABI integer code.",
+    "filePath": "site/js/engines/perception.js",
+    "name": "encodeHemisphere",
+    "tags": [
+      "perception",
+      "browser-api"
+    ],
+    "testFile": "site/demos/perception/decoders.test.js"
+  },
+  {
+    "description": "Encodes a JS monocular eye string ('none', 'left', or 'right') into the perception WASM ABI integer code.",
+    "filePath": "site/js/engines/perception.js",
+    "name": "encodeMonocularEye",
+    "tags": [
+      "perception",
+      "browser-api"
+    ],
+    "testFile": "site/demos/perception/decoders.test.js"
+  },
+  {
     "description": "Computes cavity ambient occlusion from a wrapped height field and writes the same occlusion byte into `metal_rough`'s red channel (glTF ORM). Texels sitting below their local neighbourhood average are darkened in proportion to the local cavity slope `dip / texel`; flat surfaces receive `1.0` (`255`).",
     "filePath": "crates/simbiguity-texture/src/maps.rs",
     "name": "encode_ao",
@@ -12251,6 +12830,16 @@
     "filePath": "crates/simbiguity-texture/src/maps.rs",
     "name": "encode_heights",
     "testFile": "crates/simbiguity-texture/src/maps.rs"
+  },
+  {
+    "description": "Encodes Hemisphere::Left or Hemisphere::Right into the perception WASM ABI f64 code.",
+    "filePath": "crates/simbiguity-perception-wasm/src/retinotopy.rs",
+    "name": "encode_hemi",
+    "tags": [
+      "perception",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-perception-wasm/src/lib.rs"
   },
   {
     "description": "Encodes a tangent-space normal component in [-1, 1] into an RGBA8 normal-map channel centered at 128.",
@@ -12414,6 +13003,26 @@
       "moon-and-night-sky"
     ],
     "testFile": "crates/simbiguity-sky/src/coords.rs"
+  },
+  {
+    "description": "Evaluates the complementary error function erfc(x) for x >= 0 via an all-positive series and Laplace continued fraction.",
+    "filePath": "crates/simbiguity-perception/src/detection.rs",
+    "name": "erfc_nonneg",
+    "tags": [
+      "perception",
+      "detection"
+    ],
+    "testFile": "crates/simbiguity-perception/tests/acceptance.rs"
+  },
+  {
+    "description": "Evaluates the scaled complementary error function erfcx(u) = exp(u^2) * erfc(u) without overflow for ex-Gaussian density tails.",
+    "filePath": "crates/simbiguity-perception/src/reaction.rs",
+    "name": "erfcx_nonneg",
+    "tags": [
+      "perception",
+      "reaction"
+    ],
+    "testFile": "crates/simbiguity-perception/tests/acceptance.rs"
   },
   {
     "description": "Formats readouts specific to an eroded `TerrainWorld`.",
@@ -13648,6 +14257,16 @@
     "testFile": "xtask/src/realism_tests.rs"
   },
   {
+    "description": "Computes Fechner's logarithmic sensation magnitude S = k * ln(I / I_0) from positive stimulus intensity and threshold.",
+    "filePath": "crates/simbiguity-perception/src/weber.rs",
+    "name": "fechner_sensation",
+    "tags": [
+      "perception",
+      "weber"
+    ],
+    "testFile": "crates/simbiguity-perception/tests/acceptance.rs"
+  },
+  {
     "description": "Fetches a shader source file next to the executor module.",
     "filePath": "site/js/webgl2-executor.js",
     "name": "fetchText",
@@ -13982,6 +14601,16 @@
     "testFile": "crates/simbiguity-physics/src/contact_tests.rs"
   },
   {
+    "description": "Searches for a distinct cortical lesion (border-straddling or blind-spot-masked) producing the same visual-field scotoma.",
+    "filePath": "crates/simbiguity-perception/src/retinotopy_lesions.rs",
+    "name": "find_equivalent_lesions",
+    "tags": [
+      "perception",
+      "retinotopy"
+    ],
+    "testFile": "crates/simbiguity-perception/tests/acceptance.rs"
+  },
+  {
     "description": "Compares a current BudgetSnapshot against a baseline snapshot and returns every budget that grew looser.",
     "filePath": "xtask/src/budget_restore.rs",
     "name": "find_loosened_budgets",
@@ -14124,6 +14753,16 @@
       "chemistry"
     ],
     "testFile": "site/js/chart-canvas.test.js"
+  },
+  {
+    "description": "Fits a bounding circular CorticalLesion around a set of mapped V1 points in one hemisphere.",
+    "filePath": "crates/simbiguity-perception/src/retinotopy_lesions.rs",
+    "name": "fit_enclosing_disk",
+    "tags": [
+      "perception",
+      "retinotopy"
+    ],
+    "testFile": "crates/simbiguity-perception/tests/acceptance.rs"
   },
   {
     "description": "Computes the weighted Hellinger/L2 distribution error between an LTC candidate matrix and target GGX samples.",
@@ -15372,6 +16011,16 @@
     "testFile": "site/demos/neurons/state.test.js"
   },
   {
+    "description": "Serialises a Perception demo state object back to a compact URL hash string.",
+    "filePath": "site/demos/perception/state.js",
+    "name": "formatHash",
+    "tags": [
+      "perception",
+      "demo"
+    ],
+    "testFile": "site/demos/perception/state.test.js"
+  },
+  {
     "description": "Formats EEG potential range, MEG radial peak, radial fraction, and dipole radius readouts.",
     "filePath": "site/demos/bioelectric/readouts.js",
     "name": "formatHeadStats",
@@ -16437,6 +17086,16 @@
     "testFile": "crates/simbiguity-sky/src/coords.rs"
   },
   {
+    "description": "Computes sRGB grey luminance levels for the two interactive Weber lightness patches.",
+    "filePath": "site/demos/perception/state.js",
+    "name": "greyPatchLevels",
+    "tags": [
+      "perception",
+      "demo"
+    ],
+    "testFile": "site/demos/perception/state.test.js"
+  },
+  {
     "description": "Finds maximum absolute finite value in a topoplot scalar grid.",
     "filePath": "site/demos/bioelectric/draw-utils.js",
     "name": "gridMaxAbs",
@@ -16642,6 +17301,30 @@
       "justification": "Browser history/hash helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Records elapsed reaction time when a visitor taps a lit lamp and refreshes the Donders readout.",
+    "filePath": "site/demos/perception/reaction-view.js",
+    "name": "handleLampTap",
+    "scenarios": [
+      "perception-reaction-times-donders-and-hick"
+    ],
+    "tags": [
+      "perception",
+      "demo"
+    ]
+  },
+  {
+    "description": "Records a visitor's left/right lighter-patch click and advances their personal WASM staircase.",
+    "filePath": "site/demos/perception/staircase-view.js",
+    "name": "handlePatchChoice",
+    "scenarios": [
+      "perception-staircase-converging"
+    ],
+    "tags": [
+      "perception",
+      "demo"
+    ]
   },
   {
     "description": "Looks up the joint handle for each term of a coupling rule, or none if a joint is missing.",
@@ -17432,6 +18115,26 @@
     "filePath": "crates/simbiguity-render/src/subsurface.rs",
     "name": "hg_sample_cos_theta",
     "testFile": "crates/simbiguity-render/src/subsurface.rs"
+  },
+  {
+    "description": "Evaluates the Hick-Hyman choice reaction-time law a + b * H for an arbitrary discrete probability distribution.",
+    "filePath": "crates/simbiguity-perception/src/reaction.rs",
+    "name": "hick_hyman_rt",
+    "tags": [
+      "perception",
+      "reaction"
+    ],
+    "testFile": "crates/simbiguity-perception/tests/acceptance.rs"
+  },
+  {
+    "description": "Evaluates Hick's law RT = a + b * log2(n + 1) for n equally likely choice alternatives.",
+    "filePath": "crates/simbiguity-perception/src/reaction.rs",
+    "name": "hick_rt",
+    "tags": [
+      "perception",
+      "reaction"
+    ],
+    "testFile": "crates/simbiguity-perception/tests/acceptance.rs"
   },
   {
     "description": "The angle a hinge has turned since its reference pose, from the relative rotation of its two bodies, in (-pi, pi].",
@@ -18259,6 +18962,22 @@
     ]
   },
   {
+    "description": "Wires controls, loads the perception WASM bridge and renders the initial view.",
+    "filePath": "site/demos/perception/demo.js",
+    "name": "init",
+    "scenarios": [
+      "perception-cautious-vs-bold-observers",
+      "perception-staircase-converging",
+      "perception-reaction-times-donders-and-hick",
+      "perception-left-occipital-pole-lesion",
+      "perception-two-lesions-same-blind-patch"
+    ],
+    "tags": [
+      "perception",
+      "demo"
+    ]
+  },
+  {
     "description": "Chooses initial view mode from URL hash and state (`fly` default for erosion).",
     "filePath": "site/demos/landscape/controller.js",
     "name": "initialTerrainViewMode",
@@ -18608,6 +19327,16 @@
     "testFile": "crates/simbiguity-circuits/src/mna_tests.rs"
   },
   {
+    "description": "Evaluates the inverse standard normal CDF (probit) to better than 1e-9 accuracy using Acklam's approximation plus two Halley steps.",
+    "filePath": "crates/simbiguity-perception/src/detection.rs",
+    "name": "inverse_normal_cdf",
+    "tags": [
+      "perception",
+      "detection"
+    ],
+    "testFile": "crates/simbiguity-perception/tests/acceptance.rs"
+  },
+  {
     "description": "How many dB quieter direct sound is at a far distance than a near one: 6.02 dB per doubling.",
     "filePath": "crates/simbiguity-audio/src/spatial.rs",
     "name": "inverse_square_drop_db",
@@ -18866,6 +19595,16 @@
       "smoothness"
     ],
     "testFile": "crates/simbiguity-render/src/taa.rs"
+  },
+  {
+    "description": "Computes the Weber just-noticeable difference Delta I = k * I for a positive baseline intensity and Weber fraction.",
+    "filePath": "crates/simbiguity-perception/src/weber.rs",
+    "name": "jnd",
+    "tags": [
+      "perception",
+      "weber"
+    ],
+    "testFile": "crates/simbiguity-perception/tests/acceptance.rs"
   },
   {
     "description": "A light-dose rate law scaled so a fresh colour reaches a just noticeable fade after a given dose.",
@@ -19666,6 +20405,16 @@
     "testFile": "crates/simbiguity-texture/src/noise.rs"
   },
   {
+    "description": "Inverts a set of blinded visual-field points onto V1 and fits enclosing cortical lesions per affected hemisphere.",
+    "filePath": "crates/simbiguity-perception/src/retinotopy_lesions.rs",
+    "name": "lesions_from_scotoma",
+    "tags": [
+      "perception",
+      "retinotopy"
+    ],
+    "testFile": "crates/simbiguity-perception/tests/acceptance.rs"
+  },
+  {
     "description": "Ready-made scene: a lemon-juice letter warming toward 150 C by a hot bulb, ink and paper tracked.",
     "filePath": "crates/simbiguity-chemistry/src/scenes.rs",
     "name": "letter_by_lamp",
@@ -20024,6 +20773,16 @@
       "colour-science"
     ],
     "testFile": "crates/simbiguity-colour/src/cie.rs"
+  },
+  {
+    "description": "Deterministically picks 'left' or 'right' as the lighter grey patch for interactive 2AFC trials.",
+    "filePath": "site/demos/perception/state.js",
+    "name": "lighterPatchSide",
+    "tags": [
+      "perception",
+      "demo"
+    ],
+    "testFile": "site/demos/perception/state.test.js"
   },
   {
     "description": "Counts active scene lights that fail to cast a shadow in the decoded draw command buffer.",
@@ -20454,6 +21213,16 @@
       "browser-api"
     ],
     "testFile": "site/integration/neurons-wasm.test.js"
+  },
+  {
+    "description": "Fetches, instantiates, ABI-checks and wraps the simbiguity-perception-wasm module.",
+    "filePath": "site/js/engines/perception.js",
+    "name": "loadPerception",
+    "tags": [
+      "perception",
+      "browser-api"
+    ],
+    "testFile": "site/integration/perception-wasm.test.js"
   },
   {
     "description": "Helper for loadPhysics",
@@ -21108,6 +21877,16 @@
       "simd"
     ],
     "testFile": "crates/simbiguity-math/src/simd.rs"
+  },
+  {
+    "description": "Computes Horton & Hoyt linear cortical magnification M(E) = 17.3 / (E + 0.75) in mm per degree.",
+    "filePath": "crates/simbiguity-perception/src/retinotopy.rs",
+    "name": "magnification_mm_per_deg",
+    "tags": [
+      "perception",
+      "retinotopy"
+    ],
+    "testFile": "crates/simbiguity-perception/tests/acceptance.rs"
   },
   {
     "description": "Angular magnification of a magnifying glass of focal length f, for a relaxed eye (0.25/f) and with the image at the near point (1 + 0.25/f); a 5 cm loupe gives 5× and 6×.",
@@ -22148,6 +22927,16 @@
       "hillslope"
     ],
     "testFile": "crates/simbiguity-terrain/tests/acceptance.rs"
+  },
+  {
+    "description": "Computes validated finite sample mean and unbiased sample variance for a non-empty slice of reaction times.",
+    "filePath": "crates/simbiguity-perception/src/reaction.rs",
+    "name": "mean_and_var",
+    "tags": [
+      "perception",
+      "reaction"
+    ],
+    "testFile": "crates/simbiguity-perception/tests/acceptance.rs"
   },
   {
     "description": "The mean tilt of the Earth's axis to its orbit, Meeus 22.2: 23 degrees 26 minutes 21.448 seconds at J2000, shrinking about 47 arcseconds a century.",
@@ -23605,6 +24394,16 @@
     "testFile": "crates/simbiguity-optics/src/error.rs"
   },
   {
+    "description": "Evaluates the standard normal cumulative distribution function deterministically across the full real line.",
+    "filePath": "crates/simbiguity-perception/src/detection.rs",
+    "name": "normal_cdf",
+    "tags": [
+      "perception",
+      "detection"
+    ],
+    "testFile": "crates/simbiguity-perception/tests/acceptance.rs"
+  },
+  {
     "description": "Computes normal-offset shadow bias in world metres scaled by shadow texel size and surface grazing slope.",
     "filePath": "crates/simbiguity-render/src/shadow.rs",
     "name": "normal_offset_bias",
@@ -23613,6 +24412,16 @@
       "shadows"
     ],
     "testFile": "crates/simbiguity-render/src/shadow.rs"
+  },
+  {
+    "description": "Evaluates the standard normal probability density function phi(z) = exp(-z^2 / 2) / sqrt(2*pi).",
+    "filePath": "crates/simbiguity-perception/src/detection.rs",
+    "name": "normal_pdf",
+    "tags": [
+      "perception",
+      "detection"
+    ],
+    "testFile": "crates/simbiguity-perception/tests/acceptance.rs"
   },
   {
     "description": "Scales an 8-band spectrum so its brightest band is `1.0`, returning all zeros when no positive finite band exists.",
@@ -24318,6 +25127,16 @@
     "testFile": "site/demos/hemodynamics/state.test.js"
   },
   {
+    "description": "Parses a URL hash query value into a finite number or falls back to a default.",
+    "filePath": "site/demos/perception/state.js",
+    "name": "parseFinite",
+    "tags": [
+      "perception",
+      "demo"
+    ],
+    "testFile": "site/demos/perception/state.test.js"
+  },
+  {
     "description": "Parses and validates Bioelectric demo URL hash state for Head, Heart, and Silent views.",
     "filePath": "site/demos/bioelectric/state.js",
     "name": "parseHash",
@@ -24346,6 +25165,16 @@
       "demo"
     ],
     "testFile": "site/demos/neurons/state.test.js"
+  },
+  {
+    "description": "Parses the Perception demo URL hash fragment into a clamped, validated state object.",
+    "filePath": "site/demos/perception/state.js",
+    "name": "parseHash",
+    "tags": [
+      "perception",
+      "demo"
+    ],
+    "testFile": "site/demos/perception/state.test.js"
   },
   {
     "description": "Parses and validates URL hash state for all four views of the Signals demo.",
@@ -24930,6 +25759,206 @@
       "weather"
     ],
     "testFile": "site/demos/weather/readouts.test.js"
+  },
+  {
+    "description": "Assembles the high-level JS perception API object over a checked WASM bridge instance.",
+    "filePath": "site/js/engines/perception.js",
+    "name": "perceptionApi",
+    "tags": [
+      "perception",
+      "browser-api"
+    ],
+    "testFile": "site/integration/perception-wasm.test.js"
+  },
+  {
+    "description": "Wraps already-instantiated perception WASM exports after ABI version and export checks.",
+    "filePath": "site/js/engines/perception.js",
+    "name": "perceptionFromExports",
+    "tags": [
+      "perception",
+      "browser-api"
+    ],
+    "testFile": "site/integration/perception-wasm.test.js"
+  },
+  {
+    "description": "Returns the perception WASM browser bridge ABI version constant (1).",
+    "filePath": "crates/simbiguity-perception-wasm/src/lib.rs",
+    "name": "perception_abi_version",
+    "tags": [
+      "perception",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-perception-wasm/src/lib.rs"
+  },
+  {
+    "description": "Allocates an f64 input buffer in WASM linear memory for JS bridge calls.",
+    "filePath": "crates/simbiguity-perception-wasm/src/lib.rs",
+    "name": "perception_alloc_f64",
+    "tags": [
+      "perception",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-perception-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM export computing Donders subtraction and standard error from visitor-recorded simple and choice RT arrays.",
+    "filePath": "crates/simbiguity-perception-wasm/src/staircase_reaction.rs",
+    "name": "perception_donders_from_samples",
+    "tags": [
+      "perception",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-perception-wasm/src/lib.rs"
+  },
+  {
+    "description": "Frees an f64 input buffer previously allocated by perception_alloc_f64.",
+    "filePath": "crates/simbiguity-perception-wasm/src/lib.rs",
+    "name": "perception_free_f64",
+    "tags": [
+      "perception",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-perception-wasm/src/lib.rs"
+  },
+  {
+    "description": "Returns the UTF-8 byte length of the last error message recorded by the perception WASM bridge.",
+    "filePath": "crates/simbiguity-perception-wasm/src/lib.rs",
+    "name": "perception_last_error_len",
+    "tags": [
+      "perception",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-perception-wasm/src/lib.rs"
+  },
+  {
+    "description": "Returns a pointer to the UTF-8 error message recorded by the last failed perception WASM call.",
+    "filePath": "crates/simbiguity-perception-wasm/src/lib.rs",
+    "name": "perception_last_error_ptr",
+    "tags": [
+      "perception",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-perception-wasm/src/lib.rs"
+  },
+  {
+    "description": "Returns the number of f64 elements in the perception WASM bridge output buffer.",
+    "filePath": "crates/simbiguity-perception-wasm/src/lib.rs",
+    "name": "perception_out_len",
+    "tags": [
+      "perception",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-perception-wasm/src/lib.rs"
+  },
+  {
+    "description": "Returns a pointer to the perception WASM bridge output f64 buffer.",
+    "filePath": "crates/simbiguity-perception-wasm/src/lib.rs",
+    "name": "perception_out_ptr",
+    "tags": [
+      "perception",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-perception-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM export simulating seeded simple and choice ex-Gaussian reaction times, Donders subtraction and Hick's law.",
+    "filePath": "crates/simbiguity-perception-wasm/src/staircase_reaction.rs",
+    "name": "perception_reaction_eval",
+    "tags": [
+      "perception",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-perception-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM export comparing two cortical lesions on a shared visual-field probe grid and returning their scotoma IoU and bitmasks.",
+    "filePath": "crates/simbiguity-perception-wasm/src/retinotopy.rs",
+    "name": "perception_retinotopy_compare",
+    "tags": [
+      "perception",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-perception-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM export projecting a cortical V1 lesion into the visual field along with magnification and 10-deg cortical distance.",
+    "filePath": "crates/simbiguity-perception-wasm/src/retinotopy.rs",
+    "name": "perception_retinotopy_forward",
+    "tags": [
+      "perception",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-perception-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM export fitting cortical lesions to drawn visual-field scotoma points and searching for equivalent candidates.",
+    "filePath": "crates/simbiguity-perception-wasm/src/retinotopy.rs",
+    "name": "perception_retinotopy_inverse",
+    "tags": [
+      "perception",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-perception-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM export mapping a single visual-field point (x, y) to its contralateral V1 coordinates and magnification.",
+    "filePath": "crates/simbiguity-perception-wasm/src/retinotopy.rs",
+    "name": "perception_retinotopy_point",
+    "tags": [
+      "perception",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-perception-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM export evaluating two equal-variance SDT observers, ROC curve and noise/signal evidence PDFs.",
+    "filePath": "crates/simbiguity-perception-wasm/src/lib.rs",
+    "name": "perception_sdt_eval",
+    "tags": [
+      "perception",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-perception-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM export computing d', criterion, likelihood ratio beta and AUC from hit and false-alarm rates.",
+    "filePath": "crates/simbiguity-perception-wasm/src/lib.rs",
+    "name": "perception_sdt_from_rates",
+    "tags": [
+      "perception",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-perception-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM export replaying a visitor's response sequence through a Levitt adaptive staircase.",
+    "filePath": "crates/simbiguity-perception-wasm/src/staircase_reaction.rs",
+    "name": "perception_staircase_replay",
+    "tags": [
+      "perception",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-perception-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM export running a seeded Levitt adaptive staircase against a cumulative-normal model observer.",
+    "filePath": "crates/simbiguity-perception-wasm/src/staircase_reaction.rs",
+    "name": "perception_staircase_run",
+    "tags": [
+      "perception",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-perception-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM export evaluating Weber JND, Fechner sensation and Stevens power-law magnitude.",
+    "filePath": "crates/simbiguity-perception-wasm/src/lib.rs",
+    "name": "perception_weber_eval",
+    "tags": [
+      "perception",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-perception-wasm/src/lib.rs"
   },
   {
     "description": "The Perez sky distribution F(theta, gamma) for one set of coefficients.",
@@ -28761,6 +29790,16 @@
     "testFile": "crates/simbiguity-chemistry/src/rates.rs"
   },
   {
+    "description": "Computes theoretical (hit_rate, false_alarm_rate) from sensitivity d' and decision criterion c.",
+    "filePath": "crates/simbiguity-perception/src/detection.rs",
+    "name": "rates_from_d_prime",
+    "tags": [
+      "perception",
+      "detection"
+    ],
+    "testFile": "crates/simbiguity-perception/tests/acceptance.rs"
+  },
+  {
     "description": "Nearest hit of a ray among several mesh colliders, naming which collider; ties go to the lower collider.",
     "filePath": "crates/simbiguity-physics/src/mesh_collider.rs",
     "name": "ray_cast",
@@ -28923,6 +29962,16 @@
       "browser-api"
     ],
     "testFile": "site/js/plants-bridge.test.js"
+  },
+  {
+    "description": "Reads the current f64 output buffer from the perception WASM bridge into a JS array.",
+    "filePath": "site/js/engines/perception.js",
+    "name": "readOut",
+    "tags": [
+      "perception",
+      "browser-api"
+    ],
+    "testFile": "site/integration/perception-wasm.test.js"
   },
   {
     "description": "Reads and parses the UTF-8 readout JSON buffer produced by flocks_readouts.",
@@ -29615,6 +30664,22 @@
     "testFile": "crates/simbiguity-thermal-wasm/src/slot.rs"
   },
   {
+    "description": "Dispatches rendering to the active Perception view module after syncing tabs and URL hash.",
+    "filePath": "site/demos/perception/demo.js",
+    "name": "renderActiveView",
+    "scenarios": [
+      "perception-cautious-vs-bold-observers",
+      "perception-staircase-converging",
+      "perception-reaction-times-donders-and-hick",
+      "perception-left-occipital-pole-lesion",
+      "perception-two-lesions-same-blind-patch"
+    ],
+    "tags": [
+      "perception",
+      "demo"
+    ]
+  },
+  {
     "description": "Evaluates the active Signals WASM view (filter, aliasing, epochs, or sync) and dispatches to its renderer.",
     "filePath": "site/demos/signals/demo.js",
     "name": "renderActiveView",
@@ -29855,6 +30920,18 @@
     ]
   },
   {
+    "description": "Syncs SDT slider readouts, evaluates WASM SDT metrics, and renders the distributions and ROC canvases.",
+    "filePath": "site/demos/perception/sdt-view.js",
+    "name": "renderDetectionView",
+    "scenarios": [
+      "perception-cautious-vs-bold-observers"
+    ],
+    "tags": [
+      "perception",
+      "demo"
+    ]
+  },
+  {
     "description": "Fetches a Markdown document and renders it into an element, or says which file failed to load instead of staying on Loading forever.",
     "filePath": "site/docs/viewer.js",
     "name": "renderDoc",
@@ -30082,6 +31159,18 @@
     ]
   },
   {
+    "description": "Evaluates model ex-Gaussian RTs and Hick's law via WASM and renders both reaction-time charts and readouts.",
+    "filePath": "site/demos/perception/reaction-view.js",
+    "name": "renderReactionView",
+    "scenarios": [
+      "perception-reaction-times-donders-and-hick"
+    ],
+    "tags": [
+      "perception",
+      "demo"
+    ]
+  },
+  {
     "description": "Fills the parts, vertices, triangles and size readouts from a model's readouts, or dashes when no model loaded.",
     "filePath": "site/demos/imported-model/readouts-panel.js",
     "name": "renderReadouts",
@@ -30144,6 +31233,19 @@
     ]
   },
   {
+    "description": "Evaluates forward and compare V1 retinotopy via WASM and renders the cortical sheet, visual field and readouts.",
+    "filePath": "site/demos/perception/retinotopy-view.js",
+    "name": "renderRetinotopyView",
+    "scenarios": [
+      "perception-left-occipital-pole-lesion",
+      "perception-two-lesions-same-blind-patch"
+    ],
+    "tags": [
+      "perception",
+      "demo"
+    ]
+  },
+  {
     "description": "A page section's heading and the muted sentence beneath it.",
     "filePath": "site/status/section-intro.js",
     "name": "renderSectionIntro",
@@ -30166,6 +31268,18 @@
     ],
     "tags": [
       "bioelectric",
+      "demo"
+    ]
+  },
+  {
+    "description": "Evaluates the seeded model staircase and Weber/Stevens references via WASM and renders the staircase view.",
+    "filePath": "site/demos/perception/staircase-view.js",
+    "name": "renderStaircaseView",
+    "scenarios": [
+      "perception-staircase-converging"
+    ],
+    "tags": [
+      "perception",
       "demo"
     ]
   },
@@ -30275,6 +31389,18 @@
     ],
     "tags": [
       "engine-status"
+    ]
+  },
+  {
+    "description": "Replays visitor 2AFC clicks through WASM and updates the two interactive grey patch luminances and readouts.",
+    "filePath": "site/demos/perception/staircase-view.js",
+    "name": "renderUserPatches",
+    "scenarios": [
+      "perception-staircase-converging"
+    ],
+    "tags": [
+      "perception",
+      "demo"
     ]
   },
   {
@@ -33121,6 +34247,26 @@
     "testFile": "crates/simbiguity-signals/src/tests.rs"
   },
   {
+    "description": "Computes the exact area under an equal-variance Gaussian ROC curve, Phi(d' / sqrt(2)).",
+    "filePath": "crates/simbiguity-perception/src/detection.rs",
+    "name": "roc_auc",
+    "tags": [
+      "perception",
+      "detection"
+    ],
+    "testFile": "crates/simbiguity-perception/tests/acceptance.rs"
+  },
+  {
+    "description": "Generates cosine-spaced (false_alarm_rate, hit_rate) points along the equal-variance Gaussian ROC curve for d'.",
+    "filePath": "crates/simbiguity-perception/src/detection.rs",
+    "name": "roc_curve",
+    "tags": [
+      "perception",
+      "detection"
+    ],
+    "testFile": "crates/simbiguity-perception/tests/acceptance.rs"
+  },
+  {
     "description": "Builds a flat-faceted detailed or coarse granite boulder mesh for outdoor instancing.",
     "filePath": "crates/simbiguity-render-wasm/src/landscape_scene.rs",
     "name": "rock_mesh",
@@ -34035,6 +35181,26 @@
     "testFile": "xtask/src/realism_tests.rs"
   },
   {
+    "description": "Computes Jaccard Intersection-over-Union similarity between two boolean visual-field scotoma masks.",
+    "filePath": "crates/simbiguity-perception/src/retinotopy_lesions.rs",
+    "name": "scotoma_iou",
+    "tags": [
+      "perception",
+      "retinotopy"
+    ],
+    "testFile": "crates/simbiguity-perception/tests/acceptance.rs"
+  },
+  {
+    "description": "Evaluates which visual-field probe points are blinded by cortical lesions and an optional monocular physiological blind spot.",
+    "filePath": "crates/simbiguity-perception/src/retinotopy_lesions.rs",
+    "name": "scotoma_mask",
+    "tags": [
+      "perception",
+      "retinotopy"
+    ],
+    "testFile": "crates/simbiguity-perception/tests/acceptance.rs"
+  },
+  {
     "description": "The CIE 1951 scotopic luminous efficiency V′(λ) at a wavelength, Catmull–Rom interpolated through the 5 nm table; zero outside 380–780 nm.",
     "filePath": "crates/simbiguity-render/src/vision.rs",
     "name": "scotopic_efficiency",
@@ -34409,6 +35575,16 @@
     "testFile": "crates/simbiguity-neurons-wasm/src/lib.rs"
   },
   {
+    "description": "Stores a formatted PerceptionError in the bridge error buffer and returns -1.",
+    "filePath": "crates/simbiguity-perception-wasm/src/lib.rs",
+    "name": "set_error",
+    "tags": [
+      "perception",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-perception-wasm/src/lib.rs"
+  },
+  {
     "description": "Stores a UTF-8 error message for retrieval across the snow WASM C-ABI.",
     "filePath": "crates/simbiguity-snow-wasm/src/status.rs",
     "name": "set_error",
@@ -34436,6 +35612,16 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Replaces the perception WASM bridge shared f64 output buffer.",
+    "filePath": "crates/simbiguity-perception-wasm/src/lib.rs",
+    "name": "set_out",
+    "tags": [
+      "perception",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-perception-wasm/src/lib.rs"
   },
   {
     "description": "Builds the sun demo's SunSettings from the plain index and hour numbers the su_* exports receive.",
@@ -34484,6 +35670,21 @@
     ],
     "tags": [
       "neurons",
+      "demo"
+    ]
+  },
+  {
+    "description": "Configures a Perception demo canvas for devicePixelRatio scaling and clears it for drawing.",
+    "filePath": "site/demos/perception/canvas.js",
+    "name": "setupCanvas",
+    "scenarios": [
+      "perception-cautious-vs-bold-observers",
+      "perception-staircase-converging",
+      "perception-reaction-times-donders-and-hick",
+      "perception-left-occipital-pole-lesion"
+    ],
+    "tags": [
+      "perception",
       "demo"
     ]
   },
@@ -34571,6 +35772,18 @@
       "sky-ibl"
     ],
     "testFile": "crates/simbiguity-render/src/ibl.rs"
+  },
+  {
+    "description": "Shades the signal or noise PDF tail above an observer's decision criterion on the SDT canvas.",
+    "filePath": "site/demos/perception/sdt-view.js",
+    "name": "shadeTail",
+    "scenarios": [
+      "perception-cautious-vs-bold-observers"
+    ],
+    "tags": [
+      "perception",
+      "demo"
+    ]
   },
   {
     "description": "Evaluates direct shadowed GGX BRDF illumination from all scene lights at a surface hit.",
@@ -35061,6 +36274,18 @@
       "waves"
     ],
     "testFile": "site/demos/waves/components/components.test.js"
+  },
+  {
+    "description": "Displays or hides the top status/error banner in the Perception demo.",
+    "filePath": "site/demos/perception/demo.js",
+    "name": "showStatus",
+    "scenarios": [
+      "perception-cautious-vs-bold-observers"
+    ],
+    "tags": [
+      "perception",
+      "demo"
+    ]
   },
   {
     "description": "Returns the deterministic 60 Hz step count to fast-forward a BreakagePreset to its showcase moment.",
@@ -36669,6 +37894,18 @@
     "testFile": "site/js/gl-setup.test.js"
   },
   {
+    "description": "Schedules a random foreperiod before lighting the simple or 2-choice reaction-time lamp.",
+    "filePath": "site/demos/perception/reaction-view.js",
+    "name": "startUserRtTrial",
+    "scenarios": [
+      "perception-reaction-times-donders-and-hick"
+    ],
+    "tags": [
+      "perception",
+      "demo"
+    ]
+  },
+  {
     "description": "Whether a line starts an item whose signature may continue onto later lines.",
     "filePath": "xtask/src/public_api.rs",
     "name": "starts_item",
@@ -37219,6 +38456,26 @@
     "testFile": "site/demos/fluids/stepping.test.js"
   },
   {
+    "description": "Computes Stevens's power-law perceived magnitude psi = k * I^a for a modality exponent.",
+    "filePath": "crates/simbiguity-perception/src/weber.rs",
+    "name": "stevens_magnitude",
+    "tags": [
+      "perception",
+      "weber"
+    ],
+    "testFile": "crates/simbiguity-perception/tests/acceptance.rs"
+  },
+  {
+    "description": "Computes the scale-free Stevens perceived magnitude ratio (I_2 / I_1)^a between two stimulus intensities.",
+    "filePath": "crates/simbiguity-perception/src/weber.rs",
+    "name": "stevens_ratio",
+    "tags": [
+      "perception",
+      "weber"
+    ],
+    "testFile": "crates/simbiguity-perception/tests/acceptance.rs"
+  },
+  {
     "description": "A surface in still indoor air as a convection link with h = 10 W/(m²·K).",
     "filePath": "crates/simbiguity-thermal/src/materials.rs",
     "name": "still_air",
@@ -37356,6 +38613,18 @@
       "engine-status"
     ],
     "testFile": "xtask/src/test_descriptions_tests.rs"
+  },
+  {
+    "description": "Strokes a signal or noise Gaussian probability density polyline on the SDT canvas.",
+    "filePath": "site/demos/perception/sdt-view.js",
+    "name": "strokePdfCurve",
+    "scenarios": [
+      "perception-cautious-vs-bold-observers"
+    ],
+    "tags": [
+      "perception",
+      "demo"
+    ]
   },
   {
     "description": "Strokes an (xs, ys) data series polyline onto a Neurons 2D plot box.",
@@ -38196,6 +39465,22 @@
       "joints"
     ],
     "testFile": "site/demos/mechanisms/controls.test.js"
+  },
+  {
+    "description": "Synchronises active tab ARIA state, visible view panel and preset summary text with current demo state.",
+    "filePath": "site/demos/perception/controls.js",
+    "name": "syncTabsAndVisibility",
+    "scenarios": [
+      "perception-cautious-vs-bold-observers",
+      "perception-staircase-converging",
+      "perception-reaction-times-donders-and-hick",
+      "perception-left-occipital-pole-lesion",
+      "perception-two-lesions-same-blind-patch"
+    ],
+    "tags": [
+      "perception",
+      "demo"
+    ]
   },
   {
     "description": "Syncs the air temperature and precipitation sliders and labels from live telemetry.",
@@ -39495,6 +40780,16 @@
     "testFile": "crates/simbiguity-physics/src/hands/grip.rs"
   },
   {
+    "description": "Predicts unbiased 2AFC proportion correct from sensitivity d' via Green's area theorem.",
+    "filePath": "crates/simbiguity-perception/src/detection.rs",
+    "name": "two_afc_proportion_correct",
+    "tags": [
+      "perception",
+      "detection"
+    ],
+    "testFile": "crates/simbiguity-perception/tests/acceptance.rs"
+  },
+  {
     "description": "Reads a little-endian u32 at an offset of a .glb, or Truncated past the end.",
     "filePath": "xtask/src/gltf.rs",
     "name": "u32_at",
@@ -39759,6 +41054,18 @@
     }
   },
   {
+    "description": "Updates window.location.hash via history.replaceState to keep URL state in sync.",
+    "filePath": "site/demos/perception/demo.js",
+    "name": "updateHash",
+    "scenarios": [
+      "perception-cautious-vs-bold-observers"
+    ],
+    "tags": [
+      "perception",
+      "demo"
+    ]
+  },
+  {
     "description": "Pure DOM mutation helper",
     "filePath": "site/demos/circuit-puzzles/components/level-select.js",
     "name": "updateLevelSelectUI",
@@ -39794,6 +41101,18 @@
       "3d-rendering"
     ],
     "testFile": "site/js/gl-bindings.test.js"
+  },
+  {
+    "description": "Displays the visitor's recorded simple/choice means and WASM Donders subtraction estimate.",
+    "filePath": "site/demos/perception/reaction-view.js",
+    "name": "updateUserRtReadout",
+    "scenarios": [
+      "perception-reaction-times-donders-and-hick"
+    ],
+    "tags": [
+      "perception",
+      "demo"
+    ]
   },
   {
     "description": "Update two-lane best dot-product and vertex-index accumulators with a pair of candidate hull vertices",
@@ -40081,6 +41400,16 @@
     "testFile": "crates/simbiguity-snow/src/tests.rs"
   },
   {
+    "description": "Computes the V1 vertical-meridian boundary |v_max(u)| in millimetres for canvas plotting.",
+    "filePath": "site/demos/perception/state.js",
+    "name": "v1BoundaryV",
+    "tags": [
+      "perception",
+      "demo"
+    ],
+    "testFile": "site/demos/perception/state.test.js"
+  },
+  {
     "description": "Returns the padded bounding box `[lo, hi)` around all `valid` faces of component `a`, or `None` when no face is valid.",
     "filePath": "crates/simbiguity-fluids/src/flip/extrapolate.rs",
     "name": "valid_face_bounds",
@@ -40338,6 +41667,16 @@
       "obscura-demo"
     ],
     "testFile": "site/demos/obscura/readouts.test.js"
+  },
+  {
+    "description": "Maps a visual-field point (x, y) to its contralateral, vertically inverted V1 hemisphere and cortical coordinates.",
+    "filePath": "crates/simbiguity-perception/src/retinotopy.rs",
+    "name": "visual_to_cortical",
+    "tags": [
+      "perception",
+      "retinotopy"
+    ],
+    "testFile": "crates/simbiguity-perception/tests/acceptance.rs"
   },
   {
     "description": "Maps membrane voltage in mV to a clamped high-contrast RGB triple for spacetime heatmaps.",
@@ -41362,6 +42701,16 @@
     "testFile": "crates/simbiguity-render-wasm/src/weather_scene.rs"
   },
   {
+    "description": "Computes the Weber fraction k = Delta I / I from a measured just-noticeable difference and baseline intensity.",
+    "filePath": "crates/simbiguity-perception/src/weber.rs",
+    "name": "weber_fraction",
+    "tags": [
+      "perception",
+      "weber"
+    ],
+    "testFile": "crates/simbiguity-perception/tests/acceptance.rs"
+  },
+  {
     "description": "A solid wedge rising toward -Z from the floor to a height, with a vertical back; the ramp and the steep slope.",
     "filePath": "crates/simbiguity-walk-wasm/src/walk_level.rs",
     "name": "wedge",
@@ -41576,6 +42925,22 @@
     ]
   },
   {
+    "description": "Attaches all tab, view control, hashchange and resize listeners for the Perception demo.",
+    "filePath": "site/demos/perception/controls.js",
+    "name": "wireControls",
+    "scenarios": [
+      "perception-cautious-vs-bold-observers",
+      "perception-staircase-converging",
+      "perception-reaction-times-donders-and-hick",
+      "perception-left-occipital-pole-lesion",
+      "perception-two-lesions-same-blind-patch"
+    ],
+    "tags": [
+      "perception",
+      "demo"
+    ]
+  },
+  {
     "description": "Wires tab buttons, sliders, checkboxes, preset buttons, and URL hashchange events for the Signals demo.",
     "filePath": "site/demos/signals/controls.js",
     "name": "wireControls",
@@ -41641,6 +43006,56 @@
     ]
   },
   {
+    "description": "Wires reaction-time resampling and the interactive simple/choice lamp buttons.",
+    "filePath": "site/demos/perception/controls.js",
+    "name": "wireReactionControls",
+    "scenarios": [
+      "perception-reaction-times-donders-and-hick"
+    ],
+    "tags": [
+      "perception",
+      "demo"
+    ]
+  },
+  {
+    "description": "Wires lesion radius, single/compare/draw mode buttons and monocular blind-spot eye toggle.",
+    "filePath": "site/demos/perception/controls.js",
+    "name": "wireRetinotopyControls",
+    "scenarios": [
+      "perception-left-occipital-pole-lesion",
+      "perception-two-lesions-same-blind-patch"
+    ],
+    "tags": [
+      "perception",
+      "demo"
+    ]
+  },
+  {
+    "description": "Wires click/drag cortical lesion positioning and visual-field scotoma drawing for inverse retinotopy.",
+    "filePath": "site/demos/perception/controls.js",
+    "name": "wireRetinotopyPointerEvents",
+    "scenarios": [
+      "perception-left-occipital-pole-lesion",
+      "perception-two-lesions-same-blind-patch"
+    ],
+    "tags": [
+      "perception",
+      "demo"
+    ]
+  },
+  {
+    "description": "Wires the d' and cautious/bold criterion range sliders in the SDT view.",
+    "filePath": "site/demos/perception/controls.js",
+    "name": "wireSdtControls",
+    "scenarios": [
+      "perception-cautious-vs-bold-observers"
+    ],
+    "tags": [
+      "perception",
+      "demo"
+    ]
+  },
+  {
     "description": "Attaches silent-source amplitude, cortical site selector, and preset listeners for the Silent view.",
     "filePath": "site/demos/bioelectric/controls.js",
     "name": "wireSilentControls",
@@ -41649,6 +43064,18 @@
     ],
     "tags": [
       "bioelectric",
+      "demo"
+    ]
+  },
+  {
+    "description": "Wires the staircase reseed button and interactive grey-patch 2AFC buttons.",
+    "filePath": "site/demos/perception/controls.js",
+    "name": "wireStaircaseControls",
+    "scenarios": [
+      "perception-staircase-converging"
+    ],
+    "tags": [
+      "perception",
       "demo"
     ]
   },
@@ -41872,6 +43299,16 @@
       "walkable-worlds"
     ],
     "testFile": "crates/simbiguity-walk-wasm/src/tests.rs"
+  },
+  {
+    "description": "Copies a JS numeric array into WASM linear memory, invokes a callback, and frees the buffer in a finally block.",
+    "filePath": "site/js/engines/perception.js",
+    "name": "withF64Array",
+    "tags": [
+      "perception",
+      "browser-api"
+    ],
+    "testFile": "site/integration/perception-wasm.test.js"
   },
   {
     "description": "Sets a prop restitution (how bouncy it is) and returns it, for building the room props in one expression.",

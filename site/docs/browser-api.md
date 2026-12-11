@@ -427,3 +427,10 @@ kelvin, or `0` for CIE daylight (D65).
 |---|---|
 | status | `neurons_abi_version`, `neurons_alloc_f64`, `neurons_free_f64`, `neurons_last_error_len`, `neurons_last_error_ptr`, `neurons_metrics_ptr`, `neurons_out_len`, `neurons_out_ptr` |
 | simulation | `neurons_axon_helmholtz`, `neurons_axon_propagate`, `neurons_hh_simulate`, `neurons_lif_fi_curve`, `neurons_network_oscillator` |
+
+### perception: `simbiguity_perception_wasm.wasm`, `engines/perception.js`
+
+| Group | Exports |
+|---|---|
+| status | `perception_abi_version`, `perception_alloc_f64`, `perception_free_f64`, `perception_last_error_len`, `perception_last_error_ptr`, `perception_out_len`, `perception_out_ptr` |
+| simulation | `perception_donders_from_samples`, `perception_reaction_eval`, `perception_retinotopy_compare`, `perception_retinotopy_forward`, `perception_retinotopy_inverse`, `perception_retinotopy_point`, `perception_sdt_eval`, `perception_sdt_from_rates`, `perception_staircase_replay`, `perception_staircase_run`, `perception_weber_eval` |

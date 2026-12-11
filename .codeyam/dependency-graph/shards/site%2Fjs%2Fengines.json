@@ -114,7 +114,8 @@
     "site/js/engines/bioelectric.js::bioelectricFromExports": {
       "filePath": "site/js/engines/bioelectric.js",
       "importedBy": [
-        "site/js/engines/bioelectric.test.js::__file_root__"
+        "site/js/engines/bioelectric.test.js::__file_root__",
+        "site/integration/bioelectric-wasm.test.js::__file_root__"
       ],
       "imports": [
         "site/js/engines/bioelectric.js::EXPORTS",
@@ -156,7 +157,7 @@
       "filePath": "site/js/engines/bioelectric.js",
       "importedBy": [
         "site/demos/bioelectric/demo.js::__file_root__",
-        "site/js/engines/bioelectric.test.js::__file_root__"
+        "site/integration/bioelectric-wasm.test.js::__file_root__"
       ],
       "imports": [
         "site/js/engines/bioelectric.js::EXPORTS",
@@ -192,7 +193,6 @@
         "site/js/engines/bioelectric.js::decodeHeadOutput",
         "site/js/engines/bioelectric.js::decodeHeartOutput",
         "site/js/engines/bioelectric.js::decodeSilentOutput",
-        "site/js/engines/bioelectric.js::loadBioelectric",
         "site/js/engines/bridge.js::BridgeVersionError"
       ],
       "name": "__file_root__"
@@ -200,10 +200,10 @@
     "site/js/engines/bridge.js::Bridge": {
       "filePath": "site/js/engines/bridge.js",
       "importedBy": [
+        "site/js/terrain-bridge.js::TerrainWorld",
         "site/js/engines/bridge.js::bridgeFromExports",
         "site/js/engines/bridge.js::loadBridge",
-        "site/js/engines/bridge.test.js::__file_root__",
-        "site/js/terrain-bridge.js::TerrainWorld"
+        "site/js/engines/bridge.test.js::__file_root__"
       ],
       "imports": [
         "site/js/engines/bridge.js::BridgeError"
@@ -224,9 +224,11 @@
       "importedBy": [
         "site/examples/box-drop/load-physics.test.js::__file_root__",
         "site/js/engines/bioelectric.test.js::__file_root__",
+        "site/js/engines/engines.test.js::__file_root__",
+        "site/js/engines/hemodynamics.test.js::__file_root__",
+        "site/js/engines/signals.test.js::__file_root__",
         "site/js/engines/bridge.js::checkBridge",
-        "site/js/engines/bridge.test.js::__file_root__",
-        "site/js/engines/engines.test.js::__file_root__"
+        "site/js/engines/bridge.test.js::__file_root__"
       ],
       "imports": [],
       "name": "BridgeVersionError"
@@ -236,24 +238,27 @@
       "importedBy": [
         "site/js/engines/audio.js::audioFromExports",
         "site/js/engines/bioelectric.js::bioelectricFromExports",
-        "site/js/engines/bridge.test.js::__file_root__",
         "site/js/engines/chemistry.js::chemistryFromExports",
         "site/js/engines/circuits-view.js::circuitsViewFromExports",
         "site/js/engines/circuits.js::circuitsFromExports",
         "site/js/engines/colour.js::colourFromExports",
         "site/js/engines/flocks.js::flocksFromExports",
         "site/js/engines/fluids.js::fluidsFromExports",
+        "site/js/engines/hemodynamics.js::hemodynamicsFromExports",
         "site/js/engines/house.js::houseFromExports",
         "site/js/engines/life.js::lifeFromExports",
         "site/js/engines/moisture.js::moistureFromExports",
+        "site/js/engines/perception.js::perceptionFromExports",
         "site/js/engines/physics.js::physicsFromExports",
         "site/js/engines/plants.js::plantsFromExports",
         "site/js/engines/render.js::renderFromExports",
+        "site/js/engines/signals.js::signalsFromExports",
         "site/js/engines/snow.js::snowFromExports",
         "site/js/engines/terrain.js::terrainFromExports",
         "site/js/engines/thermal.js::thermalFromExports",
         "site/js/engines/walk.js::walkFromExports",
-        "site/js/engines/waves.js::wavesFromExports"
+        "site/js/engines/waves.js::wavesFromExports",
+        "site/js/engines/bridge.test.js::__file_root__"
       ],
       "imports": [
         "site/js/engines/bridge.js::Bridge",
@@ -278,12 +283,12 @@
       "filePath": "site/js/engines/bridge.js",
       "importedBy": [
         "site/examples/box-drop/load-physics.js::loadPhysicsForPage",
+        "site/js/engines/engines.test.js::__file_root__",
+        "site/js/simbiguity.js::loadCircuits",
         "site/js/engines/bridge.js::instantiateResponse",
         "site/js/engines/bridge.js::loadBridge",
         "site/js/engines/bridge.test.js::__file_root__",
-        "site/js/engines/engines.test.js::__file_root__",
-        "site/js/simbiguity-render.js::loadCircuit3D",
-        "site/js/simbiguity.js::loadCircuits"
+        "site/js/simbiguity-render.js::loadCircuit3D"
       ],
       "imports": [
         "site/js/engines/bridge.js::instantiateResponse",
@@ -315,12 +320,15 @@
         "site/js/engines/engines.test.js::__file_root__",
         "site/js/engines/flocks.js::loadFlocks",
         "site/js/engines/fluids.js::loadFluids",
+        "site/js/engines/hemodynamics.js::loadHemodynamics",
         "site/js/engines/house.js::loadHouse",
         "site/js/engines/life.js::loadLife",
         "site/js/engines/moisture.js::loadMoisture",
+        "site/js/engines/perception.js::loadPerception",
         "site/js/engines/physics.js::loadPhysics",
         "site/js/engines/plants.js::loadPlants",
         "site/js/engines/render.js::loadRender",
+        "site/js/engines/signals.js::loadSignals",
         "site/js/engines/snow.js::loadSnow",
         "site/js/engines/terrain.js::loadTerrain",
         "site/js/engines/thermal.js::loadThermal",
@@ -664,6 +672,7 @@
         "site/js/engines/colour.js::__file_root__",
         "site/js/engines/flocks.js::__file_root__",
         "site/js/engines/fluids.js::__file_root__",
+        "site/js/engines/hemodynamics.js::__file_root__",
         "site/js/engines/house.js::__file_root__",
         "site/js/engines/physics.js::__file_root__",
         "site/js/engines/plants.js::__file_root__",
@@ -731,7 +740,7 @@
       "filePath": "site/js/engines/flocks.js",
       "importedBy": [
         "site/demos/flocks/demo.js::main",
-        "site/js/flocks-bridge.test.js::__file_root__"
+        "site/integration/flocks-wasm.test.js::__file_root__"
       ],
       "imports": [
         "site/js/engines/bridge.js::loadBridge",
@@ -993,7 +1002,7 @@
       "filePath": "site/js/engines/life.js",
       "importedBy": [
         "site/demos/life/demo.js::main",
-        "site/js/life-bridge.test.js::__file_root__"
+        "site/integration/life-wasm.test.js::__file_root__"
       ],
       "imports": [
         "site/js/engines/bridge.js::loadBridge",
@@ -1206,6 +1215,171 @@
       ],
       "name": "__file_root__"
     },
+    "site/js/engines/perception.js::EXPORTS": {
+      "filePath": "site/js/engines/perception.js",
+      "importedBy": [
+        "site/js/engines/perception.js::SPEC",
+        "site/integration/perception-wasm.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "EXPORTS"
+    },
+    "site/js/engines/perception.js::SPEC": {
+      "filePath": "site/js/engines/perception.js",
+      "importedBy": [
+        "site/js/engines/perception.js::loadPerception",
+        "site/js/engines/perception.js::perceptionFromExports"
+      ],
+      "imports": [
+        "site/js/engines/perception.js::EXPORTS"
+      ],
+      "name": "SPEC"
+    },
+    "site/js/engines/perception.js::__file_root__": {
+      "filePath": "site/js/engines/perception.js",
+      "importedBy": [
+        "site/integration/perception-wasm.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
+    "site/js/engines/perception.js::decodeReactionOutput": {
+      "filePath": "site/js/engines/perception.js",
+      "importedBy": [
+        "site/demos/perception/decoders.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "decodeReactionOutput"
+    },
+    "site/js/engines/perception.js::decodeRetinotopyCompareOutput": {
+      "filePath": "site/js/engines/perception.js",
+      "importedBy": [
+        "site/demos/perception/decoders.test.js::__file_root__",
+        "site/js/engines/perception.js::perceptionApi"
+      ],
+      "imports": [],
+      "name": "decodeRetinotopyCompareOutput"
+    },
+    "site/js/engines/perception.js::decodeRetinotopyForwardOutput": {
+      "filePath": "site/js/engines/perception.js",
+      "importedBy": [
+        "site/demos/perception/decoders.test.js::__file_root__",
+        "site/js/engines/perception.js::perceptionApi"
+      ],
+      "imports": [],
+      "name": "decodeRetinotopyForwardOutput"
+    },
+    "site/js/engines/perception.js::decodeRetinotopyInverseOutput": {
+      "filePath": "site/js/engines/perception.js",
+      "importedBy": [
+        "site/demos/perception/decoders.test.js::__file_root__",
+        "site/js/engines/perception.js::perceptionApi"
+      ],
+      "imports": [],
+      "name": "decodeRetinotopyInverseOutput"
+    },
+    "site/js/engines/perception.js::decodeSdtOutput": {
+      "filePath": "site/js/engines/perception.js",
+      "importedBy": [
+        "site/demos/perception/decoders.test.js::__file_root__",
+        "site/js/engines/perception.js::perceptionApi"
+      ],
+      "imports": [],
+      "name": "decodeSdtOutput"
+    },
+    "site/js/engines/perception.js::decodeStaircaseReplayOutput": {
+      "filePath": "site/js/engines/perception.js",
+      "importedBy": [
+        "site/demos/perception/decoders.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "decodeStaircaseReplayOutput"
+    },
+    "site/js/engines/perception.js::decodeStaircaseRunOutput": {
+      "filePath": "site/js/engines/perception.js",
+      "importedBy": [
+        "site/demos/perception/decoders.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "decodeStaircaseRunOutput"
+    },
+    "site/js/engines/perception.js::encodeHemisphere": {
+      "filePath": "site/js/engines/perception.js",
+      "importedBy": [
+        "site/demos/perception/decoders.test.js::__file_root__",
+        "site/js/engines/perception.js::perceptionApi"
+      ],
+      "imports": [],
+      "name": "encodeHemisphere"
+    },
+    "site/js/engines/perception.js::encodeMonocularEye": {
+      "filePath": "site/js/engines/perception.js",
+      "importedBy": [
+        "site/demos/perception/decoders.test.js::__file_root__",
+        "site/js/engines/perception.js::perceptionApi"
+      ],
+      "imports": [],
+      "name": "encodeMonocularEye"
+    },
+    "site/js/engines/perception.js::loadPerception": {
+      "filePath": "site/js/engines/perception.js",
+      "importedBy": [
+        "site/demos/perception/demo.js::init",
+        "site/integration/perception-wasm.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/engines/bridge.js::loadBridge",
+        "site/js/engines/perception.js::SPEC",
+        "site/js/engines/perception.js::perceptionApi"
+      ],
+      "name": "loadPerception"
+    },
+    "site/js/engines/perception.js::perceptionApi": {
+      "filePath": "site/js/engines/perception.js",
+      "importedBy": [
+        "site/js/engines/perception.js::loadPerception",
+        "site/js/engines/perception.js::perceptionFromExports"
+      ],
+      "imports": [
+        "site/js/engines/perception.js::decodeRetinotopyCompareOutput",
+        "site/js/engines/perception.js::decodeRetinotopyForwardOutput",
+        "site/js/engines/perception.js::decodeRetinotopyInverseOutput",
+        "site/js/engines/perception.js::decodeSdtOutput",
+        "site/js/engines/perception.js::encodeHemisphere",
+        "site/js/engines/perception.js::encodeMonocularEye",
+        "site/js/engines/perception.js::readOut",
+        "site/js/engines/perception.js::withF64Array"
+      ],
+      "name": "perceptionApi"
+    },
+    "site/js/engines/perception.js::perceptionFromExports": {
+      "filePath": "site/js/engines/perception.js",
+      "importedBy": [
+        "site/integration/perception-wasm.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/engines/bridge.js::bridgeFromExports",
+        "site/js/engines/perception.js::SPEC",
+        "site/js/engines/perception.js::perceptionApi"
+      ],
+      "name": "perceptionFromExports"
+    },
+    "site/js/engines/perception.js::readOut": {
+      "filePath": "site/js/engines/perception.js",
+      "importedBy": [
+        "site/js/engines/perception.js::perceptionApi"
+      ],
+      "imports": [],
+      "name": "readOut"
+    },
+    "site/js/engines/perception.js::withF64Array": {
+      "filePath": "site/js/engines/perception.js",
+      "importedBy": [
+        "site/js/engines/perception.js::perceptionApi"
+      ],
+      "imports": [],
+      "name": "withF64Array"
+    },
     "site/js/engines/physics.js::EXPORTS": {
       "filePath": "site/js/engines/physics.js",
       "importedBy": [
@@ -1237,8 +1411,8 @@
       "filePath": "site/js/engines/physics.js",
       "importedBy": [
         "site/examples/box-drop/load-physics.js::__file_root__",
-        "site/js/engines/bridge.test.js::__file_root__",
-        "site/js/engines/engines.test.js::__file_root__"
+        "site/js/engines/engines.test.js::__file_root__",
+        "site/js/engines/bridge.test.js::__file_root__"
       ],
       "imports": [],
       "name": "__file_root__"
@@ -1305,7 +1479,7 @@
       "filePath": "site/js/engines/plants.js",
       "importedBy": [
         "site/demos/garden/demo.js::main",
-        "site/js/plants-bridge.test.js::__file_root__"
+        "site/integration/plants-wasm.test.js::__file_root__"
       ],
       "imports": [
         "site/js/engines/bridge.js::loadBridge",
@@ -1464,8 +1638,8 @@
     "site/js/engines/signals.js::loadSignals": {
       "filePath": "site/js/engines/signals.js",
       "importedBy": [
-        "site/js/engines/signals.test.js::__file_root__",
-        "site/demos/signals/demo.js::main"
+        "site/demos/signals/demo.js::main",
+        "site/js/engines/signals.test.js::__file_root__"
       ],
       "imports": [
         "site/js/engines/bridge.js::loadBridge",
@@ -1546,7 +1720,7 @@
       "filePath": "site/js/engines/snow.js",
       "importedBy": [
         "site/demos/winter/demo.js::main",
-        "site/js/snow-bridge.test.js::__file_root__"
+        "site/integration/snow-wasm.test.js::__file_root__"
       ],
       "imports": [
         "site/js/engines/bridge.js::loadBridge",
@@ -1612,7 +1786,7 @@
       "filePath": "site/js/engines/terrain.js",
       "importedBy": [
         "site/demos/landscape/demo.js::main",
-        "site/js/terrain-bridge.test.js::__file_root__"
+        "site/integration/terrain-wasm.test.js::__file_root__"
       ],
       "imports": [
         "site/js/engines/bridge.js::loadBridge",
@@ -1839,7 +2013,8 @@
     "site/js/engines/bioelectric.js": {
       "importedBy": [
         "site/demos/bioelectric/demo.js",
-        "site/js/engines/bioelectric.test.js"
+        "site/js/engines/bioelectric.test.js",
+        "site/integration/bioelectric-wasm.test.js"
       ],
       "imports": [
         "site/js/engines/bridge.js"
@@ -1859,7 +2034,6 @@
         "site/js/engines/audio.js",
         "site/js/engines/bioelectric.js",
         "site/js/engines/bioelectric.test.js",
-        "site/js/engines/bridge.test.js",
         "site/js/engines/chemistry.js",
         "site/js/engines/ciphers.js",
         "site/js/engines/circuits-view.js",
@@ -1868,20 +2042,26 @@
         "site/js/engines/engines.test.js",
         "site/js/engines/flocks.js",
         "site/js/engines/fluids.js",
+        "site/js/engines/hemodynamics.js",
+        "site/js/engines/hemodynamics.test.js",
         "site/js/engines/house.js",
         "site/js/engines/life.js",
         "site/js/engines/moisture.js",
+        "site/js/engines/perception.js",
         "site/js/engines/physics.js",
         "site/js/engines/plants.js",
         "site/js/engines/render.js",
+        "site/js/engines/signals.js",
+        "site/js/engines/signals.test.js",
         "site/js/engines/snow.js",
         "site/js/engines/terrain.js",
         "site/js/engines/thermal.js",
         "site/js/engines/walk.js",
         "site/js/engines/waves.js",
-        "site/js/simbiguity-render.js",
         "site/js/simbiguity.js",
-        "site/js/terrain-bridge.js"
+        "site/js/terrain-bridge.js",
+        "site/js/engines/bridge.test.js",
+        "site/js/simbiguity-render.js"
       ],
       "imports": []
     },
@@ -1964,6 +2144,7 @@
         "site/js/engines/terrain.js",
         "site/js/engines/plants.js",
         "site/js/engines/snow.js",
+        "site/js/engines/hemodynamics.js",
         "site/js/simbiguity.js",
         "site/js/simbiguity-render.js"
       ]
@@ -1971,8 +2152,8 @@
     "site/js/engines/flocks.js": {
       "importedBy": [
         "site/demos/flocks/demo.js",
-        "site/js/engines/engines.test.js",
-        "site/js/flocks-bridge.test.js"
+        "site/integration/flocks-wasm.test.js",
+        "site/js/engines/engines.test.js"
       ],
       "imports": [
         "site/js/flocks-bridge.js",
@@ -1981,8 +2162,8 @@
     },
     "site/js/engines/fluids.js": {
       "importedBy": [
-        "site/demos/fluids/demo.js",
-        "site/js/engines/engines.test.js"
+        "site/js/engines/engines.test.js",
+        "site/demos/fluids/demo.js"
       ],
       "imports": [
         "site/js/simbiguity-fluids.js",
@@ -2019,6 +2200,7 @@
     "site/js/engines/life.js": {
       "importedBy": [
         "site/demos/life/demo.js",
+        "site/integration/life-wasm.test.js",
         "site/js/life-bridge.test.js"
       ],
       "imports": [
@@ -2067,11 +2249,21 @@
         "site/js/engines/neurons.js"
       ]
     },
+    "site/js/engines/perception.js": {
+      "importedBy": [
+        "site/demos/perception/decoders.test.js",
+        "site/demos/perception/demo.js",
+        "site/integration/perception-wasm.test.js"
+      ],
+      "imports": [
+        "site/js/engines/bridge.js"
+      ]
+    },
     "site/js/engines/physics.js": {
       "importedBy": [
         "site/examples/box-drop/load-physics.js",
-        "site/js/engines/bridge.test.js",
-        "site/js/engines/engines.test.js"
+        "site/js/engines/engines.test.js",
+        "site/js/engines/bridge.test.js"
       ],
       "imports": [
         "site/js/engines/bridge.js"
@@ -2080,8 +2272,8 @@
     "site/js/engines/plants.js": {
       "importedBy": [
         "site/demos/garden/demo.js",
-        "site/js/engines/engines.test.js",
-        "site/js/plants-bridge.test.js"
+        "site/integration/plants-wasm.test.js",
+        "site/js/engines/engines.test.js"
       ],
       "imports": [
         "site/js/plants-bridge.js",
@@ -2110,8 +2302,8 @@
     },
     "site/js/engines/signals.js": {
       "importedBy": [
-        "site/js/engines/signals.test.js",
-        "site/demos/signals/demo.js"
+        "site/demos/signals/demo.js",
+        "site/js/engines/signals.test.js"
       ],
       "imports": [
         "site/js/engines/bridge.js"
@@ -2127,6 +2319,7 @@
     "site/js/engines/snow.js": {
       "importedBy": [
         "site/demos/winter/demo.js",
+        "site/integration/snow-wasm.test.js",
         "site/js/engines/engines.test.js",
         "site/js/snow-bridge.test.js"
       ],
@@ -2138,6 +2331,7 @@
     "site/js/engines/terrain.js": {
       "importedBy": [
         "site/demos/landscape/demo.js",
+        "site/integration/terrain-wasm.test.js",
         "site/js/engines/engines.test.js",
         "site/js/terrain-bridge.test.js"
       ],

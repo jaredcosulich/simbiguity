@@ -482,6 +482,10 @@
         "crates/simbiguity-sky/src/lib.rs::__file_root__",
         "crates/simbiguity-sky/src/moon.rs::moon_position",
         "crates/simbiguity-sky/src/moon.rs::moon_times",
+        "crates/simbiguity-sky/src/night.rs::check_moonlight_inputs",
+        "crates/simbiguity-sky/src/night.rs::moonlight",
+        "crates/simbiguity-sky/src/night.rs::night_sky",
+        "crates/simbiguity-sky/src/night.rs::night_sky_jd",
         "crates/simbiguity-sky/src/preetham.rs::PreethamSky",
         "crates/simbiguity-sky/src/preetham.rs::PreethamSky::environment",
         "crates/simbiguity-sky/src/preetham.rs::PreethamSky::new",
@@ -489,10 +493,6 @@
         "crates/simbiguity-sky/src/stars.rs::Star",
         "crates/simbiguity-sky/src/stars.rs::bright_stars",
         "crates/simbiguity-sky/src/stars.rs::parse_catalog",
-        "crates/simbiguity-sky/src/night.rs::check_moonlight_inputs",
-        "crates/simbiguity-sky/src/night.rs::moonlight",
-        "crates/simbiguity-sky/src/night.rs::night_sky",
-        "crates/simbiguity-sky/src/night.rs::night_sky_jd",
         "crates/simbiguity-sky/src/sun.rs::Place",
         "crates/simbiguity-sky/src/sun.rs::Place::latitude",
         "crates/simbiguity-sky/src/sun.rs::Place::new",
@@ -2448,10 +2448,10 @@
       "filePath": "crates/simbiguity-sky/src/stars.rs",
       "importedBy": [
         "crates/simbiguity-sky/src/lib.rs::__file_root__",
-        "crates/simbiguity-sky/src/stars.rs::Star",
         "crates/simbiguity-sky/src/night.rs::Moonlight",
         "crates/simbiguity-sky/src/night.rs::Moonlight::color_temperature",
-        "crates/simbiguity-sky/src/night.rs::moonlight"
+        "crates/simbiguity-sky/src/night.rs::moonlight",
+        "crates/simbiguity-sky/src/stars.rs::Star"
       ],
       "imports": [
         "crates/simbiguity-sky/src/stars.rs::Star::b_minus_v"
@@ -2892,19 +2892,19 @@
         "crates/simbiguity-sky/src/moon.rs::moon_times",
         "crates/simbiguity-sky/src/moon.rs::moon_times_jd",
         "crates/simbiguity-sky/src/moon.rs::rise_height",
+        "crates/simbiguity-sky/src/night.rs::night_sky",
+        "crates/simbiguity-sky/src/night.rs::night_sky_jd",
         "crates/simbiguity-sky/src/stars.rs::Star",
         "crates/simbiguity-sky/src/stars.rs::Star::horizontal",
         "crates/simbiguity-sky/src/stars.rs::stars_above_horizon",
-        "crates/simbiguity-snow-wasm/src/presets.rs::sample_forcing",
-        "crates/simbiguity-terrain-wasm/src/sky.rs::compute_terrain_sky",
-        "crates/simbiguity-waves-wasm/src/ocean_lighting.rs::compute_sea_lighting",
-        "crates/simbiguity-sky/src/night.rs::night_sky",
-        "crates/simbiguity-sky/src/night.rs::night_sky_jd",
         "crates/simbiguity-sky/src/sun.rs::Place::latitude",
         "crates/simbiguity-sky/src/sun.rs::Place::new",
         "crates/simbiguity-sky/src/sun.rs::day_times",
         "crates/simbiguity-sky/src/sun.rs::solar_position",
-        "crates/simbiguity-sky/src/sun.rs::solar_position_jd"
+        "crates/simbiguity-sky/src/sun.rs::solar_position_jd",
+        "crates/simbiguity-snow-wasm/src/presets.rs::sample_forcing",
+        "crates/simbiguity-terrain-wasm/src/sky.rs::compute_terrain_sky",
+        "crates/simbiguity-waves-wasm/src/ocean_lighting.rs::compute_sea_lighting"
       ],
       "imports": [
         "crates/simbiguity-sky/src/error.rs::SkyError",
@@ -3197,13 +3197,13 @@
         "crates/simbiguity-sky/src/lib.rs::__file_root__",
         "crates/simbiguity-sky/src/moon.rs::moon_position",
         "crates/simbiguity-sky/src/moon.rs::moon_times",
-        "crates/simbiguity-snow-wasm/src/presets.rs::sample_forcing",
-        "crates/simbiguity-terrain-wasm/src/sky.rs::compute_terrain_sky",
-        "crates/simbiguity-waves-wasm/src/ocean_lighting.rs::compute_sea_lighting",
         "crates/simbiguity-sky/src/night.rs::night_sky",
         "crates/simbiguity-sky/src/sun.rs::UtcDateTime::new",
         "crates/simbiguity-sky/src/sun.rs::day_times",
-        "crates/simbiguity-sky/src/sun.rs::solar_position"
+        "crates/simbiguity-sky/src/sun.rs::solar_position",
+        "crates/simbiguity-snow-wasm/src/presets.rs::sample_forcing",
+        "crates/simbiguity-terrain-wasm/src/sky.rs::compute_terrain_sky",
+        "crates/simbiguity-waves-wasm/src/ocean_lighting.rs::compute_sea_lighting"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::floor",
@@ -3646,6 +3646,8 @@
         "crates/simbiguity-sky/src/lib.rs",
         "crates/simbiguity-sky/src/lib.rs",
         "crates/simbiguity-sky/src/lib.rs",
+        "crates/simbiguity-sky/src/night.rs",
+        "crates/simbiguity-sky/src/night.rs",
         "crates/simbiguity-sky/src/preetham.rs",
         "crates/simbiguity-snow-wasm/src/presets.rs",
         "crates/simbiguity-terrain-wasm/src/sky.rs",
@@ -3659,9 +3661,7 @@
         "crates/simbiguity-waves-wasm/src/ocean_lighting.rs",
         "crates/simbiguity-waves-wasm/src/ocean_lighting.rs",
         "crates/simbiguity-waves-wasm/src/ocean_lighting.rs",
-        "crates/simbiguity-waves-wasm/src/ocean_lighting.rs",
-        "crates/simbiguity-sky/src/night.rs",
-        "crates/simbiguity-sky/src/night.rs"
+        "crates/simbiguity-waves-wasm/src/ocean_lighting.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs",
@@ -3726,10 +3726,10 @@
         "crates/simbiguity-sky/src/lib.rs",
         "crates/simbiguity-sky/src/lib.rs",
         "crates/simbiguity-sky/src/moon.rs",
+        "crates/simbiguity-sky/src/night.rs",
         "crates/simbiguity-sky/src/preetham.rs",
         "crates/simbiguity-sky/src/preetham.rs",
         "crates/simbiguity-sky/src/stars.rs",
-        "crates/simbiguity-sky/src/night.rs",
         "crates/simbiguity-sky/src/sun.rs",
         "crates/simbiguity-sky/src/sun.rs"
       ],
@@ -3971,6 +3971,9 @@
         "crates/simbiguity-sky/src/moon.rs",
         "crates/simbiguity-sky/src/moon.rs",
         "crates/simbiguity-sky/src/moon.rs",
+        "crates/simbiguity-sky/src/night.rs",
+        "crates/simbiguity-sky/src/night.rs",
+        "crates/simbiguity-sky/src/night.rs",
         "crates/simbiguity-sky/src/preetham.rs",
         "crates/simbiguity-sky/src/stars.rs",
         "crates/simbiguity-sky/src/stars.rs",
@@ -3985,10 +3988,7 @@
         "crates/simbiguity-terrain-wasm/src/sky.rs",
         "crates/simbiguity-waves-wasm/src/ocean_lighting.rs",
         "crates/simbiguity-waves-wasm/src/ocean_lighting.rs",
-        "crates/simbiguity-waves-wasm/src/ocean_lighting.rs",
-        "crates/simbiguity-sky/src/night.rs",
-        "crates/simbiguity-sky/src/night.rs",
-        "crates/simbiguity-sky/src/night.rs"
+        "crates/simbiguity-waves-wasm/src/ocean_lighting.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs",

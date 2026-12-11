@@ -8,16 +8,89 @@
       ],
       "name": "__file_root__"
     },
+    "crates/simbiguity-rhythms-wasm/src/cortex.rs::append_cortex_spectrum": {
+      "filePath": "crates/simbiguity-rhythms-wasm/src/cortex.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms-wasm/src/cortex.rs::rhythms_cortex_eval"
+      ],
+      "imports": [
+        "crates/simbiguity-rhythms/src/error.rs::RhythmsError",
+        "crates/simbiguity-signals/src/spectrum.rs::default_welch_segment_len",
+        "crates/simbiguity-signals/src/spectrum.rs::peak_frequency",
+        "crates/simbiguity-signals/src/spectrum.rs::welch_psd"
+      ],
+      "name": "append_cortex_spectrum",
+      "namedMethods": [
+        "contains",
+        "first_mut",
+        "iter_mut",
+        "len",
+        "map_err",
+        "map_or",
+        "push"
+      ]
+    },
+    "crates/simbiguity-rhythms-wasm/src/cortex.rs::pack_cortex_trace": {
+      "filePath": "crates/simbiguity-rhythms-wasm/src/cortex.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms-wasm/src/cortex.rs::rhythms_cortex_eval"
+      ],
+      "imports": [],
+      "name": "pack_cortex_trace",
+      "namedMethods": [
+        "enumerate",
+        "extend_from_slice",
+        "iter",
+        "len",
+        "max",
+        "push",
+        "with_capacity"
+      ]
+    },
+    "crates/simbiguity-rhythms-wasm/src/cortex.rs::record_cortex_trace": {
+      "filePath": "crates/simbiguity-rhythms-wasm/src/cortex.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms-wasm/src/cortex.rs::rhythms_cortex_eval"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-rhythms/src/jansen_rit.rs::JansenRit::alpha",
+        "crates/simbiguity-rhythms/src/jansen_rit.rs::JansenRit::apply",
+        "crates/simbiguity-rhythms/src/jansen_rit.rs::JansenRit::eeg_mv",
+        "crates/simbiguity-rhythms/src/jansen_rit.rs::JansenRit::new",
+        "crates/simbiguity-rhythms/src/jansen_rit.rs::JansenRit::restore",
+        "crates/simbiguity-rhythms/src/jansen_rit.rs::JansenRit::rhs",
+        "crates/simbiguity-rhythms/src/jansen_rit.rs::JansenRit::rng",
+        "crates/simbiguity-rhythms/src/jansen_rit.rs::JansenRit::snapshot",
+        "crates/simbiguity-rhythms/src/jansen_rit.rs::JansenRit::step",
+        "crates/simbiguity-rhythms/src/jansen_rit.rs::JansenRit::step_unchecked",
+        "crates/simbiguity-rhythms/src/jansen_rit.rs::JansenRit::substep",
+        "crates/simbiguity-rhythms/src/jansen_rit.rs::JansenRit::try_step"
+      ],
+      "name": "record_cortex_trace",
+      "namedMethods": [
+        "clamp",
+        "eeg_mv",
+        "max",
+        "min",
+        "push",
+        "round",
+        "step",
+        "with_capacity"
+      ]
+    },
     "crates/simbiguity-rhythms-wasm/src/cortex.rs::rhythms_cortex_eval": {
       "filePath": "crates/simbiguity-rhythms-wasm/src/cortex.rs",
       "importedBy": [
         "crates/simbiguity-rhythms-wasm/src/lib.rs::__file_root__"
       ],
       "imports": [
-        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-rhythms-wasm/src/cortex.rs::append_cortex_spectrum",
+        "crates/simbiguity-rhythms-wasm/src/cortex.rs::pack_cortex_trace",
+        "crates/simbiguity-rhythms-wasm/src/cortex.rs::record_cortex_trace",
+        "crates/simbiguity-rhythms-wasm/src/cortex.rs::validate_cortex_args",
         "crates/simbiguity-rhythms-wasm/src/lib.rs::set_error",
         "crates/simbiguity-rhythms-wasm/src/lib.rs::write_out_buf",
-        "crates/simbiguity-rhythms/src/error.rs::RhythmsError",
         "crates/simbiguity-rhythms/src/jansen_rit.rs::JansenRit::alpha",
         "crates/simbiguity-rhythms/src/jansen_rit.rs::JansenRit::apply",
         "crates/simbiguity-rhythms/src/jansen_rit.rs::JansenRit::eeg_mv",
@@ -30,32 +103,12 @@
         "crates/simbiguity-rhythms/src/jansen_rit.rs::JansenRit::step_unchecked",
         "crates/simbiguity-rhythms/src/jansen_rit.rs::JansenRit::substep",
         "crates/simbiguity-rhythms/src/jansen_rit.rs::JansenRit::try_step",
-        "crates/simbiguity-rhythms/src/jansen_rit.rs::JansenRitParams",
-        "crates/simbiguity-rhythms/src/jansen_rit.rs::peak_frequency_hz",
-        "crates/simbiguity-rhythms/src/jansen_rit.rs::power_spectrum"
+        "crates/simbiguity-rhythms/src/jansen_rit.rs::JansenRitParams"
       ],
       "name": "rhythms_cortex_eval",
       "namedMethods": [
         "alpha_1995",
-        "clamp",
-        "collect",
-        "contains",
-        "eeg_mv",
-        "enumerate",
-        "extend_from_slice",
-        "filter",
-        "inspect",
-        "into_iter",
-        "is_finite",
-        "iter",
-        "len",
-        "max",
-        "min",
-        "new",
-        "push",
-        "round",
-        "step",
-        "with_capacity"
+        "new"
       ]
     },
     "crates/simbiguity-rhythms-wasm/src/cortex.rs::rhythms_wilson_cowan_eval": {
@@ -85,6 +138,19 @@
         "state",
         "step",
         "with_capacity"
+      ]
+    },
+    "crates/simbiguity-rhythms-wasm/src/cortex.rs::validate_cortex_args": {
+      "filePath": "crates/simbiguity-rhythms-wasm/src/cortex.rs",
+      "importedBy": [
+        "crates/simbiguity-rhythms-wasm/src/cortex.rs::rhythms_cortex_eval"
+      ],
+      "imports": [
+        "crates/simbiguity-rhythms/src/error.rs::RhythmsError"
+      ],
+      "name": "validate_cortex_args",
+      "namedMethods": [
+        "is_finite"
       ]
     },
     "crates/simbiguity-rhythms-wasm/src/lib.rs::LAST_ERROR": {
@@ -591,11 +657,12 @@
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-rhythms/src/jansen_rit.rs",
         "crates/simbiguity-rhythms/src/jansen_rit.rs",
-        "crates/simbiguity-rhythms/src/jansen_rit.rs",
-        "crates/simbiguity-rhythms/src/jansen_rit.rs",
         "crates/simbiguity-rhythms/src/error.rs",
         "crates/simbiguity-rhythms/src/wilson_cowan.rs",
         "crates/simbiguity-rhythms/src/wilson_cowan.rs",
+        "crates/simbiguity-signals/src/spectrum.rs",
+        "crates/simbiguity-signals/src/spectrum.rs",
+        "crates/simbiguity-signals/src/spectrum.rs",
         "crates/simbiguity-rhythms-wasm/src/lib.rs",
         "crates/simbiguity-rhythms-wasm/src/lib.rs"
       ]

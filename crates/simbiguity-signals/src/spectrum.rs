@@ -56,6 +56,25 @@ pub struct Psd {
     pub df_hz: f64,
 }
 
+/// Chooses a default power-of-two Welch segment length for `sample_count`
+/// samples.
+///
+/// For `sample_count >= 512`, returns half of the largest power of two not
+/// exceeding `sample_count` so 50%-overlapping Welch averaging spans at least
+/// three segments; for shorter traces, returns the largest power of two not
+/// exceeding `sample_count` (or `0` when `sample_count == 0`).
+pub fn default_welch_segment_len(sample_count: usize) -> usize {
+    if sample_count == 0 {
+        return 0;
+    }
+    let pow2 = 1usize << (usize::BITS - 1 - sample_count.leading_zeros());
+    if pow2 >= 512 {
+        pow2 / 2
+    } else {
+        pow2
+    }
+}
+
 /// Estimates the one-sided power spectral density using Welch's method with a
 /// Hann window and 50% segment overlap.
 ///

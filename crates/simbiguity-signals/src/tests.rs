@@ -7,11 +7,11 @@ use simbiguity_math::float;
 
 use crate::{
     alias_frequency, analytic_signal, average_epochs, band_power, baseline_correct, coherence,
-    cross_correlation, extract_epochs, extract_epochs_samples, filtfilt, filtfilt_biquad,
-    instantaneous_amplitude, instantaneous_phase, iqr, median, nyquist_hz, peak_frequency,
-    peak_frequency_in_band, phase_locking_value, plv_from_phases, quantile, resample, rms,
-    robust_scale, sample_sine, total_power, welch_psd, welch_psd_with_window, window_weights,
-    Biquad, Cascade, Psd, Signal, SignalError, Window, BUTTERWORTH_Q,
+    cross_correlation, default_welch_segment_len, extract_epochs, extract_epochs_samples, filtfilt,
+    filtfilt_biquad, instantaneous_amplitude, instantaneous_phase, iqr, median, nyquist_hz,
+    peak_frequency, peak_frequency_in_band, phase_locking_value, plv_from_phases, quantile,
+    resample, rms, robust_scale, sample_sine, total_power, welch_psd, welch_psd_with_window,
+    window_weights, Biquad, Cascade, Psd, Signal, SignalError, Window, BUTTERWORTH_Q,
 };
 
 /// Minimal deterministic PRNG (SplitMix64 + Box-Muller) so `simbiguity-signals`
@@ -589,4 +589,31 @@ fn scaling_quantiles_and_error_display() {
     for err in variants {
         assert!(!format!("{err}").is_empty());
     }
+}
+
+// Verifies default_welch_segment_len across empty, short, boundary, large, and Welch round-trip inputs.
+#[test]
+fn default_welch_segment_len_boundaries_and_psd() {
+    assert_eq!(default_welch_segment_len(0), 0);
+    assert_eq!(default_welch_segment_len(1), 1);
+    assert_eq!(default_welch_segment_len(2), 2);
+    assert_eq!(default_welch_segment_len(3), 2);
+    assert_eq!(default_welch_segment_len(4), 4);
+    assert_eq!(default_welch_segment_len(256), 256);
+    assert_eq!(default_welch_segment_len(511), 256);
+    assert_eq!(default_welch_segment_len(512), 256);
+    assert_eq!(default_welch_segment_len(1024), 512);
+    assert_eq!(default_welch_segment_len(2048), 1024);
+    assert_eq!(
+        default_welch_segment_len(usize::MAX),
+        1usize << (usize::BITS - 2)
+    );
+
+    let rate = 256.0;
+    let sig = sample_sine(10.0, 1.0, 0.0, rate, 1024).expect("valid 10 Hz sine");
+    let seg = default_welch_segment_len(sig.len());
+    assert_eq!(seg, 512);
+    let psd = welch_psd(&sig, rate, seg).expect("default segment length valid for welch_psd");
+    let (peak_hz, _) = peak_frequency(&psd).expect("non-empty PSD");
+    assert!(float::abs(peak_hz - 10.0) < 1e-9, "got {peak_hz}");
 }

@@ -17,11 +17,13 @@
 //! Biological Cybernetics 73(4):357–366.
 
 use alloc::vec::Vec;
-use core::f64::consts::TAU;
 
 use simbiguity_core::{Rng, Seconds, Simulation, Snapshot};
-use simbiguity_math::fft::{fft_in_place, Complex};
 use simbiguity_math::float;
+use simbiguity_signals::{
+    baseline_correct, default_welch_segment_len, peak_frequency_in_band, welch_psd, Psd,
+    SignalError,
+};
 
 use crate::error::{check_finite, check_non_negative, check_positive, RhythmsError};
 
@@ -300,71 +302,63 @@ impl Snapshot for JansenRit {
     }
 }
 
-/// Computes the one-sided Hann-windowed power spectrum `(freq_hz, power)` of a
-/// real time series using the largest power-of-two prefix (or full slice if
-/// already a power of two) via `simbiguity_math::fft::fft_in_place`.
-///
-/// The DC mean is removed before windowing so steady offsets do not mask
-/// oscillatory peaks.
-pub fn power_spectrum(
-    samples: &[f64],
-    sample_rate_hz: f64,
-) -> Result<Vec<(f64, f64)>, RhythmsError> {
+fn map_signal_error(err: SignalError, sample_rate_hz: f64) -> RhythmsError {
+    match err {
+        SignalError::EmptySignal | SignalError::InvalidWindowSize(_) => RhythmsError::EmptyNetwork,
+        SignalError::InvalidSampleRate(_) => RhythmsError::InvalidParameter {
+            name: "sample_rate_hz",
+            value: sample_rate_hz,
+        },
+        _ => RhythmsError::InvalidParameter {
+            name: "samples",
+            value: f64::NAN,
+        },
+    }
+}
+
+fn compute_welch_psd(samples: &[f64], sample_rate_hz: f64) -> Result<Psd, RhythmsError> {
     if samples.len() < 4 {
         return Err(RhythmsError::EmptyNetwork);
     }
     check_positive("sample_rate_hz", sample_rate_hz)?;
+    let centered = baseline_correct(samples, samples.len())
+        .map_err(|e| map_signal_error(e, sample_rate_hz))?;
+    let segment_len = default_welch_segment_len(centered.len());
+    welch_psd(&centered, sample_rate_hz, segment_len)
+        .map_err(|e| map_signal_error(e, sample_rate_hz))
+}
 
-    let mut n = 1usize;
-    while n * 2 <= samples.len() {
-        n *= 2;
-    }
-    let slice = &samples[samples.len() - n..];
-    let mean = slice.iter().copied().sum::<f64>() / (n as f64);
-
-    let mut buf = Vec::with_capacity(n);
-    let denom = (n - 1) as f64;
-    let mut win_energy = 0.0;
-    for (i, &x) in slice.iter().enumerate() {
-        let w = 0.5 * (1.0 - float::cos(TAU * (i as f64) / denom));
-        win_energy += w * w;
-        buf.push(Complex::new((x - mean) * w, 0.0));
-    }
-
-    fft_in_place(&mut buf).map_err(|_| RhythmsError::EmptyNetwork)?;
-
-    let scale = 2.0 / (sample_rate_hz * win_energy.max(1e-30));
-    let df = sample_rate_hz / (n as f64);
-    let half = n / 2;
-    let mut out = Vec::with_capacity(half + 1);
-    for (k, bin) in buf.iter().enumerate().take(half + 1) {
-        let p = if k == 0 || k == half {
-            0.5 * scale * bin.norm_sq()
-        } else {
-            scale * bin.norm_sq()
-        };
-        out.push((k as f64 * df, p));
-    }
-    Ok(out)
+/// Computes the one-sided Welch power spectral density `(freq_hz, power)` of a
+/// real time series by delegating to [`simbiguity_signals::welch_psd`] after
+/// removing the DC mean with [`simbiguity_signals::baseline_correct`].
+pub fn power_spectrum(
+    samples: &[f64],
+    sample_rate_hz: f64,
+) -> Result<Vec<(f64, f64)>, RhythmsError> {
+    let psd = compute_welch_psd(samples, sample_rate_hz)?;
+    Ok(psd.frequencies_hz.into_iter().zip(psd.power).collect())
 }
 
 /// Returns the non-DC peak frequency (Hz) of `samples` sampled at
-/// `sample_rate_hz`, computed via [`power_spectrum`].
+/// `sample_rate_hz`, delegating to [`simbiguity_signals::welch_psd`] and
+/// [`simbiguity_signals::peak_frequency_in_band`].
 pub fn peak_frequency_hz(samples: &[f64], sample_rate_hz: f64) -> Result<f64, RhythmsError> {
-    let psd = power_spectrum(samples, sample_rate_hz)?;
-    let mut best_freq = 0.0;
-    let mut best_power = -1.0;
-    for &(freq, power) in psd.iter().skip(1) {
-        if power > best_power {
-            best_power = power;
-            best_freq = freq;
-        }
-    }
-    Ok(best_freq)
+    let psd = compute_welch_psd(samples, sample_rate_hz)?;
+    let low_hz = psd.frequencies_hz.get(1).copied().unwrap_or(psd.df_hz);
+    let high_hz = psd
+        .frequencies_hz
+        .last()
+        .copied()
+        .unwrap_or(sample_rate_hz * 0.5);
+    let peak = peak_frequency_in_band(&psd, low_hz, high_hz)
+        .map_err(|e| map_signal_error(e, sample_rate_hz))?;
+    Ok(peak.map_or(0.0, |(freq_hz, _)| freq_hz))
 }
 
 #[cfg(test)]
 mod tests {
+    use core::f64::consts::TAU;
+
     use super::*;
 
     // Verifies parameter validation, RK4 substepping, snapshot restore, and exact sine peak FFT.
@@ -400,5 +394,86 @@ mod tests {
             .collect();
         let peak = peak_frequency_hz(&samples, fs).unwrap();
         assert!((peak - 10.0).abs() < 1e-9, "got {peak}");
+    }
+
+    // Verifies map_signal_error covers empty/window, sample-rate, and fallback sample errors.
+    #[test]
+    fn signal_error_mapping_covers_all_variants() {
+        assert_eq!(
+            map_signal_error(SignalError::EmptySignal, 250.0),
+            RhythmsError::EmptyNetwork
+        );
+        assert_eq!(
+            map_signal_error(SignalError::InvalidWindowSize(3), 250.0),
+            RhythmsError::EmptyNetwork
+        );
+        assert_eq!(
+            map_signal_error(SignalError::InvalidSampleRate(-10.0), -10.0),
+            RhythmsError::InvalidParameter {
+                name: "sample_rate_hz",
+                value: -10.0,
+            }
+        );
+        assert!(matches!(
+            map_signal_error(SignalError::InvalidParameter("non-finite"), 250.0),
+            RhythmsError::InvalidParameter {
+                name: "samples",
+                value,
+            } if value.is_nan()
+        ));
+    }
+
+    // Verifies compute_welch_psd, power_spectrum, and peak_frequency_hz match simbiguity-signals and reject bad inputs.
+    #[test]
+    fn welch_wrappers_match_signals_and_reject_invalid_inputs() {
+        assert_eq!(power_spectrum(&[], 250.0), Err(RhythmsError::EmptyNetwork));
+        assert_eq!(
+            peak_frequency_hz(&[1.0, 2.0, 3.0], 250.0),
+            Err(RhythmsError::EmptyNetwork)
+        );
+        assert!(matches!(
+            power_spectrum(&[1.0, 2.0, 3.0, 4.0], -5.0),
+            Err(RhythmsError::InvalidParameter {
+                name: "sample_rate_hz",
+                ..
+            })
+        ));
+        assert!(matches!(
+            power_spectrum(&[1.0, f64::NAN, 3.0, 4.0], 250.0),
+            Err(RhythmsError::InvalidParameter {
+                name: "samples",
+                ..
+            })
+        ));
+        assert!(matches!(
+            peak_frequency_hz(&[1.0, f64::INFINITY, 3.0, 4.0], 250.0),
+            Err(RhythmsError::InvalidParameter {
+                name: "samples",
+                ..
+            })
+        ));
+
+        // 1024-sample multi-segment Welch PSD matches direct simbiguity_signals::welch_psd bit-for-bit.
+        let fs = 256.0;
+        let samples: Vec<f64> = (0..1024)
+            .map(|i| 12.5 + 3.0 * float::sin(TAU * 10.0 * (i as f64) / fs))
+            .collect();
+        let wrapped = power_spectrum(&samples, fs).expect("valid wrapped PSD");
+        let direct_centered = baseline_correct(&samples, samples.len()).unwrap();
+        let direct = welch_psd(
+            &direct_centered,
+            fs,
+            default_welch_segment_len(samples.len()),
+        )
+        .unwrap();
+        assert_eq!(wrapped.len(), direct.frequencies_hz.len());
+        for ((f_w, p_w), (&f_d, &p_d)) in wrapped
+            .iter()
+            .zip(direct.frequencies_hz.iter().zip(direct.power.iter()))
+        {
+            assert_eq!(*f_w, f_d);
+            assert_eq!(*p_w, p_d);
+        }
+        assert!((peak_frequency_hz(&samples, fs).unwrap() - 10.0).abs() < 1e-9);
     }
 }

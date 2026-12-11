@@ -2473,6 +2473,17 @@
     "testFile": "crates/simbiguity-props/src/lib.rs"
   },
   {
+    "description": "Demeans the cortex EEG trace in place, computes the Welch PSD and non-DC peak frequency via simbiguity-signals, computes alpha band share, and appends <= 40 Hz PSD bins to OUT_BUF.",
+    "filePath": "crates/simbiguity-rhythms-wasm/src/cortex.rs",
+    "name": "append_cortex_spectrum",
+    "tags": [
+      "rhythms",
+      "wasm",
+      "signals"
+    ],
+    "testFile": "crates/simbiguity-rhythms-wasm/src/cortex.rs"
+  },
+  {
     "description": "Transforms a scene node's mesh triangles and normals into world space and appends their AABBs for BVH construction.",
     "filePath": "crates/simbiguity-render/src/trace/scene.rs",
     "name": "append_node_triangles",
@@ -10588,6 +10599,16 @@
     "testFile": "crates/simbiguity-flocks-wasm/src/tests.rs"
   },
   {
+    "description": "Validates samples and sampling rate, removes DC via baseline_correct, and computes a one-sided Welch PSD via simbiguity_signals::welch_psd.",
+    "filePath": "crates/simbiguity-rhythms/src/jansen_rit.rs",
+    "name": "compute_welch_psd",
+    "tags": [
+      "rhythms",
+      "signals"
+    ],
+    "testFile": "crates/simbiguity-rhythms/src/jansen_rit.rs"
+  },
+  {
     "description": "Names and formats a scene driver's plotted number: paper temperature, light received or activity left.",
     "filePath": "crates/simbiguity-chemistry-wasm/src/readouts.rs",
     "name": "condition",
@@ -12376,6 +12397,16 @@
       "brittle-fracture"
     ],
     "testFile": "crates/simbiguity-physics/src/fracture_tests.rs"
+  },
+  {
+    "description": "Chooses a power-of-two Welch segment length for a trace of sample_count samples, halving powers of two >= 512 so 50%-overlapping segments average variance.",
+    "filePath": "crates/simbiguity-signals/src/spectrum.rs",
+    "name": "default_welch_segment_len",
+    "tags": [
+      "signals",
+      "spectrum"
+    ],
+    "testFile": "crates/simbiguity-signals/src/tests.rs"
   },
   {
     "description": "Diameter of the blur circle a point makes on a screen at distance s behind an aperture A whose sharp image is at v: c = A·|s − v|/v by similar triangles; zero in focus.",
@@ -25227,6 +25258,16 @@
     "testFile": "crates/simbiguity-house-wasm/src/house.rs"
   },
   {
+    "description": "Maps simbiguity_signals::SignalError variants into RhythmsError for the rhythms spectral wrapper functions.",
+    "filePath": "crates/simbiguity-rhythms/src/jansen_rit.rs",
+    "name": "map_signal_error",
+    "tags": [
+      "rhythms",
+      "signals"
+    ],
+    "testFile": "crates/simbiguity-rhythms/src/jansen_rit.rs"
+  },
+  {
     "description": "A `size × size` tile of Carrara marble tiles covering 1 m × 1 m, with domain-warped calcite veins and recessed mortar grout joints for parallax occlusion mapping. Vectorised two texels at a time via [`F64x2`].",
     "filePath": "crates/simbiguity-texture/src/stone.rs",
     "name": "marble",
@@ -27744,6 +27785,16 @@
     "testFile": "xtask/src/walk_path.rs"
   },
   {
+    "description": "Serializes the cortex summary header and decimated EEG trace points into the flat OUT_BUF layout.",
+    "filePath": "crates/simbiguity-rhythms-wasm/src/cortex.rs",
+    "name": "pack_cortex_trace",
+    "tags": [
+      "rhythms",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-rhythms-wasm/src/cortex.rs"
+  },
+  {
     "description": "Packs Kuramoto order parameter, critical coupling, oscillator phases, natural frequencies, and r(t) history into the flat f64 WASM output buffer.",
     "filePath": "crates/simbiguity-rhythms-wasm/src/lib.rs",
     "name": "pack_kuramoto",
@@ -28600,7 +28651,7 @@
     "testFile": "crates/simbiguity-waves/src/audio.rs"
   },
   {
-    "description": "Returns the non-DC peak frequency (Hz) of `samples` sampled at `sample_rate_hz`, computed via [`power_spectrum`].",
+    "description": "Returns the non-DC peak frequency in Hz of samples sampled at sample_rate_hz by delegating to simbiguity_signals::welch_psd and peak_frequency_in_band.",
     "filePath": "crates/simbiguity-rhythms/src/jansen_rit.rs",
     "name": "peak_frequency_hz",
     "testFile": "crates/simbiguity-rhythms/src/jansen_rit.rs"
@@ -31565,7 +31616,7 @@
     "testFile": "crates/simbiguity-props/src/fixtures.rs"
   },
   {
-    "description": "Computes the one-sided Hann-windowed power spectrum `(freq_hz, power)` of a real time series using the largest power-of-two prefix (or full slice if already a power of two) via `simbiguity_math::fft::fft_in_place`. The DC mean is removed before windowing so steady offsets do not mask oscillatory peaks.",
+    "description": "Computes the one-sided Welch power spectral density (freq_hz, power) of a real time series by delegating to simbiguity_signals::welch_psd after baseline_correct.",
     "filePath": "crates/simbiguity-rhythms/src/jansen_rit.rs",
     "name": "power_spectrum",
     "testFile": "crates/simbiguity-rhythms/src/jansen_rit.rs"
@@ -33509,6 +33560,16 @@
       "masked"
     ],
     "testFile": "crates/simbiguity-learn/src/masked_tests.rs"
+  },
+  {
+    "description": "Runs Jansen-Rit cortical column warm-up and records the EEG voltage trace alongside its min, max, and mean summary statistics.",
+    "filePath": "crates/simbiguity-rhythms-wasm/src/cortex.rs",
+    "name": "record_cortex_trace",
+    "tags": [
+      "rhythms",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-rhythms-wasm/src/cortex.rs"
   },
   {
     "description": "Records rigid-body impact events and writes converged contact impulses back into the contact cache.",
@@ -45600,6 +45661,16 @@
       "bioelectric"
     ],
     "testFile": "crates/simbiguity-bioelectric/src/tests.rs"
+  },
+  {
+    "description": "Validates warmup_s, duration_s, and sample_rate_hz parameters for the rhythms_cortex_eval WASM entry point.",
+    "filePath": "crates/simbiguity-rhythms-wasm/src/cortex.rs",
+    "name": "validate_cortex_args",
+    "tags": [
+      "rhythms",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-rhythms-wasm/src/cortex.rs"
   },
   {
     "description": "Validates Kuramoto all-to-all coupling finiteness or dense N-by-N matrix dimensions and finiteness.",

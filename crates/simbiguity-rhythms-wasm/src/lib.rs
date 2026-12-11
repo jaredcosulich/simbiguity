@@ -435,4 +435,56 @@ mod tests {
             assert!(wc_out[3] - wc_out[2] > 0.1);
         }
     }
+
+    // Verifies rhythms WASM budgets stay <= 79500 B scalar / <= 78500 B SIMD and built artifacts fit within them.
+    #[test]
+    fn wasm_size_rhythms() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("..")
+            .join("..");
+        let budget_text =
+            std::fs::read_to_string(root.join("site/pkg-budget.txt")).expect("read pkg-budget.txt");
+        let find_budget = |artifact: &str| -> u64 {
+            budget_text
+                .lines()
+                .map(str::trim)
+                .find_map(|line| {
+                    if line.is_empty() || line.starts_with('#') {
+                        return None;
+                    }
+                    let mut parts = line.split_whitespace();
+                    let name = parts.next()?;
+                    let bytes = parts.next()?;
+                    (name == artifact).then(|| bytes.parse::<u64>().expect("numeric budget"))
+                })
+                .unwrap_or_else(|| panic!("missing budget entry for {artifact}"))
+        };
+
+        let scalar_limit: u64 = 79_500;
+        let simd_limit: u64 = 78_500;
+        let scalar_budget = find_budget("simbiguity_rhythms_wasm.wasm");
+        let simd_budget = find_budget("simbiguity_rhythms_wasm.simd.wasm");
+        assert!(
+            scalar_budget <= scalar_limit,
+            "simbiguity_rhythms_wasm.wasm budget {scalar_budget} exceeds {scalar_limit}"
+        );
+        assert!(
+            simd_budget <= simd_limit,
+            "simbiguity_rhythms_wasm.simd.wasm budget {simd_budget} exceeds {simd_limit}"
+        );
+
+        for (artifact, budget) in [
+            ("simbiguity_rhythms_wasm.wasm", scalar_budget),
+            ("simbiguity_rhythms_wasm.simd.wasm", simd_budget),
+        ] {
+            let wasm_path = root.join("site/pkg").join(artifact);
+            if wasm_path.exists() {
+                let actual = std::fs::metadata(&wasm_path).unwrap().len();
+                assert!(
+                    actual <= budget,
+                    "{artifact} actual size {actual} exceeds budget {budget}"
+                );
+            }
+        }
+    }
 }

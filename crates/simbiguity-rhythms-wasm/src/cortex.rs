@@ -2,56 +2,44 @@
 
 use simbiguity_core::{Seconds, Simulation};
 use simbiguity_rhythms::{
-    peak_frequency_hz, power_spectrum, JansenRit, JansenRitParams, RhythmsError, WilsonCowan,
-    WilsonCowanParams,
+    JansenRit, JansenRitParams, RhythmsError, WilsonCowan, WilsonCowanParams,
 };
+use simbiguity_signals::{default_welch_segment_len, peak_frequency, welch_psd};
 
 use crate::{set_error, write_out_buf};
 
-/// Simulates the Jansen–Rit cortical column (warm-up + recording window) and
-/// computes its EEG trace (mV) and one-sided FFT power spectrum up to 40 Hz.
-///
-/// Output layout in `OUT_BUF`:
-/// - `[0..5]`: `[peak_freq_hz, alpha_band_share, v_min_mv, v_max_mv, v_mean_mv]`
-/// - `[5]`: `trace_len`
-/// - next `trace_len * 2`: interleaved `[t_s, v_mv]`
-/// - next `1`: `psd_len`
-/// - next `psd_len * 2`: interleaved `[freq_hz, power]`
-#[no_mangle]
-pub unsafe extern "C" fn rhythms_cortex_eval(
-    input_mean: f64,
-    input_noise: f64,
+fn validate_cortex_args(
     warmup_s: f64,
     duration_s: f64,
     sample_rate_hz: f64,
-    seed: u64,
-) -> i32 {
+) -> Result<(), RhythmsError> {
     if !warmup_s.is_finite() || warmup_s < 0.0 {
-        return set_error(RhythmsError::InvalidParameter {
+        return Err(RhythmsError::InvalidParameter {
             name: "warmup_s",
             value: warmup_s,
         });
     }
     if !duration_s.is_finite() || duration_s <= 0.0 {
-        return set_error(RhythmsError::InvalidParameter {
+        return Err(RhythmsError::InvalidParameter {
             name: "duration_s",
             value: duration_s,
         });
     }
     if !sample_rate_hz.is_finite() || sample_rate_hz <= 0.0 {
-        return set_error(RhythmsError::InvalidParameter {
+        return Err(RhythmsError::InvalidParameter {
             name: "sample_rate_hz",
             value: sample_rate_hz,
         });
     }
-    let mut params = JansenRitParams::alpha_1995();
-    params.input_mean = input_mean;
-    params.input_noise = input_noise;
-    let mut col = match JansenRit::new(params, seed) {
-        Ok(c) => c,
-        Err(e) => return set_error(e),
-    };
+    Ok(())
+}
 
+fn record_cortex_trace(
+    col: &mut JansenRit,
+    warmup_s: f64,
+    duration_s: f64,
+    sample_rate_hz: f64,
+) -> (Vec<f64>, f64, f64, f64) {
     let dt = 1.0 / sample_rate_hz;
     let warm_steps = ((warmup_s * sample_rate_hz).round().max(0.0) as usize).min(10_000);
     for _ in 0..warm_steps {
@@ -76,62 +64,107 @@ pub unsafe extern "C" fn rhythms_cortex_eval(
         v_sum += v;
     }
     let v_mean = v_sum / (n_samples as f64);
+    (samples, v_min, v_max, v_mean)
+}
 
-    let psd = match power_spectrum(&samples, sample_rate_hz) {
-        Ok(p) => p,
-        Err(e) => return set_error(e),
-    };
-    let peak_hz = match peak_frequency_hz(&samples, sample_rate_hz) {
-        Ok(f) => f,
-        Err(e) => return set_error(e),
-    };
+fn pack_cortex_trace(samples: &[f64], dt: f64, v_min: f64, v_max: f64, v_mean: f64) -> Vec<f64> {
+    let n_samples = samples.len();
+    let stride = (n_samples / 512).max(1);
+    let mut out = Vec::with_capacity(7 + 1028 + 256);
+    out.extend_from_slice(&[0.0, 0.0, v_min, v_max, v_mean, 0.0]);
+    let mut trace_count = 0usize;
+    for (i, &v) in samples.iter().enumerate() {
+        if i % stride == 0 || i + 1 == n_samples {
+            out.push(i as f64 * dt);
+            out.push(v);
+            trace_count += 1;
+        }
+    }
+    out[5] = trace_count as f64;
+    out
+}
 
+fn append_cortex_spectrum(
+    out: &mut Vec<f64>,
+    samples: &mut [f64],
+    v_mean: f64,
+    sample_rate_hz: f64,
+) -> Result<(), RhythmsError> {
+    for v in samples.iter_mut() {
+        *v -= v_mean;
+    }
+    let seg_len = default_welch_segment_len(samples.len());
+    let mut psd =
+        welch_psd(samples, sample_rate_hz, seg_len).map_err(|_| RhythmsError::EmptyNetwork)?;
+    if let Some(dc) = psd.power.first_mut() {
+        *dc = 0.0;
+    }
+    out[0] = peak_frequency(&psd).map_or(0.0, |(f, _)| f);
+
+    let psd_len_idx = out.len();
+    out.push(0.0);
+    let mut psd_count = 0usize;
     let mut total_power = 0.0;
     let mut alpha_power = 0.0;
-    let psd_display: Vec<(f64, f64)> = psd
-        .into_iter()
-        .filter(|&(f, _)| f <= 40.0)
-        .inspect(|&(f, p)| {
+    for i in 0..psd.frequencies_hz.len() {
+        let f = psd.frequencies_hz[i];
+        if f <= 40.0 {
+            let p = psd.power[i];
             if f >= 1.0 {
                 total_power += p;
                 if (8.0..=12.0).contains(&f) {
                     alpha_power += p;
                 }
             }
-        })
-        .collect();
-    let alpha_share = if total_power > 1e-18 {
+            out.push(f);
+            out.push(p);
+            psd_count += 1;
+        }
+    }
+    out[1] = if total_power > 1e-18 {
         alpha_power / total_power
     } else {
         0.0
     };
+    out[psd_len_idx] = psd_count as f64;
+    Ok(())
+}
 
-    // Keep up to 512 trace points for smooth 2 s+ plotting.
-    let stride = (n_samples / 512).max(1);
-    let mut trace = Vec::with_capacity(514);
-    for (i, &v) in samples.iter().enumerate() {
-        if i % stride == 0 || i + 1 == n_samples {
-            trace.push((i as f64 * dt, v));
-        }
+/// Simulates the Jansen–Rit cortical column (warm-up + recording window) and
+/// computes its EEG trace (mV) and one-sided Welch power spectrum up to 40 Hz
+/// via `simbiguity-signals`.
+///
+/// Output layout in `OUT_BUF`:
+/// - `[0..5]`: `[peak_freq_hz, alpha_band_share, v_min_mv, v_max_mv, v_mean_mv]`
+/// - `[5]`: `trace_len`
+/// - next `trace_len * 2`: interleaved `[t_s, v_mv]`
+/// - next `1`: `psd_len`
+/// - next `psd_len * 2`: interleaved `[freq_hz, power]`
+#[no_mangle]
+pub unsafe extern "C" fn rhythms_cortex_eval(
+    input_mean: f64,
+    input_noise: f64,
+    warmup_s: f64,
+    duration_s: f64,
+    sample_rate_hz: f64,
+    seed: u64,
+) -> i32 {
+    if let Err(e) = validate_cortex_args(warmup_s, duration_s, sample_rate_hz) {
+        return set_error(e);
     }
+    let mut params = JansenRitParams::alpha_1995();
+    params.input_mean = input_mean;
+    params.input_noise = input_noise;
+    let mut col = match JansenRit::new(params, seed) {
+        Ok(c) => c,
+        Err(e) => return set_error(e),
+    };
 
-    let mut out = Vec::with_capacity(7 + 2 * trace.len() + 2 * psd_display.len());
-    out.extend_from_slice(&[
-        peak_hz,
-        alpha_share,
-        v_min,
-        v_max,
-        v_mean,
-        trace.len() as f64,
-    ]);
-    for (t, v) in trace {
-        out.push(t);
-        out.push(v);
-    }
-    out.push(psd_display.len() as f64);
-    for (f, p) in psd_display {
-        out.push(f);
-        out.push(p);
+    let (mut samples, v_min, v_max, v_mean) =
+        record_cortex_trace(&mut col, warmup_s, duration_s, sample_rate_hz);
+    let mut out = pack_cortex_trace(&samples, 1.0 / sample_rate_hz, v_min, v_max, v_mean);
+    if let Err(e) = append_cortex_spectrum(&mut out, &mut samples, v_mean, sample_rate_hz) {
+        return set_error(e);
     }
     write_out_buf(out)
 }
@@ -190,4 +223,123 @@ pub unsafe extern "C" fn rhythms_wilson_cowan_eval(
         out.extend_from_slice(&row);
     }
     write_out_buf(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use core::f64::consts::TAU;
+
+    use super::*;
+
+    // Verifies validate_cortex_args rejects non-finite, negative warmup, and non-positive duration or rate.
+    #[test]
+    fn cortex_arg_validation_rejects_bad_inputs() {
+        assert!(validate_cortex_args(0.0, 2.0, 250.0).is_ok());
+        assert!(validate_cortex_args(1.5, 4.096, 250.0).is_ok());
+        assert!(matches!(
+            validate_cortex_args(-0.1, 2.0, 250.0),
+            Err(RhythmsError::InvalidParameter {
+                name: "warmup_s",
+                ..
+            })
+        ));
+        assert!(matches!(
+            validate_cortex_args(f64::NAN, 2.0, 250.0),
+            Err(RhythmsError::InvalidParameter {
+                name: "warmup_s",
+                ..
+            })
+        ));
+        assert!(matches!(
+            validate_cortex_args(1.0, 0.0, 250.0),
+            Err(RhythmsError::InvalidParameter {
+                name: "duration_s",
+                ..
+            })
+        ));
+        assert!(matches!(
+            validate_cortex_args(1.0, f64::INFINITY, 250.0),
+            Err(RhythmsError::InvalidParameter {
+                name: "duration_s",
+                ..
+            })
+        ));
+        assert!(matches!(
+            validate_cortex_args(1.0, 2.0, 0.0),
+            Err(RhythmsError::InvalidParameter {
+                name: "sample_rate_hz",
+                ..
+            })
+        ));
+        assert!(matches!(
+            validate_cortex_args(1.0, 2.0, -250.0),
+            Err(RhythmsError::InvalidParameter {
+                name: "sample_rate_hz",
+                ..
+            })
+        ));
+    }
+
+    // Verifies record_cortex_trace clamps sample counts, computes summary statistics, and advances time.
+    #[test]
+    fn cortex_trace_recording_bounds_and_stats() {
+        let mut col = JansenRit::alpha(42);
+        let (samples, v_min, v_max, v_mean) = record_cortex_trace(&mut col, 0.5, 0.05, 250.0);
+        assert_eq!(samples.len(), 64);
+        assert!(v_min <= v_mean && v_mean <= v_max);
+        assert!(v_max > v_min);
+        assert!(col.state().time > 0.7);
+    }
+
+    // Verifies pack_cortex_trace writes header fields and decimates long traces to at most 513 points.
+    #[test]
+    fn cortex_trace_packing_header_and_decimation() {
+        let samples: Vec<f64> = (0..1024).map(|i| i as f64 * 0.5).collect();
+        let out = pack_cortex_trace(&samples, 0.004, 0.0, 511.5, 255.75);
+        assert_eq!(out[2], 0.0);
+        assert_eq!(out[3], 511.5);
+        assert_eq!(out[4], 255.75);
+        let count = out[5] as usize;
+        assert!((512..=513).contains(&count), "decimated count {count}");
+        assert_eq!(out.len(), 6 + 2 * count);
+        // Final sample is always preserved.
+        assert_eq!(out[out.len() - 1], 511.5);
+    }
+
+    // Verifies append_cortex_spectrum removes DC, finds a 10 Hz peak, computes alpha share, and handles flat/short traces.
+    #[test]
+    fn cortex_spectrum_append_peak_alpha_and_edge_cases() {
+        let fs = 256.0;
+        let mut sine: Vec<f64> = (0..1024)
+            .map(|i| 50.0 + 2.0 * (TAU * 10.0 * (i as f64) / fs).sin())
+            .collect();
+        let v_mean = sine.iter().sum::<f64>() / sine.len() as f64;
+        let mut out = pack_cortex_trace(&sine, 1.0 / fs, 48.0, 52.0, v_mean);
+        let trace_end = out.len();
+        append_cortex_spectrum(&mut out, &mut sine, v_mean, fs).expect("valid spectrum");
+        assert!((out[0] - 10.0).abs() < 1e-9, "peak {}", out[0]);
+        assert!(out[1] > 0.99, "pure 10 Hz alpha share {}", out[1]);
+        let psd_len = out[trace_end] as usize;
+        assert!(psd_len > 0);
+        assert_eq!(out.len(), trace_end + 1 + 2 * psd_len);
+        // All serialized bins stay at or below 40 Hz.
+        for k in 0..psd_len {
+            assert!(out[trace_end + 1 + 2 * k] <= 40.0);
+        }
+
+        // Constant trace has zero total power and reports 0.0 alpha share without NaN.
+        let mut flat = vec![5.0; 128];
+        let mut flat_out = pack_cortex_trace(&flat, 1.0 / fs, 5.0, 5.0, 5.0);
+        append_cortex_spectrum(&mut flat_out, &mut flat, 5.0, fs).expect("flat spectrum");
+        assert_eq!(flat_out[1], 0.0);
+        assert!(flat_out[0].is_finite());
+
+        // Single-sample trace cannot form a valid Welch segment.
+        let mut tiny = vec![1.0];
+        let mut tiny_out = vec![0.0; 6];
+        assert_eq!(
+            append_cortex_spectrum(&mut tiny_out, &mut tiny, 1.0, fs),
+            Err(RhythmsError::EmptyNetwork)
+        );
+    }
 }

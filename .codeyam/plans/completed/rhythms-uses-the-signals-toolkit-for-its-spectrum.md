@@ -31,4 +31,4 @@ source: manual
 |---|---|---|---|---|
 | `jansen_rit_makes_alpha` | 10 Hz | ±2 Hz | required | measured through `simbiguity-signals` |
 | `spectrum_code_in_rhythms` | 0 | exact | required | FFT or PSD implementations left in `simbiguity-rhythms` |
-| `wasm_size_rhythms` | ≤ current budget | — | required | `simbiguity_rhythms_wasm` stays within its `site/pkg-budget.txt` limit without raising it |
+| `wasm_size_rhythms` | ≤ 79500 bytes | exact | required | `simbiguity_rhythms_wasm.wasm` ≤ 79500 B (and `.simd.wasm` ≤ 78500 B), matching `site/pkg-budget.txt` without raising it |

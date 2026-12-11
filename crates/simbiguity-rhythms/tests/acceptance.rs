@@ -10,6 +10,9 @@ use simbiguity_rhythms::{
     peak_frequency_hz, power_spectrum, FrequencyDistribution, JansenRit, JansenRitInput,
     JansenRitParams, Pair, PairMode, PhaseNetwork, WilsonCowan, WilsonCowanParams,
 };
+use simbiguity_signals::{
+    baseline_correct, default_welch_segment_len, peak_frequency_in_band, welch_psd,
+};
 
 // Verifies that two coupled oscillators with Δω = 0.5 and K = 1.0 lock at φ* = asin(0.5) = 30°.
 #[test]
@@ -170,6 +173,19 @@ fn jansen_rit_makes_alpha() {
         "expected alpha peak near 10 ± 2 Hz, got {peak_hz:.2} Hz"
     );
 
+    // Cross-check directly against simbiguity-signals so the alpha peak is provably measured through it.
+    let centered = baseline_correct(&trace, trace.len()).expect("valid baseline correction");
+    let sig_psd = welch_psd(&centered, fs, default_welch_segment_len(centered.len()))
+        .expect("valid signals Welch PSD");
+    let sig_peak = peak_frequency_in_band(&sig_psd, sig_psd.df_hz, fs * 0.5)
+        .expect("valid band peak")
+        .expect("non-empty band")
+        .0;
+    assert!(
+        (peak_hz - sig_peak).abs() < 1e-12,
+        "rhythms peak ({peak_hz}) must match simbiguity-signals ({sig_peak})"
+    );
+
     let psd = power_spectrum(&trace, fs).expect("valid PSD");
     let alpha_power: f64 = psd
         .iter()
@@ -299,4 +315,29 @@ fn same_seed_same_rhythm() {
     let identical: u8 =
         u8::from(k1.state() == k2.state() && p1.state() == p2.state() && j1.state() == j2.state());
     assert_eq!(identical, 1);
+}
+
+// Verifies zero custom FFT or PSD implementations remain in simbiguity-rhythms source files.
+#[test]
+fn spectrum_code_in_rhythms() {
+    let src_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let forbidden = ["fft_in_place", "FftPlan", "simbiguity_math::fft"];
+    let mut hits = Vec::new();
+    for entry in std::fs::read_dir(&src_dir).expect("read rhythms src dir") {
+        let path = entry.expect("dir entry").path();
+        if path.extension().and_then(|s| s.to_str()) != Some("rs") {
+            continue;
+        }
+        let text = std::fs::read_to_string(&path).expect("read rhythms source file");
+        for needle in forbidden {
+            if text.contains(needle) {
+                hits.push(format!("{}: {}", path.display(), needle));
+            }
+        }
+    }
+    assert_eq!(
+        hits.len(),
+        0,
+        "custom FFT/PSD code still present in simbiguity-rhythms: {hits:?}"
+    );
 }

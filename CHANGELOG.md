@@ -45,6 +45,10 @@ update.
 
 ### Added
 - `simbiguity_core::timing` (behind `std`, native targets): shared interleaved ratio timing harness (`RatioMeasurement`, `median`, `measure_interleaved_ratio`, `check_ratio_budget`, `reference_work_loop`) for machine-independent performance regression guards.
+- `simbiguity_signals::default_welch_segment_len`: chooses a power-of-two Welch segment length for a trace length (`pow2 / 2` for `pow2 >= 512` to average overlapping segments, else `pow2`).
+
+### Changed
+- `simbiguity-rhythms` now depends on `simbiguity-signals` for spectral estimation: `power_spectrum` and `peak_frequency_hz` are thin wrappers around `simbiguity_signals::baseline_correct`, `welch_psd`, and `peak_frequency_in_band`, removing the duplicate FFT implementation (and `simbiguity-rhythms-wasm` computes the cortex spectrum once through `simbiguity-signals`).
 
 ## [0.2.0]
 

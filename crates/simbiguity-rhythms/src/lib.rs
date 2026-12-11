@@ -16,8 +16,8 @@
 //!   baseline-shifted sigmoid gains and refractory ceilings.
 //! - [`JansenRit`]: the six-variable Jansen & Rit (1995) cortical column model
 //!   generating an EEG-like output in millivolts with a spontaneous ~10 Hz
-//!   alpha rhythm, plus [`power_spectrum`] and [`peak_frequency_hz`] built on
-//!   `simbiguity_math::fft::fft_in_place`.
+//!   alpha rhythm, plus thin [`power_spectrum`] and [`peak_frequency_hz`]
+//!   wrappers delegating to `simbiguity_signals`.
 //!
 //! Every model implements [`simbiguity_core::Simulation`] and
 //! [`simbiguity_core::Snapshot`], integrates deterministically with RK4 +

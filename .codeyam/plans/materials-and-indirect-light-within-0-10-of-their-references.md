@@ -3,7 +3,7 @@ title: "Materials and indirect light within 0.10 of their references"
 mode: ui
 createdAt: "2026-12-11T19:30:00Z"
 source: manual
-dependsOn: ["the-walkable-house-demo-within-0-15-of-its-reference-find-and-fix-what-makes-it-56-percent-wrong"]
+dependsOn: ["the-walkable-house-demo-within-0-15-of-its-reference-find-and-fix-what-makes-it-56-percent-wrong", "every-shader-checked-against-its-rust-model-p0-pbr-and-composite-first"]
 ---
 
 ## Summary

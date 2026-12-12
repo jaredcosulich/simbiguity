@@ -5,10 +5,14 @@
 //! `3N × 2N` RGBA8 displacement/normal/foam atlas bound to
 //! [`Command::BindHeightMap`].
 
+#[cfg(feature = "outdoor")]
 use simbiguity_math::Vec3;
 
+#[cfg(feature = "outdoor")]
 use crate::commands::{Command, CommandBuffer, Uniform};
-use crate::scene::{Material, MeshId, Scene, TextureId};
+#[cfg(feature = "outdoor")]
+use crate::scene::Scene;
+use crate::scene::{Material, MeshId, TextureId};
 
 /// Three-cascade spectral ocean surface drawn with [`crate::Program::Ocean`]
 /// (`site/js/shaders/ocean.vert` + `pbr.frag`) over concentric clipmap rings.
@@ -47,6 +51,7 @@ pub struct OceanLayer {
 /// Pushes ocean uniforms, atlas binding, and concentric clipmap draw calls onto
 /// `out`. Caller must already have bound [`crate::Program::Ocean`] and the
 /// water PBR material.
+#[cfg(feature = "outdoor")]
 pub(crate) fn encode_ocean_draws(
     out: &mut CommandBuffer,
     scene: &Scene,
@@ -133,9 +138,9 @@ mod tests {
     use crate::clipmap::{
         build_center_mesh, build_ring_mesh, Clipmap, ClipmapConfig, FlatHeightfield,
     };
-    use crate::commands::Program;
+    use crate::commands::{Command, CommandBuffer, Program, Uniform};
     use crate::frame::{encode_frame, FrameBuf};
-    use crate::scene::Texture;
+    use crate::scene::{Scene, Texture};
 
     fn test_ocean_scene(visible: bool) -> Scene {
         let mut scene = Scene::new();
@@ -202,6 +207,7 @@ mod tests {
 
     /// Verifies `encode_frame` emits `Program::Ocean`, the ocean uniforms, and
     /// one `TerrainRing` draw per clipmap level when `scene.ocean` is visible.
+    #[cfg(feature = "outdoor")]
     #[test]
     fn encode_frame_emits_ocean_program_uniforms_and_clipmap_rings() {
         let scene = test_ocean_scene(true);
@@ -232,6 +238,20 @@ mod tests {
     #[test]
     fn hidden_ocean_layer_emits_no_ocean_program() {
         let scene = test_ocean_scene(false);
+        let cam = OrbitCamera::default();
+        let mut fbuf = FrameBuf::new();
+        let mut cmds = CommandBuffer::new();
+        encode_frame(&scene, &cam, 320, 200, &mut fbuf, &mut cmds);
+        let decoded = CommandBuffer::decode(cmds.words()).expect("frame decodes");
+        assert!(!decoded.contains(&Command::SetProgram(Program::Ocean)));
+    }
+
+    /// With `feature = "outdoor"` disabled, even a visible `OceanLayer` emits
+    /// zero `Program::Ocean` draws.
+    #[cfg(not(feature = "outdoor"))]
+    #[test]
+    fn outdoor_disabled_visible_ocean_layer_emits_no_ocean_program() {
+        let scene = test_ocean_scene(true);
         let cam = OrbitCamera::default();
         let mut fbuf = FrameBuf::new();
         let mut cmds = CommandBuffer::new();

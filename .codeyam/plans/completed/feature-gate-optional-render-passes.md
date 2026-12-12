@@ -27,5 +27,5 @@ Measured savings when gating unused `probes`, `clouds`, `outdoor`, `sss`, and `t
 
 | Test | Expected | Tolerance | Level |
 |---|---|---|---|
-| `house_wasm_render_gate_saved_bytes` | -18000 | max | required |
-| `circuits_view_wasm_render_gate_saved_bytes` | -16000 | max | required |
+| `house_wasm_render_gate_saved_bytes` | ≤ -18000 | — | required |
+| `circuits_view_wasm_render_gate_saved_bytes` | ≤ -16000 | — | required |

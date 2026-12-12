@@ -1,6 +1,7 @@
 #[cfg(test)]
 mod tests {
     use std::fs;
+    use std::path::Path;
 
     use crate::repo_root;
 
@@ -269,9 +270,7 @@ simbiguity_thermal_wasm.wasm 105000
             );
         }
 
-        let budget_content =
-            fs::read_to_string(root.join("site/pkg-budget.txt")).expect("read site/pkg-budget.txt");
-        let entries = parse_pkg_budget(&budget_content).unwrap_or_else(|e| panic!("{e}"));
+        let entries = load_pkg_budgets(&root);
 
         // Baseline opt-level = 3 scalar sizes (docs/wasm-size-report.md, commit 8e8cb475)
         // and pre-change scalar budgets in site/pkg-budget.txt.
@@ -384,9 +383,7 @@ simbiguity_thermal_wasm.wasm 105000
             "simbiguity-walk-wasm must set default-features = false on simbiguity-physics: {physics_dep}"
         );
 
-        let budget_content =
-            fs::read_to_string(root.join("site/pkg-budget.txt")).expect("read site/pkg-budget.txt");
-        let entries = parse_pkg_budget(&budget_content).unwrap_or_else(|e| panic!("{e}"));
+        let entries = load_pkg_budgets(&root);
 
         // Pre-change budgets and baseline sizes from docs/wasm-size-report.md (commit 8e8cb475).
         let scalar_pre_budget: i64 = 689_000;
@@ -428,5 +425,248 @@ simbiguity_thermal_wasm.wasm 105000
                 "walk_wasm_simd_size_reduced_bytes = {delta} B (actual {actual} vs baseline {simd_baseline}), expected <= -130000 B"
             );
         }
+    }
+
+    /// Loads and parses `site/pkg-budget.txt` from `root`.
+    fn load_pkg_budgets(root: &Path) -> Vec<BudgetEntry> {
+        let budget_content =
+            fs::read_to_string(root.join("site/pkg-budget.txt")).expect("read site/pkg-budget.txt");
+        parse_pkg_budget(&budget_content).unwrap_or_else(|e| panic!("{e}"))
+    }
+
+    /// Verifies that a crate's `Cargo.toml` depends on `simbiguity-render`
+    /// with `default-features = false`, enables every `expected_features` pass,
+    /// and omits every `forbidden_features` pass.
+    fn check_render_gate_manifest(
+        manifest: &str,
+        label: &str,
+        expected_features: &[&str],
+        forbidden_features: &[&str],
+    ) -> Result<(), String> {
+        let dep_line = manifest
+            .lines()
+            .map(str::trim)
+            .find(|l| l.starts_with("simbiguity-render") && l.contains('='))
+            .ok_or_else(|| format!("{label}: missing simbiguity-render dependency line"))?;
+        if !dep_line.contains("default-features = false") {
+            return Err(format!(
+                "{label}: simbiguity-render must set `default-features = false`, got: {dep_line}"
+            ));
+        }
+        for feat in expected_features {
+            let token = format!("\"{feat}\"");
+            if !dep_line.contains(&token) {
+                return Err(format!(
+                    "{label}: simbiguity-render must opt into {token}, got: {dep_line}"
+                ));
+            }
+        }
+        for feat in forbidden_features {
+            let token = format!("\"{feat}\"");
+            if dep_line.contains(&token) {
+                return Err(format!(
+                    "{label}: simbiguity-render must not opt into unused pass {token}, got: {dep_line}"
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    struct RenderGateBridge<'a> {
+        test_name: &'a str,
+        manifests: &'a [&'a str],
+        expected_features: &'a [&'a str],
+        forbidden_features: &'a [&'a str],
+        scalar_wasm: &'a str,
+        simd_wasm: &'a str,
+        baseline_scalar_bytes: u64,
+        pre_scalar_budget: u64,
+        pre_simd_budget: u64,
+        max_delta_bytes: i64,
+    }
+
+    /// Asserts that `simbiguity-render` defines all five optional pass
+    /// features by default, `bridge`'s manifests opt into only its required
+    /// passes, its scalar and SIMD budgets tightened by at least
+    /// `max_delta_bytes`, and the built WASM artifact meets the byte-savings
+    /// acceptance threshold.
+    fn assert_render_gate_bridge_savings(bridge: &RenderGateBridge<'_>) {
+        let root = repo_root();
+        let render_toml = fs::read_to_string(root.join("crates/simbiguity-render/Cargo.toml"))
+            .expect("read simbiguity-render Cargo.toml");
+        for feat in ["probes", "clouds", "outdoor", "sss", "transmission"] {
+            assert!(
+                render_toml
+                    .lines()
+                    .any(|l| l.trim() == format!("{feat} = []")),
+                "simbiguity-render/Cargo.toml must declare feature `{feat} = []`"
+            );
+        }
+        let default_line = render_toml
+            .lines()
+            .map(str::trim)
+            .find(|l| l.starts_with("default ="))
+            .expect("simbiguity-render/Cargo.toml must declare default features");
+        for feat in ["probes", "clouds", "outdoor", "sss", "transmission"] {
+            assert!(
+                default_line.contains(&format!("\"{feat}\"")),
+                "simbiguity-render default features must include `{feat}`: {default_line}"
+            );
+        }
+
+        for rel in bridge.manifests {
+            let content =
+                fs::read_to_string(root.join(rel)).unwrap_or_else(|e| panic!("read {rel}: {e}"));
+            check_render_gate_manifest(
+                &content,
+                rel,
+                bridge.expected_features,
+                bridge.forbidden_features,
+            )
+            .unwrap_or_else(|e| panic!("{e}"));
+        }
+
+        let entries = load_pkg_budgets(&root);
+        let new_scalar_budget = budget_of(&entries, bridge.scalar_wasm);
+        let budget_delta = new_scalar_budget as i64 - bridge.pre_scalar_budget as i64;
+        assert!(
+            budget_delta <= bridge.max_delta_bytes,
+            "{}: scalar budget delta {} B ({} -> {}), expected <= {} B",
+            bridge.test_name,
+            budget_delta,
+            bridge.pre_scalar_budget,
+            new_scalar_budget,
+            bridge.max_delta_bytes
+        );
+
+        let new_simd_budget = budget_of(&entries, bridge.simd_wasm);
+        assert!(
+            new_simd_budget < bridge.pre_simd_budget,
+            "{}: SIMD budget ({new_simd_budget}) must be tightened below {}",
+            bridge.test_name,
+            bridge.pre_simd_budget
+        );
+
+        let scalar_path = root.join("site/pkg").join(bridge.scalar_wasm);
+        if scalar_path.exists() {
+            let actual = fs::metadata(&scalar_path).unwrap().len();
+            check_wasm_size(bridge.scalar_wasm, actual, new_scalar_budget)
+                .unwrap_or_else(|e| panic!("{e}"));
+            let saved_bytes = actual as i64 - bridge.baseline_scalar_bytes as i64;
+            assert!(
+                saved_bytes <= bridge.max_delta_bytes,
+                "{} = {} B ({} -> {}), expected <= {} B",
+                bridge.test_name,
+                saved_bytes,
+                bridge.baseline_scalar_bytes,
+                actual,
+                bridge.max_delta_bytes
+            );
+        }
+
+        let simd_path = root.join("site/pkg").join(bridge.simd_wasm);
+        if simd_path.exists() {
+            let actual = fs::metadata(&simd_path).unwrap().len();
+            check_wasm_size(bridge.simd_wasm, actual, new_simd_budget)
+                .unwrap_or_else(|e| panic!("{e}"));
+        }
+    }
+
+    /// Verifies `check_render_gate_manifest` accepts valid slim feature opt-in
+    /// manifests and rejects missing `default-features = false`, missing
+    /// required passes, or leaked unused passes.
+    #[test]
+    fn test_check_render_gate_manifest_validates_opt_in_and_rejects_leaks() {
+        let valid = "\
+[dependencies]
+simbiguity-render = { path = \"../simbiguity-render\", default-features = false, features = [\"std\", \"probes\"] }
+";
+        assert!(check_render_gate_manifest(
+            valid,
+            "valid",
+            &["probes"],
+            &["clouds", "outdoor", "sss", "transmission"],
+        )
+        .is_ok());
+
+        let missing_dep = "[dependencies]\nsimbiguity-math = { path = \"../simbiguity-math\" }\n";
+        assert!(
+            check_render_gate_manifest(missing_dep, "missing", &["probes"], &[])
+                .unwrap_err()
+                .contains("missing simbiguity-render")
+        );
+
+        let default_on = "\
+simbiguity-render = { path = \"../simbiguity-render\", features = [\"std\", \"probes\"] }
+";
+        assert!(
+            check_render_gate_manifest(default_on, "default-on", &["probes"], &[])
+                .unwrap_err()
+                .contains("default-features = false")
+        );
+
+        let missing_feat = "\
+simbiguity-render = { path = \"../simbiguity-render\", default-features = false, features = [\"std\"] }
+";
+        assert!(
+            check_render_gate_manifest(missing_feat, "missing-feat", &["probes"], &[])
+                .unwrap_err()
+                .contains("\"probes\"")
+        );
+
+        let leaked_feat = "\
+simbiguity-render = { path = \"../simbiguity-render\", default-features = false, features = [\"std\", \"probes\", \"outdoor\"] }
+";
+        assert!(
+            check_render_gate_manifest(leaked_feat, "leaked-feat", &["probes"], &["outdoor"])
+                .unwrap_err()
+                .contains("\"outdoor\"")
+        );
+    }
+
+    /// Acceptance test: gating unused `clouds`, `outdoor`, `sss`, and
+    /// `transmission` passes out of `simbiguity-house-wasm` keeps `probes` for
+    /// indoor bounce lighting, tightens the scalar and SIMD budgets, and saves
+    /// at least 18 000 bytes on `simbiguity_house_wasm.wasm`
+    /// (`house_wasm_render_gate_saved_bytes <= -18000`).
+    #[test]
+    fn house_wasm_render_gate_saved_bytes() {
+        assert_render_gate_bridge_savings(&RenderGateBridge {
+            test_name: "house_wasm_render_gate_saved_bytes",
+            manifests: &["crates/simbiguity-house-wasm/Cargo.toml"],
+            expected_features: &["probes"],
+            forbidden_features: &["clouds", "outdoor", "sss", "transmission"],
+            scalar_wasm: "simbiguity_house_wasm.wasm",
+            simd_wasm: "simbiguity_house_wasm.simd.wasm",
+            baseline_scalar_bytes: 402_366,
+            pre_scalar_budget: 406_000,
+            pre_simd_budget: 400_000,
+            max_delta_bytes: -18_000,
+        });
+    }
+
+    /// Acceptance test: gating unused `clouds`, `outdoor`, `sss`, and
+    /// `transmission` passes out of `simbiguity-circuits-view` and
+    /// `simbiguity-circuits-view-wasm` keeps `probes`, tightens the scalar and
+    /// SIMD budgets, and saves at least 16 000 bytes on
+    /// `simbiguity_circuits_view_wasm.wasm`
+    /// (`circuits_view_wasm_render_gate_saved_bytes <= -16000`).
+    #[test]
+    fn circuits_view_wasm_render_gate_saved_bytes() {
+        assert_render_gate_bridge_savings(&RenderGateBridge {
+            test_name: "circuits_view_wasm_render_gate_saved_bytes",
+            manifests: &[
+                "crates/simbiguity-circuits-view/Cargo.toml",
+                "crates/simbiguity-circuits-view-wasm/Cargo.toml",
+            ],
+            expected_features: &["probes"],
+            forbidden_features: &["clouds", "outdoor", "sss", "transmission"],
+            scalar_wasm: "simbiguity_circuits_view_wasm.wasm",
+            simd_wasm: "simbiguity_circuits_view_wasm.simd.wasm",
+            baseline_scalar_bytes: 465_188,
+            pre_scalar_budget: 466_000,
+            pre_simd_budget: 462_000,
+            max_delta_bytes: -16_000,
+        });
     }
 }

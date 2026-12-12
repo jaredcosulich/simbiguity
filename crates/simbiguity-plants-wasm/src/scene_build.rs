@@ -6,8 +6,8 @@ use std::vec::Vec;
 use simbiguity_math::{Mat4, Quat, Vec3};
 use simbiguity_plants::{BranchModes, Plant};
 use simbiguity_render::{
-    Daylight, GrassLayer, InstanceSet, InstanceTransform, LightSource, Look, Material, MeshId,
-    Scene,
+    Daylight, GrassLayer, InstanceSet, InstanceTransform, LightSource, Look, LookFlags, Material,
+    MeshId, Scene,
 };
 
 use crate::meshes::{
@@ -37,7 +37,7 @@ pub(crate) fn build_full_scene(
 ) -> SceneBuildOutput {
     let mut scene = Scene::new();
     scene.ev100 = 13.6;
-    Look::realistic().apply_to_scene(&mut scene);
+    Look::teaching(LookFlags::ALL.without_probes()).apply_to_scene(&mut scene);
 
     let ground_mesh = scene.add_mesh(build_ground_mesh(70.0));
     let leaf_mesh = scene.add_mesh(build_leaf_blade_mesh());

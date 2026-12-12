@@ -19,15 +19,18 @@ use simbiguity_math::{Mat4, Vec3};
 
 use crate::brdf::exposure;
 use crate::camera::Camera;
-use crate::commands::{
-    Blend, Command, CommandBuffer, Cull, Program, Uniform, INSTANCE_TRANSFORM_STRIDE,
-};
+#[cfg(any(feature = "outdoor", feature = "transmission"))]
+use crate::commands::Cull;
+use crate::commands::{Blend, Command, CommandBuffer, Program, Uniform, INSTANCE_TRANSFORM_STRIDE};
+#[cfg(feature = "outdoor")]
 use crate::cull::Frustum;
 use crate::media::{Froxels, ATMOS_UNIFORM_COUNT};
 use crate::pick::Aabb;
 use crate::pipeline::{HdrPipeline, Tone, DEPTH_ATTACHMENT, SCENE_TARGET};
 use crate::portals::Visibility;
-use crate::scene::{Material, MeshId, Node, NodeId, Scene, Shading, MAX_LIGHTS, NO_TEXTURE};
+#[cfg(feature = "outdoor")]
+use crate::scene::{Material, NO_TEXTURE};
+use crate::scene::{MeshId, Node, NodeId, Scene, Shading, MAX_LIGHTS};
 use crate::shadow::CascadeView;
 use crate::shadow_pass::Shadows;
 use crate::taa::TaaHistory;
@@ -283,6 +286,7 @@ fn encode(
         shadows: &shadows,
         shadow_frame,
         gi: false,
+        #[cfg(feature = "sss")]
         sss: false,
         has_snow: false,
         has_light_lut,
@@ -298,11 +302,8 @@ fn encode(
         .iter()
         .any(|i| !i.offsets.is_empty() && !is_opaque_inst(i));
     let glows = !buf.glows.is_empty() || has_particles;
-    let has_transmission = !buf.transmissive.is_empty();
-    let has_sss = buf
-        .opaque
-        .iter()
-        .any(|&i| scene.nodes[i].material.has_subsurface());
+    let has_transmission = cfg!(feature = "transmission") && !buf.transmissive.is_empty();
+    let has_sss = scene_has_sss(scene, &buf.opaque);
     let has_snow = buf
         .opaque
         .iter()
@@ -313,14 +314,7 @@ fn encode(
         .chain(buf.glass.iter())
         .chain(buf.transmissive.iter())
         .any(|&i| scene.nodes[i].material.has_triplanar())
-        || scene
-            .terrain
-            .as_ref()
-            .is_some_and(|t| t.material.has_triplanar())
-        || scene
-            .instance_sets
-            .iter()
-            .any(|s| s.material.has_triplanar());
+        || has_outdoor_triplanar(scene);
     // Light in the air and aerial perspective need real units, so only the
     // physical camera draws them; clear air with no atmosphere draws nothing.
     let active_atmos = (scene.post.tone == Tone::Filmic)
@@ -328,11 +322,6 @@ fn encode(
         .flatten();
     let air =
         scene.post.tone == Tone::Filmic && (scene.medium.is_active() || active_atmos.is_some());
-    // Volumetric clouds also need real units; clear sky (cover = 0) skips
-    // both the shadow map and ray-march passes completely.
-    let active_clouds = (scene.post.tone == Tone::Filmic)
-        .then(|| scene.clouds.as_ref().filter(|c| c.is_active()))
-        .flatten();
     // A physical camera always needs the HDR pipeline; the display look
     // only when something glows, uses transmission, subsurface scattering,
     // TAA, or dynamic resolution scaling, so a plain frame draws straight to
@@ -357,22 +346,14 @@ fn encode(
     // Set before anything is drawn: it tells the PBR shader where to put
     // its indirect light or subsurface diffuse buffer.
     enc.gi = gi;
-    enc.sss = has_sss;
+    #[cfg(feature = "sss")]
+    {
+        enc.sss = has_sss;
+    }
     enc.has_snow = has_snow;
     enc.has_triplanar = has_triplanar;
-    if let (Some(cloud), Some(p)) = (active_clouds, &hdr) {
-        p.cloud_shadow_begin(enc.out);
-        enc.use_program(Program::CloudShadow);
-        enc.out.push(&Command::BindVolume(cloud.volume_id));
-        for (slot, v) in Uniform::CLOUDS.iter().zip(cloud.uniforms().iter()) {
-            enc.out.push(&Command::SetUniformVec4(*slot, *v));
-        }
-        enc.out.push(&Command::SetUniformVec4(
-            Uniform::CloudShadow,
-            cloud.shadow_uniform(eye),
-        ));
-        p.cloud_shadow_pass(enc.out);
-        enc.program = None;
+    if let Some(p) = &hdr {
+        enc.encode_cloud_shadow_pass(p, eye);
     }
     match &hdr {
         Some(p) => p.begin_with(gi || has_sss, enc.out),
@@ -381,11 +362,7 @@ fn encode(
     if let (true, Some(p)) = (has_sss, &hdr) {
         enc.encode_sss_thickness_pass(p, &buf.opaque);
     }
-    let clear = if active_clouds.is_some() {
-        [0.0, 0.0, 0.0, 0.0]
-    } else {
-        scene.clear
-    };
+    let clear = scene_clear_color(scene);
     enc.out.push(&Command::Clear(clear));
     enc.out.push(&Command::SetDepth {
         test: true,
@@ -419,101 +396,13 @@ fn encode(
         enc.out.push_draw_instanced(count, &buf.offsets);
     }
 
-    if let Some(terrain) = scene.terrain.as_ref().filter(|t| t.visible) {
-        if buf.terrain_sent != Some(terrain.clipmap.version) {
-            let (aw, ah) = terrain.clipmap.atlas_size();
-            enc.out
-                .push_upload_terrain(aw, ah, terrain.clipmap.atlas_words());
-            buf.terrain_sent = Some(terrain.clipmap.version);
-        }
-        enc.draw_terrain(terrain);
-    }
-
     buf.last_instance_stats = InstanceStats::default();
-    if !scene.instance_sets.is_empty() {
-        let frustum = Frustum::from_view_projection(&camera_vp);
-        for set in &scene.instance_sets {
-            if set.transforms.is_empty() {
-                continue;
-            }
-            enc.draw_instance_set(set, &frustum, eye, buf);
-        }
-    }
+    enc.encode_outdoor_passes(&camera_vp, eye, buf);
 
-    if let Some(grass) = scene.grass.as_ref() {
-        if !grass.transforms.is_empty()
-            && grass.grid_width > 0
-            && grass.grid_height > 0
-            && grass.bend_texels.len() == (grass.grid_width as usize) * (grass.grid_height as usize)
-        {
-            enc.out
-                .push_upload_grass(grass.grid_width, grass.grid_height, &grass.bend_texels);
-            let frustum = Frustum::from_view_projection(&camera_vp);
-            enc.draw_grass(grass, &frustum, buf);
-        }
-    }
-
-    if let Some(ocean) = scene.ocean.as_ref().filter(|o| o.visible) {
-        enc.draw_ocean(ocean);
-    }
-
-    let mut pre_sss_source: Option<u32> = None;
-    if let (true, Some(p)) = (has_sss, &hdr) {
-        if enc.program == Some(Program::Pbr) {
-            enc.out
-                .push(&Command::SetUniformVec4(Uniform::Subsurface, [0.0; 4]));
-        }
-        if has_transmission {
-            pre_sss_source = Some(p.sss_passes(
-                (enc.lod_scale * 0.5) as f32,
-                scene.post.tone == Tone::Filmic,
-                enc.out,
-            ));
-            enc.program = None;
-        }
-    }
+    let pre_sss_source = enc.finish_opaque_sss(hdr.as_ref(), has_sss, has_transmission);
 
     if let (true, Some(p)) = (has_transmission, &hdr) {
-        match pre_sss_source {
-            Some(sss_src) => p.prepare_transmission_from(sss_src, enc.out),
-            None => p.prepare_transmission(enc.out),
-        }
-        enc.program = None;
-        enc.use_program(Program::Depth);
-        enc.out.push(&Command::SetUniformVec4(
-            Uniform::ShadowLight,
-            [eye.x as f32, eye.y as f32, eye.z as f32, 1.0],
-        ));
-        for &i in &buf.transmissive {
-            let mesh = enc.lod_mesh(NodeId(i));
-            let n = &scene.nodes[i];
-            let count = scene.meshes[mesh.0 as usize].indices.len() as u32;
-            enc.out
-                .push(&Command::SetUniformMat4(Uniform::Model, mat(&n.transform)));
-            enc.out.push(&Command::BindMesh(mesh.0));
-            enc.out.push(&Command::DrawIndexed { count, first: 0 });
-        }
-        enc.use_program(Program::Transmission);
-        p.begin_transmission_draw(enc.out);
-        let mut current_cull = Cull::Back;
-        for &i in &buf.transmissive {
-            let b = scene.world_bounds(NodeId(i));
-            let inside = eye.x > b.min.x
-                && eye.x < b.max.x
-                && eye.y > b.min.y
-                && eye.y < b.max.y
-                && eye.z > b.min.z
-                && eye.z < b.max.z;
-            let want_cull = if inside { Cull::Front } else { Cull::Back };
-            if want_cull != current_cull {
-                enc.out.push(&Command::SetCull(want_cull));
-                current_cull = want_cull;
-            }
-            enc.draw_transmissive(NodeId(i));
-        }
-        if current_cull != Cull::Back {
-            enc.out.push(&Command::SetCull(Cull::Back));
-        }
+        enc.encode_transmission_pass(p, eye, &buf.transmissive, pre_sss_source);
     }
 
     if !buf.glass.is_empty() {
@@ -594,38 +483,12 @@ fn encode(
     match &hdr {
         Some(p) => {
             let bloom = scene.post.tone == Tone::Filmic || glows;
-            let mut source = if has_sss {
-                p.sss_passes(
-                    (enc.lod_scale * 0.5) as f32,
-                    scene.post.tone == Tone::Filmic,
-                    enc.out,
-                )
-            } else {
-                crate::pipeline::SCENE_TARGET
-            };
+            let mut source = enc.encode_sss_blur_pass(p, has_sss);
             if let (true, Some(inv)) = (gi, inv_view_proj) {
                 source = enc.gi_passes(p, inv);
             }
-            if let (Some(cloud), Some(inv)) = (active_clouds, inv_view_proj) {
-                p.clouds_begin(enc.out);
-                let uniforms = cloud.uniforms();
-                enc.use_program(Program::Clouds);
-                enc.out.push(&Command::BindVolume(cloud.volume_id));
-                enc.out
-                    .push(&Command::SetUniformMat4(Uniform::InvViewProj, inv));
-                for (slot, v) in Uniform::CLOUDS.iter().zip(uniforms.iter()) {
-                    enc.out.push(&Command::SetUniformVec4(*slot, *v));
-                }
-                let phase = ((cloud.frame_index % 16) as f32) / 16.0;
-                p.clouds_march_pass(phase, enc.out);
-
-                enc.use_program(Program::CloudApply);
-                enc.out
-                    .push(&Command::SetUniformMat4(Uniform::InvViewProj, inv));
-                for (slot, v) in Uniform::CLOUDS.iter().zip(uniforms.iter()) {
-                    enc.out.push(&Command::SetUniformVec4(*slot, *v));
-                }
-                source = p.clouds_apply_pass(source, enc.out);
+            if let Some(inv) = inv_view_proj {
+                source = enc.encode_cloud_passes(p, inv, source);
             }
             if let (true, Some(inv)) = (air, inv_view_proj) {
                 p.air_begin(enc.out);
@@ -850,9 +713,12 @@ pub fn draw_order_kept(scene: &Scene, eye: Vec3, keep: Option<&[bool]>, buf: &mu
             n.visible && keep.map_or(true, |k| k.get(*i).copied().unwrap_or(false))
         });
     for (i, n) in visible {
+        #[cfg(feature = "transmission")]
         if n.material.is_transmissive() {
             buf.transmissive.push(i);
-        } else if !n.material.is_blended() {
+            continue;
+        }
+        if !n.material.is_blended() {
             buf.opaque.push(i);
         } else if n.material.shading != Shading::Glow {
             buf.glass.push(i);
@@ -864,6 +730,7 @@ pub fn draw_order_kept(scene: &Scene, eye: Vec3, keep: Option<&[bool]>, buf: &mu
         let n = &scene.nodes[i];
         (program_of(n.material.shading) as u32, n.mesh.0)
     });
+    #[cfg(feature = "transmission")]
     sort_by_depth_desc(&mut buf.transmissive, scene, eye);
     sort_by_depth_desc(&mut buf.glass, scene, eye);
 }
@@ -891,6 +758,7 @@ struct Encoder<'a> {
     /// The frame runs the screen-space indirect light passes.
     gi: bool,
     /// The frame has at least one visible subsurface-scattering node.
+    #[cfg(feature = "sss")]
     sss: bool,
     /// The frame has at least one visible snow-covered PBR node.
     has_snow: bool,
@@ -1040,21 +908,9 @@ impl Encoder<'_> {
                     Uniform::LightLutParams,
                     light_lut_params,
                 ));
-                let has_cloud_shadow =
-                    s.post.tone == Tone::Filmic && s.clouds.as_ref().is_some_and(|c| c.is_active());
-                if let (true, Some(cloud)) = (has_cloud_shadow, s.clouds.as_ref()) {
-                    o.push(&Command::SetUniformVec4(
-                        Uniform::CloudShadow,
-                        cloud.shadow_uniform(self.eye),
-                    ));
-                    o.push(&Command::BindCloudShadow(
-                        crate::pipeline::CLOUD_SHADOW_TARGET,
-                    ));
-                } else {
-                    o.push(&Command::SetUniformVec4(Uniform::CloudShadow, [0.0; 4]));
-                }
+                self.push_cloud_shadow_uniform();
             }
-            sh.push_uniforms_with_frame(self.shadow_frame, o);
+            sh.push_uniforms_with_frame(self.shadow_frame, self.out);
             if matches!(
                 p,
                 Program::Pbr
@@ -1073,6 +929,7 @@ impl Encoder<'_> {
     /// Encodes the back-face depth pre-pass for visible subsurface-scattering
     /// nodes so the PBR shader can compute optical thickness for thin-object
     /// back-lit transmission, then switches back to the main scene target.
+    #[cfg(feature = "sss")]
     fn encode_sss_thickness_pass(&mut self, p: &HdrPipeline, opaque: &[usize]) {
         p.prepare_sss_thickness(self.out);
         self.program = None;
@@ -1095,6 +952,255 @@ impl Encoder<'_> {
         }
         p.begin_sss_scene(self.out);
         self.program = None;
+    }
+
+    #[cfg(not(feature = "sss"))]
+    fn encode_sss_thickness_pass(&mut self, _p: &HdrPipeline, _opaque: &[usize]) {}
+
+    /// Resets the PBR subsurface uniform after opaque draws and, when
+    /// transmission will read the lit background, runs an early SSS blur so
+    /// transmissive materials refract the subsurface-blurred scene.
+    #[cfg(feature = "sss")]
+    fn finish_opaque_sss(
+        &mut self,
+        hdr: Option<&HdrPipeline>,
+        has_sss: bool,
+        has_transmission: bool,
+    ) -> Option<u32> {
+        let p = hdr?;
+        if !has_sss {
+            return None;
+        }
+        if self.program == Some(Program::Pbr) {
+            self.out
+                .push(&Command::SetUniformVec4(Uniform::Subsurface, [0.0; 4]));
+        }
+        if has_transmission {
+            let src = self.encode_sss_blur_pass(p, true);
+            self.program = None;
+            Some(src)
+        } else {
+            None
+        }
+    }
+
+    #[cfg(not(feature = "sss"))]
+    fn finish_opaque_sss(
+        &mut self,
+        _hdr: Option<&HdrPipeline>,
+        _has_sss: bool,
+        _has_transmission: bool,
+    ) -> Option<u32> {
+        None
+    }
+
+    /// Runs the two-pass separable Burley subsurface blur when `has_sss` is
+    /// true and returns the active colour target (`SCENE_TARGET` otherwise).
+    #[cfg(feature = "sss")]
+    fn encode_sss_blur_pass(&mut self, p: &HdrPipeline, has_sss: bool) -> u32 {
+        if has_sss {
+            p.sss_passes(
+                (self.lod_scale * 0.5) as f32,
+                self.scene.post.tone == Tone::Filmic,
+                self.out,
+            )
+        } else {
+            SCENE_TARGET
+        }
+    }
+
+    #[cfg(not(feature = "sss"))]
+    fn encode_sss_blur_pass(&mut self, _p: &HdrPipeline, _has_sss: bool) -> u32 {
+        SCENE_TARGET
+    }
+
+    /// Binds `Uniform::CloudShadow` (and the cloud shadow target when clouds
+    /// are active in a filmic frame) for surface shaders.
+    #[cfg(feature = "clouds")]
+    fn push_cloud_shadow_uniform(&mut self) {
+        if let Some(cloud) = active_clouds(self.scene) {
+            self.out.push(&Command::SetUniformVec4(
+                Uniform::CloudShadow,
+                cloud.shadow_uniform(self.eye),
+            ));
+            self.out.push(&Command::BindCloudShadow(
+                crate::pipeline::CLOUD_SHADOW_TARGET,
+            ));
+        } else {
+            self.out
+                .push(&Command::SetUniformVec4(Uniform::CloudShadow, [0.0; 4]));
+        }
+    }
+
+    #[cfg(not(feature = "clouds"))]
+    fn push_cloud_shadow_uniform(&mut self) {
+        self.out
+            .push(&Command::SetUniformVec4(Uniform::CloudShadow, [0.0; 4]));
+    }
+
+    /// Bakes the 2D cloud shadow map before the main scene pass when clouds
+    /// are active under the physical camera.
+    #[cfg(feature = "clouds")]
+    fn encode_cloud_shadow_pass(&mut self, p: &HdrPipeline, eye: Vec3) {
+        let Some(cloud) = active_clouds(self.scene) else {
+            return;
+        };
+        p.cloud_shadow_begin(self.out);
+        self.use_program(Program::CloudShadow);
+        self.out.push(&Command::BindVolume(cloud.volume_id));
+        for (slot, v) in Uniform::CLOUDS.iter().zip(cloud.uniforms().iter()) {
+            self.out.push(&Command::SetUniformVec4(*slot, *v));
+        }
+        self.out.push(&Command::SetUniformVec4(
+            Uniform::CloudShadow,
+            cloud.shadow_uniform(eye),
+        ));
+        p.cloud_shadow_pass(self.out);
+        self.program = None;
+    }
+
+    #[cfg(not(feature = "clouds"))]
+    fn encode_cloud_shadow_pass(&mut self, _p: &HdrPipeline, _eye: Vec3) {}
+
+    /// Runs the quarter-res volumetric cloud ray-march and full-res composite
+    /// over `source` when clouds are active, returning the updated target id.
+    #[cfg(feature = "clouds")]
+    fn encode_cloud_passes(&mut self, p: &HdrPipeline, inv: [f32; 16], source: u32) -> u32 {
+        let Some(cloud) = active_clouds(self.scene) else {
+            return source;
+        };
+        p.clouds_begin(self.out);
+        let uniforms = cloud.uniforms();
+        self.use_program(Program::Clouds);
+        self.out.push(&Command::BindVolume(cloud.volume_id));
+        self.out
+            .push(&Command::SetUniformMat4(Uniform::InvViewProj, inv));
+        for (slot, v) in Uniform::CLOUDS.iter().zip(uniforms.iter()) {
+            self.out.push(&Command::SetUniformVec4(*slot, *v));
+        }
+        let phase = ((cloud.frame_index % 16) as f32) / 16.0;
+        p.clouds_march_pass(phase, self.out);
+
+        self.use_program(Program::CloudApply);
+        self.out
+            .push(&Command::SetUniformMat4(Uniform::InvViewProj, inv));
+        for (slot, v) in Uniform::CLOUDS.iter().zip(uniforms.iter()) {
+            self.out.push(&Command::SetUniformVec4(*slot, *v));
+        }
+        p.clouds_apply_pass(source, self.out)
+    }
+
+    #[cfg(not(feature = "clouds"))]
+    fn encode_cloud_passes(&mut self, _p: &HdrPipeline, _inv: [f32; 16], source: u32) -> u32 {
+        source
+    }
+
+    /// Encodes the four outdoor world passes (clipmap terrain, transform
+    /// instance sets with LOD/impostors, GPU grass, and spectral ocean).
+    #[cfg(feature = "outdoor")]
+    fn encode_outdoor_passes(&mut self, camera_vp: &Mat4, eye: Vec3, buf: &mut FrameBuf) {
+        if let Some(terrain) = self.scene.terrain.as_ref().filter(|t| t.visible) {
+            if buf.terrain_sent != Some(terrain.clipmap.version) {
+                let (aw, ah) = terrain.clipmap.atlas_size();
+                self.out
+                    .push_upload_terrain(aw, ah, terrain.clipmap.atlas_words());
+                buf.terrain_sent = Some(terrain.clipmap.version);
+            }
+            self.draw_terrain(terrain);
+        }
+
+        if !self.scene.instance_sets.is_empty() {
+            let frustum = Frustum::from_view_projection(camera_vp);
+            for set in &self.scene.instance_sets {
+                if set.transforms.is_empty() {
+                    continue;
+                }
+                self.draw_instance_set(set, &frustum, eye, buf);
+            }
+        }
+
+        if let Some(grass) = self.scene.grass.as_ref() {
+            if !grass.transforms.is_empty()
+                && grass.grid_width > 0
+                && grass.grid_height > 0
+                && grass.bend_texels.len()
+                    == (grass.grid_width as usize) * (grass.grid_height as usize)
+            {
+                self.out
+                    .push_upload_grass(grass.grid_width, grass.grid_height, &grass.bend_texels);
+                let frustum = Frustum::from_view_projection(camera_vp);
+                self.draw_grass(grass, &frustum, buf);
+            }
+        }
+
+        if let Some(ocean) = self.scene.ocean.as_ref().filter(|o| o.visible) {
+            self.draw_ocean(ocean);
+        }
+    }
+
+    #[cfg(not(feature = "outdoor"))]
+    fn encode_outdoor_passes(&mut self, _camera_vp: &Mat4, _eye: Vec3, _buf: &mut FrameBuf) {}
+
+    /// Encodes the optical transmission background copy, back-face thickness
+    /// depth pass, and Beer–Lambert refractive draw pass.
+    #[cfg(feature = "transmission")]
+    fn encode_transmission_pass(
+        &mut self,
+        p: &HdrPipeline,
+        eye: Vec3,
+        transmissive: &[usize],
+        pre_sss_source: Option<u32>,
+    ) {
+        match pre_sss_source {
+            Some(sss_src) => p.prepare_transmission_from(sss_src, self.out),
+            None => p.prepare_transmission(self.out),
+        }
+        self.program = None;
+        self.use_program(Program::Depth);
+        self.out.push(&Command::SetUniformVec4(
+            Uniform::ShadowLight,
+            [eye.x as f32, eye.y as f32, eye.z as f32, 1.0],
+        ));
+        for &i in transmissive {
+            let mesh = self.lod_mesh(NodeId(i));
+            let n = &self.scene.nodes[i];
+            let count = self.scene.meshes[mesh.0 as usize].indices.len() as u32;
+            self.out
+                .push(&Command::SetUniformMat4(Uniform::Model, mat(&n.transform)));
+            self.out.push(&Command::BindMesh(mesh.0));
+            self.out.push(&Command::DrawIndexed { count, first: 0 });
+        }
+        self.use_program(Program::Transmission);
+        p.begin_transmission_draw(self.out);
+        let mut current_cull = Cull::Back;
+        for &i in transmissive {
+            let b = self.scene.world_bounds(NodeId(i));
+            let inside = eye.x > b.min.x
+                && eye.x < b.max.x
+                && eye.y > b.min.y
+                && eye.y < b.max.y
+                && eye.z > b.min.z
+                && eye.z < b.max.z;
+            let want_cull = if inside { Cull::Front } else { Cull::Back };
+            if want_cull != current_cull {
+                self.out.push(&Command::SetCull(want_cull));
+                current_cull = want_cull;
+            }
+            self.draw_transmissive(NodeId(i));
+        }
+        if current_cull != Cull::Back {
+            self.out.push(&Command::SetCull(Cull::Back));
+        }
+    }
+
+    #[cfg(not(feature = "transmission"))]
+    fn encode_transmission_pass(
+        &mut self,
+        _p: &HdrPipeline,
+        _eye: Vec3,
+        _transmissive: &[usize],
+        _pre_sss_source: Option<u32>,
+    ) {
     }
 
     /// The mesh to draw for node `id` this frame, by its size on screen.
@@ -1180,6 +1286,7 @@ impl Encoder<'_> {
             if let Some(lut) = m.fresnel_lut {
                 o.push(&Command::BindFresnelLut(lut.0));
             }
+            #[cfg(feature = "sss")]
             if self.sss {
                 if m.has_subsurface() {
                     let d = m.burley_d_rgb();
@@ -1227,6 +1334,7 @@ impl Encoder<'_> {
         o.push(&Command::DrawIndexed { count, first: 0 });
     }
 
+    #[cfg(feature = "outdoor")]
     fn push_pbr_material(&mut self, m: &Material) {
         let emissive = if m.shading == Shading::Pbr && self.scene.post.tone == Tone::Filmic {
             m.emissive * exposure(self.scene.ev100) as f32
@@ -1283,6 +1391,7 @@ impl Encoder<'_> {
         if let Some(lut) = m.fresnel_lut {
             o.push(&Command::BindFresnelLut(lut.0));
         }
+        #[cfg(feature = "sss")]
         if self.sss {
             o.push(&Command::SetUniformVec4(Uniform::Subsurface, [0.0; 4]));
         }
@@ -1305,6 +1414,7 @@ impl Encoder<'_> {
         ));
     }
 
+    #[cfg(feature = "outdoor")]
     fn draw_terrain(&mut self, terrain: &crate::clipmap::Terrain) {
         self.use_program(Program::Terrain);
         self.push_pbr_material(&terrain.material);
@@ -1361,6 +1471,7 @@ impl Encoder<'_> {
         }
     }
 
+    #[cfg(feature = "outdoor")]
     fn draw_instance_set(
         &mut self,
         set: &crate::scene::InstanceSet,
@@ -1485,6 +1596,7 @@ impl Encoder<'_> {
         }
     }
 
+    #[cfg(feature = "outdoor")]
     fn draw_grass(
         &mut self,
         grass: &crate::scene::GrassLayer,
@@ -1540,12 +1652,14 @@ impl Encoder<'_> {
         self.out.push(&Command::SetCull(Cull::Back));
     }
 
+    #[cfg(feature = "outdoor")]
     fn draw_ocean(&mut self, ocean: &crate::ocean::OceanLayer) {
         self.use_program(Program::Ocean);
         self.push_pbr_material(&ocean.material);
         crate::ocean::encode_ocean_draws(self.out, self.scene, self.origin, ocean);
     }
 
+    #[cfg(feature = "transmission")]
     fn draw_transmissive(&mut self, id: NodeId) {
         let mesh = self.lod_mesh(id);
         let n = &self.scene.nodes[id.0];
@@ -1585,6 +1699,59 @@ impl Encoder<'_> {
         o.push(&Command::BindMesh(mesh.0));
         o.push(&Command::DrawIndexed { count, first: 0 });
     }
+}
+
+/// Returns the active volumetric cloud layer when the physical camera is on
+/// and cloud cover is non-zero.
+#[cfg(feature = "clouds")]
+fn active_clouds(scene: &Scene) -> Option<&crate::clouds::CloudLayer> {
+    (scene.post.tone == Tone::Filmic)
+        .then(|| scene.clouds.as_ref().filter(|c| c.is_active()))
+        .flatten()
+}
+
+/// Clear colour for the main scene pass: transparent black when active
+/// volumetric clouds will fill the sky background, `scene.clear` otherwise.
+fn scene_clear_color(scene: &Scene) -> [f32; 4] {
+    #[cfg(feature = "clouds")]
+    if active_clouds(scene).is_some() {
+        return [0.0, 0.0, 0.0, 0.0];
+    }
+    scene.clear
+}
+
+/// Returns `true` when any visible opaque node uses subsurface scattering
+/// (always `false` when the `sss` feature is disabled).
+#[cfg(feature = "sss")]
+fn scene_has_sss(scene: &Scene, opaque: &[usize]) -> bool {
+    opaque
+        .iter()
+        .any(|&i| scene.nodes[i].material.has_subsurface())
+}
+
+#[cfg(not(feature = "sss"))]
+fn scene_has_sss(_scene: &Scene, _opaque: &[usize]) -> bool {
+    false
+}
+
+/// Returns `true` when outdoor terrain or transform-instanced sets use
+/// triplanar projection or a UV offset (always `false` when the `outdoor`
+/// feature is disabled).
+#[cfg(feature = "outdoor")]
+fn has_outdoor_triplanar(scene: &Scene) -> bool {
+    scene
+        .terrain
+        .as_ref()
+        .is_some_and(|t| t.material.has_triplanar())
+        || scene
+            .instance_sets
+            .iter()
+            .any(|s| s.material.has_triplanar())
+}
+
+#[cfg(not(feature = "outdoor"))]
+fn has_outdoor_triplanar(_scene: &Scene) -> bool {
+    false
 }
 
 /// About how many pixels tall a box looks from `eye`: the sphere around
@@ -1629,6 +1796,8 @@ pub(crate) fn mat(m: &Mat4) -> [f32; 16] {
 mod tests {
     use super::*;
     use crate::camera::OrbitCamera;
+    #[cfg(any(feature = "outdoor", feature = "sss", feature = "transmission"))]
+    use crate::commands::Cull;
     use crate::mesh::Mesh;
     use crate::scene::{Instances, LightSource, Material};
     use alloc::vec;
@@ -2392,6 +2561,7 @@ mod tests {
     /// Transmissive PBR nodes trigger the back-face thickness pre-pass
     /// (`SetCull(Cull::Front)` + `Program::Depth`) followed by the refraction
     /// pass (`Program::Transmission` + `Uniform::Volume`) and restore back culling.
+    #[cfg(feature = "transmission")]
     #[test]
     fn transmissive_nodes_emit_thickness_and_transmission_passes() {
         let mut s = pbr_scene(1);
@@ -2446,6 +2616,7 @@ mod tests {
     /// encoder emits the back-face thickness depth pass, uploads
     /// `Uniform::Subsurface`, and runs the two separable `Program::Sss`
     /// fullscreen passes.
+    #[cfg(feature = "sss")]
     #[test]
     fn sss_nodes_emit_thickness_uniform_and_separable_passes() {
         let mut s = pbr_scene(1);
@@ -2498,6 +2669,7 @@ mod tests {
     /// Active clouds in a filmic frame emit the 2D cloud shadow pass before
     /// the scene draw, bind the cloud shadow map on PBR, and run the quarter-res
     /// cloud march + full-res composite before the air/fog pass and tonemap.
+    #[cfg(feature = "clouds")]
     #[test]
     fn active_clouds_emit_shadow_march_and_apply_before_air() {
         let mut s = pbr_scene(1);
@@ -2535,6 +2707,7 @@ mod tests {
     /// Outdoor scene with clipmap terrain, instanced meshes with LOD + impostor,
     /// aerial perspective atmosphere and floating origin encodes UploadTerrain
     /// only when dirty, draws terrain + instanced + impostors, and runs air pass.
+    #[cfg(feature = "outdoor")]
     #[test]
     fn outdoor_scene_encodes_terrain_instances_atmosphere_and_floating_origin() {
         let mut s = Scene::new();
@@ -2644,6 +2817,7 @@ mod tests {
     /// allocations, every instance accounted for, and a machine-independent
     /// same-run ratio against the reference work loop (replacing the previous
     /// 2.0 ms fixed release budget).
+    #[cfg(feature = "outdoor")]
     #[test]
     fn ten_thousand_instances_encode_cost() {
         let mut s = Scene::new();
@@ -2732,6 +2906,7 @@ mod tests {
     /// `Scene::grass` uploads the per-tile bend RGBA8 texture (opcode 32),
     /// binds `Program::Grass`, sets `GrassBounds`/`GrassParams`, disables face
     /// culling for double-sided grass blades, and emits `DrawInstancedTransforms`.
+    #[cfg(feature = "outdoor")]
     #[test]
     fn grass_layer_uploads_bend_texture_and_draws_instanced() {
         let mut s = Scene::new();
@@ -2924,5 +3099,290 @@ mod tests {
         s.meshes[static_id.0 as usize] = Mesh::cuboid(Vec3::new(6.0, 2.0, 2.0));
         buf.refresh_mesh_bounds(&s);
         assert_eq!(buf.mesh_bounds[static_id.0 as usize].bounds.max.x, 3.0);
+    }
+
+    /// `scene_has_sss` reports `true` only when `feature = "sss"` is enabled
+    /// and at least one index in `opaque` references a subsurface material.
+    #[test]
+    fn scene_has_sss_checks_opaque_indices_and_feature_gate() {
+        let mut s = pbr_scene(1);
+        assert!(!scene_has_sss(&s, &[]));
+        assert!(!scene_has_sss(&s, &[0]));
+
+        let marble = Material::pbr([0.8, 0.77, 0.73], 0.24, 0.0).with_subsurface_params(
+            [0.00851, 0.00556, 0.00395],
+            [0.99904, 0.99844, 0.99764],
+            0.0,
+            1.6,
+        );
+        let mesh = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+        let sss_node = s.add_node(mesh, Mat4::IDENTITY, marble);
+
+        // Opaque slice excluding the SSS node must still return false.
+        assert!(!scene_has_sss(&s, &[0]));
+        assert_eq!(scene_has_sss(&s, &[0, sss_node.0]), cfg!(feature = "sss"));
+    }
+
+    /// `has_outdoor_triplanar` inspects terrain and instance-set materials when
+    /// `feature = "outdoor"` is enabled and returns `false` when gated out.
+    #[test]
+    fn has_outdoor_triplanar_checks_terrain_and_instance_sets() {
+        let mut s = Scene::new();
+        assert!(!has_outdoor_triplanar(&s));
+
+        let mesh = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+        let plain = Material::pbr([0.5; 3], 0.7, 0.0);
+        s.add_instance_set(crate::scene::InstanceSet {
+            mesh,
+            material: plain,
+            transforms: vec![],
+            lods: vec![],
+            impostor: None,
+        });
+        assert!(!has_outdoor_triplanar(&s));
+
+        let mut tri = plain;
+        tri.maps.triplanar = true;
+        s.add_instance_set(crate::scene::InstanceSet {
+            mesh,
+            material: tri,
+            transforms: vec![],
+            lods: vec![],
+            impostor: None,
+        });
+        assert_eq!(has_outdoor_triplanar(&s), cfg!(feature = "outdoor"));
+
+        // Terrain triplanar material alone also triggers when outdoor is enabled.
+        let mut s_terrain = Scene::new();
+        let cfg = crate::clipmap::ClipmapConfig {
+            grid_size: 16,
+            levels: 2,
+            base_spacing: 2.0,
+            min_height: -1.0,
+            max_height: 10.0,
+        };
+        s_terrain.add_terrain(cfg, tri);
+        assert_eq!(has_outdoor_triplanar(&s_terrain), cfg!(feature = "outdoor"));
+    }
+
+    /// `scene_clear_color` returns transparent black only for filmic scenes
+    /// with active clouds when `feature = "clouds"` is enabled; clear sky,
+    /// display look, and cloud-disabled builds all preserve `scene.clear`.
+    #[test]
+    fn scene_clear_color_respects_filmic_cloud_activity_and_feature_gate() {
+        let mut s = Scene::new();
+        s.clear = [0.2, 0.3, 0.4, 1.0];
+        assert_eq!(scene_clear_color(&s), [0.2, 0.3, 0.4, 1.0]);
+
+        // Display tone ignores clouds.
+        s.clouds = Some(crate::clouds::CloudLayer::cumulus(1250.0, 0.6));
+        assert_eq!(scene_clear_color(&s), [0.2, 0.3, 0.4, 1.0]);
+
+        // Filmic tone with clear sky (cover == 0) keeps scene.clear.
+        s.post = crate::Post::filmic();
+        s.clouds = Some(crate::clouds::CloudLayer::clear());
+        assert_eq!(scene_clear_color(&s), [0.2, 0.3, 0.4, 1.0]);
+
+        // Filmic tone with active clouds clears alpha to 0 only when gated on.
+        s.clouds = Some(crate::clouds::CloudLayer::cumulus(1250.0, 0.6));
+        let expected = if cfg!(feature = "clouds") {
+            [0.0, 0.0, 0.0, 0.0]
+        } else {
+            [0.2, 0.3, 0.4, 1.0]
+        };
+        assert_eq!(scene_clear_color(&s), expected);
+    }
+
+    /// When a camera stands inside a transmissive node's bounding box,
+    /// `encode_transmission_pass` flips face culling to `Cull::Front` for the
+    /// draw and restores `Cull::Back` afterwards.
+    #[cfg(feature = "transmission")]
+    #[test]
+    fn transmission_pass_flips_cull_when_camera_is_inside_and_restores_back() {
+        let mut s = pbr_scene(1);
+        s.post = crate::Post::filmic();
+        let glass = Material::pbr([0.96, 0.99, 0.97], 0.04, 0.0)
+            .with_transmission(1.0)
+            .with_ior(1.52);
+        // Large box centred at the origin enclosing the camera at (0, 0, 2).
+        let big_box = s.add_mesh(Mesh::cuboid(Vec3::new(20.0, 20.0, 20.0)));
+        s.add_node(big_box, Mat4::IDENTITY, glass);
+        let cam = crate::camera::FirstPersonCamera {
+            position: Vec3::new(0.0, 0.0, 2.0),
+            ..crate::camera::FirstPersonCamera::default()
+        };
+        let mut buf = FrameBuf::new();
+        let mut out = CommandBuffer::new();
+        encode_frame(&s, &cam, 320, 200, &mut buf, &mut out);
+        let cs = CommandBuffer::decode(out.words()).unwrap();
+        let trans_idx = cs
+            .iter()
+            .position(|c| *c == Command::SetProgram(Program::Transmission))
+            .expect("transmission program");
+        let tail = &cs[trans_idx..];
+        let front = tail
+            .iter()
+            .position(|c| *c == Command::SetCull(Cull::Front))
+            .expect("front cull while inside transmissive volume");
+        let back = tail
+            .iter()
+            .rposition(|c| *c == Command::SetCull(Cull::Back))
+            .expect("restore back cull after transmission");
+        assert!(front < back);
+    }
+
+    /// When both `sss` and `transmission` nodes appear in the same filmic
+    /// frame, `finish_opaque_sss` runs the pre-transmission SSS blur so
+    /// transmission copies the blurred scene, and `Uniform::Subsurface` resets
+    /// to zero before subsequent draws.
+    #[cfg(all(feature = "sss", feature = "transmission"))]
+    #[test]
+    fn sss_and_transmission_together_run_pre_transmission_sss_blur() {
+        let mut s = pbr_scene(1);
+        s.post = crate::Post::filmic();
+        let marble = Material::pbr([0.8, 0.77, 0.73], 0.24, 0.0).with_subsurface_params(
+            [0.00851, 0.00556, 0.00395],
+            [0.99904, 0.99844, 0.99764],
+            0.0,
+            1.6,
+        );
+        let glass = Material::pbr([0.96, 0.99, 0.97], 0.04, 0.0)
+            .with_transmission(1.0)
+            .with_ior(1.52);
+        let sphere = s.add_mesh(Mesh::sphere(0.3, 8, 12));
+        s.add_node(sphere, Mat4::translation(Vec3::new(-1.0, 0.5, 0.0)), marble);
+        s.add_node(sphere, Mat4::translation(Vec3::new(1.0, 0.5, 0.0)), glass);
+
+        let cs = encode(&s);
+        let first_sss = cs
+            .iter()
+            .position(|c| *c == Command::FullscreenPass(Program::Sss))
+            .expect("pre-transmission SSS blur");
+        let trans = cs
+            .iter()
+            .position(|c| *c == Command::SetProgram(Program::Transmission))
+            .expect("transmission program");
+        assert!(
+            first_sss < trans,
+            "SSS blur must precede transmission copy so glass refracts blurred SSS"
+        );
+        assert!(cs.contains(&Command::SetUniformVec4(Uniform::Subsurface, [0.0; 4])));
+    }
+
+    /// With `feature = "clouds"` disabled, active clouds emit zero cloud
+    /// programs/bindings and surface shaders receive zero `Uniform::CloudShadow`.
+    #[cfg(not(feature = "clouds"))]
+    #[test]
+    fn clouds_disabled_emits_no_cloud_passes_and_zero_shadow_uniform() {
+        let mut s = pbr_scene(1);
+        s.post = crate::Post::filmic();
+        s.clouds = Some(crate::clouds::CloudLayer::cumulus(1250.0, 0.6));
+        let cs = encode(&s);
+        assert!(!cs.iter().any(|c| matches!(
+            c,
+            Command::SetProgram(Program::Clouds | Program::CloudApply | Program::CloudShadow)
+                | Command::FullscreenPass(
+                    Program::Clouds | Program::CloudApply | Program::CloudShadow
+                )
+                | Command::BindCloudShadow(_)
+        )));
+        assert!(cs.contains(&Command::SetUniformVec4(Uniform::CloudShadow, [0.0; 4])));
+    }
+
+    /// With `feature = "sss"` disabled, subsurface materials emit zero
+    /// `Program::Sss` passes and zero `Uniform::Subsurface` uniforms.
+    #[cfg(not(feature = "sss"))]
+    #[test]
+    fn sss_disabled_emits_no_sss_passes_or_uniforms() {
+        let mut s = pbr_scene(1);
+        s.post = crate::Post::filmic();
+        let marble = Material::pbr([0.8, 0.77, 0.73], 0.24, 0.0).with_subsurface_params(
+            [0.00851, 0.00556, 0.00395],
+            [0.99904, 0.99844, 0.99764],
+            0.0,
+            1.6,
+        );
+        let sphere = s.add_mesh(Mesh::sphere(0.3, 8, 12));
+        s.add_node(sphere, Mat4::translation(Vec3::new(0.0, 0.5, 0.0)), marble);
+        let cs = encode(&s);
+        assert!(!cs.iter().any(|c| matches!(
+            c,
+            Command::SetProgram(Program::Sss)
+                | Command::FullscreenPass(Program::Sss)
+                | Command::SetUniformVec4(Uniform::Subsurface, _)
+        )));
+    }
+
+    /// With `feature = "transmission"` disabled, transmissive nodes are not
+    /// routed to `buf.transmissive` and emit zero `Program::Transmission` draws.
+    #[cfg(not(feature = "transmission"))]
+    #[test]
+    fn transmission_disabled_emits_no_transmission_pass() {
+        let mut s = pbr_scene(1);
+        s.post = crate::Post::filmic();
+        let glass = Material::pbr([0.96, 0.99, 0.97], 0.04, 0.0)
+            .with_transmission(1.0)
+            .with_ior(1.52);
+        let sphere = s.add_mesh(Mesh::sphere(0.3, 8, 12));
+        s.add_node(sphere, Mat4::translation(Vec3::new(0.0, 0.5, 0.0)), glass);
+        let mut buf = FrameBuf::new();
+        draw_order(&s, eye(), &mut buf);
+        assert!(buf.transmissive.is_empty());
+        let cs = encode(&s);
+        assert!(!cs.contains(&Command::SetProgram(Program::Transmission)));
+    }
+
+    /// With `feature = "outdoor"` disabled, terrain, instance sets, and grass
+    /// emit zero outdoor draw or upload commands and leave `last_instance_stats` zeroed.
+    #[cfg(not(feature = "outdoor"))]
+    #[test]
+    fn outdoor_disabled_skips_terrain_instances_and_grass() {
+        let mut s = Scene::new();
+        s.post = crate::Post::filmic();
+        let hf = crate::clipmap::FlatHeightfield { height: 0.0 };
+        let cfg = crate::clipmap::ClipmapConfig {
+            grid_size: 16,
+            levels: 2,
+            base_spacing: 2.0,
+            min_height: -1.0,
+            max_height: 10.0,
+        };
+        {
+            let t = s.add_terrain(cfg, Material::pbr([1.0; 3], 0.9, 0.0));
+            t.clipmap.update(0.0, 0.0, &hf);
+        }
+        let m = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+        s.add_instance_set(crate::scene::InstanceSet {
+            mesh: m,
+            material: Material::pbr([0.5; 3], 0.8, 0.0),
+            transforms: vec![crate::scene::InstanceTransform::default()],
+            lods: vec![],
+            impostor: None,
+        });
+        s.grass = Some(crate::scene::GrassLayer {
+            mesh: m,
+            material: Material::pbr([0.3, 0.6, 0.2], 0.6, 0.0),
+            origin_xz: [-10.0, -10.0],
+            span_xz: [20.0, 20.0],
+            max_bend: 0.9,
+            grid_width: 2,
+            grid_height: 2,
+            bend_texels: vec![0xff00_8080; 4],
+            transforms: vec![crate::scene::InstanceTransform::default()],
+        });
+
+        let mut buf = FrameBuf::new();
+        let mut out = CommandBuffer::new();
+        encode_frame(&s, &OrbitCamera::default(), 320, 200, &mut buf, &mut out);
+        let cs = CommandBuffer::decode(out.words()).unwrap();
+        assert!(!cs.iter().any(|c| matches!(
+            c,
+            Command::UploadTerrain { .. }
+                | Command::UploadGrass { .. }
+                | Command::SetProgram(
+                    Program::Terrain | Program::InstancedXform | Program::Impostor | Program::Grass
+                )
+        )));
+        assert_eq!(buf.last_instance_stats, InstanceStats::default());
     }
 }

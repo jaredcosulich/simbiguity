@@ -1,0 +1,151 @@
+{
+  "timestamp": "2026-12-11T23:49:11Z",
+  "title": "Feature-gate optional render passes in simbiguity-render",
+  "feature": "Feature-gate optional render passes in simbiguity-render",
+  "type": "feature",
+  "userRequest": "## Summary\n\nFrom `docs/wasm-size-report.md` (commit `8e8cb475`, `rustc 1.99.0`), every non-render 3D bridge links optional passes from `simbiguity_render::frame::encode` that its scenes never activate — including GI irradiance probes (~19.2–19.5 KB), volumetric clouds, outdoor clipmap/grass/ocean/instance_sets, subsurface scattering (SSS), and optical transmission.\n\nMeasured savings when gating unused `probes`, `clouds`, `outdoor`, `sss`, and `transmission` passes out of `frame::encode`:\n- `simbiguity_house_wasm.wasm`: `402,366 B` -> `382,570 B` (**-19,796 B**, -4.9%)\n- `simbiguity_circuits_view_wasm.wasm`: `465,188 B` -> `446,994 B` (**-18,194 B**, -3.9%)\n- `simbiguity_walk_wasm.wasm`: `682,061 B` -> `664,136 B` (**-17,925 B**, -2.6%)\n- `simbiguity_fluids_wasm.wasm`: `478,068 B` -> `460,982 B` (**-17,086 B**, -3.6%)\n- `simbiguity_physics_wasm.wasm`: `777,605 B` -> `761,553 B` (**-16,052 B**, -2.1%)\n\n## What to do\n\n- Add Cargo features (`probes`, `clouds`, `outdoor`, `sss`, `transmission`, enabled by default for `simbiguity-render-wasm` and native tests) to `crates/simbiguity-render/Cargo.toml`.\n- Gate pass dispatch in `crates/simbiguity-render/src/frame.rs` behind those features.\n- Opt each 3D bridge (`house`, `circuits-view`, `fluids`, `walk`, `physics`, `waves`, `moisture`, `flocks`, `terrain`, `plants`, `snow`) into only the passes its scenes actually enable.\n- Tighten affected limits in `site/pkg-budget.txt` downward to lock in the savings.\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level |\n|---|---|---|---|\n| `house_wasm_render_gate_saved_bytes` | ≤ -18000 | — | required |\n| `circuits_view_wasm_render_gate_saved_bytes` | ≤ -16000 | — | required |",
+  "description": "Added five opt-in Cargo features (probes, clouds, outdoor, sss, transmission; all enabled by default) to simbiguity-render, extracted clean paired #[cfg] pass helpers in frame.rs, frame/gi.rs, ocean.rs, and look.rs, opted 11 3D WASM bridges (7 indoor bridges into probes only; 4 outdoor bridges into outdoor only) and 3 intermediate crates (simbiguity-circuits-view, simbiguity-physics-view, simbiguity-plot) into default-features = false, and tightened all 22 affected scalar and SIMD byte limits in site/pkg-budget.txt (saving 373,721 B scalar and 368,752 B SIMD, 742,473 B combined across the 11 bridges, including simbiguity_walk_wasm tightened further to 532,000 / 523,000 B after rebasing onto upstream physics gating).\n\nScope verdict: DELIVERED both cycle deliverables — plan-value-25e4-house-wasm-render-gate-saved (house_wasm_render_gate_saved_bytes, measured -21,589 B <= -18,000 B) and plan-value-25e4-circuits-view-wasm-render-gate (circuits_view_wasm_render_gate_saved_bytes, measured -19,814 B <= -16,000 B); none deferred.\n\nDisclosures: Outdoor bridges (waves, flocks, terrain, plants) opted into outdoor only (dropping probes), and simbiguity-plants-wasm switched from Look::realistic() to Look::teaching(LookFlags::ALL.without_probes()) so native workspace tests under Cargo feature unification remain bit-identical to standalone WASM. Detail preference was unset (waived run defaulted to technical).",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/feature-gate-optional-render-passes.md\t.codeyam/plans/completed/feature-gate-optional-render-passes.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits-view-wasm/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits-view/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-flocks-wasm/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-fluids-wasm/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-house-wasm/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-moisture-wasm/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-view/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics-wasm/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-plants-wasm/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-plants-wasm/src/scene_build.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-plants-wasm/src/view.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-plot/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/frame.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/frame/gi.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/look.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/ocean.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-snow-wasm/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-terrain-wasm/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-walk-wasm/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-waves-wasm/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/pkg_budget_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget.txt",
+      "status": "modified"
+    }
+  ],
+  "generated": {
+    "testCache": 44,
+    "dependencyGraph": 5
+  },
+  "testResults": {
+    "total": 1784,
+    "passed": 1770,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 7,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 3539,
+        "passed": 3525
+      }
+    ]
+  }
+}

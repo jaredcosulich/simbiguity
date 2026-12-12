@@ -99,3 +99,72 @@ export function formatReport({ metadata, sizeRows, contributorEntries, candidate
     "",
   ].join("\n");
 }
+
+/** Split a single Markdown pipe-delimited table row into trimmed cell strings. */
+function splitMarkdownTableRow(line) {
+  return line
+    .trim()
+    .replace(/^\|/, "")
+    .replace(/\|$/, "")
+    .split("|")
+    .map((cell) => cell.trim());
+}
+
+/** Parse one candidate table row against the bridge header names into structured savings data. */
+function parseCandidateSavingsRow(cells, bridgeHeaders) {
+  const candidate = cells[0].replace(/\*\*/g, "").trim();
+  const bridgeCells = cells.slice(1, bridgeHeaders.length + 1);
+  const savings = [];
+  for (let col = 0; col < bridgeCells.length; col++) {
+    const match = bridgeCells[col].match(/-\s*([0-9,]+)\s*B\b/);
+    if (match) {
+      savings.push({
+        bridge: bridgeHeaders[col],
+        bytes: -Number(match[1].replace(/,/g, "")),
+      });
+    }
+  }
+  const unavailable =
+    bridgeCells.length > 0 && bridgeCells.every((cell) => /^unavailable$/i.test(cell));
+  return {
+    candidate,
+    savings,
+    hasMeasuredSaving: savings.length > 0,
+    unavailable,
+  };
+}
+
+/**
+ * Parse Section 2's candidate savings summary table from a WASM size report.
+ * Returns each candidate row with its measured negative byte savings across
+ * real bridge columns and whether all bridge columns are marked `Unavailable`.
+ */
+export function parseCandidateSavings(markdown) {
+  if (typeof markdown !== "string") return [];
+  const sectionStart = markdown.indexOf("## 2.");
+  if (sectionStart < 0) return [];
+  const nextSection = markdown.indexOf("\n## ", sectionStart + 1);
+  const section =
+    nextSection >= 0 ? markdown.slice(sectionStart, nextSection) : markdown.slice(sectionStart);
+
+  const lines = section.split(/\r?\n/);
+  const headerIdx = lines.findIndex((line) => /^\|\s*Candidate\s*\|/i.test(line.trim()));
+  if (headerIdx < 0) return [];
+
+  const headers = splitMarkdownTableRow(lines[headerIdx]);
+  if (headers.length < 3) return [];
+  const bridgeHeaders = headers.slice(1, -1).map((header) => {
+    const tick = header.match(/`([^`]+)`/);
+    return tick ? tick[1] : header;
+  });
+
+  const rows = [];
+  for (let i = headerIdx + 2; i < lines.length; i++) {
+    const trimmed = lines[i].trim();
+    if (!trimmed.startsWith("|")) break;
+    const cells = splitMarkdownTableRow(trimmed);
+    if (cells.length < bridgeHeaders.length + 1) continue;
+    rows.push(parseCandidateSavingsRow(cells, bridgeHeaders));
+  }
+  return rows;
+}

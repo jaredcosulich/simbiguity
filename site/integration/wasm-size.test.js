@@ -36,6 +36,7 @@ import {
   formatSignedBytes,
   formatSignedPct,
   formatSizeTable,
+  parseCandidateSavings,
 } from "../../scripts/wasm-size/report.js";
 
 const REPO_ROOT = path.resolve(new URL("../..", import.meta.url).pathname);
@@ -393,6 +394,65 @@ describe("wasm-size analyze budget and report helpers", () => {
     assert.ok(md.includes("## 2. What shrinks them, and at what cost"));
     assert.ok(md.includes("## 3. What a reasonable limit is"));
   });
+
+  // Parses Section 2 candidate savings rows, handles unmeasured and Unavailable candidates, and returns empty on missing sections.
+  it("parses Section 2 candidate savings table rows and edge cases", () => {
+    assert.deepEqual(parseCandidateSavings(null), []);
+    assert.deepEqual(parseCandidateSavings(""), []);
+    assert.deepEqual(parseCandidateSavings("## 1. Intro\nNo section 2 here"), []);
+    assert.deepEqual(parseCandidateSavings("## 2. Empty\nNo candidate table"), []);
+    assert.deepEqual(
+      parseCandidateSavings("## 2. Narrow\n| Candidate | Notes |\n| --- | --- |\n| A | note |\n"),
+      [],
+    );
+
+    const sample = [
+      "## 1. Where the bytes go",
+      "| File | Current (B) |",
+      "| --- | ---: |",
+      "| `a.wasm` | 100 |",
+      "",
+      "## 2. What shrinks them, and at what cost",
+      "",
+      "| Candidate | `walk` (682,061 B) | `house` (402,366 B) | Cost |",
+      "| --- | ---: | ---: | --- |",
+      "| **1a. Feature-gate physics** | **-134,428 B** (-19.7%) | N/A | Zero |",
+      "| **2. Strip fmt** | +208 B | **-25,166 B** (-6.3%) | Zero |",
+      "| **3. Unmeasured idea** | +100 B | N/A | Needs build |",
+      "| **4. Post-build opt** | Unavailable | Unavailable | Not installed |",
+      "| short row only |",
+      "",
+      "| Workload | Scalar (B) | SIMD (B) |",
+      "| --- | ---: | ---: |",
+      "| `walk` | 682,061 | 671,334 |",
+      "",
+      "## 3. What a reasonable limit is",
+      "Keep budgets tight in `site/pkg-budget.txt`.",
+    ].join("\n");
+
+    const rows = parseCandidateSavings(sample);
+    assert.equal(rows.length, 4);
+
+    assert.equal(rows[0].candidate, "1a. Feature-gate physics");
+    assert.equal(rows[0].hasMeasuredSaving, true);
+    assert.equal(rows[0].unavailable, false);
+    assert.deepEqual(rows[0].savings, [{ bridge: "walk", bytes: -134428 }]);
+
+    assert.equal(rows[1].candidate, "2. Strip fmt");
+    assert.equal(rows[1].hasMeasuredSaving, true);
+    assert.equal(rows[1].unavailable, false);
+    assert.deepEqual(rows[1].savings, [{ bridge: "house", bytes: -25166 }]);
+
+    assert.equal(rows[2].candidate, "3. Unmeasured idea");
+    assert.equal(rows[2].hasMeasuredSaving, false);
+    assert.equal(rows[2].unavailable, false);
+    assert.deepEqual(rows[2].savings, []);
+
+    assert.equal(rows[3].candidate, "4. Post-build opt");
+    assert.equal(rows[3].hasMeasuredSaving, false);
+    assert.equal(rows[3].unavailable, true);
+    assert.deepEqual(rows[3].savings, []);
+  });
 });
 
 describe("wasm size investigation acceptance values", () => {
@@ -427,38 +487,57 @@ describe("wasm size investigation acceptance values", () => {
     assert.equal(missing.length, 0, `Unmeasured budgeted files: ${missing.join(", ")}`);
   });
 
-  // Proves every follow-up WASM reduction plan cites a measured byte saving on at least one real .wasm file.
+  // Proves every actionable WASM reduction candidate in docs/wasm-size-report.md cites a measured byte saving on at least one real .wasm file.
   it("candidates_have_measured_savings", () => {
     const report = fs.readFileSync(
       path.join(REPO_ROOT, "docs/wasm-size-report.md"),
       "utf8",
     );
-    const followUpPlans = [
-      "feature-gate-physics-subsystems-in-wasm.md",
-      "feature-gate-optional-render-passes.md",
-      "remove-core-fmt-from-release-paths.md",
-      "cut-repeated-generic-code-in-wasm.md",
-      "drop-unneeded-opt-level-3-overrides.md",
-      "ratchet-wasm-size-budgets.md",
-    ];
-    const unmeasured = [];
-    for (const planFile of followUpPlans) {
-      const queuedPath = path.join(REPO_ROOT, ".codeyam/plans", planFile);
-      const completedPath = path.join(REPO_ROOT, ".codeyam/plans/completed", planFile);
-      const planPath = fs.existsSync(queuedPath) ? queuedPath : completedPath;
-      const content = fs.readFileSync(planPath, "utf8");
-      const hasMeasuredBytes = /-[0-9,]+\s*B\b/.test(content);
-      const mentionsRealWasm = /simbiguity_[a-z_]+_wasm\.wasm|walk|house|render|plants|circuits_view/.test(content);
-      if (!hasMeasuredBytes || !mentionsRealWasm) {
-        unmeasured.push(planFile);
-      }
-    }
+    const candidates = parseCandidateSavings(report);
+    const actionable = candidates.filter((entry) => !entry.unavailable);
+    assert.ok(
+      actionable.length >= 5,
+      `Expected at least 5 actionable candidates in docs/wasm-size-report.md, found ${actionable.length}`,
+    );
+    const unmeasured = actionable
+      .filter((entry) => !entry.hasMeasuredSaving)
+      .map((entry) => entry.candidate);
+    assert.equal(
+      unmeasured.length,
+      0,
+      `Candidates lacking measured byte savings: ${unmeasured.join(", ")}`,
+    );
     assert.ok(report.includes("-134,428 B"), "report must include measured walk physics gate saving");
     assert.ok(report.includes("-26,363 B"), "report must include measured circuits_view fmt/clamp saving");
     assert.ok(report.includes("-25,166 B"), "report must include measured house fmt/clamp saving");
     assert.ok(report.includes("-12,209 B"), "report must include measured house encode generic saving");
     assert.ok(report.includes("-38,760 B"), "report must include measured fluids opt-level z saving");
-    assert.equal(unmeasured.length, 0, `Plans lacking measured byte savings: ${unmeasured.join(", ")}`);
+    assert.ok(
+      report.includes("## 3. What a reasonable limit is") && report.includes("site/pkg-budget.txt"),
+      "report must document the ratcheting rule for site/pkg-budget.txt",
+    );
+  });
+
+  // Verifies candidates_have_measured_savings validates docs/wasm-size-report.md directly and never reads mutable plan archive paths.
+  it("wasm_size_test_does_not_read_mutable_plans", () => {
+    const testSource = fs.readFileSync(
+      path.join(REPO_ROOT, "site/integration/wasm-size.test.js"),
+      "utf8",
+    );
+    const start = testSource.indexOf('it("candidates_have_measured_savings"');
+    const end = testSource.indexOf('it("wasm_size_test_does_not_read_mutable_plans"');
+    assert.ok(start >= 0 && end > start, "could not locate candidates_have_measured_savings body");
+    const body = testSource.slice(start, end);
+    const mutablePlansDir = ".codeyam/" + "plans";
+    const completedPlansDir = "plans/" + "completed";
+    assert.ok(
+      !body.includes(mutablePlansDir) && !body.includes(completedPlansDir),
+      "candidates_have_measured_savings must not depend on mutable plan files",
+    );
+    assert.ok(
+      body.includes("docs/wasm-size-report.md") && body.includes("parseCandidateSavings"),
+      "candidates_have_measured_savings must validate docs/wasm-size-report.md via parseCandidateSavings",
+    );
   });
 
   // Proves site/pkg-budget.txt had zero modifications in the WASM size investigation commit (29bff67a).

@@ -733,9 +733,6 @@
         "crates/simbiguity-reference/src/ground_truth/colorchecker.rs::sample_colorchecker_8band_patch",
         "crates/simbiguity-reference/src/ground_truth/colorchecker.rs::sample_colorchecker_rgb_patch",
         "crates/simbiguity-reference/src/ground_truth/cornell.rs::trace_batch_sum",
-        "crates/simbiguity-render/src/bake/lightmap.rs::bake_lightmap_row",
-        "crates/simbiguity-render/src/bake/probes.rs::bake_irradiance_volume",
-        "crates/simbiguity-render/src/bake/probes.rs::bake_reflection_probe_layer",
         "crates/simbiguity-render/src/catalog_material.rs::seed_uv_offset",
         "crates/simbiguity-render/src/catalog_material.rs::seed_variation",
         "crates/simbiguity-render/src/clouds.rs::CloudNoiseVolume",
@@ -761,7 +758,6 @@
         "crates/simbiguity-render/src/trace/bsdf.rs::Bsdf::sample_in_frame_stratified",
         "crates/simbiguity-render/src/trace/bsdf.rs::sample_dielectric",
         "crates/simbiguity-render/src/trace/integrator.rs::direct_area",
-        "crates/simbiguity-render/src/trace/integrator.rs::trace_indirect_radiance",
         "crates/simbiguity-render/src/trace/integrator.rs::trace_radiance",
         "crates/simbiguity-render/src/trace/integrator.rs::trace_radiance_inner",
         "crates/simbiguity-render/src/trace/integrator.rs::trace_radiance_qmc",
@@ -821,9 +817,10 @@
         "crates/simbiguity-texture/src/noise.rs::Noise::new",
         "crates/simbiguity-texture/src/wood.rs::Figure",
         "crates/simbiguity-texture/src/wood.rs::Figure::random",
-        "crates/simbiguity-texture/src/wood.rs::floorboards",
+        "crates/simbiguity-texture/src/wood.rs::board_layout",
         "crates/simbiguity-texture/src/wood.rs::wood",
         "crates/simbiguity-texture/src/wood.rs::wood_scalar",
+        "crates/simbiguity-texture/src/wood.rs::wood_with",
         "crates/simbiguity-turbid/src/monte_carlo.rs::run_monte_carlo",
         "crates/simbiguity-turbid/src/tracer.rs::cross_boundary",
         "crates/simbiguity-turbid/src/tracer.rs::trace_single_photon",
@@ -847,7 +844,8 @@
         "xtask/src/bench_fixtures.rs::bench_advect_32_cubed",
         "xtask/src/bench_fixtures.rs::bench_gjk_support",
         "xtask/src/bench_fixtures.rs::bench_poisson_64_cubed",
-        "xtask/src/bench_fixtures.rs::bench_poisson_preconditioner_64"
+        "xtask/src/bench_fixtures.rs::bench_poisson_preconditioner_64",
+        "xtask/src/realism_breakdown_passes.rs::render_ref_passes"
       ],
       "imports": [
         "crates/simbiguity-core/src/rng.rs::DEFAULT_STREAM",
@@ -898,7 +896,8 @@
     "crates/simbiguity-core/src/rng.rs::Rng::new": {
       "filePath": "crates/simbiguity-core/src/rng.rs",
       "importedBy": [
-        "crates/simbiguity-core/src/rng.rs::Rng"
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "xtask/src/realism_breakdown_passes.rs::render_ref_passes"
       ],
       "imports": [
         "crates/simbiguity-core/src/rng.rs::DEFAULT_STREAM",
@@ -1809,8 +1808,7 @@
         "crates/simbiguity-physics/src/granular.rs::sort_pairs_bottom_up",
         "crates/simbiguity-physics/src/solver.rs::record_impacts_and_cache",
         "crates/simbiguity-render/src/frame.rs::draw_order_kept",
-        "crates/simbiguity-render/src/frame.rs::sort_by_depth_desc",
-        "crates/simbiguity-render/src/portals.rs::Level::frame_lights"
+        "crates/simbiguity-render/src/frame.rs::sort_by_depth_desc"
       ],
       "imports": [
         "crates/simbiguity-core/src/sort.rs::sift_down"
@@ -2417,8 +2415,6 @@
         "crates/simbiguity-props/src/room/fireplace.rs",
         "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
         "crates/simbiguity-reference/src/ground_truth/cornell.rs",
-        "crates/simbiguity-render/src/bake/lightmap.rs",
-        "crates/simbiguity-render/src/bake/probes.rs",
         "crates/simbiguity-render/src/catalog_material.rs",
         "crates/simbiguity-render/src/clouds.rs",
         "crates/simbiguity-render/src/motes.rs",
@@ -2452,6 +2448,8 @@
         "crates/simbiguity-weather/src/evolve.rs",
         "crates/simbiguity-weather/src/noise.rs",
         "xtask/src/bench_fixtures.rs",
+        "xtask/src/realism_breakdown_passes.rs",
+        "xtask/src/realism_breakdown_passes.rs",
         "xtask/src/simd_tests.rs"
       ],
       "imports": [
@@ -2742,8 +2740,7 @@
         "crates/simbiguity-physics/src/solver.rs",
         "crates/simbiguity-physics/src/world.rs",
         "crates/simbiguity-render/src/frame.rs",
-        "crates/simbiguity-render/src/frame.rs",
-        "crates/simbiguity-render/src/portals.rs"
+        "crates/simbiguity-render/src/frame.rs"
       ],
       "imports": [
         "crates/simbiguity-core/src/rng.rs"
@@ -2774,6 +2771,10 @@
         "crates/simbiguity-render/src/pipeline.rs",
         "crates/simbiguity-render/src/probes.rs",
         "crates/simbiguity-render/src/probes.rs",
+        "crates/simbiguity-render-wasm/src/flagship.rs",
+        "crates/simbiguity-render-wasm/src/flagship.rs",
+        "crates/simbiguity-render-wasm/src/flagship.rs",
+        "crates/simbiguity-render-wasm/src/flagship.rs",
         "crates/simbiguity-render-wasm/src/indirect.rs",
         "crates/simbiguity-terrain/tests/acceptance.rs",
         "crates/simbiguity-terrain/tests/acceptance.rs",
@@ -2783,12 +2784,7 @@
         "crates/simbiguity-texture/src/stone.rs",
         "crates/simbiguity-waves/src/cascades.rs",
         "crates/simbiguity-waves/src/cascades.rs",
-        "crates/simbiguity-waves/src/cascades.rs",
-        "crates/simbiguity-render-wasm/src/flagship.rs",
-        "crates/simbiguity-render-wasm/src/flagship.rs",
-        "crates/simbiguity-render-wasm/src/flagship.rs",
-        "crates/simbiguity-render-wasm/src/flagship.rs",
-        "crates/simbiguity-render-wasm/src/flagship.rs"
+        "crates/simbiguity-waves/src/cascades.rs"
       ],
       "imports": []
     }

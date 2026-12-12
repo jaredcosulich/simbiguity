@@ -16,11 +16,17 @@ mod bench_fixtures;
 #[cfg(test)]
 mod budget_restore;
 mod cpu_clock;
+mod deflate;
+mod fit_material;
+mod fit_material_fetch;
+mod fit_material_format;
+mod fit_material_specs;
 mod glb_write;
 mod gltf;
 mod import_mesh;
 mod import_prim;
 mod libtest_output;
+mod png_decode;
 mod realism;
 mod realism_breakdown;
 mod realism_breakdown_nodes;
@@ -165,9 +171,16 @@ fn main() -> ExitCode {
                 ExitCode::FAILURE
             }
         },
+        Some("fit-material") => match fit_material::run(&repo_root(), &args[1..]) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(e) => {
+                eprintln!("fit-material: {e}");
+                ExitCode::FAILURE
+            }
+        },
         _ => {
             eprintln!(
-                "usage: cargo run -p xtask -- [site-report|bench] [--out <path>] [--reuse-logs]\n       cargo run -p xtask -- realism [--images-dir <dir>] [--no-images] [--samples <n>]\n       cargo run -p xtask -- check-realism <floor-file> [--samples <n>]\n       cargo run -p xtask -- ground-truth [--samples <n>]\n       cargo run -p xtask -- reference <demo> [--out <path>] [--width <w>] [--height <h>] [--samples <n>] [--seed <n>] [--compare]\n       cargo run -p xtask -- import-mesh <in.glb> <out.sbmesh>\n       cargo run -p xtask -- sample-glb <cube|chair|skinned> <out.glb>\n       cargo run -p xtask -- public-api\n       cargo run -p xtask -- release <version> [--dry-run]\n       cargo run -p xtask -- shader-parity-ref <shadow-filter|shadow-cascades|pbr|composite> [options]"
+                "usage: cargo run -p xtask -- [site-report|bench] [--out <path>] [--reuse-logs]\n       cargo run -p xtask -- realism [--images-dir <dir>] [--no-images] [--samples <n>]\n       cargo run -p xtask -- check-realism <floor-file> [--samples <n>]\n       cargo run -p xtask -- ground-truth [--samples <n>]\n       cargo run -p xtask -- reference <demo> [--out <path>] [--width <w>] [--height <h>] [--samples <n>] [--seed <n>] [--compare]\n       cargo run -p xtask -- import-mesh <in.glb> <out.sbmesh>\n       cargo run -p xtask -- sample-glb <cube|chair|skinned> <out.glb>\n       cargo run -p xtask -- public-api\n       cargo run -p xtask -- release <version> [--dry-run]\n       cargo run -p xtask -- shader-parity-ref <shadow-filter|shadow-cascades|pbr|composite> [options]\n       cargo run -p xtask -- fit-material [--material <id>] [--cache-dir <dir>] [--date <YYYY-MM-DD>] [--check]"
             );
             ExitCode::FAILURE
         }

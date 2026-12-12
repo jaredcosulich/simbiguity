@@ -65,7 +65,11 @@ pub(super) fn resolve_prop_material(
     is_floor: bool,
 ) -> Material {
     let base = if is_floor {
-        cache.floorboards(scene, finish, 0.0, seed, true)
+        if material_id == "pine" {
+            cache.pine_floorboards(scene, finish, 0.0, seed, true)
+        } else {
+            cache.floorboards(scene, finish, 0.0, seed, true)
+        }
     } else if triplanar {
         cache.material_triplanar(scene, material_id, finish, 0.0, seed)
     } else {

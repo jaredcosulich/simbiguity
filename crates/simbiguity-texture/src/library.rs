@@ -36,11 +36,17 @@ pub enum Preset {
     BrushedSteel = 12,
     /// Flaking iron-oxide rust.
     Rust = 13,
+    /// Photograph-calibrated woven wool.
+    Wool = 14,
+    /// Photograph-calibrated primed artist's canvas.
+    Canvas = 15,
+    /// Photograph-calibrated worn pine floorboards.
+    PineFloorboards = 16,
 }
 
 impl Preset {
     /// Every preset, in id order.
-    pub const ALL: [Preset; 14] = [
+    pub const ALL: [Preset; 17] = [
         Preset::Oak,
         Preset::Walnut,
         Preset::Floorboards,
@@ -55,6 +61,9 @@ impl Preset {
         Preset::Linen,
         Preset::BrushedSteel,
         Preset::Rust,
+        Preset::Wool,
+        Preset::Canvas,
+        Preset::PineFloorboards,
     ];
 
     /// The preset with id `id`, if there is one.
@@ -79,19 +88,24 @@ impl Preset {
             Preset::Linen => "linen",
             Preset::BrushedSteel => "brushed steel",
             Preset::Rust => "rust",
+            Preset::Wool => "wool",
+            Preset::Canvas => "canvas",
+            Preset::PineFloorboards => "pine floorboards",
         }
     }
 
     /// Bakes the preset at `size × size` from `seed`.
     pub fn bake(self, seed: u64, size: u32) -> Result<MaterialMaps, TextureError> {
         match self {
-            Preset::Oak => wood::wood(&wood::Species::OAK, seed, size),
-            Preset::Walnut => wood::wood(&wood::Species::WALNUT, seed, size),
+            Preset::Oak => wood::wood_with(&crate::calibrated::OAK_PARAMS, seed, size),
+            Preset::Walnut => wood::wood_with(&crate::calibrated::WALNUT_PARAMS, seed, size),
             Preset::Floorboards => wood::floorboards(seed, size),
             Preset::Plaster => plaster::plaster(seed, size),
             Preset::Damask => wallpaper::damask(seed, size),
             Preset::Brass => metal::brass(seed, size, 0.0),
-            Preset::TarnishedBrass => metal::brass(seed, size, 0.85),
+            Preset::TarnishedBrass => {
+                metal::brass_with(&crate::calibrated::AGED_BRASS_PARAMS, seed, size)
+            }
             Preset::Marble => stone::marble(seed, size),
             Preset::Granite => stone::granite(seed, size),
             Preset::Slate => stone::slate(seed, size),
@@ -99,6 +113,9 @@ impl Preset {
             Preset::Linen => cloth::linen(seed, size),
             Preset::BrushedSteel => metal::brushed_steel(seed, size),
             Preset::Rust => metal::rust(seed, size),
+            Preset::Wool => cloth::wool(seed, size),
+            Preset::Canvas => cloth::canvas(seed, size),
+            Preset::PineFloorboards => wood::pine_floorboards(seed, size),
         }
     }
 }

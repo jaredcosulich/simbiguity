@@ -2681,6 +2681,16 @@
     "testFile": "site/demos/walk/runner.test.js"
   },
   {
+    "description": "Applies per-channel calibration gain to linear RGB albedo and clamps to unit range.",
+    "filePath": "crates/simbiguity-texture/src/lib.rs",
+    "name": "apply_albedo_gain",
+    "tags": [
+      "textures",
+      "material-calibration"
+    ],
+    "testFile": "crates/simbiguity-texture/src/lib.rs"
+  },
+  {
     "description": "An angular impulse `t` (N·m·s): turns B by it and A the opposite way.",
     "filePath": "crates/simbiguity-physics/src/impulse.rs",
     "name": "apply_angular",
@@ -3665,6 +3675,16 @@
     "testFile": "crates/simbiguity-render-wasm/src/gallery_scene.rs"
   },
   {
+    "description": "Non-generic core of MaterialMaps::bake keeping one copy of the tile allocation, sRGB encoding and map-finalisation loop across all texture generators.",
+    "filePath": "crates/simbiguity-texture/src/maps.rs",
+    "name": "bake_dyn",
+    "tags": [
+      "textures",
+      "wasm-budget"
+    ],
+    "testFile": "crates/simbiguity-texture/src/maps.rs"
+  },
+  {
     "description": "Pre-bakes irradiance probes for all inactive flagship lighting presets sharing one GiScene BVH.",
     "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
     "name": "bake_other_preset_probes",
@@ -3683,6 +3703,16 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-moisture-wasm/src/lib.rs"
+  },
+  {
+    "description": "Dispatches a FittedParams variant to its corresponding procedural texture generator.",
+    "filePath": "xtask/src/fit_material_specs.rs",
+    "name": "bake_params",
+    "tags": [
+      "xtask",
+      "material-calibration"
+    ],
+    "testFile": "xtask/src/fit_material_specs.rs"
   },
   {
     "description": "Bakes dynamic pond albedo and roughness/snow-mask textures transitioning from open water to frosty Stefan lake ice.",
@@ -4153,6 +4183,16 @@
       "indirect-light"
     ],
     "testFile": "crates/simbiguity-render/src/probes/octahedral.rs"
+  },
+  {
+    "description": "Accumulates radially averaged RMS amplitudes from a 2D FFT into L1-normalised frequency rings.",
+    "filePath": "crates/simbiguity-texture/src/stats.rs",
+    "name": "bin_radial_amplitudes",
+    "tags": [
+      "textures",
+      "material-calibration"
+    ],
+    "testFile": "crates/simbiguity-texture/src/stats.rs"
   },
   {
     "description": "Event binding wrapper",
@@ -5048,6 +5088,16 @@
     "testFile": "crates/simbiguity-render/src/vision.rs"
   },
   {
+    "description": "Draws staggered plank end-joint offsets and per-board tint and phase from a seed.",
+    "filePath": "crates/simbiguity-texture/src/wood.rs",
+    "name": "board_layout",
+    "tags": [
+      "textures",
+      "material-calibration"
+    ],
+    "testFile": "crates/simbiguity-texture/src/wood.rs"
+  },
+  {
     "description": "Builds the oak PBR material used for the circuit board base.",
     "filePath": "crates/simbiguity-circuits-view/src/board.rs",
     "name": "board_wood",
@@ -5330,6 +5380,16 @@
     "testFile": "crates/simbiguity-texture/src/metal.rs"
   },
   {
+    "description": "Evaluates one calibrated brass texel with patina spread, oxide film and pitting.",
+    "filePath": "crates/simbiguity-texture/src/metal.rs",
+    "name": "brass_sample",
+    "tags": [
+      "textures",
+      "material-calibration"
+    ],
+    "testFile": "crates/simbiguity-texture/src/metal.rs"
+  },
+  {
     "description": "Builds preset 15 comparing polished bare brass beside old brass carrying a 34 nm copper(I) oxide tarnish film.",
     "filePath": "crates/simbiguity-render-wasm/src/metal_scenes.rs",
     "name": "brass_tarnish_scene",
@@ -5339,6 +5399,16 @@
       "thin-film"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/metal_scenes.rs"
+  },
+  {
+    "description": "Bakes a brass MaterialMaps tile from explicit calibrated BrassParams.",
+    "filePath": "crates/simbiguity-texture/src/metal.rs",
+    "name": "brass_with",
+    "tags": [
+      "textures",
+      "material-calibration"
+    ],
+    "testFile": "crates/simbiguity-texture/src/metal.rs"
   },
   {
     "description": "Cook-Torrance BRDF for a material: GGX specular plus Lambert diffuse, metal-weighted, per RGB channel.",
@@ -6035,6 +6105,16 @@
     "filePath": "crates/simbiguity-render-wasm/src/aging_scene.rs",
     "name": "build_parallax_scene",
     "testFile": "crates/simbiguity-render-wasm/src/aging_scene.rs"
+  },
+  {
+    "description": "Decodes an optimiser parameter vector and albedo gain into typed generator parameters.",
+    "filePath": "xtask/src/fit_material_specs.rs",
+    "name": "build_params",
+    "tags": [
+      "xtask",
+      "material-calibration"
+    ],
+    "testFile": "xtask/src/fit_material_specs.rs"
   },
   {
     "description": "Builds a seeded 256-entry Fisher-Yates permutation table for tileable 3D Perlin cloud noise.",
@@ -6807,6 +6887,16 @@
     "testFile": "crates/simbiguity-circuits-puzzle/src/lib.rs"
   },
   {
+    "description": "Iteratively solves per-channel albedo gain so baked mean albedo stays anchored to catalog reflectance.",
+    "filePath": "xtask/src/fit_material.rs",
+    "name": "calibrate_albedo_gain",
+    "tags": [
+      "xtask",
+      "material-calibration"
+    ],
+    "testFile": "xtask/src/fit_material.rs"
+  },
+  {
     "description": "A cam coupling's one-sided rule: the follower stays at or above the lift at the cam's angle, with the profile's slope as the cam's coefficient.",
     "filePath": "crates/simbiguity-physics/src/mechanisms.rs",
     "name": "cam_rule",
@@ -6942,6 +7032,16 @@
       "wind"
     ],
     "testFile": "crates/simbiguity-plants/src/lib.rs"
+  },
+  {
+    "description": "Bakes a photograph-calibrated tile of primed artist's canvas.",
+    "filePath": "crates/simbiguity-texture/src/cloth.rs",
+    "name": "canvas",
+    "tags": [
+      "textures",
+      "material-calibration"
+    ],
+    "testFile": "crates/simbiguity-texture/src/cloth.rs"
   },
   {
     "description": "Maps a pointer client position to canvas backing-store pixels.",
@@ -7823,6 +7923,16 @@
       "static-checks"
     ],
     "testFile": "repo-rules/src/render_budget_gate_tests.rs"
+  },
+  {
+    "description": "Verifies every recorded calibrated material preset against its target stats and albedo tolerance.",
+    "filePath": "xtask/src/fit_material.rs",
+    "name": "check_recorded",
+    "tags": [
+      "xtask",
+      "material-calibration"
+    ],
+    "testFile": "xtask/src/fit_material.rs"
   },
   {
     "description": "Compares an actual budget or scalar total against an explicit approved ceiling or the default 10% cumulative per-release growth cap.",
@@ -10287,6 +10397,26 @@
     "testFile": "crates/simbiguity-physics/src/gjk_tests.rs"
   },
   {
+    "description": "Evaluates one woven cloth texel from calibrated ClothParams and palette.",
+    "filePath": "crates/simbiguity-texture/src/cloth.rs",
+    "name": "cloth_sample",
+    "tags": [
+      "textures",
+      "material-calibration"
+    ],
+    "testFile": "crates/simbiguity-texture/src/cloth.rs"
+  },
+  {
+    "description": "Bakes a woven cloth MaterialMaps tile from explicit ClothParams.",
+    "filePath": "crates/simbiguity-texture/src/cloth.rs",
+    "name": "cloth_with",
+    "tags": [
+      "textures",
+      "material-calibration"
+    ],
+    "testFile": "crates/simbiguity-texture/src/cloth.rs"
+  },
+  {
     "description": "Decodes the five-element render_weather_cloud_info buffer into named cloud base, top, cover, type, and LCL fields.",
     "filePath": "site/js/weather-bridge.js",
     "name": "cloudInfoFromArray",
@@ -11021,6 +11151,16 @@
     "testFile": "crates/simbiguity-learn/src/linear_tests.rs"
   },
   {
+    "description": "Computes exposure-invariant mean-normalised per-channel linear RGB albedo histograms.",
+    "filePath": "crates/simbiguity-texture/src/stats.rs",
+    "name": "compute_albedo_histograms",
+    "tags": [
+      "textures",
+      "material-calibration"
+    ],
+    "testFile": "crates/simbiguity-texture/src/stats.rs"
+  },
+  {
     "description": "Computes attractors potential energy",
     "filePath": "crates/simbiguity-physics/src/world.rs",
     "name": "compute_attractors_potential",
@@ -11079,6 +11219,16 @@
     "testFile": "crates/simbiguity-reference/src/ground_truth/cornell.rs"
   },
   {
+    "description": "Computes the penalised scalar fitting objective combining distance metrics and acceptance thresholds.",
+    "filePath": "xtask/src/fit_material.rs",
+    "name": "compute_fit_loss",
+    "tags": [
+      "xtask",
+      "material-calibration"
+    ],
+    "testFile": "xtask/src/fit_material.rs"
+  },
+  {
     "description": "Evaluates deterministic PCG ISO film grain across a 2D pixel tile for a given frame using tonemap::apply_grain.",
     "filePath": "xtask/src/shader_parity_composite.rs",
     "name": "compute_grain_frame_expected",
@@ -11133,6 +11283,16 @@
     "testFile": "crates/simbiguity-flocks/src/tests.rs"
   },
   {
+    "description": "Computes structure-tensor orientation coherence, dominant gradient angle and directional histogram.",
+    "filePath": "crates/simbiguity-texture/src/stats.rs",
+    "name": "compute_orientation_field",
+    "tags": [
+      "textures",
+      "material-calibration"
+    ],
+    "testFile": "crates/simbiguity-texture/src/stats.rs"
+  },
+  {
     "description": "Finds steepest-descent D8 downstream receiver indices and distances on an elevation grid and counts interior pits.",
     "filePath": "crates/simbiguity-terrain/src/flow.rs",
     "name": "compute_raw_d8_receivers",
@@ -11141,6 +11301,16 @@
       "hydrology"
     ],
     "testFile": "crates/simbiguity-terrain/tests/acceptance.rs"
+  },
+  {
+    "description": "Computes a mean-centred roughness variation histogram over a surface tile.",
+    "filePath": "crates/simbiguity-texture/src/stats.rs",
+    "name": "compute_roughness_histogram",
+    "tags": [
+      "textures",
+      "material-calibration"
+    ],
+    "testFile": "crates/simbiguity-texture/src/stats.rs"
   },
   {
     "description": "Computes `simbiguity-sky` daylight, exponential atmosphere, camera exposure `ev100` and clear sky colour for `hour` (0..24) and `wind_speed` (m/s).",
@@ -11178,6 +11348,16 @@
       "landscape"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/landscape_scene.rs"
+  },
+  {
+    "description": "Computes normal-map tangent-space slope histogram, mean slope and RMS slope.",
+    "filePath": "crates/simbiguity-texture/src/stats.rs",
+    "name": "compute_slope_distribution",
+    "tags": [
+      "textures",
+      "material-calibration"
+    ],
+    "testFile": "crates/simbiguity-texture/src/stats.rs"
   },
   {
     "description": "Computes spring potential energy",
@@ -11484,6 +11664,16 @@
       "flip"
     ],
     "testFile": "crates/simbiguity-reference/src/flip.rs"
+  },
+  {
+    "description": "Performs one bounded coordinate-search sweep over a material parameter vector.",
+    "filePath": "xtask/src/fit_material.rs",
+    "name": "coordinate_sweep",
+    "tags": [
+      "xtask",
+      "material-calibration"
+    ],
+    "testFile": "xtask/src/fit_material.rs"
   },
   {
     "description": "Returns x with the sign bit of sign, exactly.",
@@ -12327,6 +12517,26 @@
     "testFile": "crates/simbiguity-props/src/clutter.rs"
   },
   {
+    "description": "Downloads a CC0 scan image from a URL into the local git-ignored cache via curl.",
+    "filePath": "xtask/src/fit_material_fetch.rs",
+    "name": "curl_download",
+    "tags": [
+      "xtask",
+      "material-calibration"
+    ],
+    "testFile": "xtask/src/fit_material_fetch.rs"
+  },
+  {
+    "description": "Fetches UTF-8 metadata text from Poly Haven API endpoints via curl.",
+    "filePath": "xtask/src/fit_material_fetch.rs",
+    "name": "curl_text",
+    "tags": [
+      "xtask",
+      "material-calibration"
+    ],
+    "testFile": "xtask/src/fit_material_fetch.rs"
+  },
+  {
     "description": "The cursor over a picked part: pointer where a click acts, otherwise grab.",
     "filePath": "site/demos/circuit-3d/pointer.js",
     "name": "cursorFor",
@@ -12440,6 +12650,26 @@
     "name": "damask",
     "tags": [
       "textures"
+    ],
+    "testFile": "crates/simbiguity-texture/src/wallpaper.rs"
+  },
+  {
+    "description": "Evaluates one calibrated damask wallpaper texel with motif repeat and paper mottling.",
+    "filePath": "crates/simbiguity-texture/src/wallpaper.rs",
+    "name": "damask_sample",
+    "tags": [
+      "textures",
+      "material-calibration"
+    ],
+    "testFile": "crates/simbiguity-texture/src/wallpaper.rs"
+  },
+  {
+    "description": "Bakes a damask wallpaper MaterialMaps tile from explicit calibrated WallpaperParams.",
+    "filePath": "crates/simbiguity-texture/src/wallpaper.rs",
+    "name": "damask_with",
+    "tags": [
+      "textures",
+      "material-calibration"
     ],
     "testFile": "crates/simbiguity-texture/src/wallpaper.rs"
   },
@@ -12942,6 +13172,16 @@
     "testFile": "crates/simbiguity-perception-wasm/src/lib.rs"
   },
   {
+    "description": "Decodes a fixed or dynamic Huffman DEFLATE block into the output byte stream.",
+    "filePath": "xtask/src/deflate.rs",
+    "name": "decode_huffman_block",
+    "tags": [
+      "xtask",
+      "material-calibration"
+    ],
+    "testFile": "xtask/src/deflate.rs"
+  },
+  {
     "description": "Decodes a numeric UI selector code into a single-locus monohybrid parent Genotype.",
     "filePath": "crates/simbiguity-life-wasm/src/cross.rs",
     "name": "decode_monohybrid_parent",
@@ -12960,6 +13200,26 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-render/src/decode.rs"
+  },
+  {
+    "description": "Unpacks one unfiltered PNG scanline pixel across grayscale, RGB, palette, gray-alpha and RGBA formats.",
+    "filePath": "xtask/src/png_decode.rs",
+    "name": "decode_pixel",
+    "tags": [
+      "xtask",
+      "material-calibration"
+    ],
+    "testFile": "xtask/src/png_decode.rs"
+  },
+  {
+    "description": "Decodes a non-interlaced 8-bit or 16-bit PNG buffer into a bottom-to-top RGBA8 Image.",
+    "filePath": "xtask/src/png_decode.rs",
+    "name": "decode_png",
+    "tags": [
+      "xtask",
+      "material-calibration"
+    ],
+    "testFile": "xtask/src/png_decode.rs"
   },
   {
     "description": "Helper for decode_share_v2",
@@ -13839,6 +14099,46 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-render/src/bloom.rs"
+  },
+  {
+    "description": "Area-averages an sRGB RGBA8 albedo image onto an analysis-size linear RGB grid.",
+    "filePath": "crates/simbiguity-texture/src/stats.rs",
+    "name": "downsample_albedo_linear",
+    "tags": [
+      "textures",
+      "material-calibration"
+    ],
+    "testFile": "crates/simbiguity-texture/src/stats.rs"
+  },
+  {
+    "description": "Generic area-averaging grid downsampler shared across albedo, roughness and normal statistics.",
+    "filePath": "crates/simbiguity-texture/src/stats.rs",
+    "name": "downsample_grid",
+    "tags": [
+      "textures",
+      "material-calibration"
+    ],
+    "testFile": "crates/simbiguity-texture/src/stats.rs"
+  },
+  {
+    "description": "Area-averages tangent-space normal map vectors onto an analysis grid and re-normalises.",
+    "filePath": "crates/simbiguity-texture/src/stats.rs",
+    "name": "downsample_normals",
+    "tags": [
+      "textures",
+      "material-calibration"
+    ],
+    "testFile": "crates/simbiguity-texture/src/stats.rs"
+  },
+  {
+    "description": "Area-averages the green roughness channel of an ORM image onto an analysis grid.",
+    "filePath": "crates/simbiguity-texture/src/stats.rs",
+    "name": "downsample_roughness",
+    "tags": [
+      "textures",
+      "material-calibration"
+    ],
+    "testFile": "crates/simbiguity-texture/src/stats.rs"
   },
   {
     "description": "Converts a 1-based day of year into a (month, day) pair for solar position lookup.",
@@ -14926,6 +15226,16 @@
     "testFile": "repo-rules/src/realtime_budget_gate_tests.rs"
   },
   {
+    "description": "Parses dynamic Huffman literal/length and distance tables from a DEFLATE bit stream.",
+    "filePath": "xtask/src/deflate.rs",
+    "name": "dynamic_tables",
+    "tags": [
+      "xtask",
+      "material-calibration"
+    ],
+    "testFile": "xtask/src/deflate.rs"
+  },
+  {
     "description": "Triangulates a simple CCW 2D polygon via ear clipping.",
     "filePath": "crates/simbiguity-geometry/src/extrude.rs",
     "name": "ear_clip_2d",
@@ -15111,6 +15421,16 @@
       "simbiguity-foundations"
     ],
     "testFile": "crates/simbiguity-math/src/linsolve.rs"
+  },
+  {
+    "description": "Computes normalised 1D Wasserstein-1 earth mover distance between two histograms.",
+    "filePath": "crates/simbiguity-texture/src/stats.rs",
+    "name": "emd_1d",
+    "tags": [
+      "textures",
+      "material-calibration"
+    ],
+    "testFile": "crates/simbiguity-texture/src/stats.rs"
   },
   {
     "description": "Emits ear-clipped start and end caps for open sweep paths.",
@@ -15589,6 +15909,16 @@
     "testFile": "crates/simbiguity-signals-wasm/src/lib.rs"
   },
   {
+    "description": "Evaluates a candidate parameter vector by anchoring albedo, baking maps and scoring fit loss.",
+    "filePath": "xtask/src/fit_material.rs",
+    "name": "eval_candidate",
+    "tags": [
+      "xtask",
+      "material-calibration"
+    ],
+    "testFile": "xtask/src/fit_material.rs"
+  },
+  {
     "description": "Evaluates event-locked trial averaging and the empirical 1/sqrt(N) noise-shrinkage curve into a flat f64 buffer for the signals WASM bridge.",
     "filePath": "crates/simbiguity-signals-wasm/src/eval_epochs_sync.rs",
     "name": "eval_epochs",
@@ -16040,6 +16370,16 @@
     "tests": [
       "analysis::tests::extract_letters_folds_case_and_strips_non_letters"
     ]
+  },
+  {
+    "description": "Extracts a 1k PNG map download URL from Poly Haven asset files JSON.",
+    "filePath": "xtask/src/fit_material_fetch.rs",
+    "name": "extract_polyhaven_1k_png_url",
+    "tags": [
+      "xtask",
+      "material-calibration"
+    ],
+    "testFile": "xtask/src/fit_material_fetch.rs"
   },
   {
     "description": "Collects non-empty trimmed command strings from a named array section such as staticChecks or testRunners in editor.json.",
@@ -16955,6 +17295,26 @@
     "testFile": "crates/simbiguity-fluids/src/advect.rs"
   },
   {
+    "description": "Returns lower and upper search bounds for each dimension of a material parameter family.",
+    "filePath": "xtask/src/fit_material_specs.rs",
+    "name": "family_bounds",
+    "tags": [
+      "xtask",
+      "material-calibration"
+    ],
+    "testFile": "xtask/src/fit_material_specs.rs"
+  },
+  {
+    "description": "Returns deterministic multi-start seed vectors for optimising a material parameter family.",
+    "filePath": "xtask/src/fit_material_specs.rs",
+    "name": "family_starts",
+    "tags": [
+      "xtask",
+      "material-calibration"
+    ],
+    "testFile": "xtask/src/fit_material_specs.rs"
+  },
+  {
     "description": "Adds a filled polygon to a mesh as a triangle fan, written in both windings so it shows whichever way the picture is flipped.",
     "filePath": "crates/simbiguity-chemistry-wasm/src/flame_picture.rs",
     "name": "fan",
@@ -17043,10 +17403,40 @@
     ]
   },
   {
+    "description": "Downloads missing Diffuse, Rough and nor_gl 1k PNG maps for a Poly Haven asset into the cache.",
+    "filePath": "xtask/src/fit_material_fetch.rs",
+    "name": "fetch_polyhaven_maps",
+    "tags": [
+      "xtask",
+      "material-calibration"
+    ],
+    "testFile": "xtask/src/fit_material_fetch.rs"
+  },
+  {
     "description": "Forward 2D radix-2 FFT in place over a row-major `width × height` buffer. Both `width` and `height` must be powers of two, and `data.len()` must equal `width * height`.",
     "filePath": "crates/simbiguity-math/src/fft.rs",
     "name": "fft2d",
     "testFile": "crates/simbiguity-math/src/fft.rs"
+  },
+  {
+    "description": "In-place deterministic radix-2 Cooley-Tukey 1D FFT using simbiguity-math float ops.",
+    "filePath": "crates/simbiguity-texture/src/stats.rs",
+    "name": "fft_1d",
+    "tags": [
+      "textures",
+      "material-calibration"
+    ],
+    "testFile": "crates/simbiguity-texture/src/stats.rs"
+  },
+  {
+    "description": "Computes the zero-mean 2D radix-2 FFT of a square real luminance grid.",
+    "filePath": "crates/simbiguity-texture/src/stats.rs",
+    "name": "fft_2d_real",
+    "tags": [
+      "textures",
+      "material-calibration"
+    ],
+    "testFile": "crates/simbiguity-texture/src/stats.rs"
   },
   {
     "description": "Forward 1D radix-2 Cooley–Tukey FFT in place. `data.len()` must be a power of two.",
@@ -17314,6 +17704,16 @@
       "rigid-body-contacts"
     ],
     "testFile": "crates/simbiguity-physics/src/contact_tests.rs"
+  },
+  {
+    "description": "Looks up a photograph-calibrated material record by its stable identifier.",
+    "filePath": "crates/simbiguity-texture/src/calibrated.rs",
+    "name": "find",
+    "tags": [
+      "textures",
+      "material-calibration"
+    ],
+    "testFile": "crates/simbiguity-texture/src/calibrated.rs"
   },
   {
     "description": "Discovers a runnable Chrome or Chromium executable via environment variables, standard OS install paths, or Playwright browser caches.",
@@ -17674,6 +18074,16 @@
     "testFile": "crates/simbiguity-render/src/ltc.rs"
   },
   {
+    "description": "Runs multi-start coordinate search with pattern acceleration to fit one material against photo stats.",
+    "filePath": "xtask/src/fit_material.rs",
+    "name": "fit_one",
+    "tags": [
+      "xtask",
+      "material-calibration"
+    ],
+    "testFile": "xtask/src/fit_material.rs"
+  },
+  {
     "description": "Fits a log-log power-law scaling curve L = a * C^p with R^2 via ordinary least squares.",
     "filePath": "crates/simbiguity-learn/src/scaling.rs",
     "name": "fit_power_law",
@@ -17706,6 +18116,16 @@
     "filePath": "crates/simbiguity-chemistry-wasm/src/flame_readouts.rs",
     "name": "fixed_suffix",
     "testFile": "crates/simbiguity-chemistry-wasm/src/flame_readouts.rs"
+  },
+  {
+    "description": "Constructs the RFC 1951 fixed Huffman literal/length and distance lookup tables.",
+    "filePath": "xtask/src/deflate.rs",
+    "name": "fixed_tables",
+    "tags": [
+      "xtask",
+      "material-calibration"
+    ],
+    "testFile": "xtask/src/deflate.rs"
   },
   {
     "description": "Builds the demo flag: a 1.5 by 1 m sheet pinned to a pole in a steady 6 m/s wind.",
@@ -18307,11 +18727,31 @@
     "testFile": "crates/simbiguity-audio-wasm/src/catalog.rs"
   },
   {
+    "description": "Evaluates one plank floorboard texel with grooves, wear, scuffs and calibrated wood grain.",
+    "filePath": "crates/simbiguity-texture/src/wood.rs",
+    "name": "floorboard_sample",
+    "tags": [
+      "textures",
+      "material-calibration"
+    ],
+    "testFile": "crates/simbiguity-texture/src/wood.rs"
+  },
+  {
     "description": "Bakes a two-metre tile of worn oak floorboards with staggered joints, per-board tint and phase, grooves and foot-traffic wear.",
     "filePath": "crates/simbiguity-texture/src/wood.rs",
     "name": "floorboards",
     "tags": [
       "textures"
+    ],
+    "testFile": "crates/simbiguity-texture/src/wood.rs"
+  },
+  {
+    "description": "Bakes worn plank floorboards from explicit FloorboardParams on a 2 m tile.",
+    "filePath": "crates/simbiguity-texture/src/wood.rs",
+    "name": "floorboards_with",
+    "tags": [
+      "textures",
+      "material-calibration"
     ],
     "testFile": "crates/simbiguity-texture/src/wood.rs"
   },
@@ -18706,6 +19146,16 @@
     "testFile": "site/demos/obscura/readouts.test.js"
   },
   {
+    "description": "Formats a slice of f64 values as a fixed-precision bracketed array literal.",
+    "filePath": "xtask/src/fit_material_format.rs",
+    "name": "fmt_arr",
+    "tags": [
+      "xtask",
+      "material-calibration"
+    ],
+    "testFile": "xtask/src/fit_material_format.rs"
+  },
+  {
     "description": "Formats `prefix`, `n`, and `suffix` without pulling `core::fmt` into WASM.",
     "filePath": "crates/simbiguity-circuits-wasm/src/slot.rs",
     "name": "fmt_num",
@@ -18792,6 +19242,16 @@
       "repo-rules"
     ],
     "testFile": "repo-rules/src/timing_budget_tests.rs"
+  },
+  {
+    "description": "Looks up the photograph-calibrated material record for a procedural Preset variant.",
+    "filePath": "crates/simbiguity-texture/src/calibrated.rs",
+    "name": "for_preset",
+    "tags": [
+      "textures",
+      "material-calibration"
+    ],
+    "testFile": "crates/simbiguity-texture/src/calibrated.rs"
   },
   {
     "description": "Normalizes a WebGPU GPUAdapter info object into a plain JSON-serializable summary including the isFallbackAdapter flag.",
@@ -20252,6 +20712,16 @@
     "testFile": "crates/simbiguity-render/src/tonemap.rs"
   },
   {
+    "description": "Evaluates one calibrated wood grain texel with ray flecks, multi-scale grain and tonal drift.",
+    "filePath": "crates/simbiguity-texture/src/wood.rs",
+    "name": "grain_with",
+    "tags": [
+      "textures",
+      "material-calibration"
+    ],
+    "testFile": "crates/simbiguity-texture/src/wood.rs"
+  },
+  {
     "description": "Evaluate two-lane F64x2 oak wood grain bands and pore pattern for a pair of adjacent texels",
     "filePath": "crates/simbiguity-texture/src/wood.rs",
     "name": "grain_x2",
@@ -21541,6 +22011,16 @@
     "testFile": "crates/simbiguity-physics/src/joint_rows.rs"
   },
   {
+    "description": "Maps a normalised scalar in unit range into a clamped histogram bin index.",
+    "filePath": "crates/simbiguity-texture/src/stats.rs",
+    "name": "histogram_bin",
+    "tags": [
+      "textures",
+      "material-calibration"
+    ],
+    "testFile": "crates/simbiguity-texture/src/stats.rs"
+  },
+  {
     "description": "Builds a Hit from a Collision and its restitution: impulse m*v*(1+e) over the Hertz contact time.",
     "filePath": "crates/simbiguity-audio-wasm/src/contact.rs",
     "name": "hit",
@@ -22420,6 +22900,26 @@
       "eeg"
     ],
     "testFile": "crates/simbiguity-bioelectric/src/tests.rs"
+  },
+  {
+    "description": "Decompresses a raw RFC 1951 DEFLATE bit stream across stored and Huffman blocks.",
+    "filePath": "xtask/src/deflate.rs",
+    "name": "inflate_deflate",
+    "tags": [
+      "xtask",
+      "material-calibration"
+    ],
+    "testFile": "xtask/src/deflate.rs"
+  },
+  {
+    "description": "Validates an RFC 1950 zlib header and inflates its embedded DEFLATE payload.",
+    "filePath": "xtask/src/deflate.rs",
+    "name": "inflate_zlib",
+    "tags": [
+      "xtask",
+      "material-calibration"
+    ],
+    "testFile": "xtask/src/deflate.rs"
   },
   {
     "description": "Wires Learn demo controls, loads the WASM engine, and renders the active experiment panel.",
@@ -25444,6 +25944,16 @@
     "testFile": "crates/simbiguity-circuits-puzzle/src/level_format.rs"
   },
   {
+    "description": "Loads or fetches cached CC0 Poly Haven maps and computes their MaterialStats.",
+    "filePath": "xtask/src/fit_material_fetch.rs",
+    "name": "load_or_fetch_photo_stats",
+    "tags": [
+      "xtask",
+      "material-calibration"
+    ],
+    "testFile": "xtask/src/fit_material_fetch.rs"
+  },
+  {
     "description": "Piecewise Gaussian lobe with separate widths either side of its peak, the building block of the CIE fit.",
     "filePath": "crates/simbiguity-colour/src/blackbody.rs",
     "name": "lobe",
@@ -27060,6 +27570,16 @@
       "simd"
     ],
     "testFile": "crates/simbiguity-fluids/src/poisson/cg.rs"
+  },
+  {
+    "description": "Computes the maximum per-channel linear RGB difference between two mean albedos.",
+    "filePath": "xtask/src/fit_material.rs",
+    "name": "max_albedo_shift",
+    "tags": [
+      "xtask",
+      "material-calibration"
+    ],
+    "testFile": "xtask/src/fit_material.rs"
   },
   {
     "description": "Computes the steepest interior D8 slope angle in radians across a heightfield.",
@@ -29272,6 +29792,16 @@
     "testFile": "crates/simbiguity-terrain/tests/acceptance.rs"
   },
   {
+    "description": "Computes rotation-tolerant orientation coherence and histogram distance between two MaterialStats.",
+    "filePath": "crates/simbiguity-texture/src/stats.rs",
+    "name": "orientation_distance",
+    "tags": [
+      "textures",
+      "material-calibration"
+    ],
+    "testFile": "crates/simbiguity-texture/src/stats.rs"
+  },
+  {
     "description": "The rotation still to make from a body's orientation to its goal as a vector along the axis, taking the short way round.",
     "filePath": "crates/simbiguity-physics/src/hands/grip.rs",
     "name": "orientation_error",
@@ -29556,6 +30086,16 @@
     "testFile": "crates/simbiguity-render/src/ltc.rs"
   },
   {
+    "description": "Packs a decoded grayscale roughness image into the green channel of a glTF ORM image.",
+    "filePath": "xtask/src/fit_material_fetch.rs",
+    "name": "pack_roughness_to_orm",
+    "tags": [
+      "xtask",
+      "material-calibration"
+    ],
+    "testFile": "xtask/src/fit_material_fetch.rs"
+  },
+  {
     "description": "Builds the SAH BVH and serializes an entire TraceScene into a deterministic 16-byte-aligned WGPT binary blob plus export statistics.",
     "filePath": "xtask/src/webgpu_pack.rs",
     "name": "pack_trace_scene",
@@ -29602,6 +30142,16 @@
     "filePath": "crates/simbiguity-fluids/src/flip/sparse.rs",
     "name": "padded_subgrid_range",
     "testFile": "crates/simbiguity-fluids/src/flip/sparse.rs"
+  },
+  {
+    "description": "Computes the PNG Paeth predictor byte for scanline unfiltering.",
+    "filePath": "xtask/src/png_decode.rs",
+    "name": "paeth",
+    "tags": [
+      "xtask",
+      "material-calibration"
+    ],
+    "testFile": "xtask/src/png_decode.rs"
   },
   {
     "description": "Pushes a mesh with its colour, bind and draw commands; an empty mesh is skipped so it costs nothing.",
@@ -29967,6 +30517,16 @@
     "testFile": "repo-rules/src/wasm_budget_tests.rs"
   },
   {
+    "description": "Parses CLI arguments for xtask fit-material including material filter, cache dir, date and check mode.",
+    "filePath": "xtask/src/fit_material.rs",
+    "name": "parse_args",
+    "tags": [
+      "xtask",
+      "material-calibration"
+    ],
+    "testFile": "xtask/src/fit_material.rs"
+  },
+  {
     "description": "The version to release and whether --dry-run was given, from the command's arguments.",
     "filePath": "xtask/src/release.rs",
     "name": "parse_args",
@@ -30221,6 +30781,16 @@
       "budgets"
     ],
     "testFile": "xtask/src/budget_restore.rs"
+  },
+  {
+    "description": "Validates a PNG signature and parses IHDR, PLTE and IDAT chunks.",
+    "filePath": "xtask/src/png_decode.rs",
+    "name": "parse_png_chunks",
+    "tags": [
+      "xtask",
+      "material-calibration"
+    ],
+    "testFile": "xtask/src/png_decode.rs"
   },
   {
     "description": "Parses a numeric pool scene kind from the WASM boundary or records an error message and returns None.",
@@ -30543,6 +31113,16 @@
       "geometry"
     ],
     "testFile": "crates/simbiguity-geometry/src/shapes.rs"
+  },
+  {
+    "description": "Tests a Hooke-Jeeves pattern acceleration step along the latest coordinate-sweep improvement vector.",
+    "filePath": "xtask/src/fit_material.rs",
+    "name": "pattern_accelerate",
+    "tags": [
+      "xtask",
+      "material-calibration"
+    ],
+    "testFile": "xtask/src/fit_material.rs"
   },
   {
     "description": "Computes all P0 pbr.frag Rust reference payloads across 12 Rust render modules and serializes compact JSON.",
@@ -32546,6 +33126,16 @@
     "testFile": "crates/simbiguity-physics-view/src/hands/room.rs"
   },
   {
+    "description": "Bakes a photograph-calibrated tile of worn pine floorboards.",
+    "filePath": "crates/simbiguity-texture/src/wood.rs",
+    "name": "pine_floorboards",
+    "tags": [
+      "textures",
+      "material-calibration"
+    ],
+    "testFile": "crates/simbiguity-texture/src/wood.rs"
+  },
+  {
     "description": "Builds a rigid Transform rotating about an arbitrary 3D axis passing through a pivot point.",
     "filePath": "crates/simbiguity-props/src/lib.rs",
     "name": "pivot_transform",
@@ -33107,6 +33697,26 @@
     "name": "plaster",
     "tags": [
       "textures"
+    ],
+    "testFile": "crates/simbiguity-texture/src/plaster.rs"
+  },
+  {
+    "description": "Evaluates one hand-trowelled lime plaster texel with trowel relief, sand tooth and cracks.",
+    "filePath": "crates/simbiguity-texture/src/plaster.rs",
+    "name": "plaster_sample",
+    "tags": [
+      "textures",
+      "material-calibration"
+    ],
+    "testFile": "crates/simbiguity-texture/src/plaster.rs"
+  },
+  {
+    "description": "Bakes a lime plaster MaterialMaps tile from explicit calibrated PlasterParams.",
+    "filePath": "crates/simbiguity-texture/src/plaster.rs",
+    "name": "plaster_with",
+    "tags": [
+      "textures",
+      "material-calibration"
     ],
     "testFile": "crates/simbiguity-texture/src/plaster.rs"
   },
@@ -34920,6 +35530,16 @@
       "ecg"
     ],
     "testFile": "crates/simbiguity-bioelectric/src/tests.rs"
+  },
+  {
+    "description": "Computes the L1-normalised radially averaged spatial-frequency amplitude spectrum of a tile.",
+    "filePath": "crates/simbiguity-texture/src/stats.rs",
+    "name": "radial_spectrum",
+    "tags": [
+      "textures",
+      "material-calibration"
+    ],
+    "testFile": "crates/simbiguity-texture/src/stats.rs"
   },
   {
     "description": "One random path's estimate of radiance arriving along a ray, with next-event estimation and Russian roulette.",
@@ -39111,6 +39731,16 @@
     "testFile": "crates/simbiguity-reference/src/render.rs"
   },
   {
+    "description": "Renders calibrated parameter constants and ALL_CALIBRATED table into no_std Rust source.",
+    "filePath": "xtask/src/fit_material_format.rs",
+    "name": "render_rust",
+    "tags": [
+      "xtask",
+      "material-calibration"
+    ],
+    "testFile": "xtask/src/fit_material_format.rs"
+  },
+  {
     "description": "Builds simbiguity-plot line meshes, draw commands, and tick labels for a canvas chart.",
     "filePath": "crates/simbiguity-life-wasm/src/charts.rs",
     "name": "render_series_chart",
@@ -39375,6 +40005,16 @@
       "sun-and-sky"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/sun.rs"
+  },
+  {
+    "description": "Renders fitted parameters, citations, metrics and target stats into calibration.toml format.",
+    "filePath": "xtask/src/fit_material_format.rs",
+    "name": "render_toml",
+    "tags": [
+      "xtask",
+      "material-calibration"
+    ],
+    "testFile": "xtask/src/fit_material_format.rs"
   },
   {
     "description": "WASM export populating a weather view's cloud readout buffer (base, top, cover, kind, exact LCL).",
@@ -39858,6 +40498,16 @@
     "testFile": "crates/simbiguity-physics/src/softbody_tests.rs"
   },
   {
+    "description": "Resolves the anchored linear RGB albedo for a calibration target from simbiguity-materials.",
+    "filePath": "xtask/src/fit_material_specs.rs",
+    "name": "resolve_target_albedo",
+    "tags": [
+      "xtask",
+      "material-calibration"
+    ],
+    "testFile": "xtask/src/fit_material_specs.rs"
+  },
+  {
     "description": "Folds a material's attached albedo and metallic-roughness texture means into its scalar `color`, `roughness`, and `metallic` fields so CPU light transport (`GiScene`, `TraceScene`) sees the textured surface's actual reflectance rather than the `[1, 1, 1]` tint multiplier.",
     "filePath": "crates/simbiguity-render/src/scene.rs",
     "name": "resolve_textured_material",
@@ -39895,6 +40545,16 @@
       "materials"
     ],
     "testFile": "crates/simbiguity-materials/src/derived.rs"
+  },
+  {
+    "description": "Reverses the low bit sequence of a canonical Huffman code for fast table lookup.",
+    "filePath": "xtask/src/deflate.rs",
+    "name": "reverse_bits",
+    "tags": [
+      "xtask",
+      "material-calibration"
+    ],
+    "testFile": "xtask/src/deflate.rs"
   },
   {
     "description": "Linear sRGB of `xyz`, white-balanced to daylight, with colours the screen cannot show clipped at 0. Cutting a spectrum to 8 bands blurs it slightly, so banded daylight comes out about 3 % off neutral. Each channel is divided by banded daylight's own RGB ([`daylight_rgb`]), the way a camera's white balance works, so a white wall in daylight is exactly white on screen.",
@@ -40513,6 +41173,16 @@
       "public-api"
     ],
     "testFile": "crates/simbiguity/examples/room_with_a_falling_book.rs"
+  },
+  {
+    "description": "Entry point for xtask fit-material orchestrating scan fetching, parameter fitting and output writing.",
+    "filePath": "xtask/src/fit_material.rs",
+    "name": "run",
+    "tags": [
+      "xtask",
+      "material-calibration"
+    ],
+    "testFile": "xtask/src/fit_material.rs"
   },
   {
     "description": "The release command: checks the version, workspace version, changelog notes, API listings and git state, then creates the annotated tag unless --dry-run.",
@@ -43718,6 +44388,16 @@
     "filePath": "crates/simbiguity-render-wasm/src/sss_scenes.rs",
     "name": "soap_sss",
     "testFile": "crates/simbiguity-render-wasm/src/sss_scenes.rs"
+  },
+  {
+    "description": "Computes the periodic 3x3 Sobel luminance gradient at one grid coordinate.",
+    "filePath": "crates/simbiguity-texture/src/stats.rs",
+    "name": "sobel_gradient",
+    "tags": [
+      "textures",
+      "material-calibration"
+    ],
+    "testFile": "crates/simbiguity-texture/src/stats.rs"
   },
   {
     "description": "Builds the polished brass PBR material used for bulb sockets and terminals.",
@@ -47140,6 +47820,16 @@
     "testFile": "crates/simbiguity-render/src/subsurface.rs"
   },
   {
+    "description": "Computes the circular cross-section height profile for a single yarn thread.",
+    "filePath": "crates/simbiguity-texture/src/cloth.rs",
+    "name": "thread_profile",
+    "tags": [
+      "textures",
+      "material-calibration"
+    ],
+    "testFile": "crates/simbiguity-texture/src/cloth.rs"
+  },
+  {
     "description": "Runs one animation-frame erosion tick, updates elapsed years or storm seconds, redraws, and schedules the next frame.",
     "filePath": "site/demos/landscape/controller.js",
     "name": "tickErode",
@@ -47354,6 +48044,16 @@
       "flip"
     ],
     "testFile": "crates/simbiguity-reference/src/flip.rs"
+  },
+  {
+    "description": "Returns the current UTC ISO-8601 date string for stamping calibration records.",
+    "filePath": "xtask/src/fit_material.rs",
+    "name": "today_date",
+    "tags": [
+      "xtask",
+      "material-calibration"
+    ],
+    "testFile": "xtask/src/fit_material.rs"
   },
   {
     "description": "The closed-door list with one door toggled, kept sorted, without changing the input.",
@@ -47880,6 +48580,16 @@
     "testFile": "crates/simbiguity-props/src/furniture/mod.rs"
   },
   {
+    "description": "Computes normalised total-variation distance between two discrete distributions.",
+    "filePath": "crates/simbiguity-texture/src/stats.rs",
+    "name": "tv_distance",
+    "tags": [
+      "textures",
+      "material-calibration"
+    ],
+    "testFile": "crates/simbiguity-texture/src/stats.rs"
+  },
+  {
     "description": "Display fade for the sky after sunset: tenfold dimmer every 2.8 degrees the sun sinks, zero past -18 degrees.",
     "filePath": "crates/simbiguity-sky/src/atmosphere.rs",
     "name": "twilight_fade",
@@ -47964,6 +48674,16 @@
       "transmission"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/glass_scenes.rs"
+  },
+  {
+    "description": "Reverses PNG scanline filter types None, Sub, Up, Average and Paeth in place.",
+    "filePath": "xtask/src/png_decode.rs",
+    "name": "unfilter_row",
+    "tags": [
+      "xtask",
+      "material-calibration"
+    ],
+    "testFile": "xtask/src/png_decode.rs"
   },
   {
     "description": "Maps a uniform slot word to its Uniform, or None.",
@@ -51431,6 +52151,26 @@
     "testFile": "crates/simbiguity-texture/src/wood.rs"
   },
   {
+    "description": "Bakes a calibrated wood grain MaterialMaps tile from explicit WoodParams.",
+    "filePath": "crates/simbiguity-texture/src/wood.rs",
+    "name": "wood_with",
+    "tags": [
+      "textures",
+      "material-calibration"
+    ],
+    "testFile": "crates/simbiguity-texture/src/wood.rs"
+  },
+  {
+    "description": "Bakes a photograph-calibrated tile of woven wool fabric.",
+    "filePath": "crates/simbiguity-texture/src/cloth.rs",
+    "name": "wool",
+    "tags": [
+      "textures",
+      "material-calibration"
+    ],
+    "testFile": "crates/simbiguity-texture/src/cloth.rs"
+  },
+  {
     "description": "The repository URL from the workspace Cargo.toml.",
     "filePath": "xtask/src/main.rs",
     "name": "workspace_repository",
@@ -52251,6 +52991,26 @@
     "testFile": "site/integration/rhythms-wasm.test.js"
   },
   {
+    "description": "Writes one CalibratedMaterial struct literal into generated calibrated_data.rs.",
+    "filePath": "xtask/src/fit_material_format.rs",
+    "name": "write_rust_calibrated_entry",
+    "tags": [
+      "xtask",
+      "material-calibration"
+    ],
+    "testFile": "xtask/src/fit_material_format.rs"
+  },
+  {
+    "description": "Writes one typed generator parameter pub const literal into calibrated_data.rs.",
+    "filePath": "xtask/src/fit_material_format.rs",
+    "name": "write_rust_const",
+    "tags": [
+      "xtask",
+      "material-calibration"
+    ],
+    "testFile": "xtask/src/fit_material_format.rs"
+  },
+  {
     "description": "Writes the 20-word WGPT binary header containing magic, version, section counts, byte offsets, and total length.",
     "filePath": "xtask/src/webgpu_pack.rs",
     "name": "write_scene_header",
@@ -52334,6 +53094,26 @@
       "shader-parity"
     ],
     "testFile": "xtask/src/shader_parity_p0_tests.rs"
+  },
+  {
+    "description": "Writes one material table entry with citation, metrics and target stats into calibration.toml.",
+    "filePath": "xtask/src/fit_material_format.rs",
+    "name": "write_toml_material_entry",
+    "tags": [
+      "xtask",
+      "material-calibration"
+    ],
+    "testFile": "xtask/src/fit_material_format.rs"
+  },
+  {
+    "description": "Writes generator-specific fitted parameter fields into a calibration.toml params section.",
+    "filePath": "xtask/src/fit_material_format.rs",
+    "name": "write_toml_params",
+    "tags": [
+      "xtask",
+      "material-calibration"
+    ],
+    "testFile": "xtask/src/fit_material_format.rs"
   },
   {
     "description": "Appends the AgX filmic tonemap and sRGB encoding JSON reference section for composite.frag parity.",

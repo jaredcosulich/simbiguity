@@ -12,7 +12,7 @@ use simbiguity_math::{float, F64x2};
 
 use crate::maps::{MaterialMaps, Sample};
 use crate::noise::Noise;
-use crate::{mix3, scale3, smoothstep, TextureError};
+use crate::{apply_albedo_gain, mix3, scale3, smoothstep, TextureError};
 
 #[inline]
 fn smoothstep_x2(e0: F64x2, e1: F64x2, x: F64x2) -> F64x2 {
@@ -193,15 +193,22 @@ pub fn grain_x2(
 /// its noise and its [`Figure`] both drawn from `seed`. Vectorised two texels
 /// at a time via [`F64x2`] and bit-identical to [`wood_scalar`].
 pub fn wood(species: &Species, seed: u64, size: u32) -> Result<MaterialMaps, TextureError> {
-    let noise = Noise::new(seed);
-    let figure = Figure::random(&mut Rng::with_stream(seed, 3));
-    MaterialMaps::bake_pairs(
-        size,
-        0.5,
-        |v| noise.fbm(0.31, v, 1, 2, 2, 0.5),
-        |&years, u, v| grain_x2(&noise, species, u, v, years, figure),
-        |_, u, v| grain(&noise, species, u, v, figure),
-    )
+    #[cfg(target_arch = "wasm32")]
+    {
+        wood_scalar(species, seed, size)
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let noise = Noise::new(seed);
+        let figure = Figure::random(&mut Rng::with_stream(seed, 3));
+        MaterialMaps::bake_pairs(
+            size,
+            0.5,
+            |v| noise.fbm(0.31, v, 1, 2, 2, 0.5),
+            |&years, u, v| grain_x2(&noise, species, u, v, years, figure),
+            |_, u, v| grain(&noise, species, u, v, figure),
+        )
+    }
 }
 
 /// Scalar reference twin of [`wood`], evaluating one texel at a time through
@@ -212,10 +219,256 @@ pub fn wood_scalar(species: &Species, seed: u64, size: u32) -> Result<MaterialMa
     MaterialMaps::bake(size, 0.5, |u, v| grain(&noise, species, u, v, figure))
 }
 
+/// Calibrated parameters for procedural wood grain, adding photograph-fitted
+/// controls (medullary ray flecks, fine micro-grain, broad tonal drift,
+/// roughness spread and physical relief scale) while keeping mean linear
+/// albedo anchored to `simbiguity-materials`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct WoodParams {
+    /// Linear RGB of the pale spring growth (earlywood).
+    pub earlywood: [f64; 3],
+    /// Linear RGB of the dark summer growth (latewood).
+    pub latewood: [f64; 3],
+    /// Whole rings across one tile.
+    pub rings: u32,
+    /// Ring wander amplitude, in rings.
+    pub wander: f64,
+    /// Open vessel pore density, `0..=1`.
+    pub pores: f64,
+    /// Medullary ray fleck prominence across the grain, `0..=1`.
+    pub ray_flecks: f64,
+    /// Longitudinal fibre-streak tonal amplitude.
+    pub streak_amp: f64,
+    /// Mid-frequency cathedral/vessel grain tonal amplitude.
+    pub mid_grain: f64,
+    /// High-frequency micro-grain tonal amplitude.
+    pub fine_grain: f64,
+    /// Low-frequency heartwood/sapwood tonal drift amplitude.
+    pub broad_tone: f64,
+    /// Base roughness anchored to `simbiguity-materials`.
+    pub roughness: f64,
+    /// Roughness spread across rings, pores and fibres.
+    pub roughness_spread: f64,
+    /// Multiplier on physical grain height relief (`1.0` = baseline).
+    pub height_scale: f64,
+    /// Per-channel calibration gain keeping mean linear albedo on the
+    /// `simbiguity-materials` measurement.
+    pub albedo_gain: [f64; 3],
+}
+
+impl WoodParams {
+    /// Converts a baseline [`Species`] into [`WoodParams`] with neutral
+    /// calibration extras.
+    pub const fn from_species(species: Species) -> WoodParams {
+        WoodParams {
+            earlywood: species.earlywood,
+            latewood: species.latewood,
+            rings: species.rings,
+            wander: species.wander,
+            pores: species.pores,
+            ray_flecks: 0.0,
+            streak_amp: 0.12,
+            mid_grain: 0.0,
+            fine_grain: 0.0,
+            broad_tone: 0.0,
+            roughness: species.roughness,
+            roughness_spread: 1.0,
+            height_scale: 1.0,
+            albedo_gain: [1.0, 1.0, 1.0],
+        }
+    }
+}
+
+impl Default for WoodParams {
+    fn default() -> WoodParams {
+        WoodParams::from_species(Species::OAK)
+    }
+}
+
+/// One texel of calibrated wood grain at tile coordinates `(u, v)`.
+pub fn grain_with(noise: &Noise, params: &WoodParams, u: f64, v: f64, figure: Figure) -> Sample {
+    let rings = f64::from(params.rings.max(1));
+    let bend = noise.warped(u, v, 1, 3, 3, 0.5, 0.25);
+    let years = noise.fbm(0.31, v, 1, 2, 2, 0.5);
+    let r =
+        v * rings + f64::from(figure.slant) * u + params.wander * bend + 1.2 * years + figure.phase;
+    let s = r - float::floor(r);
+    let late = smoothstep(0.55, 0.88, s) * (1.0 - smoothstep(0.95, 1.0, s));
+    let streak = noise.fbm(u, v, 2, 28, 3, 0.5);
+    let p = noise.value(u * 12.0, v * 220.0, 12, 220);
+    let pore = smoothstep(1.0 - 0.12 * params.pores.clamp(0.0, 1.0), 1.0, p) * (1.0 - late);
+    // Medullary ray flecks: short pale glints running across the rings.
+    let ray_raw = noise.fbm(u + 0.19, v + 0.61, 20, 6, 2, 0.5) * 0.5 + 0.5;
+    let ray = params.ray_flecks.clamp(0.0, 1.0) * smoothstep(0.58, 0.82, ray_raw);
+    // Mid-frequency vessel/cathedral grain, crisp high-frequency fibre grain and broad sapwood drift.
+    let mid = noise.fbm(u + 0.41, v + 0.53, 4, 14, 2, 0.5);
+    let fine = noise.value((u + 0.37) * 44.0, (v + 0.11) * 52.0, 44, 52) * 2.0 - 1.0;
+    let broad = noise.fbm(u + 0.71, v + 0.23, 2, 2, 3, 0.5);
+
+    let base = mix3(params.earlywood, params.latewood, late);
+    let mod_factor = ((1.0
+        + params.streak_amp * streak
+        + params.mid_grain * mid
+        + params.fine_grain * fine
+        + params.broad_tone * broad
+        + 0.22 * ray)
+        * (1.0 - 0.55 * pore))
+        .max(0.05);
+    let albedo = apply_albedo_gain(scale3(base, mod_factor), params.albedo_gain);
+    let rough_delta = params.roughness_spread
+        * (0.12 * late - 0.05 * streak + 0.10 * pore - 0.06 * ray + 0.04 * fine);
+    let roughness = (params.roughness + rough_delta).clamp(0.08, 0.98);
+    let height = params.height_scale
+        * (0.0003 * late - 0.0005 * pore + 0.00005 * streak + 0.00012 * fine + 0.00008 * ray);
+    Sample {
+        albedo,
+        roughness,
+        metallic: 0.0,
+        height,
+    }
+}
+
+/// A `size × size` tile of calibrated wood grain covering half a metre.
+pub fn wood_with(params: &WoodParams, seed: u64, size: u32) -> Result<MaterialMaps, TextureError> {
+    let noise = Noise::new(seed);
+    let figure = Figure::random(&mut Rng::with_stream(seed, 3));
+    MaterialMaps::bake(size, 0.5, |u, v| grain_with(&noise, params, u, v, figure))
+}
+
+/// Calibrated parameters for plank floorboards (worn pine or oak).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct FloorboardParams {
+    /// Underlying board wood grain.
+    pub wood: WoodParams,
+    /// Plank rows across one 2 m tile.
+    pub board_rows: u32,
+    /// Plank lengths per row.
+    pub boards_per_row: u32,
+    /// Half-range of per-plank brightness variation (`0.16` → `0.84..=1.16`).
+    pub board_tint_spread: f64,
+    /// Foot-traffic finish wear amplitude, `0..=1`.
+    pub wear_amp: f64,
+    /// Inter-board groove width, metres.
+    pub groove_width: f64,
+    /// Inter-board groove depth, metres.
+    pub groove_depth: f64,
+    /// Surface scuff / micro-grit amplitude.
+    pub scuff_amp: f64,
+    /// Multiplier on plank roughness variation.
+    pub roughness_spread: f64,
+    /// Per-channel calibration gain locking mean linear albedo onto the
+    /// `simbiguity-materials` measurement.
+    pub albedo_gain: [f64; 3],
+}
+
+impl Default for FloorboardParams {
+    fn default() -> FloorboardParams {
+        FloorboardParams {
+            wood: WoodParams::from_species(Species::OAK),
+            board_rows: BOARD_ROWS,
+            boards_per_row: BOARDS_PER_ROW,
+            board_tint_spread: 0.16,
+            wear_amp: 0.35,
+            groove_width: 0.004,
+            groove_depth: 0.002,
+            scuff_amp: 0.0,
+            roughness_spread: 1.0,
+            albedo_gain: [1.0, 1.0, 1.0],
+        }
+    }
+}
+
 /// Planks across one floorboard tile.
 pub const BOARD_ROWS: u32 = 8;
 /// Board lengths per row.
 const BOARDS_PER_ROW: u32 = 2;
+
+/// Draws staggered plank end-joint offsets and per-board `(tint, phase)` pairs
+/// from `seed`.
+fn board_layout(params: &FloorboardParams, seed: u64) -> ([f64; 16], [(f64, f64); 128]) {
+    let rows_u = params.board_rows.clamp(1, 16) as usize;
+    let per_u = params.boards_per_row.clamp(1, 8) as usize;
+    let mut rng = Rng::with_stream(seed, 7);
+    let mut joints = [0.0f64; 16];
+    let mut boards = [(1.0f64, 0.0f64); 128];
+    let lo = (1.0 - params.board_tint_spread).max(0.5);
+    let hi = (1.0 + params.board_tint_spread).min(1.5);
+    for r in 0..rows_u {
+        joints[r] = rng.next_f64();
+        for b in 0..per_u {
+            boards[r * per_u + b] = (rng.range(lo, hi), rng.next_f64() * 9.0);
+        }
+    }
+    (joints, boards)
+}
+
+/// Evaluates one texel of plank floorboards on a 2 m tile at `(u, v)`.
+#[allow(clippy::too_many_arguments)]
+fn floorboard_sample(
+    noise: &Noise,
+    params: &FloorboardParams,
+    joints: &[f64; 16],
+    boards: &[(f64, f64); 128],
+    wear_col: [f64; 3],
+    u: f64,
+    v: f64,
+) -> Sample {
+    const TILE: f64 = 2.0;
+    let rows_u = params.board_rows.clamp(1, 16) as usize;
+    let per_u = params.boards_per_row.clamp(1, 8) as usize;
+    let gap = params.groove_width.max(0.001);
+    let rows = rows_u as f64;
+    let per = per_u as f64;
+    let rv = v * rows;
+    let row = (float::floor(rv) as usize).min(rows_u - 1);
+    let across = rv - float::floor(rv);
+    let along = u - joints[row];
+    let along = (along - float::floor(along)) * per;
+    let b = (float::floor(along) as usize).min(per_u - 1);
+    let along = along - float::floor(along);
+    let (tint, phase) = boards[row * per_u + b];
+    let width = TILE / rows;
+    let length = TILE / per;
+    let edge = (across.min(1.0 - across) * width).min(along.min(1.0 - along) * length);
+    let groove = 1.0 - smoothstep(gap * 0.4, gap, edge);
+    let figure = Figure { phase, slant: 0 };
+    let mut s = grain_with(noise, &params.wood, u, across + 0.37 * row as f64, figure);
+    s.albedo = scale3(s.albedo, tint);
+    let wear = smoothstep(0.0, 0.6, noise.fbm(u, v, 3, 3, 4, 0.55));
+    let scuff = noise.fbm(u + 0.29, v + 0.41, 24, 24, 3, 0.5);
+    s.albedo = mix3(
+        s.albedo,
+        scale3(wear_col, tint),
+        (params.wear_amp * wear).clamp(0.0, 0.85),
+    );
+    s.albedo = scale3(s.albedo, (1.0 + params.scuff_amp * scuff).max(0.1));
+    s.roughness = (params.wood.roughness
+        + params.roughness_spread * (-0.18 + 0.36 * wear + 0.08 * scuff))
+        .clamp(0.05, 1.0);
+    s.albedo = apply_albedo_gain(
+        mix3(s.albedo, [0.02, 0.015, 0.01], groove),
+        params.albedo_gain,
+    );
+    s.roughness = s.roughness.max(groove);
+    s.height = s.height * (1.0 - groove) + params.scuff_amp * 0.00025 * scuff * (1.0 - groove)
+        - params.groove_depth * groove;
+    s
+}
+
+/// Worn floorboards baked from `params` on a 2 m tile.
+pub fn floorboards_with(
+    params: &FloorboardParams,
+    seed: u64,
+    size: u32,
+) -> Result<MaterialMaps, TextureError> {
+    const TILE: f64 = 2.0;
+    let noise = Noise::new(seed);
+    let (joints, boards) = board_layout(params, seed);
+    let wear_col = scale3(params.wood.earlywood, 1.15);
+    MaterialMaps::bake(size, TILE, |u, v| {
+        floorboard_sample(&noise, params, &joints, &boards, wear_col, u, v)
+    })
+}
 
 /// Worn oak floorboards: a 2 m tile of [`BOARD_ROWS`] rows, each row two
 /// boards long with staggered end joints. Every board gets its own tint
@@ -223,48 +476,14 @@ const BOARDS_PER_ROW: u32 = 2;
 /// dark grooves 4 mm wide and 2 mm deep, and a slow noise field wears the finish off
 /// where feet go (paler, rougher).
 pub fn floorboards(seed: u64, size: u32) -> Result<MaterialMaps, TextureError> {
-    const TILE: f64 = 2.0;
-    const GAP: f64 = 0.004;
-    let noise = Noise::new(seed);
-    let mut rng = Rng::with_stream(seed, 7);
-    let mut joints = [0.0f64; BOARD_ROWS as usize];
-    let mut boards = [(0.0f64, 0.0f64); (BOARD_ROWS * BOARDS_PER_ROW) as usize];
-    for (r, j) in joints.iter_mut().enumerate() {
-        *j = rng.next_f64();
-        for b in 0..BOARDS_PER_ROW as usize {
-            boards[r * BOARDS_PER_ROW as usize + b] = (rng.range(0.82, 1.15), rng.next_f64() * 9.0);
-        }
-    }
-    let species = Species::OAK;
-    let rows = f64::from(BOARD_ROWS);
-    let per = f64::from(BOARDS_PER_ROW);
-    MaterialMaps::bake(size, TILE, |u, v| {
-        let rv = v * rows;
-        let row = (float::floor(rv) as usize).min(BOARD_ROWS as usize - 1);
-        let across = rv - float::floor(rv);
-        let along = u - joints[row];
-        let along = (along - float::floor(along)) * per;
-        let b = (float::floor(along) as usize).min(BOARDS_PER_ROW as usize - 1);
-        let along = along - float::floor(along);
-        let (tint, phase) = boards[row * BOARDS_PER_ROW as usize + b];
-        // Distance to the nearest edge of this board, metres.
-        let width = TILE / rows;
-        let length = TILE / per;
-        let edge = (across.min(1.0 - across) * width).min(along.min(1.0 - along) * length);
-        let groove = 1.0 - smoothstep(GAP * 0.4, GAP, edge);
-        // Each board is cut from its own log: its own stretch of the noise
-        // (offset per row) and its own ring phase.
-        let figure = Figure { phase, slant: 0 };
-        let mut s = grain(&noise, &species, u, across + 0.37 * row as f64, figure);
-        s.albedo = scale3(s.albedo, tint);
-        let wear = smoothstep(0.0, 0.6, noise.fbm(u, v, 3, 3, 4, 0.55));
-        s.albedo = mix3(s.albedo, scale3([0.62, 0.52, 0.40], tint), 0.35 * wear);
-        s.roughness = (s.roughness - 0.25 + 0.4 * wear).clamp(0.05, 1.0);
-        s.albedo = mix3(s.albedo, [0.02, 0.015, 0.01], groove);
-        s.roughness = s.roughness.max(groove);
-        s.height = s.height * (1.0 - groove) - 0.002 * groove;
-        s
-    })
+    floorboards_with(&FloorboardParams::default(), seed, size)
+}
+
+/// Photograph-calibrated worn pine floorboards: a 2 m tile of staggered pine
+/// planks fitted to CC0 worn-floor scans while anchored to `simbiguity-materials`'
+/// pine reflectance.
+pub fn pine_floorboards(seed: u64, size: u32) -> Result<MaterialMaps, TextureError> {
+    floorboards_with(&crate::calibrated::PINE_FLOORBOARDS_PARAMS, seed, size)
 }
 
 #[cfg(test)]
@@ -394,5 +613,134 @@ mod tests {
                 assert_eq!(simd.hash(), scalar.hash(), "hash size={size}");
             }
         }
+    }
+
+    /// Medullary `ray_flecks` add pale glints across the grain, raising mean
+    /// brightness and altering surface relief relative to zero ray flecks.
+    #[test]
+    fn ray_flecks_brighten_wood_across_the_grain() {
+        let base = WoodParams {
+            ray_flecks: 0.0,
+            ..WoodParams::from_species(Species::OAK)
+        };
+        let flecked = WoodParams {
+            ray_flecks: 0.9,
+            ..base
+        };
+        let (Ok(a), Ok(b)) = (wood_with(&base, 5, 64), wood_with(&flecked, 5, 64)) else {
+            panic!("wood_with failed")
+        };
+        assert!(mean_albedo(&b) > mean_albedo(&a));
+        assert_ne!(a.normal.pixels, b.normal.pixels);
+    }
+
+    /// Multi-scale `mid_grain`, `fine_grain`, `broad_tone` and `height_scale`
+    /// controls each inject distinct tonal or surface-relief detail into
+    /// `wood_with`.
+    #[test]
+    fn wood_with_multiscale_grain_controls_add_variation() {
+        let clean = WoodParams {
+            mid_grain: 0.0,
+            fine_grain: 0.0,
+            broad_tone: 0.0,
+            height_scale: 1.0,
+            ..WoodParams::from_species(Species::WALNUT)
+        };
+        let Ok(base) = wood_with(&clean, 3, 64) else {
+            panic!("wood_with failed")
+        };
+        for variant in [
+            WoodParams {
+                mid_grain: 0.25,
+                ..clean
+            },
+            WoodParams {
+                fine_grain: 0.25,
+                ..clean
+            },
+            WoodParams {
+                broad_tone: 0.25,
+                ..clean
+            },
+        ] {
+            let Ok(m) = wood_with(&variant, 3, 64) else {
+                panic!("wood_with failed")
+            };
+            assert_ne!(base.albedo.pixels, m.albedo.pixels);
+        }
+        let Ok(deep) = wood_with(
+            &WoodParams {
+                height_scale: 3.0,
+                ..clean
+            },
+            3,
+            64,
+        ) else {
+            panic!("wood_with failed")
+        };
+        assert_ne!(base.normal.pixels, deep.normal.pixels);
+    }
+
+    /// Photograph-calibrated `pine_floorboards` bakes a 2 m tile with dark
+    /// rough inter-board grooves and valid non-metallic dielectric maps.
+    #[test]
+    fn pine_floorboards_bakes_calibrated_grooved_planks() {
+        let Ok(m) = pine_floorboards(1, 512) else {
+            panic!("pine_floorboards failed")
+        };
+        assert_eq!(m.tile_metres, 2.0);
+        assert!(m.metal_rough.pixels.chunks(4).all(|p| p[2] == 0));
+        assert!(m.metal_rough.get(100, 0)[1] > 230);
+    }
+
+    /// Calling `grain_with` directly tiles seamlessly across both `u` and `v`
+    /// edges and responds to calibrated `ray_flecks` and `albedo_gain`.
+    #[test]
+    fn grain_with_tiles_seamlessly_and_applies_gain() {
+        let noise = Noise::new(11);
+        let params = WoodParams {
+            ray_flecks: 0.4,
+            mid_grain: 0.2,
+            fine_grain: 0.15,
+            broad_tone: 0.1,
+            albedo_gain: [1.0, 0.95, 0.9],
+            ..WoodParams::from_species(Species::OAK)
+        };
+        let fig = Figure {
+            phase: 1.7,
+            slant: 1,
+        };
+        for i in 0..=8 {
+            let t = f64::from(i) / 8.0;
+            let a = grain_with(&noise, &params, 0.0, t, fig);
+            let b = grain_with(&noise, &params, 1.0, t, fig);
+            assert!((a.albedo[0] - b.albedo[0]).abs() < 1e-9);
+            assert!((a.height - b.height).abs() < 1e-12);
+        }
+    }
+
+    /// Calling `floorboards_with` directly honours custom `wear_amp`,
+    /// `scuff_amp` and `board_rows` parameters.
+    #[test]
+    fn floorboards_with_respects_custom_wear_and_scuff_params() {
+        let clean = FloorboardParams {
+            wear_amp: 0.0,
+            scuff_amp: 0.0,
+            board_rows: 6,
+            ..FloorboardParams::default()
+        };
+        let worn = FloorboardParams {
+            wear_amp: 0.65,
+            scuff_amp: 0.35,
+            ..clean
+        };
+        let (Ok(a), Ok(b)) = (
+            floorboards_with(&clean, 4, 64),
+            floorboards_with(&worn, 4, 64),
+        ) else {
+            panic!("floorboards_with failed")
+        };
+        assert_ne!(a.albedo.pixels, b.albedo.pixels);
+        assert_ne!(a.metal_rough.pixels, b.metal_rough.pixels);
     }
 }

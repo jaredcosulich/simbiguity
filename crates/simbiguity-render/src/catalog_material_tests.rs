@@ -235,3 +235,51 @@ fn material_builder_modifiers_and_triplanar_flags() {
     let floored = Material::emissive([1.0, 1.0, 1.0], 0.5, 0.0);
     assert!((floored.emissive - 0.01).abs() < 1e-6);
 }
+
+/// Photograph-calibrated `wool-carpet`, `primed-canvas`, `pine-floorboards`
+/// and worn `"brass"` resolve to their dedicated `TextureRecipe` variants and
+/// bake distinct cached texture sets.
+#[test]
+fn calibrated_recipes_wire_wool_canvas_pine_floorboards_and_worn_brass() {
+    assert_eq!(
+        TextureRecipe::from_catalog_id("wool-carpet"),
+        Some(TextureRecipe::Wool)
+    );
+    assert_eq!(
+        TextureRecipe::from_catalog_id("primed-canvas"),
+        Some(TextureRecipe::Canvas)
+    );
+    assert_eq!(
+        TextureRecipe::from_catalog_id("pine-floorboards"),
+        Some(TextureRecipe::PineFloorboards)
+    );
+    assert_eq!(
+        TextureRecipe::from_key("aged brass"),
+        Some(TextureRecipe::TarnishedBrass)
+    );
+
+    let mut scene = Scene::new();
+    let mut cache = MaterialCache::new(16);
+    let wool = cache
+        .material(&mut scene, "wool-carpet", Finish::Raw, 0.0, 1)
+        .expect("wool-carpet material");
+    let canvas = cache
+        .material(&mut scene, "primed-canvas", Finish::Raw, 0.0, 2)
+        .expect("primed-canvas material");
+    let pine_floor = cache
+        .pine_floorboards(&mut scene, Finish::Worn, 0.0, 3, true)
+        .expect("pine floorboards");
+    let brass_new = cache
+        .material(&mut scene, "brass", Finish::Polished, 0.0, 4)
+        .expect("polished brass");
+    let brass_worn = cache
+        .material(&mut scene, "brass", Finish::Worn, 0.0, 4)
+        .expect("worn brass");
+
+    assert!(wool.maps.albedo.is_some());
+    assert!(canvas.maps.albedo.is_some());
+    assert!(pine_floor.maps.albedo.is_some());
+    assert!(pine_floor.maps.triplanar);
+    assert_ne!(brass_new.maps.albedo, brass_worn.maps.albedo);
+    assert_eq!(cache.generations(), 5);
+}

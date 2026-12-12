@@ -152,26 +152,33 @@ pub fn uncovered_check_all_steps(root: &Path) -> Result<Vec<String>, String> {
 }
 
 /// Extracts string elements from an array field on `entry`, or empty if absent.
-fn json_string_array<'a>(entry: &'a Json, key: &str) -> Vec<&'a str> {
+pub(crate) fn json_string_array<'a>(entry: &'a Json, key: &str) -> Vec<&'a str> {
     entry
         .get(key)
         .map(|v| v.items().iter().filter_map(Json::as_str).collect())
         .unwrap_or_default()
 }
 
-/// Verifies that `.codeyam/editor.json` has a `build-site` static check
-/// invoking `sh scripts/build-site.sh` with matching `inputs` and
-/// `filePatterns` covering all [`REQUIRED_BUILD_SITE_INPUTS`].
-pub fn build_site_gate_ready(editor_json: &Json) -> Result<bool, String> {
+/// Finds a named entry in `.codeyam/editor.json`'s `staticChecks` array,
+/// returning an error if the `staticChecks` key is absent.
+pub(crate) fn find_static_check<'a>(
+    editor_json: &'a Json,
+    name: &str,
+) -> Result<Option<&'a Json>, String> {
     let checks = editor_json
         .get("staticChecks")
         .ok_or_else(|| "missing staticChecks in .codeyam/editor.json".to_string())?
         .items();
-
-    let Some(entry) = checks
+    Ok(checks
         .iter()
-        .find(|e| e.get("name").and_then(Json::as_str) == Some("build-site"))
-    else {
+        .find(|e| e.get("name").and_then(Json::as_str) == Some(name)))
+}
+
+/// Verifies that `.codeyam/editor.json` has a `build-site` static check
+/// invoking `sh scripts/build-site.sh` with matching `inputs` and
+/// `filePatterns` covering all [`REQUIRED_BUILD_SITE_INPUTS`].
+pub fn build_site_gate_ready(editor_json: &Json) -> Result<bool, String> {
+    let Some(entry) = find_static_check(editor_json, "build-site")? else {
         return Ok(false);
     };
 
@@ -193,10 +200,10 @@ pub fn build_site_gate_ready(editor_json: &Json) -> Result<bool, String> {
 
 /// Temporary directory removed automatically when dropped, with a unique
 /// per-process counter so parallel tests never collide.
-struct TempFixtureDir(PathBuf);
+pub(crate) struct TempFixtureDir(PathBuf);
 
 impl TempFixtureDir {
-    fn create(prefix: &str) -> Result<Self, String> {
+    pub(crate) fn create(prefix: &str) -> Result<Self, String> {
         let id = NEXT_FIXTURE_ID.fetch_add(1, Ordering::Relaxed);
         let dir = std::env::temp_dir().join(format!("{prefix}-{}-{id}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
@@ -204,7 +211,7 @@ impl TempFixtureDir {
         Ok(Self(dir))
     }
 
-    fn path(&self) -> &Path {
+    pub(crate) fn path(&self) -> &Path {
         &self.0
     }
 }
@@ -246,7 +253,10 @@ fn write_over_budget_fixture(
 
 /// Classifies the output of `scripts/check-budgets.sh` into allowed (`Ok(false)`),
 /// refused for exceeding budget (`Ok(true)`), or an unexpected failure (`Err`).
-fn interpret_budget_output(output: &Output, artifact_name: &str) -> Result<bool, String> {
+pub(crate) fn interpret_budget_output(
+    output: &Output,
+    artifact_name: &str,
+) -> Result<bool, String> {
     if output.status.success() {
         return Ok(false);
     }

@@ -22830,6 +22830,96 @@
       "runner": "cargo"
     },
     {
+      "description": "`build_site_matches_path` returns `true` only when `build-site` is ready and both `inputs` and `filePatterns` match the path, returning `false` on unmatched paths or unready configs and `Err` when `staticChecks` is missing.",
+      "file": "repo-rules/src/render_budget_gate_tests.rs",
+      "format": "cargo",
+      "key": "render_budget_gate::tests::build_site_matches_path_checks_readiness_and_patterns",
+      "line": 241,
+      "registeredAt": "2026-12-12T03:36:25.857413029+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The `docs/wasm-budget-gate-9a1011fd.md` root-cause note exists, names the Fast Commit `push` TOCTOU root cause, quotes the exact run records and rules, and matches the pinned `rust-toolchain.toml` version, pinning the required acceptance metric `cause_identified_with_evidence == 1`.",
+      "file": "repo-rules/src/render_budget_gate_tests.rs",
+      "format": "cargo",
+      "key": "render_budget_gate::tests::cause_identified_with_evidence",
+      "line": 10,
+      "registeredAt": "2026-12-12T03:36:25.857413029+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`check_real_budget_refuses_artifact` allows an artifact exactly at its real `site/pkg-budget.txt` limit (`over_bytes == 0`), refuses when over budget, and errors on unknown artifacts or missing repository files.",
+      "file": "repo-rules/src/render_budget_gate_tests.rs",
+      "format": "cargo",
+      "key": "render_budget_gate::tests::check_real_budget_refuses_artifact_handles_exact_budget_and_errors",
+      "line": 297,
+      "registeredAt": "2026-12-12T03:36:25.857413029+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`missing_render_partition_deps` flags any render-dependent `*-wasm` bridge missing from `testPartitions` or omitting `\"simbiguity-render\"` from `dependsOn`, and errors if `testPartitions` is absent.",
+      "file": "repo-rules/src/render_budget_gate_tests.rs",
+      "format": "cargo",
+      "key": "render_budget_gate::tests::missing_render_partition_deps_detects_omitted_render_dependency",
+      "line": 174,
+      "registeredAt": "2026-12-12T03:36:25.857413029+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`partition_depends_on` matches exact partition and dependency names while returning `false` when the partition or dependency is absent.",
+      "file": "repo-rules/src/render_budget_gate_tests.rs",
+      "format": "cargo",
+      "key": "render_budget_gate::tests::partition_depends_on_checks_partition_name_and_dep",
+      "line": 137,
+      "registeredAt": "2026-12-12T03:36:25.857413029+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A `crates/simbiguity-render/` edit matches `.codeyam/editor.json`'s `build-site` static check, reaches every render-dependent `*-wasm` test partition (including `simbiguity-waves-wasm`), and pushing any of the three `9a1011fd`-regressed WASM binaries over its real `site/pkg-budget.txt` limit is refused by `scripts/check-budgets.sh`, pinning the required acceptance metric `render_change_over_budget_refused == 1`.",
+      "file": "repo-rules/src/render_budget_gate_tests.rs",
+      "format": "cargo",
+      "key": "render_budget_gate::tests::render_change_over_budget_refused",
+      "line": 41,
+      "registeredAt": "2026-12-12T03:36:25.857413029+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`render_dependent_wasm_crates` finds every `crates/*-wasm` crate depending on `simbiguity-render`, skips non-wasm or independent crates, and errors on a missing workspace root.",
+      "file": "repo-rules/src/render_budget_gate_tests.rs",
+      "format": "cargo",
+      "key": "render_budget_gate::tests::render_dependent_wasm_crates_filters_workspace_manifests",
+      "line": 102,
+      "registeredAt": "2026-12-12T03:36:25.857413029+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`static_check_glob_matches` handles exact paths, `**/*.ext` suffixes, `prefix/**` subtrees, and `**/filename` globs without over-matching sibling prefixes or unrelated extensions.",
+      "file": "repo-rules/src/render_budget_gate_tests.rs",
+      "format": "cargo",
+      "key": "render_budget_gate::tests::static_check_glob_matches_handles_supported_glob_forms",
+      "line": 208,
+      "registeredAt": "2026-12-12T03:36:25.857413029+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`validate_investigation_note` accepts a note containing every required evidence token and reports the exact missing tokens when any are absent.",
+      "file": "repo-rules/src/render_budget_gate_tests.rs",
+      "format": "cargo",
+      "key": "render_budget_gate::tests::validate_investigation_note_reports_missing_markers",
+      "line": 84,
+      "registeredAt": "2026-12-12T03:36:25.857413029+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`write_real_budget_fixture` writes every budgeted artifact at its exact budget except the target at `budget + over_bytes`, and returns an error when the target artifact is absent from the budget list.",
+      "file": "repo-rules/src/render_budget_gate_tests.rs",
+      "format": "cargo",
+      "key": "render_budget_gate::tests::write_real_budget_fixture_sizes_target_and_rejects_unknown_artifact",
+      "line": 268,
+      "registeredAt": "2026-12-12T03:36:25.857413029+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Every `include_str!` and `include_bytes!` inside `crates/*/src/**/*.rs` points to a file inside its own crate directory unless explicitly allowlisted in `OUT_OF_CRATE_INCLUDES` and declared on the crate's test partition, so edits to embedded data always trigger the tests that read them.",
       "file": "repo-rules/src/repo_hygiene_tests.rs",
       "format": "cargo",
@@ -26904,6 +26994,15 @@
       "key": "static_checks::tests::extract_shell_commands_skips_comments_and_set_lines",
       "line": 111,
       "registeredAt": "2026-12-11T18:19:52.235922950+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`find_static_check` locates a named entry in `staticChecks`, returns `None` when absent, and errors when `staticChecks` is missing from the config.",
+      "file": "repo-rules/src/static_checks_tests.rs",
+      "format": "cargo",
+      "key": "static_checks::tests::find_static_check_resolves_named_entries_and_errors_when_missing",
+      "line": 393,
+      "registeredAt": "2026-12-12T03:36:25.857413029+00:00",
       "runner": "cargo"
     },
     {
@@ -45170,7 +45269,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::crate_dirs_lists_crates_sorted",
-      "line": 147,
+      "line": 148,
       "registeredAt": "2026-11-26T19:12:14.789253623+00:00",
       "runner": "cargo"
     },
@@ -45179,7 +45278,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::crate_dirs_without_crates_is_an_error",
-      "line": 170,
+      "line": 171,
       "registeredAt": "2026-11-26T19:12:14.789253623+00:00",
       "runner": "cargo"
     },
@@ -45215,7 +45314,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::dependencies_of_a_bare_manifest",
-      "line": 140,
+      "line": 141,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
       "runner": "cargo"
     },
@@ -45224,7 +45323,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::dependencies_split_workspace_from_external",
-      "line": 132,
+      "line": 133,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
       "runner": "cargo"
     },
@@ -46473,7 +46572,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::repo_root_points_to_workspace_root",
-      "line": 177,
+      "line": 178,
       "registeredAt": "2026-12-11T02:40:51.269671719+00:00",
       "runner": "cargo"
     },
@@ -46482,7 +46581,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::repo_rules_has_zero_dependencies",
-      "line": 188,
+      "line": 189,
       "registeredAt": "2026-12-11T02:40:51.269671719+00:00",
       "runner": "cargo"
     },
@@ -49246,7 +49345,7 @@
       "file": "xtask/src/wasm_size_reduction.rs",
       "format": "cargo",
       "key": "wasm_size_reduction::check_wasm_reduction_validates_budget_ceiling_and_actual_size",
-      "line": 77,
+      "line": 90,
       "registeredAt": "2026-12-12T01:37:16.444875803+00:00",
       "runner": "cargo"
     },
@@ -49255,7 +49354,7 @@
       "file": "xtask/src/wasm_size_reduction.rs",
       "format": "cargo",
       "key": "wasm_size_reduction::house_wasm_size_reduced",
-      "line": 176,
+      "line": 214,
       "registeredAt": "2026-12-12T01:37:16.444875803+00:00",
       "runner": "cargo"
     },
@@ -49264,7 +49363,7 @@
       "file": "xtask/src/wasm_size_reduction.rs",
       "format": "cargo",
       "key": "wasm_size_reduction::render_wasm_size_reduced",
-      "line": 152,
+      "line": 188,
       "registeredAt": "2026-12-12T01:37:16.444875803+00:00",
       "runner": "cargo"
     },

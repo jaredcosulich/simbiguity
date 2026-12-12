@@ -386,3 +386,24 @@ fn interpret_budget_output_rejects_unrelated_failures() {
     let err = interpret_budget_output(&output, "simbiguity_ciphers_wasm.wasm").unwrap_err();
     assert!(err.contains("failed unexpectedly"));
 }
+
+/// `find_static_check` locates a named entry in `staticChecks`, returns `None`
+/// when absent, and errors when `staticChecks` is missing from the config.
+#[test]
+fn find_static_check_resolves_named_entries_and_errors_when_missing() {
+    let missing_section = json::parse("{}").unwrap();
+    assert!(find_static_check(&missing_section, "build-site").is_err());
+
+    let doc = json::parse(
+        r#"{"staticChecks":[{"name":"cargo-fmt","command":"cargo fmt"},{"name":"build-site","command":"sh scripts/build-site.sh"}]}"#,
+    )
+    .unwrap();
+    let found = find_static_check(&doc, "build-site")
+        .unwrap()
+        .expect("build-site entry should be found");
+    assert_eq!(
+        found.get("command").and_then(Json::as_str),
+        Some("sh scripts/build-site.sh")
+    );
+    assert!(find_static_check(&doc, "absent-check").unwrap().is_none());
+}

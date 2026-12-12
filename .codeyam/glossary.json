@@ -6025,6 +6025,17 @@
     "testFile": "repo-rules/src/static_checks_tests.rs"
   },
   {
+    "description": "Checks that editor.json's build-site static check is ready and that both its filePatterns and inputs match the given repo-relative path.",
+    "filePath": "repo-rules/src/render_budget_gate.rs",
+    "name": "build_site_matches_path",
+    "tags": [
+      "repo-rules",
+      "wasm-budget",
+      "static-checks"
+    ],
+    "testFile": "repo-rules/src/render_budget_gate_tests.rs"
+  },
+  {
     "description": "Turns solved unknowns into node voltages, voltage across, currents including wires via KCL, powers and bulb brightness.",
     "filePath": "crates/simbiguity-circuits/src/mna.rs",
     "name": "build_solution",
@@ -7445,6 +7456,17 @@
       "timing-tests"
     ],
     "testFile": "crates/simbiguity-core/src/timing.rs"
+  },
+  {
+    "description": "Executes the repository's real scripts/check-budgets.sh against site/pkg-budget.txt and scripts/build-site.sh with a single target artifact inflated by over_bytes and returns whether the gate refused it.",
+    "filePath": "repo-rules/src/render_budget_gate.rs",
+    "name": "check_real_budget_refuses_artifact",
+    "tags": [
+      "repo-rules",
+      "wasm-budget",
+      "static-checks"
+    ],
+    "testFile": "repo-rules/src/render_budget_gate_tests.rs"
   },
   {
     "description": "Compares an actual budget or scalar total against an explicit approved ceiling or the default 10% cumulative per-release growth cap.",
@@ -16553,6 +16575,16 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Locates a named entry in editor.json's staticChecks array, returning an error when staticChecks is absent.",
+    "filePath": "repo-rules/src/static_checks.rs",
+    "name": "find_static_check",
+    "tags": [
+      "repo-rules",
+      "static-checks"
+    ],
+    "testFile": "repo-rules/src/static_checks_tests.rs"
   },
   {
     "description": "Reports discovered timing tests missing from TIMING_TEST_INVENTORY and stale inventory entries.",
@@ -26186,6 +26218,17 @@
     "testFile": "repo-rules/src/capabilities_tests.rs"
   },
   {
+    "description": "Returns every render-dependent *-wasm bridge crate whose testPartitions entry in editor.json is missing or omits simbiguity-render from dependsOn.",
+    "filePath": "repo-rules/src/render_budget_gate.rs",
+    "name": "missing_render_partition_deps",
+    "tags": [
+      "repo-rules",
+      "wasm-budget",
+      "static-checks"
+    ],
+    "testFile": "repo-rules/src/render_budget_gate_tests.rs"
+  },
+  {
     "description": "Bend direction and 1/cos(half-angle) stretch for a tube ring at a corner, so the tube keeps its radius on both legs.",
     "filePath": "crates/simbiguity-geometry/src/shapes.rs",
     "name": "mitre",
@@ -28884,6 +28927,17 @@
       "fluids"
     ],
     "testFile": "crates/simbiguity-fluids/src/flip/transfer.rs"
+  },
+  {
+    "description": "Returns true when a named testPartitions entry in editor.json lists a given crate name in its dependsOn array.",
+    "filePath": "repo-rules/src/render_budget_gate.rs",
+    "name": "partition_depends_on",
+    "tags": [
+      "repo-rules",
+      "wasm-budget",
+      "static-checks"
+    ],
+    "testFile": "repo-rules/src/render_budget_gate_tests.rs"
   },
   {
     "description": "Whether a body that started touching another has gone right through it: its centre is past the other's middle along the contact normal and still over its footprint.",
@@ -35508,6 +35562,17 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/camera.rs"
+  },
+  {
+    "description": "Scans crates/*-wasm/Cargo.toml manifests and returns the sorted list of WASM bridge crates that depend on simbiguity-render.",
+    "filePath": "repo-rules/src/render_budget_gate.rs",
+    "name": "render_dependent_wasm_crates",
+    "tags": [
+      "repo-rules",
+      "wasm-budget",
+      "static-checks"
+    ],
+    "testFile": "repo-rules/src/render_budget_gate_tests.rs"
   },
   {
     "description": "Pointer to the encoded draw-command words.",
@@ -42697,6 +42762,17 @@
     }
   },
   {
+    "description": "Matches a repository-relative path against the editor.json staticChecks glob subset (exact paths, **/*.ext, prefix/**, and **/filename).",
+    "filePath": "repo-rules/src/render_budget_gate.rs",
+    "name": "static_check_glob_matches",
+    "tags": [
+      "repo-rules",
+      "wasm-budget",
+      "static-checks"
+    ],
+    "testFile": "repo-rules/src/render_budget_gate_tests.rs"
+  },
+  {
     "description": "Every piece of room geometry a look ray hits, as static picks in collider order.",
     "filePath": "crates/simbiguity-physics/src/hands/pick.rs",
     "name": "static_hits",
@@ -46316,6 +46392,17 @@
     "testFile": "crates/simbiguity-turbid/src/diffusion.rs"
   },
   {
+    "description": "Verifies that the 9a1011fd WASM budget-gate investigation note contains every required evidence marker covering root cause, run records, gate rules, and pinned toolchain.",
+    "filePath": "repo-rules/src/render_budget_gate.rs",
+    "name": "validate_investigation_note",
+    "tags": [
+      "repo-rules",
+      "wasm-budget",
+      "static-checks"
+    ],
+    "testFile": "repo-rules/src/render_budget_gate_tests.rs"
+  },
+  {
     "description": "Validates that two signal slices are non-empty, finite, and equal in length.",
     "filePath": "crates/simbiguity-signals/src/sync.rs",
     "name": "validate_pair",
@@ -49606,6 +49693,17 @@
       "browser-api"
     ],
     "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "Writes dummy WASM artifacts for every site/pkg-budget.txt entry into a temporary directory, sizing the target artifact to budget + over_bytes and all other entries to their exact budget.",
+    "filePath": "repo-rules/src/render_budget_gate.rs",
+    "name": "write_real_budget_fixture",
+    "tags": [
+      "repo-rules",
+      "wasm-budget",
+      "static-checks"
+    ],
+    "testFile": "repo-rules/src/render_budget_gate_tests.rs"
   },
   {
     "description": "Serializes the realism demo scores and image paths into the engine status report JSON.",

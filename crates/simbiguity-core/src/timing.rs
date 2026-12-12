@@ -165,6 +165,166 @@ pub fn check_ratio_budget(
     Ok(())
 }
 
+/// Returns the nearest-rank `p`-quantile (`p` clamped to `0.0..=1.0`) of
+/// `values`, or `f64::NAN` if `values` is empty.
+///
+/// With `n` sorted samples, the rank is `ceil(p * n)` clamped to `1..=n`,
+/// matching standard frame-pacing p95/p99 definitions without interpolating
+/// away tail spikes.
+pub fn quantile(values: &[f64], p: f64) -> f64 {
+    if values.is_empty() || !p.is_finite() {
+        return f64::NAN;
+    }
+    let mut sorted = values.to_vec();
+    sorted.sort_by(f64::total_cmp);
+    let clamped = p.clamp(0.0, 1.0);
+    let rank = ((clamped * sorted.len() as f64).ceil() as usize).clamp(1, sorted.len());
+    sorted.get(rank - 1).copied().unwrap_or(f64::NAN)
+}
+
+/// Raw per-frame CPU pacing statistics (in milliseconds) over a single
+/// scripted sequence of frames, with no averaging across passes, no per-slot
+/// minimum, and no per-leg normalisation.
+///
+/// Use [`FramePacingStats::record`] to time each frame's CPU stepping and
+/// draw-command encoding separately and [`FramePacingStats::check_budget`] to
+/// enforce raw `p99` and raw `max` against a real-time frame budget (for
+/// example 16.7 ms for 60 fps). GPU execution time is not measured here.
+#[derive(Debug, Clone, PartialEq)]
+pub struct FramePacingStats {
+    /// Raw per-frame durations in milliseconds, in the order recorded.
+    pub samples_ms: Vec<f64>,
+    /// Median (50th percentile) per-frame duration in milliseconds.
+    pub median_ms: f64,
+    /// Nearest-rank 99th percentile per-frame duration in milliseconds.
+    pub p99_ms: f64,
+    /// Raw maximum (worst single) frame duration in milliseconds.
+    pub max_ms: f64,
+    /// Zero-based index into [`Self::samples_ms`] of the slowest frame.
+    pub max_index: usize,
+}
+
+/// Returns `(index, value)` of the maximum element in a non-empty slice using
+/// total floating-point ordering.
+fn find_max_sample(samples: &[f64]) -> (usize, f64) {
+    let mut max_index = 0usize;
+    let mut max_ms = f64::NEG_INFINITY;
+    for (idx, &ms) in samples.iter().enumerate() {
+        if ms.total_cmp(&max_ms).is_gt() {
+            max_ms = ms;
+            max_index = idx;
+        }
+    }
+    (max_index, max_ms)
+}
+
+impl FramePacingStats {
+    /// Summarises raw per-frame durations in milliseconds into median,
+    /// nearest-rank p99, and raw maximum (with its frame index).
+    pub fn from_samples_ms(samples_ms: Vec<f64>) -> FramePacingStats {
+        if samples_ms.is_empty() {
+            return FramePacingStats {
+                samples_ms,
+                median_ms: f64::NAN,
+                p99_ms: f64::NAN,
+                max_ms: f64::NAN,
+                max_index: 0,
+            };
+        }
+        let (max_index, max_ms) = find_max_sample(&samples_ms);
+        let median_ms = median(&samples_ms);
+        let p99_ms = quantile(&samples_ms, 0.99);
+        FramePacingStats {
+            samples_ms,
+            median_ms,
+            p99_ms,
+            max_ms,
+            max_index,
+        }
+    }
+
+    /// Times `frames` consecutive frames individually with [`Instant::now`]
+    /// (clamping `frames` to at least `1`) and returns their raw
+    /// [`FramePacingStats`].
+    ///
+    /// Performs no internal warm-up, no averaging, and no minimum across
+    /// passes: any caller needing warm-up runs at most one explicit warm-up
+    /// frame before calling `record`.
+    pub fn record(frames: usize, mut frame_fn: impl FnMut(usize)) -> FramePacingStats {
+        let count = frames.max(1);
+        let mut samples_ms = Vec::with_capacity(count);
+        for frame in 0..count {
+            let start = Instant::now();
+            frame_fn(frame);
+            samples_ms.push(start.elapsed().as_secs_f64() * 1000.0);
+        }
+        Self::from_samples_ms(samples_ms)
+    }
+
+    /// Formats a compact diagnostic line reporting frame count, median, p99,
+    /// and raw max (with the slowest frame's index).
+    pub fn summary(&self, label: &str) -> String {
+        format!(
+            "{label} (n={}): median={:.3} ms, p99={:.3} ms, max={:.3} ms (frame #{})",
+            self.samples_ms.len(),
+            self.median_ms,
+            self.p99_ms,
+            self.max_ms,
+            self.max_index,
+        )
+    }
+
+    /// Validates that raw samples and derived summary fields are non-empty,
+    /// finite, and non-negative.
+    fn validate_stats(&self, label: &str) -> Result<(), String> {
+        if self.samples_ms.is_empty() {
+            return Err(format!("{label}: frame pacing stats have no samples"));
+        }
+        if self
+            .samples_ms
+            .iter()
+            .any(|ms| !(ms.is_finite() && *ms >= 0.0))
+        {
+            return Err(format!(
+                "{label}: frame pacing samples contain non-finite or negative value"
+            ));
+        }
+        if !(self.median_ms.is_finite()
+            && self.median_ms >= 0.0
+            && self.p99_ms.is_finite()
+            && self.p99_ms >= 0.0
+            && self.max_ms.is_finite()
+            && self.max_ms >= 0.0)
+        {
+            return Err(format!(
+                "{label}: non-finite or negative summary ({})",
+                self.summary(label)
+            ));
+        }
+        Ok(())
+    }
+
+    /// Validates that every sample and summary statistic is finite and
+    /// non-negative, and when `enforce` is `true`, asserts both
+    /// `self.p99_ms <= budget_ms` and `self.max_ms <= budget_ms`.
+    pub fn check_budget(&self, budget_ms: f64, enforce: bool, label: &str) -> Result<(), String> {
+        if !(budget_ms.is_finite() && budget_ms > 0.0) {
+            return Err(format!(
+                "{label}: expected finite positive budget_ms, got {budget_ms}"
+            ));
+        }
+        self.validate_stats(label)?;
+        if enforce && (self.p99_ms > budget_ms || self.max_ms > budget_ms) {
+            return Err(format!(
+                "{} exceeded {:.3} ms budget",
+                self.summary(label),
+                budget_ms,
+            ));
+        }
+        Ok(())
+    }
+}
+
 /// Deterministic, fixed-work mixed integer and floating-point reference loop.
 ///
 /// Each iteration advances an LCG state and updates a floating-point
@@ -373,5 +533,133 @@ mod tests {
             failures, 0,
             "expected 0 flaky timing failures across 5 parallel + 5 loaded runs, got {failures}"
         );
+    }
+
+    /// `quantile` computes exact nearest-rank percentiles for unsorted inputs,
+    /// clamps `p` to `0.0..=1.0`, preserves single-frame tail spikes without
+    /// interpolation, and returns NaN on empty slices or non-finite `p`.
+    #[test]
+    fn quantile_computes_nearest_rank_and_handles_edge_cases() {
+        assert!(quantile(&[], 0.99).is_nan());
+        assert!(quantile(&[1.0, 2.0], f64::NAN).is_nan());
+        assert!(quantile(&[1.0, 2.0], f64::INFINITY).is_nan());
+
+        // Single element returns itself for any finite p.
+        assert_eq!(quantile(&[4.5], 0.0), 4.5);
+        assert_eq!(quantile(&[4.5], 0.99), 4.5);
+        assert_eq!(quantile(&[4.5], 1.0), 4.5);
+
+        // 100 values 1.0..=100.0 in reverse order: nearest-rank p50=50, p99=99, p100=100.
+        let vals: Vec<f64> = (1..=100).rev().map(|v| v as f64).collect();
+        assert_eq!(quantile(&vals, 0.0), 1.0);
+        assert_eq!(quantile(&vals, -0.5), 1.0);
+        assert_eq!(quantile(&vals, 0.50), 50.0);
+        assert_eq!(quantile(&vals, 0.99), 99.0);
+        assert_eq!(quantile(&vals, 1.0), 100.0);
+        assert_eq!(quantile(&vals, 1.5), 100.0);
+
+        // 120 samples with 2 tail spikes: ceil(0.99 * 120) = 119 -> second-largest spike.
+        let mut with_spikes = std::vec![2.0; 118];
+        with_spikes.push(19.0);
+        with_spikes.push(43.9);
+        assert_eq!(quantile(&with_spikes, 0.99), 19.0);
+    }
+
+    /// `FramePacingStats::from_samples_ms` preserves raw sample order, reports
+    /// the worst frame's index, catches a single 43.9 ms hitch that a 120-frame
+    /// mean would hide, and returns NaN fields on empty input.
+    #[test]
+    fn frame_pacing_stats_from_samples_catches_single_hitch_and_handles_empty() {
+        let empty = FramePacingStats::from_samples_ms(Vec::new());
+        assert!(empty.samples_ms.is_empty());
+        assert!(empty.median_ms.is_nan());
+        assert!(empty.p99_ms.is_nan());
+        assert!(empty.max_ms.is_nan());
+        assert_eq!(empty.max_index, 0);
+
+        let mut samples = std::vec![1.5; 120];
+        samples[60] = 43.9;
+        let stats = FramePacingStats::from_samples_ms(samples);
+        assert_eq!(stats.samples_ms.len(), 120);
+        assert_eq!(stats.median_ms, 1.5);
+        assert_eq!(stats.p99_ms, 1.5);
+        assert_eq!(stats.max_ms, 43.9);
+        assert_eq!(stats.max_index, 60);
+
+        let summary = stats.summary("flagship");
+        assert!(summary.contains("flagship (n=120)"), "{summary}");
+        assert!(summary.contains("median=1.500 ms"), "{summary}");
+        assert!(summary.contains("p99=1.500 ms"), "{summary}");
+        assert!(summary.contains("max=43.900 ms (frame #60)"), "{summary}");
+    }
+
+    /// `FramePacingStats::check_budget` enforces both raw `p99_ms` and raw
+    /// `max_ms` against `budget_ms` when `enforce` is true, permits over-budget
+    /// stats when `enforce` is false, and always rejects invalid budgets or
+    /// malformed/empty/negative samples.
+    #[test]
+    fn frame_pacing_check_budget_enforces_raw_max_and_p99_and_rejects_malformed() {
+        let mut samples = std::vec![2.0; 120];
+        samples[60] = 18.5;
+        let hitched = FramePacingStats::from_samples_ms(samples);
+        // Mean is ~2.14 ms, p99 is 2.0 ms, but raw max is 18.5 ms > 16.7 ms -> must fail.
+        let err = hitched
+            .check_budget(16.7, true, "hitch_test")
+            .expect_err("single raw max spike over 16.7 ms must fail");
+        assert!(err.contains("hitch_test"), "{err}");
+        assert!(err.contains("frame #60"), "{err}");
+        assert!(err.contains("16.700 ms"), "{err}");
+        // Non-enforced mode (e.g. coverage) still allows valid over-budget samples.
+        assert!(hitched.check_budget(16.7, false, "hitch_test").is_ok());
+
+        // Within budget on both p99 and max passes.
+        let ok = FramePacingStats::from_samples_ms(std::vec![3.0, 5.0, 16.7]);
+        assert!(ok.check_budget(16.7, true, "ok_test").is_ok());
+
+        // Invalid budgets always fail even when enforce == false.
+        assert!(ok.check_budget(0.0, false, "zero").is_err());
+        assert!(ok.check_budget(-1.0, false, "neg").is_err());
+        assert!(ok.check_budget(f64::NAN, false, "nan").is_err());
+        assert!(ok.check_budget(f64::INFINITY, false, "inf").is_err());
+
+        // Empty, negative, or non-finite samples always fail.
+        let empty = FramePacingStats::from_samples_ms(Vec::new());
+        assert!(empty.check_budget(16.7, false, "empty").is_err());
+        let neg = FramePacingStats::from_samples_ms(std::vec![1.0, -0.1]);
+        assert!(neg.check_budget(16.7, false, "neg_sample").is_err());
+        let nan_sample = FramePacingStats::from_samples_ms(std::vec![1.0, f64::NAN]);
+        assert!(nan_sample.check_budget(16.7, false, "nan_sample").is_err());
+        let bad_summary = FramePacingStats {
+            p99_ms: f64::NAN,
+            ..ok
+        };
+        assert!(bad_summary.check_budget(16.7, false, "bad_sum").is_err());
+    }
+
+    /// `FramePacingStats::record` clamps zero frame counts to one, invokes the
+    /// frame callback with sequential `0..frames` indices, and produces ordered
+    /// non-negative finite stats (`median <= p99 <= max`).
+    #[test]
+    fn frame_pacing_record_times_each_frame_and_clamps_zero() {
+        let mut seen = Vec::new();
+        let clamped = FramePacingStats::record(0, |idx| {
+            seen.push(idx);
+            let _ = reference_work_loop(500);
+        });
+        assert_eq!(seen, std::vec![0]);
+        assert_eq!(clamped.samples_ms.len(), 1);
+        assert!(clamped.check_budget(10_000.0, false, "clamped").is_ok());
+
+        let mut indices = Vec::new();
+        let stats = FramePacingStats::record(5, |idx| {
+            indices.push(idx);
+            let _ = reference_work_loop(1_000);
+        });
+        assert_eq!(indices, std::vec![0, 1, 2, 3, 4]);
+        assert_eq!(stats.samples_ms.len(), 5);
+        assert!(stats.median_ms <= stats.p99_ms);
+        assert!(stats.p99_ms <= stats.max_ms);
+        assert!(stats.max_index < 5);
+        assert!(stats.check_budget(10_000.0, false, "five_frames").is_ok());
     }
 }

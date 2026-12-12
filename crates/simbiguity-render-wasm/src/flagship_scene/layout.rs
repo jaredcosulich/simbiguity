@@ -14,9 +14,40 @@ use simbiguity_props::dimensions::{
 };
 use simbiguity_props::room::{DoorSpec, RoomSpec, WindowSpec};
 use simbiguity_props::{clutter, fixtures, furniture, room, Imperfection, Prop};
-use simbiguity_render::{catalog_material, Material, MaterialCache, Mesh, MeshId, Scene};
+use simbiguity_render::{catalog_material, Material, MaterialCache, Mesh, MeshId, NodeId, Scene};
 
 use super::{FlagshipPreset, CLOTH_DT, ROOM_SIZE};
+
+/// Scene node references whose material or visibility toggles when switching
+/// between day/moonlight and evening lamplight presets in-place.
+#[derive(Debug, Clone, Default)]
+pub(super) struct PresetFixtures {
+    /// `(node, unlit_material, lit_material)` for the pendant and desk-lamp parts.
+    pub(super) lit_overrides: Vec<(NodeId, Material, Material)>,
+    /// Scene node of the pendant's linen shade (whose emission changes in GI probes).
+    pub(super) pendant_shade_node: Option<NodeId>,
+    /// `(unlit_emissive, lit_emissive)` resolved from the pendant linen shade material.
+    pub(super) pendant_shade_emissive: (f32, f32),
+    /// Scene node of the candlestick's glowing flame teardrop (visible only when lit).
+    pub(super) flame_node: Option<NodeId>,
+}
+
+impl PresetFixtures {
+    /// Applies lamp shade/bulb material swaps and candlestick flame visibility
+    /// in-place on `scene` for `lit` (`true` in Evening Lamplight, `false` otherwise).
+    pub(super) fn apply_lit_state(&self, scene: &mut Scene, lit: bool) {
+        for &(node_id, unlit_mat, lit_mat) in &self.lit_overrides {
+            if let Some(node) = scene.nodes.get_mut(node_id.0) {
+                node.material = if lit { lit_mat } else { unlit_mat };
+            }
+        }
+        if let Some(flame_id) = self.flame_node {
+            if let Some(node) = scene.nodes.get_mut(flame_id.0) {
+                node.visible = lit;
+            }
+        }
+    }
+}
 
 /// Resolves a catalog material from `MaterialCache` with fallback and optional
 /// emissive override. Uses triplanar projection for architecture and wooden
@@ -325,6 +356,60 @@ pub(super) fn place_furniture_and_books(
     prop_count
 }
 
+/// Uploads a prop whose material varies between `unlit` and `lit` presets once,
+/// recording any part whose material differs so `apply_preset` can toggle it
+/// in-place without rebuilding meshes or textures. Returns the added node ids
+/// paired with their `(unlit_emissive, lit_emissive)` values.
+#[allow(clippy::too_many_arguments)]
+fn place_lit_pair(
+    scene: &mut Scene,
+    cache: &mut MaterialCache,
+    unlit_prop: &Prop,
+    lit_prop: &Prop,
+    tf: &Transform,
+    lit: bool,
+    overrides: &mut Vec<(NodeId, Material, Material)>,
+) -> Vec<(NodeId, f32, f32)> {
+    let placed_unlit = unlit_prop.transformed(tf);
+    let placed_lit = lit_prop.transformed(tf);
+    let mut nodes = Vec::new();
+    for (unlit_part, lit_part) in placed_unlit.parts.iter().zip(placed_lit.parts.iter()) {
+        if unlit_part.mesh.triangle_count() == 0 {
+            continue;
+        }
+        let mesh_id = scene.add_mesh(Mesh::from_trimesh(&unlit_part.mesh));
+        let unlit_mat = resolve_prop_material(
+            cache,
+            scene,
+            unlit_part.material,
+            unlit_part.finish,
+            unlit_part.tint,
+            unlit_part.seed,
+            unlit_part.emissive,
+            false,
+            false,
+        );
+        let lit_mat = resolve_prop_material(
+            cache,
+            scene,
+            lit_part.material,
+            lit_part.finish,
+            lit_part.tint,
+            lit_part.seed,
+            lit_part.emissive,
+            false,
+            false,
+        );
+        let active_mat = if lit { lit_mat } else { unlit_mat };
+        let node_id = scene.add_node(mesh_id, Mat4::IDENTITY, active_mat);
+        if unlit_mat != lit_mat {
+            overrides.push((node_id, unlit_mat, lit_mat));
+        }
+        nodes.push((node_id, unlit_mat.emissive, lit_mat.emissive));
+    }
+    nodes
+}
+
 /// Places radiator, pendant, desk lamp, switch, socket, tabletop clutter and paintings.
 pub(super) fn place_fixtures_and_clutter(
     scene: &mut Scene,
@@ -332,8 +417,9 @@ pub(super) fn place_fixtures_and_clutter(
     colliders: &mut Vec<MeshCollider>,
     preset: FlagshipPreset,
     seed: u64,
-) -> usize {
+) -> (usize, PresetFixtures) {
     let mut prop_count = 0usize;
+    let mut preset_fixtures = PresetFixtures::default();
     let (hx, hy, hz) = (ROOM_SIZE.x * 0.5, ROOM_SIZE.y, ROOM_SIZE.z * 0.5);
 
     if let Ok(rad) = fixtures::radiator(10, 0.66, seed + 47) {
@@ -347,22 +433,52 @@ pub(super) fn place_fixtures_and_clutter(
     }
 
     let lit = preset.lamps_on();
-    if let Ok(pend) = fixtures::pendant(0.58, lit, seed + 53) {
+    if let (Ok(pend_off), Ok(pend_on)) = (
+        fixtures::pendant(0.58, false, seed + 53),
+        fixtures::pendant(0.58, true, seed + 53),
+    ) {
         let tf = Transform::from_position(Vec3::new(0.0, hy, -0.10));
-        place_prop(scene, cache, colliders, &pend, &tf, false, false);
+        let nodes = place_lit_pair(
+            scene,
+            cache,
+            &pend_off,
+            &pend_on,
+            &tf,
+            lit,
+            &mut preset_fixtures.lit_overrides,
+        );
+        if let Some(&(node_id, unlit_em, lit_em)) = nodes.get(1) {
+            preset_fixtures.pendant_shade_node = Some(node_id);
+            preset_fixtures.pendant_shade_emissive = (unlit_em, lit_em);
+        }
         prop_count += 1;
     }
+    let lamp_off = fixtures::desk_lamp_with(
+        fixtures::DeskLampSpec {
+            shade: fixtures::DeskLampShade::GreenCasedGlass,
+            lit: false,
+        },
+        seed + 59,
+    );
+    let lamp_on = fixtures::desk_lamp_with(
+        fixtures::DeskLampSpec {
+            shade: fixtures::DeskLampShade::GreenCasedGlass,
+            lit: true,
+        },
+        seed + 59,
+    );
+    let _ = place_lit_pair(
+        scene,
+        cache,
+        &lamp_off,
+        &lamp_on,
+        &Transform::from_position(Vec3::new(1.38, TABLE_HEIGHT, -0.58)),
+        lit,
+        &mut preset_fixtures.lit_overrides,
+    );
+    prop_count += 1;
+
     let desk_items = [
-        (
-            fixtures::desk_lamp_with(
-                fixtures::DeskLampSpec {
-                    shade: fixtures::DeskLampShade::GreenCasedGlass,
-                    lit,
-                },
-                seed + 59,
-            ),
-            Transform::from_position(Vec3::new(1.38, TABLE_HEIGHT, -0.58)),
-        ),
         (
             fixtures::light_switch(seed + 61),
             Transform::from_position(Vec3::new(-0.74, SWITCH_HEIGHT, -hz)),
@@ -407,8 +523,21 @@ pub(super) fn place_fixtures_and_clutter(
 
     if let Ok(cs) = clutter::candlestick(seed + 104) {
         let tf = Transform::from_position(Vec3::new(1.64, CHEST_HEIGHT, -hz + 0.26));
-        let prop = if lit { cs.to_prop_lit() } else { cs.to_prop() };
-        place_prop(scene, cache, colliders, &prop, &tf, false, false);
+        let before = scene.nodes.len();
+        place_prop(
+            scene,
+            cache,
+            colliders,
+            &cs.to_prop_lit(),
+            &tf,
+            false,
+            false,
+        );
+        if scene.nodes.len() > before {
+            let flame_idx = scene.nodes.len() - 1;
+            scene.nodes[flame_idx].visible = lit;
+            preset_fixtures.flame_node = Some(NodeId(flame_idx));
+        }
         prop_count += 1;
     }
 
@@ -428,7 +557,7 @@ pub(super) fn place_fixtures_and_clutter(
         prop_count += 1;
     }
 
-    prop_count
+    (prop_count, preset_fixtures)
 }
 
 /// Places the brass curtain rail, wall brackets and dynamic XPBD linen curtain.

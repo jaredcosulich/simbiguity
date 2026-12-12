@@ -853,56 +853,92 @@ mod tests {
         assert_eq!(missed, 0, "missed {missed} of {checked} visible objects");
     }
 
-    /// Advisory budget: culling plus building one frame's commands for the
-    /// whole ten-room house at 2560 × 1440 takes well under 10 ms (about
-    /// 0.03 ms in a release build), leaving the rest of a 60 fps frame for
-    /// the GPU. Timed over 30 frames while turning, so the culling result
-    /// changes every frame.
+    /// Advances the scripted house pacing pose: closes door 0 one-third in,
+    /// re-opens it two-thirds in, and turns the camera smoothly every frame.
+    fn step_house_pacing_pose(v: &mut HouseView, frame: usize, frames: usize) {
+        if frame == frames / 3 {
+            assert!(v.set_door(0, false));
+        } else if frame == (2 * frames) / 3 {
+            assert!(v.set_door(0, true));
+        }
+        v.player.look(0.03, 0.0);
+    }
+
+    /// Advisory budget: measures raw per-frame CPU stepping (slow look-around
+    /// and doorway visibility toggles) plus 1440p (`2560 × 1440`) frame
+    /// encoding for the ten-room house over 120 frames with one warm-up frame,
+    /// asserting raw p99 ≤ 10.0 ms and raw max ≤ 10.0 ms (reporting median
+    /// too) with no averaging across passes. GPU execution time is not
+    /// measured here.
     /// Calibrated for the reference machine; run in the serial real-time group.
     #[test]
     #[ignore = "realtime_budget"]
-    fn ten_room_house_frame_time() {
+    fn ten_room_house_cpu_step_and_encode_pacing() {
+        const BUDGET_MS: f64 = 10.0;
+        const FRAMES: usize = 120;
         let mut v = HouseView::new();
-        let frames = 30;
-        let start = std::time::Instant::now();
-        for _ in 0..frames {
-            v.player.look(0.05, 0.0);
-            let _ = v.encode(2560, 1440);
-        }
-        let ms = start.elapsed().as_secs_f64() * 1000.0 / f64::from(frames);
+        // One warm-up frame before recording raw per-frame CPU pacing.
+        let _ = v.encode(2560, 1440);
+
+        let stats = simbiguity_core::timing::FramePacingStats::record(FRAMES, |frame| {
+            step_house_pacing_pose(&mut v, frame, FRAMES);
+            let words = v.encode(2560, 1440);
+            assert!(!words.is_empty());
+        });
+        std::println!(
+            "{}",
+            stats.summary("ten_room_house_cpu_step_and_encode_pacing")
+        );
         if cfg!(not(coverage)) {
-            assert!(ms <= 10.0, "{ms:.3} ms per frame");
+            stats
+                .check_budget(BUDGET_MS, true, "ten_room_house_cpu_step_and_encode_pacing")
+                .unwrap_or_else(|e| panic!("{e}"));
         }
     }
 
     /// Advisory plan acceptance value (`realistic_house_frame_time <= 16.7 ms`):
-    /// encoding the realistic-look ten-room house (with shadows, auto-placed
-    /// portal probes, screen-space GI, and dynamic resolution scaling) stays
-    /// within the 16.7 ms 60 fps frame budget at 2560 × 1440.
+    /// measures raw per-frame CPU stepping (slow look-around, doorway toggles,
+    /// and dynamic resolution governor stepping) plus 1440p frame encoding for
+    /// the realistic-look ten-room house (with shadows, auto-placed portal
+    /// probes, and screen-space GI) over 120 frames with one warm-up frame,
+    /// asserting raw p99 ≤ 16.7 ms and raw max ≤ 16.7 ms (reporting median
+    /// too) with no averaging across passes. GPU execution time is not
+    /// measured here.
     /// Calibrated for the reference machine; run in the serial real-time group.
     #[test]
     #[ignore = "realtime_budget"]
-    fn realistic_house_frame_time() {
+    fn realistic_house_cpu_step_and_encode_pacing() {
+        const BUDGET_MS: f64 = 16.7;
+        const FRAMES: usize = 120;
         let mut v = HouseView::new();
         let mut gov = simbiguity_render::RenderScaleGovernor::default();
-        let frames = 30;
-        let start = std::time::Instant::now();
-        for _ in 0..frames {
-            v.player.look(0.05, 0.0);
+        // One warm-up frame before recording raw per-frame CPU pacing.
+        let _ = v.encode(2560, 1440);
+
+        let mut prev_ms = 1.0;
+        let stats = simbiguity_core::timing::FramePacingStats::record(FRAMES, |frame| {
+            step_house_pacing_pose(&mut v, frame, FRAMES);
             let scale = gov.scale();
             let w = ((2560.0 * scale) as u32).max(1);
             let h = ((1440.0 * scale) as u32).max(1);
             let t0 = std::time::Instant::now();
-            let _ = v.encode(w, h);
-            let frame_ms = t0.elapsed().as_secs_f64() * 1000.0;
-            gov.step(frame_ms, Some(frame_ms), None);
-        }
-        let ms = start.elapsed().as_secs_f64() * 1000.0 / f64::from(frames);
+            let words = v.encode(w, h);
+            assert!(!words.is_empty());
+            prev_ms = t0.elapsed().as_secs_f64() * 1000.0;
+            gov.step(prev_ms, Some(prev_ms), None);
+        });
+        std::println!(
+            "{}",
+            stats.summary("realistic_house_cpu_step_and_encode_pacing")
+        );
         if cfg!(not(coverage)) {
-            assert!(
-                ms <= 16.7,
-                "realistic_house_frame_time {ms:.3} ms > 16.7 ms"
-            );
+            stats
+                .check_budget(
+                    BUDGET_MS,
+                    true,
+                    "realistic_house_cpu_step_and_encode_pacing",
+                )
+                .unwrap_or_else(|e| panic!("{e}"));
         }
     }
 

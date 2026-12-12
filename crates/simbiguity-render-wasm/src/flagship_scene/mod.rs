@@ -22,14 +22,14 @@ use simbiguity_props::dimensions::CHEST_HEIGHT;
 use simbiguity_props::room::RoomSpec;
 use simbiguity_props::{clutter, furniture, room, Imperfection};
 use simbiguity_render::{
-    IesProfile, LightSource, Look, MaterialCache, Mesh, MeshId, NodeId, Scene,
+    IesId, IesProfile, LightSource, Look, MaterialCache, Mesh, MeshId, NodeId, Scene,
 };
 
 use layout::{
     place_curtain_and_rail, place_fixtures_and_clutter, place_furniture_and_books, place_prop,
-    place_room_architecture,
+    place_room_architecture, PresetFixtures,
 };
-use lighting::configure_lighting;
+use lighting::{apply_preset_lighting, configure_lighting_and_cache, PresetLightingCache};
 
 /// Interior dimensions of the flagship period room (width, height, depth), metres.
 pub const ROOM_SIZE: Vec3 = Vec3::new(4.8, 3.0, 4.4);
@@ -134,6 +134,9 @@ pub struct FlagshipRoom {
     /// Elapsed curtain animation time, seconds.
     pub time_s: f64,
     vertex_buf: Vec<f32>,
+    shade_ies: IesId,
+    preset_fixtures: PresetFixtures,
+    lighting_cache: PresetLightingCache,
 }
 
 /// Builds the full furnished flagship period room for `preset` and `seed`.
@@ -146,7 +149,9 @@ pub fn build_flagship_room(preset: FlagshipPreset, seed: u64) -> FlagshipRoom {
     let mut prop_count = 0usize;
     prop_count += place_room_architecture(&mut scene, &mut cache, &mut colliders, seed);
     prop_count += place_furniture_and_books(&mut scene, &mut cache, &mut colliders, seed);
-    prop_count += place_fixtures_and_clutter(&mut scene, &mut cache, &mut colliders, preset, seed);
+    let (fixture_props, preset_fixtures) =
+        place_fixtures_and_clutter(&mut scene, &mut cache, &mut colliders, preset, seed);
+    prop_count += fixture_props;
     let (cloth, cloth_mesh) = place_curtain_and_rail(&mut scene, &mut cache, seed);
 
     let triangle_count = scene.meshes.iter().map(Mesh::triangle_count).sum();
@@ -163,9 +168,13 @@ pub fn build_flagship_room(preset: FlagshipPreset, seed: u64) -> FlagshipRoom {
         sky_node: None,
         time_s: 0.0,
         vertex_buf: Vec::new(),
+        shade_ies,
+        preset_fixtures,
+        lighting_cache: PresetLightingCache::default(),
     };
     room.write_cloth();
-    configure_lighting(&mut room.scene, preset, shade_ies);
+    room.lighting_cache =
+        configure_lighting_and_cache(&mut room.scene, preset, shade_ies, &room.preset_fixtures);
     room
 }
 
@@ -381,6 +390,9 @@ pub fn build_showcase(mode: FlagshipViewMode, seed: u64) -> FlagshipRoom {
         sky_node: None,
         time_s: 0.0,
         vertex_buf: Vec::new(),
+        shade_ies,
+        preset_fixtures: PresetFixtures::default(),
+        lighting_cache: PresetLightingCache::default(),
     }
 }
 
@@ -393,6 +405,26 @@ pub fn build_seed_showcase(seed: u64) -> FlagshipRoom {
 }
 
 impl FlagshipRoom {
+    /// Switches lighting presets in-place for [`FlagshipViewMode::Room`]
+    /// without rebuilding meshes, procedural textures, colliders, or GI probes.
+    pub fn apply_preset(&mut self, preset: FlagshipPreset) {
+        if self.preset == preset && self.mode == FlagshipViewMode::Room {
+            return;
+        }
+        self.preset_fixtures
+            .apply_lit_state(&mut self.scene, preset.lamps_on());
+        self.lighting_cache
+            .swap_probes(&mut self.scene, self.preset, preset);
+        apply_preset_lighting(
+            &mut self.scene,
+            preset,
+            self.shade_ies,
+            self.lighting_cache.noon_colors,
+            self.lighting_cache.golden_sky_ibl.as_ref(),
+        );
+        self.preset = preset;
+    }
+
     /// Steps the cloth curtain by `dt` seconds in a gentle window draught.
     pub fn step_cloth(&mut self, dt: f64) {
         if dt <= 0.0 {
@@ -503,5 +535,59 @@ mod tests {
         assert_eq!(studio.mode, FlagshipViewMode::StudioSeeds);
         assert_eq!(studio.prop_count, 6);
         assert!(studio.triangle_count > 5_000);
+    }
+
+    /// `FlagshipRoom::apply_preset` switches between all four lighting presets
+    /// in-place without rebuilding meshes, textures, or colliders, while
+    /// matching freshly built rooms on lights, shadows, EV100, night vision,
+    /// Golden Hour sky IBL, lamp materials, candlestick flame visibility, and
+    /// populated irradiance probes.
+    #[test]
+    fn apply_preset_matches_fresh_build_and_preserves_geometry_and_textures() {
+        let mut room = build_flagship_room(FlagshipPreset::Noon, DEFAULT_SEED);
+        let mesh_count = room.scene.meshes.len();
+        let tex_count = room.scene.textures.len();
+        let collider_count = room.colliders.len();
+        let node_count = room.scene.nodes.len();
+
+        // Re-applying the already active preset is a no-op.
+        room.apply_preset(FlagshipPreset::Noon);
+        assert_eq!(room.preset, FlagshipPreset::Noon);
+        assert!(room.scene.probes.is_some());
+
+        for target in [
+            FlagshipPreset::Lamplight,
+            FlagshipPreset::GoldenHour,
+            FlagshipPreset::Moonlight,
+            FlagshipPreset::Noon,
+        ] {
+            room.apply_preset(target);
+            let fresh = build_flagship_room(target, DEFAULT_SEED);
+            assert_eq!(room.preset, target);
+            assert_eq!(room.scene.meshes.len(), mesh_count);
+            assert_eq!(room.scene.textures.len(), tex_count);
+            assert_eq!(room.colliders.len(), collider_count);
+            assert_eq!(room.scene.nodes.len(), node_count);
+            assert_eq!(room.scene.lights, fresh.scene.lights);
+            assert_eq!(room.scene.shadows, fresh.scene.shadows);
+            assert_eq!(room.scene.ambient_lux, fresh.scene.ambient_lux);
+            assert_eq!(room.scene.ev100, fresh.scene.ev100);
+            assert_eq!(room.scene.clear, fresh.scene.clear);
+            assert_eq!(room.scene.post.vision, fresh.scene.post.vision);
+            assert_eq!(room.scene.sky_ibl.is_some(), fresh.scene.sky_ibl.is_some());
+            assert!(room.scene.probes.is_some());
+
+            // Every lit-override node material and flame visibility matches fresh build.
+            for &(node_id, _, _) in &room.preset_fixtures.lit_overrides {
+                assert_eq!(
+                    room.scene.nodes[node_id.0].material, fresh.scene.nodes[node_id.0].material,
+                    "material mismatch on node {:?} for {:?}",
+                    node_id, target
+                );
+            }
+            if let Some(flame_id) = room.preset_fixtures.flame_node {
+                assert_eq!(room.scene.nodes[flame_id.0].visible, target.lamps_on());
+            }
+        }
     }
 }

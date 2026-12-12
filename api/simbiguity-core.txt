@@ -70,4 +70,15 @@ timing.rs: struct RatioMeasurement :: pub median_reference_ms: f64
 timing.rs: pub fn median(values: &[f64]) -> f64
 timing.rs: pub fn measure_interleaved_ratio(rounds: usize, mut subject: impl FnMut(), mut reference: impl FnMut()) -> RatioMeasurement
 timing.rs: pub fn check_ratio_budget(measurement: &RatioMeasurement, max_ratio: f64, enforce: bool, label: &str) -> Result<(), String>
+timing.rs: pub fn quantile(values: &[f64], p: f64) -> f64
+timing.rs: pub struct FramePacingStats
+timing.rs: struct FramePacingStats :: pub samples_ms: Vec<f64>
+timing.rs: struct FramePacingStats :: pub median_ms: f64
+timing.rs: struct FramePacingStats :: pub p99_ms: f64
+timing.rs: struct FramePacingStats :: pub max_ms: f64
+timing.rs: struct FramePacingStats :: pub max_index: usize
+timing.rs: impl FramePacingStats :: pub fn from_samples_ms(samples_ms: Vec<f64>) -> FramePacingStats
+timing.rs: impl FramePacingStats :: pub fn record(frames: usize, mut frame_fn: impl FnMut(usize)) -> FramePacingStats
+timing.rs: impl FramePacingStats :: pub fn summary(&self, label: &str) -> String
+timing.rs: impl FramePacingStats :: pub fn check_budget(&self, budget_ms: f64, enforce: bool, label: &str) -> Result<(), String>
 timing.rs: pub fn reference_work_loop(iterations: u32) -> f64

@@ -2820,6 +2820,16 @@
     "testFile": "crates/simbiguity-physics/src/collide.rs"
   },
   {
+    "description": "Applies a flagship lighting preset, Look::realistic(), and shadows using precomputed sky colours and IBL.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
+    "name": "apply_preset_lighting",
+    "tags": [
+      "flagship-room",
+      "lighting"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs"
+  },
+  {
     "description": "Applies an explicit EEG reference (Infinity, Single, LinkedEars, or Average) to sensor potentials.",
     "filePath": "crates/simbiguity-bioelectric/src/leadfield.rs",
     "name": "apply_reference",
@@ -3624,6 +3634,16 @@
     "testFile": "crates/simbiguity-render-wasm/src/gallery_scene.rs"
   },
   {
+    "description": "Pre-bakes irradiance probes for all inactive flagship lighting presets sharing one GiScene BVH.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
+    "name": "bake_other_preset_probes",
+    "tags": [
+      "flagship-room",
+      "lighting"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs"
+  },
+  {
     "description": "Bakes RGBA8 sRGB albedo and linear roughness textures for one moisture sheet panel using wet_material and solute tinting.",
     "filePath": "crates/simbiguity-moisture-wasm/src/bake.rs",
     "name": "bake_panel_pixels",
@@ -3642,6 +3662,16 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
+    "description": "Warms up and returns one flagship lighting preset's irradiance Probes against a reusable GiScene.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
+    "name": "bake_single_preset_probe",
+    "tags": [
+      "flagship-room",
+      "lighting"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs"
   },
   {
     "description": "Bakes per-texel Rust snow-coverage masks into the R channel of linear metal_rough textures for pbr.frag.",
@@ -5003,6 +5033,16 @@
       "smoothness"
     ],
     "testFile": "crates/simbiguity-physics-view/src/smooth.rs"
+  },
+  {
+    "description": "Returns true when a Rust test body asserts a fixed wall-clock limit on an elapsed duration divided by a frame or step count.",
+    "filePath": "repo-rules/src/timing_budget.rs",
+    "name": "body_asserts_averaged_frame_time",
+    "tags": [
+      "timing-tests",
+      "repo-rules"
+    ],
+    "testFile": "repo-rules/src/timing_budget_tests.rs"
   },
   {
     "description": "Detects fixed wall-clock millisecond or second assertions inside a Rust test body.",
@@ -10281,6 +10321,16 @@
     "testFile": "xtask/src/realism_tests.rs"
   },
   {
+    "description": "Collects and reads every sorted Rust source file under crates/ and xtask/ with forward-slash repo-relative paths.",
+    "filePath": "repo-rules/src/timing_budget.rs",
+    "name": "collect_workspace_rs_sources",
+    "tags": [
+      "timing-tests",
+      "repo-rules"
+    ],
+    "testFile": "repo-rules/src/timing_budget_tests.rs"
+  },
+  {
     "description": "Collects indented non-comment command lines from a GitHub Actions YAML block scalar run step.",
     "filePath": "repo-rules/src/realtime_budget_gate.rs",
     "name": "collect_yaml_block_commands",
@@ -10982,9 +11032,9 @@
     "testFile": "crates/simbiguity-colour/src/fresnel.rs"
   },
   {
-    "description": "Applies the active flagship lighting preset, Look::realistic() and shadows for every active light.",
+    "description": "Applies the initial flagship lighting preset and populates the cached sky colours, IBL, and per-preset probes.",
     "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
-    "name": "configure_lighting",
+    "name": "configure_lighting_and_cache",
     "tags": [
       "flagship-room",
       "lighting"
@@ -16927,6 +16977,12 @@
     "testFile": "xtask/src/budget_restore.rs"
   },
   {
+    "description": "Returns `(index, value)` of the maximum element in a non-empty slice using total floating-point ordering.",
+    "filePath": "crates/simbiguity-core/src/timing.rs",
+    "name": "find_max_sample",
+    "testFile": "crates/simbiguity-core/src/timing.rs"
+  },
+  {
     "description": "Helper for find_pairs_broadphase",
     "filePath": "crates/simbiguity-physics/src/collide.rs",
     "name": "find_pairs_broadphase",
@@ -18263,6 +18319,16 @@
     }
   },
   {
+    "description": "Iterates over every #[test] function in a Rust source file, passing its attributes, name, and body to a visitor.",
+    "filePath": "repo-rules/src/timing_budget.rs",
+    "name": "for_each_test_fn",
+    "tags": [
+      "timing-tests",
+      "repo-rules"
+    ],
+    "testFile": "repo-rules/src/timing_budget_tests.rs"
+  },
+  {
     "description": "Formats an age in years for the slider readout (`\"New\"` / `\"25 yr\"`) or panel summary (`\"New (0 yr)\"` / `\"25 yr\"` when `verbose` is true).",
     "filePath": "site/demos/material-library/state.js",
     "name": "formatAgeLabel",
@@ -19515,6 +19581,16 @@
       "reference-renderer"
     ],
     "testFile": "crates/simbiguity-render/src/trace/tests.rs"
+  },
+  {
+    "description": "Maps a visible opaque PBR scene NodeId to its box index inside GiScene::from_scene.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
+    "name": "gi_box_index_for_node",
+    "tags": [
+      "flagship-room",
+      "lighting"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs"
   },
   {
     "description": "Runs a git command and returns its trimmed output on success.",
@@ -29278,6 +29354,15 @@
     "testFile": "xtask/src/gltf_tests.rs"
   },
   {
+    "description": "Parses a frame or step millisecond budget from either a raw pacing test or its historical 6d32ec96~1 averaged form.",
+    "filePath": "xtask/src/budget_restore.rs",
+    "name": "parse_pacing_or_legacy_budget_ms",
+    "tags": [
+      "budgets"
+    ],
+    "testFile": "xtask/src/budget_restore.rs"
+  },
+  {
     "description": "Helper for parse_palette_entry",
     "filePath": "crates/simbiguity-circuits-puzzle/src/level_format.rs",
     "name": "parse_palette_entry",
@@ -31697,6 +31782,16 @@
     "testFile": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs"
   },
   {
+    "description": "Uploads a fixture prop once and records per-node unlit/lit materials for in-place preset switching.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs",
+    "name": "place_lit_pair",
+    "tags": [
+      "flagship-room",
+      "props"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs"
+  },
+  {
     "description": "Uploads a positioned Prop into the flagship Scene with catalog materials and optional MeshColliders.",
     "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs",
     "name": "place_prop",
@@ -32904,6 +32999,16 @@
     "testFile": "crates/simbiguity-terrain-wasm/src/lib.rs"
   },
   {
+    "description": "Builds the light list and ambient lux for a flagship lighting preset without mutating the main scene.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
+    "name": "preset_lights_and_ambient",
+    "tags": [
+      "flagship-room",
+      "lighting"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs"
+  },
+  {
     "description": "Computes Preetham sky settings and colours for each flagship lighting preset.",
     "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
     "name": "preset_sky",
@@ -33790,6 +33895,12 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-circuits-view-wasm/src/part_codes.rs"
+  },
+  {
+    "description": "Returns the nearest-rank `p`-quantile (`p` clamped to `0.0..=1.0`) of `values`, or `f64::NAN` if `values` is empty. With `n` sorted samples, the rank is `ceil(p * n)` clamped to `1..=n`, matching standard frame-pacing p95/p99 definitions without interpolating away tail spikes.",
+    "filePath": "crates/simbiguity-core/src/timing.rs",
+    "name": "quantile",
+    "testFile": "crates/simbiguity-core/src/timing.rs"
   },
   {
     "description": "Computes the R-7 linear-interpolation quantile q in [0, 1] of a finite signal.",
@@ -40000,6 +40111,16 @@
     "testFile": "repo-rules/src/test_descriptions_tests.rs"
   },
   {
+    "description": "Scans one Rust source file for #[test] functions asserting on an averaged frame or step duration.",
+    "filePath": "repo-rules/src/timing_budget.rs",
+    "name": "scan_averaged_frame_time_tests_in_source",
+    "tags": [
+      "timing-tests",
+      "repo-rules"
+    ],
+    "testFile": "repo-rules/src/timing_budget_tests.rs"
+  },
+  {
     "description": "Finds every #[test] in one file's text with its module path, line and comment, plus the child modules it declares.",
     "filePath": "repo-rules/src/test_descriptions.rs",
     "name": "scan_source",
@@ -40012,6 +40133,16 @@
     "description": "Parses a single Rust source file to locate test functions that use wall-clock, CPU stopwatch, or ratio-timing harnesses.",
     "filePath": "repo-rules/src/timing_budget.rs",
     "name": "scan_timing_tests_in_source",
+    "tags": [
+      "timing-tests",
+      "repo-rules"
+    ],
+    "testFile": "repo-rules/src/timing_budget_tests.rs"
+  },
+  {
+    "description": "Scans every Rust file under crates/ and xtask/ for tests asserting on an averaged frame or step duration.",
+    "filePath": "repo-rules/src/timing_budget.rs",
+    "name": "scan_workspace_averaged_frame_time_tests",
     "tags": [
       "timing-tests",
       "repo-rules"

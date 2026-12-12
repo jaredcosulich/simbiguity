@@ -729,6 +729,10 @@
         "crates/simbiguity-props/src/lib.rs::Imperfection",
         "crates/simbiguity-props/src/lib.rs::Imperfection::from_seed",
         "crates/simbiguity-props/src/room/fireplace.rs::fireplace",
+        "crates/simbiguity-reference/src/ground_truth/colorchecker.rs::run_colorchecker_rgb_pipeline",
+        "crates/simbiguity-reference/src/ground_truth/colorchecker.rs::sample_colorchecker_8band_patch",
+        "crates/simbiguity-reference/src/ground_truth/colorchecker.rs::sample_colorchecker_rgb_patch",
+        "crates/simbiguity-reference/src/ground_truth/cornell.rs::trace_batch_sum",
         "crates/simbiguity-render/src/catalog_material.rs::seed_uv_offset",
         "crates/simbiguity-render/src/catalog_material.rs::seed_variation",
         "crates/simbiguity-render/src/clouds.rs::CloudNoiseVolume",
@@ -1796,10 +1800,6 @@
     "crates/simbiguity-core/src/sort.rs::heapsort_by": {
       "filePath": "crates/simbiguity-core/src/sort.rs",
       "importedBy": [
-        "crates/simbiguity-render/src/frame.rs::draw_order_kept",
-        "crates/simbiguity-render/src/frame.rs::sort_by_depth_desc",
-        "crates/simbiguity-render/src/frame.rs::draw_order_kept",
-        "crates/simbiguity-render/src/frame.rs::sort_by_depth_desc",
         "crates/simbiguity-physics/src/granular.rs::GrainSet::measure_angle_of_repose",
         "crates/simbiguity-physics/src/granular.rs::GrainSet::step_in_world",
         "crates/simbiguity-physics/src/granular.rs::sort_pairs_bottom_up",
@@ -1840,6 +1840,201 @@
       "name": "sift_down",
       "namedMethods": [
         "swap"
+      ]
+    },
+    "crates/simbiguity-core/src/timing.rs::FramePacingStats": {
+      "filePath": "crates/simbiguity-core/src/timing.rs",
+      "importedBy": [
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats::from_samples_ms",
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats::record"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats::check_budget",
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats::from_samples_ms",
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats::max_index",
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats::max_ms",
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats::median_ms",
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats::p99_ms",
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats::record",
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats::samples_ms",
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats::summary",
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats::validate_stats",
+        "crates/simbiguity-core/src/timing.rs::find_max_sample",
+        "crates/simbiguity-core/src/timing.rs::median",
+        "crates/simbiguity-core/src/timing.rs::quantile"
+      ],
+      "name": "FramePacingStats"
+    },
+    "crates/simbiguity-core/src/timing.rs::FramePacingStats::check_budget": {
+      "filePath": "crates/simbiguity-core/src/timing.rs",
+      "importedBy": [
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats::max_ms",
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats::p99_ms",
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats::summary",
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats::validate_stats"
+      ],
+      "inherentMethod": true,
+      "name": "FramePacingStats::check_budget",
+      "namedMethods": [
+        "is_finite",
+        "summary",
+        "validate_stats"
+      ]
+    },
+    "crates/simbiguity-core/src/timing.rs::FramePacingStats::from_samples_ms": {
+      "filePath": "crates/simbiguity-core/src/timing.rs",
+      "importedBy": [
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats",
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats::record"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats",
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats::max_index",
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats::max_ms",
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats::median_ms",
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats::p99_ms",
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats::samples_ms",
+        "crates/simbiguity-core/src/timing.rs::find_max_sample",
+        "crates/simbiguity-core/src/timing.rs::median",
+        "crates/simbiguity-core/src/timing.rs::quantile"
+      ],
+      "inherentMethod": true,
+      "name": "FramePacingStats::from_samples_ms",
+      "namedMethods": [
+        "is_empty"
+      ]
+    },
+    "crates/simbiguity-core/src/timing.rs::FramePacingStats::max_index": {
+      "filePath": "crates/simbiguity-core/src/timing.rs",
+      "importedBy": [
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats",
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats::from_samples_ms",
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats::summary",
+        "crates/simbiguity-core/src/timing.rs::find_max_sample"
+      ],
+      "imports": [],
+      "name": "FramePacingStats::max_index"
+    },
+    "crates/simbiguity-core/src/timing.rs::FramePacingStats::max_ms": {
+      "filePath": "crates/simbiguity-core/src/timing.rs",
+      "importedBy": [
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats",
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats::check_budget",
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats::from_samples_ms",
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats::summary",
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats::validate_stats",
+        "crates/simbiguity-core/src/timing.rs::find_max_sample"
+      ],
+      "imports": [],
+      "name": "FramePacingStats::max_ms"
+    },
+    "crates/simbiguity-core/src/timing.rs::FramePacingStats::median_ms": {
+      "filePath": "crates/simbiguity-core/src/timing.rs",
+      "importedBy": [
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats",
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats::from_samples_ms",
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats::summary",
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats::validate_stats"
+      ],
+      "imports": [],
+      "name": "FramePacingStats::median_ms"
+    },
+    "crates/simbiguity-core/src/timing.rs::FramePacingStats::p99_ms": {
+      "filePath": "crates/simbiguity-core/src/timing.rs",
+      "importedBy": [
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats",
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats::check_budget",
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats::from_samples_ms",
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats::summary",
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats::validate_stats"
+      ],
+      "imports": [],
+      "name": "FramePacingStats::p99_ms"
+    },
+    "crates/simbiguity-core/src/timing.rs::FramePacingStats::record": {
+      "filePath": "crates/simbiguity-core/src/timing.rs",
+      "importedBy": [
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats",
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats::from_samples_ms",
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats::samples_ms"
+      ],
+      "inherentMethod": true,
+      "name": "FramePacingStats::record",
+      "namedMethods": [
+        "as_secs_f64",
+        "elapsed",
+        "from_samples_ms",
+        "max",
+        "now",
+        "push",
+        "with_capacity"
+      ]
+    },
+    "crates/simbiguity-core/src/timing.rs::FramePacingStats::samples_ms": {
+      "filePath": "crates/simbiguity-core/src/timing.rs",
+      "importedBy": [
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats",
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats::from_samples_ms",
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats::record",
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats::summary",
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats::validate_stats"
+      ],
+      "imports": [],
+      "name": "FramePacingStats::samples_ms"
+    },
+    "crates/simbiguity-core/src/timing.rs::FramePacingStats::summary": {
+      "filePath": "crates/simbiguity-core/src/timing.rs",
+      "importedBy": [
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats",
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats::check_budget",
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats::validate_stats"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats::max_index",
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats::max_ms",
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats::median_ms",
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats::p99_ms",
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats::samples_ms",
+        "crates/simbiguity-core/src/timing.rs::median"
+      ],
+      "inherentMethod": true,
+      "name": "FramePacingStats::summary",
+      "namedMethods": [
+        "len",
+        "max_index",
+        "max_ms",
+        "median_ms",
+        "p99_ms",
+        "samples_ms"
+      ]
+    },
+    "crates/simbiguity-core/src/timing.rs::FramePacingStats::validate_stats": {
+      "filePath": "crates/simbiguity-core/src/timing.rs",
+      "importedBy": [
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats",
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats::check_budget"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats::max_ms",
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats::median_ms",
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats::p99_ms",
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats::samples_ms",
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats::summary"
+      ],
+      "inherentMethod": true,
+      "name": "FramePacingStats::validate_stats",
+      "namedMethods": [
+        "any",
+        "is_empty",
+        "is_finite",
+        "iter",
+        "summary"
       ]
     },
     "crates/simbiguity-core/src/timing.rs::RatioMeasurement": {
@@ -1948,6 +2143,24 @@
         "ratios"
       ]
     },
+    "crates/simbiguity-core/src/timing.rs::find_max_sample": {
+      "filePath": "crates/simbiguity-core/src/timing.rs",
+      "importedBy": [
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats",
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats::from_samples_ms"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats::max_index",
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats::max_ms"
+      ],
+      "name": "find_max_sample",
+      "namedMethods": [
+        "enumerate",
+        "is_gt",
+        "iter",
+        "total_cmp"
+      ]
+    },
     "crates/simbiguity-core/src/timing.rs::measure_interleaved_ratio": {
       "filePath": "crates/simbiguity-core/src/timing.rs",
       "importedBy": [
@@ -1985,6 +2198,9 @@
     "crates/simbiguity-core/src/timing.rs::median": {
       "filePath": "crates/simbiguity-core/src/timing.rs",
       "importedBy": [
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats",
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats::from_samples_ms",
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats::summary",
         "crates/simbiguity-core/src/timing.rs::check_ratio_budget",
         "crates/simbiguity-core/src/timing.rs::measure_interleaved_ratio"
       ],
@@ -1996,6 +2212,28 @@
         "is_empty",
         "len",
         "saturating_sub",
+        "sort_by",
+        "to_vec",
+        "total_cmp",
+        "unwrap_or"
+      ]
+    },
+    "crates/simbiguity-core/src/timing.rs::quantile": {
+      "filePath": "crates/simbiguity-core/src/timing.rs",
+      "importedBy": [
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats",
+        "crates/simbiguity-core/src/timing.rs::FramePacingStats::from_samples_ms"
+      ],
+      "imports": [],
+      "name": "quantile",
+      "namedMethods": [
+        "ceil",
+        "clamp",
+        "copied",
+        "get",
+        "is_empty",
+        "is_finite",
+        "len",
         "sort_by",
         "to_vec",
         "total_cmp",
@@ -2172,6 +2410,8 @@
         "crates/simbiguity-props/src/furniture/seating.rs",
         "crates/simbiguity-props/src/lib.rs",
         "crates/simbiguity-props/src/room/fireplace.rs",
+        "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
+        "crates/simbiguity-reference/src/ground_truth/cornell.rs",
         "crates/simbiguity-render/src/catalog_material.rs",
         "crates/simbiguity-render/src/clouds.rs",
         "crates/simbiguity-render/src/motes.rs",
@@ -2486,10 +2726,6 @@
         "crates/simbiguity-core/src/lib.rs"
       ],
       "importedBy": [
-        "crates/simbiguity-render/src/frame.rs",
-        "crates/simbiguity-render/src/frame.rs",
-        "crates/simbiguity-render/src/frame.rs",
-        "crates/simbiguity-render/src/frame.rs",
         "crates/simbiguity-core/src/lib.rs",
         "crates/simbiguity-physics/src/contacts.rs",
         "crates/simbiguity-physics/src/fracture/polyhedron.rs",
@@ -2514,6 +2750,8 @@
         "crates/simbiguity-flocks/src/tests.rs",
         "crates/simbiguity-flocks/src/tests.rs",
         "crates/simbiguity-flocks/src/tests.rs",
+        "crates/simbiguity-house-wasm/src/house.rs",
+        "crates/simbiguity-house-wasm/src/house.rs",
         "crates/simbiguity-physics/src/contact_tests.rs",
         "crates/simbiguity-physics/src/contact_tests.rs",
         "crates/simbiguity-physics/src/contact_tests.rs",
@@ -2528,6 +2766,7 @@
         "crates/simbiguity-render/src/pipeline.rs",
         "crates/simbiguity-render/src/probes.rs",
         "crates/simbiguity-render/src/probes.rs",
+        "crates/simbiguity-render-wasm/src/indirect.rs",
         "crates/simbiguity-terrain/tests/acceptance.rs",
         "crates/simbiguity-terrain/tests/acceptance.rs",
         "crates/simbiguity-terrain/tests/acceptance.rs",
@@ -2536,7 +2775,11 @@
         "crates/simbiguity-texture/src/stone.rs",
         "crates/simbiguity-waves/src/cascades.rs",
         "crates/simbiguity-waves/src/cascades.rs",
-        "crates/simbiguity-waves/src/cascades.rs"
+        "crates/simbiguity-waves/src/cascades.rs",
+        "crates/simbiguity-render-wasm/src/flagship.rs",
+        "crates/simbiguity-render-wasm/src/flagship.rs",
+        "crates/simbiguity-render-wasm/src/flagship.rs",
+        "crates/simbiguity-render-wasm/src/flagship.rs"
       ],
       "imports": []
     }

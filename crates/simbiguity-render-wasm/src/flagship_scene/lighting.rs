@@ -2,13 +2,44 @@
 //! flagship period room using `simbiguity-sky`, area lights with IES drum-shade
 //! photometry, and `Look::realistic()`.
 
+use std::vec::Vec;
+
 use simbiguity_math::Vec3;
 use simbiguity_props::dimensions::{CHEST_HEIGHT, TABLE_HEIGHT};
-use simbiguity_render::{IesId, LightSource, Look, Scene, Shadow};
+use simbiguity_render::probes::{GiScene, ProbeGrid, ProbeSettings, Probes};
+use simbiguity_render::{IesId, LightSource, Look, NodeId, Scene, Shading, Shadow, SkyIbl};
 
 use crate::sun_scene::{sun_sky, SunSettings, SunSky};
 
+use super::layout::PresetFixtures;
 use super::FlagshipPreset;
+
+/// Pre-computed sky colours, Golden Hour IBL, and per-preset irradiance probes
+/// so switching presets in-place avoids rebuilding props, BVHs, or probe grids.
+#[derive(Debug, Clone, Default)]
+pub(super) struct PresetLightingCache {
+    pub(super) noon_colors: ([f32; 3], [f32; 3]),
+    pub(super) golden_sky_ibl: Option<SkyIbl>,
+    pub(super) probes: [Option<Probes>; 4],
+}
+
+impl PresetLightingCache {
+    /// Parks `scene.probes` under `from` and moves the cached probes for `to`
+    /// into `scene.probes` in O(1).
+    pub(super) fn swap_probes(
+        &mut self,
+        scene: &mut Scene,
+        from: FlagshipPreset,
+        to: FlagshipPreset,
+    ) {
+        let old_idx = from as usize;
+        let new_idx = to as usize;
+        if old_idx < self.probes.len() && new_idx < self.probes.len() {
+            self.probes[old_idx] = scene.probes.take();
+            scene.probes = self.probes[new_idx].take();
+        }
+    }
+}
 
 /// Computes sky lighting settings for each flagship preset.
 pub(super) fn preset_sky(preset: FlagshipPreset) -> Option<SunSky> {
@@ -46,17 +77,25 @@ pub(super) fn preset_sky(preset: FlagshipPreset) -> Option<SunSky> {
 }
 
 /// Applies the selected lighting preset (sun/moon, window portal area light,
-/// pendant & desk-lamp area lights, exposure, night vision, shadows and probes).
-pub(super) fn configure_lighting(scene: &mut Scene, preset: FlagshipPreset, shade_ies: IesId) {
+/// pendant & desk-lamp area lights, exposure, night vision, shadows and probes)
+/// using precomputed sky colours and Golden Hour IBL.
+///
+/// When `scene.probes` is already populated (for example swapped in from
+/// [`PresetLightingCache`]), `Look::apply_to_scene` keeps it as-is in O(1).
+pub(super) fn apply_preset_lighting(
+    scene: &mut Scene,
+    preset: FlagshipPreset,
+    shade_ies: IesId,
+    noon_colors: ([f32; 3], [f32; 3]),
+    golden_sky_ibl: Option<&SkyIbl>,
+) {
     scene.lights.clear();
     scene.shadows.clear();
-    scene.probes = None;
     scene.post.vision = false;
 
-    let sky = preset_sky(preset);
     match preset {
-        FlagshipPreset::Noon => apply_noon(scene, sky.as_ref()),
-        FlagshipPreset::GoldenHour => apply_golden_hour(scene, sky),
+        FlagshipPreset::Noon => apply_noon(scene, noon_colors),
+        FlagshipPreset::GoldenHour => apply_golden_hour(scene, golden_sky_ibl),
         FlagshipPreset::Lamplight => apply_lamplight(scene, shade_ies),
         FlagshipPreset::Moonlight => apply_moonlight(scene),
     }
@@ -74,12 +113,168 @@ pub(super) fn configure_lighting(scene: &mut Scene, preset: FlagshipPreset, shad
     }
 }
 
-fn apply_noon(scene: &mut Scene, sky: Option<&SunSky>) {
-    let sun_dir = Vec3::new(0.74, 0.56, -0.37).normalize().unwrap_or(Vec3::Y);
-    let (sun_color, window_color) = match sky {
+/// Applies `initial_preset` to `scene` and pre-bakes irradiance probes for the
+/// remaining presets using a single shared [`GiScene`] BVH so subsequent
+/// `set_preset` calls swap probes in-place without a frame hitch.
+pub(super) fn configure_lighting_and_cache(
+    scene: &mut Scene,
+    initial_preset: FlagshipPreset,
+    shade_ies: IesId,
+    fixtures: &PresetFixtures,
+) -> PresetLightingCache {
+    let noon_colors = match preset_sky(FlagshipPreset::Noon) {
         Some(sk) => (sk.daylight.sun_color, sk.window_color),
         None => ([1.0, 0.96, 0.90], [0.74, 0.86, 1.0]),
     };
+    let golden_sky_ibl = preset_sky(FlagshipPreset::GoldenHour).map(|sk| sk.sky_ibl);
+
+    scene.probes = None;
+    apply_preset_lighting(
+        scene,
+        initial_preset,
+        shade_ies,
+        noon_colors,
+        golden_sky_ibl.as_ref(),
+    );
+
+    let probes = bake_other_preset_probes(scene, initial_preset, shade_ies, noon_colors, fixtures);
+
+    PresetLightingCache {
+        noon_colors,
+        golden_sky_ibl,
+        probes,
+    }
+}
+
+/// Pre-bakes irradiance probes for every preset other than `initial_preset`,
+/// sharing a single [`GiScene`] BVH built once from `scene`.
+fn bake_other_preset_probes(
+    scene: &Scene,
+    initial_preset: FlagshipPreset,
+    shade_ies: IesId,
+    noon_colors: ([f32; 3], [f32; 3]),
+    fixtures: &PresetFixtures,
+) -> [Option<Probes>; 4] {
+    let mut cached: [Option<Probes>; 4] = [None, None, None, None];
+    let Some(initial_probes) = scene.probes.as_ref() else {
+        return cached;
+    };
+    let grid = initial_probes.grid;
+    let warmup_settings = ProbeSettings {
+        hysteresis: 0.25,
+        ..initial_probes.settings
+    };
+    let shade_box_idx = fixtures
+        .pendant_shade_node
+        .and_then(|node_id| gi_box_index_for_node(scene, node_id));
+    let mut gi = GiScene::from_scene(scene);
+    let shade_base_albedo = shade_box_idx
+        .and_then(|idx| gi.boxes.get(idx))
+        .map(|b| b.albedo);
+    let shade_info = shade_box_idx.zip(shade_base_albedo);
+
+    let all_presets = [
+        FlagshipPreset::Noon,
+        FlagshipPreset::GoldenHour,
+        FlagshipPreset::Lamplight,
+        FlagshipPreset::Moonlight,
+    ];
+    for preset in all_presets {
+        if preset == initial_preset {
+            continue;
+        }
+        let shade_emit = if preset.lamps_on() {
+            f64::from(fixtures.pendant_shade_emissive.1)
+        } else {
+            f64::from(fixtures.pendant_shade_emissive.0)
+        };
+        cached[preset as usize] = Some(bake_single_preset_probe(
+            &mut gi,
+            grid,
+            warmup_settings,
+            preset,
+            shade_ies,
+            noon_colors,
+            shade_info,
+            shade_emit,
+        ));
+    }
+    cached
+}
+
+/// Bakes one preset's warmed irradiance [`Probes`] against a reusable [`GiScene`].
+#[allow(clippy::too_many_arguments)]
+fn bake_single_preset_probe(
+    gi: &mut GiScene,
+    grid: ProbeGrid,
+    warmup_settings: ProbeSettings,
+    preset: FlagshipPreset,
+    shade_ies: IesId,
+    noon_colors: ([f32; 3], [f32; 3]),
+    shade_info: Option<(usize, [f64; 3])>,
+    shade_emit: f64,
+) -> Probes {
+    let (lights, ambient_lux) = preset_lights_and_ambient(preset, shade_ies, noon_colors);
+    gi.lights = lights;
+    gi.ambient_lux = ambient_lux;
+    let sky = if ambient_lux > 0.0 {
+        ambient_lux * core::f64::consts::FRAC_1_PI
+    } else {
+        0.0
+    };
+    gi.sky = [sky, sky, sky];
+    if let Some((idx, albedo)) = shade_info {
+        if let Some(b) = gi.boxes.get_mut(idx) {
+            b.emission = [
+                albedo[0] * shade_emit,
+                albedo[1] * shade_emit,
+                albedo[2] * shade_emit,
+            ];
+        }
+    }
+    let mut probes = Probes::new(grid, warmup_settings);
+    for _ in 0..12 {
+        probes.update(gi);
+    }
+    probes.settings.hysteresis = 0.75;
+    probes
+}
+
+fn gi_box_index_for_node(scene: &Scene, target: NodeId) -> Option<usize> {
+    let mut box_idx = 0usize;
+    for (i, n) in scene.nodes.iter().enumerate() {
+        if !n.visible
+            || n.material.shading != Shading::Pbr
+            || n.material.is_blended()
+            || n.material.is_transmissive()
+        {
+            continue;
+        }
+        if i == target.0 {
+            return Some(box_idx);
+        }
+        box_idx += 1;
+    }
+    None
+}
+
+fn preset_lights_and_ambient(
+    preset: FlagshipPreset,
+    shade_ies: IesId,
+    noon_colors: ([f32; 3], [f32; 3]),
+) -> (Vec<LightSource>, f64) {
+    let mut tmp = Scene::new();
+    match preset {
+        FlagshipPreset::Noon => apply_noon(&mut tmp, noon_colors),
+        FlagshipPreset::GoldenHour => apply_golden_hour(&mut tmp, None),
+        FlagshipPreset::Lamplight => apply_lamplight(&mut tmp, shade_ies),
+        FlagshipPreset::Moonlight => apply_moonlight(&mut tmp),
+    }
+    (tmp.lights, tmp.ambient_lux)
+}
+
+fn apply_noon(scene: &mut Scene, (sun_color, window_color): ([f32; 3], [f32; 3])) {
+    let sun_dir = Vec3::new(0.74, 0.56, -0.37).normalize().unwrap_or(Vec3::Y);
     scene.lights.push(LightSource::Sun {
         direction: sun_dir,
         lux: 1_900.0,
@@ -107,7 +302,7 @@ fn apply_noon(scene: &mut Scene, sky: Option<&SunSky>) {
     scene.sky_ibl = None;
 }
 
-fn apply_golden_hour(scene: &mut Scene, sky: Option<SunSky>) {
+fn apply_golden_hour(scene: &mut Scene, golden_sky_ibl: Option<&SkyIbl>) {
     let sun_dir = Vec3::new(0.92, 0.28, -0.27).normalize().unwrap_or(Vec3::X);
     scene.lights.push(LightSource::Sun {
         direction: sun_dir,
@@ -127,9 +322,7 @@ fn apply_golden_hour(scene: &mut Scene, sky: Option<SunSky>) {
     scene.ambient_lux = 120.0;
     scene.ev100 = 7.4;
     scene.clear = [0.58, 0.34, 0.22, 1.0];
-    if let Some(sk) = sky {
-        scene.sky_ibl = Some(sk.sky_ibl);
-    }
+    scene.sky_ibl = golden_sky_ibl.cloned();
 }
 
 fn apply_lamplight(scene: &mut Scene, shade_ies: IesId) {

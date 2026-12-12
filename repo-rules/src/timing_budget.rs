@@ -64,33 +64,46 @@ pub const TIMING_TEST_INVENTORY: &[InventoryEntry] = &[
     // Real-time interactive frame/step budgets (serial group)
     InventoryEntry {
         file: "crates/simbiguity-render-wasm/src/flagship.rs",
-        test: "flagship_room_frame_time",
+        test: "flagship_room_frame_max",
         kind: TimingKind::RealtimeBudget,
-        guards: "1440p flagship period room 16.7 ms (60 fps) frame budget",
+        guards: "1440p flagship period room raw max 16.7 ms (60 fps) CPU step+encode budget",
     },
     InventoryEntry {
         file: "crates/simbiguity-render-wasm/src/flagship.rs",
-        test: "flagship_room_frame_time_with_new_props",
+        test: "flagship_room_frame_p99",
         kind: TimingKind::RealtimeBudget,
-        guards: "1440p flagship room with 28 props 16.7 ms (60 fps) frame budget",
+        guards: "1440p flagship period room raw p99 16.7 ms (60 fps) CPU step+encode budget",
+    },
+    InventoryEntry {
+        file: "crates/simbiguity-render-wasm/src/flagship.rs",
+        test: "flagship_room_cpu_step_and_encode_pacing",
+        kind: TimingKind::RealtimeBudget,
+        guards: "1440p flagship period room raw p99/max 16.7 ms (60 fps) CPU step+encode budget",
+    },
+    InventoryEntry {
+        file: "crates/simbiguity-render-wasm/src/flagship.rs",
+        test: "flagship_room_with_new_props_cpu_step_and_encode_pacing",
+        kind: TimingKind::RealtimeBudget,
+        guards:
+            "1440p flagship room with 28 props raw p99/max 16.7 ms (60 fps) CPU step+encode budget",
     },
     InventoryEntry {
         file: "crates/simbiguity-render-wasm/src/indirect.rs",
-        test: "gi_frame_cost",
+        test: "gi_cpu_step_pacing",
         kind: TimingKind::RealtimeBudget,
-        guards: "GI probe step 250 ms unoptimised / 3 ms optimised target",
+        guards: "GI probe CPU step raw p99/max 250 ms unoptimised / 3 ms optimised target",
     },
     InventoryEntry {
         file: "crates/simbiguity-house-wasm/src/house.rs",
-        test: "ten_room_house_frame_time",
+        test: "ten_room_house_cpu_step_and_encode_pacing",
         kind: TimingKind::RealtimeBudget,
-        guards: "ten-room house 1440p 10.0 ms CPU frame budget (60 fps headroom)",
+        guards: "ten-room house 1440p raw p99/max 10.0 ms CPU step+encode budget",
     },
     InventoryEntry {
         file: "crates/simbiguity-house-wasm/src/house.rs",
-        test: "realistic_house_frame_time",
+        test: "realistic_house_cpu_step_and_encode_pacing",
         kind: TimingKind::RealtimeBudget,
-        guards: "realistic-look house 1440p 16.7 ms (60 fps) frame budget",
+        guards: "realistic-look house 1440p raw p99/max 16.7 ms (60 fps) CPU step+encode budget",
     },
     InventoryEntry {
         file: "crates/simbiguity-render/src/trace/tests.rs",
@@ -192,6 +205,12 @@ pub const TIMING_TEST_INVENTORY: &[InventoryEntry] = &[
         guards: "0 flaky failures across 5 parallel and 5 CPU-loaded ratio runs",
     },
     InventoryEntry {
+        file: "crates/simbiguity-core/src/timing.rs",
+        test: "frame_pacing_record_times_each_frame_and_clamps_zero",
+        kind: TimingKind::ClockUnitTest,
+        guards: "FramePacingStats::record clamping and ordered per-frame stats invariants",
+    },
+    InventoryEntry {
         file: "crates/simbiguity-waves/src/cascades.rs",
         test: "measure_step_cost_records_ordered_positive_ratios",
         kind: TimingKind::ClockUnitTest,
@@ -199,8 +218,9 @@ pub const TIMING_TEST_INVENTORY: &[InventoryEntry] = &[
     },
 ];
 
-/// Scans every Rust file under `crates/` and `xtask/` for timing tests.
-pub fn scan_workspace_timing_tests(root: &Path) -> Result<Vec<ScannedTimingTest>, String> {
+/// Collects every `.rs` file under `crates/` and `xtask/`, sorted by path,
+/// returning `(repo_relative_forward_slash_path, source_text)` pairs.
+fn collect_workspace_rs_sources(root: &Path) -> Result<Vec<(String, String)>, String> {
     let mut files = Vec::new();
     for top in ["crates", "xtask"] {
         let dir = root.join(top);
@@ -210,7 +230,7 @@ pub fn scan_workspace_timing_tests(root: &Path) -> Result<Vec<ScannedTimingTest>
     }
     files.sort();
 
-    let mut out = Vec::new();
+    let mut out = Vec::with_capacity(files.len());
     for path in files {
         let rel = path
             .strip_prefix(root)
@@ -218,22 +238,20 @@ pub fn scan_workspace_timing_tests(root: &Path) -> Result<Vec<ScannedTimingTest>
             .to_string_lossy()
             .replace('\\', "/");
         let text = fs::read_to_string(&path).map_err(|e| format!("reading {rel}: {e}"))?;
-        out.extend(scan_timing_tests_in_source(&rel, &text));
+        out.push((rel, text));
     }
     Ok(out)
 }
 
-/// Scans one Rust source file's text and returns every `#[test]` function that
-/// invokes a wall clock, CPU stopwatch, or ratio-timing harness.
-pub fn scan_timing_tests_in_source(file: &str, text: &str) -> Vec<ScannedTimingTest> {
+/// Visits every `#[test]` function in `text`, passing its collected attributes,
+/// function name, and full function body to `visit`.
+fn for_each_test_fn(text: &str, mut visit: impl FnMut(&[&str], String, &str)) {
     let lines: Vec<&str> = text.lines().collect();
-    let mut out = Vec::new();
     let mut i = 0;
 
     while i < lines.len() {
         let trimmed = lines[i].trim();
         if trimmed == "#[test]" {
-            // Collect attributes immediately above and below `#[test]` up to `fn`.
             let mut attrs = Vec::new();
             let mut back = i;
             while back > 0 {
@@ -262,27 +280,44 @@ pub fn scan_timing_tests_in_source(file: &str, text: &str) -> Vec<ScannedTimingT
 
             if let Some(name) = fn_name {
                 let (body, end_idx) = extract_fn_body(&lines, j);
-                if body_uses_timing(&body) {
-                    let ignored_realtime_budget = attrs
-                        .iter()
-                        .any(|a| a.contains("ignore") && a.contains("realtime_budget"));
-                    let uses_ratio_harness = body_uses_ratio_harness(&body);
-                    let asserts_fixed_wall_clock = body_asserts_fixed_wall_clock(&body);
-                    out.push(ScannedTimingTest {
-                        file: file.to_string(),
-                        test: name,
-                        ignored_realtime_budget,
-                        uses_ratio_harness,
-                        asserts_fixed_wall_clock,
-                    });
-                }
+                visit(&attrs, name, &body);
                 i = end_idx + 1;
                 continue;
             }
         }
         i += 1;
     }
+}
 
+/// Scans every Rust file under `crates/` and `xtask/` for timing tests.
+pub fn scan_workspace_timing_tests(root: &Path) -> Result<Vec<ScannedTimingTest>, String> {
+    let mut out = Vec::new();
+    for (rel, text) in collect_workspace_rs_sources(root)? {
+        out.extend(scan_timing_tests_in_source(&rel, &text));
+    }
+    Ok(out)
+}
+
+/// Scans one Rust source file's text and returns every `#[test]` function that
+/// invokes a wall clock, CPU stopwatch, or ratio-timing harness.
+pub fn scan_timing_tests_in_source(file: &str, text: &str) -> Vec<ScannedTimingTest> {
+    let mut out = Vec::new();
+    for_each_test_fn(text, |attrs, name, body| {
+        if body_uses_timing(body) {
+            let ignored_realtime_budget = attrs
+                .iter()
+                .any(|a| a.contains("ignore") && a.contains("realtime_budget"));
+            let uses_ratio_harness = body_uses_ratio_harness(body);
+            let asserts_fixed_wall_clock = body_asserts_fixed_wall_clock(body);
+            out.push(ScannedTimingTest {
+                file: file.to_string(),
+                test: name,
+                ignored_realtime_budget,
+                uses_ratio_harness,
+                asserts_fixed_wall_clock,
+            });
+        }
+    });
     out
 }
 
@@ -499,13 +534,68 @@ fn strip_line_comments(body: &str) -> String {
     out
 }
 
+/// Scans every Rust file under `crates/` and `xtask/` for frame-time or
+/// step-time tests that divide an elapsed wall-clock total by a frame/step
+/// count and assert on the resulting average instead of raw per-frame p99/max.
+pub fn scan_workspace_averaged_frame_time_tests(root: &Path) -> Result<Vec<String>, String> {
+    let mut out = Vec::new();
+    for (rel, text) in collect_workspace_rs_sources(root)? {
+        out.extend(scan_averaged_frame_time_tests_in_source(&rel, &text));
+    }
+    Ok(out)
+}
+
+/// Scans one Rust source file's text and returns every `#[test]` function that
+/// asserts on an averaged frame/step duration (elapsed total divided by a
+/// frame or step count).
+pub fn scan_averaged_frame_time_tests_in_source(file: &str, text: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    for_each_test_fn(text, |_attrs, name, body| {
+        if body_asserts_averaged_frame_time(body) {
+            out.push(format!("{file} :: {name}"));
+        }
+    });
+    out
+}
+
 fn body_uses_timing(body: &str) -> bool {
     let code = strip_line_comments(body);
     code.contains("Instant::now(")
         || code.contains("CpuStopwatch::start(")
         || code.contains("measure_interleaved_ratio(")
         || code.contains("measure_step_cost_ratio(")
+        || code.contains("FramePacingStats::record(")
         || code.contains("frame_costs(")
+}
+
+fn body_asserts_averaged_frame_time(body: &str) -> bool {
+    let code = strip_line_comments(body);
+    if !body_asserts_fixed_wall_clock(&code) {
+        return false;
+    }
+    let compact: String = code.split_whitespace().collect::<Vec<_>>().join(" ");
+    let divides_elapsed = compact.contains(".elapsed()")
+        && [
+            "/ f64::from(frames)",
+            "/ frames as f64",
+            "/ (frames as f64)",
+            "/ FRAMES as f64",
+            "/ (FRAMES as f64)",
+            "/ f64::from(steps)",
+            "/ steps as f64",
+            "/ (steps as f64)",
+            "/ STEPS as f64",
+            "/ (STEPS as f64)",
+            "/ count as f64",
+            "/ n as f64",
+        ]
+        .iter()
+        .any(|pat| compact.contains(pat));
+    let asserts_avg_var = compact.contains("assert!(")
+        && (compact.contains("avg_ms")
+            || compact.contains("mean_ms")
+            || compact.contains("average_ms"));
+    divides_elapsed || asserts_avg_var
 }
 
 fn body_uses_ratio_harness(body: &str) -> bool {

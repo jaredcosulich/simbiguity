@@ -5,8 +5,9 @@ use crate::realtime_budget_proof::{count_timing_failures_in_ten_run_proof, TEN_R
 use crate::repo_root;
 use crate::timing_budget::{
     find_absolute_ms_regression_guards, find_uninventoried_timing_tests,
-    scan_timing_tests_in_source, scan_workspace_timing_tests, InventoryEntry, ScannedTimingTest,
-    TimingKind, TIMING_TEST_INVENTORY,
+    scan_averaged_frame_time_tests_in_source, scan_timing_tests_in_source,
+    scan_workspace_averaged_frame_time_tests, scan_workspace_timing_tests, InventoryEntry,
+    ScannedTimingTest, TimingKind, TIMING_TEST_INVENTORY,
 };
 
 /// `scan_timing_tests_in_source` detects wall-clock, ratio-harness, and
@@ -229,5 +230,74 @@ fn timing_failures_in_10_runs() {
     assert_eq!(
         failures, 0,
         "expected 0 timing failures across 10 runs (5 parallel + 5 loaded), found {failures}"
+    );
+}
+
+/// `scan_averaged_frame_time_tests_in_source` flags tests that divide an
+/// elapsed total by frame/step counts or assert on `avg_ms`, while ignoring
+/// raw per-frame `FramePacingStats` tests, print-only averaged diagnostics,
+/// and non-timing unit tests.
+#[test]
+fn averaged_frame_time_scanner_catches_averages_and_allows_raw_pacing() {
+    let src = r#"
+/// Averaged frame-time test over 20 frames.
+#[test]
+#[ignore = "realtime_budget"]
+fn averaged_frames() {
+    let frames = 20u32;
+    let start = std::time::Instant::now();
+    let ms = start.elapsed().as_secs_f64() * 1000.0 / f64::from(frames);
+    assert!(ms <= 16.7);
+}
+
+/// Averaged step-time test over 30 steps.
+#[test]
+#[ignore = "realtime_budget"]
+fn averaged_steps() {
+    let steps = 30usize;
+    let start = std::time::Instant::now();
+    let ms = start.elapsed().as_secs_f64() * 1000.0 / steps as f64;
+    assert!(ms < 250.0);
+}
+
+/// Raw per-frame pacing test using FramePacingStats.
+#[test]
+#[ignore = "realtime_budget"]
+fn raw_pacing_ok() {
+    let stats = simbiguity_core::timing::FramePacingStats::record(120, |_| {});
+    stats.check_budget(16.7, true, "ok").unwrap();
+}
+
+/// Print-only averaged timing diagnostic with no assertion.
+#[test]
+fn print_only_diagnostic() {
+    let steps = 100usize;
+    let start = std::time::Instant::now();
+    let per_step_ms = start.elapsed().as_secs_f64() * 1000.0 / steps as f64;
+    println!("{per_step_ms:.3}");
+}
+"#;
+    let found = scan_averaged_frame_time_tests_in_source("crates/demo/src/lib.rs", src);
+    assert_eq!(
+        found,
+        vec![
+            "crates/demo/src/lib.rs :: averaged_frames".to_string(),
+            "crates/demo/src/lib.rs :: averaged_steps".to_string(),
+        ]
+    );
+}
+
+/// Required acceptance test (`averaged_frame_time_tests == 0`): zero
+/// frame-time or step-time tests in the workspace assert on an averaged
+/// wall-clock duration instead of raw per-frame p99 and max.
+#[test]
+fn averaged_frame_time_tests() {
+    let found = scan_workspace_averaged_frame_time_tests(&repo_root())
+        .expect("workspace sources are readable");
+    assert_eq!(
+        found.len(),
+        0,
+        "frame-time tests still asserting on an average:\n  {}",
+        found.join("\n  ")
     );
 }

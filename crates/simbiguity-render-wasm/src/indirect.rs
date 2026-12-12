@@ -608,29 +608,34 @@ mod tests {
         assert!(ceiling(&one) < 0.9 * on);
     }
 
-    /// Advisory budget: one step of probe work (shading 5,184 rays). The
-    /// plan's target is under 3 ms for probes, occlusion and reflections
-    /// on a reference machine in an optimised build; an unoptimised test
-    /// build is many times slower, so this only guards against the work
-    /// growing by an order of magnitude (it measures about 1.3 ms
-    /// optimised). The rays per frame are checked exactly.
+    /// Advisory budget: measures raw per-frame CPU GI probe stepping (shading
+    /// 5,184 rays per step) over 120 steps after one warm-up step, asserting
+    /// raw p99 ≤ 250.0 ms and raw max ≤ 250.0 ms (reporting median too) with
+    /// no averaging across passes. GPU execution time is not measured here;
+    /// an unoptimised test build is many times slower than the ~1.3 ms
+    /// optimised target, so 250.0 ms guards against order-of-magnitude
+    /// regressions while checking exact ray count.
     /// Calibrated for the reference machine; run in the serial real-time group.
     #[test]
     #[ignore = "realtime_budget"]
-    fn gi_frame_cost() {
+    fn gi_cpu_step_pacing() {
+        const BUDGET_MS: f64 = 250.0;
+        const FRAMES: usize = 120;
         let mut v = IndirectView::new(Shot::Foyer, FLAG_ALL);
         let rays = v
             .probes()
             .map(|p| p.probes_per_frame() * p.settings.rays_per_probe);
         assert_eq!(rays, Some(5184));
-        let start = std::time::Instant::now();
-        let steps = 30;
-        for _ in 0..steps {
+        // One warm-up step before recording raw per-step CPU durations.
+        v.step();
+        let stats = simbiguity_core::timing::FramePacingStats::record(FRAMES, |_| {
             v.step();
-        }
-        let ms = start.elapsed().as_secs_f64() * 1000.0 / steps as f64;
+        });
+        std::println!("{}", stats.summary("gi_cpu_step_pacing"));
         if cfg!(not(coverage)) {
-            assert!(ms < 250.0, "{ms:.1} ms a step");
+            stats
+                .check_budget(BUDGET_MS, true, "gi_cpu_step_pacing")
+                .unwrap_or_else(|e| panic!("{e}"));
         }
     }
 

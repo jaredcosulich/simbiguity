@@ -104,24 +104,30 @@ impl FlagshipView {
         view
     }
 
-    /// Rebuilds the scene with a new lighting preset, keeping camera pose and
-    /// eye adaptation state in room mode so the eye visibly adapts to the new
-    /// lighting (brightening in ~1 s when a lamp switches on, or dark-adapting
-    /// slowly over a minute+ when the lamp switches off).
+    /// Switches lighting preset in-place in room mode (preserving camera pose,
+    /// cloth state, eye adaptation, meshes, textures, and cached mesh bounds so
+    /// switching presets does not hitch), or rebuilds the room when leaving a
+    /// showcase mode.
     pub fn set_preset(&mut self, preset: FlagshipPreset) {
         if self.room.preset == preset && self.room.mode == FlagshipViewMode::Room {
             return;
         }
-        let seed = self.room.seed;
         let prev_auto_exposure = self.look.auto_exposure;
-        self.room = build_flagship_room(preset, seed);
+        if self.room.mode == FlagshipViewMode::Room {
+            self.room.apply_preset(preset);
+            self.buf.probes_sent = None;
+            self.buf.sky_ibl_sent = None;
+        } else {
+            let seed = self.room.seed;
+            self.room = build_flagship_room(preset, seed);
+            let ltc_tables = self.buf.ltc_tables.take();
+            self.buf = FrameBuf::new();
+            self.buf.ltc_tables = ltc_tables;
+        }
         self.look = Look::realistic()
             .with_render_scale(self.room.scene.render_scale)
             .with_auto_exposure(prev_auto_exposure);
         self.room.scene.ev100 = self.look.ev100();
-        let ltc_tables = self.buf.ltc_tables.take();
-        self.buf = FrameBuf::new();
-        self.buf.ltc_tables = ltc_tables;
         self.refresh_readouts();
     }
 
@@ -566,55 +572,186 @@ mod tests {
         assert!((view.camera.yaw - (SEEDS_START_YAW + 0.2)).abs() < 1e-12);
     }
 
-    /// Measures CPU frame-encoding time for the flagship period room at 1440p
-    /// (`2560 × 1440`) over 20 frames with dynamic resolution active, checking
-    /// that each frame stays within the 16.7 ms (60 fps) budget.
+    /// Runs one scripted pacing frame: optional mid-sequence preset switch,
+    /// slow horizontal look-around, 60 Hz CPU step, and 1440p command encode.
+    fn step_flagship_pacing_frame(
+        view: &mut FlagshipView,
+        frame: usize,
+        switch_frame: usize,
+        next_preset: FlagshipPreset,
+    ) {
+        if frame == switch_frame {
+            view.set_preset(next_preset);
+        }
+        view.look_delta(0.02, 0.0);
+        view.step(0.0, 0.0, 1.0 / 60.0);
+        let words = view.encode(2560, 1440);
+        assert!(!words.is_empty());
+    }
+
+    /// Switching presets in Room mode preserves camera pose, eye adaptation,
+    /// and scene geometry/texture counts while re-uploading probes/IBL on the
+    /// next encode; switching from Showcase mode rebuilds the room cleanly.
+    #[test]
+    fn set_preset_in_room_preserves_pose_adaptation_and_buffers() {
+        let mut view =
+            FlagshipView::new(FlagshipPreset::Noon, FlagshipViewMode::Room, DEFAULT_SEED);
+        let _ = view.encode(320, 200);
+        view.look_delta(0.35, -0.05);
+        let saved_yaw = view.camera.yaw;
+        let saved_ev = view.ev100();
+        let saved_meshes = view.room.scene.meshes.len();
+        let saved_textures = view.room.scene.textures.len();
+
+        view.set_preset(FlagshipPreset::Lamplight);
+        assert_eq!(view.room.preset, FlagshipPreset::Lamplight);
+        assert_eq!(view.camera.yaw, saved_yaw);
+        assert_eq!(view.ev100(), saved_ev);
+        assert_eq!(view.room.scene.meshes.len(), saved_meshes);
+        assert_eq!(view.room.scene.textures.len(), saved_textures);
+        assert!(view.buf.probes_sent.is_none());
+        assert!(!view.encode(320, 200).is_empty());
+
+        // Switching from a showcase mode returns to Room mode with full 28 props.
+        view.set_mode(FlagshipViewMode::Seeds);
+        assert_eq!(view.room.prop_count, 3);
+        view.set_preset(FlagshipPreset::GoldenHour);
+        assert_eq!(view.room.mode, FlagshipViewMode::Room);
+        assert_eq!(view.room.preset, FlagshipPreset::GoldenHour);
+        assert_eq!(view.room.prop_count, 28);
+        assert!(!view.encode(320, 200).is_empty());
+    }
+
+    /// Required acceptance test (`flagship_room_frame_max <= 16.7 ms`):
+    /// measures raw per-frame CPU stepping (slow look-around, cloth curtain,
+    /// eye auto-exposure, and a mid-sequence preset switch from Noon to
+    /// Evening Lamplight) plus 1440p (`2560 × 1440`) frame encoding over 120
+    /// frames after one warm-up frame, asserting raw max ≤ 16.7 ms (and
+    /// reporting median and p99). GPU execution time is not measured here.
     /// Calibrated for the reference machine; run in the serial real-time group.
     #[test]
     #[ignore = "realtime_budget"]
-    fn flagship_room_frame_time() {
+    fn flagship_room_frame_max() {
+        const BUDGET_MS: f64 = 16.7;
+        const FRAMES: usize = 120;
         let mut view =
             FlagshipView::new(FlagshipPreset::Noon, FlagshipViewMode::Room, DEFAULT_SEED);
-        let frames = 20;
-        let start = std::time::Instant::now();
-        for _ in 0..frames {
-            view.look_delta(0.02, 0.0);
-            let _ = view.encode(2560, 1440);
-        }
-        let ms = start.elapsed().as_secs_f64() * 1000.0 / f64::from(frames);
+        view.step(0.0, 0.0, 1.0 / 60.0);
+        let _ = view.encode(2560, 1440);
+
+        let stats = simbiguity_core::timing::FramePacingStats::record(FRAMES, |frame| {
+            step_flagship_pacing_frame(&mut view, frame, FRAMES / 2, FlagshipPreset::Lamplight);
+        });
+        std::println!("{}", stats.summary("flagship_room_frame_max"));
         if cfg!(not(coverage)) {
-            assert!(ms <= 16.7, "{ms:.3} ms per frame exceeded 16.7 ms");
+            assert!(
+                stats.max_ms <= BUDGET_MS,
+                "{} exceeded {BUDGET_MS} ms max budget",
+                stats.summary("flagship_room_frame_max")
+            );
         }
     }
 
-    /// Target acceptance test: encoding the flagship period room with all new
-    /// 1920s painter's room props (28 props including easel, chest of drawers,
-    /// fireplace, shuttered window, green-shaded lamp, lit candlestick, writing
-    /// box and pocket watch) stays within the 16.7 ms 60 fps budget at 1440p.
+    /// Required acceptance test (`flagship_room_frame_p99 <= 16.7 ms`):
+    /// measures raw per-frame CPU stepping (slow look-around, cloth curtain,
+    /// eye auto-exposure, and a mid-sequence preset switch from Noon to
+    /// Evening Lamplight) plus 1440p (`2560 × 1440`) frame encoding over 120
+    /// frames after one warm-up frame, asserting raw p99 ≤ 16.7 ms (and
+    /// reporting median and max). GPU execution time is not measured here.
     /// Calibrated for the reference machine; run in the serial real-time group.
     #[test]
     #[ignore = "realtime_budget"]
-    fn flagship_room_frame_time_with_new_props() {
+    fn flagship_room_frame_p99() {
+        const BUDGET_MS: f64 = 16.7;
+        const FRAMES: usize = 120;
+        let mut view =
+            FlagshipView::new(FlagshipPreset::Noon, FlagshipViewMode::Room, DEFAULT_SEED);
+        view.step(0.0, 0.0, 1.0 / 60.0);
+        let _ = view.encode(2560, 1440);
+
+        let stats = simbiguity_core::timing::FramePacingStats::record(FRAMES, |frame| {
+            step_flagship_pacing_frame(&mut view, frame, FRAMES / 2, FlagshipPreset::Lamplight);
+        });
+        std::println!("{}", stats.summary("flagship_room_frame_p99"));
+        if cfg!(not(coverage)) {
+            assert!(
+                stats.p99_ms <= BUDGET_MS,
+                "{} exceeded {BUDGET_MS} ms p99 budget",
+                stats.summary("flagship_room_frame_p99")
+            );
+        }
+    }
+
+    /// Required acceptance test (`flagship_room_frame_max <= 16.7 ms` and
+    /// `flagship_room_frame_p99 <= 16.7 ms`): measures raw per-frame CPU
+    /// stepping (camera look, character controller, cloth curtain, eye
+    /// auto-exposure, and a mid-sequence preset switch from Noon to Evening
+    /// Lamplight) plus 1440p (`2560 × 1440`) frame encoding over 120 frames
+    /// with at most one warm-up frame and no averaging or per-slot minimum.
+    /// GPU execution time is not measured here.
+    /// Calibrated for the reference machine; run in the serial real-time group.
+    #[test]
+    #[ignore = "realtime_budget"]
+    fn flagship_room_cpu_step_and_encode_pacing() {
+        const BUDGET_MS: f64 = 16.7;
+        const FRAMES: usize = 120;
+        let mut view =
+            FlagshipView::new(FlagshipPreset::Noon, FlagshipViewMode::Room, DEFAULT_SEED);
+        // One warm-up frame so static GPU-upload caches are primed once.
+        view.step(0.0, 0.0, 1.0 / 60.0);
+        let _ = view.encode(2560, 1440);
+
+        let stats = simbiguity_core::timing::FramePacingStats::record(FRAMES, |frame| {
+            step_flagship_pacing_frame(&mut view, frame, FRAMES / 2, FlagshipPreset::Lamplight);
+        });
+        std::println!(
+            "{}",
+            stats.summary("flagship_room_cpu_step_and_encode_pacing")
+        );
+        if cfg!(not(coverage)) {
+            stats
+                .check_budget(BUDGET_MS, true, "flagship_room_cpu_step_and_encode_pacing")
+                .unwrap_or_else(|e| panic!("{e}"));
+        }
+    }
+
+    /// Target acceptance test: measures raw per-frame CPU stepping (slow
+    /// look-around, cloth curtain, eye auto-exposure, and a mid-sequence
+    /// preset switch from Evening Lamplight to Golden Hour) plus 1440p frame
+    /// encoding for the 28-prop 1920s painter's room over 120 frames with one
+    /// warm-up frame, asserting raw p99 ≤ 16.7 ms and raw max ≤ 16.7 ms and
+    /// reporting median. GPU execution time is not measured here.
+    /// Calibrated for the reference machine; run in the serial real-time group.
+    #[test]
+    #[ignore = "realtime_budget"]
+    fn flagship_room_with_new_props_cpu_step_and_encode_pacing() {
+        const BUDGET_MS: f64 = 16.7;
+        const FRAMES: usize = 120;
         let mut view = FlagshipView::new(
             FlagshipPreset::Lamplight,
             FlagshipViewMode::Room,
             DEFAULT_SEED,
         );
         assert_eq!(view.room.prop_count, 28);
+        // One warm-up frame before timing raw per-frame CPU pacing.
+        view.step(0.0, 0.0, 1.0 / 60.0);
         let _ = view.encode(2560, 1440);
-        let frames = 20;
-        let start = std::time::Instant::now();
-        for _ in 0..frames {
-            view.look_delta(0.02, 0.0);
-            let words = view.encode(2560, 1440);
-            assert!(!words.is_empty());
-        }
-        let ms = start.elapsed().as_secs_f64() * 1000.0 / f64::from(frames);
+
+        let stats = simbiguity_core::timing::FramePacingStats::record(FRAMES, |frame| {
+            step_flagship_pacing_frame(&mut view, frame, FRAMES / 2, FlagshipPreset::GoldenHour);
+        });
+        std::println!(
+            "{}",
+            stats.summary("flagship_room_with_new_props_cpu_step_and_encode_pacing")
+        );
         if cfg!(not(coverage)) {
-            assert!(
-                ms <= 16.7,
-                "1440p flagship room frame time with new props {ms:.3} ms exceeded 16.7 ms"
-            );
+            stats
+                .check_budget(
+                    BUDGET_MS,
+                    true,
+                    "flagship_room_with_new_props_cpu_step_and_encode_pacing",
+                )
+                .unwrap_or_else(|e| panic!("{e}"));
         }
     }
 

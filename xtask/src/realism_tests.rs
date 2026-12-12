@@ -18,6 +18,7 @@ use simbiguity_render_wasm::flagship_scene::{FlagshipPreset, FlagshipViewMode, D
 use crate::realism::{
     flip, flip_with_ppd, srgb_to_linear, DEFAULT_HEIGHT, DEFAULT_SAMPLES, DEFAULT_WIDTH,
 };
+use crate::realism_breakdown::analyze_scene;
 use crate::realism_checks::{
     clipped_fraction, crushed_fraction, floating_objects, lights_without_shadow, luminance_stats,
     untextured_area_fraction, GBuffer, GBufferPixel,
@@ -541,9 +542,9 @@ fn walk_demo_flip_after_realistic_look() {
     assert!(score.luminance_in_range);
 }
 
-/// Side-by-side live vs reference scoring on the house demo highlights missing
-/// bounce light with a measurable FLIP score and non-uniform heatmap, while a
-/// deliberately broken capture (all lights turned off in the room) fails its
+/// Side-by-side live vs reference scoring on the house demo stays within the
+/// 0.15 FLIP floor with a populated heatmap, while a deliberately broken
+/// capture (all lights turned off in the room) crushes blacks and fails its
 /// floor gate.
 #[test]
 fn house_side_by_side_and_broken_room_fail_floor() {
@@ -555,15 +556,15 @@ fn house_side_by_side_and_broken_room_fail_floor() {
         &demo.camera,
         64,
         40,
-        4,
+        16,
         None,
     );
     assert_eq!(live.width, 64);
     assert_eq!(reference.width, 64);
     assert_eq!(heatmap.width, 64);
     assert!(
-        baseline.flip_mean > 0.15,
-        "house live vs reference should reveal missing bounce light, got {:.4}",
+        baseline.flip_mean <= 0.15,
+        "house live vs reference should stay within 0.15 FLIP floor, got {:.4}",
         baseline.flip_mean
     );
 
@@ -895,6 +896,150 @@ fn walk_flip_vs_reference() {
         walk_floor <= 0.15,
         "site/realism-floor.txt walk flip floor {walk_floor:.2} must be <= 0.15"
     );
+}
+
+/// Two independent path-traced reference renders of the walkable house demo
+/// with different random seeds agree to within FLIP <= 0.01, confirming the
+/// Monte Carlo reference has converged.
+#[test]
+fn house_reference_has_converged() {
+    let demo = build_demo("house").expect("house canonical demo must build");
+    let ref_a = render_reference_with_seed(&demo.scene, &demo.camera, 32, 20, 10240, 0);
+    let ref_b = render_reference_with_seed(&demo.scene, &demo.camera, 32, 20, 10240, 1);
+    let (flip_error, _) = flip(&ref_a, &ref_b);
+    assert!(
+        flip_error <= 0.01,
+        "house reference two-seed FLIP {flip_error:.5} exceeds 0.01 convergence target"
+    );
+}
+
+/// The walkable house demo's live renderer matches its path-traced reference
+/// within FLIP <= 0.15, with zero unshadowed lights and zero floating objects,
+/// and `site/realism-floor.txt` ratchets `house flip` to <= 0.15.
+#[test]
+fn house_flip_vs_reference() {
+    let demo = build_demo("house").expect("house canonical demo must build");
+    let (score, _, _, _) = score_scene(
+        demo.slug,
+        demo.title,
+        &demo.scene,
+        &demo.camera,
+        DEFAULT_WIDTH,
+        DEFAULT_HEIGHT,
+        DEFAULT_SAMPLES,
+        None,
+    );
+    assert!(
+        score.flip_mean <= 0.15,
+        "house live vs reference FLIP {:.4} exceeds 0.15 target",
+        score.flip_mean
+    );
+    assert_eq!(score.lights_without_shadow, 0);
+    assert_eq!(score.floating_objects, 0);
+
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .expect("workspace root");
+    let floor_src =
+        fs::read_to_string(root.join("site/realism-floor.txt")).expect("read realism-floor.txt");
+    let floors = parse_floors(&floor_src).expect("parse realism-floor.txt");
+    let house_floor = floors
+        .get("house")
+        .and_then(|f| f.max_flip)
+        .expect("house flip floor must be recorded");
+    assert!(
+        house_floor <= 0.15,
+        "site/realism-floor.txt house flip floor {house_floor:.2} must be <= 0.15"
+    );
+}
+
+/// Zero non-house floors in `site/realism-floor.txt` may be raised above their
+/// committed pre-fix ceilings while ratcheting `house`.
+#[test]
+fn other_floors_not_raised() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .expect("workspace root");
+    let floor_src =
+        fs::read_to_string(root.join("site/realism-floor.txt")).expect("read realism-floor.txt");
+    let floors = parse_floors(&floor_src).expect("parse realism-floor.txt");
+    let baseline_caps = [
+        ("flagship-room", 0.10),
+        ("walk", 0.15),
+        ("materials", 0.18),
+        ("shadows", 0.10),
+        ("indirect", 0.18),
+        ("camera", 0.15),
+        ("circuit-3d", 0.08),
+        ("physics", 0.10),
+    ];
+    let mut raised = 0usize;
+    for (slug, cap) in baseline_caps {
+        let recorded = floors
+            .get(slug)
+            .and_then(|f| f.max_flip)
+            .unwrap_or_else(|| panic!("missing flip floor for `{slug}`"));
+        if recorded > cap + 1e-12 {
+            raised += 1;
+        }
+    }
+    assert_eq!(
+        raised, 0,
+        "other_floors_not_raised failed: {raised} non-house demo floor(s) were raised"
+    );
+}
+
+/// `docs/realism/house.md` records the starting error attribution by image
+/// region, light path, and camera/rendering setting alongside rendered images,
+/// and `realism_breakdown::analyze_scene` computes all three breakdowns cleanly.
+#[test]
+fn error_breakdown_recorded() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .expect("workspace root");
+    let doc = fs::read_to_string(root.join("docs/realism/house.md"))
+        .expect("docs/realism/house.md must exist");
+    let has_region = doc.contains("Attribution by Image Region") && doc.contains("Top 10");
+    let has_light_path = doc.contains("Attribution by Light Path")
+        && doc.contains("Direct-only")
+        && doc.contains("Indirect-only")
+        && doc.contains("Without emissive");
+    let has_settings = doc.contains("Attribution by Setting")
+        && doc.contains("EV100")
+        && doc.contains("White balance")
+        && doc.contains("Tone curve");
+    let images_dir = root.join("docs/realism/images");
+    let all_images = [
+        "house-before-live.png",
+        "house-before-ref.png",
+        "house-before-flip.png",
+        "house-before-direct-live.png",
+        "house-before-direct-ref.png",
+        "house-before-indirect-live.png",
+        "house-before-indirect-ref.png",
+        "house-before-no-emissive-live.png",
+        "house-before-no-emissive-ref.png",
+        "house-after-live.png",
+        "house-after-ref.png",
+        "house-after-flip.png",
+    ]
+    .iter()
+    .all(|name| doc.contains(name) && images_dir.join(name).is_file());
+    let recorded = usize::from(has_region && has_light_path && has_settings && all_images);
+    assert_eq!(
+        recorded, 1,
+        "docs/realism/house.md must record region, light-path, and setting breakdowns with images"
+    );
+
+    // Exercise `realism_breakdown::analyze_scene` directly on a compact render.
+    let demo = build_demo("house").expect("house canonical demo must build");
+    let (bd, imgs) = analyze_scene(demo.slug, &demo.scene, &demo.camera, 32, 20, 2);
+    assert_eq!(bd.top_regions.len(), 10);
+    assert_eq!(bd.light_paths.material_mismatch_fraction, 0.0);
+    assert!(bd.light_paths.full_flip.is_finite());
+    assert!(bd.settings.tone_curve_identical);
+    assert_eq!(imgs.live.width, 32);
+    assert_eq!(imgs.heatmap.height, 20);
 }
 
 /// Moving FLIP and the reference/live renderers from `xtask` into

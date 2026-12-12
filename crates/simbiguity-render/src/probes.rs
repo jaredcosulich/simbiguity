@@ -234,7 +234,9 @@ impl Probes {
 
     /// Automatically places a probe grid spanning the portal [`Level`]'s room
     /// bounds (union of all [`crate::portals::Cell::bounds`]) and warms it up.
-    /// Falls back to [`Self::auto_for`] when `level.cells` is empty.
+    /// Multi-room levels use cell-centred placement aligned to the room grid so
+    /// no probe lands inside an interior dividing wall. Falls back to
+    /// [`Self::auto_for`] when `level.cells` is empty.
     pub fn auto_for_level(scene: &Scene, level: &Level) -> Option<Probes> {
         if level.cells.is_empty() {
             return Self::auto_for(scene);
@@ -248,7 +250,116 @@ impl Probes {
         if bounds.is_empty() {
             return Self::auto_for(scene);
         }
-        Self::auto_for_bounds(scene, &bounds)
+        if level.cells.len() <= 1 {
+            return Self::auto_for_bounds(scene, &bounds);
+        }
+
+        let size = bounds.size();
+        let lo = [bounds.min.x, bounds.min.y, bounds.min.z];
+        let hi = [bounds.max.x, bounds.max.y, bounds.max.z];
+        let dims = [size.x, size.y, size.z];
+
+        // Check whether interior dividing wall planes partition each axis into
+        // equal-width rooms. When they do, cell-centred placement with an
+        // even multiple of probes per room puts symmetric probes inside every
+        // room well clear of both exterior and interior walls (and skirting or
+        // wall-hugging furniture).
+        let mut rooms = [0usize; 3];
+        let mut regular = true;
+        let mut planes: Vec<f64> = Vec::new();
+        for axis in 0..3 {
+            planes.clear();
+            for cell in &level.cells {
+                let v = match axis {
+                    0 => cell.bounds.min.x,
+                    1 => cell.bounds.min.y,
+                    _ => cell.bounds.min.z,
+                };
+                if v > lo[axis] + 0.1
+                    && v < hi[axis] - 0.1
+                    && !planes.iter().any(|&p| float::abs(p - v) <= 0.05)
+                {
+                    planes.push(v);
+                }
+            }
+            let r = planes.len() + 1;
+            let span = dims[axis] / r as f64;
+            if span <= 0.2
+                || planes.iter().any(|&w| {
+                    float::abs((w - lo[axis]) / span - float::round((w - lo[axis]) / span)) > 0.08
+                })
+            {
+                regular = false;
+                break;
+            }
+            rooms[axis] = r;
+        }
+
+        let grid = if regular {
+            // Target 2 probes per room along horizontal axes and 3 along
+            // unsubdivided vertical axes (floor/mid/ceiling) within a
+            // 128-probe multi-room atlas budget (still <= 256×128 px).
+            let mut per = [2usize, if rooms[1] > 1 { 2 } else { 3 }, 2];
+            while (rooms[0] * per[0]) * (rooms[1] * per[1]) * (rooms[2] * per[2]) > 128 {
+                let mut best: Option<(usize, f64)> = None;
+                for a in 0..3 {
+                    if per[a] > 1 && rooms[a] * (per[a] - 1) >= 2 {
+                        let s = dims[a] / (rooms[a] * per[a]) as f64;
+                        if !best.is_some_and(|(_, bs)| s >= bs) {
+                            best = Some((a, s));
+                        }
+                    }
+                }
+                match best {
+                    Some((a, _)) => per[a] -= 1,
+                    None => break,
+                }
+            }
+            let counts = [
+                (rooms[0] * per[0]).max(2),
+                (rooms[1] * per[1]).max(2),
+                (rooms[2] * per[2]).max(2),
+            ];
+            let step = Vec3::new(
+                dims[0] / counts[0] as f64,
+                dims[1] / counts[1] as f64,
+                dims[2] / counts[2] as f64,
+            );
+            ProbeGrid {
+                origin: bounds.min + step * 0.5,
+                spacing: step,
+                counts,
+            }
+        } else {
+            return Self::auto_for_bounds(scene, &bounds);
+        };
+        let step = grid.spacing;
+        let max_step = step.x.max(step.y).max(step.z);
+        let diag = size.length();
+        // 64 rays × 4 rotations = 256 directions per probe; 8 warm-up updates
+        // (two full rotation cycles; updates 4..7 reuse the ray cache for
+        // multi-bounce convergence) keep startup responsive in WebAssembly.
+        let rays = 64;
+        let settings = ProbeSettings {
+            rays_per_probe: rays,
+            rays_per_frame: rays * grid.len(),
+            hysteresis: 0.15,
+            max_distance: simbiguity_math::clamp_f64(diag, 4.0, 24.0),
+            normal_bias: simbiguity_math::clamp_f64(max_step * 0.08, 0.05, 0.16),
+            ..ProbeSettings::default()
+        };
+        let mut probes = Probes::new(grid, settings);
+        let mut gi = GiScene::from_scene_multi_room(scene);
+        if scene.ambient_lux > 0.0 {
+            let sky = scene.ambient_lux * core::f64::consts::FRAC_1_PI;
+            gi.sky = [sky, sky, sky];
+        }
+        for _ in 0..8 {
+            probes.update(&gi);
+        }
+        probes.settings.hysteresis = 0.75;
+        probes.settings.rays_per_frame = rays * grid.len().min(16);
+        Some(probes)
     }
 
     /// Automatically places a probe grid spanning `bounds` for `scene`, sizing
@@ -1336,6 +1447,46 @@ mod tests {
         let empty_level = Level::new();
         let fallback = Probes::auto_for_level(&s, &empty_level).expect("falls back to scene");
         assert!(fallback.updated_count() > 0);
+    }
+
+    /// Multi-room levels place a cell-aligned probe grid that keeps every probe
+    /// cleanly out of interior dividing wall planes so no probe is trapped in
+    /// solid geometry.
+    #[test]
+    fn auto_for_level_multi_room_clears_interior_dividing_walls() {
+        let mut s = Scene::new();
+        s.ambient_lux = 10.0;
+        let floor = s.add_mesh(crate::mesh::Mesh::cuboid(Vec3::new(8.0, 0.1, 8.0)));
+        s.add_node(
+            floor,
+            simbiguity_math::Mat4::translation(Vec3::new(4.0, -0.05, -4.0)),
+            crate::scene::Material::pbr([0.6; 3], 0.8, 0.0),
+        );
+        // 2×2 multi-room layout with dividing walls at x = 4.0 and z = -4.0.
+        let mut level = Level::new();
+        for row in 0..2 {
+            for col in 0..2 {
+                let x0 = f64::from(col) * 4.0;
+                let z0 = -f64::from(row + 1) * 4.0;
+                level.add_cell(Aabb {
+                    min: Vec3::new(x0, 0.0, z0),
+                    max: Vec3::new(x0 + 4.0, 2.6, z0 + 4.0),
+                });
+            }
+        }
+        let probes = Probes::auto_for_level(&s, &level).expect("multi-room level gets probes");
+        assert!(probes.grid.len() >= 16);
+        for i in 0..probes.grid.len() {
+            let p = probes.grid.position(i);
+            assert!(
+                float::abs(p.x - 4.0) >= 0.15,
+                "probe {i} at {p:?} landed inside x = 4.0 dividing wall"
+            );
+            assert!(
+                float::abs(p.z - (-4.0)) >= 0.15,
+                "probe {i} at {p:?} landed inside z = -4.0 dividing wall"
+            );
+        }
     }
 
     /// Empty or degenerate scenes return `None` instead of building a bogus

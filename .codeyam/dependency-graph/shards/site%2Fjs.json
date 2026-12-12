@@ -1262,11 +1262,22 @@
       ],
       "name": "__file_root__"
     },
-    "site/js/gl-pace.js::flushAndAwaitFence": {
+    "site/js/gl-pace.js::applyPaceAction": {
       "filePath": "site/js/gl-pace.js",
       "importedBy": [
         "site/js/gl-pace.test.js::__file_root__",
         "site/js/webgl2-executor.js::WebGL2Executor"
+      ],
+      "imports": [
+        "site/js/gl-pace.js::flushAndAwaitFence"
+      ],
+      "name": "applyPaceAction"
+    },
+    "site/js/gl-pace.js::flushAndAwaitFence": {
+      "filePath": "site/js/gl-pace.js",
+      "importedBy": [
+        "site/js/gl-pace.js::applyPaceAction",
+        "site/js/gl-pace.test.js::__file_root__"
       ],
       "imports": [],
       "name": "flushAndAwaitFence"
@@ -1274,18 +1285,31 @@
     "site/js/gl-pace.js::isPaceFlushTarget": {
       "filePath": "site/js/gl-pace.js",
       "importedBy": [
-        "site/js/gl-pace.test.js::__file_root__",
-        "site/js/webgl2-executor.js::WebGL2Executor"
+        "site/js/gl-pace.js::paceCommandAction",
+        "site/js/gl-pace.test.js::__file_root__"
       ],
       "imports": [],
       "name": "isPaceFlushTarget"
+    },
+    "site/js/gl-pace.js::paceCommandAction": {
+      "filePath": "site/js/gl-pace.js",
+      "importedBy": [
+        "site/js/gl-pace.test.js::__file_root__",
+        "site/js/webgl2-executor.js::WebGL2Executor"
+      ],
+      "imports": [
+        "site/js/gl-pace.js::isPaceFlushTarget"
+      ],
+      "name": "paceCommandAction"
     },
     "site/js/gl-pace.test.js::__file_root__": {
       "filePath": "site/js/gl-pace.test.js",
       "importedBy": [],
       "imports": [
+        "site/js/gl-pace.js::applyPaceAction",
         "site/js/gl-pace.js::flushAndAwaitFence",
-        "site/js/gl-pace.js::isPaceFlushTarget"
+        "site/js/gl-pace.js::isPaceFlushTarget",
+        "site/js/gl-pace.js::paceCommandAction"
       ],
       "name": "__file_root__"
     },
@@ -1478,7 +1502,6 @@
     "site/js/house-bridge.js::loadHouse": {
       "filePath": "site/js/house-bridge.js",
       "importedBy": [
-        "site/demos/house/demo.js::main",
         "site/js/house-bridge.test.js::__file_root__"
       ],
       "imports": [
@@ -3128,8 +3151,8 @@
         "site/js/gl-ops.js::setDepth",
         "site/js/gl-ops.js::setSurfaceDefaults",
         "site/js/gl-ops.js::uploadVolumeTexture",
-        "site/js/gl-pace.js::flushAndAwaitFence",
-        "site/js/gl-pace.js::isPaceFlushTarget",
+        "site/js/gl-pace.js::applyPaceAction",
+        "site/js/gl-pace.js::paceCommandAction",
         "site/js/gl-setup.js::HdrUnsupportedError",
         "site/js/gl-setup.js::checkShader",
         "site/js/gl-setup.js::createTarget",
@@ -3505,7 +3528,6 @@
     },
     "site/js/house-bridge.js": {
       "importedBy": [
-        "site/demos/house/demo.js",
         "site/js/engines/house.js",
         "site/js/house-bridge.test.js"
       ],

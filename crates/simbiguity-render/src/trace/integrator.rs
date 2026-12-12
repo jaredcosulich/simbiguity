@@ -8,7 +8,9 @@ use simbiguity_core::Rng;
 use simbiguity_geometry::Ray;
 use simbiguity_math::{float, Vec3};
 
-use crate::brdf::{beer_lambert, dispersed_ior, exposure, illuminance_with_ies, range_window};
+use crate::brdf::{
+    beer_lambert, dispersed_ior, exposure, illuminance_with_ies_cached, range_window,
+};
 use crate::pathtrace::{MAX_DISTANCE, MIN_BOUNCES};
 use crate::probes::EPSILON;
 use crate::scene::LightSource;
@@ -229,6 +231,15 @@ fn trace_radiance_inner(
         for c in 0..3 {
             total[c] += weight[c] * mat.emission[c];
         }
+        // Purely absorbing / unlit emitters (e.g. bulb and drum-shade shells)
+        // scatter zero light, so terminating immediately avoids redundant
+        // shadow rays and zero-weight bounces.
+        if matches!(
+            mat.bsdf,
+            Bsdf::Lambert { albedo } if albedo[0] <= 0.0 && albedo[1] <= 0.0 && albedo[2] <= 0.0
+        ) {
+            break;
+        }
 
         if let Bsdf::Dielectric {
             ior,
@@ -405,6 +416,9 @@ fn trace_radiance_inner(
         for (w, &f_c) in weight.iter_mut().zip(&sample.f) {
             *w *= f_c * n_dot_l / sample.pdf;
         }
+        if weight[0].max(weight[1]).max(weight[2]) <= 0.0 {
+            break;
+        }
         prev_bsdf_pdf = sample.pdf;
         prev_specular = false;
         let hit_r = eff_mat.bsdf.primary_roughness();
@@ -453,10 +467,19 @@ pub(super) fn direct_analytic(
     let mut out = [0.0; 3];
     let lut = scene.ess_lut.as_ref();
     for light in &scene.lights {
-        let Some((l_dir, dist, color)) = light_ray(light, hit_point) else {
+        let Some((l_dir, dist, color, range)) = light_ray(light, hit_point) else {
             continue;
         };
-        let e = illuminance_with_ies(light, hit_point, n, &scene.ies_profiles);
+        if n.dot(l_dir) <= 0.0 || (range.is_finite() && range > 0.0 && dist >= range) {
+            continue;
+        }
+        let e = illuminance_with_ies_cached(
+            light,
+            hit_point,
+            n,
+            &scene.ies_profiles,
+            &scene.ies_avg_cd,
+        );
         if e <= 0.0 || scene.occluded(origin, l_dir, (dist - EPSILON).max(0.0)) {
             continue;
         }
@@ -513,23 +536,35 @@ pub(super) fn direct_area(
     out
 }
 
-/// Direction, distance, and linear colour tint from `point` toward `light`.
-fn light_ray(light: &LightSource, point: Vec3) -> Option<(Vec3, f64, [f32; 3])> {
+/// Direction, distance, linear colour tint, and cutoff range from `point` toward `light`.
+fn light_ray(light: &LightSource, point: Vec3) -> Option<(Vec3, f64, [f32; 3], f64)> {
     match *light {
         LightSource::Sun {
             direction, color, ..
-        } => Some((direction.normalize()?, MAX_DISTANCE, color)),
+        } => Some((direction.normalize()?, MAX_DISTANCE, color, f64::INFINITY)),
         LightSource::Point {
-            position, color, ..
+            position,
+            color,
+            range,
+            ..
         }
         | LightSource::Spot {
-            position, color, ..
+            position,
+            color,
+            range,
+            ..
         }
         | LightSource::Projector {
-            position, color, ..
+            position,
+            color,
+            range,
+            ..
         }
         | LightSource::Area {
-            position, color, ..
+            position,
+            color,
+            range,
+            ..
         } => {
             let to = position - point;
             let d2 = to.length_squared();
@@ -537,7 +572,7 @@ fn light_ray(light: &LightSource, point: Vec3) -> Option<(Vec3, f64, [f32; 3])> 
                 return None;
             }
             let d = float::sqrt(d2);
-            Some((to * (1.0 / d), d, color))
+            Some((to * (1.0 / d), d, color, range))
         }
     }
 }

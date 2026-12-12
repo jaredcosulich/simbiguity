@@ -2388,6 +2388,16 @@
     "testFile": "site/integration/wasm-size.test.js"
   },
   {
+    "description": "Computes live-vs-reference FLIP error attribution by top 10 image regions, isolated light paths, and exposure/white-balance settings.",
+    "filePath": "xtask/src/realism_breakdown.rs",
+    "name": "analyze_scene",
+    "tags": [
+      "realism",
+      "flip"
+    ],
+    "testFile": "xtask/src/realism_tests.rs"
+  },
+  {
     "description": "Helper for analyze_step",
     "filePath": "crates/simbiguity-circuits/src/mna.rs",
     "name": "analyze_step",
@@ -2554,6 +2564,16 @@
       "demo"
     ],
     "testFile": "site/demos/flagship-room/state.test.js"
+  },
+  {
+    "description": "Executes a pacing action returned by paceCommandAction, awaiting a GPU fence or issuing gl.flush and reporting whether it yielded.",
+    "filePath": "site/js/gl-pace.js",
+    "name": "applyPaceAction",
+    "tags": [
+      "3d-rendering",
+      "webgl2"
+    ],
+    "testFile": "site/js/gl-pace.test.js"
   },
   {
     "description": "Applies a curated Learn demo preset to a state object.",
@@ -5347,6 +5367,19 @@
     "testFile": "site/demos/breakage/breakage.test.js"
   },
   {
+    "description": "CLI handler for xtask realism-breakdown that runs analyze_scene, writes diagnostic PNGs, and prints the attribution report.",
+    "filePath": "xtask/src/realism_breakdown.rs",
+    "name": "breakdown_cmd",
+    "tags": [
+      "realism",
+      "cli"
+    ],
+    "untestabilityReason": {
+      "justification": "CLI entrypoint parsing command-line flags, writing PNG images to disk, and printing stdout summary around analyze_scene.",
+      "kind": "platform-glue"
+    }
+  },
+  {
     "description": "The gallery bridge's constructor numbers (mode, material, seed) for a material library page state.",
     "filePath": "site/demos/material-library/state.js",
     "name": "bridgeArgs",
@@ -6042,6 +6075,16 @@
     }
   },
   {
+    "description": "Divides a rendered FLIP heatmap into an 8x5 tile grid and ranks the top 10 highest-error image regions with hit geometry labels.",
+    "filePath": "xtask/src/realism_breakdown.rs",
+    "name": "build_region_breakdown",
+    "tags": [
+      "realism",
+      "flip"
+    ],
+    "testFile": "xtask/src/realism_tests.rs"
+  },
+  {
     "description": "Assemble the fluid pressure-projection right-hand side divergence vector two x-cells at a time with F64x2",
     "filePath": "crates/simbiguity-fluids/src/poisson.rs",
     "name": "build_rhs_simd",
@@ -6130,6 +6173,16 @@
     "filePath": "crates/simbiguity-physics/src/rope.rs",
     "name": "build_segments",
     "testFile": "crates/simbiguity-physics/src/world_joints.rs"
+  },
+  {
+    "description": "Compares EV100 exposure, tone curve, mean linear RGB, white-balance ratios, and best-fit scalar exposure between live and reference renders.",
+    "filePath": "xtask/src/realism_breakdown.rs",
+    "name": "build_setting_breakdown",
+    "tags": [
+      "realism",
+      "flip"
+    ],
+    "testFile": "xtask/src/realism_tests.rs"
   },
   {
     "description": "Allocates and populates a Palubicki 3D shadow-voxel grid with self-shading from existing nodes and neighbour canopies.",
@@ -6734,6 +6787,16 @@
       "metals"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
+  },
+  {
+    "description": "Unprojects a pixel coordinate through an inverse view-projection matrix into a normalized world-space camera ray.",
+    "filePath": "xtask/src/realism_breakdown_passes.rs",
+    "name": "camera_ray",
+    "tags": [
+      "realism",
+      "flip"
+    ],
+    "testFile": "xtask/src/realism_tests.rs"
   },
   {
     "description": "Builds the camera demo room in real units: plaster walls, oak floor and cabinet, brass and plaster balls, an 800 lm bulb and a window that can let in daylight and a sunbeam, exposed at an EV100 with the filmic look.",
@@ -11049,6 +11112,16 @@
     "testFile": "crates/simbiguity-terrain-wasm/src/lib.rs"
   },
   {
+    "description": "Computes mean linear RGB multipliers for every scene texture to match render_live material resolution.",
+    "filePath": "xtask/src/realism_breakdown_passes.rs",
+    "name": "compute_tex_means",
+    "tags": [
+      "realism",
+      "flip"
+    ],
+    "testFile": "xtask/src/realism_tests.rs"
+  },
+  {
     "description": "Computes linear mean RGB values for each texture in a Scene to modulate live CPU material shading.",
     "filePath": "crates/simbiguity-reference/src/render.rs",
     "name": "compute_texture_means",
@@ -13154,6 +13227,16 @@
     "filePath": "site/demos/rhythms/state.js",
     "name": "describePairRegime",
     "testFile": "site/demos/rhythms/state.test.js"
+  },
+  {
+    "description": "Labels a house scene node by room number and architectural or furniture role for top-region FLIP attribution tables.",
+    "filePath": "xtask/src/realism_breakdown.rs",
+    "name": "describe_house_node",
+    "tags": [
+      "realism",
+      "flip"
+    ],
+    "testFile": "xtask/src/realism_tests.rs"
   },
   {
     "description": "A turned brass desk lamp resting on `y = 0` (height ~0.46 m) with weighted foot, turned column, linen shade and warm bulb.",
@@ -21710,6 +21793,17 @@
     "testFile": "repo-rules/src/public_api_tests.rs"
   },
   {
+    "description": "Evaluates the normalized IES candela multiplier for an area light direction, using precomputed average candela when supplied.",
+    "filePath": "crates/simbiguity-render/src/brdf.rs",
+    "name": "ies_multiplier",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting",
+      "photometry"
+    ],
+    "testFile": "crates/simbiguity-render/src/brdf.rs"
+  },
+  {
     "description": "Resolves an IES luminaire tag carried by an imported glTF light into a photometric IesProfile.",
     "filePath": "crates/simbiguity-render/src/sbmesh.rs",
     "name": "ies_profile_from_gltf_tag",
@@ -21762,6 +21856,17 @@
       "3d-rendering",
       "pbr-lighting",
       "area-lights",
+      "photometry"
+    ],
+    "testFile": "crates/simbiguity-render/src/brdf.rs"
+  },
+  {
+    "description": "Computes direct surface illuminance for any light source with cached IES average candela and range/horizon early-outs.",
+    "filePath": "crates/simbiguity-render/src/brdf.rs",
+    "name": "illuminance_with_ies_cached",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting",
       "photometry"
     ],
     "testFile": "crates/simbiguity-render/src/brdf.rs"
@@ -25314,6 +25419,16 @@
     "testFile": "crates/simbiguity-math/src/linsolve.rs"
   },
   {
+    "description": "Computes Rec. 709 luma for an sRGB triplet during FLIP breakdown reporting.",
+    "filePath": "xtask/src/realism_breakdown.rs",
+    "name": "luma_srgb",
+    "tags": [
+      "realism",
+      "flip"
+    ],
+    "testFile": "xtask/src/realism_tests.rs"
+  },
+  {
     "description": "Luminous flux in lumens of a tungsten filament rated `rated_power` watts at [`crate::filament::HOT_KELVIN`], currently at `kelvin`. Multiplies [`crate::filament::radiated_power`] by [`tungsten_efficacy`], giving exact `0.0` lumens at or below room temperature ([`ROOM_KELVIN`]).",
     "filePath": "crates/simbiguity-circuits/src/filament_light.rs",
     "name": "lumens",
@@ -26685,6 +26800,16 @@
     ]
   },
   {
+    "description": "Averages decoded linear RGB values across all pixels of an RgbImage for white-balance comparison.",
+    "filePath": "xtask/src/realism_breakdown.rs",
+    "name": "mean_linear_rgb",
+    "tags": [
+      "realism",
+      "flip"
+    ],
+    "testFile": "xtask/src/realism_tests.rs"
+  },
+  {
     "description": "The mean tilt of the Earth's axis to its orbit, Meeus 22.2: 23 degrees 26 minutes 21.448 seconds at J2000, shrinking about 47 arcseconds a century.",
     "filePath": "crates/simbiguity-sky/src/coords.rs",
     "name": "mean_obliquity",
@@ -26715,6 +26840,16 @@
     "filePath": "crates/simbiguity-render-wasm/src/aging_scene.rs",
     "name": "mean_positive_curvature",
     "testFile": "crates/simbiguity-render-wasm/src/aging_scene.rs"
+  },
+  {
+    "description": "Computes mean Rec. 709 sRGB luminance across all pixels of an RgbImage.",
+    "filePath": "xtask/src/realism_breakdown.rs",
+    "name": "mean_srgb_luma",
+    "tags": [
+      "realism",
+      "flip"
+    ],
+    "testFile": "xtask/src/realism_tests.rs"
   },
   {
     "description": "Compares GPU-readback shadow visibility against a Rust-emitted reference grid across the interior pixel margin.",
@@ -26753,6 +26888,16 @@
       "timing-tests"
     ],
     "testFile": "crates/simbiguity-core/src/timing.rs"
+  },
+  {
+    "description": "Measures the fraction of covered pixels where render_live G-buffer node IDs disagree with TraceScene material-to-node indices.",
+    "filePath": "xtask/src/realism_breakdown.rs",
+    "name": "measure_material_mismatch",
+    "tags": [
+      "realism",
+      "flip"
+    ],
+    "testFile": "xtask/src/realism_tests.rs"
   },
   {
     "description": "Measures reverberation time from a response by a T30 fit to its Schroeder decay, as ISO 3382 does.",
@@ -28932,6 +29077,16 @@
       "smoothness"
     ],
     "testFile": "xtask/src/walk_path.rs"
+  },
+  {
+    "description": "Decides whether WebGL2Executor.executePaced should await a final fence, intermediate fence, flush, or no-op before a draw command.",
+    "filePath": "site/js/gl-pace.js",
+    "name": "paceCommandAction",
+    "tags": [
+      "3d-rendering",
+      "webgl2"
+    ],
+    "testFile": "site/js/gl-pace.test.js"
   },
   {
     "description": "Serializes the cortex summary header and decimated EEG trace points into the flat OUT_BUF layout.",
@@ -33332,6 +33487,19 @@
     "testFile": "site/demos/sun/controls.test.js"
   },
   {
+    "description": "Prints formatted light-path, setting, and top-10 region FLIP attribution tables to stdout.",
+    "filePath": "xtask/src/realism_breakdown.rs",
+    "name": "print_breakdown_report",
+    "tags": [
+      "realism",
+      "cli"
+    ],
+    "untestabilityReason": {
+      "justification": "Stdout summary formatter printing SceneBreakdown tables for the realism-breakdown CLI command.",
+      "kind": "platform-glue"
+    }
+  },
+  {
     "description": "Runs standalone Barnes-Lehman-Mulla Priority-Flood depression filling and returns pit-free heights and lake depths.",
     "filePath": "crates/simbiguity-terrain/src/flow.rs",
     "name": "priority_flood",
@@ -33779,6 +33947,16 @@
       "house-culling"
     ],
     "testFile": "site/demos/house/state.test.js"
+  },
+  {
+    "description": "Appends 12 outward-facing axis-aligned bounding-box triangles into a GiScene triangle buffer to proxy compact high-poly props.",
+    "filePath": "crates/simbiguity-render/src/probes/gi_scene.rs",
+    "name": "push_aabb_tris",
+    "tags": [
+      "indirect-light",
+      "probes"
+    ],
+    "testFile": "crates/simbiguity-render/src/probes/gi_scene.rs"
   },
   {
     "description": "Emits 5 positively oriented tetrahedra for one hexahedral cell whose corners are ordered `[c000, c100, c010, c110, c001, c101, c011, c111]`.",
@@ -37523,6 +37701,16 @@
     "testFile": "crates/simbiguity-reference/src/render.rs"
   },
   {
+    "description": "Renders an isolated live lighting pass (direct shadowed, direct unshadowed, indirect only, or without emissive) for FLIP attribution.",
+    "filePath": "xtask/src/realism_breakdown_passes.rs",
+    "name": "render_live_pass",
+    "tags": [
+      "realism",
+      "flip"
+    ],
+    "testFile": "xtask/src/realism_tests.rs"
+  },
+  {
     "description": "Converts a simbiguity-materials catalog id, finish, wetness and seed into a full physically based renderer Material (albedo, roughness, IOR, coat, sheen, anisotropy, transmission, SSS, wet clearcoat).",
     "filePath": "crates/simbiguity-render/src/catalog_material.rs",
     "name": "render_material",
@@ -38400,6 +38588,16 @@
     "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
   },
   {
+    "description": "Path-traces isolated direct-only, indirect-only, and emissive-free reference passes in parallel for FLIP light-path attribution.",
+    "filePath": "xtask/src/realism_breakdown_passes.rs",
+    "name": "render_ref_passes",
+    "tags": [
+      "realism",
+      "flip"
+    ],
+    "testFile": "xtask/src/realism_tests.rs"
+  },
+  {
     "description": "Renders a path-traced reference image via PhotoRenderer with deterministic on-disk RGBA8 caching keyed by scene_cache_hash.",
     "filePath": "crates/simbiguity-reference/src/render.rs",
     "name": "render_reference_cached",
@@ -39081,6 +39279,16 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Multiplies a material's base color, roughness, and metallic factors by its bound texture mean values.",
+    "filePath": "xtask/src/realism_breakdown_passes.rs",
+    "name": "resolve_mat",
+    "tags": [
+      "realism",
+      "flip"
+    ],
+    "testFile": "xtask/src/realism_tests.rs"
   },
   {
     "description": "Applies precomputed linear texture mean colours and roughness/metallic factors onto a Material for live CPU shading.",
@@ -41405,6 +41613,16 @@
     ]
   },
   {
+    "description": "Evaluates direct analytic and IES light contributions at a traced surface hit with optional shadow occlusion.",
+    "filePath": "xtask/src/realism_breakdown_passes.rs",
+    "name": "shade_direct",
+    "tags": [
+      "realism",
+      "flip"
+    ],
+    "testFile": "xtask/src/realism_tests.rs"
+  },
+  {
     "description": "Evaluates direct illumination, shadow occlusion, IES profiles, and BRDF reflectance for all lights at a hit point.",
     "filePath": "crates/simbiguity-reference/src/render.rs",
     "name": "shade_direct_lights",
@@ -41413,6 +41631,16 @@
       "render"
     ],
     "testFile": "crates/simbiguity-reference/src/render.rs"
+  },
+  {
+    "description": "Evaluates probe, sky-IBL, or ambient indirect bounce irradiance for isolated live-pass FLIP attribution.",
+    "filePath": "xtask/src/realism_breakdown_passes.rs",
+    "name": "shade_indirect",
+    "tags": [
+      "realism",
+      "flip"
+    ],
+    "testFile": "xtask/src/realism_tests.rs"
   },
   {
     "description": "Evaluates probe/IBL/ambient indirect diffuse, split-sum specular, sheen, clearcoat, and glass transmission radiance at a hit point.",
@@ -42513,6 +42741,16 @@
       "optics"
     ],
     "testFile": "crates/simbiguity-plants/src/lib.rs"
+  },
+  {
+    "description": "Evaluates a clamped cubic Hermite smoothstep curve between edge0 and edge1 for glossy screen-space reflection blending.",
+    "filePath": "crates/simbiguity-reference/src/render.rs",
+    "name": "smoothstep",
+    "tags": [
+      "realism",
+      "render"
+    ],
+    "testFile": "crates/simbiguity-reference/src/render.rs"
   },
   {
     "description": "Hermite cubic smoothstep interpolation between two edges.",
@@ -46546,6 +46784,16 @@
     "testFile": "crates/simbiguity-reference/src/render.rs"
   },
   {
+    "description": "Applies camera exposure, filmic tone mapping, and sRGB encoding to linear scene radiance.",
+    "filePath": "xtask/src/realism_breakdown_passes.rs",
+    "name": "tone_and_encode",
+    "tags": [
+      "realism",
+      "flip"
+    ],
+    "testFile": "xtask/src/realism_tests.rs"
+  },
+  {
     "description": "Tone-maps an exposed linear RGB colour to display-linear 0..1: AgX inset, filmic curve per channel, outset normalised by row sums so greys stay exactly on the curve, clamp.",
     "filePath": "crates/simbiguity-render/src/tonemap.rs",
     "name": "tonemap",
@@ -46873,6 +47121,16 @@
       "triplanar"
     ],
     "testFile": "crates/simbiguity-render/src/catalog_material_tests.rs"
+  },
+  {
+    "description": "Mirrors TraceScene::from_scene material-to-node ordering to detect G-buffer material-index drift and label hit geometry.",
+    "filePath": "xtask/src/realism_breakdown_passes.rs",
+    "name": "true_trace_mat_to_node",
+    "tags": [
+      "realism",
+      "flip"
+    ],
+    "testFile": "xtask/src/realism_tests.rs"
   },
   {
     "description": "Rounds toward zero exactly; large and non-finite values pass through.",
@@ -51596,6 +51854,19 @@
       "demo"
     ],
     "testFile": "site/demos/flagship-room/controls.test.js"
+  },
+  {
+    "description": "Yields one macrotask turn via setTimeout so WebGL2 startup uploads keep the main thread responsive.",
+    "filePath": "site/demos/house/demo.js",
+    "name": "yieldTask",
+    "tags": [
+      "house-culling",
+      "demo"
+    ],
+    "untestabilityReason": {
+      "justification": "One-line setTimeout macrotask yield helper used between startup asset uploads.",
+      "kind": "trivial-wrapper"
+    }
   },
   {
     "description": "Yields one macrotask turn via setTimeout so WebGL2 startup never blocks browser paint.",

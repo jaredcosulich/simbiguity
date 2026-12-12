@@ -477,6 +477,19 @@ pub fn illuminance_with_ies(
     normal: Vec3,
     ies_profiles: &[IesProfile],
 ) -> f64 {
+    illuminance_with_ies_cached(light, point, normal, ies_profiles, &[])
+}
+
+/// Like [`illuminance_with_ies`], using optional precomputed `ies_avg_cd[i] =
+/// ies_profiles[i].total_lumens() / (4 * PI)` to avoid repeating the 180-step
+/// spherical flux quadrature on every shadow ray.
+pub(crate) fn illuminance_with_ies_cached(
+    light: &LightSource,
+    point: Vec3,
+    normal: Vec3,
+    ies_profiles: &[IesProfile],
+    ies_avg_cd: &[f64],
+) -> f64 {
     match *light {
         LightSource::Sun { direction, lux, .. } => lux * normal.dot(direction).max(0.0),
         LightSource::Point {
@@ -545,18 +558,26 @@ pub fn illuminance_with_ies(
             ies,
             ..
         } => {
-            let to_light = position - point;
-            let d = to_light.length();
-            if d <= 1e-9 || lumens <= 0.0 {
+            if lumens <= 0.0 {
                 return 0.0;
             }
+            let to_light = position - point;
+            let d2 = to_light.length_squared();
+            if d2 <= 1e-18 || (range.is_finite() && range > 0.0 && d2 >= range * range) {
+                return 0.0;
+            }
+            let d = float::sqrt(d2);
             let base = match shape {
                 LightShape::Point => {
                     let cos = normal.dot(to_light * (1.0 / d)).max(0.0);
-                    point_candela(lumens) * cos / (d * d) * range_window(d, range)
+                    point_candela(lumens) * cos / d2 * range_window(d, range)
                 }
                 LightShape::Sphere { radius } => {
-                    sphere_light_irradiance(point, normal, position, radius, lumens, range)
+                    if to_light.dot(normal) <= -radius {
+                        0.0
+                    } else {
+                        sphere_light_irradiance(point, normal, position, radius, lumens, range)
+                    }
                 }
                 LightShape::Tube {
                     axis: tube_axis,
@@ -592,17 +613,38 @@ pub fn illuminance_with_ies(
             let Some(ies_id) = ies else {
                 return base;
             };
-            let Some(prof) = ies_profiles.get(ies_id.0 as usize) else {
+            let idx = ies_id.0 as usize;
+            let Some(prof) = ies_profiles.get(idx) else {
                 return base;
             };
-            let from_light = (point - position) * (1.0 / d);
-            let aim = axis.normalize().unwrap_or(-Vec3::Y);
-            let cos_theta = from_light.dot(aim).clamp(-1.0, 1.0);
-            let theta = float::acos(cos_theta);
-            let (tx, ty) = crate::pathtrace::basis(aim);
-            let phi = float::atan2(from_light.dot(ty), from_light.dot(tx));
-            base * prof.normalized_multiplier(theta, phi)
+            base * ies_multiplier(prof, ies_avg_cd.get(idx).copied(), point, position, d, axis)
         }
+    }
+}
+
+#[inline]
+fn ies_multiplier(
+    prof: &IesProfile,
+    avg_cd: Option<f64>,
+    point: Vec3,
+    position: Vec3,
+    d: f64,
+    axis: Vec3,
+) -> f64 {
+    let from_light = (point - position) * (1.0 / d);
+    let aim = axis.normalize().unwrap_or(-Vec3::Y);
+    let cos_theta = from_light.dot(aim).clamp(-1.0, 1.0);
+    let theta = float::acos(cos_theta);
+    let phi = if prof.horizontal_angles_deg.len() <= 1 {
+        0.0
+    } else {
+        let (tx, ty) = crate::pathtrace::basis(aim);
+        float::atan2(from_light.dot(ty), from_light.dot(tx))
+    };
+    match avg_cd {
+        Some(cd) if cd > 1e-12 => prof.candela_at(theta, phi) / cd,
+        Some(_) => 0.0,
+        None => prof.normalized_multiplier(theta, phi),
     }
 }
 
@@ -1405,5 +1447,41 @@ mod tests {
             a_high[0] > a_low[0],
             "higher dielectric IOR must shift energy from diffuse to specular in ambient"
         );
+    }
+
+    /// `illuminance_with_ies_cached` agrees with `illuminance_with_ies` within
+    /// 1e-12 across IES profiles and short-circuits to zero beyond range or
+    /// below the sphere horizon.
+    #[test]
+    fn illuminance_with_ies_cached_matches_uncached_and_respects_range_cutoff() {
+        let profiles = [IesProfile::drum_shade(), IesProfile::downlight()];
+        let avg_cd: alloc::vec::Vec<f64> = profiles
+            .iter()
+            .map(|p| p.total_lumens() / (4.0 * PI))
+            .collect();
+        let lamp = LightSource::sphere(Vec3::new(0.0, 2.2, 0.0), 0.04, 800.0, 6.0, [1.0; 3])
+            .with_ies(crate::IesId(0), -Vec3::Y);
+
+        for point in [
+            Vec3::new(0.0, 0.0, 0.0),
+            Vec3::new(1.5, 0.5, 0.8),
+            Vec3::new(0.0, 2.5, 0.5),
+        ] {
+            let uncached = illuminance_with_ies(&lamp, point, up(), &profiles);
+            let cached = illuminance_with_ies_cached(&lamp, point, up(), &profiles, &avg_cd);
+            assert!(
+                (uncached - cached).abs() <= 1e-12,
+                "at {point:?}: uncached={uncached} vs cached={cached}"
+            );
+        }
+
+        // Beyond range (6.0 m) returns exact zero.
+        let far =
+            illuminance_with_ies_cached(&lamp, Vec3::new(7.0, 0.0, 0.0), up(), &profiles, &avg_cd);
+        assert_eq!(far, 0.0);
+        // Surface facing completely away from the sphere (below -radius horizon) returns zero.
+        let back =
+            illuminance_with_ies_cached(&lamp, Vec3::new(0.0, 0.0, 0.0), -up(), &profiles, &avg_cd);
+        assert_eq!(back, 0.0);
     }
 }

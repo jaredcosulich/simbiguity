@@ -1,6 +1,5 @@
 // house.js — the browser API for simbiguity's walk-through house bridge.
 //
-//   import { loadHouse } from "./engines/house.js";
 //   const { House } = await loadHouse("./simbiguity_house_wasm.wasm");
 //
 // The `House` class itself lives in ../house-bridge.js; this module loads and

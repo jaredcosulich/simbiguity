@@ -22,6 +22,8 @@ mod import_mesh;
 mod import_prim;
 mod libtest_output;
 mod realism;
+mod realism_breakdown;
+mod realism_breakdown_passes;
 mod realism_checks;
 mod realism_demos;
 mod realism_ground_truth;
@@ -106,6 +108,15 @@ fn main() -> ExitCode {
                 ExitCode::FAILURE
             }
         },
+        Some("realism-breakdown") => {
+            match realism_breakdown::breakdown_cmd(&repo_root(), &args[1..]) {
+                Ok(()) => ExitCode::SUCCESS,
+                Err(e) => {
+                    eprintln!("realism-breakdown: {e}");
+                    ExitCode::FAILURE
+                }
+            }
+        }
         Some("import-mesh") => match import_mesh_cmd(&args[1..]) {
             Ok(()) => ExitCode::SUCCESS,
             Err(e) => {

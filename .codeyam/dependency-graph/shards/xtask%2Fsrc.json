@@ -4251,9 +4251,6 @@
         "xtask/src/report.rs::CrateInput::sources",
         "xtask/src/report.rs::__file_root__",
         "xtask/src/report_tests.rs::input",
-        "xtask/src/shader_parity_p0_tests.rs::composite_reference_json_and_section_writers_emit_complete_payload",
-        "xtask/src/shader_parity_p0_tests.rs::pbr_reference_json_and_section_writers_emit_complete_payload",
-        "xtask/src/shader_parity_p0_tests.rs::shader_parity_json_helpers_format_valid_json",
         "xtask/src/shader_parity_tests.rs::format_shadow_filter_json_emits_valid_json_payload",
         "xtask/src/shader_parity_tests.rs::shadow_cascades_ref_selects_all_three_cascades_and_formats_json"
       ],
@@ -4337,10 +4334,10 @@
         "xtask/src/main.rs::repo_root",
         "xtask/src/main.rs::sample_glb_cmd",
         "xtask/src/main.rs::site_report",
+        "xtask/src/realism_breakdown.rs::breakdown_cmd",
         "xtask/src/realism_demos.rs::check_cmd",
         "xtask/src/realism_demos.rs::reference_cmd",
         "xtask/src/realism_demos.rs::run_cmd",
-        "xtask/src/realism_ground_truth.rs::ground_truth_cmd",
         "xtask/src/release.rs::run",
         "xtask/src/shader_parity.rs::run"
       ],
@@ -4348,11 +4345,11 @@
       "namedMethods": [
         "args",
         "as_str",
+        "breakdown_cmd",
         "check_bench",
         "check_cmd",
         "collect",
         "first",
-        "ground_truth_cmd",
         "map",
         "reference_cmd",
         "run",
@@ -4669,8 +4666,7 @@
         "xtask/src/realism_demos.rs::check_cmd",
         "xtask/src/realism_demos.rs::evaluate_for_report",
         "xtask/src/realism_demos.rs::reference_cmd",
-        "xtask/src/realism_demos.rs::run_cmd",
-        "xtask/src/realism_ground_truth.rs::ground_truth_cmd"
+        "xtask/src/realism_demos.rs::run_cmd"
       ],
       "name": "__file_root__"
     },
@@ -4691,6 +4687,1436 @@
       "importedBy": [],
       "imports": [],
       "name": "srgb_to_linear"
+    },
+    "xtask/src/realism_breakdown.rs::BreakdownImages": {
+      "filePath": "xtask/src/realism_breakdown.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::analyze_scene"
+      ],
+      "imports": [
+        "crates/simbiguity-reference/src/image.rs::RgbImage",
+        "xtask/src/realism_breakdown.rs::BreakdownImages::direct_live",
+        "xtask/src/realism_breakdown.rs::BreakdownImages::direct_ref",
+        "xtask/src/realism_breakdown.rs::BreakdownImages::heatmap",
+        "xtask/src/realism_breakdown.rs::BreakdownImages::indirect_live",
+        "xtask/src/realism_breakdown.rs::BreakdownImages::indirect_ref",
+        "xtask/src/realism_breakdown.rs::BreakdownImages::live",
+        "xtask/src/realism_breakdown.rs::BreakdownImages::no_emissive_live",
+        "xtask/src/realism_breakdown.rs::BreakdownImages::no_emissive_ref",
+        "xtask/src/realism_breakdown.rs::BreakdownImages::reference"
+      ],
+      "name": "BreakdownImages"
+    },
+    "xtask/src/realism_breakdown.rs::BreakdownImages::direct_live": {
+      "filePath": "xtask/src/realism_breakdown.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::BreakdownImages",
+        "xtask/src/realism_breakdown.rs::analyze_scene",
+        "xtask/src/realism_breakdown.rs::breakdown_cmd"
+      ],
+      "imports": [
+        "crates/simbiguity-reference/src/image.rs::RgbImage"
+      ],
+      "name": "BreakdownImages::direct_live"
+    },
+    "xtask/src/realism_breakdown.rs::BreakdownImages::direct_ref": {
+      "filePath": "xtask/src/realism_breakdown.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::BreakdownImages",
+        "xtask/src/realism_breakdown.rs::analyze_scene",
+        "xtask/src/realism_breakdown.rs::breakdown_cmd"
+      ],
+      "imports": [
+        "crates/simbiguity-reference/src/image.rs::RgbImage"
+      ],
+      "name": "BreakdownImages::direct_ref"
+    },
+    "xtask/src/realism_breakdown.rs::BreakdownImages::heatmap": {
+      "filePath": "xtask/src/realism_breakdown.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::BreakdownImages",
+        "xtask/src/realism_breakdown.rs::analyze_scene",
+        "xtask/src/realism_breakdown.rs::breakdown_cmd"
+      ],
+      "imports": [
+        "crates/simbiguity-reference/src/image.rs::RgbImage"
+      ],
+      "name": "BreakdownImages::heatmap"
+    },
+    "xtask/src/realism_breakdown.rs::BreakdownImages::indirect_live": {
+      "filePath": "xtask/src/realism_breakdown.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::BreakdownImages",
+        "xtask/src/realism_breakdown.rs::analyze_scene",
+        "xtask/src/realism_breakdown.rs::breakdown_cmd"
+      ],
+      "imports": [
+        "crates/simbiguity-reference/src/image.rs::RgbImage"
+      ],
+      "name": "BreakdownImages::indirect_live"
+    },
+    "xtask/src/realism_breakdown.rs::BreakdownImages::indirect_ref": {
+      "filePath": "xtask/src/realism_breakdown.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::BreakdownImages",
+        "xtask/src/realism_breakdown.rs::analyze_scene",
+        "xtask/src/realism_breakdown.rs::breakdown_cmd"
+      ],
+      "imports": [
+        "crates/simbiguity-reference/src/image.rs::RgbImage"
+      ],
+      "name": "BreakdownImages::indirect_ref"
+    },
+    "xtask/src/realism_breakdown.rs::BreakdownImages::live": {
+      "filePath": "xtask/src/realism_breakdown.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::BreakdownImages",
+        "xtask/src/realism_breakdown.rs::analyze_scene",
+        "xtask/src/realism_breakdown.rs::breakdown_cmd",
+        "xtask/src/realism_breakdown.rs::build_region_breakdown",
+        "xtask/src/realism_breakdown.rs::build_setting_breakdown",
+        "xtask/src/realism_breakdown.rs::print_breakdown_report"
+      ],
+      "imports": [
+        "crates/simbiguity-reference/src/image.rs::RgbImage"
+      ],
+      "name": "BreakdownImages::live"
+    },
+    "xtask/src/realism_breakdown.rs::BreakdownImages::no_emissive_live": {
+      "filePath": "xtask/src/realism_breakdown.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::BreakdownImages",
+        "xtask/src/realism_breakdown.rs::analyze_scene",
+        "xtask/src/realism_breakdown.rs::breakdown_cmd"
+      ],
+      "imports": [
+        "crates/simbiguity-reference/src/image.rs::RgbImage"
+      ],
+      "name": "BreakdownImages::no_emissive_live"
+    },
+    "xtask/src/realism_breakdown.rs::BreakdownImages::no_emissive_ref": {
+      "filePath": "xtask/src/realism_breakdown.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::BreakdownImages",
+        "xtask/src/realism_breakdown.rs::analyze_scene",
+        "xtask/src/realism_breakdown.rs::breakdown_cmd"
+      ],
+      "imports": [
+        "crates/simbiguity-reference/src/image.rs::RgbImage"
+      ],
+      "name": "BreakdownImages::no_emissive_ref"
+    },
+    "xtask/src/realism_breakdown.rs::BreakdownImages::reference": {
+      "filePath": "xtask/src/realism_breakdown.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::BreakdownImages",
+        "xtask/src/realism_breakdown.rs::analyze_scene",
+        "xtask/src/realism_breakdown.rs::breakdown_cmd",
+        "xtask/src/realism_breakdown.rs::build_region_breakdown",
+        "xtask/src/realism_breakdown.rs::build_setting_breakdown"
+      ],
+      "imports": [
+        "crates/simbiguity-reference/src/image.rs::RgbImage"
+      ],
+      "name": "BreakdownImages::reference"
+    },
+    "xtask/src/realism_breakdown.rs::LightPathBreakdown": {
+      "filePath": "xtask/src/realism_breakdown.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::SceneBreakdown",
+        "xtask/src/realism_breakdown.rs::SceneBreakdown::light_paths",
+        "xtask/src/realism_breakdown.rs::analyze_scene"
+      ],
+      "imports": [
+        "xtask/src/realism_breakdown.rs::LightPathBreakdown::direct_only_flip",
+        "xtask/src/realism_breakdown.rs::LightPathBreakdown::full_flip",
+        "xtask/src/realism_breakdown.rs::LightPathBreakdown::indirect_only_flip",
+        "xtask/src/realism_breakdown.rs::LightPathBreakdown::live_direct_mean_luma",
+        "xtask/src/realism_breakdown.rs::LightPathBreakdown::live_direct_unshadowed_mean_luma",
+        "xtask/src/realism_breakdown.rs::LightPathBreakdown::live_indirect_mean_luma",
+        "xtask/src/realism_breakdown.rs::LightPathBreakdown::live_no_emissive_mean_luma",
+        "xtask/src/realism_breakdown.rs::LightPathBreakdown::material_mismatch_fraction",
+        "xtask/src/realism_breakdown.rs::LightPathBreakdown::no_emissive_flip",
+        "xtask/src/realism_breakdown.rs::LightPathBreakdown::ref_direct_mean_luma",
+        "xtask/src/realism_breakdown.rs::LightPathBreakdown::ref_indirect_mean_luma",
+        "xtask/src/realism_breakdown.rs::LightPathBreakdown::ref_no_emissive_mean_luma"
+      ],
+      "name": "LightPathBreakdown"
+    },
+    "xtask/src/realism_breakdown.rs::LightPathBreakdown::direct_only_flip": {
+      "filePath": "xtask/src/realism_breakdown.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::LightPathBreakdown",
+        "xtask/src/realism_breakdown.rs::analyze_scene",
+        "xtask/src/realism_breakdown.rs::print_breakdown_report"
+      ],
+      "imports": [],
+      "name": "LightPathBreakdown::direct_only_flip"
+    },
+    "xtask/src/realism_breakdown.rs::LightPathBreakdown::full_flip": {
+      "filePath": "xtask/src/realism_breakdown.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::LightPathBreakdown",
+        "xtask/src/realism_breakdown.rs::analyze_scene",
+        "xtask/src/realism_breakdown.rs::print_breakdown_report"
+      ],
+      "imports": [],
+      "name": "LightPathBreakdown::full_flip"
+    },
+    "xtask/src/realism_breakdown.rs::LightPathBreakdown::indirect_only_flip": {
+      "filePath": "xtask/src/realism_breakdown.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::LightPathBreakdown",
+        "xtask/src/realism_breakdown.rs::analyze_scene",
+        "xtask/src/realism_breakdown.rs::print_breakdown_report"
+      ],
+      "imports": [],
+      "name": "LightPathBreakdown::indirect_only_flip"
+    },
+    "xtask/src/realism_breakdown.rs::LightPathBreakdown::live_direct_mean_luma": {
+      "filePath": "xtask/src/realism_breakdown.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::LightPathBreakdown",
+        "xtask/src/realism_breakdown.rs::analyze_scene",
+        "xtask/src/realism_breakdown.rs::print_breakdown_report"
+      ],
+      "imports": [],
+      "name": "LightPathBreakdown::live_direct_mean_luma"
+    },
+    "xtask/src/realism_breakdown.rs::LightPathBreakdown::live_direct_unshadowed_mean_luma": {
+      "filePath": "xtask/src/realism_breakdown.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::LightPathBreakdown",
+        "xtask/src/realism_breakdown.rs::analyze_scene",
+        "xtask/src/realism_breakdown.rs::print_breakdown_report"
+      ],
+      "imports": [],
+      "name": "LightPathBreakdown::live_direct_unshadowed_mean_luma"
+    },
+    "xtask/src/realism_breakdown.rs::LightPathBreakdown::live_indirect_mean_luma": {
+      "filePath": "xtask/src/realism_breakdown.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::LightPathBreakdown",
+        "xtask/src/realism_breakdown.rs::analyze_scene",
+        "xtask/src/realism_breakdown.rs::print_breakdown_report"
+      ],
+      "imports": [],
+      "name": "LightPathBreakdown::live_indirect_mean_luma"
+    },
+    "xtask/src/realism_breakdown.rs::LightPathBreakdown::live_no_emissive_mean_luma": {
+      "filePath": "xtask/src/realism_breakdown.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::LightPathBreakdown",
+        "xtask/src/realism_breakdown.rs::analyze_scene",
+        "xtask/src/realism_breakdown.rs::print_breakdown_report"
+      ],
+      "imports": [],
+      "name": "LightPathBreakdown::live_no_emissive_mean_luma"
+    },
+    "xtask/src/realism_breakdown.rs::LightPathBreakdown::material_mismatch_fraction": {
+      "filePath": "xtask/src/realism_breakdown.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::LightPathBreakdown",
+        "xtask/src/realism_breakdown.rs::analyze_scene",
+        "xtask/src/realism_breakdown.rs::print_breakdown_report"
+      ],
+      "imports": [],
+      "name": "LightPathBreakdown::material_mismatch_fraction"
+    },
+    "xtask/src/realism_breakdown.rs::LightPathBreakdown::no_emissive_flip": {
+      "filePath": "xtask/src/realism_breakdown.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::LightPathBreakdown",
+        "xtask/src/realism_breakdown.rs::analyze_scene",
+        "xtask/src/realism_breakdown.rs::print_breakdown_report"
+      ],
+      "imports": [],
+      "name": "LightPathBreakdown::no_emissive_flip"
+    },
+    "xtask/src/realism_breakdown.rs::LightPathBreakdown::ref_direct_mean_luma": {
+      "filePath": "xtask/src/realism_breakdown.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::LightPathBreakdown",
+        "xtask/src/realism_breakdown.rs::analyze_scene",
+        "xtask/src/realism_breakdown.rs::print_breakdown_report"
+      ],
+      "imports": [],
+      "name": "LightPathBreakdown::ref_direct_mean_luma"
+    },
+    "xtask/src/realism_breakdown.rs::LightPathBreakdown::ref_indirect_mean_luma": {
+      "filePath": "xtask/src/realism_breakdown.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::LightPathBreakdown",
+        "xtask/src/realism_breakdown.rs::analyze_scene",
+        "xtask/src/realism_breakdown.rs::print_breakdown_report"
+      ],
+      "imports": [],
+      "name": "LightPathBreakdown::ref_indirect_mean_luma"
+    },
+    "xtask/src/realism_breakdown.rs::LightPathBreakdown::ref_no_emissive_mean_luma": {
+      "filePath": "xtask/src/realism_breakdown.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::LightPathBreakdown",
+        "xtask/src/realism_breakdown.rs::analyze_scene",
+        "xtask/src/realism_breakdown.rs::print_breakdown_report"
+      ],
+      "imports": [],
+      "name": "LightPathBreakdown::ref_no_emissive_mean_luma"
+    },
+    "xtask/src/realism_breakdown.rs::RegionBreakdown": {
+      "filePath": "xtask/src/realism_breakdown.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::SceneBreakdown",
+        "xtask/src/realism_breakdown.rs::SceneBreakdown::top_regions",
+        "xtask/src/realism_breakdown.rs::build_region_breakdown"
+      ],
+      "imports": [
+        "xtask/src/realism_breakdown.rs::RegionBreakdown::description",
+        "xtask/src/realism_breakdown.rs::RegionBreakdown::live_luma",
+        "xtask/src/realism_breakdown.rs::RegionBreakdown::mean_flip",
+        "xtask/src/realism_breakdown.rs::RegionBreakdown::ref_luma",
+        "xtask/src/realism_breakdown.rs::RegionBreakdown::share_of_total",
+        "xtask/src/realism_breakdown.rs::RegionBreakdown::x0",
+        "xtask/src/realism_breakdown.rs::RegionBreakdown::x1",
+        "xtask/src/realism_breakdown.rs::RegionBreakdown::y0",
+        "xtask/src/realism_breakdown.rs::RegionBreakdown::y1"
+      ],
+      "name": "RegionBreakdown"
+    },
+    "xtask/src/realism_breakdown.rs::RegionBreakdown::description": {
+      "filePath": "xtask/src/realism_breakdown.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::RegionBreakdown",
+        "xtask/src/realism_breakdown.rs::build_region_breakdown",
+        "xtask/src/realism_breakdown.rs::print_breakdown_report"
+      ],
+      "imports": [],
+      "name": "RegionBreakdown::description"
+    },
+    "xtask/src/realism_breakdown.rs::RegionBreakdown::live_luma": {
+      "filePath": "xtask/src/realism_breakdown.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::RegionBreakdown",
+        "xtask/src/realism_breakdown.rs::build_region_breakdown",
+        "xtask/src/realism_breakdown.rs::print_breakdown_report"
+      ],
+      "imports": [],
+      "name": "RegionBreakdown::live_luma"
+    },
+    "xtask/src/realism_breakdown.rs::RegionBreakdown::mean_flip": {
+      "filePath": "xtask/src/realism_breakdown.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::RegionBreakdown",
+        "xtask/src/realism_breakdown.rs::build_region_breakdown",
+        "xtask/src/realism_breakdown.rs::print_breakdown_report"
+      ],
+      "imports": [],
+      "name": "RegionBreakdown::mean_flip"
+    },
+    "xtask/src/realism_breakdown.rs::RegionBreakdown::ref_luma": {
+      "filePath": "xtask/src/realism_breakdown.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::RegionBreakdown",
+        "xtask/src/realism_breakdown.rs::build_region_breakdown",
+        "xtask/src/realism_breakdown.rs::print_breakdown_report"
+      ],
+      "imports": [],
+      "name": "RegionBreakdown::ref_luma"
+    },
+    "xtask/src/realism_breakdown.rs::RegionBreakdown::share_of_total": {
+      "filePath": "xtask/src/realism_breakdown.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::RegionBreakdown",
+        "xtask/src/realism_breakdown.rs::build_region_breakdown",
+        "xtask/src/realism_breakdown.rs::print_breakdown_report"
+      ],
+      "imports": [],
+      "name": "RegionBreakdown::share_of_total"
+    },
+    "xtask/src/realism_breakdown.rs::RegionBreakdown::x0": {
+      "filePath": "xtask/src/realism_breakdown.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::RegionBreakdown",
+        "xtask/src/realism_breakdown.rs::build_region_breakdown",
+        "xtask/src/realism_breakdown.rs::print_breakdown_report"
+      ],
+      "imports": [],
+      "name": "RegionBreakdown::x0"
+    },
+    "xtask/src/realism_breakdown.rs::RegionBreakdown::x1": {
+      "filePath": "xtask/src/realism_breakdown.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::RegionBreakdown",
+        "xtask/src/realism_breakdown.rs::build_region_breakdown",
+        "xtask/src/realism_breakdown.rs::print_breakdown_report"
+      ],
+      "imports": [],
+      "name": "RegionBreakdown::x1"
+    },
+    "xtask/src/realism_breakdown.rs::RegionBreakdown::y0": {
+      "filePath": "xtask/src/realism_breakdown.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::RegionBreakdown",
+        "xtask/src/realism_breakdown.rs::build_region_breakdown",
+        "xtask/src/realism_breakdown.rs::print_breakdown_report"
+      ],
+      "imports": [],
+      "name": "RegionBreakdown::y0"
+    },
+    "xtask/src/realism_breakdown.rs::RegionBreakdown::y1": {
+      "filePath": "xtask/src/realism_breakdown.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::RegionBreakdown",
+        "xtask/src/realism_breakdown.rs::build_region_breakdown",
+        "xtask/src/realism_breakdown.rs::print_breakdown_report"
+      ],
+      "imports": [],
+      "name": "RegionBreakdown::y1"
+    },
+    "xtask/src/realism_breakdown.rs::SceneBreakdown": {
+      "filePath": "xtask/src/realism_breakdown.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::analyze_scene",
+        "xtask/src/realism_breakdown.rs::print_breakdown_report"
+      ],
+      "imports": [
+        "xtask/src/realism_breakdown.rs::LightPathBreakdown",
+        "xtask/src/realism_breakdown.rs::RegionBreakdown",
+        "xtask/src/realism_breakdown.rs::SceneBreakdown::height",
+        "xtask/src/realism_breakdown.rs::SceneBreakdown::light_paths",
+        "xtask/src/realism_breakdown.rs::SceneBreakdown::samples",
+        "xtask/src/realism_breakdown.rs::SceneBreakdown::settings",
+        "xtask/src/realism_breakdown.rs::SceneBreakdown::slug",
+        "xtask/src/realism_breakdown.rs::SceneBreakdown::top_regions",
+        "xtask/src/realism_breakdown.rs::SceneBreakdown::width",
+        "xtask/src/realism_breakdown.rs::SettingBreakdown"
+      ],
+      "name": "SceneBreakdown"
+    },
+    "xtask/src/realism_breakdown.rs::SceneBreakdown::height": {
+      "filePath": "xtask/src/realism_breakdown.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::SceneBreakdown",
+        "xtask/src/realism_breakdown.rs::analyze_scene",
+        "xtask/src/realism_breakdown.rs::breakdown_cmd",
+        "xtask/src/realism_breakdown.rs::build_setting_breakdown",
+        "xtask/src/realism_breakdown.rs::print_breakdown_report"
+      ],
+      "imports": [],
+      "name": "SceneBreakdown::height"
+    },
+    "xtask/src/realism_breakdown.rs::SceneBreakdown::light_paths": {
+      "filePath": "xtask/src/realism_breakdown.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::SceneBreakdown",
+        "xtask/src/realism_breakdown.rs::analyze_scene",
+        "xtask/src/realism_breakdown.rs::print_breakdown_report"
+      ],
+      "imports": [
+        "xtask/src/realism_breakdown.rs::LightPathBreakdown"
+      ],
+      "name": "SceneBreakdown::light_paths"
+    },
+    "xtask/src/realism_breakdown.rs::SceneBreakdown::samples": {
+      "filePath": "xtask/src/realism_breakdown.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::SceneBreakdown",
+        "xtask/src/realism_breakdown.rs::analyze_scene",
+        "xtask/src/realism_breakdown.rs::breakdown_cmd",
+        "xtask/src/realism_breakdown.rs::print_breakdown_report"
+      ],
+      "imports": [],
+      "name": "SceneBreakdown::samples"
+    },
+    "xtask/src/realism_breakdown.rs::SceneBreakdown::settings": {
+      "filePath": "xtask/src/realism_breakdown.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::SceneBreakdown",
+        "xtask/src/realism_breakdown.rs::analyze_scene",
+        "xtask/src/realism_breakdown.rs::print_breakdown_report"
+      ],
+      "imports": [
+        "xtask/src/realism_breakdown.rs::SettingBreakdown"
+      ],
+      "name": "SceneBreakdown::settings"
+    },
+    "xtask/src/realism_breakdown.rs::SceneBreakdown::slug": {
+      "filePath": "xtask/src/realism_breakdown.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::SceneBreakdown",
+        "xtask/src/realism_breakdown.rs::analyze_scene",
+        "xtask/src/realism_breakdown.rs::breakdown_cmd",
+        "xtask/src/realism_breakdown.rs::print_breakdown_report"
+      ],
+      "imports": [],
+      "name": "SceneBreakdown::slug"
+    },
+    "xtask/src/realism_breakdown.rs::SceneBreakdown::top_regions": {
+      "filePath": "xtask/src/realism_breakdown.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::SceneBreakdown",
+        "xtask/src/realism_breakdown.rs::analyze_scene",
+        "xtask/src/realism_breakdown.rs::print_breakdown_report"
+      ],
+      "imports": [
+        "xtask/src/realism_breakdown.rs::RegionBreakdown"
+      ],
+      "name": "SceneBreakdown::top_regions"
+    },
+    "xtask/src/realism_breakdown.rs::SceneBreakdown::width": {
+      "filePath": "xtask/src/realism_breakdown.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::SceneBreakdown",
+        "xtask/src/realism_breakdown.rs::analyze_scene",
+        "xtask/src/realism_breakdown.rs::breakdown_cmd",
+        "xtask/src/realism_breakdown.rs::build_setting_breakdown",
+        "xtask/src/realism_breakdown.rs::print_breakdown_report"
+      ],
+      "imports": [],
+      "name": "SceneBreakdown::width"
+    },
+    "xtask/src/realism_breakdown.rs::SettingBreakdown": {
+      "filePath": "xtask/src/realism_breakdown.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::SceneBreakdown",
+        "xtask/src/realism_breakdown.rs::SceneBreakdown::settings",
+        "xtask/src/realism_breakdown.rs::build_setting_breakdown"
+      ],
+      "imports": [
+        "xtask/src/realism_breakdown.rs::SettingBreakdown::best_exposure_scale",
+        "xtask/src/realism_breakdown.rs::SettingBreakdown::flip_after_exposure_match",
+        "xtask/src/realism_breakdown.rs::SettingBreakdown::live_ev100",
+        "xtask/src/realism_breakdown.rs::SettingBreakdown::live_exposure",
+        "xtask/src/realism_breakdown.rs::SettingBreakdown::live_mean_linear_rgb",
+        "xtask/src/realism_breakdown.rs::SettingBreakdown::ref_ev100",
+        "xtask/src/realism_breakdown.rs::SettingBreakdown::ref_exposure",
+        "xtask/src/realism_breakdown.rs::SettingBreakdown::ref_mean_linear_rgb",
+        "xtask/src/realism_breakdown.rs::SettingBreakdown::tone_curve_identical",
+        "xtask/src/realism_breakdown.rs::SettingBreakdown::wb_ratio_rg_bg"
+      ],
+      "name": "SettingBreakdown"
+    },
+    "xtask/src/realism_breakdown.rs::SettingBreakdown::best_exposure_scale": {
+      "filePath": "xtask/src/realism_breakdown.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::SettingBreakdown",
+        "xtask/src/realism_breakdown.rs::build_setting_breakdown",
+        "xtask/src/realism_breakdown.rs::print_breakdown_report"
+      ],
+      "imports": [],
+      "name": "SettingBreakdown::best_exposure_scale"
+    },
+    "xtask/src/realism_breakdown.rs::SettingBreakdown::flip_after_exposure_match": {
+      "filePath": "xtask/src/realism_breakdown.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::SettingBreakdown",
+        "xtask/src/realism_breakdown.rs::build_setting_breakdown",
+        "xtask/src/realism_breakdown.rs::print_breakdown_report"
+      ],
+      "imports": [],
+      "name": "SettingBreakdown::flip_after_exposure_match"
+    },
+    "xtask/src/realism_breakdown.rs::SettingBreakdown::live_ev100": {
+      "filePath": "xtask/src/realism_breakdown.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::SettingBreakdown",
+        "xtask/src/realism_breakdown.rs::build_setting_breakdown",
+        "xtask/src/realism_breakdown.rs::print_breakdown_report"
+      ],
+      "imports": [],
+      "name": "SettingBreakdown::live_ev100"
+    },
+    "xtask/src/realism_breakdown.rs::SettingBreakdown::live_exposure": {
+      "filePath": "xtask/src/realism_breakdown.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::SettingBreakdown",
+        "xtask/src/realism_breakdown.rs::build_setting_breakdown",
+        "xtask/src/realism_breakdown.rs::print_breakdown_report"
+      ],
+      "imports": [],
+      "name": "SettingBreakdown::live_exposure"
+    },
+    "xtask/src/realism_breakdown.rs::SettingBreakdown::live_mean_linear_rgb": {
+      "filePath": "xtask/src/realism_breakdown.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::SettingBreakdown",
+        "xtask/src/realism_breakdown.rs::build_setting_breakdown",
+        "xtask/src/realism_breakdown.rs::print_breakdown_report"
+      ],
+      "imports": [],
+      "name": "SettingBreakdown::live_mean_linear_rgb"
+    },
+    "xtask/src/realism_breakdown.rs::SettingBreakdown::ref_ev100": {
+      "filePath": "xtask/src/realism_breakdown.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::SettingBreakdown",
+        "xtask/src/realism_breakdown.rs::build_setting_breakdown",
+        "xtask/src/realism_breakdown.rs::print_breakdown_report"
+      ],
+      "imports": [],
+      "name": "SettingBreakdown::ref_ev100"
+    },
+    "xtask/src/realism_breakdown.rs::SettingBreakdown::ref_exposure": {
+      "filePath": "xtask/src/realism_breakdown.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::SettingBreakdown",
+        "xtask/src/realism_breakdown.rs::build_setting_breakdown",
+        "xtask/src/realism_breakdown.rs::print_breakdown_report"
+      ],
+      "imports": [],
+      "name": "SettingBreakdown::ref_exposure"
+    },
+    "xtask/src/realism_breakdown.rs::SettingBreakdown::ref_mean_linear_rgb": {
+      "filePath": "xtask/src/realism_breakdown.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::SettingBreakdown",
+        "xtask/src/realism_breakdown.rs::build_setting_breakdown",
+        "xtask/src/realism_breakdown.rs::print_breakdown_report"
+      ],
+      "imports": [],
+      "name": "SettingBreakdown::ref_mean_linear_rgb"
+    },
+    "xtask/src/realism_breakdown.rs::SettingBreakdown::tone_curve_identical": {
+      "filePath": "xtask/src/realism_breakdown.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::SettingBreakdown",
+        "xtask/src/realism_breakdown.rs::build_setting_breakdown",
+        "xtask/src/realism_breakdown.rs::print_breakdown_report"
+      ],
+      "imports": [],
+      "name": "SettingBreakdown::tone_curve_identical"
+    },
+    "xtask/src/realism_breakdown.rs::SettingBreakdown::wb_ratio_rg_bg": {
+      "filePath": "xtask/src/realism_breakdown.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::SettingBreakdown",
+        "xtask/src/realism_breakdown.rs::build_setting_breakdown",
+        "xtask/src/realism_breakdown.rs::print_breakdown_report"
+      ],
+      "imports": [],
+      "name": "SettingBreakdown::wb_ratio_rg_bg"
+    },
+    "xtask/src/realism_breakdown.rs::analyze_scene": {
+      "filePath": "xtask/src/realism_breakdown.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::breakdown_cmd",
+        "xtask/src/realism_tests.rs::error_breakdown_recorded"
+      ],
+      "imports": [
+        "crates/simbiguity-reference/src/flip.rs::flip",
+        "crates/simbiguity-reference/src/image.rs::colorize_heatmap",
+        "crates/simbiguity-reference/src/render.rs::render_live",
+        "crates/simbiguity-reference/src/render.rs::render_reference_with_seed",
+        "crates/simbiguity-render/src/camera.rs::Camera",
+        "crates/simbiguity-render/src/scene.rs::Scene",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::area_lights",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::empty",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ess_lut",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ev100",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_parts",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ies_avg_cd",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ies_profiles",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_area_light",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_from",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::lights",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::materials",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::occluded",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::sky",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::triangles",
+        "xtask/src/realism_breakdown.rs::BreakdownImages",
+        "xtask/src/realism_breakdown.rs::BreakdownImages::direct_live",
+        "xtask/src/realism_breakdown.rs::BreakdownImages::direct_ref",
+        "xtask/src/realism_breakdown.rs::BreakdownImages::heatmap",
+        "xtask/src/realism_breakdown.rs::BreakdownImages::indirect_live",
+        "xtask/src/realism_breakdown.rs::BreakdownImages::indirect_ref",
+        "xtask/src/realism_breakdown.rs::BreakdownImages::live",
+        "xtask/src/realism_breakdown.rs::BreakdownImages::no_emissive_live",
+        "xtask/src/realism_breakdown.rs::BreakdownImages::no_emissive_ref",
+        "xtask/src/realism_breakdown.rs::BreakdownImages::reference",
+        "xtask/src/realism_breakdown.rs::LightPathBreakdown",
+        "xtask/src/realism_breakdown.rs::LightPathBreakdown::direct_only_flip",
+        "xtask/src/realism_breakdown.rs::LightPathBreakdown::full_flip",
+        "xtask/src/realism_breakdown.rs::LightPathBreakdown::indirect_only_flip",
+        "xtask/src/realism_breakdown.rs::LightPathBreakdown::live_direct_mean_luma",
+        "xtask/src/realism_breakdown.rs::LightPathBreakdown::live_direct_unshadowed_mean_luma",
+        "xtask/src/realism_breakdown.rs::LightPathBreakdown::live_indirect_mean_luma",
+        "xtask/src/realism_breakdown.rs::LightPathBreakdown::live_no_emissive_mean_luma",
+        "xtask/src/realism_breakdown.rs::LightPathBreakdown::material_mismatch_fraction",
+        "xtask/src/realism_breakdown.rs::LightPathBreakdown::no_emissive_flip",
+        "xtask/src/realism_breakdown.rs::LightPathBreakdown::ref_direct_mean_luma",
+        "xtask/src/realism_breakdown.rs::LightPathBreakdown::ref_indirect_mean_luma",
+        "xtask/src/realism_breakdown.rs::LightPathBreakdown::ref_no_emissive_mean_luma",
+        "xtask/src/realism_breakdown.rs::SceneBreakdown",
+        "xtask/src/realism_breakdown.rs::SceneBreakdown::height",
+        "xtask/src/realism_breakdown.rs::SceneBreakdown::light_paths",
+        "xtask/src/realism_breakdown.rs::SceneBreakdown::samples",
+        "xtask/src/realism_breakdown.rs::SceneBreakdown::settings",
+        "xtask/src/realism_breakdown.rs::SceneBreakdown::slug",
+        "xtask/src/realism_breakdown.rs::SceneBreakdown::top_regions",
+        "xtask/src/realism_breakdown.rs::SceneBreakdown::width",
+        "xtask/src/realism_breakdown.rs::build_region_breakdown",
+        "xtask/src/realism_breakdown.rs::build_setting_breakdown",
+        "xtask/src/realism_breakdown.rs::mean_srgb_luma",
+        "xtask/src/realism_breakdown.rs::measure_material_mismatch",
+        "xtask/src/realism_breakdown_passes.rs::LiveMode",
+        "xtask/src/realism_breakdown_passes.rs::render_live_pass",
+        "xtask/src/realism_breakdown_passes.rs::render_ref_passes"
+      ],
+      "name": "analyze_scene",
+      "namedMethods": [
+        "from_scene",
+        "max",
+        "to_string"
+      ]
+    },
+    "xtask/src/realism_breakdown.rs::breakdown_cmd": {
+      "filePath": "xtask/src/realism_breakdown.rs",
+      "importedBy": [
+        "xtask/src/main.rs::main"
+      ],
+      "imports": [
+        "crates/simbiguity-reference/src/flip.rs::DEFAULT_HEIGHT",
+        "crates/simbiguity-reference/src/flip.rs::DEFAULT_SAMPLES",
+        "crates/simbiguity-reference/src/flip.rs::DEFAULT_WIDTH",
+        "crates/simbiguity-reference/src/flip.rs::flip",
+        "xtask/src/realism_breakdown.rs::BreakdownImages::direct_live",
+        "xtask/src/realism_breakdown.rs::BreakdownImages::direct_ref",
+        "xtask/src/realism_breakdown.rs::BreakdownImages::heatmap",
+        "xtask/src/realism_breakdown.rs::BreakdownImages::indirect_live",
+        "xtask/src/realism_breakdown.rs::BreakdownImages::indirect_ref",
+        "xtask/src/realism_breakdown.rs::BreakdownImages::live",
+        "xtask/src/realism_breakdown.rs::BreakdownImages::no_emissive_live",
+        "xtask/src/realism_breakdown.rs::BreakdownImages::no_emissive_ref",
+        "xtask/src/realism_breakdown.rs::BreakdownImages::reference",
+        "xtask/src/realism_breakdown.rs::SceneBreakdown::height",
+        "xtask/src/realism_breakdown.rs::SceneBreakdown::samples",
+        "xtask/src/realism_breakdown.rs::SceneBreakdown::slug",
+        "xtask/src/realism_breakdown.rs::SceneBreakdown::width",
+        "xtask/src/realism_breakdown.rs::analyze_scene",
+        "xtask/src/realism_breakdown.rs::print_breakdown_report",
+        "xtask/src/realism_demos.rs::build_demo"
+      ],
+      "name": "breakdown_cmd",
+      "namedMethods": [
+        "as_str",
+        "clone",
+        "create_dir_all",
+        "display",
+        "encode_png",
+        "first",
+        "from",
+        "get",
+        "join",
+        "len",
+        "map_err",
+        "ok_or",
+        "ok_or_else",
+        "parse",
+        "to_string",
+        "write"
+      ]
+    },
+    "xtask/src/realism_breakdown.rs::build_region_breakdown": {
+      "filePath": "xtask/src/realism_breakdown.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::analyze_scene"
+      ],
+      "imports": [
+        "crates/simbiguity-reference/src/image.rs::RgbImage",
+        "crates/simbiguity-render/src/scene.rs::Scene",
+        "xtask/src/realism_breakdown.rs::BreakdownImages::live",
+        "xtask/src/realism_breakdown.rs::BreakdownImages::reference",
+        "xtask/src/realism_breakdown.rs::RegionBreakdown",
+        "xtask/src/realism_breakdown.rs::RegionBreakdown::description",
+        "xtask/src/realism_breakdown.rs::RegionBreakdown::live_luma",
+        "xtask/src/realism_breakdown.rs::RegionBreakdown::mean_flip",
+        "xtask/src/realism_breakdown.rs::RegionBreakdown::ref_luma",
+        "xtask/src/realism_breakdown.rs::RegionBreakdown::share_of_total",
+        "xtask/src/realism_breakdown.rs::RegionBreakdown::x0",
+        "xtask/src/realism_breakdown.rs::RegionBreakdown::x1",
+        "xtask/src/realism_breakdown.rs::RegionBreakdown::y0",
+        "xtask/src/realism_breakdown.rs::RegionBreakdown::y1",
+        "xtask/src/realism_breakdown.rs::describe_house_node",
+        "xtask/src/realism_breakdown.rs::luma_srgb"
+      ],
+      "name": "build_region_breakdown",
+      "namedMethods": [
+        "cmp",
+        "collect",
+        "entry",
+        "into_iter",
+        "iter",
+        "join",
+        "map",
+        "max",
+        "min",
+        "new",
+        "or_insert",
+        "push",
+        "sort_by",
+        "sum",
+        "take",
+        "then_with",
+        "to_string",
+        "total_cmp",
+        "truncate"
+      ]
+    },
+    "xtask/src/realism_breakdown.rs::build_setting_breakdown": {
+      "filePath": "xtask/src/realism_breakdown.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::analyze_scene"
+      ],
+      "imports": [
+        "crates/simbiguity-reference/src/flip.rs::flip",
+        "crates/simbiguity-reference/src/flip.rs::srgb_to_linear",
+        "crates/simbiguity-reference/src/image.rs::RgbImage",
+        "crates/simbiguity-render/src/brdf.rs::exposure",
+        "crates/simbiguity-render/src/camera.rs::Camera",
+        "crates/simbiguity-render/src/scene.rs::Scene",
+        "crates/simbiguity-render/src/tonemap.rs::srgb_encode",
+        "crates/simbiguity-render/src/trace/photo.rs::PhotoRenderer",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::area_lights",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::empty",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ess_lut",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ev100",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_parts",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ies_avg_cd",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ies_profiles",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_area_light",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_from",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::lights",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::materials",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::occluded",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::sky",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::triangles",
+        "xtask/src/realism_breakdown.rs::BreakdownImages::live",
+        "xtask/src/realism_breakdown.rs::BreakdownImages::reference",
+        "xtask/src/realism_breakdown.rs::SceneBreakdown::height",
+        "xtask/src/realism_breakdown.rs::SceneBreakdown::width",
+        "xtask/src/realism_breakdown.rs::SettingBreakdown",
+        "xtask/src/realism_breakdown.rs::SettingBreakdown::best_exposure_scale",
+        "xtask/src/realism_breakdown.rs::SettingBreakdown::flip_after_exposure_match",
+        "xtask/src/realism_breakdown.rs::SettingBreakdown::live_ev100",
+        "xtask/src/realism_breakdown.rs::SettingBreakdown::live_exposure",
+        "xtask/src/realism_breakdown.rs::SettingBreakdown::live_mean_linear_rgb",
+        "xtask/src/realism_breakdown.rs::SettingBreakdown::ref_ev100",
+        "xtask/src/realism_breakdown.rs::SettingBreakdown::ref_exposure",
+        "xtask/src/realism_breakdown.rs::SettingBreakdown::ref_mean_linear_rgb",
+        "xtask/src/realism_breakdown.rs::SettingBreakdown::tone_curve_identical",
+        "xtask/src/realism_breakdown.rs::SettingBreakdown::wb_ratio_rg_bg",
+        "xtask/src/realism_breakdown.rs::mean_linear_rgb"
+      ],
+      "name": "build_setting_breakdown",
+      "namedMethods": [
+        "clamp",
+        "collect",
+        "exposure_scale",
+        "from_scene",
+        "iter",
+        "map",
+        "max",
+        "with_seed",
+        "zip"
+      ]
+    },
+    "xtask/src/realism_breakdown.rs::describe_house_node": {
+      "filePath": "xtask/src/realism_breakdown.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::build_region_breakdown"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::NodeId",
+        "crates/simbiguity-render/src/scene.rs::Scene",
+        "crates/simbiguity-render/src/scene.rs::Shading"
+      ],
+      "name": "describe_house_node",
+      "namedMethods": [
+        "centre",
+        "clamp",
+        "floor",
+        "get",
+        "size",
+        "to_string",
+        "world_bounds"
+      ]
+    },
+    "xtask/src/realism_breakdown.rs::luma_srgb": {
+      "filePath": "xtask/src/realism_breakdown.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::build_region_breakdown",
+        "xtask/src/realism_breakdown.rs::mean_srgb_luma"
+      ],
+      "imports": [],
+      "name": "luma_srgb"
+    },
+    "xtask/src/realism_breakdown.rs::mean_linear_rgb": {
+      "filePath": "xtask/src/realism_breakdown.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::build_setting_breakdown"
+      ],
+      "imports": [
+        "crates/simbiguity-reference/src/flip.rs::srgb_to_linear",
+        "crates/simbiguity-reference/src/image.rs::RgbImage"
+      ],
+      "name": "mean_linear_rgb",
+      "namedMethods": [
+        "is_empty",
+        "len"
+      ]
+    },
+    "xtask/src/realism_breakdown.rs::mean_srgb_luma": {
+      "filePath": "xtask/src/realism_breakdown.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::analyze_scene"
+      ],
+      "imports": [
+        "crates/simbiguity-reference/src/image.rs::RgbImage",
+        "xtask/src/realism_breakdown.rs::luma_srgb"
+      ],
+      "name": "mean_srgb_luma",
+      "namedMethods": [
+        "is_empty",
+        "iter",
+        "len",
+        "map",
+        "sum"
+      ]
+    },
+    "xtask/src/realism_breakdown.rs::measure_material_mismatch": {
+      "filePath": "xtask/src/realism_breakdown.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::analyze_scene"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-reference/src/render.rs::GBuffer",
+        "crates/simbiguity-render/src/camera.rs::Camera",
+        "crates/simbiguity-render/src/scene.rs::Scene",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::area_lights",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::empty",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ess_lut",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ev100",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_parts",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ies_avg_cd",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ies_profiles",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_area_light",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_from",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::lights",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::materials",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::occluded",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::sky",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::triangles",
+        "xtask/src/realism_breakdown_passes.rs::camera_ray",
+        "xtask/src/realism_breakdown_passes.rs::true_trace_mat_to_node"
+      ],
+      "name": "measure_material_mismatch",
+      "namedMethods": [
+        "and_then",
+        "copied",
+        "eye",
+        "from",
+        "get",
+        "intersect",
+        "inverse",
+        "new",
+        "normalize",
+        "push",
+        "transform_point",
+        "unwrap_or",
+        "view_projection",
+        "with_capacity"
+      ]
+    },
+    "xtask/src/realism_breakdown.rs::print_breakdown_report": {
+      "filePath": "xtask/src/realism_breakdown.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::breakdown_cmd"
+      ],
+      "imports": [
+        "crates/simbiguity-reference/src/flip.rs::flip",
+        "crates/simbiguity-render/src/brdf.rs::exposure",
+        "xtask/src/realism_breakdown.rs::BreakdownImages::live",
+        "xtask/src/realism_breakdown.rs::LightPathBreakdown::direct_only_flip",
+        "xtask/src/realism_breakdown.rs::LightPathBreakdown::full_flip",
+        "xtask/src/realism_breakdown.rs::LightPathBreakdown::indirect_only_flip",
+        "xtask/src/realism_breakdown.rs::LightPathBreakdown::live_direct_mean_luma",
+        "xtask/src/realism_breakdown.rs::LightPathBreakdown::live_direct_unshadowed_mean_luma",
+        "xtask/src/realism_breakdown.rs::LightPathBreakdown::live_indirect_mean_luma",
+        "xtask/src/realism_breakdown.rs::LightPathBreakdown::live_no_emissive_mean_luma",
+        "xtask/src/realism_breakdown.rs::LightPathBreakdown::material_mismatch_fraction",
+        "xtask/src/realism_breakdown.rs::LightPathBreakdown::no_emissive_flip",
+        "xtask/src/realism_breakdown.rs::LightPathBreakdown::ref_direct_mean_luma",
+        "xtask/src/realism_breakdown.rs::LightPathBreakdown::ref_indirect_mean_luma",
+        "xtask/src/realism_breakdown.rs::LightPathBreakdown::ref_no_emissive_mean_luma",
+        "xtask/src/realism_breakdown.rs::RegionBreakdown::description",
+        "xtask/src/realism_breakdown.rs::RegionBreakdown::live_luma",
+        "xtask/src/realism_breakdown.rs::RegionBreakdown::mean_flip",
+        "xtask/src/realism_breakdown.rs::RegionBreakdown::ref_luma",
+        "xtask/src/realism_breakdown.rs::RegionBreakdown::share_of_total",
+        "xtask/src/realism_breakdown.rs::RegionBreakdown::x0",
+        "xtask/src/realism_breakdown.rs::RegionBreakdown::x1",
+        "xtask/src/realism_breakdown.rs::RegionBreakdown::y0",
+        "xtask/src/realism_breakdown.rs::RegionBreakdown::y1",
+        "xtask/src/realism_breakdown.rs::SceneBreakdown",
+        "xtask/src/realism_breakdown.rs::SceneBreakdown::height",
+        "xtask/src/realism_breakdown.rs::SceneBreakdown::light_paths",
+        "xtask/src/realism_breakdown.rs::SceneBreakdown::samples",
+        "xtask/src/realism_breakdown.rs::SceneBreakdown::settings",
+        "xtask/src/realism_breakdown.rs::SceneBreakdown::slug",
+        "xtask/src/realism_breakdown.rs::SceneBreakdown::top_regions",
+        "xtask/src/realism_breakdown.rs::SceneBreakdown::width",
+        "xtask/src/realism_breakdown.rs::SettingBreakdown::best_exposure_scale",
+        "xtask/src/realism_breakdown.rs::SettingBreakdown::flip_after_exposure_match",
+        "xtask/src/realism_breakdown.rs::SettingBreakdown::live_ev100",
+        "xtask/src/realism_breakdown.rs::SettingBreakdown::live_exposure",
+        "xtask/src/realism_breakdown.rs::SettingBreakdown::live_mean_linear_rgb",
+        "xtask/src/realism_breakdown.rs::SettingBreakdown::ref_ev100",
+        "xtask/src/realism_breakdown.rs::SettingBreakdown::ref_exposure",
+        "xtask/src/realism_breakdown.rs::SettingBreakdown::ref_mean_linear_rgb",
+        "xtask/src/realism_breakdown.rs::SettingBreakdown::tone_curve_identical",
+        "xtask/src/realism_breakdown.rs::SettingBreakdown::wb_ratio_rg_bg"
+      ],
+      "name": "print_breakdown_report",
+      "namedMethods": [
+        "best_exposure_scale",
+        "description",
+        "direct_only_flip",
+        "enumerate",
+        "flip_after_exposure_match",
+        "full_flip",
+        "height",
+        "indirect_only_flip",
+        "iter",
+        "live_direct_mean_luma",
+        "live_direct_unshadowed_mean_luma",
+        "live_ev100",
+        "live_exposure",
+        "live_indirect_mean_luma",
+        "live_luma",
+        "live_mean_linear_rgb",
+        "live_no_emissive_mean_luma",
+        "material_mismatch_fraction",
+        "mean_flip",
+        "no_emissive_flip",
+        "ref_direct_mean_luma",
+        "ref_ev100",
+        "ref_exposure",
+        "ref_indirect_mean_luma",
+        "ref_luma",
+        "ref_mean_linear_rgb",
+        "ref_no_emissive_mean_luma",
+        "samples",
+        "share_of_total",
+        "slug",
+        "tone_curve_identical",
+        "wb_ratio_rg_bg",
+        "width",
+        "x0",
+        "x1",
+        "y0",
+        "y1"
+      ]
+    },
+    "xtask/src/realism_breakdown_passes.rs::LiveMode": {
+      "filePath": "xtask/src/realism_breakdown_passes.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::analyze_scene",
+        "xtask/src/realism_breakdown_passes.rs::render_live_pass"
+      ],
+      "imports": [
+        "xtask/src/realism_breakdown_passes.rs::LiveMode::DirectShadowed",
+        "xtask/src/realism_breakdown_passes.rs::LiveMode::DirectUnshadowed",
+        "xtask/src/realism_breakdown_passes.rs::LiveMode::IndirectOnly",
+        "xtask/src/realism_breakdown_passes.rs::LiveMode::NoEmissive"
+      ],
+      "name": "LiveMode"
+    },
+    "xtask/src/realism_breakdown_passes.rs::LiveMode::DirectShadowed": {
+      "filePath": "xtask/src/realism_breakdown_passes.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown_passes.rs::LiveMode",
+        "xtask/src/realism_breakdown_passes.rs::render_live_pass"
+      ],
+      "imports": [],
+      "name": "LiveMode::DirectShadowed"
+    },
+    "xtask/src/realism_breakdown_passes.rs::LiveMode::DirectUnshadowed": {
+      "filePath": "xtask/src/realism_breakdown_passes.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown_passes.rs::LiveMode",
+        "xtask/src/realism_breakdown_passes.rs::render_live_pass"
+      ],
+      "imports": [],
+      "name": "LiveMode::DirectUnshadowed"
+    },
+    "xtask/src/realism_breakdown_passes.rs::LiveMode::IndirectOnly": {
+      "filePath": "xtask/src/realism_breakdown_passes.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown_passes.rs::LiveMode",
+        "xtask/src/realism_breakdown_passes.rs::render_live_pass"
+      ],
+      "imports": [],
+      "name": "LiveMode::IndirectOnly"
+    },
+    "xtask/src/realism_breakdown_passes.rs::LiveMode::NoEmissive": {
+      "filePath": "xtask/src/realism_breakdown_passes.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown_passes.rs::LiveMode",
+        "xtask/src/realism_breakdown_passes.rs::render_live_pass"
+      ],
+      "imports": [],
+      "name": "LiveMode::NoEmissive"
+    },
+    "xtask/src/realism_breakdown_passes.rs::camera_ray": {
+      "filePath": "xtask/src/realism_breakdown_passes.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::measure_material_mismatch",
+        "xtask/src/realism_breakdown_passes.rs::render_live_pass",
+        "xtask/src/realism_breakdown_passes.rs::render_ref_passes"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/ray.rs::Ray",
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "camera_ray",
+      "namedMethods": [
+        "new",
+        "normalize",
+        "transform_point",
+        "unwrap_or"
+      ]
+    },
+    "xtask/src/realism_breakdown_passes.rs::compute_tex_means": {
+      "filePath": "xtask/src/realism_breakdown_passes.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown_passes.rs::render_live_pass"
+      ],
+      "imports": [
+        "crates/simbiguity-reference/src/flip.rs::srgb_to_linear",
+        "crates/simbiguity-render/src/scene.rs::Scene"
+      ],
+      "name": "compute_tex_means",
+      "namedMethods": [
+        "collect",
+        "enumerate",
+        "from",
+        "iter",
+        "iter_mut",
+        "len",
+        "map",
+        "max"
+      ]
+    },
+    "xtask/src/realism_breakdown_passes.rs::render_live_pass": {
+      "filePath": "xtask/src/realism_breakdown_passes.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::analyze_scene"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-reference/src/image.rs::RgbImage",
+        "crates/simbiguity-render/src/brdf.rs::exposure",
+        "crates/simbiguity-render/src/camera.rs::Camera",
+        "crates/simbiguity-render/src/scene.rs::Material",
+        "crates/simbiguity-render/src/scene.rs::Scene",
+        "crates/simbiguity-render/src/scene.rs::Shading",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::area_lights",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::empty",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ess_lut",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ev100",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_parts",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ies_avg_cd",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ies_profiles",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_area_light",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_from",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::lights",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::materials",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::occluded",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::sky",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::triangles",
+        "xtask/src/realism_breakdown_passes.rs::LiveMode",
+        "xtask/src/realism_breakdown_passes.rs::LiveMode::DirectShadowed",
+        "xtask/src/realism_breakdown_passes.rs::LiveMode::DirectUnshadowed",
+        "xtask/src/realism_breakdown_passes.rs::LiveMode::IndirectOnly",
+        "xtask/src/realism_breakdown_passes.rs::LiveMode::NoEmissive",
+        "xtask/src/realism_breakdown_passes.rs::camera_ray",
+        "xtask/src/realism_breakdown_passes.rs::compute_tex_means",
+        "xtask/src/realism_breakdown_passes.rs::resolve_mat",
+        "xtask/src/realism_breakdown_passes.rs::shade_direct",
+        "xtask/src/realism_breakdown_passes.rs::shade_indirect",
+        "xtask/src/realism_breakdown_passes.rs::tone_and_encode",
+        "xtask/src/realism_breakdown_passes.rs::true_trace_mat_to_node"
+      ],
+      "name": "render_live_pass",
+      "namedMethods": [
+        "and_then",
+        "eye",
+        "from",
+        "get",
+        "get_mut",
+        "intersect",
+        "inverse",
+        "len",
+        "lights",
+        "map",
+        "max",
+        "new",
+        "normalize",
+        "pbr",
+        "push",
+        "transform_point",
+        "unwrap_or",
+        "unwrap_or_else",
+        "view_projection",
+        "with_capacity"
+      ]
+    },
+    "xtask/src/realism_breakdown_passes.rs::render_ref_passes": {
+      "filePath": "xtask/src/realism_breakdown_passes.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::analyze_scene"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-core/src/rng.rs::Rng::new",
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-reference/src/image.rs::RgbImage",
+        "crates/simbiguity-render/src/brdf.rs::exposure",
+        "crates/simbiguity-render/src/camera.rs::Camera",
+        "crates/simbiguity-render/src/scene.rs::Scene",
+        "crates/simbiguity-render/src/trace/integrator.rs::trace_radiance",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::area_lights",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::empty",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ess_lut",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ev100",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_parts",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ies_avg_cd",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ies_profiles",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_area_light",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_from",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::lights",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::materials",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::occluded",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::sky",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::triangles",
+        "xtask/src/realism_breakdown_passes.rs::camera_ray",
+        "xtask/src/realism_breakdown_passes.rs::tone_and_encode"
+      ],
+      "name": "render_ref_passes",
+      "namedMethods": [
+        "available_parallelism",
+        "chunks_mut",
+        "collect",
+        "div_ceil",
+        "enumerate",
+        "extend",
+        "eye",
+        "from",
+        "from_scene",
+        "get",
+        "inverse",
+        "len",
+        "map",
+        "max",
+        "min",
+        "new",
+        "normalize",
+        "scope",
+        "spawn",
+        "transform_point",
+        "unwrap_or",
+        "view_projection",
+        "with_capacity",
+        "wrapping_add",
+        "wrapping_mul",
+        "zip"
+      ]
+    },
+    "xtask/src/realism_breakdown_passes.rs::resolve_mat": {
+      "filePath": "xtask/src/realism_breakdown_passes.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown_passes.rs::render_live_pass"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::Material"
+      ],
+      "name": "resolve_mat",
+      "namedMethods": [
+        "clamp",
+        "get"
+      ]
+    },
+    "xtask/src/realism_breakdown_passes.rs::shade_direct": {
+      "filePath": "xtask/src/realism_breakdown_passes.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown_passes.rs::render_live_pass"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/brdf.rs::brdf",
+        "crates/simbiguity-render/src/brdf.rs::illuminance",
+        "crates/simbiguity-render/src/brdf.rs::illuminance_with_ies",
+        "crates/simbiguity-render/src/probes/gi_scene.rs::EPSILON",
+        "crates/simbiguity-render/src/scene.rs::LightSource",
+        "crates/simbiguity-render/src/scene.rs::Material",
+        "crates/simbiguity-render/src/scene.rs::Scene",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceHit",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::area_lights",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::empty",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ess_lut",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ev100",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_parts",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ies_avg_cd",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ies_profiles",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_area_light",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_from",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::lights",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::materials",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::occluded",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::sky",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::triangles"
+      ],
+      "name": "shade_direct",
+      "namedMethods": [
+        "copied",
+        "dot",
+        "enumerate",
+        "from",
+        "get",
+        "iter",
+        "length",
+        "max",
+        "normalize",
+        "occluded",
+        "unwrap_or"
+      ]
+    },
+    "xtask/src/realism_breakdown_passes.rs::shade_indirect": {
+      "filePath": "xtask/src/realism_breakdown_passes.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown_passes.rs::render_live_pass"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/brdf.rs::MIN_ROUGHNESS",
+        "crates/simbiguity-render/src/brdf.rs::PI",
+        "crates/simbiguity-render/src/brdf.rs::ambient",
+        "crates/simbiguity-render/src/brdf.rs::schlick_f",
+        "crates/simbiguity-render/src/brdf_layers.rs::sheen_albedo_approx",
+        "crates/simbiguity-render/src/scene.rs::Material",
+        "crates/simbiguity-render/src/scene.rs::Scene",
+        "crates/simbiguity-render/src/screen_gi.rs::env_brdf_clearcoat",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceHit"
+      ],
+      "name": "shade_indirect",
+      "namedMethods": [
+        "clamp",
+        "dot",
+        "from",
+        "irradiance",
+        "irradiance_or",
+        "map",
+        "max"
+      ]
+    },
+    "xtask/src/realism_breakdown_passes.rs::tone_and_encode": {
+      "filePath": "xtask/src/realism_breakdown_passes.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown_passes.rs::render_live_pass",
+        "xtask/src/realism_breakdown_passes.rs::render_ref_passes"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/tonemap.rs::srgb_encode",
+        "crates/simbiguity-render/src/tonemap.rs::tonemap"
+      ],
+      "name": "tone_and_encode"
+    },
+    "xtask/src/realism_breakdown_passes.rs::true_trace_mat_to_node": {
+      "filePath": "xtask/src/realism_breakdown_passes.rs",
+      "importedBy": [
+        "xtask/src/realism_breakdown.rs::measure_material_mismatch",
+        "xtask/src/realism_breakdown_passes.rs::render_live_pass"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::LightShape",
+        "crates/simbiguity-render/src/scene.rs::LightSource",
+        "crates/simbiguity-render/src/scene.rs::Scene",
+        "crates/simbiguity-render/src/scene.rs::Shading"
+      ],
+      "name": "true_trace_mat_to_node",
+      "namedMethods": [
+        "bounds",
+        "centre",
+        "enumerate",
+        "get",
+        "is_some",
+        "iter",
+        "len",
+        "length",
+        "new",
+        "nodes",
+        "push",
+        "transformed"
+      ]
     },
     "xtask/src/realism_checks.rs::CONTACT_TOL": {
       "filePath": "xtask/src/realism_checks.rs",
@@ -4929,6 +6355,7 @@
         "xtask/src/realism_tests.rs::flagship_room_flip_vs_reference",
         "xtask/src/realism_tests.rs::floating_box_detected",
         "xtask/src/realism_tests.rs::floating_objects_ignores_grounded_and_attached_geometry",
+        "xtask/src/realism_tests.rs::house_flip_vs_reference",
         "xtask/src/realism_tests.rs::parse_floors_handles_valid_and_invalid_inputs",
         "xtask/src/realism_tests.rs::walk_demo_flip_after_realistic_look",
         "xtask/src/realism_tests.rs::walk_flip_vs_reference"
@@ -4990,6 +6417,7 @@
         "xtask/src/realism_demos.rs::score_scene",
         "xtask/src/realism_tests.rs::check_floors_passes_and_reports_all_violations",
         "xtask/src/realism_tests.rs::flagship_room_flip_vs_reference",
+        "xtask/src/realism_tests.rs::house_flip_vs_reference",
         "xtask/src/realism_tests.rs::lights_without_shadow_flags_unshadowed_active_lights",
         "xtask/src/realism_tests.rs::parse_floors_handles_valid_and_invalid_inputs",
         "xtask/src/realism_tests.rs::walk_demo_flip_after_realistic_look",
@@ -5336,14 +6764,12 @@
         "xtask/src/realism_demos.rs::check_floors",
         "xtask/src/realism_demos.rs::check_single_demo_floor",
         "xtask/src/realism_demos.rs::parse_floors",
-        "xtask/src/realism_ground_truth.rs::check_ground_truth_floor",
         "xtask/src/realism_tests.rs::house_side_by_side_and_broken_room_fail_floor",
         "xtask/src/realism_tests.rs::parse_floors_handles_valid_and_invalid_inputs"
       ],
       "imports": [
         "xtask/src/realism_demos.rs::DemoFloor::max_clipped",
         "xtask/src/realism_demos.rs::DemoFloor::max_crushed",
-        "xtask/src/realism_demos.rs::DemoFloor::max_delta_e",
         "xtask/src/realism_demos.rs::DemoFloor::max_flip",
         "xtask/src/realism_demos.rs::DemoFloor::max_floating_objects",
         "xtask/src/realism_demos.rs::DemoFloor::max_lights_without_shadow",
@@ -5677,14 +7103,18 @@
     "xtask/src/realism_demos.rs::build_demo": {
       "filePath": "xtask/src/realism_demos.rs",
       "importedBy": [
+        "xtask/src/realism_breakdown.rs::breakdown_cmd",
         "xtask/src/realism_demos.rs::check_cmd",
         "xtask/src/realism_demos.rs::evaluate_for_report",
         "xtask/src/realism_demos.rs::reference_cmd",
         "xtask/src/realism_tests.rs::cli_handlers_reject_invalid_arguments",
+        "xtask/src/realism_tests.rs::error_breakdown_recorded",
         "xtask/src/realism_tests.rs::every_3d_demo_uses_the_realistic_look",
         "xtask/src/realism_tests.rs::flagship_reference_has_converged",
         "xtask/src/realism_tests.rs::flagship_room_flip_vs_reference",
         "xtask/src/realism_tests.rs::flip_values_unchanged_after_move",
+        "xtask/src/realism_tests.rs::house_flip_vs_reference",
+        "xtask/src/realism_tests.rs::house_reference_has_converged",
         "xtask/src/realism_tests.rs::house_side_by_side_and_broken_room_fail_floor",
         "xtask/src/realism_tests.rs::walk_demo_flip_after_realistic_look",
         "xtask/src/realism_tests.rs::walk_flip_vs_reference"
@@ -5788,17 +7218,14 @@
         "xtask/src/realism_demos.rs::check_floors",
         "xtask/src/realism_demos.rs::parse_floors",
         "xtask/src/realism_demos.rs::parse_samples_arg",
-        "xtask/src/realism_demos.rs::score_scene",
-        "xtask/src/realism_ground_truth.rs::check_ground_truth_floor"
+        "xtask/src/realism_demos.rs::score_scene"
       ],
       "name": "check_cmd",
       "namedMethods": [
         "as_str",
-        "clone",
         "first",
-        "insert",
-        "is_empty",
         "join",
+        "keys",
         "len",
         "map_err",
         "new",
@@ -5946,6 +7373,8 @@
         "xtask/src/realism_demos.rs::evaluate_for_report",
         "xtask/src/realism_tests.rs::check_floors_passes_and_reports_all_violations",
         "xtask/src/realism_tests.rs::flagship_room_flip_vs_reference",
+        "xtask/src/realism_tests.rs::house_flip_vs_reference",
+        "xtask/src/realism_tests.rs::other_floors_not_raised",
         "xtask/src/realism_tests.rs::parse_floors_handles_valid_and_invalid_inputs",
         "xtask/src/realism_tests.rs::walk_flip_vs_reference"
       ],
@@ -5956,7 +7385,6 @@
         "xtask/src/realism_demos.rs::DemoFloor",
         "xtask/src/realism_demos.rs::DemoFloor::max_clipped",
         "xtask/src/realism_demos.rs::DemoFloor::max_crushed",
-        "xtask/src/realism_demos.rs::DemoFloor::max_delta_e",
         "xtask/src/realism_demos.rs::DemoFloor::max_flip",
         "xtask/src/realism_demos.rs::DemoFloor::max_floating_objects",
         "xtask/src/realism_demos.rs::DemoFloor::max_lights_without_shadow",
@@ -5990,8 +7418,7 @@
       "importedBy": [
         "xtask/src/realism_demos.rs::check_cmd",
         "xtask/src/realism_demos.rs::reference_cmd",
-        "xtask/src/realism_demos.rs::run_cmd",
-        "xtask/src/realism_ground_truth.rs::ground_truth_cmd"
+        "xtask/src/realism_demos.rs::run_cmd"
       ],
       "imports": [
         "xtask/src/realism_demos.rs::RealismScore::samples"
@@ -6124,6 +7551,7 @@
         "xtask/src/realism_demos.rs::check_cmd",
         "xtask/src/realism_demos.rs::evaluate_for_report",
         "xtask/src/realism_tests.rs::flagship_room_flip_vs_reference",
+        "xtask/src/realism_tests.rs::house_flip_vs_reference",
         "xtask/src/realism_tests.rs::house_side_by_side_and_broken_room_fail_floor",
         "xtask/src/realism_tests.rs::walk_demo_flip_after_realistic_look",
         "xtask/src/realism_tests.rs::walk_flip_vs_reference"
@@ -6503,6 +7931,41 @@
         "solid"
       ]
     },
+    "xtask/src/realism_tests.rs::error_breakdown_recorded": {
+      "filePath": "xtask/src/realism_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-reference/src/flip.rs::flip",
+        "crates/simbiguity-render/src/pipeline.rs::Tone",
+        "xtask/src/realism_breakdown.rs::analyze_scene",
+        "xtask/src/realism_demos.rs::build_demo"
+      ],
+      "name": "error_breakdown_recorded",
+      "namedMethods": [
+        "all",
+        "contains",
+        "expect",
+        "from",
+        "full_flip",
+        "heatmap",
+        "height",
+        "is_file",
+        "is_finite",
+        "iter",
+        "join",
+        "len",
+        "light_paths",
+        "live",
+        "material_mismatch_fraction",
+        "new",
+        "parent",
+        "read_to_string",
+        "settings",
+        "tone_curve_identical",
+        "top_regions",
+        "width"
+      ]
+    },
     "xtask/src/realism_tests.rs::every_3d_demo_uses_the_realistic_look": {
       "filePath": "xtask/src/realism_tests.rs",
       "importedBy": [],
@@ -6749,6 +8212,47 @@
         "sum"
       ]
     },
+    "xtask/src/realism_tests.rs::house_flip_vs_reference": {
+      "filePath": "xtask/src/realism_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-reference/src/flip.rs::DEFAULT_HEIGHT",
+        "crates/simbiguity-reference/src/flip.rs::DEFAULT_SAMPLES",
+        "crates/simbiguity-reference/src/flip.rs::DEFAULT_WIDTH",
+        "crates/simbiguity-reference/src/flip.rs::flip",
+        "xtask/src/realism_checks.rs::floating_objects",
+        "xtask/src/realism_checks.rs::lights_without_shadow",
+        "xtask/src/realism_demos.rs::build_demo",
+        "xtask/src/realism_demos.rs::parse_floors",
+        "xtask/src/realism_demos.rs::score_scene"
+      ],
+      "name": "house_flip_vs_reference",
+      "namedMethods": [
+        "and_then",
+        "expect",
+        "flip_mean",
+        "floating_objects",
+        "get",
+        "join",
+        "lights_without_shadow",
+        "new",
+        "parent",
+        "read_to_string"
+      ]
+    },
+    "xtask/src/realism_tests.rs::house_reference_has_converged": {
+      "filePath": "xtask/src/realism_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-reference/src/flip.rs::flip",
+        "crates/simbiguity-reference/src/render.rs::render_reference_with_seed",
+        "xtask/src/realism_demos.rs::build_demo"
+      ],
+      "name": "house_reference_has_converged",
+      "namedMethods": [
+        "expect"
+      ]
+    },
     "xtask/src/realism_tests.rs::house_side_by_side_and_broken_room_fail_floor": {
       "filePath": "xtask/src/realism_tests.rs",
       "importedBy": [],
@@ -6869,6 +8373,25 @@
         "with_capacity"
       ]
     },
+    "xtask/src/realism_tests.rs::other_floors_not_raised": {
+      "filePath": "xtask/src/realism_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-reference/src/flip.rs::flip",
+        "xtask/src/realism_demos.rs::parse_floors"
+      ],
+      "name": "other_floors_not_raised",
+      "namedMethods": [
+        "and_then",
+        "expect",
+        "get",
+        "join",
+        "new",
+        "parent",
+        "read_to_string",
+        "unwrap_or_else"
+      ]
+    },
     "xtask/src/realism_tests.rs::parse_floors_handles_valid_and_invalid_inputs": {
       "filePath": "xtask/src/realism_tests.rs",
       "importedBy": [],
@@ -6881,11 +8404,9 @@
       ],
       "name": "parse_floors_handles_valid_and_invalid_inputs",
       "namedMethods": [
-        "and_then",
         "expect",
         "get",
-        "is_err",
-        "max_delta_e"
+        "is_err"
       ]
     },
     "xtask/src/realism_tests.rs::rgb_image_png_encoding_rgba_and_heatmap": {
@@ -9579,7 +11100,6 @@
     "xtask/src/shader_parity.rs::__file_root__": {
       "filePath": "xtask/src/shader_parity.rs",
       "importedBy": [
-        "xtask/src/shader_parity_p0_tests.rs::__file_root__",
         "xtask/src/shader_parity_tests.rs::__file_root__"
       ],
       "imports": [],
@@ -9882,7 +11402,6 @@
     "xtask/src/shader_parity.rs::run": {
       "filePath": "xtask/src/shader_parity.rs",
       "importedBy": [
-        "xtask/src/main.rs::main",
         "xtask/src/main.rs::main"
       ],
       "imports": [
@@ -9901,19 +11420,14 @@
         "xtask/src/shader_parity.rs::parse_shadow_cascades_args",
         "xtask/src/shader_parity.rs::parse_shadow_filter_args",
         "xtask/src/shader_parity.rs::shadow_cascades_reference_json",
-        "xtask/src/shader_parity.rs::shadow_filter_reference_json",
-        "xtask/src/shader_parity_composite.rs::composite_reference_json",
-        "xtask/src/shader_parity_pbr.rs::pbr_reference_json"
+        "xtask/src/shader_parity.rs::shadow_filter_reference_json"
       ],
       "name": "run_to_json",
       "namedMethods": [
         "as_str",
-        "composite_reference_json",
         "first",
         "into",
-        "is_empty",
-        "map",
-        "pbr_reference_json"
+        "map"
       ]
     },
     "xtask/src/shader_parity.rs::select_cascade_for_point": {
@@ -9987,12 +11501,13 @@
       "importedBy": [
         "xtask/src/shader_parity.rs::format_shadow_filter_json"
       ],
-      "imports": [
-        "xtask/src/shader_parity_json.rs::write_f32_slice"
-      ],
+      "imports": [],
       "name": "write_f32_array",
       "namedMethods": [
-        "write_f32_slice"
+        "enumerate",
+        "from",
+        "iter",
+        "push"
       ]
     },
     "xtask/src/shader_parity.rs::write_f64_array": {
@@ -10001,12 +11516,12 @@
         "xtask/src/shader_parity.rs::format_shadow_cascades_json",
         "xtask/src/shader_parity.rs::format_shadow_filter_json"
       ],
-      "imports": [
-        "xtask/src/shader_parity_json.rs::write_f64_slice"
-      ],
+      "imports": [],
       "name": "write_f64_array",
       "namedMethods": [
-        "write_f64_slice"
+        "enumerate",
+        "iter",
+        "push"
       ]
     },
     "xtask/src/shader_parity_composite.rs::composite_reference_json": {
@@ -12392,9 +13907,10 @@
         "xtask/src/import_prim.rs",
         "xtask/src/libtest_output.rs",
         "xtask/src/realism.rs",
+        "xtask/src/realism_breakdown.rs",
+        "xtask/src/realism_breakdown_passes.rs",
         "xtask/src/realism_checks.rs",
         "xtask/src/realism_demos.rs",
-        "xtask/src/realism_ground_truth.rs",
         "xtask/src/realism_image.rs",
         "xtask/src/realism_render.rs",
         "xtask/src/realism_tests.rs",
@@ -12403,10 +13919,6 @@
         "xtask/src/report.rs",
         "xtask/src/screenshot_tests.rs",
         "xtask/src/shader_parity.rs",
-        "xtask/src/shader_parity_composite.rs",
-        "xtask/src/shader_parity_json.rs",
-        "xtask/src/shader_parity_pbr.rs",
-        "xtask/src/shader_parity_pbr_env.rs",
         "xtask/src/simd_tests.rs",
         "xtask/src/walk_path.rs",
         "xtask/src/wasm_size_reduction.rs",
@@ -12441,7 +13953,6 @@
         "xtask/src/report.rs",
         "xtask/src/report.rs",
         "xtask/src/report_tests.rs",
-        "xtask/src/shader_parity_p0_tests.rs",
         "xtask/src/shader_parity_tests.rs"
       ],
       "imports": [
@@ -12456,9 +13967,10 @@
         "xtask/src/import_prim.rs",
         "xtask/src/libtest_output.rs",
         "xtask/src/realism.rs",
+        "xtask/src/realism_breakdown.rs",
+        "xtask/src/realism_breakdown_passes.rs",
         "xtask/src/realism_checks.rs",
         "xtask/src/realism_demos.rs",
-        "xtask/src/realism_ground_truth.rs",
         "xtask/src/realism_image.rs",
         "xtask/src/realism_render.rs",
         "xtask/src/realism_tests.rs",
@@ -12467,10 +13979,6 @@
         "xtask/src/report.rs",
         "xtask/src/screenshot_tests.rs",
         "xtask/src/shader_parity.rs",
-        "xtask/src/shader_parity_composite.rs",
-        "xtask/src/shader_parity_json.rs",
-        "xtask/src/shader_parity_pbr.rs",
-        "xtask/src/shader_parity_pbr_env.rs",
         "xtask/src/simd_tests.rs",
         "xtask/src/walk_path.rs",
         "xtask/src/wasm_size_reduction.rs",
@@ -12481,7 +13989,7 @@
         "xtask/src/realism_demos.rs",
         "xtask/src/realism_demos.rs",
         "xtask/src/realism_demos.rs",
-        "xtask/src/realism_ground_truth.rs",
+        "xtask/src/realism_breakdown.rs",
         "xtask/src/release.rs",
         "xtask/src/shader_parity.rs",
         "xtask/src/import_mesh.rs",
@@ -12534,13 +14042,94 @@
         "xtask/src/realism_demos.rs",
         "xtask/src/realism_demos.rs",
         "xtask/src/realism_demos.rs",
-        "xtask/src/realism_ground_truth.rs",
         "crates/simbiguity-reference/src/flip.rs",
         "crates/simbiguity-reference/src/flip.rs",
         "crates/simbiguity-reference/src/flip.rs",
         "crates/simbiguity-reference/src/flip.rs",
         "crates/simbiguity-reference/src/flip.rs",
         "crates/simbiguity-reference/src/flip.rs"
+      ]
+    },
+    "xtask/src/realism_breakdown.rs": {
+      "declaredBy": [
+        "xtask/src/main.rs"
+      ],
+      "importedBy": [
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/realism_tests.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/mat.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-reference/src/image.rs",
+        "crates/simbiguity-reference/src/flip.rs",
+        "crates/simbiguity-reference/src/render.rs",
+        "crates/simbiguity-reference/src/render.rs",
+        "crates/simbiguity-reference/src/flip.rs",
+        "crates/simbiguity-reference/src/render.rs",
+        "crates/simbiguity-reference/src/image.rs",
+        "crates/simbiguity-reference/src/flip.rs",
+        "crates/simbiguity-reference/src/flip.rs",
+        "crates/simbiguity-reference/src/flip.rs",
+        "crates/simbiguity-render/src/brdf.rs",
+        "crates/simbiguity-render/src/camera.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/tonemap.rs",
+        "crates/simbiguity-render/src/trace/photo.rs",
+        "crates/simbiguity-render/src/trace/scene.rs",
+        "xtask/src/realism_breakdown_passes.rs",
+        "xtask/src/realism_breakdown_passes.rs",
+        "xtask/src/realism_breakdown_passes.rs",
+        "xtask/src/realism_breakdown_passes.rs",
+        "xtask/src/realism_breakdown_passes.rs",
+        "xtask/src/realism_demos.rs",
+        "crates/simbiguity-render/src/scene.rs"
+      ]
+    },
+    "xtask/src/realism_breakdown_passes.rs": {
+      "declaredBy": [
+        "xtask/src/main.rs"
+      ],
+      "importedBy": [
+        "xtask/src/main.rs",
+        "xtask/src/realism_breakdown.rs",
+        "xtask/src/realism_breakdown.rs",
+        "xtask/src/realism_breakdown.rs",
+        "xtask/src/realism_breakdown.rs",
+        "xtask/src/realism_breakdown.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/ray.rs",
+        "crates/simbiguity-math/src/mat.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-reference/src/flip.rs",
+        "crates/simbiguity-reference/src/image.rs",
+        "crates/simbiguity-render/src/brdf.rs",
+        "crates/simbiguity-render/src/brdf.rs",
+        "crates/simbiguity-render/src/brdf.rs",
+        "crates/simbiguity-render/src/brdf.rs",
+        "crates/simbiguity-render/src/brdf.rs",
+        "crates/simbiguity-render/src/brdf.rs",
+        "crates/simbiguity-render/src/brdf_layers.rs",
+        "crates/simbiguity-render/src/brdf.rs",
+        "crates/simbiguity-render/src/brdf.rs",
+        "crates/simbiguity-render/src/camera.rs",
+        "crates/simbiguity-render/src/trace/integrator.rs",
+        "crates/simbiguity-render/src/trace/scene.rs",
+        "crates/simbiguity-render/src/probes/gi_scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/screen_gi.rs",
+        "crates/simbiguity-render/src/tonemap.rs",
+        "crates/simbiguity-render/src/tonemap.rs",
+        "crates/simbiguity-render/src/trace/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-core/src/rng.rs",
+        "crates/simbiguity-core/src/rng.rs"
       ]
     },
     "xtask/src/realism_checks.rs": {
@@ -12601,8 +14190,7 @@
         "xtask/src/realism.rs",
         "xtask/src/realism.rs",
         "xtask/src/realism.rs",
-        "xtask/src/realism_ground_truth.rs",
-        "xtask/src/realism_ground_truth.rs",
+        "xtask/src/realism_breakdown.rs",
         "xtask/src/realism_tests.rs",
         "xtask/src/realism_tests.rs",
         "xtask/src/realism_tests.rs",
@@ -12651,7 +14239,6 @@
         "xtask/src/realism_checks.rs",
         "xtask/src/realism_checks.rs",
         "xtask/src/realism_checks.rs",
-        "xtask/src/realism_ground_truth.rs",
         "crates/simbiguity-reference/src/image.rs",
         "crates/simbiguity-reference/src/image.rs",
         "crates/simbiguity-reference/src/render.rs",
@@ -12741,6 +14328,7 @@
         "crates/simbiguity-reference/src/flip.rs",
         "crates/simbiguity-reference/src/flip.rs",
         "crates/simbiguity-reference/src/flip.rs",
+        "xtask/src/realism_breakdown.rs",
         "xtask/src/realism_checks.rs",
         "xtask/src/realism_checks.rs",
         "xtask/src/realism_checks.rs",
@@ -12865,19 +14453,14 @@
     },
     "xtask/src/shader_parity.rs": {
       "declaredBy": [
-        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "declaresModules": [
-        "xtask/src/shader_parity_tests.rs",
-        "xtask/src/shader_parity_p0_tests.rs"
+        "xtask/src/shader_parity_tests.rs"
       ],
       "importedBy": [
         "xtask/src/main.rs",
         "xtask/src/main.rs",
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
-        "xtask/src/shader_parity_p0_tests.rs",
         "xtask/src/shader_parity_tests.rs"
       ],
       "imports": [
@@ -12895,16 +14478,10 @@
         "crates/simbiguity-render/src/shadow.rs",
         "crates/simbiguity-render/src/shadow_filter.rs",
         "crates/simbiguity-render/src/taa.rs",
-        "xtask/src/shader_parity_pbr.rs",
-        "xtask/src/shader_parity_composite.rs",
-        "xtask/src/shader_parity_json.rs",
-        "xtask/src/shader_parity_json.rs",
-        "xtask/src/shader_parity_tests.rs",
-        "xtask/src/shader_parity_p0_tests.rs"
+        "xtask/src/shader_parity_tests.rs"
       ],
       "testGatedModules": [
-        "xtask/src/shader_parity_tests.rs",
-        "xtask/src/shader_parity_p0_tests.rs"
+        "xtask/src/shader_parity_tests.rs"
       ]
     },
     "xtask/src/shader_parity_composite.rs": {

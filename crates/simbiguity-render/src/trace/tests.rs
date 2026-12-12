@@ -885,3 +885,36 @@ fn photo_renderer_with_seed_exposure_and_pixel_samples() {
     assert!(sample_a.iter().all(|v| v.is_finite() && *v >= 0.0));
     assert_eq!(sample_a, sample_b);
 }
+
+/// Unlit emissive luminaire housings (bulbs and translucent drum shades) remain
+/// visible to primary rays via `TraceScene::intersect` while allowing direct
+/// shadow rays (`TraceScene::occluded`) to pass unblocked, whereas opaque PBR
+/// blockers still cast shadows.
+#[test]
+fn unlit_emissive_shells_remain_visible_without_blocking_shadow_rays() {
+    let mut s = Scene::new();
+    let box_mesh = s.add_mesh(Mesh::cuboid(Vec3::new(0.4, 0.4, 0.4)));
+    // Glowing unlit shade sitting between y=0 and y=2 along the +Y ray.
+    s.add_node(
+        box_mesh,
+        Mat4::translation(Vec3::new(0.0, 1.0, 0.0)),
+        Material::unlit([0.96, 0.86, 0.68]).with_emissive(1.0),
+    );
+    // Opaque PBR blocker sitting along the +X ray.
+    s.add_node(
+        box_mesh,
+        Mat4::translation(Vec3::new(1.0, 0.0, 0.0)),
+        Material::pbr([0.5, 0.5, 0.5], 0.8, 0.0),
+    );
+    let ts = TraceScene::from_scene(&s);
+
+    // Primary ray still hits the glowing shade so it renders visibly.
+    let hit = ts
+        .intersect(&Ray::new(Vec3::ZERO, Vec3::Y), 5.0)
+        .expect("camera ray must still intersect unlit emissive shade");
+    assert!(hit.distance > 0.7 && hit.distance < 0.9);
+    // Shadow ray passes straight through the unlit emissive shade...
+    assert!(!ts.occluded(Vec3::ZERO, Vec3::Y, 2.0));
+    // ...but is still blocked by the opaque PBR cuboid.
+    assert!(ts.occluded(Vec3::ZERO, Vec3::X, 2.0));
+}

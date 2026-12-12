@@ -265,7 +265,10 @@ pub(crate) fn furnish_room(
         Material::unlit([1.0, 0.88, 0.68]).with_emissive(1.0),
     );
     b.level.place(here, n);
-    let shade_mat = Material::emissive([0.96, 0.86, 0.68], 0.92, 4.5);
+    // Unlit emissive shade: the IES profile on the pendant light already models
+    // the shade's directional transmission and internal bounce, so keeping the
+    // drum shade unlit prevents double-counting bounce light inside the shade.
+    let shade_mat = Material::unlit([0.96, 0.86, 0.68]).with_emissive(1.0);
     let shade_node =
         b.s.add_node(fixtures.shade, Mat4::translation(lamp), shade_mat);
     b.level.place(here, shade_node);

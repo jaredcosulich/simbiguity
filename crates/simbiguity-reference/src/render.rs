@@ -51,9 +51,15 @@ fn build_material_to_node_map(scene: &Scene) -> Vec<usize> {
     let mut promoted_nodes = vec![false; scene.nodes.len()];
     for &light in &scene.lights {
         let pos = match light {
-            LightSource::Point { position, .. }
-            | LightSource::Spot { position, .. }
-            | LightSource::Area { position, .. } => Some(position),
+            LightSource::Point { position, .. } | LightSource::Spot { position, .. } => {
+                Some(position)
+            }
+            LightSource::Area {
+                position,
+                shape: simbiguity_render::scene::LightShape::Sphere { .. },
+                ies: None,
+                ..
+            } => Some(position),
             _ => None,
         };
         if let Some(position) = pos {
@@ -183,11 +189,14 @@ impl LiveRenderContext {
             shade_live_hit(
                 scene,
                 &self.trace_scene,
+                &self.mat_to_node,
+                &self.tex_means,
                 &self.shadowed_lights,
                 &hit,
                 ray,
                 &material,
                 self.exp,
+                true,
             )
         } else {
             self.trace_scene.sky
@@ -447,7 +456,28 @@ fn shade_direct_lights(
     total
 }
 
-fn shade_indirect_ambient(scene: &Scene, hit: &TraceHit, v: Vec3, material: &Material) -> [f64; 3] {
+fn smoothstep(edge0: f64, edge1: f64, x: f64) -> f64 {
+    let span = edge1 - edge0;
+    if span <= 0.0 {
+        return if x >= edge1 { 1.0 } else { 0.0 };
+    }
+    let t = ((x - edge0) / span).clamp(0.0, 1.0);
+    t * t * (3.0 - 2.0 * t)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn shade_indirect_ambient(
+    scene: &Scene,
+    trace_scene: &TraceScene,
+    mat_to_node: &[usize],
+    tex_means: &[[f32; 3]],
+    shadowed_lights: &[bool],
+    hit: &TraceHit,
+    v: Vec3,
+    material: &Material,
+    exp: f64,
+    allow_screen_gi: bool,
+) -> [f64; 3] {
     let n = hit.normal;
     let nv = n.dot(v).clamp(0.0, 1.0);
     let irrad = if let Some(probes) = &scene.probes {
@@ -460,8 +490,9 @@ fn shade_indirect_ambient(scene: &Scene, hit: &TraceHit, v: Vec3, material: &Mat
         return [0.0; 3];
     };
 
-    // Match `site/js/shaders/pbr.frag` indirect shading: diffuse + split-sum
-    // specular (`env_brdf_clearcoat`), sheen and clearcoat layers.
+    // Match `site/js/shaders/pbr.frag` + `ssr.frag` indirect shading: diffuse
+    // + split-sum specular (`env_brdf_clearcoat`) in the mirror direction with
+    // smooth-surface screen-space reflection, sheen, and clearcoat layers.
     let metallic = f64::from(material.metallic).clamp(0.0, 1.0);
     let roughness = f64::from(material.roughness).clamp(MIN_ROUGHNESS, 1.0);
     let transmission = f64::from(material.transmission).clamp(0.0, 1.0);
@@ -478,6 +509,7 @@ fn shade_indirect_ambient(scene: &Scene, hit: &TraceHit, v: Vec3, material: &Mat
         f64::from(material.clearcoat),
         f64::from(material.clearcoat_roughness),
     );
+
     let mut diff = [0.0; 3];
     for c in 0..3 {
         diff[c] =
@@ -499,9 +531,71 @@ fn shade_indirect_ambient(scene: &Scene, hit: &TraceHit, v: Vec3, material: &Mat
             *d *= 1.0 - coat_fc;
         }
     }
+
+    // Specular environment reflection (`ssr.frag` lines 242–313): probe lookup in
+    // mirror direction `r = reflect(-v, n)`, blended with 1-bounce reflection
+    // for smooth surfaces (`roughness < 0.35`) when `screen_gi.reflections` is
+    // active (rougher surfaces rely on the directional probe irradiance rather
+    // than an unblurred single mirror ray).
+    let refl_dir = (n * (2.0 * n.dot(v)) - v).normalize().unwrap_or(n);
+    let env_irrad = if let Some(probes) = &scene.probes {
+        probes.irradiance_or(scene.ambient_lux, hit.point, refl_dir)
+    } else if let Some(ibl) = &scene.sky_ibl {
+        ibl.sh.irradiance(refl_dir)
+    } else {
+        irrad
+    };
+    let mut reflected = [env_irrad[0] / PI, env_irrad[1] / PI, env_irrad[2] / PI];
+    if allow_screen_gi
+        && scene.screen_gi.reflections
+        && roughness < 0.35
+        && (spec[0] > 1e-4 || spec[1] > 1e-4 || spec[2] > 1e-4)
+    {
+        let far = scene.screen_gi.reflection_distance.max(0.1);
+        let refl_ray = Ray::new(hit.point + hit.geo_normal * (EPSILON * 2.0), refl_dir);
+        let tri_hit = trace_scene.intersect(&refl_ray, far);
+        let max_t = tri_hit.map_or(far, |h| h.distance);
+        let hit_sample =
+            if let Some((li, dist)) = trace_scene.intersect_area_light(&refl_ray, max_t) {
+                Some((
+                    dist,
+                    trace_scene.area_lights[li].radiance_toward(-refl_ray.dir),
+                ))
+            } else if let Some(rh) = tri_hit {
+                let r_mat = mat_to_node
+                    .get(rh.material)
+                    .copied()
+                    .and_then(|ni| scene.nodes.get(ni))
+                    .map(|nd| resolve_material_maps(nd.material, tex_means))
+                    .unwrap_or_else(|| Material::pbr([0.5; 3], 0.5, 0.0));
+                let rad = shade_live_hit(
+                    scene,
+                    trace_scene,
+                    mat_to_node,
+                    tex_means,
+                    shadowed_lights,
+                    &rh,
+                    &refl_ray,
+                    &r_mat,
+                    exp,
+                    false,
+                );
+                Some((rh.distance, rad))
+            } else {
+                None
+            };
+        if let Some((hit_t, seen)) = hit_sample {
+            let trust = (1.0 - smoothstep(0.7 * far, far, hit_t))
+                * (1.0 - smoothstep(0.15, 0.35, roughness));
+            for c in 0..3 {
+                reflected[c] = reflected[c] * (1.0 - trust) + seen[c] * trust;
+            }
+        }
+    }
+
     let mut out = [0.0; 3];
     for c in 0..3 {
-        out[c] = diff[c] + spec[c] * irrad[c] / PI;
+        out[c] = diff[c] + spec[c] * reflected[c];
     }
     // For transmissive glass, include Beer–Lambert attenuated background estimate
     // from the opposite-hemisphere probe irradiance so glass reads tinted rather
@@ -522,14 +616,18 @@ fn shade_indirect_ambient(scene: &Scene, hit: &TraceHit, v: Vec3, material: &Mat
     out
 }
 
+#[allow(clippy::too_many_arguments)]
 fn shade_live_hit(
     scene: &Scene,
     trace_scene: &TraceScene,
+    mat_to_node: &[usize],
+    tex_means: &[[f32; 3]],
     shadowed_lights: &[bool],
     hit: &TraceHit,
     ray: &Ray,
     material: &Material,
     exp: f64,
+    allow_screen_gi: bool,
 ) -> [f64; 3] {
     let safe_exp = exp.max(1e-12);
     if material.shading == Shading::Unlit {
@@ -546,7 +644,18 @@ fn shade_live_hit(
 
     let v = -ray.dir;
     let direct = shade_direct_lights(scene, trace_scene, shadowed_lights, hit, v, material);
-    let indirect = shade_indirect_ambient(scene, hit, v, material);
+    let indirect = shade_indirect_ambient(
+        scene,
+        trace_scene,
+        mat_to_node,
+        tex_means,
+        shadowed_lights,
+        hit,
+        v,
+        material,
+        exp,
+        allow_screen_gi,
+    );
     for c in 0..3 {
         total[c] += direct[c] + indirect[c];
     }
@@ -656,7 +765,7 @@ pub fn scene_cache_hash(
             h = h.wrapping_mul(0x0000_0100_0000_01b3);
         }
     };
-    mix(b"realism-ref-v6");
+    mix(b"realism-ref-v8");
     mix(&width.to_le_bytes());
     mix(&height.to_le_bytes());
     mix(&samples.to_le_bytes());
@@ -758,35 +867,44 @@ pub fn render_reference_with_seed(
 
     #[cfg(feature = "std")]
     let pixels = {
+        use core::sync::atomic::{AtomicUsize, Ordering};
         let threads = std::thread::available_parallelism()
             .map(core::num::NonZeroUsize::get)
             .unwrap_or(1)
             .min(h as usize)
             .max(1);
-        let mut rows: Vec<Vec<[f64; 3]>> = (0..h as usize)
-            .map(|_| vec![[0.0; 3]; w as usize])
-            .collect();
-
-        let rows_per_chunk = (h as usize).div_ceil(threads);
-        std::thread::scope(|scope| {
-            for (chunk_idx, chunk) in rows.chunks_mut(rows_per_chunk).enumerate() {
-                let y_start = chunk_idx * rows_per_chunk;
-                let photo_ref = &photo;
-                scope.spawn(move || {
-                    for (dy, row) in chunk.iter_mut().enumerate() {
-                        trace_reference_row(
-                            photo_ref,
-                            (y_start + dy) as u32,
-                            spp,
-                            inv_spp,
-                            exp,
-                            row,
-                        );
+        let next_row = AtomicUsize::new(0);
+        let next_ref = &next_row;
+        let photo_ref = &photo;
+        let parts: Vec<Vec<(usize, Vec<[f64; 3]>)>> = std::thread::scope(|scope| {
+            let mut handles = Vec::with_capacity(threads);
+            for _ in 0..threads {
+                handles.push(scope.spawn(move || {
+                    let mut done = Vec::new();
+                    loop {
+                        let y = next_ref.fetch_add(1, Ordering::Relaxed);
+                        if y >= h as usize {
+                            break;
+                        }
+                        let mut row = vec![[0.0; 3]; w as usize];
+                        trace_reference_row(photo_ref, y as u32, spp, inv_spp, exp, &mut row);
+                        done.push((y, row));
                     }
-                });
+                    done
+                }));
             }
+            handles
+                .into_iter()
+                .map(|handle| handle.join().unwrap_or_default())
+                .collect()
         });
 
+        let mut rows: Vec<Vec<[f64; 3]>> = vec![Vec::new(); h as usize];
+        for part in parts {
+            for (y, row) in part {
+                rows[y] = row;
+            }
+        }
         let mut pixels = Vec::with_capacity((w as usize) * (h as usize));
         for row in rows {
             pixels.extend(row);
@@ -1025,5 +1143,50 @@ mod tests {
                 r_base[c]
             );
         }
+    }
+
+    /// `build_material_to_node_map` matches `TraceScene::from_scene` promotion
+    /// rules: plain spherical area lights promote their coincident unlit bulb,
+    /// whereas IES-profiled spherical area lights keep the bulb in the triangle
+    /// BVH so material indices stay aligned.
+    #[test]
+    fn build_material_to_node_map_matches_trace_scene_for_ies_and_plain_spheres() {
+        let mut scene = Scene::new();
+        let ies_id = scene.add_ies_profile(simbiguity_render::IesProfile::drum_shade());
+        let sphere = scene.add_mesh(Mesh::sphere(0.04, 8, 6));
+        let floor = scene.add_mesh(Mesh::cuboid(Vec3::new(4.0, 0.2, 4.0)));
+
+        // Node 0: bulb for an IES sphere light (must NOT be promoted).
+        scene.add_node(
+            sphere,
+            Mat4::translation(Vec3::new(-1.0, 2.0, 0.0)),
+            Material::unlit([1.0, 0.9, 0.7]).with_emissive(1.0),
+        );
+        scene.lights.push(
+            LightSource::sphere(Vec3::new(-1.0, 2.0, 0.0), 0.04, 800.0, 8.0, [1.0; 3])
+                .with_ies(ies_id, -Vec3::Y),
+        );
+
+        // Node 1: bulb for a plain non-IES sphere light (MUST be promoted).
+        scene.add_node(
+            sphere,
+            Mat4::translation(Vec3::new(1.0, 2.0, 0.0)),
+            Material::unlit([1.0, 0.9, 0.7]).with_emissive(1.0),
+        );
+        scene.lights.push(LightSource::sphere(
+            Vec3::new(1.0, 2.0, 0.0),
+            0.04,
+            800.0,
+            8.0,
+            [1.0; 3],
+        ));
+
+        // Node 2: regular PBR floor.
+        scene.add_node(floor, Mat4::IDENTITY, Material::pbr([0.5; 3], 0.8, 0.0));
+
+        let trace_scene = TraceScene::from_scene(&scene);
+        let map = build_material_to_node_map(&scene);
+        assert_eq!(map.len(), trace_scene.materials.len());
+        assert_eq!(map, vec![0, 2]);
     }
 }

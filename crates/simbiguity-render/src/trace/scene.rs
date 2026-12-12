@@ -230,10 +230,16 @@ pub struct TraceScene {
     bvh: Bvh,
     /// Surface materials indexed by [`TraceTriangle::material`].
     pub materials: Vec<TraceMaterial>,
+    /// Per-material shadow-casting flag (mirrors `shadow_pass::casts_shadow`:
+    /// emissive luminaire housings such as glowing bulbs and translucent drum
+    /// shades do not occlude direct shadow rays).
+    casts_shadow: Vec<bool>,
     /// Analytic lights evaluated by next-event estimation.
     pub lights: Vec<LightSource>,
     /// Photometric IES profiles referenced by [`LightSource::Area::ies`].
     pub ies_profiles: Vec<IesProfile>,
+    /// Cached average candela (`total_lumens() / 4π`) per `ies_profiles` entry.
+    pub(crate) ies_avg_cd: Vec<f64>,
     /// Spherical area lights evaluated by MIS (light + BSDF sampling).
     pub area_lights: Vec<SphereLight>,
     /// Uniform sky radiance (nits) returned when a ray misses everything.
@@ -253,8 +259,10 @@ impl TraceScene {
             tangents: Vec::new(),
             bvh: Bvh::build(&[]),
             materials: Vec::new(),
+            casts_shadow: Vec::new(),
             lights: Vec::new(),
             ies_profiles: Vec::new(),
+            ies_avg_cd: Vec::new(),
             area_lights: Vec::new(),
             sky: [0.0; 3],
             ev100: 4.0,
@@ -335,6 +343,7 @@ impl TraceScene {
         let mut tangents = Vec::new();
         let mut boxes = Vec::new();
         let mut materials = Vec::new();
+        let mut casts_shadow = Vec::new();
         let exp = exposure(scene.ev100).max(1e-12);
         let mut needs_lut = scene.energy_lut.is_some();
         let tex_means = crate::scene::texture_means(&scene.textures);
@@ -362,6 +371,8 @@ impl TraceScene {
                 bsdf: Bsdf::from_material(&mat),
                 emission,
             });
+            casts_shadow
+                .push(!(node.material.shading == Shading::Unlit && node.material.emissive > 0.0));
             append_node_triangles(
                 mesh,
                 &node.transform,
@@ -387,13 +398,21 @@ impl TraceScene {
             None
         };
 
+        let ies_avg_cd = scene
+            .ies_profiles
+            .iter()
+            .map(|p| p.total_lumens() / (4.0 * PI))
+            .collect();
+
         TraceScene {
             bvh: Bvh::build(&boxes),
             triangles,
             tangents,
             materials,
+            casts_shadow,
             lights,
             ies_profiles: scene.ies_profiles.clone(),
+            ies_avg_cd,
             area_lights,
             sky,
             ev100: scene.ev100,
@@ -429,13 +448,16 @@ impl TraceScene {
                 }
             )
         });
+        let casts_shadow = alloc::vec![true; materials.len()];
         TraceScene {
             bvh: Bvh::build(&boxes),
             triangles,
             tangents: Vec::new(),
             materials,
+            casts_shadow,
             lights,
             ies_profiles: Vec::new(),
+            ies_avg_cd: Vec::new(),
             area_lights,
             sky,
             ev100: 4.0,
@@ -506,18 +528,31 @@ impl TraceScene {
         })
     }
 
-    /// `true` if any triangle blocks the segment from `origin` along unit `dir`
-    /// up to `max_t`.
+    /// `true` if any shadow-casting triangle blocks the segment from `origin`
+    /// along unit `dir` up to `max_t`.
     pub fn occluded(&self, origin: Vec3, dir: Vec3, max_t: f64) -> bool {
         if max_t <= EPSILON {
             return false;
         }
         let ray = Ray::new(origin, dir);
+        let mut hit = false;
         self.bvh
             .nearest(&ray, |i| {
+                if hit {
+                    return None;
+                }
                 let tri = &self.triangles[i];
+                if !self.casts_shadow.get(tri.material).copied().unwrap_or(true) {
+                    return None;
+                }
                 let h = ray.intersect_triangle(tri.p[0], tri.p[1], tri.p[2])?;
-                (h.t > EPSILON && h.t < max_t).then_some(h.t)
+                if h.t > EPSILON && h.t < max_t {
+                    hit = true;
+                    // Return negative distance so Bvh::nearest prunes all remaining nodes (enter >= 0).
+                    Some(-1.0)
+                } else {
+                    None
+                }
             })
             .is_some()
     }

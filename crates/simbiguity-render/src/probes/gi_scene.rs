@@ -6,7 +6,7 @@ use alloc::vec::Vec;
 use simbiguity_geometry::{Aabb, Bvh, Ray};
 use simbiguity_math::{float, Vec3};
 
-use crate::brdf::illuminance_with_ies;
+use crate::brdf::{illuminance_with_ies_cached, PI};
 use crate::photometry::IesProfile;
 use crate::scene::{LightShape, LightSource, Scene, Shading};
 
@@ -61,6 +61,8 @@ pub struct GiScene {
     pub lights: Vec<LightSource>,
     /// Photometric IES profiles referenced by [`LightSource::Area::ies`].
     pub ies_profiles: Vec<IesProfile>,
+    /// Cached average candela (`total_lumens() / 4π`) per `ies_profiles` entry.
+    ies_avg_cd: Vec<f64>,
     /// Radiance of whatever a ray sees when it escapes (nits).
     pub sky: [f64; 3],
     /// Light assumed to reach surfaces outside every probe grid, lux: the
@@ -78,6 +80,7 @@ impl GiScene {
             triangles: Vec::new(),
             lights,
             ies_profiles: Vec::new(),
+            ies_avg_cd: Vec::new(),
             sky: [0.0; 3],
             ambient_lux: 0.0,
         }
@@ -87,6 +90,19 @@ impl GiScene {
     /// `scene`, with its diffuse colour (a metal scatters nothing diffusely)
     /// and glow, and the scene's lamps and ambient light.
     pub fn from_scene(scene: &Scene) -> GiScene {
+        Self::build_from_scene(scene, false)
+    }
+
+    /// Multi-room variant of [`Self::from_scene`] that proxies high-polygon
+    /// compact props by their bounding box so multi-room probe baking stays
+    /// responsive in WebAssembly while walls, doorways and large surfaces keep
+    /// exact triangles.
+    pub(crate) fn from_scene_multi_room(scene: &Scene) -> GiScene {
+        Self::build_from_scene(scene, true)
+    }
+
+    #[inline(never)]
+    fn build_from_scene(scene: &Scene, proxy_compact_props: bool) -> GiScene {
         let tex_means = crate::scene::texture_means(&scene.textures);
         let mut boxes = Vec::new();
         let mut triangles = Vec::new();
@@ -116,25 +132,32 @@ impl GiScene {
                 albedo: c.map(|x| x * diffuse),
                 emission: c.map(|x| x * emit),
             });
-            if let Some(mesh) = scene.meshes.get(n.mesh.0 as usize) {
-                let vc = mesh.vertex_count();
-                for tri in mesh.indices.chunks_exact(3) {
-                    let mut p = [Vec3::ZERO; 3];
-                    let mut bb = Aabb::EMPTY;
-                    let mut ok = true;
-                    for (dst, &raw) in p.iter_mut().zip(tri) {
-                        let idx = raw as usize;
-                        if idx >= vc {
-                            ok = false;
-                            break;
+            let mesh_id = n.lod.last().map_or(n.mesh, |l| l.mesh);
+            if let Some(mesh) = scene.meshes.get(mesh_id.0 as usize) {
+                let sz = bounds.size();
+                if proxy_compact_props && mesh.indices.len() > 192 && sz.x.min(sz.y).min(sz.z) < 1.2
+                {
+                    push_aabb_tris(bounds, box_index as u32, &mut triangles, &mut tri_boxes);
+                } else {
+                    let vc = mesh.vertex_count();
+                    for tri in mesh.indices.chunks_exact(3) {
+                        let mut p = [Vec3::ZERO; 3];
+                        let mut bb = Aabb::EMPTY;
+                        let mut ok = true;
+                        for (dst, &raw) in p.iter_mut().zip(tri) {
+                            let idx = raw as usize;
+                            if idx >= vc {
+                                ok = false;
+                                break;
+                            }
+                            let pt = n.transform.transform_point(mesh.position(idx));
+                            *dst = pt;
+                            bb = bb.including(pt);
                         }
-                        let pt = n.transform.transform_point(mesh.position(idx));
-                        *dst = pt;
-                        bb = bb.including(pt);
-                    }
-                    if ok {
-                        triangles.push(GiTri(p, box_index as u32));
-                        tri_boxes.push(bb);
+                        if ok {
+                            triangles.push(GiTri(p, box_index as u32));
+                            tri_boxes.push(bb);
+                        }
                     }
                 }
             }
@@ -144,14 +167,35 @@ impl GiScene {
                 tri_boxes.push(b.bounds);
             }
         }
+        let ies_avg_cd = scene
+            .ies_profiles
+            .iter()
+            .map(|p| p.total_lumens() / (4.0 * PI))
+            .collect();
         GiScene {
             boxes,
             bvh: Bvh::build(&tri_boxes),
             triangles,
             lights: scene.lights.clone(),
             ies_profiles: scene.ies_profiles.clone(),
+            ies_avg_cd,
             sky: [0.0; 3],
             ambient_lux: scene.ambient_lux,
+        }
+    }
+
+    /// Distance along `ray` to primitive `i` within `(min_t, max_t]`, or `None`.
+    fn hit_t(&self, ray: &Ray, i: usize, min_t: f64, max_t: f64) -> Option<f64> {
+        if !self.triangles.is_empty() {
+            let tri = self.triangles.get(i)?;
+            let h = ray.intersect_triangle(tri.0[0], tri.0[1], tri.0[2])?;
+            (h.t > min_t && h.t <= max_t).then_some(h.t)
+        } else {
+            self.boxes
+                .get(i)?
+                .bounds
+                .intersect(ray)
+                .filter(|&t| t <= max_t)
         }
     }
 
@@ -159,20 +203,9 @@ impl GiScene {
     /// `dir`, no further than `max` metres.
     pub fn cast(&self, origin: Vec3, dir: Vec3, max: f64) -> Option<SurfaceHit> {
         let ray = Ray::new(origin, dir);
-        let use_tris = !self.triangles.is_empty();
-        let (index, distance) = self.bvh.nearest(&ray, |i| {
-            if use_tris {
-                let tri = self.triangles.get(i)?;
-                let h = ray.intersect_triangle(tri.0[0], tri.0[1], tri.0[2])?;
-                (h.t > EPSILON && h.t <= max).then_some(h.t)
-            } else {
-                self.boxes
-                    .get(i)?
-                    .bounds
-                    .intersect(&ray)
-                    .filter(|&t| t <= max)
-            }
-        })?;
+        let (index, distance) = self
+            .bvh
+            .nearest(&ray, |i| self.hit_t(&ray, i, EPSILON, max))?;
         let point = origin + dir * distance;
         if let Some(tri) = self.triangles.get(index) {
             let gn = (tri.0[1] - tri.0[0])
@@ -202,7 +235,21 @@ impl GiScene {
     /// Whether nothing blocks the straight line from `from` toward unit
     /// direction `dir` for `distance` metres.
     pub fn clear(&self, from: Vec3, dir: Vec3, distance: f64) -> bool {
-        self.cast(from, dir, distance).is_none()
+        if distance <= 0.0 {
+            return true;
+        }
+        let ray = Ray::new(from, dir);
+        let mut hit = false;
+        self.bvh
+            .nearest(&ray, |i| {
+                if !hit && self.hit_t(&ray, i, -1e-12, distance).is_some() {
+                    hit = true;
+                    Some(-1.0)
+                } else {
+                    None
+                }
+            })
+            .is_none()
     }
 
     /// Light arriving at `point` (on a surface facing `normal`) straight
@@ -224,7 +271,8 @@ impl GiScene {
     /// anything blocks the way to it.
     pub fn unit_direct(&self, point: Vec3, normal: Vec3, light: &LightSource) -> f64 {
         let from = point + normal * EPSILON;
-        let lux = illuminance_with_ies(light, from, normal, &self.ies_profiles);
+        let lux =
+            illuminance_with_ies_cached(light, from, normal, &self.ies_profiles, &self.ies_avg_cd);
         if lux <= 0.0 {
             return 0.0;
         }
@@ -235,7 +283,8 @@ impl GiScene {
             | LightSource::Projector { position, .. }
             | LightSource::Area { position, .. } => {
                 let to = position - from;
-                (to.normalize(), to.length() - EPSILON)
+                let d = to.length();
+                (to.normalize(), d - EPSILON)
             }
         };
         match dir {
@@ -373,6 +422,27 @@ pub(super) fn light_key(light: &LightSource) -> LightKey {
         }
     }
     key
+}
+
+/// Appends the 12 triangles of `b` so high-polygon compact props stay fast in
+/// diffuse probe ray tracing without changing room-scale occlusion.
+fn push_aabb_tris(b: Aabb, box_index: u32, out: &mut Vec<GiTri>, boxes: &mut Vec<Aabb>) {
+    let pt = |m: u8| {
+        Vec3::new(
+            if m & 1 == 0 { b.min.x } else { b.max.x },
+            if m & 2 == 0 { b.min.y } else { b.max.y },
+            if m & 4 == 0 { b.min.z } else { b.max.z },
+        )
+    };
+    const F: [u8; 36] = [
+        0, 2, 3, 0, 3, 1, 4, 5, 7, 4, 7, 6, 0, 1, 5, 0, 5, 4, 2, 6, 7, 2, 7, 3, 0, 4, 6, 0, 6, 2,
+        1, 3, 7, 1, 7, 5,
+    ];
+    for t in F.chunks_exact(3) {
+        let p = [pt(t[0]), pt(t[1]), pt(t[2])];
+        out.push(GiTri(p, box_index));
+        boxes.push(b);
+    }
 }
 
 /// Returns whether `bounds` is a small bulb shell centred on a positional light.
@@ -648,5 +718,37 @@ mod tests {
         assert_eq!(g.boxes[1].albedo, [0.0; 3]);
         assert!(near(g.boxes[2].emission[0], 2.0));
         assert_eq!(g.ambient_lux, 7.0);
+    }
+
+    /// `GiScene::from_scene_multi_room` proxies compact high-poly furniture
+    /// props (`> 64` triangles, shortest dimension `< 1.2 m`) as 12-triangle
+    /// AABB boxes while `GiScene::from_scene` retains exact mesh triangles.
+    #[test]
+    fn from_scene_multi_room_proxies_compact_high_poly_meshes_by_aabb() {
+        let mut scene = Scene::new();
+        let sphere = scene.add_mesh(Mesh::sphere(0.2, 16, 12)); // 384 triangles, 0.4 m diameter
+        let wall = scene.add_mesh(Mesh::cuboid(Vec3::new(4.0, 2.6, 0.1))); // 12 triangles
+        scene.add_node(
+            sphere,
+            Mat4::translation(Vec3::new(1.0, 0.5, 0.0)),
+            Material::pbr([0.8, 0.6, 0.3], 0.3, 0.0),
+        );
+        scene.add_node(
+            wall,
+            Mat4::translation(Vec3::new(0.0, 1.3, -2.0)),
+            Material::pbr([0.7, 0.7, 0.7], 0.8, 0.0),
+        );
+        let exact = GiScene::from_scene(&scene);
+        let multi = GiScene::from_scene_multi_room(&scene);
+        assert!(
+            exact.triangles.len() > 200,
+            "single-room GI keeps exact prop triangles, got {}",
+            exact.triangles.len()
+        );
+        assert_eq!(
+            multi.triangles.len(),
+            24,
+            "multi-room GI proxies compact high-poly sphere + keeps cuboid wall (12 + 12)"
+        );
     }
 }

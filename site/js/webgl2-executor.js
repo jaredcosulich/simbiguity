@@ -34,7 +34,7 @@ import {
   HdrUnsupportedError, checkShader, createTarget, deleteTarget, finishProgram, getOrStartShader,
   linkProgram, startProgram, uploadProbeTexture,
 } from "./gl-setup.js";
-import { flushAndAwaitFence, isPaceFlushTarget } from "./gl-pace.js";
+import { applyPaceAction, paceCommandAction } from "./gl-pace.js";
 import { GpuTimer } from "./frame-pacer.js";
 
 export {
@@ -260,15 +260,10 @@ export class WebGL2Executor {
 
     let drawsSinceFlush = 0;
     for (const c of cmds) {
-      if (drawsSinceFlush > 0 && this.bound !== null && c.op === "bindTarget") {
-        if (c.id === null) {
-          drawsSinceFlush = 0;
-          await flushAndAwaitFence(gl);
-          if (this.#paceToken !== token) return false;
-        } else if (isPaceFlushTarget(c.id)) {
-          drawsSinceFlush = 0;
-          if (typeof gl.flush === "function") gl.flush();
-        }
+      const action = paceCommandAction(c, drawsSinceFlush, this.bound !== null);
+      if (action !== "none") {
+        drawsSinceFlush = 0;
+        if (await applyPaceAction(gl, action) && this.#paceToken !== token) return false;
       }
       this.#execCommand(c);
       if (c.op === "draw" || c.op === "instanced" || c.op === "instancedXform" || c.op === "pass") {

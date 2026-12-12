@@ -5,6 +5,12 @@
 /** Offscreen render-target ids that warrant an intermediate `gl.flush()`. */
 const PACE_FLUSH_TARGETS = new Set([0, 26, 35, 39]);
 
+/** Draw count threshold before pacing into the main scene pass (target 0). */
+export const PACE_SCENE_DRAW_THRESHOLD = 400;
+
+/** Draw count threshold before pacing between shadow cube faces or cascade layers. */
+export const PACE_SHADOW_DRAW_THRESHOLD = 1200;
+
 /**
  * Returns whether switching to offscreen target `targetId` should flush prior
  * GPU work so software rasterisers stay responsive. Pure.
@@ -13,6 +19,55 @@ const PACE_FLUSH_TARGETS = new Set([0, 26, 35, 39]);
  */
 export function isPaceFlushTarget(targetId) {
   return targetId !== null && PACE_FLUSH_TARGETS.has(targetId);
+}
+
+/**
+ * Decides what pacing action (if any) `WebGL2Executor.executePaced` should take
+ * before running command `cmd`, given `drawsSinceFlush` and whether an offscreen
+ * framebuffer is currently bound (`hasBoundTarget`). Pure.
+ * @param {{ op: string, id?: number | null }} cmd
+ * @param {number} drawsSinceFlush
+ * @param {boolean} hasBoundTarget
+ * @returns {"fence-final" | "fence" | "flush" | "none"}
+ */
+export function paceCommandAction(cmd, drawsSinceFlush, hasBoundTarget) {
+  if (drawsSinceFlush <= 0 || !hasBoundTarget || !cmd) return "none";
+  if (cmd.op === "bindTarget") {
+    if (cmd.id === null) return "fence-final";
+    if (cmd.id === 0 && drawsSinceFlush >= PACE_SCENE_DRAW_THRESHOLD) return "fence";
+    if (isPaceFlushTarget(cmd.id)) return "flush";
+    return "none";
+  }
+  if (
+    drawsSinceFlush >= PACE_SHADOW_DRAW_THRESHOLD
+    && (cmd.op === "cubeFace" || cmd.op === "shadowLayer")
+  ) {
+    return "fence";
+  }
+  return "none";
+}
+
+/**
+ * Executes a non-`"none"` pacing action returned by {@link paceCommandAction}.
+ * Returns `true` when the action awaited a GPU fence (caller must re-check its
+ * superseding token) and `false` for a synchronous flush or no-op.
+ * @param {WebGL2RenderingContext} gl
+ * @param {"fence-final" | "fence" | "flush" | "none"} action
+ * @returns {Promise<boolean>}
+ */
+export async function applyPaceAction(gl, action) {
+  if (action === "fence-final") {
+    await flushAndAwaitFence(gl, { timeoutMs: 8000 });
+    return true;
+  }
+  if (action === "fence") {
+    await flushAndAwaitFence(gl);
+    return true;
+  }
+  if (action === "flush" && typeof gl.flush === "function") {
+    gl.flush();
+  }
+  return false;
 }
 
 /**

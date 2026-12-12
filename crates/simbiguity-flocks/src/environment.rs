@@ -111,9 +111,9 @@ impl Obstacle {
             }
             Obstacle::Box { min, max } => {
                 let closest = Vec3::new(
-                    pos.x.clamp(min.x, max.x),
-                    pos.y.clamp(min.y, max.y),
-                    pos.z.clamp(min.z, max.z),
+                    simbiguity_math::clamp_f64(pos.x, min.x, max.x),
+                    simbiguity_math::clamp_f64(pos.y, min.y, max.y),
+                    simbiguity_math::clamp_f64(pos.z, min.z, max.z),
                 );
                 let away = pos - closest;
                 let dist = away.length();

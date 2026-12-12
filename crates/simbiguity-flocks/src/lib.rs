@@ -247,7 +247,7 @@ impl Flock {
                 .normalize()
                 .unwrap_or(Vec3::Z);
             let spd = species.cruise_speed * (0.92 + 0.16 * rng.next_f64());
-            let spd = spd.clamp(species.min_speed, species.max_speed);
+            let spd = simbiguity_math::clamp_f64(spd, species.min_speed, species.max_speed);
 
             boids.push(Boid {
                 position: pos,
@@ -298,9 +298,8 @@ impl Flock {
             return Err(FlockError::InvalidParameter("position or velocity"));
         }
         let dir = velocity.normalize().unwrap_or(Vec3::Z);
-        let speed = velocity
-            .length()
-            .clamp(species.min_speed, species.max_speed);
+        let speed =
+            simbiguity_math::clamp_f64(velocity.length(), species.min_speed, species.max_speed);
         let boid = Boid {
             position,
             velocity: dir * speed,

@@ -11,7 +11,6 @@
 
 extern crate alloc;
 
-use alloc::format;
 use alloc::string::String;
 use alloc::vec;
 use alloc::vec::Vec;
@@ -29,6 +28,23 @@ use simbiguity_math::{float, Vec3};
 static mut OUT_F64: Vec<f64> = Vec::new();
 /// Last error message bytes read by JS via `bioelectric_last_error_ptr`.
 static mut LAST_ERR: String = String::new();
+
+fn bioelectric_error_str(err: &simbiguity_bioelectric::BioelectricError) -> &'static str {
+    use simbiguity_bioelectric::BioelectricError;
+    match err {
+        BioelectricError::NonFiniteInput => "bioelectric input contains NaN or infinity",
+        BioelectricError::NonPositiveConductivity { .. } => "conductivity must be positive",
+        BioelectricError::InvalidShellRadii => "invalid concentric shell radii",
+        BioelectricError::SourceOutsideConductor { .. } => "source lies outside conductor",
+        BioelectricError::SensorInsideConductor { .. } => "sensor lies inside conductor",
+        BioelectricError::SingularObservation => "sensor coincides with current dipole position",
+        BioelectricError::InvalidReference { .. } => "invalid reference electrode index",
+        BioelectricError::DimensionMismatch { .. } => "lead field dimension mismatch",
+        BioelectricError::InvalidParameter { .. } => "parameter must be positive and finite",
+        BioelectricError::NoNullSpace => "lead field has no silent null space",
+        BioelectricError::SingularSystem => "regularized linear system is singular",
+    }
+}
 
 /// Records an error message and returns `0` (failure).
 unsafe fn fail(msg: impl Into<String>) -> u32 {
@@ -155,7 +171,7 @@ pub unsafe extern "C" fn bioelectric_head_eval(
 
     let electrodes = match montage_10_20_with_ears(head_r) {
         Ok(e) => e,
-        Err(e) => return fail(format!("{e}")),
+        Err(e) => return fail(bioelectric_error_str(&e)),
     };
     let elec_positions: Vec<Vec3> = electrodes.iter().map(|e| e.position).collect();
 
@@ -185,7 +201,7 @@ pub unsafe extern "C" fn bioelectric_head_eval(
 
     let all_raw = match conductor.potentials(&dipole, &all_sensors) {
         Ok(v) => v,
-        Err(e) => return fail(format!("{e}")),
+        Err(e) => return fail(bioelectric_error_str(&e)),
     };
 
     // Compute reference offset from the 10-20 montage (indices 0..19, ears 19, 20; Cz is 9).
@@ -223,7 +239,7 @@ pub unsafe extern "C" fn bioelectric_head_eval(
         if let Some(idx) = *maybe_idx {
             let br = match sarvas_radial_field(&dipole, meg_grid_points[idx], head_r) {
                 Ok(val) => val * 1e15,
-                Err(e) => return fail(format!("{e}")),
+                Err(e) => return fail(bioelectric_error_str(&e)),
             };
             meg_grid_ft[cell] = br;
             let ab = float::abs(br);
@@ -291,7 +307,7 @@ pub unsafe extern "C" fn bioelectric_heart_eval(
     let axis_rad = deg_to_rad(axis_deg);
     let mut peak = match torso.leads_for_axis(axis_rad, TYPICAL_HEART_DIPOLE_MOMENT, swap) {
         Ok(l) => l,
-        Err(e) => return fail(format!("{e}")),
+        Err(e) => return fail(bioelectric_error_str(&e)),
     };
     if mislabel_ii_iii != 0 {
         peak = peak.with_mislabeled_ii_iii();
@@ -299,7 +315,7 @@ pub unsafe extern "C" fn bioelectric_heart_eval(
     let cycle =
         match torso.synth_pqrst_cycle(axis_rad, TYPICAL_HEART_DIPOLE_MOMENT, swap, n_samples) {
             Ok(c) => c,
-            Err(e) => return fail(format!("{e}")),
+            Err(e) => return fail(bioelectric_error_str(&e)),
         };
 
     let mut out = Vec::with_capacity(8 + 6 * n_samples);
@@ -352,16 +368,16 @@ pub unsafe extern "C" fn bioelectric_silent_eval(
     let head_r = DEFAULT_HEAD_RADIUS;
     let sensors = match montage_32(head_r) {
         Ok(s) => s,
-        Err(e) => return fail(format!("{e}")),
+        Err(e) => return fail(bioelectric_error_str(&e)),
     };
     let sources = match fibonacci_cap(head_r * 0.80, 18, 100.0 * (PI / 180.0)) {
         Ok(s) => s,
-        Err(e) => return fail(format!("{e}")),
+        Err(e) => return fail(bioelectric_error_str(&e)),
     };
     let conductor = VolumeConductor::Sphere(HomogeneousSphere::default_head());
     let lf = match LeadField::build_eeg(&conductor, &sensors, &sources, Reference::Average) {
         Ok(l) => l,
-        Err(e) => return fail(format!("{e}")),
+        Err(e) => return fail(bioelectric_error_str(&e)),
     };
 
     let idx = (true_idx as usize) % sources.len();
@@ -397,7 +413,7 @@ pub unsafe extern "C" fn bioelectric_silent_eval(
         .or_else(|_| lf.null_space_source(None))
     {
         Ok(q) => q,
-        Err(e) => return fail(format!("{e}")),
+        Err(e) => return fail(bioelectric_error_str(&e)),
     };
 
     let mut q_combined = vec![0.0; n];
@@ -407,11 +423,11 @@ pub unsafe extern "C" fn bioelectric_silent_eval(
 
     let v_true = match lf.forward(&q_true) {
         Ok(v) => v,
-        Err(e) => return fail(format!("{e}")),
+        Err(e) => return fail(bioelectric_error_str(&e)),
     };
     let v_combined = match lf.forward(&q_combined) {
         Ok(v) => v,
-        Err(e) => return fail(format!("{e}")),
+        Err(e) => return fail(bioelectric_error_str(&e)),
     };
 
     // Scale lambda relative to mean diagonal of L L^T.
@@ -425,12 +441,12 @@ pub unsafe extern "C" fn bioelectric_silent_eval(
     let lambda = (lambda_scale.clamp(1e-8, 1.0)) * mean_diag;
     let q_mne = match lf.minimum_norm(&v_combined, lambda) {
         Ok(q) => q,
-        Err(e) => return fail(format!("{e}")),
+        Err(e) => return fail(bioelectric_error_str(&e)),
     };
 
     let peak_pos = match lf.peak_source_position(&q_mne) {
         Ok(p) => p,
-        Err(e) => return fail(format!("{e}")),
+        Err(e) => return fail(bioelectric_error_str(&e)),
     };
     let loc_err_mm = peak_pos.distance(true_pos) * 1e3;
     let peak_idx = sources.iter().position(|&p| p == peak_pos).unwrap_or(0);

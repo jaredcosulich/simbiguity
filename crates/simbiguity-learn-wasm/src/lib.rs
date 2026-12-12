@@ -19,9 +19,22 @@ static mut OUT_BUF: Vec<f64> = Vec::new();
 static mut METRICS_BUF: [f64; 10] = [0.0; 10];
 static mut LAST_ERROR: String = String::new();
 
+fn learn_error_str(err: &LearnError) -> &'static str {
+    match err {
+        LearnError::EmptyData { .. } => "input data must not be empty",
+        LearnError::ShapeMismatch { .. } => "input shape mismatch",
+        LearnError::SingularSystem { .. } => "linear system is singular",
+        LearnError::InvalidParameter { detail, .. } => detail,
+        LearnError::InvalidRatio { .. } => "ratio must lie strictly inside (0, 1)",
+        LearnError::InvalidClassCount { .. } => "invalid class count or label",
+        LearnError::DataLeakage { .. } => "training and held-out splits overlap",
+    }
+}
+
 fn set_error(err: LearnError) -> i32 {
     unsafe {
-        LAST_ERROR = err.to_string();
+        LAST_ERROR.clear();
+        LAST_ERROR.push_str(learn_error_str(&err));
     }
     -1
 }

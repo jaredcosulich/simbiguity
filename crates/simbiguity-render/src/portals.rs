@@ -469,9 +469,9 @@ fn in_polygon(polygon: &[Vec3], p: Vec3) -> bool {
 fn distance_to_polygon(p: Vec3, polygon: &[Vec3]) -> f64 {
     let b = polygon.iter().fold(Aabb::EMPTY, |b, &q| b.including(q));
     let q = Vec3::new(
-        p.x.clamp(b.min.x, b.max.x),
-        p.y.clamp(b.min.y, b.max.y),
-        p.z.clamp(b.min.z, b.max.z),
+        simbiguity_math::clamp_f64(p.x, b.min.x, b.max.x),
+        simbiguity_math::clamp_f64(p.y, b.min.y, b.max.y),
+        simbiguity_math::clamp_f64(p.z, b.min.z, b.max.z),
     );
     (p - q).length()
 }

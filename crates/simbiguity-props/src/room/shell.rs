@@ -299,8 +299,8 @@ fn push_wall_runs(
             }
             if o.bottom < y + band_h && o.bottom + o.height > y {
                 let c_along = len * 0.5 + sign * o.centre;
-                let a = (c_along - o.width * 0.5 - 0.02).clamp(0.0, len);
-                let b = (c_along + o.width * 0.5 + 0.02).clamp(0.0, len);
+                let a = simbiguity_math::clamp_f64(c_along - o.width * 0.5 - 0.02, 0.0, len);
+                let b = simbiguity_math::clamp_f64(c_along + o.width * 0.5 + 0.02, 0.0, len);
                 if b > a {
                     cuts.push((a, b));
                 }

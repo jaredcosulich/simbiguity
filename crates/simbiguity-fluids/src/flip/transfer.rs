@@ -93,7 +93,11 @@ pub(super) fn particles_to_grid(
             // The lower face index and fraction along each axis.
             let mut g = [0.0; 3];
             for b in 0..3 {
-                g[b] = (p.position[b] / h - offset[b]).clamp(0.0, (d[b] - 1) as f64);
+                g[b] = simbiguity_math::clamp_f64(
+                    p.position[b] / h - offset[b],
+                    0.0,
+                    (d[b] - 1) as f64,
+                );
             }
             if !g.iter().all(|x| x.is_finite()) {
                 continue;
@@ -124,7 +128,7 @@ pub(super) fn crowding(grid: &Grid, particles: &[Particle], per_cell: usize) -> 
     for p in particles {
         let mut g = [0.0; 3];
         for a in 0..3 {
-            g[a] = (p.position[a] / h - 0.5).clamp(0.0, (n[a] - 1) as f64);
+            g[a] = simbiguity_math::clamp_f64(p.position[a] / h - 0.5, 0.0, (n[a] - 1) as f64);
         }
         let (base, t) = tent_base(grid, g, n);
         tent_corners(grid, base, t, |idx, w| {

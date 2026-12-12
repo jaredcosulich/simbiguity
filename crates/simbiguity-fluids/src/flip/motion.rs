@@ -476,7 +476,7 @@ fn balance_interior_boundary_flux(
         acc += vn;
         while emitted < culled && target <= acc {
             let dest_ijk = grid.cell_ijk(dest);
-            let depth = (vn * dt).clamp(1e-3 * h, 0.5 * h);
+            let depth = simbiguity_math::clamp_f64(vn * dt, 1e-3 * h, 0.5 * h);
             let mut pos = [0.0; 3];
             for (b, coord) in pos.iter_mut().enumerate() {
                 if !grid.active(b) {

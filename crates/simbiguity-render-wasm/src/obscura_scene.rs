@@ -116,7 +116,7 @@ pub fn optics(hole: f64, screen: f64, sky: Sky) -> ObscuraImage {
 /// `v` clamped to `lo..=hi`, or `fallback` if it is not a number.
 pub fn clamp_or(v: f64, lo: f64, hi: f64, fallback: f64) -> f64 {
     if v.is_finite() {
-        v.clamp(lo, hi)
+        simbiguity_math::clamp_f64(v, lo, hi)
     } else {
         fallback
     }

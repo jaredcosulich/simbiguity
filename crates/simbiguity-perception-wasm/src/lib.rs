@@ -26,9 +26,47 @@ use simbiguity_perception::{
 static mut OUT_BUF: Vec<f64> = Vec::new();
 static mut LAST_ERROR: String = String::new();
 
+fn write_perception_error(out: &mut String, err: PerceptionError) {
+    out.clear();
+    match err {
+        PerceptionError::RateOutOfRange { name, .. } => {
+            out.push_str("rate `");
+            out.push_str(name);
+            out.push_str("` must lie strictly in (0, 1)");
+        }
+        PerceptionError::NonPositiveValue { name, .. } => {
+            out.push_str("parameter `");
+            out.push_str(name);
+            out.push_str("` must be positive and finite");
+        }
+        PerceptionError::NegativeValue { name, .. } => {
+            out.push_str("parameter `");
+            out.push_str(name);
+            out.push_str("` must be non-negative and finite");
+        }
+        PerceptionError::NonFiniteInput { name } => {
+            out.push_str("parameter `");
+            out.push_str(name);
+            out.push_str("` must be finite");
+        }
+        PerceptionError::EccentricityOutOfRange { .. } => {
+            out.push_str("eccentricity is out of range")
+        }
+        PerceptionError::CorticalPointOutOfRange { .. } => {
+            out.push_str("cortical coordinate is out of range")
+        }
+        PerceptionError::InvalidChoiceCount(_) => out.push_str("choice count must be at least 1"),
+        PerceptionError::InvalidStaircaseRule { .. } => {
+            out.push_str("staircase rule counts must be positive")
+        }
+        PerceptionError::InvalidRange { .. } => out.push_str("invalid stimulus range"),
+        PerceptionError::EmptySample => out.push_str("sample must contain at least one element"),
+    }
+}
+
 pub(crate) fn set_error(err: PerceptionError) -> i32 {
     unsafe {
-        LAST_ERROR = err.to_string();
+        write_perception_error(&mut LAST_ERROR, err);
     }
     -1
 }

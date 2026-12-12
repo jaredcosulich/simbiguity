@@ -268,9 +268,9 @@ impl FlocksView {
         if let Engine::Boids(f) = &mut self.engine {
             let b = f.state().bounds;
             let clamped = Vec3::new(
-                hit.x.clamp(b.min.x, b.max.x),
-                hit.y.clamp(b.min.y.max(b.ground_y + 2.0), b.max.y),
-                hit.z.clamp(b.min.z, b.max.z),
+                simbiguity_math::clamp_f64(hit.x, b.min.x, b.max.x),
+                simbiguity_math::clamp_f64(hit.y, b.min.y.max(b.ground_y + 2.0), b.max.y),
+                simbiguity_math::clamp_f64(hit.z, b.min.z, b.max.z),
             );
             f.apply(FlockInput::SteerPredator(clamped));
             self.sync_predator_node();

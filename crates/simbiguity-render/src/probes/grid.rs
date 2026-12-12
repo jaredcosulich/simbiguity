@@ -50,7 +50,7 @@ impl ProbeGrid {
         let size = bounds.size();
         let spacing = spacing.max(1e-3);
         let axis = |s: f64| {
-            let inset = inset.clamp(0.0, s * 0.25);
+            let inset = simbiguity_math::clamp_f64(inset, 0.0, s * 0.25);
             let span = s - 2.0 * inset;
             let n = (float::round(span / spacing) as usize + 1).max(2);
             (inset, span / (n - 1) as f64, n)

@@ -297,7 +297,7 @@ fn solve_axial(
         let max = mo.max_force * h;
         let old = j.impulses.motor;
         let delta = -m * (row.speed(&solver[a], &solver[b]) - mo.speed);
-        let new = (old + delta).clamp(-max, max);
+        let new = simbiguity_math::clamp_f64(old + delta, -max, max);
         j.impulses.motor = new;
         push(solver, new - old);
     }

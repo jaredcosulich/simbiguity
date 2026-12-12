@@ -61,7 +61,11 @@ impl FloatingBuoy {
             let h_avg = 0.2 * (h_c + h_px + h_mx + h_pz + h_mz);
 
             // Archimedes heave: equilibrium draft is half the hull height.
-            let submergence = (h_avg - (self.pos.y - 0.5 * self.draft)).clamp(0.0, self.draft);
+            let submergence = simbiguity_math::clamp_f64(
+                h_avg - (self.pos.y - 0.5 * self.draft),
+                0.0,
+                self.draft,
+            );
             let eq_sub = 0.5 * self.draft;
             let buoy_accel_y = GRAVITY * (submergence / eq_sub - 1.0);
             let heave_drag = -2.4 * (self.vel.y - v_w.y);

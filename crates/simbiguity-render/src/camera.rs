@@ -139,7 +139,7 @@ impl FirstPersonCamera {
         if d_pitch.is_finite() {
             self.pitch += d_pitch;
         }
-        self.pitch = self.pitch.clamp(-self.max_pitch, self.max_pitch);
+        self.pitch = simbiguity_math::clamp_f64(self.pitch, -self.max_pitch, self.max_pitch);
     }
 
     /// Where a walk of `forward` metres ahead and `strafe` metres to the
@@ -300,8 +300,9 @@ impl OrbitCamera {
 
     /// Re-applies the pitch and distance limits.
     pub fn clamp(&mut self) {
-        self.pitch = self.pitch.clamp(self.min_pitch, self.max_pitch);
-        self.distance = self.distance.clamp(self.min_distance, self.max_distance);
+        self.pitch = simbiguity_math::clamp_f64(self.pitch, self.min_pitch, self.max_pitch);
+        self.distance =
+            simbiguity_math::clamp_f64(self.distance, self.min_distance, self.max_distance);
     }
 
     /// Turns by `d_yaw` and tilts by `d_pitch` (radians), within limits.

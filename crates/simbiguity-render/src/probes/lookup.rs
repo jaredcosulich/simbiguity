@@ -83,7 +83,7 @@ impl Probes {
         let mut alpha = [0.0; 3];
         for a in 0..3 {
             let top = (g.counts[a] - 1) as f64;
-            let c = coord[a].clamp(0.0, top);
+            let c = simbiguity_math::clamp_f64(coord[a], 0.0, top);
             let b = float::floor(c).min(top - 1.0).max(0.0);
             base[a] = b as usize;
             alpha[a] = (c - b).clamp(0.0, 1.0);

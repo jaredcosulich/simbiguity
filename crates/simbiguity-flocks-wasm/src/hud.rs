@@ -1,13 +1,12 @@
 //! Order-parameter chart rendering (`simbiguity-plot`) and JSON readout
 //! serialization for [`crate::FlocksView`].
 
-use std::fmt::Write;
 use std::string::String;
 use std::vec::Vec;
 
 use simbiguity_core::Simulation;
 use simbiguity_flocks::{Flock, PredatorMode, SpeciesKind, VicsekSim};
-use simbiguity_plot::json::labels_json;
+use simbiguity_plot::json::{labels_json, push_fixed, push_u64};
 use simbiguity_plot::{flip_winding, Axes, Chart, Series};
 use simbiguity_render::{Command, CommandBuffer, Mesh, Program};
 
@@ -164,23 +163,34 @@ pub(crate) fn write_readouts_json<'a>(
     snap: &ReadoutSnapshot,
 ) -> &'a [u8] {
     out.clear();
-    let _ = write!(
-        out,
-        "{{\"scene\":\"{}\",\"species\":\"{}\",\"count\":{},\"steps\":{},\"time_s\":{:.2},\"order_phi\":{:.4},\"mean_speed\":{:.2},\"agitation\":{:.3},\"predator_active\":{},\"predator_mode\":\"{}\",\"noise\":{:.3},\"topological_k\":{},\"wind_ms\":{:.2},\"heading_deg\":{:.1}}}",
-        scene_slug,
-        snap.species_name,
-        snap.count,
-        step_count,
-        elapsed_s,
-        phi,
-        snap.mean_speed,
-        snap.agitation,
-        snap.pred_active,
-        snap.pred_mode,
-        snap.noise,
-        snap.k_nbrs,
-        snap.wind_ms,
-        snap.heading_deg,
-    );
+    out.push_str("{\"scene\":\"");
+    out.push_str(scene_slug);
+    out.push_str("\",\"species\":\"");
+    out.push_str(snap.species_name);
+    out.push_str("\",\"count\":");
+    push_u64(out, snap.count as u64);
+    out.push_str(",\"steps\":");
+    push_u64(out, step_count);
+    out.push_str(",\"time_s\":");
+    push_fixed(out, elapsed_s, 2);
+    out.push_str(",\"order_phi\":");
+    push_fixed(out, phi, 4);
+    out.push_str(",\"mean_speed\":");
+    push_fixed(out, snap.mean_speed, 2);
+    out.push_str(",\"agitation\":");
+    push_fixed(out, snap.agitation, 3);
+    out.push_str(",\"predator_active\":");
+    out.push_str(if snap.pred_active { "true" } else { "false" });
+    out.push_str(",\"predator_mode\":\"");
+    out.push_str(snap.pred_mode);
+    out.push_str("\",\"noise\":");
+    push_fixed(out, snap.noise, 3);
+    out.push_str(",\"topological_k\":");
+    push_u64(out, snap.k_nbrs as u64);
+    out.push_str(",\"wind_ms\":");
+    push_fixed(out, snap.wind_ms, 2);
+    out.push_str(",\"heading_deg\":");
+    push_fixed(out, snap.heading_deg, 1);
+    out.push('}');
     out.as_bytes()
 }

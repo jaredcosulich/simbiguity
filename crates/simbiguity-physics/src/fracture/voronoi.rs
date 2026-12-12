@@ -24,9 +24,9 @@ pub fn sample_voronoi_seeds(
     let span = hi - lo;
     let diag = span.length().max(1e-4);
     let impact = Vec3::new(
-        local_impact.x.clamp(lo.x, hi.x),
-        local_impact.y.clamp(lo.y, hi.y),
-        local_impact.z.clamp(lo.z, hi.z),
+        simbiguity_math::clamp_f64(local_impact.x, lo.x, hi.x),
+        simbiguity_math::clamp_f64(local_impact.y, lo.y, hi.y),
+        simbiguity_math::clamp_f64(local_impact.z, lo.z, hi.z),
     );
     let mut rng = Rng::new(seed);
     let mut seeds: Vec<Vec3> = Vec::with_capacity(count);

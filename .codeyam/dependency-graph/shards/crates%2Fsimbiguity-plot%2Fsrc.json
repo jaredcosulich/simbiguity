@@ -225,6 +225,14 @@
         "swap"
       ]
     },
+    "crates/simbiguity-plot/src/json.rs::HEX": {
+      "filePath": "crates/simbiguity-plot/src/json.rs",
+      "importedBy": [
+        "crates/simbiguity-plot/src/json.rs::push_hex_byte"
+      ],
+      "imports": [],
+      "name": "HEX"
+    },
     "crates/simbiguity-plot/src/json.rs::hex": {
       "filePath": "crates/simbiguity-plot/src/json.rs",
       "importedBy": [
@@ -232,10 +240,14 @@
         "crates/simbiguity-chemistry-wasm/src/readouts.rs::reaction_json",
         "crates/simbiguity-thermal-wasm/src/readouts.rs::write_probes"
       ],
-      "imports": [],
+      "imports": [
+        "crates/simbiguity-plot/src/json.rs::push_hex_byte"
+      ],
       "name": "hex",
       "namedMethods": [
-        "clamp"
+        "clamp",
+        "push",
+        "with_capacity"
       ]
     },
     "crates/simbiguity-plot/src/json.rs::labels_json": {
@@ -243,6 +255,7 @@
       "importedBy": [
         "crates/simbiguity-chemistry-wasm/src/flame_picture.rs::picture",
         "crates/simbiguity-chemistry-wasm/src/view.rs::chart_commands",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_plot_draw",
         "crates/simbiguity-flocks-wasm/src/hud.rs::build_chart",
         "crates/simbiguity-life-wasm/src/charts.rs::render_series_chart",
         "crates/simbiguity-plants-wasm/src/hud.rs::build_spectrum_chart",
@@ -250,7 +263,8 @@
         "crates/simbiguity-thermal-wasm/src/view.rs::View::draw"
       ],
       "imports": [
-        "crates/simbiguity-plot/src/json.rs::quote"
+        "crates/simbiguity-plot/src/json.rs::quote",
+        "crates/simbiguity-plot/src/num_fmt.rs::push_fixed_f64"
       ],
       "name": "labels_json",
       "namedMethods": [
@@ -260,7 +274,52 @@
         "iter",
         "len",
         "push",
+        "push_fixed_f64",
         "push_str"
+      ]
+    },
+    "crates/simbiguity-plot/src/json.rs::push_fixed": {
+      "filePath": "crates/simbiguity-plot/src/json.rs",
+      "importedBy": [
+        "crates/simbiguity-chemistry-wasm/src/flame_readouts.rs::candles",
+        "crates/simbiguity-chemistry-wasm/src/flame_readouts.rs::fixed_suffix",
+        "crates/simbiguity-chemistry-wasm/src/flame_readouts.rs::fuel_left_text",
+        "crates/simbiguity-chemistry-wasm/src/flame_readouts.rs::plume_temp_text",
+        "crates/simbiguity-chemistry-wasm/src/readouts.rs::condition",
+        "crates/simbiguity-chemistry-wasm/src/readouts.rs::reaction_json",
+        "crates/simbiguity-chemistry-wasm/src/readouts.rs::span",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::issue_message_text",
+        "crates/simbiguity-flocks-wasm/src/hud.rs::write_readouts_json",
+        "crates/simbiguity-life-wasm/src/readouts.rs::push_kv_f",
+        "crates/simbiguity-plants-wasm/src/hud.rs::push_kv_fixed",
+        "crates/simbiguity-plants-wasm/src/hud.rs::push_rgb3",
+        "crates/simbiguity-plants-wasm/src/hud.rs::write_readouts_json",
+        "crates/simbiguity-thermal-wasm/src/readouts.rs::json",
+        "crates/simbiguity-thermal-wasm/src/readouts.rs::node_as_circuit",
+        "crates/simbiguity-thermal-wasm/src/readouts.rs::write_gauges",
+        "crates/simbiguity-thermal-wasm/src/readouts.rs::write_probes",
+        "crates/simbiguity-thermal-wasm/src/readouts.rs::write_resistance"
+      ],
+      "imports": [
+        "crates/simbiguity-plot/src/num_fmt.rs::push_fixed_f64"
+      ],
+      "name": "push_fixed",
+      "namedMethods": [
+        "push_fixed_f64"
+      ]
+    },
+    "crates/simbiguity-plot/src/json.rs::push_hex_byte": {
+      "filePath": "crates/simbiguity-plot/src/json.rs",
+      "importedBy": [
+        "crates/simbiguity-plot/src/json.rs::hex",
+        "crates/simbiguity-plot/src/json.rs::quote"
+      ],
+      "imports": [
+        "crates/simbiguity-plot/src/json.rs::HEX"
+      ],
+      "name": "push_hex_byte",
+      "namedMethods": [
+        "push"
       ]
     },
     "crates/simbiguity-plot/src/json.rs::push_item": {
@@ -277,6 +336,57 @@
         "push_str"
       ]
     },
+    "crates/simbiguity-plot/src/json.rs::push_sci": {
+      "filePath": "crates/simbiguity-plot/src/json.rs",
+      "importedBy": [
+        "crates/simbiguity-chemistry-wasm/src/readouts.rs::span",
+        "crates/simbiguity-life-wasm/src/readouts.rs::write_cycles_json",
+        "crates/simbiguity-plants-wasm/src/hud.rs::write_readouts_json"
+      ],
+      "imports": [
+        "crates/simbiguity-plot/src/num_fmt.rs::push_sci_f64"
+      ],
+      "name": "push_sci",
+      "namedMethods": [
+        "push_sci_f64"
+      ]
+    },
+    "crates/simbiguity-plot/src/json.rs::push_u64": {
+      "filePath": "crates/simbiguity-plot/src/json.rs",
+      "importedBy": [
+        "crates/simbiguity-chemistry-wasm/src/readouts.rs::span",
+        "crates/simbiguity-circuits-wasm/src/slot.rs::fmt_num",
+        "crates/simbiguity-flocks-wasm/src/hud.rs::write_readouts_json",
+        "crates/simbiguity-life-wasm/src/readouts.rs::push_kv_u",
+        "crates/simbiguity-life-wasm/src/readouts.rs::write_cross_json",
+        "crates/simbiguity-plants-wasm/src/hud.rs::push_kv_u64",
+        "crates/simbiguity-plot/src/json.rs::push_u64_padded2",
+        "crates/simbiguity-thermal-wasm/src/readouts.rs::write_duration"
+      ],
+      "imports": [
+        "crates/simbiguity-plot/src/num_fmt.rs::push_u64"
+      ],
+      "name": "push_u64",
+      "namedMethods": [
+        "push_u64"
+      ]
+    },
+    "crates/simbiguity-plot/src/json.rs::push_u64_padded2": {
+      "filePath": "crates/simbiguity-plot/src/json.rs",
+      "importedBy": [
+        "crates/simbiguity-chemistry-wasm/src/readouts.rs::span",
+        "crates/simbiguity-thermal-wasm/src/readouts.rs::write_duration"
+      ],
+      "imports": [
+        "crates/simbiguity-plot/src/json.rs::push_u64",
+        "crates/simbiguity-plot/src/num_fmt.rs::push_u64"
+      ],
+      "name": "push_u64_padded2",
+      "namedMethods": [
+        "push",
+        "push_u64"
+      ]
+    },
     "crates/simbiguity-plot/src/json.rs::quote": {
       "filePath": "crates/simbiguity-plot/src/json.rs",
       "importedBy": [
@@ -289,7 +399,9 @@
         "crates/simbiguity-thermal-wasm/src/readouts.rs::write_gauges",
         "crates/simbiguity-thermal-wasm/src/readouts.rs::write_probes"
       ],
-      "imports": [],
+      "imports": [
+        "crates/simbiguity-plot/src/json.rs::push_hex_byte"
+      ],
       "name": "quote",
       "namedMethods": [
         "chars",
@@ -319,16 +431,122 @@
         "crates/simbiguity-plot/src/chart.rs::Chart<'a>::draw"
       ],
       "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
         "crates/simbiguity-math/src/float.rs::sqrt",
         "crates/simbiguity-render/src/mesh.rs::Mesh"
       ],
       "name": "build_line_mesh",
       "namedMethods": [
         "abs",
-        "clamp",
+        "clamp_f64",
         "default",
         "extend_from_slice",
         "len"
+      ]
+    },
+    "crates/simbiguity-plot/src/num_fmt.rs::push_fixed_f64": {
+      "filePath": "crates/simbiguity-plot/src/num_fmt.rs",
+      "importedBy": [
+        "crates/simbiguity-plot/src/json.rs::labels_json",
+        "crates/simbiguity-plot/src/json.rs::push_fixed",
+        "crates/simbiguity-plot/src/num_fmt.rs::push_sci_f64",
+        "crates/simbiguity-plot/src/ticks.rs::NiceTicks::format_tick"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::abs",
+        "crates/simbiguity-math/src/float.rs::round",
+        "crates/simbiguity-plot/src/num_fmt.rs::push_frac_digits",
+        "crates/simbiguity-plot/src/num_fmt.rs::push_large_fixed",
+        "crates/simbiguity-plot/src/num_fmt.rs::push_non_finite",
+        "crates/simbiguity-plot/src/num_fmt.rs::push_u64"
+      ],
+      "name": "push_fixed_f64",
+      "namedMethods": [
+        "abs",
+        "min",
+        "pow",
+        "push",
+        "round"
+      ]
+    },
+    "crates/simbiguity-plot/src/num_fmt.rs::push_frac_digits": {
+      "filePath": "crates/simbiguity-plot/src/num_fmt.rs",
+      "importedBy": [
+        "crates/simbiguity-plot/src/num_fmt.rs::push_fixed_f64"
+      ],
+      "imports": [],
+      "name": "push_frac_digits",
+      "namedMethods": [
+        "push"
+      ]
+    },
+    "crates/simbiguity-plot/src/num_fmt.rs::push_large_fixed": {
+      "filePath": "crates/simbiguity-plot/src/num_fmt.rs",
+      "importedBy": [
+        "crates/simbiguity-plot/src/num_fmt.rs::push_fixed_f64"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::round",
+        "crates/simbiguity-plot/src/num_fmt.rs::push_u64"
+      ],
+      "name": "push_large_fixed",
+      "namedMethods": [
+        "push",
+        "round"
+      ]
+    },
+    "crates/simbiguity-plot/src/num_fmt.rs::push_non_finite": {
+      "filePath": "crates/simbiguity-plot/src/num_fmt.rs",
+      "importedBy": [
+        "crates/simbiguity-plot/src/num_fmt.rs::push_fixed_f64",
+        "crates/simbiguity-plot/src/num_fmt.rs::push_sci_f64"
+      ],
+      "imports": [],
+      "name": "push_non_finite",
+      "namedMethods": [
+        "is_infinite",
+        "is_nan",
+        "is_sign_negative",
+        "push_str"
+      ]
+    },
+    "crates/simbiguity-plot/src/num_fmt.rs::push_sci_f64": {
+      "filePath": "crates/simbiguity-plot/src/num_fmt.rs",
+      "importedBy": [
+        "crates/simbiguity-plot/src/json.rs::push_sci"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::abs",
+        "crates/simbiguity-math/src/float.rs::round",
+        "crates/simbiguity-plot/src/num_fmt.rs::push_fixed_f64",
+        "crates/simbiguity-plot/src/num_fmt.rs::push_non_finite",
+        "crates/simbiguity-plot/src/num_fmt.rs::push_u64"
+      ],
+      "name": "push_sci_f64",
+      "namedMethods": [
+        "abs",
+        "min",
+        "pow",
+        "push",
+        "push_str",
+        "round",
+        "unsigned_abs"
+      ]
+    },
+    "crates/simbiguity-plot/src/num_fmt.rs::push_u64": {
+      "filePath": "crates/simbiguity-plot/src/num_fmt.rs",
+      "importedBy": [
+        "crates/simbiguity-plot/src/json.rs::push_u64",
+        "crates/simbiguity-plot/src/json.rs::push_u64_padded2",
+        "crates/simbiguity-plot/src/num_fmt.rs::push_fixed_f64",
+        "crates/simbiguity-plot/src/num_fmt.rs::push_large_fixed",
+        "crates/simbiguity-plot/src/num_fmt.rs::push_sci_f64"
+      ],
+      "imports": [],
+      "name": "push_u64",
+      "namedMethods": [
+        "len",
+        "push"
       ]
     },
     "crates/simbiguity-plot/src/series.rs::Series": {
@@ -453,8 +671,8 @@
     "crates/simbiguity-plot/src/series.rs::Series::new": {
       "filePath": "crates/simbiguity-plot/src/series.rs",
       "importedBy": [
-        "crates/simbiguity-circuits-wasm/src/slot.rs::insert_empty",
-        "crates/simbiguity-plot/src/series.rs::Series"
+        "crates/simbiguity-plot/src/series.rs::Series",
+        "crates/simbiguity-circuits-wasm/src/slot.rs::insert_empty"
       ],
       "imports": [
         "crates/simbiguity-plot/src/series.rs::Series::capacity",
@@ -557,11 +775,15 @@
         "crates/simbiguity-plot/src/chart.rs::Chart<'a>::draw",
         "crates/simbiguity-plot/src/ticks.rs::NiceTicks"
       ],
-      "imports": [],
+      "imports": [
+        "crates/simbiguity-plot/src/num_fmt.rs::push_fixed_f64"
+      ],
       "inherentMethod": true,
       "name": "NiceTicks::format_tick",
       "namedMethods": [
-        "string"
+        "push_fixed_f64",
+        "string",
+        "with_capacity"
       ]
     }
   },
@@ -638,19 +860,45 @@
         "crates/simbiguity-chemistry-wasm/src/flame_readouts.rs",
         "crates/simbiguity-chemistry-wasm/src/flame_readouts.rs",
         "crates/simbiguity-chemistry-wasm/src/flame_readouts.rs",
+        "crates/simbiguity-chemistry-wasm/src/flame_readouts.rs",
+        "crates/simbiguity-chemistry-wasm/src/readouts.rs",
+        "crates/simbiguity-chemistry-wasm/src/readouts.rs",
+        "crates/simbiguity-chemistry-wasm/src/readouts.rs",
+        "crates/simbiguity-chemistry-wasm/src/readouts.rs",
         "crates/simbiguity-chemistry-wasm/src/readouts.rs",
         "crates/simbiguity-chemistry-wasm/src/readouts.rs",
         "crates/simbiguity-chemistry-wasm/src/readouts.rs",
         "crates/simbiguity-chemistry-wasm/src/view.rs",
+        "crates/simbiguity-circuits-wasm/src/lib.rs",
+        "crates/simbiguity-circuits-wasm/src/lib.rs",
+        "crates/simbiguity-circuits-wasm/src/slot.rs",
+        "crates/simbiguity-flocks-wasm/src/hud.rs",
+        "crates/simbiguity-flocks-wasm/src/hud.rs",
         "crates/simbiguity-flocks-wasm/src/hud.rs",
         "crates/simbiguity-life-wasm/src/charts.rs",
+        "crates/simbiguity-life-wasm/src/readouts.rs",
+        "crates/simbiguity-life-wasm/src/readouts.rs",
+        "crates/simbiguity-life-wasm/src/readouts.rs",
+        "crates/simbiguity-plants-wasm/src/hud.rs",
+        "crates/simbiguity-plants-wasm/src/hud.rs",
+        "crates/simbiguity-plants-wasm/src/hud.rs",
         "crates/simbiguity-plants-wasm/src/hud.rs",
         "crates/simbiguity-plot/src/lib.rs",
         "crates/simbiguity-thermal-wasm/src/readouts.rs",
         "crates/simbiguity-thermal-wasm/src/readouts.rs",
+        "crates/simbiguity-thermal-wasm/src/readouts.rs",
+        "crates/simbiguity-thermal-wasm/src/readouts.rs",
+        "crates/simbiguity-thermal-wasm/src/readouts.rs",
         "crates/simbiguity-thermal-wasm/src/view.rs"
       ],
-      "imports": []
+      "imports": [
+        "crates/simbiguity-plot/src/num_fmt.rs",
+        "crates/simbiguity-plot/src/num_fmt.rs",
+        "crates/simbiguity-plot/src/num_fmt.rs",
+        "crates/simbiguity-plot/src/num_fmt.rs",
+        "crates/simbiguity-plot/src/num_fmt.rs",
+        "crates/simbiguity-plot/src/num_fmt.rs"
+      ]
     },
     "crates/simbiguity-plot/src/lib.rs": {
       "declaresModules": [
@@ -658,6 +906,7 @@
         "crates/simbiguity-plot/src/chart.rs",
         "crates/simbiguity-plot/src/json.rs",
         "crates/simbiguity-plot/src/line.rs",
+        "crates/simbiguity-plot/src/num_fmt.rs",
         "crates/simbiguity-plot/src/series.rs",
         "crates/simbiguity-plot/src/ticks.rs"
       ],
@@ -669,6 +918,7 @@
         "crates/simbiguity-plot/src/chart.rs",
         "crates/simbiguity-plot/src/json.rs",
         "crates/simbiguity-plot/src/line.rs",
+        "crates/simbiguity-plot/src/num_fmt.rs",
         "crates/simbiguity-plot/src/series.rs",
         "crates/simbiguity-plot/src/ticks.rs",
         "crates/simbiguity-plot/src/axes.rs",
@@ -696,6 +946,29 @@
       ],
       "imports": [
         "crates/simbiguity-render/src/mesh.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs"
+      ]
+    },
+    "crates/simbiguity-plot/src/num_fmt.rs": {
+      "declaredBy": [
+        "crates/simbiguity-plot/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-plot/src/json.rs",
+        "crates/simbiguity-plot/src/json.rs",
+        "crates/simbiguity-plot/src/json.rs",
+        "crates/simbiguity-plot/src/json.rs",
+        "crates/simbiguity-plot/src/json.rs",
+        "crates/simbiguity-plot/src/json.rs",
+        "crates/simbiguity-plot/src/lib.rs",
+        "crates/simbiguity-plot/src/ticks.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs"
@@ -741,7 +1014,8 @@
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs",
-        "crates/simbiguity-math/src/float.rs"
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-plot/src/num_fmt.rs"
       ]
     }
   }

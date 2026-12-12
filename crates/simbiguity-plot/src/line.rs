@@ -74,7 +74,8 @@ pub fn build_line_mesh(points: &[(f64, f64)], width: f64) -> Mesh {
             let dot = nx * (-nd1y) + ny * nd1x;
             if dot.abs() > 0.001 {
                 let miter = half_w as f64 / dot;
-                miter.clamp(-half_w as f64 * 5.0, half_w as f64 * 5.0)
+                let limit = half_w as f64 * 5.0;
+                simbiguity_math::clamp_f64(miter, -limit, limit)
             } else {
                 half_w as f64
             }

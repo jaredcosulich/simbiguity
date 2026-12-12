@@ -37,8 +37,16 @@ impl<'a> ErodedClipmapField<'a> {
     }
 
     fn grid_coords(&self, x: f64, z: f64) -> (f64, f64, usize, usize, usize, usize, f64, f64) {
-        let gx = ((x - self.origin_x) / self.cell_size).clamp(0.0, (self.width - 1) as f64);
-        let gz = ((z - self.origin_z) / self.cell_size).clamp(0.0, (self.height - 1) as f64);
+        let gx = simbiguity_math::clamp_f64(
+            (x - self.origin_x) / self.cell_size,
+            0.0,
+            (self.width - 1) as f64,
+        );
+        let gz = simbiguity_math::clamp_f64(
+            (z - self.origin_z) / self.cell_size,
+            0.0,
+            (self.height - 1) as f64,
+        );
         let x0 = float::floor(gx) as usize;
         let z0 = float::floor(gz) as usize;
         let x1 = (x0 + 1).min(self.width - 1);

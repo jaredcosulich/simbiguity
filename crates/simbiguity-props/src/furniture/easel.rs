@@ -153,7 +153,7 @@ pub fn easel_with(spec: EaselSpec, seed: u64) -> Result<Prop, PropError> {
     // Adjustable canvas ledge (tray with front retaining lip) at spec.ledge_height.
     let ledge_y = spec.ledge_height;
     let ledge_z = frame_z_at(ledge_y);
-    let ledge_w = (spec.canvas_width + 0.10).clamp(0.46, w - 0.02);
+    let ledge_w = simbiguity_math::clamp_f64(spec.canvas_width + 0.10, 0.46, w - 0.02);
     let ledge_d = 0.068;
     let ledge_tf = Transform {
         position: Vec3::new(0.0, ledge_y, ledge_z),

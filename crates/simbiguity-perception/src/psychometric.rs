@@ -351,7 +351,8 @@ impl Staircase {
         if lo >= hi {
             return Err(PerceptionError::InvalidRange { lo, hi });
         }
-        let init = check_finite("initial_stimulus", initial_stimulus)?.clamp(lo, hi);
+        let init =
+            simbiguity_math::clamp_f64(check_finite("initial_stimulus", initial_stimulus)?, lo, hi);
         if matches!(step_mode, StaircaseStepMode::Geometric(_)) && lo <= 0.0 {
             return Err(PerceptionError::NonPositiveValue {
                 name: "min_stimulus (geometric staircase)",

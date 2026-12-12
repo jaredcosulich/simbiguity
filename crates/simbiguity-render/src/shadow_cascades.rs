@@ -268,7 +268,11 @@ pub fn sun_cascades_sized(
         }
 
         let z_len = (z1 - z0).max(1e-6);
-        let z_c = ((z0 + z1) * 0.5 + (r1 * r1 - r0 * r0) / (2.0 * z_len)).clamp(z0, z1);
+        let z_c = simbiguity_math::clamp_f64(
+            (z0 + z1) * 0.5 + (r1 * r1 - r0 * r0) / (2.0 * z_len),
+            z0,
+            z1,
+        );
         let slice_centre = view.eye + forward * z_c;
         let dz0 = z_c - z0;
         let dz1 = z1 - z_c;

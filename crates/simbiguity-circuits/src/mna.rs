@@ -983,9 +983,11 @@ fn solve_once(
                         cache.solver_kind = None;
                         return (None, issues);
                     }
-                    Err(e) => {
+                    Err(_) => {
                         issues.push(CircuitIssue::SolverFailure {
-                            message: alloc::format!("MNA always builds a square system: {e}"),
+                            message: alloc::string::String::from(
+                                "MNA always builds a square system",
+                            ),
                         });
                         cache.t = None;
                         cache.u = None;
@@ -1019,9 +1021,11 @@ fn solve_once(
                                         cache.solver_kind = None;
                                         return (None, issues);
                                     }
-                                    Err(e) => {
+                                    Err(_) => {
                                         issues.push(CircuitIssue::SolverFailure {
-                                            message: alloc::format!("MNA error: {e}"),
+                                            message: alloc::string::String::from(
+                                                "MNA sparse refactor error",
+                                            ),
                                         });
                                         cache.t = None;
                                         cache.u = None;
@@ -1049,9 +1053,11 @@ fn solve_once(
                                     cache.solver_kind = None;
                                     return (None, issues);
                                 }
-                                Err(e) => {
+                                Err(_) => {
                                     issues.push(CircuitIssue::SolverFailure {
-                                        message: alloc::format!("MNA error: {e}"),
+                                        message: alloc::string::String::from(
+                                            "MNA sparse factor error",
+                                        ),
                                     });
                                     cache.t = None;
                                     cache.u = None;
@@ -1107,9 +1113,9 @@ fn solve_once(
 
         let x = match x_res {
             Ok(x) => x,
-            Err(e) => {
+            Err(_) => {
                 issues.push(CircuitIssue::SolverFailure {
-                    message: alloc::format!("LU solve failed: {e}"),
+                    message: alloc::string::String::from("LU solve failed"),
                 });
                 cache.t = None;
                 cache.u = None;

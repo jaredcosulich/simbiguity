@@ -25,6 +25,7 @@ pub mod chart;
 pub mod json;
 /// Line meshes: turns a list of points into a thick triangle strip the GPU can draw.
 pub mod line;
+mod num_fmt;
 /// Series: a fixed-size ring buffer of `(time, value)` samples to plot.
 pub mod series;
 /// Ticks: picks "nice" round numbers (1, 2, 5 x 10^n) for axis labels.

@@ -6,9 +6,10 @@
 # reason: the browser API's longer export names (circuit_*/sb_* became circuits_*) and the circuits_abi_version export (measured 163619 bytes), +0.3 KB
 # reason: hot-filament photometry (CIE 1931 ȳ table, tungsten emissivity curve, lumens/kelvin exports) (measured 169934 bytes), +6.3 KB (+3.8%)
 # reason: deterministic IEEE-754 scalar sqrt fallback in simbiguity-math (measured 170432 bytes), +0.5 KB (+0.3%)
-simbiguity_circuits_wasm.wasm 171500
-# reason: WebAssembly SIMD (simd128) build of the circuits bridge (measured 169065 bytes)
-simbiguity_circuits_wasm.simd.wasm 170200
+# reason: remove core::fmt and dynamic f64::clamp float formatting from WASM release paths (measured 141118 bytes), -30.0 KB (-17.5%)
+simbiguity_circuits_wasm.wasm 144000
+# reason: WebAssembly SIMD (simd128) build after removing core::fmt and dynamic f64::clamp float formatting (measured 139612 bytes), -30.1 KB (-17.7%)
+simbiguity_circuits_wasm.simd.wasm 142500
 
 # The circuits engine seen in 3D gets its own bridge, so neither the renderer
 # nor the lean circuits bridge (the .wasm learners copy to embed a circuit)
@@ -27,9 +28,11 @@ simbiguity_circuits_wasm.simd.wasm 170200
 # reason: area lights, IES photometry, Sky IBL, contact shadows, physical camera post-processing, catalog materials, Uniform::Triplanar and bevelled primitives in shared frame encoder (measured 458851 bytes)
 # reason: feature-gate unused clouds, outdoor, sss, and transmission passes out of simbiguity-render (keeps probes, measured 445374 bytes)
 # reason: de-monomorphized frame::encode and compact draw_order heapsort in simbiguity-render (measured 435989 bytes), -9.4 KB
-simbiguity_circuits_view_wasm.wasm 445000
+# reason: remove core::fmt and dynamic f64::clamp float formatting from WASM release paths (combined measured 407652 bytes)
+simbiguity_circuits_view_wasm.wasm 416000
 # reason: WebAssembly SIMD (simd128) build of circuits-view bridge after frame::encode de-monomorphization and draw_order heapsort (measured 432002 bytes), -9.4 KB
-simbiguity_circuits_view_wasm.simd.wasm 441000
+# reason: WebAssembly SIMD (simd128) build after removing core::fmt and dynamic f64::clamp float formatting (combined measured 403669 bytes)
+simbiguity_circuits_view_wasm.simd.wasm 412000
 
 # Transistors, op-amps, puzzle goals and the Sandbox exports;
 # then the materials demo (mat_* exports, real-unit lights, PBR frames);
@@ -65,9 +68,11 @@ simbiguity_circuits_view_wasm.simd.wasm 441000
 # reason: area lights, IES photometry, Sky IBL, contact shadows, physical camera footage pipeline, catalog materials, MaterialCache procedural textures, Uniform::Triplanar and bevelled primitives (measured 795051 bytes)
 # reason: simbiguity-props procedural prop kit (swept mouldings, lathed furniture, fixtures, clutter, room shell) and flagship period room (4 presets, cloth curtain, 3-seed chair showcase, walkable character controller, render_flagship_* exports) (measured 910364 bytes)
 # reason: de-monomorphized frame::encode<C: Camera> and compact draw_order heapsort in simbiguity-render (measured 903406 bytes), -20.4 KB
-simbiguity_render_wasm.wasm 908000
+# reason: remove dynamic f64::clamp float formatting from WASM release paths (combined measured 877854 bytes)
+simbiguity_render_wasm.wasm 895500
 # reason: WebAssembly SIMD (simd128) build of render bridge after frame::encode de-monomorphization and draw_order heapsort (measured 890085 bytes), -20.2 KB
-simbiguity_render_wasm.simd.wasm 895000
+# reason: WebAssembly SIMD (simd128) build after removing dynamic f64::clamp float formatting (combined measured 864534 bytes)
+simbiguity_render_wasm.simd.wasm 882000
 
 # Sparse arrays and ball pit support, cuboid rendering and new WASM presets;
 # then the shared frame encoder's HDR pipeline plus level of detail and culled lights, +2.5 KB;
@@ -94,21 +99,25 @@ simbiguity_render_wasm.simd.wasm 895000
 # reason: ropes over pulleys: tension-only rope constraint, capstan friction, breaking tension, and Mechanisms demo Atwood machine, counterweighted sash window, and four-fall block and tackle (measured 774017 bytes), +27.9 KB (+3.7%)
 # reason: feature-gate unused clouds, outdoor, sss, and transmission passes out of simbiguity-render (keeps probes, measured 759645 bytes)
 # reason: de-monomorphized frame::encode, compact draw_order heapsort, and replaced core::slice::sort::stable instantiations in simbiguity-physics (measured 718857 bytes), -40.8 KB
-simbiguity_physics_wasm.wasm 733500
+# reason: remove dynamic f64::clamp float formatting from WASM release paths (combined measured 698681 bytes)
+simbiguity_physics_wasm.wasm 713000
 # reason: WebAssembly SIMD (simd128) build of physics bridge after frame::encode and physics sort de-duplication (measured 707026 bytes), -40.5 KB
-simbiguity_physics_wasm.simd.wasm 721500
+# reason: WebAssembly SIMD (simd128) build after removing dynamic f64::clamp float formatting (combined measured 686850 bytes)
+simbiguity_physics_wasm.simd.wasm 701000
 
 # reason: new waves bridge: strings, pipes, ripple tank, audio and spectrum, Rust-side raster (81 KB); tightened with scalar sqrt fallback (measured 81991 bytes)
 # reason: area lights, IES photometry, Sky IBL, contact shadows, physical camera post-processing, catalog materials, bevelled buoy meshes and Uniform::Triplanar in waves ocean 3D bridge (measured 349164 bytes)
 # reason: per-rotation probe averaging in simbiguity-render so still-scene bounce light settles without 4-frame pulsing (measured 354628 bytes)
 # reason: feature-gate unused probes, clouds, sss, and transmission passes out of simbiguity-render (keeps outdoor for ocean, measured 293830 bytes)
 # reason: de-monomorphized frame::encode and compact draw_order heapsort in simbiguity-render (measured 283932 bytes), -9.9 KB
-simbiguity_waves_wasm.wasm 290000
+# reason: remove core::fmt and dynamic f64::clamp float formatting from WASM release paths (combined measured 256543 bytes)
+simbiguity_waves_wasm.wasm 262000
 # reason: WebAssembly SIMD (simd128) build of waves bridge with area lights, physical camera post-processing, catalog materials, bevelled buoy meshes and Uniform::Triplanar (measured 345424 bytes)
 # reason: shared simbiguity-render updates from 16-texture-unit PBR shader fit (9a1011fd) pushed SIMD build slightly over prior tight limit (measured 351518 bytes)
 # reason: feature-gate unused probes, clouds, sss, and transmission passes out of simbiguity-render SIMD build (keeps outdoor for ocean, measured 290909 bytes)
 # reason: de-monomorphized frame::encode and compact draw_order heapsort in simbiguity-render SIMD build (measured 281009 bytes), -9.9 KB
-simbiguity_waves_wasm.simd.wasm 287000
+# reason: WebAssembly SIMD (simd128) build after removing core::fmt and dynamic f64::clamp float formatting (combined measured 253677 bytes)
+simbiguity_waves_wasm.simd.wasm 259000
 
 # reason: new audio bridge: two-room acoustics, doorway transmission, impulse responses, impact clicks, Rust-side raster (measured 74.9 KB)
 # reason: contact sounds: modal synthesis (bars, plates, rings), Hertz impacts, rolling and scraping, and the tap-the-table scenes, split into small tested helpers (measured 109387 bytes), +31.6 KB
@@ -138,9 +147,10 @@ simbiguity_audio_wasm.simd.wasm 156500
 # reason: 5 new subsurface-scattering materials and citations in simbiguity-materials catalog (measured 122086 bytes), +3.1 KB
 # reason: Geology erodibility/talus fields, 3 geomorphology citations, and sandstone + limestone entries in simbiguity-materials catalog (measured 124943 bytes), +2.9 KB
 # reason: 4 new granular materials and citations in simbiguity-materials catalog, plus paraffin-wax/primed-canvas offset by compact readout formatting
-simbiguity_thermal_wasm.wasm 130000
-# reason: WebAssembly SIMD (simd128) build of the thermal bridge with Geology and granular materials catalog, plus compact readout formatting
-simbiguity_thermal_wasm.simd.wasm 129000
+# reason: remove core::fmt and dynamic f64::clamp float formatting from WASM release paths (measured 101981 bytes), -28.0 KB (-21.5%)
+simbiguity_thermal_wasm.wasm 104500
+# reason: WebAssembly SIMD (simd128) build after removing core::fmt and dynamic f64::clamp float formatting (measured 100817 bytes), -28.1 KB (-21.8%)
+simbiguity_thermal_wasm.simd.wasm 103000
 
 # The walkable house gets its own bridge so it never weighs down the other 3D demos.
 # First-person camera, frustum and portal culling, per-room lights, LOD (measured 121.9 KB);
@@ -162,9 +172,11 @@ simbiguity_thermal_wasm.simd.wasm 129000
 # reason: simbiguity-props procedural prop kit (swept skirting, turned-leg tables & chairs, woven rugs, framed pictures, book stacks) furnishing the 10-room house (measured 399152 bytes)
 # reason: feature-gate unused clouds, outdoor, sss, and transmission passes out of simbiguity-render (keeps probes, measured 380777 bytes)
 # reason: de-monomorphized frame::encode<C: Camera> and compact draw_order heapsort in simbiguity-render (measured 364063 bytes), -16.7 KB
-simbiguity_house_wasm.wasm 371500
+# reason: remove core::fmt and dynamic f64::clamp float formatting from WASM release paths (combined measured 335979 bytes)
+simbiguity_house_wasm.wasm 343000
 # reason: WebAssembly SIMD (simd128) build of house bridge after frame::encode de-monomorphization and draw_order heapsort (measured 359103 bytes), -16.6 KB
-simbiguity_house_wasm.simd.wasm 366500
+# reason: WebAssembly SIMD (simd128) build after removing core::fmt and dynamic f64::clamp float formatting (combined measured 331023 bytes)
+simbiguity_house_wasm.simd.wasm 338000
 
 # The walk demo gets its own bridge: added to the physics bridge it measured
 # 221.7 KB against that bridge's 176 KB budget (+26%), far past the 5% cap.
@@ -190,12 +202,14 @@ simbiguity_house_wasm.simd.wasm 366500
 # reason: feature-gate optional physics subsystems (cloth, fracture, softbody, granular) out of simbiguity-walk-wasm via default-features = false (measured 545592 bytes), -136.5 KB (-20.0%)
 # reason: feature-gate unused clouds, outdoor, sss, and transmission passes out of simbiguity-render (keeps probes, measured 526095 bytes)
 # reason: de-monomorphized frame::encode, compact draw_order heapsort, and replaced core::slice::sort::stable instantiations in simbiguity-physics (measured 508233 bytes), -17.9 KB
-simbiguity_walk_wasm.wasm 518500
+# reason: remove dynamic f64::clamp float formatting from WASM release paths (combined measured 481730 bytes)
+simbiguity_walk_wasm.wasm 491500
 # reason: WebAssembly SIMD (simd128) build of walk bridge linking simbiguity-physics ropes over pulleys (measured 667725 bytes), +11.6 KB (+1.8%)
 # reason: feature-gate optional physics subsystems (cloth, fracture, softbody, granular) out of simbiguity-walk-wasm SIMD build via default-features = false (measured 536582 bytes), -134.8 KB (-20.1%)
 # reason: WebAssembly SIMD (simd128) build of walk bridge with feature-gated simbiguity-render passes (keeps probes, measured 517267 bytes)
 # reason: de-monomorphized frame::encode and physics sort de-duplication in walk SIMD build (measured 499412 bytes), -17.9 KB
-simbiguity_walk_wasm.simd.wasm 509500
+# reason: WebAssembly SIMD (simd128) build after removing dynamic f64::clamp float formatting (combined measured 472913 bytes)
+simbiguity_walk_wasm.simd.wasm 482500
 
 # New fluids bridge: the stable-fluids solver (built for speed, opt-level 3), three 3D smoke rooms with the shared frame encoder, and the 2D stir tank's raster (measured 156.4 KB);
 # reason: then the shared frame encoder's TAA, light in the air, dust motes and UpdateMesh, merged in from upstream (measured 165.4 KB), +9 KB (5.8% over the first measurement, 3.4% over the 160 KB budget)
@@ -211,22 +225,26 @@ simbiguity_walk_wasm.simd.wasm 509500
 # reason: area lights, IES photometry, Sky IBL, contact shadows, physical camera post-processing, catalog materials and Uniform::Triplanar in 3D fluid rooms (measured 473060 bytes)
 # reason: feature-gate unused clouds, outdoor, sss, and transmission passes out of simbiguity-render (keeps probes, measured 458262 bytes)
 # reason: de-monomorphized frame::encode and compact draw_order heapsort in simbiguity-render (measured 449191 bytes), -9.1 KB
-simbiguity_fluids_wasm.wasm 458500
+# reason: remove core::fmt and dynamic f64::clamp float formatting from WASM release paths (combined measured 418751 bytes)
+simbiguity_fluids_wasm.wasm 427500
 # reason: WebAssembly SIMD (simd128) build of fluids bridge after frame::encode de-monomorphization and draw_order heapsort (measured 454314 bytes), -9.1 KB
-simbiguity_fluids_wasm.simd.wasm 463500
+# reason: WebAssembly SIMD (simd128) build after removing core::fmt and dynamic f64::clamp float formatting (combined measured 423836 bytes)
+simbiguity_fluids_wasm.simd.wasm 432500
 
 # reason: new chemistry bridge: reaction rates (first order, Arrhenius, light dose), three scenes, two plot charts and readout text (measured 83271 bytes)
 # reason: reconcile budget after enforcing chemistry bridge in check-budgets.sh (flames, colour/plume temperature and radiant heat flux readouts, measured 108118 bytes), +24.8 KB
 # reason: deterministic IEEE-754 scalar sqrt fallback in simbiguity-math (measured 108498 bytes), +0.4 KB (+0.4%)
-simbiguity_chemistry_wasm.wasm 109600
-# reason: WebAssembly SIMD (simd128) build of the chemistry bridge (measured 107695 bytes)
-simbiguity_chemistry_wasm.simd.wasm 108800
+# reason: remove core::fmt and dynamic f64::clamp float formatting from WASM release paths (measured 79798 bytes), -29.5 KB (-27.0%)
+simbiguity_chemistry_wasm.wasm 82000
+# reason: WebAssembly SIMD (simd128) build after removing core::fmt and dynamic f64::clamp float formatting (measured 78966 bytes), -29.4 KB (-27.2%)
+simbiguity_chemistry_wasm.simd.wasm 81000
 
 # reason: new colour bridge: spectra, the CIE observer, ΔE 2000, 23 measured pigment spectra, Kubelka–Munk mixing and matching, and five scenes as JSON (measured 110114 bytes)
 # reason: deterministic IEEE-754 scalar sqrt fallback in simbiguity-math (measured 110743 bytes), +0.6 KB (+0.6%)
-simbiguity_colour_wasm.wasm 112000
-# reason: WebAssembly SIMD (simd128) build of the colour bridge (measured 109242 bytes)
-simbiguity_colour_wasm.simd.wasm 110500
+# reason: remove core::fmt float formatting from WASM release paths (measured 80251 bytes), -30.6 KB (-27.6%)
+simbiguity_colour_wasm.wasm 82500
+# reason: WebAssembly SIMD (simd128) build after removing core::fmt float formatting (measured 78633 bytes), -30.7 KB (-28.1%)
+simbiguity_colour_wasm.simd.wasm 81000
 
 # reason: new moisture bridge: Kirchhoff-Richards capillary solver (opt-level 3), Magnus evaporation, solute coffee-ring staining and 3D PBR wet_material textures with layered-surfaces catalog (measured 175692 bytes)
 # reason: shared frame encoder SSS pass + 5 new translucent catalog materials in simbiguity-materials (measured 186151 bytes), +6.7 KB
@@ -238,10 +256,12 @@ simbiguity_colour_wasm.simd.wasm 110500
 # reason: drop unneeded opt-level = 3 release override for simbiguity-moisture (inherits workspace opt-level = "z", measured 301506 bytes)
 # reason: feature-gate unused clouds, outdoor, sss, and transmission passes out of simbiguity-render (keeps probes, measured 281651 bytes)
 # reason: de-monomorphized frame::encode and compact draw_order heapsort in simbiguity-render (measured 272288 bytes), -9.4 KB
-simbiguity_moisture_wasm.wasm 278000
+# reason: remove core::fmt and dynamic f64::clamp float formatting from WASM release paths (combined measured 246183 bytes)
+simbiguity_moisture_wasm.wasm 251500
 # reason: feature-gate unused clouds, outdoor, sss, and transmission passes out of simbiguity-render SIMD build (keeps probes, measured 278715 bytes)
 # reason: de-monomorphized frame::encode and compact draw_order heapsort in simbiguity-render SIMD build (measured 269351 bytes), -9.4 KB
-simbiguity_moisture_wasm.simd.wasm 275000
+# reason: WebAssembly SIMD (simd128) build after removing core::fmt and dynamic f64::clamp float formatting (combined measured 243268 bytes)
+simbiguity_moisture_wasm.simd.wasm 248500
 
 # reason: new flocks bridge: topological boids murmuration, predator evasion, Vicsek phase transition, WeatherSim wind, instanced 3D rendering and simbiguity-plot chart (measured 215102 bytes)
 # reason: area lights, IES photometry, Sky IBL, contact shadows, physical camera post-processing, catalog materials and Uniform::Triplanar in flocks 3D views (measured 338618 bytes)
@@ -249,39 +269,47 @@ simbiguity_moisture_wasm.simd.wasm 275000
 # reason: drop unneeded opt-level = 3 release override for simbiguity-flocks (inherits workspace opt-level = "z", measured 337566 bytes)
 # reason: feature-gate unused probes, clouds, sss, and transmission passes out of simbiguity-render (keeps outdoor for instance sets, measured 277926 bytes)
 # reason: de-monomorphized frame::encode and compact draw_order heapsort in simbiguity-render (measured 268027 bytes), -9.9 KB
-simbiguity_flocks_wasm.wasm 273500
+# reason: remove core::fmt and dynamic f64::clamp float formatting from WASM release paths (combined measured 241122 bytes)
+simbiguity_flocks_wasm.wasm 246000
 # reason: feature-gate unused probes, clouds, sss, and transmission passes out of simbiguity-render SIMD build (keeps outdoor for instance sets, measured 275287 bytes)
 # reason: de-monomorphized frame::encode and compact draw_order heapsort in simbiguity-render SIMD build (measured 265386 bytes), -9.9 KB
-simbiguity_flocks_wasm.simd.wasm 271000
+# reason: WebAssembly SIMD (simd128) build after removing core::fmt and dynamic f64::clamp float formatting (combined measured 238485 bytes)
+simbiguity_flocks_wasm.simd.wasm 243500
 
 # reason: new terrain bridge: Braun-Willett stream-power incision, Priority-Flood lakes, hillslope diffusion, talus slumping, layered rock catalog, shallow-water pipe storm gullies (opt-level 3), and clipmap 3D encoder (measured 249073 bytes)
 # reason: Look::realistic() default look, Uniform::Snow, opaque lit Instances, snow + granular materials catalog, area lights (LTC tables, sphere/tube/rect), IES photometry, Sky IBL, contact shadows and physical camera post-processing in the shared frame encoder
 # reason: feature-gate unused probes, clouds, sss, and transmission passes out of simbiguity-render (keeps outdoor for clipmap terrain, measured 289205 bytes)
 # reason: de-monomorphized frame::encode and compact draw_order heapsort in simbiguity-render (measured 279387 bytes), -9.8 KB
-simbiguity_terrain_wasm.wasm 285000
+# reason: remove dynamic f64::clamp float formatting from WASM release paths (combined measured 252833 bytes)
+simbiguity_terrain_wasm.wasm 258000
 # reason: WebAssembly SIMD (simd128) build of terrain bridge after frame::encode de-monomorphization and draw_order heapsort (measured 280798 bytes), -9.8 KB
-simbiguity_terrain_wasm.simd.wasm 286500
+# reason: WebAssembly SIMD (simd128) build after removing dynamic f64::clamp float formatting (combined measured 254248 bytes)
+simbiguity_terrain_wasm.simd.wasm 259500
 
 # reason: area lights, IES photometry, Sky IBL, contact shadows, physical camera post-processing, catalog materials and Uniform::Triplanar in plants 3D bridge (measured 394249 bytes)
 # reason: shared simbiguity-render updates from 16-texture-unit PBR shader fit (9a1011fd) pushed scalar build slightly over prior tight limit (measured 400681 bytes)
 # reason: drop unneeded opt-level = 3 release override for simbiguity-plants (inherits workspace opt-level = "z", measured 390804 bytes)
 # reason: feature-gate unused probes, clouds, sss, and transmission passes out of simbiguity-render (keeps outdoor for instance sets and grass, measured 332388 bytes)
 # reason: de-monomorphized frame::encode and compact draw_order heapsort in simbiguity-render (measured 323055 bytes), -9.3 KB
-simbiguity_plants_wasm.wasm 330000
+# reason: remove core::fmt and dynamic f64::clamp float formatting from WASM release paths (combined measured 292084 bytes)
+simbiguity_plants_wasm.wasm 298000
 # reason: WebAssembly SIMD (simd128) build of plants bridge with area lights, physical camera post-processing, catalog materials and Uniform::Triplanar (measured 389427 bytes)
 # reason: shared simbiguity-render updates from 16-texture-unit PBR shader fit (9a1011fd) pushed SIMD build slightly over prior tight limit (measured 395803 bytes)
 # reason: drop unneeded opt-level = 3 release override for simbiguity-plants SIMD build (inherits workspace opt-level = "z", measured 386032 bytes)
 # reason: feature-gate unused probes, clouds, sss, and transmission passes out of simbiguity-render SIMD build (keeps outdoor for instance sets and grass, measured 328492 bytes)
 # reason: de-monomorphized frame::encode and compact draw_order heapsort in simbiguity-render SIMD build (measured 319157 bytes), -9.3 KB
-simbiguity_plants_wasm.simd.wasm 326000
+# reason: WebAssembly SIMD (simd128) build after removing core::fmt and dynamic f64::clamp float formatting (combined measured 288200 bytes)
+simbiguity_plants_wasm.simd.wasm 294000
 
 # reason: area lights, IES photometry, Sky IBL, contact shadows, physical camera post-processing, catalog materials, bevelled cottage geometry and Uniform::Triplanar in snow 3D bridge (measured 304823 bytes)
 # reason: per-rotation probe averaging in simbiguity-render so still-scene bounce light settles without 4-frame pulsing (measured 310297 bytes)
 # reason: feature-gate unused clouds, outdoor, sss, and transmission passes out of simbiguity-render (keeps probes, measured 291082 bytes)
 # reason: de-monomorphized frame::encode and compact draw_order heapsort in simbiguity-render (measured 281765 bytes), -9.3 KB
-simbiguity_snow_wasm.wasm 287500
+# reason: remove core::fmt and dynamic f64::clamp float formatting from WASM release paths (combined measured 255187 bytes)
+simbiguity_snow_wasm.wasm 260500
 # reason: WebAssembly SIMD (simd128) build of snow bridge after frame::encode de-monomorphization and draw_order heapsort (measured 278867 bytes), -9.3 KB
-simbiguity_snow_wasm.simd.wasm 284500
+# reason: WebAssembly SIMD (simd128) build after removing core::fmt and dynamic f64::clamp float formatting (combined measured 252303 bytes)
+simbiguity_snow_wasm.simd.wasm 257500
 # reason: classical ciphers engine WebAssembly build
 simbiguity_ciphers_wasm.wasm 25000
 # reason: classical ciphers engine WebAssembly SIMD build
@@ -289,43 +317,44 @@ simbiguity_ciphers_wasm.simd.wasm 25000
 
 # reason: new life bridge: Lotka–Volterra predator–prey cycles, 3-species Conservatory garden food chain, Mendelian Punnett-square crosses, chi-squared test, and simbiguity-plot charts (measured 107073 bytes)
 # reason: drop unneeded opt-level = 3 release override for simbiguity-life (inherits workspace opt-level = "z", measured 104615 bytes)
-simbiguity_life_wasm.wasm 106500
-# reason: drop unneeded opt-level = 3 release override for simbiguity-life SIMD build (inherits workspace opt-level = "z", measured 103697 bytes)
-simbiguity_life_wasm.simd.wasm 105500
+# reason: remove core::fmt and dynamic f64::clamp float formatting from WASM release paths (measured 74793 bytes), -29.8 KB (-28.5%)
+simbiguity_life_wasm.wasm 77000
+# reason: WebAssembly SIMD (simd128) build after removing core::fmt and dynamic f64::clamp float formatting (measured 73781 bytes), -29.9 KB (-28.8%)
+simbiguity_life_wasm.simd.wasm 76000
 
 # reason: new bioelectric engine WebAssembly build: EEG infinite/sphere/4-shell Legendre, MEG Sarvas, ECG Einthoven & lead swaps, lead field, MNE/wMNE & null-space (measured 87178 bytes)
-simbiguity_bioelectric_wasm.wasm 90000
-# reason: new bioelectric engine WebAssembly SIMD build (measured 85812 bytes)
-simbiguity_bioelectric_wasm.simd.wasm 89000
-# reason: new hemodynamics bridge (canonical HRF, Balloon-Windkessel, arterial Windkessel) (measured 69284 bytes)
-simbiguity_hemodynamics_wasm.wasm 72000
-# reason: WebAssembly SIMD (simd128) build of the hemodynamics bridge (measured 68405 bytes)
-simbiguity_hemodynamics_wasm.simd.wasm 71000
+# reason: remove core::fmt float formatting from WASM release paths (measured 58741 bytes), -28.5 KB (-32.6%)
+simbiguity_bioelectric_wasm.wasm 61000
+# reason: WebAssembly SIMD (simd128) build after removing core::fmt float formatting (measured 57380 bytes), -28.5 KB (-33.2%)
+simbiguity_bioelectric_wasm.simd.wasm 59500
+# reason: remove core::fmt float formatting from WASM release paths (measured 41940 bytes), -27.3 KB (-39.5%)
+simbiguity_hemodynamics_wasm.wasm 44000
+# reason: WebAssembly SIMD (simd128) build after removing core::fmt float formatting (measured 41043 bytes), -27.4 KB (-40.0%)
+simbiguity_hemodynamics_wasm.simd.wasm 43000
 
-# reason: new signals foundation WebAssembly build: sampling/aliasing, RBJ biquad & zero-phase filtfilt, Welch PSD, trial averaging, coherence & PLV, robust scaling (measured 91869 bytes)
-simbiguity_signals_wasm.wasm 94500
-# reason: new signals foundation WebAssembly SIMD build (measured 90446 bytes)
-simbiguity_signals_wasm.simd.wasm 93000
-# reason: new neurons bridge (LIF, Hodgkin-Huxley with Q10, compartmental cable, bare & myelinated axons, Helmholtz timing, alpha-synapse half-centre oscillator) (measured 83984 bytes)
-simbiguity_neurons_wasm.wasm 87000
-# reason: WebAssembly SIMD (simd128) build of the neurons bridge (measured 82929 bytes)
-simbiguity_neurons_wasm.simd.wasm 86000
+# reason: remove core::fmt and dynamic f64::clamp float formatting from WASM release paths (measured 61735 bytes), -29.2 KB (-32.1%)
+simbiguity_signals_wasm.wasm 64000
+# reason: WebAssembly SIMD (simd128) build after removing core::fmt and dynamic f64::clamp float formatting (measured 60352 bytes), -29.3 KB (-32.7%)
+simbiguity_signals_wasm.simd.wasm 62500
+# reason: remove core::fmt float formatting from WASM release paths (measured 56343 bytes), -27.6 KB (-32.9%)
+simbiguity_neurons_wasm.wasm 58500
+# reason: WebAssembly SIMD (simd128) build after removing core::fmt float formatting (measured 55157 bytes), -27.7 KB (-33.4%)
+simbiguity_neurons_wasm.simd.wasm 57500
 
-# reason: new perception engine WebAssembly build: Weber/Fechner/Stevens, SDT/ROC, psychometric/Levitt staircases, ex-Gaussian RT/Donders/Hick, V1 retinotopy & lesions (measured 77969 bytes)
-simbiguity_perception_wasm.wasm 81000
-# reason: new perception engine WebAssembly SIMD build (measured 76764 bytes)
-simbiguity_perception_wasm.simd.wasm 80000
+# reason: remove core::fmt and dynamic f64::clamp float formatting from WASM release paths (measured 47935 bytes), -30.0 KB (-38.5%)
+simbiguity_perception_wasm.wasm 50000
+# reason: WebAssembly SIMD (simd128) build after removing core::fmt and dynamic f64::clamp float formatting (measured 46877 bytes), -29.8 KB (-38.9%)
+simbiguity_perception_wasm.simd.wasm 49000
 
-# reason: new rhythms engine WebAssembly build: Kuramoto phase networks, two-oscillator Adler pair, Wilson-Cowan E-I populations, Jansen-Rit alpha column & FFT spectrum (measured 76807 bytes)
-simbiguity_rhythms_wasm.wasm 79500
-# reason: new rhythms engine WebAssembly SIMD build (measured 75756 bytes)
-simbiguity_rhythms_wasm.simd.wasm 78500
-# reason: new learn bridge (OLS/ridge/logistic, linear & attentive probes, k-means++/RVQ, PCA, masked reconstruction, 2-layer MLP, power-law scaling) (measured 114438 bytes)
-simbiguity_learn_wasm.wasm 118000
-# reason: WebAssembly SIMD (simd128) build of the learn bridge (measured 112678 bytes)
-simbiguity_learn_wasm.simd.wasm 116000
-# reason: new turbid bridge (Farrell diffusion, seeded MCML photon tracing, 4-layer head fNIRS MBLL, finger candlelight & subsurface comparison) (measured 91488 bytes)
-# reason: drop unneeded opt-level = 3 release override for simbiguity-turbid (inherits workspace opt-level = "z", measured 86881 bytes)
-simbiguity_turbid_wasm.wasm 89000
-# reason: drop unneeded opt-level = 3 release override for simbiguity-turbid SIMD build (inherits workspace opt-level = "z", measured 85185 bytes)
-simbiguity_turbid_wasm.simd.wasm 87500
+# reason: remove core::fmt float formatting from WASM release paths (measured 51352 bytes), -26.9 KB (-34.4%)
+simbiguity_rhythms_wasm.wasm 53500
+# reason: WebAssembly SIMD (simd128) build after removing core::fmt float formatting (measured 50225 bytes), -27.0 KB (-35.0%)
+simbiguity_rhythms_wasm.simd.wasm 52500
+# reason: remove core::fmt float formatting from WASM release paths (measured 87547 bytes), -27.0 KB (-23.6%)
+simbiguity_learn_wasm.wasm 90000
+# reason: WebAssembly SIMD (simd128) build after removing core::fmt float formatting (measured 85675 bytes), -27.1 KB (-24.0%)
+simbiguity_learn_wasm.simd.wasm 88000
+# reason: remove core::fmt and dynamic f64::clamp float formatting from WASM release paths (measured 57520 bytes), -29.4 KB (-33.8%)
+simbiguity_turbid_wasm.wasm 60000
+# reason: WebAssembly SIMD (simd128) build after removing core::fmt and dynamic f64::clamp float formatting (measured 55752 bytes), -29.4 KB (-34.6%)
+simbiguity_turbid_wasm.simd.wasm 58000

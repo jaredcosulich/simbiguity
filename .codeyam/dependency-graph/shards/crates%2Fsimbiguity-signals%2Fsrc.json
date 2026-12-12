@@ -25,8 +25,8 @@
     "crates/simbiguity-signals/src/epochs.rs::baseline_correct": {
       "filePath": "crates/simbiguity-signals/src/epochs.rs",
       "importedBy": [
-        "crates/simbiguity-rhythms/src/jansen_rit.rs::compute_welch_psd",
         "crates/simbiguity-rhythms/tests/acceptance.rs::jansen_rit_makes_alpha",
+        "crates/simbiguity-rhythms/src/jansen_rit.rs::compute_welch_psd",
         "crates/simbiguity-signals/src/lib.rs::__file_root__",
         "crates/simbiguity-signals/src/tests.rs::epochs_extraction_baseline_and_errors",
         "crates/simbiguity-signals-wasm/src/eval_epochs_sync.rs::eval_epochs"
@@ -113,6 +113,9 @@
     "crates/simbiguity-signals/src/error.rs::SignalError": {
       "filePath": "crates/simbiguity-signals/src/error.rs",
       "importedBy": [
+        "crates/simbiguity-signals/src/error.rs::SignalError::fmt",
+        "crates/simbiguity-signals/src/error.rs::validate_rate",
+        "crates/simbiguity-signals/src/error.rs::validate_samples",
         "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity-rhythms/src/jansen_rit.rs::map_signal_error",
         "crates/simbiguity-signals/src/epochs.rs::average_epochs",
@@ -120,9 +123,6 @@
         "crates/simbiguity-signals/src/epochs.rs::extract_epochs",
         "crates/simbiguity-signals/src/epochs.rs::extract_epochs_samples",
         "crates/simbiguity-signals/src/epochs.rs::rms",
-        "crates/simbiguity-signals/src/error.rs::SignalError::fmt",
-        "crates/simbiguity-signals/src/error.rs::validate_rate",
-        "crates/simbiguity-signals/src/error.rs::validate_samples",
         "crates/simbiguity-signals/src/filter.rs::Biquad",
         "crates/simbiguity-signals/src/filter.rs::Biquad::apply",
         "crates/simbiguity-signals/src/filter.rs::Biquad::band_pass",
@@ -180,7 +180,8 @@
         "crates/simbiguity-signals-wasm/src/eval_epochs_sync.rs::eval_epochs",
         "crates/simbiguity-signals-wasm/src/eval_epochs_sync.rs::eval_sync",
         "crates/simbiguity-signals-wasm/src/eval_filter_alias.rs::eval_alias",
-        "crates/simbiguity-signals-wasm/src/eval_filter_alias.rs::eval_filter"
+        "crates/simbiguity-signals-wasm/src/eval_filter_alias.rs::eval_filter",
+        "crates/simbiguity-signals-wasm/src/lib.rs::signal_error_str"
       ],
       "imports": [
         "crates/simbiguity-signals/src/error.rs::SignalError::EmptySignal",
@@ -1705,13 +1706,14 @@
         "crates/simbiguity-signals-wasm/src/eval_filter_alias.rs::eval_filter"
       ],
       "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
         "crates/simbiguity-signals/src/error.rs::SignalError",
         "crates/simbiguity-signals/src/error.rs::validate_samples",
         "crates/simbiguity-signals/src/scaling.rs::quantile_sorted"
       ],
       "name": "robust_scale",
       "namedMethods": [
-        "clamp",
+        "clamp_f64",
         "is_finite",
         "len",
         "push",
@@ -1862,8 +1864,8 @@
     "crates/simbiguity-signals/src/spectrum.rs::default_welch_segment_len": {
       "filePath": "crates/simbiguity-signals/src/spectrum.rs",
       "importedBy": [
-        "crates/simbiguity-rhythms/src/jansen_rit.rs::compute_welch_psd",
         "crates/simbiguity-rhythms/tests/acceptance.rs::jansen_rit_makes_alpha",
+        "crates/simbiguity-rhythms/src/jansen_rit.rs::compute_welch_psd",
         "crates/simbiguity-rhythms-wasm/src/cortex.rs::append_cortex_spectrum",
         "crates/simbiguity-signals/src/lib.rs::__file_root__",
         "crates/simbiguity-signals/src/tests.rs::default_welch_segment_len_boundaries_and_psd"
@@ -1901,8 +1903,8 @@
     "crates/simbiguity-signals/src/spectrum.rs::peak_frequency_in_band": {
       "filePath": "crates/simbiguity-signals/src/spectrum.rs",
       "importedBy": [
-        "crates/simbiguity-rhythms/src/jansen_rit.rs::peak_frequency_hz",
         "crates/simbiguity-rhythms/tests/acceptance.rs::jansen_rit_makes_alpha",
+        "crates/simbiguity-rhythms/src/jansen_rit.rs::peak_frequency_hz",
         "crates/simbiguity-signals/src/lib.rs::__file_root__",
         "crates/simbiguity-signals/src/tests.rs::spectrum_windows_band_power_and_errors"
       ],
@@ -1947,8 +1949,8 @@
     "crates/simbiguity-signals/src/spectrum.rs::welch_psd": {
       "filePath": "crates/simbiguity-signals/src/spectrum.rs",
       "importedBy": [
-        "crates/simbiguity-rhythms/src/jansen_rit.rs::compute_welch_psd",
         "crates/simbiguity-rhythms/tests/acceptance.rs::jansen_rit_makes_alpha",
+        "crates/simbiguity-rhythms/src/jansen_rit.rs::compute_welch_psd",
         "crates/simbiguity-rhythms-wasm/src/cortex.rs::append_cortex_spectrum",
         "crates/simbiguity-signals/src/lib.rs::__file_root__",
         "crates/simbiguity-signals/src/tests.rs::default_welch_segment_len_boundaries_and_psd",
@@ -2736,8 +2738,8 @@
         "crates/simbiguity-signals/src/lib.rs"
       ],
       "importedBy": [
-        "crates/simbiguity-rhythms/src/jansen_rit.rs",
         "crates/simbiguity-rhythms/tests/acceptance.rs",
+        "crates/simbiguity-rhythms/src/jansen_rit.rs",
         "crates/simbiguity-signals/src/lib.rs",
         "crates/simbiguity-signals/src/lib.rs",
         "crates/simbiguity-signals/src/lib.rs",
@@ -2790,7 +2792,8 @@
         "crates/simbiguity-signals/src/sync.rs",
         "crates/simbiguity-signals/src/tests.rs",
         "crates/simbiguity-signals-wasm/src/eval_epochs_sync.rs",
-        "crates/simbiguity-signals-wasm/src/eval_filter_alias.rs"
+        "crates/simbiguity-signals-wasm/src/eval_filter_alias.rs",
+        "crates/simbiguity-signals-wasm/src/lib.rs"
       ],
       "imports": []
     },
@@ -2936,7 +2939,8 @@
       "imports": [
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-signals/src/error.rs",
-        "crates/simbiguity-signals/src/error.rs"
+        "crates/simbiguity-signals/src/error.rs",
+        "crates/simbiguity-math/src/float.rs"
       ]
     },
     "crates/simbiguity-signals/src/spectrum.rs": {
@@ -2944,15 +2948,15 @@
         "crates/simbiguity-signals/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-rhythms/tests/acceptance.rs",
+        "crates/simbiguity-rhythms/tests/acceptance.rs",
+        "crates/simbiguity-rhythms/tests/acceptance.rs",
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity-rhythms/src/jansen_rit.rs",
         "crates/simbiguity-rhythms/src/jansen_rit.rs",
         "crates/simbiguity-rhythms/src/jansen_rit.rs",
         "crates/simbiguity-rhythms/src/jansen_rit.rs",
-        "crates/simbiguity-rhythms/tests/acceptance.rs",
-        "crates/simbiguity-rhythms/tests/acceptance.rs",
-        "crates/simbiguity-rhythms/tests/acceptance.rs",
         "crates/simbiguity-rhythms-wasm/src/cortex.rs",
         "crates/simbiguity-rhythms-wasm/src/cortex.rs",
         "crates/simbiguity-rhythms-wasm/src/cortex.rs",

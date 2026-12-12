@@ -18,9 +18,49 @@ static mut OUT_BUF: Vec<f64> = Vec::new();
 static mut METRICS_BUF: [f64; 5] = [0.0; 5];
 static mut LAST_ERROR: String = String::new();
 
+fn write_hemodynamics_error(out: &mut String, err: HemodynamicsError) {
+    out.clear();
+    match err {
+        HemodynamicsError::NonPositiveTimeConstant { name, .. } => {
+            out.push_str("time constant `");
+            out.push_str(name);
+            out.push_str("` must be positive and finite");
+        }
+        HemodynamicsError::NonPositiveVolume(_) => {
+            out.push_str("volume must be positive and finite")
+        }
+        HemodynamicsError::NonPositiveStep(_) => {
+            out.push_str("time step must be positive and finite")
+        }
+        HemodynamicsError::StepExceedsLimit { .. } => {
+            out.push_str("time step exceeds stable RK4 limit")
+        }
+        HemodynamicsError::NonPositiveParameter { name, .. } => {
+            out.push_str("parameter `");
+            out.push_str(name);
+            out.push_str("` must be positive and finite");
+        }
+        HemodynamicsError::NegativeParameter { name, .. } => {
+            out.push_str("parameter `");
+            out.push_str(name);
+            out.push_str("` must be non-negative and finite");
+        }
+        HemodynamicsError::InvalidExtractionFraction(_) => {
+            out.push_str("extraction fraction must lie inside (0, 1)")
+        }
+        HemodynamicsError::NonFiniteInput => out.push_str("input contains NaN or infinity"),
+        HemodynamicsError::EmptySignal => {
+            out.push_str("signal or kernel must contain at least one sample")
+        }
+        HemodynamicsError::SingularSystem => {
+            out.push_str("deconvolution system is singular; increase lambda")
+        }
+    }
+}
+
 fn set_error(err: HemodynamicsError) -> i32 {
     unsafe {
-        LAST_ERROR = err.to_string();
+        write_hemodynamics_error(&mut LAST_ERROR, err);
     }
     -1
 }

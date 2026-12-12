@@ -67,7 +67,7 @@ pub fn robust_scale(samples: &[f64], clip_limit: Option<f64>) -> Result<Vec<f64>
     for &x in samples {
         let mut v = (x - med) * inv_scale;
         if let Some(limit) = clip_limit {
-            v = v.clamp(-limit, limit);
+            v = simbiguity_math::clamp_f64(v, -limit, limit);
         }
         out.push(v);
     }

@@ -143,7 +143,7 @@ impl FlagshipView {
     pub fn look_delta(&mut self, d_yaw: f64, d_pitch: f64) {
         self.camera.yaw += d_yaw;
         let lim = 80_f64.to_radians();
-        self.camera.pitch = (self.camera.pitch + d_pitch).clamp(-lim, lim);
+        self.camera.pitch = simbiguity_math::clamp_f64(self.camera.pitch + d_pitch, -lim, lim);
     }
 
     /// Steps walking movement, cloth curtain simulation, and eye auto-exposure

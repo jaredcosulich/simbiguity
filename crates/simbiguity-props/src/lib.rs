@@ -292,7 +292,7 @@ impl HingedPart {
     /// Rigid transform placing this part at `angle` radians (clamped to
     /// `[min_angle, max_angle]`) around `axis` through `pivot`.
     pub fn transform_at(&self, angle: f64) -> Transform {
-        let clamped = angle.clamp(self.min_angle, self.max_angle);
+        let clamped = simbiguity_math::clamp_f64(angle, self.min_angle, self.max_angle);
         pivot_transform(self.pivot, self.axis, clamped)
     }
 
@@ -319,7 +319,7 @@ impl SlidingPart {
     /// Rigid translation placing this part at `distance` metres along `axis`
     /// (clamped to `[0.0, max_travel]`).
     pub fn transform_at(&self, distance: f64) -> Transform {
-        let d = distance.clamp(0.0, self.max_travel);
+        let d = simbiguity_math::clamp_f64(distance, 0.0, self.max_travel);
         Transform::from_position(self.axis * d)
     }
 

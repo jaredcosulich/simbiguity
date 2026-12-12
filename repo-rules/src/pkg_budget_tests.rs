@@ -669,4 +669,134 @@ simbiguity-render = { path = \"../simbiguity-render\", default-features = false,
             max_delta_bytes: -16_000,
         });
     }
+
+    /// Removing `core::fmt` and dynamic-bound `f64::clamp` float formatting
+    /// from WASM release paths must expose `clamp_f64`/`clamp_f32` in
+    /// `simbiguity-math`, tighten both house WASM budgets in
+    /// `site/pkg-budget.txt`, and reduce `simbiguity_house_wasm.wasm` by at
+    /// least 24 000 bytes from its 402 366 B baseline
+    /// (`house_wasm_size_reduced <= -24000`).
+    #[test]
+    fn house_wasm_size_reduced() {
+        let root = repo_root();
+
+        let float_src = fs::read_to_string(root.join("crates/simbiguity-math/src/float.rs"))
+            .expect("read simbiguity-math float.rs");
+        assert!(
+            float_src.contains("pub fn clamp_f64(") && float_src.contains("pub fn clamp_f32("),
+            "simbiguity-math/src/float.rs must define clamp_f64 and clamp_f32"
+        );
+
+        let budget_content =
+            fs::read_to_string(root.join("site/pkg-budget.txt")).expect("read site/pkg-budget.txt");
+        let entries = parse_pkg_budget(&budget_content).unwrap_or_else(|e| panic!("{e}"));
+
+        // Pre-change budgets and baseline sizes from docs/wasm-size-report.md (commit 8e8cb475).
+        let scalar_pre_budget: i64 = 406_000;
+        let simd_pre_budget: i64 = 400_000;
+        let scalar_baseline: i64 = 402_366;
+        let simd_baseline: i64 = 397_044;
+
+        let scalar_budget = budget_of(&entries, "simbiguity_house_wasm.wasm");
+        let simd_budget = budget_of(&entries, "simbiguity_house_wasm.simd.wasm");
+        assert!(
+            (scalar_budget as i64 - scalar_pre_budget) <= -24_000,
+            "simbiguity_house_wasm.wasm budget ({scalar_budget}) must drop at least 24000 B from {scalar_pre_budget}"
+        );
+        assert!(
+            (simd_budget as i64 - simd_pre_budget) <= -23_500,
+            "simbiguity_house_wasm.simd.wasm budget ({simd_budget}) must drop at least 23500 B from {simd_pre_budget}"
+        );
+
+        let scalar_path = root.join("site/pkg/simbiguity_house_wasm.wasm");
+        if scalar_path.exists() {
+            let actual = fs::metadata(&scalar_path).unwrap().len();
+            check_wasm_size("simbiguity_house_wasm.wasm", actual, scalar_budget)
+                .unwrap_or_else(|e| panic!("{e}"));
+            let delta = actual as i64 - scalar_baseline;
+            assert!(
+                delta <= -24_000,
+                "house_wasm_size_reduced = {delta} B (actual {actual} vs baseline {scalar_baseline}), expected <= -24000 B"
+            );
+        }
+
+        let simd_path = root.join("site/pkg/simbiguity_house_wasm.simd.wasm");
+        if simd_path.exists() {
+            let actual = fs::metadata(&simd_path).unwrap().len();
+            check_wasm_size("simbiguity_house_wasm.simd.wasm", actual, simd_budget)
+                .unwrap_or_else(|e| panic!("{e}"));
+            let delta = actual as i64 - simd_baseline;
+            assert!(
+                delta <= -24_000,
+                "house_wasm_simd_size_reduced = {delta} B (actual {actual} vs baseline {simd_baseline}), expected <= -24000 B"
+            );
+        }
+    }
+
+    /// Removing `core::fmt` and dynamic-bound `f64::clamp` float formatting
+    /// from WASM release paths must keep `format!` out of
+    /// `simbiguity-plot/src/ticks.rs`, tighten both circuits-view WASM budgets
+    /// in `site/pkg-budget.txt`, and reduce `simbiguity_circuits_view_wasm.wasm`
+    /// by at least 25 000 bytes from its 465 188 B baseline
+    /// (`circuits_view_wasm_size_reduced <= -25000`).
+    #[test]
+    fn circuits_view_wasm_size_reduced() {
+        let root = repo_root();
+
+        let ticks_src = fs::read_to_string(root.join("crates/simbiguity-plot/src/ticks.rs"))
+            .expect("read simbiguity-plot ticks.rs");
+        assert!(
+            !ticks_src.contains("format!("),
+            "simbiguity-plot/src/ticks.rs must not use format! in release paths"
+        );
+
+        let budget_content =
+            fs::read_to_string(root.join("site/pkg-budget.txt")).expect("read site/pkg-budget.txt");
+        let entries = parse_pkg_budget(&budget_content).unwrap_or_else(|e| panic!("{e}"));
+
+        // Pre-change budgets and baseline sizes from docs/wasm-size-report.md (commit 8e8cb475).
+        let scalar_pre_budget: i64 = 466_000;
+        let simd_pre_budget: i64 = 462_000;
+        let scalar_baseline: i64 = 465_188;
+        let simd_baseline: i64 = 460_983;
+
+        let scalar_budget = budget_of(&entries, "simbiguity_circuits_view_wasm.wasm");
+        let simd_budget = budget_of(&entries, "simbiguity_circuits_view_wasm.simd.wasm");
+        assert!(
+            (scalar_budget as i64 - scalar_pre_budget) <= -20_000,
+            "simbiguity_circuits_view_wasm.wasm budget ({scalar_budget}) must drop at least 20000 B from {scalar_pre_budget}"
+        );
+        assert!(
+            (simd_budget as i64 - simd_pre_budget) <= -20_000,
+            "simbiguity_circuits_view_wasm.simd.wasm budget ({simd_budget}) must drop at least 20000 B from {simd_pre_budget}"
+        );
+
+        let scalar_path = root.join("site/pkg/simbiguity_circuits_view_wasm.wasm");
+        if scalar_path.exists() {
+            let actual = fs::metadata(&scalar_path).unwrap().len();
+            check_wasm_size("simbiguity_circuits_view_wasm.wasm", actual, scalar_budget)
+                .unwrap_or_else(|e| panic!("{e}"));
+            let delta = actual as i64 - scalar_baseline;
+            assert!(
+                delta <= -25_000,
+                "circuits_view_wasm_size_reduced = {delta} B (actual {actual} vs baseline {scalar_baseline}), expected <= -25000 B"
+            );
+        }
+
+        let simd_path = root.join("site/pkg/simbiguity_circuits_view_wasm.simd.wasm");
+        if simd_path.exists() {
+            let actual = fs::metadata(&simd_path).unwrap().len();
+            check_wasm_size(
+                "simbiguity_circuits_view_wasm.simd.wasm",
+                actual,
+                simd_budget,
+            )
+            .unwrap_or_else(|e| panic!("{e}"));
+            let delta = actual as i64 - simd_baseline;
+            assert!(
+                delta <= -25_000,
+                "circuits_view_wasm_simd_size_reduced = {delta} B (actual {actual} vs baseline {simd_baseline}), expected <= -25000 B"
+            );
+        }
+    }
 }

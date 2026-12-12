@@ -30,9 +30,26 @@ static mut LAST_ERROR: String = String::new();
 static mut LIVE_KURAMOTO: Option<LiveKuramoto> = None;
 static mut LIVE_PAIR: Option<LivePair> = None;
 
+fn write_rhythms_error(out: &mut String, err: &RhythmsError) {
+    out.clear();
+    match err {
+        RhythmsError::EmptyNetwork => out.push_str("oscillator network must not be empty"),
+        RhythmsError::MatrixDimensionMismatch { .. } => {
+            out.push_str("matrix or vector dimension mismatch")
+        }
+        RhythmsError::NonPositiveStep(_) => out.push_str("time step must be finite and positive"),
+        RhythmsError::InvalidParameter { name, .. } => {
+            out.push_str("invalid parameter `");
+            out.push_str(name);
+            out.push('`');
+        }
+        RhythmsError::IndexOutOfRange { .. } => out.push_str("oscillator index out of range"),
+    }
+}
+
 pub(crate) fn set_error(err: RhythmsError) -> i32 {
     unsafe {
-        LAST_ERROR = err.to_string();
+        write_rhythms_error(&mut LAST_ERROR, &err);
     }
     -1
 }

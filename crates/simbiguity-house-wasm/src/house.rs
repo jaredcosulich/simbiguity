@@ -399,6 +399,25 @@ thread_local! {
     static VIEWS: RefCell<Vec<Option<Slot>>> = const { RefCell::new(Vec::new()) };
 }
 
+fn fmt_u32(prefix: &str, mut n: u32) -> String {
+    let mut out = String::from(prefix);
+    if n == 0 {
+        out.push('0');
+        return out;
+    }
+    let mut buf = [0u8; 10];
+    let mut i = buf.len();
+    while n > 0 {
+        i -= 1;
+        buf[i] = b'0' + (n % 10) as u8;
+        n /= 10;
+    }
+    for &b in &buf[i..] {
+        out.push(b as char);
+    }
+    out
+}
+
 fn with(h: u32, f: impl FnOnce(&mut HouseView, &mut [f64; HOUSE_READOUT_COUNT]) -> i32) -> i32 {
     VIEWS.with(|t| {
         let mut t = t.borrow_mut();
@@ -408,7 +427,7 @@ fn with(h: u32, f: impl FnOnce(&mut HouseView, &mut [f64; HOUSE_READOUT_COUNT]) 
             .and_then(Option::as_mut)
         {
             Some((v, r)) => f(v, r),
-            None => fail(ERR_HANDLE, std::format!("no house view with handle {h}")),
+            None => fail(ERR_HANDLE, fmt_u32("no house view with handle ", h)),
         }
     })
 }
@@ -433,7 +452,7 @@ pub extern "C" fn house_free(h: u32) -> i32 {
                 *slot = None;
                 OK
             }
-            _ => fail(ERR_HANDLE, std::format!("no house view with handle {h}")),
+            _ => fail(ERR_HANDLE, fmt_u32("no house view with handle ", h)),
         }
     })
 }
@@ -497,7 +516,7 @@ pub extern "C" fn house_set_door(h: u32, i: u32, open: i32) -> i32 {
         if v.set_door(i as usize, open != 0) {
             OK
         } else {
-            fail(ERR_INDEX, std::format!("no door {i}"))
+            fail(ERR_INDEX, fmt_u32("no door ", i))
         }
     })
 }
@@ -594,7 +613,7 @@ pub extern "C" fn house_pose(h: u32) -> i32 {
 fn with_mesh(h: u32, i: u32, f: impl FnOnce(&Mesh) -> i32) -> i32 {
     with(h, |v, _| match v.scene.meshes.get(i as usize) {
         Some(m) => f(m),
-        None => fail(ERR_INDEX, std::format!("no mesh {i}")),
+        None => fail(ERR_INDEX, fmt_u32("no mesh ", i)),
     })
 }
 
@@ -658,7 +677,7 @@ pub extern "C" fn house_mesh_surface_len(h: u32, i: u32) -> i32 {
 fn with_texture(h: u32, i: u32, f: impl FnOnce(&Texture) -> i32) -> i32 {
     with(h, |v, _| match v.scene.textures.get(i as usize) {
         Some(t) => f(t),
-        None => fail(ERR_INDEX, std::format!("no texture {i}")),
+        None => fail(ERR_INDEX, fmt_u32("no texture ", i)),
     })
 }
 

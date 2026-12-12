@@ -22,9 +22,13 @@ Measured savings when replacing dynamic `f64::clamp` + release `format!` calls:
 - Replace `format!` error strings in WASM bridges (`house`, `circuits-view`, `fluids`, etc.) with fixed strings and replace `format!("{:.N}", tick)` in `simbiguity-plot/src/ticks.rs` with a small fixed-point decimal writer.
 - Measure the resulting byte drops across all 54 budgeted files and tighten `site/pkg-budget.txt` downward.
 
+## Reproduction Test
+
+Not a functional bug fix — this is a release WASM binary-size optimization verified by building release WASM targets and checking measured byte drops against `site/pkg-budget.txt` (with unit tests pinning the non-panicking float clamp helpers and fixed-point tick formatting).
+
 ## Acceptance Values
 
 | Test | Expected | Tolerance | Level |
 |---|---|---|---|
-| `house_wasm_size_reduced` | -24000 | max | required |
-| `circuits_view_wasm_size_reduced` | -25000 | max | required |
+| `house_wasm_size_reduced` | <= -24000 | — | required |
+| `circuits_view_wasm_size_reduced` | <= -25000 | — | required |

@@ -128,7 +128,11 @@ impl Kind {
             (Kind::Painting, Which::Condition) => "Light received, million lux·hours",
             (Kind::Radium, Which::Condition) => "Activity left, % of new",
         };
-        std::format!("{what} (up) against time in {unit} (across)")
+        let mut out = String::from(what);
+        out.push_str(" (up) against time in ");
+        out.push_str(unit);
+        out.push_str(" (across)");
+        out
     }
 }
 

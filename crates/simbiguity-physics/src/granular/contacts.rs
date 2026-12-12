@@ -437,7 +437,7 @@ pub(crate) fn project_grain_container(
                         }
                     }
                 } else if d2 > (orifice_radius - r).max(0.0) && d2 > 1e-12 {
-                    let rim_y = pos.y.clamp(y_min - lip_thickness, y_min);
+                    let rim_y = simbiguity_math::clamp_f64(pos.y, y_min - lip_thickness, y_min);
                     let rx = dx2 / d2;
                     let rz = dz2 / d2;
                     let rim_pt = Vec3::new(

@@ -4625,6 +4625,12 @@
     }
   },
   {
+    "description": "Maps a BioelectricError variant to a static error string without linking core::fmt into WASM release builds.",
+    "filePath": "crates/simbiguity-bioelectric-wasm/src/lib.rs",
+    "name": "bioelectric_error_str",
+    "testFile": "site/integration/bioelectric-wasm.test.js"
+  },
+  {
     "description": "WASM entry point computing 10-20 EEG scalp potentials and Sarvas MEG radial field grids into the flat output buffer.",
     "filePath": "crates/simbiguity-bioelectric-wasm/src/lib.rs",
     "name": "bioelectric_head_eval",
@@ -9501,6 +9507,18 @@
     "testFile": "crates/simbiguity-core/src/rng.rs"
   },
   {
+    "description": "Clamps `x` to `[lo, hi]` without the panicking bound check in `f32::clamp`. Uses `x.max(lo).min(hi)` so dynamic bounds never pull float formatting into release WASM builds.",
+    "filePath": "crates/simbiguity-math/src/float.rs",
+    "name": "clamp_f32",
+    "testFile": "crates/simbiguity-math/src/float.rs"
+  },
+  {
+    "description": "Clamps `x` to `[lo, hi]` without the panicking bound check in `f64::clamp`. Unlike [`f64::clamp`], which panics with float `Debug` formatting when `lo` or `hi` are not compile-time constants (linking ~19 KB of `flt2dec` into release WASM builds), this uses `x.max(lo).min(hi)` and never panics.",
+    "filePath": "crates/simbiguity-math/src/float.rs",
+    "name": "clamp_f64",
+    "testFile": "crates/simbiguity-math/src/float.rs"
+  },
+  {
     "description": "Clamps a slider value into its range, or returns a fallback when it is not a number, so the sliders can never build an impossible room.",
     "filePath": "crates/simbiguity-render-wasm/src/obscura_scene.rs",
     "name": "clamp_or",
@@ -10229,6 +10247,12 @@
     "tags": [
       "colour-science"
     ],
+    "testFile": "crates/simbiguity-colour-wasm/src/lib.rs"
+  },
+  {
+    "description": "Formats a ColourError into a readable message for the WASM bridge without core::fmt.",
+    "filePath": "crates/simbiguity-colour-wasm/src/lib.rs",
+    "name": "colour_error_message",
     "testFile": "crates/simbiguity-colour-wasm/src/lib.rs"
   },
   {
@@ -16746,6 +16770,12 @@
     "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
   },
   {
+    "description": "Formats a floating-point readout with fixed decimals and a unit suffix using simbiguity_plot::json::push_fixed.",
+    "filePath": "crates/simbiguity-chemistry-wasm/src/flame_readouts.rs",
+    "name": "fixed_suffix",
+    "testFile": "crates/simbiguity-chemistry-wasm/src/flame_readouts.rs"
+  },
+  {
     "description": "Builds the demo flag: a 1.5 by 1 m sheet pinned to a pole in a steady 6 m/s wind.",
     "filePath": "crates/simbiguity-physics/src/cloth_scenes.rs",
     "name": "flag",
@@ -17354,6 +17384,12 @@
     "testFile": "crates/simbiguity-texture/src/wood.rs"
   },
   {
+    "description": "Formats a FluidError into a readable message for the fluids WASM bridge without core::fmt.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+    "name": "fluid_error_message",
+    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
+  },
+  {
     "description": "The Fluid inside a bridge slot, whether it holds a room or a tank.",
     "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
     "name": "fluid_of",
@@ -17736,6 +17772,30 @@
       "obscura-demo"
     ],
     "testFile": "site/demos/obscura/readouts.test.js"
+  },
+  {
+    "description": "Formats `prefix`, `n`, and `suffix` without pulling `core::fmt` into WASM.",
+    "filePath": "crates/simbiguity-circuits-wasm/src/slot.rs",
+    "name": "fmt_num",
+    "testFile": "crates/simbiguity-circuits-wasm/src/slot.rs"
+  },
+  {
+    "description": "Formats a prefix and unsigned 32-bit handle or index without core::fmt.",
+    "filePath": "crates/simbiguity-circuits-view-wasm/src/slot.rs",
+    "name": "fmt_u32",
+    "testFile": "crates/simbiguity-circuits-view-wasm/src/tests.rs"
+  },
+  {
+    "description": "Formats a prefix, unsigned 32-bit integer, and suffix for fluids WASM error messages without core::fmt.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+    "name": "fmt_u32",
+    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
+  },
+  {
+    "description": "Formats a prefix and unsigned 32-bit handle or index for house WASM error messages without core::fmt.",
+    "filePath": "crates/simbiguity-house-wasm/src/house.rs",
+    "name": "fmt_u32",
+    "testFile": "crates/simbiguity-house-wasm/src/house.rs"
   },
   {
     "description": "Reads a function name from a fn line, allowing pub and async.",
@@ -22019,6 +22079,12 @@
     "testFile": "crates/simbiguity-circuits-wasm/src/tests.rs"
   },
   {
+    "description": "Formats a CircuitIssue diagnostic message for the WASM bridge using core::fmt-free integer and fixed-point writers.",
+    "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
+    "name": "issue_message_text",
+    "testFile": "crates/simbiguity-circuits-wasm/src/tests.rs"
+  },
+  {
     "description": "The component or node index a CircuitIssue points at.",
     "filePath": "crates/simbiguity-circuits-wasm/src/issues.rs",
     "name": "issue_part_index",
@@ -22861,6 +22927,12 @@
       "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
       "kind": "platform-glue"
     }
+  },
+  {
+    "description": "Maps a LearnError variant to its static error message without linking core::fmt.",
+    "filePath": "crates/simbiguity-learn-wasm/src/lib.rs",
+    "name": "learn_error_str",
+    "testFile": "site/integration/learn-wasm.test.js"
   },
   {
     "description": "Returns the UTF-8 byte length of the last learn WASM error message.",
@@ -32678,6 +32750,48 @@
     "testFile": "site/js/flocks-bridge.test.js"
   },
   {
+    "description": "Appends `value` formatted with `decimals` fractional digits without `core::fmt`.",
+    "filePath": "crates/simbiguity-colour-wasm/src/json.rs",
+    "name": "push_fixed",
+    "testFile": "crates/simbiguity-colour-wasm/src/json.rs"
+  },
+  {
+    "description": "Appends a fixed-point decimal number to a moisture readout JSON buffer without core::fmt.",
+    "filePath": "crates/simbiguity-moisture-wasm/src/scene.rs",
+    "name": "push_fixed",
+    "testFile": "crates/simbiguity-moisture-wasm/src/scene.rs"
+  },
+  {
+    "description": "Appends `value` in fixed-point decimal notation with `decimals` fractional digits (`0..=6`) without linking `core::fmt` or `flt2dec`.",
+    "filePath": "crates/simbiguity-plot/src/json.rs",
+    "name": "push_fixed",
+    "testFile": "crates/simbiguity-plot/src/json.rs"
+  },
+  {
+    "description": "Appends a fixed-point decimal number to a snow readout JSON buffer without core::fmt.",
+    "filePath": "crates/simbiguity-snow-wasm/src/readouts.rs",
+    "name": "push_fixed",
+    "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
+    "description": "Appends a float formatted to 3 decimal places for CFL error messages without linking core::fmt.",
+    "filePath": "crates/simbiguity-waves-wasm/src/lib.rs",
+    "name": "push_fixed3",
+    "testFile": "crates/simbiguity-waves-wasm/src/lib.rs"
+  },
+  {
+    "description": "Appends `value` formatted as a fixed-point decimal with up to `decimals` fractional digits (0..=6) without pulling `core::fmt` or `flt2dec` into WASM release builds. When `trim_zeros` is true, trailing fractional zeros and a trailing decimal point are omitted.",
+    "filePath": "crates/simbiguity-plot/src/num_fmt.rs",
+    "name": "push_fixed_f64",
+    "testFile": "crates/simbiguity-plot/src/num_fmt.rs"
+  },
+  {
+    "description": "Appends `.` followed by `dec` fractional digits (1..=6), optionally trimming trailing fractional zeros and the decimal point when all fractional digits are zero.",
+    "filePath": "crates/simbiguity-plot/src/num_fmt.rs",
+    "name": "push_frac_digits",
+    "testFile": "crates/simbiguity-plot/src/num_fmt.rs"
+  },
+  {
     "description": "Appends interior vertical mullions and horizontal transoms for a sash window.",
     "filePath": "crates/simbiguity-props/src/room/window.rs",
     "name": "push_glazing_bars",
@@ -32686,6 +32800,12 @@
       "room"
     ],
     "testFile": "crates/simbiguity-props/src/room/mod.rs"
+  },
+  {
+    "description": "Appends a byte as two lowercase hexadecimal digits to a plot JSON buffer without core::fmt.",
+    "filePath": "crates/simbiguity-plot/src/json.rs",
+    "name": "push_hex_byte",
+    "testFile": "crates/simbiguity-plot/src/json.rs"
   },
   {
     "description": "Appends one item to a JSON list body with a comma before every item but the first.",
@@ -32697,6 +32817,60 @@
     "testFile": "crates/simbiguity-plot/src/json.rs"
   },
   {
+    "description": "Appends a JSON boolean key-value field to a life readout object without core::fmt.",
+    "filePath": "crates/simbiguity-life-wasm/src/readouts.rs",
+    "name": "push_kv_bool",
+    "testFile": "crates/simbiguity-life-wasm/src/tests.rs"
+  },
+  {
+    "description": "Appends a JSON fixed-point float key-value field to a life readout object without core::fmt.",
+    "filePath": "crates/simbiguity-life-wasm/src/readouts.rs",
+    "name": "push_kv_f",
+    "testFile": "crates/simbiguity-life-wasm/src/tests.rs"
+  },
+  {
+    "description": "Appends a JSON key and fixed-point decimal value to a moisture readout buffer without core::fmt.",
+    "filePath": "crates/simbiguity-moisture-wasm/src/scene.rs",
+    "name": "push_kv_fixed",
+    "testFile": "crates/simbiguity-moisture-wasm/src/scene.rs"
+  },
+  {
+    "description": "Appends `,\"key\":<fixed>` to a JSON object body without `core::fmt`.",
+    "filePath": "crates/simbiguity-plants-wasm/src/hud.rs",
+    "name": "push_kv_fixed",
+    "testFile": "crates/simbiguity-plants-wasm/src/hud.rs"
+  },
+  {
+    "description": "Appends a JSON key and fixed-point decimal value to a snow readout buffer without core::fmt.",
+    "filePath": "crates/simbiguity-snow-wasm/src/readouts.rs",
+    "name": "push_kv_fixed",
+    "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
+    "description": "Appends a JSON string key-value field to a life readout object without core::fmt.",
+    "filePath": "crates/simbiguity-life-wasm/src/readouts.rs",
+    "name": "push_kv_str",
+    "testFile": "crates/simbiguity-life-wasm/src/tests.rs"
+  },
+  {
+    "description": "Appends a JSON unsigned integer key-value field to a life readout object without core::fmt.",
+    "filePath": "crates/simbiguity-life-wasm/src/readouts.rs",
+    "name": "push_kv_u",
+    "testFile": "crates/simbiguity-life-wasm/src/tests.rs"
+  },
+  {
+    "description": "Appends `,\"key\":<u64>` to a JSON object body without `core::fmt`.",
+    "filePath": "crates/simbiguity-plants-wasm/src/hud.rs",
+    "name": "push_kv_u64",
+    "testFile": "crates/simbiguity-plants-wasm/src/hud.rs"
+  },
+  {
+    "description": "Fallback fixed-point writer for magnitudes `abs * 10^dec >= 9e15` where scaling into `u64` would lose precision or overflow.",
+    "filePath": "crates/simbiguity-plot/src/num_fmt.rs",
+    "name": "push_large_fixed",
+    "testFile": "crates/simbiguity-plot/src/num_fmt.rs"
+  },
+  {
     "description": "Measures rest length between two grid vertices and appends a DistanceConstraint.",
     "filePath": "crates/simbiguity-physics/src/xpbd_grid.rs",
     "name": "push_link",
@@ -32705,6 +32879,12 @@
       "simd"
     ],
     "testFile": "crates/simbiguity-physics/src/xpbd_packed.rs"
+  },
+  {
+    "description": "Appends `\"NaN\"`, `\"inf\"`, or `\"-inf\"` when `value` is non-finite and returns `true`.",
+    "filePath": "crates/simbiguity-plot/src/num_fmt.rs",
+    "name": "push_non_finite",
+    "testFile": "crates/simbiguity-plot/src/num_fmt.rs"
   },
   {
     "description": "Adds a triangle wound anticlockwise seen from outside, flipping it to agree with its vertex normals; zero-area triangles are skipped.",
@@ -32737,6 +32917,24 @@
     "testFile": "crates/simbiguity-physics/src/xpbd_packed.rs"
   },
   {
+    "description": "Appends `,\"key\":[r,g,b]` with 3 decimal places per channel.",
+    "filePath": "crates/simbiguity-plants-wasm/src/hud.rs",
+    "name": "push_rgb3",
+    "testFile": "crates/simbiguity-plants-wasm/src/hud.rs"
+  },
+  {
+    "description": "Appends `value` in scientific notation (`1.0e7`, `3.21e-4`) with `decimals` fractional digits (`0..=6`) without linking `core::fmt` or `flt2dec`.",
+    "filePath": "crates/simbiguity-plot/src/json.rs",
+    "name": "push_sci",
+    "testFile": "crates/simbiguity-plot/src/json.rs"
+  },
+  {
+    "description": "Appends `value` in lower-case scientific notation with `decimals` fractional digits (e.g. `1.23e-4` or `1.0e7`) without `core::fmt` or `flt2dec`.",
+    "filePath": "crates/simbiguity-plot/src/num_fmt.rs",
+    "name": "push_sci_f64",
+    "testFile": "crates/simbiguity-plot/src/num_fmt.rs"
+  },
+  {
     "description": "Packs a list of photon traces into `out`: `[count, (outcome_code, exit_weight, n_pts, x0_mm, z0_mm, ...), ...]`.",
     "filePath": "crates/simbiguity-turbid-wasm/src/eval.rs",
     "name": "push_traces",
@@ -32761,6 +32959,48 @@
       "room"
     ],
     "testFile": "crates/simbiguity-props/src/room/mod.rs"
+  },
+  {
+    "description": "Appends a base-10 unsigned 64-bit integer to a colour JSON buffer without core::fmt.",
+    "filePath": "crates/simbiguity-colour-wasm/src/json.rs",
+    "name": "push_u64",
+    "testFile": "crates/simbiguity-colour-wasm/src/json.rs"
+  },
+  {
+    "description": "Appends a base-10 unsigned 64-bit integer to a moisture readout JSON buffer without core::fmt.",
+    "filePath": "crates/simbiguity-moisture-wasm/src/scene.rs",
+    "name": "push_u64",
+    "testFile": "crates/simbiguity-moisture-wasm/src/scene.rs"
+  },
+  {
+    "description": "Appends an unsigned 64-bit integer in base 10 without `core::fmt`.",
+    "filePath": "crates/simbiguity-plot/src/json.rs",
+    "name": "push_u64",
+    "testFile": "crates/simbiguity-plot/src/json.rs"
+  },
+  {
+    "description": "Appends an unsigned 64-bit integer in base 10 without `core::fmt`.",
+    "filePath": "crates/simbiguity-plot/src/num_fmt.rs",
+    "name": "push_u64",
+    "testFile": "crates/simbiguity-plot/src/num_fmt.rs"
+  },
+  {
+    "description": "Appends a base-10 unsigned 64-bit integer to a snow readout JSON buffer without core::fmt.",
+    "filePath": "crates/simbiguity-snow-wasm/src/readouts.rs",
+    "name": "push_u64",
+    "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
+    "description": "Appends a base-10 unsigned 64-bit integer to a waves error message without core::fmt.",
+    "filePath": "crates/simbiguity-waves-wasm/src/lib.rs",
+    "name": "push_u64",
+    "testFile": "crates/simbiguity-waves-wasm/src/lib.rs"
+  },
+  {
+    "description": "Appends a zero-padded two-digit unsigned integer (`00`..`99`) without `core::fmt`.",
+    "filePath": "crates/simbiguity-plot/src/json.rs",
+    "name": "push_u64_padded2",
+    "testFile": "crates/simbiguity-plot/src/json.rs"
   },
   {
     "description": "Appends a vertex to a clipped polygon loop while skipping consecutive duplicates within tolerance.",
@@ -40384,6 +40624,12 @@
     "testFile": "crates/simbiguity-render/src/probes/octahedral.rs"
   },
   {
+    "description": "Maps a SignalError variant to a static error message without linking core::fmt.",
+    "filePath": "crates/simbiguity-signals-wasm/src/lib.rs",
+    "name": "signal_error_str",
+    "testFile": "crates/simbiguity-signals-wasm/src/lib.rs"
+  },
+  {
     "description": "Wraps raw WebAssembly exports into the validated signals bridge API.",
     "filePath": "site/js/engines/signals.js",
     "name": "signalsFromExports",
@@ -45201,6 +45447,12 @@
     "testFile": "crates/simbiguity-turbid-wasm/src/eval_tests.rs"
   },
   {
+    "description": "Maps a TurbidError variant to a static error message without linking core::fmt.",
+    "filePath": "crates/simbiguity-turbid-wasm/src/lib.rs",
+    "name": "turbid_error_str",
+    "testFile": "crates/simbiguity-turbid-wasm/src/eval_tests.rs"
+  },
+  {
     "description": "WASM export that evaluates candlelight transillumination through a finger and side-by-side Milk, Marble, Skin, and Candle Wax subsurface halos.",
     "filePath": "crates/simbiguity-turbid-wasm/src/lib.rs",
     "name": "turbid_hand_eval",
@@ -46840,6 +47092,12 @@
       "waves"
     ],
     "testFile": "crates/simbiguity-waves-wasm/src/render.rs"
+  },
+  {
+    "description": "Formats a WaveError including Courant numbers into a readable string without core::fmt.",
+    "filePath": "crates/simbiguity-waves-wasm/src/lib.rs",
+    "name": "wave_error_message",
+    "testFile": "crates/simbiguity-waves-wasm/src/lib.rs"
   },
   {
     "description": "2D wavevector variance density `Ψ(kx, kz)` in `m⁴` such that `∬ Ψ(k) dk_x dk_z = ∫ S(ω) dω = m_0`.",
@@ -49241,6 +49499,12 @@
     "testFile": "crates/simbiguity-physics-view/src/granular.rs"
   },
   {
+    "description": "Writes a HemodynamicsError message including the offending parameter name without linking core::fmt.",
+    "filePath": "crates/simbiguity-hemodynamics-wasm/src/lib.rs",
+    "name": "write_hemodynamics_error",
+    "testFile": "site/integration/hemodynamics-wasm.test.js"
+  },
+  {
     "description": "Packs 12-float position, scale, quaternion and tint records per boid for transform instancing.",
     "filePath": "crates/simbiguity-flocks/src/transforms.rs",
     "name": "write_instance_transforms",
@@ -49249,6 +49513,12 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-flocks/src/tests.rs"
+  },
+  {
+    "description": "Writes a NeuronError message including the offending parameter name without linking core::fmt.",
+    "filePath": "crates/simbiguity-neurons-wasm/src/lib.rs",
+    "name": "write_neuron_error",
+    "testFile": "site/integration/neurons-wasm.test.js"
   },
   {
     "description": "Stores a packed f64 output vector in the rhythms WASM bridge static buffer and returns its length.",
@@ -49269,6 +49539,12 @@
       "static-checks"
     ],
     "testFile": "repo-rules/src/static_checks_tests.rs"
+  },
+  {
+    "description": "Writes a PerceptionError message including the offending parameter name without linking core::fmt.",
+    "filePath": "crates/simbiguity-perception-wasm/src/lib.rs",
+    "name": "write_perception_error",
+    "testFile": "site/integration/perception-wasm.test.js"
   },
   {
     "description": "Appends a length-prefixed PNG chunk and its CRC-32 trailer to an output buffer.",
@@ -49349,6 +49625,12 @@
       "heat"
     ],
     "testFile": "crates/simbiguity-thermal-wasm/src/readouts.rs"
+  },
+  {
+    "description": "Writes a RhythmsError message including the offending parameter name without linking core::fmt.",
+    "filePath": "crates/simbiguity-rhythms-wasm/src/lib.rs",
+    "name": "write_rhythms_error",
+    "testFile": "site/integration/rhythms-wasm.test.js"
   },
   {
     "description": "Writes interleaved `[px, py, pz, nx, ny, nz]` `f32` vertices for a triangle surface with area-weighted smooth vertex normals.",

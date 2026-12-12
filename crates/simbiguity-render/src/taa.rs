@@ -251,7 +251,7 @@ impl RenderScaleGovernor {
     /// Creates a governor starting at `config.max_scale`.
     pub fn new(config: RenderScaleConfig) -> RenderScaleGovernor {
         let max_scale = config.max_scale.clamp(0.25, 1.0);
-        let min_scale = config.min_scale.clamp(0.25, max_scale);
+        let min_scale = simbiguity_math::clamp_f64(config.min_scale, 0.25, max_scale);
         RenderScaleGovernor {
             config: RenderScaleConfig {
                 budget_ms: config.budget_ms.max(1.0),
@@ -279,7 +279,8 @@ impl RenderScaleGovernor {
     /// Overrides the current scale, clamped to `[min_scale, max_scale]`.
     pub fn set_scale(&mut self, scale: f64) {
         if scale.is_finite() {
-            self.scale = scale.clamp(self.config.min_scale, self.config.max_scale);
+            self.scale =
+                simbiguity_math::clamp_f64(scale, self.config.min_scale, self.config.max_scale);
         }
     }
 
@@ -321,13 +322,20 @@ impl RenderScaleGovernor {
 
         if load > 0.85 * budget {
             let shrink = float::sqrt((0.70 * budget) / load);
-            self.scale = (self.scale * shrink).clamp(self.config.min_scale, self.config.max_scale);
+            self.scale = simbiguity_math::clamp_f64(
+                self.scale * shrink,
+                self.config.min_scale,
+                self.config.max_scale,
+            );
             self.calm = 0;
         } else if load < 0.50 * budget {
             self.calm = self.calm.saturating_add(1);
             if self.calm >= self.config.calm_frames {
-                self.scale = (self.scale + self.config.recover_step)
-                    .clamp(self.config.min_scale, self.config.max_scale);
+                self.scale = simbiguity_math::clamp_f64(
+                    self.scale + self.config.recover_step,
+                    self.config.min_scale,
+                    self.config.max_scale,
+                );
             }
         } else {
             self.calm = 0;
@@ -381,7 +389,7 @@ pub fn resolve(
                 }
             }
             let c = current[y * width + x];
-            let h = history[y * width + x].clamp(lo, hi);
+            let h = simbiguity_math::clamp_f32(history[y * width + x], lo, hi);
             out.push(h + (c - h) * blend);
         }
     }

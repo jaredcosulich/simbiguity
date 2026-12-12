@@ -389,8 +389,8 @@ pub fn sphere_light_representative_point(
         to_light
     };
     let l_rep = closest.normalize().unwrap_or_else(|| to_light * (1.0 / d));
-    let a = alpha.clamp(MIN_ROUGHNESS * MIN_ROUGHNESS, 1.0);
-    let a_prime = (a + r / (2.0 * d)).clamp(a, 1.0);
+    let a = simbiguity_math::clamp_f64(alpha, MIN_ROUGHNESS * MIN_ROUGHNESS, 1.0);
+    let a_prime = simbiguity_math::clamp_f64(a + r / (2.0 * d), a, 1.0);
     let ratio = a / a_prime;
     (l_rep, ratio * ratio)
 }

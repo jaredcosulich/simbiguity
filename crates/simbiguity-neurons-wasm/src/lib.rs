@@ -17,9 +17,46 @@ static mut OUT_BUF: Vec<f64> = Vec::new();
 static mut METRICS_BUF: [f64; 8] = [0.0; 8];
 static mut LAST_ERROR: String = String::new();
 
+fn write_neuron_error(out: &mut String, err: &NeuronError) {
+    out.clear();
+    match err {
+        NeuronError::NonPositiveParameter { name, .. } => {
+            out.push_str("parameter `");
+            out.push_str(name);
+            out.push_str("` must be finite and positive");
+        }
+        NeuronError::NegativeParameter { name, .. } => {
+            out.push_str("parameter `");
+            out.push_str(name);
+            out.push_str("` must be finite and non-negative");
+        }
+        NeuronError::NonFiniteParameter { name, .. } => {
+            out.push_str("parameter `");
+            out.push_str(name);
+            out.push_str("` must be finite");
+        }
+        NeuronError::NonPositiveStep(_) => {
+            out.push_str("time step dt_ms must be finite and positive")
+        }
+        NeuronError::UnstableStep { .. } => out.push_str("time step exceeds stability limit"),
+        NeuronError::InvalidThreshold { .. } => {
+            out.push_str("threshold voltage must exceed reset voltage")
+        }
+        NeuronError::EmptyCable => out.push_str("cable must contain at least one compartment"),
+        NeuronError::IndexOutOfBounds { kind, .. } => {
+            out.push_str(kind);
+            out.push_str(" index out of bounds");
+        }
+        NeuronError::SingularSystem => {
+            out.push_str("tridiagonal cable system is singular or mismatched")
+        }
+        NeuronError::MeasurementFailed(reason) => out.push_str(reason),
+    }
+}
+
 fn set_error(err: NeuronError) -> i32 {
     unsafe {
-        LAST_ERROR = err.to_string();
+        write_neuron_error(&mut LAST_ERROR, &err);
     }
     -1
 }

@@ -41,6 +41,7 @@
       ],
       "imports": [
         "crates/simbiguity-circuits-wasm/src/slot.rs::Slot",
+        "crates/simbiguity-circuits-wasm/src/slot.rs::fmt_num",
         "crates/simbiguity-circuits-wasm/src/status.rs::ERR_KIND",
         "crates/simbiguity-circuits-wasm/src/status.rs::fail",
         "crates/simbiguity-circuits/src/component.rs::Component",
@@ -52,7 +53,7 @@
         "circuit",
         "component",
         "filament_kelvin",
-        "format",
+        "fmt_num",
         "index",
         "kelvin_for_power",
         "part",
@@ -229,6 +230,7 @@
       "importedBy": [],
       "imports": [
         "crates/simbiguity-circuits-wasm/src/lib.rs::chemistry_from_code",
+        "crates/simbiguity-circuits-wasm/src/slot.rs::fmt_num",
         "crates/simbiguity-circuits-wasm/src/slot.rs::with_slot",
         "crates/simbiguity-circuits-wasm/src/status.rs::ERR_KIND",
         "crates/simbiguity-circuits-wasm/src/status.rs::fail",
@@ -237,7 +239,7 @@
       "name": "circuits_add_cell",
       "namedMethods": [
         "cell",
-        "format",
+        "fmt_num",
         "place"
       ]
     },
@@ -354,6 +356,7 @@
       "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
       "importedBy": [],
       "imports": [
+        "crates/simbiguity-circuits-wasm/src/slot.rs::fmt_num",
         "crates/simbiguity-circuits-wasm/src/slot.rs::with_slot",
         "crates/simbiguity-circuits-wasm/src/status.rs::ERR_KIND",
         "crates/simbiguity-circuits-wasm/src/status.rs::OK",
@@ -362,7 +365,7 @@
       "name": "circuits_bulb_brightness",
       "namedMethods": [
         "brightness",
-        "format",
+        "fmt_num",
         "index",
         "map",
         "part",
@@ -411,13 +414,13 @@
       "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
       "importedBy": [],
       "imports": [
+        "crates/simbiguity-circuits-wasm/src/lib.rs::issue_message_text",
         "crates/simbiguity-circuits-wasm/src/slot.rs::with_slot",
         "crates/simbiguity-circuits-wasm/src/status.rs::output"
       ],
       "name": "circuits_issue_message",
       "namedMethods": [
-        "issue",
-        "to_string"
+        "issue"
       ]
     },
     "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_issue_part": {
@@ -485,6 +488,7 @@
       "imports": [
         "crates/simbiguity-circuits-wasm/src/slot.rs::with_slot",
         "crates/simbiguity-circuits-wasm/src/status.rs::OK",
+        "crates/simbiguity-plot/src/json.rs::labels_json",
         "crates/simbiguity-render/src/commands.rs::CommandBuffer",
         "crates/simbiguity-render/src/commands.rs::CommandBuffer::new"
       ],
@@ -493,16 +497,10 @@
         "chart_series",
         "chart_series2",
         "draw",
-        "format",
-        "from",
         "is_empty",
-        "is_finite",
-        "iter",
+        "labels_json",
         "max",
         "new",
-        "push",
-        "push_str",
-        "replace",
         "to_vec",
         "words"
       ]
@@ -622,6 +620,7 @@
       "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
       "importedBy": [],
       "imports": [
+        "crates/simbiguity-circuits-wasm/src/slot.rs::fmt_num",
         "crates/simbiguity-circuits-wasm/src/slot.rs::with_slot",
         "crates/simbiguity-circuits-wasm/src/status.rs::ERR_KIND",
         "crates/simbiguity-circuits-wasm/src/status.rs::OK",
@@ -634,7 +633,7 @@
         "apply",
         "circuit",
         "component",
-        "format",
+        "fmt_num",
         "index",
         "part"
       ]
@@ -767,6 +766,7 @@
       "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
       "importedBy": [],
       "imports": [
+        "crates/simbiguity-circuits-wasm/src/slot.rs::fmt_num",
         "crates/simbiguity-circuits-wasm/src/slot.rs::with_slot",
         "crates/simbiguity-circuits-wasm/src/status.rs::ERR_KIND",
         "crates/simbiguity-circuits-wasm/src/status.rs::OK",
@@ -777,7 +777,7 @@
         "charge",
         "circuit",
         "component",
-        "format",
+        "fmt_num",
         "index",
         "part"
       ]
@@ -797,6 +797,7 @@
       "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
       "importedBy": [],
       "imports": [
+        "crates/simbiguity-circuits-wasm/src/slot.rs::fmt_num",
         "crates/simbiguity-circuits-wasm/src/slot.rs::with_slot",
         "crates/simbiguity-circuits-wasm/src/status.rs::ERR_KIND",
         "crates/simbiguity-circuits-wasm/src/status.rs::fail",
@@ -808,10 +809,29 @@
         "apply",
         "circuit",
         "component",
-        "format",
+        "fmt_num",
         "from",
         "index",
         "part"
+      ]
+    },
+    "crates/simbiguity-circuits-wasm/src/lib.rs::issue_message_text": {
+      "filePath": "crates/simbiguity-circuits-wasm/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_issue_message"
+      ],
+      "imports": [
+        "crates/simbiguity-circuits-wasm/src/slot.rs::fmt_num",
+        "crates/simbiguity-circuits/src/diagnostics.rs::CircuitIssue",
+        "crates/simbiguity-plot/src/json.rs::push_fixed"
+      ],
+      "name": "issue_message_text",
+      "namedMethods": [
+        "fmt_num",
+        "from",
+        "index",
+        "push_fixed",
+        "push_str"
       ]
     },
     "crates/simbiguity-circuits-wasm/src/lib.rs::part_probe": {
@@ -859,6 +879,7 @@
         "crates/simbiguity-circuits-wasm/src/slot.rs::Slot::solve",
         "crates/simbiguity-circuits-wasm/src/slot.rs::Slot::step",
         "crates/simbiguity-circuits-wasm/src/slot.rs::Slot::time",
+        "crates/simbiguity-circuits-wasm/src/slot.rs::fmt_num",
         "crates/simbiguity-circuits-wasm/src/slot.rs::insert_empty",
         "crates/simbiguity-circuits-wasm/src/slot.rs::remove",
         "crates/simbiguity-circuits-wasm/src/slot.rs::with_slot",
@@ -953,6 +974,7 @@
       ],
       "imports": [
         "crates/simbiguity-circuits-wasm/src/slot.rs::Slot::sim",
+        "crates/simbiguity-circuits-wasm/src/slot.rs::fmt_num",
         "crates/simbiguity-circuits-wasm/src/status.rs::ERR_INDEX",
         "crates/simbiguity-circuits-wasm/src/status.rs::fail",
         "crates/simbiguity-circuits/src/diagnostics.rs::CircuitIssue"
@@ -961,7 +983,6 @@
       "name": "Slot::issue",
       "namedMethods": [
         "cloned",
-        "format",
         "get",
         "issues",
         "ok_or_else",
@@ -979,6 +1000,7 @@
       ],
       "imports": [
         "crates/simbiguity-circuits-wasm/src/slot.rs::Slot::nodes",
+        "crates/simbiguity-circuits-wasm/src/slot.rs::fmt_num",
         "crates/simbiguity-circuits-wasm/src/status.rs::ERR_NODE",
         "crates/simbiguity-circuits-wasm/src/status.rs::fail",
         "crates/simbiguity-circuits/src/netlist.rs::NodeId"
@@ -987,7 +1009,6 @@
       "name": "Slot::node",
       "namedMethods": [
         "copied",
-        "format",
         "get",
         "ok_or_else"
       ]
@@ -1012,6 +1033,7 @@
       ],
       "imports": [
         "crates/simbiguity-circuits-wasm/src/slot.rs::Slot::parts",
+        "crates/simbiguity-circuits-wasm/src/slot.rs::fmt_num",
         "crates/simbiguity-circuits-wasm/src/status.rs::ERR_COMPONENT",
         "crates/simbiguity-circuits-wasm/src/status.rs::fail",
         "crates/simbiguity-circuits/src/netlist.rs::ComponentId"
@@ -1020,7 +1042,6 @@
       "name": "Slot::part",
       "namedMethods": [
         "copied",
-        "format",
         "get",
         "ok_or_else"
       ]
@@ -1227,6 +1248,35 @@
       ],
       "name": "__file_root__"
     },
+    "crates/simbiguity-circuits-wasm/src/slot.rs::fmt_num": {
+      "filePath": "crates/simbiguity-circuits-wasm/src/slot.rs",
+      "importedBy": [
+        "crates/simbiguity-circuits-wasm/src/bulb.rs::bulb_power_and_kelvin",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_add_cell",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_bulb_brightness",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_replace_bulb",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_state_of_charge",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::circuits_toggle",
+        "crates/simbiguity-circuits-wasm/src/lib.rs::issue_message_text",
+        "crates/simbiguity-circuits-wasm/src/slot.rs::Slot",
+        "crates/simbiguity-circuits-wasm/src/slot.rs::Slot::issue",
+        "crates/simbiguity-circuits-wasm/src/slot.rs::Slot::node",
+        "crates/simbiguity-circuits-wasm/src/slot.rs::Slot::part",
+        "crates/simbiguity-circuits-wasm/src/slot.rs::remove",
+        "crates/simbiguity-circuits-wasm/src/slot.rs::with_slot"
+      ],
+      "imports": [
+        "crates/simbiguity-plot/src/json.rs::push_u64"
+      ],
+      "name": "fmt_num",
+      "namedMethods": [
+        "len",
+        "push_str",
+        "push_u64",
+        "string",
+        "with_capacity"
+      ]
+    },
     "crates/simbiguity-circuits-wasm/src/slot.rs::insert_empty": {
       "filePath": "crates/simbiguity-circuits-wasm/src/slot.rs",
       "importedBy": [
@@ -1266,6 +1316,7 @@
         "crates/simbiguity-circuits-wasm/src/slot.rs::Slot"
       ],
       "imports": [
+        "crates/simbiguity-circuits-wasm/src/slot.rs::fmt_num",
         "crates/simbiguity-circuits-wasm/src/status.rs::ERR_HANDLE",
         "crates/simbiguity-circuits-wasm/src/status.rs::OK",
         "crates/simbiguity-circuits-wasm/src/status.rs::fail"
@@ -1275,7 +1326,6 @@
         "and_then",
         "borrow_mut",
         "checked_sub",
-        "format",
         "get_mut",
         "with"
       ]
@@ -1334,6 +1384,7 @@
       ],
       "imports": [
         "crates/simbiguity-circuits-wasm/src/slot.rs::Slot",
+        "crates/simbiguity-circuits-wasm/src/slot.rs::fmt_num",
         "crates/simbiguity-circuits-wasm/src/status.rs::ERR_HANDLE",
         "crates/simbiguity-circuits-wasm/src/status.rs::fail"
       ],
@@ -1343,7 +1394,6 @@
         "as_mut",
         "borrow_mut",
         "checked_sub",
-        "format",
         "get_mut",
         "with"
       ]
@@ -2194,6 +2244,7 @@
         "crates/simbiguity-circuits/src/filament.rs",
         "crates/simbiguity-circuits/src/filament.rs",
         "crates/simbiguity-circuits/src/filament.rs",
+        "crates/simbiguity-circuits-wasm/src/slot.rs",
         "crates/simbiguity-circuits/src/filament_light.rs"
       ]
     },
@@ -2267,16 +2318,34 @@
         "crates/simbiguity-circuits-wasm/src/status.rs",
         "crates/simbiguity-circuits-wasm/src/slot.rs",
         "crates/simbiguity-circuits-wasm/src/slot.rs",
+        "crates/simbiguity-circuits-wasm/src/slot.rs",
         "crates/simbiguity-circuits/src/chemistry.rs",
+        "crates/simbiguity-circuits-wasm/src/slot.rs",
         "crates/simbiguity-circuits/src/component.rs",
         "crates/simbiguity-circuits/src/component.rs",
         "crates/simbiguity-circuits/src/sim.rs",
         "crates/simbiguity-circuits/src/sim.rs",
         "crates/simbiguity-circuits/src/sim.rs",
         "crates/simbiguity-circuits/src/sim.rs",
+        "crates/simbiguity-circuits-wasm/src/slot.rs",
+        "crates/simbiguity-circuits-wasm/src/slot.rs",
+        "crates/simbiguity-circuits-wasm/src/slot.rs",
+        "crates/simbiguity-circuits/src/diagnostics.rs",
+        "crates/simbiguity-circuits-wasm/src/slot.rs",
+        "crates/simbiguity-circuits-wasm/src/slot.rs",
+        "crates/simbiguity-circuits-wasm/src/slot.rs",
+        "crates/simbiguity-plot/src/json.rs",
+        "crates/simbiguity-circuits-wasm/src/slot.rs",
+        "crates/simbiguity-circuits-wasm/src/slot.rs",
+        "crates/simbiguity-circuits-wasm/src/slot.rs",
+        "crates/simbiguity-circuits-wasm/src/slot.rs",
+        "crates/simbiguity-circuits-wasm/src/slot.rs",
+        "crates/simbiguity-circuits-wasm/src/slot.rs",
+        "crates/simbiguity-circuits-wasm/src/slot.rs",
         "crates/simbiguity-circuits/src/component.rs",
         "crates/simbiguity-circuits/src/component.rs",
-        "crates/simbiguity-render/src/commands.rs"
+        "crates/simbiguity-render/src/commands.rs",
+        "crates/simbiguity-plot/src/json.rs"
       ],
       "namedMethods": [
         "expect_used",
@@ -2295,6 +2364,22 @@
       "importedBy": [
         "crates/simbiguity-circuits-wasm/src/bulb.rs",
         "crates/simbiguity-circuits-wasm/src/bulb.rs",
+        "crates/simbiguity-circuits-wasm/src/bulb.rs",
+        "crates/simbiguity-circuits-wasm/src/lib.rs",
+        "crates/simbiguity-circuits-wasm/src/lib.rs",
+        "crates/simbiguity-circuits-wasm/src/lib.rs",
+        "crates/simbiguity-circuits-wasm/src/lib.rs",
+        "crates/simbiguity-circuits-wasm/src/lib.rs",
+        "crates/simbiguity-circuits-wasm/src/lib.rs",
+        "crates/simbiguity-circuits-wasm/src/lib.rs",
+        "crates/simbiguity-circuits-wasm/src/lib.rs",
+        "crates/simbiguity-circuits-wasm/src/lib.rs",
+        "crates/simbiguity-circuits-wasm/src/lib.rs",
+        "crates/simbiguity-circuits-wasm/src/lib.rs",
+        "crates/simbiguity-circuits-wasm/src/lib.rs",
+        "crates/simbiguity-circuits-wasm/src/lib.rs",
+        "crates/simbiguity-circuits-wasm/src/lib.rs",
+        "crates/simbiguity-circuits-wasm/src/lib.rs",
         "crates/simbiguity-circuits-wasm/src/lib.rs",
         "crates/simbiguity-circuits-wasm/src/lib.rs",
         "crates/simbiguity-circuits-wasm/src/lib.rs",
@@ -2318,7 +2403,8 @@
         "crates/simbiguity-circuits-wasm/src/status.rs",
         "crates/simbiguity-circuits-wasm/src/lib.rs",
         "crates/simbiguity-plot/src/series.rs",
-        "crates/simbiguity-plot/src/series.rs"
+        "crates/simbiguity-plot/src/series.rs",
+        "crates/simbiguity-plot/src/json.rs"
       ]
     },
     "crates/simbiguity-circuits-wasm/src/status.rs": {

@@ -199,12 +199,13 @@ impl RainOnGlass {
                 let trail = (0.06 + 0.18 * s[3]).min(p.height);
                 let travel = p.height + trail;
                 let fallen = (s[1] * travel + speed * time_s) % travel;
-                let head = (p.height - fallen).clamp(0.0, p.height);
-                let tail = (p.height - fallen + trail).clamp(0.0, p.height);
+                let head = simbiguity_math::clamp_f64(p.height - fallen, 0.0, p.height);
+                let tail = simbiguity_math::clamp_f64(p.height - fallen + trail, 0.0, p.height);
                 let x = s[0] * p.width;
                 let half = TRAIL_WIDTH * 0.5;
                 let at = |along: f64, h: f64| {
-                    let xs = (along + drift * (p.height - h)).clamp(0.0, p.width);
+                    let xs =
+                        simbiguity_math::clamp_f64(along + drift * (p.height - h), 0.0, p.width);
                     p.origin + p.right * xs + p.up * h + lift
                 };
                 [

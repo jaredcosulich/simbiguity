@@ -320,8 +320,8 @@ impl SkyIbl {
         let inner = f64::from(self.tile_inner);
         let u = (oct[0] * 0.5 + 0.5) * inner;
         let v = (oct[1] * 0.5 + 0.5) * inner;
-        let fx = (1.0 + u - 0.5).clamp(0.0, f64::from(self.tile_size - 1));
-        let fy = (1.0 + v - 0.5).clamp(0.0, f64::from(self.tile_size - 1));
+        let fx = simbiguity_math::clamp_f64(1.0 + u - 0.5, 0.0, f64::from(self.tile_size - 1));
+        let fy = simbiguity_math::clamp_f64(1.0 + v - 0.5, 0.0, f64::from(self.tile_size - 1));
         let x0 = (fx as u32).min(self.tile_size - 1);
         let y0 = (fy as u32).min(self.tile_size - 1);
         let x1 = (x0 + 1).min(self.tile_size - 1);
@@ -406,8 +406,8 @@ pub fn sample_cube_faces(face_size: u32, faces: &[Vec<[f64; 3]>; 6], dir: Vec3) 
     let u = (dir.dot(right) * inv_ma * 0.5 + 0.5).clamp(0.0, 1.0);
     let v = (dir.dot(up) * inv_ma * 0.5 + 0.5).clamp(0.0, 1.0);
     let max_i = f64::from(res - 1);
-    let fx = (u * f64::from(res) - 0.5).clamp(0.0, max_i);
-    let fy = (v * f64::from(res) - 0.5).clamp(0.0, max_i);
+    let fx = simbiguity_math::clamp_f64(u * f64::from(res) - 0.5, 0.0, max_i);
+    let fy = simbiguity_math::clamp_f64(v * f64::from(res) - 0.5, 0.0, max_i);
     let x0 = fx as u32;
     let y0 = fy as u32;
     let x1 = (x0 + 1).min(res - 1);

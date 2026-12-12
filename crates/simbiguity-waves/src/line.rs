@@ -368,7 +368,7 @@ impl simbiguity_core::Simulation for Line {
                 position,
                 amplitude,
             } => {
-                let p = position.clamp(self.dx, length - self.dx);
+                let p = simbiguity_math::clamp_f64(position, self.dx, length - self.dx);
                 self.set_shape(|x| {
                     if x <= p {
                         amplitude * x / p

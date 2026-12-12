@@ -179,12 +179,48 @@ fn strip_comment(line: &str) -> &str {
 }
 
 fn count(line: &str, c: char) -> usize {
-    // Braces in char literals ('{') are skipped so they don't unbalance.
-    line.replace("'{'", "")
-        .replace("'}'", "")
-        .chars()
-        .filter(|&x| x == c)
-        .count()
+    // Braces inside string or char literals ("{", '}') do not open or close Rust blocks.
+    let mut n = 0;
+    let mut in_str = false;
+    let mut escape = false;
+    let mut chars = line.chars().peekable();
+    while let Some(ch) = chars.next() {
+        if in_str {
+            if escape {
+                escape = false;
+            } else if ch == '\\' {
+                escape = true;
+            } else if ch == '"' {
+                in_str = false;
+            }
+            continue;
+        }
+        if ch == '"' {
+            in_str = true;
+            continue;
+        }
+        if ch == '\'' {
+            let mut look = chars.clone();
+            match (look.next(), look.next(), look.next()) {
+                (Some('\\'), Some(_), Some('\'')) => {
+                    chars.next();
+                    chars.next();
+                    chars.next();
+                    continue;
+                }
+                (Some(_), Some('\''), _) => {
+                    chars.next();
+                    chars.next();
+                    continue;
+                }
+                _ => {}
+            }
+        }
+        if ch == c {
+            n += 1;
+        }
+    }
+    n
 }
 
 /// Whether the line starts an item whose signature may continue below.

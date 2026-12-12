@@ -1,5 +1,13 @@
 {
   "entities": {
+    "crates/simbiguity-colour-wasm/src/json.rs::HEX": {
+      "filePath": "crates/simbiguity-colour-wasm/src/json.rs",
+      "importedBy": [
+        "crates/simbiguity-colour-wasm/src/json.rs::hex"
+      ],
+      "imports": [],
+      "name": "HEX"
+    },
     "crates/simbiguity-colour-wasm/src/json.rs::curve": {
       "filePath": "crates/simbiguity-colour-wasm/src/json.rs",
       "importedBy": [
@@ -7,14 +15,14 @@
         "crates/simbiguity-colour-wasm/src/scenes.rs::palette"
       ],
       "imports": [
+        "crates/simbiguity-colour-wasm/src/json.rs::push_fixed",
         "crates/simbiguity-colour/src/spectrum.rs::Spectrum"
       ],
       "name": "curve",
       "namedMethods": [
         "at",
-        "collect",
-        "join",
-        "map"
+        "push",
+        "with_capacity"
       ]
     },
     "crates/simbiguity-colour-wasm/src/json.rs::hex": {
@@ -29,9 +37,14 @@
         "crates/simbiguity-colour-wasm/src/scenes.rs::palette"
       ],
       "imports": [
+        "crates/simbiguity-colour-wasm/src/json.rs::HEX",
         "crates/simbiguity-colour/src/cie.rs::to_srgb8"
       ],
-      "name": "hex"
+      "name": "hex",
+      "namedMethods": [
+        "push",
+        "with_capacity"
+      ]
     },
     "crates/simbiguity-colour-wasm/src/json.rs::light_hex": {
       "filePath": "crates/simbiguity-colour-wasm/src/json.rs",
@@ -63,12 +76,15 @@
         "crates/simbiguity-colour-wasm/src/json.rs::hex",
         "crates/simbiguity-colour-wasm/src/json.rs::light_hex",
         "crates/simbiguity-colour-wasm/src/json.rs::light_name",
+        "crates/simbiguity-colour-wasm/src/json.rs::push_fixed",
         "crates/simbiguity-colour-wasm/src/json.rs::quote",
         "crates/simbiguity-colour/src/spectrum.rs::Spectrum"
       ],
       "name": "light_json",
       "namedMethods": [
-        "from"
+        "push",
+        "push_str",
+        "with_capacity"
       ]
     },
     "crates/simbiguity-colour-wasm/src/json.rs::light_name": {
@@ -76,11 +92,16 @@
       "importedBy": [
         "crates/simbiguity-colour-wasm/src/json.rs::light_json"
       ],
-      "imports": [],
+      "imports": [
+        "crates/simbiguity-colour-wasm/src/json.rs::push_fixed"
+      ],
       "name": "light_name",
       "namedMethods": [
         "from",
-        "is_nan"
+        "is_nan",
+        "push",
+        "push_str",
+        "with_capacity"
       ]
     },
     "crates/simbiguity-colour-wasm/src/json.rs::light_spectrum": {
@@ -99,6 +120,42 @@
       "namedMethods": [
         "blackbody",
         "d65"
+      ]
+    },
+    "crates/simbiguity-colour-wasm/src/json.rs::push_fixed": {
+      "filePath": "crates/simbiguity-colour-wasm/src/json.rs",
+      "importedBy": [
+        "crates/simbiguity-colour-wasm/src/json.rs::curve",
+        "crates/simbiguity-colour-wasm/src/json.rs::light_json",
+        "crates/simbiguity-colour-wasm/src/json.rs::light_name",
+        "crates/simbiguity-colour-wasm/src/lib.rs::colour_error_message",
+        "crates/simbiguity-colour-wasm/src/scenes.rs::blackbody",
+        "crates/simbiguity-colour-wasm/src/scenes.rs::fading",
+        "crates/simbiguity-colour-wasm/src/scenes.rs::metamerism",
+        "crates/simbiguity-colour-wasm/src/scenes.rs::mixing"
+      ],
+      "imports": [
+        "crates/simbiguity-colour-wasm/src/json.rs::push_u64"
+      ],
+      "name": "push_fixed",
+      "namedMethods": [
+        "abs",
+        "is_finite",
+        "min",
+        "pow",
+        "push"
+      ]
+    },
+    "crates/simbiguity-colour-wasm/src/json.rs::push_u64": {
+      "filePath": "crates/simbiguity-colour-wasm/src/json.rs",
+      "importedBy": [
+        "crates/simbiguity-colour-wasm/src/json.rs::push_fixed"
+      ],
+      "imports": [],
+      "name": "push_u64",
+      "namedMethods": [
+        "len",
+        "push"
       ]
     },
     "crates/simbiguity-colour-wasm/src/json.rs::quote": {
@@ -187,6 +244,22 @@
         "blackbody"
       ]
     },
+    "crates/simbiguity-colour-wasm/src/lib.rs::colour_error_message": {
+      "filePath": "crates/simbiguity-colour-wasm/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-colour-wasm/src/lib.rs::reply"
+      ],
+      "imports": [
+        "crates/simbiguity-colour-wasm/src/json.rs::push_fixed",
+        "crates/simbiguity-colour/src/error.rs::ColourError"
+      ],
+      "name": "colour_error_message",
+      "namedMethods": [
+        "from",
+        "push_fixed",
+        "push_str"
+      ]
+    },
     "crates/simbiguity-colour-wasm/src/lib.rs::colour_fading": {
       "filePath": "crates/simbiguity-colour-wasm/src/lib.rs",
       "importedBy": [],
@@ -246,6 +319,7 @@
       ],
       "imports": [
         "crates/simbiguity-colour-wasm/src/lib.rs::ERR_PARAM",
+        "crates/simbiguity-colour-wasm/src/lib.rs::colour_error_message",
         "crates/simbiguity-colour-wasm/src/lib.rs::text",
         "crates/simbiguity-colour/src/error.rs::ColourError"
       ],
@@ -253,7 +327,6 @@
       "namedMethods": [
         "borrow_mut",
         "len",
-        "to_string",
         "with"
       ]
     },
@@ -305,6 +378,7 @@
       ],
       "imports": [
         "crates/simbiguity-colour-wasm/src/json.rs::hex",
+        "crates/simbiguity-colour-wasm/src/json.rs::push_fixed",
         "crates/simbiguity-colour-wasm/src/json.rs::quote",
         "crates/simbiguity-colour-wasm/src/scenes.rs::BLACKBODY_MARKS",
         "crates/simbiguity-colour/src/blackbody.rs::blackbody_rgb",
@@ -312,15 +386,13 @@
       ],
       "name": "blackbody",
       "namedMethods": [
-        "collect",
         "contains",
         "filter",
         "is_finite",
         "iter",
-        "join",
-        "map",
-        "new",
-        "push"
+        "push",
+        "push_str",
+        "with_capacity"
       ]
     },
     "crates/simbiguity-colour-wasm/src/scenes.rs::fading": {
@@ -331,6 +403,7 @@
       "imports": [
         "crates/simbiguity-colour-wasm/src/json.rs::light_json",
         "crates/simbiguity-colour-wasm/src/json.rs::light_spectrum",
+        "crates/simbiguity-colour-wasm/src/json.rs::push_fixed",
         "crates/simbiguity-colour-wasm/src/json.rs::quote",
         "crates/simbiguity-colour-wasm/src/json.rs::seen_hex",
         "crates/simbiguity-colour-wasm/src/json.rs::verdict",
@@ -344,7 +417,11 @@
         "aged_toward",
         "faded",
         "from_pigment",
-        "reflectance"
+        "len",
+        "push",
+        "push_str",
+        "reflectance",
+        "with_capacity"
       ]
     },
     "crates/simbiguity-colour-wasm/src/scenes.rs::metamerism": {
@@ -357,6 +434,7 @@
         "crates/simbiguity-colour-wasm/src/json.rs::hex",
         "crates/simbiguity-colour-wasm/src/json.rs::light_json",
         "crates/simbiguity-colour-wasm/src/json.rs::light_spectrum",
+        "crates/simbiguity-colour-wasm/src/json.rs::push_fixed",
         "crates/simbiguity-colour-wasm/src/json.rs::quote",
         "crates/simbiguity-colour-wasm/src/json.rs::seen_hex",
         "crates/simbiguity-colour-wasm/src/json.rs::verdict",
@@ -368,13 +446,11 @@
       ],
       "name": "metamerism",
       "namedMethods": [
-        "copy",
-        "id",
-        "join",
-        "name",
-        "new",
-        "original",
-        "push"
+        "enumerate",
+        "iter",
+        "push",
+        "push_str",
+        "with_capacity"
       ]
     },
     "crates/simbiguity-colour-wasm/src/scenes.rs::mixing": {
@@ -386,6 +462,7 @@
         "crates/simbiguity-colour-wasm/src/json.rs::hex",
         "crates/simbiguity-colour-wasm/src/json.rs::light_json",
         "crates/simbiguity-colour-wasm/src/json.rs::light_spectrum",
+        "crates/simbiguity-colour-wasm/src/json.rs::push_fixed",
         "crates/simbiguity-colour-wasm/src/json.rs::quote",
         "crates/simbiguity-colour/src/cie.rs::surface_xyz",
         "crates/simbiguity-colour/src/cie.rs::white_point",
@@ -399,13 +476,12 @@
       "namedMethods": [
         "contains",
         "d65",
-        "join",
         "mix",
-        "name",
-        "new",
         "push",
+        "push_str",
         "reflectance",
-        "to_linear_srgb"
+        "to_linear_srgb",
+        "with_capacity"
       ]
     },
     "crates/simbiguity-colour-wasm/src/scenes.rs::palette": {
@@ -426,14 +502,11 @@
       ],
       "name": "palette",
       "namedMethods": [
-        "id",
-        "join",
-        "name",
-        "new",
-        "note",
-        "pigments",
+        "enumerate",
+        "iter",
         "push",
-        "reflectance"
+        "push_str",
+        "with_capacity"
       ]
     }
   },
@@ -444,6 +517,8 @@
       ],
       "importedBy": [
         "crates/simbiguity-colour-wasm/src/lib.rs",
+        "crates/simbiguity-colour-wasm/src/lib.rs",
+        "crates/simbiguity-colour-wasm/src/scenes.rs",
         "crates/simbiguity-colour-wasm/src/scenes.rs",
         "crates/simbiguity-colour-wasm/src/scenes.rs",
         "crates/simbiguity-colour-wasm/src/scenes.rs",
@@ -472,6 +547,7 @@
         "crates/simbiguity-colour-wasm/src/json.rs",
         "crates/simbiguity-colour-wasm/src/scenes.rs",
         "crates/simbiguity-colour/src/error.rs",
+        "crates/simbiguity-colour-wasm/src/json.rs",
         "crates/simbiguity-colour-wasm/src/scenes.rs",
         "crates/simbiguity-colour-wasm/src/scenes.rs",
         "crates/simbiguity-colour-wasm/src/scenes.rs",
@@ -518,6 +594,7 @@
         "crates/simbiguity-colour/src/paint.rs",
         "crates/simbiguity-colour/src/spectrum.rs",
         "crates/simbiguity-colour/src/pigments.rs",
+        "crates/simbiguity-colour-wasm/src/json.rs",
         "crates/simbiguity-colour-wasm/src/json.rs",
         "crates/simbiguity-colour-wasm/src/json.rs",
         "crates/simbiguity-colour-wasm/src/json.rs",

@@ -33,6 +33,25 @@ pub fn abs(x: f64) -> f64 {
     f64::from_bits(x.to_bits() & !SIGN_MASK)
 }
 
+/// Clamps `x` to `[lo, hi]` without the panicking bound check in `f64::clamp`.
+///
+/// Unlike [`f64::clamp`], which panics with float `Debug` formatting when `lo`
+/// or `hi` are not compile-time constants (linking ~19 KB of `flt2dec` into
+/// release WASM builds), this uses `x.max(lo).min(hi)` and never panics.
+#[inline]
+pub fn clamp_f64(x: f64, lo: f64, hi: f64) -> f64 {
+    x.max(lo).min(hi)
+}
+
+/// Clamps `x` to `[lo, hi]` without the panicking bound check in `f32::clamp`.
+///
+/// Uses `x.max(lo).min(hi)` so dynamic bounds never pull float formatting into
+/// release WASM builds.
+#[inline]
+pub fn clamp_f32(x: f32, lo: f32, hi: f32) -> f32 {
+    x.max(lo).min(hi)
+}
+
 /// `x` with the sign of `sign` (exact).
 #[inline]
 pub fn copysign(x: f64, sign: f64) -> f64 {
@@ -796,5 +815,31 @@ mod tests {
             let (c, s) = (cosh(x), sinh(x));
             assert!((c * c - s * s - 1.0).abs() < 1e-9 * c * c);
         }
+    }
+
+    /// `clamp_f64` and `clamp_f32` bound values inside `[lo, hi]` with dynamic
+    /// bounds without panicking on inverted bounds or NaN inputs, so release
+    /// WASM builds never link `core::fmt` float formatting via `f64::clamp`.
+    #[test]
+    fn clamp_f64_and_clamp_f32_bound_without_panicking() {
+        let lo = -2.5_f64;
+        let hi = 4.0_f64;
+        assert_eq!(clamp_f64(1.25, lo, hi), 1.25);
+        assert_eq!(clamp_f64(-10.0, lo, hi), lo);
+        assert_eq!(clamp_f64(10.0, lo, hi), hi);
+        assert_eq!(clamp_f64(f64::NEG_INFINITY, lo, hi), lo);
+        assert_eq!(clamp_f64(f64::INFINITY, lo, hi), hi);
+        // Inverted bounds do not panic (unlike f64::clamp) and return hi via max(lo).min(hi).
+        assert_eq!(clamp_f64(3.0, 5.0, 2.0), 2.0);
+        // NaN resolves cleanly without panicking.
+        assert_eq!(clamp_f64(f64::NAN, lo, hi), lo);
+
+        let lo32 = -1.5_f32;
+        let hi32 = 3.5_f32;
+        assert_eq!(clamp_f32(0.5, lo32, hi32), 0.5);
+        assert_eq!(clamp_f32(-4.0, lo32, hi32), lo32);
+        assert_eq!(clamp_f32(9.0, lo32, hi32), hi32);
+        assert_eq!(clamp_f32(1.0, 4.0, 2.0), 2.0);
+        assert_eq!(clamp_f32(f32::NAN, lo32, hi32), lo32);
     }
 }

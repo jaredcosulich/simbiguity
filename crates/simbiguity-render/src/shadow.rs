@@ -560,7 +560,7 @@ pub fn receiver_depth_perspective(
         return dr;
     }
     let exact = plane_dist / denom;
-    exact.clamp((dr - max_delta).max(NEAR), dr + max_delta)
+    simbiguity_math::clamp_f64(exact, (dr - max_delta).max(NEAR), dr + max_delta)
 }
 
 /// The width of the penumbra, metres, cast on a surface `receiver` metres

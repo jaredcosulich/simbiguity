@@ -167,7 +167,8 @@ pub fn step_predator(predator: &mut Predator, flock_center: Vec3, bounds: &Bound
     let mut vel = predator.velocity + (desired_vel - predator.velocity) * blend;
     let speed = vel.length();
     if speed > 1e-6 {
-        let clamped = speed.clamp(predator.speed * 0.35, predator.speed * 1.15);
+        let clamped =
+            simbiguity_math::clamp_f64(speed, predator.speed * 0.35, predator.speed * 1.15);
         vel = vel * (clamped / speed);
     } else {
         vel = desired_dir * predator.speed;
@@ -181,9 +182,9 @@ pub fn step_predator(predator: &mut Predator, flock_center: Vec3, bounds: &Bound
             vel.y = -vel.y * 0.4;
         }
     }
-    pos.x = pos.x.clamp(bounds.min.x, bounds.max.x);
-    pos.y = pos.y.clamp(floor_y, bounds.max.y);
-    pos.z = pos.z.clamp(bounds.min.z, bounds.max.z);
+    pos.x = simbiguity_math::clamp_f64(pos.x, bounds.min.x, bounds.max.x);
+    pos.y = simbiguity_math::clamp_f64(pos.y, floor_y, bounds.max.y);
+    pos.z = simbiguity_math::clamp_f64(pos.z, bounds.min.z, bounds.max.z);
 
     predator.position = pos;
     predator.velocity = vel;

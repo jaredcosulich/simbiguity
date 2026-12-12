@@ -11,7 +11,6 @@
 
 extern crate alloc;
 
-use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
@@ -66,13 +65,29 @@ pub unsafe extern "C" fn signals_last_error_len() -> usize {
     LAST_ERR.len()
 }
 
+fn signal_error_str(err: &simbiguity_signals::SignalError) -> &'static str {
+    use simbiguity_signals::SignalError;
+    match err {
+        SignalError::EmptySignal => "signal must contain at least one sample",
+        SignalError::InvalidSampleRate(_) => "sampling rate must be positive and finite",
+        SignalError::InvalidCutoff { .. } => "filter cutoff must lie strictly inside (0, nyquist)",
+        SignalError::InvalidBand { .. } => "invalid frequency band",
+        SignalError::InvalidQ(_) => "quality factor Q must be positive and finite",
+        SignalError::InvalidOrder(_) => "invalid filter order",
+        SignalError::InvalidWindowSize(_) => "invalid window or segment length",
+        SignalError::LengthMismatch { .. } => "input slice length mismatch",
+        SignalError::InvalidEpoch { reason } => reason,
+        SignalError::InvalidParameter(msg) => msg,
+    }
+}
+
 unsafe fn store_result(res: Result<Vec<f64>, simbiguity_signals::SignalError>) -> u32 {
     match res {
         Ok(out) => {
             OUT_F64 = out;
             1
         }
-        Err(e) => fail(format!("{e}")),
+        Err(e) => fail(signal_error_str(&e)),
     }
 }
 

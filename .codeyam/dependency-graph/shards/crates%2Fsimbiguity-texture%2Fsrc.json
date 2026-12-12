@@ -55,7 +55,6 @@
       "filePath": "crates/simbiguity-texture/src/image.rs",
       "importedBy": [
         "crates/simbiguity-render/src/catalog_material.rs::to_scene_texture",
-        "crates/simbiguity-texture/src/image.rs::Image::new",
         "crates/simbiguity-texture/src/lib.rs::__file_root__",
         "crates/simbiguity-texture/src/maps.rs::MaterialMaps",
         "crates/simbiguity-texture/src/maps.rs::MaterialMaps::albedo",
@@ -69,6 +68,7 @@
         "crates/simbiguity-texture/src/maps.rs::encode_heights",
         "crates/simbiguity-texture/src/maps.rs::finish_maps",
         "crates/simbiguity-texture/src/maps.rs::write_texel",
+        "crates/simbiguity-texture/src/image.rs::Image::new",
         "crates/simbiguity-texture/src/normal.rs::encode_normals"
       ],
       "imports": [
@@ -193,12 +193,12 @@
     "crates/simbiguity-texture/src/image.rs::SrgbEncoder": {
       "filePath": "crates/simbiguity-texture/src/image.rs",
       "importedBy": [
-        "crates/simbiguity-texture/src/image.rs::SrgbEncoder::default",
-        "crates/simbiguity-texture/src/image.rs::SrgbEncoder::new",
         "crates/simbiguity-texture/src/maps.rs::MaterialMaps",
         "crates/simbiguity-texture/src/maps.rs::MaterialMaps::bake",
         "crates/simbiguity-texture/src/maps.rs::MaterialMaps::bake_pairs",
-        "crates/simbiguity-texture/src/maps.rs::write_texel"
+        "crates/simbiguity-texture/src/maps.rs::write_texel",
+        "crates/simbiguity-texture/src/image.rs::SrgbEncoder::default",
+        "crates/simbiguity-texture/src/image.rs::SrgbEncoder::new"
       ],
       "imports": [
         "crates/simbiguity-texture/src/image.rs::Image::new",
@@ -273,9 +273,9 @@
     "crates/simbiguity-texture/src/image.rs::fnv1a": {
       "filePath": "crates/simbiguity-texture/src/image.rs",
       "importedBy": [
+        "crates/simbiguity-texture/src/maps.rs::MaterialMaps::hash",
         "crates/simbiguity-texture/src/image.rs::Image",
-        "crates/simbiguity-texture/src/image.rs::Image::hash",
-        "crates/simbiguity-texture/src/maps.rs::MaterialMaps::hash"
+        "crates/simbiguity-texture/src/image.rs::Image::hash"
       ],
       "imports": [],
       "name": "fnv1a",
@@ -320,11 +320,11 @@
     "crates/simbiguity-texture/src/image.rs::unorm8": {
       "filePath": "crates/simbiguity-texture/src/image.rs",
       "importedBy": [
-        "crates/simbiguity-texture/src/image.rs::srgb8",
         "crates/simbiguity-texture/src/maps.rs::MaterialMaps",
         "crates/simbiguity-texture/src/maps.rs::encode_ao",
         "crates/simbiguity-texture/src/maps.rs::encode_heights",
-        "crates/simbiguity-texture/src/maps.rs::write_texel"
+        "crates/simbiguity-texture/src/maps.rs::write_texel",
+        "crates/simbiguity-texture/src/image.rs::srgb8"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::round"
@@ -427,6 +427,16 @@
         "crates/simbiguity-render/src/catalog_material.rs::MaterialCache::get_or_bake",
         "crates/simbiguity-render/src/catalog_material.rs::TextureRecipe",
         "crates/simbiguity-render/src/catalog_material.rs::TextureRecipe::bake",
+        "crates/simbiguity-texture/src/lib.rs::check_size",
+        "crates/simbiguity-texture/src/library.rs::Preset",
+        "crates/simbiguity-texture/src/library.rs::Preset::bake",
+        "crates/simbiguity-texture/src/maps.rs::MaterialMaps",
+        "crates/simbiguity-texture/src/maps.rs::MaterialMaps::bake",
+        "crates/simbiguity-texture/src/maps.rs::MaterialMaps::bake_pairs",
+        "crates/simbiguity-texture/src/metal.rs::brass",
+        "crates/simbiguity-texture/src/metal.rs::brushed_steel",
+        "crates/simbiguity-texture/src/metal.rs::rust",
+        "crates/simbiguity-texture/src/plaster.rs::plaster",
         "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_weathered_brass",
         "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_weathered_iron",
         "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_weathered_oak",
@@ -441,16 +451,6 @@
         "crates/simbiguity-render-wasm/src/gallery_scene.rs::gallery_scene",
         "crates/simbiguity-texture/src/cloth.rs::linen",
         "crates/simbiguity-texture/src/leather.rs::leather",
-        "crates/simbiguity-texture/src/lib.rs::check_size",
-        "crates/simbiguity-texture/src/library.rs::Preset",
-        "crates/simbiguity-texture/src/library.rs::Preset::bake",
-        "crates/simbiguity-texture/src/maps.rs::MaterialMaps",
-        "crates/simbiguity-texture/src/maps.rs::MaterialMaps::bake",
-        "crates/simbiguity-texture/src/maps.rs::MaterialMaps::bake_pairs",
-        "crates/simbiguity-texture/src/metal.rs::brass",
-        "crates/simbiguity-texture/src/metal.rs::brushed_steel",
-        "crates/simbiguity-texture/src/metal.rs::rust",
-        "crates/simbiguity-texture/src/plaster.rs::plaster",
         "crates/simbiguity-texture/src/stone.rs::granite",
         "crates/simbiguity-texture/src/stone.rs::marble",
         "crates/simbiguity-texture/src/stone.rs::slate",
@@ -507,12 +507,12 @@
     "crates/simbiguity-texture/src/lib.rs::mix3": {
       "filePath": "crates/simbiguity-texture/src/lib.rs",
       "importedBy": [
+        "crates/simbiguity-texture/src/metal.rs::brass",
+        "crates/simbiguity-texture/src/metal.rs::rust",
         "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_weathered_brass",
         "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_weathered_iron",
         "crates/simbiguity-texture/src/cloth.rs::linen",
         "crates/simbiguity-texture/src/leather.rs::leather",
-        "crates/simbiguity-texture/src/metal.rs::brass",
-        "crates/simbiguity-texture/src/metal.rs::rust",
         "crates/simbiguity-texture/src/stone.rs::granite",
         "crates/simbiguity-texture/src/stone.rs::marble_sample",
         "crates/simbiguity-texture/src/stone.rs::marble_sample_x2",
@@ -528,14 +528,14 @@
     "crates/simbiguity-texture/src/lib.rs::scale3": {
       "filePath": "crates/simbiguity-texture/src/lib.rs",
       "importedBy": [
-        "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_weathered_brass",
-        "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_weathered_iron",
-        "crates/simbiguity-texture/src/cloth.rs::linen",
-        "crates/simbiguity-texture/src/leather.rs::leather",
         "crates/simbiguity-texture/src/metal.rs::brass",
         "crates/simbiguity-texture/src/metal.rs::brushed_steel",
         "crates/simbiguity-texture/src/metal.rs::rust",
         "crates/simbiguity-texture/src/plaster.rs::plaster",
+        "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_weathered_brass",
+        "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_weathered_iron",
+        "crates/simbiguity-texture/src/cloth.rs::linen",
+        "crates/simbiguity-texture/src/leather.rs::leather",
         "crates/simbiguity-texture/src/stone.rs::granite",
         "crates/simbiguity-texture/src/stone.rs::marble_sample",
         "crates/simbiguity-texture/src/stone.rs::marble_sample_x2",
@@ -551,12 +551,12 @@
     "crates/simbiguity-texture/src/lib.rs::smoothstep": {
       "filePath": "crates/simbiguity-texture/src/lib.rs",
       "importedBy": [
+        "crates/simbiguity-texture/src/metal.rs::brass",
+        "crates/simbiguity-texture/src/metal.rs::rust",
         "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_weathered_brass",
         "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_weathered_iron",
         "crates/simbiguity-texture/src/cloth.rs::linen",
         "crates/simbiguity-texture/src/leather.rs::leather",
-        "crates/simbiguity-texture/src/metal.rs::brass",
-        "crates/simbiguity-texture/src/metal.rs::rust",
         "crates/simbiguity-texture/src/stone.rs::granite",
         "crates/simbiguity-texture/src/stone.rs::grout_mask",
         "crates/simbiguity-texture/src/stone.rs::marble_sample",
@@ -605,6 +605,11 @@
       "importedBy": [
         "crates/simbiguity-render/src/catalog_material.rs::TextureRecipe",
         "crates/simbiguity-render/src/catalog_material.rs::TextureRecipe::bake",
+        "crates/simbiguity-texture/src/lib.rs::__file_root__",
+        "crates/simbiguity-texture/src/library.rs::ALL",
+        "crates/simbiguity-texture/src/library.rs::Preset::bake",
+        "crates/simbiguity-texture/src/library.rs::Preset::from_id",
+        "crates/simbiguity-texture/src/library.rs::Preset::name",
         "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_with_height",
         "crates/simbiguity-render-wasm/src/aging_scene.rs::build_aging_pan_comparison",
         "crates/simbiguity-render-wasm/src/aging_scene.rs::build_aging_room_props",
@@ -619,12 +624,7 @@
         "crates/simbiguity-render-wasm/src/gallery_scene.rs::Mode::from_ids",
         "crates/simbiguity-render-wasm/src/gallery_scene.rs::bake",
         "crates/simbiguity-render-wasm/src/gallery_scene.rs::gallery_scene",
-        "crates/simbiguity-render-wasm/src/gallery_scene.rs::textured",
-        "crates/simbiguity-texture/src/lib.rs::__file_root__",
-        "crates/simbiguity-texture/src/library.rs::ALL",
-        "crates/simbiguity-texture/src/library.rs::Preset::bake",
-        "crates/simbiguity-texture/src/library.rs::Preset::from_id",
-        "crates/simbiguity-texture/src/library.rs::Preset::name"
+        "crates/simbiguity-render-wasm/src/gallery_scene.rs::textured"
       ],
       "imports": [
         "crates/simbiguity-texture/src/cloth.rs::linen",
@@ -920,14 +920,6 @@
       "importedBy": [
         "crates/simbiguity-render/src/catalog_material.rs::TextureRecipe",
         "crates/simbiguity-render/src/catalog_material.rs::TextureRecipe::bake",
-        "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_weathered_brass",
-        "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_weathered_iron",
-        "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_weathered_oak",
-        "crates/simbiguity-render-wasm/src/aging_scene.rs::upload_maps_with_height",
-        "crates/simbiguity-render-wasm/src/gallery_scene.rs::GalleryScene",
-        "crates/simbiguity-render-wasm/src/gallery_scene.rs::bake",
-        "crates/simbiguity-texture/src/cloth.rs::linen",
-        "crates/simbiguity-texture/src/leather.rs::leather",
         "crates/simbiguity-texture/src/lib.rs::__file_root__",
         "crates/simbiguity-texture/src/library.rs::Preset",
         "crates/simbiguity-texture/src/library.rs::Preset::bake",
@@ -938,6 +930,14 @@
         "crates/simbiguity-texture/src/metal.rs::brushed_steel",
         "crates/simbiguity-texture/src/metal.rs::rust",
         "crates/simbiguity-texture/src/plaster.rs::plaster",
+        "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_weathered_brass",
+        "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_weathered_iron",
+        "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_weathered_oak",
+        "crates/simbiguity-render-wasm/src/aging_scene.rs::upload_maps_with_height",
+        "crates/simbiguity-render-wasm/src/gallery_scene.rs::GalleryScene",
+        "crates/simbiguity-render-wasm/src/gallery_scene.rs::bake",
+        "crates/simbiguity-texture/src/cloth.rs::linen",
+        "crates/simbiguity-texture/src/leather.rs::leather",
         "crates/simbiguity-texture/src/stone.rs::granite",
         "crates/simbiguity-texture/src/stone.rs::marble",
         "crates/simbiguity-texture/src/stone.rs::slate",
@@ -1154,11 +1154,6 @@
     "crates/simbiguity-texture/src/maps.rs::Sample": {
       "filePath": "crates/simbiguity-texture/src/maps.rs",
       "importedBy": [
-        "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_weathered_brass",
-        "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_weathered_iron",
-        "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_weathered_oak",
-        "crates/simbiguity-texture/src/cloth.rs::linen",
-        "crates/simbiguity-texture/src/leather.rs::leather",
         "crates/simbiguity-texture/src/lib.rs::__file_root__",
         "crates/simbiguity-texture/src/maps.rs::MaterialMaps",
         "crates/simbiguity-texture/src/maps.rs::MaterialMaps::bake",
@@ -1168,6 +1163,11 @@
         "crates/simbiguity-texture/src/metal.rs::brushed_steel",
         "crates/simbiguity-texture/src/metal.rs::rust",
         "crates/simbiguity-texture/src/plaster.rs::plaster",
+        "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_weathered_brass",
+        "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_weathered_iron",
+        "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_weathered_oak",
+        "crates/simbiguity-texture/src/cloth.rs::linen",
+        "crates/simbiguity-texture/src/leather.rs::leather",
         "crates/simbiguity-texture/src/stone.rs::granite",
         "crates/simbiguity-texture/src/stone.rs::marble_sample",
         "crates/simbiguity-texture/src/stone.rs::marble_sample_x2",
@@ -1342,8 +1342,8 @@
     "crates/simbiguity-texture/src/metal.rs::BRASS": {
       "filePath": "crates/simbiguity-texture/src/metal.rs",
       "importedBy": [
-        "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_weathered_brass",
-        "crates/simbiguity-texture/src/metal.rs::brass"
+        "crates/simbiguity-texture/src/metal.rs::brass",
+        "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_weathered_brass"
       ],
       "imports": [],
       "name": "BRASS"
@@ -1359,8 +1359,8 @@
     "crates/simbiguity-texture/src/metal.rs::OXIDE": {
       "filePath": "crates/simbiguity-texture/src/metal.rs",
       "importedBy": [
-        "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_weathered_brass",
-        "crates/simbiguity-texture/src/metal.rs::brass"
+        "crates/simbiguity-texture/src/metal.rs::brass",
+        "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_weathered_brass"
       ],
       "imports": [],
       "name": "OXIDE"
@@ -1368,8 +1368,8 @@
     "crates/simbiguity-texture/src/metal.rs::RUST_DARK": {
       "filePath": "crates/simbiguity-texture/src/metal.rs",
       "importedBy": [
-        "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_weathered_iron",
-        "crates/simbiguity-texture/src/metal.rs::rust"
+        "crates/simbiguity-texture/src/metal.rs::rust",
+        "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_weathered_iron"
       ],
       "imports": [],
       "name": "RUST_DARK"
@@ -1377,8 +1377,8 @@
     "crates/simbiguity-texture/src/metal.rs::RUST_ORANGE": {
       "filePath": "crates/simbiguity-texture/src/metal.rs",
       "importedBy": [
-        "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_weathered_iron",
-        "crates/simbiguity-texture/src/metal.rs::rust"
+        "crates/simbiguity-texture/src/metal.rs::rust",
+        "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_weathered_iron"
       ],
       "imports": [],
       "name": "RUST_ORANGE"
@@ -1394,8 +1394,8 @@
     "crates/simbiguity-texture/src/metal.rs::VERDIGRIS": {
       "filePath": "crates/simbiguity-texture/src/metal.rs",
       "importedBy": [
-        "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_weathered_brass",
-        "crates/simbiguity-texture/src/metal.rs::brass"
+        "crates/simbiguity-texture/src/metal.rs::brass",
+        "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_weathered_brass"
       ],
       "imports": [],
       "name": "VERDIGRIS"
@@ -1505,17 +1505,17 @@
     "crates/simbiguity-texture/src/noise.rs::Noise": {
       "filePath": "crates/simbiguity-texture/src/noise.rs",
       "importedBy": [
+        "crates/simbiguity-texture/src/lib.rs::__file_root__",
+        "crates/simbiguity-texture/src/metal.rs::brass",
+        "crates/simbiguity-texture/src/metal.rs::brushed_steel",
+        "crates/simbiguity-texture/src/metal.rs::rust",
+        "crates/simbiguity-texture/src/plaster.rs::plaster",
         "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_weathered_brass",
         "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_weathered_iron",
         "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_weathered_oak",
         "crates/simbiguity-texture/src/cloth.rs::linen",
         "crates/simbiguity-texture/src/leather.rs::leather",
-        "crates/simbiguity-texture/src/lib.rs::__file_root__",
-        "crates/simbiguity-texture/src/metal.rs::brass",
-        "crates/simbiguity-texture/src/metal.rs::brushed_steel",
-        "crates/simbiguity-texture/src/metal.rs::rust",
         "crates/simbiguity-texture/src/noise.rs::Noise::new",
-        "crates/simbiguity-texture/src/plaster.rs::plaster",
         "crates/simbiguity-texture/src/stone.rs::granite",
         "crates/simbiguity-texture/src/stone.rs::marble",
         "crates/simbiguity-texture/src/stone.rs::marble_sample",
@@ -2372,6 +2372,7 @@
     "crates/simbiguity-texture/src/weathering.rs::Environment": {
       "filePath": "crates/simbiguity-texture/src/weathering.rs",
       "importedBy": [
+        "crates/simbiguity-texture/src/lib.rs::__file_root__",
         "crates/simbiguity-render-wasm/src/aging_scene.rs::AgingConfig",
         "crates/simbiguity-render-wasm/src/aging_scene.rs::AgingConfig::default",
         "crates/simbiguity-render-wasm/src/aging_scene.rs::AgingConfig::env",
@@ -2381,7 +2382,6 @@
         "crates/simbiguity-render-wasm/src/aging_scene.rs::build_aging_pan_comparison",
         "crates/simbiguity-render-wasm/src/gallery_scene.rs::Mode",
         "crates/simbiguity-render-wasm/src/gallery_scene.rs::Mode::from_weathered_ids",
-        "crates/simbiguity-texture/src/lib.rs::__file_root__",
         "crates/simbiguity-texture/src/weathering.rs::Environment::dust_flux_ug_cm2_day",
         "crates/simbiguity-texture/src/weathering.rs::Environment::from_id",
         "crates/simbiguity-texture/src/weathering.rs::Environment::humidity",
@@ -2518,10 +2518,10 @@
     "crates/simbiguity-texture/src/weathering.rs::WearMasks": {
       "filePath": "crates/simbiguity-texture/src/weathering.rs",
       "importedBy": [
+        "crates/simbiguity-texture/src/lib.rs::__file_root__",
         "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_weathered_brass",
         "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_weathered_iron",
         "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_weathered_oak",
-        "crates/simbiguity-texture/src/lib.rs::__file_root__",
         "crates/simbiguity-texture/src/weathering.rs::apply_weathering"
       ],
       "imports": [
@@ -2593,10 +2593,10 @@
     "crates/simbiguity-texture/src/weathering.rs::WearState": {
       "filePath": "crates/simbiguity-texture/src/weathering.rs",
       "importedBy": [
+        "crates/simbiguity-texture/src/lib.rs::__file_root__",
         "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_weathered_brass",
         "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_weathered_iron",
         "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_weathered_oak",
-        "crates/simbiguity-texture/src/lib.rs::__file_root__",
         "crates/simbiguity-texture/src/weathering.rs::apply_weathering"
       ],
       "imports": [
@@ -3274,11 +3274,11 @@
       "importedBy": [
         "crates/simbiguity-render/src/catalog_material.rs::TextureRecipe",
         "crates/simbiguity-render/src/catalog_material.rs::TextureRecipe::bake",
+        "crates/simbiguity-texture/src/library.rs::Preset",
+        "crates/simbiguity-texture/src/library.rs::Preset::bake",
         "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_weathered_oak",
         "crates/simbiguity-render-wasm/src/aging_scene.rs::build_aging_room_props",
         "crates/simbiguity-render-wasm/src/aging_scene.rs::build_aging_shelf",
-        "crates/simbiguity-texture/src/library.rs::Preset",
-        "crates/simbiguity-texture/src/library.rs::Preset::bake",
         "xtask/src/bench_fixtures.rs::run_single"
       ],
       "imports": [
@@ -3352,7 +3352,6 @@
       ],
       "importedBy": [
         "crates/simbiguity-render/src/catalog_material.rs",
-        "crates/simbiguity-render-wasm/src/obscura_garden.rs",
         "crates/simbiguity-texture/src/lib.rs",
         "crates/simbiguity-texture/src/lib.rs",
         "crates/simbiguity-texture/src/maps.rs",
@@ -3361,6 +3360,7 @@
         "crates/simbiguity-texture/src/maps.rs",
         "crates/simbiguity-texture/src/maps.rs",
         "crates/simbiguity-texture/src/metal.rs",
+        "crates/simbiguity-render-wasm/src/obscura_garden.rs",
         "crates/simbiguity-texture/src/normal.rs"
       ],
       "imports": [
@@ -3404,8 +3404,17 @@
         "crates/simbiguity-texture/src/wood.rs"
       ],
       "importedBy": [
-        "crates/simbiguity/src/lib.rs",
         "crates/simbiguity-render/src/catalog_material.rs",
+        "crates/simbiguity-texture/src/library.rs",
+        "crates/simbiguity-texture/src/maps.rs",
+        "crates/simbiguity-texture/src/maps.rs",
+        "crates/simbiguity-texture/src/metal.rs",
+        "crates/simbiguity-texture/src/metal.rs",
+        "crates/simbiguity-texture/src/metal.rs",
+        "crates/simbiguity-texture/src/metal.rs",
+        "crates/simbiguity-texture/src/plaster.rs",
+        "crates/simbiguity-texture/src/plaster.rs",
+        "crates/simbiguity/src/lib.rs",
         "crates/simbiguity-render-wasm/src/aging_scene.rs",
         "crates/simbiguity-render-wasm/src/aging_scene.rs",
         "crates/simbiguity-render-wasm/src/aging_scene.rs",
@@ -3426,15 +3435,6 @@
         "crates/simbiguity-texture/src/leather.rs",
         "crates/simbiguity-texture/src/leather.rs",
         "crates/simbiguity-texture/src/leather.rs",
-        "crates/simbiguity-texture/src/library.rs",
-        "crates/simbiguity-texture/src/maps.rs",
-        "crates/simbiguity-texture/src/maps.rs",
-        "crates/simbiguity-texture/src/metal.rs",
-        "crates/simbiguity-texture/src/metal.rs",
-        "crates/simbiguity-texture/src/metal.rs",
-        "crates/simbiguity-texture/src/metal.rs",
-        "crates/simbiguity-texture/src/plaster.rs",
-        "crates/simbiguity-texture/src/plaster.rs",
         "crates/simbiguity-texture/src/stone.rs",
         "crates/simbiguity-texture/src/stone.rs",
         "crates/simbiguity-texture/src/stone.rs",
@@ -3487,10 +3487,10 @@
       ],
       "importedBy": [
         "crates/simbiguity-render/src/catalog_material.rs",
-        "crates/simbiguity-render-wasm/src/aging_scene.rs",
-        "crates/simbiguity-render-wasm/src/gallery_scene.rs",
         "crates/simbiguity-texture/src/lib.rs",
-        "crates/simbiguity-texture/src/lib.rs"
+        "crates/simbiguity-texture/src/lib.rs",
+        "crates/simbiguity-render-wasm/src/aging_scene.rs",
+        "crates/simbiguity-render-wasm/src/gallery_scene.rs"
       ],
       "imports": [
         "crates/simbiguity-texture/src/maps.rs",
@@ -3526,13 +3526,6 @@
       ],
       "importedBy": [
         "crates/simbiguity-render/src/catalog_material.rs",
-        "crates/simbiguity-render-wasm/src/aging_scene.rs",
-        "crates/simbiguity-render-wasm/src/aging_scene.rs",
-        "crates/simbiguity-render-wasm/src/gallery_scene.rs",
-        "crates/simbiguity-texture/src/cloth.rs",
-        "crates/simbiguity-texture/src/cloth.rs",
-        "crates/simbiguity-texture/src/leather.rs",
-        "crates/simbiguity-texture/src/leather.rs",
         "crates/simbiguity-texture/src/lib.rs",
         "crates/simbiguity-texture/src/lib.rs",
         "crates/simbiguity-texture/src/lib.rs",
@@ -3541,6 +3534,13 @@
         "crates/simbiguity-texture/src/metal.rs",
         "crates/simbiguity-texture/src/plaster.rs",
         "crates/simbiguity-texture/src/plaster.rs",
+        "crates/simbiguity-render-wasm/src/aging_scene.rs",
+        "crates/simbiguity-render-wasm/src/aging_scene.rs",
+        "crates/simbiguity-render-wasm/src/gallery_scene.rs",
+        "crates/simbiguity-texture/src/cloth.rs",
+        "crates/simbiguity-texture/src/cloth.rs",
+        "crates/simbiguity-texture/src/leather.rs",
+        "crates/simbiguity-texture/src/leather.rs",
         "crates/simbiguity-texture/src/stone.rs",
         "crates/simbiguity-texture/src/stone.rs",
         "crates/simbiguity-texture/src/wallpaper.rs",
@@ -3565,13 +3565,13 @@
         "crates/simbiguity-texture/src/lib.rs"
       ],
       "importedBy": [
-        "crates/simbiguity-render-wasm/src/aging_scene.rs",
         "crates/simbiguity-texture/src/lib.rs",
         "crates/simbiguity-texture/src/library.rs",
         "crates/simbiguity-texture/src/library.rs",
         "crates/simbiguity-texture/src/library.rs",
         "crates/simbiguity-texture/src/library.rs",
-        "crates/simbiguity-texture/src/library.rs"
+        "crates/simbiguity-texture/src/library.rs",
+        "crates/simbiguity-render-wasm/src/aging_scene.rs"
       ],
       "imports": [
         "crates/simbiguity-texture/src/maps.rs",
@@ -3589,13 +3589,13 @@
         "crates/simbiguity-texture/src/lib.rs"
       ],
       "importedBy": [
-        "crates/simbiguity-render-wasm/src/aging_scene.rs",
-        "crates/simbiguity-texture/src/cloth.rs",
-        "crates/simbiguity-texture/src/leather.rs",
         "crates/simbiguity-texture/src/lib.rs",
         "crates/simbiguity-texture/src/lib.rs",
         "crates/simbiguity-texture/src/metal.rs",
         "crates/simbiguity-texture/src/plaster.rs",
+        "crates/simbiguity-render-wasm/src/aging_scene.rs",
+        "crates/simbiguity-texture/src/cloth.rs",
+        "crates/simbiguity-texture/src/leather.rs",
         "crates/simbiguity-texture/src/stone.rs",
         "crates/simbiguity-texture/src/wallpaper.rs",
         "crates/simbiguity-texture/src/weathering.rs",
@@ -3694,20 +3694,20 @@
         "crates/simbiguity-texture/src/lib.rs"
       ],
       "importedBy": [
-        "crates/simbiguity-render-wasm/src/aging_scene.rs",
-        "crates/simbiguity-render-wasm/src/aging_scene.rs",
-        "crates/simbiguity-render-wasm/src/aging_scene.rs",
-        "crates/simbiguity-render-wasm/src/aging_scene.rs",
-        "crates/simbiguity-render-wasm/src/aging_scene.rs",
-        "crates/simbiguity-render-wasm/src/aging_scene.rs",
-        "crates/simbiguity-render-wasm/src/aging_scene.rs",
-        "crates/simbiguity-render-wasm/src/aging_scene.rs",
-        "crates/simbiguity-render-wasm/src/aging_scene.rs",
-        "crates/simbiguity-render-wasm/src/gallery_scene.rs",
         "crates/simbiguity-texture/src/lib.rs",
         "crates/simbiguity-texture/src/lib.rs",
         "crates/simbiguity-texture/src/lib.rs",
-        "crates/simbiguity-texture/src/lib.rs"
+        "crates/simbiguity-texture/src/lib.rs",
+        "crates/simbiguity-render-wasm/src/aging_scene.rs",
+        "crates/simbiguity-render-wasm/src/aging_scene.rs",
+        "crates/simbiguity-render-wasm/src/aging_scene.rs",
+        "crates/simbiguity-render-wasm/src/aging_scene.rs",
+        "crates/simbiguity-render-wasm/src/aging_scene.rs",
+        "crates/simbiguity-render-wasm/src/aging_scene.rs",
+        "crates/simbiguity-render-wasm/src/aging_scene.rs",
+        "crates/simbiguity-render-wasm/src/aging_scene.rs",
+        "crates/simbiguity-render-wasm/src/aging_scene.rs",
+        "crates/simbiguity-render-wasm/src/gallery_scene.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs",
@@ -3724,7 +3724,6 @@
       "importedBy": [
         "crates/simbiguity-render/src/catalog_material.rs",
         "crates/simbiguity-render/src/catalog_material.rs",
-        "crates/simbiguity-render-wasm/src/aging_scene.rs",
         "crates/simbiguity-texture/src/lib.rs",
         "crates/simbiguity-texture/src/library.rs",
         "crates/simbiguity-texture/src/library.rs",
@@ -3732,6 +3731,7 @@
         "crates/simbiguity-texture/src/library.rs",
         "crates/simbiguity-texture/src/library.rs",
         "crates/simbiguity-texture/src/library.rs",
+        "crates/simbiguity-render-wasm/src/aging_scene.rs",
         "xtask/src/bench_fixtures.rs",
         "xtask/src/bench_fixtures.rs",
         "xtask/src/bench_fixtures.rs",

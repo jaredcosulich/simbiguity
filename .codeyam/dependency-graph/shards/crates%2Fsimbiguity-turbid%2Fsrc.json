@@ -310,9 +310,9 @@
     "crates/simbiguity-turbid/src/diffusion.rs::diffuse_reflectance": {
       "filePath": "crates/simbiguity-turbid/src/diffusion.rs",
       "importedBy": [
+        "crates/simbiguity-turbid/src/monte_carlo_tests.rs::diffusion_matches_monte_carlo",
         "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity-turbid/src/lib.rs::__file_root__",
-        "crates/simbiguity-turbid/src/monte_carlo_tests.rs::diffusion_matches_monte_carlo",
         "crates/simbiguity-turbid-wasm/src/eval.rs::eval_hand",
         "crates/simbiguity-turbid-wasm/src/eval.rs::eval_slab"
       ],
@@ -512,6 +512,7 @@
     "crates/simbiguity-turbid/src/error.rs::TurbidError": {
       "filePath": "crates/simbiguity-turbid/src/error.rs",
       "importedBy": [
+        "crates/simbiguity-turbid/src/error.rs::TurbidError::fmt",
         "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity-turbid/src/chromophores.rs::check_wavelength",
         "crates/simbiguity-turbid/src/chromophores.rs::hbo2_extinction",
@@ -527,7 +528,6 @@
         "crates/simbiguity-turbid/src/diffusion.rs::mean_photon_pathlength",
         "crates/simbiguity-turbid/src/diffusion.rs::slab_transmittance",
         "crates/simbiguity-turbid/src/diffusion.rs::validate_diffusion_inputs",
-        "crates/simbiguity-turbid/src/error.rs::TurbidError::fmt",
         "crates/simbiguity-turbid/src/lib.rs::__file_root__",
         "crates/simbiguity-turbid/src/medium.rs::Layer",
         "crates/simbiguity-turbid/src/medium.rs::Layer::new",
@@ -550,7 +550,8 @@
         "crates/simbiguity-turbid/src/spectroscopy.rs::subtract_short_channel",
         "crates/simbiguity-turbid-wasm/src/eval.rs::eval_hand",
         "crates/simbiguity-turbid-wasm/src/eval.rs::eval_head",
-        "crates/simbiguity-turbid-wasm/src/eval.rs::eval_slab"
+        "crates/simbiguity-turbid-wasm/src/eval.rs::eval_slab",
+        "crates/simbiguity-turbid-wasm/src/lib.rs::turbid_error_str"
       ],
       "imports": [
         "crates/simbiguity-turbid/src/error.rs::TurbidError::DimensionMismatch",
@@ -1009,6 +1010,10 @@
     "crates/simbiguity-turbid/src/medium.rs::OpticalMedium": {
       "filePath": "crates/simbiguity-turbid/src/medium.rs",
       "importedBy": [
+        "crates/simbiguity-turbid/src/monte_carlo_tests.rs::diffusion_matches_monte_carlo",
+        "crates/simbiguity-turbid/src/monte_carlo_tests.rs::finite_slab_conserves_photon_energy_and_hg_stays_bounded",
+        "crates/simbiguity-turbid/src/monte_carlo_tests.rs::monte_carlo_rejects_invalid_config",
+        "crates/simbiguity-turbid/src/monte_carlo_tests.rs::same_seed_same_photons",
         "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity-turbid/src/diffusion.rs::banana_sensitivity",
         "crates/simbiguity-turbid/src/diffusion.rs::differential_pathlength_factor",
@@ -1025,10 +1030,6 @@
         "crates/simbiguity-turbid/src/medium.rs::LayeredSlab::adult_head_fnirs",
         "crates/simbiguity-turbid/src/medium.rs::LayeredSlab::finite_slab",
         "crates/simbiguity-turbid/src/medium.rs::LayeredSlab::semi_infinite",
-        "crates/simbiguity-turbid/src/monte_carlo_tests.rs::diffusion_matches_monte_carlo",
-        "crates/simbiguity-turbid/src/monte_carlo_tests.rs::finite_slab_conserves_photon_energy_and_hg_stays_bounded",
-        "crates/simbiguity-turbid/src/monte_carlo_tests.rs::monte_carlo_rejects_invalid_config",
-        "crates/simbiguity-turbid/src/monte_carlo_tests.rs::same_seed_same_photons",
         "crates/simbiguity-turbid/src/presets.rs::RgbMedium",
         "crates/simbiguity-turbid/src/presets.rs::RgbMedium::blue",
         "crates/simbiguity-turbid/src/presets.rs::RgbMedium::green",
@@ -2245,9 +2246,9 @@
     "crates/simbiguity-turbid/src/presets.rs::wax_candle": {
       "filePath": "crates/simbiguity-turbid/src/presets.rs",
       "importedBy": [
+        "crates/simbiguity-turbid/src/medium_tests.rs::layered_slab_validation_bounds_and_presets",
         "crates/simbiguity-turbid/src/lib.rs::__file_root__",
         "crates/simbiguity-turbid/src/medium.rs::__file_root__",
-        "crates/simbiguity-turbid/src/medium_tests.rs::layered_slab_validation_bounds_and_presets",
         "crates/simbiguity-turbid-wasm/src/eval.rs::eval_hand"
       ],
       "imports": [
@@ -2577,6 +2578,7 @@
       ],
       "imports": [
         "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
         "crates/simbiguity-math/src/float.rs::ln",
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
         "crates/simbiguity-math/src/vec.rs::Vec3::new",
@@ -2593,7 +2595,7 @@
       ],
       "name": "trace_single_photon",
       "namedMethods": [
-        "clamp",
+        "clamp_f64",
         "clear",
         "is_finite",
         "iter_mut",
@@ -2616,8 +2618,8 @@
         "crates/simbiguity-turbid/src/chromophores_tests.rs"
       ],
       "importedBy": [
-        "crates/simbiguity/src/lib.rs",
         "crates/simbiguity-turbid/src/chromophores_tests.rs",
+        "crates/simbiguity/src/lib.rs",
         "crates/simbiguity-turbid/src/lib.rs",
         "crates/simbiguity-turbid/src/lib.rs",
         "crates/simbiguity-turbid/src/lib.rs",
@@ -2675,12 +2677,13 @@
         "crates/simbiguity-turbid/src/diffusion_tests.rs"
       ],
       "importedBy": [
-        "crates/simbiguity/src/lib.rs",
-        "crates/simbiguity/src/lib.rs",
-        "crates/simbiguity/src/lib.rs",
-        "crates/simbiguity/src/lib.rs",
-        "crates/simbiguity/src/lib.rs",
         "crates/simbiguity-turbid/src/diffusion_tests.rs",
+        "crates/simbiguity-turbid/src/monte_carlo_tests.rs",
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity/src/lib.rs",
         "crates/simbiguity-turbid/src/lib.rs",
         "crates/simbiguity-turbid/src/lib.rs",
         "crates/simbiguity-turbid/src/lib.rs",
@@ -2692,7 +2695,6 @@
         "crates/simbiguity-turbid/src/lib.rs",
         "crates/simbiguity-turbid/src/lib.rs",
         "crates/simbiguity-turbid/src/monte_carlo.rs",
-        "crates/simbiguity-turbid/src/monte_carlo_tests.rs",
         "crates/simbiguity-turbid/src/tracer.rs",
         "crates/simbiguity-turbid-wasm/src/eval.rs",
         "crates/simbiguity-turbid-wasm/src/eval.rs",
@@ -2749,7 +2751,8 @@
         "crates/simbiguity-turbid/src/monte_carlo.rs",
         "crates/simbiguity-turbid/src/presets.rs",
         "crates/simbiguity-turbid/src/spectroscopy.rs",
-        "crates/simbiguity-turbid-wasm/src/eval.rs"
+        "crates/simbiguity-turbid-wasm/src/eval.rs",
+        "crates/simbiguity-turbid-wasm/src/lib.rs"
       ],
       "imports": []
     },
@@ -2837,6 +2840,8 @@
         "crates/simbiguity-turbid/src/medium_tests.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-turbid/src/medium_tests.rs",
+        "crates/simbiguity-turbid/src/monte_carlo_tests.rs",
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/lib.rs",
@@ -2845,9 +2850,7 @@
         "crates/simbiguity-turbid/src/lib.rs",
         "crates/simbiguity-turbid/src/lib.rs",
         "crates/simbiguity-turbid/src/lib.rs",
-        "crates/simbiguity-turbid/src/medium_tests.rs",
         "crates/simbiguity-turbid/src/monte_carlo.rs",
-        "crates/simbiguity-turbid/src/monte_carlo_tests.rs",
         "crates/simbiguity-turbid/src/presets.rs",
         "crates/simbiguity-turbid/src/tracer.rs",
         "crates/simbiguity-turbid-wasm/src/eval.rs",
@@ -2906,18 +2909,18 @@
         "crates/simbiguity-turbid/src/monte_carlo_tests.rs"
       ],
       "importedBy": [
-        "crates/simbiguity/src/lib.rs",
-        "crates/simbiguity/src/lib.rs",
-        "crates/simbiguity/src/lib.rs",
-        "crates/simbiguity/src/lib.rs",
-        "crates/simbiguity/src/lib.rs",
-        "crates/simbiguity-turbid/src/lib.rs",
-        "crates/simbiguity-turbid/src/lib.rs",
-        "crates/simbiguity-turbid/src/lib.rs",
-        "crates/simbiguity-turbid/src/lib.rs",
-        "crates/simbiguity-turbid/src/lib.rs",
-        "crates/simbiguity-turbid/src/lib.rs",
         "crates/simbiguity-turbid/src/monte_carlo_tests.rs",
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity-turbid/src/lib.rs",
+        "crates/simbiguity-turbid/src/lib.rs",
+        "crates/simbiguity-turbid/src/lib.rs",
+        "crates/simbiguity-turbid/src/lib.rs",
+        "crates/simbiguity-turbid/src/lib.rs",
+        "crates/simbiguity-turbid/src/lib.rs",
         "crates/simbiguity-turbid/src/tracer.rs",
         "crates/simbiguity-turbid-wasm/src/eval.rs",
         "crates/simbiguity-turbid-wasm/src/eval.rs",
@@ -2966,25 +2969,25 @@
         "crates/simbiguity-turbid/src/lib.rs"
       ],
       "importedBy": [
-        "crates/simbiguity/src/lib.rs",
         "crates/simbiguity-turbid/src/diffusion_tests.rs",
         "crates/simbiguity-turbid/src/diffusion_tests.rs",
         "crates/simbiguity-turbid/src/diffusion_tests.rs",
         "crates/simbiguity-turbid/src/diffusion_tests.rs",
-        "crates/simbiguity-turbid/src/lib.rs",
-        "crates/simbiguity-turbid/src/lib.rs",
-        "crates/simbiguity-turbid/src/lib.rs",
-        "crates/simbiguity-turbid/src/lib.rs",
-        "crates/simbiguity-turbid/src/lib.rs",
-        "crates/simbiguity-turbid/src/lib.rs",
-        "crates/simbiguity-turbid/src/lib.rs",
-        "crates/simbiguity-turbid/src/medium.rs",
-        "crates/simbiguity-turbid/src/medium.rs",
-        "crates/simbiguity-turbid/src/medium.rs",
-        "crates/simbiguity-turbid/src/medium.rs",
-        "crates/simbiguity-turbid/src/medium.rs",
-        "crates/simbiguity-turbid/src/medium.rs",
         "crates/simbiguity-turbid/src/medium_tests.rs",
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity-turbid/src/lib.rs",
+        "crates/simbiguity-turbid/src/lib.rs",
+        "crates/simbiguity-turbid/src/lib.rs",
+        "crates/simbiguity-turbid/src/lib.rs",
+        "crates/simbiguity-turbid/src/lib.rs",
+        "crates/simbiguity-turbid/src/lib.rs",
+        "crates/simbiguity-turbid/src/lib.rs",
+        "crates/simbiguity-turbid/src/medium.rs",
+        "crates/simbiguity-turbid/src/medium.rs",
+        "crates/simbiguity-turbid/src/medium.rs",
+        "crates/simbiguity-turbid/src/medium.rs",
+        "crates/simbiguity-turbid/src/medium.rs",
+        "crates/simbiguity-turbid/src/medium.rs",
         "crates/simbiguity-turbid-wasm/src/eval.rs",
         "crates/simbiguity-turbid-wasm/src/eval.rs",
         "crates/simbiguity-turbid-wasm/src/eval.rs",
@@ -3005,19 +3008,19 @@
         "crates/simbiguity-turbid/src/spectroscopy_tests.rs"
       ],
       "importedBy": [
-        "crates/simbiguity/src/lib.rs",
-        "crates/simbiguity/src/lib.rs",
-        "crates/simbiguity/src/lib.rs",
-        "crates/simbiguity/src/lib.rs",
-        "crates/simbiguity-turbid/src/lib.rs",
-        "crates/simbiguity-turbid/src/lib.rs",
-        "crates/simbiguity-turbid/src/lib.rs",
-        "crates/simbiguity-turbid/src/lib.rs",
-        "crates/simbiguity-turbid/src/lib.rs",
-        "crates/simbiguity-turbid/src/lib.rs",
-        "crates/simbiguity-turbid/src/lib.rs",
-        "crates/simbiguity-turbid/src/lib.rs",
         "crates/simbiguity-turbid/src/spectroscopy_tests.rs",
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity-turbid/src/lib.rs",
+        "crates/simbiguity-turbid/src/lib.rs",
+        "crates/simbiguity-turbid/src/lib.rs",
+        "crates/simbiguity-turbid/src/lib.rs",
+        "crates/simbiguity-turbid/src/lib.rs",
+        "crates/simbiguity-turbid/src/lib.rs",
+        "crates/simbiguity-turbid/src/lib.rs",
+        "crates/simbiguity-turbid/src/lib.rs",
         "crates/simbiguity-turbid-wasm/src/eval.rs",
         "crates/simbiguity-turbid-wasm/src/eval.rs",
         "crates/simbiguity-turbid-wasm/src/eval.rs"
@@ -3079,7 +3082,8 @@
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-turbid/src/diffusion.rs",
         "crates/simbiguity-turbid/src/medium.rs",
-        "crates/simbiguity-turbid/src/monte_carlo.rs"
+        "crates/simbiguity-turbid/src/monte_carlo.rs",
+        "crates/simbiguity-math/src/float.rs"
       ],
       "namedMethods": [
         "too_many_arguments"

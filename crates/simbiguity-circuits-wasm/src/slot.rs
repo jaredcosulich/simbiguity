@@ -51,6 +51,15 @@ pub(crate) fn insert_empty() -> u32 {
     })
 }
 
+/// Formats `prefix`, `n`, and `suffix` without pulling `core::fmt` into WASM.
+pub(crate) fn fmt_num(prefix: &str, n: usize, suffix: &str) -> std::string::String {
+    let mut out = std::string::String::with_capacity(prefix.len() + suffix.len() + 10);
+    out.push_str(prefix);
+    simbiguity_plot::json::push_u64(&mut out, n as u64);
+    out.push_str(suffix);
+    out
+}
+
 /// Frees the circuit behind `h`; a dead or unknown handle is [`ERR_HANDLE`].
 pub(crate) fn remove(h: u32) -> i32 {
     TABLE.with(|t| {
@@ -60,7 +69,10 @@ pub(crate) fn remove(h: u32) -> i32 {
                 *slot = None;
                 OK
             }
-            _ => fail(ERR_HANDLE, std::format!("no circuit with handle {h}")),
+            _ => fail(
+                ERR_HANDLE,
+                fmt_num("no circuit with handle ", h as usize, ""),
+            ),
         }
     })
 }
@@ -75,24 +87,29 @@ pub(crate) fn with_slot(h: u32, f: impl FnOnce(&mut Slot) -> i32) -> i32 {
             .and_then(Option::as_mut)
         {
             Some(slot) => f(slot),
-            None => fail(ERR_HANDLE, std::format!("no circuit with handle {h}")),
+            None => fail(
+                ERR_HANDLE,
+                fmt_num("no circuit with handle ", h as usize, ""),
+            ),
         }
     })
 }
 
 impl Slot {
     pub(crate) fn node(&self, n: u32) -> Result<NodeId, i32> {
-        self.nodes
-            .get(n as usize)
-            .copied()
-            .ok_or_else(|| fail(ERR_NODE, std::format!("no node {n} in this circuit")))
+        self.nodes.get(n as usize).copied().ok_or_else(|| {
+            fail(
+                ERR_NODE,
+                fmt_num("no node ", n as usize, " in this circuit"),
+            )
+        })
     }
 
     pub(crate) fn part(&self, c: u32) -> Result<ComponentId, i32> {
         self.parts.get(c as usize).copied().ok_or_else(|| {
             fail(
                 ERR_COMPONENT,
-                std::format!("no component {c} in this circuit"),
+                fmt_num("no component ", c as usize, " in this circuit"),
             )
         })
     }
@@ -209,6 +226,23 @@ impl Slot {
             .issues()
             .get(i as usize)
             .cloned()
-            .ok_or_else(|| fail(ERR_INDEX, std::format!("no issue {i}")))
+            .ok_or_else(|| fail(ERR_INDEX, fmt_num("no issue ", i as usize, "")))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::fmt_num;
+
+    /// Verifies `fmt_num` delegates to `simbiguity_plot::json::push_u64` and
+    /// preserves prefix, zero, multi-digit index, and suffix formatting.
+    #[test]
+    fn fmt_num_formats_prefix_index_and_suffix() {
+        assert_eq!(fmt_num("no issue ", 0, ""), "no issue 0");
+        assert_eq!(
+            fmt_num("no node ", 12, " in this circuit"),
+            "no node 12 in this circuit"
+        );
+        assert_eq!(fmt_num("", 98765, " Ω"), "98765 Ω");
     }
 }

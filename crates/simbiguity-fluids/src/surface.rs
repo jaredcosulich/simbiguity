@@ -73,7 +73,7 @@ impl ScalarField {
                 continue;
             }
             let last = (self.dims[a] - 1) as f64;
-            let g = ((p[a] - self.origin[a]) / self.spacing).clamp(0.0, last);
+            let g = simbiguity_math::clamp_f64((p[a] - self.origin[a]) / self.spacing, 0.0, last);
             let i0 = (g as usize).min(self.dims[a] - 2);
             idx[a] = [i0, i0 + 1];
             t[a] = g - i0 as f64;

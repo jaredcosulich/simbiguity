@@ -139,7 +139,7 @@ impl Escapement {
         };
         let zone = 2.0 * self.lift;
         let inside = (0.0..=zone).contains(&progress);
-        let c = self.lock + self.gain() * progress.clamp(0.0, zone) - theta;
+        let c = self.lock + self.gain() * simbiguity_math::clamp_f64(progress, 0.0, zone) - theta;
         let coef = if inside { sign * self.gain() } else { 0.0 };
         Rule::two((self.wheel, -1.0), (self.pendulum, coef), c, true)
     }

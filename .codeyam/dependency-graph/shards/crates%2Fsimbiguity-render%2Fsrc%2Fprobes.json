@@ -214,7 +214,6 @@
     "crates/simbiguity-render/src/probes/gi_scene.rs::EPSILON": {
       "filePath": "crates/simbiguity-render/src/probes/gi_scene.rs",
       "importedBy": [
-        "crates/simbiguity-reference/src/render.rs::shade_direct_lights",
         "crates/simbiguity-render/src/pathtrace.rs::irradiance",
         "crates/simbiguity-render/src/pathtrace.rs::radiance",
         "crates/simbiguity-render/src/probes/gi_scene.rs::GiScene",
@@ -229,7 +228,8 @@
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::occluded",
-        "crates/simbiguity-render/src/trace/subsurface.rs::trace_subsurface_walk"
+        "crates/simbiguity-render/src/trace/subsurface.rs::trace_subsurface_walk",
+        "xtask/src/realism_render.rs::shade_direct_lights"
       ],
       "imports": [],
       "name": "EPSILON"
@@ -1060,6 +1060,7 @@
       ],
       "imports": [
         "crates/simbiguity-geometry/src/aabb.rs::Aabb",
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
         "crates/simbiguity-math/src/float.rs::round",
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
         "crates/simbiguity-math/src/vec.rs::Vec3::new",
@@ -1074,7 +1075,7 @@
       "inherentMethod": true,
       "name": "ProbeGrid::spanning",
       "namedMethods": [
-        "clamp",
+        "clamp_f64",
         "max",
         "new",
         "round",
@@ -1321,6 +1322,7 @@
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::abs",
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
         "crates/simbiguity-math/src/float.rs::floor",
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
         "crates/simbiguity-math/src/vec.rs::Vec3::new",
@@ -1341,6 +1343,7 @@
       "namedMethods": [
         "abs",
         "clamp",
+        "clamp_f64",
         "default",
         "dot",
         "floor",
@@ -1480,12 +1483,13 @@
         "crates/simbiguity-render/src/probes/octahedral.rs::bilinear"
       ],
       "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
         "crates/simbiguity-math/src/float.rs::floor",
         "crates/simbiguity-render/src/probes/octahedral.rs::INNER"
       ],
       "name": "bilinear_taps",
       "namedMethods": [
-        "clamp",
+        "clamp_f64",
         "floor",
         "min"
       ]
@@ -1675,7 +1679,6 @@
         "crates/simbiguity-render/src/probes.rs"
       ],
       "importedBy": [
-        "crates/simbiguity-reference/src/render.rs",
         "crates/simbiguity-render/src/frame/gi.rs",
         "crates/simbiguity-render/src/lib.rs",
         "crates/simbiguity-render/src/lib.rs",
@@ -1693,7 +1696,8 @@
         "crates/simbiguity-render/src/trace/scene.rs",
         "crates/simbiguity-render/src/trace/subsurface.rs",
         "crates/simbiguity-render-wasm/src/indirect.rs",
-        "crates/simbiguity-render-wasm/src/indirect_scene.rs"
+        "crates/simbiguity-render-wasm/src/indirect_scene.rs",
+        "xtask/src/realism_render.rs"
       ],
       "imports": [
         "crates/simbiguity-geometry/src/aabb.rs",
@@ -1736,7 +1740,8 @@
       "imports": [
         "crates/simbiguity-geometry/src/aabb.rs",
         "crates/simbiguity-math/src/float.rs",
-        "crates/simbiguity-math/src/vec.rs"
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-math/src/float.rs"
       ]
     },
     "crates/simbiguity-render/src/probes/lookup.rs": {
@@ -1754,6 +1759,7 @@
         "crates/simbiguity-render/src/probes/octahedral.rs",
         "crates/simbiguity-render/src/probes/octahedral.rs",
         "crates/simbiguity-render/src/probes/octahedral.rs",
+        "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-geometry/src/aabb.rs"
       ]
     },
@@ -1788,7 +1794,9 @@
       "imports": [
         "crates/simbiguity-core/src/rng.rs",
         "crates/simbiguity-math/src/float.rs",
-        "crates/simbiguity-math/src/vec.rs"
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs"
       ]
     }
   }

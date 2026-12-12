@@ -1,7 +1,6 @@
 //! JSON readout formatting for Lotka–Volterra cycles, the three-species
 //! predator garden, and Mendelian Punnett-square crosses.
 
-use std::fmt::Write;
 use std::string::String;
 use std::vec::Vec;
 
@@ -10,6 +9,7 @@ use simbiguity_life::{
     chi_squared, Allele, Garden, Gene, Genotype, LotkaVolterra, Phenotype, PunnettSquare, Rational,
     TraitExpression, MENDEL_ROUND_PEAS, MENDEL_WRINKLED_PEAS,
 };
+use simbiguity_plot::json::{push_fixed, push_sci, push_u64};
 
 /// Summarized Mendelian cross state ready for JSON serialization and plotting.
 pub struct CrossReport {
@@ -68,6 +68,35 @@ pub fn format_gamete(gamete: &[Allele], genes: &[Gene]) -> String {
     s
 }
 
+fn push_kv_f(out: &mut String, key: &str, val: f64, dec: u32) {
+    out.push_str(",\"");
+    out.push_str(key);
+    out.push_str("\":");
+    push_fixed(out, val, dec);
+}
+
+fn push_kv_u(out: &mut String, key: &str, val: u64) {
+    out.push_str(",\"");
+    out.push_str(key);
+    out.push_str("\":");
+    push_u64(out, val);
+}
+
+fn push_kv_bool(out: &mut String, key: &str, val: bool) {
+    out.push_str(",\"");
+    out.push_str(key);
+    out.push_str("\":");
+    out.push_str(if val { "true" } else { "false" });
+}
+
+fn push_kv_str(out: &mut String, key: &str, val: &str) {
+    out.push_str(",\"");
+    out.push_str(key);
+    out.push_str("\":\"");
+    out.push_str(val);
+    out.push('"');
+}
+
 /// Writes JSON readouts for the two-species [`LotkaVolterra`] scene.
 pub fn write_cycles_json(out: &mut String, sim: &LotkaVolterra, initial_invariant: f64) {
     out.clear();
@@ -81,22 +110,22 @@ pub fn write_cycles_json(out: &mut String, sim: &LotkaVolterra, initial_invarian
             0.0
         };
     let p = sim.state().params;
-    let _ = write!(
-        out,
-        "{{\"scene\":\"cycles\",\"prey\":{:.3},\"predators\":{:.3},\"time\":{:.2},\"eq_prey\":{:.3},\"eq_predators\":{:.3},\"period\":{:.3},\"invariant\":{:.6},\"invariant_drift\":{:.3e},\"alpha\":{:.2},\"beta\":{:.2},\"delta\":{:.2},\"gamma\":{:.2},\"status\":\"Closed Lotka–Volterra orbit\"}}",
-        sim.prey(),
-        sim.predators(),
-        sim.time(),
-        eq_x,
-        eq_y,
-        period,
-        if inv.is_finite() { inv } else { 0.0 },
-        drift,
-        p.alpha,
-        p.beta,
-        p.delta,
-        p.gamma,
-    );
+    out.push_str("{\"scene\":\"cycles\"");
+    push_kv_f(out, "prey", sim.prey(), 3);
+    push_kv_f(out, "predators", sim.predators(), 3);
+    push_kv_f(out, "time", sim.time(), 2);
+    push_kv_f(out, "eq_prey", eq_x, 3);
+    push_kv_f(out, "eq_predators", eq_y, 3);
+    push_kv_f(out, "period", period, 3);
+    push_kv_f(out, "invariant", if inv.is_finite() { inv } else { 0.0 }, 6);
+    out.push_str(",\"invariant_drift\":");
+    push_sci(out, drift, 3);
+    push_kv_f(out, "alpha", p.alpha, 2);
+    push_kv_f(out, "beta", p.beta, 2);
+    push_kv_f(out, "delta", p.delta, 2);
+    push_kv_f(out, "gamma", p.gamma, 2);
+    push_kv_str(out, "status", "Closed Lotka–Volterra orbit");
+    out.push('}');
 }
 
 /// Writes JSON readouts for the three-species [`Garden`] scene.
@@ -125,26 +154,24 @@ pub fn write_garden_json(
         "Stressed — aphid surge near carrying capacity"
     };
     let (eq_a, eq_l, eq_b) = garden.equilibrium();
-    let _ = write!(
-        out,
-        "{{\"scene\":\"garden\",\"aphids\":{:.1},\"ladybirds\":{:.1},\"birds\":{:.2},\"start_aphids\":{:.0},\"start_ladybirds\":{:.0},\"start_birds\":{:.1},\"peak_aphids\":{:.1},\"eq_aphids\":{:.0},\"eq_ladybirds\":{:.1},\"eq_birds\":{:.1},\"time_days\":{:.1},\"all_alive\":{},\"aphids_extinct\":{},\"ladybirds_extinct\":{},\"birds_extinct\":{},\"status\":\"{}\"}}",
-        a,
-        l,
-        b,
-        start.0,
-        start.1,
-        start.2,
-        peak_aphids,
-        eq_a,
-        eq_l,
-        eq_b,
-        garden.time(),
-        all_alive,
-        a == 0.0,
-        l == 0.0,
-        b == 0.0,
-        status,
-    );
+    out.push_str("{\"scene\":\"garden\"");
+    push_kv_f(out, "aphids", a, 1);
+    push_kv_f(out, "ladybirds", l, 1);
+    push_kv_f(out, "birds", b, 2);
+    push_kv_f(out, "start_aphids", start.0, 0);
+    push_kv_f(out, "start_ladybirds", start.1, 0);
+    push_kv_f(out, "start_birds", start.2, 1);
+    push_kv_f(out, "peak_aphids", peak_aphids, 1);
+    push_kv_f(out, "eq_aphids", eq_a, 0);
+    push_kv_f(out, "eq_ladybirds", eq_l, 1);
+    push_kv_f(out, "eq_birds", eq_b, 1);
+    push_kv_f(out, "time_days", garden.time(), 1);
+    push_kv_bool(out, "all_alive", all_alive);
+    push_kv_bool(out, "aphids_extinct", a == 0.0);
+    push_kv_bool(out, "ladybirds_extinct", l == 0.0);
+    push_kv_bool(out, "birds_extinct", b == 0.0);
+    push_kv_str(out, "status", status);
+    out.push('}');
 }
 
 /// Writes JSON readouts for a Mendelian cross (`vines` or `mendel`).
@@ -174,24 +201,24 @@ pub fn write_cross_json(out: &mut String, scene_slug: &str, rep: &CrossReport) {
         .map(|(_, &c)| c)
         .unwrap_or(0);
 
-    let _ = write!(
-        out,
-        "{{\"scene\":\"{}\",\"cross_mode\":{},\"parent_a\":\"{}\",\"parent_b\":\"{}\",\"parent_a_label\":\"{}\",\"parent_b_label\":\"{}\",\"total\":{},\"seed\":{},\"chi_squared\":{:.3},\"recessive_count\":{},\"mendel_1866\":{{\"round\":{},\"wrinkled\":{},\"total\":{},\"chi_squared\":{:.3}}},",
-        scene_slug,
-        rep.mode,
-        pa_sym,
-        pb_sym,
-        pa_lbl,
-        pb_lbl,
-        rep.total,
-        rep.seed,
-        rep.chi2,
-        blue_or_rec,
-        MENDEL_ROUND_PEAS,
-        MENDEL_WRINKLED_PEAS,
-        MENDEL_ROUND_PEAS + MENDEL_WRINKLED_PEAS,
-        mendel_chi2,
-    );
+    out.push_str("{\"scene\":\"");
+    out.push_str(scene_slug);
+    out.push('"');
+    push_kv_u(out, "cross_mode", u64::from(rep.mode));
+    push_kv_str(out, "parent_a", &pa_sym);
+    push_kv_str(out, "parent_b", &pb_sym);
+    push_kv_str(out, "parent_a_label", &pa_lbl);
+    push_kv_str(out, "parent_b_label", &pb_lbl);
+    push_kv_u(out, "total", rep.total);
+    push_kv_u(out, "seed", rep.seed);
+    push_kv_f(out, "chi_squared", rep.chi2, 3);
+    push_kv_u(out, "recessive_count", blue_or_rec);
+    out.push_str(",\"mendel_1866\":{\"round\":");
+    push_u64(out, MENDEL_ROUND_PEAS);
+    push_kv_u(out, "wrinkled", MENDEL_WRINKLED_PEAS);
+    push_kv_u(out, "total", MENDEL_ROUND_PEAS + MENDEL_WRINKLED_PEAS);
+    push_kv_f(out, "chi_squared", mendel_chi2, 3);
+    out.push_str("},");
 
     write_punnett_section(out, rep);
     write_categories_section(out, rep);
@@ -205,14 +232,18 @@ fn write_punnett_section(out: &mut String, rep: &CrossReport) {
         if i > 0 {
             out.push(',');
         }
-        let _ = write!(out, "\"{}\"", format_gamete(g, &rep.genes));
+        out.push('"');
+        out.push_str(&format_gamete(g, &rep.genes));
+        out.push('"');
     }
     out.push_str("],\"punnett_cols\":[");
     for (i, g) in rep.square.paternal_gametes.iter().enumerate() {
         if i > 0 {
             out.push(',');
         }
-        let _ = write!(out, "\"{}\"", format_gamete(g, &rep.genes));
+        out.push('"');
+        out.push_str(&format_gamete(g, &rep.genes));
+        out.push('"');
     }
     out.push_str("],\"punnett_cells\":[");
     for (r_idx, row) in rep.square.grid.iter().enumerate() {
@@ -230,11 +261,12 @@ fn write_punnett_section(out: &mut String, rep: &CrossReport) {
                 .unwrap_or(Phenotype { traits: Vec::new() });
             let p_lbl = pheno.label(&rep.genes);
             let tone = CrossReport::tone_for(&pheno);
-            let _ = write!(
-                out,
-                "{{\"genotype\":\"{}\",\"phenotype\":\"{}\",\"tone\":\"{}\"}}",
-                g_sym, p_lbl, tone
-            );
+            out.push_str("{\"genotype\":\"");
+            out.push_str(&g_sym);
+            out.push('"');
+            push_kv_str(out, "phenotype", &p_lbl);
+            push_kv_str(out, "tone", tone);
+            out.push('}');
         }
         out.push(']');
     }
@@ -257,18 +289,17 @@ fn write_categories_section(out: &mut String, rep: &CrossReport) {
         let tone = CrossReport::tone_for(pheno);
         let exp_count = (rep.total as f64) * rat.as_f64();
         let obs_frac = (obs as f64) / total_f;
-        let _ = write!(
-            out,
-            "{{\"phenotype\":\"{}\",\"tone\":\"{}\",\"num\":{},\"den\":{},\"expected_frac\":{:.4},\"expected_count\":{:.2},\"observed\":{},\"observed_frac\":{:.4}}}",
-            lbl,
-            tone,
-            rat.num,
-            rat.den,
-            rat.as_f64(),
-            exp_count,
-            obs,
-            obs_frac
-        );
+        out.push_str("{\"phenotype\":\"");
+        out.push_str(&lbl);
+        out.push('"');
+        push_kv_str(out, "tone", tone);
+        push_kv_u(out, "num", rat.num);
+        push_kv_u(out, "den", rat.den);
+        push_kv_f(out, "expected_frac", rat.as_f64(), 4);
+        push_kv_f(out, "expected_count", exp_count, 2);
+        push_kv_u(out, "observed", obs);
+        push_kv_f(out, "observed_frac", obs_frac, 4);
+        out.push('}');
     }
     out.push_str("],");
 }
@@ -285,11 +316,12 @@ fn write_preview_section(out: &mut String, rep: &CrossReport) {
             .unwrap_or(Phenotype { traits: Vec::new() });
         let lbl = pheno.label(&rep.genes);
         let tone = CrossReport::tone_for(&pheno);
-        let _ = write!(
-            out,
-            "{{\"genotype\":\"{}\",\"phenotype\":\"{}\",\"tone\":\"{}\"}}",
-            g_sym, lbl, tone
-        );
+        out.push_str("{\"genotype\":\"");
+        out.push_str(&g_sym);
+        out.push('"');
+        push_kv_str(out, "phenotype", &lbl);
+        push_kv_str(out, "tone", tone);
+        out.push('}');
     }
     out.push(']');
 }

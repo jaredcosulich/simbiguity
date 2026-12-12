@@ -20,6 +20,7 @@ out vec3 v_normal;
 out vec2 v_uv;
 out vec4 v_tangent;
 out vec4 v_tint;
+out vec2 v_uv2;
 
 int mod_pos(int a, int m) {
   int r = a % m;
@@ -182,6 +183,7 @@ void main() {
     col = mix(col, dbg, 0.82) * (1.0 - 0.35 * border);
   }
   v_tint = vec4(col, 1.0);
+  v_uv2 = vec2(-1.0);
 
   gl_Position = u_viewProj * vec4(world, 1.0);
 }

@@ -158,16 +158,87 @@ impl CameraRayGen {
 struct LiveRenderContext {
     trace_scene: TraceScene,
     mat_to_node: Vec<usize>,
+    tri_lm_uvs: Vec<Option<[[f64; 2]; 3]>>,
     tex_means: Vec<[f32; 3]>,
     shadowed_lights: Vec<bool>,
     exp: f64,
 }
 
+fn build_triangle_lightmap_uvs(scene: &Scene, mat_to_node: &[usize]) -> Vec<Option<[[f64; 2]; 3]>> {
+    let mut out = Vec::new();
+    for &node_idx in mat_to_node {
+        let Some(node) = scene.nodes.get(node_idx) else {
+            continue;
+        };
+        let Some(mesh) = scene.meshes.get(node.mesh.0 as usize) else {
+            continue;
+        };
+        let lm = scene.mesh_lightmap_uvs(node.mesh);
+        let has_lm = node.baked_lightmap && lm.len() == mesh.vertex_count() * 2;
+        for tri in mesh.indices.chunks_exact(3) {
+            let [a, b, c] = [tri[0] as usize, tri[1] as usize, tri[2] as usize];
+            if a >= mesh.vertex_count() || b >= mesh.vertex_count() || c >= mesh.vertex_count() {
+                continue;
+            }
+            let p0 = node.transform.transform_point(mesh.position(a));
+            let p1 = node.transform.transform_point(mesh.position(b));
+            let p2 = node.transform.transform_point(mesh.position(c));
+            if (p1 - p0).cross(p2 - p0).normalize().is_none() {
+                continue;
+            }
+            if has_lm {
+                out.push(Some([
+                    [f64::from(lm[a * 2]), f64::from(lm[a * 2 + 1])],
+                    [f64::from(lm[b * 2]), f64::from(lm[b * 2 + 1])],
+                    [f64::from(lm[c * 2]), f64::from(lm[c * 2 + 1])],
+                ]));
+            } else {
+                out.push(None);
+            }
+        }
+    }
+    out
+}
+
+fn interpolate_hit_lm_uv(
+    trace_scene: &TraceScene,
+    tri_lm_uvs: &[Option<[[f64; 2]; 3]>],
+    hit: &TraceHit,
+) -> Option<[f64; 2]> {
+    let uvs = (*tri_lm_uvs.get(hit.triangle)?)?;
+    let tri = trace_scene.triangles.get(hit.triangle)?;
+    let v0 = tri.p[1] - tri.p[0];
+    let v1 = tri.p[2] - tri.p[0];
+    let v2 = hit.point - tri.p[0];
+    let d00 = v0.dot(v0);
+    let d01 = v0.dot(v1);
+    let d11 = v1.dot(v1);
+    let d20 = v2.dot(v0);
+    let d21 = v2.dot(v1);
+    let denom = d00 * d11 - d01 * d01;
+    if denom.abs() <= 1e-18 {
+        return Some(uvs[0]);
+    }
+    let inv = 1.0 / denom;
+    let w1 = ((d11 * d20 - d01 * d21) * inv).clamp(0.0, 1.0);
+    let w2 = ((d00 * d21 - d01 * d20) * inv).clamp(0.0, 1.0);
+    let w0 = (1.0 - w1 - w2).max(0.0);
+    let s = (w0 + w1 + w2).max(1e-12);
+    let (a, b, c) = (w0 / s, w1 / s, w2 / s);
+    Some([
+        uvs[0][0] * a + uvs[1][0] * b + uvs[2][0] * c,
+        uvs[0][1] * a + uvs[1][1] * b + uvs[2][1] * c,
+    ])
+}
+
 impl LiveRenderContext {
     fn new(scene: &Scene) -> Self {
+        let mat_to_node = build_material_to_node_map(scene);
+        let tri_lm_uvs = build_triangle_lightmap_uvs(scene, &mat_to_node);
         Self {
             trace_scene: TraceScene::from_scene(scene),
-            mat_to_node: build_material_to_node_map(scene),
+            mat_to_node,
+            tri_lm_uvs,
             tex_means: compute_texture_means(scene),
             shadowed_lights: build_shadowed_light_mask(scene),
             exp: exposure(scene.ev100),
@@ -189,6 +260,11 @@ impl LiveRenderContext {
                 .and_then(|ni| scene.nodes.get(ni))
                 .map(|n| resolve_material_maps(n.material, &self.tex_means))
                 .unwrap_or_else(|| Material::pbr([0.5; 3], 0.5, 0.0));
+            let hit_lm_uv = if scene.baked_light.is_some() {
+                interpolate_hit_lm_uv(&self.trace_scene, &self.tri_lm_uvs, &hit)
+            } else {
+                None
+            };
             shade_live_hit(
                 scene,
                 &self.trace_scene,
@@ -196,6 +272,7 @@ impl LiveRenderContext {
                 &self.tex_means,
                 &self.shadowed_lights,
                 &hit,
+                hit_lm_uv,
                 ray,
                 &material,
                 self.exp,
@@ -571,6 +648,7 @@ fn shade_indirect_transmission(
                             tex_means,
                             shadowed_lights,
                             &bg_hit,
+                            None,
                             &out_ray,
                             &bg_mat,
                             exp,
@@ -594,6 +672,7 @@ fn shade_indirect_transmission(
                         tex_means,
                         shadowed_lights,
                         &h2,
+                        None,
                         &in_ray,
                         &bg_mat,
                         exp,
@@ -619,7 +698,9 @@ fn shade_indirect_transmission(
             }
         }
     } else {
-        let back_irrad = if let Some(probes) = &scene.probes {
+        let back_irrad = if let Some(baked) = &scene.baked_light {
+            baked.sample_volume(hit.point, -n)
+        } else if let Some(probes) = &scene.probes {
             probes.irradiance_or(scene.ambient_lux, hit.point, -n)
         } else {
             irrad
@@ -730,6 +811,7 @@ fn shade_indirect_ambient(
     tex_means: &[[f32; 3]],
     shadowed_lights: &[bool],
     hit: &TraceHit,
+    hit_lm_uv: Option<[f64; 2]>,
     v: Vec3,
     material: &Material,
     exp: f64,
@@ -737,23 +819,32 @@ fn shade_indirect_ambient(
 ) -> [f64; 3] {
     let n = hit.normal;
     let nv = n.dot(v).clamp(0.0, 1.0);
+    let roughness = f64::from(material.roughness).clamp(MIN_ROUGHNESS, 1.0);
     let outdoor_ibl = scene.sky_ibl.as_ref().is_some_and(|ibl| ibl.outdoor);
-    let irrad = if !outdoor_ibl {
+    let (irrad, baked_spec_rad) = if let Some(baked) = &scene.baked_light {
+        let diff_e = match hit_lm_uv {
+            Some(uv) => baked.sample_lightmap(uv),
+            None => baked.sample_volume(hit.point, n),
+        };
+        let refl_dir = (n * (2.0 * n.dot(v)) - v).normalize().unwrap_or(n);
+        let refl_rad = baked.sample_reflection(hit.point, refl_dir, roughness);
+        (diff_e, Some(refl_rad))
+    } else if !outdoor_ibl {
         if let Some(probes) = &scene.probes {
-            probes.irradiance_or(scene.ambient_lux, hit.point, n)
+            (probes.irradiance_or(scene.ambient_lux, hit.point, n), None)
         } else if let Some(ibl) = &scene.sky_ibl {
-            ibl.sh.irradiance(n)
+            (ibl.sh.irradiance(n), None)
         } else if material.transmission > 0.0 {
-            [scene.ambient_lux.max(0.0); 3]
+            ([scene.ambient_lux.max(0.0); 3], None)
         } else if scene.ambient_lux > 0.0 {
             return ambient(material, nv, scene.ambient_lux);
         } else {
             return [0.0; 3];
         }
     } else if let Some(ibl) = &scene.sky_ibl {
-        ibl.sh.irradiance(n)
+        (ibl.sh.irradiance(n), None)
     } else if material.transmission > 0.0 {
-        [scene.ambient_lux.max(0.0); 3]
+        ([scene.ambient_lux.max(0.0); 3], None)
     } else {
         return [0.0; 3];
     };
@@ -763,7 +854,6 @@ fn shade_indirect_ambient(
     // + clearcoat) in the mirror direction with smooth-surface screen-space
     // reflection, GTAO ambient/specular occlusion, and sheen layers.
     let metallic = f64::from(material.metallic).clamp(0.0, 1.0);
-    let roughness = f64::from(material.roughness).clamp(MIN_ROUGHNESS, 1.0);
     let transmission = f64::from(material.transmission).clamp(0.0, 1.0);
     let color = material.color.map(f64::from);
     let ior = f64::from(material.ior).max(1.0);
@@ -773,6 +863,7 @@ fn shade_indirect_ambient(
     let fv = spectral_fresnel(material, nv).unwrap_or_else(|| schlick_f(f0, nv));
     let (base_spec, mut spec, coat_fc) =
         indirect_spec_and_coat(material, trace_scene, f0, roughness, nv);
+    let is_baked = scene.baked_light.is_some();
 
     let mut diff = [0.0; 3];
     for c in 0..3 {
@@ -784,7 +875,11 @@ fn shade_indirect_ambient(
     let sheen_max = sheen[0].max(sheen[1]).max(sheen[2]);
     if sheen_max > 0.0 {
         let sr = f64::from(material.sheen_roughness).clamp(MIN_ROUGHNESS, 1.0);
-        let e_s = sheen_albedo_approx(nv, sr);
+        let e_s = if is_baked {
+            simbiguity_render::charlie_directional_albedo(nv, sr)
+        } else {
+            sheen_albedo_approx(nv, sr)
+        };
         let atten = (1.0 - sheen_max * e_s).clamp(0.0, 1.0);
         for c in 0..3 {
             diff[c] = diff[c] * atten + sheen[c] * e_s * irrad[c] / PI;
@@ -797,13 +892,17 @@ fn shade_indirect_ambient(
         }
     }
 
-    // Specular environment reflection (`ssr.frag` lines 242–313): prefiltered
-    // GGX sky IBL outdoors (or where no probe covers), probe lookup in mirror
-    // direction `r = reflect(-v, n)` indoors, blended with 1-bounce reflection
-    // for smooth surfaces (`roughness < 0.35`) when `screen_gi.reflections` is
-    // active.
+    // Specular environment reflection (`ssr.frag` lines 242–313 + baked
+    // reflection probe): parallax-corrected baked probe when present (blending
+    // rough dielectrics toward local lightmap/volume radiance to preserve
+    // contact shadows), prefiltered GGX sky IBL outdoors, or probe lookup in
+    // mirror direction `r = reflect(-v, n)` indoors, blended with 1-bounce
+    // reflection for smooth surfaces when `screen_gi.reflections` is active.
     let refl_dir = (n * (2.0 * n.dot(v)) - v).normalize().unwrap_or(n);
-    let mut reflected = if let Some(ibl) = &scene.sky_ibl {
+    let rough_occ = roughness * roughness * (1.0 - metallic);
+    let mut reflected = if let Some(rad) = baked_spec_rad {
+        core::array::from_fn(|c| rad[c] * (1.0 - rough_occ) + (irrad[c] / PI) * rough_occ)
+    } else if let Some(ibl) = &scene.sky_ibl {
         if ibl.outdoor || scene.probes.is_none() {
             ibl.sample_prefiltered(refl_dir, roughness)
         } else {
@@ -847,6 +946,7 @@ fn shade_indirect_ambient(
                     tex_means,
                     shadowed_lights,
                     &rh,
+                    None,
                     &refl_ray,
                     &r_mat,
                     exp,
@@ -895,6 +995,7 @@ fn shade_live_hit(
     tex_means: &[[f32; 3]],
     shadowed_lights: &[bool],
     hit: &TraceHit,
+    hit_lm_uv: Option<[f64; 2]>,
     ray: &Ray,
     material: &Material,
     exp: f64,
@@ -922,6 +1023,7 @@ fn shade_live_hit(
         tex_means,
         shadowed_lights,
         hit,
+        hit_lm_uv,
         v,
         material,
         exp,

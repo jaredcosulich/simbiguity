@@ -87,6 +87,7 @@ extern crate std;
 /// the rest of the colour science, and is re-exported here so the renderer
 /// keeps its old path `simbiguity_render::blackbody`.
 pub use simbiguity_colour::blackbody;
+pub mod bake;
 pub mod bloom;
 pub mod brdf;
 mod brdf_fresnel;
@@ -131,6 +132,11 @@ pub mod tonemap;
 pub mod trace;
 pub mod vision;
 
+pub use bake::{
+    bake_scene, bake_scene_combined, baked_geometry_hash, charlie_directional_albedo,
+    prepare_scene_for_bake, BakeConfig, BakeError, BakedLight, BAKE_MAGIC, BAKE_VERSION,
+    MAX_BAKED_LIGHTS,
+};
 pub use camera::{Camera, FirstPersonCamera, OrbitCamera, PhysicalCamera};
 pub use catalog_material::{
     bevel_radius_for, catalog_material, catalog_specular_aa_roughness, render_material,

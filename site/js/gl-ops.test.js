@@ -6,6 +6,8 @@ import {
   setSurfaceDefaults, updateMeshVertices, uploadGradingLutTexture, uploadGrassTexture, uploadTerrainTexture,
   uploadVolumeTexture,
 } from "./gl-ops.js";
+import { uploadBakedArrayTexture } from "./gl-setup.js";
+import { BAKED_ATLAS_UNIT, uploadBakedArrayAtlas } from "./gl-bindings.js";
 
 /** A fake WebGL2 context that records every call as [name, ...args]. */
 function recordingGl() {
@@ -123,11 +125,15 @@ describe("createMeshVao surface", () => {
 });
 
 describe("setSurfaceDefaults", () => {
-  // A mesh with no UVs reads uv (0, 0) and a tangent along +x with sign +1.
+  // A mesh with no UVs reads uv (0, 0), a tangent along +x with sign +1, and lightmap uv (-1, -1) sentinel.
   it("sets the constant uv and tangent", () => {
     const { gl, calls } = recordingGl();
     setSurfaceDefaults(gl);
-    assert.deepEqual(calls, [["vertexAttrib2f", 3, 0, 0], ["vertexAttrib4f", 4, 1, 0, 0, 1]]);
+    assert.deepEqual(calls, [
+      ["vertexAttrib2f", 3, 0, 0],
+      ["vertexAttrib4f", 4, 1, 0, 0, 1],
+      ["vertexAttrib2f", 8, -1, -1],
+    ]);
   });
 });
 
@@ -311,5 +317,26 @@ describe("uploadGradingLutTexture", () => {
     assert.equal(uploadGradingLutTexture(gl, 2, new Uint32Array(8), tex, true), tex);
     assert.ok(calls.some((c) => c[0] === "texSubImage3D"));
     assert.ok(!calls.some((c) => c[0] === "texImage3D"));
+
+    // Direct uploadBakedArrayTexture and uploadBakedArrayAtlas allocate RGBA16F TEXTURE_2D_ARRAY and update in place.
+    const arrCalls = [];
+    const arrGl = new Proxy({
+      TEXTURE0: 0, TEXTURE_2D_ARRAY: "ARRAY2D", RGBA16F: "RGBA16F", RGBA: "RGBA", FLOAT: "FLOAT",
+      TEXTURE_MIN_FILTER: "MIN", TEXTURE_MAG_FILTER: "MAG", LINEAR: "LINEAR",
+      TEXTURE_WRAP_S: "WRAP_S", TEXTURE_WRAP_T: "WRAP_T", CLAMP_TO_EDGE: "CLAMP",
+      createTexture: () => ({ id: arrCalls.length }),
+    }, {
+      get(t, p) {
+        if (p in t) return t[p];
+        return (...a) => { arrCalls.push([p, ...a]); };
+      },
+    });
+    const bTex = uploadBakedArrayTexture(arrGl, 2, 2, 2, new Float32Array(32));
+    assert.ok(arrCalls.some((c) => c[0] === "texImage3D" && c[1] === "ARRAY2D" && c[3] === "RGBA16F"));
+    assert.equal(uploadBakedArrayTexture(arrGl, 2, 2, 2, new Float32Array(32), bTex, true), bTex);
+    assert.ok(arrCalls.some((c) => c[0] === "texSubImage3D" && c[1] === "ARRAY2D"));
+    const firstAtlas = uploadBakedArrayAtlas(arrGl, null, { width: 2, height: 2, layers: 2, texels: new Float32Array(32) }, BAKED_ATLAS_UNIT);
+    const sameAtlas = uploadBakedArrayAtlas(arrGl, firstAtlas, { width: 2, height: 2, layers: 2, texels: new Float32Array(32) }, BAKED_ATLAS_UNIT);
+    assert.equal(sameAtlas.tex, firstAtlas.tex);
   });
 });

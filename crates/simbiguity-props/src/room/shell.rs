@@ -306,7 +306,13 @@ fn push_wall_runs(
                 }
             }
         }
-        cuts.sort_by(|a, b| a.0.total_cmp(&b.0));
+        for i in 1..cuts.len() {
+            let mut j = i;
+            while j > 0 && cuts[j - 1].0.total_cmp(&cuts[j].0).is_gt() {
+                cuts.swap(j - 1, j);
+                j -= 1;
+            }
+        }
 
         let mut cursor = 0.0;
         for (a, b) in cuts {
@@ -339,6 +345,7 @@ fn push_wall_runs(
 fn extract_triangle_range(src: &TriMesh, start: usize, end: usize, slot: u16) -> TriMesh {
     let mut m = TriMesh::default();
     let has_surf = src.has_surface();
+    let has_lm = src.has_lightmap_uvs();
     for tri_idx in start..end {
         let base = m.positions.len() as u32;
         for k in 0..3 {
@@ -348,6 +355,9 @@ fn extract_triangle_range(src: &TriMesh, start: usize, end: usize, slot: u16) ->
             if has_surf {
                 m.uvs.push(src.uvs[vi]);
                 m.tangents.push(src.tangents[vi]);
+            }
+            if has_lm {
+                m.lightmap_uvs.push(src.lightmap_uvs[vi]);
             }
         }
         m.indices.extend_from_slice(&[base, base + 1, base + 2]);

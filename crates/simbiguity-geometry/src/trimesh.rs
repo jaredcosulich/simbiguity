@@ -41,6 +41,9 @@ pub struct TriMesh {
     /// Tangents `[x, y, z, w]` (see the module docs), one per position, or
     /// empty. Present exactly when [`TriMesh::uvs`] is.
     pub tangents: Vec<[f64; 4]>,
+    /// Second, non-overlapping UV set packed into `[0, 1]²` for baked
+    /// lightmaps (one per position, or empty when not unwrapped).
+    pub lightmap_uvs: Vec<[f64; 2]>,
     /// Triangle corners, three per triangle, counter-clockwise from outside.
     pub indices: Vec<u32>,
     /// One material slot per triangle: an index into [`TriMesh::palette`].
@@ -67,6 +70,11 @@ impl TriMesh {
         !self.positions.is_empty()
             && self.uvs.len() == self.positions.len()
             && self.tangents.len() == self.positions.len()
+    }
+
+    /// `true` when every vertex carries a non-overlapping lightmap UV coordinate.
+    pub fn has_lightmap_uvs(&self) -> bool {
+        !self.positions.is_empty() && self.lightmap_uvs.len() == self.positions.len()
     }
 
     /// The three corner positions of triangle `i`.
@@ -110,6 +118,9 @@ impl TriMesh {
             check("uvs", self.uvs.len(), n)?;
             check("tangents", self.tangents.len(), n)?;
         }
+        if !self.lightmap_uvs.is_empty() {
+            check("lightmap_uvs", self.lightmap_uvs.len(), n)?;
+        }
         check("materials", self.materials.len(), self.triangle_count())?;
         if let Some(&index) = self.indices.iter().find(|&&i| i as usize >= n) {
             return Err(GeometryError::IndexOutOfRange { index, vertices: n });
@@ -136,6 +147,8 @@ impl TriMesh {
     /// as they are.
     pub fn append(&mut self, other: &TriMesh) {
         let keep = (self.has_surface() || self.positions.is_empty()) && other.has_surface();
+        let keep_lm =
+            (self.has_lightmap_uvs() || self.positions.is_empty()) && other.has_lightmap_uvs();
         let base = self.vertex_count() as u32;
         self.positions.extend_from_slice(&other.positions);
         self.normals.extend_from_slice(&other.normals);
@@ -146,6 +159,11 @@ impl TriMesh {
         } else {
             self.uvs.clear();
             self.tangents.clear();
+        }
+        if keep_lm {
+            self.lightmap_uvs.extend_from_slice(&other.lightmap_uvs);
+        } else {
+            self.lightmap_uvs.clear();
         }
         let remap = self.remap_palette(&other.palette);
         self.materials.extend(

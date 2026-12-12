@@ -442,7 +442,7 @@ fn van_der_corput(mut bits: u32) -> f64 {
 
 /// Prefilters `eval(dir)` into `mip_count` GGX roughness octahedral tiles
 /// (each `inner × inner` inside a 1-texel wrapped border).
-fn prefilter_ggx_octahedral(
+pub(crate) fn prefilter_ggx_octahedral(
     eval: &impl Fn(Vec3) -> [f64; 3],
     mip_count: u32,
     inner: u32,

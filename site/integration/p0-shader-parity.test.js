@@ -193,12 +193,12 @@ describe("P0 shader-parity shared helpers and fault injectors", () => {
     );
   });
 
-  // Verifies all 19 pbr.frag and 9 composite.frag in-memory mutations apply cleanly and fail on empty source.
+  // Verifies all 22 pbr.frag and 9 composite.frag in-memory mutations apply cleanly and fail on empty source.
   it("applies every P0 pbr and composite mutation in memory and rejects missing anchors", () => {
     const pbrSrc = fs.readFileSync(PBR_FRAG_PATH, "utf8");
     const pbrVariants = buildPbrParityVariants(pbrSrc);
     assert.equal(pbrVariants.baseline, pbrSrc);
-    assert.equal(Object.keys(PBR_MUTATIONS).length, 19);
+    assert.equal(Object.keys(PBR_MUTATIONS).length, 22);
     assert.deepEqual(Object.keys(PBR_MUTATION_TARGETS), Object.keys(PBR_MUTATIONS));
     for (const [name, fn] of Object.entries(PBR_MUTATIONS)) {
       assert.notEqual(pbrVariants[name], pbrSrc, `PBR mutation ${name} must alter pbr.frag`);
@@ -241,12 +241,14 @@ describe("P0 shader-parity shared helpers and fault injectors", () => {
       subsurface: Object.fromEntries(pbrRef.subsurfaceCases.map((c) => [c.name, c.expectedSurface])),
       triplanar: Object.fromEntries(pbrRef.triplanarCases.map((c) => [c.name, c.expectedWeights])),
       specularAa: Object.fromEntries(pbrRef.specularAaCases.map((c) => [c.name, c.expected])),
+      baked: Object.fromEntries(pbrRef.baked.cases.map((c) => [c.name, c.expected])),
     };
     const pbrSummary = summarizePbrVariant(synthPbr, pbrRef);
     assert.equal(pbrSummary.brdf.maxAbs, 0);
     assert.equal(pbrSummary.ltc.maxAbs, 0);
     assert.equal(pbrSummary.iblClearcoat.maxAbs, 0);
     assert.equal(pbrSummary.specularAa.maxAbs, 0);
+    assert.equal(pbrSummary.baked.maxAbs, 0);
 
     const compRef = loadRustCompositeRef(REPO_ROOT);
     assert.equal(compRef.target, "composite");
@@ -332,6 +334,7 @@ describe("P0 WebGL2 shader parity execution and acceptance values", () => {
       "subsurface",
       "triplanar",
       "specularAa",
+      "baked",
     ];
     for (const cat of categories) {
       assert.ok(
@@ -425,6 +428,9 @@ describe("P0 WebGL2 shader parity execution and acceptance values", () => {
       thinSss: (r) => r.subsurface,
       triplanar: (r) => r.triplanar,
       specularAa: (r) => r.specularAa,
+      bakedLightmap: (r) => r.baked,
+      bakedReflection: (r) => r.baked,
+      bakedVolume: (r) => r.baked,
     };
 
     let pbrCaught = 0;
@@ -461,7 +467,7 @@ describe("P0 WebGL2 shader parity execution and acceptance values", () => {
     }
     assert.equal(compCaught, Object.keys(COMPOSITE_MUTATIONS).length);
 
-    const brokenShaderCopiesCaught = pbrCaught === 19 && compCaught === 9 ? 1 : 0;
+    const brokenShaderCopiesCaught = pbrCaught === 22 && compCaught === 9 ? 1 : 0;
     assert.equal(brokenShaderCopiesCaught, 1);
   });
 
@@ -700,6 +706,23 @@ describe("P0 WebGL2 shader parity execution and acceptance values", () => {
         );
         gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
         gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+        const bakedArr = gl.createTexture();
+        gl.activeTexture(gl.TEXTURE0 + 4);
+        gl.bindTexture(gl.TEXTURE_2D_ARRAY, bakedArr);
+        gl.texImage3D(
+          gl.TEXTURE_2D_ARRAY,
+          0,
+          gl.RGBA32F,
+          1,
+          1,
+          1,
+          0,
+          gl.RGBA,
+          gl.FLOAT,
+          new Float32Array(4),
+        );
+        gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
         for (let s = 0; s < 4; s++) {
           const cube = gl.createTexture();
           gl.activeTexture(gl.TEXTURE0 + 7 + s);
@@ -739,6 +762,7 @@ describe("P0 WebGL2 shader parity execution and acceptance values", () => {
           ["u_essLut", 13],
           ["u_fresnelLut", 14],
           ["u_probes", 15],
+          ["u_bakedAtlas", 4],
         ]) {
           const loc = u(name);
           if (loc) gl.uniform1i(loc, unit);
@@ -750,6 +774,7 @@ describe("P0 WebGL2 shader parity execution and acceptance values", () => {
         gl.uniform1f(u("u_parallax"), 0.0);
         gl.uniform1f(u("u_transmissionDiffuse"), 0.0);
         gl.uniform4f(u("u_probeCounts"), 0, 0, 0, 0);
+        gl.uniform4f(u("u_bakedParams"), 0, 0, 0, 0);
         gl.uniform4f(u("u_coat"), 0, 0, 0, 0);
         gl.uniform4f(u("u_sheen"), 0, 0, 0, 1);
         gl.uniform4f(u("u_uvScale"), 1, 1, 0, 0);

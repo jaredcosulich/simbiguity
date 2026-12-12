@@ -10,6 +10,7 @@
 //! Moonlight with lamps off) plus a Seed Comparison view showing three chairs
 //! built from three distinct seeds side-by-side.
 
+mod bake;
 mod layout;
 mod lighting;
 
@@ -22,7 +23,7 @@ use simbiguity_props::dimensions::CHEST_HEIGHT;
 use simbiguity_props::room::RoomSpec;
 use simbiguity_props::{clutter, furniture, room, Imperfection};
 use simbiguity_render::{
-    IesId, IesProfile, LightSource, Look, MaterialCache, Mesh, MeshId, NodeId, Scene,
+    BakedLight, IesId, IesProfile, LightSource, Look, MaterialCache, Mesh, MeshId, NodeId, Scene,
 };
 
 use layout::{
@@ -137,10 +138,30 @@ pub struct FlagshipRoom {
     shade_ies: IesId,
     preset_fixtures: PresetFixtures,
     lighting_cache: PresetLightingCache,
+    base_lights: Vec<LightSource>,
+    base_ambient_lux: f64,
+    base_ev100: f64,
+    parked_baked: Option<BakedLight>,
+    uvs_packed_res: Option<(u32, u32)>,
 }
 
 /// Builds the full furnished flagship period room for `preset` and `seed`.
 pub fn build_flagship_room(preset: FlagshipPreset, seed: u64) -> FlagshipRoom {
+    build_flagship_room_inner(preset, seed, true)
+}
+
+/// Builds the full furnished flagship period room without eager live irradiance
+/// probe baking, for fast startup directly into baked lightmaps. Live probes
+/// are generated lazily if baked lighting is later toggled off.
+pub fn build_flagship_room_for_bake(preset: FlagshipPreset, seed: u64) -> FlagshipRoom {
+    build_flagship_room_inner(preset, seed, false)
+}
+
+fn build_flagship_room_inner(
+    preset: FlagshipPreset,
+    seed: u64,
+    prebake_probes: bool,
+) -> FlagshipRoom {
     let mut scene = Scene::new();
     let mut cache = MaterialCache::default();
     let mut colliders = Vec::new();
@@ -171,10 +192,21 @@ pub fn build_flagship_room(preset: FlagshipPreset, seed: u64) -> FlagshipRoom {
         shade_ies,
         preset_fixtures,
         lighting_cache: PresetLightingCache::default(),
+        base_lights: Vec::new(),
+        base_ambient_lux: 0.0,
+        base_ev100: 4.0,
+        parked_baked: None,
+        uvs_packed_res: None,
     };
     room.write_cloth();
-    room.lighting_cache =
-        configure_lighting_and_cache(&mut room.scene, preset, shade_ies, &room.preset_fixtures);
+    room.lighting_cache = configure_lighting_and_cache(
+        &mut room.scene,
+        preset,
+        shade_ies,
+        &room.preset_fixtures,
+        prebake_probes,
+    );
+    room.snapshot_base_lighting();
     room
 }
 
@@ -393,6 +425,11 @@ pub fn build_showcase(mode: FlagshipViewMode, seed: u64) -> FlagshipRoom {
         shade_ies,
         preset_fixtures: PresetFixtures::default(),
         lighting_cache: PresetLightingCache::default(),
+        base_lights: Vec::new(),
+        base_ambient_lux: 0.0,
+        base_ev100: 5.4,
+        parked_baked: None,
+        uvs_packed_res: None,
     }
 }
 
@@ -421,8 +458,18 @@ impl FlagshipRoom {
             self.shade_ies,
             self.lighting_cache.noon_colors,
             self.lighting_cache.golden_sky_ibl.as_ref(),
+            true,
         );
         self.preset = preset;
+        self.scene.baked_light = None;
+        self.parked_baked = None;
+        self.snapshot_base_lighting();
+    }
+
+    fn snapshot_base_lighting(&mut self) {
+        self.base_lights = self.scene.lights.clone();
+        self.base_ambient_lux = self.scene.ambient_lux;
+        self.base_ev100 = self.scene.ev100;
     }
 
     /// Steps the cloth curtain by `dt` seconds in a gentle window draught.

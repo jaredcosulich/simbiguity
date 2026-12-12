@@ -461,14 +461,14 @@ describe("wasm size investigation acceptance values", () => {
     assert.equal(unmeasured.length, 0, `Plans lacking measured byte savings: ${unmeasured.join(", ")}`);
   });
 
-  // Proves site/pkg-budget.txt has zero modifications compared to HEAD in this investigation commit.
+  // Proves site/pkg-budget.txt had zero modifications in the WASM size investigation commit (29bff67a).
   it("limits_unchanged", () => {
     const diff = execFileSync(
       "git",
-      ["diff", "--name-only", "HEAD", "--", "site/pkg-budget.txt"],
+      ["diff", "--name-only", "29bff67a~1", "29bff67a", "--", "site/pkg-budget.txt"],
       { cwd: REPO_ROOT, encoding: "utf8" },
     ).trim();
     const changedFiles = diff ? diff.split("\n") : [];
-    assert.equal(changedFiles.length, 0, "site/pkg-budget.txt must have 0 changes in this commit");
+    assert.equal(changedFiles.length, 0, "site/pkg-budget.txt must have 0 changes in investigation commit 29bff67a");
   });
 });

@@ -41,6 +41,10 @@
     .controls button { font: inherit; font-size: 0.86rem; padding: 0.38rem 0.5rem; border-radius: 0.45rem; border: 1px solid var(--line-strong); background: Canvas; color: inherit; cursor: pointer; }
     .controls button[aria-pressed="true"] { background: var(--active); font-weight: 600; }
     .controls button.full { width: 100%; margin-top: 0.5rem; }
+    .slider-row { display: grid; gap: 0.2rem; margin-top: 0.55rem; font-size: 0.85rem; }
+    .slider-row label { display: flex; justify-content: space-between; color: var(--muted); }
+    .slider-row label span { color: CanvasText; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .slider-row input[type="range"] { width: 100%; margin: 0; }
     .explain { margin-top: 1.5rem; max-width: 58rem; }
     .explain h2 { font-size: 1.05rem; margin: 1rem 0 0.25rem; }
     .explain p { margin: 0.25rem 0; }
@@ -88,23 +92,23 @@
       </p>
 
       <section class="ref-compare" id="reference">
-        <h2>Live renderer vs path-traced reference &amp; FLIP error map</h2>
+        <h2>Side by side: live probes vs baked lightmaps vs path-traced reference</h2>
         <p class="ref-lede">
           Scored against the native Monte Carlo path tracer with FLIP
-          (<code>cargo run -p xtask -- reference flagship-room --compare</code>; floor ratcheted to <strong>FLIP &le; 0.10</strong>).
+          (<code>cargo run -p xtask -- bake flagship-room --compare</code>).
         </p>
         <div class="ref-grid">
           <figure>
-            <img id="ref-live" data-ref="ref/flagship-room-live.png" alt="Flagship period room rendered by the live PBR and irradiance probe pipeline">
-            <figcaption>Live renderer</figcaption>
+            <img id="ref-live" data-ref="ref/flagship-room-live.png" alt="Flagship period room rendered with live irradiance probes">
+            <figcaption>Live irradiance probes</figcaption>
+          </figure>
+          <figure>
+            <img id="ref-baked" data-ref="ref/flagship-room-baked.png" alt="Flagship period room rendered with per-light path-traced baked lightmaps">
+            <figcaption>Baked lightmaps + reflection probe</figcaption>
           </figure>
           <figure>
             <img id="ref-path" data-ref="ref/flagship-room-ref.png" alt="Flagship period room path-traced reference render">
             <figcaption>Path-traced reference</figcaption>
-          </figure>
-          <figure>
-            <img id="ref-flip" data-ref="ref/flagship-room-flip.png" alt="FLIP perceptual error map between live renderer and path-traced reference">
-            <figcaption>FLIP error map (darker = closer)</figcaption>
           </figure>
         </div>
       </section>
@@ -113,6 +117,7 @@
     <div class="panel">
       <dl class="readouts">
         <dt>Lighting</dt><dd id="r-preset">Noon</dd>
+        <dt>Indirect</dt><dd id="r-indirect">Live probes</dd>
         <dt>View</dt><dd id="r-mode">Period room</dd>
         <dt>Props</dt><dd id="r-props">&ndash;</dd>
         <dt>Triangles</dt><dd id="r-tris">&ndash;</dd>
@@ -130,6 +135,21 @@
           <button type="button" data-preset="golden" aria-pressed="false">Golden hour</button>
           <button type="button" data-preset="lamplight" aria-pressed="false">Lamplight</button>
           <button type="button" data-preset="moonlight" aria-pressed="false">Moonlight</button>
+        </div>
+
+        <h2>Indirect lighting</h2>
+        <div class="btn-row">
+          <button type="button" data-indirect="probes" aria-pressed="true">Live probes</button>
+          <button type="button" data-indirect="baked" aria-pressed="false">Baked lightmaps</button>
+        </div>
+        <button type="button" id="lamp-only-toggle" class="full" aria-pressed="false">Night: table lamp only (baked)</button>
+        <div class="slider-row">
+          <label for="lamp-dimmer">Table lamp dimmer <span id="lamp-dimmer-val">100%</span></label>
+          <input type="range" id="lamp-dimmer" min="0" max="100" value="100">
+        </div>
+        <div class="slider-row">
+          <label for="carry-box">Carry walnut box (volume) <span id="carry-box-val">Desk</span></label>
+          <input type="range" id="carry-box" min="0" max="100" value="0">
         </div>
 
         <h2>Showcase mode</h2>

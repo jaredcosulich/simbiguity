@@ -31,6 +31,26 @@ export function uploadProbeTexture(gl, width, height, texels, tex = null, sameSi
 }
 
 /**
+ * Uploads a per-light baked texture stack (`UploadBakedLightmaps`,
+ * `UploadBakedRefl`, or `UploadBakedVolume`) as a half-float RGBA
+ * `TEXTURE_2D_ARRAY` with bilinear filtering and clamped edges.
+ */
+export function uploadBakedArrayTexture(gl, width, height, layers, texels, tex = null, sameSize = false) {
+  const t = tex ?? gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D_ARRAY, t);
+  if (sameSize) {
+    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, 0, width, height, layers, gl.RGBA, gl.FLOAT, texels);
+  } else {
+    gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.RGBA16F, width, height, layers, 0, gl.RGBA, gl.FLOAT, texels);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  }
+  return t;
+}
+
+/**
  * Thrown when this browser cannot draw HDR frames: its WebGL2 lacks
  * EXT_color_buffer_float, so it cannot render into half-float targets.
  * There is deliberately no lower-precision fallback.

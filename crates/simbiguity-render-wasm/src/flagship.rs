@@ -3,6 +3,13 @@
 //! presets (Noon, Golden Hour, Evening Lamplight, Moonlight), animated cloth
 //! curtain, dynamic resolution governor, and 3-seed chair comparison mode.
 
+mod bake;
+pub use bake::{
+    render_flagship_load_bake, render_flagship_mesh_lightmap_uv_len,
+    render_flagship_mesh_lightmap_uv_ptr, render_flagship_set_bake_enabled,
+    render_flagship_set_carried_box, render_flagship_set_ev100, render_flagship_set_light_scales,
+};
+
 use std::cell::RefCell;
 use std::vec::Vec;
 
@@ -13,8 +20,8 @@ use simbiguity_render::{
 };
 
 use crate::flagship_scene::{
-    build_flagship_room, build_showcase, FlagshipPreset, FlagshipRoom, FlagshipViewMode,
-    DEFAULT_SEED,
+    build_flagship_room, build_flagship_room_for_bake, build_showcase, FlagshipPreset,
+    FlagshipRoom, FlagshipViewMode, DEFAULT_SEED,
 };
 use crate::status::{fail, ERR_HANDLE, ERR_INDEX, OK};
 
@@ -56,8 +63,25 @@ pub struct FlagshipView {
 impl FlagshipView {
     /// Creates a new flagship view for `preset`, `mode` and `seed`.
     pub fn new(preset: FlagshipPreset, mode: FlagshipViewMode, seed: u64) -> FlagshipView {
+        FlagshipView::new_inner(preset, mode, seed, true)
+    }
+
+    /// Creates a new flagship view without eager live irradiance probe baking,
+    /// intended for fast browser startup when a `.sbbake` asset is loaded
+    /// immediately afterwards.
+    pub fn new_for_bake(preset: FlagshipPreset, mode: FlagshipViewMode, seed: u64) -> FlagshipView {
+        FlagshipView::new_inner(preset, mode, seed, false)
+    }
+
+    fn new_inner(
+        preset: FlagshipPreset,
+        mode: FlagshipViewMode,
+        seed: u64,
+        prebake_probes: bool,
+    ) -> FlagshipView {
         let room = match mode {
-            FlagshipViewMode::Room => build_flagship_room(preset, seed),
+            FlagshipViewMode::Room if prebake_probes => build_flagship_room(preset, seed),
+            FlagshipViewMode::Room => build_flagship_room_for_bake(preset, seed),
             other => build_showcase(other, seed),
         };
         let (foot, yaw, pitch) = match mode {
@@ -155,7 +179,7 @@ impl FlagshipView {
     /// Steps walking movement, cloth curtain simulation, and eye auto-exposure
     /// by `dt` seconds.
     pub fn step(&mut self, forward: f64, strafe: f64, dt: f64) {
-        let clamped_dt = dt.clamp(0.0, 0.05);
+        let clamped_dt = simbiguity_math::clamp_f64(dt, 0.0, 0.05);
         if clamped_dt > 0.0 {
             let input = CharacterInput::from_yaw(forward, strafe, self.camera.yaw);
             let _ = self.player.step(&input, &self.room.colliders, clamped_dt);
@@ -264,16 +288,29 @@ fn with_view<T>(handle: u32, mut default: T, mut f: impl FnMut(&mut FlagshipView
 /// Allocates a new flagship period room view and returns its handle (never 0).
 #[no_mangle]
 pub extern "C" fn render_flagship_new(preset: u32, mode: u32, seed: u32) -> u32 {
+    alloc_flagship_view(preset, mode, seed, true)
+}
+
+/// Allocates a new flagship period room view without eager live probe baking
+/// for fast startup when a `.sbbake` asset will be loaded immediately.
+#[no_mangle]
+pub extern "C" fn render_flagship_new_baked(preset: u32, mode: u32, seed: u32) -> u32 {
+    alloc_flagship_view(preset, mode, seed, false)
+}
+
+fn alloc_flagship_view(preset: u32, mode: u32, seed: u32, prebake_probes: bool) -> u32 {
     let seed = if seed == 0 {
         DEFAULT_SEED
     } else {
         u64::from(seed)
     };
-    let view = FlagshipView::new(
-        FlagshipPreset::from_code(preset),
-        FlagshipViewMode::from_code(mode),
-        seed,
-    );
+    let preset = FlagshipPreset::from_code(preset);
+    let mode = FlagshipViewMode::from_code(mode);
+    let view = if prebake_probes {
+        FlagshipView::new(preset, mode, seed)
+    } else {
+        FlagshipView::new_for_bake(preset, mode, seed)
+    };
     VIEWS.with(|cell| {
         let mut list = cell.borrow_mut();
         if let Some(slot) = list.iter().position(Option::is_none) {
@@ -900,5 +937,128 @@ mod tests {
         assert_eq!(render_flagship_texture_srgb(h, 0), ERR_HANDLE);
         assert_eq!(render_flagship_texture_pixels_len(h, 0), ERR_HANDLE);
         assert!(render_flagship_texture_pixels_ptr(h, 0).is_null());
+    }
+
+    /// Target acceptance test (`baked_frame_time_p99 <= 16.7 ms`): measures raw
+    /// per-frame CPU stepping (look, curtain, live per-light dimming and carried
+    /// box movement) plus 1440p (`2560 × 1440`) frame encoding with baked
+    /// lightmaps attached over 120 frames after one warm-up frame.
+    /// Calibrated for the reference machine; run in the serial real-time group.
+    #[test]
+    #[ignore = "realtime_budget"]
+    fn baked_frame_time_p99() {
+        const BUDGET_MS: f64 = 16.7;
+        const FRAMES: usize = 120;
+        let bake_path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../site/demos/flagship-room/ref/flagship-room-noon.sbbake");
+        let bytes = std::fs::read(&bake_path)
+            .unwrap_or_else(|e| panic!("failed to read {}: {e}", bake_path.display()));
+
+        let mut view =
+            FlagshipView::new_for_bake(FlagshipPreset::Noon, FlagshipViewMode::Room, DEFAULT_SEED);
+        view.room
+            .load_baked_light(&bytes)
+            .expect("shipped noon .sbbake must load");
+
+        // Warm-up frame uploads the baked atlas once.
+        view.step(0.0, 0.0, 1.0 / 60.0);
+        let _ = view.encode(2560, 1440);
+
+        let stats = simbiguity_core::timing::FramePacingStats::record(FRAMES, |frame| {
+            let t = (frame as f64) / (FRAMES as f64);
+            view.camera.look(0.004, 0.0);
+            view.room
+                .set_light_scales([1.0, 0.3 + 0.7 * (t as f32), 1.0, 1.0], 1.0);
+            view.room.set_carried_box(t);
+            view.step(0.0, 0.0, 1.0 / 60.0);
+            let _ = view.encode(2560, 1440);
+        });
+        std::println!("{}", stats.summary("baked_frame_time_p99"));
+        if cfg!(not(coverage)) {
+            assert!(
+                stats.p99_ms <= BUDGET_MS,
+                "{} exceeded {BUDGET_MS} ms p99 budget",
+                stats.summary("baked_frame_time_p99")
+            );
+        }
+    }
+
+    /// Flagship baked-lighting C ABI exports (`render_flagship_new_baked`,
+    /// `render_flagship_load_bake`, `render_flagship_set_bake_enabled`,
+    /// `render_flagship_set_light_scales`, `render_flagship_set_carried_box`,
+    /// `render_flagship_set_ev100`, `render_flagship_mesh_lightmap_uv_*`)
+    /// load assets, mix lights live, expose lightmap UVs, and reject invalid inputs.
+    #[test]
+    fn flagship_bake_ffi_exports_work_and_validate_inputs() {
+        let bake_path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../site/demos/flagship-room/ref/flagship-room-lamplight.sbbake");
+        let bytes = std::fs::read(&bake_path)
+            .unwrap_or_else(|e| panic!("failed to read {}: {e}", bake_path.display()));
+
+        let h = render_flagship_new_baked(2, 0, DEFAULT_SEED as u32);
+        assert!(h > 0);
+        assert_eq!(
+            render_flagship_load_bake(h, core::ptr::null(), 0),
+            ERR_INDEX
+        );
+        let bad = b"NOPE";
+        assert_eq!(
+            render_flagship_load_bake(h, bad.as_ptr(), bad.len() as u32),
+            ERR_INDEX
+        );
+        assert_eq!(
+            render_flagship_load_bake(h, bytes.as_ptr(), bytes.len() as u32),
+            OK
+        );
+
+        let mc = render_flagship_mesh_count(h) as u32;
+        let mut any_lm = false;
+        for i in 0..mc {
+            let lm_len = render_flagship_mesh_lightmap_uv_len(h, i);
+            assert!(lm_len >= 0);
+            if lm_len > 0 {
+                any_lm = true;
+                assert!(!render_flagship_mesh_lightmap_uv_ptr(h, i).is_null());
+            }
+        }
+        assert!(any_lm, "loaded bake must expose packed lightmap UVs");
+        assert_eq!(render_flagship_mesh_lightmap_uv_len(h, mc), ERR_INDEX);
+        assert!(render_flagship_mesh_lightmap_uv_ptr(h, mc).is_null());
+
+        assert_eq!(
+            render_flagship_set_light_scales(h, 0.0, 0.3, 0.0, 0.0, 0.0),
+            OK
+        );
+        assert_eq!(render_flagship_set_carried_box(h, 0.65), OK);
+        assert_eq!(render_flagship_set_ev100(h, 2.4), OK);
+        assert!(render_flagship_encode(h, 320, 200) > 2);
+
+        // Toggling baked off and back on works cleanly.
+        assert_eq!(render_flagship_set_bake_enabled(h, 0), OK);
+        assert_eq!(render_flagship_set_bake_enabled(h, 1), OK);
+        assert!(render_flagship_encode(h, 320, 200) > 2);
+
+        assert_eq!(render_flagship_free(h), OK);
+        assert_eq!(render_flagship_set_bake_enabled(h, 1), ERR_HANDLE);
+        assert_eq!(
+            render_flagship_set_light_scales(h, 1.0, 1.0, 1.0, 1.0, 1.0),
+            ERR_HANDLE
+        );
+        assert_eq!(render_flagship_set_carried_box(h, 0.5), ERR_HANDLE);
+        assert_eq!(render_flagship_set_ev100(h, 3.0), ERR_HANDLE);
+
+        // Direct Rust API coverage for `build_flagship_room_for_bake` and `set_baked_enabled`.
+        let mut room = crate::flagship_scene::build_flagship_room_for_bake(
+            FlagshipPreset::Lamplight,
+            DEFAULT_SEED,
+        );
+        assert!(room.scene.probes.is_none());
+        room.load_baked_light(&bytes)
+            .expect("lamplight sbbake must load");
+        assert!(room.scene.baked_light.is_some());
+        room.set_baked_enabled(false);
+        assert!(room.scene.baked_light.is_none());
+        room.set_baked_enabled(true);
+        assert!(room.scene.baked_light.is_some());
     }
 }

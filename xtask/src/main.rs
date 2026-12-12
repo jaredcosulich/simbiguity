@@ -11,6 +11,9 @@
 //! fail the command: showing them is the point of the page.
 
 mod acceptance_tests;
+mod bake;
+#[cfg(test)]
+mod bake_tests;
 mod bench;
 mod bench_fixtures;
 #[cfg(test)]
@@ -47,6 +50,7 @@ mod shader_parity;
 mod shader_parity_composite;
 mod shader_parity_json;
 mod shader_parity_pbr;
+mod shader_parity_pbr_baked;
 mod shader_parity_pbr_env;
 mod simd_tests;
 mod walk_path;
@@ -183,6 +187,13 @@ fn main() -> ExitCode {
             Ok(()) => ExitCode::SUCCESS,
             Err(e) => {
                 eprintln!("fit-material: {e}");
+                ExitCode::FAILURE
+            }
+        },
+        Some("bake") => match bake::run(&repo_root(), &args[1..]) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(e) => {
+                eprintln!("bake: {e}");
                 ExitCode::FAILURE
             }
         },

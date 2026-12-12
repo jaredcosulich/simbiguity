@@ -55,6 +55,7 @@ lib.rs: pub mod aabb
 lib.rs: pub mod bevel
 lib.rs: pub mod bvh
 lib.rs: pub mod error
+lib.rs: pub mod lightmap_uv
 lib.rs: pub mod measure
 lib.rs: pub mod ray
 lib.rs: pub mod room
@@ -66,12 +67,28 @@ lib.rs: pub mod trimesh
 lib.rs: pub use aabb::Aabb
 lib.rs: pub use bvh::{Bvh, MeshBvh, MeshHit}
 lib.rs: pub use error::GeometryError
+lib.rs: pub use lightmap_uv::{count_overlapping_texels, pack_scene_lightmap_uvs, texel_density_bounds, unwrap_lightmap_uvs, LightmapAtlasConfig, LightmapAtlasStats}
 lib.rs: pub use ray::{Ray, TriangleHit}
 lib.rs: pub use room::{Opening, RoomMaterials, Wall}
 lib.rs: pub use sbmesh::SbmeshError
 lib.rs: pub use tetmesh::{SurfaceEmbedding, TetMesh}
 lib.rs: pub use transform::Transform
 lib.rs: pub use trimesh::TriMesh
+lightmap_uv/metrics.rs: pub fn count_overlapping_texels(meshes: &[&TriMesh], resolution: u32) -> usize
+lightmap_uv/metrics.rs: pub fn texel_density_bounds(meshes: &[(&TriMesh, Transform)], resolution: u32) -> (f64, f64)
+lightmap_uv.rs: pub use metrics::{count_overlapping_texels, texel_density_bounds}
+lightmap_uv.rs: pub struct LightmapAtlasConfig
+lightmap_uv.rs: struct LightmapAtlasConfig :: pub resolution: u32
+lightmap_uv.rs: struct LightmapAtlasConfig :: pub padding: u32
+lightmap_uv.rs: struct LightmapAtlasConfig :: pub max_chart_triangles: usize
+lightmap_uv.rs: pub struct LightmapAtlasStats
+lightmap_uv.rs: struct LightmapAtlasStats :: pub chart_count: usize
+lightmap_uv.rs: struct LightmapAtlasStats :: pub texels_per_metre: f64
+lightmap_uv.rs: struct LightmapAtlasStats :: pub occupancy: f64
+lightmap_uv.rs: struct LightmapAtlasStats :: pub resolution: u32
+lightmap_uv.rs: struct LightmapAtlasStats :: pub padding: u32
+lightmap_uv.rs: pub fn unwrap_lightmap_uvs(mesh: &TriMesh, config: LightmapAtlasConfig) -> (TriMesh, LightmapAtlasStats)
+lightmap_uv.rs: pub fn pack_scene_lightmap_uvs(items: &[(TriMesh, Transform)], config: LightmapAtlasConfig) -> (Vec<TriMesh>, LightmapAtlasStats)
 measure.rs: pub fn tetrahedron_signed_volume(a: Vec3, b: Vec3, c: Vec3) -> f64
 measure.rs: impl TriMesh :: pub fn area(&self) -> f64
 measure.rs: impl TriMesh :: pub fn triangle_area(&self, i: usize) -> f64
@@ -199,12 +216,14 @@ trimesh.rs: struct TriMesh :: pub positions: Vec<Vec3>
 trimesh.rs: struct TriMesh :: pub normals: Vec<Vec3>
 trimesh.rs: struct TriMesh :: pub uvs: Vec<[f64; 2]>
 trimesh.rs: struct TriMesh :: pub tangents: Vec<[f64; 4]>
+trimesh.rs: struct TriMesh :: pub lightmap_uvs: Vec<[f64; 2]>
 trimesh.rs: struct TriMesh :: pub indices: Vec<u32>
 trimesh.rs: struct TriMesh :: pub materials: Vec<u16>
 trimesh.rs: struct TriMesh :: pub palette: Vec<String>
 trimesh.rs: impl TriMesh :: pub fn vertex_count(&self) -> usize
 trimesh.rs: impl TriMesh :: pub fn triangle_count(&self) -> usize
 trimesh.rs: impl TriMesh :: pub fn has_surface(&self) -> bool
+trimesh.rs: impl TriMesh :: pub fn has_lightmap_uvs(&self) -> bool
 trimesh.rs: impl TriMesh :: pub fn triangle(&self, i: usize) -> [Vec3; 3]
 trimesh.rs: impl TriMesh :: pub fn material_of(&self, i: usize) -> Option<&str>
 trimesh.rs: impl TriMesh :: pub fn validate(&self) -> Result<(), GeometryError>

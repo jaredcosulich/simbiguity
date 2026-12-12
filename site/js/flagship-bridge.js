@@ -1,6 +1,13 @@
 // flagship-bridge.js — JavaScript wrapper for the flagship period room scene in
 // crates/simbiguity-render-wasm/src/flagship.rs (render_flagship_*).
 
+import {
+  createFlagshipHandle,
+  loadFlagshipBake,
+  readFlagshipMeshes,
+  readFlagshipTextures,
+} from "./flagship-bridge-io.js";
+
 /** `f64`s in the readouts buffer (FLAGSHIP_READOUT_COUNT in flagship.rs). */
 export const FLAGSHIP_READOUT_COUNT = 13;
 
@@ -46,70 +53,18 @@ export function flagshipReadoutsFromArray(r) {
 /** Builds the `Flagship` class over instantiated render-wasm exports `w`. */
 export function flagshipClass(w, check) {
   return class Flagship {
-    constructor({ preset = "noon", mode = "room", seed = 101 } = {}) {
-      const presetCode = FLAGSHIP_PRESETS[preset] ?? 0;
-      const modeCode = FLAGSHIP_MODES[mode] ?? 0;
-      const seedInt = Math.max(1, Math.round(seed) | 0);
-      this.handle = w.render_flagship_new(presetCode, modeCode, seedInt);
+    constructor(opts = {}) {
+      this.handle = createFlagshipHandle(w, opts, FLAGSHIP_PRESETS, FLAGSHIP_MODES);
     }
 
     /** Every mesh in the scene, copied out of linear memory for upload. */
     meshes() {
-      const h = this.handle;
-      const count = check(w.render_flagship_mesh_count(h));
-      const out = [];
-      for (let i = 0; i < count; i++) {
-        const vlen = check(w.render_flagship_mesh_vertices_len(h, i));
-        const ilen = check(w.render_flagship_mesh_indices_len(h, i));
-        const slen = check(w.render_flagship_mesh_surface_len(h, i));
-        out.push({
-          id: i,
-          vertices: new Float32Array(
-            w.memory.buffer,
-            w.render_flagship_mesh_vertices_ptr(h, i),
-            vlen,
-          ).slice(),
-          indices: new Uint32Array(
-            w.memory.buffer,
-            w.render_flagship_mesh_indices_ptr(h, i),
-            ilen,
-          ).slice(),
-          surface:
-            slen > 0
-              ? new Float32Array(
-                  w.memory.buffer,
-                  w.render_flagship_mesh_surface_ptr(h, i),
-                  slen,
-                ).slice()
-              : null,
-        });
-      }
-      return out;
+      return readFlagshipMeshes(w, check, this.handle);
     }
 
     /** Every procedural RGBA8 texture in the scene. */
     textures() {
-      const h = this.handle;
-      const count = check(w.render_flagship_texture_count(h));
-      const out = [];
-      for (let i = 0; i < count; i++) {
-        const width = check(w.render_flagship_texture_width(h, i));
-        const height = check(w.render_flagship_texture_height(h, i));
-        const srgb = check(w.render_flagship_texture_srgb(h, i)) !== 0;
-        const len = check(w.render_flagship_texture_pixels_len(h, i));
-        out.push({
-          id: i,
-          width,
-          height,
-          srgb,
-          pixels: new Uint8Array(
-            w.memory.buffer,
-            w.render_flagship_texture_pixels_ptr(h, i),
-            len,
-          ).slice(),
-        });
-      }
-      return out;
+      return readFlagshipTextures(w, check, this.handle);
     }
 
     setPreset(preset) {
@@ -144,6 +99,35 @@ export function flagshipClass(w, check) {
 
     reset() {
       check(w.render_flagship_reset(this.handle));
+    }
+
+    /** Loads a `.sbbake` byte array into this flagship view and packs lightmap UVs. */
+    loadBake(bytes) {
+      loadFlagshipBake(w, check, this.handle, bytes);
+    }
+
+    setBakeEnabled(enabled) {
+      if (w.render_flagship_set_bake_enabled) {
+        check(w.render_flagship_set_bake_enabled(this.handle, enabled ? 1 : 0));
+      }
+    }
+
+    setLightScales(s0, s1, s2, s3, sky) {
+      if (w.render_flagship_set_light_scales) {
+        check(w.render_flagship_set_light_scales(this.handle, s0, s1, s2, s3, sky));
+      }
+    }
+
+    setCarriedBox(t) {
+      if (w.render_flagship_set_carried_box) {
+        check(w.render_flagship_set_carried_box(this.handle, t));
+      }
+    }
+
+    setEv100(ev100) {
+      if (w.render_flagship_set_ev100) {
+        check(w.render_flagship_set_ev100(this.handle, ev100));
+      }
     }
 
     frame(width, height) {

@@ -22841,6 +22841,215 @@
       "reviewEvidence": "absent",
       "reviewReason": "No frame_time_p99_walkable_house benchmark or <= 16.7 ms check appears in the diff.",
       "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-1-f8f2-lightmap-uvs",
+      "text": "1. Lightmap UVs",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "baked-light-for-still-rooms-per-light-path-traced-lightmaps-mixed-live-by-the-simulations"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-geometry/src/lightmap_uv.rs:450"
+    },
+    {
+      "id": "plan-2-f8f2-the-baker",
+      "text": "2. The baker",
+      "status": "delivered",
+      "resolvedAt": "2026-12-12T18:12:34.678281686+00:00",
+      "resolvedInFeature": "Baked light for still rooms: per-light path-traced lightmaps mixed live by the simulations",
+      "planSlug": null,
+      "note": "Offline xtask bake CLI is implemented in xtask/src/bake.rs, and coplanar_denoiser_is_unbiased_against_higher_sample_bake measures coplanar denoising bias against a higher-sample 128-spp bake (<3% mean irradiance bias, <1% filter energy shift).",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "baked-light-for-still-rooms-per-light-path-traced-lightmaps-mixed-live-by-the-simulations"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/bake/baker.rs:370",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "bake::tests::coplanar_denoiser_is_unbiased_against_higher_sample_bake"
+        },
+        {
+          "kind": "file",
+          "value": "xtask/src/bake.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-3-f8f2-runtime-mixing",
+      "text": "3. Runtime mixing",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "baked-light-for-still-rooms-per-light-path-traced-lightmaps-mixed-live-by-the-simulations"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/shaders/pbr.frag:255"
+    },
+    {
+      "id": "plan-4-f8f2-prove-it-on-the-flagship-room",
+      "text": "4. Prove it on the flagship room",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "baked-light-for-still-rooms-per-light-path-traced-lightmaps-mixed-live-by-the-simulations"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/bake_tests.rs:154"
+    },
+    {
+      "id": "plan-file-f8f2-crates-simbiguity-render-src",
+      "text": "New file `crates/simbiguity-render/src/bake.rs` exists",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "baked-light-for-still-rooms-per-light-path-traced-lightmaps-mixed-live-by-the-simulations"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/bake.rs:1"
+    },
+    {
+      "id": "plan-value-f8f2-bakes-add-linearly",
+      "text": "Test `bakes_add_linearly` pins 0 ± 0.01",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "baked-light-for-still-rooms-per-light-path-traced-lightmaps-mixed-live-by-the-simulations",
+        "test": "bakes_add_linearly"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/bake_tests.rs:99"
+    },
+    {
+      "id": "plan-value-f8f2-bake-is-deterministic",
+      "text": "Test `bake_is_deterministic` pins 0",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "baked-light-for-still-rooms-per-light-path-traced-lightmaps-mixed-live-by-the-simulations",
+        "test": "bake_is_deterministic"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/bake/tests.rs:102"
+    },
+    {
+      "id": "plan-value-f8f2-lightmap-charts-overlap",
+      "text": "Test `lightmap_charts_overlap` pins 0",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "baked-light-for-still-rooms-per-light-path-traced-lightmaps-mixed-live-by-the-simulations",
+        "test": "lightmap_charts_overlap"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-geometry/src/lightmap_uv/tests.rs:62"
+    },
+    {
+      "id": "plan-value-f8f2-flagship-room-baked-flip-vs",
+      "text": "Test `flagship_room_baked_flip_vs_reference` pins ≤ 0.05",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "baked-light-for-still-rooms-per-light-path-traced-lightmaps-mixed-live-by-the-simulations",
+        "test": "flagship_room_baked_flip_vs_reference"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/bake_tests.rs:154"
+    },
+    {
+      "id": "plan-value-f8f2-relight-matches-rebake",
+      "text": "Test `relight_matches_rebake` pins ≤ 0.02",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "baked-light-for-still-rooms-per-light-path-traced-lightmaps-mixed-live-by-the-simulations",
+        "test": "relight_matches_rebake"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/bake_tests.rs:125"
+    },
+    {
+      "id": "plan-value-f8f2-baked-frame-time-p99",
+      "text": "Test `baked_frame_time_p99` pins ≤ 16.7",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "baked-light-for-still-rooms-per-light-path-traced-lightmaps-mixed-live-by-the-simulations",
+        "test": "baked_frame_time_p99"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render-wasm/src/flagship.rs:949"
+    },
+    {
+      "id": "plan-value-f8f2-flagship-bake-size",
+      "text": "Test `flagship_bake_size` pins ≤ 24",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "baked-light-for-still-rooms-per-light-path-traced-lightmaps-mixed-live-by-the-simulations",
+        "test": "flagship_bake_size"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/bake_tests.rs:193"
     }
   ]
 }

@@ -371,7 +371,9 @@ impl Level {
                 (d, i)
             })
             .collect();
-        useful.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+        simbiguity_core::sort::heapsort_by(&mut useful, |a, b| {
+            a.0.total_cmp(&b.0).then(a.1.cmp(&b.1))
+        });
         useful.truncate(MAX_LIGHTS);
         useful.into_iter().map(|(_, i)| i).collect()
     }

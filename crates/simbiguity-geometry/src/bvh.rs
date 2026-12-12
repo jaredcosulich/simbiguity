@@ -176,7 +176,7 @@ impl Bvh {
                     let c = centres[i as usize];
                     [c.x, c.y, c.z][axis]
                 };
-                items.sort_by(|&a, &b| key(a).total_cmp(&key(b)).then(a.cmp(&b)));
+                heapsort_u32(items, |a, b| key(a).total_cmp(&key(b)).then(a.cmp(&b)));
                 lo + (hi - lo) / 2
             }
         };
@@ -188,7 +188,7 @@ impl Bvh {
                 let c = centres[i as usize];
                 [c.x, c.y, c.z][axis]
             };
-            items.sort_by(|&a, &b| key(a).total_cmp(&key(b)).then(a.cmp(&b)));
+            heapsort_u32(items, |a, b| key(a).total_cmp(&key(b)).then(a.cmp(&b)));
             lo + (hi - lo) / 2
         };
 
@@ -339,7 +339,7 @@ impl Bvh {
                 true
             }
         });
-        out.sort_unstable();
+        heapsort_usize(&mut out);
         out
     }
 
@@ -373,6 +373,67 @@ impl Bvh {
                 visit(Visit::Item(item as usize));
             }
         }
+    }
+}
+
+/// Compact deterministic heapsort for `u32` BVH item indices (avoids
+/// `core::slice::sort` monomorphization bloat in WASM builds).
+fn heapsort_u32(slice: &mut [u32], cmp: impl Fn(u32, u32) -> core::cmp::Ordering) {
+    let n = slice.len();
+    if n < 2 {
+        return;
+    }
+    let sift = |s: &mut [u32], mut root: usize, end: usize| loop {
+        let mut child = root * 2 + 1;
+        if child >= end {
+            break;
+        }
+        if child + 1 < end && cmp(s[child], s[child + 1]).is_lt() {
+            child += 1;
+        }
+        if cmp(s[root], s[child]).is_lt() {
+            s.swap(root, child);
+            root = child;
+        } else {
+            break;
+        }
+    };
+    for start in (0..n / 2).rev() {
+        sift(slice, start, n);
+    }
+    for end in (1..n).rev() {
+        slice.swap(0, end);
+        sift(slice, 0, end);
+    }
+}
+
+/// Compact deterministic ascending heapsort for `usize` overlap results.
+fn heapsort_usize(slice: &mut [usize]) {
+    let n = slice.len();
+    if n < 2 {
+        return;
+    }
+    let sift = |s: &mut [usize], mut root: usize, end: usize| loop {
+        let mut child = root * 2 + 1;
+        if child >= end {
+            break;
+        }
+        if child + 1 < end && s[child] < s[child + 1] {
+            child += 1;
+        }
+        if s[root] < s[child] {
+            s.swap(root, child);
+            root = child;
+        } else {
+            break;
+        }
+    };
+    for start in (0..n / 2).rev() {
+        sift(slice, start, n);
+    }
+    for end in (1..n).rev() {
+        slice.swap(0, end);
+        sift(slice, 0, end);
     }
 }
 

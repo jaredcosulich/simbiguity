@@ -17,6 +17,27 @@ export function syncButtons(doc, state) {
   for (const btn of doc.querySelectorAll("button[data-seed]")) {
     btn.setAttribute("aria-pressed", String(Number(btn.dataset.seed) === state.seed));
   }
+  for (const btn of doc.querySelectorAll("button[data-indirect]")) {
+    const want = btn.dataset.indirect === "baked";
+    btn.setAttribute("aria-pressed", String(Boolean(state.baked) === want));
+  }
+  const lampOnlyBtn = doc.getElementById("lamp-only-toggle");
+  lampOnlyBtn?.setAttribute("aria-pressed", String(Boolean(state.lampOnly)));
+  const dimmer = doc.getElementById("lamp-dimmer");
+  const dimmerVal = doc.getElementById("lamp-dimmer-val");
+  if (dimmer) dimmer.value = String(Math.round((state.lamp ?? 1) * 100));
+  if (dimmerVal) dimmerVal.textContent = `${Math.round((state.lamp ?? 1) * 100)}%`;
+  const carry = doc.getElementById("carry-box");
+  const carryVal = doc.getElementById("carry-box-val");
+  const carryPct = Math.round((state.carry ?? 0) * 100);
+  if (carry) carry.value = String(carryPct);
+  if (carryVal) {
+    carryVal.textContent = carryPct <= 5 ? "Desk" : carryPct >= 95 ? "Bookcase" : `${carryPct}%`;
+  }
+  const indReadout = doc.getElementById("r-indirect");
+  if (indReadout) {
+    indReadout.textContent = state.baked ? "Baked lightmaps" : "Live probes";
+  }
 }
 
 /** Writes formatted readout values into the side-panel `<dd>` elements. */
@@ -28,8 +49,11 @@ export function writeReadouts(doc, readouts, frameMs = 0) {
   }
 }
 
-/** Wires preset, mode, seed, curtain-breeze toggle and reset controls. */
-export function bindFlagshipControls(doc, { onRebuild, onToggleBreeze, onReset }) {
+/** Wires preset, mode, seed, baked-light, dimmer, carry, breeze and reset controls. */
+export function bindFlagshipControls(
+  doc,
+  { onRebuild, onToggleBreeze, onReset, onSetBaked, onToggleLampOnly, onLampDimmer, onCarryBox },
+) {
   for (const btn of doc.querySelectorAll("button[data-preset]")) {
     btn.addEventListener("click", () => {
       onRebuild({ preset: btn.dataset.preset, mode: "room" });
@@ -45,6 +69,22 @@ export function bindFlagshipControls(doc, { onRebuild, onToggleBreeze, onReset }
       onRebuild({ seed: Number(btn.dataset.seed) });
     });
   }
+  for (const btn of doc.querySelectorAll("button[data-indirect]")) {
+    btn.addEventListener("click", () => {
+      onSetBaked?.(btn.dataset.indirect === "baked");
+    });
+  }
+  doc.getElementById("lamp-only-toggle")?.addEventListener("click", () => {
+    onToggleLampOnly?.();
+  });
+  const dimmer = doc.getElementById("lamp-dimmer");
+  dimmer?.addEventListener("input", () => {
+    onLampDimmer?.(Number(dimmer.value) / 100);
+  });
+  const carry = doc.getElementById("carry-box");
+  carry?.addEventListener("input", () => {
+    onCarryBox?.(Number(carry.value) / 100);
+  });
   const breezeBtn = doc.getElementById("breeze-toggle");
   breezeBtn?.addEventListener("click", () => {
     const active = onToggleBreeze();

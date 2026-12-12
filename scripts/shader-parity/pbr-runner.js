@@ -43,6 +43,9 @@ export const PBR_MUTATION_TARGETS = Object.freeze({
   thinSss: ["subsurface"],
   triplanar: ["triplanar"],
   specularAa: ["specularAa"],
+  bakedLightmap: ["baked"],
+  bakedReflection: ["baked"],
+  bakedVolume: ["baked"],
 });
 
 /** Loads exact `f64` Rust P0 PBR reference payloads via `xtask shader-parity-ref pbr`. */
@@ -270,6 +273,30 @@ export function renderPbrParityInPage({
   gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
   for (let s = 0; s < 4; s++) makeCubeTex(7 + s);
 
+  function makeBakedArrayTex(unit, w = 1, h = 1, layers = 1, data = null) {
+    const tex = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex);
+    const internalFormat = hasFloatLinear ? gl.RGBA32F : gl.RGBA16F;
+    const pixels = data ? new Float32Array(data) : new Float32Array(w * h * layers * 4);
+    gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, internalFormat, w, h, layers, 0, gl.RGBA, gl.FLOAT, pixels);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return tex;
+  }
+  const bakedAtlasPlaceholder = makeBakedArrayTex(4);
+  const bakedParityTex = rustRef.baked
+    ? makeBakedArrayTex(
+        4,
+        rustRef.baked.atlasWidth,
+        rustRef.baked.atlasHeight,
+        rustRef.baked.layers,
+        rustRef.baked.texels,
+      )
+    : bakedAtlasPlaceholder;
+
   const fbo = gl.createFramebuffer();
   gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
   for (let a = 0; a < 4; a++) {
@@ -308,6 +335,7 @@ export function renderPbrParityInPage({
     u_metalRoughMap: 1,
     u_normalMap: 2,
     u_shadowMaps: 3,
+    u_bakedAtlas: 4,
     u_shadowCube0: 7,
     u_shadowCube1: 8,
     u_shadowCube2: 9,
@@ -366,6 +394,10 @@ export function renderPbrParityInPage({
     bindTex(13, cfg.essTex || essTex);
     bindTex(14, cfg.fresnelTex || whiteTex);
     bindTex(15, cfg.probeTex || whiteTex);
+    gl.activeTexture(gl.TEXTURE0 + 4);
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, cfg.bakedAtlasTex || bakedAtlasPlaceholder);
+    const uv2 = cfg.uv2 || [-1, -1];
+    gl.vertexAttrib2f(8, uv2[0], uv2[1]);
 
     const u = (name) => gl.getUniformLocation(prog, name);
     gl.uniformMatrix4fv(u("u_model"), false, identity);
@@ -414,6 +446,28 @@ export function renderPbrParityInPage({
     gl.uniform4f(u("u_probeOrigin"), pOrig[0], pOrig[1], pOrig[2], pOrig[3]);
     gl.uniform4f(u("u_probeSpacing"), pSpac[0], pSpac[1], pSpac[2], pSpac[3]);
     gl.uniform4f(u("u_probeCounts"), pCnt[0], pCnt[1], pCnt[2], pCnt[3]);
+    const bParams = cfg.bakedParams || [0, 0, 0, 0];
+    gl.uniform4f(u("u_bakedParams"), bParams[0], bParams[1], bParams[2], bParams[3]);
+    if (cfg.bakedScene) {
+      const names = [
+        "u_bakedParams",
+        "u_bakedReflPos",
+        "u_bakedBoxMin",
+        "u_bakedBoxMax",
+        "u_bakedVolOrigin",
+        "u_bakedVolSpacing",
+        "u_bakedVolCounts",
+      ];
+      for (let i = 0; i < names.length; i++) {
+        const v4 = cfg.bakedScene[i] || [0, 0, 0, 0];
+        gl.uniform4f(u(names[i]), v4[0], v4[1], v4[2], v4[3]);
+      }
+      const ws = cfg.bakedWeights || [];
+      for (let i = 0; i < 8; i++) {
+        const w4 = ws[i] || [0, 0, 0, 0];
+        gl.uniform4f(u(`u_bakedWeight${i}`), w4[0], w4[1], w4[2], w4[3]);
+      }
+    }
     gl.uniform4f(u("u_gi"), cfg.giSplit ? 1 : 0, 0, 0, 0);
     gl.uniform1f(u("u_parallax"), 0);
     gl.uniform1f(u("u_transmissionDiffuse"), cfg.transmissionDiffuse ?? 0);
@@ -565,6 +619,7 @@ export function renderPbrParityInPage({
       triplanar: {},
       specularAa: {},
       specularAaRoughness: {},
+      baked: {},
     };
 
     for (const c of rustRef.brdfCases) {
@@ -798,6 +853,41 @@ export function renderPbrParityInPage({
       }
     }
 
+    if (want("baked") && rustRef.baked) {
+      for (const c of rustRef.baked.cases) {
+        if (c.kind === "reflection") {
+          res.baked[c.name] = evalSinglePoint(prog, {
+            color: [1, 1, 1, 1],
+            surface: [c.roughness, 1.0, 0, 1.5],
+            point: c.point,
+            normal: c.normal,
+            v: c.v,
+            uv2: c.uv2,
+            bakedAtlasTex: bakedParityTex,
+            bakedScene: rustRef.baked.sceneUniformsLm,
+            bakedWeights: rustRef.baked.weightUniforms,
+            giSplit: false,
+            attachment: 0,
+          });
+        } else {
+          const useLm = c.kind === "lightmap";
+          res.baked[c.name] = evalSinglePoint(prog, {
+            color: [1, 1, 1, 1],
+            surface: [0.8, 0, 0, 1.5],
+            point: c.point,
+            normal: c.normal,
+            v: c.v,
+            uv2: c.uv2,
+            bakedAtlasTex: bakedParityTex,
+            bakedScene: useLm ? rustRef.baked.sceneUniformsLm : rustRef.baked.sceneUniformsVol,
+            bakedWeights: rustRef.baked.weightUniforms,
+            giSplit: true,
+            attachment: 3,
+          });
+        }
+      }
+    }
+
     return res;
   }
 
@@ -842,6 +932,9 @@ export function summarizePbrVariant(rendered, rustRef) {
     subsurface: scanNamedRgbCases(rustRef.subsurfaceCases, rendered.subsurface, "expectedSurface"),
     triplanar: scanNamedRgbCases(rustRef.triplanarCases, rendered.triplanar, "expectedWeights"),
     specularAa: scanNamedRgbCases(rustRef.specularAaCases || [], rendered.specularAa || {}),
+    baked: rustRef.baked
+      ? scanNamedRgbCases(rustRef.baked.cases, rendered.baked || {})
+      : { maxAbs: 0, maxRel: 0, worstCase: null, perCase: {} },
   };
 }
 

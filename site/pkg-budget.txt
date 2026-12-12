@@ -69,10 +69,12 @@ simbiguity_circuits_view_wasm.simd.wasm 412000
 # reason: simbiguity-props procedural prop kit (swept mouldings, lathed furniture, fixtures, clutter, room shell) and flagship period room (4 presets, cloth curtain, 3-seed chair showcase, walkable character controller, render_flagship_* exports) (measured 910364 bytes)
 # reason: de-monomorphized frame::encode<C: Camera> and compact draw_order heapsort in simbiguity-render (measured 903406 bytes), -20.4 KB
 # reason: remove dynamic f64::clamp float formatting from WASM release paths (combined measured 877854 bytes)
-simbiguity_render_wasm.wasm 895500
+# reason: baked light for still rooms: deterministic lightmap UV unwrapper/packer, .sbbake binary decoder, GPU 2D-array atlas packing + UploadBakedAtlas opcode, live per-light mixing, flagship room bake/dimmer/carry exports, and compact BVH/portal/room sorting (measured 906813 bytes)
+simbiguity_render_wasm.wasm 911000
 # reason: WebAssembly SIMD (simd128) build of render bridge after frame::encode de-monomorphization and draw_order heapsort (measured 890085 bytes), -20.2 KB
 # reason: WebAssembly SIMD (simd128) build after removing dynamic f64::clamp float formatting (combined measured 864534 bytes)
-simbiguity_render_wasm.simd.wasm 882000
+# reason: WebAssembly SIMD (simd128) build with baked lightmap UV packing, .sbbake decoding, UploadBakedAtlas, flagship room live mixing exports, and compact BVH/portal/room sorting (measured 897241 bytes)
+simbiguity_render_wasm.simd.wasm 900000
 
 # Sparse arrays and ball pit support, cuboid rendering and new WASM presets;
 # then the shared frame encoder's HDR pipeline plus level of detail and culled lights, +2.5 KB;
@@ -173,7 +175,8 @@ simbiguity_thermal_wasm.simd.wasm 103000
 # reason: feature-gate unused clouds, outdoor, sss, and transmission passes out of simbiguity-render (keeps probes, measured 380777 bytes)
 # reason: de-monomorphized frame::encode<C: Camera> and compact draw_order heapsort in simbiguity-render (measured 364063 bytes), -16.7 KB
 # reason: remove core::fmt and dynamic f64::clamp float formatting from WASM release paths (combined measured 335979 bytes)
-simbiguity_house_wasm.wasm 343000
+# reason: compact BVH/portal/room sorting tightened house WASM build further (measured 329501 bytes)
+simbiguity_house_wasm.wasm 336500
 # reason: WebAssembly SIMD (simd128) build of house bridge after frame::encode de-monomorphization and draw_order heapsort (measured 359103 bytes), -16.6 KB
 # reason: WebAssembly SIMD (simd128) build after removing core::fmt and dynamic f64::clamp float formatting (combined measured 331023 bytes)
 simbiguity_house_wasm.simd.wasm 338000

@@ -4,6 +4,14 @@ import { WebGL2Executor } from "../../js/webgl2-executor.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import { drawOrExplain, drawOrExplainPaced } from "../camera/unsupported.js";
 import {
+  applyLightMixing,
+  createFlagshipHandlers,
+  effectiveDpr,
+  fetchBakeBytes,
+  stateChangedForRebuild,
+  syncBakedState,
+} from "./baked.js";
+import {
   bindFlagshipControls,
   bindPointerLook,
   bindWalkKeys,
@@ -18,7 +26,7 @@ const yieldTask = () => new Promise((r) => setTimeout(r, 0));
 
 function uploadSceneAssets(exec, view) {
   for (const m of view.meshes()) {
-    exec.uploadMesh(m.id, m.vertices, m.indices, m.surface);
+    exec.uploadMesh(m.id, m.vertices, m.indices, m.surface, m.lightmapUvs);
   }
   for (const t of view.textures()) {
     exec.uploadTexture(t.id, t.width, t.height, t.pixels, t.srgb);
@@ -60,6 +68,13 @@ async function main() {
   const unsupported = document.getElementById("unsupported");
   const gl = canvas.getContext("webgl2", { antialias: false, preserveDrawingBuffer: true });
 
+  let state = stateFromHash(location.hash, location.search);
+  const wantInitialBake =
+    state.mode === "room" &&
+    state.baked &&
+    (state.preset === "noon" || state.preset === "lamplight");
+  if (wantInitialBake) void fetchBakeBytes(state.preset, import.meta.url);
+
   const mod = await loadCircuit3D(
     new URL("../../pkg/simbiguity_render_wasm.wasm", import.meta.url),
   );
@@ -67,11 +82,19 @@ async function main() {
   const exec = await WebGL2Executor.create(gl, {});
   await yieldTask();
 
-  let state = stateFromHash(location.hash, location.search);
   let view = new Flagship(state);
+  await yieldTask();
   advanceInitialCurtain(view, state);
   applyInitialCameraPose(view, state, cameraPoseFromHash(location.hash, location.search));
   advanceInitialAdaptation(view, state);
+  const syncBaked = () =>
+    syncBakedState(view, state, { baseUrl: import.meta.url, yieldTask });
+  const replaceHash = (nextHash) => {
+    if (location.hash !== nextHash) {
+      history.replaceState(null, "", nextHash || location.pathname + location.search);
+    }
+  };
+  await syncBaked();
   uploadSceneAssets(exec, view);
   await yieldTask();
   syncButtons(document, state);
@@ -84,7 +107,7 @@ async function main() {
   const keys = new Set();
 
   const resizeCanvas = () => {
-    const [w, h] = canvasSize(canvas.clientWidth, canvas.clientHeight, window.devicePixelRatio);
+    const [w, h] = canvasSize(canvas.clientWidth, canvas.clientHeight, effectiveDpr(gl, window.devicePixelRatio));
     if (canvas.width !== w || canvas.height !== h) {
       canvas.width = w;
       canvas.height = h;
@@ -124,11 +147,13 @@ async function main() {
 
   async function rebuild(patch) {
     const prev = state;
-    state = { ...state, ...patch, to: null, adapt: 0 };
+    const presetReset =
+      patch.preset !== undefined && patch.preset !== prev.preset
+        ? { lampOnly: false, lamp: 1 }
+        : {};
+    state = { ...state, ...presetReset, ...patch, to: null, adapt: 0 };
     const nextHash = hashFromState(state);
-    if (location.hash !== nextHash) {
-      history.replaceState(null, "", nextHash || location.pathname + location.search);
-    }
+    replaceHash(nextHash);
     const presetOnly =
       prev.mode === "room" &&
       state.mode === "room" &&
@@ -140,24 +165,32 @@ async function main() {
       view.free();
       view = new Flagship(state);
     }
+    await syncBaked();
     uploadSceneAssets(exec, view);
     await yieldTask();
     syncButtons(document, state);
     await draw();
-    loop.setAdapting(presetOnly);
+    loop.setAdapting(presetOnly && !state.lampOnly);
   }
 
-  bindFlagshipControls(document, {
-    onRebuild: (patch) => {
-      void rebuild(patch);
-    },
-    onToggleBreeze: () => loop.toggleBreeze(),
-    onReset: () => {
-      view.reset();
-      uploadSceneAssets(exec, view);
-      void draw();
-    },
-  });
+  bindFlagshipControls(
+    document,
+    createFlagshipHandlers({
+      getState: () => state,
+      setState: (next) => {
+        state = next;
+      },
+      getView: () => view,
+      rebuild,
+      syncBaked,
+      uploadAssets: () => uploadSceneAssets(exec, view),
+      syncUi: () => syncButtons(document, state),
+      draw,
+      drawSync,
+      loop,
+      replaceHash,
+    }),
+  );
   bindPointerLook(canvas, (dyaw, dpitch) => {
     view.look(dyaw, dpitch);
     drawSync();
@@ -168,16 +201,14 @@ async function main() {
 
   window.addEventListener("hashchange", () => {
     const next = stateFromHash(location.hash);
-    if (next.preset !== state.preset || next.mode !== state.mode || next.seed !== state.seed) {
-      void rebuild(next);
-    }
+    if (stateChangedForRebuild(state, next)) void rebuild(next);
   });
-  new ResizeObserver(() => {
-    void draw();
-  }).observe(canvas);
-
-  await draw();
+  drawSync();
   document.body.dataset.ready = "true";
+  new ResizeObserver(() => {
+    const [w, h] = canvasSize(canvas.clientWidth, canvas.clientHeight, effectiveDpr(gl, window.devicePixelRatio));
+    if (canvas.width !== w || canvas.height !== h) void draw();
+  }).observe(canvas);
 }
 
 boot(main);

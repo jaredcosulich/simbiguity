@@ -30,6 +30,9 @@ pub(super) struct PresetFixtures {
     pub(super) pendant_shade_emissive: (f32, f32),
     /// Scene node of the candlestick's glowing flame teardrop (visible only when lit).
     pub(super) flame_node: Option<NodeId>,
+    /// `(node, rest_transform)` for the movable walnut writing box (carried
+    /// across the room in baked-volume demos; never baked into the static atlas).
+    pub(super) writing_box_nodes: Vec<(NodeId, Mat4)>,
 }
 
 impl PresetFixtures {
@@ -551,7 +554,14 @@ pub(super) fn place_fixtures_and_clutter(
             rotation: Quat::from_axis_angle(Vec3::Y, -core::f64::consts::FRAC_PI_2),
             ..Transform::IDENTITY
         };
+        let before = scene.nodes.len();
         place_prop(scene, cache, colliders, &wb.to_prop(), &tf, false, false);
+        for idx in before..scene.nodes.len() {
+            scene.nodes[idx].baked_lightmap = false;
+            preset_fixtures
+                .writing_box_nodes
+                .push((NodeId(idx), scene.nodes[idx].transform));
+        }
         prop_count += 1;
     }
 

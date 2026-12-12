@@ -69,6 +69,27 @@ pub(super) fn upload_sky_ibl(scene: &Scene, sent: &mut Option<u64>, out: &mut Co
     }
 }
 
+/// Sends `scene`'s baked lightmap, reflection-probe, and irradiance-volume
+/// 2D-array atlases to the GPU only when [`crate::BakedLight::version`]
+/// changes (updating live mixing weights never re-uploads any textures).
+#[cfg(feature = "baked-light")]
+pub(super) fn upload_baked_light(scene: &Scene, sent: &mut Option<u64>, out: &mut CommandBuffer) {
+    match &scene.baked_light {
+        Some(b) if *sent != Some(b.version()) && b.light_count > 0 => {
+            let (aw, ah, texels) = b.pack_gpu_atlas();
+            out.push_upload_baked_atlas(aw, ah, b.light_count as u32, &texels);
+            *sent = Some(b.version());
+        }
+        Some(_) => {}
+        None => *sent = None,
+    }
+}
+
+#[cfg(not(feature = "baked-light"))]
+pub(super) fn upload_baked_light(_scene: &Scene, sent: &mut Option<u64>, _out: &mut CommandBuffer) {
+    *sent = None;
+}
+
 /// Returns `true` when `scene` uses LTC area lights (rect / tube) or IES
 /// profiles and ensures the combined LTC + IES float atlas has been uploaded
 /// (cached across frames). Scenes with only IES profiles skip the expensive
@@ -151,6 +172,33 @@ impl Encoder<'_> {
             Uniform::ContactShadow,
             self.scene.screen_gi.contact_shadow_uniform(),
         ));
+        self.push_baked_light_uniforms();
+    }
+
+    /// Pushes baked-light parameters and live per-light RGB mixing weights for
+    /// [`Program::Pbr`] and [`Program::Ssr`]. Sends `BakedParams = [0; 4]` when
+    /// no baked lighting is attached.
+    #[cfg(feature = "baked-light")]
+    pub(super) fn push_baked_light_uniforms(&mut self) {
+        let o = &mut *self.out;
+        if let Some(b) = &self.scene.baked_light {
+            let scene_u = b.scene_uniforms(true);
+            for (slot, val) in Uniform::BAKED_SCENE.iter().zip(scene_u.iter()) {
+                o.push(&Command::SetUniformVec4(*slot, *val));
+            }
+            let weights = b.weight_uniforms();
+            for (slot, val) in Uniform::BAKED_WEIGHTS.iter().zip(weights.iter()) {
+                o.push(&Command::SetUniformVec4(*slot, *val));
+            }
+        } else {
+            o.push(&Command::SetUniformVec4(Uniform::BakedParams, [0.0; 4]));
+        }
+    }
+
+    #[cfg(not(feature = "baked-light"))]
+    pub(super) fn push_baked_light_uniforms(&mut self) {
+        self.out
+            .push(&Command::SetUniformVec4(Uniform::BakedParams, [0.0; 4]));
     }
 
     /// Pushes the sky IBL SH irradiance polynomial (`u_skySh0..u_skySh6`) and

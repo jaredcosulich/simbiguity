@@ -7,7 +7,9 @@ use std::vec::Vec;
 use simbiguity_math::Vec3;
 use simbiguity_props::dimensions::{CHEST_HEIGHT, TABLE_HEIGHT};
 use simbiguity_render::probes::{GiScene, ProbeGrid, ProbeSettings, Probes};
-use simbiguity_render::{IesId, LightSource, Look, NodeId, Scene, Shading, Shadow, SkyIbl};
+use simbiguity_render::{
+    IesId, LightSource, Look, LookFlags, NodeId, Scene, Shading, Shadow, SkyIbl,
+};
 
 use crate::sun_scene::{sun_sky, SunSettings, SunSky};
 
@@ -88,6 +90,7 @@ pub(super) fn apply_preset_lighting(
     shade_ies: IesId,
     noon_colors: ([f32; 3], [f32; 3]),
     golden_sky_ibl: Option<&SkyIbl>,
+    bake_probes: bool,
 ) {
     scene.lights.clear();
     scene.shadows.clear();
@@ -100,9 +103,15 @@ pub(super) fn apply_preset_lighting(
         FlagshipPreset::Moonlight => apply_moonlight(scene),
     }
 
-    Look::realistic()
-        .with_render_scale(0.85)
-        .apply_to_scene(scene);
+    let look = if bake_probes {
+        Look::realistic()
+    } else {
+        Look::teaching(LookFlags {
+            probes: false,
+            ..LookFlags::ALL
+        })
+    };
+    look.with_render_scale(0.85).apply_to_scene(scene);
     for (idx, light) in scene.lights.iter().enumerate() {
         if !scene.shadows.iter().any(|sh| sh.light == idx) {
             scene.shadows.push(Shadow {
@@ -113,14 +122,18 @@ pub(super) fn apply_preset_lighting(
     }
 }
 
-/// Applies `initial_preset` to `scene` and pre-bakes irradiance probes for the
-/// remaining presets using a single shared [`GiScene`] BVH so subsequent
-/// `set_preset` calls swap probes in-place without a frame hitch.
+/// Applies `initial_preset` to `scene` and, when `prebake_probes` is `true`,
+/// pre-bakes irradiance probes for the remaining presets using a single shared
+/// [`GiScene`] BVH so subsequent `set_preset` calls swap probes in-place
+/// without a frame hitch. When `prebake_probes` is `false` (startup directly
+/// into baked lightmaps), live probe baking is skipped until live probes are
+/// requested.
 pub(super) fn configure_lighting_and_cache(
     scene: &mut Scene,
     initial_preset: FlagshipPreset,
     shade_ies: IesId,
     fixtures: &PresetFixtures,
+    prebake_probes: bool,
 ) -> PresetLightingCache {
     let noon_colors = match preset_sky(FlagshipPreset::Noon) {
         Some(sk) => (sk.daylight.sun_color, sk.window_color),
@@ -135,9 +148,14 @@ pub(super) fn configure_lighting_and_cache(
         shade_ies,
         noon_colors,
         golden_sky_ibl.as_ref(),
+        prebake_probes,
     );
 
-    let probes = bake_other_preset_probes(scene, initial_preset, shade_ies, noon_colors, fixtures);
+    let probes = if prebake_probes {
+        bake_other_preset_probes(scene, initial_preset, shade_ies, noon_colors, fixtures)
+    } else {
+        [None, None, None, None]
+    };
 
     PresetLightingCache {
         noon_colors,

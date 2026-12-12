@@ -101,10 +101,10 @@ describe("decodeCommands projector", () => {
 
 describe("UNIFORMS indirect light slots", () => {
   // The irradiance probes, surface, cloud, terrain, atmosphere, transmission,
-  // grass, snow, ocean, sky IBL, lighting LUT, contact-shadow, camera and triplanar slots
-  // follow the night-vision stage in the exact order Rust numbers them in commands.rs.
-  it("lists the probe GI surface cloud terrain atmosphere transmission grass snow ocean area light camera triplanar and shadow cascade slots at 32 to 85", () => {
-    assert.equal(UNIFORMS.length, 86);
+  // grass, snow, ocean, sky IBL, lighting LUT, contact-shadow, camera, triplanar,
+  // shadow-cascade and baked-lighting slots follow in the exact order Rust numbers them in commands.rs.
+  it("lists the indirect surface camera shadow cascade and baked slots at 32 to 100", () => {
+    assert.equal(UNIFORMS.length, 101);
     assert.deepEqual(UNIFORMS.slice(32), [
       "u_probeOrigin", "u_probeSpacing", "u_probeCounts", "u_gi", "u_attenuation", "u_coat", "u_sheen", "u_film", "u_subsurface", "u_parallax",
       "u_cloudLayer", "u_cloudWind", "u_cloudSun", "u_cloudLight", "u_cloudSky", "u_cloudShadow",
@@ -119,6 +119,10 @@ describe("UNIFORMS indirect light slots", () => {
       "u_cameraDof", "u_cameraMotion", "u_cameraLens", "u_cameraGrade",
       "u_triplanar",
       "u_shadowFrame", "u_shadowCascadeMat1", "u_shadowCascadeMat2", "u_shadowCascadeSplits", "u_shadowCascadeTexels", "u_shadowCascadeDir",
+      "u_bakedParams", "u_bakedReflPos", "u_bakedBoxMin", "u_bakedBoxMax",
+      "u_bakedVolOrigin", "u_bakedVolSpacing", "u_bakedVolCounts",
+      "u_bakedWeight0", "u_bakedWeight1", "u_bakedWeight2", "u_bakedWeight3",
+      "u_bakedWeight4", "u_bakedWeight5", "u_bakedWeight6", "u_bakedWeight7",
     ]);
   });
 });
@@ -326,5 +330,20 @@ describe("decodeCommands shadowLayer", () => {
     assert.throws(() => decodeCommands(words([head(37, 2), 20, 4])), /shadow layer 4/);
     assert.throws(() => decodeCommands(words([head(37, 1), 20])), /bad length 1 for opcode 37/);
     assert.throws(() => decodeCommands(words([head(37, 3), 20, 0, 1])), /bad length 3 for opcode 37/);
+  });
+});
+
+describe("decodeCommands bakedAtlas", () => {
+  // UploadBakedAtlas opcode 38 carries width, height, layers and width * height * layers * 4 RGBA floats.
+  it("decodes a baked lighting 2D array atlas and rejects mismatched lengths", () => {
+    const texels = [1, 2, 3, 4, 5, 6, 7, 8];
+    const [c] = decodeCommands(words([head(38, 11), 1, 1, 2, ...texels.map(f)]));
+    assert.equal(c.op, "bakedAtlas");
+    assert.equal(c.width, 1);
+    assert.equal(c.height, 1);
+    assert.equal(c.layers, 2);
+    assert.deepEqual(Array.from(c.texels), texels);
+    assert.throws(() => decodeCommands(words([head(38, 2), 1, 1])), /bad length 2 for opcode 38/);
+    assert.throws(() => decodeCommands(words([head(38, 7), 1, 1, 2, 0, 0, 0, 0])), /bad length 7 for opcode 38/);
   });
 });

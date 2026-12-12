@@ -46,6 +46,14 @@ export function stateFromHash(hash, search = "") {
   const tRaw = Number(merged.get("t"));
   const adaptRaw = Number(merged.get("adapt"));
   const compare = merged.has("compare") && merged.get("compare") !== "0";
+  const baked = merged.has("baked") && merged.get("baked") !== "0";
+  const lampOnly = merged.has("lampOnly") && merged.get("lampOnly") !== "0";
+  const lampRaw = merged.get("lamp");
+  const lampNum = lampRaw != null && lampRaw !== "" ? Number(lampRaw) : 1;
+  const lamp = Number.isFinite(lampNum) ? Math.max(0, Math.min(1, lampNum)) : 1;
+  const carryRaw = merged.get("carry");
+  const carryNum = carryRaw != null && carryRaw !== "" ? Number(carryRaw) : 0;
+  const carry = Number.isFinite(carryNum) ? Math.max(0, Math.min(1, carryNum)) : 0;
   return {
     preset: VALID_PRESETS.has(presetRaw) ? presetRaw : "noon",
     to: VALID_PRESETS.has(toRaw) ? toRaw : null,
@@ -54,6 +62,10 @@ export function stateFromHash(hash, search = "") {
     t: Number.isFinite(tRaw) && tRaw > 0 ? Math.min(tRaw, 10) : 0,
     adapt: Number.isFinite(adaptRaw) && adaptRaw >= 0 ? Math.min(adaptRaw, 600) : 0,
     compare,
+    baked,
+    lampOnly,
+    lamp,
+    carry,
   };
 }
 
@@ -63,6 +75,11 @@ export function hashFromState(state) {
   if (state.preset && state.preset !== "noon") params.set("preset", state.preset);
   if (state.mode && state.mode !== "room") params.set("view", state.mode);
   if (state.seed != null && state.seed !== DEFAULT_SEED) params.set("seed", String(state.seed));
+  if (state.baked) params.set("baked", "1");
+  if (state.lampOnly) params.set("lampOnly", "1");
+  if (state.lamp != null && Math.abs(state.lamp - 1) > 1e-3) params.set("lamp", state.lamp.toFixed(2));
+  if (state.carry != null && state.carry > 1e-3) params.set("carry", state.carry.toFixed(2));
+  if (state.compare) params.set("compare", "1");
   const str = params.toString();
   return str ? `#${str}` : "";
 }

@@ -413,6 +413,27 @@ fn decode_one(op: u32, p: &[u32], at: usize) -> Result<Command, DecodeError> {
                 layer: p[1],
             }
         }
+        38 => {
+            let length = DecodeError::BadLength { op, at };
+            let texels = p.len().checked_sub(3).ok_or(length)?;
+            let (width, height, layers) = (p[0], p[1], p[2]);
+            let expected = (width as usize)
+                .checked_mul(height as usize)
+                .and_then(|n| n.checked_mul(layers as usize))
+                .and_then(|n| n.checked_mul(4));
+            if expected != Some(texels)
+                || layers == 0
+                || layers as usize > crate::bake::MAX_BAKED_LIGHTS
+            {
+                return Err(length);
+            }
+            Command::UploadBakedAtlas {
+                width,
+                height,
+                layers,
+                texels: p[3..].iter().map(|w| f32::from_bits(*w)).collect(),
+            }
+        }
         _ => return Err(DecodeError::UnknownOp { op, at }),
     })
 }
@@ -541,6 +562,21 @@ fn uniform(v: u32) -> Option<Uniform> {
         ShadowCascadeSplits,
         ShadowCascadeTexels,
         ShadowCascadeDir,
+        BakedParams,
+        BakedReflPos,
+        BakedBoxMin,
+        BakedBoxMax,
+        BakedVolOrigin,
+        BakedVolSpacing,
+        BakedVolCounts,
+        BakedWeight0,
+        BakedWeight1,
+        BakedWeight2,
+        BakedWeight3,
+        BakedWeight4,
+        BakedWeight5,
+        BakedWeight6,
+        BakedWeight7,
     ]
     .get(v as usize)
     .copied()
@@ -1166,8 +1202,10 @@ mod tests {
         assert_eq!(uniform(83), Some(Uniform::ShadowCascadeSplits));
         assert_eq!(uniform(84), Some(Uniform::ShadowCascadeTexels));
         assert_eq!(uniform(85), Some(Uniform::ShadowCascadeDir));
-        assert_eq!(uniform(86), None);
-        assert_eq!(Uniform::COUNT, 86);
+        assert_eq!(uniform(86), Some(Uniform::BakedParams));
+        assert_eq!(uniform(100), Some(Uniform::BakedWeight7));
+        assert_eq!(uniform(101), None);
+        assert_eq!(Uniform::COUNT, 101);
     }
 
     /// BindFresnelLut (opcode 27) carries one texture id word and rejects

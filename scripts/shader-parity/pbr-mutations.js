@@ -110,6 +110,27 @@ export const PBR_MUTATIONS = Object.freeze({
       "return 0.0;",
       "specular_aa_variance",
     ),
+  bakedLightmap: (src) =>
+    replacePbr(
+      src,
+      "sum += w * textureLod(u_bakedAtlas, vec3(atlasUv, float(k)), 0.0).rgb;",
+      "sum += w * 0.25 * textureLod(u_bakedAtlas, vec3(atlasUv, float(k)), 0.0).rgb;",
+      "baked_lightmap_irradiance",
+    ),
+  bakedReflection: (src) =>
+    replacePbr(
+      src,
+      "sum += w * mix(c0, c1, frac);",
+      "sum += w * 0.25 * mix(c0, c1, frac);",
+      "baked_reflection",
+    ),
+  bakedVolume: (src) =>
+    replacePbr(
+      src,
+      "mixed += lw * baked_vol_texel(float(l), idx, n, 0.0).rgb;",
+      "mixed += lw * 0.25 * baked_vol_texel(float(l), idx, n, 0.0).rgb;",
+      "baked_volume_irradiance",
+    ),
 });
 
 /** Builds `{ baseline, ...mutations }` shader sources in memory from unmodified `pbr.frag`. */

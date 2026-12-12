@@ -39,8 +39,10 @@ function fakeFlagshipDoc() {
   );
   const modes = ["room", "seeds", "open", "studio"].map((mode) => makeEl({ mode }));
   const seeds = ["101", "202", "303"].map((seed) => makeEl({ seed }));
+  const indirects = ["probes", "baked"].map((indirect) => makeEl({ indirect }));
   const els = {
     "r-preset": makeEl(),
+    "r-indirect": makeEl(),
     "r-mode": makeEl(),
     "r-props": makeEl(),
     "r-tris": makeEl(),
@@ -49,6 +51,11 @@ function fakeFlagshipDoc() {
     "r-scale": makeEl(),
     "r-frame": makeEl(),
     "r-seed": makeEl(),
+    "lamp-only-toggle": makeEl(),
+    "lamp-dimmer": makeEl(),
+    "lamp-dimmer-val": makeEl(),
+    "carry-box": makeEl(),
+    "carry-box-val": makeEl(),
     "breeze-toggle": makeEl(),
     reset: makeEl(),
   };
@@ -58,10 +65,11 @@ function fakeFlagshipDoc() {
       if (q === "button[data-preset]") return presets;
       if (q === "button[data-mode]") return modes;
       if (q === "button[data-seed]") return seeds;
+      if (q === "button[data-indirect]") return indirects;
       return [];
     },
   };
-  return { doc, els, presets, modes, seeds };
+  return { doc, els, presets, modes, seeds, indirects };
 }
 
 describe("syncButtons", () => {
@@ -81,6 +89,30 @@ describe("syncButtons", () => {
       seeds.map((b) => b.attrs["aria-pressed"]),
       ["false", "true", "false"],
     );
+  });
+
+  // Syncs baked indirect buttons, lamp-only pressed state, dimmer percentage, carry label and indirect readout.
+  it("syncs baked indirect buttons sliders and readouts", () => {
+    const { doc, els, indirects } = fakeFlagshipDoc();
+    syncButtons(doc, {
+      preset: "lamplight",
+      mode: "room",
+      seed: 101,
+      baked: true,
+      lampOnly: true,
+      lamp: 0.3,
+      carry: 1,
+    });
+    assert.deepEqual(
+      indirects.map((b) => b.attrs["aria-pressed"]),
+      ["false", "true"],
+    );
+    assert.equal(els["lamp-only-toggle"].attrs["aria-pressed"], "true");
+    assert.equal(els["lamp-dimmer"].value, "30");
+    assert.equal(els["lamp-dimmer-val"].textContent, "30%");
+    assert.equal(els["carry-box"].value, "100");
+    assert.equal(els["carry-box-val"].textContent, "Bookcase");
+    assert.equal(els["r-indirect"].textContent, "Baked lightmaps");
   });
 });
 
@@ -143,6 +175,37 @@ describe("bindFlagshipControls", () => {
     ]);
     assert.equal(els["breeze-toggle"].attrs["aria-pressed"], "true");
     assert.equal(resets, 1);
+  });
+
+  // Wires indirect baked toggle, lamp-only button, lamp dimmer slider and carry-box slider callbacks.
+  it("wires baked indirect lampOnly dimmer and carry box controls", () => {
+    const { doc, els, indirects } = fakeFlagshipDoc();
+    const bakedCalls = [];
+    let lampOnlyClicks = 0;
+    const dimmers = [];
+    const carries = [];
+    bindFlagshipControls(doc, {
+      onRebuild: () => {},
+      onToggleBreeze: () => false,
+      onReset: () => {},
+      onSetBaked: (v) => bakedCalls.push(v),
+      onToggleLampOnly: () => {
+        lampOnlyClicks += 1;
+      },
+      onLampDimmer: (v) => dimmers.push(v),
+      onCarryBox: (v) => carries.push(v),
+    });
+    indirects[1].emit("click");
+    indirects[0].emit("click");
+    els["lamp-only-toggle"].emit("click");
+    els["lamp-dimmer"].value = "40";
+    els["lamp-dimmer"].emit("input");
+    els["carry-box"].value = "65";
+    els["carry-box"].emit("input");
+    assert.deepEqual(bakedCalls, [true, false]);
+    assert.equal(lampOnlyClicks, 1);
+    assert.deepEqual(dimmers, [0.4]);
+    assert.deepEqual(carries, [0.65]);
   });
 });
 

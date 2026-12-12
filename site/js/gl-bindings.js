@@ -7,7 +7,7 @@ import {
 import {
   updateMeshVertices, uploadGradingLutTexture, uploadGrassTexture, uploadTerrainTexture,
 } from "./gl-ops.js";
-import { colorImages, uploadProbeTexture } from "./gl-setup.js";
+import { colorImages, uploadBakedArrayTexture, uploadProbeTexture } from "./gl-setup.js";
 
 /**
  * The sampler each BindTextures slot feeds, in slot order. Texture unit
@@ -38,6 +38,14 @@ export const PASS_UNITS = Object.freeze([0, 1, 2, 13, 14]);
  * `sampler2DArray` on unit 3.)
  */
 export const PROBE_UNIT = 15;
+
+/**
+ * Dedicated persistent texture unit (unit 4 — freed when flat shadow maps
+ * moved into a single `sampler2DArray` on unit 3) holding the combined
+ * per-light baked atlas (lightmaps, reflection probe mip strips, and
+ * movable-object irradiance volumes). Units 5–6 remain free.
+ */
+export const BAKED_ATLAS_UNIT = 4;
 
 /**
  * The samplers the PBR, air and motes shaders read shadow slot `s` through:
@@ -141,6 +149,8 @@ export function bindOneProgramSamplers(gl, prog) {
   });
   const probes = gl.getUniformLocation(prog, "u_probes");
   if (probes) gl.uniform1i(probes, PROBE_UNIT);
+  const bakedAtlas = gl.getUniformLocation(prog, "u_bakedAtlas");
+  if (bakedAtlas) gl.uniform1i(bakedAtlas, BAKED_ATLAS_UNIT);
   const shadowMaps = gl.getUniformLocation(prog, SHADOW_SAMPLER);
   if (shadowMaps) gl.uniform1i(shadowMaps, SHADOW_UNIT);
   SHADOW_CUBE_SLOTS.forEach((name, s) => {
@@ -330,6 +340,20 @@ export function uploadProbesAtlas(gl, probes, cmd) {
   const tex = uploadProbeTexture(gl, cmd.width, cmd.height, cmd.texels, same ? probes.tex : null, same);
   gl.activeTexture(gl.TEXTURE0);
   return { tex, width: cmd.width, height: cmd.height };
+}
+
+/** Uploads or refreshes a baked per-light `TEXTURE_2D_ARRAY` onto `unit`. */
+export function uploadBakedArrayAtlas(gl, current, cmd, unit) {
+  const same = Boolean(
+    current && current.width === cmd.width && current.height === cmd.height && current.layers === cmd.layers,
+  );
+  gl.activeTexture(gl.TEXTURE0 + unit);
+  if (current && !same) gl.deleteTexture(current.tex);
+  const tex = uploadBakedArrayTexture(
+    gl, cmd.width, cmd.height, cmd.layers, cmd.texels, same ? current.tex : null, same,
+  );
+  gl.activeTexture(gl.TEXTURE0);
+  return { tex, width: cmd.width, height: cmd.height, layers: cmd.layers };
 }
 
 /** Uploads or refreshes the prefiltered sky IBL octahedral atlas on `SKY_IBL_UNIT`. */

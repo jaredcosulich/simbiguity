@@ -76,8 +76,9 @@ double as the reference for how your own project can embed the engines.
   entirely from [`crates/simbiguity-props`](crates/simbiguity-props) with real architectural
   dimensions (2.04 × 0.82 m panelled oak door, 0.75 m writing table, 0.45 m turned-leg
   chair), swept mouldings, lathed fixtures and clutter, a live XPBD cloth curtain, four
-  lighting presets (noon, golden hour, lamplight, moonlight) and a 3-seed chair showcase,
-  lit with `Look::realistic()` and walkable in first person.
+  lighting presets (noon, golden hour, lamplight, moonlight), per-light path-traced baked
+  lightmaps + reflection probes + irradiance volume mixed live (FLIP ≤ 0.05 vs reference),
+  and a 3-seed chair showcase, lit with `Look::realistic()` and walkable in first person.
 - [Hello, circuit](site/demos/hello-circuit/) — a battery, a switch and a bulb, solved
   live by `simbiguity-circuits` through the hand-written bridge in
   [`crates/simbiguity-circuits-wasm`](crates/simbiguity-circuits-wasm) and the

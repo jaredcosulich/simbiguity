@@ -22,6 +22,7 @@ use simbiguity_render::scene::{LightSource, Material, Texture};
 use crate::shader_parity_json::{
     write_arr3, write_f32_slice, write_material_uniforms, write_texture, write_vec3,
 };
+use crate::shader_parity_pbr_baked::write_baked_cases;
 use crate::shader_parity_pbr_env::{
     write_ibl_cases, write_ies_cases, write_ltc_cases, write_probe_cases, write_projector_cases,
     write_screen_gi_cases, write_specular_aa_cases, write_subsurface_cases, write_triplanar_cases,
@@ -218,7 +219,7 @@ pub fn sphere_light_expected_radiance(
 /// Computes all P0 `pbr.frag` Rust reference payloads and serializes compact JSON.
 pub fn pbr_reference_json() -> String {
     let mut out = String::with_capacity(256 * 1024);
-    out.push_str("{\"target\":\"pbr\",\"sources\":[\"crates/simbiguity-render/src/brdf.rs\",\"crates/simbiguity-render/src/brdf_layers.rs\",\"crates/simbiguity-render/src/brdf_fresnel.rs\",\"crates/simbiguity-render/src/ltc.rs\",\"crates/simbiguity-render/src/probes/octahedral.rs\",\"crates/simbiguity-render/src/probes/lookup.rs\",\"crates/simbiguity-render/src/ibl.rs\",\"crates/simbiguity-render/src/photometry.rs\",\"crates/simbiguity-render/src/projector.rs\",\"crates/simbiguity-render/src/screen_gi.rs\",\"crates/simbiguity-render/src/subsurface.rs\",\"crates/simbiguity-render/src/catalog_material.rs\"]");
+    out.push_str("{\"target\":\"pbr\",\"sources\":[\"crates/simbiguity-render/src/brdf.rs\",\"crates/simbiguity-render/src/brdf_layers.rs\",\"crates/simbiguity-render/src/brdf_fresnel.rs\",\"crates/simbiguity-render/src/ltc.rs\",\"crates/simbiguity-render/src/probes/octahedral.rs\",\"crates/simbiguity-render/src/probes/lookup.rs\",\"crates/simbiguity-render/src/ibl.rs\",\"crates/simbiguity-render/src/photometry.rs\",\"crates/simbiguity-render/src/projector.rs\",\"crates/simbiguity-render/src/screen_gi.rs\",\"crates/simbiguity-render/src/subsurface.rs\",\"crates/simbiguity-render/src/catalog_material.rs\",\"crates/simbiguity-render/src/bake/sampling.rs\"]");
 
     let assets = build_shared_pbr_assets();
     write_shared_pbr_assets_json(&mut out, &assets);
@@ -235,6 +236,7 @@ pub fn pbr_reference_json() -> String {
     write_subsurface_cases(&mut out);
     write_triplanar_cases(&mut out);
     write_specular_aa_cases(&mut out);
+    write_baked_cases(&mut out);
 
     out.push('}');
     out

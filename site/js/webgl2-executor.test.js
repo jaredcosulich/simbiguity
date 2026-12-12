@@ -2,10 +2,13 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  CommandBufferError, FRESNEL_LUT_UNIT, FramePacer, GRADING_LUT_UNIT, GRASS_BEND_UNIT, HEIGHT_UNIT, HdrUnsupportedError, LUT_UNIT, MAGIC, NO_TEXTURE, PASS_PROGRAMS, PASS_SLOTS,
+  BAKED_ATLAS_UNIT, CommandBufferError, FRESNEL_LUT_UNIT, FramePacer, GRADING_LUT_UNIT, GRASS_BEND_UNIT, HEIGHT_UNIT, HdrUnsupportedError, LUT_UNIT, MAGIC, NO_TEXTURE, PASS_PROGRAMS, PASS_SLOTS,
   PASS_UNITS, PROBE_UNIT, PROGRAMS, PROJECTOR_UNIT, SHADOW_CUBE_UNIT, SHADOW_UNIT, SKY_IBL_UNIT, TEXTURE_SLOTS, VOLUME_UNIT,
   UNIFORMS, VERSION, decodeCommands, startFrameLoop, WebGL2Executor,
 } from "./webgl2-executor.js";
+import {
+  compileEagerPrograms, dispatchCommand, getOrCompileProgram, initExecutorGlState, runPacedCommands,
+} from "./webgl2-dispatch.js";
 
 const f = (x) => new Uint32Array(Float32Array.of(x).buffer)[0];
 const head = (op, len) => op | (len << 8);
@@ -88,8 +91,8 @@ describe("UNIFORMS", () => {
   // froxel grid and two density boxes, the night-vision stage's parameters,
   // then the indirect light's four: the probe grid's origin, spacing and
   // counts, and the GI settings.
-  it("lists the eighty-six slots in Rust order", () => {
-    assert.equal(UNIFORMS.length, 86);
+  it("lists the one hundred and one slots in Rust order", () => {
+    assert.equal(UNIFORMS.length, 101);
     assert.equal(UNIFORMS[31], "u_vision");
     assert.equal(UNIFORMS[32], "u_probeOrigin");
     assert.equal(UNIFORMS[35], "u_gi");
@@ -127,6 +130,11 @@ describe("UNIFORMS", () => {
     assert.equal(UNIFORMS[83], "u_shadowCascadeSplits");
     assert.equal(UNIFORMS[84], "u_shadowCascadeTexels");
     assert.equal(UNIFORMS[85], "u_shadowCascadeDir");
+    assert.equal(UNIFORMS[86], "u_bakedParams");
+    assert.equal(UNIFORMS[92], "u_bakedVolCounts");
+    assert.equal(UNIFORMS[93], "u_bakedWeight0");
+    assert.equal(UNIFORMS[100], "u_bakedWeight7");
+    assert.equal(BAKED_ATLAS_UNIT, 4);
     assert.equal(SKY_IBL_UNIT, 3);
     assert.equal(HEIGHT_UNIT, 11);
     assert.equal(GRASS_BEND_UNIT, 11);
@@ -191,6 +199,7 @@ describe("WebGL2Executor", () => {
         bindRenderbuffer: () => {},
         bindTexture: () => {},
         texImage2D: () => {},
+        texImage3D: () => {},
         texParameteri: () => {},
         renderbufferStorage: () => {},
         framebufferTexture2D: () => {},
@@ -1201,6 +1210,64 @@ describe("WebGL2Executor face culling", () => {
       const exec = await WebGL2Executor.create(gl, { floatTargets: true });
       exec.execute(words([head(36, 4), 1024, 512, 1024, 1024]));
       assert.deepEqual(viewports, [[1024, 512, 1024, 1024]]);
+    } finally {
+      global.fetch = originalFetch;
+    }
+  });
+
+  // UploadBakedAtlas opcode 38 uploads a RGBA16F TEXTURE_2D_ARRAY to unit 4 and executePaced yields after it.
+  it("uploads bakedAtlas 2D array texture on unit 4 in execute and executePaced", async () => {
+    const originalFetch = global.fetch;
+    global.fetch = async () => new Response("fake shader text");
+    try {
+      const tex3dCalls = [];
+      const noop = () => {};
+      const gl = new Proxy({
+        VERTEX_SHADER: "VS", FRAGMENT_SHADER: "FS",
+        TEXTURE0: 0x84c0, TEXTURE_2D_ARRAY: 0x8c1a,
+        RGBA16F: 0x881a, RGBA: 0x1908, FLOAT: 0x1406,
+        texImage3D: (...args) => { tex3dCalls.push(args); },
+        getShaderParameter: () => true, getProgramParameter: () => true,
+        createShader: () => ({}), createProgram: () => ({}), createTexture: () => ({}),
+      }, { get: (t, k) => (k in t ? t[k] : noop) });
+      const exec = await WebGL2Executor.create(gl, { floatTargets: true });
+      const texels = [0.5, 0.25, 0.125, 1, 1.5, 0.75, 0.25, 1];
+      const f32w = (x) => new Uint32Array(Float32Array.of(x).buffer)[0];
+      const buf = words([head(38, 11), 1, 1, 2, ...texels.map(f32w)]);
+      exec.execute(buf);
+      assert.equal(exec.bakedAtlas.width, 1);
+      assert.equal(exec.bakedAtlas.height, 1);
+      assert.equal(exec.bakedAtlas.layers, 2);
+      assert.ok(tex3dCalls.some((a) => a[0] === 0x8c1a && a[3] === 1 && a[4] === 1 && a[5] === 2));
+      const ok = await exec.executePaced(buf);
+      assert.equal(ok, true);
+
+      // Direct calls to webgl2-dispatch helpers verify eager/lazy compilation, GL init, dispatch, and paced replay.
+      const fakeSources = Object.fromEntries([...new Set(PROGRAMS.flat())].map((n) => [n, "fake shader"]));
+      const eager = await compileEagerPrograms(gl, PROGRAMS, fakeSources);
+      assert.ok(eager.programs[4]);
+      const directExec = {
+        gl,
+        sources: fakeSources,
+        programs: eager.programs,
+        shaders: eager.shaders,
+        bound: null,
+        current: null,
+        currentId: -1,
+        bakedAtlas: null,
+        getProgram: (id) => getOrCompileProgram(directExec, PROGRAMS, id),
+      };
+      initExecutorGlState(directExec, gl, { samplersBound: true });
+      assert.ok(directExec.bakedAtlas);
+      assert.ok(getOrCompileProgram(directExec, PROGRAMS, 0));
+      dispatchCommand(directExec, PASS_PROGRAMS, { op: "viewport", width: 16, height: 16 });
+      const pacedOk = await runPacedCommands(
+        directExec,
+        PASS_PROGRAMS,
+        [{ op: "bakedAtlas", width: 1, height: 1, layers: 2, texels: new Float32Array(texels) }],
+        () => true,
+      );
+      assert.equal(pacedOk, true);
     } finally {
       global.fetch = originalFetch;
     }

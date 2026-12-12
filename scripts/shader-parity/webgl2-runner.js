@@ -150,6 +150,14 @@ export function renderShadowVariantsInPage({
     for (const u of [11, 12, 13, 14, 15]) {
       create1x1Texture(u, gl.TEXTURE_2D, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, white);
     }
+    const bakedTex = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE0 + 4);
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, bakedTex);
+    gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.RGBA16F, 1, 1, 1, 0, gl.RGBA, gl.FLOAT, new Float32Array(4));
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   }
 
   function initShadowTexture() {
@@ -200,9 +208,9 @@ export function renderShadowVariantsInPage({
   const orthoF32 = new Float32Array(orthoMat);
   const identityF32 = new Float32Array(identity);
   const samplerUnits = {
-    u_albedoMap: 0, u_metalRoughMap: 1, u_normalMap: 2, u_shadowMaps: 3,
+    u_albedoMap: 0, u_metalRoughMap: 1, u_normalMap: 2, u_shadowMaps: 3, u_bakedAtlas: 4,
     u_shadowCube0: 7, u_shadowCube1: 8, u_shadowCube2: 9, u_shadowCube3: 10,
-    u_heightMap: 11, u_projMap: 12, u_cloudShadowMap: 12,
+    u_heightMap: 11, u_projMap: 12,
     u_essLut: 13, u_fresnelLut: 14, u_probes: 15,
   };
   const lights = new Float32Array(32 * 4);
@@ -241,6 +249,8 @@ export function renderShadowVariantsInPage({
     gl.uniform4f(u("u_skySh6"), 0, 0, 0, 0);
     gl.uniform4f(u("u_skyIblParams"), 0, 0, 0, 0);
     gl.uniform4f(u("u_probeCounts"), 0, 0, 0, 0);
+    gl.uniform4f(u("u_bakedParams"), 0, 0, 0, 0);
+    gl.vertexAttrib2f(8, -1, -1);
     gl.uniform4f(u("u_gi"), 0, 0, 0, 0);
     gl.uniform1f(u("u_parallax"), 0);
     gl.uniform1f(u("u_transmissionDiffuse"), 0);

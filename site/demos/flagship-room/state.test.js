@@ -11,7 +11,7 @@ import {
 } from "./state.js";
 
 describe("stateFromHash", () => {
-  // An empty hash and query default to noon period room with seed 101, zero time, no adaptation transition and compare off.
+  // An empty hash and query default to noon period room with seed 101, zero time, live probes and default mixing.
   it("returns default state for empty inputs", () => {
     assert.deepEqual(stateFromHash("", ""), {
       preset: "noon",
@@ -21,6 +21,10 @@ describe("stateFromHash", () => {
       t: 0,
       adapt: 0,
       compare: false,
+      baked: false,
+      lampOnly: false,
+      lamp: 1,
+      carry: 0,
     });
   });
 
@@ -28,7 +32,19 @@ describe("stateFromHash", () => {
   it("parses preset mode seed and time with hash precedence", () => {
     assert.deepEqual(
       stateFromHash("#preset=lamplight&seed=202", "?preset=golden&view=seeds&t=1.5"),
-      { preset: "lamplight", to: null, mode: "seeds", seed: 202, t: 1.5, adapt: 0, compare: false },
+      {
+        preset: "lamplight",
+        to: null,
+        mode: "seeds",
+        seed: 202,
+        t: 1.5,
+        adapt: 0,
+        compare: false,
+        baked: false,
+        lampOnly: false,
+        lamp: 1,
+        carry: 0,
+      },
     );
   });
 
@@ -36,17 +52,53 @@ describe("stateFromHash", () => {
   it("parses adaptation transition target duration and compare flag", () => {
     assert.deepEqual(
       stateFromHash("#preset=moonlight&to=lamplight&adapt=0.4&compare=1"),
-      { preset: "moonlight", to: "lamplight", mode: "room", seed: DEFAULT_SEED, t: 0, adapt: 0.4, compare: true },
+      {
+        preset: "moonlight",
+        to: "lamplight",
+        mode: "room",
+        seed: DEFAULT_SEED,
+        t: 0,
+        adapt: 0.4,
+        compare: true,
+        baked: false,
+        lampOnly: false,
+        lamp: 1,
+        carry: 0,
+      },
     );
     assert.equal(stateFromHash("#compare=0").compare, false);
     assert.equal(stateFromHash("#adapt=9999").adapt, 600);
+  });
+
+  // Parses baked lightmap toggle, lamp-only switch, clamped dimmer and carried-box slider from hash.
+  it("parses baked lampOnly lamp dimmer and carry box parameters", () => {
+    const s = stateFromHash("#preset=lamplight&baked=1&lampOnly=1&lamp=0.35&carry=0.75");
+    assert.equal(s.baked, true);
+    assert.equal(s.lampOnly, true);
+    assert.equal(s.lamp, 0.35);
+    assert.equal(s.carry, 0.75);
+    assert.equal(stateFromHash("#baked=0&lamp=-2&carry=5").baked, false);
+    assert.equal(stateFromHash("#lamp=-2&carry=5").lamp, 0);
+    assert.equal(stateFromHash("#lamp=-2&carry=5").carry, 1);
   });
 
   // Invalid values fall back safely and time offset clamps at 10 seconds.
   it("falls back on invalid values and clamps time", () => {
     assert.deepEqual(
       stateFromHash("#preset=bogus&to=invalid&view=bad&seed=-5&t=99&adapt=-2"),
-      { preset: "noon", to: null, mode: "room", seed: DEFAULT_SEED, t: 10, adapt: 0, compare: false },
+      {
+        preset: "noon",
+        to: null,
+        mode: "room",
+        seed: DEFAULT_SEED,
+        t: 10,
+        adapt: 0,
+        compare: false,
+        baked: false,
+        lampOnly: false,
+        lamp: 1,
+        carry: 0,
+      },
     );
   });
 
@@ -54,7 +106,19 @@ describe("stateFromHash", () => {
   it("rejects non-numeric seed and negative time", () => {
     assert.deepEqual(
       stateFromHash("#seed=abc&t=-3"),
-      { preset: "noon", to: null, mode: "room", seed: DEFAULT_SEED, t: 0, adapt: 0, compare: false },
+      {
+        preset: "noon",
+        to: null,
+        mode: "room",
+        seed: DEFAULT_SEED,
+        t: 0,
+        adapt: 0,
+        compare: false,
+        baked: false,
+        lampOnly: false,
+        lamp: 1,
+        carry: 0,
+      },
     );
   });
 
@@ -68,6 +132,10 @@ describe("stateFromHash", () => {
       t: 0,
       adapt: 0,
       compare: false,
+      baked: false,
+      lampOnly: false,
+      lamp: 1,
+      carry: 0,
     });
     assert.deepEqual(stateFromHash("#view=studio&seed=202"), {
       preset: "noon",
@@ -77,6 +145,10 @@ describe("stateFromHash", () => {
       t: 0,
       adapt: 0,
       compare: false,
+      baked: false,
+      lampOnly: false,
+      lamp: 1,
+      carry: 0,
     });
   });
 });
@@ -92,7 +164,38 @@ describe("hashFromState", () => {
     const s = { preset: "moonlight", mode: "seeds", seed: 303 };
     const hash = hashFromState(s);
     assert.equal(hash, "#preset=moonlight&view=seeds&seed=303");
-    assert.deepEqual(stateFromHash(hash), { ...s, to: null, t: 0, adapt: 0, compare: false });
+    assert.deepEqual(stateFromHash(hash), {
+      ...s,
+      to: null,
+      t: 0,
+      adapt: 0,
+      compare: false,
+      baked: false,
+      lampOnly: false,
+      lamp: 1,
+      carry: 0,
+    });
+  });
+
+  // Round-trips baked mode, lamp-only switch, lamp dimmer and carry-box position.
+  it("round-trips baked and light mixing fields", () => {
+    const hash = hashFromState({
+      preset: "lamplight",
+      mode: "room",
+      seed: DEFAULT_SEED,
+      baked: true,
+      lampOnly: true,
+      lamp: 0.3,
+      carry: 0.65,
+      compare: true,
+    });
+    assert.equal(hash, "#preset=lamplight&baked=1&lampOnly=1&lamp=0.30&carry=0.65&compare=1");
+    const parsed = stateFromHash(hash);
+    assert.equal(parsed.baked, true);
+    assert.equal(parsed.lampOnly, true);
+    assert.equal(parsed.lamp, 0.3);
+    assert.equal(parsed.carry, 0.65);
+    assert.equal(parsed.compare, true);
   });
 
   // Serializes open and studio showcase modes into #view=... hashes.

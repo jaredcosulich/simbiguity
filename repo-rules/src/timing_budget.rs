@@ -88,6 +88,12 @@ pub const TIMING_TEST_INVENTORY: &[InventoryEntry] = &[
             "1440p flagship room with 28 props raw p99/max 16.7 ms (60 fps) CPU step+encode budget",
     },
     InventoryEntry {
+        file: "crates/simbiguity-render-wasm/src/flagship.rs",
+        test: "baked_frame_time_p99",
+        kind: TimingKind::RealtimeBudget,
+        guards: "1440p flagship room with baked lightmaps raw p99 16.7 ms (60 fps) CPU step+encode budget",
+    },
+    InventoryEntry {
         file: "crates/simbiguity-render-wasm/src/indirect.rs",
         test: "gi_cpu_step_pacing",
         kind: TimingKind::RealtimeBudget,

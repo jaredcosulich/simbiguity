@@ -111,6 +111,9 @@ pub struct FrameBuf {
     /// The [`crate::Probes::version`] last sent to the GPU, so the atlas
     /// crosses only when the probes change. Kept across frames.
     pub probes_sent: Option<u64>,
+    /// The [`crate::BakedLight::version`] last sent to the GPU, so the baked
+    /// 2D-array atlases cross only when the bake changes (never on dimmer edits).
+    pub baked_sent: Option<u64>,
     /// The [`crate::Clipmap::version`] last sent to the GPU, so the toroidal
     /// height atlas crosses only when a clipmap ring shifts. Kept across frames.
     pub terrain_sent: Option<u64>,
@@ -273,6 +276,7 @@ fn encode_inner(
         }
     }
     gi::upload_probes(scene, &mut buf.probes_sent, out);
+    gi::upload_baked_light(scene, &mut buf.baked_sent, out);
     gi::upload_sky_ibl(scene, &mut buf.sky_ibl_sent, out);
     let has_light_lut = gi::upload_light_lut(scene, buf, out);
     // Shadow maps are drawn from every opaque node, before culling: a box
@@ -1357,6 +1361,12 @@ impl Encoder<'_> {
                         if t.triplanar { 1.0 } else { 0.0 },
                     ],
                 ));
+            }
+            #[cfg(feature = "baked-light")]
+            if let Some(b) = &self.scene.baked_light {
+                let use_lm = n.baked_lightmap && !self.scene.mesh_lightmap_uvs(mesh).is_empty();
+                let params = b.scene_uniforms(use_lm)[0];
+                o.push(&Command::SetUniformVec4(Uniform::BakedParams, params));
             }
             o.push(&Command::BindTextures(t.words()));
             if let Some(h) = t.height {

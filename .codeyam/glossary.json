@@ -2267,6 +2267,12 @@
     "testFile": "crates/simbiguity-materials/src/catalog.rs"
   },
   {
+    "description": "Allocates and registers a FlagshipView handle in the WASM handle table.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "name": "alloc_flagship_view",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
     "description": "Ranks shadow-casting lights by screen contribution and allocates atlas slots and resolutions within the texel budget.",
     "filePath": "crates/simbiguity-render/src/shadow_pass.rs",
     "name": "allocate_shadow_budget",
@@ -2577,6 +2583,12 @@
     "testFile": "site/demos/flagship-room/state.test.js"
   },
   {
+    "description": "Applies live per-light scale multipliers, sky scale, exposure, and carried box placement to a flagship room view.",
+    "filePath": "site/demos/flagship-room/baked.js",
+    "name": "applyLightMixing",
+    "testFile": "site/demos/flagship-room/baked.test.js"
+  },
+  {
     "description": "Executes a pacing action returned by paceCommandAction, awaiting a GPU fence or issuing gl.flush and reporting whether it yielded.",
     "filePath": "site/js/gl-pace.js",
     "name": "applyPaceAction",
@@ -2859,6 +2871,12 @@
     "filePath": "crates/simbiguity-physics/src/collide.rs",
     "name": "apply_normal_impulse",
     "testFile": "crates/simbiguity-physics/src/collide.rs"
+  },
+  {
+    "description": "Splits seam vertices as needed and writes packed [0, 1]^2 lightmap UVs onto each mesh.",
+    "filePath": "crates/simbiguity-geometry/src/lightmap_uv/pack.rs",
+    "name": "apply_packed_charts",
+    "testFile": "crates/simbiguity-geometry/src/lightmap_uv/tests.rs"
   },
   {
     "description": "Applies a flagship lighting preset, Look::realistic(), and shadows using precomputed sky colours and IBL.",
@@ -3685,6 +3703,24 @@
     "testFile": "crates/simbiguity-texture/src/maps.rs"
   },
   {
+    "description": "Path-traces per-light octahedral irradiance and Chebyshev distance moments across a room probe grid for movable objects.",
+    "filePath": "crates/simbiguity-render/src/bake/probes.rs",
+    "name": "bake_irradiance_volume",
+    "testFile": "crates/simbiguity-render/src/bake/tests.rs"
+  },
+  {
+    "description": "Traces, coplanar-denoises, and dilates one light channel's diffuse indirect lightmap layer.",
+    "filePath": "crates/simbiguity-render/src/bake/lightmap.rs",
+    "name": "bake_lightmap_layer",
+    "testFile": "crates/simbiguity-render/src/bake/tests.rs"
+  },
+  {
+    "description": "Path-traces cosine-weighted indirect irradiance for one row of occupied lightmap texels.",
+    "filePath": "crates/simbiguity-render/src/bake/lightmap.rs",
+    "name": "bake_lightmap_row",
+    "testFile": "crates/simbiguity-render/src/bake/tests.rs"
+  },
+  {
     "description": "Pre-bakes irradiance probes for all inactive flagship lighting presets sharing one GiScene BVH.",
     "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
     "name": "bake_other_preset_probes",
@@ -3725,6 +3761,24 @@
     "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
   },
   {
+    "description": "Traces and GGX-prefilters one light channel's octahedral reflection probe mip strip.",
+    "filePath": "crates/simbiguity-render/src/bake/probes.rs",
+    "name": "bake_reflection_probe_layer",
+    "testFile": "crates/simbiguity-render/src/bake/tests.rs"
+  },
+  {
+    "description": "Runs the offline per-light path-traced baker on a scene, producing lightmaps, reflection probes, and irradiance volumes.",
+    "filePath": "crates/simbiguity-render/src/bake/baker.rs",
+    "name": "bake_scene",
+    "testFile": "crates/simbiguity-render/src/bake/tests.rs"
+  },
+  {
+    "description": "Bakes all lights into a single combined channel for linearity verification against summed per-light bakes.",
+    "filePath": "crates/simbiguity-render/src/bake/baker.rs",
+    "name": "bake_scene_combined",
+    "testFile": "crates/simbiguity-render/src/bake/tests.rs"
+  },
+  {
     "description": "Warms up and returns one flagship lighting preset's irradiance Probes against a reusable GiScene.",
     "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
     "name": "bake_single_preset_probe",
@@ -3763,10 +3817,22 @@
     "testFile": "crates/simbiguity-render-wasm/src/aging_scene.rs"
   },
   {
+    "description": "Orchestrates lightmap rasterization, per-channel lightmap and reflection baking, and irradiance volume tracing.",
+    "filePath": "crates/simbiguity-render/src/bake/baker.rs",
+    "name": "bake_with_channels",
+    "testFile": "crates/simbiguity-render/src/bake/tests.rs"
+  },
+  {
     "description": "Bakes `preset` with its height map enabled for parallax occlusion mapping.",
     "filePath": "crates/simbiguity-render-wasm/src/aging_scene.rs",
     "name": "bake_with_height",
     "testFile": "crates/simbiguity-render-wasm/src/aging_scene.rs"
+  },
+  {
+    "description": "Computes a deterministic FNV-1a hash of static baked geometry for .sbbake compatibility validation.",
+    "filePath": "crates/simbiguity-render/src/bake/baker.rs",
+    "name": "baked_geometry_hash",
+    "testFile": "crates/simbiguity-render/src/bake/tests.rs"
   },
   {
     "description": "Veach's balance heuristic weight pdf_a / (pdf_a + pdf_b) for multiple importance sampling.",
@@ -3878,6 +3944,12 @@
       "contact-sounds"
     ],
     "testFile": "crates/simbiguity-audio/src/modal.rs"
+  },
+  {
+    "description": "Computes clamped barycentric coordinates and squared distance from a texel centre to a UV triangle.",
+    "filePath": "crates/simbiguity-render/src/bake/lightmap.rs",
+    "name": "barycentric_and_dist2",
+    "testFile": "crates/simbiguity-render/src/bake/tests.rs"
   },
   {
     "description": "Computes barycentric weights of `p` with respect to tetrahedron `(p0, p1, p2, p3)`.",
@@ -5687,6 +5759,12 @@
     "testFile": "crates/simbiguity-fluids/src/multigrid.rs"
   },
   {
+    "description": "Builds a two-channel synthetic BakedLight fixture exercising lightmap, reflection probe, and irradiance volume sampling.",
+    "filePath": "xtask/src/shader_parity_pbr_baked.rs",
+    "name": "build_baked_parity_fixture",
+    "testFile": "site/integration/p0-shader-parity.test.js"
+  },
+  {
     "description": "Builds the bouncing rubber ball showcase scene with a 1,080-tet spherified-cube sphere dropping onto a hard floor.",
     "filePath": "crates/simbiguity-physics-view/src/softbody/scenes.rs",
     "name": "build_ball_scene",
@@ -5724,6 +5802,12 @@
       "clipmap"
     ],
     "testFile": "crates/simbiguity-render/src/clipmap.rs"
+  },
+  {
+    "description": "Builds isolated single-light TraceScene specs and default mixing weights for every light and sky channel.",
+    "filePath": "crates/simbiguity-render/src/bake/baker.rs",
+    "name": "build_channel_specs",
+    "testFile": "crates/simbiguity-render/src/bake/tests.rs"
   },
   {
     "description": "Builds the simbiguity-plot order-parameter chart geometry, draw commands and JSON labels for FlocksView.",
@@ -5899,6 +5983,18 @@
     "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
     "name": "build_flagship_room",
     "testFile": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs"
+  },
+  {
+    "description": "Constructs the flagship period room scene with lightmap UVs prepared and live probe prebaking deferred.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
+    "name": "build_flagship_room_for_bake",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
+    "description": "Shared flagship period room builder parameterized by whether live irradiance probes are prebaked at startup.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
+    "name": "build_flagship_room_inner",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
     "description": "Assembles the complete 3D garden Scene with ground, dynamic focal and sapling wood rigs, competitors, instanced leaves, and GPU grass layer.",
@@ -6535,6 +6631,12 @@
     "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
   },
   {
+    "description": "Collects per-triangle lightmap UV coordinates for static scene meshes used by the software baked renderer.",
+    "filePath": "crates/simbiguity-reference/src/render.rs",
+    "name": "build_triangle_lightmap_uvs",
+    "testFile": "xtask/src/bake_tests.rs"
+  },
+  {
     "description": "Constructs the scripted WeatherSim schedule for each of the five winter showcase presets.",
     "filePath": "crates/simbiguity-snow-wasm/src/presets.rs",
     "name": "build_weather_sim",
@@ -7153,6 +7255,12 @@
     "testFile": "site/demos/material-library/state.test.js"
   },
   {
+    "description": "Assigns a triangle face normal to one of six cardinal projection planes for deterministic lightmap chart segmentation.",
+    "filePath": "crates/simbiguity-geometry/src/lightmap_uv.rs",
+    "name": "cardinal_bucket",
+    "testFile": "crates/simbiguity-geometry/src/lightmap_uv/tests.rs"
+  },
+  {
     "description": "Checks whether a cargo test command selects a crate via -p/--package, --workspace, or dynamic realtime-budget-crates variables.",
     "filePath": "repo-rules/src/realtime_budget_gate.rs",
     "name": "cargo_test_targets_crate",
@@ -7277,6 +7385,12 @@
       "flip"
     ],
     "testFile": "crates/simbiguity-reference/src/flip.rs"
+  },
+  {
+    "description": "Computes no_std ceiling of an f64 value using floor.",
+    "filePath": "crates/simbiguity-geometry/src/lightmap_uv/pack.rs",
+    "name": "ceil_f64",
+    "testFile": "crates/simbiguity-geometry/src/lightmap_uv/tests.rs"
   },
   {
     "description": "The wrapped lattice indices of a noise cell, so noise repeats every period.",
@@ -7495,6 +7609,12 @@
     "testFile": "crates/simbiguity-render/src/brdf_layers.rs"
   },
   {
+    "description": "Evaluates the sheen directional albedo fit used for Charlie fabric energy conservation.",
+    "filePath": "crates/simbiguity-render/src/bake/sampling.rs",
+    "name": "charlie_directional_albedo",
+    "testFile": "crates/simbiguity-render/src/bake/tests.rs"
+  },
+  {
     "description": "Axes for a chemistry chart: one plot window wide in the scene's time unit, scrolling once the curves reach the right edge.",
     "filePath": "crates/simbiguity-chemistry-wasm/src/view.rs",
     "name": "chart_axes",
@@ -7520,6 +7640,12 @@
       "chemistry"
     ],
     "testFile": "crates/simbiguity-chemistry-wasm/src/view.rs"
+  },
+  {
+    "description": "Converts a chart's world dimensions into integer inner texel dimensions at a candidate texel density.",
+    "filePath": "crates/simbiguity-geometry/src/lightmap_uv/pack.rs",
+    "name": "chart_inner_dims",
+    "testFile": "crates/simbiguity-geometry/src/lightmap_uv/tests.rs"
   },
   {
     "description": "Checks if all goals are met",
@@ -8384,6 +8510,12 @@
       "simbiguity-foundations"
     ],
     "testFile": "crates/simbiguity-math/src/linsolve.rs"
+  },
+  {
+    "description": "Derives an interior ProbeGrid origin, spacing, and counts from the static room bounding box.",
+    "filePath": "crates/simbiguity-render/src/bake/probes.rs",
+    "name": "choose_volume_grid",
+    "testFile": "crates/simbiguity-render/src/bake/tests.rs"
   },
   {
     "description": "Verifies that .github/workflows/ci.yml has a run step executing a crate's ignored tests serially.",
@@ -10149,6 +10281,12 @@
     "testFile": "crates/simbiguity-geometry/src/extrude.rs"
   },
   {
+    "description": "Clears the in-memory cache of fetched .sbbake binary assets used by the flagship room demo.",
+    "filePath": "site/demos/flagship-room/baked.js",
+    "name": "clearBakeCache",
+    "testFile": "site/demos/flagship-room/baked.test.js"
+  },
+  {
     "description": "Clears color and depth on the bound framebuffer and zeros extra attachments on scene and GI targets.",
     "filePath": "site/js/gl-bindings.js",
     "name": "clearBoundTarget",
@@ -10353,6 +10491,12 @@
       "joints"
     ],
     "testFile": "crates/simbiguity-physics-view/src/mechanisms/room.rs"
+  },
+  {
+    "description": "Projects a 2D point onto a triangle edge and returns its barycentric coordinates and squared distance.",
+    "filePath": "crates/simbiguity-render/src/bake/lightmap.rs",
+    "name": "closest_bary_on_edge",
+    "testFile": "crates/simbiguity-render/src/bake/tests.rs"
   },
   {
     "description": "Closest point of segment `a`–`b` to the origin, with weights.",
@@ -11099,6 +11243,12 @@
     "testFile": "crates/simbiguity-render/src/shadow_filter.rs"
   },
   {
+    "description": "Pre-compiles and links the core WebGL2 shader programs specified in a renderer program table.",
+    "filePath": "site/js/webgl2-dispatch.js",
+    "name": "compileEagerPrograms",
+    "testFile": "site/js/webgl2-executor.test.js"
+  },
+  {
     "description": "Compiles one shader stage, throwing the driver log on failure.",
     "filePath": "site/js/gl-setup.js",
     "name": "compileShader",
@@ -11726,6 +11876,12 @@
     "testFile": "xtask/src/fit_material.rs"
   },
   {
+    "description": "Applies a strictly linear geometry-guided 3x3 coplanar filter to reduce path-tracing noise without breaking linearity.",
+    "filePath": "crates/simbiguity-render/src/bake/lightmap_filter.rs",
+    "name": "coplanar_denoise_lightmap_layer",
+    "testFile": "crates/simbiguity-render/src/bake/tests.rs"
+  },
+  {
     "description": "Returns x with the sign bit of sign, exactly.",
     "filePath": "crates/simbiguity-math/src/float.rs",
     "name": "copysign",
@@ -11946,6 +12102,12 @@
     "testFile": "repo-rules/src/timing_budget_tests.rs"
   },
   {
+    "description": "Rasterizes lightmap UVs at texel centres and counts atlas texels covered by more than one triangle.",
+    "filePath": "crates/simbiguity-geometry/src/lightmap_uv/metrics.rs",
+    "name": "count_overlapping_texels",
+    "testFile": "crates/simbiguity-geometry/src/lightmap_uv/tests.rs"
+  },
+  {
     "description": "Count parts by kind in circuit",
     "filePath": "crates/simbiguity-circuits-puzzle/src/lib.rs",
     "name": "count_parts_by_kind",
@@ -12081,6 +12243,18 @@
       "auto-exposure"
     ],
     "testFile": "site/demos/house/controls.test.js"
+  },
+  {
+    "description": "Allocates a WASM flagship view handle using either live-probe or fast baked-light startup.",
+    "filePath": "site/js/flagship-bridge-io.js",
+    "name": "createFlagshipHandle",
+    "testFile": "site/js/flagship-bridge.test.js"
+  },
+  {
+    "description": "Builds the UI control handler callbacks for live light mixing, baked-mode switching, and scene rebuilds in the flagship room demo.",
+    "filePath": "site/demos/flagship-room/baked.js",
+    "name": "createFlagshipHandlers",
+    "testFile": "site/demos/flagship-room/baked.test.js"
   },
   {
     "description": "Creates the Flagship Room demo requestAnimationFrame loop controller driving movement, curtain breeze, and live auto-exposure stepping.",
@@ -13192,6 +13366,12 @@
     }
   },
   {
+    "description": "Validates and decodes a .sbbake binary payload into a runtime BakedLight structure.",
+    "filePath": "crates/simbiguity-render/src/bake/format.rs",
+    "name": "decode_baked",
+    "testFile": "crates/simbiguity-render/src/bake/tests.rs"
+  },
+  {
     "description": "Decodes a normal-map byte to a -1..1 component, (b - 128) / 127, so 128 is exactly 0.",
     "filePath": "crates/simbiguity-texture/src/normal.rs",
     "name": "decode_component",
@@ -13280,6 +13460,12 @@
       "material-calibration"
     ],
     "testFile": "xtask/src/png_decode.rs"
+  },
+  {
+    "description": "Decodes a shared-exponent RGB9E5 32-bit word back into linear HDR RGB floats.",
+    "filePath": "crates/simbiguity-render/src/bake/codec.rs",
+    "name": "decode_rgb9e5",
+    "testFile": "crates/simbiguity-render/src/bake/tests.rs"
   },
   {
     "description": "Helper for decode_share_v2",
@@ -13836,6 +14022,12 @@
     "testFile": "crates/simbiguity-render/src/brdf.rs"
   },
   {
+    "description": "Fills unoccupied lightmap gutter texels from 8-connected occupied neighbours to prevent bilinear seam bleed.",
+    "filePath": "crates/simbiguity-render/src/bake/lightmap_filter.rs",
+    "name": "dilate_lightmap_layer",
+    "testFile": "crates/simbiguity-render/src/bake/tests.rs"
+  },
+  {
     "description": "Converts head demo polar controls (depth, azimuth, tilt) into 3D dipole position and moment.",
     "filePath": "site/demos/bioelectric/state.js",
     "name": "dipoleFromHeadControls",
@@ -13914,6 +14106,12 @@
     }
   },
   {
+    "description": "Dispatches one decoded render command against a WebGL2Executor instance, including baked atlas uploads.",
+    "filePath": "site/js/webgl2-dispatch.js",
+    "name": "dispatchCommand",
+    "testFile": "site/js/webgl2-executor.test.js"
+  },
+  {
     "description": "Computes wavelength-dependent index of refraction anchored to ior_d at the 589.3 nm sodium D line using Cauchy dispersion slope b.",
     "filePath": "crates/simbiguity-render/src/brdf.rs",
     "name": "dispersed_ior",
@@ -13929,6 +14127,12 @@
     "filePath": "crates/simbiguity-waves/src/spectrum.rs",
     "name": "dispersion_omega",
     "testFile": "crates/simbiguity-waves/src/spectrum.rs"
+  },
+  {
+    "description": "Computes squared Euclidean distance from a 2D point to a line segment.",
+    "filePath": "crates/simbiguity-render/src/bake/lightmap.rs",
+    "name": "dist2_point_seg",
+    "testFile": "crates/simbiguity-render/src/bake/tests.rs"
   },
   {
     "description": "Minimum squared distance from point `(px, py)` to line segment `a..b`.",
@@ -15382,6 +15586,16 @@
     "testFile": "repo-rules/src/realtime_budget_gate_tests.rs"
   },
   {
+    "description": "Caps backing-store DPR to 1 on software WebGL2 rasterisers while preserving native HiDPI on hardware GPUs.",
+    "filePath": "site/demos/flagship-room/baked.js",
+    "name": "effectiveDpr",
+    "tags": [
+      "baked-light",
+      "flagship-room"
+    ],
+    "testFile": "site/demos/flagship-room/baked.test.js"
+  },
+  {
     "description": "The albedo that, multiplied channel by channel by each light's [`light_tint`], gives the band-by-band colour of `surface`. `lights` pairs each light's bands with how strongly it lights the surface (any consistent unit, such as lux). With one light this is exactly `lit_surface_rgb / light_tint`, so the shader's product is the full answer. With several, each light's answer is weighted by its strength. `None` when no light reaches the surface.",
     "filePath": "crates/simbiguity-render/src/spectral.rs",
     "name": "effective_albedo",
@@ -15594,6 +15808,12 @@
     }
   },
   {
+    "description": "Serializes a BakedLight into the deterministic RGB9E5/RLE .sbbake binary container format.",
+    "filePath": "crates/simbiguity-render/src/bake/format.rs",
+    "name": "encode_baked",
+    "testFile": "crates/simbiguity-render/src/bake/tests.rs"
+  },
+  {
     "description": "Maps a TraceMaterial Bsdf variant into flat GPU material fields and appends sampled spectral Fresnel LUT rows when needed.",
     "filePath": "xtask/src/webgpu_pack.rs",
     "name": "encode_bsdf_record",
@@ -15715,6 +15935,12 @@
       "geometry"
     ],
     "testFile": "crates/simbiguity-geometry/src/sbmesh.rs"
+  },
+  {
+    "description": "Encodes a non-negative linear HDR RGB triple into a shared-exponent RGB9E5 32-bit word.",
+    "filePath": "crates/simbiguity-render/src/bake/codec.rs",
+    "name": "encode_rgb9e5",
+    "testFile": "crates/simbiguity-render/src/bake/tests.rs"
   },
   {
     "description": "Helper for encode_share_v2",
@@ -16219,6 +16445,12 @@
     "testFile": "crates/simbiguity-math/src/float.rs"
   },
   {
+    "description": "Computes exact integer powers of two in no_std for RGB9E5 encoding and decoding.",
+    "filePath": "crates/simbiguity-render/src/bake/codec.rs",
+    "name": "exp2_f64",
+    "testFile": "crates/simbiguity-render/src/bake/tests.rs"
+  },
+  {
     "description": "Computes the exponential integral E1(x) via Abramowitz & Stegun rational approximations for isotropic plate transmittance in PROSPECT.",
     "filePath": "crates/simbiguity-plants/src/leaf_optics.rs",
     "name": "exp_integral_e1",
@@ -16381,6 +16613,12 @@
     "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
   },
   {
+    "description": "Segments a placed triangle mesh into deterministic non-overlapping 2D lightmap charts.",
+    "filePath": "crates/simbiguity-geometry/src/lightmap_uv.rs",
+    "name": "extract_charts",
+    "testFile": "crates/simbiguity-geometry/src/lightmap_uv/tests.rs"
+  },
+  {
     "description": "Extracts executable commands from single-line and block-scalar run steps in a GitHub Actions workflow YAML file.",
     "filePath": "repo-rules/src/realtime_budget_gate.rs",
     "name": "extract_ci_run_commands",
@@ -16516,6 +16754,12 @@
       "audio"
     ],
     "testFile": "crates/simbiguity-audio/src/acoustics.rs"
+  },
+  {
+    "description": "Converts an IEEE-754 binary16 bit pattern back to an f32 value in no_std.",
+    "filePath": "crates/simbiguity-render/src/bake/codec.rs",
+    "name": "f16_to_f32",
+    "testFile": "crates/simbiguity-render/src/bake/tests.rs"
   },
   {
     "description": "Backend helper computing lane-wise absolute value for F32x4",
@@ -16726,6 +16970,12 @@
       "simd"
     ],
     "testFile": "crates/simbiguity-math/src/simd.rs"
+  },
+  {
+    "description": "Converts an f32 value to an IEEE-754 binary16 bit pattern in no_std.",
+    "filePath": "crates/simbiguity-render/src/bake/codec.rs",
+    "name": "f32_to_f16",
+    "testFile": "crates/simbiguity-render/src/bake/tests.rs"
   },
   {
     "description": "A 4x4 matrix as the f32s a shader uniform takes.",
@@ -17456,6 +17706,12 @@
     "testFile": "crates/simbiguity-perception/tests/acceptance.rs"
   },
   {
+    "description": "Fetches and caches the per-preset .sbbake binary asset for the flagship room demo.",
+    "filePath": "site/demos/flagship-room/baked.js",
+    "name": "fetchBakeBytes",
+    "testFile": "site/demos/flagship-room/baked.test.js"
+  },
+  {
     "description": "Fetches a shader source file next to the executor module.",
     "filePath": "site/js/webgl2-executor.js",
     "name": "fetchText",
@@ -17758,6 +18014,12 @@
     "testFile": "crates/simbiguity-signals/src/tests.rs"
   },
   {
+    "description": "Normalizes a chart's 2D coordinates to its local origin and computes its world-space width and height.",
+    "filePath": "crates/simbiguity-geometry/src/lightmap_uv.rs",
+    "name": "finalize_chart",
+    "testFile": "crates/simbiguity-geometry/src/lightmap_uv/tests.rs"
+  },
+  {
     "description": "Looks a material up by its stable id such as oak or cast-iron; unknown ids are an error, never a default.",
     "filePath": "crates/simbiguity-materials/src/catalog.rs",
     "name": "find",
@@ -17866,6 +18128,12 @@
       "reference-renderer"
     ],
     "testFile": "crates/simbiguity-render/src/trace/tests.rs"
+  },
+  {
+    "description": "Finds a visible emissive bulb mesh matching a point or sphere light so bulb bounce stays in that light's channel.",
+    "filePath": "crates/simbiguity-render/src/bake/baker.rs",
+    "name": "find_bulb_node_index",
+    "testFile": "crates/simbiguity-render/src/bake/tests.rs"
   },
   {
     "description": "Sweeps the camera forward ray to find a probe point inside a target cascade with maximum UV margin away from cascade boundaries.",
@@ -20515,6 +20783,12 @@
     }
   },
   {
+    "description": "Returns a cached WebGL2 shader program by id or lazily compiles and links it on first use.",
+    "filePath": "site/js/webgl2-dispatch.js",
+    "name": "getOrCompileProgram",
+    "testFile": "site/js/webgl2-executor.test.js"
+  },
+  {
     "description": "Returns the cached compiled or in-flight WebGL2 shader handle for a stage and filename, starting compilation on a cache miss.",
     "filePath": "site/js/gl-setup.js",
     "name": "getOrStartShader",
@@ -21211,6 +21485,12 @@
     "testFile": "crates/simbiguity-render/src/frame.rs"
   },
   {
+    "description": "Checks whether any edge normal of one 2D triangle separates it from another triangle.",
+    "filePath": "crates/simbiguity-geometry/src/lightmap_uv.rs",
+    "name": "has_separating_axis",
+    "testFile": "crates/simbiguity-geometry/src/lightmap_uv/tests.rs"
+  },
+  {
     "description": "Fixed integer hash in 0..1 that scatters the garden's flowers and leaves, identical on every machine.",
     "filePath": "crates/simbiguity-render-wasm/src/obscura_garden.rs",
     "name": "hash",
@@ -21634,6 +21914,18 @@
     "filePath": "crates/simbiguity-core/src/sort.rs",
     "name": "heapsort_by",
     "testFile": "crates/simbiguity-core/src/sort.rs"
+  },
+  {
+    "description": "Compact deterministic heapsort for u32 BVH item indices avoiding slice::sort monomorphization bloat in WASM.",
+    "filePath": "crates/simbiguity-geometry/src/bvh.rs",
+    "name": "heapsort_u32",
+    "testFile": "crates/simbiguity-geometry/src/bvh.rs"
+  },
+  {
+    "description": "Compact deterministic ascending heapsort for usize BVH overlap query results.",
+    "filePath": "crates/simbiguity-geometry/src/bvh.rs",
+    "name": "heapsort_usize",
+    "testFile": "crates/simbiguity-geometry/src/bvh.rs"
   },
   {
     "description": "Maps a normalized banana sensitivity intensity in [0, 1] into an amber-gold RGBA color string.",
@@ -23058,6 +23350,12 @@
     "testFile": "site/demos/flagship-room/controls.test.js"
   },
   {
+    "description": "Initializes WebGL2 resource maps, shadow/post targets, and uniform state fields on a WebGL2Executor instance.",
+    "filePath": "site/js/webgl2-dispatch.js",
+    "name": "initExecutorGlState",
+    "testFile": "site/js/webgl2-executor.test.js"
+  },
+  {
     "description": "Deterministically initialises attentive probe query and classifier weights from a seed.",
     "filePath": "crates/simbiguity-learn/src/probe_trainer.rs",
     "name": "init_attentive_probe",
@@ -23420,6 +23718,12 @@
     "testFile": "crates/simbiguity-circuits/src/chemistry.rs"
   },
   {
+    "description": "Barycentrically interpolates a hit point's lightmap UV coordinates from the intersected triangle.",
+    "filePath": "crates/simbiguity-reference/src/render.rs",
+    "name": "interpolate_hit_lm_uv",
+    "testFile": "xtask/src/bake_tests.rs"
+  },
+  {
     "description": "Classifies scripts/check-budgets.sh process output into allowed, refused for exceeding budget, or an unexpected failure.",
     "filePath": "repo-rules/src/static_checks.rs",
     "name": "interpret_budget_output",
@@ -23759,6 +24063,12 @@
     "testFile": "crates/simbiguity-snow/src/tests.rs"
   },
   {
+    "description": "Checks whether a scene node is static opaque PBR geometry eligible to receive baked lightmaps.",
+    "filePath": "crates/simbiguity-render/src/bake/baker.rs",
+    "name": "is_static_baked_node",
+    "testFile": "crates/simbiguity-render/src/bake/tests.rs"
+  },
+  {
     "description": "Whether a path under src/ holds only test code (*_tests.rs or a tests.rs module), which the public listing skips.",
     "filePath": "repo-rules/src/public_api.rs",
     "name": "is_test_file",
@@ -23810,6 +24120,12 @@
       "hello-circuit"
     ],
     "testFile": "crates/simbiguity-circuits-wasm/src/tests.rs"
+  },
+  {
+    "description": "Derives an independent deterministic RNG seed for a given bake channel and item coordinates.",
+    "filePath": "crates/simbiguity-render/src/bake.rs",
+    "name": "item_seed",
+    "testFile": "crates/simbiguity-render/src/bake/tests.rs"
   },
   {
     "description": "Translucent nephrite jade material.",
@@ -25131,6 +25447,12 @@
     "testFile": "crates/simbiguity-circuits/src/filament_light.rs"
   },
   {
+    "description": "Extracts RGB colour and scalar reference intensity from a LightSource for per-light channel splitting.",
+    "filePath": "crates/simbiguity-render/src/bake/baker.rs",
+    "name": "light_color_and_intensity",
+    "testFile": "crates/simbiguity-render/src/bake/tests.rs"
+  },
+  {
     "description": "Estimates a light source screen contribution relative to the camera and caster bounds for shadow ranking.",
     "filePath": "crates/simbiguity-render/src/shadow_pass.rs",
     "name": "light_contribution",
@@ -25636,6 +25958,12 @@
     "testFile": "site/js/engines/engines.test.js"
   },
   {
+    "description": "Copies a .sbbake byte buffer into WASM linear memory and loads it into a flagship view handle.",
+    "filePath": "site/js/flagship-bridge-io.js",
+    "name": "loadFlagshipBake",
+    "testFile": "site/js/flagship-bridge.test.js"
+  },
+  {
     "description": "Fetches, instantiates and version-checks the simbiguity_flocks_wasm.wasm bridge.",
     "filePath": "site/js/engines/flocks.js",
     "name": "loadFlocks",
@@ -26022,6 +26350,12 @@
     "filePath": "crates/simbiguity-circuits-puzzle/src/level_format.rs",
     "name": "load_level",
     "testFile": "crates/simbiguity-circuits-puzzle/src/level_format.rs"
+  },
+  {
+    "description": "Loads an existing .sbbake file when reusing bakes or runs the offline path-traced baker and writes the asset.",
+    "filePath": "xtask/src/bake.rs",
+    "name": "load_or_bake_asset",
+    "testFile": "xtask/src/bake_tests.rs"
   },
   {
     "description": "Loads or fetches cached CC0 Poly Haven maps and computes their MaterialStats.",
@@ -28234,6 +28568,12 @@
     "testFile": "crates/simbiguity-audio-wasm/src/contact.rs"
   },
   {
+    "description": "SplitMix64 hash mixer producing deterministic seeds for baked lightmap texels and probes.",
+    "filePath": "crates/simbiguity-render/src/bake.rs",
+    "name": "mix_seed",
+    "testFile": "crates/simbiguity-render/src/bake/tests.rs"
+  },
+  {
     "description": "Ultramarine and lead-tin yellow mixed in `steps + 1` proportions from all blue to all yellow: the paint (Kubelka–Munk) beside what the same proportions of *light* would give (an average of the two colours).",
     "filePath": "crates/simbiguity-colour-wasm/src/scenes.rs",
     "name": "mixing",
@@ -29958,6 +30298,12 @@
     "testFile": "crates/simbiguity-plants/src/lib.rs"
   },
   {
+    "description": "Constructs a deterministic right-handed 2D projection basis perpendicular to a chart normal.",
+    "filePath": "crates/simbiguity-geometry/src/lightmap_uv.rs",
+    "name": "orthonormal_basis_for",
+    "testFile": "crates/simbiguity-geometry/src/lightmap_uv/tests.rs"
+  },
+  {
     "description": "Orthonormalizes the rows of a lead-field matrix via two-pass Modified Gram-Schmidt.",
     "filePath": "crates/simbiguity-bioelectric/src/leadfield.rs",
     "name": "orthonormal_row_basis",
@@ -30100,6 +30446,12 @@
     "testFile": "xtask/src/webgpu_prototype_tests.rs"
   },
   {
+    "description": "Binary-searches for the maximum uniform texels-per-metre scale that fits every chart with gutter padding.",
+    "filePath": "crates/simbiguity-geometry/src/lightmap_uv/pack.rs",
+    "name": "pack_charts",
+    "testFile": "crates/simbiguity-geometry/src/lightmap_uv/tests.rs"
+  },
+  {
     "description": "Serializes the cortex summary header and decimated EEG trace points into the flat OUT_BUF layout.",
     "filePath": "crates/simbiguity-rhythms-wasm/src/cortex.rs",
     "name": "pack_cortex_trace",
@@ -30118,6 +30470,12 @@
       "path-tracing"
     ],
     "testFile": "xtask/src/webgpu_prototype_tests.rs"
+  },
+  {
+    "description": "Packs two f32 Chebyshev visibility moments into two IEEE-754 half-floats inside a u32.",
+    "filePath": "crates/simbiguity-render/src/bake/codec.rs",
+    "name": "pack_f16_pair",
+    "testFile": "crates/simbiguity-render/src/bake/tests.rs"
   },
   {
     "description": "Samples each IES photometry profile at 1-degree polar steps into normalized candela multiplier tables.",
@@ -30194,6 +30552,12 @@
       "material-calibration"
     ],
     "testFile": "xtask/src/fit_material_fetch.rs"
+  },
+  {
+    "description": "Packs multiple placed meshes into one shared lightmap UV atlas with uniform texel density and gutter padding.",
+    "filePath": "crates/simbiguity-geometry/src/lightmap_uv.rs",
+    "name": "pack_scene_lightmap_uvs",
+    "testFile": "crates/simbiguity-geometry/src/lightmap_uv/tests.rs"
   },
   {
     "description": "Builds the SAH BVH and serializes an entire TraceScene into a deterministic 16-byte-aligned WGPT binary blob plus export statistics.",
@@ -34440,15 +34804,10 @@
     }
   },
   {
-    "description": "Prefilters a directional sky radiance callback into a seamless border-wrapped GGX roughness octahedral mip atlas.",
+    "description": "Prefilters an octahedral environment radiance map with a GGX roughness lobe into a padded mip strip.",
     "filePath": "crates/simbiguity-render/src/ibl.rs",
     "name": "prefilter_ggx_octahedral",
-    "tags": [
-      "3d-rendering",
-      "pbr-lighting",
-      "sky-ibl"
-    ],
-    "testFile": "crates/simbiguity-render/src/ibl.rs"
+    "testFile": "crates/simbiguity-render/src/bake/tests.rs"
   },
   {
     "description": "Resizes and clears a HiDPI 2D canvas with the hemodynamics editorial background.",
@@ -34487,6 +34846,12 @@
       "rigid-body-contacts"
     ],
     "testFile": "crates/simbiguity-physics/src/contact_tests.rs"
+  },
+  {
+    "description": "Packs non-overlapping lightmap UVs across all static baked nodes in a scene and returns atlas statistics.",
+    "filePath": "crates/simbiguity-render/src/bake/baker.rs",
+    "name": "prepare_scene_for_bake",
+    "testFile": "crates/simbiguity-render/src/bake/tests.rs"
   },
   {
     "description": "Build the Poisson linear system, RHS divergence, and initial guess for fluid pressure projection",
@@ -34580,6 +34945,12 @@
       "lighting"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs"
+  },
+  {
+    "description": "Checks whether a CLI preset selector targets a single preset rather than all presets.",
+    "filePath": "xtask/src/bake.rs",
+    "name": "presets_len_is_one",
+    "testFile": "xtask/src/bake_tests.rs"
   },
   {
     "description": "Which camera obscura sky buttons read as pressed for a state: only the current sky.",
@@ -34868,6 +35239,12 @@
     "filePath": "crates/simbiguity-physics/src/granular/contacts.rs",
     "name": "project_grain_container",
     "testFile": "crates/simbiguity-physics/src/granular/contacts.rs"
+  },
+  {
+    "description": "Projects a mesh triangle's world-space vertices onto a 2D orthonormal basis in metres.",
+    "filePath": "crates/simbiguity-geometry/src/lightmap_uv.rs",
+    "name": "project_mesh_tri",
+    "testFile": "crates/simbiguity-geometry/src/lightmap_uv/tests.rs"
   },
   {
     "description": "Solves the coupled 2x2 zero-at-rest stable neo-Hookean deviatoric and hydrostatic XPBD projection for one tetrahedron.",
@@ -35166,6 +35543,12 @@
     "testFile": "site/js/flocks-bridge.test.js"
   },
   {
+    "description": "Appends a little-endian f32 to a .sbbake output buffer.",
+    "filePath": "crates/simbiguity-render/src/bake/codec.rs",
+    "name": "push_f32",
+    "testFile": "crates/simbiguity-render/src/bake/tests.rs"
+  },
+  {
     "description": "Appends a little-endian f32 value to a scene binary buffer.",
     "filePath": "xtask/src/webgpu_pack.rs",
     "name": "push_f32",
@@ -35174,6 +35557,12 @@
       "path-tracing"
     ],
     "testFile": "xtask/src/webgpu_prototype_tests.rs"
+  },
+  {
+    "description": "Appends a little-endian f64 to a .sbbake output buffer.",
+    "filePath": "crates/simbiguity-render/src/bake/codec.rs",
+    "name": "push_f64",
+    "testFile": "crates/simbiguity-render/src/bake/tests.rs"
   },
   {
     "description": "Appends `value` formatted with `decimals` fractional digits without `core::fmt`.",
@@ -35387,6 +35776,12 @@
     "testFile": "crates/simbiguity-props/src/room/mod.rs"
   },
   {
+    "description": "Appends a little-endian u32 to a .sbbake output buffer.",
+    "filePath": "crates/simbiguity-render/src/bake/codec.rs",
+    "name": "push_u32",
+    "testFile": "crates/simbiguity-render/src/bake/tests.rs"
+  },
+  {
     "description": "Appends a little-endian u32 value to a scene binary buffer.",
     "filePath": "xtask/src/webgpu_pack.rs",
     "name": "push_u32",
@@ -35421,6 +35816,12 @@
     "testFile": "crates/simbiguity-plot/src/num_fmt.rs"
   },
   {
+    "description": "Appends a little-endian u64 to a .sbbake output buffer.",
+    "filePath": "crates/simbiguity-render/src/bake/codec.rs",
+    "name": "push_u64",
+    "testFile": "crates/simbiguity-render/src/bake/tests.rs"
+  },
+  {
     "description": "Appends a base-10 unsigned 64-bit integer to a snow readout JSON buffer without core::fmt.",
     "filePath": "crates/simbiguity-snow-wasm/src/readouts.rs",
     "name": "push_u64",
@@ -35446,6 +35847,12 @@
       "brittle-fracture"
     ],
     "testFile": "crates/simbiguity-physics/src/fracture_tests.rs"
+  },
+  {
+    "description": "Appends three little-endian f64 components of a Vec3 to a .sbbake output buffer.",
+    "filePath": "crates/simbiguity-render/src/bake/codec.rs",
+    "name": "push_vec3",
+    "testFile": "crates/simbiguity-render/src/bake/tests.rs"
   },
   {
     "description": "Sweeps a moulding profile along each wall broken around overlapping door and window openings.",
@@ -35816,6 +36223,12 @@
     "testFile": "crates/simbiguity-render/src/brdf.rs"
   },
   {
+    "description": "Rasterizes static scene triangles into world-space texel surface samples across the lightmap atlas.",
+    "filePath": "crates/simbiguity-render/src/bake/lightmap.rs",
+    "name": "rasterize_lightmap_surfaces",
+    "testFile": "crates/simbiguity-render/src/bake/tests.rs"
+  },
+  {
     "description": "Scene: a windlass ratchet wound one turn, held against a back torque, then released.",
     "filePath": "crates/simbiguity-physics/src/mechanism_scenes.rs",
     "name": "ratchet_holds",
@@ -35980,6 +36393,18 @@
       "wasm-size"
     ],
     "testFile": "site/integration/wasm-size.test.js"
+  },
+  {
+    "description": "Reads vertex, index, surface, and lightmap UV buffers for all flagship room meshes from WASM linear memory.",
+    "filePath": "site/js/flagship-bridge-io.js",
+    "name": "readFlagshipMeshes",
+    "testFile": "site/js/flagship-bridge.test.js"
+  },
+  {
+    "description": "Reads procedural RGBA texture payloads for the flagship room from WASM linear memory.",
+    "filePath": "site/js/flagship-bridge-io.js",
+    "name": "readFlagshipTextures",
+    "testFile": "site/js/flagship-bridge.test.js"
   },
   {
     "description": "Reads solve diagnostic issues from WASM linear memory into JS kind, part, and message objects",
@@ -36173,6 +36598,12 @@
       "geometry"
     ],
     "testFile": "crates/simbiguity-geometry/src/sbmesh.rs"
+  },
+  {
+    "description": "Decompresses a run-length encoded u32 stream from a .sbbake payload with bounds checking.",
+    "filePath": "crates/simbiguity-render/src/bake/codec.rs",
+    "name": "read_rle_u32",
+    "testFile": "crates/simbiguity-render/src/bake/tests.rs"
   },
   {
     "description": "Reads a primitive's POSITION, NORMAL, TEXCOORD_0 and TANGENT accessors, requiring POSITION and one value per position in every other stream.",
@@ -36736,6 +37167,12 @@
       "realtime-budget"
     ],
     "testFile": "repo-rules/src/realtime_budget_gate_tests.rs"
+  },
+  {
+    "description": "Attempts to re-project a chart onto its area-weighted mean normal when that stays front-facing and overlap-free.",
+    "filePath": "crates/simbiguity-geometry/src/lightmap_uv.rs",
+    "name": "refine_chart_projection",
+    "testFile": "crates/simbiguity-geometry/src/lightmap_uv/tests.rs"
   },
   {
     "description": "Mirror reflection of direction d about unit normal n: r = d − 2(d·n)n, the angle of reflection equalling the angle of incidence.",
@@ -38116,6 +38553,12 @@
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
+    "description": "WASM export decoding a .sbbake byte buffer from linear memory and attaching it to a flagship view.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship/bake.rs",
+    "name": "render_flagship_load_bake",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
     "description": "Turns the camera by `(d_yaw, d_pitch)` radians.",
     "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
     "name": "render_flagship_look",
@@ -38137,6 +38580,18 @@
     "description": "Pointer to triangle indices of mesh `index`.",
     "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
     "name": "render_flagship_mesh_indices_ptr",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
+    "description": "WASM export returning the float count of a flagship mesh's lightmap UV buffer.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship/bake.rs",
+    "name": "render_flagship_mesh_lightmap_uv_len",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
+    "description": "WASM export returning a pointer to a flagship mesh's lightmap UV buffer in linear memory.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship/bake.rs",
+    "name": "render_flagship_mesh_lightmap_uv_ptr",
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
@@ -38170,6 +38625,12 @@
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
+    "description": "WASM export creating a flagship room view without live probe prebaking for fast .sbbake startup.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "name": "render_flagship_new_baked",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
     "description": "Populates and returns the readout count.",
     "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
     "name": "render_flagship_readouts",
@@ -38191,6 +38652,30 @@
     "description": "Resets camera and curtain to the default pose for the current preset/mode.",
     "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
     "name": "render_flagship_reset",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
+    "description": "WASM export toggling baked lighting versus live irradiance probes on a flagship view.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship/bake.rs",
+    "name": "render_flagship_set_bake_enabled",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
+    "description": "WASM export positioning the movable carried box along its room path to exercise the baked irradiance volume.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship/bake.rs",
+    "name": "render_flagship_set_carried_box",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
+    "description": "WASM export locking or unlocking manual camera exposure EV100 on a flagship view.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship/bake.rs",
+    "name": "render_flagship_set_ev100",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
+    "description": "WASM export updating live per-light and sky scale multipliers on both direct lights and baked channels.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship/bake.rs",
+    "name": "render_flagship_set_light_scales",
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
@@ -41315,6 +41800,12 @@
     "testFile": "crates/simbiguity/examples/room_with_a_falling_book.rs"
   },
   {
+    "description": "Entry point for the `xtask bake` CLI subcommand that bakes and optionally scores flagship room .sbbake assets.",
+    "filePath": "xtask/src/bake.rs",
+    "name": "run",
+    "testFile": "xtask/src/bake_tests.rs"
+  },
+  {
     "description": "Entry point for xtask fit-material orchestrating scan fetching, parameter fitting and output writing.",
     "filePath": "xtask/src/fit_material.rs",
     "name": "run",
@@ -41414,6 +41905,12 @@
       "pbr-lighting"
     ],
     "testFile": "site/integration/p0-shader-parity.test.js"
+  },
+  {
+    "description": "Executes decoded render commands with GPU fence pacing between heavy passes so the browser stays responsive.",
+    "filePath": "site/js/webgl2-dispatch.js",
+    "name": "runPacedCommands",
+    "testFile": "site/js/webgl2-executor.test.js"
   },
   {
     "description": "Launches headless Chromium SwiftShader WebGL2 to evaluate unmodified pbr.frag and its 18 fault mutations against Rust ground truth.",
@@ -41572,6 +42069,12 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-learn-wasm/src/experiments_tests.rs"
+  },
+  {
+    "description": "Runs baking, .sbbake persistence, and optional FLIP reference comparison for one flagship preset.",
+    "filePath": "xtask/src/bake.rs",
+    "name": "run_preset",
+    "testFile": "xtask/src/bake_tests.rs"
   },
   {
     "description": "Executes Barnes-Lehman-Mulla Improved Priority-Flood over reusable scratch queues to fill depressions and record flat lake depths.",
@@ -41984,6 +42487,12 @@
     "testFile": "site/demos/neurons/chart-primitives.test.js"
   },
   {
+    "description": "Returns a copy of a LightSource with its photometric intensity scaled by a live multiplier.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/bake.rs",
+    "name": "scale_light_intensity",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
     "description": "Multiplies by 2 to the k, splitting large shifts so the power-of-two factor never overflows.",
     "filePath": "crates/simbiguity-math/src/float.rs",
     "name": "scale_pow2",
@@ -42206,6 +42715,12 @@
       "fluids"
     ],
     "testFile": "site/demos/fluids/format.test.js"
+  },
+  {
+    "description": "Renders baked, live-probe, and path-traced reference views for a preset and reports FLIP metrics.",
+    "filePath": "xtask/src/bake.rs",
+    "name": "score_and_write_compare",
+    "testFile": "xtask/src/bake_tests.rs"
   },
   {
     "description": "Converts raw per-region radiances into normalised CIELAB coordinates and ΔE₀₀ / relative luminance errors against both full 4 nm transport and Cornell PCG's published `box.rgbe`.",
@@ -43047,14 +43562,10 @@
     "testFile": "xtask/src/realism_tests.rs"
   },
   {
-    "description": "Evaluates probe/IBL/ambient indirect diffuse, split-sum specular, sheen, clearcoat, and glass transmission radiance at a hit point.",
+    "description": "Evaluates baked lightmap, reflection probe, or irradiance volume indirect lighting in the software reference renderer.",
     "filePath": "crates/simbiguity-reference/src/render.rs",
     "name": "shade_indirect_ambient",
-    "tags": [
-      "realism",
-      "render"
-    ],
-    "testFile": "crates/simbiguity-reference/src/render.rs"
+    "testFile": "xtask/src/bake_tests.rs"
   },
   {
     "description": "Evaluates Snell refraction, exact dielectric Fresnel split, Beer-Lambert absorption, and total internal reflection for transmissive surfaces.",
@@ -44870,6 +45381,12 @@
     "testFile": "crates/simbiguity-render/src/frame.rs"
   },
   {
+    "description": "Orders lightmap charts deterministically by decreasing height and width for skyline shelf packing.",
+    "filePath": "crates/simbiguity-geometry/src/lightmap_uv/pack.rs",
+    "name": "sort_chart_order",
+    "testFile": "crates/simbiguity-geometry/src/lightmap_uv/tests.rs"
+  },
+  {
     "description": "Sorts floats and merges values within 1e-12 of each other.",
     "filePath": "crates/simbiguity-geometry/src/room.rs",
     "name": "sort_dedup",
@@ -44889,6 +45406,12 @@
     "tests": [
       "granular_tests::sort_pairs_bottom_up_orders_by_lower_y_and_tie_breaks_by_indices"
     ]
+  },
+  {
+    "description": "Deterministically sorts quantized vertex position keys in-place for chart adjacency welding.",
+    "filePath": "crates/simbiguity-geometry/src/lightmap_uv/pack.rs",
+    "name": "sort_pos_keys",
+    "testFile": "crates/simbiguity-geometry/src/lightmap_uv/tests.rs"
   },
   {
     "description": "The cited Source with a given key, used to check every catalog number names a real handbook, database or estimate.",
@@ -45519,6 +46042,12 @@
     "testFile": "repo-rules/src/public_api_tests.rs"
   },
   {
+    "description": "Checks whether a flagship room state change requires rebuilding the scene rather than updating live light weights in place.",
+    "filePath": "site/demos/flagship-room/baked.js",
+    "name": "stateChangedForRebuild",
+    "testFile": "site/demos/flagship-room/baked.test.js"
+  },
+  {
     "description": "The acoustics demo's settings from a URL hash, with defaults and clamping.",
     "filePath": "site/demos/acoustics/state.js",
     "name": "stateFromHash",
@@ -45873,6 +46402,12 @@
       "hands"
     ],
     "testFile": "crates/simbiguity-physics/src/hands/pick.rs"
+  },
+  {
+    "description": "Computes the world-space axis-aligned bounding box of all static baked nodes in a scene.",
+    "filePath": "crates/simbiguity-render/src/bake/probes.rs",
+    "name": "static_room_bounds",
+    "testFile": "crates/simbiguity-render/src/bake/tests.rs"
   },
   {
     "description": "Steady-state filament current and its analytic slope dI/dV, the tangent Newton-Raphson needs in a DC solve.",
@@ -46954,6 +47489,12 @@
     "testFile": "site/demos/landscape/controller.test.js"
   },
   {
+    "description": "Synchronizes a flagship room view with the active baked-lighting state, loading .sbbake data and applying light scales.",
+    "filePath": "site/demos/flagship-room/baked.js",
+    "name": "syncBakedState",
+    "testFile": "site/demos/flagship-room/baked.test.js"
+  },
+  {
     "description": "Updates `aria-pressed` across preset, showcase mode and seed buttons.",
     "filePath": "site/demos/flagship-room/controls.js",
     "name": "syncButtons",
@@ -47715,6 +48256,12 @@
     "testFile": "crates/simbiguity-geometry/src/measure.rs"
   },
   {
+    "description": "Measures minimum and maximum world-space texel density across all triangles in a packed lightmap atlas.",
+    "filePath": "crates/simbiguity-geometry/src/lightmap_uv/metrics.rs",
+    "name": "texel_density_bounds",
+    "testFile": "crates/simbiguity-geometry/src/lightmap_uv/tests.rs"
+  },
+  {
     "description": "Direction through the centre of an interior texel of a probe's octahedral square.",
     "filePath": "crates/simbiguity-render/src/probes/octahedral.rs",
     "name": "texel_direction",
@@ -48453,6 +49000,12 @@
     "testFile": "crates/simbiguity-reference/src/ground_truth/cornell.rs"
   },
   {
+    "description": "Path-traces multi-bounce indirect radiance along a ray in a TraceScene for offline lightmap and probe baking.",
+    "filePath": "crates/simbiguity-render/src/trace/integrator.rs",
+    "name": "trace_indirect_radiance",
+    "testFile": "crates/simbiguity-render/src/bake/tests.rs"
+  },
+  {
     "description": "Evaluates the live renderer's linear scene radiance (`cd/m²` per linear sRGB channel) along a single world-space primary ray.",
     "filePath": "crates/simbiguity-reference/src/render.rs",
     "name": "trace_live_ray_linear",
@@ -48578,6 +49131,12 @@
     "testFile": "crates/simbiguity-math/src/fft.rs"
   },
   {
+    "description": "Transforms a TriMesh's positions and normals by a 4x4 node matrix prior to shared lightmap UV packing.",
+    "filePath": "crates/simbiguity-render/src/bake/baker.rs",
+    "name": "transform_trimesh_mat4",
+    "testFile": "crates/simbiguity-render/src/bake/tests.rs"
+  },
+  {
     "description": "Computes the border morph factor ramping linearly across the outer 25 percent of a clipmap ring.",
     "filePath": "crates/simbiguity-render/src/clipmap.rs",
     "name": "transition_alpha",
@@ -48659,6 +49218,12 @@
     "testFile": "crates/simbiguity-render/src/catalog_material_tests.rs"
   },
   {
+    "description": "Tests whether two projected 2D triangles strictly overlap using a 2D separating-axis test.",
+    "filePath": "crates/simbiguity-geometry/src/lightmap_uv.rs",
+    "name": "tris_strictly_overlap_2d",
+    "testFile": "crates/simbiguity-geometry/src/lightmap_uv/tests.rs"
+  },
+  {
     "description": "Mirrors TraceScene::from_scene material-to-node ordering to detect G-buffer material-index drift and label hit geometry.",
     "filePath": "xtask/src/realism_breakdown_passes.rs",
     "name": "true_trace_mat_to_node",
@@ -48685,6 +49250,12 @@
       "mechanisms"
     ],
     "testFile": "crates/simbiguity-physics/src/mechanism_tests.rs"
+  },
+  {
+    "description": "Attempts skyline shelf packing of all charts at a given texels-per-metre scale inside the atlas resolution.",
+    "filePath": "crates/simbiguity-geometry/src/lightmap_uv/pack.rs",
+    "name": "try_pack",
+    "testFile": "crates/simbiguity-geometry/src/lightmap_uv/tests.rs"
   },
   {
     "description": "Computes a shading-point-facing ribbon rectangle basis for evaluating a cylindrical tube light via LTC.",
@@ -49042,6 +49613,12 @@
     "testFile": "crates/simbiguity-texture/src/image.rs"
   },
   {
+    "description": "Unpacks a pair of IEEE-754 half-floats from a u32 back into f32 values.",
+    "filePath": "crates/simbiguity-render/src/bake/codec.rs",
+    "name": "unpack_f16_pair",
+    "testFile": "crates/simbiguity-render/src/bake/tests.rs"
+  },
+  {
     "description": "Reconstructs a rectangle light's unit up vector from its right axis and packed scalar angle.",
     "filePath": "crates/simbiguity-render/src/ltc.rs",
     "name": "unpack_rect_up",
@@ -49091,6 +49668,12 @@
       "plausibility"
     ],
     "testFile": "xtask/src/realism_tests.rs"
+  },
+  {
+    "description": "Generates deterministic non-overlapping lightmap UVs packed into [0, 1]^2 for a single TriMesh.",
+    "filePath": "crates/simbiguity-geometry/src/lightmap_uv.rs",
+    "name": "unwrap_lightmap_uvs",
+    "testFile": "crates/simbiguity-geometry/src/lightmap_uv/tests.rs"
   },
   {
     "description": "Picks an up vector for a camera looking along a direction, avoiding one parallel to the view.",
@@ -49340,6 +49923,18 @@
     }
   },
   {
+    "description": "Uploads or updates a baked-light TEXTURE_2D_ARRAY atlas command and binds it to the active texture unit.",
+    "filePath": "site/js/gl-bindings.js",
+    "name": "uploadBakedArrayAtlas",
+    "testFile": "site/js/webgl2-executor.test.js"
+  },
+  {
+    "description": "Allocates or updates a WebGL2 RGBA16F TEXTURE_2D_ARRAY storing per-light baked atlases.",
+    "filePath": "site/js/gl-setup.js",
+    "name": "uploadBakedArrayTexture",
+    "testFile": "site/js/webgl2-executor.test.js"
+  },
+  {
     "description": "Uploads or updates the WebGL2 3D grading LUT texture slot from an UploadGradingLut command payload.",
     "filePath": "site/js/gl-bindings.js",
     "name": "uploadGradingLutAtlas",
@@ -49493,6 +50088,12 @@
       "fluids"
     ],
     "testFile": "site/js/gl-ops.test.js"
+  },
+  {
+    "description": "Emits an UploadBakedAtlas command once per BakedLight version so runtime weight changes avoid texture re-uploads.",
+    "filePath": "crates/simbiguity-render/src/frame/gi.rs",
+    "name": "upload_baked_light",
+    "testFile": "crates/simbiguity-render/src/bake/tests.rs"
   },
   {
     "description": "Lazily builds and uploads the combined LTC plus IES polar lighting LUT atlas when a scene uses area lights or IES profiles.",
@@ -49920,6 +50521,12 @@
       "demo"
     ],
     "testFile": "site/demos/neurons/chart-primitives.test.js"
+  },
+  {
+    "description": "Computes the width and height of the octahedral irradiance-and-depth atlas for a ProbeGrid.",
+    "filePath": "crates/simbiguity-render/src/bake/probes.rs",
+    "name": "volume_atlas_size",
+    "testFile": "crates/simbiguity-render/src/bake/tests.rs"
   },
   {
     "description": "Clips a ConvexPolyhedron into exact half-space Voronoi cells and prunes slivers below min_volume_fraction.",
@@ -51073,6 +51680,12 @@
       "colour-science"
     ],
     "testFile": "crates/simbiguity-colour/src/cie.rs"
+  },
+  {
+    "description": "Divides a sphere light's emission by its original RGB tint to bake a neutral unit-tinted channel.",
+    "filePath": "crates/simbiguity-render/src/bake/baker.rs",
+    "name": "white_sphere_light",
+    "testFile": "crates/simbiguity-render/src/bake/tests.rs"
   },
   {
     "description": "The flames page wick picker choices, each setting labelled as a percentage.",
@@ -52353,6 +52966,12 @@
     "testFile": "crates/simbiguity-thermal-wasm/src/slot.rs"
   },
   {
+    "description": "Returns a copy of a LightSource with neutral white colour so its baked channel can be re-tinted live.",
+    "filePath": "crates/simbiguity-render/src/bake/baker.rs",
+    "name": "with_white_color",
+    "testFile": "crates/simbiguity-render/src/bake/tests.rs"
+  },
+  {
     "description": "Accepts a finite number within an inclusive range or names the invalid parameter.",
     "filePath": "crates/simbiguity-audio/src/error.rs",
     "name": "within",
@@ -52843,6 +53462,12 @@
     "testFile": "xtask/src/shader_parity_p0_tests.rs"
   },
   {
+    "description": "Serializes baked-light GPU atlas payloads and exact Rust reference outputs for WebGL2 pbr.frag parity testing.",
+    "filePath": "xtask/src/shader_parity_pbr_baked.rs",
+    "name": "write_baked_cases",
+    "testFile": "site/integration/p0-shader-parity.test.js"
+  },
+  {
     "description": "Appends the bloomComposite JSON reference section for composite.frag parity.",
     "filePath": "xtask/src/shader_parity_composite.rs",
     "name": "write_bloom_composite_section",
@@ -53069,6 +53694,12 @@
     "testFile": "site/integration/neurons-wasm.test.js"
   },
   {
+    "description": "Writes one probe's octahedral inner texels and border gutter wrap into a volume atlas layer.",
+    "filePath": "crates/simbiguity-render/src/bake/probes.rs",
+    "name": "write_oct_tile",
+    "testFile": "crates/simbiguity-render/src/bake/tests.rs"
+  },
+  {
     "description": "Stores a packed f64 output vector in the rhythms WASM bridge static buffer and returns its length.",
     "filePath": "crates/simbiguity-rhythms-wasm/src/lib.rs",
     "name": "write_out_buf",
@@ -53219,6 +53850,12 @@
     "filePath": "crates/simbiguity-rhythms-wasm/src/lib.rs",
     "name": "write_rhythms_error",
     "testFile": "site/integration/rhythms-wasm.test.js"
+  },
+  {
+    "description": "Compresses a slice of u32 texel words with deterministic run-length encoding for .sbbake serialization.",
+    "filePath": "crates/simbiguity-render/src/bake/codec.rs",
+    "name": "write_rle_u32",
+    "testFile": "crates/simbiguity-render/src/bake/tests.rs"
   },
   {
     "description": "Writes one CalibratedMaterial struct literal into generated calibrated_data.rs.",

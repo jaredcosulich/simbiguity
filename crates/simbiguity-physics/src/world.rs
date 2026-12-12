@@ -975,7 +975,7 @@ impl World {
         if best.is_empty() {
             return;
         }
-        best.sort_by_key(|a| a.body);
+        simbiguity_core::sort::insertion_sort_by(&mut best, |a, b| a.body.cmp(&b.body));
 
         for assessment in best {
             let body_idx = assessment.body;

@@ -20,6 +20,7 @@ lib.rs: pub mod clock
 lib.rs: pub mod lockstep
 lib.rs: pub mod rng
 lib.rs: pub mod simulation
+lib.rs: pub mod sort
 lib.rs: pub mod timing
 lib.rs: pub use clock::{lerp, FixedClock, StepCount}
 lib.rs: pub use lockstep::{Lockstep, Steppable}
@@ -57,6 +58,8 @@ simulation.rs: pub trait Snapshot: Simulation
 simulation.rs: Snapshot :: type Snapshot: Clone
 simulation.rs: Snapshot :: fn snapshot(&self) -> Self::Snapshot
 simulation.rs: Snapshot :: fn restore(&mut self, snapshot: &Self::Snapshot)
+sort.rs: pub fn insertion_sort_by<T, F>(slice: &mut [T], mut cmp: F) where F: FnMut(&T, &T) -> Ordering
+sort.rs: pub fn heapsort_by<T, F>(slice: &mut [T], mut cmp: F) where F: FnMut(&T, &T) -> Ordering
 timing.rs: pub struct RatioMeasurement
 timing.rs: struct RatioMeasurement :: pub ratios: Vec<f64>
 timing.rs: struct RatioMeasurement :: pub median_ratio: f64

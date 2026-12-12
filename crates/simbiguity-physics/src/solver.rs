@@ -555,7 +555,7 @@ fn record_impacts_and_cache(
             stuck: c.stuck,
         })
         .collect();
-    entries.sort_by_key(|e| e.key);
+    simbiguity_core::sort::heapsort_by(&mut entries, |a, b| a.key.cmp(&b.key));
     cache.entries = entries;
     cache.stats = RigidStats {
         awake: bodies

@@ -26,5 +26,5 @@ Measured savings from unpacking `(camera_vp, eye, fov_y)` in `frame::encode` and
 
 | Test | Expected | Tolerance | Level |
 |---|---|---|---|
-| `render_wasm_size_reduced` | -12000 | max | required |
-| `house_wasm_size_reduced` | -12000 | max | required |
+| `render_wasm_size_reduced` | <= -12000 B | — | required |
+| `house_wasm_size_reduced` | <= -12000 B | — | required |

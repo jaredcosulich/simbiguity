@@ -201,6 +201,24 @@ pub fn encode_frame_culled(
     encode(scene, camera, width, height, Some(visible), buf, out);
 }
 
+struct CameraFrame {
+    view_proj: Mat4,
+    eye: Vec3,
+    fov_y: f64,
+}
+
+impl CameraFrame {
+    /// Unpacks the three per-frame camera quantities needed by [`encode_inner`]
+    /// so the main frame encoder is compiled once rather than per `Camera` type.
+    fn from_camera(camera: &impl Camera, w: u32, h: u32) -> Self {
+        Self {
+            view_proj: camera.view_projection(f64::from(w) / f64::from(h)),
+            eye: camera.eye(),
+            fov_y: camera.fov_y(),
+        }
+    }
+}
+
 fn encode(
     scene: &Scene,
     camera: &impl Camera,
@@ -210,12 +228,25 @@ fn encode(
     buf: &mut FrameBuf,
     out: &mut CommandBuffer,
 ) {
-    out.clear();
     let (w, h) = (width.max(1), height.max(1));
+    let camera_frame = CameraFrame::from_camera(camera, w, h);
+    encode_inner(scene, &camera_frame, w, h, visible, buf, out);
+}
+
+fn encode_inner(
+    scene: &Scene,
+    camera: &CameraFrame,
+    w: u32,
+    h: u32,
+    visible: Option<&Visibility>,
+    buf: &mut FrameBuf,
+    out: &mut CommandBuffer,
+) {
+    out.clear();
     let pipeline = HdrPipeline::with_render_scale(w, h, scene.render_scale);
     let (rw, rh) = (pipeline.width, pipeline.height);
     let origin = scene.floating_origin;
-    let camera_vp = camera.view_projection(f64::from(w) / f64::from(h));
+    let camera_vp = camera.view_proj;
     let rel_camera_vp = if origin == Vec3::ZERO {
         camera_vp
     } else {
@@ -232,7 +263,7 @@ fn encode(
     };
     let shadow_frame = if taa.is_some() { taa_frame } else { 0 };
     let view_proj = mat(taa.as_ref().map_or(&rel_camera_vp, |t| &t.view_proj));
-    let eye = camera.eye();
+    let eye = camera.eye;
     let rel_eye = eye - origin;
     // Deforming meshes go first, so every pass below (shadows included)
     // draws this frame's shape.
@@ -282,7 +313,7 @@ fn encode(
         eye: rel_eye,
         origin,
         lights: visible.map(|v| v.lights.as_slice()),
-        lod_scale: f64::from(h) / simbiguity_math::float::tan(camera.fov_y() * 0.5),
+        lod_scale: f64::from(h) / simbiguity_math::float::tan(camera.fov_y * 0.5),
         shadows: &shadows,
         shadow_frame,
         gi: false,
@@ -677,7 +708,7 @@ fn encode(
             // pixels make a degree (to size the acuity blur).
             let seen = crate::vision::uniform(
                 scene.ev100,
-                crate::vision::pixels_per_degree(f64::from(h), camera.fov_y()),
+                crate::vision::pixels_per_degree(f64::from(h), camera.fov_y),
             );
             p.finish_camera(
                 &scene.post,
@@ -726,9 +757,14 @@ pub fn draw_order_kept(scene: &Scene, eye: Vec3, keep: Option<&[bool]>, buf: &mu
             buf.glows.push(i);
         }
     }
-    buf.opaque.sort_by_key(|&i| {
-        let n = &scene.nodes[i];
-        (program_of(n.material.shading) as u32, n.mesh.0)
+    simbiguity_core::sort::heapsort_by(&mut buf.opaque, |&a, &b| {
+        let na = &scene.nodes[a];
+        let nb = &scene.nodes[b];
+        (program_of(na.material.shading) as u32, na.mesh.0, a).cmp(&(
+            program_of(nb.material.shading) as u32,
+            nb.mesh.0,
+            b,
+        ))
     });
     #[cfg(feature = "transmission")]
     sort_by_depth_desc(&mut buf.transmissive, scene, eye);
@@ -736,7 +772,11 @@ pub fn draw_order_kept(scene: &Scene, eye: Vec3, keep: Option<&[bool]>, buf: &mu
 }
 
 fn sort_by_depth_desc(list: &mut [usize], scene: &Scene, eye: Vec3) {
-    list.sort_by(|&a, &b| depth(&scene.nodes[b], eye).total_cmp(&depth(&scene.nodes[a], eye)));
+    simbiguity_core::sort::heapsort_by(list, |&a, &b| {
+        depth(&scene.nodes[b], eye)
+            .total_cmp(&depth(&scene.nodes[a], eye))
+            .then(a.cmp(&b))
+    });
 }
 
 struct Encoder<'a> {
@@ -3384,5 +3424,126 @@ mod tests {
                 )
         )));
         assert_eq!(buf.last_instance_stats, InstanceStats::default());
+    }
+
+    /// `CameraFrame::from_camera` and `encode_inner` produce bit-identical
+    /// command buffers across distinct `Camera` implementations (`OrbitCamera`,
+    /// `FirstPersonCamera`, and a custom wrapper) sharing the same view-projection,
+    /// eye position, and vertical field of view.
+    #[test]
+    fn camera_frame_unpack_gives_identical_output_across_camera_types() {
+        struct SnapshotCamera {
+            vp: Mat4,
+            eye: Vec3,
+            fov_y: f64,
+        }
+        impl Camera for SnapshotCamera {
+            fn eye(&self) -> Vec3 {
+                self.eye
+            }
+            fn view_projection(&self, _aspect: f64) -> Mat4 {
+                self.vp
+            }
+            fn fov_y(&self) -> f64 {
+                self.fov_y
+            }
+        }
+
+        let s = pbr_scene(2);
+        let (w, h) = (640u32, 400u32);
+        let aspect = f64::from(w) / f64::from(h);
+
+        let orbit = OrbitCamera::default();
+        let orbit_snap = SnapshotCamera {
+            vp: orbit.view_projection(aspect),
+            eye: orbit.eye(),
+            fov_y: orbit.fov_y(),
+        };
+        let mut buf_a = FrameBuf::new();
+        let mut buf_b = FrameBuf::new();
+        let mut out_a = CommandBuffer::new();
+        let mut out_b = CommandBuffer::new();
+        encode_frame(&s, &orbit, w, h, &mut buf_a, &mut out_a);
+        encode_frame(&s, &orbit_snap, w, h, &mut buf_b, &mut out_b);
+        assert_eq!(
+            out_a.words(),
+            out_b.words(),
+            "OrbitCamera and equivalent SnapshotCamera must emit bit-identical command words"
+        );
+
+        let fp = crate::FirstPersonCamera {
+            position: Vec3::new(0.0, 1.6, 4.0),
+            pitch: -0.1,
+            ..crate::FirstPersonCamera::default()
+        };
+        let fp_snap = SnapshotCamera {
+            vp: fp.view_projection(aspect),
+            eye: fp.eye(),
+            fov_y: fp.fov_y(),
+        };
+        buf_a = FrameBuf::new();
+        buf_b = FrameBuf::new();
+        encode_frame(&s, &fp, w, h, &mut buf_a, &mut out_a);
+        encode_frame(&s, &fp_snap, w, h, &mut buf_b, &mut out_b);
+        assert_eq!(
+            out_a.words(),
+            out_b.words(),
+            "FirstPersonCamera and equivalent SnapshotCamera must emit bit-identical command words"
+        );
+
+        // Zero dimensions clamp cleanly to 1x1 without division by zero.
+        let clamped = CameraFrame::from_camera(&orbit, 1, 1);
+        encode_frame(&s, &orbit, 0, 0, &mut buf_a, &mut out_a);
+        encode_inner(&s, &clamped, 1, 1, None, &mut buf_b, &mut out_b);
+        assert_eq!(out_a.words(), out_b.words());
+    }
+
+    /// `draw_order_kept` breaks ties on equal `(program, mesh)` opaque nodes and
+    /// equal-depth translucent/transmissive nodes by ascending node index,
+    /// matching stable sorting despite using in-place heapsort.
+    #[test]
+    fn draw_order_heapsort_preserves_ascending_index_tie_breaks() {
+        let mut s = Scene::new();
+        let mesh_a = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+        let mesh_b = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+
+        // Interleave opaque nodes across meshes and shadings so multiple ties exist.
+        let mut opaque_lit_b = Vec::new();
+        let mut opaque_lit_a = Vec::new();
+        for i in 0..8 {
+            let mesh = if i % 2 == 0 { mesh_b } else { mesh_a };
+            let id = s.add_node(mesh, Mat4::IDENTITY, Material::lit([0.5, 0.5, 0.5]));
+            if i % 2 == 0 {
+                opaque_lit_b.push(id.0);
+            } else {
+                opaque_lit_a.push(id.0);
+            }
+        }
+
+        // Add glass nodes at identical depths and one farther away to exercise
+        // depth-desc ordering + ascending index tie-breaking.
+        let mut glass_near = Vec::new();
+        for _ in 0..6 {
+            let mut m = Material::lit([0.8, 0.9, 1.0]);
+            m.alpha = 0.4;
+            let id = s.add_node(mesh_a, Mat4::translation(Vec3::new(0.0, 0.0, 2.0)), m);
+            glass_near.push(id.0);
+        }
+        let mut m_far = Material::lit([0.8, 0.9, 1.0]);
+        m_far.alpha = 0.4;
+        let far_id = s
+            .add_node(mesh_a, Mat4::translation(Vec3::new(0.0, 0.0, 10.0)), m_far)
+            .0;
+
+        let mut buf = FrameBuf::new();
+        draw_order(&s, Vec3::ZERO, &mut buf);
+
+        let mut expected_opaque = opaque_lit_a;
+        expected_opaque.extend(opaque_lit_b);
+        assert_eq!(buf.opaque, expected_opaque);
+
+        let mut expected_glass = alloc::vec![far_id];
+        expected_glass.extend(glass_near);
+        assert_eq!(buf.glass, expected_glass);
     }
 }

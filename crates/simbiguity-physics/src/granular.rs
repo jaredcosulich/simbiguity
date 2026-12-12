@@ -574,12 +574,7 @@ impl GrainSet {
             self.spatial_hash.build(&self.positions, cell_size);
             self.spatial_hash
                 .collect_pairs(&self.positions, &self.radii, 1.02, &mut self.pair_buf);
-            let pos_ref = &self.positions;
-            self.pair_buf.sort_by(|&(a0, b0), &(a1, b1)| {
-                let y0 = pos_ref[a0 as usize].y.min(pos_ref[b0 as usize].y);
-                let y1 = pos_ref[a1 as usize].y.min(pos_ref[b1 as usize].y);
-                y0.total_cmp(&y1).then(a0.cmp(&a1)).then(b0.cmp(&b1))
-            });
+            sort_pairs_bottom_up(&self.positions, &mut self.pair_buf);
             for _stab in 0..2 {
                 for &(ia, ib) in &self.pair_buf {
                     let a = ia as usize;
@@ -715,16 +710,7 @@ impl GrainSet {
             );
 
             // Sort pairs bottom-up by lower particle y (shock propagation, Macklin §6.2).
-            let positions_ref = &self.positions;
-            self.pair_buf.sort_by(|&(a0, b0), &(a1, b1)| {
-                let y0 = positions_ref[a0 as usize]
-                    .y
-                    .min(positions_ref[b0 as usize].y);
-                let y1 = positions_ref[a1 as usize]
-                    .y
-                    .min(positions_ref[b1 as usize].y);
-                y0.total_cmp(&y1).then(a0.cmp(&a1)).then(b0.cmp(&b1))
-            });
+            sort_pairs_bottom_up(&self.positions, &mut self.pair_buf);
 
             self.lambda_buf.clear();
             self.lambda_buf.resize(self.pair_buf.len(), 0.0);
@@ -745,7 +731,7 @@ impl GrainSet {
             self.order_buf.clear();
             self.order_buf.extend(0..n as u32);
             let pos_order = &self.positions;
-            self.order_buf.sort_by(|&a, &b| {
+            simbiguity_core::sort::heapsort_by(&mut self.order_buf, |&a, &b| {
                 pos_order[a as usize]
                     .y
                     .total_cmp(&pos_order[b as usize].y)
@@ -1197,7 +1183,7 @@ impl GrainSet {
                 y_min = base;
             }
         }
-        radii_xz.sort_by(f64::total_cmp);
+        simbiguity_core::sort::heapsort_by(&mut radii_xz, f64::total_cmp);
         // Use the 95th-percentile radius so a few stray rolled grains never stretch the bins.
         let r_cone = radii_xz[(n * 95 / 100).min(n - 1)];
         if !(r_cone > 1e-6 && y_min.is_finite()) {
@@ -1286,6 +1272,16 @@ impl GrainSet {
         }
         h
     }
+}
+
+/// Sorts grain contact pairs bottom-up by the lower grain's `y` coordinate,
+/// breaking ties by `(a, b)` for deterministic shock propagation.
+pub(crate) fn sort_pairs_bottom_up(positions: &[Vec3], pairs: &mut [(u32, u32)]) {
+    simbiguity_core::sort::heapsort_by(pairs, |&(a0, b0), &(a1, b1)| {
+        let y0 = positions[a0 as usize].y.min(positions[b0 as usize].y);
+        let y1 = positions[a1 as usize].y.min(positions[b1 as usize].y);
+        y0.total_cmp(&y1).then(a0.cmp(&a1)).then(b0.cmp(&b1))
+    });
 }
 
 /// Helper: computes the tangent of an angle in radians, clamped safely below

@@ -379,7 +379,7 @@ fn newell(corners: &[Vec3]) -> Option<Vec3> {
 /// of points gives its two ends and one point gives itself.
 fn convex_hull_2d(pts: &[Vec2]) -> Vec<usize> {
     let mut idx: Vec<usize> = (0..pts.len()).collect();
-    idx.sort_by(|&i, &j| {
+    simbiguity_core::sort::insertion_sort_by(&mut idx, |&i, &j| {
         let (a, b) = (pts[i], pts[j]);
         a.x.total_cmp(&b.x).then(a.y.total_cmp(&b.y))
     });

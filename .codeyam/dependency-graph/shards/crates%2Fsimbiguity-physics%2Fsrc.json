@@ -9590,6 +9590,7 @@
         "crates/simbiguity-physics/src/contacts.rs::Feature::new"
       ],
       "imports": [
+        "crates/simbiguity-core/src/sort.rs::insertion_sort_by",
         "crates/simbiguity-math/src/vec.rs::Vec2"
       ],
       "name": "convex_hull_2d",
@@ -9599,13 +9600,13 @@
         "copied",
         "dedup_by",
         "dot",
+        "insertion_sort_by",
         "iter",
         "len",
         "perp_dot",
         "pop",
         "push",
         "rev",
-        "sort_by",
         "then",
         "total_cmp",
         "vec",
@@ -14372,6 +14373,7 @@
         "crates/simbiguity-physics-view/src/granular/scenes.rs::fill_sand_bed"
       ],
       "imports": [
+        "crates/simbiguity-core/src/sort.rs::heapsort_by",
         "crates/simbiguity-math/src/float.rs::atan",
         "crates/simbiguity-math/src/float.rs::sqrt",
         "crates/simbiguity-physics/src/granular.rs::BINS",
@@ -14387,12 +14389,12 @@
         "abs",
         "clamp",
         "enumerate",
+        "heapsort_by",
         "is_finite",
         "iter",
         "len",
         "min",
         "push",
-        "sort_by",
         "total_cmp",
         "with_capacity"
       ]
@@ -14557,6 +14559,7 @@
         "crates/simbiguity-physics/src/granular.rs::GrainSet::new",
         "crates/simbiguity-physics/src/granular.rs::GrainSet::state_hash",
         "crates/simbiguity-physics/src/granular.rs::GrainSet::step_in_world",
+        "crates/simbiguity-physics/src/granular.rs::sort_pairs_bottom_up",
         "crates/simbiguity-physics/src/granular_tests.rs::beverloo_flow_rate",
         "crates/simbiguity-physics/src/granular_tests.rs::damp_sand_holds_steeper_wall_than_dry_sand",
         "crates/simbiguity-physics/src/granular_tests.rs::dropped_ball_craters_pile_and_grains_push_ball",
@@ -14815,6 +14818,7 @@
         "crates/simbiguity-physics-view/src/granular/scenes.rs::fill_sand_bed"
       ],
       "imports": [
+        "crates/simbiguity-core/src/sort.rs::heapsort_by",
         "crates/simbiguity-geometry/src/aabb.rs::Aabb",
         "crates/simbiguity-geometry/src/bvh.rs::Bvh",
         "crates/simbiguity-math/src/float.rs::exp",
@@ -14871,6 +14875,7 @@
         "crates/simbiguity-physics/src/granular.rs::OrificeFlowMeter::new",
         "crates/simbiguity-physics/src/granular.rs::OrificeFlowMeter::orifice_diameter",
         "crates/simbiguity-physics/src/granular.rs::OrificeFlowMeter::plane_y",
+        "crates/simbiguity-physics/src/granular.rs::sort_pairs_bottom_up",
         "crates/simbiguity-physics/src/granular/contacts.rs::apply_coulomb_wall_friction_acc",
         "crates/simbiguity-physics/src/granular/contacts.rs::container_support_flags",
         "crates/simbiguity-physics/src/granular/contacts.rs::couple_rigid_bodies",
@@ -14902,6 +14907,7 @@
         "extend",
         "fold",
         "half_extents",
+        "heapsort_by",
         "is_empty",
         "is_finite",
         "iter",
@@ -14916,7 +14922,6 @@
         "remove",
         "resize",
         "rev",
-        "sort_by",
         "then",
         "total_cmp",
         "with_capacity"
@@ -15420,6 +15425,30 @@
         "find",
         "map_or",
         "ok"
+      ]
+    },
+    "crates/simbiguity-physics/src/granular.rs::sort_pairs_bottom_up": {
+      "filePath": "crates/simbiguity-physics/src/granular.rs",
+      "importedBy": [
+        "crates/simbiguity-physics/src/granular.rs::GrainSet::step_in_world",
+        "crates/simbiguity-physics/src/granular_tests.rs::sort_pairs_bottom_up_orders_by_lower_y_and_tie_breaks_by_indices"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/sort.rs::heapsort_by",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/granular.rs::GrainSet::positions"
+      ],
+      "name": "sort_pairs_bottom_up",
+      "namedMethods": [
+        "cmp",
+        "heapsort_by",
+        "min",
+        "then",
+        "total_cmp"
       ]
     },
     "crates/simbiguity-physics/src/granular_tests.rs::G": {
@@ -16235,6 +16264,23 @@
         "unwrap",
         "vec",
         "with_capacity"
+      ]
+    },
+    "crates/simbiguity-physics/src/granular_tests.rs::sort_pairs_bottom_up_orders_by_lower_y_and_tie_breaks_by_indices": {
+      "filePath": "crates/simbiguity-physics/src/granular_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-physics/src/granular.rs::sort_pairs_bottom_up"
+      ],
+      "name": "sort_pairs_bottom_up_orders_by_lower_y_and_tie_breaks_by_indices",
+      "namedMethods": [
+        "is_empty",
+        "new"
       ]
     },
     "crates/simbiguity-physics/src/gravity_tests.rs::circular_orbit_energy_drift_is_bounded": {
@@ -35360,6 +35406,7 @@
         "crates/simbiguity-physics/src/solver.rs::step_with_ropes"
       ],
       "imports": [
+        "crates/simbiguity-core/src/sort.rs::heapsort_by",
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
         "crates/simbiguity-math/src/vec.rs::Vec3::new",
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
@@ -35400,16 +35447,17 @@
       "name": "record_impacts_and_cache",
       "namedMethods": [
         "clear",
+        "cmp",
         "collect",
         "count",
         "filter",
+        "heapsort_by",
         "impulse",
         "iter",
         "len",
         "map",
         "max",
         "push",
-        "sort_by_key",
         "sum",
         "to_world"
       ]
@@ -37568,6 +37616,7 @@
         "crates/simbiguity-physics/src/world.rs::World::step"
       ],
       "imports": [
+        "crates/simbiguity-core/src/sort.rs::insertion_sort_by",
         "crates/simbiguity-physics/src/fracture.rs::__file_root__",
         "crates/simbiguity-physics/src/fracture.rs::fracture_body",
         "crates/simbiguity-physics/src/fracture.rs::fracture_check",
@@ -37581,10 +37630,12 @@
       "inherentMethod": true,
       "name": "World::process_fractures",
       "namedMethods": [
+        "cmp",
         "find",
         "fracture",
         "fracture_body",
         "fracture_check",
+        "insertion_sort_by",
         "is_empty",
         "iter_mut",
         "len",
@@ -37592,7 +37643,6 @@
         "push",
         "remove",
         "retain",
-        "sort_by_key",
         "vec",
         "with_capacity"
       ]
@@ -41990,6 +42040,7 @@
         "crates/simbiguity-physics/src/gjk.rs",
         "crates/simbiguity-physics/src/gjk.rs",
         "crates/simbiguity-physics/src/gjk.rs",
+        "crates/simbiguity-core/src/sort.rs",
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs"
@@ -42300,6 +42351,7 @@
         "crates/simbiguity-physics/src/granular_tests.rs",
         "crates/simbiguity-physics/src/granular_tests.rs",
         "crates/simbiguity-physics/src/granular_tests.rs",
+        "crates/simbiguity-physics/src/granular_tests.rs",
         "crates/simbiguity-physics/src/ground_field.rs",
         "crates/simbiguity-physics/src/lib.rs",
         "crates/simbiguity-physics/src/lib.rs",
@@ -42342,6 +42394,9 @@
         "crates/simbiguity-physics/src/granular/contacts.rs",
         "crates/simbiguity-physics/src/granular/spatial_hash.rs",
         "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-core/src/sort.rs",
+        "crates/simbiguity-core/src/sort.rs",
+        "crates/simbiguity-core/src/sort.rs",
         "crates/simbiguity-materials/src/catalog.rs"
       ]
     },
@@ -42369,6 +42424,7 @@
         "crates/simbiguity-physics/src/rigid.rs",
         "crates/simbiguity-physics/src/rigid.rs",
         "crates/simbiguity-physics/src/world.rs",
+        "crates/simbiguity-physics/src/granular.rs",
         "crates/simbiguity-physics/src/granular.rs"
       ]
     },
@@ -43594,7 +43650,8 @@
         "crates/simbiguity-physics/src/surface.rs",
         "crates/simbiguity-physics/src/mesh_collider.rs",
         "crates/simbiguity-physics/src/rigid.rs",
-        "crates/simbiguity-physics/src/impulse.rs"
+        "crates/simbiguity-physics/src/impulse.rs",
+        "crates/simbiguity-core/src/sort.rs"
       ],
       "namedMethods": [
         "too_many_arguments"
@@ -43765,6 +43822,7 @@
         "crates/simbiguity-physics/src/integrate.rs",
         "crates/simbiguity-physics/src/fracture.rs",
         "crates/simbiguity-physics/src/fracture.rs",
+        "crates/simbiguity-core/src/sort.rs",
         "crates/simbiguity-physics/src/fracture.rs",
         "crates/simbiguity-physics/src/fracture.rs",
         "crates/simbiguity-physics/src/collide.rs",

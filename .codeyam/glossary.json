@@ -14499,6 +14499,20 @@
     "testFile": "crates/simbiguity-perception-wasm/src/lib.rs"
   },
   {
+    "description": "Non-generic frame encoder body taking an unpacked CameraFrame reference so encode<C: Camera> is compiled once across OrbitCamera and FirstPersonCamera.",
+    "filePath": "crates/simbiguity-render/src/frame.rs",
+    "name": "encode_inner",
+    "tags": [
+      "3d-rendering",
+      "house-culling"
+    ],
+    "testFile": "crates/simbiguity-render/src/frame.rs",
+    "tests": [
+      "frame::tests::camera_frame_unpack_gives_identical_output_across_camera_types",
+      "frame::tests::draw_order_heapsort_preserves_ascending_index_tie_breaks"
+    ]
+  },
+  {
     "description": "Encodes a tangent-space normal component in [-1, 1] into an RGBA8 normal-map channel centered at 128.",
     "filePath": "crates/simbiguity-waves-wasm/src/ocean_pack.rs",
     "name": "encode_normal_byte",
@@ -19956,6 +19970,12 @@
     ]
   },
   {
+    "description": "Deterministic in-place `O(n log n)` heapsort with `O(1)` auxiliary space. Unlike `insertion_sort_by`, heapsort is **not** stable on equal keys; include a tie-breaker in `cmp` (such as original index) when equal elements must remain in a canonical order.",
+    "filePath": "crates/simbiguity-core/src/sort.rs",
+    "name": "heapsort_by",
+    "testFile": "crates/simbiguity-core/src/sort.rs"
+  },
+  {
     "description": "Maps a normalized banana sensitivity intensity in [0, 1] into an amber-gold RGBA color string.",
     "filePath": "site/demos/turbid/draw-utils.js",
     "name": "heatColor",
@@ -21499,6 +21519,12 @@
       "spatial-hash"
     ],
     "testFile": "crates/simbiguity-flocks/src/tests.rs"
+  },
+  {
+    "description": "Stable in-place insertion sort for small slices. Preserves the relative order of elements that compare equal and allocates no auxiliary memory.",
+    "filePath": "crates/simbiguity-core/src/sort.rs",
+    "name": "insertion_sort_by",
+    "testFile": "crates/simbiguity-core/src/sort.rs"
   },
   {
     "description": "Whether a 2D point lies inside (or on) a counter-clockwise convex polygon, for keeping contact points within the other feature.",
@@ -40326,6 +40352,20 @@
     "testFile": "crates/simbiguity-learn/src/evaluate_tests.rs"
   },
   {
+    "description": "Restores the max-heap property downward from root within slice[..end] using comparator cmp for heapsort_by.",
+    "filePath": "crates/simbiguity-core/src/sort.rs",
+    "name": "sift_down",
+    "tags": [
+      "simbiguity-core",
+      "sorting"
+    ],
+    "testFile": "crates/simbiguity-core/src/sort.rs",
+    "tests": [
+      "sort::tests::heapsort_by_edge_cases",
+      "sort::tests::heapsort_by_matches_std_sort_across_seeded_inputs"
+    ]
+  },
+  {
     "description": "Minus one for a negative number and plus one otherwise, so a box collider picks which face a point leaves through.",
     "filePath": "crates/simbiguity-physics/src/cloth_collider.rs",
     "name": "sign",
@@ -41515,6 +41555,18 @@
       "geometry"
     ],
     "testFile": "crates/simbiguity-geometry/src/room.rs"
+  },
+  {
+    "description": "Sorts grain contact pairs bottom-up by the lower grain's y coordinate, breaking ties by (a, b) for deterministic shock propagation.",
+    "filePath": "crates/simbiguity-physics/src/granular.rs",
+    "name": "sort_pairs_bottom_up",
+    "tags": [
+      "granular-materials"
+    ],
+    "testFile": "crates/simbiguity-physics/src/granular_tests.rs",
+    "tests": [
+      "granular_tests::sort_pairs_bottom_up_orders_by_lower_y_and_tie_breaks_by_indices"
+    ]
   },
   {
     "description": "The cited Source with a given key, used to check every catalog number names a real handbook, database or estimate.",

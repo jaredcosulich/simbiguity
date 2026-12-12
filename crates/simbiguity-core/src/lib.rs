@@ -29,6 +29,7 @@ pub mod clock;
 pub mod lockstep;
 pub mod rng;
 pub mod simulation;
+pub mod sort;
 #[cfg(all(any(feature = "std", test), not(target_arch = "wasm32")))]
 pub mod timing;
 

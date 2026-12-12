@@ -34,6 +34,8 @@ mod report;
 mod screenshot_tests;
 mod simd_tests;
 mod walk_path;
+#[cfg(test)]
+mod wasm_size_reduction;
 
 pub(crate) use repo_rules::{
     capabilities, crate_dirs, dependencies, json, public_api, test_descriptions,

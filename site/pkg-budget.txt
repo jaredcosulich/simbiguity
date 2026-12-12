@@ -26,9 +26,10 @@ simbiguity_circuits_wasm.simd.wasm 170200
 # reason: outdoor world passes (clipmap terrain, transform instancing + impostors, aerial perspective atmosphere, floating origin) in the shared frame encoder (measured 343935 bytes), +9.5 KB
 # reason: area lights, IES photometry, Sky IBL, contact shadows, physical camera post-processing, catalog materials, Uniform::Triplanar and bevelled primitives in shared frame encoder (measured 458851 bytes)
 # reason: feature-gate unused clouds, outdoor, sss, and transmission passes out of simbiguity-render (keeps probes, measured 445374 bytes)
-simbiguity_circuits_view_wasm.wasm 450000
-# reason: WebAssembly SIMD (simd128) build of circuits-view bridge with feature-gated simbiguity-render passes (keeps probes, measured 441388 bytes)
-simbiguity_circuits_view_wasm.simd.wasm 446000
+# reason: de-monomorphized frame::encode and compact draw_order heapsort in simbiguity-render (measured 435989 bytes), -9.4 KB
+simbiguity_circuits_view_wasm.wasm 445000
+# reason: WebAssembly SIMD (simd128) build of circuits-view bridge after frame::encode de-monomorphization and draw_order heapsort (measured 432002 bytes), -9.4 KB
+simbiguity_circuits_view_wasm.simd.wasm 441000
 
 # Transistors, op-amps, puzzle goals and the Sandbox exports;
 # then the materials demo (mat_* exports, real-unit lights, PBR frames);
@@ -63,9 +64,10 @@ simbiguity_circuits_view_wasm.simd.wasm 446000
 # reason: outdoor worlds to the horizon (clipmap terrain, toroidal height atlas, transform instancing + octahedral billboard impostors, aerial perspective atmosphere, floating origin, and render_landscape_* demo with 10k rocks + character controller) (measured 650950 bytes), +71.4 KB
 # reason: area lights, IES photometry, Sky IBL, contact shadows, physical camera footage pipeline, catalog materials, MaterialCache procedural textures, Uniform::Triplanar and bevelled primitives (measured 795051 bytes)
 # reason: simbiguity-props procedural prop kit (swept mouldings, lathed furniture, fixtures, clutter, room shell) and flagship period room (4 presets, cloth curtain, 3-seed chair showcase, walkable character controller, render_flagship_* exports) (measured 910364 bytes)
-simbiguity_render_wasm.wasm 924000
-# reason: WebAssembly SIMD (simd128) build of render bridge with simbiguity-props procedural prop kit and flagship period room (measured 898021 bytes)
-simbiguity_render_wasm.simd.wasm 912000
+# reason: de-monomorphized frame::encode<C: Camera> and compact draw_order heapsort in simbiguity-render (measured 903406 bytes), -20.4 KB
+simbiguity_render_wasm.wasm 908000
+# reason: WebAssembly SIMD (simd128) build of render bridge after frame::encode de-monomorphization and draw_order heapsort (measured 890085 bytes), -20.2 KB
+simbiguity_render_wasm.simd.wasm 895000
 
 # Sparse arrays and ball pit support, cuboid rendering and new WASM presets;
 # then the shared frame encoder's HDR pipeline plus level of detail and culled lights, +2.5 KB;
@@ -91,19 +93,22 @@ simbiguity_render_wasm.simd.wasm 912000
 # reason: area lights, IES photometry, Sky IBL, contact shadows, physical camera post-processing, catalog materials, MaterialCache procedural textures, bevelled primitives and Uniform::Triplanar in physics-view (measured 746105 bytes)
 # reason: ropes over pulleys: tension-only rope constraint, capstan friction, breaking tension, and Mechanisms demo Atwood machine, counterweighted sash window, and four-fall block and tackle (measured 774017 bytes), +27.9 KB (+3.7%)
 # reason: feature-gate unused clouds, outdoor, sss, and transmission passes out of simbiguity-render (keeps probes, measured 759645 bytes)
-simbiguity_physics_wasm.wasm 767500
-# reason: WebAssembly SIMD (simd128) build of physics bridge with feature-gated simbiguity-render passes (keeps probes, measured 747498 bytes)
-simbiguity_physics_wasm.simd.wasm 755000
+# reason: de-monomorphized frame::encode, compact draw_order heapsort, and replaced core::slice::sort::stable instantiations in simbiguity-physics (measured 718857 bytes), -40.8 KB
+simbiguity_physics_wasm.wasm 733500
+# reason: WebAssembly SIMD (simd128) build of physics bridge after frame::encode and physics sort de-duplication (measured 707026 bytes), -40.5 KB
+simbiguity_physics_wasm.simd.wasm 721500
 
 # reason: new waves bridge: strings, pipes, ripple tank, audio and spectrum, Rust-side raster (81 KB); tightened with scalar sqrt fallback (measured 81991 bytes)
 # reason: area lights, IES photometry, Sky IBL, contact shadows, physical camera post-processing, catalog materials, bevelled buoy meshes and Uniform::Triplanar in waves ocean 3D bridge (measured 349164 bytes)
 # reason: per-rotation probe averaging in simbiguity-render so still-scene bounce light settles without 4-frame pulsing (measured 354628 bytes)
 # reason: feature-gate unused probes, clouds, sss, and transmission passes out of simbiguity-render (keeps outdoor for ocean, measured 293830 bytes)
-simbiguity_waves_wasm.wasm 297000
+# reason: de-monomorphized frame::encode and compact draw_order heapsort in simbiguity-render (measured 283932 bytes), -9.9 KB
+simbiguity_waves_wasm.wasm 290000
 # reason: WebAssembly SIMD (simd128) build of waves bridge with area lights, physical camera post-processing, catalog materials, bevelled buoy meshes and Uniform::Triplanar (measured 345424 bytes)
 # reason: shared simbiguity-render updates from 16-texture-unit PBR shader fit (9a1011fd) pushed SIMD build slightly over prior tight limit (measured 351518 bytes)
 # reason: feature-gate unused probes, clouds, sss, and transmission passes out of simbiguity-render SIMD build (keeps outdoor for ocean, measured 290909 bytes)
-simbiguity_waves_wasm.simd.wasm 294000
+# reason: de-monomorphized frame::encode and compact draw_order heapsort in simbiguity-render SIMD build (measured 281009 bytes), -9.9 KB
+simbiguity_waves_wasm.simd.wasm 287000
 
 # reason: new audio bridge: two-room acoustics, doorway transmission, impulse responses, impact clicks, Rust-side raster (measured 74.9 KB)
 # reason: contact sounds: modal synthesis (bars, plates, rings), Hertz impacts, rolling and scraping, and the tap-the-table scenes, split into small tested helpers (measured 109387 bytes), +31.6 KB
@@ -156,9 +161,10 @@ simbiguity_thermal_wasm.simd.wasm 129000
 # reason: IES shaded pendant fixtures, area lights, Sky IBL, contact shadows, physical camera post-processing, autofocus, catalog materials, MaterialCache procedural textures, bevelled furniture and triplanar mapping in house demo (measured 358712 bytes)
 # reason: simbiguity-props procedural prop kit (swept skirting, turned-leg tables & chairs, woven rugs, framed pictures, book stacks) furnishing the 10-room house (measured 399152 bytes)
 # reason: feature-gate unused clouds, outdoor, sss, and transmission passes out of simbiguity-render (keeps probes, measured 380777 bytes)
-simbiguity_house_wasm.wasm 385000
-# reason: WebAssembly SIMD (simd128) build of house bridge with feature-gated simbiguity-render passes (keeps probes, measured 375704 bytes)
-simbiguity_house_wasm.simd.wasm 379500
+# reason: de-monomorphized frame::encode<C: Camera> and compact draw_order heapsort in simbiguity-render (measured 364063 bytes), -16.7 KB
+simbiguity_house_wasm.wasm 371500
+# reason: WebAssembly SIMD (simd128) build of house bridge after frame::encode de-monomorphization and draw_order heapsort (measured 359103 bytes), -16.6 KB
+simbiguity_house_wasm.simd.wasm 366500
 
 # The walk demo gets its own bridge: added to the physics bridge it measured
 # 221.7 KB against that bridge's 176 KB budget (+26%), far past the 5% cap.
@@ -183,11 +189,13 @@ simbiguity_house_wasm.simd.wasm 379500
 # reason: the physics world it links now solves ropes over pulleys (tension-only rope constraints, capstan friction, breaking tension) in every World::step (measured 678468 bytes), +11.9 KB (+1.8%)
 # reason: feature-gate optional physics subsystems (cloth, fracture, softbody, granular) out of simbiguity-walk-wasm via default-features = false (measured 545592 bytes), -136.5 KB (-20.0%)
 # reason: feature-gate unused clouds, outdoor, sss, and transmission passes out of simbiguity-render (keeps probes, measured 526095 bytes)
-simbiguity_walk_wasm.wasm 532000
+# reason: de-monomorphized frame::encode, compact draw_order heapsort, and replaced core::slice::sort::stable instantiations in simbiguity-physics (measured 508233 bytes), -17.9 KB
+simbiguity_walk_wasm.wasm 518500
 # reason: WebAssembly SIMD (simd128) build of walk bridge linking simbiguity-physics ropes over pulleys (measured 667725 bytes), +11.6 KB (+1.8%)
 # reason: feature-gate optional physics subsystems (cloth, fracture, softbody, granular) out of simbiguity-walk-wasm SIMD build via default-features = false (measured 536582 bytes), -134.8 KB (-20.1%)
 # reason: WebAssembly SIMD (simd128) build of walk bridge with feature-gated simbiguity-render passes (keeps probes, measured 517267 bytes)
-simbiguity_walk_wasm.simd.wasm 523000
+# reason: de-monomorphized frame::encode and physics sort de-duplication in walk SIMD build (measured 499412 bytes), -17.9 KB
+simbiguity_walk_wasm.simd.wasm 509500
 
 # New fluids bridge: the stable-fluids solver (built for speed, opt-level 3), three 3D smoke rooms with the shared frame encoder, and the 2D stir tank's raster (measured 156.4 KB);
 # reason: then the shared frame encoder's TAA, light in the air, dust motes and UpdateMesh, merged in from upstream (measured 165.4 KB), +9 KB (5.8% over the first measurement, 3.4% over the 160 KB budget)
@@ -202,9 +210,10 @@ simbiguity_walk_wasm.simd.wasm 523000
 # reason: shared frame encoder outdoor world passes (clipmap terrain, transform instancing + impostors, aerial perspective, floating origin) (measured 344543 bytes), +9.4 KB
 # reason: area lights, IES photometry, Sky IBL, contact shadows, physical camera post-processing, catalog materials and Uniform::Triplanar in 3D fluid rooms (measured 473060 bytes)
 # reason: feature-gate unused clouds, outdoor, sss, and transmission passes out of simbiguity-render (keeps probes, measured 458262 bytes)
-simbiguity_fluids_wasm.wasm 463000
-# reason: WebAssembly SIMD (simd128) build of fluids bridge with feature-gated simbiguity-render passes (keeps probes, measured 463386 bytes)
-simbiguity_fluids_wasm.simd.wasm 468000
+# reason: de-monomorphized frame::encode and compact draw_order heapsort in simbiguity-render (measured 449191 bytes), -9.1 KB
+simbiguity_fluids_wasm.wasm 458500
+# reason: WebAssembly SIMD (simd128) build of fluids bridge after frame::encode de-monomorphization and draw_order heapsort (measured 454314 bytes), -9.1 KB
+simbiguity_fluids_wasm.simd.wasm 463500
 
 # reason: new chemistry bridge: reaction rates (first order, Arrhenius, light dose), three scenes, two plot charts and readout text (measured 83271 bytes)
 # reason: reconcile budget after enforcing chemistry bridge in check-budgets.sh (flames, colour/plume temperature and radiant heat flux readouts, measured 108118 bytes), +24.8 KB
@@ -228,43 +237,51 @@ simbiguity_colour_wasm.simd.wasm 110500
 # reason: per-rotation probe averaging in simbiguity-render so still-scene bounce light settles without 4-frame pulsing (measured 303500 bytes)
 # reason: drop unneeded opt-level = 3 release override for simbiguity-moisture (inherits workspace opt-level = "z", measured 301506 bytes)
 # reason: feature-gate unused clouds, outdoor, sss, and transmission passes out of simbiguity-render (keeps probes, measured 281651 bytes)
-simbiguity_moisture_wasm.wasm 284500
+# reason: de-monomorphized frame::encode and compact draw_order heapsort in simbiguity-render (measured 272288 bytes), -9.4 KB
+simbiguity_moisture_wasm.wasm 278000
 # reason: feature-gate unused clouds, outdoor, sss, and transmission passes out of simbiguity-render SIMD build (keeps probes, measured 278715 bytes)
-simbiguity_moisture_wasm.simd.wasm 281500
+# reason: de-monomorphized frame::encode and compact draw_order heapsort in simbiguity-render SIMD build (measured 269351 bytes), -9.4 KB
+simbiguity_moisture_wasm.simd.wasm 275000
 
 # reason: new flocks bridge: topological boids murmuration, predator evasion, Vicsek phase transition, WeatherSim wind, instanced 3D rendering and simbiguity-plot chart (measured 215102 bytes)
 # reason: area lights, IES photometry, Sky IBL, contact shadows, physical camera post-processing, catalog materials and Uniform::Triplanar in flocks 3D views (measured 338618 bytes)
 # reason: per-rotation probe averaging in simbiguity-render so still-scene bounce light settles without 4-frame pulsing (measured 344384 bytes)
 # reason: drop unneeded opt-level = 3 release override for simbiguity-flocks (inherits workspace opt-level = "z", measured 337566 bytes)
 # reason: feature-gate unused probes, clouds, sss, and transmission passes out of simbiguity-render (keeps outdoor for instance sets, measured 277926 bytes)
-simbiguity_flocks_wasm.wasm 281000
+# reason: de-monomorphized frame::encode and compact draw_order heapsort in simbiguity-render (measured 268027 bytes), -9.9 KB
+simbiguity_flocks_wasm.wasm 273500
 # reason: feature-gate unused probes, clouds, sss, and transmission passes out of simbiguity-render SIMD build (keeps outdoor for instance sets, measured 275287 bytes)
-simbiguity_flocks_wasm.simd.wasm 278500
+# reason: de-monomorphized frame::encode and compact draw_order heapsort in simbiguity-render SIMD build (measured 265386 bytes), -9.9 KB
+simbiguity_flocks_wasm.simd.wasm 271000
 
 # reason: new terrain bridge: Braun-Willett stream-power incision, Priority-Flood lakes, hillslope diffusion, talus slumping, layered rock catalog, shallow-water pipe storm gullies (opt-level 3), and clipmap 3D encoder (measured 249073 bytes)
 # reason: Look::realistic() default look, Uniform::Snow, opaque lit Instances, snow + granular materials catalog, area lights (LTC tables, sphere/tube/rect), IES photometry, Sky IBL, contact shadows and physical camera post-processing in the shared frame encoder
 # reason: feature-gate unused probes, clouds, sss, and transmission passes out of simbiguity-render (keeps outdoor for clipmap terrain, measured 289205 bytes)
-simbiguity_terrain_wasm.wasm 292500
-# reason: WebAssembly SIMD (simd128) build of terrain bridge with feature-gated simbiguity-render passes (keeps outdoor for clipmap terrain, measured 290618 bytes)
-simbiguity_terrain_wasm.simd.wasm 294000
+# reason: de-monomorphized frame::encode and compact draw_order heapsort in simbiguity-render (measured 279387 bytes), -9.8 KB
+simbiguity_terrain_wasm.wasm 285000
+# reason: WebAssembly SIMD (simd128) build of terrain bridge after frame::encode de-monomorphization and draw_order heapsort (measured 280798 bytes), -9.8 KB
+simbiguity_terrain_wasm.simd.wasm 286500
 
 # reason: area lights, IES photometry, Sky IBL, contact shadows, physical camera post-processing, catalog materials and Uniform::Triplanar in plants 3D bridge (measured 394249 bytes)
 # reason: shared simbiguity-render updates from 16-texture-unit PBR shader fit (9a1011fd) pushed scalar build slightly over prior tight limit (measured 400681 bytes)
 # reason: drop unneeded opt-level = 3 release override for simbiguity-plants (inherits workspace opt-level = "z", measured 390804 bytes)
 # reason: feature-gate unused probes, clouds, sss, and transmission passes out of simbiguity-render (keeps outdoor for instance sets and grass, measured 332388 bytes)
-simbiguity_plants_wasm.wasm 336000
+# reason: de-monomorphized frame::encode and compact draw_order heapsort in simbiguity-render (measured 323055 bytes), -9.3 KB
+simbiguity_plants_wasm.wasm 330000
 # reason: WebAssembly SIMD (simd128) build of plants bridge with area lights, physical camera post-processing, catalog materials and Uniform::Triplanar (measured 389427 bytes)
 # reason: shared simbiguity-render updates from 16-texture-unit PBR shader fit (9a1011fd) pushed SIMD build slightly over prior tight limit (measured 395803 bytes)
 # reason: drop unneeded opt-level = 3 release override for simbiguity-plants SIMD build (inherits workspace opt-level = "z", measured 386032 bytes)
 # reason: feature-gate unused probes, clouds, sss, and transmission passes out of simbiguity-render SIMD build (keeps outdoor for instance sets and grass, measured 328492 bytes)
-simbiguity_plants_wasm.simd.wasm 332000
+# reason: de-monomorphized frame::encode and compact draw_order heapsort in simbiguity-render SIMD build (measured 319157 bytes), -9.3 KB
+simbiguity_plants_wasm.simd.wasm 326000
 
 # reason: area lights, IES photometry, Sky IBL, contact shadows, physical camera post-processing, catalog materials, bevelled cottage geometry and Uniform::Triplanar in snow 3D bridge (measured 304823 bytes)
 # reason: per-rotation probe averaging in simbiguity-render so still-scene bounce light settles without 4-frame pulsing (measured 310297 bytes)
 # reason: feature-gate unused clouds, outdoor, sss, and transmission passes out of simbiguity-render (keeps probes, measured 291082 bytes)
-simbiguity_snow_wasm.wasm 294000
-# reason: WebAssembly SIMD (simd128) build of snow bridge with feature-gated simbiguity-render passes (keeps probes, measured 288185 bytes)
-simbiguity_snow_wasm.simd.wasm 291500
+# reason: de-monomorphized frame::encode and compact draw_order heapsort in simbiguity-render (measured 281765 bytes), -9.3 KB
+simbiguity_snow_wasm.wasm 287500
+# reason: WebAssembly SIMD (simd128) build of snow bridge after frame::encode de-monomorphization and draw_order heapsort (measured 278867 bytes), -9.3 KB
+simbiguity_snow_wasm.simd.wasm 284500
 # reason: classical ciphers engine WebAssembly build
 simbiguity_ciphers_wasm.wasm 25000
 # reason: classical ciphers engine WebAssembly SIMD build

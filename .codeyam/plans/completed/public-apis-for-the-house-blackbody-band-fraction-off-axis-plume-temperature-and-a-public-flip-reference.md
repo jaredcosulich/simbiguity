@@ -15,7 +15,7 @@ This plan adds the three APIs. They only add things, so they ship as `v0.2.1`. T
 
 ### 1. Blackbody band fraction (`simbiguity-colour`)
 
-**File**: `crates/simbiguity-colour/src/blackbody.rs` (or `photometry.rs`)
+**File**: `crates/simbiguity-colour/src/blackbody.rs` (or `crates/simbiguity-colour/src/photometry.rs`)
 
 `planck_relative`, `blackbody_efficacy` and the visible-only integrals exist, but the integration routine (`photometry::integrate_log`) is private. Add a public function that returns the fraction of a blackbody's emitted power between two wavelengths, for example `band_fraction(kelvin, lo_nm, hi_nm) -> Result<f64, ColourError>`. Also add whatever form an absorber needs, such as the share absorbed by glass opaque above a cutoff, which is what the house's `glass_absorbed_fraction` does.
 
@@ -67,7 +67,7 @@ All three must give the same values before and after.
 | Test | Expected | Tolerance | Level | Note |
 |---|---|---|---|---|
 | `band_fractions_sum_to_one` | 1 | ±1e-6 | required | fractions over a partition of the spectrum |
-| `band_fraction_below_wien_peak` | computed closed form | ±0.001 | required | 0 to λ_max at several temperatures |
+| `band_fraction_below_wien_peak` | 0.250055 | ±0.001 | required | 0 to λ_max at several temperatures (closed-form Planck series) |
 | `off_axis_plume_matches_centreline_on_axis` | 0 | ±1e-9 | required | difference from `plume_temperature` at r = 0 |
 | `off_axis_plume_falls_to_one_over_e` | 1/e | ±1e-6 | required | excess ratio at r = b |
 | `flip_values_unchanged_after_move` | 0 | ±1e-12 | required | differences in the three flagship/walk FLIP results before vs after the move |

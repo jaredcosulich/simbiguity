@@ -881,3 +881,202 @@ fn walk_flip_vs_reference() {
         "site/realism-floor.txt walk flip floor {walk_floor:.2} must be <= 0.15"
     );
 }
+
+/// Moving FLIP and the reference/live renderers from `xtask` into
+/// `simbiguity-reference` (`no_std` deterministic float math) must preserve
+/// the three flagship/walk FLIP scores to within `0 ± 1e-12` against the
+/// pre-move `std` floating-point FLIP evaluation.
+#[test]
+fn flip_values_unchanged_after_move() {
+    const D65: [f64; 3] = [0.950_47, 1.000_00, 1.088_83];
+    fn srgb_lin(c: f64) -> f64 {
+        let c = c.clamp(0.0, 1.0);
+        if c <= 0.040_45 {
+            c / 12.92
+        } else {
+            ((c + 0.055) / 1.055).powf(2.4)
+        }
+    }
+    fn gauss(sigma: f64) -> Vec<f64> {
+        if sigma < 0.15 {
+            return vec![1.0];
+        }
+        let r = (3.0 * sigma).ceil() as isize;
+        let inv = 1.0 / (2.0 * sigma * sigma);
+        let mut k: Vec<f64> = (-r..=r)
+            .map(|i| (-(i as f64).powi(2) * inv).exp())
+            .collect();
+        let sum: f64 = k.iter().sum();
+        k.iter_mut().for_each(|v| *v /= sum);
+        k
+    }
+    fn conv(src: &[f64], w: usize, h: usize, kx: &[f64], ky: &[f64]) -> Vec<f64> {
+        let (rx, ry) = ((kx.len() / 2) as isize, (ky.len() / 2) as isize);
+        let mut tmp = vec![0.0; w * h];
+        for y in 0..h {
+            for x in 0..w {
+                tmp[y * w + x] = kx
+                    .iter()
+                    .enumerate()
+                    .map(|(i, &kv)| {
+                        let sx = (x as isize + i as isize - rx).clamp(0, (w - 1) as isize) as usize;
+                        src[y * w + sx] * kv
+                    })
+                    .sum();
+            }
+        }
+        let mut dst = vec![0.0; w * h];
+        for y in 0..h {
+            for x in 0..w {
+                dst[y * w + x] = ky
+                    .iter()
+                    .enumerate()
+                    .map(|(i, &kv)| {
+                        let sy = (y as isize + i as isize - ry).clamp(0, (h - 1) as isize) as usize;
+                        tmp[sy * w + x] * kv
+                    })
+                    .sum();
+            }
+        }
+        dst
+    }
+    fn std_flip(a: &RgbImage, b: &RgbImage) -> f64 {
+        let (w, h, ppd) = (a.width as usize, a.height as usize, 67.0_f64);
+        let planes = |img: &RgbImage| {
+            let (mut yp, mut cx, mut cz) = (Vec::new(), Vec::new(), Vec::new());
+            for &p in &img.pixels {
+                let l = [srgb_lin(p[0]), srgb_lin(p[1]), srgb_lin(p[2])];
+                let x = (0.412_456_4 * l[0] + 0.357_576_1 * l[1] + 0.180_437_5 * l[2]) / D65[0];
+                let y = (0.212_672_9 * l[0] + 0.715_152_2 * l[1] + 0.072_175_0 * l[2]) / D65[1];
+                let z = (0.019_333_9 * l[0] + 0.119_192_0 * l[1] + 0.950_304_1 * l[2]) / D65[2];
+                yp.push(116.0 * y - 16.0);
+                cx.push(500.0 * (x - y));
+                cz.push(200.0 * (y - z));
+            }
+            (yp, cx, cz)
+        };
+        let csf = |p: &[f64], w1: f64, s1: f64, w2: f64, s2: f64| -> Vec<f64> {
+            let (k1, k2) = (gauss(s1), gauss(s2));
+            let (b1, b2) = (conv(p, w, h, &k1, &k1), conv(p, w, h, &k2, &k2));
+            let inv = 1.0 / (w1 + w2);
+            b1.iter()
+                .zip(&b2)
+                .map(|(&u, &v)| (w1 * u + w2 * v) * inv)
+                .collect()
+        };
+        let feat = |yp: &[f64]| {
+            let yn: Vec<f64> = yp
+                .iter()
+                .map(|&v| ((v + 16.0) / 116.0).clamp(0.0, 1.0))
+                .collect();
+            let s = (0.5 * 0.082 * ppd).min((w.min(h) as f64) * 0.25).max(0.7);
+            let r = (3.0 * s).ceil() as isize;
+            let (s2, inv) = (s * s, 1.0 / (2.0 * s * s));
+            let (mut g, mut g1, mut g2) = (Vec::new(), Vec::new(), Vec::new());
+            for i in -r..=r {
+                let x = i as f64;
+                let e = (-x * x * inv).exp();
+                g.push(e);
+                g1.push(-x * e / s2);
+                g2.push((x * x / s2 - 1.0) * e / s2);
+            }
+            let sg: f64 = g.iter().sum();
+            g.iter_mut().for_each(|v| *v /= sg);
+            let pg1: f64 = g1.iter().filter(|&&v| v > 0.0).sum();
+            g1.iter_mut().for_each(|v| *v /= pg1);
+            let mg2 = g2.iter().sum::<f64>() / g2.len() as f64;
+            g2.iter_mut().for_each(|v| *v -= mg2);
+            let pg2: f64 = g2.iter().filter(|&&v| v > 0.0).sum();
+            g2.iter_mut().for_each(|v| *v /= pg2);
+            (
+                conv(&yn, w, h, &g1, &g),
+                conv(&yn, w, h, &g, &g1),
+                conv(&yn, w, h, &g2, &g),
+                conv(&yn, w, h, &g, &g2),
+            )
+        };
+        let lab = |yc: [f64; 3]| {
+            const D: f64 = 6.0 / 29.0;
+            let f = |t: f64| {
+                let t = t.max(0.0);
+                if t > D * D * D {
+                    t.cbrt()
+                } else {
+                    t / (3.0 * D * D) + 4.0 / 29.0
+                }
+            };
+            let yn = (yc[0] + 16.0) / 116.0;
+            let (fx, fy, fz) = (f(yc[1] / 500.0 + yn), f(yn), f(yn - yc[2] / 200.0));
+            let l = 116.0 * fy - 16.0;
+            [
+                l,
+                500.0 * (fx - fy) * 0.01 * l,
+                200.0 * (fy - fz) * 0.01 * l,
+            ]
+        };
+        let (ry, rcx, rcz) = planes(a);
+        let (ty, tcx, tcz) = planes(b);
+        let rf = (
+            csf(&ry, 0.8562, 0.02 * ppd, 0.1438, 0.06 * ppd),
+            csf(&rcx, 0.8056, 0.02 * ppd, 0.1944, 0.12 * ppd),
+            csf(&rcz, 0.6512, 0.04 * ppd, 0.3488, 0.25 * ppd),
+        );
+        let tf = (
+            csf(&ty, 0.8562, 0.02 * ppd, 0.1438, 0.06 * ppd),
+            csf(&tcx, 0.8056, 0.02 * ppd, 0.1944, 0.12 * ppd),
+            csf(&tcz, 0.6512, 0.04 * ppd, 0.3488, 0.25 * ppd),
+        );
+        let (rft, tft) = (feat(&ry), feat(&ty));
+        let inv_s2 = core::f64::consts::FRAC_1_SQRT_2;
+        let sum: f64 = (0..w * h)
+            .map(|i| {
+                let rl = lab([rf.0[i], rf.1[i], rf.2[i]]);
+                let tl = lab([tf.0[i], tf.1[i], tf.2[i]]);
+                let hy = (rl[0] - tl[0]).abs() + (rl[1] - tl[1]).hypot(rl[2] - tl[2]);
+                let dec = (hy / 100.0).clamp(0.0, 1.0).powf(0.7);
+                let de = (rft.0[i] - tft.0[i]).hypot(rft.1[i] - tft.1[i]) * inv_s2;
+                let dp = (rft.2[i] - tft.2[i]).hypot(rft.3[i] - tft.3[i]) * inv_s2;
+                let def = de.max(dp).clamp(0.0, 1.0).powf(0.5);
+                if dec <= 0.0 {
+                    0.0
+                } else {
+                    dec.powf(1.0 - def).clamp(0.0, 1.0)
+                }
+            })
+            .sum();
+        sum / (w * h) as f64
+    }
+
+    let flagship = build_demo("flagship-room").expect("flagship-room must build");
+    let (flagship_live, _) = render_live(&flagship.scene, &flagship.camera, 32, 20);
+    let flagship_ref_a =
+        render_reference_with_seed(&flagship.scene, &flagship.camera, 32, 20, 8, 0);
+    let flagship_ref_b =
+        render_reference_with_seed(&flagship.scene, &flagship.camera, 32, 20, 8, 1);
+
+    let walk = build_demo("walk").expect("walk must build");
+    let (walk_live, _) = render_live(&walk.scene, &walk.camera, 32, 20);
+    let walk_ref = render_reference_with_seed(&walk.scene, &walk.camera, 32, 20, 8, 0);
+
+    for (label, a, b) in [
+        (
+            "flagship_room_flip_vs_reference",
+            &flagship_ref_a,
+            &flagship_live,
+        ),
+        (
+            "flagship_reference_has_converged",
+            &flagship_ref_a,
+            &flagship_ref_b,
+        ),
+        ("walk_flip_vs_reference", &walk_ref, &walk_live),
+    ] {
+        let (moved, _) = flip(a, b);
+        let pre_move = std_flip(a, b);
+        let diff = (moved - pre_move).abs();
+        assert!(
+            diff <= 1e-12,
+            "{label}: moved FLIP {moved:.15} differs from pre-move std FLIP {pre_move:.15} by {diff:.3e}"
+        );
+    }
+}

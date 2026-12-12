@@ -1,0 +1,30 @@
+# What simbiguity-reference can do, which demo shows it, and which tests prove
+# it. Read by `cargo run -p xtask -- site-report` for the engine status page.
+
+[[capability]]
+name = "FLIP perceptual image difference"
+description = "Per-pixel and mean perceptual image difference (Andersson et al. 2020) in YCxCz opponent space with two-Gaussian contrast-sensitivity filtering, Hunt-adjusted HyAB colour distance, and edge/point feature detectors."
+model = "Converts sRGB images to linear RGB and YCxCz opponent planes, filters achromatic and chromatic channels with two-Gaussian spatial CSFs scaled by viewing density (default 67 ppd), computes Hunt-adjusted HyAB colour error alongside normalized 1st- and 2nd-derivative luminance feature error, and combines them per pixel into [0, 1]."
+assumptions = [
+    "Inputs are sRGB images in [0, 1] per channel with equal dimensions.",
+    "Standard viewing scale defaults to 67 pixels per degree (Andersson et al. 2020).",
+]
+valid_range = "Any non-empty sRGB image pair of matching width and height; positive viewing density in pixels per degree."
+references = [
+    { title = "Andersson, Nilsson, Akenine-Möller, Oskarsson, Åström & Fairchild, FLIP: A Difference Evaluator for Alternating Images, HPG 2020", url = "https://doi.org/10.1145/3406183" },
+]
+proves = ["flip::tests"]
+
+[[capability]]
+name = "CPU live renderer and path-traced reference"
+description = "Deterministic CPU shading matching simbiguity-render's BRDF, probe/sky IBL, AgX tonemap and sRGB encode alongside a seeded path-traced reference renderer and scene cache hashing."
+model = "Casts camera rays through TraceScene's BVH to shade direct lights, shadow occlusion and indirect irradiance probes (returning an sRGB RgbImage and GBuffer), and evaluates PhotoRenderer across deterministic sample passes (multi-threaded under std, single-threaded in no_std) with FNV-1a scene cache hashing."
+assumptions = [
+    "Live CPU shading resolves texture maps by their linear mean colour to match the native realism pipeline.",
+    "Reference path-traced images converge as Monte Carlo sample count increases.",
+]
+valid_range = "Any simbiguity_render::Scene and Camera at positive resolution and sample counts."
+references = [
+    { title = "Andersson, Nilsson, Akenine-Möller, Oskarsson, Åström & Fairchild, FLIP: A Difference Evaluator for Alternating Images, HPG 2020", url = "https://doi.org/10.1145/3406183" },
+]
+proves = ["render::tests", "image::tests"]

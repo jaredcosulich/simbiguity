@@ -3,18 +3,20 @@
 
 [[capability]]
 name = "From a spectrum to the colour the eye sees"
-description = "Daylight D65 integrated against the CIE 1931 observer lands at chromaticity (0.3127, 0.3290) and is exactly white on an sRGB screen; a tungsten bulb (illuminant A) sits at (0.4476, 0.4074), the same point as a 2856 K black body."
+description = "Daylight D65 integrated against the CIE 1931 observer lands at chromaticity (0.3127, 0.3290) and is exactly white on an sRGB screen; a tungsten bulb (illuminant A) sits at (0.4476, 0.4074), the same point as a 2856 K black body. Closed-form Planck band fractions give the share of blackbody power in any wavelength band (0.250055 below Wien's peak at every temperature) or absorbed above a cutoff."
 demo = "demos/colour/#scene=blackbody"
-model = "Spectra sampled every 5 nm from 380 to 780 nm; XYZ = Σ S(λ)·x̄ȳz̄(λ); chromaticity (x, y) = (X, Y)/(X + Y + Z); the IEC 61966-2-1 matrix to linear sRGB. Illuminant A and black bodies from Planck's law."
+model = "Spectra sampled every 5 nm from 380 to 780 nm; XYZ = Σ S(λ)·x̄ȳz̄(λ); chromaticity (x, y) = (X, Y)/(X + Y + Z); the IEC 61966-2-1 matrix to linear sRGB. Illuminant A and black bodies from Planck's law; band fractions from the closed-form Planck blackbody fractional function F(0 → λT)."
 assumptions = [
     "The CIE 1931 2° standard observer: a small patch seen straight on by an average eye.",
     "5 nm sampling of the CIE tables (the 1 nm tables give the same white points to 4 decimals).",
+    "Band fractions assume an ideal Lambertian black body (emissivity constant across wavelength).",
 ]
-valid_range = "380–780 nm; black bodies at any positive temperature (the demo shows 1500–10 000 K)."
+valid_range = "380–780 nm for colourimetry; any positive temperature and non-negative wavelength bounds for blackbody band fractions."
 references = [
     { title = "CIE 15:2004, Colorimetry, 3rd ed.", url = "https://cie.co.at/publications/colorimetry-3rd-edition" },
     { title = "Colour & Vision Research Laboratory, UCL: CIE 1931 2° CMFs and illuminant D65 tables", url = "http://www.cvrl.org/" },
     { title = "IEC 61966-2-1:1999, Default RGB colour space: sRGB", url = "https://webstore.iec.ch/publication/6169" },
+    { title = "Howell, Mengüç, Daun & Siegel, Thermal Radiation Heat Transfer, 7th ed. (CRC Press, 2020), §2.4 blackbody fractional function", url = "https://doi.org/10.1201/9780429327308" },
 ]
 proves = ["cie::tests", "spectrum::tests", "blackbody::tests"]
 

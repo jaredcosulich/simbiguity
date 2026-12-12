@@ -20,7 +20,11 @@ mod tests {
 
     /// Crates that are allowed to reference `Material::lit` / `Shading::Lit`
     /// or build bare `Scene`s (the renderer itself and 2D plotting).
-    const EXEMPT_CRATES: &[&str] = &["simbiguity-render", "simbiguity-plot"];
+    const EXEMPT_CRATES: &[&str] = &[
+        "simbiguity-render",
+        "simbiguity-reference",
+        "simbiguity-plot",
+    ];
 
     /// 3D demo/view crates that must each use `Look::realistic` or
     /// `Look::teaching` in production code.

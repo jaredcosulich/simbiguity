@@ -90,6 +90,25 @@ pub use simbiguity_puzzle as puzzle;
 #[cfg(feature = "render")]
 pub use simbiguity_render as render;
 
+/// Perceptual image comparison (**FLIP**, Andersson et al. 2020), CPU live
+/// shading, and deterministic path-traced reference rendering
+/// (`simbiguity-reference`).
+///
+/// ```
+/// # #[cfg(feature = "reference")] {
+/// use simbiguity::reference::{flip, RgbImage};
+///
+/// let black = RgbImage::solid(8, 8, [0.0, 0.0, 0.0]);
+/// let white = RgbImage::solid(8, 8, [1.0, 1.0, 1.0]);
+/// let (same, _) = flip(&black, &black);
+/// let (contrast, _) = flip(&black, &white);
+/// assert!(same < 1e-9);
+/// assert!((contrast - 1.0).abs() < 0.01);
+/// # }
+/// ```
+#[cfg(feature = "reference")]
+pub use simbiguity_reference as reference;
+
 /// Animation maths: easing, tweens, keyframe tracks, timelines and springs
 /// (`simbiguity-anim`).
 #[cfg(feature = "anim")]
@@ -373,6 +392,10 @@ pub mod prelude {
     pub use simbiguity_plot::{Chart, Series};
     #[cfg(feature = "props")]
     pub use simbiguity_props::{ConvexPart, Imperfection, Prop, PropError, PropPart};
+    #[cfg(feature = "reference")]
+    pub use simbiguity_reference::{
+        flip, flip_with_ppd, render_live, render_reference_with_seed, RgbImage,
+    };
     #[cfg(feature = "render")]
     pub use simbiguity_render::{
         Camera, CommandBuffer, FirstPersonCamera, FrameBuf, Mesh, OrbitCamera,

@@ -625,7 +625,9 @@
         "crates/simbiguity-chemistry/src/flames.rs::Flame::fuel",
         "crates/simbiguity-chemistry/src/flames.rs::Flame::new",
         "crates/simbiguity-chemistry/src/flames.rs::Flame::plume_excess_temperature",
+        "crates/simbiguity-chemistry/src/flames.rs::Flame::plume_half_width",
         "crates/simbiguity-chemistry/src/flames.rs::Flame::plume_temperature",
+        "crates/simbiguity-chemistry/src/flames.rs::Flame::plume_temperature_at",
         "crates/simbiguity-chemistry/src/flames.rs::Flame::radiant_flux",
         "crates/simbiguity-chemistry/src/flames.rs::Flame::set_air_speed",
         "crates/simbiguity-chemistry/src/flames.rs::Flame::set_oxygen",
@@ -730,6 +732,8 @@
         "crates/simbiguity-chemistry/src/flames.rs::Flame::fuel",
         "crates/simbiguity-chemistry/src/flames.rs::Flame::new",
         "crates/simbiguity-chemistry/src/flames.rs::Flame::plume_excess_temperature",
+        "crates/simbiguity-chemistry/src/flames.rs::Flame::plume_half_width",
+        "crates/simbiguity-chemistry/src/flames.rs::Flame::plume_temperature_at",
         "crates/simbiguity-chemistry/src/flames.rs::Flame::radiant_flux",
         "crates/simbiguity-chemistry/src/flames.rs::Flame::set_air_speed",
         "crates/simbiguity-chemistry/src/flames.rs::Flame::set_oxygen",
@@ -1167,8 +1171,10 @@
         "crates/simbiguity-chemistry/src/flames.rs::Flame::mass_per_length",
         "crates/simbiguity-chemistry/src/flames.rs::Flame::new",
         "crates/simbiguity-chemistry/src/flames.rs::Flame::plume_excess_temperature",
+        "crates/simbiguity-chemistry/src/flames.rs::Flame::plume_half_width",
         "crates/simbiguity-chemistry/src/flames.rs::Flame::plume_speed",
         "crates/simbiguity-chemistry/src/flames.rs::Flame::plume_temperature",
+        "crates/simbiguity-chemistry/src/flames.rs::Flame::plume_temperature_at",
         "crates/simbiguity-chemistry/src/flames.rs::Flame::put_out",
         "crates/simbiguity-chemistry/src/flames.rs::Flame::radiant_flux",
         "crates/simbiguity-chemistry/src/flames.rs::Flame::refresh",
@@ -1212,10 +1218,12 @@
         "crates/simbiguity-chemistry/src/flames.rs::air_speed",
         "crates/simbiguity-chemistry/src/flames.rs::darken",
         "crates/simbiguity-chemistry/src/flames.rs::fuel",
+        "crates/simbiguity-chemistry/src/flames.rs::gaussian_radial_factor",
         "crates/simbiguity-chemistry/src/flames.rs::goes_out",
         "crates/simbiguity-chemistry/src/flames.rs::heskestad_plume_excess",
         "crates/simbiguity-chemistry/src/flames.rs::mass_per_length",
         "crates/simbiguity-chemistry/src/flames.rs::oxygen",
+        "crates/simbiguity-chemistry/src/flames.rs::plume_half_width_for",
         "crates/simbiguity-chemistry/src/flames.rs::point_source_flux",
         "crates/simbiguity-chemistry/src/flames.rs::setting",
         "crates/simbiguity-chemistry/src/flames.rs::soot_factor",
@@ -1373,6 +1381,7 @@
         "crates/simbiguity-chemistry/src/flames.rs::Flame::candle",
         "crates/simbiguity-chemistry/src/flames.rs::Flame::new",
         "crates/simbiguity-chemistry/src/flames.rs::Flame::plume_excess_temperature",
+        "crates/simbiguity-chemistry/src/flames.rs::Flame::plume_half_width",
         "crates/simbiguity-chemistry/src/flames.rs::Flame::refresh",
         "crates/simbiguity-chemistry/src/flames.rs::Flame::setting",
         "crates/simbiguity-chemistry/src/flames.rs::Flame::shape",
@@ -1482,7 +1491,8 @@
       "filePath": "crates/simbiguity-chemistry/src/flames.rs",
       "importedBy": [
         "crates/simbiguity-chemistry/src/flames.rs::Flame",
-        "crates/simbiguity-chemistry/src/flames.rs::Flame::plume_temperature"
+        "crates/simbiguity-chemistry/src/flames.rs::Flame::plume_temperature",
+        "crates/simbiguity-chemistry/src/flames.rs::Flame::plume_temperature_at"
       ],
       "imports": [
         "crates/simbiguity-chemistry/src/error.rs::ChemistryError",
@@ -1498,6 +1508,25 @@
       ],
       "inherentMethod": true,
       "name": "Flame::plume_excess_temperature"
+    },
+    "crates/simbiguity-chemistry/src/flames.rs::Flame::plume_half_width": {
+      "filePath": "crates/simbiguity-chemistry/src/flames.rs",
+      "importedBy": [
+        "crates/simbiguity-chemistry/src/flames.rs::Flame",
+        "crates/simbiguity-chemistry/src/flames.rs::Flame::plume_temperature_at"
+      ],
+      "imports": [
+        "crates/simbiguity-chemistry/src/error.rs::ChemistryError",
+        "crates/simbiguity-chemistry/src/error.rs::in_range",
+        "crates/simbiguity-chemistry/src/flames.rs::Flame::fuel",
+        "crates/simbiguity-chemistry/src/flames.rs::FlameState::heat_output",
+        "crates/simbiguity-chemistry/src/flames.rs::fuel",
+        "crates/simbiguity-chemistry/src/flames.rs::plume_half_width_for",
+        "crates/simbiguity-chemistry/src/flames.rs::state",
+        "crates/simbiguity-chemistry/src/flames.rs::virtual_origin"
+      ],
+      "inherentMethod": true,
+      "name": "Flame::plume_half_width"
     },
     "crates/simbiguity-chemistry/src/flames.rs::Flame::plume_speed": {
       "filePath": "crates/simbiguity-chemistry/src/flames.rs",
@@ -1528,6 +1557,25 @@
       "name": "Flame::plume_temperature",
       "namedMethods": [
         "plume_excess_temperature"
+      ]
+    },
+    "crates/simbiguity-chemistry/src/flames.rs::Flame::plume_temperature_at": {
+      "filePath": "crates/simbiguity-chemistry/src/flames.rs",
+      "importedBy": [
+        "crates/simbiguity-chemistry/src/flames.rs::Flame"
+      ],
+      "imports": [
+        "crates/simbiguity-chemistry/src/error.rs::ChemistryError",
+        "crates/simbiguity-chemistry/src/error.rs::in_range",
+        "crates/simbiguity-chemistry/src/flames.rs::Flame::plume_excess_temperature",
+        "crates/simbiguity-chemistry/src/flames.rs::Flame::plume_half_width",
+        "crates/simbiguity-chemistry/src/flames.rs::gaussian_radial_factor"
+      ],
+      "inherentMethod": true,
+      "name": "Flame::plume_temperature_at",
+      "namedMethods": [
+        "plume_excess_temperature",
+        "plume_half_width"
       ]
     },
     "crates/simbiguity-chemistry/src/flames.rs::Flame::put_out": {
@@ -1991,6 +2039,7 @@
         "crates/simbiguity-chemistry/src/flames.rs::Flame",
         "crates/simbiguity-chemistry/src/flames.rs::Flame::buoyancy_flux",
         "crates/simbiguity-chemistry/src/flames.rs::Flame::plume_excess_temperature",
+        "crates/simbiguity-chemistry/src/flames.rs::Flame::plume_half_width",
         "crates/simbiguity-chemistry/src/flames.rs::Flame::radiant_flux",
         "crates/simbiguity-chemistry/src/flames.rs::Flame::refresh",
         "crates/simbiguity-chemistry/src/flames.rs::FlameState",
@@ -2130,6 +2179,22 @@
       "imports": [],
       "name": "PLUME_COEFFICIENT"
     },
+    "crates/simbiguity-chemistry/src/flames.rs::PLUME_MIN_HALF_WIDTH": {
+      "filePath": "crates/simbiguity-chemistry/src/flames.rs",
+      "importedBy": [
+        "crates/simbiguity-chemistry/src/flames.rs::plume_half_width_for"
+      ],
+      "imports": [],
+      "name": "PLUME_MIN_HALF_WIDTH"
+    },
+    "crates/simbiguity-chemistry/src/flames.rs::PLUME_SPREAD_RATIO": {
+      "filePath": "crates/simbiguity-chemistry/src/flames.rs",
+      "importedBy": [
+        "crates/simbiguity-chemistry/src/flames.rs::plume_half_width_for"
+      ],
+      "imports": [],
+      "name": "PLUME_SPREAD_RATIO"
+    },
     "crates/simbiguity-chemistry/src/flames.rs::PLUME_TEMPERATURE_COEFFICIENT": {
       "filePath": "crates/simbiguity-chemistry/src/flames.rs",
       "importedBy": [
@@ -2242,6 +2307,7 @@
         "crates/simbiguity-chemistry/src/flames.rs::Flame::fuel",
         "crates/simbiguity-chemistry/src/flames.rs::Flame::new",
         "crates/simbiguity-chemistry/src/flames.rs::Flame::plume_excess_temperature",
+        "crates/simbiguity-chemistry/src/flames.rs::Flame::plume_half_width",
         "crates/simbiguity-chemistry/src/flames.rs::Flame::refresh",
         "crates/simbiguity-chemistry/src/flames.rs::Flame::setting",
         "crates/simbiguity-chemistry/src/flames.rs::Flame::shape",
@@ -2254,6 +2320,17 @@
         "crates/simbiguity-chemistry/src/fuels.rs::Fuel"
       ],
       "name": "fuel"
+    },
+    "crates/simbiguity-chemistry/src/flames.rs::gaussian_radial_factor": {
+      "filePath": "crates/simbiguity-chemistry/src/flames.rs",
+      "importedBy": [
+        "crates/simbiguity-chemistry/src/flames.rs::Flame",
+        "crates/simbiguity-chemistry/src/flames.rs::Flame::plume_temperature_at"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::exp"
+      ],
+      "name": "gaussian_radial_factor"
     },
     "crates/simbiguity-chemistry/src/flames.rs::goes_out": {
       "filePath": "crates/simbiguity-chemistry/src/flames.rs",
@@ -2318,6 +2395,21 @@
       "imports": [],
       "name": "oxygen"
     },
+    "crates/simbiguity-chemistry/src/flames.rs::plume_half_width_for": {
+      "filePath": "crates/simbiguity-chemistry/src/flames.rs",
+      "importedBy": [
+        "crates/simbiguity-chemistry/src/flames.rs::Flame",
+        "crates/simbiguity-chemistry/src/flames.rs::Flame::plume_half_width"
+      ],
+      "imports": [
+        "crates/simbiguity-chemistry/src/flames.rs::PLUME_MIN_HALF_WIDTH",
+        "crates/simbiguity-chemistry/src/flames.rs::PLUME_SPREAD_RATIO"
+      ],
+      "name": "plume_half_width_for",
+      "namedMethods": [
+        "max"
+      ]
+    },
     "crates/simbiguity-chemistry/src/flames.rs::point_source_flux": {
       "filePath": "crates/simbiguity-chemistry/src/flames.rs",
       "importedBy": [
@@ -2371,6 +2463,7 @@
         "crates/simbiguity-chemistry/src/flames.rs::Flame::light",
         "crates/simbiguity-chemistry/src/flames.rs::Flame::new",
         "crates/simbiguity-chemistry/src/flames.rs::Flame::plume_excess_temperature",
+        "crates/simbiguity-chemistry/src/flames.rs::Flame::plume_half_width",
         "crates/simbiguity-chemistry/src/flames.rs::Flame::put_out",
         "crates/simbiguity-chemistry/src/flames.rs::Flame::radiant_flux",
         "crates/simbiguity-chemistry/src/flames.rs::Flame::refresh",
@@ -2389,7 +2482,8 @@
       "filePath": "crates/simbiguity-chemistry/src/flames.rs",
       "importedBy": [
         "crates/simbiguity-chemistry/src/flames.rs::Flame",
-        "crates/simbiguity-chemistry/src/flames.rs::Flame::plume_excess_temperature"
+        "crates/simbiguity-chemistry/src/flames.rs::Flame::plume_excess_temperature",
+        "crates/simbiguity-chemistry/src/flames.rs::Flame::plume_half_width"
       ],
       "imports": [
         "crates/simbiguity-chemistry/src/flames.rs::FlameState::heat_output",
@@ -5305,6 +5399,7 @@
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-chemistry/src/error.rs",
         "crates/simbiguity-chemistry/src/error.rs",

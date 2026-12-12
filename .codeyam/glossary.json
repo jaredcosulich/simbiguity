@@ -1966,14 +1966,14 @@
     "testFile": "crates/simbiguity-render-wasm/src/obscura_scene.rs"
   },
   {
-    "description": "Computes the Adler-32 checksum required at the end of a zlib stream.",
-    "filePath": "xtask/src/realism_image.rs",
+    "description": "Computes the RFC 1950 Adler-32 checksum for stored-DEFLATE PNG streams.",
+    "filePath": "crates/simbiguity-reference/src/image.rs",
     "name": "adler32",
     "tags": [
       "realism",
       "image"
     ],
-    "testFile": "xtask/src/realism_tests.rs"
+    "testFile": "crates/simbiguity-reference/src/image.rs"
   },
   {
     "description": "Advances local mean time hours for time-lapse speeds above 1x with 24-hour wraparound.",
@@ -3670,6 +3670,16 @@
       "audio"
     ],
     "testFile": "site/demos/acoustics/format.test.js"
+  },
+  {
+    "description": "Computes the closed-form fraction of an ideal black body's total emitted radiant power lying in the wavelength band [lo_nm, hi_nm].",
+    "filePath": "crates/simbiguity-colour/src/blackbody.rs",
+    "name": "band_fraction",
+    "tags": [
+      "colour-science",
+      "blackbody"
+    ],
+    "testFile": "crates/simbiguity-colour/src/blackbody.rs"
   },
   {
     "description": "Which band sample `i` (wavelength [`Spectrum::wavelength`]`(i)`) falls in.",
@@ -5702,14 +5712,14 @@
     "testFile": "crates/simbiguity-render-wasm/src/landscape_scene.rs"
   },
   {
-    "description": "Maps TraceScene material indices back to Scene::nodes indices, skipping promoted light meshes.",
-    "filePath": "xtask/src/realism_render.rs",
+    "description": "Maps each TraceScene material index back to its originating Scene::nodes index while skipping promoted emitter bulbs and glow meshes.",
+    "filePath": "crates/simbiguity-reference/src/render.rs",
     "name": "build_material_to_node_map",
     "tags": [
       "realism",
       "render"
     ],
-    "testFile": "xtask/src/realism_tests.rs"
+    "testFile": "crates/simbiguity-reference/src/render.rs"
   },
   {
     "description": "Builds the Mesa preset layering hard granite caprock over softer soil, sandstone, and slate with fault breaches.",
@@ -5957,6 +5967,16 @@
       "colonisation"
     ],
     "testFile": "crates/simbiguity-plants/src/lib.rs"
+  },
+  {
+    "description": "Builds a per-light boolean lookup table indicating which scene lights have a configured shadow map.",
+    "filePath": "crates/simbiguity-reference/src/render.rs",
+    "name": "build_shadowed_light_mask",
+    "tags": [
+      "realism",
+      "render"
+    ],
+    "testFile": "crates/simbiguity-reference/src/render.rs"
   },
   {
     "description": "Builds the shelf coexistence scene placing a deformable rubber block beside a matching rigid box on an oak shelf.",
@@ -6753,6 +6773,26 @@
     "testFile": "crates/simbiguity-render/src/shadow_cascades.rs"
   },
   {
+    "description": "Computes a deterministic no_std cube root for positive values using powf polished with one Newton-Raphson step.",
+    "filePath": "crates/simbiguity-reference/src/flip.rs",
+    "name": "cbrt_pos",
+    "tags": [
+      "realism",
+      "flip"
+    ],
+    "testFile": "crates/simbiguity-reference/src/flip.rs"
+  },
+  {
+    "description": "Computes a deterministic no_std ceiling via -floor(-x).",
+    "filePath": "crates/simbiguity-reference/src/flip.rs",
+    "name": "ceil",
+    "tags": [
+      "realism",
+      "flip"
+    ],
+    "testFile": "crates/simbiguity-reference/src/flip.rs"
+  },
+  {
     "description": "The wrapped lattice indices of a noise cell, so noise repeats every period.",
     "filePath": "crates/simbiguity-texture/src/noise.rs",
     "name": "cell",
@@ -6937,6 +6977,16 @@
       "public-api"
     ],
     "testFile": "xtask/src/release_tests.rs"
+  },
+  {
+    "description": "Clamps a normalised sRGB float channel to [0, 1] and quantises it to an 8-bit integer with half-up rounding.",
+    "filePath": "crates/simbiguity-reference/src/image.rs",
+    "name": "channel_to_u8",
+    "tags": [
+      "realism",
+      "image"
+    ],
+    "testFile": "crates/simbiguity-reference/src/image.rs"
   },
   {
     "description": "The colour and strength of the charge particles for a loop current.",
@@ -10136,14 +10186,14 @@
     "testFile": "crates/simbiguity-sky/src/stars.rs"
   },
   {
-    "description": "Maps a per-pixel FLIP error array in 0..=1 into a Magma-style RGB heatmap image.",
-    "filePath": "xtask/src/realism_image.rs",
+    "description": "Colourises a per-pixel FLIP error map in [0, 1] into an RgbImage using a perceptually uniform Magma palette.",
+    "filePath": "crates/simbiguity-reference/src/image.rs",
     "name": "colorize_heatmap",
     "tags": [
       "realism",
       "image"
     ],
-    "testFile": "xtask/src/realism_tests.rs"
+    "testFile": "crates/simbiguity-reference/src/image.rs"
   },
   {
     "description": "Wraps a checked colour bridge into the engine module's API: the bridge and a Colour for its five scenes.",
@@ -10291,14 +10341,14 @@
     "testFile": "crates/simbiguity-render/src/shadow_pass.rs"
   },
   {
-    "description": "Combines colour HyAB error and edge/point feature error into per-pixel FLIP scores and their mean.",
-    "filePath": "xtask/src/realism.rs",
+    "description": "Combines CSF-filtered opponent colour HyAB errors and edge/point feature errors into per-pixel FLIP scores and their mean.",
+    "filePath": "crates/simbiguity-reference/src/flip.rs",
     "name": "combine_flip_errors",
     "tags": [
       "realism",
       "flip"
     ],
-    "testFile": "xtask/src/realism_tests.rs"
+    "testFile": "crates/simbiguity-reference/src/flip.rs"
   },
   {
     "description": "Serializes combined base + erosion landscape state into a clean URL hash.",
@@ -10603,14 +10653,14 @@
     "testFile": "crates/simbiguity-terrain-wasm/src/lib.rs"
   },
   {
-    "description": "Computes subsampled linear RGB mean colours for each texture in a Scene for live realism shading.",
-    "filePath": "xtask/src/realism_render.rs",
+    "description": "Computes linear mean RGB values for each texture in a Scene to modulate live CPU material shading.",
+    "filePath": "crates/simbiguity-reference/src/render.rs",
     "name": "compute_texture_means",
     "tags": [
       "realism",
       "render"
     ],
-    "testFile": "xtask/src/realism_tests.rs"
+    "testFile": "crates/simbiguity-reference/src/render.rs"
   },
   {
     "description": "Accumulates Leonardo pipe-model radii bottom-up across a topologically ordered branch tree.",
@@ -10825,14 +10875,14 @@
     "testFile": "crates/simbiguity-hemodynamics/src/tests.rs"
   },
   {
-    "description": "Applies separable horizontal and vertical 1D convolution with clamped borders.",
-    "filePath": "xtask/src/realism.rs",
+    "description": "Applies a separable 2D convolution using horizontal and vertical 1D kernels with clamp-to-edge boundary handling.",
+    "filePath": "crates/simbiguity-reference/src/flip.rs",
     "name": "convolve_separable",
     "tags": [
       "realism",
       "flip"
     ],
-    "testFile": "xtask/src/realism_tests.rs"
+    "testFile": "crates/simbiguity-reference/src/flip.rs"
   },
   {
     "description": "Returns x with the sign bit of sign, exactly.",
@@ -11092,14 +11142,14 @@
     }
   },
   {
-    "description": "Updates a running IEEE 802.3 CRC32 checksum for PNG chunk encoding.",
-    "filePath": "xtask/src/realism_image.rs",
+    "description": "Updates a running IEEE 802.3 CRC-32 checksum over PNG chunk bytes.",
+    "filePath": "crates/simbiguity-reference/src/image.rs",
     "name": "crc32_update",
     "tags": [
       "realism",
       "image"
     ],
-    "testFile": "xtask/src/realism_tests.rs"
+    "testFile": "crates/simbiguity-reference/src/image.rs"
   },
   {
     "description": "Creates a throttled requestAnimationFrame eye-adaptation loop for the house demo gated by a 0.02 EV redraw threshold.",
@@ -11553,14 +11603,14 @@
     "testFile": "xtask/src/realism_tests.rs"
   },
   {
-    "description": "Filters an opponent channel with a weighted two-Gaussian contrast-sensitivity kernel.",
-    "filePath": "xtask/src/realism.rs",
+    "description": "Applies a two-Gaussian spatial contrast-sensitivity filter to a single image plane.",
+    "filePath": "crates/simbiguity-reference/src/flip.rs",
     "name": "csf_filter",
     "tags": [
       "realism",
       "flip"
     ],
-    "testFile": "xtask/src/realism_tests.rs"
+    "testFile": "crates/simbiguity-reference/src/flip.rs"
   },
   {
     "description": "Sample .glb document: a 1 m flat-shaded cube, 24 vertices and 12 triangles, the importer's worked example.",
@@ -15038,14 +15088,14 @@
     "testFile": "crates/simbiguity-signals/src/tests.rs"
   },
   {
-    "description": "Computes normalized luminance first- and second-derivative feature maps for edge and point detection.",
-    "filePath": "xtask/src/realism.rs",
+    "description": "Computes normalized 1st- and 2nd-derivative luminance edge and point feature maps from an achromatic Y plane.",
+    "filePath": "crates/simbiguity-reference/src/flip.rs",
     "name": "extract_feature_maps",
     "tags": [
       "realism",
       "flip"
     ],
-    "testFile": "xtask/src/realism_tests.rs"
+    "testFile": "crates/simbiguity-reference/src/flip.rs"
   },
   {
     "description": "Captures a brace-balanced Rust function body from source lines.",
@@ -16034,14 +16084,14 @@
     "testFile": "crates/simbiguity-terrain/tests/acceptance.rs"
   },
   {
-    "description": "Constructs 1D Gaussian smoothing, first-derivative edge, and zero-mean second-derivative point kernels.",
-    "filePath": "xtask/src/realism.rs",
+    "description": "Builds normalized 1D Gaussian, first-derivative, and zero-mean second-derivative kernels for FLIP edge and point feature detection.",
+    "filePath": "crates/simbiguity-reference/src/flip.rs",
     "name": "feature_kernels",
     "tags": [
       "realism",
       "flip"
     ],
-    "testFile": "xtask/src/realism_tests.rs"
+    "testFile": "crates/simbiguity-reference/src/flip.rs"
   },
   {
     "description": "Computes Fechner's logarithmic sensation magnitude S = k * ln(I / I_0) from positive stimulus intensity and threshold.",
@@ -16318,14 +16368,14 @@
     "testFile": "crates/simbiguity-render/src/shadow_filter.rs"
   },
   {
-    "description": "Applies the FLIP achromatic and chromatic CSF filters across YCxCz planes.",
-    "filePath": "xtask/src/realism.rs",
+    "description": "Filters YCxCz opponent planes with the Andersson et al. 2020 achromatic and chromatic contrast sensitivity functions.",
+    "filePath": "crates/simbiguity-reference/src/flip.rs",
     "name": "filter_ycxcz_csf",
     "tags": [
       "realism",
       "flip"
     ],
-    "testFile": "xtask/src/realism_tests.rs"
+    "testFile": "crates/simbiguity-reference/src/flip.rs"
   },
   {
     "description": "Applies a Biquad cascade forward and backward with odd-reflection edge padding and DC steady-state initialization for zero phase shift.",
@@ -16780,14 +16830,14 @@
     "testFile": "crates/simbiguity-chemistry/src/flicker.rs"
   },
   {
-    "description": "Computes the FLIP perceptual image-difference mean and heatmap at default viewing density.",
-    "filePath": "xtask/src/realism.rs",
+    "description": "Computes the FLIP perceptual image-difference mean and per-pixel heatmap at DEFAULT_PPD viewing density.",
+    "filePath": "crates/simbiguity-reference/src/flip.rs",
     "name": "flip",
     "tags": [
       "realism",
       "flip"
     ],
-    "testFile": "xtask/src/realism_tests.rs"
+    "testFile": "crates/simbiguity-reference/src/flip.rs"
   },
   {
     "description": "Swaps two corners of every chart triangle, undoing the mirror of the y-down projection so back-face culling keeps the lines.",
@@ -16799,14 +16849,14 @@
     "testFile": "crates/simbiguity-plot/src/chart.rs"
   },
   {
-    "description": "Computes the FLIP perceptual image-difference mean and heatmap at an explicit pixels-per-degree scale.",
-    "filePath": "xtask/src/realism.rs",
+    "description": "Computes the FLIP perceptual image-difference mean and per-pixel heatmap at an explicit pixels-per-degree viewing scale.",
+    "filePath": "crates/simbiguity-reference/src/flip.rs",
     "name": "flip_with_ppd",
     "tags": [
       "realism",
       "flip"
     ],
-    "testFile": "xtask/src/realism_tests.rs"
+    "testFile": "crates/simbiguity-reference/src/flip.rs"
   },
   {
     "description": "One half-float RGBA texture, linearly filtered and clamped at the edges, for a render target.",
@@ -18386,6 +18436,26 @@
     "testFile": "site/demos/fluids/components/components.test.js"
   },
   {
+    "description": "Computes the closed-form fraction of an ideal black body's total emitted radiant power at wavelengths above cutoff_nm, e.g. for long-wave glass absorbers.",
+    "filePath": "crates/simbiguity-colour/src/blackbody.rs",
+    "name": "fraction_above",
+    "tags": [
+      "colour-science",
+      "blackbody"
+    ],
+    "testFile": "crates/simbiguity-colour/src/blackbody.rs"
+  },
+  {
+    "description": "Computes the closed-form Planck blackbody fractional function F(0 -> lambda*T) for total radiant power at wavelengths up to cutoff_nm.",
+    "filePath": "crates/simbiguity-colour/src/blackbody.rs",
+    "name": "fraction_below",
+    "tags": [
+      "colour-science",
+      "blackbody"
+    ],
+    "testFile": "crates/simbiguity-colour/src/blackbody.rs"
+  },
+  {
     "description": "Splits a rigid body into convex Voronoi RigidBody fragments while conserving volume, mass, linear and angular momentum.",
     "filePath": "crates/simbiguity-physics/src/fracture.rs",
     "name": "fracture_body",
@@ -18696,14 +18766,24 @@
     "testFile": "crates/simbiguity-bioelectric/src/tests.rs"
   },
   {
-    "description": "Builds a normalized 1D Gaussian convolution kernel for contrast-sensitivity filtering.",
-    "filePath": "xtask/src/realism.rs",
+    "description": "Builds a normalized 1D Gaussian convolution kernel for a given standard deviation in pixels.",
+    "filePath": "crates/simbiguity-reference/src/flip.rs",
     "name": "gaussian_1d",
     "tags": [
       "realism",
       "flip"
     ],
-    "testFile": "xtask/src/realism_tests.rs"
+    "testFile": "crates/simbiguity-reference/src/flip.rs"
+  },
+  {
+    "description": "Computes the radial Gaussian excess-temperature attenuation factor exp(-(r/b)^2) for a fire plume.",
+    "filePath": "crates/simbiguity-chemistry/src/flames.rs",
+    "name": "gaussian_radial_factor",
+    "tags": [
+      "chemistry",
+      "flames"
+    ],
+    "testFile": "crates/simbiguity-chemistry/src/flames.rs"
   },
   {
     "description": "Computes greatest common divisor via Euclid's algorithm to reduce Punnett Rational fractions.",
@@ -19809,14 +19889,14 @@
     "testFile": "crates/simbiguity-flocks/src/tests.rs"
   },
   {
-    "description": "Mixes a LightSource variant and its numeric parameters into the reference cache hash.",
-    "filePath": "xtask/src/realism_render.rs",
+    "description": "Mixes a LightSource variant's geometry and photometric fields into a running scene cache hash.",
+    "filePath": "crates/simbiguity-reference/src/render.rs",
     "name": "hash_light",
     "tags": [
       "realism",
       "render"
     ],
-    "testFile": "xtask/src/realism_tests.rs"
+    "testFile": "crates/simbiguity-reference/src/render.rs"
   },
   {
     "description": "Deterministic integer hash used to jitter initial grain packing without PRNG drift.",
@@ -20788,14 +20868,24 @@
     "testFile": "crates/simbiguity-colour/src/difference.rs"
   },
   {
-    "description": "Computes the HyAB hybrid perceptual colour distance between two L*a*b* colours.",
-    "filePath": "xtask/src/realism.rs",
+    "description": "Computes the HyAB perceptual distance between two L*a*b* colours.",
+    "filePath": "crates/simbiguity-reference/src/flip.rs",
     "name": "hyab",
     "tags": [
       "realism",
       "flip"
     ],
-    "testFile": "xtask/src/realism_tests.rs"
+    "testFile": "crates/simbiguity-reference/src/flip.rs"
+  },
+  {
+    "description": "Computes a deterministic overflow-safe no_std Euclidean norm sqrt(a^2 + b^2).",
+    "filePath": "crates/simbiguity-reference/src/flip.rs",
+    "name": "hypot",
+    "tags": [
+      "realism",
+      "flip"
+    ],
+    "testFile": "crates/simbiguity-reference/src/flip.rs"
   },
   {
     "description": "Writes a frequency in hertz to one decimal place, or a dash for NaN.",
@@ -22256,14 +22346,14 @@
     "testFile": "crates/simbiguity-colour/src/difference.rs"
   },
   {
-    "description": "Applies the CIE L*a*b* cube-root transfer function with linear toe.",
-    "filePath": "xtask/src/realism.rs",
+    "description": "Evaluates the CIE L*a*b* piecewise cube-root transfer function.",
+    "filePath": "crates/simbiguity-reference/src/flip.rs",
     "name": "lab_f",
     "tags": [
       "realism",
       "flip"
     ],
-    "testFile": "xtask/src/realism_tests.rs"
+    "testFile": "crates/simbiguity-reference/src/flip.rs"
   },
   {
     "description": "How a surface of reflectance `reflectance` looks under `light`, in CIELAB, to an eye adapted to that light (white = a perfect white surface under the same light). Fails with [`ColourError::NoLight`] for a light with no visible light.",
@@ -23420,14 +23510,14 @@
     "testFile": "site/demos/signals/charts.test.js"
   },
   {
-    "description": "Converts linear sRGB tristimulus values into CIE XYZ (D65).",
-    "filePath": "xtask/src/realism.rs",
+    "description": "Converts linear sRGB values to CIE 1931 XYZ under D65 white.",
+    "filePath": "crates/simbiguity-reference/src/flip.rs",
     "name": "linear_rgb_to_xyz",
     "tags": [
       "realism",
       "flip"
     ],
-    "testFile": "xtask/src/realism_tests.rs"
+    "testFile": "crates/simbiguity-reference/src/flip.rs"
   },
   {
     "description": "Encodes a linear RGB channel in 0..=1 into an sRGB byte.",
@@ -30851,6 +30941,16 @@
     "testFile": "crates/simbiguity-render/src/shadow.rs"
   },
   {
+    "description": "Evaluates the short-wavelength Planck blackbody cumulative fraction for dimensionless x >= 1 via the rapidly convergent exponential series.",
+    "filePath": "crates/simbiguity-colour/src/blackbody.rs",
+    "name": "planck_cdf_large_x",
+    "tags": [
+      "colour-science",
+      "blackbody"
+    ],
+    "testFile": "crates/simbiguity-colour/src/blackbody.rs"
+  },
+  {
     "description": "Planck's law spectral radiance at a wavelength and temperature, up to a constant factor.",
     "filePath": "crates/simbiguity-colour/src/blackbody.rs",
     "name": "planck_relative",
@@ -30867,6 +30967,26 @@
       "colour-science"
     ],
     "testFile": "crates/simbiguity-colour/src/spectrum.rs"
+  },
+  {
+    "description": "Evaluates the long-wavelength Planck blackbody tail fraction for dimensionless 0 <= x < 1 via the Bernoulli power series.",
+    "filePath": "crates/simbiguity-colour/src/blackbody.rs",
+    "name": "planck_tail_small_x",
+    "tags": [
+      "colour-science",
+      "blackbody"
+    ],
+    "testFile": "crates/simbiguity-colour/src/blackbody.rs"
+  },
+  {
+    "description": "Computes the dimensionless Planck radiation parameter x = c2 / (lambda * T) from wavelength in nanometres and temperature in kelvin.",
+    "filePath": "crates/simbiguity-colour/src/blackbody.rs",
+    "name": "planck_x",
+    "tags": [
+      "colour-science",
+      "blackbody"
+    ],
+    "testFile": "crates/simbiguity-colour/src/blackbody.rs"
   },
   {
     "description": "Constructs the browser API facade object exposing SCENES, SPECIES, COMPETITION, and scene() over a verified plants bridge.",
@@ -31294,6 +31414,16 @@
       "rigid-body-contacts"
     ],
     "testFile": "crates/simbiguity-walk-wasm/src/props_tests.rs"
+  },
+  {
+    "description": "Computes Heskestad's Gaussian thermal plume half-width max(PLUME_SPREAD_RATIO * dz, PLUME_MIN_HALF_WIDTH) above the virtual origin.",
+    "filePath": "crates/simbiguity-chemistry/src/flames.rs",
+    "name": "plume_half_width_for",
+    "tags": [
+      "chemistry",
+      "flames"
+    ],
+    "testFile": "crates/simbiguity-chemistry/src/flames.rs"
   },
   {
     "description": "Formats a plume excess temperature above ROOM_KELVIN as Celsius plus kelvin excess for flame readouts.",
@@ -35954,14 +36084,14 @@
     "testFile": "crates/simbiguity-render-wasm/src/status.rs"
   },
   {
-    "description": "Renders a Scene natively with the live BRDF, shadow, probe/IBL, and AgX tonemap model plus G-buffer.",
-    "filePath": "xtask/src/realism_render.rs",
+    "description": "Renders a Scene on CPU matching simbiguity-render's BRDF, shadows, irradiance probes, and AgX tonemap, returning an RgbImage and GBuffer.",
+    "filePath": "crates/simbiguity-reference/src/render.rs",
     "name": "render_live",
     "tags": [
       "realism",
       "render"
     ],
-    "testFile": "xtask/src/realism_tests.rs"
+    "testFile": "crates/simbiguity-reference/src/render.rs"
   },
   {
     "description": "Converts a simbiguity-materials catalog id, finish, wetness and seed into a full physically based renderer Material (albedo, roughness, IOR, coat, sheen, anisotropy, transmission, SSS, wet clearcoat).",
@@ -36841,24 +36971,24 @@
     "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
   },
   {
-    "description": "Runs the native PhotoRenderer path tracer to a fixed sample count with disk caching by scene hash.",
-    "filePath": "xtask/src/realism_render.rs",
+    "description": "Renders a path-traced reference image via PhotoRenderer with deterministic on-disk RGBA8 caching keyed by scene_cache_hash.",
+    "filePath": "crates/simbiguity-reference/src/render.rs",
     "name": "render_reference_cached",
     "tags": [
       "realism",
       "render"
     ],
-    "testFile": "xtask/src/realism_tests.rs"
+    "testFile": "crates/simbiguity-reference/src/render.rs"
   },
   {
-    "description": "Renders a native path-traced reference image for a scene and camera using PhotoRenderer with an explicit RNG base seed.",
-    "filePath": "xtask/src/realism_render.rs",
+    "description": "Renders a deterministic path-traced reference image via PhotoRenderer with an explicit RNG seed, parallelised across rows under std.",
+    "filePath": "crates/simbiguity-reference/src/render.rs",
     "name": "render_reference_with_seed",
     "tags": [
       "realism",
       "render"
     ],
-    "testFile": "xtask/src/realism_tests.rs"
+    "testFile": "crates/simbiguity-reference/src/render.rs"
   },
   {
     "description": "Builds simbiguity-plot line meshes, draw commands, and tick labels for a canvas chart.",
@@ -37465,14 +37595,14 @@
     }
   },
   {
-    "description": "Applies precomputed texture mean colours onto a material albedo and roughness/metallic channels for live realism shading.",
-    "filePath": "xtask/src/realism_render.rs",
+    "description": "Applies precomputed linear texture mean colours and roughness/metallic factors onto a Material for live CPU shading.",
+    "filePath": "crates/simbiguity-reference/src/render.rs",
     "name": "resolve_material_maps",
     "tags": [
       "realism",
       "render"
     ],
-    "testFile": "xtask/src/realism_tests.rs"
+    "testFile": "crates/simbiguity-reference/src/render.rs"
   },
   {
     "description": "Resolves a prop part catalog material through MaterialCache with tint, emissive and texture fallback.",
@@ -38502,6 +38632,16 @@
     "testFile": "crates/simbiguity-turbid/src/monte_carlo_tests.rs"
   },
   {
+    "description": "Interpolates a single scalar error value in [0, 1] along the 6-stop Magma heatmap colour ramp.",
+    "filePath": "crates/simbiguity-reference/src/image.rs",
+    "name": "sample_magma",
+    "tags": [
+      "realism",
+      "image"
+    ],
+    "testFile": "crates/simbiguity-reference/src/image.rs"
+  },
+  {
     "description": "Bilinearly samples a precomputed directional-albedo LUT texture matching GPU texel-centre filtering.",
     "filePath": "crates/simbiguity-render/src/brdf_layers.rs",
     "name": "sample_multiscatter_lut",
@@ -38795,14 +38935,14 @@
     "testFile": "site/demos/colour/components/components.test.js"
   },
   {
-    "description": "Computes a deterministic FNV-1a cache key for a scene, camera, resolution, and sample count.",
-    "filePath": "xtask/src/realism_render.rs",
+    "description": "Computes a deterministic 64-bit FNV-1a cache hash over a scene's geometry, materials, lights, camera, resolution, and sample count.",
+    "filePath": "crates/simbiguity-reference/src/render.rs",
     "name": "scene_cache_hash",
     "tags": [
       "realism",
       "render"
     ],
-    "testFile": "xtask/src/realism_tests.rs"
+    "testFile": "crates/simbiguity-reference/src/render.rs"
   },
   {
     "description": "Clear colour for the main scene pass: transparent black when active volumetric clouds will fill the sky background, `scene.clear` otherwise.",
@@ -39596,34 +39736,34 @@
     ]
   },
   {
-    "description": "Evaluates direct shadowed GGX BRDF illumination from all scene lights at a surface hit.",
-    "filePath": "xtask/src/realism_render.rs",
+    "description": "Evaluates direct illumination, shadow occlusion, IES profiles, and BRDF reflectance for all lights at a hit point.",
+    "filePath": "crates/simbiguity-reference/src/render.rs",
     "name": "shade_direct_lights",
     "tags": [
       "realism",
       "render"
     ],
-    "testFile": "xtask/src/realism_tests.rs"
+    "testFile": "crates/simbiguity-reference/src/render.rs"
   },
   {
-    "description": "Evaluates indirect diffuse lighting from irradiance probes, sky IBL, or ambient fallback.",
-    "filePath": "xtask/src/realism_render.rs",
+    "description": "Evaluates probe/IBL/ambient indirect diffuse, split-sum specular, sheen, clearcoat, and glass transmission radiance at a hit point.",
+    "filePath": "crates/simbiguity-reference/src/render.rs",
     "name": "shade_indirect_ambient",
     "tags": [
       "realism",
       "render"
     ],
-    "testFile": "xtask/src/realism_tests.rs"
+    "testFile": "crates/simbiguity-reference/src/render.rs"
   },
   {
-    "description": "Computes total live-renderer radiance for a primary ray hit combining emissive, direct, and indirect terms.",
-    "filePath": "xtask/src/realism_render.rs",
+    "description": "Shades a primary surface intersection combining unlit/emissive radiance, direct lights, and indirect ambient lighting.",
+    "filePath": "crates/simbiguity-reference/src/render.rs",
     "name": "shade_live_hit",
     "tags": [
       "realism",
       "render"
     ],
-    "testFile": "xtask/src/realism_tests.rs"
+    "testFile": "crates/simbiguity-reference/src/render.rs"
   },
   {
     "description": "Computes the RGB colour of one pixel in the pool view, handling solid walls, narrow-band debug shading, normal depth-tinted water, and tap pipes.",
@@ -41754,6 +41894,16 @@
     "testFile": "crates/simbiguity-render/src/tonemap.rs"
   },
   {
+    "description": "Decodes an sRGB channel in [0, 1] to linear light per IEC 61966-2-1.",
+    "filePath": "crates/simbiguity-reference/src/flip.rs",
+    "name": "srgb_to_linear",
+    "tags": [
+      "realism",
+      "flip"
+    ],
+    "testFile": "crates/simbiguity-reference/src/flip.rs"
+  },
+  {
     "description": "Decodes an sRGB-encoded value back to linear light, the inverse of the sRGB curve.",
     "filePath": "crates/simbiguity-texture/src/image.rs",
     "name": "srgb_to_linear",
@@ -41761,16 +41911,6 @@
       "textures"
     ],
     "testFile": "crates/simbiguity-texture/src/image.rs"
-  },
-  {
-    "description": "Converts an sRGB channel value in 0..=1 to linear light per IEC 61966-2-1.",
-    "filePath": "xtask/src/realism.rs",
-    "name": "srgb_to_linear",
-    "tags": [
-      "realism",
-      "flip"
-    ],
-    "testFile": "xtask/src/realism_tests.rs"
   },
   {
     "description": "Converts an 8-bit sRGB channel value to linear floating-point reflectance.",
@@ -44550,14 +44690,14 @@
     "testFile": "crates/simbiguity-render/src/trace/tests.rs"
   },
   {
-    "description": "Converts an sRGB image into separate Y, Cx, and Cz opponent planes.",
-    "filePath": "xtask/src/realism.rs",
+    "description": "Converts an sRGB RgbImage into separate Y, Cx, and Cz opponent colour planes.",
+    "filePath": "crates/simbiguity-reference/src/flip.rs",
     "name": "to_ycxcz_planes",
     "tags": [
       "realism",
       "flip"
     ],
-    "testFile": "xtask/src/realism_tests.rs"
+    "testFile": "crates/simbiguity-reference/src/flip.rs"
   },
   {
     "description": "The closed-door list with one door toggled, kept sorted, without changing the input.",
@@ -44594,14 +44734,14 @@
     "testFile": "site/demos/turbid/draw-utils.test.js"
   },
   {
-    "description": "Applies camera exposure, AgX filmic tonemapping, and sRGB encoding to linear radiance.",
-    "filePath": "xtask/src/realism_render.rs",
+    "description": "Scales linear scene radiance by exposure, applies AgX filmic tonemapping, and encodes to sRGB [0, 1].",
+    "filePath": "crates/simbiguity-reference/src/render.rs",
     "name": "tone_and_encode",
     "tags": [
       "realism",
       "render"
     ],
-    "testFile": "xtask/src/realism_tests.rs"
+    "testFile": "crates/simbiguity-reference/src/render.rs"
   },
   {
     "description": "Tone-maps an exposed linear RGB colour to display-linear 0..1: AgX inset, filmic curve per channel, outset normalised by row sums so greys stay exactly on the curve, clamp.",
@@ -44721,6 +44861,26 @@
     "testFile": "crates/simbiguity-optics/src/trace.rs"
   },
   {
+    "description": "Traces a centre-pixel camera ray against scene triangles and area lights to populate a GBufferPixel.",
+    "filePath": "crates/simbiguity-reference/src/render.rs",
+    "name": "trace_gbuffer_pixel",
+    "tags": [
+      "realism",
+      "render"
+    ],
+    "testFile": "crates/simbiguity-reference/src/render.rs"
+  },
+  {
+    "description": "Traces one primary shading ray for the CPU live renderer, returning area-light emission, shaded hit radiance, or sky radiance.",
+    "filePath": "crates/simbiguity-reference/src/render.rs",
+    "name": "trace_live_sample",
+    "tags": [
+      "realism",
+      "render"
+    ],
+    "testFile": "crates/simbiguity-reference/src/render.rs"
+  },
+  {
     "description": "Traces one Monte Carlo path through a TraceScene using MIS and returns linear RGB radiance in nits.",
     "filePath": "crates/simbiguity-render/src/trace/integrator.rs",
     "name": "trace_radiance",
@@ -44773,6 +44933,16 @@
       "reference-renderer"
     ],
     "testFile": "crates/simbiguity-render/src/trace/tests.rs"
+  },
+  {
+    "description": "Traces all pixels in one scanline of a path-traced reference render across sample passes and encodes each pixel to sRGB.",
+    "filePath": "crates/simbiguity-reference/src/render.rs",
+    "name": "trace_reference_row",
+    "tags": [
+      "realism",
+      "render"
+    ],
+    "testFile": "crates/simbiguity-reference/src/render.rs"
   },
   {
     "description": "Traces one MCML photon packet through a multi-layer slab with implicit absorption weighting, Russian roulette, and optional (x, z) path recording.",
@@ -45824,6 +45994,16 @@
       "rhythms"
     ],
     "testFile": "crates/simbiguity-rhythms/src/kuramoto.rs"
+  },
+  {
+    "description": "Validates a strictly positive finite temperature and a non-negative non-NaN cutoff wavelength for blackbody fraction queries.",
+    "filePath": "crates/simbiguity-colour/src/blackbody.rs",
+    "name": "validate_cutoff",
+    "tags": [
+      "colour-science",
+      "blackbody"
+    ],
+    "testFile": "crates/simbiguity-colour/src/blackbody.rs"
   },
   {
     "description": "Validates a strictly positive finite distance and valid ambient index.",
@@ -49039,14 +49219,14 @@
     "testFile": "repo-rules/src/static_checks_tests.rs"
   },
   {
-    "description": "Appends a length-prefixed, CRC32-checksummed PNG chunk to an output byte buffer.",
-    "filePath": "xtask/src/realism_image.rs",
+    "description": "Appends a length-prefixed PNG chunk and its CRC-32 trailer to an output buffer.",
+    "filePath": "crates/simbiguity-reference/src/image.rs",
     "name": "write_png_chunk",
     "tags": [
       "realism",
       "image"
     ],
-    "testFile": "xtask/src/realism_tests.rs"
+    "testFile": "crates/simbiguity-reference/src/image.rs"
   },
   {
     "description": "Appends up to 40 individual seeded offspring genotype/phenotype cards to cross readout JSON.",
@@ -49160,14 +49340,14 @@
     "testFile": "crates/simbiguity-sky/src/preetham.rs"
   },
   {
-    "description": "Converts CIE XYZ to Hunt-adjusted L*a*b* as specified in FLIP (Andersson et al. 2020).",
-    "filePath": "xtask/src/realism.rs",
+    "description": "Converts CIE XYZ to CIE L*a*b* with the Andersson et al. 2020 Hunt lightness chroma adjustment.",
+    "filePath": "crates/simbiguity-reference/src/flip.rs",
     "name": "xyz_to_hunt_lab",
     "tags": [
       "realism",
       "flip"
     ],
-    "testFile": "xtask/src/realism_tests.rs"
+    "testFile": "crates/simbiguity-reference/src/flip.rs"
   },
   {
     "description": "Converts CIE XYZ to linear sRGB with the IEC 61966-2-1 D65 matrix.",
@@ -49179,14 +49359,14 @@
     "testFile": "crates/simbiguity-colour/src/blackbody.rs"
   },
   {
-    "description": "Transforms CIE XYZ into the YCxCz opponent colour space for spatial CSF filtering.",
-    "filePath": "xtask/src/realism.rs",
+    "description": "Converts CIE XYZ to linear YCxCz opponent colour coordinates.",
+    "filePath": "crates/simbiguity-reference/src/flip.rs",
     "name": "xyz_to_ycxcz",
     "tags": [
       "realism",
       "flip"
     ],
-    "testFile": "xtask/src/realism_tests.rs"
+    "testFile": "crates/simbiguity-reference/src/flip.rs"
   },
   {
     "description": "Computes the current vertical bounding span max_y minus min_y of a volumetric soft body.",
@@ -49198,14 +49378,14 @@
     "testFile": "crates/simbiguity-physics-view/src/softbody.rs"
   },
   {
-    "description": "Transforms CSF-filtered YCxCz opponent coordinates back into CIE XYZ.",
-    "filePath": "xtask/src/realism.rs",
+    "description": "Converts YCxCz opponent colour coordinates back to CIE XYZ.",
+    "filePath": "crates/simbiguity-reference/src/flip.rs",
     "name": "ycxcz_to_xyz",
     "tags": [
       "realism",
       "flip"
     ],
-    "testFile": "xtask/src/realism_tests.rs"
+    "testFile": "crates/simbiguity-reference/src/flip.rs"
   },
   {
     "description": "Yields a macrotask between WebGL2 uploads so the browser stays responsive.",
@@ -49256,14 +49436,14 @@
     "testFile": "crates/simbiguity-audio/src/modal.rs"
   },
   {
-    "description": "Wraps raw PNG scanlines in an uncompressed stored-DEFLATE zlib stream with Adler-32 trailer.",
-    "filePath": "xtask/src/realism_image.rs",
+    "description": "Wraps raw scanline bytes in an uncompressed stored-DEFLATE zlib stream with Adler-32 trailer.",
+    "filePath": "crates/simbiguity-reference/src/image.rs",
     "name": "zlib_store",
     "tags": [
       "realism",
       "image"
     ],
-    "testFile": "xtask/src/realism_tests.rs"
+    "testFile": "crates/simbiguity-reference/src/image.rs"
   },
   {
     "description": "The camera distance factor for a wheel turn: out on positive deltaY, in otherwise.",

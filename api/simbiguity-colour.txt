@@ -13,7 +13,11 @@ bands.rs: impl Bands :: pub fn surface_xyz(&self, light: &Bands) -> Result<Xyz, 
 bands.rs: pub const BAND_XYZ: [[f64; 3]; BANDS] = [
 bands.rs: pub fn band_xyz_weights() -> [[f64; 3]; BANDS]
 bands.rs: pub fn summed_band_weights() -> [[f64; 3]; BANDS]
+blackbody.rs: pub const WIEN_DISPLACEMENT_NM_K: f64 = 2_897_771.955
 blackbody.rs: pub fn planck_relative(nm: f64, kelvin: f64) -> f64
+blackbody.rs: pub fn fraction_below(kelvin: f64, cutoff_nm: f64) -> Result<f64, ColourError>
+blackbody.rs: pub fn fraction_above(kelvin: f64, cutoff_nm: f64) -> Result<f64, ColourError>
+blackbody.rs: pub fn band_fraction(kelvin: f64, lo_nm: f64, hi_nm: f64) -> Result<f64, ColourError>
 blackbody.rs: pub fn cie_xyz_bar(nm: f64) -> [f64; 3]
 blackbody.rs: pub fn xyz_to_linear_srgb([x, y, z]: [f64; 3]) -> [f64; 3]
 blackbody.rs: pub fn blackbody_rgb(kelvin: f64) -> [f64; 3]
@@ -84,7 +88,7 @@ lib.rs: pub mod pigment_data
 lib.rs: pub mod pigments
 lib.rs: pub mod spectrum
 lib.rs: pub use bands::{Bands, BANDS, BAND_EDGES_NM}
-lib.rs: pub use blackbody::blackbody_rgb
+lib.rs: pub use blackbody::{band_fraction, blackbody_rgb, fraction_above, fraction_below, WIEN_DISPLACEMENT_NM_K}
 lib.rs: pub use cie::{light_xyz, surface_xyz, to_srgb8, white_point, Xyz}
 lib.rs: pub use difference::{adapt, delta_e_2000, difference_under, lab_under, Lab}
 lib.rs: pub use error::ColourError

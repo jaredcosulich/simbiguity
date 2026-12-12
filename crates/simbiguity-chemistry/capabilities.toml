@@ -126,19 +126,20 @@ proves = ["flicker::tests", "flame_scenes::tests"]
 
 [[capability]]
 name = "Flame plume temperature and radiant heat"
-description = "Centreline air temperature rising above a flame by height and radiant heat flux to a nearby surface: for an 80 W paraffin candle in a 20 °C room, the plume is about 192 K above room temperature at 10 cm and 57 K at 20 cm, with about 191 W/m² of radiant heat at 10 cm."
+description = "Centreline and off-axis air temperature rising above a flame by height and radial offset, plus radiant heat flux to a nearby surface: for an 80 W paraffin candle in a 20 °C room, the centreline plume is about 192 K above room temperature at 10 cm and 57 K at 20 cm, falling off radially as a Gaussian exp(−r²/b²) with b = 0.12·(z − z₀), with about 191 W/m² of radiant heat at 10 cm."
 demo = "demos/flames/"
-model = "Heskestad's far-field centreline excess temperature ΔT₀ = 9.1·(T∞/(g·c_p²·ρ∞²))^⅓·Q_c^⅔·(z − z₀)^−⁵⁄₃ with virtual origin z₀ = 0.083·Q^⅖ − 1.02·D and ideal-gas air density, capped inside the continuous flame at McCaffrey's 800 K excess; point-source radiant flux q″ = (1 − χ_c)·Q / (4π r²)."
+model = "Heskestad's far-field centreline excess temperature ΔT₀ = 9.1·(T∞/(g·c_p²·ρ∞²))^⅓·Q_c^⅔·(z − z₀)^−⁵⁄₃ with virtual origin z₀ = 0.083·Q^⅖ − 1.02·D and ideal-gas air density, capped inside the continuous flame at McCaffrey's 800 K excess; Gaussian radial profile ΔT(z, r) = ΔT₀(z)·exp(−r²/b²) with half-width b = max(0.12·(z − z₀), 5 mm); point-source radiant flux q″ = (1 − χ_c)·Q / (4π r²)."
 assumptions = [
     "Correlations come from fires tens of centimetres to metres across; at candle scale the shape is right and absolute numbers are approximate (expect tens of percent).",
     "The plume is steady and axisymmetric in still air; draughts are not coupled into the plume temperature.",
-    "Centreline temperature only; off-axis temperatures fall off roughly like a Gaussian.",
+    "Off-axis spread uses the constant-ratio Boussinesq Gaussian half-width b = 0.12·(z − z₀) floored at 5 mm near the flame, omitting Heskestad's (T₀/T∞)^½ density-ratio widening.",
     "Point-source radiation holds beyond about one flame length (about 4 cm for a candle); nearer surfaces get an overestimate.",
 ]
-valid_range = "Heights ≥ 0 m above the fuel surface, positive ambient temperatures, and distances beyond about one flame length for point-source radiation."
+valid_range = "Heights ≥ 0 m above the fuel surface, finite radial offsets, positive ambient temperatures, and distances beyond about one flame length for point-source radiation."
 references = [
     { title = "McCaffrey, Purely Buoyant Diffusion Flames: Some Experimental Results, NBSIR 79-1910, NIST (1979)", url = "https://doi.org/10.6028/NBS.IR.79-1910" },
     { title = "Heskestad, Engineering relations for fire plumes, Fire Safety Journal 7 (1984)", url = "https://doi.org/10.1016/0379-7112(84)90005-5" },
+    { title = "George, Alpert & Tamanini, Turbulent measurements in an axisymmetric buoyant plume, Int. J. Heat Mass Transfer 20 (1977)", url = "https://doi.org/10.1016/0017-9310(77)90123-5" },
     { title = "U.S. NRC, Fire Dynamics Tools (NUREG-1805), Chapter 9: Estimating Centerline Temperature of a Buoyant Fire Plume", url = "https://www.nrc.gov/reading-rm/doc-collections/nuregs/staff/sr1805/" },
 ]
 proves = [
@@ -154,4 +155,7 @@ proves = [
     "flames::tests::warmer_room_gives_a_hotter_plume",
     "flames::tests::candle_radiant_flux_at_10_cm",
     "flames::tests::negative_height_is_refused",
+    "flames::tests::off_axis_plume_matches_centreline_on_axis",
+    "flames::tests::off_axis_plume_falls_to_one_over_e",
+    "flames::tests::off_axis_plume_never_exceeds_mccaffrey_cap",
 ]

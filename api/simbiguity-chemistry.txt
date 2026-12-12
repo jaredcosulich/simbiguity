@@ -61,6 +61,8 @@ flames.rs: pub const AIR_SPECIFIC_HEAT: f64 = 1005.0
 flames.rs: pub const PLUME_COEFFICIENT: f64 = 3.4
 flames.rs: pub const PLUME_TEMPERATURE_COEFFICIENT: f64 = 9.1
 flames.rs: pub const FLAME_EXCESS_CAP: f64 = 800.0
+flames.rs: pub const PLUME_SPREAD_RATIO: f64 = 0.12
+flames.rs: pub const PLUME_MIN_HALF_WIDTH: f64 = 0.005
 flames.rs: pub const WICK_SCALE: f64 = 0.01
 flames.rs: pub const SOOT_SCALE: f64 = 0.005
 flames.rs: pub struct FlameState
@@ -101,6 +103,8 @@ flames.rs: impl Flame :: pub fn snuff(&mut self)
 flames.rs: impl Flame :: pub fn plume_speed(&self, height: f64) -> f64
 flames.rs: impl Flame :: pub fn plume_excess_temperature(&self, height: f64, ambient_kelvin: f64) -> Result<f64, ChemistryError>
 flames.rs: impl Flame :: pub fn plume_temperature(&self, height: f64, ambient_kelvin: f64) -> Result<f64, ChemistryError>
+flames.rs: impl Flame :: pub fn plume_half_width(&self, height: f64) -> Result<f64, ChemistryError>
+flames.rs: impl Flame :: pub fn plume_temperature_at(&self, height: f64, radial_offset: f64, ambient_kelvin: f64) -> Result<f64, ChemistryError>
 flames.rs: impl Flame :: pub fn radiant_flux(&self, distance: f64) -> Result<f64, ChemistryError>
 flames.rs: impl Flame :: pub fn buoyancy_flux(&self) -> f64
 flames.rs: impl Flame :: pub fn try_step(&mut self, dt: Seconds) -> Result<(), ChemistryError>

@@ -34,6 +34,14 @@ import {
   runCompositeParityInBrowser,
   summarizeCompositeVariant,
 } from "../../scripts/shader-parity/composite-runner.js";
+import {
+  buildTwinkleBisectVariants,
+  loadMoonlitTwinklePayload,
+  readSiteShaders,
+  renderTwinkleVariantsInPage,
+  runMoonlitTwinkleInBrowser,
+  summarizeLuminanceFrames,
+} from "../../scripts/shader-parity/twinkle-runner.js";
 
 const REPO_ROOT = path.resolve(new URL("../..", import.meta.url).pathname);
 const PBR_FRAG_PATH = path.join(REPO_ROOT, "site/js/shaders/pbr.frag");
@@ -56,8 +64,9 @@ const BASELINE_REALISM_FLOORS = Object.freeze({
 
 let cachedPbrRun = null;
 let cachedCompositeRun = null;
+let cachedTwinkleRun = null;
 
-/** Lazily runs the full P0 `pbr.frag` + 18-mutation WebGL2 parity sweep once per process. */
+/** Lazily runs the full P0 `pbr.frag` + 19-mutation WebGL2 parity sweep once per process. */
 function getSharedPbrRun() {
   if (!cachedPbrRun) {
     cachedPbrRun = runPbrParityInBrowser({
@@ -66,6 +75,17 @@ function getSharedPbrRun() {
     });
   }
   return cachedPbrRun;
+}
+
+/** Lazily runs the 32-frame moonlit still-frame WebGL2 twinkle & noise capture once per process. */
+function getSharedTwinkleRun() {
+  if (!cachedTwinkleRun) {
+    cachedTwinkleRun = runMoonlitTwinkleInBrowser({
+      repoRoot: REPO_ROOT,
+      requireBrowser: isCiOrRequired(),
+    });
+  }
+  return cachedTwinkleRun;
 }
 
 /** Lazily runs the full P0 `composite.frag` + 9-mutation WebGL2 parity sweep once per process. */
@@ -173,12 +193,12 @@ describe("P0 shader-parity shared helpers and fault injectors", () => {
     );
   });
 
-  // Verifies all 18 pbr.frag and 9 composite.frag in-memory mutations apply cleanly and fail on empty source.
+  // Verifies all 19 pbr.frag and 9 composite.frag in-memory mutations apply cleanly and fail on empty source.
   it("applies every P0 pbr and composite mutation in memory and rejects missing anchors", () => {
     const pbrSrc = fs.readFileSync(PBR_FRAG_PATH, "utf8");
     const pbrVariants = buildPbrParityVariants(pbrSrc);
     assert.equal(pbrVariants.baseline, pbrSrc);
-    assert.equal(Object.keys(PBR_MUTATIONS).length, 18);
+    assert.equal(Object.keys(PBR_MUTATIONS).length, 19);
     assert.deepEqual(Object.keys(PBR_MUTATION_TARGETS), Object.keys(PBR_MUTATIONS));
     for (const [name, fn] of Object.entries(PBR_MUTATIONS)) {
       assert.notEqual(pbrVariants[name], pbrSrc, `PBR mutation ${name} must alter pbr.frag`);
@@ -220,11 +240,13 @@ describe("P0 shader-parity shared helpers and fault injectors", () => {
       screenGi: Object.fromEntries(pbrRef.screenGiCases.map((c) => [c.name, c.expectedSpec])),
       subsurface: Object.fromEntries(pbrRef.subsurfaceCases.map((c) => [c.name, c.expectedSurface])),
       triplanar: Object.fromEntries(pbrRef.triplanarCases.map((c) => [c.name, c.expectedWeights])),
+      specularAa: Object.fromEntries(pbrRef.specularAaCases.map((c) => [c.name, c.expected])),
     };
     const pbrSummary = summarizePbrVariant(synthPbr, pbrRef);
     assert.equal(pbrSummary.brdf.maxAbs, 0);
     assert.equal(pbrSummary.ltc.maxAbs, 0);
     assert.equal(pbrSummary.iblClearcoat.maxAbs, 0);
+    assert.equal(pbrSummary.specularAa.maxAbs, 0);
 
     const compRef = loadRustCompositeRef(REPO_ROOT);
     assert.equal(compRef.target, "composite");
@@ -309,6 +331,7 @@ describe("P0 WebGL2 shader parity execution and acceptance values", () => {
       "screenGi",
       "subsurface",
       "triplanar",
+      "specularAa",
     ];
     for (const cat of categories) {
       assert.ok(
@@ -401,6 +424,7 @@ describe("P0 WebGL2 shader parity execution and acceptance values", () => {
       envBrdf: (r) => r.screenGi,
       thinSss: (r) => r.subsurface,
       triplanar: (r) => r.triplanar,
+      specularAa: (r) => r.specularAa,
     };
 
     let pbrCaught = 0;
@@ -437,8 +461,104 @@ describe("P0 WebGL2 shader parity execution and acceptance values", () => {
     }
     assert.equal(compCaught, Object.keys(COMPOSITE_MUTATIONS).length);
 
-    const brokenShaderCopiesCaught = pbrCaught === 18 && compCaught === 9 ? 1 : 0;
+    const brokenShaderCopiesCaught = pbrCaught === 19 && compCaught === 9 ? 1 : 0;
     assert.equal(brokenShaderCopiesCaught, 1);
+  });
+
+  // Verifies twinkle-runner pure helpers summarize luminance frames, build bisect shader variants, and load payloads.
+  it("summarizes luminance frames and builds moonlit twinkle bisect variants", () => {
+    const empty = summarizeLuminanceFrames([], { width: 5, height: 5, warmup: 2 });
+    assert.equal(empty.twinkleFraction, 0);
+    assert.equal(empty.temporalNoiseP99, 0);
+
+    const flat = new Float32Array(25).fill(0.1);
+    const spike = new Float32Array(25).fill(0.1);
+    spike[12] = 0.9;
+    const steady = summarizeLuminanceFrames([spike, spike, spike, spike], {
+      width: 5,
+      height: 5,
+      warmup: 1,
+    });
+    assert.equal(steady.twinklePixels, 0);
+    assert.equal(steady.temporalNoiseMax, 0);
+
+    const flick = summarizeLuminanceFrames([flat, spike, flat, spike, flat], {
+      width: 5,
+      height: 5,
+      warmup: 1,
+    });
+    assert.equal(flick.twinklePixels, 1);
+    assert.equal(flick.innerPixels, 9);
+    assert.ok(Math.abs(flick.twinkleFraction - 1 / 9) < 1e-12);
+    assert.ok(Math.abs(flick.temporalNoiseMax - 0.4) < 1e-6);
+
+    const shaders = readSiteShaders(REPO_ROOT);
+    assert.ok(shaders["pbr.frag"] && shaders["taa.frag"] && shaders["composite.frag"]);
+    const variants = buildTwinkleBisectVariants(shaders);
+    assert.equal(variants.length, 7);
+    assert.equal(variants[0].name, "baseline");
+    for (const v of variants.slice(1)) {
+      const [file, src] = Object.entries(v.overrides)[0];
+      assert.notEqual(src, shaders[file], `bisect variant ${v.name} must alter ${file}`);
+    }
+
+    const smallPayload = loadMoonlitTwinklePayload(REPO_ROOT, { width: 16, height: 12, frames: 2 });
+    assert.equal(smallPayload.target, "moonlit-twinkle");
+    assert.equal(smallPayload.frameCommands.length, 2);
+    assert.equal(typeof renderTwinkleVariantsInPage, "function");
+  });
+
+  // Acceptance test: headless WebGL2 pbr.frag specular AA matches Rust model within 1e-3 and catches broken mutation.
+  it("specular_aa_parity", async (t) => {
+    const pbrRun = await getSharedPbrRun();
+    if (!pbrRun.available) {
+      assert.equal(isCiOrRequired(), false, "CI must never skip WebGL2 shader parity tests");
+      t.skip(pbrRun.reason);
+      return;
+    }
+
+    const base = pbrRun.results.baseline.specularAa;
+    assert.ok(
+      Math.abs(base.maxRel - 0) <= 1e-3,
+      `pbr.frag specularAa parity expected 0 +/- 1e-3, got maxRel=${base.maxRel}, maxAbs=${base.maxAbs} (worst=${base.worstCase})`,
+    );
+    const broken = pbrRun.results.specularAa.specularAa;
+    assert.ok(
+      broken.maxRel > 1e-2,
+      `broken specularAa mutation must fail parity check: maxRel=${broken.maxRel}`,
+    );
+  });
+
+  // Acceptance test: 32 still frames of normal-mapped surfaces under moonlight have twinkle fraction at most 0.0001.
+  it("moonlit_still_frame_twinkle_fraction", async (t) => {
+    const run = await getSharedTwinkleRun();
+    if (!run.available) {
+      assert.equal(isCiOrRequired(), false, "CI must never skip WebGL2 moonlit twinkle tests");
+      t.skip(run.reason);
+      return;
+    }
+
+    const m = run.results.baseline;
+    assert.ok(
+      m.twinkleFraction <= 0.0001,
+      `moonlit twinkle_fraction ${m.twinkleFraction} (${m.twinklePixels}/${m.innerPixels}) exceeded 0.0001`,
+    );
+  });
+
+  // Acceptance test: 32 still frames of normal-mapped surfaces under moonlight have post-warmup p99 temporal noise at most 0.01.
+  it("moonlit_still_frame_temporal_noise_p99", async (t) => {
+    const run = await getSharedTwinkleRun();
+    if (!run.available) {
+      assert.equal(isCiOrRequired(), false, "CI must never skip WebGL2 moonlit twinkle tests");
+      t.skip(run.reason);
+      return;
+    }
+
+    const m = run.results.baseline;
+    assert.ok(
+      m.temporalNoiseP99 <= 0.01,
+      `moonlit temporal_noise_p99 ${m.temporalNoiseP99} (max=${m.temporalNoiseMax}) exceeded 0.01`,
+    );
   });
 
   // Acceptance test: zero shader vs Rust mismatches remain above tolerance across all P0 categories.

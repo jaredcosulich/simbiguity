@@ -98,8 +98,9 @@ pub fn jitter_matrix(dx: f64, dy: f64, width: u32, height: u32) -> Mat4 {
 pub struct TaaFrame {
     /// World → clip with this frame's jitter: draw the scene with this.
     pub view_proj: Mat4,
-    /// This frame's jittered clip position → last frame's clip position
-    /// (unjittered, so the history stays put).
+    /// This frame's unjittered clip position → last frame's unjittered clip
+    /// position (identity when the camera is still so TAA history never drifts
+    /// by the per-frame Halton jitter offset).
     pub reproject: Mat4,
     /// The new frame's share of the result, `(0, 1]`; `1` = no history.
     pub blend: f32,
@@ -163,15 +164,14 @@ impl TaaHistory {
     ) -> TaaFrame {
         let (dx, dy) = jitter(self.frame);
         let jitter = jitter_matrix(dx, dy, render_width, render_height);
-        let unjitter = jitter_matrix(-dx, -dy, render_width, render_height);
         let history = self
             .previous
             .filter(|&(_, w, h)| (w, h) == (display_width, display_height))
             .map(|(m, _, _)| m);
         let (reproject, moving) = match (history, view_proj.inverse()) {
             (Some(prev), Some(inv)) => {
-                let r = prev * inv * unjitter;
-                (r, !nearly_identity(&(prev * inv)))
+                let r = prev * inv;
+                (r, !nearly_identity(&r))
             }
             _ => (Mat4::IDENTITY, false),
         };
@@ -665,5 +665,33 @@ mod tests {
         assert_eq!(gov.scale(), gov.config.max_scale);
         gov.set_scale(0.75);
         assert_eq!(gov.scale(), 0.75);
+    }
+
+    /// On a stationary camera, `TaaHistory::begin_scaled` keeps `reproject`
+    /// equal to the identity matrix across jittered frames so history lookups
+    /// never drift by the per-frame Halton sub-pixel jitter offset.
+    #[test]
+    fn still_camera_reproject_is_identity_across_jittered_frames() {
+        let mut taa = TaaHistory::new();
+        let vp = Mat4::perspective(1.0, 16.0 / 9.0, 0.1, 100.0)
+            * Mat4::translation(Vec3::new(0.25, -1.4, -2.5));
+        for frame_idx in 0..16 {
+            let f = taa.begin_scaled(&vp, 256, 160, 256, 160);
+            let max_err = f
+                .reproject
+                .m
+                .iter()
+                .zip(Mat4::IDENTITY.m.iter())
+                .map(|(a, b)| (a - b).abs())
+                .fold(0.0f64, f64::max);
+            assert!(
+                max_err <= 1e-12,
+                "frame {frame_idx}: still-camera reproject drifted by {max_err:.3e}"
+            );
+            // Subsequent frames still carry non-zero Halton sub-pixel jitter in view_proj.
+            if frame_idx > 0 {
+                assert_ne!(f.view_proj, vp);
+            }
+        }
     }
 }

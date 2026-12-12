@@ -24,7 +24,7 @@ use crate::shader_parity_json::{
 };
 use crate::shader_parity_pbr_env::{
     write_ibl_cases, write_ies_cases, write_ltc_cases, write_probe_cases, write_projector_cases,
-    write_screen_gi_cases, write_subsurface_cases, write_triplanar_cases,
+    write_screen_gi_cases, write_specular_aa_cases, write_subsurface_cases, write_triplanar_cases,
 };
 
 /// Shared baked LUT assets emitted once per `shader-parity-ref pbr` payload.
@@ -234,6 +234,7 @@ pub fn pbr_reference_json() -> String {
     write_screen_gi_cases(&mut out);
     write_subsurface_cases(&mut out);
     write_triplanar_cases(&mut out);
+    write_specular_aa_cases(&mut out);
 
     out.push('}');
     out

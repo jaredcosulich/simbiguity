@@ -42,6 +42,7 @@ export const PBR_MUTATION_TARGETS = Object.freeze({
   envBrdf: ["screenGi"],
   thinSss: ["subsurface"],
   triplanar: ["triplanar"],
+  specularAa: ["specularAa"],
 });
 
 /** Loads exact `f64` Rust P0 PBR reference payloads via `xtask shader-parity-ref pbr`. */
@@ -274,7 +275,7 @@ export function renderPbrParityInPage({
   for (let a = 0; a < 4; a++) {
     const tex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, tex);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, 1, 1, 0, gl.RGBA, gl.FLOAT, null);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, 2, 2, 0, gl.RGBA, gl.FLOAT, null);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + a, gl.TEXTURE_2D, tex, 0);
   }
   gl.drawBuffers([
@@ -359,7 +360,7 @@ export function renderPbrParityInPage({
 
     bindTex(0, cfg.albedoTex || whiteTex);
     bindTex(1, whiteTex);
-    bindTex(2, flatNormalTex);
+    bindTex(2, cfg.normalTex || flatNormalTex);
     bindTex(11, whiteTex);
     bindTex(12, cfg.projTex || whiteTex);
     bindTex(13, cfg.essTex || essTex);
@@ -388,7 +389,7 @@ export function renderPbrParityInPage({
     gl.uniform1f(u("u_exposure"), cfg.exposure ?? 1.0);
     gl.uniform1f(u("u_ambient"), cfg.ambient ?? 0.0);
     gl.uniform1f(u("u_linearOut"), 1.0);
-    gl.uniform4f(u("u_uvScale"), 1, 1, 0, cfg.multiscatter ? 1 : 0);
+    gl.uniform4f(u("u_uvScale"), 1, 1, cfg.normalStrength ?? 0, cfg.multiscatter ? 1 : 0);
     const tri = cfg.triplanar || [0, 0, 1, 0];
     gl.uniform4f(u("u_triplanar"), tri[0], tri[1], tri[2], tri[3]);
     gl.uniform4f(u("u_cloudShadow"), 0, 0, 1, 0);
@@ -439,6 +440,109 @@ export function renderPbrParityInPage({
     return [buf[0], buf[1], buf[2]];
   }
 
+  function evalSpecularAaCase(prog, c) {
+    const t = [1, 0, 0, -1];
+    const v = c.v;
+    const eye = [v[0] * 2.0, v[1] * 2.0, v[2] * 2.0];
+    const h = 1e-4;
+    const kx = c.kx;
+    const ky = c.ky;
+    const nBL = [-kx, 1, -ky];
+    const nBR = [kx, 1, -ky];
+    const nTR = [kx, 1, ky];
+    const nTL = [-kx, 1, ky];
+    const verts = new Float32Array([
+      -h, -h, 0, nBL[0], nBL[1], nBL[2], 0, 0, t[0], t[1], t[2], t[3],
+       h, -h, 0, nBR[0], nBR[1], nBR[2], 1, 0, t[0], t[1], t[2], t[3],
+       h,  h, 0, nTR[0], nTR[1], nTR[2], 1, 1, t[0], t[1], t[2], t[3],
+      -h, -h, 0, nBL[0], nBL[1], nBL[2], 0, 0, t[0], t[1], t[2], t[3],
+       h,  h, 0, nTR[0], nTR[1], nTR[2], 1, 1, t[0], t[1], t[2], t[3],
+      -h,  h, 0, nTL[0], nTL[1], nTL[2], 0, 1, t[0], t[1], t[2], t[3],
+    ]);
+    gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, verts);
+
+    const scale = 1.0 / h;
+    const viewProj = new Float32Array([
+      scale, 0, 0, 0,
+      0, scale, 0, 0,
+      0, 0, 0, 0,
+      0, 0, 0, 1,
+    ]);
+    const normalTex = makeTex2D(
+      1,
+      1,
+      gl.RGBA8,
+      gl.RGBA,
+      gl.UNSIGNED_BYTE,
+      new Uint8Array([128, 128, c.normalBz, 255]),
+    );
+
+    gl.useProgram(prog);
+    for (const [name, unit] of Object.entries(samplerUnits)) {
+      const loc = gl.getUniformLocation(prog, name);
+      if (loc) gl.uniform1i(loc, unit);
+    }
+    bindTex(0, whiteTex);
+    bindTex(1, whiteTex);
+    bindTex(2, normalTex);
+    bindTex(11, whiteTex);
+    bindTex(12, whiteTex);
+    bindTex(13, essTex);
+    bindTex(14, whiteTex);
+    bindTex(15, whiteTex);
+
+    const u = (name) => gl.getUniformLocation(prog, name);
+    gl.uniformMatrix4fv(u("u_model"), false, identity);
+    gl.uniformMatrix4fv(u("u_viewProj"), false, viewProj);
+    gl.uniform4f(u("u_color"), c.color[0], c.color[1], c.color[2], 1);
+    gl.uniform4f(u("u_surface"), c.surface[0], c.surface[1], c.surface[2], c.surface[3]);
+    gl.uniform4f(u("u_coat"), c.coat[0], c.coat[1], c.coat[2], c.coat[3]);
+    gl.uniform4f(u("u_sheen"), c.sheen[0], c.sheen[1], c.sheen[2], c.sheen[3]);
+    gl.uniform4f(u("u_film"), 0, 0, 1, 0);
+    gl.uniform4f(u("u_subsurface"), 0, 0, 0, 0);
+    gl.uniform4f(u("u_snow"), 0, 0, 0, 0);
+    gl.uniform4f(u("u_eye"), eye[0], eye[1], eye[2], 1);
+    gl.uniform1f(u("u_emissive"), 0);
+    gl.uniform1f(u("u_exposure"), 1.0);
+    gl.uniform1f(u("u_ambient"), 0.0);
+    gl.uniform1f(u("u_linearOut"), 1.0);
+    gl.uniform4f(u("u_uvScale"), 1, 1, c.normalStrength, 0);
+    gl.uniform4f(u("u_triplanar"), 0, 0, 1, c.triplanar ? 1 : 0);
+    gl.uniform4f(u("u_cloudShadow"), 0, 0, 1, 0);
+    gl.uniform4f(u("u_lightLutParams"), 32, 32, 0, 0);
+    for (let i = 0; i < 7; i++) gl.uniform4f(u(`u_skySh${i}`), 0, 0, 0, 0);
+    gl.uniform4f(u("u_skyIblParams"), 0, 0, 0, 0);
+    gl.uniform4f(u("u_probeOrigin"), 0, 0, 0, 0);
+    gl.uniform4f(u("u_probeSpacing"), 1, 1, 1, 1);
+    gl.uniform4f(u("u_probeCounts"), 0, 0, 0, 0);
+    gl.uniform4f(u("u_gi"), 1, 0, 0, 0);
+    gl.uniform1f(u("u_parallax"), 0);
+    gl.uniform1f(u("u_transmissionDiffuse"), 0);
+
+    const lights = new Float32Array(32 * 4);
+    lights.set(sunLightWords(c.l, c.lux), 0);
+    gl.uniform4fv(u("u_lights[0]"), lights);
+    gl.uniform1i(u("u_lightCount"), 1);
+    gl.uniform4f(u("u_shadowCascadeSplits"), 0, 0, 0, 0);
+    gl.uniform1f(u("u_shadowFrame"), 0);
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.viewport(0, 0, 2, 2);
+    gl.clearColor(0, 0, 0, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+    gl.readBuffer(gl.COLOR_ATTACHMENT0);
+    const colBuf = new Float32Array(4);
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.FLOAT, colBuf);
+    gl.readBuffer(gl.COLOR_ATTACHMENT2);
+    const surfBuf = new Float32Array(4);
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.FLOAT, surfBuf);
+    gl.deleteTexture(normalTex);
+    return { rgb: [colBuf[0], colBuf[1], colBuf[2]], roughness: surfBuf[3] };
+  }
+
   function sunLightWords(l, lux) {
     return [l[0], l[1], l[2], 0, 1, 1, 1, lux, 0, 0, 0, 0, 0, 0, 0, 0];
   }
@@ -459,6 +563,8 @@ export function renderPbrParityInPage({
       screenGi: {},
       subsurface: {},
       triplanar: {},
+      specularAa: {},
+      specularAaRoughness: {},
     };
 
     for (const c of rustRef.brdfCases) {
@@ -684,6 +790,14 @@ export function renderPbrParityInPage({
       }
     }
 
+    if (want("specularAa") && Array.isArray(rustRef.specularAaCases)) {
+      for (const c of rustRef.specularAaCases) {
+        const out = evalSpecularAaCase(prog, c);
+        res.specularAa[c.name] = out.rgb;
+        res.specularAaRoughness[c.name] = out.roughness;
+      }
+    }
+
     return res;
   }
 
@@ -727,6 +841,7 @@ export function summarizePbrVariant(rendered, rustRef) {
     screenGi: scanNamedRgbCases(rustRef.screenGiCases, rendered.screenGi, "expectedSpec"),
     subsurface: scanNamedRgbCases(rustRef.subsurfaceCases, rendered.subsurface, "expectedSurface"),
     triplanar: scanNamedRgbCases(rustRef.triplanarCases, rendered.triplanar, "expectedWeights"),
+    specularAa: scanNamedRgbCases(rustRef.specularAaCases || [], rendered.specularAa || {}),
   };
 }
 

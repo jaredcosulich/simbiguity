@@ -103,6 +103,13 @@ export const PBR_MUTATIONS = Object.freeze({
       "  w = a;\n  float s = w.x + w.y + w.z;",
       "triplanar_weights",
     ),
+  specularAa: (src) =>
+    replacePbr(
+      src,
+      "return clamp(tok + geo, 0.0, 1.0);",
+      "return 0.0;",
+      "specular_aa_variance",
+    ),
 });
 
 /** Builds `{ baseline, ...mutations }` shader sources in memory from unmodified `pbr.frag`. */

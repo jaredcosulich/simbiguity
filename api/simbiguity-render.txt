@@ -23,6 +23,11 @@ brdf.rs: pub use crate::ltc::{ltc_ggx, ltc_rect_irradiance, LtcTables}
 brdf.rs: pub const PI: f64 = core::f64::consts::PI
 brdf.rs: pub const DIELECTRIC_F0: f64 = 0.04
 brdf.rs: pub const MIN_ROUGHNESS: f64 = 0.045
+brdf.rs: pub const SPECULAR_AA_VARIANCE: f64 = 0.25
+brdf.rs: pub const SPECULAR_AA_THRESHOLD: f64 = 0.25
+brdf.rs: pub const TOKSVIG_MAX_VARIANCE: f64 = 0.5
+brdf.rs: pub fn specular_aa_variance(filtered_normal_len: f64, dn_dx: Vec3, dn_dy: Vec3) -> f64
+brdf.rs: pub fn specular_aa_roughness(roughness: f64, filtered_normal_len: f64, dn_dx: Vec3, dn_dy: Vec3) -> f64
 brdf.rs: pub fn alpha(roughness: f64) -> f64
 brdf.rs: pub fn ggx_d(n_dot_h: f64, alpha: f64) -> f64
 brdf.rs: pub fn smith_lambda(n_dot_x: f64, alpha: f64) -> f64
@@ -142,6 +147,7 @@ catalog_material.rs: pub const DEFAULT_BEVEL_RADIUS: f64 = 0.003
 catalog_material.rs: pub const DEFAULT_TEXTURE_SIZE: u32 = 64
 catalog_material.rs: pub fn bevel_radius_for(material_id: &str) -> f64
 catalog_material.rs: pub fn triplanar_weights(normal: Vec3) -> [f64; 3]
+catalog_material.rs: pub fn catalog_specular_aa_roughness(roughness: f64, normal_strength: f64, filtered_normal_len: f64, dn_dx: Vec3, dn_dy: Vec3) -> f64
 catalog_material.rs: pub fn seed_uv_offset(seed: u64) -> [f32; 2]
 catalog_material.rs: pub fn seed_variation(seed: u64) -> ([f32; 3], f32)
 catalog_material.rs: pub enum TextureRecipe
@@ -681,7 +687,7 @@ lib.rs: pub mod tonemap
 lib.rs: pub mod trace
 lib.rs: pub mod vision
 lib.rs: pub use camera::{Camera, FirstPersonCamera, OrbitCamera, PhysicalCamera}
-lib.rs: pub use catalog_material::{bevel_radius_for, catalog_material, render_material, seed_uv_offset, seed_variation, triplanar_weights, CachedMaps, Finish, MaterialCache, MaterialError, TextureRecipe, DEFAULT_BEVEL_RADIUS, DEFAULT_TEXTURE_SIZE}
+lib.rs: pub use catalog_material::{bevel_radius_for, catalog_material, catalog_specular_aa_roughness, render_material, seed_uv_offset, seed_variation, triplanar_weights, CachedMaps, Finish, MaterialCache, MaterialError, TextureRecipe, DEFAULT_BEVEL_RADIUS, DEFAULT_TEXTURE_SIZE}
 lib.rs: pub use clipmap::{Clipmap, ClipmapConfig, ClipmapLevel, DemHeightfield, FlatHeightfield, FnHeightfield, Heightfield, ProceduralTerrain, RingIndexSlices, Terrain}
 lib.rs: pub use clouds::{CloudLayer, CloudNoiseVolume, CloudType}
 lib.rs: pub use commands::{Blend, Command, CommandBuffer, Cull, Program, TargetFormat, Uniform, INSTANCE_TRANSFORM_STRIDE}

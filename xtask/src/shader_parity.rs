@@ -146,8 +146,22 @@ pub fn run_to_json(args: &[String]) -> Result<String, String> {
             }
             Ok(crate::shader_parity_composite::composite_reference_json())
         }
+        "moonlit-twinkle" => {
+            let (width, height, frames) = crate::realism::parse_moonlit_twinkle_args(
+                &args[1..],
+                (
+                    crate::realism::MOONLIT_TWINKLE_WIDTH,
+                    crate::realism::MOONLIT_TWINKLE_HEIGHT,
+                    crate::realism::MOONLIT_TWINKLE_FRAMES,
+                ),
+                1,
+            )?;
+            Ok(crate::realism::moonlit_twinkle_payload_json(
+                width, height, frames,
+            ))
+        }
         other => Err(format!(
-            "unknown shader-parity-ref target `{other}` (expected `shadow-filter`, `shadow-cascades`, `pbr`, or `composite`)"
+            "unknown shader-parity-ref target `{other}` (expected `shadow-filter`, `shadow-cascades`, `pbr`, `composite`, or `moonlit-twinkle`)"
         )),
     }
 }

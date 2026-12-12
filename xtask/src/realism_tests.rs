@@ -1497,3 +1497,128 @@ fn flip_values_unchanged_after_move() {
         );
     }
 }
+
+/// `compute_twinkle_metrics`, `count_twinkle_pixels`, `temporal_luma_std_stats`,
+/// and `srgb_luminance` report zero twinkle on steady frames and steady spikes,
+/// ignore dark quantization below `TWINKLE_LUMA_FLOOR`, exclude warmup frames,
+/// and detect a single interior pixel that toggles above 3× its 3×3 median.
+#[test]
+fn twinkle_metrics_detects_flickering_spikes_and_ignores_steady_frames() {
+    use crate::realism_twinkle::{
+        compute_twinkle_metrics, count_twinkle_pixels, srgb_luminance, temporal_luma_std_stats,
+    };
+
+    assert!((srgb_luminance([1.0, 1.0, 1.0]) - 1.0).abs() <= 1e-12);
+    assert_eq!(srgb_luminance([0.0, 0.0, 0.0]), 0.0);
+
+    // Empty and too-small (< 3x3) inputs return zero cleanly.
+    let empty = compute_twinkle_metrics(&[], 4);
+    assert_eq!(empty.frames, 0);
+    assert_eq!(empty.twinkle_fraction, 0.0);
+    assert_eq!(empty.temporal_noise_p99, 0.0);
+    assert_eq!(count_twinkle_pixels(&[vec![0.5; 4]], 2, 2), (0, 0));
+    assert_eq!(temporal_luma_std_stats(&[], 9), (0.0, 0.0));
+
+    // Steady 5x5 frames (even with a constant bright centre pixel) have zero twinkle & zero std.
+    let mut steady_spike = RgbImage::solid(5, 5, [0.1, 0.1, 0.1]);
+    steady_spike.pixels[2 * 5 + 2] = [0.9, 0.9, 0.9];
+    let steady = compute_twinkle_metrics(&vec![steady_spike.clone(); 6], 2);
+    assert_eq!(steady.inner_pixels, 9);
+    assert_eq!(steady.twinkle_pixels, 0);
+    assert_eq!(steady.twinkle_fraction, 0.0);
+    assert_eq!(steady.temporal_noise_p99, 0.0);
+
+    // A pixel that spikes only during warmup (frame 0) is excluded after warmup=2.
+    let flat = RgbImage::solid(5, 5, [0.1, 0.1, 0.1]);
+    let warmup_only = compute_twinkle_metrics(
+        &[
+            steady_spike.clone(),
+            flat.clone(),
+            flat.clone(),
+            flat.clone(),
+        ],
+        2,
+    );
+    assert_eq!(warmup_only.twinkle_pixels, 0);
+    assert_eq!(warmup_only.temporal_noise_max, 0.0);
+
+    // A single interior pixel toggling between 0.1 and 0.9 after warmup counts as 1/9 twinkle
+    // and produces exact temporal std = 0.4 on that pixel.
+    let seq = vec![
+        flat.clone(),
+        flat.clone(),
+        steady_spike.clone(),
+        flat.clone(),
+        steady_spike,
+        flat,
+    ];
+    let flick = compute_twinkle_metrics(&seq, 2);
+    assert_eq!(flick.twinkle_pixels, 1);
+    assert_eq!(flick.inner_pixels, 9);
+    assert!((flick.twinkle_fraction - 1.0 / 9.0).abs() <= 1e-12);
+    assert!((flick.temporal_noise_max - 0.4).abs() <= 1e-12);
+    assert!(flick.temporal_noise_p99 >= 0.39);
+}
+
+/// Moonlit still-frame scene builder, shared CLI flag parser, JSON payload
+/// encoder, and `twinkle_cmd` construct a moon-only normal-mapped scene,
+/// serialize valid JSON, and reject malformed flags cleanly.
+#[test]
+fn moonlit_still_scene_payload_and_cli_work() {
+    use crate::json;
+    use crate::realism_twinkle::{
+        build_moonlit_still_scene, encode_moonlit_still_frames, moonlit_twinkle_payload_json,
+        parse_moonlit_twinkle_args, twinkle_cmd,
+    };
+
+    let (scene, camera) = build_moonlit_still_scene();
+    assert_eq!(
+        scene.lights.len(),
+        1,
+        "moonlit scene must have moonlight only"
+    );
+    assert_eq!(scene.shadows.len(), 1, "moonlight must cast shadows");
+    assert!(
+        scene.ev100 < 0.0,
+        "night auto-exposure must have negative EV100"
+    );
+    assert!(
+        scene.nodes.iter().any(|n| n.material.maps.normal.is_some()),
+        "moonlit scene must contain normal-mapped catalog materials"
+    );
+
+    let encoded = encode_moonlit_still_frames(&scene, &camera, 16, 12, 2);
+    assert_eq!(encoded.len(), 2);
+    assert_ne!(
+        encoded[0], encoded[1],
+        "TAA jitter / frame index must advance"
+    );
+
+    let raw = moonlit_twinkle_payload_json(16, 12, 2);
+    let parsed = json::parse(&raw).expect("moonlit payload must be valid JSON");
+    assert_eq!(
+        parsed.get("target").and_then(json::Json::as_str),
+        Some("moonlit-twinkle")
+    );
+    assert_eq!(
+        parsed.get("frameCommands").map(|v| v.items().len()),
+        Some(2)
+    );
+
+    let s = |xs: &[&str]| xs.iter().map(|v| (*v).to_string()).collect::<Vec<_>>();
+    assert_eq!(
+        parse_moonlit_twinkle_args(
+            &s(&["--width", "32", "--height", "24", "--frames", "10"]),
+            (64, 40, 32),
+            1
+        ),
+        Ok((32, 24, 10))
+    );
+    assert!(parse_moonlit_twinkle_args(&s(&["--width", "2"]), (64, 40, 32), 1).is_err());
+    assert!(parse_moonlit_twinkle_args(&s(&["--height"]), (64, 40, 32), 1).is_err());
+    assert!(parse_moonlit_twinkle_args(&s(&["--frames", "0"]), (64, 40, 32), 1).is_err());
+    assert!(parse_moonlit_twinkle_args(&s(&["--bogus"]), (64, 40, 32), 1).is_err());
+
+    assert!(twinkle_cmd(&s(&["--width", "8", "--height", "8", "--frames", "9"])).is_ok());
+    assert!(twinkle_cmd(&s(&["--unknown"])).is_err());
+}

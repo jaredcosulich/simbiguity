@@ -283,3 +283,31 @@ fn calibrated_recipes_wire_wool_canvas_pine_floorboards_and_worn_brass() {
     assert_ne!(brass_new.maps.albedo, brass_worn.maps.albedo);
     assert_eq!(cache.generations(), 5);
 }
+
+/// `catalog_specular_aa_roughness` scales Toksvig variance by `normal_strength`,
+/// preserves exact roughness on flat normals, and handles non-finite inputs safely.
+#[test]
+fn catalog_specular_aa_roughness_scales_by_normal_strength() {
+    let flat = catalog_specular_aa_roughness(0.25, 1.0, 1.0, Vec3::ZERO, Vec3::ZERO);
+    assert!((flat - 0.25).abs() <= 1e-9);
+
+    // Zero normal strength disables Toksvig variance while keeping geometric derivatives.
+    let no_tok = catalog_specular_aa_roughness(0.20, 0.0, 0.75, Vec3::ZERO, Vec3::ZERO);
+    assert!((no_tok - 0.20).abs() <= 1e-9);
+    let geo_only =
+        catalog_specular_aa_roughness(0.20, 0.0, 0.75, Vec3::new(0.3, 0.0, 0.0), Vec3::ZERO);
+    assert!(geo_only > 0.20);
+
+    // Increasing normal strength monotonically widens roughness for shortened normals.
+    let half = catalog_specular_aa_roughness(0.20, 0.5, 0.80, Vec3::ZERO, Vec3::ZERO);
+    let full = catalog_specular_aa_roughness(0.20, 1.0, 0.80, Vec3::ZERO, Vec3::ZERO);
+    assert!(no_tok < half && half < full && full <= 1.0);
+    let direct = crate::brdf::specular_aa_roughness(0.20, 0.80, Vec3::ZERO, Vec3::ZERO);
+    assert!((full - direct).abs() <= 1e-12);
+
+    // Non-finite inputs fall back safely without NaN.
+    let nan_strength = catalog_specular_aa_roughness(0.25, f64::NAN, 0.80, Vec3::ZERO, Vec3::ZERO);
+    assert!((nan_strength - 0.25).abs() <= 1e-9);
+    let nan_len = catalog_specular_aa_roughness(0.25, 1.0, f64::NAN, Vec3::ZERO, Vec3::ZERO);
+    assert!((nan_len - 0.25).abs() <= 1e-9);
+}

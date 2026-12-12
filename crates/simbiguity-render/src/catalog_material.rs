@@ -61,6 +61,36 @@ pub fn triplanar_weights(normal: Vec3) -> [f64; 3] {
     [wx / sum, wy / sum, wz / sum]
 }
 
+/// Effective perceptual roughness for a normal-mapped catalog material after
+/// applying Toksvig normal-map variance (weighted by `normal_strength ∈ [0, 1]`)
+/// and Tokuyoshi & Kaplanyan (2019) screen-space normal derivatives (`dn_dx`,
+/// `dn_dy`).
+///
+/// When `normal_strength <= 0.0`, the normal map contributes zero Toksvig
+/// variance (effective filtered normal length `1.0`), leaving only geometric
+/// screen-space normal variation. On a flat surface with a constant normal,
+/// returns `roughness.clamp(MIN_ROUGHNESS, 1.0)` unchanged.
+/// Mirrors `site/js/shaders/pbr.frag`'s planar and triplanar specular AA paths.
+pub fn catalog_specular_aa_roughness(
+    roughness: f64,
+    normal_strength: f64,
+    filtered_normal_len: f64,
+    dn_dx: Vec3,
+    dn_dy: Vec3,
+) -> f64 {
+    let strength = if normal_strength.is_finite() {
+        normal_strength.clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
+    let eff_len = if filtered_normal_len.is_finite() {
+        1.0 + (filtered_normal_len.clamp(0.0, 1.0) - 1.0) * strength
+    } else {
+        1.0
+    };
+    crate::brdf::specular_aa_roughness(roughness, eff_len, dn_dx, dn_dy)
+}
+
 /// Deterministic UV offset `(du, dv)` derived from an instance `seed`.
 ///
 /// Seed `0` yields `[0.0, 0.0]` (canonical origin); any non-zero seed picks a

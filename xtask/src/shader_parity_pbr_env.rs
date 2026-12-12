@@ -9,7 +9,7 @@ use std::fmt::Write as _;
 use simbiguity_geometry::Aabb;
 use simbiguity_math::{float, Vec3};
 use simbiguity_render::brdf::{brdf_in_frame, illuminance_with_ies, schlick_f, DIELECTRIC_F0, PI};
-use simbiguity_render::catalog_material::triplanar_weights;
+use simbiguity_render::catalog_material::{catalog_specular_aa_roughness, triplanar_weights};
 use simbiguity_render::ibl::Sh9;
 use simbiguity_render::ltc::{ltc_ggx, ltc_rect_irradiance, tube_ribbon_axes, LtcTables};
 use simbiguity_render::photometry::{IesId, IesProfile};
@@ -843,6 +843,219 @@ pub fn write_triplanar_cases(out: &mut String) {
         write_vec3(out, *n);
         out.push_str(",\"expectedWeights\":");
         write_arr3(out, w);
+        out.push('}');
+    }
+    out.push(']');
+}
+
+/// Computes the exact pixel-centre normal `n00` and exact screen-space normal
+/// derivatives `(dn_dx, dn_dy)` for a 2×2 WebGL2 quad whose vertex normals are
+/// `(±kx, 1, ±ky)` over NDC `[-1, 1]²`.
+pub fn quad_normal_derivatives(kx: f64, ky: f64) -> (Vec3, Vec3, Vec3) {
+    let n00 = Vec3::new(-0.5 * kx, 1.0, -0.5 * ky)
+        .normalize()
+        .unwrap_or(Vec3::Y);
+    let n10 = Vec3::new(0.5 * kx, 1.0, -0.5 * ky)
+        .normalize()
+        .unwrap_or(Vec3::Y);
+    let n01 = Vec3::new(-0.5 * kx, 1.0, 0.5 * ky)
+        .normalize()
+        .unwrap_or(Vec3::Y);
+    (n00, n10 - n00, n01 - n00)
+}
+
+/// Evaluates the expected specular-AA widened perceptual roughness and direct
+/// radiance for a single parity case under a directional light of `lux` along `l`.
+#[allow(clippy::too_many_arguments)]
+pub fn specular_aa_expected_radiance(
+    n: Vec3,
+    v: Vec3,
+    l: Vec3,
+    lux: f64,
+    mat: &Material,
+    normal_strength: f64,
+    normal_bz: u8,
+    dn_dx: Vec3,
+    dn_dy: Vec3,
+) -> (f64, [f64; 3]) {
+    let raw_len = (f64::from(normal_bz) - 128.0) / 127.0;
+    let r_aa = catalog_specular_aa_roughness(
+        f64::from(mat.roughness),
+        normal_strength,
+        raw_len,
+        dn_dx,
+        dn_dy,
+    );
+    let coat_aa = if mat.clearcoat > 0.0 {
+        catalog_specular_aa_roughness(
+            f64::from(mat.clearcoat_roughness),
+            normal_strength,
+            raw_len,
+            dn_dx,
+            dn_dy,
+        )
+    } else {
+        f64::from(mat.clearcoat_roughness)
+    };
+    let sheen_aa = if mat.sheen_color.iter().any(|&c| c > 0.0) {
+        catalog_specular_aa_roughness(
+            f64::from(mat.sheen_roughness),
+            normal_strength,
+            raw_len,
+            dn_dx,
+            dn_dy,
+        )
+    } else {
+        f64::from(mat.sheen_roughness)
+    };
+    let mut eff = *mat;
+    eff.roughness = r_aa as f32;
+    eff.clearcoat_roughness = coat_aa as f32;
+    eff.sheen_roughness = sheen_aa as f32;
+    // Tangent frame matching pbr.frag (t = normalize(vec3(1,0,0) - n*n.x), b = cross(n,t)*(-1)).
+    let t_raw = Vec3::X - n * n.x;
+    let t = t_raw.normalize().unwrap_or(Vec3::X);
+    let b = -n.cross(t);
+    let e = lux * n.dot(l).max(0.0);
+    let rgb = brdf_in_frame(n, t, b, v, l, &eff, None).map(|c| c * e);
+    (r_aa, rgb)
+}
+
+/// Appends `"specularAaCases":[...]` verifying Toksvig filtered-normal-length
+/// and Tokuyoshi & Kaplanyan (2019) screen-space normal-derivative roughness
+/// widening across GGX, clearcoat, sheen, planar, and triplanar paths.
+pub fn write_specular_aa_cases(out: &mut String) {
+    out.push_str(",\"specularAaCases\":[");
+    let v = unit_dir(0.45, 0.35);
+    let l = unit_dir(0.45, 3.49); // close to specular half-vector so roughness widening moves peak strongly
+    let lux = 20.0;
+
+    struct SpecAaCase<'a> {
+        name: &'a str,
+        mat: Material,
+        normal_strength: f64,
+        normal_bz: u8,
+        triplanar: bool,
+        kx: f64,
+        ky: f64,
+    }
+
+    let cases = [
+        SpecAaCase {
+            name: "flat_neutral_identity",
+            mat: Material::pbr([0.85, 0.72, 0.40], 0.20, 1.0),
+            normal_strength: 1.0,
+            normal_bz: 255,
+            triplanar: false,
+            kx: 0.0,
+            ky: 0.0,
+        },
+        SpecAaCase {
+            name: "toksvig_planar_ggx",
+            mat: Material::pbr([0.85, 0.72, 0.40], 0.20, 1.0),
+            normal_strength: 1.0,
+            normal_bz: 235,
+            triplanar: false,
+            kx: 0.0,
+            ky: 0.0,
+        },
+        SpecAaCase {
+            name: "toksvig_strength_half",
+            mat: Material::pbr([0.85, 0.72, 0.40], 0.20, 1.0),
+            normal_strength: 0.5,
+            normal_bz: 225,
+            triplanar: false,
+            kx: 0.0,
+            ky: 0.0,
+        },
+        SpecAaCase {
+            name: "toksvig_strength_zero",
+            mat: Material::pbr([0.85, 0.72, 0.40], 0.20, 1.0),
+            normal_strength: 0.0,
+            normal_bz: 215,
+            triplanar: false,
+            kx: 0.0,
+            ky: 0.0,
+        },
+        SpecAaCase {
+            name: "toksvig_triplanar_ggx",
+            mat: Material::pbr([0.75, 0.55, 0.35], 0.22, 1.0),
+            normal_strength: 1.0,
+            normal_bz: 232,
+            triplanar: true,
+            kx: 0.0,
+            ky: 0.0,
+        },
+        SpecAaCase {
+            name: "toksvig_clearcoat",
+            mat: Material::pbr([0.30, 0.20, 0.12], 0.55, 0.0).with_clearcoat(1.0, 0.10),
+            normal_strength: 1.0,
+            normal_bz: 235,
+            triplanar: false,
+            kx: 0.0,
+            ky: 0.0,
+        },
+        SpecAaCase {
+            name: "toksvig_sheen",
+            mat: Material::pbr([0.65, 0.60, 0.52], 0.85, 0.0).with_sheen([0.85, 0.82, 0.76], 0.25),
+            normal_strength: 1.0,
+            normal_bz: 230,
+            triplanar: false,
+            kx: 0.0,
+            ky: 0.0,
+        },
+        SpecAaCase {
+            name: "geo_deriv_only",
+            mat: Material::pbr([0.85, 0.72, 0.40], 0.18, 1.0),
+            normal_strength: 1.0,
+            normal_bz: 255,
+            triplanar: false,
+            kx: 0.36,
+            ky: 0.28,
+        },
+        SpecAaCase {
+            name: "toksvig_plus_geo_combined",
+            mat: Material::pbr([0.42, 0.26, 0.13], 0.24, 0.0).with_clearcoat(0.9, 0.10),
+            normal_strength: 1.0,
+            normal_bz: 238,
+            triplanar: false,
+            kx: 0.30,
+            ky: 0.24,
+        },
+    ];
+
+    for (i, c) in cases.iter().enumerate() {
+        if i > 0 {
+            out.push(',');
+        }
+        let (n00, dn_dx, dn_dy) = quad_normal_derivatives(c.kx, c.ky);
+        let (expected_roughness, expected_rgb) = specular_aa_expected_radiance(
+            n00,
+            v,
+            l,
+            lux,
+            &c.mat,
+            c.normal_strength,
+            c.normal_bz,
+            dn_dx,
+            dn_dy,
+        );
+        let _ = write!(out, "{{\"name\":\"specaa_{}\",", c.name);
+        write_material_uniforms(out, &c.mat);
+        out.push_str(",\"v\":");
+        write_vec3(out, v);
+        out.push_str(",\"l\":");
+        write_vec3(out, l);
+        let _ = write!(
+            out,
+            ",\"lux\":{lux},\"normalStrength\":{},\"normalBz\":{},\"triplanar\":{},\"kx\":{},\"ky\":{},\"expectedRoughness\":{expected_roughness},\"expected\":",
+            c.normal_strength,
+            c.normal_bz,
+            if c.triplanar { "true" } else { "false" },
+            c.kx,
+            c.ky,
+        );
+        write_arr3(out, expected_rgb);
         out.push('}');
     }
     out.push(']');

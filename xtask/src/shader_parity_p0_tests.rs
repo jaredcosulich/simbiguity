@@ -19,9 +19,10 @@ use crate::shader_parity_pbr::{
 };
 use crate::shader_parity_pbr_env::{
     build_probe_parity_scene, build_sky_sh, ibl_clearcoat_indirect_expected, ltc_diffuse_expected,
-    ltc_tube_expected, projector_point_expected, subsurface_backlit_term, write_ibl_cases,
-    write_ies_cases, write_ltc_cases, write_probe_cases, write_projector_cases,
-    write_screen_gi_cases, write_subsurface_cases, write_triplanar_cases,
+    ltc_tube_expected, projector_point_expected, quad_normal_derivatives,
+    specular_aa_expected_radiance, subsurface_backlit_term, write_ibl_cases, write_ies_cases,
+    write_ltc_cases, write_probe_cases, write_projector_cases, write_screen_gi_cases,
+    write_specular_aa_cases, write_subsurface_cases, write_triplanar_cases,
 };
 use simbiguity_render::physical_camera::PhysicalCamera;
 use simbiguity_render::scene::{Material, Texture};
@@ -270,6 +271,7 @@ fn pbr_reference_json_and_section_writers_emit_complete_payload() {
     write_screen_gi_cases(&mut partial);
     write_subsurface_cases(&mut partial);
     write_triplanar_cases(&mut partial);
+    write_specular_aa_cases(&mut partial);
     partial.push('}');
     assert!(json::parse(&partial).is_ok());
 
@@ -294,10 +296,56 @@ fn pbr_reference_json_and_section_writers_emit_complete_payload() {
         "screenGiCases",
         "subsurfaceCases",
         "triplanarCases",
+        "specularAaCases",
     ] {
         assert!(parsed.get(key).is_some(), "missing pbr key `{key}`");
     }
     assert!(run_to_json(&s(&["pbr", "--unexpected"])).is_err());
+}
+
+/// Specular-AA parity helpers (`quad_normal_derivatives`,
+/// `specular_aa_expected_radiance`) and the `moonlit-twinkle` parity target
+/// produce exact flat-normal identity, wider roughness on shortened/curved
+/// normals, and valid compact JSON payloads.
+#[test]
+fn specular_aa_parity_helpers_and_moonlit_twinkle_target_work() {
+    let (n_flat, dx0, dy0) = quad_normal_derivatives(0.0, 0.0);
+    assert_eq!(n_flat, Vec3::Y);
+    assert_eq!(dx0, Vec3::ZERO);
+    assert_eq!(dy0, Vec3::ZERO);
+
+    let (n_curved, dx, dy) = quad_normal_derivatives(0.36, 0.28);
+    assert!((n_curved.length() - 1.0).abs() <= 1e-12);
+    assert!(dx.length() > 0.1 && dy.length() > 0.1);
+
+    let v = unit_dir(0.45, 0.35);
+    let l = unit_dir(0.45, 3.49);
+    let brass = Material::pbr([0.85, 0.72, 0.40], 0.20, 1.0);
+    let (r_flat, rgb_flat) =
+        specular_aa_expected_radiance(n_flat, v, l, 20.0, &brass, 1.0, 255, dx0, dy0);
+    assert!((r_flat - f64::from(brass.roughness)).abs() <= 1e-9);
+    assert!(rgb_flat.iter().all(|c| c.is_finite() && *c > 0.0));
+
+    let (r_tok, _) = specular_aa_expected_radiance(n_flat, v, l, 20.0, &brass, 1.0, 235, dx0, dy0);
+    let (r_geo, _) = specular_aa_expected_radiance(n_curved, v, l, 20.0, &brass, 1.0, 255, dx, dy);
+    assert!(r_tok > r_flat && r_geo > r_flat);
+
+    let raw = run_to_json(&s(&[
+        "moonlit-twinkle",
+        "--width",
+        "16",
+        "--height",
+        "12",
+        "--frames",
+        "2",
+    ]))
+    .expect("moonlit-twinkle target should succeed");
+    let parsed = json::parse(&raw).expect("moonlit-twinkle payload must be valid JSON");
+    assert_eq!(
+        parsed.get("target").and_then(json::Json::as_str),
+        Some("moonlit-twinkle")
+    );
+    assert!(run_to_json(&s(&["moonlit-twinkle", "--bogus"])).is_err());
 }
 
 /// Composite pure stage evaluators (`compute_vision_blur_expected`,

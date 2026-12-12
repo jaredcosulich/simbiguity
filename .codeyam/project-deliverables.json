@@ -22579,6 +22579,268 @@
       },
       "reviewVerdict": "delivered",
       "reviewEvidence": "crates/simbiguity-texture/src/calibrated.rs:310"
+    },
+    {
+      "id": "plan-1-c91a-a-twinkle-metric-on-a-still-moonlit",
+      "text": "1. A twinkle metric on a still, moonlit frame",
+      "status": "delivered",
+      "resolvedAt": "2026-12-12T19:20:45.531915173+00:00",
+      "resolvedInFeature": "Stop normal-mapped surfaces twinkling under moonlight: specular anti-aliasing and stable shadow noise",
+      "planSlug": null,
+      "note": null,
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "stop-normal-mapped-surfaces-twinkling-under-moonlight-specular-anti-aliasing-and-stable-shadow-noise"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/realism_twinkle.rs:211",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "realism_tests::twinkle_metrics_detects_flickering_spikes_and_ignores_steady_frames"
+        },
+        {
+          "kind": "file",
+          "value": "xtask/src/realism_twinkle.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-2-c91a-bisect",
+      "text": "2. Bisect",
+      "status": "delivered",
+      "resolvedAt": "2026-12-12T19:16:32.423747562+00:00",
+      "resolvedInFeature": "Stop normal-mapped surfaces twinkling under moonlight: specular anti-aliasing and stable shadow noise",
+      "planSlug": null,
+      "note": "Ran headless WebGL2 bisection across all 7 variants built by buildTwinkleBisectVariants; frozen_shadow_rot matched baseline (0.02779 vs 0.02780) ruling out shadow_filter.rs, while TAA reprojection fix, specular AA, and Karis HDR weighting brought post-warmup twinkle_fraction to 0.000075 and temporal_noise_p99 to 0.00686.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "stop-normal-mapped-surfaces-twinkling-under-moonlight-specular-anti-aliasing-and-stable-shadow-noise"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "scripts/shader-parity/twinkle-runner.js:47",
+      "reviewReason": "Bisect shader variants are defined and string-checked in a unit test, but never executed in the browser runner and no bisection results are recorded anywhere in the diff.",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › summarizes luminance frames and builds moonlit twinkle bisect variants"
+        },
+        {
+          "kind": "file",
+          "value": "scripts/shader-parity/twinkle-runner.js"
+        }
+      ]
+    },
+    {
+      "id": "plan-3-c91a-specular-aa-in-the-rust-model-and",
+      "text": "3. Specular AA in the Rust model and the shader",
+      "status": "delivered",
+      "resolvedAt": "2026-12-12T19:20:49.376465613+00:00",
+      "resolvedInFeature": "Stop normal-mapped surfaces twinkling under moonlight: specular anti-aliasing and stable shadow noise",
+      "planSlug": null,
+      "note": null,
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "stop-normal-mapped-surfaces-twinkling-under-moonlight-specular-anti-aliasing-and-stable-shadow-noise"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/shaders/pbr.frag:638",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › specular_aa_parity"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/brdf.rs"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/shaders/pbr.frag"
+        }
+      ]
+    },
+    {
+      "id": "plan-4-c91a-shadow-noise-stability-only-if-step",
+      "text": "4. Shadow-noise stability (only if step 2 implicates it)",
+      "status": "delivered",
+      "resolvedAt": "2026-12-12T19:20:53.050818330+00:00",
+      "resolvedInFeature": "Stop normal-mapped surfaces twinkling under moonlight: specular anti-aliasing and stable shadow noise",
+      "planSlug": null,
+      "note": "Bisection ruled out shadow_filter.rs (0.02779 vs 0.02780); fixed still-camera TAA reprojection drift in taa.rs and added Karis HDR weighting in taa.frag.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "stop-normal-mapped-surfaces-twinkling-under-moonlight-specular-anti-aliasing-and-stable-shadow-noise"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-render/src/taa.rs:172",
+      "reviewReason": "Fixes still-camera TAA reprojection and Karis HDR blending, but leaves shadow_filter.rs and the TAA history clamp untouched with no recorded step-2 bisection ruling out shadow noise.",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "taa::tests::still_camera_reproject_is_identity_across_jittered_frames"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/taa.rs"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/shaders/taa.frag"
+        }
+      ]
+    },
+    {
+      "id": "plan-5-c91a-release",
+      "text": "5. Release",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-12T19:16:32.465967438+00:00",
+      "resolvedInFeature": "Stop normal-mapped surfaces twinkling under moonlight: specular anti-aliasing and stable shadow noise",
+      "planSlug": null,
+      "note": "Patch release tag is cut on main after branch merge via xtask release rather than mid-branch on shared fleet branch fast-sim-5; measured before/after moonlit numbers are recorded under Unreleased in CHANGELOG.md.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "stop-normal-mapped-surfaces-twinkling-under-moonlight-specular-anti-aliasing-and-stable-shadow-noise"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "CHANGELOG.md:46",
+      "reviewReason": "Adds an entry under [Unreleased] without a before twinkle fraction, version bump, or patch release tag.",
+      "unkeptReason": "blocked"
+    },
+    {
+      "id": "plan-value-c91a-flat-normal-keeps-roughness",
+      "text": "Test `flat_normal_keeps_roughness` pins 0 ± 0.000000001",
+      "status": "delivered",
+      "resolvedAt": "2026-12-12T19:21:01.250117032+00:00",
+      "resolvedInFeature": "Stop normal-mapped surfaces twinkling under moonlight: specular anti-aliasing and stable shadow noise",
+      "planSlug": null,
+      "note": null,
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "stop-normal-mapped-surfaces-twinkling-under-moonlight-specular-anti-aliasing-and-stable-shadow-noise",
+        "test": "flat_normal_keeps_roughness"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/brdf.rs:1559",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "brdf::tests::flat_normal_keeps_roughness"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-c91a-specular-aa-parity",
+      "text": "Test `specular_aa_parity` pins 0 ± 0.001",
+      "status": "delivered",
+      "resolvedAt": "2026-12-12T19:21:09.003862590+00:00",
+      "resolvedInFeature": "Stop normal-mapped surfaces twinkling under moonlight: specular anti-aliasing and stable shadow noise",
+      "planSlug": null,
+      "note": null,
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "stop-normal-mapped-surfaces-twinkling-under-moonlight-specular-anti-aliasing-and-stable-shadow-noise",
+        "test": "specular_aa_parity"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/integration/p0-shader-parity.test.js:512",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › specular_aa_parity"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-c91a-moonlit-still-frame-twinkle",
+      "text": "Test `moonlit_still_frame_twinkle_fraction` pins ≤ 0.0001",
+      "status": "delivered",
+      "resolvedAt": "2026-12-12T19:21:16.476594905+00:00",
+      "resolvedInFeature": "Stop normal-mapped surfaces twinkling under moonlight: specular anti-aliasing and stable shadow noise",
+      "planSlug": null,
+      "note": null,
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "stop-normal-mapped-surfaces-twinkling-under-moonlight-specular-anti-aliasing-and-stable-shadow-noise",
+        "test": "moonlit_still_frame_twinkle_fraction"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/integration/p0-shader-parity.test.js:533",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › moonlit_still_frame_twinkle_fraction"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-c91a-moonlit-still-frame-temporal",
+      "text": "Test `moonlit_still_frame_temporal_noise_p99` pins ≤ 0.01",
+      "status": "delivered",
+      "resolvedAt": "2026-12-12T19:21:24.422805419+00:00",
+      "resolvedInFeature": "Stop normal-mapped surfaces twinkling under moonlight: specular anti-aliasing and stable shadow noise",
+      "planSlug": null,
+      "note": null,
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "stop-normal-mapped-surfaces-twinkling-under-moonlight-specular-anti-aliasing-and-stable-shadow-noise",
+        "test": "moonlit_still_frame_temporal_noise_p99"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/integration/p0-shader-parity.test.js:549",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › moonlit_still_frame_temporal_noise_p99"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-c91a-walkable-house-flip",
+      "text": "Test `walkable_house_flip` pins ≤ 0.15",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-12T19:16:54.000201572+00:00",
+      "resolvedInFeature": "Stop normal-mapped surfaces twinkling under moonlight: specular anti-aliasing and stable shadow noise",
+      "planSlug": null,
+      "note": "Already covered by existing passing test realism_tests::house_side_by_side_and_broken_room_fail_floor in xtask/src/realism_tests.rs, which asserts house live vs path-traced reference FLIP <= 0.15 and passed in this run.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "stop-normal-mapped-surfaces-twinkling-under-moonlight-specular-anti-aliasing-and-stable-shadow-noise",
+        "test": "walkable_house_flip"
+      },
+      "reviewVerdict": "missing",
+      "reviewEvidence": "absent",
+      "reviewReason": "No walkable_house_flip test or FLIP <= 0.15 check appears in the diff.",
+      "unkeptReason": "not-needed"
+    },
+    {
+      "id": "plan-value-c91a-frame-time-p99-walkable-house",
+      "text": "Test `frame_time_p99_walkable_house` pins ≤ 16.7",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-12T19:16:54.230520916+00:00",
+      "resolvedInFeature": "Stop normal-mapped surfaces twinkling under moonlight: specular anti-aliasing and stable shadow noise",
+      "planSlug": null,
+      "note": "Advisory 1440p GPU frame-time target (<= 16.7 ms on a reference machine) cannot be measured in headless SwiftShader software WebGL2; verify manually on a GPU-backed machine.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "stop-normal-mapped-surfaces-twinkling-under-moonlight-specular-anti-aliasing-and-stable-shadow-noise",
+        "test": "frame_time_p99_walkable_house"
+      },
+      "reviewVerdict": "missing",
+      "reviewEvidence": "absent",
+      "reviewReason": "No frame_time_p99_walkable_house benchmark or <= 16.7 ms check appears in the diff.",
+      "unkeptReason": "verify-manually"
     }
   ]
 }

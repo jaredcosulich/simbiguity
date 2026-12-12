@@ -5637,6 +5637,16 @@
     "testFile": "site/demos/rc-charging/torch-preset.test.js"
   },
   {
+    "description": "Builds in-memory shader override variants for bisecting moonlit still-frame twinkle sources across normal maps, shadow rotation, grain, TAA, specular AA, and bloom.",
+    "filePath": "scripts/shader-parity/twinkle-runner.js",
+    "name": "buildTwinkleBisectVariants",
+    "tags": [
+      "shader-parity",
+      "pbr-lighting"
+    ],
+    "testFile": "site/integration/p0-shader-parity.test.js"
+  },
+  {
     "description": "Builds headless Chromium CLI flags for direct CDP evaluation with Dawn WebGPU enabled against a secure localhost origin.",
     "filePath": "scripts/webgpu-prototype/webgpu-harness.js",
     "name": "buildWebGpuCdpChromeArgs",
@@ -6058,6 +6068,16 @@
       "presets"
     ],
     "testFile": "crates/simbiguity-terrain/tests/unit.rs"
+  },
+  {
+    "description": "Constructs a moonlit interior scene with normal-mapped catalog materials (linen, varnished walnut, painted wood, oak floorboards, brass) and settled night auto-exposure.",
+    "filePath": "xtask/src/realism_twinkle.rs",
+    "name": "build_moonlit_still_scene",
+    "tags": [
+      "realism",
+      "pbr-lighting"
+    ],
+    "testFile": "xtask/src/realism_tests.rs"
   },
   {
     "description": "Validates catalog material and sweeps a closed moulding cross-section along a 3D path.",
@@ -7187,6 +7207,16 @@
     "description": "Convenience wrapper over render_material for built-in catalog material ids, falling back cleanly to raw concrete if an id is unknown.",
     "filePath": "crates/simbiguity-render/src/catalog_material.rs",
     "name": "catalog_material",
+    "tags": [
+      "3d-rendering",
+      "catalog-materials"
+    ],
+    "testFile": "crates/simbiguity-render/src/catalog_material_tests.rs"
+  },
+  {
+    "description": "Computes specular-AA effective roughness for normal-mapped catalog materials by scaling Toksvig normal-map variance with normal_strength alongside geometric normal derivatives.",
+    "filePath": "crates/simbiguity-render/src/catalog_material.rs",
+    "name": "catalog_specular_aa_roughness",
     "tags": [
       "3d-rendering",
       "catalog-materials"
@@ -11434,6 +11464,16 @@
     "testFile": "crates/simbiguity-plants/src/lib.rs"
   },
   {
+    "description": "Computes moonlit still-frame twinkle fraction and post-warmup p99/max temporal luminance standard deviation from sRGB frames.",
+    "filePath": "xtask/src/realism_twinkle.rs",
+    "name": "compute_twinkle_metrics",
+    "tags": [
+      "realism",
+      "pbr-lighting"
+    ],
+    "testFile": "xtask/src/realism_tests.rs"
+  },
+  {
     "description": "Computes uniform gravity potential energy",
     "filePath": "crates/simbiguity-physics/src/world.rs",
     "name": "compute_uniform_gravity_potential",
@@ -11524,6 +11564,16 @@
       "lighting"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs"
+  },
+  {
+    "description": "Configures moon-only directional lighting, shadow casting, realistic Look settings, and steady-state night auto-exposure on a scene.",
+    "filePath": "xtask/src/realism_twinkle.rs",
+    "name": "configure_moonlit_lighting",
+    "tags": [
+      "realism",
+      "pbr-lighting"
+    ],
+    "testFile": "xtask/src/realism_tests.rs"
   },
   {
     "description": "Textbook preconditioned conjugate gradient for symmetric positive (semi-)definite systems given as matrix-free products.",
@@ -11921,6 +11971,16 @@
       "realtime-budget"
     ],
     "testFile": "repo-rules/src/realtime_budget_proof.rs"
+  },
+  {
+    "description": "Counts interior pixels that exceed 3x their 3x3 neighbourhood median above TWINKLE_LUMA_FLOOR in some post-warmup frame while changing state across frames.",
+    "filePath": "xtask/src/realism_twinkle.rs",
+    "name": "count_twinkle_pixels",
+    "tags": [
+      "realism",
+      "pbr-lighting"
+    ],
+    "testFile": "xtask/src/realism_tests.rs"
   },
   {
     "description": "Builds a beam with point weights as one rigid body: centre of mass at the moment-weighted mean, inertia by the parallel-axis theorem, ready to hang on a hinge as a balance.",
@@ -15610,6 +15670,16 @@
       "frame::tests::camera_frame_unpack_gives_identical_output_across_camera_types",
       "frame::tests::draw_order_heapsort_preserves_ascending_index_tie_breaks"
     ]
+  },
+  {
+    "description": "Encodes consecutive still-camera WebGL2 command buffers with live Halton TAA jitter and advancing shadow frame index.",
+    "filePath": "xtask/src/realism_twinkle.rs",
+    "name": "encode_moonlit_still_frames",
+    "tags": [
+      "realism",
+      "pbr-lighting"
+    ],
+    "testFile": "xtask/src/realism_tests.rs"
   },
   {
     "description": "Encodes a tangent-space normal component in [-1, 1] into an RGBA8 normal-map channel centered at 128.",
@@ -25659,6 +25729,16 @@
     "testFile": "site/js/moisture-bridge.test.js"
   },
   {
+    "description": "Loads the Rust-encoded moonlit still-frame scene meshes, textures, and multi-frame command buffers via xtask shader-parity-ref moonlit-twinkle.",
+    "filePath": "scripts/shader-parity/twinkle-runner.js",
+    "name": "loadMoonlitTwinklePayload",
+    "tags": [
+      "shader-parity",
+      "pbr-lighting"
+    ],
+    "testFile": "site/integration/p0-shader-parity.test.js"
+  },
+  {
     "description": "Fetches, instantiates, ABI-checks, and wraps the simbiguity-neurons-wasm bridge for browsers and Node.",
     "filePath": "site/js/engines/neurons.js",
     "name": "loadNeurons",
@@ -27850,6 +27930,16 @@
     "testFile": "crates/simbiguity-signals/src/tests.rs"
   },
   {
+    "description": "Returns the exact median of the 3x3 luminance neighbourhood centred at pixel coordinates (x, y).",
+    "filePath": "xtask/src/realism_twinkle.rs",
+    "name": "median_3x3",
+    "tags": [
+      "realism",
+      "pbr-lighting"
+    ],
+    "testFile": "xtask/src/realism_tests.rs"
+  },
+  {
     "description": "The median-volume raindrop diameter, mm, in rain falling at `rain_mm_per_h`: half the water arrives in drops bigger than this.  Marshall and Palmer (1948) found that drop sizes follow an exponential distribution whose slope is `Λ = 4.1 · R^−0.21` per mm. Its median volume diameter is `D₀ = 3.67 / Λ ≈ 0.895 · R^0.21`: about 1 mm in light rain and 2 mm in a downpour. Zero rain gives zero.",
     "filePath": "crates/simbiguity-weather/src/derived.rs",
     "name": "median_drop_diameter",
@@ -28691,6 +28781,16 @@
       "moon-and-night-sky"
     ],
     "testFile": "crates/simbiguity-sky/src/night.rs"
+  },
+  {
+    "description": "Serializes the moonlit still-room scene meshes, textures, and encoded still-camera frame command buffers to compact JSON for headless WebGL2 replay.",
+    "filePath": "xtask/src/realism_twinkle.rs",
+    "name": "moonlit_twinkle_payload_json",
+    "tags": [
+      "realism",
+      "pbr-lighting"
+    ],
+    "testFile": "xtask/src/realism_tests.rs"
   },
   {
     "description": "Picks the intact bulb with the highest power to rated-power ratio above BLOW_RATIO; ties go to the lowest id.",
@@ -30734,6 +30834,16 @@
       "transmission"
     ],
     "testFile": "xtask/src/gltf_tests.rs"
+  },
+  {
+    "description": "Parses shared --width, --height, and --frames CLI arguments for moonlit-twinkle and shader-parity-ref moonlit-twinkle commands.",
+    "filePath": "xtask/src/realism_twinkle.rs",
+    "name": "parse_moonlit_twinkle_args",
+    "tags": [
+      "realism",
+      "pbr-lighting"
+    ],
+    "testFile": "xtask/src/realism_tests.rs"
   },
   {
     "description": "Parses a frame or step millisecond budget from either a raw pacing test or its historical 6d32ec96~1 averaged form.",
@@ -35413,6 +35523,16 @@
     "testFile": "crates/simbiguity-circuits-view-wasm/src/part_codes.rs"
   },
   {
+    "description": "Computes the exact pixel-centre normal and screen-space normal derivatives (dn_dx, dn_dy) for a 2x2 WebGL2 specular-AA parity quad.",
+    "filePath": "xtask/src/shader_parity_pbr_env.rs",
+    "name": "quad_normal_derivatives",
+    "tags": [
+      "shader-parity",
+      "pbr-lighting"
+    ],
+    "testFile": "xtask/src/shader_parity_p0_tests.rs"
+  },
+  {
     "description": "Returns the nearest-rank `p`-quantile (`p` clamped to `0.0..=1.0`) of `values`, or `f64::NAN` if `values` is empty. With `n` sorted samples, the rank is `ceil(p * n)` clamped to `1..=n`, matching standard frame-pacing p95/p99 definitions without interpolating away tail spikes.",
     "filePath": "crates/simbiguity-core/src/timing.rs",
     "name": "quantile",
@@ -35979,6 +36099,16 @@
       "browser-api"
     ],
     "testFile": "site/js/plants-bridge.test.js"
+  },
+  {
+    "description": "Reads all .vert and .frag shader sources from site/js/shaders into a filename-keyed map for headless WebGL2 replay.",
+    "filePath": "scripts/shader-parity/twinkle-runner.js",
+    "name": "readSiteShaders",
+    "tags": [
+      "shader-parity",
+      "pbr-lighting"
+    ],
+    "testFile": "site/integration/p0-shader-parity.test.js"
   },
   {
     "description": "Copies the per-component solve results buffer out of WASM memory into JS part reading objects",
@@ -37613,6 +37743,16 @@
     "tags": [
       "engine-status"
     ]
+  },
+  {
+    "description": "Replays encoded still-camera command buffers through WebGL2Executor in headless Chromium for each shader variant and computes twinkle and temporal luminance noise metrics.",
+    "filePath": "scripts/shader-parity/twinkle-runner.js",
+    "name": "renderTwinkleVariantsInPage",
+    "tags": [
+      "shader-parity",
+      "pbr-lighting"
+    ],
+    "testFile": "site/integration/p0-shader-parity.test.js"
   },
   {
     "description": "The note on an untested capability naming the test module it expects.",
@@ -41266,6 +41406,16 @@
     "testFile": "site/integration/webgpu-prototype.test.js"
   },
   {
+    "description": "Orchestrates headless Chromium WebGL2 execution of the moonlit still-frame twinkle benchmark and returns per-variant stability metrics.",
+    "filePath": "scripts/shader-parity/twinkle-runner.js",
+    "name": "runMoonlitTwinkleInBrowser",
+    "tags": [
+      "shader-parity",
+      "pbr-lighting"
+    ],
+    "testFile": "site/integration/p0-shader-parity.test.js"
+  },
+  {
     "description": "Launches headless Chromium SwiftShader WebGL2 to evaluate unmodified pbr.frag and its 18 fault mutations against Rust ground truth.",
     "filePath": "scripts/shader-parity/pbr-runner.js",
     "name": "runPbrParityInBrowser",
@@ -44865,6 +45015,36 @@
     "testFile": "crates/simbiguity-waves-wasm/src/measure.rs"
   },
   {
+    "description": "Computes Rust ground-truth widened roughness and direct PBR radiance for a specular-AA shader parity case across GGX, clearcoat, and sheen.",
+    "filePath": "xtask/src/shader_parity_pbr_env.rs",
+    "name": "specular_aa_expected_radiance",
+    "tags": [
+      "shader-parity",
+      "pbr-lighting"
+    ],
+    "testFile": "xtask/src/shader_parity_p0_tests.rs"
+  },
+  {
+    "description": "Widens perceptual roughness by sub-pixel normal slope variance across GGX, clearcoat, and sheen lobes while keeping flat surfaces unchanged.",
+    "filePath": "crates/simbiguity-render/src/brdf.rs",
+    "name": "specular_aa_roughness",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting"
+    ],
+    "testFile": "crates/simbiguity-render/src/brdf.rs"
+  },
+  {
+    "description": "Combines Toksvig filtered normal-map length variance and Tokuyoshi & Kaplanyan (2019) screen-space normal-derivative variance in alpha-squared space, returning exact 0.0 on flat constant normals.",
+    "filePath": "crates/simbiguity-render/src/brdf.rs",
+    "name": "specular_aa_variance",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting"
+    ],
+    "testFile": "crates/simbiguity-render/src/brdf.rs"
+  },
+  {
     "description": "Computes the specular lobe selection probability for GGX + Lambert mixture importance sampling.",
     "filePath": "crates/simbiguity-render/src/trace/vndf.rs",
     "name": "specular_choice_prob",
@@ -45139,6 +45319,16 @@
     "testFile": "crates/simbiguity-render/src/tonemap.rs"
   },
   {
+    "description": "Computes Rec. 709 tone-mapped sRGB luminance in [0, 1] from an RGB triple.",
+    "filePath": "xtask/src/realism_twinkle.rs",
+    "name": "srgb_luminance",
+    "tags": [
+      "realism",
+      "pbr-lighting"
+    ],
+    "testFile": "xtask/src/realism_tests.rs"
+  },
+  {
     "description": "Decodes an sRGB channel in [0, 1] to linear light per IEC 61966-2-1.",
     "filePath": "crates/simbiguity-reference/src/flip.rs",
     "name": "srgb_to_linear",
@@ -45236,6 +45426,16 @@
       "moon-and-night-sky"
     ],
     "testFile": "crates/simbiguity-sky/src/stars.rs"
+  },
+  {
+    "description": "Starts an ephemeral localhost CORS static file server so headless Chromium can import site/js/webgl2-executor.js during twinkle replay.",
+    "filePath": "scripts/shader-parity/twinkle-runner.js",
+    "name": "startCorsJsServer",
+    "tags": [
+      "shader-parity",
+      "pbr-lighting"
+    ],
+    "testFile": "site/integration/p0-shader-parity.test.js"
   },
   {
     "description": "The page's one requestAnimationFrame loop: passes dt and scale to onFrame and records drawn frames in the pacer.",
@@ -46277,6 +46477,16 @@
     "testFile": "site/integration/p0-shader-parity.test.js"
   },
   {
+    "description": "Computes post-warmup twinkle fraction and p99/max per-pixel temporal luminance standard deviation over a sequence of luminance frames.",
+    "filePath": "scripts/shader-parity/twinkle-runner.js",
+    "name": "summarizeLuminanceFrames",
+    "tags": [
+      "shader-parity",
+      "pbr-lighting"
+    ],
+    "testFile": "site/integration/p0-shader-parity.test.js"
+  },
+  {
     "description": "Summarizes worst absolute and relative RGB errors across a list of named 2D pixel-grid parity cases.",
     "filePath": "scripts/shader-parity/parity-common.js",
     "name": "summarizeNamedGrids",
@@ -47202,6 +47412,16 @@
       "neurons"
     ],
     "testFile": "crates/simbiguity-neurons/src/hh.rs"
+  },
+  {
+    "description": "Computes the 99th-percentile and maximum per-pixel temporal luminance standard deviation across active post-warmup frames.",
+    "filePath": "xtask/src/realism_twinkle.rs",
+    "name": "temporal_luma_std_stats",
+    "tags": [
+      "realism",
+      "pbr-lighting"
+    ],
+    "testFile": "xtask/src/realism_tests.rs"
   },
   {
     "description": "Samples an image with a 3x3 tent filter, the blur used when the bloom chain upsamples.",
@@ -48597,6 +48817,16 @@
       "sun-and-sky"
     ],
     "testFile": "crates/simbiguity-sky/src/atmosphere.rs"
+  },
+  {
+    "description": "CLI entrypoint for xtask moonlit-twinkle that renders the CPU still-frame reference and reports twinkle and temporal-noise metrics.",
+    "filePath": "xtask/src/realism_twinkle.rs",
+    "name": "twinkle_cmd",
+    "tags": [
+      "realism",
+      "pbr-lighting"
+    ],
+    "testFile": "xtask/src/realism_tests.rs"
   },
   {
     "description": "The moment of inertia the twist damper is tuned for: the body's heaviest axis, so lighter axes are over-damped and a held body never wobbles.",
@@ -53021,6 +53251,26 @@
     "testFile": "xtask/src/webgpu_prototype_tests.rs"
   },
   {
+    "description": "Appends a compact JSON array of scene mesh vertex, index, and surface buffers to an output string.",
+    "filePath": "xtask/src/realism_twinkle.rs",
+    "name": "write_scene_meshes_json",
+    "tags": [
+      "realism",
+      "pbr-lighting"
+    ],
+    "testFile": "xtask/src/realism_tests.rs"
+  },
+  {
+    "description": "Appends a compact JSON array of scene texture metadata and RGBA8 pixel bytes to an output string.",
+    "filePath": "xtask/src/realism_twinkle.rs",
+    "name": "write_scene_textures_json",
+    "tags": [
+      "realism",
+      "pbr-lighting"
+    ],
+    "testFile": "xtask/src/realism_tests.rs"
+  },
+  {
     "description": "Appends screenGiCases JSON testing env_brdf and env_brdf_clearcoat read from MRT attachment o_surface.",
     "filePath": "xtask/src/shader_parity_pbr_env.rs",
     "name": "write_screen_gi_cases",
@@ -53045,6 +53295,16 @@
     "filePath": "crates/simbiguity-geometry/src/tetmesh.rs",
     "name": "write_smooth_vertices",
     "testFile": "crates/simbiguity-geometry/src/tetmesh.rs"
+  },
+  {
+    "description": "Appends specularAaCases reference payloads to the P0 PBR shader-parity JSON covering Toksvig, geometric derivatives, planar, triplanar, clearcoat, and sheen.",
+    "filePath": "xtask/src/shader_parity_pbr_env.rs",
+    "name": "write_specular_aa_cases",
+    "tags": [
+      "shader-parity",
+      "pbr-lighting"
+    ],
+    "testFile": "xtask/src/shader_parity_p0_tests.rs"
   },
   {
     "description": "Appends sphereLightCases JSON verifying above-horizon, horizon-straddling, and representative-point specular sphere lights.",

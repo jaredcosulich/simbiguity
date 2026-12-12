@@ -14,6 +14,9 @@ precision highp float;
 const float PI = 3.14159265358979;
 const float DIELECTRIC_F0 = 0.04;
 const float MIN_ROUGHNESS = 0.045;
+const float SPECULAR_AA_VARIANCE = 0.25;
+const float SPECULAR_AA_THRESHOLD = 0.25;
+const float TOKSVIG_MAX_VARIANCE = 0.5;
 const int MAX_LIGHTS = 8;
 
 uniform vec4 u_color;       // rgb albedo / metal reflectance, a = alpha
@@ -629,11 +632,33 @@ vec3 diffuse_transmission(vec3 albedoT, float nl) {
   return clamp(albedoT, 0.0, 1.0) * (back / PI);
 }
 
+// brdf.rs `specular_aa_variance`: combined Toksvig filtered-normal-length
+// variance and Tokuyoshi & Kaplanyan (2019) screen-space normal-derivative
+// variance in alpha^2 space. Zero on a flat surface with a constant normal.
+float specular_aa_variance(float filteredNormalLen, vec3 dndx, vec3 dndy) {
+  float l = clamp(filteredNormalLen, 0.01, 1.0);
+  float tok = filteredNormalLen < 1.0 ? min((1.0 - l) / l, TOKSVIG_MAX_VARIANCE) : 0.0;
+  float d2 = dot(dndx, dndx) + dot(dndy, dndy);
+  float geo = min(2.0 * SPECULAR_AA_VARIANCE * d2, SPECULAR_AA_THRESHOLD);
+  return clamp(tok + geo, 0.0, 1.0);
+}
+
+// brdf.rs `specular_aa_roughness`: widens perceptual roughness in alpha^2
+// space while leaving flat constant normals (var == 0) bit-identical.
+float specular_aa_roughness(float roughness, float var) {
+  float r = clamp(roughness, MIN_ROUGHNESS, 1.0);
+  if (var <= 0.0) return r;
+  float a = r * r;
+  float a2 = clamp(a * a + var, a * a, 1.0);
+  return clamp(sqrt(sqrt(a2)), r, 1.0);
+}
+
 // brdf.rs `brdf_in_frame`, split into diffuse and specular+coat+sheen lobes
 // so subsurface scattering can blur only the diffuse lighting while keeping
 // surface specular highlights crisp (Jimenez et al. 2015).
 void brdf_split(
   vec3 n, vec3 t, vec3 b, vec3 v, vec3 l, vec3 color, float r, float a,
+  float coatRough, float sheenRough,
   float metallic, float ior, float transmission, vec3 ms, float filmV,
   out vec3 outDiff, out vec3 outSpec
 ) {
@@ -666,7 +691,7 @@ void brdf_split(
   vec3 sheen = clamp(u_sheen.rgb, 0.0, 1.0);
   float sheenMax = max(sheen.r, max(sheen.g, sheen.b));
   if (sheenMax > 0.0) {
-    float sr = clamp(u_sheen.w, MIN_ROUGHNESS, 1.0);
+    float sr = clamp(sheenRough, MIN_ROUGHNESS, 1.0);
     float sv = charlie_d(nh, sr) * neubelt_v(nv, nl);
     float eS = max(sheen_albedo_approx(nv, sr), sheen_albedo_approx(nl, sr));
     float atten = clamp(1.0 - sheenMax * eS, 0.0, 1.0);
@@ -675,17 +700,17 @@ void brdf_split(
   }
 
   if (u_coat.x > 0.0) {
-    vec2 cc = clearcoat_lobe(nv, nl, nh, vh, u_coat.x, u_coat.y);
+    vec2 cc = clearcoat_lobe(nv, nl, nh, vh, u_coat.x, coatRough);
     outDiff *= (1.0 - cc.y);
     outSpec = outSpec * (1.0 - cc.y) + vec3(cc.x);
   }
 }
 
 // brdf.rs `brdf_in_frame`.
-vec3 brdf(vec3 n, vec3 t, vec3 b, vec3 v, vec3 l, vec3 color, float r, float a, float metallic, float ior, float transmission, vec3 ms, float filmV) {
+vec3 brdf(vec3 n, vec3 t, vec3 b, vec3 v, vec3 l, vec3 color, float r, float a, float coatRough, float sheenRough, float metallic, float ior, float transmission, vec3 ms, float filmV) {
   vec3 diff;
   vec3 spec;
-  brdf_split(n, t, b, v, l, color, r, a, metallic, ior, transmission, ms, filmV, diff, spec);
+  brdf_split(n, t, b, v, l, color, r, a, coatRough, sheenRough, metallic, ior, transmission, ms, filmV, diff, spec);
   return diff + spec;
 }
 
@@ -757,12 +782,16 @@ vec3 triplanar_weights(vec3 n) {
   return s > 1e-12 ? w / s : vec3(0.0, 1.0, 0.0);
 }
 
-// Tilts the geometric normal n by the normal map at uv. The map stores a
-// direction in tangent space (x along u, y along v, z out of the surface),
-// byte b meaning (b - 128) / 127; the TBN frame turns it into world space.
-vec3 mapped_normal(vec3 n, vec2 uv) {
-  vec3 ts = (texture(u_normalMap, uv).xyz * 255.0 - 128.0) / 127.0;
-  ts.xy *= u_uvScale.z;
+// Tilts the geometric normal n by the normal map at uv, outputting the
+// pre-normalised filtered normal length in outLen for Toksvig specular AA.
+// The map stores a direction in tangent space (x along u, y along v, z out of
+// the surface), byte b meaning (b - 128) / 127; the TBN frame turns it into
+// world space.
+vec3 mapped_normal(vec3 n, vec2 uv, out float outLen) {
+  vec3 raw = (texture(u_normalMap, uv).xyz * 255.0 - 128.0) / 127.0;
+  float strength = clamp(u_uvScale.z, 0.0, 1.0);
+  outLen = mix(1.0, clamp(length(raw), 0.0, 1.0), strength);
+  vec3 ts = vec3(raw.xy * u_uvScale.z, raw.z);
   // Gram-Schmidt: make the interpolated tangent perpendicular to n again.
   vec3 t = v_tangent.xyz - n * dot(n, v_tangent.xyz);
   if (dot(t, t) < 1e-12) return n;
@@ -989,6 +1018,7 @@ void main() {
   if (dot(n, v) < 0.0) n = -n;
   vec3 texAlb;
   vec4 mr;
+  float normalLen = 1.0;
   if (u_triplanar.w > 0.5) {
     float ts = u_triplanar.z > 0.0 ? u_triplanar.z : 1.0;
     vec2 off = u_triplanar.xy;
@@ -996,39 +1026,50 @@ void main() {
     texAlb = vec3(0.0);
     mr = vec4(0.0);
     vec3 triN = vec3(0.0);
+    float strength = clamp(u_uvScale.z, 0.0, 1.0);
+    float triLen = 0.0;
     if (tw.x > 0.005) {
       vec2 uvX = v_world.zy * ts + off;
       texAlb += texture(u_albedoMap, uvX).rgb * tw.x;
       mr += texture(u_metalRoughMap, uvX) * tw.x;
-      vec3 nx = (texture(u_normalMap, uvX).xyz * 255.0 - 128.0) / 127.0;
-      nx.xy *= u_uvScale.z;
+      vec3 rawX = (texture(u_normalMap, uvX).xyz * 255.0 - 128.0) / 127.0;
+      triLen += mix(1.0, clamp(length(rawX), 0.0, 1.0), strength) * tw.x;
+      vec3 nx = vec3(rawX.xy * u_uvScale.z, rawX.z);
       triN += normalize(vec3(n.x, n.y + nx.y, n.z + nx.x)) * tw.x;
     }
     if (tw.y > 0.005) {
       vec2 uvY = v_world.xz * ts + off;
       texAlb += texture(u_albedoMap, uvY).rgb * tw.y;
       mr += texture(u_metalRoughMap, uvY) * tw.y;
-      vec3 ny = (texture(u_normalMap, uvY).xyz * 255.0 - 128.0) / 127.0;
-      ny.xy *= u_uvScale.z;
+      vec3 rawY = (texture(u_normalMap, uvY).xyz * 255.0 - 128.0) / 127.0;
+      triLen += mix(1.0, clamp(length(rawY), 0.0, 1.0), strength) * tw.y;
+      vec3 ny = vec3(rawY.xy * u_uvScale.z, rawY.z);
       triN += normalize(vec3(n.x + ny.x, n.y, n.z + ny.y)) * tw.y;
     }
     if (tw.z > 0.005) {
       vec2 uvZ = v_world.xy * ts + off;
       texAlb += texture(u_albedoMap, uvZ).rgb * tw.z;
       mr += texture(u_metalRoughMap, uvZ) * tw.z;
-      vec3 nz = (texture(u_normalMap, uvZ).xyz * 255.0 - 128.0) / 127.0;
-      nz.xy *= u_uvScale.z;
+      vec3 rawZ = (texture(u_normalMap, uvZ).xyz * 255.0 - 128.0) / 127.0;
+      triLen += mix(1.0, clamp(length(rawZ), 0.0, 1.0), strength) * tw.z;
+      vec3 nz = vec3(rawZ.xy * u_uvScale.z, rawZ.z);
       triN += normalize(vec3(n.x + nz.x, n.y + nz.y, n.z)) * tw.z;
     }
+    normalLen = triLen > 0.0 ? triLen : 1.0;
     if (dot(triN, triN) > 1e-12) {
-      n = normalize(triN);
+      float triNLen = length(triN);
+      normalLen *= clamp(triNLen, 0.0, 1.0);
+      n = triN / triNLen;
     }
   } else {
     vec2 uv = parallax_uv(v_uv * u_uvScale.xy + u_triplanar.xy, n, v);
-    n = mapped_normal(n, uv);
+    n = mapped_normal(n, uv, normalLen);
     texAlb = texture(u_albedoMap, uv).rgb;
     mr = texture(u_metalRoughMap, uv);
   }
+  // Specular anti-aliasing (Toksvig + Tokuyoshi & Kaplanyan 2019) applied to
+  // GGX, clearcoat and sheen lobes; zero on flat constant normals.
+  float aaVar = specular_aa_variance(normalLen, dFdx(n), dFdy(n));
   // Orthonormal tangent frame for directional anisotropy (rotated by u_coat.w).
   vec3 t = v_tangent.xyz - n * dot(n, v_tangent.xyz);
   if (dot(t, t) < 1e-12) {
@@ -1048,8 +1089,10 @@ void main() {
 
   vec3 color = u_color.rgb * v_tint.rgb * texAlb;
   float ao = (u_snow.x > 0.0 && u_snow.w > 0.5) ? 1.0 : mr.r;
-  float r = clamp(u_surface.x * mr.g, MIN_ROUGHNESS, 1.0);
+  float r = specular_aa_roughness(u_surface.x * mr.g, aaVar);
   float a = r * r;
+  float coatRough = specular_aa_roughness(u_coat.y, aaVar);
+  float sheenRough = specular_aa_roughness(u_sheen.w, aaVar);
   float metallic = clamp(u_surface.y * mr.b, 0.0, 1.0);
   float transmission = clamp(u_surface.z, 0.0, 1.0);
   float ior = u_surface.w > 0.0 ? u_surface.w : 1.5;
@@ -1099,7 +1142,7 @@ void main() {
     diffF = baseSpec;
     if (u_coat.x > 0.0) {
       float c = clamp(u_coat.x, 0.0, 1.0);
-      float coatSpec = env_brdf(vec3(DIELECTRIC_F0), u_coat.y, nv).x * c;
+      float coatSpec = env_brdf(vec3(DIELECTRIC_F0), coatRough, nv).x * c;
       coatFc = schlick_f(vec3(DIELECTRIC_F0), nv).x * c;
       spec = clamp(baseSpec * (1.0 - coatFc) + vec3(coatSpec), 0.0, 1.0);
     } else {
@@ -1118,7 +1161,7 @@ void main() {
   vec3 sheenColor = clamp(u_sheen.rgb, 0.0, 1.0);
   float sheenMax = max(sheenColor.r, max(sheenColor.g, sheenColor.b));
   if (sheenMax > 0.0) {
-    float sr = clamp(u_sheen.w, MIN_ROUGHNESS, 1.0);
+    float sr = clamp(sheenRough, MIN_ROUGHNESS, 1.0);
     float eS = sheen_albedo_approx(nv, sr);
     float atten = clamp(1.0 - sheenMax * eS, 0.0, 1.0);
     diffuseIndirect = diffuseIndirect * atten + sheenColor * eS * irradiance / PI;
@@ -1260,7 +1303,7 @@ void main() {
 
     vec3 dLobe;
     vec3 sLobe;
-    brdf_split(n, t, b, v, l, color, r, aEff, metallic, ior, transmission, ms, filmV, dLobe, sLobe);
+    brdf_split(n, t, b, v, l, color, r, aEff, coatRough, sheenRough, metallic, ior, transmission, ms, filmV, dLobe, sLobe);
     if (lightKind == 4) {
       dLobe = (1.0 - fv) * color * (1.0 - metallic) * (1.0 - transmission) * (1.0 - clamp(u_transmissionDiffuse, 0.0, 1.0)) / PI;
     }

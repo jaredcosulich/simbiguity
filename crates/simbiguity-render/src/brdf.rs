@@ -65,6 +65,73 @@ pub const DIELECTRIC_F0: f64 = 0.04;
 /// highlight instead of a division by zero (Filament uses the same floor).
 pub const MIN_ROUGHNESS: f64 = 0.045;
 
+/// Screen-space normal-derivative variance scale for geometric specular
+/// anti-aliasing (Tokuyoshi & Kaplanyan 2019; Filament §4.12).
+///
+/// The isotropic pixel filter kernel adds `2 · SPECULAR_AA_VARIANCE ·
+/// (‖∂n/∂x‖² + ‖∂n/∂y‖²)` to `α²`, capped by [`SPECULAR_AA_THRESHOLD`].
+pub const SPECULAR_AA_VARIANCE: f64 = 0.25;
+
+/// Maximum geometric normal-derivative variance added to `α²` per pixel
+/// (Tokuyoshi & Kaplanyan 2019; Filament §4.12).
+pub const SPECULAR_AA_THRESHOLD: f64 = 0.25;
+
+/// Maximum Toksvig normal-map slope variance `(1 − L) / L` added to `α²` when
+/// mip-filtered normal vectors cancel inside a pixel footprint.
+pub const TOKSVIG_MAX_VARIANCE: f64 = 0.5;
+
+/// Combined sub-pixel normal slope variance in `α²` space from:
+/// - **Toksvig normal-map filtering** (`filtered_normal_len` = length of the
+///   mip-filtered normal before renormalising; `1.0` for an un-filtered or flat
+///   normal), and
+/// - **Geometric screen-space normal variation** (`dn_dx`, `dn_dy` = `dFdx(n)`,
+///   `dFdy(n)`, Tokuyoshi & Kaplanyan 2019).
+///
+/// Returns exact `0.0` when `filtered_normal_len >= 1.0` and both derivatives
+/// are zero, so flat surfaces with a constant normal keep their roughness
+/// untouched. Mirrors `site/js/shaders/pbr.frag::specular_aa_variance`.
+pub fn specular_aa_variance(filtered_normal_len: f64, dn_dx: Vec3, dn_dy: Vec3) -> f64 {
+    let tok = if filtered_normal_len.is_finite() && filtered_normal_len < 1.0 {
+        let l = filtered_normal_len.clamp(0.01, 1.0);
+        ((1.0 - l) / l).min(TOKSVIG_MAX_VARIANCE)
+    } else {
+        0.0
+    };
+    let d2 = dn_dx.length_squared() + dn_dy.length_squared();
+    let geo = if d2.is_finite() && d2 > 0.0 {
+        (2.0 * SPECULAR_AA_VARIANCE * d2).min(SPECULAR_AA_THRESHOLD)
+    } else {
+        0.0
+    };
+    (tok + geo).clamp(0.0, 1.0)
+}
+
+/// Widens perceptual `roughness` by sub-pixel normal slope variance from
+/// Toksvig normal-map filtering (`filtered_normal_len`) and screen-space normal
+/// derivatives (`dn_dx`, `dn_dy`), conserving energy across GGX, clearcoat and
+/// sheen lobes.
+///
+/// Combines variance in `α² = roughness⁴` space:
+/// `α'² = clamp(α² + variance, α², 1)` and returns `√α'`. On a flat surface
+/// with a constant normal (`filtered_normal_len >= 1.0`, `dn_dx = dn_dy = 0`),
+/// returns `roughness.clamp(MIN_ROUGHNESS, 1.0)` with zero change.
+/// Mirrors `site/js/shaders/pbr.frag::specular_aa_roughness`.
+pub fn specular_aa_roughness(
+    roughness: f64,
+    filtered_normal_len: f64,
+    dn_dx: Vec3,
+    dn_dy: Vec3,
+) -> f64 {
+    let r = roughness.clamp(MIN_ROUGHNESS, 1.0);
+    let var = specular_aa_variance(filtered_normal_len, dn_dx, dn_dy);
+    if var <= 0.0 {
+        return r;
+    }
+    let a = r * r;
+    let a2 = (a * a + var).clamp(a * a, 1.0);
+    float::sqrt(float::sqrt(a2)).clamp(r, 1.0)
+}
+
 /// Normal-incidence Fresnel reflectance `F₀ = ((n − 1) / (n + 1))²` for a
 /// dielectric of refractive index `ior`, matching `pbr.frag::dielectric_f0`
 /// (falls back to `ior = 1.5`, i.e. [`DIELECTRIC_F0`] = `0.04`, when `ior ≤ 1`).
@@ -1483,5 +1550,70 @@ mod tests {
         let back =
             illuminance_with_ies_cached(&lamp, Vec3::new(0.0, 0.0, 0.0), -up(), &profiles, &avg_cd);
         assert_eq!(back, 0.0);
+    }
+
+    /// A flat surface with a constant normal (`filtered_normal_len >= 1.0` and
+    /// zero screen-space normal derivatives) keeps its roughness untouched
+    /// within `1e-9` (acceptance value `flat_normal_keeps_roughness`).
+    #[test]
+    fn flat_normal_keeps_roughness() {
+        for r in [MIN_ROUGHNESS, 0.08, 0.20, 0.45, 0.75, 1.0] {
+            let var = specular_aa_variance(1.0, Vec3::ZERO, Vec3::ZERO);
+            assert!(
+                var.abs() <= 1e-9,
+                "flat normal variance must be 0, got {var}"
+            );
+            let out = specular_aa_roughness(r, 1.0, Vec3::ZERO, Vec3::ZERO);
+            assert!(
+                (out - r).abs() <= 1e-9,
+                "flat normal changed roughness {r} to {out}"
+            );
+            let out_over = specular_aa_roughness(r, 1.2, Vec3::ZERO, Vec3::ZERO);
+            assert!(
+                (out_over - r).abs() <= 1e-9,
+                "normal_len > 1 changed roughness {r} to {out_over}"
+            );
+        }
+        // Roughness below MIN_ROUGHNESS still clamps to MIN_ROUGHNESS.
+        assert_eq!(
+            specular_aa_roughness(0.0, 1.0, Vec3::ZERO, Vec3::ZERO),
+            MIN_ROUGHNESS
+        );
+    }
+
+    /// `specular_aa_variance` and `specular_aa_roughness` widen roughness
+    /// monotonically with Toksvig normal shortening and screen-space normal
+    /// derivatives, enforce both variance caps, and ignore non-finite inputs.
+    #[test]
+    fn specular_aa_variance_and_roughness_widen_and_respect_caps() {
+        // Pure Toksvig: (1 - L) / L capped at TOKSVIG_MAX_VARIANCE.
+        let tok_mid = specular_aa_variance(0.9, Vec3::ZERO, Vec3::ZERO);
+        assert!((tok_mid - (0.1 / 0.9)).abs() <= 1e-12);
+        let tok_cap = specular_aa_variance(0.1, Vec3::ZERO, Vec3::ZERO);
+        assert!((tok_cap - TOKSVIG_MAX_VARIANCE).abs() <= 1e-12);
+
+        // Pure geometric: 2 * SPECULAR_AA_VARIANCE * d2 capped at SPECULAR_AA_THRESHOLD.
+        let d = Vec3::new(0.2, 0.0, 0.0);
+        let geo_mid = specular_aa_variance(1.0, d, Vec3::ZERO);
+        assert!((geo_mid - 2.0 * SPECULAR_AA_VARIANCE * 0.04).abs() <= 1e-12);
+        let geo_cap = specular_aa_variance(1.0, Vec3::new(2.0, 0.0, 0.0), Vec3::ZERO);
+        assert!((geo_cap - SPECULAR_AA_THRESHOLD).abs() <= 1e-12);
+
+        // Combined caps sum cleanly and stay <= 1.0.
+        let both = specular_aa_variance(0.1, Vec3::new(2.0, 0.0, 0.0), Vec3::new(0.0, 2.0, 0.0));
+        assert!((both - (TOKSVIG_MAX_VARIANCE + SPECULAR_AA_THRESHOLD)).abs() <= 1e-12);
+
+        // Non-finite inputs degrade safely to zero variance without NaN.
+        assert_eq!(specular_aa_variance(f64::NAN, Vec3::ZERO, Vec3::ZERO), 0.0);
+        assert_eq!(
+            specular_aa_variance(1.0, Vec3::new(f64::NAN, 0.0, 0.0), Vec3::ZERO),
+            0.0
+        );
+
+        // Monotonic roughness widening bounded in [r, 1.0].
+        let r0 = specular_aa_roughness(0.15, 1.0, Vec3::ZERO, Vec3::ZERO);
+        let r1 = specular_aa_roughness(0.15, 0.95, Vec3::ZERO, Vec3::ZERO);
+        let r2 = specular_aa_roughness(0.15, 0.85, Vec3::new(0.3, 0.0, 0.0), Vec3::ZERO);
+        assert!(r0 < r1 && r1 < r2 && r2 <= 1.0);
     }
 }

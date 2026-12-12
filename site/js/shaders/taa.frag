@@ -51,5 +51,12 @@ void main() {
   if (any(lessThan(prevUv, vec2(0.0))) || any(greaterThan(prevUv, vec2(1.0)))) blend = 1.0;
 
   vec3 history = clamp(texture(u_src1, prevUv).rgb, lo, hi);
-  o_color = vec4(mix(history, current, blend), 1.0);
+  // Karis (2014) luminance-weighted blend: suppresses single-frame HDR specular
+  // fireflies under high-gain night auto-exposure while reducing to exact linear
+  // mix(history, current, blend) on constant colours and low-luminance surfaces.
+  float lH = dot(max(history, vec3(0.0)), vec3(0.2126, 0.7152, 0.0722));
+  float lC = dot(max(current, vec3(0.0)), vec3(0.2126, 0.7152, 0.0722));
+  float wH = (1.0 - blend) / (1.0 + lH);
+  float wC = blend / (1.0 + lC);
+  o_color = vec4((history * wH + current * wC) / max(wH + wC, 1e-6), 1.0);
 }

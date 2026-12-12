@@ -407,3 +407,48 @@ fn find_static_check_resolves_named_entries_and_errors_when_missing() {
     );
     assert!(find_static_check(&doc, "absent-check").unwrap().is_none());
 }
+
+/// `glob_matches` handles exact paths, `prefix/**/suffix`, `**/*.ext`,
+/// `prefix/**`, and `**/filename` patterns without matching sibling prefixes
+/// or partial filenames.
+#[test]
+fn glob_matches_supports_editor_runner_and_static_check_patterns() {
+    assert!(glob_matches(
+        "scripts/check-realtime-budgets.sh",
+        "scripts/check-realtime-budgets.sh"
+    ));
+    assert!(glob_matches(
+        "crates/simbiguity-render/**/*.rs",
+        "crates/simbiguity-render/src/trace/tests.rs"
+    ));
+    assert!(glob_matches(
+        "crates/simbiguity-render/**/*.rs",
+        "crates/simbiguity-render/lib.rs"
+    ));
+    assert!(!glob_matches(
+        "crates/simbiguity-render/**/*.rs",
+        "crates/simbiguity-render-wasm/src/flagship.rs"
+    ));
+    assert!(!glob_matches(
+        "crates/simbiguity-render/**/*.rs",
+        "crates/simbiguity-render/Cargo.toml"
+    ));
+    assert!(glob_matches(
+        "crates/simbiguity-render/**/*",
+        "crates/simbiguity-render/Cargo.toml"
+    ));
+    assert!(glob_matches(
+        "crates/simbiguity-render/**/tests.rs",
+        "crates/simbiguity-render/src/trace/tests.rs"
+    ));
+    assert!(!glob_matches(
+        "crates/simbiguity-render/**/tests.rs",
+        "crates/simbiguity-render/src/trace/my_tests.rs"
+    ));
+    assert!(glob_matches("**/*.rs", "crates/a/src/lib.rs"));
+    assert!(glob_matches("**/Cargo.toml", "Cargo.toml"));
+    assert!(glob_matches("**/Cargo.toml", "crates/a/Cargo.toml"));
+    assert!(!glob_matches("**/Cargo.toml", "crates/a/MyCargo.toml"));
+    assert!(glob_matches("crates/a/data/**", "crates/a/data/x.bin"));
+    assert!(!glob_matches("crates/a/data/**", "crates/a/data2/x.bin"));
+}

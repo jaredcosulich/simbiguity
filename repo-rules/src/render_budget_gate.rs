@@ -116,20 +116,7 @@ pub fn missing_render_partition_deps(
 /// Matches a repo-relative path against the simple glob subset used in
 /// `.codeyam/editor.json` `staticChecks` (`**/*.ext`, `prefix/**`, exact path).
 pub fn static_check_glob_matches(pattern: &str, rel_path: &str) -> bool {
-    if pattern == rel_path {
-        return true;
-    }
-    if let Some(suffix) = pattern.strip_prefix("**/*") {
-        return rel_path.ends_with(suffix);
-    }
-    if let Some(prefix) = pattern.strip_suffix("/**") {
-        return rel_path.starts_with(prefix)
-            && rel_path.as_bytes().get(prefix.len()) == Some(&b'/');
-    }
-    if let Some(rest) = pattern.strip_prefix("**/") {
-        return rel_path == rest || rel_path.ends_with(&format!("/{rest}"));
-    }
-    false
+    static_checks::glob_matches(pattern, rel_path)
 }
 
 /// Returns `true` when `.codeyam/editor.json`'s `build-site` static check is

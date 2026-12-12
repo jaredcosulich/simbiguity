@@ -151,6 +151,39 @@ pub fn uncovered_check_all_steps(root: &Path) -> Result<Vec<String>, String> {
         .collect())
 }
 
+/// Matches a repo-relative path against `.codeyam/editor.json` glob patterns:
+/// exact paths, `prefix/**/suffix`, `**/*.ext`, `prefix/**`, and `**/filename`.
+pub fn glob_matches(pattern: &str, rel_path: &str) -> bool {
+    if pattern == rel_path {
+        return true;
+    }
+    if let Some((prefix, suffix)) = pattern.split_once("/**/") {
+        let in_prefix =
+            rel_path.starts_with(prefix) && rel_path.as_bytes().get(prefix.len()) == Some(&b'/');
+        if !in_prefix {
+            return false;
+        }
+        if suffix == "*" || suffix == "**" {
+            return true;
+        }
+        if let Some(ext) = suffix.strip_prefix('*') {
+            return rel_path.ends_with(ext);
+        }
+        return rel_path.ends_with(&format!("/{suffix}"));
+    }
+    if let Some(suffix) = pattern.strip_prefix("**/*") {
+        return rel_path.ends_with(suffix);
+    }
+    if let Some(prefix) = pattern.strip_suffix("/**") {
+        return rel_path.starts_with(prefix)
+            && rel_path.as_bytes().get(prefix.len()) == Some(&b'/');
+    }
+    if let Some(rest) = pattern.strip_prefix("**/") {
+        return rel_path == rest || rel_path.ends_with(&format!("/{rest}"));
+    }
+    false
+}
+
 /// Extracts string elements from an array field on `entry`, or empty if absent.
 pub(crate) fn json_string_array<'a>(entry: &'a Json, key: &str) -> Vec<&'a str> {
     entry

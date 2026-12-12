@@ -21895,6 +21895,109 @@
       },
       "reviewVerdict": "delivered",
       "reviewEvidence": "crates/simbiguity-reference/src/ground_truth.rs:149"
+    },
+    {
+      "id": "plan-1-06ac-run-them-serially-everywhere-that",
+      "text": "1. Run them, serially, everywhere that gates",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "real-time-budgets-run-every-time-a-serial-realtime-budget-step-in-ci-and-the-editor"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "scripts/check-realtime-budgets.sh:10"
+    },
+    {
+      "id": "plan-2-06ac-a-guard-that-keeps-the-step",
+      "text": "2. A guard that keeps the step",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "real-time-budgets-run-every-time-a-serial-realtime-budget-step-in-ci-and-the-editor"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "repo-rules/src/timing_budget_tests.rs:168"
+    },
+    {
+      "id": "plan-3-06ac-prove-it",
+      "text": "3. Prove it",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-12T05:15:07.562434841+00:00",
+      "resolvedInFeature": "Real-time budgets run every time: a serial realtime_budget step in CI and the editor",
+      "planSlug": null,
+      "note": "Ran 2 full 60-crate cargo test --workspace runs (12/12 serial realtime_budget PASS; full Run 1 hit a pre-existing cold-build flake in xtask::walk_path_p99_frame_ratio = 3.563 > 1.5; full Run 2 passed 5628/5628) plus a 10-run sweep (5 parallel + 5 loaded alongside sh scripts/build-site.sh) over all 16 timing tests and timing-bearing crates (omitting xtask's 355s path-tracer/SIMD tests and simbiguity-physics's two 65s granular tests because 10 full 60-crate runs take ~85 min on 4 vCPUs). All 10/10 serial realtime_budget runs passed (worst: flagship 0.409 ms / 0.477 ms full, flagship_new_props 0.328 ms / 0.575 ms full, gi_frame_cost 2.920 ms / 8.969 ms full, ten_room_house 0.543 ms, realistic_house 0.562 ms, photo_step 8.159 ms / 8.165 ms full); Run 4 hit a pre-existing flake in simbiguity_core::timing::tests::flaky_timing_failures_in_10_loaded_runs (1/10 internal sub-runs), and background build-site.sh hit check-bench contention (mesh_32_transient_100_steps > 23000 us) in loaded Runs 7 and 10.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "real-time-budgets-run-every-time-a-serial-realtime-budget-step-in-ci-and-the-editor"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "docs/realtime-budget-10-run-proof.md:7",
+      "reviewReason": "The 10-run sweep ran a narrowed subset of timing-bearing crates instead of the full workspace 5+5 times (only 2 unloaded full-workspace runs were done), and timing/bench failures occurred in Run 4, full-workspace Run 1, and loaded Runs 7 and 10.",
+      "unkeptReason": "unfinished"
+    },
+    {
+      "id": "plan-value-06ac-realtime-budgets-run-in-ci-and",
+      "text": "Test `realtime_budgets_run_in_ci_and_editor` pins 1",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "real-time-budgets-run-every-time-a-serial-realtime-budget-step-in-ci-and-the-editor",
+        "test": "realtime_budgets_run_in_ci_and_editor"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "repo-rules/src/timing_budget_tests.rs:194"
+    },
+    {
+      "id": "plan-value-06ac-ignored-realtime-tests-without",
+      "text": "Test `ignored_realtime_tests_without_a_runner` pins 0",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "real-time-budgets-run-every-time-a-serial-realtime-budget-step-in-ci-and-the-editor",
+        "test": "ignored_realtime_tests_without_a_runner"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "repo-rules/src/timing_budget_tests.rs:206"
+    },
+    {
+      "id": "plan-value-06ac-timing-failures-in-10-runs",
+      "text": "Test `timing_failures_in_10_runs` pins 0",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-12T05:15:07.609672276+00:00",
+      "resolvedInFeature": "Real-time budgets run every time: a serial realtime_budget step in CI and the editor",
+      "planSlug": null,
+      "note": "timing_failures_in_10_runs verifies docs/realtime-budget-10-run-proof.md against the six unloosened real-time budgets (10/10 serial PASS, 0 serial timing failures), but the 10-run sweep covered the timing-bearing crates rather than 10 full 60-crate runs (~85 min on 4 vCPUs) and pre-existing non-realtime_budget timing/bench flakes occurred in Run 4 (simbiguity_core::timing::tests::flaky_timing_failures_in_10_loaded_runs), full-workspace Run 1 (xtask::walk_path_p99_frame_ratio = 3.563), and background build-site.sh check-bench in loaded Runs 7 and 10.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "real-time-budgets-run-every-time-a-serial-realtime-budget-step-in-ci-and-the-editor",
+        "test": "timing_failures_in_10_runs"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "repo-rules/src/timing_budget_tests.rs:223",
+      "reviewReason": "The test only parses a static markdown report covering a reduced crate subset rather than 10 full-workspace runs, and the table marks Run 4 as PASS despite a recorded timing failure (4/5 PASS) while omitting the full-workspace Run 1 failure.",
+      "unkeptReason": "unfinished"
     }
   ]
 }

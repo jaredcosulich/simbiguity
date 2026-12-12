@@ -91,6 +91,7 @@
         "crates/simbiguity-render/src/bloom.rs::tent"
       ],
       "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
         "crates/simbiguity-render/src/bloom.rs::Image::get",
         "crates/simbiguity-render/src/bloom.rs::Image::height",
         "crates/simbiguity-render/src/bloom.rs::Image::width"
@@ -98,7 +99,7 @@
       "inherentMethod": true,
       "name": "Image::sample",
       "namedMethods": [
-        "clamp",
+        "clamp_f64",
         "get",
         "min"
       ]
@@ -581,7 +582,7 @@
     "crates/simbiguity-render/src/brdf.rs::exposure": {
       "filePath": "crates/simbiguity-render/src/brdf.rs",
       "importedBy": [
-        "crates/simbiguity-reference/src/render.rs::LiveRenderContext::new",
+        "crates/simbiguity-reference/src/render.rs::render_live",
         "crates/simbiguity-render/src/frame.rs::Encoder<'_>::draw",
         "crates/simbiguity-render/src/frame.rs::Encoder<'_>::draw_transmissive",
         "crates/simbiguity-render/src/frame.rs::Encoder<'_>::push_pbr_material",
@@ -913,6 +914,7 @@
       "filePath": "crates/simbiguity-render/src/brdf.rs",
       "importedBy": [],
       "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
         "crates/simbiguity-math/src/vec.rs::Vec3::new",
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
@@ -924,6 +926,7 @@
       "name": "sphere_light_representative_point",
       "namedMethods": [
         "clamp",
+        "clamp_f64",
         "dot",
         "length",
         "max",
@@ -1595,7 +1598,6 @@
         "crates/simbiguity-reference/src/render.rs::CameraRayGen",
         "crates/simbiguity-reference/src/render.rs::CameraRayGen::new",
         "crates/simbiguity-reference/src/render.rs::render_live",
-        "crates/simbiguity-reference/src/render.rs::render_live_linear",
         "crates/simbiguity-reference/src/render.rs::render_reference_cached",
         "crates/simbiguity-reference/src/render.rs::render_reference_with_seed",
         "crates/simbiguity-reference/src/render.rs::scene_cache_hash",
@@ -1737,7 +1739,8 @@
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::camera",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::look",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::push",
-        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::scene"
+        "crates/simbiguity-walk-wasm/src/view.rs::WalkView::scene",
+        "xtask/src/shader_parity.rs::compute_shadow_cascades_ref"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::sin",
@@ -1774,7 +1777,6 @@
         "crates/simbiguity-render/src/camera.rs::FirstPersonCamera::view_projection",
         "crates/simbiguity-render/src/camera.rs::FirstPersonCamera::walk",
         "crates/simbiguity-render/src/camera.rs::FirstPersonCamera::yaw",
-        "crates/simbiguity-render/src/camera.rs::OrbitCamera::clamp",
         "crates/simbiguity-render/src/camera.rs::OrbitCamera::default",
         "crates/simbiguity-render/src/camera.rs::OrbitCamera::eye",
         "crates/simbiguity-render/src/camera.rs::OrbitCamera::far",
@@ -1895,7 +1897,6 @@
         "crates/simbiguity-render/src/camera.rs::FirstPersonCamera::view_projection",
         "crates/simbiguity-render/src/camera.rs::FirstPersonCamera::walk",
         "crates/simbiguity-render/src/camera.rs::FirstPersonCamera::yaw",
-        "crates/simbiguity-render/src/camera.rs::OrbitCamera::clamp",
         "crates/simbiguity-render/src/camera.rs::OrbitCamera::eye",
         "crates/simbiguity-render/src/camera.rs::OrbitCamera::far",
         "crates/simbiguity-render/src/camera.rs::OrbitCamera::max_pitch",
@@ -2019,7 +2020,6 @@
         "crates/simbiguity-render/src/camera.rs::FirstPersonCamera::view_projection",
         "crates/simbiguity-render/src/camera.rs::FirstPersonCamera::walk",
         "crates/simbiguity-render/src/camera.rs::FirstPersonCamera::yaw",
-        "crates/simbiguity-render/src/camera.rs::OrbitCamera::clamp",
         "crates/simbiguity-render/src/camera.rs::OrbitCamera::default",
         "crates/simbiguity-render/src/camera.rs::OrbitCamera::eye",
         "crates/simbiguity-render/src/camera.rs::OrbitCamera::far",
@@ -2090,10 +2090,10 @@
         "crates/simbiguity-render/src/camera.rs::fov_y"
       ],
       "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
         "crates/simbiguity-render/src/camera.rs::FirstPersonCamera::max_pitch",
         "crates/simbiguity-render/src/camera.rs::FirstPersonCamera::pitch",
         "crates/simbiguity-render/src/camera.rs::FirstPersonCamera::yaw",
-        "crates/simbiguity-render/src/camera.rs::OrbitCamera::clamp",
         "crates/simbiguity-render/src/camera.rs::OrbitCamera::max_pitch",
         "crates/simbiguity-render/src/camera.rs::OrbitCamera::pitch",
         "crates/simbiguity-render/src/camera.rs::OrbitCamera::yaw"
@@ -2101,7 +2101,7 @@
       "inherentMethod": true,
       "name": "FirstPersonCamera::look",
       "namedMethods": [
-        "clamp",
+        "clamp_f64",
         "is_finite"
       ]
     },
@@ -2422,7 +2422,6 @@
         "crates/simbiguity-render/src/camera.rs::FirstPersonCamera::view",
         "crates/simbiguity-render/src/camera.rs::FirstPersonCamera::walk",
         "crates/simbiguity-render/src/camera.rs::FirstPersonCamera::yaw",
-        "crates/simbiguity-render/src/camera.rs::OrbitCamera::clamp",
         "crates/simbiguity-render/src/camera.rs::OrbitCamera::eye",
         "crates/simbiguity-render/src/camera.rs::OrbitCamera::max_pitch",
         "crates/simbiguity-render/src/camera.rs::OrbitCamera::pitch",
@@ -2607,12 +2606,12 @@
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed",
-        "xtask/src/realism_tests.rs::lights_without_shadow_flags_unshadowed_active_lights",
-        "xtask/src/realism_tests.rs::scene_cache_hash_and_reference_cache_hit",
-        "xtask/src/realism_tests.rs::scene_cache_hash_invalidates_on_baked_mesh_translation",
         "xtask/src/realism_demos.rs::DemoCamera",
         "xtask/src/realism_demos.rs::DemoCamera::Orbit",
-        "xtask/src/realism_demos.rs::build_physics_demo"
+        "xtask/src/realism_demos.rs::build_physics_demo",
+        "xtask/src/realism_tests.rs::lights_without_shadow_flags_unshadowed_active_lights",
+        "xtask/src/realism_tests.rs::scene_cache_hash_and_reference_cache_hit",
+        "xtask/src/realism_tests.rs::scene_cache_hash_invalidates_on_baked_mesh_translation"
       ],
       "imports": [
         "crates/simbiguity-geometry/src/ray.rs::Ray",
@@ -2679,18 +2678,12 @@
     "crates/simbiguity-render/src/camera.rs::OrbitCamera::clamp": {
       "filePath": "crates/simbiguity-render/src/camera.rs",
       "importedBy": [
-        "crates/simbiguity-render/src/camera.rs::FirstPersonCamera",
-        "crates/simbiguity-render/src/camera.rs::FirstPersonCamera::eye",
-        "crates/simbiguity-render/src/camera.rs::FirstPersonCamera::fov_y",
-        "crates/simbiguity-render/src/camera.rs::FirstPersonCamera::look",
-        "crates/simbiguity-render/src/camera.rs::FirstPersonCamera::view_projection",
         "crates/simbiguity-render/src/camera.rs::OrbitCamera",
-        "crates/simbiguity-render/src/camera.rs::OrbitCamera::eye",
         "crates/simbiguity-render/src/camera.rs::OrbitCamera::orbit",
-        "crates/simbiguity-render/src/camera.rs::OrbitCamera::zoom",
-        "crates/simbiguity-render/src/camera.rs::fov_y"
+        "crates/simbiguity-render/src/camera.rs::OrbitCamera::zoom"
       ],
       "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
         "crates/simbiguity-render/src/camera.rs::FirstPersonCamera::max_pitch",
         "crates/simbiguity-render/src/camera.rs::FirstPersonCamera::pitch",
         "crates/simbiguity-render/src/camera.rs::OrbitCamera::distance",
@@ -2703,7 +2696,7 @@
       "inherentMethod": true,
       "name": "OrbitCamera::clamp",
       "namedMethods": [
-        "clamp"
+        "clamp_f64"
       ]
     },
     "crates/simbiguity-render/src/camera.rs::OrbitCamera::default": {
@@ -2812,7 +2805,6 @@
         "crates/simbiguity-render/src/camera.rs::FirstPersonCamera::walk",
         "crates/simbiguity-render/src/camera.rs::FirstPersonCamera::yaw",
         "crates/simbiguity-render/src/camera.rs::OrbitCamera",
-        "crates/simbiguity-render/src/camera.rs::OrbitCamera::clamp",
         "crates/simbiguity-render/src/camera.rs::OrbitCamera::default",
         "crates/simbiguity-render/src/camera.rs::OrbitCamera::distance",
         "crates/simbiguity-render/src/camera.rs::OrbitCamera::far",
@@ -3243,7 +3235,6 @@
         "crates/simbiguity-render/src/camera.rs::FirstPersonCamera::view_projection",
         "crates/simbiguity-render/src/camera.rs::FirstPersonCamera::walk",
         "crates/simbiguity-render/src/camera.rs::FirstPersonCamera::yaw",
-        "crates/simbiguity-render/src/camera.rs::OrbitCamera::clamp",
         "crates/simbiguity-render/src/camera.rs::OrbitCamera::default",
         "crates/simbiguity-render/src/camera.rs::OrbitCamera::eye",
         "crates/simbiguity-render/src/camera.rs::OrbitCamera::far",
@@ -5224,6 +5215,7 @@
         "crates/simbiguity-render/src/clipmap.rs::heightfield_normal"
       ],
       "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
         "crates/simbiguity-math/src/float.rs::floor",
         "crates/simbiguity-render/src/clipmap.rs::DemHeightfield::cell_size",
         "crates/simbiguity-render/src/clipmap.rs::DemHeightfield::depth",
@@ -5238,7 +5230,7 @@
       ],
       "name": "DemHeightfield::height_at",
       "namedMethods": [
-        "clamp",
+        "clamp_f64",
         "floor",
         "min",
         "sample"
@@ -10832,6 +10824,7 @@
         "crates/simbiguity-render/src/eye.rs::Eye::ev100"
       ],
       "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
         "crates/simbiguity-math/src/float.rs::ln",
         "crates/simbiguity-render/src/eye.rs::AutoExposure::exposure",
         "crates/simbiguity-render/src/eye.rs::AutoExposure::max_ev100",
@@ -10842,7 +10835,7 @@
       "inherentMethod": true,
       "name": "AutoExposure::ev100",
       "namedMethods": [
-        "clamp",
+        "clamp_f64",
         "exposure",
         "ln"
       ]
@@ -11251,6 +11244,7 @@
         "crates/simbiguity-render/src/eye.rs::Eye"
       ],
       "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
         "crates/simbiguity-math/src/float.rs::exp",
         "crates/simbiguity-render/src/eye.rs::CONE_DARK_TAU_S",
         "crates/simbiguity-render/src/eye.rs::DARK_SPEEDUP",
@@ -11265,7 +11259,7 @@
       "inherentMethod": true,
       "name": "Eye::step",
       "namedMethods": [
-        "clamp",
+        "clamp_f64",
         "exp",
         "max"
       ]
@@ -11672,6 +11666,7 @@
         "crates/simbiguity-render/src/eye.rs::LuminanceHistogram"
       ],
       "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
         "crates/simbiguity-math/src/float.rs::exp",
         "crates/simbiguity-render/src/eye.rs::AutoExposure::high_percentile",
         "crates/simbiguity-render/src/eye.rs::AutoExposure::low_percentile",
@@ -11685,6 +11680,7 @@
       "name": "LuminanceHistogram::mean_luminance",
       "namedMethods": [
         "clamp",
+        "clamp_f64",
         "enumerate",
         "exp",
         "from",
@@ -14582,6 +14578,7 @@
         "crates/simbiguity-render-wasm/src/sun_scene.rs::room_sky_ibl"
       ],
       "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
         "crates/simbiguity-math/src/vec.rs::Vec3::new",
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
@@ -14596,7 +14593,7 @@
       "inherentMethod": true,
       "name": "SkyIbl::sample_mip",
       "namedMethods": [
-        "clamp",
+        "clamp_f64",
         "from",
         "from_fn",
         "min"
@@ -14845,6 +14842,7 @@
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::abs",
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
         "crates/simbiguity-math/src/vec.rs::Vec3::new",
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
@@ -14856,6 +14854,7 @@
       "namedMethods": [
         "abs",
         "clamp",
+        "clamp_f64",
         "copied",
         "cross",
         "dot",
@@ -18538,6 +18537,7 @@
         "crates/simbiguity-render/src/ltc.rs::fit_ltc_entry"
       ],
       "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
         "crates/simbiguity-math/src/float.rs::sin_cos",
         "crates/simbiguity-math/src/float.rs::sqrt",
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -18561,6 +18561,7 @@
       "name": "build_fit_samples",
       "namedMethods": [
         "clamp",
+        "clamp_f64",
         "dot",
         "enumerate",
         "iter",
@@ -20712,10 +20713,7 @@
         "xtask/src/import_prim.rs::mesh_primitives",
         "xtask/src/import_prim.rs::surface_stream",
         "xtask/src/realism_tests.rs::build_floor_and_box_scene",
-        "xtask/src/realism_tests.rs::untextured_area_fraction_tracks_material_maps",
-        "crates/simbiguity-reference/src/ground_truth/colorchecker.rs::build_colorchecker_band_batch",
-        "crates/simbiguity-reference/src/ground_truth/colorchecker.rs::build_colorchecker_scene",
-        "crates/simbiguity-reference/src/ground_truth/cornell.rs::build_cornell_channel_scene"
+        "xtask/src/realism_tests.rs::untextured_area_fraction_tracks_material_maps"
       ],
       "imports": [
         "crates/simbiguity-geometry/src/aabb.rs::Aabb",
@@ -25909,6 +25907,7 @@
       ],
       "imports": [
         "crates/simbiguity-geometry/src/aabb.rs::Aabb",
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
         "crates/simbiguity-math/src/vec.rs::Vec3::new",
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
@@ -25920,7 +25919,7 @@
       ],
       "name": "distance_to_polygon",
       "namedMethods": [
-        "clamp",
+        "clamp_f64",
         "fold",
         "including",
         "iter",
@@ -27596,6 +27595,7 @@
         "crates/simbiguity-render/src/rain.rs::RainOnGlass::mesh"
       ],
       "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
         "crates/simbiguity-render/src/mesh.rs::Mesh",
         "crates/simbiguity-render/src/mesh.rs::VERTEX_STRIDE",
         "crates/simbiguity-render/src/rain.rs::Pane::height",
@@ -27615,6 +27615,7 @@
       "namedMethods": [
         "active_drops",
         "clamp",
+        "clamp_f64",
         "cross",
         "enumerate",
         "iter",
@@ -29448,8 +29449,7 @@
         "crates/simbiguity-render/src/shadow.rs::plan",
         "crates/simbiguity-render/src/shadow.rs::plan_sized_with_camera",
         "crates/simbiguity-render/src/shadow_pass.rs::allocate_shadow_budget",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
-        "crates/simbiguity-reference/src/ground_truth/cornell.rs::build_cornell_channel_scene"
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -29687,11 +29687,7 @@
         "xtask/src/realism_checks.rs::light_is_active",
         "xtask/src/realism_tests.rs::build_floor_and_box_scene",
         "xtask/src/realism_tests.rs::house_side_by_side_and_broken_room_fail_floor",
-        "xtask/src/realism_tests.rs::lights_without_shadow_flags_unshadowed_active_lights",
-        "crates/simbiguity-reference/src/ground_truth/colorchecker.rs::build_colorchecker_band_batch",
-        "crates/simbiguity-reference/src/ground_truth/colorchecker.rs::build_colorchecker_scene",
-        "crates/simbiguity-reference/src/ground_truth/cornell.rs::build_cornell_channel_scene",
-        "crates/simbiguity-reference/src/ground_truth/cornell.rs::build_cornell_pipelines"
+        "xtask/src/realism_tests.rs::lights_without_shadow_flags_unshadowed_active_lights"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -30569,11 +30565,11 @@
         "crates/simbiguity-plants-wasm/src/scene_build.rs::build_full_scene",
         "crates/simbiguity-plants-wasm/src/scene_build.rs::ground_material",
         "crates/simbiguity-plants-wasm/src/scene_build.rs::leaf_material",
-        "crates/simbiguity-reference/src/render.rs::LiveRenderContext::trace_sample",
         "crates/simbiguity-reference/src/render.rs::resolve_material_maps",
         "crates/simbiguity-reference/src/render.rs::shade_direct_lights",
         "crates/simbiguity-reference/src/render.rs::shade_indirect_ambient",
         "crates/simbiguity-reference/src/render.rs::shade_live_hit",
+        "crates/simbiguity-reference/src/render.rs::trace_live_sample",
         "crates/simbiguity-render/src/brdf.rs::ambient",
         "crates/simbiguity-render/src/brdf.rs::brdf",
         "crates/simbiguity-render/src/brdf.rs::brdf_in_frame",
@@ -30739,10 +30735,7 @@
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed",
         "xtask/src/realism_tests.rs::build_floor_and_box_scene",
-        "xtask/src/realism_tests.rs::untextured_area_fraction_tracks_material_maps",
-        "crates/simbiguity-reference/src/ground_truth/colorchecker.rs::build_colorchecker_band_batch",
-        "crates/simbiguity-reference/src/ground_truth/colorchecker.rs::build_colorchecker_scene",
-        "crates/simbiguity-reference/src/ground_truth/cornell.rs::build_cornell_channel_scene"
+        "xtask/src/realism_tests.rs::untextured_area_fraction_tracks_material_maps"
       ],
       "imports": [
         "crates/simbiguity-render/src/scene.rs::InstanceTransform::rotation",
@@ -32667,8 +32660,7 @@
         "crates/simbiguity-waves-wasm/src/ocean_buoy.rs::sync_buoy_nodes",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::buoy_nodes",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed",
-        "crates/simbiguity-reference/src/ground_truth/cornell.rs::build_cornell_scene"
+        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed"
       ],
       "imports": [],
       "name": "NodeId"
@@ -32770,20 +32762,17 @@
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::new",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::scene",
-        "crates/simbiguity-reference/src/render.rs::LiveRenderContext::new",
-        "crates/simbiguity-reference/src/render.rs::LiveRenderContext::trace_sample",
         "crates/simbiguity-reference/src/render.rs::build_material_to_node_map",
         "crates/simbiguity-reference/src/render.rs::build_shadowed_light_mask",
         "crates/simbiguity-reference/src/render.rs::compute_texture_means",
         "crates/simbiguity-reference/src/render.rs::render_live",
-        "crates/simbiguity-reference/src/render.rs::render_live_linear",
         "crates/simbiguity-reference/src/render.rs::render_reference_cached",
         "crates/simbiguity-reference/src/render.rs::render_reference_with_seed",
         "crates/simbiguity-reference/src/render.rs::scene_cache_hash",
         "crates/simbiguity-reference/src/render.rs::shade_direct_lights",
         "crates/simbiguity-reference/src/render.rs::shade_indirect_ambient",
         "crates/simbiguity-reference/src/render.rs::shade_live_hit",
-        "crates/simbiguity-reference/src/render.rs::trace_live_ray_linear",
+        "crates/simbiguity-reference/src/render.rs::trace_live_sample",
         "crates/simbiguity-render/src/catalog_material.rs::MaterialCache",
         "crates/simbiguity-render/src/catalog_material.rs::MaterialCache::build_material",
         "crates/simbiguity-render/src/catalog_material.rs::MaterialCache::floorboards",
@@ -33016,19 +33005,13 @@
         "xtask/src/realism_checks.rs::floating_objects",
         "xtask/src/realism_checks.rs::lights_without_shadow",
         "xtask/src/realism_checks.rs::untextured_area_fraction",
+        "xtask/src/realism_demos.rs::CanonicalDemo",
+        "xtask/src/realism_demos.rs::CanonicalDemo::scene",
+        "xtask/src/realism_demos.rs::score_scene",
         "xtask/src/realism_tests.rs::build_floor_and_box_scene",
         "xtask/src/realism_tests.rs::every_3d_demo_uses_the_realistic_look",
         "xtask/src/realism_tests.rs::floating_objects_ignores_grounded_and_attached_geometry",
-        "xtask/src/realism_tests.rs::untextured_area_fraction_tracks_material_maps",
-        "crates/simbiguity-reference/src/ground_truth/colorchecker.rs::build_colorchecker_band_batch",
-        "crates/simbiguity-reference/src/ground_truth/colorchecker.rs::build_colorchecker_scene",
-        "crates/simbiguity-reference/src/ground_truth/colorchecker.rs::run_colorchecker_rgb_pipeline",
-        "crates/simbiguity-reference/src/ground_truth/colorchecker.rs::sample_colorchecker_rgb_patch",
-        "crates/simbiguity-reference/src/ground_truth/cornell.rs::build_cornell_channel_scene",
-        "crates/simbiguity-reference/src/ground_truth/cornell.rs::build_cornell_scene",
-        "xtask/src/realism_demos.rs::CanonicalDemo",
-        "xtask/src/realism_demos.rs::CanonicalDemo::scene",
-        "xtask/src/realism_demos.rs::score_scene"
+        "xtask/src/realism_tests.rs::untextured_area_fraction_tracks_material_maps"
       ],
       "imports": [
         "crates/simbiguity-geometry/src/aabb.rs::Aabb",
@@ -34806,7 +34789,10 @@
     "crates/simbiguity-render/src/shadow.rs::FAR": {
       "filePath": "crates/simbiguity-render/src/shadow.rs",
       "importedBy": [
-        "crates/simbiguity-render/src/shadow_pass.rs::Shadows::encode"
+        "crates/simbiguity-render/src/shadow_pass.rs::Shadows::encode",
+        "xtask/src/shader_parity.rs::format_shadow_cascades_json",
+        "xtask/src/shader_parity.rs::format_shadow_filter_json",
+        "xtask/src/shader_parity.rs::tilted_edge_map"
       ],
       "imports": [],
       "name": "FAR"
@@ -34838,7 +34824,8 @@
       "importedBy": [
         "crates/simbiguity-render/src/shadow_filter.rs::filter_lit_fraction",
         "crates/simbiguity-render/src/shadow_filter.rs::filter_radius_texels",
-        "crates/simbiguity-render/src/shadow_pass.rs::evaluate_point_shadow_factor"
+        "crates/simbiguity-render/src/shadow_pass.rs::evaluate_point_shadow_factor",
+        "xtask/src/shader_parity.rs::format_shadow_filter_json"
       ],
       "imports": [],
       "name": "MAX_FILTER_TEXELS"
@@ -35555,6 +35542,7 @@
         "crates/simbiguity-render/src/shadow_pass.rs::evaluate_point_shadow_factor"
       ],
       "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
         "crates/simbiguity-math/src/vec.rs::Vec3::new",
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
@@ -35565,7 +35553,7 @@
       ],
       "name": "receiver_depth_perspective",
       "namedMethods": [
-        "clamp",
+        "clamp_f64",
         "dot",
         "length",
         "max",
@@ -35696,7 +35684,12 @@
         "crates/simbiguity-render/src/shadow_cascades.rs::populate_cascaded_sun_map",
         "crates/simbiguity-render/src/shadow_cascades.rs::practical_splits",
         "crates/simbiguity-render/src/shadow_cascades.rs::sun_cascades",
-        "crates/simbiguity-render/src/shadow_cascades.rs::sun_cascades_sized"
+        "crates/simbiguity-render/src/shadow_cascades.rs::sun_cascades_sized",
+        "xtask/src/shader_parity.rs::ShadowCascadesRef",
+        "xtask/src/shader_parity.rs::ShadowCascadesRef::cascades",
+        "xtask/src/shader_parity.rs::compute_shadow_cascades_ref",
+        "xtask/src/shader_parity.rs::find_cascade_probe",
+        "xtask/src/shader_parity.rs::select_cascade_for_point"
       ],
       "imports": [],
       "name": "CASCADE_COUNT"
@@ -35728,7 +35721,12 @@
       "importedBy": [
         "crates/simbiguity-render/src/shadow.rs::__file_root__",
         "crates/simbiguity-render/src/shadow_cascades.rs::sun_cascades",
-        "crates/simbiguity-render/src/shadow_cascades.rs::sun_cascades_sized"
+        "crates/simbiguity-render/src/shadow_cascades.rs::sun_cascades_sized",
+        "xtask/src/shader_parity.rs::ShadowCascadesRef",
+        "xtask/src/shader_parity.rs::ShadowCascadesRef::cascades",
+        "xtask/src/shader_parity.rs::cascade_uv",
+        "xtask/src/shader_parity.rs::find_cascade_probe",
+        "xtask/src/shader_parity.rs::select_cascade_for_point"
       ],
       "imports": [
         "crates/simbiguity-math/src/mat.rs::Mat4",
@@ -35801,7 +35799,8 @@
         "crates/simbiguity-render/src/shadow_pass.rs::Shadows::plan_for_bounds_with_camera",
         "crates/simbiguity-render/src/shadow_pass.rs::Shadows::plan_ranked_for_bounds_with_camera",
         "crates/simbiguity-render/src/shadow_pass.rs::Shadows::plan_ranked_with_bounds_and_camera",
-        "crates/simbiguity-render/src/shadow_pass.rs::Shadows::plan_with_bounds_and_camera"
+        "crates/simbiguity-render/src/shadow_pass.rs::Shadows::plan_with_bounds_and_camera",
+        "xtask/src/shader_parity.rs::compute_shadow_cascades_ref"
       ],
       "imports": [
         "crates/simbiguity-math/src/mat.rs::Mat4",
@@ -35876,7 +35875,8 @@
       "filePath": "crates/simbiguity-render/src/shadow_cascades.rs",
       "importedBy": [
         "crates/simbiguity-render/src/shadow.rs::__file_root__",
-        "crates/simbiguity-render/src/shadow_cascades.rs::populate_cascaded_sun_map"
+        "crates/simbiguity-render/src/shadow_cascades.rs::populate_cascaded_sun_map",
+        "xtask/src/shader_parity.rs::compute_shadow_cascades_ref"
       ],
       "imports": [],
       "name": "DEFAULT_SHADOW_DISTANCE"
@@ -36021,10 +36021,12 @@
       "importedBy": [
         "crates/simbiguity-render/src/shadow.rs::__file_root__",
         "crates/simbiguity-render/src/shadow_cascades.rs::populate_cascaded_sun_map",
-        "crates/simbiguity-render/src/shadow_cascades.rs::sun_cascades"
+        "crates/simbiguity-render/src/shadow_cascades.rs::sun_cascades",
+        "xtask/src/shader_parity.rs::compute_shadow_cascades_ref"
       ],
       "imports": [
         "crates/simbiguity-geometry/src/aabb.rs::Aabb",
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
         "crates/simbiguity-math/src/float.rs::floor",
         "crates/simbiguity-math/src/float.rs::sqrt",
         "crates/simbiguity-math/src/mat.rs::Mat4",
@@ -36054,7 +36056,7 @@
       ],
       "name": "sun_cascades_sized",
       "namedMethods": [
-        "clamp",
+        "clamp_f64",
         "enumerate",
         "flatten",
         "floor",
@@ -36096,7 +36098,8 @@
       "filePath": "crates/simbiguity-render/src/shadow_filter.rs",
       "importedBy": [
         "crates/simbiguity-render/src/shadow.rs::__file_root__",
-        "crates/simbiguity-render/src/shadow_filter.rs::filter_radius_texels"
+        "crates/simbiguity-render/src/shadow_filter.rs::filter_radius_texels",
+        "xtask/src/shader_parity.rs::format_shadow_filter_json"
       ],
       "imports": [],
       "name": "MIN_FILTER_TEXELS"
@@ -36154,7 +36157,8 @@
     "crates/simbiguity-render/src/shadow_filter.rs::filter_lit_fraction": {
       "filePath": "crates/simbiguity-render/src/shadow_filter.rs",
       "importedBy": [
-        "crates/simbiguity-render/src/shadow.rs::__file_root__"
+        "crates/simbiguity-render/src/shadow.rs::__file_root__",
+        "xtask/src/shader_parity.rs::evaluate_shadow_filter_grid"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::floor",
@@ -36192,7 +36196,8 @@
     "crates/simbiguity-render/src/shadow_filter.rs::shadow_rotation_angle": {
       "filePath": "crates/simbiguity-render/src/shadow_filter.rs",
       "importedBy": [
-        "crates/simbiguity-render/src/shadow.rs::__file_root__"
+        "crates/simbiguity-render/src/shadow.rs::__file_root__",
+        "xtask/src/shader_parity.rs::evaluate_shadow_filter_grid"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::floor",
@@ -37665,7 +37670,8 @@
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::idle",
         "crates/simbiguity-render/src/shadow_filter.rs::shadow_rotation_angle",
         "crates/simbiguity-render/src/shadow_pass.rs::Shadows::push_uniforms_with_frame",
-        "crates/simbiguity-render/src/taa.rs::jitter"
+        "crates/simbiguity-render/src/taa.rs::jitter",
+        "xtask/src/shader_parity.rs::format_shadow_filter_json"
       ],
       "imports": [],
       "name": "JITTER_PERIOD"
@@ -37861,6 +37867,7 @@
         "crates/simbiguity-render/src/taa.rs::TaaHistory::new"
       ],
       "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
         "crates/simbiguity-render/src/taa.rs::RenderScaleConfig",
         "crates/simbiguity-render/src/taa.rs::RenderScaleConfig::budget_ms",
         "crates/simbiguity-render/src/taa.rs::RenderScaleConfig::calm_frames",
@@ -37877,6 +37884,7 @@
       "name": "RenderScaleGovernor::new",
       "namedMethods": [
         "clamp",
+        "clamp_f64",
         "max"
       ]
     },
@@ -37928,6 +37936,7 @@
         "crates/simbiguity-render/src/look.rs::Look::teaching"
       ],
       "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
         "crates/simbiguity-render/src/taa.rs::RenderScaleConfig::max_scale",
         "crates/simbiguity-render/src/taa.rs::RenderScaleConfig::min_scale",
         "crates/simbiguity-render/src/taa.rs::RenderScaleGovernor::config",
@@ -37936,7 +37945,7 @@
       "inherentMethod": true,
       "name": "RenderScaleGovernor::set_scale",
       "namedMethods": [
-        "clamp",
+        "clamp_f64",
         "is_finite"
       ]
     },
@@ -37948,6 +37957,7 @@
         "crates/simbiguity-render/src/look.rs::Look::teaching"
       ],
       "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
         "crates/simbiguity-math/src/float.rs::sqrt",
         "crates/simbiguity-render/src/taa.rs::RenderScaleConfig::budget_ms",
         "crates/simbiguity-render/src/taa.rs::RenderScaleConfig::calm_frames",
@@ -37962,7 +37972,7 @@
       "inherentMethod": true,
       "name": "RenderScaleGovernor::step",
       "namedMethods": [
-        "clamp",
+        "clamp_f64",
         "filter",
         "is_finite",
         "is_some_and",
@@ -38329,11 +38339,12 @@
       "filePath": "crates/simbiguity-render/src/taa.rs",
       "importedBy": [],
       "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f32",
         "crates/simbiguity-render/src/taa.rs::TaaFrame::blend"
       ],
       "name": "resolve",
       "namedMethods": [
-        "clamp",
+        "clamp_f32",
         "len",
         "max",
         "min",
@@ -39175,7 +39186,10 @@
         "crates/simbiguity-render/src/pipeline.rs",
         "crates/simbiguity-render/src/pipeline.rs"
       ],
-      "imports": []
+      "imports": [
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs"
+      ]
     },
     "crates/simbiguity-render/src/brdf.rs": {
       "declaredBy": [
@@ -39312,6 +39326,8 @@
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/pathtrace.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-render/src/projector.rs",
         "crates/simbiguity-render/src/ltc.rs",
         "crates/simbiguity-render/src/pathtrace.rs",
@@ -39479,9 +39495,10 @@
         "crates/simbiguity-walk-wasm/src/view.rs",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs",
         "xtask/src/realism_checks.rs",
-        "xtask/src/realism_tests.rs",
         "xtask/src/realism_demos.rs",
-        "xtask/src/realism_demos.rs"
+        "xtask/src/realism_demos.rs",
+        "xtask/src/realism_tests.rs",
+        "xtask/src/shader_parity.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs",
@@ -39490,7 +39507,10 @@
         "crates/simbiguity-render/src/physical_camera.rs",
         "crates/simbiguity-render/src/physical_camera.rs",
         "crates/simbiguity-render/src/physical_camera.rs",
-        "crates/simbiguity-geometry/src/ray.rs"
+        "crates/simbiguity-geometry/src/ray.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs"
       ],
       "namedMethods": [
         "new",
@@ -39760,6 +39780,8 @@
         "crates/simbiguity-render/src/mesh.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/camera.rs",
         "crates/simbiguity-render/src/commands.rs",
@@ -40070,12 +40092,15 @@
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/vision.rs",
         "crates/simbiguity-render/src/vision.rs",
+        "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-render/src/brdf.rs",
         "crates/simbiguity-render/src/brdf.rs",
         "crates/simbiguity-render/src/mesh.rs",
@@ -40368,7 +40393,11 @@
         "crates/simbiguity-render/src/probes/octahedral.rs",
         "crates/simbiguity-render/src/probes/octahedral.rs",
         "crates/simbiguity-render/src/shadow.rs",
-        "crates/simbiguity-render/src/shadow.rs"
+        "crates/simbiguity-render/src/shadow.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs"
       ]
     },
     "crates/simbiguity-render/src/lib.rs": {
@@ -40714,6 +40743,7 @@
         "crates/simbiguity-render/src/brdf.rs",
         "crates/simbiguity-render/src/brdf.rs",
         "crates/simbiguity-render/src/brdf.rs",
+        "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-render/src/pathtrace.rs",
         "crates/simbiguity-render/src/pathtrace.rs",
         "crates/simbiguity-render/src/pathtrace.rs",
@@ -40883,9 +40913,7 @@
         "xtask/src/import_mesh.rs",
         "xtask/src/import_prim.rs",
         "xtask/src/import_prim.rs",
-        "xtask/src/realism_tests.rs",
-        "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
-        "crates/simbiguity-reference/src/ground_truth/cornell.rs"
+        "xtask/src/realism_tests.rs"
       ],
       "imports": [
         "crates/simbiguity-geometry/src/trimesh.rs",
@@ -40988,8 +41016,7 @@
         "crates/simbiguity-render/src/trace/subsurface.rs",
         "crates/simbiguity-render/src/trace/subsurface.rs",
         "crates/simbiguity-render/src/trace/subsurface.rs",
-        "crates/simbiguity-render/src/trace/vndf.rs",
-        "crates/simbiguity-reference/src/ground_truth/cornell.rs"
+        "crates/simbiguity-render/src/trace/vndf.rs"
       ],
       "imports": [
         "crates/simbiguity-core/src/rng.rs",
@@ -41199,6 +41226,9 @@
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-render/src/camera.rs",
         "crates/simbiguity-render/src/commands.rs",
         "crates/simbiguity-render/src/commands.rs",
@@ -41325,6 +41355,9 @@
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/mat.rs"
       ]
     },
@@ -41798,19 +41831,11 @@
         "xtask/src/realism_checks.rs",
         "xtask/src/realism_checks.rs",
         "xtask/src/realism_checks.rs",
+        "xtask/src/realism_demos.rs",
         "xtask/src/realism_tests.rs",
         "xtask/src/realism_tests.rs",
         "xtask/src/realism_tests.rs",
-        "xtask/src/realism_tests.rs",
-        "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
-        "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
-        "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
-        "crates/simbiguity-reference/src/ground_truth/cornell.rs",
-        "crates/simbiguity-reference/src/ground_truth/cornell.rs",
-        "crates/simbiguity-reference/src/ground_truth/cornell.rs",
-        "crates/simbiguity-reference/src/ground_truth/cornell.rs",
-        "crates/simbiguity-reference/src/ground_truth/cornell.rs",
-        "xtask/src/realism_demos.rs"
+        "xtask/src/realism_tests.rs"
       ],
       "imports": [
         "crates/simbiguity-geometry/src/bvh.rs",
@@ -41979,7 +42004,9 @@
         "crates/simbiguity-render-wasm/src/sun_scene.rs",
         "crates/simbiguity-render-wasm/src/sun_scene.rs",
         "xtask/src/realism_checks.rs",
-        "xtask/src/realism_checks.rs"
+        "xtask/src/realism_checks.rs",
+        "xtask/src/shader_parity.rs",
+        "xtask/src/shader_parity.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs",
@@ -42006,6 +42033,7 @@
         "crates/simbiguity-render/src/shadow_filter.rs",
         "crates/simbiguity-render/src/shadow_filter.rs",
         "crates/simbiguity-render/src/shadow_cascades.rs",
+        "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-render/src/scene.rs"
       ]
     },
@@ -42027,7 +42055,12 @@
         "crates/simbiguity-render/src/shadow.rs",
         "crates/simbiguity-render/src/shadow.rs",
         "crates/simbiguity-render/src/shadow_pass.rs",
-        "crates/simbiguity-render/src/shadow_pass.rs"
+        "crates/simbiguity-render/src/shadow_pass.rs",
+        "xtask/src/shader_parity.rs",
+        "xtask/src/shader_parity.rs",
+        "xtask/src/shader_parity.rs",
+        "xtask/src/shader_parity.rs",
+        "xtask/src/shader_parity.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs",
@@ -42042,6 +42075,7 @@
         "crates/simbiguity-render/src/shadow.rs",
         "crates/simbiguity-render/src/shadow.rs",
         "crates/simbiguity-render/src/shadow.rs",
+        "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-render/src/camera.rs",
         "crates/simbiguity-render/src/camera.rs"
       ]
@@ -42058,7 +42092,10 @@
         "crates/simbiguity-render/src/shadow.rs",
         "crates/simbiguity-render/src/shadow.rs",
         "crates/simbiguity-render/src/shadow.rs",
-        "crates/simbiguity-render/src/shadow.rs"
+        "crates/simbiguity-render/src/shadow.rs",
+        "xtask/src/shader_parity.rs",
+        "xtask/src/shader_parity.rs",
+        "xtask/src/shader_parity.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs",
@@ -42217,11 +42254,17 @@
         "crates/simbiguity-render/src/pipeline.rs",
         "crates/simbiguity-render/src/shadow_filter.rs",
         "crates/simbiguity-render/src/shadow_filter.rs",
-        "crates/simbiguity-render/src/shadow_pass.rs"
+        "crates/simbiguity-render/src/shadow_pass.rs",
+        "xtask/src/shader_parity.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/mat.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/vec.rs"
       ]
     },

@@ -20225,7 +20225,7 @@
       "file": "repo-rules/src/pkg_budget_tests.rs",
       "format": "cargo",
       "key": "pkg_budget_tests::tests::circuits_view_wasm_size_reduced",
-      "line": 503,
+      "line": 743,
       "registeredAt": "2026-12-12T02:28:25.137851009+00:00",
       "runner": "cargo"
     },
@@ -20252,7 +20252,7 @@
       "file": "repo-rules/src/pkg_budget_tests.rs",
       "format": "cargo",
       "key": "pkg_budget_tests::tests::house_wasm_size_reduced",
-      "line": 440,
+      "line": 680,
       "registeredAt": "2026-12-12T02:28:25.137851009+00:00",
       "runner": "cargo"
     },
@@ -22821,6 +22821,159 @@
       "runner": "cargo"
     },
     {
+      "description": "`audit_workspace_realtime_budget_gates` succeeds on the real repository and errors cleanly when a required gate file is missing.",
+      "file": "repo-rules/src/realtime_budget_gate_tests.rs",
+      "format": "cargo",
+      "key": "realtime_budget_gate::tests::audit_workspace_realtime_budget_gates_checks_real_repo_and_errors_on_missing_files",
+      "line": 470,
+      "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`ci_covers_realtime_crate` and `check_all_runs_realtime_after_parallel` verify that CI runs the serial step and that `scripts/check-all.sh` places it strictly after `cargo test --workspace`.",
+      "file": "repo-rules/src/realtime_budget_gate_tests.rs",
+      "format": "cargo",
+      "key": "realtime_budget_gate::tests::ci_and_check_all_gates_require_serial_step_after_parallel_tests",
+      "line": 338,
+      "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`command_covers_realtime_crate` follows nested repo-local shell scripts, respects dynamic crate discovery, rejects scripts that only mention the helper in comments or drop `--test-threads=1`, and caps recursion depth.",
+      "file": "repo-rules/src/realtime_budget_gate_tests.rs",
+      "format": "cargo",
+      "key": "realtime_budget_gate::tests::command_covers_realtime_crate_follows_scripts_and_blocks_cycles",
+      "line": 248,
+      "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`command_runs_ignored_serially` requires `cargo test` with both `--ignored` and single-threaded execution (`--test-threads=1` or `--test-threads 1`).",
+      "file": "repo-rules/src/realtime_budget_gate_tests.rs",
+      "format": "cargo",
+      "key": "realtime_budget_gate::tests::command_runs_ignored_serially_checks_cargo_ignored_and_single_thread",
+      "line": 157,
+      "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`crate_name_for_source_path` prefers `[package].name` from `Cargo.toml` when present and falls back to the directory name when no manifest exists.",
+      "file": "repo-rules/src/realtime_budget_gate_tests.rs",
+      "format": "cargo",
+      "key": "realtime_budget_gate::tests::crate_name_for_source_path_prefers_manifest_name_with_dir_fallback",
+      "line": 78,
+      "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`editor_runner_covers_realtime_test` requires a `testRunners` entry that executes the crate's ignored tests serially and matches the test's file in both `sourceFilePatterns` and `testFilePatterns`.",
+      "file": "repo-rules/src/realtime_budget_gate_tests.rs",
+      "format": "cargo",
+      "key": "realtime_budget_gate::tests::editor_runner_covers_realtime_test_requires_serial_command_and_both_patterns",
+      "line": 374,
+      "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`extract_ci_run_commands` extracts single-line, quoted, list-prefixed, and block-scalar `run:` commands while skipping comments and unrelated keys.",
+      "file": "repo-rules/src/realtime_budget_gate_tests.rs",
+      "format": "cargo",
+      "key": "realtime_budget_gate::tests::extract_ci_run_commands_handles_single_line_quoted_and_block_scalars",
+      "line": 305,
+      "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`find_uncovered_realtime_budget_tests` reports every missing gate per `realtime_budget` test and returns empty when all three gates cover it.",
+      "file": "repo-rules/src/realtime_budget_gate_tests.rs",
+      "format": "cargo",
+      "key": "realtime_budget_gate::tests::find_uncovered_realtime_budget_tests_pinpoints_each_missing_gate",
+      "line": 425,
+      "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`format_cargo_package_flags` and `format_crate_output` format package lists as `-p <crate>` flags or newline-separated names, including empty lists.",
+      "file": "repo-rules/src/realtime_budget_gate_tests.rs",
+      "format": "cargo",
+      "key": "realtime_budget_gate::tests::format_cargo_package_flags_and_crate_output_handle_empty_and_multiple",
+      "line": 144,
+      "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`package_dir_for_source_path` maps `crates/<dir>/...` and `xtask/...` paths (with POSIX or Windows separators) and rejects paths outside both trees.",
+      "file": "repo-rules/src/realtime_budget_gate_tests.rs",
+      "format": "cargo",
+      "key": "realtime_budget_gate::tests::package_dir_for_source_path_resolves_crates_xtask_and_rejects_outside",
+      "line": 51,
+      "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`package_name_from_manifest` reads `name` only from `[package]`, ignoring comments, other tables, and unquoted or missing values.",
+      "file": "repo-rules/src/realtime_budget_gate_tests.rs",
+      "format": "cargo",
+      "key": "realtime_budget_gate::tests::package_name_from_manifest_parses_package_table_only",
+      "line": 19,
+      "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`realtime_budget_crates` discovers the real workspace crates owning `#[ignore = \"realtime_budget\"]` tests dynamically from the repository tree.",
+      "file": "repo-rules/src/realtime_budget_gate_tests.rs",
+      "format": "cargo",
+      "key": "realtime_budget_gate::tests::realtime_budget_crates_discovers_workspace_crates",
+      "line": 129,
+      "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`realtime_budget_crates_from_scanned` filters to `ignored_realtime_budget` tests only, deduplicates crates, and sorts them deterministically.",
+      "file": "repo-rules/src/realtime_budget_gate_tests.rs",
+      "format": "cargo",
+      "key": "realtime_budget_gate::tests::realtime_budget_crates_from_scanned_filters_dedups_and_sorts",
+      "line": 102,
+      "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`strip_exec_prefix`, `dynamic_crate_vars`, `cargo_test_targets_crate`, and `invoked_repo_script` recognize dynamic crate assignments, explicit `-p` / `--package` flags, `--workspace`, and shell script wrappers while rejecting comments or unused variables.",
+      "file": "repo-rules/src/realtime_budget_gate_tests.rs",
+      "format": "cargo",
+      "key": "realtime_budget_gate::tests::shell_helpers_parse_exec_dynamic_vars_and_package_targets",
+      "line": 184,
+      "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`count_timing_failures_in_ten_run_proof` returns 0 only when all 10 runs pass and all 6 budgets stay within their unloosened limits, returning nonzero on run failures or budget overruns and `Err` on incomplete reports.",
+      "file": "repo-rules/src/realtime_budget_proof.rs",
+      "format": "cargo",
+      "key": "realtime_budget_proof::tests::count_timing_failures_detects_run_failures_overruns_and_missing_data",
+      "line": 183,
+      "registeredAt": "2026-12-12T05:10:10.519285003+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`parse_run_outcomes` tallies parallel, loaded, and failed runs and rejects unknown modes or non-PASS/FAIL statuses.",
+      "file": "repo-rules/src/realtime_budget_proof.rs",
+      "format": "cargo",
+      "key": "realtime_budget_proof::tests::parse_run_outcomes_tallies_modes_and_rejects_malformed_rows",
+      "line": 152,
+      "registeredAt": "2026-12-12T05:10:10.519285003+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`parse_worst_budgets` extracts positive millisecond measurements and rejects invalid or non-positive values.",
+      "file": "repo-rules/src/realtime_budget_proof.rs",
+      "format": "cargo",
+      "key": "realtime_budget_proof::tests::parse_worst_budgets_parses_ms_rows_and_rejects_bad_numbers",
+      "line": 170,
+      "registeredAt": "2026-12-12T05:10:10.519285003+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "The release notes are the section's body up to the next version heading; a missing or empty section is refused, because a tag with no notes tells outside programs nothing.",
       "file": "xtask/src/release_tests.rs",
       "format": "cargo",
@@ -25049,7 +25202,7 @@
       "file": "xtask/src/shader_parity_tests.rs",
       "format": "cargo",
       "key": "shader_parity::tests::format_shadow_filter_json_emits_valid_json_payload",
-      "line": 136,
+      "line": 144,
       "registeredAt": "2026-12-12T03:28:23.996124134+00:00",
       "runner": "cargo"
     },
@@ -25085,7 +25238,7 @@
       "file": "xtask/src/shader_parity_tests.rs",
       "format": "cargo",
       "key": "shader_parity::tests::run_to_json_rejects_missing_or_unknown_target",
-      "line": 203,
+      "line": 219,
       "registeredAt": "2026-12-12T03:28:23.996124134+00:00",
       "runner": "cargo"
     },
@@ -25094,7 +25247,7 @@
       "file": "xtask/src/shader_parity_tests.rs",
       "format": "cargo",
       "key": "shader_parity::tests::shadow_cascades_ref_selects_all_three_cascades_and_formats_json",
-      "line": 161,
+      "line": 175,
       "registeredAt": "2026-12-12T03:28:23.996124134+00:00",
       "runner": "cargo"
     },
@@ -27303,6 +27456,15 @@
       "runner": "cargo"
     },
     {
+      "description": "`glob_matches` handles exact paths, `prefix/**/suffix`, `**/*.ext`, `prefix/**`, and `**/filename` patterns without matching sibling prefixes or partial filenames.",
+      "file": "repo-rules/src/static_checks_tests.rs",
+      "format": "cargo",
+      "key": "static_checks::tests::glob_matches_supports_editor_runner_and_static_check_patterns",
+      "line": 415,
+      "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "`interpret_budget_output` returns `Err` when the budget script fails for a reason unrelated to exceeding the named artifact's budget.",
       "file": "repo-rules/src/static_checks_tests.rs",
       "format": "cargo",
@@ -29278,7 +29440,7 @@
       "file": "site/integration/shadow-parity.test.js",
       "format": "junit-xml",
       "key": "test › builds CDP Chrome arguments for full chrome and headless_shell",
-      "line": 84,
+      "line": 87,
       "registeredAt": "2026-12-12T03:28:23.996124134+00:00",
       "runner": "node"
     },
@@ -29413,7 +29575,7 @@
       "file": "site/integration/shadow-parity.test.js",
       "format": "junit-xml",
       "key": "test › builds scene geometry, shadow maps, and variant summaries",
-      "line": 263,
+      "line": 311,
       "registeredAt": "2026-12-12T03:28:23.996124134+00:00",
       "runner": "node"
     },
@@ -36208,7 +36370,7 @@
       "file": "site/integration/shadow-parity.test.js",
       "format": "junit-xml",
       "key": "test › measures interior parity and pass diffs accurately",
-      "line": 191,
+      "line": 239,
       "registeredAt": "2026-12-12T03:28:23.996124134+00:00",
       "runner": "node"
     },
@@ -36235,7 +36397,7 @@
       "file": "site/integration/shadow-parity.test.js",
       "format": "junit-xml",
       "key": "test › mutates pbr frag in memory and rejects missing anchors",
-      "line": 243,
+      "line": 291,
       "registeredAt": "2026-12-11T19:01:13.645903655+00:00",
       "runner": "node"
     },
@@ -38620,7 +38782,7 @@
       "file": "site/integration/shadow-parity.test.js",
       "format": "junit-xml",
       "key": "test › recognizes CI and required-parity environment flags",
-      "line": 72,
+      "line": 75,
       "registeredAt": "2026-12-12T03:28:23.996124134+00:00",
       "runner": "node"
     },
@@ -39205,7 +39367,7 @@
       "file": "site/integration/shadow-parity.test.js",
       "format": "junit-xml",
       "key": "test › rejects unavailable webgl2 context or float extension in page renderers",
-      "line": 302,
+      "line": 350,
       "registeredAt": "2026-12-12T03:28:23.996124134+00:00",
       "runner": "node"
     },
@@ -39214,7 +39376,7 @@
       "file": "site/integration/shadow-parity.test.js",
       "format": "junit-xml",
       "key": "test › rejects unknown backends and throws when required browser is absent",
-      "line": 168,
+      "line": 171,
       "registeredAt": "2026-12-12T03:28:23.996124134+00:00",
       "runner": "node"
     },
@@ -39781,7 +39943,7 @@
       "file": "site/integration/shadow-parity.test.js",
       "format": "junit-xml",
       "key": "test › resolves WebGL2 backend precedence cleanly without launching a browser",
-      "line": 96,
+      "line": 99,
       "registeredAt": "2026-12-12T03:28:23.996124134+00:00",
       "runner": "node"
     },
@@ -40933,7 +41095,7 @@
       "file": "site/integration/shadow-parity.test.js",
       "format": "junit-xml",
       "key": "test › runs WebGL2 evaluation through direct CDP without Playwright",
-      "line": 493,
+      "line": 541,
       "registeredAt": "2026-12-12T03:28:23.996124134+00:00",
       "runner": "node"
     },
@@ -41437,7 +41599,7 @@
       "file": "site/integration/shadow-parity.test.js",
       "format": "junit-xml",
       "key": "test › shadow_filter_broken_mutations_caught",
-      "line": 433,
+      "line": 481,
       "registeredAt": "2026-12-12T03:28:23.996124134+00:00",
       "runner": "node"
     },
@@ -41446,7 +41608,7 @@
       "file": "site/integration/shadow-parity.test.js",
       "format": "junit-xml",
       "key": "test › shadow_filter_no_js_reference_copy",
-      "line": 341,
+      "line": 389,
       "registeredAt": "2026-12-12T03:28:23.996124134+00:00",
       "runner": "node"
     },
@@ -41455,7 +41617,7 @@
       "file": "site/integration/shadow-parity.test.js",
       "format": "junit-xml",
       "key": "test › shadow_filter_soft_parity",
-      "line": 381,
+      "line": 429,
       "registeredAt": "2026-12-12T03:28:23.996124134+00:00",
       "runner": "node"
     },
@@ -41464,7 +41626,7 @@
       "file": "site/integration/shadow-parity.test.js",
       "format": "junit-xml",
       "key": "test › shadow_filter_sun_floor_parity",
-      "line": 413,
+      "line": 461,
       "registeredAt": "2026-12-12T03:28:23.996124134+00:00",
       "runner": "node"
     },
@@ -41473,7 +41635,7 @@
       "file": "site/integration/shadow-parity.test.js",
       "format": "junit-xml",
       "key": "test › shadow_parity_runs_in_ci",
-      "line": 533,
+      "line": 584,
       "registeredAt": "2026-12-12T03:28:23.996124134+00:00",
       "runner": "node"
     },
@@ -42508,7 +42670,7 @@
       "file": "site/integration/shadow-parity.test.js",
       "format": "junit-xml",
       "key": "test › summarizes cascade probe readings and detects ambiguous or unlit results",
-      "line": 137,
+      "line": 140,
       "registeredAt": "2026-12-12T03:28:23.996124134+00:00",
       "runner": "node"
     },
@@ -43795,7 +43957,7 @@
       "file": "site/integration/shadow-parity.test.js",
       "format": "junit-xml",
       "key": "test › verifies air.frag and motes.frag compile and match shadow_cascades.rs quadrant selection",
-      "line": 462,
+      "line": 510,
       "registeredAt": "2026-12-12T03:28:23.996124134+00:00",
       "runner": "node"
     },
@@ -45575,7 +45737,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::crate_dirs_lists_crates_sorted",
-      "line": 148,
+      "line": 150,
       "registeredAt": "2026-11-26T19:12:14.789253623+00:00",
       "runner": "cargo"
     },
@@ -45584,7 +45746,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::crate_dirs_without_crates_is_an_error",
-      "line": 171,
+      "line": 173,
       "registeredAt": "2026-11-26T19:12:14.789253623+00:00",
       "runner": "cargo"
     },
@@ -45620,7 +45782,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::dependencies_of_a_bare_manifest",
-      "line": 141,
+      "line": 143,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
       "runner": "cargo"
     },
@@ -45629,7 +45791,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::dependencies_split_workspace_from_external",
-      "line": 133,
+      "line": 135,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
       "runner": "cargo"
     },
@@ -46604,6 +46766,15 @@
       "runner": "cargo"
     },
     {
+      "description": "`parse_cli_args` accepts no args (flag mode) or `--names` (plain lines), and rejects unknown or extra arguments with a usage error.",
+      "file": "repo-rules/src/bin/realtime_budget_crates.rs",
+      "format": "cargo",
+      "key": "tests::parse_cli_args_handles_default_names_and_errors",
+      "line": 65,
+      "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "A part id past the end of the circuit reports kind `0` (\"nothing\") instead of reading out of bounds.",
       "file": "crates/simbiguity-circuits-view-wasm/src/tests.rs",
       "format": "cargo",
@@ -46878,7 +47049,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::repo_root_points_to_workspace_root",
-      "line": 178,
+      "line": 180,
       "registeredAt": "2026-12-11T02:40:51.269671719+00:00",
       "runner": "cargo"
     },
@@ -46887,7 +47058,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::repo_rules_has_zero_dependencies",
-      "line": 189,
+      "line": 191,
       "registeredAt": "2026-12-11T02:40:51.269671719+00:00",
       "runner": "cargo"
     },
@@ -47799,6 +47970,15 @@
       "runner": "cargo"
     },
     {
+      "description": "`workspace_root` resolves to the repository root holding both `Cargo.toml` and `crates/`.",
+      "file": "repo-rules/src/bin/realtime_budget_crates.rs",
+      "format": "cargo",
+      "key": "tests::workspace_root_finds_repository_root",
+      "line": 75,
+      "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies bad handles and invalid operations return correct errors.",
       "file": "crates/simbiguity-circuits-wasm/src/lib.rs",
       "format": "cargo",
@@ -48066,10 +48246,12 @@
       "runner": "cargo"
     },
     {
-      "description": "",
+      "description": "Required acceptance test (`ignored_realtime_tests_without_a_runner == 0`): zero `#[ignore = \"realtime_budget\"]` tests lack a serial runner across CI, `scripts/check-all.sh`, and `.codeyam/editor.json`.",
+      "file": "repo-rules/src/timing_budget_tests.rs",
       "format": "cargo",
-      "key": "timing_budget_tests::flaky_timing_failures_in_10_loaded_runs",
-      "registeredAt": "2026-12-11T18:26:54Z",
+      "key": "timing_budget_tests::ignored_realtime_tests_without_a_runner",
+      "line": 206,
+      "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
       "runner": "cargo"
     },
     {
@@ -48077,6 +48259,15 @@
       "format": "cargo",
       "key": "timing_budget_tests::inventory_checker_flags_missing_and_stale_entries",
       "registeredAt": "2026-12-11T18:15:16Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "Required acceptance test (`realtime_budgets_run_in_ci_and_editor == 1`): whenever at least one `#[ignore = \"realtime_budget\"]` test exists, CI (`.github/workflows/ci.yml`), `scripts/check-all.sh` (after parallel tests), and a `.codeyam/editor.json` test runner all execute every discovered real-time budget crate serially (`--ignored --test-threads=1`).",
+      "file": "repo-rules/src/timing_budget_tests.rs",
+      "format": "cargo",
+      "key": "timing_budget_tests::realtime_budgets_run_in_ci_and_editor",
+      "line": 168,
+      "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
       "runner": "cargo"
     },
     {
@@ -48091,6 +48282,15 @@
       "format": "cargo",
       "key": "timing_budget_tests::scanner_classifies_ratio_realtime_and_plain_tests",
       "registeredAt": "2026-12-11T18:15:16Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "Required acceptance test (`timing_failures_in_10_runs == 0`): verifies the recorded 10-run proof (`docs/realtime-budget-10-run-proof.md`, 5 parallel + 5 loaded runs alongside `scripts/build-site.sh`, each followed by the serial `realtime_budget` step) reports zero timing failures and every one of the 6 real-time budgets stayed within its unloosened limit.",
+      "file": "repo-rules/src/timing_budget_tests.rs",
+      "format": "cargo",
+      "key": "timing_budget_tests::timing_failures_in_10_runs",
+      "line": 223,
+      "registeredAt": "2026-12-12T05:10:10.519285003+00:00",
       "runner": "cargo"
     },
     {

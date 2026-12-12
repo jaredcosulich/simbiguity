@@ -1008,9 +1008,9 @@
     "xtask/src/cpu_clock.rs::CpuStopwatch": {
       "filePath": "xtask/src/cpu_clock.rs",
       "importedBy": [
-        "xtask/src/bench_fixtures.rs::bench_with_counts",
         "xtask/src/cpu_clock.rs::CpuStopwatch::start",
         "xtask/src/cpu_clock.rs::start",
+        "xtask/src/bench_fixtures.rs::bench_with_counts",
         "xtask/src/walk_path.rs::frame_costs"
       ],
       "imports": [
@@ -4331,7 +4331,8 @@
         "xtask/src/realism_demos.rs::run_cmd",
         "xtask/src/realism_ground_truth.rs::ground_truth_cmd",
         "xtask/src/release.rs::run",
-        "xtask/src/shader_parity.rs::run"
+        "xtask/src/shader_parity.rs::run",
+        "xtask/src/webgpu_prototype.rs::run"
       ],
       "name": "main",
       "namedMethods": [
@@ -7070,7 +7071,12 @@
         "xtask/src/realism_demos.rs::DemoCamera::fov_y",
         "xtask/src/realism_demos.rs::DemoCamera::view_projection",
         "xtask/src/realism_demos.rs::build_demo",
-        "xtask/src/realism_demos.rs::build_physics_demo"
+        "xtask/src/realism_demos.rs::build_physics_demo",
+        "xtask/src/webgpu_prototype.rs::build_demo_with_preset",
+        "xtask/src/webgpu_prototype.rs::compute_camera_frame",
+        "xtask/src/webgpu_prototype.rs::measure_cpu_convergence",
+        "xtask/src/webgpu_prototype.rs::measure_primary_and_shadow_bvh",
+        "xtask/src/webgpu_prototype.rs::run_gi_probe_density_sweep"
       ],
       "imports": [
         "crates/simbiguity-math/src/mat.rs::Mat4",
@@ -7170,10 +7176,10 @@
     "xtask/src/realism_demos.rs::DemoFloor": {
       "filePath": "xtask/src/realism_demos.rs",
       "importedBy": [
-        "xtask/src/realism_ground_truth.rs::check_ground_truth_floor",
         "xtask/src/realism_demos.rs::check_floors",
         "xtask/src/realism_demos.rs::check_single_demo_floor",
         "xtask/src/realism_demos.rs::parse_floors",
+        "xtask/src/realism_ground_truth.rs::check_ground_truth_floor",
         "xtask/src/realism_tests.rs::house_side_by_side_and_broken_room_fail_floor",
         "xtask/src/realism_tests.rs::parse_floors_handles_valid_and_invalid_inputs"
       ],
@@ -7532,7 +7538,8 @@
         "xtask/src/realism_tests.rs::materials_and_indirect_references_converged",
         "xtask/src/realism_tests.rs::materials_flip_vs_reference",
         "xtask/src/realism_tests.rs::walk_demo_flip_after_realistic_look",
-        "xtask/src/realism_tests.rs::walk_flip_vs_reference"
+        "xtask/src/realism_tests.rs::walk_flip_vs_reference",
+        "xtask/src/webgpu_prototype.rs::build_demo_with_preset"
       ],
       "imports": [
         "crates/simbiguity-circuits-view/src/lib.rs::CircuitView",
@@ -7614,8 +7621,8 @@
     "xtask/src/realism_demos.rs::check_cmd": {
       "filePath": "xtask/src/realism_demos.rs",
       "importedBy": [
-        "xtask/src/realism.rs::__file_root__",
         "xtask/src/main.rs::main",
+        "xtask/src/realism.rs::__file_root__",
         "xtask/src/realism_tests.rs::cli_handlers_reject_invalid_arguments"
       ],
       "imports": [
@@ -7719,8 +7726,8 @@
     "xtask/src/realism_demos.rs::evaluate_for_report": {
       "filePath": "xtask/src/realism_demos.rs",
       "importedBy": [
-        "xtask/src/realism.rs::__file_root__",
         "xtask/src/main.rs::site_report",
+        "xtask/src/realism.rs::__file_root__",
         "xtask/src/realism_demos.rs::run_cmd"
       ],
       "imports": [
@@ -7837,10 +7844,10 @@
     "xtask/src/realism_demos.rs::parse_samples_arg": {
       "filePath": "xtask/src/realism_demos.rs",
       "importedBy": [
-        "xtask/src/realism_ground_truth.rs::ground_truth_cmd",
         "xtask/src/realism_demos.rs::check_cmd",
         "xtask/src/realism_demos.rs::reference_cmd",
-        "xtask/src/realism_demos.rs::run_cmd"
+        "xtask/src/realism_demos.rs::run_cmd",
+        "xtask/src/realism_ground_truth.rs::ground_truth_cmd"
       ],
       "imports": [
         "xtask/src/realism_demos.rs::RealismScore::samples"
@@ -7869,8 +7876,8 @@
     "xtask/src/realism_demos.rs::reference_cmd": {
       "filePath": "xtask/src/realism_demos.rs",
       "importedBy": [
-        "xtask/src/realism.rs::__file_root__",
-        "xtask/src/main.rs::main"
+        "xtask/src/main.rs::main",
+        "xtask/src/realism.rs::__file_root__"
       ],
       "imports": [
         "crates/simbiguity-reference/src/flip.rs::DEFAULT_HEIGHT",
@@ -7926,8 +7933,8 @@
     "xtask/src/realism_demos.rs::run_cmd": {
       "filePath": "xtask/src/realism_demos.rs",
       "importedBy": [
-        "xtask/src/realism.rs::__file_root__",
         "xtask/src/main.rs::main",
+        "xtask/src/realism.rs::__file_root__",
         "xtask/src/realism_tests.rs::cli_handlers_reject_invalid_arguments"
       ],
       "imports": [
@@ -8159,9 +8166,8 @@
     "xtask/src/realism_ground_truth.rs::ground_truth_cmd": {
       "filePath": "xtask/src/realism_ground_truth.rs",
       "importedBy": [
-        "xtask/src/realism.rs::__file_root__",
-        "xtask/src/realism.rs::__file_root__",
-        "xtask/src/main.rs::main"
+        "xtask/src/main.rs::main",
+        "xtask/src/realism.rs::__file_root__"
       ],
       "imports": [
         "crates/simbiguity-reference/src/ground_truth/colorchecker.rs::Illuminant",
@@ -9261,9 +9267,9 @@
     "xtask/src/release.rs::run": {
       "filePath": "xtask/src/release.rs",
       "importedBy": [
+        "xtask/src/main.rs::main",
         "xtask/src/release.rs::check_listings_current",
-        "xtask/src/release.rs::parse_args",
-        "xtask/src/main.rs::main"
+        "xtask/src/release.rs::parse_args"
       ],
       "imports": [
         "xtask/src/main.rs::__file_root__",
@@ -9302,8 +9308,8 @@
     "xtask/src/report.rs::Build": {
       "filePath": "xtask/src/report.rs",
       "importedBy": [
-        "xtask/src/report.rs::to_json",
-        "xtask/src/main.rs::site_report"
+        "xtask/src/main.rs::site_report",
+        "xtask/src/report.rs::to_json"
       ],
       "imports": [
         "xtask/src/report.rs::Build::commit",
@@ -9539,8 +9545,8 @@
     "xtask/src/report.rs::CrateInput": {
       "filePath": "xtask/src/report.rs",
       "importedBy": [
-        "xtask/src/report.rs::join",
-        "xtask/src/main.rs::site_report"
+        "xtask/src/main.rs::site_report",
+        "xtask/src/report.rs::join"
       ],
       "imports": [
         "xtask/src/libtest_output.rs::TestResult",
@@ -10156,10 +10162,10 @@
     "xtask/src/report.rs::RealismDemoReport": {
       "filePath": "xtask/src/report.rs",
       "importedBy": [
+        "xtask/src/realism_demos.rs::evaluate_for_report",
         "xtask/src/report.rs::Report",
         "xtask/src/report.rs::Report::realism",
-        "xtask/src/report.rs::write_realism_json",
-        "xtask/src/realism_demos.rs::evaluate_for_report"
+        "xtask/src/report.rs::write_realism_json"
       ],
       "imports": [
         "xtask/src/report.rs::CrateReport::passed",
@@ -12060,7 +12066,6 @@
       "filePath": "xtask/src/shader_parity_composite.rs",
       "importedBy": [
         "xtask/src/shader_parity.rs::run_to_json",
-        "xtask/src/shader_parity.rs::run_to_json",
         "xtask/src/shader_parity_p0_tests.rs::composite_reference_json_and_section_writers_emit_complete_payload"
       ],
       "imports": [
@@ -12349,7 +12354,6 @@
       "filePath": "xtask/src/shader_parity_json.rs",
       "importedBy": [
         "xtask/src/shader_parity.rs::write_f32_array",
-        "xtask/src/shader_parity.rs::write_f32_array",
         "xtask/src/shader_parity_p0_tests.rs::shader_parity_json_helpers_format_valid_json",
         "xtask/src/shader_parity_pbr.rs::write_shared_pbr_assets_json",
         "xtask/src/shader_parity_pbr.rs::write_sphere_light_cases",
@@ -12371,7 +12375,6 @@
     "xtask/src/shader_parity_json.rs::write_f64_slice": {
       "filePath": "xtask/src/shader_parity_json.rs",
       "importedBy": [
-        "xtask/src/shader_parity.rs::write_f64_array",
         "xtask/src/shader_parity.rs::write_f64_array",
         "xtask/src/shader_parity_p0_tests.rs::shader_parity_json_helpers_format_valid_json"
       ],
@@ -12974,7 +12977,6 @@
     "xtask/src/shader_parity_pbr.rs::pbr_reference_json": {
       "filePath": "xtask/src/shader_parity_pbr.rs",
       "importedBy": [
-        "xtask/src/shader_parity.rs::run_to_json",
         "xtask/src/shader_parity.rs::run_to_json",
         "xtask/src/shader_parity_p0_tests.rs::pbr_reference_json_and_section_writers_emit_complete_payload"
       ],
@@ -14045,6 +14047,2805 @@
         "parent",
         "to_path_buf"
       ]
+    },
+    "xtask/src/webgpu_bvh.rs::GpuBvhNode": {
+      "filePath": "xtask/src/webgpu_bvh.rs",
+      "importedBy": [
+        "xtask/src/webgpu_bvh.rs::build_gpu_bvh",
+        "xtask/src/webgpu_bvh.rs::measure_bvh_ray_stats",
+        "xtask/src/webgpu_bvh.rs::ray_slab_enter",
+        "xtask/src/webgpu_bvh.rs::split_bvh_node",
+        "xtask/src/webgpu_pack.rs::pack_bvh_nodes",
+        "xtask/src/webgpu_prototype.rs::measure_primary_and_shadow_bvh",
+        "xtask/src/webgpu_prototype_tests.rs::gpu_bvh_ray_traversal_matches_nearest_triangle"
+      ],
+      "imports": [
+        "xtask/src/webgpu_bvh.rs::GpuBvhNode::bmax",
+        "xtask/src/webgpu_bvh.rs::GpuBvhNode::bmin",
+        "xtask/src/webgpu_bvh.rs::GpuBvhNode::count",
+        "xtask/src/webgpu_bvh.rs::GpuBvhNode::is_leaf",
+        "xtask/src/webgpu_bvh.rs::GpuBvhNode::left_or_start",
+        "xtask/src/webgpu_bvh.rs::GpuBvhNode::right_or_count"
+      ],
+      "name": "GpuBvhNode"
+    },
+    "xtask/src/webgpu_bvh.rs::GpuBvhNode::bmax": {
+      "filePath": "xtask/src/webgpu_bvh.rs",
+      "importedBy": [
+        "xtask/src/webgpu_bvh.rs::GpuBvhNode",
+        "xtask/src/webgpu_bvh.rs::ray_slab_enter",
+        "xtask/src/webgpu_bvh.rs::split_bvh_node"
+      ],
+      "imports": [],
+      "name": "GpuBvhNode::bmax"
+    },
+    "xtask/src/webgpu_bvh.rs::GpuBvhNode::bmin": {
+      "filePath": "xtask/src/webgpu_bvh.rs",
+      "importedBy": [
+        "xtask/src/webgpu_bvh.rs::GpuBvhNode",
+        "xtask/src/webgpu_bvh.rs::ray_slab_enter",
+        "xtask/src/webgpu_bvh.rs::split_bvh_node"
+      ],
+      "imports": [],
+      "name": "GpuBvhNode::bmin"
+    },
+    "xtask/src/webgpu_bvh.rs::GpuBvhNode::count": {
+      "filePath": "xtask/src/webgpu_bvh.rs",
+      "importedBy": [
+        "xtask/src/webgpu_bvh.rs::GpuBvhNode",
+        "xtask/src/webgpu_bvh.rs::measure_bvh_ray_stats"
+      ],
+      "imports": [
+        "xtask/src/webgpu_bvh.rs::GpuBvhNode::right_or_count"
+      ],
+      "inherentMethod": true,
+      "name": "GpuBvhNode::count"
+    },
+    "xtask/src/webgpu_bvh.rs::GpuBvhNode::is_leaf": {
+      "filePath": "xtask/src/webgpu_bvh.rs",
+      "importedBy": [
+        "xtask/src/webgpu_bvh.rs::GpuBvhNode",
+        "xtask/src/webgpu_bvh.rs::measure_bvh_ray_stats"
+      ],
+      "imports": [
+        "xtask/src/webgpu_bvh.rs::GpuBvhNode::right_or_count"
+      ],
+      "inherentMethod": true,
+      "name": "GpuBvhNode::is_leaf"
+    },
+    "xtask/src/webgpu_bvh.rs::GpuBvhNode::left_or_start": {
+      "filePath": "xtask/src/webgpu_bvh.rs",
+      "importedBy": [
+        "xtask/src/webgpu_bvh.rs::GpuBvhNode",
+        "xtask/src/webgpu_bvh.rs::measure_bvh_ray_stats",
+        "xtask/src/webgpu_bvh.rs::split_bvh_node"
+      ],
+      "imports": [],
+      "name": "GpuBvhNode::left_or_start"
+    },
+    "xtask/src/webgpu_bvh.rs::GpuBvhNode::right_or_count": {
+      "filePath": "xtask/src/webgpu_bvh.rs",
+      "importedBy": [
+        "xtask/src/webgpu_bvh.rs::GpuBvhNode",
+        "xtask/src/webgpu_bvh.rs::GpuBvhNode::count",
+        "xtask/src/webgpu_bvh.rs::GpuBvhNode::is_leaf",
+        "xtask/src/webgpu_bvh.rs::measure_bvh_ray_stats",
+        "xtask/src/webgpu_bvh.rs::split_bvh_node"
+      ],
+      "imports": [],
+      "name": "GpuBvhNode::right_or_count"
+    },
+    "xtask/src/webgpu_bvh.rs::LEAF_SIZE": {
+      "filePath": "xtask/src/webgpu_bvh.rs",
+      "importedBy": [
+        "xtask/src/webgpu_bvh.rs::split_bvh_node",
+        "xtask/src/webgpu_prototype_tests.rs::gpu_bvh_leaf_and_inner_node_invariants"
+      ],
+      "imports": [],
+      "name": "LEAF_SIZE"
+    },
+    "xtask/src/webgpu_bvh.rs::MAX_BVH_DEPTH": {
+      "filePath": "xtask/src/webgpu_bvh.rs",
+      "importedBy": [
+        "xtask/src/webgpu_bvh.rs::split_bvh_node"
+      ],
+      "imports": [],
+      "name": "MAX_BVH_DEPTH"
+    },
+    "xtask/src/webgpu_bvh.rs::MAX_SAH_DEPTH": {
+      "filePath": "xtask/src/webgpu_bvh.rs",
+      "importedBy": [
+        "xtask/src/webgpu_bvh.rs::split_bvh_node"
+      ],
+      "imports": [],
+      "name": "MAX_SAH_DEPTH"
+    },
+    "xtask/src/webgpu_bvh.rs::SAH_BINS": {
+      "filePath": "xtask/src/webgpu_bvh.rs",
+      "importedBy": [
+        "xtask/src/webgpu_bvh.rs::find_best_sah_split",
+        "xtask/src/webgpu_bvh.rs::partition_by_sah_bin"
+      ],
+      "imports": [],
+      "name": "SAH_BINS"
+    },
+    "xtask/src/webgpu_bvh.rs::aabb_half_area": {
+      "filePath": "xtask/src/webgpu_bvh.rs",
+      "importedBy": [
+        "xtask/src/webgpu_bvh.rs::find_best_sah_split",
+        "xtask/src/webgpu_prototype_tests.rs::gpu_bvh_sah_split_and_partition_separate_clusters"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/aabb.rs::Aabb"
+      ],
+      "name": "aabb_half_area",
+      "namedMethods": [
+        "size"
+      ]
+    },
+    "xtask/src/webgpu_bvh.rs::build_gpu_bvh": {
+      "filePath": "xtask/src/webgpu_bvh.rs",
+      "importedBy": [
+        "xtask/src/webgpu_pack.rs::pack_trace_scene",
+        "xtask/src/webgpu_prototype.rs::measure_report_cmd",
+        "xtask/src/webgpu_prototype_tests.rs::gpu_bvh_handles_empty_input",
+        "xtask/src/webgpu_prototype_tests.rs::gpu_bvh_leaf_and_inner_node_invariants",
+        "xtask/src/webgpu_prototype_tests.rs::gpu_bvh_ray_traversal_matches_nearest_triangle"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/aabb.rs::Aabb",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle",
+        "xtask/src/webgpu_bvh.rs::GpuBvhNode",
+        "xtask/src/webgpu_bvh.rs::split_bvh_node"
+      ],
+      "name": "build_gpu_bvh",
+      "namedMethods": [
+        "around",
+        "centre",
+        "collect",
+        "is_empty",
+        "iter",
+        "len",
+        "map",
+        "new",
+        "with_capacity"
+      ]
+    },
+    "xtask/src/webgpu_bvh.rs::find_best_sah_split": {
+      "filePath": "xtask/src/webgpu_bvh.rs",
+      "importedBy": [
+        "xtask/src/webgpu_bvh.rs::split_bvh_node",
+        "xtask/src/webgpu_prototype_tests.rs::gpu_bvh_sah_split_and_partition_separate_clusters"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/aabb.rs::Aabb",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "xtask/src/webgpu_bvh.rs::SAH_BINS",
+        "xtask/src/webgpu_bvh.rs::aabb_half_area"
+      ],
+      "name": "find_best_sah_split",
+      "namedMethods": [
+        "min",
+        "rev",
+        "union"
+      ]
+    },
+    "xtask/src/webgpu_bvh.rs::measure_bvh_ray_stats": {
+      "filePath": "xtask/src/webgpu_bvh.rs",
+      "importedBy": [
+        "xtask/src/webgpu_prototype.rs::measure_primary_and_shadow_bvh",
+        "xtask/src/webgpu_prototype_tests.rs::gpu_bvh_handles_empty_input",
+        "xtask/src/webgpu_prototype_tests.rs::gpu_bvh_ray_traversal_matches_nearest_triangle"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/ray.rs::Ray",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/probes/gi_scene.rs::EPSILON",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle",
+        "xtask/src/webgpu_bvh.rs::GpuBvhNode",
+        "xtask/src/webgpu_bvh.rs::GpuBvhNode::count",
+        "xtask/src/webgpu_bvh.rs::GpuBvhNode::is_leaf",
+        "xtask/src/webgpu_bvh.rs::GpuBvhNode::left_or_start",
+        "xtask/src/webgpu_bvh.rs::GpuBvhNode::right_or_count",
+        "xtask/src/webgpu_bvh.rs::ray_slab_enter"
+      ],
+      "name": "measure_bvh_ray_stats",
+      "namedMethods": [
+        "count",
+        "filter",
+        "intersect_triangle",
+        "is_empty",
+        "is_finite",
+        "is_leaf",
+        "new"
+      ]
+    },
+    "xtask/src/webgpu_bvh.rs::partition_by_sah_bin": {
+      "filePath": "xtask/src/webgpu_bvh.rs",
+      "importedBy": [
+        "xtask/src/webgpu_bvh.rs::split_bvh_node",
+        "xtask/src/webgpu_prototype_tests.rs::gpu_bvh_sah_split_and_partition_separate_clusters"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "xtask/src/webgpu_bvh.rs::SAH_BINS"
+      ],
+      "name": "partition_by_sah_bin",
+      "namedMethods": [
+        "len",
+        "min",
+        "swap"
+      ]
+    },
+    "xtask/src/webgpu_bvh.rs::ray_slab_enter": {
+      "filePath": "xtask/src/webgpu_bvh.rs",
+      "importedBy": [
+        "xtask/src/webgpu_bvh.rs::measure_bvh_ray_stats",
+        "xtask/src/webgpu_prototype_tests.rs::gpu_bvh_ray_traversal_matches_nearest_triangle"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/ray.rs::Ray",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "xtask/src/webgpu_bvh.rs::GpuBvhNode",
+        "xtask/src/webgpu_bvh.rs::GpuBvhNode::bmax",
+        "xtask/src/webgpu_bvh.rs::GpuBvhNode::bmin"
+      ],
+      "name": "ray_slab_enter",
+      "namedMethods": [
+        "from",
+        "max",
+        "min"
+      ]
+    },
+    "xtask/src/webgpu_bvh.rs::split_bvh_node": {
+      "filePath": "xtask/src/webgpu_bvh.rs",
+      "importedBy": [
+        "xtask/src/webgpu_bvh.rs::build_gpu_bvh"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/aabb.rs::Aabb",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "xtask/src/webgpu_bvh.rs::GpuBvhNode",
+        "xtask/src/webgpu_bvh.rs::GpuBvhNode::bmax",
+        "xtask/src/webgpu_bvh.rs::GpuBvhNode::bmin",
+        "xtask/src/webgpu_bvh.rs::GpuBvhNode::left_or_start",
+        "xtask/src/webgpu_bvh.rs::GpuBvhNode::right_or_count",
+        "xtask/src/webgpu_bvh.rs::LEAF_SIZE",
+        "xtask/src/webgpu_bvh.rs::MAX_BVH_DEPTH",
+        "xtask/src/webgpu_bvh.rs::MAX_SAH_DEPTH",
+        "xtask/src/webgpu_bvh.rs::find_best_sah_split",
+        "xtask/src/webgpu_bvh.rs::partition_by_sah_bin"
+      ],
+      "name": "split_bvh_node",
+      "namedMethods": [
+        "around",
+        "cmp",
+        "fold",
+        "iter",
+        "len",
+        "longest_axis",
+        "map",
+        "max",
+        "push",
+        "size",
+        "sort_by",
+        "then",
+        "total_cmp",
+        "union"
+      ]
+    },
+    "xtask/src/webgpu_pack.rs::FRESNEL_LUT_SAMPLES": {
+      "filePath": "xtask/src/webgpu_pack.rs",
+      "importedBy": [
+        "xtask/src/webgpu_pack.rs::encode_bsdf_record"
+      ],
+      "imports": [],
+      "name": "FRESNEL_LUT_SAMPLES"
+    },
+    "xtask/src/webgpu_pack.rs::IES_SAMPLES": {
+      "filePath": "xtask/src/webgpu_pack.rs",
+      "importedBy": [
+        "xtask/src/webgpu_pack.rs::pack_ies_profiles"
+      ],
+      "imports": [],
+      "name": "IES_SAMPLES"
+    },
+    "xtask/src/webgpu_pack.rs::MAGIC": {
+      "filePath": "xtask/src/webgpu_pack.rs",
+      "importedBy": [
+        "xtask/src/webgpu_pack.rs::write_scene_header",
+        "xtask/src/webgpu_prototype_tests.rs::pack_trace_scene_header_alignment_and_determinism"
+      ],
+      "imports": [],
+      "name": "MAGIC"
+    },
+    "xtask/src/webgpu_pack.rs::PackedLightFields": {
+      "filePath": "xtask/src/webgpu_pack.rs",
+      "importedBy": [
+        "xtask/src/webgpu_pack.rs::encode_analytic_light"
+      ],
+      "imports": [
+        "xtask/src/webgpu_pack.rs::PackedLightFields::col",
+        "xtask/src/webgpu_pack.rs::PackedLightFields::h_or_in",
+        "xtask/src/webgpu_pack.rs::PackedLightFields::ies_p1",
+        "xtask/src/webgpu_pack.rs::PackedLightFields::intensity",
+        "xtask/src/webgpu_pack.rs::PackedLightFields::kind",
+        "xtask/src/webgpu_pack.rs::PackedLightFields::outer",
+        "xtask/src/webgpu_pack.rs::PackedLightFields::p0",
+        "xtask/src/webgpu_pack.rs::PackedLightFields::p2",
+        "xtask/src/webgpu_pack.rs::PackedLightFields::p3",
+        "xtask/src/webgpu_pack.rs::PackedLightFields::range",
+        "xtask/src/webgpu_pack.rs::PackedLightFields::w_or_r",
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields::kind"
+      ],
+      "name": "PackedLightFields"
+    },
+    "xtask/src/webgpu_pack.rs::PackedLightFields::col": {
+      "filePath": "xtask/src/webgpu_pack.rs",
+      "importedBy": [
+        "xtask/src/webgpu_pack.rs::PackedLightFields",
+        "xtask/src/webgpu_pack.rs::encode_analytic_light",
+        "xtask/src/webgpu_pack.rs::pack_analytic_lights"
+      ],
+      "imports": [],
+      "name": "PackedLightFields::col"
+    },
+    "xtask/src/webgpu_pack.rs::PackedLightFields::h_or_in": {
+      "filePath": "xtask/src/webgpu_pack.rs",
+      "importedBy": [
+        "xtask/src/webgpu_pack.rs::PackedLightFields",
+        "xtask/src/webgpu_pack.rs::encode_analytic_light",
+        "xtask/src/webgpu_pack.rs::pack_analytic_lights"
+      ],
+      "imports": [],
+      "name": "PackedLightFields::h_or_in"
+    },
+    "xtask/src/webgpu_pack.rs::PackedLightFields::ies_p1": {
+      "filePath": "xtask/src/webgpu_pack.rs",
+      "importedBy": [
+        "xtask/src/webgpu_pack.rs::PackedLightFields",
+        "xtask/src/webgpu_pack.rs::encode_analytic_light",
+        "xtask/src/webgpu_pack.rs::pack_analytic_lights"
+      ],
+      "imports": [],
+      "name": "PackedLightFields::ies_p1"
+    },
+    "xtask/src/webgpu_pack.rs::PackedLightFields::intensity": {
+      "filePath": "xtask/src/webgpu_pack.rs",
+      "importedBy": [
+        "xtask/src/webgpu_pack.rs::PackedLightFields",
+        "xtask/src/webgpu_pack.rs::encode_analytic_light",
+        "xtask/src/webgpu_pack.rs::pack_analytic_lights"
+      ],
+      "imports": [],
+      "name": "PackedLightFields::intensity"
+    },
+    "xtask/src/webgpu_pack.rs::PackedLightFields::kind": {
+      "filePath": "xtask/src/webgpu_pack.rs",
+      "importedBy": [
+        "xtask/src/webgpu_pack.rs::PackedLightFields",
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields",
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields::kind",
+        "xtask/src/webgpu_pack.rs::encode_analytic_light",
+        "xtask/src/webgpu_pack.rs::encode_bsdf_record",
+        "xtask/src/webgpu_pack.rs::pack_analytic_lights",
+        "xtask/src/webgpu_pack.rs::pack_materials_and_fresnel_luts"
+      ],
+      "imports": [
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields::kind"
+      ],
+      "name": "PackedLightFields::kind"
+    },
+    "xtask/src/webgpu_pack.rs::PackedLightFields::outer": {
+      "filePath": "xtask/src/webgpu_pack.rs",
+      "importedBy": [
+        "xtask/src/webgpu_pack.rs::PackedLightFields",
+        "xtask/src/webgpu_pack.rs::encode_analytic_light",
+        "xtask/src/webgpu_pack.rs::pack_analytic_lights",
+        "xtask/src/webgpu_pack.rs::pack_area_lights"
+      ],
+      "imports": [],
+      "name": "PackedLightFields::outer"
+    },
+    "xtask/src/webgpu_pack.rs::PackedLightFields::p0": {
+      "filePath": "xtask/src/webgpu_pack.rs",
+      "importedBy": [
+        "xtask/src/webgpu_pack.rs::PackedLightFields",
+        "xtask/src/webgpu_pack.rs::encode_analytic_light",
+        "xtask/src/webgpu_pack.rs::pack_analytic_lights",
+        "xtask/src/webgpu_pack.rs::pack_triangles"
+      ],
+      "imports": [],
+      "name": "PackedLightFields::p0"
+    },
+    "xtask/src/webgpu_pack.rs::PackedLightFields::p2": {
+      "filePath": "xtask/src/webgpu_pack.rs",
+      "importedBy": [
+        "xtask/src/webgpu_pack.rs::PackedLightFields",
+        "xtask/src/webgpu_pack.rs::encode_analytic_light",
+        "xtask/src/webgpu_pack.rs::pack_analytic_lights"
+      ],
+      "imports": [],
+      "name": "PackedLightFields::p2"
+    },
+    "xtask/src/webgpu_pack.rs::PackedLightFields::p3": {
+      "filePath": "xtask/src/webgpu_pack.rs",
+      "importedBy": [
+        "xtask/src/webgpu_pack.rs::PackedLightFields",
+        "xtask/src/webgpu_pack.rs::encode_analytic_light",
+        "xtask/src/webgpu_pack.rs::pack_analytic_lights"
+      ],
+      "imports": [],
+      "name": "PackedLightFields::p3"
+    },
+    "xtask/src/webgpu_pack.rs::PackedLightFields::range": {
+      "filePath": "xtask/src/webgpu_pack.rs",
+      "importedBy": [
+        "xtask/src/webgpu_pack.rs::PackedLightFields",
+        "xtask/src/webgpu_pack.rs::encode_analytic_light",
+        "xtask/src/webgpu_pack.rs::pack_analytic_lights",
+        "xtask/src/webgpu_pack.rs::pack_area_lights"
+      ],
+      "imports": [],
+      "name": "PackedLightFields::range"
+    },
+    "xtask/src/webgpu_pack.rs::PackedLightFields::w_or_r": {
+      "filePath": "xtask/src/webgpu_pack.rs",
+      "importedBy": [
+        "xtask/src/webgpu_pack.rs::PackedLightFields",
+        "xtask/src/webgpu_pack.rs::encode_analytic_light",
+        "xtask/src/webgpu_pack.rs::pack_analytic_lights"
+      ],
+      "imports": [],
+      "name": "PackedLightFields::w_or_r"
+    },
+    "xtask/src/webgpu_pack.rs::PackedMaterialFields": {
+      "filePath": "xtask/src/webgpu_pack.rs",
+      "importedBy": [
+        "xtask/src/webgpu_pack.rs::encode_bsdf_record"
+      ],
+      "imports": [
+        "xtask/src/webgpu_pack.rs::PackedLightFields::kind",
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields::aniso_rot",
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields::anisotropy",
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields::clearcoat",
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields::clearcoat_roughness",
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields::color",
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields::dispersion",
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields::fresnel_lut_idx",
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields::ior",
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields::kind",
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields::metallic",
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields::multiscatter",
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields::roughness",
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields::sheen_color",
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields::sheen_roughness",
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields::sigma_a",
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields::sigma_s",
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields::sss_g"
+      ],
+      "name": "PackedMaterialFields"
+    },
+    "xtask/src/webgpu_pack.rs::PackedMaterialFields::aniso_rot": {
+      "filePath": "xtask/src/webgpu_pack.rs",
+      "importedBy": [
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields",
+        "xtask/src/webgpu_pack.rs::encode_bsdf_record",
+        "xtask/src/webgpu_pack.rs::pack_materials_and_fresnel_luts"
+      ],
+      "imports": [],
+      "name": "PackedMaterialFields::aniso_rot"
+    },
+    "xtask/src/webgpu_pack.rs::PackedMaterialFields::anisotropy": {
+      "filePath": "xtask/src/webgpu_pack.rs",
+      "importedBy": [
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields",
+        "xtask/src/webgpu_pack.rs::encode_bsdf_record",
+        "xtask/src/webgpu_pack.rs::pack_materials_and_fresnel_luts"
+      ],
+      "imports": [],
+      "name": "PackedMaterialFields::anisotropy"
+    },
+    "xtask/src/webgpu_pack.rs::PackedMaterialFields::clearcoat": {
+      "filePath": "xtask/src/webgpu_pack.rs",
+      "importedBy": [
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields",
+        "xtask/src/webgpu_pack.rs::encode_bsdf_record",
+        "xtask/src/webgpu_pack.rs::pack_materials_and_fresnel_luts"
+      ],
+      "imports": [],
+      "name": "PackedMaterialFields::clearcoat"
+    },
+    "xtask/src/webgpu_pack.rs::PackedMaterialFields::clearcoat_roughness": {
+      "filePath": "xtask/src/webgpu_pack.rs",
+      "importedBy": [
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields",
+        "xtask/src/webgpu_pack.rs::encode_bsdf_record",
+        "xtask/src/webgpu_pack.rs::pack_materials_and_fresnel_luts"
+      ],
+      "imports": [],
+      "name": "PackedMaterialFields::clearcoat_roughness"
+    },
+    "xtask/src/webgpu_pack.rs::PackedMaterialFields::color": {
+      "filePath": "xtask/src/webgpu_pack.rs",
+      "importedBy": [
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields",
+        "xtask/src/webgpu_pack.rs::encode_analytic_light",
+        "xtask/src/webgpu_pack.rs::encode_bsdf_record",
+        "xtask/src/webgpu_pack.rs::pack_materials_and_fresnel_luts"
+      ],
+      "imports": [],
+      "name": "PackedMaterialFields::color"
+    },
+    "xtask/src/webgpu_pack.rs::PackedMaterialFields::dispersion": {
+      "filePath": "xtask/src/webgpu_pack.rs",
+      "importedBy": [
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields",
+        "xtask/src/webgpu_pack.rs::encode_bsdf_record",
+        "xtask/src/webgpu_pack.rs::pack_materials_and_fresnel_luts"
+      ],
+      "imports": [],
+      "name": "PackedMaterialFields::dispersion"
+    },
+    "xtask/src/webgpu_pack.rs::PackedMaterialFields::fresnel_lut_idx": {
+      "filePath": "xtask/src/webgpu_pack.rs",
+      "importedBy": [
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields",
+        "xtask/src/webgpu_pack.rs::encode_bsdf_record",
+        "xtask/src/webgpu_pack.rs::pack_materials_and_fresnel_luts"
+      ],
+      "imports": [],
+      "name": "PackedMaterialFields::fresnel_lut_idx"
+    },
+    "xtask/src/webgpu_pack.rs::PackedMaterialFields::ior": {
+      "filePath": "xtask/src/webgpu_pack.rs",
+      "importedBy": [
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields",
+        "xtask/src/webgpu_pack.rs::encode_bsdf_record",
+        "xtask/src/webgpu_pack.rs::pack_materials_and_fresnel_luts"
+      ],
+      "imports": [],
+      "name": "PackedMaterialFields::ior"
+    },
+    "xtask/src/webgpu_pack.rs::PackedMaterialFields::kind": {
+      "filePath": "xtask/src/webgpu_pack.rs",
+      "importedBy": [
+        "xtask/src/webgpu_pack.rs::PackedLightFields",
+        "xtask/src/webgpu_pack.rs::PackedLightFields::kind",
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields",
+        "xtask/src/webgpu_pack.rs::encode_analytic_light",
+        "xtask/src/webgpu_pack.rs::encode_bsdf_record",
+        "xtask/src/webgpu_pack.rs::pack_analytic_lights",
+        "xtask/src/webgpu_pack.rs::pack_materials_and_fresnel_luts"
+      ],
+      "imports": [
+        "xtask/src/webgpu_pack.rs::PackedLightFields::kind"
+      ],
+      "name": "PackedMaterialFields::kind"
+    },
+    "xtask/src/webgpu_pack.rs::PackedMaterialFields::metallic": {
+      "filePath": "xtask/src/webgpu_pack.rs",
+      "importedBy": [
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields",
+        "xtask/src/webgpu_pack.rs::encode_bsdf_record",
+        "xtask/src/webgpu_pack.rs::pack_materials_and_fresnel_luts"
+      ],
+      "imports": [],
+      "name": "PackedMaterialFields::metallic"
+    },
+    "xtask/src/webgpu_pack.rs::PackedMaterialFields::multiscatter": {
+      "filePath": "xtask/src/webgpu_pack.rs",
+      "importedBy": [
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields",
+        "xtask/src/webgpu_pack.rs::encode_bsdf_record",
+        "xtask/src/webgpu_pack.rs::pack_materials_and_fresnel_luts"
+      ],
+      "imports": [],
+      "name": "PackedMaterialFields::multiscatter"
+    },
+    "xtask/src/webgpu_pack.rs::PackedMaterialFields::roughness": {
+      "filePath": "xtask/src/webgpu_pack.rs",
+      "importedBy": [
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields",
+        "xtask/src/webgpu_pack.rs::encode_bsdf_record",
+        "xtask/src/webgpu_pack.rs::pack_materials_and_fresnel_luts"
+      ],
+      "imports": [],
+      "name": "PackedMaterialFields::roughness"
+    },
+    "xtask/src/webgpu_pack.rs::PackedMaterialFields::sheen_color": {
+      "filePath": "xtask/src/webgpu_pack.rs",
+      "importedBy": [
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields",
+        "xtask/src/webgpu_pack.rs::encode_bsdf_record",
+        "xtask/src/webgpu_pack.rs::pack_materials_and_fresnel_luts"
+      ],
+      "imports": [],
+      "name": "PackedMaterialFields::sheen_color"
+    },
+    "xtask/src/webgpu_pack.rs::PackedMaterialFields::sheen_roughness": {
+      "filePath": "xtask/src/webgpu_pack.rs",
+      "importedBy": [
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields",
+        "xtask/src/webgpu_pack.rs::encode_bsdf_record",
+        "xtask/src/webgpu_pack.rs::pack_materials_and_fresnel_luts"
+      ],
+      "imports": [],
+      "name": "PackedMaterialFields::sheen_roughness"
+    },
+    "xtask/src/webgpu_pack.rs::PackedMaterialFields::sigma_a": {
+      "filePath": "xtask/src/webgpu_pack.rs",
+      "importedBy": [
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields",
+        "xtask/src/webgpu_pack.rs::encode_bsdf_record",
+        "xtask/src/webgpu_pack.rs::pack_materials_and_fresnel_luts"
+      ],
+      "imports": [],
+      "name": "PackedMaterialFields::sigma_a"
+    },
+    "xtask/src/webgpu_pack.rs::PackedMaterialFields::sigma_s": {
+      "filePath": "xtask/src/webgpu_pack.rs",
+      "importedBy": [
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields",
+        "xtask/src/webgpu_pack.rs::encode_bsdf_record",
+        "xtask/src/webgpu_pack.rs::pack_materials_and_fresnel_luts"
+      ],
+      "imports": [],
+      "name": "PackedMaterialFields::sigma_s"
+    },
+    "xtask/src/webgpu_pack.rs::PackedMaterialFields::sss_g": {
+      "filePath": "xtask/src/webgpu_pack.rs",
+      "importedBy": [
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields",
+        "xtask/src/webgpu_pack.rs::encode_bsdf_record",
+        "xtask/src/webgpu_pack.rs::pack_materials_and_fresnel_luts"
+      ],
+      "imports": [],
+      "name": "PackedMaterialFields::sss_g"
+    },
+    "xtask/src/webgpu_pack.rs::SceneExportStats": {
+      "filePath": "xtask/src/webgpu_pack.rs",
+      "importedBy": [
+        "xtask/src/webgpu_pack.rs::pack_trace_scene",
+        "xtask/src/webgpu_pack.rs::write_scene_header",
+        "xtask/src/webgpu_prototype.rs::format_meta_json",
+        "xtask/src/webgpu_prototype.rs::print_scene_inventory"
+      ],
+      "imports": [
+        "xtask/src/webgpu_pack.rs::SceneExportStats::area_light_count",
+        "xtask/src/webgpu_pack.rs::SceneExportStats::bsdf_counts",
+        "xtask/src/webgpu_pack.rs::SceneExportStats::bvh_max_depth",
+        "xtask/src/webgpu_pack.rs::SceneExportStats::bvh_node_count",
+        "xtask/src/webgpu_pack.rs::SceneExportStats::fresnel_lut_count",
+        "xtask/src/webgpu_pack.rs::SceneExportStats::ies_profile_count",
+        "xtask/src/webgpu_pack.rs::SceneExportStats::light_count",
+        "xtask/src/webgpu_pack.rs::SceneExportStats::mat_count",
+        "xtask/src/webgpu_pack.rs::SceneExportStats::total_bytes",
+        "xtask/src/webgpu_pack.rs::SceneExportStats::tri_count"
+      ],
+      "name": "SceneExportStats"
+    },
+    "xtask/src/webgpu_pack.rs::SceneExportStats::area_light_count": {
+      "filePath": "xtask/src/webgpu_pack.rs",
+      "importedBy": [
+        "xtask/src/webgpu_pack.rs::SceneExportStats",
+        "xtask/src/webgpu_pack.rs::pack_trace_scene",
+        "xtask/src/webgpu_pack.rs::write_scene_header"
+      ],
+      "imports": [],
+      "name": "SceneExportStats::area_light_count"
+    },
+    "xtask/src/webgpu_pack.rs::SceneExportStats::bsdf_counts": {
+      "filePath": "xtask/src/webgpu_pack.rs",
+      "importedBy": [
+        "xtask/src/webgpu_pack.rs::SceneExportStats",
+        "xtask/src/webgpu_pack.rs::pack_materials_and_fresnel_luts",
+        "xtask/src/webgpu_pack.rs::pack_trace_scene"
+      ],
+      "imports": [],
+      "name": "SceneExportStats::bsdf_counts"
+    },
+    "xtask/src/webgpu_pack.rs::SceneExportStats::bvh_max_depth": {
+      "filePath": "xtask/src/webgpu_pack.rs",
+      "importedBy": [
+        "xtask/src/webgpu_pack.rs::SceneExportStats",
+        "xtask/src/webgpu_pack.rs::pack_trace_scene"
+      ],
+      "imports": [],
+      "name": "SceneExportStats::bvh_max_depth"
+    },
+    "xtask/src/webgpu_pack.rs::SceneExportStats::bvh_node_count": {
+      "filePath": "xtask/src/webgpu_pack.rs",
+      "importedBy": [
+        "xtask/src/webgpu_pack.rs::SceneExportStats",
+        "xtask/src/webgpu_pack.rs::pack_trace_scene",
+        "xtask/src/webgpu_pack.rs::write_scene_header"
+      ],
+      "imports": [],
+      "name": "SceneExportStats::bvh_node_count"
+    },
+    "xtask/src/webgpu_pack.rs::SceneExportStats::fresnel_lut_count": {
+      "filePath": "xtask/src/webgpu_pack.rs",
+      "importedBy": [
+        "xtask/src/webgpu_pack.rs::SceneExportStats",
+        "xtask/src/webgpu_pack.rs::encode_bsdf_record",
+        "xtask/src/webgpu_pack.rs::pack_materials_and_fresnel_luts",
+        "xtask/src/webgpu_pack.rs::pack_trace_scene",
+        "xtask/src/webgpu_pack.rs::write_scene_header"
+      ],
+      "imports": [],
+      "name": "SceneExportStats::fresnel_lut_count"
+    },
+    "xtask/src/webgpu_pack.rs::SceneExportStats::ies_profile_count": {
+      "filePath": "xtask/src/webgpu_pack.rs",
+      "importedBy": [
+        "xtask/src/webgpu_pack.rs::SceneExportStats",
+        "xtask/src/webgpu_pack.rs::pack_trace_scene",
+        "xtask/src/webgpu_pack.rs::write_scene_header"
+      ],
+      "imports": [],
+      "name": "SceneExportStats::ies_profile_count"
+    },
+    "xtask/src/webgpu_pack.rs::SceneExportStats::light_count": {
+      "filePath": "xtask/src/webgpu_pack.rs",
+      "importedBy": [
+        "xtask/src/webgpu_pack.rs::SceneExportStats",
+        "xtask/src/webgpu_pack.rs::pack_trace_scene",
+        "xtask/src/webgpu_pack.rs::write_scene_header"
+      ],
+      "imports": [],
+      "name": "SceneExportStats::light_count"
+    },
+    "xtask/src/webgpu_pack.rs::SceneExportStats::mat_count": {
+      "filePath": "xtask/src/webgpu_pack.rs",
+      "importedBy": [
+        "xtask/src/webgpu_pack.rs::SceneExportStats",
+        "xtask/src/webgpu_pack.rs::pack_trace_scene",
+        "xtask/src/webgpu_pack.rs::write_scene_header"
+      ],
+      "imports": [],
+      "name": "SceneExportStats::mat_count"
+    },
+    "xtask/src/webgpu_pack.rs::SceneExportStats::total_bytes": {
+      "filePath": "xtask/src/webgpu_pack.rs",
+      "importedBy": [
+        "xtask/src/webgpu_pack.rs::SceneExportStats",
+        "xtask/src/webgpu_pack.rs::pack_trace_scene",
+        "xtask/src/webgpu_pack.rs::write_scene_header"
+      ],
+      "imports": [],
+      "name": "SceneExportStats::total_bytes"
+    },
+    "xtask/src/webgpu_pack.rs::SceneExportStats::tri_count": {
+      "filePath": "xtask/src/webgpu_pack.rs",
+      "importedBy": [
+        "xtask/src/webgpu_pack.rs::SceneExportStats",
+        "xtask/src/webgpu_pack.rs::pack_trace_scene",
+        "xtask/src/webgpu_pack.rs::write_scene_header"
+      ],
+      "imports": [],
+      "name": "SceneExportStats::tri_count"
+    },
+    "xtask/src/webgpu_pack.rs::VERSION": {
+      "filePath": "xtask/src/webgpu_pack.rs",
+      "importedBy": [
+        "xtask/src/webgpu_pack.rs::write_scene_header",
+        "xtask/src/webgpu_prototype_tests.rs::pack_trace_scene_header_alignment_and_determinism"
+      ],
+      "imports": [],
+      "name": "VERSION"
+    },
+    "xtask/src/webgpu_pack.rs::compute_casts_shadow_flags": {
+      "filePath": "xtask/src/webgpu_pack.rs",
+      "importedBy": [
+        "xtask/src/webgpu_pack.rs::pack_trace_scene",
+        "xtask/src/webgpu_prototype_tests.rs::compute_casts_shadow_flags_handles_unlit_emissive_and_promoted_bulb"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::LightShape",
+        "crates/simbiguity-render/src/scene.rs::LightSource",
+        "crates/simbiguity-render/src/scene.rs::Scene",
+        "crates/simbiguity-render/src/scene.rs::Shading"
+      ],
+      "name": "compute_casts_shadow_flags",
+      "namedMethods": [
+        "bounds",
+        "centre",
+        "enumerate",
+        "get",
+        "is_some",
+        "iter",
+        "len",
+        "length",
+        "nodes",
+        "push",
+        "resize",
+        "transformed",
+        "with_capacity"
+      ]
+    },
+    "xtask/src/webgpu_pack.rs::encode_analytic_light": {
+      "filePath": "xtask/src/webgpu_pack.rs",
+      "importedBy": [
+        "xtask/src/webgpu_pack.rs::pack_analytic_lights"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/scene.rs::LightShape",
+        "crates/simbiguity-render/src/scene.rs::LightSource",
+        "xtask/src/webgpu_pack.rs::PackedLightFields",
+        "xtask/src/webgpu_pack.rs::PackedLightFields::col",
+        "xtask/src/webgpu_pack.rs::PackedLightFields::h_or_in",
+        "xtask/src/webgpu_pack.rs::PackedLightFields::ies_p1",
+        "xtask/src/webgpu_pack.rs::PackedLightFields::intensity",
+        "xtask/src/webgpu_pack.rs::PackedLightFields::kind",
+        "xtask/src/webgpu_pack.rs::PackedLightFields::outer",
+        "xtask/src/webgpu_pack.rs::PackedLightFields::p0",
+        "xtask/src/webgpu_pack.rs::PackedLightFields::p2",
+        "xtask/src/webgpu_pack.rs::PackedLightFields::p3",
+        "xtask/src/webgpu_pack.rs::PackedLightFields::range",
+        "xtask/src/webgpu_pack.rs::PackedLightFields::w_or_r",
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields::color",
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields::kind"
+      ],
+      "name": "encode_analytic_light",
+      "namedMethods": [
+        "is_finite",
+        "map_or",
+        "normalize",
+        "unwrap_or"
+      ]
+    },
+    "xtask/src/webgpu_pack.rs::encode_bsdf_record": {
+      "filePath": "xtask/src/webgpu_pack.rs",
+      "importedBy": [
+        "xtask/src/webgpu_pack.rs::pack_materials_and_fresnel_luts"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/brdf_fresnel.rs::spectral_fresnel",
+        "crates/simbiguity-render/src/scene.rs::Material",
+        "crates/simbiguity-render/src/trace/bsdf.rs::Bsdf",
+        "xtask/src/webgpu_pack.rs::FRESNEL_LUT_SAMPLES",
+        "xtask/src/webgpu_pack.rs::PackedLightFields::kind",
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields",
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields::aniso_rot",
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields::anisotropy",
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields::clearcoat",
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields::clearcoat_roughness",
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields::color",
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields::dispersion",
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields::fresnel_lut_idx",
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields::ior",
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields::kind",
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields::metallic",
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields::multiscatter",
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields::roughness",
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields::sheen_color",
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields::sheen_roughness",
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields::sigma_a",
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields::sigma_s",
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields::sss_g",
+        "xtask/src/webgpu_pack.rs::SceneExportStats::fresnel_lut_count",
+        "xtask/src/webgpu_pack.rs::push_f32"
+      ],
+      "name": "encode_bsdf_record",
+      "namedMethods": [
+        "map",
+        "pbr",
+        "unwrap_or",
+        "with_ior",
+        "with_multiscatter"
+      ]
+    },
+    "xtask/src/webgpu_pack.rs::pack_analytic_lights": {
+      "filePath": "xtask/src/webgpu_pack.rs",
+      "importedBy": [
+        "xtask/src/webgpu_pack.rs::pack_trace_scene",
+        "xtask/src/webgpu_prototype_tests.rs::empty_scene_packing_emits_valid_minimum_buffers"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::LightSource",
+        "xtask/src/webgpu_pack.rs::PackedLightFields::col",
+        "xtask/src/webgpu_pack.rs::PackedLightFields::h_or_in",
+        "xtask/src/webgpu_pack.rs::PackedLightFields::ies_p1",
+        "xtask/src/webgpu_pack.rs::PackedLightFields::intensity",
+        "xtask/src/webgpu_pack.rs::PackedLightFields::kind",
+        "xtask/src/webgpu_pack.rs::PackedLightFields::outer",
+        "xtask/src/webgpu_pack.rs::PackedLightFields::p0",
+        "xtask/src/webgpu_pack.rs::PackedLightFields::p2",
+        "xtask/src/webgpu_pack.rs::PackedLightFields::p3",
+        "xtask/src/webgpu_pack.rs::PackedLightFields::range",
+        "xtask/src/webgpu_pack.rs::PackedLightFields::w_or_r",
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields::kind",
+        "xtask/src/webgpu_pack.rs::encode_analytic_light",
+        "xtask/src/webgpu_pack.rs::push_f32"
+      ],
+      "name": "pack_analytic_lights",
+      "namedMethods": [
+        "is_empty",
+        "len",
+        "max",
+        "with_capacity"
+      ]
+    },
+    "xtask/src/webgpu_pack.rs::pack_area_lights": {
+      "filePath": "xtask/src/webgpu_pack.rs",
+      "importedBy": [
+        "xtask/src/webgpu_pack.rs::pack_trace_scene"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::area_lights",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::empty",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ess_lut",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ev100",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_parts",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ies_avg_cd",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ies_profiles",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_area_light",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_from",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::lights",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::materials",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::occluded",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::sky",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::triangles",
+        "xtask/src/webgpu_pack.rs::PackedLightFields::outer",
+        "xtask/src/webgpu_pack.rs::PackedLightFields::range",
+        "xtask/src/webgpu_pack.rs::push_f32"
+      ],
+      "name": "pack_area_lights",
+      "namedMethods": [
+        "is_empty",
+        "is_finite",
+        "len",
+        "max",
+        "with_capacity"
+      ]
+    },
+    "xtask/src/webgpu_pack.rs::pack_bvh_nodes": {
+      "filePath": "xtask/src/webgpu_pack.rs",
+      "importedBy": [
+        "xtask/src/webgpu_pack.rs::pack_trace_scene",
+        "xtask/src/webgpu_prototype_tests.rs::empty_scene_packing_emits_valid_minimum_buffers"
+      ],
+      "imports": [
+        "xtask/src/webgpu_bvh.rs::GpuBvhNode",
+        "xtask/src/webgpu_pack.rs::push_f32",
+        "xtask/src/webgpu_pack.rs::push_u32"
+      ],
+      "name": "pack_bvh_nodes",
+      "namedMethods": [
+        "is_empty",
+        "len",
+        "max",
+        "with_capacity"
+      ]
+    },
+    "xtask/src/webgpu_pack.rs::pack_ess_lut": {
+      "filePath": "xtask/src/webgpu_pack.rs",
+      "importedBy": [
+        "xtask/src/webgpu_pack.rs::pack_trace_scene",
+        "xtask/src/webgpu_prototype_tests.rs::empty_scene_packing_emits_valid_minimum_buffers"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/brdf_layers.rs::multiscatter_lut",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::area_lights",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::empty",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ess_lut",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ev100",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_parts",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ies_avg_cd",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ies_profiles",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_area_light",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_from",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::lights",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::materials",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::occluded",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::sky",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::triangles",
+        "xtask/src/webgpu_pack.rs::push_f32"
+      ],
+      "name": "pack_ess_lut",
+      "namedMethods": [
+        "chunks_exact",
+        "clone",
+        "from",
+        "len",
+        "take",
+        "unwrap_or_else",
+        "with_capacity"
+      ]
+    },
+    "xtask/src/webgpu_pack.rs::pack_ies_profiles": {
+      "filePath": "xtask/src/webgpu_pack.rs",
+      "importedBy": [
+        "xtask/src/webgpu_pack.rs::pack_trace_scene",
+        "xtask/src/webgpu_prototype_tests.rs::empty_scene_packing_emits_valid_minimum_buffers"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/brdf.rs::PI",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::area_lights",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::empty",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ess_lut",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ev100",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_parts",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ies_avg_cd",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ies_profiles",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_area_light",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_from",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::lights",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::materials",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::occluded",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::sky",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::triangles",
+        "xtask/src/webgpu_pack.rs::IES_SAMPLES",
+        "xtask/src/webgpu_pack.rs::push_f32"
+      ],
+      "name": "pack_ies_profiles",
+      "namedMethods": [
+        "candela_at",
+        "is_empty",
+        "min",
+        "new",
+        "to_radians",
+        "total_lumens"
+      ]
+    },
+    "xtask/src/webgpu_pack.rs::pack_materials_and_fresnel_luts": {
+      "filePath": "xtask/src/webgpu_pack.rs",
+      "importedBy": [
+        "xtask/src/webgpu_pack.rs::pack_trace_scene",
+        "xtask/src/webgpu_prototype_tests.rs::empty_scene_packing_emits_valid_minimum_buffers"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/trace/scene.rs::TraceMaterial",
+        "xtask/src/webgpu_pack.rs::PackedLightFields::kind",
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields::aniso_rot",
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields::anisotropy",
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields::clearcoat",
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields::clearcoat_roughness",
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields::color",
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields::dispersion",
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields::fresnel_lut_idx",
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields::ior",
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields::kind",
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields::metallic",
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields::multiscatter",
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields::roughness",
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields::sheen_color",
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields::sheen_roughness",
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields::sigma_a",
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields::sigma_s",
+        "xtask/src/webgpu_pack.rs::PackedMaterialFields::sss_g",
+        "xtask/src/webgpu_pack.rs::SceneExportStats::bsdf_counts",
+        "xtask/src/webgpu_pack.rs::SceneExportStats::fresnel_lut_count",
+        "xtask/src/webgpu_pack.rs::encode_bsdf_record",
+        "xtask/src/webgpu_pack.rs::push_f32"
+      ],
+      "name": "pack_materials_and_fresnel_luts",
+      "namedMethods": [
+        "copied",
+        "enumerate",
+        "get",
+        "is_empty",
+        "iter",
+        "len",
+        "map",
+        "max",
+        "new",
+        "unwrap_or",
+        "with_capacity"
+      ]
+    },
+    "xtask/src/webgpu_pack.rs::pack_trace_scene": {
+      "filePath": "xtask/src/webgpu_pack.rs",
+      "importedBy": [
+        "xtask/src/webgpu_prototype.rs::export_scene_cmd",
+        "xtask/src/webgpu_prototype.rs::measure_report_cmd",
+        "xtask/src/webgpu_prototype_tests.rs::meta_json_mean_srgb_and_preset_validation",
+        "xtask/src/webgpu_prototype_tests.rs::pack_trace_scene_header_alignment_and_determinism"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::Scene",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::area_lights",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::empty",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ess_lut",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ev100",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_parts",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ies_avg_cd",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ies_profiles",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_area_light",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_from",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::lights",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::materials",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::occluded",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::sky",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::triangles",
+        "xtask/src/webgpu_bvh.rs::build_gpu_bvh",
+        "xtask/src/webgpu_pack.rs::SceneExportStats",
+        "xtask/src/webgpu_pack.rs::SceneExportStats::area_light_count",
+        "xtask/src/webgpu_pack.rs::SceneExportStats::bsdf_counts",
+        "xtask/src/webgpu_pack.rs::SceneExportStats::bvh_max_depth",
+        "xtask/src/webgpu_pack.rs::SceneExportStats::bvh_node_count",
+        "xtask/src/webgpu_pack.rs::SceneExportStats::fresnel_lut_count",
+        "xtask/src/webgpu_pack.rs::SceneExportStats::ies_profile_count",
+        "xtask/src/webgpu_pack.rs::SceneExportStats::light_count",
+        "xtask/src/webgpu_pack.rs::SceneExportStats::mat_count",
+        "xtask/src/webgpu_pack.rs::SceneExportStats::total_bytes",
+        "xtask/src/webgpu_pack.rs::SceneExportStats::tri_count",
+        "xtask/src/webgpu_pack.rs::compute_casts_shadow_flags",
+        "xtask/src/webgpu_pack.rs::pack_analytic_lights",
+        "xtask/src/webgpu_pack.rs::pack_area_lights",
+        "xtask/src/webgpu_pack.rs::pack_bvh_nodes",
+        "xtask/src/webgpu_pack.rs::pack_ess_lut",
+        "xtask/src/webgpu_pack.rs::pack_ies_profiles",
+        "xtask/src/webgpu_pack.rs::pack_materials_and_fresnel_luts",
+        "xtask/src/webgpu_pack.rs::pack_triangles",
+        "xtask/src/webgpu_pack.rs::write_scene_header"
+      ],
+      "name": "pack_trace_scene",
+      "namedMethods": [
+        "extend_from_slice",
+        "len",
+        "with_capacity"
+      ]
+    },
+    "xtask/src/webgpu_pack.rs::pack_triangles": {
+      "filePath": "xtask/src/webgpu_pack.rs",
+      "importedBy": [
+        "xtask/src/webgpu_pack.rs::pack_trace_scene",
+        "xtask/src/webgpu_prototype_tests.rs::empty_scene_packing_emits_valid_minimum_buffers"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle",
+        "xtask/src/webgpu_pack.rs::PackedLightFields::p0",
+        "xtask/src/webgpu_pack.rs::push_f32",
+        "xtask/src/webgpu_pack.rs::push_u32"
+      ],
+      "name": "pack_triangles",
+      "namedMethods": [
+        "copied",
+        "from",
+        "get",
+        "is_empty",
+        "len",
+        "max",
+        "unwrap_or",
+        "with_capacity"
+      ]
+    },
+    "xtask/src/webgpu_pack.rs::push_f32": {
+      "filePath": "xtask/src/webgpu_pack.rs",
+      "importedBy": [
+        "xtask/src/webgpu_pack.rs::encode_bsdf_record",
+        "xtask/src/webgpu_pack.rs::pack_analytic_lights",
+        "xtask/src/webgpu_pack.rs::pack_area_lights",
+        "xtask/src/webgpu_pack.rs::pack_bvh_nodes",
+        "xtask/src/webgpu_pack.rs::pack_ess_lut",
+        "xtask/src/webgpu_pack.rs::pack_ies_profiles",
+        "xtask/src/webgpu_pack.rs::pack_materials_and_fresnel_luts",
+        "xtask/src/webgpu_pack.rs::pack_triangles"
+      ],
+      "imports": [],
+      "name": "push_f32",
+      "namedMethods": [
+        "extend_from_slice",
+        "to_le_bytes"
+      ]
+    },
+    "xtask/src/webgpu_pack.rs::push_u32": {
+      "filePath": "xtask/src/webgpu_pack.rs",
+      "importedBy": [
+        "xtask/src/webgpu_pack.rs::pack_bvh_nodes",
+        "xtask/src/webgpu_pack.rs::pack_triangles",
+        "xtask/src/webgpu_pack.rs::write_scene_header"
+      ],
+      "imports": [],
+      "name": "push_u32",
+      "namedMethods": [
+        "extend_from_slice",
+        "to_le_bytes"
+      ]
+    },
+    "xtask/src/webgpu_pack.rs::write_scene_header": {
+      "filePath": "xtask/src/webgpu_pack.rs",
+      "importedBy": [
+        "xtask/src/webgpu_pack.rs::pack_trace_scene"
+      ],
+      "imports": [
+        "xtask/src/webgpu_pack.rs::MAGIC",
+        "xtask/src/webgpu_pack.rs::SceneExportStats",
+        "xtask/src/webgpu_pack.rs::SceneExportStats::area_light_count",
+        "xtask/src/webgpu_pack.rs::SceneExportStats::bvh_node_count",
+        "xtask/src/webgpu_pack.rs::SceneExportStats::fresnel_lut_count",
+        "xtask/src/webgpu_pack.rs::SceneExportStats::ies_profile_count",
+        "xtask/src/webgpu_pack.rs::SceneExportStats::light_count",
+        "xtask/src/webgpu_pack.rs::SceneExportStats::mat_count",
+        "xtask/src/webgpu_pack.rs::SceneExportStats::total_bytes",
+        "xtask/src/webgpu_pack.rs::SceneExportStats::tri_count",
+        "xtask/src/webgpu_pack.rs::VERSION",
+        "xtask/src/webgpu_pack.rs::push_u32"
+      ],
+      "name": "write_scene_header"
+    },
+    "xtask/src/webgpu_prototype.rs::CameraFrame": {
+      "filePath": "xtask/src/webgpu_prototype.rs",
+      "importedBy": [
+        "xtask/src/webgpu_prototype.rs::compute_camera_frame",
+        "xtask/src/webgpu_prototype.rs::format_meta_json"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "xtask/src/webgpu_prototype.rs::CameraFrame::eye",
+        "xtask/src/webgpu_prototype.rs::CameraFrame::fallback_dir",
+        "xtask/src/webgpu_prototype.rs::CameraFrame::inv_vp"
+      ],
+      "name": "CameraFrame"
+    },
+    "xtask/src/webgpu_prototype.rs::CameraFrame::eye": {
+      "filePath": "xtask/src/webgpu_prototype.rs",
+      "importedBy": [
+        "xtask/src/webgpu_prototype.rs::CameraFrame",
+        "xtask/src/webgpu_prototype.rs::compute_camera_frame",
+        "xtask/src/webgpu_prototype.rs::format_meta_json",
+        "xtask/src/webgpu_prototype.rs::measure_primary_and_shadow_bvh"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "CameraFrame::eye"
+    },
+    "xtask/src/webgpu_prototype.rs::CameraFrame::fallback_dir": {
+      "filePath": "xtask/src/webgpu_prototype.rs",
+      "importedBy": [
+        "xtask/src/webgpu_prototype.rs::CameraFrame",
+        "xtask/src/webgpu_prototype.rs::compute_camera_frame",
+        "xtask/src/webgpu_prototype.rs::format_meta_json",
+        "xtask/src/webgpu_prototype.rs::measure_primary_and_shadow_bvh"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "CameraFrame::fallback_dir"
+    },
+    "xtask/src/webgpu_prototype.rs::CameraFrame::inv_vp": {
+      "filePath": "xtask/src/webgpu_prototype.rs",
+      "importedBy": [
+        "xtask/src/webgpu_prototype.rs::CameraFrame",
+        "xtask/src/webgpu_prototype.rs::compute_camera_frame",
+        "xtask/src/webgpu_prototype.rs::format_meta_json",
+        "xtask/src/webgpu_prototype.rs::measure_primary_and_shadow_bvh"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/mat.rs::Mat4"
+      ],
+      "name": "CameraFrame::inv_vp"
+    },
+    "xtask/src/webgpu_prototype.rs::CompareArgs": {
+      "filePath": "xtask/src/webgpu_prototype.rs",
+      "importedBy": [
+        "xtask/src/webgpu_prototype.rs::compare_flip_cmd",
+        "xtask/src/webgpu_prototype_tests.rs::cli_argument_parsers_validate_flags_and_errors"
+      ],
+      "imports": [
+        "xtask/src/webgpu_prototype.rs::CompareArgs::demo",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::gpu_path",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::height",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::out_dir",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::parse",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::preset",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::samples",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::seed",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::width",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::demo",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::height",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::out_dir",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::parse",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::preset",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::width",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs::height",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs::parse",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs::width"
+      ],
+      "name": "CompareArgs"
+    },
+    "xtask/src/webgpu_prototype.rs::CompareArgs::demo": {
+      "filePath": "xtask/src/webgpu_prototype.rs",
+      "importedBy": [
+        "xtask/src/webgpu_prototype.rs::CompareArgs",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::parse",
+        "xtask/src/webgpu_prototype.rs::ExportArgs",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::demo",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::parse",
+        "xtask/src/webgpu_prototype.rs::build_demo_with_preset",
+        "xtask/src/webgpu_prototype.rs::compare_flip_cmd",
+        "xtask/src/webgpu_prototype.rs::export_scene_cmd",
+        "xtask/src/webgpu_prototype.rs::format_meta_json"
+      ],
+      "imports": [
+        "xtask/src/webgpu_prototype.rs::ExportArgs::demo"
+      ],
+      "name": "CompareArgs::demo"
+    },
+    "xtask/src/webgpu_prototype.rs::CompareArgs::gpu_path": {
+      "filePath": "xtask/src/webgpu_prototype.rs",
+      "importedBy": [
+        "xtask/src/webgpu_prototype.rs::CompareArgs",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::parse",
+        "xtask/src/webgpu_prototype.rs::compare_flip_cmd"
+      ],
+      "imports": [],
+      "name": "CompareArgs::gpu_path"
+    },
+    "xtask/src/webgpu_prototype.rs::CompareArgs::height": {
+      "filePath": "xtask/src/webgpu_prototype.rs",
+      "importedBy": [
+        "xtask/src/webgpu_prototype.rs::CompareArgs",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::parse",
+        "xtask/src/webgpu_prototype.rs::ExportArgs",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::height",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::parse",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs::height",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs::parse",
+        "xtask/src/webgpu_prototype.rs::compare_flip_cmd",
+        "xtask/src/webgpu_prototype.rs::compute_camera_frame",
+        "xtask/src/webgpu_prototype.rs::export_scene_cmd",
+        "xtask/src/webgpu_prototype.rs::format_meta_json",
+        "xtask/src/webgpu_prototype.rs::measure_cpu_convergence",
+        "xtask/src/webgpu_prototype.rs::measure_primary_and_shadow_bvh",
+        "xtask/src/webgpu_prototype.rs::measure_report_cmd",
+        "xtask/src/webgpu_prototype.rs::run_gi_probe_density_sweep",
+        "xtask/src/webgpu_prototype.rs::run_lamplight_gi_experiment",
+        "xtask/src/webgpu_prototype.rs::write_comparison_images"
+      ],
+      "imports": [
+        "xtask/src/webgpu_prototype.rs::ExportArgs::height",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs::height"
+      ],
+      "name": "CompareArgs::height"
+    },
+    "xtask/src/webgpu_prototype.rs::CompareArgs::out_dir": {
+      "filePath": "xtask/src/webgpu_prototype.rs",
+      "importedBy": [
+        "xtask/src/webgpu_prototype.rs::CompareArgs",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::parse",
+        "xtask/src/webgpu_prototype.rs::ExportArgs",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::out_dir",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::parse",
+        "xtask/src/webgpu_prototype.rs::compare_flip_cmd",
+        "xtask/src/webgpu_prototype.rs::export_scene_cmd"
+      ],
+      "imports": [
+        "xtask/src/webgpu_prototype.rs::ExportArgs::out_dir"
+      ],
+      "name": "CompareArgs::out_dir"
+    },
+    "xtask/src/webgpu_prototype.rs::CompareArgs::parse": {
+      "filePath": "xtask/src/webgpu_prototype.rs",
+      "importedBy": [
+        "xtask/src/webgpu_prototype.rs::CompareArgs",
+        "xtask/src/webgpu_prototype.rs::ExportArgs",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::parse",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs::parse",
+        "xtask/src/webgpu_prototype.rs::compare_flip_cmd",
+        "xtask/src/webgpu_prototype.rs::export_scene_cmd",
+        "xtask/src/webgpu_prototype.rs::measure_report_cmd"
+      ],
+      "imports": [
+        "xtask/src/webgpu_prototype.rs::CompareArgs::demo",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::gpu_path",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::height",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::out_dir",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::preset",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::samples",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::seed",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::width",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::demo",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::height",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::out_dir",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::parse",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::preset",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::width",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs::height",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs::parse",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs::width"
+      ],
+      "inherentMethod": true,
+      "name": "CompareArgs::parse",
+      "namedMethods": [
+        "as_str",
+        "clone",
+        "from",
+        "get",
+        "len",
+        "map_err",
+        "ok_or",
+        "parse",
+        "to_string"
+      ]
+    },
+    "xtask/src/webgpu_prototype.rs::CompareArgs::preset": {
+      "filePath": "xtask/src/webgpu_prototype.rs",
+      "importedBy": [
+        "xtask/src/webgpu_prototype.rs::CompareArgs",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::parse",
+        "xtask/src/webgpu_prototype.rs::ExportArgs",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::parse",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::preset",
+        "xtask/src/webgpu_prototype.rs::build_demo_with_preset",
+        "xtask/src/webgpu_prototype.rs::compare_flip_cmd",
+        "xtask/src/webgpu_prototype.rs::export_scene_cmd",
+        "xtask/src/webgpu_prototype.rs::format_meta_json"
+      ],
+      "imports": [
+        "xtask/src/webgpu_prototype.rs::ExportArgs::preset"
+      ],
+      "name": "CompareArgs::preset"
+    },
+    "xtask/src/webgpu_prototype.rs::CompareArgs::samples": {
+      "filePath": "xtask/src/webgpu_prototype.rs",
+      "importedBy": [
+        "xtask/src/webgpu_prototype.rs::CompareArgs",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::parse",
+        "xtask/src/webgpu_prototype.rs::compare_flip_cmd",
+        "xtask/src/webgpu_prototype.rs::measure_cpu_convergence"
+      ],
+      "imports": [],
+      "name": "CompareArgs::samples"
+    },
+    "xtask/src/webgpu_prototype.rs::CompareArgs::seed": {
+      "filePath": "xtask/src/webgpu_prototype.rs",
+      "importedBy": [
+        "xtask/src/webgpu_prototype.rs::CompareArgs",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::parse",
+        "xtask/src/webgpu_prototype.rs::compare_flip_cmd"
+      ],
+      "imports": [],
+      "name": "CompareArgs::seed"
+    },
+    "xtask/src/webgpu_prototype.rs::CompareArgs::width": {
+      "filePath": "xtask/src/webgpu_prototype.rs",
+      "importedBy": [
+        "xtask/src/webgpu_prototype.rs::CompareArgs",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::parse",
+        "xtask/src/webgpu_prototype.rs::ExportArgs",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::parse",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::width",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs::parse",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs::width",
+        "xtask/src/webgpu_prototype.rs::compare_flip_cmd",
+        "xtask/src/webgpu_prototype.rs::compute_camera_frame",
+        "xtask/src/webgpu_prototype.rs::export_scene_cmd",
+        "xtask/src/webgpu_prototype.rs::format_meta_json",
+        "xtask/src/webgpu_prototype.rs::measure_cpu_convergence",
+        "xtask/src/webgpu_prototype.rs::measure_primary_and_shadow_bvh",
+        "xtask/src/webgpu_prototype.rs::measure_report_cmd",
+        "xtask/src/webgpu_prototype.rs::run_gi_probe_density_sweep",
+        "xtask/src/webgpu_prototype.rs::run_lamplight_gi_experiment",
+        "xtask/src/webgpu_prototype.rs::write_comparison_images"
+      ],
+      "imports": [
+        "xtask/src/webgpu_prototype.rs::ExportArgs::width",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs::width"
+      ],
+      "name": "CompareArgs::width"
+    },
+    "xtask/src/webgpu_prototype.rs::ExportArgs": {
+      "filePath": "xtask/src/webgpu_prototype.rs",
+      "importedBy": [
+        "xtask/src/webgpu_prototype.rs::export_scene_cmd",
+        "xtask/src/webgpu_prototype_tests.rs::cli_argument_parsers_validate_flags_and_errors"
+      ],
+      "imports": [
+        "xtask/src/webgpu_prototype.rs::CompareArgs::demo",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::height",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::out_dir",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::parse",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::preset",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::width",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::demo",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::height",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::out_dir",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::parse",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::preset",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::width",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs::height",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs::parse",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs::width"
+      ],
+      "name": "ExportArgs"
+    },
+    "xtask/src/webgpu_prototype.rs::ExportArgs::demo": {
+      "filePath": "xtask/src/webgpu_prototype.rs",
+      "importedBy": [
+        "xtask/src/webgpu_prototype.rs::CompareArgs",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::demo",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::parse",
+        "xtask/src/webgpu_prototype.rs::ExportArgs",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::parse",
+        "xtask/src/webgpu_prototype.rs::build_demo_with_preset",
+        "xtask/src/webgpu_prototype.rs::compare_flip_cmd",
+        "xtask/src/webgpu_prototype.rs::export_scene_cmd",
+        "xtask/src/webgpu_prototype.rs::format_meta_json"
+      ],
+      "imports": [
+        "xtask/src/webgpu_prototype.rs::CompareArgs::demo"
+      ],
+      "name": "ExportArgs::demo"
+    },
+    "xtask/src/webgpu_prototype.rs::ExportArgs::height": {
+      "filePath": "xtask/src/webgpu_prototype.rs",
+      "importedBy": [
+        "xtask/src/webgpu_prototype.rs::CompareArgs",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::height",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::parse",
+        "xtask/src/webgpu_prototype.rs::ExportArgs",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::parse",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs::height",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs::parse",
+        "xtask/src/webgpu_prototype.rs::compare_flip_cmd",
+        "xtask/src/webgpu_prototype.rs::compute_camera_frame",
+        "xtask/src/webgpu_prototype.rs::export_scene_cmd",
+        "xtask/src/webgpu_prototype.rs::format_meta_json",
+        "xtask/src/webgpu_prototype.rs::measure_cpu_convergence",
+        "xtask/src/webgpu_prototype.rs::measure_primary_and_shadow_bvh",
+        "xtask/src/webgpu_prototype.rs::measure_report_cmd",
+        "xtask/src/webgpu_prototype.rs::run_gi_probe_density_sweep",
+        "xtask/src/webgpu_prototype.rs::run_lamplight_gi_experiment",
+        "xtask/src/webgpu_prototype.rs::write_comparison_images"
+      ],
+      "imports": [
+        "xtask/src/webgpu_prototype.rs::CompareArgs::height",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs::height"
+      ],
+      "name": "ExportArgs::height"
+    },
+    "xtask/src/webgpu_prototype.rs::ExportArgs::out_dir": {
+      "filePath": "xtask/src/webgpu_prototype.rs",
+      "importedBy": [
+        "xtask/src/webgpu_prototype.rs::CompareArgs",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::out_dir",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::parse",
+        "xtask/src/webgpu_prototype.rs::ExportArgs",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::parse",
+        "xtask/src/webgpu_prototype.rs::compare_flip_cmd",
+        "xtask/src/webgpu_prototype.rs::export_scene_cmd"
+      ],
+      "imports": [
+        "xtask/src/webgpu_prototype.rs::CompareArgs::out_dir"
+      ],
+      "name": "ExportArgs::out_dir"
+    },
+    "xtask/src/webgpu_prototype.rs::ExportArgs::parse": {
+      "filePath": "xtask/src/webgpu_prototype.rs",
+      "importedBy": [
+        "xtask/src/webgpu_prototype.rs::CompareArgs",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::parse",
+        "xtask/src/webgpu_prototype.rs::ExportArgs",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs::parse",
+        "xtask/src/webgpu_prototype.rs::compare_flip_cmd",
+        "xtask/src/webgpu_prototype.rs::export_scene_cmd",
+        "xtask/src/webgpu_prototype.rs::measure_report_cmd"
+      ],
+      "imports": [
+        "xtask/src/webgpu_prototype.rs::CompareArgs::demo",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::height",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::out_dir",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::parse",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::preset",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::width",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::demo",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::height",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::out_dir",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::preset",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::width",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs::height",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs::parse",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs::width"
+      ],
+      "inherentMethod": true,
+      "name": "ExportArgs::parse",
+      "namedMethods": [
+        "as_str",
+        "clone",
+        "from",
+        "get",
+        "len",
+        "map_err",
+        "ok_or",
+        "parse",
+        "to_string"
+      ]
+    },
+    "xtask/src/webgpu_prototype.rs::ExportArgs::preset": {
+      "filePath": "xtask/src/webgpu_prototype.rs",
+      "importedBy": [
+        "xtask/src/webgpu_prototype.rs::CompareArgs",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::parse",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::preset",
+        "xtask/src/webgpu_prototype.rs::ExportArgs",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::parse",
+        "xtask/src/webgpu_prototype.rs::build_demo_with_preset",
+        "xtask/src/webgpu_prototype.rs::compare_flip_cmd",
+        "xtask/src/webgpu_prototype.rs::export_scene_cmd",
+        "xtask/src/webgpu_prototype.rs::format_meta_json"
+      ],
+      "imports": [
+        "xtask/src/webgpu_prototype.rs::CompareArgs::preset"
+      ],
+      "name": "ExportArgs::preset"
+    },
+    "xtask/src/webgpu_prototype.rs::ExportArgs::width": {
+      "filePath": "xtask/src/webgpu_prototype.rs",
+      "importedBy": [
+        "xtask/src/webgpu_prototype.rs::CompareArgs",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::parse",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::width",
+        "xtask/src/webgpu_prototype.rs::ExportArgs",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::parse",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs::parse",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs::width",
+        "xtask/src/webgpu_prototype.rs::compare_flip_cmd",
+        "xtask/src/webgpu_prototype.rs::compute_camera_frame",
+        "xtask/src/webgpu_prototype.rs::export_scene_cmd",
+        "xtask/src/webgpu_prototype.rs::format_meta_json",
+        "xtask/src/webgpu_prototype.rs::measure_cpu_convergence",
+        "xtask/src/webgpu_prototype.rs::measure_primary_and_shadow_bvh",
+        "xtask/src/webgpu_prototype.rs::measure_report_cmd",
+        "xtask/src/webgpu_prototype.rs::run_gi_probe_density_sweep",
+        "xtask/src/webgpu_prototype.rs::run_lamplight_gi_experiment",
+        "xtask/src/webgpu_prototype.rs::write_comparison_images"
+      ],
+      "imports": [
+        "xtask/src/webgpu_prototype.rs::CompareArgs::width",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs::width"
+      ],
+      "name": "ExportArgs::width"
+    },
+    "xtask/src/webgpu_prototype.rs::MeasureArgs": {
+      "filePath": "xtask/src/webgpu_prototype.rs",
+      "importedBy": [
+        "xtask/src/webgpu_prototype.rs::measure_report_cmd",
+        "xtask/src/webgpu_prototype_tests.rs::cli_argument_parsers_validate_flags_and_errors"
+      ],
+      "imports": [
+        "xtask/src/webgpu_prototype.rs::CompareArgs::height",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::parse",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::width",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::height",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::parse",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::width",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs::gi_only",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs::height",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs::parse",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs::width"
+      ],
+      "name": "MeasureArgs"
+    },
+    "xtask/src/webgpu_prototype.rs::MeasureArgs::gi_only": {
+      "filePath": "xtask/src/webgpu_prototype.rs",
+      "importedBy": [
+        "xtask/src/webgpu_prototype.rs::MeasureArgs",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs::parse",
+        "xtask/src/webgpu_prototype.rs::measure_report_cmd"
+      ],
+      "imports": [],
+      "name": "MeasureArgs::gi_only"
+    },
+    "xtask/src/webgpu_prototype.rs::MeasureArgs::height": {
+      "filePath": "xtask/src/webgpu_prototype.rs",
+      "importedBy": [
+        "xtask/src/webgpu_prototype.rs::CompareArgs",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::height",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::parse",
+        "xtask/src/webgpu_prototype.rs::ExportArgs",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::height",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::parse",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs::parse",
+        "xtask/src/webgpu_prototype.rs::compare_flip_cmd",
+        "xtask/src/webgpu_prototype.rs::compute_camera_frame",
+        "xtask/src/webgpu_prototype.rs::export_scene_cmd",
+        "xtask/src/webgpu_prototype.rs::format_meta_json",
+        "xtask/src/webgpu_prototype.rs::measure_cpu_convergence",
+        "xtask/src/webgpu_prototype.rs::measure_primary_and_shadow_bvh",
+        "xtask/src/webgpu_prototype.rs::measure_report_cmd",
+        "xtask/src/webgpu_prototype.rs::run_gi_probe_density_sweep",
+        "xtask/src/webgpu_prototype.rs::run_lamplight_gi_experiment",
+        "xtask/src/webgpu_prototype.rs::write_comparison_images"
+      ],
+      "imports": [
+        "xtask/src/webgpu_prototype.rs::CompareArgs::height",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::height"
+      ],
+      "name": "MeasureArgs::height"
+    },
+    "xtask/src/webgpu_prototype.rs::MeasureArgs::parse": {
+      "filePath": "xtask/src/webgpu_prototype.rs",
+      "importedBy": [
+        "xtask/src/webgpu_prototype.rs::CompareArgs",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::parse",
+        "xtask/src/webgpu_prototype.rs::ExportArgs",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::parse",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs",
+        "xtask/src/webgpu_prototype.rs::compare_flip_cmd",
+        "xtask/src/webgpu_prototype.rs::export_scene_cmd",
+        "xtask/src/webgpu_prototype.rs::measure_report_cmd"
+      ],
+      "imports": [
+        "xtask/src/webgpu_prototype.rs::CompareArgs::height",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::parse",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::width",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::height",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::parse",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::width",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs::gi_only",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs::height",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs::width"
+      ],
+      "inherentMethod": true,
+      "name": "MeasureArgs::parse",
+      "namedMethods": [
+        "as_str",
+        "get",
+        "len",
+        "map_err",
+        "ok_or",
+        "parse"
+      ]
+    },
+    "xtask/src/webgpu_prototype.rs::MeasureArgs::width": {
+      "filePath": "xtask/src/webgpu_prototype.rs",
+      "importedBy": [
+        "xtask/src/webgpu_prototype.rs::CompareArgs",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::parse",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::width",
+        "xtask/src/webgpu_prototype.rs::ExportArgs",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::parse",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::width",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs::parse",
+        "xtask/src/webgpu_prototype.rs::compare_flip_cmd",
+        "xtask/src/webgpu_prototype.rs::compute_camera_frame",
+        "xtask/src/webgpu_prototype.rs::export_scene_cmd",
+        "xtask/src/webgpu_prototype.rs::format_meta_json",
+        "xtask/src/webgpu_prototype.rs::measure_cpu_convergence",
+        "xtask/src/webgpu_prototype.rs::measure_primary_and_shadow_bvh",
+        "xtask/src/webgpu_prototype.rs::measure_report_cmd",
+        "xtask/src/webgpu_prototype.rs::run_gi_probe_density_sweep",
+        "xtask/src/webgpu_prototype.rs::run_lamplight_gi_experiment",
+        "xtask/src/webgpu_prototype.rs::write_comparison_images"
+      ],
+      "imports": [
+        "xtask/src/webgpu_prototype.rs::CompareArgs::width",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::width"
+      ],
+      "name": "MeasureArgs::width"
+    },
+    "xtask/src/webgpu_prototype.rs::__file_root__": {
+      "filePath": "xtask/src/webgpu_prototype.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-render/src/camera.rs::Camera"
+      ],
+      "name": "__file_root__"
+    },
+    "xtask/src/webgpu_prototype.rs::build_demo_with_preset": {
+      "filePath": "xtask/src/webgpu_prototype.rs",
+      "importedBy": [
+        "xtask/src/webgpu_prototype.rs::compare_flip_cmd",
+        "xtask/src/webgpu_prototype.rs::export_scene_cmd",
+        "xtask/src/webgpu_prototype.rs::measure_report_cmd",
+        "xtask/src/webgpu_prototype.rs::run_lamplight_gi_experiment",
+        "xtask/src/webgpu_prototype_tests.rs::meta_json_mean_srgb_and_preset_validation"
+      ],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::DEFAULT_SEED",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipPreset",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipViewMode",
+        "crates/simbiguity-render/src/scene.rs::Scene",
+        "xtask/src/realism_demos.rs::DemoCamera",
+        "xtask/src/realism_demos.rs::build_demo",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::demo",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::preset",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::demo",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::preset"
+      ],
+      "name": "build_demo_with_preset",
+      "namedMethods": [
+        "new",
+        "ok_or_else",
+        "unwrap_or"
+      ]
+    },
+    "xtask/src/webgpu_prototype.rs::compare_flip_cmd": {
+      "filePath": "xtask/src/webgpu_prototype.rs",
+      "importedBy": [
+        "xtask/src/webgpu_prototype.rs::run"
+      ],
+      "imports": [
+        "crates/simbiguity-reference/src/flip.rs::flip",
+        "crates/simbiguity-reference/src/image.rs::RgbImage",
+        "crates/simbiguity-reference/src/render.rs::render_reference_with_seed",
+        "xtask/src/webgpu_prototype.rs::CompareArgs",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::demo",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::gpu_path",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::height",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::out_dir",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::parse",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::preset",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::samples",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::seed",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::width",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::demo",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::height",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::out_dir",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::parse",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::preset",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::width",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs::height",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs::parse",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs::width",
+        "xtask/src/webgpu_prototype.rs::build_demo_with_preset",
+        "xtask/src/webgpu_prototype.rs::mean_srgb",
+        "xtask/src/webgpu_prototype.rs::write_comparison_images"
+      ],
+      "name": "compare_flip_cmd",
+      "namedMethods": [
+        "as_deref",
+        "as_secs_f64",
+        "copied",
+        "demo",
+        "display",
+        "elapsed",
+        "fold",
+        "from_rgba8",
+        "gpu_path",
+        "height",
+        "iter",
+        "len",
+        "map_err",
+        "max",
+        "now",
+        "parse",
+        "preset",
+        "read",
+        "samples",
+        "seed",
+        "width"
+      ]
+    },
+    "xtask/src/webgpu_prototype.rs::compute_camera_frame": {
+      "filePath": "xtask/src/webgpu_prototype.rs",
+      "importedBy": [
+        "xtask/src/webgpu_prototype.rs::export_scene_cmd",
+        "xtask/src/webgpu_prototype.rs::measure_primary_and_shadow_bvh",
+        "xtask/src/webgpu_prototype_tests.rs::meta_json_mean_srgb_and_preset_validation"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "xtask/src/realism_demos.rs::DemoCamera",
+        "xtask/src/webgpu_prototype.rs::CameraFrame",
+        "xtask/src/webgpu_prototype.rs::CameraFrame::eye",
+        "xtask/src/webgpu_prototype.rs::CameraFrame::fallback_dir",
+        "xtask/src/webgpu_prototype.rs::CameraFrame::inv_vp",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::height",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::width",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::height",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::width",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs::height",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs::width"
+      ],
+      "name": "compute_camera_frame",
+      "namedMethods": [
+        "eye",
+        "from",
+        "inverse",
+        "max",
+        "new",
+        "normalize",
+        "transform_point",
+        "unwrap_or",
+        "view_projection"
+      ]
+    },
+    "xtask/src/webgpu_prototype.rs::export_scene_cmd": {
+      "filePath": "xtask/src/webgpu_prototype.rs",
+      "importedBy": [
+        "xtask/src/webgpu_prototype.rs::run"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::area_lights",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::empty",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ess_lut",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ev100",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_parts",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ies_avg_cd",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ies_profiles",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_area_light",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_from",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::lights",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::materials",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::occluded",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::sky",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::triangles",
+        "xtask/src/webgpu_pack.rs::pack_trace_scene",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::demo",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::height",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::out_dir",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::parse",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::preset",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::width",
+        "xtask/src/webgpu_prototype.rs::ExportArgs",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::demo",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::height",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::out_dir",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::parse",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::preset",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::width",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs::height",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs::parse",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs::width",
+        "xtask/src/webgpu_prototype.rs::build_demo_with_preset",
+        "xtask/src/webgpu_prototype.rs::compute_camera_frame",
+        "xtask/src/webgpu_prototype.rs::format_meta_json"
+      ],
+      "name": "export_scene_cmd",
+      "namedMethods": [
+        "create_dir_all",
+        "display",
+        "from_scene",
+        "join",
+        "map_err",
+        "out_dir",
+        "parse",
+        "write"
+      ]
+    },
+    "xtask/src/webgpu_prototype.rs::format_meta_json": {
+      "filePath": "xtask/src/webgpu_prototype.rs",
+      "importedBy": [
+        "xtask/src/webgpu_prototype.rs::export_scene_cmd",
+        "xtask/src/webgpu_prototype_tests.rs::meta_json_mean_srgb_and_preset_validation"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/brdf.rs::exposure",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::area_lights",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::empty",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ess_lut",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ev100",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_parts",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ies_avg_cd",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ies_profiles",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_area_light",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_from",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::lights",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::materials",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::occluded",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::sky",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::triangles",
+        "xtask/src/webgpu_pack.rs::SceneExportStats",
+        "xtask/src/webgpu_prototype.rs::CameraFrame",
+        "xtask/src/webgpu_prototype.rs::CameraFrame::eye",
+        "xtask/src/webgpu_prototype.rs::CameraFrame::fallback_dir",
+        "xtask/src/webgpu_prototype.rs::CameraFrame::inv_vp",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::demo",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::height",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::preset",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::width",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::demo",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::height",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::preset",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::width",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs::height",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs::width"
+      ],
+      "name": "format_meta_json",
+      "namedMethods": [
+        "area_light_count",
+        "bsdf_counts",
+        "bvh_max_depth",
+        "bvh_node_count",
+        "collect",
+        "ev100",
+        "eye",
+        "fallback_dir",
+        "fresnel_lut_count",
+        "ies_profile_count",
+        "iter",
+        "join",
+        "light_count",
+        "map",
+        "mat_count",
+        "sky",
+        "total_bytes",
+        "tri_count",
+        "x",
+        "y",
+        "z"
+      ]
+    },
+    "xtask/src/webgpu_prototype.rs::mean_srgb": {
+      "filePath": "xtask/src/webgpu_prototype.rs",
+      "importedBy": [
+        "xtask/src/webgpu_prototype.rs::compare_flip_cmd",
+        "xtask/src/webgpu_prototype_tests.rs::meta_json_mean_srgb_and_preset_validation"
+      ],
+      "imports": [
+        "crates/simbiguity-reference/src/image.rs::RgbImage"
+      ],
+      "name": "mean_srgb",
+      "namedMethods": [
+        "len",
+        "max"
+      ]
+    },
+    "xtask/src/webgpu_prototype.rs::measure_cpu_convergence": {
+      "filePath": "xtask/src/webgpu_prototype.rs",
+      "importedBy": [
+        "xtask/src/webgpu_prototype.rs::measure_report_cmd"
+      ],
+      "imports": [
+        "crates/simbiguity-reference/src/flip.rs::flip",
+        "crates/simbiguity-reference/src/image.rs::RgbImage",
+        "crates/simbiguity-render/src/trace/photo.rs::PhotoRenderer",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::area_lights",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::empty",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ess_lut",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ev100",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_parts",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ies_avg_cd",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ies_profiles",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_area_light",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_from",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::lights",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::materials",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::occluded",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::sky",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::triangles",
+        "xtask/src/realism_demos.rs::DemoCamera",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::height",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::samples",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::width",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::height",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::width",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs::height",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs::width"
+      ],
+      "name": "measure_cpu_convergence",
+      "namedMethods": [
+        "as_secs_f64",
+        "clone",
+        "elapsed",
+        "from",
+        "from_rgba8",
+        "now",
+        "pixels",
+        "step_tiles",
+        "total_tiles",
+        "with_seed"
+      ]
+    },
+    "xtask/src/webgpu_prototype.rs::measure_primary_and_shadow_bvh": {
+      "filePath": "xtask/src/webgpu_prototype.rs",
+      "importedBy": [
+        "xtask/src/webgpu_prototype.rs::measure_report_cmd"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/ray.rs::Ray",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/probes/gi_scene.rs::EPSILON",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::area_lights",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::empty",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ess_lut",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ev100",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_parts",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ies_avg_cd",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ies_profiles",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_area_light",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_from",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::lights",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::materials",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::occluded",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::sky",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::triangles",
+        "xtask/src/realism_demos.rs::DemoCamera",
+        "xtask/src/webgpu_bvh.rs::GpuBvhNode",
+        "xtask/src/webgpu_bvh.rs::measure_bvh_ray_stats",
+        "xtask/src/webgpu_prototype.rs::CameraFrame::eye",
+        "xtask/src/webgpu_prototype.rs::CameraFrame::fallback_dir",
+        "xtask/src/webgpu_prototype.rs::CameraFrame::inv_vp",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::height",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::width",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::height",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::width",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs::height",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs::width",
+        "xtask/src/webgpu_prototype.rs::compute_camera_frame"
+      ],
+      "name": "measure_primary_and_shadow_bvh",
+      "namedMethods": [
+        "at",
+        "from",
+        "max",
+        "new",
+        "normalize",
+        "transform_point",
+        "unwrap_or"
+      ]
+    },
+    "xtask/src/webgpu_prototype.rs::measure_report_cmd": {
+      "filePath": "xtask/src/webgpu_prototype.rs",
+      "importedBy": [
+        "xtask/src/webgpu_prototype.rs::run"
+      ],
+      "imports": [
+        "crates/simbiguity-reference/src/render.rs::render_reference_with_seed",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::area_lights",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::empty",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ess_lut",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ev100",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_parts",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ies_avg_cd",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ies_profiles",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_area_light",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_from",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::lights",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::materials",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::occluded",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::sky",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::triangles",
+        "xtask/src/webgpu_bvh.rs::build_gpu_bvh",
+        "xtask/src/webgpu_pack.rs::pack_trace_scene",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::height",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::parse",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::width",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::height",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::parse",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::width",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs::gi_only",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs::height",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs::parse",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs::width",
+        "xtask/src/webgpu_prototype.rs::build_demo_with_preset",
+        "xtask/src/webgpu_prototype.rs::measure_cpu_convergence",
+        "xtask/src/webgpu_prototype.rs::measure_primary_and_shadow_bvh",
+        "xtask/src/webgpu_prototype.rs::print_scene_inventory",
+        "xtask/src/webgpu_prototype.rs::run_gi_probe_density_sweep",
+        "xtask/src/webgpu_prototype.rs::run_lamplight_gi_experiment"
+      ],
+      "name": "measure_report_cmd",
+      "namedMethods": [
+        "as_secs_f64",
+        "elapsed",
+        "from_scene",
+        "now",
+        "parse"
+      ]
+    },
+    "xtask/src/webgpu_prototype.rs::print_scene_inventory": {
+      "filePath": "xtask/src/webgpu_prototype.rs",
+      "importedBy": [
+        "xtask/src/webgpu_prototype.rs::measure_report_cmd"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::Scene",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::area_lights",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::empty",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ess_lut",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ev100",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_parts",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ies_avg_cd",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ies_profiles",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_area_light",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_from",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::lights",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::materials",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::occluded",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::sky",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::triangles",
+        "xtask/src/webgpu_pack.rs::SceneExportStats"
+      ],
+      "name": "print_scene_inventory",
+      "namedMethods": [
+        "area_light_count",
+        "as_ref",
+        "bsdf_counts",
+        "bvh_node_count",
+        "counts",
+        "fresnel_lut_count",
+        "grid",
+        "hysteresis",
+        "ies_profile_count",
+        "len",
+        "light_count",
+        "mat_count",
+        "meshes",
+        "nodes",
+        "rays_per_frame",
+        "rays_per_probe",
+        "settings",
+        "spacing",
+        "total_bytes",
+        "tri_count",
+        "x",
+        "y",
+        "z"
+      ]
+    },
+    "xtask/src/webgpu_prototype.rs::run": {
+      "filePath": "xtask/src/webgpu_prototype.rs",
+      "importedBy": [
+        "xtask/src/main.rs::main"
+      ],
+      "imports": [
+        "crates/simbiguity-reference/src/flip.rs::flip",
+        "xtask/src/webgpu_prototype.rs::compare_flip_cmd",
+        "xtask/src/webgpu_prototype.rs::export_scene_cmd",
+        "xtask/src/webgpu_prototype.rs::measure_report_cmd"
+      ],
+      "name": "run",
+      "namedMethods": [
+        "as_str",
+        "first",
+        "into",
+        "map"
+      ]
+    },
+    "xtask/src/webgpu_prototype.rs::run_gi_probe_density_sweep": {
+      "filePath": "xtask/src/webgpu_prototype.rs",
+      "importedBy": [
+        "xtask/src/webgpu_prototype.rs::measure_report_cmd"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/aabb.rs::Aabb",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-reference/src/flip.rs::flip",
+        "crates/simbiguity-reference/src/image.rs::RgbImage",
+        "crates/simbiguity-reference/src/render.rs::render_live",
+        "crates/simbiguity-render/src/probes.rs::Probes",
+        "crates/simbiguity-render/src/probes/gi_scene.rs::GiScene",
+        "crates/simbiguity-render/src/probes/grid.rs::ProbeGrid",
+        "crates/simbiguity-render/src/probes/grid.rs::ProbeSettings",
+        "crates/simbiguity-render/src/scene.rs::Scene",
+        "xtask/src/realism_demos.rs::DemoCamera",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::height",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::width",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::height",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::width",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs::height",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs::width"
+      ],
+      "name": "run_gi_probe_density_sweep",
+      "namedMethods": [
+        "as_ref",
+        "as_secs_f64",
+        "clone",
+        "counts",
+        "coverage",
+        "default",
+        "elapsed",
+        "from_scene",
+        "len",
+        "map_or_else",
+        "new",
+        "now",
+        "spanning",
+        "update"
+      ]
+    },
+    "xtask/src/webgpu_prototype.rs::run_lamplight_gi_experiment": {
+      "filePath": "xtask/src/webgpu_prototype.rs",
+      "importedBy": [
+        "xtask/src/webgpu_prototype.rs::measure_report_cmd"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/aabb.rs::Aabb",
+        "crates/simbiguity-reference/src/flip.rs::flip",
+        "crates/simbiguity-reference/src/render.rs::render_live",
+        "crates/simbiguity-reference/src/render.rs::render_reference_with_seed",
+        "crates/simbiguity-render/src/probes.rs::Probes",
+        "crates/simbiguity-render/src/probes/gi_scene.rs::GiScene",
+        "crates/simbiguity-render/src/probes/grid.rs::ProbeGrid",
+        "crates/simbiguity-render/src/probes/grid.rs::ProbeSettings",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::height",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::width",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::height",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::width",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs::height",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs::width",
+        "xtask/src/webgpu_prototype.rs::build_demo_with_preset"
+      ],
+      "name": "run_lamplight_gi_experiment",
+      "namedMethods": [
+        "as_ref",
+        "clone",
+        "coverage",
+        "default",
+        "from_scene",
+        "len",
+        "map_or",
+        "new",
+        "spanning",
+        "update"
+      ]
+    },
+    "xtask/src/webgpu_prototype.rs::write_comparison_images": {
+      "filePath": "xtask/src/webgpu_prototype.rs",
+      "importedBy": [
+        "xtask/src/webgpu_prototype.rs::compare_flip_cmd"
+      ],
+      "imports": [
+        "crates/simbiguity-reference/src/flip.rs::flip",
+        "crates/simbiguity-reference/src/image.rs::RgbImage",
+        "crates/simbiguity-reference/src/image.rs::colorize_heatmap",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::height",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::width",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::height",
+        "xtask/src/webgpu_prototype.rs::ExportArgs::width",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs::height",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs::width"
+      ],
+      "name": "write_comparison_images",
+      "namedMethods": [
+        "create_dir_all",
+        "display",
+        "encode_png",
+        "join",
+        "map_err",
+        "to_string",
+        "write"
+      ]
+    },
+    "xtask/src/webgpu_prototype_tests.rs::cli_argument_parsers_validate_flags_and_errors": {
+      "filePath": "xtask/src/webgpu_prototype_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "xtask/src/webgpu_prototype.rs::CompareArgs",
+        "xtask/src/webgpu_prototype.rs::ExportArgs",
+        "xtask/src/webgpu_prototype.rs::MeasureArgs"
+      ],
+      "name": "cli_argument_parsers_validate_flags_and_errors",
+      "namedMethods": [
+        "collect",
+        "expect",
+        "from",
+        "gi_only",
+        "height",
+        "is_err",
+        "iter",
+        "map",
+        "out_dir",
+        "parse",
+        "preset",
+        "samples",
+        "seed",
+        "to_string",
+        "width"
+      ]
+    },
+    "xtask/src/webgpu_prototype_tests.rs::compute_casts_shadow_flags_handles_unlit_emissive_and_promoted_bulb": {
+      "filePath": "xtask/src/webgpu_prototype_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/mesh.rs::Mesh",
+        "crates/simbiguity-render/src/scene.rs::LightShape",
+        "crates/simbiguity-render/src/scene.rs::LightSource",
+        "crates/simbiguity-render/src/scene.rs::Material",
+        "crates/simbiguity-render/src/scene.rs::Scene",
+        "crates/simbiguity-render/src/scene.rs::Shading",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::area_lights",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::empty",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ess_lut",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ev100",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_parts",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ies_avg_cd",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ies_profiles",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_area_light",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_from",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::lights",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::materials",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::occluded",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::sky",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::triangles",
+        "xtask/src/webgpu_pack.rs::compute_casts_shadow_flags"
+      ],
+      "name": "compute_casts_shadow_flags_handles_unlit_emissive_and_promoted_bulb",
+      "namedMethods": [
+        "add_mesh",
+        "add_node",
+        "cuboid",
+        "from_scene",
+        "len",
+        "materials",
+        "new",
+        "pbr",
+        "push",
+        "sphere",
+        "translation"
+      ]
+    },
+    "xtask/src/webgpu_prototype_tests.rs::empty_scene_packing_emits_valid_minimum_buffers": {
+      "filePath": "xtask/src/webgpu_prototype_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::Scene",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::area_lights",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::empty",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ess_lut",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ev100",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_parts",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ies_avg_cd",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ies_profiles",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_area_light",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_from",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::lights",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::materials",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::occluded",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::sky",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::triangles",
+        "xtask/src/webgpu_pack.rs::pack_analytic_lights",
+        "xtask/src/webgpu_pack.rs::pack_bvh_nodes",
+        "xtask/src/webgpu_pack.rs::pack_ess_lut",
+        "xtask/src/webgpu_pack.rs::pack_ies_profiles",
+        "xtask/src/webgpu_pack.rs::pack_materials_and_fresnel_luts",
+        "xtask/src/webgpu_pack.rs::pack_triangles"
+      ],
+      "name": "empty_scene_packing_emits_valid_minimum_buffers",
+      "namedMethods": [
+        "from_scene",
+        "len",
+        "new"
+      ]
+    },
+    "xtask/src/webgpu_prototype_tests.rs::gpu_bvh_handles_empty_input": {
+      "filePath": "xtask/src/webgpu_prototype_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-geometry/src/ray.rs::Ray",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "xtask/src/webgpu_bvh.rs::build_gpu_bvh",
+        "xtask/src/webgpu_bvh.rs::measure_bvh_ray_stats"
+      ],
+      "name": "gpu_bvh_handles_empty_input",
+      "namedMethods": [
+        "is_empty",
+        "new"
+      ]
+    },
+    "xtask/src/webgpu_prototype_tests.rs::gpu_bvh_leaf_and_inner_node_invariants": {
+      "filePath": "xtask/src/webgpu_prototype_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle",
+        "xtask/src/webgpu_bvh.rs::LEAF_SIZE",
+        "xtask/src/webgpu_bvh.rs::build_gpu_bvh",
+        "xtask/src/webgpu_prototype_tests.rs::make_triangle"
+      ],
+      "name": "gpu_bvh_leaf_and_inner_node_invariants",
+      "namedMethods": [
+        "clone",
+        "collect",
+        "count",
+        "is_leaf",
+        "len",
+        "map",
+        "sort_unstable"
+      ]
+    },
+    "xtask/src/webgpu_prototype_tests.rs::gpu_bvh_ray_traversal_matches_nearest_triangle": {
+      "filePath": "xtask/src/webgpu_prototype_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-geometry/src/ray.rs::Ray",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "xtask/src/webgpu_bvh.rs::GpuBvhNode",
+        "xtask/src/webgpu_bvh.rs::build_gpu_bvh",
+        "xtask/src/webgpu_bvh.rs::measure_bvh_ray_stats",
+        "xtask/src/webgpu_bvh.rs::ray_slab_enter",
+        "xtask/src/webgpu_prototype_tests.rs::make_triangle"
+      ],
+      "name": "gpu_bvh_ray_traversal_matches_nearest_triangle",
+      "namedMethods": [
+        "abs",
+        "expect",
+        "is_none",
+        "new"
+      ]
+    },
+    "xtask/src/webgpu_prototype_tests.rs::gpu_bvh_sah_split_and_partition_separate_clusters": {
+      "filePath": "xtask/src/webgpu_prototype_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-geometry/src/aabb.rs::Aabb",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle",
+        "xtask/src/webgpu_bvh.rs::aabb_half_area",
+        "xtask/src/webgpu_bvh.rs::find_best_sah_split",
+        "xtask/src/webgpu_bvh.rs::partition_by_sah_bin",
+        "xtask/src/webgpu_prototype_tests.rs::make_triangle"
+      ],
+      "name": "gpu_bvh_sah_split_and_partition_separate_clusters",
+      "namedMethods": [
+        "abs",
+        "around",
+        "centre",
+        "collect",
+        "copied",
+        "expect",
+        "iter",
+        "map",
+        "new",
+        "size"
+      ]
+    },
+    "xtask/src/webgpu_prototype_tests.rs::make_triangle": {
+      "filePath": "xtask/src/webgpu_prototype_tests.rs",
+      "importedBy": [
+        "xtask/src/webgpu_prototype_tests.rs::gpu_bvh_leaf_and_inner_node_invariants",
+        "xtask/src/webgpu_prototype_tests.rs::gpu_bvh_ray_traversal_matches_nearest_triangle",
+        "xtask/src/webgpu_prototype_tests.rs::gpu_bvh_sah_split_and_partition_separate_clusters"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle"
+      ],
+      "name": "make_triangle",
+      "namedMethods": [
+        "new"
+      ]
+    },
+    "xtask/src/webgpu_prototype_tests.rs::meta_json_mean_srgb_and_preset_validation": {
+      "filePath": "xtask/src/webgpu_prototype_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-reference/src/image.rs::RgbImage",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::area_lights",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::empty",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ess_lut",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ev100",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_parts",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ies_avg_cd",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ies_profiles",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_area_light",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_from",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::lights",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::materials",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::occluded",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::sky",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::triangles",
+        "xtask/src/webgpu_pack.rs::pack_trace_scene",
+        "xtask/src/webgpu_prototype.rs::build_demo_with_preset",
+        "xtask/src/webgpu_prototype.rs::compute_camera_frame",
+        "xtask/src/webgpu_prototype.rs::format_meta_json",
+        "xtask/src/webgpu_prototype.rs::mean_srgb"
+      ],
+      "name": "meta_json_mean_srgb_and_preset_validation",
+      "namedMethods": [
+        "abs",
+        "contains",
+        "expect",
+        "fallback_dir",
+        "from_scene",
+        "is_err",
+        "length"
+      ]
+    },
+    "xtask/src/webgpu_prototype_tests.rs::pack_trace_scene_header_alignment_and_determinism": {
+      "filePath": "xtask/src/webgpu_prototype_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/mesh.rs::Mesh",
+        "crates/simbiguity-render/src/scene.rs::LightSource",
+        "crates/simbiguity-render/src/scene.rs::Material",
+        "crates/simbiguity-render/src/scene.rs::Scene",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::area_lights",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::empty",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ess_lut",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ev100",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_parts",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ies_avg_cd",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ies_profiles",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_area_light",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_from",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::lights",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::materials",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::occluded",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::sky",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::triangles",
+        "xtask/src/webgpu_pack.rs::MAGIC",
+        "xtask/src/webgpu_pack.rs::VERSION",
+        "xtask/src/webgpu_pack.rs::pack_trace_scene",
+        "xtask/src/webgpu_prototype_tests.rs::read_u32_le"
+      ],
+      "name": "pack_trace_scene_header_alignment_and_determinism",
+      "namedMethods": [
+        "add_mesh",
+        "add_node",
+        "bvh_node_count",
+        "cuboid",
+        "from_scene",
+        "len",
+        "light_count",
+        "mat_count",
+        "new",
+        "pbr",
+        "push",
+        "tri_count"
+      ]
+    },
+    "xtask/src/webgpu_prototype_tests.rs::read_u32_le": {
+      "filePath": "xtask/src/webgpu_prototype_tests.rs",
+      "importedBy": [
+        "xtask/src/webgpu_prototype_tests.rs::pack_trace_scene_header_alignment_and_determinism"
+      ],
+      "imports": [],
+      "name": "read_u32_le",
+      "namedMethods": [
+        "expect",
+        "from_le_bytes",
+        "try_into"
+      ]
     }
   },
   "files": {
@@ -14053,10 +16854,10 @@
         "xtask/src/main.rs"
       ],
       "importedBy": [
+        "xtask/src/main.rs",
         "xtask/src/simd_tests.rs",
         "xtask/src/simd_tests.rs",
-        "xtask/src/walk_path.rs",
-        "xtask/src/main.rs"
+        "xtask/src/walk_path.rs"
       ],
       "imports": [
         "xtask/src/main.rs",
@@ -14068,11 +16869,11 @@
         "xtask/src/main.rs"
       ],
       "importedBy": [
-        "xtask/src/simd_tests.rs",
-        "xtask/src/simd_tests.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
-        "xtask/src/main.rs"
+        "xtask/src/main.rs",
+        "xtask/src/simd_tests.rs",
+        "xtask/src/simd_tests.rs"
       ],
       "imports": [
         "xtask/src/bench_fixtures.rs",
@@ -14108,10 +16909,10 @@
         "xtask/src/bench.rs",
         "xtask/src/bench.rs",
         "xtask/src/bench.rs",
+        "xtask/src/main.rs",
         "xtask/src/simd_tests.rs",
         "xtask/src/simd_tests.rs",
-        "xtask/src/simd_tests.rs",
-        "xtask/src/main.rs"
+        "xtask/src/simd_tests.rs"
       ],
       "imports": [
         "xtask/src/cpu_clock.rs",
@@ -14162,8 +16963,8 @@
         "xtask/src/main.rs"
       ],
       "importedBy": [
-        "xtask/src/wasm_size_reduction.rs",
-        "xtask/src/main.rs"
+        "xtask/src/main.rs",
+        "xtask/src/wasm_size_reduction.rs"
       ],
       "imports": [
         "crates/simbiguity-reference/src/flip.rs",
@@ -14182,8 +16983,8 @@
       "importedBy": [
         "xtask/src/bench_fixtures.rs",
         "xtask/src/bench_fixtures.rs",
-        "xtask/src/walk_path.rs",
-        "xtask/src/main.rs"
+        "xtask/src/main.rs",
+        "xtask/src/walk_path.rs"
       ],
       "imports": []
     },
@@ -14400,12 +17201,12 @@
       ],
       "importedBy": [
         "xtask/src/libtest_output_tests.rs",
-        "xtask/src/report.rs",
-        "xtask/src/report.rs",
-        "xtask/src/report_tests.rs",
-        "xtask/src/report_tests.rs",
         "xtask/src/main.rs",
-        "xtask/src/main.rs"
+        "xtask/src/main.rs",
+        "xtask/src/report.rs",
+        "xtask/src/report.rs",
+        "xtask/src/report_tests.rs",
+        "xtask/src/report_tests.rs"
       ],
       "imports": [
         "xtask/src/libtest_output_tests.rs"
@@ -14467,6 +17268,10 @@
         "xtask/src/simd_tests.rs",
         "xtask/src/walk_path.rs",
         "xtask/src/wasm_size_reduction.rs",
+        "xtask/src/webgpu_bvh.rs",
+        "xtask/src/webgpu_pack.rs",
+        "xtask/src/webgpu_prototype.rs",
+        "xtask/src/webgpu_prototype_tests.rs",
         "xtask/src/main_tests.rs"
       ],
       "importedBy": [
@@ -14534,6 +17339,10 @@
         "xtask/src/simd_tests.rs",
         "xtask/src/walk_path.rs",
         "xtask/src/wasm_size_reduction.rs",
+        "xtask/src/webgpu_bvh.rs",
+        "xtask/src/webgpu_pack.rs",
+        "xtask/src/webgpu_prototype.rs",
+        "xtask/src/webgpu_prototype_tests.rs",
         "xtask/src/report.rs",
         "xtask/src/report.rs",
         "xtask/src/bench.rs",
@@ -14545,6 +17354,7 @@
         "xtask/src/realism_breakdown.rs",
         "xtask/src/release.rs",
         "xtask/src/shader_parity.rs",
+        "xtask/src/webgpu_prototype.rs",
         "xtask/src/import_mesh.rs",
         "xtask/src/glb_write.rs",
         "xtask/src/glb_write.rs",
@@ -14561,6 +17371,7 @@
         "xtask/src/budget_restore.rs",
         "xtask/src/realism_tests.rs",
         "xtask/src/wasm_size_reduction.rs",
+        "xtask/src/webgpu_prototype_tests.rs",
         "xtask/src/main_tests.rs"
       ]
     },
@@ -14776,19 +17587,19 @@
         "xtask/src/budget_restore.rs",
         "xtask/src/budget_restore.rs",
         "xtask/src/budget_restore.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
         "xtask/src/realism.rs",
         "xtask/src/realism.rs",
         "xtask/src/realism.rs",
         "xtask/src/realism.rs",
+        "xtask/src/realism_breakdown.rs",
         "xtask/src/realism_breakdown_nodes.rs",
         "xtask/src/realism_ground_truth.rs",
         "xtask/src/realism_ground_truth.rs",
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
-        "xtask/src/realism_breakdown.rs",
         "xtask/src/realism_tests.rs",
         "xtask/src/realism_tests.rs",
         "xtask/src/realism_tests.rs",
@@ -14797,7 +17608,9 @@
         "xtask/src/realism_tests.rs",
         "xtask/src/realism_tests.rs",
         "xtask/src/realism_tests.rs",
-        "xtask/src/realism_tests.rs"
+        "xtask/src/realism_tests.rs",
+        "xtask/src/webgpu_prototype.rs",
+        "xtask/src/webgpu_prototype.rs"
       ],
       "imports": [
         "crates/simbiguity-circuits-view/src/lib.rs",
@@ -14854,10 +17667,9 @@
         "xtask/src/main.rs"
       ],
       "importedBy": [
-        "xtask/src/realism.rs",
-        "xtask/src/realism.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
+        "xtask/src/realism.rs",
         "xtask/src/realism_demos.rs"
       ],
       "imports": [
@@ -14970,19 +17782,19 @@
         "xtask/src/main.rs"
       ],
       "importedBy": [
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs",
         "xtask/src/main.rs",
-        "xtask/src/main.rs"
+        "xtask/src/main.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs"
       ],
       "imports": [
         "xtask/src/main.rs"
@@ -15017,14 +17829,14 @@
         "xtask/src/report_tests.rs"
       ],
       "importedBy": [
-        "xtask/src/report_tests.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
-        "xtask/src/realism_demos.rs"
+        "xtask/src/realism_demos.rs",
+        "xtask/src/report_tests.rs"
       ],
       "imports": [
         "xtask/src/main.rs",
@@ -15071,10 +17883,10 @@
         "xtask/src/shader_parity_p0_tests.rs"
       ],
       "importedBy": [
-        "xtask/src/shader_parity_p0_tests.rs",
-        "xtask/src/shader_parity_tests.rs",
         "xtask/src/main.rs",
-        "xtask/src/main.rs"
+        "xtask/src/main.rs",
+        "xtask/src/shader_parity_p0_tests.rs",
+        "xtask/src/shader_parity_tests.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs",
@@ -15108,8 +17920,8 @@
         "xtask/src/main.rs"
       ],
       "importedBy": [
+        "xtask/src/main.rs",
         "xtask/src/shader_parity.rs",
-        "xtask/src/shader_parity.rs",
         "xtask/src/shader_parity_p0_tests.rs",
         "xtask/src/shader_parity_p0_tests.rs",
         "xtask/src/shader_parity_p0_tests.rs",
@@ -15122,8 +17934,7 @@
         "xtask/src/shader_parity_p0_tests.rs",
         "xtask/src/shader_parity_p0_tests.rs",
         "xtask/src/shader_parity_p0_tests.rs",
-        "xtask/src/shader_parity_p0_tests.rs",
-        "xtask/src/main.rs"
+        "xtask/src/shader_parity_p0_tests.rs"
       ],
       "imports": [
         "crates/simbiguity-render/src/bloom.rs",
@@ -15151,8 +17962,7 @@
         "xtask/src/main.rs"
       ],
       "importedBy": [
-        "xtask/src/shader_parity.rs",
-        "xtask/src/shader_parity.rs",
+        "xtask/src/main.rs",
         "xtask/src/shader_parity.rs",
         "xtask/src/shader_parity.rs",
         "xtask/src/shader_parity_composite.rs",
@@ -15177,8 +17987,7 @@
         "xtask/src/shader_parity_pbr_env.rs",
         "xtask/src/shader_parity_pbr_env.rs",
         "xtask/src/shader_parity_pbr_env.rs",
-        "xtask/src/shader_parity_pbr_env.rs",
-        "xtask/src/main.rs"
+        "xtask/src/shader_parity_pbr_env.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs",
@@ -15188,11 +17997,9 @@
     },
     "xtask/src/shader_parity_p0_tests.rs": {
       "declaredBy": [
-        "xtask/src/shader_parity.rs",
         "xtask/src/shader_parity.rs"
       ],
       "importedBy": [
-        "xtask/src/shader_parity.rs",
         "xtask/src/shader_parity.rs"
       ],
       "imports": [
@@ -15259,8 +18066,8 @@
         "xtask/src/main.rs"
       ],
       "importedBy": [
+        "xtask/src/main.rs",
         "xtask/src/shader_parity.rs",
-        "xtask/src/shader_parity.rs",
         "xtask/src/shader_parity_p0_tests.rs",
         "xtask/src/shader_parity_p0_tests.rs",
         "xtask/src/shader_parity_p0_tests.rs",
@@ -15272,8 +18079,7 @@
         "xtask/src/shader_parity_p0_tests.rs",
         "xtask/src/shader_parity_p0_tests.rs",
         "xtask/src/shader_parity_p0_tests.rs",
-        "xtask/src/shader_parity_pbr_env.rs",
-        "xtask/src/main.rs"
+        "xtask/src/shader_parity_pbr_env.rs"
       ],
       "imports": [
         "crates/simbiguity-colour/src/metals.rs",
@@ -15328,6 +18134,7 @@
         "xtask/src/main.rs"
       ],
       "importedBy": [
+        "xtask/src/main.rs",
         "xtask/src/shader_parity_p0_tests.rs",
         "xtask/src/shader_parity_p0_tests.rs",
         "xtask/src/shader_parity_p0_tests.rs",
@@ -15350,8 +18157,7 @@
         "xtask/src/shader_parity_pbr.rs",
         "xtask/src/shader_parity_pbr.rs",
         "xtask/src/shader_parity_pbr.rs",
-        "xtask/src/shader_parity_pbr.rs",
-        "xtask/src/main.rs"
+        "xtask/src/shader_parity_pbr.rs"
       ],
       "imports": [
         "crates/simbiguity-geometry/src/aabb.rs",
@@ -15514,6 +18320,176 @@
       ],
       "imports": [
         "xtask/src/budget_restore.rs"
+      ]
+    },
+    "xtask/src/webgpu_bvh.rs": {
+      "declaredBy": [
+        "xtask/src/main.rs"
+      ],
+      "importedBy": [
+        "xtask/src/main.rs",
+        "xtask/src/webgpu_pack.rs",
+        "xtask/src/webgpu_pack.rs",
+        "xtask/src/webgpu_prototype.rs",
+        "xtask/src/webgpu_prototype.rs",
+        "xtask/src/webgpu_prototype.rs",
+        "xtask/src/webgpu_prototype_tests.rs",
+        "xtask/src/webgpu_prototype_tests.rs",
+        "xtask/src/webgpu_prototype_tests.rs",
+        "xtask/src/webgpu_prototype_tests.rs",
+        "xtask/src/webgpu_prototype_tests.rs",
+        "xtask/src/webgpu_prototype_tests.rs",
+        "xtask/src/webgpu_prototype_tests.rs",
+        "xtask/src/webgpu_prototype_tests.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/aabb.rs",
+        "crates/simbiguity-geometry/src/ray.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-render/src/probes/gi_scene.rs",
+        "crates/simbiguity-render/src/trace/scene.rs"
+      ],
+      "namedMethods": [
+        "too_many_arguments"
+      ]
+    },
+    "xtask/src/webgpu_pack.rs": {
+      "declaredBy": [
+        "xtask/src/main.rs"
+      ],
+      "importedBy": [
+        "xtask/src/main.rs",
+        "xtask/src/webgpu_prototype.rs",
+        "xtask/src/webgpu_prototype.rs",
+        "xtask/src/webgpu_prototype_tests.rs",
+        "xtask/src/webgpu_prototype_tests.rs",
+        "xtask/src/webgpu_prototype_tests.rs",
+        "xtask/src/webgpu_prototype_tests.rs",
+        "xtask/src/webgpu_prototype_tests.rs",
+        "xtask/src/webgpu_prototype_tests.rs",
+        "xtask/src/webgpu_prototype_tests.rs",
+        "xtask/src/webgpu_prototype_tests.rs",
+        "xtask/src/webgpu_prototype_tests.rs",
+        "xtask/src/webgpu_prototype_tests.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-render/src/brdf_layers.rs",
+        "crates/simbiguity-render/src/brdf_fresnel.rs",
+        "crates/simbiguity-render/src/brdf.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/trace/bsdf.rs",
+        "crates/simbiguity-render/src/trace/scene.rs",
+        "crates/simbiguity-render/src/trace/scene.rs",
+        "crates/simbiguity-render/src/trace/scene.rs",
+        "xtask/src/webgpu_bvh.rs",
+        "xtask/src/webgpu_bvh.rs"
+      ],
+      "namedMethods": [
+        "too_many_arguments"
+      ]
+    },
+    "xtask/src/webgpu_prototype.rs": {
+      "declaredBy": [
+        "xtask/src/main.rs"
+      ],
+      "importedBy": [
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/webgpu_prototype_tests.rs",
+        "xtask/src/webgpu_prototype_tests.rs",
+        "xtask/src/webgpu_prototype_tests.rs",
+        "xtask/src/webgpu_prototype_tests.rs",
+        "xtask/src/webgpu_prototype_tests.rs",
+        "xtask/src/webgpu_prototype_tests.rs",
+        "xtask/src/webgpu_prototype_tests.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/aabb.rs",
+        "crates/simbiguity-geometry/src/ray.rs",
+        "crates/simbiguity-math/src/mat.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-reference/src/image.rs",
+        "crates/simbiguity-reference/src/flip.rs",
+        "crates/simbiguity-reference/src/render.rs",
+        "crates/simbiguity-reference/src/render.rs",
+        "crates/simbiguity-reference/src/image.rs",
+        "crates/simbiguity-render/src/brdf.rs",
+        "crates/simbiguity-render/src/camera.rs",
+        "crates/simbiguity-render/src/probes/gi_scene.rs",
+        "crates/simbiguity-render/src/probes/grid.rs",
+        "crates/simbiguity-render/src/probes/grid.rs",
+        "crates/simbiguity-render/src/probes.rs",
+        "crates/simbiguity-render/src/probes/gi_scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/trace/photo.rs",
+        "crates/simbiguity-render/src/trace/scene.rs",
+        "crates/simbiguity-render-wasm/src/flagship.rs",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
+        "xtask/src/realism_demos.rs",
+        "xtask/src/realism_demos.rs",
+        "xtask/src/webgpu_bvh.rs",
+        "xtask/src/webgpu_bvh.rs",
+        "xtask/src/webgpu_bvh.rs",
+        "xtask/src/webgpu_pack.rs",
+        "xtask/src/webgpu_pack.rs"
+      ],
+      "namedMethods": [
+        "too_many_arguments"
+      ]
+    },
+    "xtask/src/webgpu_prototype_tests.rs": {
+      "declaredBy": [
+        "xtask/src/main.rs"
+      ],
+      "importedBy": [
+        "xtask/src/main.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/aabb.rs",
+        "crates/simbiguity-geometry/src/ray.rs",
+        "crates/simbiguity-math/src/mat.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-reference/src/image.rs",
+        "crates/simbiguity-render/src/mesh.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/trace/scene.rs",
+        "crates/simbiguity-render/src/trace/scene.rs",
+        "xtask/src/webgpu_bvh.rs",
+        "xtask/src/webgpu_bvh.rs",
+        "xtask/src/webgpu_bvh.rs",
+        "xtask/src/webgpu_bvh.rs",
+        "xtask/src/webgpu_bvh.rs",
+        "xtask/src/webgpu_bvh.rs",
+        "xtask/src/webgpu_bvh.rs",
+        "xtask/src/webgpu_bvh.rs",
+        "xtask/src/webgpu_pack.rs",
+        "xtask/src/webgpu_pack.rs",
+        "xtask/src/webgpu_pack.rs",
+        "xtask/src/webgpu_pack.rs",
+        "xtask/src/webgpu_pack.rs",
+        "xtask/src/webgpu_pack.rs",
+        "xtask/src/webgpu_pack.rs",
+        "xtask/src/webgpu_pack.rs",
+        "xtask/src/webgpu_pack.rs",
+        "xtask/src/webgpu_pack.rs",
+        "xtask/src/webgpu_prototype.rs",
+        "xtask/src/webgpu_prototype.rs",
+        "xtask/src/webgpu_prototype.rs",
+        "xtask/src/webgpu_prototype.rs",
+        "xtask/src/webgpu_prototype.rs",
+        "xtask/src/webgpu_prototype.rs",
+        "xtask/src/webgpu_prototype.rs"
       ]
     }
   }

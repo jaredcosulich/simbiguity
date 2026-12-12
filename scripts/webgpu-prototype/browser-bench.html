@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>simbiguity — WebGPU Compute Path Tracer Prototype Benchmark</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; margin: 24px; background: #111318; color: #e6e9ef; }
+    h1 { font-size: 1.25rem; margin: 0 0 8px; }
+    .sub { color: #9aa3b2; font-size: 0.9rem; margin-bottom: 16px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 16px; }
+    label { font-size: 0.85rem; color: #c5ccd8; }
+    select, input, button { background: #1c212b; color: #e6e9ef; border: 1px solid #303846; border-radius: 4px; padding: 6px 10px; font-size: 0.9rem; }
+    button { background: #2563eb; border-color: #3b82f6; cursor: pointer; font-weight: 600; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .warn { background: #422006; border: 1px solid #a16207; color: #fde68a; padding: 10px 12px; border-radius: 4px; margin-bottom: 14px; display: none; }
+    .grid { display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: start; }
+    canvas { background: #000; border: 1px solid #2b3240; max-width: 100%; height: auto; image-rendering: auto; }
+    pre { background: #171b23; border: 1px solid #262c38; padding: 12px; border-radius: 4px; font-size: 0.82rem; overflow: auto; margin: 0; }
+  </style>
+</head>
+<body>
+  <h1>simbiguity — WebGPU Compute Path Tracer Prototype</h1>
+  <div class="sub">
+    Progressive WGSL compute path tracer over the flagship period room's exported <code>TraceScene</code> SAH BVH.
+    Serve from repo root after running:
+    <code>cargo run --release -p xtask -- webgpu-prototype export-scene --width 2560 --height 1440 --out scripts/webgpu-prototype/scene</code>
+  </div>
+
+  <div id="warn" class="warn"></div>
+
+  <div class="controls">
+    <label>Resolution:
+      <select id="res">
+        <option value="640x400">640 × 400 (interactive)</option>
+        <option value="1280x720">1280 × 720 (720p)</option>
+        <option value="2560x1440" selected>2560 × 1440 (1440p reference)</option>
+      </select>
+    </label>
+    <label>Target samples:
+      <input id="spp" type="number" min="1" max="2048" value="128" style="width:72px">
+    </label>
+    <label>Batch/frame:
+      <input id="batch" type="number" min="1" max="32" value="1" style="width:56px">
+    </label>
+    <button id="start">Run Progressive Trace</button>
+    <button id="stop" disabled>Stop</button>
+  </div>
+
+  <div class="grid">
+    <canvas id="out" width="640" height="400"></canvas>
+    <pre id="stats">Click "Run Progressive Trace" to query WebGPU adapter and start path tracing…</pre>
+  </div>
+
+  <script type="module">
+    import {
+      PARAMS_BYTE_LENGTH,
+      buildParamsUniformBuffer,
+      combineLutSections,
+      formatAdapterInfo,
+      parseSceneBinHeader,
+    } from "./scene-layout.js";
+
+    const warnEl = document.getElementById("warn");
+    const statsEl = document.getElementById("stats");
+    const canvas = document.getElementById("out");
+    const ctx = canvas.getContext("2d");
+    const startBtn = document.getElementById("start");
+    const stopBtn = document.getElementById("stop");
+    let running = false;
+
+    function showWarn(msg) {
+      warnEl.textContent = msg;
+      warnEl.style.display = "block";
+    }
+
+    stopBtn.addEventListener("click", () => {
+      running = false;
+      stopBtn.disabled = true;
+    });
+
+    startBtn.addEventListener("click", async () => {
+      if (!navigator.gpu) {
+        showWarn("navigator.gpu is unavailable. Open over http://localhost or https:// in Chrome/Edge 113+, Safari 26+, or Firefox 141+.");
+        return;
+      }
+      warnEl.style.display = "none";
+      running = true;
+      startBtn.disabled = true;
+      stopBtn.disabled = false;
+
+      try {
+        const [width, height] = document.getElementById("res").value.split("x").map(Number);
+        const targetSpp = Math.max(1, Number(document.getElementById("spp").value) || 128);
+        const batch = Math.max(1, Number(document.getElementById("batch").value) || 1);
+        canvas.width = width;
+        canvas.height = height;
+
+        const adapter = await navigator.gpu.requestAdapter({ powerPreference: "high-performance" });
+        if (!adapter) throw new Error("No WebGPU adapter available");
+        if (adapter.info?.isFallbackAdapter) {
+          showWarn("Fallback software adapter detected (" + (adapter.info.architecture || "software") + "). Timings will NOT reflect real GPU hardware.");
+        }
+        const hasTimestamp = adapter.features.has("timestamp-query");
+        const device = await adapter.requestDevice({
+          requiredFeatures: hasTimestamp ? ["timestamp-query"] : [],
+        });
+
+        const [wgslCode, sceneBuf, meta] = await Promise.all([
+          fetch("./pathtrace.wgsl").then((r) => { if (!r.ok) throw new Error("Missing pathtrace.wgsl"); return r.text(); }),
+          fetch("./scene/scene.bin").then((r) => { if (!r.ok) throw new Error("Missing ./scene/scene.bin — run xtask export-scene first"); return r.arrayBuffer(); }),
+          fetch("./scene/meta.json").then((r) => { if (!r.ok) throw new Error("Missing ./scene/meta.json"); return r.json(); }),
+        ]);
+
+        const header = parseSceneBinHeader(sceneBuf);
+        const module = device.createShaderModule({ code: wgslCode });
+        const comp = await module.getCompilationInfo();
+        const errs = comp.messages.filter((m) => m.type === "error");
+        if (errs.length) throw new Error(errs.map((e) => `${e.lineNum}:${e.linePos} ${e.message}`).join("\n"));
+
+        const pipeline = await device.createComputePipelineAsync({
+          layout: "auto",
+          compute: { module, entryPoint: "main" },
+        });
+
+        const upload = (a, b) => {
+          const buf = device.createBuffer({
+            size: Math.max(16, (b - a + 3) & ~3),
+            usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+          });
+          device.queue.writeBuffer(buf, 0, new Uint8Array(sceneBuf, a, b - a));
+          return buf;
+        };
+
+        const bvhBuf = upload(header.bvhOff, header.triOff);
+        const triBuf = upload(header.triOff, header.matOff);
+        const matBuf = upload(header.matOff, header.lightOff);
+        const lightBuf = upload(header.lightOff, header.areaOff);
+        const areaBuf = upload(header.areaOff, header.fresnelOff);
+        const luts = combineLutSections(sceneBuf, header);
+        const lutsBuf = device.createBuffer({
+          size: (luts.bytes.byteLength + 3) & ~3,
+          usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+        });
+        device.queue.writeBuffer(lutsBuf, 0, luts.bytes);
+
+        const pixelCount = width * height;
+        const accumBuf = device.createBuffer({ size: pixelCount * 16, usage: GPUBufferUsage.STORAGE });
+        const outBuf = device.createBuffer({ size: pixelCount * 4, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
+        const readBuf = device.createBuffer({ size: pixelCount * 4, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
+        const paramsBuf = device.createBuffer({ size: PARAMS_BYTE_LENGTH, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+
+        const { raw: paramsRaw, u32 } = buildParamsUniformBuffer({
+          width,
+          height,
+          passIndex: 0,
+          seed: 0,
+          header,
+          meta,
+          lutOffsets: luts,
+        });
+
+        const bg = device.createBindGroup({
+          layout: pipeline.getBindGroupLayout(0),
+          entries: [
+            { binding: 0, resource: { buffer: paramsBuf } },
+            { binding: 1, resource: { buffer: bvhBuf } },
+            { binding: 2, resource: { buffer: triBuf } },
+            { binding: 3, resource: { buffer: matBuf } },
+            { binding: 4, resource: { buffer: lightBuf } },
+            { binding: 5, resource: { buffer: areaBuf } },
+            { binding: 6, resource: { buffer: lutsBuf } },
+            { binding: 7, resource: { buffer: accumBuf } },
+            { binding: 8, resource: { buffer: outBuf } },
+          ],
+        });
+
+        const querySet = hasTimestamp ? device.createQuerySet({ type: "timestamp", count: 2 }) : null;
+        const queryResolve = hasTimestamp ? device.createBuffer({ size: 16, usage: GPUBufferUsage.QUERY_RESOLVE | GPUBufferUsage.COPY_SRC }) : null;
+        const queryRead = hasTimestamp ? device.createBuffer({ size: 16, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST }) : null;
+
+        const wgX = Math.ceil(width / 8);
+        const wgY = Math.ceil(height / 8);
+        const t0 = performance.now();
+        let gpuTotalMs = 0;
+        let gpuSamples = 0;
+
+        for (let pass = 0; pass < targetSpp && running; ) {
+          const stepEnd = Math.min(targetSpp, pass + batch);
+          for (; pass < stepEnd; pass++) {
+            u32[2] = pass;
+            device.queue.writeBuffer(paramsBuf, 0, paramsRaw);
+            const enc = device.createCommandEncoder();
+            const desc = hasTimestamp ? { timestampWrites: { querySet, beginningOfPassWriteIndex: 0, endOfPassWriteIndex: 1 } } : undefined;
+            const cpass = enc.beginComputePass(desc);
+            cpass.setPipeline(pipeline);
+            cpass.setBindGroup(0, bg);
+            cpass.dispatchWorkgroups(wgX, wgY, 1);
+            cpass.end();
+            if (hasTimestamp && pass === stepEnd - 1) {
+              enc.resolveQuerySet(querySet, 0, 2, queryResolve, 0);
+              enc.copyBufferToBuffer(queryResolve, 0, queryRead, 0, 16);
+            }
+            if (pass === stepEnd - 1) {
+              enc.copyBufferToBuffer(outBuf, 0, readBuf, 0, pixelCount * 4);
+            }
+            device.queue.submit([enc.finish()]);
+          }
+          await device.queue.onSubmittedWorkDone();
+          if (hasTimestamp) {
+            await queryRead.mapAsync(GPUMapMode.READ);
+            const ts = new BigInt64Array(queryRead.getMappedRange());
+            const dtMs = Number(ts[1] - ts[0]) / 1e6;
+            queryRead.unmap();
+            if (dtMs > 0) { gpuTotalMs += dtMs; gpuSamples += 1; }
+          }
+          await readBuf.mapAsync(GPUMapMode.READ);
+          const pixels = new Uint8ClampedArray(readBuf.getMappedRange().slice(0));
+          readBuf.unmap();
+          ctx.putImageData(new ImageData(pixels, width, height), 0, 0);
+
+          const elapsedS = (performance.now() - t0) / 1000;
+          const totalSamples = pixelCount * pass;
+          const msps = (totalSamples / elapsedS) / 1e6;
+          const avgPassMs = gpuSamples > 0 ? gpuTotalMs / gpuSamples : (elapsedS * 1000) / pass;
+          statsEl.textContent = JSON.stringify({
+            adapter: formatAdapterInfo(adapter),
+            hasTimestamp,
+            resolution: `${width}x${height}`,
+            triangles: header.triCount,
+            bvhNodes: header.bvhNodeCount,
+            completedSpp: pass,
+            targetSpp,
+            wallElapsedSec: Number(elapsedS.toFixed(3)),
+            throughputMsamplesPerSec: Number(msps.toFixed(2)),
+            avgGpuPassMs: Number(avgPassMs.toFixed(2)),
+            estTimeTo128SppSec: Number((avgPassMs * 128 / 1000).toFixed(2)),
+            estTimeTo256SppSec: Number((avgPassMs * 256 / 1000).toFixed(2)),
+          }, null, 2);
+          await new Promise((r) => requestAnimationFrame(r));
+        }
+      } catch (err) {
+        statsEl.textContent = `Error: ${err.stack || err.message}`;
+      } finally {
+        running = false;
+        startBtn.disabled = false;
+        stopBtn.disabled = true;
+      }
+    });
+  </script>
+</body>
+</html>

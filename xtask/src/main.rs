@@ -45,6 +45,11 @@ mod simd_tests;
 mod walk_path;
 #[cfg(test)]
 mod wasm_size_reduction;
+mod webgpu_bvh;
+mod webgpu_pack;
+mod webgpu_prototype;
+#[cfg(test)]
+mod webgpu_prototype_tests;
 
 pub(crate) use repo_rules::{
     capabilities, crate_dirs, dependencies, json, public_api, test_descriptions,
@@ -150,6 +155,13 @@ fn main() -> ExitCode {
             Ok(()) => ExitCode::SUCCESS,
             Err(e) => {
                 eprintln!("shader-parity-ref: {e}");
+                ExitCode::FAILURE
+            }
+        },
+        Some("webgpu-prototype") => match webgpu_prototype::run(&repo_root(), &args[1..]) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(e) => {
+                eprintln!("webgpu-prototype: {e}");
                 ExitCode::FAILURE
             }
         },

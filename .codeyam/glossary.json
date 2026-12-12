@@ -1489,6 +1489,17 @@
     ]
   },
   {
+    "description": "Computes half the surface area of an axis-aligned bounding box for Surface Area Heuristic BVH split evaluation.",
+    "filePath": "xtask/src/webgpu_bvh.rs",
+    "name": "aabb_half_area",
+    "tags": [
+      "webgpu",
+      "path-tracing",
+      "bvh"
+    ],
+    "testFile": "xtask/src/webgpu_prototype_tests.rs"
+  },
+  {
     "description": "Deterministic absolute value by clearing the sign bit.",
     "filePath": "crates/simbiguity-math/src/float.rs",
     "name": "abs",
@@ -5488,6 +5499,16 @@
     "testFile": "site/demos/fluids/state.test.js"
   },
   {
+    "description": "Packs the 160-byte WGSL Params uniform buffer with viewport dimensions, scene counts, LUT offsets, camera frame, exposure scale, and inverse view-projection matrix.",
+    "filePath": "scripts/webgpu-prototype/scene-layout.js",
+    "name": "buildParamsUniformBuffer",
+    "tags": [
+      "webgpu",
+      "path-tracing"
+    ],
+    "testFile": "site/integration/webgpu-prototype.test.js"
+  },
+  {
     "description": "Builds baseline and in-memory mutated pbr.frag shader sources for shadow-filter parity fault-injection checks without modifying tracked files.",
     "filePath": "scripts/shader-parity/mutations.js",
     "name": "buildParityVariants",
@@ -5544,6 +5565,16 @@
       "batteries"
     ],
     "testFile": "site/demos/rc-charging/torch-preset.test.js"
+  },
+  {
+    "description": "Builds headless Chromium CLI flags for direct CDP evaluation with Dawn WebGPU enabled against a secure localhost origin.",
+    "filePath": "scripts/webgpu-prototype/webgpu-harness.js",
+    "name": "buildWebGpuCdpChromeArgs",
+    "tags": [
+      "webgpu",
+      "path-tracing"
+    ],
+    "testFile": "site/integration/webgpu-prototype.test.js"
   },
   {
     "description": "Builds the side-by-side cast-iron skillet comparison: dry room (ISO C1) on the left vs damp cellar (ISO C4) or outdoors (C5) on the right.",
@@ -5724,6 +5755,16 @@
     "testFile": "crates/simbiguity-neurons-wasm/src/lib.rs"
   },
   {
+    "description": "Constructs a canonical demo scene and camera, resolving flagship-room lighting presets such as noon and lamplight.",
+    "filePath": "xtask/src/webgpu_prototype.rs",
+    "name": "build_demo_with_preset",
+    "tags": [
+      "webgpu",
+      "path-tracing"
+    ],
+    "testFile": "xtask/src/webgpu_prototype_tests.rs"
+  },
+  {
     "description": "Builds bevelled left/right door jambs and head transom for a panelled door assembly.",
     "filePath": "crates/simbiguity-props/src/room/door.rs",
     "name": "build_door_frame",
@@ -5807,6 +5848,17 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-moisture-wasm/src/lib.rs"
+  },
+  {
+    "description": "Builds a flat 32-byte-node 8-bin SAH BVH over TraceScene triangles and returns nodes, leaf-ordered triangle indices, and maximum tree depth.",
+    "filePath": "xtask/src/webgpu_bvh.rs",
+    "name": "build_gpu_bvh",
+    "tags": [
+      "webgpu",
+      "path-tracing",
+      "bvh"
+    ],
+    "testFile": "xtask/src/webgpu_prototype_tests.rs"
   },
   {
     "description": "Builds a 3-blade tapered grass tuft TriMesh spanning y in 0..1 for instanced GPU wind bending under Program::Grass.",
@@ -10725,6 +10777,16 @@
     ]
   },
   {
+    "description": "Concatenates the E_ss, spectral Fresnel, and IES LUT sections of scene.bin into one contiguous storage buffer and computes their f32 element offsets.",
+    "filePath": "scripts/webgpu-prototype/scene-layout.js",
+    "name": "combineLutSections",
+    "tags": [
+      "webgpu",
+      "path-tracing"
+    ],
+    "testFile": "site/integration/webgpu-prototype.test.js"
+  },
+  {
     "description": "Merges transformed local AABBs of every shadow-casting node in opaque using a caller-supplied mesh bounds lookup.",
     "filePath": "crates/simbiguity-render/src/shadow_pass.rs",
     "name": "combine_caster_bounds",
@@ -10845,10 +10907,30 @@
     "testFile": "crates/simbiguity-snow/src/tests.rs"
   },
   {
+    "description": "Invokes xtask webgpu-prototype compare-flip to evaluate FLIP error and mean sRGB of a GPU RGBA8 render against CPU PhotoRenderer.",
+    "filePath": "scripts/webgpu-prototype/runner.js",
+    "name": "compareGpuFrameWithCpu",
+    "tags": [
+      "webgpu",
+      "path-tracing"
+    ],
+    "testFile": "site/integration/webgpu-prototype.test.js"
+  },
+  {
     "description": "Bilinear-weighted shadow comparison at normalized `uv` in a `size × size` distance map: compares each of the four surrounding texels against `receiver_distance` individually and blends the four 0/1 results by the sub-texel position. Never averages raw distances.",
     "filePath": "crates/simbiguity-render/src/shadow_filter.rs",
     "name": "compare_bilinear",
     "testFile": "crates/simbiguity-render/src/shadow_filter.rs"
+  },
+  {
+    "description": "CLI subcommand that loads a GPU RGBA8 frame, renders CPU PhotoRenderer reference, computes FLIP, and prints JSON results.",
+    "filePath": "xtask/src/webgpu_prototype.rs",
+    "name": "compare_flip_cmd",
+    "tags": [
+      "webgpu",
+      "cli"
+    ],
+    "testFile": "site/integration/webgpu-prototype.test.js"
   },
   {
     "description": "Compares `receiver_distance` against a single texel `(ix, iy)` of `map` (`size × size`), returning `1.0` when lit and `0.0` when shadowed.",
@@ -10963,6 +11045,26 @@
       "boids"
     ],
     "testFile": "crates/simbiguity-flocks/src/tests.rs"
+  },
+  {
+    "description": "Computes camera eye position, inverse view-projection matrix, and normalized fallback ray direction for a target viewport.",
+    "filePath": "xtask/src/webgpu_prototype.rs",
+    "name": "compute_camera_frame",
+    "tags": [
+      "webgpu",
+      "path-tracing"
+    ],
+    "testFile": "xtask/src/webgpu_prototype_tests.rs"
+  },
+  {
+    "description": "Computes per-material shadow-casting flags matching TraceScene::from_scene's promoted-bulb and unlit-emissive rules.",
+    "filePath": "xtask/src/webgpu_pack.rs",
+    "name": "compute_casts_shadow_flags",
+    "tags": [
+      "webgpu",
+      "path-tracing"
+    ],
+    "testFile": "xtask/src/webgpu_prototype_tests.rs"
   },
   {
     "description": "Quantifies chromatic colour bleeding on the white back wall, ceiling, and floor zones adjacent to the red and green walls, alongside full 4 nm and published `box.rgbe` references.",
@@ -15087,6 +15189,16 @@
     "testFile": "site/demos/perception/decoders.test.js"
   },
   {
+    "description": "Converts a LightSource variant into the flat f32 fields expected by the WGSL Light storage struct.",
+    "filePath": "xtask/src/webgpu_pack.rs",
+    "name": "encode_analytic_light",
+    "tags": [
+      "webgpu",
+      "path-tracing"
+    ],
+    "testFile": "xtask/src/webgpu_prototype_tests.rs"
+  },
+  {
     "description": "Computes cavity ambient occlusion from a wrapped height field and writes the same occlusion byte into `metal_rough`'s red channel (glTF ORM). Texels sitting below their local neighbourhood average are darkened in proportion to the local cavity slope `dip / texel`; flat surfaces receive `1.0` (`255`).",
     "filePath": "crates/simbiguity-texture/src/maps.rs",
     "name": "encode_ao",
@@ -15100,6 +15212,16 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Maps a TraceMaterial Bsdf variant into flat GPU material fields and appends sampled spectral Fresnel LUT rows when needed.",
+    "filePath": "xtask/src/webgpu_pack.rs",
+    "name": "encode_bsdf_record",
+    "tags": [
+      "webgpu",
+      "path-tracing"
+    ],
+    "testFile": "xtask/src/webgpu_prototype_tests.rs"
   },
   {
     "description": "Encodes a -1..1 normal component as a byte with 0 at exactly 128.",
@@ -15532,6 +15654,26 @@
     ]
   },
   {
+    "description": "Spawns headless Chromium directly over Chrome DevTools Protocol to evaluate an async WebGPU page function when Playwright is unavailable.",
+    "filePath": "scripts/webgpu-prototype/webgpu-harness.js",
+    "name": "evaluateWebGpuWithCdp",
+    "tags": [
+      "webgpu",
+      "path-tracing"
+    ],
+    "testFile": "site/integration/webgpu-prototype.test.js"
+  },
+  {
+    "description": "Launches headless Chromium via Playwright with Dawn WebGPU flags, navigates to the local secure origin, and evaluates a page function.",
+    "filePath": "scripts/webgpu-prototype/webgpu-harness.js",
+    "name": "evaluateWebGpuWithPlaywright",
+    "tags": [
+      "webgpu",
+      "path-tracing"
+    ],
+    "testFile": "site/integration/webgpu-prototype.test.js"
+  },
+  {
     "description": "Spawns headless Chrome/Chromium and evaluates a self-contained WebGL2 function over direct Chrome DevTools Protocol with zero npm dependencies.",
     "filePath": "scripts/shader-parity/webgl2-harness.js",
     "name": "evaluateWithCdp",
@@ -15647,6 +15789,16 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-anim/src/spring.rs"
+  },
+  {
+    "description": "Browser-side WebGPU compute path tracer driver that compiles pathtrace.wgsl, uploads scene.bin buffers, dispatches progressive sample passes, and reads back RGBA8 pixels.",
+    "filePath": "scripts/webgpu-prototype/runner.js",
+    "name": "executeWebGpuPathTracerInPage",
+    "tags": [
+      "webgpu",
+      "path-tracing"
+    ],
+    "testFile": "site/integration/webgpu-prototype.test.js"
   },
   {
     "description": "Where a line already inside a box leaves it, as a fraction of its direction.",
@@ -15778,6 +15930,26 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-anim/src/easing.rs"
+  },
+  {
+    "description": "Invokes xtask webgpu-prototype export-scene to pack TraceScene into scene.bin and meta.json inside a temporary working directory.",
+    "filePath": "scripts/webgpu-prototype/runner.js",
+    "name": "exportSceneFixture",
+    "tags": [
+      "webgpu",
+      "path-tracing"
+    ],
+    "testFile": "site/integration/webgpu-prototype.test.js"
+  },
+  {
+    "description": "CLI subcommand that exports a packed TraceScene scene.bin and meta.json to disk and echoes metadata to stdout.",
+    "filePath": "xtask/src/webgpu_prototype.rs",
+    "name": "export_scene_cmd",
+    "tags": [
+      "webgpu",
+      "cli"
+    ],
+    "testFile": "site/integration/webgpu-prototype.test.js"
   },
   {
     "description": "Camera exposure multiplier for an EV100 value: 1 over 1.2 times 2 to the EV.",
@@ -17191,6 +17363,17 @@
       "repo-rules"
     ],
     "testFile": "repo-rules/src/timing_budget_tests.rs"
+  },
+  {
+    "description": "Evaluates 8-bin SAH split candidates across all three axes and returns the minimum-cost axis and bin boundary.",
+    "filePath": "xtask/src/webgpu_bvh.rs",
+    "name": "find_best_sah_split",
+    "tags": [
+      "webgpu",
+      "path-tracing",
+      "bvh"
+    ],
+    "testFile": "xtask/src/webgpu_prototype_tests.rs"
   },
   {
     "description": "Binary-searches a sorted IES angle table returning bracketing indices and linear interpolation fraction.",
@@ -18611,6 +18794,16 @@
     "testFile": "repo-rules/src/timing_budget_tests.rs"
   },
   {
+    "description": "Normalizes a WebGPU GPUAdapter info object into a plain JSON-serializable summary including the isFallbackAdapter flag.",
+    "filePath": "scripts/webgpu-prototype/scene-layout.js",
+    "name": "formatAdapterInfo",
+    "tags": [
+      "webgpu",
+      "path-tracing"
+    ],
+    "testFile": "site/integration/webgpu-prototype.test.js"
+  },
+  {
     "description": "Formats an age in years for the slider readout (`\"New\"` / `\"25 yr\"`) or panel summary (`\"New (0 yr)\"` / `\"25 yr\"` when `verbose` is true).",
     "filePath": "site/demos/material-library/state.js",
     "name": "formatAgeLabel",
@@ -19232,6 +19425,16 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Formats camera parameters, exposure, sky radiance, and SceneExportStats into the meta.json schema read by the JS WebGPU runner.",
+    "filePath": "xtask/src/webgpu_prototype.rs",
+    "name": "format_meta_json",
+    "tags": [
+      "webgpu",
+      "path-tracing"
+    ],
+    "testFile": "xtask/src/webgpu_prototype_tests.rs"
   },
   {
     "description": "Formats live snowpack, roof, wall, fence, and Stefan pond ice metrics into a JSON payload.",
@@ -26939,6 +27142,16 @@
     "testFile": "crates/simbiguity-render-wasm/src/aging_scene.rs"
   },
   {
+    "description": "Computes the arithmetic mean R, G, and B channel values across an RgbImage.",
+    "filePath": "xtask/src/webgpu_prototype.rs",
+    "name": "mean_srgb",
+    "tags": [
+      "webgpu",
+      "path-tracing"
+    ],
+    "testFile": "xtask/src/webgpu_prototype_tests.rs"
+  },
+  {
     "description": "Computes mean Rec. 709 sRGB luminance across all pixels of an RgbImage.",
     "filePath": "xtask/src/realism_breakdown.rs",
     "name": "mean_srgb_luma",
@@ -26969,6 +27182,17 @@
     "testFile": "site/integration/shadow-parity.test.js"
   },
   {
+    "description": "Traces one ray through the GPU BVH while counting AABB slab tests, triangle intersection tests, and returning the nearest hit distance.",
+    "filePath": "xtask/src/webgpu_bvh.rs",
+    "name": "measure_bvh_ray_stats",
+    "tags": [
+      "webgpu",
+      "path-tracing",
+      "bvh"
+    ],
+    "testFile": "xtask/src/webgpu_prototype_tests.rs"
+  },
+  {
     "description": "Stimulates one end of a compartmental axon and measures spike arrival times and conduction speed between two electrodes.",
     "filePath": "crates/simbiguity-neurons/src/axon.rs",
     "name": "measure_conduction_velocity",
@@ -26976,6 +27200,16 @@
       "neurons"
     ],
     "testFile": "crates/simbiguity-neurons/src/axon.rs"
+  },
+  {
+    "description": "Prints single-threaded and multi-threaded CPU PhotoRenderer throughput and FLIP convergence across sample counts.",
+    "filePath": "xtask/src/webgpu_prototype.rs",
+    "name": "measure_cpu_convergence",
+    "tags": [
+      "webgpu",
+      "cli"
+    ],
+    "testFile": "xtask/src/webgpu_prototype_tests.rs"
   },
   {
     "description": "Times subject and reference closures in order-alternating interleaved rounds and returns sorted per-round ratios and medians.",
@@ -26995,6 +27229,26 @@
       "flip"
     ],
     "testFile": "xtask/src/realism_tests.rs"
+  },
+  {
+    "description": "Prints average AABB and triangle test counts per primary and sun shadow ray over the flagship room BVH.",
+    "filePath": "xtask/src/webgpu_prototype.rs",
+    "name": "measure_primary_and_shadow_bvh",
+    "tags": [
+      "webgpu",
+      "cli"
+    ],
+    "testFile": "xtask/src/webgpu_prototype_tests.rs"
+  },
+  {
+    "description": "CLI subcommand orchestrating scene inventory, BVH traversal stats, CPU convergence, and dense GI probe sweeps.",
+    "filePath": "xtask/src/webgpu_prototype.rs",
+    "name": "measure_report_cmd",
+    "tags": [
+      "webgpu",
+      "cli"
+    ],
+    "testFile": "xtask/src/webgpu_prototype_tests.rs"
   },
   {
     "description": "Measures reverberation time from a response by a T30 fit to its Schroeder decay, as ISO 3382 does.",
@@ -29186,6 +29440,36 @@
     "testFile": "site/js/gl-pace.test.js"
   },
   {
+    "description": "Serializes TraceScene analytic lights into 80-byte little-endian records with a non-empty placeholder when absent.",
+    "filePath": "xtask/src/webgpu_pack.rs",
+    "name": "pack_analytic_lights",
+    "tags": [
+      "webgpu",
+      "path-tracing"
+    ],
+    "testFile": "xtask/src/webgpu_prototype_tests.rs"
+  },
+  {
+    "description": "Serializes spherical MIS area lights into 64-byte little-endian records with a non-empty placeholder when absent.",
+    "filePath": "xtask/src/webgpu_pack.rs",
+    "name": "pack_area_lights",
+    "tags": [
+      "webgpu",
+      "path-tracing"
+    ],
+    "testFile": "xtask/src/webgpu_prototype_tests.rs"
+  },
+  {
+    "description": "Serializes GpuBvhNode records into 32-byte little-endian storage words aligned for WGSL.",
+    "filePath": "xtask/src/webgpu_pack.rs",
+    "name": "pack_bvh_nodes",
+    "tags": [
+      "webgpu",
+      "path-tracing"
+    ],
+    "testFile": "xtask/src/webgpu_prototype_tests.rs"
+  },
+  {
     "description": "Serializes the cortex summary header and decimated EEG trace points into the flat OUT_BUF layout.",
     "filePath": "crates/simbiguity-rhythms-wasm/src/cortex.rs",
     "name": "pack_cortex_trace",
@@ -29196,6 +29480,26 @@
     "testFile": "crates/simbiguity-rhythms-wasm/src/cortex.rs"
   },
   {
+    "description": "Packs the 32x32 E_ss multiscatter energy-compensation LUT into 1024 little-endian f32 values.",
+    "filePath": "xtask/src/webgpu_pack.rs",
+    "name": "pack_ess_lut",
+    "tags": [
+      "webgpu",
+      "path-tracing"
+    ],
+    "testFile": "xtask/src/webgpu_prototype_tests.rs"
+  },
+  {
+    "description": "Samples each IES photometry profile at 1-degree polar steps into normalized candela multiplier tables.",
+    "filePath": "xtask/src/webgpu_pack.rs",
+    "name": "pack_ies_profiles",
+    "tags": [
+      "webgpu",
+      "path-tracing"
+    ],
+    "testFile": "xtask/src/webgpu_prototype_tests.rs"
+  },
+  {
     "description": "Packs Kuramoto order parameter, critical coupling, oscillator phases, natural frequencies, and r(t) history into the flat f64 WASM output buffer.",
     "filePath": "crates/simbiguity-rhythms-wasm/src/lib.rs",
     "name": "pack_kuramoto",
@@ -29204,6 +29508,16 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-rhythms-wasm/src/lib.rs"
+  },
+  {
+    "description": "Packs all TraceScene materials into 128-byte WGSL records alongside spectral Fresnel LUTs and per-BSDF counts.",
+    "filePath": "xtask/src/webgpu_pack.rs",
+    "name": "pack_materials_and_fresnel_luts",
+    "tags": [
+      "webgpu",
+      "path-tracing"
+    ],
+    "testFile": "xtask/src/webgpu_prototype_tests.rs"
   },
   {
     "description": "Packs all three cascades into `atlas_pixels` (`3N × 2N` RGBA8) and cascade 2 into `normal_pixels` + `mr_pixels` (`N × N` RGBA8), updating quantization scales on `scene.ocean`.",
@@ -29240,6 +29554,26 @@
       "area-lights"
     ],
     "testFile": "crates/simbiguity-render/src/ltc.rs"
+  },
+  {
+    "description": "Builds the SAH BVH and serializes an entire TraceScene into a deterministic 16-byte-aligned WGPT binary blob plus export statistics.",
+    "filePath": "xtask/src/webgpu_pack.rs",
+    "name": "pack_trace_scene",
+    "tags": [
+      "webgpu",
+      "path-tracing"
+    ],
+    "testFile": "xtask/src/webgpu_prototype_tests.rs"
+  },
+  {
+    "description": "Serializes BVH leaf-ordered triangles into 112-byte WGSL records carrying edge vectors, vertex normals, face normal, material index, and shadow flags.",
+    "filePath": "xtask/src/webgpu_pack.rs",
+    "name": "pack_triangles",
+    "tags": [
+      "webgpu",
+      "path-tracing"
+    ],
+    "testFile": "xtask/src/webgpu_prototype_tests.rs"
   },
   {
     "description": "Maps a crates/ or xtask/ repo-relative Rust path to its package directory and fallback crate name.",
@@ -29574,6 +29908,16 @@
     "filePath": "site/demos/turbid/state.js",
     "name": "parseHash",
     "testFile": "site/demos/turbid/state.test.js"
+  },
+  {
+    "description": "Validates and parses the 20-word WGPT binary header of scene.bin into section counts and byte offsets.",
+    "filePath": "scripts/webgpu-prototype/scene-layout.js",
+    "name": "parseSceneBinHeader",
+    "tags": [
+      "webgpu",
+      "path-tracing"
+    ],
+    "testFile": "site/integration/webgpu-prototype.test.js"
   },
   {
     "description": "Parses state",
@@ -30141,6 +30485,17 @@
       "fluids"
     ],
     "testFile": "crates/simbiguity-fluids/src/flip/transfer.rs"
+  },
+  {
+    "description": "Partitions a slice of triangle indices in place around a chosen SAH axis and bin threshold.",
+    "filePath": "xtask/src/webgpu_bvh.rs",
+    "name": "partition_by_sah_bin",
+    "tags": [
+      "webgpu",
+      "path-tracing",
+      "bvh"
+    ],
+    "testFile": "xtask/src/webgpu_prototype_tests.rs"
   },
   {
     "description": "Returns true when a named testPartitions entry in editor.json lists a given crate name in its dependsOn array.",
@@ -33597,6 +33952,16 @@
     }
   },
   {
+    "description": "Prints flagship room geometry, BVH, material, light, and live probe counts to stdout.",
+    "filePath": "xtask/src/webgpu_prototype.rs",
+    "name": "print_scene_inventory",
+    "tags": [
+      "webgpu",
+      "cli"
+    ],
+    "testFile": "xtask/src/webgpu_prototype_tests.rs"
+  },
+  {
     "description": "Runs standalone Barnes-Lehman-Mulla Priority-Flood depression filling and returns pit-free heights and lake depths.",
     "filePath": "crates/simbiguity-terrain/src/flow.rs",
     "name": "priority_flood",
@@ -34081,6 +34446,16 @@
     "testFile": "site/js/flocks-bridge.test.js"
   },
   {
+    "description": "Appends a little-endian f32 value to a scene binary buffer.",
+    "filePath": "xtask/src/webgpu_pack.rs",
+    "name": "push_f32",
+    "tags": [
+      "webgpu",
+      "path-tracing"
+    ],
+    "testFile": "xtask/src/webgpu_prototype_tests.rs"
+  },
+  {
     "description": "Appends `value` formatted with `decimals` fractional digits without `core::fmt`.",
     "filePath": "crates/simbiguity-colour-wasm/src/json.rs",
     "name": "push_fixed",
@@ -34290,6 +34665,16 @@
       "room"
     ],
     "testFile": "crates/simbiguity-props/src/room/mod.rs"
+  },
+  {
+    "description": "Appends a little-endian u32 value to a scene binary buffer.",
+    "filePath": "xtask/src/webgpu_pack.rs",
+    "name": "push_u32",
+    "tags": [
+      "webgpu",
+      "path-tracing"
+    ],
+    "testFile": "xtask/src/webgpu_prototype_tests.rs"
   },
   {
     "description": "Appends a base-10 unsigned 64-bit integer to a colour JSON buffer without core::fmt.",
@@ -34750,6 +35135,17 @@
     "filePath": "crates/simbiguity-geometry/src/tetmesh.rs",
     "name": "ray_parity",
     "testFile": "crates/simbiguity-geometry/src/tetmesh.rs"
+  },
+  {
+    "description": "Tests a ray against a GpuBvhNode AABB using the slab method and returns its entry distance when intersected.",
+    "filePath": "xtask/src/webgpu_bvh.rs",
+    "name": "ray_slab_enter",
+    "tags": [
+      "webgpu",
+      "path-tracing",
+      "bvh"
+    ],
+    "testFile": "xtask/src/webgpu_prototype_tests.rs"
   },
   {
     "description": "Rayleigh optical depth of sea-level air for a wavelength, proportional to wavelength to the -4.08 (Leckner).",
@@ -39350,6 +39746,16 @@
     "testFile": "site/integration/shadow-parity.test.js"
   },
   {
+    "description": "Polls Chrome's local DevTools HTTP endpoint until a page target WebSocket debugger URL becomes available.",
+    "filePath": "scripts/webgpu-prototype/webgpu-harness.js",
+    "name": "resolvePageWs",
+    "tags": [
+      "webgpu",
+      "path-tracing"
+    ],
+    "testFile": "site/integration/webgpu-prototype.test.js"
+  },
+  {
     "description": "Selects between direct CDP and Playwright backends according to explicit configuration, environment Chrome paths, and local availability.",
     "filePath": "scripts/shader-parity/webgl2-harness.js",
     "name": "resolveWebGL2Backend",
@@ -39358,6 +39764,16 @@
       "shadows"
     ],
     "testFile": "site/integration/shadow-parity.test.js"
+  },
+  {
+    "description": "Resolves the xtask executable path, preferring a pre-built target/release/xtask binary and falling back to cargo run --release -p xtask.",
+    "filePath": "scripts/webgpu-prototype/runner.js",
+    "name": "resolveXtaskCommand",
+    "tags": [
+      "webgpu",
+      "path-tracing"
+    ],
+    "testFile": "site/integration/webgpu-prototype.test.js"
   },
   {
     "description": "Helper for resolve_collisions",
@@ -40118,6 +40534,16 @@
     "testFile": "xtask/tests/cli.rs"
   },
   {
+    "description": "Dispatches xtask webgpu-prototype subcommands (export-scene, compare-flip, measure-report).",
+    "filePath": "xtask/src/webgpu_prototype.rs",
+    "name": "run",
+    "tags": [
+      "webgpu",
+      "cli"
+    ],
+    "testFile": "site/integration/webgpu-prototype.test.js"
+  },
+  {
     "description": "Runs batch budget and symbol analysis across all files listed in site/pkg-budget.txt for CLI JSON output.",
     "filePath": "scripts/wasm-size.js",
     "name": "runBatch",
@@ -40160,6 +40586,16 @@
     "testFile": "site/integration/shadow-parity.test.js"
   },
   {
+    "description": "Starts an ephemeral 127.0.0.1 static route server and executes an async WebGPU page function in headless Chromium via Playwright or CDP.",
+    "filePath": "scripts/webgpu-prototype/webgpu-harness.js",
+    "name": "runInWebGPUBrowser",
+    "tags": [
+      "webgpu",
+      "path-tracing"
+    ],
+    "testFile": "site/integration/webgpu-prototype.test.js"
+  },
+  {
     "description": "Launches headless Chromium SwiftShader WebGL2 to evaluate unmodified pbr.frag and its 18 fault mutations against Rust ground truth.",
     "filePath": "scripts/shader-parity/pbr-runner.js",
     "name": "runPbrParityInBrowser",
@@ -40168,6 +40604,16 @@
       "pbr-lighting"
     ],
     "testFile": "site/integration/p0-shader-parity.test.js"
+  },
+  {
+    "description": "End-to-end WebGPU prototype orchestrator that exports TraceScene, runs pathtrace.wgsl in headless Chromium WebGPU, and compares the output against CPU PhotoRenderer via FLIP.",
+    "filePath": "scripts/webgpu-prototype/runner.js",
+    "name": "runPrototypeComparison",
+    "tags": [
+      "webgpu",
+      "path-tracing"
+    ],
+    "testFile": "site/integration/webgpu-prototype.test.js"
   },
   {
     "description": "Orchestrates headless SwiftShader WebGL2 rendering of pbr.frag variants and summarizes interior parity error metrics against reference math.",
@@ -40232,6 +40678,16 @@
     "testFile": "crates/simbiguity-reference/src/ground_truth/colorchecker.rs"
   },
   {
+    "description": "Sweeps dense full-geometry probe grids on flagship-room Noon and prints live-vs-reference FLIP deltas.",
+    "filePath": "xtask/src/webgpu_prototype.rs",
+    "name": "run_gi_probe_density_sweep",
+    "tags": [
+      "webgpu",
+      "cli"
+    ],
+    "testFile": "xtask/src/webgpu_prototype_tests.rs"
+  },
+  {
     "description": "Simulates a Hodgkin-Huxley membrane patch with optional paired pulses and packs voltage, gating, and spike metrics.",
     "filePath": "crates/simbiguity-neurons-wasm/src/membrane.rs",
     "name": "run_hh_simulate",
@@ -40240,6 +40696,16 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-neurons-wasm/src/lib.rs"
+  },
+  {
+    "description": "Evaluates dense full-geometry probes on flagship-room Evening Lamplight and prints FLIP deltas to stdout.",
+    "filePath": "xtask/src/webgpu_prototype.rs",
+    "name": "run_lamplight_gi_experiment",
+    "tags": [
+      "webgpu",
+      "cli"
+    ],
+    "testFile": "xtask/src/webgpu_prototype_tests.rs"
   },
   {
     "description": "Evaluates simulated and analytic LIF firing rates across a current sweep and packs curve data plus rheobase metrics.",
@@ -41213,6 +41679,16 @@
       "colonisation"
     ],
     "testFile": "crates/simbiguity-plants/src/lib.rs"
+  },
+  {
+    "description": "Sends a single JSON-RPC command over a Chrome DevTools Protocol WebSocket with timeout and page-exception handling.",
+    "filePath": "scripts/webgpu-prototype/webgpu-harness.js",
+    "name": "sendCdp",
+    "tags": [
+      "webgpu",
+      "path-tracing"
+    ],
+    "testFile": "site/integration/webgpu-prototype.test.js"
   },
   {
     "description": "Sends a single Runtime.evaluate JSON-RPC command over Node's built-in WebSocket to a Chrome DevTools page target and returns its value.",
@@ -43829,6 +44305,17 @@
     "testFile": "site/demos/materials/photo-controller.test.js"
   },
   {
+    "description": "Recursively builds a GpuBvhNode subtree via 8-bin SAH or median fallback and records child node indices.",
+    "filePath": "xtask/src/webgpu_bvh.rs",
+    "name": "split_bvh_node",
+    "tags": [
+      "webgpu",
+      "path-tracing",
+      "bvh"
+    ],
+    "testFile": "xtask/src/webgpu_prototype_tests.rs"
+  },
+  {
     "description": "Clear-sky daylight split under cloud cover `n`: the direct beam and the diffuse (sky) light, in the same units as the inputs (lux or W/m²).  The total follows [`cloud_transmission`]. The beam gets through only where the sky is clear, so on average it scales with `1 − n`. Whatever of the total is not beam arrives as diffuse light scattered by the cloud. That is why a broken-cloud sky is *brighter* all round than a clear blue one, and why an overcast day casts no shadows.",
     "filePath": "crates/simbiguity-weather/src/derived.rs",
     "name": "split_daylight",
@@ -44119,6 +44606,16 @@
       "webgl2"
     ],
     "testFile": "site/js/gl-setup.test.js"
+  },
+  {
+    "description": "Starts an ephemeral 127.0.0.1 HTTP server serving an in-memory route map so headless WebGPU pages load WGSL and binary buffers over a secure origin.",
+    "filePath": "scripts/webgpu-prototype/webgpu-harness.js",
+    "name": "startStaticRouteServer",
+    "tags": [
+      "webgpu",
+      "path-tracing"
+    ],
+    "testFile": "site/integration/webgpu-prototype.test.js"
   },
   {
     "description": "Schedules a random foreperiod before lighting the simple or 2-choice reaction-time lamp.",
@@ -48512,6 +49009,16 @@
     "testFile": "site/integration/shadow-parity.test.js"
   },
   {
+    "description": "Listens to a spawned Chrome process's stderr until the DevTools WebSocket port banner is emitted.",
+    "filePath": "scripts/webgpu-prototype/webgpu-harness.js",
+    "name": "waitForDevToolsPort",
+    "tags": [
+      "webgpu",
+      "path-tracing"
+    ],
+    "testFile": "site/integration/webgpu-prototype.test.js"
+  },
+  {
     "description": "Wakes every sleeping body joined through any chain of joints to an awake one.",
     "filePath": "crates/simbiguity-physics/src/solver.rs",
     "name": "wake_joined",
@@ -51387,6 +51894,16 @@
     "testFile": "crates/simbiguity-life-wasm/src/tests.rs"
   },
   {
+    "description": "Writes gpu.png, cpu-ref.png, and flip.png heatmap images to an output directory for visual inspection.",
+    "filePath": "xtask/src/webgpu_prototype.rs",
+    "name": "write_comparison_images",
+    "tags": [
+      "webgpu",
+      "cli"
+    ],
+    "testFile": "xtask/src/webgpu_prototype_tests.rs"
+  },
+  {
     "description": "Serializes a Mendelian CrossReport (parents, chi-squared, Punnett grid, ratios, sample preview) to JSON.",
     "filePath": "crates/simbiguity-life-wasm/src/readouts.rs",
     "name": "write_cross_json",
@@ -51732,6 +52249,16 @@
     "filePath": "crates/simbiguity-rhythms-wasm/src/lib.rs",
     "name": "write_rhythms_error",
     "testFile": "site/integration/rhythms-wasm.test.js"
+  },
+  {
+    "description": "Writes the 20-word WGPT binary header containing magic, version, section counts, byte offsets, and total length.",
+    "filePath": "xtask/src/webgpu_pack.rs",
+    "name": "write_scene_header",
+    "tags": [
+      "webgpu",
+      "path-tracing"
+    ],
+    "testFile": "xtask/src/webgpu_prototype_tests.rs"
   },
   {
     "description": "Appends screenGiCases JSON testing env_brdf and env_brdf_clearcoat read from MRT attachment o_surface.",

@@ -953,8 +953,8 @@ fn house_flip_vs_reference() {
     );
 }
 
-/// Zero non-house floors in `site/realism-floor.txt` may be raised above their
-/// committed pre-fix ceilings while ratcheting `house`.
+/// Zero floors in `site/realism-floor.txt` may be raised above their committed
+/// pre-fix ceilings while ratcheting `materials`, `indirect`, and `house`.
 #[test]
 fn other_floors_not_raised() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -966,9 +966,10 @@ fn other_floors_not_raised() {
     let baseline_caps = [
         ("flagship-room", 0.10),
         ("walk", 0.15),
-        ("materials", 0.18),
+        ("house", 0.15),
+        ("materials", 0.08),
         ("shadows", 0.10),
-        ("indirect", 0.18),
+        ("indirect", 0.15),
         ("camera", 0.15),
         ("circuit-3d", 0.08),
         ("physics", 0.10),
@@ -985,7 +986,263 @@ fn other_floors_not_raised() {
     }
     assert_eq!(
         raised, 0,
-        "other_floors_not_raised failed: {raised} non-house demo floor(s) were raised"
+        "other_floors_not_raised failed: {raised} demo floor(s) were raised"
+    );
+}
+
+/// The materials demo's live renderer matches its native path-traced reference
+/// within FLIP <= 0.10, with zero unshadowed lights and zero floating objects,
+/// and `site/realism-floor.txt` ratchets `materials flip` to <= 0.10.
+#[test]
+fn materials_flip_vs_reference() {
+    let demo = build_demo("materials").expect("materials canonical demo must build");
+    let (score, _, _, _) = score_scene(
+        demo.slug,
+        demo.title,
+        &demo.scene,
+        &demo.camera,
+        DEFAULT_WIDTH,
+        DEFAULT_HEIGHT,
+        DEFAULT_SAMPLES,
+        None,
+    );
+    assert!(
+        score.flip_mean <= 0.10,
+        "materials live vs reference FLIP {:.4} exceeds 0.10 target",
+        score.flip_mean
+    );
+    assert_eq!(score.lights_without_shadow, 0);
+    assert_eq!(score.floating_objects, 0);
+
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .expect("workspace root");
+    let floor_src =
+        fs::read_to_string(root.join("site/realism-floor.txt")).expect("read realism-floor.txt");
+    let floors = parse_floors(&floor_src).expect("parse realism-floor.txt");
+    let materials_floor = floors
+        .get("materials")
+        .and_then(|f| f.max_flip)
+        .expect("materials flip floor must be recorded");
+    assert!(
+        materials_floor <= 0.10,
+        "site/realism-floor.txt materials flip floor {materials_floor:.2} must be <= 0.10"
+    );
+}
+
+/// The indirect-light demo's live renderer matches its native path-traced
+/// reference within FLIP <= 0.10, with zero unshadowed lights and zero floating
+/// objects, and `site/realism-floor.txt` ratchets `indirect flip` to <= 0.10.
+#[test]
+fn indirect_flip_vs_reference() {
+    let demo = build_demo("indirect").expect("indirect canonical demo must build");
+    let (score, _, _, _) = score_scene(
+        demo.slug,
+        demo.title,
+        &demo.scene,
+        &demo.camera,
+        DEFAULT_WIDTH,
+        DEFAULT_HEIGHT,
+        DEFAULT_SAMPLES,
+        None,
+    );
+    assert!(
+        score.flip_mean <= 0.10,
+        "indirect live vs reference FLIP {:.4} exceeds 0.10 target",
+        score.flip_mean
+    );
+    assert_eq!(score.lights_without_shadow, 0);
+    assert_eq!(score.floating_objects, 0);
+
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .expect("workspace root");
+    let floor_src =
+        fs::read_to_string(root.join("site/realism-floor.txt")).expect("read realism-floor.txt");
+    let floors = parse_floors(&floor_src).expect("parse realism-floor.txt");
+    let indirect_floor = floors
+        .get("indirect")
+        .and_then(|f| f.max_flip)
+        .expect("indirect flip floor must be recorded");
+    assert!(
+        indirect_floor <= 0.10,
+        "site/realism-floor.txt indirect flip floor {indirect_floor:.2} must be <= 0.10"
+    );
+}
+
+/// Two independent path-traced reference renders with different seeds agree
+/// within FLIP <= 0.01 for both `materials` and `indirect`, confirming both
+/// Monte Carlo references have converged.
+#[test]
+fn materials_and_indirect_references_converged() {
+    let mat = build_demo("materials").expect("materials canonical demo must build");
+    let mat_a = render_reference_with_seed(&mat.scene, &mat.camera, 64, 40, 256, 0);
+    let mat_b = render_reference_with_seed(&mat.scene, &mat.camera, 64, 40, 256, 1);
+    let (mat_flip, _) = flip(&mat_a, &mat_b);
+    assert!(
+        mat_flip <= 0.01,
+        "materials reference two-seed FLIP {mat_flip:.5} exceeds 0.01 convergence target"
+    );
+
+    let ind = build_demo("indirect").expect("indirect canonical demo must build");
+    let ind_a = render_reference_with_seed(&ind.scene, &ind.camera, 32, 20, 4096, 0);
+    let ind_b = render_reference_with_seed(&ind.scene, &ind.camera, 32, 20, 4096, 1);
+    let (ind_flip, _) = flip(&ind_a, &ind_b);
+    assert!(
+        ind_flip <= 0.01,
+        "indirect reference two-seed FLIP {ind_flip:.5} exceeds 0.01 convergence target"
+    );
+}
+
+/// `docs/realism/materials.md` and `docs/realism/indirect.md` record region,
+/// per-material, light-path, and setting breakdowns alongside before/after
+/// rendered PNGs, and `analyze_scene` computes non-empty per-material attribution
+/// with zero material mismatch on both demos.
+#[test]
+fn materials_and_indirect_breakdowns_recorded() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .expect("workspace root");
+    let images_dir = root.join("docs/realism/images");
+
+    let checks: &[(&str, &[&str], &[&str])] = &[
+        (
+            "docs/realism/materials.md",
+            &[
+                "Attribution by Image Region",
+                "Attribution by Material",
+                "Attribution by Light Path",
+                "Attribution by Setting",
+                "Attribution Across All 15 Material Swatches",
+            ],
+            &[
+                "materials-before-live.png",
+                "materials-before-ref.png",
+                "materials-before-flip.png",
+                "materials-before-direct-live.png",
+                "materials-before-direct-ref.png",
+                "materials-before-indirect-live.png",
+                "materials-before-indirect-ref.png",
+                "materials-after-live.png",
+                "materials-after-ref.png",
+                "materials-after-flip.png",
+            ],
+        ),
+        (
+            "docs/realism/indirect.md",
+            &[
+                "Attribution by Image Region",
+                "Attribution by Material / Surface Group",
+                "Attribution by Light Path",
+                "Attribution by Setting",
+            ],
+            &[
+                "indirect-before-live.png",
+                "indirect-before-ref.png",
+                "indirect-before-flip.png",
+                "indirect-before-direct-live.png",
+                "indirect-before-direct-ref.png",
+                "indirect-before-indirect-live.png",
+                "indirect-before-indirect-ref.png",
+                "indirect-after-live.png",
+                "indirect-after-ref.png",
+                "indirect-after-flip.png",
+                "indirect-floor-before-live.png",
+                "indirect-floor-after-live.png",
+            ],
+        ),
+    ];
+
+    for (doc_path, headings, images) in checks {
+        let doc = fs::read_to_string(root.join(doc_path))
+            .unwrap_or_else(|e| panic!("missing {doc_path}: {e}"));
+        for heading in *headings {
+            assert!(
+                doc.contains(heading),
+                "{doc_path} missing required breakdown section `{heading}`"
+            );
+        }
+        for name in *images {
+            assert!(
+                doc.contains(name) && images_dir.join(name).is_file(),
+                "{doc_path} missing referenced breakdown image `{name}`"
+            );
+        }
+    }
+
+    for slug in ["materials", "indirect"] {
+        let demo = build_demo(slug).unwrap_or_else(|| panic!("{slug} demo must build"));
+        let (bd, _) = analyze_scene(demo.slug, &demo.scene, &demo.camera, 32, 20, 2);
+        assert_eq!(bd.top_regions.len(), 10);
+        assert!(!bd.per_material.is_empty());
+        assert_eq!(bd.light_paths.material_mismatch_fraction, 0.0);
+        assert!(bd.light_paths.full_flip.is_finite());
+        assert!(bd.settings.tone_curve_identical);
+    }
+}
+
+/// Every shared renderer fix introduced for `materials` and `indirect` realism
+/// is pinned by a dedicated computed unit or WebGL2 parity test against the
+/// Rust BRDF/probe/IBL model or path tracer (acceptance value: 0 uncovered fixes).
+#[test]
+fn fixes_have_computed_tests() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .expect("workspace root");
+    let required: &[(&str, &str)] = &[
+        (
+            "crates/simbiguity-render/src/screen_gi.rs",
+            "fn env_brdf_spectral_scales_white_directional_albedo_and_matches_conductor_fresnel",
+        ),
+        (
+            "crates/simbiguity-render/src/screen_gi.rs",
+            "fn rough_grazing_indirect_diffuse_energy_matches_hemisphere_brdf_integral",
+        ),
+        (
+            "crates/simbiguity-render/src/probes/gi_scene.rs",
+            "fn mesh_trace_detects_inside_back_face_when_origin_is_inside_closed_box",
+        ),
+        (
+            "crates/simbiguity-reference/src/render.rs",
+            "fn backlit_thin_sss_matches_burley_thin_transmittance_formula",
+        ),
+        (
+            "crates/simbiguity-reference/src/render.rs",
+            "fn indirect_spec_and_coat_applies_spectral_fresnel_clearcoat_and_multiscatter",
+        ),
+        (
+            "crates/simbiguity-reference/src/render.rs",
+            "fn render_live_transmission_applies_snell_refraction_and_beer_lambert",
+        ),
+        (
+            "crates/simbiguity-reference/src/render.rs",
+            "fn shade_direct_lights_uses_brdf_in_frame_for_anisotropic_surfaces",
+        ),
+        (
+            "crates/simbiguity-reference/src/render.rs",
+            "fn shade_indirect_ambient_samples_prefiltered_sky_ibl_outdoors",
+        ),
+        (
+            "crates/simbiguity-render-wasm/src/indirect_scene.rs",
+            "fn hallway_probes_receive_multi_bounce_irradiance_above_ambient",
+        ),
+        (
+            "site/integration/p0-shader-parity.test.js",
+            "verifies pbr frag spectral env_brdf indirect specular matches Rust model",
+        ),
+    ];
+    let mut missing = Vec::new();
+    for (rel_path, fn_sig) in required {
+        let src = fs::read_to_string(root.join(rel_path))
+            .unwrap_or_else(|e| panic!("reading {rel_path}: {e}"));
+        if !src.contains(fn_sig) {
+            missing.push(format!("{rel_path}::{fn_sig}"));
+        }
+    }
+    assert_eq!(
+        missing.len(),
+        0,
+        "fixes_have_computed_tests failed: missing computed test(s): {missing:?}"
     );
 }
 

@@ -39,6 +39,14 @@ pub const DOOR: (f64, f64, f64) = (2.4, 3.6, 2.4);
 pub const WINDOW: (f64, f64, f64, f64) = (-3.8, -2.2, 0.9, 2.5);
 /// The hall beyond the doorway: x range and far end.
 pub const HALL: (f64, f64, f64) = (1.8, 4.2, -10.0);
+/// Combined interior box spanned by the probes: both the Foyer (`z ∈ [-6, 0]`)
+/// and the lamplit hall beyond the doorway (`z ∈ [-10, -6.15]`), capped at the
+/// hall's 3.0 m ceiling so the top probe layer stays in open air in both rooms
+/// while `ProbeGrid::coverage()` still covers the 3.2 m Foyer ceiling.
+pub const INTERIOR: Aabb = Aabb {
+    min: Vec3::new(0.0, 0.0, HALL.2),
+    max: Vec3::new(6.0, 3.0, 0.0),
+};
 /// Where the chandelier's light hangs.
 pub const CHANDELIER_AT: Vec3 = Vec3::new(3.0, 2.45, -3.0);
 /// The chandelier's output: six 500 lm candle bulbs.
@@ -117,7 +125,23 @@ impl Builder {
 /// walls), so it takes more like 25: under half a second at 60 frames a
 /// second, and with no pop.
 pub fn foyer_probes() -> Probes {
-    let grid = ProbeGrid::spanning(&FOYER, PROBE_SPACING, PROBE_INSET);
+    // 6 × 3 × 6 = 108 probes spanning both the Foyer and the lamplit hall
+    // beyond the doorway, keeping every probe clear of the north dividing wall
+    // (z ∈ [-6.15, -6.00]), hall side walls (x ∈ [1.65, 1.80] and [4.20, 4.35]),
+    // hall ceiling (y ∈ [3.00, 3.10]), and Foyer furniture.
+    let counts = [6, 3, 6];
+    let size = INTERIOR.size();
+    let inset = Vec3::new(PROBE_INSET, PROBE_INSET, PROBE_INSET);
+    let span = size - inset * 2.0;
+    let grid = ProbeGrid {
+        origin: INTERIOR.min + inset,
+        spacing: Vec3::new(
+            span.x / (counts[0] - 1) as f64,
+            span.y / (counts[1] - 1) as f64,
+            span.z / (counts[2] - 1) as f64,
+        ),
+        counts,
+    };
     let settings = ProbeSettings {
         rays_per_probe: PROBE_RAYS,
         rays_per_frame: PROBE_RAYS * grid.len(),
@@ -339,10 +363,10 @@ mod tests {
     use super::*;
     use simbiguity_render::GiScene;
 
-    /// The Foyer has 108 probes, 6 × 3 × 6, spanning the room: the first a
-    /// few centimetres in from one corner, the last as far in from the
-    /// opposite corner. The page's text ("a hundred and eight probes",
-    /// "5,184 rays") depends on these numbers.
+    /// The Foyer + Hall interior has 108 probes, 6 × 3 × 6, spanning both rooms
+    /// (`INTERIOR`, capped at 3.0 m): the first a few centimetres in from one
+    /// corner, the last as far in from the opposite corner. The page's text
+    /// ("a hundred and eight probes", "5,184 rays") depends on these numbers.
     #[test]
     fn foyer_has_108_probes_wall_to_wall() {
         let p = foyer_probes();
@@ -351,11 +375,12 @@ mod tests {
         let first = p.grid.position(0);
         let last = p.grid.position(p.grid.len() - 1);
         assert!(
-            (first - (FOYER.min + Vec3::new(PROBE_INSET, PROBE_INSET, PROBE_INSET))).length()
+            (first - (INTERIOR.min + Vec3::new(PROBE_INSET, PROBE_INSET, PROBE_INSET))).length()
                 < 1e-9
         );
         assert!(
-            (last - (FOYER.max - Vec3::new(PROBE_INSET, PROBE_INSET, PROBE_INSET))).length() < 1e-9
+            (last - (INTERIOR.max - Vec3::new(PROBE_INSET, PROBE_INSET, PROBE_INSET))).length()
+                < 1e-9
         );
     }
 
@@ -416,5 +441,32 @@ mod tests {
         let f = foyer();
         assert!(f.scene.screen_gi.ao && f.scene.screen_gi.reflections);
         assert_eq!(f.scene.post.tone, simbiguity_render::Tone::Filmic);
+    }
+
+    /// Baking the Foyer's `ProbeGrid` against `GiScene` produces real
+    /// multi-bounce irradiance inside the lamplit hallway (`z < -6.2`), far
+    /// exceeding the `ambient_lux = 4.0` fallback that a Foyer-only grid left
+    /// behind, while keeping probes inside the hall's 3.0 m ceiling.
+    #[test]
+    fn hallway_probes_receive_multi_bounce_irradiance_above_ambient() {
+        let mut f = foyer();
+        let gi = GiScene::from_scene(&f.scene);
+        let p = f.scene.probes.as_mut().expect("foyer must have probes");
+        for _ in 0..40 {
+            p.update(&gi);
+        }
+        let hall_pos = Vec3::new(3.0, 1.4, -8.2);
+        let hall_irrad = p.irradiance_or(f.scene.ambient_lux, hall_pos, Vec3::Y);
+        let hall_luma = 0.2126 * hall_irrad[0] + 0.7152 * hall_irrad[1] + 0.0722 * hall_irrad[2];
+        assert!(
+            hall_luma > f.scene.ambient_lux * 5.0,
+            "hallway probe irradiance ({hall_irrad:?}, luma={hall_luma:.1} lx) must far exceed ambient fallback ({:.1} lx)",
+            f.scene.ambient_lux
+        );
+        // Warm hall lamp (1500 lm, [1.0, 0.86, 0.66]) + cream walls produce R > G > B bounce.
+        assert!(
+            hall_irrad[0] > hall_irrad[1] && hall_irrad[1] > hall_irrad[2],
+            "hallway bounce should preserve warm spectrum: {hall_irrad:?}"
+        );
     }
 }

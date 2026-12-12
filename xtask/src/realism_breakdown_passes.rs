@@ -6,14 +6,15 @@ use simbiguity_geometry::Ray;
 use simbiguity_math::{Mat4, Vec3};
 use simbiguity_reference::{srgb_to_linear, RgbImage};
 use simbiguity_render::brdf::{
-    ambient, brdf, exposure, illuminance, illuminance_with_ies, schlick_f, sheen_albedo_approx,
-    MIN_ROUGHNESS, PI,
+    ambient, brdf_in_frame, directional_albedo, exposure, illuminance, illuminance_with_ies,
+    multiscatter_scale, sample_multiscatter_lut, schlick_f, sheen_albedo_approx, spectral_fresnel,
+    DIELECTRIC_F0, MIN_ROUGHNESS, PI,
 };
 use simbiguity_render::camera::Camera;
 use simbiguity_render::pathtrace::{trace_radiance, TraceHit};
 use simbiguity_render::probes::EPSILON;
 use simbiguity_render::scene::{LightSource, Material, Scene, Shading};
-use simbiguity_render::screen_gi::env_brdf_clearcoat;
+use simbiguity_render::screen_gi::{env_brdf, env_brdf_spectral};
 use simbiguity_render::tonemap::{srgb_encode, tonemap};
 use simbiguity_render::TraceScene;
 
@@ -206,7 +207,15 @@ fn shade_direct(
         if e <= 0.0 {
             continue;
         }
-        let f = brdf(n, v, l_dir, material);
+        let f = brdf_in_frame(
+            n,
+            hit.tangent,
+            hit.bitangent,
+            v,
+            l_dir,
+            material,
+            trace_scene.ess_lut.as_ref(),
+        );
         for c in 0..3 {
             total[c] += f[c] * e * f64::from(color[c]);
         }
@@ -214,15 +223,28 @@ fn shade_direct(
     total
 }
 
-fn shade_indirect(scene: &Scene, hit: &TraceHit, v: Vec3, material: &Material) -> [f64; 3] {
+fn shade_indirect(
+    scene: &Scene,
+    trace_scene: &TraceScene,
+    hit: &TraceHit,
+    v: Vec3,
+    material: &Material,
+) -> [f64; 3] {
     let n = hit.normal;
     let nv = n.dot(v).clamp(0.0, 1.0);
-    let irrad = if let Some(probes) = &scene.probes {
-        probes.irradiance_or(scene.ambient_lux, hit.point, n)
+    let outdoor_ibl = scene.sky_ibl.as_ref().is_some_and(|ibl| ibl.outdoor);
+    let irrad = if !outdoor_ibl {
+        if let Some(probes) = &scene.probes {
+            probes.irradiance_or(scene.ambient_lux, hit.point, n)
+        } else if let Some(ibl) = &scene.sky_ibl {
+            ibl.sh.irradiance(n)
+        } else if scene.ambient_lux > 0.0 {
+            return ambient(material, nv, scene.ambient_lux);
+        } else {
+            return [0.0; 3];
+        }
     } else if let Some(ibl) = &scene.sky_ibl {
         ibl.sh.irradiance(n)
-    } else if scene.ambient_lux > 0.0 {
-        return ambient(material, nv, scene.ambient_lux);
     } else {
         return [0.0; 3];
     };
@@ -234,18 +256,41 @@ fn shade_indirect(scene: &Scene, hit: &TraceHit, v: Vec3, material: &Material) -
     let r0 = (ior - 1.0) / (ior + 1.0);
     let df0 = r0 * r0;
     let f0 = color.map(|c| df0 * (1.0 - metallic) + c * metallic);
-    let fv = schlick_f(f0, nv);
-    let (mut spec, coat_fc) = env_brdf_clearcoat(
-        f0,
-        roughness,
-        nv,
-        f64::from(material.clearcoat),
-        f64::from(material.clearcoat_roughness),
-    );
+    let spectral_fv = spectral_fresnel(material, nv);
+    let base_spec = match spectral_fv {
+        Some(sf) => env_brdf_spectral(sf, roughness, nv),
+        None => env_brdf(f0, roughness, nv),
+    };
+    let coat = f64::from(material.clearcoat).clamp(0.0, 1.0);
+    let (mut spec, coat_fc) = if coat > 0.0 {
+        let coat_spec = env_brdf(
+            [DIELECTRIC_F0; 3],
+            f64::from(material.clearcoat_roughness),
+            nv,
+        )[0] * coat;
+        let fc = schlick_f([DIELECTRIC_F0; 3], nv)[0] * coat;
+        (
+            base_spec.map(|b| (b * (1.0 - fc) + coat_spec).clamp(0.0, 1.0)),
+            fc,
+        )
+    } else {
+        (base_spec, 0.0)
+    };
+    if material.multiscatter {
+        let e_ss = match trace_scene.ess_lut.as_ref() {
+            Some(tex) => sample_multiscatter_lut(tex, nv, roughness),
+            None => directional_albedo(nv, roughness),
+        };
+        let ms = multiscatter_scale(f0, e_ss);
+        for c in 0..3 {
+            spec[c] = (spec[c] * ms[c]).clamp(0.0, 1.0);
+        }
+    }
     let mut diff = [0.0; 3];
     for c in 0..3 {
         diff[c] =
-            (1.0 - fv[c]) * color[c] * (1.0 - metallic) * (1.0 - transmission) * irrad[c] / PI;
+            (1.0 - base_spec[c]) * color[c] * (1.0 - metallic) * (1.0 - transmission) * irrad[c]
+                / PI;
     }
     let sheen = material.sheen_color.map(|c| f64::from(c).clamp(0.0, 1.0));
     let sheen_max = sheen[0].max(sheen[1]).max(sheen[2]);
@@ -263,9 +308,25 @@ fn shade_indirect(scene: &Scene, hit: &TraceHit, v: Vec3, material: &Material) -
             *d *= 1.0 - coat_fc;
         }
     }
+    let refl_dir = (n * (2.0 * n.dot(v)) - v).normalize().unwrap_or(n);
+    let reflected = if let Some(ibl) = &scene.sky_ibl {
+        if ibl.outdoor || scene.probes.is_none() {
+            ibl.sample_prefiltered(refl_dir, roughness)
+        } else {
+            let env_irrad = scene.probes.as_ref().map_or(irrad, |p| {
+                p.irradiance_or(scene.ambient_lux, hit.point, refl_dir)
+            });
+            [env_irrad[0] / PI, env_irrad[1] / PI, env_irrad[2] / PI]
+        }
+    } else if let Some(probes) = &scene.probes {
+        let env_irrad = probes.irradiance_or(scene.ambient_lux, hit.point, refl_dir);
+        [env_irrad[0] / PI, env_irrad[1] / PI, env_irrad[2] / PI]
+    } else {
+        [irrad[0] / PI, irrad[1] / PI, irrad[2] / PI]
+    };
     let mut out = [0.0; 3];
     for c in 0..3 {
-        out[c] = diff[c] + spec[c] * irrad[c] / PI;
+        out[c] = diff[c] + spec[c] * reflected[c];
     }
     out
 }
@@ -329,11 +390,11 @@ pub(crate) fn render_live_pass(
                         LiveMode::DirectUnshadowed => {
                             shade_direct(scene, trace_scene, &shadowed, &hit, v, &mat, false)
                         }
-                        LiveMode::IndirectOnly => shade_indirect(scene, &hit, v, &mat),
+                        LiveMode::IndirectOnly => shade_indirect(scene, trace_scene, &hit, v, &mat),
                         LiveMode::NoEmissive => {
                             let d =
                                 shade_direct(scene, trace_scene, &shadowed, &hit, v, &mat, true);
-                            let ind = shade_indirect(scene, &hit, v, &mat);
+                            let ind = shade_indirect(scene, trace_scene, &hit, v, &mat);
                             [d[0] + ind[0], d[1] + ind[1], d[2] + ind[2]]
                         }
                     }

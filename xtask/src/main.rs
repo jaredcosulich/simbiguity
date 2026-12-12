@@ -23,6 +23,7 @@ mod import_prim;
 mod libtest_output;
 mod realism;
 mod realism_breakdown;
+mod realism_breakdown_nodes;
 mod realism_breakdown_passes;
 mod realism_checks;
 mod realism_demos;

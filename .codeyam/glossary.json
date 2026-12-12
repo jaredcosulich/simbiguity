@@ -5908,6 +5908,16 @@
     "testFile": "crates/simbiguity-render-wasm/src/landscape_scene.rs"
   },
   {
+    "description": "Aggregates per-material FLIP error, pixel share, and live-vs-reference luminance across surface groups in a rendered scene.",
+    "filePath": "xtask/src/realism_breakdown.rs",
+    "name": "build_material_breakdown",
+    "tags": [
+      "realism",
+      "flip"
+    ],
+    "testFile": "xtask/src/realism_tests.rs"
+  },
+  {
     "description": "Maps each TraceScene material index back to its originating Scene::nodes index while skipping promoted emitter bulbs and glow meshes.",
     "filePath": "crates/simbiguity-reference/src/render.rs",
     "name": "build_material_to_node_map",
@@ -13229,14 +13239,54 @@
     "testFile": "site/demos/rhythms/state.test.js"
   },
   {
-    "description": "Labels a house scene node by room number and architectural or furniture role for top-region FLIP attribution tables.",
-    "filePath": "xtask/src/realism_breakdown.rs",
+    "description": "Fallback surface-group classifier for general PBR scenes based on shading mode, transmission, subsurface, and metallic flags.",
+    "filePath": "xtask/src/realism_breakdown_nodes.rs",
+    "name": "describe_generic_node",
+    "tags": [
+      "realism",
+      "flip"
+    ],
+    "testFile": "xtask/src/realism_breakdown_nodes.rs"
+  },
+  {
+    "description": "Classifies walkable-house nodes by room and architectural or furniture kind for FLIP attribution tables.",
+    "filePath": "xtask/src/realism_breakdown_nodes.rs",
     "name": "describe_house_node",
     "tags": [
       "realism",
       "flip"
     ],
     "testFile": "xtask/src/realism_tests.rs"
+  },
+  {
+    "description": "Classifies nodes in the foyer-and-hallway indirect light scene into named surface groups for per-material FLIP attribution.",
+    "filePath": "xtask/src/realism_breakdown_nodes.rs",
+    "name": "describe_indirect_node",
+    "tags": [
+      "realism",
+      "flip"
+    ],
+    "testFile": "xtask/src/realism_breakdown_nodes.rs"
+  },
+  {
+    "description": "Classifies nodes in the materials showcase scene into named surface groups for per-material FLIP attribution.",
+    "filePath": "xtask/src/realism_breakdown_nodes.rs",
+    "name": "describe_materials_node",
+    "tags": [
+      "realism",
+      "flip"
+    ],
+    "testFile": "xtask/src/realism_breakdown_nodes.rs"
+  },
+  {
+    "description": "Dispatches a scene node index to its demo-specific human-readable surface label for FLIP region and material tables.",
+    "filePath": "xtask/src/realism_breakdown_nodes.rs",
+    "name": "describe_node",
+    "tags": [
+      "realism",
+      "flip"
+    ],
+    "testFile": "xtask/src/realism_breakdown_nodes.rs"
   },
   {
     "description": "A turned brass desk lamp resting on `y = 0` (height ~0.46 m) with weighted foot, turned column, linen shade and warm bulb.",
@@ -15274,6 +15324,16 @@
       "3d-rendering",
       "indirect-light",
       "layered-surfaces"
+    ],
+    "testFile": "crates/simbiguity-render/src/screen_gi.rs"
+  },
+  {
+    "description": "Computes split-sum specular directional albedo by scaling white-conductor GGX directional albedo with an explicit spectral or thin-film Fresnel curve.",
+    "filePath": "crates/simbiguity-render/src/screen_gi.rs",
+    "name": "env_brdf_spectral",
+    "tags": [
+      "indirect-light",
+      "pbr"
     ],
     "testFile": "crates/simbiguity-render/src/screen_gi.rs"
   },
@@ -22105,6 +22165,19 @@
     "testFile": "site/js/indirect-bridge.test.js"
   },
   {
+    "description": "CLI subcommand handler that renders and writes FLIP error breakdown diagnostics for the indirect demo Shot::Floor view.",
+    "filePath": "xtask/src/realism_breakdown.rs",
+    "name": "indirect_floor_cmd",
+    "tags": [
+      "realism",
+      "cli"
+    ],
+    "untestabilityReason": {
+      "justification": "CLI argument parser and filesystem PNG writer delegating to analyze_scene.",
+      "kind": "platform-glue"
+    }
+  },
+  {
     "description": "Reference irradiance minus the lamps' direct light: the bounced light the probes must match.",
     "filePath": "crates/simbiguity-render/src/pathtrace.rs",
     "name": "indirect_irradiance",
@@ -22112,6 +22185,17 @@
       "indirect-light"
     ],
     "testFile": "crates/simbiguity-render/src/pathtrace.rs"
+  },
+  {
+    "description": "Computes split-sum indirect specular albedo with spectral or thin-film Fresnel, dielectric clearcoat attenuation, and Kulla-Conty multiscatter scaling.",
+    "filePath": "crates/simbiguity-reference/src/render.rs",
+    "name": "indirect_spec_and_coat",
+    "tags": [
+      "realism",
+      "render",
+      "pbr"
+    ],
+    "testFile": "crates/simbiguity-reference/src/render.rs"
   },
   {
     "description": "Infers a matching catalog material id from an imported part's PBR metallic, albedo and roughness factors so UV-less models receive realistic triplanar textures.",
@@ -26732,6 +26816,19 @@
       "pbr-lighting"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/materials_scene.rs"
+  },
+  {
+    "description": "CLI subcommand handler that runs per-swatch FLIP error breakdowns across all 15 materials demo presets.",
+    "filePath": "xtask/src/realism_breakdown.rs",
+    "name": "materials_swatches_cmd",
+    "tags": [
+      "realism",
+      "cli"
+    ],
+    "untestabilityReason": {
+      "justification": "CLI argument parser and stdout table printer delegating to analyze_scene.",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "The largest absolute value in a vector: the solver's residual measure.",
@@ -41623,6 +41720,17 @@
     "testFile": "xtask/src/realism_tests.rs"
   },
   {
+    "description": "Evaluates thin-slab backlit subsurface transmittance for direct lights using Burley diffusion and thin_transmittance.",
+    "filePath": "crates/simbiguity-reference/src/render.rs",
+    "name": "shade_direct_backlit_sss",
+    "tags": [
+      "realism",
+      "render",
+      "subsurface"
+    ],
+    "testFile": "crates/simbiguity-reference/src/render.rs"
+  },
+  {
     "description": "Evaluates direct illumination, shadow occlusion, IES profiles, and BRDF reflectance for all lights at a hit point.",
     "filePath": "crates/simbiguity-reference/src/render.rs",
     "name": "shade_direct_lights",
@@ -41649,6 +41757,17 @@
     "tags": [
       "realism",
       "render"
+    ],
+    "testFile": "crates/simbiguity-reference/src/render.rs"
+  },
+  {
+    "description": "Evaluates Snell refraction, exact dielectric Fresnel split, Beer-Lambert absorption, and total internal reflection for transmissive surfaces.",
+    "filePath": "crates/simbiguity-reference/src/render.rs",
+    "name": "shade_indirect_transmission",
+    "tags": [
+      "realism",
+      "render",
+      "transmission"
     ],
     "testFile": "crates/simbiguity-reference/src/render.rs"
   },

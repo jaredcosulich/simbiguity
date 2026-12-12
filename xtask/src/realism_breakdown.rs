@@ -15,10 +15,11 @@ use simbiguity_reference::{
 };
 use simbiguity_render::brdf::exposure;
 use simbiguity_render::camera::Camera;
-use simbiguity_render::scene::{Scene, Shading};
+use simbiguity_render::scene::Scene;
 use simbiguity_render::tonemap::srgb_encode;
 use simbiguity_render::{PhotoRenderer, TraceScene};
 
+use crate::realism_breakdown_nodes::describe_node;
 use crate::realism_breakdown_passes::{
     camera_ray, render_live_pass, render_ref_passes, true_trace_mat_to_node, LiveMode,
 };
@@ -70,6 +71,18 @@ pub struct SettingBreakdown {
     pub flip_after_exposure_match: f64,
 }
 
+/// FLIP attribution for one material / surface group in the scene.
+#[derive(Debug, Clone)]
+pub struct MaterialBreakdown {
+    pub label: String,
+    pub pixels: usize,
+    pub pixel_share: f64,
+    pub mean_flip: f64,
+    pub share_of_total: f64,
+    pub live_luma: f64,
+    pub ref_luma: f64,
+}
+
 /// Complete error breakdown for one scene and camera.
 #[derive(Debug, Clone)]
 pub struct SceneBreakdown {
@@ -78,6 +91,7 @@ pub struct SceneBreakdown {
     pub height: u32,
     pub samples: u32,
     pub top_regions: Vec<RegionBreakdown>,
+    pub per_material: Vec<MaterialBreakdown>,
     pub light_paths: LightPathBreakdown,
     pub settings: SettingBreakdown,
 }
@@ -118,54 +132,6 @@ fn mean_linear_rgb(img: &RgbImage) -> [f64; 3] {
     }
     let inv = 1.0 / img.pixels.len() as f64;
     [sum[0] * inv, sum[1] * inv, sum[2] * inv]
-}
-
-fn describe_house_node(scene: &Scene, node_idx: usize) -> String {
-    let Some(node) = scene.nodes.get(node_idx) else {
-        return "sky/background".to_string();
-    };
-    let b = scene.world_bounds(simbiguity_render::NodeId(node_idx));
-    let c = b.centre();
-    let ext = b.size();
-    let room_col = (c.x / 4.0).floor().clamp(0.0, 4.0) as usize;
-    let room_row = if c.z < -4.0 { 1 } else { 0 };
-    let room_id = room_row * 5 + room_col;
-    let m = node.material;
-
-    let kind = if m.emissive >= 0.5 && ext.x > 0.3 && ext.x < 0.6 {
-        "pendant drum shade"
-    } else if m.shading == Shading::Unlit && m.emissive >= 0.5 {
-        "lamp bulb (unlit)"
-    } else if m.shading == Shading::Unlit && ext.y > 0.2 && ext.x < 0.05 {
-        "lamp cord"
-    } else if b.min.y >= 2.55 {
-        "ceiling"
-    } else if b.max.y <= 0.02 && ext.x > 3.0 {
-        "floorboards"
-    } else if b.max.y <= 0.05 && ext.x > 1.0 {
-        "rug"
-    } else if ext.y > 2.2 && (ext.x < 0.25 || ext.z < 0.25) {
-        if ext.x < 0.25 {
-            "east/west wall"
-        } else {
-            "north/south wall"
-        }
-    } else if b.min.y >= 2.05 && b.max.y <= 2.65 && (ext.x < 0.25 || ext.z < 0.25) {
-        "doorway lintel"
-    } else if m.metallic > 0.7 && ext.x > 0.25 && ext.x < 0.45 {
-        "brass sphere (tabletop)"
-    } else if b.max.y > 0.70 && b.max.y < 0.85 && ext.x > 0.8 {
-        "table"
-    } else if b.max.y > 0.80 && b.max.y < 1.15 && ext.x < 0.75 {
-        "chair"
-    } else if b.min.y > 1.1 && b.max.y < 2.0 {
-        "picture frame"
-    } else if b.max.y < 0.25 {
-        "skirting board"
-    } else {
-        "furniture/prop"
-    };
-    format!("room {room_id} {kind}")
 }
 
 fn measure_material_mismatch(
@@ -224,14 +190,14 @@ fn measure_material_mismatch(
 }
 
 fn build_region_breakdown(
+    slug: &str,
     scene: &Scene,
     live: &RgbImage,
     reference: &RgbImage,
     heatmap_vals: &[f64],
     true_nodes: &[Option<usize>],
-    w: u32,
-    h: u32,
 ) -> Vec<RegionBreakdown> {
+    let (w, h) = (live.width, live.height);
     let cols = 8u32.min(w);
     let rows = 5u32.min(h);
     let total_flip_sum: f64 = heatmap_vals.iter().sum::<f64>().max(1e-12);
@@ -256,7 +222,7 @@ fn build_region_breakdown(
                         r_rgb[c] += reference.pixels[idx][c];
                     }
                     let label = match true_nodes[idx] {
-                        Some(ni) => describe_house_node(scene, ni),
+                        Some(ni) => describe_node(slug, scene, ni),
                         None => "sky/area light".to_string(),
                     };
                     *label_counts.entry(label).or_insert(0) += 1;
@@ -290,6 +256,47 @@ fn build_region_breakdown(
     regions.sort_by(|a, b| b.mean_flip.total_cmp(&a.mean_flip));
     regions.truncate(10);
     regions
+}
+
+fn build_material_breakdown(
+    slug: &str,
+    scene: &Scene,
+    live: &RgbImage,
+    reference: &RgbImage,
+    heatmap_vals: &[f64],
+    true_nodes: &[Option<usize>],
+) -> Vec<MaterialBreakdown> {
+    let total_pixels = heatmap_vals.len().max(1);
+    let total_flip_sum: f64 = heatmap_vals.iter().sum::<f64>().max(1e-12);
+    let mut accum: HashMap<String, (usize, f64, f64, f64)> = HashMap::new();
+    for idx in 0..heatmap_vals.len() {
+        let label = match true_nodes[idx] {
+            Some(ni) => describe_node(slug, scene, ni),
+            None => "sky/area light".to_string(),
+        };
+        let entry = accum.entry(label).or_insert((0, 0.0, 0.0, 0.0));
+        entry.0 += 1;
+        entry.1 += heatmap_vals[idx];
+        entry.2 += luma_srgb(live.pixels[idx]);
+        entry.3 += luma_srgb(reference.pixels[idx]);
+    }
+    let mut rows: Vec<MaterialBreakdown> = accum
+        .into_iter()
+        .map(|(label, (pixels, f_sum, ly, ry))| {
+            let inv = 1.0 / pixels.max(1) as f64;
+            MaterialBreakdown {
+                label,
+                pixels,
+                pixel_share: pixels as f64 / total_pixels as f64,
+                mean_flip: f_sum * inv,
+                share_of_total: f_sum / total_flip_sum,
+                live_luma: ly * inv,
+                ref_luma: ry * inv,
+            }
+        })
+        .collect();
+    rows.sort_by(|a, b| b.share_of_total.total_cmp(&a.share_of_total));
+    rows
 }
 
 fn build_setting_breakdown(
@@ -414,7 +421,9 @@ pub fn analyze_scene(
     };
 
     let regions =
-        build_region_breakdown(scene, &live, &reference, &heatmap_vals, &true_nodes, w, h);
+        build_region_breakdown(slug, scene, &live, &reference, &heatmap_vals, &true_nodes);
+    let per_material =
+        build_material_breakdown(slug, scene, &live, &reference, &heatmap_vals, &true_nodes);
     let settings = build_setting_breakdown(scene, &trace_scene, camera, &live, &reference, w, h);
 
     let breakdown = SceneBreakdown {
@@ -423,6 +432,7 @@ pub fn analyze_scene(
         height: h,
         samples,
         top_regions: regions,
+        per_material,
         light_paths,
         settings,
     };
@@ -445,6 +455,12 @@ pub fn breakdown_cmd(root: &Path, args: &[String]) -> Result<(), String> {
     let demo_slug = args.first().ok_or(
         "usage: realism-breakdown <demo> [--out-dir <dir>] [--prefix <name>] [--width <w>] [--height <h>] [--samples <n>]",
     )?;
+    if demo_slug == "materials-swatches" {
+        return materials_swatches_cmd(&args[1..]);
+    }
+    if demo_slug == "indirect-floor" {
+        return indirect_floor_cmd(root, &args[1..]);
+    }
     let demo = build_demo(demo_slug).ok_or_else(|| format!("unknown demo `{demo_slug}`"))?;
 
     let mut out_dir = root.join("target/xtask/breakdown");
@@ -528,8 +544,125 @@ fn print_breakdown_report(bd: &SceneBreakdown) {
         "  best exposure scale k={:.3} -> flip_after_exposure_match={:.4}",
         st.best_exposure_scale, st.flip_after_exposure_match
     );
+    println!("-- Per Material / Surface Group --");
+    for m in &bd.per_material {
+        println!(
+            "  {:<28} px={:>5} ({:>5.1}%) flip={:.4} share={:>5.1}% live_Y={:.3} ref_Y={:.3}",
+            m.label,
+            m.pixels,
+            100.0 * m.pixel_share,
+            m.mean_flip,
+            100.0 * m.share_of_total,
+            m.live_luma,
+            m.ref_luma
+        );
+    }
     println!("-- Top 10 Regions (8x5 grid) --");
     for (idx, r) in bd.top_regions.iter().enumerate() {
         println!("  #{:>2} [{:>3}..{:>3}, {:>2}..{:>2}] flip={:.4} share={:>5.1}% live_Y={:.3} ref_Y={:.3} | {}", idx + 1, r.x0, r.x1, r.y0, r.y1, r.mean_flip, 100.0 * r.share_of_total, r.live_luma, r.ref_luma, r.description);
     }
+}
+
+fn materials_swatches_cmd(args: &[String]) -> Result<(), String> {
+    use simbiguity_render_wasm::materials::{
+        MaterialsView, PRESET_ANISO, PRESET_AREA_LIGHTS, PRESET_BACKLIT, PRESET_CLEARCOAT,
+        PRESET_FROSTED, PRESET_GLASS, PRESET_MARBLE, PRESET_MATERIALS, PRESET_METALS, PRESET_MILK,
+        PRESET_MULTISCATTER, PRESET_SHEEN, PRESET_SKY_BRASS, PRESET_TARNISH, PRESET_TEMPER,
+    };
+    let mut width = 96u32;
+    let mut height = 60u32;
+    let mut samples = 32u32;
+    let mut i = 0;
+    while i < args.len() {
+        let flag = args[i].as_str();
+        i += 1;
+        let val = args.get(i).ok_or_else(|| format!("{flag} needs a value"))?;
+        match flag {
+            "--width" => width = val.parse().map_err(|_| "invalid --width")?,
+            "--height" => height = val.parse().map_err(|_| "invalid --height")?,
+            "--samples" => samples = val.parse().map_err(|_| "invalid --samples")?,
+            other => return Err(format!("unknown argument `{other}`")),
+        }
+        i += 1;
+    }
+    let presets: &[(&str, u32)] = &[
+        ("materials (oak+brass+plaster)", PRESET_MATERIALS),
+        ("clearcoat (raw vs varnished)", PRESET_CLEARCOAT),
+        ("sheen (velvet + satin)", PRESET_SHEEN),
+        ("aniso (brushed steel)", PRESET_ANISO),
+        ("multiscatter (rough gold)", PRESET_MULTISCATTER),
+        ("metals (Au/Cu/Ag/Al Fresnel)", PRESET_METALS),
+        ("temper (oxide thin-film)", PRESET_TEMPER),
+        ("tarnish (Cu2O brass film)", PRESET_TARNISH),
+        ("sky-brass (outdoor Sky IBL)", PRESET_SKY_BRASS),
+        ("area-lights (LTC/IES/sphere)", PRESET_AREA_LIGHTS),
+        ("glass (refractive water)", PRESET_GLASS),
+        ("frosted (clear vs rough glass)", PRESET_FROSTED),
+        ("marble (diffuse vs SSS bust)", PRESET_MARBLE),
+        ("backlit-skin (thin SSS)", PRESET_BACKLIT),
+        ("milk-vs-water (glass + SSS)", PRESET_MILK),
+    ];
+    println!("=== Materials Per-Swatch Breakdown ({width}x{height}, {samples} spp) ===");
+    for &(name, preset) in presets {
+        let mut view = MaterialsView::new(1.5, 1);
+        if preset != PRESET_MATERIALS {
+            view.set_preset(preset);
+        }
+        let (bd, _) = analyze_scene(name, &view.scene, &view.camera, width, height, samples);
+        let lp = &bd.light_paths;
+        println!(
+            "  {:<32} full={:.4} direct={:.4} indirect={:.4} live_Y={:.3} ref_Y={:.3}",
+            name,
+            lp.full_flip,
+            lp.direct_only_flip,
+            lp.indirect_only_flip,
+            lp.live_no_emissive_mean_luma,
+            lp.ref_no_emissive_mean_luma
+        );
+    }
+    Ok(())
+}
+
+fn indirect_floor_cmd(root: &Path, args: &[String]) -> Result<(), String> {
+    use simbiguity_render_wasm::indirect::{IndirectView, Shot, FLAG_ALL};
+    let mut out_dir = root.join("target/xtask/breakdown");
+    let mut prefix = "indirect-floor".to_string();
+    let mut width = DEFAULT_WIDTH;
+    let mut height = DEFAULT_HEIGHT;
+    let mut samples = DEFAULT_SAMPLES;
+    let mut i = 0;
+    while i < args.len() {
+        let flag = args[i].as_str();
+        i += 1;
+        let val = args.get(i).ok_or_else(|| format!("{flag} needs a value"))?;
+        match flag {
+            "--out-dir" => out_dir = PathBuf::from(val),
+            "--prefix" => prefix = val.clone(),
+            "--width" => width = val.parse().map_err(|_| "invalid --width")?,
+            "--height" => height = val.parse().map_err(|_| "invalid --height")?,
+            "--samples" => samples = val.parse().map_err(|_| "invalid --samples")?,
+            other => return Err(format!("unknown argument `{other}`")),
+        }
+        i += 1;
+    }
+    let view = IndirectView::new(Shot::Floor, FLAG_ALL);
+    let (bd, imgs) = analyze_scene(
+        "indirect",
+        &view.foyer.scene,
+        &view.camera,
+        width,
+        height,
+        samples,
+    );
+    fs::create_dir_all(&out_dir).map_err(|e| format!("creating {}: {e}", out_dir.display()))?;
+    for (name, img) in [
+        ("live", &imgs.live),
+        ("ref", &imgs.reference),
+        ("flip", &imgs.heatmap),
+    ] {
+        let p = out_dir.join(format!("{prefix}-{name}.png"));
+        fs::write(&p, img.encode_png()).map_err(|e| format!("writing {}: {e}", p.display()))?;
+    }
+    print_breakdown_report(&bd);
+    Ok(())
 }

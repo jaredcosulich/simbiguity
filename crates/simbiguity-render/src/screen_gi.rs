@@ -162,6 +162,16 @@ pub fn env_brdf(f0: [f64; 3], roughness: f64, n_dot_v: f64) -> [f64; 3] {
     f0.map(|f| (f * scale + bias).clamp(0.0, 1.0))
 }
 
+/// Split-sum specular directional albedo for a surface whose Fresnel curve is
+/// given explicitly by `fresnel` (from [`crate::brdf::spectral_fresnel`] for
+/// measured conductor optical constants or Airy thin-film interference): scales
+/// the white-conductor GGX directional albedo `E_ss(n·v, roughness)` by
+/// `fresnel`.
+pub fn env_brdf_spectral(fresnel: [f64; 3], roughness: f64, n_dot_v: f64) -> [f64; 3] {
+    let e_white = env_brdf([1.0; 3], roughness, n_dot_v)[0];
+    fresnel.map(|f| (f * e_white).clamp(0.0, 1.0))
+}
+
 /// Extends [`env_brdf`] with a dielectric clearcoat layer (IOR 1.5, `F₀ = 0.04`,
 /// Filament §4.9): returns `(combined_spec, coat_fresnel)` where `combined_spec`
 /// attenuates the base split-sum specular by `1 − F_c` and adds the coat's own
@@ -340,5 +350,93 @@ mod tests {
         let u = ScreenGi::on().contact_shadow_uniform();
         assert_eq!(u[3], 1.0);
         assert!(u[0] > 0.0 && u[1] > 0.0 && u[2] > 0.0);
+    }
+
+    /// `env_brdf_spectral` scales the white-conductor GGX directional albedo
+    /// `E_ss(n·v, roughness)` by an explicit spectral/thin-film Fresnel curve,
+    /// preserves channel ordering for copper/gold conductors, stays in `[0, 1]`,
+    /// and decreases monotonically with roughness at fixed `n·v`.
+    #[test]
+    fn env_brdf_spectral_scales_white_directional_albedo_and_matches_conductor_fresnel() {
+        let copper = crate::scene::Material::pbr([0.95, 0.64, 0.54], 0.35, 1.0)
+            .with_optical_metal("copper", crate::scene::TextureId(0));
+        let nv = 0.6;
+        let fresnel = crate::brdf::spectral_fresnel(&copper, nv).expect("conductor Fresnel");
+        let spec = env_brdf_spectral(fresnel, 0.35, nv);
+        let e_white = env_brdf([1.0; 3], 0.35, nv)[0];
+        for c in 0..3 {
+            assert!(
+                near(spec[c], (fresnel[c] * e_white).clamp(0.0, 1.0), 1e-12),
+                "channel {c}: got {} expected {}",
+                spec[c],
+                fresnel[c] * e_white
+            );
+            assert!((0.0..=1.0).contains(&spec[c]));
+        }
+        assert!(
+            spec[0] > spec[1] && spec[1] > spec[2],
+            "copper reflects R > G > B: {spec:?}"
+        );
+        let rough = env_brdf_spectral(fresnel, 0.85, nv);
+        for c in 0..3 {
+            assert!(rough[c] <= spec[c] + 1e-12);
+        }
+    }
+
+    /// On a rough dielectric at grazing view (`roughness = 0.85`, `n·v = 0.15`),
+    /// indirect diffuse weighted by `(1 - env_brdf)` plus specular `env_brdf`
+    /// matches the upper-hemisphere integral of `crate::brdf::brdf` under uniform
+    /// illumination far closer than `(1 - schlick_f(f0, n·v))`, which falsely
+    /// darkens rough grazing floors because `F(n·v)` ignores microfacet spread.
+    #[test]
+    fn rough_grazing_indirect_diffuse_energy_matches_hemisphere_brdf_integral() {
+        let albedo = [0.72, 0.68, 0.60];
+        let roughness = 0.85;
+        let mat = crate::scene::Material::pbr(albedo, roughness, 0.0);
+        let n = simbiguity_math::Vec3::Y;
+        let nv = 0.15_f64;
+        let v = simbiguity_math::Vec3::new(float::sqrt(1.0 - nv * nv), nv, 0.0);
+
+        // Numerical integral over the upper hemisphere under uniform unit radiance:
+        // R(v) = ∫_Ω brdf(n, v, l) · (n·l) dω (brdf diffuse already includes 1/π).
+        let n_theta = 48usize;
+        let n_phi = 96usize;
+        let d_theta = FRAC_PI_2 / n_theta as f64;
+        let d_phi = 2.0 * PI / n_phi as f64;
+        let mut integral = [0.0; 3];
+        for it in 0..n_theta {
+            let theta = (it as f64 + 0.5) * d_theta;
+            let (st, ct) = float::sin_cos(theta);
+            let weight = ct * st * d_theta * d_phi;
+            for ip in 0..n_phi {
+                let phi = (ip as f64 + 0.5) * d_phi;
+                let (sp, cp) = float::sin_cos(phi);
+                let l = simbiguity_math::Vec3::new(st * cp, ct, st * sp);
+                let f = crate::brdf::brdf(n, v, l, &mat);
+                for c in 0..3 {
+                    integral[c] += f[c] * weight;
+                }
+            }
+        }
+
+        let f0 = [crate::brdf::DIELECTRIC_F0; 3];
+        let eb = env_brdf(f0, roughness as f64, nv);
+        let fv = crate::brdf::schlick_f(f0, nv);
+        for c in 0..3 {
+            let alb = f64::from(albedo[c]);
+            let fixed_total = (1.0 - eb[c]) * alb + eb[c];
+            let old_total = (1.0 - fv[c]) * alb + eb[c];
+            let err_fixed = float::abs(fixed_total - integral[c]);
+            let err_old = float::abs(old_total - integral[c]);
+            assert!(
+                err_fixed < 0.05 && err_fixed * 3.0 < err_old,
+                "channel {c}: integral={:.4}, fixed={:.4} (err={:.4}), old={:.4} (err={:.4})",
+                integral[c],
+                fixed_total,
+                err_fixed,
+                old_total,
+                err_old
+            );
+        }
     }
 }

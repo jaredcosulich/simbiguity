@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 
-import { isCiOrRequired } from "../../scripts/shader-parity/webgl2-harness.js";
+import { isCiOrRequired, runInWebGL2Browser } from "../../scripts/shader-parity/webgl2-harness.js";
 import { buildShaderVariants, replaceRequired } from "../../scripts/shader-parity/mutation-utils.js";
 import {
   gridRgbError,
@@ -498,5 +498,235 @@ describe("P0 WebGL2 shader parity execution and acceptance values", () => {
       }
     }
     assert.equal(raised.length, 0, `realism floors raised: ${raised.join(", ")}`);
+  });
+
+  // Verifies pbr.frag spectral env_brdf path (u_film.x > 0.5) scales white env_brdf by Fresnel LUT under IBL.
+  it("verifies pbr frag spectral env_brdf indirect specular matches Rust model", async (t) => {
+    const pbrRef = loadRustPbrRef(REPO_ROOT);
+    const meshVertSrc = fs.readFileSync(path.join(REPO_ROOT, "site/js/shaders/mesh.vert"), "utf8");
+    const pbrFragSrc = fs.readFileSync(PBR_FRAG_PATH, "utf8");
+    const run = await runInWebGL2Browser(
+      ({ meshVertSrc: vsSrc, pbrFragSrc: fsSrc, goldAsset, shUniforms }) => {
+        const canvas = document.createElement("canvas");
+        canvas.width = 1;
+        canvas.height = 1;
+        const gl = canvas.getContext("webgl2", { antialias: false, preserveDrawingBuffer: true });
+        if (!gl || !gl.getExtension("EXT_color_buffer_float")) {
+          throw new Error("WebGL2 EXT_color_buffer_float unavailable");
+        }
+        const compile = (type, src) => {
+          const sh = gl.createShader(type);
+          gl.shaderSource(sh, src);
+          gl.compileShader(sh);
+          if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+            throw new Error(gl.getShaderInfoLog(sh) || "shader compile failed");
+          }
+          return sh;
+        };
+        const prog = gl.createProgram();
+        gl.attachShader(prog, compile(gl.VERTEX_SHADER, vsSrc));
+        gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fsSrc));
+        gl.linkProgram(prog);
+        if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+          throw new Error(gl.getProgramInfoLog(prog) || "program link failed");
+        }
+        gl.useProgram(prog);
+        const fbo = gl.createFramebuffer();
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+        for (let a = 0; a < 4; a++) {
+          const tex = gl.createTexture();
+          gl.bindTexture(gl.TEXTURE_2D, tex);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, 1, 1, 0, gl.RGBA, gl.FLOAT, null);
+          gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + a, gl.TEXTURE_2D, tex, 0);
+        }
+        gl.drawBuffers([
+          gl.COLOR_ATTACHMENT0,
+          gl.COLOR_ATTACHMENT1,
+          gl.COLOR_ATTACHMENT2,
+          gl.COLOR_ATTACHMENT3,
+        ]);
+        const bindTex2D = (unit, w, h, data) => {
+          const tex = gl.createTexture();
+          gl.activeTexture(gl.TEXTURE0 + unit);
+          gl.bindTexture(gl.TEXTURE_2D, tex);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        };
+        bindTex2D(0, 1, 1, new Uint8Array([255, 255, 255, 255]));
+        bindTex2D(1, 1, 1, new Uint8Array([255, 255, 255, 255]));
+        bindTex2D(2, 1, 1, new Uint8Array([128, 128, 255, 255]));
+        bindTex2D(11, 1, 1, new Uint8Array([255, 255, 255, 255]));
+        bindTex2D(12, 1, 1, new Uint8Array([255, 255, 255, 255]));
+        bindTex2D(13, 1, 1, new Uint8Array([255, 255, 255, 255]));
+        bindTex2D(14, goldAsset.width, goldAsset.height, new Uint8Array(goldAsset.pixels));
+        bindTex2D(15, 1, 1, new Uint8Array([255, 255, 255, 255]));
+        const shadowArr = gl.createTexture();
+        gl.activeTexture(gl.TEXTURE0 + 3);
+        gl.bindTexture(gl.TEXTURE_2D_ARRAY, shadowArr);
+        gl.texImage3D(
+          gl.TEXTURE_2D_ARRAY,
+          0,
+          gl.R32F,
+          2,
+          2,
+          4,
+          0,
+          gl.RED,
+          gl.FLOAT,
+          new Float32Array(16).fill(1e30),
+        );
+        gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+        for (let s = 0; s < 4; s++) {
+          const cube = gl.createTexture();
+          gl.activeTexture(gl.TEXTURE0 + 7 + s);
+          gl.bindTexture(gl.TEXTURE_CUBE_MAP, cube);
+          for (let f = 0; f < 6; f++) {
+            gl.texImage2D(
+              gl.TEXTURE_CUBE_MAP_POSITIVE_X + f,
+              0,
+              gl.R32F,
+              1,
+              1,
+              0,
+              gl.RED,
+              gl.FLOAT,
+              new Float32Array([1e30]),
+            );
+          }
+          gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+          gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+        }
+        const id = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+        const u = (n) => gl.getUniformLocation(prog, n);
+        gl.uniformMatrix4fv(u("u_viewProj"), false, id);
+        gl.uniformMatrix4fv(u("u_model"), false, id);
+        for (const [name, unit] of [
+          ["u_albedoMap", 0],
+          ["u_metalRoughMap", 1],
+          ["u_normalMap", 2],
+          ["u_shadowMaps", 3],
+          ["u_shadowCube0", 7],
+          ["u_shadowCube1", 8],
+          ["u_shadowCube2", 9],
+          ["u_shadowCube3", 10],
+          ["u_heightMap", 11],
+          ["u_projMap", 12],
+          ["u_cloudShadowMap", 12],
+          ["u_essLut", 13],
+          ["u_fresnelLut", 14],
+          ["u_probes", 15],
+        ]) {
+          const loc = u(name);
+          if (loc) gl.uniform1i(loc, unit);
+        }
+        gl.uniform1f(u("u_exposure"), 1.0);
+        gl.uniform1f(u("u_linearOut"), 1.0);
+        gl.uniform1f(u("u_ambient"), 0.0);
+        gl.uniform1f(u("u_emissive"), 0.0);
+        gl.uniform1f(u("u_parallax"), 0.0);
+        gl.uniform1f(u("u_transmissionDiffuse"), 0.0);
+        gl.uniform4f(u("u_probeCounts"), 0, 0, 0, 0);
+        gl.uniform4f(u("u_coat"), 0, 0, 0, 0);
+        gl.uniform4f(u("u_sheen"), 0, 0, 0, 1);
+        gl.uniform4f(u("u_uvScale"), 1, 1, 0, 0);
+        gl.uniform4f(u("u_triplanar"), 0, 0, 1, 0);
+        gl.uniform4f(u("u_cloudShadow"), 0, 0, 1, 0);
+        gl.uniform4f(u("u_lightLutParams"), 32, 32, 0, 0);
+        gl.uniform4f(u("u_subsurface"), 0, 0, 0, 0);
+        gl.uniform4f(u("u_snow"), 0, 0, 0, 0);
+        gl.uniform4f(u("u_gi"), 0, 0, 0, 0);
+        gl.uniform4f(u("u_color"), 0.5, 0.5, 0.5, 1.0);
+        gl.uniform4f(u("u_surface"), 0.35, 1.0, 0.0, 1.5);
+        gl.uniform4f(u("u_eye"), 0.0, 2.0, 0.0, 1.0);
+        for (let i = 0; i < 7; i++) {
+          const v = shUniforms[i];
+          gl.uniform4f(u(`u_skySh${i}`), v[0], v[1], v[2], v[3]);
+        }
+        gl.uniform4f(u("u_skyIblParams"), 5, 32, 34, 1);
+
+        const vao = gl.createVertexArray();
+        gl.bindVertexArray(vao);
+        const vbo = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+        const verts = new Float32Array([
+          -1, -1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1,
+          3, -1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1,
+          -1, 3, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1,
+        ]);
+        gl.bufferData(gl.ARRAY_BUFFER, verts, gl.STATIC_DRAW);
+        gl.enableVertexAttribArray(0);
+        gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 48, 0);
+        gl.enableVertexAttribArray(1);
+        gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 48, 12);
+        gl.enableVertexAttribArray(3);
+        gl.vertexAttribPointer(3, 2, gl.FLOAT, false, 48, 24);
+        gl.enableVertexAttribArray(4);
+        gl.vertexAttribPointer(4, 4, gl.FLOAT, false, 48, 32);
+        gl.viewport(0, 0, 1, 1);
+
+        const drawWithFilm = (flag) => {
+          gl.uniform4f(u("u_film"), flag, 0.0, 1.0, 0.0);
+          gl.drawArrays(gl.TRIANGLES, 0, 3);
+          gl.readBuffer(gl.COLOR_ATTACHMENT0);
+          const px = new Float32Array(4);
+          gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.FLOAT, px);
+          return [px[0], px[1], px[2]];
+        };
+        return { spectral: drawWithFilm(1.0), schlick: drawWithFilm(0.0) };
+      },
+      {
+        meshVertSrc,
+        pbrFragSrc,
+        goldAsset: pbrRef.assets.goldFresnelLut,
+        shUniforms: pbrRef.ibl.shUniforms,
+      },
+      { repoRoot: REPO_ROOT },
+    );
+    if (!run.available) {
+      assert.equal(isCiOrRequired(), false, "CI must never skip WebGL2 shader parity tests");
+      t.skip(run.reason);
+      return;
+    }
+
+    // At n = v = (0, 1, 0), nv = 1.0, gold Fresnel LUT texel u = 1.0 is the last texel of goldFresnelLut.
+    const gold = pbrRef.assets.goldFresnelLut;
+    const lastIdx = (gold.width - 1) * 4;
+    const goldF0 = [
+      gold.pixels[lastIdx] / 255,
+      gold.pixels[lastIdx + 1] / 255,
+      gold.pixels[lastIdx + 2] / 255,
+    ];
+    const r = 0.35;
+    const r0 = -r + 1.0;
+    const r1 = r * -0.0275 + 0.0425;
+    const r2 = r * -0.572 + 1.04;
+    const r3 = r * 0.022 - 0.04;
+    const a004 = Math.min(r0 * r0, 2 ** -9.28) * r0 + r1;
+    const eWhite = Math.min(1.0, Math.max(0.0, -1.04 * a004 + r2 + (1.04 * a004 + r3)));
+    const upCase = pbrRef.ibl.cases.find((c) => c.normal[1] === 1 && c.normal[0] === 0 && c.normal[2] === 0);
+    assert.ok(upCase, "expected sky IBL up-normal reference case");
+    const irr = upCase.expectedIrradiance;
+    const expectedSpectral = [0, 1, 2].map((k) => (goldF0[k] * eWhite * irr[k]) / Math.PI);
+    const err = rgbError(run.value.spectral, expectedSpectral);
+    assert.ok(
+      err.maxRel <= 0.015,
+      `pbr.frag spectral env_brdf indirect mismatch: got=${run.value.spectral}, expected=${expectedSpectral}, maxRel=${err.maxRel}`,
+    );
+    // Neutral grey base color [0.5; 3] under Schlick produces equal R/G/B weights,
+    // whereas spectral gold Fresnel LUT produces strongly golden R > G > B.
+    const [sr, sg, sb] = run.value.spectral;
+    const [gr, gg, gb] = run.value.schlick;
+    assert.ok(
+      sr / irr[0] > sg / irr[1] && sg / irr[1] > sb / irr[2],
+      `spectral gold indirect must preserve R > G > B reflectance: ${run.value.spectral}`,
+    );
+    assert.ok(
+      Math.abs(((sr - gr) * Math.PI) / irr[0]) > 0.2,
+      `u_film.x > 0.5 must diverge from Schlick base f0=0.5: spectral=${run.value.spectral} vs schlick=${run.value.schlick}`,
+    );
   });
 });

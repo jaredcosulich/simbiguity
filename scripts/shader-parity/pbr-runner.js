@@ -544,7 +544,21 @@ export function renderPbrParityInPage({
     }
 
     const PI = Math.PI;
+    // Invert `diffuseIndirect = (1 - env_brdf(0.04, 0.8, 1.0)) * irradiance / PI`
+    // for the rough white dielectric probe/IBL readout target (`surface = [0.8, 0, 0, 1.5]`, `n·v = 1`).
+    const envBrdfAt08 = (() => {
+      const r0 = -0.8 + 1.0;
+      const r1 = 0.8 * -0.0275 + 0.0425;
+      const r2 = 0.8 * -0.572 + 1.04;
+      const r3 = 0.8 * 0.022 - 0.04;
+      const a004 = Math.min(r0 * r0, 2 ** -9.28) * r0 + r1;
+      const abX = -1.04 * a004 + r2;
+      const abY = 1.04 * a004 + r3;
+      return Math.min(1.0, Math.max(0.0, 0.04 * abX + abY));
+    })();
+    const diffScaleAt08 = 1.0 - envBrdfAt08;
     if (want("probes")) {
+      const [pOrigin, pSpacing, pCounts] = rustRef.probes.uniforms;
       for (const c of rustRef.probes.cases) {
         const ind = evalSinglePoint(prog, {
           color: [1, 1, 1, 1],
@@ -553,14 +567,22 @@ export function renderPbrParityInPage({
           normal: c.normal,
           v: c.normal,
           ambient: rustRef.probes.ambientFallback,
-          probeOrigin: rustRef.probes.uniforms[0],
-          probeSpacing: rustRef.probes.uniforms[1],
-          probeCounts: rustRef.probes.uniforms[2],
+          probeOrigin: pOrigin,
+          probeSpacing: pSpacing,
+          probeCounts: pCounts,
           probeTex,
           giSplit: true,
           attachment: 3,
         });
-        res.probes[c.name] = ind.map((x) => (x * PI) / 0.96);
+        const inCoverage =
+          pCounts[3] >= 0.5 &&
+          [0, 1, 2].every(
+            (k) =>
+              c.point[k] >= pOrigin[k] - 0.5 * pSpacing[k] - 1e-4 &&
+              c.point[k] <= pOrigin[k] + (pCounts[k] - 0.5) * pSpacing[k] + 1e-4,
+          );
+        const scale = inCoverage ? diffScaleAt08 : 0.96;
+        res.probes[c.name] = ind.map((x) => (x * PI) / scale);
       }
     }
 
@@ -576,7 +598,7 @@ export function renderPbrParityInPage({
           giSplit: true,
           attachment: 3,
         });
-        res.ibl[c.name] = ind.map((x) => (x * PI) / 0.96);
+        res.ibl[c.name] = ind.map((x) => (x * PI) / diffScaleAt08);
       }
       const cc = rustRef.ibl.clearcoatIndirect;
       res.iblClearcoat = evalSinglePoint(prog, {

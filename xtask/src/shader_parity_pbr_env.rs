@@ -447,10 +447,10 @@ pub fn ibl_clearcoat_indirect_expected(
     let nv = n.dot(v).clamp(0.0, 1.0);
     let irr = sh.irradiance(n);
     let f0 = [DIELECTRIC_F0; 3];
-    let fv = schlick_f(f0, nv);
+    let base_spec = env_brdf(f0, rough, nv);
     let (eb_spec, coat_fc) = env_brdf_clearcoat(f0, rough, nv, coat, coat_rough);
     core::array::from_fn(|k| {
-        let diff = (1.0 - fv[k]) * color[k] * (1.0 - coat_fc) * irr[k] / PI;
+        let diff = (1.0 - base_spec[k]) * color[k] * (1.0 - coat_fc) * irr[k] / PI;
         let spec = eb_spec[k] * irr[k] / PI;
         diff + spec
     })

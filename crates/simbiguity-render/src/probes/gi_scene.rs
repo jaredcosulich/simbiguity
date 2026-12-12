@@ -212,13 +212,25 @@ impl GiScene {
                 .cross(tri.0[2] - tri.0[0])
                 .normalize()
                 .unwrap_or(-dir);
-            let normal = if gn.dot(dir) < 0.0 { gn } else { -gn };
+            let box_idx = tri.1 as usize;
+            let inside = gn.dot(dir) > 0.0
+                && self
+                    .boxes
+                    .get(box_idx)
+                    .is_some_and(|b| b.bounds.contains(origin));
+            let normal = if inside {
+                -dir
+            } else if gn.dot(dir) < 0.0 {
+                gn
+            } else {
+                -gn
+            };
             return Some(SurfaceHit {
                 distance,
                 point,
                 normal,
-                index: tri.1 as usize,
-                inside: false,
+                index: box_idx,
+                inside,
             });
         }
         let b = &self.boxes.get(index)?.bounds;
@@ -749,6 +761,54 @@ mod tests {
             multi.triangles.len(),
             24,
             "multi-room GI proxies compact high-poly sphere + keeps cuboid wall (12 + 12)"
+        );
+    }
+
+    /// Tracing a mesh triangle from inside a closed cuboid box (`GiScene::from_scene`)
+    /// detects the back face (`gn · dir > 0`) and flags `inside = true` with
+    /// `normal = -dir`, whereas tracing the same box from outside flags
+    /// `inside = false` with an outward-facing normal.
+    #[test]
+    fn mesh_trace_detects_inside_back_face_when_origin_is_inside_closed_box() {
+        let mut scene = Scene::new();
+        let cuboid = scene.add_mesh(Mesh::cuboid(Vec3::new(2.0, 2.0, 2.0)));
+        scene.add_node(
+            cuboid,
+            Mat4::IDENTITY,
+            Material::pbr([0.6, 0.6, 0.6], 0.8, 0.0),
+        );
+        let gi = GiScene::from_scene(&scene);
+        assert!(
+            !gi.triangles.is_empty(),
+            "from_scene should populate mesh triangles"
+        );
+
+        let inside_hit = gi
+            .cast(Vec3::new(0.0, 0.0, 0.0), Vec3::X, 10.0)
+            .expect("ray from box center must hit its inner wall");
+        assert!(
+            inside_hit.inside,
+            "ray originating inside a closed mesh box must report inside=true"
+        );
+        assert!(near(inside_hit.distance, 1.0));
+        assert!(
+            inside_hit.normal.dot(-Vec3::X) > 0.999,
+            "inside hit normal should face back toward ray origin: {:?}",
+            inside_hit.normal
+        );
+
+        let outside_hit = gi
+            .cast(Vec3::new(-3.0, 0.0, 0.0), Vec3::X, 10.0)
+            .expect("ray from outside must hit the outer face");
+        assert!(
+            !outside_hit.inside,
+            "ray originating outside a closed mesh box must report inside=false"
+        );
+        assert!(near(outside_hit.distance, 2.0));
+        assert!(
+            outside_hit.normal.dot(-Vec3::X) > 0.999,
+            "outside hit normal should face outward (-X): {:?}",
+            outside_hit.normal
         );
     }
 }

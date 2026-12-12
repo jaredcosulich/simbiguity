@@ -1091,14 +1091,25 @@ void main() {
     : (useSkyIbl ? sky_sh_irradiance(n) : vec3(u_ambient));
   vec3 spec;
   float coatFc = 0.0;
+  vec3 diffF = fv;
   if (probed || useSkyIbl) {
-    vec4 eb = env_brdf_clearcoat(f0, r, nv, u_coat.x, u_coat.y);
-    spec = clamp(eb.rgb * ms, 0.0, 1.0);
-    coatFc = eb.a;
+    vec3 baseSpec = u_film.x > 0.5
+      ? clamp(fv * env_brdf(vec3(1.0), r, nv), 0.0, 1.0)
+      : env_brdf(f0, r, nv);
+    diffF = baseSpec;
+    if (u_coat.x > 0.0) {
+      float c = clamp(u_coat.x, 0.0, 1.0);
+      float coatSpec = env_brdf(vec3(DIELECTRIC_F0), u_coat.y, nv).x * c;
+      coatFc = schlick_f(vec3(DIELECTRIC_F0), nv).x * c;
+      spec = clamp(baseSpec * (1.0 - coatFc) + vec3(coatSpec), 0.0, 1.0);
+    } else {
+      spec = baseSpec;
+    }
+    spec = clamp(spec * ms, 0.0, 1.0);
   } else {
     spec = fv;
   }
-  vec3 diffuseIndirect = (1.0 - fv) * color * (1.0 - metallic) * (1.0 - transmission) * irradiance * ao / PI;
+  vec3 diffuseIndirect = (1.0 - diffF) * color * (1.0 - metallic) * (1.0 - transmission) * irradiance * ao / PI;
   if (snowCov > 0.0) {
     // Cool sky-scattered subsurface fill in snow shadows.
     diffuseIndirect += vec3(0.07, 0.13, 0.22) * color * snowCov * irradiance * ao / PI;

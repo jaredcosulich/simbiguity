@@ -9,14 +9,17 @@ use std::{format, fs, path::Path};
 use simbiguity_geometry::Ray;
 use simbiguity_math::{Mat4, Vec3};
 use simbiguity_render::brdf::{
-    ambient, brdf, exposure, illuminance, illuminance_with_ies, schlick_f, sheen_albedo_approx,
-    MIN_ROUGHNESS, PI,
+    ambient, attenuation_to_sigma_a, beer_lambert, brdf_in_frame, directional_albedo, exposure,
+    fresnel_dielectric_exact, illuminance, illuminance_with_ies, multiscatter_scale, point_candela,
+    range_window, refract, sample_multiscatter_lut, schlick_f, sheen_albedo_approx,
+    spectral_fresnel, spot_candela, spot_cone, DIELECTRIC_F0, MIN_ROUGHNESS, PI,
 };
 use simbiguity_render::camera::Camera;
 use simbiguity_render::pathtrace::TraceHit;
 use simbiguity_render::probes::EPSILON;
 use simbiguity_render::scene::{LightSource, Material, Scene, Shading};
-use simbiguity_render::screen_gi::env_brdf_clearcoat;
+use simbiguity_render::screen_gi::{env_brdf, env_brdf_spectral};
+use simbiguity_render::subsurface::{burley_d, thin_transmittance};
 use simbiguity_render::tonemap::{srgb_encode, tonemap};
 use simbiguity_render::{PhotoRenderer, TraceScene};
 
@@ -390,6 +393,247 @@ fn tone_and_encode(radiance: [f64; 3], exp: f64) -> [f64; 3] {
     ]
 }
 
+/// Computes backlit thin-slab subsurface transmittance for one direct light
+/// source, matching `site/js/shaders/pbr.frag` (`burley_d` + `thin_transmittance`).
+fn shade_direct_backlit_sss(
+    light: &LightSource,
+    hit: &TraceHit,
+    v: Vec3,
+    l_dir: Vec3,
+    color: [f32; 3],
+    material: &Material,
+) -> [f64; 3] {
+    if !material.has_subsurface() || material.thickness <= 0.0 {
+        return [0.0; 3];
+    }
+    let e_back = match *light {
+        LightSource::Sun { lux, .. } => lux,
+        LightSource::Point {
+            position,
+            lumens,
+            range,
+            ..
+        } => {
+            let d = (position - hit.point).length();
+            if d > EPSILON {
+                point_candela(lumens) / (d * d) * range_window(d, range)
+            } else {
+                0.0
+            }
+        }
+        LightSource::Spot {
+            position,
+            direction,
+            lumens,
+            inner,
+            outer,
+            range,
+            ..
+        } => {
+            let to_l = position - hit.point;
+            let d = to_l.length();
+            if d > EPSILON {
+                let cos_a = (-to_l * (1.0 / d)).dot(direction.normalize().unwrap_or(-Vec3::Y));
+                spot_candela(lumens, outer) / (d * d)
+                    * range_window(d, range)
+                    * spot_cone(cos_a, inner, outer)
+            } else {
+                0.0
+            }
+        }
+        _ => 0.0,
+    };
+    if e_back <= 0.0 {
+        return [0.0; 3];
+    }
+    let n = hit.normal;
+    let sss = &material.subsurface;
+    let d_vec = core::array::from_fn(|c| {
+        burley_d(
+            f64::from(material.color[c]),
+            f64::from(sss.mfp[c]) * f64::from(sss.scale),
+        )
+    });
+    let thin_t = thin_transmittance(f64::from(material.thickness), d_vec);
+    let back_h = (l_dir + n * 0.35).normalize().unwrap_or(l_dir);
+    let vb = v.dot(-back_h).clamp(0.0, 1.0);
+    let view_back = vb * vb * vb;
+    let wrap_back = ((-n).dot(l_dir) * 0.5 + 0.5).clamp(0.0, 1.0);
+    let trans_term = 0.55 * view_back + 0.35 * wrap_back;
+    let non_metal = 1.0 - f64::from(material.metallic).clamp(0.0, 1.0);
+    core::array::from_fn(|c| {
+        f64::from(material.color[c])
+            * non_metal
+            * thin_t[c]
+            * trans_term
+            * e_back
+            * f64::from(color[c])
+            / PI
+    })
+}
+
+/// Computes split-sum indirect specular albedo `(base_spec, spec, coat_fc)` for
+/// a PBR material, incorporating spectral/thin-film Fresnel (`env_brdf_spectral`),
+/// dielectric clearcoat attenuation, and Kulla–Conty multiple-scattering boost.
+fn indirect_spec_and_coat(
+    material: &Material,
+    trace_scene: &TraceScene,
+    f0: [f64; 3],
+    roughness: f64,
+    nv: f64,
+) -> ([f64; 3], [f64; 3], f64) {
+    let base_spec = match spectral_fresnel(material, nv) {
+        Some(sf) => env_brdf_spectral(sf, roughness, nv),
+        None => env_brdf(f0, roughness, nv),
+    };
+    let coat = f64::from(material.clearcoat).clamp(0.0, 1.0);
+    let (mut spec, coat_fc) = if coat > 0.0 {
+        let coat_spec = env_brdf(
+            [DIELECTRIC_F0; 3],
+            f64::from(material.clearcoat_roughness),
+            nv,
+        )[0] * coat;
+        let fc = schlick_f([DIELECTRIC_F0; 3], nv)[0] * coat;
+        (
+            base_spec.map(|b| (b * (1.0 - fc) + coat_spec).clamp(0.0, 1.0)),
+            fc,
+        )
+    } else {
+        (base_spec, 0.0)
+    };
+    if material.multiscatter {
+        let e_ss = match trace_scene.ess_lut.as_ref() {
+            Some(tex) => sample_multiscatter_lut(tex, nv, roughness),
+            None => directional_albedo(nv, roughness),
+        };
+        let ms = multiscatter_scale(f0, e_ss);
+        for c in 0..3 {
+            spec[c] = (spec[c] * ms[c]).clamp(0.0, 1.0);
+        }
+    }
+    (base_spec, spec, coat_fc)
+}
+
+/// Evaluates refracted transmission for glass/water surfaces (`transmission.frag`
+/// parity): Snell refraction through entry/exit interfaces, exact dielectric
+/// Fresnel split, Beer–Lambert volume absorption, and total internal reflection.
+#[allow(clippy::too_many_arguments)]
+fn shade_indirect_transmission(
+    scene: &Scene,
+    trace_scene: &TraceScene,
+    mat_to_node: &[usize],
+    tex_means: &[[f32; 3]],
+    shadowed_lights: &[bool],
+    hit: &TraceHit,
+    v: Vec3,
+    material: &Material,
+    exp: f64,
+    allow_screen_gi: bool,
+    irrad: [f64; 3],
+    fv: [f64; 3],
+    reflected: [f64; 3],
+    base_out: [f64; 3],
+) -> [f64; 3] {
+    let transmission = f64::from(material.transmission).clamp(0.0, 1.0);
+    if transmission <= 0.0 {
+        return base_out;
+    }
+    let n = hit.normal;
+    let nv = n.dot(v).clamp(0.0, 1.0);
+    let ior = f64::from(material.ior).max(1.0);
+    let color = material.color.map(f64::from);
+    let mut out = base_out;
+    let eta_i = if hit.front_face { 1.0 } else { ior };
+    let eta_t = if hit.front_face { ior } else { 1.0 };
+    let f_exact = fresnel_dielectric_exact(nv, eta_i, eta_t);
+    let sigma_a = attenuation_to_sigma_a(
+        material.attenuation_color.map(f64::from),
+        f64::from(material.attenuation_distance),
+    );
+    if allow_screen_gi {
+        if let Some(t_dir) = refract(v, n, eta_i / eta_t) {
+            let in_ray = Ray::new(hit.point - hit.geo_normal * (EPSILON * 2.0), t_dir);
+            let (bg_rad, thickness) = if let Some(h2) = trace_scene.intersect(&in_ray, 1.0e4) {
+                if h2.material == hit.material && !h2.front_face {
+                    let out_dir = refract(-t_dir, h2.normal, ior).unwrap_or(t_dir);
+                    let out_ray = Ray::new(h2.point - h2.geo_normal * (EPSILON * 2.0), out_dir);
+                    let rad = if let Some(bg_hit) = trace_scene.intersect(&out_ray, 1.0e4) {
+                        let bg_mat = mat_to_node
+                            .get(bg_hit.material)
+                            .copied()
+                            .and_then(|ni| scene.nodes.get(ni))
+                            .map(|nd| resolve_material_maps(nd.material, tex_means))
+                            .unwrap_or_else(|| Material::pbr([0.5; 3], 0.5, 0.0));
+                        shade_live_hit(
+                            scene,
+                            trace_scene,
+                            mat_to_node,
+                            tex_means,
+                            shadowed_lights,
+                            &bg_hit,
+                            &out_ray,
+                            &bg_mat,
+                            exp,
+                            false,
+                        )
+                    } else {
+                        trace_scene.sky
+                    };
+                    (rad, h2.distance)
+                } else {
+                    let bg_mat = mat_to_node
+                        .get(h2.material)
+                        .copied()
+                        .and_then(|ni| scene.nodes.get(ni))
+                        .map(|nd| resolve_material_maps(nd.material, tex_means))
+                        .unwrap_or_else(|| Material::pbr([0.5; 3], 0.5, 0.0));
+                    let rad = shade_live_hit(
+                        scene,
+                        trace_scene,
+                        mat_to_node,
+                        tex_means,
+                        shadowed_lights,
+                        &h2,
+                        &in_ray,
+                        &bg_mat,
+                        exp,
+                        false,
+                    );
+                    let thick = if hit.front_face { h2.distance } else { 0.0 };
+                    (rad, thick)
+                }
+            } else {
+                let thick = if hit.front_face { 0.0 } else { hit.distance };
+                (trace_scene.sky, thick)
+            };
+            let trans = beer_lambert(sigma_a, thickness);
+            for c in 0..3 {
+                let refr = bg_rad[c] * trans[c] * color[c] * (1.0 - f_exact);
+                let refl = reflected[c] * f_exact;
+                out[c] = out[c] * (1.0 - transmission) + (refr + refl) * transmission;
+            }
+        } else {
+            // Total internal reflection.
+            for c in 0..3 {
+                out[c] = out[c] * (1.0 - transmission) + reflected[c] * transmission;
+            }
+        }
+    } else {
+        let back_irrad = if let Some(probes) = &scene.probes {
+            probes.irradiance_or(scene.ambient_lux, hit.point, -n)
+        } else {
+            irrad
+        };
+        let atten = material
+            .attenuation_color
+            .map(|c| f64::from(c).clamp(0.0, 1.0));
+        for c in 0..3 {
+            out[c] += transmission * (1.0 - fv[c]) * atten[c] * back_irrad[c] / PI;
+        }
+    }
+    out
+}
+
 fn shade_direct_lights(
     scene: &Scene,
     trace_scene: &TraceScene,
@@ -428,6 +672,11 @@ fn shade_direct_lights(
             }
         };
 
+        let sss_back = shade_direct_backlit_sss(light, hit, v, l_dir, color, material);
+        for c in 0..3 {
+            total[c] += sss_back[c];
+        }
+
         if n.dot(l_dir) <= 0.0 {
             continue;
         }
@@ -447,7 +696,15 @@ fn shade_direct_lights(
             continue;
         }
 
-        let f = brdf(n, v, l_dir, material);
+        let f = brdf_in_frame(
+            n,
+            hit.tangent,
+            hit.bitangent,
+            v,
+            l_dir,
+            material,
+            trace_scene.ess_lut.as_ref(),
+        );
         for c in 0..3 {
             total[c] += f[c] * e * f64::from(color[c]);
         }
@@ -480,19 +737,31 @@ fn shade_indirect_ambient(
 ) -> [f64; 3] {
     let n = hit.normal;
     let nv = n.dot(v).clamp(0.0, 1.0);
-    let irrad = if let Some(probes) = &scene.probes {
-        probes.irradiance_or(scene.ambient_lux, hit.point, n)
+    let outdoor_ibl = scene.sky_ibl.as_ref().is_some_and(|ibl| ibl.outdoor);
+    let irrad = if !outdoor_ibl {
+        if let Some(probes) = &scene.probes {
+            probes.irradiance_or(scene.ambient_lux, hit.point, n)
+        } else if let Some(ibl) = &scene.sky_ibl {
+            ibl.sh.irradiance(n)
+        } else if material.transmission > 0.0 {
+            [scene.ambient_lux.max(0.0); 3]
+        } else if scene.ambient_lux > 0.0 {
+            return ambient(material, nv, scene.ambient_lux);
+        } else {
+            return [0.0; 3];
+        }
     } else if let Some(ibl) = &scene.sky_ibl {
         ibl.sh.irradiance(n)
-    } else if scene.ambient_lux > 0.0 {
-        return ambient(material, nv, scene.ambient_lux);
+    } else if material.transmission > 0.0 {
+        [scene.ambient_lux.max(0.0); 3]
     } else {
         return [0.0; 3];
     };
 
     // Match `site/js/shaders/pbr.frag` + `ssr.frag` indirect shading: diffuse
-    // + split-sum specular (`env_brdf_clearcoat`) in the mirror direction with
-    // smooth-surface screen-space reflection, sheen, and clearcoat layers.
+    // + split-sum specular (spectral/thin-film aware + Kulla–Conty multiscatter
+    // + clearcoat) in the mirror direction with smooth-surface screen-space
+    // reflection, GTAO ambient/specular occlusion, and sheen layers.
     let metallic = f64::from(material.metallic).clamp(0.0, 1.0);
     let roughness = f64::from(material.roughness).clamp(MIN_ROUGHNESS, 1.0);
     let transmission = f64::from(material.transmission).clamp(0.0, 1.0);
@@ -501,19 +770,15 @@ fn shade_indirect_ambient(
     let r0 = (ior - 1.0) / (ior + 1.0);
     let df0 = r0 * r0;
     let f0 = color.map(|c| df0 * (1.0 - metallic) + c * metallic);
-    let fv = schlick_f(f0, nv);
-    let (mut spec, coat_fc) = env_brdf_clearcoat(
-        f0,
-        roughness,
-        nv,
-        f64::from(material.clearcoat),
-        f64::from(material.clearcoat_roughness),
-    );
+    let fv = spectral_fresnel(material, nv).unwrap_or_else(|| schlick_f(f0, nv));
+    let (base_spec, mut spec, coat_fc) =
+        indirect_spec_and_coat(material, trace_scene, f0, roughness, nv);
 
     let mut diff = [0.0; 3];
     for c in 0..3 {
         diff[c] =
-            (1.0 - fv[c]) * color[c] * (1.0 - metallic) * (1.0 - transmission) * irrad[c] / PI;
+            (1.0 - base_spec[c]) * color[c] * (1.0 - metallic) * (1.0 - transmission) * irrad[c]
+                / PI;
     }
     let sheen = material.sheen_color.map(|c| f64::from(c).clamp(0.0, 1.0));
     let sheen_max = sheen[0].max(sheen[1]).max(sheen[2]);
@@ -532,20 +797,27 @@ fn shade_indirect_ambient(
         }
     }
 
-    // Specular environment reflection (`ssr.frag` lines 242–313): probe lookup in
-    // mirror direction `r = reflect(-v, n)`, blended with 1-bounce reflection
+    // Specular environment reflection (`ssr.frag` lines 242–313): prefiltered
+    // GGX sky IBL outdoors (or where no probe covers), probe lookup in mirror
+    // direction `r = reflect(-v, n)` indoors, blended with 1-bounce reflection
     // for smooth surfaces (`roughness < 0.35`) when `screen_gi.reflections` is
-    // active (rougher surfaces rely on the directional probe irradiance rather
-    // than an unblurred single mirror ray).
+    // active.
     let refl_dir = (n * (2.0 * n.dot(v)) - v).normalize().unwrap_or(n);
-    let env_irrad = if let Some(probes) = &scene.probes {
-        probes.irradiance_or(scene.ambient_lux, hit.point, refl_dir)
-    } else if let Some(ibl) = &scene.sky_ibl {
-        ibl.sh.irradiance(refl_dir)
+    let mut reflected = if let Some(ibl) = &scene.sky_ibl {
+        if ibl.outdoor || scene.probes.is_none() {
+            ibl.sample_prefiltered(refl_dir, roughness)
+        } else {
+            let env_irrad = scene.probes.as_ref().map_or(irrad, |p| {
+                p.irradiance_or(scene.ambient_lux, hit.point, refl_dir)
+            });
+            [env_irrad[0] / PI, env_irrad[1] / PI, env_irrad[2] / PI]
+        }
+    } else if let Some(probes) = &scene.probes {
+        let env_irrad = probes.irradiance_or(scene.ambient_lux, hit.point, refl_dir);
+        [env_irrad[0] / PI, env_irrad[1] / PI, env_irrad[2] / PI]
     } else {
-        irrad
+        [irrad[0] / PI, irrad[1] / PI, irrad[2] / PI]
     };
-    let mut reflected = [env_irrad[0] / PI, env_irrad[1] / PI, env_irrad[2] / PI];
     if allow_screen_gi
         && scene.screen_gi.reflections
         && roughness < 0.35
@@ -597,23 +869,22 @@ fn shade_indirect_ambient(
     for c in 0..3 {
         out[c] = diff[c] + spec[c] * reflected[c];
     }
-    // For transmissive glass, include Beer–Lambert attenuated background estimate
-    // from the opposite-hemisphere probe irradiance so glass reads tinted rather
-    // than opaque grey.
-    if transmission > 0.0 {
-        let back_irrad = if let Some(probes) = &scene.probes {
-            probes.irradiance_or(scene.ambient_lux, hit.point, -n)
-        } else {
-            irrad
-        };
-        let atten = material
-            .attenuation_color
-            .map(|c| f64::from(c).clamp(0.0, 1.0));
-        for c in 0..3 {
-            out[c] += transmission * (1.0 - fv[c]) * atten[c] * back_irrad[c] / PI;
-        }
-    }
-    out
+    shade_indirect_transmission(
+        scene,
+        trace_scene,
+        mat_to_node,
+        tex_means,
+        shadowed_lights,
+        hit,
+        v,
+        material,
+        exp,
+        allow_screen_gi,
+        irrad,
+        fv,
+        reflected,
+        out,
+    )
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -1188,5 +1459,305 @@ mod tests {
         let map = build_material_to_node_map(&scene);
         assert_eq!(map.len(), trace_scene.materials.len());
         assert_eq!(map, vec![0, 2]);
+    }
+
+    /// `shade_direct_backlit_sss` evaluates thin-slab backlit transmittance
+    /// identically to `burley_d` + `thin_transmittance` for Sun, Point, and Spot
+    /// lights, and returns zero when `thickness == 0` or subsurface is inactive.
+    #[test]
+    fn backlit_thin_sss_matches_burley_thin_transmittance_formula() {
+        let mat = Material::pbr([0.85, 0.55, 0.45], 0.5, 0.0)
+            .with_subsurface([0.012, 0.004, 0.002], 1.0)
+            .with_thickness(0.015);
+        let hit = TraceHit {
+            distance: 1.0,
+            point: Vec3::ZERO,
+            normal: Vec3::Z,
+            geo_normal: Vec3::Z,
+            tangent: Vec3::X,
+            bitangent: Vec3::Y,
+            triangle: 0,
+            material: 0,
+            front_face: true,
+        };
+        let v = Vec3::Z;
+        let l_dir = -Vec3::Z; // directly behind the thin slab
+        let sun = LightSource::Sun {
+            direction: l_dir,
+            lux: 1000.0,
+            color: [1.0, 0.9, 0.8],
+        };
+        let got = shade_direct_backlit_sss(&sun, &hit, v, l_dir, [1.0, 0.9, 0.8], &mat);
+        let d_vec = core::array::from_fn(|c| {
+            burley_d(
+                f64::from(mat.color[c]),
+                f64::from(mat.subsurface.mfp[c]) * f64::from(mat.subsurface.scale),
+            )
+        });
+        let thin_t = thin_transmittance(f64::from(mat.thickness), d_vec);
+        // Directly backlit: view_back = 1, wrap_back = 1 => trans_term = 0.90.
+        for c in 0..3 {
+            let expected = f64::from(mat.color[c])
+                * thin_t[c]
+                * 0.90
+                * 1000.0
+                * f64::from([1.0_f32, 0.9, 0.8][c])
+                / PI;
+            assert!(
+                (got[c] - expected).abs() <= 1e-9,
+                "channel {c}: got {} expected {}",
+                got[c],
+                expected
+            );
+        }
+        // Red mfp is longest so red transmits far more strongly than blue.
+        assert!(got[0] > got[1] && got[1] > got[2] && got[2] > 0.0);
+
+        let pt = LightSource::Point {
+            position: Vec3::new(0.0, 0.0, -2.0),
+            lumens: 1200.0,
+            range: 0.0,
+            color: [1.0; 3],
+        };
+        let got_pt = shade_direct_backlit_sss(&pt, &hit, v, l_dir, [1.0; 3], &mat);
+        assert!(got_pt[0] > 0.0);
+
+        let mut no_thick = mat;
+        no_thick.thickness = 0.0;
+        assert_eq!(
+            shade_direct_backlit_sss(&sun, &hit, v, l_dir, [1.0; 3], &no_thick),
+            [0.0; 3]
+        );
+    }
+
+    /// `indirect_spec_and_coat` computes spectral conductor Fresnel via
+    /// `env_brdf_spectral`, attenuates base specular by `1 - F_c` under a
+    /// clearcoat, and boosts rough conductor specular via Kulla–Conty
+    /// `multiscatter_scale`.
+    #[test]
+    fn indirect_spec_and_coat_applies_spectral_fresnel_clearcoat_and_multiscatter() {
+        let scene = Scene::new();
+        let trace_scene = TraceScene::from_scene(&scene);
+        let nv = 0.7;
+        let roughness = 0.85;
+
+        // 1. Spectral conductor (gold) matches `env_brdf_spectral(spectral_fresnel, r, nv)`.
+        let gold = Material::pbr([1.0, 0.76, 0.33], roughness as f32, 1.0)
+            .with_optical_metal("gold", simbiguity_render::TextureId(0));
+        let sf = spectral_fresnel(&gold, nv).expect("gold spectral Fresnel");
+        let (base_spec, spec_single, coat_fc) =
+            indirect_spec_and_coat(&gold, &trace_scene, [1.0, 0.76, 0.33], roughness, nv);
+        let expected_base = env_brdf_spectral(sf, roughness, nv);
+        assert_eq!(coat_fc, 0.0);
+        for c in 0..3 {
+            assert!((base_spec[c] - expected_base[c]).abs() <= 1e-12);
+            assert!((spec_single[c] - expected_base[c]).abs() <= 1e-12);
+        }
+
+        // 2. Enabling Kulla–Conty multiscatter scales rough gold specular upward by `multiscatter_scale`.
+        let mut gold_ms = gold;
+        gold_ms.multiscatter = true;
+        let (_, spec_ms, _) =
+            indirect_spec_and_coat(&gold_ms, &trace_scene, [1.0, 0.76, 0.33], roughness, nv);
+        let e_ss = directional_albedo(nv, roughness);
+        let ms = multiscatter_scale([1.0, 0.76, 0.33], e_ss);
+        for c in 0..3 {
+            assert!(
+                (spec_ms[c] - (expected_base[c] * ms[c]).clamp(0.0, 1.0)).abs() <= 1e-6,
+                "multiscatter mismatch ch {c}: got {} expected {}",
+                spec_ms[c],
+                expected_base[c] * ms[c]
+            );
+            assert!(spec_ms[c] > spec_single[c]);
+        }
+
+        // 3. Clearcoat attenuates base by (1 - F_c) and adds dielectric coat specular.
+        let mut coated = Material::pbr([0.5; 3], 0.7, 0.0);
+        coated.clearcoat = 1.0;
+        coated.clearcoat_roughness = 0.08;
+        let (c_base, c_spec, c_fc) =
+            indirect_spec_and_coat(&coated, &trace_scene, [DIELECTRIC_F0; 3], 0.7, nv);
+        assert!(c_fc > 0.03 && c_fc < 0.1);
+        assert!(c_spec[0] > c_base[0]);
+    }
+
+    /// `trace_live_ray_linear` through a transmissive tinted glass slab matches
+    /// exact dielectric Fresnel `(1 - F_exact)` times Beer–Lambert absorption
+    /// `exp(-sigma_a * thickness)` times backdrop radiance, and darkens
+    /// monotonically as `attenuation_distance` decreases.
+    #[test]
+    fn render_live_transmission_applies_snell_refraction_and_beer_lambert() {
+        let build = |atten_dist: f32| {
+            let mut scene = Scene::new();
+            let slab = scene.add_mesh(Mesh::cuboid(Vec3::new(2.0, 2.0, 0.4)));
+            let mut glass = Material::pbr([1.0, 1.0, 1.0], 0.02, 0.0);
+            glass.transmission = 1.0;
+            glass.ior = 1.5;
+            glass.attenuation_color = [0.2, 0.8, 0.4];
+            glass.attenuation_distance = atten_dist;
+            scene.add_node(slab, Mat4::translation(Vec3::new(0.0, 0.0, 0.0)), glass);
+
+            let wall = scene.add_mesh(Mesh::cuboid(Vec3::new(4.0, 4.0, 0.1)));
+            scene.add_node(
+                wall,
+                Mat4::translation(Vec3::new(0.0, 0.0, -2.0)),
+                Material::unlit([1.0, 1.0, 1.0]),
+            );
+            scene.ev100 = 0.0;
+            scene.ambient_lux = 0.0;
+            scene.screen_gi.reflections = true;
+            scene
+        };
+
+        let ray = Ray::new(Vec3::new(0.0, 0.0, 2.0), -Vec3::Z);
+        let scene_clear = build(0.8);
+        let rad_clear = trace_live_ray_linear(&scene_clear, &ray);
+        let exp = exposure(scene_clear.ev100).max(1e-12);
+        let bg_rad = 1.0 / exp;
+        let f_exact = fresnel_dielectric_exact(1.0, 1.0, 1.5);
+        let sigma_a = attenuation_to_sigma_a([0.2, 0.8, 0.4], 0.8);
+        let trans = beer_lambert(sigma_a, 0.4 - 2.0 * EPSILON);
+        for c in 0..3 {
+            let expected = bg_rad * trans[c] * (1.0 - f_exact);
+            assert!(
+                (rad_clear[c] - expected).abs() <= expected * 1e-5 + 1e-6,
+                "channel {c}: got {:.6} expected {:.6}",
+                rad_clear[c],
+                expected
+            );
+        }
+        // Green absorbs least (0.8), red absorbs most (0.2).
+        assert!(rad_clear[1] > rad_clear[2] && rad_clear[2] > rad_clear[0]);
+
+        let scene_dense = build(0.2);
+        let rad_dense = trace_live_ray_linear(&scene_dense, &ray);
+        for c in 0..3 {
+            assert!(rad_dense[c] < rad_clear[c]);
+        }
+    }
+
+    /// `shade_direct_lights` evaluates `brdf_in_frame` with the hit tangent and
+    /// bitangent, matching `brdf_in_frame` to floating-point precision and
+    /// producing distinct specular highlights for orthogonal brushed-metal
+    /// orientations (`rotation = 0` vs `π/2`).
+    #[test]
+    fn shade_direct_lights_uses_brdf_in_frame_for_anisotropic_surfaces() {
+        let mut scene = Scene::new();
+        let l_dir = Vec3::new(0.55, 0.72, 0.42).normalize().expect("unit");
+        let lux = 2400.0;
+        let light_color = [1.0_f32, 0.95, 0.88];
+        scene.lights.push(LightSource::Sun {
+            direction: l_dir,
+            lux,
+            color: light_color,
+        });
+        let trace_scene = TraceScene::from_scene(&scene);
+        let shadowed = [false];
+        let hit = TraceHit {
+            distance: 1.0,
+            point: Vec3::ZERO,
+            normal: Vec3::Y,
+            geo_normal: Vec3::Y,
+            tangent: Vec3::X,
+            bitangent: Vec3::Z,
+            triangle: 0,
+            material: 0,
+            front_face: true,
+        };
+        let v = Vec3::new(-0.55, 0.72, 0.42).normalize().expect("unit");
+
+        let mat_x = Material::pbr([0.82, 0.84, 0.87], 0.35, 1.0).with_anisotropy(0.85, 0.0);
+        let mat_z = Material::pbr([0.82, 0.84, 0.87], 0.35, 1.0)
+            .with_anisotropy(0.85, core::f32::consts::FRAC_PI_2);
+
+        let rad_x = shade_direct_lights(&scene, &trace_scene, &shadowed, &hit, v, &mat_x);
+        let rad_z = shade_direct_lights(&scene, &trace_scene, &shadowed, &hit, v, &mat_z);
+
+        let e = illuminance(&scene.lights[0], hit.point, hit.normal);
+        let expected_x = brdf_in_frame(
+            hit.normal,
+            hit.tangent,
+            hit.bitangent,
+            v,
+            l_dir,
+            &mat_x,
+            trace_scene.ess_lut.as_ref(),
+        );
+        let expected_z = brdf_in_frame(
+            hit.normal,
+            hit.tangent,
+            hit.bitangent,
+            v,
+            l_dir,
+            &mat_z,
+            trace_scene.ess_lut.as_ref(),
+        );
+        for c in 0..3 {
+            let ex = expected_x[c] * e * f64::from(light_color[c]);
+            let ez = expected_z[c] * e * f64::from(light_color[c]);
+            assert!((rad_x[c] - ex).abs() <= 1e-9);
+            assert!((rad_z[c] - ez).abs() <= 1e-9);
+        }
+        assert!(
+            (rad_x[0] - rad_z[0]).abs() > 0.05 * rad_x[0].max(rad_z[0]),
+            "orthogonal anisotropic brushed directions must differ: rad_x={rad_x:?}, rad_z={rad_z:?}"
+        );
+    }
+
+    /// Outdoors (`sky_ibl.outdoor == true`), `shade_indirect_ambient` samples
+    /// `SkyIbl::sample_prefiltered(refl_dir, roughness)` for specular reflection
+    /// rather than diffuse `irrad / PI`, matching `spec * sample_prefiltered`
+    /// and reflecting directional sky peaks asymmetrically.
+    #[test]
+    fn shade_indirect_ambient_samples_prefiltered_sky_ibl_outdoors() {
+        let mut scene = Scene::new();
+        let metal = Material::pbr([0.9, 0.85, 0.7], 0.08, 1.0);
+        let floor = scene.add_mesh(Mesh::cuboid(Vec3::new(4.0, 0.2, 4.0)));
+        scene.add_node(floor, Mat4::translation(Vec3::new(0.0, -0.1, 0.0)), metal);
+        let ibl = simbiguity_render::SkyIbl::from_radiance(
+            16,
+            |d| {
+                let lobe = d.dot(Vec3::new(0.0, 0.707, 0.707)).max(0.0).powi(8);
+                [0.2 + 40.0 * lobe, 0.2 + 20.0 * lobe, 0.2 + 5.0 * lobe]
+            },
+            1,
+        )
+        .with_outdoor(true);
+        scene.sky_ibl = Some(ibl.clone());
+        scene.screen_gi.reflections = false;
+
+        // Ray arriving from (0, 1, -1) toward origin reflects toward (0, +1, +1) (bright lobe).
+        let ray_toward_lobe = Ray::new(
+            Vec3::new(0.0, 1.0, -1.0),
+            Vec3::new(0.0, -1.0, 1.0).normalize().expect("unit"),
+        );
+        // Opposite ray arriving from (0, 1, +1) reflects toward (0, +1, -1) (dark hemisphere).
+        let ray_away_lobe = Ray::new(
+            Vec3::new(0.0, 1.0, 1.0),
+            Vec3::new(0.0, -1.0, -1.0).normalize().expect("unit"),
+        );
+
+        let rad_bright = trace_live_ray_linear(&scene, &ray_toward_lobe);
+        let rad_dark = trace_live_ray_linear(&scene, &ray_away_lobe);
+
+        let v = -ray_toward_lobe.dir;
+        let n = Vec3::Y;
+        let nv = n.dot(v).clamp(0.0, 1.0);
+        let refl_bright = (n * (2.0 * n.dot(v)) - v).normalize().expect("unit");
+        let spec = env_brdf([0.9, 0.85, 0.7], 0.08, nv);
+        let pref_bright = ibl.sample_prefiltered(refl_bright, 0.08);
+        for c in 0..3 {
+            let expected = spec[c] * pref_bright[c];
+            assert!(
+                (rad_bright[c] - expected).abs() <= 1e-6,
+                "channel {c}: got {:.6} expected {:.6}",
+                rad_bright[c],
+                expected
+            );
+        }
+        assert!(
+            rad_bright[0] > rad_dark[0] * 5.0,
+            "prefiltered specular reflection must resolve directional sky peak: bright={rad_bright:?} vs dark={rad_dark:?}"
+        );
     }
 }

@@ -861,14 +861,20 @@
         "xtask/src/budget_restore.rs::parse_budget_snapshot"
       ],
       "imports": [
-        "xtask/src/budget_restore.rs::parse_pacing_or_legacy_budget_ms"
+        "xtask/src/budget_restore.rs::parse_float_after",
+        "xtask/src/budget_restore.rs::slice_after"
       ],
-      "name": "parse_flagship_frame_budget_ms"
+      "name": "parse_flagship_frame_budget_ms",
+      "namedMethods": [
+        "ok_or_else",
+        "to_string"
+      ]
     },
     "xtask/src/budget_restore.rs::parse_float_after": {
       "filePath": "xtask/src/budget_restore.rs",
       "importedBy": [
-        "xtask/src/budget_restore.rs::parse_pacing_or_legacy_budget_ms",
+        "xtask/src/budget_restore.rs::parse_flagship_frame_budget_ms",
+        "xtask/src/budget_restore.rs::parse_gi_step_budget_ms",
         "xtask/src/budget_restore.rs::parse_walk_p99_budget"
       ],
       "imports": [
@@ -890,9 +896,14 @@
         "xtask/src/budget_restore.rs::parse_budget_snapshot"
       ],
       "imports": [
-        "xtask/src/budget_restore.rs::parse_pacing_or_legacy_budget_ms"
+        "xtask/src/budget_restore.rs::parse_float_after",
+        "xtask/src/budget_restore.rs::slice_after"
       ],
-      "name": "parse_gi_step_budget_ms"
+      "name": "parse_gi_step_budget_ms",
+      "namedMethods": [
+        "ok_or_else",
+        "to_string"
+      ]
     },
     "xtask/src/budget_restore.rs::parse_pacing_or_legacy_budget_ms": {
       "filePath": "xtask/src/budget_restore.rs",
@@ -966,8 +977,9 @@
     "xtask/src/budget_restore.rs::slice_after": {
       "filePath": "xtask/src/budget_restore.rs",
       "importedBy": [
+        "xtask/src/budget_restore.rs::parse_flagship_frame_budget_ms",
         "xtask/src/budget_restore.rs::parse_float_after",
-        "xtask/src/budget_restore.rs::parse_pacing_or_legacy_budget_ms"
+        "xtask/src/budget_restore.rs::parse_gi_step_budget_ms"
       ],
       "imports": [],
       "name": "slice_after",
@@ -4239,6 +4251,9 @@
         "xtask/src/report.rs::CrateInput::sources",
         "xtask/src/report.rs::__file_root__",
         "xtask/src/report_tests.rs::input",
+        "xtask/src/shader_parity_p0_tests.rs::composite_reference_json_and_section_writers_emit_complete_payload",
+        "xtask/src/shader_parity_p0_tests.rs::pbr_reference_json_and_section_writers_emit_complete_payload",
+        "xtask/src/shader_parity_p0_tests.rs::shader_parity_json_helpers_format_valid_json",
         "xtask/src/shader_parity_tests.rs::format_shadow_filter_json_emits_valid_json_payload",
         "xtask/src/shader_parity_tests.rs::shadow_cascades_ref_selects_all_three_cascades_and_formats_json"
       ],
@@ -4623,6 +4638,24 @@
         "unwrap"
       ]
     },
+    "xtask/src/realism.rs::DEFAULT_HEIGHT": {
+      "filePath": "xtask/src/realism.rs",
+      "importedBy": [],
+      "imports": [],
+      "name": "DEFAULT_HEIGHT"
+    },
+    "xtask/src/realism.rs::DEFAULT_SAMPLES": {
+      "filePath": "xtask/src/realism.rs",
+      "importedBy": [],
+      "imports": [],
+      "name": "DEFAULT_SAMPLES"
+    },
+    "xtask/src/realism.rs::DEFAULT_WIDTH": {
+      "filePath": "xtask/src/realism.rs",
+      "importedBy": [],
+      "imports": [],
+      "name": "DEFAULT_WIDTH"
+    },
     "xtask/src/realism.rs::__file_root__": {
       "filePath": "xtask/src/realism.rs",
       "importedBy": [],
@@ -4640,6 +4673,24 @@
         "xtask/src/realism_ground_truth.rs::ground_truth_cmd"
       ],
       "name": "__file_root__"
+    },
+    "xtask/src/realism.rs::flip": {
+      "filePath": "xtask/src/realism.rs",
+      "importedBy": [],
+      "imports": [],
+      "name": "flip"
+    },
+    "xtask/src/realism.rs::flip_with_ppd": {
+      "filePath": "xtask/src/realism.rs",
+      "importedBy": [],
+      "imports": [],
+      "name": "flip_with_ppd"
+    },
+    "xtask/src/realism.rs::srgb_to_linear": {
+      "filePath": "xtask/src/realism.rs",
+      "importedBy": [],
+      "imports": [],
+      "name": "srgb_to_linear"
     },
     "xtask/src/realism_checks.rs::CONTACT_TOL": {
       "filePath": "xtask/src/realism_checks.rs",
@@ -5282,10 +5333,10 @@
     "xtask/src/realism_demos.rs::DemoFloor": {
       "filePath": "xtask/src/realism_demos.rs",
       "importedBy": [
-        "xtask/src/realism_ground_truth.rs::check_ground_truth_floor",
         "xtask/src/realism_demos.rs::check_floors",
         "xtask/src/realism_demos.rs::check_single_demo_floor",
         "xtask/src/realism_demos.rs::parse_floors",
+        "xtask/src/realism_ground_truth.rs::check_ground_truth_floor",
         "xtask/src/realism_tests.rs::house_side_by_side_and_broken_room_fail_floor",
         "xtask/src/realism_tests.rs::parse_floors_handles_valid_and_invalid_inputs"
       ],
@@ -5937,10 +5988,10 @@
     "xtask/src/realism_demos.rs::parse_samples_arg": {
       "filePath": "xtask/src/realism_demos.rs",
       "importedBy": [
-        "xtask/src/realism_ground_truth.rs::ground_truth_cmd",
         "xtask/src/realism_demos.rs::check_cmd",
         "xtask/src/realism_demos.rs::reference_cmd",
-        "xtask/src/realism_demos.rs::run_cmd"
+        "xtask/src/realism_demos.rs::run_cmd",
+        "xtask/src/realism_ground_truth.rs::ground_truth_cmd"
       ],
       "imports": [
         "xtask/src/realism_demos.rs::RealismScore::samples"
@@ -6256,8 +6307,6 @@
     "xtask/src/realism_ground_truth.rs::ground_truth_cmd": {
       "filePath": "xtask/src/realism_ground_truth.rs",
       "importedBy": [
-        "xtask/src/main.rs::main",
-        "xtask/src/realism.rs::__file_root__",
         "xtask/src/main.rs::main",
         "xtask/src/realism.rs::__file_root__"
       ],
@@ -8059,10 +8108,10 @@
     "xtask/src/report.rs::RealismDemoReport": {
       "filePath": "xtask/src/report.rs",
       "importedBy": [
+        "xtask/src/realism_demos.rs::evaluate_for_report",
         "xtask/src/report.rs::Report",
         "xtask/src/report.rs::Report::realism",
-        "xtask/src/report.rs::write_realism_json",
-        "xtask/src/realism_demos.rs::evaluate_for_report"
+        "xtask/src/report.rs::write_realism_json"
       ],
       "imports": [
         "xtask/src/report.rs::CrateReport::passed",
@@ -9530,6 +9579,7 @@
     "xtask/src/shader_parity.rs::__file_root__": {
       "filePath": "xtask/src/shader_parity.rs",
       "importedBy": [
+        "xtask/src/shader_parity_p0_tests.rs::__file_root__",
         "xtask/src/shader_parity_tests.rs::__file_root__"
       ],
       "imports": [],
@@ -9832,6 +9882,7 @@
     "xtask/src/shader_parity.rs::run": {
       "filePath": "xtask/src/shader_parity.rs",
       "importedBy": [
+        "xtask/src/main.rs::main",
         "xtask/src/main.rs::main"
       ],
       "imports": [
@@ -9850,14 +9901,19 @@
         "xtask/src/shader_parity.rs::parse_shadow_cascades_args",
         "xtask/src/shader_parity.rs::parse_shadow_filter_args",
         "xtask/src/shader_parity.rs::shadow_cascades_reference_json",
-        "xtask/src/shader_parity.rs::shadow_filter_reference_json"
+        "xtask/src/shader_parity.rs::shadow_filter_reference_json",
+        "xtask/src/shader_parity_composite.rs::composite_reference_json",
+        "xtask/src/shader_parity_pbr.rs::pbr_reference_json"
       ],
       "name": "run_to_json",
       "namedMethods": [
         "as_str",
+        "composite_reference_json",
         "first",
         "into",
-        "map"
+        "is_empty",
+        "map",
+        "pbr_reference_json"
       ]
     },
     "xtask/src/shader_parity.rs::select_cascade_for_point": {
@@ -9931,13 +9987,12 @@
       "importedBy": [
         "xtask/src/shader_parity.rs::format_shadow_filter_json"
       ],
-      "imports": [],
+      "imports": [
+        "xtask/src/shader_parity_json.rs::write_f32_slice"
+      ],
       "name": "write_f32_array",
       "namedMethods": [
-        "enumerate",
-        "from",
-        "iter",
-        "push"
+        "write_f32_slice"
       ]
     },
     "xtask/src/shader_parity.rs::write_f64_array": {
@@ -9946,12 +10001,1654 @@
         "xtask/src/shader_parity.rs::format_shadow_cascades_json",
         "xtask/src/shader_parity.rs::format_shadow_filter_json"
       ],
-      "imports": [],
+      "imports": [
+        "xtask/src/shader_parity_json.rs::write_f64_slice"
+      ],
       "name": "write_f64_array",
+      "namedMethods": [
+        "write_f64_slice"
+      ]
+    },
+    "xtask/src/shader_parity_composite.rs::composite_reference_json": {
+      "filePath": "xtask/src/shader_parity_composite.rs",
+      "importedBy": [
+        "xtask/src/shader_parity.rs::run_to_json",
+        "xtask/src/shader_parity_p0_tests.rs::composite_reference_json_and_section_writers_emit_complete_payload"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/tonemap.rs::tonemap",
+        "xtask/src/shader_parity_composite.rs::write_bloom_composite_section",
+        "xtask/src/shader_parity_composite.rs::write_grading_section",
+        "xtask/src/shader_parity_composite.rs::write_grain_section",
+        "xtask/src/shader_parity_composite.rs::write_tonemap_section",
+        "xtask/src/shader_parity_composite.rs::write_vignette_section",
+        "xtask/src/shader_parity_composite.rs::write_vision_blur_section",
+        "xtask/src/shader_parity_composite.rs::write_vision_perceive_section"
+      ],
+      "name": "composite_reference_json",
+      "namedMethods": [
+        "push",
+        "push_str",
+        "with_capacity"
+      ]
+    },
+    "xtask/src/shader_parity_composite.rs::compute_bloom_composite_expected": {
+      "filePath": "xtask/src/shader_parity_composite.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_composite.rs::write_bloom_composite_section",
+        "xtask/src/shader_parity_p0_tests.rs::composite_pure_stage_evaluators_match_expected_properties"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/bloom.rs::Image",
+        "crates/simbiguity-render/src/bloom.rs::tent"
+      ],
+      "name": "compute_bloom_composite_expected",
+      "namedMethods": [
+        "from_fn",
+        "new",
+        "push",
+        "set",
+        "with_capacity"
+      ]
+    },
+    "xtask/src/shader_parity_composite.rs::compute_grain_frame_expected": {
+      "filePath": "xtask/src/shader_parity_composite.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_composite.rs::write_grain_section",
+        "xtask/src/shader_parity_p0_tests.rs::composite_pure_stage_evaluators_match_expected_properties"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/tonemap.rs::apply_grain"
+      ],
+      "name": "compute_grain_frame_expected",
+      "namedMethods": [
+        "push",
+        "with_capacity"
+      ]
+    },
+    "xtask/src/shader_parity_composite.rs::compute_vignette_expected": {
+      "filePath": "xtask/src/shader_parity_composite.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_composite.rs::write_vignette_section",
+        "xtask/src/shader_parity_p0_tests.rs::composite_pure_stage_evaluators_match_expected_properties"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/physical_camera.rs::PhysicalCamera",
+        "crates/simbiguity-render/src/tonemap.rs::srgb_encode",
+        "crates/simbiguity-render/src/tonemap.rs::tonemap",
+        "crates/simbiguity-render/src/tonemap.rs::vignette_factor"
+      ],
+      "name": "compute_vignette_expected",
+      "namedMethods": [
+        "map",
+        "push",
+        "with_capacity"
+      ]
+    },
+    "xtask/src/shader_parity_composite.rs::compute_vision_blur_expected": {
+      "filePath": "xtask/src/shader_parity_composite.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_composite.rs::write_vision_blur_section",
+        "xtask/src/shader_parity_p0_tests.rs::composite_pure_stage_evaluators_match_expected_properties"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/bloom.rs::Image",
+        "crates/simbiguity-render/src/vision.rs::blur_radius_px",
+        "crates/simbiguity-render/src/vision.rs::perceive",
+        "crates/simbiguity-render/src/vision.rs::photopic_luminance"
+      ],
+      "name": "compute_vision_blur_expected",
+      "namedMethods": [
+        "map",
+        "new",
+        "push",
+        "sample",
+        "set",
+        "with_capacity"
+      ]
+    },
+    "xtask/src/shader_parity_composite.rs::evaluate_grading_case": {
+      "filePath": "xtask/src/shader_parity_composite.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_composite.rs::write_grading_section",
+        "xtask/src/shader_parity_p0_tests.rs::composite_pure_stage_evaluators_match_expected_properties"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/tonemap.rs::GRADING_LUT_SIZE",
+        "crates/simbiguity-render/src/tonemap.rs::sample_grading_lut",
+        "crates/simbiguity-render/src/tonemap.rs::srgb_encode",
+        "crates/simbiguity-render/src/tonemap.rs::tonemap"
+      ],
+      "name": "evaluate_grading_case",
+      "namedMethods": [
+        "collect",
+        "from_fn",
+        "iter",
+        "map"
+      ]
+    },
+    "xtask/src/shader_parity_composite.rs::write_bloom_composite_section": {
+      "filePath": "xtask/src/shader_parity_composite.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_composite.rs::composite_reference_json",
+        "xtask/src/shader_parity_p0_tests.rs::composite_reference_json_and_section_writers_emit_complete_payload"
+      ],
+      "imports": [
+        "xtask/src/shader_parity_composite.rs::compute_bloom_composite_expected",
+        "xtask/src/shader_parity_json.rs::write_rgb_grid"
+      ],
+      "name": "write_bloom_composite_section",
+      "namedMethods": [
+        "contains",
+        "push",
+        "push_str",
+        "with_capacity"
+      ]
+    },
+    "xtask/src/shader_parity_composite.rs::write_grading_section": {
+      "filePath": "xtask/src/shader_parity_composite.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_composite.rs::composite_reference_json",
+        "xtask/src/shader_parity_p0_tests.rs::composite_reference_json_and_section_writers_emit_complete_payload"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/tonemap.rs::GRADING_LUT_SIZE",
+        "crates/simbiguity-render/src/tonemap.rs::GradingPreset",
+        "crates/simbiguity-render/src/tonemap.rs::generate_grading_lut",
+        "xtask/src/shader_parity_composite.rs::evaluate_grading_case",
+        "xtask/src/shader_parity_json.rs::write_rgb_grid",
+        "xtask/src/shader_parity_json.rs::write_u32_slice"
+      ],
+      "name": "write_grading_section",
+      "namedMethods": [
+        "push_str"
+      ]
+    },
+    "xtask/src/shader_parity_composite.rs::write_grain_section": {
+      "filePath": "xtask/src/shader_parity_composite.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_composite.rs::composite_reference_json",
+        "xtask/src/shader_parity_p0_tests.rs::composite_reference_json_and_section_writers_emit_complete_payload"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/tonemap.rs::grain_strength",
+        "crates/simbiguity-render/src/tonemap.rs::srgb_encode",
+        "crates/simbiguity-render/src/tonemap.rs::tonemap",
+        "xtask/src/shader_parity_composite.rs::compute_grain_frame_expected",
+        "xtask/src/shader_parity_json.rs::write_rgb_grid"
+      ],
+      "name": "write_grain_section",
+      "namedMethods": [
+        "enumerate",
+        "iter",
+        "map",
+        "push",
+        "push_str"
+      ]
+    },
+    "xtask/src/shader_parity_composite.rs::write_tonemap_section": {
+      "filePath": "xtask/src/shader_parity_composite.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_composite.rs::composite_reference_json",
+        "xtask/src/shader_parity_p0_tests.rs::composite_reference_json_and_section_writers_emit_complete_payload"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/tonemap.rs::srgb_encode",
+        "crates/simbiguity-render/src/tonemap.rs::tonemap",
+        "xtask/src/shader_parity_json.rs::write_rgb_grid"
+      ],
+      "name": "write_tonemap_section",
+      "namedMethods": [
+        "collect",
+        "iter",
+        "map",
+        "push",
+        "push_str"
+      ]
+    },
+    "xtask/src/shader_parity_composite.rs::write_vignette_section": {
+      "filePath": "xtask/src/shader_parity_composite.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_composite.rs::composite_reference_json",
+        "xtask/src/shader_parity_p0_tests.rs::composite_reference_json_and_section_writers_emit_complete_payload"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/physical_camera.rs::PhysicalCamera",
+        "crates/simbiguity-render/src/tonemap.rs::optical_vignette_k",
+        "xtask/src/shader_parity_composite.rs::compute_vignette_expected",
+        "xtask/src/shader_parity_json.rs::write_rgb_grid"
+      ],
+      "name": "write_vignette_section",
+      "namedMethods": [
+        "default",
+        "enumerate",
+        "iter",
+        "push",
+        "push_str"
+      ]
+    },
+    "xtask/src/shader_parity_composite.rs::write_vision_blur_section": {
+      "filePath": "xtask/src/shader_parity_composite.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_composite.rs::composite_reference_json",
+        "xtask/src/shader_parity_p0_tests.rs::composite_reference_json_and_section_writers_emit_complete_payload"
+      ],
+      "imports": [
+        "xtask/src/shader_parity_composite.rs::compute_vision_blur_expected",
+        "xtask/src/shader_parity_json.rs::write_rgb_grid"
+      ],
+      "name": "write_vision_blur_section",
+      "namedMethods": [
+        "push",
+        "push_str",
+        "with_capacity"
+      ]
+    },
+    "xtask/src/shader_parity_composite.rs::write_vision_perceive_section": {
+      "filePath": "xtask/src/shader_parity_composite.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_composite.rs::composite_reference_json",
+        "xtask/src/shader_parity_p0_tests.rs::composite_reference_json_and_section_writers_emit_complete_payload"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/vision.rs::perceive",
+        "xtask/src/shader_parity_json.rs::write_rgb_grid"
+      ],
+      "name": "write_vision_perceive_section",
+      "namedMethods": [
+        "collect",
+        "iter",
+        "map",
+        "push",
+        "push_str"
+      ]
+    },
+    "xtask/src/shader_parity_json.rs::write_arr3": {
+      "filePath": "xtask/src/shader_parity_json.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_json.rs::write_rgb_grid",
+        "xtask/src/shader_parity_p0_tests.rs::shader_parity_json_helpers_format_valid_json",
+        "xtask/src/shader_parity_pbr.rs::write_ambient_cases",
+        "xtask/src/shader_parity_pbr.rs::write_direct_brdf_cases",
+        "xtask/src/shader_parity_pbr.rs::write_sphere_light_cases",
+        "xtask/src/shader_parity_pbr.rs::write_spot_range_cases",
+        "xtask/src/shader_parity_pbr_env.rs::write_ibl_cases",
+        "xtask/src/shader_parity_pbr_env.rs::write_ies_cases",
+        "xtask/src/shader_parity_pbr_env.rs::write_ltc_cases",
+        "xtask/src/shader_parity_pbr_env.rs::write_probe_cases",
+        "xtask/src/shader_parity_pbr_env.rs::write_projector_cases",
+        "xtask/src/shader_parity_pbr_env.rs::write_screen_gi_cases",
+        "xtask/src/shader_parity_pbr_env.rs::write_subsurface_cases",
+        "xtask/src/shader_parity_pbr_env.rs::write_triplanar_cases"
+      ],
+      "imports": [],
+      "name": "write_arr3"
+    },
+    "xtask/src/shader_parity_json.rs::write_arr4_f32": {
+      "filePath": "xtask/src/shader_parity_json.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_p0_tests.rs::shader_parity_json_helpers_format_valid_json",
+        "xtask/src/shader_parity_pbr_env.rs::write_ibl_cases",
+        "xtask/src/shader_parity_pbr_env.rs::write_probe_cases"
+      ],
+      "imports": [],
+      "name": "write_arr4_f32"
+    },
+    "xtask/src/shader_parity_json.rs::write_f32_slice": {
+      "filePath": "xtask/src/shader_parity_json.rs",
+      "importedBy": [
+        "xtask/src/shader_parity.rs::write_f32_array",
+        "xtask/src/shader_parity_p0_tests.rs::shader_parity_json_helpers_format_valid_json",
+        "xtask/src/shader_parity_pbr.rs::write_shared_pbr_assets_json",
+        "xtask/src/shader_parity_pbr.rs::write_sphere_light_cases",
+        "xtask/src/shader_parity_pbr.rs::write_spot_range_cases",
+        "xtask/src/shader_parity_pbr_env.rs::write_ies_cases",
+        "xtask/src/shader_parity_pbr_env.rs::write_ltc_cases",
+        "xtask/src/shader_parity_pbr_env.rs::write_probe_cases",
+        "xtask/src/shader_parity_pbr_env.rs::write_projector_cases"
+      ],
+      "imports": [],
+      "name": "write_f32_slice",
+      "namedMethods": [
+        "enumerate",
+        "from",
+        "iter",
+        "push"
+      ]
+    },
+    "xtask/src/shader_parity_json.rs::write_f64_slice": {
+      "filePath": "xtask/src/shader_parity_json.rs",
+      "importedBy": [
+        "xtask/src/shader_parity.rs::write_f64_array",
+        "xtask/src/shader_parity_p0_tests.rs::shader_parity_json_helpers_format_valid_json"
+      ],
+      "imports": [],
+      "name": "write_f64_slice",
       "namedMethods": [
         "enumerate",
         "iter",
         "push"
+      ]
+    },
+    "xtask/src/shader_parity_json.rs::write_material_uniforms": {
+      "filePath": "xtask/src/shader_parity_json.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_p0_tests.rs::shader_parity_json_helpers_format_valid_json",
+        "xtask/src/shader_parity_pbr.rs::write_ambient_cases",
+        "xtask/src/shader_parity_pbr.rs::write_direct_brdf_cases",
+        "xtask/src/shader_parity_pbr.rs::write_sphere_light_cases",
+        "xtask/src/shader_parity_pbr.rs::write_spot_range_cases",
+        "xtask/src/shader_parity_pbr_env.rs::write_ies_cases",
+        "xtask/src/shader_parity_pbr_env.rs::write_ltc_cases",
+        "xtask/src/shader_parity_pbr_env.rs::write_projector_cases",
+        "xtask/src/shader_parity_pbr_env.rs::write_screen_gi_cases"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::Material"
+      ],
+      "name": "write_material_uniforms",
+      "namedMethods": [
+        "anisotropy",
+        "anisotropy_rotation",
+        "clearcoat",
+        "clearcoat_roughness",
+        "color",
+        "from",
+        "ior",
+        "metallic",
+        "multiscatter",
+        "roughness",
+        "sheen_color",
+        "sheen_roughness",
+        "transmission",
+        "transmission_diffuse"
+      ]
+    },
+    "xtask/src/shader_parity_json.rs::write_rgb_grid": {
+      "filePath": "xtask/src/shader_parity_json.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_composite.rs::write_bloom_composite_section",
+        "xtask/src/shader_parity_composite.rs::write_grading_section",
+        "xtask/src/shader_parity_composite.rs::write_grain_section",
+        "xtask/src/shader_parity_composite.rs::write_tonemap_section",
+        "xtask/src/shader_parity_composite.rs::write_vignette_section",
+        "xtask/src/shader_parity_composite.rs::write_vision_blur_section",
+        "xtask/src/shader_parity_composite.rs::write_vision_perceive_section",
+        "xtask/src/shader_parity_p0_tests.rs::shader_parity_json_helpers_format_valid_json"
+      ],
+      "imports": [
+        "xtask/src/shader_parity_json.rs::write_arr3"
+      ],
+      "name": "write_rgb_grid",
+      "namedMethods": [
+        "enumerate",
+        "iter",
+        "push"
+      ]
+    },
+    "xtask/src/shader_parity_json.rs::write_texture": {
+      "filePath": "xtask/src/shader_parity_json.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_p0_tests.rs::shader_parity_json_helpers_format_valid_json",
+        "xtask/src/shader_parity_pbr.rs::write_shared_pbr_assets_json"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::Texture",
+        "xtask/src/shader_parity_json.rs::write_u8_slice"
+      ],
+      "name": "write_texture",
+      "namedMethods": [
+        "height",
+        "push",
+        "width"
+      ]
+    },
+    "xtask/src/shader_parity_json.rs::write_u32_slice": {
+      "filePath": "xtask/src/shader_parity_json.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_composite.rs::write_grading_section",
+        "xtask/src/shader_parity_p0_tests.rs::shader_parity_json_helpers_format_valid_json"
+      ],
+      "imports": [],
+      "name": "write_u32_slice",
+      "namedMethods": [
+        "enumerate",
+        "iter",
+        "push"
+      ]
+    },
+    "xtask/src/shader_parity_json.rs::write_u8_slice": {
+      "filePath": "xtask/src/shader_parity_json.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_json.rs::write_texture",
+        "xtask/src/shader_parity_p0_tests.rs::shader_parity_json_helpers_format_valid_json",
+        "xtask/src/shader_parity_pbr_env.rs::write_projector_cases"
+      ],
+      "imports": [],
+      "name": "write_u8_slice",
+      "namedMethods": [
+        "enumerate",
+        "iter",
+        "push"
+      ]
+    },
+    "xtask/src/shader_parity_json.rs::write_vec3": {
+      "filePath": "xtask/src/shader_parity_json.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_p0_tests.rs::shader_parity_json_helpers_format_valid_json",
+        "xtask/src/shader_parity_pbr.rs::write_ambient_cases",
+        "xtask/src/shader_parity_pbr.rs::write_direct_brdf_cases",
+        "xtask/src/shader_parity_pbr.rs::write_sphere_light_cases",
+        "xtask/src/shader_parity_pbr.rs::write_spot_range_cases",
+        "xtask/src/shader_parity_pbr_env.rs::write_ibl_cases",
+        "xtask/src/shader_parity_pbr_env.rs::write_ies_cases",
+        "xtask/src/shader_parity_pbr_env.rs::write_ltc_cases",
+        "xtask/src/shader_parity_pbr_env.rs::write_probe_cases",
+        "xtask/src/shader_parity_pbr_env.rs::write_projector_cases",
+        "xtask/src/shader_parity_pbr_env.rs::write_screen_gi_cases",
+        "xtask/src/shader_parity_pbr_env.rs::write_subsurface_cases",
+        "xtask/src/shader_parity_pbr_env.rs::write_triplanar_cases"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "write_vec3",
+      "namedMethods": [
+        "x",
+        "y",
+        "z"
+      ]
+    },
+    "xtask/src/shader_parity_p0_tests.rs::__file_root__": {
+      "filePath": "xtask/src/shader_parity_p0_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "xtask/src/shader_parity.rs::__file_root__"
+      ],
+      "name": "__file_root__"
+    },
+    "xtask/src/shader_parity_p0_tests.rs::composite_pure_stage_evaluators_match_expected_properties": {
+      "filePath": "xtask/src/shader_parity_p0_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-render/src/physical_camera.rs::PhysicalCamera",
+        "crates/simbiguity-render/src/tonemap.rs::GradingPreset",
+        "crates/simbiguity-render/src/tonemap.rs::generate_grading_lut",
+        "xtask/src/shader_parity_composite.rs::compute_bloom_composite_expected",
+        "xtask/src/shader_parity_composite.rs::compute_grain_frame_expected",
+        "xtask/src/shader_parity_composite.rs::compute_vignette_expected",
+        "xtask/src/shader_parity_composite.rs::compute_vision_blur_expected",
+        "xtask/src/shader_parity_composite.rs::evaluate_grading_case"
+      ],
+      "name": "composite_pure_stage_evaluators_match_expected_properties",
+      "namedMethods": [
+        "abs",
+        "all",
+        "default",
+        "flatten",
+        "is_finite",
+        "iter",
+        "len"
+      ]
+    },
+    "xtask/src/shader_parity_p0_tests.rs::composite_reference_json_and_section_writers_emit_complete_payload": {
+      "filePath": "xtask/src/shader_parity_p0_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "xtask/src/main.rs::__file_root__",
+        "xtask/src/shader_parity_composite.rs::composite_reference_json",
+        "xtask/src/shader_parity_composite.rs::write_bloom_composite_section",
+        "xtask/src/shader_parity_composite.rs::write_grading_section",
+        "xtask/src/shader_parity_composite.rs::write_grain_section",
+        "xtask/src/shader_parity_composite.rs::write_tonemap_section",
+        "xtask/src/shader_parity_composite.rs::write_vignette_section",
+        "xtask/src/shader_parity_composite.rs::write_vision_blur_section",
+        "xtask/src/shader_parity_composite.rs::write_vision_perceive_section",
+        "xtask/src/shader_parity_p0_tests.rs::s"
+      ],
+      "name": "composite_reference_json_and_section_writers_emit_complete_payload",
+      "namedMethods": [
+        "and_then",
+        "as_str",
+        "expect",
+        "from",
+        "get",
+        "is_err",
+        "is_ok",
+        "is_some",
+        "parse",
+        "push"
+      ]
+    },
+    "xtask/src/shader_parity_p0_tests.rs::pbr_env_pure_helpers_compute_expected_values_and_culling": {
+      "filePath": "xtask/src/shader_parity_p0_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::Material",
+        "xtask/src/shader_parity_pbr.rs::build_shared_pbr_assets",
+        "xtask/src/shader_parity_pbr.rs::unit_dir",
+        "xtask/src/shader_parity_pbr_env.rs::build_probe_parity_scene",
+        "xtask/src/shader_parity_pbr_env.rs::build_sky_sh",
+        "xtask/src/shader_parity_pbr_env.rs::ibl_clearcoat_indirect_expected",
+        "xtask/src/shader_parity_pbr_env.rs::ltc_diffuse_expected",
+        "xtask/src/shader_parity_pbr_env.rs::ltc_tube_expected",
+        "xtask/src/shader_parity_pbr_env.rs::projector_point_expected",
+        "xtask/src/shader_parity_pbr_env.rs::subsurface_backlit_term"
+      ],
+      "name": "pbr_env_pure_helpers_compute_expected_values_and_culling",
+      "namedMethods": [
+        "all",
+        "dot",
+        "irradiance_or",
+        "is_finite",
+        "iter",
+        "new",
+        "normalize",
+        "pbr",
+        "unwrap"
+      ]
+    },
+    "xtask/src/shader_parity_p0_tests.rs::pbr_pure_helpers_compute_expected_radiances_and_edge_cases": {
+      "filePath": "xtask/src/shader_parity_p0_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::Material",
+        "xtask/src/shader_parity_pbr.rs::brdf_with_fresnel_lut",
+        "xtask/src/shader_parity_pbr.rs::build_shared_pbr_assets",
+        "xtask/src/shader_parity_pbr.rs::multiscatter_combined_lut_expected",
+        "xtask/src/shader_parity_pbr.rs::sphere_light_expected_radiance",
+        "xtask/src/shader_parity_pbr.rs::unit_dir"
+      ],
+      "name": "pbr_pure_helpers_compute_expected_radiances_and_edge_cases",
+      "namedMethods": [
+        "abs",
+        "all",
+        "ess_lut",
+        "gold_lut",
+        "height",
+        "ies_row_count",
+        "iron_film_lut",
+        "is_finite",
+        "iter",
+        "len",
+        "length",
+        "ltc_atlas",
+        "ltc_atlas_height",
+        "ltc_atlas_width",
+        "ltc_tables",
+        "new",
+        "pbr",
+        "width",
+        "with_multiscatter"
+      ]
+    },
+    "xtask/src/shader_parity_p0_tests.rs::pbr_reference_json_and_section_writers_emit_complete_payload": {
+      "filePath": "xtask/src/shader_parity_p0_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "xtask/src/main.rs::__file_root__",
+        "xtask/src/shader_parity_p0_tests.rs::s",
+        "xtask/src/shader_parity_pbr.rs::build_shared_pbr_assets",
+        "xtask/src/shader_parity_pbr.rs::pbr_reference_json",
+        "xtask/src/shader_parity_pbr.rs::write_ambient_cases",
+        "xtask/src/shader_parity_pbr.rs::write_direct_brdf_cases",
+        "xtask/src/shader_parity_pbr.rs::write_shared_pbr_assets_json",
+        "xtask/src/shader_parity_pbr.rs::write_sphere_light_cases",
+        "xtask/src/shader_parity_pbr.rs::write_spot_range_cases",
+        "xtask/src/shader_parity_pbr_env.rs::write_ibl_cases",
+        "xtask/src/shader_parity_pbr_env.rs::write_ies_cases",
+        "xtask/src/shader_parity_pbr_env.rs::write_ltc_cases",
+        "xtask/src/shader_parity_pbr_env.rs::write_probe_cases",
+        "xtask/src/shader_parity_pbr_env.rs::write_projector_cases",
+        "xtask/src/shader_parity_pbr_env.rs::write_screen_gi_cases",
+        "xtask/src/shader_parity_pbr_env.rs::write_subsurface_cases",
+        "xtask/src/shader_parity_pbr_env.rs::write_triplanar_cases"
+      ],
+      "name": "pbr_reference_json_and_section_writers_emit_complete_payload",
+      "namedMethods": [
+        "and_then",
+        "as_str",
+        "expect",
+        "from",
+        "get",
+        "is_err",
+        "is_ok",
+        "is_some",
+        "parse",
+        "push"
+      ]
+    },
+    "xtask/src/shader_parity_p0_tests.rs::s": {
+      "filePath": "xtask/src/shader_parity_p0_tests.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_p0_tests.rs::composite_reference_json_and_section_writers_emit_complete_payload",
+        "xtask/src/shader_parity_p0_tests.rs::pbr_reference_json_and_section_writers_emit_complete_payload"
+      ],
+      "imports": [],
+      "name": "s",
+      "namedMethods": [
+        "collect",
+        "iter",
+        "map",
+        "to_string"
+      ]
+    },
+    "xtask/src/shader_parity_p0_tests.rs::shader_parity_json_helpers_format_valid_json": {
+      "filePath": "xtask/src/shader_parity_p0_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::Material",
+        "crates/simbiguity-render/src/scene.rs::Texture",
+        "xtask/src/main.rs::__file_root__",
+        "xtask/src/shader_parity_json.rs::write_arr3",
+        "xtask/src/shader_parity_json.rs::write_arr4_f32",
+        "xtask/src/shader_parity_json.rs::write_f32_slice",
+        "xtask/src/shader_parity_json.rs::write_f64_slice",
+        "xtask/src/shader_parity_json.rs::write_material_uniforms",
+        "xtask/src/shader_parity_json.rs::write_rgb_grid",
+        "xtask/src/shader_parity_json.rs::write_texture",
+        "xtask/src/shader_parity_json.rs::write_u32_slice",
+        "xtask/src/shader_parity_json.rs::write_u8_slice",
+        "xtask/src/shader_parity_json.rs::write_vec3"
+      ],
+      "name": "shader_parity_json_helpers_format_valid_json",
+      "namedMethods": [
+        "and_then",
+        "as_f64",
+        "expect",
+        "get",
+        "items",
+        "len",
+        "new",
+        "parse",
+        "pbr",
+        "push_str",
+        "unwrap",
+        "with_ior",
+        "with_multiscatter",
+        "with_transmission_diffuse"
+      ]
+    },
+    "xtask/src/shader_parity_pbr.rs::PbrSharedAssets": {
+      "filePath": "xtask/src/shader_parity_pbr.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_pbr.rs::build_shared_pbr_assets",
+        "xtask/src/shader_parity_pbr.rs::write_direct_brdf_cases",
+        "xtask/src/shader_parity_pbr.rs::write_shared_pbr_assets_json"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/ltc.rs::LtcTables",
+        "crates/simbiguity-render/src/photometry.rs::IesProfile",
+        "crates/simbiguity-render/src/scene.rs::Texture",
+        "xtask/src/shader_parity_pbr.rs::PbrSharedAssets::ess_lut",
+        "xtask/src/shader_parity_pbr.rs::PbrSharedAssets::gold_lut",
+        "xtask/src/shader_parity_pbr.rs::PbrSharedAssets::ies_down",
+        "xtask/src/shader_parity_pbr.rs::PbrSharedAssets::ies_drum",
+        "xtask/src/shader_parity_pbr.rs::PbrSharedAssets::ies_row_count",
+        "xtask/src/shader_parity_pbr.rs::PbrSharedAssets::iron_film_lut",
+        "xtask/src/shader_parity_pbr.rs::PbrSharedAssets::ltc_atlas",
+        "xtask/src/shader_parity_pbr.rs::PbrSharedAssets::ltc_atlas_height",
+        "xtask/src/shader_parity_pbr.rs::PbrSharedAssets::ltc_atlas_width",
+        "xtask/src/shader_parity_pbr.rs::PbrSharedAssets::ltc_tables"
+      ],
+      "name": "PbrSharedAssets"
+    },
+    "xtask/src/shader_parity_pbr.rs::PbrSharedAssets::ess_lut": {
+      "filePath": "xtask/src/shader_parity_pbr.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_pbr.rs::PbrSharedAssets",
+        "xtask/src/shader_parity_pbr.rs::build_shared_pbr_assets",
+        "xtask/src/shader_parity_pbr.rs::write_direct_brdf_cases",
+        "xtask/src/shader_parity_pbr.rs::write_shared_pbr_assets_json"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::Texture"
+      ],
+      "name": "PbrSharedAssets::ess_lut"
+    },
+    "xtask/src/shader_parity_pbr.rs::PbrSharedAssets::gold_lut": {
+      "filePath": "xtask/src/shader_parity_pbr.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_pbr.rs::PbrSharedAssets",
+        "xtask/src/shader_parity_pbr.rs::build_shared_pbr_assets",
+        "xtask/src/shader_parity_pbr.rs::write_direct_brdf_cases",
+        "xtask/src/shader_parity_pbr.rs::write_shared_pbr_assets_json"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::Texture"
+      ],
+      "name": "PbrSharedAssets::gold_lut"
+    },
+    "xtask/src/shader_parity_pbr.rs::PbrSharedAssets::ies_down": {
+      "filePath": "xtask/src/shader_parity_pbr.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_pbr.rs::PbrSharedAssets",
+        "xtask/src/shader_parity_pbr.rs::build_shared_pbr_assets",
+        "xtask/src/shader_parity_pbr.rs::pbr_reference_json"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/photometry.rs::IesProfile"
+      ],
+      "name": "PbrSharedAssets::ies_down"
+    },
+    "xtask/src/shader_parity_pbr.rs::PbrSharedAssets::ies_drum": {
+      "filePath": "xtask/src/shader_parity_pbr.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_pbr.rs::PbrSharedAssets",
+        "xtask/src/shader_parity_pbr.rs::build_shared_pbr_assets",
+        "xtask/src/shader_parity_pbr.rs::pbr_reference_json"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/photometry.rs::IesProfile"
+      ],
+      "name": "PbrSharedAssets::ies_drum"
+    },
+    "xtask/src/shader_parity_pbr.rs::PbrSharedAssets::ies_row_count": {
+      "filePath": "xtask/src/shader_parity_pbr.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_pbr.rs::PbrSharedAssets",
+        "xtask/src/shader_parity_pbr.rs::build_shared_pbr_assets",
+        "xtask/src/shader_parity_pbr.rs::write_shared_pbr_assets_json"
+      ],
+      "imports": [],
+      "name": "PbrSharedAssets::ies_row_count"
+    },
+    "xtask/src/shader_parity_pbr.rs::PbrSharedAssets::iron_film_lut": {
+      "filePath": "xtask/src/shader_parity_pbr.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_pbr.rs::PbrSharedAssets",
+        "xtask/src/shader_parity_pbr.rs::build_shared_pbr_assets",
+        "xtask/src/shader_parity_pbr.rs::write_direct_brdf_cases",
+        "xtask/src/shader_parity_pbr.rs::write_shared_pbr_assets_json"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::Texture"
+      ],
+      "name": "PbrSharedAssets::iron_film_lut"
+    },
+    "xtask/src/shader_parity_pbr.rs::PbrSharedAssets::ltc_atlas": {
+      "filePath": "xtask/src/shader_parity_pbr.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_pbr.rs::PbrSharedAssets",
+        "xtask/src/shader_parity_pbr.rs::build_shared_pbr_assets",
+        "xtask/src/shader_parity_pbr.rs::write_shared_pbr_assets_json"
+      ],
+      "imports": [],
+      "name": "PbrSharedAssets::ltc_atlas"
+    },
+    "xtask/src/shader_parity_pbr.rs::PbrSharedAssets::ltc_atlas_height": {
+      "filePath": "xtask/src/shader_parity_pbr.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_pbr.rs::PbrSharedAssets",
+        "xtask/src/shader_parity_pbr.rs::build_shared_pbr_assets",
+        "xtask/src/shader_parity_pbr.rs::write_shared_pbr_assets_json"
+      ],
+      "imports": [],
+      "name": "PbrSharedAssets::ltc_atlas_height"
+    },
+    "xtask/src/shader_parity_pbr.rs::PbrSharedAssets::ltc_atlas_width": {
+      "filePath": "xtask/src/shader_parity_pbr.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_pbr.rs::PbrSharedAssets",
+        "xtask/src/shader_parity_pbr.rs::build_shared_pbr_assets",
+        "xtask/src/shader_parity_pbr.rs::write_shared_pbr_assets_json"
+      ],
+      "imports": [],
+      "name": "PbrSharedAssets::ltc_atlas_width"
+    },
+    "xtask/src/shader_parity_pbr.rs::PbrSharedAssets::ltc_tables": {
+      "filePath": "xtask/src/shader_parity_pbr.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_pbr.rs::PbrSharedAssets",
+        "xtask/src/shader_parity_pbr.rs::build_shared_pbr_assets",
+        "xtask/src/shader_parity_pbr.rs::multiscatter_combined_lut_expected",
+        "xtask/src/shader_parity_pbr.rs::pbr_reference_json",
+        "xtask/src/shader_parity_pbr.rs::write_direct_brdf_cases",
+        "xtask/src/shader_parity_pbr.rs::write_shared_pbr_assets_json"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/ltc.rs::LtcTables"
+      ],
+      "name": "PbrSharedAssets::ltc_tables"
+    },
+    "xtask/src/shader_parity_pbr.rs::brdf_with_fresnel_lut": {
+      "filePath": "xtask/src/shader_parity_pbr.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_p0_tests.rs::pbr_pure_helpers_compute_expected_radiances_and_edge_cases",
+        "xtask/src/shader_parity_pbr.rs::write_direct_brdf_cases"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/brdf.rs::MIN_ROUGHNESS",
+        "crates/simbiguity-render/src/brdf.rs::PI",
+        "crates/simbiguity-render/src/brdf.rs::ggx_d",
+        "crates/simbiguity-render/src/brdf.rs::visibility",
+        "crates/simbiguity-render/src/brdf_fresnel.rs::sample_fresnel_lut",
+        "crates/simbiguity-render/src/scene.rs::Material",
+        "crates/simbiguity-render/src/scene.rs::Texture"
+      ],
+      "name": "brdf_with_fresnel_lut",
+      "namedMethods": [
+        "clamp",
+        "dot",
+        "from",
+        "from_fn",
+        "map",
+        "normalize"
+      ]
+    },
+    "xtask/src/shader_parity_pbr.rs::build_shared_pbr_assets": {
+      "filePath": "xtask/src/shader_parity_pbr.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_p0_tests.rs::pbr_env_pure_helpers_compute_expected_values_and_culling",
+        "xtask/src/shader_parity_p0_tests.rs::pbr_pure_helpers_compute_expected_radiances_and_edge_cases",
+        "xtask/src/shader_parity_p0_tests.rs::pbr_reference_json_and_section_writers_emit_complete_payload",
+        "xtask/src/shader_parity_pbr.rs::pbr_reference_json"
+      ],
+      "imports": [
+        "crates/simbiguity-colour/src/metals.rs::metal_by_id",
+        "crates/simbiguity-render/src/brdf_fresnel.rs::ThinFilm",
+        "crates/simbiguity-render/src/brdf_fresnel.rs::metal_fresnel_lut",
+        "crates/simbiguity-render/src/brdf_fresnel.rs::thin_film_lut",
+        "crates/simbiguity-render/src/brdf_layers.rs::multiscatter_lut",
+        "crates/simbiguity-render/src/ltc.rs::LtcTables",
+        "crates/simbiguity-render/src/photometry.rs::IesProfile",
+        "xtask/src/shader_parity_pbr.rs::PbrSharedAssets",
+        "xtask/src/shader_parity_pbr.rs::PbrSharedAssets::ess_lut",
+        "xtask/src/shader_parity_pbr.rs::PbrSharedAssets::gold_lut",
+        "xtask/src/shader_parity_pbr.rs::PbrSharedAssets::ies_down",
+        "xtask/src/shader_parity_pbr.rs::PbrSharedAssets::ies_drum",
+        "xtask/src/shader_parity_pbr.rs::PbrSharedAssets::ies_row_count",
+        "xtask/src/shader_parity_pbr.rs::PbrSharedAssets::iron_film_lut",
+        "xtask/src/shader_parity_pbr.rs::PbrSharedAssets::ltc_atlas",
+        "xtask/src/shader_parity_pbr.rs::PbrSharedAssets::ltc_atlas_height",
+        "xtask/src/shader_parity_pbr.rs::PbrSharedAssets::ltc_atlas_width",
+        "xtask/src/shader_parity_pbr.rs::PbrSharedAssets::ltc_tables"
+      ],
+      "name": "build_shared_pbr_assets",
+      "namedMethods": [
+        "bake_polar_row",
+        "default_tables",
+        "downlight",
+        "drum_shade",
+        "expect",
+        "iron_oxide",
+        "len",
+        "pack_atlas",
+        "size"
+      ]
+    },
+    "xtask/src/shader_parity_pbr.rs::multiscatter_combined_lut_expected": {
+      "filePath": "xtask/src/shader_parity_pbr.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_p0_tests.rs::pbr_pure_helpers_compute_expected_radiances_and_edge_cases",
+        "xtask/src/shader_parity_pbr.rs::write_direct_brdf_cases"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/brdf.rs::MIN_ROUGHNESS",
+        "crates/simbiguity-render/src/brdf.rs::ggx_d",
+        "crates/simbiguity-render/src/brdf.rs::schlick_f",
+        "crates/simbiguity-render/src/brdf.rs::visibility",
+        "crates/simbiguity-render/src/brdf_layers.rs::multiscatter_scale",
+        "crates/simbiguity-render/src/ltc.rs::LtcTables",
+        "crates/simbiguity-render/src/scene.rs::Material",
+        "xtask/src/shader_parity_pbr.rs::PbrSharedAssets::ltc_tables"
+      ],
+      "name": "multiscatter_combined_lut_expected",
+      "namedMethods": [
+        "clamp",
+        "dot",
+        "from",
+        "from_fn",
+        "map",
+        "normalize",
+        "sample"
+      ]
+    },
+    "xtask/src/shader_parity_pbr.rs::pbr_reference_json": {
+      "filePath": "xtask/src/shader_parity_pbr.rs",
+      "importedBy": [
+        "xtask/src/shader_parity.rs::run_to_json",
+        "xtask/src/shader_parity_p0_tests.rs::pbr_reference_json_and_section_writers_emit_complete_payload"
+      ],
+      "imports": [
+        "xtask/src/shader_parity_pbr.rs::PbrSharedAssets::ies_down",
+        "xtask/src/shader_parity_pbr.rs::PbrSharedAssets::ies_drum",
+        "xtask/src/shader_parity_pbr.rs::PbrSharedAssets::ltc_tables",
+        "xtask/src/shader_parity_pbr.rs::build_shared_pbr_assets",
+        "xtask/src/shader_parity_pbr.rs::write_ambient_cases",
+        "xtask/src/shader_parity_pbr.rs::write_direct_brdf_cases",
+        "xtask/src/shader_parity_pbr.rs::write_shared_pbr_assets_json",
+        "xtask/src/shader_parity_pbr.rs::write_sphere_light_cases",
+        "xtask/src/shader_parity_pbr.rs::write_spot_range_cases",
+        "xtask/src/shader_parity_pbr_env.rs::write_ibl_cases",
+        "xtask/src/shader_parity_pbr_env.rs::write_ies_cases",
+        "xtask/src/shader_parity_pbr_env.rs::write_ltc_cases",
+        "xtask/src/shader_parity_pbr_env.rs::write_probe_cases",
+        "xtask/src/shader_parity_pbr_env.rs::write_projector_cases",
+        "xtask/src/shader_parity_pbr_env.rs::write_screen_gi_cases",
+        "xtask/src/shader_parity_pbr_env.rs::write_subsurface_cases",
+        "xtask/src/shader_parity_pbr_env.rs::write_triplanar_cases"
+      ],
+      "name": "pbr_reference_json",
+      "namedMethods": [
+        "push",
+        "push_str",
+        "with_capacity"
+      ]
+    },
+    "xtask/src/shader_parity_pbr.rs::sphere_light_expected_radiance": {
+      "filePath": "xtask/src/shader_parity_pbr.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_p0_tests.rs::pbr_pure_helpers_compute_expected_radiances_and_edge_cases",
+        "xtask/src/shader_parity_pbr.rs::write_sphere_light_cases"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/brdf.rs::DIELECTRIC_F0",
+        "crates/simbiguity-render/src/brdf.rs::MIN_ROUGHNESS",
+        "crates/simbiguity-render/src/brdf.rs::PI",
+        "crates/simbiguity-render/src/brdf.rs::brdf_in_frame",
+        "crates/simbiguity-render/src/brdf.rs::point_candela",
+        "crates/simbiguity-render/src/brdf.rs::range_window",
+        "crates/simbiguity-render/src/brdf.rs::schlick_f",
+        "crates/simbiguity-render/src/brdf.rs::sphere_light_irradiance",
+        "crates/simbiguity-render/src/brdf.rs::sphere_light_representative_point",
+        "crates/simbiguity-render/src/scene.rs::Material"
+      ],
+      "name": "sphere_light_expected_radiance",
+      "namedMethods": [
+        "clamp",
+        "clamp_f64",
+        "dot",
+        "from",
+        "from_fn",
+        "length",
+        "map",
+        "max",
+        "normalize",
+        "pbr",
+        "sqrt"
+      ]
+    },
+    "xtask/src/shader_parity_pbr.rs::unit_dir": {
+      "filePath": "xtask/src/shader_parity_pbr.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_p0_tests.rs::pbr_env_pure_helpers_compute_expected_values_and_culling",
+        "xtask/src/shader_parity_p0_tests.rs::pbr_pure_helpers_compute_expected_radiances_and_edge_cases",
+        "xtask/src/shader_parity_pbr.rs::write_direct_brdf_cases",
+        "xtask/src/shader_parity_pbr.rs::write_sphere_light_cases",
+        "xtask/src/shader_parity_pbr_env.rs::write_ibl_cases",
+        "xtask/src/shader_parity_pbr_env.rs::write_ltc_cases"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sin_cos",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "unit_dir",
+      "namedMethods": [
+        "new",
+        "sin_cos"
+      ]
+    },
+    "xtask/src/shader_parity_pbr.rs::write_ambient_cases": {
+      "filePath": "xtask/src/shader_parity_pbr.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_p0_tests.rs::pbr_reference_json_and_section_writers_emit_complete_payload",
+        "xtask/src/shader_parity_pbr.rs::pbr_reference_json"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/brdf.rs::ambient",
+        "crates/simbiguity-render/src/scene.rs::Material",
+        "xtask/src/shader_parity_json.rs::write_arr3",
+        "xtask/src/shader_parity_json.rs::write_material_uniforms",
+        "xtask/src/shader_parity_json.rs::write_vec3"
+      ],
+      "name": "write_ambient_cases",
+      "namedMethods": [
+        "enumerate",
+        "iter",
+        "max",
+        "new",
+        "pbr",
+        "push",
+        "push_str",
+        "sqrt",
+        "with_clearcoat",
+        "with_sheen"
+      ]
+    },
+    "xtask/src/shader_parity_pbr.rs::write_direct_brdf_cases": {
+      "filePath": "xtask/src/shader_parity_pbr.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_p0_tests.rs::pbr_reference_json_and_section_writers_emit_complete_payload",
+        "xtask/src/shader_parity_pbr.rs::pbr_reference_json"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/brdf.rs::brdf_in_frame",
+        "crates/simbiguity-render/src/brdf.rs::diffuse_transmission",
+        "crates/simbiguity-render/src/scene.rs::Material",
+        "xtask/src/shader_parity_json.rs::write_arr3",
+        "xtask/src/shader_parity_json.rs::write_material_uniforms",
+        "xtask/src/shader_parity_json.rs::write_vec3",
+        "xtask/src/shader_parity_pbr.rs::PbrSharedAssets",
+        "xtask/src/shader_parity_pbr.rs::PbrSharedAssets::ess_lut",
+        "xtask/src/shader_parity_pbr.rs::PbrSharedAssets::gold_lut",
+        "xtask/src/shader_parity_pbr.rs::PbrSharedAssets::iron_film_lut",
+        "xtask/src/shader_parity_pbr.rs::PbrSharedAssets::ltc_tables",
+        "xtask/src/shader_parity_pbr.rs::brdf_with_fresnel_lut",
+        "xtask/src/shader_parity_pbr.rs::multiscatter_combined_lut_expected",
+        "xtask/src/shader_parity_pbr.rs::unit_dir"
+      ],
+      "name": "write_direct_brdf_cases",
+      "namedMethods": [
+        "dot",
+        "expect",
+        "from",
+        "map",
+        "max",
+        "new",
+        "normalize",
+        "pbr",
+        "push",
+        "push_str",
+        "with_anisotropy",
+        "with_clearcoat",
+        "with_ior",
+        "with_multiscatter",
+        "with_sheen",
+        "with_transmission_diffuse"
+      ]
+    },
+    "xtask/src/shader_parity_pbr.rs::write_shared_pbr_assets_json": {
+      "filePath": "xtask/src/shader_parity_pbr.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_p0_tests.rs::pbr_reference_json_and_section_writers_emit_complete_payload",
+        "xtask/src/shader_parity_pbr.rs::pbr_reference_json"
+      ],
+      "imports": [
+        "xtask/src/shader_parity_json.rs::write_f32_slice",
+        "xtask/src/shader_parity_json.rs::write_texture",
+        "xtask/src/shader_parity_pbr.rs::PbrSharedAssets",
+        "xtask/src/shader_parity_pbr.rs::PbrSharedAssets::ess_lut",
+        "xtask/src/shader_parity_pbr.rs::PbrSharedAssets::gold_lut",
+        "xtask/src/shader_parity_pbr.rs::PbrSharedAssets::ies_row_count",
+        "xtask/src/shader_parity_pbr.rs::PbrSharedAssets::iron_film_lut",
+        "xtask/src/shader_parity_pbr.rs::PbrSharedAssets::ltc_atlas",
+        "xtask/src/shader_parity_pbr.rs::PbrSharedAssets::ltc_atlas_height",
+        "xtask/src/shader_parity_pbr.rs::PbrSharedAssets::ltc_atlas_width",
+        "xtask/src/shader_parity_pbr.rs::PbrSharedAssets::ltc_tables"
+      ],
+      "name": "write_shared_pbr_assets_json",
+      "namedMethods": [
+        "ies_row_count",
+        "ltc_atlas_height",
+        "ltc_atlas_width",
+        "ltc_tables",
+        "push_str",
+        "size"
+      ]
+    },
+    "xtask/src/shader_parity_pbr.rs::write_sphere_light_cases": {
+      "filePath": "xtask/src/shader_parity_pbr.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_p0_tests.rs::pbr_reference_json_and_section_writers_emit_complete_payload",
+        "xtask/src/shader_parity_pbr.rs::pbr_reference_json"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/scene.rs::LightSource",
+        "crates/simbiguity-render/src/scene.rs::Material",
+        "xtask/src/shader_parity_json.rs::write_arr3",
+        "xtask/src/shader_parity_json.rs::write_f32_slice",
+        "xtask/src/shader_parity_json.rs::write_material_uniforms",
+        "xtask/src/shader_parity_json.rs::write_vec3",
+        "xtask/src/shader_parity_pbr.rs::sphere_light_expected_radiance",
+        "xtask/src/shader_parity_pbr.rs::unit_dir"
+      ],
+      "name": "write_sphere_light_cases",
+      "namedMethods": [
+        "enumerate",
+        "iter",
+        "new",
+        "pack",
+        "pbr",
+        "push",
+        "push_str",
+        "sphere"
+      ]
+    },
+    "xtask/src/shader_parity_pbr.rs::write_spot_range_cases": {
+      "filePath": "xtask/src/shader_parity_pbr.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_p0_tests.rs::pbr_reference_json_and_section_writers_emit_complete_payload",
+        "xtask/src/shader_parity_pbr.rs::pbr_reference_json"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/brdf.rs::brdf_in_frame",
+        "crates/simbiguity-render/src/brdf.rs::illuminance",
+        "crates/simbiguity-render/src/scene.rs::LightSource",
+        "crates/simbiguity-render/src/scene.rs::Material",
+        "xtask/src/shader_parity_json.rs::write_arr3",
+        "xtask/src/shader_parity_json.rs::write_f32_slice",
+        "xtask/src/shader_parity_json.rs::write_material_uniforms",
+        "xtask/src/shader_parity_json.rs::write_vec3"
+      ],
+      "name": "write_spot_range_cases",
+      "namedMethods": [
+        "enumerate",
+        "expect",
+        "iter",
+        "map",
+        "new",
+        "normalize",
+        "pack",
+        "pbr",
+        "push",
+        "push_str",
+        "tan",
+        "to_radians"
+      ]
+    },
+    "xtask/src/shader_parity_pbr_env.rs::build_probe_parity_scene": {
+      "filePath": "xtask/src/shader_parity_pbr_env.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_p0_tests.rs::pbr_env_pure_helpers_compute_expected_values_and_culling",
+        "xtask/src/shader_parity_pbr_env.rs::write_probe_cases"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/aabb.rs::Aabb",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/probes.rs::Probes",
+        "crates/simbiguity-render/src/probes/gi_scene.rs::GiBox",
+        "crates/simbiguity-render/src/probes/gi_scene.rs::GiScene",
+        "crates/simbiguity-render/src/probes/grid.rs::ProbeGrid",
+        "crates/simbiguity-render/src/probes/grid.rs::ProbeSettings",
+        "crates/simbiguity-render/src/scene.rs::LightSource"
+      ],
+      "name": "build_probe_parity_scene",
+      "namedMethods": [
+        "default",
+        "in_cell",
+        "new",
+        "update"
+      ]
+    },
+    "xtask/src/shader_parity_pbr_env.rs::build_sky_sh": {
+      "filePath": "xtask/src/shader_parity_pbr_env.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_p0_tests.rs::pbr_env_pure_helpers_compute_expected_values_and_culling",
+        "xtask/src/shader_parity_pbr_env.rs::write_ibl_cases"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/ibl.rs::Sh9"
+      ],
+      "name": "build_sky_sh",
+      "namedMethods": [
+        "dot",
+        "expect",
+        "from_radiance",
+        "max",
+        "new",
+        "normalize"
+      ]
+    },
+    "xtask/src/shader_parity_pbr_env.rs::ibl_clearcoat_indirect_expected": {
+      "filePath": "xtask/src/shader_parity_pbr_env.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_p0_tests.rs::pbr_env_pure_helpers_compute_expected_values_and_culling",
+        "xtask/src/shader_parity_pbr_env.rs::write_ibl_cases"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/brdf.rs::DIELECTRIC_F0",
+        "crates/simbiguity-render/src/brdf.rs::PI",
+        "crates/simbiguity-render/src/brdf.rs::schlick_f",
+        "crates/simbiguity-render/src/ibl.rs::Sh9",
+        "crates/simbiguity-render/src/screen_gi.rs::env_brdf_clearcoat"
+      ],
+      "name": "ibl_clearcoat_indirect_expected",
+      "namedMethods": [
+        "clamp",
+        "dot",
+        "from_fn",
+        "irradiance"
+      ]
+    },
+    "xtask/src/shader_parity_pbr_env.rs::ltc_diffuse_expected": {
+      "filePath": "xtask/src/shader_parity_pbr_env.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_p0_tests.rs::pbr_env_pure_helpers_compute_expected_values_and_culling",
+        "xtask/src/shader_parity_pbr_env.rs::ltc_tube_expected",
+        "xtask/src/shader_parity_pbr_env.rs::write_ltc_cases"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/brdf.rs::DIELECTRIC_F0",
+        "crates/simbiguity-render/src/brdf.rs::PI",
+        "crates/simbiguity-render/src/brdf.rs::schlick_f",
+        "crates/simbiguity-render/src/ltc.rs::ltc_rect_irradiance",
+        "crates/simbiguity-render/src/scene.rs::Material"
+      ],
+      "name": "ltc_diffuse_expected",
+      "namedMethods": [
+        "from",
+        "from_fn"
+      ]
+    },
+    "xtask/src/shader_parity_pbr_env.rs::ltc_tube_expected": {
+      "filePath": "xtask/src/shader_parity_pbr_env.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_p0_tests.rs::pbr_env_pure_helpers_compute_expected_values_and_culling",
+        "xtask/src/shader_parity_pbr_env.rs::write_ltc_cases"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/brdf.rs::DIELECTRIC_F0",
+        "crates/simbiguity-render/src/brdf.rs::PI",
+        "crates/simbiguity-render/src/ltc.rs::LtcTables",
+        "crates/simbiguity-render/src/ltc.rs::ltc_ggx",
+        "crates/simbiguity-render/src/ltc.rs::tube_ribbon_axes",
+        "crates/simbiguity-render/src/scene.rs::Material",
+        "xtask/src/shader_parity_pbr_env.rs::ltc_diffuse_expected"
+      ],
+      "name": "ltc_tube_expected",
+      "namedMethods": [
+        "clamp",
+        "dot",
+        "from",
+        "from_fn"
+      ]
+    },
+    "xtask/src/shader_parity_pbr_env.rs::projector_point_expected": {
+      "filePath": "xtask/src/shader_parity_pbr_env.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_p0_tests.rs::pbr_env_pure_helpers_compute_expected_values_and_culling",
+        "xtask/src/shader_parity_pbr_env.rs::write_projector_cases"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/brdf.rs::brdf_in_frame",
+        "crates/simbiguity-render/src/projector.rs::illuminance",
+        "crates/simbiguity-render/src/projector.rs::picture_coords",
+        "crates/simbiguity-render/src/scene.rs::Material"
+      ],
+      "name": "projector_point_expected",
+      "namedMethods": [
+        "expect",
+        "from",
+        "from_fn",
+        "illuminance",
+        "normalize",
+        "picture_coords"
+      ]
+    },
+    "xtask/src/shader_parity_pbr_env.rs::subsurface_backlit_term": {
+      "filePath": "xtask/src/shader_parity_pbr_env.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_p0_tests.rs::pbr_env_pure_helpers_compute_expected_values_and_culling",
+        "xtask/src/shader_parity_pbr_env.rs::write_subsurface_cases"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "subsurface_backlit_term",
+      "namedMethods": [
+        "clamp",
+        "dot",
+        "expect",
+        "normalize",
+        "powi"
+      ]
+    },
+    "xtask/src/shader_parity_pbr_env.rs::write_ibl_cases": {
+      "filePath": "xtask/src/shader_parity_pbr_env.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_p0_tests.rs::pbr_reference_json_and_section_writers_emit_complete_payload",
+        "xtask/src/shader_parity_pbr.rs::pbr_reference_json"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "xtask/src/shader_parity_json.rs::write_arr3",
+        "xtask/src/shader_parity_json.rs::write_arr4_f32",
+        "xtask/src/shader_parity_json.rs::write_vec3",
+        "xtask/src/shader_parity_pbr.rs::unit_dir",
+        "xtask/src/shader_parity_pbr_env.rs::build_sky_sh",
+        "xtask/src/shader_parity_pbr_env.rs::ibl_clearcoat_indirect_expected"
+      ],
+      "name": "write_ibl_cases",
+      "namedMethods": [
+        "enumerate",
+        "expect",
+        "irradiance",
+        "iter",
+        "new",
+        "normalize",
+        "pack_uniforms",
+        "push",
+        "push_str"
+      ]
+    },
+    "xtask/src/shader_parity_pbr_env.rs::write_ies_cases": {
+      "filePath": "xtask/src/shader_parity_pbr_env.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_p0_tests.rs::pbr_reference_json_and_section_writers_emit_complete_payload",
+        "xtask/src/shader_parity_pbr.rs::pbr_reference_json"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/brdf.rs::brdf_in_frame",
+        "crates/simbiguity-render/src/brdf.rs::illuminance_with_ies",
+        "crates/simbiguity-render/src/photometry.rs::IesId",
+        "crates/simbiguity-render/src/photometry.rs::IesProfile",
+        "crates/simbiguity-render/src/scene.rs::LightShape",
+        "crates/simbiguity-render/src/scene.rs::LightSource",
+        "crates/simbiguity-render/src/scene.rs::Material",
+        "xtask/src/shader_parity_json.rs::write_arr3",
+        "xtask/src/shader_parity_json.rs::write_f32_slice",
+        "xtask/src/shader_parity_json.rs::write_material_uniforms",
+        "xtask/src/shader_parity_json.rs::write_vec3"
+      ],
+      "name": "write_ies_cases",
+      "namedMethods": [
+        "clone",
+        "cos",
+        "enumerate",
+        "expect",
+        "iter",
+        "map",
+        "new",
+        "normalize",
+        "pack",
+        "pbr",
+        "push",
+        "push_str",
+        "sin",
+        "to_radians"
+      ]
+    },
+    "xtask/src/shader_parity_pbr_env.rs::write_ltc_cases": {
+      "filePath": "xtask/src/shader_parity_pbr_env.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_p0_tests.rs::pbr_reference_json_and_section_writers_emit_complete_payload",
+        "xtask/src/shader_parity_pbr.rs::pbr_reference_json"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/brdf.rs::PI",
+        "crates/simbiguity-render/src/ltc.rs::LtcTables",
+        "crates/simbiguity-render/src/ltc.rs::ltc_ggx",
+        "crates/simbiguity-render/src/scene.rs::LightSource",
+        "crates/simbiguity-render/src/scene.rs::Material",
+        "xtask/src/shader_parity_json.rs::write_arr3",
+        "xtask/src/shader_parity_json.rs::write_f32_slice",
+        "xtask/src/shader_parity_json.rs::write_material_uniforms",
+        "xtask/src/shader_parity_json.rs::write_vec3",
+        "xtask/src/shader_parity_pbr.rs::unit_dir",
+        "xtask/src/shader_parity_pbr_env.rs::ltc_diffuse_expected",
+        "xtask/src/shader_parity_pbr_env.rs::ltc_tube_expected"
+      ],
+      "name": "write_ltc_cases",
+      "namedMethods": [
+        "clamp",
+        "dot",
+        "expect",
+        "from",
+        "map",
+        "new",
+        "normalize",
+        "pack",
+        "pbr",
+        "push",
+        "push_str",
+        "rect",
+        "tube"
+      ]
+    },
+    "xtask/src/shader_parity_pbr_env.rs::write_probe_cases": {
+      "filePath": "xtask/src/shader_parity_pbr_env.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_p0_tests.rs::pbr_reference_json_and_section_writers_emit_complete_payload",
+        "xtask/src/shader_parity_pbr.rs::pbr_reference_json"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "xtask/src/shader_parity_json.rs::write_arr3",
+        "xtask/src/shader_parity_json.rs::write_arr4_f32",
+        "xtask/src/shader_parity_json.rs::write_f32_slice",
+        "xtask/src/shader_parity_json.rs::write_vec3",
+        "xtask/src/shader_parity_pbr_env.rs::build_probe_parity_scene"
+      ],
+      "name": "write_probe_cases",
+      "namedMethods": [
+        "atlas_size",
+        "enumerate",
+        "expect",
+        "irradiance_or",
+        "iter",
+        "new",
+        "normalize",
+        "push",
+        "push_str",
+        "uniforms",
+        "write_texels"
+      ]
+    },
+    "xtask/src/shader_parity_pbr_env.rs::write_projector_cases": {
+      "filePath": "xtask/src/shader_parity_pbr_env.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_p0_tests.rs::pbr_reference_json_and_section_writers_emit_complete_payload",
+        "xtask/src/shader_parity_pbr.rs::pbr_reference_json"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/projector.rs::__file_root__",
+        "crates/simbiguity-render/src/scene.rs::LightSource",
+        "crates/simbiguity-render/src/scene.rs::Material",
+        "crates/simbiguity-render/src/scene.rs::TextureId",
+        "xtask/src/shader_parity_json.rs::write_arr3",
+        "xtask/src/shader_parity_json.rs::write_f32_slice",
+        "xtask/src/shader_parity_json.rs::write_material_uniforms",
+        "xtask/src/shader_parity_json.rs::write_u8_slice",
+        "xtask/src/shader_parity_json.rs::write_vec3",
+        "xtask/src/shader_parity_pbr_env.rs::projector_point_expected"
+      ],
+      "name": "write_projector_cases",
+      "namedMethods": [
+        "collect",
+        "enumerate",
+        "flat_map",
+        "iter",
+        "new",
+        "pack",
+        "pbr",
+        "push",
+        "push_str"
+      ]
+    },
+    "xtask/src/shader_parity_pbr_env.rs::write_screen_gi_cases": {
+      "filePath": "xtask/src/shader_parity_pbr_env.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_p0_tests.rs::pbr_reference_json_and_section_writers_emit_complete_payload",
+        "xtask/src/shader_parity_pbr.rs::pbr_reference_json"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/brdf.rs::DIELECTRIC_F0",
+        "crates/simbiguity-render/src/scene.rs::Material",
+        "crates/simbiguity-render/src/screen_gi.rs::env_brdf",
+        "crates/simbiguity-render/src/screen_gi.rs::env_brdf_clearcoat",
+        "xtask/src/shader_parity_json.rs::write_arr3",
+        "xtask/src/shader_parity_json.rs::write_material_uniforms",
+        "xtask/src/shader_parity_json.rs::write_vec3"
+      ],
+      "name": "write_screen_gi_cases",
+      "namedMethods": [
+        "enumerate",
+        "from_fn",
+        "iter",
+        "map",
+        "max",
+        "new",
+        "pbr",
+        "push",
+        "push_str",
+        "sqrt",
+        "with_clearcoat"
+      ]
+    },
+    "xtask/src/shader_parity_pbr_env.rs::write_subsurface_cases": {
+      "filePath": "xtask/src/shader_parity_pbr_env.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_p0_tests.rs::pbr_reference_json_and_section_writers_emit_complete_payload",
+        "xtask/src/shader_parity_pbr.rs::pbr_reference_json"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/brdf.rs::PI",
+        "crates/simbiguity-render/src/subsurface.rs::thin_transmittance",
+        "xtask/src/shader_parity_json.rs::write_arr3",
+        "xtask/src/shader_parity_json.rs::write_vec3",
+        "xtask/src/shader_parity_pbr_env.rs::subsurface_backlit_term"
+      ],
+      "name": "write_subsurface_cases",
+      "namedMethods": [
+        "enumerate",
+        "expect",
+        "from_fn",
+        "iter",
+        "new",
+        "normalize",
+        "push",
+        "push_str"
+      ]
+    },
+    "xtask/src/shader_parity_pbr_env.rs::write_triplanar_cases": {
+      "filePath": "xtask/src/shader_parity_pbr_env.rs",
+      "importedBy": [
+        "xtask/src/shader_parity_p0_tests.rs::pbr_reference_json_and_section_writers_emit_complete_payload",
+        "xtask/src/shader_parity_pbr.rs::pbr_reference_json"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/catalog_material.rs::triplanar_weights",
+        "xtask/src/shader_parity_json.rs::write_arr3",
+        "xtask/src/shader_parity_json.rs::write_vec3"
+      ],
+      "name": "write_triplanar_cases",
+      "namedMethods": [
+        "enumerate",
+        "expect",
+        "iter",
+        "new",
+        "normalize",
+        "push",
+        "push_str"
       ]
     },
     "xtask/src/shader_parity_tests.rs::__file_root__": {
@@ -10706,6 +12403,10 @@
         "xtask/src/report.rs",
         "xtask/src/screenshot_tests.rs",
         "xtask/src/shader_parity.rs",
+        "xtask/src/shader_parity_composite.rs",
+        "xtask/src/shader_parity_json.rs",
+        "xtask/src/shader_parity_pbr.rs",
+        "xtask/src/shader_parity_pbr_env.rs",
         "xtask/src/simd_tests.rs",
         "xtask/src/walk_path.rs",
         "xtask/src/wasm_size_reduction.rs",
@@ -10740,6 +12441,7 @@
         "xtask/src/report.rs",
         "xtask/src/report.rs",
         "xtask/src/report_tests.rs",
+        "xtask/src/shader_parity_p0_tests.rs",
         "xtask/src/shader_parity_tests.rs"
       ],
       "imports": [
@@ -10765,6 +12467,10 @@
         "xtask/src/report.rs",
         "xtask/src/screenshot_tests.rs",
         "xtask/src/shader_parity.rs",
+        "xtask/src/shader_parity_composite.rs",
+        "xtask/src/shader_parity_json.rs",
+        "xtask/src/shader_parity_pbr.rs",
+        "xtask/src/shader_parity_pbr_env.rs",
         "xtask/src/simd_tests.rs",
         "xtask/src/walk_path.rs",
         "xtask/src/wasm_size_reduction.rs",
@@ -10959,13 +12665,9 @@
     },
     "xtask/src/realism_ground_truth.rs": {
       "declaredBy": [
-        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "importedBy": [
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
-        "xtask/src/realism.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/realism.rs",
@@ -11122,8 +12824,8 @@
         "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
-        "xtask/src/report_tests.rs",
-        "xtask/src/realism_demos.rs"
+        "xtask/src/realism_demos.rs",
+        "xtask/src/report_tests.rs"
       ],
       "imports": [
         "xtask/src/main.rs",
@@ -11163,14 +12865,19 @@
     },
     "xtask/src/shader_parity.rs": {
       "declaredBy": [
+        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "declaresModules": [
-        "xtask/src/shader_parity_tests.rs"
+        "xtask/src/shader_parity_tests.rs",
+        "xtask/src/shader_parity_p0_tests.rs"
       ],
       "importedBy": [
         "xtask/src/main.rs",
         "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/shader_parity_p0_tests.rs",
         "xtask/src/shader_parity_tests.rs"
       ],
       "imports": [
@@ -11188,10 +12895,305 @@
         "crates/simbiguity-render/src/shadow.rs",
         "crates/simbiguity-render/src/shadow_filter.rs",
         "crates/simbiguity-render/src/taa.rs",
-        "xtask/src/shader_parity_tests.rs"
+        "xtask/src/shader_parity_pbr.rs",
+        "xtask/src/shader_parity_composite.rs",
+        "xtask/src/shader_parity_json.rs",
+        "xtask/src/shader_parity_json.rs",
+        "xtask/src/shader_parity_tests.rs",
+        "xtask/src/shader_parity_p0_tests.rs"
       ],
       "testGatedModules": [
-        "xtask/src/shader_parity_tests.rs"
+        "xtask/src/shader_parity_tests.rs",
+        "xtask/src/shader_parity_p0_tests.rs"
+      ]
+    },
+    "xtask/src/shader_parity_composite.rs": {
+      "declaredBy": [
+        "xtask/src/main.rs"
+      ],
+      "importedBy": [
+        "xtask/src/main.rs",
+        "xtask/src/shader_parity.rs",
+        "xtask/src/shader_parity_p0_tests.rs",
+        "xtask/src/shader_parity_p0_tests.rs",
+        "xtask/src/shader_parity_p0_tests.rs",
+        "xtask/src/shader_parity_p0_tests.rs",
+        "xtask/src/shader_parity_p0_tests.rs",
+        "xtask/src/shader_parity_p0_tests.rs",
+        "xtask/src/shader_parity_p0_tests.rs",
+        "xtask/src/shader_parity_p0_tests.rs",
+        "xtask/src/shader_parity_p0_tests.rs",
+        "xtask/src/shader_parity_p0_tests.rs",
+        "xtask/src/shader_parity_p0_tests.rs",
+        "xtask/src/shader_parity_p0_tests.rs",
+        "xtask/src/shader_parity_p0_tests.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/bloom.rs",
+        "crates/simbiguity-render/src/bloom.rs",
+        "crates/simbiguity-render/src/physical_camera.rs",
+        "crates/simbiguity-render/src/tonemap.rs",
+        "crates/simbiguity-render/src/tonemap.rs",
+        "crates/simbiguity-render/src/tonemap.rs",
+        "crates/simbiguity-render/src/tonemap.rs",
+        "crates/simbiguity-render/src/tonemap.rs",
+        "crates/simbiguity-render/src/tonemap.rs",
+        "crates/simbiguity-render/src/tonemap.rs",
+        "crates/simbiguity-render/src/tonemap.rs",
+        "crates/simbiguity-render/src/tonemap.rs",
+        "crates/simbiguity-render/src/tonemap.rs",
+        "crates/simbiguity-render/src/vision.rs",
+        "crates/simbiguity-render/src/vision.rs",
+        "crates/simbiguity-render/src/vision.rs",
+        "xtask/src/shader_parity_json.rs",
+        "xtask/src/shader_parity_json.rs"
+      ]
+    },
+    "xtask/src/shader_parity_json.rs": {
+      "declaredBy": [
+        "xtask/src/main.rs"
+      ],
+      "importedBy": [
+        "xtask/src/main.rs",
+        "xtask/src/shader_parity.rs",
+        "xtask/src/shader_parity.rs",
+        "xtask/src/shader_parity_composite.rs",
+        "xtask/src/shader_parity_composite.rs",
+        "xtask/src/shader_parity_p0_tests.rs",
+        "xtask/src/shader_parity_p0_tests.rs",
+        "xtask/src/shader_parity_p0_tests.rs",
+        "xtask/src/shader_parity_p0_tests.rs",
+        "xtask/src/shader_parity_p0_tests.rs",
+        "xtask/src/shader_parity_p0_tests.rs",
+        "xtask/src/shader_parity_p0_tests.rs",
+        "xtask/src/shader_parity_p0_tests.rs",
+        "xtask/src/shader_parity_p0_tests.rs",
+        "xtask/src/shader_parity_p0_tests.rs",
+        "xtask/src/shader_parity_pbr.rs",
+        "xtask/src/shader_parity_pbr.rs",
+        "xtask/src/shader_parity_pbr.rs",
+        "xtask/src/shader_parity_pbr.rs",
+        "xtask/src/shader_parity_pbr.rs",
+        "xtask/src/shader_parity_pbr_env.rs",
+        "xtask/src/shader_parity_pbr_env.rs",
+        "xtask/src/shader_parity_pbr_env.rs",
+        "xtask/src/shader_parity_pbr_env.rs",
+        "xtask/src/shader_parity_pbr_env.rs",
+        "xtask/src/shader_parity_pbr_env.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs"
+      ],
+      "namedMethods": [
+        "from"
+      ]
+    },
+    "xtask/src/shader_parity_p0_tests.rs": {
+      "declaredBy": [
+        "xtask/src/shader_parity.rs"
+      ],
+      "importedBy": [
+        "xtask/src/shader_parity.rs"
+      ],
+      "imports": [
+        "xtask/src/shader_parity.rs",
+        "xtask/src/main.rs",
+        "xtask/src/shader_parity_composite.rs",
+        "xtask/src/shader_parity_composite.rs",
+        "xtask/src/shader_parity_composite.rs",
+        "xtask/src/shader_parity_composite.rs",
+        "xtask/src/shader_parity_composite.rs",
+        "xtask/src/shader_parity_composite.rs",
+        "xtask/src/shader_parity_composite.rs",
+        "xtask/src/shader_parity_composite.rs",
+        "xtask/src/shader_parity_composite.rs",
+        "xtask/src/shader_parity_composite.rs",
+        "xtask/src/shader_parity_composite.rs",
+        "xtask/src/shader_parity_composite.rs",
+        "xtask/src/shader_parity_composite.rs",
+        "xtask/src/shader_parity_json.rs",
+        "xtask/src/shader_parity_json.rs",
+        "xtask/src/shader_parity_json.rs",
+        "xtask/src/shader_parity_json.rs",
+        "xtask/src/shader_parity_json.rs",
+        "xtask/src/shader_parity_json.rs",
+        "xtask/src/shader_parity_json.rs",
+        "xtask/src/shader_parity_json.rs",
+        "xtask/src/shader_parity_json.rs",
+        "xtask/src/shader_parity_json.rs",
+        "xtask/src/shader_parity_pbr.rs",
+        "xtask/src/shader_parity_pbr.rs",
+        "xtask/src/shader_parity_pbr.rs",
+        "xtask/src/shader_parity_pbr.rs",
+        "xtask/src/shader_parity_pbr.rs",
+        "xtask/src/shader_parity_pbr.rs",
+        "xtask/src/shader_parity_pbr.rs",
+        "xtask/src/shader_parity_pbr.rs",
+        "xtask/src/shader_parity_pbr.rs",
+        "xtask/src/shader_parity_pbr.rs",
+        "xtask/src/shader_parity_pbr.rs",
+        "xtask/src/shader_parity_pbr_env.rs",
+        "xtask/src/shader_parity_pbr_env.rs",
+        "xtask/src/shader_parity_pbr_env.rs",
+        "xtask/src/shader_parity_pbr_env.rs",
+        "xtask/src/shader_parity_pbr_env.rs",
+        "xtask/src/shader_parity_pbr_env.rs",
+        "xtask/src/shader_parity_pbr_env.rs",
+        "xtask/src/shader_parity_pbr_env.rs",
+        "xtask/src/shader_parity_pbr_env.rs",
+        "xtask/src/shader_parity_pbr_env.rs",
+        "xtask/src/shader_parity_pbr_env.rs",
+        "xtask/src/shader_parity_pbr_env.rs",
+        "xtask/src/shader_parity_pbr_env.rs",
+        "xtask/src/shader_parity_pbr_env.rs",
+        "xtask/src/shader_parity_pbr_env.rs",
+        "crates/simbiguity-render/src/physical_camera.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/tonemap.rs",
+        "crates/simbiguity-render/src/tonemap.rs"
+      ]
+    },
+    "xtask/src/shader_parity_pbr.rs": {
+      "declaredBy": [
+        "xtask/src/main.rs"
+      ],
+      "importedBy": [
+        "xtask/src/main.rs",
+        "xtask/src/shader_parity.rs",
+        "xtask/src/shader_parity_p0_tests.rs",
+        "xtask/src/shader_parity_p0_tests.rs",
+        "xtask/src/shader_parity_p0_tests.rs",
+        "xtask/src/shader_parity_p0_tests.rs",
+        "xtask/src/shader_parity_p0_tests.rs",
+        "xtask/src/shader_parity_p0_tests.rs",
+        "xtask/src/shader_parity_p0_tests.rs",
+        "xtask/src/shader_parity_p0_tests.rs",
+        "xtask/src/shader_parity_p0_tests.rs",
+        "xtask/src/shader_parity_p0_tests.rs",
+        "xtask/src/shader_parity_p0_tests.rs",
+        "xtask/src/shader_parity_pbr_env.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-colour/src/metals.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-render/src/brdf.rs",
+        "crates/simbiguity-render/src/brdf.rs",
+        "crates/simbiguity-render/src/brdf.rs",
+        "crates/simbiguity-render/src/brdf.rs",
+        "crates/simbiguity-render/src/brdf.rs",
+        "crates/simbiguity-render/src/brdf_fresnel.rs",
+        "crates/simbiguity-render/src/brdf_layers.rs",
+        "crates/simbiguity-render/src/brdf_layers.rs",
+        "crates/simbiguity-render/src/brdf.rs",
+        "crates/simbiguity-render/src/brdf.rs",
+        "crates/simbiguity-render/src/brdf_fresnel.rs",
+        "crates/simbiguity-render/src/brdf.rs",
+        "crates/simbiguity-render/src/brdf.rs",
+        "crates/simbiguity-render/src/brdf.rs",
+        "crates/simbiguity-render/src/brdf_fresnel.rs",
+        "crates/simbiguity-render/src/brdf.rs",
+        "crates/simbiguity-render/src/brdf_fresnel.rs",
+        "crates/simbiguity-render/src/brdf.rs",
+        "crates/simbiguity-render/src/brdf.rs",
+        "crates/simbiguity-render/src/brdf.rs",
+        "crates/simbiguity-render/src/ltc.rs",
+        "crates/simbiguity-render/src/photometry.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "xtask/src/shader_parity_json.rs",
+        "xtask/src/shader_parity_json.rs",
+        "xtask/src/shader_parity_json.rs",
+        "xtask/src/shader_parity_json.rs",
+        "xtask/src/shader_parity_json.rs",
+        "xtask/src/shader_parity_pbr_env.rs",
+        "xtask/src/shader_parity_pbr_env.rs",
+        "xtask/src/shader_parity_pbr_env.rs",
+        "xtask/src/shader_parity_pbr_env.rs",
+        "xtask/src/shader_parity_pbr_env.rs",
+        "xtask/src/shader_parity_pbr_env.rs",
+        "xtask/src/shader_parity_pbr_env.rs",
+        "xtask/src/shader_parity_pbr_env.rs",
+        "crates/simbiguity-math/src/float.rs"
+      ],
+      "namedMethods": [
+        "too_many_arguments"
+      ]
+    },
+    "xtask/src/shader_parity_pbr_env.rs": {
+      "declaredBy": [
+        "xtask/src/main.rs"
+      ],
+      "importedBy": [
+        "xtask/src/main.rs",
+        "xtask/src/shader_parity_p0_tests.rs",
+        "xtask/src/shader_parity_p0_tests.rs",
+        "xtask/src/shader_parity_p0_tests.rs",
+        "xtask/src/shader_parity_p0_tests.rs",
+        "xtask/src/shader_parity_p0_tests.rs",
+        "xtask/src/shader_parity_p0_tests.rs",
+        "xtask/src/shader_parity_p0_tests.rs",
+        "xtask/src/shader_parity_p0_tests.rs",
+        "xtask/src/shader_parity_p0_tests.rs",
+        "xtask/src/shader_parity_p0_tests.rs",
+        "xtask/src/shader_parity_p0_tests.rs",
+        "xtask/src/shader_parity_p0_tests.rs",
+        "xtask/src/shader_parity_p0_tests.rs",
+        "xtask/src/shader_parity_p0_tests.rs",
+        "xtask/src/shader_parity_p0_tests.rs",
+        "xtask/src/shader_parity_pbr.rs",
+        "xtask/src/shader_parity_pbr.rs",
+        "xtask/src/shader_parity_pbr.rs",
+        "xtask/src/shader_parity_pbr.rs",
+        "xtask/src/shader_parity_pbr.rs",
+        "xtask/src/shader_parity_pbr.rs",
+        "xtask/src/shader_parity_pbr.rs",
+        "xtask/src/shader_parity_pbr.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/aabb.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-render/src/brdf.rs",
+        "crates/simbiguity-render/src/brdf.rs",
+        "crates/simbiguity-render/src/brdf.rs",
+        "crates/simbiguity-render/src/brdf.rs",
+        "crates/simbiguity-render/src/brdf.rs",
+        "crates/simbiguity-render/src/catalog_material.rs",
+        "crates/simbiguity-render/src/ibl.rs",
+        "crates/simbiguity-render/src/ltc.rs",
+        "crates/simbiguity-render/src/ltc.rs",
+        "crates/simbiguity-render/src/ltc.rs",
+        "crates/simbiguity-render/src/ltc.rs",
+        "crates/simbiguity-render/src/photometry.rs",
+        "crates/simbiguity-render/src/photometry.rs",
+        "crates/simbiguity-render/src/probes/gi_scene.rs",
+        "crates/simbiguity-render/src/probes/gi_scene.rs",
+        "crates/simbiguity-render/src/probes/grid.rs",
+        "crates/simbiguity-render/src/probes/grid.rs",
+        "crates/simbiguity-render/src/probes.rs",
+        "crates/simbiguity-render/src/projector.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/screen_gi.rs",
+        "crates/simbiguity-render/src/screen_gi.rs",
+        "crates/simbiguity-render/src/subsurface.rs",
+        "xtask/src/shader_parity_json.rs",
+        "xtask/src/shader_parity_json.rs",
+        "xtask/src/shader_parity_json.rs",
+        "xtask/src/shader_parity_json.rs",
+        "xtask/src/shader_parity_json.rs",
+        "xtask/src/shader_parity_json.rs",
+        "xtask/src/shader_parity_pbr.rs",
+        "crates/simbiguity-render/src/scene.rs"
+      ],
+      "namedMethods": [
+        "too_many_arguments"
       ]
     },
     "xtask/src/shader_parity_tests.rs": {

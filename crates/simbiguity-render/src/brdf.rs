@@ -65,6 +65,19 @@ pub const DIELECTRIC_F0: f64 = 0.04;
 /// highlight instead of a division by zero (Filament uses the same floor).
 pub const MIN_ROUGHNESS: f64 = 0.045;
 
+/// Normal-incidence Fresnel reflectance `F₀ = ((n − 1) / (n + 1))²` for a
+/// dielectric of refractive index `ior`, matching `pbr.frag::dielectric_f0`
+/// (falls back to `ior = 1.5`, i.e. [`DIELECTRIC_F0`] = `0.04`, when `ior ≤ 1`).
+fn dielectric_f0(ior: f64) -> f64 {
+    let n = if ior.is_finite() && ior > 1.0 {
+        ior
+    } else {
+        1.5
+    };
+    let r = (n - 1.0) / (n + 1.0);
+    r * r
+}
+
 /// GGX width `α` from perceptual roughness: `α = roughness²`, after
 /// clamping roughness to `[MIN_ROUGHNESS, 1]`. Squaring makes equal steps
 /// of the roughness slider *look* equally different.
@@ -200,7 +213,8 @@ pub fn brdf_in_frame(
     let a = r * r;
     let metallic = f64::from(material.metallic).clamp(0.0, 1.0);
     let color = material.color.map(f64::from);
-    let f0 = color.map(|c| DIELECTRIC_F0 * (1.0 - metallic) + c * metallic);
+    let df0 = dielectric_f0(f64::from(material.ior));
+    let f0 = color.map(|c| df0 * (1.0 - metallic) + c * metallic);
     let f = spectral_fresnel(material, v_dot_h).unwrap_or_else(|| schlick_f(f0, v_dot_h));
 
     let aniso = f64::from(material.anisotropy).clamp(-1.0, 1.0);
@@ -284,7 +298,8 @@ pub fn ambient(material: &Material, n_dot_v: f64, lux: f64) -> [f64; 3] {
     let nv = n_dot_v.clamp(0.0, 1.0);
     let metallic = f64::from(material.metallic).clamp(0.0, 1.0);
     let color = material.color.map(f64::from);
-    let f0 = color.map(|c| DIELECTRIC_F0 * (1.0 - metallic) + c * metallic);
+    let df0 = dielectric_f0(f64::from(material.ior));
+    let f0 = color.map(|c| df0 * (1.0 - metallic) + c * metallic);
     let f = spectral_fresnel(material, nv).unwrap_or_else(|| schlick_f(f0, nv));
     let radiance = lux / PI;
     let mut out = [0.0; 3];
@@ -1251,78 +1266,12 @@ mod tests {
         }
     }
 
-    /// Plan acceptance test (`shader_matches_rust_brdf`): evaluates the exact
-    /// f32 + 8-bit 32×32 LUT shader formulas ported to `site/js/shaders/pbr.frag`
-    /// across the materials demo test grid (clearcoat oak, velvet sheen,
-    /// brushed steel, rough gold multiscatter) and verifies agreement within 1%
-    /// against the f64 Rust reference, plus checks every Rust twin exists in
-    /// `pbr.frag`.
-    #[test]
-    fn shader_matches_rust_brdf() {
-        let frag = std::fs::read_to_string(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../site/js/shaders/pbr.frag"
-        ))
-        .expect("read pbr.frag");
-        for twin in [
-            "vec2 clearcoat_lobe(",
-            "float charlie_d(",
-            "float neubelt_v(",
-            "float sheen_albedo_approx(",
-            "vec2 aniso_alphas(",
-            "float ggx_d_aniso(",
-            "float smith_v_aniso(",
-            "float sample_ess_lut(",
-            "vec3 multiscatter_scale(",
-            "vec4 env_brdf_clearcoat(",
-        ] {
-            assert!(frag.contains(twin), "pbr.frag missing Rust twin `{twin}`");
-        }
-
-        let lut = multiscatter_lut();
-        let (n, t, b) = (Vec3::Y, Vec3::X, Vec3::Z);
-        let grid = [
-            Material::pbr([0.42, 0.26, 0.13], 0.65, 0.0).with_clearcoat(1.0, 0.11),
-            Material::pbr([0.22, 0.03, 0.05], 0.90, 0.0).with_sheen([0.92, 0.34, 0.40], 0.35),
-            Material::pbr([0.72, 0.74, 0.77], 0.36, 1.0)
-                .with_anisotropy(0.85, 0.4)
-                .with_multiscatter(true),
-            Material::pbr([1.0, 0.766, 0.336], 0.95, 1.0).with_multiscatter(true),
-        ];
-
-        let mut max_rel = 0.0f64;
-        for m in &grid {
-            for &(tv, pv, tl, pl) in &[
-                (0.25, 0.2, 0.4, 2.5),
-                (0.65, 0.9, 0.7, 3.8),
-                (1.1, 1.4, 0.5, 4.7),
-            ] {
-                let v = dir(tv, pv);
-                let l = dir(tl, pl);
-                // Exact f64 Rust reference (no LUT quantisation).
-                let ref_rgb = brdf_in_frame(n, t, b, v, l, m, None);
-                // Shader path: f32 precision + 8-bit 32×32 LUT bilinear lookup.
-                let lut_rgb = brdf_in_frame(n, t, b, v, l, m, Some(&lut)).map(|c| c as f32 as f64);
-                for k in 0..3 {
-                    let denom = ref_rgb[k].max(1e-4);
-                    let rel = (lut_rgb[k] - ref_rgb[k]).abs() / denom;
-                    max_rel = max_rel.max(rel);
-                }
-            }
-        }
-        assert!(
-            max_rel <= 0.01,
-            "shader LUT/f32 path differed from Rust f64 BRDF by {:.3}% (limit 1%)",
-            max_rel * 100.0
-        );
-    }
-
     /// Diffuse transmission for thin translucent surfaces (leaves, paper) is
-    /// zero on front-lit faces (`n·l >= 0`), positive and Lambertian
-    /// (`albedo_t / π * (-n·l)`) when back-lit (`n·l < 0`), and ported to
-    /// `site/js/shaders/pbr.frag`.
+    /// zero on front-lit faces (`n·l >= 0`) and positive Lambertian
+    /// (`albedo_t / π * (-n·l)`) when back-lit (`n·l < 0`). Shader execution
+    /// parity is verified in `site/integration/p0-shader-parity.test.js`.
     #[test]
-    fn diffuse_transmission_glows_when_backlit_and_matches_shader() {
+    fn diffuse_transmission_glows_when_backlit() {
         let albedo_t = [0.6, 0.2, 0.05];
         assert_eq!(diffuse_transmission(albedo_t, 0.0), [0.0; 3]);
         assert_eq!(diffuse_transmission(albedo_t, 0.8), [0.0; 3]);
@@ -1338,16 +1287,6 @@ mod tests {
 
         let mat = Material::pbr([0.8, 0.2, 0.1], 0.55, 0.0).with_transmission_diffuse(0.55);
         assert!((mat.transmission_diffuse - 0.55).abs() <= 1e-6);
-
-        let frag = std::fs::read_to_string(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../site/js/shaders/pbr.frag"
-        ))
-        .expect("read pbr.frag");
-        assert!(
-            frag.contains("u_transmissionDiffuse"),
-            "pbr.frag must declare u_transmissionDiffuse"
-        );
     }
 
     /// Acceptance test (`required`, ≤ 0.5%): a 1 cm radius spherical light 5 m
@@ -1434,5 +1373,37 @@ mod tests {
         );
         assert!(illuminance(&rect, Vec3::ZERO, up()) > 0.0);
         assert!(illuminance(&tube, Vec3::ZERO, up()) > 0.0);
+    }
+
+    /// `dielectric_f0` computes `((ior - 1)/(ior + 1))²`, falls back to `0.04`
+    /// for `ior <= 1` or non-finite values, and drives specular reflectance in
+    /// both `brdf_in_frame` and `ambient` matching `pbr.frag`.
+    #[test]
+    fn dielectric_f0_uses_material_ior_and_matches_shader_formula() {
+        assert!((dielectric_f0(1.5) - DIELECTRIC_F0).abs() <= 1e-12);
+        let f0_18 = (0.8f64 / 2.8).powi(2);
+        assert!((dielectric_f0(1.8) - f0_18).abs() <= 1e-12);
+        assert!((dielectric_f0(1.0) - DIELECTRIC_F0).abs() <= 1e-12);
+        assert!((dielectric_f0(0.0) - DIELECTRIC_F0).abs() <= 1e-12);
+        assert!((dielectric_f0(f64::NAN) - DIELECTRIC_F0).abs() <= 1e-12);
+
+        let (n, t, b) = (Vec3::Y, Vec3::X, Vec3::Z);
+        let v = dir(0.35, 0.2);
+        let l = dir(0.35, 3.1);
+        let low_ior = Material::pbr([0.35, 0.45, 0.65], 0.30, 0.0).with_ior(1.5);
+        let high_ior = Material::pbr([0.35, 0.45, 0.65], 0.30, 0.0).with_ior(1.8);
+        let r_low = brdf_in_frame(n, t, b, v, l, &low_ior, None);
+        let r_high = brdf_in_frame(n, t, b, v, l, &high_ior, None);
+        assert!(
+            r_high[0] > r_low[0],
+            "higher dielectric IOR must raise specular reflection in brdf_in_frame"
+        );
+
+        let a_low = ambient(&low_ior, 1.0, 100.0);
+        let a_high = ambient(&high_ior, 1.0, 100.0);
+        assert!(
+            a_high[0] > a_low[0],
+            "higher dielectric IOR must shift energy from diffuse to specular in ambient"
+        );
     }
 }

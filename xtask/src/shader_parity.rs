@@ -120,7 +120,10 @@ pub fn run(args: &[String]) -> Result<(), String> {
 /// Dispatches `shader-parity-ref` arguments and returns the serialized JSON payload.
 pub fn run_to_json(args: &[String]) -> Result<String, String> {
     let Some(target) = args.first().map(String::as_str) else {
-        return Err("usage: shader-parity-ref <shadow-filter|shadow-cascades> [options]".into());
+        return Err(
+            "usage: shader-parity-ref <shadow-filter|shadow-cascades|pbr|composite> [options]"
+                .into(),
+        );
     };
     match target {
         "shadow-filter" => {
@@ -131,8 +134,20 @@ pub fn run_to_json(args: &[String]) -> Result<String, String> {
             let atlas_size = parse_shadow_cascades_args(&args[1..])?;
             Ok(shadow_cascades_reference_json(atlas_size))
         }
+        "pbr" => {
+            if !args[1..].is_empty() {
+                return Err(format!("unknown argument `{}`", args[1]));
+            }
+            Ok(crate::shader_parity_pbr::pbr_reference_json())
+        }
+        "composite" => {
+            if !args[1..].is_empty() {
+                return Err(format!("unknown argument `{}`", args[1]));
+            }
+            Ok(crate::shader_parity_composite::composite_reference_json())
+        }
         other => Err(format!(
-            "unknown shader-parity-ref target `{other}` (expected `shadow-filter` or `shadow-cascades`)"
+            "unknown shader-parity-ref target `{other}` (expected `shadow-filter`, `shadow-cascades`, `pbr`, or `composite`)"
         )),
     }
 }
@@ -537,27 +552,17 @@ pub fn shadow_cascades_reference_json(atlas_size: u32) -> String {
 }
 
 fn write_f32_array(out: &mut String, values: &[f32]) {
-    out.push('[');
-    for (i, &v) in values.iter().enumerate() {
-        if i > 0 {
-            out.push(',');
-        }
-        let _ = write!(out, "{}", f64::from(v));
-    }
-    out.push(']');
+    crate::shader_parity_json::write_f32_slice(out, values);
 }
 
 fn write_f64_array(out: &mut String, values: &[f64]) {
-    out.push('[');
-    for (i, &v) in values.iter().enumerate() {
-        if i > 0 {
-            out.push(',');
-        }
-        let _ = write!(out, "{v}");
-    }
-    out.push(']');
+    crate::shader_parity_json::write_f64_slice(out, values);
 }
 
 #[cfg(test)]
 #[path = "shader_parity_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "shader_parity_p0_tests.rs"]
+mod p0_tests;

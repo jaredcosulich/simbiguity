@@ -1,0 +1,380 @@
+use super::*;
+use crate::json;
+use crate::shader_parity_composite::{
+    composite_reference_json, compute_bloom_composite_expected, compute_grain_frame_expected,
+    compute_vignette_expected, compute_vision_blur_expected, evaluate_grading_case,
+    write_bloom_composite_section, write_grading_section, write_grain_section,
+    write_tonemap_section, write_vignette_section, write_vision_blur_section,
+    write_vision_perceive_section,
+};
+use crate::shader_parity_json::{
+    write_arr3, write_arr4_f32, write_f32_slice, write_f64_slice, write_material_uniforms,
+    write_rgb_grid, write_texture, write_u32_slice, write_u8_slice, write_vec3,
+};
+use crate::shader_parity_pbr::{
+    brdf_with_fresnel_lut, build_shared_pbr_assets, multiscatter_combined_lut_expected,
+    pbr_reference_json, sphere_light_expected_radiance, unit_dir, write_ambient_cases,
+    write_direct_brdf_cases, write_shared_pbr_assets_json, write_sphere_light_cases,
+    write_spot_range_cases,
+};
+use crate::shader_parity_pbr_env::{
+    build_probe_parity_scene, build_sky_sh, ibl_clearcoat_indirect_expected, ltc_diffuse_expected,
+    ltc_tube_expected, projector_point_expected, subsurface_backlit_term, write_ibl_cases,
+    write_ies_cases, write_ltc_cases, write_probe_cases, write_projector_cases,
+    write_screen_gi_cases, write_subsurface_cases, write_triplanar_cases,
+};
+use simbiguity_render::physical_camera::PhysicalCamera;
+use simbiguity_render::scene::{Material, Texture};
+use simbiguity_render::tonemap::{generate_grading_lut, GradingPreset};
+
+fn s(args: &[&str]) -> Vec<String> {
+    args.iter().map(|v| (*v).to_string()).collect()
+}
+
+/// Shared JSON formatting helpers serialize vectors, numeric slices, textures,
+/// and material uniforms into valid compact JSON without trailing commas.
+#[test]
+fn shader_parity_json_helpers_format_valid_json() {
+    let mut out = String::new();
+    out.push_str("{\"v\":");
+    write_vec3(&mut out, Vec3::new(1.0, 2.5, -3.0));
+    out.push_str(",\"a3\":");
+    write_arr3(&mut out, [0.25, 0.5, 0.75]);
+    out.push_str(",\"a4\":");
+    write_arr4_f32(&mut out, [1.0, 2.0, 3.0, 4.0]);
+    out.push_str(",\"f32\":");
+    write_f32_slice(&mut out, &[0.5, 1.5]);
+    out.push_str(",\"f64\":");
+    write_f64_slice(&mut out, &[]);
+    out.push_str(",\"u8\":");
+    write_u8_slice(&mut out, &[0, 128, 255]);
+    out.push_str(",\"u32\":");
+    write_u32_slice(&mut out, &[10, 20]);
+    out.push_str(",\"grid\":");
+    write_rgb_grid(&mut out, &[[0.1, 0.2, 0.3], [0.4, 0.5, 0.6]]);
+    out.push_str(",\"tex\":");
+    let tex = Texture {
+        width: 1,
+        height: 1,
+        pixels: vec![10, 20, 30, 255],
+        srgb: false,
+    };
+    write_texture(&mut out, &tex);
+    out.push_str(",\"mat\":{");
+    let mat = Material::pbr([0.5, 0.4, 0.3], 0.6, 0.2)
+        .with_ior(1.8)
+        .with_multiscatter(true)
+        .with_transmission_diffuse(0.25);
+    write_material_uniforms(&mut out, &mat);
+    out.push_str("}}");
+
+    let parsed = json::parse(&out).expect("formatted helpers must produce valid JSON");
+    assert_eq!(parsed.get("v").unwrap().items().len(), 3);
+    assert_eq!(parsed.get("a3").unwrap().items().len(), 3);
+    assert_eq!(parsed.get("a4").unwrap().items().len(), 4);
+    assert_eq!(parsed.get("f32").unwrap().items().len(), 2);
+    assert_eq!(parsed.get("f64").unwrap().items().len(), 0);
+    assert_eq!(parsed.get("u8").unwrap().items().len(), 3);
+    assert_eq!(parsed.get("u32").unwrap().items().len(), 2);
+    assert_eq!(parsed.get("grid").unwrap().items().len(), 2);
+    assert_eq!(
+        parsed
+            .get("tex")
+            .and_then(|t| t.get("width"))
+            .and_then(json::Json::as_f64),
+        Some(1.0)
+    );
+    assert_eq!(
+        parsed
+            .get("mat")
+            .and_then(|m| m.get("multiscatter"))
+            .and_then(json::Json::as_f64),
+        Some(1.0)
+    );
+    assert_eq!(
+        parsed
+            .get("mat")
+            .and_then(|m| m.get("transmissionDiffuse"))
+            .and_then(json::Json::as_f64),
+        Some(0.25)
+    );
+}
+
+/// `unit_dir`, `build_shared_pbr_assets`, `brdf_with_fresnel_lut`,
+/// `multiscatter_combined_lut_expected`, and `sphere_light_expected_radiance`
+/// produce finite, physically consistent references and zero on grazing/backface edges.
+#[test]
+fn pbr_pure_helpers_compute_expected_radiances_and_edge_cases() {
+    let d = unit_dir(0.6, 1.2);
+    assert!((d.length() - 1.0).abs() <= 1e-12);
+
+    let assets = build_shared_pbr_assets();
+    assert!(assets.ess_lut.width > 0 && assets.ess_lut.height > 0);
+    assert!(assets.gold_lut.width > 0);
+    assert!(assets.iron_film_lut.height > 1);
+    assert_eq!(assets.ies_row_count, 2);
+    assert_eq!(
+        assets.ltc_atlas.len(),
+        (assets.ltc_atlas_width as usize) * (assets.ltc_atlas_height as usize) * 4
+    );
+
+    let n = Vec3::Y;
+    let v = unit_dir(0.5, 0.3);
+    let l = unit_dir(0.5, 3.1);
+    let gold = Material::pbr([1.0, 0.766, 0.336], 0.25, 1.0);
+    let lut_rgb = brdf_with_fresnel_lut(n, v, l, &gold, &assets.gold_lut, 0.0);
+    assert!(lut_rgb[0] > lut_rgb[2] && lut_rgb.iter().all(|c| c.is_finite() && *c > 0.0));
+    // Below-horizon light returns zero.
+    assert_eq!(
+        brdf_with_fresnel_lut(n, v, -Vec3::Y, &gold, &assets.gold_lut, 0.0),
+        [0.0; 3]
+    );
+
+    let ms_gold = Material::pbr([1.0, 0.766, 0.336], 0.95, 1.0).with_multiscatter(true);
+    let ms_rgb = multiscatter_combined_lut_expected(n, v, l, &ms_gold, &assets.ltc_tables, 10.0);
+    assert!(ms_rgb.iter().all(|c| c.is_finite() && *c > 0.0));
+    assert_eq!(
+        multiscatter_combined_lut_expected(n, v, -Vec3::Y, &ms_gold, &assets.ltc_tables, 10.0),
+        [0.0; 3]
+    );
+
+    let matte = Material::pbr([0.8, 0.6, 0.4], 0.7, 0.0);
+    let sphere_rgb = sphere_light_expected_radiance(
+        Vec3::ZERO,
+        n,
+        Vec3::X,
+        Vec3::Z,
+        v,
+        Vec3::new(0.0, 2.0, 0.0),
+        0.4,
+        1200.0,
+        10.0,
+        &matte,
+    );
+    assert!(sphere_rgb[0] > sphere_rgb[2] && sphere_rgb.iter().all(|c| c.is_finite() && *c > 0.0));
+}
+
+/// Environment/extended PBR helpers (`ltc_diffuse_expected`, `ltc_tube_expected`,
+/// `build_probe_parity_scene`, `build_sky_sh`, `ibl_clearcoat_indirect_expected`,
+/// `projector_point_expected`, `subsurface_backlit_term`) match physical bounds
+/// and handle culling/outside-frustum cases.
+#[test]
+fn pbr_env_pure_helpers_compute_expected_values_and_culling() {
+    let assets = build_shared_pbr_assets();
+    let n = Vec3::Y;
+    let v = unit_dir(0.45, 0.3);
+    let nv = n.dot(v);
+    let mat = Material::pbr([0.8, 0.6, 0.4], 0.5, 0.0);
+
+    let rect_rgb = ltc_diffuse_expected(
+        Vec3::ZERO,
+        n,
+        Vec3::new(0.0, 1.0, 0.0),
+        Vec3::new(0.5, 0.0, 0.0),
+        Vec3::new(0.0, 0.0, 0.5),
+        100.0,
+        false,
+        &mat,
+        nv,
+    );
+    assert!(rect_rgb.iter().all(|c| c.is_finite() && *c > 0.0));
+
+    let tube_rgb = ltc_tube_expected(
+        Vec3::ZERO,
+        n,
+        v,
+        Vec3::new(0.0, 1.4, -0.5),
+        Vec3::X,
+        1.6,
+        0.08,
+        2000.0,
+        &mat,
+        &assets.ltc_tables,
+    );
+    assert!(tube_rgb.iter().all(|c| c.is_finite() && *c > 0.0));
+
+    let probes = build_probe_parity_scene();
+    let inside = probes.irradiance_or(7.5, Vec3::new(1.0, 1.0, 1.0), Vec3::Y);
+    let outside = probes.irradiance_or(7.5, Vec3::new(5.0, 1.0, 1.0), Vec3::Y);
+    assert!(inside.iter().all(|c| c.is_finite() && *c > 0.0));
+    assert_eq!(outside, [7.5, 7.5, 7.5]);
+
+    let sh = build_sky_sh();
+    let coat_ind = ibl_clearcoat_indirect_expected(&sh, n, v, [0.42, 0.26, 0.13], 0.55, 1.0, 0.12);
+    assert!(coat_ind.iter().all(|c| c.is_finite() && *c > 0.0));
+
+    let proj_texels = [
+        [255, 51, 26, 255],
+        [26, 255, 51, 255],
+        [51, 26, 255, 255],
+        [255, 255, 51, 255],
+    ];
+    let white = Material::pbr([1.0, 1.0, 1.0], 0.9, 0.0);
+    let hit = projector_point_expected(
+        Vec3::new(0.0, 1.0, 0.0),
+        -Vec3::Z,
+        0.5,
+        0.25,
+        50.0,
+        3.0,
+        Vec3::new(-0.75, 0.625, -3.0),
+        Vec3::Z,
+        Vec3::X,
+        Vec3::Y,
+        Vec3::Z,
+        &white,
+        &proj_texels,
+    );
+    let miss = projector_point_expected(
+        Vec3::new(0.0, 1.0, 0.0),
+        -Vec3::Z,
+        0.5,
+        0.25,
+        50.0,
+        3.0,
+        Vec3::new(0.0, 1.0, 2.0),
+        Vec3::Z,
+        Vec3::X,
+        Vec3::Y,
+        Vec3::Z,
+        &white,
+        &proj_texels,
+    );
+    assert!(hit[0] > hit[1] && hit[1] > hit[2]);
+    assert_eq!(miss, [0.0; 3]);
+
+    let sss_term = subsurface_backlit_term(
+        Vec3::Y,
+        Vec3::new(0.2, 0.979795897, 0.0).normalize().unwrap(),
+        Vec3::new(-0.2, -0.979795897, 0.0).normalize().unwrap(),
+    );
+    assert!(sss_term > 0.3 && sss_term < 1.0);
+}
+
+/// All P0 PBR JSON section writers and `run_to_json(&["pbr"])` emit valid JSON
+/// covering every P0 PBR category and reject unexpected extra CLI flags.
+#[test]
+fn pbr_reference_json_and_section_writers_emit_complete_payload() {
+    let assets = build_shared_pbr_assets();
+    let mut partial = String::from("{\"ok\":1");
+    write_shared_pbr_assets_json(&mut partial, &assets);
+    write_direct_brdf_cases(&mut partial, &assets);
+    write_ambient_cases(&mut partial);
+    write_sphere_light_cases(&mut partial);
+    write_spot_range_cases(&mut partial);
+    write_ltc_cases(&mut partial, &assets.ltc_tables);
+    write_probe_cases(&mut partial);
+    write_ibl_cases(&mut partial);
+    write_ies_cases(&mut partial, &assets.ies_drum, &assets.ies_down);
+    write_projector_cases(&mut partial);
+    write_screen_gi_cases(&mut partial);
+    write_subsurface_cases(&mut partial);
+    write_triplanar_cases(&mut partial);
+    partial.push('}');
+    assert!(json::parse(&partial).is_ok());
+
+    let raw = run_to_json(&s(&["pbr"])).expect("pbr target should succeed");
+    assert_eq!(raw, pbr_reference_json());
+    let parsed = json::parse(&raw).expect("pbr reference must be valid JSON");
+    assert_eq!(
+        parsed.get("target").and_then(json::Json::as_str),
+        Some("pbr")
+    );
+    for key in [
+        "assets",
+        "brdfCases",
+        "ambientCases",
+        "sphereLightCases",
+        "spotRangeCases",
+        "ltcCases",
+        "probes",
+        "ibl",
+        "iesCases",
+        "projector",
+        "screenGiCases",
+        "subsurfaceCases",
+        "triplanarCases",
+    ] {
+        assert!(parsed.get(key).is_some(), "missing pbr key `{key}`");
+    }
+    assert!(run_to_json(&s(&["pbr", "--unexpected"])).is_err());
+}
+
+/// Composite pure stage evaluators (`compute_vision_blur_expected`,
+/// `compute_bloom_composite_expected`, `compute_vignette_expected`,
+/// `evaluate_grading_case`, `compute_grain_frame_expected`) produce exact
+/// counts, smooth/monotone lens falloff, and deterministic per-frame grain.
+#[test]
+fn composite_pure_stage_evaluators_match_expected_properties() {
+    let blur_in = vec![[5.0, 4.0, 3.0]; 16];
+    let blur_out = compute_vision_blur_expected(&blur_in, 4, 4, 0.001, 40.0);
+    assert_eq!(blur_out.len(), 16);
+    assert!(blur_out
+        .iter()
+        .flatten()
+        .all(|v| v.is_finite() && *v >= 0.0));
+
+    let scene = vec![[0.5, 0.5, 0.5]; 16];
+    let u1 = vec![[1.0, 0.5, 0.25]; 4];
+    let bloom = compute_bloom_composite_expected(&scene, &u1, 4, 4, 2, 2, 0.25);
+    assert_eq!(bloom.len(), 16);
+    assert!((bloom[0][0] - (0.5 * 0.75 + 1.0)).abs() <= 1e-12);
+
+    let cam = PhysicalCamera {
+        focal_length_mm: 35.0,
+        sensor_mm: 36.0,
+        f_number: 1.8,
+        ..PhysicalCamera::default()
+    };
+    let vig = compute_vignette_expected(&cam, 8, 8, [0.5, 0.35, 0.25]);
+    assert_eq!(vig.len(), 64);
+    // Corner pixel is darker than center pixel due to vignetting.
+    assert!(vig[0][0] < vig[4 * 8 + 4][0]);
+
+    let lut = generate_grading_lut(GradingPreset::DaylightFilm);
+    let graded_zero = evaluate_grading_case(&[[0.18, 0.18, 0.18]], &lut, 0.0);
+    let graded_full = evaluate_grading_case(&[[0.18, 0.18, 0.18]], &lut, 1.0);
+    assert_eq!(graded_zero.len(), 1);
+    assert_ne!(graded_zero[0], graded_full[0]);
+
+    let g7 = compute_grain_frame_expected([0.5, 0.5, 0.5], 4, 4, 7, 3200.0);
+    let g42 = compute_grain_frame_expected([0.5, 0.5, 0.5], 4, 4, 42, 3200.0);
+    assert_eq!(g7.len(), 16);
+    assert_ne!(g7, g42);
+}
+
+/// All composite JSON section writers and `run_to_json(&["composite"])` emit
+/// valid JSON covering all 7 P0 composite stages and reject extra CLI flags.
+#[test]
+fn composite_reference_json_and_section_writers_emit_complete_payload() {
+    let mut partial = String::from("{\"ok\":1");
+    write_tonemap_section(&mut partial);
+    write_vision_perceive_section(&mut partial);
+    write_vision_blur_section(&mut partial);
+    write_bloom_composite_section(&mut partial);
+    write_vignette_section(&mut partial);
+    write_grading_section(&mut partial);
+    write_grain_section(&mut partial);
+    partial.push('}');
+    assert!(json::parse(&partial).is_ok());
+
+    let raw = run_to_json(&s(&["composite"])).expect("composite target should succeed");
+    assert_eq!(raw, composite_reference_json());
+    let parsed = json::parse(&raw).expect("composite reference must be valid JSON");
+    assert_eq!(
+        parsed.get("target").and_then(json::Json::as_str),
+        Some("composite")
+    );
+    for key in [
+        "tonemap",
+        "visionPerceive",
+        "visionBlur",
+        "bloomComposite",
+        "vignetteCases",
+        "grading",
+        "grain",
+    ] {
+        assert!(parsed.get(key).is_some(), "missing composite key `{key}`");
+    }
+    assert!(run_to_json(&s(&["composite", "--extra"])).is_err());
+}

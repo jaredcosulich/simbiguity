@@ -446,7 +446,8 @@ float ltc_quad_form_factor(vec3 q0, vec3 q1, vec3 q2, vec3 q3, bool twoSided) {
     l4 = normalize(l4);
     sum += ltc_edge(l2, l3) + ltc_edge(l3, l4) + ltc_edge(l4, l0);
   }
-  float f = twoSided ? abs(sum) / (2.0 * PI) : max(sum, 0.0) / (2.0 * PI);
+  // `ltc_edge` (Heitz 2016 rational fit) already includes the 1 / (2 * PI) factor.
+  float f = twoSided ? abs(sum) : max(sum, 0.0);
   return clamp(f, 0.0, 1.0);
 }
 
@@ -1112,7 +1113,7 @@ void main() {
     diffuseIndirect = diffuseIndirect * atten + sheenColor * eS * irradiance / PI;
     spec *= atten;
   }
-  if (!probed && u_coat.x > 0.0) {
+  if (!probed && !useSkyIbl && u_coat.x > 0.0) {
     coatFc = schlick_f(vec3(DIELECTRIC_F0), nv).x * clamp(u_coat.x, 0.0, 1.0);
     spec = spec * (1.0 - coatFc) + vec3(coatFc);
   }

@@ -3,6 +3,7 @@
 //! checks computed directly from the scene, encoded draw commands and G-buffer.
 
 pub use crate::realism_demos::{check_cmd, evaluate_for_report, reference_cmd, run_cmd};
+pub use crate::realism_ground_truth::ground_truth_cmd;
 pub use simbiguity_reference::{flip, DEFAULT_HEIGHT, DEFAULT_SAMPLES, DEFAULT_WIDTH};
 #[cfg(test)]
 pub use simbiguity_reference::{flip_with_ppd, srgb_to_linear};

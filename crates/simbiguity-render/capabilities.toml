@@ -90,3 +90,22 @@ name = "Outdoor worlds to the horizon"
 description = "Geometry clipmap terrain with toroidal 16-bit height updates and zero-crack border morphing, per-instance 3D transform instancing with frustum culling, screen-size LOD and octahedral billboard impostors, Rayleigh and aerosol aerial perspective composed into the froxel pass, and f64 floating origin."
 demo = "demos/landscape/"
 proves = ["clipmap::tests", "media::tests::aerial_transmittance_10km_clear_air", "scene::tests::instance_transform_roundtrip", "frame::tests::ten_thousand_instances_encode_cost"]
+
+[[capability]]
+name = "Spectral shading and physical colour calibration"
+description = "Opt-in 8-band spectral shading (380–780 nm) and Lambertian/PBR path transport validated against external physical measurements: the Cornell University Program of Computer Graphics measured Cornell box (geometry, 4 nm surface reflectances, light emission spectrum and box.rgbe synthetic reference) and the 24-patch Macbeth ColorChecker Classic spectral reflectances under CIE Illuminant A and CIE D65 in CIEDE2000 (ΔE00)."
+model = "8-band spectral shading (Bands, 380–780 nm) multiplied band by band against the illuminant spectrum and integrated with summed CIE 1931 2° colour-matching weights into linear sRGB; validated in simbiguity-reference::ground_truth against full 4 nm / 5 nm spectral light transport, Cornell box.rgbe, and exact CIE 1931 ColorChecker Lab coordinates."
+assumptions = [
+    "Default non-spectral surfaces use linear sRGB (D65 albedo × light RGB tint), which introduces ΔE00 error on saturated patches under warm tungsten (CIE A); opt-in 8-band spectral shading closes most of that gap.",
+    "Cornell box surfaces are modelled as ideal Lambertian reflectors matching the published Cornell data.html specification.",
+    "ColorChecker calibration uses CIE 45°/0° geometry; matte PBR adds a ~4% dielectric Fresnel specular lobe (F0 = 0.04) that lifts very dark patches compared to pure specular-excluded (SCE) Lambertian measurement.",
+]
+valid_range = "Visible spectrum 380–780 nm; broadband illuminants (CIE A, CIE D65, Cornell tungsten luminaire) and smooth diffuse surface reflectances."
+references = [
+    { title = "Cornell University Program of Computer Graphics, Cornell Box Data (measured geometry, 4 nm reflectances, light emission spectrum, box.mdla and box.rgbe)", url = "https://www.graphics.cornell.edu/online/box/data.html" },
+    { title = "Cornell University Program of Computer Graphics, Cornell Box Synthetic HDR Reference (box.rgbe)", url = "https://www.graphics.cornell.edu/online/box/box.rgbe" },
+    { title = "Ohta, N. (1997), The Basis of Color Reproduction Engineering / ISO 17321-1:2012 — 24-patch Macbeth ColorChecker Classic spectral reflectances (380–780 nm, 5 nm, via colour-science/colour BSD-3-Clause)", url = "https://github.com/colour-science/colour/blob/develop/colour/characterisation/datasets/colour_checkers/sds.py" },
+    { title = "CIE 15:2004, Colorimetry, 3rd ed. (CIE 1931 2° standard observer and CIE Standard Illuminants A and D65)", url = "https://cie.co.at/publications/colorimetry-3rd-edition" },
+    { title = "Sharma, Wu & Dalal, The CIEDE2000 color-difference formula, Color Res. Appl. 30, 21 (2005)", url = "https://doi.org/10.1002/col.20070" },
+]
+proves = ["spectral::tests", "pathtrace::tests"]

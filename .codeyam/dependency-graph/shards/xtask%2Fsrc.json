@@ -908,7 +908,8 @@
     "xtask/src/budget_restore.rs::parse_pkg_budget_bytes": {
       "filePath": "xtask/src/budget_restore.rs",
       "importedBy": [
-        "xtask/src/budget_restore.rs::parse_budget_snapshot"
+        "xtask/src/budget_restore.rs::parse_budget_snapshot",
+        "xtask/src/wasm_size_reduction.rs::check_wasm_reduction"
       ],
       "imports": [],
       "name": "parse_pkg_budget_bytes",
@@ -1003,9 +1004,9 @@
     "xtask/src/cpu_clock.rs::CpuStopwatch": {
       "filePath": "xtask/src/cpu_clock.rs",
       "importedBy": [
+        "xtask/src/bench_fixtures.rs::bench_with_counts",
         "xtask/src/cpu_clock.rs::CpuStopwatch::start",
         "xtask/src/cpu_clock.rs::start",
-        "xtask/src/bench_fixtures.rs::bench_with_counts",
         "xtask/src/walk_path.rs::frame_costs"
       ],
       "imports": [
@@ -4233,9 +4234,7 @@
         "xtask/src/report.rs::CrateInput::capabilities",
         "xtask/src/report.rs::CrateInput::sources",
         "xtask/src/report.rs::__file_root__",
-        "xtask/src/report_tests.rs::input",
-        "xtask/src/shader_parity_tests.rs::format_shadow_filter_json_emits_valid_json_payload",
-        "xtask/src/shader_parity_tests.rs::shadow_cascades_ref_selects_all_three_cascades_and_formats_json"
+        "xtask/src/report_tests.rs::input"
       ],
       "imports": [],
       "name": "__file_root__"
@@ -4320,8 +4319,8 @@
         "xtask/src/realism_demos.rs::check_cmd",
         "xtask/src/realism_demos.rs::reference_cmd",
         "xtask/src/realism_demos.rs::run_cmd",
-        "xtask/src/release.rs::run",
-        "xtask/src/shader_parity.rs::run"
+        "xtask/src/realism_ground_truth.rs::ground_truth_cmd",
+        "xtask/src/release.rs::run"
       ],
       "name": "main",
       "namedMethods": [
@@ -4331,6 +4330,7 @@
         "check_cmd",
         "collect",
         "first",
+        "ground_truth_cmd",
         "map",
         "reference_cmd",
         "run",
@@ -4814,7 +4814,8 @@
         "xtask/src/realism_demos.rs::check_cmd",
         "xtask/src/realism_demos.rs::evaluate_for_report",
         "xtask/src/realism_demos.rs::reference_cmd",
-        "xtask/src/realism_demos.rs::run_cmd"
+        "xtask/src/realism_demos.rs::run_cmd",
+        "xtask/src/realism_ground_truth.rs::ground_truth_cmd"
       ],
       "name": "__file_root__"
     },
@@ -5347,8 +5348,8 @@
     "xtask/src/realism_checks.rs::clipped_fraction": {
       "filePath": "xtask/src/realism_checks.rs",
       "importedBy": [
-        "xtask/src/realism_demos.rs::score_scene",
-        "xtask/src/realism_tests.rs::clipped_fraction_of_half_white_image"
+        "xtask/src/realism_tests.rs::clipped_fraction_of_half_white_image",
+        "xtask/src/realism_demos.rs::score_scene"
       ],
       "imports": [
         "crates/simbiguity-reference/src/image.rs::RgbImage",
@@ -5389,8 +5390,8 @@
     "xtask/src/realism_checks.rs::crushed_fraction": {
       "filePath": "xtask/src/realism_checks.rs",
       "importedBy": [
-        "xtask/src/realism_demos.rs::score_scene",
-        "xtask/src/realism_tests.rs::crushed_fraction_counts_near_black_pixels"
+        "xtask/src/realism_tests.rs::crushed_fraction_counts_near_black_pixels",
+        "xtask/src/realism_demos.rs::score_scene"
       ],
       "imports": [
         "crates/simbiguity-reference/src/image.rs::RgbImage",
@@ -5408,20 +5409,20 @@
     "xtask/src/realism_checks.rs::floating_objects": {
       "filePath": "xtask/src/realism_checks.rs",
       "importedBy": [
-        "xtask/src/realism_demos.rs::RealismScore",
-        "xtask/src/realism_demos.rs::RealismScore::floating_objects",
-        "xtask/src/realism_demos.rs::check_single_demo_floor",
-        "xtask/src/realism_demos.rs::evaluate_for_report",
-        "xtask/src/realism_demos.rs::parse_floors",
-        "xtask/src/realism_demos.rs::run_cmd",
-        "xtask/src/realism_demos.rs::score_scene",
         "xtask/src/realism_tests.rs::check_floors_passes_and_reports_all_violations",
         "xtask/src/realism_tests.rs::flagship_room_flip_vs_reference",
         "xtask/src/realism_tests.rs::floating_box_detected",
         "xtask/src/realism_tests.rs::floating_objects_ignores_grounded_and_attached_geometry",
         "xtask/src/realism_tests.rs::parse_floors_handles_valid_and_invalid_inputs",
         "xtask/src/realism_tests.rs::walk_demo_flip_after_realistic_look",
-        "xtask/src/realism_tests.rs::walk_flip_vs_reference"
+        "xtask/src/realism_tests.rs::walk_flip_vs_reference",
+        "xtask/src/realism_demos.rs::RealismScore",
+        "xtask/src/realism_demos.rs::RealismScore::floating_objects",
+        "xtask/src/realism_demos.rs::check_single_demo_floor",
+        "xtask/src/realism_demos.rs::evaluate_for_report",
+        "xtask/src/realism_demos.rs::parse_floors",
+        "xtask/src/realism_demos.rs::run_cmd",
+        "xtask/src/realism_demos.rs::score_scene"
       ],
       "imports": [
         "crates/simbiguity-render/src/scene.rs::Scene",
@@ -5471,19 +5472,19 @@
     "xtask/src/realism_checks.rs::lights_without_shadow": {
       "filePath": "xtask/src/realism_checks.rs",
       "importedBy": [
+        "xtask/src/realism_tests.rs::check_floors_passes_and_reports_all_violations",
+        "xtask/src/realism_tests.rs::flagship_room_flip_vs_reference",
+        "xtask/src/realism_tests.rs::lights_without_shadow_flags_unshadowed_active_lights",
+        "xtask/src/realism_tests.rs::parse_floors_handles_valid_and_invalid_inputs",
+        "xtask/src/realism_tests.rs::walk_demo_flip_after_realistic_look",
+        "xtask/src/realism_tests.rs::walk_flip_vs_reference",
         "xtask/src/realism_demos.rs::RealismScore",
         "xtask/src/realism_demos.rs::RealismScore::lights_without_shadow",
         "xtask/src/realism_demos.rs::check_single_demo_floor",
         "xtask/src/realism_demos.rs::evaluate_for_report",
         "xtask/src/realism_demos.rs::parse_floors",
         "xtask/src/realism_demos.rs::run_cmd",
-        "xtask/src/realism_demos.rs::score_scene",
-        "xtask/src/realism_tests.rs::check_floors_passes_and_reports_all_violations",
-        "xtask/src/realism_tests.rs::flagship_room_flip_vs_reference",
-        "xtask/src/realism_tests.rs::lights_without_shadow_flags_unshadowed_active_lights",
-        "xtask/src/realism_tests.rs::parse_floors_handles_valid_and_invalid_inputs",
-        "xtask/src/realism_tests.rs::walk_demo_flip_after_realistic_look",
-        "xtask/src/realism_tests.rs::walk_flip_vs_reference"
+        "xtask/src/realism_demos.rs::score_scene"
       ],
       "imports": [
         "crates/simbiguity-render/src/camera.rs::Camera",
@@ -5522,8 +5523,8 @@
     "xtask/src/realism_checks.rs::luminance_stats": {
       "filePath": "xtask/src/realism_checks.rs",
       "importedBy": [
-        "xtask/src/realism_demos.rs::score_scene",
-        "xtask/src/realism_tests.rs::luminance_stats_detects_natural_range_and_collapsed_frames"
+        "xtask/src/realism_tests.rs::luminance_stats_detects_natural_range_and_collapsed_frames",
+        "xtask/src/realism_demos.rs::score_scene"
       ],
       "imports": [
         "crates/simbiguity-reference/src/image.rs::RgbImage",
@@ -5597,8 +5598,8 @@
     "xtask/src/realism_checks.rs::untextured_area_fraction": {
       "filePath": "xtask/src/realism_checks.rs",
       "importedBy": [
-        "xtask/src/realism_demos.rs::score_scene",
-        "xtask/src/realism_tests.rs::untextured_area_fraction_tracks_material_maps"
+        "xtask/src/realism_tests.rs::untextured_area_fraction_tracks_material_maps",
+        "xtask/src/realism_demos.rs::score_scene"
       ],
       "imports": [
         "crates/simbiguity-reference/src/render.rs::GBuffer",
@@ -5615,9 +5616,9 @@
     "xtask/src/realism_demos.rs::CANONICAL_DEMO_SLUGS": {
       "filePath": "xtask/src/realism_demos.rs",
       "importedBy": [
+        "xtask/src/realism_tests.rs::every_3d_demo_uses_the_realistic_look",
         "xtask/src/realism_demos.rs::evaluate_for_report",
-        "xtask/src/realism_demos.rs::reference_cmd",
-        "xtask/src/realism_tests.rs::every_3d_demo_uses_the_realistic_look"
+        "xtask/src/realism_demos.rs::reference_cmd"
       ],
       "imports": [
         "xtask/src/realism_demos.rs::CanonicalDemo::camera"
@@ -5823,15 +5824,17 @@
     "xtask/src/realism_demos.rs::DemoFloor": {
       "filePath": "xtask/src/realism_demos.rs",
       "importedBy": [
+        "xtask/src/realism_tests.rs::house_side_by_side_and_broken_room_fail_floor",
+        "xtask/src/realism_tests.rs::parse_floors_handles_valid_and_invalid_inputs",
         "xtask/src/realism_demos.rs::check_floors",
         "xtask/src/realism_demos.rs::check_single_demo_floor",
         "xtask/src/realism_demos.rs::parse_floors",
-        "xtask/src/realism_tests.rs::house_side_by_side_and_broken_room_fail_floor",
-        "xtask/src/realism_tests.rs::parse_floors_handles_valid_and_invalid_inputs"
+        "xtask/src/realism_ground_truth.rs::check_ground_truth_floor"
       ],
       "imports": [
         "xtask/src/realism_demos.rs::DemoFloor::max_clipped",
         "xtask/src/realism_demos.rs::DemoFloor::max_crushed",
+        "xtask/src/realism_demos.rs::DemoFloor::max_delta_e",
         "xtask/src/realism_demos.rs::DemoFloor::max_flip",
         "xtask/src/realism_demos.rs::DemoFloor::max_floating_objects",
         "xtask/src/realism_demos.rs::DemoFloor::max_lights_without_shadow",
@@ -5858,6 +5861,15 @@
       ],
       "imports": [],
       "name": "DemoFloor::max_crushed"
+    },
+    "xtask/src/realism_demos.rs::DemoFloor::max_delta_e": {
+      "filePath": "xtask/src/realism_demos.rs",
+      "importedBy": [
+        "xtask/src/realism_demos.rs::DemoFloor",
+        "xtask/src/realism_demos.rs::parse_floors"
+      ],
+      "imports": [],
+      "name": "DemoFloor::max_delta_e"
     },
     "xtask/src/realism_demos.rs::DemoFloor::max_flip": {
       "filePath": "xtask/src/realism_demos.rs",
@@ -5952,10 +5964,10 @@
     "xtask/src/realism_demos.rs::RealismScore": {
       "filePath": "xtask/src/realism_demos.rs",
       "importedBy": [
+        "xtask/src/realism_tests.rs::check_floors_passes_and_reports_all_violations",
         "xtask/src/realism_demos.rs::check_floors",
         "xtask/src/realism_demos.rs::check_single_demo_floor",
-        "xtask/src/realism_demos.rs::score_scene",
-        "xtask/src/realism_tests.rs::check_floors_passes_and_reports_all_violations"
+        "xtask/src/realism_demos.rs::score_scene"
       ],
       "imports": [
         "xtask/src/realism_checks.rs::floating_objects",
@@ -6156,9 +6168,6 @@
     "xtask/src/realism_demos.rs::build_demo": {
       "filePath": "xtask/src/realism_demos.rs",
       "importedBy": [
-        "xtask/src/realism_demos.rs::check_cmd",
-        "xtask/src/realism_demos.rs::evaluate_for_report",
-        "xtask/src/realism_demos.rs::reference_cmd",
         "xtask/src/realism_tests.rs::cli_handlers_reject_invalid_arguments",
         "xtask/src/realism_tests.rs::every_3d_demo_uses_the_realistic_look",
         "xtask/src/realism_tests.rs::flagship_reference_has_converged",
@@ -6166,7 +6175,10 @@
         "xtask/src/realism_tests.rs::flip_values_unchanged_after_move",
         "xtask/src/realism_tests.rs::house_side_by_side_and_broken_room_fail_floor",
         "xtask/src/realism_tests.rs::walk_demo_flip_after_realistic_look",
-        "xtask/src/realism_tests.rs::walk_flip_vs_reference"
+        "xtask/src/realism_tests.rs::walk_flip_vs_reference",
+        "xtask/src/realism_demos.rs::check_cmd",
+        "xtask/src/realism_demos.rs::evaluate_for_report",
+        "xtask/src/realism_demos.rs::reference_cmd"
       ],
       "imports": [
         "crates/simbiguity-circuits-view/src/lib.rs::CircuitView",
@@ -6248,9 +6260,9 @@
     "xtask/src/realism_demos.rs::check_cmd": {
       "filePath": "xtask/src/realism_demos.rs",
       "importedBy": [
+        "xtask/src/realism_tests.rs::cli_handlers_reject_invalid_arguments",
         "xtask/src/main.rs::main",
-        "xtask/src/realism.rs::__file_root__",
-        "xtask/src/realism_tests.rs::cli_handlers_reject_invalid_arguments"
+        "xtask/src/realism.rs::__file_root__"
       ],
       "imports": [
         "crates/simbiguity-reference/src/flip.rs::DEFAULT_HEIGHT",
@@ -6267,14 +6279,17 @@
         "xtask/src/realism_demos.rs::check_floors",
         "xtask/src/realism_demos.rs::parse_floors",
         "xtask/src/realism_demos.rs::parse_samples_arg",
-        "xtask/src/realism_demos.rs::score_scene"
+        "xtask/src/realism_demos.rs::score_scene",
+        "xtask/src/realism_ground_truth.rs::check_ground_truth_floor"
       ],
       "name": "check_cmd",
       "namedMethods": [
         "as_str",
+        "clone",
         "first",
+        "insert",
+        "is_empty",
         "join",
-        "keys",
         "len",
         "map_err",
         "new",
@@ -6286,9 +6301,9 @@
     "xtask/src/realism_demos.rs::check_floors": {
       "filePath": "xtask/src/realism_demos.rs",
       "importedBy": [
-        "xtask/src/realism_demos.rs::check_cmd",
         "xtask/src/realism_tests.rs::check_floors_passes_and_reports_all_violations",
-        "xtask/src/realism_tests.rs::house_side_by_side_and_broken_room_fail_floor"
+        "xtask/src/realism_tests.rs::house_side_by_side_and_broken_room_fail_floor",
+        "xtask/src/realism_demos.rs::check_cmd"
       ],
       "imports": [
         "xtask/src/realism_demos.rs::CanonicalDemo::slug",
@@ -6418,12 +6433,12 @@
     "xtask/src/realism_demos.rs::parse_floors": {
       "filePath": "xtask/src/realism_demos.rs",
       "importedBy": [
-        "xtask/src/realism_demos.rs::check_cmd",
-        "xtask/src/realism_demos.rs::evaluate_for_report",
         "xtask/src/realism_tests.rs::check_floors_passes_and_reports_all_violations",
         "xtask/src/realism_tests.rs::flagship_room_flip_vs_reference",
         "xtask/src/realism_tests.rs::parse_floors_handles_valid_and_invalid_inputs",
-        "xtask/src/realism_tests.rs::walk_flip_vs_reference"
+        "xtask/src/realism_tests.rs::walk_flip_vs_reference",
+        "xtask/src/realism_demos.rs::check_cmd",
+        "xtask/src/realism_demos.rs::evaluate_for_report"
       ],
       "imports": [
         "crates/simbiguity-reference/src/flip.rs::flip",
@@ -6432,6 +6447,7 @@
         "xtask/src/realism_demos.rs::DemoFloor",
         "xtask/src/realism_demos.rs::DemoFloor::max_clipped",
         "xtask/src/realism_demos.rs::DemoFloor::max_crushed",
+        "xtask/src/realism_demos.rs::DemoFloor::max_delta_e",
         "xtask/src/realism_demos.rs::DemoFloor::max_flip",
         "xtask/src/realism_demos.rs::DemoFloor::max_floating_objects",
         "xtask/src/realism_demos.rs::DemoFloor::max_lights_without_shadow",
@@ -6465,7 +6481,8 @@
       "importedBy": [
         "xtask/src/realism_demos.rs::check_cmd",
         "xtask/src/realism_demos.rs::reference_cmd",
-        "xtask/src/realism_demos.rs::run_cmd"
+        "xtask/src/realism_demos.rs::run_cmd",
+        "xtask/src/realism_ground_truth.rs::ground_truth_cmd"
       ],
       "imports": [
         "xtask/src/realism_demos.rs::RealismScore::samples"
@@ -6551,9 +6568,9 @@
     "xtask/src/realism_demos.rs::run_cmd": {
       "filePath": "xtask/src/realism_demos.rs",
       "importedBy": [
+        "xtask/src/realism_tests.rs::cli_handlers_reject_invalid_arguments",
         "xtask/src/main.rs::main",
-        "xtask/src/realism.rs::__file_root__",
-        "xtask/src/realism_tests.rs::cli_handlers_reject_invalid_arguments"
+        "xtask/src/realism.rs::__file_root__"
       ],
       "imports": [
         "crates/simbiguity-reference/src/flip.rs::DEFAULT_SAMPLES",
@@ -6595,12 +6612,12 @@
     "xtask/src/realism_demos.rs::score_scene": {
       "filePath": "xtask/src/realism_demos.rs",
       "importedBy": [
-        "xtask/src/realism_demos.rs::check_cmd",
-        "xtask/src/realism_demos.rs::evaluate_for_report",
         "xtask/src/realism_tests.rs::flagship_room_flip_vs_reference",
         "xtask/src/realism_tests.rs::house_side_by_side_and_broken_room_fail_floor",
         "xtask/src/realism_tests.rs::walk_demo_flip_after_realistic_look",
-        "xtask/src/realism_tests.rs::walk_flip_vs_reference"
+        "xtask/src/realism_tests.rs::walk_flip_vs_reference",
+        "xtask/src/realism_demos.rs::check_cmd",
+        "xtask/src/realism_demos.rs::evaluate_for_report"
       ],
       "imports": [
         "crates/simbiguity-reference/src/flip.rs::flip",
@@ -6664,6 +6681,138 @@
         "join",
         "map_err",
         "write"
+      ]
+    },
+    "xtask/src/realism_ground_truth.rs::append_colorchecker_run_line": {
+      "filePath": "xtask/src/realism_ground_truth.rs",
+      "importedBy": [
+        "xtask/src/realism_ground_truth.rs::format_colorchecker_report"
+      ],
+      "imports": [
+        "crates/simbiguity-reference/src/ground_truth/colorchecker.rs::ColorCheckerRun"
+      ],
+      "name": "append_colorchecker_run_line",
+      "namedMethods": [
+        "max_delta_e",
+        "mean_delta_e",
+        "neutral_mean_delta_e",
+        "saturated_mean_delta_e",
+        "worst_patch"
+      ]
+    },
+    "xtask/src/realism_ground_truth.rs::check_ground_truth_floor": {
+      "filePath": "xtask/src/realism_ground_truth.rs",
+      "importedBy": [
+        "xtask/src/realism_demos.rs::check_cmd"
+      ],
+      "imports": [
+        "xtask/src/realism_demos.rs::DemoFloor",
+        "xtask/src/realism_ground_truth.rs::evaluate_ground_truth_target"
+      ],
+      "name": "check_ground_truth_floor"
+    },
+    "xtask/src/realism_ground_truth.rs::evaluate_ground_truth_target": {
+      "filePath": "xtask/src/realism_ground_truth.rs",
+      "importedBy": [
+        "xtask/src/realism_ground_truth.rs::check_ground_truth_floor"
+      ],
+      "imports": [
+        "crates/simbiguity-reference/src/ground_truth/colorchecker.rs::Illuminant",
+        "crates/simbiguity-reference/src/ground_truth/colorchecker.rs::evaluate_colorchecker",
+        "crates/simbiguity-reference/src/ground_truth/cornell.rs::evaluate_cornell_box"
+      ],
+      "name": "evaluate_ground_truth_target"
+    },
+    "xtask/src/realism_ground_truth.rs::format_colorchecker_report": {
+      "filePath": "xtask/src/realism_ground_truth.rs",
+      "importedBy": [
+        "xtask/src/realism_ground_truth.rs::ground_truth_cmd"
+      ],
+      "imports": [
+        "crates/simbiguity-reference/src/ground_truth/colorchecker.rs::ColorCheckerReport",
+        "xtask/src/realism_ground_truth.rs::append_colorchecker_run_line"
+      ],
+      "name": "format_colorchecker_report",
+      "namedMethods": [
+        "illuminant",
+        "live_saturated_improvement",
+        "name",
+        "new",
+        "pathtrace_saturated_improvement",
+        "pathtrace_shade_saturated_improvement"
+      ]
+    },
+    "xtask/src/realism_ground_truth.rs::format_cornell_report": {
+      "filePath": "xtask/src/realism_ground_truth.rs",
+      "importedBy": [
+        "xtask/src/realism_ground_truth.rs::ground_truth_cmd"
+      ],
+      "imports": [
+        "crates/simbiguity-reference/src/ground_truth/cornell.rs::CornellBoxReport"
+      ],
+      "name": "format_cornell_report",
+      "namedMethods": [
+        "a",
+        "all_max_delta_e",
+        "all_mean_delta_e",
+        "b",
+        "back_wall_green_da",
+        "back_wall_green_delta_e",
+        "back_wall_red_da",
+        "back_wall_red_delta_e",
+        "ceiling_green_da",
+        "ceiling_red_da",
+        "color_bleed",
+        "delta_e_8band_vs_full",
+        "delta_e_8band_vs_rgbe",
+        "delta_e_rgb_vs_full",
+        "delta_e_shade_vs_full",
+        "floor_green_da",
+        "floor_red_da",
+        "full_back_wall_green_da",
+        "full_back_wall_red_da",
+        "l",
+        "lab_8band",
+        "name",
+        "new",
+        "radiance_rel_err_8band",
+        "radiance_rel_err_vs_rgbe",
+        "rgbe_back_wall_green_da",
+        "rgbe_back_wall_red_da",
+        "samples_per_ray",
+        "walls_linear_srgb_max_delta_e",
+        "walls_linear_srgb_mean_delta_e",
+        "walls_max_delta_e",
+        "walls_max_delta_e_vs_rgbe",
+        "walls_max_radiance_rel_err",
+        "walls_mean_delta_e",
+        "walls_mean_delta_e_vs_rgbe",
+        "walls_mean_radiance_rel_err",
+        "walls_shade_spectral_max_delta_e",
+        "walls_shade_spectral_mean_delta_e",
+        "white_surfaces_max_delta_e_vs_rgbe",
+        "white_surfaces_mean_delta_e_vs_rgbe",
+        "white_surfaces_rgbe_rel_err"
+      ]
+    },
+    "xtask/src/realism_ground_truth.rs::ground_truth_cmd": {
+      "filePath": "xtask/src/realism_ground_truth.rs",
+      "importedBy": [
+        "xtask/src/main.rs::main",
+        "xtask/src/realism.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-reference/src/ground_truth/colorchecker.rs::Illuminant",
+        "crates/simbiguity-reference/src/ground_truth/colorchecker.rs::evaluate_colorchecker",
+        "crates/simbiguity-reference/src/ground_truth/cornell.rs::evaluate_cornell_box",
+        "xtask/src/realism_demos.rs::parse_samples_arg",
+        "xtask/src/realism_ground_truth.rs::format_colorchecker_report",
+        "xtask/src/realism_ground_truth.rs::format_cornell_report"
+      ],
+      "name": "ground_truth_cmd",
+      "namedMethods": [
+        "as_str",
+        "len"
       ]
     },
     "xtask/src/realism_image.rs::MOD": {
@@ -7627,9 +7776,11 @@
       ],
       "name": "parse_floors_handles_valid_and_invalid_inputs",
       "namedMethods": [
+        "and_then",
         "expect",
         "get",
-        "is_err"
+        "is_err",
+        "max_delta_e"
       ]
     },
     "xtask/src/realism_tests.rs::rgb_image_png_encoding_rgba_and_heatmap": {
@@ -7957,9 +8108,9 @@
     "xtask/src/release.rs::run": {
       "filePath": "xtask/src/release.rs",
       "importedBy": [
-        "xtask/src/main.rs::main",
         "xtask/src/release.rs::check_listings_current",
-        "xtask/src/release.rs::parse_args"
+        "xtask/src/release.rs::parse_args",
+        "xtask/src/main.rs::main"
       ],
       "imports": [
         "xtask/src/main.rs::__file_root__",
@@ -7998,8 +8149,8 @@
     "xtask/src/report.rs::Build": {
       "filePath": "xtask/src/report.rs",
       "importedBy": [
-        "xtask/src/main.rs::site_report",
-        "xtask/src/report.rs::to_json"
+        "xtask/src/report.rs::to_json",
+        "xtask/src/main.rs::site_report"
       ],
       "imports": [
         "xtask/src/report.rs::Build::commit",
@@ -8235,8 +8386,8 @@
     "xtask/src/report.rs::CrateInput": {
       "filePath": "xtask/src/report.rs",
       "importedBy": [
-        "xtask/src/main.rs::site_report",
-        "xtask/src/report.rs::join"
+        "xtask/src/report.rs::join",
+        "xtask/src/main.rs::site_report"
       ],
       "imports": [
         "xtask/src/libtest_output.rs::TestResult",
@@ -8852,10 +9003,10 @@
     "xtask/src/report.rs::RealismDemoReport": {
       "filePath": "xtask/src/report.rs",
       "importedBy": [
-        "xtask/src/realism_demos.rs::evaluate_for_report",
         "xtask/src/report.rs::Report",
         "xtask/src/report.rs::Report::realism",
-        "xtask/src/report.rs::write_realism_json"
+        "xtask/src/report.rs::write_realism_json",
+        "xtask/src/realism_demos.rs::evaluate_for_report"
       ],
       "imports": [
         "xtask/src/report.rs::CrateReport::passed",
@@ -11095,10 +11246,10 @@
         "xtask/src/main.rs"
       ],
       "importedBy": [
-        "xtask/src/main.rs",
         "xtask/src/simd_tests.rs",
         "xtask/src/simd_tests.rs",
-        "xtask/src/walk_path.rs"
+        "xtask/src/walk_path.rs",
+        "xtask/src/main.rs"
       ],
       "imports": [
         "xtask/src/main.rs",
@@ -11110,11 +11261,11 @@
         "xtask/src/main.rs"
       ],
       "importedBy": [
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
         "xtask/src/simd_tests.rs",
-        "xtask/src/simd_tests.rs"
+        "xtask/src/simd_tests.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs"
       ],
       "imports": [
         "xtask/src/bench_fixtures.rs",
@@ -11150,10 +11301,10 @@
         "xtask/src/bench.rs",
         "xtask/src/bench.rs",
         "xtask/src/bench.rs",
-        "xtask/src/main.rs",
         "xtask/src/simd_tests.rs",
         "xtask/src/simd_tests.rs",
-        "xtask/src/simd_tests.rs"
+        "xtask/src/simd_tests.rs",
+        "xtask/src/main.rs"
       ],
       "imports": [
         "xtask/src/cpu_clock.rs",
@@ -11204,6 +11355,7 @@
         "xtask/src/main.rs"
       ],
       "importedBy": [
+        "xtask/src/wasm_size_reduction.rs",
         "xtask/src/main.rs"
       ],
       "imports": [
@@ -11223,8 +11375,8 @@
       "importedBy": [
         "xtask/src/bench_fixtures.rs",
         "xtask/src/bench_fixtures.rs",
-        "xtask/src/main.rs",
-        "xtask/src/walk_path.rs"
+        "xtask/src/walk_path.rs",
+        "xtask/src/main.rs"
       ],
       "imports": []
     },
@@ -11441,12 +11593,12 @@
       ],
       "importedBy": [
         "xtask/src/libtest_output_tests.rs",
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
         "xtask/src/report.rs",
         "xtask/src/report.rs",
         "xtask/src/report_tests.rs",
-        "xtask/src/report_tests.rs"
+        "xtask/src/report_tests.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs"
       ],
       "imports": [
         "xtask/src/libtest_output_tests.rs"
@@ -11489,6 +11641,7 @@
         "xtask/src/realism.rs",
         "xtask/src/realism_checks.rs",
         "xtask/src/realism_demos.rs",
+        "xtask/src/realism_ground_truth.rs",
         "xtask/src/realism_image.rs",
         "xtask/src/realism_render.rs",
         "xtask/src/realism_tests.rs",
@@ -11496,9 +11649,9 @@
         "xtask/src/release_tests.rs",
         "xtask/src/report.rs",
         "xtask/src/screenshot_tests.rs",
-        "xtask/src/shader_parity.rs",
         "xtask/src/simd_tests.rs",
         "xtask/src/walk_path.rs",
+        "xtask/src/wasm_size_reduction.rs",
         "xtask/src/main_tests.rs"
       ],
       "importedBy": [
@@ -11529,8 +11682,7 @@
         "xtask/src/report.rs",
         "xtask/src/report.rs",
         "xtask/src/report.rs",
-        "xtask/src/report_tests.rs",
-        "xtask/src/shader_parity_tests.rs"
+        "xtask/src/report_tests.rs"
       ],
       "imports": [
         "xtask/src/acceptance_tests.rs",
@@ -11546,6 +11698,7 @@
         "xtask/src/realism.rs",
         "xtask/src/realism_checks.rs",
         "xtask/src/realism_demos.rs",
+        "xtask/src/realism_ground_truth.rs",
         "xtask/src/realism_image.rs",
         "xtask/src/realism_render.rs",
         "xtask/src/realism_tests.rs",
@@ -11553,9 +11706,9 @@
         "xtask/src/release_tests.rs",
         "xtask/src/report.rs",
         "xtask/src/screenshot_tests.rs",
-        "xtask/src/shader_parity.rs",
         "xtask/src/simd_tests.rs",
         "xtask/src/walk_path.rs",
+        "xtask/src/wasm_size_reduction.rs",
         "xtask/src/report.rs",
         "xtask/src/report.rs",
         "xtask/src/bench.rs",
@@ -11563,8 +11716,8 @@
         "xtask/src/realism_demos.rs",
         "xtask/src/realism_demos.rs",
         "xtask/src/realism_demos.rs",
+        "xtask/src/realism_ground_truth.rs",
         "xtask/src/release.rs",
-        "xtask/src/shader_parity.rs",
         "xtask/src/import_mesh.rs",
         "xtask/src/glb_write.rs",
         "xtask/src/glb_write.rs",
@@ -11580,6 +11733,7 @@
       "testGatedModules": [
         "xtask/src/budget_restore.rs",
         "xtask/src/realism_tests.rs",
+        "xtask/src/wasm_size_reduction.rs",
         "xtask/src/main_tests.rs"
       ]
     },
@@ -11614,6 +11768,7 @@
         "xtask/src/realism_demos.rs",
         "xtask/src/realism_demos.rs",
         "xtask/src/realism_demos.rs",
+        "xtask/src/realism_ground_truth.rs",
         "crates/simbiguity-reference/src/flip.rs",
         "crates/simbiguity-reference/src/flip.rs",
         "crates/simbiguity-reference/src/flip.rs",
@@ -11627,19 +11782,19 @@
         "xtask/src/main.rs"
       ],
       "importedBy": [
+        "xtask/src/realism_tests.rs",
+        "xtask/src/realism_tests.rs",
+        "xtask/src/realism_tests.rs",
+        "xtask/src/realism_tests.rs",
+        "xtask/src/realism_tests.rs",
+        "xtask/src/realism_tests.rs",
         "xtask/src/main.rs",
         "xtask/src/realism_demos.rs",
         "xtask/src/realism_demos.rs",
         "xtask/src/realism_demos.rs",
         "xtask/src/realism_demos.rs",
         "xtask/src/realism_demos.rs",
-        "xtask/src/realism_demos.rs",
-        "xtask/src/realism_tests.rs",
-        "xtask/src/realism_tests.rs",
-        "xtask/src/realism_tests.rs",
-        "xtask/src/realism_tests.rs",
-        "xtask/src/realism_tests.rs",
-        "xtask/src/realism_tests.rs"
+        "xtask/src/realism_demos.rs"
       ],
       "imports": [
         "crates/simbiguity-geometry/src/aabb.rs",
@@ -11671,6 +11826,15 @@
         "xtask/src/budget_restore.rs",
         "xtask/src/budget_restore.rs",
         "xtask/src/budget_restore.rs",
+        "xtask/src/realism_tests.rs",
+        "xtask/src/realism_tests.rs",
+        "xtask/src/realism_tests.rs",
+        "xtask/src/realism_tests.rs",
+        "xtask/src/realism_tests.rs",
+        "xtask/src/realism_tests.rs",
+        "xtask/src/realism_tests.rs",
+        "xtask/src/realism_tests.rs",
+        "xtask/src/realism_tests.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
@@ -11680,15 +11844,8 @@
         "xtask/src/realism.rs",
         "xtask/src/realism.rs",
         "xtask/src/realism.rs",
-        "xtask/src/realism_tests.rs",
-        "xtask/src/realism_tests.rs",
-        "xtask/src/realism_tests.rs",
-        "xtask/src/realism_tests.rs",
-        "xtask/src/realism_tests.rs",
-        "xtask/src/realism_tests.rs",
-        "xtask/src/realism_tests.rs",
-        "xtask/src/realism_tests.rs",
-        "xtask/src/realism_tests.rs"
+        "xtask/src/realism_ground_truth.rs",
+        "xtask/src/realism_ground_truth.rs"
       ],
       "imports": [
         "crates/simbiguity-circuits-view/src/lib.rs",
@@ -11728,6 +11885,7 @@
         "xtask/src/realism_checks.rs",
         "xtask/src/realism_checks.rs",
         "xtask/src/realism_checks.rs",
+        "xtask/src/realism_ground_truth.rs",
         "crates/simbiguity-reference/src/image.rs",
         "crates/simbiguity-reference/src/image.rs",
         "crates/simbiguity-reference/src/render.rs",
@@ -11737,6 +11895,27 @@
       ],
       "namedMethods": [
         "too_many_arguments"
+      ]
+    },
+    "xtask/src/realism_ground_truth.rs": {
+      "declaredBy": [
+        "xtask/src/main.rs"
+      ],
+      "importedBy": [
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/realism.rs",
+        "xtask/src/realism_demos.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
+        "crates/simbiguity-reference/src/ground_truth/cornell.rs",
+        "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
+        "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
+        "crates/simbiguity-reference/src/ground_truth/cornell.rs",
+        "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
+        "xtask/src/realism_demos.rs",
+        "xtask/src/realism_demos.rs"
       ]
     },
     "xtask/src/realism_image.rs": {
@@ -11826,19 +12005,19 @@
         "xtask/src/main.rs"
       ],
       "importedBy": [
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
         "xtask/src/main.rs",
-        "xtask/src/main.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs"
+        "xtask/src/main.rs"
       ],
       "imports": [
         "xtask/src/main.rs"
@@ -11873,14 +12052,14 @@
         "xtask/src/report_tests.rs"
       ],
       "importedBy": [
+        "xtask/src/report_tests.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
-        "xtask/src/realism_demos.rs",
-        "xtask/src/report_tests.rs"
+        "xtask/src/realism_demos.rs"
       ],
       "imports": [
         "xtask/src/main.rs",

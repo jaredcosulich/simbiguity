@@ -5201,6 +5201,24 @@
       "runner": "cargo"
     },
     {
+      "description": "Neutral greyscale patches (`19..=24`) decrease strictly in reflectance from white 9.5 down to black 2, and primary red/green/blue patches have the expected CIE D65 Lab chromaticities.",
+      "file": "crates/simbiguity-reference/src/colorchecker_data.rs",
+      "format": "cargo",
+      "key": "colorchecker_data::tests::colorchecker_neutrals_decrease_and_primaries_match_cie_quadrants",
+      "line": 446,
+      "registeredAt": "2026-12-12T04:25:09.411099618+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "All 24 ColorChecker Classic patches have sequential 1..=24 indices, physical reflectances in `(0, 1)`, 18 chromatic + 6 neutral patches, and 12 saturated primary/secondary patches (`7..=18`).",
+      "file": "crates/simbiguity-reference/src/colorchecker_data.rs",
+      "format": "cargo",
+      "key": "colorchecker_data::tests::colorchecker_patches_have_valid_metadata_and_reflectances",
+      "line": 422,
+      "registeredAt": "2026-12-12T04:25:09.411099618+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "The screen is not a target with an id: binding it writes the reserved word `0xFFFF_FFFF`, and that decodes back to `None`.",
       "file": "crates/simbiguity-render/src/commands.rs",
       "format": "cargo",
@@ -6152,6 +6170,42 @@
       "key": "coords::tests::wrap_180_folds_any_angle",
       "line": 317,
       "registeredAt": "2026-12-07T03:59:59.820001824+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Resampled surface spectra, camera FOV, measured quads, and `box.rgbe` region definitions satisfy basic geometric and radiometric invariants.",
+      "file": "crates/simbiguity-reference/src/cornell_data.rs",
+      "format": "cargo",
+      "key": "cornell_data::tests::cornell_geometry_camera_and_rgbe_regions_are_well_formed",
+      "line": 523,
+      "registeredAt": "2026-12-12T04:25:09.411099618+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`cornell_light_exitance` and `cornell_light_radiance_spectrum` match Cornell's piecewise-linear control points and `M(λ) / π` scaling.",
+      "file": "crates/simbiguity-reference/src/cornell_data.rs",
+      "format": "cargo",
+      "key": "cornell_data::tests::cornell_light_exitance_and_radiance_match_control_points",
+      "line": 504,
+      "registeredAt": "2026-12-12T04:25:09.411099618+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Published Cornell 4 nm reflectance tables stay strictly within `(0, 1)`, with red peaking above 0.60 at long wavelengths and green peaking near 528 nm.",
+      "file": "crates/simbiguity-reference/src/cornell_data.rs",
+      "format": "cargo",
+      "key": "cornell_data::tests::cornell_reflectance_tables_are_physical_and_chromatic",
+      "line": 465,
+      "registeredAt": "2026-12-12T04:25:09.411099618+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`sample_cornell_4nm` clamps outside `400..=700 nm` (and on NaN), hits exact 4 nm grid samples, and linearly interpolates midpoints.",
+      "file": "crates/simbiguity-reference/src/cornell_data.rs",
+      "format": "cargo",
+      "key": "cornell_data::tests::sample_cornell_4nm_interpolates_and_clamps",
+      "line": 479,
+      "registeredAt": "2026-12-12T04:25:09.411099618+00:00",
       "runner": "cargo"
     },
     {
@@ -10973,6 +11027,123 @@
       "key": "grid::tests::sampling_is_exact_on_a_linear_field",
       "line": 639,
       "registeredAt": "2026-12-07T00:45:47.282017893+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`aggregate_colorchecker_run` reports zero error for exact ground truth and identifies a single perturbed patch as `worst_patch`.",
+      "file": "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
+      "format": "cargo",
+      "key": "ground_truth::colorchecker::tests::aggregate_colorchecker_run_reports_zero_and_detects_worst_patch",
+      "line": 499,
+      "registeredAt": "2026-12-12T04:25:09.411099618+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`build_colorchecker_scene` builds all 25 tiles (24 patches + white tile) and populates spectral reflectance / light spectrum entries when enabled.",
+      "file": "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
+      "format": "cargo",
+      "key": "ground_truth::colorchecker::tests::build_colorchecker_scene_configures_spectral_and_pbr_modes",
+      "line": 482,
+      "registeredAt": "2026-12-12T04:25:09.411099618+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`colorchecker_patch_center` places the 24 chart patches on a distinct 4 × 6 grid and puts the 100% white reference tile off to `+X = 1.0`.",
+      "file": "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
+      "format": "cargo",
+      "key": "ground_truth::colorchecker::tests::colorchecker_patch_centers_form_grid_plus_white_tile",
+      "line": 467,
+      "registeredAt": "2026-12-12T04:25:09.411099618+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Target acceptance test: Macbeth ColorChecker Classic under tungsten CIE A achieves mean ΔE₀₀ <= 2.0 (pinned <= 1.50 in `site/realism-floor.txt`) with 8-band spectral path tracing, and demonstrates substantial improvement on the 12 saturated patches over plain linear-sRGB shading in both the path tracer and the live PBR renderer.",
+      "file": "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
+      "format": "cargo",
+      "key": "ground_truth::colorchecker::tests::colorchecker_under_a_delta_e",
+      "line": 527,
+      "registeredAt": "2026-12-12T04:25:09.411099618+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Target acceptance test: Macbeth ColorChecker Classic under daylight CIE D65 achieves mean ΔE₀₀ <= 2.0 (pinned <= 1.50 in `site/realism-floor.txt`) with 8-band spectral path tracing, and keeps live PBR shading tightly bounded.",
+      "file": "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
+      "format": "cargo",
+      "key": "ground_truth::colorchecker::tests::colorchecker_under_d65_delta_e",
+      "line": 563,
+      "registeredAt": "2026-12-12T04:25:09.411099618+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`Illuminant::name` and `Illuminant::spectrum` distinguish warm tungsten CIE A from daylight CIE D65.",
+      "file": "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
+      "format": "cargo",
+      "key": "ground_truth::colorchecker::tests::illuminant_metadata_and_spectra",
+      "line": 454,
+      "registeredAt": "2026-12-12T04:25:09.411099618+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`build_cornell_scene` populates all 19 published quads with spectral reflectances attached to the 18 diffuse surfaces and an emissive panel.",
+      "file": "crates/simbiguity-reference/src/ground_truth/cornell.rs",
+      "format": "cargo",
+      "key": "ground_truth::cornell::tests::build_cornell_scene_populates_all_quads_and_spectra",
+      "line": 828,
+      "registeredAt": "2026-12-12T04:25:09.411099618+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`cmf_at` clamps outside `380..=780 nm` (and on NaN), reproduces exact 5 nm nodes, and linearly interpolates between adjacent nodes.",
+      "file": "crates/simbiguity-reference/src/ground_truth/cornell.rs",
+      "format": "cargo",
+      "key": "ground_truth::cornell::tests::cmf_at_interpolates_and_clamps_edges",
+      "line": 842,
+      "registeredAt": "2026-12-12T04:25:09.411099618+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Required acceptance test: path-traced 8-band spectral Cornell box matches the published Cornell `data.html` / `box.mdla` / `box.rgbe` dataset on walls, floor, ceiling, and white-surface colour bleeding, within the committed `cornell-box deltaE 2.20` floor, and outperforms plain linear sRGB.",
+      "file": "crates/simbiguity-reference/src/ground_truth/cornell.rs",
+      "format": "cargo",
+      "key": "ground_truth::cornell::tests::cornell_box_matches_measurement",
+      "line": 872,
+      "registeredAt": "2026-12-12T04:25:09.411099618+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`cornell_camera_ray` produces unit rays pointing down `+Z` at the frame centre, with screen-left aimed at the `+X` red wall and screen-right aimed at the `x = 0` green wall.",
+      "file": "crates/simbiguity-reference/src/ground_truth/cornell.rs",
+      "format": "cargo",
+      "key": "ground_truth::cornell::tests::cornell_camera_ray_hits_expected_walls",
+      "line": 801,
+      "registeredAt": "2026-12-12T04:25:09.411099618+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`mean_and_max` handles empty slices, single elements, and typical series.",
+      "file": "crates/simbiguity-reference/src/ground_truth/cornell.rs",
+      "format": "cargo",
+      "key": "ground_truth::cornell::tests::mean_and_max_handles_empty_and_typical_slices",
+      "line": 859,
+      "registeredAt": "2026-12-12T04:25:09.411099618+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Shared colorimetric helpers convert reference white to `L* = 100, a* = 0, b* = 0`, clamp negative channels safely, and compute bounded D65 linear-sRGB albedos.",
+      "file": "crates/simbiguity-reference/src/ground_truth.rs",
+      "format": "cargo",
+      "key": "ground_truth::tests::shared_colorimetric_helpers_convert_white_and_d65_albedo",
+      "line": 76,
+      "registeredAt": "2026-12-12T04:25:09.411099618+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Required acceptance test (`sources_cited`): every external published dataset used by the Cornell box and ColorChecker ground-truth benchmarks has a cited source URL in both `crates/simbiguity-render/capabilities.toml` and `crates/simbiguity-reference/capabilities.toml` (0 uncited datasets), and `site/realism-floor.txt` pins their `deltaE` regression floors.",
+      "file": "crates/simbiguity-reference/src/ground_truth.rs",
+      "format": "cargo",
+      "key": "ground_truth::tests::sources_cited",
+      "line": 104,
+      "registeredAt": "2026-12-12T04:25:09.411099618+00:00",
       "runner": "cargo"
     },
     {
@@ -22312,7 +22483,7 @@
       "file": "xtask/src/realism_demos.rs",
       "format": "cargo",
       "key": "realism_demos::tests::build_physics_demo_creates_scene_and_orbit_camera",
-      "line": 770,
+      "line": 790,
       "registeredAt": "2026-12-10T02:44:46.443755747+00:00",
       "runner": "cargo"
     },
@@ -22321,7 +22492,7 @@
       "file": "xtask/src/realism_demos.rs",
       "format": "cargo",
       "key": "realism_demos::tests::evaluate_for_report_scores_demos_writes_images_and_checks_floors",
-      "line": 818,
+      "line": 838,
       "registeredAt": "2026-12-10T02:44:46.443755747+00:00",
       "runner": "cargo"
     },
@@ -22330,7 +22501,7 @@
       "file": "xtask/src/realism_demos.rs",
       "format": "cargo",
       "key": "realism_demos::tests::write_demo_images_writes_pngs_and_returns_relative_paths",
-      "line": 785,
+      "line": 805,
       "registeredAt": "2026-12-10T02:44:46.443755747+00:00",
       "runner": "cargo"
     },
@@ -22371,11 +22542,47 @@
       "runner": "cargo"
     },
     {
+      "description": "`check_ground_truth_floor` ignores regular 3D demos, passes when measured ΔE₀₀ is within the floor, and reports a clear failure when exceeded.",
+      "file": "xtask/src/realism_ground_truth.rs",
+      "format": "cargo",
+      "key": "realism_ground_truth::tests::check_ground_truth_floor_enforces_delta_e_ceiling",
+      "line": 213,
+      "registeredAt": "2026-12-12T04:25:09.411099618+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`evaluate_ground_truth_target` returns `None` for non-ground-truth slugs and finite positive ΔE₀₀ values for ColorChecker calibration targets.",
+      "file": "xtask/src/realism_ground_truth.rs",
+      "format": "cargo",
+      "key": "realism_ground_truth::tests::evaluate_ground_truth_target_dispatches_known_and_unknown_slugs",
+      "line": 197,
+      "registeredAt": "2026-12-12T04:25:09.411099618+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`format_cornell_report` and `format_colorchecker_report` include primary surface ΔE₀₀, colour bleeding, and saturated-patch improvement lines.",
+      "file": "xtask/src/realism_ground_truth.rs",
+      "format": "cargo",
+      "key": "realism_ground_truth::tests::formatters_emit_expected_ground_truth_sections",
+      "line": 238,
+      "registeredAt": "2026-12-12T04:25:09.411099618+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`ground_truth_cmd` rejects unknown flags, missing `--samples` values, and zero sample counts before running benchmarks.",
+      "file": "xtask/src/realism_ground_truth.rs",
+      "format": "cargo",
+      "key": "realism_ground_truth::tests::ground_truth_cmd_rejects_invalid_args",
+      "line": 257,
+      "registeredAt": "2026-12-12T04:25:09.411099618+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Floor checking passes when every metric is within limits and reports every exceeded metric or missing demo score when limits are broken.",
       "file": "xtask/src/realism_tests.rs",
       "format": "cargo",
       "key": "realism_tests::check_floors_passes_and_reports_all_violations",
-      "line": 464,
+      "line": 478,
       "registeredAt": "2026-12-09T19:50:33.089040861+00:00",
       "runner": "cargo"
     },
@@ -22384,7 +22591,7 @@
       "file": "xtask/src/realism_tests.rs",
       "format": "cargo",
       "key": "realism_tests::cli_handlers_reject_invalid_arguments",
-      "line": 601,
+      "line": 615,
       "registeredAt": "2026-12-09T19:50:33.089040861+00:00",
       "runner": "cargo"
     },
@@ -22411,7 +22618,7 @@
       "file": "xtask/src/realism_tests.rs",
       "format": "cargo",
       "key": "realism_tests::every_3d_demo_uses_the_realistic_look",
-      "line": 726,
+      "line": 740,
       "registeredAt": "2026-12-10T20:57:31.679707334+00:00",
       "runner": "cargo"
     },
@@ -22420,7 +22627,7 @@
       "file": "xtask/src/realism_tests.rs",
       "format": "cargo",
       "key": "realism_tests::flagship_reference_has_converged",
-      "line": 795,
+      "line": 810,
       "registeredAt": "2026-12-10T20:57:31.679707334+00:00",
       "runner": "cargo"
     },
@@ -22429,7 +22636,7 @@
       "file": "xtask/src/realism_tests.rs",
       "format": "cargo",
       "key": "realism_tests::flagship_room_flip_vs_reference",
-      "line": 810,
+      "line": 825,
       "registeredAt": "2026-12-10T20:57:31.679707334+00:00",
       "runner": "cargo"
     },
@@ -22483,7 +22690,7 @@
       "file": "xtask/src/realism_tests.rs",
       "format": "cargo",
       "key": "realism_tests::flip_values_unchanged_after_move",
-      "line": 890,
+      "line": 905,
       "registeredAt": "2026-12-12T02:13:24.017705224+00:00",
       "runner": "cargo"
     },
@@ -22510,7 +22717,7 @@
       "file": "xtask/src/realism_tests.rs",
       "format": "cargo",
       "key": "realism_tests::house_side_by_side_and_broken_room_fail_floor",
-      "line": 535,
+      "line": 549,
       "registeredAt": "2026-12-09T19:50:33.089040861+00:00",
       "runner": "cargo"
     },
@@ -22519,7 +22726,7 @@
       "file": "xtask/src/realism_tests.rs",
       "format": "cargo",
       "key": "realism_tests::lamp_off_dark_adapts_slowly",
-      "line": 676,
+      "line": 690,
       "registeredAt": "2026-12-10T20:57:31.679707334+00:00",
       "runner": "cargo"
     },
@@ -22528,7 +22735,7 @@
       "file": "xtask/src/realism_tests.rs",
       "format": "cargo",
       "key": "realism_tests::lamp_on_in_the_dark_adapts_in_about_a_second",
-      "line": 626,
+      "line": 640,
       "registeredAt": "2026-12-10T20:57:31.679707334+00:00",
       "runner": "cargo"
     },
@@ -22600,7 +22807,7 @@
       "file": "xtask/src/realism_tests.rs",
       "format": "cargo",
       "key": "realism_tests::walk_demo_flip_after_realistic_look",
-      "line": 508,
+      "line": 522,
       "registeredAt": "2026-12-09T19:50:33.089040861+00:00",
       "runner": "cargo"
     },
@@ -22609,7 +22816,7 @@
       "file": "xtask/src/realism_tests.rs",
       "format": "cargo",
       "key": "realism_tests::walk_flip_vs_reference",
-      "line": 849,
+      "line": 864,
       "registeredAt": "2026-12-10T20:57:31.679707334+00:00",
       "runner": "cargo"
     },
@@ -22717,7 +22924,7 @@
       "file": "crates/simbiguity-reference/src/render.rs",
       "format": "cargo",
       "key": "render::tests::camera_ray_gen_and_shadow_mask_handle_edges",
-      "line": 916,
+      "line": 953,
       "registeredAt": "2026-12-12T02:13:24.017705224+00:00",
       "runner": "cargo"
     },
@@ -22749,11 +22956,20 @@
       "runner": "cargo"
     },
     {
+      "description": "`render_live_linear` and `trace_live_ray_linear` return pre-tonemap linear radiance that matches `render_live` after exposure/tonemap/sRGB encoding and scales strictly linearly with light illuminance.",
+      "file": "crates/simbiguity-reference/src/render.rs",
+      "format": "cargo",
+      "key": "render::tests::render_live_linear_and_trace_ray_scale_linearly_pre_tonemap",
+      "line": 990,
+      "registeredAt": "2026-12-12T04:25:09.411099618+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "`render_live` produces non-black shaded pixels in `[0, 1]` and populates G-buffer depth, normals, and node ids for hit surfaces.",
       "file": "crates/simbiguity-reference/src/render.rs",
       "format": "cargo",
       "key": "render::tests::render_live_produces_lit_image_and_gbuffer",
-      "line": 861,
+      "line": 898,
       "registeredAt": "2026-12-12T02:13:24.017705224+00:00",
       "runner": "cargo"
     },
@@ -22762,7 +22978,7 @@
       "file": "crates/simbiguity-reference/src/render.rs",
       "format": "cargo",
       "key": "render::tests::render_reference_cached_writes_and_reloads_cache",
-      "line": 931,
+      "line": 968,
       "registeredAt": "2026-12-12T02:13:24.017705224+00:00",
       "runner": "cargo"
     },
@@ -22771,7 +22987,7 @@
       "file": "crates/simbiguity-reference/src/render.rs",
       "format": "cargo",
       "key": "render::tests::render_reference_with_seed_is_deterministic",
-      "line": 881,
+      "line": 918,
       "registeredAt": "2026-12-12T02:13:24.017705224+00:00",
       "runner": "cargo"
     },
@@ -22789,7 +23005,7 @@
       "file": "crates/simbiguity-reference/src/render.rs",
       "format": "cargo",
       "key": "render::tests::scene_cache_hash_invalidates_on_scene_changes",
-      "line": 896,
+      "line": 933,
       "registeredAt": "2026-12-12T02:13:24.017705224+00:00",
       "runner": "cargo"
     },

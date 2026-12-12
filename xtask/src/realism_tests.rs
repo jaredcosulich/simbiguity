@@ -443,6 +443,7 @@ walk floating_objects 0
         parsed.get("walk"),
         Some(&DemoFloor {
             max_flip: Some(0.15),
+            max_delta_e: None,
             max_clipped: Some(0.05),
             max_crushed: Some(0.04),
             max_untextured: Some(0.90),
@@ -456,6 +457,19 @@ walk floating_objects 0
     assert!(parse_floors("walk flip notanumber").is_err());
     assert!(parse_floors("walk flip -0.1").is_err());
     assert!(parse_floors("walk floating_objects -1").is_err());
+
+    let gt_floors =
+        parse_floors("cornell-box deltaE 2.20\ncolorchecker-A deltaE 1.50\n").expect("deltaE");
+    assert_eq!(
+        gt_floors.get("cornell-box").and_then(|f| f.max_delta_e),
+        Some(2.20)
+    );
+    assert_eq!(
+        gt_floors.get("colorchecker-A").and_then(|f| f.max_delta_e),
+        Some(1.50)
+    );
+    assert!(parse_floors("cornell-box deltaE -0.5").is_err());
+    assert!(parse_floors("cornell-box deltaE nan").is_err());
 }
 
 /// Floor checking passes when every metric is within limits and reports every
@@ -766,6 +780,7 @@ fn every_3d_demo_uses_the_realistic_look() {
                 .to_string_lossy()
                 .replace('\\', "/");
             if rel.starts_with("crates/simbiguity-render/")
+                || rel.starts_with("crates/simbiguity-reference/")
                 || rel.starts_with("crates/simbiguity-audio")
                 || rel.ends_with("smooth/staircase.rs")
             {

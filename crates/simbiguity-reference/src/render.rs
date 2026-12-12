@@ -143,65 +143,79 @@ impl CameraRayGen {
     }
 }
 
-/// Evaluates one primary camera ray for the CPU live renderer, returning linear
-/// scene radiance (area light emission, shaded surface hit, or sky radiance).
-#[allow(clippy::too_many_arguments)]
-fn trace_live_sample(
-    scene: &Scene,
-    trace_scene: &TraceScene,
-    mat_to_node: &[usize],
-    tex_means: &[[f32; 3]],
-    shadowed_lights: &[bool],
-    ray: &Ray,
+/// Precomputed BVH, material lookup, texture means, shadow mask, and exposure
+/// shared across live CPU rendering entry points (`render_live`,
+/// `render_live_linear`, and `trace_live_ray_linear`).
+struct LiveRenderContext {
+    trace_scene: TraceScene,
+    mat_to_node: Vec<usize>,
+    tex_means: Vec<[f32; 3]>,
+    shadowed_lights: Vec<bool>,
     exp: f64,
-) -> [f64; 3] {
-    let tri_hit = trace_scene.intersect(ray, 1.0e4);
-    let max_t = tri_hit.map_or(1.0e4, |h| h.distance);
-    let light_hit = trace_scene.intersect_area_light(ray, max_t);
-
-    if let Some((li, _)) = light_hit {
-        trace_scene.area_lights[li].radiance_toward(-ray.dir)
-    } else if let Some(hit) = tri_hit {
-        let node_idx = mat_to_node.get(hit.material).copied();
-        let material = node_idx
-            .and_then(|ni| scene.nodes.get(ni))
-            .map(|n| resolve_material_maps(n.material, tex_means))
-            .unwrap_or_else(|| Material::pbr([0.5; 3], 0.5, 0.0));
-        shade_live_hit(
-            scene,
-            trace_scene,
-            shadowed_lights,
-            &hit,
-            ray,
-            &material,
-            exp,
-        )
-    } else {
-        trace_scene.sky
-    }
 }
 
-/// Traces one centre-pixel primary ray and records its geometric G-buffer entry.
-fn trace_gbuffer_pixel(trace_scene: &TraceScene, mat_to_node: &[usize], ray: &Ray) -> GBufferPixel {
-    let tri_hit = trace_scene.intersect(ray, 1.0e4);
-    let max_t = tri_hit.map_or(1.0e4, |h| h.distance);
-    if trace_scene.intersect_area_light(ray, max_t).is_some() {
-        GBufferPixel {
-            depth: max_t,
-            normal: -ray.dir,
-            node: None,
+impl LiveRenderContext {
+    fn new(scene: &Scene) -> Self {
+        Self {
+            trace_scene: TraceScene::from_scene(scene),
+            mat_to_node: build_material_to_node_map(scene),
+            tex_means: compute_texture_means(scene),
+            shadowed_lights: build_shadowed_light_mask(scene),
+            exp: exposure(scene.ev100),
         }
-    } else if let Some(hit) = tri_hit {
-        GBufferPixel {
-            depth: hit.distance,
-            normal: hit.normal,
-            node: mat_to_node.get(hit.material).copied(),
+    }
+
+    /// Evaluates one primary camera ray for the CPU live renderer, returning
+    /// linear scene radiance (area light emission, shaded surface hit, or sky).
+    fn trace_sample(&self, scene: &Scene, ray: &Ray) -> [f64; 3] {
+        let tri_hit = self.trace_scene.intersect(ray, 1.0e4);
+        let max_t = tri_hit.map_or(1.0e4, |h| h.distance);
+        let light_hit = self.trace_scene.intersect_area_light(ray, max_t);
+
+        if let Some((li, _)) = light_hit {
+            self.trace_scene.area_lights[li].radiance_toward(-ray.dir)
+        } else if let Some(hit) = tri_hit {
+            let node_idx = self.mat_to_node.get(hit.material).copied();
+            let material = node_idx
+                .and_then(|ni| scene.nodes.get(ni))
+                .map(|n| resolve_material_maps(n.material, &self.tex_means))
+                .unwrap_or_else(|| Material::pbr([0.5; 3], 0.5, 0.0));
+            shade_live_hit(
+                scene,
+                &self.trace_scene,
+                &self.shadowed_lights,
+                &hit,
+                ray,
+                &material,
+                self.exp,
+            )
+        } else {
+            self.trace_scene.sky
         }
-    } else {
-        GBufferPixel {
-            depth: f64::INFINITY,
-            normal: Vec3::ZERO,
-            node: None,
+    }
+
+    /// Traces one centre-pixel primary ray and records its geometric G-buffer entry.
+    fn trace_gbuffer(&self, ray: &Ray) -> GBufferPixel {
+        let tri_hit = self.trace_scene.intersect(ray, 1.0e4);
+        let max_t = tri_hit.map_or(1.0e4, |h| h.distance);
+        if self.trace_scene.intersect_area_light(ray, max_t).is_some() {
+            GBufferPixel {
+                depth: max_t,
+                normal: -ray.dir,
+                node: None,
+            }
+        } else if let Some(hit) = tri_hit {
+            GBufferPixel {
+                depth: hit.distance,
+                normal: hit.normal,
+                node: self.mat_to_node.get(hit.material).copied(),
+            }
+        } else {
+            GBufferPixel {
+                depth: f64::INFINITY,
+                normal: Vec3::ZERO,
+                node: None,
+            }
         }
     }
 }
@@ -217,13 +231,9 @@ pub fn render_live(
 ) -> (RgbImage, GBuffer) {
     let w = width.max(1);
     let h = height.max(1);
-    let trace_scene = TraceScene::from_scene(scene);
-    let mat_to_node = build_material_to_node_map(scene);
-    let tex_means = compute_texture_means(scene);
-    let shadowed_lights = build_shadowed_light_mask(scene);
+    let ctx = LiveRenderContext::new(scene);
     let rays = CameraRayGen::new(camera, w, h);
 
-    let exp = exposure(scene.ev100);
     let n_pixels = (w as usize) * (h as usize);
     let mut pixels = Vec::with_capacity(n_pixels);
     let mut gbuf = Vec::with_capacity(n_pixels);
@@ -242,15 +252,7 @@ pub fn render_live(
             let mut rad_sum = [0.0; 3];
             for &(ox, oy) in offsets {
                 let ray = rays.ray(x, y, ox, oy);
-                let sample_rad = trace_live_sample(
-                    scene,
-                    &trace_scene,
-                    &mat_to_node,
-                    &tex_means,
-                    &shadowed_lights,
-                    &ray,
-                    exp,
-                );
+                let sample_rad = ctx.trace_sample(scene, &ray);
                 rad_sum[0] += sample_rad[0];
                 rad_sum[1] += sample_rad[1];
                 rad_sum[2] += sample_rad[2];
@@ -261,11 +263,11 @@ pub fn render_live(
                     rad_sum[1] * inv_samples,
                     rad_sum[2] * inv_samples,
                 ],
-                exp,
+                ctx.exp,
             ));
 
             let center_ray = rays.ray(x, y, 0.5, 0.5);
-            gbuf.push(trace_gbuffer_pixel(&trace_scene, &mat_to_node, &center_ray));
+            gbuf.push(ctx.trace_gbuffer(&center_ray));
         }
     }
 
@@ -281,6 +283,41 @@ pub fn render_live(
             pixels: gbuf,
         },
     )
+}
+
+/// Renders `scene` from `camera` using the exact live renderer shading model
+/// (`brdf`, `scene.shadows`, `scene.probes` / `scene.sky_ibl` / `ambient_lux`)
+/// and returns linear scene radiance (`cd/m²` per linear sRGB channel) before
+/// exposure, AgX filmic tonemapping, and sRGB encoding.
+///
+/// Used by colorimetric ground-truth checks (such as Macbeth ColorChecker
+/// ΔE₀₀ evaluation) so surface colour accuracy is measured directly in linear
+/// radiometric units without the filmic tone curve's highlight compression.
+pub fn render_live_linear(
+    scene: &Scene,
+    camera: &impl Camera,
+    width: u32,
+    height: u32,
+) -> Vec<[f64; 3]> {
+    let w = width.max(1);
+    let h = height.max(1);
+    let ctx = LiveRenderContext::new(scene);
+    let rays = CameraRayGen::new(camera, w, h);
+    let mut pixels = Vec::with_capacity((w as usize) * (h as usize));
+    for y in 0..h {
+        for x in 0..w {
+            let ray = rays.ray(x, y, 0.5, 0.5);
+            pixels.push(ctx.trace_sample(scene, &ray));
+        }
+    }
+    pixels
+}
+
+/// Evaluates the live renderer's linear scene radiance (`cd/m²` per linear
+/// sRGB channel) along a single world-space primary ray.
+pub fn trace_live_ray_linear(scene: &Scene, ray: &Ray) -> [f64; 3] {
+    let ctx = LiveRenderContext::new(scene);
+    ctx.trace_sample(scene, ray)
 }
 
 fn compute_texture_means(scene: &Scene) -> Vec<[f32; 3]> {
@@ -944,5 +981,49 @@ mod tests {
         assert_eq!(first, second);
 
         let _ = fs::remove_dir_all(&cache_dir);
+    }
+
+    /// `render_live_linear` and `trace_live_ray_linear` return pre-tonemap
+    /// linear radiance that matches `render_live` after exposure/tonemap/sRGB
+    /// encoding and scales strictly linearly with light illuminance.
+    #[test]
+    fn render_live_linear_and_trace_ray_scale_linearly_pre_tonemap() {
+        let (mut scene, cam) = test_scene();
+        scene.post.taa = false;
+        let linear = render_live_linear(&scene, &cam, 8, 6);
+        let (encoded, _) = render_live(&scene, &cam, 8, 6);
+        assert_eq!(linear.len(), 48);
+        let exp = exposure(scene.ev100);
+        for (lin, srgb) in linear.iter().zip(&encoded.pixels) {
+            let expected = tone_and_encode(*lin, exp);
+            for c in 0..3 {
+                assert!((expected[c] - srgb[c]).abs() <= 1e-12);
+            }
+        }
+
+        let rays = CameraRayGen::new(&cam, 8, 6);
+        let center_ray = rays.ray(4, 3, 0.5, 0.5);
+        let r1 = trace_live_ray_linear(&scene, &center_ray);
+        assert_eq!(r1, linear[3 * 8 + 4]);
+
+        // Without baked probes/sky IBL, doubling sun lux and ambient_lux must
+        // double linear radiance exactly (proving pre-tonemap linearity).
+        scene.probes = None;
+        scene.sky_ibl = None;
+        let r_base = trace_live_ray_linear(&scene, &center_ray);
+        assert!(r_base.iter().any(|&c| c > 0.0));
+        if let LightSource::Sun { lux, .. } = &mut scene.lights[0] {
+            *lux *= 2.0;
+        }
+        scene.ambient_lux *= 2.0;
+        let r_double = trace_live_ray_linear(&scene, &center_ray);
+        for c in 0..3 {
+            assert!(
+                (r_double[c] - 2.0 * r_base[c]).abs() <= 1e-9,
+                "linear radiance should double: {} vs {}",
+                r_double[c],
+                r_base[c]
+            );
+        }
     }
 }

@@ -13,16 +13,25 @@
 //!   colourisation ([`colorize_heatmap`]).
 //! - [`render`] — [`render_live`] (CPU shading matching `simbiguity-render`'s
 //!   BRDF, shadows, probes, and filmic tonemap, returning both [`RgbImage`]
-//!   and [`GBuffer`]), [`render_reference_with_seed`] (deterministic
-//!   path-traced reference via `PhotoRenderer`), [`scene_cache_hash`], and
-//!   (under `std`) [`render_reference_cached`].
+//!   and [`GBuffer`]), [`render_live_linear`] / [`trace_live_ray_linear`]
+//!   (pre-tonemap linear scene radiance for colorimetric checks),
+//!   [`render_reference_with_seed`] (deterministic path-traced reference via
+//!   `PhotoRenderer`), [`scene_cache_hash`], and (under `std`)
+//!   [`render_reference_cached`].
+//! - [`cornell_data`], [`colorchecker_data`], and [`ground_truth`] — physical
+//!   ground-truth validation benchmarks comparing the path tracer and live
+//!   renderer against external published measurements (the Cornell University
+//!   Program of Computer Graphics Cornell box dataset and the 24-patch Macbeth
+//!   ColorChecker Classic spectra of Ohta 1997 / ISO 17321-1:2012 under CIE A
+//!   and CIE D65).
 //!
 //! ## Architecture layer
 //!
 //! `simbiguity-reference` sits in **Layer 4 (Presentation)** alongside
 //! `simbiguity-render`: it depends only on `simbiguity-math`,
-//! `simbiguity-geometry`, and `simbiguity-render`, never on any simulation
-//! engine, and stays opt-in so WASM bridges keep their minimal binary budgets.
+//! `simbiguity-core`, `simbiguity-colour`, `simbiguity-geometry`, and
+//! `simbiguity-render`, never on any simulation engine, and stays opt-in so
+//! WASM bridges keep their minimal binary budgets.
 #![cfg_attr(
     not(test),
     deny(
@@ -40,17 +49,36 @@ extern crate alloc;
 #[cfg(any(test, feature = "std"))]
 extern crate std;
 
+pub mod colorchecker_data;
+pub mod cornell_data;
 pub mod flip;
+pub mod ground_truth;
 pub mod image;
 pub mod render;
 
+pub use colorchecker_data::{ColorCheckerPatch, COLORCHECKER_PATCHES, COLORCHECKER_PATCH_COUNT};
+pub use cornell_data::{
+    cornell_camera_fov_y, cornell_green_spectrum, cornell_light_exitance,
+    cornell_light_radiance_spectrum, cornell_red_spectrum, cornell_reflectance_spectrum,
+    cornell_white_spectrum, sample_cornell_4nm, CornellQuad, CornellReferenceRegion,
+    CornellSurfaceKind, CORNELL_CAMERA_DIR, CORNELL_CAMERA_EYE_M, CORNELL_CAMERA_FOCAL_M,
+    CORNELL_CAMERA_SENSOR_M, CORNELL_CAMERA_UP, CORNELL_GREEN_4NM, CORNELL_LIGHT_EMISSION_POINTS,
+    CORNELL_LIGHT_REFLECTANCE, CORNELL_QUADS, CORNELL_RED_4NM, CORNELL_RGBE_REGIONS,
+    CORNELL_RGBE_SIZE, CORNELL_SAMPLES, CORNELL_START_NM, CORNELL_STEP_NM, CORNELL_WHITE_4NM,
+};
 pub use flip::{
     flip, flip_with_ppd, srgb_to_linear, DEFAULT_HEIGHT, DEFAULT_PPD, DEFAULT_SAMPLES,
     DEFAULT_WIDTH,
+};
+pub use ground_truth::{
+    build_colorchecker_scene, build_cornell_scene, cornell_camera_ray, evaluate_colorchecker,
+    evaluate_cornell_box, ColorCheckerPatchResult, ColorCheckerReport, ColorCheckerRun,
+    CornellBoxReport, CornellColorBleed, CornellRegionResult, Illuminant,
 };
 pub use image::{colorize_heatmap, RgbImage};
 #[cfg(feature = "std")]
 pub use render::render_reference_cached;
 pub use render::{
-    render_live, render_reference_with_seed, scene_cache_hash, GBuffer, GBufferPixel,
+    render_live, render_live_linear, render_reference_with_seed, scene_cache_hash,
+    trace_live_ray_linear, GBuffer, GBufferPixel,
 };

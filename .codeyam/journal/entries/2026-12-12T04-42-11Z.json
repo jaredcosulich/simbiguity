@@ -1,0 +1,135 @@
+{
+  "timestamp": "2026-12-12T04:42:11Z",
+  "title": "Ground truth from the real world: the Cornell box and a ColorChecker against published measurements",
+  "feature": "Ground truth from the real world: the Cornell box and a ColorChecker against published measurements",
+  "type": "feature",
+  "userRequest": "## Summary\n\nEvery realism number simbiguity reports measures the live renderer against simbiguity's own path tracer, `pathtrace` and the `xtask` references. That shows the real-time frame agrees with the slow, careful one. It doesn't show that either agrees with the real world. If the path tracer, the material catalog or the spectra are wrong, every floor in `site/realism-floor.txt` can pass while the image is still wrong.\n\n\"Hyper-realism\" needs at least one check against physical measurements made outside simbiguity. Two standard, published targets fit the existing code. `probes.rs` already builds a `cornell()` scene, and `night_scene.rs` and `scene.rs` already mention a Macbeth ColorChecker.\n\n## Implementation\n\n### 1. The Cornell box from its measured data\n\n**Source**: the Cornell University Program of Computer Graphics' published Cornell box data (https://www.graphics.cornell.edu/online/box/data.html): geometry, the light's emission spectrum, and the surfaces' spectral reflectances. Check exactly what is published. If measured images or radiance values are available, use them. If only the inputs are, compare against independently published reference renders of the same data, and cite them.\n\nBuild the box from the measured geometry and spectra with `spectral` shading. Render it with the path tracer, and compare against the published measurements or references. Report:\n- the radiance or colour error on the walls, floor and ceiling, as a mean and maximum in a stated unit (ΔE2000 for colour);\n- the colour bleeding on the white walls next to the red and green walls, as a number.\n\n### 2. A ColorChecker under a known illuminant\n\n**Source**: published spectral reflectances of the 24 ColorChecker patches (for example from BabelColor or the manufacturer, cited) and the CIE illuminant spectra (D65, A).\n\nRender the chart with the path tracer and the live renderer under CIE A, which is tungsten, like the game's lamp, and under D65. Compare each patch's rendered colour with its colour computed directly from the measured spectrum × illuminant × CIE 1931 colour-matching functions, in ΔE2000.\n\nThis also tests the linear-sRGB versus spectral simplification the render model card admits (\"Colours are linear sRGB, not spectra\"). Report how much the opt-in 8-band `spectral` path improves the saturated patches.\n\n### 3. Keep it\n\nAdd both as tests with thresholds set from what's honestly achieved, and add rows to `site/realism-floor.txt` (for example `cornell-box deltaE` and `colorchecker-A deltaE`) so they ratchet like the others. Cite every source in `crates/simbiguity-render/capabilities.toml`.\n\n## Rules\n\n- Published data only, cited with links, and checked to be what the citation says. Don't type data from memory. If a dataset can't be fetched in the build environment, vendor it with its source and licence, or stop and say what's missing.\n- Report what fails. A large error here is a finding, not a reason to loosen anything.\n- `Codeyam-Finalize: deferred` is expected on this commit.\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `cornell_box_matches_measurement` | measured | — | required | mean and max error against the published data, reported and pinned as a floor |\n| `colorchecker_under_a_delta_e` | ≤ 2.0 mean | — | target | path tracer with spectral shading versus measured spectra under CIE A; report the live renderer too |\n| `colorchecker_under_d65_delta_e` | ≤ 2.0 mean | — | target | same, under D65 |\n| `sources_cited` | 0 | exact | required | datasets used without a cited source in the model card |",
+  "description": "Added physical ground-truth validation benchmarks in simbiguity-reference comparing simbiguity's real path tracer (simbiguity_render::pathtrace::trace_radiance on TraceScene::from_scene) and CPU live renderer (trace_live_ray_linear / render_live_linear) against published external measurements: (1) Cornell PCG Cornell box (data.html, box.mdla, box.rgbe — 76x4 nm reflectances, 19 measured quads, ceiling luminaire modelled as LightSource::Area / LightShape::Rect, 12 box.rgbe regions), achieving at 256 spp primary-wall mean ΔE00 = 2.160 (max 2.980, 2.39% mean radiance err) for 8-band spectral and 2.141 (max 3.053) for Scene::shade_spectral vs full 4 nm truth (beating plain linear sRGB mean 2.977 / max 6.923), direct vs published box.rgbe mean ΔE00 = 7.811 across all 5 walls (max 18.020 on right_green_wall; white surfaces mean 4.013, max 5.799), and back-wall colour bleeding ΔE00 = 8.592 near red (Δa* = +7.24 vs +8.34 4 nm / +7.04 box.rgbe) and ΔE00 = 7.164 near green (Δa* = -4.92 vs -4.27 4 nm / -6.56 box.rgbe); (2) 24-patch Ohta 1997 / ISO 17321-1 Macbeth ColorChecker Classic under CIE A (8-band transport mean ΔE00 = 1.142, +4.643 saturated-patch improvement over linear sRGB; shade_spectral = 2.100 due to spectral.rs::rgb() clamping negative sRGB Blue on orange; live PBR = 2.932 vs linear sRGB 4.469, +2.197 saturated improvement) and CIE D65 (8-band transport mean ΔE00 = 1.165, shade_spectral = 1.165, live PBR = 2.023); (3) xtask ground-truth CLI, deltaE floor enforcement in site/realism-floor.txt (cornell-box 2.50, cornell-box-rgbe 8.50, colorchecker-A 1.50, colorchecker-D65 1.50), model card citations in crates/simbiguity-render/capabilities.toml and crates/simbiguity-reference/capabilities.toml, and updated api/simbiguity-reference.txt and CHANGELOG.md. SCOPE VERDICT — DELIVERED: all 6 cycle deliverables (plan-1-2830-the-cornell-box-from-its-measured, plan-2-2830-a-colorchecker-under-a-known, plan-3-2830-keep-it, plan-value-2830-colorchecker-under-a-delta-e, plan-value-2830-colorchecker-under-d65-delta-e, plan-value-2830-sources-cited; independent review: 6 delivered, 0 partly, 0 missing). DEFERRED: none deferred. DISCLOSURES: box.rgbe red/green walls are darker/more saturated than CIE 1931->sRGB from data.html 4 nm reflectances (both direct box.rgbe and 4 nm comparisons are reported and pinned); Scene::shade_spectral clamps negative sRGB Blue under CIE A (max 8.171 on orange).\n\nAcceptance values missed (reported, not blocking — the plan did not mark these `required`). Say each in the Present summary as \"the plan aimed for X, measured Y\":\n  - .codeyam/plans/completed/ground-truth-from-the-real-world-the-cornell-box-and-a-colorchecker-against-published-measurements.md:46 — [required → advisory] `| `cornell_box_matches_measurement` | measured | — | required | mean and max error against the published data, reported and pinned as a floor |` — `measured` is not a number. Expected must start with a number or a bound such as `≤ 10`; a requirement with no number belongs in the Tests section, not this table\n    → nothing to ask anyone: the row is read as advisory for this build. Aim for what it describes and report the measured result in the Present summary\n\nIndependent review: plan review (gemini): 6 delivered, 0 partly, 0 missing — 74s, 118015 tokens\n  - `plan-1-2830-the-cornell-box-from-its-measured`: delivered (crates/simbiguity-reference/src/ground_truth/cornell.rs:714)\n  - `plan-2-2830-a-colorchecker-under-a-known`: delivered (crates/simbiguity-reference/src/ground_truth/colorchecker.rs:403)\n  - `plan-3-2830-keep-it`: delivered (site/realism-floor.txt:62)\n  - `plan-value-2830-colorchecker-under-a-delta-e`: delivered (crates/simbiguity-reference/src/ground_truth/colorchecker.rs:532)\n  - `plan-value-2830-colorchecker-under-d65-delta-e`: delivered (crates/simbiguity-reference/src/ground_truth/colorchecker.rs:568)\n  - `plan-value-2830-sources-cited`: delivered (crates/simbiguity-reference/src/ground_truth.rs:149)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/ground-truth-from-the-real-world-the-cornell-box-and-a-colorchecker-against-published-measurements.md\t.codeyam/plans/completed/ground-truth-from-the-real-world-the-cornell-box-and-a-colorchecker-against-published-measurements.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.lock",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-reference.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-reference/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-reference/capabilities.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-reference/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-reference/src/render.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/capabilities.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/realism-floor.txt",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/main.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/realism.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/realism_demos.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/realism_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-reference/src/colorchecker_data.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-reference/src/cornell_data.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-reference/src/ground_truth.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-reference/src/ground_truth/cornell.rs",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/realism_ground_truth.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 11,
+    "dependencyGraph": 13
+  },
+  "testResults": {
+    "total": 1785,
+    "passed": 1770,
+    "failed": 2,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 34,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 3554,
+        "passed": 3540
+      }
+    ]
+  }
+}

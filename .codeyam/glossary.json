@@ -2137,6 +2137,12 @@
     "testFile": "site/demos/walk/controls.test.js"
   },
   {
+    "description": "Computes per-patch and aggregate ΔE₀₀ statistics for all 24 ColorChecker patches under `illuminant` against exact CIE 1931 ground truth.",
+    "filePath": "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
+    "name": "aggregate_colorchecker_run",
+    "testFile": "crates/simbiguity-reference/src/ground_truth/colorchecker.rs"
+  },
+  {
     "description": "The Air class over the air_* bridge exports: rooms, meshes, frames, mote stepping, readouts, orbit and zoom.",
     "filePath": "site/js/air-bridge.js",
     "name": "airClass",
@@ -2477,6 +2483,16 @@
       "props"
     ],
     "testFile": "crates/simbiguity-props/src/lib.rs"
+  },
+  {
+    "description": "Appends one formatted ColorChecker pipeline ΔE00 summary line to the CLI output buffer.",
+    "filePath": "xtask/src/realism_ground_truth.rs",
+    "name": "append_colorchecker_run_line",
+    "tags": [
+      "realism",
+      "ground-truth"
+    ],
+    "testFile": "xtask/src/realism_ground_truth.rs"
   },
   {
     "description": "Demeans the cortex EEG trace in place, computes the Welch PSD and non-DC peak frequency via simbiguity-signals, computes alpha band share, and appends <= 40 Hz PSD bins to OUT_BUF.",
@@ -5494,6 +5510,36 @@
     "testFile": "crates/simbiguity-moisture-wasm/src/lib.rs"
   },
   {
+    "description": "Builds a 3-channel [`TraceScene`] batch encoding spectral bands `(b0, b1, b2)` of the ColorChecker chart under `light_bands` and `light_dir`.",
+    "filePath": "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
+    "name": "build_colorchecker_band_batch",
+    "testFile": "crates/simbiguity-reference/src/ground_truth/colorchecker.rs"
+  },
+  {
+    "description": "Builds the 24-patch Macbeth ColorChecker Classic [`Scene`] (plus a 25th 100% white reference diffuser tile) illuminated under CIE 45°/0° geometry by `illuminant`.",
+    "filePath": "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
+    "name": "build_colorchecker_scene",
+    "testFile": "crates/simbiguity-reference/src/ground_truth/colorchecker.rs"
+  },
+  {
+    "description": "Builds a Cornell box [`Scene`] with the 19 published quads (`Material::lit`) and the rectangular ceiling luminaire (`LightSource::Area` with `LightShape::Rect`) configured with `albedos` (`[white, red, green, light]`) and per-channel luminaire radiance `light_color`.",
+    "filePath": "crates/simbiguity-reference/src/ground_truth/cornell.rs",
+    "name": "build_cornell_channel_scene",
+    "testFile": "crates/simbiguity-reference/src/ground_truth/cornell.rs"
+  },
+  {
+    "description": "Builds all `TraceScene` batches for 8-band spectral, `Scene::shade_spectral`, plain linear-sRGB, and full 76-wavelength 4 nm Cornell transport.",
+    "filePath": "crates/simbiguity-reference/src/ground_truth/cornell.rs",
+    "name": "build_cornell_pipelines",
+    "testFile": "crates/simbiguity-reference/src/ground_truth/cornell.rs"
+  },
+  {
+    "description": "Builds a [`Scene`] for the published Cornell box using `simbiguity_render`'s `spectral` API (`set_surface_reflectance`) so callers can also inspect or render the scene directly.",
+    "filePath": "crates/simbiguity-reference/src/ground_truth/cornell.rs",
+    "name": "build_cornell_scene",
+    "testFile": "crates/simbiguity-reference/src/ground_truth/cornell.rs"
+  },
+  {
     "description": "Constructs a Mendelian CrossReport with Punnett square, exact ratios, seeded or historical counts, and chi-squared.",
     "filePath": "crates/simbiguity-life-wasm/src/cross.rs",
     "name": "build_cross_report",
@@ -6059,6 +6105,12 @@
     "filePath": "crates/simbiguity-physics/src/collide.rs",
     "name": "build_spatial_grid",
     "testFile": "crates/simbiguity-physics/src/collide.rs"
+  },
+  {
+    "description": "Packs 3 scalar wavelength/band channels into one `TraceScene` built via `TraceScene::from_scene` so `simbiguity_render::pathtrace::trace_radiance` traces them directly.",
+    "filePath": "crates/simbiguity-reference/src/ground_truth/cornell.rs",
+    "name": "build_spectral_batch_scene",
+    "testFile": "crates/simbiguity-reference/src/ground_truth/cornell.rs"
   },
   {
     "description": "Renders the live 380-780 nm leaf reflectance and transmittance curves using simbiguity-plot.",
@@ -7240,6 +7292,12 @@
       "floors"
     ],
     "testFile": "xtask/src/realism_tests.rs"
+  },
+  {
+    "description": "Checks one `site/realism-floor.txt` entry if `slug` is a ground-truth calibration target, returning `None` for regular 3D demos.",
+    "filePath": "xtask/src/realism_ground_truth.rs",
+    "name": "check_ground_truth_floor",
+    "testFile": "xtask/src/realism_ground_truth.rs"
   },
   {
     "description": "Encodes and decodes a SetLights command with n lights, returning OK or a too-many-lights error.",
@@ -10027,6 +10085,12 @@
     "testFile": "crates/simbiguity-learn/src/cluster_tests.rs"
   },
   {
+    "description": "Evaluates the CIE 1931 2° colour-matching functions at wavelength `nm` by linear interpolation of the crate's 5 nm table.",
+    "filePath": "crates/simbiguity-reference/src/ground_truth/cornell.rs",
+    "name": "cmf_at",
+    "testFile": "crates/simbiguity-reference/src/ground_truth/cornell.rs"
+  },
+  {
     "description": "Halves each active axis with ceiling rounding (`(n + 1) / 2`); a flat axis (`n == 1`) stays `1`.",
     "filePath": "crates/simbiguity-fluids/src/multigrid.rs",
     "name": "coarsen_dims",
@@ -10244,6 +10308,12 @@
       "moon-and-night-sky"
     ],
     "testFile": "crates/simbiguity-sky/src/stars.rs"
+  },
+  {
+    "description": "Center position `(x, y)` of patch `i` (`0..24`) on the 4 × 6 ColorChecker chart (and `i == 24` for the 100% white reference diffuser tile).",
+    "filePath": "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
+    "name": "colorchecker_patch_center",
+    "testFile": "crates/simbiguity-reference/src/ground_truth/colorchecker.rs"
   },
   {
     "description": "Colourises a per-pixel FLIP error map in [0, 1] into an RgbImage using a perceptually uniform Magma palette.",
@@ -10582,6 +10652,18 @@
       "boids"
     ],
     "testFile": "crates/simbiguity-flocks/src/tests.rs"
+  },
+  {
+    "description": "Quantifies chromatic colour bleeding on the white back wall, ceiling, and floor zones adjacent to the red and green walls, alongside full 4 nm and published `box.rgbe` references.",
+    "filePath": "crates/simbiguity-reference/src/ground_truth/cornell.rs",
+    "name": "compute_cornell_color_bleed",
+    "testFile": "crates/simbiguity-reference/src/ground_truth/cornell.rs"
+  },
+  {
+    "description": "Computes CIE 1931 4 nm CMF samples, luminance normalisers, and illuminant white points for CIELAB adaptation across all three pipelines.",
+    "filePath": "crates/simbiguity-reference/src/ground_truth/cornell.rs",
+    "name": "compute_cornell_white_points",
+    "testFile": "crates/simbiguity-reference/src/ground_truth/cornell.rs"
   },
   {
     "description": "Computes kinetic energy of unpinned particles",
@@ -10958,6 +11040,54 @@
       "simbiguity-foundations"
     ],
     "testFile": "crates/simbiguity-math/src/float.rs"
+  },
+  {
+    "description": "Vertical field of view of the published Cornell camera, radians (`2 * atan((0.025 / 2) / 0.035) ≈ 0.68605 rad`, `39.31°`).",
+    "filePath": "crates/simbiguity-reference/src/cornell_data.rs",
+    "name": "cornell_camera_fov_y",
+    "testFile": "crates/simbiguity-reference/src/cornell_data.rs"
+  },
+  {
+    "description": "Generates a primary camera ray matching Cornell's published pinhole camera (`data.html` / `box.mdla`) for pixel `(px, py)` in the `512 × 512` frame.",
+    "filePath": "crates/simbiguity-reference/src/ground_truth/cornell.rs",
+    "name": "cornell_camera_ray",
+    "testFile": "crates/simbiguity-reference/src/ground_truth/cornell.rs"
+  },
+  {
+    "description": "Published Cornell box green right wall reflectance [`Spectrum`].",
+    "filePath": "crates/simbiguity-reference/src/cornell_data.rs",
+    "name": "cornell_green_spectrum",
+    "testFile": "crates/simbiguity-reference/src/cornell_data.rs"
+  },
+  {
+    "description": "Evaluates the published piecewise-linear Cornell light exitance at `nm` (zero outside `400..=700 nm`, matching the 400–700 nm table domain).",
+    "filePath": "crates/simbiguity-reference/src/cornell_data.rs",
+    "name": "cornell_light_exitance",
+    "testFile": "crates/simbiguity-reference/src/cornell_data.rs"
+  },
+  {
+    "description": "Published Cornell box ceiling luminaire emission [`Spectrum`] (radiance `M(λ) / π`, matching Lambertian emission).",
+    "filePath": "crates/simbiguity-reference/src/cornell_data.rs",
+    "name": "cornell_light_radiance_spectrum",
+    "testFile": "crates/simbiguity-reference/src/cornell_data.rs"
+  },
+  {
+    "description": "Published Cornell box red left wall reflectance [`Spectrum`].",
+    "filePath": "crates/simbiguity-reference/src/cornell_data.rs",
+    "name": "cornell_red_spectrum",
+    "testFile": "crates/simbiguity-reference/src/cornell_data.rs"
+  },
+  {
+    "description": "Resamples a 4 nm Cornell surface reflectance table onto simbiguity's standard 81-sample (380–780 nm, 5 nm) [`Spectrum`].",
+    "filePath": "crates/simbiguity-reference/src/cornell_data.rs",
+    "name": "cornell_reflectance_spectrum",
+    "testFile": "crates/simbiguity-reference/src/cornell_data.rs"
+  },
+  {
+    "description": "Published Cornell box white wall/floor/ceiling/block reflectance [`Spectrum`].",
+    "filePath": "crates/simbiguity-reference/src/cornell_data.rs",
+    "name": "cornell_white_spectrum",
+    "testFile": "crates/simbiguity-reference/src/cornell_data.rs"
   },
   {
     "description": "Sweeps a ceiling cornice along `path` at ceiling height.",
@@ -11792,6 +11922,12 @@
       "audio"
     ],
     "testFile": "crates/simbiguity-audio/src/scene.rs"
+  },
+  {
+    "description": "Computes a surface spectrum's clamped linear-sRGB albedo under CIE D65.",
+    "filePath": "crates/simbiguity-reference/src/ground_truth.rs",
+    "name": "d65_surface_linear_rgb",
+    "testFile": "crates/simbiguity-reference/src/ground_truth.rs"
   },
   {
     "description": "Returns the cardinal or diagonal D8 neighbour step length multiplier for slot 0 through 7.",
@@ -14951,6 +15087,18 @@
     "testFile": "site/integration/shadow-parity.test.js"
   },
   {
+    "description": "Evaluates all 24 Macbeth ColorChecker Classic patches under `illuminant` (`Illuminant::A` or `Illuminant::D65`) across both the path tracer and the live renderer, comparing opt-in 8-band `spectral` shading against plain linear-sRGB shading in CIEDE2000 (ΔE₀₀).",
+    "filePath": "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
+    "name": "evaluate_colorchecker",
+    "testFile": "crates/simbiguity-reference/src/ground_truth/colorchecker.rs"
+  },
+  {
+    "description": "Evaluates simbiguity's path tracer on the published Cornell box dataset (`data.html` / `box.mdla` / `box.rgbe`). Uses `TraceScene` (`intersect` + `occluded`) with rectangular area-light next-event estimation across three correlated spectral pipelines: - **8-band spectral**: `simbiguity_colour::Bands` converted via `Bands::xyz()`. - **Full 4 nm spectral**: all 76 measured Cornell wavelengths (`400..=700 nm`, 4 nm step) integrated against CIE 1931 2° CMFs. - **Plain linear-sRGB**: D65 linear-sRGB albedos multiplied by the light's linear-sRGB emission (no spectral multi-bounce). `samples_per_ray` is traced at each point of a 3 × 3 probe grid per region (9 × `samples_per_ray` total paths per region).",
+    "filePath": "crates/simbiguity-reference/src/ground_truth/cornell.rs",
+    "name": "evaluate_cornell_box",
+    "testFile": "crates/simbiguity-reference/src/ground_truth/cornell.rs"
+  },
+  {
     "description": "Scores every canonical 3D demo, writes side-by-side PNGs, checks floors, and returns report entries.",
     "filePath": "xtask/src/realism_demos.rs",
     "name": "evaluate_for_report",
@@ -14960,6 +15108,12 @@
       "engine-status"
     ],
     "testFile": "xtask/src/realism_tests.rs"
+  },
+  {
+    "description": "Evaluates a ground-truth calibration target slug from `site/realism-floor.txt`, returning its measured mean CIEDE2000 (ΔE₀₀) error or `None` if `slug` is a regular 3D demo.",
+    "filePath": "xtask/src/realism_ground_truth.rs",
+    "name": "evaluate_ground_truth_target",
+    "testFile": "xtask/src/realism_ground_truth.rs"
   },
   {
     "description": "Samples light exposure at each skeleton node and updates consecutive deep-shade year counters for self-pruning.",
@@ -18512,6 +18666,18 @@
     "testFile": "site/demos/hemodynamics/readouts.test.js"
   },
   {
+    "description": "Formats a [`ColorCheckerReport`] as a human-readable CLI summary.",
+    "filePath": "xtask/src/realism_ground_truth.rs",
+    "name": "format_colorchecker_report",
+    "testFile": "xtask/src/realism_ground_truth.rs"
+  },
+  {
+    "description": "Formats a [`CornellBoxReport`] as a human-readable CLI summary.",
+    "filePath": "xtask/src/realism_ground_truth.rs",
+    "name": "format_cornell_report",
+    "testFile": "xtask/src/realism_ground_truth.rs"
+  },
+  {
     "description": "Formats a haploid gamete allele slice into a gene-symbol string for Punnett headers.",
     "filePath": "crates/simbiguity-life-wasm/src/readouts.rs",
     "name": "format_gamete",
@@ -19495,6 +19661,12 @@
       "3d-rendering"
     ],
     "testFile": "site/js/flocks-bridge.test.js"
+  },
+  {
+    "description": "CLI handler for `cargo run -p xtask -- ground-truth [--samples <n>]`. Runs the Cornell box and Macbeth ColorChecker (CIE A and D65) ground-truth validation benchmarks and prints detailed ΔE₀₀, radiance error, and colour bleeding reports.",
+    "filePath": "xtask/src/realism_ground_truth.rs",
+    "name": "ground_truth_cmd",
+    "testFile": "xtask/src/realism_ground_truth.rs"
   },
   {
     "description": "Aggregates functions sharing a normalized generic stem with two or more instances and computes duplicated byte overhead.",
@@ -23740,6 +23912,12 @@
     "testFile": "site/demos/signals/charts.test.js"
   },
   {
+    "description": "Converts a linear sRGB radiance triple to CIELAB relative to `ref_white`, dividing by `y_scale` so a surface at `y_scale` maps to `L* = 100`.",
+    "filePath": "crates/simbiguity-reference/src/ground_truth.rs",
+    "name": "linear_rgb_to_lab",
+    "testFile": "crates/simbiguity-reference/src/ground_truth.rs"
+  },
+  {
     "description": "Converts linear sRGB values to CIE 1931 XYZ under D65 white.",
     "filePath": "crates/simbiguity-reference/src/flip.rs",
     "name": "linear_rgb_to_xyz",
@@ -25955,6 +26133,12 @@
       "hillslope"
     ],
     "testFile": "crates/simbiguity-terrain/tests/acceptance.rs"
+  },
+  {
+    "description": "Computes `(mean, max)` of a scalar projection over a slice (or `(0.0, 0.0)` when empty).",
+    "filePath": "crates/simbiguity-reference/src/ground_truth/cornell.rs",
+    "name": "mean_and_max",
+    "testFile": "crates/simbiguity-reference/src/ground_truth/cornell.rs"
   },
   {
     "description": "Computes validated finite sample mean and unbiased sample variance for a non-empty slice of reaction times.",
@@ -36605,6 +36789,12 @@
     "testFile": "crates/simbiguity-reference/src/render.rs"
   },
   {
+    "description": "Renders `scene` from `camera` using the exact live renderer shading model (`brdf`, `scene.shadows`, `scene.probes` / `scene.sky_ibl` / `ambient_lux`) and returns linear scene radiance (`cd/m²` per linear sRGB channel) before exposure, AgX filmic tonemapping, and sRGB encoding. Used by colorimetric ground-truth checks (such as Macbeth ColorChecker ΔE₀₀ evaluation) so surface colour accuracy is measured directly in linear radiometric units without the filmic tone curve's highlight compression.",
+    "filePath": "crates/simbiguity-reference/src/render.rs",
+    "name": "render_live_linear",
+    "testFile": "crates/simbiguity-reference/src/render.rs"
+  },
+  {
     "description": "Converts a simbiguity-materials catalog id, finish, wetness and seed into a full physically based renderer Material (albedo, roughness, IOR, coat, sheen, anisotropy, transmission, SSS, wet clearcoat).",
     "filePath": "crates/simbiguity-render/src/catalog_material.rs",
     "name": "render_material",
@@ -38939,6 +39129,18 @@
     "testFile": "xtask/src/realism_tests.rs"
   },
   {
+    "description": "Evaluates the 24-patch ColorChecker through `TraceScene` (`trace_radiance`) in true 8-band spectral transport (3 channel-batched passes covering all 8 bands of `simbiguity_colour::Bands`, converted to XYZ via `Bands::xyz()` without mid-pipeline sRGB gamut clipping).",
+    "filePath": "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
+    "name": "run_colorchecker_8band_pathtrace",
+    "testFile": "crates/simbiguity-reference/src/ground_truth/colorchecker.rs"
+  },
+  {
+    "description": "Evaluates one RGB ColorChecker scene either via the path tracer (`use_pathtrace == true`) or the live CPU renderer (`use_pathtrace == false`) against exact CIE 1931 ground truth under `illuminant`.",
+    "filePath": "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
+    "name": "run_colorchecker_rgb_pipeline",
+    "testFile": "crates/simbiguity-reference/src/ground_truth/colorchecker.rs"
+  },
+  {
     "description": "Simulates a Hodgkin-Huxley membrane patch with optional paired pulses and packs voltage, gating, and spike metrics.",
     "filePath": "crates/simbiguity-neurons-wasm/src/membrane.rs",
     "name": "run_hh_simulate",
@@ -39128,6 +39330,30 @@
       "colonisation"
     ],
     "testFile": "crates/simbiguity-plants/src/lib.rs"
+  },
+  {
+    "description": "Traces one ColorChecker patch across all three 3-band batches and integrates the resulting 8-band spectrum to CIE XYZ via `Bands::xyz()`.",
+    "filePath": "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
+    "name": "sample_colorchecker_8band_patch",
+    "testFile": "crates/simbiguity-reference/src/ground_truth/colorchecker.rs"
+  },
+  {
+    "description": "Samples one ColorChecker patch through either the path tracer (`trace_scene` is `Some`) or the live CPU renderer (`trace_scene` is `None`).",
+    "filePath": "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
+    "name": "sample_colorchecker_rgb_patch",
+    "testFile": "crates/simbiguity-reference/src/ground_truth/colorchecker.rs"
+  },
+  {
+    "description": "Evaluates one of the 76-sample 4 nm Cornell reflectance tables at `nm` by linear interpolation, clamping to the boundary values outside `400..=700 nm`.",
+    "filePath": "crates/simbiguity-reference/src/cornell_data.rs",
+    "name": "sample_cornell_4nm",
+    "testFile": "crates/simbiguity-reference/src/cornell_data.rs"
+  },
+  {
+    "description": "Samples a 3 × 3 probe grid inside one Cornell region pixel rectangle and returns its mean `(8-band XYZ, full-4nm XYZ, linear sRGB)` radiances.",
+    "filePath": "crates/simbiguity-reference/src/ground_truth/cornell.rs",
+    "name": "sample_cornell_region",
+    "testFile": "crates/simbiguity-reference/src/ground_truth/cornell.rs"
   },
   {
     "description": "Bilinearly samples a 6-face RGB cube map along a unit direction using the inverse cube-texel projection.",
@@ -39574,6 +39800,12 @@
       "fluids"
     ],
     "testFile": "site/demos/fluids/format.test.js"
+  },
+  {
+    "description": "Converts raw per-region radiances into normalised CIELAB coordinates and ΔE₀₀ / relative luminance errors against both full 4 nm transport and Cornell PCG's published `box.rgbe`.",
+    "filePath": "crates/simbiguity-reference/src/ground_truth/cornell.rs",
+    "name": "score_cornell_regions",
+    "testFile": "crates/simbiguity-reference/src/ground_truth/cornell.rs"
   },
   {
     "description": "Scores one Scene and Camera pair against the path-traced reference and all plausibility checks.",
@@ -45545,23 +45777,15 @@
     "testFile": "crates/simbiguity-optics/src/trace.rs"
   },
   {
-    "description": "Traces a centre-pixel camera ray against scene triangles and area lights to populate a GBufferPixel.",
-    "filePath": "crates/simbiguity-reference/src/render.rs",
-    "name": "trace_gbuffer_pixel",
-    "tags": [
-      "realism",
-      "render"
-    ],
-    "testFile": "crates/simbiguity-reference/src/render.rs"
+    "description": "Traces `n_samples` paths along `ray` through one `TraceScene` via `simbiguity_render::pathtrace::trace_radiance` and returns the sum across samples.",
+    "filePath": "crates/simbiguity-reference/src/ground_truth/cornell.rs",
+    "name": "trace_batch_sum",
+    "testFile": "crates/simbiguity-reference/src/ground_truth/cornell.rs"
   },
   {
-    "description": "Traces one primary shading ray for the CPU live renderer, returning area-light emission, shaded hit radiance, or sky radiance.",
+    "description": "Evaluates the live renderer's linear scene radiance (`cd/m²` per linear sRGB channel) along a single world-space primary ray.",
     "filePath": "crates/simbiguity-reference/src/render.rs",
-    "name": "trace_live_sample",
-    "tags": [
-      "realism",
-      "render"
-    ],
+    "name": "trace_live_ray_linear",
     "testFile": "crates/simbiguity-reference/src/render.rs"
   },
   {
@@ -50120,6 +50344,12 @@
       "flip"
     ],
     "testFile": "crates/simbiguity-reference/src/flip.rs"
+  },
+  {
+    "description": "Converts a CIE XYZ tristimulus to CIELAB relative to `ref_white`, dividing by `y_scale` so a surface at `y_scale` maps to `L* = 100`.",
+    "filePath": "crates/simbiguity-reference/src/ground_truth.rs",
+    "name": "xyz_to_lab_scaled",
+    "testFile": "crates/simbiguity-reference/src/ground_truth.rs"
   },
   {
     "description": "Converts CIE XYZ to linear sRGB with the IEC 61966-2-1 D65 matrix.",

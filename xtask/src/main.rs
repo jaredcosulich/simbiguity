@@ -32,6 +32,7 @@ mod release;
 mod release_tests;
 mod report;
 mod screenshot_tests;
+mod shader_parity;
 mod simd_tests;
 mod walk_path;
 #[cfg(test)]
@@ -121,9 +122,16 @@ fn main() -> ExitCode {
                 ExitCode::FAILURE
             }
         },
+        Some("shader-parity-ref") => match shader_parity::run(&args[1..]) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(e) => {
+                eprintln!("shader-parity-ref: {e}");
+                ExitCode::FAILURE
+            }
+        },
         _ => {
             eprintln!(
-                "usage: cargo run -p xtask -- [site-report|bench] [--out <path>] [--reuse-logs]\n       cargo run -p xtask -- realism [--images-dir <dir>] [--no-images] [--samples <n>]\n       cargo run -p xtask -- check-realism <floor-file> [--samples <n>]\n       cargo run -p xtask -- reference <demo> [--out <path>] [--width <w>] [--height <h>] [--samples <n>] [--seed <n>] [--compare]\n       cargo run -p xtask -- import-mesh <in.glb> <out.sbmesh>\n       cargo run -p xtask -- sample-glb <cube|chair|skinned> <out.glb>\n       cargo run -p xtask -- public-api\n       cargo run -p xtask -- release <version> [--dry-run]"
+                "usage: cargo run -p xtask -- [site-report|bench] [--out <path>] [--reuse-logs]\n       cargo run -p xtask -- realism [--images-dir <dir>] [--no-images] [--samples <n>]\n       cargo run -p xtask -- check-realism <floor-file> [--samples <n>]\n       cargo run -p xtask -- reference <demo> [--out <path>] [--width <w>] [--height <h>] [--samples <n>] [--seed <n>] [--compare]\n       cargo run -p xtask -- import-mesh <in.glb> <out.sbmesh>\n       cargo run -p xtask -- sample-glb <cube|chair|skinned> <out.glb>\n       cargo run -p xtask -- public-api\n       cargo run -p xtask -- release <version> [--dry-run]\n       cargo run -p xtask -- shader-parity-ref <shadow-filter|shadow-cascades> [options]"
             );
             ExitCode::FAILURE
         }

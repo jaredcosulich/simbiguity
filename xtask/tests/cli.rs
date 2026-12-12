@@ -38,3 +38,25 @@ fn site_report_error_fails_the_command() {
         String::from_utf8_lossy(&out.stderr).contains("site-report: unknown argument `--bogus`")
     );
 }
+
+/// Invoking `xtask shader-parity-ref` prints valid Rust reference JSON on
+/// success and exits non-zero with a prefixed error on an unknown target.
+#[test]
+fn shader_parity_ref_subcommand_outputs_json_and_reports_errors() {
+    let ok = xtask(&[
+        "shader-parity-ref",
+        "shadow-filter",
+        "--size",
+        "8",
+        "--frames",
+        "0",
+    ]);
+    assert!(ok.status.success());
+    let stdout = String::from_utf8_lossy(&ok.stdout);
+    assert!(stdout.contains("\"target\":\"shadow-filter\""));
+    assert!(stdout.contains("\"size\":8"));
+
+    let bad = xtask(&["shader-parity-ref", "unknown"]);
+    assert!(!bad.status.success());
+    assert!(String::from_utf8_lossy(&bad.stderr).contains("shader-parity-ref: unknown"));
+}

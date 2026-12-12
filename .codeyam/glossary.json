@@ -5312,6 +5312,16 @@
     "testFile": "crates/simbiguity-texture/src/metal.rs"
   },
   {
+    "description": "Constructs headless Chromium CLI flags for ANGLE plus SwiftShader WebGL2 and ephemeral DevTools CDP execution.",
+    "filePath": "scripts/shader-parity/webgl2-harness.js",
+    "name": "buildCdpChromeArgs",
+    "tags": [
+      "shader-parity",
+      "shadows"
+    ],
+    "testFile": "site/integration/shadow-parity.test.js"
+  },
+  {
     "description": "Bins reaction-time samples into an equal-width probability density histogram.",
     "filePath": "site/demos/perception/state.js",
     "name": "buildHistogramDensity",
@@ -5354,7 +5364,7 @@
       "shader-parity",
       "shadows"
     ],
-    "testFile": "site/integration/shadow-parity.prototype.test.js"
+    "testFile": "site/integration/shadow-parity.test.js"
   },
   {
     "description": "Generates the tilted-edge, all-lit, and all-dark R32F Float32Array shadow maps used by the WebGL2 parity runner.",
@@ -5364,7 +5374,7 @@
       "shader-parity",
       "shadows"
     ],
-    "testFile": "site/integration/shadow-parity.prototype.test.js"
+    "testFile": "site/integration/shadow-parity.test.js"
   },
   {
     "description": "Builds the flat XZ receiver quad vertices and matching orthographic view and shadow matrix for zero-edit pbr.frag shadow readback.",
@@ -5374,7 +5384,7 @@
       "shader-parity",
       "shadows"
     ],
-    "testFile": "site/integration/shadow-parity.prototype.test.js"
+    "testFile": "site/integration/shadow-parity.test.js"
   },
   {
     "description": "Builds one torch (cell plus 1.5 V bulb) per TORCH_CELLS entry in a circuit and labels the table rows.",
@@ -6713,6 +6723,16 @@
       "textures"
     ],
     "testFile": "site/demos/material-library/state.test.js"
+  },
+  {
+    "description": "Projects a world-space point through a shadow cascade's orthographic matrix into normalized [0, 1]^2 UV coordinates.",
+    "filePath": "xtask/src/shader_parity.rs",
+    "name": "cascade_uv",
+    "tags": [
+      "shader-parity",
+      "shadows"
+    ],
+    "testFile": "xtask/src/shader_parity_tests.rs"
   },
   {
     "description": "The box around every shadow caster in a frame, which shadow cameras are fitted to.",
@@ -10464,26 +10484,6 @@
     "testFile": "crates/simbiguity-snow/src/tests.rs"
   },
   {
-    "description": "Prototype f64 JS mirror of shadow_filter::compare_bilinear that blends four 0 or 1 texel shadow comparisons bilinearly.",
-    "filePath": "scripts/shader-parity/reference.js",
-    "name": "compareBilinear",
-    "tags": [
-      "shader-parity",
-      "shadows"
-    ],
-    "testFile": "site/integration/shadow-parity.prototype.test.js"
-  },
-  {
-    "description": "Clamps integer shadow-map coordinates and compares one stored distance texel against receiver distance.",
-    "filePath": "scripts/shader-parity/reference.js",
-    "name": "compareTexel",
-    "tags": [
-      "shader-parity",
-      "shadows"
-    ],
-    "testFile": "site/integration/shadow-parity.prototype.test.js"
-  },
-  {
     "description": "Bilinear-weighted shadow comparison at normalized `uv` in a `size × size` distance map: compares each of the four surrounding texels against `receiver_distance` individually and blends the four 0/1 results by the sub-texel position. Never averages raw distances.",
     "filePath": "crates/simbiguity-render/src/shadow_filter.rs",
     "name": "compare_bilinear",
@@ -10642,6 +10642,26 @@
     "filePath": "crates/simbiguity-waves-wasm/src/ocean_lighting.rs",
     "name": "compute_sea_lighting",
     "testFile": "crates/simbiguity-waves-wasm/src/ocean_lighting.rs"
+  },
+  {
+    "description": "Builds a 3-cascade sun shadow reference configuration via sun_cascades_sized with verified interior probe points for each cascade.",
+    "filePath": "xtask/src/shader_parity.rs",
+    "name": "compute_shadow_cascades_ref",
+    "tags": [
+      "shader-parity",
+      "shadows"
+    ],
+    "testFile": "xtask/src/shader_parity_tests.rs"
+  },
+  {
+    "description": "Computes exact f64 soft-penumbra, near-hard sun, and all-dark reference grids directly from simbiguity_render::shadow_filter.",
+    "filePath": "xtask/src/shader_parity.rs",
+    "name": "compute_shadow_filter_ref",
+    "tags": [
+      "shader-parity",
+      "shadows"
+    ],
+    "testFile": "xtask/src/shader_parity_tests.rs"
   },
   {
     "description": "Evaluates simbiguity-sky solar position, daylight, exposure and Rayleigh/aerosol aerial perspective atmosphere for an hour and turbidity.",
@@ -14911,6 +14931,26 @@
     ]
   },
   {
+    "description": "Spawns headless Chrome/Chromium and evaluates a self-contained WebGL2 function over direct Chrome DevTools Protocol with zero npm dependencies.",
+    "filePath": "scripts/shader-parity/webgl2-harness.js",
+    "name": "evaluateWithCdp",
+    "tags": [
+      "shader-parity",
+      "shadows"
+    ],
+    "testFile": "site/integration/shadow-parity.test.js"
+  },
+  {
+    "description": "Evaluates a self-contained WebGL2 function inside a Playwright-managed headless Chromium page with SwiftShader flags.",
+    "filePath": "scripts/shader-parity/webgl2-harness.js",
+    "name": "evaluateWithPlaywright",
+    "tags": [
+      "shader-parity",
+      "shadows"
+    ],
+    "testFile": "site/integration/shadow-parity.test.js"
+  },
+  {
     "description": "Scores every canonical 3D demo, writes side-by-side PNGs, checks floors, and returns report entries.",
     "filePath": "xtask/src/realism_demos.rs",
     "name": "evaluate_for_report",
@@ -14940,6 +14980,16 @@
       "shadows"
     ],
     "testFile": "crates/simbiguity-render/src/shadow_pass.rs"
+  },
+  {
+    "description": "Evaluates simbiguity_render::shadow_filter::filter_lit_fraction across every pixel centre of a synthetic shadow map.",
+    "filePath": "xtask/src/shader_parity.rs",
+    "name": "evaluate_shadow_filter_grid",
+    "tags": [
+      "shader-parity",
+      "shadows"
+    ],
+    "testFile": "xtask/src/shader_parity_tests.rs"
   },
   {
     "description": "Computes flat-sheet liquid water evaporation flux k_m * VPD in m/s.",
@@ -16387,26 +16437,6 @@
     "testFile": "site/demos/signals/readouts.test.js"
   },
   {
-    "description": "Prototype f64 JS mirror of shadow_filter::filter_lit_fraction evaluating the 12-tap rotated Poisson-disc PCF shadow filter.",
-    "filePath": "scripts/shader-parity/reference.js",
-    "name": "filterLitFraction",
-    "tags": [
-      "shader-parity",
-      "shadows"
-    ],
-    "testFile": "site/integration/shadow-parity.prototype.test.js"
-  },
-  {
-    "description": "Clamps a penumbra radius in texels to MIN_FILTER_TEXELS through MAX_FILTER_TEXELS for bilinear PCF or 1.0 through MAX_FILTER_TEXELS for nearest.",
-    "filePath": "scripts/shader-parity/reference.js",
-    "name": "filterRadiusTexels",
-    "tags": [
-      "shader-parity",
-      "shadows"
-    ],
-    "testFile": "site/integration/shadow-parity.prototype.test.js"
-  },
-  {
     "description": "Keeps the tests matching every active filter; search matches description or Rust path, ignoring case.",
     "filePath": "site/status/report-view.js",
     "name": "filterTests",
@@ -16474,6 +16504,16 @@
     "testFile": "crates/simbiguity-physics/src/contact_tests.rs"
   },
   {
+    "description": "Discovers a runnable Chrome or Chromium executable via environment variables, standard OS install paths, or Playwright browser caches.",
+    "filePath": "scripts/shader-parity/webgl2-harness.js",
+    "name": "findChromeBinary",
+    "tags": [
+      "shader-parity",
+      "shadows"
+    ],
+    "testFile": "site/integration/shadow-parity.test.js"
+  },
+  {
     "description": "Locates the global peak and post-peak minimum (undershoot) timestamps and values in an HRF series.",
     "filePath": "site/demos/hemodynamics/state.js",
     "name": "findPeakAndUndershoot",
@@ -16482,6 +16522,16 @@
       "demo"
     ],
     "testFile": "site/demos/hemodynamics/state.test.js"
+  },
+  {
+    "description": "Scans a Playwright browser cache directory for an installed Chromium or headless_shell binary.",
+    "filePath": "scripts/shader-parity/webgl2-harness.js",
+    "name": "findPlaywrightCachedChrome",
+    "tags": [
+      "shader-parity",
+      "shadows"
+    ],
+    "testFile": "site/integration/shadow-parity.test.js"
   },
   {
     "description": "Helper for findTrigger",
@@ -16523,6 +16573,16 @@
       "reference-renderer"
     ],
     "testFile": "crates/simbiguity-render/src/trace/tests.rs"
+  },
+  {
+    "description": "Sweeps the camera forward ray to find a probe point inside a target cascade with maximum UV margin away from cascade boundaries.",
+    "filePath": "xtask/src/shader_parity.rs",
+    "name": "find_cascade_probe",
+    "tags": [
+      "shader-parity",
+      "shadows"
+    ],
+    "testFile": "xtask/src/shader_parity_tests.rs"
   },
   {
     "description": "Finds particle overlaps in a spatial grid for broadphase collision.",
@@ -18480,6 +18540,26 @@
       "snow"
     ],
     "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
+    "description": "Serializes a precomputed ShadowCascadesRef payload into compact JSON for headless WebGL2 cascade parity tests.",
+    "filePath": "xtask/src/shader_parity.rs",
+    "name": "format_shadow_cascades_json",
+    "tags": [
+      "shader-parity",
+      "shadows"
+    ],
+    "testFile": "xtask/src/shader_parity_tests.rs"
+  },
+  {
+    "description": "Serializes a precomputed ShadowFilterRef payload into compact JSON for headless WebGL2 shadow-filter parity tests.",
+    "filePath": "xtask/src/shader_parity.rs",
+    "name": "format_shadow_filter_json",
+    "tags": [
+      "shader-parity",
+      "shadows"
+    ],
+    "testFile": "xtask/src/shader_parity_tests.rs"
   },
   {
     "description": "Forward Modified Beer–Lambert model: predicts natural-log optical density changes `ΔOD(λ_i)` at each wavelength given effective photon pathlengths `L_i = ρ · DPF_i` (metres) and haemoglobin changes (`mol/L`).",
@@ -21885,6 +21965,16 @@
     "testFile": "site/status/bench-section.test.js"
   },
   {
+    "description": "Returns true when CI or SHADOW_PARITY_REQUIRED environment flags forbid skipping headless WebGL2 parity tests.",
+    "filePath": "scripts/shader-parity/webgl2-harness.js",
+    "name": "isCiOrRequired",
+    "tags": [
+      "shader-parity",
+      "shadows"
+    ],
+    "testFile": "site/integration/shadow-parity.test.js"
+  },
+  {
     "description": "Checks whether pointer displacement exceeds the click-vs-drag threshold.",
     "filePath": "site/demos/flocks/pointer.js",
     "name": "isDragMotion",
@@ -22856,6 +22946,16 @@
     "testFile": "crates/simbiguity-render-wasm/src/shadows_scene.rs"
   },
   {
+    "description": "Launches headless Chromium via webgl2-harness.js to compile and render air.frag and motes.frag against Rust shadow_cascades.rs probe points and summarize selected quadrants.",
+    "filePath": "scripts/shader-parity/cascade-runner.js",
+    "name": "launchAndRenderCascadeSelection",
+    "tags": [
+      "shader-parity",
+      "shadows"
+    ],
+    "testFile": "site/integration/shadow-parity.test.js"
+  },
+  {
     "description": "Launches headless Chromium with ANGLE SwiftShader WebGL2, renders all shader variants into an RGBA32F FBO, and returns float readbacks.",
     "filePath": "scripts/shader-parity/webgl2-runner.js",
     "name": "launchAndRenderShadowVariants",
@@ -22863,7 +22963,7 @@
       "shader-parity",
       "shadows"
     ],
-    "testFile": "site/integration/shadow-parity.prototype.test.js"
+    "testFile": "site/integration/shadow-parity.test.js"
   },
   {
     "description": "Kubelka's finite-layer reflectance at one wavelength.",
@@ -24089,13 +24189,13 @@
   },
   {
     "description": "Resolves Playwright from local project or system node_modules paths and returns null when absent.",
-    "filePath": "scripts/shader-parity/webgl2-runner.js",
+    "filePath": "scripts/shader-parity/webgl2-harness.js",
     "name": "loadPlaywright",
     "tags": [
       "shader-parity",
       "shadows"
     ],
-    "testFile": "site/integration/shadow-parity.prototype.test.js"
+    "testFile": "site/integration/shadow-parity.test.js"
   },
   {
     "description": "Fetches and validates the realism array from report.json, degrading to an empty array on failure.",
@@ -24133,6 +24233,26 @@
     "filePath": "site/js/engines/rhythms.js",
     "name": "loadRhythms",
     "testFile": "site/js/engines/rhythms.test.js"
+  },
+  {
+    "description": "Invokes xtask shader-parity-ref shadow-cascades to load 3-cascade sun shadow matrices and quadrant probes directly from shadow_cascades.rs.",
+    "filePath": "scripts/shader-parity/shadow-filter.js",
+    "name": "loadRustShadowCascadesRef",
+    "tags": [
+      "shader-parity",
+      "shadows"
+    ],
+    "testFile": "site/integration/shadow-parity.test.js"
+  },
+  {
+    "description": "Invokes xtask shader-parity-ref shadow-filter to load exact f64 shadow-filter reference grids directly from shadow_filter.rs.",
+    "filePath": "scripts/shader-parity/shadow-filter.js",
+    "name": "loadRustShadowFilterRef",
+    "tags": [
+      "shader-parity",
+      "shadows"
+    ],
+    "testFile": "site/integration/shadow-parity.test.js"
   },
   {
     "description": "Loads and instantiates the signals WebAssembly bridge and returns its high-level evaluator API.",
@@ -25891,14 +26011,24 @@
     "testFile": "crates/simbiguity-render-wasm/src/aging_scene.rs"
   },
   {
-    "description": "Computes max and mean absolute error between GPU shadow visibility readback and filterLitFraction over the interior pixel margin.",
-    "filePath": "scripts/shader-parity/reference.js",
+    "description": "Compares GPU-readback shadow visibility against a Rust-emitted reference grid across the interior pixel margin.",
+    "filePath": "scripts/shader-parity/shadow-filter.js",
     "name": "measureInteriorParity",
     "tags": [
       "shader-parity",
       "shadows"
     ],
-    "testFile": "site/integration/shadow-parity.prototype.test.js"
+    "testFile": "site/integration/shadow-parity.test.js"
+  },
+  {
+    "description": "Computes maximum absolute normalized visibility difference between two GPU render passes across the interior pixel margin.",
+    "filePath": "scripts/shader-parity/shadow-filter.js",
+    "name": "measureInteriorPassDiff",
+    "tags": [
+      "shader-parity",
+      "shadows"
+    ],
+    "testFile": "site/integration/shadow-parity.test.js"
   },
   {
     "description": "Stimulates one end of a compartmental axon and measures spike arrival times and conduction speed between two electrodes.",
@@ -26973,7 +27103,7 @@
       "shader-parity",
       "shadows"
     ],
-    "testFile": "site/integration/shadow-parity.prototype.test.js"
+    "testFile": "site/integration/shadow-parity.test.js"
   },
   {
     "description": "In-memory pbr.frag fault injector that lowers MIN_FILTER_TEXELS from 1.5 to 0.5 to break the near-hard sun filter floor.",
@@ -26983,7 +27113,7 @@
       "shader-parity",
       "shadows"
     ],
-    "testFile": "site/integration/shadow-parity.prototype.test.js"
+    "testFile": "site/integration/shadow-parity.test.js"
   },
   {
     "description": "In-memory pbr.frag fault injector that transposes the 2D PCF Poisson-disc rotation matrix sign.",
@@ -26993,7 +27123,7 @@
       "shader-parity",
       "shadows"
     ],
-    "testFile": "site/integration/shadow-parity.prototype.test.js"
+    "testFile": "site/integration/shadow-parity.test.js"
   },
   {
     "description": "In-memory pbr.frag fault injector that freezes the per-frame TAA shadow rotation jitter at frame zero.",
@@ -27003,7 +27133,7 @@
       "shader-parity",
       "shadows"
     ],
-    "testFile": "site/integration/shadow-parity.prototype.test.js"
+    "testFile": "site/integration/shadow-parity.test.js"
   },
   {
     "description": "In-memory pbr.frag fault injector that replaces compare_bilinear_2d with nearest-texel shadow comparison.",
@@ -27013,7 +27143,7 @@
       "shader-parity",
       "shadows"
     ],
-    "testFile": "site/integration/shadow-parity.prototype.test.js"
+    "testFile": "site/integration/shadow-parity.test.js"
   },
   {
     "description": "In-memory pbr.frag fault injector that shifts tap zero of POISSON_12 to simulate a mismatched tap table.",
@@ -27023,7 +27153,7 @@
       "shader-parity",
       "shadows"
     ],
-    "testFile": "site/integration/shadow-parity.prototype.test.js"
+    "testFile": "site/integration/shadow-parity.test.js"
   },
   {
     "description": "The identifier right after a keyword prefix such as pub enum.",
@@ -28631,6 +28761,16 @@
     "testFile": "repo-rules/src/timing_budget_tests.rs"
   },
   {
+    "description": "Parses a non-empty comma-separated list of u64 TAA frame indices for shader-parity-ref CLI flags.",
+    "filePath": "xtask/src/shader_parity.rs",
+    "name": "parse_frames_csv",
+    "tags": [
+      "shader-parity",
+      "shadows"
+    ],
+    "testFile": "xtask/src/shader_parity_tests.rs"
+  },
+  {
     "description": "Extracts the per-step millisecond ceiling asserted in gi_frame_cost.",
     "filePath": "xtask/src/budget_restore.rs",
     "name": "parse_gi_step_budget_ms",
@@ -28783,6 +28923,26 @@
       "public-api"
     ],
     "testFile": "xtask/src/release_tests.rs"
+  },
+  {
+    "description": "Parses and validates CLI flags for xtask shader-parity-ref shadow-cascades.",
+    "filePath": "xtask/src/shader_parity.rs",
+    "name": "parse_shadow_cascades_args",
+    "tags": [
+      "shader-parity",
+      "shadows"
+    ],
+    "testFile": "xtask/src/shader_parity_tests.rs"
+  },
+  {
+    "description": "Parses and validates CLI flags for xtask shader-parity-ref shadow-filter.",
+    "filePath": "xtask/src/shader_parity.rs",
+    "name": "parse_shadow_filter_args",
+    "tags": [
+      "shader-parity",
+      "shadows"
+    ],
+    "testFile": "xtask/src/shader_parity_tests.rs"
   },
   {
     "description": "Helper for parse_solution_part",
@@ -33636,6 +33796,16 @@
     "testFile": "site/integration/wasm-size.test.js"
   },
   {
+    "description": "Validates a non-zero finite unshadowed denominator pixel and returns the normalized shadow visibility ratio for one index.",
+    "filePath": "scripts/shader-parity/shadow-filter.js",
+    "name": "readNormalizedPixel",
+    "tags": [
+      "shader-parity",
+      "shadows"
+    ],
+    "testFile": "site/integration/shadow-parity.test.js"
+  },
+  {
     "description": "Reads the current f64 output buffer from the perception WASM bridge into a JS array.",
     "filePath": "site/js/engines/perception.js",
     "name": "readOut",
@@ -34630,6 +34800,16 @@
     ]
   },
   {
+    "description": "Self-contained WebGL2 page renderer compiling unmodified air.frag and motes.frag and reading back radiance values for all-lit and single-shadowed-quadrant 2x2 cascade atlases.",
+    "filePath": "scripts/shader-parity/cascade-runner.js",
+    "name": "renderCascadeSelectionInPage",
+    "tags": [
+      "shader-parity",
+      "shadows"
+    ],
+    "testFile": "site/integration/shadow-parity.test.js"
+  },
+  {
     "description": "Builds a collapsible side-by-side Live, Reference, and FLIP heatmap comparison block for one demo.",
     "filePath": "site/status/realism-section.js",
     "name": "renderComparison",
@@ -35090,7 +35270,7 @@
       "shader-parity",
       "shadows"
     ],
-    "testFile": "site/integration/shadow-parity.prototype.test.js"
+    "testFile": "site/integration/shadow-parity.test.js"
   },
   {
     "description": "Evaluates the Silent Source null-space demo through WASM and updates both glass globes, comparison chart, and stats.",
@@ -37793,6 +37973,16 @@
     "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
   },
   {
+    "description": "Replaces a required literal anchor string in pbr.frag source for in-memory fault injection, throwing a diagnostic error when the anchor is missing.",
+    "filePath": "scripts/shader-parity/mutations.js",
+    "name": "replaceRequired",
+    "tags": [
+      "shader-parity",
+      "shadows"
+    ],
+    "testFile": "site/integration/shadow-parity.test.js"
+  },
+  {
     "description": "Stores a scene's answer in the text buffer and returns its length, or records the error and returns [`ERR_PARAM`].",
     "filePath": "crates/simbiguity-colour-wasm/src/lib.rs",
     "name": "reply",
@@ -37906,6 +38096,26 @@
       "smoothness"
     ],
     "testFile": "crates/simbiguity-render/src/taa.rs"
+  },
+  {
+    "description": "Polls Chrome's local DevTools HTTP endpoint to locate or create a blank page target and return its WebSocket debugger URL.",
+    "filePath": "scripts/shader-parity/webgl2-harness.js",
+    "name": "resolvePageWebSocketUrl",
+    "tags": [
+      "shader-parity",
+      "shadows"
+    ],
+    "testFile": "site/integration/shadow-parity.test.js"
+  },
+  {
+    "description": "Selects between direct CDP and Playwright backends according to explicit configuration, environment Chrome paths, and local availability.",
+    "filePath": "scripts/shader-parity/webgl2-harness.js",
+    "name": "resolveWebGL2Backend",
+    "tags": [
+      "shader-parity",
+      "shadows"
+    ],
+    "testFile": "site/integration/shadow-parity.test.js"
   },
   {
     "description": "Helper for resolve_collisions",
@@ -38637,6 +38847,16 @@
     "testFile": "xtask/src/release_tests.rs"
   },
   {
+    "description": "CLI entry point for xtask shader-parity-ref printing Rust reference parity JSON to stdout.",
+    "filePath": "xtask/src/shader_parity.rs",
+    "name": "run",
+    "tags": [
+      "shader-parity",
+      "shadows"
+    ],
+    "testFile": "xtask/tests/cli.rs"
+  },
+  {
     "description": "Runs batch budget and symbol analysis across all files listed in site/pkg-budget.txt for CLI JSON output.",
     "filePath": "scripts/wasm-size.js",
     "name": "runBatch",
@@ -38649,6 +38869,26 @@
     }
   },
   {
+    "description": "Loads Rust cascade references and shader sources and runs air.frag and motes.frag cascade selection parity in headless SwiftShader WebGL2.",
+    "filePath": "scripts/shader-parity/shadow-filter.js",
+    "name": "runCascadeParityInBrowser",
+    "tags": [
+      "shader-parity",
+      "shadows"
+    ],
+    "testFile": "site/integration/shadow-parity.test.js"
+  },
+  {
+    "description": "Runs a page function inside a headless SwiftShader WebGL2 browser via CDP or Playwright, throwing instead of skipping when CI or requireBrowser is set.",
+    "filePath": "scripts/shader-parity/webgl2-harness.js",
+    "name": "runInWebGL2Browser",
+    "tags": [
+      "shader-parity",
+      "shadows"
+    ],
+    "testFile": "site/integration/shadow-parity.test.js"
+  },
+  {
     "description": "Orchestrates headless SwiftShader WebGL2 rendering of pbr.frag variants and summarizes interior parity error metrics against reference math.",
     "filePath": "scripts/shader-parity/shadow-filter.js",
     "name": "runShadowParityInBrowser",
@@ -38656,7 +38896,17 @@
       "shader-parity",
       "shadows"
     ],
-    "testFile": "site/integration/shadow-parity.prototype.test.js"
+    "testFile": "site/integration/shadow-parity.test.js"
+  },
+  {
+    "description": "Executes cargo run -q -p xtask -- shader-parity-ref and parses its JSON reference payload from stdout.",
+    "filePath": "scripts/shader-parity/shadow-filter.js",
+    "name": "runXtaskParityRef",
+    "tags": [
+      "shader-parity",
+      "shadows"
+    ],
+    "testFile": "site/integration/shadow-parity.test.js"
   },
   {
     "description": "Runs Helmholtz two-site near and far stimulation latency subtraction on an axon and packs traces plus metrics.",
@@ -38794,6 +39044,16 @@
       "justification": "spawns cargo test as a subprocess",
       "kind": "platform-glue"
     }
+  },
+  {
+    "description": "Dispatches shader-parity-ref subcommands (shadow-filter or shadow-cascades) and returns their serialized JSON payload.",
+    "filePath": "xtask/src/shader_parity.rs",
+    "name": "run_to_json",
+    "tags": [
+      "shader-parity",
+      "shadows"
+    ],
+    "testFile": "xtask/src/shader_parity_tests.rs"
   },
   {
     "description": "Turns a libtest Running header into the binary's source root, e.g. src/lib.rs.",
@@ -39559,6 +39819,16 @@
     "testFile": "site/demos/landscape/controller.test.js"
   },
   {
+    "description": "Returns the first cascade index whose orthographic projection contains a world-space point, mirroring air.frag and motes.frag.",
+    "filePath": "xtask/src/shader_parity.rs",
+    "name": "select_cascade_for_point",
+    "tags": [
+      "shader-parity",
+      "shadows"
+    ],
+    "testFile": "xtask/src/shader_parity_tests.rs"
+  },
+  {
     "description": "Selects the best candidate key length above the IC threshold using Kasiski votes as a tie-breaker, folding harmonics to their smallest qualifying divisor.",
     "filePath": "crates/simbiguity-ciphers/src/analysis.rs",
     "name": "select_key_length",
@@ -39580,6 +39850,16 @@
       "colonisation"
     ],
     "testFile": "crates/simbiguity-plants/src/lib.rs"
+  },
+  {
+    "description": "Sends a single Runtime.evaluate JSON-RPC command over Node's built-in WebSocket to a Chrome DevTools page target and returns its value.",
+    "filePath": "scripts/shader-parity/webgl2-harness.js",
+    "name": "sendCdpEvaluate",
+    "tags": [
+      "shader-parity",
+      "shadows"
+    ],
+    "testFile": "site/integration/shadow-parity.test.js"
   },
   {
     "description": "Serializes active Bioelectric demo view state into a compact URL hash string.",
@@ -40143,14 +40423,24 @@
     "testFile": "site/js/gl-setup.test.js"
   },
   {
-    "description": "Prototype f64 JS mirror of shadow_filter::shadow_rotation_angle computing per-pixel per-frame temporal interleaved gradient noise.",
-    "filePath": "scripts/shader-parity/reference.js",
-    "name": "shadowRotationAngle",
+    "description": "Computes and formats the 3-cascade sun shadow reference JSON payload from simbiguity_render::shadow_cascades.",
+    "filePath": "xtask/src/shader_parity.rs",
+    "name": "shadow_cascades_reference_json",
     "tags": [
       "shader-parity",
       "shadows"
     ],
-    "testFile": "site/integration/shadow-parity.prototype.test.js"
+    "testFile": "xtask/src/shader_parity_tests.rs"
+  },
+  {
+    "description": "Computes and formats the shadow-filter reference JSON payload from simbiguity_render::shadow_filter.",
+    "filePath": "xtask/src/shader_parity.rs",
+    "name": "shadow_filter_reference_json",
+    "tags": [
+      "shader-parity",
+      "shadows"
+    ],
+    "testFile": "xtask/src/shader_parity_tests.rs"
   },
   {
     "description": "Deterministic per-pixel, per-frame PCF disc rotation angle (radians) using temporal interleaved gradient noise offset by the TAA frame step. Mirrors `pbr.frag` so TAA integrates many disc rotations over a 16-frame cycle.",
@@ -43344,6 +43634,16 @@
     "testFile": "site/demos/hemodynamics/readouts.test.js"
   },
   {
+    "description": "Normalizes raw GPU radiance readings from renderCascadeSelectionInPage into per-quadrant visibility ratios and identifies the uniquely shadowed cascade index.",
+    "filePath": "scripts/shader-parity/cascade-runner.js",
+    "name": "summarizeCascadeProbes",
+    "tags": [
+      "shader-parity",
+      "shadows"
+    ],
+    "testFile": "site/integration/shadow-parity.test.js"
+  },
+  {
     "description": "Converts per-variant GPU shadow readbacks into soft frame 0, soft frame 7, active sun floor, and all-dark parity metrics.",
     "filePath": "scripts/shader-parity/shadow-filter.js",
     "name": "summarizeVariantParity",
@@ -43351,7 +43651,7 @@
       "shader-parity",
       "shadows"
     ],
-    "testFile": "site/integration/shadow-parity.prototype.test.js"
+    "testFile": "site/integration/shadow-parity.test.js"
   },
   {
     "description": "The band weights summed afresh from the colour-matching table: what [`BAND_XYZ`] was written out from.",
@@ -44279,6 +44579,16 @@
     "testFile": "crates/simbiguity-fluids/src/flip/transfer.rs"
   },
   {
+    "description": "Cleanly terminates a spawned headless browser child process with SIGTERM and a bounded SIGKILL fallback.",
+    "filePath": "scripts/shader-parity/webgl2-harness.js",
+    "name": "terminateChildProcess",
+    "tags": [
+      "shader-parity",
+      "shadows"
+    ],
+    "testFile": "site/integration/shadow-parity.test.js"
+  },
+  {
     "description": "Wraps a validated terrain Bridge instance into the public terrain engine API exposing PRESETS and world construction.",
     "filePath": "site/js/engines/terrain.js",
     "name": "terrainApi",
@@ -44897,14 +45207,14 @@
     "testFile": "repo-rules/src/wasm_budget_tests.rs"
   },
   {
-    "description": "Builds a synthetic tilted-edge Float32Array shadow distance map matching shadow_filter::tests::tilted_edge_map.",
-    "filePath": "scripts/shader-parity/reference.js",
-    "name": "tiltedEdgeMap",
+    "description": "Builds the synthetic tilted-edge f32 shadow distance map with blocker depth 1.0 on one half and FAR on the other.",
+    "filePath": "xtask/src/shader_parity.rs",
+    "name": "tilted_edge_map",
     "tags": [
       "shader-parity",
       "shadows"
     ],
-    "testFile": "site/integration/shadow-parity.prototype.test.js"
+    "testFile": "xtask/src/shader_parity_tests.rs"
   },
   {
     "description": "Seconds at a constant rate to go from one progress to another; infinite with no rate.",
@@ -46693,6 +47003,16 @@
       "neurons"
     ],
     "testFile": "crates/simbiguity-neurons/src/kinetics.rs"
+  },
+  {
+    "description": "Watches headless Chrome stderr until DevTools prints its listening WebSocket URL and returns the bound TCP port.",
+    "filePath": "scripts/shader-parity/webgl2-harness.js",
+    "name": "waitForDevToolsPort",
+    "tags": [
+      "shader-parity",
+      "shadows"
+    ],
+    "testFile": "site/integration/shadow-parity.test.js"
   },
   {
     "description": "Wakes every sleeping body joined through any chain of joints to an awake one.",
@@ -49559,6 +49879,26 @@
       "heat"
     ],
     "testFile": "crates/simbiguity-thermal-wasm/src/readouts.rs"
+  },
+  {
+    "description": "Writes a slice of f32 distance values as a compact JSON number array.",
+    "filePath": "xtask/src/shader_parity.rs",
+    "name": "write_f32_array",
+    "tags": [
+      "shader-parity",
+      "shadows"
+    ],
+    "testFile": "xtask/src/shader_parity_tests.rs"
+  },
+  {
+    "description": "Writes a slice of exact f64 reference values as a compact JSON number array.",
+    "filePath": "xtask/src/shader_parity.rs",
+    "name": "write_f64_array",
+    "tags": [
+      "shader-parity",
+      "shadows"
+    ],
+    "testFile": "xtask/src/shader_parity_tests.rs"
   },
   {
     "description": "Serializes three-species Conservatory garden counts, extinction flags, and season status to readout JSON.",

@@ -1,27 +1,14 @@
-// Headless Chromium (ANGLE + SwiftShader) WebGL2 runner for shadow-filter
-// shader parity checks.
+// Headless Chromium (ANGLE + SwiftShader) WebGL2 runner for `pbr.frag`
+// shadow-filter parity checks (re-exports cascade runner for compatibility).
 
-import path from "node:path";
-import { createRequire } from "node:module";
-import { FAR, tiltedEdgeMap } from "./reference.js";
+import { loadPlaywright, runInWebGL2Browser } from "./webgl2-harness.js";
 
-/** Resolves Playwright from standard local/global paths, or returns null when absent. */
-export function loadPlaywright(repoRoot) {
-  const require = createRequire(import.meta.url);
-  const candidates = [
-    "playwright",
-    path.join(repoRoot, ".codeyam/node_modules/playwright"),
-    "/usr/lib/node_modules/playwright",
-  ];
-  for (const id of candidates) {
-    try {
-      return require(id);
-    } catch {
-      // Try next installation path.
-    }
-  }
-  return null;
-}
+export { loadPlaywright };
+export {
+  summarizeCascadeProbes,
+  renderCascadeSelectionInPage,
+  launchAndRenderCascadeSelection,
+} from "./cascade-runner.js";
 
 /**
  * Builds the flat XZ receiver plane (`y = -4.0`, `refDist = 2.0`) and matching
@@ -56,20 +43,29 @@ export function buildShadowSceneGeometry(size) {
   return { verts, orthoMat, identity, yPlane, refDist: 2.0 };
 }
 
-/** Builds the three `R32F` test shadow maps (tilted edge, all-lit, all-dark). */
-export function buildShadowMaps(mapSize, edgeAngleDeg) {
-  if (!Number.isInteger(mapSize) || mapSize <= 0) {
-    throw new RangeError(`mapSize must be a positive integer, got ${mapSize}`);
+/** Builds typed `R32F` test shadow maps directly from the Rust `xtask` reference payload. */
+export function buildShadowMaps(rustRef) {
+  if (!rustRef || !Number.isInteger(rustRef.size) || rustRef.size <= 0) {
+    throw new RangeError("rustRef with positive integer size is required");
   }
-  const edgeMap = tiltedEdgeMap(mapSize, (edgeAngleDeg * Math.PI) / 180);
-  const allLitMap = new Float32Array(mapSize * mapSize).fill(FAR);
-  const allDarkMap = new Float32Array(mapSize * mapSize).fill(1.0);
-  return { edgeMap, allLitMap, allDarkMap };
+  const count = rustRef.size * rustRef.size;
+  if (!Array.isArray(rustRef.maps?.edge) || rustRef.maps.edge.length !== count) {
+    throw new RangeError(`rustRef.maps.edge must have length ${count}`);
+  }
+  if (!Array.isArray(rustRef.maps?.allDark) || rustRef.maps.allDark.length !== count) {
+    throw new RangeError(`rustRef.maps.allDark must have length ${count}`);
+  }
+  const far = Number.isFinite(rustRef.far) ? rustRef.far : 1.0e30;
+  return {
+    edgeMap: Float32Array.from(rustRef.maps.edge),
+    allLitMap: new Float32Array(count).fill(far),
+    allDarkMap: Float32Array.from(rustRef.maps.allDark),
+  };
 }
 
 /**
- * Serialized browser-side WebGL2 renderer passed to `page.evaluate`.
- * Must stay self-contained so Playwright can serialize it cleanly.
+ * Serialized browser-side WebGL2 renderer passed to Playwright/CDP evaluation.
+ * Must stay self-contained so it serializes cleanly into the page context.
  */
 export function renderShadowVariantsInPage({
   meshVertSrc,
@@ -81,6 +77,8 @@ export function renderShadowVariantsInPage({
   edgeArr,
   litArr,
   darkArr,
+  softRadius = 5.0,
+  sunLightSize = 0.00465,
 }) {
   const canvas = document.createElement("canvas");
   canvas.width = size;
@@ -279,61 +277,54 @@ export function renderShadowVariantsInPage({
     return Array.from({ length: size * size }, (_, i) => buf[i * 4]);
   }
 
+  const softLightSize = softRadius / 1.5;
   const out = {};
   for (const [name, fsSrc] of Object.entries(shaderVariants)) {
     const prog = linkProgram(meshVertSrc, fsSrc);
     out[name] = {
-      unlit: drawShadowPass(prog, 5.0 / 1.5, 0, litArr),
-      soft0: drawShadowPass(prog, 5.0 / 1.5, 0, edgeArr),
-      soft7: drawShadowPass(prog, 5.0 / 1.5, 7, edgeArr),
-      sunHard: drawShadowPass(prog, 0.00465, 0, edgeArr),
-      allDark: drawShadowPass(prog, 5.0 / 1.5, 0, darkArr),
+      unlit: drawShadowPass(prog, softLightSize, 0, litArr),
+      soft0: drawShadowPass(prog, softLightSize, 0, edgeArr),
+      soft7: drawShadowPass(prog, softLightSize, 7, edgeArr),
+      soft16: drawShadowPass(prog, softLightSize, 16, edgeArr),
+      sunHard: drawShadowPass(prog, sunLightSize, 0, edgeArr),
+      allDark: drawShadowPass(prog, softLightSize, 0, darkArr),
     };
   }
   return out;
 }
 
 /**
- * Launches headless Chromium (ANGLE + SwiftShader) and renders every shader
- * variant against the synthetic shadow maps.
+ * Launches headless Chromium (ANGLE + SwiftShader) via `webgl2-harness.js` and
+ * renders every `pbr.frag` shader variant against the Rust-emitted shadow maps.
  */
 export async function launchAndRenderShadowVariants({
   repoRoot,
   meshVertSrc,
   variants,
-  mapSize = 64,
-  edgeAngleDeg = 30,
+  rustRef,
+  backend = "auto",
+  chromePath,
+  requireBrowser = false,
 }) {
-  const pw = loadPlaywright(repoRoot);
-  if (!pw) return { available: false, reason: "Playwright not installed" };
-
-  const geometry = buildShadowSceneGeometry(mapSize);
-  const maps = buildShadowMaps(mapSize, edgeAngleDeg);
-  const browser = await pw.chromium.launch({
-    headless: true,
-    args: [
-      "--use-gl=angle",
-      "--use-angle=swiftshader",
-      "--enable-unsafe-swiftshader",
-      "--ignore-gpu-blocklist",
-    ],
-  });
-
-  try {
-    const page = await browser.newPage();
-    const rendered = await page.evaluate(renderShadowVariantsInPage, {
+  const geometry = buildShadowSceneGeometry(rustRef.size);
+  const maps = buildShadowMaps(rustRef);
+  const run = await runInWebGL2Browser(
+    renderShadowVariantsInPage,
+    {
       meshVertSrc,
       shaderVariants: variants,
-      size: mapSize,
+      size: rustRef.size,
       verts: geometry.verts,
       orthoMat: geometry.orthoMat,
       identity: geometry.identity,
       edgeArr: Array.from(maps.edgeMap),
       litArr: Array.from(maps.allLitMap),
       darkArr: Array.from(maps.allDarkMap),
-    });
-    return { available: true, rendered, maps };
-  } finally {
-    await browser.close();
-  }
+      softRadius: rustRef.softRadius,
+      sunLightSize: rustRef.sunLightSize,
+    },
+    { repoRoot, backend, chromePath, requireBrowser },
+  );
+  if (!run.available) return run;
+  return { available: true, backend: run.backend, rendered: run.value, maps };
 }

@@ -39,10 +39,14 @@ import {
 
 const REPO_ROOT = path.resolve(new URL("../..", import.meta.url).pathname);
 const REPORT_PATH = path.join(REPO_ROOT, "docs/webgpu-report.md");
-const FOLLOWUP_PLAN_PATH = path.join(
-  REPO_ROOT,
-  ".codeyam/plans/add-webgpu-compute-photo-mode-for-gpu-path-traced-stills.md",
-);
+const FOLLOWUP_PLAN_CANDIDATES = [
+  path.join(REPO_ROOT, ".codeyam/plans/add-webgpu-compute-photo-mode-for-gpu-path-traced-stills.md"),
+  path.join(
+    REPO_ROOT,
+    ".codeyam/plans/completed/add-webgpu-compute-photo-mode-for-gpu-path-traced-stills.md",
+  ),
+];
+const resolveFollowupPlanPath = () => FOLLOWUP_PLAN_CANDIDATES.find((p) => fs.existsSync(p)) ?? null;
 const BENCH_HTML_PATH = path.join(REPO_ROOT, "scripts/webgpu-prototype/browser-bench.html");
 
 let cachedParityRunPromise = null;
@@ -377,7 +381,8 @@ describe("webgpu prototype scene layout and harness helpers", () => {
 describe("webgpu investigation acceptance checks", () => {
   // Verifies acceptance value report_written: report exists with measured numbers, hardware named, recommendation, and proposed plan.
   it("report_written", () => {
-    const reportCount = fs.existsSync(REPORT_PATH) && fs.existsSync(FOLLOWUP_PLAN_PATH) ? 1 : 0;
+    const followupPlanPath = resolveFollowupPlanPath();
+    const reportCount = fs.existsSync(REPORT_PATH) && Boolean(followupPlanPath) ? 1 : 0;
     assert.equal(reportCount, 1, "docs/webgpu-report.md and proposed production plan must exist");
     const report = fs.readFileSync(REPORT_PATH, "utf8");
     assert.match(report, /Intel\(R\) Xeon/);
@@ -391,7 +396,7 @@ describe("webgpu investigation acceptance checks", () => {
     assert.match(report, /4,731/);
     assert.match(report, /1,456/);
 
-    const plan = fs.readFileSync(FOLLOWUP_PLAN_PATH, "utf8");
+    const plan = fs.readFileSync(followupPlanPath, "utf8");
     assert.match(plan, /Acceptance Values/);
     assert.match(plan, /webgpu_photo_matches_cpu_noon/);
   });

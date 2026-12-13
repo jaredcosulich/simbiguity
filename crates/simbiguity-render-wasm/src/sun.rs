@@ -13,7 +13,7 @@ use simbiguity_math::Vec3;
 use simbiguity_render::{encode_frame, CommandBuffer, FrameBuf, Mesh, NodeId, OrbitCamera, Scene};
 use simbiguity_sky::DayTimes;
 
-use crate::status::{fail, ERR_HANDLE, ERR_INDEX, OK};
+use crate::status::{fail, ERR_INDEX, OK};
 use crate::sun_scene::{apply, sun_room, sun_sky, SunSettings, SunSky};
 
 /// Values `render_sun_readouts` reports, in order (see [`SunView::readouts`]).
@@ -246,7 +246,7 @@ pub extern "C" fn render_sun_free(h: u32) -> i32 {
                 *slot = None;
                 OK
             }
-            _ => fail(ERR_HANDLE, std::format!("no sun view with handle {h}")),
+            _ => crate::status::fail_handle("sun", h),
         }
     })
 }
@@ -362,6 +362,7 @@ pub extern "C" fn render_sun_mesh_indices_len(h: u32, i: u32) -> i32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::status::ERR_HANDLE;
 
     fn readouts(h: u32) -> [f64; SU_READOUT_COUNT] {
         assert_eq!(render_sun_readouts(h), SU_READOUT_COUNT as i32);

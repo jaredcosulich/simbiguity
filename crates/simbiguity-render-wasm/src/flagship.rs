@@ -4,10 +4,23 @@
 //! curtain, dynamic resolution governor, and 3-seed chair comparison mode.
 
 mod bake;
+mod dispatch;
+mod photo;
 pub use bake::{
     render_flagship_load_bake, render_flagship_mesh_lightmap_uv_len,
     render_flagship_mesh_lightmap_uv_ptr, render_flagship_set_bake_enabled,
     render_flagship_set_carried_box, render_flagship_set_ev100, render_flagship_set_light_scales,
+};
+pub(crate) use dispatch::{
+    with_view_f64_0, with_view_i32_0, with_view_i32_f64, with_view_i32_u32, with_view_i32_u32_2,
+    with_view_ptr_0, with_view_ptr_u32,
+};
+pub use photo::{
+    render_flagship_photo_begin, render_flagship_photo_pixels_len,
+    render_flagship_photo_pixels_ptr, render_flagship_photo_progress, render_flagship_photo_step,
+    render_flagship_trace_camera, render_flagship_trace_camera_ptr,
+    render_flagship_trace_scene_pack, render_flagship_trace_scene_pack_len,
+    render_flagship_trace_scene_pack_ptr,
 };
 
 use std::cell::RefCell;
@@ -58,6 +71,9 @@ pub struct FlagshipView {
     buf: FrameBuf,
     cmds: CommandBuffer,
     readouts: [f64; FLAGSHIP_READOUT_COUNT],
+    trace_pack: Vec<u8>,
+    trace_camera: [f32; simbiguity_render::trace::GPU_CAMERA_UNIFORM_FLOATS],
+    photo: Option<simbiguity_render::PhotoRenderer>,
 }
 
 impl FlagshipView {
@@ -123,6 +139,9 @@ impl FlagshipView {
             buf,
             cmds: CommandBuffer::new(),
             readouts: [0.0; FLAGSHIP_READOUT_COUNT],
+            trace_pack: Vec::new(),
+            trace_camera: [0.0; simbiguity_render::trace::GPU_CAMERA_UNIFORM_FLOATS],
+            photo: None,
         };
         view.refresh_readouts();
         view
@@ -341,8 +360,8 @@ pub extern "C" fn render_flagship_free(handle: u32) -> i32 {
 /// Switches lighting preset (`0` noon, `1` golden hour, `2` lamplight, `3` moonlight).
 #[no_mangle]
 pub extern "C" fn render_flagship_set_preset(handle: u32, preset: u32) -> i32 {
-    with_view(handle, ERR_HANDLE, |v| {
-        v.set_preset(FlagshipPreset::from_code(preset));
+    with_view_i32_u32(handle, preset, |v, p| {
+        v.set_preset(FlagshipPreset::from_code(p));
         OK
     })
 }
@@ -350,8 +369,8 @@ pub extern "C" fn render_flagship_set_preset(handle: u32, preset: u32) -> i32 {
 /// Switches view mode (`0` room, `1` three-seed chair showcase).
 #[no_mangle]
 pub extern "C" fn render_flagship_set_mode(handle: u32, mode: u32) -> i32 {
-    with_view(handle, ERR_HANDLE, |v| {
-        v.set_mode(FlagshipViewMode::from_code(mode));
+    with_view_i32_u32(handle, mode, |v, m| {
+        v.set_mode(FlagshipViewMode::from_code(m));
         OK
     })
 }
@@ -359,8 +378,8 @@ pub extern "C" fn render_flagship_set_mode(handle: u32, mode: u32) -> i32 {
 /// Rebuilds the active view with a new base seed.
 #[no_mangle]
 pub extern "C" fn render_flagship_set_seed(handle: u32, seed: u32) -> i32 {
-    with_view(handle, ERR_HANDLE, |v| {
-        v.set_seed(u64::from(seed.max(1)));
+    with_view_i32_u32(handle, seed, |v, s| {
+        v.set_seed(u64::from(s.max(1)));
         OK
     })
 }
@@ -386,8 +405,8 @@ pub extern "C" fn render_flagship_step(handle: u32, forward: f64, strafe: f64, d
 /// Advances eye auto-exposure by `dt` seconds (leaving walking/cloth unchanged).
 #[no_mangle]
 pub extern "C" fn render_flagship_step_exposure(handle: u32, dt: f64) -> i32 {
-    with_view(handle, ERR_HANDLE, |v| {
-        v.step_exposure(dt);
+    with_view_i32_f64(handle, dt, |v, d| {
+        v.step_exposure(d);
         OK
     })
 }
@@ -395,8 +414,8 @@ pub extern "C" fn render_flagship_step_exposure(handle: u32, dt: f64) -> i32 {
 /// Updates dynamic resolution from the latest frame duration in milliseconds.
 #[no_mangle]
 pub extern "C" fn render_flagship_report_frame_ms(handle: u32, frame_ms: f64) -> i32 {
-    with_view(handle, ERR_HANDLE, |v| {
-        v.report_frame_ms(frame_ms);
+    with_view_i32_f64(handle, frame_ms, |v, ms| {
+        v.report_frame_ms(ms);
         OK
     })
 }
@@ -404,7 +423,7 @@ pub extern "C" fn render_flagship_report_frame_ms(handle: u32, frame_ms: f64) ->
 /// Resets camera and curtain to the default pose for the current preset/mode.
 #[no_mangle]
 pub extern "C" fn render_flagship_reset(handle: u32) -> i32 {
-    with_view(handle, ERR_HANDLE, |v| {
+    with_view_i32_0(handle, |v| {
         *v = FlagshipView::new(v.room.preset, v.room.mode, v.room.seed);
         OK
     })
@@ -413,156 +432,148 @@ pub extern "C" fn render_flagship_reset(handle: u32) -> i32 {
 /// Encodes one frame into draw commands; returns the word count.
 #[no_mangle]
 pub extern "C" fn render_flagship_encode(handle: u32, width: u32, height: u32) -> i32 {
-    with_view(handle, ERR_HANDLE, |v| v.encode(width, height).len() as i32)
+    with_view_i32_u32_2(handle, width, height, |v, w, h| v.encode(w, h).len() as i32)
 }
 
 /// Pointer to the encoded draw-command words.
 #[no_mangle]
 pub extern "C" fn render_flagship_commands_ptr(handle: u32) -> *const u32 {
-    with_view(handle, core::ptr::null(), |v| v.cmds.words().as_ptr())
+    with_view_ptr_0(handle, |v| v.cmds.words().as_ptr().cast()).cast()
 }
 
 /// Number of meshes in the flagship scene.
 #[no_mangle]
 pub extern "C" fn render_flagship_mesh_count(handle: u32) -> i32 {
-    with_view(handle, ERR_HANDLE, |v| v.room.scene.meshes.len() as i32)
+    with_view_i32_0(handle, |v| v.room.scene.meshes.len() as i32)
+}
+
+#[inline(never)]
+fn flagship_mesh_len(handle: u32, index: u32, kind: u32) -> i32 {
+    with_view_i32_u32_2(handle, index, kind, |v, idx, k| {
+        match v.room.scene.meshes.get(idx as usize) {
+            Some(m) => match k {
+                0 => m.vertices.len() as i32,
+                1 => m.indices.len() as i32,
+                _ => m.surface.len() as i32,
+            },
+            None => crate::status::fail_str(ERR_INDEX, "mesh index out of range"),
+        }
+    })
+}
+
+#[inline(never)]
+fn flagship_mesh_ptr(handle: u32, index: u32, kind: u32) -> *const () {
+    let mut out = core::ptr::null();
+    with_view_dyn(handle, &mut |v| {
+        if let Some(m) = v.room.scene.meshes.get(index as usize) {
+            out = match kind {
+                0 => m.vertices.as_ptr().cast(),
+                1 => m.indices.as_ptr().cast(),
+                _ => m.surface.as_ptr().cast(),
+            };
+        }
+    });
+    out
+}
+
+#[inline(never)]
+fn flagship_tex_stat(handle: u32, index: u32, kind: u32) -> i32 {
+    with_view_i32_u32_2(handle, index, kind, |v, idx, k| {
+        match v.room.scene.textures.get(idx as usize) {
+            Some(t) => match k {
+                0 => t.width as i32,
+                1 => t.height as i32,
+                2 => i32::from(t.srgb),
+                _ => t.pixels.len() as i32,
+            },
+            None => crate::status::fail_str(ERR_INDEX, "texture index out of range"),
+        }
+    })
 }
 
 /// Vertex float count of mesh `index`.
 #[no_mangle]
 pub extern "C" fn render_flagship_mesh_vertices_len(handle: u32, index: u32) -> i32 {
-    with_view(handle, ERR_HANDLE, |v| {
-        match v.room.scene.meshes.get(index as usize) {
-            Some(m) => m.vertices.len() as i32,
-            None => fail(ERR_INDEX, "mesh index out of range".into()),
-        }
-    })
+    flagship_mesh_len(handle, index, 0)
 }
 
 /// Pointer to vertex floats of mesh `index`.
 #[no_mangle]
 pub extern "C" fn render_flagship_mesh_vertices_ptr(handle: u32, index: u32) -> *const f32 {
-    with_view(handle, core::ptr::null(), |v| {
-        v.room
-            .scene
-            .meshes
-            .get(index as usize)
-            .map_or(core::ptr::null(), |m| m.vertices.as_ptr())
-    })
+    flagship_mesh_ptr(handle, index, 0).cast()
 }
 
 /// Index count of mesh `index`.
 #[no_mangle]
 pub extern "C" fn render_flagship_mesh_indices_len(handle: u32, index: u32) -> i32 {
-    with_view(handle, ERR_HANDLE, |v| {
-        match v.room.scene.meshes.get(index as usize) {
-            Some(m) => m.indices.len() as i32,
-            None => fail(ERR_INDEX, "mesh index out of range".into()),
-        }
-    })
+    flagship_mesh_len(handle, index, 1)
 }
 
 /// Pointer to triangle indices of mesh `index`.
 #[no_mangle]
 pub extern "C" fn render_flagship_mesh_indices_ptr(handle: u32, index: u32) -> *const u32 {
-    with_view(handle, core::ptr::null(), |v| {
-        v.room
-            .scene
-            .meshes
-            .get(index as usize)
-            .map_or(core::ptr::null(), |m| m.indices.as_ptr())
-    })
+    flagship_mesh_ptr(handle, index, 1).cast()
 }
 
 /// Surface (UV + tangent) float count of mesh `index`.
 #[no_mangle]
 pub extern "C" fn render_flagship_mesh_surface_len(handle: u32, index: u32) -> i32 {
-    with_view(handle, ERR_HANDLE, |v| {
-        match v.room.scene.meshes.get(index as usize) {
-            Some(m) => m.surface.len() as i32,
-            None => fail(ERR_INDEX, "mesh index out of range".into()),
-        }
-    })
+    flagship_mesh_len(handle, index, 2)
 }
 
 /// Pointer to surface floats of mesh `index`.
 #[no_mangle]
 pub extern "C" fn render_flagship_mesh_surface_ptr(handle: u32, index: u32) -> *const f32 {
-    with_view(handle, core::ptr::null(), |v| {
-        v.room
-            .scene
-            .meshes
-            .get(index as usize)
-            .map_or(core::ptr::null(), |m| m.surface.as_ptr())
-    })
+    flagship_mesh_ptr(handle, index, 2).cast()
 }
 
 /// Number of procedural textures uploaded in the scene.
 #[no_mangle]
 pub extern "C" fn render_flagship_texture_count(handle: u32) -> i32 {
-    with_view(handle, ERR_HANDLE, |v| v.room.scene.textures.len() as i32)
+    with_view_i32_0(handle, |v| v.room.scene.textures.len() as i32)
 }
 
 /// Width of texture `index`.
 #[no_mangle]
 pub extern "C" fn render_flagship_texture_width(handle: u32, index: u32) -> i32 {
-    with_view(handle, ERR_HANDLE, |v| {
-        match v.room.scene.textures.get(index as usize) {
-            Some(t) => t.width as i32,
-            None => fail(ERR_INDEX, "texture index out of range".into()),
-        }
-    })
+    flagship_tex_stat(handle, index, 0)
 }
 
 /// Height of texture `index`.
 #[no_mangle]
 pub extern "C" fn render_flagship_texture_height(handle: u32, index: u32) -> i32 {
-    with_view(handle, ERR_HANDLE, |v| {
-        match v.room.scene.textures.get(index as usize) {
-            Some(t) => t.height as i32,
-            None => fail(ERR_INDEX, "texture index out of range".into()),
-        }
-    })
+    flagship_tex_stat(handle, index, 1)
 }
 
 /// `1` if texture `index` is sRGB, `0` if linear.
 #[no_mangle]
 pub extern "C" fn render_flagship_texture_srgb(handle: u32, index: u32) -> i32 {
-    with_view(handle, ERR_HANDLE, |v| {
-        match v.room.scene.textures.get(index as usize) {
-            Some(t) => i32::from(t.srgb),
-            None => fail(ERR_INDEX, "texture index out of range".into()),
-        }
-    })
+    flagship_tex_stat(handle, index, 2)
 }
 
 /// Byte length of texture `index`.
 #[no_mangle]
 pub extern "C" fn render_flagship_texture_pixels_len(handle: u32, index: u32) -> i32 {
-    with_view(handle, ERR_HANDLE, |v| {
-        match v.room.scene.textures.get(index as usize) {
-            Some(t) => t.pixels.len() as i32,
-            None => fail(ERR_INDEX, "texture index out of range".into()),
-        }
-    })
+    flagship_tex_stat(handle, index, 3)
 }
 
 /// Pointer to RGBA8 bytes of texture `index`.
 #[no_mangle]
 pub extern "C" fn render_flagship_texture_pixels_ptr(handle: u32, index: u32) -> *const u8 {
-    with_view(handle, core::ptr::null(), |v| {
+    with_view_ptr_u32(handle, index, |v, idx| {
         v.room
             .scene
             .textures
-            .get(index as usize)
-            .map_or(core::ptr::null(), |t| t.pixels.as_ptr())
+            .get(idx as usize)
+            .map_or(core::ptr::null(), |t| t.pixels.as_ptr().cast())
     })
+    .cast()
 }
 
 /// Populates and returns the readout count.
 #[no_mangle]
 pub extern "C" fn render_flagship_readouts(handle: u32) -> i32 {
-    with_view(handle, ERR_HANDLE, |v| {
+    with_view_i32_0(handle, |v| {
         v.refresh_readouts();
         FLAGSHIP_READOUT_COUNT as i32
     })
@@ -571,7 +582,7 @@ pub extern "C" fn render_flagship_readouts(handle: u32) -> i32 {
 /// Pointer to the `f64` readouts slice.
 #[no_mangle]
 pub extern "C" fn render_flagship_readouts_ptr(handle: u32) -> *const f64 {
-    with_view(handle, core::ptr::null(), |v| v.readouts.as_ptr())
+    with_view_ptr_0(handle, |v| v.readouts.as_ptr().cast()).cast()
 }
 
 #[cfg(test)]

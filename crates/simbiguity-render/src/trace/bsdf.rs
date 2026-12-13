@@ -402,7 +402,7 @@ impl Bsdf {
 
     /// Converts a non-Lambert BSDF into its equivalent [`Material`] for exact
     /// evaluation through [`crate::brdf::brdf_in_frame`].
-    fn as_material(&self) -> Material {
+    pub(crate) fn as_material(&self) -> Material {
         match *self {
             Bsdf::Lambert { albedo } => Material::lit(albedo.map(|c| c as f32)),
             Bsdf::Ggx {

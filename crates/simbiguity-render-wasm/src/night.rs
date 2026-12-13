@@ -19,7 +19,7 @@ use crate::night_scene::{
     average_luminance, night_scene, NightMode, CHART, HALL_NITS, LAMP_AT, LAMP_LUMENS, LUX_MAX,
     LUX_MIN, MOONLIGHT_LUX, RED_PATCH,
 };
-use crate::status::{fail, ERR_HANDLE, ERR_INDEX, OK};
+use crate::status::OK;
 
 /// Values `render_night_readouts` reports, in order.
 pub const NIGHT_READOUT_COUNT: usize = 8;
@@ -210,7 +210,7 @@ fn with_dyn(
 #[no_mangle]
 pub extern "C" fn render_night_new(mode: u32, lux: f64, lamp: u32, vision: u32) -> i32 {
     let Some(mode) = NightMode::from_index(mode) else {
-        return fail(ERR_INDEX, std::format!("no night mode {mode}"));
+        return crate::status::fail_index("night mode", mode);
     };
     VIEWS.with(|t| {
         let mut t = t.borrow_mut();
@@ -232,7 +232,7 @@ pub extern "C" fn render_night_free(h: u32) -> i32 {
                 *slot = None;
                 OK
             }
-            _ => fail(ERR_HANDLE, std::format!("no night view with handle {h}")),
+            _ => crate::status::fail_handle("night", h),
         }
     })
 }
@@ -358,6 +358,7 @@ pub extern "C" fn render_night_mesh_indices_len(h: u32, i: u32) -> i32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::status::{ERR_HANDLE, ERR_INDEX};
     use simbiguity_render::{Command, Uniform};
 
     fn frame(h: u32) -> Vec<Command> {

@@ -571,6 +571,27 @@ impl TraceScene {
         }
         best
     }
+
+    /// Read-only access to the shared triangle [`Bvh`].
+    pub fn bvh(&self) -> &Bvh {
+        &self.bvh
+    }
+
+    /// Per-material shadow-casting flags (indexed by [`TraceTriangle::material`]).
+    pub fn casts_shadow(&self) -> &[bool] {
+        &self.casts_shadow
+    }
+
+    /// Per-triangle vertex tangents and bitangent signs (`empty` if none).
+    pub fn tangents(&self) -> &[([Vec3; 3], f64)] {
+        &self.tangents
+    }
+
+    /// Serializes this scene and its existing [`Bvh`] into the deterministic
+    /// 16-byte-aligned `WGPT` binary buffer consumed by the WebGPU path tracer.
+    pub fn pack_gpu_scene(&self) -> Vec<u8> {
+        crate::trace::gpu_pack::pack_trace_scene_only(self)
+    }
 }
 
 /// Checks whether a visible unlit bulb mesh sits at `position` so the point

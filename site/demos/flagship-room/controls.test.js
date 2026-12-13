@@ -57,6 +57,7 @@ function fakeFlagshipDoc() {
     "carry-box": makeEl(),
     "carry-box-val": makeEl(),
     "breeze-toggle": makeEl(),
+    "photo-toggle": makeEl(),
     reset: makeEl(),
   };
   const doc = {
@@ -148,12 +149,16 @@ describe("bindFlagshipControls", () => {
     const { doc, els, presets, modes, seeds } = fakeFlagshipDoc();
     const patches = [];
     let breeze = false;
+    let photoClicks = 0;
     let resets = 0;
     bindFlagshipControls(doc, {
       onRebuild: (p) => patches.push(p),
       onToggleBreeze: () => {
         breeze = !breeze;
         return breeze;
+      },
+      onTogglePhoto: () => {
+        photoClicks += 1;
       },
       onReset: () => {
         resets += 1;
@@ -165,6 +170,7 @@ describe("bindFlagshipControls", () => {
     modes[3].emit("click");
     seeds[2].emit("click");
     els["breeze-toggle"].emit("click");
+    els["photo-toggle"].emit("click");
     els.reset.emit("click");
     assert.deepEqual(patches, [
       { preset: "golden", mode: "room" },
@@ -174,6 +180,7 @@ describe("bindFlagshipControls", () => {
       { seed: 303 },
     ]);
     assert.equal(els["breeze-toggle"].attrs["aria-pressed"], "true");
+    assert.equal(photoClicks, 1);
     assert.equal(resets, 1);
   });
 

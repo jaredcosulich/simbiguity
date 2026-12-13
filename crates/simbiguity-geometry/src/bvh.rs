@@ -27,23 +27,31 @@ use crate::trimesh::TriMesh;
 /// Most items a leaf holds before it is split.
 pub const LEAF_SIZE: usize = 4;
 
-#[derive(Debug, Clone, PartialEq)]
-struct Node {
-    bounds: Aabb,
+/// One node in a [`Bvh`], exposed read-only for GPU packing and diagnostics.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct BvhNode {
+    /// Axis-aligned bounding box enclosing every item in this subtree.
+    pub bounds: Aabb,
     /// For a leaf, the first entry of [`Bvh::order`] it holds; for an inner
-    /// node, the index of its left child (the right is the next node built
-    /// after the whole left subtree, stored in `right`).
-    start: u32,
+    /// node, the index of its left child.
+    pub start: u32,
     /// Items in a leaf; `0` marks an inner node.
-    count: u32,
-    /// Right child of an inner node.
-    right: u32,
+    pub count: u32,
+    /// Right child of an inner node (`0` for leaves).
+    pub right: u32,
+}
+
+impl BvhNode {
+    /// `true` when this node is a leaf carrying item indices in [`Bvh::order`].
+    pub fn is_leaf(&self) -> bool {
+        self.count > 0
+    }
 }
 
 /// A bounding-volume hierarchy over a list of boxes.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Bvh {
-    nodes: Vec<Node>,
+    nodes: Vec<BvhNode>,
     /// Item numbers in leaf order.
     order: Vec<u32>,
 }
@@ -87,7 +95,7 @@ impl Bvh {
             .iter()
             .fold(Aabb::EMPTY, |b, &i| b.union(boxes[i as usize]));
         let me = self.nodes.len() as u32;
-        self.nodes.push(Node {
+        self.nodes.push(BvhNode {
             bounds,
             start: lo as u32,
             count: (hi - lo) as u32,
@@ -214,6 +222,17 @@ impl Bvh {
     /// The box around everything ([`Aabb::EMPTY`] when empty).
     pub fn bounds(&self) -> Aabb {
         self.nodes.first().map_or(Aabb::EMPTY, |n| n.bounds)
+    }
+
+    /// Flat read-only slice of BVH nodes in pre-order (root at index `0`).
+    pub fn nodes(&self) -> &[BvhNode] {
+        &self.nodes
+    }
+
+    /// Item indices reordered into contiguous leaf slices referenced by
+    /// leaf [`BvhNode::start`] and [`BvhNode::count`].
+    pub fn order(&self) -> &[u32] {
+        &self.order
     }
 
     /// The nearest item along `ray`. `hit(i)` is asked only for items whose
@@ -713,5 +732,26 @@ mod tests {
         let bvh = MeshBvh::new(&cube);
         let probe = Aabb::point(Vec3::new(0.6, 0.0, 0.0)).expanded(0.15);
         assert_eq!(bvh.triangles_near(&probe), [0, 1]);
+    }
+
+    /// Exposing read-only BVH nodes and leaf order partitions every item once across leaves.
+    #[test]
+    fn bvh_nodes_and_order_partition_all_items() {
+        let boxes: Vec<Aabb> = (0..12)
+            .map(|i| Aabb::point(Vec3::new(f64::from(i) * 2.0, 0.0, 0.0)).expanded(0.4))
+            .collect();
+        let bvh = Bvh::build(&boxes);
+        assert!(!bvh.nodes().is_empty());
+        assert_eq!(bvh.order().len(), boxes.len());
+        let mut seen = Vec::new();
+        for n in bvh.nodes() {
+            if n.is_leaf() {
+                let lo = n.start as usize;
+                let hi = lo + n.count as usize;
+                seen.extend_from_slice(&bvh.order()[lo..hi]);
+            }
+        }
+        seen.sort_unstable();
+        assert_eq!(seen, (0..12u32).collect::<Vec<_>>());
     }
 }

@@ -22,11 +22,19 @@ aabb.rs: impl Aabb :: pub fn intersect(&self, ray: &Ray) -> Option<f64>
 bevel.rs: impl TriMesh :: pub fn rounded_cuboid(size: Vec3, radius: f64, segments: u32) -> TriMesh
 bevel.rs: impl TriMesh :: pub fn bevelled_cylinder(radius: f64, height: f64, bevel: f64, segments: u32, bevel_segments: u32) -> TriMesh
 bvh.rs: pub const LEAF_SIZE: usize = 4
+bvh.rs: pub struct BvhNode
+bvh.rs: struct BvhNode :: pub bounds: Aabb
+bvh.rs: struct BvhNode :: pub start: u32
+bvh.rs: struct BvhNode :: pub count: u32
+bvh.rs: struct BvhNode :: pub right: u32
+bvh.rs: impl BvhNode :: pub fn is_leaf(&self) -> bool
 bvh.rs: pub struct Bvh
 bvh.rs: impl Bvh :: pub fn build(boxes: &[Aabb]) -> Bvh
 bvh.rs: impl Bvh :: pub fn len(&self) -> usize
 bvh.rs: impl Bvh :: pub fn is_empty(&self) -> bool
 bvh.rs: impl Bvh :: pub fn bounds(&self) -> Aabb
+bvh.rs: impl Bvh :: pub fn nodes(&self) -> &[BvhNode]
+bvh.rs: impl Bvh :: pub fn order(&self) -> &[u32]
 bvh.rs: impl Bvh :: pub fn nearest(&self, ray: &Ray, mut hit: impl FnMut(usize) -> Option<f64>) -> Option<(usize, f64)>
 bvh.rs: impl Bvh :: pub fn overlapping(&self, query: &Aabb, boxes: &[Aabb]) -> Vec<usize>
 bvh.rs: pub fn is_closer(best: Option<(usize, f64)>, item: usize, d: f64) -> bool
@@ -65,7 +73,7 @@ lib.rs: pub mod tetmesh
 lib.rs: pub mod transform
 lib.rs: pub mod trimesh
 lib.rs: pub use aabb::Aabb
-lib.rs: pub use bvh::{Bvh, MeshBvh, MeshHit}
+lib.rs: pub use bvh::{Bvh, BvhNode, MeshBvh, MeshHit}
 lib.rs: pub use error::GeometryError
 lib.rs: pub use lightmap_uv::{count_overlapping_texels, pack_scene_lightmap_uvs, texel_density_bounds, unwrap_lightmap_uvs, LightmapAtlasConfig, LightmapAtlasStats}
 lib.rs: pub use ray::{Ray, TriangleHit}

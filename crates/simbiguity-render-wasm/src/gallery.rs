@@ -11,11 +11,11 @@ use std::cell::RefCell;
 use std::vec::Vec;
 
 use simbiguity_math::Vec3;
-use simbiguity_render::{encode_frame, CommandBuffer, FrameBuf, Mesh, OrbitCamera, Texture};
+use simbiguity_render::{encode_frame, CommandBuffer, FrameBuf, OrbitCamera};
 
 use crate::aging_scene::AgingFocus;
 use crate::gallery_scene::{gallery_scene, GalleryScene, Mode};
-use crate::status::{fail, ERR_HANDLE, OK};
+use crate::status::{fail, OK};
 
 /// Error code for a texture size the generator refuses.
 pub const ERR_TEXTURE_SIZE: i32 = -7;
@@ -254,7 +254,7 @@ pub extern "C" fn render_gallery_free(h: u32) -> i32 {
                 *slot = None;
                 OK
             }
-            _ => fail(ERR_HANDLE, std::format!("no gallery view with handle {h}")),
+            _ => crate::status::fail_handle("gallery", h),
         }
     })
 }
@@ -324,31 +324,52 @@ pub extern "C" fn render_gallery_readouts_ptr(h: u32) -> *const f64 {
     ptr
 }
 
-fn with_mesh(h: u32, i: u32, mut f: impl FnMut(&Mesh) -> i32) -> i32 {
-    with_mesh_dyn(h, i, &mut f)
-}
-
 #[inline(never)]
-fn with_mesh_dyn(h: u32, i: u32, f: &mut dyn FnMut(&Mesh) -> i32) -> i32 {
+fn gallery_mesh_len(h: u32, i: u32, kind: u32) -> i32 {
     with_dyn(
         h,
         &mut |v, _| match v.gallery.scene.meshes.get(i as usize) {
-            Some(m) => f(m),
+            Some(m) => match kind {
+                0 => m.vertices.len() as i32,
+                1 => m.surface.len() as i32,
+                _ => m.indices.len() as i32,
+            },
             None => crate::status::fail_index("mesh", i),
         },
     )
 }
 
-fn with_texture(h: u32, i: u32, mut f: impl FnMut(&Texture) -> i32) -> i32 {
-    with_texture_dyn(h, i, &mut f)
+#[inline(never)]
+fn gallery_mesh_ptr(h: u32, i: u32, kind: u32) -> *const () {
+    let mut ptr = core::ptr::null();
+    with_dyn(
+        h,
+        &mut |v, _| match v.gallery.scene.meshes.get(i as usize) {
+            Some(m) => {
+                ptr = match kind {
+                    0 => m.vertices.as_ptr().cast(),
+                    1 => m.surface.as_ptr().cast(),
+                    _ => m.indices.as_ptr().cast(),
+                };
+                OK
+            }
+            None => crate::status::fail_index("mesh", i),
+        },
+    );
+    ptr
 }
 
 #[inline(never)]
-fn with_texture_dyn(h: u32, i: u32, f: &mut dyn FnMut(&Texture) -> i32) -> i32 {
+fn gallery_tex_stat(h: u32, i: u32, kind: u32) -> i32 {
     with_dyn(
         h,
         &mut |v, _| match v.gallery.scene.textures.get(i as usize) {
-            Some(t) => f(t),
+            Some(t) => match kind {
+                0 => t.width as i32,
+                1 => t.height as i32,
+                2 => i32::from(t.srgb),
+                _ => t.pixels.len() as i32,
+            },
             None => crate::status::fail_index("texture", i),
         },
     )
@@ -363,52 +384,37 @@ pub extern "C" fn render_gallery_mesh_count(h: u32) -> i32 {
 /// Address of mesh `i`'s interleaved position + normal floats.
 #[no_mangle]
 pub extern "C" fn render_gallery_mesh_vertices_ptr(h: u32, i: u32) -> *const f32 {
-    let mut ptr = core::ptr::null();
-    with_mesh(h, i, |m| {
-        ptr = m.vertices.as_ptr();
-        OK
-    });
-    ptr
+    gallery_mesh_ptr(h, i, 0).cast()
 }
 
 /// Number of `f32`s at [`render_gallery_mesh_vertices_ptr`].
 #[no_mangle]
 pub extern "C" fn render_gallery_mesh_vertices_len(h: u32, i: u32) -> i32 {
-    with_mesh(h, i, |m| m.vertices.len() as i32)
+    gallery_mesh_len(h, i, 0)
 }
 
 /// Address of mesh `i`'s interleaved UV + tangent floats.
 #[no_mangle]
 pub extern "C" fn render_gallery_mesh_surface_ptr(h: u32, i: u32) -> *const f32 {
-    let mut ptr = core::ptr::null();
-    with_mesh(h, i, |m| {
-        ptr = m.surface.as_ptr();
-        OK
-    });
-    ptr
+    gallery_mesh_ptr(h, i, 1).cast()
 }
 
 /// Number of `f32`s at [`render_gallery_mesh_surface_ptr`] (`0` for an untextured mesh).
 #[no_mangle]
 pub extern "C" fn render_gallery_mesh_surface_len(h: u32, i: u32) -> i32 {
-    with_mesh(h, i, |m| m.surface.len() as i32)
+    gallery_mesh_len(h, i, 1)
 }
 
 /// Address of mesh `i`'s indices.
 #[no_mangle]
 pub extern "C" fn render_gallery_mesh_indices_ptr(h: u32, i: u32) -> *const u32 {
-    let mut ptr = core::ptr::null();
-    with_mesh(h, i, |m| {
-        ptr = m.indices.as_ptr();
-        OK
-    });
-    ptr
+    gallery_mesh_ptr(h, i, 2).cast()
 }
 
 /// Number of indices at [`render_gallery_mesh_indices_ptr`].
 #[no_mangle]
 pub extern "C" fn render_gallery_mesh_indices_len(h: u32, i: u32) -> i32 {
-    with_mesh(h, i, |m| m.indices.len() as i32)
+    gallery_mesh_len(h, i, 2)
 }
 
 /// Number of textures in the scene.
@@ -420,42 +426,48 @@ pub extern "C" fn render_gallery_texture_count(h: u32) -> i32 {
 /// Width of texture `i`, texels.
 #[no_mangle]
 pub extern "C" fn render_gallery_texture_width(h: u32, i: u32) -> i32 {
-    with_texture(h, i, |t| t.width as i32)
+    gallery_tex_stat(h, i, 0)
 }
 
 /// Height of texture `i`, texels.
 #[no_mangle]
 pub extern "C" fn render_gallery_texture_height(h: u32, i: u32) -> i32 {
-    with_texture(h, i, |t| t.height as i32)
+    gallery_tex_stat(h, i, 1)
 }
 
 /// `1` if texture `i` is sRGB colour, `0` if it is linear data.
 #[no_mangle]
 pub extern "C" fn render_gallery_texture_srgb(h: u32, i: u32) -> i32 {
-    with_texture(h, i, |t| i32::from(t.srgb))
+    gallery_tex_stat(h, i, 2)
 }
 
 /// Address of texture `i`'s RGBA8 bytes.
 #[no_mangle]
 pub extern "C" fn render_gallery_texture_pixels_ptr(h: u32, i: u32) -> *const u8 {
     let mut ptr = core::ptr::null();
-    with_texture(h, i, |t| {
-        ptr = t.pixels.as_ptr();
-        OK
-    });
+    with_dyn(
+        h,
+        &mut |v, _| match v.gallery.scene.textures.get(i as usize) {
+            Some(t) => {
+                ptr = t.pixels.as_ptr();
+                OK
+            }
+            None => crate::status::fail_index("texture", i),
+        },
+    );
     ptr
 }
 
 /// Number of bytes at [`render_gallery_texture_pixels_ptr`].
 #[no_mangle]
 pub extern "C" fn render_gallery_texture_pixels_len(h: u32, i: u32) -> i32 {
-    with_texture(h, i, |t| t.pixels.len() as i32)
+    gallery_tex_stat(h, i, 3)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::status::{last_error, ERR_INDEX};
+    use crate::status::{last_error, ERR_HANDLE, ERR_INDEX};
 
     /// The whole round trip a page makes: build the normals view, read
     /// meshes (with UVs) and textures out, encode a frame that binds those

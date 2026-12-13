@@ -19,7 +19,7 @@ use simbiguity_render::{
     Mesh, Model, OrbitCamera, PartMaterial, Scene, Texture,
 };
 
-use crate::status::{fail, ERR_HANDLE, OK};
+use crate::status::{fail, OK};
 
 /// Error code for bytes that are not a valid `.sbmesh`.
 pub const ERR_BAD_MODEL: i32 = -7;
@@ -291,7 +291,7 @@ pub extern "C" fn render_model_free(h: u32) -> i32 {
                 *slot = None;
                 OK
             }
-            _ => fail(ERR_HANDLE, std::format!("no model view with handle {h}")),
+            _ => crate::status::fail_handle("model", h),
         }
     })
 }
@@ -477,7 +477,7 @@ pub extern "C" fn render_model_texture_pixels_len(h: u32, i: u32) -> i32 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::status::{last_error, ERR_INDEX};
+    use crate::status::{last_error, ERR_HANDLE, ERR_INDEX};
     use simbiguity_render::{Part, PartMaterial};
 
     /// The demo's chair, as imported by `cargo run -p xtask -- import-mesh`.

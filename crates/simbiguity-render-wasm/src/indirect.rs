@@ -15,14 +15,16 @@ use std::vec::Vec;
 
 use simbiguity_math::{float, Vec3};
 use simbiguity_render::{
-    encode_frame, CommandBuffer, FrameBuf, GiScene, LightSource, Look, LookFlags, Mesh,
-    OrbitCamera, Probes,
+    encode_frame, CommandBuffer, FrameBuf, GiScene, LightSource, Look, LookFlags, OrbitCamera,
+    Probes,
 };
 
 use crate::indirect_scene::{
     foyer, Foyer, BULB_DARK, BULB_LIT, CHANDELIER, CHANDELIER_LUMENS, FOYER, NIGHT_SKY,
 };
-use crate::status::{fail, ERR_HANDLE, ERR_INDEX, OK};
+#[cfg(test)]
+use crate::status::ERR_HANDLE;
+use crate::status::OK;
 
 /// `f64`s in the readouts buffer.
 pub const GI_READOUT_COUNT: usize = 10;
@@ -315,12 +317,67 @@ fn with_dyn(
     })
 }
 
+#[inline(never)]
+fn with_fn(h: u32, f: fn(&mut IndirectView, &mut [f64; GI_READOUT_COUNT]) -> i32) -> i32 {
+    with_dyn(h, &mut |v, r| f(v, r))
+}
+
+#[inline(never)]
+fn with_u32_fn(h: u32, a: u32, f: fn(&mut IndirectView, u32) -> i32) -> i32 {
+    with_dyn(h, &mut |v, _| f(v, a))
+}
+
+#[inline(never)]
+fn with_f64_fn(h: u32, a: f64, f: fn(&mut IndirectView, f64) -> i32) -> i32 {
+    with_dyn(h, &mut |v, _| f(v, a))
+}
+
+#[inline(never)]
+fn with_ptr_fn(
+    h: u32,
+    f: fn(&mut IndirectView, &mut [f64; GI_READOUT_COUNT]) -> *const (),
+) -> *const () {
+    let mut ptr = core::ptr::null();
+    with_dyn(h, &mut |v, r| {
+        ptr = f(v, r);
+        OK
+    });
+    ptr
+}
+
+#[inline(never)]
+fn indirect_mesh_len(h: u32, i: u32, kind: u32) -> i32 {
+    with_dyn(h, &mut |v, _| match v.foyer.scene.meshes.get(i as usize) {
+        Some(m) => match kind {
+            0 => m.vertices.len() as i32,
+            _ => m.indices.len() as i32,
+        },
+        None => crate::status::fail_index("mesh", i),
+    })
+}
+
+#[inline(never)]
+fn indirect_mesh_ptr(h: u32, i: u32, kind: u32) -> *const () {
+    let mut ptr = core::ptr::null();
+    with_dyn(h, &mut |v, _| match v.foyer.scene.meshes.get(i as usize) {
+        Some(m) => {
+            ptr = match kind {
+                0 => m.vertices.as_ptr().cast(),
+                _ => m.indices.as_ptr().cast(),
+            };
+            OK
+        }
+        None => crate::status::fail_index("mesh", i),
+    });
+    ptr
+}
+
 /// Makes a view of the Foyer from shot `shot` (0 Foyer, 1 Floor) with
 /// effect `flags`, chandelier on and probes warmed up; returns its handle.
 #[no_mangle]
 pub extern "C" fn render_indirect_new(shot: u32, flags: u32) -> i32 {
     let Some(shot) = Shot::from_index(shot) else {
-        return fail(ERR_INDEX, std::format!("no shot {shot}"));
+        return crate::status::fail_index("shot", shot);
     };
     VIEWS.with(|t| {
         let mut t = t.borrow_mut();
@@ -342,7 +399,7 @@ pub extern "C" fn render_indirect_free(h: u32) -> i32 {
                 *slot = None;
                 OK
             }
-            _ => fail(ERR_HANDLE, std::format!("no indirect view with handle {h}")),
+            _ => crate::status::fail_handle("indirect", h),
         }
     })
 }
@@ -350,8 +407,8 @@ pub extern "C" fn render_indirect_free(h: u32) -> i32 {
 /// Switches the chandelier on (`1`) or off (`0`).
 #[no_mangle]
 pub extern "C" fn render_indirect_set_light(h: u32, on: i32) -> i32 {
-    with(h, |v, _| {
-        v.set_light(on != 0);
+    with_u32_fn(h, u32::from(on != 0), |v, flag| {
+        v.set_light(flag != 0);
         OK
     })
 }
@@ -359,8 +416,8 @@ pub extern "C" fn render_indirect_set_light(h: u32, on: i32) -> i32 {
 /// Sets the effect flags ([`FLAG_PROBES`] | [`FLAG_AO`] | [`FLAG_REFLECTIONS`]).
 #[no_mangle]
 pub extern "C" fn render_indirect_set_flags(h: u32, flags: u32) -> i32 {
-    with(h, |v, _| {
-        v.set_flags(flags);
+    with_u32_fn(h, flags, |v, fl| {
+        v.set_flags(fl);
         OK
     })
 }
@@ -368,8 +425,8 @@ pub extern "C" fn render_indirect_set_flags(h: u32, flags: u32) -> i32 {
 /// Lets `seconds` of simulated time pass.
 #[no_mangle]
 pub extern "C" fn render_indirect_advance(h: u32, seconds: f64) -> i32 {
-    with(h, |v, _| {
-        v.advance(seconds);
+    with_f64_fn(h, seconds, |v, s| {
+        v.advance(s);
         OK
     })
 }
@@ -383,12 +440,7 @@ pub extern "C" fn render_indirect_encode(h: u32, width: u32, height: u32) -> i32
 /// Where the last encoded frame's words are.
 #[no_mangle]
 pub extern "C" fn render_indirect_commands_ptr(h: u32) -> *const u32 {
-    let mut ptr = core::ptr::null();
-    with(h, |v, _| {
-        ptr = v.out.words().as_ptr();
-        OK
-    });
-    ptr
+    with_ptr_fn(h, |v, _| v.out.words().as_ptr().cast()).cast()
 }
 
 /// Orbits the camera.
@@ -404,8 +456,8 @@ pub extern "C" fn render_indirect_orbit(h: u32, d_yaw_deg: f64, d_pitch_deg: f64
 /// Zooms the camera.
 #[no_mangle]
 pub extern "C" fn render_indirect_zoom(h: u32, factor: f64) -> i32 {
-    with(h, |v, _| {
-        v.camera.zoom(factor);
+    with_f64_fn(h, factor, |v, f| {
+        v.camera.zoom(f);
         OK
     })
 }
@@ -413,7 +465,7 @@ pub extern "C" fn render_indirect_zoom(h: u32, factor: f64) -> i32 {
 /// Fills the readouts buffer; returns its length.
 #[no_mangle]
 pub extern "C" fn render_indirect_readouts(h: u32) -> i32 {
-    with(h, |v, r| {
+    with_fn(h, |v, r| {
         *r = v.readouts();
         GI_READOUT_COUNT as i32
     })
@@ -422,69 +474,43 @@ pub extern "C" fn render_indirect_readouts(h: u32) -> i32 {
 /// Where the readouts buffer is.
 #[no_mangle]
 pub extern "C" fn render_indirect_readouts_ptr(h: u32) -> *const f64 {
-    let mut ptr = core::ptr::null();
-    with(h, |_, r| {
-        ptr = r.as_ptr();
-        OK
-    });
-    ptr
-}
-
-fn with_mesh(h: u32, i: u32, mut f: impl FnMut(&Mesh) -> i32) -> i32 {
-    with_mesh_dyn(h, i, &mut f)
-}
-
-#[inline(never)]
-fn with_mesh_dyn(h: u32, i: u32, f: &mut dyn FnMut(&Mesh) -> i32) -> i32 {
-    with_dyn(h, &mut |v, _| match v.foyer.scene.meshes.get(i as usize) {
-        Some(m) => f(m),
-        None => crate::status::fail_index("mesh", i),
-    })
+    with_ptr_fn(h, |_, r| r.as_ptr().cast()).cast()
 }
 
 /// How many meshes the view has.
 #[no_mangle]
 pub extern "C" fn render_indirect_mesh_count(h: u32) -> i32 {
-    with(h, |v, _| v.foyer.scene.meshes.len() as i32)
+    with_fn(h, |v, _| v.foyer.scene.meshes.len() as i32)
 }
 
 /// Mesh `i`'s vertex floats.
 #[no_mangle]
 pub extern "C" fn render_indirect_mesh_vertices_ptr(h: u32, i: u32) -> *const f32 {
-    let mut ptr = core::ptr::null();
-    with_mesh(h, i, |m| {
-        ptr = m.vertices.as_ptr();
-        OK
-    });
-    ptr
+    indirect_mesh_ptr(h, i, 0).cast()
 }
 
 /// How many vertex floats mesh `i` has.
 #[no_mangle]
 pub extern "C" fn render_indirect_mesh_vertices_len(h: u32, i: u32) -> i32 {
-    with_mesh(h, i, |m| m.vertices.len() as i32)
+    indirect_mesh_len(h, i, 0)
 }
 
 /// Mesh `i`'s triangle indices.
 #[no_mangle]
 pub extern "C" fn render_indirect_mesh_indices_ptr(h: u32, i: u32) -> *const u32 {
-    let mut ptr = core::ptr::null();
-    with_mesh(h, i, |m| {
-        ptr = m.indices.as_ptr();
-        OK
-    });
-    ptr
+    indirect_mesh_ptr(h, i, 1).cast()
 }
 
 /// How many indices mesh `i` has.
 #[no_mangle]
 pub extern "C" fn render_indirect_mesh_indices_len(h: u32, i: u32) -> i32 {
-    with_mesh(h, i, |m| m.indices.len() as i32)
+    indirect_mesh_len(h, i, 1)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::status::ERR_INDEX;
     use simbiguity_render::{Command, Program};
 
     fn frame(h: u32) -> Vec<Command> {

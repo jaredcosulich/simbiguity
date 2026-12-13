@@ -1,0 +1,283 @@
+//! Shading, light, area-light, `E_ss` LUT, and IES profile binary encoders
+//! for [`super::gpu_pack`].
+
+use alloc::vec::Vec;
+
+use simbiguity_math::Vec3;
+
+use crate::brdf::{multiscatter_lut, spectral_fresnel, PI};
+use crate::scene::{LightShape, LightSource};
+use crate::trace::bsdf::Bsdf;
+use crate::trace::gpu_pack::{
+    f32_bits, norm_or, push_f32s, push_u32, push_zeros, set_arr3, set_vec3, FRESNEL_LUT_SAMPLES,
+    IES_SAMPLES,
+};
+use crate::trace::scene::{TraceMaterial, TraceScene};
+
+#[inline(never)]
+pub(super) fn append_materials_and_fresnel(
+    mat_out: &mut Vec<u8>,
+    fresnel_out: &mut Vec<u8>,
+    materials: &[TraceMaterial],
+    casts_shadow: &[bool],
+) -> usize {
+    let mut fresnel_count = 0usize;
+    if materials.is_empty() {
+        push_zeros(mat_out, 32);
+        push_zeros(fresnel_out, 4);
+        return 0;
+    }
+    for (mi, mat) in materials.iter().enumerate() {
+        let m = mat.bsdf.as_material();
+        let kind: u8 = match mat.bsdf {
+            Bsdf::Lambert { .. } => 0,
+            Bsdf::Ggx { .. } => 1,
+            Bsdf::Dielectric { .. } => 2,
+            Bsdf::Clearcoat { .. } => 3,
+            Bsdf::Sheen { .. } => 4,
+            Bsdf::AnisoGgx { .. } => 5,
+            Bsdf::Layered { .. } => 6,
+            Bsdf::Spectral { .. } => 7,
+            Bsdf::Subsurface { .. } => 8,
+        };
+        let mut w = [0.0f32; 32];
+        w[0] = f32::from(kind);
+        w[1] = m.roughness;
+        w[2] = m.metallic;
+        w[3] = m.ior;
+        w[4] = m.color[0];
+        w[5] = m.color[1];
+        w[6] = m.color[2];
+        w[7] = m.clearcoat;
+        set_arr3(&mut w, 8, mat.emission);
+        w[11] = m.clearcoat_roughness;
+        w[12] = m.sheen_color[0];
+        w[13] = m.sheen_color[1];
+        w[14] = m.sheen_color[2];
+        w[15] = m.sheen_roughness;
+        w[19] = m.dispersion;
+        w[24] = m.anisotropy;
+        w[25] = m.anisotropy_rotation;
+        w[26] = f32::from(u8::from(m.multiscatter));
+        w[27] = f32::from(u8::from(casts_shadow.get(mi).copied().unwrap_or(true)));
+        w[28] = -1.0;
+
+        match mat.bsdf {
+            Bsdf::Dielectric { sigma_a, .. } => {
+                set_arr3(&mut w, 16, sigma_a);
+            }
+            Bsdf::Subsurface {
+                sigma_s,
+                sigma_a,
+                g,
+                ..
+            } => {
+                w[4] = 0.0;
+                w[5] = 0.0;
+                w[6] = 0.0;
+                set_arr3(&mut w, 16, sigma_a);
+                set_arr3(&mut w, 20, sigma_s);
+                w[23] = g as f32;
+            }
+            Bsdf::Spectral { .. } => {
+                w[28] = fresnel_count as f32;
+                fresnel_count += 1;
+                for s in 0..FRESNEL_LUT_SAMPLES {
+                    let cos_t = s as f64 / (FRESNEL_LUT_SAMPLES - 1) as f64;
+                    let fr = spectral_fresnel(&m, cos_t).unwrap_or([0.04; 3]);
+                    push_f32s(
+                        fresnel_out,
+                        &[fr[0] as f32, fr[1] as f32, fr[2] as f32, 1.0],
+                    );
+                }
+            }
+            _ => {}
+        }
+        push_f32s(mat_out, &w);
+    }
+    if fresnel_count == 0 {
+        push_zeros(fresnel_out, 4);
+    }
+    fresnel_count
+}
+
+#[inline(never)]
+pub(super) fn append_lights(out: &mut Vec<u8>, lights: &[LightSource]) {
+    if lights.is_empty() {
+        push_zeros(out, 20);
+        return;
+    }
+    for &light in lights {
+        let mut w = [0.0f32; 20];
+        let (p0, col, intensity, range) = match light {
+            LightSource::Sun {
+                direction,
+                lux,
+                color,
+            } => (norm_or(direction, Vec3::Y), color, lux, 0.0),
+            LightSource::Point {
+                position,
+                lumens,
+                range,
+                color,
+            } => {
+                w[3] = 1.0;
+                (position, color, lumens, range)
+            }
+            LightSource::Spot {
+                position,
+                direction,
+                lumens,
+                inner,
+                outer,
+                range,
+                color,
+            } => {
+                w[3] = 2.0;
+                set_vec3(&mut w, 8, norm_or(direction, -Vec3::Y));
+                w[15] = inner as f32;
+                w[17] = outer as f32;
+                (position, color, lumens, range)
+            }
+            LightSource::Area {
+                position,
+                shape,
+                lumens,
+                range,
+                color,
+                axis,
+                ies,
+            } => {
+                let aim = norm_or(axis, -Vec3::Y);
+                w[18] = ies.map_or(0.0f32, |id| (id.0 + 1) as f32);
+                match shape {
+                    LightShape::Rect {
+                        right,
+                        up,
+                        width,
+                        height,
+                    } => {
+                        w[3] = 3.0;
+                        set_vec3(&mut w, 8, norm_or(right, Vec3::X));
+                        w[11] = width as f32;
+                        set_vec3(&mut w, 12, norm_or(up, Vec3::Y));
+                        w[15] = height as f32;
+                    }
+                    LightShape::Sphere { radius } => {
+                        w[3] = 4.0;
+                        set_vec3(&mut w, 8, aim);
+                        w[11] = radius as f32;
+                    }
+                    LightShape::Point => {
+                        w[3] = 1.0;
+                        set_vec3(&mut w, 8, aim);
+                    }
+                    LightShape::Tube {
+                        axis: ta,
+                        length,
+                        radius,
+                    } => {
+                        w[3] = 5.0;
+                        set_vec3(&mut w, 8, norm_or(ta, Vec3::X));
+                        w[11] = length as f32;
+                        set_vec3(&mut w, 12, aim);
+                        w[15] = radius as f32;
+                    }
+                }
+                (position, color, lumens, range)
+            }
+            LightSource::Projector {
+                position,
+                direction,
+                lux,
+                range,
+                color,
+                ..
+            } => {
+                w[3] = 1.0;
+                set_vec3(&mut w, 8, norm_or(direction, -Vec3::Z));
+                (position, color, lux, range)
+            }
+        };
+        set_vec3(&mut w, 0, p0);
+        w[4] = col[0];
+        w[5] = col[1];
+        w[6] = col[2];
+        w[7] = intensity as f32;
+        w[16] = if range.is_finite() { range as f32 } else { 0.0 };
+        push_f32s(out, &w);
+    }
+}
+
+#[inline(never)]
+pub(super) fn append_area_lights(out: &mut Vec<u8>, trace: &TraceScene) {
+    if trace.area_lights.is_empty() {
+        push_zeros(out, 16);
+        return;
+    }
+    for al in &trace.area_lights {
+        let mut w = [0.0f32; 16];
+        set_vec3(&mut w, 0, al.center);
+        w[3] = al.radius as f32;
+        set_arr3(&mut w, 4, al.radiance);
+        w[7] = if al.range.is_finite() {
+            al.range as f32
+        } else {
+            0.0
+        };
+        let (ax, has_spot, inner, outer) = match al.spot {
+            Some((a, i, o)) => (a, 1.0f32, i as f32, o as f32),
+            None => (Vec3::new(0.0, -1.0, 0.0), 0.0f32, 0.0f32, 0.0f32),
+        };
+        set_vec3(&mut w, 8, ax);
+        w[11] = has_spot;
+        w[12] = inner;
+        w[13] = outer;
+        push_f32s(out, &w);
+    }
+}
+
+#[inline(never)]
+pub(super) fn append_ess_lut(out: &mut Vec<u8>, trace: &TraceScene) {
+    let owned;
+    let tex = match &trace.ess_lut {
+        Some(t) => t,
+        None => {
+            owned = multiscatter_lut();
+            &owned
+        }
+    };
+    let mut written = 0usize;
+    for px in tex.pixels.chunks_exact(4).take(1024) {
+        push_u32(out, f32_bits(f32::from(px[0]) / 255.0));
+        written += 1;
+    }
+    while written < 1024 {
+        push_u32(out, f32_bits(1.0));
+        written += 1;
+    }
+}
+
+#[inline(never)]
+pub(super) fn append_ies_profiles(out: &mut Vec<u8>, trace: &TraceScene) {
+    if trace.ies_profiles.is_empty() {
+        push_f32s(out, &[1.0; 4]);
+        return;
+    }
+    for (idx, prof) in trace.ies_profiles.iter().enumerate() {
+        let avg_cd = trace
+            .ies_avg_cd
+            .get(idx)
+            .copied()
+            .unwrap_or_else(|| prof.total_lumens() / (4.0 * PI));
+        for deg in 0..IES_SAMPLES {
+            let theta = (deg.min(180) as f64).to_radians();
+            let mult = if avg_cd > 1e-12 {
+                prof.candela_at(theta, 0.0) / avg_cd
+            } else {
+                0.0
+            };
+            push_u32(out, f32_bits(mult as f32));
+        }
+    }
+}

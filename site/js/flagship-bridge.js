@@ -146,6 +146,51 @@ export function flagshipClass(w, check) {
       );
     }
 
+    /** Packs the active room's `TraceScene` into a deterministic `WGPT` `Uint8Array`. */
+    packTraceScene() {
+      const len = check(w.render_flagship_trace_scene_pack(this.handle));
+      return new Uint8Array(
+        w.memory.buffer,
+        w.render_flagship_trace_scene_pack_ptr(this.handle),
+        len,
+      ).slice();
+    }
+
+    /** Packs the 28-float camera & environment block for WebGPU Photo Mode. */
+    traceCamera(width, height) {
+      const len = check(w.render_flagship_trace_camera(this.handle, width, height));
+      return new Float32Array(
+        w.memory.buffer,
+        w.render_flagship_trace_camera_ptr(this.handle),
+        len,
+      ).slice();
+    }
+
+    /** Starts CPU progressive `PhotoRenderer` fallback at `width × height`. */
+    photoBegin(width, height) {
+      check(w.render_flagship_photo_begin(this.handle, width, height));
+    }
+
+    /** Steps CPU progressive `PhotoRenderer` fallback within `budgetMs` ms. */
+    photoStep(budgetMs) {
+      return check(w.render_flagship_photo_step(this.handle, budgetMs));
+    }
+
+    /** Fractional samples-per-pixel accumulated by CPU fallback photo mode. */
+    photoProgress() {
+      return w.render_flagship_photo_progress(this.handle);
+    }
+
+    /** Current RGBA8 CPU fallback photo buffer as a fresh `Uint8ClampedArray`. */
+    photoPixels() {
+      const len = check(w.render_flagship_photo_pixels_len(this.handle));
+      return new Uint8ClampedArray(
+        w.memory.buffer,
+        w.render_flagship_photo_pixels_ptr(this.handle),
+        len,
+      ).slice();
+    }
+
     free() {
       check(w.render_flagship_free(this.handle));
     }

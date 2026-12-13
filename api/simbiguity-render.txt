@@ -1824,6 +1824,16 @@ trace/bsdf.rs: impl Bsdf :: pub fn pdf(&self, n: Vec3, v: Vec3, l: Vec3) -> f64
 trace/bsdf.rs: impl Bsdf :: pub fn pdf_in_frame(&self, n: Vec3, t: Vec3, b: Vec3, v: Vec3, l: Vec3) -> f64
 trace/bsdf.rs: impl Bsdf :: pub fn sample(&self, n: Vec3, v: Vec3, rng: &mut Rng) -> Option<BsdfSample>
 trace/bsdf.rs: impl Bsdf :: pub fn sample_in_frame(&self, n: Vec3, t: Vec3, b: Vec3, v: Vec3, lut: Option<&Texture>, rng: &mut Rng) -> Option<BsdfSample>
+trace/gpu_pack.rs: pub const WGPT_MAGIC: u32 = 0x5747_5054
+trace/gpu_pack.rs: pub const WGPT_VERSION: u32 = 1
+trace/gpu_pack.rs: pub const WGPT_HEADER_BYTES: usize = 80
+trace/gpu_pack.rs: pub const FRESNEL_LUT_SAMPLES: usize = 64
+trace/gpu_pack.rs: pub const IES_SAMPLES: usize = 192
+trace/gpu_pack.rs: pub const GPU_CAMERA_UNIFORM_FLOATS: usize = 28
+trace/gpu_pack.rs: pub fn pack_trace_scene_only(trace: &TraceScene) -> Vec<u8>
+trace/gpu_pack.rs: pub fn pack_trace_scene(_scene: &Scene, trace: &TraceScene) -> Vec<u8>
+trace/gpu_pack.rs: pub fn pack_camera_uniform_f32(eye: Vec3, view_projection: Mat4, sky: [f64; 3], ev100: f64) -> [f32; GPU_CAMERA_UNIFORM_FLOATS]
+trace/gpu_pack.rs: pub fn pack_scene_camera_f32(scene: &Scene, eye: Vec3, view_projection: Mat4) -> [f32; GPU_CAMERA_UNIFORM_FLOATS]
 trace/integrator.rs: pub fn wavelength_rgb(u: f64) -> (f64, [f64; 3])
 trace/integrator.rs: pub fn balance_heuristic(pdf_a: f64, pdf_b: f64) -> f64
 trace/integrator.rs: pub fn power_heuristic(pdf_a: f64, pdf_b: f64) -> f64
@@ -1834,10 +1844,12 @@ trace/integrator.rs: pub fn trace_radiance(scene: &TraceScene, ray: Ray, max_bou
 trace/integrator.rs: pub fn trace_radiance_stratified(scene: &TraceScene, ray: Ray, max_bounces: usize, wave_u: f64, rng: &mut Rng) -> [f64; 3]
 trace/integrator.rs: pub fn trace_radiance_with(scene: &TraceScene, ray: Ray, max_bounces: usize, strategy: DirectStrategy, rng: &mut Rng) -> [f64; 3]
 trace/mod.rs: pub mod bsdf
+trace/mod.rs: pub mod gpu_pack
 trace/mod.rs: pub mod integrator
 trace/mod.rs: pub mod photo
 trace/mod.rs: pub mod scene
 trace/mod.rs: pub use bsdf::{ggx_vndf_aniso_pdf, ggx_vndf_pdf, sample_dielectric, sample_ggx_vndf, sample_ggx_vndf_aniso, smith_g1, smith_g1_aniso, Bsdf, BsdfSample}
+trace/mod.rs: pub use gpu_pack::{pack_camera_uniform_f32, pack_scene_camera_f32, pack_trace_scene, pack_trace_scene_only, FRESNEL_LUT_SAMPLES, GPU_CAMERA_UNIFORM_FLOATS, IES_SAMPLES, WGPT_HEADER_BYTES, WGPT_MAGIC, WGPT_VERSION}
 trace/mod.rs: pub use integrator::{balance_heuristic, power_heuristic, trace_radiance, trace_radiance_with, wavelength_rgb, DirectStrategy}
 trace/mod.rs: pub use photo::{pixel_seed, PhotoRenderer, PHOTO_MAX_BOUNCES, PHOTO_TILE_SIZE}
 trace/mod.rs: pub use scene::{SphereLight, TraceHit, TraceMaterial, TraceScene, TraceTriangle}
@@ -1846,6 +1858,7 @@ trace/photo.rs: pub const PHOTO_MAX_BOUNCES: usize = 12
 trace/photo.rs: pub struct PhotoRenderer
 trace/photo.rs: impl PhotoRenderer :: pub fn new(scene: TraceScene, camera: &impl Camera, width: u32, height: u32) -> PhotoRenderer
 trace/photo.rs: impl PhotoRenderer :: pub fn with_seed(scene: TraceScene, camera: &impl Camera, width: u32, height: u32, seed: u64) -> PhotoRenderer
+trace/photo.rs: impl PhotoRenderer :: pub fn with_camera_frame(scene: TraceScene, eye: Vec3, view_projection: Mat4, width: u32, height: u32, seed: u64) -> PhotoRenderer
 trace/photo.rs: impl PhotoRenderer :: pub fn trace_pixel_sample(&self, x: u32, y: u32, pass: u32) -> [f64; 3]
 trace/photo.rs: impl PhotoRenderer :: pub fn exposure_scale(&self) -> f64
 trace/photo.rs: impl PhotoRenderer :: pub fn width(&self) -> u32
@@ -1905,6 +1918,10 @@ trace/scene.rs: impl TraceScene :: pub fn from_parts(triangles: Vec<TraceTriangl
 trace/scene.rs: impl TraceScene :: pub fn intersect(&self, ray: &Ray, max_t: f64) -> Option<TraceHit>
 trace/scene.rs: impl TraceScene :: pub fn occluded(&self, origin: Vec3, dir: Vec3, max_t: f64) -> bool
 trace/scene.rs: impl TraceScene :: pub fn intersect_area_light(&self, ray: &Ray, max_t: f64) -> Option<(usize, f64)>
+trace/scene.rs: impl TraceScene :: pub fn bvh(&self) -> &Bvh
+trace/scene.rs: impl TraceScene :: pub fn casts_shadow(&self) -> &[bool]
+trace/scene.rs: impl TraceScene :: pub fn tangents(&self) -> &[([Vec3; 3], f64)]
+trace/scene.rs: impl TraceScene :: pub fn pack_gpu_scene(&self) -> Vec<u8>
 trace/vndf.rs: pub fn smith_g1(n_dot_v: f64, a: f64) -> f64
 trace/vndf.rs: pub fn smith_g1_aniso(v: Vec3, n: Vec3, t: Vec3, b: Vec3, at: f64, ab: f64) -> f64
 trace/vndf.rs: pub fn sample_ggx_vndf(n: Vec3, v: Vec3, a: f64, u1: f64, u2: f64) -> Vec3

@@ -20,6 +20,7 @@ import {
   writeReadouts,
 } from "./controls.js";
 import { advanceInitialAdaptation, createFlagshipLoop } from "./loop.js";
+import { createFlagshipPhotoController } from "./photo.js";
 import { cameraPoseFromHash, hashFromState, stateFromHash } from "./state.js";
 
 const yieldTask = () => new Promise((r) => setTimeout(r, 0));
@@ -63,8 +64,81 @@ function applyInitialCameraPose(view, state, pose) {
   }
 }
 
+function createCanvasResizer(canvas, gl) {
+  return () => {
+    const [w, h] = canvasSize(
+      canvas.clientWidth,
+      canvas.clientHeight,
+      effectiveDpr(gl, window.devicePixelRatio),
+    );
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+    return [w, h];
+  };
+}
+
+function wireFlagshipInteractions({
+  doc,
+  win,
+  canvas,
+  gl,
+  keys,
+  getState,
+  setState,
+  getView,
+  exec,
+  loop,
+  photo,
+  rebuild,
+  syncBaked,
+  draw,
+  drawSync,
+  replaceHash,
+}) {
+  bindFlagshipControls(doc, {
+    ...createFlagshipHandlers({
+      getState,
+      setState,
+      getView,
+      rebuild,
+      syncBaked,
+      uploadAssets: () => uploadSceneAssets(exec, getView()),
+      syncUi: () => syncButtons(doc, getState()),
+      draw,
+      drawSync,
+      loop,
+      replaceHash,
+    }),
+    onTogglePhoto: () => photo.toggle(),
+  });
+  bindPointerLook(canvas, (dyaw, dpitch) => {
+    photo.stop();
+    getView().look(dyaw, dpitch);
+    drawSync();
+  });
+  bindWalkKeys(win, keys, () => {
+    photo.stop();
+    if (!loop.isBreezeActive()) loop.startLoop();
+  });
+  win.addEventListener("hashchange", () => {
+    const next = stateFromHash(location.hash);
+    if (stateChangedForRebuild(getState(), next)) void rebuild(next);
+  });
+  new ResizeObserver(() => {
+    const [w, h] = canvasSize(
+      canvas.clientWidth,
+      canvas.clientHeight,
+      effectiveDpr(gl, win.devicePixelRatio),
+    );
+    if (canvas.width !== w || canvas.height !== h) void draw();
+  }).observe(canvas);
+}
+
 async function main() {
   const canvas = document.getElementById("view");
+  const photoCanvas = document.getElementById("photo-view");
   const unsupported = document.getElementById("unsupported");
   const gl = canvas.getContext("webgl2", { antialias: false, preserveDrawingBuffer: true });
 
@@ -106,14 +180,7 @@ async function main() {
   let drawing = false;
   const keys = new Set();
 
-  const resizeCanvas = () => {
-    const [w, h] = canvasSize(canvas.clientWidth, canvas.clientHeight, effectiveDpr(gl, window.devicePixelRatio));
-    if (canvas.width !== w || canvas.height !== h) {
-      canvas.width = w;
-      canvas.height = h;
-    }
-    return [w, h];
-  };
+  const resizeCanvas = createCanvasResizer(canvas, gl);
 
   async function draw() {
     if (drawing) return;
@@ -145,7 +212,15 @@ async function main() {
     draw,
   });
 
+  const photo = createFlagshipPhotoController({
+    doc: document,
+    photoCanvas,
+    getView: () => view,
+    getCanvasSize: resizeCanvas,
+  });
+
   async function rebuild(patch) {
+    photo.stop();
     const prev = state;
     const presetReset =
       patch.preset !== undefined && patch.preset !== prev.preset
@@ -173,42 +248,28 @@ async function main() {
     loop.setAdapting(presetOnly && !state.lampOnly);
   }
 
-  bindFlagshipControls(
-    document,
-    createFlagshipHandlers({
-      getState: () => state,
-      setState: (next) => {
-        state = next;
-      },
-      getView: () => view,
-      rebuild,
-      syncBaked,
-      uploadAssets: () => uploadSceneAssets(exec, view),
-      syncUi: () => syncButtons(document, state),
-      draw,
-      drawSync,
-      loop,
-      replaceHash,
-    }),
-  );
-  bindPointerLook(canvas, (dyaw, dpitch) => {
-    view.look(dyaw, dpitch);
-    drawSync();
-  });
-  bindWalkKeys(window, keys, () => {
-    if (!loop.isBreezeActive()) loop.startLoop();
-  });
-
-  window.addEventListener("hashchange", () => {
-    const next = stateFromHash(location.hash);
-    if (stateChangedForRebuild(state, next)) void rebuild(next);
+  wireFlagshipInteractions({
+    doc: document,
+    win: window,
+    canvas,
+    gl,
+    keys,
+    getState: () => state,
+    setState: (next) => {
+      state = next;
+    },
+    getView: () => view,
+    exec,
+    loop,
+    photo,
+    rebuild,
+    syncBaked,
+    draw,
+    drawSync,
+    replaceHash,
   });
   drawSync();
   document.body.dataset.ready = "true";
-  new ResizeObserver(() => {
-    const [w, h] = canvasSize(canvas.clientWidth, canvas.clientHeight, effectiveDpr(gl, window.devicePixelRatio));
-    if (canvas.width !== w || canvas.height !== h) void draw();
-  }).observe(canvas);
 }
 
 boot(main);

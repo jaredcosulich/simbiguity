@@ -5,19 +5,19 @@
 //! Exports (`render_materials_*`) follow the same rules as the circuit view: plain
 //! numbers in, status codes out, bulk data through linear memory.
 
+mod view;
+pub use view::MaterialsView;
+
 use std::cell::RefCell;
 use std::string::String;
 use std::vec::Vec;
 
-use simbiguity_math::Vec3;
-use simbiguity_render::brdf::{illuminance, point_candela, spot_candela};
 use simbiguity_render::commands::LIGHT_STRIDE;
-use simbiguity_render::{
-    encode_frame, Command, CommandBuffer, DecodeError, FrameBuf, LightSource, Mesh, OrbitCamera,
-    PhotoRenderer, Scene, Texture, TraceScene, MAX_LIGHTS,
+use simbiguity_render::trace::{
+    pack_scene_camera_f32, pack_trace_scene, GPU_CAMERA_UNIFORM_FLOATS,
 };
+use simbiguity_render::{Command, CommandBuffer, DecodeError, Texture, TraceScene, MAX_LIGHTS};
 
-use crate::materials_camera::camera_for_preset;
 pub use crate::materials_scene::{
     aniso_scene, area_lights_scene, backlit_skin_scene, brass_tarnish_scene, candle_scene,
     clearcoat_scene, marble_bust_scene, materials_scene, metal_temper_scene, metals_scene,
@@ -30,226 +30,13 @@ pub use crate::materials_scene::{
     PRESET_SKY, PRESET_SKY_BRASS, PRESET_TARNISH, PRESET_TEMPER, PRESET_THINFILM,
     PRESET_UNDERWATER, TEMPER_MAX_THICKNESS_NM,
 };
-use crate::status::{fail, ERR_HANDLE, ERR_INDEX, OK};
+use crate::status::{fail, ERR_INDEX, OK};
 
 /// Error code for a ninth light.
 pub const ERR_TOO_MANY_LIGHTS: i32 = -6;
 
 /// Values `render_materials_readouts` reports, in order.
 pub const MAT_READOUT_COUNT: usize = 5;
-
-/// One materials scene and its frame buffers.
-#[derive(Debug, Clone)]
-pub struct MaterialsView {
-    /// The scene.
-    pub scene: Scene,
-    /// The camera.
-    pub camera: OrbitCamera,
-    /// How far above the spheres the bulb hangs, metres.
-    pub distance: f64,
-    /// Number of lights requested when built.
-    pub lights: u32,
-    /// Active scene preset (`0` = materials, `1` = glossy MIS, `2` = sky,
-    /// `3` = glass of water, `4` = green bottle, `5` = frosted vs clear,
-    /// `6` = prism, `7` = underwater).
-    pub preset: u32,
-    /// Glass-of-water index of refraction slider (`1.0..=2.5`).
-    pub glass_ior: f64,
-    /// Glass-of-water roughness slider (`0.0..=1.0`).
-    pub glass_roughness: f64,
-    /// Glass-of-water absorption tint slider (`0.0..=1.0`).
-    pub glass_tint: f64,
-    /// Selected catalog metal index (`0..=6`) for [`PRESET_TEMPER`].
-    pub metal_index: u32,
-    /// Interactive thin-film / temper oxide thickness (`0..=400 nm`) for [`PRESET_TEMPER`].
-    pub film_thickness_nm: f64,
-    buf: FrameBuf,
-    out: CommandBuffer,
-    photo: Option<PhotoRenderer>,
-}
-
-impl MaterialsView {
-    /// A view of [`materials_scene`] from the front.
-    pub fn new(distance: f64, lights: u32) -> MaterialsView {
-        MaterialsView {
-            scene: materials_scene(distance, lights),
-            camera: camera_for_preset(PRESET_MATERIALS),
-            distance,
-            lights,
-            preset: PRESET_MATERIALS,
-            glass_ior: DEFAULT_GLASS_IOR,
-            glass_roughness: DEFAULT_GLASS_ROUGHNESS,
-            glass_tint: DEFAULT_GLASS_TINT,
-            metal_index: DEFAULT_METAL_INDEX,
-            film_thickness_nm: DEFAULT_FILM_THICKNESS_NM,
-            buf: FrameBuf::new(),
-            out: CommandBuffer::new(),
-            photo: None,
-        }
-    }
-
-    /// Switches the active scene preset and clears any in-progress reference photo.
-    pub fn set_preset(&mut self, preset: u32) {
-        self.preset = preset;
-        self.camera = camera_for_preset(preset);
-        self.scene = if preset == PRESET_TEMPER {
-            metal_temper_scene(self.metal_index, self.film_thickness_nm)
-        } else {
-            photo_preset_scene_with_glass(
-                preset,
-                self.distance,
-                self.lights,
-                self.glass_ior,
-                self.glass_roughness,
-                self.glass_tint,
-            )
-        };
-        self.photo = None;
-    }
-
-    /// Updates the interactive metal picker (`metal_idx` into `METALS`) and
-    /// thin-film thickness (`0..=400 nm`) for [`PRESET_TEMPER`]. When only
-    /// thickness changes, updates the coated sphere's `film_thickness_nm` in
-    /// place without re-baking the LUT.
-    pub fn set_metal_film(&mut self, metal_idx: u32, thickness_nm: f64) {
-        let clamped_idx = metal_idx.min(6);
-        let clamped_d = thickness_nm.clamp(0.0, TEMPER_MAX_THICKNESS_NM);
-        let metal_changed = self.metal_index != clamped_idx;
-        self.metal_index = clamped_idx;
-        self.film_thickness_nm = clamped_d;
-        if self.preset == PRESET_TEMPER {
-            if metal_changed {
-                self.scene = metal_temper_scene(self.metal_index, self.film_thickness_nm);
-            } else if let Some(node) = self.scene.nodes.get_mut(2) {
-                node.material.film_thickness_nm = clamped_d as f32;
-            }
-            self.photo = None;
-        }
-    }
-
-    /// Updates the interactive glass-of-water parameters `(ior, roughness, tint)`
-    /// and rebuilds the scene when [`PRESET_GLASS`] is active.
-    pub fn set_glass(&mut self, ior: f64, roughness: f64, tint: f64) {
-        self.glass_ior = ior.clamp(1.0, 2.5);
-        self.glass_roughness = roughness.clamp(0.0, 1.0);
-        self.glass_tint = tint.clamp(0.0, 1.0);
-        if self.preset == PRESET_GLASS {
-            self.scene = photo_preset_scene_with_glass(
-                PRESET_GLASS,
-                self.distance,
-                self.lights,
-                self.glass_ior,
-                self.glass_roughness,
-                self.glass_tint,
-            );
-            self.photo = None;
-        }
-    }
-
-    /// Starts (or restarts) a progressive reference photo of the current view
-    /// at `width × height` pixels.
-    pub fn photo_begin(&mut self, width: u32, height: u32) {
-        let trace = TraceScene::from_scene(&self.scene);
-        self.photo = Some(PhotoRenderer::new(trace, &self.camera, width, height));
-    }
-
-    /// Traces tiles of the active reference photo within `budget_ms` ms.
-    /// Returns the number of tiles traced, or `None` if no photo was started.
-    pub fn photo_step(&mut self, budget_ms: f64) -> Option<usize> {
-        let photo = self.photo.as_mut()?;
-        #[cfg(not(target_arch = "wasm32"))]
-        {
-            let limit_ms = budget_ms.clamp(0.1, 1000.0) * 0.85;
-            let start = std::time::Instant::now();
-            Some(photo.step_until(|| start.elapsed().as_secs_f64() * 1000.0 < limit_ms))
-        }
-        #[cfg(target_arch = "wasm32")]
-        {
-            let tiles = ((budget_ms.max(0.0) * 1.5) as usize).clamp(1, 64);
-            Some(photo.step_tiles(tiles))
-        }
-    }
-
-    /// Fractional samples-per-pixel accumulated so far, or `None` if inactive.
-    pub fn photo_progress(&self) -> Option<f64> {
-        self.photo.as_ref().map(PhotoRenderer::progress)
-    }
-
-    /// Current tone-mapped RGBA8 photo pixels, or `None` if inactive.
-    pub fn photo_pixels(&self) -> Option<&[u8]> {
-        self.photo.as_ref().map(PhotoRenderer::pixels)
-    }
-
-    /// Encodes one frame; returns its words.
-    pub fn encode(&mut self, width: u32, height: u32) -> &[u32] {
-        encode_frame(
-            &self.scene,
-            &self.camera,
-            width,
-            height,
-            &mut self.buf,
-            &mut self.out,
-        );
-        self.out.words()
-    }
-
-    /// The numbers the page shows: `[lights, lumens of the first light,
-    /// its candela, lux it puts on a surface facing it `distance` metres
-    /// away, EV₁₀₀]`.
-    pub fn readouts(&self) -> [f64; MAT_READOUT_COUNT] {
-        let first = self.scene.lights.first().copied();
-        let (lumens, candela, lux) = match first {
-            Some(
-                l @ LightSource::Point {
-                    position, lumens, ..
-                },
-            ) => {
-                let below = position - Vec3::new(0.0, self.distance, 0.0);
-                (
-                    lumens,
-                    point_candela(lumens),
-                    illuminance(&l, below, Vec3::Y),
-                )
-            }
-            Some(
-                l @ LightSource::Spot {
-                    position,
-                    direction,
-                    lumens,
-                    outer,
-                    ..
-                },
-            ) => {
-                let target = position + direction * self.distance;
-                (
-                    lumens,
-                    spot_candela(lumens, outer),
-                    illuminance(&l, target, -direction),
-                )
-            }
-            Some(
-                l @ LightSource::Area {
-                    position, lumens, ..
-                },
-            ) => {
-                let below = position - Vec3::new(0.0, self.distance, 0.0);
-                (
-                    lumens,
-                    point_candela(lumens),
-                    illuminance(&l, below, Vec3::Y),
-                )
-            }
-            _ => (0.0, 0.0, 0.0),
-        };
-        [
-            self.scene.lights.len() as f64,
-            lumens,
-            candela,
-            lux,
-            self.scene.ev100,
-        ]
-    }
-}
 
 /// Encodes a `SetLights` command with `n` lights and decodes it again, the
 /// way any backend would: `OK` up to [`MAX_LIGHTS`], otherwise
@@ -311,6 +98,52 @@ fn with_dyn(
     })
 }
 
+#[inline(never)]
+fn with_fn(h: u32, f: fn(&mut MaterialsView, &mut [f64; MAT_READOUT_COUNT]) -> i32) -> i32 {
+    with_dyn(h, &mut |v, r| f(v, r))
+}
+
+#[inline(never)]
+fn with_u32_fn(h: u32, a: u32, f: fn(&mut MaterialsView, u32) -> i32) -> i32 {
+    with_dyn(h, &mut |v, _| f(v, a))
+}
+
+#[inline(never)]
+fn with_u32_2_fn(h: u32, a: u32, b: u32, f: fn(&mut MaterialsView, u32, u32) -> i32) -> i32 {
+    with_dyn(h, &mut |v, _| f(v, a, b))
+}
+
+#[inline(never)]
+fn with_f64_fn(h: u32, a: f64, f: fn(&mut MaterialsView, f64) -> i32) -> i32 {
+    with_dyn(h, &mut |v, _| f(v, a))
+}
+
+#[inline(never)]
+fn with_ptr_fn(
+    h: u32,
+    f: fn(&mut MaterialsView, &mut [f64; MAT_READOUT_COUNT]) -> *const (),
+) -> *const () {
+    let mut ptr = core::ptr::null();
+    with_dyn(h, &mut |v, r| {
+        ptr = f(v, r);
+        OK
+    });
+    ptr
+}
+
+#[inline(never)]
+fn with_tex_ptr(h: u32, i: u32, f: fn(&Texture) -> *const ()) -> *const () {
+    let mut ptr = core::ptr::null();
+    with_dyn(h, &mut |v, _| match v.scene.textures.get(i as usize) {
+        Some(t) => {
+            ptr = f(t);
+            OK
+        }
+        None => crate::status::fail_index("texture", i),
+    });
+    ptr
+}
+
 /// Builds a materials scene: bulb `distance` m above the spheres, `lights`
 /// bulbs (1 = one tungsten bulb, 2..=8 = a coloured ring). Returns a handle
 /// (never `0`).
@@ -336,10 +169,7 @@ pub extern "C" fn render_materials_free(h: u32) -> i32 {
                 *slot = None;
                 OK
             }
-            _ => fail(
-                ERR_HANDLE,
-                std::format!("no materials view with handle {h}"),
-            ),
+            _ => crate::status::fail_handle("materials", h),
         }
     })
 }
@@ -347,18 +177,13 @@ pub extern "C" fn render_materials_free(h: u32) -> i32 {
 /// Encodes the current frame; returns its length in words.
 #[no_mangle]
 pub extern "C" fn render_materials_encode(h: u32, width: u32, height: u32) -> i32 {
-    with(h, |v, _| v.encode(width, height).len() as i32)
+    with_u32_2_fn(h, width, height, |v, w, ht| v.encode(w, ht).len() as i32)
 }
 
 /// Address of the frame [`render_materials_encode`] wrote.
 #[no_mangle]
 pub extern "C" fn render_materials_commands_ptr(h: u32) -> *const u32 {
-    let mut ptr = core::ptr::null();
-    with(h, |v, _| {
-        ptr = v.out.words().as_ptr();
-        OK
-    });
-    ptr
+    with_ptr_fn(h, |v, _| v.out.words().as_ptr().cast()).cast()
 }
 
 /// Orbits the camera by degrees.
@@ -374,8 +199,8 @@ pub extern "C" fn render_materials_orbit(h: u32, d_yaw_deg: f64, d_pitch_deg: f6
 /// Multiplies the camera distance by `factor` (clamped).
 #[no_mangle]
 pub extern "C" fn render_materials_zoom(h: u32, factor: f64) -> i32 {
-    with(h, |v, _| {
-        v.camera.zoom(factor);
+    with_f64_fn(h, factor, |v, f| {
+        v.camera.zoom(f);
         OK
     })
 }
@@ -383,7 +208,7 @@ pub extern "C" fn render_materials_zoom(h: u32, factor: f64) -> i32 {
 /// Fills the readouts buffer; returns [`MAT_READOUT_COUNT`].
 #[no_mangle]
 pub extern "C" fn render_materials_readouts(h: u32) -> i32 {
-    with(h, |v, r| {
+    with_fn(h, |v, r| {
         *r = v.readouts();
         MAT_READOUT_COUNT as i32
     })
@@ -392,12 +217,7 @@ pub extern "C" fn render_materials_readouts(h: u32) -> i32 {
 /// Address of the readouts [`render_materials_readouts`] filled.
 #[no_mangle]
 pub extern "C" fn render_materials_readouts_ptr(h: u32) -> *const f64 {
-    let mut ptr = core::ptr::null();
-    with(h, |_, r| {
-        ptr = r.as_ptr();
-        OK
-    });
-    ptr
+    with_ptr_fn(h, |_, r| r.as_ptr().cast()).cast()
 }
 
 /// See [`check_lights`].
@@ -406,26 +226,52 @@ pub extern "C" fn render_materials_check_lights(n: u32) -> i32 {
     check_lights(n)
 }
 
-fn with_mesh(h: u32, i: u32, mut f: impl FnMut(&Mesh) -> i32) -> i32 {
-    with_mesh_dyn(h, i, &mut f)
+#[cfg(test)]
+fn with_texture(h: u32, i: u32, mut f: impl FnMut(&Texture) -> i32) -> i32 {
+    with_dyn(h, &mut |v, _| match v.scene.textures.get(i as usize) {
+        Some(t) => f(t),
+        None => crate::status::fail_index("texture", i),
+    })
 }
 
 #[inline(never)]
-fn with_mesh_dyn(h: u32, i: u32, f: &mut dyn FnMut(&Mesh) -> i32) -> i32 {
+fn materials_mesh_stat(h: u32, i: u32, kind: u32) -> i32 {
     with_dyn(h, &mut |v, _| match v.scene.meshes.get(i as usize) {
-        Some(m) => f(m),
+        Some(m) => match kind {
+            0 => m.vertices.len() as i32,
+            1 => m.surface.len() as i32,
+            _ => m.indices.len() as i32,
+        },
         None => crate::status::fail_index("mesh", i),
     })
 }
 
-fn with_texture(h: u32, i: u32, mut f: impl FnMut(&Texture) -> i32) -> i32 {
-    with_texture_dyn(h, i, &mut f)
+#[inline(never)]
+fn materials_mesh_ptr(h: u32, i: u32, kind: u32) -> *const () {
+    let mut ptr = core::ptr::null();
+    with_dyn(h, &mut |v, _| match v.scene.meshes.get(i as usize) {
+        Some(m) => {
+            ptr = match kind {
+                0 => m.vertices.as_ptr().cast(),
+                1 => m.surface.as_ptr().cast(),
+                _ => m.indices.as_ptr().cast(),
+            };
+            OK
+        }
+        None => crate::status::fail_index("mesh", i),
+    });
+    ptr
 }
 
 #[inline(never)]
-fn with_texture_dyn(h: u32, i: u32, f: &mut dyn FnMut(&Texture) -> i32) -> i32 {
+fn materials_tex_stat(h: u32, i: u32, kind: u32) -> i32 {
     with_dyn(h, &mut |v, _| match v.scene.textures.get(i as usize) {
-        Some(t) => f(t),
+        Some(t) => match kind {
+            0 => t.width as i32,
+            1 => t.height as i32,
+            2 => i32::from(t.srgb),
+            _ => t.pixels.len() as i32,
+        },
         None => crate::status::fail_index("texture", i),
     })
 }
@@ -433,99 +279,79 @@ fn with_texture_dyn(h: u32, i: u32, f: &mut dyn FnMut(&Texture) -> i32) -> i32 {
 /// Number of meshes in the scene.
 #[no_mangle]
 pub extern "C" fn render_materials_mesh_count(h: u32) -> i32 {
-    with(h, |v, _| v.scene.meshes.len() as i32)
+    with_fn(h, |v, _| v.scene.meshes.len() as i32)
 }
 
 /// Address of mesh `i`'s interleaved vertices.
 #[no_mangle]
 pub extern "C" fn render_materials_mesh_vertices_ptr(h: u32, i: u32) -> *const f32 {
-    let mut ptr = core::ptr::null();
-    with_mesh(h, i, |m| {
-        ptr = m.vertices.as_ptr();
-        OK
-    });
-    ptr
+    materials_mesh_ptr(h, i, 0).cast()
 }
 
 /// Number of `f32`s at [`render_materials_mesh_vertices_ptr`].
 #[no_mangle]
 pub extern "C" fn render_materials_mesh_vertices_len(h: u32, i: u32) -> i32 {
-    with_mesh(h, i, |m| m.vertices.len() as i32)
+    materials_mesh_stat(h, i, 0)
 }
 
 /// Address of mesh `i`'s interleaved UV + tangent floats.
 #[no_mangle]
 pub extern "C" fn render_materials_mesh_surface_ptr(h: u32, i: u32) -> *const f32 {
-    let mut ptr = core::ptr::null();
-    with_mesh(h, i, |m| {
-        ptr = m.surface.as_ptr();
-        OK
-    });
-    ptr
+    materials_mesh_ptr(h, i, 1).cast()
 }
 
 /// Number of `f32`s at [`render_materials_mesh_surface_ptr`] (`0` if none).
 #[no_mangle]
 pub extern "C" fn render_materials_mesh_surface_len(h: u32, i: u32) -> i32 {
-    with_mesh(h, i, |m| m.surface.len() as i32)
+    materials_mesh_stat(h, i, 1)
 }
 
 /// Address of mesh `i`'s indices.
 #[no_mangle]
 pub extern "C" fn render_materials_mesh_indices_ptr(h: u32, i: u32) -> *const u32 {
-    let mut ptr = core::ptr::null();
-    with_mesh(h, i, |m| {
-        ptr = m.indices.as_ptr();
-        OK
-    });
-    ptr
+    materials_mesh_ptr(h, i, 2).cast()
 }
 
 /// Number of indices at [`render_materials_mesh_indices_ptr`].
 #[no_mangle]
 pub extern "C" fn render_materials_mesh_indices_len(h: u32, i: u32) -> i32 {
-    with_mesh(h, i, |m| m.indices.len() as i32)
+    materials_mesh_stat(h, i, 2)
 }
 
 /// Number of textures in the scene (e.g. the 32×32 energy-compensation LUT).
 #[no_mangle]
 pub extern "C" fn render_materials_texture_count(h: u32) -> i32 {
-    with(h, |v, _| v.scene.textures.len() as i32)
+    with_fn(h, |v, _| v.scene.textures.len() as i32)
 }
 
 /// Width of texture `i`, texels.
 #[no_mangle]
 pub extern "C" fn render_materials_texture_width(h: u32, i: u32) -> i32 {
-    with_texture(h, i, |t| t.width as i32)
+    materials_tex_stat(h, i, 0)
 }
 
 /// Height of texture `i`, texels.
 #[no_mangle]
 pub extern "C" fn render_materials_texture_height(h: u32, i: u32) -> i32 {
-    with_texture(h, i, |t| t.height as i32)
+    materials_tex_stat(h, i, 1)
 }
 
 /// `1` if texture `i` is sRGB colour, `0` if linear data.
 #[no_mangle]
 pub extern "C" fn render_materials_texture_srgb(h: u32, i: u32) -> i32 {
-    with_texture(h, i, |t| i32::from(t.srgb))
+    materials_tex_stat(h, i, 2)
 }
 
 /// Address of texture `i`'s RGBA8 bytes.
 #[no_mangle]
 pub extern "C" fn render_materials_texture_pixels_ptr(h: u32, i: u32) -> *const u8 {
-    let mut ptr = core::ptr::null();
-    with_texture(h, i, |t| {
-        ptr = t.pixels.as_ptr();
-        OK
-    });
-    ptr
+    with_tex_ptr(h, i, |t| t.pixels.as_ptr().cast()).cast()
 }
 
 /// Number of bytes at [`render_materials_texture_pixels_ptr`].
 #[no_mangle]
 pub extern "C" fn render_materials_texture_pixels_len(h: u32, i: u32) -> i32 {
-    with_texture(h, i, |t| t.pixels.len() as i32)
+    materials_tex_stat(h, i, 3)
 }
 
 /// Switches materials view `h` to scene preset `preset` (`0` = materials,
@@ -534,8 +360,8 @@ pub extern "C" fn render_materials_texture_pixels_len(h: u32, i: u32) -> i32 {
 /// `6` = crystal prism, `7` = underwater TIR).
 #[no_mangle]
 pub extern "C" fn render_photo_scene(h: u32, preset: u32) -> i32 {
-    with(h, |v, _| {
-        v.set_preset(preset);
+    with_u32_fn(h, preset, |v, p| {
+        v.set_preset(p);
         OK
     })
 }
@@ -565,11 +391,11 @@ pub extern "C" fn render_materials_set_metal_film(
 }
 
 /// Starts progressive path tracing of materials view `h` at `width × height`
-/// pixels. Returns [`OK`] or [`ERR_HANDLE`].
+/// pixels. Returns [`OK`] or [`crate::status::ERR_HANDLE`].
 #[no_mangle]
 pub extern "C" fn render_photo_begin(h: u32, width: u32, height: u32) -> i32 {
-    with(h, |v, _| {
-        v.photo_begin(width, height);
+    with_u32_2_fn(h, width, height, |v, w, ht| {
+        v.photo_begin(w, ht);
         OK
     })
 }
@@ -578,9 +404,9 @@ pub extern "C" fn render_photo_begin(h: u32, width: u32, height: u32) -> i32 {
 /// Returns the number of tiles traced, or a negative error code.
 #[no_mangle]
 pub extern "C" fn render_photo_step(h: u32, budget_ms: f64) -> i32 {
-    with(h, |v, _| match v.photo_step(budget_ms) {
+    with_f64_fn(h, budget_ms, |v, b| match v.photo_step(b) {
         Some(tiles) => tiles as i32,
-        None => fail(ERR_INDEX, String::from("photo has not been started")),
+        None => crate::status::fail_str(ERR_INDEX, "photo has not been started"),
     })
 }
 
@@ -606,30 +432,85 @@ pub extern "C" fn render_photo_progress(h: u32) -> f64 {
 /// null if invalid or not started.
 #[no_mangle]
 pub extern "C" fn render_photo_pixels_ptr(h: u32) -> *const u8 {
-    let mut ptr = core::ptr::null();
-    with(h, |v, _| {
-        if let Some(px) = v.photo_pixels() {
-            ptr = px.as_ptr();
-        }
-        OK
-    });
-    ptr
+    with_ptr_fn(h, |v, _| match v.photo_pixels() {
+        Some(px) => px.as_ptr().cast(),
+        None => core::ptr::null(),
+    })
+    .cast()
 }
 
 /// Length in bytes (`width × height × 4`) of the buffer at
 /// [`render_photo_pixels_ptr`], or a negative error code.
 #[no_mangle]
 pub extern "C" fn render_photo_pixels_len(h: u32) -> i32 {
-    with(h, |v, _| match v.photo_pixels() {
+    with_fn(h, |v, _| match v.photo_pixels() {
         Some(px) => px.len() as i32,
-        None => fail(ERR_INDEX, String::from("photo has not been started")),
+        None => crate::status::fail_str(ERR_INDEX, "photo has not been started"),
     })
+}
+
+/// Packs the active materials scene's [`TraceScene`] into a deterministic
+/// `WGPT` binary buffer for WebGPU compute path tracing and returns its byte
+/// length, or [`crate::status::ERR_HANDLE`].
+#[no_mangle]
+pub extern "C" fn render_materials_trace_scene_pack(h: u32) -> i32 {
+    with_fn(h, |v, _| {
+        let trace = TraceScene::from_scene(&v.scene);
+        v.trace_pack = pack_trace_scene(&v.scene, &trace);
+        v.trace_pack.len() as i32
+    })
+}
+
+/// Pointer to the packed `WGPT` buffer produced by
+/// [`render_materials_trace_scene_pack`], or null if invalid / not packed.
+#[no_mangle]
+pub extern "C" fn render_materials_trace_scene_pack_ptr(h: u32) -> *const u8 {
+    with_ptr_fn(h, |v, _| {
+        if v.trace_pack.is_empty() {
+            core::ptr::null()
+        } else {
+            v.trace_pack.as_ptr().cast()
+        }
+    })
+    .cast()
+}
+
+/// Byte length of the packed `WGPT` buffer at
+/// [`render_materials_trace_scene_pack_ptr`], or [`ERR_INDEX`] if not packed.
+#[no_mangle]
+pub extern "C" fn render_materials_trace_scene_pack_len(h: u32) -> i32 {
+    with_fn(h, |v, _| {
+        if v.trace_pack.is_empty() {
+            crate::status::fail_str(ERR_INDEX, "trace scene not packed")
+        } else {
+            v.trace_pack.len() as i32
+        }
+    })
+}
+
+/// Packs the 28-float camera and environment uniform slice for WebGPU Photo
+/// Mode on materials handle `h` at `width × height` pixels.
+#[no_mangle]
+pub extern "C" fn render_materials_trace_camera(h: u32, width: u32, height: u32) -> i32 {
+    with_u32_2_fn(h, width, height, |v, w, ht| {
+        let aspect = f64::from(w.max(1)) / f64::from(ht.max(1));
+        v.trace_camera =
+            pack_scene_camera_f32(&v.scene, v.camera.eye(), v.camera.view_projection(aspect));
+        GPU_CAMERA_UNIFORM_FLOATS as i32
+    })
+}
+
+/// Pointer to the 28 `f32` camera/environment scalars filled by
+/// [`render_materials_trace_camera`], or null if invalid.
+#[no_mangle]
+pub extern "C" fn render_materials_trace_camera_ptr(h: u32) -> *const f32 {
+    with_ptr_fn(h, |v, _| v.trace_camera.as_ptr().cast()).cast()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::status::last_error;
+    use crate::status::{last_error, ERR_HANDLE};
 
     fn close(a: f64, b: f64, tol: f64) -> bool {
         (a - b).abs() <= tol
@@ -996,5 +877,43 @@ mod tests {
         assert_eq!(render_materials_texture_srgb(h, 0), ERR_HANDLE);
         assert_eq!(render_materials_texture_pixels_len(h, 0), ERR_HANDLE);
         assert!(render_materials_texture_pixels_ptr(h, 0).is_null());
+    }
+
+    /// Verifies materials trace scene pack and camera exports produce deterministic WGPT bytes and guard errors.
+    #[test]
+    fn materials_trace_pack_and_camera_exports() {
+        let h = render_materials_new(1.0, 1);
+        assert!(h > 0);
+        assert_eq!(render_materials_trace_scene_pack_len(h), ERR_INDEX);
+        assert!(render_materials_trace_scene_pack_ptr(h).is_null());
+
+        let len1 = render_materials_trace_scene_pack(h);
+        assert!(len1 > 80);
+        assert_eq!(render_materials_trace_scene_pack_len(h), len1);
+        let p1 = render_materials_trace_scene_pack_ptr(h);
+        assert!(!p1.is_null());
+        let b1 = unsafe { core::slice::from_raw_parts(p1, len1 as usize) }.to_vec();
+        assert_eq!(
+            u32::from_le_bytes(b1[0..4].try_into().unwrap()),
+            simbiguity_render::trace::WGPT_MAGIC
+        );
+
+        let len2 = render_materials_trace_scene_pack(h);
+        assert_eq!(len1, len2);
+        let b2 = unsafe {
+            core::slice::from_raw_parts(render_materials_trace_scene_pack_ptr(h), len2 as usize)
+        };
+        assert_eq!(b1.as_slice(), b2);
+
+        let cam_len = render_materials_trace_camera(h, 64, 40);
+        assert_eq!(cam_len, GPU_CAMERA_UNIFORM_FLOATS as i32);
+        assert!(!render_materials_trace_camera_ptr(h).is_null());
+
+        assert_eq!(render_materials_free(h), OK);
+        assert_eq!(render_materials_trace_scene_pack(h), ERR_HANDLE);
+        assert_eq!(render_materials_trace_scene_pack_len(h), ERR_HANDLE);
+        assert!(render_materials_trace_scene_pack_ptr(h).is_null());
+        assert_eq!(render_materials_trace_camera(h, 64, 40), ERR_HANDLE);
+        assert!(render_materials_trace_camera_ptr(h).is_null());
     }
 }

@@ -14,7 +14,7 @@ use crate::obscura_scene::{
     clamp_or, obscura_camera, obscura_scene, optics, Sky, HOLE_MAX, HOLE_MIN, SCREEN_ALBEDO,
     SCREEN_MAX, SCREEN_MIN,
 };
-use crate::status::{fail, ERR_HANDLE, ERR_INDEX, OK};
+use crate::status::OK;
 
 /// Values `render_obscura_readouts` reports, in order.
 pub const OBSCURA_READOUT_COUNT: usize = 10;
@@ -130,7 +130,7 @@ fn with_dyn(
 #[no_mangle]
 pub extern "C" fn render_obscura_new(hole_mm: f64, screen_m: f64, sky: u32, adjusted: u32) -> i32 {
     let Some(sky) = Sky::from_index(sky) else {
-        return fail(ERR_INDEX, std::format!("no sky {sky}"));
+        return crate::status::fail_index("sky", sky);
     };
     VIEWS.with(|t| {
         let mut t = t.borrow_mut();
@@ -152,7 +152,7 @@ pub extern "C" fn render_obscura_free(h: u32) -> i32 {
                 *slot = None;
                 OK
             }
-            _ => fail(ERR_HANDLE, std::format!("no obscura view with handle {h}")),
+            _ => crate::status::fail_handle("obscura", h),
         }
     })
 }
@@ -321,6 +321,7 @@ pub extern "C" fn render_obscura_texture_pixels_len(h: u32, i: u32) -> i32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::status::{ERR_HANDLE, ERR_INDEX};
     use simbiguity_render::Command;
 
     fn frame(h: u32) -> Vec<Command> {

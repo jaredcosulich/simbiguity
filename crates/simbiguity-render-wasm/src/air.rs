@@ -13,7 +13,7 @@ use simbiguity_render::media::transmittance;
 use simbiguity_render::{encode_frame, CommandBuffer, FrameBuf, Mesh, OrbitCamera, Scene};
 
 use crate::air_scene::{air_scene, room_medium, AirRoom};
-use crate::status::{fail, ERR_HANDLE, ERR_INDEX, OK};
+use crate::status::OK;
 
 /// Values `render_air_readouts` reports, in order.
 pub const AIR_READOUT_COUNT: usize = 7;
@@ -166,11 +166,11 @@ fn with_dyn(h: u32, f: &mut dyn FnMut(&mut AirView, &mut [f64; AIR_READOUT_COUNT
 
 /// A new view: room (`0` sunbeam, `1` study, `2` hallway) and whether the
 /// air is on (`1`) or off (`0`). Returns its handle (never `0`), or
-/// [`ERR_INDEX`] for a room that does not exist.
+/// [`crate::status::ERR_INDEX`] for a room that does not exist.
 #[no_mangle]
 pub extern "C" fn render_air_new(room: u32, air: u32) -> i32 {
     let Some(room) = AirRoom::from_index(room) else {
-        return fail(ERR_INDEX, std::format!("no room {room}"));
+        return crate::status::fail_index("room", room);
     };
     VIEWS.with(|t| {
         let mut t = t.borrow_mut();
@@ -192,7 +192,7 @@ pub extern "C" fn render_air_free(h: u32) -> i32 {
                 *slot = None;
                 OK
             }
-            _ => fail(ERR_HANDLE, std::format!("no air view with handle {h}")),
+            _ => crate::status::fail_handle("air", h),
         }
     })
 }
@@ -317,6 +317,7 @@ pub extern "C" fn render_air_mesh_indices_len(h: u32, i: u32) -> i32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::status::{ERR_HANDLE, ERR_INDEX};
     use simbiguity_render::{Command, Program};
 
     fn frame(h: u32) -> Vec<Command> {

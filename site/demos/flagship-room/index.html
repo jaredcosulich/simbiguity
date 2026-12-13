@@ -24,6 +24,8 @@
     @media (max-width: 56rem) { .stage { grid-template-columns: 1fr; } }
     .view { position: relative; }
     canvas { width: 100%; aspect-ratio: 16 / 10; display: block; border-radius: 0.75rem; background: #0d0d10; cursor: grab; touch-action: none; outline: none; }
+    .photo-overlay { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 0.75rem; pointer-events: none; }
+    .photo-overlay[hidden] { display: none; }
     canvas:active { cursor: grabbing; }
     canvas:focus-visible { box-shadow: 0 0 0 3px color-mix(in srgb, CanvasText 40%, Canvas); }
     .hint { font-size: 0.85rem; color: var(--muted); margin: 0.45rem 0 0; }
@@ -84,6 +86,7 @@
     <div>
       <div class="view">
         <canvas id="view" tabindex="0" aria-label="A furnished period room with oak floorboards, swept mouldings, a writing table by a sunlit window, turned-leg chair, bookcase, sofa, rug, radiator, brass lamps and a moving linen curtain."></canvas>
+        <canvas id="photo-view" class="photo-overlay" hidden aria-label="Path-traced Photo Mode still render"></canvas>
       </div>
       <div id="unsupported" class="unsupported" hidden><p></p></div>
       <p class="hint">
@@ -125,6 +128,9 @@
         <dt>Eye adaptation</dt><dd id="r-adapt">&ndash;</dd>
         <dt>Render scale</dt><dd id="r-scale">&ndash;</dd>
         <dt>Frame time</dt><dd id="r-frame">&ndash;</dd>
+        <dt>Photo backend</dt><dd id="r-photo-backend">Off (WebGL2)</dd>
+        <dt>Photo samples</dt><dd id="r-photo-spp">&ndash;</dd>
+        <dt>Photo time</dt><dd id="r-photo-time">&ndash;</dd>
         <dt>Seed</dt><dd id="r-seed">101</dd>
       </dl>
 
@@ -168,6 +174,7 @@
         </div>
 
         <button type="button" id="breeze-toggle" class="full" aria-pressed="false">Animate curtain breeze</button>
+        <button type="button" id="photo-toggle" class="full" aria-pressed="false">Photo Mode (WebGPU / CPU)</button>
         <button type="button" id="compare-toggle" class="full" aria-pressed="false">Compare with reference &amp; FLIP</button>
         <button type="button" id="reset" class="full">Reset camera &amp; curtain</button>
       </div>

@@ -20,7 +20,7 @@ use crate::camera_scene::{
     bulb_nits, camera_scene_with_rig, pose_fan, CameraRig, BULB_LUMENS, BULB_RADIUS, FAN_OMEGA,
     NIGHT_NITS, PLASTER, SKY_NITS,
 };
-use crate::status::{fail, ERR_HANDLE, OK};
+use crate::status::OK;
 
 /// Values `render_camera_readouts` reports, in order.
 pub const CAM_READOUT_COUNT: usize = 7;
@@ -289,7 +289,7 @@ pub extern "C" fn render_camera_free(h: u32) -> i32 {
                 *slot = None;
                 OK
             }
-            _ => fail(ERR_HANDLE, std::format!("no camera view with handle {h}")),
+            _ => crate::status::fail_handle("camera", h),
         }
     })
 }
@@ -451,7 +451,7 @@ pub extern "C" fn render_camera_mesh_indices_len(h: u32, i: u32) -> i32 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::status::ERR_INDEX;
+    use crate::status::{ERR_HANDLE, ERR_INDEX};
     use simbiguity_render::{Command, Program};
 
     const ROOM: Dials = Dials {

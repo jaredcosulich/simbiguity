@@ -11,7 +11,7 @@ use simbiguity_math::Vec3;
 use simbiguity_render::{encode_frame, CommandBuffer, FrameBuf, Mesh, OrbitCamera, Scene};
 
 use crate::shadows_scene::{seat_penumbra, shadows_scene, Room, BULB_AT, SEAT_TOP, SIZES};
-use crate::status::{fail, ERR_HANDLE, ERR_INDEX, OK};
+use crate::status::OK;
 
 /// Values `render_shadows_readouts` reports, in order.
 pub const SH_READOUT_COUNT: usize = 4;
@@ -141,12 +141,12 @@ fn with_dyn(
 }
 
 /// A new shadows view: room (`0` bulb, `1` window, `2` lattice) and light
-/// size index (`0..4`). Returns its handle (never `0`), or [`ERR_INDEX`]
+/// size index (`0..4`). Returns its handle (never `0`), or [`crate::status::ERR_INDEX`]
 /// for a room that does not exist.
 #[no_mangle]
 pub extern "C" fn render_shadows_new(room: u32, size: u32) -> i32 {
     let Some(room) = Room::from_index(room) else {
-        return fail(ERR_INDEX, std::format!("no room {room}"));
+        return crate::status::fail_index("room", room);
     };
     VIEWS.with(|t| {
         let mut t = t.borrow_mut();
@@ -168,7 +168,7 @@ pub extern "C" fn render_shadows_free(h: u32) -> i32 {
                 *slot = None;
                 OK
             }
-            _ => fail(ERR_HANDLE, std::format!("no shadows view with handle {h}")),
+            _ => crate::status::fail_handle("shadows", h),
         }
     })
 }
@@ -284,6 +284,7 @@ pub extern "C" fn render_shadows_mesh_indices_len(h: u32, i: u32) -> i32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::status::{ERR_HANDLE, ERR_INDEX};
     use simbiguity_render::Command;
 
     fn frame(h: u32) -> Vec<Command> {

@@ -1473,6 +1473,12 @@
     }
   },
   {
+    "description": "Reusable WebGPU compute Photo Mode executor. Holds a compiled `pathtrace.wgsl` compute pipeline, uploaded `WGPT` scene storage buffers, progressive accumulation buffers, opportunistic `timestamp-query` telemetry, and clean `device.lost` recovery.",
+    "filePath": "site/js/webgpu-photo.js",
+    "name": "WebGpuPhotoExecutor",
+    "testFile": "site/js/webgpu-photo.test.js"
+  },
+  {
     "description": "Interactive 3D winter garden showcase demonstrating overnight snowfall, sunny south-slope thaw, five-night Stefan pond freezing, 60-degree steep roof shedding, and warm-day rain.",
     "filePath": "site/demos/winter/index.html",
     "name": "WinterPage",
@@ -2258,6 +2264,12 @@
     "testFile": "crates/simbiguity-audio/src/modal.rs"
   },
   {
+    "description": "Rounds a storage buffer byte length up to a 4-byte multiple (minimum 16 bytes).",
+    "filePath": "site/js/webgpu-photo-layout.js",
+    "name": "align4",
+    "testFile": "site/js/webgpu-photo-layout.test.js"
+  },
+  {
     "description": "Every material in the shared catalog, in a stable order.",
     "filePath": "crates/simbiguity-materials/src/catalog.rs",
     "name": "all",
@@ -2514,6 +2526,12 @@
     "testFile": "crates/simbiguity-circuits-view/src/board.rs"
   },
   {
+    "description": "Encodes spherical MIS area lights into 64-byte f32 records in the WGPT binary buffer.",
+    "filePath": "crates/simbiguity-render/src/trace/gpu_pack_shading.rs",
+    "name": "append_area_lights",
+    "testFile": "crates/simbiguity-render/src/trace/gpu_pack.rs"
+  },
+  {
     "description": "Appends a slice of centre-and-size bevelled boxes into a shared TriMesh.",
     "filePath": "crates/simbiguity-props/src/lib.rs",
     "name": "append_bevel_boxes",
@@ -2521,6 +2539,12 @@
       "props"
     ],
     "testFile": "crates/simbiguity-props/src/lib.rs"
+  },
+  {
+    "description": "Appends flattened conservatively widened f32 BVH nodes to the WGPT binary buffer.",
+    "filePath": "crates/simbiguity-render/src/trace/gpu_pack.rs",
+    "name": "append_bvh_nodes",
+    "testFile": "crates/simbiguity-render/src/trace/gpu_pack.rs"
   },
   {
     "description": "Appends one formatted ColorChecker pipeline ΔE00 summary line to the CLI output buffer.",
@@ -2544,6 +2568,30 @@
     "testFile": "crates/simbiguity-rhythms-wasm/src/cortex.rs"
   },
   {
+    "description": "Encodes the 32x32 Kulla-Conty directional-albedo LUT into f32 entries in the WGPT binary buffer.",
+    "filePath": "crates/simbiguity-render/src/trace/gpu_pack_shading.rs",
+    "name": "append_ess_lut",
+    "testFile": "crates/simbiguity-render/src/trace/gpu_pack.rs"
+  },
+  {
+    "description": "Encodes normalized 192-sample IES photometric candela tables into the WGPT binary buffer.",
+    "filePath": "crates/simbiguity-render/src/trace/gpu_pack_shading.rs",
+    "name": "append_ies_profiles",
+    "testFile": "crates/simbiguity-render/src/trace/gpu_pack.rs"
+  },
+  {
+    "description": "Encodes analytic light sources (sun, point, spot, rect, sphere, tube) into 80-byte WGPT records.",
+    "filePath": "crates/simbiguity-render/src/trace/gpu_pack_shading.rs",
+    "name": "append_lights",
+    "testFile": "crates/simbiguity-render/src/trace/gpu_pack.rs"
+  },
+  {
+    "description": "Encodes all nine BSDF material variants into 128-byte WGPT records alongside 64-sample spectral Fresnel LUTs.",
+    "filePath": "crates/simbiguity-render/src/trace/gpu_pack_shading.rs",
+    "name": "append_materials_and_fresnel",
+    "testFile": "crates/simbiguity-render/src/trace/gpu_pack.rs"
+  },
+  {
     "description": "Transforms a scene node's mesh triangles and normals into world space and appends their AABBs for BVH construction.",
     "filePath": "crates/simbiguity-render/src/trace/scene.rs",
     "name": "append_node_triangles",
@@ -2553,6 +2601,12 @@
       "reference-renderer"
     ],
     "testFile": "crates/simbiguity-render/src/trace/tests.rs"
+  },
+  {
+    "description": "Appends BVH-ordered f32 triangle records with normals, tangents, and shadow flags to the WGPT binary buffer.",
+    "filePath": "crates/simbiguity-render/src/trace/gpu_pack.rs",
+    "name": "append_triangles",
+    "testFile": "crates/simbiguity-render/src/trace/gpu_pack.rs"
   },
   {
     "description": "Applies a linear impulse at the contact lever arms: pushes body B by it and body A the opposite way, changing both velocity and spin.",
@@ -3145,6 +3199,12 @@
       "3d-rendering"
     ],
     "testFile": "site/js/gl-bindings.test.js"
+  },
+  {
+    "description": "Subscribes to GPUDevice.lost so intentional destroy() calls are ignored and unexpected loss triggers recovery.",
+    "filePath": "site/js/webgpu-photo.js",
+    "name": "attachDeviceLostHandler",
+    "testFile": "site/js/webgpu-photo.test.js"
   },
   {
     "description": "Attaches one layer of the shared 4-layer flat shadow-map TEXTURE_2D_ARRAY target onto COLOR_ATTACHMENT0 and returns the target to mark bound.",
@@ -5606,6 +5666,18 @@
     "testFile": "site/integration/p0-shader-parity.test.js"
   },
   {
+    "description": "Builds normalized telemetry object for CPU progressive PhotoRenderer fallback passes",
+    "filePath": "site/js/webgpu-photo-session.js",
+    "name": "buildCpuTelemetry",
+    "testFile": "site/js/webgpu-photo.test.js"
+  },
+  {
+    "description": "Builds a WebGPU telemetry snapshot from an executor's counters.",
+    "filePath": "site/js/webgpu-photo.js",
+    "name": "buildGpuTelemetry",
+    "testFile": "site/js/webgpu-photo.test.js"
+  },
+  {
     "description": "Bins reaction-time samples into an equal-width probability density histogram.",
     "filePath": "site/demos/perception/state.js",
     "name": "buildHistogramDensity",
@@ -5649,6 +5721,12 @@
       "path-tracing"
     ],
     "testFile": "site/integration/webgpu-prototype.test.js"
+  },
+  {
+    "description": "Packs the 160-byte WGSL `Params` uniform buffer for a progressive pass.",
+    "filePath": "site/js/webgpu-photo-layout.js",
+    "name": "buildParamsUniformBuffer",
+    "testFile": "site/js/webgpu-photo-layout.test.js"
   },
   {
     "description": "Builds baseline and in-memory mutated pbr.frag shader sources for shadow-filter parity fault-injection checks without modifying tracked files.",
@@ -7035,6 +7113,12 @@
       "3d-rendering"
     ],
     "testFile": "site/js/camera-bridge.test.js"
+  },
+  {
+    "description": "Decodes the 28-float buffer returned by `render_*_trace_camera` into the structured `meta` object expected by `buildParamsUniformBuffer`.",
+    "filePath": "site/js/webgpu-photo-layout.js",
+    "name": "cameraMetaFromArray",
+    "testFile": "site/js/webgpu-photo-layout.test.js"
   },
   {
     "description": "Parses optional camera walk/look offsets (`fwd`, `str`, `yaw`, `pitch` in metres/degrees) from URL hash/search.",
@@ -11091,6 +11175,12 @@
     "testFile": "site/integration/webgpu-prototype.test.js"
   },
   {
+    "description": "Combines the `E_ss`, spectral Fresnel, and IES sections of a `WGPT` buffer into one contiguous `Uint8Array` (keeping total WGSL storage bindings at 8) and returns their `f32` element offsets.",
+    "filePath": "site/js/webgpu-photo-layout.js",
+    "name": "combineLutSections",
+    "testFile": "site/js/webgpu-photo-layout.test.js"
+  },
+  {
     "description": "Merges transformed local AABBs of every shadow-casting node in opaque using a caller-supplied mesh bounds lookup.",
     "filePath": "crates/simbiguity-render/src/shadow_pass.rs",
     "name": "combine_caster_bounds",
@@ -11241,6 +11331,12 @@
     "filePath": "crates/simbiguity-render/src/shadow_filter.rs",
     "name": "compare_texel",
     "testFile": "crates/simbiguity-render/src/shadow_filter.rs"
+  },
+  {
+    "description": "Compiles `pathtrace.wgsl` and creates the auto-layout compute pipeline.",
+    "filePath": "site/js/webgpu-photo.js",
+    "name": "compileComputePipeline",
+    "testFile": "site/js/webgpu-photo.test.js"
   },
   {
     "description": "Pre-compiles and links the core WebGL2 shader programs specified in a renderer program table.",
@@ -12235,6 +12331,12 @@
     "testFile": "crates/simbiguity-reference/src/image.rs"
   },
   {
+    "description": "Creates a DPR-aware canvas resize handler that refreshes interactive WebGL2 and Photo Mode surfaces.",
+    "filePath": "site/demos/flagship-room/demo.js",
+    "name": "createCanvasResizer",
+    "testFile": "site/demos/flagship-room/controls.test.js"
+  },
+  {
     "description": "Creates a throttled requestAnimationFrame eye-adaptation loop for the house demo gated by a 0.02 EV redraw threshold.",
     "filePath": "site/demos/house/controls.js",
     "name": "createExposureLoop",
@@ -12265,6 +12367,18 @@
       "auto-exposure"
     ],
     "testFile": "site/demos/flagship-room/loop.test.js"
+  },
+  {
+    "description": "Manages starting, stepping, presenting, and stopping progressive Photo Mode on `#photo-view` without disturbing the live WebGL2 canvas.",
+    "filePath": "site/demos/flagship-room/photo.js",
+    "name": "createFlagshipPhotoController",
+    "testFile": "site/demos/flagship-room/photo.test.js"
+  },
+  {
+    "description": "Allocates uniform/accum/out/readback buffers, optional timestamp query set, and bind group.",
+    "filePath": "site/js/webgpu-photo.js",
+    "name": "createFrameResources",
+    "testFile": "site/js/webgpu-photo.test.js"
   },
   {
     "description": "Creates the garden demo control callback table and growth-animation interval controller decoupled from DOM globals.",
@@ -12342,6 +12456,18 @@
       "reference-renderer"
     ],
     "testFile": "site/demos/materials/photo-controller.test.js"
+  },
+  {
+    "description": "Probes WebGPU, compiles `pathtrace.wgsl`, and constructs a `WebGpuPhotoExecutor`.",
+    "filePath": "site/js/webgpu-photo.js",
+    "name": "createPhotoExecutor",
+    "testFile": "site/js/webgpu-photo.test.js"
+  },
+  {
+    "description": "Creates a unified Photo Mode session that picks hardware WebGPU compute when available and falls back cleanly to CPU PhotoRenderer",
+    "filePath": "site/js/webgpu-photo-session.js",
+    "name": "createPhotoRendererSession",
+    "testFile": "site/js/webgpu-photo.test.js"
   },
   {
     "description": "Creates a probe reader wrapper reading recorded Float64Array samples from WASM linear memory",
@@ -13909,6 +14035,12 @@
     "testFile": "crates/simbiguity-props/tests/acceptance.rs"
   },
   {
+    "description": "Releases an array of GPU buffers and an optional query set, ignoring double-destroy errors.",
+    "filePath": "site/js/webgpu-photo.js",
+    "name": "destroyGpuResources",
+    "testFile": "site/js/webgpu-photo.test.js"
+  },
+  {
     "description": "Determinant of a transform's 3x3 part; negative means the transform mirrors and the winding must flip.",
     "filePath": "xtask/src/import_prim.rs",
     "name": "det3",
@@ -14110,6 +14242,12 @@
     "filePath": "site/js/webgl2-dispatch.js",
     "name": "dispatchCommand",
     "testFile": "site/js/webgl2-executor.test.js"
+  },
+  {
+    "description": "Encodes, submits, awaits, and optionally timestamps a single 1-spp compute pass.",
+    "filePath": "site/js/webgpu-photo.js",
+    "name": "dispatchComputePass",
+    "testFile": "site/js/webgpu-photo.test.js"
   },
   {
     "description": "Computes wavelength-dependent index of refraction anchored to ior_d at the 589.3 nm sodium D line using Cauchy dispersion slope b.",
@@ -16782,6 +16920,12 @@
     "testFile": "crates/simbiguity-math/src/simd.rs"
   },
   {
+    "description": "Normalizes negative zero to positive zero before returning IEEE-754 f32 bits for deterministic WGPT packing.",
+    "filePath": "crates/simbiguity-render/src/trace/gpu_pack.rs",
+    "name": "f32_bits",
+    "testFile": "crates/simbiguity-render/src/trace/gpu_pack.rs"
+  },
+  {
     "description": "Backend helper computing lane-wise IEEE-754 division for F32x4",
     "filePath": "crates/simbiguity-math/src/simd.rs",
     "name": "f32_div",
@@ -17215,6 +17359,12 @@
       "simd"
     ],
     "testFile": "crates/simbiguity-math/src/simd.rs"
+  },
+  {
+    "description": "Conservatively rounds an f64 AABB coordinate downward or upward by one f32 ULP using MSRV-safe bit stepping.",
+    "filePath": "crates/simbiguity-render/src/trace/gpu_pack.rs",
+    "name": "f64_to_f32_bound",
+    "testFile": "crates/simbiguity-render/src/trace/gpu_pack.rs"
   },
   {
     "description": "A lens or pinhole's f-number N = f/d, the screen distance over the aperture diameter; a 2.44 mm hole 3 m from the screen is about f/1230.",
@@ -18496,6 +18646,24 @@
     "testFile": "site/js/flagship-bridge.test.js"
   },
   {
+    "description": "Reads vertex, index, or surface buffer length for a flagship scene mesh via a non-generic helper.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "name": "flagship_mesh_len",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
+    "description": "Reads vertex, index, or surface buffer pointer for a flagship scene mesh via a non-generic helper.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "name": "flagship_mesh_ptr",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
+    "description": "Reads width, height, sRGB flag, or pixel length for a flagship scene texture via a non-generic helper.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "name": "flagship_tex_stat",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
     "description": "The flames page table rows, passed through from the bridge already formatted.",
     "filePath": "site/demos/flames/readouts.js",
     "name": "flameRows",
@@ -19602,6 +19770,12 @@
     "testFile": "site/integration/webgpu-prototype.test.js"
   },
   {
+    "description": "Normalizes a `GPUAdapter`'s `.info` object into a plain JSON-safe summary.",
+    "filePath": "site/js/webgpu-photo-layout.js",
+    "name": "formatAdapterInfo",
+    "testFile": "site/js/webgpu-photo-layout.test.js"
+  },
+  {
     "description": "Formats an age in years for the slider readout (`\"New\"` / `\"25 yr\"`) or panel summary (`\"New (0 yr)\"` / `\"25 yr\"` when `verbose` is true).",
     "filePath": "site/demos/material-library/state.js",
     "name": "formatAgeLabel",
@@ -19973,6 +20147,12 @@
       "realism"
     ],
     "testFile": "site/status/realism-section.test.js"
+  },
+  {
+    "description": "Formats Photo Mode backend, sample count, and GPU/wall timing readouts.",
+    "filePath": "site/demos/flagship-room/photo.js",
+    "name": "formatPhotoTelemetry",
+    "testFile": "site/demos/flagship-room/photo.test.js"
   },
   {
     "description": "Formats precipitation rate slider labels in mm/h to one decimal place.",
@@ -20568,6 +20748,18 @@
     "testFile": "site/js/gallery-bridge.test.js"
   },
   {
+    "description": "Reads vertex, index, or surface buffer length for a gallery scene mesh.",
+    "filePath": "crates/simbiguity-render-wasm/src/gallery.rs",
+    "name": "gallery_mesh_len",
+    "testFile": "crates/simbiguity-render-wasm/src/gallery.rs"
+  },
+  {
+    "description": "Reads vertex, index, or surface buffer pointer for a gallery scene mesh.",
+    "filePath": "crates/simbiguity-render-wasm/src/gallery.rs",
+    "name": "gallery_mesh_ptr",
+    "testFile": "crates/simbiguity-render-wasm/src/gallery.rs"
+  },
+  {
     "description": "Builds the material library scene for a mode: the textured room corner, a with/without normal map pair, or oak from two seeds, lit by one moving bulb.",
     "filePath": "crates/simbiguity-render-wasm/src/gallery_scene.rs",
     "name": "gallery_scene",
@@ -20576,6 +20768,12 @@
       "textures"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/gallery_scene.rs"
+  },
+  {
+    "description": "Reads width, height, sRGB flag, or pixel length for a gallery scene texture.",
+    "filePath": "crates/simbiguity-render-wasm/src/gallery.rs",
+    "name": "gallery_tex_stat",
+    "testFile": "crates/simbiguity-render-wasm/src/gallery.rs"
   },
   {
     "description": "Evaluates the Gamma probability density function g(t; shape, dispersion) for HRF kernels.",
@@ -23230,6 +23428,18 @@
       "indirect-light"
     ],
     "testFile": "crates/simbiguity-render/src/pathtrace.rs"
+  },
+  {
+    "description": "Reads vertex or index buffer length for an indirect-lighting scene mesh.",
+    "filePath": "crates/simbiguity-render-wasm/src/indirect.rs",
+    "name": "indirect_mesh_len",
+    "testFile": "crates/simbiguity-render-wasm/src/indirect.rs"
+  },
+  {
+    "description": "Reads vertex or index buffer pointer for an indirect-lighting scene mesh.",
+    "filePath": "crates/simbiguity-render-wasm/src/indirect.rs",
+    "name": "indirect_mesh_ptr",
+    "testFile": "crates/simbiguity-render-wasm/src/indirect.rs"
   },
   {
     "description": "Computes split-sum indirect specular albedo with spectral or thin-film Fresnel, dielectric clearcoat attenuation, and Kulla-Conty multiscatter scaling.",
@@ -26077,6 +26287,12 @@
     "testFile": "site/integration/neurons-wasm.test.js"
   },
   {
+    "description": "Resolves `pathtrace.wgsl` source text from inline code or a fetch URL.",
+    "filePath": "site/js/webgpu-photo.js",
+    "name": "loadPathtraceWgsl",
+    "testFile": "site/js/webgpu-photo.test.js"
+  },
+  {
     "description": "Fetches, instantiates, ABI-checks and wraps the simbiguity-perception-wasm module.",
     "filePath": "site/js/engines/perception.js",
     "name": "loadPerception",
@@ -27935,6 +28151,18 @@
     "testFile": "site/js/materials-bridge.test.js"
   },
   {
+    "description": "Reads vertex, index, or surface buffer pointer for a materials showcase mesh.",
+    "filePath": "crates/simbiguity-render-wasm/src/materials.rs",
+    "name": "materials_mesh_ptr",
+    "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
+  },
+  {
+    "description": "Reads vertex, index, or surface buffer length for a materials showcase mesh.",
+    "filePath": "crates/simbiguity-render-wasm/src/materials.rs",
+    "name": "materials_mesh_stat",
+    "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
+  },
+  {
     "description": "Builds the materials demo scene: plaster room, wooden and brass spheres, one 800 lm bulb or a ring of up to 8 coloured bulbs.",
     "filePath": "crates/simbiguity-render-wasm/src/materials_scene.rs",
     "name": "materials_scene",
@@ -27956,6 +28184,12 @@
       "justification": "CLI argument parser and stdout table printer delegating to analyze_scene.",
       "kind": "platform-glue"
     }
+  },
+  {
+    "description": "Reads width, height, sRGB flag, or pixel length for a materials showcase texture.",
+    "filePath": "crates/simbiguity-render-wasm/src/materials.rs",
+    "name": "materials_tex_stat",
+    "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
   },
   {
     "description": "The largest absolute value in a vector: the solver's residual measure.",
@@ -29805,6 +30039,12 @@
     "testFile": "crates/simbiguity-optics/src/error.rs"
   },
   {
+    "description": "Normalizes a Vec3 or returns a caller-provided fallback unit vector when degenerate.",
+    "filePath": "crates/simbiguity-render/src/trace/gpu_pack.rs",
+    "name": "norm_or",
+    "testFile": "crates/simbiguity-render/src/trace/gpu_pack.rs"
+  },
+  {
     "description": "Evaluates the standard normal cumulative distribution function deterministically across the full real line.",
     "filePath": "crates/simbiguity-perception/src/detection.rs",
     "name": "normal_cdf",
@@ -30446,6 +30686,12 @@
     "testFile": "xtask/src/webgpu_prototype_tests.rs"
   },
   {
+    "description": "Packs the 28 camera & environment `f32` scalars matching WGSL `Params` float words `12..40`: `eye.xyz`, `exposure_scale`, `fallback_dir.xyz`, `ev100`, `sky.rgb`, `0.0`, and column-major `inv_vp` (16 floats).",
+    "filePath": "crates/simbiguity-render/src/trace/gpu_pack.rs",
+    "name": "pack_camera_uniform_f32",
+    "testFile": "crates/simbiguity-render/src/trace/gpu_pack.rs"
+  },
+  {
     "description": "Binary-searches for the maximum uniform texels-per-metre scale that fits every chart with gutter padding.",
     "filePath": "crates/simbiguity-geometry/src/lightmap_uv/pack.rs",
     "name": "pack_charts",
@@ -30554,10 +30800,22 @@
     "testFile": "xtask/src/fit_material_fetch.rs"
   },
   {
+    "description": "Convenience helper packing camera & sky uniform scalars directly from a [`Scene`] and precomputed camera eye + view-projection matrix.",
+    "filePath": "crates/simbiguity-render/src/trace/gpu_pack.rs",
+    "name": "pack_scene_camera_f32",
+    "testFile": "crates/simbiguity-render/src/trace/gpu_pack.rs"
+  },
+  {
     "description": "Packs multiple placed meshes into one shared lightmap UV atlas with uniform texel density and gutter padding.",
     "filePath": "crates/simbiguity-geometry/src/lightmap_uv.rs",
     "name": "pack_scene_lightmap_uvs",
     "testFile": "crates/simbiguity-geometry/src/lightmap_uv/tests.rs"
+  },
+  {
+    "description": "Serializes `trace` (paired with its source [`Scene`]) into a deterministic 16-byte-aligned `WGPT` binary buffer for WebGPU compute path tracing.",
+    "filePath": "crates/simbiguity-render/src/trace/gpu_pack.rs",
+    "name": "pack_trace_scene",
+    "testFile": "crates/simbiguity-render/src/trace/gpu_pack.rs"
   },
   {
     "description": "Builds the SAH BVH and serializes an entire TraceScene into a deterministic 16-byte-aligned WGPT binary blob plus export statistics.",
@@ -30568,6 +30826,12 @@
       "path-tracing"
     ],
     "testFile": "xtask/src/webgpu_prototype_tests.rs"
+  },
+  {
+    "description": "Serializes `trace` (reusing its existing [`simbiguity_geometry::Bvh`], materials, shadow flags, lights, and LUTs) into the deterministic `WGPT` binary layout consumed by `site/js/webgpu-photo.js` and `site/js/shaders/pathtrace.wgsl`.",
+    "filePath": "crates/simbiguity-render/src/trace/gpu_pack.rs",
+    "name": "pack_trace_scene_only",
+    "testFile": "crates/simbiguity-render/src/trace/gpu_pack.rs"
   },
   {
     "description": "Serializes BVH leaf-ordered triangles into 112-byte WGSL records carrying edge vectors, vertex normals, face normal, material index, and shadow flags.",
@@ -30950,6 +31214,12 @@
       "path-tracing"
     ],
     "testFile": "site/integration/webgpu-prototype.test.js"
+  },
+  {
+    "description": "Parses and validates the 20-word (80-byte) `WGPT` scene header, returning section counts and byte offsets.",
+    "filePath": "site/js/webgpu-photo-layout.js",
+    "name": "parseSceneBinHeader",
+    "testFile": "site/js/webgpu-photo-layout.test.js"
   },
   {
     "description": "Parses state",
@@ -34882,6 +35152,12 @@
     "testFile": "crates/simbiguity-fluids/src/poisson.rs"
   },
   {
+    "description": "Presents an RGBA8 `Uint8ClampedArray` onto a 2D canvas or rendering context.",
+    "filePath": "site/js/webgpu-photo-layout.js",
+    "name": "presentRgbaToCanvas",
+    "testFile": "site/js/webgpu-photo-layout.test.js"
+  },
+  {
     "description": "Picks the rc-charging demo preset a set of hash tokens names: torch, then lc, else rc.",
     "filePath": "site/demos/rc-charging/state.js",
     "name": "presetFromTokens",
@@ -35577,6 +35853,12 @@
     "testFile": "xtask/src/webgpu_prototype_tests.rs"
   },
   {
+    "description": "Appends a slice of f32 values as deterministic little-endian bytes to the WGPT output buffer.",
+    "filePath": "crates/simbiguity-render/src/trace/gpu_pack.rs",
+    "name": "push_f32s",
+    "testFile": "crates/simbiguity-render/src/trace/gpu_pack.rs"
+  },
+  {
     "description": "Appends a little-endian f64 to a .sbbake output buffer.",
     "filePath": "crates/simbiguity-render/src/bake/codec.rs",
     "name": "push_f64",
@@ -35800,6 +36082,12 @@
     "testFile": "crates/simbiguity-render/src/bake/tests.rs"
   },
   {
+    "description": "Appends a single little-endian u32 to the WGPT output buffer.",
+    "filePath": "crates/simbiguity-render/src/trace/gpu_pack.rs",
+    "name": "push_u32",
+    "testFile": "crates/simbiguity-render/src/trace/gpu_pack.rs"
+  },
+  {
     "description": "Appends a little-endian u32 value to a scene binary buffer.",
     "filePath": "xtask/src/webgpu_pack.rs",
     "name": "push_u32",
@@ -35808,6 +36096,12 @@
       "path-tracing"
     ],
     "testFile": "xtask/src/webgpu_prototype_tests.rs"
+  },
+  {
+    "description": "Appends a slice of little-endian u32 values to the WGPT output buffer.",
+    "filePath": "crates/simbiguity-render/src/trace/gpu_pack.rs",
+    "name": "push_u32s",
+    "testFile": "crates/simbiguity-render/src/trace/gpu_pack.rs"
   },
   {
     "description": "Appends a base-10 unsigned 64-bit integer to a colour JSON buffer without core::fmt.",
@@ -35901,6 +36195,12 @@
       "room"
     ],
     "testFile": "crates/simbiguity-props/src/room/mod.rs"
+  },
+  {
+    "description": "Appends N zero f32 words as sentinel padding to the WGPT output buffer.",
+    "filePath": "crates/simbiguity-render/src/trace/gpu_pack.rs",
+    "name": "push_zeros",
+    "testFile": "crates/simbiguity-render/src/trace/gpu_pack.rs"
   },
   {
     "description": "Rewinds a tunnelled body to its pose at impact and removes its velocity into the surface, if it went more than CCD_SLOP past it.",
@@ -36411,6 +36711,12 @@
       "wasm-size"
     ],
     "testFile": "site/integration/wasm-size.test.js"
+  },
+  {
+    "description": "Copies the GPU RGBA8 output buffer to the staging buffer and returns a fresh slice.",
+    "filePath": "site/js/webgpu-photo.js",
+    "name": "readDevicePixels",
+    "testFile": "site/js/webgpu-photo.test.js"
   },
   {
     "description": "Reads vertex, index, surface, and lightmap UV buffers for all flagship room meshes from WASM linear memory.",
@@ -38649,6 +38955,36 @@
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
+    "description": "Starts (or restarts) a CPU progressive [`PhotoRenderer`] fallback pass for flagship handle `handle` at `width × height` pixels.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship/photo.rs",
+    "name": "render_flagship_photo_begin",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship/photo.rs"
+  },
+  {
+    "description": "Length in bytes (`width × height × 4`) of the flagship CPU photo pixel buffer, or a negative error code.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship/photo.rs",
+    "name": "render_flagship_photo_pixels_len",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship/photo.rs"
+  },
+  {
+    "description": "Pointer to the flagship CPU photo RGBA8 buffer, or null if inactive.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship/photo.rs",
+    "name": "render_flagship_photo_pixels_ptr",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship/photo.rs"
+  },
+  {
+    "description": "Fractional samples-per-pixel accumulated by flagship CPU fallback photo, or `-1.0` if inactive / invalid handle.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship/photo.rs",
+    "name": "render_flagship_photo_progress",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship/photo.rs"
+  },
+  {
+    "description": "Advances the flagship CPU fallback photo within `budget_ms` ms, returning the number of tiles traced or a negative error code.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship/photo.rs",
+    "name": "render_flagship_photo_step",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship/photo.rs"
+  },
+  {
     "description": "Populates and returns the readout count.",
     "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
     "name": "render_flagship_readouts",
@@ -38765,6 +39101,36 @@
     "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
     "name": "render_flagship_texture_width",
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
+    "description": "Packs the 28-float camera and environment uniform slice for WebGPU Photo Mode at `width × height` pixels. Returns [`GPU_CAMERA_UNIFORM_FLOATS`].",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship/photo.rs",
+    "name": "render_flagship_trace_camera",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship/photo.rs"
+  },
+  {
+    "description": "Pointer to the 28 `f32` camera/environment scalars filled by [`render_flagship_trace_camera`], or null if invalid.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship/photo.rs",
+    "name": "render_flagship_trace_camera_ptr",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship/photo.rs"
+  },
+  {
+    "description": "Packs the active flagship room's [`TraceScene`] (reusing its BVH) into the deterministic `WGPT` binary buffer and returns its byte length, or [`crate::status::ERR_HANDLE`].",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship/photo.rs",
+    "name": "render_flagship_trace_scene_pack",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship/photo.rs"
+  },
+  {
+    "description": "Byte length of the packed `WGPT` buffer at [`render_flagship_trace_scene_pack_ptr`], or [`ERR_INDEX`] if not packed.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship/photo.rs",
+    "name": "render_flagship_trace_scene_pack_len",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship/photo.rs"
+  },
+  {
+    "description": "Pointer to the packed `WGPT` binary buffer produced by [`render_flagship_trace_scene_pack`], or null if invalid / not packed.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship/photo.rs",
+    "name": "render_flagship_trace_scene_pack_ptr",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship/photo.rs"
   },
   {
     "description": "Address of the frame gal_encode wrote, for JS to copy out of linear memory.",
@@ -39707,6 +40073,36 @@
       "3d-rendering",
       "layered-surfaces"
     ],
+    "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
+  },
+  {
+    "description": "Packs the 28-float camera and environment uniform slice for WebGPU Photo Mode on materials handle `h` at `width × height` pixels.",
+    "filePath": "crates/simbiguity-render-wasm/src/materials.rs",
+    "name": "render_materials_trace_camera",
+    "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
+  },
+  {
+    "description": "Pointer to the 28 `f32` camera/environment scalars filled by [`render_materials_trace_camera`], or null if invalid.",
+    "filePath": "crates/simbiguity-render-wasm/src/materials.rs",
+    "name": "render_materials_trace_camera_ptr",
+    "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
+  },
+  {
+    "description": "Packs the active materials scene's [`TraceScene`] into a deterministic `WGPT` binary buffer for WebGPU compute path tracing and returns its byte length, or [`crate::status::ERR_HANDLE`].",
+    "filePath": "crates/simbiguity-render-wasm/src/materials.rs",
+    "name": "render_materials_trace_scene_pack",
+    "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
+  },
+  {
+    "description": "Byte length of the packed `WGPT` buffer at [`render_materials_trace_scene_pack_ptr`], or [`ERR_INDEX`] if not packed.",
+    "filePath": "crates/simbiguity-render-wasm/src/materials.rs",
+    "name": "render_materials_trace_scene_pack_len",
+    "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
+  },
+  {
+    "description": "Pointer to the packed `WGPT` buffer produced by [`render_materials_trace_scene_pack`], or null if invalid / not packed.",
+    "filePath": "crates/simbiguity-render-wasm/src/materials.rs",
+    "name": "render_materials_trace_scene_pack_ptr",
     "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
   },
   {
@@ -43227,6 +43623,12 @@
     ]
   },
   {
+    "description": "Writes a 3-element f64 array into consecutive f32 slots of a WGPT record.",
+    "filePath": "crates/simbiguity-render/src/trace/gpu_pack.rs",
+    "name": "set_arr3",
+    "testFile": "crates/simbiguity-render/src/trace/gpu_pack.rs"
+  },
+  {
     "description": "Queues a SetWind input of the given speed along +z for every cloth in a world, applied at the next step so replays stay deterministic.",
     "filePath": "crates/simbiguity-physics/src/cloth_scenes.rs",
     "name": "set_breeze",
@@ -43341,6 +43743,12 @@
       "browser-api"
     ],
     "testFile": "crates/simbiguity-perception-wasm/src/lib.rs"
+  },
+  {
+    "description": "Writes a Vec3 into consecutive f32 slots of a WGPT record.",
+    "filePath": "crates/simbiguity-render/src/trace/gpu_pack.rs",
+    "name": "set_vec3",
+    "testFile": "crates/simbiguity-render/src/trace/gpu_pack.rs"
   },
   {
     "description": "Builds the sun demo's SunSettings from the plain index and hour numbers the su_* exports receive.",
@@ -47269,6 +47677,12 @@
     "testFile": "crates/simbiguity-physics/src/gjk_tests.rs"
   },
   {
+    "description": "Probes whether a hardware WebGPU compute adapter is available. Enforces the honest hardware policy: returns `supported: false` when `navigator.gpu` is absent, `requestAdapter()` returns `null`, or the adapter is a software fallback (`isFallbackAdapter === true`) unless `allowFallback` is explicitly set (for headless CI correctness parity tests only).",
+    "filePath": "site/js/webgpu-photo-layout.js",
+    "name": "supportsHardwareWebGpu",
+    "testFile": "site/js/webgpu-photo-layout.test.js"
+  },
+  {
     "description": "Detect WebAssembly 128-bit SIMD support once via WebAssembly.validate on a minimal v128.const probe module",
     "filePath": "site/js/engines/bridge.js",
     "name": "supportsSimd",
@@ -48741,6 +49155,12 @@
     "testFile": "site/demos/garden/readouts.test.js"
   },
   {
+    "description": "Converts an `ArrayBuffer` or `ArrayBufferView` into a `Uint8Array` view.",
+    "filePath": "site/js/webgpu-photo-layout.js",
+    "name": "toUint8Array",
+    "testFile": "site/js/webgpu-photo-layout.test.js"
+  },
+  {
     "description": "Converts the f64 mixing accumulator into the f32 samples the page plays.",
     "filePath": "crates/simbiguity-audio/src/modal.rs",
     "name": "to_f32",
@@ -50052,6 +50472,12 @@
     "testFile": "site/demos/flagship-room/controls.test.js"
   },
   {
+    "description": "Uploads all six storage sections of a `WGPT` scene buffer onto `device`.",
+    "filePath": "site/js/webgpu-photo.js",
+    "name": "uploadSceneBuffers",
+    "testFile": "site/js/webgpu-photo.test.js"
+  },
+  {
     "description": "Uploads or updates in place the half-float prefiltered sky IBL octahedral atlas on SKY_IBL_UNIT.",
     "filePath": "site/js/gl-bindings.js",
     "name": "uploadSkyIblAtlas",
@@ -50060,6 +50486,12 @@
       "sky-ibl"
     ],
     "testFile": "site/js/gl-bindings.test.js"
+  },
+  {
+    "description": "Uploads a byte slice to a 4-byte-aligned GPU storage buffer (min 16 B).",
+    "filePath": "site/js/webgpu-photo.js",
+    "name": "uploadStorageSlice",
+    "testFile": "site/js/webgpu-photo.test.js"
   },
   {
     "description": "Uploads or updates in place the clipmap terrain 16-bit RGBA8 height atlas on TERRAIN_HEIGHT_UNIT.",
@@ -51607,6 +52039,18 @@
     "testFile": "site/js/weather-bridge.test.js"
   },
   {
+    "description": "Reads vertex or index buffer length for a weather scene mesh.",
+    "filePath": "crates/simbiguity-render-wasm/src/weather.rs",
+    "name": "weather_mesh_len",
+    "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
+  },
+  {
+    "description": "Reads vertex or index buffer pointer for a weather scene mesh.",
+    "filePath": "crates/simbiguity-render-wasm/src/weather.rs",
+    "name": "weather_mesh_ptr",
+    "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
+  },
+  {
     "description": "The weather for `settings`' sky, starting at midnight.",
     "filePath": "crates/simbiguity-render-wasm/src/weather_scene.rs",
     "name": "weather_sim",
@@ -51927,6 +52371,12 @@
       "demo"
     ],
     "testFile": "site/demos/rhythms/views.test.js"
+  },
+  {
+    "description": "Binds pointer look, keyboard walk, photo toggle, and HUD controls for the flagship-room demo entry script.",
+    "filePath": "site/demos/flagship-room/demo.js",
+    "name": "wireFlagshipInteractions",
+    "testFile": "site/demos/flagship-room/controls.test.js"
   },
   {
     "description": "Attaches slider, preset, and interactive scalp-map pointer-drag listeners for the Head view.",
@@ -52404,6 +52854,42 @@
     "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
   },
   {
+    "description": "Dispatches an f64-argument indirect view method through a non-generic fn pointer shim.",
+    "filePath": "crates/simbiguity-render-wasm/src/indirect.rs",
+    "name": "with_f64_fn",
+    "testFile": "crates/simbiguity-render-wasm/src/indirect.rs"
+  },
+  {
+    "description": "Dispatches an f64-argument materials view method through a non-generic fn pointer shim.",
+    "filePath": "crates/simbiguity-render-wasm/src/materials.rs",
+    "name": "with_f64_fn",
+    "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
+  },
+  {
+    "description": "Dispatches an f64-argument weather view method through a non-generic fn pointer shim.",
+    "filePath": "crates/simbiguity-render-wasm/src/weather.rs",
+    "name": "with_f64_fn",
+    "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
+  },
+  {
+    "description": "Dispatches a zero-argument i32-returning indirect view method through a non-generic fn pointer shim.",
+    "filePath": "crates/simbiguity-render-wasm/src/indirect.rs",
+    "name": "with_fn",
+    "testFile": "crates/simbiguity-render-wasm/src/indirect.rs"
+  },
+  {
+    "description": "Dispatches a zero-argument i32-returning materials view method through a non-generic fn pointer shim.",
+    "filePath": "crates/simbiguity-render-wasm/src/materials.rs",
+    "name": "with_fn",
+    "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
+  },
+  {
+    "description": "Dispatches a zero-argument i32-returning weather view method through a non-generic fn pointer shim.",
+    "filePath": "crates/simbiguity-render-wasm/src/weather.rs",
+    "name": "with_fn",
+    "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
+  },
+  {
     "description": "Runs a closure on a string or pipe session, or returns ERR_HANDLE with a message for a missing or tank handle.",
     "filePath": "crates/simbiguity-waves-wasm/src/lib.rs",
     "name": "with_line",
@@ -52459,35 +52945,6 @@
     "testFile": "crates/simbiguity-render-wasm/src/camera.rs"
   },
   {
-    "description": "Runs a closure on mesh i of a gallery view, failing with ERR_INDEX when there is no such mesh.",
-    "filePath": "crates/simbiguity-render-wasm/src/gallery.rs",
-    "name": "with_mesh",
-    "tags": [
-      "3d-rendering",
-      "textures"
-    ],
-    "testFile": "crates/simbiguity-render-wasm/src/gallery.rs"
-  },
-  {
-    "description": "Runs a closure on one mesh of an indirect view, or reports a bad index.",
-    "filePath": "crates/simbiguity-render-wasm/src/indirect.rs",
-    "name": "with_mesh",
-    "tags": [
-      "indirect-light"
-    ],
-    "testFile": "crates/simbiguity-render-wasm/src/indirect.rs"
-  },
-  {
-    "description": "Looks up mesh i of a materials view by handle, failing with ERR_INDEX for a missing mesh.",
-    "filePath": "crates/simbiguity-render-wasm/src/materials.rs",
-    "name": "with_mesh",
-    "tags": [
-      "3d-rendering",
-      "pbr-lighting"
-    ],
-    "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
-  },
-  {
     "description": "Looks up mesh i of a model view's scene and runs a closure on it; a missing mesh is ERR_INDEX.",
     "filePath": "crates/simbiguity-render-wasm/src/models.rs",
     "name": "with_mesh",
@@ -52537,15 +52994,6 @@
     "testFile": "crates/simbiguity-render-wasm/src/sun.rs"
   },
   {
-    "description": "Looks up mesh i of the weather view behind handle h and runs f on it, returning ERR_HANDLE or ERR_INDEX when either is missing.",
-    "filePath": "crates/simbiguity-render-wasm/src/weather.rs",
-    "name": "with_mesh",
-    "tags": [
-      "weather"
-    ],
-    "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
-  },
-  {
     "description": "Runs a closure on one level mesh of a walk, or fails with ERR_INDEX for a mesh that does not exist.",
     "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
     "name": "with_mesh",
@@ -52572,35 +53020,6 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/camera.rs"
-  },
-  {
-    "description": "Non-generic dynamic-dispatch mesh lookup for GalleryView slots.",
-    "filePath": "crates/simbiguity-render-wasm/src/gallery.rs",
-    "name": "with_mesh_dyn",
-    "tags": [
-      "3d-rendering",
-      "textures"
-    ],
-    "testFile": "crates/simbiguity-render-wasm/src/gallery.rs"
-  },
-  {
-    "description": "Non-generic dynamic-dispatch mesh lookup for IndirectView slots.",
-    "filePath": "crates/simbiguity-render-wasm/src/indirect.rs",
-    "name": "with_mesh_dyn",
-    "tags": [
-      "indirect-light"
-    ],
-    "testFile": "crates/simbiguity-render-wasm/src/indirect.rs"
-  },
-  {
-    "description": "Non-generic dynamic-dispatch mesh lookup for MaterialsView slots.",
-    "filePath": "crates/simbiguity-render-wasm/src/materials.rs",
-    "name": "with_mesh_dyn",
-    "tags": [
-      "3d-rendering",
-      "pbr-lighting"
-    ],
-    "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
   },
   {
     "description": "Non-generic dynamic-dispatch mesh lookup for ModelView slots.",
@@ -52652,15 +53071,6 @@
     "testFile": "crates/simbiguity-render-wasm/src/sun.rs"
   },
   {
-    "description": "Non-generic dynamic-dispatch mesh lookup for WeatherView slots.",
-    "filePath": "crates/simbiguity-render-wasm/src/weather.rs",
-    "name": "with_mesh_dyn",
-    "tags": [
-      "weather"
-    ],
-    "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
-  },
-  {
     "description": "Looks up a live OceanWorld by 1-based handle in the thread-local slot table and invokes a closure or fallback on missing handles.",
     "filePath": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
     "name": "with_ocean",
@@ -52699,6 +53109,24 @@
       "fluids"
     ],
     "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
+  },
+  {
+    "description": "Dispatches a zero-argument pointer-returning indirect view method through a non-generic fn pointer shim.",
+    "filePath": "crates/simbiguity-render-wasm/src/indirect.rs",
+    "name": "with_ptr_fn",
+    "testFile": "crates/simbiguity-render-wasm/src/indirect.rs"
+  },
+  {
+    "description": "Dispatches a zero-argument pointer-returning materials view method through a non-generic fn pointer shim.",
+    "filePath": "crates/simbiguity-render-wasm/src/materials.rs",
+    "name": "with_ptr_fn",
+    "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
+  },
+  {
+    "description": "Dispatches a zero-argument pointer-returning weather view method through a non-generic fn pointer shim.",
+    "filePath": "crates/simbiguity-render-wasm/src/weather.rs",
+    "name": "with_ptr_fn",
+    "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
   },
   {
     "description": "Runs a closure on a room session, refusing a tank handle.",
@@ -52764,6 +53192,12 @@
     "testFile": "crates/simbiguity-waves-wasm/src/lib.rs"
   },
   {
+    "description": "Reads the RGBA pixel pointer for texture i of a materials showcase view.",
+    "filePath": "crates/simbiguity-render-wasm/src/materials.rs",
+    "name": "with_tex_ptr",
+    "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
+  },
+  {
     "description": "Internal helper running a closure on texture i of a house scene or recording ERR_INDEX when out of range.",
     "filePath": "crates/simbiguity-house-wasm/src/house.rs",
     "name": "with_texture",
@@ -52772,16 +53206,6 @@
       "wasm-bridge"
     ],
     "testFile": "crates/simbiguity-house-wasm/src/house.rs"
-  },
-  {
-    "description": "Runs a closure on texture i of a gallery view, failing with ERR_INDEX when there is no such texture.",
-    "filePath": "crates/simbiguity-render-wasm/src/gallery.rs",
-    "name": "with_texture",
-    "tags": [
-      "3d-rendering",
-      "textures"
-    ],
-    "testFile": "crates/simbiguity-render-wasm/src/gallery.rs"
   },
   {
     "description": "Internal handle helper that looks up texture index i on a materials view or records ERR_INDEX.",
@@ -52824,26 +53248,6 @@
     "testFile": "crates/simbiguity-walk-wasm/src/walk.rs"
   },
   {
-    "description": "Non-generic dynamic-dispatch texture lookup for GalleryView slots.",
-    "filePath": "crates/simbiguity-render-wasm/src/gallery.rs",
-    "name": "with_texture_dyn",
-    "tags": [
-      "3d-rendering",
-      "textures"
-    ],
-    "testFile": "crates/simbiguity-render-wasm/src/gallery.rs"
-  },
-  {
-    "description": "Non-generic dynamic-dispatch texture lookup for MaterialsView slots.",
-    "filePath": "crates/simbiguity-render-wasm/src/materials.rs",
-    "name": "with_texture_dyn",
-    "tags": [
-      "3d-rendering",
-      "pbr-lighting"
-    ],
-    "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
-  },
-  {
     "description": "Non-generic dynamic-dispatch texture lookup for ModelView slots.",
     "filePath": "crates/simbiguity-render-wasm/src/models.rs",
     "name": "with_texture_dyn",
@@ -52862,6 +53266,30 @@
       "obscura-demo"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/obscura.rs"
+  },
+  {
+    "description": "Dispatches a two-u32-argument i32-returning materials view method through a non-generic fn pointer shim.",
+    "filePath": "crates/simbiguity-render-wasm/src/materials.rs",
+    "name": "with_u32_2_fn",
+    "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
+  },
+  {
+    "description": "Dispatches a u32-argument i32-returning indirect view method through a non-generic fn pointer shim.",
+    "filePath": "crates/simbiguity-render-wasm/src/indirect.rs",
+    "name": "with_u32_fn",
+    "testFile": "crates/simbiguity-render-wasm/src/indirect.rs"
+  },
+  {
+    "description": "Dispatches a u32-argument i32-returning materials view method through a non-generic fn pointer shim.",
+    "filePath": "crates/simbiguity-render-wasm/src/materials.rs",
+    "name": "with_u32_fn",
+    "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
+  },
+  {
+    "description": "Dispatches a u32-argument i32-returning weather view method through a non-generic fn pointer shim.",
+    "filePath": "crates/simbiguity-render-wasm/src/weather.rs",
+    "name": "with_u32_fn",
+    "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
   },
   {
     "description": "Runs a closure on the chemistry scene behind a handle, or reports the handle error.",
@@ -52991,6 +53419,48 @@
       "heat"
     ],
     "testFile": "crates/simbiguity-thermal-wasm/src/slot.rs"
+  },
+  {
+    "description": "Dispatches a zero-argument f64-returning flagship view method through a non-generic fn pointer shim.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship/dispatch.rs",
+    "name": "with_view_f64_0",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
+    "description": "Dispatches a zero-argument i32-returning flagship view method through a non-generic fn pointer shim.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship/dispatch.rs",
+    "name": "with_view_i32_0",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
+    "description": "Dispatches an f64-argument i32-returning flagship view method through a non-generic fn pointer shim.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship/dispatch.rs",
+    "name": "with_view_i32_f64",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
+    "description": "Dispatches a u32-argument i32-returning flagship view method through a non-generic fn pointer shim.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship/dispatch.rs",
+    "name": "with_view_i32_u32",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
+    "description": "Dispatches a two-u32-argument i32-returning flagship view method through a non-generic fn pointer shim.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship/dispatch.rs",
+    "name": "with_view_i32_u32_2",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
+    "description": "Dispatches a zero-argument pointer-returning flagship view method through a non-generic fn pointer shim.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship/dispatch.rs",
+    "name": "with_view_ptr_0",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
+    "description": "Dispatches a u32-argument pointer-returning flagship view method through a non-generic fn pointer shim.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship/dispatch.rs",
+    "name": "with_view_ptr_u32",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
     "description": "Returns a copy of a LightSource with neutral white colour so its baked channel can be re-tinted live.",
@@ -53257,6 +53727,12 @@
       "landscape"
     ],
     "testFile": "site/demos/landscape/controller.test.js"
+  },
+  {
+    "description": "Writes formatted Photo Mode telemetry strings into the side-panel `<dd>` elements.",
+    "filePath": "site/demos/flagship-room/photo.js",
+    "name": "writePhotoReadouts",
+    "testFile": "site/demos/flagship-room/photo.test.js"
   },
   {
     "description": "Writes each light-in-the-air readout line into its r-key element.",

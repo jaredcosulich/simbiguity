@@ -76,7 +76,7 @@ pub mod transform;
 pub mod trimesh;
 
 pub use aabb::Aabb;
-pub use bvh::{Bvh, MeshBvh, MeshHit};
+pub use bvh::{Bvh, BvhNode, MeshBvh, MeshHit};
 pub use error::GeometryError;
 pub use lightmap_uv::{
     count_overlapping_texels, pack_scene_lightmap_uvs, texel_density_bounds, unwrap_lightmap_uvs,

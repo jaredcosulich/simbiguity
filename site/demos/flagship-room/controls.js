@@ -49,10 +49,19 @@ export function writeReadouts(doc, readouts, frameMs = 0) {
   }
 }
 
-/** Wires preset, mode, seed, baked-light, dimmer, carry, breeze and reset controls. */
+/** Wires preset, mode, seed, baked-light, dimmer, carry, breeze, photo and reset controls. */
 export function bindFlagshipControls(
   doc,
-  { onRebuild, onToggleBreeze, onReset, onSetBaked, onToggleLampOnly, onLampDimmer, onCarryBox },
+  {
+    onRebuild,
+    onToggleBreeze,
+    onTogglePhoto,
+    onReset,
+    onSetBaked,
+    onToggleLampOnly,
+    onLampDimmer,
+    onCarryBox,
+  },
 ) {
   for (const btn of doc.querySelectorAll("button[data-preset]")) {
     btn.addEventListener("click", () => {
@@ -89,6 +98,10 @@ export function bindFlagshipControls(
   breezeBtn?.addEventListener("click", () => {
     const active = onToggleBreeze();
     breezeBtn.setAttribute("aria-pressed", String(Boolean(active)));
+  });
+  const photoBtn = doc.getElementById("photo-toggle");
+  photoBtn?.addEventListener("click", () => {
+    onTogglePhoto?.();
   });
   doc.getElementById("reset")?.addEventListener("click", () => {
     onReset();

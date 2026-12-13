@@ -29,10 +29,11 @@ from datetime import datetime, timezone
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _step_metadata import (  # noqa: E402
     cli_command,
+    is_live_workflow_state,
     load_step_metadata,
-    mode_display_prefix,
     mode_is_build,
     resolve_mode_table,
+    step_header_lines,
 )
 
 
@@ -42,6 +43,25 @@ def resolve_mode(state, metadata):
     Thin wrapper around the shared `resolve_mode_table` so callers in
     this file keep the original two-tuple return shape."""
     return resolve_mode_table(state, metadata)
+
+
+def _load_live_step_state(state_path):
+    """Load `editor-step.json` narrowed to a live workflow.
+
+    Returns `(state, corrupt)`: `state` is None when the file is absent or
+    holds only residue (`is_live_workflow_state`); `corrupt` is True when it
+    exists but cannot be parsed (callers keep their silent return for that
+    case)."""
+    if not os.path.exists(state_path):
+        return None, False
+    try:
+        with open(state_path, "r") as f:
+            state = json.load(f)
+    except (json.JSONDecodeError, IOError):
+        return None, True
+    if not is_live_workflow_state(state):
+        return None, False
+    return state, False
 
 
 def label_signals_user_feedback_phase(label):
@@ -2522,12 +2542,11 @@ def main():
         if prompt_text and not prompt_text.startswith("/"):
             should_capture = not os.path.exists(prompt_path)
             if not should_capture:
-                if not os.path.exists(state_path):
+                prev, _ = _load_live_step_state(state_path)
+                if prev is None:
                     should_capture = True
                 else:
                     try:
-                        with open(state_path, "r") as f:
-                            prev = json.load(f)
                         _, prev_table = resolve_mode(prev, metadata)
                         if prev.get("step", 0) >= prev_table["total"]:
                             should_capture = True
@@ -2579,8 +2598,13 @@ def main():
         print(_injected_answer_output(injected))
         return
 
-    if not os.path.exists(state_path):
-        # No editor-step.json — a stateless session entry. This is the exact
+    state, state_corrupt = _load_live_step_state(state_path)
+    if state_corrupt:
+        return
+
+    if state is None:
+        # No editor-step.json, or only residue (see `is_live_workflow_state`)
+        # — a stateless session entry. This is the exact
         # moment the routing decision gets made AND the request is in hand, so
         # name triage as the entry rather than leaving it to a self-judged
         # build-vs-not call made before the request has been read. Advisory,
@@ -2612,12 +2636,6 @@ def main():
             emit_wedge_block(project_dir, event_data)
         return
 
-    try:
-        with open(state_path, "r") as f:
-            state = json.load(f)
-    except (json.JSONDecodeError, IOError):
-        return
-
     step = state.get("step")
     feature = state.get("feature", "")
     mode, mode_table = resolve_mode(state, metadata)
@@ -2625,7 +2643,6 @@ def main():
     step_labels = mode_table["labels"]
     step_restrictions = mode_table["restrictions"]
     label = step_labels.get(step, "Unknown")
-    mode_prefix = mode_display_prefix(mode)
 
     if not step:
         return
@@ -2710,18 +2727,19 @@ def main():
     # live URL" is a config/hosting request that a `step 1` fallback drags
     # through the whole 28-step UI workflow. `assist-triage` classifies it and
     # hands off to the build flow itself when it really is one.
-    next_cmd = (
-        f"{_cli} editor step {step + 1}"
-        if total_steps and step < total_steps
-        else f"{_cli} editor step --slug assist-triage --mode assist"
-    )
+    # With no table the total is unknown, so "is this the last step?" cannot
+    # be answered; `advance` knows, and it also restores the missing cache.
+    if not total_steps:
+        next_cmd = f"{_cli} editor advance"
+    elif step < total_steps:
+        next_cmd = f"{_cli} editor step {step + 1}"
+    else:
+        next_cmd = f"{_cli} editor step --slug assist-triage --mode assist"
+    header_lines = step_header_lines(mode, step, total_steps, label, feature, _cli)
 
     # ── UserPromptSubmit: inject step context ──────────────────────────
     if event_type == "user_prompt":
-        lines = [
-            '<user-prompt-submit-hook>',
-            f'Editor Mode — {mode_prefix} Step {step}/{total_steps} ({label}): "{feature}"',
-        ]
+        lines = ['<user-prompt-submit-hook>', *header_lines]
 
         # Up front, so the agent reads it before anything telling it to act.
         lines.extend(stale_wakeup_lines)
@@ -2834,13 +2852,12 @@ def main():
         return
 
     # ── Stop: show progress tracker ────────────────────────────────────
-    lines = [
-        f'Editor Mode — {mode_prefix} Step {step}/{total_steps} ({label}): "{feature}"',
-    ]
+    lines = list(header_lines)
     if restriction:
         lines.append(restriction)
 
-    if event_type == "stop":
+    # No table, no tracker: an empty box would read as a workflow with no steps.
+    if event_type == "stop" and total_steps:
         GREEN = "\033[32m"
         BOLD_CYAN = "\033[1;36m"
         DIM = "\033[2m"

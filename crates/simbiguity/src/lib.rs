@@ -278,6 +278,13 @@ pub use simbiguity_locomotion as locomotion;
 #[cfg(feature = "lightning")]
 pub use simbiguity_lightning as lightning;
 
+/// Wind-blown sand and snow transport: Bagnold threshold friction velocity and
+/// cube-law saltation flux, Werner cellular slab hopping, 15° lee shadow zones,
+/// and angle-of-repose avalanching for ripples, barchan dunes and snow drifts
+/// (`simbiguity-aeolian`).
+#[cfg(feature = "aeolian")]
+pub use simbiguity_aeolian as aeolian;
+
 /// The names most programs need, in one `use`.
 ///
 /// ```
@@ -313,6 +320,11 @@ pub mod prelude {
     #[cfg(feature = "signals")]
     pub use simbiguity_signals::{Biquad, Cascade, Coherence, Psd, Signal, SignalError, Window};
 
+    #[cfg(feature = "aeolian")]
+    pub use simbiguity_aeolian::{
+        bagnold_flux, threshold_friction_velocity, AeolianError, AeolianInput, AeolianSnapshot,
+        AeolianState, BoundaryMode, DuneField, GrainMaterial,
+    };
     #[cfg(feature = "audio")]
     pub use simbiguity_audio::AudioError;
     #[cfg(feature = "bioelectric")]

@@ -131,6 +131,7 @@ fn realtime_budget_crates_discovers_workspace_crates() {
     assert_eq!(
         crates,
         vec![
+            "simbiguity-aeolian".to_string(),
             "simbiguity-house-wasm".to_string(),
             "simbiguity-lightning".to_string(),
             "simbiguity-locomotion".to_string(),

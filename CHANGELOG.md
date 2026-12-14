@@ -43,6 +43,8 @@ update.
 
 ## [Unreleased]
 
+- **`simbiguity-aeolian` & `simbiguity-aeolian-wasm`** (`aeolian` feature on `simbiguity`): wind-blown sand and snow transport engine implementing Bagnold's fluid threshold and cube-law saltation flux, Werner (1995) cellular slab hopping with 15° leeward shadow zones and angle-of-repose avalanching, age-cohesive snow presets (Li & Pomeroy 1997), and the interactive 3D dunes & snow-drift demo at `site/demos/dunes/`.
+
 ### Added
 - **Root architecture and soil water uptake (`simbiguity-plants`, `simbiguity-moisture`, `simbiguity-plants-wasm`).**
   - `simbiguity-plants::roots`: ArchiSimple-style root-tip agent model (`RootSystem`, `SoilGrid`, `SoilRetention`, `RootInput`, `RootState`, `RootSnapshot`, `feddes_alpha`) with gravitropism, hydrotropism toward wetter soil gradients, per-order lateral branching and senescence, Feddes water-stress reduction to zero at `−1.5 MPa`, `Simulation`/`Snapshot` support, and species `RootTraits`.

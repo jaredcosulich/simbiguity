@@ -165,6 +165,12 @@ pub const TIMING_TEST_INVENTORY: &[InventoryEntry] = &[
         kind: TimingKind::RealtimeBudget,
         guards: "16 established root systems growth + uptake + point queries stay within 4 ms real-time budget",
     },
+    InventoryEntry {
+        file: "crates/simbiguity-aeolian/tests/acceptance.rs",
+        test: "dune_field_256x256_step",
+        kind: TimingKind::RealtimeBudget,
+        guards: "256x256 aeolian dune field step within 2 ms advisory real-time budget",
+    },
     // Same-run reference ratio regression guards
     InventoryEntry {
         file: "crates/simbiguity-render/src/probes.rs",

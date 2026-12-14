@@ -1969,7 +1969,8 @@
         "crates/simbiguity-wind/**/*.rs",
         "crates/simbiguity-optics/**/*.rs",
         "crates/simbiguity-rivers/**/*.rs",
-        "crates/simbiguity-lightning/**/*.rs"
+        "crates/simbiguity-lightning/**/*.rs",
+        "crates/simbiguity-aeolian/**/*.rs"
       ],
       "testFilePatterns": [
         "crates/simbiguity-house-wasm/**/*.rs",
@@ -1981,7 +1982,8 @@
         "crates/simbiguity-wind/**/*.rs",
         "crates/simbiguity-optics/**/*.rs",
         "crates/simbiguity-rivers/tests/realtime_budget.rs",
-        "crates/simbiguity-lightning/tests/realtime_budget.rs"
+        "crates/simbiguity-lightning/tests/realtime_budget.rs",
+        "crates/simbiguity-aeolian/**/*.rs"
       ]
     },
     {
@@ -2232,6 +2234,50 @@
         "rust-toolchain.toml"
       ],
       "testFilePatterns": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-core",
+        "simbiguity-math"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-aeolian",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-aeolian"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-aeolian/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-aeolian",
+        "simbiguity-core",
+        "simbiguity-geometry",
+        "simbiguity-math",
+        "simbiguity-render",
+        "simbiguity-wind"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-aeolian-wasm",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-aeolian-wasm"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-aeolian-wasm/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": []
     }
   ],
   "testRunners": [
@@ -2299,7 +2345,8 @@
         "crates/simbiguity-weather/**/*.rs",
         "crates/simbiguity-locomotion/**/*.rs",
         "crates/simbiguity-plants/**/*.rs",
-        "crates/simbiguity-lightning/**/*.rs"
+        "crates/simbiguity-lightning/**/*.rs",
+        "crates/simbiguity-aeolian/**/*.rs"
       ],
       "targetedCommand": "sh scripts/check-realtime-budgets.sh {test_names}",
       "testFilePatterns": [
@@ -2312,7 +2359,8 @@
         "crates/simbiguity-weather/**/*.rs",
         "crates/simbiguity-locomotion/**/*.rs",
         "crates/simbiguity-plants/**/*.rs",
-        "crates/simbiguity-lightning/tests/realtime_budget.rs"
+        "crates/simbiguity-lightning/tests/realtime_budget.rs",
+        "crates/simbiguity-aeolian/**/*.rs"
       ]
     },
     {

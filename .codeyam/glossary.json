@@ -155,6 +155,16 @@
     "testFile": "site/js/simbiguity-audio.test.js"
   },
   {
+    "description": "Thin JS wrapper over simbiguity-aeolian-wasm exports copying meshes, textures, commands, and JSON readouts out of WASM memory.",
+    "filePath": "site/js/aeolian-bridge.js",
+    "name": "AeolianScene",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "site/js/aeolian-bridge.test.js"
+  },
+  {
     "description": "The light-in-the-air demo page: a dusty sunbeam, a smoky study and a foggy hallway, with the air switchable off and live Beer-Lambert readouts.",
     "filePath": "site/demos/air/index.html",
     "name": "AirPage",
@@ -475,6 +485,22 @@
       "ui"
     ],
     "testFile": "site/demos/rivers/components/components.test.js"
+  },
+  {
+    "description": "Interactive 3D wind-blown sand and snow showcase demonstrating Bagnold's saltation threshold and cube-law flux, Werner cellular slab hopping, 15-degree lee shadow zones, angle-of-repose slip-face avalanching, migrating barchans, snow-fence lee drifts, and 180-degree wind reversal.",
+    "filePath": "site/demos/dunes/index.html",
+    "name": "DunesPage",
+    "scenarios": [
+      "dunes-sand-sea-to-barchans",
+      "dunes-below-threshold",
+      "dunes-snow-fence-drift",
+      "dunes-wind-reversal"
+    ],
+    "tags": [
+      "aeolian",
+      "dunes",
+      "3d-rendering"
+    ]
   },
   {
     "description": "DOM container for rendering the chart",
@@ -2395,6 +2421,326 @@
     "testFile": "crates/simbiguity-moisture/src/lib.rs"
   },
   {
+    "description": "Wraps a verified aeolian WASM bridge into a high-level scene factory exposing SCENES and MATERIALS.",
+    "filePath": "site/js/engines/aeolian.js",
+    "name": "aeolianApi",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "site/js/engines/aeolian.test.js"
+  },
+  {
+    "description": "Constructs the browser aeolian API over pre-instantiated WebAssembly exports after ABI version verification.",
+    "filePath": "site/js/engines/aeolian.js",
+    "name": "aeolianFromExports",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "site/js/engines/aeolian.test.js"
+  },
+  {
+    "description": "C-ABI export returning the aeolian WASM bridge ABI version.",
+    "filePath": "crates/simbiguity-aeolian-wasm/src/lib.rs",
+    "name": "aeolian_abi_version",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export advancing an AeolianView dune simulation by simulated hours.",
+    "filePath": "crates/simbiguity-aeolian-wasm/src/lib.rs",
+    "name": "aeolian_advance",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export returning a pointer to the encoded 3D draw-command buffer.",
+    "filePath": "crates/simbiguity-aeolian-wasm/src/lib.rs",
+    "name": "aeolian_commands_ptr",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export encoding a 3D dune frame into the draw-command buffer.",
+    "filePath": "crates/simbiguity-aeolian-wasm/src/lib.rs",
+    "name": "aeolian_encode",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export returning a deterministic 64-bit FNV-1a fingerprint of the dune heightfield state.",
+    "filePath": "crates/simbiguity-aeolian-wasm/src/lib.rs",
+    "name": "aeolian_fingerprint",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export reversing wind direction by 180 degrees to flip dune crests and lee slip faces.",
+    "filePath": "crates/simbiguity-aeolian-wasm/src/lib.rs",
+    "name": "aeolian_flip_wind",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export freeing an allocated AeolianView scene handle.",
+    "filePath": "crates/simbiguity-aeolian-wasm/src/lib.rs",
+    "name": "aeolian_free",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export returning the byte length of the last aeolian bridge UTF-8 error message.",
+    "filePath": "crates/simbiguity-aeolian-wasm/src/lib.rs",
+    "name": "aeolian_last_error_len",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export returning a pointer to the last aeolian bridge UTF-8 error message.",
+    "filePath": "crates/simbiguity-aeolian-wasm/src/lib.rs",
+    "name": "aeolian_last_error_ptr",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export returning the number of meshes in the aeolian 3D scene.",
+    "filePath": "crates/simbiguity-aeolian-wasm/src/lib.rs",
+    "name": "aeolian_mesh_count",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export returning the u32 index count for an aeolian scene mesh.",
+    "filePath": "crates/simbiguity-aeolian-wasm/src/lib.rs",
+    "name": "aeolian_mesh_indices_len",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export returning a pointer to an aeolian scene mesh index buffer.",
+    "filePath": "crates/simbiguity-aeolian-wasm/src/lib.rs",
+    "name": "aeolian_mesh_indices_ptr",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export returning the f32 length of an aeolian mesh UV and tangent surface buffer.",
+    "filePath": "crates/simbiguity-aeolian-wasm/src/lib.rs",
+    "name": "aeolian_mesh_surface_len",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export returning a pointer to an aeolian mesh UV and tangent surface buffer.",
+    "filePath": "crates/simbiguity-aeolian-wasm/src/lib.rs",
+    "name": "aeolian_mesh_surface_ptr",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export returning the dynamic mesh version counter incremented on geometry updates.",
+    "filePath": "crates/simbiguity-aeolian-wasm/src/lib.rs",
+    "name": "aeolian_mesh_version",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export returning the f32 length of an aeolian scene mesh vertex buffer.",
+    "filePath": "crates/simbiguity-aeolian-wasm/src/lib.rs",
+    "name": "aeolian_mesh_vertices_len",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export returning a pointer to an aeolian scene mesh vertex buffer.",
+    "filePath": "crates/simbiguity-aeolian-wasm/src/lib.rs",
+    "name": "aeolian_mesh_vertices_ptr",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export allocating a new AeolianView showcase preset by numeric code.",
+    "filePath": "crates/simbiguity-aeolian-wasm/src/lib.rs",
+    "name": "aeolian_new",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export orbiting the aeolian 3D camera by yaw and pitch radians.",
+    "filePath": "crates/simbiguity-aeolian-wasm/src/lib.rs",
+    "name": "aeolian_orbit",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export refreshing the JSON telemetry readout buffer and returning its UTF-8 byte length.",
+    "filePath": "crates/simbiguity-aeolian-wasm/src/lib.rs",
+    "name": "aeolian_readouts",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export switching the active grain material preset in an AeolianView.",
+    "filePath": "crates/simbiguity-aeolian-wasm/src/lib.rs",
+    "name": "aeolian_set_material",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export updating wind friction velocity and meteorological direction in an AeolianView.",
+    "filePath": "crates/simbiguity-aeolian-wasm/src/lib.rs",
+    "name": "aeolian_set_wind",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export returning a pointer to the UTF-8 JSON readout payload.",
+    "filePath": "crates/simbiguity-aeolian-wasm/src/lib.rs",
+    "name": "aeolian_text_ptr",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export returning the number of textures in the aeolian 3D scene.",
+    "filePath": "crates/simbiguity-aeolian-wasm/src/lib.rs",
+    "name": "aeolian_texture_count",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export returning the height in pixels of an aeolian scene texture.",
+    "filePath": "crates/simbiguity-aeolian-wasm/src/lib.rs",
+    "name": "aeolian_texture_height",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export returning the byte length of an aeolian scene texture RGBA8 pixel buffer.",
+    "filePath": "crates/simbiguity-aeolian-wasm/src/lib.rs",
+    "name": "aeolian_texture_pixels_len",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export returning a pointer to an aeolian scene texture RGBA8 pixel buffer.",
+    "filePath": "crates/simbiguity-aeolian-wasm/src/lib.rs",
+    "name": "aeolian_texture_pixels_ptr",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export returning whether an aeolian scene texture uses sRGB encoding.",
+    "filePath": "crates/simbiguity-aeolian-wasm/src/lib.rs",
+    "name": "aeolian_texture_srgb",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export returning the width in pixels of an aeolian scene texture.",
+    "filePath": "crates/simbiguity-aeolian-wasm/src/lib.rs",
+    "name": "aeolian_texture_width",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export zooming the aeolian 3D orbit camera by a multiplicative factor.",
+    "filePath": "crates/simbiguity-aeolian-wasm/src/lib.rs",
+    "name": "aeolian_zoom",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
+  },
+  {
     "description": "Aerosol optical depth straight up for a wavelength and turbidity, from Angstrom's law with Preetham's turbidity relation.",
     "filePath": "crates/simbiguity-sky/src/atmosphere.rs",
     "name": "aerosol_depth",
@@ -3332,6 +3678,16 @@
     "testFile": "crates/simbiguity-physics/src/collide_tests.rs"
   },
   {
+    "description": "Configures desert sun or alpine snow sky clearing, exposure, and directional lights on a Scene.",
+    "filePath": "crates/simbiguity-aeolian-wasm/src/scene.rs",
+    "name": "apply_sky_and_lights",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
+  },
+  {
     "description": "Applies splash `s` to every grid face bordering a deep narrow-band `interior` cell, then re-imposes wall boundary conditions.",
     "filePath": "crates/simbiguity-fluids/src/flip.rs",
     "name": "apply_splash_to_interior",
@@ -4121,6 +4477,15 @@
     "testFile": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs"
   },
   {
+    "description": "Computes Bagnold equilibrium saltation mass flux q = C*sqrt(d/D)*(rho/g)*u*^3 with strict zero below threshold.",
+    "filePath": "crates/simbiguity-aeolian/src/transport.rs",
+    "name": "bagnold_flux",
+    "tags": [
+      "aeolian"
+    ],
+    "testFile": "crates/simbiguity-aeolian/src/tests.rs"
+  },
+  {
     "description": "Bakes a texture preset from a seed and registers its albedo (sRGB), metal/rough and normal maps as scene textures.",
     "filePath": "crates/simbiguity-render-wasm/src/gallery_scene.rs",
     "name": "bake",
@@ -4129,6 +4494,16 @@
       "textures"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/gallery_scene.rs"
+  },
+  {
+    "description": "Bakes live sand or alpine snow albedo, wind micro-ripples, and 15-degree lee shadow shading onto the dune surface texture.",
+    "filePath": "crates/simbiguity-aeolian-wasm/src/geometry.rs",
+    "name": "bake_dune_texture",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
   },
   {
     "description": "Non-generic core of MaterialMaps::bake keeping one copy of the tile allocation, sRGB encoding and map-finalisation loop across all texture generators.",
@@ -4846,6 +5221,16 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Wires scenario tabs, action buttons, wind sliders, and material select events to dunes controller callbacks.",
+    "filePath": "site/demos/dunes/controls.js",
+    "name": "bindControls",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "site/demos/dunes/controls.test.js"
   },
   {
     "description": "Attaches click and input listeners for scene tabs, predator modes, pause/restart and sliders.",
@@ -6215,6 +6600,16 @@
     "testFile": "site/integration/p0-shader-parity.test.js"
   },
   {
+    "description": "Builds DOM control callback handlers wired into the dunes showcase controller actions.",
+    "filePath": "site/demos/dunes/controller.js",
+    "name": "buildControlHandlers",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "site/demos/dunes/controller.test.js"
+  },
+  {
     "description": "Builds normalized telemetry object for CPU progressive PhotoRenderer fallback passes",
     "filePath": "site/js/webgpu-photo-session.js",
     "name": "buildCpuTelemetry",
@@ -6617,6 +7012,16 @@
     "testFile": "crates/simbiguity-props/src/room/mod.rs"
   },
   {
+    "description": "Builds the 3D heightfield triangle mesh with smooth normals and UVs from a DuneField surface.",
+    "filePath": "crates/simbiguity-aeolian-wasm/src/geometry.rs",
+    "name": "build_dune_mesh",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
+  },
+  {
     "description": "Builds the clean cloud-to-ground domain for sweeping branching exponent eta.",
     "filePath": "crates/simbiguity-lightning-wasm/src/presets.rs",
     "name": "build_eta_scene",
@@ -6991,6 +7396,16 @@
     "testFile": "crates/simbiguity-terrain/tests/unit.rs"
   },
   {
+    "description": "Constructs and warms one of the four showcase DuneField presets and obstacle maps.",
+    "filePath": "crates/simbiguity-aeolian-wasm/src/presets.rs",
+    "name": "build_preset_field",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
+  },
+  {
     "description": "Generates the heightfield, roughness map, and forest mask for each wind showcase preset.",
     "filePath": "crates/simbiguity-wind-wasm/src/presets.rs",
     "name": "build_preset_terrain",
@@ -7088,6 +7503,16 @@
       "joints"
     ],
     "testFile": "crates/simbiguity-physics-view/src/mechanisms/room.rs"
+  },
+  {
+    "description": "Builds animated 3D saltation grain-streamer ribbons above active exposed sand or snow crests when wind exceeds threshold.",
+    "filePath": "crates/simbiguity-aeolian-wasm/src/geometry.rs",
+    "name": "build_saltation_ribbons",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
   },
   {
     "description": "Builds a sculpted double-sided single-winged maple samara TriMesh with seed nutlet and asymmetrical wing.",
@@ -7271,6 +7696,16 @@
       "pbr-lighting"
     ],
     "testFile": "xtask/src/shader_parity_p0_tests.rs"
+  },
+  {
+    "description": "Builds the 3D wooden slatted snow fence mesh along non-erodible obstacle cells.",
+    "filePath": "crates/simbiguity-aeolian-wasm/src/geometry.rs",
+    "name": "build_snow_fence_mesh",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
   },
   {
     "description": "Turns solved unknowns into node voltages, voltage across, currents including wires via KCL, powers and bulb brightness.",
@@ -8812,6 +9247,15 @@
     "testFile": "crates/simbiguity-learn/src/evaluate_tests.rs"
   },
   {
+    "description": "Validates that a floating-point aeolian parameter is finite and non-negative.",
+    "filePath": "crates/simbiguity-aeolian/src/error.rs",
+    "name": "check_non_negative",
+    "tags": [
+      "aeolian"
+    ],
+    "testFile": "crates/simbiguity-aeolian/src/tests.rs"
+  },
+  {
     "description": "Validates that a non-negative hemodynamics parameter (onset, impedance, regulariser) is finite and >= 0.",
     "filePath": "crates/simbiguity-hemodynamics/src/error.rs",
     "name": "check_non_negative",
@@ -8905,6 +9349,15 @@
     "testFile": "repo-rules/src/static_checks_tests.rs"
   },
   {
+    "description": "Validates that a floating-point aeolian parameter is finite and strictly positive.",
+    "filePath": "crates/simbiguity-aeolian/src/error.rs",
+    "name": "check_positive",
+    "tags": [
+      "aeolian"
+    ],
+    "testFile": "crates/simbiguity-aeolian/src/tests.rs"
+  },
+  {
     "description": "Validates that a named floating-point neuron parameter is finite and strictly positive.",
     "filePath": "crates/simbiguity-neurons/src/error.rs",
     "name": "check_positive",
@@ -8991,6 +9444,15 @@
       "hemodynamics"
     ],
     "testFile": "crates/simbiguity-hemodynamics/src/tests.rs"
+  },
+  {
+    "description": "Validates that a floating-point aeolian parameter is finite and within an inclusive range.",
+    "filePath": "crates/simbiguity-aeolian/src/error.rs",
+    "name": "check_range",
+    "tags": [
+      "aeolian"
+    ],
+    "testFile": "crates/simbiguity-aeolian/src/tests.rs"
   },
   {
     "description": "Validates that a snow parameter is finite and lies within closed bounds [lo, hi].",
@@ -11185,6 +11647,26 @@
     "testFile": "site/demos/landscape/state.test.js"
   },
   {
+    "description": "Clamps friction velocity u* to 0.00..0.80 m/s snapped to 0.01 m/s steps.",
+    "filePath": "site/demos/dunes/controls.js",
+    "name": "clampUStar",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "site/demos/dunes/controls.test.js"
+  },
+  {
+    "description": "Wraps and snaps meteorological wind-from direction to 0..355 degrees in 5-degree steps.",
+    "filePath": "site/demos/dunes/controls.js",
+    "name": "clampWindDir",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "site/demos/dunes/controls.test.js"
+  },
+  {
     "description": "Wraps meteorological wind direction to 0..355 degrees snapped to 5-degree steps.",
     "filePath": "site/demos/wind/controls.js",
     "name": "clampWindDir",
@@ -11495,6 +11977,16 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-weather-wasm/src/eval.rs"
+  },
+  {
+    "description": "Clears the thread-local last-error string for the aeolian WASM bridge.",
+    "filePath": "crates/simbiguity-aeolian-wasm/src/status.rs",
+    "name": "clear_error",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
   },
   {
     "description": "Clears the thread-local last error message in simbiguity-snow-wasm.",
@@ -12586,6 +13078,16 @@
     "testFile": "site/demos/caustics/readouts.test.js"
   },
   {
+    "description": "Computes plot bounds, axis scales, threshold line X coordinate, operating point, and curve polylines for the Bagnold flux chart.",
+    "filePath": "site/demos/dunes/flux-chart.js",
+    "name": "computeFluxChartLayout",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "site/demos/dunes/flux-chart.test.js"
+  },
+  {
     "description": "Computes byte and percentage growth of a WebAssembly module relative to an optional baseline size.",
     "filePath": "scripts/wasm-size/budget.js",
     "name": "computeGrowth",
@@ -12848,6 +13350,33 @@
       "shadows"
     ],
     "testFile": "xtask/src/shader_parity_tests.rs"
+  },
+  {
+    "description": "Computes the 15-degree leeward airflow shadow mask in O(nx*nz) via upwind-to-downwind scanline sweeps.",
+    "filePath": "crates/simbiguity-aeolian/src/werner.rs",
+    "name": "compute_shadow_zone",
+    "tags": [
+      "aeolian"
+    ],
+    "testFile": "crates/simbiguity-aeolian/src/tests.rs"
+  },
+  {
+    "description": "Fast 1D row scanline 15-degree shadow-zone sweep for cardinal X-aligned wind directions.",
+    "filePath": "crates/simbiguity-aeolian/src/werner.rs",
+    "name": "compute_shadow_zone_cardinal_x",
+    "tags": [
+      "aeolian"
+    ],
+    "testFile": "crates/simbiguity-aeolian/src/tests.rs"
+  },
+  {
+    "description": "Fast 1D shadow-zone sweep reading only sand depths when bedrock is flat and obstacles are absent.",
+    "filePath": "crates/simbiguity-aeolian/src/werner.rs",
+    "name": "compute_shadow_zone_flat_x",
+    "tags": [
+      "aeolian"
+    ],
+    "testFile": "crates/simbiguity-aeolian/src/tests.rs"
   },
   {
     "description": "Evaluates simbiguity-sky solar position, daylight, exposure and Rayleigh/aerosol aerial perspective atmosphere for an hour and turbidity.",
@@ -13647,6 +14176,16 @@
     "testFile": "site/demos/flagship-room/controls.test.js"
   },
   {
+    "description": "Creates the stateful WebGL2 and WASM controller managing AeolianScene lifecycle, live stepping, and UI bindings.",
+    "filePath": "site/demos/dunes/controller.js",
+    "name": "createDunesController",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "site/demos/dunes/controller.test.js"
+  },
+  {
     "description": "Builds season, sun-hour, wind, fall-mode, and single-drop probe control handlers for the Garden demo.",
     "filePath": "site/demos/garden/handlers.js",
     "name": "createEnvironmentHandlers",
@@ -14008,6 +14547,26 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Allocates the dynamic sRGB dune albedo texture in a render Scene.",
+    "filePath": "crates/simbiguity-aeolian-wasm/src/geometry.rs",
+    "name": "create_dune_texture",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
+  },
+  {
+    "description": "Allocates a weathered timber sRGB albedo texture for the slatted wooden snow fence.",
+    "filePath": "crates/simbiguity-aeolian-wasm/src/geometry.rs",
+    "name": "create_fence_wood_texture",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
   },
   {
     "description": "Helper for create_figure_eight",
@@ -15511,6 +16070,15 @@
     "testFile": "crates/simbiguity-snow/src/tests.rs"
   },
   {
+    "description": "Applies exact mass-conserving impact splash reptation distributing 8 percent to each accessible cardinal neighbour.",
+    "filePath": "crates/simbiguity-aeolian/src/werner.rs",
+    "name": "deposit_with_splash",
+    "tags": [
+      "aeolian"
+    ],
+    "testFile": "crates/simbiguity-aeolian/src/tests.rs"
+  },
+  {
     "description": "Squared distance from the eye to a node origin, used to sort glass back to front.",
     "filePath": "crates/simbiguity-render/src/frame.rs",
     "name": "depth",
@@ -16579,6 +17147,16 @@
       "demo"
     ],
     "testFile": "site/demos/rhythms/views.test.js"
+  },
+  {
+    "description": "Renders the 2D canvas Bagnold flux-vs-wind plot showing threshold u*t, cube-law curves, and current operating point.",
+    "filePath": "site/demos/dunes/flux-chart.js",
+    "name": "drawFluxChart",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "site/demos/dunes/flux-chart.test.js"
   },
   {
     "description": "Renders the live Hildebrand footfall bar chart and Froude regime gauge",
@@ -21823,6 +22401,15 @@
     "testFile": "crates/simbiguity-audio-wasm/src/contact.rs"
   },
   {
+    "description": "Fast floor conversion from f64 to isize avoiding libm overhead inside slab hopping loops.",
+    "filePath": "crates/simbiguity-aeolian/src/werner.rs",
+    "name": "floor_isize",
+    "tags": [
+      "aeolian"
+    ],
+    "testFile": "crates/simbiguity-aeolian/src/tests.rs"
+  },
+  {
     "description": "Fast exact integer floor for finite grid coordinates during bilinear caustic splatting.",
     "filePath": "crates/simbiguity-optics/src/caustics.rs",
     "name": "floor_isize",
@@ -22546,6 +23133,16 @@
     "testFile": "site/demos/moisture/state.test.js"
   },
   {
+    "description": "Formats simulated elapsed time as decimal hours below 48 h and days plus hours beyond 48 h.",
+    "filePath": "site/demos/dunes/readouts.js",
+    "name": "formatElapsedHours",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "site/demos/dunes/readouts.test.js"
+  },
+  {
     "description": "Formats energy conservation relative error as machine-precision floor or scientific notation.",
     "filePath": "site/demos/caustics/readouts.js",
     "name": "formatEnergyError",
@@ -23132,6 +23729,16 @@
     "testFile": "site/demos/hemodynamics/readouts.test.js"
   },
   {
+    "description": "Formats clamped friction velocity u* labels in m/s with two decimal places.",
+    "filePath": "site/demos/dunes/controls.js",
+    "name": "formatUStar",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "site/demos/dunes/controls.test.js"
+  },
+  {
     "description": "Formats a UTC calendar date and fractional hour into a readable tide-table timestamp.",
     "filePath": "site/demos/tides/readouts.js",
     "name": "formatUtcTimestamp",
@@ -23150,6 +23757,16 @@
       "demo"
     ],
     "testFile": "site/demos/rivers/format.test.js"
+  },
+  {
+    "description": "Formats meteorological wind-from degrees with its eight-point compass abbreviation.",
+    "filePath": "site/demos/dunes/controls.js",
+    "name": "formatWindDir",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "site/demos/dunes/controls.test.js"
   },
   {
     "description": "Formats meteorological wind-from bearing with an eight-point compass direction.",
@@ -23233,6 +23850,16 @@
       "path-tracing"
     ],
     "testFile": "xtask/src/webgpu_prototype_tests.rs"
+  },
+  {
+    "description": "Formats live aeolian simulation metrics and Bagnold flux-vs-wind curves into JSON.",
+    "filePath": "crates/simbiguity-aeolian-wasm/src/readouts.rs",
+    "name": "format_readouts",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
   },
   {
     "description": "Formats live snowpack, roof, wall, fence, and Stefan pond ice metrics into a JSON payload.",
@@ -24687,6 +25314,16 @@
       "colour-science"
     ],
     "testFile": "site/demos/colour/state.test.js"
+  },
+  {
+    "description": "Serializes non-default dunes scenario, material, wind, and still parameters into a URL hash string.",
+    "filePath": "site/demos/dunes/state.js",
+    "name": "hashFromState",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "site/demos/dunes/state.test.js"
   },
   {
     "description": "Encodes non-default flagship demo state back into a shareable URL hash.",
@@ -28029,6 +28666,16 @@
     "testFile": "crates/simbiguity-waves-wasm/src/status.rs"
   },
   {
+    "description": "Returns the byte length of the thread-local last-error string for the aeolian WASM bridge.",
+    "filePath": "crates/simbiguity-aeolian-wasm/src/status.rs",
+    "name": "last_error_len",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
+  },
+  {
     "description": "Returns the byte length of the thread-local last error string.",
     "filePath": "crates/simbiguity-flocks-wasm/src/status.rs",
     "name": "last_error_len",
@@ -28097,6 +28744,16 @@
       "browser-api"
     ],
     "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
+  },
+  {
+    "description": "Returns a pointer to the thread-local last-error string for the aeolian WASM bridge.",
+    "filePath": "crates/simbiguity-aeolian-wasm/src/status.rs",
+    "name": "last_error_ptr",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
   },
   {
     "description": "Returns a pointer to the thread-local last error bytes.",
@@ -29490,6 +30147,16 @@
       "hemodynamics"
     ],
     "testFile": "crates/simbiguity-hemodynamics/src/tests.rs"
+  },
+  {
+    "description": "Fetches, instantiates, verifies ABI exports, and returns the browser aeolian dunes bridge API.",
+    "filePath": "site/js/engines/aeolian.js",
+    "name": "loadAeolian",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "site/js/engines/aeolian.test.js"
   },
   {
     "description": "Fetches, instantiates and version-checks the audio bridge and returns its browser API (the acoustics wrapper bound to it). The one call an outside page needs.",
@@ -31069,6 +31736,19 @@
     }
   },
   {
+    "description": "Browser entry point booting WebGL2, loading simbiguity_aeolian_wasm.wasm, and starting createDunesController.",
+    "filePath": "site/demos/dunes/demo.js",
+    "name": "main",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "untestabilityReason": {
+      "justification": "Browser DOM, WebGL2 context, ResizeObserver, and window hashchange wiring delegating all logic to createDunesController",
+      "kind": "platform-glue"
+    }
+  },
+  {
     "description": "Boots the Flagship Period Room WebGL2 demo, WASM bridge, controls and animation loop.",
     "filePath": "site/demos/flagship-room/demo.js",
     "name": "main",
@@ -31655,6 +32335,15 @@
     "testFile": "crates/simbiguity-rivers/src/friction.rs"
   },
   {
+    "description": "Maps signed grid coordinates to a cell index under Periodic or Closed boundary modes.",
+    "filePath": "crates/simbiguity-aeolian/src/werner.rs",
+    "name": "map_coord",
+    "tags": [
+      "aeolian"
+    ],
+    "testFile": "crates/simbiguity-aeolian/src/tests.rs"
+  },
+  {
     "description": "Helper for map_error",
     "filePath": "crates/simbiguity-physics-wasm/src/lib.rs",
     "name": "map_error",
@@ -32019,6 +32708,24 @@
       "hillslope"
     ],
     "testFile": "crates/simbiguity-terrain/tests/acceptance.rs"
+  },
+  {
+    "description": "Computes the steepest D8 slope angle in degrees across a bedrock-plus-sand heightfield.",
+    "filePath": "crates/simbiguity-aeolian/src/avalanche.rs",
+    "name": "max_slope_deg",
+    "tags": [
+      "aeolian"
+    ],
+    "testFile": "crates/simbiguity-aeolian/src/tests.rs"
+  },
+  {
+    "description": "Fast-path steepest D8 slope angle measurement for flat zero-bedrock dune heightfields.",
+    "filePath": "crates/simbiguity-aeolian/src/avalanche.rs",
+    "name": "max_slope_deg_flat",
+    "tags": [
+      "aeolian"
+    ],
+    "testFile": "crates/simbiguity-aeolian/src/tests.rs"
   },
   {
     "description": "Computes inverted-pendulum maximum walking speed sqrt(g * L)",
@@ -39759,6 +40466,16 @@
     "testFile": "site/demos/rc-charging/torch.test.js"
   },
   {
+    "description": "Returns the default framed OrbitCamera for each aeolian showcase preset.",
+    "filePath": "crates/simbiguity-aeolian-wasm/src/presets.rs",
+    "name": "preset_camera",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
+  },
+  {
     "description": "Returns the initial OrbitCamera framing tailored to highlight each winter preset's signature physics.",
     "filePath": "crates/simbiguity-snow-wasm/src/presets.rs",
     "name": "preset_camera",
@@ -40320,6 +41037,16 @@
     "testFile": "crates/simbiguity-physics/src/gjk_tests.rs"
   },
   {
+    "description": "Converts an opaque handle to a mutable AeolianView reference or sets a null-handle error.",
+    "filePath": "crates/simbiguity-aeolian-wasm/src/lib.rs",
+    "name": "ptr_mut",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
+  },
+  {
     "description": "Validates and dereferences an opaque snow scene handle as a mutable reference.",
     "filePath": "crates/simbiguity-snow-wasm/src/lib.rs",
     "name": "ptr_mut",
@@ -40338,6 +41065,16 @@
       "browser-api"
     ],
     "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
+  },
+  {
+    "description": "Converts an opaque handle to a shared AeolianView reference or sets a null-handle error.",
+    "filePath": "crates/simbiguity-aeolian-wasm/src/lib.rs",
+    "name": "ptr_ref",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
   },
   {
     "description": "Validates and dereferences an opaque snow scene handle as a shared reference.",
@@ -42349,6 +43086,42 @@
       "rigid-body-contacts"
     ],
     "testFile": "crates/simbiguity-physics/src/contact_tests.rs"
+  },
+  {
+    "description": "Slumps a single over-steepened cell toward its D8 neighbours while conserving loose sand.",
+    "filePath": "crates/simbiguity-aeolian/src/avalanche.rs",
+    "name": "relax_cell",
+    "tags": [
+      "aeolian"
+    ],
+    "testFile": "crates/simbiguity-aeolian/src/tests.rs"
+  },
+  {
+    "description": "Scans an entire dune heightfield by row and column for initial angle-of-repose slumping.",
+    "filePath": "crates/simbiguity-aeolian/src/avalanche.rs",
+    "name": "relax_full_grid_pass",
+    "tags": [
+      "aeolian"
+    ],
+    "testFile": "crates/simbiguity-aeolian/src/tests.rs"
+  },
+  {
+    "description": "Fast-path D8 angle-of-repose relaxation for interior cells using direct index offsets.",
+    "filePath": "crates/simbiguity-aeolian/src/avalanche.rs",
+    "name": "relax_interior_cell",
+    "tags": [
+      "aeolian"
+    ],
+    "testFile": "crates/simbiguity-aeolian/src/tests.rs"
+  },
+  {
+    "description": "Mass-conserving active-queue D8 avalanching enforcing the material angle of repose.",
+    "filePath": "crates/simbiguity-aeolian/src/avalanche.rs",
+    "name": "relax_repose",
+    "tags": [
+      "aeolian"
+    ],
+    "testFile": "crates/simbiguity-aeolian/src/tests.rs"
   },
   {
     "description": "Performs mass-conserving 8-neighbour talus slumping toward each exposed rock stratum's cited angle of repose.",
@@ -46675,6 +47448,16 @@
     "testFile": "crates/simbiguity-rhythms-wasm/src/lib.rs"
   },
   {
+    "description": "Creates the emissive saltation ribbon material tinted for either desert sand or alpine snow.",
+    "filePath": "crates/simbiguity-aeolian-wasm/src/scene.rs",
+    "name": "ribbon_material",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
+  },
+  {
     "description": "Fits closed-form L2-regularised ridge regression with an unpenalised intercept.",
     "filePath": "crates/simbiguity-learn/src/linear.rs",
     "name": "ridge",
@@ -47832,6 +48615,15 @@
     "testFile": "crates/simbiguity-audio/src/acoustics.rs"
   },
   {
+    "description": "Derives the discrete Werner slab hop length in grid cells from the excess friction velocity ratio.",
+    "filePath": "crates/simbiguity-aeolian/src/transport.rs",
+    "name": "saltation_hop_cells",
+    "tags": [
+      "aeolian"
+    ],
+    "testFile": "crates/simbiguity-aeolian/src/tests.rs"
+  },
+  {
     "description": "Computes steady autorotating descent speed of a single-winged samara via blade-element momentum equilibrium.",
     "filePath": "crates/simbiguity-plants/src/fall/samara.rs",
     "name": "samara_descent_speed",
@@ -48683,10 +49475,29 @@
     "testFile": "site/demos/weather/seed.test.js"
   },
   {
+    "description": "Expands the active avalanche queue to include immediate D8 neighbours of modified cells.",
+    "filePath": "crates/simbiguity-aeolian/src/avalanche.rs",
+    "name": "seed_active_queue",
+    "tags": [
+      "aeolian"
+    ],
+    "testFile": "crates/simbiguity-aeolian/src/tests.rs"
+  },
+  {
     "description": "Seeds jittered particles across the sub-cells of cell `c` whose sub-cell key is not in `occupied` and whose position passes `accept`. Each seeded particle takes `velocity(pos)`. Returns the number of particles added.",
     "filePath": "crates/simbiguity-fluids/src/flip/motion.rs",
     "name": "seed_cell_particles",
     "testFile": "crates/simbiguity-fluids/src/flip/motion.rs"
+  },
+  {
+    "description": "Populates initial sand or snow depths and snow fence obstacles for a showcase preset.",
+    "filePath": "crates/simbiguity-aeolian-wasm/src/presets.rs",
+    "name": "seed_preset_heights",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
   },
   {
     "description": "Derives a deterministic [du, dv] texture phase offset in [0, 1)^2 from an object seed (seed 0 yields [0, 0]) so neighbouring objects sharing one cached texture show distinct grain.",
@@ -49054,6 +49865,16 @@
       "cloth-and-rope"
     ],
     "testFile": "crates/simbiguity-physics/src/cloth_scenes.rs"
+  },
+  {
+    "description": "Records a UTF-8 error message in the aeolian WASM bridge thread-local error buffer.",
+    "filePath": "crates/simbiguity-aeolian-wasm/src/status.rs",
+    "name": "set_error",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
   },
   {
     "description": "Records a HemodynamicsError message into LAST_ERROR and returns -1 across the WASM C ABI.",
@@ -50842,6 +51663,15 @@
     "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
   },
   {
+    "description": "Computes Li and Pomeroy sintering cohesive shear stress in Pascals as a function of snowpack age in hours.",
+    "filePath": "crates/simbiguity-aeolian/src/transport.rs",
+    "name": "snow_age_cohesion_pa",
+    "tags": [
+      "aeolian"
+    ],
+    "testFile": "crates/simbiguity-aeolian/src/tests.rs"
+  },
+  {
     "description": "Computes snowpack solar albedo decaying exponentially with snow age from 0.85 fresh toward 0.50 old snow.",
     "filePath": "crates/simbiguity-snow/src/pack.rs",
     "name": "snow_albedo",
@@ -52368,6 +53198,16 @@
     "testFile": "site/demos/colour/state.test.js"
   },
   {
+    "description": "Parses and validates dunes scenario, material, friction velocity, direction, and still flag from a URL hash.",
+    "filePath": "site/demos/dunes/state.js",
+    "name": "stateFromHash",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "site/demos/dunes/state.test.js"
+  },
+  {
     "description": "Parses lighting preset, showcase mode, variation seed and time offset from URL hash/search.",
     "filePath": "site/demos/flagship-room/state.js",
     "name": "stateFromHash",
@@ -52885,6 +53725,24 @@
     "filePath": "crates/simbiguity-physics/src/integrate.rs",
     "name": "step_rigid_bodies",
     "testFile": "crates/simbiguity-physics/src/integrate.rs"
+  },
+  {
+    "description": "Runs one mass-conserving Werner stochastic slab-hopping substep driven by local Bagnold volumetric flux.",
+    "filePath": "crates/simbiguity-aeolian/src/werner.rs",
+    "name": "step_slab_transport",
+    "tags": [
+      "aeolian"
+    ],
+    "testFile": "crates/simbiguity-aeolian/src/tests.rs"
+  },
+  {
+    "description": "Fast-path Werner slab transport with fused splash gather for flat bedrock, uniform wind, and cardinal X flow.",
+    "filePath": "crates/simbiguity-aeolian/src/werner.rs",
+    "name": "step_slab_transport_flat_x_uniform",
+    "tags": [
+      "aeolian"
+    ],
+    "testFile": "crates/simbiguity-aeolian/src/tests.rs"
   },
   {
     "description": "Advances living spray droplets, emits new droplets off foamy crests in gale winds (`≥ 10 m/s`), and writes instance offsets into `scene`.",
@@ -53989,6 +54847,16 @@
     ]
   },
   {
+    "description": "Synchronizes scene heading, blurb, caption, tab aria-selected states, and Play or Pause button label.",
+    "filePath": "site/demos/dunes/controls.js",
+    "name": "syncControls",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "site/demos/dunes/controls.test.js"
+  },
+  {
     "description": "Synchronizes scene tabs, predator buttons, sliders and headings in the flocks demo DOM.",
     "filePath": "site/demos/flocks/controls.js",
     "name": "syncControls",
@@ -54256,6 +55124,16 @@
     "testFile": "site/demos/house/controls.test.js"
   },
   {
+    "description": "Synchronizes friction velocity slider, wind direction slider, formatted labels, and material dropdown.",
+    "filePath": "site/demos/dunes/controls.js",
+    "name": "syncInputs",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "site/demos/dunes/controls.test.js"
+  },
+  {
     "description": "Formats the phase-clustering vs drift insight paragraph for the Synchrony view.",
     "filePath": "site/demos/signals/readouts.js",
     "name": "syncInsightText",
@@ -54303,6 +55181,16 @@
       "joints"
     ],
     "testFile": "site/demos/mechanisms/controls.test.js"
+  },
+  {
+    "description": "Uploads dynamic dune and saltation ribbon meshes to the WebGL2 executor when meshVersion advances.",
+    "filePath": "site/demos/dunes/controller.js",
+    "name": "syncSceneMeshes",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "site/demos/dunes/controller.test.js"
   },
   {
     "description": "Syncs active tab selection, panel visibility, and slider/checkbox inputs to state",
@@ -55172,6 +56060,15 @@
     "testFile": "crates/simbiguity-texture/src/cloth.rs"
   },
   {
+    "description": "Computes Bagnold fluid threshold friction velocity u*t with optional snow cohesion and age sintering.",
+    "filePath": "crates/simbiguity-aeolian/src/transport.rs",
+    "name": "threshold_friction_velocity",
+    "tags": [
+      "aeolian"
+    ],
+    "testFile": "crates/simbiguity-aeolian/src/tests.rs"
+  },
+  {
     "description": "Deterministic two-lane F64x2 SIMD and quintic-fade throughput reference work loop inlined at the caller crate's optimisation level.",
     "filePath": "crates/simbiguity-core/src/timing.rs",
     "name": "throughput_reference_work_loop",
@@ -55736,6 +56633,15 @@
     "filePath": "crates/simbiguity-turbid/src/tracer.rs",
     "name": "trace_single_photon",
     "testFile": "crates/simbiguity-turbid/src/monte_carlo_tests.rs"
+  },
+  {
+    "description": "Traces stochastic downwind saltation hops until a slab lands in a lee shadow trap, hits a wall, or deposits.",
+    "filePath": "crates/simbiguity-aeolian/src/werner.rs",
+    "name": "trace_slab_landing",
+    "tags": [
+      "aeolian"
+    ],
+    "testFile": "crates/simbiguity-aeolian/src/tests.rs"
   },
   {
     "description": "Handles a ray hitting a [`Bsdf::Subsurface`] surface: dielectric boundary reflection/refraction (or index-matched straight entry when `ior <= 1`), unbiased RGB null-scattering random walk inside the mesh, and exit with next-event estimation + MIS.",
@@ -56839,6 +57745,16 @@
     "testFile": "site/js/webgpu-photo.test.js"
   },
   {
+    "description": "Uploads every texture owned by an AeolianScene to the WebGL2 executor.",
+    "filePath": "site/demos/dunes/controller.js",
+    "name": "uploadSceneTextures",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "site/demos/dunes/controller.test.js"
+  },
+  {
     "description": "Uploads or updates in place the half-float prefiltered sky IBL octahedral atlas on SKY_IBL_UNIT.",
     "filePath": "site/js/gl-bindings.js",
     "name": "uploadSkyIblAtlas",
@@ -57378,6 +58294,15 @@
     "testFile": "crates/simbiguity-render/src/bake/tests.rs"
   },
   {
+    "description": "Computes bulk volumetric saltation flux by dividing Bagnold mass flux by packed bed bulk density.",
+    "filePath": "crates/simbiguity-aeolian/src/transport.rs",
+    "name": "volumetric_flux",
+    "tags": [
+      "aeolian"
+    ],
+    "testFile": "crates/simbiguity-aeolian/src/tests.rs"
+  },
+  {
     "description": "Clips a ConvexPolyhedron into exact half-space Voronoi cells and prunes slivers below min_volume_fraction.",
     "filePath": "crates/simbiguity-physics/src/fracture/voronoi.rs",
     "name": "voronoi_cells",
@@ -57846,6 +58771,16 @@
       "moisture"
     ],
     "testFile": "site/demos/moisture/state.test.js"
+  },
+  {
+    "description": "Steps a freshly constructed preset DuneField into an immediately readable sculpted state.",
+    "filePath": "crates/simbiguity-aeolian-wasm/src/presets.rs",
+    "name": "warm_preset_field",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
   },
   {
     "description": "Applies the impulses a contact needed last step before solving this one, so a resting stack starts from nearly the right answer.",
@@ -58860,6 +59795,16 @@
       "browser-api"
     ],
     "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
+  },
+  {
+    "description": "Converts meteorological wind-from bearing degrees into a unit downwind horizontal vector.",
+    "filePath": "crates/simbiguity-aeolian-wasm/src/presets.rs",
+    "name": "wind_dir_from_deg",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
   },
   {
     "description": "Returns the unit horizontal prevailing meadow breeze direction vector sweeping across the garden camera view.",
@@ -60531,6 +61476,16 @@
     "testFile": "crates/simbiguity-house-wasm/src/house.rs"
   },
   {
+    "description": "Maps aeolian world-space metres into centered vertically exaggerated render-space units.",
+    "filePath": "crates/simbiguity-aeolian-wasm/src/presets.rs",
+    "name": "world_to_render",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
+  },
+  {
     "description": "Converts simulation world metres into centered 3D render-space coordinates.",
     "filePath": "crates/simbiguity-wind-wasm/src/presets.rs",
     "name": "world_to_render",
@@ -60704,6 +61659,15 @@
     "testFile": "crates/simbiguity-flocks/src/tests.rs"
   },
   {
+    "description": "Fast periodic single-wrap axis index helper avoiding integer division for nearby offsets.",
+    "filePath": "crates/simbiguity-aeolian/src/werner.rs",
+    "name": "wrap_axis",
+    "tags": [
+      "aeolian"
+    ],
+    "testFile": "crates/simbiguity-aeolian/src/tests.rs"
+  },
+  {
     "description": "Wraps a signed grid coordinate periodically into 0..len.",
     "filePath": "crates/simbiguity-optics/src/caustics.rs",
     "name": "wrap_index",
@@ -60803,6 +61767,16 @@
       "3d-rendering"
     ],
     "testFile": "site/demos/camera/readouts.test.js"
+  },
+  {
+    "description": "Writes live Rust-computed aeolian metrics and volume conservation drift into the sidebar readout table.",
+    "filePath": "site/demos/dunes/readouts.js",
+    "name": "writeReadouts",
+    "tags": [
+      "aeolian",
+      "dunes"
+    ],
+    "testFile": "site/demos/dunes/readouts.test.js"
   },
   {
     "description": "Writes formatted readout values into the side-panel `<dd>` elements.",

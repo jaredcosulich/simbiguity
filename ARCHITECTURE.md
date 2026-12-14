@@ -23,11 +23,13 @@ explains why the rules exist.
                          │ (may use 1–4)
        ┌─────────────────┴─────────────────┐
   3  Engines                           4  Presentation
-     audio, bioelectric, chemistry,       render, reference, anim, plot, props, texture
-     ciphers, circuits, flocks, fluids,   (may use 1, 2 and each other)
-     hemodynamics, learn, life, lightning, locomotion, never an engine
-     moisture, neurons, optics, perception, physics, plants,
-     puzzle, rhythms, rivers, sky, snow, terrain, thermal,
+     aeolian, audio, bioelectric,         render, reference, anim, plot, props, texture
+     chemistry, ciphers, circuits,        (may use 1, 2 and each other)
+     flocks, fluids, hemodynamics, learn, never an engine
+     life, lightning, locomotion, moisture,
+     neurons, optics, perception, physics,
+     plants, puzzle, rhythms, rivers, sky,
+     snow, terrain, thermal,
      turbid, waves, weather, wind
      (may use 1 and 2 only;
       never each other)
@@ -44,10 +46,10 @@ Every crate under `crates/`, by layer:
 | --- | --- | --- |
 | 1 Foundation | `simbiguity-math`, `simbiguity-geometry`, `simbiguity-materials`, `simbiguity-colour`, `simbiguity-signals` | foundation |
 | 2 Runtime | `simbiguity-core` | foundation |
-| 3 Engines | `simbiguity-audio`, `simbiguity-bioelectric`, `simbiguity-chemistry`, `simbiguity-ciphers`, `simbiguity-circuits`, `simbiguity-flocks`, `simbiguity-fluids`, `simbiguity-hemodynamics`, `simbiguity-learn`, `simbiguity-life`, `simbiguity-lightning`, `simbiguity-locomotion`, `simbiguity-moisture`, `simbiguity-neurons`, `simbiguity-optics`, `simbiguity-perception`, `simbiguity-physics`, `simbiguity-plants`, `simbiguity-puzzle`, `simbiguity-rhythms`, `simbiguity-rivers`, `simbiguity-sky`, `simbiguity-snow`, `simbiguity-terrain`, `simbiguity-thermal`, `simbiguity-turbid`, `simbiguity-waves`, `simbiguity-weather`, `simbiguity-wind` | foundation, runtime |
+| 3 Engines | `simbiguity-aeolian`, `simbiguity-audio`, `simbiguity-bioelectric`, `simbiguity-chemistry`, `simbiguity-ciphers`, `simbiguity-circuits`, `simbiguity-flocks`, `simbiguity-fluids`, `simbiguity-hemodynamics`, `simbiguity-learn`, `simbiguity-life`, `simbiguity-lightning`, `simbiguity-locomotion`, `simbiguity-moisture`, `simbiguity-neurons`, `simbiguity-optics`, `simbiguity-perception`, `simbiguity-physics`, `simbiguity-plants`, `simbiguity-puzzle`, `simbiguity-rhythms`, `simbiguity-rivers`, `simbiguity-sky`, `simbiguity-snow`, `simbiguity-terrain`, `simbiguity-thermal`, `simbiguity-turbid`, `simbiguity-waves`, `simbiguity-weather`, `simbiguity-wind` | foundation, runtime |
 | 4 Presentation | `simbiguity-render`, `simbiguity-reference`, `simbiguity-anim`, `simbiguity-plot`, `simbiguity-props`, `simbiguity-texture` | foundation, runtime, presentation |
 | 5 Views & games | `simbiguity-circuits-view`, `simbiguity-physics-view`, `simbiguity-circuits-puzzle` | layers 1–4 |
-| 6 Bridges | `simbiguity-bioelectric-wasm`, `simbiguity-ciphers-wasm`, `simbiguity-circuits-wasm`, `simbiguity-circuits-view-wasm`, `simbiguity-hemodynamics-wasm`, `simbiguity-learn-wasm`, `simbiguity-lightning-wasm`, `simbiguity-locomotion-wasm`, `simbiguity-neurons-wasm`, `simbiguity-optics-wasm`, `simbiguity-perception-wasm`, `simbiguity-physics-wasm`, `simbiguity-render-wasm`, `simbiguity-rhythms-wasm`, `simbiguity-house-wasm`, `simbiguity-sky-wasm`, `simbiguity-thermal-wasm`, `simbiguity-turbid-wasm`, `simbiguity-waves-wasm`, `simbiguity-weather-wasm`, `simbiguity-audio-wasm`, `simbiguity-walk-wasm`, `simbiguity-fluids-wasm`, `simbiguity-chemistry-wasm`, `simbiguity-colour-wasm`, `simbiguity-moisture-wasm`, `simbiguity-flocks-wasm`, `simbiguity-terrain-wasm`, `simbiguity-plants-wasm`, `simbiguity-snow-wasm`, `simbiguity-life-wasm`, `simbiguity-signals-wasm`, `simbiguity-wind-wasm`, `simbiguity-rivers-wasm` | layers 1–5 |
+| 6 Bridges | `simbiguity-aeolian-wasm`, `simbiguity-bioelectric-wasm`, `simbiguity-ciphers-wasm`, `simbiguity-circuits-wasm`, `simbiguity-circuits-view-wasm`, `simbiguity-hemodynamics-wasm`, `simbiguity-learn-wasm`, `simbiguity-lightning-wasm`, `simbiguity-locomotion-wasm`, `simbiguity-neurons-wasm`, `simbiguity-optics-wasm`, `simbiguity-perception-wasm`, `simbiguity-physics-wasm`, `simbiguity-render-wasm`, `simbiguity-rhythms-wasm`, `simbiguity-house-wasm`, `simbiguity-sky-wasm`, `simbiguity-thermal-wasm`, `simbiguity-turbid-wasm`, `simbiguity-waves-wasm`, `simbiguity-weather-wasm`, `simbiguity-audio-wasm`, `simbiguity-walk-wasm`, `simbiguity-fluids-wasm`, `simbiguity-chemistry-wasm`, `simbiguity-colour-wasm`, `simbiguity-moisture-wasm`, `simbiguity-flocks-wasm`, `simbiguity-terrain-wasm`, `simbiguity-plants-wasm`, `simbiguity-snow-wasm`, `simbiguity-life-wasm`, `simbiguity-signals-wasm`, `simbiguity-wind-wasm`, `simbiguity-rivers-wasm` | layers 1–5 |
 | 7 Umbrella | `simbiguity` | layers 1–4 |
 
 A crate's layer comes from its name when the name says it (`-wasm` is

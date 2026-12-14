@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wind-blown sand &amp; snow: saltation, ripples &amp; migrating dunes · simbiguity</title>
+  <style>
+    :root { color-scheme: light; --muted: #505868; --ink: #18202c; --card: #fff; --bg: #f6f4ef; --border: #ddd6c9; }
+    html { background: var(--bg); }
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 1080px; margin: 1.4rem auto; padding: 0 1rem; line-height: 1.45; color: var(--ink); }
+    h1 { margin: 0 0 0.25rem; font-size: 1.75rem; }
+    .lede { color: var(--muted); margin: 0 0 0.9rem; max-width: 82ch; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 0.8rem 0 1rem; }
+    button, select { font: inherit; padding: 0.36rem 0.85rem; border-radius: 6px; border: 1px solid #c9c0b0; background: #fff; color: var(--ink); cursor: pointer; }
+    button:hover { background: #f2ece1; }
+    .tabs button { border-radius: 999px; }
+    .tabs button[aria-selected="true"] { background: #8c4a19; color: #fff; border-color: #8c4a19; }
+    section { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 1rem 1.2rem; margin: 1rem 0; }
+    section h2 { margin: 0 0 0.3rem; font-size: 1.15rem; }
+    section > p.blurb { margin: 0 0 0.85rem; color: var(--muted); font-size: 0.94rem; }
+    .stage { display: grid; grid-template-columns: minmax(0, 1fr) 318px; gap: 1.1rem; align-items: start; }
+    #view { display: block; width: 100%; aspect-ratio: 4 / 3; background: #4b5c70; border-radius: 8px; touch-action: none; cursor: grab; }
+    #view:active { cursor: grabbing; }
+    .controls { display: flex; flex-wrap: wrap; gap: 0.5rem 0.7rem; align-items: center; margin-top: 0.75rem; }
+    .aeolian-controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.55rem 1rem; margin-top: 0.7rem; padding-top: 0.7rem; border-top: 1px solid #ebe5da; font-size: 0.88rem; }
+    .aeolian-controls label { display: flex; flex-direction: column; gap: 0.22rem; }
+    .aeolian-controls input[type="range"], .aeolian-controls select { width: 100%; }
+    .caption { font-size: 0.82rem; color: var(--muted); margin: 0.4rem 0 0; }
+    .sidebar { display: flex; flex-direction: column; gap: 0.8rem; }
+    .chart-card { background: #fbfaf7; border: 1px solid #e5dfd3; border-radius: 8px; padding: 0.7rem 0.8rem; }
+    .chart-card h3 { margin: 0 0 0.4rem; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    #flux-plot { display: block; width: 100%; height: auto; border-radius: 4px; background: #fff; }
+    .readouts { display: flex; flex-direction: column; gap: 0.34rem; font-size: 0.86rem; font-variant-numeric: tabular-nums; background: #fbfaf7; border: 1px solid #e5dfd3; border-radius: 8px; padding: 0.8rem 0.9rem; }
+    .readouts h3 { margin: 0.35rem 0 0.1rem; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    .readouts h3:first-child { margin-top: 0; }
+    .row { display: flex; justify-content: space-between; gap: 0.5rem; border-bottom: 1px solid #eee9df; padding-bottom: 0.2rem; }
+    .row:last-of-type { border-bottom: none; padding-bottom: 0; }
+    .row b { font-weight: 600; text-align: right; white-space: nowrap; }
+    @media (max-width: 820px) { .stage { grid-template-columns: 1fr; } .aeolian-controls { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <h1>Wind-blown sand &amp; snow: saltation, ripples &amp; migrating dunes</h1>
+  <p class="lede">An aeolian heightfield driven by <code>simbiguity-aeolian</code>: Bagnold's saltation threshold
+    (<code>u*t = A·√((ρs−ρ)/ρ·g·d)</code>) and cube-law flux (<code>q = C·√(d/D)·(ρ/g)·u*³</code>), Werner cellular
+    slab hopping with 15° leeward shadow zones, and angle-of-repose avalanching (≤ 34°). Sand and snow share the same physics.</p>
+
+  <nav class="tabs" role="tablist" aria-label="Aeolian dune scenarios">
+    <button role="tab" data-scene="barchans">Sand sea → barchans</button>
+    <button role="tab" data-scene="threshold">Below threshold</button>
+    <button role="tab" data-scene="snowfence">Snow fence drift</button>
+    <button role="tab" data-scene="reversal">Wind reversal</button>
+  </nav>
+
+  <section>
+    <h2 id="scene-title">Sand sea in fast-forward — a flat sheet becoming migrating barchans</h2>
+    <p id="scene-blurb" class="blurb"></p>
+
+    <div class="stage">
+      <div>
+        <canvas id="view"></canvas>
+        <p id="scene-caption" class="caption"></p>
+
+        <div class="controls">
+          <button id="step-hours">+6 h fast-forward</button>
+          <button id="flip-wind">Flip wind 180°</button>
+          <button id="pause">Pause</button>
+          <button id="restart">Restart</button>
+        </div>
+
+        <div class="aeolian-controls">
+          <label>
+            <span>Friction velocity u*: <b id="ustar-val">0.48 m/s</b></span>
+            <input id="ustar-slider" type="range" min="0" max="0.80" step="0.01" value="0.48">
+          </label>
+          <label>
+            <span>Wind from: <b id="dir-val">270° (W)</b></span>
+            <input id="dir-slider" type="range" min="0" max="355" step="5" value="270">
+          </label>
+          <label>
+            <span>Grain material</span>
+            <select id="material-select">
+              <option value="sand">Quartz sand (0.25 mm)</option>
+              <option value="fine-sand">Fine sand (0.15 mm)</option>
+              <option value="fresh-snow">Fresh snow (0 h)</option>
+              <option value="old-snow">Old sintered snow (48 h)</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <aside class="sidebar" aria-label="Bagnold flux curve and aeolian readouts">
+        <div class="chart-card">
+          <h3>Bagnold flux q(u*) vs friction velocity</h3>
+          <canvas id="flux-plot" width="300" height="185"></canvas>
+        </div>
+
+        <div class="readouts">
+          <h3>Wind &amp; saltation threshold</h3>
+          <div class="row"><span>Elapsed</span><b id="r-time">0.0 h</b></div>
+          <div class="row"><span>Material</span><b id="r-material">–</b></div>
+          <div class="row"><span>Friction velocity (u*)</span><b id="r-ustar">–</b></div>
+          <div class="row"><span>Threshold (u*t)</span><b id="r-ut">–</b></div>
+          <div class="row"><span>10 m wind (log-law)</span><b id="r-wind10">–</b></div>
+          <div class="row"><span>Direction (from)</span><b id="r-dir">–</b></div>
+          <div class="row"><span>Regime</span><b id="r-regime">–</b></div>
+
+          <h3>Bagnold cube-law transport</h3>
+          <div class="row"><span>Mass flux (q)</span><b id="r-flux">–</b></div>
+          <div class="row"><span>Bulk volume flux</span><b id="r-vflux">–</b></div>
+          <div class="row"><span>Slab hop length</span><b id="r-hop">–</b></div>
+
+          <h3>Dune geometry &amp; conservation</h3>
+          <div class="row"><span>Peak height</span><b id="r-maxh">–</b></div>
+          <div class="row"><span>Max slope</span><b id="r-slope">–</b></div>
+          <div class="row"><span>15° lee shadow</span><b id="r-shadow">–</b></div>
+          <div class="row"><span>Conserved volume</span><b id="r-vol">–</b></div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <script type="module" src="demo.js"></script>
+</body>
+</html>

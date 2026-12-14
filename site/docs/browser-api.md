@@ -506,3 +506,11 @@ kelvin, or `0` for CIE daylight (D65).
 |---|---|
 | status | `lightning_abi_version`, `lightning_cell_size`, `lightning_envelope_len`, `lightning_envelope_ptr`, `lightning_height`, `lightning_last_error_len`, `lightning_last_error_ptr`, `lightning_potentials_ptr`, `lightning_readouts_len`, `lightning_readouts_ptr`, `lightning_segments_count`, `lightning_segments_ptr`, `lightning_structures_count`, `lightning_structures_ptr`, `lightning_width` |
 | simulation | `lightning_new`, `lightning_run_batch`, `lightning_set_params`, `lightning_step`, `lightning_strike` |
+
+### aeolian: `simbiguity_aeolian_wasm.wasm`, `engines/aeolian.js`
+
+| Group | Exports |
+|---|---|
+| status | `aeolian_abi_version`, `aeolian_last_error_len`, `aeolian_last_error_ptr` |
+| simulation | `aeolian_advance`, `aeolian_fingerprint`, `aeolian_flip_wind`, `aeolian_free`, `aeolian_new`, `aeolian_orbit`, `aeolian_readouts`, `aeolian_set_material`, `aeolian_set_wind`, `aeolian_text_ptr`, `aeolian_zoom` |
+| drawing | `aeolian_commands_ptr`, `aeolian_encode`, `aeolian_mesh_count`, `aeolian_mesh_indices_len`, `aeolian_mesh_indices_ptr`, `aeolian_mesh_surface_len`, `aeolian_mesh_surface_ptr`, `aeolian_mesh_version`, `aeolian_mesh_vertices_len`, `aeolian_mesh_vertices_ptr`, `aeolian_texture_count`, `aeolian_texture_height`, `aeolian_texture_pixels_len`, `aeolian_texture_pixels_ptr`, `aeolian_texture_srgb`, `aeolian_texture_width` |

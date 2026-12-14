@@ -77,6 +77,8 @@
 | `simbiguity_locomotion_wasm.simd.wasm` | N/A | 46,846 | 49,000 | N/A | N/A | 41,840 | 4,207 |
 | `simbiguity_lightning_wasm.wasm` | N/A | 66,889 | 69,000 | N/A | N/A | 59,682 | 5,990 |
 | `simbiguity_lightning_wasm.simd.wasm` | N/A | 65,672 | 67,500 | N/A | N/A | 58,475 | 5,990 |
+| `simbiguity_aeolian_wasm.wasm` | N/A | 208,030 | 213,000 | N/A | N/A | 189,295 | 16,702 |
+| `simbiguity_aeolian_wasm.simd.wasm` | N/A | 207,200 | 212,000 | N/A | N/A | 188,467 | 16,702 |
 
 ### Contributors & unused-code flags (every budgeted file)
 
@@ -893,6 +895,30 @@
   - `simbiguity_lightning_wasm::presets::build_discharge_for_scene`: 1,961 B
   - `simbiguity_lightning::laplace::grid2d::rb_sor_2d_zero_rhs`: 1,559 B
 - **Unused / bloat flags:** core::fmt/float/panic machinery (4963 B: fmt=3106, float=0, panic=1857)
+
+#### `simbiguity_aeolian_wasm.wasm`
+- **Sections:** total 208,030 B stripped (189,295 B code, 16,702 B data; 630/630 functions named)
+- **Top crates (code body):** `simbiguity_render` (65,444 B), `simbiguity_aeolian` (37,946 B), `core` (30,364 B), `simbiguity_aeolian_wasm` (17,277 B), `alloc` (8,636 B)
+- **Formatting & panic code:** 28,202 B (`core::fmt` 7,635 B, float fmt 17,988 B, panic 2,579 B); **duplicated generics:** ~18,573 B extra across 47 stems
+- **Top functions:**
+  - `simbiguity_render::frame::encode_inner`: 8,795 B
+  - `<simbiguity_aeolian::field::DuneField>::advance`: 7,829 B
+  - `<simbiguity_aeolian_wasm::scene::AeolianView>::new`: 7,171 B
+  - `core::num::imp::flt2dec::strategy::dragon::format_shortest`: 6,108 B
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`: 5,149 B
+- **Unused / bloat flags:** links shared render passes (outdoor clipmap/impostors, GI irradiance probes); core::fmt/float/panic machinery (28202 B: fmt=7635, float=17988, panic=2579); repeated generic monomorphizations (~18573 B extra)
+
+#### `simbiguity_aeolian_wasm.simd.wasm`
+- **Sections:** total 207,200 B stripped (188,467 B code, 16,702 B data; 628/628 functions named)
+- **Top crates (code body):** `simbiguity_render` (64,526 B), `simbiguity_aeolian` (39,204 B), `core` (30,364 B), `simbiguity_aeolian_wasm` (16,902 B), `alloc` (8,576 B)
+- **Formatting & panic code:** 28,202 B (`core::fmt` 7,635 B, float fmt 17,988 B, panic 2,579 B); **duplicated generics:** ~18,482 B extra across 47 stems
+- **Top functions:**
+  - `simbiguity_render::frame::encode_inner`: 8,828 B
+  - `<simbiguity_aeolian::field::DuneField>::advance`: 7,794 B
+  - `<simbiguity_aeolian_wasm::scene::AeolianView>::new`: 6,852 B
+  - `core::num::imp::flt2dec::strategy::dragon::format_shortest`: 6,108 B
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`: 5,149 B
+- **Unused / bloat flags:** links shared render passes (outdoor clipmap/impostors, GI irradiance probes); core::fmt/float/panic machinery (28202 B: fmt=7635, float=17988, panic=2579); repeated generic monomorphizations (~18482 B extra)
 
 ## 2. What shrinks them, and at what cost
 

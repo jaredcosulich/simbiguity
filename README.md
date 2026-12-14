@@ -280,6 +280,14 @@ double as the reference for how your own project can embed the engines.
   `f = nR/(n−1) = 1.00 m` and blur beyond it
   ([`crates/simbiguity-optics/src/caustics.rs`](crates/simbiguity-optics/src/caustics.rs);
   bridge: [`crates/simbiguity-optics-wasm`](crates/simbiguity-optics-wasm)).
+- [Wind-blown sand and snow: saltation, ripples & migrating dunes](site/demos/dunes/) — watch a
+  flat desert sand sheet self-organise under Werner (1995) slab saltation, 15° lee shadow zones,
+  and angle-of-repose slip-face avalanching into migrating barchan crescents whose speed scales
+  inversely with height (`c ∝ Q / H`); drop wind below Bagnold's threshold (`u*t ≈ 0.22 m/s`)
+  for zero transport; place a snow fence to grow a steep lee drift; or reverse wind 180° to
+  watch crests invert, paired with a live Bagnold `Q ∝ (u* − u*t)³` flux chart
+  ([`crates/simbiguity-aeolian`](crates/simbiguity-aeolian);
+  bridge: [`crates/simbiguity-aeolian-wasm`](crates/simbiguity-aeolian-wasm)).
 
 To run them locally you need the `wasm32-unknown-unknown` target
 (`rustup target add wasm32-unknown-unknown`) and Python 3 for a static server:

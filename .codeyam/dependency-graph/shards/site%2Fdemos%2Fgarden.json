@@ -46,14 +46,16 @@
       "filePath": "site/demos/garden/demo.js",
       "importedBy": [],
       "imports": [
+        "site/demos/circuit-3d/pointer.js::canvasSize",
         "site/demos/garden/controls.js::bindControls",
         "site/demos/garden/controls.js::syncControls",
         "site/demos/garden/handlers.js::createGardenHandlers",
-        "site/demos/garden/renderer.js::createGardenRenderer",
-        "site/demos/garden/soil-panel.js::bindSoilWatering",
+        "site/demos/garden/readouts.js::writeReadouts",
         "site/demos/garden/state.js::hashFromState",
         "site/demos/garden/state.js::stateFromHash",
+        "site/demos/garden/wind-loop.js::applySceneOverrides",
         "site/demos/garden/wind-loop.js::createWindLoop",
+        "site/js/chart-canvas.js::drawChart",
         "site/js/chart-canvas.js::makeChart",
         "site/js/engines/plants.js::loadPlants",
         "site/js/orbit-input.js::bindOrbitZoom",
@@ -65,7 +67,6 @@
       "filePath": "site/demos/garden/handlers.js",
       "importedBy": [],
       "imports": [
-        "site/demos/garden/root-handlers.js::createRootHandlers",
         "site/demos/garden/state.js::defaultSceneState"
       ],
       "name": "__file_root__"
@@ -76,7 +77,9 @@
         "site/demos/garden/demo.js::main",
         "site/demos/garden/handlers.test.js::__file_root__"
       ],
-      "imports": [],
+      "imports": [
+        "site/demos/garden/state.js::defaultSceneState"
+      ],
       "name": "createGardenHandlers"
     },
     "site/demos/garden/handlers.test.js::__file_root__": {
@@ -108,8 +111,8 @@
     "site/demos/garden/readouts.js::writeReadouts": {
       "filePath": "site/demos/garden/readouts.js",
       "importedBy": [
-        "site/demos/garden/readouts.test.js::__file_root__",
-        "site/demos/garden/renderer.js::createGardenRenderer"
+        "site/demos/garden/demo.js::main",
+        "site/demos/garden/readouts.test.js::__file_root__"
       ],
       "imports": [
         "site/demos/garden/readouts.js::toSrgbCss",
@@ -370,9 +373,8 @@
       "filePath": "site/demos/garden/state.js",
       "importedBy": [
         "site/demos/garden/controls.test.js::__file_root__",
-        "site/demos/garden/handlers.js::__file_root__",
+        "site/demos/garden/handlers.js::createGardenHandlers",
         "site/demos/garden/handlers.test.js::__file_root__",
-        "site/demos/garden/renderer.test.js::__file_root__",
         "site/demos/garden/state.js::stateFromHash",
         "site/demos/garden/state.test.js::__file_root__",
         "site/demos/garden/wind-loop.js::applySceneOverrides",
@@ -493,7 +495,7 @@
     "site/demos/garden/wind-loop.js::applySceneOverrides": {
       "filePath": "site/demos/garden/wind-loop.js",
       "importedBy": [
-        "site/demos/garden/renderer.js::createGardenRenderer",
+        "site/demos/garden/demo.js::main",
         "site/demos/garden/wind-loop.test.js::__file_root__"
       ],
       "imports": [
@@ -543,10 +545,10 @@
         "site/demos/garden/index.html"
       ],
       "imports": [
+        "site/demos/circuit-3d/pointer.js",
         "site/demos/garden/controls.js",
         "site/demos/garden/handlers.js",
-        "site/demos/garden/renderer.js",
-        "site/demos/garden/soil-panel.js",
+        "site/demos/garden/readouts.js",
         "site/demos/garden/state.js",
         "site/demos/garden/wind-loop.js",
         "site/js/boot.js",
@@ -562,7 +564,6 @@
         "site/demos/garden/handlers.test.js"
       ],
       "imports": [
-        "site/demos/garden/root-handlers.js",
         "site/demos/garden/state.js"
       ]
     },
@@ -581,8 +582,8 @@
     },
     "site/demos/garden/readouts.js": {
       "importedBy": [
-        "site/demos/garden/readouts.test.js",
-        "site/demos/garden/renderer.js"
+        "site/demos/garden/demo.js",
+        "site/demos/garden/readouts.test.js"
       ],
       "imports": [
         "site/demos/garden/state.js"
@@ -680,7 +681,6 @@
         "site/demos/garden/handlers.js",
         "site/demos/garden/handlers.test.js",
         "site/demos/garden/readouts.js",
-        "site/demos/garden/renderer.test.js",
         "site/demos/garden/state.test.js",
         "site/demos/garden/wind-loop.js",
         "site/demos/garden/wind-loop.test.js"
@@ -709,7 +709,6 @@
     "site/demos/garden/wind-loop.js": {
       "importedBy": [
         "site/demos/garden/demo.js",
-        "site/demos/garden/renderer.js",
         "site/demos/garden/wind-loop.test.js"
       ],
       "imports": [

@@ -468,8 +468,11 @@ mod tests {
             "repo-rules/**/*",
             "ARCHITECTURE.md",
             "CHANGELOG.md",
+            "README.md",
             "api/**/*",
+            "changelog.d/**/*",
             "crates/*/Cargo.toml",
+            "site/demos/*/demo.toml",
             "site/docs/browser-api.md",
         ] {
             assert!(
@@ -506,5 +509,24 @@ mod tests {
                 "xtask partition must not retain repo-wide input '{stripped}': {xtask_inputs:?}"
             );
         }
+    }
+
+    /// The `<!-- demos:start -->` .. `<!-- demos:end -->` region of `README.md`
+    /// matches `site/demos/*/demo.toml`, failing with
+    /// `cargo run -p xtask -- readme` if any demo manifest changed without
+    /// regenerating the list.
+    #[test]
+    fn readme_demos_region_matches_demo_manifests() {
+        crate::readme_demos::check_readme(&repo_root())
+            .expect("README.md Demos region must match site/demos/*/demo.toml");
+    }
+
+    /// `CHANGELOG.md`'s `## [Unreleased]` section matches `changelog.d/*.md`,
+    /// failing with `cargo run -p xtask -- changelog` if a fragment was added
+    /// or edited without regenerating the Unreleased section.
+    #[test]
+    fn changelog_unreleased_matches_fragments() {
+        crate::changelog::check_unreleased(&repo_root())
+            .expect("CHANGELOG.md Unreleased section must match changelog.d/*.md");
     }
 }

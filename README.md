@@ -72,6 +72,7 @@ and the versioning promise is in [CHANGELOG.md](CHANGELOG.md).
 Interactive demos live in [`site/`](site/) and are published to GitHub Pages. They
 double as the reference for how your own project can embed the engines.
 
+<!-- demos:start -->
 - [Flagship period room](site/demos/flagship-room/) — one furnished period room built
   entirely from [`crates/simbiguity-props`](crates/simbiguity-props) with real architectural
   dimensions (2.04 × 0.82 m panelled oak door, 0.75 m writing table, 0.45 m turned-leg
@@ -163,6 +164,7 @@ double as the reference for how your own project can embed the engines.
   Henyey–Greenstein phase function say how much light is lost and scattered toward you,
   and seeded dust motes sparkle only inside the beam
   ([`crates/simbiguity-render/src/media.rs`](crates/simbiguity-render/src/media.rs)).
+  Switch the air off to compare. Needs a browser that can render into floating-point images.
 - [Night vision](site/demos/night/) — a colour chart dimmed from office light to
   starlight, a lamp in a moonlit room and a walk in from a lit hall. The tone-map pass
   sees the scene's absolute luminance through a human eye: the CIE 191 mesopic blend of
@@ -171,7 +173,6 @@ double as the reference for how your own project can embed the engines.
   ([`crates/simbiguity-render/src/vision.rs`](crates/simbiguity-render/src/vision.rs),
   [`eye.rs`](crates/simbiguity-render/src/eye.rs)). Needs a browser that can render into
   floating-point images.
-  Switch the air off to compare. Needs a browser that can render into floating-point images.
 - [Camera obscura](site/demos/obscura/) — a dark room with a hole in the shutter, and the
   garden outside painted upside down on a screen. Open the hole and the picture brightens
   by E = L·πd²/(4f²) but blurs; shrink it and diffraction blurs it again; Lord Rayleigh's
@@ -295,6 +296,7 @@ double as the reference for how your own project can embed the engines.
   watch crests invert, paired with a live Bagnold `Q ∝ (u* − u*t)³` flux chart
   ([`crates/simbiguity-aeolian`](crates/simbiguity-aeolian);
   bridge: [`crates/simbiguity-aeolian-wasm`](crates/simbiguity-aeolian-wasm)).
+<!-- demos:end -->
 
 To run them locally you need the `wasm32-unknown-unknown` target
 (`rustup target add wasm32-unknown-unknown`) and Python 3 for a static server:

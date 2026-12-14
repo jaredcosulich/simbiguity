@@ -22,8 +22,12 @@
 //! Run every rule check with `cargo test -p repo-rules`.
 
 pub mod capabilities;
+pub mod changelog;
+mod changelog_render;
 pub mod json;
 pub mod public_api;
+pub mod readme_demos;
+mod readme_demos_parse;
 pub mod realtime_budget_gate;
 pub mod realtime_budget_proof;
 pub mod reference_convergence_gate;
@@ -38,11 +42,15 @@ mod architecture_tests;
 #[cfg(test)]
 mod bridge_api_tests;
 #[cfg(test)]
+mod changelog_tests;
+#[cfg(test)]
 mod check_budgets_tests;
 #[cfg(test)]
 mod pkg_budget_tests;
 #[cfg(test)]
 mod public_api_tests;
+#[cfg(test)]
+mod readme_demos_tests;
 #[cfg(test)]
 mod realism_floor_tests;
 #[cfg(test)]

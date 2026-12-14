@@ -154,3 +154,14 @@ fn import_refuses_a_non_glb_file() {
     assert!(!out.exists());
     let _ = fs::remove_dir_all(&dir);
 }
+
+/// `run_subcommand` maps `Ok(())` to `ExitCode::SUCCESS` and `Err(_)` to
+/// `ExitCode::FAILURE` so every CLI subcommand exits consistently.
+#[test]
+fn run_subcommand_maps_ok_and_err_to_exit_codes() {
+    assert_eq!(run_subcommand("demo", Ok(())), ExitCode::SUCCESS);
+    assert_eq!(
+        run_subcommand("demo", Err("boom".to_string())),
+        ExitCode::FAILURE
+    );
+}

@@ -3320,6 +3320,16 @@
     "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
   },
   {
+    "description": "Appends rendered fragment sections into an existing version heading in CHANGELOG.md while preserving its intro prose.",
+    "filePath": "repo-rules/src/changelog_render.rs",
+    "name": "append_to_existing_release",
+    "tags": [
+      "repo-rules",
+      "changelog"
+    ],
+    "testFile": "repo-rules/src/changelog_tests.rs"
+  },
+  {
     "description": "Appends BVH-ordered f32 triangle records with normals, tangents, and shadow flags to the WGPT binary buffer.",
     "filePath": "crates/simbiguity-render/src/trace/gpu_pack.rs",
     "name": "append_triangles",
@@ -9344,6 +9354,16 @@
     "testFile": "crates/simbiguity-props/src/furniture/mod.rs"
   },
   {
+    "description": "CLI entry point for xtask changelog that regenerates CHANGELOG.md's Unreleased section from changelog.d/.",
+    "filePath": "xtask/src/release.rs",
+    "name": "changelog",
+    "tags": [
+      "public-api",
+      "changelog"
+    ],
+    "testFile": "xtask/src/release_tests.rs"
+  },
+  {
     "description": "The body of CHANGELOG.md's section for a version; a missing or empty section is refused.",
     "filePath": "xtask/src/release.rs",
     "name": "changelog_section",
@@ -9939,6 +9959,16 @@
     "testFile": "crates/simbiguity-core/src/timing.rs"
   },
   {
+    "description": "Verifies README.md's generated Demos region matches site/demos/*/demo.toml, failing with the xtask readme command if stale.",
+    "filePath": "repo-rules/src/readme_demos.rs",
+    "name": "check_readme",
+    "tags": [
+      "repo-rules",
+      "readme"
+    ],
+    "testFile": "repo-rules/src/readme_demos_tests.rs"
+  },
+  {
     "description": "Executes the repository's real scripts/check-budgets.sh against site/pkg-budget.txt and scripts/build-site.sh with a single target artifact inflated by over_bytes and returns whether the gate refused it.",
     "filePath": "repo-rules/src/render_budget_gate.rs",
     "name": "check_real_budget_refuses_artifact",
@@ -10024,6 +10054,16 @@
       "public-api"
     ],
     "testFile": "xtask/src/release_tests.rs"
+  },
+  {
+    "description": "Verifies CHANGELOG.md's Unreleased section matches changelog.d/ fragments, failing with the xtask changelog command if stale.",
+    "filePath": "repo-rules/src/changelog_render.rs",
+    "name": "check_unreleased",
+    "tags": [
+      "repo-rules",
+      "changelog"
+    ],
+    "testFile": "repo-rules/src/changelog_tests.rs"
   },
   {
     "description": "Helper for check_voltage_convergence",
@@ -12949,6 +12989,16 @@
     ]
   },
   {
+    "description": "Joins continuation lines of a multi-line TOML string array until its closing bracket.",
+    "filePath": "repo-rules/src/readme_demos_parse.rs",
+    "name": "collect_array_value",
+    "tags": [
+      "repo-rules",
+      "readme"
+    ],
+    "testFile": "repo-rules/src/readme_demos_tests.rs"
+  },
+  {
     "description": "Places deterministic jittered conifer instances across forest cells in the Forest Edge preset.",
     "filePath": "crates/simbiguity-wind-wasm/src/geometry.rs",
     "name": "collect_forest_instances",
@@ -13442,6 +13492,16 @@
       "engine-status"
     ],
     "testFile": "site/status/report-view.test.js"
+  },
+  {
+    "description": "Writes folded CHANGELOG.md, deletes consumed changelog.d/ fragment files, and commits both paths before tagging.",
+    "filePath": "xtask/src/release.rs",
+    "name": "commit_folded_changelog",
+    "tags": [
+      "public-api",
+      "changelog"
+    ],
+    "testFile": "xtask/src/release_tests.rs"
   },
   {
     "description": "Stores a RunResult into static WASM output/metrics buffers or records its error string.",
@@ -17088,6 +17148,26 @@
     "filePath": "site/js/webgpu-photo.js",
     "name": "dispatchComputePass",
     "testFile": "site/js/webgpu-photo.test.js"
+  },
+  {
+    "description": "Looks up a mutable ForestView slot by handle and invokes the callback, setting the last error on invalid or freed handles.",
+    "filePath": "crates/simbiguity-plants-wasm/src/forest_abi.rs",
+    "name": "dispatch_forest",
+    "tags": [
+      "plants",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "Looks up a mutable GardenView slot by handle and invokes the callback, recording a handle error if missing or freed.",
+    "filePath": "crates/simbiguity-plants-wasm/src/lib.rs",
+    "name": "dispatch_view",
+    "tags": [
+      "plants",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
   },
   {
     "description": "Computes wavelength-dependent index of refraction anchored to ior_d at the 589.3 nm sodium D line using Cauchy dispersion slope b.",
@@ -21696,6 +21776,26 @@
     "testFile": "crates/simbiguity-thermal-wasm/src/lib.rs"
   },
   {
+    "description": "Formats a PlantError into the thread-local last-error buffer without core::fmt and returns ERR_PARAM.",
+    "filePath": "crates/simbiguity-plants-wasm/src/status.rs",
+    "name": "fail_plant_error",
+    "tags": [
+      "plants",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "Writes a static error message string into the thread-local last-error buffer and returns the given error code.",
+    "filePath": "crates/simbiguity-plants-wasm/src/status.rs",
+    "name": "fail_static",
+    "tags": [
+      "plants",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
     "description": "Records a static error string as the last render error and returns the supplied status code.",
     "filePath": "crates/simbiguity-render-wasm/src/status.rs",
     "name": "fail_str",
@@ -22363,6 +22463,16 @@
     "testFile": "xtask/src/budget_restore.rs"
   },
   {
+    "description": "Locates the byte offset of a standalone HTML comment marker line in README.md.",
+    "filePath": "repo-rules/src/readme_demos.rs",
+    "name": "find_marker_line",
+    "tags": [
+      "repo-rules",
+      "readme"
+    ],
+    "testFile": "repo-rules/src/readme_demos_tests.rs"
+  },
+  {
     "description": "Returns `(index, value)` of the maximum element in a non-empty slice using total floating-point ordering.",
     "filePath": "crates/simbiguity-core/src/timing.rs",
     "name": "find_max_sample",
@@ -22449,6 +22559,16 @@
       "webgl2"
     ],
     "testFile": "site/js/gl-setup.test.js"
+  },
+  {
+    "description": "Validates that required title and blurb fields are non-empty and constructs a DemoMeta value.",
+    "filePath": "repo-rules/src/readme_demos_parse.rs",
+    "name": "finish_demo_meta",
+    "tags": [
+      "repo-rules",
+      "readme"
+    ],
+    "testFile": "repo-rules/src/readme_demos_tests.rs"
   },
   {
     "description": "Assemble finished TextureMaps from baked albedo, roughness, metallic, and height buffers and derive the normal map",
@@ -23890,6 +24010,16 @@
     "testFile": "crates/simbiguity-weather/tests/moist_acceptance.rs"
   },
   {
+    "description": "Folds changelog.d/ fragments into a target version section in CHANGELOG.md and empties the Unreleased section.",
+    "filePath": "repo-rules/src/changelog_render.rs",
+    "name": "fold_release",
+    "tags": [
+      "repo-rules",
+      "changelog"
+    ],
+    "testFile": "repo-rules/src/changelog_tests.rs"
+  },
+  {
     "description": "Helper for foo",
     "filePath": "crates/simbiguity-physics-wasm/src/check2.rs",
     "name": "foo",
@@ -24817,6 +24947,16 @@
     "testFile": "repo-rules/src/realtime_budget_gate_tests.rs"
   },
   {
+    "description": "Formats a demo.toml parse error prefixed with the demo slug and 1-based line number.",
+    "filePath": "repo-rules/src/readme_demos_parse.rs",
+    "name": "format_err",
+    "tags": [
+      "repo-rules",
+      "readme"
+    ],
+    "testFile": "repo-rules/src/readme_demos_tests.rs"
+  },
+  {
     "description": "Formats a haploid gamete allele slice into a gene-symbol string for Punnett headers.",
     "filePath": "crates/simbiguity-life-wasm/src/readouts.rs",
     "name": "format_gamete",
@@ -24992,6 +25132,16 @@
       "brittle-fracture"
     ],
     "testFile": "crates/simbiguity-physics/src/fracture_tests.rs"
+  },
+  {
+    "description": "Lists sorted Markdown fragment paths under changelog.d/, ignoring README.md and hidden files.",
+    "filePath": "repo-rules/src/changelog.rs",
+    "name": "fragment_paths",
+    "tags": [
+      "repo-rules",
+      "changelog"
+    ],
+    "testFile": "repo-rules/src/changelog_tests.rs"
   },
   {
     "description": "A joint's geometry right now: lever arms to the pin, the gap between the two pins, the world axis and both orientations.",
@@ -28568,6 +28718,16 @@
     "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
   },
   {
+    "description": "Inserts a new version heading and rendered fragment sections directly beneath Unreleased in CHANGELOG.md.",
+    "filePath": "repo-rules/src/changelog_render.rs",
+    "name": "insert_new_release",
+    "tags": [
+      "repo-rules",
+      "changelog"
+    ],
+    "testFile": "repo-rules/src/changelog_tests.rs"
+  },
+  {
     "description": "Stores an OceanWorld instance in the thread-local WASM handle table, reusing any freed slot and returning a 1-based handle.",
     "filePath": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
     "name": "insert_ocean",
@@ -31188,6 +31348,16 @@
     "testFile": "crates/simbiguity-physics-view/src/smooth/staircase.rs"
   },
   {
+    "description": "Returns the byte offset immediately after the newline terminating the line at line_start.",
+    "filePath": "repo-rules/src/readme_demos.rs",
+    "name": "line_end_after",
+    "tags": [
+      "repo-rules",
+      "readme"
+    ],
+    "testFile": "repo-rules/src/readme_demos_tests.rs"
+  },
+  {
     "description": "Generates evenly spaced fractional axis ticks with formatted labels for Signals demo plots.",
     "filePath": "site/demos/signals/charts.js",
     "name": "linearTicks",
@@ -31964,6 +32134,16 @@
     "testFile": "xtask/src/budget_restore.rs"
   },
   {
+    "description": "Loads and parses every site/demos/<slug>/demo.toml manifest sorted deterministically by order then slug.",
+    "filePath": "repo-rules/src/readme_demos.rs",
+    "name": "load_demos",
+    "tags": [
+      "repo-rules",
+      "readme"
+    ],
+    "testFile": "repo-rules/src/readme_demos_tests.rs"
+  },
+  {
     "description": "Reads and parses .codeyam/editor.json under a repository root directory.",
     "filePath": "repo-rules/src/static_checks.rs",
     "name": "load_editor_json",
@@ -31972,6 +32152,16 @@
       "static-checks"
     ],
     "testFile": "repo-rules/src/static_checks_tests.rs"
+  },
+  {
+    "description": "Loads and parses every changelog.d/ fragment sorted canonically by section and slug.",
+    "filePath": "repo-rules/src/changelog.rs",
+    "name": "load_fragments",
+    "tags": [
+      "repo-rules",
+      "changelog"
+    ],
+    "testFile": "repo-rules/src/changelog_tests.rs"
   },
   {
     "description": "Loads a specific level by id",
@@ -37550,6 +37740,16 @@
     "testFile": "xtask/src/bench.rs"
   },
   {
+    "description": "Dispatches a demo.toml blurb value to either the multi-line triple-quoted or single-line string parser.",
+    "filePath": "repo-rules/src/readme_demos_parse.rs",
+    "name": "parse_blurb_value",
+    "tags": [
+      "repo-rules",
+      "readme"
+    ],
+    "testFile": "repo-rules/src/readme_demos_tests.rs"
+  },
+  {
     "description": "Parses the budget file content.",
     "filePath": "xtask/src/bench.rs",
     "name": "parse_budget",
@@ -37604,6 +37804,16 @@
       "moon-and-night-sky"
     ],
     "testFile": "crates/simbiguity-sky/src/stars.rs"
+  },
+  {
+    "description": "Parses one site/demos/<slug>/demo.toml manifest using a zero-dependency TOML subset parser.",
+    "filePath": "repo-rules/src/readme_demos_parse.rs",
+    "name": "parse_demo_toml",
+    "tags": [
+      "repo-rules",
+      "readme"
+    ],
+    "testFile": "repo-rules/src/readme_demos_tests.rs"
   },
   {
     "description": "Parses and validates a non-negative finite floating-point ceiling from a realism floor file.",
@@ -37664,6 +37874,16 @@
     "testFile": "repo-rules/src/timing_budget_tests.rs"
   },
   {
+    "description": "Parses one changelog.d/<slug>.md file with YAML front matter section and Markdown bullet body.",
+    "filePath": "repo-rules/src/changelog.rs",
+    "name": "parse_fragment",
+    "tags": [
+      "repo-rules",
+      "changelog"
+    ],
+    "testFile": "repo-rules/src/changelog_tests.rs"
+  },
+  {
     "description": "Parses a non-empty comma-separated list of u64 TAA frame indices for shader-parity-ref CLI flags.",
     "filePath": "xtask/src/shader_parity.rs",
     "name": "parse_frames_csv",
@@ -37672,6 +37892,16 @@
       "shadows"
     ],
     "testFile": "xtask/src/shader_parity_tests.rs"
+  },
+  {
+    "description": "Parses and validates the --- YAML front-matter block of a changelog fragment to extract its Section.",
+    "filePath": "repo-rules/src/changelog.rs",
+    "name": "parse_front_matter",
+    "tags": [
+      "repo-rules",
+      "changelog"
+    ],
+    "testFile": "repo-rules/src/changelog_tests.rs"
   },
   {
     "description": "Extracts the per-step millisecond ceiling asserted in gi_frame_cost.",
@@ -37742,6 +37972,26 @@
       "pbr-lighting"
     ],
     "testFile": "xtask/src/realism_tests.rs"
+  },
+  {
+    "description": "Parses a TOML triple-quoted basic string across one or more lines with escape decoding.",
+    "filePath": "repo-rules/src/readme_demos_parse.rs",
+    "name": "parse_multiline_string",
+    "tags": [
+      "repo-rules",
+      "readme"
+    ],
+    "testFile": "repo-rules/src/readme_demos_tests.rs"
+  },
+  {
+    "description": "Parses a demo.toml order field as a non-negative u32 sort key.",
+    "filePath": "repo-rules/src/readme_demos_parse.rs",
+    "name": "parse_order_value",
+    "tags": [
+      "repo-rules",
+      "readme"
+    ],
+    "testFile": "repo-rules/src/readme_demos_tests.rs"
   },
   {
     "description": "Parses a frame or step millisecond budget from either a raw pacing test or its historical 6d32ec96~1 averaged form.",
@@ -37821,6 +38071,16 @@
       "simd"
     ],
     "testFile": "xtask/src/bench.rs"
+  },
+  {
+    "description": "Parses a demo.toml readme boolean flag, rejecting non-boolean tokens.",
+    "filePath": "repo-rules/src/readme_demos_parse.rs",
+    "name": "parse_readme_flag",
+    "tags": [
+      "repo-rules",
+      "readme"
+    ],
+    "testFile": "repo-rules/src/readme_demos_tests.rs"
   },
   {
     "description": "Extracts a named demo metric floor value from site/realism-floor.txt.",
@@ -37906,6 +38166,26 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Parses a standalone double-quoted TOML basic string and rejects unexpected trailing tokens.",
+    "filePath": "repo-rules/src/readme_demos_parse.rs",
+    "name": "parse_string",
+    "tags": [
+      "repo-rules",
+      "readme"
+    ],
+    "testFile": "repo-rules/src/readme_demos_tests.rs"
+  },
+  {
+    "description": "Parses a bracketed TOML array of quoted crate names.",
+    "filePath": "repo-rules/src/readme_demos_parse.rs",
+    "name": "parse_string_array",
+    "tags": [
+      "repo-rules",
+      "readme"
+    ],
+    "testFile": "repo-rules/src/readme_demos_tests.rs"
   },
   {
     "description": "Parses a non-negative integer ceiling from a realism floor file.",
@@ -41955,6 +42235,16 @@
     "testFile": "site/demos/tides/views.test.js"
   },
   {
+    "description": "Loads changelog.d/ fragments, folds them into CHANGELOG.md for the target version, and extracts release notes.",
+    "filePath": "xtask/src/release.rs",
+    "name": "prepare_release_changelog",
+    "tags": [
+      "public-api",
+      "changelog"
+    ],
+    "testFile": "xtask/src/release_tests.rs"
+  },
+  {
     "description": "Packs non-overlapping lightmap UVs across all static baked nodes in a scene and returns atlas statistics.",
     "filePath": "crates/simbiguity-render/src/bake/baker.rs",
     "name": "prepare_scene_for_bake",
@@ -42783,6 +43073,16 @@
       "3d-rendering"
     ],
     "testFile": "site/js/flocks-bridge.test.js"
+  },
+  {
+    "description": "Appends the decoded character for a supported TOML escape sequence or returns an error.",
+    "filePath": "repo-rules/src/readme_demos_parse.rs",
+    "name": "push_escape",
+    "tags": [
+      "repo-rules",
+      "readme"
+    ],
+    "testFile": "repo-rules/src/readme_demos_tests.rs"
   },
   {
     "description": "Appends a little-endian f32 to a .sbbake output buffer.",
@@ -43939,6 +44239,26 @@
     "testFile": "site/integration/wasm-size.test.js"
   },
   {
+    "description": "Loads demo manifests, reads README.md, and computes the expected regenerated README text.",
+    "filePath": "repo-rules/src/readme_demos.rs",
+    "name": "read_and_render_readme",
+    "tags": [
+      "repo-rules",
+      "readme"
+    ],
+    "testFile": "repo-rules/src/readme_demos_tests.rs"
+  },
+  {
+    "description": "Loads changelog.d/ fragments, reads CHANGELOG.md, and computes the expected Unreleased rendering.",
+    "filePath": "repo-rules/src/changelog_render.rs",
+    "name": "read_and_render_unreleased",
+    "tags": [
+      "repo-rules",
+      "changelog"
+    ],
+    "testFile": "repo-rules/src/changelog_tests.rs"
+  },
+  {
     "description": "Checks the .sbmesh magic, version and reserved word and returns the part count.",
     "filePath": "crates/simbiguity-geometry/src/sbmesh.rs",
     "name": "read_header",
@@ -44028,6 +44348,16 @@
       "optics"
     ],
     "testFile": "crates/simbiguity-optics/src/lens.rs"
+  },
+  {
+    "description": "CLI entry point for xtask readme that regenerates README.md's Demos region from site/demos/*/demo.toml.",
+    "filePath": "xtask/src/release.rs",
+    "name": "readme",
+    "tags": [
+      "public-api",
+      "readme"
+    ],
+    "testFile": "xtask/src/release_tests.rs"
   },
   {
     "description": "Maps each data-readout element of a root by its key.",
@@ -46218,6 +46548,16 @@
     "testFile": "crates/simbiguity-render-wasm/src/camera.rs"
   },
   {
+    "description": "Renders readme-enabled DemoMeta entries into Markdown bullet items with indented continuation lines.",
+    "filePath": "repo-rules/src/readme_demos.rs",
+    "name": "render_demo_list",
+    "tags": [
+      "repo-rules",
+      "readme"
+    ],
+    "testFile": "repo-rules/src/readme_demos_tests.rs"
+  },
+  {
     "description": "Scans crates/*-wasm/Cargo.toml manifests and returns the sorted list of WASM bridge crates that depend on simbiguity-render.",
     "filePath": "repo-rules/src/render_budget_gate.rs",
     "name": "render_dependent_wasm_crates",
@@ -48121,6 +48461,16 @@
     "testFile": "crates/simbiguity-optics-wasm/src/lib.rs"
   },
   {
+    "description": "Rewrites only the region between demos:start and demos:end markers in README.md while preserving surrounding text.",
+    "filePath": "repo-rules/src/readme_demos.rs",
+    "name": "render_readme",
+    "tags": [
+      "repo-rules",
+      "readme"
+    ],
+    "testFile": "repo-rules/src/readme_demos_tests.rs"
+  },
+  {
     "description": "Path-traces isolated direct-only, indirect-only, and emissive-free reference passes in parallel for FLIP light-path attribution.",
     "filePath": "xtask/src/realism_breakdown_passes.rs",
     "name": "render_ref_passes",
@@ -48170,6 +48520,16 @@
       "material-calibration"
     ],
     "testFile": "xtask/src/fit_material_format.rs"
+  },
+  {
+    "description": "Renders changelog fragments grouped under canonical Added, Changed, Fixed, and Breaking headings.",
+    "filePath": "repo-rules/src/changelog_render.rs",
+    "name": "render_sections",
+    "tags": [
+      "repo-rules",
+      "changelog"
+    ],
+    "testFile": "repo-rules/src/changelog_tests.rs"
   },
   {
     "description": "Builds simbiguity-plot line meshes, draw commands, and tick labels for a canvas chart.",
@@ -48446,6 +48806,16 @@
       "material-calibration"
     ],
     "testFile": "xtask/src/fit_material_format.rs"
+  },
+  {
+    "description": "Rewrites only the Unreleased section of CHANGELOG.md from fragments while keeping all surrounding sections intact.",
+    "filePath": "repo-rules/src/changelog_render.rs",
+    "name": "render_unreleased",
+    "tags": [
+      "repo-rules",
+      "changelog"
+    ],
+    "testFile": "repo-rules/src/changelog_tests.rs"
   },
   {
     "description": "WASM export populating a weather view's cloud readout buffer (base, top, cover, kind, exact LCL).",
@@ -50321,6 +50691,15 @@
     }
   },
   {
+    "description": "Maps an xtask subcommand Result into ExitCode::SUCCESS or prints a prefixed error and returns ExitCode::FAILURE.",
+    "filePath": "xtask/src/main.rs",
+    "name": "run_subcommand",
+    "tags": [
+      "xtask"
+    ],
+    "testFile": "xtask/src/main_tests.rs"
+  },
+  {
     "description": "Runs one crate's tests with stdout and stderr interleaved into one log file.",
     "filePath": "xtask/src/main.rs",
     "name": "run_tests",
@@ -51294,6 +51673,16 @@
       "mechanisms"
     ],
     "testFile": "crates/simbiguity-physics/src/escapement.rs"
+  },
+  {
+    "description": "Finds the byte span of a level-2 heading's body in CHANGELOG.md up to the next level-2 heading or EOF.",
+    "filePath": "repo-rules/src/changelog_render.rs",
+    "name": "section_span",
+    "tags": [
+      "repo-rules",
+      "changelog"
+    ],
+    "testFile": "repo-rules/src/changelog_tests.rs"
   },
   {
     "description": "The seed typed into the box, or `null` if it is not a valid seed. Pure.",
@@ -56061,6 +56450,16 @@
     "testFile": "repo-rules/src/public_api_tests.rs"
   },
   {
+    "description": "Strips trailing # comments from a demo.toml line while preserving # characters inside quoted strings.",
+    "filePath": "repo-rules/src/readme_demos_parse.rs",
+    "name": "strip_comment",
+    "tags": [
+      "repo-rules",
+      "readme"
+    ],
+    "testFile": "repo-rules/src/readme_demos_tests.rs"
+  },
+  {
     "description": "Strips a leading POSIX exec wrapper from a trimmed shell command string.",
     "filePath": "repo-rules/src/realtime_budget_gate.rs",
     "name": "strip_exec_prefix",
@@ -57405,6 +57804,16 @@
       "engine-status"
     ],
     "testFile": "repo-rules/src/capabilities_tests.rs"
+  },
+  {
+    "description": "Reads one leading double-quoted string with escapes and returns the parsed text plus the remaining slice.",
+    "filePath": "repo-rules/src/readme_demos_parse.rs",
+    "name": "take_string",
+    "tags": [
+      "repo-rules",
+      "readme"
+    ],
+    "testFile": "repo-rules/src/readme_demos_tests.rs"
   },
   {
     "description": "Deterministic tangent as sin over cos.",
@@ -59200,6 +59609,16 @@
     "testFile": "crates/simbiguity-render-wasm/src/glass_scenes.rs"
   },
   {
+    "description": "Decodes supported TOML backslash escape sequences within a basic string body.",
+    "filePath": "repo-rules/src/readme_demos_parse.rs",
+    "name": "unescape_basic",
+    "tags": [
+      "repo-rules",
+      "readme"
+    ],
+    "testFile": "repo-rules/src/readme_demos_tests.rs"
+  },
+  {
     "description": "Reverses PNG scanline filter types None, Sub, Up, Average and Paeth in place.",
     "filePath": "xtask/src/png_decode.rs",
     "name": "unfilter_row",
@@ -60138,6 +60557,16 @@
     "filePath": "crates/simbiguity-turbid/src/diffusion.rs",
     "name": "validate_diffusion_inputs",
     "testFile": "crates/simbiguity-turbid/src/diffusion.rs"
+  },
+  {
+    "description": "Trims a changelog fragment body and enforces that it is non-empty and begins with a Markdown bullet.",
+    "filePath": "repo-rules/src/changelog.rs",
+    "name": "validate_fragment_body",
+    "tags": [
+      "repo-rules",
+      "changelog"
+    ],
+    "testFile": "repo-rules/src/changelog_tests.rs"
   },
   {
     "description": "Validates 3D SoilGrid origin, cell spacing, dimensions, overflow, and retention parameters",
@@ -62956,6 +63385,26 @@
     "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
   },
   {
+    "description": "Dispatches a forest handle lookup returning an f32 buffer pointer, or null on an invalid handle.",
+    "filePath": "crates/simbiguity-plants-wasm/src/forest_abi.rs",
+    "name": "with_forest_ptr_f32",
+    "tags": [
+      "plants",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "Dispatches a forest handle lookup returning a u32 length or counter, or zero on an invalid handle.",
+    "filePath": "crates/simbiguity-plants-wasm/src/forest_abi.rs",
+    "name": "with_forest_u32",
+    "tags": [
+      "plants",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
     "description": "Runs a closure on a string or pipe session, or returns ERR_HANDLE with a message for a missing or tank handle.",
     "filePath": "crates/simbiguity-waves-wasm/src/lib.rs",
     "name": "with_line",
@@ -63505,6 +63954,16 @@
     "testFile": "crates/simbiguity-life-wasm/src/tests.rs"
   },
   {
+    "description": "Dispatches a mutable GardenView callback returning an i32 status code, defaulting to ERR_HANDLE.",
+    "filePath": "crates/simbiguity-plants-wasm/src/lib.rs",
+    "name": "with_view_i32",
+    "tags": [
+      "plants",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
     "description": "Dispatches a zero-argument i32-returning flagship view method through a non-generic fn pointer shim.",
     "filePath": "crates/simbiguity-render-wasm/src/flagship/dispatch.rs",
     "name": "with_view_i32_0",
@@ -63546,6 +64005,16 @@
     "testFile": "crates/simbiguity-life-wasm/src/tests.rs"
   },
   {
+    "description": "Dispatches a GardenView query returning an f32 buffer pointer, or null on an invalid handle.",
+    "filePath": "crates/simbiguity-plants-wasm/src/lib.rs",
+    "name": "with_view_ptr_f32",
+    "tags": [
+      "plants",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
     "description": "Typed *const u32 wrapper around with_view_raw returning null on invalid life handles.",
     "filePath": "crates/simbiguity-life-wasm/src/lib.rs",
     "name": "with_view_ptr_u32",
@@ -63555,6 +64024,16 @@
       "ffi"
     ],
     "testFile": "crates/simbiguity-life-wasm/src/tests.rs"
+  },
+  {
+    "description": "Dispatches a GardenView query returning a u32 buffer pointer, or null on an invalid handle.",
+    "filePath": "crates/simbiguity-plants-wasm/src/lib.rs",
+    "name": "with_view_ptr_u32",
+    "tags": [
+      "plants",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
   },
   {
     "description": "Dispatches a u32-argument pointer-returning flagship view method through a non-generic fn pointer shim.",
@@ -63572,6 +64051,16 @@
       "ffi"
     ],
     "testFile": "crates/simbiguity-life-wasm/src/tests.rs"
+  },
+  {
+    "description": "Dispatches a GardenView query returning a u8 buffer pointer, or null on an invalid handle.",
+    "filePath": "crates/simbiguity-plants-wasm/src/lib.rs",
+    "name": "with_view_ptr_u8",
+    "tags": [
+      "plants",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
   },
   {
     "description": "Non-generic slot lookup helper executing a dynamic closure over a live LifeView handle and recording handle errors.",
@@ -63596,6 +64085,16 @@
     "testFile": "crates/simbiguity-life-wasm/src/tests.rs"
   },
   {
+    "description": "Dispatches a fallible GardenView mutation and maps PlantError results into the last-error status code.",
+    "filePath": "crates/simbiguity-plants-wasm/src/lib.rs",
+    "name": "with_view_res",
+    "tags": [
+      "plants",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
     "description": "Typed u32 wrapper around with_view_raw returning 0 on invalid life handles.",
     "filePath": "crates/simbiguity-life-wasm/src/lib.rs",
     "name": "with_view_u32",
@@ -63605,6 +64104,16 @@
       "ffi"
     ],
     "testFile": "crates/simbiguity-life-wasm/src/tests.rs"
+  },
+  {
+    "description": "Dispatches a GardenView query returning a u32 length or count, or zero on an invalid handle.",
+    "filePath": "crates/simbiguity-plants-wasm/src/lib.rs",
+    "name": "with_view_u32",
+    "tags": [
+      "plants",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
   },
   {
     "description": "Returns a copy of a LightSource with neutral white colour so its baked channel can be re-tinted live.",
@@ -64672,6 +65181,16 @@
     "testFile": "crates/simbiguity-life-wasm/src/tests.rs"
   },
   {
+    "description": "Regenerates README.md's Demos region from site/demos/*/demo.toml and reports whether the file changed.",
+    "filePath": "repo-rules/src/readme_demos.rs",
+    "name": "write_readme",
+    "tags": [
+      "repo-rules",
+      "readme"
+    ],
+    "testFile": "repo-rules/src/readme_demos_tests.rs"
+  },
+  {
     "description": "Serializes live flock or Vicsek sidebar readout metrics into a reusable UTF-8 JSON buffer.",
     "filePath": "crates/simbiguity-flocks-wasm/src/hud.rs",
     "name": "write_readouts_json",
@@ -64967,6 +65486,16 @@
       "shader-parity"
     ],
     "testFile": "xtask/src/shader_parity_p0_tests.rs"
+  },
+  {
+    "description": "Regenerates the Unreleased section of CHANGELOG.md from changelog.d/ fragments and reports whether the file changed.",
+    "filePath": "repo-rules/src/changelog_render.rs",
+    "name": "write_unreleased",
+    "tags": [
+      "repo-rules",
+      "changelog"
+    ],
+    "testFile": "repo-rules/src/changelog_tests.rs"
   },
   {
     "description": "Appends a 3-element [x,y,z] JSON array for a simbiguity_math::Vec3.",

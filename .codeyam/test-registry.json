@@ -4155,6 +4155,78 @@
       "runner": "cargo"
     },
     {
+      "description": "`fold_release` creates a new `## [<version>]` section directly beneath an emptied `## [Unreleased]`, appends under an existing release intro without discarding it, and is a no-op when `fragments` is empty.",
+      "file": "repo-rules/src/changelog_tests.rs",
+      "format": "cargo",
+      "key": "changelog_tests::fold_release_handles_new_existing_and_empty_fragment_sets",
+      "line": 186,
+      "registeredAt": "2026-12-14T23:17:44.998752021+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`fragment_paths` and `load_fragments` return empty when `changelog.d/` is absent, ignore `README.md`, hidden files, non-`.md` files, and subdirs, and sort loaded fragments by `(section, slug)`.",
+      "file": "repo-rules/src/changelog_tests.rs",
+      "format": "cargo",
+      "key": "changelog_tests::fragment_paths_and_load_fragments_filter_and_sort",
+      "line": 91,
+      "registeredAt": "2026-12-14T23:17:44.998752021+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`parse_fragment` reads valid YAML front matter (ignoring blank lines and `#` comments) and trims surrounding whitespace from multi-line bullet bodies.",
+      "file": "repo-rules/src/changelog_tests.rs",
+      "format": "cargo",
+      "key": "changelog_tests::parse_fragment_parses_valid_front_matter_and_multiline_bullets",
+      "line": 46,
+      "registeredAt": "2026-12-14T23:17:44.998752021+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`parse_fragment` refuses empty files, missing or unterminated front matter, unknown keys, missing `section:`, empty bodies, and non-bullet bodies.",
+      "file": "repo-rules/src/changelog_tests.rs",
+      "format": "cargo",
+      "key": "changelog_tests::parse_fragment_rejects_malformed_fragments",
+      "line": 57,
+      "registeredAt": "2026-12-14T23:17:44.998752021+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`render_sections` groups fragments in canonical Added → Changed → Fixed → Breaking order and omits empty sections.",
+      "file": "repo-rules/src/changelog_tests.rs",
+      "format": "cargo",
+      "key": "changelog_tests::render_sections_orders_headings_and_omits_empty",
+      "line": 130,
+      "registeredAt": "2026-12-14T23:17:44.998752021+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`render_unreleased` rewrites only `## [Unreleased]`, preserving both the header above and released `## [<version>]` sections below, and rejects a changelog lacking `## [Unreleased]`.",
+      "file": "repo-rules/src/changelog_tests.rs",
+      "format": "cargo",
+      "key": "changelog_tests::render_unreleased_preserves_releases_and_handles_empty",
+      "line": 159,
+      "registeredAt": "2026-12-14T23:17:44.998752021+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`Section::parse` accepts all four Keep-a-Changelog section names case-insensitively and maps them to their canonical headings, while rejecting unknown section names.",
+      "file": "repo-rules/src/changelog_tests.rs",
+      "format": "cargo",
+      "key": "changelog_tests::section_parse_and_heading_cover_all_variants",
+      "line": 29,
+      "registeredAt": "2026-12-14T23:17:44.998752021+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`write_unreleased` updates a stale `CHANGELOG.md` idempotently, and adding a fragment without regenerating causes `check_unreleased` to fail naming `cargo run -p xtask -- changelog`.",
+      "file": "repo-rules/src/changelog_tests.rs",
+      "format": "cargo",
+      "key": "changelog_tests::write_unreleased_and_check_unreleased_detect_staleness",
+      "line": 219,
+      "registeredAt": "2026-12-14T23:17:44.998752021+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Acceptance: a 50° slope is steeper than the 45° the body can stand on, so it pushes back like a wall. Walking straight into it for 3 s gains at most 5 cm of height.",
       "file": "crates/simbiguity-physics/src/character_tests.rs",
       "format": "cargo",
@@ -8791,7 +8863,7 @@
       "file": "crates/simbiguity-rhythms/src/fireflies/mod.rs",
       "format": "cargo",
       "key": "fireflies::tests::occluder_blocks_line_of_sight_and_isolates_halves",
-      "line": 566,
+      "line": 579,
       "registeredAt": "2026-12-14T21:58:22.817623697+00:00",
       "runner": "cargo"
     },
@@ -8800,7 +8872,7 @@
       "file": "crates/simbiguity-rhythms/src/fireflies/mod.rs",
       "format": "cargo",
       "key": "fireflies::tests::params_and_swarm_constructors_validate_inputs",
-      "line": 515,
+      "line": 528,
       "registeredAt": "2026-12-14T21:58:22.817623697+00:00",
       "runner": "cargo"
     },
@@ -8809,7 +8881,7 @@
       "file": "crates/simbiguity-rhythms/src/fireflies/mod.rs",
       "format": "cargo",
       "key": "fireflies::tests::point_queries_torch_inputs_and_snapshot_restore",
-      "line": 605,
+      "line": 618,
       "registeredAt": "2026-12-14T21:58:22.817623697+00:00",
       "runner": "cargo"
     },
@@ -8818,7 +8890,7 @@
       "file": "crates/simbiguity-rhythms/src/fireflies/mod.rs",
       "format": "cargo",
       "key": "fireflies::tests::state_function_is_concave_and_invertible",
-      "line": 492,
+      "line": 505,
       "registeredAt": "2026-12-14T21:58:22.817623697+00:00",
       "runner": "cargo"
     },
@@ -10555,7 +10627,7 @@
       "file": "crates/simbiguity-plants-wasm/src/forest_tests.rs",
       "format": "cargo",
       "key": "forest_tests::plants_forest_abi_round_trip_and_error_guards",
-      "line": 84,
+      "line": 92,
       "registeredAt": "2026-12-14T21:06:03.691708216+00:00",
       "runner": "cargo"
     },
@@ -21463,7 +21535,7 @@
       "file": "repo-rules/src/pkg_budget_tests.rs",
       "format": "cargo",
       "key": "pkg_budget_tests::tests::circuits_view_wasm_render_gate_saved_bytes",
-      "line": 655,
+      "line": 664,
       "registeredAt": "2026-12-11T23:42:08.140305752+00:00",
       "runner": "cargo"
     },
@@ -21472,7 +21544,7 @@
       "file": "repo-rules/src/pkg_budget_tests.rs",
       "format": "cargo",
       "key": "pkg_budget_tests::tests::circuits_view_wasm_size_reduced",
-      "line": 743,
+      "line": 752,
       "registeredAt": "2026-12-12T02:28:25.137851009+00:00",
       "runner": "cargo"
     },
@@ -21490,7 +21562,7 @@
       "file": "repo-rules/src/pkg_budget_tests.rs",
       "format": "cargo",
       "key": "pkg_budget_tests::tests::house_wasm_render_gate_saved_bytes",
-      "line": 633,
+      "line": 642,
       "registeredAt": "2026-12-11T23:42:08.140305752+00:00",
       "runner": "cargo"
     },
@@ -21499,7 +21571,7 @@
       "file": "repo-rules/src/pkg_budget_tests.rs",
       "format": "cargo",
       "key": "pkg_budget_tests::tests::house_wasm_size_reduced",
-      "line": 680,
+      "line": 689,
       "registeredAt": "2026-12-12T02:28:25.137851009+00:00",
       "runner": "cargo"
     },
@@ -21508,7 +21580,7 @@
       "file": "repo-rules/src/pkg_budget_tests.rs",
       "format": "cargo",
       "key": "pkg_budget_tests::tests::test_check_render_gate_manifest_validates_opt_in_and_rejects_leaks",
-      "line": 579,
+      "line": 588,
       "registeredAt": "2026-12-11T23:42:08.140305752+00:00",
       "runner": "cargo"
     },
@@ -21580,7 +21652,7 @@
       "file": "repo-rules/src/pkg_budget_tests.rs",
       "format": "cargo",
       "key": "pkg_budget_tests::tests::walk_wasm_size_reduced_bytes",
-      "line": 353,
+      "line": 362,
       "registeredAt": "2026-12-11T21:42:23.796195226+00:00",
       "runner": "cargo"
     },
@@ -23684,6 +23756,78 @@
       "runner": "cargo"
     },
     {
+      "description": "`load_demos` returns an error when `site/demos` does not exist.",
+      "file": "repo-rules/src/readme_demos_tests.rs",
+      "format": "cargo",
+      "key": "readme_demos_tests::load_demos_errors_when_directory_missing",
+      "line": 164,
+      "registeredAt": "2026-12-14T23:17:44.998752021+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`load_demos` reads every `site/demos/<slug>/demo.toml`, skips directories without `demo.toml`, and sorts numbered demos first by `order` followed by unnumbered demos sorted deterministically by `slug`.",
+      "file": "repo-rules/src/readme_demos_tests.rs",
+      "format": "cargo",
+      "key": "readme_demos_tests::load_demos_sorts_by_order_then_slug",
+      "line": 134,
+      "registeredAt": "2026-12-14T23:17:44.998752021+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`parse_demo_toml` defaults `readme` to `true`, `order` to `None`, and `crates` to empty when only `title` and `blurb` are supplied, including single-line `\"\"\"...\"\"\"` blurbs and `#` inside basic strings.",
+      "file": "repo-rules/src/readme_demos_tests.rs",
+      "format": "cargo",
+      "key": "readme_demos_tests::parse_demo_toml_applies_defaults_and_single_line_triple_quotes",
+      "line": 60,
+      "registeredAt": "2026-12-14T23:17:44.998752021+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`parse_demo_toml` parses single-line strings, escapes, inline comments, multi-line `\"\"\"` blurbs (including `#` URL fragments), multi-line crate arrays, optional `order`, and `readme` booleans.",
+      "file": "repo-rules/src/readme_demos_tests.rs",
+      "format": "cargo",
+      "key": "readme_demos_tests::parse_demo_toml_handles_valid_fields_and_escapes",
+      "line": 29,
+      "registeredAt": "2026-12-14T23:17:44.998752021+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`parse_demo_toml` rejects missing required fields, unknown keys, invalid types, malformed arrays, unsupported escapes, trailing tokens, and unterminated strings with actionable errors naming the slug and line.",
+      "file": "repo-rules/src/readme_demos_tests.rs",
+      "format": "cargo",
+      "key": "readme_demos_tests::parse_demo_toml_rejects_malformed_inputs",
+      "line": 75,
+      "registeredAt": "2026-12-14T23:17:44.998752021+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`render_demo_list` formats multi-line blurbs with two-space continuation indentation and omits demos with `readme = false`.",
+      "file": "repo-rules/src/readme_demos_tests.rs",
+      "format": "cargo",
+      "key": "readme_demos_tests::render_demo_list_skips_hidden_and_indents_continuations",
+      "line": 172,
+      "registeredAt": "2026-12-14T23:17:44.998752021+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`render_readme` replaces only the region between `<!-- demos:start -->` and `<!-- demos:end -->`, leaving surrounding hand-written sections untouched, and errors when either marker is missing.",
+      "file": "repo-rules/src/readme_demos_tests.rs",
+      "format": "cargo",
+      "key": "readme_demos_tests::render_readme_rewrites_only_marked_region_and_requires_markers",
+      "line": 202,
+      "registeredAt": "2026-12-14T23:17:44.998752021+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`write_readme` updates a stale `README.md` once and reports `false` on a second run; editing a `demo.toml` without regenerating causes `check_readme` to fail naming `cargo run -p xtask -- readme`.",
+      "file": "repo-rules/src/readme_demos_tests.rs",
+      "format": "cargo",
+      "key": "readme_demos_tests::write_readme_is_idempotent_and_check_readme_detects_staleness",
+      "line": 237,
+      "registeredAt": "2026-12-14T23:17:44.998752021+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Measured and fitted entries are labelled so a reader knows which numbers came straight from a reference.",
       "file": "crates/simbiguity-chemistry-wasm/src/readouts.rs",
       "format": "cargo",
@@ -24282,7 +24426,7 @@
       "file": "repo-rules/src/realtime_budget_gate_tests.rs",
       "format": "cargo",
       "key": "realtime_budget_gate::tests::audit_workspace_realtime_budget_gates_checks_real_repo_and_errors_on_missing_files",
-      "line": 478,
+      "line": 479,
       "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
       "runner": "cargo"
     },
@@ -24291,7 +24435,7 @@
       "file": "repo-rules/src/realtime_budget_gate_tests.rs",
       "format": "cargo",
       "key": "realtime_budget_gate::tests::ci_and_check_all_gates_require_serial_step_after_parallel_tests",
-      "line": 346,
+      "line": 347,
       "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
       "runner": "cargo"
     },
@@ -24300,7 +24444,7 @@
       "file": "repo-rules/src/realtime_budget_gate_tests.rs",
       "format": "cargo",
       "key": "realtime_budget_gate::tests::command_covers_realtime_crate_follows_scripts_and_blocks_cycles",
-      "line": 256,
+      "line": 257,
       "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
       "runner": "cargo"
     },
@@ -24309,7 +24453,7 @@
       "file": "repo-rules/src/realtime_budget_gate_tests.rs",
       "format": "cargo",
       "key": "realtime_budget_gate::tests::command_runs_ignored_serially_checks_cargo_ignored_and_single_thread",
-      "line": 165,
+      "line": 166,
       "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
       "runner": "cargo"
     },
@@ -24327,7 +24471,7 @@
       "file": "repo-rules/src/realtime_budget_gate_tests.rs",
       "format": "cargo",
       "key": "realtime_budget_gate::tests::editor_runner_covers_realtime_test_requires_serial_command_and_both_patterns",
-      "line": 382,
+      "line": 383,
       "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
       "runner": "cargo"
     },
@@ -24336,7 +24480,7 @@
       "file": "repo-rules/src/realtime_budget_gate_tests.rs",
       "format": "cargo",
       "key": "realtime_budget_gate::tests::extract_ci_run_commands_handles_single_line_quoted_and_block_scalars",
-      "line": 313,
+      "line": 314,
       "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
       "runner": "cargo"
     },
@@ -24345,7 +24489,7 @@
       "file": "repo-rules/src/realtime_budget_gate_tests.rs",
       "format": "cargo",
       "key": "realtime_budget_gate::tests::find_uncovered_realtime_budget_tests_pinpoints_each_missing_gate",
-      "line": 433,
+      "line": 434,
       "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
       "runner": "cargo"
     },
@@ -24354,7 +24498,7 @@
       "file": "repo-rules/src/realtime_budget_gate_tests.rs",
       "format": "cargo",
       "key": "realtime_budget_gate::tests::format_cargo_package_flags_and_crate_output_handle_empty_and_multiple",
-      "line": 152,
+      "line": 153,
       "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
       "runner": "cargo"
     },
@@ -24399,7 +24543,7 @@
       "file": "repo-rules/src/realtime_budget_gate_tests.rs",
       "format": "cargo",
       "key": "realtime_budget_gate::tests::shell_helpers_parse_exec_dynamic_vars_and_package_targets",
-      "line": 192,
+      "line": 193,
       "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
       "runner": "cargo"
     },
@@ -24572,6 +24716,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Two parallel git branches each adding their own `site/demos/<slug>/demo.toml` and `changelog.d/<slug>.md` merge cleanly with zero conflicts, and running `release::readme` + `release::changelog` renders both entries into `README.md` and `CHANGELOG.md`.",
+      "file": "xtask/src/release_tests.rs",
+      "format": "cargo",
+      "key": "release_tests::tests::parallel_demo_and_changelog_branches_merge_without_conflict",
+      "line": 287,
+      "registeredAt": "2026-12-14T23:17:44.998752021+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "The version may come before or after `--dry-run`; with no version at all the usage line is returned.",
       "file": "xtask/src/release_tests.rs",
       "format": "cargo",
@@ -24587,6 +24740,15 @@
       "key": "release_tests::tests::parse_semver_accepts_only_major_minor_patch",
       "line": 16,
       "registeredAt": "2026-12-07T01:13:07.764228232+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "When `changelog.d/` holds fragments, `release --dry-run` validates and previews without mutating `CHANGELOG.md` or deleting fragments; a dirty tree refuses without touching fragments; a real `release` folds all fragments into `## [<version>]`, empties `## [Unreleased]`, deletes the fragment files, commits those changes, and creates the annotated tag.",
+      "file": "xtask/src/release_tests.rs",
+      "format": "cargo",
+      "key": "release_tests::tests::release_folds_changelog_fragments_and_removes_them",
+      "line": 206,
+      "registeredAt": "2026-12-14T23:17:44.998752021+00:00",
       "runner": "cargo"
     },
     {
@@ -24905,6 +25067,15 @@
       "runner": "cargo"
     },
     {
+      "description": "`CHANGELOG.md`'s `## [Unreleased]` section matches `changelog.d/*.md`, failing with `cargo run -p xtask -- changelog` if a fragment was added or edited without regenerating the Unreleased section.",
+      "file": "repo-rules/src/repo_hygiene_tests.rs",
+      "format": "cargo",
+      "key": "repo_hygiene_tests::tests::changelog_unreleased_matches_fragments",
+      "line": 528,
+      "registeredAt": "2026-12-14T23:17:44.998752021+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Every `include_str!` and `include_bytes!` inside `crates/*/src/**/*.rs` points to a file inside its own crate directory unless explicitly allowlisted in `OUT_OF_CRATE_INCLUDES` and declared on the crate's test partition, so edits to embedded data always trigger the tests that read them.",
       "file": "repo-rules/src/repo_hygiene_tests.rs",
       "format": "cargo",
@@ -24920,6 +25091,15 @@
       "key": "repo_hygiene_tests::tests::node_tests_read_only_site_sources",
       "line": 424,
       "registeredAt": "2026-12-10T22:29:27.029629441+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The `<!-- demos:start -->` .. `<!-- demos:end -->` region of `README.md` matches `site/demos/*/demo.toml`, failing with `cargo run -p xtask -- readme` if any demo manifest changed without regenerating the list.",
+      "file": "repo-rules/src/repo_hygiene_tests.rs",
+      "format": "cargo",
+      "key": "repo_hygiene_tests::tests::readme_demos_region_matches_demo_manifests",
+      "line": 519,
+      "registeredAt": "2026-12-14T23:17:44.998752021+00:00",
       "runner": "cargo"
     },
     {
@@ -31976,7 +32156,7 @@
       "file": "site/demos/forest/controls.test.js",
       "format": "junit-xml",
       "key": "test › clamps degenerate grid sizes to non negative single cell bounds",
-      "line": 20,
+      "line": 43,
       "registeredAt": "2026-12-14T21:06:03.691708216+00:00",
       "runner": "node"
     },
@@ -32552,7 +32732,7 @@
       "file": "site/demos/forest/controls.test.js",
       "format": "junit-xml",
       "key": "test › computes interior cell bounds for standard forest grids",
-      "line": 8,
+      "line": 31,
       "registeredAt": "2026-12-14T21:06:03.691708216+00:00",
       "runner": "node"
     },
@@ -33362,7 +33542,7 @@
       "file": "site/js/plants-bridge.test.js",
       "format": "junit-xml",
       "key": "test › decodes error text meshes chart and readout json from memory",
-      "line": 137,
+      "line": 157,
       "registeredAt": "2026-12-09T23:15:00.876953589+00:00",
       "runner": "node"
     },
@@ -34228,6 +34408,15 @@
       "key": "test › dispatches click to drip drag to orbit and wheel to zoom",
       "line": 50,
       "registeredAt": "2026-12-08T17:43:28.209915185+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Routes preset, view, slider, button, canvas pointer, resize, and hashchange events to handlers.",
+      "file": "site/demos/forest/controls.test.js",
+      "format": "junit-xml",
+      "key": "test › dispatches dom and canvas control events to callbacks",
+      "line": 125,
+      "registeredAt": "2026-12-14T23:17:44.998752021+00:00",
       "runner": "node"
     },
     {
@@ -35261,7 +35450,7 @@
       "file": "site/js/plants-bridge.test.js",
       "format": "junit-xml",
       "key": "test › exposes beech species code forest presets typed buffers and idempotent free",
-      "line": 209,
+      "line": 262,
       "registeredAt": "2026-12-14T21:06:03.691708216+00:00",
       "runner": "node"
     },
@@ -47195,7 +47384,7 @@
       "file": "site/js/plants-bridge.test.js",
       "format": "junit-xml",
       "key": "test › surfaces constructor errors maps species and competition codes and frees once",
-      "line": 161,
+      "line": 181,
       "registeredAt": "2026-12-09T10:24:05.218119381+00:00",
       "runner": "node"
     },
@@ -47443,6 +47632,15 @@
       "runner": "node"
     },
     {
+      "description": "Updates text nodes, ARIA states, slider bounds, Yoda card visibility, and hover hint.",
+      "file": "site/demos/forest/controls.test.js",
+      "format": "junit-xml",
+      "key": "test › syncs dom controls readouts and hover hint cleanly",
+      "line": 51,
+      "registeredAt": "2026-12-14T23:17:44.998752021+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Verifies that erosion syncs labels and aria-pressed across inactive, geological and storm states.",
       "file": "site/demos/landscape/erosion.test.js",
       "format": "junit-xml",
@@ -47618,7 +47816,7 @@
       "file": "site/js/plants-bridge.test.js",
       "format": "junit-xml",
       "key": "test › throws decoded error when a method returns a negative code",
-      "line": 231,
+      "line": 251,
       "registeredAt": "2026-12-09T10:24:05.218228492+00:00",
       "runner": "node"
     },
@@ -47627,7 +47825,7 @@
       "file": "site/js/plants-bridge.test.js",
       "format": "junit-xml",
       "key": "test › throws decoded error when forest method returns negative status",
-      "line": 235,
+      "line": 288,
       "registeredAt": "2026-12-14T21:06:03.691708216+00:00",
       "runner": "node"
     },
@@ -49992,7 +50190,7 @@
       "file": "crates/simbiguity-plants-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::abi_and_preset_codes_round_trip",
-      "line": 599,
+      "line": 619,
       "registeredAt": "2026-12-09T10:23:42.357406338+00:00",
       "runner": "cargo"
     },
@@ -50715,7 +50913,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::crate_dirs_lists_crates_sorted",
-      "line": 151,
+      "line": 159,
       "registeredAt": "2026-11-26T19:12:14.789253623+00:00",
       "runner": "cargo"
     },
@@ -50724,7 +50922,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::crate_dirs_without_crates_is_an_error",
-      "line": 174,
+      "line": 182,
       "registeredAt": "2026-11-26T19:12:14.789253623+00:00",
       "runner": "cargo"
     },
@@ -50796,7 +50994,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::dependencies_of_a_bare_manifest",
-      "line": 144,
+      "line": 152,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
       "runner": "cargo"
     },
@@ -50805,7 +51003,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::dependencies_split_workspace_from_external",
-      "line": 136,
+      "line": 144,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
       "runner": "cargo"
     },
@@ -51021,7 +51219,7 @@
       "file": "crates/simbiguity-plants-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::extern_c_buffer_pointers_and_set_age_work",
-      "line": 724,
+      "line": 744,
       "registeredAt": "2026-12-10T02:44:46.443755747+00:00",
       "runner": "cargo"
     },
@@ -51030,7 +51228,7 @@
       "file": "crates/simbiguity-plants-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::extern_c_exports_handle_valid_and_invalid_handles",
-      "line": 687,
+      "line": 707,
       "registeredAt": "2026-12-09T10:23:42.370966485+00:00",
       "runner": "cargo"
     },
@@ -51039,7 +51237,7 @@
       "file": "crates/simbiguity-plants-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::extern_c_rings_compute_and_bake_exports_work",
-      "line": 962,
+      "line": 982,
       "registeredAt": "2026-12-14T20:25:14.567751874+00:00",
       "runner": "cargo"
     },
@@ -51057,7 +51255,7 @@
       "file": "crates/simbiguity-plants-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::fall_scenes_c_abi_and_probe_trajectories",
-      "line": 839,
+      "line": 859,
       "registeredAt": "2026-12-14T19:57:14.173913171+00:00",
       "runner": "cargo"
     },
@@ -51226,7 +51424,7 @@
       "file": "crates/simbiguity-plants-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::garden_view_lifecycle_encode_chart_and_readouts",
-      "line": 649,
+      "line": 669,
       "registeredAt": "2026-12-09T10:23:42.364563563+00:00",
       "runner": "cargo"
     },
@@ -52235,7 +52433,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::repo_root_points_to_workspace_root",
-      "line": 181,
+      "line": 189,
       "registeredAt": "2026-12-11T02:40:51.269671719+00:00",
       "runner": "cargo"
     },
@@ -52244,7 +52442,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::repo_rules_has_zero_dependencies",
-      "line": 192,
+      "line": 200,
       "registeredAt": "2026-12-11T02:40:51.269671719+00:00",
       "runner": "cargo"
     },
@@ -52310,7 +52508,7 @@
       "file": "crates/simbiguity-plants-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::root_scenes_and_extern_c_soil_exports_work",
-      "line": 703,
+      "line": 927,
       "registeredAt": "2026-12-14T18:55:36.538954632+00:00",
       "runner": "cargo"
     },
@@ -52339,6 +52537,15 @@
       "key": "tests::roots_turn_toward_wet_soil",
       "line": 611,
       "registeredAt": "2026-12-14T18:55:36.538954632+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`run_subcommand` maps `Ok(())` to `ExitCode::SUCCESS` and `Err(_)` to `ExitCode::FAILURE` so every CLI subcommand exits consistently.",
+      "file": "xtask/src/main_tests.rs",
+      "format": "cargo",
+      "key": "tests::run_subcommand_maps_ok_and_err_to_exit_codes",
+      "line": 161,
+      "registeredAt": "2026-12-14T23:17:44.998752021+00:00",
       "runner": "cargo"
     },
     {
@@ -53348,7 +53555,7 @@
       "file": "crates/simbiguity-plants-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::wind_scenes_storm_contrast_and_still_air_reset",
-      "line": 790,
+      "line": 810,
       "registeredAt": "2026-12-09T12:19:32.870659766+00:00",
       "runner": "cargo"
     },

@@ -7094,7 +7094,11 @@
       "xtask",
       "material-calibration"
     ],
-    "testFile": "xtask/src/fit_material.rs"
+    "testFile": "xtask/src/fit_material.rs",
+    "untestabilityReason": {
+      "justification": "Scales a fitted material's albedo to the photograph's measured mean using baked textures and the downloaded photo cache; part of the offline fit only.",
+      "kind": "no-isolation-harness"
+    }
   },
   {
     "description": "A cam coupling's one-sided rule: the follower stays at or above the lift at the cam's angle, with the profile's slope as the cam's coefficient.",
@@ -11324,7 +11328,11 @@
       "webgpu",
       "cli"
     ],
-    "testFile": "site/integration/webgpu-prototype.test.js"
+    "testFile": "site/integration/webgpu-prototype.test.js",
+    "untestabilityReason": {
+      "justification": "Investigation subcommand that loads two rendered PNGs from disk and prints their FLIP; the FLIP metric is unit-tested in simbiguity-reference.",
+      "kind": "no-isolation-harness"
+    }
   },
   {
     "description": "Compares `receiver_distance` against a single texel `(ix, iy)` of `map` (`size × size`), returning `1.0` when lit and `0.0` when shadowed.",
@@ -11969,7 +11977,11 @@
       "xtask",
       "material-calibration"
     ],
-    "testFile": "xtask/src/fit_material.rs"
+    "testFile": "xtask/src/fit_material.rs",
+    "untestabilityReason": {
+      "justification": "One step of the parameter optimizer inside fit_one; every candidate it scores bakes a full texture against downloaded photograph statistics, so it only runs inside the offline fit.",
+      "kind": "no-isolation-harness"
+    }
   },
   {
     "description": "Applies a strictly linear geometry-guided 3x3 coplanar filter to reduce path-tracing noise without breaking linearity.",
@@ -12884,7 +12896,11 @@
       "xtask",
       "material-calibration"
     ],
-    "testFile": "xtask/src/fit_material_fetch.rs"
+    "testFile": "xtask/src/fit_material_fetch.rs",
+    "untestabilityReason": {
+      "justification": "Shells out to the system curl to download a CC0 photograph over the network; a test would depend on network access and a third-party site.",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Fetches UTF-8 metadata text from Poly Haven API endpoints via curl.",
@@ -12894,7 +12910,11 @@
       "xtask",
       "material-calibration"
     ],
-    "testFile": "xtask/src/fit_material_fetch.rs"
+    "testFile": "xtask/src/fit_material_fetch.rs",
+    "untestabilityReason": {
+      "justification": "Shells out to the system curl to fetch a Poly Haven API page over the network; a test would depend on network access and a third-party site, and the fetched statistics are cached and checked by fit-material --check.",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "The cursor over a picked part: pointer where a click acts, otherwise grab.",
@@ -16350,7 +16370,11 @@
       "xtask",
       "material-calibration"
     ],
-    "testFile": "xtask/src/fit_material.rs"
+    "testFile": "xtask/src/fit_material.rs",
+    "untestabilityReason": {
+      "justification": "Bakes one candidate texture and scores it against downloaded photograph statistics; only meaningful inside the offline fit, whose committed outputs are tested.",
+      "kind": "no-isolation-harness"
+    }
   },
   {
     "description": "Evaluates event-locked trial averaging and the empirical 1/sqrt(N) noise-shrinkage curve into a flat f64 buffer for the signals WASM bridge.",
@@ -16719,7 +16743,11 @@
       "webgpu",
       "cli"
     ],
-    "testFile": "site/integration/webgpu-prototype.test.js"
+    "testFile": "site/integration/webgpu-prototype.test.js",
+    "untestabilityReason": {
+      "justification": "Investigation subcommand that writes a packed flagship scene to disk for the browser prototype; the packer itself is tested by gpu_pack_is_deterministic.",
+      "kind": "no-isolation-harness"
+    }
   },
   {
     "description": "Camera exposure multiplier for an EV100 value: 1 over 1.2 times 2 to the EV.",
@@ -17886,7 +17914,11 @@
       "xtask",
       "material-calibration"
     ],
-    "testFile": "xtask/src/fit_material_fetch.rs"
+    "testFile": "xtask/src/fit_material_fetch.rs",
+    "untestabilityReason": {
+      "justification": "Downloads CC0 texture maps from Poly Haven over the network into the local calibration cache; no offline harness can stand in for the remote site.",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Forward 2D radix-2 FFT in place over a row-major `width × height` buffer. Both `width` and `height` must be powers of two, and `data.len()` must equal `width * height`.",
@@ -18569,7 +18601,11 @@
       "xtask",
       "material-calibration"
     ],
-    "testFile": "xtask/src/fit_material.rs"
+    "testFile": "xtask/src/fit_material.rs",
+    "untestabilityReason": {
+      "justification": "Fits one material's generator parameters to downloaded photograph statistics; each run bakes hundreds of textures over minutes and needs the photo cache, and its committed results are tested in simbiguity-texture.",
+      "kind": "no-isolation-harness"
+    }
   },
   {
     "description": "Fits a log-log power-law scaling curve L = a * C^p with R^2 via ordinary least squares.",
@@ -26571,7 +26607,11 @@
     "description": "Loads an existing .sbbake file when reusing bakes or runs the offline path-traced baker and writes the asset.",
     "filePath": "xtask/src/bake.rs",
     "name": "load_or_bake_asset",
-    "testFile": "xtask/src/bake_tests.rs"
+    "testFile": "xtask/src/bake_tests.rs",
+    "untestabilityReason": {
+      "justification": "Loads a cached .sbbake from disk or runs a full multi-minute bake to create it; the codec and baker are tested separately.",
+      "kind": "no-isolation-harness"
+    }
   },
   {
     "description": "Loads or fetches cached CC0 Poly Haven maps and computes their MaterialStats.",
@@ -26581,7 +26621,11 @@
       "xtask",
       "material-calibration"
     ],
-    "testFile": "xtask/src/fit_material_fetch.rs"
+    "testFile": "xtask/src/fit_material_fetch.rs",
+    "untestabilityReason": {
+      "justification": "Reads cached photograph statistics or fetches the photographs over the network first; the statistics maths it calls (simbiguity-texture stats) is unit-tested.",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Piecewise Gaussian lobe with separate widths either side of its peak, the building block of the CIE fit.",
@@ -27202,7 +27246,11 @@
       "timing-tests",
       "realtime-budget"
     ],
-    "testFile": "repo-rules/src/bin/realtime_budget_crates.rs"
+    "testFile": "repo-rules/src/bin/realtime_budget_crates.rs",
+    "untestabilityReason": {
+      "justification": "Binary entry that parses --names and prints the result of realtime_budget_gate::realtime_budget_crates through format_crate_output, both unit-tested in realtime_budget_gate_tests.rs.",
+      "kind": "trivial-wrapper"
+    }
   },
   {
     "description": "Helper for main",
@@ -28377,7 +28425,11 @@
       "webgpu",
       "cli"
     ],
-    "testFile": "xtask/src/webgpu_prototype_tests.rs"
+    "testFile": "xtask/src/webgpu_prototype_tests.rs",
+    "untestabilityReason": {
+      "justification": "Times CPU path-tracer convergence to a FLIP target for the WebGPU investigation report; a wall-clock measurement with no stable expected value.",
+      "kind": "no-isolation-harness"
+    }
   },
   {
     "description": "Times subject and reference closures in order-alternating interleaved rounds and returns sorted per-round ratios and medians.",
@@ -28406,7 +28458,11 @@
       "webgpu",
       "cli"
     ],
-    "testFile": "xtask/src/webgpu_prototype_tests.rs"
+    "testFile": "xtask/src/webgpu_prototype_tests.rs",
+    "untestabilityReason": {
+      "justification": "Times BVH primary and shadow ray throughput on the flagship room for the WebGPU investigation report; wall-clock measurement with no stable expected value.",
+      "kind": "no-isolation-harness"
+    }
   },
   {
     "description": "CLI subcommand orchestrating scene inventory, BVH traversal stats, CPU convergence, and dense GI probe sweeps.",
@@ -28416,7 +28472,11 @@
       "webgpu",
       "cli"
     ],
-    "testFile": "xtask/src/webgpu_prototype_tests.rs"
+    "testFile": "xtask/src/webgpu_prototype_tests.rs",
+    "untestabilityReason": {
+      "justification": "Investigation subcommand that runs multi-minute path-tracing and probe measurements and prints a report for docs/webgpu-report.md.",
+      "kind": "no-isolation-harness"
+    }
   },
   {
     "description": "Measures reverberation time from a response by a T30 fit to its Schroeder decay, as ISO 3382 does.",
@@ -31884,7 +31944,11 @@
       "xtask",
       "material-calibration"
     ],
-    "testFile": "xtask/src/fit_material.rs"
+    "testFile": "xtask/src/fit_material.rs",
+    "untestabilityReason": {
+      "justification": "Pattern-search acceleration step of the offline material fit; scoring its candidate bakes a texture against downloaded photograph statistics.",
+      "kind": "no-isolation-harness"
+    }
   },
   {
     "description": "Computes all P0 pbr.frag Rust reference payloads across 12 Rust render modules and serializes compact JSON.",
@@ -35344,7 +35408,11 @@
       "webgpu",
       "cli"
     ],
-    "testFile": "xtask/src/webgpu_prototype_tests.rs"
+    "testFile": "xtask/src/webgpu_prototype_tests.rs",
+    "untestabilityReason": {
+      "justification": "Prints a human-readable inventory of the exported scene to stdout for the investigation report; output only.",
+      "kind": "no-isolation-harness"
+    }
   },
   {
     "description": "Runs standalone Barnes-Lehman-Mulla Priority-Flood depression filling and returns pit-free heights and lake depths.",
@@ -37461,7 +37529,11 @@
       "realism",
       "cli"
     ],
-    "testFile": "xtask/src/realism_tests.rs"
+    "testFile": "xtask/src/realism_tests.rs",
+    "untestabilityReason": {
+      "justification": "CLI subcommand that path-traces a demo's reference image and writes it to disk; the reference renderer is tested in simbiguity-reference.",
+      "kind": "no-isolation-harness"
+    }
   },
   {
     "description": "Deterministic mixed integer and floating-point reference work loop inlined at the caller crate's optimisation level.",
@@ -42217,7 +42289,11 @@
     "description": "Entry point for the `xtask bake` CLI subcommand that bakes and optionally scores flagship room .sbbake assets.",
     "filePath": "xtask/src/bake.rs",
     "name": "run",
-    "testFile": "xtask/src/bake_tests.rs"
+    "testFile": "xtask/src/bake_tests.rs",
+    "untestabilityReason": {
+      "justification": "CLI entry for cargo run -p xtask -- bake: parses arguments and runs multi-minute path-traced bakes to .sbbake files; the bake itself is covered by bake_is_deterministic and xtask bake_tests.",
+      "kind": "no-isolation-harness"
+    }
   },
   {
     "description": "Entry point for xtask fit-material orchestrating scan fetching, parameter fitting and output writing.",
@@ -42227,7 +42303,11 @@
       "xtask",
       "material-calibration"
     ],
-    "testFile": "xtask/src/fit_material.rs"
+    "testFile": "xtask/src/fit_material.rs",
+    "untestabilityReason": {
+      "justification": "CLI entry for cargo run -p xtask -- fit-material: parses arguments, fetches photographs and runs a multi-minute fit whose output constants are committed and checked by simbiguity-texture's calibrated tests.",
+      "kind": "no-isolation-harness"
+    }
   },
   {
     "description": "The release command: checks the version, workspace version, changelog notes, API listings and git state, then creates the annotated tag unless --dry-run.",
@@ -42256,7 +42336,11 @@
       "webgpu",
       "cli"
     ],
-    "testFile": "site/integration/webgpu-prototype.test.js"
+    "testFile": "site/integration/webgpu-prototype.test.js",
+    "untestabilityReason": {
+      "justification": "CLI entry for the WebGPU investigation (cargo run -p xtask -- webgpu-prototype); dispatches measurement experiments whose findings are recorded in docs/webgpu-report.md.",
+      "kind": "no-isolation-harness"
+    }
   },
   {
     "description": "Runs batch budget and symbol analysis across all files listed in site/pkg-budget.txt for CLI JSON output.",
@@ -42416,7 +42500,11 @@
       "webgpu",
       "cli"
     ],
-    "testFile": "xtask/src/webgpu_prototype_tests.rs"
+    "testFile": "xtask/src/webgpu_prototype_tests.rs",
+    "untestabilityReason": {
+      "justification": "Multi-minute experiment sweeping GI probe densities against a path-traced reference for the investigation report.",
+      "kind": "no-isolation-harness"
+    }
   },
   {
     "description": "Simulates a Hodgkin-Huxley membrane patch with optional paired pulses and packs voltage, gating, and spike metrics.",
@@ -42436,7 +42524,11 @@
       "webgpu",
       "cli"
     ],
-    "testFile": "xtask/src/webgpu_prototype_tests.rs"
+    "testFile": "xtask/src/webgpu_prototype_tests.rs",
+    "untestabilityReason": {
+      "justification": "Multi-minute lamplight GI experiment against a path-traced reference for the investigation report.",
+      "kind": "no-isolation-harness"
+    }
   },
   {
     "description": "Evaluates simulated and analytic LIF firing rates across a current sweep and packs curve data plus rheobase metrics.",
@@ -42488,7 +42580,11 @@
     "description": "Runs baking, .sbbake persistence, and optional FLIP reference comparison for one flagship preset.",
     "filePath": "xtask/src/bake.rs",
     "name": "run_preset",
-    "testFile": "xtask/src/bake_tests.rs"
+    "testFile": "xtask/src/bake_tests.rs",
+    "untestabilityReason": {
+      "justification": "Bakes one flagship lighting preset to disk and optionally scores it against a path-traced reference; minutes per run, with the baking logic tested in simbiguity-render.",
+      "kind": "no-isolation-harness"
+    }
   },
   {
     "description": "Executes Barnes-Lehman-Mulla Improved Priority-Flood over reusable scratch queues to fill depressions and record flat lake depths.",
@@ -43134,7 +43230,11 @@
     "description": "Renders baked, live-probe, and path-traced reference views for a preset and reports FLIP metrics.",
     "filePath": "xtask/src/bake.rs",
     "name": "score_and_write_compare",
-    "testFile": "xtask/src/bake_tests.rs"
+    "testFile": "xtask/src/bake_tests.rs",
+    "untestabilityReason": {
+      "justification": "Renders baked, live and reference frames, scores FLIP and writes comparison PNGs to disk; the acceptance values are pinned by xtask bake_tests.",
+      "kind": "no-isolation-harness"
+    }
   },
   {
     "description": "Converts raw per-region radiances into normalised CIELAB coordinates and ΔE₀₀ / relative luminance errors against both full 4 nm transport and Cornell PCG's published `box.rgbe`.",
@@ -53999,7 +54099,11 @@
       "webgpu",
       "cli"
     ],
-    "testFile": "xtask/src/webgpu_prototype_tests.rs"
+    "testFile": "xtask/src/webgpu_prototype_tests.rs",
+    "untestabilityReason": {
+      "justification": "Writes side-by-side comparison PNGs to disk for the investigation report; the PNG encoder it calls is unit-tested.",
+      "kind": "no-isolation-harness"
+    }
   },
   {
     "description": "Serializes a Mendelian CrossReport (parents, chi-squared, Punnett grid, ratios, sample preview) to JSON.",

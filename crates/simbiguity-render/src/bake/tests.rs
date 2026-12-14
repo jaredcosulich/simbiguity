@@ -479,3 +479,25 @@ fn coplanar_denoiser_is_unbiased_against_higher_sample_bake() {
         filter_energy_bias
     );
 }
+
+/// A coloured lamp is baked as a white light so its colour can be applied
+/// live, which lets a tint change without a rebake. The baker divides the
+/// lamp's radiance by its colour: a warm lamp coloured `[0.5, 0.25, 0.0]`
+/// with radiance `[2.0, 1.0, 0.0]` is the white light `4.0` (2.0 / 0.5) in
+/// every channel. The zero blue channel is skipped rather than divided by,
+/// and the lamp's position and size are untouched.
+#[test]
+fn coloured_lamp_is_baked_as_white_light_of_equal_strength() {
+    use crate::trace::scene::SphereLight;
+    let lamp = SphereLight {
+        center: Vec3::new(0.0, 1.5, 0.0),
+        radius: 0.05,
+        radiance: [2.0, 1.0, 0.0],
+        range: 0.0,
+        spot: None,
+    };
+    let white = super::baker::white_sphere_light(lamp, [0.5, 0.25, 0.0]);
+    assert_eq!(white.radiance, [4.0, 4.0, 4.0]);
+    assert_eq!(white.radius, 0.05);
+    assert_eq!(white.center, Vec3::new(0.0, 1.5, 0.0));
+}

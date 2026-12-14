@@ -6,6 +6,8 @@
 #![allow(static_mut_refs)]
 #![allow(clippy::missing_safety_doc)]
 
+#[cfg(test)]
+mod error_tests;
 mod experiments;
 mod masked_scaling;
 mod probes_overfit;

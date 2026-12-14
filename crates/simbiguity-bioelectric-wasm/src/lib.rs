@@ -24,6 +24,9 @@ use simbiguity_bioelectric::{
 };
 use simbiguity_math::{float, Vec3};
 
+#[cfg(test)]
+mod error_tests;
+
 /// Reusable flat `f64` output buffer read by JS via `bioelectric_out_ptr`.
 static mut OUT_F64: Vec<f64> = Vec::new();
 /// Last error message bytes read by JS via `bioelectric_last_error_ptr`.

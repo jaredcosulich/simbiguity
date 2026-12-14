@@ -346,7 +346,7 @@ fn find_bulb_node_index(scene: &Scene, position: Vec3, promoted: &[bool]) -> Opt
     None
 }
 
-fn white_sphere_light(mut sl: SphereLight, orig_color: [f32; 3]) -> SphereLight {
+pub(super) fn white_sphere_light(mut sl: SphereLight, orig_color: [f32; 3]) -> SphereLight {
     // Divide out `orig_color` per channel to recover the uncoloured sphere
     // radiance (handling zero components safely by falling back to max channel).
     let mut scalar = 0.0f64;

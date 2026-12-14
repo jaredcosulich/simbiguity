@@ -991,12 +991,30 @@
       "runner": "cargo"
     },
     {
+      "description": "A coloured lamp is baked as a white light so its colour can be applied live, which lets a tint change without a rebake. The baker divides the lamp's radiance by its colour: a warm lamp coloured `[0.5, 0.25, 0.0]` with radiance `[2.0, 1.0, 0.0]` is the white light `4.0` (2.0 / 0.5) in every channel. The zero blue channel is skipped rather than divided by, and the lamp's position and size are untouched.",
+      "file": "crates/simbiguity-render/src/bake/tests.rs",
+      "format": "cargo",
+      "key": "bake::tests::coloured_lamp_is_baked_as_white_light_of_equal_strength",
+      "line": 490,
+      "registeredAt": "2026-12-14T05:31:48.645201+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Measures the coplanar lightmap denoiser against a higher-sample 128-spp bake, proving mean irradiance bias stays below 3% and filter energy shift stays below 1%.",
       "file": "crates/simbiguity-render/src/bake/tests.rs",
       "format": "cargo",
       "key": "bake::tests::coplanar_denoiser_is_unbiased_against_higher_sample_bake",
       "line": 411,
       "registeredAt": "2026-12-12T18:12:10.430625204+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`xtask bake --out <path>` writes to exactly that file when one preset is baked (`--preset evening`), but treats it as a folder when `--preset all` bakes several, so the presets don't overwrite each other.",
+      "file": "xtask/src/bake.rs",
+      "format": "cargo",
+      "key": "bake::tests::out_is_a_file_for_one_preset_and_a_folder_for_all",
+      "line": 310,
+      "registeredAt": "2026-12-14T05:31:48.645201+00:00",
       "runner": "cargo"
     },
     {
@@ -6890,6 +6908,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Inflates a dynamic-Huffman DEFLATE block (BTYPE = 2), the kind real PNG and zlib encoders write once data is long enough to be worth a custom code. A 100-letter DNA strand uses only A, C, G and T, so zlib level 9 sends its own code-length table instead of the fixed code and squeezes it to 59 bytes. Reading that table (including its run-length repeat symbols) and decoding with it must give back the exact strand.",
+      "file": "xtask/src/deflate.rs",
+      "format": "cargo",
+      "key": "deflate::tests::inflate_zlib_dynamic_huffman_dna_strand",
+      "line": 373,
+      "registeredAt": "2026-12-14T05:31:48.645201+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Inflates a fixed-Huffman DEFLATE block containing literal bytes and a back-reference run (RLE overlap where `length > distance`).",
       "file": "xtask/src/deflate.rs",
       "format": "cargo",
@@ -6912,7 +6939,7 @@
       "file": "xtask/src/deflate.rs",
       "format": "cargo",
       "key": "deflate::tests::reverse_bits_mirrors_expected_widths",
-      "line": 368,
+      "line": 389,
       "registeredAt": "2026-12-12T16:14:33.030627862+00:00",
       "runner": "cargo"
     },
@@ -7697,6 +7724,33 @@
       "key": "error::tests::within_includes_both_ends",
       "line": 93,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The bridge turns each bioelectric engine error into a fixed sentence the page can show without any number formatting (which keeps `core::fmt` out of the WASM build). A NaN input, a misordered set of head shells, a sensor sitting exactly on the current dipole and a lead field with no silent sources each get their own distinct message.",
+      "file": "crates/simbiguity-bioelectric-wasm/src/error_tests.rs",
+      "format": "cargo",
+      "key": "error_tests::each_bioelectric_error_has_its_own_plain_message",
+      "line": 13,
+      "registeredAt": "2026-12-14T05:31:48.645201+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The bridge spells out which parameter was wrong by splicing its name into a fixed sentence, with no number formatting. A transit time of zero seconds names the `transit` time constant, and reusing the same buffer for a second error (a deconvolution that cannot be solved) replaces the first message instead of appending to it.",
+      "file": "crates/simbiguity-hemodynamics-wasm/src/error_tests.rs",
+      "format": "cargo",
+      "key": "error_tests::hemodynamics_errors_name_the_bad_parameter_and_replace_the_last_message",
+      "line": 13,
+      "registeredAt": "2026-12-14T05:31:48.645201+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The bridge gives each learning error a fixed sentence, except a bad parameter, which passes through the engine's own explanation of the valid range. A singular least-squares system (two identical columns, say) reads \"linear system is singular\", and a learning rate outside its range shows exactly the detail the engine wrote for it.",
+      "file": "crates/simbiguity-learn-wasm/src/error_tests.rs",
+      "format": "cargo",
+      "key": "error_tests::learn_errors_read_as_plain_sentences_and_pass_parameter_detail_through",
+      "line": 13,
+      "registeredAt": "2026-12-14T05:31:48.645201+00:00",
       "runner": "cargo"
     },
     {
@@ -8535,24 +8589,6 @@
       "line": 712,
       "registeredAt": "2026-12-13T12:07:36.754922+00:00",
       "runner": "realtime-budget"
-    },
-    {
-      "description": "Advisory acceptance test: encoding the flagship period room stays within the 16.7 ms 60 fps CPU frame budget.",
-      "file": "crates/simbiguity-render-wasm/src/flagship.rs",
-      "format": "cargo",
-      "key": "flagship::tests::flagship_room_frame_time",
-      "line": 575,
-      "registeredAt": "2026-12-09T22:46:50.291642934+00:00",
-      "runner": "cargo"
-    },
-    {
-      "description": "Verify that the flagship room frame time with new props stays under budget.",
-      "file": "crates/simbiguity-render-wasm/src/flagship.rs",
-      "format": "cargo",
-      "key": "flagship::tests::flagship_room_frame_time_with_new_props",
-      "line": 597,
-      "registeredAt": "2026-12-10T21:05:45.411325466+00:00",
-      "runner": "cargo"
     },
     {
       "description": "Target budget: the 28-prop 1920s painter's room, stepping through an Evening Lamplight to Golden Hour switch, keeps raw p99 and raw max at or under 16.7 ms per frame of CPU stepping plus 1440p encoding, on the reference machine.",
@@ -12551,15 +12587,6 @@
       "runner": "realtime-budget"
     },
     {
-      "description": "Advisory plan acceptance value (`realistic_house_frame_time <= 16.7 ms`): encoding the realistic-look ten-room house (with shadows, auto-placed portal probes, screen-space GI, and dynamic resolution scaling) stays within the 16.7 ms 60 fps frame budget at 2560 × 1440.",
-      "file": "crates/simbiguity-house-wasm/src/house.rs",
-      "format": "cargo",
-      "key": "house::tests::realistic_house_frame_time",
-      "line": 885,
-      "registeredAt": "2026-12-09T13:28:19.781605603+00:00",
-      "runner": "cargo"
-    },
-    {
       "description": "Level of detail is by size on screen. Scale the screen up hugely and every ball is drawn in full; scale it down to almost nothing and every ball still on the draw list uses a simpler mesh.",
       "file": "crates/simbiguity-house-wasm/src/house.rs",
       "format": "cargo",
@@ -12576,15 +12603,6 @@
       "line": 876,
       "registeredAt": "2026-12-13T12:07:53.217557+00:00",
       "runner": "realtime-budget"
-    },
-    {
-      "description": "Advisory budget: culling plus building one frame's commands for the whole ten-room house at 2560 × 1440 takes well under 10 ms (about 0.03 ms in a release build), leaving the rest of a 60 fps frame for the GPU. Timed over 30 frames while turning, so the culling result changes every frame.",
-      "file": "crates/simbiguity-house-wasm/src/house.rs",
-      "format": "cargo",
-      "key": "house::tests::ten_room_house_frame_time",
-      "line": 864,
-      "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
-      "runner": "cargo"
     },
     {
       "description": "The player starts in room 1 looking down the front row of doorways: the page shows ten rooms, ten lamps, no doors closed, and fewer rooms drawn than exist.",
@@ -13269,15 +13287,6 @@
       "line": 647,
       "registeredAt": "2026-12-13T12:07:58.708150+00:00",
       "runner": "realtime-budget"
-    },
-    {
-      "description": "Advisory budget: one step of probe work (shading 5,184 rays). The plan's target is under 3 ms for probes, occlusion and reflections on a reference machine in an optimised build; an unoptimised test build is many times slower, so this only guards against the work growing by an order of magnitude (it measures about 1.3 ms optimised). The rays per frame are checked exactly.",
-      "file": "crates/simbiguity-render-wasm/src/indirect.rs",
-      "format": "cargo",
-      "key": "indirect::tests::gi_frame_cost",
-      "line": 620,
-      "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
-      "runner": "cargo"
     },
     {
       "description": "The plan's target: after the chandelier is switched off, the bounce light on the ceiling is 90 % of the way to where it settles within half a second. (The filaments take 0.08 s to cool and each probe update keeps 80 % of the old light, so it is quick but never a pop.)",
@@ -46808,7 +46817,7 @@
       "file": "crates/simbiguity-signals-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::abi_version_is_one",
-      "line": 271,
+      "line": 288,
       "registeredAt": "2026-12-10T23:12:40.947804843+00:00",
       "runner": "cargo"
     },
@@ -48937,6 +48946,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Each signals error reaches the page as a fixed sentence with no number formatting: an empty recording asks for at least one sample, and a notch filter with Q = 0 (an infinitely wide notch) is refused with the rule Q must follow.",
+      "file": "crates/simbiguity-signals-wasm/src/lib.rs",
+      "format": "cargo",
+      "key": "tests::signal_errors_read_as_plain_sentences",
+      "line": 207,
+      "registeredAt": "2026-12-14T05:31:48.645201+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies Signal constructor validation, Nyquist/duration accessors, and rejection of bad rates or NaN samples.",
       "file": "crates/simbiguity-signals/src/tests.rs",
       "format": "cargo",
@@ -49508,7 +49526,7 @@
       "file": "crates/simbiguity-signals-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::wasm_alias_eval_folds_130hz_at_200hz_to_70hz",
-      "line": 230,
+      "line": 247,
       "registeredAt": "2026-12-10T23:12:40.947804843+00:00",
       "runner": "cargo"
     },
@@ -49544,7 +49562,7 @@
       "file": "crates/simbiguity-signals-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::wasm_epochs_eval_shrinks_noise_with_100_trials",
-      "line": 245,
+      "line": 262,
       "registeredAt": "2026-12-10T23:12:40.947804843+00:00",
       "runner": "cargo"
     },
@@ -49553,7 +49571,7 @@
       "file": "crates/simbiguity-signals-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::wasm_filter_eval_recovers_10hz_and_attenuates_50hz_hum",
-      "line": 206,
+      "line": 223,
       "registeredAt": "2026-12-10T23:12:40.947804843+00:00",
       "runner": "cargo"
     },
@@ -49571,7 +49589,7 @@
       "file": "crates/simbiguity-signals-wasm/src/lib.rs",
       "format": "cargo",
       "key": "tests::wasm_sync_eval_distinguishes_locked_and_drifting",
-      "line": 261,
+      "line": 278,
       "registeredAt": "2026-12-10T23:12:40.947804843+00:00",
       "runner": "cargo"
     },

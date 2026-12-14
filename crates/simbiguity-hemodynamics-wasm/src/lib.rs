@@ -14,6 +14,9 @@ use simbiguity_hemodynamics::{
 };
 use simbiguity_math::float;
 
+#[cfg(test)]
+mod error_tests;
+
 static mut OUT_BUF: Vec<f64> = Vec::new();
 static mut METRICS_BUF: [f64; 5] = [0.0; 5];
 static mut LAST_ERROR: String = String::new();

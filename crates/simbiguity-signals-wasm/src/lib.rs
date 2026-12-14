@@ -199,6 +199,23 @@ pub unsafe extern "C" fn signals_sync_eval(
 mod tests {
     use super::*;
 
+    /// Each signals error reaches the page as a fixed sentence with no number
+    /// formatting: an empty recording asks for at least one sample, and a
+    /// notch filter with Q = 0 (an infinitely wide notch) is refused with
+    /// the rule Q must follow.
+    #[test]
+    fn signal_errors_read_as_plain_sentences() {
+        use simbiguity_signals::SignalError;
+        assert_eq!(
+            signal_error_str(&SignalError::EmptySignal),
+            "signal must contain at least one sample"
+        );
+        assert_eq!(
+            signal_error_str(&SignalError::InvalidQ(0.0)),
+            "quality factor Q must be positive and finite"
+        );
+    }
+
     /// The signals WASM filter evaluator attenuates 50 Hz mains hum by over
     /// 98% and restores strong correlation (`> 0.85`) with the 10 Hz alpha
     /// rhythm.

@@ -363,6 +363,27 @@ mod tests {
         assert_eq!(inflate_zlib(&fixed_aaaaa).expect("fixed inflate"), b"AAAAA");
     }
 
+    /// Inflates a dynamic-Huffman DEFLATE block (BTYPE = 2), the kind real
+    /// PNG and zlib encoders write once data is long enough to be worth a
+    /// custom code. A 100-letter DNA strand uses only A, C, G and T, so zlib
+    /// level 9 sends its own code-length table instead of the fixed code and
+    /// squeezes it to 59 bytes. Reading that table (including its run-length
+    /// repeat symbols) and decoding with it must give back the exact strand.
+    #[test]
+    fn inflate_zlib_dynamic_huffman_dna_strand() {
+        let strand = b"AACGTCCGGCATGTTACACATCTACAAACGTGATGGTTGTACCGCATACCACCC\
+TGGGGTACCCTAAGCAATGGGTTGCAACCGCTAGTAAATGGCAACG";
+        let z = [
+            0x78, 0xda, 0x1d, 0xca, 0xc1, 0x09, 0x00, 0x40, 0x0c, 0x02, 0xc1, 0xda, 0xc4, 0x87,
+            0x0d, 0xd8, 0x7f, 0x2d, 0x59, 0xc3, 0x1d, 0x24, 0x4c, 0x56, 0x72, 0x6a, 0x27, 0x56,
+            0xd3, 0xca, 0xbc, 0x7a, 0x53, 0xbb, 0x04, 0x85, 0x03, 0x78, 0x09, 0x83, 0x6f, 0x30,
+            0x6f, 0x94, 0xc2, 0x57, 0x2d, 0x63, 0x5b, 0x57, 0x71, 0x7c, 0x1c, 0xe4, 0x00, 0x7c,
+            0x12, 0x1b, 0xba,
+        ];
+        assert_eq!((z[2] >> 1) & 3, 2, "first block must be dynamic Huffman");
+        assert_eq!(inflate_zlib(&z).expect("dynamic inflate"), strand);
+    }
+
     /// `reverse_bits` mirrors low bit sequences cleanly for Huffman table indexing.
     #[test]
     fn reverse_bits_mirrors_expected_widths() {

@@ -297,3 +297,18 @@ fn score_and_write_compare(
 fn presets_len_is_one(preset_arg: &str) -> bool {
     preset_arg != "all"
 }
+
+#[cfg(test)]
+mod tests {
+    use super::presets_len_is_one;
+
+    /// `xtask bake --out <path>` writes to exactly that file when one preset
+    /// is baked (`--preset evening`), but treats it as a folder when
+    /// `--preset all` bakes several, so the presets don't overwrite each
+    /// other.
+    #[test]
+    fn out_is_a_file_for_one_preset_and_a_folder_for_all() {
+        assert!(presets_len_is_one("evening"));
+        assert!(!presets_len_is_one("all"));
+    }
+}

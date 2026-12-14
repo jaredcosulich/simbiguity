@@ -13,6 +13,7 @@ export const EXPORTS = Object.freeze([
   "sky_abi_version",
   "sky_last_error_len",
   "sky_last_error_ptr",
+  "sky_night_sky",
   "sky_out_len",
   "sky_out_ptr",
   "sky_tides_equilibrium",
@@ -211,6 +212,25 @@ export function decodeConstituentsOutput(raw) {
   return list;
 }
 
+/** Decodes raw `f64` buffer from `sky_night_sky`. Pure. */
+export function decodeNightSkyOutput(raw) {
+  if (!raw || raw.length < 10) {
+    throw new RangeError(`night sky output needs 10 values, got ${raw ? raw.length : 0}`);
+  }
+  return {
+    moonAltDeg: raw[0],
+    moonAzDeg: raw[1],
+    illuminatedFraction: raw[2],
+    phaseAngleDeg: raw[3],
+    moonLux: raw[4],
+    moonLuxHorizontal: raw[5],
+    glowLux: raw[6],
+    horizontalLux: raw[7],
+    colorTempK: raw[8],
+    sunElevationDeg: raw[9],
+  };
+}
+
 function skyApi(bridge) {
   const { exports: w, check } = bridge;
 
@@ -258,6 +278,18 @@ function skyApi(bridge) {
     stationConstituents(station = "boston") {
       const len = check(w.sky_tides_station_constituents(stationIndex(station)));
       return decodeConstituentsOutput(readOut(len));
+    },
+
+    evalNightSky({
+      year = 2025,
+      month = 6,
+      day = 12,
+      hours = 3.5,
+      latitude = 35.65,
+      longitude = -83.53,
+    } = {}) {
+      const len = check(w.sky_night_sky(year, month, day, hours, latitude, longitude));
+      return decodeNightSkyOutput(readOut(len));
     },
   };
 }

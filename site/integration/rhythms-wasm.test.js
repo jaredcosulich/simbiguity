@@ -64,6 +64,32 @@ describe("loadRhythms", () => {
     assert.ok(wc.amplitude > 0.12);
   });
 
+  // Verifies spatial fireflies synchronisation, torch entrainment, and live stepping via compiled WASM.
+  it("evaluates fireflies synchrony and live stepping via wasm", async () => {
+    const bytes = await readFile(WASM_PATH);
+    const api = await loadRhythms(bytes);
+
+    const synced = api.evalFireflies({
+      n: 60,
+      fieldSize: 60,
+      epsilon: 0.01,
+      visibilityRadius: 0,
+      adaptationRate: 0.04,
+      duration: 30.0,
+      dt: 0.02,
+      seed: 42,
+    });
+    assert.ok(synced.r >= 0.9, `expected synced fireflies r >= 0.9, got ${synced.r}`);
+    assert.equal(synced.fireflies.length, 60);
+
+    const live0 = api.initLiveFireflies({ n: 30, fieldSize: 60, epsilon: 0.02, seed: 7 });
+    const live1 = api.stepLiveFireflies({ epsilon: 0.02, torchEnabled: true, torchPeriod: 1.2, steps: 5, dt: 0.02 });
+    const pulsed = api.pulseFirefliesTorch({ strength: 0.14, dt: 0.02 });
+    assert.equal(live0.fireflies.length, 30);
+    assert.ok(live1.time > live0.time);
+    assert.ok(pulsed.time > live1.time);
+  });
+
   // Surfaces structured WASM error messages for invalid parameters.
   it("surfaces wasm error messages for invalid parameters", async () => {
     const bytes = await readFile(WASM_PATH);
@@ -71,5 +97,6 @@ describe("loadRhythms", () => {
     assert.throws(() => api.evalKuramoto({ n: 0 }), /empty/);
     assert.throws(() => api.evalPair({ coupling: -1.0 }), /coupling/);
     assert.throws(() => api.evalCortex({ sampleRateHz: 0 }), /sample_rate_hz/);
+    assert.throws(() => api.evalFireflies({ n: 0 }), /empty/);
   });
 });

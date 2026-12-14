@@ -8,6 +8,78 @@ error.rs: RhythmsError :: MatrixDimensionMismatch
 error.rs: RhythmsError :: NonPositiveStep(f64)
 error.rs: RhythmsError :: InvalidParameter
 error.rs: RhythmsError :: IndexOutOfRange
+fireflies/mod.rs: pub use types::{inverse_state_function, state_function, FireflyParams, LedSource, LineOccluder, SwarmInput, SwarmState}
+fireflies/mod.rs: pub struct Swarm
+fireflies/mod.rs: impl Swarm :: pub fn new(positions: Vec<Vec3>, params: FireflyParams, seed: u64) -> Result<Self, RhythmsError>
+fireflies/mod.rs: impl Swarm :: pub fn with_phases(positions: Vec<Vec3>, phases: Vec<f64>, params: FireflyParams, seed: u64) -> Result<Self, RhythmsError>
+fireflies/mod.rs: impl Swarm :: pub fn len(&self) -> usize
+fireflies/mod.rs: impl Swarm :: pub fn is_empty(&self) -> bool
+fireflies/mod.rs: impl Swarm :: pub fn flashes(&self) -> &[f64]
+fireflies/mod.rs: impl Swarm :: pub fn phases(&self) -> &[f64]
+fireflies/mod.rs: impl Swarm :: pub fn frequencies(&self) -> &[f64]
+fireflies/mod.rs: impl Swarm :: pub fn positions(&self) -> &[Vec3]
+fireflies/mod.rs: impl Swarm :: pub fn leds(&self) -> &[LedSource]
+fireflies/mod.rs: impl Swarm :: pub fn add_led(&mut self, period: f64) -> Result<usize, RhythmsError>
+fireflies/mod.rs: impl Swarm :: pub fn add_led_at(&mut self, position: Vec3, period: f64, strength: f64) -> Result<usize, RhythmsError>
+fireflies/mod.rs: impl Swarm :: pub fn clear_leds(&mut self)
+fireflies/mod.rs: impl Swarm :: pub fn flash_torch(&mut self, position: Option<Vec3>, strength: f64)
+fireflies/mod.rs: impl Swarm :: pub fn add_occluder(&mut self, occluder: LineOccluder) -> usize
+fireflies/mod.rs: impl Swarm :: pub fn clear_occluders(&mut self)
+fireflies/mod.rs: impl Swarm :: pub fn order(&self) -> OrderParameter
+fireflies/mod.rs: impl Swarm :: pub fn mean_frequency_hz(&self) -> f64
+fireflies/mod.rs: impl Swarm :: pub fn try_step(&mut self, dt: Seconds) -> Result<(), RhythmsError>
+fireflies/mod.rs: impl Swarm :: pub fn step_with_occluder<F>(&mut self, dt: Seconds, occluded: F) -> Result<(), RhythmsError> where F: FnMut(Vec3, Vec3) -> bool
+fireflies/spatial.rs: impl Swarm :: pub fn flash_intensity_at(&self, point: Vec3, radius: f64) -> f64
+fireflies/spatial.rs: impl Swarm :: pub fn local_order_at(&self, point: Vec3, radius: f64) -> OrderParameter
+fireflies/types.rs: pub fn state_function(phi: f64, concavity: f64) -> f64
+fireflies/types.rs: pub fn inverse_state_function(x: f64, concavity: f64) -> f64
+fireflies/types.rs: pub struct FireflyParams
+fireflies/types.rs: struct FireflyParams :: pub natural_period_s: f64
+fireflies/types.rs: struct FireflyParams :: pub period_spread: f64
+fireflies/types.rs: struct FireflyParams :: pub epsilon: f64
+fireflies/types.rs: struct FireflyParams :: pub concavity: f64
+fireflies/types.rs: struct FireflyParams :: pub visibility_radius: f64
+fireflies/types.rs: struct FireflyParams :: pub adaptation_rate: f64
+fireflies/types.rs: struct FireflyParams :: pub min_frequency_ratio: f64
+fireflies/types.rs: struct FireflyParams :: pub max_frequency_ratio: f64
+fireflies/types.rs: struct FireflyParams :: pub flash_decay_s: f64
+fireflies/types.rs: struct FireflyParams :: pub refractory_s: f64
+fireflies/types.rs: impl FireflyParams :: pub fn mirollo_strogatz(epsilon: f64) -> Self
+fireflies/types.rs: impl FireflyParams :: pub fn ermentrout(epsilon: f64, adaptation_rate: f64) -> Self
+fireflies/types.rs: impl FireflyParams :: pub fn validate(&self) -> Result<(), RhythmsError>
+fireflies/types.rs: pub struct LedSource
+fireflies/types.rs: struct LedSource :: pub position: Option<Vec3>
+fireflies/types.rs: struct LedSource :: pub period_s: f64
+fireflies/types.rs: struct LedSource :: pub phase: f64
+fireflies/types.rs: struct LedSource :: pub strength: f64
+fireflies/types.rs: struct LedSource :: pub flash_intensity: f64
+fireflies/types.rs: struct LedSource :: pub enabled: bool
+fireflies/types.rs: pub struct LineOccluder
+fireflies/types.rs: struct LineOccluder :: pub min: Vec3
+fireflies/types.rs: struct LineOccluder :: pub max: Vec3
+fireflies/types.rs: impl LineOccluder :: pub fn new(min: Vec3, max: Vec3) -> Result<Self, RhythmsError>
+fireflies/types.rs: impl LineOccluder :: pub fn blocks(&self, a: Vec3, b: Vec3) -> bool
+fireflies/types.rs: pub struct SwarmState
+fireflies/types.rs: struct SwarmState :: pub time: f64
+fireflies/types.rs: struct SwarmState :: pub positions: Vec<Vec3>
+fireflies/types.rs: struct SwarmState :: pub phases: Vec<f64>
+fireflies/types.rs: struct SwarmState :: pub frequencies: Vec<f64>
+fireflies/types.rs: struct SwarmState :: pub natural_frequencies: Vec<f64>
+fireflies/types.rs: struct SwarmState :: pub flashes: Vec<f64>
+fireflies/types.rs: struct SwarmState :: pub params: FireflyParams
+fireflies/types.rs: struct SwarmState :: pub leds: Vec<LedSource>
+fireflies/types.rs: struct SwarmState :: pub occluders: Vec<LineOccluder>
+fireflies/types.rs: pub enum SwarmInput
+fireflies/types.rs: SwarmInput :: SetEpsilon(f64)
+fireflies/types.rs: SwarmInput :: SetVisibilityRadius(f64)
+fireflies/types.rs: SwarmInput :: SetAdaptationRate(f64)
+fireflies/types.rs: SwarmInput :: AddLed
+fireflies/types.rs: SwarmInput :: SetLedPeriod
+fireflies/types.rs: SwarmInput :: SetLedEnabled
+fireflies/types.rs: SwarmInput :: ClearLeds
+fireflies/types.rs: SwarmInput :: AddOccluder(LineOccluder)
+fireflies/types.rs: SwarmInput :: ClearOccluders
+fireflies/types.rs: SwarmInput :: NudgePhase
 jansen_rit.rs: pub struct JansenRitParams
 jansen_rit.rs: struct JansenRitParams :: pub a_gain: f64
 jansen_rit.rs: struct JansenRitParams :: pub b_gain: f64
@@ -75,11 +147,13 @@ kuramoto.rs: impl PhaseNetwork :: pub fn is_empty(&self) -> bool
 kuramoto.rs: impl PhaseNetwork :: pub fn try_step(&mut self, dt: Seconds) -> Result<(), RhythmsError>
 kuramoto.rs: impl PhaseNetwork :: pub fn set_frequency(&mut self, index: usize, omega: f64) -> Result<(), RhythmsError>
 lib.rs: pub mod error
+lib.rs: pub mod fireflies
 lib.rs: pub mod jansen_rit
 lib.rs: pub mod kuramoto
 lib.rs: pub mod pair
 lib.rs: pub mod wilson_cowan
 lib.rs: pub use error::RhythmsError
+lib.rs: pub use fireflies::{inverse_state_function, state_function, FireflyParams, LedSource, LineOccluder, Swarm, SwarmInput, SwarmState}
 lib.rs: pub use jansen_rit::{jansen_rit_sigmoid, peak_frequency_hz, power_spectrum, JansenRit, JansenRitInput, JansenRitParams, JansenRitState}
 lib.rs: pub use kuramoto::{Coupling, FrequencyDistribution, OrderParameter, PhaseNetwork, PhaseNetworkInput, PhaseNetworkState}
 lib.rs: pub use pair::{wrap_signed_pi, wrap_two_pi, Pair, PairInput, PairMode, PairState}

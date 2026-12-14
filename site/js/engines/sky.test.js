@@ -10,6 +10,7 @@ import {
   decodeBulgeRingOutput,
   decodeConstituentsOutput,
   decodeEquilibriumOutput,
+  decodeNightSkyOutput,
   decodeStationPredictOutput,
   loadSky,
   skyFromExports,
@@ -129,6 +130,17 @@ describe("skyDecoders", () => {
     assert.equal(CONSTITUENT_CODES[0], "M2");
     assert.throws(() => decodeConstituentsOutput([]), RangeError);
   });
+
+  // Decodes Krisciunas-Schaefer night sky moonlight buffer and rejects short buffers.
+  it("decodes night sky output into moon altitude lux and color temperature", () => {
+    const out = decodeNightSkyOutput([26.5, 162.0, 0.98, 16.0, 0.18, 0.08, 0.002, 0.082, 4120, -24.0]);
+    assert.equal(out.moonAltDeg, 26.5);
+    assert.equal(out.illuminatedFraction, 0.98);
+    assert.equal(out.horizontalLux, 0.082);
+    assert.equal(out.colorTempK, 4120);
+    assert.equal(out.sunElevationDeg, -24.0);
+    assert.throws(() => decodeNightSkyOutput([1, 2, 3]), RangeError);
+  });
 });
 
 describe("skyFromExports", () => {
@@ -153,6 +165,7 @@ describe("skyFromExports", () => {
       sky_last_error_len: () => 0,
       sky_out_ptr: () => 256,
       sky_out_len: () => outLen,
+      sky_night_sky: () => write([26.5, 162.0, 0.98, 16.0, 0.18, 0.08, 0.002, 0.082, 4120, -24.0]),
       sky_tides_equilibrium: () => write([0.5, 0.35, 0.15, 10, 12, 2, 384400, 0.357, 0.164]),
       sky_tides_equilibrium_bulge_ring: () =>
         write([180, 0, 180, 0, 0, 384400, 0.78, 0.22, 1, 0, 0.3, 0.1, 0.4, 0.5]),
@@ -166,6 +179,7 @@ describe("skyFromExports", () => {
     assert.equal(api.evalBulgeRing({ year: 2025, month: 3, day: 14, hours: 12, latitude: 60 }).points.length, 1);
     assert.equal(api.evalStation({ station: "boston" }).currentHeightM, 2.0);
     assert.equal(api.stationConstituents("boston")[0].code, "M2");
+    assert.equal(api.evalNightSky().horizontalLux, 0.082);
   });
 
   // Rejects a WebAssembly module that lacks sky_abi_version when loaded via loadSky.

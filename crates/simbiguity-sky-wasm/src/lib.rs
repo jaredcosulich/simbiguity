@@ -17,7 +17,7 @@ use simbiguity_sky::tides::{
     next_high_low, pensacola_station, predict_jd, san_francisco_station, ConstituentId, PortTides,
     TideExtremumKind,
 };
-use simbiguity_sky::{Place, SkyError, UtcDateTime};
+use simbiguity_sky::{night_sky, Place, SkyError, UtcDateTime};
 
 static mut OUT_BUF: Vec<f64> = Vec::new();
 static mut LAST_ERROR: String = String::new();
@@ -385,6 +385,48 @@ pub extern "C" fn sky_tides_station_constituents(station_idx: u32) -> i32 {
     write_out_buf(out)
 }
 
+/// Evaluates the Krisciunas–Schaefer night sky and moonlight at UTC date/time
+/// and geographic coordinates `(lat_deg, lon_deg)`.
+///
+/// Writes 10 `f64` values into `OUT_BUF`:
+/// `[moon_alt_deg, moon_az_deg, illuminated_fraction, phase_angle_deg,
+/// moon_lux, moon_lux_horizontal, glow_lux, horizontal_lux, color_temp_k,
+/// sun_elevation_deg]`.
+#[no_mangle]
+pub extern "C" fn sky_night_sky(
+    year: i32,
+    month: u32,
+    day: u32,
+    hour_utc: f64,
+    lat_deg: f64,
+    lon_deg: f64,
+) -> i32 {
+    let when = match UtcDateTime::new(year, month, day, hour_utc) {
+        Ok(w) => w,
+        Err(e) => return set_error(e),
+    };
+    let place = match Place::new(lat_deg, lon_deg) {
+        Ok(p) => p,
+        Err(e) => return set_error(e),
+    };
+    let ns = match night_sky(&when, &place) {
+        Ok(ns) => ns,
+        Err(e) => return set_error(e),
+    };
+    write_out_buf(vec![
+        ns.moon.apparent_altitude,
+        ns.moon.azimuth,
+        ns.moon.phase.illuminated_fraction,
+        ns.moon.phase.phase_angle,
+        ns.moonlight.lux,
+        ns.moonlight.lux_horizontal,
+        ns.glow_lux,
+        ns.horizontal_lux(),
+        ns.moonlight.color_temperature,
+        ns.sun_elevation,
+    ])
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -433,5 +475,35 @@ mod tests {
         unsafe {
             assert!(sky_last_error_len() > 0);
         }
+    }
+
+    /// Night-sky export returns 10 Krisciunas–Schaefer moonlight values for a
+    /// valid Smoky Mountains midnight and rejects invalid dates or places.
+    #[test]
+    fn sky_night_sky_writes_ten_values_and_validates() {
+        let len = sky_night_sky(2025, 6, 12, 3.5, 35.65, -83.53);
+        assert_eq!(len, 10);
+        unsafe {
+            assert_eq!(sky_out_len(), 10);
+            let slice = core::slice::from_raw_parts(sky_out_ptr(), sky_out_len());
+            assert!(
+                slice[2] > 0.9 && slice[2] <= 1.0,
+                "illuminated fraction {}",
+                slice[2]
+            );
+            assert!(
+                slice[7] > 0.01 && slice[7] < 0.5,
+                "horizontal lux {}",
+                slice[7]
+            );
+            assert!(
+                slice[8] > 3000.0 && slice[8] < 6000.0,
+                "color temp {}",
+                slice[8]
+            );
+            assert!(slice[9] < -10.0, "sun below horizon {}", slice[9]);
+        }
+        assert_eq!(sky_night_sky(2025, 13, 1, 0.0, 35.65, -83.53), -1);
+        assert_eq!(sky_night_sky(2025, 6, 12, 3.5, 95.0, -83.53), -1);
     }
 }

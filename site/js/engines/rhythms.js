@@ -1,6 +1,9 @@
 // rhythms.js — browser API for simbiguity-rhythms-wasm.
 
 import { bridgeFromExports, loadBridge } from "./bridge.js";
+import { decodeFirefliesOutput, firefliesMethods } from "./rhythms-fireflies.js";
+
+export { decodeFirefliesOutput };
 
 /** Export prefix of the rhythms bridge. */
 export const ENGINE = "rhythms";
@@ -12,6 +15,10 @@ export const ABI_VERSION = 1;
 export const EXPORTS = Object.freeze([
   "rhythms_abi_version",
   "rhythms_cortex_eval",
+  "rhythms_fireflies_eval",
+  "rhythms_fireflies_live_init",
+  "rhythms_fireflies_live_step",
+  "rhythms_fireflies_torch_pulse",
   "rhythms_kuramoto_eval",
   "rhythms_kuramoto_live_init",
   "rhythms_kuramoto_live_step",
@@ -234,5 +241,7 @@ function rhythmsApi(bridge) {
       bridge.check(w.rhythms_wilson_cowan_eval(pExt, qExt, durationS, dt, BigInt(seed)));
       return decodeWilsonCowanOutput(readOut());
     },
+
+    ...firefliesMethods(bridge, readOut),
   };
 }

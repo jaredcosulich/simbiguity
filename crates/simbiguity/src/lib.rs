@@ -235,8 +235,8 @@ pub use simbiguity_perception as perception;
 
 /// The coupled-oscillator and neural-rhythm engine: Kuramoto phase networks,
 /// two-oscillator Adler locking and beating, Wilson–Cowan excitatory–inhibitory
-/// populations, and the Jansen–Rit cortical column alpha rhythm
-/// (`simbiguity-rhythms`).
+/// populations, Jansen–Rit cortical column alpha rhythm, and spatial
+/// pulse-coupled firefly swarms (`simbiguity-rhythms`).
 #[cfg(feature = "rhythms")]
 pub use simbiguity_rhythms as rhythms;
 
@@ -409,10 +409,11 @@ pub mod prelude {
     pub use simbiguity_puzzle::{Goal, Level, UndoStack};
     #[cfg(feature = "rhythms")]
     pub use simbiguity_rhythms::{
-        Coupling, FrequencyDistribution, JansenRit, JansenRitInput, JansenRitParams,
-        JansenRitState, OrderParameter, Pair, PairInput, PairMode, PairState, PhaseNetwork,
-        PhaseNetworkInput, PhaseNetworkState, RhythmsError, WilsonCowan, WilsonCowanInput,
-        WilsonCowanParams, WilsonCowanState,
+        inverse_state_function, state_function, Coupling, FireflyParams, FrequencyDistribution,
+        JansenRit, JansenRitInput, JansenRitParams, JansenRitState, LedSource, LineOccluder,
+        OrderParameter, Pair, PairInput, PairMode, PairState, PhaseNetwork, PhaseNetworkInput,
+        PhaseNetworkState, RhythmsError, Swarm, SwarmInput, SwarmState, WilsonCowan,
+        WilsonCowanInput, WilsonCowanParams, WilsonCowanState,
     };
     #[cfg(feature = "rivers")]
     pub use simbiguity_rivers::{

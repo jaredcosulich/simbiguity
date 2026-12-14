@@ -18,6 +18,10 @@
 //!   generating an EEG-like output in millivolts with a spontaneous ~10 Hz
 //!   alpha rhythm, plus thin [`power_spectrum`] and [`peak_frequency_hz`]
 //!   wrappers delegating to `simbiguity_signals`.
+//! - [`Swarm`]: spatial pulse-coupled firefly oscillators (Mirollo & Strogatz
+//!   1990) with concave state function, visibility radius, line-of-sight
+//!   occluders, external flashing LEDs, and Ermentrout (1991) frequency
+//!   adaptation.
 //!
 //! Every model implements [`simbiguity_core::Simulation`] and
 //! [`simbiguity_core::Snapshot`], integrates deterministically with RK4 +
@@ -30,12 +34,17 @@
 extern crate alloc;
 
 pub mod error;
+pub mod fireflies;
 pub mod jansen_rit;
 pub mod kuramoto;
 pub mod pair;
 pub mod wilson_cowan;
 
 pub use error::RhythmsError;
+pub use fireflies::{
+    inverse_state_function, state_function, FireflyParams, LedSource, LineOccluder, Swarm,
+    SwarmInput, SwarmState,
+};
 pub use jansen_rit::{
     jansen_rit_sigmoid, peak_frequency_hz, power_spectrum, JansenRit, JansenRitInput,
     JansenRitParams, JansenRitState,

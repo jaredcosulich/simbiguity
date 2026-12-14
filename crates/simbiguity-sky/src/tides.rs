@@ -249,200 +249,41 @@ impl ConstituentId {
     }
 
     fn spec(self) -> ConstituentSpec {
-        use ConstituentId::*;
-        match self {
-            M2 => ConstituentSpec {
-                c_t: 2.0,
-                c_s: -2.0,
-                c_h: 2.0,
-                c_p: 0.0,
-                c_pp: 0.0,
-                offset_deg: 0.0,
-            },
-            S2 => ConstituentSpec {
-                c_t: 2.0,
-                c_s: 0.0,
-                c_h: 0.0,
-                c_p: 0.0,
-                c_pp: 0.0,
-                offset_deg: 0.0,
-            },
-            N2 => ConstituentSpec {
-                c_t: 2.0,
-                c_s: -3.0,
-                c_h: 2.0,
-                c_p: 1.0,
-                c_pp: 0.0,
-                offset_deg: 0.0,
-            },
-            K2 => ConstituentSpec {
-                c_t: 2.0,
-                c_s: 0.0,
-                c_h: 2.0,
-                c_p: 0.0,
-                c_pp: 0.0,
-                offset_deg: 0.0,
-            },
-            K1 => ConstituentSpec {
-                c_t: 1.0,
-                c_s: 0.0,
-                c_h: 1.0,
-                c_p: 0.0,
-                c_pp: 0.0,
-                offset_deg: 90.0,
-            },
-            O1 => ConstituentSpec {
-                c_t: 1.0,
-                c_s: -2.0,
-                c_h: 1.0,
-                c_p: 0.0,
-                c_pp: 0.0,
-                offset_deg: -90.0,
-            },
-            P1 => ConstituentSpec {
-                c_t: 1.0,
-                c_s: 0.0,
-                c_h: -1.0,
-                c_p: 0.0,
-                c_pp: 0.0,
-                offset_deg: -90.0,
-            },
-            Q1 => ConstituentSpec {
-                c_t: 1.0,
-                c_s: -3.0,
-                c_h: 1.0,
-                c_p: 1.0,
-                c_pp: 0.0,
-                offset_deg: -90.0,
-            },
-            Nu2 => ConstituentSpec {
-                c_t: 2.0,
-                c_s: -3.0,
-                c_h: 4.0,
-                c_p: -1.0,
-                c_pp: 0.0,
-                offset_deg: 0.0,
-            },
-            L2 => ConstituentSpec {
-                c_t: 2.0,
-                c_s: -1.0,
-                c_h: 2.0,
-                c_p: -1.0,
-                c_pp: 0.0,
-                offset_deg: 180.0,
-            },
-            TwoN2 => ConstituentSpec {
-                c_t: 2.0,
-                c_s: -4.0,
-                c_h: 2.0,
-                c_p: 2.0,
-                c_pp: 0.0,
-                offset_deg: 0.0,
-            },
-            Mu2 => ConstituentSpec {
-                c_t: 2.0,
-                c_s: -4.0,
-                c_h: 4.0,
-                c_p: 0.0,
-                c_pp: 0.0,
-                offset_deg: 0.0,
-            },
-            T2 => ConstituentSpec {
-                c_t: 2.0,
-                c_s: 0.0,
-                c_h: -1.0,
-                c_p: 0.0,
-                c_pp: 1.0,
-                offset_deg: 0.0,
-            },
-            J1 => ConstituentSpec {
-                c_t: 1.0,
-                c_s: 1.0,
-                c_h: 1.0,
-                c_p: -1.0,
-                c_pp: 0.0,
-                offset_deg: 90.0,
-            },
-            OO1 => ConstituentSpec {
-                c_t: 1.0,
-                c_s: 2.0,
-                c_h: 1.0,
-                c_p: 0.0,
-                c_pp: 0.0,
-                offset_deg: 90.0,
-            },
-            S1 => ConstituentSpec {
-                c_t: 1.0,
-                c_s: 0.0,
-                c_h: 0.0,
-                c_p: 0.0,
-                c_pp: 0.0,
-                offset_deg: 0.0,
-            },
-            M4 => ConstituentSpec {
-                c_t: 4.0,
-                c_s: -4.0,
-                c_h: 4.0,
-                c_p: 0.0,
-                c_pp: 0.0,
-                offset_deg: 0.0,
-            },
-            M6 => ConstituentSpec {
-                c_t: 6.0,
-                c_s: -6.0,
-                c_h: 6.0,
-                c_p: 0.0,
-                c_pp: 0.0,
-                offset_deg: 0.0,
-            },
-            S4 => ConstituentSpec {
-                c_t: 4.0,
-                c_s: 0.0,
-                c_h: 0.0,
-                c_p: 0.0,
-                c_pp: 0.0,
-                offset_deg: 0.0,
-            },
-            MS4 => ConstituentSpec {
-                c_t: 4.0,
-                c_s: -2.0,
-                c_h: 2.0,
-                c_p: 0.0,
-                c_pp: 0.0,
-                offset_deg: 0.0,
-            },
-            Mf => ConstituentSpec {
-                c_t: 0.0,
-                c_s: 2.0,
-                c_h: 0.0,
-                c_p: 0.0,
-                c_pp: 0.0,
-                offset_deg: 0.0,
-            },
-            Mm => ConstituentSpec {
-                c_t: 0.0,
-                c_s: 1.0,
-                c_h: 0.0,
-                c_p: -1.0,
-                c_pp: 0.0,
-                offset_deg: 0.0,
-            },
-            Ssa => ConstituentSpec {
-                c_t: 0.0,
-                c_s: 0.0,
-                c_h: 2.0,
-                c_p: 0.0,
-                c_pp: 0.0,
-                offset_deg: 0.0,
-            },
-            Sa => ConstituentSpec {
-                c_t: 0.0,
-                c_s: 0.0,
-                c_h: 1.0,
-                c_p: 0.0,
-                c_pp: 0.0,
-                offset_deg: 0.0,
-            },
+        // [c_t, c_s, c_h, c_p, c_pp, offset_quarter_turns] indexed by ConstituentId discriminant.
+        const SPECS: [[i8; 6]; 24] = [
+            [2, -2, 2, 0, 0, 0],  // M2
+            [2, 0, 0, 0, 0, 0],   // S2
+            [2, -3, 2, 1, 0, 0],  // N2
+            [2, 0, 2, 0, 0, 0],   // K2
+            [1, 0, 1, 0, 0, 1],   // K1 (+90°)
+            [1, -2, 1, 0, 0, -1], // O1 (-90°)
+            [1, 0, -1, 0, 0, -1], // P1 (-90°)
+            [1, -3, 1, 1, 0, -1], // Q1 (-90°)
+            [2, -3, 4, -1, 0, 0], // Nu2
+            [2, -1, 2, -1, 0, 2], // L2 (+180°)
+            [2, -4, 2, 2, 0, 0],  // TwoN2
+            [2, -4, 4, 0, 0, 0],  // Mu2
+            [2, 0, -1, 0, 1, 0],  // T2
+            [1, 1, 1, -1, 0, 1],  // J1 (+90°)
+            [1, 2, 1, 0, 0, 1],   // OO1 (+90°)
+            [1, 0, 0, 0, 0, 0],   // S1
+            [4, -4, 4, 0, 0, 0],  // M4
+            [6, -6, 6, 0, 0, 0],  // M6
+            [4, 0, 0, 0, 0, 0],   // S4
+            [4, -2, 2, 0, 0, 0],  // MS4
+            [0, 2, 0, 0, 0, 0],   // Mf
+            [0, 1, 0, -1, 0, 0],  // Mm
+            [0, 0, 2, 0, 0, 0],   // Ssa
+            [0, 0, 1, 0, 0, 0],   // Sa
+        ];
+        let s = SPECS[self as usize];
+        ConstituentSpec {
+            c_t: f64::from(s[0]),
+            c_s: f64::from(s[1]),
+            c_h: f64::from(s[2]),
+            c_p: f64::from(s[3]),
+            c_pp: f64::from(s[4]),
+            offset_deg: f64::from(s[5]) * 90.0,
         }
     }
 }

@@ -442,7 +442,7 @@ kelvin, or `0` for CIE daylight (D65).
 | Group | Exports |
 |---|---|
 | status | `rhythms_abi_version`, `rhythms_last_error_len`, `rhythms_last_error_ptr`, `rhythms_out_len`, `rhythms_out_ptr` |
-| simulation | `rhythms_cortex_eval`, `rhythms_kuramoto_eval`, `rhythms_kuramoto_live_init`, `rhythms_kuramoto_live_step`, `rhythms_pair_eval`, `rhythms_pair_live_init`, `rhythms_pair_live_step`, `rhythms_wilson_cowan_eval` |
+| simulation | `rhythms_cortex_eval`, `rhythms_fireflies_eval`, `rhythms_fireflies_live_init`, `rhythms_fireflies_live_step`, `rhythms_fireflies_torch_pulse`, `rhythms_kuramoto_eval`, `rhythms_kuramoto_live_init`, `rhythms_kuramoto_live_step`, `rhythms_pair_eval`, `rhythms_pair_live_init`, `rhythms_pair_live_step`, `rhythms_wilson_cowan_eval` |
 
 ### learn: `simbiguity_learn_wasm.wasm`, `engines/learn.js`
 
@@ -493,6 +493,7 @@ kelvin, or `0` for CIE daylight (D65).
 |---|---|
 | status | `sky_abi_version`, `sky_last_error_len`, `sky_last_error_ptr`, `sky_out_len`, `sky_out_ptr` |
 | tides | `sky_tides_equilibrium`, `sky_tides_equilibrium_bulge_ring`, `sky_tides_station_constituents`, `sky_tides_station_predict` |
+| night sky | `sky_night_sky` |
 
 ### locomotion: `simbiguity_locomotion_wasm.wasm`, `engines/locomotion.js`
 

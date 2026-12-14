@@ -282,6 +282,12 @@ pub const TIMING_TEST_INVENTORY: &[InventoryEntry] = &[
         kind: TimingKind::ClockUnitTest,
         guards: "ocean ratio measurement helper invariants",
     },
+    InventoryEntry {
+        file: "crates/simbiguity-rhythms/tests/acceptance.rs",
+        test: "ten_thousand_fireflies_step",
+        kind: TimingKind::RealtimeBudget,
+        guards: "10,000 spatially coupled fireflies single 60 Hz step <= 1 ms advisory real-time budget",
+    },
 ];
 
 /// Collects every `.rs` file under `crates/` and `xtask/`, sorted by path,

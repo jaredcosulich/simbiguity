@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fireflies: Pulse-Coupled Oscillators &amp; Spatial Synchrony · simbiguity</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6f5f2;
+      --card: #ffffff;
+      --ink: #1b1f27;
+      --muted: #5b6170;
+      --border: #dfddd6;
+      --accent: #1d4ed8;
+    }
+    html { background: var(--bg); }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 1180px;
+      margin: 0.75rem auto 1.4rem;
+      padding: 0 1.2rem;
+      line-height: 1.42;
+      color: var(--ink);
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 1rem;
+      margin-bottom: 0.2rem;
+    }
+    h1 { margin: 0; font-size: 1.48rem; letter-spacing: -0.02em; }
+    .back-link { color: var(--muted); text-decoration: none; font-size: 0.88rem; }
+    .back-link:hover { color: var(--ink); text-decoration: underline; }
+    .lede { color: var(--muted); margin: 0.15rem 0 0.6rem; max-width: 96ch; font-size: 0.9rem; }
+
+    .tabs { display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 0.45rem 0 0.65rem; }
+    button {
+      font: inherit;
+      font-size: 0.85rem;
+      padding: 0.36rem 0.9rem;
+      border-radius: 999px;
+      border: 1px solid #c9c6bd;
+      background: var(--card);
+      color: var(--ink);
+      cursor: pointer;
+    }
+    button:hover { border-color: var(--ink); }
+    .tabs button[aria-selected="true"] {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+      font-weight: 600;
+    }
+    .btn-primary {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+      border-radius: 6px;
+      padding: 0.34rem 0.85rem;
+      font-weight: 600;
+    }
+    .btn-torch {
+      background: #fef3c7;
+      color: #78350f;
+      border-color: #d97706;
+      border-radius: 6px;
+      padding: 0.34rem 0.85rem;
+      font-weight: 600;
+    }
+    .btn-torch:hover { background: #fde68a; border-color: #b45309; }
+    .btn-subtle { border-radius: 6px; padding: 0.32rem 0.78rem; font-size: 0.83rem; }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.85rem 1.05rem;
+      margin-bottom: 0.75rem;
+    }
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 0.25rem;
+    }
+    .panel h2 { margin: 0; font-size: 1.05rem; }
+    .panel-note { color: var(--muted); font-size: 0.86rem; margin: 0 0 0.65rem; }
+
+    .stage {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(290px, 1fr);
+      gap: 0.9rem;
+      align-items: start;
+    }
+    @media (max-width: 900px) { .stage { grid-template-columns: 1fr; } }
+
+    canvas {
+      width: 100%;
+      display: block;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    #meadow-canvas { aspect-ratio: 16 / 10; background: #070d1c; cursor: pointer; }
+    #chart-canvas { aspect-ratio: 16 / 9; background: #fafaf7; }
+
+    .side-col { display: flex; flex-direction: column; gap: 0.65rem; }
+
+    .readouts {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.45rem 0.75rem;
+      padding: 0.6rem 0.75rem;
+      border-radius: 8px;
+      background: #f9f8f4;
+      border: 1px solid #eceae2;
+      font-size: 0.84rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .readout-item { display: flex; flex-direction: column; }
+    .readout-item span { color: var(--muted); font-size: 0.77rem; }
+    .readout-item strong { color: var(--ink); font-size: 0.95rem; }
+    .readout-wide { grid-column: 1 / -1; }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.65rem 1.15rem;
+      margin-top: 0.7rem;
+      padding-top: 0.65rem;
+      border-top: 1px solid #efede7;
+      font-size: 0.84rem;
+    }
+    .slider-label {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      flex: 1 1 200px;
+    }
+    .slider-label input[type="range"] { flex: 1; accent-color: var(--accent); }
+    .mono { font-family: ui-monospace, SFMono-Regular, monospace; font-size: 0.81rem; min-width: 4.5ch; text-align: right; }
+    .check-label { display: inline-flex; align-items: center; gap: 0.35rem; cursor: pointer; }
+
+    #status-msg {
+      padding: 0.45rem 0.75rem;
+      border-radius: 6px;
+      margin-bottom: 0.6rem;
+      font-size: 0.85rem;
+      background: #eef2ff;
+      color: #1e3a8a;
+    }
+    #status-msg.error { background: #fef2f2; color: #991b1b; }
+    .caption { font-size: 0.82rem; color: var(--muted); margin: 0.4rem 0 0; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Fireflies: Pulse-Coupled Oscillators &amp; Spatial Synchrony</h1>
+    <a class="back-link" href="../../">← All simbiguity demos</a>
+  </header>
+  <p class="lede">
+    Each firefly charges along Mirollo &amp; Strogatz's (1990) concave state curve and nudges neighbours forward when it flashes.
+    Wide sight locks the whole meadow into unison; short sight turns synchrony into travelling waves of light; Ermentrout's (1991)
+    frequency adaptation lets a flashing torch lead the swarm — lit by real Krisciunas–Schaefer moonlight from <code>simbiguity-sky</code>.
+  </p>
+
+  <div id="status-msg">Loading fireflies &amp; night-sky WebAssembly engines…</div>
+
+  <nav class="tabs" role="tablist" aria-label="Firefly scenarios">
+    <button type="button" role="tab" data-scene="dusk" aria-selected="true">Dusk: random to unison</button>
+    <button type="button" role="tab" data-scene="waves" aria-selected="false">Short visibility: travelling waves</button>
+    <button type="button" role="tab" data-scene="torch" aria-selected="false">Torch leader (Ermentrout)</button>
+  </nav>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2 id="scene-title">Dusk: random flickering becoming unison</h2>
+      <span id="sky-badge" class="mono" style="color: var(--muted); min-width: auto;">Smoky Mountains · Moonlight</span>
+    </div>
+    <p id="scene-blurb" class="panel-note"></p>
+
+    <div class="stage">
+      <div>
+        <canvas id="meadow-canvas" width="720" height="450" aria-label="Moonlit firefly meadow"></canvas>
+        <p class="caption" id="meadow-caption">
+          Click the meadow or press <strong>Space</strong> to send a manual torch flash across the field.
+        </p>
+      </div>
+
+      <div class="side-col">
+        <canvas id="chart-canvas" width="420" height="236" aria-label="Order parameter and frequency chart"></canvas>
+        <div class="readouts">
+          <div class="readout-item">
+            <span>Order parameter r</span>
+            <strong id="ro-order">–</strong>
+          </div>
+          <div class="readout-item">
+            <span>Swarm time</span>
+            <strong id="ro-time">–</strong>
+          </div>
+          <div class="readout-item">
+            <span>Mean flash rate</span>
+            <strong id="ro-freq">–</strong>
+          </div>
+          <div class="readout-item">
+            <span>Torch target</span>
+            <strong id="ro-torch">Off</strong>
+          </div>
+          <div class="readout-item">
+            <span>Lit fireflies</span>
+            <strong id="ro-lit">–</strong>
+          </div>
+          <div class="readout-item">
+            <span>Visibility range</span>
+            <strong id="ro-vis">–</strong>
+          </div>
+          <div class="readout-item readout-wide">
+            <span>Night sky (simbiguity-sky · Krisciunas–Schaefer)</span>
+            <strong id="ro-moon">–</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls-row">
+      <button type="button" id="play-btn" class="btn-primary">Pause</button>
+      <button type="button" id="pulse-btn" class="btn-torch">Flash torch now</button>
+      <button type="button" id="reset-btn" class="btn-subtle">Reset swarm</button>
+      <label class="check-label">
+        <input type="checkbox" id="torch-toggle">
+        Periodic torch
+      </label>
+      <label class="check-label">
+        <input type="checkbox" id="occluder-toggle">
+        Stone wall occluder
+      </label>
+    </div>
+
+    <div class="controls-row">
+      <label class="slider-label">
+        Visibility
+        <input id="radius-slider" type="range" min="6" max="90" step="1" value="90">
+        <span id="radius-val" class="mono">All</span>
+      </label>
+      <label class="slider-label">
+        Pulse ε
+        <input id="epsilon-slider" type="range" min="0" max="0.08" step="0.001" value="0.004">
+        <span id="epsilon-val" class="mono">0.004</span>
+      </label>
+      <label class="slider-label">
+        Adaptation
+        <input id="adapt-slider" type="range" min="0" max="0.20" step="0.01" value="0.08">
+        <span id="adapt-val" class="mono">0.08</span>
+      </label>
+      <label class="slider-label">
+        Torch period
+        <input id="torch-period-slider" type="range" min="0.72" max="1.42" step="0.02" value="1.20">
+        <span id="torch-period-val" class="mono">1.20 s</span>
+      </label>
+    </div>
+  </section>
+
+  <script type="module" src="./demo.js"></script>
+</body>
+</html>

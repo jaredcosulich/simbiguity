@@ -12,7 +12,12 @@ use simbiguity_rhythms::{
 };
 
 mod cortex;
+mod fireflies;
 pub use cortex::{rhythms_cortex_eval, rhythms_wilson_cowan_eval};
+pub use fireflies::{
+    rhythms_fireflies_eval, rhythms_fireflies_live_init, rhythms_fireflies_live_step,
+    rhythms_fireflies_torch_pulse,
+};
 
 struct LiveKuramoto {
     net: PhaseNetwork,
@@ -62,7 +67,7 @@ pub(crate) fn write_out_buf(out: Vec<f64>) -> i32 {
     len
 }
 
-fn set_error_msg(msg: &str) -> i32 {
+pub(crate) fn set_error_msg(msg: &str) -> i32 {
     unsafe {
         LAST_ERROR = msg.to_string();
     }
@@ -455,6 +460,36 @@ mod tests {
             assert!(wc_len > 0);
             let wc_out = read_out();
             assert!(wc_out[3] - wc_out[2] > 0.1);
+        }
+    }
+
+    /// The rhythms WASM bridge evaluates batch and live firefly swarms,
+    /// handles manual torch pulses and occluders, and rejects invalid inputs.
+    #[test]
+    fn fireflies_eval_live_and_torch_pulse_validation() {
+        unsafe {
+            assert!(rhythms_fireflies_eval(0, 60.0, 0.02, 90.0, 0.0, 0, 1.0, 0, 5.0, 0.02, 1) < 0);
+            assert!(rhythms_fireflies_eval(20, 0.0, 0.02, 90.0, 0.0, 0, 1.0, 0, 5.0, 0.02, 1) < 0);
+            assert!(
+                rhythms_fireflies_eval(20, 60.0, 0.02, 90.0, 0.0, 0, 1.0, 0, -1.0, 0.02, 1) < 0
+            );
+            assert!(rhythms_fireflies_eval(20, 60.0, 0.02, 90.0, 0.0, 0, 1.0, 0, 5.0, 0.0, 1) < 0);
+
+            let len = rhythms_fireflies_eval(24, 60.0, 0.03, 90.0, 0.05, 1, 1.15, 1, 4.0, 0.02, 42);
+            assert!(len > 0);
+            let out = read_out();
+            assert_eq!(out.len(), len as usize);
+            assert!(out[0] > 3.9);
+            assert!(out[1] >= 0.0 && out[1] <= 1.0);
+            assert_eq!(out[7] as usize, 24);
+
+            assert!(rhythms_fireflies_live_init(0, 60.0, 0.02, 90.0, 0.0, 0, 1.0, 0, 42) < 0);
+            assert!(rhythms_fireflies_live_init(16, 60.0, 0.02, 10.0, 0.05, 0, 1.2, 0, 42) > 0);
+            assert!(rhythms_fireflies_live_step(0.02, 10.0, 0.05, 1, 1.2, 1, 2, 0.0) < 0);
+            assert!(rhythms_fireflies_live_step(0.02, 15.0, 0.05, 1, 1.2, 1, 3, 0.02) > 0);
+            assert!(rhythms_fireflies_live_step(0.02, 15.0, 0.05, 0, 1.2, 0, 2, 0.02) > 0);
+            assert!(rhythms_fireflies_torch_pulse(0.14, 0.0) < 0);
+            assert!(rhythms_fireflies_torch_pulse(0.14, 0.02) > 0);
         }
     }
 

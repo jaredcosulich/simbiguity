@@ -6,11 +6,13 @@ import {
   ENGINE,
   EXPORTS,
   decodeCortexOutput,
+  decodeFirefliesOutput,
   decodeKuramotoOutput,
   decodePairOutput,
   decodeWilsonCowanOutput,
   rhythmsFromExports,
 } from "./rhythms.js";
+import { firefliesMethods } from "./rhythms-fireflies.js";
 
 describe("rhythmsDecoders", () => {
   // Decodes Kuramoto output buffer into order parameter, phases, frequencies, and history.
@@ -77,6 +79,57 @@ describe("rhythmsDecoders", () => {
     assert.ok(Math.abs(out.amplitude - 0.5) < 1e-12);
     assert.equal(out.trace.length, 2);
   });
+
+  // Decodes fireflies swarm output buffer with torch phase handling and rejects short buffers.
+  it("decodes fireflies buffer with fireflies history and torch state", () => {
+    const raw = [
+      42.3,
+      0.995,
+      0.4,
+      0.82,
+      0.25,
+      0.9,
+      60.0,
+      2,
+      -5.0,
+      1.0,
+      2.0,
+      0.1,
+      0.95,
+      0.82,
+      5.0,
+      1.5,
+      -3.0,
+      0.12,
+      0.9,
+      0.83,
+      2,
+      0.0,
+      0.1,
+      0.05,
+      1.0,
+      42.3,
+      0.995,
+      1.0,
+      0.82,
+    ];
+    const out = decodeFirefliesOutput(raw);
+    assert.equal(out.time, 42.3);
+    assert.equal(out.r, 0.995);
+    assert.equal(out.meanFreqHz, 0.82);
+    assert.equal(out.torchPhase, 0.25);
+    assert.equal(out.torchFlash, 0.9);
+    assert.equal(out.fieldSize, 60.0);
+    assert.equal(out.fireflies.length, 2);
+    assert.equal(out.fireflies[0].x, -5.0);
+    assert.equal(out.history.length, 2);
+    assert.equal(out.history[1].flashFraction, 1.0);
+
+    const noTorch = decodeFirefliesOutput([1.0, 0.5, 0.0, 1.0, Number.NaN, 0.0, 60.0, 0, 0]);
+    assert.equal(noTorch.torchPhase, null);
+    assert.deepEqual(noTorch.fireflies, []);
+    assert.throws(() => decodeFirefliesOutput([1, 2]), RangeError);
+  });
 });
 
 describe("rhythmsFromExports", () => {
@@ -110,6 +163,14 @@ describe("rhythmsFromExports", () => {
       rhythms_pair_live_step: () => writeOut([1.0, 0.5236, Number.NaN, 1.0, 0.1, 0.9, 1, 0.02, 1.0, 0.1, 0.9]),
       rhythms_cortex_eval: () => writeOut([10.5, 0.85, 2.0, 8.0, 5.0, 1, 0.0, 5.0, 1, 10.5, 9.0]),
       rhythms_wilson_cowan_eval: () => writeOut([0.3, 0.2, 0.1, 0.4, 1, 0.5, 0.3, 0.2]),
+      rhythms_fireflies_eval: () =>
+        writeOut([40.0, 0.99, 0.1, 1.0, Number.NaN, 0.0, 60.0, 1, 0, 1, 0, 0.2, 0.8, 1.0, 1, 40.0, 0.99, 1.0, 1.0]),
+      rhythms_fireflies_live_init: () =>
+        writeOut([0.0, 0.1, 0.0, 1.0, Number.NaN, 0.0, 60.0, 1, 0, 1, 0, 0.1, 0.0, 1.0, 1, 0.0, 0.1, 0.0, 1.0]),
+      rhythms_fireflies_live_step: () =>
+        writeOut([0.04, 0.2, 0.0, 0.98, 0.1, 0.5, 60.0, 1, 0, 1, 0, 0.2, 0.5, 0.98, 1, 0.04, 0.2, 0.5, 0.98]),
+      rhythms_fireflies_torch_pulse: () =>
+        writeOut([0.06, 0.6, 0.0, 0.95, 0.0, 1.0, 60.0, 1, 0, 1, 0, 0.0, 1.0, 0.95, 1, 0.06, 0.6, 1.0, 0.95]),
     };
 
     const api = rhythmsFromExports(exports);
@@ -122,5 +183,16 @@ describe("rhythmsFromExports", () => {
     assert.equal(api.stepLivePair().phi, 0.9);
     assert.equal(api.evalCortex().peakFreqHz, 10.5);
     assert.equal(api.evalWilsonCowan().eFinal, 0.3);
+    assert.equal(api.evalFireflies().r, 0.99);
+    assert.equal(api.initLiveFireflies().time, 0.0);
+    assert.equal(api.stepLiveFireflies({ torchEnabled: true }).torchPhase, 0.1);
+    assert.equal(api.pulseFirefliesTorch().torchFlash, 1.0);
+
+    const direct = firefliesMethods(
+      { exports, check: (code) => code },
+      () => Array.from(new Float64Array(mem.buffer, 64, outLen)),
+    );
+    assert.equal(direct.evalFireflies({ n: 10 }).r, 0.99);
+    assert.equal(direct.pulseFirefliesTorch({ strength: 0.2 }).torchFlash, 1.0);
   });
 });

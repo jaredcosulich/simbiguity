@@ -589,6 +589,23 @@
     "testFile": "site/js/frame-pacer.test.js"
   },
   {
+    "description": "Interactive locomotion demo showing horse gaits, human walk-to-run transition, dog over bumpy terrain, and side-by-side Hildebrand footfall diagrams",
+    "filePath": "site/demos/gaits/index.html",
+    "name": "GaitsPage",
+    "scenarios": [
+      "gaits-horse-walk-inverted-pendulum",
+      "gaits-horse-trot-diagonal-pairs",
+      "gaits-horse-gallop-transverse-4-beat",
+      "gaits-human-walk-to-run-transition",
+      "gaits-dog-trotting-over-bumpy-ground",
+      "gaits-hildebrand-footfall-diagrams-side-by-side"
+    ],
+    "tags": [
+      "locomotion",
+      "gaits-demo"
+    ]
+  },
+  {
     "description": "Helper for GameState",
     "filePath": "site/demos/circuit-puzzles/game-state.js",
     "name": "GameState",
@@ -2457,6 +2474,15 @@
       "realistic-look"
     ],
     "testFile": "crates/simbiguity-render/src/shadow_pass.rs"
+  },
+  {
+    "description": "Computes Farley et al. allometric leg stiffness k = 715 * M^0.67 N/m",
+    "filePath": "crates/simbiguity-locomotion/src/allometry.rs",
+    "name": "allometric_leg_stiffness",
+    "tags": [
+      "locomotion"
+    ],
+    "testFile": "crates/simbiguity-locomotion/tests/acceptance.rs"
   },
   {
     "description": "GGX roughness parameter alpha = roughness squared, clamped so a mirror stays finite.",
@@ -10662,6 +10688,16 @@
     "testFile": "site/demos/fluids/components/components.test.js"
   },
   {
+    "description": "Clamps a numeric value to an inclusive [lo, hi] range",
+    "filePath": "site/demos/gaits/state.js",
+    "name": "clamp",
+    "tags": [
+      "locomotion",
+      "gaits-demo"
+    ],
+    "testFile": "site/demos/gaits/state.test.js"
+  },
+  {
     "description": "Clamps a numeric parameter into [lo, hi] for hemodynamics URL hash validation and event snapping.",
     "filePath": "site/demos/hemodynamics/state.js",
     "name": "clamp",
@@ -14117,6 +14153,16 @@
     "testFile": "site/js/engines/signals.test.js"
   },
   {
+    "description": "Decodes a flat f64 WASM output buffer into an animal pose, leg IK, and history object",
+    "filePath": "site/js/engines/locomotion.js",
+    "name": "decodeAnimalOutput",
+    "tags": [
+      "locomotion",
+      "wasm-bridge"
+    ],
+    "testFile": "site/js/engines/locomotion.test.js"
+  },
+  {
     "description": "Decodes packed axon propagation spacetime buffers and electrode traces from WASM f64 slices.",
     "filePath": "site/js/engines/neurons-decode.js",
     "name": "decodeAxonPropagate",
@@ -14191,6 +14237,16 @@
       "browser-api"
     ],
     "testFile": "site/js/engines/optics.test.js"
+  },
+  {
+    "description": "Decodes a flat f64 WASM output buffer into four Hildebrand diagram datasets",
+    "filePath": "site/js/engines/locomotion.js",
+    "name": "decodeDiagramsOutput",
+    "tags": [
+      "locomotion",
+      "wasm-bridge"
+    ],
+    "testFile": "site/js/engines/locomotion.test.js"
   },
   {
     "description": "Unpacks the flat Float64Array output of signals_epochs_eval into summary, ERP traces, and root-N curve.",
@@ -14579,6 +14635,15 @@
     "testFile": "crates/simbiguity-perception-wasm/src/lib.rs"
   },
   {
+    "description": "Decodes an integer gait override code from WASM into an Option<Gait>",
+    "filePath": "crates/simbiguity-locomotion-wasm/src/lib.rs",
+    "name": "decode_gait_override",
+    "tags": [
+      "locomotion"
+    ],
+    "testFile": "crates/simbiguity-locomotion-wasm/src/lib.rs"
+  },
+  {
     "description": "Decodes a numeric ABI code (0/1) into Hemisphere::Left or Hemisphere::Right.",
     "filePath": "crates/simbiguity-perception-wasm/src/retinotopy.rs",
     "name": "decode_hemi",
@@ -14658,6 +14723,15 @@
     "filePath": "crates/simbiguity-circuits-puzzle/src/share.rs",
     "name": "decode_solution",
     "testFile": "crates/simbiguity-circuits-puzzle/src/share.rs"
+  },
+  {
+    "description": "Decodes a numeric species identifier from WASM into a Species enum",
+    "filePath": "crates/simbiguity-locomotion-wasm/src/lib.rs",
+    "name": "decode_species",
+    "tags": [
+      "locomotion"
+    ],
+    "testFile": "crates/simbiguity-locomotion-wasm/src/lib.rs"
   },
   {
     "description": "Decodes one sRGB-encoded channel (`0..=1`) back to linear light: the inverse of [`encode_srgb`].",
@@ -14836,6 +14910,16 @@
     "filePath": "site/demos/turbid/state.js",
     "name": "defaultState",
     "testFile": "site/demos/turbid/state.test.js"
+  },
+  {
+    "description": "Returns default speed, gait, terrain, and seed state for a gaits demo panel",
+    "filePath": "site/demos/gaits/state.js",
+    "name": "defaultStateForPanel",
+    "tags": [
+      "locomotion",
+      "gaits-demo"
+    ],
+    "testFile": "site/demos/gaits/state.test.js"
   },
   {
     "description": "The opening three-quarter orbit camera of the 3D circuit.",
@@ -15043,6 +15127,16 @@
     "filePath": "site/demos/rhythms/state.js",
     "name": "describePairRegime",
     "testFile": "site/demos/rhythms/state.test.js"
+  },
+  {
+    "description": "Generates a plain-language biomechanical summary for the active demo panel",
+    "filePath": "site/demos/gaits/readouts.js",
+    "name": "describePanelState",
+    "tags": [
+      "locomotion",
+      "gaits-demo"
+    ],
+    "testFile": "site/demos/gaits/readouts.test.js"
   },
   {
     "description": "Fallback surface-group classifier for general PBR scenes based on shading mode, transmission, subsurface, and metallic flags.",
@@ -15655,6 +15749,16 @@
     ]
   },
   {
+    "description": "Renders the side-view articulated animal, scrolling terrain, COM trace, and badges",
+    "filePath": "site/demos/gaits/scene-view.js",
+    "name": "drawAnimalScene",
+    "tags": [
+      "locomotion",
+      "gaits-demo"
+    ],
+    "testFile": "site/demos/gaits/views.test.js"
+  },
+  {
     "description": "Draws a haloed vector arrow on a 2D canvas context for dipole markers and heart vectors.",
     "filePath": "site/demos/bioelectric/draw-utils.js",
     "name": "drawArrow",
@@ -15795,6 +15899,16 @@
     ]
   },
   {
+    "description": "Renders the dashed centre-of-mass trajectory ribbon showing vaults vs bounces",
+    "filePath": "site/demos/gaits/scene-view.js",
+    "name": "drawComTrajectory",
+    "tags": [
+      "locomotion",
+      "gaits-demo"
+    ],
+    "testFile": "site/demos/gaits/views.test.js"
+  },
+  {
     "description": "Draws the flattened Horton & Hoyt V1 cortical sheet, V1/V2 vertical-meridian border, eccentricity ticks and lesions.",
     "filePath": "site/demos/perception/retinotopy-view.js",
     "name": "drawCortexSheet",
@@ -15842,6 +15956,16 @@
       "demo"
     ],
     "testFile": "site/demos/caustics/depth-chart.test.js"
+  },
+  {
+    "description": "Renders one Hildebrand comparison card for walk, trot, pace, or gallop",
+    "filePath": "site/demos/gaits/diagrams-view.js",
+    "name": "drawDiagramCard",
+    "tags": [
+      "locomotion",
+      "gaits-demo"
+    ],
+    "testFile": "site/demos/gaits/views.test.js"
   },
   {
     "description": "Draws the projected current dipole dot and orientation arrow (or radial bullseye) on a topoplot.",
@@ -15954,6 +16078,16 @@
     "testFile": "site/demos/rhythms/views.test.js"
   },
   {
+    "description": "Renders the live Hildebrand footfall bar chart and Froude regime gauge",
+    "filePath": "site/demos/gaits/footfall-view.js",
+    "name": "drawFootfallChart",
+    "tags": [
+      "locomotion",
+      "gaits-demo"
+    ],
+    "testFile": "site/demos/gaits/views.test.js"
+  },
+  {
     "description": "Encodes the world's current frame, uploads each mesh the first time it appears, and replays the draw-command buffer on the WebGL2 executor.",
     "filePath": "site/examples/box-drop/draw-frame.js",
     "name": "drawFrame",
@@ -15961,6 +16095,16 @@
       "browser-api"
     ],
     "testFile": "site/examples/box-drop/draw-frame.test.js"
+  },
+  {
+    "description": "Renders the Froude-number regime bar with walk/trot/canter/gallop threshold ticks",
+    "filePath": "site/demos/gaits/footfall-view.js",
+    "name": "drawFroudeGauge",
+    "tags": [
+      "locomotion",
+      "gaits-demo"
+    ],
+    "testFile": "site/demos/gaits/views.test.js"
   },
   {
     "description": "Validates the bound full-screen pass program and issues a 3-vertex full-screen triangle draw.",
@@ -16009,6 +16153,16 @@
       "neurons",
       "demo"
     ]
+  },
+  {
+    "description": "Draws world-metre vertical grid lines and the filled terrain profile curve",
+    "filePath": "site/demos/gaits/scene-view.js",
+    "name": "drawGridAndGround",
+    "tags": [
+      "locomotion",
+      "gaits-demo"
+    ],
+    "testFile": "site/demos/gaits/views.test.js"
   },
   {
     "description": "Fills and strokes the padded chart plot area and returns its inner width and height.",
@@ -16087,6 +16241,16 @@
     ]
   },
   {
+    "description": "Draws the biped human torso, head, and counter-swinging arm silhouette",
+    "filePath": "site/demos/gaits/scene-view.js",
+    "name": "drawHumanBody",
+    "tags": [
+      "locomotion",
+      "gaits-demo"
+    ],
+    "testFile": "site/demos/gaits/views.test.js"
+  },
+  {
     "description": "Draws the bound mesh once per xyz offset with an instanced attribute.",
     "filePath": "site/js/gl-ops.js",
     "name": "drawInstanced",
@@ -16141,6 +16305,16 @@
       "demo"
     ],
     "testFile": "site/demos/tides/views.test.js"
+  },
+  {
+    "description": "Draws one articulated two-link leg with joints, contact glow, and optional SLIP spring",
+    "filePath": "site/demos/gaits/scene-view.js",
+    "name": "drawLeg",
+    "tags": [
+      "locomotion",
+      "gaits-demo"
+    ],
+    "testFile": "site/demos/gaits/views.test.js"
   },
   {
     "description": "Draws one color swatch and label entry in the orbital bulge diagram legend.",
@@ -16492,6 +16666,16 @@
     ]
   },
   {
+    "description": "Draws the horse or dog torso capsule, neck, head, snout, ear, and tail",
+    "filePath": "site/demos/gaits/scene-view.js",
+    "name": "drawQuadrupedBody",
+    "tags": [
+      "locomotion",
+      "gaits-demo"
+    ],
+    "testFile": "site/demos/gaits/views.test.js"
+  },
+  {
     "description": "Draws simple and choice RT histograms overlaid with exact ex-Gaussian PDFs and Donders subtraction bracket.",
     "filePath": "site/demos/perception/reaction-view.js",
     "name": "drawReactionDistributions",
@@ -16589,6 +16773,16 @@
       "learn",
       "demo"
     ]
+  },
+  {
+    "description": "Draws the top-left gait/Froude pill badge and top-right physics model label",
+    "filePath": "site/demos/gaits/scene-view.js",
+    "name": "drawSceneBadges",
+    "tags": [
+      "locomotion",
+      "gaits-demo"
+    ],
+    "testFile": "site/demos/gaits/views.test.js"
   },
   {
     "description": "Draws the noise and signal-plus-noise evidence PDFs, d' peak bracket, and cautious/bold criteria.",
@@ -16719,6 +16913,16 @@
     "testFile": "site/demos/rhythms/views.test.js"
   },
   {
+    "description": "Draws a coiled SLIP spring overlay along a stance leg on a 2D canvas",
+    "filePath": "site/demos/gaits/canvas-utils.js",
+    "name": "drawSpringSegment",
+    "tags": [
+      "locomotion",
+      "gaits-demo"
+    ],
+    "testFile": "site/demos/gaits/views.test.js"
+  },
+  {
     "description": "Draws the trial-by-trial Levitt staircase trajectory, correct/miss/reversal markers and threshold lines.",
     "filePath": "site/demos/perception/staircase-view.js",
     "name": "drawStaircaseChart",
@@ -16729,6 +16933,16 @@
       "perception",
       "demo"
     ]
+  },
+  {
+    "description": "Draws Hildebrand stance contact bars and aerial flight shading for a sample history",
+    "filePath": "site/demos/gaits/canvas-utils.js",
+    "name": "drawStanceBars",
+    "tags": [
+      "locomotion",
+      "gaits-demo"
+    ],
+    "testFile": "site/demos/gaits/views.test.js"
   },
   {
     "description": "Draws the clickable neural stimulus track with event pins or sustained block region and time ticks.",
@@ -16785,6 +16999,16 @@
       "bioelectric",
       "demo"
     ]
+  },
+  {
+    "description": "Transforms local body coordinates by pitch and dispatches human or quadruped drawing",
+    "filePath": "site/demos/gaits/scene-view.js",
+    "name": "drawTorsoAndHead",
+    "tags": [
+      "locomotion",
+      "gaits-demo"
+    ],
+    "testFile": "site/demos/gaits/views.test.js"
   },
   {
     "description": "Resizes the canvas, ensures active meshes are uploaded, executes one WebGL2 frame, and writes live readouts.",
@@ -17416,6 +17640,15 @@
       "house-culling"
     ],
     "testFile": "crates/simbiguity-render/src/frame.rs"
+  },
+  {
+    "description": "Encodes a Gait enum into its flat f64 numeric code for WASM output",
+    "filePath": "crates/simbiguity-locomotion-wasm/src/lib.rs",
+    "name": "encode_gait",
+    "tags": [
+      "locomotion"
+    ],
+    "testFile": "crates/simbiguity-locomotion-wasm/src/lib.rs"
   },
   {
     "description": "Encodes normalised heights into a grayscale RGBA8 image (`0` = trough, `255` = crest; flat surfaces encode `255`) and returns `(height_img, range)`.",
@@ -21636,6 +21869,16 @@
     "testFile": "site/status/realism-section.test.js"
   },
   {
+    "description": "Formats a lowercase gait identifier into a capitalized display label",
+    "filePath": "site/demos/gaits/readouts.js",
+    "name": "formatGaitLabel",
+    "tags": [
+      "locomotion",
+      "gaits-demo"
+    ],
+    "testFile": "site/demos/gaits/readouts.test.js"
+  },
+  {
     "description": "Pure formatter turning glass slider state into clamped display strings for IOR, roughness, and percent absorption tint.",
     "filePath": "site/demos/materials/glass-controls.js",
     "name": "formatGlassReadouts",
@@ -21650,6 +21893,16 @@
     "filePath": "site/demos/turbid/readouts.js",
     "name": "formatHandReadouts",
     "testFile": "site/demos/turbid/readouts.test.js"
+  },
+  {
+    "description": "Serializes gaits demo state into a shareable URL hash string",
+    "filePath": "site/demos/gaits/state.js",
+    "name": "formatHash",
+    "tags": [
+      "locomotion",
+      "gaits-demo"
+    ],
+    "testFile": "site/demos/gaits/state.test.js"
   },
   {
     "description": "Serialises a hemodynamics demo state object back into a compact URL hash string.",
@@ -21832,6 +22085,16 @@
       "demo"
     ],
     "testFile": "site/demos/clouds/clouds.test.js"
+  },
+  {
+    "description": "Formats a finite number with fixed decimals or returns an em dash",
+    "filePath": "site/demos/gaits/readouts.js",
+    "name": "formatNumber",
+    "tags": [
+      "locomotion",
+      "gaits-demo"
+    ],
+    "testFile": "site/demos/gaits/readouts.test.js"
   },
   {
     "description": "Formats a finite number with fixed decimal digits and optional unit, or em-dash when missing.",
@@ -22530,6 +22793,15 @@
     "testFile": "crates/simbiguity-render-wasm/src/glass_scenes.rs"
   },
   {
+    "description": "Computes dimensionless Froude number Fr = v^2 / (g * L)",
+    "filePath": "crates/simbiguity-locomotion/src/pendulum.rs",
+    "name": "froude_number",
+    "tags": [
+      "locomotion"
+    ],
+    "testFile": "crates/simbiguity-locomotion/tests/acceptance.rs"
+  },
+  {
     "description": "Computes the dimensionless Froude number |u| / sqrt(g*h) distinguishing subcritical (Fr < 1) and supercritical (Fr > 1) flow.",
     "filePath": "crates/simbiguity-rivers/src/wetdry.rs",
     "name": "froude_number",
@@ -22587,6 +22859,26 @@
       "audio"
     ],
     "testFile": "site/js/simbiguity-audio-mixer.test.js"
+  },
+  {
+    "description": "Returns the footfall-sequence caption for a Hildebrand gait comparison card",
+    "filePath": "site/demos/gaits/readouts.js",
+    "name": "gaitDiagramAnnotation",
+    "tags": [
+      "locomotion",
+      "gaits-demo"
+    ],
+    "testFile": "site/demos/gaits/readouts.test.js"
+  },
+  {
+    "description": "Labels whether a gait uses inverted-pendulum vaulting or SLIP spring-mass bounce",
+    "filePath": "site/demos/gaits/readouts.js",
+    "name": "gaitMechanismLabel",
+    "tags": [
+      "locomotion",
+      "gaits-demo"
+    ],
+    "testFile": "site/demos/gaits/readouts.test.js"
   },
   {
     "description": "Builds the Gallery class over the render bridge's exports: meshes with UVs, textures, frames, readouts, camera and bulb time.",
@@ -23272,6 +23564,15 @@
       "hands"
     ],
     "testFile": "crates/simbiguity-physics/src/hands/grip.rs"
+  },
+  {
+    "description": "Evaluates built-in flat or bumpy-hills terrain elevation at x",
+    "filePath": "crates/simbiguity-locomotion-wasm/src/lib.rs",
+    "name": "ground_fn",
+    "tags": [
+      "locomotion"
+    ],
+    "testFile": "crates/simbiguity-locomotion-wasm/src/lib.rs"
   },
   {
     "description": "When a sweeping body first reaches the infinite ground, by conservative advancement on its lowest point's height.",
@@ -25444,6 +25745,19 @@
     ]
   },
   {
+    "description": "Bootstraps the gaits demo, loads locomotion WASM, and renders the initial panel",
+    "filePath": "site/demos/gaits/demo.js",
+    "name": "init",
+    "scenarios": [
+      "gaits-horse-trot-diagonal-pairs",
+      "gaits-human-walk-to-run-transition"
+    ],
+    "tags": [
+      "locomotion",
+      "gaits-demo"
+    ]
+  },
+  {
     "description": "Wires Learn demo controls, loads the WASM engine, and renders the active experiment panel.",
     "filePath": "site/demos/learn/demo.js",
     "name": "init",
@@ -25539,6 +25853,15 @@
       "probe"
     ],
     "testFile": "crates/simbiguity-learn/src/probe_tests.rs"
+  },
+  {
+    "description": "Initializes per-leg hip offsets, foot contact records, and standing IK poses",
+    "filePath": "crates/simbiguity-locomotion/src/stepping.rs",
+    "name": "init_leg_pose",
+    "tags": [
+      "locomotion"
+    ],
+    "testFile": "crates/simbiguity-locomotion/tests/acceptance.rs"
   },
   {
     "description": "Deterministically initialises logistic regression weights from a seed.",
@@ -28340,6 +28663,16 @@
     "testFile": "site/js/life-bridge.test.js"
   },
   {
+    "description": "Fetches, instantiates, and ABI-checks the simbiguity-locomotion WASM bridge",
+    "filePath": "site/js/engines/locomotion.js",
+    "name": "loadLocomotion",
+    "tags": [
+      "locomotion",
+      "wasm-bridge"
+    ],
+    "testFile": "site/integration/locomotion-wasm.test.js"
+  },
+  {
     "description": "Fetches, instantiates and ABI-checks simbiguity_moisture_wasm.wasm for browser callers.",
     "filePath": "site/js/engines/moisture.js",
     "name": "loadMoisture",
@@ -28753,6 +29086,116 @@
       "joints"
     ],
     "testFile": "site/demos/mechanisms/readouts.test.js"
+  },
+  {
+    "description": "Builds the high-level JS locomotion bridge API over validated WASM exports",
+    "filePath": "site/js/engines/locomotion.js",
+    "name": "locomotionApi",
+    "tags": [
+      "locomotion",
+      "wasm-bridge"
+    ],
+    "testFile": "site/js/engines/locomotion.test.js"
+  },
+  {
+    "description": "Wraps already-instantiated locomotion WASM exports after ABI validation",
+    "filePath": "site/js/engines/locomotion.js",
+    "name": "locomotionFromExports",
+    "tags": [
+      "locomotion",
+      "wasm-bridge"
+    ],
+    "testFile": "site/js/engines/locomotion.test.js"
+  },
+  {
+    "description": "Returns the locomotion WASM browser bridge ABI version",
+    "filePath": "crates/simbiguity-locomotion-wasm/src/lib.rs",
+    "name": "locomotion_abi_version",
+    "tags": [
+      "locomotion"
+    ],
+    "testFile": "crates/simbiguity-locomotion-wasm/src/lib.rs"
+  },
+  {
+    "description": "Evaluates walk, trot, pace, and gallop Hildebrand footfall diagrams into OUT_BUF",
+    "filePath": "crates/simbiguity-locomotion-wasm/src/lib.rs",
+    "name": "locomotion_diagrams_eval",
+    "tags": [
+      "locomotion"
+    ],
+    "testFile": "crates/simbiguity-locomotion-wasm/src/lib.rs"
+  },
+  {
+    "description": "Deterministically simulates an animal over terrain and packs pose, IK, and history into OUT_BUF",
+    "filePath": "crates/simbiguity-locomotion-wasm/src/lib.rs",
+    "name": "locomotion_eval",
+    "tags": [
+      "locomotion"
+    ],
+    "testFile": "crates/simbiguity-locomotion-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM export returning terrain elevation at world coordinate x",
+    "filePath": "crates/simbiguity-locomotion-wasm/src/lib.rs",
+    "name": "locomotion_ground_height",
+    "tags": [
+      "locomotion"
+    ],
+    "testFile": "crates/simbiguity-locomotion-wasm/src/lib.rs"
+  },
+  {
+    "description": "Returns UTF-8 byte length of the last locomotion WASM error message",
+    "filePath": "crates/simbiguity-locomotion-wasm/src/lib.rs",
+    "name": "locomotion_last_error_len",
+    "tags": [
+      "locomotion"
+    ],
+    "testFile": "crates/simbiguity-locomotion-wasm/src/lib.rs"
+  },
+  {
+    "description": "Returns pointer to the UTF-8 buffer of the last locomotion WASM error message",
+    "filePath": "crates/simbiguity-locomotion-wasm/src/lib.rs",
+    "name": "locomotion_last_error_ptr",
+    "tags": [
+      "locomotion"
+    ],
+    "testFile": "crates/simbiguity-locomotion-wasm/src/lib.rs"
+  },
+  {
+    "description": "Initializes stateful live-stepping animal simulation and writes initial snapshot",
+    "filePath": "crates/simbiguity-locomotion-wasm/src/lib.rs",
+    "name": "locomotion_live_init",
+    "tags": [
+      "locomotion"
+    ],
+    "testFile": "crates/simbiguity-locomotion-wasm/src/lib.rs"
+  },
+  {
+    "description": "Advances the live-stepping animal by N ticks and packs updated state into OUT_BUF",
+    "filePath": "crates/simbiguity-locomotion-wasm/src/lib.rs",
+    "name": "locomotion_live_step",
+    "tags": [
+      "locomotion"
+    ],
+    "testFile": "crates/simbiguity-locomotion-wasm/src/lib.rs"
+  },
+  {
+    "description": "Returns element count of the current locomotion WASM f64 output buffer",
+    "filePath": "crates/simbiguity-locomotion-wasm/src/lib.rs",
+    "name": "locomotion_out_len",
+    "tags": [
+      "locomotion"
+    ],
+    "testFile": "crates/simbiguity-locomotion-wasm/src/lib.rs"
+  },
+  {
+    "description": "Returns pointer to the current locomotion WASM f64 output buffer",
+    "filePath": "crates/simbiguity-locomotion-wasm/src/lib.rs",
+    "name": "locomotion_out_ptr",
+    "tags": [
+      "locomotion"
+    ],
+    "testFile": "crates/simbiguity-locomotion-wasm/src/lib.rs"
   },
   {
     "description": "Deterministic base-10 log built on simbiguity-math ln, for the mass law.",
@@ -30392,6 +30835,16 @@
     "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
   },
   {
+    "description": "Computes theoretical inverted-pendulum walking ceiling sqrt(g * L) in JS",
+    "filePath": "site/demos/gaits/readouts.js",
+    "name": "maxWalkSpeed",
+    "tags": [
+      "locomotion",
+      "gaits-demo"
+    ],
+    "testFile": "site/demos/gaits/readouts.test.js"
+  },
+  {
     "description": "The largest absolute value in a vector: the solver's residual measure.",
     "filePath": "crates/simbiguity-fluids/src/poisson/cg.rs",
     "name": "max_abs",
@@ -30438,6 +30891,15 @@
       "hillslope"
     ],
     "testFile": "crates/simbiguity-terrain/tests/acceptance.rs"
+  },
+  {
+    "description": "Computes inverted-pendulum maximum walking speed sqrt(g * L)",
+    "filePath": "crates/simbiguity-locomotion/src/pendulum.rs",
+    "name": "max_walk_speed",
+    "tags": [
+      "locomotion"
+    ],
+    "testFile": "crates/simbiguity-locomotion/tests/acceptance.rs"
   },
   {
     "description": "Computes `(mean, max)` of a scalar projection over a slice (or `(0.0, 0.0)` when empty).",
@@ -31851,6 +32313,15 @@
     "testFile": "crates/simbiguity-core/src/clock.rs"
   },
   {
+    "description": "Computes natural inverted-pendulum angular frequency sqrt(g / L)",
+    "filePath": "crates/simbiguity-locomotion/src/allometry.rs",
+    "name": "natural_pendulum_omega",
+    "tags": [
+      "locomotion"
+    ],
+    "testFile": "crates/simbiguity-locomotion/tests/acceptance.rs"
+  },
+  {
     "description": "The closest pick within range; on a tie the first listed wins, so bodies beat walls they touch.",
     "filePath": "crates/simbiguity-physics/src/hands/pick.rs",
     "name": "nearest",
@@ -33157,6 +33628,15 @@
     "testFile": "xtask/src/webgpu_prototype_tests.rs"
   },
   {
+    "description": "Packs animal kinematics, leg IK joints, and footfall history into OUT_BUF",
+    "filePath": "crates/simbiguity-locomotion-wasm/src/lib.rs",
+    "name": "pack_animal",
+    "tags": [
+      "locomotion"
+    ],
+    "testFile": "crates/simbiguity-locomotion-wasm/src/lib.rs"
+  },
+  {
     "description": "Serializes spherical MIS area lights into 64-byte little-endian records with a non-empty placeholder when absent.",
     "filePath": "xtask/src/webgpu_pack.rs",
     "name": "pack_area_lights",
@@ -33673,6 +34153,16 @@
       "demo"
     ],
     "testFile": "site/demos/clouds/clouds.test.js"
+  },
+  {
+    "description": "Parses and validates panel, preset, speed, gait, terrain, seed, and time from URL hash",
+    "filePath": "site/demos/gaits/state.js",
+    "name": "parseHash",
+    "tags": [
+      "locomotion",
+      "gaits-demo"
+    ],
+    "testFile": "site/demos/gaits/state.test.js"
   },
   {
     "description": "Parses and clamps a hemodynamics demo URL hash into a validated state object.",
@@ -38458,6 +38948,18 @@
     "testFile": "crates/simbiguity-physics/src/mechanism_rows.rs"
   },
   {
+    "description": "Synchronizes current gaits demo state into window.location.hash",
+    "filePath": "site/demos/gaits/demo.js",
+    "name": "pushHash",
+    "scenarios": [
+      "gaits-horse-trot-diagonal-pairs"
+    ],
+    "tags": [
+      "locomotion",
+      "gaits-demo"
+    ]
+  },
+  {
     "description": "Appends a frame time, keeping only the latest samples.",
     "filePath": "site/demos/house/state.js",
     "name": "pushSample",
@@ -40496,6 +40998,19 @@
     ]
   },
   {
+    "description": "Draws active animal scene, live footfall chart, and numeric readouts",
+    "filePath": "site/demos/gaits/demo.js",
+    "name": "renderAnimal",
+    "scenarios": [
+      "gaits-horse-trot-diagonal-pairs",
+      "gaits-dog-trotting-over-bumpy-ground"
+    ],
+    "tags": [
+      "locomotion",
+      "gaits-demo"
+    ]
+  },
+  {
     "description": "Builds the render module's public object from checked Bridge helpers: the bridge itself plus the render view classes.",
     "filePath": "site/js/engines/render.js",
     "name": "renderApi",
@@ -40694,6 +41209,19 @@
     ],
     "tags": [
       "engine-status"
+    ]
+  },
+  {
+    "description": "Evaluates and renders the currently selected static animal or diagrams panel",
+    "filePath": "site/demos/gaits/demo.js",
+    "name": "renderCurrentStatic",
+    "scenarios": [
+      "gaits-horse-walk-inverted-pendulum",
+      "gaits-hildebrand-footfall-diagrams-side-by-side"
+    ],
+    "tags": [
+      "locomotion",
+      "gaits-demo"
     ]
   },
   {
@@ -44275,6 +44803,16 @@
     "testFile": "crates/simbiguity-thermal-wasm/src/readouts.rs"
   },
   {
+    "description": "Resizes a canvas backing buffer to match layout dimensions and clamped DPR",
+    "filePath": "site/demos/gaits/canvas-utils.js",
+    "name": "resizeCanvas",
+    "tags": [
+      "locomotion",
+      "gaits-demo"
+    ],
+    "testFile": "site/demos/gaits/views.test.js"
+  },
+  {
     "description": "CPU reference TAA resolve: clamps reprojected history to the current 3x3 neighbourhood range then blends; returns current on size mismatch.",
     "filePath": "crates/simbiguity-render/src/taa.rs",
     "name": "resolve",
@@ -45915,6 +46453,15 @@
     "testFile": "crates/simbiguity-circuits/src/sim.rs"
   },
   {
+    "description": "Extracts one timestamped position, speed, and foot-contact row from an Animal",
+    "filePath": "crates/simbiguity-locomotion-wasm/src/lib.rs",
+    "name": "sample_row",
+    "tags": [
+      "locomotion"
+    ],
+    "testFile": "crates/simbiguity-locomotion-wasm/src/lib.rs"
+  },
+  {
     "description": "Generates count deterministic samples of amplitude * sin(2pi * freq_hz * t + phase_rad) at rate_hz.",
     "filePath": "crates/simbiguity-signals/src/sampling.rs",
     "name": "sample_sine",
@@ -46809,6 +47356,18 @@
     ]
   },
   {
+    "description": "Displays or clears loading and error status banners in the gaits demo",
+    "filePath": "site/demos/gaits/demo.js",
+    "name": "setStatus",
+    "scenarios": [
+      "gaits-horse-trot-diagonal-pairs"
+    ],
+    "tags": [
+      "locomotion",
+      "gaits-demo"
+    ]
+  },
+  {
     "description": "Displays or clears the status banner on the hemodynamics demo page.",
     "filePath": "site/demos/hemodynamics/demo.js",
     "name": "setStatus",
@@ -46932,6 +47491,15 @@
     }
   },
   {
+    "description": "Formats a LocomotionError into LAST_ERROR and returns -1",
+    "filePath": "crates/simbiguity-locomotion-wasm/src/lib.rs",
+    "name": "set_error",
+    "tags": [
+      "locomotion"
+    ],
+    "testFile": "crates/simbiguity-locomotion-wasm/src/lib.rs"
+  },
+  {
     "description": "Stores a NeuronError string in LAST_ERROR and returns -1 for the C ABI.",
     "filePath": "crates/simbiguity-neurons-wasm/src/lib.rs",
     "name": "set_error",
@@ -46991,6 +47559,15 @@
       "browser-api"
     ],
     "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
+  },
+  {
+    "description": "Stores a static error string into LAST_ERROR and returns -1",
+    "filePath": "crates/simbiguity-locomotion-wasm/src/lib.rs",
+    "name": "set_error_msg",
+    "tags": [
+      "locomotion"
+    ],
+    "testFile": "crates/simbiguity-locomotion-wasm/src/lib.rs"
   },
   {
     "description": "Stores a plain UTF-8 message in the rhythms WASM bridge error slot and returns -1.",
@@ -49092,6 +49669,15 @@
     "testFile": "crates/simbiguity-physics/src/mechanism_tests.rs"
   },
   {
+    "description": "Computes world-space stance plant or smoothstep swing arc target for one foot",
+    "filePath": "crates/simbiguity-locomotion/src/stepping.rs",
+    "name": "solve_foot_target",
+    "tags": [
+      "locomotion"
+    ],
+    "testFile": "crates/simbiguity-locomotion/tests/acceptance.rs"
+  },
+  {
     "description": "Solves one grip once: the pull toward the hand and, for a firm grip, the twist toward the hand's turn; a body the solver treats as fixed is left alone.",
     "filePath": "crates/simbiguity-physics/src/hands/grip.rs",
     "name": "solve_grip",
@@ -49249,6 +49835,24 @@
       "neurons"
     ],
     "testFile": "crates/simbiguity-neurons/src/tridiagonal.rs"
+  },
+  {
+    "description": "Computes sagittal-plane knee and foot positions from hip and knee joint angles",
+    "filePath": "crates/simbiguity-locomotion/src/ik.rs",
+    "name": "solve_two_link_fk",
+    "tags": [
+      "locomotion"
+    ],
+    "testFile": "crates/simbiguity-locomotion/tests/acceptance.rs"
+  },
+  {
+    "description": "Analytical law-of-cosines two-link leg inverse kinematics with workspace clamping",
+    "filePath": "crates/simbiguity-locomotion/src/ik.rs",
+    "name": "solve_two_link_ik",
+    "tags": [
+      "locomotion"
+    ],
+    "testFile": "crates/simbiguity-locomotion/tests/acceptance.rs"
   },
   {
     "description": "Reads optional solver/resolution overrides (`res`, `solver`, `debug`) from the URL hash without altering the core `stateFromHash` shape. @param {string} hash @returns {{ resolution: string, solver: string, debugBand: boolean }}",
@@ -49499,6 +50103,16 @@
     "testFile": "crates/simbiguity-turbid/src/diffusion.rs"
   },
   {
+    "description": "Returns min and max slider speed bounds for the selected animal panel",
+    "filePath": "site/demos/gaits/state.js",
+    "name": "speedBounds",
+    "tags": [
+      "locomotion",
+      "gaits-demo"
+    ],
+    "testFile": "site/demos/gaits/state.test.js"
+  },
+  {
     "description": "The reaction-rates speed picker's choices.",
     "filePath": "site/demos/chemistry/state.js",
     "name": "speedOptions",
@@ -49524,6 +50138,15 @@
       "continuous-collision"
     ],
     "testFile": "crates/simbiguity-physics/src/ccd_scene_tests.rs"
+  },
+  {
+    "description": "Computes forward speed corresponding to a target Froude number",
+    "filePath": "crates/simbiguity-locomotion/src/pendulum.rs",
+    "name": "speed_for_froude",
+    "tags": [
+      "locomotion"
+    ],
+    "testFile": "crates/simbiguity-locomotion/tests/acceptance.rs"
   },
   {
     "description": "Computes combined sphere-light diffuse form-factor and representative-point specular radiance matching pbr.frag.",
@@ -49951,6 +50574,18 @@
       "smoothness"
     ],
     "testFile": "site/js/frame-pacer.test.js"
+  },
+  {
+    "description": "Starts the requestAnimationFrame live-stepping locomotion loop",
+    "filePath": "site/demos/gaits/demo.js",
+    "name": "startLive",
+    "scenarios": [
+      "gaits-horse-gallop-transverse-4-beat"
+    ],
+    "tags": [
+      "locomotion",
+      "gaits-demo"
+    ]
   },
   {
     "description": "Starts a requestAnimationFrame live simulation loop stepping the Kuramoto or Adler WASM state.",
@@ -50702,6 +51337,18 @@
       "landscape"
     ],
     "testFile": "site/demos/landscape/controller.test.js"
+  },
+  {
+    "description": "Stops the live animation loop and resets play-toggle labels",
+    "filePath": "site/demos/gaits/demo.js",
+    "name": "stopLive",
+    "scenarios": [
+      "gaits-horse-gallop-transverse-4-beat"
+    ],
+    "tags": [
+      "locomotion",
+      "gaits-demo"
+    ]
   },
   {
     "description": "Cancels the live animation loop and restores the Play live button state.",
@@ -51979,6 +52626,19 @@
       "joints"
     ],
     "testFile": "site/demos/mechanisms/controls.test.js"
+  },
+  {
+    "description": "Syncs active tab selection, panel visibility, and slider/checkbox inputs to state",
+    "filePath": "site/demos/gaits/demo.js",
+    "name": "syncTabsAndControls",
+    "scenarios": [
+      "gaits-human-walk-to-run-transition",
+      "gaits-dog-trotting-over-bumpy-ground"
+    ],
+    "tags": [
+      "locomotion",
+      "gaits-demo"
+    ]
   },
   {
     "description": "Synchronises active tab ARIA state, visible panel section, preset summary, sliders, and play/pause labels with demo state.",
@@ -54129,6 +54789,19 @@
     "testFile": "site/demos/rhythms/readouts.test.js"
   },
   {
+    "description": "Populates numeric gait, Froude, duty factor, frequency, and model readout fields",
+    "filePath": "site/demos/gaits/demo.js",
+    "name": "updateReadouts",
+    "scenarios": [
+      "gaits-horse-trot-diagonal-pairs",
+      "gaits-human-walk-to-run-transition"
+    ],
+    "tags": [
+      "locomotion",
+      "gaits-demo"
+    ]
+  },
+  {
     "description": "Writes each torch's charge, voltage, brightness and status, plots both voltages and shows the simulated clock.",
     "filePath": "site/demos/rc-charging/torch-preset.js",
     "name": "updateTorches",
@@ -54217,6 +54890,15 @@
       "simd"
     ],
     "testFile": "crates/simbiguity-fluids/src/poisson/cg.rs"
+  },
+  {
+    "description": "Updates every leg's terrain contact and solves sagittal two-link IK per step",
+    "filePath": "crates/simbiguity-locomotion/src/stepping.rs",
+    "name": "update_legs_and_ik",
+    "tags": [
+      "locomotion"
+    ],
+    "testFile": "crates/simbiguity-locomotion/tests/acceptance.rs"
   },
   {
     "description": "Groups touching moving bodies into islands (union–find) and puts an island to sleep once every body in it has been still long enough.",
@@ -54707,6 +55389,15 @@
       "pbr-lighting"
     ],
     "testFile": "site/js/command-decode.test.js"
+  },
+  {
+    "description": "Computes vertical centre-of-mass vault offset along an inverted-pendulum stance arc",
+    "filePath": "crates/simbiguity-locomotion/src/pendulum.rs",
+    "name": "vault_height_offset",
+    "tags": [
+      "locomotion"
+    ],
+    "testFile": "crates/simbiguity-locomotion/tests/acceptance.rs"
   },
   {
     "description": "Computes Euclidean L2 norm of an f64 slice in lead-field null-space construction.",
@@ -56713,6 +57404,19 @@
     ]
   },
   {
+    "description": "Binds tab, preset, slider, gait selector, terrain checkbox, play, and hash listeners",
+    "filePath": "site/demos/gaits/demo.js",
+    "name": "wireControls",
+    "scenarios": [
+      "gaits-horse-trot-diagonal-pairs",
+      "gaits-dog-trotting-over-bumpy-ground"
+    ],
+    "tags": [
+      "locomotion",
+      "gaits-demo"
+    ]
+  },
+  {
     "description": "Attaches all tab, view control, hashchange and resize listeners for the Perception demo.",
     "filePath": "site/demos/perception/controls.js",
     "name": "wireControls",
@@ -58184,10 +58888,28 @@
     "testFile": "crates/simbiguity-rhythms/src/pair.rs"
   },
   {
+    "description": "Wraps an oscillator phase angle into the canonical interval [0, 2pi)",
+    "filePath": "crates/simbiguity-locomotion/src/cpg.rs",
+    "name": "wrap_tau",
+    "tags": [
+      "locomotion"
+    ],
+    "testFile": "crates/simbiguity-locomotion/tests/acceptance.rs"
+  },
+  {
     "description": "Wraps an angle in radians into `[0, 2π)`.",
     "filePath": "crates/simbiguity-rhythms/src/pair.rs",
     "name": "wrap_two_pi",
     "testFile": "crates/simbiguity-rhythms/src/pair.rs"
+  },
+  {
+    "description": "Wraps a normalized cycle phase into [0, 1)",
+    "filePath": "crates/simbiguity-locomotion/src/cpg.rs",
+    "name": "wrap_unit",
+    "tags": [
+      "locomotion"
+    ],
+    "testFile": "crates/simbiguity-locomotion/tests/acceptance.rs"
   },
   {
     "description": "Wraps a real coordinate into the periodic unit interval [0, 1).",
@@ -58552,6 +59274,15 @@
     "testFile": "crates/simbiguity-thermal-wasm/src/readouts.rs"
   },
   {
+    "description": "Writes a human-readable LocomotionError message without core::fmt float formatting",
+    "filePath": "crates/simbiguity-locomotion-wasm/src/lib.rs",
+    "name": "write_error",
+    "tags": [
+      "locomotion"
+    ],
+    "testFile": "crates/simbiguity-locomotion-wasm/src/lib.rs"
+  },
+  {
     "description": "Writes a slice of f32 distance values as a compact JSON number array.",
     "filePath": "xtask/src/shader_parity.rs",
     "name": "write_f32_array",
@@ -58701,6 +59432,15 @@
     "filePath": "crates/simbiguity-render/src/bake/probes.rs",
     "name": "write_oct_tile",
     "testFile": "crates/simbiguity-render/src/bake/tests.rs"
+  },
+  {
+    "description": "Commits a packed f64 output vector into static OUT_BUF and returns its length",
+    "filePath": "crates/simbiguity-locomotion-wasm/src/lib.rs",
+    "name": "write_out_buf",
+    "tags": [
+      "locomotion"
+    ],
+    "testFile": "crates/simbiguity-locomotion-wasm/src/lib.rs"
   },
   {
     "description": "Stores a packed f64 output vector in the rhythms WASM bridge static buffer and returns its length.",

@@ -1,0 +1,146 @@
+// state.js — URL hash state and presets for the Gaits / Locomotion demo.
+
+export const PANELS = Object.freeze(["horse", "human", "dog", "diagrams"]);
+
+export const HORSE_PRESETS = Object.freeze({
+  walk: { speed: 1.6, gait: "auto", label: "Walk (1.6 m/s)" },
+  trot: { speed: 3.8, gait: "auto", label: "Trot (3.8 m/s)" },
+  canter: { speed: 5.5, gait: "auto", label: "Canter (5.5 m/s)" },
+  gallop: { speed: 8.8, gait: "auto", label: "Gallop (8.8 m/s)" },
+  pace: { speed: 3.8, gait: "pace", label: "Pace (3.8 m/s)" },
+});
+
+export const HUMAN_PRESETS = Object.freeze({
+  stroll: { speed: 1.3, gait: "auto", label: "Stroll (1.3 m/s)" },
+  "brisk-walk": { speed: 1.9, gait: "auto", label: "Brisk walk (1.9 m/s)" },
+  run: { speed: 3.2, gait: "auto", label: "Run (3.2 m/s)" },
+  sprint: { speed: 5.2, gait: "auto", label: "Sprint (5.2 m/s)" },
+});
+
+export const DOG_PRESETS = Object.freeze({
+  "bumpy-trot": { speed: 2.2, terrain: "bumpy", gait: "auto", label: "Bumpy trot (2.2 m/s)" },
+  "bumpy-gallop": { speed: 4.4, terrain: "bumpy", gait: "auto", label: "Bumpy gallop (4.4 m/s)" },
+  "flat-trot": { speed: 2.2, terrain: "flat", gait: "auto", label: "Flat trot (2.2 m/s)" },
+});
+
+export function defaultStateForPanel(panel) {
+  switch (panel) {
+    case "human":
+      return {
+        panel: "human",
+        preset: "run",
+        speed: 3.2,
+        terrain: "flat",
+        gait: "auto",
+        seed: 42,
+        t: null,
+      };
+    case "dog":
+      return {
+        panel: "dog",
+        preset: "bumpy-trot",
+        speed: 2.2,
+        terrain: "bumpy",
+        gait: "auto",
+        seed: 42,
+        t: null,
+      };
+    case "diagrams":
+      return {
+        panel: "diagrams",
+        preset: "all-four",
+        speed: 3.8,
+        terrain: "flat",
+        gait: "auto",
+        seed: 42,
+        t: null,
+      };
+    case "horse":
+    default:
+      return {
+        panel: "horse",
+        preset: "trot",
+        speed: 3.8,
+        terrain: "flat",
+        gait: "auto",
+        seed: 42,
+        t: null,
+      };
+  }
+}
+
+function clamp(v, lo, hi) {
+  return Math.max(lo, Math.min(hi, v));
+}
+
+function speedBounds(panel) {
+  if (panel === "human") return [0.4, 7.0];
+  if (panel === "dog") return [0.5, 9.0];
+  return [0.5, 11.5];
+}
+
+export function parseHash(hashStr) {
+  const raw = String(hashStr ?? "").replace(/^#/, "");
+  const params = new URLSearchParams(raw);
+  const rawPanel = params.get("panel") ?? "horse";
+  const panel = PANELS.includes(rawPanel) ? rawPanel : "horse";
+  const state = defaultStateForPanel(panel);
+
+  const preset = params.get("preset");
+  if (preset) {
+    state.preset = preset;
+    if (panel === "horse" && HORSE_PRESETS[preset]) {
+      Object.assign(state, HORSE_PRESETS[preset]);
+    } else if (panel === "human" && HUMAN_PRESETS[preset]) {
+      Object.assign(state, HUMAN_PRESETS[preset]);
+    } else if (panel === "dog" && DOG_PRESETS[preset]) {
+      Object.assign(state, DOG_PRESETS[preset]);
+    }
+  }
+
+  const [minV, maxV] = speedBounds(panel);
+  if (params.has("speed")) {
+    const v = Number(params.get("speed"));
+    if (Number.isFinite(v)) {
+      state.speed = clamp(v, minV, maxV);
+      if (!preset) state.preset = "custom";
+    }
+  }
+
+  if (params.has("terrain")) {
+    const tr = params.get("terrain");
+    if (tr === "flat" || tr === "bumpy") state.terrain = tr;
+  }
+
+  if (params.has("gait")) {
+    const g = params.get("gait");
+    if (["auto", "walk", "run", "trot", "pace", "canter", "gallop"].includes(g)) {
+      state.gait = g;
+    }
+  }
+
+  if (params.has("seed")) {
+    const s = Number(params.get("seed"));
+    if (Number.isFinite(s) && s >= 0) state.seed = Math.round(s);
+  }
+
+  if (params.has("t")) {
+    const t = Number(params.get("t"));
+    if (Number.isFinite(t) && t >= 0) state.t = clamp(t, 0, 30);
+  }
+
+  return state;
+}
+
+export function formatHash(state) {
+  const parts = [`panel=${state.panel}`];
+  if (state.panel !== "diagrams") {
+    parts.push(`speed=${Number(state.speed).toFixed(2)}`);
+    if (state.terrain === "bumpy") parts.push("terrain=bumpy");
+    if (state.gait && state.gait !== "auto") parts.push(`gait=${state.gait}`);
+  }
+  if (state.t !== null && Number.isFinite(state.t)) {
+    parts.push(`t=${Number(state.t).toFixed(2)}`);
+  }
+  return `#${parts.join("&")}`;
+}

@@ -141,6 +141,12 @@ pub const TIMING_TEST_INVENTORY: &[InventoryEntry] = &[
         kind: TimingKind::RealtimeBudget,
         guards: "moist air 8-parcel + 256 point queries + 64 night tiles + 16 jars 16.7 ms (60 fps) frame budget",
     },
+    InventoryEntry {
+        file: "crates/simbiguity-locomotion/tests/acceptance.rs",
+        test: "hundred_animals_step",
+        kind: TimingKind::RealtimeBudget,
+        guards: "100 mixed animals stepping over bumpy ground raw p99/max 2.0 ms budget",
+    },
     // Same-run reference ratio regression guards
     InventoryEntry {
         file: "crates/simbiguity-render/src/probes.rs",

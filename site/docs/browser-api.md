@@ -492,3 +492,10 @@ kelvin, or `0` for CIE daylight (D65).
 |---|---|
 | status | `sky_abi_version`, `sky_last_error_len`, `sky_last_error_ptr`, `sky_out_len`, `sky_out_ptr` |
 | tides | `sky_tides_equilibrium`, `sky_tides_equilibrium_bulge_ring`, `sky_tides_station_constituents`, `sky_tides_station_predict` |
+
+### locomotion: `simbiguity_locomotion_wasm.wasm`, `engines/locomotion.js`
+
+| Group | Exports |
+|---|---|
+| status | `locomotion_abi_version`, `locomotion_last_error_len`, `locomotion_last_error_ptr`, `locomotion_out_len`, `locomotion_out_ptr` |
+| simulation | `locomotion_diagrams_eval`, `locomotion_eval`, `locomotion_ground_height`, `locomotion_live_init`, `locomotion_live_step` |

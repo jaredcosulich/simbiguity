@@ -1,0 +1,74 @@
+# What simbiguity-locomotion can do, which demo shows it, and which tests
+# prove it. Read by `cargo run -p xtask -- site-report` for the engine status page.
+
+[[capability]]
+name = "Inverted-pendulum walking and Froude-number gait transitions"
+description = "Stiff-legged inverted-pendulum walking with maximum walk speed sqrt(gL), duty factor strictly above 0.5, and Froude-number walk-to-run / walk-trot-canter-gallop gait switching across bipeds and quadrupeds."
+demo = "demos/gaits/#panel=human&speed=2.6&t=3.0"
+model = "Inverted pendulum vaulting over stance leg of length L with Froude number Fr = v^2 / (gL) triggering walk-to-run/trot at Fr ~= 0.5 and trot-to-gallop at Fr ~= 2.8."
+assumptions = [
+    "Reduced-order point-mass centre of mass over massless stance legs (no full multi-body torso/head inertia).",
+    "Smooth kinematic foot placement onto an arbitrary user-supplied ground_at(x, z) height closure.",
+]
+valid_range = "Positive leg length L and gravity g, non-negative target speeds up to each preset's max_speed_m_s, positive fixed step dt."
+references = [
+    { title = "Alexander, Optimization and gaits in the locomotion of vertebrates, Physiological Reviews 69(4):1199-1227 (1989)", url = "https://doi.org/10.1152/physrev.1989.69.4.1199" },
+]
+proves = [
+    "tests/acceptance::inverted_pendulum_max_walk_speed",
+    "tests/acceptance::walk_to_run_froude_number",
+    "tests/acceptance::walking_duty_factor_above_half",
+]
+
+[[capability]]
+name = "Spring-Loaded Inverted Pendulum (SLIP) running and energy conservation"
+description = "Point-mass spring-leg running dynamics with allometric leg stiffness k = 715 * M^0.67 N/m, sub-0.5 running duty factors, and conservative RK4 stance integration."
+demo = "demos/gaits/#panel=horse&speed=8.5&t=3.0"
+model = "SLIP stance equations m * p'' = k * (L0 - r) * r_hat - m * g * y_hat integrated with fine RK4 substeps."
+assumptions = [
+    "Massless linear axial leg spring with constant rest length L0 and stiffness k.",
+    "No aerodynamic drag or ground slip during stance.",
+]
+valid_range = "Positive mass, rest length, stiffness and gravity; touchdown angle in (0.1, pi/2) rad; positive dt."
+references = [
+    { title = "Blickhan, The spring-mass model for running and hopping, Journal of Biomechanics 22(11-12):1217-1227 (1989)", url = "https://doi.org/10.1016/0021-9290(89)90224-8" },
+    { title = "Farley, Glasheen & McMahon, Running springs: speed and animal size, Journal of Experimental Biology 185:71-86 (1993)", url = "https://doi.org/10.1242/jeb.185.1.71" },
+]
+proves = [
+    "tests/acceptance::slip_stance_conserves_energy",
+    "tests/acceptance::running_duty_factor_below_half",
+]
+
+[[capability]]
+name = "Coupled central pattern generator (CPG) and Hildebrand gait coordination"
+description = "In-crate coupled phase oscillators coordinating walk, trot (diagonal pairs), pace (lateral pairs), canter and transverse gallop phase offsets with deterministic snapshots."
+demo = "demos/gaits/#panel=diagrams&t=3.0"
+model = "Phase oscillator network dtheta_i/dt = omega + (K/N) sum_j sin(theta_j - theta_i - 2pi(psi_j - psi_i)) integrated with RK4."
+assumptions = [
+    "Phase-only CPG oscillators with instantaneous inter-limb coupling and no neural conduction delays.",
+    "Deterministic evolution from seeded Rng with bit-exact Snapshot save/restore.",
+]
+valid_range = "2-leg (biped) or 4-leg (quadruped) body plans, non-negative coupling gain K and stride frequency."
+references = [
+    { title = "Hildebrand, Symmetrical gaits of horses, Science 150(3697):701-708 (1965)", url = "https://doi.org/10.1126/science.150.3697.701" },
+]
+proves = [
+    "tests/acceptance::trot_diagonal_pairs_in_phase",
+    "tests/acceptance::snapshot_restore_is_bit_exact",
+]
+
+[[capability]]
+name = "Two-link leg inverse kinematics over uneven terrain"
+description = "Analytical law-of-cosines two-link IK converting world-space hip and foot targets over arbitrary ground_at(x, z) terrain into hip and knee joint angles."
+demo = "demos/gaits/#panel=dog&terrain=bumpy&speed=3.0&t=3.0"
+model = "Planar sagittal-plane two-link analytical IK with forward and backward knee bend conventions."
+assumptions = [
+    "Sagittal-plane two-segment limb approximation (upper segment + lower segment) without abduction/adduction or foot-roll degrees of freedom.",
+]
+valid_range = "Positive upper and lower leg segment lengths; unreachable targets smoothly clamped to workspace bounds."
+references = [
+    { title = "Alexander, Principles of Animal Locomotion, Princeton University Press (2003)", url = "https://press.princeton.edu/books/paperback/9780691126340/principles-of-animal-locomotion" },
+]
+proves = [
+    "tests/acceptance::two_link_ik_matches_fk_over_bumpy_ground",
+]

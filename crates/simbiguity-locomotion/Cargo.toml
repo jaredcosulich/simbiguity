@@ -1,0 +1,27 @@
+[package]
+name = "simbiguity-locomotion"
+description = "A deterministic legged-locomotion engine: inverted-pendulum walking, spring-loaded inverted pendulum (SLIP) running, coupled central pattern generators (CPGs), Froude-number gait switching, and two-link leg inverse kinematics."
+keywords = ["simulation", "locomotion", "biomechanics", "gaits", "cpg", "no-std"]
+categories = ["simulation", "science", "no-std"]
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+rust-version.workspace = true
+
+[features]
+default = []
+std = ["simbiguity-math/std", "simbiguity-core/std"]
+
+[dependencies]
+simbiguity-math = { path = "../simbiguity-math", version = "0.3.0" }
+simbiguity-core = { path = "../simbiguity-core", version = "0.3.0" }
+
+[dev-dependencies]
+simbiguity-core = { path = "../simbiguity-core", version = "0.3.0", features = ["std"] }
+
+# `cargo llvm-cov` compiles with `--cfg coverage`; declaring it lets a test
+# leave out wall-clock budgets that an instrumented build cannot meet.
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(coverage)"] }

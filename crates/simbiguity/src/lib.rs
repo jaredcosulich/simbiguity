@@ -265,6 +265,13 @@ pub use simbiguity_wind as wind;
 #[cfg(feature = "rivers")]
 pub use simbiguity_rivers as rivers;
 
+/// Legged locomotion for bipeds and quadrupeds: inverted-pendulum walking,
+/// spring-loaded inverted pendulum (SLIP) running, coupled central pattern
+/// generators, Froude-number gait transitions, and two-link leg IK
+/// (`simbiguity-locomotion`).
+#[cfg(feature = "locomotion")]
+pub use simbiguity_locomotion as locomotion;
+
 /// The names most programs need, in one `use`.
 ///
 /// ```
@@ -335,6 +342,13 @@ pub mod prelude {
         chi_squared, cross, expected_ratios, offspring, Allele, Dominance, Garden, GardenInput,
         GardenParams, Gene, Genotype, LifeError, LotkaVolterra, LotkaVolterraInput,
         LotkaVolterraParams, Phenotype, PunnettSquare, Rational,
+    };
+    #[cfg(feature = "locomotion")]
+    pub use simbiguity_locomotion::{
+        allometric_leg_stiffness, froude_number, max_walk_speed, solve_two_link_fk,
+        solve_two_link_ik, Animal, AnimalInput, AnimalState, BodyPlan, CentralPatternGenerator,
+        FootContact, Gait, InvertedPendulum, KneeBend, LegAngles, LegId, LimbArrangement,
+        LocomotionError, SlipModel, SlipPhase, TwoLinkAngles, TwoLinkPose,
     };
     #[cfg(feature = "moisture")]
     pub use simbiguity_moisture::{

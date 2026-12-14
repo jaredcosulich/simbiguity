@@ -28,6 +28,7 @@ import * as turbid from "./turbid.js";
 import * as optics from "./optics.js";
 import * as rivers from "./rivers.js";
 import * as weather from "./weather.js";
+import * as locomotion from "./locomotion.js";
 import { circuitClass } from "../simbiguity.js";
 import { viewClasses } from "../simbiguity-render.js";
 
@@ -55,6 +56,7 @@ const MODULES = [
   { mod: optics, load: optics.loadOptics, fromExports: optics.opticsFromExports },
   { mod: rivers, load: rivers.loadRivers, fromExports: rivers.riversFromExports },
   { mod: weather, load: weather.loadWeather, fromExports: weather.weatherFromExports },
+  { mod: locomotion, load: locomotion.loadLocomotion, fromExports: locomotion.locomotionFromExports },
 ];
 
 /** Fake exports for `mod` that report `version` and have every export. */

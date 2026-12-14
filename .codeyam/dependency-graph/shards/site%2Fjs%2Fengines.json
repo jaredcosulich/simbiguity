@@ -228,8 +228,7 @@
         "site/js/engines/bridge.test.js::__file_root__",
         "site/js/engines/engines.test.js::__file_root__",
         "site/js/engines/hemodynamics.test.js::__file_root__",
-        "site/js/engines/signals.test.js::__file_root__",
-        "site/js/engines/sky.test.js::__file_root__"
+        "site/js/engines/signals.test.js::__file_root__"
       ],
       "imports": [],
       "name": "BridgeVersionError"
@@ -250,6 +249,7 @@
         "site/js/engines/house.js::houseFromExports",
         "site/js/engines/learn.js::learnFromExports",
         "site/js/engines/life.js::lifeFromExports",
+        "site/js/engines/locomotion.js::locomotionFromExports",
         "site/js/engines/moisture.js::moistureFromExports",
         "site/js/engines/neurons.js::neuronsFromExports",
         "site/js/engines/perception.js::perceptionFromExports",
@@ -258,7 +258,6 @@
         "site/js/engines/render.js::renderFromExports",
         "site/js/engines/rhythms.js::rhythmsFromExports",
         "site/js/engines/signals.js::signalsFromExports",
-        "site/js/engines/sky.js::skyFromExports",
         "site/js/engines/snow.js::snowFromExports",
         "site/js/engines/terrain.js::terrainFromExports",
         "site/js/engines/thermal.js::thermalFromExports",
@@ -330,6 +329,7 @@
         "site/js/engines/house.js::loadHouse",
         "site/js/engines/learn.js::loadLearn",
         "site/js/engines/life.js::loadLife",
+        "site/js/engines/locomotion.js::loadLocomotion",
         "site/js/engines/moisture.js::loadMoisture",
         "site/js/engines/neurons.js::loadNeurons",
         "site/js/engines/perception.js::loadPerception",
@@ -338,7 +338,6 @@
         "site/js/engines/render.js::loadRender",
         "site/js/engines/rhythms.js::loadRhythms",
         "site/js/engines/signals.js::loadSignals",
-        "site/js/engines/sky.js::loadSky",
         "site/js/engines/snow.js::loadSnow",
         "site/js/engines/terrain.js::loadTerrain",
         "site/js/engines/thermal.js::loadThermal",
@@ -685,6 +684,7 @@
         "site/js/engines/fluids.js::__file_root__",
         "site/js/engines/hemodynamics.js::__file_root__",
         "site/js/engines/house.js::__file_root__",
+        "site/js/engines/locomotion.js::__file_root__",
         "site/js/engines/neurons.js::__file_root__",
         "site/js/engines/physics.js::__file_root__",
         "site/js/engines/plants.js::__file_root__",
@@ -1151,6 +1151,147 @@
         "site/js/engines/life.js::lifeApi"
       ],
       "name": "loadLife"
+    },
+    "site/js/engines/locomotion.js::EXPORTS": {
+      "filePath": "site/js/engines/locomotion.js",
+      "importedBy": [
+        "site/integration/locomotion-wasm.test.js::__file_root__",
+        "site/js/engines/locomotion.js::SPEC",
+        "site/js/engines/locomotion.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "EXPORTS"
+    },
+    "site/js/engines/locomotion.js::GAIT_CODES": {
+      "filePath": "site/js/engines/locomotion.js",
+      "importedBy": [
+        "site/js/engines/locomotion.js::locomotionApi",
+        "site/js/engines/locomotion.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "GAIT_CODES"
+    },
+    "site/js/engines/locomotion.js::GAIT_NAMES": {
+      "filePath": "site/js/engines/locomotion.js",
+      "importedBy": [
+        "site/js/engines/locomotion.js::decodeAnimalOutput",
+        "site/js/engines/locomotion.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "GAIT_NAMES"
+    },
+    "site/js/engines/locomotion.js::SPEC": {
+      "filePath": "site/js/engines/locomotion.js",
+      "importedBy": [
+        "site/js/engines/locomotion.js::loadLocomotion",
+        "site/js/engines/locomotion.js::locomotionFromExports"
+      ],
+      "imports": [
+        "site/js/engines/locomotion.js::EXPORTS"
+      ],
+      "name": "SPEC"
+    },
+    "site/js/engines/locomotion.js::SPECIES": {
+      "filePath": "site/js/engines/locomotion.js",
+      "importedBy": [
+        "site/js/engines/locomotion.js::locomotionApi",
+        "site/js/engines/locomotion.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "SPECIES"
+    },
+    "site/js/engines/locomotion.js::TERRAIN": {
+      "filePath": "site/js/engines/locomotion.js",
+      "importedBy": [
+        "site/js/engines/locomotion.js::locomotionApi",
+        "site/js/engines/locomotion.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "TERRAIN"
+    },
+    "site/js/engines/locomotion.js::__file_root__": {
+      "filePath": "site/js/engines/locomotion.js",
+      "importedBy": [
+        "site/integration/locomotion-wasm.test.js::__file_root__",
+        "site/js/engines/engines.test.js::__file_root__",
+        "site/js/engines/locomotion.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
+    "site/js/engines/locomotion.js::decodeAnimalOutput": {
+      "filePath": "site/js/engines/locomotion.js",
+      "importedBy": [
+        "site/js/engines/locomotion.js::locomotionApi",
+        "site/js/engines/locomotion.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/engines/locomotion.js::GAIT_NAMES"
+      ],
+      "name": "decodeAnimalOutput"
+    },
+    "site/js/engines/locomotion.js::decodeDiagramsOutput": {
+      "filePath": "site/js/engines/locomotion.js",
+      "importedBy": [
+        "site/js/engines/locomotion.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "decodeDiagramsOutput"
+    },
+    "site/js/engines/locomotion.js::loadLocomotion": {
+      "filePath": "site/js/engines/locomotion.js",
+      "importedBy": [
+        "site/demos/gaits/demo.js::init",
+        "site/integration/locomotion-wasm.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/engines/bridge.js::loadBridge",
+        "site/js/engines/locomotion.js::SPEC",
+        "site/js/engines/locomotion.js::locomotionApi"
+      ],
+      "name": "loadLocomotion"
+    },
+    "site/js/engines/locomotion.js::locomotionApi": {
+      "filePath": "site/js/engines/locomotion.js",
+      "importedBy": [
+        "site/js/engines/locomotion.js::loadLocomotion",
+        "site/js/engines/locomotion.js::locomotionFromExports"
+      ],
+      "imports": [
+        "site/js/engines/locomotion.js::GAIT_CODES",
+        "site/js/engines/locomotion.js::SPECIES",
+        "site/js/engines/locomotion.js::TERRAIN",
+        "site/js/engines/locomotion.js::decodeAnimalOutput"
+      ],
+      "name": "locomotionApi"
+    },
+    "site/js/engines/locomotion.js::locomotionFromExports": {
+      "filePath": "site/js/engines/locomotion.js",
+      "importedBy": [
+        "site/js/engines/locomotion.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/engines/bridge.js::bridgeFromExports",
+        "site/js/engines/locomotion.js::SPEC",
+        "site/js/engines/locomotion.js::locomotionApi"
+      ],
+      "name": "locomotionFromExports"
+    },
+    "site/js/engines/locomotion.test.js::__file_root__": {
+      "filePath": "site/js/engines/locomotion.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/js/engines/locomotion.js::EXPORTS",
+        "site/js/engines/locomotion.js::GAIT_CODES",
+        "site/js/engines/locomotion.js::GAIT_NAMES",
+        "site/js/engines/locomotion.js::SPECIES",
+        "site/js/engines/locomotion.js::TERRAIN",
+        "site/js/engines/locomotion.js::__file_root__",
+        "site/js/engines/locomotion.js::decodeAnimalOutput",
+        "site/js/engines/locomotion.js::decodeDiagramsOutput",
+        "site/js/engines/locomotion.js::locomotionFromExports"
+      ],
+      "name": "__file_root__"
     },
     "site/js/engines/moisture.js::EXPORTS": {
       "filePath": "site/js/engines/moisture.js",
@@ -2916,6 +3057,7 @@
         "site/js/engines/house.js",
         "site/js/engines/learn.js",
         "site/js/engines/life.js",
+        "site/js/engines/locomotion.js",
         "site/js/engines/moisture.js",
         "site/js/engines/neurons.js",
         "site/js/engines/perception.js",
@@ -2925,7 +3067,6 @@
         "site/js/engines/rhythms.js",
         "site/js/engines/signals.js",
         "site/js/engines/signals.test.js",
-        "site/js/engines/sky.js",
         "site/js/engines/snow.js",
         "site/js/engines/terrain.js",
         "site/js/engines/thermal.js",
@@ -2934,8 +3075,7 @@
         "site/js/engines/waves.js",
         "site/js/simbiguity-render.js",
         "site/js/simbiguity.js",
-        "site/js/terrain-bridge.js",
-        "site/js/engines/sky.test.js"
+        "site/js/terrain-bridge.js"
       ],
       "imports": []
     },
@@ -3021,6 +3161,7 @@
         "site/js/engines/hemodynamics.js",
         "site/js/engines/neurons.js",
         "site/js/engines/turbid.js",
+        "site/js/engines/locomotion.js",
         "site/js/simbiguity.js",
         "site/js/simbiguity-render.js"
       ]
@@ -3113,6 +3254,23 @@
       "imports": [
         "site/js/life-bridge.js",
         "site/js/engines/bridge.js"
+      ]
+    },
+    "site/js/engines/locomotion.js": {
+      "importedBy": [
+        "site/demos/gaits/demo.js",
+        "site/integration/locomotion-wasm.test.js",
+        "site/js/engines/engines.test.js",
+        "site/js/engines/locomotion.test.js"
+      ],
+      "imports": [
+        "site/js/engines/bridge.js"
+      ]
+    },
+    "site/js/engines/locomotion.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/js/engines/locomotion.js"
       ]
     },
     "site/js/engines/moisture.js": {

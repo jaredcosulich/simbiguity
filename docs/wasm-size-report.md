@@ -73,6 +73,8 @@
 | `simbiguity_weather_wasm.simd.wasm` | N/A | 39,569 | 41,500 | N/A | N/A | 36,808 | 2,115 |
 | `simbiguity_sky_wasm.wasm` | N/A | 40,302 | 42,000 | N/A | N/A | 35,465 | 4,127 |
 | `simbiguity_sky_wasm.simd.wasm` | N/A | 39,657 | 41,500 | N/A | N/A | 34,823 | 4,127 |
+| `simbiguity_locomotion_wasm.wasm` | N/A | 48,075 | 50,000 | N/A | N/A | 43,058 | 4,207 |
+| `simbiguity_locomotion_wasm.simd.wasm` | N/A | 46,846 | 49,000 | N/A | N/A | 41,840 | 4,207 |
 
 ### Contributors & unused-code flags (every budgeted file)
 
@@ -841,6 +843,30 @@
   - `sky_tides_station_predict`: 1,599 B
   - `sky_tides_equilibrium_bulge_ring`: 1,293 B
   - `compiler_builtins::int::specialized_div_rem::u128_div_rem`: 1,082 B
+
+#### `simbiguity_locomotion_wasm.wasm`
+- **Sections:** total 48,075 B stripped (43,058 B code, 4,207 B data; 181/181 functions named)
+- **Top crates (code body):** `simbiguity_locomotion` (15,554 B), `dlmalloc` (7,970 B), `core` (4,399 B), `<export>` (4,093 B), `simbiguity_math` (3,194 B)
+- **Formatting & panic code:** 4,994 B (`core::fmt` 3,106 B, float fmt 0 B, panic 1,888 B); **duplicated generics:** ~4,250 B extra across 15 stems
+- **Top functions:**
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`: 5,149 B
+  - `<simbiguity_locomotion::animal::Animal>::build_validated`: 1,543 B
+  - `locomotion_diagrams_eval`: 1,530 B
+  - `locomotion_eval`: 1,150 B
+  - `__rustc::__rdl_realloc`: 987 B
+- **Unused / bloat flags:** none
+
+#### `simbiguity_locomotion_wasm.simd.wasm`
+- **Sections:** total 46,846 B stripped (41,840 B code, 4,207 B data; 178/178 functions named)
+- **Top crates (code body):** `simbiguity_locomotion` (15,180 B), `dlmalloc` (7,970 B), `core` (4,399 B), `<export>` (4,093 B), `alloc` (2,907 B)
+- **Formatting & panic code:** 4,994 B (`core::fmt` 3,106 B, float fmt 0 B, panic 1,888 B); **duplicated generics:** ~4,137 B extra across 15 stems
+- **Top functions:**
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`: 5,149 B
+  - `locomotion_diagrams_eval`: 1,530 B
+  - `<simbiguity_locomotion::animal::Animal>::build_validated`: 1,477 B
+  - `locomotion_eval`: 1,150 B
+  - `__rustc::__rdl_realloc`: 987 B
+- **Unused / bloat flags:** none
 
 ## 2. What shrinks them, and at what cost
 

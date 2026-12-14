@@ -326,31 +326,32 @@ impl DuneField {
                 let mut any_step_moved = false;
                 let mut last_vol_sum = 0.0;
                 let mut last_max_h = 0.0;
+                let mut last_slope_deg: Option<f64> = None;
 
                 for _ in 0..substeps {
-                    let (mean_flux, moved, max_abs_d, vol_sum, max_h) =
-                        step_slab_transport_flat_x_uniform(
-                            self.nx,
-                            self.nz,
-                            self.cell_size,
-                            self.wind_dir.x,
-                            sub_dt,
-                            us,
-                            &self.material,
-                            self.boundary,
-                            &self.in_shadow,
-                            &mut self.sand,
-                            &mut self.delta_buf,
-                            &mut self.shadow_buf,
-                            &mut self.rng,
-                        );
-                    last_flux = mean_flux;
+                    let res = step_slab_transport_flat_x_uniform(
+                        self.nx,
+                        self.nz,
+                        self.cell_size,
+                        self.wind_dir.x,
+                        sub_dt,
+                        us,
+                        &self.material,
+                        self.boundary,
+                        &mut self.in_shadow,
+                        &mut self.sand,
+                        &mut self.delta_buf,
+                        &mut self.shadow_buf,
+                        &mut self.rng,
+                    );
+                    last_flux = res.mean_flux;
 
-                    if moved {
+                    if res.moved {
                         any_step_moved = true;
-                        last_vol_sum = vol_sum;
-                        last_max_h = max_h;
-                        cur_tan_bound += (2.0 * max_abs_d) / self.cell_size;
+                        last_vol_sum = res.vol_sum;
+                        last_max_h = res.max_h;
+                        last_slope_deg = res.max_slope_deg;
+                        cur_tan_bound += (2.0 * res.max_abs_delta) / self.cell_size;
                         if cur_tan_bound >= tan_repose - 1e-4 {
                             relax_repose(
                                 self.nx,
@@ -375,21 +376,29 @@ impl DuneField {
                             cur_tan_bound = tan(exact_deg.to_radians());
                             last_vol_sum = self.sand.iter().copied().sum();
                             last_max_h = self.sand.iter().copied().fold(0.0_f64, f64::max);
+                            last_slope_deg = Some(exact_deg);
+                            self.recompute_shadows();
+                        } else if let Some(shadowed) = res.shadowed_count {
+                            self.state.shadowed_fraction =
+                                shadowed as f64 / (self.nx * self.nz) as f64;
+                        } else {
+                            self.recompute_shadows();
                         }
-                        self.recompute_shadows();
                     }
                 }
 
                 if any_step_moved {
                     self.state.total_volume_m3 = last_vol_sum * (self.cell_size * self.cell_size);
                     self.state.max_height_m = last_max_h;
-                    self.state.max_slope_deg = max_slope_deg_flat(
-                        self.nx,
-                        self.nz,
-                        self.cell_size,
-                        self.boundary,
-                        &self.sand,
-                    );
+                    self.state.max_slope_deg = last_slope_deg.unwrap_or_else(|| {
+                        max_slope_deg_flat(
+                            self.nx,
+                            self.nz,
+                            self.cell_size,
+                            self.boundary,
+                            &self.sand,
+                        )
+                    });
                 }
                 self.state.mean_flux_kg_m_s = last_flux;
                 return;

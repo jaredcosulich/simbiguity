@@ -25,6 +25,10 @@ pub(crate) struct FaceConductances {
     pub pred_z: Vec<f64>,
     /// Maximum adjacent carrying-capacity jump `max |K_b - K_a|` for CFL estimation.
     pub max_k_diff: f64,
+    /// True when every prey face conductance is identically 1.0 (uniform traversable habitat).
+    pub prey_uniform_one: bool,
+    /// True when every predator face conductance is identically 1.0.
+    pub pred_uniform_one: bool,
 }
 
 impl FaceConductances {
@@ -35,6 +39,8 @@ impl FaceConductances {
             pred_x: Vec::new(),
             pred_z: Vec::new(),
             max_k_diff: 0.0,
+            prey_uniform_one: false,
+            pred_uniform_one: false,
         }
     }
 
@@ -63,6 +69,10 @@ impl FaceConductances {
             &mut max_k_diff,
         );
         self.max_k_diff = max_k_diff;
+        self.prey_uniform_one =
+            self.prey_x.iter().all(|&c| c == 1.0) && self.prey_z.iter().all(|&c| c == 1.0);
+        self.pred_uniform_one =
+            self.pred_x.iter().all(|&c| c == 1.0) && self.pred_z.iter().all(|&c| c == 1.0);
     }
 }
 
@@ -109,7 +119,7 @@ pub(crate) fn apply_transport_substep(
     habitat: &[HabitatCell],
     faces: &FaceConductances,
     densities: &mut [Vec<f64>],
-    scratch: &mut [f64],
+    scratch: &mut Vec<f64>,
     h: f64,
     inv_dx2: f64,
 ) {
@@ -125,7 +135,60 @@ pub(crate) fn apply_transport_substep(
         let is_prey = sp.role == SpeciesRole::Prey;
 
         let field = &densities[sp_idx];
-        scratch.copy_from_slice(field);
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let uniform_one = if is_prey {
+                faces.prey_uniform_one
+            } else {
+                faces.pred_uniform_one
+            };
+
+            if adv_coeff == 0.0 && nx > 1 && nz > 1 && uniform_one {
+                // Fast uniform-conductance 5-point Neumann Laplacian: avoids reading
+                // 1 MB of all-1.0 face arrays and swaps `scratch` in O(1) (zero memcpy).
+                let x_last = nx - 1;
+                for iz in 0..nz {
+                    let row = iz * nx;
+                    let u_row = &field[row..(row + nx)];
+                    let s_row = &mut scratch[row..(row + nx)];
+                    if iz > 0 && iz + 1 < nz {
+                        let u_up = &field[(row - nx)..row];
+                        let u_dn = &field[(row + nx)..(row + 2 * nx)];
+                        s_row[0] =
+                            u_row[0] + diff_coeff * (u_row[1] + u_up[0] + u_dn[0] - 3.0 * u_row[0]);
+                        for ix in 1..x_last {
+                            let uc = u_row[ix];
+                            s_row[ix] = uc
+                                + diff_coeff
+                                    * (u_row[ix - 1] + u_row[ix + 1] + u_up[ix] + u_dn[ix]
+                                        - 4.0 * uc);
+                        }
+                        s_row[x_last] = u_row[x_last]
+                            + diff_coeff
+                                * (u_row[x_last - 1] + u_up[x_last] + u_dn[x_last]
+                                    - 3.0 * u_row[x_last]);
+                    } else {
+                        let u_adj = if iz == 0 {
+                            &field[(row + nx)..(row + 2 * nx)]
+                        } else {
+                            &field[(row - nx)..row]
+                        };
+                        s_row[0] = u_row[0] + diff_coeff * (u_row[1] + u_adj[0] - 2.0 * u_row[0]);
+                        for ix in 1..x_last {
+                            let uc = u_row[ix];
+                            s_row[ix] = uc
+                                + diff_coeff
+                                    * (u_row[ix - 1] + u_row[ix + 1] + u_adj[ix] - 3.0 * uc);
+                        }
+                        s_row[x_last] = u_row[x_last]
+                            + diff_coeff
+                                * (u_row[x_last - 1] + u_adj[x_last] - 2.0 * u_row[x_last]);
+                    }
+                }
+                core::mem::swap(&mut densities[sp_idx], scratch);
+                continue;
+            }
+        }
 
         let face_x = if is_prey {
             &faces.prey_x
@@ -137,6 +200,87 @@ pub(crate) fn apply_transport_substep(
         } else {
             &faces.pred_z
         };
+
+        #[cfg(not(target_arch = "wasm32"))]
+        if adv_coeff == 0.0 && nx > 1 && nz > 1 {
+            // Single-pass conservative 5-point diffusion stencil: eliminates the
+            // initial `scratch.copy_from_slice(field)` and the X-axis store-forwarding
+            // hazard while keeping telescoping face fluxes bit-identical.
+            let x_cols = nx - 1;
+            for iz in 0..nz {
+                let row = iz * nx;
+                let u_row = &field[row..(row + nx)];
+                let fx_row = &face_x[(iz * x_cols)..(iz * x_cols + x_cols)];
+                let s_row = &mut scratch[row..(row + nx)];
+                let has_u = iz > 0;
+                let has_d = iz + 1 < nz;
+                let u_up = if has_u {
+                    &field[(row - nx)..row]
+                } else {
+                    u_row
+                };
+                let fz_up = if has_u {
+                    &face_z[((iz - 1) * nx)..(iz * nx)]
+                } else {
+                    &face_z[..nx]
+                };
+                let u_dn = if has_d {
+                    &field[(row + nx)..(row + 2 * nx)]
+                } else {
+                    u_row
+                };
+                let fz_dn = if has_d {
+                    &face_z[(iz * nx)..((iz + 1) * nx)]
+                } else {
+                    &face_z[..nx]
+                };
+
+                let mut prev_fx = 0.0_f64;
+                if has_u && has_d {
+                    for ix in 0..x_cols {
+                        let uc = u_row[ix];
+                        let fx = diff_coeff * fx_row[ix] * (uc - u_row[ix + 1]);
+                        let fz_u = diff_coeff * fz_up[ix] * (u_up[ix] - uc);
+                        let fz_d = diff_coeff * fz_dn[ix] * (uc - u_dn[ix]);
+                        s_row[ix] = uc + prev_fx - fx + fz_u - fz_d;
+                        prev_fx = fx;
+                    }
+                    let last = x_cols;
+                    let uc = u_row[last];
+                    let fz_u = diff_coeff * fz_up[last] * (u_up[last] - uc);
+                    let fz_d = diff_coeff * fz_dn[last] * (uc - u_dn[last]);
+                    s_row[last] = uc + prev_fx + fz_u - fz_d;
+                } else {
+                    for ix in 0..x_cols {
+                        let uc = u_row[ix];
+                        let fx = diff_coeff * fx_row[ix] * (uc - u_row[ix + 1]);
+                        let mut val = uc + prev_fx - fx;
+                        if has_u {
+                            val += diff_coeff * fz_up[ix] * (u_up[ix] - uc);
+                        }
+                        if has_d {
+                            val -= diff_coeff * fz_dn[ix] * (uc - u_dn[ix]);
+                        }
+                        s_row[ix] = val;
+                        prev_fx = fx;
+                    }
+                    let last = x_cols;
+                    let uc = u_row[last];
+                    let mut val = uc + prev_fx;
+                    if has_u {
+                        val += diff_coeff * fz_up[last] * (u_up[last] - uc);
+                    }
+                    if has_d {
+                        val -= diff_coeff * fz_dn[last] * (uc - u_dn[last]);
+                    }
+                    s_row[last] = val;
+                }
+            }
+            core::mem::swap(&mut densities[sp_idx], scratch);
+            continue;
+        }
+
+        scratch.copy_from_slice(field);
 
         if nx > 1 {
             apply_axis_fluxes(
@@ -167,7 +311,7 @@ pub(crate) fn apply_transport_substep(
             );
         }
 
-        densities[sp_idx].copy_from_slice(scratch);
+        core::mem::swap(&mut densities[sp_idx], scratch);
     }
 }
 

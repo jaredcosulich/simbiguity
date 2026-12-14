@@ -5,6 +5,8 @@
 use alloc::vec::Vec;
 
 use simbiguity_core::Rng;
+#[cfg(not(target_arch = "wasm32"))]
+use simbiguity_math::float::atan;
 use simbiguity_math::float::sqrt;
 
 use crate::transport::{
@@ -624,47 +626,319 @@ pub(crate) fn compute_shadow_zone_flat_x(
 
     for iz in 0..nz {
         let row = iz * nx;
+        let s_row = &sand[row..(row + nx)];
+        let sh_row = &mut in_shadow[row..(row + nx)];
         let mut ray_h = f64::NEG_INFINITY;
-        for step in 0..nx {
-            let ix = if pos_x { step } else { nx - 1 - step };
-            let idx = row + ix;
-            let surf_h = sand[idx];
-            let next_ray = ray_h - drop;
-            if next_ray > surf_h + 1e-9 {
-                in_shadow[idx] = 1;
-                ray_h = next_ray;
-                shadowed_count += 1;
-            } else {
-                in_shadow[idx] = 0;
-                ray_h = surf_h;
-            }
-        }
-        if periodic {
-            for step in 0..nx {
-                let ix = if pos_x { step } else { nx - 1 - step };
-                let idx = row + ix;
+        if pos_x {
+            for ix in 0..nx {
+                let surf_h = s_row[ix];
                 let next_ray = ray_h - drop;
-                if next_ray <= sand[idx] + 1e-9 {
-                    break;
-                }
-                if in_shadow[idx] == 0 {
-                    in_shadow[idx] = 1;
+                if next_ray > surf_h + 1e-9 {
+                    sh_row[ix] = 1;
+                    ray_h = next_ray;
                     shadowed_count += 1;
+                } else {
+                    sh_row[ix] = 0;
+                    ray_h = surf_h;
                 }
-                ray_h = next_ray;
+            }
+            if periodic {
+                for ix in 0..nx {
+                    let next_ray = ray_h - drop;
+                    if next_ray <= s_row[ix] + 1e-9 {
+                        break;
+                    }
+                    if sh_row[ix] == 0 {
+                        sh_row[ix] = 1;
+                        shadowed_count += 1;
+                    }
+                    ray_h = next_ray;
+                }
+            }
+        } else {
+            for ix in (0..nx).rev() {
+                let surf_h = s_row[ix];
+                let next_ray = ray_h - drop;
+                if next_ray > surf_h + 1e-9 {
+                    sh_row[ix] = 1;
+                    ray_h = next_ray;
+                    shadowed_count += 1;
+                } else {
+                    sh_row[ix] = 0;
+                    ray_h = surf_h;
+                }
+            }
+            if periodic {
+                for ix in (0..nx).rev() {
+                    let next_ray = ray_h - drop;
+                    if next_ray <= s_row[ix] + 1e-9 {
+                        break;
+                    }
+                    if sh_row[ix] == 0 {
+                        sh_row[ix] = 1;
+                        shadowed_count += 1;
+                    }
+                    ray_h = next_ray;
+                }
             }
         }
     }
     shadowed_count
 }
 
+/// Outcome of [`step_slab_transport_flat_x_uniform`], carrying fused shadow and
+/// slope metrics when the L1-streaming periodic fast path executes.
+pub(crate) struct FlatXStepResult {
+    pub(crate) mean_flux: f64,
+    pub(crate) moved: bool,
+    pub(crate) max_abs_delta: f64,
+    pub(crate) vol_sum: f64,
+    pub(crate) max_h: f64,
+    pub(crate) shadowed_count: Option<usize>,
+    pub(crate) max_slope_deg: Option<f64>,
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[allow(clippy::too_many_arguments)]
+#[inline]
+fn compute_row_hops_pos_x_periodic(
+    nx: usize,
+    hop_cells: usize,
+    inv_cell: f64,
+    base_slab: f64,
+    p_bed_u32: u32,
+    p_bare_u32: u32,
+    cdf_bed: &[u32; 7],
+    sand_row: &[f64],
+    shadow_row: &[u8],
+    rem_row: &mut [f64],
+    land_row: &mut [f64],
+    fast_rng: &mut FastStepRng,
+) -> (usize, bool) {
+    land_row.fill(0.0);
+    const MAX_BOUNCES: usize = 8;
+
+    // Fast branchless geometric-CDF path when the row has no shadowed cells and
+    // uniform sand cover (> 1e-9 everywhere): exact truncated Geometric(p_bed)
+    // bounce distribution in one PRNG draw and zero branch mispredictions.
+    let no_shadow = !shadow_row.iter().any(|&s| s != 0);
+    if no_shadow && nx > MAX_BOUNCES * hop_cells && !sand_row.iter().any(|&h| h <= 1e-9) {
+        let mut prev_h = sand_row[nx - 1];
+        let mut moved = false;
+        let [c0, c1, c2, c3, c4, c5, c6] = *cdf_bed;
+        for ix in 0..nx {
+            let h_loose = sand_row[ix];
+            let hu = prev_h;
+            prev_h = h_loose;
+            let slope = ((h_loose - hu) * inv_cell).clamp(-0.25, 0.25);
+            let slab = (base_slab * (1.0 + 0.6 * slope)).min(h_loose);
+            if slab <= 1e-15 {
+                rem_row[ix] = 0.0;
+                continue;
+            }
+            let u = fast_rng.next_u32();
+            let bounces = 1usize
+                + usize::from(u > c0)
+                + usize::from(u > c1)
+                + usize::from(u > c2)
+                + usize::from(u > c3)
+                + usize::from(u > c4)
+                + usize::from(u > c5)
+                + usize::from(u > c6);
+            let mut lx = ix + bounces * hop_cells;
+            if lx >= nx {
+                lx -= nx;
+            }
+            rem_row[ix] = slab;
+            land_row[lx] += slab;
+            moved = true;
+        }
+        return (nx, moved);
+    }
+
+    let mut active = 0usize;
+    let mut moved = false;
+    let mut prev_h = sand_row[nx - 1];
+
+    for ix in 0..nx {
+        let h_loose = sand_row[ix];
+        let hu = prev_h;
+        prev_h = h_loose;
+        if shadow_row[ix] != 0 || h_loose <= 1e-12 {
+            rem_row[ix] = 0.0;
+            continue;
+        }
+        active += 1;
+
+        let slope_boost = 1.0 + 0.6 * ((h_loose - hu) * inv_cell).clamp(-0.25, 0.25);
+        let slab = (base_slab * slope_boost).min(h_loose);
+        if slab <= 1e-15 {
+            rem_row[ix] = 0.0;
+            continue;
+        }
+
+        let mut lx = ix;
+        for bounce in 0..MAX_BOUNCES {
+            lx += hop_cells;
+            if lx >= nx {
+                lx -= nx;
+            }
+            if shadow_row[lx] != 0 || bounce + 1 == MAX_BOUNCES {
+                break;
+            }
+            let thresh = if sand_row[lx] > 1e-9 {
+                p_bed_u32
+            } else {
+                p_bare_u32
+            };
+            if fast_rng.next_u32() <= thresh {
+                break;
+            }
+        }
+
+        if lx != ix {
+            rem_row[ix] = slab;
+            land_row[lx] += slab;
+            moved = true;
+        } else {
+            rem_row[ix] = 0.0;
+        }
+    }
+    (active, moved)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[allow(clippy::too_many_arguments)]
+#[inline]
+fn apply_row_splash_and_shadow_pos_x_periodic(
+    nx: usize,
+    drop: f64,
+    l_prev: &[f64],
+    l_curr: &[f64],
+    l_next: &[f64],
+    r_curr: &[f64],
+    s_curr: &mut [f64],
+    sh_curr: &mut [u8],
+    max_abs_delta: &mut f64,
+    vol_sum: &mut f64,
+    max_h: &mut f64,
+) -> usize {
+    // 5-point splash + sand update (peeled boundaries so 1..(nx-1) auto-vectorizes).
+    {
+        let gain = 0.68 * l_curr[0] + 0.08 * (l_curr[nx - 1] + l_curr[1] + l_prev[0] + l_next[0]);
+        let d = gain - r_curr[0];
+        let abs_d = d.abs();
+        if abs_d > *max_abs_delta {
+            *max_abs_delta = abs_d;
+        }
+        let next = (s_curr[0] + d).max(0.0);
+        s_curr[0] = next;
+        *vol_sum += next;
+        if next > *max_h {
+            *max_h = next;
+        }
+    }
+    for ix in 1..(nx - 1) {
+        let gain =
+            0.68 * l_curr[ix] + 0.08 * (l_curr[ix - 1] + l_curr[ix + 1] + l_prev[ix] + l_next[ix]);
+        let d = gain - r_curr[ix];
+        let abs_d = d.abs();
+        if abs_d > *max_abs_delta {
+            *max_abs_delta = abs_d;
+        }
+        let next = (s_curr[ix] + d).max(0.0);
+        s_curr[ix] = next;
+        *vol_sum += next;
+        if next > *max_h {
+            *max_h = next;
+        }
+    }
+    {
+        let last = nx - 1;
+        let gain = 0.68 * l_curr[last]
+            + 0.08 * (l_curr[last - 1] + l_curr[0] + l_prev[last] + l_next[last]);
+        let d = gain - r_curr[last];
+        let abs_d = d.abs();
+        if abs_d > *max_abs_delta {
+            *max_abs_delta = abs_d;
+        }
+        let next = (s_curr[last] + d).max(0.0);
+        s_curr[last] = next;
+        *vol_sum += next;
+        if next > *max_h {
+            *max_h = next;
+        }
+    }
+
+    // Immediate 1D shadow scan while `s_curr` is hot in L1 cache.
+    let mut shadowed = 0usize;
+    let mut ray_h = f64::NEG_INFINITY;
+    for ix in 0..nx {
+        let surf_h = s_curr[ix];
+        let next_ray = ray_h - drop;
+        if next_ray > surf_h + 1e-9 {
+            sh_curr[ix] = 1;
+            ray_h = next_ray;
+            shadowed += 1;
+        } else {
+            sh_curr[ix] = 0;
+            ray_h = surf_h;
+        }
+    }
+    for ix in 0..nx {
+        let next_ray = ray_h - drop;
+        if next_ray <= s_curr[ix] + 1e-9 {
+            break;
+        }
+        if sh_curr[ix] == 0 {
+            sh_curr[ix] = 1;
+            shadowed += 1;
+        }
+        ray_h = next_ray;
+    }
+    shadowed
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[inline]
+fn accumulate_row_pair_slope_periodic(
+    nx: usize,
+    s_top: &[f64],
+    s_bot: &[f64],
+    max_card_diff: &mut f64,
+    max_diag_diff: &mut f64,
+) {
+    let mut mc = *max_card_diff;
+    let mut md = *max_diag_diff;
+
+    for ix in 1..(nx - 1) {
+        let hi = s_top[ix];
+        let d_e = (hi - s_top[ix + 1]).abs();
+        let d_s = (hi - s_bot[ix]).abs();
+        let d_se = (hi - s_bot[ix + 1]).abs();
+        let d_sw = (hi - s_bot[ix - 1]).abs();
+        mc = mc.max(d_e.max(d_s));
+        md = md.max(d_se.max(d_sw));
+    }
+    // Periodic wrap columns 0 and nx - 1.
+    let h0 = s_top[0];
+    mc = mc.max((h0 - s_top[1]).abs().max((h0 - s_bot[0]).abs()));
+    md = md.max((h0 - s_bot[1]).abs().max((h0 - s_bot[nx - 1]).abs()));
+
+    let hl = s_top[nx - 1];
+    mc = mc.max((hl - s_top[0]).abs().max((hl - s_bot[nx - 1]).abs()));
+    md = md.max((hl - s_bot[0]).abs().max((hl - s_bot[nx - 2]).abs()));
+
+    *max_card_diff = mc;
+    *max_diag_diff = md;
+}
+
 /// Fast-path Werner slab transport for flat bedrock, zero obstacles, uniform
 /// `u*`, and cardinal X-aligned wind (`wz == 0`).
 ///
-/// Accumulates landed slabs per cell into `landed_buf` (1 write per cell instead
-/// of 5 scattered writes) and fuses the 5-point splash stencil with the `sand`
-/// height update in a single streaming pass. Returns `(mean_flux, any_moved,
-/// max_abs_delta, total_sand_sum, max_sand_height)`.
+/// Streams row-local landing/removal buffers inside L1 cache when periodic `+X`
+/// wind applies, fusing splash, sand update, shadow scan, and max-slope
+/// measurement into a single pass over `sand`.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn step_slab_transport_flat_x_uniform(
     nx: usize,
@@ -675,20 +949,25 @@ pub(crate) fn step_slab_transport_flat_x_uniform(
     us: f64,
     material: &GrainMaterial,
     boundary: BoundaryMode,
-    in_shadow: &[u8],
+    in_shadow: &mut [u8],
     sand: &mut [f64],
     removed_buf: &mut [f64],
     landed_buf: &mut [f64],
     rng: &mut Rng,
-) -> (f64, bool, f64, f64, f64) {
+) -> FlatXStepResult {
     let n = nx * nz;
     let u_t = threshold_friction_velocity(material);
     if dt <= 0.0 || u_t <= 0.0 || us < u_t || material.bulk_density_kg_m3 <= 0.0 {
-        return (0.0, false, 0.0, 0.0, 0.0);
+        return FlatXStepResult {
+            mean_flux: 0.0,
+            moved: false,
+            max_abs_delta: 0.0,
+            vol_sum: 0.0,
+            max_h: 0.0,
+            shadowed_count: None,
+            max_slope_deg: None,
+        };
     }
-
-    removed_buf.fill(0.0);
-    landed_buf.fill(0.0);
 
     let p_bed = material.p_deposit_bed;
     let p_bed_u32 = (p_bed.clamp(0.0, 1.0) * (u32::MAX as f64)) as u32;
@@ -707,7 +986,195 @@ pub(crate) fn step_slab_transport_flat_x_uniform(
     let periodic = boundary == BoundaryMode::Periodic;
     let mut active_count = 0usize;
     let mut any_moved = false;
+    const MAX_BOUNCES: usize = 8;
 
+    // L1-streaming fused path for periodic +X wind (common 256x256 benchmark path):
+    // keeps landing/removal row slices in ~14 KB L1 cache and fuses splash, shadow
+    // scan, and D8 slope measurement into a single sweep over `sand`.
+    #[cfg(not(target_arch = "wasm32"))]
+    if pos_x && periodic && nx >= 2 && nz >= 5 && nx > hop_cells && wx.abs() > 1e-12 {
+        let drop = (cell_size / wx.abs()) * TAN_SHADOW_ANGLE;
+        let q = (1.0 - p_bed.clamp(0.0, 1.0)).clamp(0.0, 1.0);
+        let mut cdf_bed = [0u32; 7];
+        let mut surv = 1.0_f64;
+        for slot in &mut cdf_bed {
+            surv *= q;
+            *slot = ((1.0 - surv) * (u32::MAX as f64)) as u32;
+        }
+        let (land_0, rest_l) = landed_buf.split_at_mut(nx);
+        let (land_1, rest_l) = rest_l.split_at_mut(nx);
+        let (slot_a, rest_l) = rest_l.split_at_mut(nx);
+        let (slot_b, rest_l) = rest_l.split_at_mut(nx);
+        let slot_c = &mut rest_l[..nx];
+
+        let (rem_0, rest_r) = removed_buf.split_at_mut(nx);
+        let (mut r_curr, rest_r) = rest_r.split_at_mut(nx);
+        let mut r_next = &mut rest_r[..nx];
+
+        let (a0, m0) = compute_row_hops_pos_x_periodic(
+            nx,
+            hop_cells,
+            inv_cell,
+            base_slab,
+            p_bed_u32,
+            p_bare_u32,
+            &cdf_bed,
+            &sand[..nx],
+            &in_shadow[..nx],
+            rem_0,
+            land_0,
+            &mut fast_rng,
+        );
+        active_count += a0;
+        any_moved |= m0;
+
+        let (a1, m1) = compute_row_hops_pos_x_periodic(
+            nx,
+            hop_cells,
+            inv_cell,
+            base_slab,
+            p_bed_u32,
+            p_bare_u32,
+            &cdf_bed,
+            &sand[nx..(2 * nx)],
+            &in_shadow[nx..(2 * nx)],
+            r_curr,
+            land_1,
+            &mut fast_rng,
+        );
+        active_count += a1;
+        any_moved |= m1;
+
+        slot_a.copy_from_slice(land_0);
+        slot_b.copy_from_slice(land_1);
+        let mut l_prev: &mut [f64] = slot_a;
+        let mut l_curr: &mut [f64] = slot_b;
+        let mut l_next: &mut [f64] = slot_c;
+
+        let mut max_abs_delta = 0.0f64;
+        let mut vol_sum = 0.0f64;
+        let mut max_h = 0.0f64;
+        let mut shadowed_total = 0usize;
+        let mut max_card_diff = 0.0f64;
+        let mut max_diag_diff = 0.0f64;
+
+        for iz in 1..(nz - 1) {
+            let next_row = (iz + 1) * nx;
+            let (ai, mi) = compute_row_hops_pos_x_periodic(
+                nx,
+                hop_cells,
+                inv_cell,
+                base_slab,
+                p_bed_u32,
+                p_bare_u32,
+                &cdf_bed,
+                &sand[next_row..(next_row + nx)],
+                &in_shadow[next_row..(next_row + nx)],
+                r_next,
+                l_next,
+                &mut fast_rng,
+            );
+            active_count += ai;
+            any_moved |= mi;
+
+            let row = iz * nx;
+            shadowed_total += apply_row_splash_and_shadow_pos_x_periodic(
+                nx,
+                drop,
+                l_prev,
+                l_curr,
+                l_next,
+                r_curr,
+                &mut sand[row..(row + nx)],
+                &mut in_shadow[row..(row + nx)],
+                &mut max_abs_delta,
+                &mut vol_sum,
+                &mut max_h,
+            );
+            if iz >= 2 {
+                accumulate_row_pair_slope_periodic(
+                    nx,
+                    &sand[(row - nx)..row],
+                    &sand[row..(row + nx)],
+                    &mut max_card_diff,
+                    &mut max_diag_diff,
+                );
+            }
+
+            core::mem::swap(&mut l_prev, &mut l_curr);
+            core::mem::swap(&mut l_curr, &mut l_next);
+            core::mem::swap(&mut r_curr, &mut r_next);
+        }
+
+        // Update final row nz - 1 using (land_{nz-2}, land_{nz-1}, land_0).
+        let last_row = (nz - 1) * nx;
+        shadowed_total += apply_row_splash_and_shadow_pos_x_periodic(
+            nx,
+            drop,
+            l_prev,
+            l_curr,
+            land_0,
+            r_curr,
+            &mut sand[last_row..(last_row + nx)],
+            &mut in_shadow[last_row..(last_row + nx)],
+            &mut max_abs_delta,
+            &mut vol_sum,
+            &mut max_h,
+        );
+        accumulate_row_pair_slope_periodic(
+            nx,
+            &sand[(last_row - nx)..last_row],
+            &sand[last_row..(last_row + nx)],
+            &mut max_card_diff,
+            &mut max_diag_diff,
+        );
+
+        // Update row 0 using (land_{nz-1}, land_0, land_1).
+        shadowed_total += apply_row_splash_and_shadow_pos_x_periodic(
+            nx,
+            drop,
+            l_curr,
+            land_0,
+            land_1,
+            rem_0,
+            &mut sand[..nx],
+            &mut in_shadow[..nx],
+            &mut max_abs_delta,
+            &mut vol_sum,
+            &mut max_h,
+        );
+        accumulate_row_pair_slope_periodic(
+            nx,
+            &sand[last_row..(last_row + nx)],
+            &sand[..nx],
+            &mut max_card_diff,
+            &mut max_diag_diff,
+        );
+        accumulate_row_pair_slope_periodic(
+            nx,
+            &sand[..nx],
+            &sand[nx..(2 * nx)],
+            &mut max_card_diff,
+            &mut max_diag_diff,
+        );
+
+        let mean_flux = (active_count as f64 * mass_flux) / (n as f64);
+        let inv_diag = core::f64::consts::FRAC_1_SQRT_2 * inv_cell;
+        let max_tan = (max_card_diff * inv_cell).max(max_diag_diff * inv_diag);
+        let slope_deg = atan(max_tan).to_degrees();
+        return FlatXStepResult {
+            mean_flux,
+            moved: any_moved,
+            max_abs_delta,
+            vol_sum,
+            max_h,
+            shadowed_count: Some(shadowed_total),
+            max_slope_deg: Some(slope_deg),
+        };
+    }
+
+    landed_buf.fill(0.0);
+    removed_buf.fill(0.0);
     for iz in 0..nz {
         let row = iz * nx;
         let sand_row = &sand[row..(row + nx)];
@@ -750,9 +1217,7 @@ pub(crate) fn step_slab_transport_flat_x_uniform(
                 continue;
             }
 
-            // Pure integer 1D row hop (zero float math, zero modulo division).
             let mut lx = ix;
-            const MAX_BOUNCES: usize = 8;
             for bounce in 0..MAX_BOUNCES {
                 let hit_wall = if pos_x {
                     let next = lx + hop_cells;
@@ -800,7 +1265,15 @@ pub(crate) fn step_slab_transport_flat_x_uniform(
 
     let mean_flux = (active_count as f64 * mass_flux) / (n as f64);
     if !any_moved {
-        return (mean_flux, false, 0.0, 0.0, 0.0);
+        return FlatXStepResult {
+            mean_flux,
+            moved: false,
+            max_abs_delta: 0.0,
+            vol_sum: 0.0,
+            max_h: 0.0,
+            shadowed_count: None,
+            max_slope_deg: None,
+        };
     }
 
     // Fused 5-point splash gather + sand height update + volume/max_h summary.
@@ -879,5 +1352,13 @@ pub(crate) fn step_slab_transport_flat_x_uniform(
         }
     }
 
-    (mean_flux, true, max_abs_delta, vol_sum, max_h)
+    FlatXStepResult {
+        mean_flux,
+        moved: true,
+        max_abs_delta,
+        vol_sum,
+        max_h,
+        shadowed_count: None,
+        max_slope_deg: None,
+    }
 }

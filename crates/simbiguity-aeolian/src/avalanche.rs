@@ -548,13 +548,14 @@ pub(crate) fn max_slope_deg_flat(
         };
 
         if let Some(nr) = next_row {
+            let s_curr = &sand[row..(row + nx)];
+            let s_next = &sand[nr..(nr + nx)];
             for ix in 1..(nx - 1) {
-                let idx = row + ix;
-                let hi = sand[idx];
-                let d_e = (hi - sand[idx + 1]).abs();
-                let d_s = (hi - sand[nr + ix]).abs();
-                let d_se = (hi - sand[nr + ix + 1]).abs();
-                let d_sw = (hi - sand[nr + ix - 1]).abs();
+                let hi = s_curr[ix];
+                let d_e = (hi - s_curr[ix + 1]).abs();
+                let d_s = (hi - s_next[ix]).abs();
+                let d_se = (hi - s_next[ix + 1]).abs();
+                let d_sw = (hi - s_next[ix - 1]).abs();
                 let mc = d_e.max(d_s);
                 let md = d_se.max(d_sw);
                 if mc > max_card_diff {
@@ -565,9 +566,9 @@ pub(crate) fn max_slope_deg_flat(
                 }
             }
         } else {
+            let s_curr = &sand[row..(row + nx)];
             for ix in 1..(nx - 1) {
-                let idx = row + ix;
-                let d_e = (sand[idx] - sand[idx + 1]).abs();
+                let d_e = (s_curr[ix] - s_curr[ix + 1]).abs();
                 if d_e > max_card_diff {
                     max_card_diff = d_e;
                 }

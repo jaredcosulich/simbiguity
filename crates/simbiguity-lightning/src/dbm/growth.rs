@@ -210,48 +210,67 @@ impl Discharge {
             SolverStorage::ThreeD(g) => g.potentials(),
         };
         let bond_count = &self.bond_count;
-        self.weight_scratch.clear();
-        self.weight_scratch.reserve(n);
+        self.weight_scratch.resize(n, 0.0);
+        let weights = &mut self.weight_scratch[..n];
 
         // Exact Niemeyer–Pietronero–Wiesmann (1984) bond probability:
         // each bond connecting a discharge cell to a candidate cell carries
         // weight |E|^η = φ^η, so a candidate touching `k` discharge neighbours
         // has total breakdown weight `k * φ^η`.
-        let mode = if eta == 0.0 {
-            0u8
-        } else if eta == 1.0 {
-            1
-        } else if eta == 2.0 {
-            2
-        } else if eta == 3.0 {
-            3
-        } else if eta == 4.0 {
-            4
-        } else {
-            5
-        };
         let mut total = 0.0_f64;
-        for &idx in &self.candidates {
-            let k = f64::from(bond_count[idx].max(1));
-            if mode == 0 {
-                total += k;
-            } else {
+        #[cfg(not(target_arch = "wasm32"))]
+        let handled_eta3 = if eta == 3.0 {
+            for (&idx, out) in self.candidates.iter().zip(weights.iter_mut()) {
                 let p = potentials[idx];
                 if p > 0.0 {
-                    let pe = match mode {
-                        1 => p,
-                        2 => p * p,
-                        3 => p * p * p,
-                        4 => {
-                            let p2 = p * p;
-                            p2 * p2
-                        }
-                        _ => float::powf(p, eta),
-                    };
-                    total += k * pe;
+                    let k = f64::from(bond_count[idx].max(1));
+                    total += k * (p * p * p);
                 }
+                *out = total;
             }
-            self.weight_scratch.push(total);
+            true
+        } else {
+            false
+        };
+        #[cfg(target_arch = "wasm32")]
+        let handled_eta3 = false;
+
+        if !handled_eta3 {
+            let mode = if eta == 0.0 {
+                0u8
+            } else if eta == 1.0 {
+                1
+            } else if eta == 2.0 {
+                2
+            } else if eta == 3.0 {
+                3
+            } else if eta == 4.0 {
+                4
+            } else {
+                5
+            };
+            for (&idx, out) in self.candidates.iter().zip(weights.iter_mut()) {
+                let k = f64::from(bond_count[idx].max(1));
+                if mode == 0 {
+                    total += k;
+                } else {
+                    let p = potentials[idx];
+                    if p > 0.0 {
+                        let pe = match mode {
+                            1 => p,
+                            2 => p * p,
+                            3 => p * p * p,
+                            4 => {
+                                let p2 = p * p;
+                                p2 * p2
+                            }
+                            _ => float::powf(p, eta),
+                        };
+                        total += k * pe;
+                    }
+                }
+                *out = total;
+            }
         }
 
         if total <= 0.0 || !total.is_finite() {

@@ -153,7 +153,167 @@ fn apply_rm_substep(
     params: RosenzweigMacArthurParams,
     h: f64,
 ) {
-    for i in 0..prey.len() {
+    let n = prey.len();
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let r = params.prey_growth;
+        let a = params.predation_rate;
+        let b = params.half_saturation;
+        let e = params.conversion;
+        let m = params.predator_mortality;
+        let h_half = 0.5 * h;
+        let h_sixth = h / 6.0;
+
+        #[inline(always)]
+        fn batch_inv4(d: [f64; 4]) -> [f64; 4] {
+            let p01 = d[0] * d[1];
+            let p23 = d[2] * d[3];
+            let inv_all = 1.0 / (p01 * p23);
+            let inv01 = inv_all * p23;
+            let inv23 = inv_all * p01;
+            [inv01 * d[1], inv01 * d[0], inv23 * d[3], inv23 * d[2]]
+        }
+
+        let mut i = 0usize;
+        while i + 4 <= n {
+            let h0 = habitat[i];
+            let h1 = habitat[i + 1];
+            let h2 = habitat[i + 2];
+            let h3 = habitat[i + 3];
+            if !refuge[i]
+                && !refuge[i + 1]
+                && !refuge[i + 2]
+                && !refuge[i + 3]
+                && !h0.is_barrier()
+                && !h1.is_barrier()
+                && !h2.is_barrier()
+                && !h3.is_barrier()
+                && h0.carrying_capacity > 0.0
+                && h1.carrying_capacity > 0.0
+                && h2.carrying_capacity > 0.0
+                && h3.carrying_capacity > 0.0
+            {
+                let u0 = [prey[i], prey[i + 1], prey[i + 2], prey[i + 3]];
+                let v0 = [pred[i], pred[i + 1], pred[i + 2], pred[i + 3]];
+                let inv_k = batch_inv4([
+                    h0.carrying_capacity,
+                    h1.carrying_capacity,
+                    h2.carrying_capacity,
+                    h3.carrying_capacity,
+                ]);
+
+                let eval4 = |uu: [f64; 4], vv: [f64; 4]| -> ([f64; 4], [f64; 4]) {
+                    let uc = [
+                        uu[0].max(0.0),
+                        uu[1].max(0.0),
+                        uu[2].max(0.0),
+                        uu[3].max(0.0),
+                    ];
+                    let vc = [
+                        vv[0].max(0.0),
+                        vv[1].max(0.0),
+                        vv[2].max(0.0),
+                        vv[3].max(0.0),
+                    ];
+                    let inv_d = batch_inv4([b + uc[0], b + uc[1], b + uc[2], b + uc[3]]);
+                    let mut du = [0.0; 4];
+                    let mut dv = [0.0; 4];
+                    for lane in 0..4 {
+                        let eat = a * uc[lane] * vc[lane] * inv_d[lane];
+                        let growth = r * uc[lane] * (1.0 - uc[lane] * inv_k[lane]);
+                        du[lane] = growth - eat;
+                        dv[lane] = e * eat - m * vc[lane];
+                    }
+                    (du, dv)
+                };
+
+                let (k1u, k1v) = eval4(u0, v0);
+                let (k2u, k2v) = eval4(
+                    [
+                        u0[0] + h_half * k1u[0],
+                        u0[1] + h_half * k1u[1],
+                        u0[2] + h_half * k1u[2],
+                        u0[3] + h_half * k1u[3],
+                    ],
+                    [
+                        v0[0] + h_half * k1v[0],
+                        v0[1] + h_half * k1v[1],
+                        v0[2] + h_half * k1v[2],
+                        v0[3] + h_half * k1v[3],
+                    ],
+                );
+                let (k3u, k3v) = eval4(
+                    [
+                        u0[0] + h_half * k2u[0],
+                        u0[1] + h_half * k2u[1],
+                        u0[2] + h_half * k2u[2],
+                        u0[3] + h_half * k2u[3],
+                    ],
+                    [
+                        v0[0] + h_half * k2v[0],
+                        v0[1] + h_half * k2v[1],
+                        v0[2] + h_half * k2v[2],
+                        v0[3] + h_half * k2v[3],
+                    ],
+                );
+                let (k4u, k4v) = eval4(
+                    [
+                        u0[0] + h * k3u[0],
+                        u0[1] + h * k3u[1],
+                        u0[2] + h * k3u[2],
+                        u0[3] + h * k3u[3],
+                    ],
+                    [
+                        v0[0] + h * k3v[0],
+                        v0[1] + h * k3v[1],
+                        v0[2] + h * k3v[2],
+                        v0[3] + h * k3v[3],
+                    ],
+                );
+                for lane in 0..4 {
+                    prey[i + lane] = (u0[lane]
+                        + h_sixth * (k1u[lane] + 2.0 * (k2u[lane] + k3u[lane]) + k4u[lane]))
+                        .max(0.0);
+                    pred[i + lane] = (v0[lane]
+                        + h_sixth * (k1v[lane] + 2.0 * (k2v[lane] + k3v[lane]) + k4v[lane]))
+                        .max(0.0);
+                }
+                i += 4;
+                continue;
+            }
+            for j in i..(i + 4) {
+                if habitat[j].is_barrier() {
+                    continue;
+                }
+                let u = prey[j];
+                let v = pred[j];
+                if u == 0.0 && v == 0.0 {
+                    continue;
+                }
+                let k = habitat[j].carrying_capacity;
+                let (nu, nv) = rm_rk4(&params, u, v, k, h, refuge[j]);
+                prey[j] = nu.max(0.0);
+                pred[j] = if refuge[j] { 0.0 } else { nv.max(0.0) };
+            }
+            i += 4;
+        }
+        while i < n {
+            if !habitat[i].is_barrier() {
+                let u = prey[i];
+                let v = pred[i];
+                if u != 0.0 || v != 0.0 {
+                    let k = habitat[i].carrying_capacity;
+                    let (nu, nv) = rm_rk4(&params, u, v, k, h, refuge[i]);
+                    prey[i] = nu.max(0.0);
+                    pred[i] = if refuge[i] { 0.0 } else { nv.max(0.0) };
+                }
+            }
+            i += 1;
+        }
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    for i in 0..n {
         if habitat[i].is_barrier() {
             continue;
         }

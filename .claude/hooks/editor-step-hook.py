@@ -36,6 +36,10 @@ from _step_metadata import (  # noqa: E402
     step_header_lines,
 )
 
+# The per-harness SessionStart facts and edit-tool names; the Antigravity shim
+# stamps `harness` on its payloads, and an absent marker means Claude.
+from _harness_vocab import session_vocab  # noqa: E402
+
 
 def resolve_mode(state, metadata):
     """Return the workflow mode name and the matching mode table.
@@ -2277,6 +2281,25 @@ def _session_start_tool_preload(project_dir):
     )
 
 
+def _session_start_text(project_dir, harness=None):
+    """The body of the SessionStart block for `harness` (the payload's marker;
+    absent means Claude), without a trailing newline.
+
+    Claude's text is the ToolSearch preload plus its wait and question
+    sentences, unchanged. A harness without `ToolSearch` (agy) gets its own
+    rows instead: it has no Task*/Monitor/AskUserQuestion to preload, and it
+    backgrounds long commands itself, so `wait-for` is not its blocking path."""
+    row = session_vocab(harness)
+    if row["tool_search"]:
+        head = _session_start_tool_preload(project_dir)
+    else:
+        head = row["tasks"] + "\n"
+    text = head + row["wait"] + " " + row["question"]
+    if row["planner"]:
+        text += "\n" + row["planner"]
+    return text
+
+
 # The pretool hook's refusal log (`_REFUSAL_LOG` there). Its `rules` map is the
 # durable per-rule count that renders that hook's RECURRING GUARDRAIL line.
 _REFUSAL_LOG_REL = os.path.join(".codeyam", "state", "refusal-fingerprints.json")
@@ -2296,10 +2319,10 @@ def _scripted_rewrite_refusal_count(project_dir):
     return max(count, 0)
 
 
-def _scripted_edit_reminder_text(count):
+def _scripted_edit_reminder_text(count, harness=None):
     """The SessionStart "editing tracked source" block for a project whose
     scripted-rewrite guard has refused `count` calls, or "" when it has refused
-    none. Pure.
+    none. `harness` picks the edit/write tool names (`session_vocab`). Pure.
 
     The rule otherwise reaches the agent only as a refusal, and every reset
     (startup, `/clear`, compaction) wipes it — so agents met it fresh 3–4 times
@@ -2311,28 +2334,32 @@ def _scripted_edit_reminder_text(count):
     of codeyam's docs."""
     if count < 1:
         return ""
+    row = session_vocab(harness)
+    edit, write = row["edit"], row["write"]
     return (
         f"Editing tracked source (this project's scripted-rewrite guard has refused "
         f"{count} call(s) here):\n"
-        "  1. Change tracked source with Edit, never a scripted rewrite (a heredoc "
-        "`replace`, `sed -i`, `perl -pi`). Several Edits in one message run in "
-        "parallel, and `replace_all` covers a true replace-everywhere.\n"
-        "  2. Split a file with Write for the new file (the moved code verbatim) plus "
-        "Edit to delete it from the original — never a script that slices lines.\n"
-        "  3. A whole-file Write over an existing tracked file is not a substitute for "
-        "Edit: the reviewer sees no old/new text.\n"
+        f"  1. Change tracked source with {edit}, never a scripted rewrite (a heredoc "
+        f"`replace`, `sed -i`, `perl -pi`). {row['edit_batch']}\n"
+        f"  2. Split a file with {write} for the new file (the moved code verbatim) plus "
+        f"{edit} to delete it from the original — never a script that slices lines.\n"
+        f"  3. A whole-file {write} over an existing tracked file is not a substitute for "
+        f"{edit}: the reviewer sees no old/new text.\n"
     )
 
 
-def _should_inject_tool_loading_protocol(project_dir, session_id):
+def _should_inject_tool_loading_protocol(project_dir, session_id, harness=None):
     """Whether this prompt carries the per-prompt `<tool-loading-protocol>`.
 
-    Once per session (the session_id marker), and never once the Task*
-    question is answered as absent — by this session's observation or by the
-    machine record. The second clause matters because the marker fails open
-    when the harness omits session_id, re-injecting on every prompt."""
+    Never for a harness without `ToolSearch` (agy): the block is a ToolSearch
+    preload it cannot perform. Otherwise once per session (the session_id
+    marker), and never once the Task* question is answered as absent — by this
+    session's observation or by the machine record. The last clause matters
+    because the marker fails open when the harness omits session_id,
+    re-injecting on every prompt."""
     return (
-        not _tool_loading_already_injected(project_dir, session_id)
+        session_vocab(harness)["tool_search"]
+        and not _tool_loading_already_injected(project_dir, session_id)
         and _task_tools_available(project_dir) is not False
         and not _machine_task_tools_absent(project_dir)
     )
@@ -2505,17 +2532,12 @@ def main():
         # agent without the step context it was last given, so the next
         # prompt and the next tool call re-emit it.
         _clear_step_context_marker(project_dir)
+        harness = event_data.get("harness")
         print("<session-start-hook>")
-        print(
-            _session_start_tool_preload(project_dir)
-            + "Monitor is for watching a CONDITION the harness will "
-            "not notify you about; a backgrounded long command (refresh-tests, "
-            "session-finalize) is not that — its completion notification arrives on its "
-            "own, and `codeyam-editor editor wait-for` is the same-turn blocking path. "
-            "(AskUserQuestion is already resident in editor sessions, so it needs no "
-            "preload.)"
+        print(_session_start_text(project_dir, harness))
+        reminder = _scripted_edit_reminder_text(
+            _scripted_rewrite_refusal_count(project_dir), harness
         )
-        reminder = _scripted_edit_reminder_text(_scripted_rewrite_refusal_count(project_dir))
         if reminder:
             print(reminder, end="")
         print("</session-start-hook>")
@@ -2763,7 +2785,9 @@ def main():
         # the harness payload omits session_id the marker fails open and
         # re-injects on EVERY prompt, which is the shape the fleet measured.
         session_id = event_data.get("session_id")
-        if _should_inject_tool_loading_protocol(project_dir, session_id):
+        if _should_inject_tool_loading_protocol(
+            project_dir, session_id, event_data.get("harness")
+        ):
             lines.extend([
                 '',
                 '<tool-loading-protocol>',

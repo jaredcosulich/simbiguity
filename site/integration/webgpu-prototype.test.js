@@ -25,6 +25,7 @@ import {
   buildWebGpuCdpChromeArgs,
   evaluateWebGpuWithCdp,
   evaluateWebGpuWithPlaywright,
+  pickPageTarget,
   runInWebGPUBrowser,
   startStaticRouteServer,
 } from "../../scripts/webgpu-prototype/webgpu-harness.js";
@@ -230,6 +231,18 @@ describe("webgpu prototype scene layout and harness helpers", () => {
       "http://127.0.0.1:8888",
     );
     assert.equal(shellArgs[0], "--headless");
+  });
+
+  // Verifies pickPageTarget waits for the tab to reach the served origin: a tab still on about:blank cannot resolve "/js/..." imports, so it is skipped.
+  it("picks only the page target that has navigated to the served origin", () => {
+    const origin = "http://127.0.0.1:41234";
+    const blank = { type: "page", url: "about:blank", webSocketDebuggerUrl: "ws://blank" };
+    const worker = { type: "service_worker", url: `${origin}/sw.js`, webSocketDebuggerUrl: "ws://sw" };
+    const served = { type: "page", url: `${origin}/`, webSocketDebuggerUrl: "ws://served" };
+    assert.equal(pickPageTarget([blank, worker], origin), null);
+    assert.equal(pickPageTarget([blank, worker, served], origin), "ws://served");
+    assert.equal(pickPageTarget([blank], undefined), "ws://blank");
+    assert.equal(pickPageTarget([], origin), null);
   });
 
   // Verifies startStaticRouteServer serves static routes, dynamic body callbacks, and 404 responses on 127.0.0.1.

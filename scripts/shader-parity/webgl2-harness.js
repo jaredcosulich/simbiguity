@@ -309,7 +309,10 @@ export async function evaluateWithCdp(chromePath, pageFn, arg, { timeoutMs = 30_
     return await sendCdpEvaluate(pageWsUrl, expression, timeoutMs);
   } finally {
     await terminateChildProcess(child);
-    fs.rmSync(userDataDir, { recursive: true, force: true });
+    // Chrome's helper processes (GPU, crashpad) can outlive the main process
+    // for a moment and keep writing the profile; retry rather than fail the
+    // test on ENOTEMPTY.
+    fs.rmSync(userDataDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   }
 }
 

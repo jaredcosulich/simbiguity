@@ -95,15 +95,31 @@ function waitForDevToolsPort(child, timeoutMs) {
   });
 }
 
-async function resolvePageWs(port, timeoutMs) {
+/**
+ * Picks the DevTools page target that has finished navigating to `urlPrefix`.
+ * Chrome lists the tab while it is still on about:blank; evaluating there
+ * leaves root-relative imports such as `/js/webgpu-photo.js` with no origin
+ * to resolve against, so a target only counts once its URL is on the served
+ * origin. Returns its WebSocket URL, or null when none is ready yet.
+ */
+export function pickPageTarget(list, urlPrefix) {
+  const page = list.find(
+    (t) =>
+      t.type === "page" &&
+      t.webSocketDebuggerUrl &&
+      (!urlPrefix || String(t.url || "").startsWith(urlPrefix)),
+  );
+  return page ? page.webSocketDebuggerUrl : null;
+}
+
+async function resolvePageWs(port, timeoutMs, urlPrefix) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     try {
       const res = await fetch(`http://127.0.0.1:${port}/json/list`);
       if (res.ok) {
-        const list = await res.json();
-        const page = list.find((t) => t.type === "page" && t.webSocketDebuggerUrl);
-        if (page) return page.webSocketDebuggerUrl;
+        const wsUrl = pickPageTarget(await res.json(), urlPrefix);
+        if (wsUrl) return wsUrl;
       }
     } catch {
       // DevTools starting up.
@@ -181,6 +197,31 @@ export async function evaluateWebGpuWithPlaywright(pw, originUrl, pageFn, arg, t
   }
 }
 
+/**
+ * Waits until the page's own document is on `originUrl` and parsed. DevTools
+ * can report the new URL while the about:blank document is still the one that
+ * evaluates, so the page is asked directly rather than trusting /json/list.
+ */
+async function waitForPageOrigin(wsUrl, originUrl, timeoutMs) {
+  const deadline = Date.now() + timeoutMs;
+  const probe = `location.origin === ${JSON.stringify(originUrl)} && document.readyState !== "loading"`;
+  while (Date.now() < deadline) {
+    try {
+      const res = await sendCdp(
+        wsUrl,
+        "Runtime.evaluate",
+        { expression: probe, returnByValue: true },
+        Math.max(1, deadline - Date.now()),
+      );
+      if (res?.result?.value === true) return;
+    } catch {
+      // Context torn down mid-navigation; ask again.
+    }
+    await new Promise((r) => setTimeout(r, 25));
+  }
+  throw new Error(`Timed out waiting for the page to load ${originUrl}`);
+}
+
 /** Evaluates `pageFn(arg)` on `originUrl` via direct Chrome DevTools Protocol (CDP). */
 export async function evaluateWebGpuWithCdp(chromePath, originUrl, pageFn, arg, timeoutMs) {
   const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "simbiguity-wgpu-"));
@@ -191,7 +232,8 @@ export async function evaluateWebGpuWithCdp(chromePath, originUrl, pageFn, arg, 
   );
   try {
     const port = await waitForDevToolsPort(child, timeoutMs);
-    const wsUrl = await resolvePageWs(port, timeoutMs);
+    const wsUrl = await resolvePageWs(port, timeoutMs, originUrl);
+    await waitForPageOrigin(wsUrl, originUrl, timeoutMs);
     const expr = `(${pageFn.toString()})(${JSON.stringify(arg)})`;
     const res = await sendCdp(
       wsUrl,
@@ -203,7 +245,9 @@ export async function evaluateWebGpuWithCdp(chromePath, originUrl, pageFn, arg, 
   } finally {
     child.kill("SIGTERM");
     await new Promise((r) => setTimeout(r, 150));
-    fs.rmSync(userDataDir, { recursive: true, force: true });
+    // Chrome's helper processes can still be writing the profile after
+    // SIGTERM; retry instead of failing on ENOTEMPTY.
+    fs.rmSync(userDataDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   }
 }
 

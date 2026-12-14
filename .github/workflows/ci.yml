@@ -10,6 +10,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Full history: some acceptance tests read past commits
+          # (e.g. wasm-size.test.js `limits_unchanged` diffs 29bff67a).
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22

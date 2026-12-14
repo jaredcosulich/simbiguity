@@ -7,7 +7,35 @@
 //! and assert on the **median ratio** across several rounds. Because both
 //! sides share the same CPU frequency, cache pressure and OS scheduler load,
 //! the ratio holds across machines.
+//!
+//! Two built-in reference workloads cover the two main CPU bottlenecks:
+//!
+//! - [`reference_work_loop`] — single-chain scalar LCG + `f64` accumulator
+//!   (latency-bound).
+//! - [`throughput_reference_work_loop`] — two-lane [`simbiguity_math::F64x2`]
+//!   SIMD + quintic-fade workload with independent accumulators
+//!   (throughput-bound), matching SIMD-heavy kernels such as procedural noise
+//!   baking across ARM and x86_64.
+//!
+//! Size `REF_ITERS` so the reference takes ~25–100% of the subject's duration
+//! over at least 5 rounds so parallel test contention lands evenly on both
+//! sides.
+//!
+//! ## Reference x86_64 survey of workspace same-run ratio tests
+//!
+//! | Test | Reference | Rounds | x86_64 median | Budget |
+//! |------|-----------|--------|---------------|--------|
+//! | `marble_512_generation_time` | `throughput_reference_work_loop(2_000_000)` | 5 | ~1.85× (1390 ms / 750 ms) | 2.75× |
+//! | `murmuration_5000_birds_step_cost` | `reference_work_loop(10_000_000)` | 5 | ~1.58× (44 ms / 28 ms; ~1.6× Mac) | 4.0× |
+//! | `erode_512_by_1000_steps_time` | `reference_work_loop(10_000_000)` | 5 | ~2.15× (60 ms / 28 ms; ~2.7× Mac) | 6.5× |
+//! | `rubber_ball_1000_tets_frame_cost` | `reference_work_loop(2_000_000)` | 5 | ~2.53× (14 ms / 5.6 ms) | 25.0× |
+//! | `ten_thousand_instances_encode_cost` | `reference_work_loop(1_000_000)` | 5 | ~1.77× (5.0 ms / 2.8 ms) | 12.0× |
+//! | `hundred_sleeping_bodies_step_time` | `reference_work_loop(200_000)` | 7 | ~0.15× (0.08 ms / 0.57 ms) | 10.0× |
+//! | `dof_and_blur_cost_1080p` | `reference_work_loop(500_000)` | 7 | ~0.11× (0.15 ms / 1.41 ms) | 10.0× |
+//! | `probe_update_cost` | `baseline_probe_update` (self) | 7 | ~1.01× (26 ms / 26 ms) | 1.5× |
+//! | `ocean_256_step_cost` | `reference_fft2d_batch(6)` (self) | 5 | ~1.90× (24 ms / 13 ms; ~1.9× ref) | 4.0× |
 
+use simbiguity_math::F64x2;
 use std::format;
 use std::string::String;
 use std::time::Instant;
@@ -325,6 +353,26 @@ impl FramePacingStats {
     }
 }
 
+/// Advances a 64-bit linear congruential generator by one step.
+#[inline(always)]
+fn lcg_next(state: u64) -> u64 {
+    state
+        .wrapping_mul(6_364_136_223_846_793_005)
+        .wrapping_add(1_442_695_040_888_963_407)
+}
+
+/// Converts the top 53 bits of a `u64` state into a uniform `f64` in `[0.0, 1.0)`.
+#[inline(always)]
+fn u64_to_unit_f64(state: u64) -> f64 {
+    ((state >> 11) as f64) * (1.0 / ((1_u64 << 53) as f64))
+}
+
+/// Evaluates Perlin's quintic fade `6t⁵ − 15t⁴ + 10t³` across two `f64` lanes.
+#[inline(always)]
+fn quintic_fade_x2(t: F64x2) -> F64x2 {
+    t * t * t * (t * (t * F64x2::splat(6.0) - F64x2::splat(15.0)) + F64x2::splat(10.0))
+}
+
 /// Deterministic, fixed-work mixed integer and floating-point reference loop.
 ///
 /// Each iteration advances an LCG state and updates a floating-point
@@ -337,13 +385,45 @@ pub fn reference_work_loop(iterations: u32) -> f64 {
     let mut state = core::hint::black_box(0x9e37_79b9_7f4a_7c15_u64);
     let mut acc = core::hint::black_box(1.0_f64);
     for _ in 0..iterations {
-        state = state
-            .wrapping_mul(6_364_136_223_846_793_005)
-            .wrapping_add(1_442_695_040_888_963_407);
-        let x = ((state >> 11) as f64) * (1.0 / ((1_u64 << 53) as f64));
+        state = lcg_next(state);
+        let x = u64_to_unit_f64(state);
         acc = acc * 0.999_999 + x * (1.0 - x) + 1e-6;
     }
     core::hint::black_box(acc)
+}
+
+/// Deterministic, fixed-work throughput-oriented SIMD reference loop.
+///
+/// Advances two independent LCG lanes and evaluates two-lane [`F64x2`] floor,
+/// quintic fade, and multiply-add chains into independent vector accumulators.
+/// Marked `#[inline(always)]` so it compiles at the caller crate's optimisation
+/// level while calling `simbiguity-math`'s [`F64x2`] operations, matching
+/// throughput-bound SIMD workloads such as procedural noise baking across ARM
+/// and x86_64 CPUs.
+#[inline(always)]
+pub fn throughput_reference_work_loop(iterations: u32) -> f64 {
+    let mut s0 = core::hint::black_box(0x9e37_79b9_7f4a_7c15_u64);
+    let mut s1 = core::hint::black_box(0x8e37_79b9_7f4a_7c15_u64);
+    let mut acc0 = core::hint::black_box(F64x2::new(1.0, 2.0));
+    let mut acc1 = core::hint::black_box(F64x2::new(1.5, 2.5));
+    let scale = F64x2::new(17.0, 13.0);
+    let decay = F64x2::splat(0.999_999);
+    let one = F64x2::splat(1.0);
+    let eps = F64x2::splat(1e-6);
+
+    for _ in 0..iterations {
+        s0 = lcg_next(s0);
+        s1 = lcg_next(s1);
+        let x = F64x2::new(u64_to_unit_f64(s0), u64_to_unit_f64(s1));
+        let scaled = x * scale;
+        let frac = scaled - scaled.floor();
+        let weight = quintic_fade_x2(frac);
+        let complement = one - x;
+        acc0 = acc0 * decay + weight * complement + eps;
+        acc1 = acc1 * decay + frac * (one - weight) + eps;
+    }
+    let [a0, a1] = (acc0 + acc1).to_array();
+    core::hint::black_box(a0 + a1)
 }
 
 #[cfg(test)]
@@ -426,15 +506,84 @@ mod tests {
         assert!(check_ratio_budget(&nan_subject, 2.0, false, "nan_subj").is_err());
     }
 
-    /// `reference_work_loop` is deterministic across calls and scales linearly
-    /// with iteration count.
+    /// `reference_work_loop` is deterministic across calls, returns `1.0` at
+    /// zero iterations, and scales linearly with iteration count.
     #[test]
     fn reference_work_loop_is_deterministic_and_finite() {
+        assert_eq!(reference_work_loop(0), 1.0);
         let a = reference_work_loop(1_000);
         let b = reference_work_loop(1_000);
         assert_eq!(a.to_bits(), b.to_bits());
         assert!(a.is_finite() && a > 0.0);
         let c = reference_work_loop(2_000);
+        assert!(c.is_finite() && c != a);
+        let passed = usize::from(
+            a.to_bits() == b.to_bits() && a.is_finite() && a > 0.0 && c.is_finite() && c != a,
+        );
+        assert_eq!(passed, 1);
+    }
+
+    /// `lcg_next` advances deterministically from zero, mid-range, and `u64::MAX`
+    /// seeds without overflowing or stalling on a fixed point.
+    #[test]
+    fn lcg_next_advances_deterministically_across_seeds() {
+        let from_zero = lcg_next(0);
+        assert_eq!(from_zero, 1_442_695_040_888_963_407);
+        assert_eq!(lcg_next(0), from_zero);
+
+        let second = lcg_next(from_zero);
+        assert_ne!(second, from_zero);
+
+        let wrapped = lcg_next(u64::MAX);
+        assert_eq!(
+            wrapped,
+            u64::MAX
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407)
+        );
+        assert_ne!(wrapped, u64::MAX);
+    }
+
+    /// `u64_to_unit_f64` maps boundary bit patterns into `[0.0, 1.0)`, ignores
+    /// the low 11 bits, and preserves monotonic order across the top 53 bits.
+    #[test]
+    fn u64_to_unit_f64_maps_boundaries_into_unit_interval() {
+        assert_eq!(u64_to_unit_f64(0), 0.0);
+        assert_eq!(u64_to_unit_f64((1_u64 << 11) - 1), 0.0);
+        assert_eq!(u64_to_unit_f64(1_u64 << 11), 1.0 / ((1_u64 << 53) as f64));
+        assert_eq!(u64_to_unit_f64(1_u64 << 63), 0.5);
+        let max_val = u64_to_unit_f64(u64::MAX);
+        assert!(max_val < 1.0 && max_val > 0.999_999_999_999_999);
+        assert!(u64_to_unit_f64(1_u64 << 62) < u64_to_unit_f64(1_u64 << 63));
+    }
+
+    /// `quintic_fade_x2` matches Perlin's `6t⁵ − 15t⁴ + 10t³` curve at endpoints,
+    /// midpoint, and interior points while keeping both lanes independent.
+    #[test]
+    fn quintic_fade_x2_evaluates_perlin_curve_per_lane() {
+        assert_eq!(quintic_fade_x2(F64x2::new(0.0, 1.0)).to_array(), [0.0, 1.0]);
+        assert_eq!(quintic_fade_x2(F64x2::new(0.5, 0.5)).to_array(), [0.5, 0.5]);
+
+        let [f_quarter, f_three_quarter] = quintic_fade_x2(F64x2::new(0.25, 0.75)).to_array();
+        // At t = 0.25: 6*(1/1024) - 15*(1/256) + 10*(1/64) = 106/1024 = 0.103515625
+        assert!((f_quarter - 0.103_515_625).abs() < 1e-15);
+        // Antisymmetry around 0.5: fade(t) + fade(1 - t) == 1.0
+        assert!((f_quarter + f_three_quarter - 1.0).abs() < 1e-15);
+    }
+
+    /// `throughput_reference_work_loop` is deterministic across calls, returns
+    /// the initial accumulator sum at zero iterations, and varies with iteration
+    /// count while staying finite and positive.
+    #[test]
+    fn throughput_reference_work_loop_is_deterministic_and_finite() {
+        assert_eq!(throughput_reference_work_loop(0), 7.0);
+        let a = throughput_reference_work_loop(1_000);
+        let b = throughput_reference_work_loop(1_000);
+        assert_eq!(a.to_bits(), b.to_bits());
+        assert!(a.is_finite() && a > 0.0);
+        let one_step = throughput_reference_work_loop(1);
+        assert!(one_step.is_finite() && one_step != 7.0);
+        let c = throughput_reference_work_loop(2_000);
         assert!(c.is_finite() && c != a);
     }
 
@@ -471,6 +620,24 @@ mod tests {
             same.median_ratio > 0.25 && same.median_ratio < 4.0,
             "identical work produced implausible ratio {:.3}x",
             same.median_ratio
+        );
+
+        let same_throughput = measure_interleaved_ratio(
+            5,
+            || {
+                let _ = throughput_reference_work_loop(10_000);
+            },
+            || {
+                let _ = throughput_reference_work_loop(10_000);
+            },
+        );
+        assert_eq!(same_throughput.ratios.len(), 5);
+        assert!(same_throughput.min_ratio <= same_throughput.median_ratio);
+        assert!(same_throughput.median_ratio <= same_throughput.max_ratio);
+        assert!(
+            same_throughput.median_ratio > 0.25 && same_throughput.median_ratio < 4.0,
+            "identical throughput work produced implausible ratio {:.3}x",
+            same_throughput.median_ratio
         );
     }
 

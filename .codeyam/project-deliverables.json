@@ -23299,6 +23299,159 @@
       },
       "reviewVerdict": "delivered",
       "reviewEvidence": "xtask/src/realism_tests.rs:911"
+    },
+    {
+      "id": "plan-1-3983-add-an-architecture-tracking",
+      "text": "1. Add an architecture-tracking reference workload",
+      "status": "delivered",
+      "resolvedAt": "2026-12-14T16:28:41.274756221+00:00",
+      "resolvedInFeature": "perf -- Timing-ratio tests that hold on both ARM and x86",
+      "planSlug": null,
+      "note": null,
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--timing-ratio-tests-that-hold-on-both-arm-and-x86"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-core/src/timing.rs:404",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "throughput_reference_work_loop_is_deterministic_and_finite"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-core/src/timing.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-2-3983-measure-every-ratio-test-on-both",
+      "text": "2. Measure every ratio test on both architectures",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-14T16:27:45.004907024+00:00",
+      "resolvedInFeature": "perf -- Timing-ratio tests that hold on both ARM and x86",
+      "planSlug": null,
+      "note": "All 9 ratio tests were surveyed on this Linux x86_64 host and recorded in crates/simbiguity-core/src/timing.rs, but Apple silicon (ARM64) hardware is unavailable here so ARM64 baselines and >15% cross-arch gaps could not be measured.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--timing-ratio-tests-that-hold-on-both-arm-and-x86"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-core/src/timing.rs:24",
+      "reviewReason": "Only x86_64 medians were surveyed; Apple silicon baselines and >15% cross-arch gap identification are missing for marble and most other ratio tests.",
+      "unkeptReason": "blocked"
+    },
+    {
+      "id": "plan-3-3983-re-point-gapped-tests-at-the",
+      "text": "3. Re-point gapped tests at the matching reference and rebalance durations",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-14T16:27:45.029018374+00:00",
+      "resolvedInFeature": "perf -- Timing-ratio tests that hold on both ARM and x86",
+      "planSlug": null,
+      "note": "marble_512_generation_time was switched to throughput_reference_work_loop(2_000_000) with 5 rounds (~54% ref/subj duration), but re-measuring on Apple silicon and identifying/re-pointing any other >15% gapped tests requires Apple silicon hardware not available in this Linux x86_64 container.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--timing-ratio-tests-that-hold-on-both-arm-and-x86"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-texture/src/stone.rs:318",
+      "reviewReason": "Only marble was switched to throughput_reference_work_loop with 5 rounds; it was not re-measured on Apple silicon and no other gapped tests (e.g. erode_512_by_1000_steps_time) were updated.",
+      "unkeptReason": "blocked"
+    },
+    {
+      "id": "plan-4-3983-tighten-budgets-from-the-new-two",
+      "text": "4. Tighten budgets from the new two-arch baselines",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-14T16:27:45.046478284+00:00",
+      "resolvedInFeature": "perf -- Timing-ratio tests that hold on both ARM and x86",
+      "planSlug": null,
+      "note": "marble_512_generation_time was tightened from 135.0 to 2.75 (~1.5x x86_64 baseline), but tightening other ratio tests from two-architecture baselines and documenting both ARM64 and x86_64 medians requires Apple silicon measurements unavailable on this Linux x86_64 host.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--timing-ratio-tests-that-hold-on-both-arm-and-x86"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-texture/src/stone.rs:307",
+      "reviewReason": "Only marble_512_generation_time had its budget tightened using an x86_64-only baseline; none of the other ratio tests were tightened and no test doc comment records both architecture baselines.",
+      "unkeptReason": "blocked"
+    },
+    {
+      "id": "plan-value-3983-marble-512-generation-time",
+      "text": "Test `marble_512_generation_time` pins ≤ 80",
+      "status": "delivered",
+      "resolvedAt": "2026-12-14T16:28:44.351464084+00:00",
+      "resolvedInFeature": "perf -- Timing-ratio tests that hold on both ARM and x86",
+      "planSlug": null,
+      "note": null,
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--timing-ratio-tests-that-hold-on-both-arm-and-x86",
+        "test": "marble_512_generation_time"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-texture/src/stone.rs:307",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "marble_512_generation_time"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-texture/src/stone.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-3983-marble-512-generation-time-2",
+      "text": "Test `marble_512_generation_time` pins ≤ 0.15",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-14T16:27:45.065872064+00:00",
+      "resolvedInFeature": "perf -- Timing-ratio tests that hold on both ARM and x86",
+      "planSlug": null,
+      "note": "x86_64 median measured ~1.85x (range 1.744x..1.858x), but Apple silicon median could not be measured in this Linux x86_64 container to confirm the <= 0.15 cross-arch relative gap; verify on an Apple silicon Mac.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--timing-ratio-tests-that-hold-on-both-arm-and-x86",
+        "test": "marble_512_generation_time"
+      },
+      "reviewVerdict": "missing",
+      "reviewEvidence": "absent",
+      "reviewReason": "No Apple silicon baseline was measured for marble_512_generation_time and nothing verifies or records a <= 0.15 cross-architecture gap.",
+      "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-value-3983-reference-work-loop-is",
+      "text": "Test `reference_work_loop_is_deterministic_and_finite` pins 1",
+      "status": "delivered",
+      "resolvedAt": "2026-12-14T16:28:47.175070608+00:00",
+      "resolvedInFeature": "perf -- Timing-ratio tests that hold on both ARM and x86",
+      "planSlug": null,
+      "note": null,
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--timing-ratio-tests-that-hold-on-both-arm-and-x86",
+        "test": "reference_work_loop_is_deterministic_and_finite"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-core/src/timing.rs:523",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "reference_work_loop_is_deterministic_and_finite"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-core/src/timing.rs"
+        }
+      ]
     }
   ]
 }

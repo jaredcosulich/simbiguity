@@ -531,3 +531,11 @@ kelvin, or `0` for CIE daylight (D65).
 |---|---|
 | status | `morphogenesis_abi_version`, `morphogenesis_activator_ptr`, `morphogenesis_dispersion_len`, `morphogenesis_dispersion_ptr`, `morphogenesis_height`, `morphogenesis_last_error_len`, `morphogenesis_last_error_ptr`, `morphogenesis_preset_code`, `morphogenesis_preset_turing_unstable`, `morphogenesis_readouts_len`, `morphogenesis_readouts_ptr`, `morphogenesis_tail_activator_ptr`, `morphogenesis_tail_height`, `morphogenesis_tail_width`, `morphogenesis_width` |
 | simulation | `morphogenesis_new`, `morphogenesis_paint_spot`, `morphogenesis_set_diffusion_ratio`, `morphogenesis_set_gray_scott`, `morphogenesis_set_growth`, `morphogenesis_step` |
+
+### stigmergy: `simbiguity_stigmergy_wasm.wasm`, `engines/stigmergy.js`
+
+| Group | Exports |
+|---|---|
+| status | `stigmergy_abi_version`, `stigmergy_last_error_len`, `stigmergy_last_error_ptr` |
+| simulation | `stigmergy_fingerprint`, `stigmergy_move_food`, `stigmergy_new`, `stigmergy_paint_obstacle`, `stigmergy_set_params`, `stigmergy_step` |
+| buffers | `stigmergy_agents_count`, `stigmergy_agents_ptr`, `stigmergy_height`, `stigmergy_markers_count`, `stigmergy_markers_ptr`, `stigmergy_obstacles_ptr`, `stigmergy_readouts_len`, `stigmergy_readouts_ptr`, `stigmergy_trail_a_ptr`, `stigmergy_trail_b_len`, `stigmergy_trail_b_ptr`, `stigmergy_tubes_count`, `stigmergy_tubes_ptr`, `stigmergy_width` |

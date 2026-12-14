@@ -79,6 +79,8 @@ mod tests {
         "simbiguity_lava_wasm.simd.wasm",
         "simbiguity_morphogenesis_wasm.wasm",
         "simbiguity_morphogenesis_wasm.simd.wasm",
+        "simbiguity_stigmergy_wasm.wasm",
+        "simbiguity_stigmergy_wasm.simd.wasm",
     ];
 
     use crate::repo_root;

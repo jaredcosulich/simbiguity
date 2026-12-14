@@ -314,6 +314,14 @@ double as the reference for how your own project can embed the engines.
   band close and spots dissolve back to uniform
   ([`crates/simbiguity-morphogenesis`](crates/simbiguity-morphogenesis);
   bridge: [`crates/simbiguity-morphogenesis-wasm`](crates/simbiguity-morphogenesis-wasm)).
+- [Trails that organise a crowd: ant foraging & slime-mould networks](site/demos/ants/) — watch
+  foraging ants solve Deneubourg's asymmetric double bridge (`> 80%` traffic on the short branch
+  at 2:1 length ratio via `(k+A)ⁿ/((k+A)ⁿ+(k+B)ⁿ)`), paint obstacles or relocate food so old
+  pheromone trails evaporate and reroute, drop oat flakes for 2,400 Jones (2010) *Physarum*
+  agents to weave protoplasmic veins, and watch Tero (2007) adaptive Poiseuille tubes prune
+  Nakagaki's maze to Dijkstra's exact shortest path (`1.000×`)
+  ([`crates/simbiguity-stigmergy`](crates/simbiguity-stigmergy);
+  bridge: [`crates/simbiguity-stigmergy-wasm`](crates/simbiguity-stigmergy-wasm)).
 <!-- demos:end -->
 
 To run them locally you need the `wasm32-unknown-unknown` target

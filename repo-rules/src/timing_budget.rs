@@ -195,6 +195,12 @@ pub const TIMING_TEST_INVENTORY: &[InventoryEntry] = &[
         kind: TimingKind::RealtimeBudget,
         guards: "256x256 reaction-diffusion pattern step within 2 ms advisory real-time budget",
     },
+    InventoryEntry {
+        file: "crates/simbiguity-stigmergy/tests/acceptance.rs",
+        test: "colony_2000_ants_step",
+        kind: TimingKind::RealtimeBudget,
+        guards: "2000-ant foraging colony single step raw p99/max <= 2.0 ms advisory real-time budget",
+    },
     // Same-run reference ratio regression guards
     InventoryEntry {
         file: "crates/simbiguity-render/src/probes.rs",

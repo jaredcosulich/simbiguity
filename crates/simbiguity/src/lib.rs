@@ -299,6 +299,13 @@ pub use simbiguity_lava as lava;
 #[cfg(feature = "morphogenesis")]
 pub use simbiguity_morphogenesis as morphogenesis;
 
+/// Ant foraging and *Physarum* slime-mould networks through stigmergy: shared
+/// diffusing/evaporating pheromone trail fields, Deneubourg double-bridge ant
+/// colonies, Jones motorised slime-mould agents, and Tero tube-adaptation
+/// shortest-path flow networks (`simbiguity-stigmergy`).
+#[cfg(feature = "stigmergy")]
+pub use simbiguity_stigmergy as stigmergy;
+
 /// The names most programs need, in one `use`.
 ///
 /// ```
@@ -450,6 +457,14 @@ pub mod prelude {
     pub use simbiguity_sky::{Place, SkyError, UtcDateTime};
     #[cfg(feature = "snow")]
     pub use simbiguity_snow::{Ice, SnowCover, SnowElement, SnowError, SnowInput, WeatherInputs};
+    #[cfg(feature = "stigmergy")]
+    pub use simbiguity_stigmergy::{
+        deneubourg_choice_probability, Ant, BridgeMonitor, Colony, ColonyConfig, ColonyInput,
+        ColonySnapshot, ColonyState, FoodSource, Nest, OatFlake, SlimeAgent, SlimeMould,
+        SlimeMouldConfig, SlimeMouldInput, SlimeMouldSnapshot, SlimeMouldState, StigmergyError,
+        TrailField, TubeEdge, TubeNetwork, TubeNetworkInput, TubeNetworkSnapshot, TubeNetworkState,
+        TubeNode, CHANNEL_FOOD, CHANNEL_HOME,
+    };
     #[cfg(feature = "terrain")]
     pub use simbiguity_terrain::{
         EvolutionMode, Heightfield, LandscapeInput, LandscapeParams, LandscapePreset, LandscapeSim,

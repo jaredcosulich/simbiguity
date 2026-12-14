@@ -83,6 +83,8 @@
 | `simbiguity_lava_wasm.simd.wasm` | N/A | 180,963 | 185,500 | N/A | N/A | 164,108 | 15,050 |
 | `simbiguity_morphogenesis_wasm.wasm` | N/A | 62,692 | 64,500 | N/A | N/A | 57,695 | 4,364 |
 | `simbiguity_morphogenesis_wasm.simd.wasm` | N/A | 63,033 | 65,000 | N/A | N/A | 57,695 | 4,364 |
+| `simbiguity_stigmergy_wasm.wasm` | N/A | 85,963 | 88,000 | N/A | N/A | 78,224 | 6,404 |
+| `simbiguity_stigmergy_wasm.simd.wasm` | N/A | 84,416 | 86,500 | N/A | N/A | 76,687 | 6,404 |
 
 ### Contributors & unused-code flags (every budgeted file)
 
@@ -969,6 +971,30 @@
   - `<simbiguity_morphogenesis::pattern::Pattern>::new`: 2,716 B
   - `morphogenesis_new`: 2,674 B
 - **Unused / bloat flags:** core::fmt/float/panic machinery (5017 B: fmt=3106, float=0, panic=1911)
+
+#### `simbiguity_stigmergy_wasm.wasm`
+- **Sections:** total 85,963 B stripped (78,224 B code, 6,404 B data; 346/346 functions named)
+- **Top crates (code body):** `simbiguity_stigmergy` (25,448 B), `core` (16,022 B), `simbiguity_stigmergy_wasm` (10,324 B), `simbiguity_math` (8,244 B), `dlmalloc` (7,970 B)
+- **Formatting & panic code:** 6,166 B (`core::fmt` 4,051 B, float fmt 0 B, panic 2,115 B); **duplicated generics:** ~19,462 B extra across 39 stems
+- **Top functions:**
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`: 5,149 B
+  - `<simbiguity_stigmergy::ants::Colony as simbiguity_core::simulation::Simulation>::step`: 2,617 B
+  - `<simbiguity_stigmergy_wasm::state::BridgeState>::sync_buffers`: 2,353 B
+  - `<std::thread::local::LocalKey<core::cell::RefCell<simbiguity_stigmergy_wasm::state::BridgeState>>>::with<simbiguity_stigmergy_wasm::stigmergy_new::{closure#0}, i32>`: 1,938 B
+  - `<simbiguity_math::sparse::SparseLu>::factor`: 1,880 B
+- **Unused / bloat flags:** core::fmt/float/panic machinery (6166 B: fmt=4051, float=0, panic=2115); repeated generic monomorphizations (~19462 B extra)
+
+#### `simbiguity_stigmergy_wasm.simd.wasm`
+- **Sections:** total 84,416 B stripped (76,687 B code, 6,404 B data; 344/344 functions named)
+- **Top crates (code body):** `simbiguity_stigmergy` (25,139 B), `core` (15,729 B), `simbiguity_stigmergy_wasm` (10,137 B), `dlmalloc` (7,970 B), `simbiguity_math` (7,612 B)
+- **Formatting & panic code:** 6,166 B (`core::fmt` 4,051 B, float fmt 0 B, panic 2,115 B); **duplicated generics:** ~19,334 B extra across 39 stems
+- **Top functions:**
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`: 5,149 B
+  - `<simbiguity_stigmergy::ants::Colony as simbiguity_core::simulation::Simulation>::step`: 2,617 B
+  - `<simbiguity_stigmergy_wasm::state::BridgeState>::sync_buffers`: 2,269 B
+  - `<simbiguity_math::sparse::SparseLu>::factor`: 1,880 B
+  - `<std::thread::local::LocalKey<core::cell::RefCell<simbiguity_stigmergy_wasm::state::BridgeState>>>::with<simbiguity_stigmergy_wasm::stigmergy_new::{closure#0}, i32>`: 1,838 B
+- **Unused / bloat flags:** core::fmt/float/panic machinery (6166 B: fmt=4051, float=0, panic=2115); repeated generic monomorphizations (~19334 B extra)
 
 ## 2. What shrinks them, and at what cost
 

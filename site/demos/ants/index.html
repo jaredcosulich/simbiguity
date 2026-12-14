@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ant Foraging &amp; Slime-Mould Networks · simbiguity</title>
+  <style>
+    :root { color-scheme: light; --muted: #5b6170; --accent: #b45309; }
+    html { background: #f6f5f2; }
+    body { font-family: system-ui, sans-serif; max-width: 1020px; margin: 0.5rem auto; padding: 0 1rem; line-height: 1.38; color: #1b1f27; }
+    h1 { margin: 0 0 0.15rem; font-size: 1.55rem; }
+    .lede { color: var(--muted); margin: 0 0 0.45rem; font-size: 0.92rem; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.35rem; }
+    button { font: inherit; padding: 0.3rem 0.85rem; border-radius: 999px; border: 1px solid color-mix(in srgb, CanvasText 30%, Canvas); background: Canvas; cursor: pointer; }
+    button:disabled { opacity: 0.55; cursor: default; }
+    .tabs button[aria-selected="true"], button[aria-pressed="true"] { background: #1b1f27; color: #fff; border-color: #1b1f27; }
+    section { background: #fff; border: 1px solid color-mix(in srgb, CanvasText 15%, Canvas); border-radius: 10px; padding: 0.7rem 1rem; margin: 0.55rem 0; }
+    section h2 { margin: 0 0 0.2rem; font-size: 1.12rem; }
+    section > p { margin: 0 0 0.45rem; color: var(--muted); font-size: 0.9rem; }
+    .stage { display: grid; grid-template-columns: minmax(0, 1fr) 268px; gap: 0.9rem; align-items: start; }
+    canvas { display: block; width: 100%; aspect-ratio: 3 / 2; max-height: 435px; border-radius: 8px; background: #0d131a; cursor: crosshair; touch-action: none; }
+    .readouts { display: flex; flex-direction: column; gap: 0.4rem; font-variant-numeric: tabular-nums; font-size: 0.92rem; }
+    .readouts b { font-weight: 600; }
+    .readouts .why { font-size: 0.8rem; color: var(--muted); margin: -0.1rem 0 0.3rem; line-height: 1.35; }
+    .badge-ok { color: #137333; }
+    .badge-warn { color: #b45309; }
+    .bar-wrap { height: 10px; border-radius: 999px; background: #e5e7eb; overflow: hidden; display: flex; margin: 0.1rem 0 0.25rem; }
+    .bar-short { background: #f59e0b; height: 100%; transition: width 120ms linear; }
+    .bar-long { background: #475569; height: 100%; flex: 1; }
+    .legend { display: flex; flex-wrap: wrap; gap: 0.7rem; font-size: 0.8rem; color: var(--muted); margin-top: 0.45rem; }
+    .legend span { display: inline-flex; align-items: center; gap: 0.3rem; }
+    .swatch { width: 10px; height: 10px; border-radius: 999px; display: inline-block; }
+    .controls { display: flex; flex-wrap: wrap; gap: 0.55rem; margin-top: 0.75rem; align-items: center; }
+    .controls label { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.88rem; color: var(--muted); }
+    .controls input[type="range"] { width: 104px; }
+    .caption { font-size: 0.84rem; color: var(--muted); margin: 0.45rem 0 0; }
+    .status { font-size: 0.85rem; color: var(--muted); min-height: 1.1em; }
+    [data-only][hidden] { display: none; }
+    @media (max-width: 780px) { .stage { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <h1>Ant Foraging &amp; Slime-Mould Networks</h1>
+  <p class="lede">Coordination without a leader through <strong>stigmergy</strong> — agents write and read a shared diffusing, evaporating trail field. Deneubourg's double-bridge choice rule <code>(k+A)<sup>n</sup>/((k+A)<sup>n</sup>+(k+B)<sup>n</sup>)</code>, Jones (2010) <em>Physarum</em> agents, and Tero (2007) adaptive flow tubes — running live in <code>simbiguity-stigmergy</code> WebAssembly.</p>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-scene="double-bridge" aria-selected="true">Double bridge</button>
+    <button role="tab" data-scene="foraging" aria-selected="false">Foraging &amp; obstacles</button>
+    <button role="tab" data-scene="slime-mould" aria-selected="false">Slime mould</button>
+    <button role="tab" data-scene="maze" aria-selected="false">Maze tubes</button>
+  </nav>
+
+  <section>
+    <h2 id="title">Deneubourg's Double Bridge</h2>
+    <p id="blurb"></p>
+    <p class="status" id="status"></p>
+    <div class="stage">
+      <div>
+        <canvas id="stigmergy-canvas" width="768" height="512"></canvas>
+        <div class="legend" id="legend"></div>
+        <p class="caption" id="caption"></p>
+        <div class="controls">
+          <button id="play-btn">Pause</button>
+          <button id="step-btn">+50 steps</button>
+          <button id="reset-btn">Reset</button>
+
+          <button id="tool-wall" data-only="foraging" aria-pressed="true" hidden>Draw wall</button>
+          <button id="tool-erase" data-only="foraging" aria-pressed="false" hidden>Erase wall</button>
+          <button id="tool-food" data-only="foraging" aria-pressed="false" hidden>Place food</button>
+          <button id="move-food-btn" data-only="foraging" hidden>Move food</button>
+          <button id="clear-walls-btn" data-only="foraging" hidden>Clear walls</button>
+
+          <label data-only="double-bridge">Branch ratio
+            <input id="ratio" type="range" min="1.2" max="2.5" step="0.1" value="2.0">
+            <span id="ratio-val">2.0×</span>
+          </label>
+          <label data-only="double-bridge foraging slime-mould">Evaporation ρ
+            <input id="evap" type="range" min="0.004" max="0.06" step="0.002" value="0.015">
+            <span id="evap-val">0.015</span>
+          </label>
+          <label data-only="slime-mould" hidden>Sensor SO
+            <input id="sensor" type="range" min="2.5" max="10.0" step="0.5" value="5.0">
+            <span id="sensor-val">5.0</span>
+          </label>
+          <label data-only="maze" hidden>Exponent μ
+            <input id="mu" type="range" min="0.6" max="1.6" step="0.1" value="1.0">
+            <span id="mu-val">1.0</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="readouts">
+        <span>Step: <b id="r-steps">0</b></span>
+
+        <span data-only="double-bridge">Short-branch share: <b id="r-share">50%</b></span>
+        <div class="bar-wrap" data-only="double-bridge" aria-label="Short vs long branch share">
+          <div class="bar-short" id="bar-short" style="width: 50%"></div>
+          <div class="bar-long"></div>
+        </div>
+        <span data-only="double-bridge">Bridge traffic (short / long): <b id="r-split">0 / 0</b></span>
+        <span data-only="double-bridge">Deneubourg P(short): <b id="r-deneubourg">0.50</b></span>
+        <span class="why" data-only="double-bridge">Shorter round-trips reinforce the upper bridge faster; once A &gt; B, the quadratic choice rule locks &gt; 80% of ants onto the shortcut.</span>
+
+        <span data-only="double-bridge foraging">Food delivered: <b id="r-delivered">0</b></span>
+        <span data-only="double-bridge foraging">Carrying food: <b id="r-carrying">0</b></span>
+        <span data-only="foraging" hidden>Food trail mass: <b id="r-food-mass">0</b></span>
+        <span data-only="foraging" hidden>Food location: <b id="r-food-pos">–</b></span>
+        <span class="why" data-only="foraging" hidden>When food moves, evaporation erases the stale trail while scouts lay a fresh shortest path around your drawn obstacles.</span>
+
+        <span data-only="slime-mould" hidden>Oat flakes: <b id="r-oats">0</b></span>
+        <span data-only="slime-mould" hidden>Plasmodium agents: <b id="r-slime-agents">0</b></span>
+        <span data-only="slime-mould" hidden>Total trail mass: <b id="r-slime-mass">0</b></span>
+        <span data-only="slime-mould" hidden>Peak concentration: <b id="r-slime-peak">0</b></span>
+        <span class="why" data-only="slime-mould" hidden>Click the dish to drop extra oat flakes. Jones (2010) 3-sensor agents weave efficient branching veins between emitters.</span>
+
+        <span data-only="maze" hidden>Active tube length: <b id="r-tube-len">–</b></span>
+        <span data-only="maze" hidden>Dijkstra shortest path: <b id="r-dijkstra">–</b></span>
+        <span data-only="maze" hidden>Converged ÷ Dijkstra: <b id="r-maze-ratio">–</b></span>
+        <span data-only="maze" hidden>Active / total tubes: <b id="r-tube-edges">–</b></span>
+        <span data-only="maze" hidden>Feedback exponent μ: <b id="r-mu">1.0</b></span>
+        <span class="why" data-only="maze" hidden>Tero et al. (2007): at μ = 1.0, dead ends and long detours vanish until the surviving tubes match Dijkstra's exact shortest path (ratio 1.000). Click any corridor to move the sink.</span>
+      </div>
+    </div>
+  </section>
+
+  <script type="module" src="./demo.js"></script>
+</body>
+</html>

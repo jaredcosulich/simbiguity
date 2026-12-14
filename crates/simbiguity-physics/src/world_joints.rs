@@ -251,7 +251,9 @@ mod tests {
         assert!(!b.sleeping, "a pushed body wakes up");
     }
 
-    /// Pushes on kinematic or missing bodies do nothing.
+    /// A push on a kinematic body (one moved by script, not by forces) and a
+    /// push naming a body that does not exist are both ignored: no force or
+    /// torque is recorded and nothing panics.
     #[test]
     fn pushes_on_kinematic_or_missing_bodies_do_nothing() {
         let mut w = world_with_box();

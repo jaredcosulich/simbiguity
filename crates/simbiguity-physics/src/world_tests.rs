@@ -28,7 +28,9 @@ fn projectile_range() {
     }
 }
 
-/// Verifies spring period.
+/// A 1 kg bob on a spring with stiffness 4 N/m oscillates at
+/// ω = √(k/m) = 2 rad/s, so its period is T = 2π/ω = π seconds. Pulled out
+/// to x = 2 and released, it is back at x = 2 (to 2 mm) after π seconds.
 #[test]
 fn spring_period() {
     let mut world = World::new();
@@ -119,7 +121,9 @@ fn rod_length() {
     assert!(((p2 - p1).length() - 1.0).abs() < 1e-6);
 }
 
-/// Verifies bounce.
+/// A ball dropped from 1 m onto ground with restitution 0.5 leaves the ground
+/// at half its impact speed, so it rises to 0.5² × 1 m = 0.25 m on the first
+/// bounce.
 #[test]
 fn bounce() {
     let mut world = World::new();

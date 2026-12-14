@@ -385,7 +385,8 @@ mod tests {
         );
     }
 
-    /// Points behind the camera do not project.
+    /// A point behind the camera has no place on screen, so `project` returns
+    /// `None` for it instead of a mirrored, misleading pixel.
     #[test]
     fn points_behind_the_camera_do_not_project() {
         assert_eq!(cam().project(Vec3::new(0.0, 0.0, 20.0), 800.0, 600.0), None);

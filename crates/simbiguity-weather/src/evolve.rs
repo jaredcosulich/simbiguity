@@ -421,7 +421,8 @@ mod tests {
         assert_eq!(bits(w.state()), first);
     }
 
-    /// Different seeds give different days.
+    /// The seed really matters: worlds seeded 1 and 2 have different weather
+    /// by 15:00. Same seed, same day; different seed, different day.
     #[test]
     fn different_seeds_give_different_days() {
         let (mut a, mut b) = (seeded(1), seeded(2));

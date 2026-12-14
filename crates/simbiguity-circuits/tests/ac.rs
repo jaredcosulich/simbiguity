@@ -42,7 +42,9 @@ fn find_peak_time(sim: &CircuitSim, probe: ProbeId) -> f64 {
     t_max
 }
 
-/// Verifies series RLC at resonance draws R-limited current.
+/// At resonance (f0 = 1/(2π√LC) ≈ 1591.5 Hz for 10 mH and 1 µF) the
+/// inductor's and capacitor's reactances cancel, so only the 10 Ω resistor
+/// limits the current: a 1 V source drives a 0.1 A peak, exactly Ohm's law.
 #[test]
 fn series_rlc_at_resonance_draws_r_limited_current() {
     let mut c = Circuit::new();
@@ -90,7 +92,9 @@ fn series_rlc_at_2f0() {
     assert_close(amp, 0.006652, 0.006652 * 0.02);
 }
 
-/// Verifies series RLC at half f0.
+/// Below resonance, at f0 / 2, the capacitor's reactance dominates: the net
+/// impedance is about 150 Ω, so a 1 V source drives only ≈ 6.65 mA, matching
+/// the hand-computed |Z| = √(R² + (XL − XC)²) to 2%.
 #[test]
 fn series_rlc_at_half_f0() {
     let mut c = Circuit::new();
@@ -114,7 +118,9 @@ fn series_rlc_at_half_f0() {
     assert_close(amp, 0.006652, 0.006652 * 0.02);
 }
 
-/// Verifies RC low pass at fc.
+/// At an RC low-pass filter's cutoff, fc = 1/(2πRC) ≈ 159 Hz for 1 kΩ and
+/// 1 µF, the output is 1/√2 (≈ 0.707) of the input and lags it by 45°: the
+/// textbook definition of the −3 dB point.
 #[test]
 fn rc_low_pass_at_fc() {
     let mut c = Circuit::new();
@@ -239,7 +245,9 @@ fn square_wave_into_rc() {
     assert_close(min, -1.0, 1e-6);
 }
 
-/// Verifies backward Euler damps resonance.
+/// Backward Euler with a coarse step (20 per period) adds numerical damping,
+/// so the resonant current settles visibly below the true 0.1 A peak. This
+/// is why the trapezoidal rule is the better choice for AC circuits.
 #[test]
 fn backward_euler_damps_resonance() {
     let mut c = Circuit::new();
@@ -263,7 +271,9 @@ fn backward_euler_damps_resonance() {
     assert!(amp < 0.095, "amplitude was {}", amp);
 }
 
-/// Verifies AC snapshot restore is bit identical.
+/// A snapshot taken mid-run continues bit-for-bit like the original: both
+/// copies record identical probe samples for the next 1000 steps. Replay,
+/// undo and puzzle checking depend on this determinism.
 #[test]
 fn ac_snapshot_restore_is_bit_identical() {
     let mut c = Circuit::new();

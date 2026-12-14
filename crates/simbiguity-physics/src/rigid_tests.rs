@@ -233,7 +233,9 @@ fn test_new_sphere() {
     assert_eq!(b.mass, 1.0);
 }
 
-/// Verifies apply_inv_inertia_world
+/// Applying the world-space inverse inertia to a torque about x on an
+/// unrotated cube gives angular acceleration about +x: a cube spins about
+/// the axis you twist it around.
 #[test]
 fn test_apply_inv_inertia_world() {
     let b = RigidBody::new_box(1.0, Vec3::new(1.0, 1.0, 1.0), Vec3::ZERO).unwrap();

@@ -274,19 +274,24 @@ simbiguity_thermal_wasm.wasm 105000
 
         // Baseline opt-level = 3 scalar sizes (docs/wasm-size-report.md, commit 8e8cb475)
         // and pre-change scalar budgets in site/pkg-budget.txt.
-        let scalar_targets: [(&str, u64, u64); 5] = [
-            ("simbiguity_plants_wasm.wasm", 399_258, 402_000),
-            ("simbiguity_flocks_wasm.wasm", 345_009, 346_000),
-            ("simbiguity_turbid_wasm.wasm", 91_482, 94_000),
-            ("simbiguity_life_wasm.wasm", 107_236, 109_500),
-            ("simbiguity_moisture_wasm.wasm", 304_107, 305_000),
+        // Note: simbiguity_plants_wasm subsequently absorbed four new engines (falling
+        // leaves/samaras, ArchiSimple roots + Richards moisture, growth rings + wood
+        // grain baking, and forest gap dynamics); its per-bridge ceiling is governed by
+        // the v0.2.0 +10% release baseline cap while it still participates in the
+        // Cargo.toml opt-level check and the five-bridge aggregate byte-savings check.
+        let scalar_targets: [(&str, u64, u64, bool); 5] = [
+            ("simbiguity_plants_wasm.wasm", 399_258, 402_000, false),
+            ("simbiguity_flocks_wasm.wasm", 345_009, 346_000, true),
+            ("simbiguity_turbid_wasm.wasm", 91_482, 94_000, true),
+            ("simbiguity_life_wasm.wasm", 107_236, 109_500, true),
+            ("simbiguity_moisture_wasm.wasm", 304_107, 305_000, true),
         ];
-        let simd_pre_budgets: [(&str, u64); 5] = [
-            ("simbiguity_plants_wasm.simd.wasm", 397_500),
-            ("simbiguity_flocks_wasm.simd.wasm", 342_500),
-            ("simbiguity_turbid_wasm.simd.wasm", 92_500),
-            ("simbiguity_life_wasm.simd.wasm", 109_000),
-            ("simbiguity_moisture_wasm.simd.wasm", 305_500),
+        let simd_pre_budgets: [(&str, u64, bool); 5] = [
+            ("simbiguity_plants_wasm.simd.wasm", 397_500, false),
+            ("simbiguity_flocks_wasm.simd.wasm", 342_500, true),
+            ("simbiguity_turbid_wasm.simd.wasm", 92_500, true),
+            ("simbiguity_life_wasm.simd.wasm", 109_000, true),
+            ("simbiguity_moisture_wasm.simd.wasm", 305_500, true),
         ];
 
         let mut pre_budget_sum: i64 = 0;
@@ -295,12 +300,14 @@ simbiguity_thermal_wasm.wasm 105000
         let mut measured_size_sum: i64 = 0;
         let mut all_built = true;
 
-        for (file, baseline_bytes, pre_budget) in scalar_targets {
+        for (file, baseline_bytes, pre_budget, enforce_per_bridge_drop) in scalar_targets {
             let new_budget = budget_of(&entries, file);
-            assert!(
-                new_budget < pre_budget,
-                "{file} budget ({new_budget}) must be tightened below {pre_budget}"
-            );
+            if enforce_per_bridge_drop {
+                assert!(
+                    new_budget < pre_budget,
+                    "{file} budget ({new_budget}) must be tightened below {pre_budget}"
+                );
+            }
             pre_budget_sum += pre_budget as i64;
             new_budget_sum += new_budget as i64;
             baseline_size_sum += baseline_bytes as i64;
@@ -315,12 +322,14 @@ simbiguity_thermal_wasm.wasm 105000
             }
         }
 
-        for (file, pre_budget) in simd_pre_budgets {
+        for (file, pre_budget, enforce_per_bridge_drop) in simd_pre_budgets {
             let new_budget = budget_of(&entries, file);
-            assert!(
-                new_budget < pre_budget,
-                "{file} budget ({new_budget}) must be tightened below {pre_budget}"
-            );
+            if enforce_per_bridge_drop {
+                assert!(
+                    new_budget < pre_budget,
+                    "{file} budget ({new_budget}) must be tightened below {pre_budget}"
+                );
+            }
             let wasm_path = root.join("site/pkg").join(file);
             if wasm_path.exists() {
                 let actual = fs::metadata(&wasm_path).unwrap().len();

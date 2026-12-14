@@ -17,12 +17,62 @@ fall_probe.rs: ProbeKind :: Samara = 2
 fall_probe.rs: ProbeKind :: Compare = 3
 fall_probe.rs: impl ProbeKind :: pub const fn from_code(code: u32) -> Option<ProbeKind>
 fall_probe.rs: impl ProbeKind :: pub const fn slug(self) -> &'static str
+forest.rs: pub const HISTORY_STRIDE: usize = 12
+forest.rs: pub const FALLEN_STRIDE: usize = 8
+forest.rs: pub enum ForestPreset
+forest.rs: ForestPreset :: Succession = 0
+forest.rs: ForestPreset :: StormGap = 1
+forest.rs: ForestPreset :: Plantation = 2
+forest.rs: impl ForestPreset :: pub const fn from_code(code: u32) -> Option<Self>
+forest.rs: impl ForestPreset :: pub const fn slug(self) -> &'static str
+forest.rs: impl ForestPreset :: pub const fn extent(self) -> [f64; 2]
+forest.rs: pub struct ForestView
+forest.rs: struct ForestView :: pub forest: Forest
+forest.rs: impl ForestView :: pub fn new(preset: ForestPreset, seed: u64) -> Result<Self, PlantError>
+forest.rs: impl ForestView :: pub fn step_years(&mut self, years: u32)
+forest.rs: impl ForestView :: pub fn set_year(&mut self, target_year: u32)
+forest.rs: impl ForestView :: pub fn trigger_storm(&mut self, cx: f64, cz: f64, radius: f64, severity: f64) -> usize
+forest.rs: impl ForestView :: pub fn disturb_rect(&mut self, ix0: u32, iz0: u32, ix1: u32, iz1: u32) -> usize
+forest.rs: impl ForestView :: pub fn fell_at(&mut self, x: f64, z: f64) -> u32
+forest.rs: impl ForestView :: pub fn inspect_tree_as_plant(&mut self, tree_id: u32) -> Result<usize, PlantError>
+forest.rs: impl ForestView :: pub fn write_readouts(&mut self) -> usize
+forest.rs: impl ForestView :: pub fn instances_ptr(&self) -> *const f32
+forest.rs: impl ForestView :: pub fn instances_len(&self) -> usize
+forest.rs: impl ForestView :: pub fn fallen_ptr(&self) -> *const f32
+forest.rs: impl ForestView :: pub fn fallen_len(&self) -> usize
+forest.rs: impl ForestView :: pub fn light_grid_ptr(&self) -> *const f32
+forest.rs: impl ForestView :: pub fn light_grid_len(&self) -> usize
+forest.rs: impl ForestView :: pub fn history_ptr(&self) -> *const f32
+forest.rs: impl ForestView :: pub fn history_len(&self) -> usize
+forest.rs: impl ForestView :: pub fn text_ptr(&self) -> *const u8
+forest_abi.rs: pub extern "C" fn plants_forest_new(preset: u32, seed: u32) -> u32
+forest_abi.rs: pub extern "C" fn plants_forest_free(h: u32) -> i32
+forest_abi.rs: pub extern "C" fn plants_forest_step(h: u32, years: u32) -> i32
+forest_abi.rs: pub extern "C" fn plants_forest_set_year(h: u32, year: u32) -> i32
+forest_abi.rs: pub extern "C" fn plants_forest_storm(h: u32, cx: f64, cz: f64, radius: f64, severity: f64) -> i32
+forest_abi.rs: pub extern "C" fn plants_forest_disturb_rect(h: u32, ix0: u32, iz0: u32, ix1: u32, iz1: u32) -> i32
+forest_abi.rs: pub extern "C" fn plants_forest_fell_at(h: u32, x: f64, z: f64) -> i32
+forest_abi.rs: pub extern "C" fn plants_forest_inspect_tree(h: u32, tree_id: u32) -> i32
+forest_abi.rs: pub extern "C" fn plants_forest_instances_ptr(h: u32) -> *const f32
+forest_abi.rs: pub extern "C" fn plants_forest_instances_len(h: u32) -> u32
+forest_abi.rs: pub extern "C" fn plants_forest_fallen_ptr(h: u32) -> *const f32
+forest_abi.rs: pub extern "C" fn plants_forest_fallen_len(h: u32) -> u32
+forest_abi.rs: pub extern "C" fn plants_forest_light_grid_ptr(h: u32) -> *const f32
+forest_abi.rs: pub extern "C" fn plants_forest_light_grid_len(h: u32) -> u32
+forest_abi.rs: pub extern "C" fn plants_forest_history_ptr(h: u32) -> *const f32
+forest_abi.rs: pub extern "C" fn plants_forest_history_len(h: u32) -> u32
+forest_abi.rs: pub extern "C" fn plants_forest_readouts(h: u32) -> i32
+forest_abi.rs: pub extern "C" fn plants_forest_text_ptr(h: u32) -> *const u8
 lib.rs: pub mod fall
+lib.rs: pub mod forest
+lib.rs: pub mod forest_abi
 lib.rs: pub mod meshes
 lib.rs: pub mod presets
 lib.rs: pub mod roots_sim
 lib.rs: pub mod status
 lib.rs: pub mod view
+lib.rs: pub use forest::{ForestPreset, ForestView}
+lib.rs: pub use forest_abi::*
 lib.rs: pub use view::{species_from_code, CompetitionMode, GardenView, SceneKind}
 lib.rs: pub const ABI_VERSION: u32 = 1
 lib.rs: pub extern "C" fn plants_abi_version() -> u32
@@ -168,6 +218,8 @@ status.rs: pub const ERR_HANDLE: i32 = -1
 status.rs: pub const ERR_PARAM: i32 = -2
 status.rs: pub const ERR_INDEX: i32 = -3
 status.rs: pub fn fail(code: i32, message: String) -> i32
+status.rs: pub fn fail_static(code: i32, message: &'static str) -> i32
+status.rs: pub fn fail_plant_error(err: PlantError) -> i32
 status.rs: pub fn last_error_ptr() -> *const u8
 status.rs: pub fn last_error_len() -> u32
 view.rs: pub use crate::presets::{species_from_code, CompetitionMode, SceneKind}

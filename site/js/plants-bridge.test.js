@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 import {
   COMPETITION,
   FALL_MODES,
+  FOREST_PRESETS,
+  ForestStand,
   GardenScene,
   PROBE_KINDS,
   readChart,
@@ -129,6 +131,24 @@ function makeMockWasm() {
     plants_rings_bake_end_grain: (_h, sz) => sz * sz * 4,
     plants_rings_bake_plank: (_h, sz) => sz * sz * 4,
     plants_rings_pixels_ptr: () => 2048,
+    plants_forest_new: (code) => (code === 99 ? 0 : 2),
+    plants_forest_free: () => { freed += 1; return 0; },
+    plants_forest_step: () => 0,
+    plants_forest_set_year: () => 0,
+    plants_forest_storm: () => 4,
+    plants_forest_disturb_rect: () => 3,
+    plants_forest_fell_at: () => 42,
+    plants_forest_inspect_tree: () => jsonBytes.length,
+    plants_forest_instances_ptr: () => 512,
+    plants_forest_instances_len: () => 6,
+    plants_forest_fallen_ptr: () => 1024,
+    plants_forest_fallen_len: () => 8,
+    plants_forest_light_grid_ptr: () => 512,
+    plants_forest_light_grid_len: () => 4,
+    plants_forest_history_ptr: () => 512,
+    plants_forest_history_len: () => 6,
+    plants_forest_readouts: () => jsonBytes.length,
+    plants_forest_text_ptr: () => 128,
   };
 }
 
@@ -234,5 +254,42 @@ describe("GardenScene", () => {
     const g = new GardenScene(w, SCENES["field-oak"]);
     assert.throws(() => g.setSeason(999, 20), /bad plants handle/);
     g.free();
+  });
+});
+
+describe("ForestStand", () => {
+  // Maps forest presets and Beech species code, reads typed views, and frees handle at most once.
+  it("exposes beech species code forest presets typed buffers and idempotent free", () => {
+    const w = makeMockWasm();
+    assert.equal(SPECIES.beech, 6);
+    assert.equal(FOREST_PRESETS.succession, 0);
+    assert.equal(FOREST_PRESETS["storm-gap"], 1);
+    assert.equal(FOREST_PRESETS.plantation, 2);
+    assert.throws(() => new ForestStand(w, 99), /bad plants handle/);
+
+    const stand = new ForestStand(w, FOREST_PRESETS.succession, 42);
+    assert.equal(stand.step(5), 0);
+    assert.equal(stand.setYear(100), 0);
+    assert.equal(stand.storm(30, 30, 12, 0.9), 4);
+    assert.equal(stand.disturbRect(1, 1, 3, 3), 3);
+    assert.equal(stand.fellAt(25, 25), 42);
+    assert.equal(stand.instances().length, 6);
+    assert.equal(stand.fallen().length, 8);
+    assert.equal(stand.lightGrid().length, 4);
+    assert.equal(stand.history().length, 6);
+    assert.equal(stand.readouts().speciesName, "Oak");
+    assert.equal(stand.inspectTree(42).speciesName, "Oak");
+    stand.free();
+    stand.free();
+    assert.equal(w.freed, 1);
+  });
+
+  // Negative status codes from ForestStand methods throw an Error carrying the decoded last error text.
+  it("throws decoded error when forest method returns negative status", () => {
+    const w = makeMockWasm();
+    w.plants_forest_step = () => -1;
+    const stand = new ForestStand(w, FOREST_PRESETS.plantation, 42);
+    assert.throws(() => stand.step(1), /bad plants handle/);
+    stand.free();
   });
 });

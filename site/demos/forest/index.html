@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Forests over centuries: gap dynamics &amp; succession · simbiguity</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6f4ef;
+      --card: #ffffff;
+      --ink: #1a1d24;
+      --muted: #586070;
+      --border: #ddd9d0;
+      --accent: #2c6e49;
+      --warm: #b5451b;
+    }
+    html { background: var(--bg); color: var(--ink); }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 1180px;
+      margin: 1.3rem auto;
+      padding: 0 1.1rem 2rem;
+      line-height: 1.48;
+    }
+    .crumb { font-size: 0.88rem; color: var(--muted); margin: 0 0 0.25rem; }
+    .crumb a { color: inherit; }
+    h1 { margin: 0 0 0.3rem; font-size: 1.72rem; letter-spacing: -0.015em; }
+    .lede { color: var(--muted); margin: 0 0 0.9rem; max-width: 82ch; font-size: 0.95rem; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 0.7rem 0 1rem; }
+    button {
+      font: inherit;
+      font-size: 0.85rem;
+      padding: 0.36rem 0.78rem;
+      border-radius: 6px;
+      border: 1px solid #c6c1b6;
+      background: #fff;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    button:hover { background: #f2efe8; }
+    .tabs button { border-radius: 999px; }
+    .tabs button[aria-selected="true"] {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+      font-weight: 600;
+    }
+    .btn-row button[aria-pressed="true"] {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+    button.warn-btn { border-color: #d6a492; color: var(--warm); }
+    button.warn-btn:hover { background: #fdf2ee; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem 1.2rem;
+    }
+    .card h2 { margin: 0 0 0.22rem; font-size: 1.14rem; }
+    .blurb { margin: 0 0 0.8rem; color: var(--muted); font-size: 0.91rem; }
+    .stage {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 340px;
+      gap: 1.15rem;
+      align-items: start;
+    }
+    @media (max-width: 880px) { .stage { grid-template-columns: 1fr; } }
+    #stand-view {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      border-radius: 8px;
+      background: #e8efe7;
+      border: 1px solid #d9d5cb;
+      cursor: crosshair;
+    }
+    .hint { font-size: 0.82rem; color: var(--muted); margin: 0.42rem 0 0; }
+    .scrubber {
+      margin-top: 0.75rem;
+      padding-top: 0.7rem;
+      border-top: 1px solid #ece8df;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      font-size: 0.88rem;
+    }
+    .scrubber-head { display: flex; justify-content: space-between; align-items: baseline; }
+    .scrubber input[type="range"] { width: 100%; }
+    .control-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.42rem 0.65rem;
+      align-items: center;
+      margin-top: 0.65rem;
+    }
+    .control-label {
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      font-weight: 600;
+      min-width: 76px;
+    }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 0.34rem; align-items: center; }
+    .inspect-note {
+      margin: 0.7rem 0 0;
+      padding: 0.55rem 0.75rem;
+      background: #f8f7f2;
+      border: 1px solid #e6e2d8;
+      border-radius: 6px;
+      font-size: 0.81rem;
+      color: var(--ink);
+    }
+    .sidebar { display: flex; flex-direction: column; gap: 0.85rem; }
+    .plot-card {
+      background: #faf9f5;
+      border: 1px solid #e8e4db;
+      border-radius: 8px;
+      padding: 0.7rem 0.82rem 0.8rem;
+    }
+    .plot-card h3 {
+      margin: 0 0 0.35rem;
+      font-size: 0.77rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+    }
+    .plot-box {
+      height: 158px;
+      background: #fff;
+      border: 1px solid #e3dfd6;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .plot-box canvas { display: block; width: 100%; height: 100%; }
+    .plot-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem 0.65rem;
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 0.42rem;
+    }
+    .swatch {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+      margin-right: 0.28rem;
+      vertical-align: -1px;
+    }
+    .readouts {
+      background: #faf9f5;
+      border: 1px solid #e8e4db;
+      border-radius: 8px;
+      padding: 0.78rem 0.9rem;
+      font-size: 0.84rem;
+      font-variant-numeric: tabular-nums;
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+    .readouts h3 {
+      margin: 0 0 0.1rem;
+      font-size: 0.77rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.5rem;
+      border-bottom: 1px solid #eeeae1;
+      padding-bottom: 0.18rem;
+    }
+    .row:last-of-type { border-bottom: none; padding-bottom: 0; }
+    .row b { font-weight: 600; text-align: right; }
+    .explain {
+      margin-top: 1.2rem;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
+      gap: 0.9rem;
+    }
+    .explain article {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.85rem 1rem;
+      font-size: 0.87rem;
+    }
+    .explain h3 { margin: 0 0 0.25rem; font-size: 0.95rem; }
+    .explain p { margin: 0; color: var(--muted); }
+    .embed .crumb, .embed h1, .embed .lede, .embed .explain { display: none; }
+  </style>
+  <script>if (new URLSearchParams(location.search).has("embed")) document.documentElement.classList.add("embed");</script>
+</head>
+<body>
+  <p class="crumb"><a href="../../">simbiguity</a> / <a href="../garden/">garden</a> / forest</p>
+  <h1>Forests over centuries: gap dynamics &amp; succession</h1>
+  <p class="lede">
+    An individual-based <strong>JABOWA / SORTIE</strong> forest gap model (Botkin et&nbsp;al. 1972; Pacala et&nbsp;al. 1996).
+    Every tree has a position, diameter, height and crown; sunlight reaches it through taller canopies by
+    <strong>Beer–Lambert extinction</strong> (<em>I</em>/<em>I</em><sub>0</sub>&nbsp;=&nbsp;<em>e</em><sup>−<em>k</em>·LAI</sup>)
+    coupled with <code>ShadowGrid</code>. Pioneers flood fresh gaps, shade-tolerant beech overtake them over centuries,
+    and crowded stands self-thin along <strong>Yoda's −3/2 rule</strong>.
+  </p>
+
+  <nav class="tabs" role="tablist" aria-label="Forest gap-dynamics scenarios">
+    <button role="tab" data-preset="succession" aria-selected="true">Clearing → Beech forest</button>
+    <button role="tab" data-preset="storm-gap" aria-selected="false">Storm gap &amp; recovery</button>
+    <button role="tab" data-preset="plantation" aria-selected="false">Self-thinning plantation</button>
+  </nav>
+
+  <section class="card">
+    <h2 id="scene-title">Bare clearing to beech climax — 500 years of light competition</h2>
+    <p id="scene-blurb" class="blurb"></p>
+
+    <div class="stage">
+      <div>
+        <canvas id="stand-view" aria-label="Interactive forest stand canopy and gap dynamics visualisation"></canvas>
+        <p id="scene-hint" class="hint">Loading…</p>
+
+        <div class="scrubber">
+          <div class="scrubber-head">
+            <span>Timeline scrubber</span>
+            <b id="year-val">300 yr</b>
+          </div>
+          <input id="year-slider" type="range" min="0" max="500" step="1" value="300" aria-label="Forest simulation year">
+        </div>
+
+        <div class="control-group">
+          <span class="control-label">Time</span>
+          <div class="btn-row">
+            <button id="play-toggle">Play centuries</button>
+            <button id="step-10">+10 yr</button>
+            <button id="step-50">+50 yr</button>
+            <button id="reset-clearing">Bare clearing (yr 0)</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <span class="control-label">Disturb</span>
+          <div class="btn-row">
+            <button id="trigger-storm" class="warn-btn">Storm windthrow patch</button>
+            <button id="trigger-fire" class="warn-btn">Burned cells (disturb)</button>
+            <button id="inspect-tallest">Expand tallest → 3D Plant</button>
+          </div>
+          <span class="control-label" style="margin-left:0.35rem;">View</span>
+          <div class="btn-row" role="group" aria-label="Stand projection">
+            <button data-view="iso" aria-pressed="true">Isometric stand</button>
+            <button data-view="top" aria-pressed="false">Canopy + light map</button>
+          </div>
+        </div>
+
+        <p id="r-plant-inspect" class="inspect-note">Click 'Expand tallest → 3D Plant' to expand one forest tree via Forest::to_plant().</p>
+      </div>
+
+      <aside class="sidebar">
+        <div class="plot-card">
+          <h3><span>Species basal area</span><span>m²/ha over time</span></h3>
+          <div class="plot-box">
+            <canvas id="ba-plot" aria-label="Stacked area plot of species basal area over centuries"></canvas>
+          </div>
+          <div class="plot-legend">
+            <span><i class="swatch" style="background:#a4cf4c"></i>Birch</span>
+            <span><i class="swatch" style="background:#2e7362"></i>Pine</span>
+            <span><i class="swatch" style="background:#688c38"></i>Oak</span>
+            <span><i class="swatch" style="background:#c96a35"></i>Maple</span>
+            <span><i class="swatch" style="background:#215a36"></i>Beech</span>
+          </div>
+        </div>
+
+        <div id="yoda-card" class="plot-card" hidden>
+          <h3><span>Yoda −3/2 self-thinning</span><span>log₁₀ N vs log₁₀ M</span></h3>
+          <div class="plot-box">
+            <canvas id="yoda-plot" aria-label="Log-log plot of stand density against mean tree biomass"></canvas>
+          </div>
+          <div class="plot-legend">
+            <span><i class="swatch" style="background:#2c6e49"></i>Stand trajectory</span>
+            <span><i class="swatch" style="background:#b5451b"></i>Yoda −3/2 slope</span>
+          </div>
+        </div>
+
+        <div class="readouts" aria-label="Live forest stand metrics">
+          <h3>Stand readouts</h3>
+          <div class="row"><span>Simulated year</span><b id="r-year">–</b></div>
+          <div class="row"><span>Living stems</span><b id="r-stems">–</b></div>
+          <div class="row"><span>Total basal area</span><b id="r-ba">–</b></div>
+          <div class="row"><span>Pioneer share (stems)</span><b id="r-pioneer">–</b></div>
+          <div class="row"><span>Shade-tolerant share (BA)</span><b id="r-tolerant">–</b></div>
+          <div class="row"><span>Floor light / LAI</span><b id="r-light">–</b></div>
+          <div class="row"><span>Tallest tree</span><b id="r-tallest">–</b></div>
+          <div class="row"><span>Mean tree mass</span><b id="r-mass">–</b></div>
+          <div class="row"><span>Fallen logs</span><b id="r-fallen">–</b></div>
+          <div class="row"><span>Self-thinning slope</span><b id="r-yoda">–</b></div>
+          <div class="row"><span>Last felled</span><b id="r-felled">–</b></div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="explain">
+    <article>
+      <h3>Beer–Lambert canopy light</h3>
+      <p>Each year, trees are swept tallest-first to accumulate overhead leaf area index (LAI) and attenuate sunlight as <em>I</em>/<em>I</em><sub>0</sub>&nbsp;=&nbsp;exp(−<em>k</em>·LAI) (<em>k</em>&nbsp;=&nbsp;0.5), coupled with a stand-scale <code>ShadowGrid</code> so tall trees shade adjacent gap margins.</p>
+    </article>
+    <article>
+      <h3>Pioneers give way to climax</h3>
+      <p>Birch and Scots pine disperse abundant seed and surge upward in open light, dominating clearings in the first decades. Their canopy blocks pioneer recruitment while shade-tolerant beech and maple establish underneath, outliving pioneers and casting deep shade.</p>
+    </article>
+    <article>
+      <h3>Gaps &amp; disturbance</h3>
+      <p>Click any giant to fell it, trigger a storm windthrow patch, or pass burned cells through <code>Forest::disturb(cells)</code>. Opening the canopy floods the floor with light and restarts local succession inside the gap.</p>
+    </article>
+    <article>
+      <h3>Self-thinning &amp; 3D Plant LOD</h3>
+      <p>Overcrowded stands shed shaded stems while surviving crowns expand, tracking Yoda's −3/2 power law (<em>M</em>&nbsp;∝&nbsp;<em>N</em><sup>−3/2</sup>). Any individual tree expands on demand via <code>Forest::to_plant(id)</code> into a full 3D branching <code>Plant</code> grown among its real neighbours.</p>
+    </article>
+  </section>
+
+  <script type="module" src="demo.js"></script>
+</body>
+</html>

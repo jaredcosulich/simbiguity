@@ -20,6 +20,8 @@
 
 pub mod fall;
 mod fall_probe;
+pub mod forest;
+pub mod forest_abi;
 mod hud;
 pub mod meshes;
 pub mod presets;
@@ -34,12 +36,13 @@ mod view_sync;
 mod wind;
 
 use std::cell::RefCell;
-use std::string::ToString;
 use std::vec::Vec;
 
 use fall::{FallMode, ProbeKind};
+pub use forest::{ForestPreset, ForestView};
+pub use forest_abi::*;
 use roots_sim::RootMode;
-use status::{fail, ERR_HANDLE, ERR_INDEX, ERR_PARAM, OK};
+use status::{fail_plant_error, fail_static, ERR_HANDLE, ERR_INDEX, ERR_PARAM, OK};
 pub use view::{species_from_code, CompetitionMode, GardenView, SceneKind};
 
 /// Browser API version spoken by this bridge (`plants_abi_version`).
@@ -64,21 +67,71 @@ fn insert(view: GardenView) -> u32 {
 
 #[inline(never)]
 fn bad_handle(zero: bool) -> i32 {
-    fail(
+    fail_static(
         ERR_HANDLE,
         if zero {
             "invalid plants handle 0"
         } else {
             "unknown or freed plants handle"
-        }
-        .to_string(),
+        },
     )
 }
 
-fn with_view<T>(h: u32, default: T, f: impl FnOnce(&mut GardenView) -> T) -> T {
+#[inline(never)]
+fn with_view_u32(h: u32, f: fn(&GardenView) -> u32) -> u32 {
+    let mut out = 0;
+    dispatch_view(h, &mut |v| out = f(v));
+    out
+}
+
+#[inline(never)]
+fn with_view_ptr_f32(h: u32, f: fn(&GardenView) -> *const f32) -> *const f32 {
+    let mut out = core::ptr::null();
+    dispatch_view(h, &mut |v| out = f(v));
+    out
+}
+
+#[inline(never)]
+fn with_view_ptr_u32(h: u32, f: fn(&GardenView) -> *const u32) -> *const u32 {
+    let mut out = core::ptr::null();
+    dispatch_view(h, &mut |v| out = f(v));
+    out
+}
+
+#[inline(never)]
+fn with_view_ptr_u8(h: u32, f: fn(&GardenView) -> *const u8) -> *const u8 {
+    let mut out = core::ptr::null();
+    dispatch_view(h, &mut |v| out = f(v));
+    out
+}
+
+#[inline(never)]
+fn with_view_i32(h: u32, f: fn(&mut GardenView) -> i32) -> i32 {
+    let mut out = ERR_HANDLE;
+    dispatch_view(h, &mut |v| out = f(v));
+    out
+}
+
+#[inline(never)]
+fn with_view_res(
+    h: u32,
+    f: &mut dyn FnMut(&mut GardenView) -> Result<(), simbiguity_plants::PlantError>,
+) -> i32 {
+    let mut out = ERR_HANDLE;
+    dispatch_view(h, &mut |v| {
+        out = match f(v) {
+            Ok(()) => OK,
+            Err(e) => fail_plant_error(e),
+        };
+    });
+    out
+}
+
+#[inline(never)]
+fn dispatch_view(h: u32, f: &mut dyn FnMut(&mut GardenView)) {
     if h == 0 {
         bad_handle(true);
-        return default;
+        return;
     }
     SLOTS.with(|slots| {
         let mut slots = slots.borrow_mut();
@@ -86,10 +139,20 @@ fn with_view<T>(h: u32, default: T, f: impl FnOnce(&mut GardenView) -> T) -> T {
             Some(view) => f(view),
             None => {
                 bad_handle(false);
-                default
             }
         }
-    })
+    });
+}
+
+#[inline]
+fn with_view<T>(h: u32, mut out: T, f: impl FnOnce(&mut GardenView) -> T) -> T {
+    let mut f = Some(f);
+    dispatch_view(h, &mut |view| {
+        if let Some(cb) = f.take() {
+            out = cb(view);
+        }
+    });
+    out
 }
 
 /// Reports the browser API version spoken by this WASM bridge.
@@ -119,13 +182,13 @@ pub extern "C" fn plants_last_error_len() -> u32 {
 #[no_mangle]
 pub extern "C" fn plants_new(scene: u32, species: u32, age: u32, seed: u32) -> u32 {
     let Some(kind) = SceneKind::from_code(scene) else {
-        fail(ERR_PARAM, "scene kind must be 0..=12".to_string());
+        fail_static(ERR_PARAM, "scene kind must be 0..=12");
         return 0;
     };
     match GardenView::new(kind, species, age, u64::from(seed)) {
         Ok(view) => insert(view),
         Err(e) => {
-            fail(ERR_PARAM, e.to_string());
+            fail_plant_error(e);
             0
         }
     }
@@ -135,7 +198,7 @@ pub extern "C" fn plants_new(scene: u32, species: u32, age: u32, seed: u32) -> u
 #[no_mangle]
 pub extern "C" fn plants_free(h: u32) -> i32 {
     if h == 0 {
-        return fail(ERR_HANDLE, "invalid plants handle 0".to_string());
+        return bad_handle(true);
     }
     SLOTS.with(|slots| {
         let mut slots = slots.borrow_mut();
@@ -144,7 +207,7 @@ pub extern "C" fn plants_free(h: u32) -> i32 {
                 *slot = None;
                 OK
             }
-            _ => fail(ERR_HANDLE, "unknown or freed plants handle".to_string()),
+            _ => bad_handle(false),
         }
     })
 }
@@ -152,98 +215,69 @@ pub extern "C" fn plants_free(h: u32) -> i32 {
 /// Grows the focal tree (and any competitors) by one additional year.
 #[no_mangle]
 pub extern "C" fn plants_grow_year(h: u32) -> i32 {
-    with_view(h, ERR_HANDLE, |v| match v.grow_year() {
-        Ok(()) => OK,
-        Err(e) => fail(ERR_PARAM, e.to_string()),
-    })
+    with_view_res(h, &mut |v| v.grow_year())
 }
 
 /// Sets the tree age (`1..=60` years) deterministically from the seed.
 #[no_mangle]
 pub extern "C" fn plants_set_age(h: u32, age: u32) -> i32 {
-    with_view(h, ERR_HANDLE, |v| match v.set_age(age) {
-        Ok(()) => OK,
-        Err(e) => fail(ERR_PARAM, e.to_string()),
-    })
+    with_view_res(h, &mut |v| v.set_age(age))
 }
 
 /// Switches the active species (`0` oak, `1` birch, `2` maple, `3` pine,
-/// `4` apple, `5` hedge).
+/// `4` apple, `5` hedge, `6` beech).
 #[no_mangle]
 pub extern "C" fn plants_set_species(h: u32, species: u32) -> i32 {
     let Some(sp) = species_from_code(species) else {
-        return fail(ERR_PARAM, "species code must be 0..=5".to_string());
+        return fail_static(ERR_PARAM, "species code must be 0..=6");
     };
-    with_view(h, ERR_HANDLE, |v| match v.set_species(sp) {
-        Ok(()) => OK,
-        Err(e) => fail(ERR_PARAM, e.to_string()),
-    })
+    with_view_res(h, &mut |v| v.set_species(sp))
 }
 
 /// Sets light competition mode (`0` alone, `1` second tree beside, `2` crowded stand).
 #[no_mangle]
 pub extern "C" fn plants_set_competition(h: u32, mode: u32) -> i32 {
     let Some(m) = CompetitionMode::from_code(mode) else {
-        return fail(ERR_PARAM, "competition mode must be 0, 1 or 2".to_string());
+        return fail_static(ERR_PARAM, "competition mode must be 0, 1 or 2");
     };
-    with_view(h, ERR_HANDLE, |v| match v.set_competition(m) {
-        Ok(()) => OK,
-        Err(e) => fail(ERR_PARAM, e.to_string()),
-    })
+    with_view_res(h, &mut |v| v.set_competition(m))
 }
 
 /// Sets seasonal day of year (`1..=365`) and air temperature (`temperature_c`, °C).
 #[no_mangle]
 pub extern "C" fn plants_set_season(h: u32, day_of_year: f64, temperature_c: f64) -> i32 {
-    with_view(h, ERR_HANDLE, |v| {
-        match v.set_season(day_of_year, temperature_c) {
-            Ok(()) => OK,
-            Err(e) => fail(ERR_PARAM, e.to_string()),
-        }
-    })
+    with_view_res(h, &mut |v| v.set_season(day_of_year, temperature_c))
 }
 
 /// Sets time of day (`5..=21` hours UTC) driving `simbiguity-sky::solar_position`.
 #[no_mangle]
 pub extern "C" fn plants_set_sun_hour(h: u32, hour_utc: f64) -> i32 {
-    with_view(h, ERR_HANDLE, |v| match v.set_sun_hour(hour_utc) {
-        Ok(()) => OK,
-        Err(e) => fail(ERR_PARAM, e.to_string()),
-    })
+    with_view_res(h, &mut |v| v.set_sun_hour(hour_utc))
 }
 
 /// Sets mean wind speed (`0..=35` m/s). Zero resets branches and grass to rest.
 #[no_mangle]
 pub extern "C" fn plants_set_wind(h: u32, speed_m_s: f64) -> i32 {
-    with_view(h, ERR_HANDLE, |v| match v.set_wind_speed(speed_m_s) {
-        Ok(()) => OK,
-        Err(e) => fail(ERR_PARAM, e.to_string()),
-    })
+    with_view_res(h, &mut |v| v.set_wind_speed(speed_m_s))
 }
 
 /// Advances weather gusts, modal branch sway, and grass tile oscillators by `dt` seconds.
 #[no_mangle]
 pub extern "C" fn plants_step_wind(h: u32, dt: f64) -> i32 {
-    with_view(h, ERR_HANDLE, |v| match v.step_wind(dt) {
-        Ok(()) => OK,
-        Err(e) => fail(ERR_PARAM, e.to_string()),
-    })
+    with_view_res(h, &mut |v| v.step_wind(dt))
 }
 
 /// Advances falling leaves, autorotating samaras, and any active wind sway by `dt` seconds.
 #[no_mangle]
 pub extern "C" fn plants_fall_step(h: u32, dt: f64) -> i32 {
-    with_view(h, ERR_HANDLE, |v| match v.step_fall(dt) {
-        Ok(()) => OK,
-        Err(e) => fail(ERR_PARAM, e.to_string()),
-    })
+    with_view_res(h, &mut |v| v.step_fall(dt))
 }
 
 /// Sets the falling-object batch mode (`0` mixed, `1` leaves, `2` samaras, `3` compare).
 #[no_mangle]
 pub extern "C" fn plants_fall_set_mode(h: u32, mode: u32) -> i32 {
     let Some(m) = FallMode::from_code(mode) else {
-        return fail(ERR_PARAM, "fall mode must be 0..=3".to_string());
+        return fail_static(ERR_PARAM, "fall mode must be 0..=3");
     };
     with_view(h, ERR_HANDLE, |v| {
         v.set_fall_mode(m);
@@ -256,7 +290,7 @@ pub extern "C" fn plants_fall_set_mode(h: u32, mode: u32) -> i32 {
 #[no_mangle]
 pub extern "C" fn plants_fall_drop_single(h: u32, kind: u32) -> i32 {
     let Some(k) = ProbeKind::from_code(kind) else {
-        return fail(ERR_PARAM, "probe kind must be 0..=3".to_string());
+        return fail_static(ERR_PARAM, "probe kind must be 0..=3");
     };
     with_view(h, ERR_HANDLE, |v| {
         v.drop_single(k);
@@ -267,60 +301,49 @@ pub extern "C" fn plants_fall_drop_single(h: u32, kind: u32) -> i32 {
 /// Number of falling leaf and samara instances in the packed instance buffer.
 #[no_mangle]
 pub extern "C" fn plants_fall_instance_count(h: u32) -> u32 {
-    with_view(h, 0, |v| v.fall_instance_count() as u32)
+    with_view_u32(h, |v| v.fall_instance_count() as u32)
 }
 
 /// Pointer to the packed falling instance buffer (`[px, py, pz, qx, qy, qz, qw, scale, r, g, b, kind]`).
 #[no_mangle]
 pub extern "C" fn plants_fall_instances_ptr(h: u32) -> *const f32 {
-    with_view(h, core::ptr::null(), |v| v.fall_instances_ptr())
+    with_view_ptr_f32(h, |v| v.fall_instances_ptr())
 }
 
 /// Float count (`count * 12`) of the packed falling instance buffer.
 #[no_mangle]
 pub extern "C" fn plants_fall_instances_len(h: u32) -> u32 {
-    with_view(h, 0, |v| v.fall_instances_len() as u32)
+    with_view_u32(h, |v| v.fall_instances_len() as u32)
 }
 
 /// Pointer to the single-drop trajectory buffer (`[x, y, angle_rad, series_id]` per sample).
 #[no_mangle]
 pub extern "C" fn plants_fall_trajectory_ptr(h: u32) -> *const f32 {
-    with_view(h, core::ptr::null(), |v| v.fall_trajectory_ptr())
+    with_view_ptr_f32(h, |v| v.fall_trajectory_ptr())
 }
 
 /// Float count (`samples * 4`) of the single-drop trajectory buffer.
 #[no_mangle]
 pub extern "C" fn plants_fall_trajectory_len(h: u32) -> u32 {
-    with_view(h, 0, |v| v.fall_trajectory_len() as u32)
+    with_view_u32(h, |v| v.fall_trajectory_len() as u32)
 }
 
 /// Advances coupled Richards soil diffusion, root growth, and water uptake by `dt_days` days.
 #[no_mangle]
 pub extern "C" fn plants_step_roots(h: u32, dt_days: f64) -> i32 {
-    with_view(h, ERR_HANDLE, |v| match v.step_roots(dt_days) {
-        Ok(()) => OK,
-        Err(e) => fail(ERR_PARAM, e.to_string()),
-    })
+    with_view_res(h, &mut |v| v.step_roots(dt_days))
 }
 
 /// Pours water from the watering can into the cut-away soil grid at normalized `(x_frac, depth_frac)`.
 #[no_mangle]
 pub extern "C" fn plants_water_soil(h: u32, x_frac: f64, depth_frac: f64, amount: f64) -> i32 {
-    with_view(h, ERR_HANDLE, |v| {
-        match v.water_soil(x_frac, depth_frac, amount) {
-            Ok(()) => OK,
-            Err(e) => fail(ERR_PARAM, e.to_string()),
-        }
-    })
+    with_view_res(h, &mut |v| v.water_soil(x_frac, depth_frac, amount))
 }
 
 /// Sets drought severity (`0..=1`), lowering soil potential past `−1.5 MPa` and wilting leaves.
 #[no_mangle]
 pub extern "C" fn plants_set_drought(h: u32, drought: f64) -> i32 {
-    with_view(h, ERR_HANDLE, |v| match v.set_drought(drought) {
-        Ok(()) => OK,
-        Err(e) => fail(ERR_PARAM, e.to_string()),
-    })
+    with_view_res(h, &mut |v| v.set_drought(drought))
 }
 
 /// Resets the underground soil and root simulation to `mode` (`0` taproot,
@@ -328,42 +351,39 @@ pub extern "C" fn plants_set_drought(h: u32, drought: f64) -> i32 {
 #[no_mangle]
 pub extern "C" fn plants_reset_roots(h: u32, mode: u32) -> i32 {
     let Some(m) = RootMode::from_code(mode) else {
-        return fail(ERR_PARAM, "root mode must be 0..=3".to_string());
+        return fail_static(ERR_PARAM, "root mode must be 0..=3");
     };
-    with_view(h, ERR_HANDLE, |v| match v.reset_roots(m) {
-        Ok(()) => OK,
-        Err(e) => fail(ERR_PARAM, e.to_string()),
-    })
+    with_view_res(h, &mut |v| v.reset_roots(m))
 }
 
 /// Packs `(nx << 16) | ny` dimensions of the cut-away soil-moisture grid.
 #[no_mangle]
 pub extern "C" fn plants_soil_dims(h: u32) -> u32 {
-    with_view(h, 0, |v| v.soil_dims())
+    with_view_u32(h, |v| v.soil_dims())
 }
 
 /// Pointer to `f32` volumetric moisture (`θ`) values for the cut-away soil grid.
 #[no_mangle]
 pub extern "C" fn plants_soil_moisture_ptr(h: u32) -> *const f32 {
-    with_view(h, core::ptr::null(), |v| v.roots.soil_moisture_f32.as_ptr())
+    with_view_ptr_f32(h, |v| v.roots.soil_moisture_f32.as_ptr())
 }
 
 /// Float count of the cut-away soil-moisture buffer (`nx * ny`).
 #[no_mangle]
 pub extern "C" fn plants_soil_moisture_len(h: u32) -> u32 {
-    with_view(h, 0, |v| v.roots.soil_moisture_f32.len() as u32)
+    with_view_u32(h, |v| v.roots.soil_moisture_f32.len() as u32)
 }
 
 /// Pointer to packed `[x0, y0, x1, y1, r0, r1, order, flags]` root segment floats.
 #[no_mangle]
 pub extern "C" fn plants_root_segments_ptr(h: u32) -> *const f32 {
-    with_view(h, core::ptr::null(), |v| v.roots.root_segments_f32.as_ptr())
+    with_view_ptr_f32(h, |v| v.roots.root_segments_f32.as_ptr())
 }
 
 /// Float count of the packed root segments buffer (`8 * segment_count`).
 #[no_mangle]
 pub extern "C" fn plants_root_segments_len(h: u32) -> u32 {
-    with_view(h, 0, |v| v.roots.root_segments_f32.len() as u32)
+    with_view_u32(h, |v| v.roots.root_segments_f32.len() as u32)
 }
 
 /// Orbits the garden camera by `(d_yaw, d_pitch)` radians.
@@ -387,13 +407,13 @@ pub extern "C" fn plants_zoom(h: u32, factor: f64) -> i32 {
 /// Monotonic revision counter bumped whenever static meshes are rebuilt.
 #[no_mangle]
 pub extern "C" fn plants_mesh_version(h: u32) -> u32 {
-    with_view(h, 0, |v| v.mesh_version)
+    with_view_u32(h, |v| v.mesh_version)
 }
 
 /// Number of static meshes in garden scene `h`.
 #[no_mangle]
 pub extern "C" fn plants_mesh_count(h: u32) -> i32 {
-    with_view(h, ERR_HANDLE, |v| v.scene.meshes.len() as i32)
+    with_view_i32(h, |v| v.scene.meshes.len() as i32)
 }
 
 /// Pointer to interleaved `[px, py, pz, nx, ny, nz]` vertex floats of mesh `id`.
@@ -402,7 +422,7 @@ pub extern "C" fn plants_mesh_vertices_ptr(h: u32, id: u32) -> *const f32 {
     with_view(h, core::ptr::null(), |v| match v.mesh(id) {
         Some(m) => m.vertices.as_ptr(),
         None => {
-            fail(ERR_INDEX, "mesh index out of range".to_string());
+            fail_static(ERR_INDEX, "mesh index out of range");
             core::ptr::null()
         }
     })
@@ -420,7 +440,7 @@ pub extern "C" fn plants_mesh_indices_ptr(h: u32, id: u32) -> *const u32 {
     with_view(h, core::ptr::null(), |v| match v.mesh(id) {
         Some(m) => m.indices.as_ptr(),
         None => {
-            fail(ERR_INDEX, "mesh index out of range".to_string());
+            fail_static(ERR_INDEX, "mesh index out of range");
             core::ptr::null()
         }
     })
@@ -442,19 +462,19 @@ pub extern "C" fn plants_encode(h: u32, width: u32, height: u32) -> i32 {
 /// Pointer to the last encoded 3D draw-command buffer.
 #[no_mangle]
 pub extern "C" fn plants_commands_ptr(h: u32) -> *const u32 {
-    with_view(h, core::ptr::null(), |v| v.commands_ptr())
+    with_view_ptr_u32(h, GardenView::commands_ptr)
 }
 
 /// Writes live botanical and spectral readouts as JSON and returns byte length.
 #[no_mangle]
 pub extern "C" fn plants_readouts(h: u32) -> i32 {
-    with_view(h, ERR_HANDLE, |v| v.write_readouts() as i32)
+    with_view_i32(h, |v| v.write_readouts() as i32)
 }
 
 /// Pointer to the UTF-8 JSON readout buffer written by `plants_readouts`.
 #[no_mangle]
 pub extern "C" fn plants_text_ptr(h: u32) -> *const u8 {
-    with_view(h, core::ptr::null(), |v| v.text_ptr())
+    with_view_ptr_u8(h, GardenView::text_ptr)
 }
 
 /// Builds the 380–780 nm leaf reflectance/transmittance `simbiguity-plot` chart.
@@ -469,7 +489,7 @@ pub extern "C" fn plants_chart_draw(h: u32, width: f64, height: f64) -> i32 {
 /// Number of meshes in the last spectrum chart.
 #[no_mangle]
 pub extern "C" fn plants_chart_mesh_count(h: u32) -> i32 {
-    with_view(h, ERR_HANDLE, |v| v.chart_meshes.len() as i32)
+    with_view_i32(h, |v| v.chart_meshes.len() as i32)
 }
 
 /// Pointer to vertex floats of spectrum chart mesh `id`.
@@ -515,25 +535,25 @@ pub extern "C" fn plants_chart_mesh_indices_len(h: u32, id: u32) -> u32 {
 /// Pointer to command words of the last spectrum chart.
 #[no_mangle]
 pub extern "C" fn plants_chart_commands_ptr(h: u32) -> *const u32 {
-    with_view(h, core::ptr::null(), |v| v.chart_commands.as_ptr())
+    with_view_ptr_u32(h, |v| v.chart_commands.as_ptr())
 }
 
 /// Word count of the last spectrum chart command buffer.
 #[no_mangle]
 pub extern "C" fn plants_chart_commands_len(h: u32) -> u32 {
-    with_view(h, 0, |v| v.chart_commands.len() as u32)
+    with_view_u32(h, |v| v.chart_commands.len() as u32)
 }
 
 /// Pointer to UTF-8 JSON tick labels of the last spectrum chart.
 #[no_mangle]
 pub extern "C" fn plants_chart_labels_ptr(h: u32) -> *const u8 {
-    with_view(h, core::ptr::null(), |v| v.chart_labels.as_ptr())
+    with_view_ptr_u8(h, |v| v.chart_labels.as_ptr())
 }
 
 /// Byte length of the spectrum chart tick labels JSON.
 #[no_mangle]
 pub extern "C" fn plants_chart_labels_len(h: u32) -> u32 {
-    with_view(h, 0, |v| v.chart_labels.len() as u32)
+    with_view_u32(h, |v| v.chart_labels.len() as u32)
 }
 
 /// Computes climate-driven annual growth rings and cross-dates a companion tree into `plants_text_ptr(h)`.
@@ -549,7 +569,7 @@ pub extern "C" fn plants_rings_compute(
     seed: u32,
 ) -> i32 {
     let Some(sp) = species_from_code(species) else {
-        return fail(ERR_PARAM, "species code must be 0..=5".to_string());
+        return fail_static(ERR_PARAM, "species code must be 0..=6");
     };
     with_view(h, ERR_HANDLE, |v| {
         v.compute_rings(
@@ -561,7 +581,7 @@ pub extern "C" fn plants_rings_compute(
             sample_offset,
             u64::from(seed),
         )
-        .map_or_else(|e| fail(ERR_PARAM, e.to_string()), |len| len as i32)
+        .map_or_else(fail_plant_error, |len| len as i32)
     })
 }
 
@@ -570,7 +590,7 @@ pub extern "C" fn plants_rings_compute(
 pub extern "C" fn plants_rings_bake_end_grain(h: u32, size: u32) -> i32 {
     with_view(h, ERR_HANDLE, |v| {
         v.bake_end_grain(size)
-            .map_or_else(|e| fail(ERR_PARAM, e.to_string()), |len| len as i32)
+            .map_or_else(fail_plant_error, |len| len as i32)
     })
 }
 
@@ -579,14 +599,14 @@ pub extern "C" fn plants_rings_bake_end_grain(h: u32, size: u32) -> i32 {
 pub extern "C" fn plants_rings_bake_plank(h: u32, size: u32) -> i32 {
     with_view(h, ERR_HANDLE, |v| {
         v.bake_plank(size)
-            .map_or_else(|e| fail(ERR_PARAM, e.to_string()), |len| len as i32)
+            .map_or_else(fail_plant_error, |len| len as i32)
     })
 }
 
 /// Pointer to the latest baked RGBA8 growth-ring image buffer (end grain or plank).
 #[no_mangle]
 pub extern "C" fn plants_rings_pixels_ptr(h: u32) -> *const u8 {
-    with_view(h, core::ptr::null(), |v| v.rings_pixels_ptr())
+    with_view_ptr_u8(h, |v| v.rings_pixels_ptr())
 }
 
 #[cfg(test)]
@@ -636,10 +656,10 @@ mod tests {
         assert_eq!(CompetitionMode::from_code(2), Some(CompetitionMode::Stand));
         assert_eq!(CompetitionMode::from_code(9), None);
 
-        for code in 0..=5 {
+        for code in 0..=6 {
             assert!(species_from_code(code).is_some());
         }
-        assert!(species_from_code(6).is_none());
+        assert!(species_from_code(7).is_none());
     }
 
     /// Verifies `GardenView` builds 3D meshes, encodes draw commands, plots the
@@ -1021,5 +1041,7 @@ mod tests {
     }
 }
 
+#[cfg(test)]
+mod forest_tests;
 #[cfg(test)]
 mod native_wasm_tests;

@@ -3,7 +3,7 @@
 //   const plants = await loadPlants("./simbiguity_plants_wasm.wasm");
 //   const garden = plants.scene("field-oak"); // field-oak, crowded-stand, birch-seasons, autumn-maple
 
-import { COMPETITION, GardenScene, ROOT_MODES, SCENES, SPECIES } from "../plants-bridge.js";
+import { COMPETITION, FOREST_PRESETS, ForestStand, GardenScene, ROOT_MODES, SCENES, SPECIES } from "../plants-bridge.js";
 import { bridgeFromExports, loadBridge } from "./bridge.js";
 
 /** The export prefix of this bridge. */
@@ -35,6 +35,24 @@ export const EXPORTS = Object.freeze([
   "plants_fall_step",
   "plants_fall_trajectory_len",
   "plants_fall_trajectory_ptr",
+  "plants_forest_disturb_rect",
+  "plants_forest_fallen_len",
+  "plants_forest_fallen_ptr",
+  "plants_forest_fell_at",
+  "plants_forest_free",
+  "plants_forest_history_len",
+  "plants_forest_history_ptr",
+  "plants_forest_inspect_tree",
+  "plants_forest_instances_len",
+  "plants_forest_instances_ptr",
+  "plants_forest_light_grid_len",
+  "plants_forest_light_grid_ptr",
+  "plants_forest_new",
+  "plants_forest_readouts",
+  "plants_forest_set_year",
+  "plants_forest_step",
+  "plants_forest_storm",
+  "plants_forest_text_ptr",
   "plants_free",
   "plants_grow_year",
   "plants_last_error_len",
@@ -94,11 +112,17 @@ function plantsApi(bridge) {
     SPECIES,
     COMPETITION,
     ROOT_MODES,
+    FOREST_PRESETS,
     /** Builds a garden scene by slug ("field-oak", "crowded-stand", "birch-seasons", "autumn-maple", "birch-breeze", "storm-sapling", "meadow-gusts", "autumn-fall", "samara-dispersal", "root-taproot", "root-hydrotropism", "root-drought", "root-competition") or numeric code. */
     scene: (which, { species = 0xffffffff, age = 0, seed = 42 } = {}) => {
       const code = typeof which === "number" ? which : (SCENES[which] ?? SCENES["field-oak"]);
       const spCode = typeof species === "string" ? (SPECIES[species] ?? 0xffffffff) : species;
       return new GardenScene(bridge.exports, code, spCode, age, seed);
+    },
+    /** Builds an individual-based forest gap model by preset slug ("succession", "storm-gap", "plantation") or code. */
+    forest: (which = "succession", { seed = 42 } = {}) => {
+      const code = typeof which === "number" ? which : (FOREST_PRESETS[which] ?? FOREST_PRESETS.succession);
+      return new ForestStand(bridge.exports, code, seed);
     },
   };
 }

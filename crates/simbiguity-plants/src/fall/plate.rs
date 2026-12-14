@@ -79,6 +79,7 @@ impl FallingPlate {
             SpeciesKind::Apple => (0.078, 0.000_072, 0.056, 480.0, 0.36, [0.82, 0.56, 0.14]),
             SpeciesKind::Pine => (0.042, 0.000_500, 0.008, 720.0, 0.24, [0.42, 0.36, 0.16]),
             SpeciesKind::Hedge => (0.062, 0.000_060, 0.044, 460.0, 0.30, [0.65, 0.48, 0.15]),
+            SpeciesKind::Beech => (0.082, 0.000_070, 0.054, 520.0, 0.38, [0.76, 0.42, 0.14]),
         };
         let mut rng = Rng::new(seed ^ 0xD1B5_4A32_D192_ED03);
         let heading_rad = rng.next_f64() * TAU;

@@ -171,6 +171,12 @@ pub const TIMING_TEST_INVENTORY: &[InventoryEntry] = &[
         kind: TimingKind::RealtimeBudget,
         guards: "256x256 aeolian dune field step within 2 ms advisory real-time budget",
     },
+    InventoryEntry {
+        file: "crates/simbiguity-plants/src/forest/tests.rs",
+        test: "forest_5000_trees_year",
+        kind: TimingKind::RealtimeBudget,
+        guards: "5000-tree individual-based forest stand single simulated year <= 16 ms advisory real-time budget",
+    },
     // Same-run reference ratio regression guards
     InventoryEntry {
         file: "crates/simbiguity-render/src/probes.rs",

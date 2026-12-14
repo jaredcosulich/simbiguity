@@ -217,6 +217,13 @@ double as the reference for how your own project can embed the engines.
   cut-away profile (wilting below −1.5 MPa), and a live 380–780 nm `simbiguity-plot`
   reflectance curve (`simbiguity-plants` via
   [`crates/simbiguity-plants-wasm`](crates/simbiguity-plants-wasm)).
+- [Forests over centuries: gap dynamics & succession](site/demos/forest/) — individual-based
+  JABOWA / SORTIE forest gap model (`simbiguity-plants::forest` via
+  [`crates/simbiguity-plants-wasm`](crates/simbiguity-plants-wasm)): scrub 500 years as
+  pioneer birch and Scots pine flood a clearing, shade-tolerant beech overtake basal area
+  under Beer–Lambert canopy extinction (`I/I₀ = exp(−k·LAI)`) coupled with `ShadowGrid`,
+  storm windthrow gaps reopen and recover, crowded plantations self-thin along Yoda's −3/2
+  power law, and any individual tree expands on demand via `Forest::to_plant(id)`.
 - [Winter garden: snow & freezing ponds](site/demos/winter/) — a cottage, steep shed, fence
   and garden pond through winter weather. [`crates/simbiguity-snow`](crates/simbiguity-snow)
   accumulates snow by upward exposure `max(0, n·up)` below `+1 °C`, sheds slopes steeper

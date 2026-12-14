@@ -157,9 +157,9 @@
         "crates/simbiguity-plants-wasm/src/fall.rs::FallSubsystem::new",
         "crates/simbiguity-plants-wasm/src/fall.rs::FallSubsystem::populate_from_plant",
         "crates/simbiguity-plants-wasm/src/fall.rs::FallSubsystem::recycle_landed_plates",
-        "crates/simbiguity-plants-wasm/src/lib.rs::plants_fall_set_mode",
         "crates/simbiguity-plants-wasm/src/view_fall.rs::GardenView",
-        "crates/simbiguity-plants-wasm/src/view_fall.rs::GardenView::set_fall_mode"
+        "crates/simbiguity-plants-wasm/src/view_fall.rs::GardenView::set_fall_mode",
+        "crates/simbiguity-plants-wasm/src/lib.rs::plants_fall_set_mode"
       ],
       "imports": [
         "crates/simbiguity-plants-wasm/src/fall.rs::FallMode::Compare",
@@ -259,7 +259,8 @@
       "filePath": "crates/simbiguity-plants-wasm/src/fall.rs",
       "importedBy": [
         "crates/simbiguity-plants-wasm/src/fall.rs::FallSubsystem",
-        "crates/simbiguity-plants-wasm/src/fall.rs::FallSubsystem::readouts"
+        "crates/simbiguity-plants-wasm/src/fall.rs::FallSubsystem::readouts",
+        "crates/simbiguity-plants-wasm/src/hud.rs::write_readouts_json"
       ],
       "imports": [
         "crates/simbiguity-plants-wasm/src/fall.rs::FallReadouts::active",
@@ -466,7 +467,10 @@
     "crates/simbiguity-plants-wasm/src/fall.rs::FallSubsystem": {
       "filePath": "crates/simbiguity-plants-wasm/src/fall.rs",
       "importedBy": [
-        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::fall"
+        "crates/simbiguity-plants-wasm/src/scene_build.rs::build_full_scene",
+        "crates/simbiguity-plants-wasm/src/view.rs::GardenView",
+        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::fall",
+        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::new"
       ],
       "imports": [
         "crates/simbiguity-core/src/rng.rs::Rng",
@@ -1223,9 +1227,9 @@
         "crates/simbiguity-plants-wasm/src/fall_probe.rs::ProbeKind::from_code",
         "crates/simbiguity-plants-wasm/src/fall_probe.rs::ProbeKind::slug",
         "crates/simbiguity-plants-wasm/src/fall_probe.rs::compute_probe",
-        "crates/simbiguity-plants-wasm/src/lib.rs::plants_fall_drop_single",
         "crates/simbiguity-plants-wasm/src/view_fall.rs::GardenView",
-        "crates/simbiguity-plants-wasm/src/view_fall.rs::GardenView::drop_single"
+        "crates/simbiguity-plants-wasm/src/view_fall.rs::GardenView::drop_single",
+        "crates/simbiguity-plants-wasm/src/lib.rs::plants_fall_drop_single"
       ],
       "imports": [
         "crates/simbiguity-plants-wasm/src/fall_probe.rs::ProbeKind::Compare",
@@ -1580,6 +1584,1391 @@
         "step"
       ]
     },
+    "crates/simbiguity-plants-wasm/src/forest.rs::FALLEN_STRIDE": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::sync_buffers",
+        "crates/simbiguity-plants-wasm/src/forest_tests.rs::forest_view_lifecycle_scrubbing_and_inspection"
+      ],
+      "imports": [],
+      "name": "FALLEN_STRIDE"
+    },
+    "crates/simbiguity-plants-wasm/src/forest.rs::ForestPreset": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::advance_to",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::new",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::preset",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::set_year",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_new",
+        "crates/simbiguity-plants-wasm/src/forest_tests.rs::forest_preset_codes_slugs_and_extents",
+        "crates/simbiguity-plants-wasm/src/forest_tests.rs::forest_view_lifecycle_scrubbing_and_inspection",
+        "crates/simbiguity-plants-wasm/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestPreset::Plantation",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestPreset::StormGap",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestPreset::Succession",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestPreset::extent",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestPreset::from_code",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestPreset::slug"
+      ],
+      "name": "ForestPreset"
+    },
+    "crates/simbiguity-plants-wasm/src/forest.rs::ForestPreset::Plantation": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestPreset",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestPreset::extent",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestPreset::from_code",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestPreset::slug",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::new"
+      ],
+      "imports": [],
+      "name": "ForestPreset::Plantation"
+    },
+    "crates/simbiguity-plants-wasm/src/forest.rs::ForestPreset::StormGap": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestPreset",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestPreset::extent",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestPreset::from_code",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestPreset::slug",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::advance_to",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::set_year"
+      ],
+      "imports": [],
+      "name": "ForestPreset::StormGap"
+    },
+    "crates/simbiguity-plants-wasm/src/forest.rs::ForestPreset::Succession": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestPreset",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestPreset::extent",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestPreset::from_code",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestPreset::slug"
+      ],
+      "imports": [],
+      "name": "ForestPreset::Succession"
+    },
+    "crates/simbiguity-plants-wasm/src/forest.rs::ForestPreset::extent": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestPreset",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::advance_to",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::new",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::write_readouts",
+        "crates/simbiguity-plants-wasm/src/forest.rs::seed_overcrowded_plantation"
+      ],
+      "imports": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestPreset::Plantation",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestPreset::StormGap",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestPreset::Succession"
+      ],
+      "inherentMethod": true,
+      "name": "ForestPreset::extent"
+    },
+    "crates/simbiguity-plants-wasm/src/forest.rs::ForestPreset::from_code": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestPreset"
+      ],
+      "imports": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestPreset::Plantation",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestPreset::StormGap",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestPreset::Succession"
+      ],
+      "inherentMethod": true,
+      "name": "ForestPreset::from_code"
+    },
+    "crates/simbiguity-plants-wasm/src/forest.rs::ForestPreset::slug": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestPreset",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::write_readouts"
+      ],
+      "imports": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestPreset::Plantation",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestPreset::StormGap",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestPreset::Succession"
+      ],
+      "inherentMethod": true,
+      "name": "ForestPreset::slug"
+    },
+    "crates/simbiguity-plants-wasm/src/forest.rs::ForestView": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::insert_forest",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_new",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::with_forest",
+        "crates/simbiguity-plants-wasm/src/forest_tests.rs::forest_view_lifecycle_scrubbing_and_inspection",
+        "crates/simbiguity-plants-wasm/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants-wasm/src/forest.rs::FALLEN_STRIDE",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestPreset",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestPreset::Plantation",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestPreset::StormGap",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestPreset::extent",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestPreset::slug",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::advance_to",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::compute_yoda_slope",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::disturb_rect",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::fallen_buf",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::fallen_len",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::fallen_ptr",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::fell_at",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::forest",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::history_buf",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::history_len",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::history_ptr",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::inspect_tree_as_plant",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::instances_buf",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::instances_len",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::instances_ptr",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::invalidate_future_keyframes",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::keyframes",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::last_felled_age",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::last_felled_dbh",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::last_felled_height",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::last_felled_id",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::last_felled_species",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::light_grid_buf",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::light_grid_len",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::light_grid_ptr",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::new",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::preset",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::seed",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::set_year",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::step_years",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::storm_triggered",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::sync_buffers",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::text",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::text_ptr",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::trigger_storm",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::write_readouts",
+        "crates/simbiguity-plants-wasm/src/forest.rs::HISTORY_STRIDE",
+        "crates/simbiguity-plants-wasm/src/forest.rs::push_kv_fixed",
+        "crates/simbiguity-plants-wasm/src/forest.rs::push_kv_u64",
+        "crates/simbiguity-plants-wasm/src/forest.rs::seed_overcrowded_plantation",
+        "crates/simbiguity-plants/src/error.rs::PlantError",
+        "crates/simbiguity-plants/src/forest.rs::Forest",
+        "crates/simbiguity-plants/src/forest/traits.rs::self_thinning_slope",
+        "crates/simbiguity-plants/src/forest/traits.rs::species_index",
+        "crates/simbiguity-plants/src/forest/types.rs::ForestSnapshot",
+        "crates/simbiguity-plants/src/species.rs::SpeciesKind",
+        "crates/simbiguity-plot/src/json.rs::push_u64"
+      ],
+      "name": "ForestView"
+    },
+    "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::advance_to": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::set_year",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::step_years"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestPreset",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestPreset::StormGap",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestPreset::extent",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::forest",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::keyframes",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::new",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::preset",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::storm_triggered"
+      ],
+      "inherentMethod": true,
+      "name": "ForestView::advance_to",
+      "namedMethods": [
+        "any",
+        "extent",
+        "iter",
+        "new",
+        "push",
+        "snapshot",
+        "step_year",
+        "windthrow",
+        "year"
+      ]
+    },
+    "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::compute_yoda_slope": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::write_readouts"
+      ],
+      "imports": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::forest",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::new",
+        "crates/simbiguity-plants/src/forest/traits.rs::self_thinning_slope"
+      ],
+      "inherentMethod": true,
+      "name": "ForestView::compute_yoda_slope",
+      "namedMethods": [
+        "history",
+        "new",
+        "push"
+      ]
+    },
+    "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::disturb_rect": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView"
+      ],
+      "imports": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::forest",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::invalidate_future_keyframes",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::new",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::sync_buffers"
+      ],
+      "inherentMethod": true,
+      "name": "ForestView::disturb_rect",
+      "namedMethods": [
+        "disturb",
+        "grid_dims",
+        "invalidate_future_keyframes",
+        "min",
+        "new",
+        "push",
+        "saturating_sub",
+        "sync_buffers"
+      ]
+    },
+    "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::fallen_buf": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::fallen_len",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::fallen_ptr",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::new",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::sync_buffers"
+      ],
+      "imports": [],
+      "name": "ForestView::fallen_buf"
+    },
+    "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::fallen_len": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView"
+      ],
+      "imports": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::fallen_buf"
+      ],
+      "inherentMethod": true,
+      "name": "ForestView::fallen_len",
+      "namedMethods": [
+        "len"
+      ]
+    },
+    "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::fallen_ptr": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView"
+      ],
+      "imports": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::fallen_buf"
+      ],
+      "inherentMethod": true,
+      "name": "ForestView::fallen_ptr",
+      "namedMethods": [
+        "as_ptr"
+      ]
+    },
+    "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::fell_at": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::forest",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::invalidate_future_keyframes",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::last_felled_age",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::last_felled_dbh",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::last_felled_height",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::last_felled_id",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::last_felled_species",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::new",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::sync_buffers"
+      ],
+      "inherentMethod": true,
+      "name": "ForestView::fell_at",
+      "namedMethods": [
+        "fallen_trees",
+        "fell_nearest",
+        "find",
+        "invalidate_future_keyframes",
+        "iter",
+        "name",
+        "new",
+        "rev",
+        "saturating_sub",
+        "sync_buffers"
+      ]
+    },
+    "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::forest": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::advance_to",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::compute_yoda_slope",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::disturb_rect",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::fell_at",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::inspect_tree_as_plant",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::invalidate_future_keyframes",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::new",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::set_year",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::step_years",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::sync_buffers",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::trigger_storm",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::write_readouts",
+        "crates/simbiguity-plants-wasm/src/forest.rs::seed_overcrowded_plantation"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/forest.rs::Forest"
+      ],
+      "name": "ForestView::forest"
+    },
+    "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::history_buf": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::history_len",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::history_ptr",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::new",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::sync_buffers"
+      ],
+      "imports": [],
+      "name": "ForestView::history_buf"
+    },
+    "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::history_len": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView"
+      ],
+      "imports": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::history_buf"
+      ],
+      "inherentMethod": true,
+      "name": "ForestView::history_len",
+      "namedMethods": [
+        "len"
+      ]
+    },
+    "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::history_ptr": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView"
+      ],
+      "imports": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::history_buf"
+      ],
+      "inherentMethod": true,
+      "name": "ForestView::history_ptr",
+      "namedMethods": [
+        "as_ptr"
+      ]
+    },
+    "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::inspect_tree_as_plant": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView"
+      ],
+      "imports": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::forest",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::text",
+        "crates/simbiguity-plants-wasm/src/forest.rs::push_kv_fixed",
+        "crates/simbiguity-plants-wasm/src/forest.rs::push_kv_u64",
+        "crates/simbiguity-plants/src/error.rs::PlantError",
+        "crates/simbiguity-plot/src/json.rs::push_u64"
+      ],
+      "inherentMethod": true,
+      "name": "ForestView::inspect_tree_as_plant",
+      "namedMethods": [
+        "branches",
+        "clear",
+        "copied",
+        "crown_width",
+        "find",
+        "from",
+        "height",
+        "iter",
+        "leaves",
+        "len",
+        "name",
+        "ok_or",
+        "push",
+        "push_str",
+        "to_plant",
+        "trees"
+      ]
+    },
+    "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::instances_buf": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::instances_len",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::instances_ptr",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::new",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::sync_buffers"
+      ],
+      "imports": [],
+      "name": "ForestView::instances_buf"
+    },
+    "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::instances_len": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView"
+      ],
+      "imports": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::instances_buf"
+      ],
+      "inherentMethod": true,
+      "name": "ForestView::instances_len",
+      "namedMethods": [
+        "len"
+      ]
+    },
+    "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::instances_ptr": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView"
+      ],
+      "imports": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::instances_buf"
+      ],
+      "inherentMethod": true,
+      "name": "ForestView::instances_ptr",
+      "namedMethods": [
+        "as_ptr"
+      ]
+    },
+    "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::invalidate_future_keyframes": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::disturb_rect",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::fell_at",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::trigger_storm"
+      ],
+      "imports": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::forest",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::keyframes"
+      ],
+      "inherentMethod": true,
+      "name": "ForestView::invalidate_future_keyframes",
+      "namedMethods": [
+        "retain",
+        "year"
+      ]
+    },
+    "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::keyframes": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::advance_to",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::invalidate_future_keyframes",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::new",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::set_year"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/forest/types.rs::ForestSnapshot"
+      ],
+      "name": "ForestView::keyframes"
+    },
+    "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::last_felled_age": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::fell_at",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::new",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::write_readouts"
+      ],
+      "imports": [],
+      "name": "ForestView::last_felled_age"
+    },
+    "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::last_felled_dbh": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::fell_at",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::new",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::write_readouts"
+      ],
+      "imports": [],
+      "name": "ForestView::last_felled_dbh"
+    },
+    "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::last_felled_height": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::fell_at",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::new",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::write_readouts"
+      ],
+      "imports": [],
+      "name": "ForestView::last_felled_height"
+    },
+    "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::last_felled_id": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::fell_at",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::new",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::set_year",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::write_readouts"
+      ],
+      "imports": [],
+      "name": "ForestView::last_felled_id"
+    },
+    "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::last_felled_species": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::fell_at",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::new",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::write_readouts"
+      ],
+      "imports": [],
+      "name": "ForestView::last_felled_species"
+    },
+    "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::light_grid_buf": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::light_grid_len",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::light_grid_ptr",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::new",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::sync_buffers"
+      ],
+      "imports": [],
+      "name": "ForestView::light_grid_buf"
+    },
+    "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::light_grid_len": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView"
+      ],
+      "imports": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::light_grid_buf"
+      ],
+      "inherentMethod": true,
+      "name": "ForestView::light_grid_len",
+      "namedMethods": [
+        "len"
+      ]
+    },
+    "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::light_grid_ptr": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView"
+      ],
+      "imports": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::light_grid_buf"
+      ],
+      "inherentMethod": true,
+      "name": "ForestView::light_grid_ptr",
+      "namedMethods": [
+        "as_ptr"
+      ]
+    },
+    "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::new": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::advance_to",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::compute_yoda_slope",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::disturb_rect",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::fell_at",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::trigger_storm",
+        "crates/simbiguity-plants-wasm/src/forest.rs::seed_overcrowded_plantation"
+      ],
+      "imports": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestPreset",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestPreset::Plantation",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestPreset::extent",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::fallen_buf",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::forest",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::history_buf",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::instances_buf",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::keyframes",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::last_felled_age",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::last_felled_dbh",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::last_felled_height",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::last_felled_id",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::last_felled_species",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::light_grid_buf",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::preset",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::seed",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::storm_triggered",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::sync_buffers",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::text",
+        "crates/simbiguity-plants-wasm/src/forest.rs::seed_overcrowded_plantation",
+        "crates/simbiguity-plants/src/error.rs::PlantError",
+        "crates/simbiguity-plants/src/forest.rs::Forest"
+      ],
+      "inherentMethod": true,
+      "name": "ForestView::new",
+      "namedMethods": [
+        "extent",
+        "new",
+        "snapshot",
+        "sync_buffers",
+        "vec"
+      ]
+    },
+    "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::preset": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::advance_to",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::new",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::set_year",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::write_readouts"
+      ],
+      "imports": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestPreset"
+      ],
+      "name": "ForestView::preset"
+    },
+    "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::seed": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::new",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::write_readouts",
+        "crates/simbiguity-plants-wasm/src/forest.rs::seed_overcrowded_plantation"
+      ],
+      "imports": [],
+      "name": "ForestView::seed"
+    },
+    "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::set_year": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView"
+      ],
+      "imports": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestPreset",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestPreset::StormGap",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::advance_to",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::forest",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::keyframes",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::last_felled_id",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::preset",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::storm_triggered",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::sync_buffers"
+      ],
+      "inherentMethod": true,
+      "name": "ForestView::set_year",
+      "namedMethods": [
+        "advance_to",
+        "clone",
+        "enumerate",
+        "iter",
+        "min",
+        "restore",
+        "sync_buffers",
+        "year"
+      ]
+    },
+    "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::step_years": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView"
+      ],
+      "imports": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::advance_to",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::forest",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::sync_buffers"
+      ],
+      "inherentMethod": true,
+      "name": "ForestView::step_years",
+      "namedMethods": [
+        "advance_to",
+        "min",
+        "saturating_add",
+        "sync_buffers",
+        "year"
+      ]
+    },
+    "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::storm_triggered": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::advance_to",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::new",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::set_year"
+      ],
+      "imports": [],
+      "name": "ForestView::storm_triggered"
+    },
+    "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::sync_buffers": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::disturb_rect",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::fell_at",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::new",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::set_year",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::step_years",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::trigger_storm"
+      ],
+      "imports": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::FALLEN_STRIDE",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::fallen_buf",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::forest",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::history_buf",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::instances_buf",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::light_grid_buf",
+        "crates/simbiguity-plants-wasm/src/forest.rs::HISTORY_STRIDE",
+        "crates/simbiguity-plants/src/forest/traits.rs::species_index",
+        "crates/simbiguity-plants/src/species.rs::SpeciesKind"
+      ],
+      "inherentMethod": true,
+      "name": "ForestView::sync_buffers",
+      "namedMethods": [
+        "clear",
+        "fallen_trees",
+        "floor_light_grid",
+        "history",
+        "iter",
+        "len",
+        "pack_instances",
+        "push",
+        "reserve",
+        "sum"
+      ]
+    },
+    "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::text": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::inspect_tree_as_plant",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::new",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::text_ptr",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::write_readouts"
+      ],
+      "imports": [],
+      "name": "ForestView::text"
+    },
+    "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::text_ptr": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView"
+      ],
+      "imports": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::text"
+      ],
+      "inherentMethod": true,
+      "name": "ForestView::text_ptr",
+      "namedMethods": [
+        "as_ptr"
+      ]
+    },
+    "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::trigger_storm": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::forest",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::invalidate_future_keyframes",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::new",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::sync_buffers"
+      ],
+      "inherentMethod": true,
+      "name": "ForestView::trigger_storm",
+      "namedMethods": [
+        "invalidate_future_keyframes",
+        "new",
+        "sync_buffers",
+        "windthrow"
+      ]
+    },
+    "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::write_readouts": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView"
+      ],
+      "imports": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestPreset::extent",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestPreset::slug",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::compute_yoda_slope",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::forest",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::last_felled_age",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::last_felled_dbh",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::last_felled_height",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::last_felled_id",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::last_felled_species",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::preset",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::seed",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::text",
+        "crates/simbiguity-plants-wasm/src/forest.rs::push_kv_fixed",
+        "crates/simbiguity-plants-wasm/src/forest.rs::push_kv_u64",
+        "crates/simbiguity-plants/src/forest/traits.rs::species_index",
+        "crates/simbiguity-plants/src/species.rs::SpeciesKind"
+      ],
+      "inherentMethod": true,
+      "name": "ForestView::write_readouts",
+      "namedMethods": [
+        "area_ha",
+        "basal_area_by_species",
+        "clear",
+        "compute_yoda_slope",
+        "extent",
+        "fallen_trees",
+        "from",
+        "grid_dims",
+        "history",
+        "iter",
+        "last",
+        "len",
+        "map",
+        "map_or",
+        "pioneer_stem_share",
+        "push",
+        "push_str",
+        "shade_tolerant_basal_area_share",
+        "slug",
+        "sum",
+        "trees",
+        "year"
+      ]
+    },
+    "crates/simbiguity-plants-wasm/src/forest.rs::HISTORY_STRIDE": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::sync_buffers",
+        "crates/simbiguity-plants-wasm/src/forest_tests.rs::forest_view_lifecycle_scrubbing_and_inspection",
+        "crates/simbiguity-plants-wasm/src/forest_tests.rs::plants_forest_abi_round_trip_and_error_guards"
+      ],
+      "imports": [],
+      "name": "HISTORY_STRIDE"
+    },
+    "crates/simbiguity-plants-wasm/src/forest.rs::__file_root__": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Snapshot"
+      ],
+      "name": "__file_root__"
+    },
+    "crates/simbiguity-plants-wasm/src/forest.rs::push_kv_fixed": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::inspect_tree_as_plant",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::write_readouts"
+      ],
+      "imports": [
+        "crates/simbiguity-plot/src/json.rs::push_fixed"
+      ],
+      "name": "push_kv_fixed",
+      "namedMethods": [
+        "push_str"
+      ]
+    },
+    "crates/simbiguity-plants-wasm/src/forest.rs::push_kv_u64": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::inspect_tree_as_plant",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::write_readouts"
+      ],
+      "imports": [
+        "crates/simbiguity-plot/src/json.rs::push_u64"
+      ],
+      "name": "push_kv_u64",
+      "namedMethods": [
+        "push_str"
+      ]
+    },
+    "crates/simbiguity-plants-wasm/src/forest.rs::seed_overcrowded_plantation": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::new"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestPreset::extent",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::forest",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::new",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::seed",
+        "crates/simbiguity-plants/src/error.rs::PlantError",
+        "crates/simbiguity-plants/src/forest.rs::Forest",
+        "crates/simbiguity-plants/src/species.rs::SpeciesKind"
+      ],
+      "name": "seed_overcrowded_plantation",
+      "namedMethods": [
+        "extent",
+        "max",
+        "min",
+        "new",
+        "next_f64",
+        "plant_tree_with_dbh",
+        "set_recruitment"
+      ]
+    },
+    "crates/simbiguity-plants-wasm/src/forest_abi.rs::__file_root__": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest_abi.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/lib.rs::__file_root__"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
+    "crates/simbiguity-plants-wasm/src/forest_abi.rs::bad_forest_handle": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest_abi.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_free",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::with_forest"
+      ],
+      "imports": [
+        "crates/simbiguity-plants-wasm/src/status.rs::ERR_HANDLE",
+        "crates/simbiguity-plants-wasm/src/status.rs::fail"
+      ],
+      "name": "bad_forest_handle",
+      "namedMethods": [
+        "to_string"
+      ]
+    },
+    "crates/simbiguity-plants-wasm/src/forest_abi.rs::insert_forest": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest_abi.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_new"
+      ],
+      "imports": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView"
+      ],
+      "name": "insert_forest",
+      "namedMethods": [
+        "borrow_mut",
+        "is_none",
+        "iter",
+        "len",
+        "position",
+        "push",
+        "with"
+      ]
+    },
+    "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_disturb_rect": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest_abi.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest_tests.rs::plants_forest_abi_round_trip_and_error_guards"
+      ],
+      "imports": [
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::with_forest",
+        "crates/simbiguity-plants-wasm/src/status.rs::ERR_HANDLE"
+      ],
+      "name": "plants_forest_disturb_rect",
+      "namedMethods": [
+        "disturb_rect"
+      ]
+    },
+    "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_fallen_len": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest_abi.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest_tests.rs::plants_forest_abi_round_trip_and_error_guards"
+      ],
+      "imports": [
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::with_forest"
+      ],
+      "name": "plants_forest_fallen_len",
+      "namedMethods": [
+        "fallen_len"
+      ]
+    },
+    "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_fallen_ptr": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest_abi.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest_tests.rs::plants_forest_abi_round_trip_and_error_guards"
+      ],
+      "imports": [
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::with_forest"
+      ],
+      "name": "plants_forest_fallen_ptr",
+      "namedMethods": [
+        "fallen_ptr",
+        "null"
+      ]
+    },
+    "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_fell_at": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest_abi.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest_tests.rs::plants_forest_abi_round_trip_and_error_guards"
+      ],
+      "imports": [
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::with_forest",
+        "crates/simbiguity-plants-wasm/src/status.rs::ERR_HANDLE"
+      ],
+      "name": "plants_forest_fell_at",
+      "namedMethods": [
+        "fell_at"
+      ]
+    },
+    "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_free": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest_abi.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest_tests.rs::plants_forest_abi_round_trip_and_error_guards"
+      ],
+      "imports": [
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::bad_forest_handle",
+        "crates/simbiguity-plants-wasm/src/status.rs::OK"
+      ],
+      "name": "plants_forest_free",
+      "namedMethods": [
+        "borrow_mut",
+        "get_mut",
+        "is_some",
+        "with"
+      ]
+    },
+    "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_history_len": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest_abi.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest_tests.rs::plants_forest_abi_round_trip_and_error_guards"
+      ],
+      "imports": [
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::with_forest"
+      ],
+      "name": "plants_forest_history_len",
+      "namedMethods": [
+        "history_len"
+      ]
+    },
+    "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_history_ptr": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest_abi.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest_tests.rs::plants_forest_abi_round_trip_and_error_guards"
+      ],
+      "imports": [
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::with_forest"
+      ],
+      "name": "plants_forest_history_ptr",
+      "namedMethods": [
+        "history_ptr",
+        "null"
+      ]
+    },
+    "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_inspect_tree": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest_abi.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest_tests.rs::plants_forest_abi_round_trip_and_error_guards"
+      ],
+      "imports": [
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::with_forest",
+        "crates/simbiguity-plants-wasm/src/status.rs::ERR_HANDLE",
+        "crates/simbiguity-plants-wasm/src/status.rs::ERR_PARAM",
+        "crates/simbiguity-plants-wasm/src/status.rs::fail"
+      ],
+      "name": "plants_forest_inspect_tree",
+      "namedMethods": [
+        "inspect_tree_as_plant",
+        "to_string"
+      ]
+    },
+    "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_instances_len": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest_abi.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest_tests.rs::plants_forest_abi_round_trip_and_error_guards"
+      ],
+      "imports": [
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::with_forest"
+      ],
+      "name": "plants_forest_instances_len",
+      "namedMethods": [
+        "instances_len"
+      ]
+    },
+    "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_instances_ptr": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest_abi.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest_tests.rs::plants_forest_abi_round_trip_and_error_guards"
+      ],
+      "imports": [
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::with_forest"
+      ],
+      "name": "plants_forest_instances_ptr",
+      "namedMethods": [
+        "instances_ptr",
+        "null"
+      ]
+    },
+    "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_light_grid_len": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest_abi.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest_tests.rs::plants_forest_abi_round_trip_and_error_guards"
+      ],
+      "imports": [
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::with_forest"
+      ],
+      "name": "plants_forest_light_grid_len",
+      "namedMethods": [
+        "light_grid_len"
+      ]
+    },
+    "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_light_grid_ptr": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest_abi.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest_tests.rs::plants_forest_abi_round_trip_and_error_guards"
+      ],
+      "imports": [
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::with_forest"
+      ],
+      "name": "plants_forest_light_grid_ptr",
+      "namedMethods": [
+        "light_grid_ptr",
+        "null"
+      ]
+    },
+    "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_new": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest_abi.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest_tests.rs::plants_forest_abi_round_trip_and_error_guards"
+      ],
+      "imports": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestPreset",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::insert_forest",
+        "crates/simbiguity-plants-wasm/src/status.rs::ERR_PARAM",
+        "crates/simbiguity-plants-wasm/src/status.rs::fail"
+      ],
+      "name": "plants_forest_new",
+      "namedMethods": [
+        "from",
+        "from_code",
+        "new",
+        "to_string"
+      ]
+    },
+    "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_readouts": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest_abi.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest_tests.rs::plants_forest_abi_round_trip_and_error_guards"
+      ],
+      "imports": [
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::with_forest",
+        "crates/simbiguity-plants-wasm/src/status.rs::ERR_HANDLE"
+      ],
+      "name": "plants_forest_readouts",
+      "namedMethods": [
+        "write_readouts"
+      ]
+    },
+    "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_set_year": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest_abi.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest_tests.rs::plants_forest_abi_round_trip_and_error_guards"
+      ],
+      "imports": [
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::with_forest",
+        "crates/simbiguity-plants-wasm/src/status.rs::ERR_HANDLE",
+        "crates/simbiguity-plants-wasm/src/status.rs::OK"
+      ],
+      "name": "plants_forest_set_year",
+      "namedMethods": [
+        "set_year"
+      ]
+    },
+    "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_step": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest_abi.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest_tests.rs::plants_forest_abi_round_trip_and_error_guards"
+      ],
+      "imports": [
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::with_forest",
+        "crates/simbiguity-plants-wasm/src/status.rs::ERR_HANDLE",
+        "crates/simbiguity-plants-wasm/src/status.rs::OK"
+      ],
+      "name": "plants_forest_step",
+      "namedMethods": [
+        "step_years"
+      ]
+    },
+    "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_storm": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest_abi.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest_tests.rs::plants_forest_abi_round_trip_and_error_guards"
+      ],
+      "imports": [
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::with_forest",
+        "crates/simbiguity-plants-wasm/src/status.rs::ERR_HANDLE"
+      ],
+      "name": "plants_forest_storm",
+      "namedMethods": [
+        "trigger_storm"
+      ]
+    },
+    "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_text_ptr": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest_abi.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest_tests.rs::plants_forest_abi_round_trip_and_error_guards"
+      ],
+      "imports": [
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::with_forest"
+      ],
+      "name": "plants_forest_text_ptr",
+      "namedMethods": [
+        "null",
+        "text_ptr"
+      ]
+    },
+    "crates/simbiguity-plants-wasm/src/forest_abi.rs::with_forest": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest_abi.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_disturb_rect",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_fallen_len",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_fallen_ptr",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_fell_at",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_history_len",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_history_ptr",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_inspect_tree",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_instances_len",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_instances_ptr",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_light_grid_len",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_light_grid_ptr",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_readouts",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_set_year",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_step",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_storm",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_text_ptr"
+      ],
+      "imports": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::bad_forest_handle"
+      ],
+      "name": "with_forest",
+      "namedMethods": [
+        "and_then",
+        "as_mut",
+        "borrow_mut",
+        "get_mut",
+        "with"
+      ]
+    },
+    "crates/simbiguity-plants-wasm/src/forest_tests.rs::forest_preset_codes_slugs_and_extents": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestPreset"
+      ],
+      "name": "forest_preset_codes_slugs_and_extents",
+      "namedMethods": [
+        "extent",
+        "from_code",
+        "slug"
+      ]
+    },
+    "crates/simbiguity-plants-wasm/src/forest_tests.rs::forest_view_lifecycle_scrubbing_and_inspection": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::FALLEN_STRIDE",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestPreset",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView",
+        "crates/simbiguity-plants-wasm/src/forest.rs::HISTORY_STRIDE"
+      ],
+      "name": "forest_view_lifecycle_scrubbing_and_inspection",
+      "namedMethods": [
+        "as_slice",
+        "contains",
+        "copied",
+        "disturb_rect",
+        "expect",
+        "fallen_len",
+        "fallen_ptr",
+        "fell_at",
+        "first",
+        "forest",
+        "from_raw_parts",
+        "from_utf8",
+        "history_len",
+        "history_ptr",
+        "inspect_tree_as_plant",
+        "instances_len",
+        "instances_ptr",
+        "is_err",
+        "is_null",
+        "len",
+        "light_grid_len",
+        "light_grid_ptr",
+        "new",
+        "set_year",
+        "step_years",
+        "text_ptr",
+        "to_string",
+        "to_vec",
+        "trees",
+        "trigger_storm",
+        "write_readouts",
+        "year"
+      ]
+    },
+    "crates/simbiguity-plants-wasm/src/forest_tests.rs::plants_forest_abi_round_trip_and_error_guards": {
+      "filePath": "crates/simbiguity-plants-wasm/src/forest_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::HISTORY_STRIDE",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_disturb_rect",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_fallen_len",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_fallen_ptr",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_fell_at",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_free",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_history_len",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_history_ptr",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_inspect_tree",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_instances_len",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_instances_ptr",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_light_grid_len",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_light_grid_ptr",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_new",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_readouts",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_set_year",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_step",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_storm",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_text_ptr",
+        "crates/simbiguity-plants-wasm/src/status.rs::ERR_HANDLE",
+        "crates/simbiguity-plants-wasm/src/status.rs::ERR_PARAM",
+        "crates/simbiguity-plants-wasm/src/status.rs::OK"
+      ],
+      "name": "plants_forest_abi_round_trip_and_error_guards",
+      "namedMethods": [
+        "is_null"
+      ]
+    },
     "crates/simbiguity-plants-wasm/src/hud.rs::ChartOutput": {
       "filePath": "crates/simbiguity-plants-wasm/src/hud.rs",
       "importedBy": [
@@ -1796,6 +3185,7 @@
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::write_readouts"
       ],
       "imports": [
+        "crates/simbiguity-plants-wasm/src/fall.rs::FallReadouts",
         "crates/simbiguity-plants-wasm/src/hud.rs::SwayReadouts",
         "crates/simbiguity-plants-wasm/src/hud.rs::SwayReadouts::grass_mean_bend",
         "crates/simbiguity-plants-wasm/src/hud.rs::SwayReadouts::grass_wave_speed_m_s",
@@ -1841,6 +3231,16 @@
       ],
       "imports": [],
       "name": "ABI_VERSION"
+    },
+    "crates/simbiguity-plants-wasm/src/lib.rs::__file_root__": {
+      "filePath": "crates/simbiguity-plants-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestPreset",
+        "crates/simbiguity-plants-wasm/src/forest.rs::ForestView",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::__file_root__"
+      ],
+      "name": "__file_root__"
     },
     "crates/simbiguity-plants-wasm/src/lib.rs::bad_handle": {
       "filePath": "crates/simbiguity-plants-wasm/src/lib.rs",
@@ -2654,6 +4054,14 @@
         "crates/simbiguity-plants-wasm/src/lib.rs::plants_chart_mesh_vertices_ptr",
         "crates/simbiguity-plants-wasm/src/lib.rs::plants_commands_ptr",
         "crates/simbiguity-plants-wasm/src/lib.rs::plants_encode",
+        "crates/simbiguity-plants-wasm/src/lib.rs::plants_fall_drop_single",
+        "crates/simbiguity-plants-wasm/src/lib.rs::plants_fall_instance_count",
+        "crates/simbiguity-plants-wasm/src/lib.rs::plants_fall_instances_len",
+        "crates/simbiguity-plants-wasm/src/lib.rs::plants_fall_instances_ptr",
+        "crates/simbiguity-plants-wasm/src/lib.rs::plants_fall_set_mode",
+        "crates/simbiguity-plants-wasm/src/lib.rs::plants_fall_step",
+        "crates/simbiguity-plants-wasm/src/lib.rs::plants_fall_trajectory_len",
+        "crates/simbiguity-plants-wasm/src/lib.rs::plants_fall_trajectory_ptr",
         "crates/simbiguity-plants-wasm/src/lib.rs::plants_grow_year",
         "crates/simbiguity-plants-wasm/src/lib.rs::plants_mesh_count",
         "crates/simbiguity-plants-wasm/src/lib.rs::plants_mesh_indices_len",
@@ -2663,10 +4071,6 @@
         "crates/simbiguity-plants-wasm/src/lib.rs::plants_mesh_vertices_ptr",
         "crates/simbiguity-plants-wasm/src/lib.rs::plants_orbit",
         "crates/simbiguity-plants-wasm/src/lib.rs::plants_readouts",
-        "crates/simbiguity-plants-wasm/src/lib.rs::plants_rings_bake_end_grain",
-        "crates/simbiguity-plants-wasm/src/lib.rs::plants_rings_bake_plank",
-        "crates/simbiguity-plants-wasm/src/lib.rs::plants_rings_compute",
-        "crates/simbiguity-plants-wasm/src/lib.rs::plants_rings_pixels_ptr",
         "crates/simbiguity-plants-wasm/src/lib.rs::plants_set_age",
         "crates/simbiguity-plants-wasm/src/lib.rs::plants_set_competition",
         "crates/simbiguity-plants-wasm/src/lib.rs::plants_set_season",
@@ -2853,7 +4257,9 @@
     },
     "crates/simbiguity-plants-wasm/src/meshes.rs::build_samara_mesh": {
       "filePath": "crates/simbiguity-plants-wasm/src/meshes.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/scene_build.rs::build_full_scene"
+      ],
       "imports": [
         "crates/simbiguity-geometry/src/trimesh.rs::TriMesh",
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -2875,7 +4281,9 @@
     },
     "crates/simbiguity-plants-wasm/src/meshes.rs::build_single_leaf_mesh": {
       "filePath": "crates/simbiguity-plants-wasm/src/meshes.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/scene_build.rs::build_full_scene"
+      ],
       "imports": [
         "crates/simbiguity-geometry/src/trimesh.rs::TriMesh",
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -3284,6 +4692,8 @@
     "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind": {
       "filePath": "crates/simbiguity-plants-wasm/src/presets.rs",
       "importedBy": [
+        "crates/simbiguity-plants-wasm/src/fall.rs::FallSubsystem",
+        "crates/simbiguity-plants-wasm/src/fall.rs::FallSubsystem::new",
         "crates/simbiguity-plants-wasm/src/native_wasm_tests.rs::hash_native_garden",
         "crates/simbiguity-plants-wasm/src/native_wasm_tests.rs::hash_native_sway",
         "crates/simbiguity-plants-wasm/src/native_wasm_tests.rs::plant_growth_native_and_wasm_agree",
@@ -3294,6 +4704,7 @@
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::default_species",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::default_wind_speed",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::from_code",
+        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::has_falling_objects",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::has_storm_sapling",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::slug",
         "crates/simbiguity-plants-wasm/src/presets.rs::default_camera",
@@ -3315,12 +4726,14 @@
         "crates/simbiguity-plants-wasm/src/presets.rs::CompetitionMode::Stand",
         "crates/simbiguity-plants-wasm/src/presets.rs::CompetitionMode::from_code",
         "crates/simbiguity-plants-wasm/src/presets.rs::CompetitionMode::slug",
+        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::AutumnFall",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::AutumnMaple",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::BirchBreeze",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::BirchSeasons",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::CrowdedStand",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::FieldOak",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::MeadowGusts",
+        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::SamaraDispersal",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::StormSapling",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::default_age",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::default_competition",
@@ -3328,6 +4741,7 @@
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::default_species",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::default_wind_speed",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::from_code",
+        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::has_falling_objects",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::has_storm_sapling",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::slug",
         "crates/simbiguity-plants/src/species.rs::SpeciesKind"
@@ -3337,7 +4751,14 @@
     "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::AutumnFall": {
       "filePath": "crates/simbiguity-plants-wasm/src/presets.rs",
       "importedBy": [
-        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::has_falling_objects"
+        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind",
+        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::default_age",
+        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::default_season",
+        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::default_species",
+        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::from_code",
+        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::has_falling_objects",
+        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::slug",
+        "crates/simbiguity-plants-wasm/src/presets.rs::default_camera"
       ],
       "imports": [],
       "name": "SceneKind::AutumnFall"
@@ -3432,7 +4853,15 @@
     "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::RootCompetition": {
       "filePath": "crates/simbiguity-plants-wasm/src/presets.rs",
       "importedBy": [
-        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::default_root_mode"
+        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind",
+        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::default_age",
+        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::default_competition",
+        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::default_root_mode",
+        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::default_season",
+        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::default_species",
+        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::from_code",
+        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::slug",
+        "crates/simbiguity-plants-wasm/src/presets.rs::default_camera"
       ],
       "imports": [],
       "name": "SceneKind::RootCompetition"
@@ -3440,7 +4869,14 @@
     "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::RootDrought": {
       "filePath": "crates/simbiguity-plants-wasm/src/presets.rs",
       "importedBy": [
-        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::default_root_mode"
+        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind",
+        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::default_age",
+        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::default_root_mode",
+        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::default_season",
+        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::default_species",
+        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::from_code",
+        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::slug",
+        "crates/simbiguity-plants-wasm/src/presets.rs::default_camera"
       ],
       "imports": [],
       "name": "SceneKind::RootDrought"
@@ -3448,21 +4884,44 @@
     "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::RootHydrotropism": {
       "filePath": "crates/simbiguity-plants-wasm/src/presets.rs",
       "importedBy": [
-        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::default_root_mode"
+        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind",
+        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::default_age",
+        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::default_root_mode",
+        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::default_season",
+        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::default_species",
+        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::from_code",
+        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::slug",
+        "crates/simbiguity-plants-wasm/src/presets.rs::default_camera"
       ],
       "imports": [],
       "name": "SceneKind::RootHydrotropism"
     },
     "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::RootTaproot": {
       "filePath": "crates/simbiguity-plants-wasm/src/presets.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind",
+        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::default_age",
+        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::default_season",
+        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::default_species",
+        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::from_code",
+        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::slug",
+        "crates/simbiguity-plants-wasm/src/presets.rs::default_camera"
+      ],
       "imports": [],
       "name": "SceneKind::RootTaproot"
     },
     "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::SamaraDispersal": {
       "filePath": "crates/simbiguity-plants-wasm/src/presets.rs",
       "importedBy": [
-        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::has_falling_objects"
+        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind",
+        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::default_age",
+        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::default_season",
+        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::default_species",
+        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::default_wind_speed",
+        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::from_code",
+        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::has_falling_objects",
+        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::slug",
+        "crates/simbiguity-plants-wasm/src/presets.rs::default_camera"
       ],
       "imports": [],
       "name": "SceneKind::SamaraDispersal"
@@ -3490,12 +4949,14 @@
       ],
       "imports": [
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind",
+        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::AutumnFall",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::AutumnMaple",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::BirchBreeze",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::BirchSeasons",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::CrowdedStand",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::FieldOak",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::MeadowGusts",
+        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::SamaraDispersal",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::StormSapling"
       ],
       "inherentMethod": true,
@@ -3518,7 +4979,9 @@
     },
     "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::default_root_mode": {
       "filePath": "crates/simbiguity-plants-wasm/src/presets.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind"
+      ],
       "imports": [
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::RootCompetition",
@@ -3540,12 +5003,14 @@
       ],
       "imports": [
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind",
+        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::AutumnFall",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::AutumnMaple",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::BirchBreeze",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::BirchSeasons",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::CrowdedStand",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::FieldOak",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::MeadowGusts",
+        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::SamaraDispersal",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::StormSapling"
       ],
       "inherentMethod": true,
@@ -3558,12 +5023,14 @@
       ],
       "imports": [
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind",
+        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::AutumnFall",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::AutumnMaple",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::BirchBreeze",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::BirchSeasons",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::CrowdedStand",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::FieldOak",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::MeadowGusts",
+        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::SamaraDispersal",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::StormSapling",
         "crates/simbiguity-plants/src/species.rs::SpeciesKind"
       ],
@@ -3579,6 +5046,7 @@
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::BirchBreeze",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::MeadowGusts",
+        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::SamaraDispersal",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::StormSapling"
       ],
       "inherentMethod": true,
@@ -3594,12 +5062,14 @@
       "imports": [
         "crates/simbiguity-plants-wasm/src/presets.rs::CompetitionMode::from_code",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind",
+        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::AutumnFall",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::AutumnMaple",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::BirchBreeze",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::BirchSeasons",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::CrowdedStand",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::FieldOak",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::MeadowGusts",
+        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::SamaraDispersal",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::StormSapling"
       ],
       "inherentMethod": true,
@@ -3607,7 +5077,9 @@
     },
     "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::has_falling_objects": {
       "filePath": "crates/simbiguity-plants-wasm/src/presets.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind"
+      ],
       "imports": [
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::AutumnFall",
@@ -3638,12 +5110,14 @@
       "imports": [
         "crates/simbiguity-plants-wasm/src/presets.rs::CompetitionMode::slug",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind",
+        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::AutumnFall",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::AutumnMaple",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::BirchBreeze",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::BirchSeasons",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::CrowdedStand",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::FieldOak",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::MeadowGusts",
+        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::SamaraDispersal",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::StormSapling"
       ],
       "inherentMethod": true,
@@ -3696,12 +5170,14 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind",
+        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::AutumnFall",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::AutumnMaple",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::BirchBreeze",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::BirchSeasons",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::CrowdedStand",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::FieldOak",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::MeadowGusts",
+        "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::SamaraDispersal",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::StormSapling",
         "crates/simbiguity-plants/src/species.rs::SpeciesKind",
         "crates/simbiguity-render/src/camera.rs::OrbitCamera"
@@ -3787,7 +5263,6 @@
       "importedBy": [
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::new",
-        "crates/simbiguity-plants-wasm/src/lib.rs::plants_rings_compute",
         "crates/simbiguity-plants-wasm/src/lib.rs::plants_set_species"
       ],
       "imports": [
@@ -4791,6 +6266,7 @@
         "crates/simbiguity-plants-wasm/src/roots_sim.rs::RootSubsystem::new",
         "crates/simbiguity-plants-wasm/src/roots_sim.rs::RootSubsystem::reset",
         "crates/simbiguity-plants-wasm/src/roots_sim.rs::RootSubsystem::wilting_fraction",
+        "crates/simbiguity-plants-wasm/src/view.rs::GardenView",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::reset_roots"
       ],
       "imports": [
@@ -4876,6 +6352,7 @@
     "crates/simbiguity-plants-wasm/src/roots_pack.rs::RootReadouts": {
       "filePath": "crates/simbiguity-plants-wasm/src/roots_pack.rs",
       "importedBy": [
+        "crates/simbiguity-plants-wasm/src/hud.rs::write_readouts_json",
         "crates/simbiguity-plants-wasm/src/roots_sim.rs::RootSubsystem",
         "crates/simbiguity-plants-wasm/src/roots_sim.rs::RootSubsystem::readouts"
       ],
@@ -5073,6 +6550,7 @@
         "crates/simbiguity-plants-wasm/src/roots_sim.rs::RootSubsystem::water_soil",
         "crates/simbiguity-plants-wasm/src/roots_sim.rs::RootSubsystem::wilting_fraction",
         "crates/simbiguity-plants-wasm/src/roots_sim.rs::new_soil_sheet",
+        "crates/simbiguity-plants-wasm/src/view.rs::GardenView",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::soil_dims"
       ],
       "imports": [],
@@ -5090,6 +6568,7 @@
         "crates/simbiguity-plants-wasm/src/roots_sim.rs::RootSubsystem::water_soil",
         "crates/simbiguity-plants-wasm/src/roots_sim.rs::RootSubsystem::wilting_fraction",
         "crates/simbiguity-plants-wasm/src/roots_sim.rs::new_soil_sheet",
+        "crates/simbiguity-plants-wasm/src/view.rs::GardenView",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::soil_dims"
       ],
       "imports": [],
@@ -5178,6 +6657,8 @@
       "importedBy": [
         "crates/simbiguity-plants-wasm/src/roots_sim.rs::RootSubsystem::new",
         "crates/simbiguity-plants-wasm/src/roots_sim.rs::RootSubsystem::wilting_fraction",
+        "crates/simbiguity-plants-wasm/src/view.rs::GardenView",
+        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::new",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::roots"
       ],
       "imports": [
@@ -6038,9 +7519,12 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants-wasm/src/fall.rs::FallSubsystem",
         "crates/simbiguity-plants-wasm/src/meshes.rs::build_grass_tuft_mesh",
         "crates/simbiguity-plants-wasm/src/meshes.rs::build_ground_mesh",
         "crates/simbiguity-plants-wasm/src/meshes.rs::build_leaf_blade_mesh",
+        "crates/simbiguity-plants-wasm/src/meshes.rs::build_samara_mesh",
+        "crates/simbiguity-plants-wasm/src/meshes.rs::build_single_leaf_mesh",
         "crates/simbiguity-plants-wasm/src/meshes.rs::build_sun_marker_mesh",
         "crates/simbiguity-plants-wasm/src/meshes.rs::build_tree_wood_mesh",
         "crates/simbiguity-plants-wasm/src/meshes.rs::build_tree_wood_rig",
@@ -6096,6 +7580,8 @@
         "clamp",
         "clone",
         "collect_grass_instances",
+        "collect_leaf_instances",
+        "collect_samara_instances",
         "config",
         "enumerate",
         "first",
@@ -6199,18 +7685,27 @@
     "crates/simbiguity-plants-wasm/src/status.rs::ERR_HANDLE": {
       "filePath": "crates/simbiguity-plants-wasm/src/status.rs",
       "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::bad_forest_handle",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_disturb_rect",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_fell_at",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_inspect_tree",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_readouts",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_set_year",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_step",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_storm",
+        "crates/simbiguity-plants-wasm/src/forest_tests.rs::plants_forest_abi_round_trip_and_error_guards",
         "crates/simbiguity-plants-wasm/src/lib.rs::bad_handle",
         "crates/simbiguity-plants-wasm/src/lib.rs::plants_chart_draw",
         "crates/simbiguity-plants-wasm/src/lib.rs::plants_chart_mesh_count",
         "crates/simbiguity-plants-wasm/src/lib.rs::plants_encode",
+        "crates/simbiguity-plants-wasm/src/lib.rs::plants_fall_drop_single",
+        "crates/simbiguity-plants-wasm/src/lib.rs::plants_fall_set_mode",
+        "crates/simbiguity-plants-wasm/src/lib.rs::plants_fall_step",
         "crates/simbiguity-plants-wasm/src/lib.rs::plants_free",
         "crates/simbiguity-plants-wasm/src/lib.rs::plants_grow_year",
         "crates/simbiguity-plants-wasm/src/lib.rs::plants_mesh_count",
         "crates/simbiguity-plants-wasm/src/lib.rs::plants_orbit",
         "crates/simbiguity-plants-wasm/src/lib.rs::plants_readouts",
-        "crates/simbiguity-plants-wasm/src/lib.rs::plants_rings_bake_end_grain",
-        "crates/simbiguity-plants-wasm/src/lib.rs::plants_rings_bake_plank",
-        "crates/simbiguity-plants-wasm/src/lib.rs::plants_rings_compute",
         "crates/simbiguity-plants-wasm/src/lib.rs::plants_set_age",
         "crates/simbiguity-plants-wasm/src/lib.rs::plants_set_competition",
         "crates/simbiguity-plants-wasm/src/lib.rs::plants_set_season",
@@ -6235,11 +7730,14 @@
     "crates/simbiguity-plants-wasm/src/status.rs::ERR_PARAM": {
       "filePath": "crates/simbiguity-plants-wasm/src/status.rs",
       "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_inspect_tree",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_new",
+        "crates/simbiguity-plants-wasm/src/forest_tests.rs::plants_forest_abi_round_trip_and_error_guards",
+        "crates/simbiguity-plants-wasm/src/lib.rs::plants_fall_drop_single",
+        "crates/simbiguity-plants-wasm/src/lib.rs::plants_fall_set_mode",
+        "crates/simbiguity-plants-wasm/src/lib.rs::plants_fall_step",
         "crates/simbiguity-plants-wasm/src/lib.rs::plants_grow_year",
         "crates/simbiguity-plants-wasm/src/lib.rs::plants_new",
-        "crates/simbiguity-plants-wasm/src/lib.rs::plants_rings_bake_end_grain",
-        "crates/simbiguity-plants-wasm/src/lib.rs::plants_rings_bake_plank",
-        "crates/simbiguity-plants-wasm/src/lib.rs::plants_rings_compute",
         "crates/simbiguity-plants-wasm/src/lib.rs::plants_set_age",
         "crates/simbiguity-plants-wasm/src/lib.rs::plants_set_competition",
         "crates/simbiguity-plants-wasm/src/lib.rs::plants_set_season",
@@ -6254,7 +7752,14 @@
     "crates/simbiguity-plants-wasm/src/status.rs::OK": {
       "filePath": "crates/simbiguity-plants-wasm/src/status.rs",
       "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_free",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_set_year",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_step",
+        "crates/simbiguity-plants-wasm/src/forest_tests.rs::plants_forest_abi_round_trip_and_error_guards",
         "crates/simbiguity-plants-wasm/src/lib.rs::plants_chart_draw",
+        "crates/simbiguity-plants-wasm/src/lib.rs::plants_fall_drop_single",
+        "crates/simbiguity-plants-wasm/src/lib.rs::plants_fall_set_mode",
+        "crates/simbiguity-plants-wasm/src/lib.rs::plants_fall_step",
         "crates/simbiguity-plants-wasm/src/lib.rs::plants_free",
         "crates/simbiguity-plants-wasm/src/lib.rs::plants_grow_year",
         "crates/simbiguity-plants-wasm/src/lib.rs::plants_orbit",
@@ -6273,15 +7778,18 @@
     "crates/simbiguity-plants-wasm/src/status.rs::fail": {
       "filePath": "crates/simbiguity-plants-wasm/src/status.rs",
       "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::bad_forest_handle",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_inspect_tree",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs::plants_forest_new",
         "crates/simbiguity-plants-wasm/src/lib.rs::bad_handle",
+        "crates/simbiguity-plants-wasm/src/lib.rs::plants_fall_drop_single",
+        "crates/simbiguity-plants-wasm/src/lib.rs::plants_fall_set_mode",
+        "crates/simbiguity-plants-wasm/src/lib.rs::plants_fall_step",
         "crates/simbiguity-plants-wasm/src/lib.rs::plants_free",
         "crates/simbiguity-plants-wasm/src/lib.rs::plants_grow_year",
         "crates/simbiguity-plants-wasm/src/lib.rs::plants_mesh_indices_ptr",
         "crates/simbiguity-plants-wasm/src/lib.rs::plants_mesh_vertices_ptr",
         "crates/simbiguity-plants-wasm/src/lib.rs::plants_new",
-        "crates/simbiguity-plants-wasm/src/lib.rs::plants_rings_bake_end_grain",
-        "crates/simbiguity-plants-wasm/src/lib.rs::plants_rings_bake_plank",
-        "crates/simbiguity-plants-wasm/src/lib.rs::plants_rings_compute",
         "crates/simbiguity-plants-wasm/src/lib.rs::plants_set_age",
         "crates/simbiguity-plants-wasm/src/lib.rs::plants_set_competition",
         "crates/simbiguity-plants-wasm/src/lib.rs::plants_set_season",
@@ -6328,8 +7836,8 @@
       "importedBy": [
         "crates/simbiguity-plants-wasm/src/native_wasm_tests.rs::hash_native_garden",
         "crates/simbiguity-plants-wasm/src/native_wasm_tests.rs::hash_native_sway",
-        "crates/simbiguity-plants-wasm/src/rings.rs::GardenView",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::new",
+        "crates/simbiguity-plants-wasm/src/view_fall.rs::GardenView",
         "crates/simbiguity-plants-wasm/src/lib.rs::insert",
         "crates/simbiguity-plants-wasm/src/lib.rs::plants_new",
         "crates/simbiguity-plants-wasm/src/lib.rs::with_view"
@@ -6341,6 +7849,7 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants-wasm/src/fall.rs::FallSubsystem",
         "crates/simbiguity-plants-wasm/src/hud.rs::SwayReadouts",
         "crates/simbiguity-plants-wasm/src/hud.rs::build_spectrum_chart",
         "crates/simbiguity-plants-wasm/src/hud.rs::write_readouts_json",
@@ -6353,13 +7862,11 @@
         "crates/simbiguity-plants-wasm/src/presets.rs::growing_light_dir",
         "crates/simbiguity-plants-wasm/src/presets.rs::neighbour_canopies",
         "crates/simbiguity-plants-wasm/src/presets.rs::species_from_code",
-        "crates/simbiguity-plants-wasm/src/rings.rs::TrunkState",
         "crates/simbiguity-plants-wasm/src/scene_build.rs::apply_lighting_and_sky",
         "crates/simbiguity-plants-wasm/src/scene_build.rs::build_full_scene",
         "crates/simbiguity-plants-wasm/src/scene_build.rs::collect_leaf_instances",
         "crates/simbiguity-plants-wasm/src/scene_build.rs::ground_material",
         "crates/simbiguity-plants-wasm/src/scene_build.rs::leaf_material",
-        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::advance_wind_deterministic",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::age_years",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::buf",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::camera",
@@ -6373,6 +7880,7 @@
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::day_of_year",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::draw_chart",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::encode",
+        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::fall",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::focal_offset",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::focal_rig",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::focal_sway",
@@ -6405,7 +7913,6 @@
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::temperature_c",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::text",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::text_ptr",
-        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::trunk",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::wind",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::write_readouts",
         "crates/simbiguity-plants-wasm/src/wind.rs::SaplingState",
@@ -6465,7 +7972,8 @@
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::focal_sway",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::sapling",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::sync_deformed_geometry",
-        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::wind"
+        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::wind",
+        "crates/simbiguity-plants-wasm/src/view_sync.rs::sync_deformed_geometry"
       ],
       "inherentMethod": true,
       "name": "GardenView::advance_wind_deterministic",
@@ -6668,7 +8176,13 @@
     },
     "crates/simbiguity-plants-wasm/src/view.rs::GardenView::fall": {
       "filePath": "crates/simbiguity-plants-wasm/src/view.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/view.rs::GardenView",
+        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::new",
+        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::rebuild_scene",
+        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::set_wind_speed",
+        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::write_readouts"
+      ],
       "imports": [
         "crates/simbiguity-plants-wasm/src/fall.rs::FallSubsystem"
       ],
@@ -6678,11 +8192,11 @@
       "filePath": "crates/simbiguity-plants-wasm/src/view.rs",
       "importedBy": [
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView",
-        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::advance_wind_deterministic",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::new",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::rebuild_grass_blades",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::rebuild_scene",
-        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::sync_deformed_geometry"
+        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::sync_deformed_geometry",
+        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::write_readouts"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -6710,7 +8224,6 @@
       "filePath": "crates/simbiguity-plants-wasm/src/view.rs",
       "importedBy": [
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView",
-        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::advance_wind_deterministic",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::grow_year",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::new",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::rebuild_scene",
@@ -6777,6 +8290,7 @@
         "new",
         "rebuild_grass_blades",
         "rebuild_scene",
+        "repopulate_fall",
         "set_season",
         "skip"
       ]
@@ -6832,14 +8346,13 @@
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::regrow_all"
       ],
       "imports": [
+        "crates/simbiguity-plants-wasm/src/fall.rs::FallSubsystem",
         "crates/simbiguity-plants-wasm/src/meshes.rs::build_tree_wood_rig",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind",
         "crates/simbiguity-plants-wasm/src/presets.rs::compute_sun",
         "crates/simbiguity-plants-wasm/src/presets.rs::default_camera",
         "crates/simbiguity-plants-wasm/src/presets.rs::species_from_code",
-        "crates/simbiguity-plants-wasm/src/rings.rs::TrunkState",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView",
-        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::advance_wind_deterministic",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::age_years",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::buf",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::camera",
@@ -6850,6 +8363,7 @@
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::competition",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::competitors",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::day_of_year",
+        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::fall",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::focal_offset",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::focal_rig",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::focal_sway",
@@ -6868,7 +8382,6 @@
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::sun_hour_utc",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::temperature_c",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::text",
-        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::trunk",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::wind",
         "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem",
         "crates/simbiguity-plants-wasm/src/wind.rs::focal_offset_for",
@@ -6963,6 +8476,7 @@
         "crates/simbiguity-plants-wasm/src/scene_build.rs::leaf_material",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::competitors",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::day_of_year",
+        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::fall",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::focal_offset",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::focal_rig",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::focal_sway",
@@ -7067,6 +8581,7 @@
         "push",
         "rebuild_grass_blades",
         "rebuild_scene",
+        "repopulate_fall",
         "set_season",
         "species",
         "wrapping_add"
@@ -7074,7 +8589,9 @@
     },
     "crates/simbiguity-plants-wasm/src/view.rs::GardenView::reset_roots": {
       "filePath": "crates/simbiguity-plants-wasm/src/view.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/view.rs::GardenView"
+      ],
       "imports": [
         "crates/simbiguity-plants-wasm/src/roots_pack.rs::RootMode",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::roots",
@@ -7093,10 +8610,16 @@
     "crates/simbiguity-plants-wasm/src/view.rs::GardenView::roots": {
       "filePath": "crates/simbiguity-plants-wasm/src/view.rs",
       "importedBy": [
+        "crates/simbiguity-plants-wasm/src/view.rs::GardenView",
+        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::new",
+        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::rebuild_scene",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::reset_roots",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::set_drought",
+        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::set_species",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::step_roots",
-        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::water_soil"
+        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::sync_deformed_geometry",
+        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::water_soil",
+        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::write_readouts"
       ],
       "imports": [
         "crates/simbiguity-plants-wasm/src/roots_sim.rs::RootSubsystem"
@@ -7107,7 +8630,6 @@
       "filePath": "crates/simbiguity-plants-wasm/src/view.rs",
       "importedBy": [
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView",
-        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::advance_wind_deterministic",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::new",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::rebuild_grass_blades",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::rebuild_scene",
@@ -7156,7 +8678,6 @@
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView"
       ],
       "imports": [
-        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::advance_wind_deterministic",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::age_years",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::regrow_all",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::wind",
@@ -7177,7 +8698,6 @@
       ],
       "imports": [
         "crates/simbiguity-plants-wasm/src/presets.rs::CompetitionMode",
-        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::advance_wind_deterministic",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::competition",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::regrow_all",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::wind",
@@ -7192,7 +8712,9 @@
     },
     "crates/simbiguity-plants-wasm/src/view.rs::GardenView::set_drought": {
       "filePath": "crates/simbiguity-plants-wasm/src/view.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/view.rs::GardenView"
+      ],
       "imports": [
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::roots",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::sync_deformed_geometry",
@@ -7243,7 +8765,6 @@
       ],
       "imports": [
         "crates/simbiguity-plants-wasm/src/presets.rs::default_camera",
-        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::advance_wind_deterministic",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::camera",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::kind",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::regrow_all",
@@ -7289,6 +8810,7 @@
       ],
       "imports": [
         "crates/simbiguity-plants-wasm/src/scene_build.rs::apply_lighting_and_sky",
+        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::fall",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::focal_sway",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::sapling",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::scene",
@@ -7303,13 +8825,16 @@
       "name": "GardenView::set_wind_speed",
       "namedMethods": [
         "as_mut",
+        "recompute_probe",
         "set_wind_speed",
         "sync_deformed_geometry"
       ]
     },
     "crates/simbiguity-plants-wasm/src/view.rs::GardenView::soil_dims": {
       "filePath": "crates/simbiguity-plants-wasm/src/view.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/view.rs::GardenView"
+      ],
       "imports": [
         "crates/simbiguity-plants-wasm/src/roots_pack.rs::SOIL_NX",
         "crates/simbiguity-plants-wasm/src/roots_pack.rs::SOIL_NY"
@@ -7333,7 +8858,9 @@
     },
     "crates/simbiguity-plants-wasm/src/view.rs::GardenView::step_roots": {
       "filePath": "crates/simbiguity-plants-wasm/src/view.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/view.rs::GardenView"
+      ],
       "imports": [
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::roots",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::sync_deformed_geometry",
@@ -7353,7 +8880,6 @@
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView"
       ],
       "imports": [
-        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::advance_wind_deterministic",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::wind",
         "crates/simbiguity-plants/src/error.rs::PlantError"
       ],
@@ -7426,7 +8952,6 @@
       "filePath": "crates/simbiguity-plants-wasm/src/view.rs",
       "importedBy": [
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView",
-        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::advance_wind_deterministic",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::rebuild_scene",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::set_wind_speed"
       ],
@@ -7454,6 +8979,7 @@
         "first_mut",
         "get_mut",
         "pack_bend_texels",
+        "sync_fall_instances",
         "transforms"
       ]
     },
@@ -7507,7 +9033,9 @@
     },
     "crates/simbiguity-plants-wasm/src/view.rs::GardenView::water_soil": {
       "filePath": "crates/simbiguity-plants-wasm/src/view.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/view.rs::GardenView"
+      ],
       "imports": [
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::roots",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::sync_deformed_geometry",
@@ -7525,7 +9053,6 @@
       "filePath": "crates/simbiguity-plants-wasm/src/view.rs",
       "importedBy": [
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView",
-        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::advance_wind_deterministic",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::new",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::rebuild_grass_blades",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::rebuild_scene",
@@ -7552,6 +9079,8 @@
         "crates/simbiguity-plants-wasm/src/hud.rs::write_readouts_json",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::competition",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::competitors",
+        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::fall",
+        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::focal_offset",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::focal_sway",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::kind",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::plant",
@@ -7571,6 +9100,7 @@
         "map",
         "max_bend_deg",
         "mean_bend",
+        "readouts",
         "slug",
         "trunk_bend_deg",
         "trunk_frequency_hz",
@@ -7758,7 +9288,10 @@
     },
     "crates/simbiguity-plants-wasm/src/view_sync.rs::build_sway_readouts": {
       "filePath": "crates/simbiguity-plants-wasm/src/view_sync.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/view.rs::GardenView",
+        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::write_readouts"
+      ],
       "imports": [
         "crates/simbiguity-plants-wasm/src/hud.rs::SwayReadouts",
         "crates/simbiguity-plants-wasm/src/wind.rs::SaplingState",
@@ -7780,9 +9313,14 @@
     "crates/simbiguity-plants-wasm/src/view_sync.rs::sync_deformed_geometry": {
       "filePath": "crates/simbiguity-plants-wasm/src/view_sync.rs",
       "importedBy": [
+        "crates/simbiguity-plants-wasm/src/view.rs::GardenView",
+        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::advance_wind_deterministic",
+        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::rebuild_scene",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::reset_roots",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::set_drought",
+        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::set_wind_speed",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::step_roots",
+        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::sync_deformed_geometry",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::water_soil"
       ],
       "imports": [
@@ -7814,7 +9352,10 @@
     },
     "crates/simbiguity-plants-wasm/src/view_sync.rs::update_scene_materials_and_instances": {
       "filePath": "crates/simbiguity-plants-wasm/src/view_sync.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/view.rs::GardenView",
+        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::rebuild_scene"
+      ],
       "imports": [
         "crates/simbiguity-math/src/mat.rs::Mat4",
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -8482,11 +10023,11 @@
       ],
       "importedBy": [
         "crates/simbiguity-plants-wasm/src/hud.rs",
-        "crates/simbiguity-plants-wasm/src/lib.rs",
-        "crates/simbiguity-plants-wasm/src/lib.rs",
         "crates/simbiguity-plants-wasm/src/scene_build.rs",
         "crates/simbiguity-plants-wasm/src/view.rs",
-        "crates/simbiguity-plants-wasm/src/view_fall.rs"
+        "crates/simbiguity-plants-wasm/src/view_fall.rs",
+        "crates/simbiguity-plants-wasm/src/lib.rs",
+        "crates/simbiguity-plants-wasm/src/lib.rs"
       ],
       "imports": [
         "crates/simbiguity-core/src/rng.rs",
@@ -8526,9 +10067,9 @@
         "crates/simbiguity-plants-wasm/src/fall.rs",
         "crates/simbiguity-plants-wasm/src/fall.rs",
         "crates/simbiguity-plants-wasm/src/fall.rs",
+        "crates/simbiguity-plants-wasm/src/view_fall.rs",
         "crates/simbiguity-plants-wasm/src/lib.rs",
-        "crates/simbiguity-plants-wasm/src/lib.rs",
-        "crates/simbiguity-plants-wasm/src/view_fall.rs"
+        "crates/simbiguity-plants-wasm/src/lib.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs",
@@ -8537,6 +10078,108 @@
         "crates/simbiguity-plants/src/fall/plate.rs",
         "crates/simbiguity-plants/src/fall/samara.rs",
         "crates/simbiguity-plants/src/species.rs"
+      ]
+    },
+    "crates/simbiguity-plants-wasm/src/forest.rs": {
+      "declaredBy": [
+        "crates/simbiguity-plants-wasm/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs",
+        "crates/simbiguity-plants-wasm/src/forest_tests.rs",
+        "crates/simbiguity-plants-wasm/src/forest_tests.rs",
+        "crates/simbiguity-plants-wasm/src/forest_tests.rs",
+        "crates/simbiguity-plants-wasm/src/forest_tests.rs",
+        "crates/simbiguity-plants-wasm/src/lib.rs",
+        "crates/simbiguity-plants-wasm/src/lib.rs",
+        "crates/simbiguity-plants-wasm/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-plants/src/forest/traits.rs",
+        "crates/simbiguity-plants/src/forest/types.rs",
+        "crates/simbiguity-plants/src/forest/traits.rs",
+        "crates/simbiguity-plants/src/forest.rs",
+        "crates/simbiguity-plants/src/error.rs",
+        "crates/simbiguity-plants/src/species.rs",
+        "crates/simbiguity-plot/src/json.rs",
+        "crates/simbiguity-plot/src/json.rs"
+      ]
+    },
+    "crates/simbiguity-plants-wasm/src/forest_abi.rs": {
+      "declaredBy": [
+        "crates/simbiguity-plants-wasm/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest_tests.rs",
+        "crates/simbiguity-plants-wasm/src/forest_tests.rs",
+        "crates/simbiguity-plants-wasm/src/forest_tests.rs",
+        "crates/simbiguity-plants-wasm/src/forest_tests.rs",
+        "crates/simbiguity-plants-wasm/src/forest_tests.rs",
+        "crates/simbiguity-plants-wasm/src/forest_tests.rs",
+        "crates/simbiguity-plants-wasm/src/forest_tests.rs",
+        "crates/simbiguity-plants-wasm/src/forest_tests.rs",
+        "crates/simbiguity-plants-wasm/src/forest_tests.rs",
+        "crates/simbiguity-plants-wasm/src/forest_tests.rs",
+        "crates/simbiguity-plants-wasm/src/forest_tests.rs",
+        "crates/simbiguity-plants-wasm/src/forest_tests.rs",
+        "crates/simbiguity-plants-wasm/src/forest_tests.rs",
+        "crates/simbiguity-plants-wasm/src/forest_tests.rs",
+        "crates/simbiguity-plants-wasm/src/forest_tests.rs",
+        "crates/simbiguity-plants-wasm/src/forest_tests.rs",
+        "crates/simbiguity-plants-wasm/src/forest_tests.rs",
+        "crates/simbiguity-plants-wasm/src/forest_tests.rs",
+        "crates/simbiguity-plants-wasm/src/lib.rs",
+        "crates/simbiguity-plants-wasm/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-plants-wasm/src/forest.rs",
+        "crates/simbiguity-plants-wasm/src/forest.rs",
+        "crates/simbiguity-plants-wasm/src/status.rs",
+        "crates/simbiguity-plants-wasm/src/status.rs",
+        "crates/simbiguity-plants-wasm/src/status.rs",
+        "crates/simbiguity-plants-wasm/src/status.rs"
+      ],
+      "namedMethods": [
+        "new"
+      ]
+    },
+    "crates/simbiguity-plants-wasm/src/forest_tests.rs": {
+      "declaredBy": [
+        "crates/simbiguity-plants-wasm/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-plants-wasm/src/forest.rs",
+        "crates/simbiguity-plants-wasm/src/forest.rs",
+        "crates/simbiguity-plants-wasm/src/forest.rs",
+        "crates/simbiguity-plants-wasm/src/forest.rs",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs",
+        "crates/simbiguity-plants-wasm/src/status.rs",
+        "crates/simbiguity-plants-wasm/src/status.rs",
+        "crates/simbiguity-plants-wasm/src/status.rs"
       ]
     },
     "crates/simbiguity-plants-wasm/src/hud.rs": {
@@ -8564,7 +10207,8 @@
         "crates/simbiguity-render/src/commands.rs",
         "crates/simbiguity-render/src/commands.rs",
         "crates/simbiguity-render/src/mesh.rs",
-        "crates/simbiguity-render/src/commands.rs"
+        "crates/simbiguity-render/src/commands.rs",
+        "crates/simbiguity-plants-wasm/src/fall.rs"
       ],
       "namedMethods": [
         "too_many_arguments"
@@ -8572,26 +10216,40 @@
     },
     "crates/simbiguity-plants-wasm/src/lib.rs": {
       "declaresModules": [
+        "crates/simbiguity-plants-wasm/src/fall.rs",
+        "crates/simbiguity-plants-wasm/src/fall_probe.rs",
+        "crates/simbiguity-plants-wasm/src/forest.rs",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs",
         "crates/simbiguity-plants-wasm/src/hud.rs",
         "crates/simbiguity-plants-wasm/src/meshes.rs",
         "crates/simbiguity-plants-wasm/src/presets.rs",
-        "crates/simbiguity-plants-wasm/src/rings.rs",
         "crates/simbiguity-plants-wasm/src/scene_build.rs",
         "crates/simbiguity-plants-wasm/src/status.rs",
         "crates/simbiguity-plants-wasm/src/view.rs",
+        "crates/simbiguity-plants-wasm/src/view_fall.rs",
         "crates/simbiguity-plants-wasm/src/wind.rs",
+        "crates/simbiguity-plants-wasm/src/forest_tests.rs",
         "crates/simbiguity-plants-wasm/src/native_wasm_tests.rs"
       ],
       "importedBy": [],
       "imports": [
+        "crates/simbiguity-plants-wasm/src/fall.rs",
+        "crates/simbiguity-plants-wasm/src/fall_probe.rs",
+        "crates/simbiguity-plants-wasm/src/forest.rs",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs",
         "crates/simbiguity-plants-wasm/src/hud.rs",
         "crates/simbiguity-plants-wasm/src/meshes.rs",
         "crates/simbiguity-plants-wasm/src/presets.rs",
-        "crates/simbiguity-plants-wasm/src/rings.rs",
         "crates/simbiguity-plants-wasm/src/scene_build.rs",
         "crates/simbiguity-plants-wasm/src/status.rs",
         "crates/simbiguity-plants-wasm/src/view.rs",
+        "crates/simbiguity-plants-wasm/src/view_fall.rs",
         "crates/simbiguity-plants-wasm/src/wind.rs",
+        "crates/simbiguity-plants-wasm/src/fall.rs",
+        "crates/simbiguity-plants-wasm/src/fall_probe.rs",
+        "crates/simbiguity-plants-wasm/src/forest.rs",
+        "crates/simbiguity-plants-wasm/src/forest.rs",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs",
         "crates/simbiguity-plants-wasm/src/status.rs",
         "crates/simbiguity-plants-wasm/src/status.rs",
         "crates/simbiguity-plants-wasm/src/status.rs",
@@ -8614,7 +10272,9 @@
         "crates/simbiguity-plants/src/oscillator.rs",
         "crates/simbiguity-plants/src/species.rs",
         "crates/simbiguity-math/src/vec.rs",
-        "crates/simbiguity-plants/src/species.rs",
+        "crates/simbiguity-plants-wasm/src/meshes.rs",
+        "crates/simbiguity-plants-wasm/src/meshes.rs",
+        "crates/simbiguity-plants-wasm/src/forest_tests.rs",
         "crates/simbiguity-plants-wasm/src/native_wasm_tests.rs"
       ],
       "namedMethods": [
@@ -8625,6 +10285,7 @@
         "unwrap_used"
       ],
       "testGatedModules": [
+        "crates/simbiguity-plants-wasm/src/forest_tests.rs",
         "crates/simbiguity-plants-wasm/src/native_wasm_tests.rs"
       ]
     },
@@ -8640,10 +10301,14 @@
         "crates/simbiguity-plants-wasm/src/scene_build.rs",
         "crates/simbiguity-plants-wasm/src/scene_build.rs",
         "crates/simbiguity-plants-wasm/src/scene_build.rs",
+        "crates/simbiguity-plants-wasm/src/scene_build.rs",
+        "crates/simbiguity-plants-wasm/src/scene_build.rs",
         "crates/simbiguity-plants-wasm/src/view.rs",
         "crates/simbiguity-plants-wasm/src/view.rs",
         "crates/simbiguity-plants-wasm/src/wind.rs",
         "crates/simbiguity-plants-wasm/src/wind.rs",
+        "crates/simbiguity-plants-wasm/src/lib.rs",
+        "crates/simbiguity-plants-wasm/src/lib.rs",
         "crates/simbiguity-plants-wasm/src/lib.rs",
         "crates/simbiguity-plants-wasm/src/lib.rs",
         "crates/simbiguity-plants-wasm/src/lib.rs",
@@ -8678,6 +10343,7 @@
         "crates/simbiguity-plants-wasm/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-plants-wasm/src/fall.rs",
         "crates/simbiguity-plants-wasm/src/native_wasm_tests.rs",
         "crates/simbiguity-plants-wasm/src/scene_build.rs",
         "crates/simbiguity-plants-wasm/src/view.rs",
@@ -8827,6 +10493,9 @@
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-plants-wasm/src/fall.rs",
+        "crates/simbiguity-plants-wasm/src/meshes.rs",
+        "crates/simbiguity-plants-wasm/src/meshes.rs",
         "crates/simbiguity-plants-wasm/src/meshes.rs",
         "crates/simbiguity-plants-wasm/src/meshes.rs",
         "crates/simbiguity-plants-wasm/src/meshes.rs",
@@ -8844,6 +10513,7 @@
         "crates/simbiguity-render/src/catalog_material.rs",
         "crates/simbiguity-materials/src/modifiers.rs",
         "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/catalog_material.rs",
         "crates/simbiguity-materials/src/modifiers.rs",
         "crates/simbiguity-render/src/scene.rs"
@@ -8857,6 +10527,13 @@
         "crates/simbiguity-plants-wasm/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs",
+        "crates/simbiguity-plants-wasm/src/forest_abi.rs",
+        "crates/simbiguity-plants-wasm/src/forest_tests.rs",
+        "crates/simbiguity-plants-wasm/src/forest_tests.rs",
+        "crates/simbiguity-plants-wasm/src/forest_tests.rs",
         "crates/simbiguity-plants-wasm/src/lib.rs",
         "crates/simbiguity-plants-wasm/src/lib.rs",
         "crates/simbiguity-plants-wasm/src/lib.rs",
@@ -8877,7 +10554,7 @@
       ],
       "importedBy": [
         "crates/simbiguity-plants-wasm/src/native_wasm_tests.rs",
-        "crates/simbiguity-plants-wasm/src/rings.rs",
+        "crates/simbiguity-plants-wasm/src/view_fall.rs",
         "crates/simbiguity-plants-wasm/src/lib.rs",
         "crates/simbiguity-plants-wasm/src/lib.rs"
       ],
@@ -8899,6 +10576,7 @@
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/camera.rs",
         "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-plants-wasm/src/fall.rs",
         "crates/simbiguity-plants-wasm/src/hud.rs",
         "crates/simbiguity-plants-wasm/src/hud.rs",
         "crates/simbiguity-plants-wasm/src/hud.rs",
@@ -8908,7 +10586,6 @@
         "crates/simbiguity-plants-wasm/src/presets.rs",
         "crates/simbiguity-plants-wasm/src/presets.rs",
         "crates/simbiguity-plants-wasm/src/presets.rs",
-        "crates/simbiguity-plants-wasm/src/rings.rs",
         "crates/simbiguity-plants-wasm/src/scene_build.rs",
         "crates/simbiguity-plants-wasm/src/scene_build.rs",
         "crates/simbiguity-plants-wasm/src/scene_build.rs",

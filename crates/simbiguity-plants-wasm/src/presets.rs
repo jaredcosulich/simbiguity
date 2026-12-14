@@ -206,7 +206,7 @@ impl CompetitionMode {
     }
 }
 
-/// Species preset lookup from WASM numeric code (`0..=5`).
+/// Species preset lookup from WASM numeric code (`0..=6`).
 pub fn species_from_code(code: u32) -> Option<SpeciesKind> {
     match code {
         0 => Some(SpeciesKind::Oak),
@@ -215,6 +215,7 @@ pub fn species_from_code(code: u32) -> Option<SpeciesKind> {
         3 => Some(SpeciesKind::Pine),
         4 => Some(SpeciesKind::Apple),
         5 => Some(SpeciesKind::Hedge),
+        6 => Some(SpeciesKind::Beech),
         _ => None,
     }
 }

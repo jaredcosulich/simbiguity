@@ -446,6 +446,13 @@ pub(crate) fn wood_params_for_species(kind: SpeciesKind) -> WoodParams {
             p.ray_flecks = 0.22;
             p.wander = 0.60;
         }
+        SpeciesKind::Beech => {
+            p.earlywood = [0.68, 0.52, 0.36];
+            p.latewood = [0.44, 0.29, 0.17];
+            p.pores = 0.24;
+            p.ray_flecks = 0.36;
+            p.wander = 0.58;
+        }
     }
     p
 }

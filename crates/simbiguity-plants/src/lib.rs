@@ -46,6 +46,7 @@ mod canopy;
 pub mod colonisation;
 pub mod error;
 pub mod fall;
+pub mod forest;
 pub mod grass;
 pub mod leaf_optics;
 pub mod light;
@@ -65,6 +66,11 @@ pub use fall::{
     ballistic_dispersal_distance, samara_descent_speed, terminal_velocity_broadside, FallField,
     FallInput, FallSnapshot, FallState, FallingPlate, FallingRegime, Samara,
     APW_FLUTTER_TUMBLE_I_STAR, GRAVITY_M_S2, MAPLE_SAMARA_CONING_RAD,
+};
+pub use forest::{
+    beer_lambert_light, self_thinning_slope, FallenTree, Forest, ForestInput, ForestSnapshot,
+    ForestState, ForestTraits, ForestTree, ForestYearRecord, DEFAULT_EXTINCTION_K,
+    DEFAULT_SUCCESSION_POOL, FOREST_INSTANCE_STRIDE,
 };
 pub use grass::{GrassBlade, GrassConfig, GrassField, WindField};
 pub use leaf_optics::{
@@ -328,8 +334,9 @@ mod tests {
         assert!(ok.set_season(0.0, 15.0).is_err());
         assert!(ok.set_season(400.0, 15.0).is_err());
         assert!(ok.set_season(180.0, f64::NAN).is_err());
-        assert_eq!(SpeciesKind::ALL.len(), 6);
+        assert_eq!(SpeciesKind::ALL.len(), 7);
         assert_eq!(SpeciesKind::from_slug("oak"), Some(SpeciesKind::Oak));
+        assert_eq!(SpeciesKind::from_slug("beech"), Some(SpeciesKind::Beech));
         assert_eq!(SpeciesKind::from_slug("unknown"), None);
         for kind in SpeciesKind::ALL {
             assert!(kind.species().validate().is_ok());

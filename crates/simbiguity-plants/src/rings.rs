@@ -155,6 +155,19 @@ impl SpeciesRingParams {
                 base_latewood: 0.30,
                 drought_latewood_gain: 0.35,
             },
+            SpeciesKind::Beech => SpeciesRingParams {
+                t_min: 7.0,
+                t_opt1: 17.0,
+                t_opt2: 25.0,
+                t_max: 36.5,
+                w_min: 0.12,
+                w_opt: 0.78,
+                juvenile_width_mm: 4.6,
+                asymptote_width_mm: 1.05,
+                age_decay_rate: 0.025,
+                base_latewood: 0.28,
+                drought_latewood_gain: 0.37,
+            },
         }
     }
 }

@@ -112,6 +112,130 @@ fall.rs: pub const APW_FLUTTER_TUMBLE_I_STAR: f64 = 0.45
 fall.rs: pub const MAPLE_SAMARA_CONING_RAD: f64 = 20.0 * PI / 180.0
 fall.rs: pub fn terminal_velocity_broadside(mass_kg: f64, area_m2: f64, drag_coeff: f64, air_density_kg_m3: f64) -> f64
 fall.rs: pub fn ballistic_dispersal_distance(release_height_m: f64, wind_speed_m_s: f64, descent_speed_m_s: f64) -> f64
+forest/canopy.rs: impl StandCanopy :: pub fn new(extent: [f64; 2]) -> Self
+forest/canopy.rs: impl StandCanopy :: pub fn cell_index(&self, ix: usize, iz: usize) -> usize
+forest/canopy.rs: impl StandCanopy :: pub fn position_to_cell(&self, x: f64, z: f64) -> (usize, usize)
+forest/canopy.rs: impl StandCanopy :: pub fn evaluate_stand(&mut self, trees: &mut [ForestTree], extinction_k: f64, light_dir: Vec3)
+forest/canopy.rs: impl StandCanopy :: pub fn light_at(&self, pos: Vec3, extinction_k: f64) -> f64
+forest/canopy.rs: impl StandCanopy :: pub fn local_basal_area_m2_ha(&self, ix: usize, iz: usize) -> f64
+forest/disturbance.rs: impl Forest :: pub fn disturb(&mut self, cells: &[(usize, usize)]) -> usize
+forest/disturbance.rs: impl Forest :: pub fn disturb_with_severity(&mut self, cells: &[(usize, usize)], severity: f64) -> usize
+forest/disturbance.rs: impl Forest :: pub fn windthrow(&mut self, center: Vec3, radius_m: f64, severity: f64) -> usize
+forest/disturbance.rs: impl Forest :: pub fn fell_tree(&mut self, tree_id: u32) -> bool
+forest/disturbance.rs: impl Forest :: pub fn fell_nearest(&mut self, pos: Vec3, max_radius_m: f64) -> Option<u32>
+forest/disturbance.rs: impl Forest :: pub fn to_plant(&self, tree_id: u32) -> Result<Plant, PlantError>
+forest/traits.rs: pub const DEFAULT_EXTINCTION_K: f64 = 0.5
+forest/traits.rs: pub const SPECIES_COUNT: usize = SpeciesKind::ALL.len()
+forest/traits.rs: pub struct ForestTraits
+forest/traits.rs: struct ForestTraits :: pub kind: SpeciesKind
+forest/traits.rs: struct ForestTraits :: pub is_pioneer: bool
+forest/traits.rs: struct ForestTraits :: pub is_shade_tolerant: bool
+forest/traits.rs: struct ForestTraits :: pub shade_tolerance: f64
+forest/traits.rs: struct ForestTraits :: pub max_diameter_cm: f64
+forest/traits.rs: struct ForestTraits :: pub max_height_m: f64
+forest/traits.rs: struct ForestTraits :: pub growth_rate: f64
+forest/traits.rs: struct ForestTraits :: pub max_age_years: u32
+forest/traits.rs: struct ForestTraits :: pub crown_radius_ratio: f64
+forest/traits.rs: struct ForestTraits :: pub max_crown_radius_m: f64
+forest/traits.rs: struct ForestTraits :: pub crown_depth_ratio: f64
+forest/traits.rs: struct ForestTraits :: pub crown_lai: f64
+forest/traits.rs: struct ForestTraits :: pub light_min_establish: f64
+forest/traits.rs: struct ForestTraits :: pub seed_rain_per_ha: f64
+forest/traits.rs: struct ForestTraits :: pub wood_density_kg_m3: f64
+forest/traits.rs: impl ForestTraits :: pub const fn for_species(kind: SpeciesKind) -> ForestTraits
+forest/traits.rs: pub const fn species_index(kind: SpeciesKind) -> usize
+forest/traits.rs: pub fn beer_lambert_light(k: f64, lai: f64) -> f64
+forest/traits.rs: pub fn height_from_dbh(diameter_cm: f64, traits: &ForestTraits) -> f64
+forest/traits.rs: pub fn crown_radius_from_dbh(diameter_cm: f64, traits: &ForestTraits) -> f64
+forest/traits.rs: pub fn crown_base_height(height_m: f64, traits: &ForestTraits) -> f64
+forest/traits.rs: pub fn crown_leaf_area_m2(crown_radius_m: f64, traits: &ForestTraits) -> f64
+forest/traits.rs: pub fn stem_basal_area_m2(diameter_cm: f64) -> f64
+forest/traits.rs: pub fn tree_biomass_kg(diameter_cm: f64, height_m: f64, traits: &ForestTraits) -> f64
+forest/traits.rs: pub fn optimal_dbh_increment_cm(diameter_cm: f64, height_m: f64, traits: &ForestTraits) -> f64
+forest/traits.rs: pub fn light_growth_modifier(light: f64, traits: &ForestTraits) -> f64
+forest/traits.rs: pub fn establishment_factor(floor_light: f64, traits: &ForestTraits) -> f64
+forest/traits.rs: pub fn self_thinning_slope(samples: &[(f64, f64)]) -> f64
+forest/types.rs: pub const DEFAULT_SUCCESSION_POOL: [SpeciesKind; 5] = [
+forest/types.rs: pub const FOREST_INSTANCE_STRIDE: usize = 10
+forest/types.rs: pub struct ForestTree
+forest/types.rs: struct ForestTree :: pub id: u32
+forest/types.rs: struct ForestTree :: pub species: SpeciesKind
+forest/types.rs: struct ForestTree :: pub position: Vec3
+forest/types.rs: struct ForestTree :: pub diameter_cm: f64
+forest/types.rs: struct ForestTree :: pub height_m: f64
+forest/types.rs: struct ForestTree :: pub crown_radius_m: f64
+forest/types.rs: struct ForestTree :: pub crown_base_m: f64
+forest/types.rs: struct ForestTree :: pub age_years: u32
+forest/types.rs: struct ForestTree :: pub birth_year: u32
+forest/types.rs: struct ForestTree :: pub light: f64
+forest/types.rs: struct ForestTree :: pub stress_years: u32
+forest/types.rs: pub struct FallenTree
+forest/types.rs: struct FallenTree :: pub id: u32
+forest/types.rs: struct FallenTree :: pub species: SpeciesKind
+forest/types.rs: struct FallenTree :: pub position: Vec3
+forest/types.rs: struct FallenTree :: pub diameter_cm: f64
+forest/types.rs: struct FallenTree :: pub height_m: f64
+forest/types.rs: struct FallenTree :: pub birth_year: u32
+forest/types.rs: struct FallenTree :: pub fell_year: u32
+forest/types.rs: struct FallenTree :: pub fall_angle_rad: f64
+forest/types.rs: pub struct ForestYearRecord
+forest/types.rs: struct ForestYearRecord :: pub year: u32
+forest/types.rs: struct ForestYearRecord :: pub basal_area_m2_ha: [f64; SPECIES_COUNT]
+forest/types.rs: struct ForestYearRecord :: pub stem_counts: [u32; SPECIES_COUNT]
+forest/types.rs: struct ForestYearRecord :: pub tree_count: u32
+forest/types.rs: struct ForestYearRecord :: pub density_per_ha: f64
+forest/types.rs: struct ForestYearRecord :: pub mean_mass_kg: f64
+forest/types.rs: struct ForestYearRecord :: pub mean_floor_light: f64
+forest/types.rs: struct ForestYearRecord :: pub mean_lai: f64
+forest/types.rs: pub struct ForestState
+forest/types.rs: struct ForestState :: pub year: u32
+forest/types.rs: struct ForestState :: pub tree_count: usize
+forest/types.rs: struct ForestState :: pub fallen_count: usize
+forest/types.rs: struct ForestState :: pub total_basal_area_m2_ha: f64
+forest/types.rs: struct ForestState :: pub mean_floor_light: f64
+forest/types.rs: struct ForestState :: pub mean_lai: f64
+forest/types.rs: struct ForestState :: pub basal_area_by_species: [f64; SPECIES_COUNT]
+forest/types.rs: struct ForestState :: pub stem_counts_by_species: [u32; SPECIES_COUNT]
+forest/types.rs: pub enum ForestInput
+forest/types.rs: ForestInput :: StepYears(u32)
+forest/types.rs: ForestInput :: PlantSeedling
+forest/types.rs: ForestInput :: DisturbCells(Vec<(usize, usize)>)
+forest/types.rs: ForestInput :: Windthrow
+forest/types.rs: ForestInput :: FellTree(u32)
+forest/types.rs: ForestInput :: SetRecruitment(bool)
+forest/types.rs: ForestInput :: SetLightDirection(Vec3)
+forest/types.rs: pub struct ForestSnapshot
+forest.rs: pub mod canopy
+forest.rs: pub mod dynamics
+forest.rs: pub mod traits
+forest.rs: pub use traits::{beer_lambert_light, crown_base_height, crown_leaf_area_m2, crown_radius_from_dbh, height_from_dbh, light_growth_modifier, optimal_dbh_increment_cm, self_thinning_slope, species_index, stem_basal_area_m2, tree_biomass_kg, ForestTraits, DEFAULT_EXTINCTION_K, SPECIES_COUNT}
+forest.rs: pub use types::{FallenTree, ForestInput, ForestSnapshot, ForestState, ForestTree, ForestYearRecord, DEFAULT_SUCCESSION_POOL, FOREST_INSTANCE_STRIDE}
+forest.rs: pub struct Forest
+forest.rs: impl Forest :: pub fn new(extent: [f64; 2], seed: u64) -> Result<Self, PlantError>
+forest.rs: impl Forest :: pub fn extent(&self) -> [f64; 2]
+forest.rs: impl Forest :: pub fn area_ha(&self) -> f64
+forest.rs: impl Forest :: pub fn seed(&self) -> u64
+forest.rs: impl Forest :: pub fn year(&self) -> u32
+forest.rs: impl Forest :: pub fn trees(&self) -> &[ForestTree]
+forest.rs: impl Forest :: pub fn fallen_trees(&self) -> &[FallenTree]
+forest.rs: impl Forest :: pub fn history(&self) -> &[ForestYearRecord]
+forest.rs: impl Forest :: pub fn grid_dims(&self) -> (usize, usize)
+forest.rs: impl Forest :: pub fn cell_for_position(&self, pos: Vec3) -> (usize, usize)
+forest.rs: impl Forest :: pub fn floor_light_grid(&self) -> &[f64]
+forest.rs: impl Forest :: pub fn set_recruitment(&mut self, enabled: bool)
+forest.rs: impl Forest :: pub fn set_species_pool(&mut self, pool: &[SpeciesKind])
+forest.rs: impl Forest :: pub fn set_extinction_k(&mut self, k: f64) -> Result<(), PlantError>
+forest.rs: impl Forest :: pub fn plant_seedling(&mut self, species: SpeciesKind, position: Vec3) -> Result<u32, PlantError>
+forest.rs: impl Forest :: pub fn plant_tree_with_dbh(&mut self, species: SpeciesKind, position: Vec3, diameter_cm: f64) -> Result<u32, PlantError>
+forest.rs: impl Forest :: pub fn step_year(&mut self)
+forest.rs: impl Forest :: pub fn step_years(&mut self, years: u32)
+forest.rs: impl Forest :: pub fn basal_area_by_species(&self) -> [(SpeciesKind, f64); SPECIES_COUNT]
+forest.rs: impl Forest :: pub fn stem_counts_by_species(&self) -> [(SpeciesKind, u32); SPECIES_COUNT]
+forest.rs: impl Forest :: pub fn pioneer_stem_share(&self) -> f64
+forest.rs: impl Forest :: pub fn shade_tolerant_basal_area_share(&self) -> f64
+forest.rs: impl Forest :: pub fn light_at(&self, pos: Vec3) -> f64
+forest.rs: impl Forest :: pub fn canopy_height_at(&self, x: f64, z: f64) -> f64
+forest.rs: impl Forest :: pub fn pack_instances(&self, out: &mut Vec<f32>)
 grass.rs: pub struct WindField
 grass.rs: impl WindField :: pub fn new(seed: u64) -> Self
 grass.rs: impl WindField :: pub fn set_wind(&mut self, mean_wind: Vec2, gust_speed: f64)
@@ -176,6 +300,7 @@ leaf_optics.rs: pub fn seasonal_pigments(species: &Species, day_of_year: f64, te
 lib.rs: pub mod colonisation
 lib.rs: pub mod error
 lib.rs: pub mod fall
+lib.rs: pub mod forest
 lib.rs: pub mod grass
 lib.rs: pub mod leaf_optics
 lib.rs: pub mod light
@@ -189,6 +314,7 @@ lib.rs: pub mod sway
 lib.rs: pub use colonisation::{BranchSegment, Leaf, Plant, PlantInput, PlantSnapshot, PlantState}
 lib.rs: pub use error::PlantError
 lib.rs: pub use fall::{ballistic_dispersal_distance, samara_descent_speed, terminal_velocity_broadside, FallField, FallInput, FallSnapshot, FallState, FallingPlate, FallingRegime, Samara, APW_FLUTTER_TUMBLE_I_STAR, GRAVITY_M_S2, MAPLE_SAMARA_CONING_RAD}
+lib.rs: pub use forest::{beer_lambert_light, self_thinning_slope, FallenTree, Forest, ForestInput, ForestSnapshot, ForestState, ForestTraits, ForestTree, ForestYearRecord, DEFAULT_EXTINCTION_K, DEFAULT_SUCCESSION_POOL, FOREST_INSTANCE_STRIDE}
 lib.rs: pub use grass::{GrassBlade, GrassConfig, GrassField, WindField}
 lib.rs: pub use leaf_optics::{model_leaf_optics, seasonal_pigments, LeafOptics, LeafPigments, SeasonState}
 lib.rs: pub use light::{NeighbourCanopy, ShadowGrid}
@@ -364,7 +490,8 @@ species.rs: SpeciesKind :: Maple
 species.rs: SpeciesKind :: Pine
 species.rs: SpeciesKind :: Apple
 species.rs: SpeciesKind :: Hedge
-species.rs: impl SpeciesKind :: pub const ALL: [SpeciesKind; 6] = [
+species.rs: SpeciesKind :: Beech
+species.rs: impl SpeciesKind :: pub const ALL: [SpeciesKind; 7] = [
 species.rs: impl SpeciesKind :: pub const fn slug(self) -> &'static str
 species.rs: impl SpeciesKind :: pub const fn name(self) -> &'static str
 species.rs: impl SpeciesKind :: pub fn from_slug(slug: &str) -> Option<SpeciesKind>
@@ -404,6 +531,7 @@ species.rs: impl Species :: pub const fn maple() -> Species
 species.rs: impl Species :: pub const fn pine() -> Species
 species.rs: impl Species :: pub const fn apple() -> Species
 species.rs: impl Species :: pub const fn hedge() -> Species
+species.rs: impl Species :: pub const fn beech() -> Species
 species.rs: impl Species :: pub fn validate(&self) -> Result<(), PlantError>
 sway.rs: pub use crate::oscillator::{cantilever_first_mode_hz, euler_bernoulli_drag_deflection_m, ModalOscillator, WoodProperties, AIR_DENSITY_KG_M3, BRANCH_DRAG_COEFF, CANTILEVER_BETA1_L, LEAF_DRAG_COEFF}
 sway.rs: pub struct BranchTransform

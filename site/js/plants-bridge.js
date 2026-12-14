@@ -54,6 +54,14 @@ export const SPECIES = Object.freeze({
   pine: 3,
   apple: 4,
   hedge: 5,
+  beech: 6,
+});
+
+/** Forest gap-dynamics preset codes matching `ForestPreset` in `crates/simbiguity-plants-wasm`. */
+export const FOREST_PRESETS = Object.freeze({
+  succession: 0,
+  "storm-gap": 1,
+  plantation: 2,
 });
 
 /** Competition mode codes matching `CompetitionMode` in `crates/simbiguity-plants-wasm`. */
@@ -352,6 +360,100 @@ export class GardenScene {
   free() {
     if (this.handle) {
       this.w.plants_free(this.handle);
+      this.handle = 0;
+    }
+  }
+}
+
+export class ForestStand {
+  constructor(w, presetCode = 0, seed = 42) {
+    this.w = w;
+    this.handle = w.plants_forest_new(presetCode, seed);
+    if (this.handle === 0) throw new Error(readLastError(w));
+  }
+
+  check(code) {
+    if (code < 0) throw new Error(readLastError(this.w));
+    return code;
+  }
+
+  step(years = 1) {
+    return this.check(this.w.plants_forest_step(this.handle, years));
+  }
+
+  setYear(year) {
+    return this.check(this.w.plants_forest_set_year(this.handle, year));
+  }
+
+  storm(cx, cz, radius, severity = 0.95) {
+    return this.check(this.w.plants_forest_storm(this.handle, cx, cz, radius, severity));
+  }
+
+  disturbRect(ix0, iz0, ix1, iz1) {
+    return this.check(this.w.plants_forest_disturb_rect(this.handle, ix0, iz0, ix1, iz1));
+  }
+
+  fellAt(x, z) {
+    return this.check(this.w.plants_forest_fell_at(this.handle, x, z));
+  }
+
+  inspectTree(treeId) {
+    const len = this.check(this.w.plants_forest_inspect_tree(this.handle, treeId));
+    return JSON.parse(
+      utf8.decode(new Uint8Array(this.w.memory.buffer, this.w.plants_forest_text_ptr(this.handle), len)),
+    );
+  }
+
+  instances() {
+    const len = this.w.plants_forest_instances_len(this.handle);
+    if (!len) return new Float32Array(0);
+    return new Float32Array(
+      this.w.memory.buffer,
+      this.w.plants_forest_instances_ptr(this.handle),
+      len,
+    ).slice();
+  }
+
+  fallen() {
+    const len = this.w.plants_forest_fallen_len(this.handle);
+    if (!len) return new Float32Array(0);
+    return new Float32Array(
+      this.w.memory.buffer,
+      this.w.plants_forest_fallen_ptr(this.handle),
+      len,
+    ).slice();
+  }
+
+  lightGrid() {
+    const len = this.w.plants_forest_light_grid_len(this.handle);
+    if (!len) return new Float32Array(0);
+    return new Float32Array(
+      this.w.memory.buffer,
+      this.w.plants_forest_light_grid_ptr(this.handle),
+      len,
+    ).slice();
+  }
+
+  history() {
+    const len = this.w.plants_forest_history_len(this.handle);
+    if (!len) return new Float32Array(0);
+    return new Float32Array(
+      this.w.memory.buffer,
+      this.w.plants_forest_history_ptr(this.handle),
+      len,
+    ).slice();
+  }
+
+  readouts() {
+    const len = this.check(this.w.plants_forest_readouts(this.handle));
+    return JSON.parse(
+      utf8.decode(new Uint8Array(this.w.memory.buffer, this.w.plants_forest_text_ptr(this.handle), len)),
+    );
+  }
+
+  free() {
+    if (this.handle) {
+      this.w.plants_forest_free(this.handle);
       this.handle = 0;
     }
   }

@@ -30,17 +30,21 @@ pub enum SpeciesKind {
     /// Hornbeam / boxwood hedge shrub: low, dense, multi-stemmed bushy crown
     /// with fine twigs from near ground level.
     Hedge,
+    /// European beech (*Fagus sylvatica*): shade-tolerant climax tree with
+    /// smooth silver-grey bark, dense dome crown, and copper-bronze autumn leaves.
+    Beech,
 }
 
 impl SpeciesKind {
-    /// All six built-in species in stable display order.
-    pub const ALL: [SpeciesKind; 6] = [
+    /// All seven built-in species in stable display order.
+    pub const ALL: [SpeciesKind; 7] = [
         SpeciesKind::Oak,
         SpeciesKind::Birch,
         SpeciesKind::Maple,
         SpeciesKind::Pine,
         SpeciesKind::Apple,
         SpeciesKind::Hedge,
+        SpeciesKind::Beech,
     ];
 
     /// Stable lowercase slug for URL hashes and UI labels.
@@ -52,6 +56,7 @@ impl SpeciesKind {
             SpeciesKind::Pine => "pine",
             SpeciesKind::Apple => "apple",
             SpeciesKind::Hedge => "hedge",
+            SpeciesKind::Beech => "beech",
         }
     }
 
@@ -64,6 +69,7 @@ impl SpeciesKind {
             SpeciesKind::Pine => "Pine",
             SpeciesKind::Apple => "Apple",
             SpeciesKind::Hedge => "Hedge shrub",
+            SpeciesKind::Beech => "Beech",
         }
     }
 
@@ -76,6 +82,7 @@ impl SpeciesKind {
             "pine" | "Pine" => Some(SpeciesKind::Pine),
             "apple" | "Apple" => Some(SpeciesKind::Apple),
             "hedge" | "Hedge" | "shrub" => Some(SpeciesKind::Hedge),
+            "beech" | "Beech" => Some(SpeciesKind::Beech),
             _ => None,
         }
     }
@@ -89,6 +96,7 @@ impl SpeciesKind {
             SpeciesKind::Pine => Species::pine(),
             SpeciesKind::Apple => Species::apple(),
             SpeciesKind::Hedge => Species::hedge(),
+            SpeciesKind::Beech => Species::beech(),
         }
     }
 }
@@ -367,6 +375,42 @@ impl Species {
             autumn_peak_doy: 296.0,
             leaf_drop_doy: 328.0,
             roots: RootTraits::hedge(),
+        }
+    }
+
+    /// European beech (*Fagus sylvatica*): tall, smooth silver-barked, deeply
+    /// shade-tolerant climax tree casting a dense dome canopy with warm
+    /// copper-bronze autumn foliage.
+    pub const fn beech() -> Species {
+        Species {
+            kind: SpeciesKind::Beech,
+            crown: CrownEnvelope {
+                base_fraction: 0.24,
+                spread_ratio: 1.20,
+                shape_exponent: 0.82,
+                mature_height_m: 12.4,
+            },
+            segment_length_m: 0.43,
+            influence_radius_m: 2.5,
+            kill_distance_m: 0.56,
+            phototropism: 0.44,
+            apical_dominance: 0.26,
+            shade_tolerance: 0.14,
+            pipe_exponent: 2.0,
+            tip_radius_m: 0.013,
+            bark_color: [0.44, 0.43, 0.41],
+            leaf_size_m: 0.72,
+            leaves_per_shoot: 7,
+            evergreen: false,
+            summer_chl_a: 38.0,
+            summer_chl_b: 13.5,
+            carotenoid: 9.0,
+            autumn_anthocyanin: 6.0,
+            mesophyll_n: 1.48,
+            bud_break_doy: 112.0,
+            autumn_peak_doy: 298.0,
+            leaf_drop_doy: 332.0,
+            roots: RootTraits::maple(),
         }
     }
 

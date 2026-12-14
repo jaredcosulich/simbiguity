@@ -51,6 +51,7 @@
         "site/demos/garden/controls.js::syncControls",
         "site/demos/garden/handlers.js::createGardenHandlers",
         "site/demos/garden/readouts.js::writeReadouts",
+        "site/demos/garden/rings-view.js::renderTrunkView",
         "site/demos/garden/state.js::hashFromState",
         "site/demos/garden/state.js::stateFromHash",
         "site/demos/garden/wind-loop.js::applySceneOverrides",
@@ -78,7 +79,8 @@
         "site/demos/garden/handlers.test.js::__file_root__"
       ],
       "imports": [
-        "site/demos/garden/state.js::defaultSceneState"
+        "site/demos/garden/state.js::defaultSceneState",
+        "site/demos/garden/trunk-handlers.js::createTrunkHandlers"
       ],
       "name": "createGardenHandlers"
     },
@@ -193,6 +195,73 @@
       "imports": [
         "site/demos/garden/renderer.js::createGardenRenderer",
         "site/demos/garden/state.js::defaultSceneState"
+      ],
+      "name": "__file_root__"
+    },
+    "site/demos/garden/rings-view.js::drawChronologyChart": {
+      "filePath": "site/demos/garden/rings-view.js",
+      "importedBy": [
+        "site/demos/garden/rings-view.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "drawChronologyChart"
+    },
+    "site/demos/garden/rings-view.js::drawCrossDateCores": {
+      "filePath": "site/demos/garden/rings-view.js",
+      "importedBy": [
+        "site/demos/garden/rings-view.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "drawCrossDateCores"
+    },
+    "site/demos/garden/rings-view.js::drawEndGrainCanvas": {
+      "filePath": "site/demos/garden/rings-view.js",
+      "importedBy": [
+        "site/demos/garden/rings-view.js::renderTrunkView",
+        "site/demos/garden/rings-view.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "drawEndGrainCanvas"
+    },
+    "site/demos/garden/rings-view.js::drawPlankCanvas": {
+      "filePath": "site/demos/garden/rings-view.js",
+      "importedBy": [
+        "site/demos/garden/rings-view.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "drawPlankCanvas"
+    },
+    "site/demos/garden/rings-view.js::renderTrunkView": {
+      "filePath": "site/demos/garden/rings-view.js",
+      "importedBy": [
+        "site/demos/garden/demo.js::main",
+        "site/demos/garden/rings-view.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/garden/rings-view.js::drawEndGrainCanvas",
+        "site/demos/garden/rings-view.js::writeRingsReadouts"
+      ],
+      "name": "renderTrunkView"
+    },
+    "site/demos/garden/rings-view.js::writeRingsReadouts": {
+      "filePath": "site/demos/garden/rings-view.js",
+      "importedBy": [
+        "site/demos/garden/rings-view.js::renderTrunkView",
+        "site/demos/garden/rings-view.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "writeRingsReadouts"
+    },
+    "site/demos/garden/rings-view.test.js::__file_root__": {
+      "filePath": "site/demos/garden/rings-view.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/garden/rings-view.js::drawChronologyChart",
+        "site/demos/garden/rings-view.js::drawCrossDateCores",
+        "site/demos/garden/rings-view.js::drawEndGrainCanvas",
+        "site/demos/garden/rings-view.js::drawPlankCanvas",
+        "site/demos/garden/rings-view.js::renderTrunkView",
+        "site/demos/garden/rings-view.js::writeRingsReadouts"
       ],
       "name": "__file_root__"
     },
@@ -377,6 +446,8 @@
         "site/demos/garden/handlers.test.js::__file_root__",
         "site/demos/garden/state.js::stateFromHash",
         "site/demos/garden/state.test.js::__file_root__",
+        "site/demos/garden/trunk-handlers.js::createTrunkHandlers",
+        "site/demos/garden/trunk-handlers.test.js::__file_root__",
         "site/demos/garden/wind-loop.js::applySceneOverrides",
         "site/demos/garden/wind-loop.test.js::__file_root__"
       ],
@@ -492,6 +563,26 @@
       ],
       "name": "__file_root__"
     },
+    "site/demos/garden/trunk-handlers.js::createTrunkHandlers": {
+      "filePath": "site/demos/garden/trunk-handlers.js",
+      "importedBy": [
+        "site/demos/garden/handlers.js::createGardenHandlers",
+        "site/demos/garden/trunk-handlers.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/garden/state.js::defaultSceneState"
+      ],
+      "name": "createTrunkHandlers"
+    },
+    "site/demos/garden/trunk-handlers.test.js::__file_root__": {
+      "filePath": "site/demos/garden/trunk-handlers.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/garden/state.js::defaultSceneState",
+        "site/demos/garden/trunk-handlers.js::createTrunkHandlers"
+      ],
+      "name": "__file_root__"
+    },
     "site/demos/garden/wind-loop.js::applySceneOverrides": {
       "filePath": "site/demos/garden/wind-loop.js",
       "importedBy": [
@@ -545,17 +636,18 @@
         "site/demos/garden/index.html"
       ],
       "imports": [
-        "site/demos/circuit-3d/pointer.js",
-        "site/demos/garden/controls.js",
-        "site/demos/garden/handlers.js",
-        "site/demos/garden/readouts.js",
-        "site/demos/garden/state.js",
-        "site/demos/garden/wind-loop.js",
         "site/js/boot.js",
         "site/js/chart-canvas.js",
         "site/js/engines/plants.js",
         "site/js/orbit-input.js",
-        "site/js/webgl2-executor.js"
+        "site/js/webgl2-executor.js",
+        "site/demos/circuit-3d/pointer.js",
+        "site/demos/garden/controls.js",
+        "site/demos/garden/handlers.js",
+        "site/demos/garden/readouts.js",
+        "site/demos/garden/rings-view.js",
+        "site/demos/garden/state.js",
+        "site/demos/garden/wind-loop.js"
       ]
     },
     "site/demos/garden/handlers.js": {
@@ -564,7 +656,8 @@
         "site/demos/garden/handlers.test.js"
       ],
       "imports": [
-        "site/demos/garden/state.js"
+        "site/demos/garden/state.js",
+        "site/demos/garden/trunk-handlers.js"
       ]
     },
     "site/demos/garden/handlers.test.js": {
@@ -636,6 +729,19 @@
         "site/demos/garden/state.js"
       ]
     },
+    "site/demos/garden/rings-view.js": {
+      "importedBy": [
+        "site/demos/garden/demo.js",
+        "site/demos/garden/rings-view.test.js"
+      ],
+      "imports": []
+    },
+    "site/demos/garden/rings-view.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/demos/garden/rings-view.js"
+      ]
+    },
     "site/demos/garden/root-handlers.js": {
       "importedBy": [
         "site/demos/garden/handlers.js",
@@ -682,6 +788,8 @@
         "site/demos/garden/handlers.test.js",
         "site/demos/garden/readouts.js",
         "site/demos/garden/state.test.js",
+        "site/demos/garden/trunk-handlers.js",
+        "site/demos/garden/trunk-handlers.test.js",
         "site/demos/garden/wind-loop.js",
         "site/demos/garden/wind-loop.test.js"
       ],
@@ -706,6 +814,22 @@
         "site/demos/garden/trajectory.js"
       ]
     },
+    "site/demos/garden/trunk-handlers.js": {
+      "importedBy": [
+        "site/demos/garden/handlers.js",
+        "site/demos/garden/trunk-handlers.test.js"
+      ],
+      "imports": [
+        "site/demos/garden/state.js"
+      ]
+    },
+    "site/demos/garden/trunk-handlers.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/demos/garden/trunk-handlers.js",
+        "site/demos/garden/state.js"
+      ]
+    },
     "site/demos/garden/wind-loop.js": {
       "importedBy": [
         "site/demos/garden/demo.js",
@@ -718,8 +842,8 @@
     "site/demos/garden/wind-loop.test.js": {
       "importedBy": [],
       "imports": [
-        "site/demos/garden/state.js",
-        "site/demos/garden/wind-loop.js"
+        "site/demos/garden/wind-loop.js",
+        "site/demos/garden/state.js"
       ]
     }
   }

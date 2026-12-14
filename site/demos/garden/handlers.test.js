@@ -162,4 +162,20 @@ describe("createGardenHandlers", () => {
       ["drawProbe"],
     ]);
   });
+
+  // Cut-the-trunk callbacks delegate through createTrunkHandlers and update trunk state cleanly.
+  it("delegates cut-trunk view species drought and shift callbacks", () => {
+    const h = makeHarness({ ...defaultSceneState("field-oak"), species: "maple" });
+    h.ctrl.handlers.onCutTrunk();
+    assert.equal(h.getState().scene, "cut-trunk");
+    assert.equal(h.getState().species, "maple");
+    h.ctrl.handlers.onTrunkView("plank");
+    assert.equal(h.getState().trunkView, "plank");
+    h.ctrl.handlers.onDroughtStart(30);
+    assert.equal(h.getState().droughtStart, 30);
+    h.ctrl.handlers.onDroughtSeverity(0.5);
+    assert.equal(h.getState().droughtSeverity, 0.5);
+    h.ctrl.handlers.onSampleShift(18);
+    assert.equal(h.getState().sampleShift, 18);
+  });
 });

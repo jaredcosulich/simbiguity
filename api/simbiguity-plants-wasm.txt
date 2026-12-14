@@ -77,6 +77,10 @@ lib.rs: pub extern "C" fn plants_chart_commands_ptr(h: u32) -> *const u32
 lib.rs: pub extern "C" fn plants_chart_commands_len(h: u32) -> u32
 lib.rs: pub extern "C" fn plants_chart_labels_ptr(h: u32) -> *const u8
 lib.rs: pub extern "C" fn plants_chart_labels_len(h: u32) -> u32
+lib.rs: pub extern "C" fn plants_rings_compute(h: u32, species: u32, years: u32, drought_start: u32, drought_len: u32, drought_severity: f64, sample_offset: u32, seed: u32) -> i32
+lib.rs: pub extern "C" fn plants_rings_bake_end_grain(h: u32, size: u32) -> i32
+lib.rs: pub extern "C" fn plants_rings_bake_plank(h: u32, size: u32) -> i32
+lib.rs: pub extern "C" fn plants_rings_pixels_ptr(h: u32) -> *const u8
 meshes.rs: pub struct WoodRig
 meshes.rs: impl WoodRig :: pub fn deform_into(&self, transforms: &[BranchTransform], out_vertices: &mut [f32])
 meshes.rs: pub fn build_tree_wood_rig(branches: &[BranchSegment]) -> (Mesh, WoodRig)
@@ -110,6 +114,15 @@ presets.rs: CompetitionMode :: Stand = 2
 presets.rs: impl CompetitionMode :: pub const fn from_code(code: u32) -> Option<CompetitionMode>
 presets.rs: impl CompetitionMode :: pub const fn slug(self) -> &'static str
 presets.rs: pub fn species_from_code(code: u32) -> Option<SpeciesKind>
+rings.rs: impl TrunkState :: pub fn new() -> TrunkState
+rings.rs: impl TrunkState :: pub fn compute(&mut self, species_kind: SpeciesKind, years: u32, drought_start: u32, drought_len: u32, drought_severity: f64, sample_offset: u32, seed: u64, out: &mut String) -> Result<usize, PlantError>
+rings.rs: impl TrunkState :: pub fn bake_end_grain(&mut self, size: u32) -> Result<usize, PlantError>
+rings.rs: impl TrunkState :: pub fn bake_plank(&mut self, size: u32) -> Result<usize, PlantError>
+rings.rs: impl TrunkState :: pub fn pixels_ptr(&self) -> *const u8
+rings.rs: impl GardenView :: pub fn compute_rings(&mut self, species_kind: SpeciesKind, years: u32, drought_start: u32, drought_len: u32, drought_severity: f64, sample_offset: u32, seed: u64) -> Result<usize, PlantError>
+rings.rs: impl GardenView :: pub fn bake_end_grain(&mut self, size: u32) -> Result<usize, PlantError>
+rings.rs: impl GardenView :: pub fn bake_plank(&mut self, size: u32) -> Result<usize, PlantError>
+rings.rs: impl GardenView :: pub fn rings_pixels_ptr(&self) -> *const u8
 roots_pack.rs: pub const SOIL_NX: usize = 32
 roots_pack.rs: pub const SOIL_NY: usize = 20
 roots_pack.rs: pub const SOIL_CELL_M: f64 = 0.075

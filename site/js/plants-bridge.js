@@ -298,6 +298,57 @@ export class GardenScene {
     return readReadoutsJson(this.w, this.handle, (c) => this.check(c));
   }
 
+  /**
+   * Computes a deterministic valley climate chronology and cross-dates a
+   * shifted companion tree, returning the parsed ring-chronology JSON.
+   */
+  computeRings({
+    species = "oak",
+    years = 100,
+    droughtStart = 40,
+    droughtLen = 10,
+    droughtSeverity = 0.85,
+    sampleOffset = 24,
+    seed = 42,
+  } = {}) {
+    const spCode = typeof species === "number" ? species : (SPECIES[species] ?? 0);
+    const len = this.check(
+      this.w.plants_rings_compute(
+        this.handle,
+        spCode,
+        years,
+        droughtStart,
+        droughtLen,
+        droughtSeverity,
+        sampleOffset,
+        seed,
+      ),
+    );
+    return JSON.parse(
+      utf8.decode(new Uint8Array(this.w.memory.buffer, this.w.plants_text_ptr(this.handle), len)),
+    );
+  }
+
+  /** Bakes the concentric end-grain disc RGBA8 pixel buffer (`size × size × 4`). */
+  bakeEndGrain(size = 320) {
+    const len = this.check(this.w.plants_rings_bake_end_grain(this.handle, size));
+    return new Uint8ClampedArray(
+      this.w.memory.buffer,
+      this.w.plants_rings_pixels_ptr(this.handle),
+      len,
+    ).slice();
+  }
+
+  /** Bakes the sawn plank grain RGBA8 pixel buffer (`size × size × 4`). */
+  bakePlank(size = 320) {
+    const len = this.check(this.w.plants_rings_bake_plank(this.handle, size));
+    return new Uint8ClampedArray(
+      this.w.memory.buffer,
+      this.w.plants_rings_pixels_ptr(this.handle),
+      len,
+    ).slice();
+  }
+
   free() {
     if (this.handle) {
       this.w.plants_free(this.handle);

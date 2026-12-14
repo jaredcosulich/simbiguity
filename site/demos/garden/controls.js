@@ -83,6 +83,58 @@ export function syncControls(doc, state, growing) {
     const label = pct >= 85 ? "wilted" : pct >= 45 ? "stressed" : "moist";
     droughtVal.textContent = `${pct}% (${label})`;
   }
+
+  const isTrunk = state.scene === "cut-trunk";
+  const gardenStage = doc.getElementById("garden-stage");
+  if (gardenStage) gardenStage.hidden = isTrunk;
+  const trunkStage = doc.getElementById("trunk-stage");
+  if (trunkStage) {
+    trunkStage.hidden = !isTrunk;
+    trunkStage.dataset.trunkView = state.trunkView || "end-grain";
+  }
+  const trunkHint = doc.getElementById("trunk-hint");
+  if (trunkHint) trunkHint.textContent = meta.hint;
+
+  for (const btn of doc.querySelectorAll("[data-trunk-view]")) {
+    btn.setAttribute("aria-pressed", String(btn.dataset.trunkView === (state.trunkView || "end-grain")));
+  }
+  for (const btn of doc.querySelectorAll("[data-trunk-species]")) {
+    btn.setAttribute("aria-pressed", String(btn.dataset.trunkSpecies === state.species));
+  }
+
+  const droughtStart = state.droughtStart ?? 40;
+  const droughtStartSlider = doc.getElementById("drought-start-slider");
+  if (droughtStartSlider) droughtStartSlider.value = String(droughtStart);
+  const droughtStartVal = doc.getElementById("drought-start-val");
+  if (droughtStartVal) {
+    droughtStartVal.textContent = `Years ${droughtStart + 1}–${droughtStart + 10}`;
+  }
+
+  const droughtSev = state.droughtSeverity ?? 0.85;
+  const droughtSevSlider = doc.getElementById("drought-sev-slider");
+  if (droughtSevSlider) droughtSevSlider.value = String(Math.round(droughtSev * 100));
+  const droughtSevVal = doc.getElementById("drought-sev-val");
+  if (droughtSevVal) {
+    droughtSevVal.textContent = droughtSev <= 0.01 ? "0% (none)" : `${Math.round(droughtSev * 100)}%`;
+  }
+
+  const shift = state.sampleShift ?? 24;
+  const shiftSlider = doc.getElementById("sample-shift-slider");
+  if (shiftSlider) shiftSlider.value = String(shift);
+  const shiftVal = doc.getElementById("sample-shift-val");
+  if (shiftVal) shiftVal.textContent = `+${shift} yr`;
+
+  const chartTitle = doc.getElementById("rings-chart-title");
+  const chartSub = doc.getElementById("rings-chart-subtitle");
+  if (chartTitle && chartSub) {
+    if (state.trunkView === "cross-date") {
+      chartTitle.textContent = "Standardised ring-width indices (detrended cross-dating)";
+      chartSub.textContent = "Age trend removed · aligned at recovered offset";
+    } else {
+      chartTitle.textContent = "Annual ring width (mm) across 100 years";
+      chartSub.textContent = `Drought yrs ${droughtStart + 1}–${droughtStart + 10} shaded`;
+    }
+  }
 }
 
 export function bindControls(doc, handlers) {
@@ -105,6 +157,23 @@ export function bindControls(doc, handlers) {
   doc.getElementById("step-year")?.addEventListener("click", () => handlers.onStepYear());
   doc.getElementById("grow-toggle")?.addEventListener("click", () => handlers.onToggleGrow());
   doc.getElementById("reset-seedling")?.addEventListener("click", () => handlers.onResetSeedling());
+  doc.getElementById("cut-trunk-btn")?.addEventListener("click", () => handlers.onCutTrunk?.());
+
+  for (const btn of doc.querySelectorAll("[data-trunk-view]")) {
+    btn.addEventListener("click", () => handlers.onTrunkView?.(btn.dataset.trunkView));
+  }
+  for (const btn of doc.querySelectorAll("[data-trunk-species]")) {
+    btn.addEventListener("click", () => handlers.onTrunkSpecies?.(btn.dataset.trunkSpecies));
+  }
+  doc.getElementById("drought-start-slider")?.addEventListener("input", (e) => {
+    handlers.onDroughtStart?.(Number(e.target.value));
+  });
+  doc.getElementById("drought-sev-slider")?.addEventListener("input", (e) => {
+    handlers.onDroughtSeverity?.(Number(e.target.value) / 100);
+  });
+  doc.getElementById("sample-shift-slider")?.addEventListener("input", (e) => {
+    handlers.onSampleShift?.(Number(e.target.value));
+  });
 
   doc.getElementById("age-slider")?.addEventListener("input", (e) => {
     handlers.onAge(Number(e.target.value));

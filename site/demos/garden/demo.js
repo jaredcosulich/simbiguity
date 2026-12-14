@@ -36,7 +36,9 @@ async function main() {
   let renderer = null;
 
   const windLoop = createWindLoop({
-    isActive: () => Boolean(sim && !state.still && (state.wind > 0.05 || isFallScene(state.scene))),
+    isActive: () => Boolean(
+      sim && state.scene !== "cut-trunk" && !state.still && (state.wind > 0.05 || isFallScene(state.scene)),
+    ),
     onTick: (dt) => {
       if (isFallScene(state.scene)) sim.stepFall(dt);
       else sim.stepWind(dt);

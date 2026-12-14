@@ -127,3 +127,19 @@ references = [
     { title = "Feddes, Kowalik & Zaradny, Simulation of Field Water Use and Crop Yield, Pudoc Wageningen (1978)", url = "https://edepot.wur.nl/171894" },
 ]
 proves = ["tests::taproot_length_grows_linearly", "tests::roots_turn_toward_wet_soil", "tests::uptake_meets_demand_in_wet_soil", "tests::no_uptake_below_wilting_point", "tests::roots_deterministic"]
+
+[[capability]]
+name = "Annual growth rings and dendrochronology cross-dating"
+description = "Each growing season adds an annual ring whose width combines a negative-exponential biological age trend with Liebig's limiting climate factor min(f_T, f_W) of temperature and soil moisture, while dry summers raise the dense dark latewood fraction. Standardisation removes the age trend so two trees from the same valley cross-date to the exact calendar year."
+demo = "demos/garden/#scene=cut-trunk"
+model = "Simplified Vaganov-Shashkin (VS-Lite) cambial growth model with piecewise-linear temperature and soil-moisture response curves, exponential biological age tapering, log-space detrending standardisation, and sliding Pearson cross-dating correlation."
+assumptions = [
+    "Climate inputs are supplied as annual growing-season mean temperature and soil moisture index rather than daily cambial cell-division kinetics.",
+    "Severe drought or cold floors growth at a thin positive cambial micro-ring rather than completely missing rings.",
+]
+valid_range = "Any finite growing-season temperature and soil moisture index in [0, 1]; cross-dating requires at least 2 overlapping years."
+references = [
+    { title = "Vaganov, Hughes & Shashkin, Growth Dynamics of Conifer Tree Rings: Images of Past and Future Environments, Springer (2006)", url = "https://doi.org/10.1007/3-540-31298-6" },
+    { title = "Tolwinski-Ward et al., An efficient forward model of the climate controls on interannual variation in tree-ring width, Climate Dynamics 36 (2011)", url = "https://doi.org/10.1007/s00382-010-0945-5" },
+]
+proves = ["tests::one_ring_per_year", "tests::drought_year_ring_is_narrower", "tests::age_trend_narrows_rings", "tests::trees_cross_date", "tests::cross_date_finds_offset"]

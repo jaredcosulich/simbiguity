@@ -182,6 +182,7 @@ lib.rs: pub mod light
 lib.rs: pub mod oscillator
 lib.rs: pub mod phyllotaxis
 lib.rs: pub mod pipe_model
+lib.rs: pub mod rings
 lib.rs: pub mod roots
 lib.rs: pub mod species
 lib.rs: pub mod sway
@@ -193,6 +194,7 @@ lib.rs: pub use leaf_optics::{model_leaf_optics, seasonal_pigments, LeafOptics, 
 lib.rs: pub use light::{NeighbourCanopy, ShadowGrid}
 lib.rs: pub use phyllotaxis::{arrange_shoot_leaves, golden_angle_deg, golden_angle_rad, golden_ratio, LeafPlacement}
 lib.rs: pub use pipe_model::{area_conservation_residual, compute_tree_radii, parent_radius}
+lib.rs: pub use rings::{cross_date, latewood_fraction, latewood_fractions, pearson_correlation, ring_widths, standardise, RingClimate}
 lib.rs: pub use roots::{feddes_alpha, RootInput, RootSnapshot, RootState, RootSystem, SoilGrid, SoilRetention, MAX_ROOT_SEGMENTS, PERMANENT_WILTING_MPA}
 lib.rs: pub use species::{CrownEnvelope, RootTraits, Species, SpeciesKind}
 lib.rs: pub use sway::{cantilever_first_mode_hz, euler_bernoulli_drag_deflection_m, BranchModes, BranchTransform, ModalOscillator, WoodProperties, AIR_DENSITY_KG_M3, BRANCH_DRAG_COEFF, CANTILEVER_BETA1_L, LEAF_DRAG_COEFF}
@@ -243,6 +245,16 @@ phyllotaxis.rs: pub fn arrange_shoot_leaves(start: Vec3, end: Vec3, branch_radiu
 pipe_model.rs: pub fn parent_radius(child_radii: &[f64], exponent: f64, tip_radius: f64) -> f64
 pipe_model.rs: pub fn area_conservation_residual(parent_r: f64, child_radii: &[f64]) -> f64
 pipe_model.rs: pub fn compute_tree_radii(parents: &[Option<usize>], exponent: f64, tip_radius: f64) -> Vec<f64>
+rings.rs: pub struct RingClimate
+rings.rs: struct RingClimate :: pub growing_temp_c: f64
+rings.rs: struct RingClimate :: pub soil_moisture: f64
+rings.rs: impl RingClimate :: pub const fn new(growing_temp_c: f64, soil_moisture: f64) -> RingClimate
+rings.rs: pub fn ring_widths(species: &Species, years: &[RingClimate]) -> Vec<f64>
+rings.rs: pub fn latewood_fraction(species: &Species, climate: RingClimate) -> f64
+rings.rs: pub fn latewood_fractions(species: &Species, years: &[RingClimate]) -> Vec<f64>
+rings.rs: pub fn standardise(widths: &[f64]) -> Vec<f64>
+rings.rs: pub fn pearson_correlation(a: &[f64], b: &[f64]) -> f64
+rings.rs: pub fn cross_date(a: &[f64], b: &[f64]) -> (isize, f64)
 root_traits.rs: pub struct RootTraits
 root_traits.rs: struct RootTraits :: pub taproot_elongation_m_per_day: f64
 root_traits.rs: struct RootTraits :: pub lateral_elongation_ratio: f64

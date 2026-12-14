@@ -1,0 +1,296 @@
+{
+  "timestamp": "2026-12-14T20:35:37Z",
+  "title": "Growth rings from each year's weather, and wood grain that records them",
+  "feature": "Growth rings from each year's weather, and wood grain that records them",
+  "type": "feature",
+  "userRequest": "## Summary\n\nA tree records its life in its rings: wide in good years, narrow in droughts or cold\nsummers, wide when young and narrower with age. Dendrochronology dates timber by\nmatching those patterns between trees. `simbiguity-texture` paints oak and walnut\ngrain with a fixed ring count (`WoodParams::rings` in\n`crates/simbiguity-texture/src/wood.rs`). This plan adds a `rings` module to\n`simbiguity-plants`: ring width each year from growing-season temperature and soil\nmoisture with an age trend (a simplified Vaganov–Shashkin model). It also gives the\ntexture crate a way to paint grain from a list of ring widths, so a plank cut from a\nsimulated tree shows its own history.\n\n## Key Decisions\n\n- **Ring width = age trend × limiting climate factor** (`min(f_T, f_W)`), with a\n  latewood fraction that rises in dry late summers; inputs are plain yearly numbers\n  (the caller can take them from `simbiguity-weather`).\n- **Texture takes a slice of widths**: `wood_from_rings(&[f64], …)`, so presentation\n  never depends on the plants engine.\n- **Cross-dating as a teaching tool**: standardised ring indices and a correlation\n  function to date one sample against another.\n- **Usable alone or inside a game**: pure functions over plain yearly series; a log\n  in a game can carry its ring series and render matching end grain.\n\n## Implementation\n\n### 1. Rings module\n\n**New file**: `crates/simbiguity-plants/src/rings.rs`\n\n`RingClimate { growing_temp_c, soil_moisture }`, `ring_widths(species, years: &[RingClimate])`,\n`latewood_fraction`, `standardise(widths)`, `cross_date(a, b) -> (offset, r)`. Export,\ncapabilities, regenerate `api/simbiguity-plants.txt`.\n\n### 2. Grain from rings\n\n**File**: `crates/simbiguity-texture/src/wood.rs`\n\n`wood_from_rings(params: &WoodParams, ring_widths: &[f64], latewood: &[f64], seed, size)`\nreusing the existing earlywood/latewood colouring in `wood_with`; regenerate\n`api/simbiguity-texture.txt`; note both in `CHANGELOG.md`.\n\n### 3. Demo\n\n**File**: `site/demos/garden/index.html`\n\n\"Cut the trunk\": an end-grain disc of the garden tree after a century, with a drought\ndecade you chose visible as narrow rings, and a plank rendered with that grain.\n\n## Reused existing code\n\n- `wood_with`, `WoodParams` from `crates/simbiguity-texture/src/wood.rs`\n- `Species` from `crates/simbiguity-plants/src/species.rs`\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `one_ring_per_year` | 100 | 0 | required | ring count after 100 years |\n| `drought_year_ring_is_narrower` | < 1.0 | — | required | drought ÷ normal width at the same age |\n| `age_trend_narrows_rings` | < 1.0 | — | required | year 80 ÷ year 10 under constant climate |\n| `trees_cross_date` | > 0.6 | — | target | correlation of standardised indices, same climate |\n| `cross_date_finds_offset` | 0 years | 0 | required | recovered offset of a shifted sample |\n\n## Scenarios to Demonstrate\n\n- A century-old oak's end grain with a drought decade\n- Two trees from the same valley matched by cross-dating\n- A plank whose grain comes from the simulated tree",
+  "description": "Added a simplified Vaganov-Shashkin annual growth-ring and dendrochronology module (`simbiguity-plants::rings`) with age-trend tapering, limiting climate factor `min(f_T, f_W)`, drought-sensitive latewood fractions, log-space standardisation, and sliding Pearson cross-dating. Added ring-driven longitudinal plank and concentric end-grain texture generators (`wood_from_rings` and `end_grain_from_rings`) in `simbiguity-texture` (implemented in `wood_rings.rs` and re-exported from `wood.rs` to stay within file size budgets), four additive `plants_rings_*` WASM exports, and the interactive Cut the Trunk (100 yr) tab in `site/demos/garden/` (with trunk handlers extracted to `trunk-handlers.js`). Scope verdict: delivered all 9 cycle deliverables (rings module, grain from rings, Cut the Trunk demo, `crates/simbiguity-plants/src/rings.rs`, and all 5 acceptance tests `one_ring_per_year`, `drought_year_ring_is_narrower`, `age_trend_narrows_rings`, `trees_cross_date`, `cross_date_finds_offset`); none deferred. Disclosure: `wood_from_rings`/`end_grain_from_rings` were extracted into `wood_rings.rs` (re-exported via `pub use` from `wood.rs`), `GardenView` ring methods into `rings.rs`, and trunk handlers into `trunk-handlers.js` to stay within size budgets.\n\nIndependent review: plan review (gemini): 9 delivered, 0 partly, 0 missing — 58s, 97883 tokens\n  - `plan-1-08e3-rings-module`: delivered (crates/simbiguity-plants/src/rings.rs:204)\n  - `plan-2-08e3-grain-from-rings`: delivered (crates/simbiguity-texture/src/wood_rings.rs:101)\n  - `plan-3-08e3-demo`: delivered (site/demos/garden/index.html:437)\n  - `plan-file-08e3-crates-simbiguity-plants-src`: delivered (crates/simbiguity-plants/src/rings.rs:1)\n  - `plan-value-08e3-one-ring-per-year`: delivered (crates/simbiguity-plants/src/lib.rs:590)\n  - `plan-value-08e3-drought-year-ring-is-narrower`: delivered (crates/simbiguity-plants/src/lib.rs:601)\n  - `plan-value-08e3-age-trend-narrows-rings`: delivered (crates/simbiguity-plants/src/lib.rs:624)\n  - `plan-value-08e3-trees-cross-date`: delivered (crates/simbiguity-plants/src/lib.rs:639)\n  - `plan-value-08e3-cross-date-finds-offset`: delivered (crates/simbiguity-plants/src/lib.rs:665)",
+  "modifiedFiles": [
+    {
+      "path": ".agents/skills/codeyam-onboard/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".claude/hooks/antigravity-hook.py",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/capture.js",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/growth-rings-from-each-year-s-weather-and-wood-grain-that-records-them.md\t.codeyam/plans/completed/growth-rings-from-each-year-s-weather-and-wood-grain-that-records-them.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenario-capture-clock.js",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/finalize-debt.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": ".gitignore",
+      "status": "modified"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.lock",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-plants-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-plants.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-texture.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-plants-wasm/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-plants-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-plants-wasm/src/view.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-plants/capabilities.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-plants/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-texture/capabilities.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-texture/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-texture/src/wood.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/garden/controls.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/garden/controls.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/garden/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/garden/handlers.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/garden/handlers.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/garden/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/garden/state.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/garden/state.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/docs/browser-api.md",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/plants.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/plants-bridge.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/plants-bridge.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/garden-century-oak-end-grain-with-drought-decade.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/garden-sawn-plank-from-simulated-rings.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/garden-valley-trees-cross-dating.json",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-plants-wasm/src/rings.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-plants/src/rings.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-texture/src/wood_rings.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/garden/rings-view.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/garden/rings-view.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/garden/trunk-handlers.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/garden/trunk-handlers.test.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 29,
+    "testCache": 33,
+    "dependencyGraph": 37
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Garden - Back-Lit Autumn Maple",
+      "screenshotPath": "garden-back-lit-autumn-maple--desktop.png"
+    },
+    {
+      "name": "Garden - Birch Autumn Gold",
+      "screenshotPath": "garden-birch-autumn-gold--desktop.png"
+    },
+    {
+      "name": "Garden - Birch Breeze",
+      "screenshotPath": "garden-birch-breeze--desktop.png"
+    },
+    {
+      "name": "Garden - Birch Spring Bud",
+      "screenshotPath": "garden-birch-spring-bud--desktop.png"
+    },
+    {
+      "name": "Garden - Birch Summer Green",
+      "screenshotPath": "garden-birch-summer-green--desktop.png"
+    },
+    {
+      "name": "Garden - Birch Winter Bare",
+      "screenshotPath": "garden-birch-winter-bare--desktop.png"
+    },
+    {
+      "name": "Garden - Century Oak End Grain with Drought Decade",
+      "screenshotPath": "garden-century-oak-end-grain-with-drought-decade--desktop.png"
+    },
+    {
+      "name": "Garden - Crowded Oak Stand 50 Years",
+      "screenshotPath": "garden-crowded-oak-stand-50-years--desktop.png"
+    },
+    {
+      "name": "Garden - Field Oak 50 Years",
+      "screenshotPath": "garden-field-oak-50-years--desktop.png"
+    },
+    {
+      "name": "Garden - Meadow Gusts",
+      "screenshotPath": "garden-meadow-gusts--desktop.png"
+    },
+    {
+      "name": "Garden - Sawn Plank from Simulated Rings",
+      "screenshotPath": "garden-sawn-plank-from-simulated-rings--desktop.png"
+    },
+    {
+      "name": "Garden - Still Air",
+      "screenshotPath": "garden-still-air--desktop.png"
+    },
+    {
+      "name": "Garden - Storm Oak vs Sapling",
+      "screenshotPath": "garden-storm-oak-vs-sapling--desktop.png"
+    },
+    {
+      "name": "Garden - Valley Trees Cross-Dating",
+      "screenshotPath": "garden-valley-trees-cross-dating--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 2006,
+    "passed": 1985,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 32,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 3973,
+        "passed": 3959
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

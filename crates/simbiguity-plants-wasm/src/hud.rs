@@ -75,7 +75,7 @@ pub(crate) struct SwayReadouts {
 }
 
 /// Appends `,"key":<fixed>` to a JSON object body without `core::fmt`.
-fn push_kv_fixed(out: &mut String, key: &str, value: f64, decimals: u32) {
+pub(crate) fn push_kv_fixed(out: &mut String, key: &str, value: f64, decimals: u32) {
     out.push_str(",\"");
     out.push_str(key);
     out.push_str("\":");
@@ -83,7 +83,7 @@ fn push_kv_fixed(out: &mut String, key: &str, value: f64, decimals: u32) {
 }
 
 /// Appends `,"key":<u64>` to a JSON object body without `core::fmt`.
-fn push_kv_u64(out: &mut String, key: &str, value: u64) {
+pub(crate) fn push_kv_u64(out: &mut String, key: &str, value: u64) {
     out.push_str(",\"");
     out.push_str(key);
     out.push_str("\":");

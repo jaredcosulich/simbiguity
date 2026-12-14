@@ -52,6 +52,7 @@ pub mod light;
 pub mod oscillator;
 pub mod phyllotaxis;
 pub mod pipe_model;
+pub mod rings;
 mod root_traits;
 pub mod roots;
 pub mod species;
@@ -74,6 +75,10 @@ pub use phyllotaxis::{
     arrange_shoot_leaves, golden_angle_deg, golden_angle_rad, golden_ratio, LeafPlacement,
 };
 pub use pipe_model::{area_conservation_residual, compute_tree_radii, parent_radius};
+pub use rings::{
+    cross_date, latewood_fraction, latewood_fractions, pearson_correlation, ring_widths,
+    standardise, RingClimate,
+};
 pub use roots::{
     feddes_alpha, RootInput, RootSnapshot, RootState, RootSystem, SoilGrid, SoilRetention,
     MAX_ROOT_SEGMENTS, PERMANENT_WILTING_MPA,
@@ -814,5 +819,111 @@ mod tests {
         sys.restore(&snap);
         assert_eq!(sys.age_days(), 15.0);
         assert_eq!(sys.snapshot(), snap);
+    }
+
+    /// Acceptance test (`one_ring_per_year`):
+    /// Feeding 100 annual climate records produces exactly 100 positive rings.
+    #[test]
+    fn one_ring_per_year() {
+        let climate = vec![RingClimate::new(19.0, 0.7); 100];
+        let widths = ring_widths(&Species::oak(), &climate);
+        assert_eq!(widths.len(), 100);
+        assert!(widths.iter().all(|&w| w.is_finite() && w > 0.0));
+    }
+
+    /// Acceptance test (`drought_year_ring_is_narrower`):
+    /// At the same tree age, a drought growing season produces a strictly
+    /// narrower annual ring than a well-watered season (`drought / normal < 1.0`).
+    #[test]
+    fn drought_year_ring_is_narrower() {
+        let mut normal = vec![RingClimate::new(20.0, 0.72); 50];
+        let mut drought = normal.clone();
+        drought[25] = RingClimate::new(23.0, 0.14);
+        normal[25] = RingClimate::new(20.0, 0.72);
+
+        let w_norm = ring_widths(&Species::oak(), &normal);
+        let w_drought = ring_widths(&Species::oak(), &drought);
+        let ratio = w_drought[25] / w_norm[25];
+        assert!(
+            ratio < 1.0,
+            "drought / normal ring width ratio {ratio} must be < 1.0"
+        );
+        assert!(
+            ratio < 0.35,
+            "severe drought ratio {ratio} should show clear narrowing"
+        );
+    }
+
+    /// Acceptance test (`age_trend_narrows_rings`):
+    /// Under constant climate, year 80 is strictly narrower than year 10
+    /// (`year80 / year10 < 1.0`) due to biological age-trend tapering.
+    #[test]
+    fn age_trend_narrows_rings() {
+        let climate = vec![RingClimate::new(20.0, 0.72); 100];
+        let widths = ring_widths(&Species::oak(), &climate);
+        let ratio = widths[79] / widths[9];
+        assert!(
+            ratio < 1.0,
+            "year 80 / year 10 ring width ratio {ratio} must be < 1.0"
+        );
+        assert!(widths[0] > widths[9] && widths[9] > widths[79]);
+    }
+
+    /// Acceptance test (`trees_cross_date`):
+    /// Two different species grown under the same valley climate yield
+    /// standardised ring-width indices with Pearson correlation `r > 0.6`.
+    #[test]
+    fn trees_cross_date() {
+        let mut rng = simbiguity_core::Rng::new(42);
+        let mut valley = alloc::vec::Vec::with_capacity(100);
+        for yr in 0..100 {
+            let mut moist = 0.25 + 0.65 * rng.next_f64();
+            let temp = 12.0 + 14.0 * rng.next_f64();
+            if (40..50).contains(&yr) {
+                moist = 0.14 + 0.06 * rng.next_f64();
+            }
+            valley.push(RingClimate::new(temp, moist));
+        }
+
+        let oak_std = standardise(&ring_widths(&Species::oak(), &valley));
+        let pine_std = standardise(&ring_widths(&Species::pine(), &valley));
+        let r = pearson_correlation(&oak_std, &pine_std);
+        assert!(
+            r > 0.6,
+            "same-valley oak and pine standardised correlation {r} must exceed 0.6"
+        );
+    }
+
+    /// Acceptance test (`cross_date_finds_offset`):
+    /// A shifted floating sample from a different valley species recovers its
+    /// exact calendar offset (`0 years` error) when cross-dated against the
+    /// master chronology.
+    #[test]
+    fn cross_date_finds_offset() {
+        let mut rng = simbiguity_core::Rng::new(108);
+        let mut valley = alloc::vec::Vec::with_capacity(100);
+        for yr in 0..100 {
+            let mut moist = 0.20 + 0.70 * rng.next_f64();
+            let temp = 11.0 + 15.0 * rng.next_f64();
+            if (38..48).contains(&yr) {
+                moist = 0.13 + 0.05 * rng.next_f64();
+            }
+            valley.push(RingClimate::new(temp, moist));
+        }
+
+        let true_offset: usize = 24;
+        let sample_len: usize = 48;
+        let master = standardise(&ring_widths(&Species::oak(), &valley));
+        let sample = standardise(&ring_widths(
+            &Species::pine(),
+            &valley[true_offset..true_offset + sample_len],
+        ));
+        let (recovered, r) = cross_date(&master, &sample);
+        assert_eq!(
+            recovered - (true_offset as isize),
+            0,
+            "expected 0-year offset error, got recovered={recovered} vs true={true_offset} (r={r:.3})"
+        );
+        assert!(r > 0.6, "cross-date correlation {r} should exceed 0.6");
     }
 }

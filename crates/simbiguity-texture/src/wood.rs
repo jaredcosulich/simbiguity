@@ -285,15 +285,8 @@ impl Default for WoodParams {
     }
 }
 
-/// One texel of calibrated wood grain at tile coordinates `(u, v)`.
-pub fn grain_with(noise: &Noise, params: &WoodParams, u: f64, v: f64, figure: Figure) -> Sample {
-    let rings = f64::from(params.rings.max(1));
-    let bend = noise.warped(u, v, 1, 3, 3, 0.5, 0.25);
-    let years = noise.fbm(0.31, v, 1, 2, 2, 0.5);
-    let r =
-        v * rings + f64::from(figure.slant) * u + params.wander * bend + 1.2 * years + figure.phase;
-    let s = r - float::floor(r);
-    let late = smoothstep(0.55, 0.88, s) * (1.0 - smoothstep(0.95, 1.0, s));
+/// Shared earlywood/latewood surface shading for calibrated wood grain.
+pub(crate) fn wood_shade(noise: &Noise, params: &WoodParams, u: f64, v: f64, late: f64) -> Sample {
     let streak = noise.fbm(u, v, 2, 28, 3, 0.5);
     let p = noise.value(u * 12.0, v * 220.0, 12, 220);
     let pore = smoothstep(1.0 - 0.12 * params.pores.clamp(0.0, 1.0), 1.0, p) * (1.0 - late);
@@ -328,12 +321,28 @@ pub fn grain_with(noise: &Noise, params: &WoodParams, u: f64, v: f64, figure: Fi
     }
 }
 
+/// One texel of calibrated wood grain at tile coordinates `(u, v)`.
+pub fn grain_with(noise: &Noise, params: &WoodParams, u: f64, v: f64, figure: Figure) -> Sample {
+    let rings = f64::from(params.rings.max(1));
+    let bend = noise.warped(u, v, 1, 3, 3, 0.5, 0.25);
+    let years = noise.fbm(0.31, v, 1, 2, 2, 0.5);
+    let r =
+        v * rings + f64::from(figure.slant) * u + params.wander * bend + 1.2 * years + figure.phase;
+    let s = r - float::floor(r);
+    let late = smoothstep(0.55, 0.88, s) * (1.0 - smoothstep(0.95, 1.0, s));
+    wood_shade(noise, params, u, v, late)
+}
+
 /// A `size × size` tile of calibrated wood grain covering half a metre.
 pub fn wood_with(params: &WoodParams, seed: u64, size: u32) -> Result<MaterialMaps, TextureError> {
     let noise = Noise::new(seed);
     let figure = Figure::random(&mut Rng::with_stream(seed, 3));
     MaterialMaps::bake(size, 0.5, |u, v| grain_with(&noise, params, u, v, figure))
 }
+
+pub use crate::wood_rings::{
+    end_grain_albedo_from_rings, end_grain_from_rings, wood_albedo_from_rings, wood_from_rings,
+};
 
 /// Calibrated parameters for plank floorboards (worn pine or oak).
 #[derive(Debug, Clone, Copy, PartialEq)]

@@ -4,6 +4,7 @@
 import { drawChart } from "../../js/chart-canvas.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import { writeReadouts } from "./readouts.js";
+import { renderTrunkView } from "./rings-view.js";
 import { isFallScene } from "./state.js";
 import { drawFallTrajectory } from "./trajectory.js";
 import { applySceneOverrides } from "./wind-loop.js";
@@ -31,6 +32,7 @@ export function createGardenRenderer({
   drawChartFn = drawChart,
   writeReadoutsFn = writeReadouts,
   drawTrajectoryFn = drawFallTrajectory,
+  renderTrunkFn = renderTrunkView,
 }) {
   let uploadedVersion = -1;
   let lastSizeKey = "";
@@ -86,9 +88,15 @@ export function createGardenRenderer({
   const draw = () => {
     const sim = getSim();
     if (!sim) return;
+    const state = getState();
+    if (state.scene === "cut-trunk") {
+      renderTrunkFn(doc, sim, state);
+      windLoop.stop();
+      return;
+    }
     drawFrameOnly();
     drawChartFn(chart, (cw, ch) => sim.chart(cw, ch));
-    if (isFallScene(getState().scene)) {
+    if (isFallScene(state.scene)) {
       drawTrajectoryFn(doc.getElementById("fall-trajectory"), sim.fallTrajectory());
     }
     windLoop.ensure();
@@ -100,6 +108,15 @@ export function createGardenRenderer({
     getSim()?.free();
     uploadedVersion = -1;
     const state = getState();
+    if (state.scene === "cut-trunk") {
+      const sim = plants.scene("field-oak", { species: state.species, age: 1, seed: 42 });
+      setSim(sim);
+      sync(false);
+      await yieldFn();
+      renderTrunkFn(doc, sim, state);
+      if (doc.body?.dataset) doc.body.dataset.ready = "true";
+      return;
+    }
     const sim = plants.scene(state.scene, {
       species: state.species,
       age: state.age,

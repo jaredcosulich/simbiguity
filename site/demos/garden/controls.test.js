@@ -47,11 +47,32 @@ function makeFakeDoc() {
     ["water-even", makeFakeElement()],
     ["step-roots", makeFakeElement()],
     ["reset-roots", makeFakeElement()],
+    ["cut-trunk-btn", makeFakeElement()],
+    ["garden-stage", makeFakeElement()],
+    ["trunk-stage", makeFakeElement()],
+    ["trunk-hint", makeFakeElement()],
+    ["drought-start-slider", makeFakeElement()],
+    ["drought-start-val", makeFakeElement()],
+    ["drought-sev-slider", makeFakeElement()],
+    ["drought-sev-val", makeFakeElement()],
+    ["sample-shift-slider", makeFakeElement()],
+    ["sample-shift-val", makeFakeElement()],
+    ["rings-chart-title", makeFakeElement()],
+    ["rings-chart-subtitle", makeFakeElement()],
   ]);
   const tabs = [
     makeFakeElement({ scene: "field-oak" }),
     makeFakeElement({ scene: "autumn-maple" }),
     makeFakeElement({ scene: "autumn-fall" }),
+    makeFakeElement({ scene: "cut-trunk" }),
+  ];
+  const trunkViewBtns = [
+    makeFakeElement({ trunkView: "end-grain" }),
+    makeFakeElement({ trunkView: "cross-date" }),
+  ];
+  const trunkSpeciesBtns = [
+    makeFakeElement({ trunkSpecies: "oak" }),
+    makeFakeElement({ trunkSpecies: "pine" }),
   ];
   const speciesBtns = [
     makeFakeElement({ species: "oak" }),
@@ -86,6 +107,8 @@ function makeFakeDoc() {
     windBtns,
     fallModeBtns,
     probeBtns,
+    trunkViewBtns,
+    trunkSpeciesBtns,
     getElementById: (id) => byId.get(id) ?? null,
     querySelectorAll: (sel) => {
       if (sel === ".tabs button[data-scene]") return tabs;
@@ -95,6 +118,8 @@ function makeFakeDoc() {
       if (sel === "[data-wind]") return windBtns;
       if (sel === "[data-fall-mode]") return fallModeBtns;
       if (sel === "[data-probe]") return probeBtns;
+      if (sel === "[data-trunk-view]") return trunkViewBtns;
+      if (sel === "[data-trunk-species]") return trunkSpeciesBtns;
       return [];
     },
   };
@@ -135,6 +160,32 @@ describe("syncControls", () => {
     assert.equal(doc.fallModeBtns[1].getAttribute("aria-pressed"), "true");
     assert.equal(doc.probeBtns[1].getAttribute("aria-pressed"), "true");
   });
+
+  // Toggles stage visibility and updates trunk sliders and chart labels when cut-trunk is active.
+  it("synchronizes cut-trunk stage visibility sliders and chart titles", () => {
+    const doc = makeFakeDoc();
+    const state = {
+      ...defaultSceneState("cut-trunk"),
+      species: "pine",
+      trunkView: "cross-date",
+      droughtStart: 35,
+      droughtSeverity: 0,
+      sampleShift: 18,
+    };
+    syncControls(doc, state, false);
+    assert.equal(doc.byId.get("garden-stage").hidden, true);
+    assert.equal(doc.byId.get("trunk-stage").hidden, false);
+    assert.equal(doc.trunkViewBtns[1].getAttribute("aria-pressed"), "true");
+    assert.equal(doc.trunkSpeciesBtns[1].getAttribute("aria-pressed"), "true");
+    assert.equal(doc.byId.get("drought-start-val").textContent, "Years 36–45");
+    assert.equal(doc.byId.get("drought-sev-val").textContent, "0% (none)");
+    assert.equal(doc.byId.get("sample-shift-val").textContent, "+18 yr");
+    assert.ok(doc.byId.get("rings-chart-title").textContent.includes("Standardised"));
+
+    syncControls(doc, { ...state, trunkView: "end-grain", droughtSeverity: 0.85 }, false);
+    assert.equal(doc.byId.get("drought-sev-val").textContent, "85%");
+    assert.ok(doc.byId.get("rings-chart-title").textContent.includes("Annual ring width"));
+  });
 });
 
 function makeCallRecorder() {
@@ -169,6 +220,12 @@ describe("bindControls", () => {
       onWaterSoil: (x, d, a) => rec.record("water", x, d, a),
       onStepRoots: (d) => rec.record("stepRoots", d),
       onResetRoots: () => rec.record("resetRoots"),
+      onCutTrunk: () => rec.record("cutTrunk"),
+      onTrunkView: (v) => rec.record("trunkView", v),
+      onTrunkSpecies: (v) => rec.record("trunkSpecies", v),
+      onDroughtStart: (v) => rec.record("droughtStart", v),
+      onDroughtSeverity: (v) => rec.record("droughtSev", v),
+      onSampleShift: (v) => rec.record("sampleShift", v),
     });
 
     doc.tabs[1].trigger("click");
@@ -192,6 +249,12 @@ describe("bindControls", () => {
     doc.byId.get("water-even").trigger("click");
     doc.byId.get("step-roots").trigger("click");
     doc.byId.get("reset-roots").trigger("click");
+    doc.byId.get("cut-trunk-btn").trigger("click");
+    doc.trunkViewBtns[1].trigger("click");
+    doc.trunkSpeciesBtns[1].trigger("click");
+    doc.byId.get("drought-start-slider").trigger("input", { target: { value: "45" } });
+    doc.byId.get("drought-sev-slider").trigger("input", { target: { value: "70" } });
+    doc.byId.get("sample-shift-slider").trigger("input", { target: { value: "20" } });
 
     assert.deepEqual(rec.entries(), [
       ["scene", "autumn-maple"],
@@ -215,6 +278,12 @@ describe("bindControls", () => {
       ["drought", 0.0],
       ["stepRoots", 5.0],
       ["resetRoots"],
+      ["cutTrunk"],
+      ["trunkView", "cross-date"],
+      ["trunkSpecies", "pine"],
+      ["droughtStart", 45],
+      ["droughtSev", 0.7],
+      ["sampleShift", 20],
     ]);
   });
 });

@@ -19,6 +19,7 @@ use crate::fall::FallSubsystem;
 use crate::hud::{build_spectrum_chart, write_readouts_json};
 use crate::meshes::{build_tree_wood_rig, WoodRig};
 use crate::presets::{compute_sun, default_camera, growing_light_dir, neighbour_canopies};
+use crate::rings::TrunkState;
 use crate::roots_sim::{RootMode, RootSubsystem, SOIL_NX, SOIL_NY};
 use crate::scene_build::{apply_lighting_and_sky, build_full_scene};
 use crate::view_sync::{
@@ -74,7 +75,8 @@ pub struct GardenView {
     pub chart_commands: Vec<u32>,
     /// Latest `simbiguity-plot` spectrum chart tick labels JSON.
     pub chart_labels: String,
-    text: String,
+    pub(crate) trunk: TrunkState,
+    pub(crate) text: String,
 }
 
 impl GardenView {
@@ -138,6 +140,7 @@ impl GardenView {
             chart_meshes: Vec::new(),
             chart_commands: Vec::new(),
             chart_labels: String::new(),
+            trunk: TrunkState::new(),
             text: String::new(),
         };
         view.regrow_all()?;

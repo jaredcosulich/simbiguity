@@ -37,6 +37,7 @@ function makeMockWasm() {
 
   const labelBytes = enc.encode(JSON.stringify([{ text: "550 nm", x: 0.5, y: 1.0 }]));
   u8.set(labelBytes, 256);
+  u8.set([12, 34, 56, 255, 78, 90, 12, 255, 1, 2, 3, 255, 4, 5, 6, 255], 2048);
 
   f32.set([1, 2, 3, 0, 1, 0], 128);
   f32.set([0, 4, 0.5, 0, 1, 2, 0.1, 0], 256);
@@ -57,6 +58,7 @@ function makeMockWasm() {
   let lastRootMode = null;
   let lastWater = null;
   let lastRootDays = null;
+  let lastRingsArgs = null;
   return {
     get freed() { return freed; },
     get lastSpecies() { return lastSpecies; },
@@ -70,6 +72,7 @@ function makeMockWasm() {
     get lastRootMode() { return lastRootMode; },
     get lastWater() { return lastWater; },
     get lastRootDays() { return lastRootDays; },
+    get lastRingsArgs() { return lastRingsArgs; },
     memory: { buffer: buf },
     plants_new: (code) => (code === 99 ? 0 : 1),
     plants_free: () => { freed += 1; return 0; },
@@ -122,6 +125,10 @@ function makeMockWasm() {
     plants_chart_labels_len: () => labelBytes.length,
     plants_readouts: () => jsonBytes.length,
     plants_text_ptr: () => 128,
+    plants_rings_compute: (...args) => { lastRingsArgs = args; return jsonBytes.length; },
+    plants_rings_bake_end_grain: (_h, sz) => sz * sz * 4,
+    plants_rings_bake_plank: (_h, sz) => sz * sz * 4,
+    plants_rings_pixels_ptr: () => 2048,
   };
 }
 
@@ -206,6 +213,15 @@ describe("GardenScene", () => {
     assert.equal(g.rootSegments().length, 8);
     g.orbit(0.1, 0.2);
     g.zoom(0.9);
+    const rings = g.computeRings({ species: "pine", years: 100, droughtStart: 40, droughtLen: 10, droughtSeverity: 0.85, sampleOffset: 24, seed: 42 });
+    assert.equal(rings.speciesName, "Oak");
+    assert.equal(w.lastRingsArgs[1], SPECIES.pine);
+    const eg = g.bakeEndGrain(2);
+    assert.equal(eg.length, 16);
+    assert.equal(eg[0], 12);
+    const pl = g.bakePlank(2);
+    assert.equal(pl.length, 16);
+    assert.equal(pl[4], 78);
     g.free();
     g.free();
     assert.equal(w.freed, 1);

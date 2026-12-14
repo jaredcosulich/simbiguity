@@ -23,6 +23,7 @@ mod fall_probe;
 mod hud;
 pub mod meshes;
 pub mod presets;
+mod rings;
 mod roots_pack;
 pub mod roots_sim;
 mod scene_build;
@@ -535,6 +536,59 @@ pub extern "C" fn plants_chart_labels_len(h: u32) -> u32 {
     with_view(h, 0, |v| v.chart_labels.len() as u32)
 }
 
+/// Computes climate-driven annual growth rings and cross-dates a companion tree into `plants_text_ptr(h)`.
+#[no_mangle]
+pub extern "C" fn plants_rings_compute(
+    h: u32,
+    species: u32,
+    years: u32,
+    drought_start: u32,
+    drought_len: u32,
+    drought_severity: f64,
+    sample_offset: u32,
+    seed: u32,
+) -> i32 {
+    let Some(sp) = species_from_code(species) else {
+        return fail(ERR_PARAM, "species code must be 0..=5".to_string());
+    };
+    with_view(h, ERR_HANDLE, |v| {
+        v.compute_rings(
+            sp,
+            years,
+            drought_start,
+            drought_len,
+            drought_severity,
+            sample_offset,
+            u64::from(seed),
+        )
+        .map_or_else(|e| fail(ERR_PARAM, e.to_string()), |len| len as i32)
+    })
+}
+
+/// Bakes a `size × size` RGBA8 end-grain disc for the latest growth rings into `plants_rings_pixels_ptr(h)`.
+#[no_mangle]
+pub extern "C" fn plants_rings_bake_end_grain(h: u32, size: u32) -> i32 {
+    with_view(h, ERR_HANDLE, |v| {
+        v.bake_end_grain(size)
+            .map_or_else(|e| fail(ERR_PARAM, e.to_string()), |len| len as i32)
+    })
+}
+
+/// Bakes a `size × size` RGBA8 sawn plank texture from the latest growth rings into `plants_rings_pixels_ptr(h)`.
+#[no_mangle]
+pub extern "C" fn plants_rings_bake_plank(h: u32, size: u32) -> i32 {
+    with_view(h, ERR_HANDLE, |v| {
+        v.bake_plank(size)
+            .map_or_else(|e| fail(ERR_PARAM, e.to_string()), |len| len as i32)
+    })
+}
+
+/// Pointer to the latest baked RGBA8 growth-ring image buffer (end grain or plank).
+#[no_mangle]
+pub extern "C" fn plants_rings_pixels_ptr(h: u32) -> *const u8 {
+    with_view(h, core::ptr::null(), |v| v.rings_pixels_ptr())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -899,6 +953,71 @@ mod tests {
         let comp = GardenView::new(SceneKind::RootCompetition, u32::MAX, 0, 42).expect("comp");
         assert_eq!(comp.roots.readouts().competing_plants, 2);
         assert!(comp.roots.root_segments_f32.len() >= 16);
+    }
+
+    /// Exercises the `plants_rings_*` C ABI exports (`compute`, `bake_end_grain`,
+    /// `bake_plank`, `pixels_ptr`) across valid inputs, all species, and error
+    /// codes for bad handles, species, year counts, and non-finite severity.
+    #[test]
+    fn extern_c_rings_compute_and_bake_exports_work() {
+        assert_eq!(
+            plants_rings_compute(0, 0, 100, 40, 10, 0.85, 24, 42),
+            ERR_HANDLE
+        );
+        assert_eq!(plants_rings_bake_end_grain(0, 32), ERR_HANDLE);
+        assert_eq!(plants_rings_bake_plank(0, 32), ERR_HANDLE);
+        assert!(plants_rings_pixels_ptr(0).is_null());
+
+        let h = plants_new(0, 0, 1, 42);
+        assert!(h > 0);
+        assert!(plants_rings_compute(h, 99, 100, 40, 10, 0.85, 24, 42) < 0);
+        assert!(plants_rings_compute(h, 0, 5, 40, 10, 0.85, 24, 42) < 0);
+        assert!(plants_rings_compute(h, 0, 100, 40, 10, f64::NAN, 24, 42) < 0);
+
+        for sp in 0..=5 {
+            let len = plants_rings_compute(h, sp, 100, 40, 10, 0.85, 24, 42);
+            assert!(len > 100, "species {sp} JSON len {len}");
+        }
+        let len = plants_rings_compute(h, 0, 100, 40, 10, 0.85, 24, 42);
+        let json = unsafe {
+            core::str::from_utf8(core::slice::from_raw_parts(
+                plants_text_ptr(h),
+                len as usize,
+            ))
+            .expect("utf8")
+        };
+        assert!(json.contains("\"species\":\"oak\""));
+        assert!(json.contains("\"years\":100"));
+        assert!(json.contains("\"offsetError\":0"));
+
+        let eg_len = plants_rings_bake_end_grain(h, 32);
+        assert_eq!(eg_len, 32 * 32 * 4);
+        assert!(!plants_rings_pixels_ptr(h).is_null());
+
+        let pl_len = plants_rings_bake_plank(h, 32);
+        assert_eq!(pl_len, 32 * 32 * 4);
+        assert!(!plants_rings_pixels_ptr(h).is_null());
+
+        assert_eq!(plants_free(h), OK);
+
+        // Exercise GardenView::compute_rings, bake_end_grain, bake_plank, and rings_pixels_ptr directly.
+        let mut view = GardenView::new(SceneKind::FieldOak, 0, 1, 42).expect("view");
+        let direct_len = view
+            .compute_rings(
+                simbiguity_plants::SpeciesKind::Oak,
+                100,
+                40,
+                10,
+                0.85,
+                24,
+                42,
+            )
+            .expect("compute_rings");
+        assert!(direct_len > 100);
+        assert_eq!(view.bake_end_grain(32).expect("end grain"), 32 * 32 * 4);
+        assert!(!view.rings_pixels_ptr().is_null());
+        assert_eq!(view.bake_plank(32).expect("plank"), 32 * 32 * 4);
+        assert!(!view.rings_pixels_ptr().is_null());
     }
 }
 

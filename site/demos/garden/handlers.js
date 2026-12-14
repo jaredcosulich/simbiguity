@@ -2,6 +2,7 @@
 
 import { createRootHandlers } from "./root-handlers.js";
 import { defaultSceneState } from "./state.js";
+import { createTrunkHandlers } from "./trunk-handlers.js";
 
 function createGrowthHandlers({
   getState,
@@ -212,6 +213,7 @@ export function createGardenHandlers({
       isGrowing,
     }),
     ...createRootHandlers({ getState, getSim, commit, isGrowing }),
+    ...createTrunkHandlers({ getState, setState, stopGrow, commit, updateHash, sync, defer, rebuild }),
   };
 
   return { handlers, stopGrow, isGrowing };

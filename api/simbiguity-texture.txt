@@ -327,6 +327,7 @@ wood.rs: struct WoodParams :: pub albedo_gain: [f64; 3]
 wood.rs: impl WoodParams :: pub const fn from_species(species: Species) -> WoodParams
 wood.rs: pub fn grain_with(noise: &Noise, params: &WoodParams, u: f64, v: f64, figure: Figure) -> Sample
 wood.rs: pub fn wood_with(params: &WoodParams, seed: u64, size: u32) -> Result<MaterialMaps, TextureError>
+wood.rs: pub use crate::wood_rings::{end_grain_albedo_from_rings, end_grain_from_rings, wood_albedo_from_rings, wood_from_rings}
 wood.rs: pub struct FloorboardParams
 wood.rs: struct FloorboardParams :: pub wood: WoodParams
 wood.rs: struct FloorboardParams :: pub board_rows: u32
@@ -342,3 +343,7 @@ wood.rs: pub const BOARD_ROWS: u32 = 8
 wood.rs: pub fn floorboards_with(params: &FloorboardParams, seed: u64, size: u32) -> Result<MaterialMaps, TextureError>
 wood.rs: pub fn floorboards(seed: u64, size: u32) -> Result<MaterialMaps, TextureError>
 wood.rs: pub fn pine_floorboards(seed: u64, size: u32) -> Result<MaterialMaps, TextureError>
+wood_rings.rs: pub fn wood_from_rings(params: &WoodParams, ring_widths: &[f64], latewood: &[f64], seed: u64, size: u32) -> Result<MaterialMaps, TextureError>
+wood_rings.rs: pub fn end_grain_from_rings(params: &WoodParams, ring_widths: &[f64], latewood: &[f64], seed: u64, size: u32) -> Result<MaterialMaps, TextureError>
+wood_rings.rs: pub fn wood_albedo_from_rings(params: &WoodParams, ring_widths: &[f64], latewood: &[f64], seed: u64, size: u32) -> Result<Image, TextureError>
+wood_rings.rs: pub fn end_grain_albedo_from_rings(params: &WoodParams, ring_widths: &[f64], latewood: &[f64], seed: u64, size: u32) -> Result<Image, TextureError>

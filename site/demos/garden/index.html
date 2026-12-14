@@ -285,6 +285,86 @@
     }
     .explain h3 { margin: 0 0 0.25rem; font-size: 0.96rem; }
     .explain p { margin: 0; color: var(--muted); }
+    .trunk-stage[hidden], .stage[hidden] { display: none; }
+    .trunk-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 320px;
+      gap: 1.15rem;
+      align-items: start;
+    }
+    @media (max-width: 860px) { .trunk-grid { grid-template-columns: 1fr; } }
+    .trunk-visuals {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 0.9rem;
+      align-items: start;
+    }
+    @media (max-width: 680px) { .trunk-visuals { grid-template-columns: 1fr; } }
+    .trunk-stage[data-trunk-view="end-grain"] .cross-date-panel { display: none; }
+    .trunk-stage[data-trunk-view="plank"] .cross-date-panel { display: none; }
+    .trunk-stage[data-trunk-view="plank"] .trunk-visuals {
+      grid-template-columns: 220px minmax(0, 1fr);
+    }
+    .trunk-stage[data-trunk-view="cross-date"] .trunk-visuals { display: none; }
+    .trunk-panel {
+      background: #faf9f5;
+      border: 1px solid #e8e4db;
+      border-radius: 8px;
+      padding: 0.65rem 0.75rem 0.7rem;
+    }
+    .trunk-panel h3 {
+      margin: 0 0 0.45rem;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .trunk-panel canvas {
+      display: block;
+      width: 100%;
+      border-radius: 6px;
+      border: 1px solid #e3dfd6;
+      background: #ebe7de;
+    }
+    #trunk-disc { aspect-ratio: 1 / 1; max-height: 268px; width: auto; max-width: 100%; margin: 0 auto; }
+    #trunk-plank { aspect-ratio: 16 / 10; max-height: 268px; }
+    .trunk-stage[data-trunk-view="plank"] #trunk-plank { aspect-ratio: 16 / 9; max-height: 278px; }
+    .trunk-stage[data-trunk-view="plank"] #trunk-disc { max-height: 196px; }
+    .trunk-chart-wrap {
+      margin-top: 0.7rem;
+      background: #faf9f5;
+      border: 1px solid #e8e4db;
+      border-radius: 8px;
+      padding: 0.55rem 0.7rem 0.6rem;
+    }
+    .trunk-chart-wrap h3 {
+      margin: 0 0 0.35rem;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+    }
+    #rings-chart {
+      display: block;
+      width: 100%;
+      height: 142px;
+      border-radius: 6px;
+      border: 1px solid #e3dfd6;
+      background: #fff;
+    }
+    #cross-date-cores {
+      display: block;
+      width: 100%;
+      height: 120px;
+      border-radius: 6px;
+      border: 1px solid #e3dfd6;
+      background: #faf9f5;
+    }
     .embed .crumb, .embed h1, .embed .lede, .embed .explain { display: none; }
   </style>
   <script>if (new URLSearchParams(location.search).has("embed")) document.documentElement.classList.add("embed");</script>
@@ -314,13 +394,14 @@
     <button role="tab" data-scene="root-hydrotropism" aria-selected="false">Watered side (hydrotropism)</button>
     <button role="tab" data-scene="root-drought" aria-selected="false">Drought &amp; wilting</button>
     <button role="tab" data-scene="root-competition" aria-selected="false">Competing roots</button>
+    <button role="tab" data-scene="cut-trunk" aria-selected="false">Cut the trunk (100 yr)</button>
   </nav>
 
   <section class="card">
     <h2 id="scene-title">Field oak — 50 years of space colonisation in open sunlight</h2>
     <p id="scene-blurb" class="blurb"></p>
 
-    <div class="stage">
+    <div id="garden-stage" class="stage">
       <div>
         <canvas id="view" aria-label="3D botanical tree growth simulation canvas"></canvas>
         <div class="soil-panel" aria-label="Cut-away soil moisture and root architecture panel">
@@ -350,6 +431,7 @@
             <button id="step-year">+1 year</button>
             <button id="grow-toggle">Animate growth</button>
             <button id="reset-seedling">Seedling (yr 1)</button>
+            <button id="cut-trunk-btn">Cut the trunk</button>
           </div>
           <span class="control-label" style="margin-left:0.4rem;">Neighbours</span>
           <div class="btn-row" role="group" aria-label="Light competition">
@@ -498,6 +580,91 @@
         </div>
       </aside>
     </div>
+
+    <div id="trunk-stage" class="trunk-stage" data-trunk-view="end-grain" hidden>
+      <div class="trunk-grid">
+        <div>
+          <div class="control-group" style="margin-top:0; margin-bottom:0.75rem;">
+            <span class="control-label">View</span>
+            <div class="btn-row" role="group" aria-label="Trunk view mode">
+              <button data-trunk-view="end-grain" aria-pressed="true">End grain &amp; drought</button>
+              <button data-trunk-view="cross-date" aria-pressed="false">Cross-dating (two valley trees)</button>
+              <button data-trunk-view="plank" aria-pressed="false">Sawn plank grain</button>
+            </div>
+          </div>
+
+          <div class="trunk-visuals">
+            <div class="trunk-panel">
+              <h3><span>End-grain cross-section</span><span>100 rings</span></h3>
+              <canvas id="trunk-disc" width="360" height="360" aria-label="Century-old tree end-grain growth rings"></canvas>
+            </div>
+            <div class="trunk-panel">
+              <h3><span>Sawn plank (wood_from_rings)</span><span>Pith → Bark</span></h3>
+              <canvas id="trunk-plank" width="440" height="275" aria-label="Sawn wood plank rendered from simulated growth rings"></canvas>
+            </div>
+          </div>
+
+          <div class="trunk-panel cross-date-panel">
+            <h3><span>Aligned increment cores</span><span>Master oak vs shifted valley pine</span></h3>
+            <canvas id="cross-date-cores" width="680" height="120" aria-label="Aligned tree ring cores for dendrochronology cross-dating"></canvas>
+          </div>
+
+          <div class="trunk-chart-wrap">
+            <h3>
+              <span id="rings-chart-title">Annual ring width (mm) across 100 years</span>
+              <span id="rings-chart-subtitle">Drought decade shaded</span>
+            </h3>
+            <canvas id="rings-chart" width="680" height="165" aria-label="Growth ring width and cross-dating chronology chart"></canvas>
+            <div class="plot-legend" id="rings-chart-legend">
+              <span><i class="swatch" style="background:#2c6e49"></i>Normal years / Tree A</span>
+              <span><i class="swatch" style="background:#b5451b"></i>Drought decade / Tree B (aligned)</span>
+            </div>
+          </div>
+
+          <p id="trunk-hint" class="hint"></p>
+
+          <div class="control-group">
+            <span class="control-label">Species</span>
+            <div class="btn-row" role="group" aria-label="Trunk tree species">
+              <button data-trunk-species="oak" aria-pressed="true">Oak</button>
+              <button data-trunk-species="pine" aria-pressed="false">Pine</button>
+              <button data-trunk-species="maple" aria-pressed="false">Maple</button>
+              <button data-trunk-species="birch" aria-pressed="false">Birch</button>
+            </div>
+          </div>
+
+          <div class="sliders">
+            <label>
+              <span>Drought decade: <b id="drought-start-val">Years 41–50</b></span>
+              <input id="drought-start-slider" type="range" min="5" max="85" step="1" value="40">
+            </label>
+            <label>
+              <span>Drought severity: <b id="drought-sev-val">85%</b></span>
+              <input id="drought-sev-slider" type="range" min="0" max="100" step="5" value="85">
+            </label>
+            <label>
+              <span>Second valley tree shift: <b id="sample-shift-val">+24 yr</b></span>
+              <input id="sample-shift-slider" type="range" min="5" max="42" step="1" value="24">
+            </label>
+          </div>
+        </div>
+
+        <aside class="sidebar">
+          <div class="readouts" aria-label="Dendrochronology and wood-grain readouts">
+            <h3><span>Dendrochronology readouts</span><span>VS-Lite</span></h3>
+            <div class="row"><span>Tree &amp; ring count</span><b id="tr-species">Oak (100 rings)</b></div>
+            <div class="row"><span>Trunk radius / Ø</span><b id="tr-radius">–</b></div>
+            <div class="row"><span>Mean ring width</span><b id="tr-mean">–</b></div>
+            <div class="row"><span>Drought vs normal</span><b id="tr-drought">–</b></div>
+            <div class="row"><span>Latewood fraction</span><b id="tr-latewood">–</b></div>
+            <div class="row"><span>Age trend (yr 80 / 10)</span><b id="tr-age-trend">–</b></div>
+            <div class="row"><span>Valley companion</span><b id="tr-companion">–</b></div>
+            <div class="row"><span>Cross-date offset</span><b id="tr-offset">–</b></div>
+            <div class="row"><span>Standardised match</span><b id="tr-corr">–</b></div>
+          </div>
+        </aside>
+      </div>
+    </div>
   </section>
 
   <section class="explain">
@@ -524,6 +691,10 @@
     <article>
       <h3>Root architecture &amp; soil water uptake</h3>
       <p>Below ground, ArchiSimple root-tip agents elongate, branch at regular spacing, bend downward by gravitropism, and steer toward wetter soil gradients (hydrotropism). Coupled to <code>simbiguity-moisture</code>'s Richards grid, Feddes water uptake meets transpiration demand in moist soil, falls off toward −1.5&nbsp;MPa, and stops at wilting—causing leaves above ground to droop.</p>
+    </article>
+    <article>
+      <h3>Growth rings, cross-dating &amp; wood grain</h3>
+      <p>Annual ring width follows a simplified Vaganov–Shashkin model (biological age trend × min(<em>f</em><sub>T</sub>, <em>f</em><sub>W</sub>)) with higher dense latewood fractions in dry summers. Detrended ring-width indices date timber from the same valley to the exact year, while <code>simbiguity-texture::wood::wood_from_rings</code> paints matching end grain and planks directly from the width slice.</p>
     </article>
   </section>
 

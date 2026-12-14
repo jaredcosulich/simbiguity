@@ -91,6 +91,27 @@ describe("stateFromHash and hashFromState", () => {
     assert.deepEqual(stateFromHash(hashFromState(parsed)), parsed);
     assert.equal(hashFromState(defaultSceneState("samara-dispersal")), "#scene=samara-dispersal");
   });
+
+  // Parses, clamps, and round-trips cut-trunk parameters for view, drought window, severity, and shift.
+  it("parses clamps and round-trips cut-trunk hash parameters", () => {
+    const def = defaultSceneState("cut-trunk");
+    assert.equal(hashFromState(def), "#scene=cut-trunk");
+    const custom = {
+      ...def,
+      species: "pine",
+      trunkView: "cross-date",
+      droughtStart: 55,
+      droughtSeverity: 0.6,
+      sampleShift: 30,
+    };
+    assert.deepEqual(stateFromHash(hashFromState(custom)), custom);
+
+    const invalid = stateFromHash("#scene=cut-trunk&view=bogus&drought=200&sev=5&shift=99");
+    assert.equal(invalid.trunkView, "end-grain");
+    assert.equal(invalid.droughtStart, 40);
+    assert.equal(invalid.droughtSeverity, 0.85);
+    assert.equal(invalid.sampleShift, 24);
+  });
 });
 
 describe("formatDayOfYear", () => {

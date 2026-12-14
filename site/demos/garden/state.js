@@ -170,6 +170,22 @@ export const SCENE_META = Object.freeze({
     wind: 0,
     drought: 0.25,
   },
+  "cut-trunk": {
+    title: "Cut the trunk — a century of weather recorded in growth rings and wood grain",
+    blurb: "A simplified Vaganov–Shashkin ring model turns 100 years of growing-season temperature and soil moisture into annual ring widths and latewood fractions. The same ring widths drive both the concentric end-grain disc and the sawn plank texture in simbiguity-texture, while standardisation removes the biological age trend so two valley trees cross-date to the exact year.",
+    hint: "Drag the Drought decade slider to watch narrow, dark latewood rings shift across both the end-grain disc and the sawn plank, or switch to Cross-dating to match a second tree from the same valley.",
+    species: "oak",
+    age: 50,
+    competition: "alone",
+    doy: 185,
+    temp: 22,
+    hour: 14.2,
+    wind: 0,
+    trunkView: "end-grain",
+    droughtStart: 40,
+    droughtSeverity: 0.85,
+    sampleShift: 24,
+  },
 });
 
 const VALID_SCENES = Object.keys(SCENE_META);
@@ -181,6 +197,7 @@ const VALID_PROBES = ["light-leaf", "heavy-leaf", "samara", "compare"];
 export function isFallScene(scene) {
   return scene === "autumn-fall" || scene === "samara-dispersal";
 }
+const VALID_TRUNK_VIEWS = ["end-grain", "cross-date", "plank"];
 
 export function defaultSceneState(scene = "field-oak") {
   const key = VALID_SCENES.includes(scene) ? scene : "field-oak";
@@ -198,6 +215,10 @@ export function defaultSceneState(scene = "field-oak") {
     probeKind: m.probeKind || "compare",
     drought: m.drought ?? 0,
     still: false,
+    trunkView: m.trunkView || "end-grain",
+    droughtStart: m.droughtStart ?? 40,
+    droughtSeverity: m.droughtSeverity ?? 0.85,
+    sampleShift: m.sampleShift ?? 24,
   };
 }
 
@@ -233,9 +254,27 @@ export function stateFromHash(hash) {
   if (fm && VALID_FALL_MODES.includes(fm)) base.fallMode = fm;
   const pr = params.get("probe");
   if (pr && VALID_PROBES.includes(pr)) base.probeKind = pr;
+  const view = params.get("view");
+  if (view && VALID_TRUNK_VIEWS.includes(view)) base.trunkView = view;
   if (params.has("drought")) {
     const drought = Number(params.get("drought"));
-    if (Number.isFinite(drought) && drought >= 0 && drought <= 1) base.drought = drought;
+    if (base.scene === "cut-trunk") {
+      if (Number.isFinite(drought) && drought >= 5 && drought <= 85) {
+        base.droughtStart = Math.round(drought);
+      }
+    } else if (Number.isFinite(drought) && drought >= 0 && drought <= 1) {
+      base.drought = drought;
+    }
+  }
+  if (params.has("sev")) {
+    const sev = Number(params.get("sev"));
+    if (Number.isFinite(sev) && sev >= 0 && sev <= 1) base.droughtSeverity = sev;
+  }
+  if (params.has("shift")) {
+    const shift = Number(params.get("shift"));
+    if (Number.isFinite(shift) && shift >= 5 && shift <= 42) {
+      base.sampleShift = Math.round(shift);
+    }
   }
   base.still = params.get("still") === "1";
   return base;
@@ -260,7 +299,18 @@ export function hashFromState(state) {
       params.set("probe", state.probeKind);
     }
   }
-  if (Math.abs((state.drought ?? 0) - (def.drought ?? 0)) > 0.02) {
+  if (state.scene === "cut-trunk") {
+    if (state.trunkView !== (def.trunkView || "end-grain")) params.set("view", state.trunkView);
+    if (state.droughtStart !== (def.droughtStart ?? 40)) {
+      params.set("drought", String(state.droughtStart));
+    }
+    if (Math.abs(state.droughtSeverity - (def.droughtSeverity ?? 0.85)) > 0.02) {
+      params.set("sev", state.droughtSeverity.toFixed(2));
+    }
+    if (state.sampleShift !== (def.sampleShift ?? 24)) {
+      params.set("shift", String(state.sampleShift));
+    }
+  } else if (Math.abs((state.drought ?? 0) - (def.drought ?? 0)) > 0.02) {
     params.set("drought", (state.drought ?? 0).toFixed(2));
   }
   if (state.still) params.set("still", "1");

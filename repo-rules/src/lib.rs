@@ -26,6 +26,7 @@ pub mod json;
 pub mod public_api;
 pub mod realtime_budget_gate;
 pub mod realtime_budget_proof;
+pub mod reference_convergence_gate;
 pub mod render_budget_gate;
 pub mod static_checks;
 pub mod test_descriptions;

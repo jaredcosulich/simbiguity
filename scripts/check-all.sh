@@ -8,6 +8,8 @@ sh scripts/build-site.sh
 cargo test --workspace
 # Serial real-time frame/step budgets (run after parallel tests so nothing competes for CPU).
 sh scripts/check-realtime-budgets.sh
+# Serial reference convergence (run after parallel tests so nothing competes for CPU).
+sh scripts/check-reference-convergence.sh
 # The umbrella with every engine on: its prelude, doc tests and examples.
 cargo clippy -p simbiguity --all-features --all-targets -- -D warnings
 cargo test -p simbiguity --all-features

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // codeyam-generated — DO NOT EDIT.
-// codeyam-editor: 0.1.7  protocol: 1  build: be339931414f2711733d4299b8b7a57c21fb720d  source-sha256: 04e4319cfb9e38f0b6ff04910aab88658267aa6f0b04a1a5f27de6fa8f4d7d88
+// codeyam-editor: 0.1.27  protocol: 1  build: 79c7679df20c0e2640e1aa65b70d3e00844ab2d1  source-sha256: 0a30c020699420c2f486cbddc3a1587ea4ffa96ff50cc498c045bf77a3a82496
 
 // Render environment (colorScheme, deviceScaleFactor, userAgent, locale,
 // timezoneId, reduceMotion, forcedColors) is read from config when present
@@ -52,8 +52,8 @@ const {
   readCommittedFrame,
   commitChosenFrame,
   captureClockTimeoutNote,
-  CAPTURE_SCREENSHOT_OPTIONS,
 } = require("./scenario-capture-clock");
+
 const {
   buildSettleAdvisory,
   stripStateSelector,
@@ -1405,7 +1405,7 @@ async function runFlowSteps(page, initialFrame, steps, ctx) {
         case "capture":
           if (step.outputPath) {
             fs.mkdirSync(path.dirname(step.outputPath), { recursive: true });
-            await page.screenshot({ ...CAPTURE_SCREENSHOT_OPTIONS, path: step.outputPath });
+            await page.screenshot({ path: step.outputPath, fullPage: false });
           }
           break;
         default:
@@ -1620,7 +1620,7 @@ async function writeCaptureScreenshot(
   const frozenFrames = clockHeldFrames > 0 ? clockHeldFrames : await freezeCaptureClock(page);
   timings.clockFreezeMs = Date.now() - screenshotStartedAt;
   const chosen = await chooseCapturedFrame({
-    shoot: () => page.screenshot(CAPTURE_SCREENSHOT_OPTIONS),
+    shoot: () => page.screenshot({ fullPage: false }),
     committed: readCommittedFrame(outputPath),
     decode: decodeScreenshotPng,
   });

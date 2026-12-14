@@ -60,7 +60,7 @@ fn package_dir_for_source_path(root: &Path, rel_path: &str) -> Result<(PathBuf, 
     }
 }
 
-fn read_text(path: &Path) -> Result<String, String> {
+pub(crate) fn read_text(path: &Path) -> Result<String, String> {
     fs::read_to_string(path).map_err(|e| format!("reading {}: {e}", path.display()))
 }
 
@@ -139,7 +139,7 @@ pub fn command_runs_ignored_serially(cmd: &str) -> bool {
     has_ignored && has_serial
 }
 
-fn strip_exec_prefix(cmd: &str) -> &str {
+pub(crate) fn strip_exec_prefix(cmd: &str) -> &str {
     let trimmed = cmd.trim_start();
     trimmed
         .strip_prefix("exec ")
@@ -181,7 +181,11 @@ fn references_dynamic_var(tokens: &[&str], dynamic_vars: &[String]) -> bool {
     })
 }
 
-fn cargo_test_targets_crate(cmd: &str, crate_name: &str, dynamic_vars: &[String]) -> bool {
+pub(crate) fn cargo_test_targets_crate(
+    cmd: &str,
+    crate_name: &str,
+    dynamic_vars: &[String],
+) -> bool {
     let tokens: Vec<&str> = cmd.split_whitespace().collect();
     if cmd.contains(REALTIME_CRATES_BIN)
         || references_dynamic_var(&tokens, dynamic_vars)
@@ -197,7 +201,7 @@ fn cargo_test_targets_crate(cmd: &str, crate_name: &str, dynamic_vars: &[String]
 }
 
 // Accepts `sh`/`bash` and trailing args (e.g. `{test_names}`), unlike `static_checks::invoked_shell_script`.
-fn invoked_repo_script(cmd: &str) -> Option<&str> {
+pub(crate) fn invoked_repo_script(cmd: &str) -> Option<&str> {
     let mut parts = cmd.split_whitespace();
     let (first, second) = (parts.next()?, parts.next()?);
     ((first == "sh" || first == "bash") && second.ends_with(".sh")).then_some(second)

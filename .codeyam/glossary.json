@@ -2487,6 +2487,17 @@
     "testFile": "crates/simbiguity-materials/src/catalog.rs"
   },
   {
+    "description": "Returns true when any command in a slice covers crate_name's reference convergence test_name.",
+    "filePath": "repo-rules/src/reference_convergence_gate.rs",
+    "name": "any_command_covers_convergence_test",
+    "tags": [
+      "repo-rules",
+      "realism",
+      "reference-convergence"
+    ],
+    "testFile": "repo-rules/src/reference_convergence_gate_tests.rs"
+  },
+  {
     "description": "Returns true when any command in a slice executes the target crate's ignored tests serially.",
     "filePath": "repo-rules/src/realtime_budget_gate.rs",
     "name": "any_command_covers_realtime_crate",
@@ -3542,6 +3553,17 @@
       "realtime-budget"
     ],
     "testFile": "repo-rules/src/realtime_budget_gate_tests.rs"
+  },
+  {
+    "description": "Loads CI, scripts/check-all.sh, and .codeyam/editor.json under root and audits coverage for every workspace #[ignore = \"reference_convergence\"] test.",
+    "filePath": "repo-rules/src/reference_convergence_gate.rs",
+    "name": "audit_workspace_reference_convergence_gates",
+    "tags": [
+      "repo-rules",
+      "realism",
+      "reference-convergence"
+    ],
+    "testFile": "repo-rules/src/reference_convergence_gate_tests.rs"
   },
   {
     "description": "Computes padded x/y axis bounds across one or more simbiguity-plot time series.",
@@ -7349,6 +7371,17 @@
     "testFile": "crates/simbiguity-geometry/src/lightmap_uv/tests.rs"
   },
   {
+    "description": "Verifies that libtest positional filters after -- in a cargo test command allow test_name to run, respecting --exact and ignoring shell passthrough tokens.",
+    "filePath": "repo-rules/src/reference_convergence_gate.rs",
+    "name": "cargo_test_filter_matches_test",
+    "tags": [
+      "repo-rules",
+      "realism",
+      "reference-convergence"
+    ],
+    "testFile": "repo-rules/src/reference_convergence_gate_tests.rs"
+  },
+  {
     "description": "Checks whether a cargo test command selects a crate via -p/--package, --workspace, or dynamic realtime-budget-crates variables.",
     "filePath": "repo-rules/src/realtime_budget_gate.rs",
     "name": "cargo_test_targets_crate",
@@ -7768,6 +7801,17 @@
       "browser-api"
     ],
     "testFile": "site/integration/determinism.test.js"
+  },
+  {
+    "description": "Returns true when scripts/check-all.sh invokes an ignored-test step covering crate_name's test_name after cargo test --workspace.",
+    "filePath": "repo-rules/src/reference_convergence_gate.rs",
+    "name": "check_all_runs_convergence_after_parallel",
+    "tags": [
+      "repo-rules",
+      "realism",
+      "reference-convergence"
+    ],
+    "testFile": "repo-rules/src/reference_convergence_gate_tests.rs"
   },
   {
     "description": "Verifies that scripts/check-all.sh runs a serial ignored-test step for a crate after cargo test --workspace.",
@@ -8604,6 +8648,17 @@
     "filePath": "crates/simbiguity-render/src/bake/probes.rs",
     "name": "choose_volume_grid",
     "testFile": "crates/simbiguity-render/src/bake/tests.rs"
+  },
+  {
+    "description": "Returns true when .github/workflows/ci.yml has at least one run step executing crate_name's reference convergence test_name under -- --ignored.",
+    "filePath": "repo-rules/src/reference_convergence_gate.rs",
+    "name": "ci_covers_convergence_test",
+    "tags": [
+      "repo-rules",
+      "realism",
+      "reference-convergence"
+    ],
+    "testFile": "repo-rules/src/reference_convergence_gate_tests.rs"
   },
   {
     "description": "Verifies that .github/workflows/ci.yml has a run step executing a crate's ignored tests serially.",
@@ -11211,6 +11266,28 @@
     "testFile": "site/demos/landscape/erosion.test.js"
   },
   {
+    "description": "Returns true when a command or repo-local shell script it invokes runs crate_name's test_name with cargo test -- --ignored and a matching filter.",
+    "filePath": "repo-rules/src/reference_convergence_gate.rs",
+    "name": "command_covers_convergence_test",
+    "tags": [
+      "repo-rules",
+      "realism",
+      "reference-convergence"
+    ],
+    "testFile": "repo-rules/src/reference_convergence_gate_tests.rs"
+  },
+  {
+    "description": "Depth-bounded recursive helper for command_covers_convergence_test that prevents infinite script cycles.",
+    "filePath": "repo-rules/src/reference_convergence_gate.rs",
+    "name": "command_covers_convergence_test_depth",
+    "tags": [
+      "repo-rules",
+      "realism",
+      "reference-convergence"
+    ],
+    "testFile": "repo-rules/src/reference_convergence_gate_tests.rs"
+  },
+  {
     "description": "Checks whether a command or a repo-local shell script it invokes runs a crate's ignored tests serially.",
     "filePath": "repo-rules/src/realtime_budget_gate.rs",
     "name": "command_covers_realtime_crate",
@@ -11241,6 +11318,17 @@
       "static-checks"
     ],
     "testFile": "repo-rules/src/static_checks_tests.rs"
+  },
+  {
+    "description": "Returns true when a command invokes cargo test and forwards --ignored to the test harness after --.",
+    "filePath": "repo-rules/src/reference_convergence_gate.rs",
+    "name": "command_runs_ignored",
+    "tags": [
+      "repo-rules",
+      "realism",
+      "reference-convergence"
+    ],
+    "testFile": "repo-rules/src/reference_convergence_gate_tests.rs"
   },
   {
     "description": "Returns true when a shell command invokes cargo test with both --ignored and --test-threads=1.",
@@ -15733,6 +15821,17 @@
     "testFile": "crates/simbiguity-texture/src/weathering.rs"
   },
   {
+    "description": "Returns true when .codeyam/editor.json testRunners contains a runner executing crate_name's convergence test_name and matching sample_file in sourceFilePatterns and testFilePatterns.",
+    "filePath": "repo-rules/src/reference_convergence_gate.rs",
+    "name": "editor_runner_covers_convergence_test",
+    "tags": [
+      "repo-rules",
+      "realism",
+      "reference-convergence"
+    ],
+    "testFile": "repo-rules/src/reference_convergence_gate_tests.rs"
+  },
+  {
     "description": "Checks whether .codeyam/editor.json testRunners runs a crate serially and matches the test file in source and test patterns.",
     "filePath": "repo-rules/src/realtime_budget_gate.rs",
     "name": "editor_runner_covers_realtime_test",
@@ -18405,6 +18504,17 @@
       "realtime-budget"
     ],
     "testFile": "repo-rules/src/realtime_budget_gate_tests.rs"
+  },
+  {
+    "description": "Returns human-readable descriptions of every #[ignore = \"reference_convergence\"] test missing coverage in CI, scripts/check-all.sh, or .codeyam/editor.json.",
+    "filePath": "repo-rules/src/reference_convergence_gate.rs",
+    "name": "find_uncovered_reference_convergence_tests",
+    "tags": [
+      "repo-rules",
+      "realism",
+      "reference-convergence"
+    ],
+    "testFile": "repo-rules/src/reference_convergence_gate_tests.rs"
   },
   {
     "description": "Reports discovered timing tests missing from TIMING_TEST_INVENTORY and stale inventory entries.",
@@ -24298,6 +24408,17 @@
       "wasm-budget"
     ],
     "testFile": "repo-rules/src/wasm_budget_tests.rs"
+  },
+  {
+    "description": "Returns true when a shell token is a positional-argument forwarding placeholder such as \"$@\" or \"$*\".",
+    "filePath": "repo-rules/src/reference_convergence_gate.rs",
+    "name": "is_shell_arg_passthrough",
+    "tags": [
+      "repo-rules",
+      "realism",
+      "reference-convergence"
+    ],
+    "testFile": "repo-rules/src/reference_convergence_gate_tests.rs"
   },
   {
     "description": "Returns true when air temperature is below the +1 C rain-snow threshold so precipitation falls as snow.",
@@ -43076,6 +43197,17 @@
     "testFile": "repo-rules/src/timing_budget_tests.rs"
   },
   {
+    "description": "Scans one Rust source file and returns every #[test] function carrying #[ignore = \"reference_convergence\"].",
+    "filePath": "repo-rules/src/reference_convergence_gate.rs",
+    "name": "scan_convergence_tests_in_source",
+    "tags": [
+      "repo-rules",
+      "realism",
+      "reference-convergence"
+    ],
+    "testFile": "repo-rules/src/reference_convergence_gate_tests.rs"
+  },
+  {
     "description": "Finds every #[test] in one file's text with its module path, line and comment, plus the child modules it declares.",
     "filePath": "repo-rules/src/test_descriptions.rs",
     "name": "scan_source",
@@ -43103,6 +43235,17 @@
       "repo-rules"
     ],
     "testFile": "repo-rules/src/timing_budget_tests.rs"
+  },
+  {
+    "description": "Scans every Rust source file under crates/ and xtask/ for #[ignore = \"reference_convergence\"] tests.",
+    "filePath": "repo-rules/src/reference_convergence_gate.rs",
+    "name": "scan_workspace_convergence_tests",
+    "tags": [
+      "repo-rules",
+      "realism",
+      "reference-convergence"
+    ],
+    "testFile": "repo-rules/src/reference_convergence_gate_tests.rs"
   },
   {
     "description": "Scans Rust source files under crates/ and xtask/ to discover every timing test.",
@@ -43341,6 +43484,17 @@
       "house-culling"
     ],
     "testFile": "crates/simbiguity-render/src/frame.rs"
+  },
+  {
+    "description": "Inspects a repo-local shell script (following nested scripts up to depth 3) to confirm it runs a crate's ignored convergence test with a matching filter.",
+    "filePath": "repo-rules/src/reference_convergence_gate.rs",
+    "name": "script_covers_convergence_test",
+    "tags": [
+      "repo-rules",
+      "realism",
+      "reference-convergence"
+    ],
+    "testFile": "repo-rules/src/reference_convergence_gate_tests.rs"
   },
   {
     "description": "Reads a repo-local shell script and checks whether its commands or nested scripts cover a crate serially.",
@@ -47357,6 +47511,17 @@
       "repo-rules"
     ],
     "testFile": "repo-rules/src/timing_budget_tests.rs"
+  },
+  {
+    "description": "Strips matching outer single or double quotes from a shell token.",
+    "filePath": "repo-rules/src/reference_convergence_gate.rs",
+    "name": "strip_quotes",
+    "tags": [
+      "repo-rules",
+      "realism",
+      "reference-convergence"
+    ],
+    "testFile": "repo-rules/src/reference_convergence_gate_tests.rs"
   },
   {
     "description": "Removes a pub or pub(...) prefix from a line.",

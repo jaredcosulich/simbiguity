@@ -226,7 +226,7 @@ pub const TIMING_TEST_INVENTORY: &[InventoryEntry] = &[
 
 /// Collects every `.rs` file under `crates/` and `xtask/`, sorted by path,
 /// returning `(repo_relative_forward_slash_path, source_text)` pairs.
-fn collect_workspace_rs_sources(root: &Path) -> Result<Vec<(String, String)>, String> {
+pub(crate) fn collect_workspace_rs_sources(root: &Path) -> Result<Vec<(String, String)>, String> {
     let mut files = Vec::new();
     for top in ["crates", "xtask"] {
         let dir = root.join(top);
@@ -251,7 +251,7 @@ fn collect_workspace_rs_sources(root: &Path) -> Result<Vec<(String, String)>, St
 
 /// Visits every `#[test]` function in `text`, passing its collected attributes,
 /// function name, and full function body to `visit`.
-fn for_each_test_fn(text: &str, mut visit: impl FnMut(&[&str], String, &str)) {
+pub(crate) fn for_each_test_fn(text: &str, mut visit: impl FnMut(&[&str], String, &str)) {
     let lines: Vec<&str> = text.lines().collect();
     let mut i = 0;
 

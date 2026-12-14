@@ -806,8 +806,11 @@ fn every_3d_demo_uses_the_realistic_look() {
 
 /// Two independent path-traced reference renders of the flagship period room
 /// with different random seeds agree to within FLIP <= 0.01, confirming the
-/// Monte Carlo reference has converged.
+/// Monte Carlo reference has converged. Because a full reference render is costly,
+/// this check is separated into its own CI step so it does not block the default
+/// parallel suite.
 #[test]
+#[ignore = "reference_convergence"]
 fn flagship_reference_has_converged() {
     let demo = build_demo("flagship-room").expect("flagship-room must build");
     let ref_a = render_reference_with_seed(&demo.scene, &demo.camera, 64, 40, 1536, 0);
@@ -900,8 +903,11 @@ fn walk_flip_vs_reference() {
 
 /// Two independent path-traced reference renders of the walkable house demo
 /// with different random seeds agree to within FLIP <= 0.01, confirming the
-/// Monte Carlo reference has converged.
+/// Monte Carlo reference has converged. Because a full reference render is costly,
+/// this check is separated into its own CI step so it does not block the default
+/// parallel suite.
 #[test]
+#[ignore = "reference_convergence"]
 fn house_reference_has_converged() {
     let demo = build_demo("house").expect("house canonical demo must build");
     let ref_a = render_reference_with_seed(&demo.scene, &demo.camera, 32, 20, 10240, 0);

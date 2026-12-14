@@ -4506,6 +4506,12 @@
     "testFile": "crates/simbiguity-render-wasm/src/gallery_scene.rs"
   },
   {
+    "description": "Non-generic core baking only the sRGB albedo [`Image`], skipping normal, height, roughness and cavity-AO map synthesis for 2D preview callers.",
+    "filePath": "crates/simbiguity-texture/src/maps.rs",
+    "name": "bake_albedo_dyn",
+    "testFile": "crates/simbiguity-texture/src/maps.rs"
+  },
+  {
     "description": "Bakes live sand or alpine snow albedo, wind micro-ripples, and 15-degree lee shadow shading onto the dune surface texture.",
     "filePath": "crates/simbiguity-aeolian-wasm/src/geometry.rs",
     "name": "bake_dune_texture",
@@ -19147,6 +19153,12 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-waves-wasm/src/ocean_pack.rs"
+  },
+  {
+    "description": "Albedo-only `size × size` image matching [`end_grain_from_rings`]`::albedo` bit-for-bit without synthesising normal, height, roughness, or AO maps.",
+    "filePath": "crates/simbiguity-texture/src/wood_rings.rs",
+    "name": "end_grain_albedo_from_rings",
+    "testFile": "crates/simbiguity-texture/src/wood_rings.rs"
   },
   {
     "description": "Bakes a concentric cut-trunk end-grain cross-section MaterialMaps texture with pith, medullary rays, sapwood shift, and fissured bark from annual ring widths.",
@@ -41534,17 +41546,6 @@
     "testFile": "crates/simbiguity-plants-wasm/src/hud.rs"
   },
   {
-    "description": "Appends a fixed-decimal JSON numeric key-value pair to the growth-rings JSON buffer.",
-    "filePath": "crates/simbiguity-plants-wasm/src/rings.rs",
-    "name": "push_kv_fixed",
-    "tags": [
-      "plants",
-      "rings",
-      "wasm"
-    ],
-    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
-  },
-  {
     "description": "Appends a JSON key and fixed-point decimal value to a snow readout buffer without core::fmt.",
     "filePath": "crates/simbiguity-snow-wasm/src/readouts.rs",
     "name": "push_kv_fixed",
@@ -41578,17 +41579,6 @@
     "filePath": "crates/simbiguity-plants-wasm/src/hud.rs",
     "name": "push_kv_u64",
     "testFile": "crates/simbiguity-plants-wasm/src/hud.rs"
-  },
-  {
-    "description": "Appends an unsigned integer JSON key-value pair to the growth-rings JSON buffer.",
-    "filePath": "crates/simbiguity-plants-wasm/src/rings.rs",
-    "name": "push_kv_u64",
-    "tags": [
-      "plants",
-      "rings",
-      "wasm"
-    ],
-    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
   },
   {
     "description": "Fallback fixed-point writer for magnitudes `abs * 10^dec >= 9e15` where scaling into `u64` would lose precision or overflow.",
@@ -50579,6 +50569,12 @@
       "render"
     ],
     "testFile": "crates/simbiguity-reference/src/render.rs"
+  },
+  {
+    "description": "Evaluates one end-grain texel at `(u, v)` against cumulative ring boundaries `cum` and per-ring latewood fractions `lw`.",
+    "filePath": "crates/simbiguity-texture/src/wood_rings.rs",
+    "name": "shade_end_grain_texel",
+    "testFile": "crates/simbiguity-texture/src/wood_rings.rs"
   },
   {
     "description": "Evaluates probe, sky-IBL, or ambient indirect bounce irradiance for isolated live-pass FLIP attribution.",
@@ -61720,6 +61716,12 @@
       "textures"
     ],
     "testFile": "crates/simbiguity-texture/src/wood.rs"
+  },
+  {
+    "description": "Albedo-only `size × size` image matching [`wood_from_rings`]`::albedo` bit-for-bit without synthesising normal, height, roughness, or AO maps.",
+    "filePath": "crates/simbiguity-texture/src/wood_rings.rs",
+    "name": "wood_albedo_from_rings",
+    "testFile": "crates/simbiguity-texture/src/wood_rings.rs"
   },
   {
     "description": "Bakes a longitudinal sawn plank MaterialMaps texture driven directly by explicit annual ring widths and per-ring latewood fractions.",

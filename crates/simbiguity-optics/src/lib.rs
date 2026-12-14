@@ -20,6 +20,9 @@
 //!   cones that un-stretch anamorphic pictures.
 //! - **The camera obscura** ([`obscura::CameraObscura`]): all of the
 //!   above for a dark room with a hole in the wall.
+//! - **Pool-floor caustics** ([`caustics`]): sunlight refracted through a wavy
+//!   water surface with Fresnel transmission loss, conserving energy across the
+//!   floor light map.
 //!
 //! ## Units and conventions
 //!
@@ -49,6 +52,7 @@ extern crate alloc;
 extern crate std;
 
 pub mod aperture;
+pub mod caustics;
 pub mod error;
 pub mod lens;
 pub mod mirror;
@@ -57,6 +61,10 @@ pub mod ray_matrix;
 pub mod trace;
 
 pub use aperture::{f_number, image_illuminance, rayleigh_optimum, Pinhole, GREEN};
+pub use caustics::{
+    caustic_irradiance, caustic_irradiance_grid, fresnel_transmittance, water_lens_focal_depth,
+    water_lens_heights, CausticMap, WATER_REFRACTIVE_INDEX,
+};
 pub use error::OpticsError;
 pub use lens::{lensmaker, Image, ThinLens};
 pub use mirror::{reflect, ConeMirror, CylinderMirror, PlaneMirror, SphericalMirror};

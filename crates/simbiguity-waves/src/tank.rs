@@ -353,6 +353,52 @@ impl Tank {
         Ok(())
     }
 
+    /// Drops a smooth circular ripple impulse centred at `(x, y)` metres with
+    /// radius `radius` metres and peak height `amplitude`. Both `cur` and
+    /// `prev` are displaced equally so the water starts from rest and expands
+    /// outward as a single clean ring.
+    ///
+    /// # Errors
+    /// [`WaveError::OutOfBounds`] if `(x, y)` is outside the tank;
+    /// [`WaveError::InvalidParameter`] if `radius` is non-positive or
+    /// `amplitude` is not finite.
+    pub fn drop_impulse(
+        &mut self,
+        x: f64,
+        y: f64,
+        radius: f64,
+        amplitude: f64,
+    ) -> Result<(), WaveError> {
+        positive(radius, "drop radius")?;
+        if !amplitude.is_finite() {
+            return Err(WaveError::InvalidParameter("drop amplitude"));
+        }
+        let _ = self.cell_at(x, y)?;
+        let h = self.params.spacing;
+        let i0 = (float::floor((x - radius) / h) as isize).max(1) as usize;
+        let i1 = (float::floor((x + radius) / h) as isize + 1).min(self.nx as isize - 2) as usize;
+        let j0 = (float::floor((y - radius) / h) as isize).max(1) as usize;
+        let j1 = (float::floor((y + radius) / h) as isize + 1).min(self.ny as isize - 2) as usize;
+        for j in j0..=j1 {
+            let dy = j as f64 * h - y;
+            for i in i0..=i1 {
+                let k = j * self.nx + i;
+                if self.wall[k] {
+                    continue;
+                }
+                let dx = i as f64 * h - x;
+                let r = float::sqrt(dx * dx + dy * dy);
+                if r < radius {
+                    let w = 0.5 * (1.0 + float::cos(core::f64::consts::PI * r / radius));
+                    let dh = amplitude * w;
+                    self.cur[k] += dh;
+                    self.prev[k] += dh;
+                }
+            }
+        }
+        Ok(())
+    }
+
     /// Advances one time step.
     pub fn advance(&mut self) {
         let nx = self.nx;
@@ -794,5 +840,45 @@ mod tests {
         assert!(tank.sources().is_empty());
         assert!(tank.field().iter().all(|u| *u == 0.0));
         assert!(tank.walls()[2 * 21 + 2]);
+    }
+
+    /// `drop_impulse` raises a smooth circular bump centred at `(x, y)` that
+    /// starts from rest and expands symmetrically outward on subsequent steps,
+    /// while rejecting out-of-bounds centres and non-positive radii.
+    #[test]
+    fn drop_impulse_launches_symmetric_ring_and_validates_inputs() {
+        let mut tank = small(0.5).unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(
+            tank.drop_impulse(5.0, 0.5, 0.1, 0.02),
+            Err(WaveError::OutOfBounds)
+        );
+        assert!(matches!(
+            tank.drop_impulse(0.5, 0.5, 0.0, 0.02),
+            Err(WaveError::InvalidParameter(_))
+        ));
+        assert!(matches!(
+            tank.drop_impulse(0.5, 0.5, 0.1, f64::NAN),
+            Err(WaveError::InvalidParameter(_))
+        ));
+
+        tank.drop_impulse(0.5, 0.5, 0.15, 0.05)
+            .unwrap_or_else(|e| panic!("{e}"));
+        let centre_idx = 10 * 21 + 10;
+        let initial_centre = tank.field()[centre_idx];
+        assert!(
+            (initial_centre - 0.05).abs() < 1e-12,
+            "expected peak 0.05 at centre, got {initial_centre}"
+        );
+        // Symmetric neighbours equidistant from centre match
+        assert!((tank.field()[10 * 21 + 12] - tank.field()[10 * 21 + 8]).abs() < 1e-12);
+        assert!((tank.field()[12 * 21 + 10] - tank.field()[8 * 21 + 10]).abs() < 1e-12);
+
+        for _ in 0..8 {
+            tank.advance();
+        }
+        // Centre subsides as the circular wave expands symmetrically outward
+        assert!(tank.field()[centre_idx] < initial_centre);
+        assert!((tank.field()[10 * 21 + 13] - tank.field()[10 * 21 + 7]).abs() < 1e-12);
+        assert!((tank.field()[13 * 21 + 10] - tank.field()[7 * 21 + 10]).abs() < 1e-12);
     }
 }

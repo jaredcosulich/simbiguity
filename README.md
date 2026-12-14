@@ -261,6 +261,14 @@ double as the reference for how your own project can embed the engines.
   profile chart
   ([`crates/simbiguity-wind`](crates/simbiguity-wind);
   bridge: [`crates/simbiguity-wind-wasm`](crates/simbiguity-wind-wasm)).
+- [Caustics: dancing light on a pool floor](site/demos/caustics/) — touch or drag a live
+  `simbiguity-waves` ripple tank to watch each wave crest refract sunlight by Snell's law
+  (`n = 1.333`) with Fresnel transmission (`97.96%` at normal incidence) into bright moving
+  caustic nets while conserving total floor power (`1.000×` mean irradiance), or switch to a
+  single-bump spherical water lens (`R = 0.25 m`) to watch light focus sharply at
+  `f = nR/(n−1) = 1.00 m` and blur beyond it
+  ([`crates/simbiguity-optics/src/caustics.rs`](crates/simbiguity-optics/src/caustics.rs);
+  bridge: [`crates/simbiguity-optics-wasm`](crates/simbiguity-optics-wasm)).
 
 To run them locally you need the `wasm32-unknown-unknown` target
 (`rustup target add wasm32-unknown-unknown`) and Python 3 for a static server:

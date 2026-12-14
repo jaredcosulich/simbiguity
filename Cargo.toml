@@ -26,6 +26,11 @@ opt-level = 3
 [profile.dev.package.simbiguity-waves]
 opt-level = 3
 
+# The caustics solver refracts 256x256 height grids within a 2 ms real-time budget;
+# optimise simbiguity-optics in dev/test builds so budget checks match release speed.
+[profile.dev.package.simbiguity-optics]
+opt-level = 3
+
 # The fluid solver steps tens of thousands of cells every frame (a 3D smoke
 # box is ~23 000 cells, each traced back along the flow and solved for
 # pressure). Optimise it for speed in tests and in the release WASM, where

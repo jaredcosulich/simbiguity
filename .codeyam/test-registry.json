@@ -3460,6 +3460,62 @@
       "runner": "cargo"
     },
     {
+      "description": "Waves only redistribute refracted sunlight: total floor power must match total Fresnel-transmitted power within `<= 1e-9` relative error for wavy surfaces under overhead and oblique sun and on rectangular grids.",
+      "format": "cargo",
+      "key": "caustics::tests::caustic_energy_conserved",
+      "registeredAt": "2026-12-14T16:58:04Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "Invalid grids, non-finite heights, non-positive spacing/depth, bad refractive index, and below-horizon sun vectors are all rejected with `OpticsError::InvalidParameter`.",
+      "format": "cargo",
+      "key": "caustics::tests::caustic_irradiance_rejects_invalid_inputs",
+      "registeredAt": "2026-12-14T16:58:04Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "`CausticMap` accessors safely return `0.0` for out-of-bounds indices and degenerate `flat_irradiance`, and an oblique sun shifts a centred water lens's brightest spot laterally away from the sun.",
+      "format": "cargo",
+      "key": "caustics::tests::caustic_map_accessors_and_oblique_sun_shift",
+      "registeredAt": "2026-12-14T16:58:04Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "",
+      "format": "cargo",
+      "key": "caustics::tests::caustics_256x256",
+      "registeredAt": "2026-12-14T16:58:04Z",
+      "runner": "realtime-budget"
+    },
+    {
+      "description": "A completely flat water surface bends every sunlight ray by the same angle, so floor irradiance ratio must equal `1.0 ± 1e-12` at every cell for both overhead and oblique sunlight.",
+      "format": "cargo",
+      "key": "caustics::tests::flat_surface_gives_uniform_light",
+      "registeredAt": "2026-12-14T16:58:04Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "At normal incidence (`cos_i = 1.0`) from air (`n1 = 1.0`) into water (`n2 = 1.333`), unpolarised Fresnel transmittance is `1 - ((n - 1)/(n + 1))² ≈ 0.9796` within `±1e-3`, decreases toward grazing angles, and returns `0.0` for TIR or invalid inputs.",
+      "format": "cargo",
+      "key": "caustics::tests::normal_incidence_transmittance",
+      "registeredAt": "2026-12-14T16:58:04Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "A spherical-cap water lens of radius `R = 0.25 m` (`n = 1.333`) focuses parallel overhead sunlight at `f = n·R / (n − 1) ≈ 1.00 m ± 5%`: both the analytic focal depth and the simulated peak-irradiance depth match within tolerance, and brightness drops off shallower and deeper.",
+      "format": "cargo",
+      "key": "caustics::tests::water_lens_focal_depth",
+      "registeredAt": "2026-12-14T16:58:04Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "Computing a `256 × 256` caustic irradiance map must stay within the `<= 2 ms` real-time budget so games and interactive demos can run it every frame.",
+      "format": "cargo",
+      "key": "caustics_256x256",
+      "registeredAt": "2026-12-14T16:58:04Z",
+      "runner": "realtime-budget"
+    },
+    {
       "description": "The cost of continuous collision in a room of 200 bodies is paid only by the bodies that need it: in a second of 20 keys falling among 180 resting boxes, never more than the 20 keys (plus nothing else) are swept in any step. (Wall-clock cost is machine-dependent and is reported by the `drop_table` example instead.)",
       "file": "crates/simbiguity-physics/src/ccd_scene_tests.rs",
       "format": "cargo",
@@ -29557,7 +29613,7 @@
       "file": "crates/simbiguity-waves/src/tank.rs",
       "format": "cargo",
       "key": "tank::tests::a_barrier_leaves_its_slit_open",
-      "line": 738,
+      "line": 784,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -29566,7 +29622,7 @@
       "file": "crates/simbiguity-waves/src/tank.rs",
       "format": "cargo",
       "key": "tank::tests::a_checkerboard_stays_bounded_at_the_limit",
-      "line": 683,
+      "line": 729,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -29575,7 +29631,7 @@
       "file": "crates/simbiguity-waves/src/tank.rs",
       "format": "cargo",
       "key": "tank::tests::a_line_source_fills_its_column",
-      "line": 715,
+      "line": 761,
       "registeredAt": "2026-12-06T16:38:00.568026473+00:00",
       "runner": "cargo"
     },
@@ -29602,7 +29658,7 @@
       "file": "crates/simbiguity-waves/src/tank.rs",
       "format": "cargo",
       "key": "tank::tests::calm_stills_the_tank",
-      "line": 780,
+      "line": 826,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -29611,7 +29667,7 @@
       "file": "crates/simbiguity-waves/src/tank.rs",
       "format": "cargo",
       "key": "tank::tests::cells_are_found_from_positions",
-      "line": 704,
+      "line": 750,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -29620,7 +29676,7 @@
       "file": "crates/simbiguity-waves/src/tank.rs",
       "format": "cargo",
       "key": "tank::tests::cfl_violation_is_an_error",
-      "line": 665,
+      "line": 711,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -29629,7 +29685,7 @@
       "file": "crates/simbiguity-waves/src/tank.rs",
       "format": "cargo",
       "key": "tank::tests::double_slit_fringe_spacing",
-      "line": 642,
+      "line": 688,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -29638,8 +29694,15 @@
       "file": "crates/simbiguity-waves/src/tank.rs",
       "format": "cargo",
       "key": "tank::tests::double_slit_layout_puts_the_barrier_after_the_sponge",
-      "line": 728,
+      "line": 774,
       "registeredAt": "2026-12-06T16:38:00.568026473+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`drop_impulse` raises a smooth circular bump centred at `(x, y)` that starts from rest and expands symmetrically outward on subsequent steps, while rejecting out-of-bounds centres and non-positive radii.",
+      "format": "cargo",
+      "key": "tank::tests::drop_impulse_launches_symmetric_ring_and_validates_inputs",
+      "registeredAt": "2026-12-14T16:58:04Z",
       "runner": "cargo"
     },
     {
@@ -29647,7 +29710,7 @@
       "file": "crates/simbiguity-waves/src/tank.rs",
       "format": "cargo",
       "key": "tank::tests::fringe_spacing_on_a_hand_made_profile",
-      "line": 768,
+      "line": 814,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -29692,7 +29755,7 @@
       "file": "crates/simbiguity-waves/src/tank.rs",
       "format": "cargo",
       "key": "tank::tests::walls_hold_the_water_still",
-      "line": 751,
+      "line": 797,
       "registeredAt": "2026-12-06T16:28:10.752327930+00:00",
       "runner": "cargo"
     },
@@ -30871,7 +30934,7 @@
       "file": "site/js/engines/engines.test.js",
       "format": "junit-xml",
       "key": "test › circuit_class_binds_circuits_to_the_given_exports",
-      "line": 131,
+      "line": 133,
       "registeredAt": "2026-12-06T23:02:42.584534821+00:00",
       "runner": "node"
     },
@@ -30880,7 +30943,7 @@
       "file": "site/js/engines/engines.test.js",
       "format": "junit-xml",
       "key": "test › circuits_module_builds_circuits_through_the_renamed_exports",
-      "line": 123,
+      "line": 125,
       "registeredAt": "2026-12-06T22:58:32.407578631+00:00",
       "runner": "node"
     },
@@ -30889,7 +30952,7 @@
       "file": "site/js/engines/engines.test.js",
       "format": "junit-xml",
       "key": "test › circuits_view_module_offers_the_3d_circuit_class",
-      "line": 157,
+      "line": 159,
       "registeredAt": "2026-12-06T22:58:32.407591931+00:00",
       "runner": "node"
     },
@@ -31218,6 +31281,15 @@
       "runner": "node"
     },
     {
+      "description": "",
+      "file": "site/demos/caustics/state.test.js",
+      "format": "junit-xml",
+      "key": "test › clamps values to bounds and handles non-finite inputs",
+      "line": 31,
+      "registeredAt": "2026-12-14T16:58:04Z",
+      "runner": "node"
+    },
+    {
       "description": "Clamps out-of-range voltages identically to the boundary endpoints.",
       "file": "site/demos/neurons/chart-primitives.test.js",
       "format": "junit-xml",
@@ -31470,12 +31542,30 @@
       "runner": "node"
     },
     {
+      "description": "",
+      "file": "site/demos/caustics/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › computes relative difference and guards zero transmitted power",
+      "line": 14,
+      "registeredAt": "2026-12-14T16:58:04Z",
+      "runner": "node"
+    },
+    {
       "description": "Each scene computes the right panel visibility, legend visibility, and parent selector state.",
       "file": "site/demos/life/controls.test.js",
       "format": "junit-xml",
       "key": "test › computes visibility flags and labels across all scenes",
       "line": 137,
       "registeredAt": "2026-12-10T21:49:24.529758138+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "",
+      "file": "site/demos/caustics/depth-chart.test.js",
+      "format": "junit-xml",
+      "key": "test › computes y headroom and monotonic x and y coordinate transforms",
+      "line": 37,
+      "registeredAt": "2026-12-14T16:58:04Z",
       "runner": "node"
     },
     {
@@ -32073,6 +32163,15 @@
       "runner": "node"
     },
     {
+      "description": "",
+      "file": "site/js/engines/optics.test.js",
+      "format": "junit-xml",
+      "key": "test › decodes all twelve f64 pool metrics in order",
+      "line": 29,
+      "registeredAt": "2026-12-14T16:58:04Z",
+      "runner": "node"
+    },
+    {
       "description": "A zero-sized atlas is just its two size words; it decodes to no texels rather than being refused.",
       "file": "site/js/command-decode.test.js",
       "format": "junit-xml",
@@ -32232,6 +32331,15 @@
       "key": "test › decodes pair buffer with locked phase and beat period",
       "line": 34,
       "registeredAt": "2026-12-11T01:13:25.369512061+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "",
+      "file": "site/js/engines/optics.test.js",
+      "format": "junit-xml",
+      "key": "test › decodes paired depth and peakRatio floats and handles empty input",
+      "line": 51,
+      "registeredAt": "2026-12-14T16:58:04Z",
       "runner": "node"
     },
     {
@@ -33553,7 +33661,7 @@
       "file": "site/js/engines/engines.test.js",
       "format": "junit-xml",
       "key": "test › every_engine_module_accepts_its_own_version",
-      "line": 68,
+      "line": 70,
       "registeredAt": "2026-12-06T22:58:32.407496758+00:00",
       "runner": "node"
     },
@@ -33562,7 +33670,7 @@
       "file": "site/js/engines/engines.test.js",
       "format": "junit-xml",
       "key": "test › every_engine_module_lists_its_version_export",
-      "line": 87,
+      "line": 89,
       "registeredAt": "2026-12-06T22:58:32.407524419+00:00",
       "runner": "node"
     },
@@ -33571,7 +33679,7 @@
       "file": "site/js/engines/engines.test.js",
       "format": "junit-xml",
       "key": "test › every_engine_module_refuses_another_version",
-      "line": 79,
+      "line": 81,
       "registeredAt": "2026-12-06T22:58:32.407510478+00:00",
       "runner": "node"
     },
@@ -33580,7 +33688,7 @@
       "file": "site/js/engines/engines.test.js",
       "format": "junit-xml",
       "key": "test › every_loader_refuses_a_wasm_that_is_not_a_bridge",
-      "line": 97,
+      "line": 99,
       "registeredAt": "2026-12-06T22:58:32.407537890+00:00",
       "runner": "node"
     },
@@ -34023,6 +34131,15 @@
       "key": "test › falls back to rated volts for an unreadable v token",
       "line": 30,
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "",
+      "file": "site/demos/caustics/state.test.js",
+      "format": "junit-xml",
+      "key": "test › falls back to ripples defaults on empty or invalid hash",
+      "line": 42,
+      "registeredAt": "2026-12-14T16:58:04Z",
       "runner": "node"
     },
     {
@@ -34593,6 +34710,15 @@
       "runner": "node"
     },
     {
+      "description": "",
+      "file": "site/demos/caustics/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › formats bridge metrics and falls back to analytic focal depth when non-lens",
+      "line": 58,
+      "registeredAt": "2026-12-14T16:58:04Z",
+      "runner": "node"
+    },
+    {
       "description": "Bright indoor and outdoor luminance at or above 10 cd/m² displays one decimal place.",
       "file": "site/js/exposure-format.test.js",
       "format": "junit-xml",
@@ -34635,6 +34761,15 @@
       "key": "test › formats cloud base height and cloud type for active clouds",
       "line": 102,
       "registeredAt": "2026-12-09T03:32:29.607526194+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "",
+      "file": "site/demos/caustics/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › formats control values and button flags for ripples and lens presets",
+      "line": 34,
+      "registeredAt": "2026-12-14T16:58:04Z",
       "runner": "node"
     },
     {
@@ -35076,6 +35211,15 @@
       "key": "test › formats storm seconds, years, kyr and Myr cleanly",
       "line": 93,
       "registeredAt": "2026-12-09T23:15:00.877948308+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "",
+      "file": "site/demos/caustics/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › formats sub-1e-12 errors as machine zero and larger values exponentially",
+      "line": 24,
+      "registeredAt": "2026-12-14T16:58:04Z",
       "runner": "node"
     },
     {
@@ -35664,6 +35808,15 @@
       "runner": "node"
     },
     {
+      "description": "",
+      "file": "site/demos/caustics/depth-chart.test.js",
+      "format": "junit-xml",
+      "key": "test › handles missing canvas or empty profile safely",
+      "line": 75,
+      "registeredAt": "2026-12-14T16:58:04Z",
+      "runner": "node"
+    },
+    {
       "description": "Sandbox API cell data accesses work",
       "file": "site/integration/sandbox-api.test.js",
       "format": "junit-xml",
@@ -36195,6 +36348,15 @@
       "runner": "node"
     },
     {
+      "description": "",
+      "file": "site/demos/caustics/state.test.js",
+      "format": "junit-xml",
+      "key": "test › initializes to gentle ripples defaults",
+      "line": 18,
+      "registeredAt": "2026-12-14T16:58:04Z",
+      "runner": "node"
+    },
+    {
       "description": "Sandbox API initialization succeeds",
       "file": "site/integration/sandbox-api.test.js",
       "format": "junit-xml",
@@ -36244,7 +36406,7 @@
       "file": "site/js/engines/engines.test.js",
       "format": "junit-xml",
       "key": "test › instantiate_accepts_bytes_and_compiled_modules",
-      "line": 105,
+      "line": 107,
       "registeredAt": "2026-12-06T22:58:32.407551600+00:00",
       "runner": "node"
     },
@@ -37144,7 +37306,7 @@
       "file": "site/js/engines/engines.test.js",
       "format": "junit-xml",
       "key": "test › load_bridge_names_the_file_it_expected",
-      "line": 114,
+      "line": 116,
       "registeredAt": "2026-12-06T22:58:32.407565201+00:00",
       "runner": "node"
     },
@@ -37344,6 +37506,15 @@
       "key": "test › maps center click to depth zero",
       "line": 16,
       "registeredAt": "2026-12-10T22:31:57.032450678+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "",
+      "file": "site/demos/caustics/state.test.js",
+      "format": "junit-xml",
+      "key": "test › maps client coordinates into pool metres with 5 percent edge margins",
+      "line": 103,
+      "registeredAt": "2026-12-14T16:58:04Z",
       "runner": "node"
     },
     {
@@ -38676,6 +38847,15 @@
       "key": "test › parses all four materials demo state slices at once",
       "line": 274,
       "registeredAt": "2026-12-08T21:25:11.386272766+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "",
+      "file": "site/demos/caustics/state.test.js",
+      "format": "junit-xml",
+      "key": "test › parses and clamps all supported hash query fields",
+      "line": 58,
+      "registeredAt": "2026-12-14T16:58:04Z",
       "runner": "node"
     },
     {
@@ -41217,6 +41397,15 @@
       "runner": "node"
     },
     {
+      "description": "",
+      "file": "site/demos/caustics/depth-chart.test.js",
+      "format": "junit-xml",
+      "key": "test › renders profile curve, ticks, and optional focal depth annotation",
+      "line": 58,
+      "registeredAt": "2026-12-14T16:58:04Z",
+      "runner": "node"
+    },
+    {
       "description": "Formats exact rational ratios, expected counts, and observed counts per phenotype.",
       "file": "site/demos/life/cross-panel.test.js",
       "format": "junit-xml",
@@ -43116,6 +43305,15 @@
       "runner": "node"
     },
     {
+      "description": "",
+      "file": "site/demos/caustics/state.test.js",
+      "format": "junit-xml",
+      "key": "test › scales proportionally and caps at pool span limit",
+      "line": 95,
+      "registeredAt": "2026-12-14T16:58:04Z",
+      "runner": "node"
+    },
+    {
       "description": "A live page runs the frame's real time times its speed: a 50 ms frame at a minute a second is 3 simulated seconds.",
       "file": "site/js/demo-clock.test.js",
       "format": "junit-xml",
@@ -43257,6 +43455,15 @@
       "key": "test › serializes scene preset count and mendel mode concisely",
       "line": 70,
       "registeredAt": "2026-12-10T21:49:24.529758138+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "",
+      "file": "site/demos/caustics/state.test.js",
+      "format": "junit-xml",
+      "key": "test › serializes state and includes radius only for lens preset",
+      "line": 77,
+      "registeredAt": "2026-12-14T16:58:04Z",
       "runner": "node"
     },
     {
@@ -44520,6 +44727,15 @@
       "runner": "node"
     },
     {
+      "description": "",
+      "file": "site/js/engines/optics.test.js",
+      "format": "junit-xml",
+      "key": "test › surfaces bridge last error when pool creation fails",
+      "line": 124,
+      "registeredAt": "2026-12-14T16:58:04Z",
+      "runner": "node"
+    },
+    {
       "description": "Verifies that flocks-bridge surfaces constructor errors and frees handle once.",
       "file": "site/js/flocks-bridge.test.js",
       "format": "junit-xml",
@@ -45582,6 +45798,15 @@
       "runner": "node"
     },
     {
+      "description": "",
+      "file": "site/demos/caustics/state.test.js",
+      "format": "junit-xml",
+      "key": "test › updates preset and playing flag for static, dynamic, and fixed-step modes",
+      "line": 120,
+      "registeredAt": "2026-12-14T16:58:04Z",
+      "runner": "node"
+    },
+    {
       "description": "Verifies that controls updates sliders, outputs, aria-pressed flags and crosshair.",
       "file": "site/demos/landscape/controls.test.js",
       "format": "junit-xml",
@@ -45883,7 +46108,7 @@
       "file": "site/js/engines/engines.test.js",
       "format": "junit-xml",
       "key": "test › view_classes_reads_errors_from_the_bridge_it_was_given",
-      "line": 142,
+      "line": 144,
       "registeredAt": "2026-12-06T23:02:42.584554720+00:00",
       "runner": "node"
     },
@@ -46083,6 +46308,15 @@
       "key": "test › wrapper_refuses_an_unsupported_version",
       "line": 32,
       "registeredAt": "2026-12-06T22:58:32.407394354+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "",
+      "file": "site/js/engines/optics.test.js",
+      "format": "junit-xml",
+      "key": "test › wraps CausticPool methods and splits surface and floor RGBA views",
+      "line": 64,
+      "registeredAt": "2026-12-14T16:58:04Z",
       "runner": "node"
     },
     {
@@ -48751,6 +48985,13 @@
       "key": "tests::opening_the_door_lets_the_clock_through",
       "line": 357,
       "registeredAt": "2026-12-06T22:01:29.273470759+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Exercises the full `simbiguity-optics-wasm` C ABI surface: version and Fresnel helpers, pool creation/calm/add_source/drop/step/set_lens, `optics_pool_eval` metrics + RGBA frames, `optics_pool_depth_profile`, and clean error handling on invalid handles and arguments.",
+      "format": "cargo",
+      "key": "tests::optics_wasm_bridge_round_trips_pool_eval_and_depth_profile",
+      "registeredAt": "2026-12-14T16:58:04Z",
       "runner": "cargo"
     },
     {

@@ -61,6 +61,8 @@ mod tests {
         "simbiguity_turbid_wasm.simd.wasm",
         "simbiguity_wind_wasm.wasm",
         "simbiguity_wind_wasm.simd.wasm",
+        "simbiguity_optics_wasm.wasm",
+        "simbiguity_optics_wasm.simd.wasm",
     ];
 
     use crate::repo_root;

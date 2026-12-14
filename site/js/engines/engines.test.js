@@ -25,6 +25,7 @@ import * as snow from "./snow.js";
 import * as hemodynamics from "./hemodynamics.js";
 import * as neurons from "./neurons.js";
 import * as turbid from "./turbid.js";
+import * as optics from "./optics.js";
 import { circuitClass } from "../simbiguity.js";
 import { viewClasses } from "../simbiguity-render.js";
 
@@ -49,6 +50,7 @@ const MODULES = [
   { mod: hemodynamics, load: hemodynamics.loadHemodynamics, fromExports: hemodynamics.hemodynamicsFromExports },
   { mod: neurons, load: neurons.loadNeurons, fromExports: neurons.neuronsFromExports },
   { mod: turbid, load: turbid.loadTurbid, fromExports: turbid.turbidFromExports },
+  { mod: optics, load: optics.loadOptics, fromExports: optics.opticsFromExports },
 ];
 
 /** Fake exports for `mod` that report `version` and have every export. */

@@ -123,6 +123,12 @@ pub const TIMING_TEST_INVENTORY: &[InventoryEntry] = &[
         kind: TimingKind::RealtimeBudget,
         guards: "128x128x16 3D wind field step + 1024 point queries within 4 ms advisory real-time budget",
     },
+    InventoryEntry {
+        file: "crates/simbiguity-optics/tests/caustics_budget.rs",
+        test: "caustics_256x256",
+        kind: TimingKind::RealtimeBudget,
+        guards: "256x256 pool-floor caustic irradiance map stays within 2 ms real-time budget",
+    },
     // Same-run reference ratio regression guards
     InventoryEntry {
         file: "crates/simbiguity-render/src/probes.rs",

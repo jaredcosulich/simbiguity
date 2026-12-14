@@ -3,7 +3,7 @@
 - **Commit:** `8e8cb475` (tag: `v0.2.0`, baseline tag: `v0.1.0`)
 - **Toolchain:** rustc 1.99.0 (b940084d7 2026-09-28)
 - **Build flags:** release profile (`opt-level = "z"`, `lto = true`, `codegen-units = 1`, `panic = "abort"`, `strip = true` for shipped sizes; `CARGO_PROFILE_RELEASE_STRIP=none` in an isolated target dir for name-section symbol attribution)
-- **Budgeted files measured:** 54 / 54
+- **Budgeted files measured:** 58 / 58
 
 ## 1. Where the bytes go
 
@@ -65,6 +65,8 @@
 | `simbiguity_turbid_wasm.simd.wasm` | N/A | 90,010 | 92,500 | N/A | N/A | 80,259 | 8,893 |
 | `simbiguity_wind_wasm.wasm` | N/A | 222,718 | 227,500 | N/A | N/A | 203,529 | 17,135 |
 | `simbiguity_wind_wasm.simd.wasm` | N/A | 223,721 | 228,500 | N/A | N/A | 204,534 | 17,135 |
+| `simbiguity_optics_wasm.wasm` | N/A | 46,934 | 49,000 | N/A | N/A | 42,941 | 3,139 |
+| `simbiguity_optics_wasm.simd.wasm` | N/A | 46,251 | 48,500 | N/A | N/A | 42,269 | 3,139 |
 
 ### Contributors & unused-code flags (every budgeted file)
 
@@ -739,6 +741,30 @@
   - `core::num::imp::flt2dec::strategy::dragon::format_shortest`: 6,108 B
   - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`: 5,149 B
 - **Unused / bloat flags:** links shared render passes (outdoor clipmap/impostors, GI irradiance probes); core::fmt/float/panic machinery (30220 B: fmt=7158, float=20445, panic=2617); repeated generic monomorphizations (~21365 B extra)
+
+#### `simbiguity_optics_wasm.wasm`
+- **Sections:** total 46,934 B stripped (42,941 B code, 3,139 B data; 163/163 functions named)
+- **Top crates (code body):** `dlmalloc` (7,970 B), `<export>` (5,844 B), `simbiguity_optics` (5,617 B), `core` (4,524 B), `simbiguity_waves` (4,197 B)
+- **Formatting & panic code:** 4,606 B (`core::fmt` 3,106 B, float fmt 0 B, panic 1,500 B); **duplicated generics:** ~1,862 B extra across 15 stems
+- **Top functions:**
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`: 5,149 B
+  - `optics_pool_eval`: 3,626 B
+  - `simbiguity_optics::caustics::caustic_irradiance_grid`: 3,357 B
+  - `<simbiguity_waves::tank::Tank>::new`: 1,552 B
+  - `<simbiguity_waves::tank::Tank>::advance`: 1,047 B
+- **Unused / bloat flags:** none (zero float formatting, zero unused render/materials code)
+
+#### `simbiguity_optics_wasm.simd.wasm`
+- **Sections:** total 46,251 B stripped (42,269 B code, 3,139 B data; 160/160 functions named)
+- **Top crates (code body):** `dlmalloc` (7,970 B), `<export>` (6,152 B), `simbiguity_optics` (5,571 B), `core` (4,524 B), `simbiguity_waves` (4,193 B)
+- **Formatting & panic code:** 4,606 B (`core::fmt` 3,106 B, float fmt 0 B, panic 1,500 B); **duplicated generics:** ~1,869 B extra across 15 stems
+- **Top functions:**
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`: 5,149 B
+  - `optics_pool_eval`: 3,950 B
+  - `simbiguity_optics::caustics::caustic_irradiance_grid`: 3,334 B
+  - `<simbiguity_waves::tank::Tank>::new`: 1,561 B
+  - `<simbiguity_waves::tank::Tank>::advance`: 1,047 B
+- **Unused / bloat flags:** none (zero float formatting, zero unused render/materials code)
 
 ## 2. What shrinks them, and at what cost
 

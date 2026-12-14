@@ -45,6 +45,7 @@ extern crate std;
 mod canopy;
 pub mod colonisation;
 pub mod error;
+pub mod fall;
 pub mod grass;
 pub mod leaf_optics;
 pub mod light;
@@ -57,6 +58,11 @@ mod types;
 
 pub use colonisation::{BranchSegment, Leaf, Plant, PlantInput, PlantSnapshot, PlantState};
 pub use error::PlantError;
+pub use fall::{
+    ballistic_dispersal_distance, samara_descent_speed, terminal_velocity_broadside, FallField,
+    FallInput, FallSnapshot, FallState, FallingPlate, FallingRegime, Samara,
+    APW_FLUTTER_TUMBLE_I_STAR, GRAVITY_M_S2, MAPLE_SAMARA_CONING_RAD,
+};
 pub use grass::{GrassBlade, GrassConfig, GrassField, WindField};
 pub use leaf_optics::{
     model_leaf_optics, seasonal_pigments, LeafOptics, LeafPigments, SeasonState,

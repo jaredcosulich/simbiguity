@@ -1,0 +1,3606 @@
+{
+  "entities": {
+    "crates/simbiguity-plants/src/fall/field.rs::FallField": {
+      "filePath": "crates/simbiguity-plants/src/fall/field.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::plates",
+        "crates/simbiguity-plants/src/fall/tests.rs::fall_field_simulation_snapshot_and_validation",
+        "crates/simbiguity-plants/src/fall/tests.rs::leaves_drift_downwind",
+        "crates/simbiguity-plants/src/fall/tests.rs::thousand_leaves_step",
+        "crates/simbiguity-plants/src/lib.rs::__file_root__",
+        "crates/simbiguity-plants-wasm/src/fall.rs::FallField",
+        "crates/simbiguity-plants-wasm/src/fall.rs::FallSubsystem",
+        "crates/simbiguity-plants-wasm/src/fall.rs::FallSubsystem::field",
+        "crates/simbiguity-plants-wasm/src/fall.rs::FallSubsystem::new",
+        "crates/simbiguity-plants-wasm/src/fall.rs::FallSubsystem::populate_from_plant"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-core/src/simulation.rs::Simulation",
+        "crates/simbiguity-core/src/simulation.rs::Snapshot",
+        "crates/simbiguity-math/src/float.rs::sin_cos",
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::apply",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::elapsed_s",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::ground_y",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::landed_count_near",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::mean_leaf_offset",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::mean_samara_offset",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::new",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::pack_instances",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::plates_mut",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::refresh_state",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::restore",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::rng",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::samaras_mut",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::snapshot",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::spawn_leaf_canopy",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::spawn_samara_canopy",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::state",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::state_cache",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::step",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::step_with",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::wind",
+        "crates/simbiguity-plants/src/fall/field.rs::FallInput",
+        "crates/simbiguity-plants/src/fall/field.rs::FallInput::Clear",
+        "crates/simbiguity-plants/src/fall/field.rs::FallInput::SetGroundY",
+        "crates/simbiguity-plants/src/fall/field.rs::FallInput::SetWind",
+        "crates/simbiguity-plants/src/fall/field.rs::FallInput::SpawnPlate",
+        "crates/simbiguity-plants/src/fall/field.rs::FallInput::SpawnSamara",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::elapsed_s",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::ground_y",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::rng",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::samaras",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::wind",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState::airborne_plates",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState::airborne_samaras",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState::elapsed_s",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState::ground_y",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState::plate_count",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState::samara_count",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState::wind",
+        "crates/simbiguity-plants/src/fall/field.rs::Input",
+        "crates/simbiguity-plants/src/fall/field.rs::Snapshot",
+        "crates/simbiguity-plants/src/fall/field.rs::State",
+        "crates/simbiguity-plants/src/fall/field.rs::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::samaras",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara",
+        "crates/simbiguity-plants/src/species.rs::SpeciesKind"
+      ],
+      "name": "FallField"
+    },
+    "crates/simbiguity-plants/src/fall/field.rs::FallField::apply": {
+      "filePath": "crates/simbiguity-plants/src/fall/field.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallField"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::elapsed_s",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::ground_y",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::refresh_state",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::wind",
+        "crates/simbiguity-plants/src/fall/field.rs::FallInput",
+        "crates/simbiguity-plants/src/fall/field.rs::FallInput::Clear",
+        "crates/simbiguity-plants/src/fall/field.rs::FallInput::SetGroundY",
+        "crates/simbiguity-plants/src/fall/field.rs::FallInput::SetWind",
+        "crates/simbiguity-plants/src/fall/field.rs::FallInput::SpawnPlate",
+        "crates/simbiguity-plants/src/fall/field.rs::FallInput::SpawnSamara",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::elapsed_s",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::ground_y",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::samaras",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::wind",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState::elapsed_s",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState::ground_y",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState::wind",
+        "crates/simbiguity-plants/src/fall/field.rs::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::samaras"
+      ],
+      "name": "FallField::apply",
+      "namedMethods": [
+        "clear",
+        "is_finite",
+        "push",
+        "refresh_state",
+        "set_ground_y"
+      ]
+    },
+    "crates/simbiguity-plants/src/fall/field.rs::FallField::elapsed_s": {
+      "filePath": "crates/simbiguity-plants/src/fall/field.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallField",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::apply",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::new",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::refresh_state",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::restore",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::snapshot",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::step_with",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::elapsed_s",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState::elapsed_s"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::elapsed_s",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState::elapsed_s"
+      ],
+      "name": "FallField::elapsed_s"
+    },
+    "crates/simbiguity-plants/src/fall/field.rs::FallField::ground_y": {
+      "filePath": "crates/simbiguity-plants/src/fall/field.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallField",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::apply",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::new",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::refresh_state",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::restore",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::snapshot",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::spawn_leaf_canopy",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::spawn_samara_canopy",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::ground_y",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState::ground_y"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::ground_y",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState::ground_y"
+      ],
+      "name": "FallField::ground_y"
+    },
+    "crates/simbiguity-plants/src/fall/field.rs::FallField::landed_count_near": {
+      "filePath": "crates/simbiguity-plants/src/fall/field.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallField"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::samaras",
+        "crates/simbiguity-plants/src/fall/field.rs::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::samaras"
+      ],
+      "inherentMethod": true,
+      "name": "FallField::landed_count_near",
+      "namedMethods": [
+        "is_finite",
+        "is_landed"
+      ]
+    },
+    "crates/simbiguity-plants/src/fall/field.rs::FallField::mean_leaf_offset": {
+      "filePath": "crates/simbiguity-plants/src/fall/field.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallField"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::plates"
+      ],
+      "inherentMethod": true,
+      "name": "FallField::mean_leaf_offset",
+      "namedMethods": [
+        "is_landed",
+        "position"
+      ]
+    },
+    "crates/simbiguity-plants/src/fall/field.rs::FallField::mean_samara_offset": {
+      "filePath": "crates/simbiguity-plants/src/fall/field.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallField"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::samaras",
+        "crates/simbiguity-plants/src/fall/field.rs::samaras"
+      ],
+      "inherentMethod": true,
+      "name": "FallField::mean_samara_offset",
+      "namedMethods": [
+        "is_empty",
+        "len",
+        "position"
+      ]
+    },
+    "crates/simbiguity-plants/src/fall/field.rs::FallField::new": {
+      "filePath": "crates/simbiguity-plants/src/fall/field.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallField",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::spawn_leaf_canopy",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::spawn_samara_canopy"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::elapsed_s",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::ground_y",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::rng",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::state_cache",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::wind",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::elapsed_s",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::ground_y",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::rng",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::samaras",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::wind",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState::airborne_plates",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState::airborne_samaras",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState::elapsed_s",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState::ground_y",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState::plate_count",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState::samara_count",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState::wind",
+        "crates/simbiguity-plants/src/fall/field.rs::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::samaras"
+      ],
+      "inherentMethod": true,
+      "name": "FallField::new",
+      "namedMethods": [
+        "new"
+      ]
+    },
+    "crates/simbiguity-plants/src/fall/field.rs::FallField::pack_instances": {
+      "filePath": "crates/simbiguity-plants/src/fall/field.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallField"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::samaras",
+        "crates/simbiguity-plants/src/fall/field.rs::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::samaras"
+      ],
+      "inherentMethod": true,
+      "name": "FallField::pack_instances",
+      "namedMethods": [
+        "clear",
+        "color",
+        "extend_from_slice",
+        "len",
+        "reserve",
+        "scale",
+        "transform"
+      ]
+    },
+    "crates/simbiguity-plants/src/fall/field.rs::FallField::plates": {
+      "filePath": "crates/simbiguity-plants/src/fall/field.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallField",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::apply",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::landed_count_near",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::mean_leaf_offset",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::new",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::pack_instances",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::plates_mut",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::refresh_state",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::restore",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::snapshot",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::spawn_leaf_canopy",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::step_with",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::plates"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-math/src/float.rs::sin_cos",
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::elapsed_s",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::ground_y",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::new",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::refresh_state",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::rng",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::spawn_leaf_canopy",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::spawn_samara_canopy",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::state_cache",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::step",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::step_with",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::wind",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::elapsed_s",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::ground_y",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::rng",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::samaras",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::wind",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState::airborne_plates",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState::airborne_samaras",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState::elapsed_s",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState::ground_y",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState::plate_count",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState::samara_count",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState::wind",
+        "crates/simbiguity-plants/src/fall/field.rs::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::samaras",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara",
+        "crates/simbiguity-plants/src/species.rs::SpeciesKind"
+      ],
+      "inherentMethod": true,
+      "name": "FallField::plates"
+    },
+    "crates/simbiguity-plants/src/fall/field.rs::FallField::plates_mut": {
+      "filePath": "crates/simbiguity-plants/src/fall/field.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallField"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::plates",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate"
+      ],
+      "inherentMethod": true,
+      "name": "FallField::plates_mut"
+    },
+    "crates/simbiguity-plants/src/fall/field.rs::FallField::refresh_state": {
+      "filePath": "crates/simbiguity-plants/src/fall/field.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallField",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::apply",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::restore",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::spawn_leaf_canopy",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::spawn_samara_canopy",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::step_with"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::elapsed_s",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::ground_y",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::state_cache",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::wind",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::elapsed_s",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::ground_y",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::samaras",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::wind",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState::airborne_plates",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState::airborne_samaras",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState::elapsed_s",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState::ground_y",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState::plate_count",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState::samara_count",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState::wind",
+        "crates/simbiguity-plants/src/fall/field.rs::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::samaras"
+      ],
+      "inherentMethod": true,
+      "name": "FallField::refresh_state",
+      "namedMethods": [
+        "count",
+        "filter",
+        "is_landed",
+        "iter",
+        "len"
+      ]
+    },
+    "crates/simbiguity-plants/src/fall/field.rs::FallField::restore": {
+      "filePath": "crates/simbiguity-plants/src/fall/field.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallField"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::elapsed_s",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::ground_y",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::refresh_state",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::rng",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::snapshot",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::wind",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::elapsed_s",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::ground_y",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::rng",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::samaras",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::wind",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState::elapsed_s",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState::ground_y",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState::wind",
+        "crates/simbiguity-plants/src/fall/field.rs::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::samaras"
+      ],
+      "name": "FallField::restore",
+      "namedMethods": [
+        "clone",
+        "refresh_state"
+      ]
+    },
+    "crates/simbiguity-plants/src/fall/field.rs::FallField::rng": {
+      "filePath": "crates/simbiguity-plants/src/fall/field.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallField",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::new",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::restore",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::snapshot",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::spawn_leaf_canopy",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::spawn_samara_canopy",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::rng"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::rng"
+      ],
+      "name": "FallField::rng"
+    },
+    "crates/simbiguity-plants/src/fall/field.rs::FallField::samaras_mut": {
+      "filePath": "crates/simbiguity-plants/src/fall/field.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallField"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::samaras",
+        "crates/simbiguity-plants/src/fall/field.rs::samaras",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara"
+      ],
+      "inherentMethod": true,
+      "name": "FallField::samaras_mut"
+    },
+    "crates/simbiguity-plants/src/fall/field.rs::FallField::snapshot": {
+      "filePath": "crates/simbiguity-plants/src/fall/field.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallField",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::restore"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::elapsed_s",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::ground_y",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::rng",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::wind",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::elapsed_s",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::ground_y",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::rng",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::samaras",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::wind",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState::elapsed_s",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState::ground_y",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState::wind",
+        "crates/simbiguity-plants/src/fall/field.rs::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::samaras"
+      ],
+      "name": "FallField::snapshot",
+      "namedMethods": [
+        "clone"
+      ]
+    },
+    "crates/simbiguity-plants/src/fall/field.rs::FallField::spawn_leaf_canopy": {
+      "filePath": "crates/simbiguity-plants/src/fall/field.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallField",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::plates"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sin_cos",
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::ground_y",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::new",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::refresh_state",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::rng",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::ground_y",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::rng",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState::ground_y",
+        "crates/simbiguity-plants/src/fall/field.rs::plates",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate",
+        "crates/simbiguity-plants/src/species.rs::SpeciesKind"
+      ],
+      "inherentMethod": true,
+      "name": "FallField::spawn_leaf_canopy",
+      "namedMethods": [
+        "leaf",
+        "max",
+        "new",
+        "next_f64",
+        "next_u64",
+        "push",
+        "refresh_state",
+        "set_ground_y",
+        "set_position"
+      ]
+    },
+    "crates/simbiguity-plants/src/fall/field.rs::FallField::spawn_samara_canopy": {
+      "filePath": "crates/simbiguity-plants/src/fall/field.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallField",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::plates"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sin_cos",
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::ground_y",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::new",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::refresh_state",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::rng",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::ground_y",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::rng",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::samaras",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState::ground_y",
+        "crates/simbiguity-plants/src/fall/field.rs::samaras",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara"
+      ],
+      "inherentMethod": true,
+      "name": "FallField::spawn_samara_canopy",
+      "namedMethods": [
+        "maple_seeded",
+        "max",
+        "new",
+        "next_f64",
+        "next_u64",
+        "push",
+        "refresh_state",
+        "set_ground_y",
+        "set_position"
+      ]
+    },
+    "crates/simbiguity-plants/src/fall/field.rs::FallField::state": {
+      "filePath": "crates/simbiguity-plants/src/fall/field.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallField"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::state_cache",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState"
+      ],
+      "name": "FallField::state"
+    },
+    "crates/simbiguity-plants/src/fall/field.rs::FallField::state_cache": {
+      "filePath": "crates/simbiguity-plants/src/fall/field.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallField",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::new",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::refresh_state",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::state"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallState"
+      ],
+      "name": "FallField::state_cache"
+    },
+    "crates/simbiguity-plants/src/fall/field.rs::FallField::step": {
+      "filePath": "crates/simbiguity-plants/src/fall/field.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallField",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::step_with"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::step_with",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::wind",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::wind",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState::wind"
+      ],
+      "name": "FallField::step",
+      "namedMethods": [
+        "get",
+        "step_with"
+      ]
+    },
+    "crates/simbiguity-plants/src/fall/field.rs::FallField::step_with": {
+      "filePath": "crates/simbiguity-plants/src/fall/field.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallField",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::step"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::elapsed_s",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::refresh_state",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::step",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::elapsed_s",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::samaras",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState::elapsed_s",
+        "crates/simbiguity-plants/src/fall/field.rs::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::samaras"
+      ],
+      "inherentMethod": true,
+      "name": "FallField::step_with",
+      "namedMethods": [
+        "is_finite",
+        "refresh_state",
+        "step"
+      ]
+    },
+    "crates/simbiguity-plants/src/fall/field.rs::FallField::wind": {
+      "filePath": "crates/simbiguity-plants/src/fall/field.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallField",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::apply",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::new",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::refresh_state",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::restore",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::snapshot",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::step",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::wind",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState::wind"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::wind",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState::wind"
+      ],
+      "name": "FallField::wind"
+    },
+    "crates/simbiguity-plants/src/fall/field.rs::FallInput": {
+      "filePath": "crates/simbiguity-plants/src/fall/field.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallField",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::apply",
+        "crates/simbiguity-plants/src/fall/field.rs::Input",
+        "crates/simbiguity-plants/src/fall/tests.rs::fall_field_simulation_snapshot_and_validation",
+        "crates/simbiguity-plants/src/fall/tests.rs::thousand_leaves_step",
+        "crates/simbiguity-plants/src/lib.rs::__file_root__",
+        "crates/simbiguity-plants-wasm/src/fall.rs::FallField::apply_plate",
+        "crates/simbiguity-plants-wasm/src/fall.rs::FallField::apply_samara"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/fall/field.rs::FallInput::Clear",
+        "crates/simbiguity-plants/src/fall/field.rs::FallInput::SetGroundY",
+        "crates/simbiguity-plants/src/fall/field.rs::FallInput::SetWind",
+        "crates/simbiguity-plants/src/fall/field.rs::FallInput::SpawnPlate",
+        "crates/simbiguity-plants/src/fall/field.rs::FallInput::SpawnSamara",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara"
+      ],
+      "name": "FallInput"
+    },
+    "crates/simbiguity-plants/src/fall/field.rs::FallInput::Clear": {
+      "filePath": "crates/simbiguity-plants/src/fall/field.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallField",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::apply",
+        "crates/simbiguity-plants/src/fall/field.rs::FallInput"
+      ],
+      "imports": [],
+      "name": "FallInput::Clear"
+    },
+    "crates/simbiguity-plants/src/fall/field.rs::FallInput::SetGroundY": {
+      "filePath": "crates/simbiguity-plants/src/fall/field.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallField",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::apply",
+        "crates/simbiguity-plants/src/fall/field.rs::FallInput"
+      ],
+      "imports": [],
+      "name": "FallInput::SetGroundY"
+    },
+    "crates/simbiguity-plants/src/fall/field.rs::FallInput::SetWind": {
+      "filePath": "crates/simbiguity-plants/src/fall/field.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallField",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::apply",
+        "crates/simbiguity-plants/src/fall/field.rs::FallInput"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "FallInput::SetWind"
+    },
+    "crates/simbiguity-plants/src/fall/field.rs::FallInput::SpawnPlate": {
+      "filePath": "crates/simbiguity-plants/src/fall/field.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallField",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::apply",
+        "crates/simbiguity-plants/src/fall/field.rs::FallInput",
+        "crates/simbiguity-plants-wasm/src/fall.rs::FallField::apply_plate"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate"
+      ],
+      "name": "FallInput::SpawnPlate"
+    },
+    "crates/simbiguity-plants/src/fall/field.rs::FallInput::SpawnSamara": {
+      "filePath": "crates/simbiguity-plants/src/fall/field.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallField",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::apply",
+        "crates/simbiguity-plants/src/fall/field.rs::FallInput",
+        "crates/simbiguity-plants-wasm/src/fall.rs::FallField::apply_samara"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara"
+      ],
+      "name": "FallInput::SpawnSamara"
+    },
+    "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot": {
+      "filePath": "crates/simbiguity-plants/src/fall/field.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallField",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::restore",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::snapshot",
+        "crates/simbiguity-plants/src/fall/field.rs::Snapshot",
+        "crates/simbiguity-plants/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::elapsed_s",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::ground_y",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::rng",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::wind",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::elapsed_s",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::ground_y",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::rng",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::samaras",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::wind",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState::elapsed_s",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState::ground_y",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState::wind",
+        "crates/simbiguity-plants/src/fall/field.rs::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::samaras",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara"
+      ],
+      "name": "FallSnapshot"
+    },
+    "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::elapsed_s": {
+      "filePath": "crates/simbiguity-plants/src/fall/field.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallField",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::apply",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::elapsed_s",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::new",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::refresh_state",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::restore",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::snapshot",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::step_with",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState::elapsed_s"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::elapsed_s",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState::elapsed_s"
+      ],
+      "name": "FallSnapshot::elapsed_s"
+    },
+    "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::ground_y": {
+      "filePath": "crates/simbiguity-plants/src/fall/field.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallField",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::apply",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::ground_y",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::new",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::refresh_state",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::restore",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::snapshot",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::spawn_leaf_canopy",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::spawn_samara_canopy",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState::ground_y"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::ground_y",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState::ground_y"
+      ],
+      "name": "FallSnapshot::ground_y"
+    },
+    "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::plates": {
+      "filePath": "crates/simbiguity-plants/src/fall/field.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallField",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::apply",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::landed_count_near",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::mean_leaf_offset",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::new",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::pack_instances",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::plates_mut",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::refresh_state",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::restore",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::snapshot",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::spawn_leaf_canopy",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::step_with",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot",
+        "crates/simbiguity-plants/src/fall/field.rs::plates"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::plates",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate"
+      ],
+      "name": "FallSnapshot::plates"
+    },
+    "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::rng": {
+      "filePath": "crates/simbiguity-plants/src/fall/field.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallField",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::new",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::restore",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::rng",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::snapshot",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::spawn_leaf_canopy",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::spawn_samara_canopy",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::rng"
+      ],
+      "name": "FallSnapshot::rng"
+    },
+    "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::samaras": {
+      "filePath": "crates/simbiguity-plants/src/fall/field.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallField",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::apply",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::landed_count_near",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::mean_samara_offset",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::new",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::pack_instances",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::refresh_state",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::restore",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::samaras_mut",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::snapshot",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::spawn_samara_canopy",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::step_with",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot",
+        "crates/simbiguity-plants/src/fall/field.rs::samaras"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/fall/field.rs::samaras",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara"
+      ],
+      "name": "FallSnapshot::samaras"
+    },
+    "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::wind": {
+      "filePath": "crates/simbiguity-plants/src/fall/field.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallField",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::apply",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::new",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::refresh_state",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::restore",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::snapshot",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::step",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::wind",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState::wind"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::wind",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState::wind"
+      ],
+      "name": "FallSnapshot::wind"
+    },
+    "crates/simbiguity-plants/src/fall/field.rs::FallState": {
+      "filePath": "crates/simbiguity-plants/src/fall/field.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallField",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::new",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::refresh_state",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::state",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::state_cache",
+        "crates/simbiguity-plants/src/fall/field.rs::State",
+        "crates/simbiguity-plants/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::elapsed_s",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::ground_y",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::wind",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::elapsed_s",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::ground_y",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::wind",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState::airborne_plates",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState::airborne_samaras",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState::elapsed_s",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState::ground_y",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState::plate_count",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState::samara_count",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState::wind"
+      ],
+      "name": "FallState"
+    },
+    "crates/simbiguity-plants/src/fall/field.rs::FallState::airborne_plates": {
+      "filePath": "crates/simbiguity-plants/src/fall/field.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallField",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::new",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::refresh_state",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState"
+      ],
+      "imports": [],
+      "name": "FallState::airborne_plates"
+    },
+    "crates/simbiguity-plants/src/fall/field.rs::FallState::airborne_samaras": {
+      "filePath": "crates/simbiguity-plants/src/fall/field.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallField",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::new",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::refresh_state",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState"
+      ],
+      "imports": [],
+      "name": "FallState::airborne_samaras"
+    },
+    "crates/simbiguity-plants/src/fall/field.rs::FallState::elapsed_s": {
+      "filePath": "crates/simbiguity-plants/src/fall/field.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallField",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::apply",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::elapsed_s",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::new",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::refresh_state",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::restore",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::snapshot",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::step_with",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::elapsed_s",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::elapsed_s",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::elapsed_s"
+      ],
+      "name": "FallState::elapsed_s"
+    },
+    "crates/simbiguity-plants/src/fall/field.rs::FallState::ground_y": {
+      "filePath": "crates/simbiguity-plants/src/fall/field.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallField",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::apply",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::ground_y",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::new",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::refresh_state",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::restore",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::snapshot",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::spawn_leaf_canopy",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::spawn_samara_canopy",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::ground_y",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::ground_y",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::ground_y"
+      ],
+      "name": "FallState::ground_y"
+    },
+    "crates/simbiguity-plants/src/fall/field.rs::FallState::plate_count": {
+      "filePath": "crates/simbiguity-plants/src/fall/field.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallField",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::new",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::refresh_state",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState"
+      ],
+      "imports": [],
+      "name": "FallState::plate_count"
+    },
+    "crates/simbiguity-plants/src/fall/field.rs::FallState::samara_count": {
+      "filePath": "crates/simbiguity-plants/src/fall/field.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallField",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::new",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::refresh_state",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState"
+      ],
+      "imports": [],
+      "name": "FallState::samara_count"
+    },
+    "crates/simbiguity-plants/src/fall/field.rs::FallState::wind": {
+      "filePath": "crates/simbiguity-plants/src/fall/field.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallField",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::apply",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::new",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::refresh_state",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::restore",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::snapshot",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::step",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::wind",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::wind",
+        "crates/simbiguity-plants/src/fall/field.rs::FallState"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::wind",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::wind"
+      ],
+      "name": "FallState::wind"
+    },
+    "crates/simbiguity-plants/src/fall/field.rs::Input": {
+      "filePath": "crates/simbiguity-plants/src/fall/field.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallField"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallInput"
+      ],
+      "name": "Input"
+    },
+    "crates/simbiguity-plants/src/fall/field.rs::Snapshot": {
+      "filePath": "crates/simbiguity-plants/src/fall/field.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallField"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Snapshot",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot"
+      ],
+      "name": "Snapshot"
+    },
+    "crates/simbiguity-plants/src/fall/field.rs::State": {
+      "filePath": "crates/simbiguity-plants/src/fall/field.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallField"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallState"
+      ],
+      "name": "State"
+    },
+    "crates/simbiguity-plants/src/fall/field.rs::plates": {
+      "filePath": "crates/simbiguity-plants/src/fall/field.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallField",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::apply",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::landed_count_near",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::mean_leaf_offset",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::new",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::pack_instances",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::plates_mut",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::refresh_state",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::restore",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::snapshot",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::spawn_leaf_canopy",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::step_with",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::plates"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::plates",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate"
+      ],
+      "name": "plates"
+    },
+    "crates/simbiguity-plants/src/fall/field.rs::samaras": {
+      "filePath": "crates/simbiguity-plants/src/fall/field.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallField",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::apply",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::landed_count_near",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::mean_samara_offset",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::new",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::pack_instances",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::refresh_state",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::restore",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::samaras_mut",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::snapshot",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::spawn_samara_canopy",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::step_with",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::samaras"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::samaras",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara"
+      ],
+      "name": "samaras"
+    },
+    "crates/simbiguity-plants/src/fall/plate.rs::APW_C_D0": {
+      "filePath": "crates/simbiguity-plants/src/fall/plate.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::deriv"
+      ],
+      "imports": [],
+      "name": "APW_C_D0"
+    },
+    "crates/simbiguity-plants/src/fall/plate.rs::APW_C_D90": {
+      "filePath": "crates/simbiguity-plants/src/fall/plate.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::deriv",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::step"
+      ],
+      "imports": [],
+      "name": "APW_C_D90"
+    },
+    "crates/simbiguity-plants/src/fall/plate.rs::APW_C_R": {
+      "filePath": "crates/simbiguity-plants/src/fall/plate.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::deriv"
+      ],
+      "imports": [],
+      "name": "APW_C_R"
+    },
+    "crates/simbiguity-plants/src/fall/plate.rs::APW_C_T": {
+      "filePath": "crates/simbiguity-plants/src/fall/plate.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::deriv"
+      ],
+      "imports": [],
+      "name": "APW_C_T"
+    },
+    "crates/simbiguity-plants/src/fall/plate.rs::APW_MU_1": {
+      "filePath": "crates/simbiguity-plants/src/fall/plate.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::deriv",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::step"
+      ],
+      "imports": [],
+      "name": "APW_MU_1"
+    },
+    "crates/simbiguity-plants/src/fall/plate.rs::APW_MU_2": {
+      "filePath": "crates/simbiguity-plants/src/fall/plate.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::deriv",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::step"
+      ],
+      "imports": [],
+      "name": "APW_MU_2"
+    },
+    "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate": {
+      "filePath": "crates/simbiguity-plants/src/fall/plate.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallField",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::plates_mut",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::spawn_leaf_canopy",
+        "crates/simbiguity-plants/src/fall/field.rs::FallInput",
+        "crates/simbiguity-plants/src/fall/field.rs::FallInput::SpawnPlate",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::plates",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::mass_kg",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::position",
+        "crates/simbiguity-plants/src/fall/tests.rs::fall_field_simulation_snapshot_and_validation",
+        "crates/simbiguity-plants/src/fall/tests.rs::thick_plate_tumbles_thin_plate_flutters",
+        "crates/simbiguity-plants/src/fall.rs::__file_root__",
+        "crates/simbiguity-plants/src/lib.rs::__file_root__",
+        "crates/simbiguity-plants-wasm/src/fall.rs::FallField",
+        "crates/simbiguity-plants-wasm/src/fall.rs::FallField::apply_plate",
+        "crates/simbiguity-plants-wasm/src/fall.rs::FallFieldExt",
+        "crates/simbiguity-plants-wasm/src/fall.rs::FallFieldExt::apply_plate",
+        "crates/simbiguity-plants-wasm/src/fall.rs::FallSubsystem",
+        "crates/simbiguity-plants-wasm/src/fall.rs::FallSubsystem::recycle_landed_plates",
+        "crates/simbiguity-plants-wasm/src/fall.rs::FallSubsystem::spawn_canopy_leaves",
+        "crates/simbiguity-plants-wasm/src/fall_probe.rs::make_heavy_tumble_plate",
+        "crates/simbiguity-plants-wasm/src/fall_probe.rs::make_light_flutter_plate",
+        "crates/simbiguity-plants-wasm/src/fall_probe.rs::trace_plate"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-math/src/float.rs::abs",
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-math/src/float.rs::round",
+        "crates/simbiguity-math/src/float.rs::sin_cos",
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-math/src/quat.rs::Quat",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/error.rs::PlantError",
+        "crates/simbiguity-plants/src/fall/plate.rs::APW_C_D0",
+        "crates/simbiguity-plants/src/fall/plate.rs::APW_C_D90",
+        "crates/simbiguity-plants/src/fall/plate.rs::APW_C_R",
+        "crates/simbiguity-plants/src/fall/plate.rs::APW_C_T",
+        "crates/simbiguity-plants/src/fall/plate.rs::APW_MU_1",
+        "crates/simbiguity-plants/src/fall/plate.rs::APW_MU_2",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::age_s",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::air_density_kg_m3",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::area_m2",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::build_unchecked",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::buoyant_mass_kg",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::chord_m",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::custom",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::density_kg_m3",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::deriv",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::dimensionless_inertia",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::from_leaf",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::ground_y",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::ia",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::inertia",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::initial_angle_rad",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::is_landed",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::landed",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::leaf",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::m11",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::m22",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::mass_kg",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::net_rotation_rad",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::position",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::regime",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::rk4_substep",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::set_angle",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::set_color",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::set_ground_y",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::set_heading",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::set_position",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::span_m",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::step",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::thickness_m",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::thickness_ratio",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::transform",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingRegime",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingRegime::Flutter",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingRegime::Tumble",
+        "crates/simbiguity-plants/src/fall/plate.rs::MAX_PLATE_SUBSTEP_S",
+        "crates/simbiguity-plants/src/fall/plate.rs::angle_rad",
+        "crates/simbiguity-plants/src/fall/plate.rs::angular_velocity",
+        "crates/simbiguity-plants/src/fall/plate.rs::color",
+        "crates/simbiguity-plants/src/fall/plate.rs::heading_rad",
+        "crates/simbiguity-plants/src/fall/plate.rs::mass_kg",
+        "crates/simbiguity-plants/src/fall/plate.rs::position",
+        "crates/simbiguity-plants/src/fall/plate.rs::scale",
+        "crates/simbiguity-plants/src/fall/plate.rs::velocity",
+        "crates/simbiguity-plants/src/oscillator.rs::AIR_DENSITY_KG_M3",
+        "crates/simbiguity-plants/src/species.rs::SpeciesKind",
+        "crates/simbiguity-plants/src/types.rs::Leaf"
+      ],
+      "name": "FallingPlate"
+    },
+    "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::age_s": {
+      "filePath": "crates/simbiguity-plants/src/fall/plate.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::build_unchecked",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::mass_kg",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::position",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::step"
+      ],
+      "imports": [],
+      "name": "FallingPlate::age_s"
+    },
+    "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::air_density_kg_m3": {
+      "filePath": "crates/simbiguity-plants/src/fall/plate.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::build_unchecked",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::deriv",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::dimensionless_inertia",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::mass_kg",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::position",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::step"
+      ],
+      "imports": [],
+      "name": "FallingPlate::air_density_kg_m3"
+    },
+    "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::area_m2": {
+      "filePath": "crates/simbiguity-plants/src/fall/plate.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::position"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::chord_m",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::span_m"
+      ],
+      "inherentMethod": true,
+      "name": "FallingPlate::area_m2"
+    },
+    "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::build_unchecked": {
+      "filePath": "crates/simbiguity-plants/src/fall/plate.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::custom",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::leaf",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::mass_kg",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::position"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::age_s",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::air_density_kg_m3",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::buoyant_mass_kg",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::chord_m",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::density_kg_m3",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::ground_y",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::ia",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::inertia",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::initial_angle_rad",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::landed",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::m11",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::m22",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::mass_kg",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::position",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::span_m",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::thickness_m",
+        "crates/simbiguity-plants/src/fall/plate.rs::angle_rad",
+        "crates/simbiguity-plants/src/fall/plate.rs::angular_velocity",
+        "crates/simbiguity-plants/src/fall/plate.rs::color",
+        "crates/simbiguity-plants/src/fall/plate.rs::heading_rad",
+        "crates/simbiguity-plants/src/fall/plate.rs::mass_kg",
+        "crates/simbiguity-plants/src/fall/plate.rs::position",
+        "crates/simbiguity-plants/src/fall/plate.rs::scale",
+        "crates/simbiguity-plants/src/fall/plate.rs::velocity"
+      ],
+      "inherentMethod": true,
+      "name": "FallingPlate::build_unchecked",
+      "namedMethods": [
+        "max"
+      ]
+    },
+    "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::buoyant_mass_kg": {
+      "filePath": "crates/simbiguity-plants/src/fall/plate.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::build_unchecked",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::deriv",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::mass_kg",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::position"
+      ],
+      "imports": [],
+      "name": "FallingPlate::buoyant_mass_kg"
+    },
+    "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::chord_m": {
+      "filePath": "crates/simbiguity-plants/src/fall/plate.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::area_m2",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::build_unchecked",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::custom",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::deriv",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::dimensionless_inertia",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::leaf",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::mass_kg",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::position",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::step",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::thickness_ratio"
+      ],
+      "imports": [],
+      "name": "FallingPlate::chord_m"
+    },
+    "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::custom": {
+      "filePath": "crates/simbiguity-plants/src/fall/plate.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::mass_kg",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::position"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/error.rs::PlantError",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::build_unchecked",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::chord_m",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::density_kg_m3",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::position",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::span_m",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::thickness_m",
+        "crates/simbiguity-plants/src/fall/plate.rs::angle_rad",
+        "crates/simbiguity-plants/src/fall/plate.rs::heading_rad",
+        "crates/simbiguity-plants/src/fall/plate.rs::position",
+        "crates/simbiguity-plants/src/oscillator.rs::AIR_DENSITY_KG_M3"
+      ],
+      "inherentMethod": true,
+      "name": "FallingPlate::custom",
+      "namedMethods": [
+        "build_unchecked",
+        "is_finite",
+        "new",
+        "next_f64"
+      ]
+    },
+    "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::density_kg_m3": {
+      "filePath": "crates/simbiguity-plants/src/fall/plate.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::build_unchecked",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::custom",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::dimensionless_inertia",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::leaf",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::mass_kg",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::position"
+      ],
+      "imports": [],
+      "name": "FallingPlate::density_kg_m3"
+    },
+    "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::deriv": {
+      "filePath": "crates/simbiguity-plants/src/fall/plate.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::rk4_substep"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::abs",
+        "crates/simbiguity-math/src/float.rs::sin_cos",
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/fall/plate.rs::APW_C_D0",
+        "crates/simbiguity-plants/src/fall/plate.rs::APW_C_D90",
+        "crates/simbiguity-plants/src/fall/plate.rs::APW_C_R",
+        "crates/simbiguity-plants/src/fall/plate.rs::APW_C_T",
+        "crates/simbiguity-plants/src/fall/plate.rs::APW_MU_1",
+        "crates/simbiguity-plants/src/fall/plate.rs::APW_MU_2",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::air_density_kg_m3",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::buoyant_mass_kg",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::chord_m",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::ia",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::inertia",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::m11",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::m22",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::mass_kg",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::span_m",
+        "crates/simbiguity-plants/src/fall/plate.rs::mass_kg"
+      ],
+      "inherentMethod": true,
+      "name": "FallingPlate::deriv",
+      "namedMethods": [
+        "new"
+      ]
+    },
+    "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::dimensionless_inertia": {
+      "filePath": "crates/simbiguity-plants/src/fall/plate.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::mass_kg",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::position",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::regime"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::air_density_kg_m3",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::chord_m",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::density_kg_m3",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::thickness_m"
+      ],
+      "inherentMethod": true,
+      "name": "FallingPlate::dimensionless_inertia"
+    },
+    "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::from_leaf": {
+      "filePath": "crates/simbiguity-plants/src/fall/plate.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::mass_kg",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::position"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::leaf",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::position",
+        "crates/simbiguity-plants/src/fall/plate.rs::color",
+        "crates/simbiguity-plants/src/fall/plate.rs::position",
+        "crates/simbiguity-plants/src/fall/plate.rs::scale",
+        "crates/simbiguity-plants/src/species.rs::SpeciesKind",
+        "crates/simbiguity-plants/src/types.rs::Leaf"
+      ],
+      "inherentMethod": true,
+      "name": "FallingPlate::from_leaf",
+      "namedMethods": [
+        "leaf"
+      ]
+    },
+    "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::ground_y": {
+      "filePath": "crates/simbiguity-plants/src/fall/plate.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::build_unchecked",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::mass_kg",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::position",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::set_ground_y",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::set_position",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::step"
+      ],
+      "imports": [],
+      "name": "FallingPlate::ground_y"
+    },
+    "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::ia": {
+      "filePath": "crates/simbiguity-plants/src/fall/plate.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::build_unchecked",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::deriv",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::mass_kg",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::position",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::step"
+      ],
+      "imports": [],
+      "name": "FallingPlate::ia"
+    },
+    "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::inertia": {
+      "filePath": "crates/simbiguity-plants/src/fall/plate.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::build_unchecked",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::deriv",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::mass_kg",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::position",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::step"
+      ],
+      "imports": [],
+      "name": "FallingPlate::inertia"
+    },
+    "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::initial_angle_rad": {
+      "filePath": "crates/simbiguity-plants/src/fall/plate.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::build_unchecked",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::mass_kg",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::net_rotation_rad",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::position",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::set_angle"
+      ],
+      "imports": [],
+      "name": "FallingPlate::initial_angle_rad"
+    },
+    "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::is_landed": {
+      "filePath": "crates/simbiguity-plants/src/fall/plate.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::landed"
+      ],
+      "inherentMethod": true,
+      "name": "FallingPlate::is_landed"
+    },
+    "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::landed": {
+      "filePath": "crates/simbiguity-plants/src/fall/plate.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::build_unchecked",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::is_landed",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::mass_kg",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::position",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::set_position",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::step"
+      ],
+      "imports": [],
+      "name": "FallingPlate::landed"
+    },
+    "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::leaf": {
+      "filePath": "crates/simbiguity-plants/src/fall/plate.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::from_leaf",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::mass_kg",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::position"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::build_unchecked",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::chord_m",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::density_kg_m3",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::span_m",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::thickness_m",
+        "crates/simbiguity-plants/src/fall/plate.rs::angle_rad",
+        "crates/simbiguity-plants/src/fall/plate.rs::angular_velocity",
+        "crates/simbiguity-plants/src/fall/plate.rs::color",
+        "crates/simbiguity-plants/src/fall/plate.rs::heading_rad",
+        "crates/simbiguity-plants/src/fall/plate.rs::scale",
+        "crates/simbiguity-plants/src/oscillator.rs::AIR_DENSITY_KG_M3",
+        "crates/simbiguity-plants/src/species.rs::SpeciesKind"
+      ],
+      "inherentMethod": true,
+      "name": "FallingPlate::leaf",
+      "namedMethods": [
+        "build_unchecked",
+        "new",
+        "next_f64",
+        "next_u32"
+      ]
+    },
+    "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::m11": {
+      "filePath": "crates/simbiguity-plants/src/fall/plate.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::build_unchecked",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::deriv",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::mass_kg",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::position",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::step"
+      ],
+      "imports": [],
+      "name": "FallingPlate::m11"
+    },
+    "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::m22": {
+      "filePath": "crates/simbiguity-plants/src/fall/plate.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::build_unchecked",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::deriv",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::mass_kg",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::position"
+      ],
+      "imports": [],
+      "name": "FallingPlate::m22"
+    },
+    "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::mass_kg": {
+      "filePath": "crates/simbiguity-plants/src/fall/plate.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::build_unchecked",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::deriv",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::position",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::step",
+        "crates/simbiguity-plants/src/fall/plate.rs::mass_kg"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/error.rs::PlantError",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::age_s",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::air_density_kg_m3",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::build_unchecked",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::buoyant_mass_kg",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::chord_m",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::custom",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::density_kg_m3",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::dimensionless_inertia",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::from_leaf",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::ground_y",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::ia",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::inertia",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::initial_angle_rad",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::landed",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::leaf",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::m11",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::m22",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::position",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::set_angle",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::set_color",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::set_ground_y",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::set_heading",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::set_position",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::span_m",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::thickness_m",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::thickness_ratio",
+        "crates/simbiguity-plants/src/fall/plate.rs::angle_rad",
+        "crates/simbiguity-plants/src/fall/plate.rs::angular_velocity",
+        "crates/simbiguity-plants/src/fall/plate.rs::color",
+        "crates/simbiguity-plants/src/fall/plate.rs::heading_rad",
+        "crates/simbiguity-plants/src/fall/plate.rs::mass_kg",
+        "crates/simbiguity-plants/src/fall/plate.rs::position",
+        "crates/simbiguity-plants/src/fall/plate.rs::scale",
+        "crates/simbiguity-plants/src/fall/plate.rs::velocity",
+        "crates/simbiguity-plants/src/oscillator.rs::AIR_DENSITY_KG_M3",
+        "crates/simbiguity-plants/src/species.rs::SpeciesKind",
+        "crates/simbiguity-plants/src/types.rs::Leaf"
+      ],
+      "inherentMethod": true,
+      "name": "FallingPlate::mass_kg",
+      "namedMethods": [
+        "too_many_arguments"
+      ]
+    },
+    "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::net_rotation_rad": {
+      "filePath": "crates/simbiguity-plants/src/fall/plate.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::abs",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::initial_angle_rad",
+        "crates/simbiguity-plants/src/fall/plate.rs::angle_rad"
+      ],
+      "inherentMethod": true,
+      "name": "FallingPlate::net_rotation_rad"
+    },
+    "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::position": {
+      "filePath": "crates/simbiguity-plants/src/fall/plate.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::build_unchecked",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::custom",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::from_leaf",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::mass_kg",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::rk4_substep",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::set_position",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::step",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::transform",
+        "crates/simbiguity-plants/src/fall/plate.rs::position"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/error.rs::PlantError",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::age_s",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::air_density_kg_m3",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::area_m2",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::build_unchecked",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::buoyant_mass_kg",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::chord_m",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::custom",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::density_kg_m3",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::dimensionless_inertia",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::from_leaf",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::ground_y",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::ia",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::inertia",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::initial_angle_rad",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::landed",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::leaf",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::m11",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::m22",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::mass_kg",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::regime",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::set_angle",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::set_color",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::set_ground_y",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::set_heading",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::set_position",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::span_m",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::thickness_m",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::thickness_ratio",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingRegime",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingRegime::Flutter",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingRegime::Tumble",
+        "crates/simbiguity-plants/src/fall/plate.rs::angle_rad",
+        "crates/simbiguity-plants/src/fall/plate.rs::angular_velocity",
+        "crates/simbiguity-plants/src/fall/plate.rs::color",
+        "crates/simbiguity-plants/src/fall/plate.rs::heading_rad",
+        "crates/simbiguity-plants/src/fall/plate.rs::mass_kg",
+        "crates/simbiguity-plants/src/fall/plate.rs::position",
+        "crates/simbiguity-plants/src/fall/plate.rs::scale",
+        "crates/simbiguity-plants/src/fall/plate.rs::velocity",
+        "crates/simbiguity-plants/src/oscillator.rs::AIR_DENSITY_KG_M3",
+        "crates/simbiguity-plants/src/species.rs::SpeciesKind",
+        "crates/simbiguity-plants/src/types.rs::Leaf"
+      ],
+      "inherentMethod": true,
+      "name": "FallingPlate::position"
+    },
+    "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::regime": {
+      "filePath": "crates/simbiguity-plants/src/fall/plate.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::position"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::dimensionless_inertia",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingRegime",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingRegime::Flutter",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingRegime::Tumble"
+      ],
+      "inherentMethod": true,
+      "name": "FallingPlate::regime",
+      "namedMethods": [
+        "dimensionless_inertia"
+      ]
+    },
+    "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::rk4_substep": {
+      "filePath": "crates/simbiguity-plants/src/fall/plate.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::step"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::deriv",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::position",
+        "crates/simbiguity-plants/src/fall/plate.rs::angle_rad",
+        "crates/simbiguity-plants/src/fall/plate.rs::angular_velocity",
+        "crates/simbiguity-plants/src/fall/plate.rs::position",
+        "crates/simbiguity-plants/src/fall/plate.rs::velocity"
+      ],
+      "inherentMethod": true,
+      "name": "FallingPlate::rk4_substep",
+      "namedMethods": [
+        "deriv"
+      ]
+    },
+    "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::set_angle": {
+      "filePath": "crates/simbiguity-plants/src/fall/plate.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::mass_kg",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::position"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::initial_angle_rad",
+        "crates/simbiguity-plants/src/fall/plate.rs::angle_rad"
+      ],
+      "inherentMethod": true,
+      "name": "FallingPlate::set_angle",
+      "namedMethods": [
+        "is_finite"
+      ]
+    },
+    "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::set_color": {
+      "filePath": "crates/simbiguity-plants/src/fall/plate.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::mass_kg",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::position"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/fall/plate.rs::color"
+      ],
+      "inherentMethod": true,
+      "name": "FallingPlate::set_color"
+    },
+    "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::set_ground_y": {
+      "filePath": "crates/simbiguity-plants/src/fall/plate.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::mass_kg",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::position"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::ground_y"
+      ],
+      "inherentMethod": true,
+      "name": "FallingPlate::set_ground_y",
+      "namedMethods": [
+        "is_finite"
+      ]
+    },
+    "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::set_heading": {
+      "filePath": "crates/simbiguity-plants/src/fall/plate.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::mass_kg",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::position"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/fall/plate.rs::heading_rad"
+      ],
+      "inherentMethod": true,
+      "name": "FallingPlate::set_heading",
+      "namedMethods": [
+        "is_finite"
+      ]
+    },
+    "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::set_position": {
+      "filePath": "crates/simbiguity-plants/src/fall/plate.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::mass_kg",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::position"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::ground_y",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::landed",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::position",
+        "crates/simbiguity-plants/src/fall/plate.rs::position"
+      ],
+      "inherentMethod": true,
+      "name": "FallingPlate::set_position",
+      "namedMethods": [
+        "is_finite"
+      ]
+    },
+    "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::span_m": {
+      "filePath": "crates/simbiguity-plants/src/fall/plate.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::area_m2",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::build_unchecked",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::custom",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::deriv",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::leaf",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::mass_kg",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::position",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::step"
+      ],
+      "imports": [],
+      "name": "FallingPlate::span_m"
+    },
+    "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::step": {
+      "filePath": "crates/simbiguity-plants/src/fall/plate.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::abs",
+        "crates/simbiguity-math/src/float.rs::round",
+        "crates/simbiguity-math/src/float.rs::sin_cos",
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/fall/plate.rs::APW_C_D90",
+        "crates/simbiguity-plants/src/fall/plate.rs::APW_MU_1",
+        "crates/simbiguity-plants/src/fall/plate.rs::APW_MU_2",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::age_s",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::air_density_kg_m3",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::chord_m",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::ground_y",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::ia",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::inertia",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::landed",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::m11",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::mass_kg",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::position",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::rk4_substep",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::span_m",
+        "crates/simbiguity-plants/src/fall/plate.rs::MAX_PLATE_SUBSTEP_S",
+        "crates/simbiguity-plants/src/fall/plate.rs::angle_rad",
+        "crates/simbiguity-plants/src/fall/plate.rs::angular_velocity",
+        "crates/simbiguity-plants/src/fall/plate.rs::heading_rad",
+        "crates/simbiguity-plants/src/fall/plate.rs::mass_kg",
+        "crates/simbiguity-plants/src/fall/plate.rs::position",
+        "crates/simbiguity-plants/src/fall/plate.rs::velocity"
+      ],
+      "inherentMethod": true,
+      "name": "FallingPlate::step",
+      "namedMethods": [
+        "is_finite",
+        "max",
+        "min",
+        "rk4_substep"
+      ]
+    },
+    "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::thickness_m": {
+      "filePath": "crates/simbiguity-plants/src/fall/plate.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::build_unchecked",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::custom",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::dimensionless_inertia",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::leaf",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::mass_kg",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::position",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::thickness_ratio"
+      ],
+      "imports": [],
+      "name": "FallingPlate::thickness_m"
+    },
+    "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::thickness_ratio": {
+      "filePath": "crates/simbiguity-plants/src/fall/plate.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::mass_kg",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::position"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::chord_m",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::thickness_m"
+      ],
+      "inherentMethod": true,
+      "name": "FallingPlate::thickness_ratio"
+    },
+    "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::transform": {
+      "filePath": "crates/simbiguity-plants/src/fall/plate.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sin_cos",
+        "crates/simbiguity-math/src/quat.rs::Quat",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::position",
+        "crates/simbiguity-plants/src/fall/plate.rs::angle_rad",
+        "crates/simbiguity-plants/src/fall/plate.rs::heading_rad",
+        "crates/simbiguity-plants/src/fall/plate.rs::position"
+      ],
+      "inherentMethod": true,
+      "name": "FallingPlate::transform",
+      "namedMethods": [
+        "from_axis_angle",
+        "normalize"
+      ]
+    },
+    "crates/simbiguity-plants/src/fall/plate.rs::FallingRegime": {
+      "filePath": "crates/simbiguity-plants/src/fall/plate.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::position",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::regime",
+        "crates/simbiguity-plants/src/fall/tests.rs::thick_plate_tumbles_thin_plate_flutters",
+        "crates/simbiguity-plants/src/fall.rs::__file_root__",
+        "crates/simbiguity-plants/src/lib.rs::__file_root__",
+        "crates/simbiguity-plants-wasm/src/fall_probe.rs::regime_slug"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingRegime::Flutter",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingRegime::Tumble"
+      ],
+      "name": "FallingRegime"
+    },
+    "crates/simbiguity-plants/src/fall/plate.rs::FallingRegime::Flutter": {
+      "filePath": "crates/simbiguity-plants/src/fall/plate.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::position",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::regime",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingRegime"
+      ],
+      "imports": [],
+      "name": "FallingRegime::Flutter"
+    },
+    "crates/simbiguity-plants/src/fall/plate.rs::FallingRegime::Tumble": {
+      "filePath": "crates/simbiguity-plants/src/fall/plate.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::position",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::regime",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingRegime"
+      ],
+      "imports": [],
+      "name": "FallingRegime::Tumble"
+    },
+    "crates/simbiguity-plants/src/fall/plate.rs::MAX_PLATE_SUBSTEP_S": {
+      "filePath": "crates/simbiguity-plants/src/fall/plate.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::step"
+      ],
+      "imports": [],
+      "name": "MAX_PLATE_SUBSTEP_S"
+    },
+    "crates/simbiguity-plants/src/fall/plate.rs::angle_rad": {
+      "filePath": "crates/simbiguity-plants/src/fall/plate.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::build_unchecked",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::custom",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::leaf",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::mass_kg",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::net_rotation_rad",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::position",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::rk4_substep",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::set_angle",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::step",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::transform"
+      ],
+      "imports": [],
+      "name": "angle_rad"
+    },
+    "crates/simbiguity-plants/src/fall/plate.rs::angular_velocity": {
+      "filePath": "crates/simbiguity-plants/src/fall/plate.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::build_unchecked",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::leaf",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::mass_kg",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::position",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::rk4_substep",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::step"
+      ],
+      "imports": [],
+      "name": "angular_velocity"
+    },
+    "crates/simbiguity-plants/src/fall/plate.rs::color": {
+      "filePath": "crates/simbiguity-plants/src/fall/plate.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::build_unchecked",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::from_leaf",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::leaf",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::mass_kg",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::position",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::set_color"
+      ],
+      "imports": [],
+      "name": "color"
+    },
+    "crates/simbiguity-plants/src/fall/plate.rs::heading_rad": {
+      "filePath": "crates/simbiguity-plants/src/fall/plate.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::build_unchecked",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::custom",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::leaf",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::mass_kg",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::position",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::set_heading",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::step",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::transform"
+      ],
+      "imports": [],
+      "name": "heading_rad"
+    },
+    "crates/simbiguity-plants/src/fall/plate.rs::mass_kg": {
+      "filePath": "crates/simbiguity-plants/src/fall/plate.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::build_unchecked",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::deriv",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::mass_kg",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::position",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::step"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::mass_kg"
+      ],
+      "name": "mass_kg"
+    },
+    "crates/simbiguity-plants/src/fall/plate.rs::position": {
+      "filePath": "crates/simbiguity-plants/src/fall/plate.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::build_unchecked",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::custom",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::from_leaf",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::mass_kg",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::position",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::rk4_substep",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::set_position",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::step",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::transform"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::position"
+      ],
+      "name": "position"
+    },
+    "crates/simbiguity-plants/src/fall/plate.rs::scale": {
+      "filePath": "crates/simbiguity-plants/src/fall/plate.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::build_unchecked",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::from_leaf",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::leaf",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::mass_kg",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::position"
+      ],
+      "imports": [],
+      "name": "scale"
+    },
+    "crates/simbiguity-plants/src/fall/plate.rs::velocity": {
+      "filePath": "crates/simbiguity-plants/src/fall/plate.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::build_unchecked",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::mass_kg",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::position",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::rk4_substep",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate::step"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "velocity"
+    },
+    "crates/simbiguity-plants/src/fall/samara.rs::SAMARA_BEM_ELEMENTS": {
+      "filePath": "crates/simbiguity-plants/src/fall/samara.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/samara.rs::solve_samara_bem"
+      ],
+      "imports": [],
+      "name": "SAMARA_BEM_ELEMENTS"
+    },
+    "crates/simbiguity-plants/src/fall/samara.rs::SAMARA_CD0": {
+      "filePath": "crates/simbiguity-plants/src/fall/samara.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/samara.rs::solve_samara_bem"
+      ],
+      "imports": [],
+      "name": "SAMARA_CD0"
+    },
+    "crates/simbiguity-plants/src/fall/samara.rs::SAMARA_CD_MAX": {
+      "filePath": "crates/simbiguity-plants/src/fall/samara.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/samara.rs::solve_samara_bem"
+      ],
+      "imports": [],
+      "name": "SAMARA_CD_MAX"
+    },
+    "crates/simbiguity-plants/src/fall/samara.rs::SAMARA_CL_MAX": {
+      "filePath": "crates/simbiguity-plants/src/fall/samara.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/samara.rs::solve_samara_bem"
+      ],
+      "imports": [],
+      "name": "SAMARA_CL_MAX"
+    },
+    "crates/simbiguity-plants/src/fall/samara.rs::SAMARA_PITCH_RAD": {
+      "filePath": "crates/simbiguity-plants/src/fall/samara.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::transform",
+        "crates/simbiguity-plants/src/fall/samara.rs::solve_samara_bem"
+      ],
+      "imports": [],
+      "name": "SAMARA_PITCH_RAD"
+    },
+    "crates/simbiguity-plants/src/fall/samara.rs::SAMARA_ROOT_FRAC": {
+      "filePath": "crates/simbiguity-plants/src/fall/samara.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/samara.rs::solve_samara_bem"
+      ],
+      "imports": [],
+      "name": "SAMARA_ROOT_FRAC"
+    },
+    "crates/simbiguity-plants/src/fall/samara.rs::Samara": {
+      "filePath": "crates/simbiguity-plants/src/fall/samara.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/field.rs::FallField",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::plates",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::samaras_mut",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField::spawn_samara_canopy",
+        "crates/simbiguity-plants/src/fall/field.rs::FallInput",
+        "crates/simbiguity-plants/src/fall/field.rs::FallInput::SpawnSamara",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot",
+        "crates/simbiguity-plants/src/fall/field.rs::FallSnapshot::samaras",
+        "crates/simbiguity-plants/src/fall/field.rs::samaras",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::azimuth_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::coning_angle_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::mass_kg",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::spin_rate_rad_s",
+        "crates/simbiguity-plants/src/fall/tests.rs::fall_field_simulation_snapshot_and_validation",
+        "crates/simbiguity-plants/src/fall/tests.rs::maple_samara_descent_speed",
+        "crates/simbiguity-plants/src/fall.rs::__file_root__",
+        "crates/simbiguity-plants/src/lib.rs::__file_root__",
+        "crates/simbiguity-plants-wasm/src/fall.rs::FallField",
+        "crates/simbiguity-plants-wasm/src/fall.rs::FallField::apply_samara",
+        "crates/simbiguity-plants-wasm/src/fall.rs::FallFieldExt",
+        "crates/simbiguity-plants-wasm/src/fall.rs::FallFieldExt::apply_samara",
+        "crates/simbiguity-plants-wasm/src/fall.rs::FallSubsystem",
+        "crates/simbiguity-plants-wasm/src/fall.rs::FallSubsystem::new",
+        "crates/simbiguity-plants-wasm/src/fall.rs::FallSubsystem::readouts",
+        "crates/simbiguity-plants-wasm/src/fall.rs::FallSubsystem::recycle_landed_samaras",
+        "crates/simbiguity-plants-wasm/src/fall.rs::FallSubsystem::spawn_canopy_samaras",
+        "crates/simbiguity-plants-wasm/src/fall_probe.rs::ProbeKind",
+        "crates/simbiguity-plants-wasm/src/fall_probe.rs::ProbeKind::Samara",
+        "crates/simbiguity-plants-wasm/src/fall_probe.rs::ProbeKind::from_code",
+        "crates/simbiguity-plants-wasm/src/fall_probe.rs::ProbeKind::slug",
+        "crates/simbiguity-plants-wasm/src/fall_probe.rs::compute_probe"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-math/src/float.rs::exp",
+        "crates/simbiguity-math/src/float.rs::sin_cos",
+        "crates/simbiguity-math/src/quat.rs::Quat",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/error.rs::PlantError",
+        "crates/simbiguity-plants/src/fall/samara.rs::SAMARA_PITCH_RAD",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::azimuth_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::coning_angle_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::current_coning_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::descent_speed",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::eq_descent_m_s",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::eq_spin_rad_s",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::equilibrium_spin_rate",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::ground_y",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::handedness",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::is_landed",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::landed",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::maple",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::maple_seeded",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::mass_kg",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::new",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::set_ground_y",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::set_position",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::spin_rate_rad_s",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::step",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::transform",
+        "crates/simbiguity-plants/src/fall/samara.rs::azimuth_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::color",
+        "crates/simbiguity-plants/src/fall/samara.rs::coning_angle_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::mass_kg",
+        "crates/simbiguity-plants/src/fall/samara.rs::position",
+        "crates/simbiguity-plants/src/fall/samara.rs::scale",
+        "crates/simbiguity-plants/src/fall/samara.rs::solve_samara_bem",
+        "crates/simbiguity-plants/src/fall/samara.rs::spin_rate_rad_s",
+        "crates/simbiguity-plants/src/fall/samara.rs::velocity",
+        "crates/simbiguity-plants/src/fall/samara.rs::wing_chord_m",
+        "crates/simbiguity-plants/src/fall/samara.rs::wing_span_m",
+        "crates/simbiguity-plants/src/oscillator.rs::AIR_DENSITY_KG_M3"
+      ],
+      "name": "Samara"
+    },
+    "crates/simbiguity-plants/src/fall/samara.rs::Samara::azimuth_rad": {
+      "filePath": "crates/simbiguity-plants/src/fall/samara.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::coning_angle_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::maple_seeded",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::mass_kg",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::new",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::spin_rate_rad_s",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::step",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::transform",
+        "crates/simbiguity-plants/src/fall/samara.rs::azimuth_rad"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/error.rs::PlantError",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::coning_angle_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::current_coning_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::descent_speed",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::eq_descent_m_s",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::eq_spin_rad_s",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::equilibrium_spin_rate",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::ground_y",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::handedness",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::landed",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::maple",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::maple_seeded",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::mass_kg",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::new",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::set_ground_y",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::set_position",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::spin_rate_rad_s",
+        "crates/simbiguity-plants/src/fall/samara.rs::azimuth_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::color",
+        "crates/simbiguity-plants/src/fall/samara.rs::coning_angle_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::mass_kg",
+        "crates/simbiguity-plants/src/fall/samara.rs::position",
+        "crates/simbiguity-plants/src/fall/samara.rs::scale",
+        "crates/simbiguity-plants/src/fall/samara.rs::solve_samara_bem",
+        "crates/simbiguity-plants/src/fall/samara.rs::spin_rate_rad_s",
+        "crates/simbiguity-plants/src/fall/samara.rs::velocity",
+        "crates/simbiguity-plants/src/fall/samara.rs::wing_chord_m",
+        "crates/simbiguity-plants/src/fall/samara.rs::wing_span_m",
+        "crates/simbiguity-plants/src/oscillator.rs::AIR_DENSITY_KG_M3"
+      ],
+      "inherentMethod": true,
+      "name": "Samara::azimuth_rad"
+    },
+    "crates/simbiguity-plants/src/fall/samara.rs::Samara::coning_angle_rad": {
+      "filePath": "crates/simbiguity-plants/src/fall/samara.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::azimuth_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::maple_seeded",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::mass_kg",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::new",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::spin_rate_rad_s",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::step",
+        "crates/simbiguity-plants/src/fall/samara.rs::coning_angle_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::samara_descent_speed",
+        "crates/simbiguity-plants/src/fall/samara.rs::solve_samara_bem"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/error.rs::PlantError",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::azimuth_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::current_coning_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::descent_speed",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::eq_descent_m_s",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::eq_spin_rad_s",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::equilibrium_spin_rate",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::ground_y",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::handedness",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::landed",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::maple",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::maple_seeded",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::mass_kg",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::new",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::set_ground_y",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::set_position",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::spin_rate_rad_s",
+        "crates/simbiguity-plants/src/fall/samara.rs::azimuth_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::color",
+        "crates/simbiguity-plants/src/fall/samara.rs::coning_angle_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::mass_kg",
+        "crates/simbiguity-plants/src/fall/samara.rs::position",
+        "crates/simbiguity-plants/src/fall/samara.rs::scale",
+        "crates/simbiguity-plants/src/fall/samara.rs::solve_samara_bem",
+        "crates/simbiguity-plants/src/fall/samara.rs::spin_rate_rad_s",
+        "crates/simbiguity-plants/src/fall/samara.rs::velocity",
+        "crates/simbiguity-plants/src/fall/samara.rs::wing_chord_m",
+        "crates/simbiguity-plants/src/fall/samara.rs::wing_span_m",
+        "crates/simbiguity-plants/src/oscillator.rs::AIR_DENSITY_KG_M3"
+      ],
+      "inherentMethod": true,
+      "name": "Samara::coning_angle_rad"
+    },
+    "crates/simbiguity-plants/src/fall/samara.rs::Samara::current_coning_rad": {
+      "filePath": "crates/simbiguity-plants/src/fall/samara.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::azimuth_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::coning_angle_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::maple_seeded",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::mass_kg",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::new",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::spin_rate_rad_s",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::step",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::transform"
+      ],
+      "imports": [],
+      "name": "Samara::current_coning_rad"
+    },
+    "crates/simbiguity-plants/src/fall/samara.rs::Samara::descent_speed": {
+      "filePath": "crates/simbiguity-plants/src/fall/samara.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::azimuth_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::coning_angle_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::mass_kg",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::spin_rate_rad_s"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::eq_descent_m_s"
+      ],
+      "inherentMethod": true,
+      "name": "Samara::descent_speed"
+    },
+    "crates/simbiguity-plants/src/fall/samara.rs::Samara::eq_descent_m_s": {
+      "filePath": "crates/simbiguity-plants/src/fall/samara.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::azimuth_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::coning_angle_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::descent_speed",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::maple_seeded",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::mass_kg",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::new",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::spin_rate_rad_s",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::step"
+      ],
+      "imports": [],
+      "name": "Samara::eq_descent_m_s"
+    },
+    "crates/simbiguity-plants/src/fall/samara.rs::Samara::eq_spin_rad_s": {
+      "filePath": "crates/simbiguity-plants/src/fall/samara.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::azimuth_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::coning_angle_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::equilibrium_spin_rate",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::maple_seeded",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::mass_kg",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::new",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::spin_rate_rad_s",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::step"
+      ],
+      "imports": [],
+      "name": "Samara::eq_spin_rad_s"
+    },
+    "crates/simbiguity-plants/src/fall/samara.rs::Samara::equilibrium_spin_rate": {
+      "filePath": "crates/simbiguity-plants/src/fall/samara.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::azimuth_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::coning_angle_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::mass_kg",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::spin_rate_rad_s"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::eq_spin_rad_s"
+      ],
+      "inherentMethod": true,
+      "name": "Samara::equilibrium_spin_rate"
+    },
+    "crates/simbiguity-plants/src/fall/samara.rs::Samara::ground_y": {
+      "filePath": "crates/simbiguity-plants/src/fall/samara.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::azimuth_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::coning_angle_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::maple_seeded",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::mass_kg",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::new",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::set_ground_y",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::set_position",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::spin_rate_rad_s",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::step"
+      ],
+      "imports": [],
+      "name": "Samara::ground_y"
+    },
+    "crates/simbiguity-plants/src/fall/samara.rs::Samara::handedness": {
+      "filePath": "crates/simbiguity-plants/src/fall/samara.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::azimuth_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::coning_angle_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::maple_seeded",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::mass_kg",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::new",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::spin_rate_rad_s",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::step",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::transform"
+      ],
+      "imports": [],
+      "name": "Samara::handedness"
+    },
+    "crates/simbiguity-plants/src/fall/samara.rs::Samara::is_landed": {
+      "filePath": "crates/simbiguity-plants/src/fall/samara.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::landed"
+      ],
+      "inherentMethod": true,
+      "name": "Samara::is_landed"
+    },
+    "crates/simbiguity-plants/src/fall/samara.rs::Samara::landed": {
+      "filePath": "crates/simbiguity-plants/src/fall/samara.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::azimuth_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::coning_angle_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::is_landed",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::maple_seeded",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::mass_kg",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::new",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::set_position",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::spin_rate_rad_s",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::step"
+      ],
+      "imports": [],
+      "name": "Samara::landed"
+    },
+    "crates/simbiguity-plants/src/fall/samara.rs::Samara::maple": {
+      "filePath": "crates/simbiguity-plants/src/fall/samara.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::azimuth_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::coning_angle_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::mass_kg",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::spin_rate_rad_s"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::maple_seeded"
+      ],
+      "inherentMethod": true,
+      "name": "Samara::maple",
+      "namedMethods": [
+        "maple_seeded"
+      ]
+    },
+    "crates/simbiguity-plants/src/fall/samara.rs::Samara::maple_seeded": {
+      "filePath": "crates/simbiguity-plants/src/fall/samara.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::azimuth_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::coning_angle_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::maple",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::mass_kg",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::spin_rate_rad_s"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::azimuth_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::coning_angle_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::current_coning_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::eq_descent_m_s",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::eq_spin_rad_s",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::ground_y",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::handedness",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::landed",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::mass_kg",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::new",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::spin_rate_rad_s",
+        "crates/simbiguity-plants/src/fall/samara.rs::azimuth_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::color",
+        "crates/simbiguity-plants/src/fall/samara.rs::coning_angle_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::mass_kg",
+        "crates/simbiguity-plants/src/fall/samara.rs::position",
+        "crates/simbiguity-plants/src/fall/samara.rs::scale",
+        "crates/simbiguity-plants/src/fall/samara.rs::solve_samara_bem",
+        "crates/simbiguity-plants/src/fall/samara.rs::spin_rate_rad_s",
+        "crates/simbiguity-plants/src/fall/samara.rs::velocity",
+        "crates/simbiguity-plants/src/fall/samara.rs::wing_chord_m",
+        "crates/simbiguity-plants/src/fall/samara.rs::wing_span_m",
+        "crates/simbiguity-plants/src/oscillator.rs::AIR_DENSITY_KG_M3"
+      ],
+      "inherentMethod": true,
+      "name": "Samara::maple_seeded",
+      "namedMethods": [
+        "new",
+        "next_f64",
+        "next_u32"
+      ]
+    },
+    "crates/simbiguity-plants/src/fall/samara.rs::Samara::mass_kg": {
+      "filePath": "crates/simbiguity-plants/src/fall/samara.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::azimuth_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::coning_angle_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::maple_seeded",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::new",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::spin_rate_rad_s",
+        "crates/simbiguity-plants/src/fall/samara.rs::mass_kg",
+        "crates/simbiguity-plants/src/fall/samara.rs::samara_descent_speed",
+        "crates/simbiguity-plants/src/fall/samara.rs::solve_samara_bem"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/error.rs::PlantError",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::azimuth_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::coning_angle_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::current_coning_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::descent_speed",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::eq_descent_m_s",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::eq_spin_rad_s",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::equilibrium_spin_rate",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::ground_y",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::handedness",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::landed",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::maple",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::maple_seeded",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::new",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::set_ground_y",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::set_position",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::spin_rate_rad_s",
+        "crates/simbiguity-plants/src/fall/samara.rs::azimuth_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::color",
+        "crates/simbiguity-plants/src/fall/samara.rs::coning_angle_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::mass_kg",
+        "crates/simbiguity-plants/src/fall/samara.rs::position",
+        "crates/simbiguity-plants/src/fall/samara.rs::scale",
+        "crates/simbiguity-plants/src/fall/samara.rs::solve_samara_bem",
+        "crates/simbiguity-plants/src/fall/samara.rs::spin_rate_rad_s",
+        "crates/simbiguity-plants/src/fall/samara.rs::velocity",
+        "crates/simbiguity-plants/src/fall/samara.rs::wing_chord_m",
+        "crates/simbiguity-plants/src/fall/samara.rs::wing_span_m",
+        "crates/simbiguity-plants/src/oscillator.rs::AIR_DENSITY_KG_M3"
+      ],
+      "inherentMethod": true,
+      "name": "Samara::mass_kg"
+    },
+    "crates/simbiguity-plants/src/fall/samara.rs::Samara::new": {
+      "filePath": "crates/simbiguity-plants/src/fall/samara.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::azimuth_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::coning_angle_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::maple_seeded",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::mass_kg",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::spin_rate_rad_s",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::step"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/error.rs::PlantError",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::azimuth_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::coning_angle_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::current_coning_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::eq_descent_m_s",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::eq_spin_rad_s",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::ground_y",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::handedness",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::landed",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::mass_kg",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::spin_rate_rad_s",
+        "crates/simbiguity-plants/src/fall/samara.rs::azimuth_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::color",
+        "crates/simbiguity-plants/src/fall/samara.rs::coning_angle_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::mass_kg",
+        "crates/simbiguity-plants/src/fall/samara.rs::position",
+        "crates/simbiguity-plants/src/fall/samara.rs::scale",
+        "crates/simbiguity-plants/src/fall/samara.rs::solve_samara_bem",
+        "crates/simbiguity-plants/src/fall/samara.rs::spin_rate_rad_s",
+        "crates/simbiguity-plants/src/fall/samara.rs::velocity",
+        "crates/simbiguity-plants/src/fall/samara.rs::wing_chord_m",
+        "crates/simbiguity-plants/src/fall/samara.rs::wing_span_m",
+        "crates/simbiguity-plants/src/oscillator.rs::AIR_DENSITY_KG_M3"
+      ],
+      "inherentMethod": true,
+      "name": "Samara::new",
+      "namedMethods": [
+        "contains",
+        "is_finite",
+        "new",
+        "next_f64",
+        "next_u32"
+      ]
+    },
+    "crates/simbiguity-plants/src/fall/samara.rs::Samara::set_ground_y": {
+      "filePath": "crates/simbiguity-plants/src/fall/samara.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::azimuth_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::coning_angle_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::mass_kg",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::spin_rate_rad_s"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::ground_y"
+      ],
+      "inherentMethod": true,
+      "name": "Samara::set_ground_y",
+      "namedMethods": [
+        "is_finite"
+      ]
+    },
+    "crates/simbiguity-plants/src/fall/samara.rs::Samara::set_position": {
+      "filePath": "crates/simbiguity-plants/src/fall/samara.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::azimuth_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::coning_angle_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::mass_kg",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::spin_rate_rad_s"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::ground_y",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::landed",
+        "crates/simbiguity-plants/src/fall/samara.rs::position"
+      ],
+      "inherentMethod": true,
+      "name": "Samara::set_position",
+      "namedMethods": [
+        "is_finite"
+      ]
+    },
+    "crates/simbiguity-plants/src/fall/samara.rs::Samara::spin_rate_rad_s": {
+      "filePath": "crates/simbiguity-plants/src/fall/samara.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::azimuth_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::coning_angle_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::maple_seeded",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::mass_kg",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::new",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::step",
+        "crates/simbiguity-plants/src/fall/samara.rs::spin_rate_rad_s"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/error.rs::PlantError",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::azimuth_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::coning_angle_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::current_coning_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::descent_speed",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::eq_descent_m_s",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::eq_spin_rad_s",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::equilibrium_spin_rate",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::ground_y",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::handedness",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::landed",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::maple",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::maple_seeded",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::mass_kg",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::new",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::set_ground_y",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::set_position",
+        "crates/simbiguity-plants/src/fall/samara.rs::azimuth_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::color",
+        "crates/simbiguity-plants/src/fall/samara.rs::coning_angle_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::mass_kg",
+        "crates/simbiguity-plants/src/fall/samara.rs::position",
+        "crates/simbiguity-plants/src/fall/samara.rs::scale",
+        "crates/simbiguity-plants/src/fall/samara.rs::solve_samara_bem",
+        "crates/simbiguity-plants/src/fall/samara.rs::spin_rate_rad_s",
+        "crates/simbiguity-plants/src/fall/samara.rs::velocity",
+        "crates/simbiguity-plants/src/fall/samara.rs::wing_chord_m",
+        "crates/simbiguity-plants/src/fall/samara.rs::wing_span_m",
+        "crates/simbiguity-plants/src/oscillator.rs::AIR_DENSITY_KG_M3"
+      ],
+      "inherentMethod": true,
+      "name": "Samara::spin_rate_rad_s"
+    },
+    "crates/simbiguity-plants/src/fall/samara.rs::Samara::step": {
+      "filePath": "crates/simbiguity-plants/src/fall/samara.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-math/src/float.rs::exp",
+        "crates/simbiguity-math/src/float.rs::sin_cos",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::azimuth_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::coning_angle_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::current_coning_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::eq_descent_m_s",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::eq_spin_rad_s",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::ground_y",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::handedness",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::landed",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::new",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::spin_rate_rad_s",
+        "crates/simbiguity-plants/src/fall/samara.rs::azimuth_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::coning_angle_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::position",
+        "crates/simbiguity-plants/src/fall/samara.rs::spin_rate_rad_s",
+        "crates/simbiguity-plants/src/fall/samara.rs::velocity"
+      ],
+      "inherentMethod": true,
+      "name": "Samara::step",
+      "namedMethods": [
+        "is_finite",
+        "max",
+        "min",
+        "new"
+      ]
+    },
+    "crates/simbiguity-plants/src/fall/samara.rs::Samara::transform": {
+      "filePath": "crates/simbiguity-plants/src/fall/samara.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/quat.rs::Quat",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/fall/samara.rs::SAMARA_PITCH_RAD",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::azimuth_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::current_coning_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::handedness",
+        "crates/simbiguity-plants/src/fall/samara.rs::azimuth_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::position"
+      ],
+      "inherentMethod": true,
+      "name": "Samara::transform",
+      "namedMethods": [
+        "from_axis_angle",
+        "normalize"
+      ]
+    },
+    "crates/simbiguity-plants/src/fall/samara.rs::azimuth_rad": {
+      "filePath": "crates/simbiguity-plants/src/fall/samara.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::azimuth_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::coning_angle_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::maple_seeded",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::mass_kg",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::new",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::spin_rate_rad_s",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::step",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::transform"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::azimuth_rad"
+      ],
+      "name": "azimuth_rad"
+    },
+    "crates/simbiguity-plants/src/fall/samara.rs::color": {
+      "filePath": "crates/simbiguity-plants/src/fall/samara.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::azimuth_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::coning_angle_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::maple_seeded",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::mass_kg",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::new",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::spin_rate_rad_s"
+      ],
+      "imports": [],
+      "name": "color"
+    },
+    "crates/simbiguity-plants/src/fall/samara.rs::coning_angle_rad": {
+      "filePath": "crates/simbiguity-plants/src/fall/samara.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::azimuth_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::coning_angle_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::maple_seeded",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::mass_kg",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::new",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::spin_rate_rad_s",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::step",
+        "crates/simbiguity-plants/src/fall/samara.rs::samara_descent_speed",
+        "crates/simbiguity-plants/src/fall/samara.rs::solve_samara_bem"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::coning_angle_rad"
+      ],
+      "name": "coning_angle_rad"
+    },
+    "crates/simbiguity-plants/src/fall/samara.rs::mass_kg": {
+      "filePath": "crates/simbiguity-plants/src/fall/samara.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::azimuth_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::coning_angle_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::maple_seeded",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::mass_kg",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::new",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::spin_rate_rad_s",
+        "crates/simbiguity-plants/src/fall/samara.rs::samara_descent_speed",
+        "crates/simbiguity-plants/src/fall/samara.rs::solve_samara_bem"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::mass_kg"
+      ],
+      "name": "mass_kg"
+    },
+    "crates/simbiguity-plants/src/fall/samara.rs::position": {
+      "filePath": "crates/simbiguity-plants/src/fall/samara.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::azimuth_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::coning_angle_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::maple_seeded",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::mass_kg",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::new",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::set_position",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::spin_rate_rad_s",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::step",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::transform"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "position"
+    },
+    "crates/simbiguity-plants/src/fall/samara.rs::samara_descent_speed": {
+      "filePath": "crates/simbiguity-plants/src/fall/samara.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/tests.rs::maple_samara_descent_speed",
+        "crates/simbiguity-plants/src/fall.rs::__file_root__",
+        "crates/simbiguity-plants/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::coning_angle_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::mass_kg",
+        "crates/simbiguity-plants/src/fall/samara.rs::coning_angle_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::mass_kg",
+        "crates/simbiguity-plants/src/fall/samara.rs::solve_samara_bem",
+        "crates/simbiguity-plants/src/fall/samara.rs::wing_chord_m",
+        "crates/simbiguity-plants/src/fall/samara.rs::wing_span_m"
+      ],
+      "name": "samara_descent_speed"
+    },
+    "crates/simbiguity-plants/src/fall/samara.rs::scale": {
+      "filePath": "crates/simbiguity-plants/src/fall/samara.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::azimuth_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::coning_angle_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::maple_seeded",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::mass_kg",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::new",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::spin_rate_rad_s"
+      ],
+      "imports": [],
+      "name": "scale"
+    },
+    "crates/simbiguity-plants/src/fall/samara.rs::solve_samara_bem": {
+      "filePath": "crates/simbiguity-plants/src/fall/samara.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::azimuth_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::coning_angle_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::maple_seeded",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::mass_kg",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::new",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::spin_rate_rad_s",
+        "crates/simbiguity-plants/src/fall/samara.rs::samara_descent_speed"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::atan2",
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-math/src/float.rs::sin_cos",
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-plants/src/fall/samara.rs::SAMARA_BEM_ELEMENTS",
+        "crates/simbiguity-plants/src/fall/samara.rs::SAMARA_CD0",
+        "crates/simbiguity-plants/src/fall/samara.rs::SAMARA_CD_MAX",
+        "crates/simbiguity-plants/src/fall/samara.rs::SAMARA_CL_MAX",
+        "crates/simbiguity-plants/src/fall/samara.rs::SAMARA_PITCH_RAD",
+        "crates/simbiguity-plants/src/fall/samara.rs::SAMARA_ROOT_FRAC",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::coning_angle_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::mass_kg",
+        "crates/simbiguity-plants/src/fall/samara.rs::coning_angle_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::mass_kg",
+        "crates/simbiguity-plants/src/fall/samara.rs::wing_chord_m",
+        "crates/simbiguity-plants/src/fall/samara.rs::wing_span_m"
+      ],
+      "name": "solve_samara_bem",
+      "namedMethods": [
+        "is_finite",
+        "max"
+      ]
+    },
+    "crates/simbiguity-plants/src/fall/samara.rs::spin_rate_rad_s": {
+      "filePath": "crates/simbiguity-plants/src/fall/samara.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::azimuth_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::coning_angle_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::maple_seeded",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::mass_kg",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::new",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::spin_rate_rad_s",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::step"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::spin_rate_rad_s"
+      ],
+      "name": "spin_rate_rad_s"
+    },
+    "crates/simbiguity-plants/src/fall/samara.rs::velocity": {
+      "filePath": "crates/simbiguity-plants/src/fall/samara.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::azimuth_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::coning_angle_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::maple_seeded",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::mass_kg",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::new",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::spin_rate_rad_s",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::step"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "velocity"
+    },
+    "crates/simbiguity-plants/src/fall/samara.rs::wing_chord_m": {
+      "filePath": "crates/simbiguity-plants/src/fall/samara.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::azimuth_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::coning_angle_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::maple_seeded",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::mass_kg",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::new",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::spin_rate_rad_s",
+        "crates/simbiguity-plants/src/fall/samara.rs::samara_descent_speed",
+        "crates/simbiguity-plants/src/fall/samara.rs::solve_samara_bem"
+      ],
+      "imports": [],
+      "name": "wing_chord_m"
+    },
+    "crates/simbiguity-plants/src/fall/samara.rs::wing_span_m": {
+      "filePath": "crates/simbiguity-plants/src/fall/samara.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::azimuth_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::coning_angle_rad",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::maple_seeded",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::mass_kg",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::new",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara::spin_rate_rad_s",
+        "crates/simbiguity-plants/src/fall/samara.rs::samara_descent_speed",
+        "crates/simbiguity-plants/src/fall/samara.rs::solve_samara_bem"
+      ],
+      "imports": [],
+      "name": "wing_span_m"
+    },
+    "crates/simbiguity-plants/src/fall/tests.rs::__file_root__": {
+      "filePath": "crates/simbiguity-plants/src/fall/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Simulation",
+        "crates/simbiguity-core/src/simulation.rs::Snapshot"
+      ],
+      "name": "__file_root__"
+    },
+    "crates/simbiguity-plants/src/fall/tests.rs::ballistic_dispersal_distance": {
+      "filePath": "crates/simbiguity-plants/src/fall/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-plants/src/fall.rs::ballistic_dispersal_distance"
+      ],
+      "name": "ballistic_dispersal_distance",
+      "namedMethods": [
+        "abs",
+        "ballistic_dispersal_distance",
+        "fall"
+      ]
+    },
+    "crates/simbiguity-plants/src/fall/tests.rs::broadside_terminal_velocity": {
+      "filePath": "crates/simbiguity-plants/src/fall/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-plants/src/fall.rs::terminal_velocity_broadside"
+      ],
+      "name": "broadside_terminal_velocity",
+      "namedMethods": [
+        "abs"
+      ]
+    },
+    "crates/simbiguity-plants/src/fall/tests.rs::fall_field_simulation_snapshot_and_validation": {
+      "filePath": "crates/simbiguity-plants/src/fall/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-math/src/quat.rs::Quat",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/fall.rs::MAPLE_SAMARA_CONING_RAD",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField",
+        "crates/simbiguity-plants/src/fall/field.rs::FallInput",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara",
+        "crates/simbiguity-plants/src/species.rs::SpeciesKind",
+        "crates/simbiguity-plants/src/types.rs::Leaf"
+      ],
+      "name": "fall_field_simulation_snapshot_and_validation",
+      "namedMethods": [
+        "abs",
+        "apply",
+        "color",
+        "custom",
+        "expect",
+        "from_hz",
+        "from_leaf",
+        "heading_rad",
+        "is_err",
+        "len",
+        "new",
+        "pack_instances",
+        "plate_count",
+        "plates_mut",
+        "position",
+        "restore",
+        "samara_count",
+        "samaras_mut",
+        "set_color",
+        "set_ground_y",
+        "set_heading",
+        "snapshot",
+        "state",
+        "step",
+        "thickness_ratio"
+      ]
+    },
+    "crates/simbiguity-plants/src/fall/tests.rs::leaves_drift_downwind": {
+      "filePath": "crates/simbiguity-plants/src/fall/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField",
+        "crates/simbiguity-plants/src/species.rs::SpeciesKind"
+      ],
+      "name": "leaves_drift_downwind",
+      "namedMethods": [
+        "airborne_plates",
+        "airborne_samaras",
+        "expect",
+        "landed_count_near",
+        "mean_leaf_offset",
+        "mean_samara_offset",
+        "new",
+        "normalize",
+        "spawn_leaf_canopy",
+        "spawn_samara_canopy",
+        "state",
+        "step_with",
+        "x",
+        "z"
+      ]
+    },
+    "crates/simbiguity-plants/src/fall/tests.rs::maple_samara_descent_speed": {
+      "filePath": "crates/simbiguity-plants/src/fall/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/fall.rs::MAPLE_SAMARA_CONING_RAD",
+        "crates/simbiguity-plants/src/fall/samara.rs::Samara",
+        "crates/simbiguity-plants/src/fall/samara.rs::samara_descent_speed",
+        "crates/simbiguity-plants/src/oscillator.rs::AIR_DENSITY_KG_M3"
+      ],
+      "name": "maple_samara_descent_speed",
+      "namedMethods": [
+        "abs",
+        "azimuth_rad",
+        "coning_angle_rad",
+        "descent_speed",
+        "equilibrium_spin_rate",
+        "is_landed",
+        "maple",
+        "maple_seeded",
+        "new",
+        "set_ground_y",
+        "set_position",
+        "spin_rate_rad_s",
+        "step",
+        "velocity",
+        "wing_chord_m",
+        "wing_span_m"
+      ]
+    },
+    "crates/simbiguity-plants/src/fall/tests.rs::thick_plate_tumbles_thin_plate_flutters": {
+      "filePath": "crates/simbiguity-plants/src/fall/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/fall.rs::APW_FLUTTER_TUMBLE_I_STAR",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingPlate",
+        "crates/simbiguity-plants/src/fall/plate.rs::FallingRegime"
+      ],
+      "name": "thick_plate_tumbles_thin_plate_flutters",
+      "namedMethods": [
+        "custom",
+        "dimensionless_inertia",
+        "expect",
+        "from",
+        "is_landed",
+        "max",
+        "min",
+        "net_rotation_rad",
+        "new",
+        "position",
+        "regime",
+        "set_angle",
+        "set_heading",
+        "step"
+      ]
+    },
+    "crates/simbiguity-plants/src/fall/tests.rs::thousand_leaves_step": {
+      "filePath": "crates/simbiguity-plants/src/fall/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/fall/field.rs::FallField",
+        "crates/simbiguity-plants/src/fall/field.rs::FallInput",
+        "crates/simbiguity-plants/src/species.rs::SpeciesKind"
+      ],
+      "name": "thousand_leaves_step",
+      "namedMethods": [
+        "apply",
+        "as_secs_f64",
+        "elapsed",
+        "from_hz",
+        "len",
+        "min",
+        "new",
+        "now",
+        "push",
+        "sort_by",
+        "spawn_leaf_canopy",
+        "step",
+        "total_cmp",
+        "with_capacity"
+      ]
+    }
+  },
+  "files": {
+    "crates/simbiguity-plants/src/fall/field.rs": {
+      "declaredBy": [
+        "crates/simbiguity-plants/src/fall.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/tests.rs",
+        "crates/simbiguity-plants/src/fall/tests.rs",
+        "crates/simbiguity-plants/src/fall.rs",
+        "crates/simbiguity-plants/src/fall.rs",
+        "crates/simbiguity-plants/src/fall.rs",
+        "crates/simbiguity-plants/src/fall.rs",
+        "crates/simbiguity-plants/src/fall.rs",
+        "crates/simbiguity-plants/src/lib.rs",
+        "crates/simbiguity-plants/src/lib.rs",
+        "crates/simbiguity-plants/src/lib.rs",
+        "crates/simbiguity-plants/src/lib.rs",
+        "crates/simbiguity-plants-wasm/src/fall.rs",
+        "crates/simbiguity-plants-wasm/src/fall.rs",
+        "crates/simbiguity-plants-wasm/src/fall.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-plants/src/species.rs",
+        "crates/simbiguity-plants/src/fall/plate.rs",
+        "crates/simbiguity-plants/src/fall/samara.rs"
+      ]
+    },
+    "crates/simbiguity-plants/src/fall/plate.rs": {
+      "declaredBy": [
+        "crates/simbiguity-plants/src/fall.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/field.rs",
+        "crates/simbiguity-plants/src/fall/tests.rs",
+        "crates/simbiguity-plants/src/fall/tests.rs",
+        "crates/simbiguity-plants/src/fall.rs",
+        "crates/simbiguity-plants/src/fall.rs",
+        "crates/simbiguity-plants/src/fall.rs",
+        "crates/simbiguity-plants/src/lib.rs",
+        "crates/simbiguity-plants/src/lib.rs",
+        "crates/simbiguity-plants-wasm/src/fall.rs",
+        "crates/simbiguity-plants-wasm/src/fall_probe.rs",
+        "crates/simbiguity-plants-wasm/src/fall_probe.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/quat.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-plants/src/error.rs",
+        "crates/simbiguity-plants/src/oscillator.rs",
+        "crates/simbiguity-plants/src/species.rs",
+        "crates/simbiguity-plants/src/types.rs"
+      ]
+    },
+    "crates/simbiguity-plants/src/fall/samara.rs": {
+      "declaredBy": [
+        "crates/simbiguity-plants/src/fall.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall/field.rs",
+        "crates/simbiguity-plants/src/fall/tests.rs",
+        "crates/simbiguity-plants/src/fall/tests.rs",
+        "crates/simbiguity-plants/src/fall.rs",
+        "crates/simbiguity-plants/src/fall.rs",
+        "crates/simbiguity-plants/src/fall.rs",
+        "crates/simbiguity-plants/src/lib.rs",
+        "crates/simbiguity-plants/src/lib.rs",
+        "crates/simbiguity-plants-wasm/src/fall.rs",
+        "crates/simbiguity-plants-wasm/src/fall_probe.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/quat.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-plants/src/error.rs",
+        "crates/simbiguity-plants/src/oscillator.rs"
+      ]
+    },
+    "crates/simbiguity-plants/src/fall/tests.rs": {
+      "declaredBy": [
+        "crates/simbiguity-plants/src/fall.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-plants/src/fall.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-math/src/quat.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-plants/src/fall/samara.rs",
+        "crates/simbiguity-plants/src/fall.rs",
+        "crates/simbiguity-plants/src/fall/field.rs",
+        "crates/simbiguity-plants/src/fall/field.rs",
+        "crates/simbiguity-plants/src/fall/plate.rs",
+        "crates/simbiguity-plants/src/fall/plate.rs",
+        "crates/simbiguity-plants/src/fall/samara.rs",
+        "crates/simbiguity-plants/src/fall.rs",
+        "crates/simbiguity-plants/src/fall.rs",
+        "crates/simbiguity-plants/src/oscillator.rs",
+        "crates/simbiguity-plants/src/species.rs",
+        "crates/simbiguity-plants/src/types.rs",
+        "crates/simbiguity-plants/src/fall.rs",
+        "crates/simbiguity-plants/src/fall.rs",
+        "crates/simbiguity-plants/src/fall.rs",
+        "crates/simbiguity-plants/src/fall.rs"
+      ]
+    }
+  }
+}

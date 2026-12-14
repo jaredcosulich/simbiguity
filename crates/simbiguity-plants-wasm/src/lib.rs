@@ -18,18 +18,22 @@
 //! Every export is named `plants_<rest>` and paired with
 //! `site/js/engines/plants.js` and `site/docs/browser-api.md`.
 
+pub mod fall;
+mod fall_probe;
 mod hud;
 pub mod meshes;
 pub mod presets;
 mod scene_build;
 pub mod status;
 pub mod view;
+mod view_fall;
 mod wind;
 
 use std::cell::RefCell;
 use std::string::ToString;
 use std::vec::Vec;
 
+use fall::{FallMode, ProbeKind};
 use status::{fail, ERR_HANDLE, ERR_INDEX, ERR_PARAM, OK};
 pub use view::{species_from_code, CompetitionMode, GardenView, SceneKind};
 
@@ -103,13 +107,13 @@ pub extern "C" fn plants_last_error_len() -> u32 {
 
 /// Builds a botanical garden scene (`0` field-oak, `1` crowded-stand,
 /// `2` birch-seasons, `3` autumn-maple, `4` birch-breeze, `5` storm-sapling,
-/// `6` meadow-gusts), with optional `species` (`0..=5`, or `u32::MAX` for
-/// scene default), `age` (`0` for scene default), and `seed`.
-/// Returns its handle, or `0` on failure.
+/// `6` meadow-gusts, `7` autumn-fall, `8` samara-dispersal), with optional
+/// `species` (`0..=5`, or `u32::MAX` for scene default), `age` (`0` for scene
+/// default), and `seed`. Returns its handle, or `0` on failure.
 #[no_mangle]
 pub extern "C" fn plants_new(scene: u32, species: u32, age: u32, seed: u32) -> u32 {
     let Some(kind) = SceneKind::from_code(scene) else {
-        fail(ERR_PARAM, "scene kind must be 0..=6".to_string());
+        fail(ERR_PARAM, "scene kind must be 0..=8".to_string());
         return 0;
     };
     match GardenView::new(kind, species, age, u64::from(seed)) {
@@ -218,6 +222,70 @@ pub extern "C" fn plants_step_wind(h: u32, dt: f64) -> i32 {
         Ok(()) => OK,
         Err(e) => fail(ERR_PARAM, e.to_string()),
     })
+}
+
+/// Advances falling leaves, autorotating samaras, and any active wind sway by `dt` seconds.
+#[no_mangle]
+pub extern "C" fn plants_fall_step(h: u32, dt: f64) -> i32 {
+    with_view(h, ERR_HANDLE, |v| match v.step_fall(dt) {
+        Ok(()) => OK,
+        Err(e) => fail(ERR_PARAM, e.to_string()),
+    })
+}
+
+/// Sets the falling-object batch mode (`0` mixed, `1` leaves, `2` samaras, `3` compare).
+#[no_mangle]
+pub extern "C" fn plants_fall_set_mode(h: u32, mode: u32) -> i32 {
+    let Some(m) = FallMode::from_code(mode) else {
+        return fail(ERR_PARAM, "fall mode must be 0..=3".to_string());
+    };
+    with_view(h, ERR_HANDLE, |v| {
+        v.set_fall_mode(m);
+        OK
+    })
+}
+
+/// Drops one probe specimen (`0` light leaf, `1` heavy leaf, `2` maple samara,
+/// `3` compare light vs heavy) and computes its trajectory buffer.
+#[no_mangle]
+pub extern "C" fn plants_fall_drop_single(h: u32, kind: u32) -> i32 {
+    let Some(k) = ProbeKind::from_code(kind) else {
+        return fail(ERR_PARAM, "probe kind must be 0..=3".to_string());
+    };
+    with_view(h, ERR_HANDLE, |v| {
+        v.drop_single(k);
+        OK
+    })
+}
+
+/// Number of falling leaf and samara instances in the packed instance buffer.
+#[no_mangle]
+pub extern "C" fn plants_fall_instance_count(h: u32) -> u32 {
+    with_view(h, 0, |v| v.fall_instance_count() as u32)
+}
+
+/// Pointer to the packed falling instance buffer (`[px, py, pz, qx, qy, qz, qw, scale, r, g, b, kind]`).
+#[no_mangle]
+pub extern "C" fn plants_fall_instances_ptr(h: u32) -> *const f32 {
+    with_view(h, core::ptr::null(), |v| v.fall_instances_ptr())
+}
+
+/// Float count (`count * 12`) of the packed falling instance buffer.
+#[no_mangle]
+pub extern "C" fn plants_fall_instances_len(h: u32) -> u32 {
+    with_view(h, 0, |v| v.fall_instances_len() as u32)
+}
+
+/// Pointer to the single-drop trajectory buffer (`[x, y, angle_rad, series_id]` per sample).
+#[no_mangle]
+pub extern "C" fn plants_fall_trajectory_ptr(h: u32) -> *const f32 {
+    with_view(h, core::ptr::null(), |v| v.fall_trajectory_ptr())
+}
+
+/// Float count (`samples * 4`) of the single-drop trajectory buffer.
+#[no_mangle]
+pub extern "C" fn plants_fall_trajectory_len(h: u32) -> u32 {
+    with_view(h, 0, |v| v.fall_trajectory_len() as u32)
 }
 
 /// Orbits the garden camera by `(d_yaw, d_pitch)` radians.
@@ -406,7 +474,21 @@ mod tests {
         assert_eq!(SceneKind::from_code(4), Some(SceneKind::BirchBreeze));
         assert_eq!(SceneKind::from_code(5), Some(SceneKind::StormSapling));
         assert_eq!(SceneKind::from_code(6), Some(SceneKind::MeadowGusts));
-        assert_eq!(SceneKind::from_code(7), None);
+        assert_eq!(SceneKind::from_code(7), Some(SceneKind::AutumnFall));
+        assert_eq!(SceneKind::from_code(8), Some(SceneKind::SamaraDispersal));
+        assert_eq!(SceneKind::from_code(9), None);
+
+        assert_eq!(FallMode::from_code(0), Some(FallMode::Mixed));
+        assert_eq!(FallMode::from_code(1), Some(FallMode::Leaves));
+        assert_eq!(FallMode::from_code(2), Some(FallMode::Samaras));
+        assert_eq!(FallMode::from_code(3), Some(FallMode::Compare));
+        assert_eq!(FallMode::from_code(4), None);
+
+        assert_eq!(ProbeKind::from_code(0), Some(ProbeKind::LightLeaf));
+        assert_eq!(ProbeKind::from_code(1), Some(ProbeKind::HeavyLeaf));
+        assert_eq!(ProbeKind::from_code(2), Some(ProbeKind::Samara));
+        assert_eq!(ProbeKind::from_code(3), Some(ProbeKind::Compare));
+        assert_eq!(ProbeKind::from_code(4), None);
 
         assert_eq!(CompetitionMode::from_code(0), Some(CompetitionMode::Alone));
         assert_eq!(CompetitionMode::from_code(1), Some(CompetitionMode::Pair));
@@ -608,6 +690,74 @@ mod tests {
         let before = wood_mesh.vertices.clone();
         rig.deform_into(modes.transforms(), &mut wood_mesh.vertices);
         assert_ne!(wood_mesh.vertices, before);
+    }
+
+    /// Verifies autumn-fall (7) and samara-dispersal (8) C ABI exports, batch
+    /// instance buffers, single-drop trajectory probes, and non-fall isolation.
+    #[test]
+    fn fall_scenes_c_abi_and_probe_trajectories() {
+        // Non-fall scene 0 keeps fall subsystem completely inactive.
+        let h0 = plants_new(0, u32::MAX, 10, 42);
+        assert!(h0 > 0);
+        assert_eq!(plants_fall_instance_count(h0), 0);
+        assert_eq!(plants_fall_instances_len(h0), 0);
+        assert_eq!(plants_fall_trajectory_len(h0), 0);
+        assert_eq!(plants_free(h0), OK);
+
+        // Scene 7 (autumn-fall): mixed leaves + samaras, compare probe.
+        let h7 = plants_new(7, u32::MAX, 12, 42);
+        assert!(h7 > 0);
+        assert!(plants_fall_instance_count(h7) > 50);
+        assert_eq!(
+            plants_fall_instances_len(h7),
+            plants_fall_instance_count(h7) * 12
+        );
+        assert!(!plants_fall_instances_ptr(h7).is_null());
+        assert!(plants_fall_trajectory_len(h7) >= 8);
+        assert!(!plants_fall_trajectory_ptr(h7).is_null());
+
+        assert_eq!(plants_fall_step(h7, 0.1), OK);
+        assert!(plants_fall_step(h7, -1.0) < 0);
+        assert_eq!(plants_fall_set_mode(h7, 3), OK);
+        assert!(plants_fall_set_mode(h7, 99) < 0);
+        assert_eq!(plants_fall_drop_single(h7, 0), OK);
+        assert_eq!(plants_fall_drop_single(h7, 1), OK);
+        assert_eq!(plants_fall_drop_single(h7, 2), OK);
+        assert!(plants_fall_drop_single(h7, 99) < 0);
+
+        let rlen = plants_readouts(h7) as usize;
+        assert!(rlen > 0);
+        let rjson = unsafe {
+            let bytes = core::slice::from_raw_parts(plants_text_ptr(h7), rlen);
+            std::str::from_utf8(bytes).expect("utf8").to_string()
+        };
+        assert!(rjson.contains("\"scene\":\"autumn-fall\""));
+        assert!(rjson.contains("\"fallActive\":true"));
+        assert!(rjson.contains("\"fallMode\":\"compare\""));
+        assert!(rjson.contains("\"probeKind\":\"samara\""));
+        assert!(plants_encode(h7, 320, 200) > 2);
+        assert_eq!(plants_free(h7), OK);
+
+        // Scene 8 (samara-dispersal): spinning samaras only, positive wind drift.
+        let h8 = plants_new(8, u32::MAX, 12, 42);
+        assert!(h8 > 0);
+        assert!(plants_fall_instance_count(h8) > 50);
+        assert_eq!(plants_fall_step(h8, 0.25), OK);
+        assert!(plants_encode(h8, 320, 200) > 2);
+        assert_eq!(plants_free(h8), OK);
+
+        // Exercise GardenView fall methods and sculpted single-leaf / samara meshes directly.
+        assert!(!meshes::build_single_leaf_mesh().vertices.is_empty());
+        assert!(!meshes::build_samara_mesh().vertices.is_empty());
+        let mut view = GardenView::new(SceneKind::AutumnFall, u32::MAX, 12, 42).expect("fall view");
+        view.step_fall(0.1).expect("step fall");
+        view.set_fall_mode(FallMode::Compare);
+        view.drop_single(ProbeKind::Samara);
+        assert!(view.fall_instance_count() > 0);
+        assert_eq!(view.fall_instances_len(), view.fall_instance_count() * 12);
+        assert!(!view.fall_instances_ptr().is_null());
+        assert!(view.fall_trajectory_len() >= 8);
+        assert!(!view.fall_trajectory_ptr().is_null());
     }
 }
 

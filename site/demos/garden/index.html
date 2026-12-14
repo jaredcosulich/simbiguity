@@ -182,10 +182,34 @@
     }
     .plot-legend {
       display: flex;
-      gap: 0.8rem;
+      flex-wrap: wrap;
+      gap: 0.45rem 0.75rem;
       font-size: 0.76rem;
       color: var(--muted);
       margin-top: 0.35rem;
+    }
+    .traj-area {
+      height: 152px;
+      margin-top: 0.45rem;
+      background: #fcfbf8;
+      border: 1px solid #e3dfd6;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .traj-area canvas { display: block; width: 100%; height: 100%; }
+    .probe-btns { display: flex; flex-wrap: wrap; gap: 0.28rem; margin-top: 0.35rem; }
+    .probe-btns button { font-size: 0.76rem; padding: 0.24rem 0.52rem; }
+    .probe-btns button[aria-pressed="true"] {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+    .probe-summary {
+      font-size: 0.78rem;
+      color: var(--ink);
+      margin: 0.38rem 0 0;
+      font-variant-numeric: tabular-nums;
     }
     .swatch {
       display: inline-block;
@@ -233,6 +257,8 @@
     <button role="tab" data-scene="birch-breeze" aria-selected="false">Birch breeze</button>
     <button role="tab" data-scene="storm-sapling" aria-selected="false">Storm: oak vs sapling</button>
     <button role="tab" data-scene="meadow-gusts" aria-selected="false">Gusty meadow</button>
+    <button role="tab" data-scene="autumn-fall" aria-selected="false">Autumn leaf fall</button>
+    <button role="tab" data-scene="samara-dispersal" aria-selected="false">Maple samaras</button>
   </nav>
 
   <section class="card">
@@ -242,7 +268,7 @@
     <div class="stage">
       <div>
         <canvas id="view" aria-label="3D botanical tree growth simulation canvas"></canvas>
-        <p id="scene-hint" class="hint"></p>
+        <p id="scene-hint" class="hint">Loading…</p>
 
         <div class="control-group">
           <span class="control-label">Species</span>
@@ -288,6 +314,16 @@
           </div>
         </div>
 
+        <div id="fall-controls" class="control-group" hidden>
+          <span class="control-label">Falling</span>
+          <div class="btn-row" role="group" aria-label="Falling leaves and samaras mode">
+            <button data-fall-mode="mixed" aria-pressed="true">Leaves + samaras</button>
+            <button data-fall-mode="leaves" aria-pressed="false">Leaves only</button>
+            <button data-fall-mode="samaras" aria-pressed="false">Samaras only</button>
+            <button data-fall-mode="compare" aria-pressed="false">Light vs heavy</button>
+          </div>
+        </div>
+
         <div class="sliders">
           <label>
             <span>Age: <b id="age-val">50 yr</b></span>
@@ -313,6 +349,25 @@
       </div>
 
       <aside class="sidebar">
+        <div id="fall-trajectory-card" class="plot-card" hidden>
+          <h3><span>Single-leaf drop trajectory</span><span>APW 2005 / BEM</span></h3>
+          <div class="probe-btns" role="group" aria-label="Drop single specimen">
+            <button data-probe="compare" aria-pressed="true">Light vs heavy</button>
+            <button data-probe="light-leaf" aria-pressed="false">Light (flutter)</button>
+            <button data-probe="heavy-leaf" aria-pressed="false">Heavy (tumble)</button>
+            <button data-probe="samara" aria-pressed="false">Maple samara</button>
+          </div>
+          <div class="traj-area">
+            <canvas id="fall-trajectory" aria-label="2D side-view trajectory of a single falling leaf or spinning samara"></canvas>
+          </div>
+          <p id="r-probe-summary" class="probe-summary">–</p>
+          <div class="plot-legend">
+            <span><i class="swatch" style="background:#e6a817"></i>Light leaf (flutter)</span>
+            <span><i class="swatch" style="background:#c83b22"></i>Heavy leaf (tumble)</span>
+            <span><i class="swatch" style="background:#3c8d5e"></i>Maple samara</span>
+          </div>
+        </div>
+
         <div class="readouts" aria-label="Live botanical and leaf optics readouts">
           <h3>
             <span>Botanical &amp; optical readouts</span>
@@ -321,6 +376,11 @@
               <i id="leaf-trans-swatch" class="chip"></i>
             </span>
           </h3>
+          <div id="fall-readout-rows" hidden>
+            <div class="row"><span>Falling batch</span><b id="r-fall-batch">–</b></div>
+            <div class="row"><span>Mean drift / ballistic</span><b id="r-fall-drift">–</b></div>
+            <div class="row"><span>Samara descent vₜ</span><b id="r-samara-vt">–</b></div>
+          </div>
           <div class="row"><span>Species</span><b id="r-species">Oak</b></div>
           <div class="row"><span>Age</span><b id="r-age">50 yr</b></div>
           <div class="row"><span>Height / crown width</span><b><span id="r-height">–</span> / <span id="r-width">–</span></b></div>
@@ -369,6 +429,10 @@
     <article>
       <h3>Modal wind sway &amp; grass waves</h3>
       <p>Each branch is a damped Euler–Bernoulli cantilever (<em>f</em>₁&nbsp;∝&nbsp;<em>r</em>/<em>L</em>²·√(<em>E</em>/<em>ρ</em>)) coupled parent-to-child and stepped analytically under aerodynamic drag ½<em>ρ</em><em>C</em><sub>d</sub><em>A</em><em>v</em>². A 2D Rust oscillator grid uploads per-tile bend textures so gusts roll across thousands of GPU grass blades at the wind speed.</p>
+    </article>
+    <article>
+      <h3>Falling leaves &amp; spinning samaras</h3>
+      <p>Falling leaves integrate the Andersen, Pesavento &amp; Wang (2005) quasi-steady plate equations with added mass, circulation lift, and Kirchhoff torque: thin light leaves flutter side to side while thick heavy plates tumble end over end. Maple samaras solve blade-element momentum equilibrium across the coned rotor disc (~20°; Norberg 1973, Azuma &amp; Yasuda 1989) to descend near 1.0&nbsp;m/s and disperse downwind by <em>x</em>&nbsp;≈&nbsp;<em>H·U/v</em><sub>t</sub>.</p>
     </article>
   </section>
 

@@ -220,6 +220,7 @@ pub(crate) fn focal_offset_for(kind: SceneKind) -> Vec3 {
     match kind {
         SceneKind::StormSapling => Vec3::new(-3.4, 0.0, 0.0),
         SceneKind::MeadowGusts => Vec3::new(-3.2, 0.0, -5.8),
+        SceneKind::SamaraDispersal => Vec3::new(-5.4, 0.0, 0.0),
         _ => Vec3::ZERO,
     }
 }

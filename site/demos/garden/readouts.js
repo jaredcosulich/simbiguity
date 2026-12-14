@@ -42,6 +42,17 @@ export function writeReadouts(doc, data) {
     set("r-bend", bendText);
     set("r-grass", `${Math.round(data.grassMeanBend * 100)}% bend · ${data.grassWaveSpeedMs.toFixed(1)} m/s`);
   }
+  if (data.fallActive) {
+    set("r-fall-batch", `${data.fallLeafCount} leaves · ${data.fallSamaraCount} samaras (${data.fallAirborne} aloft)`);
+    set("r-fall-drift", `${data.fallMeanDriftM.toFixed(2)} m · ballistic ${data.fallBallisticM.toFixed(1)} m`);
+    set("r-samara-vt", `${data.fallSamaraDescentMs.toFixed(2)} m/s`);
+    const probeSummary = data.probeKind === "compare"
+      ? `light I*=${data.probeIStar.toFixed(2)} (${data.probeRegime}) · heavy I*=${data.compareIStar.toFixed(2)} (${data.compareRegime}, ${data.compareRevolutions.toFixed(1)} rev)`
+      : data.probeKind === "samara"
+        ? `autorotate · v_t ${data.probeDescentMs.toFixed(2)} m/s · ${data.probeRevolutions.toFixed(1)} rev · drift ${data.probeDriftM.toFixed(1)} m`
+        : `${data.probeRegime} · I*=${data.probeIStar.toFixed(2)} · v̄ ${data.probeDescentMs.toFixed(2)} m/s · ${data.probeRevolutions.toFixed(1)} rev`;
+    set("r-probe-summary", probeSummary);
+  }
 
   const reflSwatch = doc.getElementById("leaf-refl-swatch");
   if (reflSwatch) reflSwatch.style.background = toSrgbCss(data.reflectanceRgb);

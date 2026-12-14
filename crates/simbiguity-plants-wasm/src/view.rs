@@ -15,6 +15,7 @@ use simbiguity_render::{
     encode_frame, CommandBuffer, FrameBuf, Look, LookFlags, Mesh, MeshId, OrbitCamera, Scene,
 };
 
+use crate::fall::FallSubsystem;
 use crate::hud::{build_spectrum_chart, write_readouts_json, SwayReadouts};
 use crate::meshes::{build_tree_wood_rig, WoodRig};
 use crate::presets::{compute_sun, default_camera, growing_light_dir, neighbour_canopies};
@@ -31,7 +32,7 @@ pub struct GardenView {
     kind: SceneKind,
     species_kind: SpeciesKind,
     competition: CompetitionMode,
-    seed: u64,
+    pub(crate) seed: u64,
     age_years: u32,
     day_of_year: f64,
     temperature_c: f64,
@@ -39,21 +40,23 @@ pub struct GardenView {
     sun_dir: Vec3,
     sun_elevation_deg: f64,
     sun_azimuth_deg: f64,
-    focal_offset: Vec3,
+    pub(crate) focal_offset: Vec3,
     /// Focal simulated tree.
     pub plant: Plant,
     /// Modal sway solver for the focal tree.
-    focal_sway: BranchModes,
+    pub(crate) focal_sway: BranchModes,
     /// Vertex deformation rig for the focal tree's woody mesh.
     focal_rig: WoodRig,
     /// MeshId of the focal tree's dynamic woody skeleton.
     focal_wood_mesh: MeshId,
     /// Optional 5-year sapling placed beside the old oak in `StormSapling`.
-    sapling: Option<SaplingState>,
+    pub(crate) sapling: Option<SaplingState>,
     /// Rendered competitor trees in Pair / Stand modes.
     competitors: Vec<(Vec3, Plant)>,
     /// Weather gusts, scrolling wind field, and grass oscillator grid.
-    wind: WindSubsystem,
+    pub(crate) wind: WindSubsystem,
+    /// Falling leaves, autorotating maple samaras, and single-drop trajectory probe.
+    pub(crate) fall: FallSubsystem,
     /// 3D render scene containing ground, trunks/branches, instanced leaves, and grass.
     pub scene: Scene,
     /// Orbit camera around the focal tree.
@@ -99,6 +102,7 @@ impl GardenView {
         let (_, focal_rig) = build_tree_wood_rig(plant.branches());
         let camera = default_camera(kind, species_kind);
         let wind = WindSubsystem::new(kind, seed, wind_speed_m_s)?;
+        let fall = FallSubsystem::new(kind, seed);
 
         let mut view = GardenView {
             kind,
@@ -120,6 +124,7 @@ impl GardenView {
             sapling: None,
             competitors: Vec::new(),
             wind,
+            fall,
             scene: Scene::new(),
             camera,
             mesh_version: 0,
@@ -176,6 +181,7 @@ impl GardenView {
         }
 
         self.rebuild_grass_blades();
+        self.repopulate_fall();
         self.rebuild_scene(true);
         Ok(())
     }
@@ -208,6 +214,7 @@ impl GardenView {
             }
         }
         self.rebuild_grass_blades();
+        self.repopulate_fall();
         self.rebuild_scene(true);
         Ok(())
     }
@@ -300,6 +307,9 @@ impl GardenView {
         if reset_geometry {
             self.sync_deformed_geometry();
         }
+        if self.fall.active {
+            self.fall.recompute_probe(self.wind.wind_speed_m_s);
+        }
         apply_lighting_and_sky(
             &mut self.scene,
             self.sun_dir,
@@ -325,23 +335,7 @@ impl GardenView {
         Ok(())
     }
 
-    fn advance_wind_deterministic(&mut self, seconds: f64) {
-        let mut rem = seconds.max(0.0);
-        let dt = 1.0 / 30.0;
-        while rem > 1e-9 {
-            let h = rem.min(dt);
-            self.wind.step_slice(
-                h,
-                self.focal_offset,
-                &mut self.focal_sway,
-                self.sapling.as_mut(),
-            );
-            rem -= h;
-        }
-        self.sync_deformed_geometry();
-    }
-
-    fn sync_deformed_geometry(&mut self) {
+    pub(crate) fn sync_deformed_geometry(&mut self) {
         if let Some(mesh) = self.scene.meshes.get_mut(self.focal_wood_mesh.0 as usize) {
             self.focal_rig
                 .deform_into(self.focal_sway.transforms(), &mut mesh.vertices);
@@ -370,6 +364,7 @@ impl GardenView {
                 .bend_texels
                 .extend_from_slice(&self.wind.grass_bend_texels);
         }
+        self.sync_fall_instances();
     }
 
     fn rebuild_grass_blades(&mut self) {
@@ -396,6 +391,7 @@ impl GardenView {
                 self.sapling.as_mut(),
                 &self.competitors,
                 &mut self.wind,
+                &self.fall,
             );
             self.scene = built.scene;
             self.focal_rig = built.focal_rig;
@@ -482,6 +478,9 @@ impl GardenView {
             grass_mean_bend: self.wind.grass_field.mean_bend(),
             grass_wave_speed_m_s: self.wind.wind_field.wave_speed(),
         };
+        let fall = self
+            .fall
+            .readouts(self.focal_offset, self.wind.wind_speed_m_s);
         write_readouts_json(
             &mut self.text,
             &self.plant,
@@ -492,6 +491,7 @@ impl GardenView {
             self.sun_azimuth_deg,
             self.sun_hour_utc,
             &sway,
+            &fall,
         );
         self.text.len()
     }

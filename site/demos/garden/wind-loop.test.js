@@ -142,4 +142,30 @@ describe("applySceneOverrides", () => {
     });
     assert.deepEqual(calls, [["wind", 0]]);
   });
+
+  // Applies non-default fall mode and single-drop probe kind overrides on fall scenes.
+  it("applies fall mode and probe overrides on autumn fall scenes", () => {
+    const calls = [];
+    const sim = {
+      setCompetition: () => {},
+      setSeason: () => {},
+      setSunHour: () => {},
+      setWind: (w) => calls.push(["wind", w]),
+      stepWind: (dt) => calls.push(["step", dt]),
+      setFallMode: (m) => calls.push(["fallMode", m]),
+      dropSingle: (k) => calls.push(["dropSingle", k]),
+    };
+    applySceneOverrides(sim, {
+      ...defaultSceneState("autumn-fall"),
+      wind: 5.5,
+      fallMode: "compare",
+      probeKind: "samara",
+    });
+    assert.deepEqual(calls, [
+      ["wind", 5.5],
+      ["step", 1.8],
+      ["fallMode", "compare"],
+      ["dropSingle", "samara"],
+    ]);
+  });
 });

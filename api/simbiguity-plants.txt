@@ -26,6 +26,92 @@ error.rs: PlantError :: InvalidParameter(&'static str)
 error.rs: PlantError :: InvalidLightDirection
 error.rs: PlantError :: InvalidDayOfYear
 error.rs: PlantError :: InvalidSpecies(&'static str)
+fall/field.rs: pub enum FallInput
+fall/field.rs: FallInput :: SetWind(Vec3)
+fall/field.rs: FallInput :: SetGroundY(f64)
+fall/field.rs: FallInput :: SpawnPlate(FallingPlate)
+fall/field.rs: FallInput :: SpawnSamara(Samara)
+fall/field.rs: FallInput :: Clear
+fall/field.rs: pub struct FallState
+fall/field.rs: struct FallState :: pub elapsed_s: f64
+fall/field.rs: struct FallState :: pub plate_count: usize
+fall/field.rs: struct FallState :: pub airborne_plates: usize
+fall/field.rs: struct FallState :: pub samara_count: usize
+fall/field.rs: struct FallState :: pub airborne_samaras: usize
+fall/field.rs: struct FallState :: pub wind: Vec3
+fall/field.rs: struct FallState :: pub ground_y: f64
+fall/field.rs: pub struct FallSnapshot
+fall/field.rs: pub struct FallField
+fall/field.rs: impl FallField :: pub fn new(seed: u64) -> Self
+fall/field.rs: impl FallField :: pub fn spawn_leaf_canopy(&mut self, species: SpeciesKind, count: usize, origin: Vec3, radius_m: f64, height_span_m: f64)
+fall/field.rs: impl FallField :: pub fn spawn_samara_canopy(&mut self, count: usize, origin: Vec3, radius_m: f64, height_span_m: f64)
+fall/field.rs: impl FallField :: pub fn step_with(&mut self, dt: f64, wind_at: impl Fn(Vec3) -> Vec3)
+fall/field.rs: impl FallField :: pub fn plates(&self) -> &[FallingPlate]
+fall/field.rs: impl FallField :: pub fn plates_mut(&mut self) -> &mut [FallingPlate]
+fall/field.rs: impl FallField :: pub fn samaras(&self) -> &[Samara]
+fall/field.rs: impl FallField :: pub fn samaras_mut(&mut self) -> &mut [Samara]
+fall/field.rs: impl FallField :: pub fn mean_leaf_offset(&self, origin: Vec3) -> Vec3
+fall/field.rs: impl FallField :: pub fn mean_samara_offset(&self, origin: Vec3) -> Vec3
+fall/field.rs: impl FallField :: pub fn landed_count_near(&self, point: Vec3, radius_m: f64) -> usize
+fall/field.rs: impl FallField :: pub fn pack_instances(&self, out: &mut Vec<f32>)
+fall/plate.rs: pub enum FallingRegime
+fall/plate.rs: FallingRegime :: Flutter
+fall/plate.rs: FallingRegime :: Tumble
+fall/plate.rs: pub struct FallingPlate
+fall/plate.rs: impl FallingPlate :: pub fn leaf(species: SpeciesKind, seed: u64) -> Self
+fall/plate.rs: impl FallingPlate :: pub fn from_leaf(leaf: &Leaf, species: SpeciesKind, seed: u64) -> Self
+fall/plate.rs: impl FallingPlate :: pub fn custom(chord_m: f64, thickness_m: f64, span_m: f64, density_kg_m3: f64, position: Vec3, seed: u64) -> Result<Self, PlantError>
+fall/plate.rs: impl FallingPlate :: pub fn set_position(&mut self, position: Vec3)
+fall/plate.rs: impl FallingPlate :: pub fn set_heading(&mut self, heading_rad: f64)
+fall/plate.rs: impl FallingPlate :: pub fn set_angle(&mut self, angle_rad: f64)
+fall/plate.rs: impl FallingPlate :: pub fn set_ground_y(&mut self, ground_y: f64)
+fall/plate.rs: impl FallingPlate :: pub fn set_color(&mut self, color: [f32; 3])
+fall/plate.rs: impl FallingPlate :: pub fn dimensionless_inertia(&self) -> f64
+fall/plate.rs: impl FallingPlate :: pub fn thickness_ratio(&self) -> f64
+fall/plate.rs: impl FallingPlate :: pub fn mass_kg(&self) -> f64
+fall/plate.rs: impl FallingPlate :: pub fn area_m2(&self) -> f64
+fall/plate.rs: impl FallingPlate :: pub fn regime(&self) -> FallingRegime
+fall/plate.rs: impl FallingPlate :: pub fn position(&self) -> Vec3
+fall/plate.rs: impl FallingPlate :: pub fn velocity(&self) -> Vec3
+fall/plate.rs: impl FallingPlate :: pub fn angle_rad(&self) -> f64
+fall/plate.rs: impl FallingPlate :: pub fn angular_velocity(&self) -> f64
+fall/plate.rs: impl FallingPlate :: pub fn net_rotation_rad(&self) -> f64
+fall/plate.rs: impl FallingPlate :: pub fn heading_rad(&self) -> f64
+fall/plate.rs: impl FallingPlate :: pub fn scale(&self) -> f64
+fall/plate.rs: impl FallingPlate :: pub fn color(&self) -> [f32; 3]
+fall/plate.rs: impl FallingPlate :: pub fn is_landed(&self) -> bool
+fall/plate.rs: impl FallingPlate :: pub fn transform(&self) -> (Vec3, Quat)
+fall/plate.rs: impl FallingPlate :: pub fn step(&mut self, dt: f64, wind_at: impl Fn(Vec3) -> Vec3)
+fall/samara.rs: pub fn samara_descent_speed(mass_kg: f64, wing_span_m: f64, wing_chord_m: f64, coning_angle_rad: f64, air_density_kg_m3: f64) -> f64
+fall/samara.rs: pub struct Samara
+fall/samara.rs: impl Samara :: pub fn maple() -> Self
+fall/samara.rs: impl Samara :: pub fn maple_seeded(seed: u64) -> Self
+fall/samara.rs: impl Samara :: pub fn new(mass_kg: f64, wing_span_m: f64, wing_chord_m: f64, coning_angle_rad: f64, seed: u64) -> Result<Self, PlantError>
+fall/samara.rs: impl Samara :: pub fn set_position(&mut self, position: Vec3)
+fall/samara.rs: impl Samara :: pub fn set_ground_y(&mut self, ground_y: f64)
+fall/samara.rs: impl Samara :: pub fn descent_speed(&self) -> f64
+fall/samara.rs: impl Samara :: pub fn equilibrium_spin_rate(&self) -> f64
+fall/samara.rs: impl Samara :: pub fn spin_rate_rad_s(&self) -> f64
+fall/samara.rs: impl Samara :: pub fn coning_angle_rad(&self) -> f64
+fall/samara.rs: impl Samara :: pub fn azimuth_rad(&self) -> f64
+fall/samara.rs: impl Samara :: pub fn mass_kg(&self) -> f64
+fall/samara.rs: impl Samara :: pub fn wing_span_m(&self) -> f64
+fall/samara.rs: impl Samara :: pub fn wing_chord_m(&self) -> f64
+fall/samara.rs: impl Samara :: pub fn position(&self) -> Vec3
+fall/samara.rs: impl Samara :: pub fn velocity(&self) -> Vec3
+fall/samara.rs: impl Samara :: pub fn scale(&self) -> f64
+fall/samara.rs: impl Samara :: pub fn color(&self) -> [f32; 3]
+fall/samara.rs: impl Samara :: pub fn is_landed(&self) -> bool
+fall/samara.rs: impl Samara :: pub fn transform(&self) -> (Vec3, Quat)
+fall/samara.rs: impl Samara :: pub fn step(&mut self, dt: f64, wind_at: impl Fn(Vec3) -> Vec3)
+fall.rs: pub use field::{FallField, FallInput, FallSnapshot, FallState}
+fall.rs: pub use plate::{FallingPlate, FallingRegime}
+fall.rs: pub use samara::{samara_descent_speed, Samara}
+fall.rs: pub const GRAVITY_M_S2: f64 = 9.806_65
+fall.rs: pub const APW_FLUTTER_TUMBLE_I_STAR: f64 = 0.45
+fall.rs: pub const MAPLE_SAMARA_CONING_RAD: f64 = 20.0 * PI / 180.0
+fall.rs: pub fn terminal_velocity_broadside(mass_kg: f64, area_m2: f64, drag_coeff: f64, air_density_kg_m3: f64) -> f64
+fall.rs: pub fn ballistic_dispersal_distance(release_height_m: f64, wind_speed_m_s: f64, descent_speed_m_s: f64) -> f64
 grass.rs: pub struct WindField
 grass.rs: impl WindField :: pub fn new(seed: u64) -> Self
 grass.rs: impl WindField :: pub fn set_wind(&mut self, mean_wind: Vec2, gust_speed: f64)
@@ -89,6 +175,7 @@ leaf_optics.rs: pub fn model_leaf_optics(pigments: &LeafPigments) -> LeafOptics
 leaf_optics.rs: pub fn seasonal_pigments(species: &Species, day_of_year: f64, temperature_c: f64) -> Result<SeasonState, PlantError>
 lib.rs: pub mod colonisation
 lib.rs: pub mod error
+lib.rs: pub mod fall
 lib.rs: pub mod grass
 lib.rs: pub mod leaf_optics
 lib.rs: pub mod light
@@ -99,6 +186,7 @@ lib.rs: pub mod species
 lib.rs: pub mod sway
 lib.rs: pub use colonisation::{BranchSegment, Leaf, Plant, PlantInput, PlantSnapshot, PlantState}
 lib.rs: pub use error::PlantError
+lib.rs: pub use fall::{ballistic_dispersal_distance, samara_descent_speed, terminal_velocity_broadside, FallField, FallInput, FallSnapshot, FallState, FallingPlate, FallingRegime, Samara, APW_FLUTTER_TUMBLE_I_STAR, GRAVITY_M_S2, MAPLE_SAMARA_CONING_RAD}
 lib.rs: pub use grass::{GrassBlade, GrassConfig, GrassField, WindField}
 lib.rs: pub use leaf_optics::{model_leaf_optics, seasonal_pigments, LeafOptics, LeafPigments, SeasonState}
 lib.rs: pub use light::{NeighbourCanopy, ShadowGrid}

@@ -84,12 +84,48 @@ export const SCENE_META = Object.freeze({
     temp: 22,
     hour: 15.8,
     wind: 7.5,
+    fallMode: "mixed",
+    probeKind: "compare",
+  },
+  "autumn-fall": {
+    title: "Autumn leaf fall — flutter, tumble, and spinning maple samaras",
+    blurb: "Each falling leaf solves the Andersen, Pesavento & Wang (2005) quasi-steady plate model: light, thin leaves flutter side to side while thick, heavy leaves tumble end over end. Drop one specimen at a time in the sidebar to trace its exact trajectory.",
+    hint: "Switch between Still and Breeze to see leaves drift downwind, or pick Light vs heavy to compare fluttering and tumbling side by side.",
+    species: "maple",
+    age: 30,
+    competition: "alone",
+    doy: 292,
+    temp: 7.5,
+    hour: 15.4,
+    wind: 0,
+    fallMode: "mixed",
+    probeKind: "compare",
+  },
+  "samara-dispersal": {
+    title: "Maple samaras — autorotating helicopter seeds carried across a field",
+    blurb: "Blade-element momentum balance across the coned rotor disc (~20° coning angle; Norberg 1973, Azuma & Yasuda 1989) slows maple samaras to ~1.0 m/s so a steady autumn breeze carries them far downwind (x ≈ H·U/v_t).",
+    hint: "Adjust Wind speed to see ballistic dispersal distance H·U/v_t stretch across the meadow, or drop a single samara in the sidebar.",
+    species: "maple",
+    age: 28,
+    competition: "alone",
+    doy: 294,
+    temp: 8.5,
+    hour: 15.2,
+    wind: 4.5,
+    fallMode: "samaras",
+    probeKind: "samara",
   },
 });
 
 const VALID_SCENES = Object.keys(SCENE_META);
 const VALID_SPECIES = ["oak", "birch", "maple", "pine", "apple", "hedge"];
 const VALID_COMP = ["alone", "pair", "stand"];
+const VALID_FALL_MODES = ["mixed", "leaves", "samaras", "compare"];
+const VALID_PROBES = ["light-leaf", "heavy-leaf", "samara", "compare"];
+
+export function isFallScene(scene) {
+  return scene === "autumn-fall" || scene === "samara-dispersal";
+}
 
 export function defaultSceneState(scene = "field-oak") {
   const key = VALID_SCENES.includes(scene) ? scene : "field-oak";
@@ -103,6 +139,8 @@ export function defaultSceneState(scene = "field-oak") {
     temp: m.temp,
     hour: m.hour,
     wind: m.wind,
+    fallMode: m.fallMode || "mixed",
+    probeKind: m.probeKind || "compare",
     still: false,
   };
 }
@@ -135,6 +173,10 @@ export function stateFromHash(hash) {
     const wind = Number(params.get("wind"));
     if (Number.isFinite(wind) && wind >= 0 && wind <= 35) base.wind = wind;
   }
+  const fm = params.get("fall");
+  if (fm && VALID_FALL_MODES.includes(fm)) base.fallMode = fm;
+  const pr = params.get("probe");
+  if (pr && VALID_PROBES.includes(pr)) base.probeKind = pr;
   base.still = params.get("still") === "1";
   return base;
 }
@@ -150,6 +192,14 @@ export function hashFromState(state) {
   if (Math.abs(state.temp - def.temp) > 0.2) params.set("temp", state.temp.toFixed(1));
   if (Math.abs(state.hour - def.hour) > 0.05) params.set("hour", state.hour.toFixed(1));
   if (Math.abs(state.wind - def.wind) > 0.05) params.set("wind", state.wind.toFixed(1));
+  if (isFallScene(state.scene)) {
+    if (state.fallMode && state.fallMode !== (def.fallMode || "mixed")) {
+      params.set("fall", state.fallMode);
+    }
+    if (state.probeKind && state.probeKind !== (def.probeKind || "compare")) {
+      params.set("probe", state.probeKind);
+    }
+  }
   if (state.still) params.set("still", "1");
   return `#${params.toString()}`;
 }

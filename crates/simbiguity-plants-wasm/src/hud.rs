@@ -10,6 +10,8 @@ use simbiguity_plot::json::{labels_json, push_fixed, push_sci, push_u64};
 use simbiguity_plot::{flip_winding, Axes, Chart, Series};
 use simbiguity_render::{Command, CommandBuffer, Mesh, Program};
 
+use crate::fall::FallReadouts;
+
 /// Built spectrum chart geometry, commands and JSON tick labels.
 pub(crate) struct ChartOutput {
     pub meshes: Vec<Mesh>,
@@ -111,6 +113,7 @@ pub(crate) fn write_readouts_json(
     sun_azimuth_deg: f64,
     sun_hour_utc: f64,
     sway: &SwayReadouts,
+    fall: &FallReadouts,
 ) {
     out.clear();
     let optics = plant.leaf_optics();
@@ -166,6 +169,31 @@ pub(crate) fn write_readouts_json(
     }
     push_kv_fixed(out, "grassMeanBend", sway.grass_mean_bend, 2);
     push_kv_fixed(out, "grassWaveSpeedMs", sway.grass_wave_speed_m_s, 1);
+    if fall.active {
+        out.push_str(",\"fallActive\":true,\"fallMode\":\"");
+        out.push_str(fall.mode_slug);
+        out.push('"');
+        push_kv_u64(out, "fallLeafCount", fall.leaf_count as u64);
+        push_kv_u64(out, "fallSamaraCount", fall.samara_count as u64);
+        push_kv_u64(out, "fallAirborne", fall.airborne_count as u64);
+        push_kv_fixed(out, "fallMeanDriftM", fall.mean_drift_m, 2);
+        push_kv_fixed(out, "fallBallisticM", fall.ballistic_m, 1);
+        push_kv_fixed(out, "fallSamaraDescentMs", fall.samara_descent_m_s, 2);
+        out.push_str(",\"probeKind\":\"");
+        out.push_str(fall.probe_kind_slug);
+        out.push_str("\",\"probeRegime\":\"");
+        out.push_str(fall.probe_regime_slug);
+        out.push('"');
+        push_kv_fixed(out, "probeIStar", fall.probe_i_star, 2);
+        push_kv_fixed(out, "probeDescentMs", fall.probe_descent_m_s, 2);
+        push_kv_fixed(out, "probeDriftM", fall.probe_drift_m, 2);
+        push_kv_fixed(out, "probeRevolutions", fall.probe_revolutions, 1);
+        out.push_str(",\"compareRegime\":\"");
+        out.push_str(fall.compare_regime_slug);
+        out.push('"');
+        push_kv_fixed(out, "compareIStar", fall.compare_i_star, 2);
+        push_kv_fixed(out, "compareRevolutions", fall.compare_revolutions, 1);
+    }
     out.push('}');
 }
 

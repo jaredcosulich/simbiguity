@@ -27,6 +27,14 @@ export const EXPORTS = Object.freeze([
   "plants_chart_mesh_vertices_ptr",
   "plants_commands_ptr",
   "plants_encode",
+  "plants_fall_drop_single",
+  "plants_fall_instance_count",
+  "plants_fall_instances_len",
+  "plants_fall_instances_ptr",
+  "plants_fall_set_mode",
+  "plants_fall_step",
+  "plants_fall_trajectory_len",
+  "plants_fall_trajectory_ptr",
   "plants_free",
   "plants_grow_year",
   "plants_last_error_len",
@@ -72,7 +80,7 @@ function plantsApi(bridge) {
     SCENES,
     SPECIES,
     COMPETITION,
-    /** Builds a garden scene by slug ("field-oak", "crowded-stand", "birch-seasons", "autumn-maple", "birch-breeze", "storm-sapling", "meadow-gusts") or numeric code. */
+    /** Builds a garden scene by slug ("field-oak", "crowded-stand", "birch-seasons", "autumn-maple", "birch-breeze", "storm-sapling", "meadow-gusts", "autumn-fall", "samara-dispersal") or numeric code. */
     scene: (which, { species = 0xffffffff, age = 0, seed = 42 } = {}) => {
       const code = typeof which === "number" ? which : (SCENES[which] ?? SCENES["field-oak"]);
       const spCode = typeof species === "string" ? (SPECIES[species] ?? 0xffffffff) : species;

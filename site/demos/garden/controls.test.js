@@ -37,10 +37,14 @@ function makeFakeDoc() {
     ["grow-toggle", makeFakeElement()],
     ["step-year", makeFakeElement()],
     ["reset-seedling", makeFakeElement()],
+    ["fall-controls", makeFakeElement()],
+    ["fall-trajectory-card", makeFakeElement()],
+    ["fall-readout-rows", makeFakeElement()],
   ]);
   const tabs = [
     makeFakeElement({ scene: "field-oak" }),
     makeFakeElement({ scene: "autumn-maple" }),
+    makeFakeElement({ scene: "autumn-fall" }),
   ];
   const speciesBtns = [
     makeFakeElement({ species: "oak" }),
@@ -57,6 +61,14 @@ function makeFakeDoc() {
     makeFakeElement({ wind: "0" }),
     makeFakeElement({ wind: "24" }),
   ];
+  const fallModeBtns = [
+    makeFakeElement({ fallMode: "mixed" }),
+    makeFakeElement({ fallMode: "compare" }),
+  ];
+  const probeBtns = [
+    makeFakeElement({ probe: "compare" }),
+    makeFakeElement({ probe: "samara" }),
+  ];
 
   return {
     byId,
@@ -65,6 +77,8 @@ function makeFakeDoc() {
     compBtns,
     seasonBtns,
     windBtns,
+    fallModeBtns,
+    probeBtns,
     getElementById: (id) => byId.get(id) ?? null,
     querySelectorAll: (sel) => {
       if (sel === ".tabs button[data-scene]") return tabs;
@@ -72,6 +86,8 @@ function makeFakeDoc() {
       if (sel === "[data-comp]") return compBtns;
       if (sel === "[data-season-doy]") return seasonBtns;
       if (sel === "[data-wind]") return windBtns;
+      if (sel === "[data-fall-mode]") return fallModeBtns;
+      if (sel === "[data-probe]") return probeBtns;
       return [];
     },
   };
@@ -100,6 +116,15 @@ describe("syncControls", () => {
     assert.equal(doc.byId.get("wind-val").textContent, "24.0 m/s");
     assert.equal(doc.windBtns[1].getAttribute("aria-pressed"), "true");
     assert.equal(doc.byId.get("grow-toggle").textContent, "Animate growth");
+    assert.equal(doc.byId.get("fall-controls").hidden, true);
+    assert.equal(doc.byId.get("fall-trajectory-card").hidden, true);
+
+    syncControls(doc, { ...defaultSceneState("autumn-fall"), fallMode: "compare", probeKind: "samara" }, false);
+    assert.equal(doc.byId.get("fall-controls").hidden, false);
+    assert.equal(doc.byId.get("fall-trajectory-card").hidden, false);
+    assert.equal(doc.byId.get("fall-readout-rows").hidden, false);
+    assert.equal(doc.fallModeBtns[1].getAttribute("aria-pressed"), "true");
+    assert.equal(doc.probeBtns[1].getAttribute("aria-pressed"), "true");
   });
 });
 
@@ -121,6 +146,8 @@ describe("bindControls", () => {
       onTemp: (v) => calls.push(["temp", v]),
       onHour: (v) => calls.push(["hour", v]),
       onWind: (v) => calls.push(["wind", v]),
+      onFallMode: (v) => calls.push(["fallMode", v]),
+      onDropSingle: (v) => calls.push(["probe", v]),
     });
 
     doc.tabs[1].trigger("click");
@@ -136,6 +163,8 @@ describe("bindControls", () => {
     doc.byId.get("hour-slider").trigger("input", { target: { value: "15.5" } });
     doc.byId.get("wind-slider").trigger("input", { target: { value: "12" } });
     doc.windBtns[1].trigger("click");
+    doc.fallModeBtns[1].trigger("click");
+    doc.probeBtns[1].trigger("click");
 
     assert.deepEqual(calls, [
       ["scene", "autumn-maple"],
@@ -151,6 +180,8 @@ describe("bindControls", () => {
       ["hour", 15.5],
       ["wind", 12],
       ["wind", 24],
+      ["fallMode", "compare"],
+      ["probe", "samara"],
     ]);
   });
 });

@@ -1,7 +1,7 @@
 // wind-loop.js — requestAnimationFrame wind animation loop and non-default
 // scene state override application for the Botanical Garden demo.
 
-import { defaultSceneState } from "./state.js";
+import { defaultSceneState, isFallScene } from "./state.js";
 
 /**
  * Manages the bounded-dt `requestAnimationFrame` loop that advances wind
@@ -61,5 +61,13 @@ export function applySceneOverrides(sim, state) {
   if (Math.abs(state.wind - def.wind) > 0.05) {
     sim.setWind(state.wind);
     if (state.wind > 0.05) sim.stepWind(1.8);
+  }
+  if (isFallScene(state.scene)) {
+    if (state.fallMode && state.fallMode !== def.fallMode) {
+      sim.setFallMode(state.fallMode);
+    }
+    if (state.probeKind && state.probeKind !== def.probeKind) {
+      sim.dropSingle(state.probeKind);
+    }
   }
 }

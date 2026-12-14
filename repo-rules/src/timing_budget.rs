@@ -147,6 +147,12 @@ pub const TIMING_TEST_INVENTORY: &[InventoryEntry] = &[
         kind: TimingKind::RealtimeBudget,
         guards: "100 mixed animals stepping over bumpy ground raw p99/max 2.0 ms budget",
     },
+    InventoryEntry {
+        file: "crates/simbiguity-plants/src/fall/tests.rs",
+        test: "thousand_leaves_step",
+        kind: TimingKind::RealtimeBudget,
+        guards: "1000 falling leaf plates single 60 Hz step <= 1 ms advisory real-time budget",
+    },
     // Same-run reference ratio regression guards
     InventoryEntry {
         file: "crates/simbiguity-render/src/probes.rs",

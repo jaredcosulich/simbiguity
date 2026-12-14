@@ -14,6 +14,24 @@ export const SCENES = Object.freeze({
   "birch-breeze": 4,
   "storm-sapling": 5,
   "meadow-gusts": 6,
+  "autumn-fall": 7,
+  "samara-dispersal": 8,
+});
+
+/** Fall batch mode codes matching `FallMode` in `crates/simbiguity-plants-wasm`. */
+export const FALL_MODES = Object.freeze({
+  mixed: 0,
+  leaves: 1,
+  samaras: 2,
+  compare: 3,
+});
+
+/** Single-drop trajectory probe codes matching `ProbeKind`. */
+export const PROBE_KINDS = Object.freeze({
+  "light-leaf": 0,
+  "heavy-leaf": 1,
+  samara: 2,
+  compare: 3,
 });
 
 /** Species codes matching `species_from_code` in `crates/simbiguity-plants-wasm`. */
@@ -158,6 +176,44 @@ export class GardenScene {
 
   stepWind(dt) {
     return this.check(this.w.plants_step_wind(this.handle, dt));
+  }
+
+  stepFall(dt) {
+    return this.check(this.w.plants_fall_step(this.handle, dt));
+  }
+
+  setFallMode(mode) {
+    const code = typeof mode === "number" ? mode : (FALL_MODES[mode] ?? 0);
+    return this.check(this.w.plants_fall_set_mode(this.handle, code));
+  }
+
+  dropSingle(kind) {
+    const code = typeof kind === "number" ? kind : (PROBE_KINDS[kind] ?? 0);
+    return this.check(this.w.plants_fall_drop_single(this.handle, code));
+  }
+
+  fallInstanceCount() {
+    return this.w.plants_fall_instance_count(this.handle);
+  }
+
+  fallInstances() {
+    const len = this.w.plants_fall_instances_len(this.handle);
+    if (!len) return new Float32Array(0);
+    return new Float32Array(
+      this.w.memory.buffer,
+      this.w.plants_fall_instances_ptr(this.handle),
+      len,
+    ).slice();
+  }
+
+  fallTrajectory() {
+    const len = this.w.plants_fall_trajectory_len(this.handle);
+    if (!len) return new Float32Array(0);
+    return new Float32Array(
+      this.w.memory.buffer,
+      this.w.plants_fall_trajectory_ptr(this.handle),
+      len,
+    ).slice();
   }
 
   orbit(dYaw, dPitch) {

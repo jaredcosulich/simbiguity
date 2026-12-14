@@ -698,6 +698,55 @@
       ],
       "name": "step_header_lines"
     },
+    ".claude/hooks/antigravity-hook.py::_decode": {
+      "filePath": ".claude/hooks/antigravity-hook.py",
+      "importedBy": [
+        ".claude/hooks/antigravity-hook.py::to_claude_tool_input"
+      ],
+      "imports": [],
+      "name": "_decode"
+    },
+    ".claude/hooks/antigravity-hook.py::_held_notices": {
+      "filePath": ".claude/hooks/antigravity-hook.py",
+      "importedBy": [
+        ".claude/hooks/antigravity-hook.py::hold_notice",
+        ".claude/hooks/antigravity-hook.py::take_held_notices"
+      ],
+      "imports": [],
+      "name": "_held_notices"
+    },
+    ".claude/hooks/antigravity-hook.py::_hook_session_id": {
+      "filePath": ".claude/hooks/antigravity-hook.py",
+      "importedBy": [
+        ".claude/hooks/antigravity-hook.py::post_idle_hook"
+      ],
+      "imports": [],
+      "name": "_hook_session_id"
+    },
+    ".claude/hooks/antigravity-hook.py::_live_control_port": {
+      "filePath": ".claude/hooks/antigravity-hook.py",
+      "importedBy": [
+        ".claude/hooks/antigravity-hook.py::post_idle_hook"
+      ],
+      "imports": [],
+      "name": "_live_control_port"
+    },
+    ".claude/hooks/antigravity-hook.py::_post_idle_hook_once": {
+      "filePath": ".claude/hooks/antigravity-hook.py",
+      "importedBy": [
+        ".claude/hooks/antigravity-hook.py::post_idle_hook"
+      ],
+      "imports": [],
+      "name": "_post_idle_hook_once"
+    },
+    ".claude/hooks/antigravity-hook.py::_read_session_token": {
+      "filePath": ".claude/hooks/antigravity-hook.py",
+      "importedBy": [
+        ".claude/hooks/antigravity-hook.py::post_idle_hook"
+      ],
+      "imports": [],
+      "name": "_read_session_token"
+    },
     ".claude/hooks/antigravity-hook.py::_seen_unmapped_tools": {
       "filePath": ".claude/hooks/antigravity-hook.py",
       "importedBy": [
@@ -709,15 +758,9 @@
     ".claude/hooks/antigravity-hook.py::_write_json_atomic": {
       "filePath": ".claude/hooks/antigravity-hook.py",
       "importedBy": [
-        ".claude/hooks/antigravity-hook.py::helper_parent",
         ".claude/hooks/antigravity-hook.py::hold_notice",
-        ".claude/hooks/antigravity-hook.py::main",
-        ".claude/hooks/antigravity-hook.py::note_subagent_created",
         ".claude/hooks/antigravity-hook.py::note_unmapped_file_tool",
-        ".claude/hooks/antigravity-hook.py::pre_tool_use",
-        ".claude/hooks/antigravity-hook.py::record_session",
-        ".claude/hooks/antigravity-hook.py::take_held_notices",
-        ".claude/hooks/antigravity-hook.py::track_conversation"
+        ".claude/hooks/antigravity-hook.py::record_session"
       ],
       "imports": [],
       "name": "_write_json_atomic"
@@ -726,13 +769,25 @@
       "filePath": ".claude/hooks/antigravity-hook.py",
       "importedBy": [
         ".claude/hooks/antigravity-hook.py::context_event",
-        ".claude/hooks/antigravity-hook.py::stop",
-        ".claude/hooks/antigravity-hook.py::tool_payload"
+        ".claude/hooks/antigravity-hook.py::post_tool_use",
+        ".claude/hooks/antigravity-hook.py::pre_tool_use",
+        ".claude/hooks/antigravity-hook.py::stop"
       ],
       "imports": [
         ".claude/hooks/antigravity-hook.py::project_dir_from"
       ],
       "name": "base_payload"
+    },
+    ".claude/hooks/antigravity-hook.py::claude_tool_input": {
+      "filePath": ".claude/hooks/antigravity-hook.py",
+      "importedBy": [
+        ".claude/hooks/antigravity-hook.py::post_tool_use",
+        ".claude/hooks/antigravity-hook.py::pre_tool_use"
+      ],
+      "imports": [
+        ".claude/hooks/antigravity-hook.py::to_claude_tool_input"
+      ],
+      "name": "claude_tool_input"
     },
     ".claude/hooks/antigravity-hook.py::context_event": {
       "filePath": ".claude/hooks/antigravity-hook.py",
@@ -772,10 +827,10 @@
     ".claude/hooks/antigravity-hook.py::hold_notice": {
       "filePath": ".claude/hooks/antigravity-hook.py",
       "importedBy": [
-        ".claude/hooks/antigravity-hook.py::note_subagent_created",
         ".claude/hooks/antigravity-hook.py::post_tool_use"
       ],
       "imports": [
+        ".claude/hooks/antigravity-hook.py::_held_notices",
         ".claude/hooks/antigravity-hook.py::_write_json_atomic"
       ],
       "name": "hold_notice"
@@ -811,17 +866,14 @@
       "filePath": ".claude/hooks/antigravity-hook.py",
       "importedBy": [],
       "imports": [
-        ".claude/hooks/antigravity-hook.py::_write_json_atomic",
         ".claude/hooks/antigravity-hook.py::context_event",
-        ".claude/hooks/antigravity-hook.py::helper_answer",
-        ".claude/hooks/antigravity-hook.py::helper_parent",
+        ".claude/hooks/antigravity-hook.py::post_idle_hook",
         ".claude/hooks/antigravity-hook.py::post_tool_use",
         ".claude/hooks/antigravity-hook.py::pre_tool_use",
         ".claude/hooks/antigravity-hook.py::project_dir_from",
         ".claude/hooks/antigravity-hook.py::record_session",
         ".claude/hooks/antigravity-hook.py::stop",
         ".claude/hooks/antigravity-hook.py::take_held_notices",
-        ".claude/hooks/antigravity-hook.py::track_conversation",
         ".claude/hooks/antigravity-hook.py::with_injected"
       ],
       "name": "main"
@@ -850,6 +902,20 @@
       ],
       "name": "note_unmapped_file_tool"
     },
+    ".claude/hooks/antigravity-hook.py::post_idle_hook": {
+      "filePath": ".claude/hooks/antigravity-hook.py",
+      "importedBy": [
+        ".claude/hooks/antigravity-hook.py::main",
+        ".claude/hooks/antigravity-hook.py::stop"
+      ],
+      "imports": [
+        ".claude/hooks/antigravity-hook.py::_hook_session_id",
+        ".claude/hooks/antigravity-hook.py::_live_control_port",
+        ".claude/hooks/antigravity-hook.py::_post_idle_hook_once",
+        ".claude/hooks/antigravity-hook.py::_read_session_token"
+      ],
+      "name": "post_idle_hook"
+    },
     ".claude/hooks/antigravity-hook.py::post_tool_context": {
       "filePath": ".claude/hooks/antigravity-hook.py",
       "importedBy": [
@@ -864,11 +930,11 @@
         ".claude/hooks/antigravity-hook.py::main"
       ],
       "imports": [
+        ".claude/hooks/antigravity-hook.py::base_payload",
+        ".claude/hooks/antigravity-hook.py::claude_tool_input",
         ".claude/hooks/antigravity-hook.py::hold_notice",
-        ".claude/hooks/antigravity-hook.py::note_subagent_created",
         ".claude/hooks/antigravity-hook.py::post_tool_context",
-        ".claude/hooks/antigravity-hook.py::run_hook",
-        ".claude/hooks/antigravity-hook.py::tool_payload"
+        ".claude/hooks/antigravity-hook.py::run_hook"
       ],
       "name": "post_tool_use"
     },
@@ -878,11 +944,10 @@
         ".claude/hooks/antigravity-hook.py::main"
       ],
       "imports": [
-        ".claude/hooks/antigravity-hook.py::_write_json_atomic",
+        ".claude/hooks/antigravity-hook.py::base_payload",
+        ".claude/hooks/antigravity-hook.py::claude_tool_input",
         ".claude/hooks/antigravity-hook.py::note_unmapped_file_tool",
-        ".claude/hooks/antigravity-hook.py::run_pretool",
-        ".claude/hooks/antigravity-hook.py::tool_payload",
-        ".claude/hooks/antigravity-hook.py::track_conversation"
+        ".claude/hooks/antigravity-hook.py::run_hook"
       ],
       "name": "pre_tool_use"
     },
@@ -890,7 +955,6 @@
       "filePath": ".claude/hooks/antigravity-hook.py",
       "importedBy": [
         ".claude/hooks/antigravity-hook.py::base_payload",
-        ".claude/hooks/antigravity-hook.py::helper_parent",
         ".claude/hooks/antigravity-hook.py::main"
       ],
       "imports": [],
@@ -899,8 +963,7 @@
     ".claude/hooks/antigravity-hook.py::record_session": {
       "filePath": ".claude/hooks/antigravity-hook.py",
       "importedBy": [
-        ".claude/hooks/antigravity-hook.py::main",
-        ".claude/hooks/antigravity-hook.py::note_subagent_created"
+        ".claude/hooks/antigravity-hook.py::main"
       ],
       "imports": [
         ".claude/hooks/antigravity-hook.py::_write_json_atomic"
@@ -912,7 +975,7 @@
       "importedBy": [
         ".claude/hooks/antigravity-hook.py::context_event",
         ".claude/hooks/antigravity-hook.py::post_tool_use",
-        ".claude/hooks/antigravity-hook.py::run_pretool",
+        ".claude/hooks/antigravity-hook.py::pre_tool_use",
         ".claude/hooks/antigravity-hook.py::stop"
       ],
       "imports": [],
@@ -936,8 +999,8 @@
       ],
       "imports": [
         ".claude/hooks/antigravity-hook.py::base_payload",
-        ".claude/hooks/antigravity-hook.py::run_hook",
-        ".claude/hooks/antigravity-hook.py::track_conversation"
+        ".claude/hooks/antigravity-hook.py::post_idle_hook",
+        ".claude/hooks/antigravity-hook.py::run_hook"
       ],
       "name": "stop"
     },
@@ -947,9 +1010,19 @@
         ".claude/hooks/antigravity-hook.py::main"
       ],
       "imports": [
-        ".claude/hooks/antigravity-hook.py::_write_json_atomic"
+        ".claude/hooks/antigravity-hook.py::_held_notices"
       ],
       "name": "take_held_notices"
+    },
+    ".claude/hooks/antigravity-hook.py::to_claude_tool_input": {
+      "filePath": ".claude/hooks/antigravity-hook.py",
+      "importedBy": [
+        ".claude/hooks/antigravity-hook.py::claude_tool_input"
+      ],
+      "imports": [
+        ".claude/hooks/antigravity-hook.py::_decode"
+      ],
+      "name": "to_claude_tool_input"
     },
     ".claude/hooks/antigravity-hook.py::tool_payload": {
       "filePath": ".claude/hooks/antigravity-hook.py",

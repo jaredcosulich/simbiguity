@@ -1,6 +1,6 @@
 // controls.js — binds scene tabs, species buttons, growth & season controls.
 
-import { SCENE_META, formatDayOfYear } from "./state.js";
+import { SCENE_META, formatDayOfYear, isFallScene } from "./state.js";
 
 export function syncControls(doc, state, growing) {
   const meta = SCENE_META[state.scene] || SCENE_META["field-oak"];
@@ -58,6 +58,20 @@ export function syncControls(doc, state, growing) {
 
   const growBtn = doc.getElementById("grow-toggle");
   if (growBtn) growBtn.textContent = growing ? "Pause growth" : "Animate growth";
+
+  const fallActive = isFallScene(state.scene);
+  const fallGroup = doc.getElementById("fall-controls");
+  if (fallGroup) fallGroup.hidden = !fallActive;
+  const fallCard = doc.getElementById("fall-trajectory-card");
+  if (fallCard) fallCard.hidden = !fallActive;
+  const fallRows = doc.getElementById("fall-readout-rows");
+  if (fallRows) fallRows.hidden = !fallActive;
+  for (const btn of doc.querySelectorAll("[data-fall-mode]")) {
+    btn.setAttribute("aria-pressed", String(btn.dataset.fallMode === state.fallMode));
+  }
+  for (const btn of doc.querySelectorAll("[data-probe]")) {
+    btn.setAttribute("aria-pressed", String(btn.dataset.probe === state.probeKind));
+  }
 }
 
 export function bindControls(doc, handlers) {
@@ -99,6 +113,16 @@ export function bindControls(doc, handlers) {
   for (const btn of doc.querySelectorAll("[data-wind]")) {
     btn.addEventListener("click", () => {
       handlers.onWind?.(Number(btn.dataset.wind));
+    });
+  }
+  for (const btn of doc.querySelectorAll("[data-fall-mode]")) {
+    btn.addEventListener("click", () => {
+      handlers.onFallMode?.(btn.dataset.fallMode);
+    });
+  }
+  for (const btn of doc.querySelectorAll("[data-probe]")) {
+    btn.addEventListener("click", () => {
+      handlers.onDropSingle?.(btn.dataset.probe);
     });
   }
 }

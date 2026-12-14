@@ -267,3 +267,112 @@ pub fn build_ground_mesh(size: f64) -> Mesh {
 pub fn build_sun_marker_mesh() -> Mesh {
     Mesh::from_trimesh(&TriMesh::icosphere(0.65, 1))
 }
+
+/// Sculpted single autumn leaf blade centred at the origin in the XZ plane
+/// (chord along `X`, span along `Z`, face normal `+Y`), double-sided so both
+/// faces read cleanly during end-over-end tumbling and side-to-side flutter.
+pub fn build_single_leaf_mesh() -> Mesh {
+    let mut m = TriMesh::default();
+    let pts: [(Vec3, Vec3); 6] = [
+        (Vec3::new(-0.55, 0.0, 0.0), Vec3::new(0.0, 1.0, 0.0)),
+        (Vec3::new(-0.15, 0.05, 0.44), Vec3::new(0.0, 0.96, 0.25)),
+        (Vec3::new(0.18, 0.04, 0.36), Vec3::new(0.0, 0.96, 0.22)),
+        (Vec3::new(0.55, -0.02, 0.0), Vec3::new(0.0, 1.0, 0.0)),
+        (Vec3::new(0.18, 0.04, -0.36), Vec3::new(0.0, 0.96, -0.22)),
+        (Vec3::new(-0.15, 0.05, -0.44), Vec3::new(0.0, 0.96, -0.25)),
+    ];
+    let tris: [[u32; 3]; 4] = [[0, 1, 5], [1, 2, 5], [2, 4, 5], [2, 3, 4]];
+
+    // Top face (+Y normal)
+    for (p, n) in pts {
+        m.positions.push(p);
+        m.normals.push(n.normalize().unwrap_or(Vec3::Y));
+        m.uvs.push([0.5 + p.x, 0.5 + p.z]);
+        m.tangents.push([1.0, 0.0, 0.0, 1.0]);
+    }
+    for [a, b, c] in tris {
+        m.indices.push(a);
+        m.indices.push(c);
+        m.indices.push(b);
+    }
+
+    // Bottom face (-Y normal) so tumbling leaves remain bright from below.
+    let base = m.positions.len() as u32;
+    for (p, n) in pts {
+        m.positions.push(Vec3::new(p.x, p.y - 0.006, p.z));
+        m.normals.push((-n).normalize().unwrap_or(-Vec3::Y));
+        m.uvs.push([0.5 + p.x, 0.5 + p.z]);
+        m.tangents.push([1.0, 0.0, 0.0, 1.0]);
+    }
+    for [a, b, c] in tris {
+        m.indices.push(base + a);
+        m.indices.push(base + b);
+        m.indices.push(base + c);
+    }
+
+    Mesh::from_trimesh(&m)
+}
+
+/// Sculpted single-winged maple samara mesh: plump seed nutlet near the origin
+/// (centre of gravity) with an asymmetrical veined papery wing extending along
+/// `+X` so autorotating seeds read clearly as miniature spinning helicopters.
+pub fn build_samara_mesh() -> Mesh {
+    let mut m = TriMesh::default();
+
+    // Seed nutlet (low-poly ellipsoid near CG at x ≈ -0.10).
+    let mut nut = TriMesh::icosphere(0.16, 0);
+    for p in &mut nut.positions {
+        p.x = p.x * 1.25 - 0.08;
+        p.y *= 0.72;
+        p.z *= 0.85;
+    }
+    for i in 0..nut.positions.len() {
+        m.positions.push(nut.positions[i]);
+        m.normals.push(nut.normals[i]);
+        m.uvs.push(nut.uvs[i]);
+        m.tangents.push(nut.tangents[i]);
+    }
+    for &idx in &nut.indices {
+        m.indices.push(idx);
+    }
+
+    // Asymmetrical papery helicopter blade extending along +X (0..1.15).
+    let wing_pts: [Vec3; 6] = [
+        Vec3::new(0.02, 0.01, -0.07),
+        Vec3::new(0.02, 0.01, 0.09),
+        Vec3::new(0.55, 0.03, 0.24),
+        Vec3::new(1.08, 0.01, 0.14),
+        Vec3::new(1.16, 0.0, -0.04),
+        Vec3::new(0.58, 0.02, -0.11),
+    ];
+    let wing_tris: [[u32; 3]; 4] = [[0, 1, 5], [1, 2, 5], [2, 4, 5], [2, 3, 4]];
+
+    // Upper surface
+    let top_base = m.positions.len() as u32;
+    for p in wing_pts {
+        m.positions.push(p);
+        m.normals.push(Vec3::Y);
+        m.uvs.push([p.x, 0.5 + p.z]);
+        m.tangents.push([1.0, 0.0, 0.0, 1.0]);
+    }
+    for [a, b, c] in wing_tris {
+        m.indices.push(top_base + a);
+        m.indices.push(top_base + c);
+        m.indices.push(top_base + b);
+    }
+    // Lower surface
+    let bot_base = m.positions.len() as u32;
+    for p in wing_pts {
+        m.positions.push(Vec3::new(p.x, p.y - 0.006, p.z));
+        m.normals.push(-Vec3::Y);
+        m.uvs.push([p.x, 0.5 + p.z]);
+        m.tangents.push([1.0, 0.0, 0.0, 1.0]);
+    }
+    for [a, b, c] in wing_tris {
+        m.indices.push(bot_base + a);
+        m.indices.push(bot_base + b);
+        m.indices.push(bot_base + c);
+    }
+
+    Mesh::from_trimesh(&m)
+}

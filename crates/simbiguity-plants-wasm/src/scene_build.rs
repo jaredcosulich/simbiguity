@@ -10,9 +10,11 @@ use simbiguity_render::{
     MeshId, Scene,
 };
 
+use crate::fall::FallSubsystem;
 use crate::meshes::{
-    build_grass_tuft_mesh, build_ground_mesh, build_leaf_blade_mesh, build_sun_marker_mesh,
-    build_tree_wood_mesh, build_tree_wood_rig, WoodRig,
+    build_grass_tuft_mesh, build_ground_mesh, build_leaf_blade_mesh, build_samara_mesh,
+    build_single_leaf_mesh, build_sun_marker_mesh, build_tree_wood_mesh, build_tree_wood_rig,
+    WoodRig,
 };
 use crate::presets::SceneKind;
 use crate::wind::{SaplingState, WindSubsystem};
@@ -34,6 +36,7 @@ pub(crate) fn build_full_scene(
     sapling: Option<&mut SaplingState>,
     competitors: &[(Vec3, Plant)],
     wind: &mut WindSubsystem,
+    fall: &FallSubsystem,
 ) -> SceneBuildOutput {
     let mut scene = Scene::new();
     scene.ev100 = 13.6;
@@ -118,6 +121,27 @@ pub(crate) fn build_full_scene(
         lods: Vec::new(),
         impostor: None,
     });
+
+    // Optional falling leaves & autorotating maple samaras instance sets.
+    if fall.active {
+        let falling_leaf_mesh = scene.add_mesh(build_single_leaf_mesh());
+        let samara_mesh = scene.add_mesh(build_samara_mesh());
+        scene.add_instance_set(InstanceSet {
+            mesh: falling_leaf_mesh,
+            material: leaf_material(plant),
+            transforms: fall.collect_leaf_instances(),
+            lods: Vec::new(),
+            impostor: None,
+        });
+        scene.add_instance_set(InstanceSet {
+            mesh: samara_mesh,
+            material: Material::textured(simbiguity_render::Maps::NONE, 0.58, 0.0)
+                .with_transmission_diffuse(0.24),
+            transforms: fall.collect_samara_instances(),
+            lods: Vec::new(),
+            impostor: None,
+        });
+    }
 
     // GPU instanced grass meadow driven by Rust per-tile bend texture.
     wind.pack_bend_texels();

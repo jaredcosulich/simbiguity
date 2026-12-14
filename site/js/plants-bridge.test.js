@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 
 import {
   COMPETITION,
+  FALL_MODES,
   GardenScene,
+  PROBE_KINDS,
   readChart,
   readLastError,
   readMeshes,
@@ -36,6 +38,7 @@ function makeMockWasm() {
   u8.set(labelBytes, 256);
 
   f32.set([1, 2, 3, 0, 1, 0], 128);
+  f32.set([0, 4, 0.5, 0, 1, 2, 0.1, 0], 256);
   u32.set([0, 1, 2], 160);
   u32.set([11, 22, 33], 192);
 
@@ -44,12 +47,18 @@ function makeMockWasm() {
   let lastComp = null;
   let lastWind = null;
   let lastStepDt = null;
+  let lastFallDt = null;
+  let lastFallMode = null;
+  let lastProbe = null;
   return {
     get freed() { return freed; },
     get lastSpecies() { return lastSpecies; },
     get lastComp() { return lastComp; },
     get lastWind() { return lastWind; },
     get lastStepDt() { return lastStepDt; },
+    get lastFallDt() { return lastFallDt; },
+    get lastFallMode() { return lastFallMode; },
+    get lastProbe() { return lastProbe; },
     memory: { buffer: buf },
     plants_new: (code) => (code === 99 ? 0 : 1),
     plants_free: () => { freed += 1; return 0; },
@@ -63,6 +72,14 @@ function makeMockWasm() {
     plants_set_sun_hour: () => 0,
     plants_set_wind: (_h, speed) => { lastWind = speed; return 0; },
     plants_step_wind: (_h, dt) => { lastStepDt = dt; return 0; },
+    plants_fall_step: (_h, dt) => { lastFallDt = dt; return 0; },
+    plants_fall_set_mode: (_h, code) => { lastFallMode = code; return 0; },
+    plants_fall_drop_single: (_h, code) => { lastProbe = code; return 0; },
+    plants_fall_instance_count: () => 2,
+    plants_fall_instances_ptr: () => 1024,
+    plants_fall_instances_len: () => 8,
+    plants_fall_trajectory_ptr: () => 1024,
+    plants_fall_trajectory_len: () => 8,
     plants_orbit: () => 0,
     plants_zoom: () => 0,
     plants_mesh_version: () => 3,
@@ -139,6 +156,17 @@ describe("GardenScene", () => {
     assert.equal(SCENES["birch-breeze"], 4);
     assert.equal(SCENES["storm-sapling"], 5);
     assert.equal(SCENES["meadow-gusts"], 6);
+    assert.equal(SCENES["autumn-fall"], 7);
+    assert.equal(SCENES["samara-dispersal"], 8);
+    g.stepFall(0.04);
+    assert.equal(w.lastFallDt, 0.04);
+    g.setFallMode("compare");
+    assert.equal(w.lastFallMode, FALL_MODES.compare);
+    g.dropSingle("samara");
+    assert.equal(w.lastProbe, PROBE_KINDS.samara);
+    assert.equal(g.fallInstanceCount(), 2);
+    assert.equal(g.fallInstances().length, 8);
+    assert.equal(g.fallTrajectory().length, 8);
     g.orbit(0.1, 0.2);
     g.zoom(0.9);
     g.free();

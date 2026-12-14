@@ -19,6 +19,8 @@ function makeHarness(initial = defaultSceneState("field-oak")) {
     setSunHour: (h) => log.push(["setSunHour", h]),
     setWind: (w) => log.push(["setWind", w]),
     stepWind: (dt) => log.push(["stepWind", dt]),
+    setFallMode: (m) => log.push(["setFallMode", m]),
+    dropSingle: (k) => log.push(["dropSingle", k]),
   };
 
   const ctrl = createGardenHandlers({
@@ -27,6 +29,7 @@ function makeHarness(initial = defaultSceneState("field-oak")) {
     getSim: () => sim,
     rebuild: () => log.push(["rebuild"]),
     draw: () => log.push(["draw"]),
+    drawProbe: () => log.push(["drawProbe"]),
     updateHash: () => log.push(["hash"]),
     sync: (g) => log.push(["sync", g]),
     schedule: (fn) => { timerFn = fn; return ++timerId; },
@@ -127,5 +130,24 @@ describe("createGardenHandlers", () => {
     h.ctrl.handlers.onWind(0);
     assert.deepEqual(h.log[0], ["setWind", 0]);
     assert.ok(!h.log.some(([k]) => k === "stepWind"));
+  });
+
+  // Fall mode switches redraw the 3D scene while single-drop probe updates call drawProbe without a 3D redraw.
+  it("handles fall mode and single-drop probe updates", () => {
+    const h = makeHarness(defaultSceneState("autumn-fall"));
+    h.ctrl.handlers.onFallMode("compare");
+    assert.equal(h.getState().fallMode, "compare");
+    assert.deepEqual(h.log[0], ["setFallMode", "compare"]);
+    assert.ok(h.log.some(([k]) => k === "draw"));
+
+    h.log.length = 0;
+    h.ctrl.handlers.onDropSingle("samara");
+    assert.equal(h.getState().probeKind, "samara");
+    assert.deepEqual(h.log, [
+      ["dropSingle", "samara"],
+      ["hash"],
+      ["sync", false],
+      ["drawProbe"],
+    ]);
   });
 });

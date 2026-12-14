@@ -499,3 +499,10 @@ kelvin, or `0` for CIE daylight (D65).
 |---|---|
 | status | `locomotion_abi_version`, `locomotion_last_error_len`, `locomotion_last_error_ptr`, `locomotion_out_len`, `locomotion_out_ptr` |
 | simulation | `locomotion_diagrams_eval`, `locomotion_eval`, `locomotion_ground_height`, `locomotion_live_init`, `locomotion_live_step` |
+
+### lightning: `simbiguity_lightning_wasm.wasm`, `engines/lightning.js`
+
+| Group | Exports |
+|---|---|
+| status | `lightning_abi_version`, `lightning_cell_size`, `lightning_envelope_len`, `lightning_envelope_ptr`, `lightning_height`, `lightning_last_error_len`, `lightning_last_error_ptr`, `lightning_potentials_ptr`, `lightning_readouts_len`, `lightning_readouts_ptr`, `lightning_segments_count`, `lightning_segments_ptr`, `lightning_structures_count`, `lightning_structures_ptr`, `lightning_width` |
+| simulation | `lightning_new`, `lightning_run_batch`, `lightning_set_params`, `lightning_step`, `lightning_strike` |

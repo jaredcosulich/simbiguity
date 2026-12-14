@@ -1,0 +1,1460 @@
+{
+  "entities": {
+    "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/grid2d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/dbm/helpers.rs::init_radial_guess_2d",
+        "crates/simbiguity-lightning/src/dbm/mod.rs::Discharge",
+        "crates/simbiguity-lightning/src/dbm/mod.rs::Discharge::new",
+        "crates/simbiguity-lightning/src/dbm/mod.rs::Discharge::state",
+        "crates/simbiguity-lightning/src/dbm/mod.rs::SolverStorage",
+        "crates/simbiguity-lightning/src/dbm/mod.rs::SolverStorage::TwoD",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::width",
+        "crates/simbiguity-lightning/src/laplace/mod.rs::__file_root__",
+        "crates/simbiguity-lightning/src/lib.rs::__file_root__",
+        "crates/simbiguity/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning/src/error.rs::LightningError",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::field_at_cell",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::fixed",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::fixed_mask",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::get",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::idx",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::init_vertical_ramp",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::is_fixed",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::max_residual",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::mg_levels",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::mg_residual",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::multigrid_v_cycle",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::new",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::optimal_sor_omega",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::potential",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::potentials",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::red_black_sor_box",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::red_black_sor_sweep",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::sample_potential",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::set_fixed",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::set_free",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::set_potential",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::solve",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::width",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::height",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::rb_sor_2d_zero_rhs",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::width",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::MultigridLevel2d",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::build_mg_levels_2d",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::compute_residual_2d_zero_rhs",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::mg_solve_coarse_2d",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::neighbour_avg_2d",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::prolongate_add_2d",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::rb_sor_2d_fast",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::restrict_2d",
+        "crates/simbiguity-math/src/float.rs::abs",
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-math/src/float.rs::floor",
+        "crates/simbiguity-math/src/float.rs::sin",
+        "crates/simbiguity-math/src/vec.rs::Vec2"
+      ],
+      "name": "LaplaceGrid2d"
+    },
+    "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::field_at_cell": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/grid2d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::get",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::new",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::width",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::height",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::width",
+        "crates/simbiguity-math/src/vec.rs::Vec2"
+      ],
+      "inherentMethod": true,
+      "name": "LaplaceGrid2d::field_at_cell",
+      "namedMethods": [
+        "get",
+        "min",
+        "new"
+      ]
+    },
+    "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::fixed": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/grid2d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::fixed_mask",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::init_vertical_ramp",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::is_fixed",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::max_residual",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::multigrid_v_cycle",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::new",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::red_black_sor_box",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::red_black_sor_sweep",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::set_fixed",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::set_free",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::width",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::rb_sor_2d_zero_rhs"
+      ],
+      "imports": [],
+      "name": "LaplaceGrid2d::fixed"
+    },
+    "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::fixed_mask": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/grid2d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::fixed"
+      ],
+      "inherentMethod": true,
+      "name": "LaplaceGrid2d::fixed_mask"
+    },
+    "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::get": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/grid2d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::field_at_cell",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::sample_potential"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::idx",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::potential",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::width",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::height",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::width"
+      ],
+      "inherentMethod": true,
+      "name": "LaplaceGrid2d::get",
+      "namedMethods": [
+        "idx",
+        "min"
+      ]
+    },
+    "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::idx": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/grid2d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::get",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::is_fixed",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::set_fixed",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::set_free",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::set_potential"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::width",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::width"
+      ],
+      "inherentMethod": true,
+      "name": "LaplaceGrid2d::idx"
+    },
+    "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::init_vertical_ramp": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/grid2d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::fixed",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::potential",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::width",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::height",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::width"
+      ],
+      "inherentMethod": true,
+      "name": "LaplaceGrid2d::init_vertical_ramp"
+    },
+    "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::is_fixed": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/grid2d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::fixed",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::idx",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::width",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::height",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::width"
+      ],
+      "inherentMethod": true,
+      "name": "LaplaceGrid2d::is_fixed",
+      "namedMethods": [
+        "idx"
+      ]
+    },
+    "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::max_residual": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/grid2d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::solve"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::fixed",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::potential",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::width",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::height",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::width",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::neighbour_avg_2d",
+        "crates/simbiguity-math/src/float.rs::abs"
+      ],
+      "inherentMethod": true,
+      "name": "LaplaceGrid2d::max_residual",
+      "namedMethods": [
+        "abs"
+      ]
+    },
+    "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::mg_levels": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/grid2d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::multigrid_v_cycle",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::new",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::solve",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::width"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::MultigridLevel2d"
+      ],
+      "name": "LaplaceGrid2d::mg_levels"
+    },
+    "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::mg_residual": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/grid2d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::multigrid_v_cycle",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::new",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::width"
+      ],
+      "imports": [],
+      "name": "LaplaceGrid2d::mg_residual"
+    },
+    "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::multigrid_v_cycle": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/grid2d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::solve"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::fixed",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::mg_levels",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::mg_residual",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::potential",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::width",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::height",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::width",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::compute_residual_2d_zero_rhs",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::mg_solve_coarse_2d",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::prolongate_add_2d",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::rb_sor_2d_fast",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::restrict_2d"
+      ],
+      "inherentMethod": true,
+      "name": "LaplaceGrid2d::multigrid_v_cycle",
+      "namedMethods": [
+        "is_empty"
+      ]
+    },
+    "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::new": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/grid2d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::field_at_cell",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::width"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning/src/error.rs::LightningError",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::fixed",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::mg_levels",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::mg_residual",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::potential",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::width",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::height",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::width",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::build_mg_levels_2d"
+      ],
+      "inherentMethod": true,
+      "name": "LaplaceGrid2d::new"
+    },
+    "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::optimal_sor_omega": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/grid2d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::solve"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::width",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::height",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::width",
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-math/src/float.rs::sin"
+      ],
+      "inherentMethod": true,
+      "name": "LaplaceGrid2d::optimal_sor_omega",
+      "namedMethods": [
+        "clamp_f64",
+        "max",
+        "sin"
+      ]
+    },
+    "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::potential": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/grid2d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::get",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::init_vertical_ramp",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::max_residual",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::multigrid_v_cycle",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::new",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::potentials",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::red_black_sor_box",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::red_black_sor_sweep",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::set_fixed",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::set_potential",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::width"
+      ],
+      "imports": [],
+      "name": "LaplaceGrid2d::potential"
+    },
+    "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::potentials": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/grid2d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::potential"
+      ],
+      "inherentMethod": true,
+      "name": "LaplaceGrid2d::potentials"
+    },
+    "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::red_black_sor_box": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/grid2d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::fixed",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::potential",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::width",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::height",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::width",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::rb_sor_2d_fast"
+      ],
+      "inherentMethod": true,
+      "name": "LaplaceGrid2d::red_black_sor_box",
+      "namedMethods": [
+        "min"
+      ]
+    },
+    "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::red_black_sor_sweep": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/grid2d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::solve"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::fixed",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::potential",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::width",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::height",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::rb_sor_2d_zero_rhs",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::width"
+      ],
+      "inherentMethod": true,
+      "name": "LaplaceGrid2d::red_black_sor_sweep"
+    },
+    "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::sample_potential": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/grid2d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::get",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::width",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::height",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::width",
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-math/src/float.rs::floor"
+      ],
+      "inherentMethod": true,
+      "name": "LaplaceGrid2d::sample_potential",
+      "namedMethods": [
+        "clamp_f64",
+        "floor",
+        "get",
+        "min"
+      ]
+    },
+    "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::set_fixed": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/grid2d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning/src/error.rs::LightningError",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::fixed",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::idx",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::potential",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::width",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::height",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::width"
+      ],
+      "inherentMethod": true,
+      "name": "LaplaceGrid2d::set_fixed",
+      "namedMethods": [
+        "idx"
+      ]
+    },
+    "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::set_free": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/grid2d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning/src/error.rs::LightningError",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::fixed",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::idx",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::width",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::height",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::width"
+      ],
+      "inherentMethod": true,
+      "name": "LaplaceGrid2d::set_free",
+      "namedMethods": [
+        "idx"
+      ]
+    },
+    "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::set_potential": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/grid2d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning/src/error.rs::LightningError",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::idx",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::potential",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::width",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::height",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::width"
+      ],
+      "inherentMethod": true,
+      "name": "LaplaceGrid2d::set_potential",
+      "namedMethods": [
+        "idx"
+      ]
+    },
+    "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::solve": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/grid2d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning/src/error.rs::LightningError",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::max_residual",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::mg_levels",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::multigrid_v_cycle",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::optimal_sor_omega",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::red_black_sor_sweep"
+      ],
+      "inherentMethod": true,
+      "name": "LaplaceGrid2d::solve",
+      "namedMethods": [
+        "is_empty",
+        "is_finite",
+        "max_residual",
+        "multigrid_v_cycle",
+        "optimal_sor_omega",
+        "red_black_sor_sweep"
+      ]
+    },
+    "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::width": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/grid2d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::field_at_cell",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::get",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::idx",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::init_vertical_ramp",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::is_fixed",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::max_residual",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::multigrid_v_cycle",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::new",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::optimal_sor_omega",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::red_black_sor_box",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::red_black_sor_sweep",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::sample_potential",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::set_fixed",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::set_free",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::set_potential",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::width"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning/src/error.rs::LightningError",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::fixed",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::mg_levels",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::mg_residual",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::new",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::potential",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::height",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::width",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::MultigridLevel2d",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::build_mg_levels_2d"
+      ],
+      "inherentMethod": true,
+      "name": "LaplaceGrid2d::width"
+    },
+    "crates/simbiguity-lightning/src/laplace/grid2d.rs::height": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/grid2d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::field_at_cell",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::get",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::init_vertical_ramp",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::is_fixed",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::max_residual",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::multigrid_v_cycle",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::new",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::optimal_sor_omega",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::red_black_sor_box",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::red_black_sor_sweep",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::sample_potential",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::set_fixed",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::set_free",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::set_potential",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::width"
+      ],
+      "imports": [],
+      "name": "height"
+    },
+    "crates/simbiguity-lightning/src/laplace/grid2d.rs::rb_sor_2d_zero_rhs": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/grid2d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::red_black_sor_sweep"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::fixed",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::neighbour_avg_2d",
+        "crates/simbiguity-math/src/float.rs::abs"
+      ],
+      "name": "rb_sor_2d_zero_rhs",
+      "namedMethods": [
+        "abs"
+      ]
+    },
+    "crates/simbiguity-lightning/src/laplace/grid2d.rs::width": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/grid2d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::field_at_cell",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::get",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::idx",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::init_vertical_ramp",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::is_fixed",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::max_residual",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::multigrid_v_cycle",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::new",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::optimal_sor_omega",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::red_black_sor_box",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::red_black_sor_sweep",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::sample_potential",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::set_fixed",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::set_free",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::set_potential",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::width"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::width"
+      ],
+      "name": "width"
+    },
+    "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/grid3d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/dbm/mod.rs::Discharge",
+        "crates/simbiguity-lightning/src/dbm/mod.rs::Discharge::new",
+        "crates/simbiguity-lightning/src/dbm/mod.rs::Discharge::state",
+        "crates/simbiguity-lightning/src/dbm/mod.rs::SolverStorage",
+        "crates/simbiguity-lightning/src/dbm/mod.rs::SolverStorage::ThreeD",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::width",
+        "crates/simbiguity-lightning/src/laplace/mod.rs::__file_root__",
+        "crates/simbiguity-lightning/src/lib.rs::__file_root__",
+        "crates/simbiguity/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning/src/error.rs::LightningError",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::field_at_cell",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::fixed",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::fixed_mask",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::get",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::idx",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::init_vertical_ramp",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::is_fixed",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::max_residual",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::new",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::optimal_sor_omega",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::potential",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::potentials",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::red_black_sor_box",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::red_black_sor_box_inner",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::red_black_sor_sweep",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::sample_potential",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::set_fixed",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::solve",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::width",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::depth",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::height",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::width",
+        "crates/simbiguity-math/src/float.rs::abs",
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-math/src/float.rs::floor",
+        "crates/simbiguity-math/src/float.rs::sin",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "LaplaceGrid3d",
+      "namedMethods": [
+        "too_many_arguments"
+      ]
+    },
+    "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::field_at_cell": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/grid3d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::get",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::new",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::width",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::depth",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::height",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::width",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "inherentMethod": true,
+      "name": "LaplaceGrid3d::field_at_cell",
+      "namedMethods": [
+        "get",
+        "min",
+        "new"
+      ]
+    },
+    "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::fixed": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/grid3d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::fixed_mask",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::init_vertical_ramp",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::is_fixed",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::max_residual",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::new",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::red_black_sor_box_inner",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::set_fixed",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::width"
+      ],
+      "imports": [],
+      "name": "LaplaceGrid3d::fixed"
+    },
+    "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::fixed_mask": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/grid3d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::fixed"
+      ],
+      "inherentMethod": true,
+      "name": "LaplaceGrid3d::fixed_mask"
+    },
+    "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::get": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/grid3d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::field_at_cell",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::sample_potential"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::idx",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::potential",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::width",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::depth",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::height",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::width"
+      ],
+      "inherentMethod": true,
+      "name": "LaplaceGrid3d::get",
+      "namedMethods": [
+        "idx",
+        "min"
+      ]
+    },
+    "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::idx": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/grid3d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::get",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::is_fixed",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::set_fixed"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::width",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::height",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::width"
+      ],
+      "inherentMethod": true,
+      "name": "LaplaceGrid3d::idx"
+    },
+    "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::init_vertical_ramp": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/grid3d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::fixed",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::potential",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::width",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::depth",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::height",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::width"
+      ],
+      "inherentMethod": true,
+      "name": "LaplaceGrid3d::init_vertical_ramp"
+    },
+    "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::is_fixed": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/grid3d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::fixed",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::idx",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::width",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::depth",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::height",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::width"
+      ],
+      "inherentMethod": true,
+      "name": "LaplaceGrid3d::is_fixed",
+      "namedMethods": [
+        "idx"
+      ]
+    },
+    "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::max_residual": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/grid3d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::solve"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::fixed",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::potential",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::width",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::depth",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::height",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::width",
+        "crates/simbiguity-math/src/float.rs::abs"
+      ],
+      "inherentMethod": true,
+      "name": "LaplaceGrid3d::max_residual",
+      "namedMethods": [
+        "abs"
+      ]
+    },
+    "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::new": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/grid3d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::field_at_cell",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::width"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning/src/error.rs::LightningError",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::fixed",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::potential",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::width",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::depth",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::height",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::width"
+      ],
+      "inherentMethod": true,
+      "name": "LaplaceGrid3d::new"
+    },
+    "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::optimal_sor_omega": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/grid3d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::solve"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::width",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::depth",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::height",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::width",
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-math/src/float.rs::sin"
+      ],
+      "inherentMethod": true,
+      "name": "LaplaceGrid3d::optimal_sor_omega",
+      "namedMethods": [
+        "clamp_f64",
+        "max",
+        "sin"
+      ]
+    },
+    "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::potential": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/grid3d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::get",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::init_vertical_ramp",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::max_residual",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::new",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::potentials",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::red_black_sor_box_inner",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::set_fixed",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::width"
+      ],
+      "imports": [],
+      "name": "LaplaceGrid3d::potential"
+    },
+    "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::potentials": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/grid3d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::potential"
+      ],
+      "inherentMethod": true,
+      "name": "LaplaceGrid3d::potentials"
+    },
+    "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::red_black_sor_box": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/grid3d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::red_black_sor_box_inner",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::width",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::depth",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::height",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::width"
+      ],
+      "inherentMethod": true,
+      "name": "LaplaceGrid3d::red_black_sor_box",
+      "namedMethods": [
+        "min",
+        "red_black_sor_box_inner"
+      ]
+    },
+    "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::red_black_sor_box_inner": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/grid3d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::red_black_sor_box",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::red_black_sor_sweep"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::fixed",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::potential",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::width",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::depth",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::height",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::width",
+        "crates/simbiguity-math/src/float.rs::abs"
+      ],
+      "inherentMethod": true,
+      "name": "LaplaceGrid3d::red_black_sor_box_inner",
+      "namedMethods": [
+        "abs"
+      ]
+    },
+    "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::red_black_sor_sweep": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/grid3d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::solve"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::red_black_sor_box_inner",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::width",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::depth",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::height",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::width"
+      ],
+      "inherentMethod": true,
+      "name": "LaplaceGrid3d::red_black_sor_sweep",
+      "namedMethods": [
+        "red_black_sor_box_inner"
+      ]
+    },
+    "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::sample_potential": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/grid3d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::get",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::width",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::depth",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::height",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::width",
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-math/src/float.rs::floor",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "inherentMethod": true,
+      "name": "LaplaceGrid3d::sample_potential",
+      "namedMethods": [
+        "clamp_f64",
+        "floor",
+        "get",
+        "min"
+      ]
+    },
+    "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::set_fixed": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/grid3d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning/src/error.rs::LightningError",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::fixed",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::idx",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::potential",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::width",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::depth",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::height",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::width"
+      ],
+      "inherentMethod": true,
+      "name": "LaplaceGrid3d::set_fixed",
+      "namedMethods": [
+        "idx"
+      ]
+    },
+    "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::solve": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/grid3d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning/src/error.rs::LightningError",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::max_residual",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::optimal_sor_omega",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::red_black_sor_sweep"
+      ],
+      "inherentMethod": true,
+      "name": "LaplaceGrid3d::solve",
+      "namedMethods": [
+        "is_finite",
+        "max_residual",
+        "optimal_sor_omega",
+        "red_black_sor_sweep"
+      ]
+    },
+    "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::width": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/grid3d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::field_at_cell",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::get",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::idx",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::init_vertical_ramp",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::is_fixed",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::max_residual",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::new",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::optimal_sor_omega",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::red_black_sor_box",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::red_black_sor_box_inner",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::red_black_sor_sweep",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::sample_potential",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::set_fixed",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::width"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning/src/error.rs::LightningError",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::fixed",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::new",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::potential",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::depth",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::height",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::width"
+      ],
+      "inherentMethod": true,
+      "name": "LaplaceGrid3d::width"
+    },
+    "crates/simbiguity-lightning/src/laplace/grid3d.rs::depth": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/grid3d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::field_at_cell",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::get",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::init_vertical_ramp",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::is_fixed",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::max_residual",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::new",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::optimal_sor_omega",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::red_black_sor_box",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::red_black_sor_box_inner",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::red_black_sor_sweep",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::sample_potential",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::set_fixed",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::width"
+      ],
+      "imports": [],
+      "name": "depth"
+    },
+    "crates/simbiguity-lightning/src/laplace/grid3d.rs::height": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/grid3d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::field_at_cell",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::get",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::idx",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::init_vertical_ramp",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::is_fixed",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::max_residual",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::new",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::optimal_sor_omega",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::red_black_sor_box",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::red_black_sor_box_inner",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::red_black_sor_sweep",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::sample_potential",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::set_fixed",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::width"
+      ],
+      "imports": [],
+      "name": "height"
+    },
+    "crates/simbiguity-lightning/src/laplace/grid3d.rs::width": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/grid3d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::field_at_cell",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::get",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::idx",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::init_vertical_ramp",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::is_fixed",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::max_residual",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::new",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::optimal_sor_omega",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::red_black_sor_box",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::red_black_sor_box_inner",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::red_black_sor_sweep",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::sample_potential",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::set_fixed",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::width"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d::width"
+      ],
+      "name": "width"
+    },
+    "crates/simbiguity-lightning/src/laplace/mod.rs::SolveResult": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning/src/laplace/mod.rs::SolveResult::converged",
+        "crates/simbiguity-lightning/src/laplace/mod.rs::SolveResult::iterations",
+        "crates/simbiguity-lightning/src/laplace/mod.rs::SolveResult::max_residual"
+      ],
+      "name": "SolveResult"
+    },
+    "crates/simbiguity-lightning/src/laplace/mod.rs::SolveResult::converged": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/mod.rs::SolveResult"
+      ],
+      "imports": [],
+      "name": "SolveResult::converged"
+    },
+    "crates/simbiguity-lightning/src/laplace/mod.rs::SolveResult::iterations": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/mod.rs::SolveResult"
+      ],
+      "imports": [],
+      "name": "SolveResult::iterations"
+    },
+    "crates/simbiguity-lightning/src/laplace/mod.rs::SolveResult::max_residual": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/mod.rs::SolveResult"
+      ],
+      "imports": [],
+      "name": "SolveResult::max_residual"
+    },
+    "crates/simbiguity-lightning/src/laplace/mod.rs::__file_root__": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/mod.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs::LaplaceGrid3d"
+      ],
+      "name": "__file_root__"
+    },
+    "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::MultigridLevel2d": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/multigrid2d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::mg_levels",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::width",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::build_mg_levels_2d",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::mg_solve_coarse_2d",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::prolongate_add_2d",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::restrict_2d"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::MultigridLevel2d::fixed",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::MultigridLevel2d::height",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::MultigridLevel2d::res",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::MultigridLevel2d::rhs",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::MultigridLevel2d::u",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::MultigridLevel2d::width"
+      ],
+      "name": "MultigridLevel2d"
+    },
+    "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::MultigridLevel2d::fixed": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/multigrid2d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::MultigridLevel2d",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::build_mg_levels_2d",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::compute_residual_2d_with_rhs",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::compute_residual_2d_zero_rhs",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::mg_solve_coarse_2d",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::rb_gs_2d_with_rhs",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::rb_sor_2d_fast",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::restrict_2d"
+      ],
+      "imports": [],
+      "name": "MultigridLevel2d::fixed"
+    },
+    "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::MultigridLevel2d::height": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/multigrid2d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::MultigridLevel2d",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::build_mg_levels_2d",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::mg_solve_coarse_2d",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::prolongate_add_2d",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::restrict_2d"
+      ],
+      "imports": [],
+      "name": "MultigridLevel2d::height"
+    },
+    "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::MultigridLevel2d::res": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/multigrid2d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::MultigridLevel2d",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::build_mg_levels_2d",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::mg_solve_coarse_2d"
+      ],
+      "imports": [],
+      "name": "MultigridLevel2d::res"
+    },
+    "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::MultigridLevel2d::rhs": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/multigrid2d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::MultigridLevel2d",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::build_mg_levels_2d",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::compute_residual_2d_with_rhs",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::mg_solve_coarse_2d",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::rb_gs_2d_with_rhs",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::restrict_2d"
+      ],
+      "imports": [],
+      "name": "MultigridLevel2d::rhs"
+    },
+    "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::MultigridLevel2d::u": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/multigrid2d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::MultigridLevel2d",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::build_mg_levels_2d",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::compute_residual_2d_with_rhs",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::compute_residual_2d_zero_rhs",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::mg_solve_coarse_2d",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::neighbour_avg_2d",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::prolongate_add_2d",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::rb_gs_2d_with_rhs",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::rb_sor_2d_fast",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::restrict_2d"
+      ],
+      "imports": [],
+      "name": "MultigridLevel2d::u"
+    },
+    "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::MultigridLevel2d::width": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/multigrid2d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::MultigridLevel2d",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::build_mg_levels_2d",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::mg_solve_coarse_2d",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::prolongate_add_2d",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::restrict_2d"
+      ],
+      "imports": [],
+      "name": "MultigridLevel2d::width"
+    },
+    "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::build_mg_levels_2d": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/multigrid2d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::new",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::width"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::MultigridLevel2d",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::MultigridLevel2d::fixed",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::MultigridLevel2d::height",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::MultigridLevel2d::res",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::MultigridLevel2d::rhs",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::MultigridLevel2d::u",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::MultigridLevel2d::width"
+      ],
+      "name": "build_mg_levels_2d",
+      "namedMethods": [
+        "div_ceil",
+        "new",
+        "push"
+      ]
+    },
+    "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::compute_residual_2d_with_rhs": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/multigrid2d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::mg_solve_coarse_2d"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::MultigridLevel2d::fixed",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::MultigridLevel2d::rhs",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::MultigridLevel2d::u",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::neighbour_avg_2d"
+      ],
+      "name": "compute_residual_2d_with_rhs"
+    },
+    "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::compute_residual_2d_zero_rhs": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/multigrid2d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::multigrid_v_cycle"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::MultigridLevel2d::fixed",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::MultigridLevel2d::u",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::neighbour_avg_2d"
+      ],
+      "name": "compute_residual_2d_zero_rhs"
+    },
+    "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::mg_solve_coarse_2d": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/multigrid2d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::multigrid_v_cycle"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::MultigridLevel2d",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::MultigridLevel2d::fixed",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::MultigridLevel2d::height",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::MultigridLevel2d::res",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::MultigridLevel2d::rhs",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::MultigridLevel2d::u",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::MultigridLevel2d::width",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::compute_residual_2d_with_rhs",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::prolongate_add_2d",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::rb_gs_2d_with_rhs",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::restrict_2d"
+      ],
+      "name": "mg_solve_coarse_2d",
+      "namedMethods": [
+        "len",
+        "split_at_mut"
+      ]
+    },
+    "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::neighbour_avg_2d": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/multigrid2d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::max_residual",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::rb_sor_2d_zero_rhs",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::compute_residual_2d_with_rhs",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::compute_residual_2d_zero_rhs",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::rb_gs_2d_with_rhs",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::rb_sor_2d_fast"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::MultigridLevel2d::u"
+      ],
+      "name": "neighbour_avg_2d"
+    },
+    "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::prolongate_add_2d": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/multigrid2d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::multigrid_v_cycle",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::mg_solve_coarse_2d"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::MultigridLevel2d",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::MultigridLevel2d::height",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::MultigridLevel2d::u",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::MultigridLevel2d::width"
+      ],
+      "name": "prolongate_add_2d",
+      "namedMethods": [
+        "min",
+        "saturating_sub"
+      ]
+    },
+    "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::rb_gs_2d_with_rhs": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/multigrid2d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::mg_solve_coarse_2d"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::MultigridLevel2d::fixed",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::MultigridLevel2d::rhs",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::MultigridLevel2d::u",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::neighbour_avg_2d"
+      ],
+      "name": "rb_gs_2d_with_rhs"
+    },
+    "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::rb_sor_2d_fast": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/multigrid2d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::multigrid_v_cycle",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::red_black_sor_box"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::MultigridLevel2d::fixed",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::MultigridLevel2d::u",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::neighbour_avg_2d"
+      ],
+      "name": "rb_sor_2d_fast",
+      "namedMethods": [
+        "max",
+        "min"
+      ]
+    },
+    "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::restrict_2d": {
+      "filePath": "crates/simbiguity-lightning/src/laplace/multigrid2d.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs::LaplaceGrid2d::multigrid_v_cycle",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::mg_solve_coarse_2d"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::MultigridLevel2d",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::MultigridLevel2d::fixed",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::MultigridLevel2d::height",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::MultigridLevel2d::rhs",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::MultigridLevel2d::u",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs::MultigridLevel2d::width"
+      ],
+      "name": "restrict_2d",
+      "namedMethods": [
+        "fill",
+        "min"
+      ]
+    }
+  },
+  "files": {
+    "crates/simbiguity-lightning/src/laplace/grid2d.rs": {
+      "declaredBy": [
+        "crates/simbiguity-lightning/src/laplace/mod.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-lightning/src/dbm/helpers.rs",
+        "crates/simbiguity-lightning/src/dbm/mod.rs",
+        "crates/simbiguity-lightning/src/laplace/mod.rs",
+        "crates/simbiguity-lightning/src/laplace/mod.rs",
+        "crates/simbiguity-lightning/src/lib.rs",
+        "crates/simbiguity/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning/src/error.rs",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/vec.rs"
+      ]
+    },
+    "crates/simbiguity-lightning/src/laplace/grid3d.rs": {
+      "declaredBy": [
+        "crates/simbiguity-lightning/src/laplace/mod.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-lightning/src/dbm/mod.rs",
+        "crates/simbiguity-lightning/src/laplace/mod.rs",
+        "crates/simbiguity-lightning/src/laplace/mod.rs",
+        "crates/simbiguity-lightning/src/lib.rs",
+        "crates/simbiguity/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning/src/error.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/vec.rs"
+      ]
+    },
+    "crates/simbiguity-lightning/src/laplace/mod.rs": {
+      "declaredBy": [
+        "crates/simbiguity-lightning/src/lib.rs"
+      ],
+      "declaresModules": [
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-lightning/src/lib.rs",
+        "crates/simbiguity-lightning/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning/src/error.rs",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs",
+        "crates/simbiguity-lightning/src/laplace/grid3d.rs",
+        "crates/simbiguity-lightning/src/laplace/multigrid2d.rs",
+        "crates/simbiguity-math/src/vec.rs"
+      ]
+    },
+    "crates/simbiguity-lightning/src/laplace/multigrid2d.rs": {
+      "declaredBy": [
+        "crates/simbiguity-lightning/src/laplace/mod.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs",
+        "crates/simbiguity-lightning/src/laplace/grid2d.rs",
+        "crates/simbiguity-lightning/src/laplace/mod.rs"
+      ],
+      "imports": [],
+      "namedMethods": [
+        "too_many_arguments"
+      ]
+    }
+  }
+}

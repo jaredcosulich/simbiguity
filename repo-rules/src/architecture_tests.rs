@@ -71,6 +71,7 @@ mod tests {
         ("simbiguity-wind", Layer::Engine),
         ("simbiguity-rivers", Layer::Engine),
         ("simbiguity-locomotion", Layer::Engine),
+        ("simbiguity-lightning", Layer::Engine),
         ("simbiguity-anim", Layer::Presentation),
         ("simbiguity-plot", Layer::Presentation),
         ("simbiguity-props", Layer::Presentation),

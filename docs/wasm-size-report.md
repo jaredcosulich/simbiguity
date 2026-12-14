@@ -75,6 +75,8 @@
 | `simbiguity_sky_wasm.simd.wasm` | N/A | 39,657 | 41,500 | N/A | N/A | 34,823 | 4,127 |
 | `simbiguity_locomotion_wasm.wasm` | N/A | 48,075 | 50,000 | N/A | N/A | 43,058 | 4,207 |
 | `simbiguity_locomotion_wasm.simd.wasm` | N/A | 46,846 | 49,000 | N/A | N/A | 41,840 | 4,207 |
+| `simbiguity_lightning_wasm.wasm` | N/A | 66,889 | 69,000 | N/A | N/A | 59,682 | 5,990 |
+| `simbiguity_lightning_wasm.simd.wasm` | N/A | 65,672 | 67,500 | N/A | N/A | 58,475 | 5,990 |
 
 ### Contributors & unused-code flags (every budgeted file)
 
@@ -867,6 +869,30 @@
   - `locomotion_eval`: 1,150 B
   - `__rustc::__rdl_realloc`: 987 B
 - **Unused / bloat flags:** none
+
+#### `simbiguity_lightning_wasm.wasm`
+- **Sections:** total 66,889 B stripped (59,682 B code, 5,990 B data; 249/249 functions named)
+- **Top crates (code body):** `simbiguity_lightning` (24,497 B), `core` (9,737 B), `dlmalloc` (7,970 B), `simbiguity_lightning_wasm` (5,825 B), `alloc` (4,894 B)
+- **Formatting & panic code:** 4,963 B (`core::fmt` 3,106 B, float fmt 0 B, panic 1,857 B); **duplicated generics:** ~5,337 B extra across 30 stems
+- **Top functions:**
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`: 5,149 B
+  - `<simbiguity_lightning::dbm::Discharge>::grow_step`: 4,015 B
+  - `<simbiguity_lightning::dbm::Discharge>::new`: 2,133 B
+  - `simbiguity_lightning_wasm::presets::build_discharge_for_scene`: 2,129 B
+  - `simbiguity_lightning::laplace::grid2d::rb_sor_2d_zero_rhs`: 1,559 B
+- **Unused / bloat flags:** core::fmt/float/panic machinery (4963 B: fmt=3106, float=0, panic=1857)
+
+#### `simbiguity_lightning_wasm.simd.wasm`
+- **Sections:** total 65,672 B stripped (58,475 B code, 5,990 B data; 247/247 functions named)
+- **Top crates (code body):** `simbiguity_lightning` (24,294 B), `core` (9,737 B), `dlmalloc` (7,970 B), `simbiguity_lightning_wasm` (5,567 B), `alloc` (4,894 B)
+- **Formatting & panic code:** 4,963 B (`core::fmt` 3,106 B, float fmt 0 B, panic 1,857 B); **duplicated generics:** ~5,329 B extra across 30 stems
+- **Top functions:**
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`: 5,149 B
+  - `<simbiguity_lightning::dbm::Discharge>::grow_step`: 4,015 B
+  - `<simbiguity_lightning::dbm::Discharge>::new`: 2,051 B
+  - `simbiguity_lightning_wasm::presets::build_discharge_for_scene`: 1,961 B
+  - `simbiguity_lightning::laplace::grid2d::rb_sor_2d_zero_rhs`: 1,559 B
+- **Unused / bloat flags:** core::fmt/float/panic machinery (4963 B: fmt=3106, float=0, panic=1857)
 
 ## 2. What shrinks them, and at what cost
 

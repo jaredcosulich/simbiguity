@@ -153,6 +153,12 @@ pub const TIMING_TEST_INVENTORY: &[InventoryEntry] = &[
         kind: TimingKind::RealtimeBudget,
         guards: "1000 falling leaf plates single 60 Hz step <= 1 ms advisory real-time budget",
     },
+    InventoryEntry {
+        file: "crates/simbiguity-lightning/tests/realtime_budget.rs",
+        test: "bolt_128x256_grow",
+        kind: TimingKind::RealtimeBudget,
+        guards: "128x256 full lightning bolt growth <= 16 ms advisory real-time budget",
+    },
     // Same-run reference ratio regression guards
     InventoryEntry {
         file: "crates/simbiguity-render/src/probes.rs",

@@ -272,6 +272,12 @@ pub use simbiguity_rivers as rivers;
 #[cfg(feature = "locomotion")]
 pub use simbiguity_locomotion as locomotion;
 
+/// Dielectric breakdown model (DBM) for branching lightning bolts, Lichtenberg
+/// figures, strike-point selection over terrain and buildings, rolling-sphere
+/// protection zones, and thunder arrival timing (`simbiguity-lightning`).
+#[cfg(feature = "lightning")]
+pub use simbiguity_lightning as lightning;
+
 /// The names most programs need, in one `use`.
 ///
 /// ```
@@ -342,6 +348,14 @@ pub mod prelude {
         chi_squared, cross, expected_ratios, offspring, Allele, Dominance, Garden, GardenInput,
         GardenParams, Gene, Genotype, LifeError, LotkaVolterra, LotkaVolterraInput,
         LotkaVolterraParams, Phenotype, PunnettSquare, Rational,
+    };
+    #[cfg(feature = "lightning")]
+    pub use simbiguity_lightning::{
+        box_counting_dimension_2d, rolling_sphere_height_2d, rolling_sphere_protected,
+        strike_point, thunder_delay, thunder_profile, BoxCountResult, Discharge, GridConfig,
+        GridKind, LaplaceGrid2d, LaplaceGrid3d, LightningError, LightningInput, LightningRod,
+        LightningSnapshot, LightningState, StrikeOutcome, Structure, ThunderProfile,
+        ROLLING_SPHERE_RADIUS_M, SPEED_OF_SOUND_M_S,
     };
     #[cfg(feature = "locomotion")]
     pub use simbiguity_locomotion::{

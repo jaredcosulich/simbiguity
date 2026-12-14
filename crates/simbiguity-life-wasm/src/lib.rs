@@ -20,6 +20,8 @@
 
 mod charts;
 mod cross;
+pub mod daisyworld_readouts;
+mod daisyworld_view;
 pub mod readouts;
 pub mod status;
 pub mod view;
@@ -85,12 +87,13 @@ pub extern "C" fn life_last_error_len() -> u32 {
 }
 
 /// Builds life scene `kind` (`0` Lotka–Volterra cycles, `1` Conservatory predator
-/// garden, `2` breeding vines cross, `3` Mendel's 1866 peas) with deterministic
-/// `seed`; returns its handle, or `0` on failure.
+/// garden, `2` breeding vines cross, `3` Mendel's 1866 peas, `4` Daisyworld
+/// climate regulation) with deterministic `seed`; returns its handle, or `0` on
+/// failure.
 #[no_mangle]
 pub extern "C" fn life_new(kind: u32, seed: u32) -> u32 {
     let Some(kind) = SceneKind::from_code(kind) else {
-        fail(ERR_PARAM, "scene kind must be 0, 1, 2 or 3".to_string());
+        fail(ERR_PARAM, "scene kind must be 0, 1, 2, 3 or 4".to_string());
         return 0;
     };
     match LifeView::new(kind, u64::from(seed)) {
@@ -164,6 +167,18 @@ pub extern "C" fn life_set_cycles(
 pub extern "C" fn life_set_garden(h: u32, aphids: f64, ladybirds: f64, birds: f64) -> i32 {
     with_view(h, ERR_HANDLE, |v| {
         match v.set_garden(aphids, ladybirds, birds) {
+            Ok(()) => OK,
+            Err(e) => fail(ERR_PARAM, e.to_string()),
+        }
+    })
+}
+
+/// Configures a Daisyworld planet at star `luminosity` (`lifeless != 0` disables
+/// daisies to show the bare-planet baseline) and updates the sweep plots.
+#[no_mangle]
+pub extern "C" fn life_set_daisyworld(h: u32, luminosity: f64, lifeless: u32) -> i32 {
+    with_view(h, ERR_HANDLE, |v| {
+        match v.set_daisyworld(luminosity, lifeless != 0) {
             Ok(()) => OK,
             Err(e) => fail(ERR_PARAM, e.to_string()),
         }

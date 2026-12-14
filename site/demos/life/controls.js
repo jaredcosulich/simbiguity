@@ -1,7 +1,7 @@
 // controls.js — scene tabs, Lotka–Volterra/garden presets, sliders and Mendelian
 // cross controls for the Living Things demo.
 
-import { GARDEN_PRESETS, SCENE_META, SCENE_SLUGS } from "./state.js";
+import { DAISYWORLD_PRESETS, GARDEN_PRESETS, SCENE_META, SCENE_SLUGS } from "./state.js";
 
 /** Preset initial populations for the two-species Lotka–Volterra tab. */
 export const LV_PRESETS = Object.freeze({
@@ -50,6 +50,11 @@ export function controlStates(state) {
     gardenPressed[key] = state.preset === key;
   }
 
+  const daisyPressed = {};
+  for (const key of Object.keys(DAISYWORLD_PRESETS)) {
+    daisyPressed[key] = state.daisyPreset === key;
+  }
+
   return {
     scene,
     scenes,
@@ -64,9 +69,13 @@ export function controlStates(state) {
     secondaryPlotCaption: meta.secondaryPlotCaption,
     secondaryLegendA: meta.secondaryLegendA,
     secondaryLegendB: meta.secondaryLegendB,
+    secondaryLegendC: meta.secondaryLegendC || "",
+    secondarySwatchA: scene === "daisyworld" ? "#242933" : "#2970c2",
+    secondarySwatchB: scene === "daisyworld" ? "#2970c2" : "#d45527",
     showCycles: scene === "cycles",
     showGarden: scene === "garden",
     showCross: isCross,
+    showDaisyworld: scene === "daisyworld",
     showMendelModes: scene === "mendel",
     hideParents,
     preyValue: String(state.prey),
@@ -80,6 +89,11 @@ export function controlStates(state) {
     birdsValue: String(state.birds),
     birdsText: String(Math.round(state.birds)),
     gardenPressed,
+    daisyPressed,
+    luminosityValue: String(state.luminosity ?? 1.0),
+    luminosityText: Number(state.luminosity ?? 1.0).toFixed(2),
+    daisyAlivePressed: !state.lifeless,
+    daisyLifelessPressed: Boolean(state.lifeless),
     parentChoices: parentOptions(isVines),
     parentAValue: String(state.parentA),
     parentBValue: String(state.parentB),
@@ -113,10 +127,25 @@ export function syncControls(doc, state) {
   doc.getElementById("secondary-plot-caption").textContent = view.secondaryPlotCaption;
   doc.querySelector("#secondary-legend-a .lbl").textContent = view.secondaryLegendA;
   doc.querySelector("#secondary-legend-b .lbl").textContent = view.secondaryLegendB;
+  const secSwatchA = doc.querySelector("#secondary-legend-a .swatch");
+  if (secSwatchA) secSwatchA.style.background = view.secondarySwatchA;
+  const secSwatchB = doc.querySelector("#secondary-legend-b .swatch");
+  if (secSwatchB) secSwatchB.style.background = view.secondarySwatchB;
+  const secLegC = doc.getElementById("secondary-legend-c");
+  if (secLegC) {
+    secLegC.hidden = !view.secondaryLegendC;
+    if (view.secondaryLegendC) {
+      secLegC.querySelector(".lbl").textContent = view.secondaryLegendC;
+    }
+  }
 
   doc.getElementById("controls-cycles").hidden = !view.showCycles;
   doc.getElementById("controls-garden").hidden = !view.showGarden;
   doc.getElementById("controls-cross").hidden = !view.showCross;
+  const daisyControls = doc.getElementById("controls-daisyworld");
+  if (daisyControls) daisyControls.hidden = !view.showDaisyworld;
+  const globeBox = doc.getElementById("daisyworld-globe-box");
+  if (globeBox) globeBox.hidden = !view.showDaisyworld;
 
   if (view.showCycles) {
     doc.getElementById("slider-prey").value = view.preyValue;
@@ -133,6 +162,18 @@ export function syncControls(doc, state) {
     for (const btn of doc.querySelectorAll("[data-garden-preset]")) {
       btn.setAttribute("aria-pressed", String(view.gardenPressed[btn.dataset.gardenPreset] === true));
     }
+  } else if (view.showDaisyworld) {
+    const sliderLum = doc.getElementById("slider-luminosity");
+    if (sliderLum) sliderLum.value = view.luminosityValue;
+    const valLum = doc.getElementById("val-luminosity");
+    if (valLum) valLum.textContent = view.luminosityText;
+    for (const btn of doc.querySelectorAll("[data-daisy-preset]")) {
+      btn.setAttribute("aria-pressed", String(view.daisyPressed[btn.dataset.daisyPreset] === true));
+    }
+    const aliveBtn = doc.getElementById("daisy-mode-alive");
+    if (aliveBtn) aliveBtn.setAttribute("aria-pressed", String(view.daisyAlivePressed));
+    const lifelessBtn = doc.getElementById("daisy-mode-lifeless");
+    if (lifelessBtn) lifelessBtn.setAttribute("aria-pressed", String(view.daisyLifelessPressed));
   } else {
     doc.getElementById("mendel-mode-row").hidden = !view.showMendelModes;
     const optionsHtml = view.parentChoices
@@ -201,4 +242,22 @@ export function bindControls(doc, handlers) {
   doc.getElementById("batch-20").addEventListener("click", () => handlers.onBatchCount(20));
   doc.getElementById("batch-1000").addEventListener("click", () => handlers.onBatchCount(1000));
   doc.getElementById("new-seed").addEventListener("click", () => handlers.onNewSeed());
+
+  for (const btn of doc.querySelectorAll("[data-daisy-preset]")) {
+    btn.addEventListener("click", () => handlers.onDaisyPreset?.(btn.dataset.daisyPreset));
+  }
+  const lumSlider = doc.getElementById("slider-luminosity");
+  if (lumSlider) {
+    lumSlider.addEventListener("input", (e) => {
+      handlers.onLuminosity?.(Number(e.target.value));
+    });
+  }
+  const aliveBtn = doc.getElementById("daisy-mode-alive");
+  if (aliveBtn) {
+    aliveBtn.addEventListener("click", () => handlers.onDaisyLifeless?.(false));
+  }
+  const lifelessBtn = doc.getElementById("daisy-mode-lifeless");
+  if (lifelessBtn) {
+    lifelessBtn.addEventListener("click", () => handlers.onDaisyLifeless?.(true));
+  }
 }

@@ -1,7 +1,7 @@
 // life.js — the browser API for simbiguity's ecology and Mendelian genetics bridge.
 //
 //   const life = await loadLife("./simbiguity_life_wasm.wasm");
-//   const scene = life.scene("garden"); // cycles, garden, vines, mendel
+//   const scene = life.scene("garden"); // cycles, garden, vines, mendel, daisyworld
 
 import { CROSS_MODES, LifeScene, SCENES } from "../life-bridge.js";
 import { bridgeFromExports, loadBridge } from "./bridge.js";
@@ -33,6 +33,7 @@ export const EXPORTS = Object.freeze([
   "life_run_season",
   "life_set_cross",
   "life_set_cycles",
+  "life_set_daisyworld",
   "life_set_garden",
   "life_step",
   "life_text_ptr",
@@ -58,7 +59,7 @@ function lifeApi(bridge) {
     bridge,
     SCENES,
     CROSS_MODES,
-    /** Builds a scene by slug ("cycles", "garden", "vines", "mendel") or numeric code. */
+    /** Builds a scene by slug ("cycles", "garden", "vines", "mendel", "daisyworld") or numeric code. */
     scene: (which, { seed = 42 } = {}) => {
       const code = typeof which === "number" ? which : (SCENES[which] ?? SCENES.garden);
       return new LifeScene(bridge.exports, code, seed);

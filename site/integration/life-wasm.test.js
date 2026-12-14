@@ -35,5 +35,22 @@ describe("LifeScene and lifeFromExports", () => {
     assert.equal(mRead.total, 7324);
     assert.ok(Math.abs(mRead.chi_squared - 0.263) < 0.01);
     mendel.free();
+
+    const daisy = api.scene("daisyworld");
+    const dRead = daisy.readouts();
+    assert.equal(dRead.scene, "daisyworld");
+    assert.equal(dRead.lifeless, false);
+    assert.ok(Math.abs(dRead.bare_temp_k - 299.9) <= 0.1);
+    assert.ok(dRead.total_coverage > 0.3);
+    assert.ok(daisy.chart(0, 320, 200).meshes.length > 0);
+    assert.ok(daisy.chart(1, 320, 200).meshes.length > 0);
+
+    daisy.setDaisyworld(1.0, true);
+    assert.equal(daisy.readouts().lifeless, true);
+    assert.equal(daisy.readouts().total_coverage, 0);
+
+    daisy.setDaisyworld(1.75, false);
+    assert.ok(daisy.readouts().total_coverage < 1e-6);
+    daisy.free();
   });
 });

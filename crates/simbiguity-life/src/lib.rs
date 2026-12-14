@@ -10,7 +10,8 @@
 //! # simbiguity-life
 //!
 //! Living things as deterministic simulations: predator–prey population cycles,
-//! a three-species Conservatory garden food chain, and Mendelian inheritance:
+//! a three-species Conservatory garden food chain, Watson & Lovelock's
+//! Daisyworld climate–albedo feedback, and Mendelian inheritance:
 //!
 //! - [`LotkaVolterra`] — classic two-species predator–prey equations stepped by
 //!   fourth-order Runge–Kutta (RK4), conserving the Lotka–Volterra Hamiltonian
@@ -18,6 +19,9 @@
 //! - [`Garden`] — three-species Conservatory food chain (aphids with logistic
 //!   carrying capacity, ladybirds, and insectivorous birds) with an absorbing
 //!   single-individual extinction floor (`< 1.0 → 0.0`).
+//! - [`Daisyworld`] — Watson & Lovelock (1983) black- and white-daisy planet
+//!   coupled to Stefan–Boltzmann radiation balance, stabilizing planetary
+//!   temperature as its star brightens.
 //! - [`genetics`] — [`Genotype`], [`Gene`], [`Dominance`] (complete and
 //!   incomplete dominance), exact rational Punnett-square [`cross`] and
 //!   [`expected_ratios`], and PCG32-seeded [`offspring`].
@@ -42,6 +46,7 @@ extern crate alloc;
 #[cfg(any(test, feature = "std"))]
 extern crate std;
 
+pub mod daisyworld;
 pub mod error;
 pub mod garden;
 pub mod genetics;
@@ -52,6 +57,13 @@ pub mod stats;
 #[cfg(test)]
 mod tests;
 
+pub use daisyworld::{
+    bare_planet_temperature_k, growth_rate, DaisySpecies, Daisyworld, DaisyworldInput,
+    DaisyworldParams, DaisyworldState, DaisyworldSweepPoint, CLASSIC_BLACK_ALBEDO,
+    CLASSIC_DEATH_RATE, CLASSIC_GROUND_ALBEDO, CLASSIC_INSULATION, CLASSIC_OPTIMUM_TEMP_C,
+    CLASSIC_SOLAR_FLUX, CLASSIC_TOLERANCE_HALF_WIDTH_C, CLASSIC_WHITE_ALBEDO, STEFAN_BOLTZMANN,
+    ZERO_CELSIUS,
+};
 pub use error::LifeError;
 pub use garden::{
     Garden, GardenInput, GardenParams, GardenState, DEFAULT_SEASON_DAYS, EXTINCTION_THRESHOLD,

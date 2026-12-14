@@ -6,8 +6,10 @@ import { drawChart, makeChart } from "../../js/chart-canvas.js";
 import { loadLife } from "../../js/engines/life.js";
 import { bindControls, lvPresetValues, syncControls } from "./controls.js";
 import { writeCrossArtifacts } from "./cross-panel.js";
+import { drawDaisyworldGlobe } from "./daisyworld-globe.js";
 import { writeReadouts } from "./readouts.js";
 import {
+  DAISYWORLD_PRESETS,
   defaultSceneState,
   GARDEN_PRESETS,
   hashFromState,
@@ -31,6 +33,9 @@ async function main() {
     const r = sim.readouts();
     writeReadouts(document, r, state.scene);
     writeCrossArtifacts(document, r, state.scene);
+    if (state.scene === "daisyworld") {
+      drawDaisyworldGlobe(document.getElementById("daisyworld-globe"), r);
+    }
   };
 
   const applyStateToSim = () => {
@@ -39,6 +44,8 @@ async function main() {
       sim.setCycles(state.prey, state.predators, 1.1, 0.4, 0.1, 0.4);
     } else if (state.scene === "garden") {
       sim.setGarden(state.aphids, state.ladybirds, state.birds);
+    } else if (state.scene === "daisyworld") {
+      sim.setDaisyworld(state.luminosity, state.lifeless);
     } else if (state.scene === "vines") {
       sim.setCross(0, state.parentA, state.parentB, state.count, state.seed);
     } else {
@@ -112,6 +119,24 @@ async function main() {
     onNewSeed: () => {
       state.seed = ((state.seed + 37) % 900000) + 1;
       if (state.scene === "mendel" && state.crossMode === 3) state.crossMode = 1;
+      applyStateToSim();
+    },
+    onDaisyPreset: (key) => {
+      const preset = DAISYWORLD_PRESETS[key] || DAISYWORLD_PRESETS.brightening;
+      state.daisyPreset = key;
+      state.luminosity = preset.luminosity;
+      state.lifeless = preset.lifeless;
+      history.replaceState(null, "", hashFromState(state));
+      applyStateToSim();
+    },
+    onLuminosity: (lum) => {
+      state.luminosity = lum;
+      state.daisyPreset = "custom";
+      applyStateToSim();
+    },
+    onDaisyLifeless: (lifeless) => {
+      state.lifeless = Boolean(lifeless);
+      state.daisyPreset = "custom";
       applyStateToSim();
     },
   });

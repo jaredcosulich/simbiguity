@@ -12,9 +12,10 @@ use simbiguity_render::Mesh;
 
 use crate::charts::{auto_bounds, phase_bounds, render_series_chart, SERIES_CAPACITY};
 use crate::cross::{build_cross_report, populate_cross_series};
+use crate::daisyworld_view::DaisyworldView;
 use crate::readouts::{write_cross_json, write_cycles_json, write_garden_json, CrossReport};
 
-/// The four interactive tabs in `site/demos/life/`.
+/// The five interactive tabs in `site/demos/life/`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SceneKind {
     /// Two-species Lotka–Volterra predator–prey oscillations (`0`).
@@ -25,16 +26,19 @@ pub enum SceneKind {
     Vines,
     /// Mendel's 1866 pea experiments and chi-squared goodness-of-fit (`3`).
     Mendel,
+    /// Watson & Lovelock (1983) Daisyworld planetary climate regulation (`4`).
+    Daisyworld,
 }
 
 impl SceneKind {
-    /// Decodes a numeric scene code (`0..=3`).
+    /// Decodes a numeric scene code (`0..=4`).
     pub fn from_code(code: u32) -> Option<SceneKind> {
         match code {
             0 => Some(SceneKind::Cycles),
             1 => Some(SceneKind::Garden),
             2 => Some(SceneKind::Vines),
             3 => Some(SceneKind::Mendel),
+            4 => Some(SceneKind::Daisyworld),
             _ => None,
         }
     }
@@ -46,6 +50,7 @@ impl SceneKind {
             SceneKind::Garden => "garden",
             SceneKind::Vines => "vines",
             SceneKind::Mendel => "mendel",
+            SceneKind::Daisyworld => "daisyworld",
         }
     }
 }
@@ -59,6 +64,7 @@ pub struct LifeView {
     garden: Garden,
     garden_start: (f64, f64, f64),
     garden_peak_aphids: f64,
+    daisy: DaisyworldView,
     cross_report: CrossReport,
     series_a: Series,
     series_b: Series,
@@ -92,6 +98,7 @@ impl LifeView {
             garden,
             garden_start,
             garden_peak_aphids: garden_start.0,
+            daisy: DaisyworldView::new(),
             cross_report,
             series_a: Series::new(SERIES_CAPACITY),
             series_b: Series::new(SERIES_CAPACITY),
@@ -116,6 +123,9 @@ impl LifeView {
             SceneKind::Vines | SceneKind::Mendel => {
                 view.rebuild_cross_series();
             }
+            SceneKind::Daisyworld => {
+                view.set_daisyworld(1.0, false)?;
+            }
         }
         Ok(view)
     }
@@ -138,6 +148,9 @@ impl LifeView {
                 self.record_garden_sample();
             }
             SceneKind::Vines | SceneKind::Mendel => {}
+            SceneKind::Daisyworld => {
+                self.daisy.step(dt)?;
+            }
         }
         Ok(())
     }
@@ -190,6 +203,19 @@ impl LifeView {
         self.garden_peak_aphids = self.garden_start.0;
         self.reset_population_series();
         self.run_season(90.0)
+    }
+
+    /// Configures Daisyworld at star `luminosity` (`lifeless = true` disables daisies)
+    /// and ensures the luminosity-sweep curves are populated.
+    pub fn set_daisyworld(&mut self, luminosity: f64, lifeless: bool) -> Result<(), LifeError> {
+        self.daisy.configure(
+            luminosity,
+            lifeless,
+            &mut self.series_a,
+            &mut self.series_b,
+            &mut self.series_c,
+            &mut self.phase_series,
+        )
     }
 
     /// Configures and runs a Mendelian cross (`mode`: `0` vines incomplete dominance,
@@ -301,6 +327,14 @@ impl LifeView {
                     height,
                 )
             }
+            (SceneKind::Daisyworld, id) => self.daisy.draw_chart(
+                id,
+                &self.series_a,
+                &self.series_b,
+                &self.series_c,
+                &self.phase_series,
+                (width, height),
+            )?,
             _ => return Err(LifeError::InvalidParameter("chart index must be 0 or 1")),
         };
         self.chart_meshes = built.meshes;
@@ -325,6 +359,9 @@ impl LifeView {
             }
             SceneKind::Vines | SceneKind::Mendel => {
                 write_cross_json(&mut self.text, self.kind.slug(), &self.cross_report);
+            }
+            SceneKind::Daisyworld => {
+                self.daisy.write_readouts(&mut self.text);
             }
         }
         self.text.as_bytes()
@@ -355,7 +392,7 @@ impl LifeView {
                 self.eq_marker.push(eq_a * 1.05, eq_l);
                 self.record_garden_sample();
             }
-            SceneKind::Vines | SceneKind::Mendel => {}
+            SceneKind::Vines | SceneKind::Mendel | SceneKind::Daisyworld => {}
         }
     }
 

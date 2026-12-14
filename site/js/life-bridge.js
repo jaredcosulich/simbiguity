@@ -10,6 +10,7 @@ export const SCENES = Object.freeze({
   garden: 1,
   vines: 2,
   mendel: 3,
+  daisyworld: 4,
 });
 
 /** Cross modes for `setCross`. */
@@ -112,6 +113,12 @@ export class LifeScene {
   setCross(mode, parentA, parentB, count, seed) {
     return this.check(
       this.w.life_set_cross(this.handle, mode, parentA, parentB, count, seed),
+    );
+  }
+
+  setDaisyworld(luminosity, lifeless = false) {
+    return this.check(
+      this.w.life_set_daisyworld(this.handle, luminosity, lifeless ? 1 : 0),
     );
   }
 

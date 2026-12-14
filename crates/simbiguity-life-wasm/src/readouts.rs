@@ -11,6 +11,10 @@ use simbiguity_life::{
 };
 use simbiguity_plot::json::{push_fixed, push_sci, push_u64};
 
+pub use crate::daisyworld_readouts::{
+    daisyworld_status, sweep_viable_summary, write_daisyworld_json, ViableSweepSummary,
+};
+
 /// Summarized Mendelian cross state ready for JSON serialization and plotting.
 pub struct CrossReport {
     /// Active cross mode (`0` vines, `1` Mendel monohybrid, `2` dihybrid, `3` Mendel 1866 historical).
@@ -68,7 +72,7 @@ pub fn format_gamete(gamete: &[Allele], genes: &[Gene]) -> String {
     s
 }
 
-fn push_kv_f(out: &mut String, key: &str, val: f64, dec: u32) {
+pub(crate) fn push_kv_f(out: &mut String, key: &str, val: f64, dec: u32) {
     out.push_str(",\"");
     out.push_str(key);
     out.push_str("\":");
@@ -82,14 +86,14 @@ fn push_kv_u(out: &mut String, key: &str, val: u64) {
     push_u64(out, val);
 }
 
-fn push_kv_bool(out: &mut String, key: &str, val: bool) {
+pub(crate) fn push_kv_bool(out: &mut String, key: &str, val: bool) {
     out.push_str(",\"");
     out.push_str(key);
     out.push_str("\":");
     out.push_str(if val { "true" } else { "false" });
 }
 
-fn push_kv_str(out: &mut String, key: &str, val: &str) {
+pub(crate) fn push_kv_str(out: &mut String, key: &str, val: &str) {
     out.push_str(",\"");
     out.push_str(key);
     out.push_str("\":\"");

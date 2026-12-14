@@ -265,6 +265,17 @@
     .explain h3 { margin: 0 0 0.25rem; font-size: 0.96rem; }
     .explain p { margin: 0; color: var(--muted); }
     .hint { font-size: 0.82rem; color: var(--muted); margin: 0.2rem 0 0; }
+    .globe-box {
+      background: #101726;
+      border: 1px solid #2b354b;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .globe-box canvas {
+      display: block;
+      width: 100%;
+      height: 190px;
+    }
     [hidden] { display: none !important; }
     .embed .crumb, .embed h1, .embed .lede, .embed .explain { display: none; }
   </style>
@@ -286,6 +297,7 @@
     <button role="tab" data-scene="garden" aria-selected="false">The Predator Garden (3 species)</button>
     <button role="tab" data-scene="vines" aria-selected="false">The Breeding Vines (blue bloom)</button>
     <button role="tab" data-scene="mendel" aria-selected="false">Mendel's 1866 peas &amp; χ²</button>
+    <button role="tab" data-scene="daisyworld" aria-selected="false">Daisyworld (climate regulation)</button>
   </nav>
 
   <section class="card">
@@ -316,6 +328,7 @@
             <div class="plot-legend">
               <span id="secondary-legend-a"><i class="swatch" style="background:#2970c2"></i><span class="lbl">Orbit</span></span>
               <span id="secondary-legend-b"><i class="swatch" style="background:#d45527"></i><span class="lbl">Equilibrium</span></span>
+              <span id="secondary-legend-c" hidden><i class="swatch" style="background:#d45527"></i><span class="lbl">Current star L</span></span>
             </div>
           </div>
         </div>
@@ -393,6 +406,26 @@
           </div>
         </div>
 
+        <!-- Controls for Tab 5: Daisyworld -->
+        <div id="controls-daisyworld" class="controls-box" hidden>
+          <div class="btn-row" role="group" aria-label="Daisyworld presets">
+            <button data-daisy-preset="brightening" aria-pressed="true">Brightening star (L = 1.00)</button>
+            <button data-daisy-preset="cool" aria-pressed="false">Cool young star (L = 0.72)</button>
+            <button data-daisy-preset="lifeless" aria-pressed="false">Lifeless planet (bare soil)</button>
+            <button data-daisy-preset="collapse" aria-pressed="false">Collapse: too bright (L = 1.62)</button>
+          </div>
+          <div class="sliders">
+            <label>
+              <span>Star brightness (luminosity L): <b id="val-luminosity">1.00</b></span>
+              <input id="slider-luminosity" type="range" min="0.50" max="2.00" step="0.01" value="1.00">
+            </label>
+          </div>
+          <div class="btn-row" role="group" aria-label="Biosphere toggle">
+            <button id="daisy-mode-alive" aria-pressed="true">With black &amp; white daisies</button>
+            <button id="daisy-mode-lifeless" aria-pressed="false">Lifeless planet (bare albedo 0.50)</button>
+          </div>
+        </div>
+
         <!-- Punnett square, expected vs observed table, and offspring blooms -->
         <div id="cross-artifacts" class="cross-artifacts" hidden>
           <div class="artifact-box">
@@ -413,6 +446,9 @@
       </div>
 
       <aside class="sidebar">
+        <div id="daisyworld-globe-box" class="globe-box" hidden>
+          <canvas id="daisyworld-globe" aria-label="Daisyworld planet globe with black and white daisies"></canvas>
+        </div>
         <div class="readouts" aria-label="Live simulation readouts">
           <h3>Live measurements</h3>
           <div id="readout-rows"></div>
@@ -433,6 +469,10 @@
     <article>
       <h3>Pearson's χ² judge</h3>
       <p>Chi-squared Σ(Oᵢ − Eᵢ)²/Eᵢ measures how far a real cross departs from its Punnett expectation — showing why a 20-plant cross scatters around 3:1 and why Mendel's 5 474 round : 1 850 wrinkled peas fit 3:1 with χ² = 0.263.</p>
+    </article>
+    <article>
+      <h3>Daisyworld &amp; Stefan–Boltzmann balance</h3>
+      <p>Black daisies (albedo 0.25) absorb sunlight and warm a dim star; white daisies (albedo 0.75) reflect it and cool a bright star. Coupled to T = (S·L·(1 − A)/σ)<sup>¼</sup> with S = 917 W/m², life holds the planet near 22.5 °C across a wide luminosity range before collapsing under an over-bright sun.</p>
     </article>
   </section>
 

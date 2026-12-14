@@ -38,6 +38,23 @@ export function formatReadoutRows(r, scene) {
       ["Carrying capacity K", "2 000 aphids"],
     ];
   }
+  if (scene === "daisyworld") {
+    const delta = Number(r.cooling_delta_c ?? 0);
+    const deltaSign = delta > 0 ? "+" : "";
+    const bPct = (Number(r.black_coverage ?? 0) * 100).toFixed(1);
+    const wPct = (Number(r.white_coverage ?? 0) * 100).toFixed(1);
+    const barePct = (Number(r.bare_ground ?? 1) * 100).toFixed(1);
+    return [
+      ["Star luminosity L", `${Number(r.luminosity).toFixed(2)}× S₀ (917 W/m²)`],
+      ["Planet temperature", `${Number(r.planet_temp_c).toFixed(1)} °C (${Number(r.planet_temp_k).toFixed(1)} K)`],
+      ["Lifeless bare planet", `${Number(r.bare_temp_c).toFixed(1)} °C (${Number(r.bare_temp_k).toFixed(1)} K)`],
+      ["Biological feedback ΔT", `${deltaSign}${delta.toFixed(1)} K`],
+      ["Planetary albedo Aₚ", Number(r.planetary_albedo).toFixed(3)],
+      ["Black / White / Bare", `${bPct}% / ${wPct}% / ${barePct}%`],
+      ["Viable star range", `L = ${Number(r.viable_l_min).toFixed(2)} → ${Number(r.viable_l_max).toFixed(2)}`],
+      ["Viable temp spread", `${Number(r.sweep_temp_spread_k).toFixed(1)} K (optimum 22.5 °C)`],
+    ];
+  }
 
   const isMendel1866 = Number(r.cross_mode) === 3;
   const modeLabel = isMendel1866
@@ -91,6 +108,14 @@ export function formatStatusBadge(r, scene) {
       hidden: false,
       text: `Pearson goodness-of-fit χ² = ${Number(r.chi_squared).toFixed(3)} against exact Punnett ratios`,
       tone: "ok",
+    };
+  }
+  if (scene === "daisyworld") {
+    const alive = !r.lifeless && Number(r.total_coverage ?? 0) > 0.01;
+    return {
+      hidden: false,
+      text: String(r.status || ""),
+      tone: alive ? "ok" : "warn",
     };
   }
   return { hidden: true, text: "", tone: "" };

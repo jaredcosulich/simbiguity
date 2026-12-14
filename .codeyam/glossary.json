@@ -800,7 +800,7 @@
     "testFile": "crates/simbiguity-puzzle/src/lib.rs"
   },
   {
-    "description": "Interactive Living Things showcase page: two-species Lotka-Volterra predator-prey cycles with phase-plane loop, three-species Conservatory predator garden, breeding vines incomplete-dominance cross for cerulean blue blooms, and Mendel 1866 peas with Pearson chi-squared goodness-of-fit.",
+    "description": "Interactive Living Things showcase page: Lotka-Volterra predator-prey cycles with phase-plane loop, three-species Conservatory predator garden, breeding vines incomplete-dominance cross for cerulean blue blooms, Mendel 1866 peas with chi-squared goodness-of-fit, and Watson and Lovelock 1983 Daisyworld planetary climate regulation.",
     "filePath": "site/demos/life/index.html",
     "name": "LifePage",
     "scenarios": [
@@ -808,7 +808,10 @@
       "life-predator-garden-balanced-season",
       "life-predator-garden-tipped-into-collapse",
       "life-breeding-vines-blue-bloom-cross",
-      "life-mendel-1866-peas-and-chi-squared-fit"
+      "life-mendel-1866-peas-and-chi-squared-fit",
+      "life-daisyworld-brightening-star-regulation",
+      "life-daisyworld-lifeless-bare-planet",
+      "life-daisyworld-thermal-collapse"
     ],
     "tags": [
       "life",
@@ -4304,6 +4307,16 @@
     "testFile": "crates/simbiguity-audio/src/modal.rs"
   },
   {
+    "description": "Computes bare-planet radiative equilibrium temperature in kelvin from solar flux, luminosity, and surface albedo via Stefan-Boltzmann law.",
+    "filePath": "crates/simbiguity-life/src/daisyworld.rs",
+    "name": "bare_planet_temperature_k",
+    "tags": [
+      "life",
+      "daisyworld"
+    ],
+    "testFile": "crates/simbiguity-life/src/tests.rs"
+  },
+  {
     "description": "Computes clamped barycentric coordinates and squared distance from a texel centre to a UV triangle.",
     "filePath": "crates/simbiguity-render/src/bake/lightmap.rs",
     "name": "barycentric_and_dist2",
@@ -6077,6 +6090,17 @@
     "filePath": "site/js/webgpu-photo-session.js",
     "name": "buildCpuTelemetry",
     "testFile": "site/js/webgpu-photo.test.js"
+  },
+  {
+    "description": "Computes deterministic Fibonacci-hemisphere surface patches classified into black, white, or bare ground matching Daisyworld coverages.",
+    "filePath": "site/demos/life/daisyworld-globe.js",
+    "name": "buildDaisyPatches",
+    "tags": [
+      "life",
+      "daisyworld",
+      "demo"
+    ],
+    "testFile": "site/demos/life/daisyworld-globe.test.js"
   },
   {
     "description": "Builds a WebGPU telemetry snapshot from an executor's counters.",
@@ -11011,6 +11035,16 @@
     "testFile": "crates/simbiguity-physics/src/hands.rs"
   },
   {
+    "description": "Projects a slice of daisy coverages onto the non-negative simplex bounded by fertile_fraction.",
+    "filePath": "crates/simbiguity-life/src/daisyworld/solver.rs",
+    "name": "clamp_slice_simplex",
+    "tags": [
+      "life",
+      "daisyworld"
+    ],
+    "testFile": "crates/simbiguity-life/src/tests.rs"
+  },
+  {
     "description": "Keeps a state of charge inside 0..=1, treating NaN as empty.",
     "filePath": "crates/simbiguity-circuits/src/chemistry.rs",
     "name": "clamp_soc",
@@ -11018,6 +11052,16 @@
       "batteries"
     ],
     "testFile": "crates/simbiguity-circuits/src/chemistry.rs"
+  },
+  {
+    "description": "Projects DaisySpecies coverages in-place onto the non-negative simplex bounded by fertile_fraction.",
+    "filePath": "crates/simbiguity-life/src/daisyworld/solver.rs",
+    "name": "clamp_species_simplex",
+    "tags": [
+      "life",
+      "daisyworld"
+    ],
+    "testFile": "crates/simbiguity-life/src/tests.rs"
   },
   {
     "description": "Clamp two-lane XPBD Lagrange multiplier increments to tension-only bounds when constraints cannot resist compression",
@@ -13976,6 +14020,17 @@
     "testFile": "crates/simbiguity-perception/tests/acceptance.rs"
   },
   {
+    "description": "Classifies current Daisyworld biosphere state into a concise status label for live UI banners.",
+    "filePath": "crates/simbiguity-life-wasm/src/daisyworld_readouts.rs",
+    "name": "daisyworld_status",
+    "tags": [
+      "life",
+      "daisyworld",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-life-wasm/src/tests.rs"
+  },
+  {
     "description": "Bakes a tile of green and gold damask wallpaper: a mirrored medallion on a half-drop lattice, raised satin print on matte ground.",
     "filePath": "crates/simbiguity-texture/src/wallpaper.rs",
     "name": "damask",
@@ -15097,6 +15152,16 @@
     "testFile": "crates/simbiguity-render/src/probes/blend.rs"
   },
   {
+    "description": "Evaluates Watson and Lovelock Daisyworld area growth derivatives and optional nearest-neighbour mutation fluxes.",
+    "filePath": "crates/simbiguity-life/src/daisyworld/solver.rs",
+    "name": "derivatives",
+    "tags": [
+      "life",
+      "daisyworld"
+    ],
+    "testFile": "crates/simbiguity-life/src/tests.rs"
+  },
+  {
     "description": "Evaluates the classic two-species Lotka-Volterra ODE derivatives (dx/dt, dy/dt).",
     "filePath": "crates/simbiguity-life/src/populations.rs",
     "name": "derivatives",
@@ -15948,6 +16013,28 @@
     ]
   },
   {
+    "description": "Draws a single black or white daisy patch with golden center on the clipped Daisyworld planet disc.",
+    "filePath": "site/demos/life/daisyworld-globe.js",
+    "name": "drawDaisyPatch",
+    "tags": [
+      "life",
+      "daisyworld",
+      "demo"
+    ],
+    "testFile": "site/demos/life/daisyworld-globe.test.js"
+  },
+  {
+    "description": "Renders the Daisyworld planet globe, black and white daisy meadows, host star glow, and telemetry labels onto a 2D canvas.",
+    "filePath": "site/demos/life/daisyworld-globe.js",
+    "name": "drawDaisyworldGlobe",
+    "tags": [
+      "life",
+      "daisyworld",
+      "demo"
+    ],
+    "testFile": "site/demos/life/daisyworld-globe.test.js"
+  },
+  {
     "description": "Renders the peak caustic irradiance ratio vs pool depth plot and theoretical water-lens focal marker.",
     "filePath": "site/demos/caustics/depth-chart.js",
     "name": "drawDepthProfile",
@@ -16141,6 +16228,17 @@
     ]
   },
   {
+    "description": "Draws compact bottom-corner luminosity, planet temperature, and albedo telemetry labels on the Daisyworld globe canvas.",
+    "filePath": "site/demos/life/daisyworld-globe.js",
+    "name": "drawGlobeTelemetry",
+    "tags": [
+      "life",
+      "daisyworld",
+      "demo"
+    ],
+    "testFile": "site/demos/life/daisyworld-globe.test.js"
+  },
+  {
     "description": "Draws Cartesian grid lines, tick labels, axes, and axis titles onto a 2D canvas for Neurons charts.",
     "filePath": "site/demos/neurons/chart-primitives.js",
     "name": "drawGridAndAxes",
@@ -16239,6 +16337,17 @@
       "perception",
       "demo"
     ]
+  },
+  {
+    "description": "Draws the host star disc and radial glow scaled to relative solar luminosity L.",
+    "filePath": "site/demos/life/daisyworld-globe.js",
+    "name": "drawHostStar",
+    "tags": [
+      "life",
+      "daisyworld",
+      "demo"
+    ],
+    "testFile": "site/demos/life/daisyworld-globe.test.js"
   },
   {
     "description": "Draws the biped human torso, head, and counter-swinging arm silhouette",
@@ -16573,6 +16682,17 @@
       "hemodynamics",
       "demo"
     ]
+  },
+  {
+    "description": "Draws the clipped Daisyworld planet sphere with atmosphere halo, soil gradient, daisy patches, terminator shade, and rim.",
+    "filePath": "site/demos/life/daisyworld-globe.js",
+    "name": "drawPlanetBody",
+    "tags": [
+      "life",
+      "daisyworld",
+      "demo"
+    ],
+    "testFile": "site/demos/life/daisyworld-globe.test.js"
   },
   {
     "description": "Plots unit-circle instantaneous phase-difference vectors exp(i dphi(t)) and the mean resultant PLV vector.",
@@ -16943,6 +17063,17 @@
       "gaits-demo"
     ],
     "testFile": "site/demos/gaits/views.test.js"
+  },
+  {
+    "description": "Draws the deep twilight gradient and deterministic background starfield on the Daisyworld globe canvas.",
+    "filePath": "site/demos/life/daisyworld-globe.js",
+    "name": "drawStarfieldBackdrop",
+    "tags": [
+      "life",
+      "daisyworld",
+      "demo"
+    ],
+    "testFile": "site/demos/life/daisyworld-globe.test.js"
   },
   {
     "description": "Draws the clickable neural stimulus track with event pins or sustained block region and time ticks.",
@@ -23650,6 +23781,16 @@
     "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
   },
   {
+    "description": "Computes parabolic Daisyworld growth rate peaking at 1.0 at optimum temperature and vanishing outside the tolerance half-width.",
+    "filePath": "crates/simbiguity-life/src/daisyworld.rs",
+    "name": "growth_rate",
+    "tags": [
+      "life",
+      "daisyworld"
+    ],
+    "testFile": "crates/simbiguity-life/src/tests.rs"
+  },
+  {
     "description": "Ground-truth ambient occlusion: exact cosine-weighted open fraction of one slice between two horizons, after Jimenez et al. 2016.",
     "filePath": "crates/simbiguity-render/src/screen_gi.rs",
     "name": "gtao_slice",
@@ -26170,6 +26311,16 @@
     "testFile": "crates/simbiguity-physics/src/rigid_tests.rs"
   },
   {
+    "description": "Integrates Daisyworld species coverages forward in time with fixed-substep classic fourth-order Runge-Kutta.",
+    "filePath": "crates/simbiguity-life/src/daisyworld/solver.rs",
+    "name": "integrate_rk4",
+    "tags": [
+      "life",
+      "daisyworld"
+    ],
+    "testFile": "crates/simbiguity-life/src/tests.rs"
+  },
+  {
     "description": "Integrates both the photopically weighted visible luminous power and the unweighted visible-band radiant power over 360–830 nm on a 5 nm trapezoid grid, returning `(visible_luminous, total_visible_band)`.",
     "filePath": "crates/simbiguity-colour/src/photometry.rs",
     "name": "integrate_visible",
@@ -28020,6 +28171,17 @@
     "testFile": "crates/simbiguity-life-wasm/src/lib.rs"
   },
   {
+    "description": "WASM FFI export configuring the Daisyworld scene at a given star luminosity and lifeless toggle.",
+    "filePath": "crates/simbiguity-life-wasm/src/lib.rs",
+    "name": "life_set_daisyworld",
+    "tags": [
+      "life",
+      "daisyworld",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-life-wasm/src/tests.rs"
+  },
+  {
     "description": "Sets the Conservatory garden's starting `(aphids, ladybirds, birds)` populations and integrates a 90-day growing season.",
     "filePath": "crates/simbiguity-life-wasm/src/lib.rs",
     "name": "life_set_garden",
@@ -29067,6 +29229,16 @@
       "tungsten-filament-bulbs"
     ],
     "testFile": "crates/simbiguity-colour/src/blackbody.rs"
+  },
+  {
+    "description": "Computes local daisy surface temperature in kelvin from planetary T^4, insulation constant q prime, planetary albedo, and species albedo.",
+    "filePath": "crates/simbiguity-life/src/daisyworld/params.rs",
+    "name": "local_temp_k",
+    "tags": [
+      "life",
+      "daisyworld"
+    ],
+    "testFile": "crates/simbiguity-life/src/tests.rs"
   },
   {
     "description": "A glTF node's own transform: its column-major matrix, or translation times rotation times scale.",
@@ -37143,6 +37315,16 @@
     "testFile": "crates/simbiguity-colour/src/blackbody.rs"
   },
   {
+    "description": "Computes fourth power of planetary effective temperature from absorbed solar flux and Stefan-Boltzmann constant.",
+    "filePath": "crates/simbiguity-life/src/daisyworld/params.rs",
+    "name": "planet_temp_fourth",
+    "tags": [
+      "life",
+      "daisyworld"
+    ],
+    "testFile": "crates/simbiguity-life/src/tests.rs"
+  },
+  {
     "description": "Constructs the browser API facade object exposing SCENES, SPECIES, COMPETITION, and scene() over a verified plants bridge.",
     "filePath": "site/js/engines/plants.js",
     "name": "plantsApi",
@@ -37803,6 +37985,17 @@
     "tags": [
       "life",
       "genetics",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-life-wasm/src/tests.rs"
+  },
+  {
+    "description": "Populates simbiguity-plot Series buffers with temperature, bare-planet baseline, and black/white daisy coverage sweep curves.",
+    "filePath": "crates/simbiguity-life-wasm/src/daisyworld_view.rs",
+    "name": "populate_sweep_series",
+    "tags": [
+      "life",
+      "daisyworld",
       "browser-api"
     ],
     "testFile": "crates/simbiguity-life-wasm/src/tests.rs"
@@ -45445,6 +45638,16 @@
     "testFile": "crates/simbiguity-life/src/tests.rs"
   },
   {
+    "description": "Performs one classic fourth-order Runge-Kutta substep over Daisyworld scratch slices with simplex clamping.",
+    "filePath": "crates/simbiguity-life/src/daisyworld/solver.rs",
+    "name": "rk4_substep",
+    "tags": [
+      "life",
+      "daisyworld"
+    ],
+    "testFile": "crates/simbiguity-life/src/tests.rs"
+  },
+  {
     "description": "Computes the root-mean-square amplitude of a finite non-empty signal.",
     "filePath": "crates/simbiguity-signals/src/epochs.rs",
     "name": "rms",
@@ -52190,6 +52393,17 @@
     "testFile": "crates/simbiguity-geometry/src/extrude.rs"
   },
   {
+    "description": "Summarizes viable luminosity bounds and temperature spread across a Daisyworld luminosity sweep.",
+    "filePath": "crates/simbiguity-life-wasm/src/daisyworld_readouts.rs",
+    "name": "sweep_viable_summary",
+    "tags": [
+      "life",
+      "daisyworld",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-life-wasm/src/tests.rs"
+  },
+  {
     "description": "A bounding box stretched to cover a move by a displacement.",
     "filePath": "crates/simbiguity-physics/src/ccd.rs",
     "name": "swept",
@@ -52789,6 +53003,17 @@
       "thin-film"
     ],
     "testFile": "site/demos/materials/metal-controls.test.js"
+  },
+  {
+    "description": "Maps planetary surface temperature in Celsius to an RGBA atmosphere halo color from freezing blue to scorching red.",
+    "filePath": "site/demos/life/daisyworld-globe.js",
+    "name": "temperatureHaloColor",
+    "tags": [
+      "life",
+      "daisyworld",
+      "demo"
+    ],
+    "testFile": "site/demos/life/daisyworld-globe.test.js"
   },
   {
     "description": "Computes Q10 = 3 temperature gating scale factor phi = 3^((T - 6.3)/10).",
@@ -59240,6 +59465,17 @@
     "name": "write_cycles_json",
     "tags": [
       "life",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-life-wasm/src/tests.rs"
+  },
+  {
+    "description": "Serializes Daisyworld temperature, albedo, daisy coverages, viable range, and status into readout JSON.",
+    "filePath": "crates/simbiguity-life-wasm/src/daisyworld_readouts.rs",
+    "name": "write_daisyworld_json",
+    "tags": [
+      "life",
+      "daisyworld",
       "browser-api"
     ],
     "testFile": "crates/simbiguity-life-wasm/src/tests.rs"

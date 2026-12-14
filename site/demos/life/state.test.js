@@ -2,6 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  DAISYWORLD_PRESETS,
   defaultSceneState,
   GARDEN_PRESETS,
   hashFromState,
@@ -23,6 +24,12 @@ describe("defaultSceneState", () => {
     assert.equal(mendel.scene, "mendel");
     assert.equal(mendel.crossMode, 3);
     assert.equal(mendel.count, 20);
+
+    const daisy = defaultSceneState("daisyworld");
+    assert.equal(daisy.scene, "daisyworld");
+    assert.equal(daisy.daisyPreset, "brightening");
+    assert.equal(daisy.luminosity, DAISYWORLD_PRESETS.brightening.luminosity);
+    assert.equal(daisy.lifeless, false);
   });
 
   // Unknown or missing scene names fall back safely to the cycles scene.
@@ -30,8 +37,9 @@ describe("defaultSceneState", () => {
     assert.equal(defaultSceneState("unknown").scene, "cycles");
     assert.equal(defaultSceneState("").scene, "cycles");
     assert.equal(defaultSceneState(null).scene, "cycles");
-    assert.equal(SCENE_SLUGS.length, 4);
+    assert.equal(SCENE_SLUGS.length, 5);
     assert.ok(SCENE_META.garden.title.includes("Predator Garden"));
+    assert.ok(SCENE_META.daisyworld.title.includes("Daisyworld"));
   });
 });
 
@@ -63,6 +71,28 @@ describe("stateFromHash", () => {
     assert.equal(invalid.preset, "balanced");
     assert.equal(invalid.aphids, GARDEN_PRESETS.balanced.aphids);
   });
+
+  // Daisyworld presets, custom luminosity values, and lifeless flags parse and clamp properly.
+  it("parses daisyworld presets luminosity bounds and lifeless flag", () => {
+    const lifeless = stateFromHash("#scene=daisyworld&preset=lifeless");
+    assert.equal(lifeless.scene, "daisyworld");
+    assert.equal(lifeless.daisyPreset, "lifeless");
+    assert.equal(lifeless.lifeless, true);
+    assert.equal(lifeless.luminosity, 1.0);
+
+    const collapse = stateFromHash("#scene=daisyworld&preset=collapse");
+    assert.equal(collapse.daisyPreset, "collapse");
+    assert.equal(collapse.luminosity, DAISYWORLD_PRESETS.collapse.luminosity);
+    assert.equal(collapse.lifeless, false);
+
+    const clamped = stateFromHash("#scene=daisyworld&lum=9.9&lifeless=1");
+    assert.equal(clamped.luminosity, 2.0);
+    assert.equal(clamped.lifeless, true);
+
+    const low = stateFromHash("#scene=daisyworld&lum=0.1&lifeless=false");
+    assert.equal(low.luminosity, 0.5);
+    assert.equal(low.lifeless, false);
+  });
 });
 
 describe("hashFromState", () => {
@@ -70,6 +100,20 @@ describe("hashFromState", () => {
   it("serializes scene preset count and mendel mode concisely", () => {
     assert.equal(hashFromState(defaultSceneState("cycles")), "#scene=cycles");
     assert.equal(hashFromState(defaultSceneState("garden")), "#scene=garden");
+    assert.equal(hashFromState(defaultSceneState("daisyworld")), "#scene=daisyworld");
+    assert.equal(
+      hashFromState({ ...defaultSceneState("daisyworld"), daisyPreset: "collapse" }),
+      "#scene=daisyworld&preset=collapse",
+    );
+    assert.equal(
+      hashFromState({
+        ...defaultSceneState("daisyworld"),
+        daisyPreset: "custom",
+        luminosity: 1.25,
+        lifeless: true,
+      }),
+      "#scene=daisyworld&lum=1.25&lifeless=1",
+    );
     assert.equal(
       hashFromState({ ...defaultSceneState("garden"), preset: "collapse" }),
       "#scene=garden&preset=collapse",

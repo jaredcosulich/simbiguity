@@ -57,6 +57,7 @@ update.
   - Added `human`, `dog`, `horse` and `cat` presets implementing `Simulation` and `Snapshot`, re-exported through `simbiguity::locomotion` (`locomotion` feature), plus the `simbiguity-locomotion-wasm` browser bridge and interactive `gaits` demo with Hildebrand footfall diagrams.
 
 - **`simbiguity-sky` (`tides`):** added Newtonian equilibrium tides (`equilibrium_tide`, `equilibrium_components_jd`), Schureman (1958) harmonic constituent synthesis with 18.6-year lunar nodal corrections (`ConstituentId`, `TidalConstituent`, `PortTides`, `predict`, `next_high_low`, `high_low_in_range`), bundled cited NOAA stations (Boston, Pensacola, San Francisco), a new `simbiguity-sky-wasm` browser bridge (`site/js/engines/sky.js`), and the interactive Tides demo (`site/demos/tides/`).
+- **`simbiguity-life` (`daisyworld`):** added Watson & Lovelock's (1983) Daisyworld planetary climate–albedo model (`Daisyworld`, `DaisyworldParams`, `DaisySpecies`, `DaisyworldInput`, `DaisyworldState`, `DaisyworldSweepPoint`, `bare_planet_temperature_k`, `growth_rate`) implementing `Simulation` and `Snapshot` with Stefan–Boltzmann radiation balance (`S = 917 W/m²`, albedos `0.25 / 0.75 / 0.50`, optimum `22.5 °C`, death rate `0.3`, optional multi-colour albedos and mutation), paired with `life_set_daisyworld` in `simbiguity-life-wasm` and an interactive Daisyworld tab in `site/demos/life/` featuring a daisy-covered globe, star-brightness slider, and temperature/coverage sweep charts.
 
 ## [0.3.0]
 

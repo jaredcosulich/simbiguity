@@ -290,11 +290,17 @@ mod tests {
     /// 512×512 Carrara marble tile produces the expected dimensions and
     /// recessed grout height range, and stays within a machine-independent
     /// same-run ratio against the reference work loop (replacing the previous
-    /// fixed 150 ms release budget).
+    /// fixed 150 ms release budget). The ratio is not identical across chips:
+    /// about 48× on Apple silicon but about 85× on the x86_64 reference
+    /// machine (GitHub's runner), so the limit is set from x86_64 with the
+    /// same ~1.6× headroom.
     #[test]
     fn marble_512_generation_time() {
         const REF_ITERS: u32 = 2_000_000;
-        const MAX_RATIO: f64 = 80.0;
+        // Calibrated on the x86_64 reference machine (~85× uncontended,
+        // ~1.6× headroom); was 80×, which sat at x86's baseline and failed
+        // whenever the reference loop ran uncontended.
+        const MAX_RATIO: f64 = 135.0;
         let mut last = None;
         let measurement = simbiguity_core::timing::measure_interleaved_ratio(
             3,

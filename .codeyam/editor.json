@@ -1965,7 +1965,11 @@
         "Cargo.lock",
         "rust-toolchain.toml",
         "crates/simbiguity-locomotion/**/*.rs",
-        "crates/simbiguity-plants/**/*.rs"
+        "crates/simbiguity-plants/**/*.rs",
+        "crates/simbiguity-wind/**/*.rs",
+        "crates/simbiguity-optics/**/*.rs",
+        "crates/simbiguity-rivers/**/*.rs",
+        "crates/simbiguity-lightning/**/*.rs"
       ],
       "testFilePatterns": [
         "crates/simbiguity-house-wasm/**/*.rs",
@@ -1973,7 +1977,11 @@
         "crates/simbiguity-render-wasm/**/*.rs",
         "crates/simbiguity-weather/**/*.rs",
         "crates/simbiguity-locomotion/**/*.rs",
-        "crates/simbiguity-plants/**/*.rs"
+        "crates/simbiguity-plants/**/*.rs",
+        "crates/simbiguity-wind/**/*.rs",
+        "crates/simbiguity-optics/**/*.rs",
+        "crates/simbiguity-rivers/tests/realtime_budget.rs",
+        "crates/simbiguity-lightning/tests/realtime_budget.rs"
       ]
     },
     {
@@ -2183,6 +2191,47 @@
         "rust-toolchain.toml"
       ],
       "testFilePatterns": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-core",
+        "simbiguity-math"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-lightning",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-lightning"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-lightning/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-core",
+        "simbiguity-math",
+        "simbiguity-lightning"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-lightning-wasm",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-lightning-wasm"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-lightning-wasm/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": []
     }
   ],
   "testRunners": [
@@ -2249,7 +2298,8 @@
         "crates/simbiguity-rivers/**/*.rs",
         "crates/simbiguity-weather/**/*.rs",
         "crates/simbiguity-locomotion/**/*.rs",
-        "crates/simbiguity-plants/**/*.rs"
+        "crates/simbiguity-plants/**/*.rs",
+        "crates/simbiguity-lightning/**/*.rs"
       ],
       "targetedCommand": "sh scripts/check-realtime-budgets.sh {test_names}",
       "testFilePatterns": [
@@ -2261,7 +2311,8 @@
         "crates/simbiguity-rivers/tests/realtime_budget.rs",
         "crates/simbiguity-weather/**/*.rs",
         "crates/simbiguity-locomotion/**/*.rs",
-        "crates/simbiguity-plants/**/*.rs"
+        "crates/simbiguity-plants/**/*.rs",
+        "crates/simbiguity-lightning/tests/realtime_budget.rs"
       ]
     },
     {

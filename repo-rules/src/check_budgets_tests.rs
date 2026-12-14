@@ -77,6 +77,8 @@ mod tests {
         "simbiguity_aeolian_wasm.simd.wasm",
         "simbiguity_lava_wasm.wasm",
         "simbiguity_lava_wasm.simd.wasm",
+        "simbiguity_morphogenesis_wasm.wasm",
+        "simbiguity_morphogenesis_wasm.simd.wasm",
     ];
 
     use crate::repo_root;

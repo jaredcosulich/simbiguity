@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Animal Coat Patterns · simbiguity</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6f4ef;
+      --card: #ffffff;
+      --ink: #1b1f27;
+      --muted: #5b6170;
+      --border: rgba(27, 31, 39, 0.14);
+      --accent: #9a5b13;
+      --ok: #137333;
+      --warn: #b42318;
+    }
+    html { background: var(--bg); }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 1180px;
+      margin: 0.6rem auto;
+      padding: 0 1rem 1.2rem;
+      line-height: 1.38;
+      color: var(--ink);
+    }
+    h1 { margin: 0 0 0.15rem; font-size: 1.55rem; letter-spacing: -0.015em; }
+    .lede { color: var(--muted); margin: 0 0 0.5rem; font-size: 0.9rem; max-width: 92ch; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.35rem 0 0.6rem; }
+    button {
+      font: inherit;
+      font-size: 0.88rem;
+      padding: 0.34rem 0.88rem;
+      border-radius: 999px;
+      border: 1px solid rgba(27, 31, 39, 0.26);
+      background: #fff;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    button:hover { border-color: var(--ink); }
+    .tabs button[aria-selected="true"] {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+    }
+    .coat-pills { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; margin-bottom: 0.65rem; }
+    .coat-pills span { font-size: 0.84rem; color: var(--muted); margin-right: 0.25rem; }
+    .coat-pills button { padding: 0.22rem 0.7rem; font-size: 0.82rem; }
+    .coat-pills button[aria-pressed="true"] {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.75rem 1rem;
+      margin: 0.5rem 0;
+    }
+    .header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.2rem;
+    }
+    section h2 { margin: 0; font-size: 1.1rem; }
+    .status { font-size: 0.82rem; color: var(--muted); margin: 0; }
+    .blurb { margin: 0 0 0.5rem; color: var(--muted); font-size: 0.88rem; }
+    .main-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.42fr) minmax(300px, 0.92fr);
+      gap: 0.85rem;
+      align-items: start;
+    }
+    .visual-stack {
+      display: grid;
+      grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.18fr);
+      gap: 0.75rem;
+      align-items: start;
+    }
+    .panel-box {
+      background: #faf9f6;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.48rem 0.55rem;
+    }
+    .panel-box h3 {
+      margin: 0 0 0.3rem;
+      font-size: 0.83rem;
+      font-weight: 600;
+      color: var(--ink);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .panel-box h3 small { font-weight: 400; color: var(--muted); font-size: 0.76rem; }
+    canvas {
+      display: block;
+      width: 100%;
+      border-radius: 6px;
+      background: #171513;
+    }
+    #body-canvas { aspect-ratio: 1 / 1; cursor: crosshair; }
+    #animal-canvas { aspect-ratio: 380 / 256; cursor: crosshair; background: #f3efe6; }
+    #tail-canvas { aspect-ratio: 3.4 / 1; cursor: crosshair; margin-top: 0.45rem; }
+    #dispersion-canvas { aspect-ratio: 16 / 8.2; background: #fff; border: 1px solid var(--border); }
+    #map-canvas { aspect-ratio: 16 / 8.5; cursor: crosshair; border: 1px solid var(--border); background: #14171f; }
+    .side-stack { display: flex; flex-direction: column; gap: 0.6rem; }
+    .readouts {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.25rem 0.75rem;
+      font-size: 0.83rem;
+      font-variant-numeric: tabular-nums;
+      background: #faf9f6;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.5rem 0.7rem;
+      margin-top: 0.6rem;
+    }
+    .readouts .row { display: flex; justify-content: space-between; gap: 0.4rem; }
+    .readouts .label { color: var(--muted); }
+    .readouts b { font-weight: 600; }
+    .badge-ok { color: var(--ok); }
+    .badge-warn { color: var(--warn); }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.55rem 0.85rem;
+      margin-top: 0.75rem;
+      align-items: center;
+    }
+    .controls label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+    .controls input[type="range"] { width: 112px; }
+    .controls .val { font-variant-numeric: tabular-nums; color: var(--ink); font-weight: 600; min-width: 2.8em; }
+    .caption { font-size: 0.82rem; color: var(--muted); margin: 0.35rem 0 0; }
+    [hidden] { display: none !important; }
+    @media (max-width: 900px) {
+      .main-grid { grid-template-columns: 1fr; }
+      .visual-stack { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <h1>Animal Coat Patterns: Turing Stripes, Spots &amp; Ringed Tails</h1>
+  <p class="lede">
+    Alan Turing (1952) showed that two chemicals reacting and diffusing at different rates form periodic spots and
+    stripes from uniform noise. James Murray (1981) showed why a leopard has spots on its body but rings on its
+    narrowing tail — never the reverse — computed live by <code>simbiguity-morphogenesis</code> in WebAssembly.
+  </p>
+
+  <nav class="tabs" role="tablist" aria-label="Pattern scenarios">
+    <button role="tab" data-tab="leopard" aria-selected="true">Leopard spots</button>
+    <button role="tab" data-tab="tail" aria-selected="false">Why tails are striped</button>
+    <button role="tab" data-tab="mitosis" aria-selected="false">Gray–Scott mitosis</button>
+    <button role="tab" data-tab="vanish" aria-selected="false">Closing the Turing band</button>
+  </nav>
+
+  <section>
+    <div class="header-row">
+      <h2 id="scene-title">Noise resolving into leopard spots</h2>
+      <p class="status" id="status">Loading…</p>
+    </div>
+    <p class="blurb" id="scene-blurb"></p>
+
+    <div class="coat-pills" aria-label="Animal coat presets">
+      <span>Coat presets:</span>
+      <button data-coat="leopard" aria-pressed="true">Leopard</button>
+      <button data-coat="cheetah" aria-pressed="false">Cheetah</button>
+      <button data-coat="zebra" aria-pressed="false">Zebra</button>
+      <button data-coat="giraffe" aria-pressed="false">Giraffe</button>
+      <button data-coat="pufferfish" aria-pressed="false">Pufferfish</button>
+      <button data-coat="gierer-meinhardt" aria-pressed="false">Gierer–Meinhardt</button>
+    </div>
+
+    <div class="main-grid">
+      <div>
+        <div class="visual-stack">
+          <div class="panel-box">
+            <h3>Flat skin panel <small id="body-meta">64×64 periodic</small></h3>
+            <canvas id="body-canvas" width="256" height="256"></canvas>
+            <p class="caption">Click or drag on the skin panel to drop an activator perturbation.</p>
+          </div>
+          <div class="panel-box">
+            <h3>Animal silhouette &amp; tapering tail <small id="tail-meta">Body → narrow tail</small></h3>
+            <canvas id="animal-canvas" width="380" height="256"></canvas>
+            <canvas id="tail-canvas" width="360" height="120"></canvas>
+            <p class="caption" id="tail-caption">Same kinetics on a cylinder tapering from circumference 26 to 4.5.</p>
+          </div>
+        </div>
+
+        <div class="controls">
+          <button id="play-btn">Pause</button>
+          <button id="step-btn">Step ×20</button>
+          <button id="reset-btn">Reseed noise</button>
+
+          <label id="ratio-wrap">Diffusion ratio <em>d</em>
+            <input id="ratio-slider" type="range" min="1.0" max="30.0" step="0.5" value="20.0">
+            <span class="val" id="ratio-val">20.0</span>
+          </label>
+
+          <label id="feed-wrap" hidden>Feed <em>F</em>
+            <input id="feed-slider" type="range" min="0.014" max="0.070" step="0.001" value="0.028">
+            <span class="val" id="feed-val">0.028</span>
+          </label>
+
+          <label id="kill-wrap" hidden>Kill <em>k</em>
+            <input id="kill-slider" type="range" min="0.045" max="0.068" step="0.0005" value="0.062">
+            <span class="val" id="kill-val">0.0620</span>
+          </label>
+
+          <label>Growth <em>r</em>
+            <input id="growth-slider" type="range" min="0.0" max="0.02" step="0.002" value="0.0">
+            <span class="val" id="growth-val">0.000</span>
+          </label>
+        </div>
+
+        <div class="readouts" aria-label="Simulation readouts">
+          <div class="row"><span class="label">Turing state</span><b id="r-state">–</b></div>
+          <div class="row"><span class="label">Diffusion ratio d</span><b id="r-ratio">–</b></div>
+          <div class="row"><span class="label">Critical d<sub>c</sub></span><b id="r-dc">–</b></div>
+          <div class="row"><span class="label">Theory λ*</span><b id="r-lambda-th">–</b></div>
+          <div class="row"><span class="label">FFT measured λ</span><b id="r-lambda-fft">–</b></div>
+          <div class="row"><span class="label">Contrast Δu</span><b id="r-contrast">–</b></div>
+          <div class="row"><span class="label">Body anisotropy</span><b id="r-body-aniso">–</b></div>
+          <div class="row"><span class="label">Tail tip anisotropy</span><b id="r-tail-aniso">–</b></div>
+          <div class="row"><span class="label">Scale / t</span><b id="r-scale">–</b></div>
+        </div>
+      </div>
+
+      <div class="side-stack">
+        <div class="panel-box">
+          <h3>Dispersion relation Re(λ(k)) <small id="band-badge">Turing unstable</small></h3>
+          <canvas id="dispersion-canvas" width="420" height="216"></canvas>
+          <p class="caption" id="dispersion-caption">
+            Modes with Re(λ) &gt; 0 grow from noise. When tail circumference C &lt; λ*,
+            mode k<sub>θ</sub> = 2π/C lies past k<sub>max</sub>, forcing rings.
+          </p>
+        </div>
+
+        <div class="panel-box" id="map-box">
+          <h3>Gray–Scott (F, k) parameter map <small>Click to explore regimes</small></h3>
+          <canvas id="map-canvas" width="420" height="222"></canvas>
+          <p class="caption">Pearson (1993) regimes: mitosis, spots, zebra stripes, pufferfish mazes, giraffe holes.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script type="module" src="./demo.js"></script>
+</body>
+</html>

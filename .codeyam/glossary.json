@@ -1079,6 +1079,22 @@
     "testFile": "site/js/simbiguity-waves.test.js"
   },
   {
+    "description": "Interactive Turing reaction-diffusion animal coat patterns demo showing Gray-Scott, Schnakenberg, and Gierer-Meinhardt spots/stripes, Murray's tapering-tail geometric selection rule, linear-stability dispersion curve Re(lambda(k)), and Pearson (F, k) parameter map.",
+    "filePath": "site/demos/patterns/index.html",
+    "name": "PatternsPage",
+    "scenarios": [
+      "patterns-noise-resolving-into-leopard-spots",
+      "patterns-narrow-tail-makes-rings-body-makes-spots",
+      "patterns-gray-scott-mitosis-dividing-spots",
+      "patterns-diffusion-ratio-closing-the-turing-band"
+    ],
+    "tags": [
+      "morphogenesis",
+      "patterns",
+      "demo"
+    ]
+  },
+  {
     "description": "Interactive Perception demo page showing signal detection theory (d' and ROC), Levitt staircases and Weber JND, ex-Gaussian reaction times (Donders and Hick), and V1 cortical retinotopy lesions.",
     "filePath": "site/demos/perception/index.html",
     "name": "PerceptionPage",
@@ -9883,6 +9899,19 @@
     "testFile": "crates/simbiguity-lava/src/tests.rs"
   },
   {
+    "description": "Validates that a kinetic or growth parameter is finite and non-negative.",
+    "filePath": "crates/simbiguity-morphogenesis/src/models.rs",
+    "name": "check_non_negative",
+    "tags": [
+      "morphogenesis",
+      "models"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis/tests/unit.rs",
+    "tests": [
+      "model_validation_and_diffusion_ratio_updates"
+    ]
+  },
+  {
     "description": "Validates that a named floating-point neuron parameter is finite and non-negative.",
     "filePath": "crates/simbiguity-neurons/src/error.rs",
     "name": "check_non_negative",
@@ -9994,6 +10023,19 @@
       "error"
     ],
     "testFile": "crates/simbiguity-lava/src/tests.rs"
+  },
+  {
+    "description": "Validates that a kinetic or geometric parameter is finite and strictly positive.",
+    "filePath": "crates/simbiguity-morphogenesis/src/models.rs",
+    "name": "check_positive",
+    "tags": [
+      "morphogenesis",
+      "models"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis/tests/unit.rs",
+    "tests": [
+      "model_validation_and_diffusion_ratio_updates"
+    ]
   },
   {
     "description": "Validates that a named floating-point neuron parameter is finite and strictly positive.",
@@ -10268,6 +10310,32 @@
       "contact-sounds"
     ],
     "testFile": "crates/simbiguity-audio-wasm/src/contact.rs"
+  },
+  {
+    "description": "Constructs a seeded cheetah-spot Pattern on a periodic plane.",
+    "filePath": "crates/simbiguity-morphogenesis/src/presets.rs",
+    "name": "cheetah",
+    "tags": [
+      "morphogenesis",
+      "presets"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis/tests/unit.rs",
+    "tests": [
+      "point_queries_set_fields_errors_and_presets_work"
+    ]
+  },
+  {
+    "description": "Returns the high-gamma Schnakenberg cheetah dense-spot model preset.",
+    "filePath": "crates/simbiguity-morphogenesis/src/presets.rs",
+    "name": "cheetah_model",
+    "tags": [
+      "morphogenesis",
+      "presets"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis/tests/unit.rs",
+    "tests": [
+      "point_queries_set_fields_errors_and_presets_work"
+    ]
   },
   {
     "description": "Wraps a checked chemistry bridge as the engine API, with scene(code) building a ChemistryScene.",
@@ -12161,6 +12229,19 @@
     "testFile": "site/demos/walk/state.test.js"
   },
   {
+    "description": "Clamps a seeded Gray-Scott concentration value into the unit interval [0, 1].",
+    "filePath": "crates/simbiguity-morphogenesis/src/seeding.rs",
+    "name": "clamp01",
+    "tags": [
+      "morphogenesis",
+      "seeding"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis/tests/unit.rs",
+    "tests": [
+      "point_queries_set_fields_errors_and_presets_work"
+    ]
+  },
+  {
     "description": "Clamps a floating-point value into [0, 1], mapping NaN safely to 0.",
     "filePath": "crates/simbiguity-render/src/clouds.rs",
     "name": "clamp01",
@@ -12648,6 +12729,19 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-lightning-wasm/src/lib.rs"
+  },
+  {
+    "description": "Clears the WASM bridge's static last-error string buffer before executing a C ABI call.",
+    "filePath": "crates/simbiguity-morphogenesis-wasm/src/lib.rs",
+    "name": "clear_err",
+    "tags": [
+      "morphogenesis",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis-wasm/src/lib.rs",
+    "tests": [
+      "tests::wasm_bridge_lifecycle_and_controls"
+    ]
   },
   {
     "description": "Clears the thread-local LAST_ERR message buffer before each optics WASM bridge call.",
@@ -13158,6 +13252,19 @@
       "continuous-collision"
     ],
     "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
+  },
+  {
+    "description": "Queries and returns the DOM canvas, slider, button, and readout element references for the patterns demo.",
+    "filePath": "site/demos/patterns/demo.js",
+    "name": "collectElements",
+    "scenarios": [
+      "patterns-noise-resolving-into-leopard-spots"
+    ],
+    "tags": [
+      "morphogenesis",
+      "patterns",
+      "demo"
+    ]
   },
   {
     "description": "Gathers the reference-photo DOM element handles from document for createPhotoController.",
@@ -15553,6 +15660,19 @@
     "testFile": "crates/simbiguity-render/src/brdf.rs"
   },
   {
+    "description": "Computes the exact minimum inhibitor-to-activator diffusion ratio d_c needed for Turing instability.",
+    "filePath": "crates/simbiguity-morphogenesis/src/stability.rs",
+    "name": "critical_diffusion_ratio",
+    "tags": [
+      "morphogenesis",
+      "stability"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis/tests/unit.rs",
+    "tests": [
+      "stability_dispersion_matches_band_and_critical_ratio"
+    ]
+  },
+  {
     "description": "Enumerates the exact 2^L x 2^L PunnettSquare for two diploid parent genotypes across unlinked loci.",
     "filePath": "crates/simbiguity-life/src/genetics.rs",
     "name": "cross",
@@ -16422,6 +16542,16 @@
       "wasm"
     ],
     "testFile": "site/integration/lightning-wasm.test.js"
+  },
+  {
+    "description": "Decodes the 20-element Float64Array summary readouts buffer from the morphogenesis WASM bridge.",
+    "filePath": "site/js/engines/morphogenesis.js",
+    "name": "decodeReadouts",
+    "tags": [
+      "morphogenesis",
+      "bridge"
+    ],
+    "testFile": "site/js/engines/morphogenesis.test.js"
   },
   {
     "description": "Decodes the flat f64 rivers WASM readout slice into a named JavaScript telemetry object.",
@@ -17464,6 +17594,19 @@
     "testFile": "crates/simbiguity-render/src/brdf.rs"
   },
   {
+    "description": "Evaluates the linear-stability dispersion curve across a slice of spatial wavenumbers.",
+    "filePath": "crates/simbiguity-morphogenesis/src/stability.rs",
+    "name": "dispersion",
+    "tags": [
+      "morphogenesis",
+      "stability"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis/tests/unit.rs",
+    "tests": [
+      "stability_dispersion_matches_band_and_critical_ratio"
+    ]
+  },
+  {
     "description": "Angular frequency `ω(k, h) = √(g · k · tanh(k·h))` in rad/s for wavenumber `k` (rad/m) and water depth `h` (m).",
     "filePath": "crates/simbiguity-waves/src/spectrum.rs",
     "name": "dispersion_omega",
@@ -17787,6 +17930,20 @@
     "testFile": "site/demos/gaits/views.test.js"
   },
   {
+    "description": "Draws the walking big-cat body silhouette filled with the live body coat and attaches the curving tapering tail.",
+    "filePath": "site/demos/patterns/render.js",
+    "name": "drawAnimalSilhouette",
+    "scenarios": [
+      "patterns-noise-resolving-into-leopard-spots",
+      "patterns-narrow-tail-makes-rings-body-makes-spots"
+    ],
+    "tags": [
+      "morphogenesis",
+      "patterns",
+      "render"
+    ]
+  },
+  {
     "description": "Draws a haloed vector arrow on a 2D canvas context for dipole markers and heart vectors.",
     "filePath": "site/demos/bioelectric/draw-utils.js",
     "name": "drawArrow",
@@ -18096,6 +18253,21 @@
     ]
   },
   {
+    "description": "Plots the linear-stability dispersion curve Re(lambda(k)), shaded Turing band, peak k*, and tail cutoff k_theta.",
+    "filePath": "site/demos/patterns/render.js",
+    "name": "drawDispersion",
+    "scenarios": [
+      "patterns-noise-resolving-into-leopard-spots",
+      "patterns-narrow-tail-makes-rings-body-makes-spots",
+      "patterns-diffusion-ratio-closing-the-turing-band"
+    ],
+    "tags": [
+      "morphogenesis",
+      "patterns",
+      "render"
+    ]
+  },
+  {
     "description": "Renders the six-lead frontal ECG strip (I, II, III, aVR, aVL, aVF) on graph paper.",
     "filePath": "site/demos/bioelectric/heart-renderer.js",
     "name": "drawEcgStrip",
@@ -18332,6 +18504,19 @@
     "testFile": "site/demos/life/daisyworld-globe.test.js"
   },
   {
+    "description": "Draws the interactive Pearson (1993) Gray-Scott (F, k) parameter map with saddle-node curve and regime landmarks.",
+    "filePath": "site/demos/patterns/render.js",
+    "name": "drawGrayScottMap",
+    "scenarios": [
+      "patterns-gray-scott-mitosis-dividing-spots"
+    ],
+    "tags": [
+      "morphogenesis",
+      "patterns",
+      "render"
+    ]
+  },
+  {
     "description": "Draws Cartesian grid lines, tick labels, axes, and axis titles onto a 2D canvas for Neurons charts.",
     "filePath": "site/demos/neurons/chart-primitives.js",
     "name": "drawGridAndAxes",
@@ -18369,6 +18554,21 @@
       "weather",
       "clouds",
       "demo"
+    ]
+  },
+  {
+    "description": "Renders a 2D activator concentration field onto the flat skin panel canvas using the active coat palette.",
+    "filePath": "site/demos/patterns/render.js",
+    "name": "drawGridToCanvas",
+    "scenarios": [
+      "patterns-noise-resolving-into-leopard-spots",
+      "patterns-gray-scott-mitosis-dividing-spots",
+      "patterns-diffusion-ratio-closing-the-turing-band"
+    ],
+    "tags": [
+      "morphogenesis",
+      "patterns",
+      "render"
     ]
   },
   {
@@ -19360,6 +19560,19 @@
     "tags": [
       "signals",
       "demo"
+    ]
+  },
+  {
+    "description": "Renders a cylindrical shaded side-view strip of the tapering tail from wide spotted base to narrow ringed tip.",
+    "filePath": "site/demos/patterns/render.js",
+    "name": "drawTailStrip",
+    "scenarios": [
+      "patterns-narrow-tail-makes-rings-body-makes-spots"
+    ],
+    "tags": [
+      "morphogenesis",
+      "patterns",
+      "render"
     ]
   },
   {
@@ -20537,6 +20750,19 @@
       "engine-status"
     ],
     "testFile": "repo-rules/src/capabilities_tests.rs"
+  },
+  {
+    "description": "Maps a MorphogenesisError variant to a static UTF-8 diagnostic message for the WASM bridge.",
+    "filePath": "crates/simbiguity-morphogenesis-wasm/src/lib.rs",
+    "name": "error_str",
+    "tags": [
+      "morphogenesis",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis-wasm/src/lib.rs",
+    "tests": [
+      "tests::wasm_bridge_lifecycle_and_controls"
+    ]
   },
   {
     "description": "Escapes &, < and > so text from the docs is shown, never run as HTML.",
@@ -21979,6 +22205,19 @@
     "testFile": "crates/simbiguity-moisture-wasm/src/lib.rs"
   },
   {
+    "description": "Records a static error message in LAST_ERR and returns 0 to signal failure across the C ABI.",
+    "filePath": "crates/simbiguity-morphogenesis-wasm/src/lib.rs",
+    "name": "fail",
+    "tags": [
+      "morphogenesis",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis-wasm/src/lib.rs",
+    "tests": [
+      "tests::wasm_bridge_lifecycle_and_controls"
+    ]
+  },
+  {
     "description": "Helper to set the thread-local last error string and return the error code.",
     "filePath": "crates/simbiguity-physics-wasm/src/status.rs",
     "name": "fail",
@@ -22275,6 +22514,32 @@
       "clustering"
     ],
     "testFile": "crates/simbiguity-learn/src/cluster_tests.rs"
+  },
+  {
+    "description": "Computes the linear-theory dominant pattern wavelength 2*pi / k_peak for a Turing-unstable model.",
+    "filePath": "crates/simbiguity-morphogenesis/src/stability.rs",
+    "name": "fastest_wavelength",
+    "tags": [
+      "morphogenesis",
+      "stability"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis/tests/unit.rs",
+    "tests": [
+      "stability_dispersion_matches_band_and_critical_ratio"
+    ]
+  },
+  {
+    "description": "Locates the fastest-growing Turing wavenumber k_peak maximizing Re(lambda(k)) via golden-section search.",
+    "filePath": "crates/simbiguity-morphogenesis/src/stability.rs",
+    "name": "fastest_wavenumber",
+    "tags": [
+      "morphogenesis",
+      "stability"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis/tests/unit.rs",
+    "tests": [
+      "stability_dispersion_matches_band_and_critical_ratio"
+    ]
   },
   {
     "description": "Evaluates deterministic multi-octave 2D fractional Brownian motion value noise in 0..=1.",
@@ -24444,6 +24709,17 @@
     "testFile": "site/demos/hemodynamics/readouts.test.js"
   },
   {
+    "description": "Formats the Turing instability or Gray-Scott excitable status label and CSS badge class.",
+    "filePath": "site/demos/patterns/readouts.js",
+    "name": "formatBandStatus",
+    "tags": [
+      "morphogenesis",
+      "patterns",
+      "demo"
+    ],
+    "testFile": "site/demos/patterns/readouts.test.js"
+  },
+  {
     "description": "Formats an integer byte count with thousands separators or N/A when missing.",
     "filePath": "scripts/wasm-size/report.js",
     "name": "formatBytes",
@@ -25002,6 +25278,17 @@
     "filePath": "site/demos/life/readouts.js",
     "name": "formatReadoutRows",
     "testFile": "site/demos/life/readouts.test.js"
+  },
+  {
+    "description": "Formats numerical morphogenesis readouts (ratio, d_c, wavelengths, contrast, anisotropies, scale) for display.",
+    "filePath": "site/demos/patterns/readouts.js",
+    "name": "formatReadoutValues",
+    "tags": [
+      "morphogenesis",
+      "patterns",
+      "demo"
+    ],
+    "testFile": "site/demos/patterns/readouts.test.js"
   },
   {
     "description": "Formats optical telemetry metrics from optics_pool_eval into display strings for the readouts panel.",
@@ -25684,6 +25971,19 @@
     "testFile": "crates/simbiguity-audio/src/materials.rs"
   },
   {
+    "description": "Builds a seeded Pattern for any Preset variant on a periodic plane.",
+    "filePath": "crates/simbiguity-morphogenesis/src/presets.rs",
+    "name": "from_preset",
+    "tags": [
+      "morphogenesis",
+      "presets"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis/tests/unit.rs",
+    "tests": [
+      "point_queries_set_fields_errors_and_presets_work"
+    ]
+  },
+  {
     "description": "Computes the representative flow-front temperature across the farthest wet cells from the vent.",
     "filePath": "crates/simbiguity-lava-wasm/src/readouts.rs",
     "name": "front_temperature",
@@ -26165,6 +26465,45 @@
     "testFile": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs"
   },
   {
+    "description": "Returns the Gierer-Meinhardt activator-inhibitor spotted-coat model preset.",
+    "filePath": "crates/simbiguity-morphogenesis/src/presets.rs",
+    "name": "gierer_meinhardt_spots_model",
+    "tags": [
+      "morphogenesis",
+      "presets"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis/tests/unit.rs",
+    "tests": [
+      "point_queries_set_fields_errors_and_presets_work"
+    ]
+  },
+  {
+    "description": "Constructs a seeded giraffe-polygon Pattern on a periodic plane.",
+    "filePath": "crates/simbiguity-morphogenesis/src/presets.rs",
+    "name": "giraffe",
+    "tags": [
+      "morphogenesis",
+      "presets"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis/tests/unit.rs",
+    "tests": [
+      "point_queries_set_fields_errors_and_presets_work"
+    ]
+  },
+  {
+    "description": "Returns the Gray-Scott giraffe reticulated-polygon model preset.",
+    "filePath": "crates/simbiguity-morphogenesis/src/presets.rs",
+    "name": "giraffe_model",
+    "tags": [
+      "morphogenesis",
+      "presets"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis/tests/unit.rs",
+    "tests": [
+      "point_queries_set_fields_errors_and_presets_work"
+    ]
+  },
+  {
     "description": "Runs a git command and returns its trimmed output on success.",
     "filePath": "xtask/src/main.rs",
     "name": "git",
@@ -26611,6 +26950,19 @@
       "daisyworld"
     ],
     "testFile": "crates/simbiguity-life/src/tests.rs"
+  },
+  {
+    "description": "Evaluates the dominant linear-stability eigenvalue (Re(lambda), |Im(lambda)|) at wavenumber k.",
+    "filePath": "crates/simbiguity-morphogenesis/src/stability.rs",
+    "name": "growth_rate_at",
+    "tags": [
+      "morphogenesis",
+      "stability"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis/tests/unit.rs",
+    "tests": [
+      "stability_dispersion_matches_band_and_critical_ratio"
+    ]
   },
   {
     "description": "Ground-truth ambient occlusion: exact cosine-weighted open fraction of one slice between two horizons, after Jimenez et al. 2016.",
@@ -31179,6 +31531,32 @@
     "testFile": "crates/simbiguity-optics/src/lens.rs"
   },
   {
+    "description": "Constructs a seeded leopard-spot Pattern on a periodic plane.",
+    "filePath": "crates/simbiguity-morphogenesis/src/presets.rs",
+    "name": "leopard",
+    "tags": [
+      "morphogenesis",
+      "presets"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis/tests/unit.rs",
+    "tests": [
+      "point_queries_set_fields_errors_and_presets_work"
+    ]
+  },
+  {
+    "description": "Returns the Schnakenberg leopard-spot reaction-diffusion model preset.",
+    "filePath": "crates/simbiguity-morphogenesis/src/presets.rs",
+    "name": "leopard_model",
+    "tags": [
+      "morphogenesis",
+      "presets"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis/tests/unit.rs",
+    "tests": [
+      "point_queries_set_fields_errors_and_presets_work"
+    ]
+  },
+  {
     "description": "Interpolates alpha of the way from previous to current as (1-a)*previous + a*current, exact at both ends so interpolated motion is continuous across a fixed step.",
     "filePath": "crates/simbiguity-core/src/clock.rs",
     "name": "lerp",
@@ -32458,6 +32836,16 @@
       "pbr-lighting"
     ],
     "testFile": "site/integration/p0-shader-parity.test.js"
+  },
+  {
+    "description": "Loads and ABI-validates simbiguity_morphogenesis_wasm.wasm and returns its high-level browser API.",
+    "filePath": "site/js/engines/morphogenesis.js",
+    "name": "loadMorphogenesis",
+    "tags": [
+      "morphogenesis",
+      "bridge"
+    ],
+    "testFile": "site/js/engines/morphogenesis.test.js"
   },
   {
     "description": "Fetches, instantiates, ABI-checks, and wraps the simbiguity-neurons-wasm bridge for browsers and Node.",
@@ -34111,6 +34499,22 @@
     ]
   },
   {
+    "description": "Browser entry point booting simbiguity_morphogenesis_wasm.wasm, loading the URL hash scenario, and driving requestAnimationFrame.",
+    "filePath": "site/demos/patterns/demo.js",
+    "name": "main",
+    "scenarios": [
+      "patterns-noise-resolving-into-leopard-spots",
+      "patterns-narrow-tail-makes-rings-body-makes-spots",
+      "patterns-gray-scott-mitosis-dividing-spots",
+      "patterns-diffusion-ratio-closing-the-turing-band"
+    ],
+    "tags": [
+      "morphogenesis",
+      "patterns",
+      "demo"
+    ]
+  },
+  {
     "description": "Helper for main",
     "filePath": "site/demos/rc-charging/demo.js",
     "name": "main",
@@ -34427,6 +34831,17 @@
       "physics"
     ],
     "testFile": "crates/simbiguity-rivers/src/friction.rs"
+  },
+  {
+    "description": "Maps a click coordinate on the Gray-Scott parameter map canvas into (feed, kill) kinetic parameters.",
+    "filePath": "site/demos/patterns/config.js",
+    "name": "mapPointToGrayScott",
+    "tags": [
+      "morphogenesis",
+      "patterns",
+      "demo"
+    ],
+    "testFile": "site/demos/patterns/config.test.js"
   },
   {
     "description": "Maps signed grid coordinates to a cell index under Periodic or Closed boundary modes.",
@@ -35413,6 +35828,32 @@
     "testFile": "repo-rules/src/render_budget_gate_tests.rs"
   },
   {
+    "description": "Constructs a seeded Gray-Scott mitosis Pattern with initial central droplets.",
+    "filePath": "crates/simbiguity-morphogenesis/src/presets.rs",
+    "name": "mitosis",
+    "tags": [
+      "morphogenesis",
+      "presets"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis/tests/unit.rs",
+    "tests": [
+      "point_queries_set_fields_errors_and_presets_work"
+    ]
+  },
+  {
+    "description": "Returns the Pearson (1993) Gray-Scott dividing-spot mitosis model preset.",
+    "filePath": "crates/simbiguity-morphogenesis/src/presets.rs",
+    "name": "mitosis_model",
+    "tags": [
+      "morphogenesis",
+      "presets"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis/tests/unit.rs",
+    "tests": [
+      "point_queries_set_fields_errors_and_presets_work"
+    ]
+  },
+  {
     "description": "Bend direction and 1/cos(half-angle) stretch for a tube ring at a corner, so the tube keeps its radius on both legs.",
     "filePath": "crates/simbiguity-geometry/src/shapes.rs",
     "name": "mitre",
@@ -36080,6 +36521,310 @@
       "pbr-lighting"
     ],
     "testFile": "xtask/src/realism_tests.rs"
+  },
+  {
+    "description": "Builds a morphogenesis browser API wrapper directly from pre-instantiated WebAssembly exports.",
+    "filePath": "site/js/engines/morphogenesis.js",
+    "name": "morphogenesisFromExports",
+    "tags": [
+      "morphogenesis",
+      "bridge"
+    ],
+    "testFile": "site/js/engines/morphogenesis.test.js"
+  },
+  {
+    "description": "Returns the morphogenesis WASM bridge ABI version checked by site/js/engines/morphogenesis.js.",
+    "filePath": "crates/simbiguity-morphogenesis-wasm/src/lib.rs",
+    "name": "morphogenesis_abi_version",
+    "tags": [
+      "morphogenesis",
+      "wasm",
+      "abi"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis-wasm/src/lib.rs",
+    "tests": [
+      "tests::wasm_bridge_lifecycle_and_controls"
+    ]
+  },
+  {
+    "description": "Returns a pointer to the row-major f64 body activator concentration buffer.",
+    "filePath": "crates/simbiguity-morphogenesis-wasm/src/lib.rs",
+    "name": "morphogenesis_activator_ptr",
+    "tags": [
+      "morphogenesis",
+      "wasm",
+      "abi"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis-wasm/src/lib.rs",
+    "tests": [
+      "tests::wasm_bridge_lifecycle_and_controls"
+    ]
+  },
+  {
+    "description": "Returns the number of (k, Re(lambda)) pairs in the dispersion curve buffer.",
+    "filePath": "crates/simbiguity-morphogenesis-wasm/src/lib.rs",
+    "name": "morphogenesis_dispersion_len",
+    "tags": [
+      "morphogenesis",
+      "wasm",
+      "abi"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis-wasm/src/lib.rs",
+    "tests": [
+      "tests::wasm_bridge_lifecycle_and_controls"
+    ]
+  },
+  {
+    "description": "Returns a pointer to the interleaved (k, Re(lambda)) dispersion curve sample buffer.",
+    "filePath": "crates/simbiguity-morphogenesis-wasm/src/lib.rs",
+    "name": "morphogenesis_dispersion_ptr",
+    "tags": [
+      "morphogenesis",
+      "wasm",
+      "abi"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis-wasm/src/lib.rs",
+    "tests": [
+      "tests::wasm_bridge_lifecycle_and_controls"
+    ]
+  },
+  {
+    "description": "Returns the body grid height in rows for the active morphogenesis scene.",
+    "filePath": "crates/simbiguity-morphogenesis-wasm/src/lib.rs",
+    "name": "morphogenesis_height",
+    "tags": [
+      "morphogenesis",
+      "wasm",
+      "abi"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis-wasm/src/lib.rs",
+    "tests": [
+      "tests::wasm_bridge_lifecycle_and_controls"
+    ]
+  },
+  {
+    "description": "Returns the byte length of the UTF-8 error message from the last failed morphogenesis WASM call.",
+    "filePath": "crates/simbiguity-morphogenesis-wasm/src/lib.rs",
+    "name": "morphogenesis_last_error_len",
+    "tags": [
+      "morphogenesis",
+      "wasm",
+      "abi"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis-wasm/src/lib.rs",
+    "tests": [
+      "tests::wasm_bridge_lifecycle_and_controls"
+    ]
+  },
+  {
+    "description": "Returns a pointer to the UTF-8 error message from the last failed morphogenesis WASM call.",
+    "filePath": "crates/simbiguity-morphogenesis-wasm/src/lib.rs",
+    "name": "morphogenesis_last_error_ptr",
+    "tags": [
+      "morphogenesis",
+      "wasm",
+      "abi"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis-wasm/src/lib.rs",
+    "tests": [
+      "tests::wasm_bridge_lifecycle_and_controls"
+    ]
+  },
+  {
+    "description": "Initializes a new morphogenesis body-and-tail scene from a preset code, seed, and kinetic overrides.",
+    "filePath": "crates/simbiguity-morphogenesis-wasm/src/lib.rs",
+    "name": "morphogenesis_new",
+    "tags": [
+      "morphogenesis",
+      "wasm",
+      "abi"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis-wasm/src/lib.rs",
+    "tests": [
+      "tests::wasm_bridge_lifecycle_and_controls"
+    ]
+  },
+  {
+    "description": "Paints a localized activator perturbation onto the body or tail simulation at normalized coordinates.",
+    "filePath": "crates/simbiguity-morphogenesis-wasm/src/lib.rs",
+    "name": "morphogenesis_paint_spot",
+    "tags": [
+      "morphogenesis",
+      "wasm",
+      "abi"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis-wasm/src/lib.rs",
+    "tests": [
+      "tests::wasm_bridge_lifecycle_and_controls"
+    ]
+  },
+  {
+    "description": "Returns the active preset code (0..=8) or u32::MAX if no scene is active.",
+    "filePath": "crates/simbiguity-morphogenesis-wasm/src/lib.rs",
+    "name": "morphogenesis_preset_code",
+    "tags": [
+      "morphogenesis",
+      "wasm",
+      "abi"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis-wasm/src/lib.rs",
+    "tests": [
+      "tests::wasm_bridge_lifecycle_and_controls"
+    ]
+  },
+  {
+    "description": "Reports whether the reference kinetic model for a preset code is linearly Turing unstable.",
+    "filePath": "crates/simbiguity-morphogenesis-wasm/src/lib.rs",
+    "name": "morphogenesis_preset_turing_unstable",
+    "tags": [
+      "morphogenesis",
+      "wasm",
+      "abi"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis-wasm/src/lib.rs",
+    "tests": [
+      "tests::wasm_bridge_lifecycle_and_controls"
+    ]
+  },
+  {
+    "description": "Returns the element count of the flat summary readouts array.",
+    "filePath": "crates/simbiguity-morphogenesis-wasm/src/lib.rs",
+    "name": "morphogenesis_readouts_len",
+    "tags": [
+      "morphogenesis",
+      "wasm",
+      "abi"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis-wasm/src/lib.rs",
+    "tests": [
+      "tests::wasm_bridge_lifecycle_and_controls"
+    ]
+  },
+  {
+    "description": "Returns a pointer to the flat f64 summary readouts array.",
+    "filePath": "crates/simbiguity-morphogenesis-wasm/src/lib.rs",
+    "name": "morphogenesis_readouts_ptr",
+    "tags": [
+      "morphogenesis",
+      "wasm",
+      "abi"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis-wasm/src/lib.rs",
+    "tests": [
+      "tests::wasm_bridge_lifecycle_and_controls"
+    ]
+  },
+  {
+    "description": "Updates the inhibitor-to-activator diffusion ratio live on both body and tail domains.",
+    "filePath": "crates/simbiguity-morphogenesis-wasm/src/lib.rs",
+    "name": "morphogenesis_set_diffusion_ratio",
+    "tags": [
+      "morphogenesis",
+      "wasm",
+      "abi"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis-wasm/src/lib.rs",
+    "tests": [
+      "tests::wasm_bridge_lifecycle_and_controls"
+    ]
+  },
+  {
+    "description": "Updates Gray-Scott feed and kill parameters live on both body and tail domains.",
+    "filePath": "crates/simbiguity-morphogenesis-wasm/src/lib.rs",
+    "name": "morphogenesis_set_gray_scott",
+    "tags": [
+      "morphogenesis",
+      "wasm",
+      "abi"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis-wasm/src/lib.rs",
+    "tests": [
+      "tests::wasm_bridge_lifecycle_and_controls"
+    ]
+  },
+  {
+    "description": "Updates the uniform exponential domain growth rate on both body and tail simulations.",
+    "filePath": "crates/simbiguity-morphogenesis-wasm/src/lib.rs",
+    "name": "morphogenesis_set_growth",
+    "tags": [
+      "morphogenesis",
+      "wasm",
+      "abi"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis-wasm/src/lib.rs",
+    "tests": [
+      "tests::wasm_bridge_lifecycle_and_controls"
+    ]
+  },
+  {
+    "description": "Advances both the flat body and tapering tail simulations by steps increments of dt and refreshes readouts.",
+    "filePath": "crates/simbiguity-morphogenesis-wasm/src/lib.rs",
+    "name": "morphogenesis_step",
+    "tags": [
+      "morphogenesis",
+      "wasm",
+      "abi"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis-wasm/src/lib.rs",
+    "tests": [
+      "tests::wasm_bridge_lifecycle_and_controls"
+    ]
+  },
+  {
+    "description": "Returns a pointer to the row-major f64 tapering-tail activator concentration buffer.",
+    "filePath": "crates/simbiguity-morphogenesis-wasm/src/lib.rs",
+    "name": "morphogenesis_tail_activator_ptr",
+    "tags": [
+      "morphogenesis",
+      "wasm",
+      "abi"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis-wasm/src/lib.rs",
+    "tests": [
+      "tests::wasm_bridge_lifecycle_and_controls"
+    ]
+  },
+  {
+    "description": "Returns the circumferential grid height of the tapering tail cylinder.",
+    "filePath": "crates/simbiguity-morphogenesis-wasm/src/lib.rs",
+    "name": "morphogenesis_tail_height",
+    "tags": [
+      "morphogenesis",
+      "wasm",
+      "abi"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis-wasm/src/lib.rs",
+    "tests": [
+      "tests::wasm_bridge_lifecycle_and_controls"
+    ]
+  },
+  {
+    "description": "Returns the axial grid width of the tapering tail cylinder.",
+    "filePath": "crates/simbiguity-morphogenesis-wasm/src/lib.rs",
+    "name": "morphogenesis_tail_width",
+    "tags": [
+      "morphogenesis",
+      "wasm",
+      "abi"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis-wasm/src/lib.rs",
+    "tests": [
+      "tests::wasm_bridge_lifecycle_and_controls"
+    ]
+  },
+  {
+    "description": "Returns the body grid width in columns for the active morphogenesis scene.",
+    "filePath": "crates/simbiguity-morphogenesis-wasm/src/lib.rs",
+    "name": "morphogenesis_width",
+    "tags": [
+      "morphogenesis",
+      "wasm",
+      "abi"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis-wasm/src/lib.rs",
+    "tests": [
+      "tests::wasm_bridge_lifecycle_and_controls"
+    ]
   },
   {
     "description": "Picks the intact bulb with the highest power to rated-power ratio above BLOW_RATIO; ties go to the lowest id.",
@@ -36872,6 +37617,17 @@
       "tungsten-filament-bulbs"
     ],
     "testFile": "crates/simbiguity-colour/src/blackbody.rs"
+  },
+  {
+    "description": "Computes min/inverse-span normalization for a concentration grid while keeping low-contrast fields visually flat.",
+    "filePath": "site/demos/patterns/config.js",
+    "name": "normalizeField",
+    "tags": [
+      "morphogenesis",
+      "patterns",
+      "demo"
+    ],
+    "testFile": "site/demos/patterns/config.test.js"
   },
   {
     "description": "Collapses balanced generic type arguments in a demangled Rust symbol so repeated monomorphizations share one stem.",
@@ -38275,6 +39031,17 @@
       "demo"
     ],
     "testFile": "site/demos/neurons/state.test.js"
+  },
+  {
+    "description": "Parses the patterns demo URL hash into tab, coat preset, kinetic overrides, seed, and playback state.",
+    "filePath": "site/demos/patterns/config.js",
+    "name": "parseHash",
+    "tags": [
+      "morphogenesis",
+      "patterns",
+      "demo"
+    ],
+    "testFile": "site/demos/patterns/config.test.js"
   },
   {
     "description": "Parses the Perception demo URL hash fragment into a clamped, validated state object.",
@@ -42954,6 +43721,16 @@
     "testFile": "site/js/webgpu-photo-layout.test.js"
   },
   {
+    "description": "Resolves a morphogenesis preset slug or numeric code to its WASM bridge preset integer.",
+    "filePath": "site/js/engines/morphogenesis.js",
+    "name": "presetCodeFor",
+    "tags": [
+      "morphogenesis",
+      "bridge"
+    ],
+    "testFile": "site/js/engines/morphogenesis.test.js"
+  },
+  {
     "description": "Picks the rc-charging demo preset a set of hash tokens names: torch, then lc, else rc.",
     "filePath": "site/demos/rc-charging/state.js",
     "name": "presetFromTokens",
@@ -43035,6 +43812,19 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
+  },
+  {
+    "description": "Decodes a numeric WASM preset code (0..=8) into its corresponding morphogenesis Preset enum.",
+    "filePath": "crates/simbiguity-morphogenesis-wasm/src/lib.rs",
+    "name": "preset_from_code",
+    "tags": [
+      "morphogenesis",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis-wasm/src/lib.rs",
+    "tests": [
+      "tests::wasm_bridge_lifecycle_and_controls"
+    ]
   },
   {
     "description": "Maps a numeric bridge preset code 0 through 3 to the corresponding LandscapePreset variant.",
@@ -43698,6 +44488,32 @@
       "public-api"
     ],
     "testFile": "repo-rules/src/public_api_tests.rs"
+  },
+  {
+    "description": "Constructs a seeded pufferfish-maze Pattern on a periodic plane.",
+    "filePath": "crates/simbiguity-morphogenesis/src/presets.rs",
+    "name": "pufferfish",
+    "tags": [
+      "morphogenesis",
+      "presets"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis/tests/unit.rs",
+    "tests": [
+      "point_queries_set_fields_errors_and_presets_work"
+    ]
+  },
+  {
+    "description": "Returns the Gray-Scott pufferfish labyrinthine-maze model preset.",
+    "filePath": "crates/simbiguity-morphogenesis/src/presets.rs",
+    "name": "pufferfish_model",
+    "tags": [
+      "morphogenesis",
+      "presets"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis/tests/unit.rs",
+    "tests": [
+      "point_queries_set_fields_errors_and_presets_work"
+    ]
   },
   {
     "description": "Flame puffing frequency from its base diameter, 1.5 over root D after Cetegen and Ahmed; 10 Hz for a candle.",
@@ -46309,6 +47125,20 @@
     ],
     "tags": [
       "signals",
+      "demo"
+    ]
+  },
+  {
+    "description": "Renders all five patterns demo canvases and updates DOM readouts from a WASM simulation snapshot.",
+    "filePath": "site/demos/patterns/demo.js",
+    "name": "renderFrame",
+    "scenarios": [
+      "patterns-noise-resolving-into-leopard-spots",
+      "patterns-narrow-tail-makes-rings-body-makes-spots"
+    ],
+    "tags": [
+      "morphogenesis",
+      "patterns",
       "demo"
     ]
   },
@@ -49957,6 +50787,17 @@
     "testFile": "site/integration/webgpu-prototype.test.js"
   },
   {
+    "description": "Merges tab defaults, animal coat preset overrides, and explicit query parameters into a scene config.",
+    "filePath": "site/demos/patterns/config.js",
+    "name": "resolveSceneConfig",
+    "tags": [
+      "morphogenesis",
+      "patterns",
+      "demo"
+    ],
+    "testFile": "site/demos/patterns/config.test.js"
+  },
+  {
     "description": "Selects between direct CDP and Playwright backends according to explicit configuration, environment Chrome paths, and local availability.",
     "filePath": "scripts/shader-parity/webgl2-harness.js",
     "name": "resolveWebGL2Backend",
@@ -51235,6 +52076,22 @@
     "testFile": "site/integration/webgpu-prototype.test.js"
   },
   {
+    "description": "Resolves scenario configuration, initializes and warms up the WASM morphogenesis engine, and renders the scene.",
+    "filePath": "site/demos/patterns/demo.js",
+    "name": "runScenario",
+    "scenarios": [
+      "patterns-noise-resolving-into-leopard-spots",
+      "patterns-narrow-tail-makes-rings-body-makes-spots",
+      "patterns-gray-scott-mitosis-dividing-spots",
+      "patterns-diffusion-ratio-closing-the-turing-band"
+    ],
+    "tags": [
+      "morphogenesis",
+      "patterns",
+      "demo"
+    ]
+  },
+  {
     "description": "Orchestrates headless SwiftShader WebGL2 rendering of pbr.frag variants and summarizes interior parity error metrics against reference math.",
     "filePath": "scripts/shader-parity/shadow-filter.js",
     "name": "runShadowParityInBrowser",
@@ -51539,6 +52396,19 @@
     "testFile": "crates/simbiguity-plants/src/fall/tests.rs"
   },
   {
+    "description": "Performs bilinear sampling on the tapering tail cylinder concentration grid with periodic circumference wrapping.",
+    "filePath": "site/demos/patterns/render.js",
+    "name": "sampleBilinearTail",
+    "scenarios": [
+      "patterns-narrow-tail-makes-rings-body-makes-spots"
+    ],
+    "tags": [
+      "morphogenesis",
+      "patterns",
+      "render"
+    ]
+  },
+  {
     "description": "Samples horizontal velocity vectors on a coarse stride across wet moving cells for canvas flow arrows.",
     "filePath": "site/demos/rivers/render.js",
     "name": "sampleFlowArrows",
@@ -51558,6 +52428,17 @@
       "demo"
     ],
     "testFile": "site/demos/clouds/clouds.test.js"
+  },
+  {
+    "description": "Interpolates a normalized concentration value into an RGB triple from a named animal-coat palette.",
+    "filePath": "site/demos/patterns/config.js",
+    "name": "samplePalette",
+    "tags": [
+      "morphogenesis",
+      "patterns",
+      "demo"
+    ],
+    "testFile": "site/demos/patterns/config.test.js"
   },
   {
     "description": "Bilinearly interpolates a 2D terrain or roughness grid at world XZ coordinates.",
@@ -58288,6 +59169,21 @@
     "testFile": "site/demos/winter/controls.test.js"
   },
   {
+    "description": "Synchronizes slider positions and displayed parameter values from the latest WASM simulation snapshot.",
+    "filePath": "site/demos/patterns/readouts.js",
+    "name": "syncControlsFromSnap",
+    "scenarios": [
+      "patterns-noise-resolving-into-leopard-spots",
+      "patterns-gray-scott-mitosis-dividing-spots",
+      "patterns-diffusion-ratio-closing-the-turing-band"
+    ],
+    "tags": [
+      "morphogenesis",
+      "patterns",
+      "demo"
+    ]
+  },
+  {
     "description": "Synchronizes all Bioelectric demo sliders, dropdowns, checkboxes, and readout spans from state.",
     "filePath": "site/demos/bioelectric/controls.js",
     "name": "syncControlsFromState",
@@ -58607,6 +59503,19 @@
       "cloth-and-rope"
     ],
     "testFile": "crates/simbiguity-physics/src/cloth_scenes.rs"
+  },
+  {
+    "description": "Evaluates the 2D centerline spline for the curving animal tail silhouette.",
+    "filePath": "site/demos/patterns/render.js",
+    "name": "tailSpine",
+    "scenarios": [
+      "patterns-narrow-tail-makes-rings-body-makes-spots"
+    ],
+    "tags": [
+      "morphogenesis",
+      "patterns",
+      "render"
+    ]
   },
   {
     "description": "Reads one quoted string with escapes from the front of a value, returning the rest.",
@@ -60292,6 +61201,19 @@
     "testFile": "crates/simbiguity-turbid-wasm/src/eval_tests.rs"
   },
   {
+    "description": "Tests whether a reaction-diffusion model satisfies all four Turing diffusion-driven instability conditions.",
+    "filePath": "crates/simbiguity-morphogenesis/src/stability.rs",
+    "name": "turing_unstable",
+    "tags": [
+      "morphogenesis",
+      "stability"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis/tests/unit.rs",
+    "tests": [
+      "stability_dispersion_matches_band_and_critical_ratio"
+    ]
+  },
+  {
     "description": "The angle of the rotation taking one orientation to another, the short way round.",
     "filePath": "crates/simbiguity-physics/src/ccd.rs",
     "name": "turn_angle",
@@ -60634,6 +61556,19 @@
     "testFile": "crates/simbiguity-sky/src/tides.rs"
   },
   {
+    "description": "Computes the exact unstable wavenumber interval (k_min, k_max) where Re(lambda(k)) > 0.",
+    "filePath": "crates/simbiguity-morphogenesis/src/stability.rs",
+    "name": "unstable_band",
+    "tags": [
+      "morphogenesis",
+      "stability"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis/tests/unit.rs",
+    "tests": [
+      "stability_dispersion_matches_band_and_critical_ratio"
+    ]
+  },
+  {
     "description": "Maps a budgeted scalar or SIMD WASM filename to its corresponding unstripped release build path.",
     "filePath": "scripts/wasm-size.js",
     "name": "unstrippedPathFor",
@@ -60743,6 +61678,20 @@
       "demo"
     ],
     "testFile": "site/demos/tides/readouts.test.js"
+  },
+  {
+    "description": "Toggles Gray-Scott slider visibility, play button text, and tab/coat ARIA selection states.",
+    "filePath": "site/demos/patterns/readouts.js",
+    "name": "updateControlsVisibility",
+    "scenarios": [
+      "patterns-noise-resolving-into-leopard-spots",
+      "patterns-gray-scott-mitosis-dividing-spots"
+    ],
+    "tags": [
+      "morphogenesis",
+      "patterns",
+      "demo"
+    ]
   },
   {
     "description": "Writes formatted cortex EEG readouts into the DOM.",
@@ -60885,6 +61834,22 @@
     "tags": [
       "locomotion",
       "gaits-demo"
+    ]
+  },
+  {
+    "description": "Writes formatted morphogenesis simulation readouts and status badges into the patterns demo DOM.",
+    "filePath": "site/demos/patterns/readouts.js",
+    "name": "updateReadouts",
+    "scenarios": [
+      "patterns-noise-resolving-into-leopard-spots",
+      "patterns-narrow-tail-makes-rings-body-makes-spots",
+      "patterns-gray-scott-mitosis-dividing-spots",
+      "patterns-diffusion-ratio-closing-the-turing-band"
+    ],
+    "tags": [
+      "morphogenesis",
+      "patterns",
+      "demo"
     ]
   },
   {
@@ -61385,6 +62350,19 @@
     "filePath": "crates/simbiguity-turbid/src/diffusion.rs",
     "name": "validate_diffusion_inputs",
     "testFile": "crates/simbiguity-turbid/src/diffusion.rs"
+  },
+  {
+    "description": "Validates that reaction-diffusion grid dimensions are at least 2x2.",
+    "filePath": "crates/simbiguity-morphogenesis/src/domain.rs",
+    "name": "validate_dims",
+    "tags": [
+      "morphogenesis",
+      "domain"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis/tests/unit.rs",
+    "tests": [
+      "domain_geometry_metrics_and_validation"
+    ]
   },
   {
     "description": "Trims a changelog fragment body and enforces that it is non-empty and begins with a Markdown bullet.",
@@ -63569,6 +64547,19 @@
     "testFile": "crates/simbiguity-signals/src/tests.rs"
   },
   {
+    "description": "Attaches pointer listeners for painting activator spots onto skin/tail canvases and picking (F, k) map regimes.",
+    "filePath": "site/demos/patterns/demo.js",
+    "name": "wireCanvasInteractions",
+    "scenarios": [
+      "patterns-gray-scott-mitosis-dividing-spots"
+    ],
+    "tags": [
+      "morphogenesis",
+      "patterns",
+      "demo"
+    ]
+  },
+  {
     "description": "Binds a checkbox input to a boolean flag on the Signals demo state.",
     "filePath": "site/demos/signals/controls.js",
     "name": "wireCheckbox",
@@ -63615,6 +64606,19 @@
     "tags": [
       "locomotion",
       "gaits-demo"
+    ]
+  },
+  {
+    "description": "Attaches DOM event listeners for scenario tabs, coat preset pills, playback buttons, and kinetic sliders.",
+    "filePath": "site/demos/patterns/demo.js",
+    "name": "wireControls",
+    "scenarios": [
+      "patterns-noise-resolving-into-leopard-spots"
+    ],
+    "tags": [
+      "morphogenesis",
+      "patterns",
+      "demo"
     ]
   },
   {
@@ -65224,6 +66228,16 @@
     "testFile": "site/integration/lightning-wasm.test.js"
   },
   {
+    "description": "Wraps a validated morphogenesis WASM bridge into high-level scene creation, stepping, and snapshot methods.",
+    "filePath": "site/js/engines/morphogenesis.js",
+    "name": "wrapBridge",
+    "tags": [
+      "morphogenesis",
+      "bridge"
+    ],
+    "testFile": "site/js/engines/morphogenesis.test.js"
+  },
+  {
     "description": "Constructs the CausticPool class and fresnelTransmittance helper bound to a verified optics Bridge.",
     "filePath": "site/js/engines/optics.js",
     "name": "wrapBridge",
@@ -66570,6 +67584,32 @@
       "bingham"
     ],
     "testFile": "crates/simbiguity-lava/src/tests.rs"
+  },
+  {
+    "description": "Constructs a seeded zebra-stripe Pattern on a periodic plane.",
+    "filePath": "crates/simbiguity-morphogenesis/src/presets.rs",
+    "name": "zebra",
+    "tags": [
+      "morphogenesis",
+      "presets"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis/tests/unit.rs",
+    "tests": [
+      "point_queries_set_fields_errors_and_presets_work"
+    ]
+  },
+  {
+    "description": "Returns the Gray-Scott zebra-stripe reaction-diffusion model preset.",
+    "filePath": "crates/simbiguity-morphogenesis/src/presets.rs",
+    "name": "zebra_model",
+    "tags": [
+      "morphogenesis",
+      "presets"
+    ],
+    "testFile": "crates/simbiguity-morphogenesis/tests/unit.rs",
+    "tests": [
+      "point_queries_set_fields_errors_and_presets_work"
+    ]
   },
   {
     "description": "Preetham's zenith chromaticity polynomial in turbidity and sun zenith angle.",

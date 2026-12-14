@@ -292,6 +292,13 @@ pub use simbiguity_aeolian as aeolian;
 #[cfg(feature = "lava")]
 pub use simbiguity_lava as lava;
 
+/// Turing reaction–diffusion coat patterns: Gray–Scott, Schnakenberg, and
+/// Gierer–Meinhardt kinetics on periodic planes, cylinders, tapering tails,
+/// and growing domains with linear-stability dispersion analysis
+/// (`simbiguity-morphogenesis`).
+#[cfg(feature = "morphogenesis")]
+pub use simbiguity_morphogenesis as morphogenesis;
+
 /// The names most programs need, in one `use`.
 ///
 /// ```
@@ -392,6 +399,13 @@ pub mod prelude {
     #[cfg(feature = "moisture")]
     pub use simbiguity_moisture::{
         AmbientAir, Boundary, MoistureError, MoistureInput, Sheet, SheetMaterial,
+    };
+    #[cfg(feature = "morphogenesis")]
+    pub use simbiguity_morphogenesis::{
+        critical_diffusion_ratio, dispersion, fastest_wavelength, fastest_wavenumber,
+        growth_rate_at, turing_unstable, unstable_band, DispersionPoint, Domain, DomainKind,
+        GiererMeinhardt, GrayScott, Jacobian, Model, MorphogenesisError, Pattern, PatternInput,
+        PatternSnapshot, PatternState, Preset, Schnakenberg,
     };
     #[cfg(feature = "neurons")]
     pub use simbiguity_neurons::{

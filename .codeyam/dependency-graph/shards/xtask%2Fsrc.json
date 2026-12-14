@@ -631,8 +631,6 @@
     "xtask/src/bench_fixtures.rs::BenchResult": {
       "filePath": "xtask/src/bench_fixtures.rs",
       "importedBy": [
-        "xtask/src/bench.rs::check_bench",
-        "xtask/src/bench.rs::gate_ratios",
         "xtask/src/bench_fixtures.rs::bench",
         "xtask/src/bench_fixtures.rs::bench_advect_32_cubed",
         "xtask/src/bench_fixtures.rs::bench_cloth_64x64",
@@ -646,7 +644,9 @@
         "xtask/src/bench_fixtures.rs::run_all",
         "xtask/src/bench_fixtures.rs::run_single",
         "xtask/src/bench_fixtures.rs::simd_speedup_summary",
-        "xtask/src/bench_fixtures.rs::to_json"
+        "xtask/src/bench_fixtures.rs::to_json",
+        "xtask/src/bench.rs::check_bench",
+        "xtask/src/bench.rs::gate_ratios"
       ],
       "imports": [
         "xtask/src/bench_fixtures.rs::BenchResult::median_us",
@@ -703,8 +703,8 @@
     "xtask/src/bench_fixtures.rs::SIMD_SPEEDUP_PAIRS": {
       "filePath": "xtask/src/bench_fixtures.rs",
       "importedBy": [
-        "xtask/src/bench.rs::check_bench",
-        "xtask/src/bench_fixtures.rs::simd_speedup_summary"
+        "xtask/src/bench_fixtures.rs::simd_speedup_summary",
+        "xtask/src/bench.rs::check_bench"
       ],
       "imports": [],
       "name": "SIMD_SPEEDUP_PAIRS"
@@ -1027,9 +1027,9 @@
     "xtask/src/bench_fixtures.rs::run_single": {
       "filePath": "xtask/src/bench_fixtures.rs",
       "importedBy": [
+        "xtask/src/bench_fixtures.rs::run_all",
         "xtask/src/bench.rs::check_bench",
-        "xtask/src/bench.rs::run",
-        "xtask/src/bench_fixtures.rs::run_all"
+        "xtask/src/bench.rs::run"
       ],
       "imports": [
         "crates/simbiguity-circuits-view/src/lib.rs::CircuitView",
@@ -2962,9 +2962,9 @@
     "xtask/src/fit_material_specs.rs::Bounds": {
       "filePath": "xtask/src/fit_material_specs.rs",
       "importedBy": [
+        "xtask/src/fit_material_specs.rs::family_bounds",
         "xtask/src/fit_material.rs::coordinate_sweep",
-        "xtask/src/fit_material.rs::pattern_accelerate",
-        "xtask/src/fit_material_specs.rs::family_bounds"
+        "xtask/src/fit_material.rs::pattern_accelerate"
       ],
       "imports": [
         "xtask/src/fit_material_specs.rs::Bounds::hi",
@@ -3111,6 +3111,8 @@
     "xtask/src/fit_material_specs.rs::FittedParams": {
       "filePath": "xtask/src/fit_material_specs.rs",
       "importedBy": [
+        "xtask/src/fit_material_specs.rs::bake_params",
+        "xtask/src/fit_material_specs.rs::build_params",
         "xtask/src/fit_material.rs::CandidateState",
         "xtask/src/fit_material.rs::CandidateState::params",
         "xtask/src/fit_material.rs::FitResult",
@@ -3118,9 +3120,7 @@
         "xtask/src/fit_material.rs::calibrate_albedo_gain",
         "xtask/src/fit_material.rs::eval_candidate",
         "xtask/src/fit_material_format.rs::write_rust_const",
-        "xtask/src/fit_material_format.rs::write_toml_params",
-        "xtask/src/fit_material_specs.rs::bake_params",
-        "xtask/src/fit_material_specs.rs::build_params"
+        "xtask/src/fit_material_format.rs::write_toml_params"
       ],
       "imports": [
         "crates/simbiguity-texture/src/cloth.rs::ClothParams",
@@ -3278,14 +3278,14 @@
     "xtask/src/fit_material_specs.rs::TargetSpec": {
       "filePath": "xtask/src/fit_material_specs.rs",
       "importedBy": [
+        "xtask/src/fit_material_specs.rs::TARGETS",
+        "xtask/src/fit_material_specs.rs::build_params",
+        "xtask/src/fit_material_specs.rs::resolve_target_albedo",
         "xtask/src/fit_material.rs::calibrate_albedo_gain",
         "xtask/src/fit_material.rs::coordinate_sweep",
         "xtask/src/fit_material.rs::eval_candidate",
         "xtask/src/fit_material.rs::fit_one",
-        "xtask/src/fit_material.rs::pattern_accelerate",
-        "xtask/src/fit_material_specs.rs::TARGETS",
-        "xtask/src/fit_material_specs.rs::build_params",
-        "xtask/src/fit_material_specs.rs::resolve_target_albedo"
+        "xtask/src/fit_material.rs::pattern_accelerate"
       ],
       "imports": [
         "xtask/src/fit_material_specs.rs::Family",
@@ -3653,6 +3653,7 @@
     "xtask/src/glb_write.rs::Doc": {
       "filePath": "xtask/src/glb_write.rs",
       "importedBy": [
+        "xtask/src/import_prim_tests.rs::glb_of",
         "xtask/src/glb_write.rs::chair",
         "xtask/src/glb_write.rs::cube",
         "xtask/src/glb_write.rs::skinned_cube",
@@ -3661,8 +3662,7 @@
         "xtask/src/import_mesh_tests.rs::normals_use_the_inverse_transpose",
         "xtask/src/import_mesh_tests.rs::parent_transforms_multiply_into_children",
         "xtask/src/import_mesh_tests.rs::shared_meshes_are_instanced_per_node",
-        "xtask/src/import_mesh_tests.rs::tri_doc",
-        "xtask/src/import_prim_tests.rs::glb_of"
+        "xtask/src/import_mesh_tests.rs::tri_doc"
       ],
       "imports": [
         "xtask/src/glb_write.rs::Bin",
@@ -3913,6 +3913,7 @@
     "xtask/src/glb_write.rs::Node": {
       "filePath": "xtask/src/glb_write.rs",
       "importedBy": [
+        "xtask/src/import_prim_tests.rs::glb_of",
         "xtask/src/glb_write.rs::Doc",
         "xtask/src/glb_write.rs::Doc::nodes",
         "xtask/src/glb_write.rs::chair",
@@ -3928,8 +3929,7 @@
         "xtask/src/import_mesh_tests.rs::rotation_turns_positions_and_normals",
         "xtask/src/import_mesh_tests.rs::shared_meshes_are_instanced_per_node",
         "xtask/src/import_mesh_tests.rs::translation_is_baked_in",
-        "xtask/src/import_mesh_tests.rs::tri_doc",
-        "xtask/src/import_prim_tests.rs::glb_of"
+        "xtask/src/import_mesh_tests.rs::tri_doc"
       ],
       "imports": [
         "xtask/src/glb_write.rs::Mat::name",
@@ -4030,6 +4030,8 @@
     "xtask/src/glb_write.rs::Prim": {
       "filePath": "xtask/src/glb_write.rs",
       "importedBy": [
+        "xtask/src/import_prim_tests.rs::glb_of",
+        "xtask/src/import_prim_tests.rs::quad",
         "xtask/src/glb_write.rs::Doc",
         "xtask/src/glb_write.rs::Doc::meshes",
         "xtask/src/glb_write.rs::Prim::from_mesh",
@@ -4037,9 +4039,7 @@
         "xtask/src/glb_write.rs::cube",
         "xtask/src/import_mesh_tests.rs::normals_use_the_inverse_transpose",
         "xtask/src/import_mesh_tests.rs::prim_from_mesh_flips_v_for_gltf",
-        "xtask/src/import_mesh_tests.rs::tri_prim",
-        "xtask/src/import_prim_tests.rs::glb_of",
-        "xtask/src/import_prim_tests.rs::quad"
+        "xtask/src/import_mesh_tests.rs::tri_prim"
       ],
       "imports": [
         "crates/simbiguity-render/src/mesh.rs::Mesh",
@@ -6589,6 +6589,16 @@
         "xtask/src/gltf.rs::__file_root__",
         "xtask/src/gltf.rs::parse_material_transmission",
         "xtask/src/gltf_tests.rs::parse_material_transmission_reads_khr_extensions_and_warns_on_textures",
+        "xtask/src/import_prim_tests.rs::attribute_warnings_name_what_was_dropped",
+        "xtask/src/import_prim_tests.rs::no_indices_means_in_order",
+        "xtask/src/release.rs::run",
+        "xtask/src/report.rs::CapabilityReport",
+        "xtask/src/report.rs::CapabilityReport::references",
+        "xtask/src/report.rs::CrateInput",
+        "xtask/src/report.rs::CrateInput::capabilities",
+        "xtask/src/report.rs::CrateInput::sources",
+        "xtask/src/report.rs::__file_root__",
+        "xtask/src/report_tests.rs::input",
         "xtask/src/import_mesh.rs::check_extensions",
         "xtask/src/import_mesh.rs::import_glb",
         "xtask/src/import_mesh.rs::local_transform",
@@ -6604,23 +6614,8 @@
         "xtask/src/import_prim.rs::mesh_primitives",
         "xtask/src/import_prim.rs::read_indices",
         "xtask/src/import_prim.rs::read_streams",
-        "xtask/src/import_prim_tests.rs::attribute_warnings_name_what_was_dropped",
-        "xtask/src/import_prim_tests.rs::no_indices_means_in_order",
         "xtask/src/main_tests.rs::__file_root__",
         "xtask/src/realism_tests.rs::moonlit_still_scene_payload_and_cli_work",
-        "xtask/src/release.rs::changelog",
-        "xtask/src/release.rs::changelog_section",
-        "xtask/src/release.rs::commit_folded_changelog",
-        "xtask/src/release.rs::prepare_release_changelog",
-        "xtask/src/release.rs::readme",
-        "xtask/src/release.rs::run",
-        "xtask/src/report.rs::CapabilityReport",
-        "xtask/src/report.rs::CapabilityReport::references",
-        "xtask/src/report.rs::CrateInput",
-        "xtask/src/report.rs::CrateInput::capabilities",
-        "xtask/src/report.rs::CrateInput::sources",
-        "xtask/src/report.rs::__file_root__",
-        "xtask/src/report_tests.rs::input",
         "xtask/src/shader_parity_p0_tests.rs::composite_reference_json_and_section_writers_emit_complete_payload",
         "xtask/src/shader_parity_p0_tests.rs::pbr_reference_json_and_section_writers_emit_complete_payload",
         "xtask/src/shader_parity_p0_tests.rs::shader_parity_json_helpers_format_valid_json",
@@ -6708,7 +6703,6 @@
         "xtask/src/fit_material.rs::run",
         "xtask/src/main.rs::import_mesh_cmd",
         "xtask/src/main.rs::repo_root",
-        "xtask/src/main.rs::run_subcommand",
         "xtask/src/main.rs::sample_glb_cmd",
         "xtask/src/main.rs::site_report",
         "xtask/src/realism_breakdown.rs::breakdown_cmd",
@@ -6717,8 +6711,6 @@
         "xtask/src/realism_demos.rs::run_cmd",
         "xtask/src/realism_ground_truth.rs::ground_truth_cmd",
         "xtask/src/realism_twinkle.rs::twinkle_cmd",
-        "xtask/src/release.rs::changelog",
-        "xtask/src/release.rs::readme",
         "xtask/src/release.rs::run",
         "xtask/src/shader_parity.rs::run",
         "xtask/src/webgpu_prototype.rs::run"
@@ -6728,14 +6720,12 @@
         "args",
         "as_str",
         "breakdown_cmd",
-        "changelog",
         "check_bench",
         "check_cmd",
         "collect",
         "first",
         "ground_truth_cmd",
         "map",
-        "readme",
         "reference_cmd",
         "run",
         "run_cmd",
@@ -9808,10 +9798,10 @@
     "xtask/src/realism_demos.rs::DemoFloor": {
       "filePath": "xtask/src/realism_demos.rs",
       "importedBy": [
+        "xtask/src/realism_ground_truth.rs::check_ground_truth_floor",
         "xtask/src/realism_demos.rs::check_floors",
         "xtask/src/realism_demos.rs::check_single_demo_floor",
         "xtask/src/realism_demos.rs::parse_floors",
-        "xtask/src/realism_ground_truth.rs::check_ground_truth_floor",
         "xtask/src/realism_tests.rs::house_side_by_side_and_broken_room_fail_floor",
         "xtask/src/realism_tests.rs::parse_floors_handles_valid_and_invalid_inputs"
       ],
@@ -10253,8 +10243,8 @@
     "xtask/src/realism_demos.rs::check_cmd": {
       "filePath": "xtask/src/realism_demos.rs",
       "importedBy": [
-        "xtask/src/main.rs::main",
         "xtask/src/realism.rs::__file_root__",
+        "xtask/src/main.rs::main",
         "xtask/src/realism_tests.rs::cli_handlers_reject_invalid_arguments"
       ],
       "imports": [
@@ -10358,8 +10348,8 @@
     "xtask/src/realism_demos.rs::evaluate_for_report": {
       "filePath": "xtask/src/realism_demos.rs",
       "importedBy": [
-        "xtask/src/main.rs::site_report",
         "xtask/src/realism.rs::__file_root__",
+        "xtask/src/main.rs::site_report",
         "xtask/src/realism_demos.rs::run_cmd"
       ],
       "imports": [
@@ -10476,10 +10466,10 @@
     "xtask/src/realism_demos.rs::parse_samples_arg": {
       "filePath": "xtask/src/realism_demos.rs",
       "importedBy": [
+        "xtask/src/realism_ground_truth.rs::ground_truth_cmd",
         "xtask/src/realism_demos.rs::check_cmd",
         "xtask/src/realism_demos.rs::reference_cmd",
-        "xtask/src/realism_demos.rs::run_cmd",
-        "xtask/src/realism_ground_truth.rs::ground_truth_cmd"
+        "xtask/src/realism_demos.rs::run_cmd"
       ],
       "imports": [
         "xtask/src/realism_demos.rs::RealismScore::samples"
@@ -10508,8 +10498,8 @@
     "xtask/src/realism_demos.rs::reference_cmd": {
       "filePath": "xtask/src/realism_demos.rs",
       "importedBy": [
-        "xtask/src/main.rs::main",
-        "xtask/src/realism.rs::__file_root__"
+        "xtask/src/realism.rs::__file_root__",
+        "xtask/src/main.rs::main"
       ],
       "imports": [
         "crates/simbiguity-reference/src/flip.rs::DEFAULT_HEIGHT",
@@ -10565,8 +10555,8 @@
     "xtask/src/realism_demos.rs::run_cmd": {
       "filePath": "xtask/src/realism_demos.rs",
       "importedBy": [
-        "xtask/src/main.rs::main",
         "xtask/src/realism.rs::__file_root__",
+        "xtask/src/main.rs::main",
         "xtask/src/realism_tests.rs::cli_handlers_reject_invalid_arguments"
       ],
       "imports": [
@@ -10798,8 +10788,8 @@
     "xtask/src/realism_ground_truth.rs::ground_truth_cmd": {
       "filePath": "xtask/src/realism_ground_truth.rs",
       "importedBy": [
-        "xtask/src/main.rs::main",
-        "xtask/src/realism.rs::__file_root__"
+        "xtask/src/realism.rs::__file_root__",
+        "xtask/src/main.rs::main"
       ],
       "imports": [
         "crates/simbiguity-reference/src/ground_truth/colorchecker.rs::Illuminant",
@@ -12276,8 +12266,8 @@
     "xtask/src/realism_twinkle.rs::twinkle_cmd": {
       "filePath": "xtask/src/realism_twinkle.rs",
       "importedBy": [
-        "xtask/src/main.rs::main",
         "xtask/src/realism.rs::__file_root__",
+        "xtask/src/main.rs::main",
         "xtask/src/realism_tests.rs::moonlit_still_scene_payload_and_cli_work"
       ],
       "imports": [
@@ -12370,12 +12360,9 @@
     "xtask/src/release.rs::changelog_section": {
       "filePath": "xtask/src/release.rs",
       "importedBy": [
-        "xtask/src/release.rs::prepare_release_changelog"
+        "xtask/src/release.rs::run"
       ],
-      "imports": [
-        "xtask/src/main.rs::__file_root__",
-        "xtask/src/release.rs::changelog"
-      ],
+      "imports": [],
       "name": "changelog_section",
       "namedMethods": [
         "any",
@@ -12454,7 +12441,6 @@
       "filePath": "xtask/src/release.rs",
       "importedBy": [
         "xtask/src/release.rs::check_tree_ready",
-        "xtask/src/release.rs::commit_folded_changelog",
         "xtask/src/release.rs::run"
       ],
       "imports": [],
@@ -12528,7 +12514,6 @@
     "xtask/src/release.rs::read": {
       "filePath": "xtask/src/release.rs",
       "importedBy": [
-        "xtask/src/release.rs::prepare_release_changelog",
         "xtask/src/release.rs::run"
       ],
       "imports": [],
@@ -12555,29 +12540,25 @@
     "xtask/src/release.rs::run": {
       "filePath": "xtask/src/release.rs",
       "importedBy": [
-        "xtask/src/main.rs::main",
         "xtask/src/release.rs::check_listings_current",
-        "xtask/src/release.rs::parse_args"
+        "xtask/src/release.rs::parse_args",
+        "xtask/src/main.rs::main"
       ],
       "imports": [
         "xtask/src/main.rs::__file_root__",
-        "xtask/src/release.rs::changelog",
+        "xtask/src/release.rs::changelog_section",
         "xtask/src/release.rs::check_listings_current",
         "xtask/src/release.rs::check_tree_ready",
         "xtask/src/release.rs::check_workspace_version",
-        "xtask/src/release.rs::commit_folded_changelog",
         "xtask/src/release.rs::git",
         "xtask/src/release.rs::parse_args",
         "xtask/src/release.rs::parse_semver",
-        "xtask/src/release.rs::prepare_release_changelog",
         "xtask/src/release.rs::read"
       ],
       "name": "run",
       "namedMethods": [
         "as_str",
-        "differences",
-        "is_empty",
-        "len"
+        "differences"
       ]
     },
     "xtask/src/release.rs::workspace_version": {
@@ -12600,8 +12581,8 @@
     "xtask/src/report.rs::Build": {
       "filePath": "xtask/src/report.rs",
       "importedBy": [
-        "xtask/src/main.rs::site_report",
-        "xtask/src/report.rs::to_json"
+        "xtask/src/report.rs::to_json",
+        "xtask/src/main.rs::site_report"
       ],
       "imports": [
         "xtask/src/report.rs::Build::commit",
@@ -12837,8 +12818,8 @@
     "xtask/src/report.rs::CrateInput": {
       "filePath": "xtask/src/report.rs",
       "importedBy": [
-        "xtask/src/main.rs::site_report",
-        "xtask/src/report.rs::join"
+        "xtask/src/report.rs::join",
+        "xtask/src/main.rs::site_report"
       ],
       "imports": [
         "xtask/src/libtest_output.rs::TestResult",
@@ -13454,10 +13435,10 @@
     "xtask/src/report.rs::RealismDemoReport": {
       "filePath": "xtask/src/report.rs",
       "importedBy": [
-        "xtask/src/realism_demos.rs::evaluate_for_report",
         "xtask/src/report.rs::Report",
         "xtask/src/report.rs::Report::realism",
-        "xtask/src/report.rs::write_realism_json"
+        "xtask/src/report.rs::write_realism_json",
+        "xtask/src/realism_demos.rs::evaluate_for_report"
       ],
       "imports": [
         "xtask/src/report.rs::CrateReport::passed",
@@ -20458,10 +20439,10 @@
         "xtask/src/main.rs"
       ],
       "importedBy": [
+        "xtask/src/walk_path.rs",
         "xtask/src/main.rs",
         "xtask/src/simd_tests.rs",
-        "xtask/src/simd_tests.rs",
-        "xtask/src/walk_path.rs"
+        "xtask/src/simd_tests.rs"
       ],
       "imports": [
         "xtask/src/main.rs",
@@ -20482,19 +20463,19 @@
         "xtask/src/main.rs"
       ],
       "imports": [
-        "crates/simbiguity-reference/src/flip.rs",
-        "crates/simbiguity-reference/src/flip.rs",
-        "crates/simbiguity-reference/src/flip.rs",
         "crates/simbiguity-reference/src/image.rs",
+        "crates/simbiguity-reference/src/flip.rs",
         "crates/simbiguity-reference/src/render.rs",
         "crates/simbiguity-reference/src/render.rs",
+        "crates/simbiguity-reference/src/flip.rs",
+        "crates/simbiguity-reference/src/flip.rs",
+        "crates/simbiguity-render/src/bake/baker.rs",
+        "crates/simbiguity-render/src/bake.rs",
         "crates/simbiguity-render-wasm/src/flagship.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
         "crates/simbiguity-render/src/bake.rs",
-        "crates/simbiguity-render/src/bake.rs",
-        "crates/simbiguity-render/src/bake/baker.rs",
         "crates/simbiguity-render/src/bake/baker.rs"
       ],
       "namedMethods": [
@@ -20512,30 +20493,30 @@
         "crates/simbiguity-math/src/mat.rs",
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-reference/src/flip.rs",
-        "crates/simbiguity-reference/src/flip.rs",
-        "crates/simbiguity-reference/src/flip.rs",
         "crates/simbiguity-reference/src/render.rs",
         "crates/simbiguity-reference/src/render.rs",
+        "crates/simbiguity-reference/src/flip.rs",
+        "crates/simbiguity-reference/src/flip.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/bake/baker.rs",
+        "crates/simbiguity-render/src/bake/baker.rs",
+        "crates/simbiguity-render/src/bake/baker.rs",
+        "crates/simbiguity-render/src/bake.rs",
+        "crates/simbiguity-render/src/bake.rs",
+        "crates/simbiguity-render/src/mesh.rs",
+        "crates/simbiguity-render/src/camera.rs",
         "crates/simbiguity-render-wasm/src/flagship.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
-        "crates/simbiguity-render/src/bake.rs",
-        "crates/simbiguity-render/src/bake.rs",
-        "crates/simbiguity-render/src/bake/baker.rs",
-        "crates/simbiguity-render/src/bake/baker.rs",
-        "crates/simbiguity-render/src/bake/baker.rs",
-        "crates/simbiguity-render/src/camera.rs",
-        "crates/simbiguity-render/src/mesh.rs",
-        "crates/simbiguity-render/src/scene.rs",
-        "crates/simbiguity-render/src/scene.rs",
-        "crates/simbiguity-render/src/scene.rs",
+        "xtask/src/bake.rs",
+        "xtask/src/main.rs",
         "xtask/src/bake.rs",
         "xtask/src/bake.rs",
         "xtask/src/bake.rs",
-        "xtask/src/bake.rs",
-        "xtask/src/bake.rs",
-        "xtask/src/main.rs"
+        "xtask/src/bake.rs"
       ]
     },
     "xtask/src/bench.rs": {
@@ -20589,29 +20570,25 @@
         "xtask/src/simd_tests.rs"
       ],
       "imports": [
+        "xtask/src/cpu_clock.rs",
+        "crates/simbiguity-circuits/src/netlist.rs",
+        "crates/simbiguity-circuits/src/netlist.rs",
         "crates/simbiguity-circuits-view/src/lib.rs",
-        "crates/simbiguity-circuits/src/component.rs",
-        "crates/simbiguity-circuits/src/netlist.rs",
-        "crates/simbiguity-circuits/src/netlist.rs",
-        "crates/simbiguity-circuits/src/sim.rs",
         "crates/simbiguity-core/src/rng.rs",
         "crates/simbiguity-core/src/simulation.rs",
-        "crates/simbiguity-core/src/simulation.rs",
-        "crates/simbiguity-fluids/src/advect.rs",
-        "crates/simbiguity-fluids/src/advect.rs",
-        "crates/simbiguity-fluids/src/emitters.rs",
+        "crates/simbiguity-fluids/src/grid.rs",
+        "crates/simbiguity-fluids/src/grid.rs",
+        "crates/simbiguity-fluids/src/grid.rs",
+        "crates/simbiguity-fluids/src/poisson.rs",
+        "crates/simbiguity-fluids/src/poisson.rs",
+        "crates/simbiguity-fluids/src/poisson.rs",
+        "crates/simbiguity-fluids/src/poisson.rs",
         "crates/simbiguity-fluids/src/flip.rs",
         "crates/simbiguity-fluids/src/flip/types.rs",
         "crates/simbiguity-fluids/src/flip/types.rs",
-        "crates/simbiguity-fluids/src/grid.rs",
-        "crates/simbiguity-fluids/src/grid.rs",
-        "crates/simbiguity-fluids/src/grid.rs",
-        "crates/simbiguity-fluids/src/poisson.rs",
-        "crates/simbiguity-fluids/src/poisson.rs",
-        "crates/simbiguity-fluids/src/poisson.rs",
-        "crates/simbiguity-fluids/src/poisson.rs",
-        "crates/simbiguity-math/src/linsolve.rs",
+        "crates/simbiguity-fluids/src/emitters.rs",
         "crates/simbiguity-math/src/mat.rs",
+        "crates/simbiguity-math/src/linsolve.rs",
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-physics/src/cloth.rs",
         "crates/simbiguity-physics/src/cloth.rs",
@@ -20622,14 +20599,18 @@
         "crates/simbiguity-texture/src/wood.rs",
         "crates/simbiguity-texture/src/wood.rs",
         "crates/simbiguity-texture/src/wood.rs",
-        "xtask/src/cpu_clock.rs",
-        "xtask/src/cpu_clock.rs",
+        "crates/simbiguity-circuits/src/sim.rs",
+        "crates/simbiguity-circuits/src/component.rs",
+        "crates/simbiguity-core/src/simulation.rs",
         "xtask/src/walk_path.rs",
         "xtask/src/walk_path.rs",
         "xtask/src/walk_path.rs",
         "xtask/src/walk_path.rs",
         "xtask/src/walk_path.rs",
-        "xtask/src/walk_path.rs"
+        "xtask/src/walk_path.rs",
+        "crates/simbiguity-fluids/src/advect.rs",
+        "crates/simbiguity-fluids/src/advect.rs",
+        "xtask/src/cpu_clock.rs"
       ]
     },
     "xtask/src/budget_restore.rs": {
@@ -20657,8 +20638,8 @@
       "importedBy": [
         "xtask/src/bench_fixtures.rs",
         "xtask/src/bench_fixtures.rs",
-        "xtask/src/main.rs",
-        "xtask/src/walk_path.rs"
+        "xtask/src/walk_path.rs",
+        "xtask/src/main.rs"
       ],
       "imports": []
     },
@@ -20667,8 +20648,8 @@
         "xtask/src/main.rs"
       ],
       "importedBy": [
-        "xtask/src/main.rs",
-        "xtask/src/png_decode.rs"
+        "xtask/src/png_decode.rs",
+        "xtask/src/main.rs"
       ],
       "imports": []
     },
@@ -20711,8 +20692,8 @@
         "xtask/src/main.rs"
       ],
       "imports": [
-        "crates/simbiguity-texture/src/image.rs",
         "crates/simbiguity-texture/src/stats.rs",
+        "crates/simbiguity-texture/src/image.rs",
         "xtask/src/png_decode.rs"
       ]
     },
@@ -20731,13 +20712,13 @@
         "crates/simbiguity-texture/src/stats.rs",
         "crates/simbiguity-texture/src/stats.rs",
         "crates/simbiguity-texture/src/stats.rs",
-        "crates/simbiguity-texture/src/stats.rs",
-        "crates/simbiguity-texture/src/wood.rs",
-        "crates/simbiguity-texture/src/wood.rs",
         "xtask/src/fit_material.rs",
         "xtask/src/fit_material.rs",
         "xtask/src/fit_material_specs.rs",
-        "xtask/src/fit_material_specs.rs"
+        "xtask/src/fit_material_specs.rs",
+        "crates/simbiguity-texture/src/stats.rs",
+        "crates/simbiguity-texture/src/wood.rs",
+        "crates/simbiguity-texture/src/wood.rs"
       ]
     },
     "xtask/src/fit_material_specs.rs": {
@@ -20759,26 +20740,26 @@
         "xtask/src/main.rs"
       ],
       "imports": [
-        "crates/simbiguity-materials/src/catalog.rs",
         "crates/simbiguity-texture/src/cloth.rs",
         "crates/simbiguity-texture/src/cloth.rs",
+        "crates/simbiguity-texture/src/metal.rs",
+        "crates/simbiguity-texture/src/metal.rs",
+        "crates/simbiguity-texture/src/metal.rs",
+        "crates/simbiguity-texture/src/metal.rs",
+        "crates/simbiguity-texture/src/metal.rs",
+        "crates/simbiguity-texture/src/plaster.rs",
+        "crates/simbiguity-texture/src/plaster.rs",
+        "crates/simbiguity-texture/src/plaster.rs",
+        "crates/simbiguity-texture/src/wallpaper.rs",
+        "crates/simbiguity-texture/src/wallpaper.rs",
+        "crates/simbiguity-texture/src/wallpaper.rs",
+        "crates/simbiguity-texture/src/wood.rs",
+        "crates/simbiguity-texture/src/wood.rs",
+        "crates/simbiguity-texture/src/wood.rs",
+        "crates/simbiguity-texture/src/wood.rs",
+        "crates/simbiguity-texture/src/wood.rs",
         "crates/simbiguity-texture/src/maps.rs",
-        "crates/simbiguity-texture/src/metal.rs",
-        "crates/simbiguity-texture/src/metal.rs",
-        "crates/simbiguity-texture/src/metal.rs",
-        "crates/simbiguity-texture/src/metal.rs",
-        "crates/simbiguity-texture/src/metal.rs",
-        "crates/simbiguity-texture/src/plaster.rs",
-        "crates/simbiguity-texture/src/plaster.rs",
-        "crates/simbiguity-texture/src/plaster.rs",
-        "crates/simbiguity-texture/src/wallpaper.rs",
-        "crates/simbiguity-texture/src/wallpaper.rs",
-        "crates/simbiguity-texture/src/wallpaper.rs",
-        "crates/simbiguity-texture/src/wood.rs",
-        "crates/simbiguity-texture/src/wood.rs",
-        "crates/simbiguity-texture/src/wood.rs",
-        "crates/simbiguity-texture/src/wood.rs",
-        "crates/simbiguity-texture/src/wood.rs"
+        "crates/simbiguity-materials/src/catalog.rs"
       ]
     },
     "xtask/src/glb_write.rs": {
@@ -20786,19 +20767,19 @@
         "xtask/src/main.rs"
       ],
       "importedBy": [
-        "xtask/src/import_mesh_tests.rs",
-        "xtask/src/import_mesh_tests.rs",
-        "xtask/src/import_mesh_tests.rs",
-        "xtask/src/import_mesh_tests.rs",
-        "xtask/src/import_mesh_tests.rs",
-        "xtask/src/import_mesh_tests.rs",
-        "xtask/src/import_mesh_tests.rs",
-        "xtask/src/import_mesh_tests.rs",
-        "xtask/src/import_mesh_tests.rs",
-        "xtask/src/import_mesh_tests.rs",
         "xtask/src/import_prim_tests.rs",
         "xtask/src/import_prim_tests.rs",
         "xtask/src/import_prim_tests.rs",
+        "xtask/src/import_mesh_tests.rs",
+        "xtask/src/import_mesh_tests.rs",
+        "xtask/src/import_mesh_tests.rs",
+        "xtask/src/import_mesh_tests.rs",
+        "xtask/src/import_mesh_tests.rs",
+        "xtask/src/import_mesh_tests.rs",
+        "xtask/src/import_mesh_tests.rs",
+        "xtask/src/import_mesh_tests.rs",
+        "xtask/src/import_mesh_tests.rs",
+        "xtask/src/import_mesh_tests.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
@@ -20828,9 +20809,9 @@
         "xtask/src/main.rs"
       ],
       "imports": [
-        "xtask/src/gltf_tests.rs",
         "xtask/src/main.rs",
-        "xtask/src/main.rs"
+        "xtask/src/main.rs",
+        "xtask/src/gltf_tests.rs"
       ],
       "testGatedModules": [
         "xtask/src/gltf_tests.rs"
@@ -20880,9 +20861,9 @@
         "xtask/src/gltf.rs",
         "xtask/src/gltf.rs",
         "xtask/src/gltf.rs",
-        "xtask/src/import_mesh_tests.rs",
         "xtask/src/import_prim.rs",
-        "xtask/src/main.rs"
+        "xtask/src/main.rs",
+        "xtask/src/import_mesh_tests.rs"
       ],
       "testGatedModules": [
         "xtask/src/import_mesh_tests.rs"
@@ -20896,27 +20877,27 @@
         "xtask/src/import_mesh.rs"
       ],
       "imports": [
-        "crates/simbiguity-math/src/vec.rs",
-        "crates/simbiguity-math/src/vec.rs",
-        "crates/simbiguity-math/src/vec.rs",
-        "crates/simbiguity-render/src/sbmesh.rs",
-        "xtask/src/glb_write.rs",
-        "xtask/src/glb_write.rs",
-        "xtask/src/glb_write.rs",
-        "xtask/src/glb_write.rs",
-        "xtask/src/glb_write.rs",
-        "xtask/src/glb_write.rs",
-        "xtask/src/glb_write.rs",
-        "xtask/src/glb_write.rs",
-        "xtask/src/glb_write.rs",
-        "xtask/src/glb_write.rs",
         "xtask/src/import_mesh.rs",
+        "xtask/src/glb_write.rs",
+        "xtask/src/glb_write.rs",
+        "xtask/src/glb_write.rs",
+        "xtask/src/glb_write.rs",
+        "xtask/src/glb_write.rs",
+        "crates/simbiguity-render/src/sbmesh.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "xtask/src/glb_write.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "xtask/src/glb_write.rs",
+        "xtask/src/glb_write.rs",
+        "xtask/src/glb_write.rs",
+        "xtask/src/glb_write.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
+        "crates/simbiguity-math/src/vec.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs"
@@ -20933,8 +20914,8 @@
         "xtask/src/import_prim_tests.rs"
       ],
       "importedBy": [
-        "xtask/src/import_mesh.rs",
         "xtask/src/import_prim_tests.rs",
+        "xtask/src/import_mesh.rs",
         "xtask/src/main.rs"
       ],
       "imports": [
@@ -20945,8 +20926,8 @@
         "xtask/src/gltf.rs",
         "xtask/src/gltf.rs",
         "xtask/src/gltf.rs",
-        "xtask/src/import_prim_tests.rs",
-        "xtask/src/main.rs"
+        "xtask/src/main.rs",
+        "xtask/src/import_prim_tests.rs"
       ],
       "testGatedModules": [
         "xtask/src/import_prim_tests.rs"
@@ -20960,10 +20941,10 @@
         "xtask/src/import_prim.rs"
       ],
       "imports": [
-        "xtask/src/glb_write.rs",
-        "xtask/src/glb_write.rs",
-        "xtask/src/glb_write.rs",
         "xtask/src/import_prim.rs",
+        "xtask/src/glb_write.rs",
+        "xtask/src/glb_write.rs",
+        "xtask/src/glb_write.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
@@ -20993,13 +20974,13 @@
         "xtask/src/libtest_output_tests.rs"
       ],
       "importedBy": [
-        "xtask/src/libtest_output_tests.rs",
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
         "xtask/src/report.rs",
         "xtask/src/report.rs",
         "xtask/src/report_tests.rs",
-        "xtask/src/report_tests.rs"
+        "xtask/src/report_tests.rs",
+        "xtask/src/libtest_output_tests.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs"
       ],
       "imports": [
         "xtask/src/libtest_output_tests.rs"
@@ -21046,7 +21027,6 @@
         "xtask/src/import_mesh.rs",
         "xtask/src/import_prim.rs",
         "xtask/src/libtest_output.rs",
-        "xtask/src/main_tests.rs",
         "xtask/src/png_decode.rs",
         "xtask/src/realism.rs",
         "xtask/src/realism_breakdown.rs",
@@ -21075,106 +21055,78 @@
         "xtask/src/webgpu_bvh.rs",
         "xtask/src/webgpu_pack.rs",
         "xtask/src/webgpu_prototype.rs",
-        "xtask/src/webgpu_prototype_tests.rs"
+        "xtask/src/webgpu_prototype_tests.rs",
+        "xtask/src/main_tests.rs"
       ],
       "importedBy": [
         "xtask/src/acceptance_tests.rs",
         "xtask/src/acceptance_tests.rs",
-        "xtask/src/bake_tests.rs",
-        "xtask/src/fit_material.rs",
         "xtask/src/gltf.rs",
         "xtask/src/gltf.rs",
         "xtask/src/gltf_tests.rs",
         "xtask/src/gltf_tests.rs",
-        "xtask/src/import_mesh.rs",
-        "xtask/src/import_mesh_tests.rs",
-        "xtask/src/import_mesh_tests.rs",
-        "xtask/src/import_mesh_tests.rs",
-        "xtask/src/import_mesh_tests.rs",
-        "xtask/src/import_mesh_tests.rs",
-        "xtask/src/import_mesh_tests.rs",
-        "xtask/src/import_mesh_tests.rs",
-        "xtask/src/import_mesh_tests.rs",
-        "xtask/src/import_mesh_tests.rs",
-        "xtask/src/import_prim.rs",
         "xtask/src/import_prim_tests.rs",
         "xtask/src/import_prim_tests.rs",
         "xtask/src/import_prim_tests.rs",
         "xtask/src/import_prim_tests.rs",
-        "xtask/src/main_tests.rs",
-        "xtask/src/realism_tests.rs",
-        "xtask/src/release.rs",
-        "xtask/src/release.rs",
         "xtask/src/release.rs",
         "xtask/src/report.rs",
         "xtask/src/report.rs",
         "xtask/src/report.rs",
         "xtask/src/report.rs",
         "xtask/src/report_tests.rs",
+        "xtask/src/bake_tests.rs",
+        "xtask/src/fit_material.rs",
+        "xtask/src/import_mesh.rs",
+        "xtask/src/import_mesh_tests.rs",
+        "xtask/src/import_mesh_tests.rs",
+        "xtask/src/import_mesh_tests.rs",
+        "xtask/src/import_mesh_tests.rs",
+        "xtask/src/import_mesh_tests.rs",
+        "xtask/src/import_mesh_tests.rs",
+        "xtask/src/import_mesh_tests.rs",
+        "xtask/src/import_mesh_tests.rs",
+        "xtask/src/import_mesh_tests.rs",
+        "xtask/src/import_prim.rs",
+        "xtask/src/main_tests.rs",
+        "xtask/src/realism_tests.rs",
         "xtask/src/shader_parity_p0_tests.rs",
         "xtask/src/shader_parity_tests.rs"
       ],
       "imports": [
-        "crates/simbiguity-reference/src/flip.rs",
         "xtask/src/acceptance_tests.rs",
         "xtask/src/bake.rs",
-        "xtask/src/bake.rs",
         "xtask/src/bake_tests.rs",
-        "xtask/src/bench.rs",
-        "xtask/src/bench.rs",
         "xtask/src/bench.rs",
         "xtask/src/bench_fixtures.rs",
         "xtask/src/budget_restore.rs",
         "xtask/src/cpu_clock.rs",
         "xtask/src/deflate.rs",
         "xtask/src/fit_material.rs",
-        "xtask/src/fit_material.rs",
         "xtask/src/fit_material_fetch.rs",
         "xtask/src/fit_material_format.rs",
         "xtask/src/fit_material_specs.rs",
         "xtask/src/glb_write.rs",
-        "xtask/src/glb_write.rs",
-        "xtask/src/glb_write.rs",
-        "xtask/src/glb_write.rs",
         "xtask/src/gltf.rs",
-        "xtask/src/import_mesh.rs",
         "xtask/src/import_mesh.rs",
         "xtask/src/import_prim.rs",
         "xtask/src/libtest_output.rs",
-        "xtask/src/libtest_output.rs",
-        "xtask/src/main_tests.rs",
         "xtask/src/png_decode.rs",
         "xtask/src/realism.rs",
-        "xtask/src/realism_breakdown.rs",
         "xtask/src/realism_breakdown.rs",
         "xtask/src/realism_breakdown_nodes.rs",
         "xtask/src/realism_breakdown_passes.rs",
         "xtask/src/realism_checks.rs",
         "xtask/src/realism_demos.rs",
-        "xtask/src/realism_demos.rs",
-        "xtask/src/realism_demos.rs",
-        "xtask/src/realism_demos.rs",
-        "xtask/src/realism_demos.rs",
-        "xtask/src/realism_ground_truth.rs",
         "xtask/src/realism_ground_truth.rs",
         "xtask/src/realism_image.rs",
         "xtask/src/realism_render.rs",
         "xtask/src/realism_tests.rs",
         "xtask/src/realism_twinkle.rs",
-        "xtask/src/realism_twinkle.rs",
-        "xtask/src/release.rs",
-        "xtask/src/release.rs",
-        "xtask/src/release.rs",
         "xtask/src/release.rs",
         "xtask/src/release_tests.rs",
         "xtask/src/report.rs",
-        "xtask/src/report.rs",
-        "xtask/src/report.rs",
-        "xtask/src/report.rs",
-        "xtask/src/report.rs",
-        "xtask/src/report.rs",
         "xtask/src/screenshot_tests.rs",
-        "xtask/src/shader_parity.rs",
         "xtask/src/shader_parity.rs",
         "xtask/src/shader_parity_composite.rs",
         "xtask/src/shader_parity_json.rs",
@@ -21187,16 +21139,41 @@
         "xtask/src/webgpu_bvh.rs",
         "xtask/src/webgpu_pack.rs",
         "xtask/src/webgpu_prototype.rs",
+        "xtask/src/webgpu_prototype_tests.rs",
+        "xtask/src/report.rs",
+        "xtask/src/report.rs",
+        "xtask/src/bench.rs",
+        "xtask/src/bench.rs",
+        "xtask/src/realism_demos.rs",
+        "xtask/src/realism_demos.rs",
+        "xtask/src/realism_demos.rs",
+        "xtask/src/realism_ground_truth.rs",
+        "xtask/src/realism_twinkle.rs",
+        "xtask/src/realism_breakdown.rs",
+        "xtask/src/release.rs",
+        "xtask/src/shader_parity.rs",
         "xtask/src/webgpu_prototype.rs",
-        "xtask/src/webgpu_prototype_tests.rs"
+        "xtask/src/fit_material.rs",
+        "xtask/src/bake.rs",
+        "xtask/src/import_mesh.rs",
+        "xtask/src/glb_write.rs",
+        "xtask/src/glb_write.rs",
+        "xtask/src/glb_write.rs",
+        "xtask/src/libtest_output.rs",
+        "xtask/src/report.rs",
+        "xtask/src/realism_demos.rs",
+        "crates/simbiguity-reference/src/flip.rs",
+        "xtask/src/report.rs",
+        "xtask/src/report.rs",
+        "xtask/src/main_tests.rs"
       ],
       "testGatedModules": [
         "xtask/src/bake_tests.rs",
         "xtask/src/budget_restore.rs",
-        "xtask/src/main_tests.rs",
         "xtask/src/realism_tests.rs",
         "xtask/src/wasm_size_reduction.rs",
-        "xtask/src/webgpu_prototype_tests.rs"
+        "xtask/src/webgpu_prototype_tests.rs",
+        "xtask/src/main_tests.rs"
       ]
     },
     "xtask/src/main_tests.rs": {
@@ -21207,8 +21184,8 @@
         "xtask/src/main.rs"
       ],
       "imports": [
-        "crates/simbiguity-render/src/sbmesh.rs",
-        "xtask/src/main.rs"
+        "xtask/src/main.rs",
+        "crates/simbiguity-render/src/sbmesh.rs"
       ],
       "namedMethods": [
         "ends_with",
@@ -21239,12 +21216,6 @@
         "xtask/src/main.rs"
       ],
       "imports": [
-        "crates/simbiguity-reference/src/flip.rs",
-        "crates/simbiguity-reference/src/flip.rs",
-        "crates/simbiguity-reference/src/flip.rs",
-        "crates/simbiguity-reference/src/flip.rs",
-        "crates/simbiguity-reference/src/flip.rs",
-        "crates/simbiguity-reference/src/flip.rs",
         "xtask/src/realism_demos.rs",
         "xtask/src/realism_demos.rs",
         "xtask/src/realism_demos.rs",
@@ -21255,7 +21226,13 @@
         "xtask/src/realism_twinkle.rs",
         "xtask/src/realism_twinkle.rs",
         "xtask/src/realism_twinkle.rs",
-        "xtask/src/realism_twinkle.rs"
+        "xtask/src/realism_twinkle.rs",
+        "crates/simbiguity-reference/src/flip.rs",
+        "crates/simbiguity-reference/src/flip.rs",
+        "crates/simbiguity-reference/src/flip.rs",
+        "crates/simbiguity-reference/src/flip.rs",
+        "crates/simbiguity-reference/src/flip.rs",
+        "crates/simbiguity-reference/src/flip.rs"
       ]
     },
     "xtask/src/realism_breakdown.rs": {
@@ -21270,35 +21247,16 @@
       "imports": [
         "crates/simbiguity-math/src/mat.rs",
         "crates/simbiguity-math/src/vec.rs",
-        "crates/simbiguity-reference/src/flip.rs",
-        "crates/simbiguity-reference/src/flip.rs",
-        "crates/simbiguity-reference/src/flip.rs",
-        "crates/simbiguity-reference/src/flip.rs",
-        "crates/simbiguity-reference/src/flip.rs",
         "crates/simbiguity-reference/src/image.rs",
+        "crates/simbiguity-reference/src/flip.rs",
+        "crates/simbiguity-reference/src/render.rs",
+        "crates/simbiguity-reference/src/render.rs",
+        "crates/simbiguity-reference/src/flip.rs",
+        "crates/simbiguity-reference/src/render.rs",
         "crates/simbiguity-reference/src/image.rs",
-        "crates/simbiguity-reference/src/render.rs",
-        "crates/simbiguity-reference/src/render.rs",
-        "crates/simbiguity-reference/src/render.rs",
-        "crates/simbiguity-render-wasm/src/glass_scenes.rs",
-        "crates/simbiguity-render-wasm/src/glass_scenes.rs",
-        "crates/simbiguity-render-wasm/src/indirect.rs",
-        "crates/simbiguity-render-wasm/src/indirect.rs",
-        "crates/simbiguity-render-wasm/src/indirect.rs",
-        "crates/simbiguity-render-wasm/src/lighting_scenes.rs",
-        "crates/simbiguity-render-wasm/src/lighting_scenes.rs",
-        "crates/simbiguity-render-wasm/src/materials/view.rs",
-        "crates/simbiguity-render-wasm/src/materials_scene.rs",
-        "crates/simbiguity-render-wasm/src/materials_scene.rs",
-        "crates/simbiguity-render-wasm/src/materials_scene.rs",
-        "crates/simbiguity-render-wasm/src/materials_scene.rs",
-        "crates/simbiguity-render-wasm/src/materials_scene.rs",
-        "crates/simbiguity-render-wasm/src/metal_scenes.rs",
-        "crates/simbiguity-render-wasm/src/metal_scenes.rs",
-        "crates/simbiguity-render-wasm/src/metal_scenes.rs",
-        "crates/simbiguity-render-wasm/src/sss_scenes.rs",
-        "crates/simbiguity-render-wasm/src/sss_scenes.rs",
-        "crates/simbiguity-render-wasm/src/sss_scenes.rs",
+        "crates/simbiguity-reference/src/flip.rs",
+        "crates/simbiguity-reference/src/flip.rs",
+        "crates/simbiguity-reference/src/flip.rs",
         "crates/simbiguity-render/src/brdf.rs",
         "crates/simbiguity-render/src/camera.rs",
         "crates/simbiguity-render/src/scene.rs",
@@ -21311,7 +21269,26 @@
         "xtask/src/realism_breakdown_passes.rs",
         "xtask/src/realism_breakdown_passes.rs",
         "xtask/src/realism_breakdown_passes.rs",
-        "xtask/src/realism_demos.rs"
+        "xtask/src/realism_demos.rs",
+        "crates/simbiguity-render-wasm/src/materials/view.rs",
+        "crates/simbiguity-render-wasm/src/materials_scene.rs",
+        "crates/simbiguity-render-wasm/src/lighting_scenes.rs",
+        "crates/simbiguity-render-wasm/src/sss_scenes.rs",
+        "crates/simbiguity-render-wasm/src/materials_scene.rs",
+        "crates/simbiguity-render-wasm/src/glass_scenes.rs",
+        "crates/simbiguity-render-wasm/src/glass_scenes.rs",
+        "crates/simbiguity-render-wasm/src/sss_scenes.rs",
+        "crates/simbiguity-render-wasm/src/materials_scene.rs",
+        "crates/simbiguity-render-wasm/src/metal_scenes.rs",
+        "crates/simbiguity-render-wasm/src/sss_scenes.rs",
+        "crates/simbiguity-render-wasm/src/materials_scene.rs",
+        "crates/simbiguity-render-wasm/src/materials_scene.rs",
+        "crates/simbiguity-render-wasm/src/lighting_scenes.rs",
+        "crates/simbiguity-render-wasm/src/metal_scenes.rs",
+        "crates/simbiguity-render-wasm/src/metal_scenes.rs",
+        "crates/simbiguity-render-wasm/src/indirect.rs",
+        "crates/simbiguity-render-wasm/src/indirect.rs",
+        "crates/simbiguity-render-wasm/src/indirect.rs"
       ]
     },
     "xtask/src/realism_breakdown_nodes.rs": {
@@ -21344,8 +21321,6 @@
         "xtask/src/realism_breakdown.rs"
       ],
       "imports": [
-        "crates/simbiguity-core/src/rng.rs",
-        "crates/simbiguity-core/src/rng.rs",
         "crates/simbiguity-geometry/src/ray.rs",
         "crates/simbiguity-math/src/mat.rs",
         "crates/simbiguity-math/src/vec.rs",
@@ -21353,32 +21328,34 @@
         "crates/simbiguity-reference/src/image.rs",
         "crates/simbiguity-render/src/brdf.rs",
         "crates/simbiguity-render/src/brdf.rs",
+        "crates/simbiguity-render/src/brdf_layers.rs",
         "crates/simbiguity-render/src/brdf.rs",
         "crates/simbiguity-render/src/brdf.rs",
         "crates/simbiguity-render/src/brdf.rs",
+        "crates/simbiguity-render/src/brdf_layers.rs",
+        "crates/simbiguity-render/src/brdf_layers.rs",
         "crates/simbiguity-render/src/brdf.rs",
-        "crates/simbiguity-render/src/brdf.rs",
-        "crates/simbiguity-render/src/brdf.rs",
-        "crates/simbiguity-render/src/brdf.rs",
+        "crates/simbiguity-render/src/brdf_layers.rs",
         "crates/simbiguity-render/src/brdf_fresnel.rs",
-        "crates/simbiguity-render/src/brdf_layers.rs",
-        "crates/simbiguity-render/src/brdf_layers.rs",
-        "crates/simbiguity-render/src/brdf_layers.rs",
-        "crates/simbiguity-render/src/brdf_layers.rs",
+        "crates/simbiguity-render/src/brdf.rs",
+        "crates/simbiguity-render/src/brdf.rs",
+        "crates/simbiguity-render/src/brdf.rs",
         "crates/simbiguity-render/src/camera.rs",
+        "crates/simbiguity-render/src/trace/integrator.rs",
+        "crates/simbiguity-render/src/trace/scene.rs",
         "crates/simbiguity-render/src/probes/gi_scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
-        "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/screen_gi.rs",
         "crates/simbiguity-render/src/screen_gi.rs",
         "crates/simbiguity-render/src/tonemap.rs",
         "crates/simbiguity-render/src/tonemap.rs",
-        "crates/simbiguity-render/src/trace/integrator.rs",
         "crates/simbiguity-render/src/trace/scene.rs",
-        "crates/simbiguity-render/src/trace/scene.rs"
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-core/src/rng.rs",
+        "crates/simbiguity-core/src/rng.rs"
       ]
     },
     "xtask/src/realism_checks.rs": {
@@ -21405,20 +21382,20 @@
         "crates/simbiguity-geometry/src/bvh.rs",
         "crates/simbiguity-geometry/src/ray.rs",
         "crates/simbiguity-math/src/vec.rs",
-        "crates/simbiguity-reference/src/image.rs",
-        "crates/simbiguity-reference/src/render.rs",
-        "crates/simbiguity-reference/src/render.rs",
         "crates/simbiguity-render/src/camera.rs",
         "crates/simbiguity-render/src/commands.rs",
         "crates/simbiguity-render/src/commands.rs",
-        "crates/simbiguity-render/src/frame.rs",
-        "crates/simbiguity-render/src/frame.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/shadow.rs",
-        "crates/simbiguity-render/src/shadow.rs"
+        "crates/simbiguity-render/src/shadow.rs",
+        "crates/simbiguity-render/src/frame.rs",
+        "crates/simbiguity-render/src/frame.rs",
+        "crates/simbiguity-reference/src/image.rs",
+        "crates/simbiguity-reference/src/render.rs",
+        "crates/simbiguity-reference/src/render.rs"
       ]
     },
     "xtask/src/realism_demos.rs": {
@@ -21426,6 +21403,12 @@
         "xtask/src/main.rs"
       ],
       "importedBy": [
+        "xtask/src/realism.rs",
+        "xtask/src/realism.rs",
+        "xtask/src/realism.rs",
+        "xtask/src/realism.rs",
+        "xtask/src/realism_ground_truth.rs",
+        "xtask/src/realism_ground_truth.rs",
         "xtask/src/budget_restore.rs",
         "xtask/src/budget_restore.rs",
         "xtask/src/budget_restore.rs",
@@ -21435,14 +21418,8 @@
         "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
-        "xtask/src/realism.rs",
-        "xtask/src/realism.rs",
-        "xtask/src/realism.rs",
-        "xtask/src/realism.rs",
         "xtask/src/realism_breakdown.rs",
         "xtask/src/realism_breakdown_nodes.rs",
-        "xtask/src/realism_ground_truth.rs",
-        "xtask/src/realism_ground_truth.rs",
         "xtask/src/realism_tests.rs",
         "xtask/src/realism_tests.rs",
         "xtask/src/realism_tests.rs",
@@ -21460,20 +21437,14 @@
         "crates/simbiguity-house-wasm/src/house.rs",
         "crates/simbiguity-math/src/mat.rs",
         "crates/simbiguity-math/src/vec.rs",
-        "crates/simbiguity-physics-view/src/lib.rs",
         "crates/simbiguity-physics/src/constraints.rs",
         "crates/simbiguity-physics/src/rigid.rs",
         "crates/simbiguity-physics/src/rigid.rs",
         "crates/simbiguity-physics/src/world.rs",
-        "crates/simbiguity-reference/src/flip.rs",
-        "crates/simbiguity-reference/src/flip.rs",
-        "crates/simbiguity-reference/src/flip.rs",
-        "crates/simbiguity-reference/src/flip.rs",
-        "crates/simbiguity-reference/src/image.rs",
-        "crates/simbiguity-reference/src/image.rs",
-        "crates/simbiguity-reference/src/render.rs",
-        "crates/simbiguity-reference/src/render.rs",
-        "crates/simbiguity-reference/src/render.rs",
+        "crates/simbiguity-physics-view/src/lib.rs",
+        "crates/simbiguity-render/src/camera.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/camera.rs",
         "crates/simbiguity-render-wasm/src/camera.rs",
         "crates/simbiguity-render-wasm/src/camera.rs",
         "crates/simbiguity-render-wasm/src/flagship.rs",
@@ -21488,10 +21459,11 @@
         "crates/simbiguity-render-wasm/src/materials/view.rs",
         "crates/simbiguity-render-wasm/src/shadows.rs",
         "crates/simbiguity-render-wasm/src/shadows_scene.rs",
-        "crates/simbiguity-render/src/camera.rs",
-        "crates/simbiguity-render/src/camera.rs",
-        "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-walk-wasm/src/view.rs",
+        "crates/simbiguity-reference/src/flip.rs",
+        "crates/simbiguity-reference/src/flip.rs",
+        "crates/simbiguity-reference/src/flip.rs",
+        "crates/simbiguity-reference/src/flip.rs",
         "xtask/src/realism_checks.rs",
         "xtask/src/realism_checks.rs",
         "xtask/src/realism_checks.rs",
@@ -21499,6 +21471,11 @@
         "xtask/src/realism_checks.rs",
         "xtask/src/realism_checks.rs",
         "xtask/src/realism_ground_truth.rs",
+        "crates/simbiguity-reference/src/image.rs",
+        "crates/simbiguity-reference/src/image.rs",
+        "crates/simbiguity-reference/src/render.rs",
+        "crates/simbiguity-reference/src/render.rs",
+        "crates/simbiguity-reference/src/render.rs",
         "xtask/src/report.rs"
       ],
       "namedMethods": [
@@ -21510,18 +21487,18 @@
         "xtask/src/main.rs"
       ],
       "importedBy": [
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
         "xtask/src/realism.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
         "xtask/src/realism_demos.rs"
       ],
       "imports": [
         "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
-        "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
+        "crates/simbiguity-reference/src/ground_truth/cornell.rs",
         "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
         "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
         "crates/simbiguity-reference/src/ground_truth/cornell.rs",
-        "crates/simbiguity-reference/src/ground_truth/cornell.rs",
+        "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
         "xtask/src/realism_demos.rs",
         "xtask/src/realism_demos.rs"
       ]
@@ -21562,36 +21539,27 @@
       "imports": [
         "crates/simbiguity-math/src/mat.rs",
         "crates/simbiguity-math/src/vec.rs",
-        "crates/simbiguity-reference/src/flip.rs",
-        "crates/simbiguity-reference/src/flip.rs",
-        "crates/simbiguity-reference/src/flip.rs",
-        "crates/simbiguity-reference/src/flip.rs",
-        "crates/simbiguity-reference/src/flip.rs",
-        "crates/simbiguity-reference/src/flip.rs",
-        "crates/simbiguity-reference/src/image.rs",
-        "crates/simbiguity-reference/src/image.rs",
-        "crates/simbiguity-reference/src/render.rs",
-        "crates/simbiguity-reference/src/render.rs",
-        "crates/simbiguity-reference/src/render.rs",
-        "crates/simbiguity-reference/src/render.rs",
-        "crates/simbiguity-reference/src/render.rs",
-        "crates/simbiguity-reference/src/render.rs",
-        "crates/simbiguity-render-wasm/src/flagship.rs",
-        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
-        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
-        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
         "crates/simbiguity-render/src/brdf.rs",
-        "crates/simbiguity-render/src/camera.rs",
         "crates/simbiguity-render/src/eye.rs",
         "crates/simbiguity-render/src/eye.rs",
-        "crates/simbiguity-render/src/look.rs",
-        "crates/simbiguity-render/src/mesh.rs",
         "crates/simbiguity-render/src/pipeline.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/look.rs",
+        "crates/simbiguity-render/src/mesh.rs",
+        "crates/simbiguity-render/src/camera.rs",
         "crates/simbiguity-render/src/scene.rs",
-        "xtask/src/main.rs",
+        "crates/simbiguity-render-wasm/src/flagship.rs",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
+        "crates/simbiguity-reference/src/flip.rs",
+        "crates/simbiguity-reference/src/flip.rs",
+        "crates/simbiguity-reference/src/flip.rs",
+        "crates/simbiguity-reference/src/flip.rs",
+        "crates/simbiguity-reference/src/flip.rs",
+        "crates/simbiguity-reference/src/flip.rs",
         "xtask/src/realism_breakdown.rs",
         "xtask/src/realism_checks.rs",
         "xtask/src/realism_checks.rs",
@@ -21599,6 +21567,8 @@
         "xtask/src/realism_checks.rs",
         "xtask/src/realism_checks.rs",
         "xtask/src/realism_checks.rs",
+        "crates/simbiguity-reference/src/render.rs",
+        "crates/simbiguity-reference/src/render.rs",
         "xtask/src/realism_demos.rs",
         "xtask/src/realism_demos.rs",
         "xtask/src/realism_demos.rs",
@@ -21608,10 +21578,17 @@
         "xtask/src/realism_demos.rs",
         "xtask/src/realism_demos.rs",
         "xtask/src/realism_demos.rs",
+        "crates/simbiguity-reference/src/image.rs",
+        "crates/simbiguity-reference/src/image.rs",
+        "crates/simbiguity-reference/src/render.rs",
+        "crates/simbiguity-reference/src/render.rs",
+        "crates/simbiguity-reference/src/render.rs",
+        "crates/simbiguity-reference/src/render.rs",
         "xtask/src/realism_twinkle.rs",
         "xtask/src/realism_twinkle.rs",
         "xtask/src/realism_twinkle.rs",
         "xtask/src/realism_twinkle.rs",
+        "xtask/src/main.rs",
         "xtask/src/realism_twinkle.rs",
         "xtask/src/realism_twinkle.rs",
         "xtask/src/realism_twinkle.rs",
@@ -21635,14 +21612,14 @@
         "xtask/src/main.rs"
       ],
       "importedBy": [
+        "xtask/src/realism.rs",
+        "xtask/src/realism.rs",
+        "xtask/src/realism.rs",
+        "xtask/src/realism.rs",
+        "xtask/src/realism.rs",
+        "xtask/src/realism.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
-        "xtask/src/realism.rs",
-        "xtask/src/realism.rs",
-        "xtask/src/realism.rs",
-        "xtask/src/realism.rs",
-        "xtask/src/realism.rs",
-        "xtask/src/realism.rs",
         "xtask/src/realism_tests.rs",
         "xtask/src/realism_tests.rs",
         "xtask/src/realism_tests.rs",
@@ -21659,33 +21636,33 @@
         "xtask/src/shader_parity.rs"
       ],
       "imports": [
-        "crates/simbiguity-materials/src/modifiers.rs",
         "crates/simbiguity-math/src/mat.rs",
         "crates/simbiguity-math/src/quat.rs",
         "crates/simbiguity-math/src/vec.rs",
-        "crates/simbiguity-reference/src/image.rs",
-        "crates/simbiguity-reference/src/render.rs",
-        "crates/simbiguity-render/src/camera.rs",
-        "crates/simbiguity-render/src/catalog_material.rs",
-        "crates/simbiguity-render/src/catalog_material.rs",
-        "crates/simbiguity-render/src/catalog_material.rs",
-        "crates/simbiguity-render/src/catalog_material.rs",
-        "crates/simbiguity-render/src/catalog_material.rs",
-        "crates/simbiguity-render/src/catalog_material.rs",
-        "crates/simbiguity-render/src/catalog_material.rs",
-        "crates/simbiguity-render/src/commands.rs",
+        "crates/simbiguity-render/src/frame.rs",
         "crates/simbiguity-render/src/eye.rs",
+        "crates/simbiguity-render/src/commands.rs",
+        "crates/simbiguity-materials/src/modifiers.rs",
+        "crates/simbiguity-render/src/camera.rs",
         "crates/simbiguity-render/src/frame.rs",
-        "crates/simbiguity-render/src/frame.rs",
+        "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/look.rs",
-        "crates/simbiguity-render/src/ltc.rs",
+        "crates/simbiguity-render/src/catalog_material.rs",
         "crates/simbiguity-render/src/mesh.rs",
         "crates/simbiguity-render/src/scene.rs",
-        "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/shadow.rs",
+        "crates/simbiguity-reference/src/image.rs",
+        "crates/simbiguity-reference/src/render.rs",
         "xtask/src/shader_parity_json.rs",
         "xtask/src/shader_parity_json.rs",
-        "xtask/src/shader_parity_json.rs"
+        "xtask/src/shader_parity_json.rs",
+        "crates/simbiguity-render/src/catalog_material.rs",
+        "crates/simbiguity-render/src/catalog_material.rs",
+        "crates/simbiguity-render/src/catalog_material.rs",
+        "crates/simbiguity-render/src/catalog_material.rs",
+        "crates/simbiguity-render/src/catalog_material.rs",
+        "crates/simbiguity-render/src/catalog_material.rs",
+        "crates/simbiguity-render/src/ltc.rs"
       ]
     },
     "xtask/src/release.rs": {
@@ -21693,32 +21670,21 @@
         "xtask/src/main.rs"
       ],
       "importedBy": [
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
         "xtask/src/main.rs",
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs",
-        "xtask/src/release_tests.rs"
+        "xtask/src/main.rs"
       ],
       "imports": [
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ]
     },
@@ -21740,13 +21706,6 @@
         "xtask/src/release.rs",
         "xtask/src/release.rs",
         "xtask/src/release.rs",
-        "xtask/src/release.rs",
-        "xtask/src/release.rs",
-        "xtask/src/release.rs",
-        "xtask/src/release.rs",
-        "xtask/src/release.rs",
-        "xtask/src/release.rs",
-        "xtask/src/release.rs",
         "xtask/src/release.rs"
       ]
     },
@@ -21758,21 +21717,21 @@
         "xtask/src/report_tests.rs"
       ],
       "importedBy": [
+        "xtask/src/report_tests.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
-        "xtask/src/realism_demos.rs",
-        "xtask/src/report_tests.rs"
+        "xtask/src/realism_demos.rs"
       ],
       "imports": [
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
         "xtask/src/libtest_output.rs",
         "xtask/src/libtest_output.rs",
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/report_tests.rs"
       ],
@@ -21788,10 +21747,10 @@
         "xtask/src/report.rs"
       ],
       "imports": [
+        "xtask/src/report.rs",
         "xtask/src/libtest_output.rs",
         "xtask/src/libtest_output.rs",
-        "xtask/src/main.rs",
-        "xtask/src/report.rs"
+        "xtask/src/main.rs"
       ]
     },
     "xtask/src/screenshot_tests.rs": {
@@ -21808,8 +21767,8 @@
         "xtask/src/main.rs"
       ],
       "declaresModules": [
-        "xtask/src/shader_parity_p0_tests.rs",
-        "xtask/src/shader_parity_tests.rs"
+        "xtask/src/shader_parity_tests.rs",
+        "xtask/src/shader_parity_p0_tests.rs"
       ],
       "importedBy": [
         "xtask/src/main.rs",
@@ -21818,35 +21777,35 @@
         "xtask/src/shader_parity_tests.rs"
       ],
       "imports": [
-        "crates/simbiguity-geometry/src/aabb.rs",
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-render/src/camera.rs",
-        "crates/simbiguity-render/src/shadow.rs",
-        "crates/simbiguity-render/src/shadow.rs",
-        "crates/simbiguity-render/src/shadow_cascades.rs",
-        "crates/simbiguity-render/src/shadow_cascades.rs",
-        "crates/simbiguity-render/src/shadow_cascades.rs",
-        "crates/simbiguity-render/src/shadow_cascades.rs",
-        "crates/simbiguity-render/src/shadow_cascades.rs",
+        "crates/simbiguity-geometry/src/aabb.rs",
         "crates/simbiguity-render/src/shadow_filter.rs",
         "crates/simbiguity-render/src/shadow_filter.rs",
+        "crates/simbiguity-render/src/shadow_cascades.rs",
+        "crates/simbiguity-render/src/shadow_cascades.rs",
+        "crates/simbiguity-render/src/shadow_cascades.rs",
+        "crates/simbiguity-render/src/shadow_cascades.rs",
+        "crates/simbiguity-render/src/shadow_cascades.rs",
+        "crates/simbiguity-render/src/shadow.rs",
+        "crates/simbiguity-render/src/shadow.rs",
         "crates/simbiguity-render/src/shadow_filter.rs",
         "crates/simbiguity-render/src/taa.rs",
-        "xtask/src/realism_twinkle.rs",
-        "xtask/src/realism_twinkle.rs",
-        "xtask/src/realism_twinkle.rs",
-        "xtask/src/realism_twinkle.rs",
-        "xtask/src/realism_twinkle.rs",
-        "xtask/src/shader_parity_composite.rs",
-        "xtask/src/shader_parity_json.rs",
-        "xtask/src/shader_parity_json.rs",
-        "xtask/src/shader_parity_p0_tests.rs",
         "xtask/src/shader_parity_pbr.rs",
-        "xtask/src/shader_parity_tests.rs"
+        "xtask/src/shader_parity_composite.rs",
+        "xtask/src/realism_twinkle.rs",
+        "xtask/src/realism_twinkle.rs",
+        "xtask/src/realism_twinkle.rs",
+        "xtask/src/realism_twinkle.rs",
+        "xtask/src/realism_twinkle.rs",
+        "xtask/src/shader_parity_json.rs",
+        "xtask/src/shader_parity_json.rs",
+        "xtask/src/shader_parity_tests.rs",
+        "xtask/src/shader_parity_p0_tests.rs"
       ],
       "testGatedModules": [
-        "xtask/src/shader_parity_p0_tests.rs",
-        "xtask/src/shader_parity_tests.rs"
+        "xtask/src/shader_parity_tests.rs",
+        "xtask/src/shader_parity_p0_tests.rs"
       ]
     },
     "xtask/src/shader_parity_composite.rs": {
@@ -21944,65 +21903,65 @@
         "xtask/src/shader_parity.rs"
       ],
       "imports": [
+        "xtask/src/shader_parity.rs",
+        "xtask/src/main.rs",
+        "xtask/src/shader_parity_composite.rs",
+        "xtask/src/shader_parity_composite.rs",
+        "xtask/src/shader_parity_composite.rs",
+        "xtask/src/shader_parity_composite.rs",
+        "xtask/src/shader_parity_composite.rs",
+        "xtask/src/shader_parity_composite.rs",
+        "xtask/src/shader_parity_composite.rs",
+        "xtask/src/shader_parity_composite.rs",
+        "xtask/src/shader_parity_composite.rs",
+        "xtask/src/shader_parity_composite.rs",
+        "xtask/src/shader_parity_composite.rs",
+        "xtask/src/shader_parity_composite.rs",
+        "xtask/src/shader_parity_composite.rs",
+        "xtask/src/shader_parity_json.rs",
+        "xtask/src/shader_parity_json.rs",
+        "xtask/src/shader_parity_json.rs",
+        "xtask/src/shader_parity_json.rs",
+        "xtask/src/shader_parity_json.rs",
+        "xtask/src/shader_parity_json.rs",
+        "xtask/src/shader_parity_json.rs",
+        "xtask/src/shader_parity_json.rs",
+        "xtask/src/shader_parity_json.rs",
+        "xtask/src/shader_parity_json.rs",
+        "xtask/src/shader_parity_pbr.rs",
+        "xtask/src/shader_parity_pbr.rs",
+        "xtask/src/shader_parity_pbr.rs",
+        "xtask/src/shader_parity_pbr.rs",
+        "xtask/src/shader_parity_pbr.rs",
+        "xtask/src/shader_parity_pbr.rs",
+        "xtask/src/shader_parity_pbr.rs",
+        "xtask/src/shader_parity_pbr.rs",
+        "xtask/src/shader_parity_pbr.rs",
+        "xtask/src/shader_parity_pbr.rs",
+        "xtask/src/shader_parity_pbr.rs",
+        "xtask/src/shader_parity_pbr_env.rs",
+        "xtask/src/shader_parity_pbr_env.rs",
+        "xtask/src/shader_parity_pbr_env.rs",
+        "xtask/src/shader_parity_pbr_env.rs",
+        "xtask/src/shader_parity_pbr_env.rs",
+        "xtask/src/shader_parity_pbr_env.rs",
+        "xtask/src/shader_parity_pbr_env.rs",
+        "xtask/src/shader_parity_pbr_env.rs",
+        "xtask/src/shader_parity_pbr_env.rs",
+        "xtask/src/shader_parity_pbr_env.rs",
+        "xtask/src/shader_parity_pbr_env.rs",
+        "xtask/src/shader_parity_pbr_env.rs",
+        "xtask/src/shader_parity_pbr_env.rs",
+        "xtask/src/shader_parity_pbr_env.rs",
+        "xtask/src/shader_parity_pbr_env.rs",
+        "xtask/src/shader_parity_pbr_env.rs",
+        "xtask/src/shader_parity_pbr_env.rs",
+        "xtask/src/shader_parity_pbr_env.rs",
         "crates/simbiguity-render/src/physical_camera.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/tonemap.rs",
-        "crates/simbiguity-render/src/tonemap.rs",
-        "xtask/src/main.rs",
-        "xtask/src/shader_parity.rs",
-        "xtask/src/shader_parity_composite.rs",
-        "xtask/src/shader_parity_composite.rs",
-        "xtask/src/shader_parity_composite.rs",
-        "xtask/src/shader_parity_composite.rs",
-        "xtask/src/shader_parity_composite.rs",
-        "xtask/src/shader_parity_composite.rs",
-        "xtask/src/shader_parity_composite.rs",
-        "xtask/src/shader_parity_composite.rs",
-        "xtask/src/shader_parity_composite.rs",
-        "xtask/src/shader_parity_composite.rs",
-        "xtask/src/shader_parity_composite.rs",
-        "xtask/src/shader_parity_composite.rs",
-        "xtask/src/shader_parity_composite.rs",
-        "xtask/src/shader_parity_json.rs",
-        "xtask/src/shader_parity_json.rs",
-        "xtask/src/shader_parity_json.rs",
-        "xtask/src/shader_parity_json.rs",
-        "xtask/src/shader_parity_json.rs",
-        "xtask/src/shader_parity_json.rs",
-        "xtask/src/shader_parity_json.rs",
-        "xtask/src/shader_parity_json.rs",
-        "xtask/src/shader_parity_json.rs",
-        "xtask/src/shader_parity_json.rs",
-        "xtask/src/shader_parity_pbr.rs",
-        "xtask/src/shader_parity_pbr.rs",
-        "xtask/src/shader_parity_pbr.rs",
-        "xtask/src/shader_parity_pbr.rs",
-        "xtask/src/shader_parity_pbr.rs",
-        "xtask/src/shader_parity_pbr.rs",
-        "xtask/src/shader_parity_pbr.rs",
-        "xtask/src/shader_parity_pbr.rs",
-        "xtask/src/shader_parity_pbr.rs",
-        "xtask/src/shader_parity_pbr.rs",
-        "xtask/src/shader_parity_pbr.rs",
-        "xtask/src/shader_parity_pbr_env.rs",
-        "xtask/src/shader_parity_pbr_env.rs",
-        "xtask/src/shader_parity_pbr_env.rs",
-        "xtask/src/shader_parity_pbr_env.rs",
-        "xtask/src/shader_parity_pbr_env.rs",
-        "xtask/src/shader_parity_pbr_env.rs",
-        "xtask/src/shader_parity_pbr_env.rs",
-        "xtask/src/shader_parity_pbr_env.rs",
-        "xtask/src/shader_parity_pbr_env.rs",
-        "xtask/src/shader_parity_pbr_env.rs",
-        "xtask/src/shader_parity_pbr_env.rs",
-        "xtask/src/shader_parity_pbr_env.rs",
-        "xtask/src/shader_parity_pbr_env.rs",
-        "xtask/src/shader_parity_pbr_env.rs",
-        "xtask/src/shader_parity_pbr_env.rs",
-        "xtask/src/shader_parity_pbr_env.rs",
-        "xtask/src/shader_parity_pbr_env.rs",
-        "xtask/src/shader_parity_pbr_env.rs"
+        "crates/simbiguity-render/src/tonemap.rs"
       ]
     },
     "xtask/src/shader_parity_pbr.rs": {
@@ -22028,28 +21987,27 @@
       "imports": [
         "crates/simbiguity-colour/src/metals.rs",
         "crates/simbiguity-math/src/float.rs",
-        "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-render/src/brdf.rs",
         "crates/simbiguity-render/src/brdf.rs",
         "crates/simbiguity-render/src/brdf.rs",
         "crates/simbiguity-render/src/brdf.rs",
         "crates/simbiguity-render/src/brdf.rs",
-        "crates/simbiguity-render/src/brdf.rs",
-        "crates/simbiguity-render/src/brdf.rs",
-        "crates/simbiguity-render/src/brdf.rs",
-        "crates/simbiguity-render/src/brdf.rs",
-        "crates/simbiguity-render/src/brdf.rs",
-        "crates/simbiguity-render/src/brdf.rs",
-        "crates/simbiguity-render/src/brdf.rs",
-        "crates/simbiguity-render/src/brdf.rs",
-        "crates/simbiguity-render/src/brdf.rs",
-        "crates/simbiguity-render/src/brdf_fresnel.rs",
-        "crates/simbiguity-render/src/brdf_fresnel.rs",
-        "crates/simbiguity-render/src/brdf_fresnel.rs",
         "crates/simbiguity-render/src/brdf_fresnel.rs",
         "crates/simbiguity-render/src/brdf_layers.rs",
         "crates/simbiguity-render/src/brdf_layers.rs",
+        "crates/simbiguity-render/src/brdf.rs",
+        "crates/simbiguity-render/src/brdf.rs",
+        "crates/simbiguity-render/src/brdf_fresnel.rs",
+        "crates/simbiguity-render/src/brdf.rs",
+        "crates/simbiguity-render/src/brdf.rs",
+        "crates/simbiguity-render/src/brdf.rs",
+        "crates/simbiguity-render/src/brdf_fresnel.rs",
+        "crates/simbiguity-render/src/brdf.rs",
+        "crates/simbiguity-render/src/brdf_fresnel.rs",
+        "crates/simbiguity-render/src/brdf.rs",
+        "crates/simbiguity-render/src/brdf.rs",
+        "crates/simbiguity-render/src/brdf.rs",
         "crates/simbiguity-render/src/ltc.rs",
         "crates/simbiguity-render/src/photometry.rs",
         "crates/simbiguity-render/src/scene.rs",
@@ -22069,7 +22027,8 @@
         "xtask/src/shader_parity_pbr_env.rs",
         "xtask/src/shader_parity_pbr_env.rs",
         "xtask/src/shader_parity_pbr_env.rs",
-        "xtask/src/shader_parity_pbr_env.rs"
+        "xtask/src/shader_parity_pbr_env.rs",
+        "crates/simbiguity-math/src/float.rs"
       ],
       "namedMethods": [
         "too_many_arguments"
@@ -22149,13 +22108,12 @@
         "crates/simbiguity-render/src/ltc.rs",
         "crates/simbiguity-render/src/photometry.rs",
         "crates/simbiguity-render/src/photometry.rs",
+        "crates/simbiguity-render/src/probes/gi_scene.rs",
+        "crates/simbiguity-render/src/probes/gi_scene.rs",
+        "crates/simbiguity-render/src/probes/grid.rs",
+        "crates/simbiguity-render/src/probes/grid.rs",
         "crates/simbiguity-render/src/probes.rs",
-        "crates/simbiguity-render/src/probes/gi_scene.rs",
-        "crates/simbiguity-render/src/probes/gi_scene.rs",
-        "crates/simbiguity-render/src/probes/grid.rs",
-        "crates/simbiguity-render/src/probes/grid.rs",
         "crates/simbiguity-render/src/projector.rs",
-        "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
@@ -22168,7 +22126,8 @@
         "xtask/src/shader_parity_json.rs",
         "xtask/src/shader_parity_json.rs",
         "xtask/src/shader_parity_json.rs",
-        "xtask/src/shader_parity_pbr.rs"
+        "xtask/src/shader_parity_pbr.rs",
+        "crates/simbiguity-render/src/scene.rs"
       ],
       "namedMethods": [
         "too_many_arguments"
@@ -22182,8 +22141,8 @@
         "xtask/src/shader_parity.rs"
       ],
       "imports": [
-        "xtask/src/main.rs",
-        "xtask/src/shader_parity.rs"
+        "xtask/src/shader_parity.rs",
+        "xtask/src/main.rs"
       ],
       "namedMethods": [
         "abs",
@@ -22224,18 +22183,16 @@
         "crates/simbiguity-fluids/src/grid.rs",
         "crates/simbiguity-fluids/src/grid.rs",
         "crates/simbiguity-fluids/src/grid.rs",
-        "crates/simbiguity-fluids/src/params.rs",
-        "crates/simbiguity-fluids/src/params.rs",
         "crates/simbiguity-fluids/src/poisson.rs",
         "crates/simbiguity-fluids/src/poisson.rs",
         "crates/simbiguity-fluids/src/poisson.rs",
         "crates/simbiguity-fluids/src/stable.rs",
+        "crates/simbiguity-fluids/src/params.rs",
+        "crates/simbiguity-fluids/src/params.rs",
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/simd.rs",
         "crates/simbiguity-math/src/simd.rs",
         "crates/simbiguity-math/src/vec.rs",
-        "crates/simbiguity-physics-view/src/granular.rs",
-        "crates/simbiguity-physics-view/src/granular.rs",
         "crates/simbiguity-physics/src/cloth.rs",
         "crates/simbiguity-physics/src/cloth.rs",
         "crates/simbiguity-physics/src/cloth_scenes.rs",
@@ -22243,13 +22200,12 @@
         "crates/simbiguity-physics/src/gjk.rs",
         "crates/simbiguity-physics/src/gjk.rs",
         "crates/simbiguity-physics/src/gjk.rs",
+        "crates/simbiguity-physics/src/xpbd.rs",
+        "crates/simbiguity-physics/src/xpbd.rs",
+        "crates/simbiguity-physics/src/xpbd.rs",
+        "crates/simbiguity-physics/src/xpbd.rs",
+        "crates/simbiguity-physics/src/xpbd.rs",
         "crates/simbiguity-physics/src/world.rs",
-        "crates/simbiguity-physics/src/xpbd.rs",
-        "crates/simbiguity-physics/src/xpbd.rs",
-        "crates/simbiguity-physics/src/xpbd.rs",
-        "crates/simbiguity-physics/src/xpbd.rs",
-        "crates/simbiguity-physics/src/xpbd.rs",
-        "crates/simbiguity-texture/src/library.rs",
         "crates/simbiguity-texture/src/noise.rs",
         "crates/simbiguity-texture/src/wood.rs",
         "crates/simbiguity-texture/src/wood.rs",
@@ -22257,13 +22213,16 @@
         "crates/simbiguity-texture/src/wood.rs",
         "crates/simbiguity-texture/src/wood.rs",
         "crates/simbiguity-texture/src/wood.rs",
+        "crates/simbiguity-texture/src/library.rs",
         "xtask/src/acceptance_tests.rs",
         "xtask/src/acceptance_tests.rs",
         "xtask/src/bench.rs",
         "xtask/src/bench.rs",
         "xtask/src/bench_fixtures.rs",
         "xtask/src/bench_fixtures.rs",
-        "xtask/src/bench_fixtures.rs"
+        "xtask/src/bench_fixtures.rs",
+        "crates/simbiguity-physics-view/src/granular.rs",
+        "crates/simbiguity-physics-view/src/granular.rs"
       ]
     },
     "xtask/src/walk_path.rs": {
@@ -22281,8 +22240,8 @@
       ],
       "imports": [
         "crates/simbiguity-physics-view/src/smooth.rs",
-        "xtask/src/acceptance_tests.rs",
-        "xtask/src/cpu_clock.rs"
+        "xtask/src/cpu_clock.rs",
+        "xtask/src/acceptance_tests.rs"
       ]
     },
     "xtask/src/wasm_size_reduction.rs": {
@@ -22348,9 +22307,9 @@
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs",
-        "crates/simbiguity-render/src/brdf.rs",
-        "crates/simbiguity-render/src/brdf_fresnel.rs",
         "crates/simbiguity-render/src/brdf_layers.rs",
+        "crates/simbiguity-render/src/brdf_fresnel.rs",
+        "crates/simbiguity-render/src/brdf.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
@@ -22387,25 +22346,25 @@
         "crates/simbiguity-geometry/src/ray.rs",
         "crates/simbiguity-math/src/mat.rs",
         "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-reference/src/image.rs",
         "crates/simbiguity-reference/src/flip.rs",
-        "crates/simbiguity-reference/src/image.rs",
-        "crates/simbiguity-reference/src/image.rs",
         "crates/simbiguity-reference/src/render.rs",
         "crates/simbiguity-reference/src/render.rs",
+        "crates/simbiguity-reference/src/image.rs",
+        "crates/simbiguity-render/src/brdf.rs",
+        "crates/simbiguity-render/src/camera.rs",
+        "crates/simbiguity-render/src/probes/gi_scene.rs",
+        "crates/simbiguity-render/src/probes/grid.rs",
+        "crates/simbiguity-render/src/probes/grid.rs",
+        "crates/simbiguity-render/src/probes.rs",
+        "crates/simbiguity-render/src/probes/gi_scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/trace/photo.rs",
+        "crates/simbiguity-render/src/trace/scene.rs",
         "crates/simbiguity-render-wasm/src/flagship.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
-        "crates/simbiguity-render/src/brdf.rs",
-        "crates/simbiguity-render/src/camera.rs",
-        "crates/simbiguity-render/src/probes.rs",
-        "crates/simbiguity-render/src/probes/gi_scene.rs",
-        "crates/simbiguity-render/src/probes/gi_scene.rs",
-        "crates/simbiguity-render/src/probes/grid.rs",
-        "crates/simbiguity-render/src/probes/grid.rs",
-        "crates/simbiguity-render/src/scene.rs",
-        "crates/simbiguity-render/src/trace/photo.rs",
-        "crates/simbiguity-render/src/trace/scene.rs",
         "xtask/src/realism_demos.rs",
         "xtask/src/realism_demos.rs",
         "xtask/src/webgpu_bvh.rs",

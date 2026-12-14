@@ -81,6 +81,8 @@
 | `simbiguity_aeolian_wasm.simd.wasm` | N/A | 207,200 | 212,000 | N/A | N/A | 188,467 | 16,702 |
 | `simbiguity_lava_wasm.wasm` | N/A | 183,413 | 188,000 | N/A | N/A | 166,556 | 15,050 |
 | `simbiguity_lava_wasm.simd.wasm` | N/A | 180,963 | 185,500 | N/A | N/A | 164,108 | 15,050 |
+| `simbiguity_morphogenesis_wasm.wasm` | N/A | 62,692 | 64,500 | N/A | N/A | 57,695 | 4,364 |
+| `simbiguity_morphogenesis_wasm.simd.wasm` | N/A | 63,033 | 65,000 | N/A | N/A | 57,695 | 4,364 |
 
 ### Contributors & unused-code flags (every budgeted file)
 
@@ -943,6 +945,30 @@
   - `simbiguity_lava_wasm::readouts::format_readouts`
   - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`
 - **Unused / bloat flags:** links shared render passes and core float formatting for JSON readouts
+
+#### `simbiguity_morphogenesis_wasm.wasm`
+- **Sections:** total 62,692 B stripped (57,695 B code, 4,364 B data; 168/168 functions named)
+- **Top crates (code body):** `simbiguity_morphogenesis` (28,473 B), `dlmalloc` (7,970 B), `<export>` (5,102 B), `core` (4,378 B), `simbiguity_math` (4,261 B)
+- **Formatting & panic code:** 5,017 B (`core::fmt` 3,106 B, float fmt 0 B, panic 1,911 B); **duplicated generics:** ~2,313 B extra across 19 stems
+- **Top functions:**
+  - `<simbiguity_morphogenesis::pattern::Pattern>::step_dt`: 6,716 B
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`: 5,149 B
+  - `<simbiguity_morphogenesis::pattern::Pattern>::dominant_wavelength`: 2,771 B
+  - `<simbiguity_morphogenesis::pattern::Pattern>::new`: 2,716 B
+  - `morphogenesis_new`: 2,674 B
+- **Unused / bloat flags:** core::fmt/float/panic machinery (5017 B: fmt=3106, float=0, panic=1911)
+
+#### `simbiguity_morphogenesis_wasm.simd.wasm`
+- **Sections:** total 63,033 B stripped (57,695 B code, 4,364 B data; 168/168 functions named)
+- **Top crates (code body):** `simbiguity_morphogenesis` (28,473 B), `dlmalloc` (7,970 B), `<export>` (5,102 B), `core` (4,378 B), `simbiguity_math` (4,261 B)
+- **Formatting & panic code:** 5,017 B (`core::fmt` 3,106 B, float fmt 0 B, panic 1,911 B); **duplicated generics:** ~2,313 B extra across 19 stems
+- **Top functions:**
+  - `<simbiguity_morphogenesis::pattern::Pattern>::step_dt`: 6,716 B
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`: 5,149 B
+  - `<simbiguity_morphogenesis::pattern::Pattern>::dominant_wavelength`: 2,771 B
+  - `<simbiguity_morphogenesis::pattern::Pattern>::new`: 2,716 B
+  - `morphogenesis_new`: 2,674 B
+- **Unused / bloat flags:** core::fmt/float/panic machinery (5017 B: fmt=3106, float=0, panic=1911)
 
 ## 2. What shrinks them, and at what cost
 

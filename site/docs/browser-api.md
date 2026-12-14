@@ -524,3 +524,10 @@ kelvin, or `0` for CIE daylight (D65).
 | status | `lava_abi_version`, `lava_last_error_len`, `lava_last_error_ptr` |
 | simulation | `lava_advance`, `lava_fingerprint`, `lava_free`, `lava_new`, `lava_orbit`, `lava_readouts`, `lava_set_kind`, `lava_set_vent`, `lava_text_ptr`, `lava_zoom` |
 | drawing | `lava_commands_ptr`, `lava_encode`, `lava_mesh_count`, `lava_mesh_indices_len`, `lava_mesh_indices_ptr`, `lava_mesh_surface_len`, `lava_mesh_surface_ptr`, `lava_mesh_version`, `lava_mesh_vertices_len`, `lava_mesh_vertices_ptr`, `lava_texture_count`, `lava_texture_height`, `lava_texture_pixels_len`, `lava_texture_pixels_ptr`, `lava_texture_srgb`, `lava_texture_width` |
+
+### morphogenesis: `simbiguity_morphogenesis_wasm.wasm`, `engines/morphogenesis.js`
+
+| Group | Exports |
+|---|---|
+| status | `morphogenesis_abi_version`, `morphogenesis_activator_ptr`, `morphogenesis_dispersion_len`, `morphogenesis_dispersion_ptr`, `morphogenesis_height`, `morphogenesis_last_error_len`, `morphogenesis_last_error_ptr`, `morphogenesis_preset_code`, `morphogenesis_preset_turing_unstable`, `morphogenesis_readouts_len`, `morphogenesis_readouts_ptr`, `morphogenesis_tail_activator_ptr`, `morphogenesis_tail_height`, `morphogenesis_tail_width`, `morphogenesis_width` |
+| simulation | `morphogenesis_new`, `morphogenesis_paint_spot`, `morphogenesis_set_diffusion_ratio`, `morphogenesis_set_gray_scott`, `morphogenesis_set_growth`, `morphogenesis_step` |

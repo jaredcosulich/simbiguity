@@ -74,6 +74,7 @@ mod tests {
         ("simbiguity-lava", Layer::Engine),
         ("simbiguity-locomotion", Layer::Engine),
         ("simbiguity-lightning", Layer::Engine),
+        ("simbiguity-morphogenesis", Layer::Engine),
         ("simbiguity-anim", Layer::Presentation),
         ("simbiguity-plot", Layer::Presentation),
         ("simbiguity-props", Layer::Presentation),

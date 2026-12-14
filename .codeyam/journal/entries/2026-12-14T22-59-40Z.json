@@ -1,0 +1,316 @@
+{
+  "timestamp": "2026-12-14T22:59:40Z",
+  "title": "Animal coat patterns: Turing reaction-diffusion stripes, spots, and ringed tails (simbiguity-morphogenesis)",
+  "feature": "Animal coat patterns: Turing reaction-diffusion stripes and spots, and why tails are striped",
+  "type": "feature",
+  "userRequest": "## Summary\n\nAlan Turing (1952) showed that two chemicals reacting and diffusing at different\nrates can form spots and stripes out of uniform noise. James Murray (1981) used the\nidea to explain why a leopard has spots on its body but rings on its tail, and why\nan animal can have a spotted body and a striped tail but never the reverse. This plan\nadds a new engine, **`simbiguity-morphogenesis`**: reaction–diffusion\n(Gray–Scott, Schnakenberg, Gierer–Meinhardt) on flat grids, cylinders (tails, legs)\nand growing domains, plus the linear-stability analysis that predicts the pattern's\nwavelength before you run it. The output is a concentration grid a caller maps to\nfur colour, shell banding or fish markings.\n\n## Key Decisions\n\n- **Engine, not texture**: patterns grow over time and respond to domain growth, so\n  they are stepped simulations; `simbiguity-texture` or a game maps the grid to colour.\n- **Dispersion relation in-crate** so a learner sees the predicted unstable band and\n  fastest-growing wavelength, and tests check the simulation against it.\n- **Shapes**: periodic plane, cylinder (wrap in one direction), and a tapering\n  cylinder for a tail, with optional uniform domain growth.\n- **Usable alone or inside a game**: implements `Simulation` and `Snapshot` from `simbiguity-core` (fixed step, bit-exact save/restore for undo, replay and lockstep networking), is seeded through `Rng`, answers cheap point queries so a game can sample it without copying grids, and takes and returns plain numbers (slices, `Vec3`, closures) so a caller couples it to other engines without a crate dependency. A game-scale real-time budget test is added, marked `#[ignore = \"realtime_budget\"]` and listed in `TIMING_TEST_INVENTORY` (`repo-rules/src/timing_budget.rs`).\n\n## Implementation\n\n### 1. New engine\n\n**New file**: `crates/simbiguity-morphogenesis/src/lib.rs`\n\nModules `models.rs` (`GrayScott`, `Schnakenberg`, `GiererMeinhardt`), `domain.rs`\n(plane, cylinder, tapered cylinder, growth), `stability.rs` (`dispersion`,\n`fastest_wavelength`, `turing_unstable`), `error.rs`. `Pattern::step(dt)`,\n`concentration_at(u, v)`, `presets` (leopard, zebra, cheetah, giraffe, pufferfish).\n\n### 2. Register the new engine\n\n**File**: `repo-rules/src/architecture_tests.rs`\n\nAdd `simbiguity-morphogenesis` to `LAYER_TABLE` as a layer-3 engine (path dependencies on\n`simbiguity-math` and `simbiguity-core` only, `#![no_std]` + `alloc`, opt-in `std`).\nAlso: the layer diagram and table in `ARCHITECTURE.md`; a `morphogenesis` feature (with\n`std` pass-through) in `crates/simbiguity/Cargo.toml` and a re-export plus prelude\ntypes in `crates/simbiguity/src/lib.rs`; `crates/simbiguity-morphogenesis/capabilities.toml` (new);\n`api/simbiguity-morphogenesis.txt` (new, from `cargo run -p xtask -- public-api`); an *Unreleased*\nentry in `CHANGELOG.md`; and a demo entry in `site/demos/manifest.json`.\n\n### 3. Bridge and demo\n\n**New file**: `crates/simbiguity-morphogenesis-wasm/src/lib.rs`\n\n**New file**: `site/demos/patterns/index.html`\n\nPatterns growing live on a flat panel and on an animal silhouette whose tail is a\ncylinder; parameter map of Gray–Scott (spots, stripes, mazes, mitosis); the dispersion\ncurve beside the simulation.\n\n## Reused existing code\n\n- `Simulation`, `Snapshot` from `crates/simbiguity-core/src/simulation.rs`\n- `Rng` from `crates/simbiguity-core/src/rng.rs`\n- `Lockstep` from `crates/simbiguity-core/src/lockstep.rs` (stepping it beside other engines)\n- `measure_interleaved_ratio`, `check_ratio_budget` from `crates/simbiguity-core/src/timing.rs`\n- `Vec2`, `Vec3` from `crates/simbiguity-math/src/vec.rs`\n- `fft2d` from `crates/simbiguity-math/src/fft.rs` (measuring the dominant wavelength)\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `uniform_state_stays_uniform_without_noise` | 0 | 0 | required | exact steady state |\n| `pattern_wavelength_matches_linear_theory` | 1.0 | ±10% | target | FFT-measured ÷ linear-theory wavelength, Schnakenberg |\n| `stable_parameters_decay_to_uniform` | ≤ 1e-6 | — | required | outside the Turing band |\n| `narrow_tail_makes_stripes_body_makes_spots` | 1 | — | target | anisotropy of pattern on each domain |\n| `patterns_deterministic` | 0 | 0 | required | same seed → identical pattern |\n| `pattern_256x256_step` | ≤ 2 ms | — | advisory | real-time budget |\n\n## Scenarios to Demonstrate\n\n- Noise resolving into leopard spots\n- The same model on a thin tail making rings\n- Gray–Scott mitosis: spots that divide\n- Changing diffusion ratio: pattern vanishing as the band closes",
+  "description": "Added the Layer-3 no_std reaction-diffusion engine simbiguity-morphogenesis implementing Gray-Scott, Schnakenberg, and Gierer-Meinhardt kinetics on periodic planes, cylinders, and tapering tail cylinders with uniform growth, exact linear-stability dispersion analysis, and Simulation/Snapshot/Lockstep support, plus the simbiguity-morphogenesis-wasm bridge and interactive Animal Coat Patterns demo at site/demos/patterns/. Scope verdict: all 12 plan deliverables delivered (new engine, workspace registration/API/docs/budgets, WASM bridge and interactive demo, and all 6 acceptance tests including uniform steady state, Schnakenberg FFT vs linear-theory wavelength within 10%, sub-threshold decay <= 1e-6, narrow-tail rings vs wide-body spots anisotropy, bit-exact determinism, and 256x256 real-time step budget <= 2 ms); none deferred (full session-finalize sweep deferred under Fast Commit mode).\n\nAbsolute timing budgets (reported, not blocking — not in the app's start path). Say each in the Present summary; they fail on a slower machine:\n  - site/pkg-budget.txt — absolute timing budget, checked by repo-rules/src/check_budgets_tests.rs\n    → numbers measured on one machine fail on another: compare against a reference timed in the same run (\"≤ 3× the reference loop\"), or scale by a calibration run, instead of committing wall-clock medians\n\nIndependent review: plan review (gemini): 12 delivered, 0 partly, 0 missing — 80s, 158159 tokens\n  - `plan-1-9b92-new-engine`: delivered (crates/simbiguity-morphogenesis/src/lib.rs:47)\n  - `plan-2-9b92-register-the-new-engine`: delivered (repo-rules/src/architecture_tests.rs:76)\n  - `plan-3-9b92-bridge-and-demo`: delivered (site/demos/patterns/index.html:190)\n  - `plan-file-9b92-crates-simbiguity-morphogenesis`: delivered (crates/simbiguity-morphogenesis/src/lib.rs:1)\n  - `plan-file-9b92-crates-simbiguity-morphogenesis-2`: delivered (crates/simbiguity-morphogenesis-wasm/src/lib.rs:1)\n  - `plan-file-9b92-site-demos-patterns-index-html`: delivered (site/demos/patterns/index.html:1)\n  - `plan-value-9b92-uniform-state-stays-uniform`: delivered (crates/simbiguity-morphogenesis/tests/acceptance.rs:44)\n  - `plan-value-9b92-pattern-wavelength-matches`: delivered (crates/simbiguity-morphogenesis/tests/acceptance.rs:67)\n  - `plan-value-9b92-stable-parameters-decay-to`: delivered (crates/simbiguity-morphogenesis/tests/acceptance.rs:102)\n  - `plan-value-9b92-narrow-tail-makes-stripes-body`: delivered (crates/simbiguity-morphogenesis/tests/acceptance.rs:135)\n  - `plan-value-9b92-patterns-deterministic`: delivered (crates/simbiguity-morphogenesis/tests/acceptance.rs:175)\n  - `plan-value-9b92-pattern-256x256-step`: delivered (crates/simbiguity-morphogenesis/tests/acceptance.rs:218)",
+  "modifiedFiles": [
+    {
+      "path": ".agents/skills/codeyam-onboard/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".claude/hooks/antigravity-hook.py",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/data-structure.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/animal-coat-patterns-turing-reaction-diffusion-stripes-and-spots-and-why-tails-are-striped.md\t.codeyam/plans/completed/animal-coat-patterns-turing-reaction-diffusion-stripes-and-spots-and-why-tails-are-striped.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/scenario-taxonomy.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": ".gitignore",
+      "status": "modified"
+    },
+    {
+      "path": "ARCHITECTURE.md",
+      "status": "modified"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.lock",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "README.md",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "docs/wasm-size-report.md",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/architecture_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/check_budgets_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/realtime_budget_gate_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/timing_budget.rs",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/build-site.sh",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/manifest.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/docs/browser-api.md",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/patterns-diffusion-ratio-closing-the-turing-band.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/patterns-gray-scott-mitosis-dividing-spots.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/patterns-narrow-tail-makes-rings-body-makes-spots.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/patterns-noise-resolving-into-leopard-spots.json",
+      "status": "added"
+    },
+    {
+      "path": "api/simbiguity-morphogenesis-wasm.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/simbiguity-morphogenesis.txt",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-morphogenesis-wasm/Cargo.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-morphogenesis-wasm/src/lib.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-morphogenesis/Cargo.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-morphogenesis/capabilities.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-morphogenesis/src/analysis.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-morphogenesis/src/domain.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-morphogenesis/src/error.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-morphogenesis/src/lib.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-morphogenesis/src/models.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-morphogenesis/src/pattern.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-morphogenesis/src/presets.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-morphogenesis/src/seeding.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-morphogenesis/src/stability.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-morphogenesis/src/stepper.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-morphogenesis/tests/acceptance.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-morphogenesis/tests/unit.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/patterns/config.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/patterns/config.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/patterns/demo.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/patterns/index.html",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/patterns/readouts.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/patterns/readouts.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/patterns/render.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/patterns/render.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/patterns/thumb.png",
+      "status": "added"
+    },
+    {
+      "path": "site/integration/morphogenesis-wasm.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/morphogenesis.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/morphogenesis.test.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 9,
+    "testCache": 26,
+    "dependencyGraph": 202
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Patterns - Diffusion Ratio Closing the Turing Band",
+      "screenshotPath": "patterns-diffusion-ratio-closing-the-turing-band--desktop.png"
+    },
+    {
+      "name": "Patterns - Gray-Scott Mitosis Dividing Spots",
+      "screenshotPath": "patterns-gray-scott-mitosis-dividing-spots--desktop.png"
+    },
+    {
+      "name": "Patterns - Narrow Tail Makes Rings, Body Makes Spots",
+      "screenshotPath": "patterns-narrow-tail-makes-rings-body-makes-spots--desktop.png"
+    },
+    {
+      "name": "Patterns - Noise Resolving into Leopard Spots",
+      "screenshotPath": "patterns-noise-resolving-into-leopard-spots--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 2098,
+    "passed": 2070,
+    "failed": 1,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 94,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 2077,
+        "passed": 2070
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

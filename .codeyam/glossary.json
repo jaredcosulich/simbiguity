@@ -51221,7 +51221,11 @@
     "tags": [
       "rigid-body-contacts"
     ],
-    "testFile": "crates/simbiguity-walk-wasm/src/tests.rs"
+    "testFile": "crates/simbiguity-walk-wasm/src/tests.rs",
+    "untestabilityReason": {
+      "justification": "#[no_mangle] extern C bridge export. It is called natively by tests::walk_bridge_reports_abi_version_1, but cargo llvm-cov merges the lib and test builds' identically named unmangled symbols and keeps the never-run copy (count 0), as with the other bridges' *_abi_version exports already classified platform-glue.",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Bridge export: banks seconds of real time and runs the fixed 1/60 s steps owed; returns how many ran.",

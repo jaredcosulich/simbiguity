@@ -60,6 +60,7 @@ pub mod climate;
 pub mod derived;
 pub mod error;
 pub mod evolve;
+pub mod moist;
 pub mod noise;
 
 pub use climate::{Climate, Keyframe, WeatherInput};
@@ -69,6 +70,13 @@ pub use derived::{
 };
 pub use error::WeatherError;
 pub use evolve::WeatherSim;
+pub use moist::{
+    dry_lapse_rate, espy_lcl, fog_visibility_m, latent_heat_vapourisation,
+    lifting_condensation_level, moist_lapse_rate, saturation_mixing_ratio, virtual_temperature_k,
+    ClosedJar, ClosedJarConfig, ClosedJarInput, ClosedJarState, NightSurface, NightSurfaceConfig,
+    NightSurfaceInput, NightSurfaceState, Parcel, ParcelPoint, ParcelResult, Sounding,
+    SoundingLevel,
+};
 pub use noise::{Gusts, SmoothNoise};
 
 use simbiguity_math::float::{atan2, sqrt};

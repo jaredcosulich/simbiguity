@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Moist Air: Dew, Fog, Rising Parcels &amp; Cumulus Clouds · simbiguity</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6f5f2;
+      --card: #ffffff;
+      --ink: #1b1f27;
+      --muted: #5b6170;
+      --border: #dfddd6;
+      --accent: #0284c7;
+      --accent-dark: #0369a1;
+      --warm: #ea580c;
+      --teal: #0f766e;
+    }
+    html { background: var(--bg); }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 1180px;
+      margin: 0.75rem auto 1.25rem;
+      padding: 0 1.25rem;
+      line-height: 1.4;
+      color: var(--ink);
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 1rem;
+      margin-bottom: 0.2rem;
+    }
+    h1 { margin: 0; font-size: 1.45rem; letter-spacing: -0.02em; }
+    .back-link { color: var(--muted); text-decoration: none; font-size: 0.88rem; }
+    .back-link:hover { color: var(--ink); text-decoration: underline; }
+    .lede { color: var(--muted); margin: 0.15rem 0 0.6rem; max-width: 98ch; font-size: 0.9rem; }
+
+    .panel-tabs { display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 0.5rem 0 0.55rem; }
+    .preset-tabs { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0 0 0.65rem; }
+    button {
+      font: inherit;
+      font-size: 0.86rem;
+      padding: 0.36rem 0.9rem;
+      border-radius: 999px;
+      border: 1px solid #c9c6bd;
+      background: var(--card);
+      color: var(--ink);
+      cursor: pointer;
+    }
+    button:hover { border-color: var(--ink); }
+    .panel-tabs button[aria-selected="true"] {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+      font-weight: 600;
+    }
+    .preset-tabs button { font-size: 0.81rem; padding: 0.28rem 0.75rem; }
+    .preset-tabs button[aria-selected="true"] {
+      background: #e0f2fe;
+      color: #075985;
+      border-color: #7dd3fc;
+      font-weight: 600;
+    }
+
+    .summary-bar {
+      background: #efede6;
+      border-left: 3px solid var(--accent);
+      padding: 0.45rem 0.8rem;
+      border-radius: 0 6px 6px 0;
+      font-size: 0.86rem;
+      margin-bottom: 0.7rem;
+    }
+    #status-msg {
+      padding: 0.5rem 0.8rem;
+      border-radius: 6px;
+      margin-bottom: 0.6rem;
+      font-size: 0.86rem;
+      background: #eef2ff;
+    }
+    #status-msg.error { background: #fee2e2; color: #991b1b; }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.75rem 1rem;
+      margin-bottom: 0.75rem;
+    }
+    .panel h2 { margin: 0 0 0.2rem; font-size: 0.98rem; }
+    .panel-note { color: var(--muted); font-size: 0.81rem; margin: 0 0 0.45rem; }
+    .grid-2 { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 0.85rem; }
+    .grid-even { display: grid; grid-template-columns: 1fr 1fr; gap: 0.85rem; }
+    @media (max-width: 820px) { .grid-2, .grid-even { grid-template-columns: 1fr; } }
+
+    .canvas-wrap { position: relative; width: 100%; }
+    canvas {
+      width: 100%;
+      height: 310px;
+      display: block;
+      border-radius: 6px;
+    }
+    #parcel-skewt-canvas { cursor: ew-resize; touch-action: none; }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem 1.25rem;
+      align-items: center;
+      margin-bottom: 0.65rem;
+      font-size: 0.84rem;
+    }
+    .control-group { display: flex; align-items: center; gap: 0.45rem; }
+    .control-group label { color: var(--muted); }
+    .control-group input[type="range"] { width: 118px; accent-color: var(--accent); }
+    .control-val { font-variant-numeric: tabular-nums; font-weight: 600; min-width: 4.8rem; }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.85rem;
+      font-size: 0.79rem;
+      color: var(--muted);
+      margin-top: 0.35rem;
+      align-items: center;
+    }
+    .swatch {
+      display: inline-block;
+      width: 13px;
+      height: 3px;
+      vertical-align: middle;
+      margin-right: 5px;
+      border-radius: 2px;
+    }
+    .swatch-box {
+      display: inline-block;
+      width: 11px;
+      height: 11px;
+      vertical-align: middle;
+      margin-right: 5px;
+      border-radius: 2px;
+    }
+    .readout-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem 1.35rem;
+      margin-top: 0.65rem;
+      padding-top: 0.55rem;
+      border-top: 1px solid #efede7;
+      font-size: 0.85rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .readout-strip span { color: var(--muted); }
+    .readout-strip strong { color: var(--ink); margin-left: 0.25rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Moist Air: Dew, Fog, Rising Parcels &amp; Cumulus Clouds</h1>
+    <a class="back-link" href="../../">← All simbiguity demos</a>
+  </header>
+  <p class="lede">
+    Dry (9.77 K/km) and moist adiabatic lapse rates, exact iterative and Espy lifting condensation level,
+    parcel buoyancy and CAPE, nocturnal dew/frost and radiation fog, and a closed-jar evaporation box —
+    computed live by <code>simbiguity-weather</code> in WebAssembly.
+  </p>
+
+  <div class="panel-tabs" role="tablist" aria-label="Simulation panels">
+    <button type="button" role="tab" data-panel="parcel" aria-selected="true">1. Rising Parcel &amp; Cumulus Cloud</button>
+    <button type="button" role="tab" data-panel="night" aria-selected="false">2. Clear Night: Dew, Frost &amp; Fog</button>
+    <button type="button" role="tab" data-panel="jar" aria-selected="false">3. Water Cycle in a Sealed Jar</button>
+  </div>
+
+  <div id="status-msg" hidden></div>
+  <div id="preset-summary" class="summary-bar"></div>
+
+  <!-- PANEL 1: RISING PARCEL & CUMULUS -->
+  <section data-panel-section="parcel">
+    <div class="preset-tabs" role="tablist" aria-label="Parcel presets">
+      <button type="button" role="tab" data-preset="fair-cumulus" aria-selected="true">Fair-weather cumulus</button>
+      <button type="button" role="tab" data-preset="thunderhead">Hot humid thunderhead</button>
+      <button type="button" role="tab" data-preset="dry-afternoon">Dry desert afternoon</button>
+      <button type="button" role="tab" data-preset="stable-isothermal">Stable isothermal air</button>
+    </div>
+
+    <div class="panel">
+      <div class="controls-row">
+        <div class="control-group">
+          <label for="parcel-temp">Surface T</label>
+          <input id="parcel-temp" type="range" min="0" max="40" step="0.5" value="25">
+          <span id="parcel-temp-val" class="control-val">25.0 °C</span>
+        </div>
+        <div class="control-group">
+          <label for="parcel-dew">Dew point T_d</label>
+          <input id="parcel-dew" type="range" min="-10" max="32" step="0.5" value="15">
+          <span id="parcel-dew-val" class="control-val">15.0 °C</span>
+        </div>
+        <div class="control-group">
+          <label for="parcel-lapse">Env. lapse</label>
+          <input id="parcel-lapse" type="range" min="0" max="9.2" step="0.2" value="6.8">
+          <span id="parcel-lapse-val" class="control-val">6.8 K/km</span>
+        </div>
+        <div class="control-group">
+          <label for="parcel-cap">Inversion cap</label>
+          <input id="parcel-cap" type="range" min="0" max="6" step="0.5" value="3.5">
+          <span id="parcel-cap-val" class="control-val">+3.5 °C</span>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <h2>Skew-T sounding &amp; parcel path</h2>
+          <p class="panel-note">Drag the surface T (orange) or T_d (teal) handles along the base — or move the sliders — to lift a parcel through the atmosphere.</p>
+          <div class="canvas-wrap"><canvas id="parcel-skewt-canvas"></canvas></div>
+          <div class="legend">
+            <span><i class="swatch" style="background:#1e3a8a"></i>Environment T</span>
+            <span><i class="swatch" style="background:#0f766e"></i>Environment T_d</span>
+            <span><i class="swatch" style="background:#ea580c"></i>Lifted parcel</span>
+            <span><i class="swatch-box" style="background:rgba(234,88,12,0.22);border:1px solid #ea580c"></i>CAPE (buoyant)</span>
+          </div>
+        </div>
+        <div>
+          <h2>Cloud base &amp; cloud top</h2>
+          <p class="panel-note">Flat base sits at the lifting condensation level (LCL); the cloud stops growing at its equilibrium level (EL).</p>
+          <div class="canvas-wrap"><canvas id="parcel-cloud-canvas"></canvas></div>
+          <div class="legend">
+            <span><i class="swatch" style="background:#0284c7"></i>LCL (cloud base)</span>
+            <span><i class="swatch" style="background:#dc2626"></i>EL (cloud top)</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="parcel-readouts" class="readout-strip"></div>
+    </div>
+  </section>
+
+  <!-- PANEL 2: CLEAR NIGHT DEW, FROST & FOG -->
+  <section data-panel-section="night" hidden>
+    <div class="preset-tabs" role="tablist" aria-label="Night presets">
+      <button type="button" role="tab" data-preset="clear-night">Clear calm night (dew → fog)</button>
+      <button type="button" role="tab" data-preset="frosty-night">Freezing clear night (hoar frost)</button>
+      <button type="button" role="tab" data-preset="cloudy-blanket">Overcast blanket (no dew)</button>
+      <button type="button" role="tab" data-preset="breezy-night">Breezy night (mixed air)</button>
+    </div>
+
+    <div class="panel">
+      <div class="controls-row">
+        <div class="control-group">
+          <label for="night-lw">Longwave loss</label>
+          <input id="night-lw" type="range" min="10" max="110" step="2" value="72">
+          <span id="night-lw-val" class="control-val">72 W/m²</span>
+        </div>
+        <div class="control-group">
+          <label for="night-cloud">Cloud cover</label>
+          <input id="night-cloud" type="range" min="0" max="100" step="5" value="0">
+          <span id="night-cloud-val" class="control-val">0%</span>
+        </div>
+        <div class="control-group">
+          <label for="night-wind">Wind speed</label>
+          <input id="night-wind" type="range" min="0.1" max="5.0" step="0.1" value="0.5">
+          <span id="night-wind-val" class="control-val">0.5 m/s</span>
+        </div>
+        <div class="control-group">
+          <label for="night-td">Initial T_d</label>
+          <input id="night-td" type="range" min="-5" max="14" step="0.5" value="11.5">
+          <span id="night-td-val" class="control-val">11.5 °C</span>
+        </div>
+        <div class="control-group">
+          <label for="night-hour">Inspect hour</label>
+          <input id="night-hour" type="range" min="0" max="10" step="0.5" value="10">
+          <span id="night-hour-val" class="control-val">06:00 (dawn)</span>
+        </div>
+      </div>
+
+      <div class="grid-even">
+        <div>
+          <h2>Meadow surface, dew/frost &amp; radiation fog</h2>
+          <p class="panel-note">Grass radiates heat to the night sky first (dew or frost below 0 °C); later the cooled air layer saturates into fog.</p>
+          <div class="canvas-wrap"><canvas id="night-scene-canvas"></canvas></div>
+          <div class="legend">
+            <span><i class="swatch" style="background:#38bdf8"></i>Dew droplets</span>
+            <span><i class="swatch" style="background:#e0f2fe"></i>Hoar frost (&lt; 0 °C)</span>
+            <span><i class="swatch" style="background:#cbd5e1"></i>Radiation fog</span>
+          </div>
+        </div>
+        <div>
+          <h2>Overnight cooling &amp; visibility (20:00 → 06:00)</h2>
+          <p class="panel-note">Temperature drops below T_d first at the grass surface (midnight), then in the 2 m air layer (fog by dawn).</p>
+          <div class="canvas-wrap"><canvas id="night-chart-canvas"></canvas></div>
+          <div class="legend">
+            <span><i class="swatch" style="background:#1e3a8a"></i>Air T (2 m)</span>
+            <span><i class="swatch" style="background:#16a34a"></i>Surface T (grass)</span>
+            <span><i class="swatch" style="background:#0f766e"></i>Dew point T_d</span>
+            <span><i class="swatch" style="background:#64748b"></i>Fog LWC</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="night-readouts" class="readout-strip"></div>
+    </div>
+  </section>
+
+  <!-- PANEL 3: SEALED JAR WATER CYCLE -->
+  <section data-panel-section="jar" hidden>
+    <div class="preset-tabs" role="tablist" aria-label="Jar presets">
+      <button type="button" role="tab" data-preset="warm-cool-lid">Warm water &amp; cold lid (misting)</button>
+      <button type="button" role="tab" data-preset="isothermal-eq">Isothermal equilibrium (100% RH)</button>
+      <button type="button" role="tab" data-preset="warm-lid-clear">Warm lid (no condensation)</button>
+    </div>
+
+    <div class="panel">
+      <div class="controls-row">
+        <div class="control-group">
+          <label for="jar-water">Water T</label>
+          <input id="jar-water" type="range" min="5" max="45" step="1" value="32">
+          <span id="jar-water-val" class="control-val">32 °C</span>
+        </div>
+        <div class="control-group">
+          <label for="jar-air">Air T</label>
+          <input id="jar-air" type="range" min="5" max="45" step="1" value="26">
+          <span id="jar-air-val" class="control-val">26 °C</span>
+        </div>
+        <div class="control-group">
+          <label for="jar-lid">Lid T</label>
+          <input id="jar-lid" type="range" min="2" max="40" step="1" value="14">
+          <span id="jar-lid-val" class="control-val">14 °C</span>
+        </div>
+        <div class="control-group">
+          <label for="jar-rh">Start RH</label>
+          <input id="jar-rh" type="range" min="10" max="95" step="5" value="35">
+          <span id="jar-rh-val" class="control-val">35%</span>
+        </div>
+      </div>
+
+      <div class="grid-even">
+        <div>
+          <h2>Sealed 2 L glass jar cross-section</h2>
+          <p class="panel-note">Water evaporates by the Magnus law until vapour pressure e meets e_s(T_water); whenever e exceeds e_s(T_lid), mist beads on the lid.</p>
+          <div class="canvas-wrap"><canvas id="jar-vessel-canvas"></canvas></div>
+          <div class="legend">
+            <span><i class="swatch" style="background:#ea580c"></i>Evaporation flux</span>
+            <span><i class="swatch" style="background:#0284c7"></i>Condensation on lid</span>
+          </div>
+        </div>
+        <div>
+          <h2>Approach to saturation &amp; lid condensation</h2>
+          <p class="panel-note">Headspace relative humidity and vapour pressure over 45 minutes, conserving total water mass.</p>
+          <div class="canvas-wrap"><canvas id="jar-chart-canvas"></canvas></div>
+          <div class="legend">
+            <span><i class="swatch" style="background:#0284c7"></i>Relative humidity (%)</span>
+            <span><i class="swatch" style="background:#ea580c"></i>Vapour pressure e (hPa)</span>
+            <span><i class="swatch" style="background:#0f766e"></i>Lid mist (mg)</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="jar-readouts" class="readout-strip"></div>
+    </div>
+  </section>
+
+  <script type="module" src="./demo.js"></script>
+</body>
+</html>

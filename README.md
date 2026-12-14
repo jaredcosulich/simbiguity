@@ -220,6 +220,14 @@ double as the reference for how your own project can embed the engines.
   than `50°`, compacts snowpack while conserving SWE (Hedstrom–Pomeroy & Anderson), melts
   south-facing roofs first by surface energy balance (`L_f = 334 kJ/kg`), and freezes the
   pond by Stefan's law (bridge: [`crates/simbiguity-snow-wasm`](crates/simbiguity-snow-wasm)).
+- [Moist air: dew, fog, rising parcels & cumulus clouds](site/demos/clouds/) — drag surface
+  temperature and dew point on a skew-T diagram to watch a lifted parcel cool at `9.77 K/km`
+  dry and `~4.3 K/km` moist above its LCL (`125 m/°C` Espy rule), growing a shallow
+  fair-weather cumulus under an inversion cap or a towering cumulonimbus anvil with large CAPE;
+  step a clear calm night from dew before midnight (or hoar frost below `0 °C`) to radiation fog
+  by dawn; and watch a sealed jar evaporate to `100%` RH and mist a cold lid
+  ([`crates/simbiguity-weather/src/moist`](crates/simbiguity-weather/src/moist);
+  bridge: [`crates/simbiguity-weather-wasm`](crates/simbiguity-weather-wasm)).
 - [Sand, gravel and soil](site/demos/granular/) — dry sand pouring through an hourglass at
   a steady Beverloo rate regardless of fill height, cones piling at their static angle of
   repose, damp sandcastles held steeply by moisture-scaled capillary bridges, volume-conserving

@@ -135,6 +135,12 @@ pub const TIMING_TEST_INVENTORY: &[InventoryEntry] = &[
         kind: TimingKind::RealtimeBudget,
         guards: "256x256 shallow-water river grid single 60 Hz step <= 4 ms budget",
     },
+    InventoryEntry {
+        file: "crates/simbiguity-weather/tests/moist_acceptance.rs",
+        test: "moist_air_game_scale_frame_budget",
+        kind: TimingKind::RealtimeBudget,
+        guards: "moist air 8-parcel + 256 point queries + 64 night tiles + 16 jars 16.7 ms (60 fps) frame budget",
+    },
     // Same-run reference ratio regression guards
     InventoryEntry {
         file: "crates/simbiguity-render/src/probes.rs",

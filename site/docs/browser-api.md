@@ -478,3 +478,10 @@ kelvin, or `0` for CIE daylight (D65).
 |---|---|
 | status | `rivers_abi_version`, `rivers_bed_ptr`, `rivers_cell_size`, `rivers_depth_ptr`, `rivers_froude_ptr`, `rivers_height`, `rivers_last_error_len`, `rivers_last_error_ptr`, `rivers_readouts_len`, `rivers_readouts_ptr`, `rivers_vx_ptr`, `rivers_vz_ptr`, `rivers_width` |
 | simulation | `rivers_breach_dam`, `rivers_new`, `rivers_set_manning`, `rivers_set_rain`, `rivers_set_weir`, `rivers_step` |
+
+### weather: `simbiguity_weather_wasm.wasm`, `engines/weather.js`
+
+| Group | Exports |
+|---|---|
+| status | `weather_abi_version`, `weather_last_error_len`, `weather_last_error_ptr`, `weather_out_len`, `weather_out_ptr` |
+| simulation | `weather_jar_eval`, `weather_night_eval`, `weather_parcel_eval` |

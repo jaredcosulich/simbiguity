@@ -61,6 +61,22 @@
     }
   },
   {
+    "description": "Shorthand document.getElementById lookup helper for the clouds demo page.",
+    "filePath": "site/demos/clouds/demo.js",
+    "name": "$",
+    "scenarios": [
+      "clouds-parcel-fair-weather-cumulus",
+      "clouds-parcel-hot-humid-thunderhead",
+      "clouds-night-clear-calm-night-dew-and-fog",
+      "clouds-jar-warm-water-and-misting-cold-lid"
+    ],
+    "tags": [
+      "weather",
+      "clouds",
+      "demo"
+    ]
+  },
+  {
     "description": "Helper for $",
     "filePath": "site/demos/hello-circuit/demo.js",
     "name": "$",
@@ -372,6 +388,22 @@
     "filePath": "crates/simbiguity-circuits-puzzle/src/lib.rs",
     "name": "CircuitGoal",
     "testFile": "crates/simbiguity-circuits-puzzle/src/lib.rs"
+  },
+  {
+    "description": "Interactive Moist Air demo page showcasing rising air parcels and cumulus cloud growth, nocturnal dew/frost/radiation fog, and a sealed-jar water cycle.",
+    "filePath": "site/demos/clouds/index.html",
+    "name": "CloudsPage",
+    "scenarios": [
+      "clouds-parcel-fair-weather-cumulus",
+      "clouds-parcel-hot-humid-thunderhead",
+      "clouds-night-clear-calm-night-dew-and-fog",
+      "clouds-jar-warm-water-and-misting-cold-lid"
+    ],
+    "tags": [
+      "weather",
+      "clouds",
+      "demo"
+    ]
   },
   {
     "description": "Thin JS wrapper over the colour bridge exports: each scene method calls its export and parses the JSON Rust wrote into WASM memory, throwing Rust's reason on a refusal.",
@@ -2806,6 +2838,17 @@
     ]
   },
   {
+    "description": "Returns a new clouds demo state with the chosen preset's panel and slider values applied.",
+    "filePath": "site/demos/clouds/state.js",
+    "name": "applyPreset",
+    "tags": [
+      "weather",
+      "clouds",
+      "demo"
+    ],
+    "testFile": "site/demos/clouds/clouds.test.js"
+  },
+  {
     "description": "Applies a curated Learn demo preset to a state object.",
     "filePath": "site/demos/learn/state.js",
     "name": "applyPreset",
@@ -4823,6 +4866,22 @@
     ]
   },
   {
+    "description": "Binds panel tabs, preset buttons, sliders, skew-T dragging, hashchange and resize listeners for the clouds demo.",
+    "filePath": "site/demos/clouds/demo.js",
+    "name": "bindEvents",
+    "scenarios": [
+      "clouds-parcel-fair-weather-cumulus",
+      "clouds-parcel-hot-humid-thunderhead",
+      "clouds-night-clear-calm-night-dew-and-fog",
+      "clouds-jar-warm-water-and-misting-cold-lid"
+    ],
+    "tags": [
+      "weather",
+      "clouds",
+      "demo"
+    ]
+  },
+  {
     "description": "Binds preset tabs, timeline click handler, arterial sliders, deconvolution checkbox and hashchange listeners.",
     "filePath": "site/demos/hemodynamics/demo.js",
     "name": "bindEvents",
@@ -5014,6 +5073,20 @@
       "3d-rendering"
     ],
     "testFile": "site/js/gl-bindings.test.js"
+  },
+  {
+    "description": "Wires pointer drag interaction for the surface T and T_d handles along the base of the skew-T canvas.",
+    "filePath": "site/demos/clouds/demo.js",
+    "name": "bindSkewTDrag",
+    "scenarios": [
+      "clouds-parcel-fair-weather-cumulus",
+      "clouds-parcel-hot-humid-thunderhead"
+    ],
+    "tags": [
+      "weather",
+      "clouds",
+      "demo"
+    ]
   },
   {
     "description": "Binds the uploaded prefiltered sky IBL atlas onto SKY_IBL_UNIT for the screen-space reflection pass.",
@@ -10489,6 +10562,17 @@
     "testFile": "xtask/src/main_tests.rs"
   },
   {
+    "description": "Clamps a numeric state parameter into its valid [lo, hi] interval.",
+    "filePath": "site/demos/clouds/state.js",
+    "name": "clamp",
+    "tags": [
+      "weather",
+      "clouds",
+      "demo"
+    ],
+    "testFile": "site/demos/clouds/clouds.test.js"
+  },
+  {
     "description": "Clamps a stir speed to plus or minus three picture-widths per second.",
     "filePath": "site/demos/fluids/components/stir-input.js",
     "name": "clamp",
@@ -10775,6 +10859,22 @@
     "testFile": "crates/simbiguity-render-wasm/src/obscura_scene.rs"
   },
   {
+    "description": "Clamps numeric WASM bridge arguments to safe bounds without panicking on non-finite inputs.",
+    "filePath": "crates/simbiguity-weather-wasm/src/eval.rs",
+    "name": "clamp_range",
+    "tags": [
+      "weather",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-weather-wasm/src/eval.rs"
+  },
+  {
+    "description": "Clamps a finite f64 value to [lo, hi] without pulling dynamic float-formatting panics into WASM release builds.",
+    "filePath": "crates/simbiguity-weather/src/moist.rs",
+    "name": "clamp_range",
+    "testFile": "crates/simbiguity-weather/tests/moist_acceptance.rs"
+  },
+  {
     "description": "Pulls a goal point back to within reach of the eye along the same line, so a hand never reaches further than an arm.",
     "filePath": "crates/simbiguity-physics/src/hands.rs",
     "name": "clamp_reach",
@@ -10936,6 +11036,16 @@
     "testFile": "crates/simbiguity-turbid-wasm/src/eval_tests.rs"
   },
   {
+    "description": "Clears the static last-error string buffer before each weather WASM bridge call.",
+    "filePath": "crates/simbiguity-weather-wasm/src/lib.rs",
+    "name": "clear_err",
+    "tags": [
+      "weather",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-weather-wasm/src/eval.rs"
+  },
+  {
     "description": "Clears the thread-local last error message in simbiguity-snow-wasm.",
     "filePath": "crates/simbiguity-snow-wasm/src/status.rs",
     "name": "clear_error",
@@ -10994,6 +11104,20 @@
       "3d-rendering"
     ],
     "testFile": "site/demos/circuit-3d/pointer.test.js"
+  },
+  {
+    "description": "Converts a canvas pointer X coordinate into a surface temperature in °C along the skew-T base axis.",
+    "filePath": "site/demos/clouds/render-parcel.js",
+    "name": "clientXToSurfaceTemp",
+    "scenarios": [
+      "clouds-parcel-fair-weather-cumulus",
+      "clouds-parcel-hot-humid-thunderhead"
+    ],
+    "tags": [
+      "weather",
+      "clouds",
+      "demo"
+    ]
   },
   {
     "description": "The flat points where the features overlap (empty if they do not).",
@@ -13958,6 +14082,16 @@
     "testFile": "site/js/engines/neurons-decode.test.js"
   },
   {
+    "description": "Decodes the flat Float64Array closed-jar buffer into vapour pressures, misting status and time series.",
+    "filePath": "site/js/engines/weather.js",
+    "name": "decodeJarOutput",
+    "tags": [
+      "weather",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/weather.test.js"
+  },
+  {
     "description": "Decodes raw output from `rhythms_kuramoto_eval` / `rhythms_kuramoto_live_*`.",
     "filePath": "site/js/engines/rhythms.js",
     "name": "decodeKuramotoOutput",
@@ -13972,6 +14106,16 @@
       "browser-api"
     ],
     "testFile": "site/js/engines/learn-decode.test.js"
+  },
+  {
+    "description": "Decodes the flat Float64Array nocturnal cooling buffer into final metrics, onset hours and time series.",
+    "filePath": "site/js/engines/weather.js",
+    "name": "decodeNightOutput",
+    "tags": [
+      "weather",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/weather.test.js"
   },
   {
     "description": "Decodes interleaved half-centre oscillator voltage and conductance traces plus spike metrics from WASM f64 slices.",
@@ -13998,6 +14142,16 @@
     "filePath": "site/js/engines/rhythms.js",
     "name": "decodePairOutput",
     "testFile": "site/js/engines/rhythms.test.js"
+  },
+  {
+    "description": "Decodes the flat Float64Array weather parcel buffer into a structured summary and vertical profile array.",
+    "filePath": "site/js/engines/weather.js",
+    "name": "decodeParcelOutput",
+    "tags": [
+      "weather",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/weather.test.js"
   },
   {
     "description": "Decodes the 12-float optics_pool_eval buffer into named caustic irradiance and power metrics.",
@@ -14344,6 +14498,17 @@
     "filePath": "site/demos/softbodies/state.js",
     "name": "defaultPausedForPreset",
     "testFile": "site/demos/softbodies/state.test.js"
+  },
+  {
+    "description": "Returns the default preset key for a given clouds demo panel (parcel, night or jar).",
+    "filePath": "site/demos/clouds/state.js",
+    "name": "defaultPresetForPanel",
+    "tags": [
+      "weather",
+      "clouds",
+      "demo"
+    ],
+    "testFile": "site/demos/clouds/clouds.test.js"
   },
   {
     "description": "Returns the curated default preset slug for a Learn demo panel.",
@@ -15356,6 +15521,20 @@
     ]
   },
   {
+    "description": "Shades positive CAPE and negative CIN buoyancy regions between the lifted parcel and environment curves.",
+    "filePath": "site/demos/clouds/render-parcel.js",
+    "name": "drawBuoyancyShading",
+    "scenarios": [
+      "clouds-parcel-fair-weather-cumulus",
+      "clouds-parcel-hot-humid-thunderhead"
+    ],
+    "tags": [
+      "weather",
+      "clouds",
+      "demo"
+    ]
+  },
+  {
     "description": "Copies the chart the thermal bridge builds for the plot's size onto the WebGL2 canvas and its label layer.",
     "filePath": "site/js/chart-canvas.js",
     "name": "drawChart",
@@ -15402,6 +15581,20 @@
     ],
     "tags": [
       "perception",
+      "demo"
+    ]
+  },
+  {
+    "description": "Draws the atmospheric sky column with rising thermal arrows, cloud silhouette, LCL/EL markers and summary badge.",
+    "filePath": "site/demos/clouds/render-parcel.js",
+    "name": "drawCumulusColumn",
+    "scenarios": [
+      "clouds-parcel-fair-weather-cumulus",
+      "clouds-parcel-hot-humid-thunderhead"
+    ],
+    "tags": [
+      "weather",
+      "clouds",
       "demo"
     ]
   },
@@ -15583,6 +15776,22 @@
     ]
   },
   {
+    "description": "Fills and strokes the padded chart plot area and returns its inner width and height.",
+    "filePath": "site/demos/clouds/draw-utils.js",
+    "name": "drawGridBox",
+    "scenarios": [
+      "clouds-parcel-fair-weather-cumulus",
+      "clouds-parcel-hot-humid-thunderhead",
+      "clouds-night-clear-calm-night-dew-and-fog",
+      "clouds-jar-warm-water-and-misting-cold-lid"
+    ],
+    "tags": [
+      "weather",
+      "clouds",
+      "demo"
+    ]
+  },
+  {
     "description": "Draws the 4-layer head cross-section (scalp, skull, CSF, brain), 8 mm short vs 30 mm long optical arcs, and opposing 760/850 nm detector gauges.",
     "filePath": "site/demos/turbid/render-head.js",
     "name": "drawHeadLayers",
@@ -15653,6 +15862,32 @@
     "testFile": "site/js/gl-ops.test.js"
   },
   {
+    "description": "Plots headspace relative humidity, vapour pressure, lid saturation threshold and lid mist mass over time.",
+    "filePath": "site/demos/clouds/render-jar.js",
+    "name": "drawJarChart",
+    "scenarios": [
+      "clouds-jar-warm-water-and-misting-cold-lid"
+    ],
+    "tags": [
+      "weather",
+      "clouds",
+      "demo"
+    ]
+  },
+  {
+    "description": "Draws the sealed 2 L glass jar cross-section with evaporation arrows, lid mist droplets and vapour pressure comparison bars.",
+    "filePath": "site/demos/clouds/render-jar.js",
+    "name": "drawJarVessel",
+    "scenarios": [
+      "clouds-jar-warm-water-and-misting-cold-lid"
+    ],
+    "tags": [
+      "weather",
+      "clouds",
+      "demo"
+    ]
+  },
+  {
     "description": "Draws a labelled circular cortical lesion overlay on the flattened V1 sheet canvas.",
     "filePath": "site/demos/perception/retinotopy-view.js",
     "name": "drawLesionCircle",
@@ -15687,6 +15922,19 @@
     ],
     "tags": [
       "turbid",
+      "demo"
+    ]
+  },
+  {
+    "description": "Draws distant trees, lantern glow, radiation fog opacity gradient, grass blades and dew/hoar-frost beads.",
+    "filePath": "site/demos/clouds/render-night.js",
+    "name": "drawMeadowAndFog",
+    "scenarios": [
+      "clouds-night-clear-calm-night-dew-and-fog"
+    ],
+    "tags": [
+      "weather",
+      "clouds",
       "demo"
     ]
   },
@@ -15735,6 +15983,58 @@
     ],
     "tags": [
       "neurons",
+      "demo"
+    ]
+  },
+  {
+    "description": "Plots overnight air T, surface T, dew point, dew/frost shading, fog LWC area and inspected-hour cursor.",
+    "filePath": "site/demos/clouds/render-night.js",
+    "name": "drawNightChart",
+    "scenarios": [
+      "clouds-night-clear-calm-night-dew-and-fog"
+    ],
+    "tags": [
+      "weather",
+      "clouds",
+      "demo"
+    ]
+  },
+  {
+    "description": "Renders the complete nocturnal meadow scene showing radiative cooling, dew/frost and radiation fog.",
+    "filePath": "site/demos/clouds/render-night.js",
+    "name": "drawNightScene",
+    "scenarios": [
+      "clouds-night-clear-calm-night-dew-and-fog"
+    ],
+    "tags": [
+      "weather",
+      "clouds",
+      "demo"
+    ]
+  },
+  {
+    "description": "Draws the nocturnal sky gradient, stars, cloud cover blanket and upward longwave IR cooling arrows.",
+    "filePath": "site/demos/clouds/render-night.js",
+    "name": "drawNightSky",
+    "scenarios": [
+      "clouds-night-clear-calm-night-dew-and-fog"
+    ],
+    "tags": [
+      "weather",
+      "clouds",
+      "demo"
+    ]
+  },
+  {
+    "description": "Draws the top-left timestamp and dew/frost/fog condition badge on the nocturnal meadow canvas.",
+    "filePath": "site/demos/clouds/render-night.js",
+    "name": "drawNightStatusBadge",
+    "scenarios": [
+      "clouds-night-clear-calm-night-dew-and-fog"
+    ],
+    "tags": [
+      "weather",
+      "clouds",
       "demo"
     ]
   },
@@ -15880,6 +16180,20 @@
     "testFile": "site/demos/wind/profile-chart.test.js"
   },
   {
+    "description": "Renders a flat-based cumulus or anvil-topped cumulonimbus silhouette between LCL and EL.",
+    "filePath": "site/demos/clouds/render-parcel.js",
+    "name": "drawPuffCloud",
+    "scenarios": [
+      "clouds-parcel-fair-weather-cumulus",
+      "clouds-parcel-hot-humid-thunderhead"
+    ],
+    "tags": [
+      "weather",
+      "clouds",
+      "demo"
+    ]
+  },
+  {
     "description": "Plots the three-element arterial Windkessel pressure waveform alongside the compliant-artery reference.",
     "filePath": "site/demos/hemodynamics/charts.js",
     "name": "drawPulseChart",
@@ -16018,6 +16332,48 @@
     ]
   },
   {
+    "description": "Draws altitude, pressure and temperature axes along with draggable surface T and T_d handles.",
+    "filePath": "site/demos/clouds/render-parcel.js",
+    "name": "drawSkewAxesAndHandles",
+    "scenarios": [
+      "clouds-parcel-fair-weather-cumulus",
+      "clouds-parcel-hot-humid-thunderhead"
+    ],
+    "tags": [
+      "weather",
+      "clouds",
+      "demo"
+    ]
+  },
+  {
+    "description": "Draws slanted isotherms, dry adiabat guide lines and altitude grid lines inside the skew-T plot box.",
+    "filePath": "site/demos/clouds/render-parcel.js",
+    "name": "drawSkewGrid",
+    "scenarios": [
+      "clouds-parcel-fair-weather-cumulus",
+      "clouds-parcel-hot-humid-thunderhead"
+    ],
+    "tags": [
+      "weather",
+      "clouds",
+      "demo"
+    ]
+  },
+  {
+    "description": "Renders the full interactive skew-T sounding and rising parcel diagram onto a 2D canvas.",
+    "filePath": "site/demos/clouds/render-parcel.js",
+    "name": "drawSkewT",
+    "scenarios": [
+      "clouds-parcel-fair-weather-cumulus",
+      "clouds-parcel-hot-humid-thunderhead"
+    ],
+    "tags": [
+      "weather",
+      "clouds",
+      "demo"
+    ]
+  },
+  {
     "description": "Draws the semi-infinite slab side view with PMDF sensitivity banana heatmap, 140 seeded MCML photon walks, and source/detector markers.",
     "filePath": "site/demos/turbid/render-slab.js",
     "name": "drawSlabCrossSection",
@@ -16027,6 +16383,20 @@
     ],
     "tags": [
       "turbid",
+      "demo"
+    ]
+  },
+  {
+    "description": "Draws environmental T and T_d curves, the dry/moist lifted parcel trajectory, and LCL/EL horizontal markers.",
+    "filePath": "site/demos/clouds/render-parcel.js",
+    "name": "drawSoundingCurves",
+    "scenarios": [
+      "clouds-parcel-fair-weather-cumulus",
+      "clouds-parcel-hot-humid-thunderhead"
+    ],
+    "tags": [
+      "weather",
+      "clouds",
       "demo"
     ]
   },
@@ -16317,6 +16687,16 @@
       "weather"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/weather_scene.rs"
+  },
+  {
+    "description": "Returns the dry adiabatic lapse rate g/c_p in K/m (≈ 9.77 K/km) for an unsaturated rising air parcel.",
+    "filePath": "crates/simbiguity-weather/src/moist.rs",
+    "name": "dry_lapse_rate",
+    "tags": [
+      "weather",
+      "moist-air"
+    ],
+    "testFile": "crates/simbiguity-weather/tests/moist_acceptance.rs"
   },
   {
     "description": "Formats simulated seconds the way a person says them: 45 s, 12 min 30 s, 3 h 05 min.",
@@ -17045,6 +17425,16 @@
     "testFile": "xtask/src/report_tests.rs"
   },
   {
+    "description": "Computes Espy's cloud-base approximation 125 m × (T − T_d) above parcel origin.",
+    "filePath": "crates/simbiguity-weather/src/moist.rs",
+    "name": "espy_lcl",
+    "tags": [
+      "weather",
+      "moist-air"
+    ],
+    "testFile": "crates/simbiguity-weather/tests/moist_acceptance.rs"
+  },
+  {
     "description": "Estimates a default zero-plane canopy displacement height from aerodynamic roughness length z0.",
     "filePath": "crates/simbiguity-wind/src/roughness.rs",
     "name": "estimate_displacement_from_z0",
@@ -17141,6 +17531,36 @@
     "testFile": "crates/simbiguity-turbid-wasm/src/eval.rs"
   },
   {
+    "description": "Steps a ClosedJar water-cycle run and packs equilibrium RH, vapour pressures, lid condensate and time series into the flat f64 buffer.",
+    "filePath": "crates/simbiguity-weather-wasm/src/eval.rs",
+    "name": "eval_jar",
+    "tags": [
+      "weather",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-weather-wasm/src/eval.rs"
+  },
+  {
+    "description": "Steps a NightSurface nocturnal cooling run and packs final dew, frost, fog, visibility, onset hours and time series into the flat f64 buffer.",
+    "filePath": "crates/simbiguity-weather-wasm/src/eval.rs",
+    "name": "eval_night",
+    "tags": [
+      "weather",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-weather-wasm/src/eval.rs"
+  },
+  {
+    "description": "Builds an interactive sounding, lifts a surface parcel, and packs LCL, EL, CAPE, CIN and profile rows into the flat f64 output buffer.",
+    "filePath": "crates/simbiguity-weather-wasm/src/eval.rs",
+    "name": "eval_parcel",
+    "tags": [
+      "weather",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-weather-wasm/src/eval.rs"
+  },
+  {
     "description": "Evaluates the homogeneous slab panel: Farrell diffusion vs MCML radial reflectance, 2D PMDF banana sensitivity field, and seeded wandering photon traces. `mu_a_per_mm` and `mu_s_prime_per_mm` are in `mm⁻¹`; `rho_mm` is in `mm`.",
     "filePath": "crates/simbiguity-turbid-wasm/src/eval.rs",
     "name": "eval_slab",
@@ -17155,6 +17575,22 @@
       "browser-api"
     ],
     "testFile": "crates/simbiguity-signals-wasm/src/lib.rs"
+  },
+  {
+    "description": "Calls the active weather WASM evaluator and redraws the panel's two canvases and readout strip.",
+    "filePath": "site/demos/clouds/demo.js",
+    "name": "evaluateAndRender",
+    "scenarios": [
+      "clouds-parcel-fair-weather-cumulus",
+      "clouds-parcel-hot-humid-thunderhead",
+      "clouds-night-clear-calm-night-dew-and-fog",
+      "clouds-jar-warm-water-and-misting-cold-lid"
+    ],
+    "tags": [
+      "weather",
+      "clouds",
+      "demo"
+    ]
   },
   {
     "description": "Runs the active Turbid Media panel's WASM evaluation and renders its canvases and readout strip.",
@@ -17261,6 +17697,16 @@
       "colonisation"
     ],
     "testFile": "crates/simbiguity-plants/src/lib.rs"
+  },
+  {
+    "description": "Evaluates virtual temperatures and buoyant acceleration of a lifted air parcel against the environmental sounding at one altitude.",
+    "filePath": "crates/simbiguity-weather/src/moist/parcel.rs",
+    "name": "evaluate_parcel_point",
+    "tags": [
+      "weather",
+      "moist-air"
+    ],
+    "testFile": "crates/simbiguity-weather/tests/moist_acceptance.rs"
   },
   {
     "description": "CPU reference of pbr.frag's normal-biased perspective cube shadow-map PCSS evaluation for verifying zero ceiling shadow acne.",
@@ -18440,6 +18886,16 @@
       "waves"
     ],
     "testFile": "crates/simbiguity-waves-wasm/src/status.rs"
+  },
+  {
+    "description": "Records a bridge error message, clears the output buffer, and returns failure code 0 to JavaScript.",
+    "filePath": "crates/simbiguity-weather-wasm/src/lib.rs",
+    "name": "fail",
+    "tags": [
+      "weather",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-weather-wasm/src/eval.rs"
   },
   {
     "description": "Records a formatted invalid-handle error message and returns ERR_HANDLE.",
@@ -20572,6 +21028,16 @@
     "testFile": "site/demos/house/state.test.js"
   },
   {
+    "description": "Maps fog liquid water content (g/m³) to horizontal meteorological visibility in metres via Kunkel (1984) extinction and Koschmieder's law.",
+    "filePath": "crates/simbiguity-weather/src/moist.rs",
+    "name": "fog_visibility_m",
+    "tags": [
+      "weather",
+      "moist-air"
+    ],
+    "testFile": "crates/simbiguity-weather/tests/moist_acceptance.rs"
+  },
+  {
     "description": "Helper for foo",
     "filePath": "crates/simbiguity-physics-wasm/src/check2.rs",
     "name": "foo",
@@ -20677,6 +21143,17 @@
     "testFile": "site/demos/rc-charging/torch.test.js"
   },
   {
+    "description": "Formats elapsed hours since 20:00 sunset as HH:MM with sunset, midnight and dawn landmark labels.",
+    "filePath": "site/demos/clouds/readouts.js",
+    "name": "formatClockHour",
+    "tags": [
+      "weather",
+      "clouds",
+      "demo"
+    ],
+    "testFile": "site/demos/clouds/clouds.test.js"
+  },
+  {
     "description": "Renders per-file Markdown sections showing top crates, top functions, formatting overhead, generic duplication, and unused-code flags.",
     "filePath": "scripts/wasm-size/report.js",
     "name": "formatContributorsSection",
@@ -20694,6 +21171,17 @@
       "demo"
     ],
     "testFile": "site/demos/caustics/readouts.test.js"
+  },
+  {
+    "description": "Formats display strings for all 13 slider readouts across the parcel, night and jar panels.",
+    "filePath": "site/demos/clouds/readouts.js",
+    "name": "formatControlLabels",
+    "tags": [
+      "weather",
+      "clouds",
+      "demo"
+    ],
+    "testFile": "site/demos/clouds/clouds.test.js"
   },
   {
     "description": "Pure readout and control-label formatters for the turbid media demo.",
@@ -20908,6 +21396,17 @@
     "testFile": "site/demos/sea/state.test.js"
   },
   {
+    "description": "Formats closed-jar relative humidity, vapour pressures, dew point, lid condensate and misting state.",
+    "filePath": "site/demos/clouds/readouts.js",
+    "name": "formatJarReadouts",
+    "tags": [
+      "weather",
+      "clouds",
+      "demo"
+    ],
+    "testFile": "site/demos/clouds/clouds.test.js"
+  },
+  {
     "description": "Formats an eye adaptation luminance value in cd/m² across orders of magnitude from sub-0.1 moonlight to bright daylight.",
     "filePath": "site/js/exposure-format.js",
     "name": "formatLuminance",
@@ -20959,6 +21458,17 @@
     "testFile": "site/demos/neurons/readouts.test.js"
   },
   {
+    "description": "Formats nocturnal surface/air temperatures, dew/frost depth, fog LWC, visibility class and onset times.",
+    "filePath": "site/demos/clouds/readouts.js",
+    "name": "formatNightReadouts",
+    "tags": [
+      "weather",
+      "clouds",
+      "demo"
+    ],
+    "testFile": "site/demos/clouds/clouds.test.js"
+  },
+  {
     "description": "Formats a finite number with fixed decimal digits and optional unit, or em-dash when missing.",
     "filePath": "site/demos/neurons/readouts.js",
     "name": "formatNumber",
@@ -20989,6 +21499,17 @@
     "filePath": "site/demos/rhythms/readouts.js",
     "name": "formatPairReadouts",
     "testFile": "site/demos/rhythms/readouts.test.js"
+  },
+  {
+    "description": "Classifies the convective cloud regime and formats LCL, EL, cloud depth, CAPE, updraft and lapse readouts.",
+    "filePath": "site/demos/clouds/readouts.js",
+    "name": "formatParcelReadouts",
+    "tags": [
+      "weather",
+      "clouds",
+      "demo"
+    ],
+    "testFile": "site/demos/clouds/clouds.test.js"
   },
   {
     "description": "Formats a 0..1 fraction as a whole percentage, or a dash when missing.",
@@ -23574,6 +24095,20 @@
     "testFile": "crates/simbiguity-audio-wasm/src/contact.rs"
   },
   {
+    "description": "Tests whether a pointer event hits the draggable surface T or T_d handle on the skew-T diagram.",
+    "filePath": "site/demos/clouds/render-parcel.js",
+    "name": "hitTestSurfaceHandle",
+    "scenarios": [
+      "clouds-parcel-fair-weather-cumulus",
+      "clouds-parcel-hot-humid-thunderhead"
+    ],
+    "tags": [
+      "weather",
+      "clouds",
+      "demo"
+    ]
+  },
+  {
     "description": "Computes the 1D HLL approximate Riemann solver numerical flux for the 2D shallow-water equations across a cell interface.",
     "filePath": "crates/simbiguity-rivers/src/hll.rs",
     "name": "hll_flux",
@@ -24506,6 +25041,22 @@
       "material-calibration"
     ],
     "testFile": "xtask/src/deflate.rs"
+  },
+  {
+    "description": "Boots the clouds demo by loading the weather WASM engine, binding UI events and rendering the initial panel.",
+    "filePath": "site/demos/clouds/demo.js",
+    "name": "init",
+    "scenarios": [
+      "clouds-parcel-fair-weather-cumulus",
+      "clouds-parcel-hot-humid-thunderhead",
+      "clouds-night-clear-calm-night-dew-and-fog",
+      "clouds-jar-warm-water-and-misting-cold-lid"
+    ],
+    "tags": [
+      "weather",
+      "clouds",
+      "demo"
+    ]
   },
   {
     "description": "Wires Learn demo controls, loads the WASM engine, and renders the active experiment panel.",
@@ -26107,6 +26658,16 @@
     "testFile": "crates/simbiguity-audio-wasm/src/contact.rs"
   },
   {
+    "description": "Computes latent heat of vapourisation L_v(T) in J/kg using the linear Rogers & Yau / Stull fit around 2.501 MJ/kg at 0 °C.",
+    "filePath": "crates/simbiguity-weather/src/moist.rs",
+    "name": "latent_heat_vapourisation",
+    "tags": [
+      "weather",
+      "moist-air"
+    ],
+    "testFile": "crates/simbiguity-weather/tests/moist_acceptance.rs"
+  },
+  {
     "description": "Revolves a 2D (y, radius) profile into a triangulated 3D glass hourglass or funnel mesh.",
     "filePath": "crates/simbiguity-physics-view/src/granular/scenes.rs",
     "name": "lathe_mesh",
@@ -26742,6 +27303,16 @@
     "filePath": "crates/simbiguity-life-wasm/src/lib.rs",
     "name": "life_text_ptr",
     "testFile": "crates/simbiguity-life-wasm/src/lib.rs"
+  },
+  {
+    "description": "Solves the exact iterative lifting condensation level in metres by deterministic bisection where dry-adiabatic ascent reaches saturation.",
+    "filePath": "crates/simbiguity-weather/src/moist.rs",
+    "name": "lifting_condensation_level",
+    "tags": [
+      "weather",
+      "moist-air"
+    ],
+    "testFile": "crates/simbiguity-weather/tests/moist_acceptance.rs"
   },
   {
     "description": "A lock run's highest lever lifts converted to millimetres.",
@@ -27655,6 +28226,16 @@
       "waves"
     ],
     "testFile": "site/js/simbiguity-waves.test.js"
+  },
+  {
+    "description": "Fetches, instantiates and verifies the simbiguity-weather-wasm module and returns the weather browser API.",
+    "filePath": "site/js/engines/weather.js",
+    "name": "loadWeather",
+    "tags": [
+      "weather",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/weather.test.js"
   },
   {
     "description": "Fetches, instantiates, and verifies the simbiguity-wind-wasm browser bridge.",
@@ -30132,6 +30713,16 @@
     "testFile": "xtask/src/report_tests.rs"
   },
   {
+    "description": "Computes the saturated pseudo-adiabatic lapse rate Γ_m(T, p) in K/m slowed by latent heat release during condensation.",
+    "filePath": "crates/simbiguity-weather/src/moist.rs",
+    "name": "moist_lapse_rate",
+    "tags": [
+      "weather",
+      "moist-air"
+    ],
+    "testFile": "crates/simbiguity-weather/tests/moist_acceptance.rs"
+  },
+  {
     "description": "Wraps a verified moisture Bridge in a high-level API with scene slug lookup and liquid codes.",
     "filePath": "site/js/engines/moisture.js",
     "name": "moistureApi",
@@ -32600,6 +33191,17 @@
       "demo"
     ],
     "testFile": "site/demos/caustics/state.test.js"
+  },
+  {
+    "description": "Parses and clamps URL hash parameters into a valid CloudsDemoState object.",
+    "filePath": "site/demos/clouds/state.js",
+    "name": "parseHash",
+    "tags": [
+      "weather",
+      "clouds",
+      "demo"
+    ],
+    "testFile": "site/demos/clouds/clouds.test.js"
   },
   {
     "description": "Parses and clamps a hemodynamics demo URL hash into a validated state object.",
@@ -39870,6 +40472,22 @@
     ]
   },
   {
+    "description": "Writes formatted label-value readout spans into the active panel's readout strip container.",
+    "filePath": "site/demos/clouds/demo.js",
+    "name": "renderReadouts",
+    "scenarios": [
+      "clouds-parcel-fair-weather-cumulus",
+      "clouds-parcel-hot-humid-thunderhead",
+      "clouds-night-clear-calm-night-dew-and-fog",
+      "clouds-jar-warm-water-and-misting-cold-lid"
+    ],
+    "tags": [
+      "weather",
+      "clouds",
+      "demo"
+    ]
+  },
+  {
     "description": "Fills the parts, vertices, triangles and size readouts from a model's readouts, or dashes when no model loaded.",
     "filePath": "site/demos/imported-model/readouts-panel.js",
     "name": "renderReadouts",
@@ -39892,6 +40510,17 @@
       "turbid",
       "demo"
     ]
+  },
+  {
+    "description": "Renders label-value pairs into span/strong HTML markup for the readout strip.",
+    "filePath": "site/demos/clouds/readouts.js",
+    "name": "renderReadoutsHtml",
+    "tags": [
+      "weather",
+      "clouds",
+      "demo"
+    ],
+    "testFile": "site/demos/clouds/clouds.test.js"
   },
   {
     "description": "Renders label/value readout pairs into an HTML snippet for the Turbid Media readout strip.",
@@ -44527,6 +45156,17 @@
     "testFile": "site/demos/rivers/render.test.js"
   },
   {
+    "description": "Returns the night cooling series entry closest to the inspected hour.",
+    "filePath": "site/demos/clouds/readouts.js",
+    "name": "sampleNightAtHour",
+    "tags": [
+      "weather",
+      "clouds",
+      "demo"
+    ],
+    "testFile": "site/demos/clouds/clouds.test.js"
+  },
+  {
     "description": "Bilinearly interpolates a 2D terrain or roughness grid at world XZ coordinates.",
     "filePath": "crates/simbiguity-wind/src/lib.rs",
     "name": "sample_2d",
@@ -44770,6 +45410,16 @@
       "night-vision"
     ],
     "testFile": "crates/simbiguity-render/src/vision.rs"
+  },
+  {
+    "description": "Computes saturation water-vapour mixing ratio r_s = ε·e_s(T)/(p − e_s(T)) in kg/kg at temperature and total pressure.",
+    "filePath": "crates/simbiguity-weather/src/moist.rs",
+    "name": "saturation_mixing_ratio",
+    "tags": [
+      "weather",
+      "moist-air"
+    ],
+    "testFile": "crates/simbiguity-weather/tests/moist_acceptance.rs"
   },
   {
     "description": "The most water vapour air at `temperature_c` °C can hold, as a partial pressure in hectopascals (hPa).  Uses the Magnus formula `e_s = 6.112 · exp(17.62·T / (243.12 + T))` (coefficients from Sonntag, 1990; good to 0.1% from −45 °C to 60 °C). It roughly doubles every 10 °C, which is why warm air can carry so much more rain.",
@@ -45453,6 +46103,17 @@
     "testFile": "site/demos/caustics/state.test.js"
   },
   {
+    "description": "Serializes the active panel's parameters from CloudsDemoState into a shareable URL hash string.",
+    "filePath": "site/demos/clouds/state.js",
+    "name": "serializeHash",
+    "tags": [
+      "weather",
+      "clouds",
+      "demo"
+    ],
+    "testFile": "site/demos/clouds/clouds.test.js"
+  },
+  {
     "description": "Serializes the active Signals demo view state into a compact URL hash string.",
     "filePath": "site/demos/signals/state.js",
     "name": "serializeHash",
@@ -45544,6 +46205,22 @@
       "3d-rendering"
     ],
     "testFile": "site/js/gl-bindings.test.js"
+  },
+  {
+    "description": "Updates or hides the clouds demo status/error banner element.",
+    "filePath": "site/demos/clouds/demo.js",
+    "name": "setStatus",
+    "scenarios": [
+      "clouds-parcel-fair-weather-cumulus",
+      "clouds-parcel-hot-humid-thunderhead",
+      "clouds-night-clear-calm-night-dew-and-fog",
+      "clouds-jar-warm-water-and-misting-cold-lid"
+    ],
+    "tags": [
+      "weather",
+      "clouds",
+      "demo"
+    ]
   },
   {
     "description": "Displays or clears the status banner on the hemodynamics demo page.",
@@ -45788,6 +46465,22 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-anim/src/spring.rs"
+  },
+  {
+    "description": "Sizes a 2D canvas to its CSS box at up to 2x device pixel ratio, applies the DPI transform and clears it.",
+    "filePath": "site/demos/clouds/draw-utils.js",
+    "name": "setupCanvas",
+    "scenarios": [
+      "clouds-parcel-fair-weather-cumulus",
+      "clouds-parcel-hot-humid-thunderhead",
+      "clouds-night-clear-calm-night-dew-and-fog",
+      "clouds-jar-warm-water-and-misting-cold-lid"
+    ],
+    "tags": [
+      "weather",
+      "clouds",
+      "demo"
+    ]
   },
   {
     "description": "Sizes a Canvas 2D element for device pixel ratio and clears it with a white background.",
@@ -46823,6 +47516,20 @@
       "engine-status"
     ],
     "testFile": "xtask/src/main_tests.rs"
+  },
+  {
+    "description": "Computes coordinate transforms between skewed temperature/altitude space and canvas pixels.",
+    "filePath": "site/demos/clouds/render-parcel.js",
+    "name": "skewLayout",
+    "scenarios": [
+      "clouds-parcel-fair-weather-cumulus",
+      "clouds-parcel-hot-humid-thunderhead"
+    ],
+    "tags": [
+      "weather",
+      "clouds",
+      "demo"
+    ]
   },
   {
     "description": "Human skin (Jensen et al. 2001, Table 1 Skin1; Donner & Jensen 2005): `μ_s′ = [0.74, 0.88, 1.01] mm⁻¹`, `μ_a = [0.032, 0.17, 0.48] mm⁻¹`, `g = 0.80`, `n = 1.40`.",
@@ -50126,6 +50833,22 @@
     ]
   },
   {
+    "description": "Synchronizes panel tabs, preset buttons, slider values and numeric readouts with the current clouds demo state.",
+    "filePath": "site/demos/clouds/demo.js",
+    "name": "syncControls",
+    "scenarios": [
+      "clouds-parcel-fair-weather-cumulus",
+      "clouds-parcel-hot-humid-thunderhead",
+      "clouds-night-clear-calm-night-dew-and-fog",
+      "clouds-jar-warm-water-and-misting-cold-lid"
+    ],
+    "tags": [
+      "weather",
+      "clouds",
+      "demo"
+    ]
+  },
+  {
     "description": "Synchronizes scene tabs, predator buttons, sliders and headings in the flocks demo DOM.",
     "filePath": "site/demos/flocks/controls.js",
     "name": "syncControls",
@@ -52530,6 +53253,22 @@
     "testFile": "site/js/gl-bindings.test.js"
   },
   {
+    "description": "Persists the current clouds demo parameters into window.location.hash via history.replaceState.",
+    "filePath": "site/demos/clouds/demo.js",
+    "name": "updateUrl",
+    "scenarios": [
+      "clouds-parcel-fair-weather-cumulus",
+      "clouds-parcel-hot-humid-thunderhead",
+      "clouds-night-clear-calm-night-dew-and-fog",
+      "clouds-jar-warm-water-and-misting-cold-lid"
+    ],
+    "tags": [
+      "weather",
+      "clouds",
+      "demo"
+    ]
+  },
+  {
     "description": "Updates the browser URL hash with the serialized Turbid Media demo state without adding history entries.",
     "filePath": "site/demos/turbid/demo.js",
     "name": "updateUrl",
@@ -53183,6 +53922,16 @@
       "flames"
     ],
     "testFile": "crates/simbiguity-chemistry/src/flames.rs"
+  },
+  {
+    "description": "Computes virtual temperature T_v in kelvin accounting for the lower molecular weight of water vapour relative to dry air.",
+    "filePath": "crates/simbiguity-weather/src/moist.rs",
+    "name": "virtual_temperature_k",
+    "tags": [
+      "weather",
+      "moist-air"
+    ],
+    "testFile": "crates/simbiguity-weather/tests/moist_acceptance.rs"
   },
   {
     "description": "GGX visibility term G divided by 4 n·v n·l, the form the shader uses.",
@@ -54352,6 +55101,16 @@
     "testFile": "site/js/weather-bridge.test.js"
   },
   {
+    "description": "Constructs the weather browser API from raw WASM exports for deterministic testing and custom loaders.",
+    "filePath": "site/js/engines/weather.js",
+    "name": "weatherFromExports",
+    "tags": [
+      "weather",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/weather.test.js"
+  },
+  {
     "description": "Names the slots of the buffer `wx_readouts` fills. Pure.",
     "filePath": "site/js/weather-bridge.js",
     "name": "weatherReadoutsFromArray",
@@ -54359,6 +55118,56 @@
       "weather"
     ],
     "testFile": "site/js/weather-bridge.test.js"
+  },
+  {
+    "description": "WASM export returning ABI version 1 checked by site/js/engines/weather.js on module load.",
+    "filePath": "crates/simbiguity-weather-wasm/src/lib.rs",
+    "name": "weather_abi_version",
+    "tags": [
+      "weather",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-weather-wasm/src/eval.rs"
+  },
+  {
+    "description": "Maps a WeatherError variant to a static human-readable error message without dynamic formatting.",
+    "filePath": "crates/simbiguity-weather-wasm/src/lib.rs",
+    "name": "weather_error_str",
+    "tags": [
+      "weather",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-weather-wasm/src/eval.rs"
+  },
+  {
+    "description": "WASM export evaluating sealed-jar evaporation to saturation and cold-lid misting.",
+    "filePath": "crates/simbiguity-weather-wasm/src/lib.rs",
+    "name": "weather_jar_eval",
+    "tags": [
+      "weather",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-weather-wasm/src/eval.rs"
+  },
+  {
+    "description": "WASM export returning the byte length of the last weather bridge error message.",
+    "filePath": "crates/simbiguity-weather-wasm/src/lib.rs",
+    "name": "weather_last_error_len",
+    "tags": [
+      "weather",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-weather-wasm/src/eval.rs"
+  },
+  {
+    "description": "WASM export returning the UTF-8 byte pointer to the last weather bridge error message.",
+    "filePath": "crates/simbiguity-weather-wasm/src/lib.rs",
+    "name": "weather_last_error_ptr",
+    "tags": [
+      "weather",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-weather-wasm/src/eval.rs"
   },
   {
     "description": "Reads vertex or index buffer length for a weather scene mesh.",
@@ -54371,6 +55180,46 @@
     "filePath": "crates/simbiguity-render-wasm/src/weather.rs",
     "name": "weather_mesh_ptr",
     "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
+  },
+  {
+    "description": "WASM export evaluating a nocturnal radiative cooling, dew/frost and radiation-fog night.",
+    "filePath": "crates/simbiguity-weather-wasm/src/lib.rs",
+    "name": "weather_night_eval",
+    "tags": [
+      "weather",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-weather-wasm/src/eval.rs"
+  },
+  {
+    "description": "WASM export returning the f64 element count in the weather evaluation output buffer.",
+    "filePath": "crates/simbiguity-weather-wasm/src/lib.rs",
+    "name": "weather_out_len",
+    "tags": [
+      "weather",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-weather-wasm/src/eval.rs"
+  },
+  {
+    "description": "WASM export returning the linear-memory pointer to the flat f64 evaluation output buffer.",
+    "filePath": "crates/simbiguity-weather-wasm/src/lib.rs",
+    "name": "weather_out_ptr",
+    "tags": [
+      "weather",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-weather-wasm/src/eval.rs"
+  },
+  {
+    "description": "WASM export evaluating a rising air parcel through an interactive atmospheric sounding.",
+    "filePath": "crates/simbiguity-weather-wasm/src/lib.rs",
+    "name": "weather_parcel_eval",
+    "tags": [
+      "weather",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-weather-wasm/src/eval.rs"
   },
   {
     "description": "The weather for `settings`' sky, starting at midnight.",
@@ -56352,6 +57201,16 @@
     "filePath": "site/js/engines/turbid.js",
     "name": "wrapBridge",
     "testFile": "site/js/engines/turbid.test.js"
+  },
+  {
+    "description": "Wraps a validated weather WASM bridge with evalParcel, evalNight and evalJar methods that decode output and throw on errors.",
+    "filePath": "site/js/engines/weather.js",
+    "name": "wrapBridge",
+    "tags": [
+      "weather",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/weather.test.js"
   },
   {
     "description": "Folds an angle in degrees into the range minus 180 to 180.",

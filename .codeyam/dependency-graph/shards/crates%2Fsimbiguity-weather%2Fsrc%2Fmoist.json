@@ -1,0 +1,3418 @@
+{
+  "entities": {
+    "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar": {
+      "filePath": "crates/simbiguity-weather/src/moist/jar.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/lib.rs::__file_root__",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::config",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::isothermal",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::new",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::restore",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::snapshot",
+        "crates/simbiguity-weather/src/moist/jar.rs::Snapshot",
+        "crates/simbiguity-weather/src/moist.rs::__file_root__",
+        "crates/simbiguity-weather/tests/moist_acceptance.rs::closed_jar_reaches_saturation",
+        "crates/simbiguity-weather/tests/moist_acceptance.rs::determinism_and_snapshot_restore",
+        "crates/simbiguity-weather/tests/moist_acceptance.rs::helper_invariants_and_parameter_validation",
+        "crates/simbiguity-weather/tests/moist_acceptance.rs::lockstep_composition_and_point_queries",
+        "crates/simbiguity-weather/tests/moist_acceptance.rs::moist_air_game_scale_frame_budget",
+        "crates/simbiguity-weather/tests/moist_acceptance.rs::warm_jar_cold_lid_condenses_and_conserves_mass",
+        "crates/simbiguity-weather-wasm/src/eval.rs::eval_jar"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-core/src/simulation.rs::Simulation",
+        "crates/simbiguity-core/src/simulation.rs::Snapshot",
+        "crates/simbiguity-math/src/float.rs::exp",
+        "crates/simbiguity-weather/src/derived.rs::clamp01",
+        "crates/simbiguity-weather/src/derived.rs::dew_point",
+        "crates/simbiguity-weather/src/derived.rs::saturation_vapour_pressure",
+        "crates/simbiguity-weather/src/error.rs::WeatherError",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::apply",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::config",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::isothermal",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::new",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::restore",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::rng",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::snapshot",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::step",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::step_sub",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::air_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::initial_rh",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::initial_water_g",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::lid_area_m2",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::lid_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::transfer_coeff_m_per_s",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::validate",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::volume_m3",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::water_area_m2",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::water_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarInput",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarInput::SetAirTemp",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarInput::SetLidTemp",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarInput::SetWaterTemp",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::air_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::condensation_rate_g_per_h",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::dew_point_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::elapsed_s",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::evaporation_rate_g_per_h",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::lid_condensate_g",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::lid_misting",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::lid_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::liquid_pool_g",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::relative_humidity",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::saturation_pressure_hpa",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::vapour_mass_g",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::vapour_pressure_hpa",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::water_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::DRIP_THRESHOLD_G",
+        "crates/simbiguity-weather/src/moist/jar.rs::ISOTHERMAL_JAR",
+        "crates/simbiguity-weather/src/moist/jar.rs::Input",
+        "crates/simbiguity-weather/src/moist/jar.rs::Snapshot",
+        "crates/simbiguity-weather/src/moist/jar.rs::State",
+        "crates/simbiguity-weather/src/moist/jar.rs::config",
+        "crates/simbiguity-weather/src/moist/jar.rs::state"
+      ],
+      "name": "ClosedJar"
+    },
+    "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::apply": {
+      "filePath": "crates/simbiguity-weather/src/moist/jar.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::config",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::air_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::lid_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::water_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarInput",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarInput::SetAirTemp",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarInput::SetLidTemp",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarInput::SetWaterTemp",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::air_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::lid_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::water_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::config",
+        "crates/simbiguity-weather/src/moist/jar.rs::state"
+      ],
+      "name": "ClosedJar::apply",
+      "namedMethods": [
+        "is_finite"
+      ]
+    },
+    "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::config": {
+      "filePath": "crates/simbiguity-weather/src/moist/jar.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::apply",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::isothermal",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::new",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::step_sub",
+        "crates/simbiguity-weather/src/moist/jar.rs::config"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-weather/src/derived.rs::dew_point",
+        "crates/simbiguity-weather/src/derived.rs::saturation_vapour_pressure",
+        "crates/simbiguity-weather/src/error.rs::WeatherError",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::isothermal",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::new",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::rng",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::air_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::initial_rh",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::initial_water_g",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::lid_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::validate",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::volume_m3",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::water_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::air_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::condensation_rate_g_per_h",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::dew_point_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::elapsed_s",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::evaporation_rate_g_per_h",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::lid_condensate_g",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::lid_misting",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::lid_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::liquid_pool_g",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::relative_humidity",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::saturation_pressure_hpa",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::vapour_mass_g",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::vapour_pressure_hpa",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::water_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ISOTHERMAL_JAR",
+        "crates/simbiguity-weather/src/moist/jar.rs::config",
+        "crates/simbiguity-weather/src/moist/jar.rs::state"
+      ],
+      "inherentMethod": true,
+      "name": "ClosedJar::config"
+    },
+    "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::isothermal": {
+      "filePath": "crates/simbiguity-weather/src/moist/jar.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::config"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-weather/src/derived.rs::dew_point",
+        "crates/simbiguity-weather/src/derived.rs::saturation_vapour_pressure",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::config",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::new",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::rng",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::air_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::lid_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::water_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::air_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::condensation_rate_g_per_h",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::dew_point_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::elapsed_s",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::evaporation_rate_g_per_h",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::lid_condensate_g",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::lid_misting",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::lid_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::liquid_pool_g",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::relative_humidity",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::saturation_pressure_hpa",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::vapour_mass_g",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::vapour_pressure_hpa",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::water_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ISOTHERMAL_JAR",
+        "crates/simbiguity-weather/src/moist/jar.rs::config",
+        "crates/simbiguity-weather/src/moist/jar.rs::state"
+      ],
+      "inherentMethod": true,
+      "name": "ClosedJar::isothermal",
+      "namedMethods": [
+        "new"
+      ]
+    },
+    "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::new": {
+      "filePath": "crates/simbiguity-weather/src/moist/jar.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::config",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::isothermal"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-weather/src/derived.rs::dew_point",
+        "crates/simbiguity-weather/src/derived.rs::saturation_vapour_pressure",
+        "crates/simbiguity-weather/src/error.rs::WeatherError",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::config",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::rng",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::air_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::initial_rh",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::initial_water_g",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::lid_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::validate",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::volume_m3",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::water_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::air_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::condensation_rate_g_per_h",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::dew_point_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::elapsed_s",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::evaporation_rate_g_per_h",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::lid_condensate_g",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::lid_misting",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::lid_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::liquid_pool_g",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::relative_humidity",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::saturation_pressure_hpa",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::vapour_mass_g",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::vapour_pressure_hpa",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::water_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::config",
+        "crates/simbiguity-weather/src/moist/jar.rs::state"
+      ],
+      "inherentMethod": true,
+      "name": "ClosedJar::new",
+      "namedMethods": [
+        "new",
+        "validate"
+      ]
+    },
+    "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::restore": {
+      "filePath": "crates/simbiguity-weather/src/moist/jar.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::snapshot"
+      ],
+      "name": "ClosedJar::restore",
+      "namedMethods": [
+        "clone"
+      ]
+    },
+    "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::rng": {
+      "filePath": "crates/simbiguity-weather/src/moist/jar.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::config",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::isothermal",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::new",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::step_sub"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng"
+      ],
+      "name": "ClosedJar::rng"
+    },
+    "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::snapshot": {
+      "filePath": "crates/simbiguity-weather/src/moist/jar.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::restore"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar"
+      ],
+      "name": "ClosedJar::snapshot",
+      "namedMethods": [
+        "clone"
+      ]
+    },
+    "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::step": {
+      "filePath": "crates/simbiguity-weather/src/moist/jar.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::step_sub"
+      ],
+      "name": "ClosedJar::step",
+      "namedMethods": [
+        "is_finite",
+        "step_sub"
+      ]
+    },
+    "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::step_sub": {
+      "filePath": "crates/simbiguity-weather/src/moist/jar.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::step"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::exp",
+        "crates/simbiguity-weather/src/derived.rs::clamp01",
+        "crates/simbiguity-weather/src/derived.rs::dew_point",
+        "crates/simbiguity-weather/src/derived.rs::saturation_vapour_pressure",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::config",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::rng",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::air_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::lid_area_m2",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::lid_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::transfer_coeff_m_per_s",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::volume_m3",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::water_area_m2",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::water_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::air_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::condensation_rate_g_per_h",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::dew_point_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::elapsed_s",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::evaporation_rate_g_per_h",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::lid_condensate_g",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::lid_misting",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::lid_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::liquid_pool_g",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::relative_humidity",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::saturation_pressure_hpa",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::vapour_mass_g",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::vapour_pressure_hpa",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::water_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::DRIP_THRESHOLD_G",
+        "crates/simbiguity-weather/src/moist/jar.rs::config",
+        "crates/simbiguity-weather/src/moist/jar.rs::state"
+      ],
+      "inherentMethod": true,
+      "name": "ClosedJar::step_sub",
+      "namedMethods": [
+        "max",
+        "min",
+        "next_u64"
+      ]
+    },
+    "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig": {
+      "filePath": "crates/simbiguity-weather/src/moist/jar.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/lib.rs::__file_root__",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::config",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::isothermal",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::new",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::default",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::validate",
+        "crates/simbiguity-weather/src/moist/jar.rs::ISOTHERMAL_JAR",
+        "crates/simbiguity-weather/src/moist/jar.rs::WARM_BASE_COOL_LID",
+        "crates/simbiguity-weather/src/moist/jar.rs::config",
+        "crates/simbiguity-weather/src/moist.rs::__file_root__",
+        "crates/simbiguity-weather/tests/moist_acceptance.rs::determinism_and_snapshot_restore",
+        "crates/simbiguity-weather/tests/moist_acceptance.rs::helper_invariants_and_parameter_validation",
+        "crates/simbiguity-weather/tests/moist_acceptance.rs::moist_air_game_scale_frame_budget",
+        "crates/simbiguity-weather/tests/moist_acceptance.rs::warm_jar_cold_lid_condenses_and_conserves_mass",
+        "crates/simbiguity-weather-wasm/src/eval.rs::eval_jar"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/error.rs::WeatherError",
+        "crates/simbiguity-weather/src/error.rs::in_range",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::air_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::default",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::initial_rh",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::initial_water_g",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::lid_area_m2",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::lid_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::transfer_coeff_m_per_s",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::validate",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::volume_m3",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::water_area_m2",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::water_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::air_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::lid_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::water_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ISOTHERMAL_JAR",
+        "crates/simbiguity-weather/src/moist/jar.rs::WARM_BASE_COOL_LID"
+      ],
+      "name": "ClosedJarConfig"
+    },
+    "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::air_temp_c": {
+      "filePath": "crates/simbiguity-weather/src/moist/jar.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::apply",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::config",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::isothermal",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::new",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::step_sub",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::validate",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::air_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ISOTHERMAL_JAR",
+        "crates/simbiguity-weather/src/moist/jar.rs::WARM_BASE_COOL_LID"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::air_temp_c"
+      ],
+      "name": "ClosedJarConfig::air_temp_c"
+    },
+    "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::default": {
+      "filePath": "crates/simbiguity-weather/src/moist/jar.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig",
+        "crates/simbiguity-weather/src/moist/jar.rs::ISOTHERMAL_JAR"
+      ],
+      "name": "ClosedJarConfig::default"
+    },
+    "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::initial_rh": {
+      "filePath": "crates/simbiguity-weather/src/moist/jar.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::config",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::new",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::validate",
+        "crates/simbiguity-weather/src/moist/jar.rs::ISOTHERMAL_JAR",
+        "crates/simbiguity-weather/src/moist/jar.rs::WARM_BASE_COOL_LID"
+      ],
+      "imports": [],
+      "name": "ClosedJarConfig::initial_rh"
+    },
+    "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::initial_water_g": {
+      "filePath": "crates/simbiguity-weather/src/moist/jar.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::config",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::new",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::validate",
+        "crates/simbiguity-weather/src/moist/jar.rs::ISOTHERMAL_JAR",
+        "crates/simbiguity-weather/src/moist/jar.rs::WARM_BASE_COOL_LID"
+      ],
+      "imports": [],
+      "name": "ClosedJarConfig::initial_water_g"
+    },
+    "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::lid_area_m2": {
+      "filePath": "crates/simbiguity-weather/src/moist/jar.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::step_sub",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::validate",
+        "crates/simbiguity-weather/src/moist/jar.rs::ISOTHERMAL_JAR",
+        "crates/simbiguity-weather/src/moist/jar.rs::WARM_BASE_COOL_LID"
+      ],
+      "imports": [],
+      "name": "ClosedJarConfig::lid_area_m2"
+    },
+    "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::lid_temp_c": {
+      "filePath": "crates/simbiguity-weather/src/moist/jar.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::apply",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::config",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::isothermal",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::new",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::step_sub",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::validate",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::lid_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ISOTHERMAL_JAR",
+        "crates/simbiguity-weather/src/moist/jar.rs::WARM_BASE_COOL_LID"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::lid_temp_c"
+      ],
+      "name": "ClosedJarConfig::lid_temp_c"
+    },
+    "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::transfer_coeff_m_per_s": {
+      "filePath": "crates/simbiguity-weather/src/moist/jar.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::step_sub",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::validate",
+        "crates/simbiguity-weather/src/moist/jar.rs::ISOTHERMAL_JAR",
+        "crates/simbiguity-weather/src/moist/jar.rs::WARM_BASE_COOL_LID"
+      ],
+      "imports": [],
+      "name": "ClosedJarConfig::transfer_coeff_m_per_s"
+    },
+    "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::validate": {
+      "filePath": "crates/simbiguity-weather/src/moist/jar.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::config",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::new",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/error.rs::WeatherError",
+        "crates/simbiguity-weather/src/error.rs::in_range",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::air_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::initial_rh",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::initial_water_g",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::lid_area_m2",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::lid_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::transfer_coeff_m_per_s",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::volume_m3",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::water_area_m2",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::water_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::air_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::lid_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::water_temp_c"
+      ],
+      "inherentMethod": true,
+      "name": "ClosedJarConfig::validate"
+    },
+    "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::volume_m3": {
+      "filePath": "crates/simbiguity-weather/src/moist/jar.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::config",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::new",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::step_sub",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::validate",
+        "crates/simbiguity-weather/src/moist/jar.rs::ISOTHERMAL_JAR",
+        "crates/simbiguity-weather/src/moist/jar.rs::WARM_BASE_COOL_LID"
+      ],
+      "imports": [],
+      "name": "ClosedJarConfig::volume_m3"
+    },
+    "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::water_area_m2": {
+      "filePath": "crates/simbiguity-weather/src/moist/jar.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::step_sub",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::validate",
+        "crates/simbiguity-weather/src/moist/jar.rs::ISOTHERMAL_JAR",
+        "crates/simbiguity-weather/src/moist/jar.rs::WARM_BASE_COOL_LID"
+      ],
+      "imports": [],
+      "name": "ClosedJarConfig::water_area_m2"
+    },
+    "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::water_temp_c": {
+      "filePath": "crates/simbiguity-weather/src/moist/jar.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::apply",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::config",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::isothermal",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::new",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::step_sub",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::validate",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::water_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ISOTHERMAL_JAR",
+        "crates/simbiguity-weather/src/moist/jar.rs::WARM_BASE_COOL_LID"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::water_temp_c"
+      ],
+      "name": "ClosedJarConfig::water_temp_c"
+    },
+    "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarInput": {
+      "filePath": "crates/simbiguity-weather/src/moist/jar.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/lib.rs::__file_root__",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::apply",
+        "crates/simbiguity-weather/src/moist/jar.rs::Input",
+        "crates/simbiguity-weather/src/moist.rs::__file_root__",
+        "crates/simbiguity-weather/tests/moist_acceptance.rs::determinism_and_snapshot_restore"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarInput::SetAirTemp",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarInput::SetLidTemp",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarInput::SetWaterTemp"
+      ],
+      "name": "ClosedJarInput"
+    },
+    "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarInput::SetAirTemp": {
+      "filePath": "crates/simbiguity-weather/src/moist/jar.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::apply",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarInput"
+      ],
+      "imports": [],
+      "name": "ClosedJarInput::SetAirTemp"
+    },
+    "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarInput::SetLidTemp": {
+      "filePath": "crates/simbiguity-weather/src/moist/jar.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::apply",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarInput"
+      ],
+      "imports": [],
+      "name": "ClosedJarInput::SetLidTemp"
+    },
+    "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarInput::SetWaterTemp": {
+      "filePath": "crates/simbiguity-weather/src/moist/jar.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::apply",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarInput"
+      ],
+      "imports": [],
+      "name": "ClosedJarInput::SetWaterTemp"
+    },
+    "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState": {
+      "filePath": "crates/simbiguity-weather/src/moist/jar.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/lib.rs::__file_root__",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::config",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::isothermal",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::new",
+        "crates/simbiguity-weather/src/moist/jar.rs::State",
+        "crates/simbiguity-weather/src/moist/jar.rs::state",
+        "crates/simbiguity-weather/src/moist.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::air_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::lid_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::water_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::air_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::condensation_rate_g_per_h",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::dew_point_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::elapsed_s",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::evaporation_rate_g_per_h",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::lid_condensate_g",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::lid_misting",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::lid_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::liquid_pool_g",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::relative_humidity",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::saturation_pressure_hpa",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::total_water_g",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::vapour_mass_g",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::vapour_pressure_hpa",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::water_temp_c"
+      ],
+      "name": "ClosedJarState"
+    },
+    "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::air_temp_c": {
+      "filePath": "crates/simbiguity-weather/src/moist/jar.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::apply",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::config",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::isothermal",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::new",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::step_sub",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::air_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::validate",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState",
+        "crates/simbiguity-weather/src/moist/jar.rs::ISOTHERMAL_JAR",
+        "crates/simbiguity-weather/src/moist/jar.rs::WARM_BASE_COOL_LID"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::air_temp_c"
+      ],
+      "name": "ClosedJarState::air_temp_c"
+    },
+    "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::condensation_rate_g_per_h": {
+      "filePath": "crates/simbiguity-weather/src/moist/jar.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::config",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::isothermal",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::new",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::step_sub",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState"
+      ],
+      "imports": [],
+      "name": "ClosedJarState::condensation_rate_g_per_h"
+    },
+    "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::dew_point_c": {
+      "filePath": "crates/simbiguity-weather/src/moist/jar.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::config",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::isothermal",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::new",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::step_sub",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState"
+      ],
+      "imports": [],
+      "name": "ClosedJarState::dew_point_c"
+    },
+    "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::elapsed_s": {
+      "filePath": "crates/simbiguity-weather/src/moist/jar.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::config",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::isothermal",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::new",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::step_sub",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState"
+      ],
+      "imports": [],
+      "name": "ClosedJarState::elapsed_s"
+    },
+    "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::evaporation_rate_g_per_h": {
+      "filePath": "crates/simbiguity-weather/src/moist/jar.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::config",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::isothermal",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::new",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::step_sub",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState"
+      ],
+      "imports": [],
+      "name": "ClosedJarState::evaporation_rate_g_per_h"
+    },
+    "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::lid_condensate_g": {
+      "filePath": "crates/simbiguity-weather/src/moist/jar.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::config",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::isothermal",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::new",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::step_sub",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::total_water_g"
+      ],
+      "imports": [],
+      "name": "ClosedJarState::lid_condensate_g"
+    },
+    "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::lid_misting": {
+      "filePath": "crates/simbiguity-weather/src/moist/jar.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::config",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::isothermal",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::new",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::step_sub",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState"
+      ],
+      "imports": [],
+      "name": "ClosedJarState::lid_misting"
+    },
+    "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::lid_temp_c": {
+      "filePath": "crates/simbiguity-weather/src/moist/jar.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::apply",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::config",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::isothermal",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::new",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::step_sub",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::lid_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::validate",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState",
+        "crates/simbiguity-weather/src/moist/jar.rs::ISOTHERMAL_JAR",
+        "crates/simbiguity-weather/src/moist/jar.rs::WARM_BASE_COOL_LID"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::lid_temp_c"
+      ],
+      "name": "ClosedJarState::lid_temp_c"
+    },
+    "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::liquid_pool_g": {
+      "filePath": "crates/simbiguity-weather/src/moist/jar.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::config",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::isothermal",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::new",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::step_sub",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::total_water_g"
+      ],
+      "imports": [],
+      "name": "ClosedJarState::liquid_pool_g"
+    },
+    "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::relative_humidity": {
+      "filePath": "crates/simbiguity-weather/src/moist/jar.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::config",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::isothermal",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::new",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::step_sub",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState"
+      ],
+      "imports": [],
+      "name": "ClosedJarState::relative_humidity"
+    },
+    "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::saturation_pressure_hpa": {
+      "filePath": "crates/simbiguity-weather/src/moist/jar.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::config",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::isothermal",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::new",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::step_sub",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState"
+      ],
+      "imports": [],
+      "name": "ClosedJarState::saturation_pressure_hpa"
+    },
+    "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::total_water_g": {
+      "filePath": "crates/simbiguity-weather/src/moist/jar.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::lid_condensate_g",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::liquid_pool_g",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::vapour_mass_g"
+      ],
+      "inherentMethod": true,
+      "name": "ClosedJarState::total_water_g"
+    },
+    "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::vapour_mass_g": {
+      "filePath": "crates/simbiguity-weather/src/moist/jar.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::config",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::isothermal",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::new",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::step_sub",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::total_water_g"
+      ],
+      "imports": [],
+      "name": "ClosedJarState::vapour_mass_g"
+    },
+    "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::vapour_pressure_hpa": {
+      "filePath": "crates/simbiguity-weather/src/moist/jar.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::config",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::isothermal",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::new",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::step_sub",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState"
+      ],
+      "imports": [],
+      "name": "ClosedJarState::vapour_pressure_hpa"
+    },
+    "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::water_temp_c": {
+      "filePath": "crates/simbiguity-weather/src/moist/jar.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::apply",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::config",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::isothermal",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::new",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::step_sub",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::validate",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::water_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState",
+        "crates/simbiguity-weather/src/moist/jar.rs::ISOTHERMAL_JAR",
+        "crates/simbiguity-weather/src/moist/jar.rs::WARM_BASE_COOL_LID"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::water_temp_c"
+      ],
+      "name": "ClosedJarState::water_temp_c"
+    },
+    "crates/simbiguity-weather/src/moist/jar.rs::DRIP_THRESHOLD_G": {
+      "filePath": "crates/simbiguity-weather/src/moist/jar.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::step_sub"
+      ],
+      "imports": [],
+      "name": "DRIP_THRESHOLD_G"
+    },
+    "crates/simbiguity-weather/src/moist/jar.rs::ISOTHERMAL_JAR": {
+      "filePath": "crates/simbiguity-weather/src/moist/jar.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::config",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::isothermal",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::default"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::air_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::initial_rh",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::initial_water_g",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::lid_area_m2",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::lid_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::transfer_coeff_m_per_s",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::volume_m3",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::water_area_m2",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::water_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::air_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::lid_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::water_temp_c"
+      ],
+      "name": "ISOTHERMAL_JAR"
+    },
+    "crates/simbiguity-weather/src/moist/jar.rs::Input": {
+      "filePath": "crates/simbiguity-weather/src/moist/jar.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarInput"
+      ],
+      "name": "Input"
+    },
+    "crates/simbiguity-weather/src/moist/jar.rs::Snapshot": {
+      "filePath": "crates/simbiguity-weather/src/moist/jar.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Snapshot",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar"
+      ],
+      "name": "Snapshot"
+    },
+    "crates/simbiguity-weather/src/moist/jar.rs::State": {
+      "filePath": "crates/simbiguity-weather/src/moist/jar.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState"
+      ],
+      "name": "State"
+    },
+    "crates/simbiguity-weather/src/moist/jar.rs::WARM_BASE_COOL_LID": {
+      "filePath": "crates/simbiguity-weather/src/moist/jar.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::air_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::initial_rh",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::initial_water_g",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::lid_area_m2",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::lid_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::transfer_coeff_m_per_s",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::volume_m3",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::water_area_m2",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig::water_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::air_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::lid_temp_c",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState::water_temp_c"
+      ],
+      "name": "WARM_BASE_COOL_LID"
+    },
+    "crates/simbiguity-weather/src/moist/jar.rs::config": {
+      "filePath": "crates/simbiguity-weather/src/moist/jar.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::apply",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::config",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::isothermal",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::new",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::step_sub"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::config",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarConfig"
+      ],
+      "name": "config"
+    },
+    "crates/simbiguity-weather/src/moist/jar.rs::state": {
+      "filePath": "crates/simbiguity-weather/src/moist/jar.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::apply",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::config",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::isothermal",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::new",
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJar::step_sub"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/moist/jar.rs::ClosedJarState"
+      ],
+      "name": "state"
+    },
+    "crates/simbiguity-weather/src/moist/night.rs::CLEAR_CALM_NIGHT": {
+      "filePath": "crates/simbiguity-weather/src/moist/night.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::clear_calm_night",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::config",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::default"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::air_layer_depth_m",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::cloud_cover",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::initial_air_temp_c",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::initial_dew_point_c",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::initial_surface_temp_c",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::net_longwave_w_per_m2",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::surface_heat_capacity_j_per_m2_k",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::wind_speed_m_s"
+      ],
+      "name": "CLEAR_CALM_NIGHT"
+    },
+    "crates/simbiguity-weather/src/moist/night.rs::FROSTY_NIGHT": {
+      "filePath": "crates/simbiguity-weather/src/moist/night.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::air_layer_depth_m",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::cloud_cover",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::initial_air_temp_c",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::initial_dew_point_c",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::initial_surface_temp_c",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::net_longwave_w_per_m2",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::surface_heat_capacity_j_per_m2_k",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::wind_speed_m_s"
+      ],
+      "name": "FROSTY_NIGHT"
+    },
+    "crates/simbiguity-weather/src/moist/night.rs::Input": {
+      "filePath": "crates/simbiguity-weather/src/moist/night.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceInput"
+      ],
+      "name": "Input"
+    },
+    "crates/simbiguity-weather/src/moist/night.rs::NightSurface": {
+      "filePath": "crates/simbiguity-weather/src/moist/night.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/lib.rs::__file_root__",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::clear_calm_night",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::config",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::new",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::restore",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::snapshot",
+        "crates/simbiguity-weather/src/moist/night.rs::Snapshot",
+        "crates/simbiguity-weather/src/moist.rs::__file_root__",
+        "crates/simbiguity-weather/tests/moist_acceptance.rs::clear_calm_night_dew_by_midnight_fog_by_dawn",
+        "crates/simbiguity-weather/tests/moist_acceptance.rs::determinism_and_snapshot_restore",
+        "crates/simbiguity-weather/tests/moist_acceptance.rs::freezing_night_deposits_hoar_frost",
+        "crates/simbiguity-weather/tests/moist_acceptance.rs::helper_invariants_and_parameter_validation",
+        "crates/simbiguity-weather/tests/moist_acceptance.rs::lockstep_composition_and_point_queries",
+        "crates/simbiguity-weather/tests/moist_acceptance.rs::moist_air_game_scale_frame_budget",
+        "crates/simbiguity-weather/tests/moist_acceptance.rs::no_dew_above_dew_point",
+        "crates/simbiguity-weather-wasm/src/eval.rs::eval_night"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-core/src/simulation.rs::Simulation",
+        "crates/simbiguity-core/src/simulation.rs::Snapshot",
+        "crates/simbiguity-math/src/float.rs::exp",
+        "crates/simbiguity-weather/src/derived.rs::clamp01",
+        "crates/simbiguity-weather/src/derived.rs::dew_point",
+        "crates/simbiguity-weather/src/derived.rs::relative_humidity",
+        "crates/simbiguity-weather/src/derived.rs::saturation_vapour_pressure",
+        "crates/simbiguity-weather/src/error.rs::WeatherError",
+        "crates/simbiguity-weather/src/moist/night.rs::CLEAR_CALM_NIGHT",
+        "crates/simbiguity-weather/src/moist/night.rs::Input",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::air_mixing_ratio",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::apply",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::clear_calm_night",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::config",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::new",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::restore",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::rng",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::snapshot",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::soil_temp_c",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::step",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::step_sub",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::air_layer_depth_m",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::cloud_cover",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::initial_air_temp_c",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::initial_dew_point_c",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::initial_surface_temp_c",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::net_longwave_w_per_m2",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::surface_heat_capacity_j_per_m2_k",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::validate",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::wind_speed_m_s",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceInput",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceInput::SetCloudCover",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceInput::SetNetLongwave",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceInput::SetWindSpeed",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState::air_temp_c",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState::dew_mm",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState::dew_point_c",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState::elapsed_s",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState::fog_lwc_g_per_m3",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState::frost_mm",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState::relative_humidity",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState::surface_temp_c",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState::visibility_m",
+        "crates/simbiguity-weather/src/moist/night.rs::Snapshot",
+        "crates/simbiguity-weather/src/moist/night.rs::State",
+        "crates/simbiguity-weather/src/moist/night.rs::config",
+        "crates/simbiguity-weather/src/moist/night.rs::state"
+      ],
+      "name": "NightSurface"
+    },
+    "crates/simbiguity-weather/src/moist/night.rs::NightSurface::air_mixing_ratio": {
+      "filePath": "crates/simbiguity-weather/src/moist/night.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::clear_calm_night",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::config",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::new",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::step_sub"
+      ],
+      "imports": [],
+      "name": "NightSurface::air_mixing_ratio"
+    },
+    "crates/simbiguity-weather/src/moist/night.rs::NightSurface::apply": {
+      "filePath": "crates/simbiguity-weather/src/moist/night.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/derived.rs::clamp01",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::config",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::cloud_cover",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::net_longwave_w_per_m2",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::wind_speed_m_s",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceInput",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceInput::SetCloudCover",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceInput::SetNetLongwave",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceInput::SetWindSpeed",
+        "crates/simbiguity-weather/src/moist/night.rs::config"
+      ],
+      "name": "NightSurface::apply",
+      "namedMethods": [
+        "is_finite"
+      ]
+    },
+    "crates/simbiguity-weather/src/moist/night.rs::NightSurface::clear_calm_night": {
+      "filePath": "crates/simbiguity-weather/src/moist/night.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::config"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-weather/src/derived.rs::relative_humidity",
+        "crates/simbiguity-weather/src/moist/night.rs::CLEAR_CALM_NIGHT",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::air_mixing_ratio",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::config",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::new",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::rng",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::soil_temp_c",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState::air_temp_c",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState::dew_mm",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState::dew_point_c",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState::elapsed_s",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState::fog_lwc_g_per_m3",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState::frost_mm",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState::relative_humidity",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState::surface_temp_c",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState::visibility_m",
+        "crates/simbiguity-weather/src/moist/night.rs::config",
+        "crates/simbiguity-weather/src/moist/night.rs::state"
+      ],
+      "inherentMethod": true,
+      "name": "NightSurface::clear_calm_night",
+      "namedMethods": [
+        "new"
+      ]
+    },
+    "crates/simbiguity-weather/src/moist/night.rs::NightSurface::config": {
+      "filePath": "crates/simbiguity-weather/src/moist/night.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::apply",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::clear_calm_night",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::new",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::step_sub",
+        "crates/simbiguity-weather/src/moist/night.rs::config"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-weather/src/derived.rs::relative_humidity",
+        "crates/simbiguity-weather/src/error.rs::WeatherError",
+        "crates/simbiguity-weather/src/moist/night.rs::CLEAR_CALM_NIGHT",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::air_mixing_ratio",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::clear_calm_night",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::new",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::rng",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::soil_temp_c",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::initial_air_temp_c",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::initial_dew_point_c",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::initial_surface_temp_c",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::validate",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState::air_temp_c",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState::dew_mm",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState::dew_point_c",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState::elapsed_s",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState::fog_lwc_g_per_m3",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState::frost_mm",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState::relative_humidity",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState::surface_temp_c",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState::visibility_m",
+        "crates/simbiguity-weather/src/moist/night.rs::config",
+        "crates/simbiguity-weather/src/moist/night.rs::state"
+      ],
+      "inherentMethod": true,
+      "name": "NightSurface::config"
+    },
+    "crates/simbiguity-weather/src/moist/night.rs::NightSurface::new": {
+      "filePath": "crates/simbiguity-weather/src/moist/night.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::clear_calm_night",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::config"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-weather/src/derived.rs::relative_humidity",
+        "crates/simbiguity-weather/src/error.rs::WeatherError",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::air_mixing_ratio",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::config",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::rng",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::soil_temp_c",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::initial_air_temp_c",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::initial_dew_point_c",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::initial_surface_temp_c",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::validate",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState::air_temp_c",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState::dew_mm",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState::dew_point_c",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState::elapsed_s",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState::fog_lwc_g_per_m3",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState::frost_mm",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState::relative_humidity",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState::surface_temp_c",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState::visibility_m",
+        "crates/simbiguity-weather/src/moist/night.rs::config",
+        "crates/simbiguity-weather/src/moist/night.rs::state"
+      ],
+      "inherentMethod": true,
+      "name": "NightSurface::new",
+      "namedMethods": [
+        "min",
+        "new",
+        "validate"
+      ]
+    },
+    "crates/simbiguity-weather/src/moist/night.rs::NightSurface::restore": {
+      "filePath": "crates/simbiguity-weather/src/moist/night.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::snapshot"
+      ],
+      "name": "NightSurface::restore",
+      "namedMethods": [
+        "clone"
+      ]
+    },
+    "crates/simbiguity-weather/src/moist/night.rs::NightSurface::rng": {
+      "filePath": "crates/simbiguity-weather/src/moist/night.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::clear_calm_night",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::config",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::new",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::step_sub"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng"
+      ],
+      "name": "NightSurface::rng"
+    },
+    "crates/simbiguity-weather/src/moist/night.rs::NightSurface::snapshot": {
+      "filePath": "crates/simbiguity-weather/src/moist/night.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::restore"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface"
+      ],
+      "name": "NightSurface::snapshot",
+      "namedMethods": [
+        "clone"
+      ]
+    },
+    "crates/simbiguity-weather/src/moist/night.rs::NightSurface::soil_temp_c": {
+      "filePath": "crates/simbiguity-weather/src/moist/night.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::clear_calm_night",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::config",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::new",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::step_sub"
+      ],
+      "imports": [],
+      "name": "NightSurface::soil_temp_c"
+    },
+    "crates/simbiguity-weather/src/moist/night.rs::NightSurface::step": {
+      "filePath": "crates/simbiguity-weather/src/moist/night.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::step_sub"
+      ],
+      "name": "NightSurface::step",
+      "namedMethods": [
+        "is_finite",
+        "step_sub"
+      ]
+    },
+    "crates/simbiguity-weather/src/moist/night.rs::NightSurface::step_sub": {
+      "filePath": "crates/simbiguity-weather/src/moist/night.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::step"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::exp",
+        "crates/simbiguity-weather/src/derived.rs::clamp01",
+        "crates/simbiguity-weather/src/derived.rs::dew_point",
+        "crates/simbiguity-weather/src/derived.rs::relative_humidity",
+        "crates/simbiguity-weather/src/derived.rs::saturation_vapour_pressure",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::air_mixing_ratio",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::config",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::rng",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::soil_temp_c",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::air_layer_depth_m",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::cloud_cover",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::initial_air_temp_c",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::net_longwave_w_per_m2",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::surface_heat_capacity_j_per_m2_k",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::wind_speed_m_s",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState::air_temp_c",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState::dew_mm",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState::dew_point_c",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState::elapsed_s",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState::fog_lwc_g_per_m3",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState::frost_mm",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState::relative_humidity",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState::surface_temp_c",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState::visibility_m",
+        "crates/simbiguity-weather/src/moist/night.rs::config",
+        "crates/simbiguity-weather/src/moist/night.rs::state"
+      ],
+      "inherentMethod": true,
+      "name": "NightSurface::step_sub",
+      "namedMethods": [
+        "max",
+        "min",
+        "next_f64"
+      ]
+    },
+    "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig": {
+      "filePath": "crates/simbiguity-weather/src/moist/night.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/lib.rs::__file_root__",
+        "crates/simbiguity-weather/src/moist/night.rs::CLEAR_CALM_NIGHT",
+        "crates/simbiguity-weather/src/moist/night.rs::FROSTY_NIGHT",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::clear_calm_night",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::config",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::new",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::default",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::validate",
+        "crates/simbiguity-weather/src/moist/night.rs::config",
+        "crates/simbiguity-weather/src/moist.rs::__file_root__",
+        "crates/simbiguity-weather/tests/moist_acceptance.rs::freezing_night_deposits_hoar_frost",
+        "crates/simbiguity-weather/tests/moist_acceptance.rs::helper_invariants_and_parameter_validation",
+        "crates/simbiguity-weather/tests/moist_acceptance.rs::no_dew_above_dew_point",
+        "crates/simbiguity-weather-wasm/src/eval.rs::eval_night"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/error.rs::WeatherError",
+        "crates/simbiguity-weather/src/error.rs::in_range",
+        "crates/simbiguity-weather/src/moist/night.rs::CLEAR_CALM_NIGHT",
+        "crates/simbiguity-weather/src/moist/night.rs::FROSTY_NIGHT",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::air_layer_depth_m",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::cloud_cover",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::default",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::initial_air_temp_c",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::initial_dew_point_c",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::initial_surface_temp_c",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::net_longwave_w_per_m2",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::surface_heat_capacity_j_per_m2_k",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::validate",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::wind_speed_m_s"
+      ],
+      "name": "NightSurfaceConfig"
+    },
+    "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::air_layer_depth_m": {
+      "filePath": "crates/simbiguity-weather/src/moist/night.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/night.rs::CLEAR_CALM_NIGHT",
+        "crates/simbiguity-weather/src/moist/night.rs::FROSTY_NIGHT",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::step_sub",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::validate"
+      ],
+      "imports": [],
+      "name": "NightSurfaceConfig::air_layer_depth_m"
+    },
+    "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::cloud_cover": {
+      "filePath": "crates/simbiguity-weather/src/moist/night.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/night.rs::CLEAR_CALM_NIGHT",
+        "crates/simbiguity-weather/src/moist/night.rs::FROSTY_NIGHT",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::apply",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::step_sub",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::validate"
+      ],
+      "imports": [],
+      "name": "NightSurfaceConfig::cloud_cover"
+    },
+    "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::default": {
+      "filePath": "crates/simbiguity-weather/src/moist/night.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/moist/night.rs::CLEAR_CALM_NIGHT",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig"
+      ],
+      "name": "NightSurfaceConfig::default"
+    },
+    "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::initial_air_temp_c": {
+      "filePath": "crates/simbiguity-weather/src/moist/night.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/night.rs::CLEAR_CALM_NIGHT",
+        "crates/simbiguity-weather/src/moist/night.rs::FROSTY_NIGHT",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::config",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::new",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::step_sub",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::validate"
+      ],
+      "imports": [],
+      "name": "NightSurfaceConfig::initial_air_temp_c"
+    },
+    "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::initial_dew_point_c": {
+      "filePath": "crates/simbiguity-weather/src/moist/night.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/night.rs::CLEAR_CALM_NIGHT",
+        "crates/simbiguity-weather/src/moist/night.rs::FROSTY_NIGHT",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::config",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::new",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::validate"
+      ],
+      "imports": [],
+      "name": "NightSurfaceConfig::initial_dew_point_c"
+    },
+    "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::initial_surface_temp_c": {
+      "filePath": "crates/simbiguity-weather/src/moist/night.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/night.rs::CLEAR_CALM_NIGHT",
+        "crates/simbiguity-weather/src/moist/night.rs::FROSTY_NIGHT",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::config",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::new",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::validate"
+      ],
+      "imports": [],
+      "name": "NightSurfaceConfig::initial_surface_temp_c"
+    },
+    "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::net_longwave_w_per_m2": {
+      "filePath": "crates/simbiguity-weather/src/moist/night.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/night.rs::CLEAR_CALM_NIGHT",
+        "crates/simbiguity-weather/src/moist/night.rs::FROSTY_NIGHT",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::apply",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::step_sub",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::validate"
+      ],
+      "imports": [],
+      "name": "NightSurfaceConfig::net_longwave_w_per_m2"
+    },
+    "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::surface_heat_capacity_j_per_m2_k": {
+      "filePath": "crates/simbiguity-weather/src/moist/night.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/night.rs::CLEAR_CALM_NIGHT",
+        "crates/simbiguity-weather/src/moist/night.rs::FROSTY_NIGHT",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::step_sub",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::validate"
+      ],
+      "imports": [],
+      "name": "NightSurfaceConfig::surface_heat_capacity_j_per_m2_k"
+    },
+    "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::validate": {
+      "filePath": "crates/simbiguity-weather/src/moist/night.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::config",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::new",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/error.rs::WeatherError",
+        "crates/simbiguity-weather/src/error.rs::in_range",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::air_layer_depth_m",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::cloud_cover",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::initial_air_temp_c",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::initial_dew_point_c",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::initial_surface_temp_c",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::net_longwave_w_per_m2",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::surface_heat_capacity_j_per_m2_k",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::wind_speed_m_s"
+      ],
+      "inherentMethod": true,
+      "name": "NightSurfaceConfig::validate"
+    },
+    "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::wind_speed_m_s": {
+      "filePath": "crates/simbiguity-weather/src/moist/night.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/night.rs::CLEAR_CALM_NIGHT",
+        "crates/simbiguity-weather/src/moist/night.rs::FROSTY_NIGHT",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::apply",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::step_sub",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig::validate"
+      ],
+      "imports": [],
+      "name": "NightSurfaceConfig::wind_speed_m_s"
+    },
+    "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceInput": {
+      "filePath": "crates/simbiguity-weather/src/moist/night.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/lib.rs::__file_root__",
+        "crates/simbiguity-weather/src/moist/night.rs::Input",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::apply",
+        "crates/simbiguity-weather/src/moist.rs::__file_root__",
+        "crates/simbiguity-weather/tests/moist_acceptance.rs::determinism_and_snapshot_restore"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceInput::SetCloudCover",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceInput::SetNetLongwave",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceInput::SetWindSpeed"
+      ],
+      "name": "NightSurfaceInput"
+    },
+    "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceInput::SetCloudCover": {
+      "filePath": "crates/simbiguity-weather/src/moist/night.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::apply",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceInput"
+      ],
+      "imports": [],
+      "name": "NightSurfaceInput::SetCloudCover"
+    },
+    "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceInput::SetNetLongwave": {
+      "filePath": "crates/simbiguity-weather/src/moist/night.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::apply",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceInput"
+      ],
+      "imports": [],
+      "name": "NightSurfaceInput::SetNetLongwave"
+    },
+    "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceInput::SetWindSpeed": {
+      "filePath": "crates/simbiguity-weather/src/moist/night.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::apply",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceInput"
+      ],
+      "imports": [],
+      "name": "NightSurfaceInput::SetWindSpeed"
+    },
+    "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState": {
+      "filePath": "crates/simbiguity-weather/src/moist/night.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/lib.rs::__file_root__",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::clear_calm_night",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::config",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::new",
+        "crates/simbiguity-weather/src/moist/night.rs::State",
+        "crates/simbiguity-weather/src/moist/night.rs::state",
+        "crates/simbiguity-weather/src/moist.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/derived.rs::relative_humidity",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState::air_temp_c",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState::dew_mm",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState::dew_point_c",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState::elapsed_s",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState::fog_lwc_g_per_m3",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState::frost_mm",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState::relative_humidity",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState::surface_temp_c",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState::visibility_m"
+      ],
+      "name": "NightSurfaceState"
+    },
+    "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState::air_temp_c": {
+      "filePath": "crates/simbiguity-weather/src/moist/night.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::clear_calm_night",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::config",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::new",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::step_sub",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState"
+      ],
+      "imports": [],
+      "name": "NightSurfaceState::air_temp_c"
+    },
+    "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState::dew_mm": {
+      "filePath": "crates/simbiguity-weather/src/moist/night.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::clear_calm_night",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::config",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::new",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::step_sub",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState"
+      ],
+      "imports": [],
+      "name": "NightSurfaceState::dew_mm"
+    },
+    "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState::dew_point_c": {
+      "filePath": "crates/simbiguity-weather/src/moist/night.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::clear_calm_night",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::config",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::new",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::step_sub",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState"
+      ],
+      "imports": [],
+      "name": "NightSurfaceState::dew_point_c"
+    },
+    "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState::elapsed_s": {
+      "filePath": "crates/simbiguity-weather/src/moist/night.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::clear_calm_night",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::config",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::new",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::step_sub",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState"
+      ],
+      "imports": [],
+      "name": "NightSurfaceState::elapsed_s"
+    },
+    "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState::fog_lwc_g_per_m3": {
+      "filePath": "crates/simbiguity-weather/src/moist/night.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::clear_calm_night",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::config",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::new",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::step_sub",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState"
+      ],
+      "imports": [],
+      "name": "NightSurfaceState::fog_lwc_g_per_m3"
+    },
+    "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState::frost_mm": {
+      "filePath": "crates/simbiguity-weather/src/moist/night.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::clear_calm_night",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::config",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::new",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::step_sub",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState"
+      ],
+      "imports": [],
+      "name": "NightSurfaceState::frost_mm"
+    },
+    "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState::relative_humidity": {
+      "filePath": "crates/simbiguity-weather/src/moist/night.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::clear_calm_night",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::config",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::new",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::step_sub",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/derived.rs::relative_humidity"
+      ],
+      "name": "NightSurfaceState::relative_humidity"
+    },
+    "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState::surface_temp_c": {
+      "filePath": "crates/simbiguity-weather/src/moist/night.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::clear_calm_night",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::config",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::new",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::step_sub",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState"
+      ],
+      "imports": [],
+      "name": "NightSurfaceState::surface_temp_c"
+    },
+    "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState::visibility_m": {
+      "filePath": "crates/simbiguity-weather/src/moist/night.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::clear_calm_night",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::config",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::new",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::step_sub",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState"
+      ],
+      "imports": [],
+      "name": "NightSurfaceState::visibility_m"
+    },
+    "crates/simbiguity-weather/src/moist/night.rs::Snapshot": {
+      "filePath": "crates/simbiguity-weather/src/moist/night.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Snapshot",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface"
+      ],
+      "name": "Snapshot"
+    },
+    "crates/simbiguity-weather/src/moist/night.rs::State": {
+      "filePath": "crates/simbiguity-weather/src/moist/night.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState"
+      ],
+      "name": "State"
+    },
+    "crates/simbiguity-weather/src/moist/night.rs::config": {
+      "filePath": "crates/simbiguity-weather/src/moist/night.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::apply",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::clear_calm_night",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::config",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::new",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::step_sub"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::config",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceConfig"
+      ],
+      "name": "config"
+    },
+    "crates/simbiguity-weather/src/moist/night.rs::state": {
+      "filePath": "crates/simbiguity-weather/src/moist/night.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::clear_calm_night",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::config",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::new",
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurface::step_sub"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/moist/night.rs::NightSurfaceState"
+      ],
+      "name": "state"
+    },
+    "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker": {
+      "filePath": "crates/simbiguity-weather/src/moist/parcel.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::lift"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::advance_step",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::best_cape",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::best_cin",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::best_el",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::best_lfc",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::cape",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::cin_accum",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::cin_locked",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::el_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::finalize",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::in_buoyant_layer",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::lcl_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::lfc_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::new",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::altitude_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::new",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::altitude_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::buoyancy_m_s2",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::saturated",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::lcl_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::lfc_m"
+      ],
+      "name": "BuoyancyTracker"
+    },
+    "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::advance_step": {
+      "filePath": "crates/simbiguity-weather/src/moist/parcel.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::lift"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::best_cape",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::best_cin",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::best_el",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::best_lfc",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::cape",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::cin_accum",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::cin_locked",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::el_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::in_buoyant_layer",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::lcl_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::lfc_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::altitude_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::altitude_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::buoyancy_m_s2",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::saturated",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::lcl_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::lfc_m"
+      ],
+      "inherentMethod": true,
+      "name": "BuoyancyTracker::advance_step",
+      "namedMethods": [
+        "max"
+      ]
+    },
+    "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::best_cape": {
+      "filePath": "crates/simbiguity-weather/src/moist/parcel.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::advance_step",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::finalize",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::new",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel"
+      ],
+      "imports": [],
+      "name": "BuoyancyTracker::best_cape"
+    },
+    "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::best_cin": {
+      "filePath": "crates/simbiguity-weather/src/moist/parcel.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::advance_step",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::finalize",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::new",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel"
+      ],
+      "imports": [],
+      "name": "BuoyancyTracker::best_cin"
+    },
+    "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::best_el": {
+      "filePath": "crates/simbiguity-weather/src/moist/parcel.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::advance_step",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::finalize",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::new",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel"
+      ],
+      "imports": [],
+      "name": "BuoyancyTracker::best_el"
+    },
+    "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::best_lfc": {
+      "filePath": "crates/simbiguity-weather/src/moist/parcel.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::advance_step",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::finalize",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::new",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel"
+      ],
+      "imports": [],
+      "name": "BuoyancyTracker::best_lfc"
+    },
+    "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::cape": {
+      "filePath": "crates/simbiguity-weather/src/moist/parcel.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::advance_step",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::finalize",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::new",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel"
+      ],
+      "imports": [],
+      "name": "BuoyancyTracker::cape"
+    },
+    "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::cin_accum": {
+      "filePath": "crates/simbiguity-weather/src/moist/parcel.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::advance_step",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::new",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel"
+      ],
+      "imports": [],
+      "name": "BuoyancyTracker::cin_accum"
+    },
+    "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::cin_locked": {
+      "filePath": "crates/simbiguity-weather/src/moist/parcel.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::advance_step",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::finalize",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::new",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel"
+      ],
+      "imports": [],
+      "name": "BuoyancyTracker::cin_locked"
+    },
+    "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::el_m": {
+      "filePath": "crates/simbiguity-weather/src/moist/parcel.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::advance_step",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::finalize",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::new",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel"
+      ],
+      "imports": [],
+      "name": "BuoyancyTracker::el_m"
+    },
+    "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::finalize": {
+      "filePath": "crates/simbiguity-weather/src/moist/parcel.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::lift"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::best_cape",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::best_cin",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::best_el",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::best_lfc",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::cape",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::cin_locked",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::el_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::in_buoyant_layer",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::lfc_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::lfc_m"
+      ],
+      "inherentMethod": true,
+      "name": "BuoyancyTracker::finalize"
+    },
+    "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::in_buoyant_layer": {
+      "filePath": "crates/simbiguity-weather/src/moist/parcel.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::advance_step",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::finalize",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::new",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel"
+      ],
+      "imports": [],
+      "name": "BuoyancyTracker::in_buoyant_layer"
+    },
+    "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::lcl_m": {
+      "filePath": "crates/simbiguity-weather/src/moist/parcel.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::advance_step",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::new",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::lift",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::cloud_depth_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::lcl_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::sample_profile"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::lcl_m"
+      ],
+      "name": "BuoyancyTracker::lcl_m"
+    },
+    "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::lfc_m": {
+      "filePath": "crates/simbiguity-weather/src/moist/parcel.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::advance_step",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::finalize",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::new",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::lift",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::lfc_m"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::lfc_m"
+      ],
+      "name": "BuoyancyTracker::lfc_m"
+    },
+    "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::new": {
+      "filePath": "crates/simbiguity-weather/src/moist/parcel.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::lift",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::new",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::surface"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::best_cape",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::best_cin",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::best_el",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::best_lfc",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::cape",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::cin_accum",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::cin_locked",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::el_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::in_buoyant_layer",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::lcl_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::lfc_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::new",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::lcl_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::lfc_m"
+      ],
+      "inherentMethod": true,
+      "name": "BuoyancyTracker::new"
+    },
+    "crates/simbiguity-weather/src/moist/parcel.rs::Parcel": {
+      "filePath": "crates/simbiguity-weather/src/moist/parcel.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/lib.rs::__file_root__",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::from_weather",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::new",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::surface",
+        "crates/simbiguity-weather/src/moist.rs::__file_root__",
+        "crates/simbiguity-weather/tests/moist_acceptance.rs::cumulus_vs_thunderhead_growth",
+        "crates/simbiguity-weather/tests/moist_acceptance.rs::helper_invariants_and_parameter_validation",
+        "crates/simbiguity-weather/tests/moist_acceptance.rs::lockstep_composition_and_point_queries",
+        "crates/simbiguity-weather/tests/moist_acceptance.rs::moist_air_game_scale_frame_budget",
+        "crates/simbiguity-weather/tests/moist_acceptance.rs::sounding_builders_and_parcel_profile_queries",
+        "crates/simbiguity-weather/tests/moist_acceptance.rs::stable_sounding_has_no_cape",
+        "crates/simbiguity-weather-wasm/src/eval.rs::eval_parcel"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-weather/src/derived.rs::clamp01",
+        "crates/simbiguity-weather/src/error.rs::WeatherError",
+        "crates/simbiguity-weather/src/error.rs::in_range",
+        "crates/simbiguity-weather/src/lib.rs::Weather",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::advance_step",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::best_cape",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::best_cin",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::best_el",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::best_lfc",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::cape",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::cin_accum",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::cin_locked",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::el_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::finalize",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::in_buoyant_layer",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::lcl_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::lfc_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::new",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::altitude_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::dew_point_c",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::from_weather",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::lift",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::new",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::pressure_hpa",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::surface",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::temperature_c",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::altitude_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::buoyancy_m_s2",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::env_temp_c",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::env_virtual_k",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::parcel_temp_c",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::parcel_virtual_k",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::pressure_hpa",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::saturated",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::buoyancy_at",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::buoyancy_at_point",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::cape_j_per_kg",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::cin_j_per_kg",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::cloud_depth_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::equilibrium_level_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::espy_lcl_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::lcl_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::lcl_temp_c",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::lfc_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::max_updraft_m_s",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::parcel_temperature_at",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::profile",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::sample_profile",
+        "crates/simbiguity-weather/src/moist/parcel.rs::SAMPLE_STRIDE_M",
+        "crates/simbiguity-weather/src/moist/parcel.rs::STEP_M",
+        "crates/simbiguity-weather/src/moist/parcel.rs::evaluate_parcel_point"
+      ],
+      "name": "Parcel"
+    },
+    "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::altitude_m": {
+      "filePath": "crates/simbiguity-weather/src/moist/parcel.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::advance_step",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::lift",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::new",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::altitude_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::buoyancy_at",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::parcel_temperature_at",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::sample_profile",
+        "crates/simbiguity-weather/src/moist/parcel.rs::evaluate_parcel_point"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::altitude_m"
+      ],
+      "name": "Parcel::altitude_m"
+    },
+    "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::dew_point_c": {
+      "filePath": "crates/simbiguity-weather/src/moist/parcel.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::from_weather",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::lift",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::new",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::surface",
+        "crates/simbiguity-weather/src/moist/parcel.rs::evaluate_parcel_point"
+      ],
+      "imports": [],
+      "name": "Parcel::dew_point_c"
+    },
+    "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::from_weather": {
+      "filePath": "crates/simbiguity-weather/src/moist/parcel.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/error.rs::WeatherError",
+        "crates/simbiguity-weather/src/lib.rs::Weather",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::dew_point_c",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::surface",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::temperature_c"
+      ],
+      "inherentMethod": true,
+      "name": "Parcel::from_weather",
+      "namedMethods": [
+        "min",
+        "surface"
+      ]
+    },
+    "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::lift": {
+      "filePath": "crates/simbiguity-weather/src/moist/parcel.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::advance_step",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::finalize",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::lcl_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::lfc_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::new",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::altitude_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::dew_point_c",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::new",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::pressure_hpa",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::temperature_c",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::altitude_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::pressure_hpa",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::cape_j_per_kg",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::cin_j_per_kg",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::equilibrium_level_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::espy_lcl_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::lcl_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::lcl_temp_c",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::lfc_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::max_updraft_m_s",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::profile",
+        "crates/simbiguity-weather/src/moist/parcel.rs::SAMPLE_STRIDE_M",
+        "crates/simbiguity-weather/src/moist/parcel.rs::STEP_M",
+        "crates/simbiguity-weather/src/moist/parcel.rs::evaluate_parcel_point"
+      ],
+      "inherentMethod": true,
+      "name": "Parcel::lift",
+      "namedMethods": [
+        "advance_step",
+        "finalize",
+        "max",
+        "min",
+        "new",
+        "pressure_at",
+        "push",
+        "top_altitude_m",
+        "with_capacity"
+      ]
+    },
+    "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::new": {
+      "filePath": "crates/simbiguity-weather/src/moist/parcel.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::new",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::lift",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::surface"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/error.rs::WeatherError",
+        "crates/simbiguity-weather/src/error.rs::in_range",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::new",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::altitude_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::dew_point_c",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::pressure_hpa",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::temperature_c",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::altitude_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::pressure_hpa"
+      ],
+      "inherentMethod": true,
+      "name": "Parcel::new",
+      "namedMethods": [
+        "min"
+      ]
+    },
+    "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::pressure_hpa": {
+      "filePath": "crates/simbiguity-weather/src/moist/parcel.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::lift",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::new",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::pressure_hpa",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::sample_profile",
+        "crates/simbiguity-weather/src/moist/parcel.rs::evaluate_parcel_point"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::pressure_hpa"
+      ],
+      "name": "Parcel::pressure_hpa"
+    },
+    "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::surface": {
+      "filePath": "crates/simbiguity-weather/src/moist/parcel.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::from_weather"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/error.rs::WeatherError",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::new",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::dew_point_c",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::new",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::temperature_c"
+      ],
+      "inherentMethod": true,
+      "name": "Parcel::surface",
+      "namedMethods": [
+        "new"
+      ]
+    },
+    "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::temperature_c": {
+      "filePath": "crates/simbiguity-weather/src/moist/parcel.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::from_weather",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::lift",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::new",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::surface",
+        "crates/simbiguity-weather/src/moist/parcel.rs::evaluate_parcel_point"
+      ],
+      "imports": [],
+      "name": "Parcel::temperature_c"
+    },
+    "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint": {
+      "filePath": "crates/simbiguity-weather/src/moist/parcel.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/lib.rs::__file_root__",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::advance_step",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::profile",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::sample_profile",
+        "crates/simbiguity-weather/src/moist/parcel.rs::evaluate_parcel_point",
+        "crates/simbiguity-weather/src/moist.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::altitude_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::pressure_hpa",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::altitude_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::buoyancy_m_s2",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::env_temp_c",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::env_virtual_k",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::parcel_temp_c",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::parcel_virtual_k",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::pressure_hpa",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::saturated"
+      ],
+      "name": "ParcelPoint"
+    },
+    "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::altitude_m": {
+      "filePath": "crates/simbiguity-weather/src/moist/parcel.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::advance_step",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::altitude_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::lift",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::new",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::buoyancy_at",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::parcel_temperature_at",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::sample_profile",
+        "crates/simbiguity-weather/src/moist/parcel.rs::evaluate_parcel_point"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::altitude_m"
+      ],
+      "name": "ParcelPoint::altitude_m"
+    },
+    "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::buoyancy_m_s2": {
+      "filePath": "crates/simbiguity-weather/src/moist/parcel.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::advance_step",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::buoyancy_at",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::sample_profile",
+        "crates/simbiguity-weather/src/moist/parcel.rs::evaluate_parcel_point"
+      ],
+      "imports": [],
+      "name": "ParcelPoint::buoyancy_m_s2"
+    },
+    "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::env_temp_c": {
+      "filePath": "crates/simbiguity-weather/src/moist/parcel.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::sample_profile",
+        "crates/simbiguity-weather/src/moist/parcel.rs::evaluate_parcel_point"
+      ],
+      "imports": [],
+      "name": "ParcelPoint::env_temp_c"
+    },
+    "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::env_virtual_k": {
+      "filePath": "crates/simbiguity-weather/src/moist/parcel.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::sample_profile",
+        "crates/simbiguity-weather/src/moist/parcel.rs::evaluate_parcel_point"
+      ],
+      "imports": [],
+      "name": "ParcelPoint::env_virtual_k"
+    },
+    "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::parcel_temp_c": {
+      "filePath": "crates/simbiguity-weather/src/moist/parcel.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::parcel_temperature_at",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::sample_profile",
+        "crates/simbiguity-weather/src/moist/parcel.rs::evaluate_parcel_point"
+      ],
+      "imports": [],
+      "name": "ParcelPoint::parcel_temp_c"
+    },
+    "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::parcel_virtual_k": {
+      "filePath": "crates/simbiguity-weather/src/moist/parcel.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::sample_profile",
+        "crates/simbiguity-weather/src/moist/parcel.rs::evaluate_parcel_point"
+      ],
+      "imports": [],
+      "name": "ParcelPoint::parcel_virtual_k"
+    },
+    "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::pressure_hpa": {
+      "filePath": "crates/simbiguity-weather/src/moist/parcel.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::lift",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::new",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::pressure_hpa",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::sample_profile",
+        "crates/simbiguity-weather/src/moist/parcel.rs::evaluate_parcel_point"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::pressure_hpa"
+      ],
+      "name": "ParcelPoint::pressure_hpa"
+    },
+    "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::saturated": {
+      "filePath": "crates/simbiguity-weather/src/moist/parcel.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::advance_step",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::sample_profile",
+        "crates/simbiguity-weather/src/moist/parcel.rs::evaluate_parcel_point"
+      ],
+      "imports": [],
+      "name": "ParcelPoint::saturated"
+    },
+    "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult": {
+      "filePath": "crates/simbiguity-weather/src/moist/parcel.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/lib.rs::__file_root__",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::lift",
+        "crates/simbiguity-weather/src/moist.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-weather/src/derived.rs::clamp01",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::lcl_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::lfc_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::altitude_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::pressure_hpa",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::altitude_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::buoyancy_m_s2",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::env_temp_c",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::env_virtual_k",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::parcel_temp_c",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::parcel_virtual_k",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::pressure_hpa",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::saturated",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::buoyancy_at",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::buoyancy_at_point",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::cape_j_per_kg",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::cin_j_per_kg",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::cloud_depth_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::equilibrium_level_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::espy_lcl_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::lcl_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::lcl_temp_c",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::lfc_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::max_updraft_m_s",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::parcel_temperature_at",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::profile",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::sample_profile"
+      ],
+      "name": "ParcelResult"
+    },
+    "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::buoyancy_at": {
+      "filePath": "crates/simbiguity-weather/src/moist/parcel.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::buoyancy_at_point"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::altitude_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::altitude_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::buoyancy_m_s2",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::sample_profile"
+      ],
+      "inherentMethod": true,
+      "name": "ParcelResult::buoyancy_at",
+      "namedMethods": [
+        "sample_profile"
+      ]
+    },
+    "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::buoyancy_at_point": {
+      "filePath": "crates/simbiguity-weather/src/moist/parcel.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::buoyancy_at"
+      ],
+      "inherentMethod": true,
+      "name": "ParcelResult::buoyancy_at_point",
+      "namedMethods": [
+        "buoyancy_at"
+      ]
+    },
+    "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::cape_j_per_kg": {
+      "filePath": "crates/simbiguity-weather/src/moist/parcel.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::lift",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult"
+      ],
+      "imports": [],
+      "name": "ParcelResult::cape_j_per_kg"
+    },
+    "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::cin_j_per_kg": {
+      "filePath": "crates/simbiguity-weather/src/moist/parcel.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::lift",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult"
+      ],
+      "imports": [],
+      "name": "ParcelResult::cin_j_per_kg"
+    },
+    "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::cloud_depth_m": {
+      "filePath": "crates/simbiguity-weather/src/moist/parcel.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::lcl_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::equilibrium_level_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::lcl_m"
+      ],
+      "inherentMethod": true,
+      "name": "ParcelResult::cloud_depth_m"
+    },
+    "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::equilibrium_level_m": {
+      "filePath": "crates/simbiguity-weather/src/moist/parcel.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::lift",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::cloud_depth_m"
+      ],
+      "imports": [],
+      "name": "ParcelResult::equilibrium_level_m"
+    },
+    "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::espy_lcl_m": {
+      "filePath": "crates/simbiguity-weather/src/moist/parcel.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::lift",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult"
+      ],
+      "imports": [],
+      "name": "ParcelResult::espy_lcl_m"
+    },
+    "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::lcl_m": {
+      "filePath": "crates/simbiguity-weather/src/moist/parcel.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::advance_step",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::lcl_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::new",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::lift",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::cloud_depth_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::sample_profile"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::lcl_m"
+      ],
+      "name": "ParcelResult::lcl_m"
+    },
+    "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::lcl_temp_c": {
+      "filePath": "crates/simbiguity-weather/src/moist/parcel.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::lift",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult"
+      ],
+      "imports": [],
+      "name": "ParcelResult::lcl_temp_c"
+    },
+    "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::lfc_m": {
+      "filePath": "crates/simbiguity-weather/src/moist/parcel.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::advance_step",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::finalize",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::lfc_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::new",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::lift",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::lfc_m"
+      ],
+      "name": "ParcelResult::lfc_m"
+    },
+    "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::max_updraft_m_s": {
+      "filePath": "crates/simbiguity-weather/src/moist/parcel.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::lift",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult"
+      ],
+      "imports": [],
+      "name": "ParcelResult::max_updraft_m_s"
+    },
+    "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::parcel_temperature_at": {
+      "filePath": "crates/simbiguity-weather/src/moist/parcel.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::altitude_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::altitude_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::parcel_temp_c",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::sample_profile"
+      ],
+      "inherentMethod": true,
+      "name": "ParcelResult::parcel_temperature_at",
+      "namedMethods": [
+        "sample_profile"
+      ]
+    },
+    "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::profile": {
+      "filePath": "crates/simbiguity-weather/src/moist/parcel.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::lift",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::sample_profile"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint"
+      ],
+      "name": "ParcelResult::profile"
+    },
+    "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::sample_profile": {
+      "filePath": "crates/simbiguity-weather/src/moist/parcel.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::buoyancy_at",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::parcel_temperature_at"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/derived.rs::clamp01",
+        "crates/simbiguity-weather/src/moist/parcel.rs::BuoyancyTracker::lcl_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::altitude_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::pressure_hpa",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::altitude_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::buoyancy_m_s2",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::env_temp_c",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::env_virtual_k",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::parcel_temp_c",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::parcel_virtual_k",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::pressure_hpa",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::saturated",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::lcl_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelResult::profile"
+      ],
+      "inherentMethod": true,
+      "name": "ParcelResult::sample_profile",
+      "namedMethods": [
+        "is_finite",
+        "len",
+        "max"
+      ]
+    },
+    "crates/simbiguity-weather/src/moist/parcel.rs::SAMPLE_STRIDE_M": {
+      "filePath": "crates/simbiguity-weather/src/moist/parcel.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::lift"
+      ],
+      "imports": [],
+      "name": "SAMPLE_STRIDE_M"
+    },
+    "crates/simbiguity-weather/src/moist/parcel.rs::STEP_M": {
+      "filePath": "crates/simbiguity-weather/src/moist/parcel.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::lift"
+      ],
+      "imports": [],
+      "name": "STEP_M"
+    },
+    "crates/simbiguity-weather/src/moist/parcel.rs::evaluate_parcel_point": {
+      "filePath": "crates/simbiguity-weather/src/moist/parcel.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::lift"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::altitude_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::dew_point_c",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::pressure_hpa",
+        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel::temperature_c",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::altitude_m",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::buoyancy_m_s2",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::env_temp_c",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::env_virtual_k",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::parcel_temp_c",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::parcel_virtual_k",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::pressure_hpa",
+        "crates/simbiguity-weather/src/moist/parcel.rs::ParcelPoint::saturated"
+      ],
+      "name": "evaluate_parcel_point",
+      "namedMethods": [
+        "sample"
+      ]
+    },
+    "crates/simbiguity-weather/src/moist/sounding.rs::Sounding": {
+      "filePath": "crates/simbiguity-weather/src/moist/sounding.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/lib.rs::__file_root__",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::fair_weather_cumulus",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::from_lapse",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::from_profile_with_cap",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::from_sampler",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::from_weather",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::hot_humid_thunderhead",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::isothermal",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::levels",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::new",
+        "crates/simbiguity-weather/src/moist.rs::__file_root__",
+        "crates/simbiguity-weather/tests/moist_acceptance.rs::cumulus_vs_thunderhead_growth",
+        "crates/simbiguity-weather/tests/moist_acceptance.rs::helper_invariants_and_parameter_validation",
+        "crates/simbiguity-weather/tests/moist_acceptance.rs::lockstep_composition_and_point_queries",
+        "crates/simbiguity-weather/tests/moist_acceptance.rs::moist_air_game_scale_frame_budget",
+        "crates/simbiguity-weather/tests/moist_acceptance.rs::sounding_builders_and_parcel_profile_queries",
+        "crates/simbiguity-weather/tests/moist_acceptance.rs::stable_sounding_has_no_cape",
+        "crates/simbiguity-weather-wasm/src/eval.rs::eval_parcel"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::exp",
+        "crates/simbiguity-math/src/float.rs::ln",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-weather/src/derived.rs::clamp01",
+        "crates/simbiguity-weather/src/error.rs::WeatherError",
+        "crates/simbiguity-weather/src/error.rs::in_range",
+        "crates/simbiguity-weather/src/lib.rs::Weather",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::base_altitude_m",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::dew_point_at",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::fair_weather_cumulus",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::from_lapse",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::from_profile_with_cap",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::from_sampler",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::from_weather",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::hot_humid_thunderhead",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::isothermal",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::levels",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::new",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::pressure_at",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::sample",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::sample_at",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::temperature_at",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::top_altitude_m",
+        "crates/simbiguity-weather/src/moist/sounding.rs::SoundingLevel",
+        "crates/simbiguity-weather/src/moist/sounding.rs::SoundingLevel::altitude_m",
+        "crates/simbiguity-weather/src/moist/sounding.rs::SoundingLevel::dew_point_c",
+        "crates/simbiguity-weather/src/moist/sounding.rs::SoundingLevel::pressure_hpa",
+        "crates/simbiguity-weather/src/moist/sounding.rs::SoundingLevel::temperature_c",
+        "crates/simbiguity-weather/src/moist/sounding.rs::levels"
+      ],
+      "name": "Sounding"
+    },
+    "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::base_altitude_m": {
+      "filePath": "crates/simbiguity-weather/src/moist/sounding.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::levels",
+        "crates/simbiguity-weather/src/moist/sounding.rs::SoundingLevel::altitude_m",
+        "crates/simbiguity-weather/src/moist/sounding.rs::levels"
+      ],
+      "inherentMethod": true,
+      "name": "Sounding::base_altitude_m",
+      "namedMethods": [
+        "first",
+        "map_or"
+      ]
+    },
+    "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::dew_point_at": {
+      "filePath": "crates/simbiguity-weather/src/moist/sounding.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::sample",
+        "crates/simbiguity-weather/src/moist/sounding.rs::SoundingLevel::altitude_m",
+        "crates/simbiguity-weather/src/moist/sounding.rs::SoundingLevel::dew_point_c"
+      ],
+      "inherentMethod": true,
+      "name": "Sounding::dew_point_at",
+      "namedMethods": [
+        "sample"
+      ]
+    },
+    "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::fair_weather_cumulus": {
+      "filePath": "crates/simbiguity-weather/src/moist/sounding.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::levels"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::from_sampler",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::levels",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::new",
+        "crates/simbiguity-weather/src/moist/sounding.rs::levels"
+      ],
+      "inherentMethod": true,
+      "name": "Sounding::fair_weather_cumulus",
+      "namedMethods": [
+        "from_sampler",
+        "max",
+        "min",
+        "new"
+      ]
+    },
+    "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::from_lapse": {
+      "filePath": "crates/simbiguity-weather/src/moist/sounding.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::from_weather",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::levels"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/error.rs::WeatherError",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::from_profile_with_cap"
+      ],
+      "inherentMethod": true,
+      "name": "Sounding::from_lapse",
+      "namedMethods": [
+        "from_profile_with_cap"
+      ]
+    },
+    "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::from_profile_with_cap": {
+      "filePath": "crates/simbiguity-weather/src/moist/sounding.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::from_lapse",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::levels"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/derived.rs::clamp01",
+        "crates/simbiguity-weather/src/error.rs::WeatherError",
+        "crates/simbiguity-weather/src/error.rs::in_range",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::from_sampler"
+      ],
+      "inherentMethod": true,
+      "name": "Sounding::from_profile_with_cap",
+      "namedMethods": [
+        "from_sampler",
+        "max",
+        "min"
+      ]
+    },
+    "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::from_sampler": {
+      "filePath": "crates/simbiguity-weather/src/moist/sounding.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::fair_weather_cumulus",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::from_profile_with_cap",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::hot_humid_thunderhead",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::isothermal",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::levels"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::exp",
+        "crates/simbiguity-weather/src/error.rs::WeatherError",
+        "crates/simbiguity-weather/src/error.rs::in_range",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::levels",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::new",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::sample",
+        "crates/simbiguity-weather/src/moist/sounding.rs::SoundingLevel",
+        "crates/simbiguity-weather/src/moist/sounding.rs::SoundingLevel::altitude_m",
+        "crates/simbiguity-weather/src/moist/sounding.rs::SoundingLevel::dew_point_c",
+        "crates/simbiguity-weather/src/moist/sounding.rs::SoundingLevel::pressure_hpa",
+        "crates/simbiguity-weather/src/moist/sounding.rs::SoundingLevel::temperature_c",
+        "crates/simbiguity-weather/src/moist/sounding.rs::levels"
+      ],
+      "inherentMethod": true,
+      "name": "Sounding::from_sampler",
+      "namedMethods": [
+        "max",
+        "min",
+        "new",
+        "push",
+        "with_capacity"
+      ]
+    },
+    "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::from_weather": {
+      "filePath": "crates/simbiguity-weather/src/moist/sounding.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::levels"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/error.rs::WeatherError",
+        "crates/simbiguity-weather/src/lib.rs::Weather",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::from_lapse",
+        "crates/simbiguity-weather/src/moist/sounding.rs::SoundingLevel::dew_point_c",
+        "crates/simbiguity-weather/src/moist/sounding.rs::SoundingLevel::temperature_c"
+      ],
+      "inherentMethod": true,
+      "name": "Sounding::from_weather",
+      "namedMethods": [
+        "from_lapse",
+        "min"
+      ]
+    },
+    "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::hot_humid_thunderhead": {
+      "filePath": "crates/simbiguity-weather/src/moist/sounding.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::levels"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::from_sampler",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::levels",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::new",
+        "crates/simbiguity-weather/src/moist/sounding.rs::levels"
+      ],
+      "inherentMethod": true,
+      "name": "Sounding::hot_humid_thunderhead",
+      "namedMethods": [
+        "from_sampler",
+        "max",
+        "min",
+        "new"
+      ]
+    },
+    "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::isothermal": {
+      "filePath": "crates/simbiguity-weather/src/moist/sounding.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::levels"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/error.rs::WeatherError",
+        "crates/simbiguity-weather/src/error.rs::in_range",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::from_sampler",
+        "crates/simbiguity-weather/src/moist/sounding.rs::SoundingLevel::dew_point_c",
+        "crates/simbiguity-weather/src/moist/sounding.rs::SoundingLevel::temperature_c"
+      ],
+      "inherentMethod": true,
+      "name": "Sounding::isothermal",
+      "namedMethods": [
+        "from_sampler"
+      ]
+    },
+    "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::levels": {
+      "filePath": "crates/simbiguity-weather/src/moist/sounding.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::base_altitude_m",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::fair_weather_cumulus",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::from_sampler",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::hot_humid_thunderhead",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::new",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::sample",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::top_altitude_m",
+        "crates/simbiguity-weather/src/moist/sounding.rs::levels"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::exp",
+        "crates/simbiguity-weather/src/derived.rs::clamp01",
+        "crates/simbiguity-weather/src/error.rs::WeatherError",
+        "crates/simbiguity-weather/src/error.rs::in_range",
+        "crates/simbiguity-weather/src/lib.rs::Weather",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::fair_weather_cumulus",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::from_lapse",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::from_profile_with_cap",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::from_sampler",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::from_weather",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::hot_humid_thunderhead",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::isothermal",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::new",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::sample",
+        "crates/simbiguity-weather/src/moist/sounding.rs::SoundingLevel",
+        "crates/simbiguity-weather/src/moist/sounding.rs::SoundingLevel::altitude_m",
+        "crates/simbiguity-weather/src/moist/sounding.rs::SoundingLevel::dew_point_c",
+        "crates/simbiguity-weather/src/moist/sounding.rs::SoundingLevel::pressure_hpa",
+        "crates/simbiguity-weather/src/moist/sounding.rs::SoundingLevel::temperature_c",
+        "crates/simbiguity-weather/src/moist/sounding.rs::levels"
+      ],
+      "inherentMethod": true,
+      "name": "Sounding::levels"
+    },
+    "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::new": {
+      "filePath": "crates/simbiguity-weather/src/moist/sounding.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::fair_weather_cumulus",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::from_sampler",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::hot_humid_thunderhead",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::levels"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/error.rs::WeatherError",
+        "crates/simbiguity-weather/src/error.rs::in_range",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::levels",
+        "crates/simbiguity-weather/src/moist/sounding.rs::SoundingLevel",
+        "crates/simbiguity-weather/src/moist/sounding.rs::SoundingLevel::altitude_m",
+        "crates/simbiguity-weather/src/moist/sounding.rs::SoundingLevel::dew_point_c",
+        "crates/simbiguity-weather/src/moist/sounding.rs::SoundingLevel::pressure_hpa",
+        "crates/simbiguity-weather/src/moist/sounding.rs::SoundingLevel::temperature_c",
+        "crates/simbiguity-weather/src/moist/sounding.rs::levels"
+      ],
+      "inherentMethod": true,
+      "name": "Sounding::new",
+      "namedMethods": [
+        "enumerate",
+        "iter",
+        "len"
+      ]
+    },
+    "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::pressure_at": {
+      "filePath": "crates/simbiguity-weather/src/moist/sounding.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::sample",
+        "crates/simbiguity-weather/src/moist/sounding.rs::SoundingLevel::altitude_m",
+        "crates/simbiguity-weather/src/moist/sounding.rs::SoundingLevel::pressure_hpa"
+      ],
+      "inherentMethod": true,
+      "name": "Sounding::pressure_at",
+      "namedMethods": [
+        "sample"
+      ]
+    },
+    "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::sample": {
+      "filePath": "crates/simbiguity-weather/src/moist/sounding.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::dew_point_at",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::from_sampler",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::levels",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::pressure_at",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::sample_at",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::temperature_at"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::exp",
+        "crates/simbiguity-math/src/float.rs::ln",
+        "crates/simbiguity-weather/src/derived.rs::clamp01",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::levels",
+        "crates/simbiguity-weather/src/moist/sounding.rs::SoundingLevel",
+        "crates/simbiguity-weather/src/moist/sounding.rs::SoundingLevel::altitude_m",
+        "crates/simbiguity-weather/src/moist/sounding.rs::SoundingLevel::dew_point_c",
+        "crates/simbiguity-weather/src/moist/sounding.rs::SoundingLevel::pressure_hpa",
+        "crates/simbiguity-weather/src/moist/sounding.rs::SoundingLevel::temperature_c",
+        "crates/simbiguity-weather/src/moist/sounding.rs::levels"
+      ],
+      "inherentMethod": true,
+      "name": "Sounding::sample",
+      "namedMethods": [
+        "is_finite",
+        "len",
+        "max",
+        "min"
+      ]
+    },
+    "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::sample_at": {
+      "filePath": "crates/simbiguity-weather/src/moist/sounding.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::sample",
+        "crates/simbiguity-weather/src/moist/sounding.rs::SoundingLevel"
+      ],
+      "inherentMethod": true,
+      "name": "Sounding::sample_at",
+      "namedMethods": [
+        "sample"
+      ]
+    },
+    "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::temperature_at": {
+      "filePath": "crates/simbiguity-weather/src/moist/sounding.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::sample",
+        "crates/simbiguity-weather/src/moist/sounding.rs::SoundingLevel::altitude_m",
+        "crates/simbiguity-weather/src/moist/sounding.rs::SoundingLevel::temperature_c"
+      ],
+      "inherentMethod": true,
+      "name": "Sounding::temperature_at",
+      "namedMethods": [
+        "sample"
+      ]
+    },
+    "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::top_altitude_m": {
+      "filePath": "crates/simbiguity-weather/src/moist/sounding.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::levels",
+        "crates/simbiguity-weather/src/moist/sounding.rs::SoundingLevel::altitude_m",
+        "crates/simbiguity-weather/src/moist/sounding.rs::levels"
+      ],
+      "inherentMethod": true,
+      "name": "Sounding::top_altitude_m",
+      "namedMethods": [
+        "last",
+        "map_or"
+      ]
+    },
+    "crates/simbiguity-weather/src/moist/sounding.rs::SoundingLevel": {
+      "filePath": "crates/simbiguity-weather/src/moist/sounding.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/lib.rs::__file_root__",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::from_sampler",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::levels",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::new",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::sample",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::sample_at",
+        "crates/simbiguity-weather/src/moist/sounding.rs::levels",
+        "crates/simbiguity-weather/src/moist.rs::__file_root__",
+        "crates/simbiguity-weather/tests/moist_acceptance.rs::helper_invariants_and_parameter_validation"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/moist/sounding.rs::SoundingLevel::altitude_m",
+        "crates/simbiguity-weather/src/moist/sounding.rs::SoundingLevel::dew_point_c",
+        "crates/simbiguity-weather/src/moist/sounding.rs::SoundingLevel::pressure_hpa",
+        "crates/simbiguity-weather/src/moist/sounding.rs::SoundingLevel::temperature_c"
+      ],
+      "name": "SoundingLevel"
+    },
+    "crates/simbiguity-weather/src/moist/sounding.rs::SoundingLevel::altitude_m": {
+      "filePath": "crates/simbiguity-weather/src/moist/sounding.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::base_altitude_m",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::dew_point_at",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::from_sampler",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::levels",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::new",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::pressure_at",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::sample",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::temperature_at",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::top_altitude_m",
+        "crates/simbiguity-weather/src/moist/sounding.rs::SoundingLevel"
+      ],
+      "imports": [],
+      "name": "SoundingLevel::altitude_m"
+    },
+    "crates/simbiguity-weather/src/moist/sounding.rs::SoundingLevel::dew_point_c": {
+      "filePath": "crates/simbiguity-weather/src/moist/sounding.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::dew_point_at",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::from_sampler",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::from_weather",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::isothermal",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::levels",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::new",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::sample",
+        "crates/simbiguity-weather/src/moist/sounding.rs::SoundingLevel"
+      ],
+      "imports": [],
+      "name": "SoundingLevel::dew_point_c"
+    },
+    "crates/simbiguity-weather/src/moist/sounding.rs::SoundingLevel::pressure_hpa": {
+      "filePath": "crates/simbiguity-weather/src/moist/sounding.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::from_sampler",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::levels",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::new",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::pressure_at",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::sample",
+        "crates/simbiguity-weather/src/moist/sounding.rs::SoundingLevel"
+      ],
+      "imports": [],
+      "name": "SoundingLevel::pressure_hpa"
+    },
+    "crates/simbiguity-weather/src/moist/sounding.rs::SoundingLevel::temperature_c": {
+      "filePath": "crates/simbiguity-weather/src/moist/sounding.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::from_sampler",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::from_weather",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::isothermal",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::levels",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::new",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::sample",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::temperature_at",
+        "crates/simbiguity-weather/src/moist/sounding.rs::SoundingLevel"
+      ],
+      "imports": [],
+      "name": "SoundingLevel::temperature_c"
+    },
+    "crates/simbiguity-weather/src/moist/sounding.rs::levels": {
+      "filePath": "crates/simbiguity-weather/src/moist/sounding.rs",
+      "importedBy": [
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::base_altitude_m",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::fair_weather_cumulus",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::from_sampler",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::hot_humid_thunderhead",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::levels",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::new",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::sample",
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::top_altitude_m"
+      ],
+      "imports": [
+        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding::levels",
+        "crates/simbiguity-weather/src/moist/sounding.rs::SoundingLevel"
+      ],
+      "name": "levels"
+    }
+  },
+  "files": {
+    "crates/simbiguity-weather/src/moist/jar.rs": {
+      "declaredBy": [
+        "crates/simbiguity-weather/src/moist.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-weather/src/lib.rs",
+        "crates/simbiguity-weather/src/lib.rs",
+        "crates/simbiguity-weather/src/lib.rs",
+        "crates/simbiguity-weather/src/lib.rs",
+        "crates/simbiguity-weather/src/moist.rs",
+        "crates/simbiguity-weather/src/moist.rs",
+        "crates/simbiguity-weather/src/moist.rs",
+        "crates/simbiguity-weather/src/moist.rs",
+        "crates/simbiguity-weather/src/moist.rs",
+        "crates/simbiguity-weather/tests/moist_acceptance.rs",
+        "crates/simbiguity-weather/tests/moist_acceptance.rs",
+        "crates/simbiguity-weather/tests/moist_acceptance.rs",
+        "crates/simbiguity-weather-wasm/src/eval.rs",
+        "crates/simbiguity-weather-wasm/src/eval.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-weather/src/derived.rs",
+        "crates/simbiguity-weather/src/derived.rs",
+        "crates/simbiguity-weather/src/derived.rs",
+        "crates/simbiguity-weather/src/error.rs",
+        "crates/simbiguity-weather/src/error.rs"
+      ]
+    },
+    "crates/simbiguity-weather/src/moist/night.rs": {
+      "declaredBy": [
+        "crates/simbiguity-weather/src/moist.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-weather/src/lib.rs",
+        "crates/simbiguity-weather/src/lib.rs",
+        "crates/simbiguity-weather/src/lib.rs",
+        "crates/simbiguity-weather/src/lib.rs",
+        "crates/simbiguity-weather/src/moist.rs",
+        "crates/simbiguity-weather/src/moist.rs",
+        "crates/simbiguity-weather/src/moist.rs",
+        "crates/simbiguity-weather/src/moist.rs",
+        "crates/simbiguity-weather/src/moist.rs",
+        "crates/simbiguity-weather/tests/moist_acceptance.rs",
+        "crates/simbiguity-weather/tests/moist_acceptance.rs",
+        "crates/simbiguity-weather/tests/moist_acceptance.rs",
+        "crates/simbiguity-weather-wasm/src/eval.rs",
+        "crates/simbiguity-weather-wasm/src/eval.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-weather/src/derived.rs",
+        "crates/simbiguity-weather/src/derived.rs",
+        "crates/simbiguity-weather/src/derived.rs",
+        "crates/simbiguity-weather/src/derived.rs",
+        "crates/simbiguity-weather/src/error.rs",
+        "crates/simbiguity-weather/src/error.rs"
+      ]
+    },
+    "crates/simbiguity-weather/src/moist/parcel.rs": {
+      "declaredBy": [
+        "crates/simbiguity-weather/src/moist.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-weather/src/lib.rs",
+        "crates/simbiguity-weather/src/lib.rs",
+        "crates/simbiguity-weather/src/lib.rs",
+        "crates/simbiguity-weather/src/moist.rs",
+        "crates/simbiguity-weather/src/moist.rs",
+        "crates/simbiguity-weather/src/moist.rs",
+        "crates/simbiguity-weather/src/moist.rs",
+        "crates/simbiguity-weather/tests/moist_acceptance.rs",
+        "crates/simbiguity-weather-wasm/src/eval.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-weather/src/derived.rs",
+        "crates/simbiguity-weather/src/error.rs",
+        "crates/simbiguity-weather/src/error.rs",
+        "crates/simbiguity-weather/src/lib.rs"
+      ]
+    },
+    "crates/simbiguity-weather/src/moist/sounding.rs": {
+      "declaredBy": [
+        "crates/simbiguity-weather/src/moist.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-weather/src/lib.rs",
+        "crates/simbiguity-weather/src/lib.rs",
+        "crates/simbiguity-weather/src/moist.rs",
+        "crates/simbiguity-weather/src/moist.rs",
+        "crates/simbiguity-weather/src/moist.rs",
+        "crates/simbiguity-weather/tests/moist_acceptance.rs",
+        "crates/simbiguity-weather/tests/moist_acceptance.rs",
+        "crates/simbiguity-weather-wasm/src/eval.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-weather/src/derived.rs",
+        "crates/simbiguity-weather/src/error.rs",
+        "crates/simbiguity-weather/src/error.rs",
+        "crates/simbiguity-weather/src/lib.rs"
+      ]
+    }
+  }
+}

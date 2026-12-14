@@ -49,11 +49,13 @@ lib.rs: pub mod climate
 lib.rs: pub mod derived
 lib.rs: pub mod error
 lib.rs: pub mod evolve
+lib.rs: pub mod moist
 lib.rs: pub mod noise
 lib.rs: pub use climate::{Climate, Keyframe, WeatherInput}
 lib.rs: pub use derived::{cloud_transmission, dew_point, median_drop_diameter, raindrop_fall_speed, relative_humidity, saturation_vapour_pressure, split_daylight, wind_chill}
 lib.rs: pub use error::WeatherError
 lib.rs: pub use evolve::WeatherSim
+lib.rs: pub use moist::{dry_lapse_rate, espy_lcl, fog_visibility_m, latent_heat_vapourisation, lifting_condensation_level, moist_lapse_rate, saturation_mixing_ratio, virtual_temperature_k, ClosedJar, ClosedJarConfig, ClosedJarInput, ClosedJarState, NightSurface, NightSurfaceConfig, NightSurfaceInput, NightSurfaceState, Parcel, ParcelPoint, ParcelResult, Sounding, SoundingLevel}
 lib.rs: pub use noise::{Gusts, SmoothNoise}
 lib.rs: pub struct Weather
 lib.rs: struct Weather :: pub hour: f64
@@ -71,6 +73,147 @@ lib.rs: impl Weather :: pub fn wind_from_degrees(&self) -> f64
 lib.rs: impl Weather :: pub fn daylight_factor(&self) -> f64
 lib.rs: impl Weather :: pub fn feels_like_c(&self) -> f64
 lib.rs: impl Weather :: pub fn is_raining(&self) -> bool
+moist/jar.rs: pub struct ClosedJarConfig
+moist/jar.rs: struct ClosedJarConfig :: pub volume_m3: f64
+moist/jar.rs: struct ClosedJarConfig :: pub water_area_m2: f64
+moist/jar.rs: struct ClosedJarConfig :: pub lid_area_m2: f64
+moist/jar.rs: struct ClosedJarConfig :: pub water_temp_c: f64
+moist/jar.rs: struct ClosedJarConfig :: pub air_temp_c: f64
+moist/jar.rs: struct ClosedJarConfig :: pub lid_temp_c: f64
+moist/jar.rs: struct ClosedJarConfig :: pub initial_rh: f64
+moist/jar.rs: struct ClosedJarConfig :: pub initial_water_g: f64
+moist/jar.rs: struct ClosedJarConfig :: pub transfer_coeff_m_per_s: f64
+moist/jar.rs: impl ClosedJarConfig :: pub const ISOTHERMAL_JAR: ClosedJarConfig = ClosedJarConfig
+moist/jar.rs: impl ClosedJarConfig :: pub const WARM_BASE_COOL_LID: ClosedJarConfig = ClosedJarConfig
+moist/jar.rs: impl ClosedJarConfig :: pub fn validate(&self) -> Result<ClosedJarConfig, WeatherError>
+moist/jar.rs: pub struct ClosedJarState
+moist/jar.rs: struct ClosedJarState :: pub elapsed_s: f64
+moist/jar.rs: struct ClosedJarState :: pub water_temp_c: f64
+moist/jar.rs: struct ClosedJarState :: pub air_temp_c: f64
+moist/jar.rs: struct ClosedJarState :: pub lid_temp_c: f64
+moist/jar.rs: struct ClosedJarState :: pub vapour_pressure_hpa: f64
+moist/jar.rs: struct ClosedJarState :: pub saturation_pressure_hpa: f64
+moist/jar.rs: struct ClosedJarState :: pub relative_humidity: f64
+moist/jar.rs: struct ClosedJarState :: pub dew_point_c: f64
+moist/jar.rs: struct ClosedJarState :: pub vapour_mass_g: f64
+moist/jar.rs: struct ClosedJarState :: pub liquid_pool_g: f64
+moist/jar.rs: struct ClosedJarState :: pub lid_condensate_g: f64
+moist/jar.rs: struct ClosedJarState :: pub evaporation_rate_g_per_h: f64
+moist/jar.rs: struct ClosedJarState :: pub condensation_rate_g_per_h: f64
+moist/jar.rs: struct ClosedJarState :: pub lid_misting: bool
+moist/jar.rs: impl ClosedJarState :: pub fn total_water_g(&self) -> f64
+moist/jar.rs: pub enum ClosedJarInput
+moist/jar.rs: ClosedJarInput :: SetWaterTemp(f64)
+moist/jar.rs: ClosedJarInput :: SetAirTemp(f64)
+moist/jar.rs: ClosedJarInput :: SetLidTemp(f64)
+moist/jar.rs: pub struct ClosedJar
+moist/jar.rs: impl ClosedJar :: pub fn new(config: ClosedJarConfig, seed: u64) -> Result<ClosedJar, WeatherError>
+moist/jar.rs: impl ClosedJar :: pub fn isothermal(seed: u64) -> ClosedJar
+moist/jar.rs: impl ClosedJar :: pub fn config(&self) -> &ClosedJarConfig
+moist/night.rs: pub struct NightSurfaceConfig
+moist/night.rs: struct NightSurfaceConfig :: pub initial_surface_temp_c: f64
+moist/night.rs: struct NightSurfaceConfig :: pub initial_air_temp_c: f64
+moist/night.rs: struct NightSurfaceConfig :: pub initial_dew_point_c: f64
+moist/night.rs: struct NightSurfaceConfig :: pub net_longwave_w_per_m2: f64
+moist/night.rs: struct NightSurfaceConfig :: pub cloud_cover: f64
+moist/night.rs: struct NightSurfaceConfig :: pub wind_speed_m_s: f64
+moist/night.rs: struct NightSurfaceConfig :: pub surface_heat_capacity_j_per_m2_k: f64
+moist/night.rs: struct NightSurfaceConfig :: pub air_layer_depth_m: f64
+moist/night.rs: impl NightSurfaceConfig :: pub const CLEAR_CALM_NIGHT: NightSurfaceConfig = NightSurfaceConfig
+moist/night.rs: impl NightSurfaceConfig :: pub const FROSTY_NIGHT: NightSurfaceConfig = NightSurfaceConfig
+moist/night.rs: impl NightSurfaceConfig :: pub fn validate(&self) -> Result<NightSurfaceConfig, WeatherError>
+moist/night.rs: pub struct NightSurfaceState
+moist/night.rs: struct NightSurfaceState :: pub elapsed_s: f64
+moist/night.rs: struct NightSurfaceState :: pub surface_temp_c: f64
+moist/night.rs: struct NightSurfaceState :: pub air_temp_c: f64
+moist/night.rs: struct NightSurfaceState :: pub dew_point_c: f64
+moist/night.rs: struct NightSurfaceState :: pub relative_humidity: f64
+moist/night.rs: struct NightSurfaceState :: pub dew_mm: f64
+moist/night.rs: struct NightSurfaceState :: pub frost_mm: f64
+moist/night.rs: struct NightSurfaceState :: pub fog_lwc_g_per_m3: f64
+moist/night.rs: struct NightSurfaceState :: pub visibility_m: f64
+moist/night.rs: pub enum NightSurfaceInput
+moist/night.rs: NightSurfaceInput :: SetNetLongwave(f64)
+moist/night.rs: NightSurfaceInput :: SetCloudCover(f64)
+moist/night.rs: NightSurfaceInput :: SetWindSpeed(f64)
+moist/night.rs: pub struct NightSurface
+moist/night.rs: impl NightSurface :: pub fn new(config: NightSurfaceConfig, seed: u64) -> Result<NightSurface, WeatherError>
+moist/night.rs: impl NightSurface :: pub fn clear_calm_night(seed: u64) -> NightSurface
+moist/night.rs: impl NightSurface :: pub fn config(&self) -> &NightSurfaceConfig
+moist/parcel.rs: pub struct Parcel
+moist/parcel.rs: struct Parcel :: pub altitude_m: f64
+moist/parcel.rs: struct Parcel :: pub pressure_hpa: f64
+moist/parcel.rs: struct Parcel :: pub temperature_c: f64
+moist/parcel.rs: struct Parcel :: pub dew_point_c: f64
+moist/parcel.rs: pub struct ParcelPoint
+moist/parcel.rs: struct ParcelPoint :: pub altitude_m: f64
+moist/parcel.rs: struct ParcelPoint :: pub pressure_hpa: f64
+moist/parcel.rs: struct ParcelPoint :: pub parcel_temp_c: f64
+moist/parcel.rs: struct ParcelPoint :: pub env_temp_c: f64
+moist/parcel.rs: struct ParcelPoint :: pub parcel_virtual_k: f64
+moist/parcel.rs: struct ParcelPoint :: pub env_virtual_k: f64
+moist/parcel.rs: struct ParcelPoint :: pub buoyancy_m_s2: f64
+moist/parcel.rs: struct ParcelPoint :: pub saturated: bool
+moist/parcel.rs: pub struct ParcelResult
+moist/parcel.rs: struct ParcelResult :: pub lcl_m: f64
+moist/parcel.rs: struct ParcelResult :: pub espy_lcl_m: f64
+moist/parcel.rs: struct ParcelResult :: pub lcl_temp_c: f64
+moist/parcel.rs: struct ParcelResult :: pub lfc_m: Option<f64>
+moist/parcel.rs: struct ParcelResult :: pub equilibrium_level_m: Option<f64>
+moist/parcel.rs: struct ParcelResult :: pub cape_j_per_kg: f64
+moist/parcel.rs: struct ParcelResult :: pub cin_j_per_kg: f64
+moist/parcel.rs: struct ParcelResult :: pub max_updraft_m_s: f64
+moist/parcel.rs: struct ParcelResult :: pub profile: Vec<ParcelPoint>
+moist/parcel.rs: impl ParcelResult :: pub fn cloud_depth_m(&self) -> f64
+moist/parcel.rs: impl ParcelResult :: pub fn buoyancy_at(&self, altitude_m: f64) -> f64
+moist/parcel.rs: impl ParcelResult :: pub fn buoyancy_at_point(&self, pos: Vec3) -> f64
+moist/parcel.rs: impl ParcelResult :: pub fn parcel_temperature_at(&self, altitude_m: f64) -> f64
+moist/parcel.rs: impl ParcelResult :: pub fn sample_profile(&self, altitude_m: f64) -> ParcelPoint
+moist/parcel.rs: impl Parcel :: pub fn new(altitude_m: f64, pressure_hpa: f64, temperature_c: f64, dew_point_c: f64) -> Result<Parcel, WeatherError>
+moist/parcel.rs: impl Parcel :: pub fn surface(temperature_c: f64, dew_point_c: f64) -> Result<Parcel, WeatherError>
+moist/parcel.rs: impl Parcel :: pub fn from_weather(weather: &Weather) -> Result<Parcel, WeatherError>
+moist/parcel.rs: impl Parcel :: pub fn lift(&self, sounding: &Sounding) -> ParcelResult
+moist/sounding.rs: pub struct SoundingLevel
+moist/sounding.rs: struct SoundingLevel :: pub altitude_m: f64
+moist/sounding.rs: struct SoundingLevel :: pub pressure_hpa: f64
+moist/sounding.rs: struct SoundingLevel :: pub temperature_c: f64
+moist/sounding.rs: struct SoundingLevel :: pub dew_point_c: f64
+moist/sounding.rs: pub struct Sounding
+moist/sounding.rs: impl Sounding :: pub fn new(levels: Vec<SoundingLevel>) -> Result<Sounding, WeatherError>
+moist/sounding.rs: impl Sounding :: pub fn from_sampler(top_m: f64, steps: usize, surface_pressure_hpa: f64, mut sample: impl FnMut(f64) -> (f64, f64)) -> Result<Sounding, WeatherError>
+moist/sounding.rs: impl Sounding :: pub fn from_lapse(surface_temp_c: f64, surface_dew_point_c: f64, surface_pressure_hpa: f64, env_lapse_k_per_m: f64, tropopause_m: f64) -> Result<Sounding, WeatherError>
+moist/sounding.rs: impl Sounding :: pub fn from_profile_with_cap(surface_temp_c: f64, surface_dew_point_c: f64, surface_pressure_hpa: f64, env_lapse_k_per_m: f64, cap_altitude_m: Option<f64>, cap_strength_c: f64, tropopause_m: f64) -> Result<Sounding, WeatherError>
+moist/sounding.rs: impl Sounding :: pub fn isothermal(temperature_c: f64, dew_point_c: f64, top_m: f64) -> Result<Sounding, WeatherError>
+moist/sounding.rs: impl Sounding :: pub fn from_weather(weather: &Weather, env_lapse_k_per_m: f64) -> Result<Sounding, WeatherError>
+moist/sounding.rs: impl Sounding :: pub fn fair_weather_cumulus() -> Sounding
+moist/sounding.rs: impl Sounding :: pub fn hot_humid_thunderhead() -> Sounding
+moist/sounding.rs: impl Sounding :: pub fn levels(&self) -> &[SoundingLevel]
+moist/sounding.rs: impl Sounding :: pub fn base_altitude_m(&self) -> f64
+moist/sounding.rs: impl Sounding :: pub fn top_altitude_m(&self) -> f64
+moist/sounding.rs: impl Sounding :: pub fn sample(&self, altitude_m: f64) -> SoundingLevel
+moist/sounding.rs: impl Sounding :: pub fn sample_at(&self, pos: Vec3) -> SoundingLevel
+moist/sounding.rs: impl Sounding :: pub fn temperature_at(&self, altitude_m: f64) -> f64
+moist/sounding.rs: impl Sounding :: pub fn dew_point_at(&self, altitude_m: f64) -> f64
+moist/sounding.rs: impl Sounding :: pub fn pressure_at(&self, altitude_m: f64) -> f64
+moist.rs: pub use jar::{ClosedJar, ClosedJarConfig, ClosedJarInput, ClosedJarState}
+moist.rs: pub use night::{NightSurface, NightSurfaceConfig, NightSurfaceInput, NightSurfaceState}
+moist.rs: pub use parcel::{Parcel, ParcelPoint, ParcelResult}
+moist.rs: pub use sounding::{Sounding, SoundingLevel}
+moist.rs: pub const GRAVITY: f64 = 9.80665
+moist.rs: pub const CP_DRY: f64 = 1004.0
+moist.rs: pub const R_DRY: f64 = 287.05
+moist.rs: pub const R_VAPOUR: f64 = 461.5
+moist.rs: pub const EPSILON: f64 = R_DRY / R_VAPOUR
+moist.rs: pub const STANDARD_PRESSURE_HPA: f64 = 1013.25
+moist.rs: pub const ESPY_METRES_PER_DEGREE: f64 = 125.0
+moist.rs: pub fn latent_heat_vapourisation(temperature_c: f64) -> f64
+moist.rs: pub fn saturation_mixing_ratio(temperature_c: f64, pressure_hpa: f64) -> f64
+moist.rs: pub fn virtual_temperature_k(temperature_c: f64, mixing_ratio: f64) -> f64
+moist.rs: pub fn dry_lapse_rate() -> f64
+moist.rs: pub fn moist_lapse_rate(temperature_c: f64, pressure_hpa: f64) -> f64
+moist.rs: pub fn espy_lcl(temperature_c: f64, dew_point_c: f64) -> f64
+moist.rs: pub fn lifting_condensation_level(temperature_c: f64, dew_point_c: f64) -> f64
+moist.rs: pub fn fog_visibility_m(lwc_g_per_m3: f64) -> f64
 noise.rs: pub struct SmoothNoise
 noise.rs: impl SmoothNoise :: pub fn new(period: f64, mut rng: Rng) -> SmoothNoise
 noise.rs: impl SmoothNoise :: pub fn advance(&mut self, dt: f64)

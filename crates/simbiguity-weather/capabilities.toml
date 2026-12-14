@@ -45,3 +45,64 @@ references = [
     { title = "Marshall & Palmer, The distribution of raindrops with size, J. Meteorology 5, 165 (1948)", url = "https://doi.org/10.1175/1520-0469(1948)005<0165:TDORWS>2.0.CO;2" },
 ]
 proves = ["derived::tests"]
+
+[[capability]]
+name = "Rising air parcels, lifting condensation level and cumulus cloud tops"
+description = "Dry (9.77 K/km) and saturated pseudo-adiabatic (4.3 K/km at 20 °C / 1000 hPa) lapse rates, exact iterative and Espy (125 m/°C) cloud-base height, and parcel ascent through any temperature sounding to find cloud top (equilibrium level), CAPE, CIN and updraft speed."
+demo = "demos/clouds/#panel=parcel&preset=fair-cumulus"
+model = "Dry adiabat Γ_d = g/c_p, saturated pseudo-adiabat Γ_m(T, p) integrated by RK2 midpoint over virtual temperature buoyancy g·(T_v,p − T_v,e)/T_v,e with bisection LCL and O(log N) sounding point queries."
+assumptions = [
+    "Undiluted pseudo-adiabatic ascent (condensate falls out immediately; no lateral entrainment or ice-phase freezing heat).",
+    "Hydrostatic pressure profile computed from the environmental virtual temperature.",
+]
+valid_range = "Temperatures −90 °C to 60 °C, pressures 50–1200 hPa, altitudes up to 30 km."
+references = [
+    { title = "Stull, Practical Meteorology: An Algebra-based Survey of Atmospheric Science (2017), ch. 4–5 (adiabatic ascent, LCL and CAPE)", url = "https://www.eoas.ubc.ca/books/Practical_Meteorology/" },
+    { title = "Rogers & Yau, A Short Course in Cloud Physics, 3rd ed. (1989)", url = "https://doi.org/10.1016/C2009-0-14864-X" },
+]
+proves = [
+    "tests/moist_acceptance::dry_adiabatic_lapse_rate",
+    "tests/moist_acceptance::moist_lapse_rate_at_20c_1000hpa",
+    "tests/moist_acceptance::espy_cloud_base",
+    "tests/moist_acceptance::stable_sounding_has_no_cape",
+    "tests/moist_acceptance::cumulus_vs_thunderhead_growth",
+]
+
+[[capability]]
+name = "Nocturnal radiative cooling, dew, hoar frost and radiation fog"
+description = "A grass-and-air surface energy balance cools under clear skies: zero dew forms while the surface stays warmer than the dew point, dew beads before midnight (or hoar frost below 0 °C), and radiation fog lowers visibility below 1 km by dawn."
+demo = "demos/clouds/#panel=night&preset=clear-night"
+model = "Substepped radiative-sensible-soil energy balance with bulk vapour deposition onto cold grass, latent-heat-buffered fog condensation, gravitational droplet settling, and Kunkel (1984) / Koschmieder visibility."
+assumptions = [
+    "Single-column horizontally uniform meadow and shallow nocturnal boundary air layer.",
+    "Clear-sky outgoing longwave radiation scaled by cloud cover (1 − 0.75·N).",
+]
+valid_range = "Surface/air temperatures −60 °C to 50 °C, cloud cover 0–1, wind 0–40 m/s."
+references = [
+    { title = "Kunkel, Parameterization of droplet terminal velocity and extinction coefficient in fog models, J. Climate Appl. Meteor. 23, 34 (1984)", url = "https://doi.org/10.1175/1520-0450(1984)023<0034:PODTVA>2.0.CO;2" },
+]
+proves = [
+    "tests/moist_acceptance::no_dew_above_dew_point",
+    "tests/moist_acceptance::clear_calm_night_dew_by_midnight_fog_by_dawn",
+    "tests/moist_acceptance::freezing_night_deposits_hoar_frost",
+    "tests/moist_acceptance::determinism_and_snapshot_restore",
+]
+
+[[capability]]
+name = "Closed-jar evaporation and cold-lid condensation"
+description = "A sealed jar of liquid water evaporates by the Magnus vapour-pressure curve until the headspace reaches 100% relative humidity; warming the base under a cooler lid condenses mist and droplets back into the pool while conserving total water mass."
+demo = "demos/clouds/#panel=jar&preset=warm-cool-lid"
+model = "Exact exponential-relaxation mass-transfer exchange between liquid pool, ideal-gas water vapour headspace, and lid condensate driven by e_s(T_water) and e_s(T_lid)."
+assumptions = [
+    "Well-mixed headspace air at prescribed water, air and lid temperatures.",
+    "Ideal-gas water vapour equation of state in the headspace.",
+]
+valid_range = "Water temperature 0–95 °C, air/lid −20 to 95 °C, initial RH 0–1."
+references = [
+    { title = "Sonntag, Important new values of the physical constants of 1986, vapour pressure formulations based on the ITS-90, Z. Meteorol. 70, 340 (1990)", url = "https://en.wikipedia.org/wiki/Vapour_pressure_of_water" },
+]
+proves = [
+    "tests/moist_acceptance::closed_jar_reaches_saturation",
+    "tests/moist_acceptance::warm_jar_cold_lid_condenses_and_conserves_mass",
+    "tests/moist_acceptance::lockstep_composition_and_point_queries",
+]

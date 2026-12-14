@@ -69,6 +69,8 @@
 | `simbiguity_optics_wasm.simd.wasm` | N/A | 46,251 | 48,500 | N/A | N/A | 42,269 | 3,139 |
 | `simbiguity_rivers_wasm.wasm` | N/A | 61,329 | 63,500 | N/A | N/A | 54,404 | 6,036 |
 | `simbiguity_rivers_wasm.simd.wasm` | N/A | 60,040 | 62,000 | N/A | N/A | 53,126 | 6,036 |
+| `simbiguity_weather_wasm.wasm` | N/A | 40,381 | 42,000 | N/A | N/A | 37,610 | 2,115 |
+| `simbiguity_weather_wasm.simd.wasm` | N/A | 39,569 | 41,500 | N/A | N/A | 36,808 | 2,115 |
 
 ### Contributors & unused-code flags (every budgeted file)
 
@@ -791,6 +793,30 @@
   - `<simbiguity_terrain::flow::FlowWorkspace>::run_priority_flood_with_eps`: 3,190 B
   - `<simbiguity_rivers::field::RiverField>::with_manning_field`: 1,475 B
 - **Unused / bloat flags:** core::fmt/float/panic machinery (4997 B: fmt=3106, float=0, panic=1891)
+
+#### `simbiguity_weather_wasm.wasm`
+- **Sections:** total 40,381 B stripped (37,610 B code, 2,115 B data; 144/144 functions named)
+- **Top crates (code body):** `simbiguity_weather` (13,917 B), `dlmalloc` (7,970 B), `simbiguity_weather_wasm` (4,359 B), `core` (3,905 B), `alloc` (2,391 B)
+- **Formatting & panic code:** 4,586 B (`core::fmt` 3,106 B, float fmt 0 B, panic 1,480 B); **duplicated generics:** ~4,445 B extra across 15 stems
+- **Top functions:**
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`: 5,149 B
+  - `<simbiguity_weather::moist::night::NightSurface as simbiguity_core::simulation::Simulation>::step`: 1,906 B
+  - `<simbiguity_weather::moist::parcel::Parcel>::lift`: 1,771 B
+  - `<simbiguity_weather::moist::sounding::Sounding>::from_sampler<simbiguity_weather_wasm::eval::eval_parcel::{closure#0}>`: 1,664 B
+  - `simbiguity_weather_wasm::eval::eval_parcel`: 1,592 B
+- **Unused / bloat flags:** none (0 B float formatting)
+
+#### `simbiguity_weather_wasm.simd.wasm`
+- **Sections:** total 39,569 B stripped (36,808 B code, 2,115 B data; 142/142 functions named)
+- **Top crates (code body):** `simbiguity_weather` (13,873 B), `dlmalloc` (7,970 B), `simbiguity_weather_wasm` (4,341 B), `core` (3,905 B), `alloc` (2,391 B)
+- **Formatting & panic code:** 4,586 B (`core::fmt` 3,106 B, float fmt 0 B, panic 1,480 B); **duplicated generics:** ~4,446 B extra across 15 stems
+- **Top functions:**
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`: 5,149 B
+  - `<simbiguity_weather::moist::night::NightSurface as simbiguity_core::simulation::Simulation>::step`: 1,906 B
+  - `<simbiguity_weather::moist::parcel::Parcel>::lift`: 1,758 B
+  - `<simbiguity_weather::moist::sounding::Sounding>::from_sampler<simbiguity_weather_wasm::eval::eval_parcel::{closure#0}>`: 1,664 B
+  - `simbiguity_weather_wasm::eval::eval_parcel`: 1,574 B
+- **Unused / bloat flags:** none (0 B float formatting)
 
 ## 2. What shrinks them, and at what cost
 

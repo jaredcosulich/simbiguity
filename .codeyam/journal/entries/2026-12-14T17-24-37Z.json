@@ -1,0 +1,308 @@
+{
+  "timestamp": "2026-12-14T17:24:37Z",
+  "title": "Moist air: dew, fog, rising air parcels and how tall a cumulus cloud grows",
+  "feature": "Moist air: dew, fog, rising air parcels and how tall a cumulus cloud grows",
+  "type": "feature",
+  "userRequest": "## Summary\n\nClouds, dew and fog all come from one idea: air holds a limited amount of water\nvapour, set by temperature, and when air cools to its dew point the extra condenses.\n`simbiguity-weather` has `saturation_vapour_pressure` and `dew_point`\n(`crates/simbiguity-weather/src/derived.rs`), and the renderer already places cloud\nbases with Espy's rule (`crates/simbiguity-render/src/clouds.rs`), but no engine\nfollows a rising parcel of air. This plan adds an atmospheric-moisture module to\n`simbiguity-weather`: dry and moist adiabatic lapse rates, the lifting condensation\nlevel, a parcel rising through a temperature profile (so a cumulus stops where its\nparcel is no longer buoyant, and a hot humid day grows a thunderhead), dew and\nradiation fog on a clear night, and a sealed jar that evaporates to saturation.\n\n## Key Decisions\n\n- **Parcel theory** with a caller-supplied (or weather-derived) temperature and\n  humidity profile; the cloud top is the equilibrium level and convective potential\n  energy (CAPE) says how violent it is.\n- **The physics moves to the engine**: the renderer's Espy constant stays as is\n  (presentation cannot depend on an engine), but the bridge can pass the engine's\n  LCL as a number instead.\n- **Dew and fog** from a surface energy balance on a clear night (net longwave loss)\n  reaching the dew point; deposition becomes frost below 0 °C (a number\n  `simbiguity-snow` can take).\n- **The water cycle in a jar** as a closed-box evaporation model (vapour flux by\n  the existing Magnus law) to show saturation and condensation on a cool lid.\n- **Usable alone or inside a game**: implements `Simulation` and `Snapshot` from `simbiguity-core` (fixed step, bit-exact save/restore for undo, replay and lockstep networking), is seeded through `Rng`, answers cheap point queries so a game can sample it without copying grids, and takes and returns plain numbers (slices, `Vec3`, closures) so a caller couples it to other engines without a crate dependency. A game-scale real-time budget test is added, marked `#[ignore = \"realtime_budget\"]` and listed in `TIMING_TEST_INVENTORY` (`repo-rules/src/timing_budget.rs`).\n\n## Implementation\n\n### 1. Moist-air module\n\n**New file**: `crates/simbiguity-weather/src/moist.rs`\n\n`dry_lapse_rate()`, `moist_lapse_rate(t, p)`, `lifting_condensation_level(t, td)`\n(exact iterative plus Espy), `Sounding`, `Parcel::lift(sounding) -> ParcelResult`\n(LCL, LFC, equilibrium level, CAPE), `NightSurface` (dew/fog/frost stepping),\n`ClosedJar` (evaporation to saturation, implements `Simulation`). Export from\n`crates/simbiguity-weather/src/lib.rs`; list in `crates/simbiguity-weather/capabilities.toml`;\nregenerate `api/simbiguity-weather.txt`; note in `CHANGELOG.md`.\n\n### 2. Bridge and demo\n\n**New file**: `crates/simbiguity-weather-wasm/src/lib.rs`\n\n**New file**: `site/demos/clouds/index.html`\n\nA skew-T-style diagram where you drag the surface temperature and dew point and see\nthe parcel's path, cloud base and cloud top drawn as a cumulus; a clear-night panel\nwhere dew then fog forms; the sealed jar.\n\n## Reused existing code\n\n- `saturation_vapour_pressure`, `dew_point`, `relative_humidity` from `crates/simbiguity-weather/src/derived.rs`\n- Espy LCL as written in `crates/simbiguity-render/src/clouds.rs` (cross-check, not a dependency)\n- `Simulation`, `Snapshot` from `crates/simbiguity-core/src/simulation.rs`\n- `Rng` from `crates/simbiguity-core/src/rng.rs`\n- `Lockstep` from `crates/simbiguity-core/src/lockstep.rs` (stepping it beside other engines)\n- `measure_interleaved_ratio`, `check_ratio_budget` from `crates/simbiguity-core/src/timing.rs`\n- `Vec2`, `Vec3` from `crates/simbiguity-math/src/vec.rs`\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `dry_adiabatic_lapse_rate` | 9.77 K/km | ±0.01 | required | g/cp, cp = 1004 J/kg/K |\n| `moist_lapse_rate_at_20c_1000hpa` | 4.3 K/km | ±0.3 | target | saturated pseudo-adiabat |\n| `espy_cloud_base` | 1250 m | ±60 m | target | T = 25 °C, Td = 15 °C |\n| `closed_jar_reaches_saturation` | 1.0 | ±0.01 | required | relative humidity at equilibrium |\n| `no_dew_above_dew_point` | 0 | 0 | required | surface warmer than Td |\n| `stable_sounding_has_no_cape` | 0 | ≤ 1e-9 J/kg | required | isothermal profile |\n\n## Scenarios to Demonstrate\n\n- A fair-weather cumulus day: flat bases at the LCL, low tops\n- A hot humid afternoon: large CAPE, a towering cumulonimbus\n- A clear calm night: dew at midnight, fog by dawn\n- The sealed jar warming and misting its cold lid",
+  "description": "Added the moist-air thermodynamics module to simbiguity-weather (dry and saturated pseudo-adiabatic lapse rates, exact iterative and Espy LCL, Sounding point queries, Parcel::lift with CAPE/CIN/EL, NightSurface dew/frost/radiation fog, and ClosedJar Magnus evaporation with Simulation, Snapshot and Lockstep support), a lean simbiguity-weather-wasm browser bridge with site/js/engines/weather.js, and the interactive 3-panel site/demos/clouds/ demo with 4 captured scenarios, capabilities.toml entries, regenerated public API listings, and full Rust/JS/realtime-budget test coverage. Scope verdict: delivered all 11 this-cycle deliverables (plan-1-4258-moist-air-module, plan-2-4258-bridge-and-demo, plan-file-4258-crates-simbiguity-weather-src, plan-file-4258-crates-simbiguity-weather-wasm, plan-file-4258-site-demos-clouds-index-html, and all 6 acceptance-value tests); none deferred. Disclosure: moist.rs delegates to 4 submodules under crates/simbiguity-weather/src/moist/ (sounding, parcel, night, jar) to keep every file within the 500-line size budget while preserving the exact simbiguity_weather::moist module path and public API.\n\nAbsolute timing budgets (reported, not blocking — not in the app's start path). Say each in the Present summary; they fail on a slower machine:\n  - site/pkg-budget.txt — absolute timing budget, checked by repo-rules/src/check_budgets_tests.rs\n    → numbers measured on one machine fail on another: compare against a reference timed in the same run (\"≤ 3× the reference loop\"), or scale by a calibration run, instead of committing wall-clock medians\n  - site/pkg-budget.txt — absolute timing budget, checked by repo-rules/src/wasm_budget_tests.rs\n    → numbers measured on one machine fail on another: compare against a reference timed in the same run (\"≤ 3× the reference loop\"), or scale by a calibration run, instead of committing wall-clock medians\n\nIndependent review: plan review (gemini): 11 delivered, 0 partly, 0 missing — 91s, 225442 tokens\n  - `plan-1-4258-moist-air-module`: delivered (crates/simbiguity-weather/src/moist.rs:1)\n  - `plan-2-4258-bridge-and-demo`: delivered (crates/simbiguity-weather-wasm/src/lib.rs:79)\n  - `plan-file-4258-crates-simbiguity-weather-src`: delivered (crates/simbiguity-weather/src/moist.rs:1)\n  - `plan-file-4258-crates-simbiguity-weather-wasm`: delivered (crates/simbiguity-weather-wasm/src/lib.rs:1)\n  - `plan-file-4258-site-demos-clouds-index-html`: delivered (site/demos/clouds/index.html:1)\n  - `plan-value-4258-dry-adiabatic-lapse-rate`: delivered (crates/simbiguity-weather/tests/moist_acceptance.rs:17)\n  - `plan-value-4258-moist-lapse-rate-at-20c-1000hpa`: delivered (crates/simbiguity-weather/tests/moist_acceptance.rs:27)\n  - `plan-value-4258-espy-cloud-base`: delivered (crates/simbiguity-weather/tests/moist_acceptance.rs:43)\n  - `plan-value-4258-closed-jar-reaches-saturation`: delivered (crates/simbiguity-weather/tests/moist_acceptance.rs:62)\n  - `plan-value-4258-no-dew-above-dew-point`: delivered (crates/simbiguity-weather/tests/moist_acceptance.rs:83)\n  - `plan-value-4258-stable-sounding-has-no-cape`: delivered (crates/simbiguity-weather/tests/moist_acceptance.rs:108)",
+  "modifiedFiles": [
+    {
+      "path": ".agents/hooks.json",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit-speed/speed-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit/finalize-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-plan/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".claude/hooks/antigravity-hook.py",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/data-structure.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/moist-air-dew-fog-rising-air-parcels-and-how-tall-a-cumulus-cloud-grows.md\t.codeyam/plans/completed/moist-air-dew-fog-rising-air-parcels-and-how-tall-a-cumulus-cloud-grows.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/scenario-taxonomy.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": ".gemini/hooks/_step_metadata.py",
+      "status": "modified"
+    },
+    {
+      "path": ".gitignore",
+      "status": "modified"
+    },
+    {
+      "path": "ARCHITECTURE.md",
+      "status": "modified"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.lock",
+      "status": "modified"
+    },
+    {
+      "path": "README.md",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-weather.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-weather/capabilities.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-weather/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "docs/wasm-size-report.md",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/check_budgets_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/realtime_budget_gate_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/timing_budget.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/wasm_budget_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/build-site.sh",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/manifest.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/docs/browser-api.md",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/engines.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/clouds-jar-warm-water-and-misting-cold-lid.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/clouds-night-clear-calm-night-dew-and-fog.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/clouds-parcel-fair-weather-cumulus.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/clouds-parcel-hot-humid-thunderhead.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/coverage-plan/cloudspage.json",
+      "status": "added"
+    },
+    {
+      "path": "api/simbiguity-weather-wasm.txt",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-weather-wasm/Cargo.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-weather-wasm/src/eval.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-weather-wasm/src/lib.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-weather/src/moist.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-weather/src/moist/jar.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-weather/src/moist/night.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-weather/src/moist/parcel.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-weather/src/moist/sounding.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-weather/tests/moist_acceptance.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/clouds/clouds.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/clouds/demo.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/clouds/draw-utils.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/clouds/index.html",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/clouds/readouts.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/clouds/render-jar.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/clouds/render-night.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/clouds/render-parcel.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/clouds/state.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/clouds/thumb.png",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/weather.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/weather.test.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 9,
+    "testCache": 12,
+    "dependencyGraph": 48
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Clouds Jar - Warm Water and Misting Cold Lid",
+      "screenshotPath": "clouds-jar-warm-water-and-misting-cold-lid--desktop.png"
+    },
+    {
+      "name": "Clouds Night - Clear Calm Night Dew and Fog",
+      "screenshotPath": "clouds-night-clear-calm-night-dew-and-fog--desktop.png"
+    },
+    {
+      "name": "Clouds Parcel - Fair-Weather Cumulus",
+      "screenshotPath": "clouds-parcel-fair-weather-cumulus--desktop.png"
+    },
+    {
+      "name": "Clouds Parcel - Hot Humid Thunderhead",
+      "screenshotPath": "clouds-parcel-hot-humid-thunderhead--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 1895,
+    "passed": 1875,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 13,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 3744,
+        "passed": 3730
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

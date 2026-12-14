@@ -67,6 +67,8 @@ mod tests {
         "simbiguity_rivers_wasm.simd.wasm",
         "simbiguity_weather_wasm.wasm",
         "simbiguity_weather_wasm.simd.wasm",
+        "simbiguity_sky_wasm.wasm",
+        "simbiguity_sky_wasm.simd.wasm",
     ];
 
     use crate::repo_root;

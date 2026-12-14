@@ -1501,6 +1501,21 @@
     "testFile": "site/js/thermal-bridge.test.js"
   },
   {
+    "description": "Interactive Tides demo page showcasing Earth-Moon-Sun equilibrium bulges, spring and neap cycles, NOAA harbour wall gauge, and diurnal vs semidiurnal coastlines.",
+    "filePath": "site/demos/tides/index.html",
+    "name": "TidesPage",
+    "scenarios": [
+      "tides-month-spring-tide-at-boston-full-moon",
+      "tides-month-neap-tide-at-boston-last-quarter",
+      "tides-equilibrium-bulges-equator-vs-high-latitude",
+      "tides-diurnal-vs-semidiurnal-coastlines"
+    ],
+    "tags": [
+      "tides",
+      "demo"
+    ]
+  },
+  {
     "description": "Interactive three-panel Turbid Media demo covering diffusion vs seeded MCML photon transport and the sensitivity banana, 4-layer head fNIRS with 760/850 nm MBLL and short-channel subtraction, candlelight through a finger, and Milk/Marble/Skin subsurface scattering.",
     "filePath": "site/demos/turbid/index.html",
     "name": "TurbidPage",
@@ -2879,6 +2894,16 @@
     "testFile": "site/demos/signals/controls.test.js"
   },
   {
+    "description": "Applies a named Tides demo preset to produce an updated state object.",
+    "filePath": "site/demos/tides/state.js",
+    "name": "applyPreset",
+    "tags": [
+      "tides",
+      "demo"
+    ],
+    "testFile": "site/demos/tides/state.test.js"
+  },
+  {
     "description": "Applies a named preset (slab, head, or hand/materials) onto the current Turbid Media demo state.",
     "filePath": "site/demos/turbid/state.js",
     "name": "applyPreset",
@@ -3370,6 +3395,16 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Derives fundamental tidal astronomical angles s, h, p, N, p' from lunar_arguments.",
+    "filePath": "crates/simbiguity-sky/src/tides.rs",
+    "name": "astro_angles",
+    "tags": [
+      "tides",
+      "sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/tides.rs"
   },
   {
     "description": "A pure translation to a board position.",
@@ -5733,6 +5768,16 @@
     "testFile": "crates/simbiguity-render/src/probes/atlas.rs"
   },
   {
+    "description": "Returns bundled NOAA CO-OPS 8443970 Boston, MA semidiurnal PortTides fixture.",
+    "filePath": "crates/simbiguity-sky/src/tides.rs",
+    "name": "boston_station",
+    "tags": [
+      "tides",
+      "sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/tides.rs"
+  },
+  {
     "description": "A lathed green glass wine / apothecary bottle resting on `y = 0` (height ~0.29 m) with a tapered shoulder, lip and cork stopper.",
     "filePath": "crates/simbiguity-props/src/clutter.rs",
     "name": "bottle",
@@ -6112,6 +6157,16 @@
       "shadows"
     ],
     "testFile": "site/integration/shadow-parity.test.js"
+  },
+  {
+    "description": "Builds formatted high/low tide schedule row models starting at cursorHours.",
+    "filePath": "site/demos/tides/tide-table-view.js",
+    "name": "buildTideTableRows",
+    "tags": [
+      "tides",
+      "demo"
+    ],
+    "testFile": "site/demos/tides/views.test.js"
   },
   {
     "description": "Builds one torch (cell plus 1.5 V bulb) per TORCH_CELLS entry in a circuit and labels the table rows.",
@@ -7232,6 +7287,16 @@
     "testFile": "crates/simbiguity-circuits-wasm/src/tests.rs"
   },
   {
+    "description": "Formats equatorial range, selected-latitude range, attenuation percentage, declination, and phase readouts.",
+    "filePath": "site/demos/tides/readouts.js",
+    "name": "bulgeReadoutValues",
+    "tags": [
+      "tides",
+      "demo"
+    ],
+    "testFile": "site/demos/tides/readouts.test.js"
+  },
+  {
     "description": "How fast a flame hot gas rises, the square root of g H delta T over T; about 0.58 m/s for a candle.",
     "filePath": "crates/simbiguity-chemistry/src/flicker.rs",
     "name": "buoyant_speed",
@@ -7481,6 +7546,21 @@
     ],
     "tags": [
       "signals",
+      "demo"
+    ]
+  },
+  {
+    "description": "Looks up a Tides demo DOM element by id.",
+    "filePath": "site/demos/tides/demo.js",
+    "name": "byId",
+    "scenarios": [
+      "tides-month-spring-tide-at-boston-full-moon",
+      "tides-month-neap-tide-at-boston-last-quarter",
+      "tides-equilibrium-bulges-equator-vs-high-latitude",
+      "tides-diurnal-vs-semidiurnal-coastlines"
+    ],
+    "tags": [
+      "tides",
       "demo"
     ]
   },
@@ -10760,6 +10840,16 @@
     "testFile": "site/demos/signals/state.test.js"
   },
   {
+    "description": "Clamps finite numeric inputs into bounds with a fallback for non-finite values.",
+    "filePath": "site/demos/tides/state.js",
+    "name": "clampNumber",
+    "tags": [
+      "tides",
+      "demo"
+    ],
+    "testFile": "site/demos/tides/state.test.js"
+  },
+  {
     "description": "Clamps and snaps precipitation rate to 0.5 mm/h steps in [0, 8].",
     "filePath": "site/demos/winter/controls.js",
     "name": "clampPrecip",
@@ -10949,6 +11039,26 @@
       "wasm-size"
     ],
     "testFile": "site/integration/wasm-size.test.js"
+  },
+  {
+    "description": "Classifies Courtier form number F into semidiurnal, mixed semidiurnal, mixed diurnal, or diurnal.",
+    "filePath": "site/demos/tides/state.js",
+    "name": "classifyFormNumber",
+    "tags": [
+      "tides",
+      "demo"
+    ],
+    "testFile": "site/demos/tides/state.test.js"
+  },
+  {
+    "description": "Classifies lunar elongation in degrees into moon phase label and spring/neap regime.",
+    "filePath": "site/demos/tides/state.js",
+    "name": "classifySpringNeap",
+    "tags": [
+      "tides",
+      "demo"
+    ],
+    "testFile": "site/demos/tides/state.test.js"
   },
   {
     "description": "Classifies live weather inputs into a human-readable winter regime label.",
@@ -11434,6 +11544,16 @@
     "filePath": "crates/simbiguity-fluids/src/multigrid.rs",
     "name": "coarsen_kinds",
     "testFile": "crates/simbiguity-fluids/src/multigrid.rs"
+  },
+  {
+    "description": "Formats Courtier form number and range summaries for Boston, San Francisco, and Pensacola.",
+    "filePath": "site/demos/tides/readouts.js",
+    "name": "coastReadoutValues",
+    "tags": [
+      "tides",
+      "demo"
+    ],
+    "testFile": "site/demos/tides/readouts.test.js"
   },
   {
     "description": "Converts measured diffusion mean free path `mfp = 1 / σ_tr` (m), reduced single-scattering albedo `alpha` (`α' ∈ [0, 1)`), and phase asymmetry `g ∈ (-1, 1)` into volume scattering and absorption coefficients `(sigma_s, sigma_a)` in `m⁻¹` for the volumetric random walk: ```text σ_t' = 1 / (mfp · √(3 (1 - α'))) σ_s' = α' · σ_t',   σ_a = (1 - α') · σ_t',   σ_s = σ_s' / (1 - g) ```",
@@ -12573,6 +12693,37 @@
     "testFile": "crates/simbiguity-fluids/src/poisson/cg.rs"
   },
   {
+    "description": "Maps ConstituentId enum variants to stable numeric indices for the sky WASM ABI.",
+    "filePath": "crates/simbiguity-sky-wasm/src/lib.rs",
+    "name": "constituent_index",
+    "tags": [
+      "tides",
+      "sky",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-sky-wasm/src/lib.rs"
+  },
+  {
+    "description": "Returns the astronomical period in hours of a harmonic tidal constituent.",
+    "filePath": "crates/simbiguity-sky/src/tides.rs",
+    "name": "constituent_period_hours",
+    "tags": [
+      "tides",
+      "sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/tides.rs"
+  },
+  {
+    "description": "Computes constituent angular speed in degrees per mean solar hour from lunar_arguments rates.",
+    "filePath": "crates/simbiguity-sky/src/tides.rs",
+    "name": "constituent_speed_deg_per_hour",
+    "tags": [
+      "tides",
+      "sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/tides.rs"
+  },
+  {
     "description": "Running mean of surface heights over a contact patch's width: a point feels every bump, a wide ball rides over them.",
     "filePath": "crates/simbiguity-audio/src/contact.rs",
     "name": "contact_average",
@@ -12877,6 +13028,16 @@
       "tonemap"
     ],
     "testFile": "crates/simbiguity-render/src/tonemap.rs"
+  },
+  {
+    "description": "Computes cosine of geocentric zenith angle from observer latitude, body equatorial coordinates, and apparent sidereal time.",
+    "filePath": "crates/simbiguity-sky/src/tides.rs",
+    "name": "cos_zenith_angle",
+    "tags": [
+      "tides",
+      "sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/tides.rs"
   },
   {
     "description": "Hyperbolic cosine (e^x + e^-x)/2 from the crate's own exp.",
@@ -13839,6 +14000,16 @@
     "testFile": "crates/simbiguity-chemistry/src/flames.rs"
   },
   {
+    "description": "Computes UTC year, month, day, and fractional hours for an offset from a reference epoch.",
+    "filePath": "site/demos/tides/state.js",
+    "name": "dateFromHourOffset",
+    "tags": [
+      "tides",
+      "demo"
+    ],
+    "testFile": "site/demos/tides/state.test.js"
+  },
+  {
     "description": "Sunrise, solar noon and sunset for a date and place against a chosen horizon, or polar day / polar night.",
     "filePath": "crates/simbiguity-sky/src/sun.rs",
     "name": "day_times",
@@ -13965,6 +14136,17 @@
     "testFile": "site/integration/wasm-size.test.js"
   },
   {
+    "description": "Decodes the raw f64 buffer from sky_tides_equilibrium_bulge_ring into geometry and longitude samples.",
+    "filePath": "site/js/engines/sky.js",
+    "name": "decodeBulgeRingOutput",
+    "tags": [
+      "tides",
+      "sky",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/sky.test.js"
+  },
+  {
     "description": "Decodes a draw-command buffer into plain objects, rejecting bad headers, unknown opcodes and wrong lengths.",
     "filePath": "site/js/command-decode.js",
     "name": "decodeCommands",
@@ -13972,6 +14154,17 @@
       "3d-rendering"
     ],
     "testFile": "site/js/command-decode.test.js"
+  },
+  {
+    "description": "Decodes the raw f64 buffer from sky_tides_station_constituents into named constituent objects.",
+    "filePath": "site/js/engines/sky.js",
+    "name": "decodeConstituentsOutput",
+    "tags": [
+      "tides",
+      "sky",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/sky.test.js"
   },
   {
     "description": "Decodes raw output from `rhythms_cortex_eval`.",
@@ -14008,6 +14201,17 @@
       "browser-api"
     ],
     "testFile": "site/js/engines/signals.test.js"
+  },
+  {
+    "description": "Decodes the raw f64 buffer from sky_tides_equilibrium into lunar, solar, and total tide fields.",
+    "filePath": "site/js/engines/sky.js",
+    "name": "decodeEquilibriumOutput",
+    "tags": [
+      "tides",
+      "sky",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/sky.test.js"
   },
   {
     "description": "Decodes interleaved LIF firing-rate vs current triples and summary metrics from WASM f64 slices.",
@@ -14279,6 +14483,17 @@
       "browser-api"
     ],
     "testFile": "site/demos/perception/decoders.test.js"
+  },
+  {
+    "description": "Decodes the raw f64 buffer from sky_tides_station_predict into curve, turning points, and lunar phases.",
+    "filePath": "site/js/engines/sky.js",
+    "name": "decodeStationPredictOutput",
+    "tags": [
+      "tides",
+      "sky",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/sky.test.js"
   },
   {
     "description": "Unpacks the flat Float64Array output of signals_sync_eval into PLV summary, traces, phases, coherence, and xcorr.",
@@ -14605,6 +14820,16 @@
       "demo"
     ],
     "testFile": "site/demos/rhythms/state.test.js"
+  },
+  {
+    "description": "Returns the initial Boston Full Moon spring-tide state for the Tides demo.",
+    "filePath": "site/demos/tides/state.js",
+    "name": "defaultState",
+    "tags": [
+      "tides",
+      "demo"
+    ],
+    "testFile": "site/demos/tides/state.test.js"
   },
   {
     "description": "Returns the default UI state for the Turbid Media demo (Slab panel, banana-25 preset).",
@@ -15548,6 +15773,16 @@
     }
   },
   {
+    "description": "Plots overlaid 5-day sea-level anomalies comparing Boston, San Francisco, and Pensacola.",
+    "filePath": "site/demos/tides/tide-chart-view.js",
+    "name": "drawCoastComparisonChart",
+    "tags": [
+      "tides",
+      "demo"
+    ],
+    "testFile": "site/demos/tides/views.test.js"
+  },
+  {
     "description": "Draws a symmetric diverging colorbar legend with unit labels beneath a topoplot.",
     "filePath": "site/demos/bioelectric/draw-utils.js",
     "name": "drawColorbar",
@@ -15792,6 +16027,16 @@
     ]
   },
   {
+    "description": "Renders the masonry harbour wall, tide staff gauge, MSL/MLLW datums, and current water level.",
+    "filePath": "site/demos/tides/harbour-wall-view.js",
+    "name": "drawHarbourWallView",
+    "tags": [
+      "tides",
+      "demo"
+    ],
+    "testFile": "site/demos/tides/views.test.js"
+  },
+  {
     "description": "Draws the 4-layer head cross-section (scalp, skull, CSF, brain), 8 mm short vs 30 mm long optical arcs, and opposing 760/850 nm detector gauges.",
     "filePath": "site/demos/turbid/render-head.js",
     "name": "drawHeadLayers",
@@ -15888,6 +16133,26 @@
     ]
   },
   {
+    "description": "Plots equilibrium tide height vs longitude comparing equator 0N against selected latitude.",
+    "filePath": "site/demos/tides/tide-chart-view.js",
+    "name": "drawLatitudeComparisonChart",
+    "tags": [
+      "tides",
+      "demo"
+    ],
+    "testFile": "site/demos/tides/views.test.js"
+  },
+  {
+    "description": "Draws one color swatch and label entry in the orbital bulge diagram legend.",
+    "filePath": "site/demos/tides/orbit-bulge-view.js",
+    "name": "drawLegendItem",
+    "tags": [
+      "tides",
+      "demo"
+    ],
+    "testFile": "site/demos/tides/views.test.js"
+  },
+  {
     "description": "Draws a labelled circular cortical lesion overlay on the flattened V1 sheet canvas.",
     "filePath": "site/demos/perception/retinotopy-view.js",
     "name": "drawLesionCircle",
@@ -15961,6 +16226,16 @@
       "demo"
     ],
     "testFile": "site/demos/rhythms/views.test.js"
+  },
+  {
+    "description": "Plots the 30-day station harmonic tide curve with lunar phase markers and scrub cursor.",
+    "filePath": "site/demos/tides/tide-chart-view.js",
+    "name": "drawMonthTideChart",
+    "tags": [
+      "tides",
+      "demo"
+    ],
+    "testFile": "site/demos/tides/views.test.js"
   },
   {
     "description": "Renders reciprocal alpha-synapse inhibitory conductance traces g_AB and g_BA.",
@@ -16057,6 +16332,16 @@
       "ui"
     ],
     "testFile": "site/demos/camera/unsupported.test.js"
+  },
+  {
+    "description": "Renders the Earth-Moon-Sun orbital diagram with exaggerated lunar, solar, and latitude tidal bulges.",
+    "filePath": "site/demos/tides/orbit-bulge-view.js",
+    "name": "drawOrbitBulgeView",
+    "tags": [
+      "tides",
+      "demo"
+    ],
+    "testFile": "site/demos/tides/views.test.js"
   },
   {
     "description": "Draws the Kuramoto order parameter r(t) time series with its analytical large-N asymptote.",
@@ -16245,6 +16530,16 @@
       "hemodynamics",
       "demo"
     ]
+  },
+  {
+    "description": "Plots a closed polar tidal bulge curve around Earth from longitude-sampled equilibrium heights.",
+    "filePath": "site/demos/tides/orbit-bulge-view.js",
+    "name": "drawRingPolygon",
+    "tags": [
+      "tides",
+      "demo"
+    ],
+    "testFile": "site/demos/tides/views.test.js"
   },
   {
     "description": "Plots the log-scale theoretical sigma/sqrt(N) curve against measured trial-averaged noise RMS.",
@@ -17364,6 +17659,56 @@
       "moon-and-night-sky"
     ],
     "testFile": "crates/simbiguity-sky/src/coords.rs"
+  },
+  {
+    "description": "Evaluates Schureman Table 2 Greenwich equilibrium argument V0 in degrees at a Julian day.",
+    "filePath": "crates/simbiguity-sky/src/tides.rs",
+    "name": "equilibrium_argument_deg",
+    "tags": [
+      "tides",
+      "sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/tides.rs"
+  },
+  {
+    "description": "Computes lunar, solar, and total equilibrium tide heights plus zenith angles and elongation at a Julian day.",
+    "filePath": "crates/simbiguity-sky/src/tides.rs",
+    "name": "equilibrium_components_jd",
+    "tags": [
+      "tides",
+      "sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/tides.rs"
+  },
+  {
+    "description": "Computes combined lunar and solar Newtonian equilibrium tide height in metres for a UTC date and place.",
+    "filePath": "crates/simbiguity-sky/src/tides.rs",
+    "name": "equilibrium_tide",
+    "tags": [
+      "tides",
+      "sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/tides.rs"
+  },
+  {
+    "description": "Evaluates second-degree Newtonian equilibrium tidal displacement for one body given mass ratio, distance, and zenith cosine.",
+    "filePath": "crates/simbiguity-sky/src/tides.rs",
+    "name": "equilibrium_tide_body",
+    "tags": [
+      "tides",
+      "sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/tides.rs"
+  },
+  {
+    "description": "Computes combined lunar and solar equilibrium tide height in metres at a Julian day and place.",
+    "filePath": "crates/simbiguity-sky/src/tides.rs",
+    "name": "equilibrium_tide_jd",
+    "tags": [
+      "tides",
+      "sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/tides.rs"
   },
   {
     "description": "Evaluates the complementary error function erfc(x) for x >= 0 via an all-positive series and Laplace continued fraction.",
@@ -21353,6 +21698,16 @@
     "testFile": "site/demos/rhythms/state.test.js"
   },
   {
+    "description": "Serializes Tides demo state into a canonical URL hash string.",
+    "filePath": "site/demos/tides/state.js",
+    "name": "formatHash",
+    "tags": [
+      "tides",
+      "demo"
+    ],
+    "testFile": "site/demos/tides/state.test.js"
+  },
+  {
     "description": "Formats Head fNIRS readouts (isosbestic wavelength, 8 mm scalp+skull fraction, raw vs clean MBLL haemoglobin recovery).",
     "filePath": "site/demos/turbid/readouts.js",
     "name": "formatHeadReadouts",
@@ -21446,6 +21801,16 @@
       "thin-film"
     ],
     "testFile": "site/demos/materials/metal-controls.test.js"
+  },
+  {
+    "description": "Formats numeric sea-level values in metres with optional sign and non-finite fallback.",
+    "filePath": "site/demos/tides/readouts.js",
+    "name": "formatMetres",
+    "tags": [
+      "tides",
+      "demo"
+    ],
+    "testFile": "site/demos/tides/readouts.test.js"
   },
   {
     "description": "Formats half-centre oscillator spike counts, alternations, cycle period, and phase pattern label.",
@@ -21758,6 +22123,16 @@
       "demo"
     ],
     "testFile": "site/demos/hemodynamics/readouts.test.js"
+  },
+  {
+    "description": "Formats a UTC calendar date and fractional hour into a readable tide-table timestamp.",
+    "filePath": "site/demos/tides/readouts.js",
+    "name": "formatUtcTimestamp",
+    "tags": [
+      "tides",
+      "demo"
+    ],
+    "testFile": "site/demos/tides/readouts.test.js"
   },
   {
     "description": "Formats total water volume in cubic meters with human-readable k/M unit scaling.",
@@ -24058,6 +24433,16 @@
     "testFile": "crates/simbiguity-perception/tests/acceptance.rs"
   },
   {
+    "description": "Finds all chronologically ordered refined high and low tide turning points within a time span.",
+    "filePath": "crates/simbiguity-sky/src/tides.rs",
+    "name": "high_low_in_range",
+    "tags": [
+      "tides",
+      "sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/tides.rs"
+  },
+  {
     "description": "The angle a hinge has turned since its reference pose, from the relative rotation of its two bodies, in (-pi, pi].",
     "filePath": "crates/simbiguity-physics/src/joints.rs",
     "name": "hinge_angle",
@@ -25115,6 +25500,21 @@
     ]
   },
   {
+    "description": "Boots the Tides demo, wires controls, loads simbiguity-sky-wasm, and performs initial render.",
+    "filePath": "site/demos/tides/demo.js",
+    "name": "init",
+    "scenarios": [
+      "tides-month-spring-tide-at-boston-full-moon",
+      "tides-month-neap-tide-at-boston-last-quarter",
+      "tides-equilibrium-bulges-equator-vs-high-latitude",
+      "tides-diurnal-vs-semidiurnal-coastlines"
+    ],
+    "tags": [
+      "tides",
+      "demo"
+    ]
+  },
+  {
     "description": "Resolves data-ref reference comparison images relative to module baseUrl and wires the compare-toggle button to toggle show-compare layout.",
     "filePath": "site/demos/flagship-room/controls.js",
     "name": "initComparePanel",
@@ -26067,6 +26467,16 @@
       "moon-and-night-sky"
     ],
     "testFile": "crates/simbiguity-sky/src/coords.rs"
+  },
+  {
+    "description": "Converts a Julian day back to a validated UtcDateTime using Meeus chapter 7.",
+    "filePath": "crates/simbiguity-sky/src/tides.rs",
+    "name": "julian_day_to_utc",
+    "tags": [
+      "tides",
+      "sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/tides.rs"
   },
   {
     "description": "Partitions 0..n deterministically into k disjoint held-out folds.",
@@ -28144,6 +28554,17 @@
     "testFile": "site/js/engines/signals.test.js"
   },
   {
+    "description": "Fetches, instantiates, validates ABI, and wraps simbiguity_sky_wasm.wasm for browser callers.",
+    "filePath": "site/js/engines/sky.js",
+    "name": "loadSky",
+    "tags": [
+      "tides",
+      "sky",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/sky.test.js"
+  },
+  {
     "description": "Fetches, instantiates, and ABI-validates simbiguity_snow_wasm.wasm and returns the snow browser API.",
     "filePath": "site/js/engines/snow.js",
     "name": "loadSnow",
@@ -30057,6 +30478,16 @@
     "testFile": "xtask/src/realism_tests.rs"
   },
   {
+    "description": "Returns the mean-distance Newtonian lunar equilibrium crest amplitude (~0.357 m).",
+    "filePath": "crates/simbiguity-sky/src/tides.rs",
+    "name": "mean_lunar_equilibrium_amplitude",
+    "tags": [
+      "tides",
+      "sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/tides.rs"
+  },
+  {
     "description": "The mean tilt of the Earth's axis to its orbit, Meeus 22.2: 23 degrees 26 minutes 21.448 seconds at J2000, shrinking about 47 arcseconds a century.",
     "filePath": "crates/simbiguity-sky/src/coords.rs",
     "name": "mean_obliquity",
@@ -30087,6 +30518,16 @@
     "filePath": "crates/simbiguity-render-wasm/src/aging_scene.rs",
     "name": "mean_positive_curvature",
     "testFile": "crates/simbiguity-render-wasm/src/aging_scene.rs"
+  },
+  {
+    "description": "Returns the mean-distance Newtonian solar equilibrium crest amplitude (~0.165 m).",
+    "filePath": "crates/simbiguity-sky/src/tides.rs",
+    "name": "mean_solar_equilibrium_amplitude",
+    "tags": [
+      "tides",
+      "sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/tides.rs"
   },
   {
     "description": "Computes the arithmetic mean R, G, and B channel values across an RgbImage.",
@@ -31068,6 +31509,16 @@
     "testFile": "crates/simbiguity-bioelectric/src/tests.rs"
   },
   {
+    "description": "Formats time, sea level, lunar phase, next high/low tides, and station metadata for the month panel.",
+    "filePath": "site/demos/tides/readouts.js",
+    "name": "monthReadoutValues",
+    "tags": [
+      "tides",
+      "demo"
+    ],
+    "testFile": "site/demos/tides/readouts.test.js"
+  },
+  {
     "description": "The sun demo's moon readout lines: altitude, bearing, phase and lit share, moonlight or down, moonrise, moonset and night glow; empty when the readouts carry no moon.",
     "filePath": "site/demos/sun/readouts.js",
     "name": "moonText",
@@ -31708,6 +32159,16 @@
     "testFile": "crates/simbiguity-math/src/float.rs"
   },
   {
+    "description": "Finds the next high tide and next low tide strictly after a given UTC moment.",
+    "filePath": "crates/simbiguity-sky/src/tides.rs",
+    "name": "next_high_low",
+    "tags": [
+      "tides",
+      "sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/tides.rs"
+  },
+  {
     "description": "Computes the next float strictly above a base elevation by at least eps for pit-free Priority-Flood gradients.",
     "filePath": "crates/simbiguity-terrain/src/priority_flood.rs",
     "name": "next_strictly_higher",
@@ -31803,6 +32264,16 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-circuits-view-wasm/src/tests.rs"
+  },
+  {
+    "description": "Computes Schureman 1958 18.6-year lunar nodal amplitude factor f and phase angle u in degrees.",
+    "filePath": "crates/simbiguity-sky/src/tides.rs",
+    "name": "nodal_correction",
+    "tags": [
+      "tides",
+      "sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/tides.rs"
   },
   {
     "description": "Reads a probed node as a circuit part: a mass is a capacitor of its heat capacity, a boundary a battery at its temperature.",
@@ -33260,6 +33731,16 @@
     "testFile": "site/demos/signals/state.test.js"
   },
   {
+    "description": "Parses and validates Tides demo state from a URL hash string.",
+    "filePath": "site/demos/tides/state.js",
+    "name": "parseHash",
+    "tags": [
+      "tides",
+      "demo"
+    ],
+    "testFile": "site/demos/tides/state.test.js"
+  },
+  {
     "description": "Parses the Turbid Media URL hash into a validated panel, preset, and slider parameter state object.",
     "filePath": "site/demos/turbid/state.js",
     "name": "parseHash",
@@ -34046,6 +34527,16 @@
       "mechanisms"
     ],
     "testFile": "crates/simbiguity-physics/src/escapement.rs"
+  },
+  {
+    "description": "Returns bundled NOAA CO-OPS 8729840 Pensacola, FL diurnal PortTides fixture.",
+    "filePath": "crates/simbiguity-sky/src/tides.rs",
+    "name": "pensacola_station",
+    "tags": [
+      "tides",
+      "sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/tides.rs"
   },
   {
     "description": "The width of a shadow's soft edge by similar triangles, for a bulb or for the sun.",
@@ -36609,6 +37100,16 @@
     "testFile": "crates/simbiguity-walk-wasm/src/props_tests.rs"
   },
   {
+    "description": "Strokes a continuous polyline series on a 2D canvas context.",
+    "filePath": "site/demos/tides/tide-chart-view.js",
+    "name": "plotSeries",
+    "tags": [
+      "tides",
+      "demo"
+    ],
+    "testFile": "site/demos/tides/views.test.js"
+  },
+  {
     "description": "Computes Heskestad's Gaussian thermal plume half-width max(PLUME_SPREAD_RATIO * dz, PLUME_MIN_HALF_WIDTH) above the virtual origin.",
     "filePath": "crates/simbiguity-chemistry/src/flames.rs",
     "name": "plume_half_width_for",
@@ -37160,6 +37661,26 @@
     "testFile": "site/js/simbiguity-fluids.test.js"
   },
   {
+    "description": "Predicts sea level in metres above chart datum for a port and UTC timestamp using harmonic synthesis.",
+    "filePath": "crates/simbiguity-sky/src/tides.rs",
+    "name": "predict",
+    "tags": [
+      "tides",
+      "sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/tides.rs"
+  },
+  {
+    "description": "Evaluates harmonic tide synthesis Z0 + sum f_i H_i cos(V0_i + u_i - g_i) at a Julian day.",
+    "filePath": "crates/simbiguity-sky/src/tides.rs",
+    "name": "predict_jd",
+    "tags": [
+      "tides",
+      "sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/tides.rs"
+  },
+  {
     "description": "Decide whether to load a SIMD WASM bridge based on runtime support and optional simd query-parameter override",
     "filePath": "site/js/engines/bridge.js",
     "name": "preferSimd",
@@ -37224,6 +37745,16 @@
       "rigid-body-contacts"
     ],
     "testFile": "crates/simbiguity-physics/src/contact_tests.rs"
+  },
+  {
+    "description": "Resizes a Tides demo canvas to HiDPI backing pixels and resets its 2D context transform.",
+    "filePath": "site/demos/tides/canvas-utils.js",
+    "name": "prepareCanvas",
+    "tags": [
+      "tides",
+      "demo"
+    ],
+    "testFile": "site/demos/tides/views.test.js"
   },
   {
     "description": "Packs non-overlapping lightmap UVs across all static baked nodes in a scene and returns atlas statistics.",
@@ -39687,6 +40218,16 @@
     "testFile": "crates/simbiguity-geometry/src/lightmap_uv/tests.rs"
   },
   {
+    "description": "Uses golden-section search to refine a bracketed high or low tide turning point to sub-second accuracy.",
+    "filePath": "crates/simbiguity-sky/src/tides.rs",
+    "name": "refine_extremum",
+    "tags": [
+      "tides",
+      "sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/tides.rs"
+  },
+  {
     "description": "Mirror reflection of direction d about unit normal n: r = d − 2(d·n)n, the angle of reflection equalling the angle of incidence.",
     "filePath": "crates/simbiguity-optics/src/mirror.rs",
     "name": "reflect",
@@ -40122,6 +40663,16 @@
       "tonemapping"
     ],
     "testFile": "site/integration/p0-shader-parity.test.js"
+  },
+  {
+    "description": "Renders horizontal amplitude bar charts for a station's leading harmonic constituents.",
+    "filePath": "site/demos/tides/tide-table-view.js",
+    "name": "renderConstituentBars",
+    "tags": [
+      "tides",
+      "demo"
+    ],
+    "testFile": "site/demos/tides/views.test.js"
   },
   {
     "description": "One crate row of the dependency table.",
@@ -40695,6 +41246,21 @@
     ]
   },
   {
+    "description": "Queries simbiguity-sky-wasm for the active Tides panel and updates canvases, tables, and readouts.",
+    "filePath": "site/demos/tides/demo.js",
+    "name": "renderStatic",
+    "scenarios": [
+      "tides-month-spring-tide-at-boston-full-moon",
+      "tides-month-neap-tide-at-boston-last-quarter",
+      "tides-equilibrium-bulges-equator-vs-high-latitude",
+      "tides-diurnal-vs-semidiurnal-coastlines"
+    ],
+    "tags": [
+      "tides",
+      "demo"
+    ]
+  },
+  {
     "description": "The row of headline numbers, toned green, red or amber by what failed or is untested.",
     "filePath": "site/status/stats.js",
     "name": "renderStats",
@@ -40777,6 +41343,16 @@
     "tags": [
       "engine-status"
     ]
+  },
+  {
+    "description": "Populates the upcoming high/low tide schedule tbody element.",
+    "filePath": "site/demos/tides/tide-table-view.js",
+    "name": "renderTideTable",
+    "tags": [
+      "tides",
+      "demo"
+    ],
+    "testFile": "site/demos/tides/views.test.js"
   },
   {
     "description": "Replays encoded still-camera command buffers through WebGL2Executor in headless Chromium for each shader variant and computes twinkle and temporal luminance noise metrics.",
@@ -45366,6 +45942,16 @@
     "testFile": "crates/simbiguity-physics/src/fracture_tests.rs"
   },
   {
+    "description": "Returns bundled NOAA CO-OPS 9414290 San Francisco, CA mixed semidiurnal PortTides fixture.",
+    "filePath": "crates/simbiguity-sky/src/tides.rs",
+    "name": "san_francisco_station",
+    "tags": [
+      "tides",
+      "sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/tides.rs"
+  },
+  {
     "description": "Clamps negative or non-finite spectral samples to zero.",
     "filePath": "crates/simbiguity-colour/src/photometry.rs",
     "name": "sanitize",
@@ -46293,6 +46879,16 @@
     ]
   },
   {
+    "description": "Safely sets textContent on an element resolved via byId.",
+    "filePath": "site/demos/tides/readouts.js",
+    "name": "setText",
+    "tags": [
+      "tides",
+      "demo"
+    ],
+    "testFile": "site/demos/tides/readouts.test.js"
+  },
+  {
     "description": "Writes a 3-element f64 array into consecutive f32 slots of a WGPT record.",
     "filePath": "crates/simbiguity-render/src/trace/gpu_pack.rs",
     "name": "set_arr3",
@@ -46366,6 +46962,17 @@
     "testFile": "crates/simbiguity-rhythms-wasm/src/lib.rs"
   },
   {
+    "description": "Records a formatted SkyError in the WASM bridge error buffer and returns -1.",
+    "filePath": "crates/simbiguity-sky-wasm/src/lib.rs",
+    "name": "set_error",
+    "tags": [
+      "tides",
+      "sky",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-sky-wasm/src/lib.rs"
+  },
+  {
     "description": "Stores a UTF-8 error message for retrieval across the snow WASM C-ABI.",
     "filePath": "crates/simbiguity-snow-wasm/src/status.rs",
     "name": "set_error",
@@ -46394,6 +47001,17 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-rhythms-wasm/src/lib.rs"
+  },
+  {
+    "description": "Stores a static error string in the sky WASM error buffer and returns -1.",
+    "filePath": "crates/simbiguity-sky-wasm/src/lib.rs",
+    "name": "set_error_msg",
+    "tags": [
+      "tides",
+      "sky",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-sky-wasm/src/lib.rs"
   },
   {
     "description": "Scene helper: replaces a joint's motor, refusing a joint that does not exist.",
@@ -47243,6 +47861,21 @@
     ]
   },
   {
+    "description": "Displays or hides loading and error status banners in the Tides demo.",
+    "filePath": "site/demos/tides/demo.js",
+    "name": "showStatus",
+    "scenarios": [
+      "tides-month-spring-tide-at-boston-full-moon",
+      "tides-month-neap-tide-at-boston-last-quarter",
+      "tides-equilibrium-bulges-equator-vs-high-latitude",
+      "tides-diurnal-vs-semidiurnal-coastlines"
+    ],
+    "tags": [
+      "tides",
+      "demo"
+    ]
+  },
+  {
     "description": "Returns the deterministic 60 Hz step count to fast-forward a BreakagePreset to its showcase moment.",
     "filePath": "crates/simbiguity-physics-view/src/breakage/scenes.rs",
     "name": "showcase_steps",
@@ -47572,6 +48205,39 @@
     "testFile": "crates/simbiguity-props/src/mouldings.rs"
   },
   {
+    "description": "Constructs the high-level JS API object over a verified sky WASM bridge instance.",
+    "filePath": "site/js/engines/sky.js",
+    "name": "skyApi",
+    "tags": [
+      "tides",
+      "sky",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/sky.test.js"
+  },
+  {
+    "description": "Wraps already-instantiated sky WASM exports after ABI version and export validation.",
+    "filePath": "site/js/engines/sky.js",
+    "name": "skyFromExports",
+    "tags": [
+      "tides",
+      "sky",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/sky.test.js"
+  },
+  {
+    "description": "Exports the browser ABI version 1 for simbiguity-sky-wasm.",
+    "filePath": "crates/simbiguity-sky-wasm/src/lib.rs",
+    "name": "sky_abi_version",
+    "tags": [
+      "tides",
+      "sky",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-sky-wasm/src/lib.rs"
+  },
+  {
     "description": "Constructs the outdoor polished brass, brushed brass, and matte plaster sphere showcase under Preetham Sky IBL.",
     "filePath": "crates/simbiguity-render-wasm/src/lighting_scenes.rs",
     "name": "sky_brass_scene",
@@ -47592,6 +48258,50 @@
     "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
   },
   {
+    "description": "Returns byte length of the last sky WASM error message.",
+    "filePath": "crates/simbiguity-sky-wasm/src/lib.rs",
+    "name": "sky_last_error_len",
+    "tags": [
+      "tides",
+      "sky",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-sky-wasm/src/lib.rs"
+  },
+  {
+    "description": "Returns pointer to the last sky WASM error message buffer.",
+    "filePath": "crates/simbiguity-sky-wasm/src/lib.rs",
+    "name": "sky_last_error_ptr",
+    "tags": [
+      "tides",
+      "sky",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-sky-wasm/src/lib.rs"
+  },
+  {
+    "description": "Returns the f64 element count in the sky WASM output buffer.",
+    "filePath": "crates/simbiguity-sky-wasm/src/lib.rs",
+    "name": "sky_out_len",
+    "tags": [
+      "tides",
+      "sky",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-sky-wasm/src/lib.rs"
+  },
+  {
+    "description": "Returns pointer to the f64 output buffer populated by sky WASM calls.",
+    "filePath": "crates/simbiguity-sky-wasm/src/lib.rs",
+    "name": "sky_out_ptr",
+    "tags": [
+      "tides",
+      "sky",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-sky-wasm/src/lib.rs"
+  },
+  {
     "description": "Builds the empty uniform-sky scene whose reference photo equals the tone-mapped sky colour.",
     "filePath": "crates/simbiguity-render-wasm/src/materials_scene.rs",
     "name": "sky_scene",
@@ -47601,6 +48311,50 @@
       "reference-renderer"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
+  },
+  {
+    "description": "WASM export computing Newtonian equilibrium tide components and lunar/solar geometry.",
+    "filePath": "crates/simbiguity-sky-wasm/src/lib.rs",
+    "name": "sky_tides_equilibrium",
+    "tags": [
+      "tides",
+      "sky",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-sky-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM export sampling equilibrium tidal bulges around 360 degrees of longitude at a chosen latitude vs equator.",
+    "filePath": "crates/simbiguity-sky-wasm/src/lib.rs",
+    "name": "sky_tides_equilibrium_bulge_ring",
+    "tags": [
+      "tides",
+      "sky",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-sky-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM export returning constituent codes, periods, amplitudes, and phases for a bundled NOAA station.",
+    "filePath": "crates/simbiguity-sky-wasm/src/lib.rs",
+    "name": "sky_tides_station_constituents",
+    "tags": [
+      "tides",
+      "sky",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-sky-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM export computing multi-day harmonic tide predictions, high/low turning points, and lunar elongation for a bundled NOAA station.",
+    "filePath": "crates/simbiguity-sky-wasm/src/lib.rs",
+    "name": "sky_tides_station_predict",
+    "tags": [
+      "tides",
+      "sky",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-sky-wasm/src/lib.rs"
   },
   {
     "description": "Total steady-state diffuse transmittance `T(d)` (dimensionless fraction in `[0, 1]`) through a homogeneous slab of thickness `d` (`thickness_m`, metres) illuminated at normal incidence, using the extrapolated-boundary method of images (Contini, Martelli & Zaccanti 1997). Includes the entry transmission factor `1 − R_sp` so results compare directly with [`crate::monte_carlo::run_monte_carlo`].",
@@ -49212,6 +49966,21 @@
     ]
   },
   {
+    "description": "Starts requestAnimationFrame scrubbing across the 30-day lunar tide cycle.",
+    "filePath": "site/demos/tides/demo.js",
+    "name": "startLive",
+    "scenarios": [
+      "tides-month-spring-tide-at-boston-full-moon",
+      "tides-month-neap-tide-at-boston-last-quarter",
+      "tides-equilibrium-bulges-equator-vs-high-latitude",
+      "tides-diurnal-vs-semidiurnal-coastlines"
+    ],
+    "tags": [
+      "tides",
+      "demo"
+    ]
+  },
+  {
     "description": "Simulation loop, update dispatch, and WebGL execution",
     "filePath": "site/demos/physics/loop.js",
     "name": "startPhysicsLoop",
@@ -49658,6 +50427,38 @@
     "testFile": "crates/simbiguity-render/src/bake/tests.rs"
   },
   {
+    "description": "Resolves a bundled NOAA station slug or numeric index into 0..=2.",
+    "filePath": "site/js/engines/sky.js",
+    "name": "stationIndex",
+    "tags": [
+      "tides",
+      "sky",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/sky.test.js"
+  },
+  {
+    "description": "Resolves numeric station index 0..=2 to bundled NOAA Boston, Pensacola, or San Francisco PortTides.",
+    "filePath": "crates/simbiguity-sky-wasm/src/lib.rs",
+    "name": "station_by_index",
+    "tags": [
+      "tides",
+      "sky",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-sky-wasm/src/lib.rs"
+  },
+  {
+    "description": "Builds a bundled PortTides fixture from constant datum, coordinates, and constituent table without panics.",
+    "filePath": "crates/simbiguity-sky/src/tides.rs",
+    "name": "station_fixture",
+    "tags": [
+      "tides",
+      "sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/tides.rs"
+  },
+  {
     "description": "Steady-state filament current and its analytic slope dI/dV, the tangent Newton-Raphson needs in a DC solve.",
     "filePath": "crates/simbiguity-circuits/src/filament.rs",
     "name": "steady_current_and_slope",
@@ -49911,6 +50712,21 @@
     ],
     "tags": [
       "rhythms",
+      "demo"
+    ]
+  },
+  {
+    "description": "Cancels active animation frame scrubbing and updates play button state.",
+    "filePath": "site/demos/tides/demo.js",
+    "name": "stopLive",
+    "scenarios": [
+      "tides-month-spring-tide-at-boston-full-moon",
+      "tides-month-neap-tide-at-boston-last-quarter",
+      "tides-equilibrium-bulges-equator-vs-high-latitude",
+      "tides-diurnal-vs-semidiurnal-coastlines"
+    ],
+    "tags": [
+      "tides",
       "demo"
     ]
   },
@@ -50975,6 +51791,21 @@
     "testFile": "site/demos/sun/controls.test.js"
   },
   {
+    "description": "Delegates control synchronization to syncTabsAndControls with current document and state.",
+    "filePath": "site/demos/tides/demo.js",
+    "name": "syncControls",
+    "scenarios": [
+      "tides-month-spring-tide-at-boston-full-moon",
+      "tides-month-neap-tide-at-boston-last-quarter",
+      "tides-equilibrium-bulges-equator-vs-high-latitude",
+      "tides-diurnal-vs-semidiurnal-coastlines"
+    ],
+    "tags": [
+      "tides",
+      "demo"
+    ]
+  },
+  {
     "description": "Synchronizes panel tabs, preset pills, summary text, and slider labels with the current Turbid Media demo state.",
     "filePath": "site/demos/turbid/demo.js",
     "name": "syncControls",
@@ -51158,6 +51989,16 @@
       "demo"
     ],
     "testFile": "site/demos/rhythms/views.test.js"
+  },
+  {
+    "description": "Synchronizes Tides demo tabs, visible panels, sliders, station select, and play button labels with state.",
+    "filePath": "site/demos/tides/controls.js",
+    "name": "syncTabsAndControls",
+    "tags": [
+      "tides",
+      "demo"
+    ],
+    "testFile": "site/demos/tides/controls.test.js"
   },
   {
     "description": "Synchronises active tab ARIA state, visible view panel and preset summary text with current demo state.",
@@ -53051,6 +53892,16 @@
     "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
   },
   {
+    "description": "Provides a panic-free fallback Place at 0N 0E for static station constructors in no_std builds.",
+    "filePath": "crates/simbiguity-sky/src/tides.rs",
+    "name": "unreachable_safe_place",
+    "tags": [
+      "tides",
+      "sky"
+    ],
+    "testFile": "crates/simbiguity-sky/src/tides.rs"
+  },
+  {
     "description": "Maps a budgeted scalar or SIMD WASM filename to its corresponding unstripped release build path.",
     "filePath": "scripts/wasm-size.js",
     "name": "unstrippedPathFor",
@@ -53107,6 +53958,16 @@
     "testFile": "crates/simbiguity-render/src/pipeline.rs"
   },
   {
+    "description": "Filters chronologically ordered high/low turning points to the next N events after cursorHours.",
+    "filePath": "site/demos/tides/tide-table-view.js",
+    "name": "upcomingExtrema",
+    "tags": [
+      "tides",
+      "demo"
+    ],
+    "testFile": "site/demos/tides/views.test.js"
+  },
+  {
     "description": "Synchronizes controls, updates URL hash, and renders the active Bioelectric demo view.",
     "filePath": "site/demos/bioelectric/demo.js",
     "name": "update",
@@ -53130,6 +53991,26 @@
       "landscape"
     ],
     "testFile": "site/demos/landscape/controller.test.js"
+  },
+  {
+    "description": "Writes formatted equilibrium bulge readouts into the Bulges panel DOM slots.",
+    "filePath": "site/demos/tides/readouts.js",
+    "name": "updateBulgeReadouts",
+    "tags": [
+      "tides",
+      "demo"
+    ],
+    "testFile": "site/demos/tides/readouts.test.js"
+  },
+  {
+    "description": "Writes formatted coast-comparison readouts into the Coasts panel DOM slots.",
+    "filePath": "site/demos/tides/readouts.js",
+    "name": "updateCoastReadouts",
+    "tags": [
+      "tides",
+      "demo"
+    ],
+    "testFile": "site/demos/tides/readouts.test.js"
   },
   {
     "description": "Writes formatted cortex EEG readouts into the DOM.",
@@ -53186,6 +54067,21 @@
     ]
   },
   {
+    "description": "Reflects current Tides demo state into window.location.hash via history.replaceState.",
+    "filePath": "site/demos/tides/demo.js",
+    "name": "updateHash",
+    "scenarios": [
+      "tides-month-spring-tide-at-boston-full-moon",
+      "tides-month-neap-tide-at-boston-last-quarter",
+      "tides-equilibrium-bulges-equator-vs-high-latitude",
+      "tides-diurnal-vs-semidiurnal-coastlines"
+    ],
+    "tags": [
+      "tides",
+      "demo"
+    ]
+  },
+  {
     "description": "Replaces the URL hash from current Learn demo state and triggers a re-render.",
     "filePath": "site/demos/learn/demo.js",
     "name": "updateHashAndRender",
@@ -53215,6 +54111,16 @@
       "3d-rendering"
     ],
     "testFile": "site/js/gl-ops.test.js"
+  },
+  {
+    "description": "Writes formatted monthly harmonic station readouts into the Month panel DOM slots.",
+    "filePath": "site/demos/tides/readouts.js",
+    "name": "updateMonthReadouts",
+    "tags": [
+      "tides",
+      "demo"
+    ],
+    "testFile": "site/demos/tides/readouts.test.js"
   },
   {
     "description": "Writes formatted two-metronome readouts into the DOM.",
@@ -55874,6 +56780,16 @@
     "testFile": "site/demos/rhythms/views.test.js"
   },
   {
+    "description": "Binds click, input, change, and hashchange handlers for the Tides demo controls.",
+    "filePath": "site/demos/tides/controls.js",
+    "name": "wireEvents",
+    "tags": [
+      "tides",
+      "demo"
+    ],
+    "testFile": "site/demos/tides/controls.test.js"
+  },
+  {
     "description": "Binds pointer look, keyboard walk, photo toggle, and HUD controls for the flagship-room demo entry script.",
     "filePath": "site/demos/flagship-room/demo.js",
     "name": "wireFlagshipInteractions",
@@ -57797,6 +58713,17 @@
     "testFile": "crates/simbiguity-rhythms-wasm/src/lib.rs"
   },
   {
+    "description": "Replaces the static sky WASM f64 output buffer and returns its element length.",
+    "filePath": "crates/simbiguity-sky-wasm/src/lib.rs",
+    "name": "write_out_buf",
+    "tags": [
+      "tides",
+      "sky",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-sky-wasm/src/lib.rs"
+  },
+  {
     "description": "Writes an isolated pkg-budget.txt, minimal build-site.sh bridge list, and sized dummy WASM artifact into a temporary fixture directory.",
     "filePath": "repo-rules/src/static_checks.rs",
     "name": "write_over_budget_fixture",
@@ -58013,6 +58940,17 @@
       "pbr-lighting"
     ],
     "testFile": "xtask/src/shader_parity_p0_tests.rs"
+  },
+  {
+    "description": "Writes a plain UTF-8 SkyError message without core::fmt float formatting machinery.",
+    "filePath": "crates/simbiguity-sky-wasm/src/lib.rs",
+    "name": "write_sky_error",
+    "tags": [
+      "tides",
+      "sky",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-sky-wasm/src/lib.rs"
   },
   {
     "description": "Writes interleaved `[px, py, pz, nx, ny, nz]` `f32` vertices for a triangle surface with area-weighted smooth vertex normals.",

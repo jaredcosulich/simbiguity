@@ -75,6 +75,7 @@ pub mod night;
 pub mod preetham;
 pub mod stars;
 pub mod sun;
+pub mod tides;
 
 pub use atmosphere::{air_mass, sunlight, Sunlight};
 pub use error::SkyError;
@@ -83,3 +84,9 @@ pub use night::{moonlight, night_sky, Moonlight, NightSky};
 pub use preetham::{PreethamSky, SkyEnvironment};
 pub use stars::{bright_stars, color_temperature, Star};
 pub use sun::{day_times, solar_position, DayTimes, Place, SolarPosition, UtcDateTime};
+pub use tides::{
+    boston_station, constituent_period_hours, constituent_speed_deg_per_hour, equilibrium_tide,
+    high_low_in_range, next_high_low, pensacola_station, predict, san_francisco_station,
+    ConstituentId, EquilibriumTide, NextTides, PortTides, TidalConstituent, TideExtremum,
+    TideExtremumKind,
+};

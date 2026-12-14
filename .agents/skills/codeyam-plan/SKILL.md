@@ -145,20 +145,6 @@ against the wrong surface). Paths the plan will *create* are exempt; mark them
 `plan-staleness-check --format json` surfaces a non-null `referencedPathAdvisory`
 when a cited, repo-rooted, non-created path does not exist.
 
-**Off-machine evidence is gathered now.** When the plan's premise rests on
-evidence that lives on another machine — another host's server log or launch
-trace, cloud or fleet state, a remote machine's git config or installed
-binary — gather it while authoring and quote it into `## Investigation`
-(the lines themselves, with where they came from). The machine that later
-builds the plan is usually not the one where the evidence lives, and often has
-no way to reach it: a step that says "on host A, read the log …" ends as a
-guaranteed not-delivered row, or a fix built on a cause the build only
-assumed. So no Implementation step may exist only to read remote evidence.
-If you cannot reach it either, say so in `## Investigation`, and state the
-cause the fix assumes as an explicit assumption under `## Key Decisions`, so
-the build implements against that stated assumption instead of trying to
-confirm it from a machine that cannot.
-
 **Repro-fixture geometry.** For a bug plan, do not hardcode a reproduction
 geometry (a 40x40 grid, an N×M input) as settled fact when it is really an
 unverified guess — a fixture that does not actually trigger the failure leaves

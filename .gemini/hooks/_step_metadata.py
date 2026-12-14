@@ -88,25 +88,6 @@ def mode_display_prefix(mode):
     return mode.replace("-", " ").replace("_", " ").title()
 
 
-def step_header_lines(mode, step, total_steps, label, feature, cli):
-    """The `Editor Mode — …` banner for the active step, as a list of lines.
-
-    With a loaded table it is one line, `… Step N/M (Label): "feature"`.
-    With NO table (`total_steps == 0`: the cache is missing or unreadable)
-    it never invents `Step N/0 (Unknown)`. That banner ran a fresh project's
-    whole first cycle with every gate silently off. It names the step it
-    knows, then says plainly that the gates are down and how to restore
-    them, so a degraded session is visible in the transcript."""
-    prefix = mode_display_prefix(mode)
-    if total_steps:
-        return [f'Editor Mode — {prefix} Step {step}/{total_steps} ({label}): "{feature}"']
-    return [
-        f'Editor Mode — {prefix} Step {step}: "{feature}"',
-        f"Step gates are unavailable: {CACHE_REL_PATH} is missing or unreadable. "
-        f"Run {cli} editor verify-build to restore them (the next {cli} editor advance also does).",
-    ]
-
-
 # The modes that are NOT builds. `assist` triages a non-build request and
 # `design` explores mockups; neither is walking a build to completion, so
 # build-flow framing ("do not skip ahead") is a false statement about the
@@ -140,6 +121,7 @@ def _empty_mode_table():
         "commitSlugs": [],
         "pushSlugs": [],
         "previewRequiredSlugs": [],
+        "testEditSlugs": [],
         "testRunSlugs": [],
         "noTestSlugs": {},
     }
@@ -240,6 +222,10 @@ def load_step_metadata(project_dir):
             "commitSlugs": _string_list(mode_raw.get("commitSlugs")),
             "pushSlugs": _string_list(mode_raw.get("pushSlugs")),
             "previewRequiredSlugs": _string_list(mode_raw.get("previewRequiredSlugs")),
+            # Additive within v3, like `noTestSlugs`. Absent → empty list →
+            # no slug admits test-only edits, which is the pre-existing
+            # refusal, never a production edit let through.
+            "testEditSlugs": _string_list(mode_raw.get("testEditSlugs")),
             # v3 projection. Absent in a v1/v2 cache → empty list → the
             # pretool hook treats test runs as ungated (degrade to "allow"),
             # never "block every test run".
@@ -273,22 +259,3 @@ def resolve_mode_table(state, metadata):
     if isinstance(table, dict):
         return mode, table
     return mode, _empty_mode_table()
-
-
-def is_live_workflow_state(state):
-    """Mirror of Rust `is_live_workflow_state` (crates/types/src/step_liveness.rs).
-
-    A step-0 record, or a step-1 record carrying no slug, feature or selected
-    plan, is residue — the bare `{step:1}` an idle/active flip used to
-    materialize — not a cycle. A hook treats it exactly like a missing
-    `editor-step.json`, so it never drives an agent through a phantom
-    "Step 1/N (Plan)". Keep the shapes in step with the Rust rule;
-    scripts/editor-step-hook-residue.test.sh pins them."""
-    if not isinstance(state, dict):
-        return False
-    step = state.get("step")
-    if step == 0:
-        return False
-    if step == 1:
-        return bool(state.get("slug") or state.get("feature") or state.get("selectedPlan"))
-    return True

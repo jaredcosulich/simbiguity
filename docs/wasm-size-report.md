@@ -3,7 +3,7 @@
 - **Commit:** `8e8cb475` (tag: `v0.2.0`, baseline tag: `v0.1.0`)
 - **Toolchain:** rustc 1.99.0 (b940084d7 2026-09-28)
 - **Build flags:** release profile (`opt-level = "z"`, `lto = true`, `codegen-units = 1`, `panic = "abort"`, `strip = true` for shipped sizes; `CARGO_PROFILE_RELEASE_STRIP=none` in an isolated target dir for name-section symbol attribution)
-- **Budgeted files measured:** 58 / 58
+- **Budgeted files measured:** 64 / 64
 
 ## 1. Where the bytes go
 
@@ -71,6 +71,8 @@
 | `simbiguity_rivers_wasm.simd.wasm` | N/A | 60,040 | 62,000 | N/A | N/A | 53,126 | 6,036 |
 | `simbiguity_weather_wasm.wasm` | N/A | 40,381 | 42,000 | N/A | N/A | 37,610 | 2,115 |
 | `simbiguity_weather_wasm.simd.wasm` | N/A | 39,569 | 41,500 | N/A | N/A | 36,808 | 2,115 |
+| `simbiguity_sky_wasm.wasm` | N/A | 40,302 | 42,000 | N/A | N/A | 35,465 | 4,127 |
+| `simbiguity_sky_wasm.simd.wasm` | N/A | 39,657 | 41,500 | N/A | N/A | 34,823 | 4,127 |
 
 ### Contributors & unused-code flags (every budgeted file)
 
@@ -817,6 +819,28 @@
   - `<simbiguity_weather::moist::sounding::Sounding>::from_sampler<simbiguity_weather_wasm::eval::eval_parcel::{closure#0}>`: 1,664 B
   - `simbiguity_weather_wasm::eval::eval_parcel`: 1,574 B
 - **Unused / bloat flags:** none (0 B float formatting)
+
+#### `simbiguity_sky_wasm.wasm`
+- **Sections:** total 40,302 B stripped (35,465 B code, 4,127 B data; 164/164 functions named)
+- **Top crates (code body):** `simbiguity_sky` (10,934 B), `dlmalloc` (7,970 B), `<export>` (3,768 B), `core` (2,573 B), `alloc` (2,447 B)
+- **Formatting & panic code:** 3,249 B (`core::fmt` 1,864 B, float fmt 0 B, panic 1,385 B); **duplicated generics:** ~1,034 B extra across 15 stems
+- **Top functions:**
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`: 5,149 B
+  - `<simbiguity_sky::tides::ConstituentId>::spec`: 1,659 B
+  - `sky_tides_station_predict`: 1,618 B
+  - `sky_tides_equilibrium_bulge_ring`: 1,320 B
+  - `compiler_builtins::int::specialized_div_rem::u128_div_rem`: 1,082 B
+
+#### `simbiguity_sky_wasm.simd.wasm`
+- **Sections:** total 39,657 B stripped (34,823 B code, 4,127 B data; 162/162 functions named)
+- **Top crates (code body):** `simbiguity_sky` (10,986 B), `dlmalloc` (7,970 B), `<export>` (3,706 B), `core` (2,573 B), `alloc` (2,447 B)
+- **Formatting & panic code:** 3,249 B (`core::fmt` 1,864 B, float fmt 0 B, panic 1,385 B); **duplicated generics:** ~1,026 B extra across 15 stems
+- **Top functions:**
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`: 5,149 B
+  - `<simbiguity_sky::tides::ConstituentId>::spec`: 1,769 B
+  - `sky_tides_station_predict`: 1,599 B
+  - `sky_tides_equilibrium_bulge_ring`: 1,293 B
+  - `compiler_builtins::int::specialized_div_rem::u128_div_rem`: 1,082 B
 
 ## 2. What shrinks them, and at what cost
 

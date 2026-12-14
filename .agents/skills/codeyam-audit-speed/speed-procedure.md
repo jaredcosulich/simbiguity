@@ -146,7 +146,6 @@ where a command takes it.
 | Which partitions re-run, and how fresh are they? | `codeyam-editor editor test-status --format json` and `codeyam-editor editor test-cache-query --format json` |
 | What would editing one file owe? | `codeyam-editor editor edit-reach <file>... --format json` |
 | What does the current change owe? | `codeyam-editor editor refresh-tests --owed --dry-run` |
-| How does a change become owed tests, and which layout rules make it cheaper? | `codeyam-editor editor explain-test-selection --project` (the selection rules, the config behind them, and this repo's unowned recently changed files) |
 | Duplicate or redundant scenarios? | `codeyam-editor editor scenario-review --format json` (slow: run it once) |
 
 Rank time by **p95 × how often it runs**, not p95 alone. A 40-second command

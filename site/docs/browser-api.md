@@ -485,3 +485,10 @@ kelvin, or `0` for CIE daylight (D65).
 |---|---|
 | status | `weather_abi_version`, `weather_last_error_len`, `weather_last_error_ptr`, `weather_out_len`, `weather_out_ptr` |
 | simulation | `weather_jar_eval`, `weather_night_eval`, `weather_parcel_eval` |
+
+### sky: `simbiguity_sky_wasm.wasm`, `engines/sky.js`
+
+| Group | Exports |
+|---|---|
+| status | `sky_abi_version`, `sky_last_error_len`, `sky_last_error_ptr`, `sky_out_len`, `sky_out_ptr` |
+| tides | `sky_tides_equilibrium`, `sky_tides_equilibrium_bulge_ring`, `sky_tides_station_constituents`, `sky_tides_station_predict` |

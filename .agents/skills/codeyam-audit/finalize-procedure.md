@@ -26,24 +26,23 @@ top to bottom on first use; on later runs, recalled memories supply the deltas.
 - **It is aggressive on deterministic drift.** Mechanical alignment fixes
   (registry reconcile, test/evidence/description refresh, capture-script sync,
   screenshot recapture, import-graph refresh) are applied autonomously.
-  Beyond mechanical drift, it also fixes the app bugs that make a finding
-  fail: alignment and finalization both include bug-fixing, in the app's own
-  source.
-- **It decides judgment calls by rule, and fixes every merge-blocker.** A bulk
+- **It decides judgment calls by rule, and defers big fixes by plan.** A bulk
   unregistered-entity wall, an ambiguous classification (fixture vs real,
   testable vs untestable), a stale-looking doc line, and a CI fork are each
   settled by the written rule in step 4b, step 6, or step 8a — never by a
   mid-run question. The user running this audit usually cannot answer those
   questions and does not need to: the audit's job is to leave the codebase in
-  the best shape it can. Every **merge-blocking** finding is fixed in this
-  pass, whatever its size — a broken dev server, an app bug, and a large
-  refactor alike (step 4b). Plans are written only for work that does not
-  affect merge-ability: advisory findings, follow-up cleanups noticed along
-  the way, and CodeYam improvements.
+  the best shape it can. When the right fix is **too big for this pass** (the
+  bar is in step 4b), the run writes a `/codeyam-plan` plan for it and leaves
+  those findings **visible** — never baselined. They keep failing the audit,
+  so the branch is not merge-ready until the plan lands; the ship question
+  (step 7) names the open findings and the plan that owns them.
 - **It is idempotent and resumable.** Every run makes progress; re-running
   picks up where the last left off. A run ends **merge-ready, with a report**
-  of the decisions it made, the spend it made, and the follow-up plans it
-  wrote, so the user can still disagree after the fact. It never bails-and-abandons mid-way,
+  of the decisions it made, the spend it made, and the plans it wrote — or,
+  when a too-big fix was planned, with everything else done and those open
+  findings named beside their plan — so the
+  user can still disagree after the fact. It never bails-and-abandons mid-way,
   and never leaves the repo half-aligned. "Aggressive" means *relentless toward
   done*, not *reckless*: nothing uncertain is ever deleted (step 6).
 - **One ship question.** Pushing the branch, opening/updating the PR, driving
@@ -84,12 +83,6 @@ check (the closing question's "run the full check" answer, recorded by
 `plan-schedule finalize-request`). That run is always `scheduled-finalize`,
 never `scheduled-merge`, and plans are still queued behind it. Run it exactly
 like the end-of-run finalize, and do not touch the queue.
-
-The **own-debt probe** that runs after each Fast Commit plan is not a finalize.
-It runs the read-only `editor audit` once in the background, records the
-findings that plan's own commits introduced, and the next plan's turn fixes
-them inside its own feature commit. It runs no tests and no recaptures, takes
-no finalize lock and stamps no marker, so it never stands in for this run.
 
 **Release the branch finalize lock when a scheduled run ends.** Before typing
 this skill, the schedule took a branch-wide lock so that only one computer on
@@ -289,7 +282,7 @@ hold expires an hour after its last heartbeat (every long editor command
 re-stamps it), so a crashed run cannot close the branch forever.
 `audit-hold status` reports it. **Every ending releases it:** `merge-pr` does
 so on a successful merge; on any other ending (ship question answered no, a
-`scheduled-finalize` stop, a human-only blocker awaiting its answer, an abort) run
+`scheduled-finalize` stop, a too-big plan left open, an abort) run
 `codeyam-editor editor audit-hold release` before the run report. Report-only
 mode touches nothing and takes no hold.
 
@@ -321,36 +314,10 @@ git diff --stat HEAD...origin/<sibling>       # any sibling this branch must abs
 screenshot sweep.** A pending merge confined to backend code, skills, or docs
 cannot change a frame and may wait.
 
-**Read the key-credit verdict once:** `codeyam-editor editor test-key-report`.
-When its first line says `key credit verdict: revert`, credit by test input
-key is costing more than it saves on this project. Record that in the run
-report with the numbers it prints, and decide by rule: switch it off
-(`codeyam-editor editor config-override testing.inputKeyCredit off`) only when
-the report's credited count is non-zero and its key time exceeds its estimated
-saving; otherwise (features simply got bigger, or nothing was credited yet)
-leave it on and say why. Lines above the verdict naming runs that "recorded no
-results" are a recording gap: report them as a finding.
-
 `finalize-debt show` lists the deferred commits owed a full `session-finalize`.
 **Zero deferred and no divergence** → the branch may already be merge-ready;
 jump to step 5's `verify-full-finalize` check and short-circuit if it passes
 ("nothing to finalize").
-
-**Report which plans already paid their own debt.** Read the per-plan probe
-records:
-
-```bash
-codeyam-editor editor plan-own-debt --format json
-```
-
-Each Fast Commit plan's `feature-complete` audits that plan's own commits in
-the background, and the next plan's turn fixes what it finds. In the run
-report, list the plans whose record is `cleared` or `ready` with nothing owed
-(probed and paid). Then list every deferred commit's plan that has no record,
-or one reading `not-probed: <why>`, quoting the reason. Also list any record
-still `ready` with owed items, because no later plan picked those up. That is
-the debt this run is actually paying. It changes nothing below: every finding
-is still fixed by the same rules.
 
 **Deferred SHAs that no longer resolve → `finalize-debt rebuild`, then
 re-check.** The ledger (`.codeyam/state/finalize-debt.json`) records each
@@ -572,40 +539,14 @@ to it:**
 phases can be split across fleet VMs, and they are decided together, at the
 point where both sizes are known. Skip this block when there is no fleet
 (`scripts/operator/fleet-dashboard/` is absent, as on every client project, or
-no VM has a heartbeat): the audit runs as written above. Otherwise, size both
-phases:
+no VM has a heartbeat): the audit runs as written above. Otherwise, make the
+step-5 checkpoint commit first (the VMs sync to `HEAD`, not the working tree),
+then size both phases:
 
 ```bash
 node scripts/operator/fleet-dashboard/vm-test-shard.js --auto --dry-run      # owed tests: per-shard projected seconds
 node scripts/operator/fleet-dashboard/vm-recapture-shard.js --auto --dry-run # stale frames (refuses below its threshold)
 ```
-
-**Order: test split, then local `codeyam-editor` warm, then commit, then
-sweep.** The VMs sync to `HEAD`, not the working tree, and that seems to say
-"commit first". On a branch carrying deferred-finalize debt you can't.
-`editor commit --out-of-workflow`, including `--state-only`, refuses while
-any partition the gate scopes to is stale, even when the audit's own edits
-did not cause the staleness. On `editor-improvements-120` (68 deferred
-commits, 14 of 23 partitions stale), both forms refused with `partition
-'codeyam-editor' stale … run refresh-tests --partition codeyam-editor`. So:
-
-1. **Dispatch the test split on the existing `HEAD`.** The audit's uncommitted
-   edits only re-owe the partitions they touch. Those stay owed, and
-   `session-finalize` runs them locally.
-2. **Warm the gate-blocking partition locally:**
-   `codeyam-editor editor refresh-tests --partition codeyam-editor --write-cache`
-   (339 s on `editor-improvements-120`). Do this whether or not you split:
-   `codeyam-editor` results are 100% keyed by whole partition (build-script),
-   so VM key credit never covers that partition. Leave it out of the split's
-   projection when deciding whether the split clears 15 minutes.
-3. **Commit** the step-5 checkpoint. It is no longer refused.
-4. **Dispatch the sweep** on that commit. `vm-recapture-shard.js` stays
-   attached until every shard finishes, up to `--timeout-min` (default 120).
-   `vm-test-shard.js` returns at once. Launch the recapture dispatcher
-   backgrounded (`run_in_background: true`) and keep working.
-
-On a branch with no stale partitions, the commit is not refused, and the same
-order still works.
 
 The test dry-run prints what finalize's Phase 1 owes (stale partitions, less
 what key proof already credits) and each shard's projected seconds, from
@@ -876,19 +817,6 @@ Apply the failures whose fix is unambiguous and scripted. These have a
   `plan-cleanup-duplicates` in one shot — do **not** hand-stitch these, and do
   **not** `git add` a deleted queue-plan copy by hand).
 - Duplicate plan slug on merge → the same `--recover` path handles it.
-- Screenshot attribution off on a browser JS/TS app →
-  `codeyam-editor editor enable-rendered-sources --if-eligible`. Run it
-  **every audit, before step 5's recapture**, never in the middle of a sweep.
-  It declares `capture.renderedSourcesAttribution: "v8-coverage"` only when
-  capture runs in a Chromium page, the sources are JavaScript-family, and no
-  strategy is declared yet. Any other stack (native, server templates, one that
-  already declares a strategy) prints why and changes nothing, so it is safe to
-  run unconditionally. Without it, a body edit to a shared module (an API
-  client, a path helper) stales every scenario that imports it: one Vite +
-  React audit re-shot 1,027 scenarios and 70% came back pixel-identical. The
-  first sweep after enabling still captures everything (it records what ran);
-  the savings start on the edits after it. It changes no app source, so commit
-  `.codeyam/stack.json` with the rest of the alignment.
 
 Re-run `codeyam-editor editor audit --format json` after the mechanical pass so
 the remaining set is only the judgment calls.
@@ -1017,77 +945,49 @@ the remaining set is only the judgment calls.
 > the name residue — then clear it with a plain `refresh-tests`, not
 > `--force`.
 
-### 4b. Judgment fixes (decide by rule, fix every merge-blocker)
+### 4b. Judgment fixes (decide by rule, defer by plan)
 
 What's left needs a decision, not a script — but the decision is **yours, by
 the rules below**, not a question for the user. Do not stop mid-run to ask.
 Record every call you make (what, which rule, why) for the final report, so the
 user can disagree after the fact.
 
-**Fix every merge-blocking finding now.** A finding without the `_ADVISORY`
-suffix blocks the merge, and this audit's deliverable is a mergeable branch, so
-every one is fixed in this pass. Size is not a reason to stop: a real refactor,
-dozens of registrations, or a capture-harness change is done here, as a series
-of reviewable commits if that reads better. There is no "too big" bar and no
-plan that stands in for a fix.
+**The "too big for this pass" bar.** A fix is too big when it needs any of:
+- a real refactor — splitting a module, moving a seam, changing a public
+  boundary;
+- more than about **25** entity registrations or test authorings for one
+  finding;
+- work outside this branch's scope that would need its own review.
 
-**A broken run environment is part of the fix.** "Unfixable in this moment" is
-not a verdict this audit may reach. A dev server that is down, hung, or
-answering 5xx, a dead capture proxy, or a missing host toolchain is repaired by
-following the recovery the tooling prints, in this order:
-1. `codeyam-editor editor server-identity` — read its `preview:` verdict
-   (`serving` / `dev-server-down` / `app-error` / `unreachable`), never the
-   HTTP status code.
-2. `dev-server-down` / `unreachable` → `codeyam-editor editor
-   restart-dev-server`, then run the `Next valid action:` it prints.
-3. `app-error` → read the dev-server log the row quotes and satisfy what it
-   names (an env var, a database, a migration). An app-code root cause is
-   fixed in app code.
-Then re-run the step that failed (`recapture-stale`, `refresh-tests`).
-
-**App source is in scope.** A finding caused by an app bug is fixed in the
-app's source during this run, with a regression test, whether or not this
-branch introduced the bug. Two shapes to recognise on a failing capture: a
-`pageerror` (a runtime exception while loading the scenario, e.g. `Cannot read
-properties of undefined (reading 'toFixed')`) and a click intercepted by an
-overlapping element. Both are app defects, not capture-harness problems: fix
-the component and add a test that reproduces the defect. Nothing in this
-procedure forbids changing production code; that fix is not a scope change and
-never triggers step 8a's re-ask.
-
-**Plans are for non-blocking follow-ups.** A plan may be written for an
-advisory finding (an `_ADVISORY` id), an optional cleanup you noticed while
-fixing a blocking finding (the blocking finding itself is still fixed now), or
-a CodeYam improvement on a client project:
+**Too big → plan, findings left visible, never a question.** Write a plan for
+the fix, and leave its findings exactly where they are:
 
 ```bash
 codeyam-editor editor plan-create --source codeyam-audit --prefix audit \
-  --mode backend --title "<what the follow-up is>" --body-file <path> \
-  --owns "<ID>_ADVISORY:<subject>"   # optional; prints the slug
+  --mode backend --title "<what the fix is>" --body-file <path> \
+  --owns "<ID>:<subject>" --owns "<ID>:<subject>"   # prints the slug
 ```
 
-`--owns` claims only `_ADVISORY` ids: `<ID>:<subject>`, where the subject is
-the item's name exactly as the audit prints it, or `<ID>` alone for the whole
-finding. `plan-create --source codeyam-audit` refuses (exit `2`) a claim on any
-merge-blocking id and names the recovery instead. While the plan is queued,
-every audit labels the claimed findings `(owned by plan <slug>)` and lists them
-in the JSON `ownedBy[]` array; a claim on a finding that no longer fails shows
-up under `staleOwnershipClaims[]` — drop it from that plan's `owns:`.
+Pass one `--owns` per finding item the plan will fix: `<ID>:<subject>`, where
+the subject is the item's name exactly as the audit prints it (for a coverage
+row `name (path)`, the bare `name` is enough), or `<ID>` alone for the whole
+finding. `plan-create` refuses an id that is not on the `audit --only ?` list.
+From then on, while the plan is queued, every audit labels those findings
+`(owned by plan <slug>)` in text and lists them in the JSON `ownedBy[]` array
+(`{id, item, plan}`). The label never changes the verdict: owned findings still
+fail. A claim on a finding that no longer fails shows up under
+`staleOwnershipClaims[]` — drop it from that plan's `owns:`.
 
-**Human-only blockers get one question, never a plan.** The one genuine
-exception to "fix it now" is a finding only the user can unblock: a secret only
-they hold, a paid external service, or — in client mode — a defect inside the
-installed editor this run may not rebuild. Ask once, naming the finding and the
-concrete options (provide X / accept it into the baseline with a
-justification). Never write a plan as a stand-in for the answer.
-
-Do **not** baseline a merge-blocking finding on your own judgement — not with a
-`plan:` justification, not with any other. CLAUDE.md's "No deferral
-primitives" rule forbids it: a suppression that points at a plan outlives the
-plan the day the plan is pruned or completed without the fix, and nothing
-gate-strength notices. (The exceptions are the user's answer to a human-only
-blocker question and the indistinguishable-capture case under "Accepting a
-finding into the audit baseline" below.)
+Do **not** baseline those findings — not with a `plan:` justification, not with
+any other. CLAUDE.md's "No deferral primitives" rule forbids it: a suppression
+that points at a plan outlives the plan the day the plan is pruned or completed
+without the fix, and nothing gate-strength notices. The findings keep failing
+the strict audit, so `session-finalize` / `verify-full-finalize` will not pass
+and the branch is **not merge-ready** until the plan lands. That is the honest
+state. (The one exception is a capture-timing collision the user explicitly
+approves baselining. See the `SCENARIO_DISTINCT_CAPTURE_COLLISION` rule below.)
+Carry on with every other fix in this pass, then end at step 7's ship
+question naming each open finding and the plan slug that owns it.
 
 **Never weaken a check to pass it, and never make an empty commit.** Do not
 lower a coverage floor, raise a size budget, relax a severity, widen a
@@ -1105,9 +1005,11 @@ no files is refused.
 The rules:
 
 - **Unregistered-entity wall (`SOURCE_HAS_UNREGISTERED_ENTITY` and friends).**
-  Register every entity in this pass, inherited ones included, with the
-  glossary discipline (a real description, a test where the entity has logic).
-  A long wall is long work, not a reason to plan it.
+  At or under the bar: register every entity in this pass, with the glossary
+  discipline (a real description, a test where the entity has logic). Above
+  the bar: register what belongs to this branch's own diff (the `--scope diff`
+  rows of `registry-query` / `evidence-query`), then write a plan for the
+  inherited remainder and leave it visible.
 - **Ambiguous classifications** — is this a test fixture? derive-generated?
   testable pure logic or an untestable shim? Apply the written discipline:
   `glossary-skip-add` only for a genuine `test-fixture` / `derive-generated`
@@ -1123,12 +1025,12 @@ The rules:
   only when its tally reports `lowered 0` (the same check the finalize's
   size refusal names) — a non-zero count means it rewrote ceilings beyond the
   growth being accepted; shrink those files instead.
-  For each re-recorded file this branch grew by more than 25 lines, write a
-  paydown plan with `plan-create --prefix audit` (a non-blocking follow-up:
-  the re-record already clears the finding) and list it in the report.
+  For each re-recorded file this branch grew by more than the 25-line bar
+  above, write a paydown plan (`plan-create --prefix audit`) and list it
+  in the report.
 - **A `SCENARIO_DISTINCT_CAPTURE_COLLISION` (two scenarios that should differ
-  capture identical) is root-caused first and fixed in this pass, in this
-  order — no "fix it now or plan it?" question.** It is always fixed now.
+  capture identical) is root-caused first and decided in this order — no
+  "fix it now or plan it?" question.** The rules below already answer that.
   1. **Probe.** Add a temporary `waitFor` interaction step to the scenario
      that should look different, targeting text or a selector that only its
      state renders, then recapture that one scenario. `waitFor` holds the
@@ -1136,7 +1038,7 @@ The rules:
      two causes apart. Remove the probe step afterwards.
   2. **The probe times out → the interaction is dead.** Typical causes: a
      wrong target, a handler that never fires, or a mock that never produces
-     the state. This is a scenario fix. Fix the scenario
+     the state. This is a scenario fix, under the bar. Fix the scenario
      definition or its data in this pass, recapture, and confirm the
      collision clears.
   3. **The probe passes but the captures still match → a capture-timing
@@ -1144,18 +1046,23 @@ The rules:
      on `gethelpfooterlinks-clipboard-blocked ==
      gethelpfooterlinks-with-transcript`: "Copied ✓" resets after 2 s, and
      the post-click stability wait runs past that on the virtual clock. The
-     fix changes the capture harness's timing. **On self-host, fix the
-     capture timing in this pass** (with a test pinning the new timing),
-     recapture, and confirm the collision clears. No plan.
-  4. **On a client project, ask the baseline question directly.** The capture
-     harness lives in the installed editor, which this run may not rebuild,
-     so it is a human-only blocker. Ask once whether to accept it into the
-     baseline so the branch can merge, and say what each answer does:
-     baseline it now with a justification naming the timing cause, or leave
-     it visible so the branch is not merge-ready. List the harness fix under
-     **CodeYam improvements**. Only the user's answer can make this exception
-     to "Do not baseline a merge-blocking finding" above; never baseline it
-     on your own judgement.
+     fix changes the capture harness's timing, a shared boundary every
+     scenario passes through, so it is **over the bar**. Write the plan
+     without asking (`plan-create --owns
+     "SCENARIO_DISTINCT_CAPTURE_COLLISION:<a> == <b>"`).
+  4. **The baseline question is the only one this finding may raise, and it
+     is asked at most once, after the plan exists.** A timing collision is
+     not the indistinguishable case in the next rule: the plan will let a
+     capture tell the two states apart. By default it therefore stays
+     visible, like any plan-owned finding, and the branch waits for the plan.
+     If no scenario-side change can distinguish the state today, ask the user
+     once whether to accept it into the baseline so the branch can merge
+     first. Name the plan slug that owns it and say what each answer does:
+     baseline it now, with a justification that cites the plan, or leave it
+     visible so the branch is not merge-ready until the plan lands. Only the
+     user's answer can make this exception to "Do not baseline those
+     findings" above. Never baseline it on your own judgement, and never ask
+     about it before the plan is written.
 - **Accepting a finding into the audit baseline** is allowed without asking in
   exactly one case: a finding the check's own documentation says a
   capture or test cannot distinguish (e.g. a genuine
@@ -1206,9 +1113,9 @@ The rules:
 > not a large project — the per-entry re-parse that once made it run 19
 > minutes silent now trips a `BLOCKED:` memory ceiling instead.
 >
-> This is how you size the work this pass owes. The run report states the
-> spend that was made, with the measured number and which projection it came
-> from.
+> This is what you measure the "too big" bar against. The run report states the
+> spend that was made (with the measured number and which projection it came
+> from) and the plans written for the rest.
 
 > GOTCHA — **`SLUG_FILE_EXCEEDS_BUDGET`: lift or split, never reflow.** The
 > finding names a step-library slug over its line budget, and the obvious
@@ -1240,10 +1147,10 @@ The rules:
 > than absolute — check the fixture before assuming a line is untouchable.
 
 This is the convergence contract in practice: each run fixes all the mechanical
-drift it can, decides every judgment call by the rules above, fixes every
-merge-blocking finding (environment and app bugs included), and keeps going. It
-ends merge-ready, with a report of the decisions made and any follow-up plans
-written for non-blocking work.
+drift it can, decides every judgment call by the rules above, writes a plan for
+what is too big while leaving its findings visible, and keeps going. It ends
+merge-ready — or, when a too-big plan owns open findings, with everything else
+done — with a report of the decisions made and the plans written.
 
 ---
 
@@ -1498,9 +1405,6 @@ crashed as it was about to start a sweep of about an hour.
 > the page, which the capture guard rejects on; such errors are normally
 > suppressed in the app's own dev-server configuration, so read that file
 > first — a project that documented its own escape hatch is one read away.
-> That one cause is **repaired in this pass** (step 4b's environment order:
-> `server-identity` → `restart-dev-server` or the dev-server log's named fix),
-> then the recapture is re-run. It is never a reason to plan the screenshots.
 
 > GOTCHA — **`env.*` overrides do not reach a running app.** `codeyam-editor
 > editor config-override env.FOO bar` writes the value and live-reloads the
@@ -1632,12 +1536,12 @@ precondition the next would otherwise refuse on, one refusal per launch:
 This is the expensive loop; still aim to run it *once*, cleanly — but two
 properties now make its cost proportional to the change rather than flat.
 
-**The cheap gates report first.** `verify-build` and the cross-target build run
+**The cheap gates fail fast.** `verify-build` and the cross-target build run
 as a hoisted `Phase 0.5/5` pre-flight, ahead of the full suite,
 and their positions at Phase 4 / 4b become a no-op re-check. So a
 cargo-fmt, clippy, tsc, windows-portability, shell-tests, date-rot or
-cross-target failure is printed within minutes, not at minute 57. The run then
-keeps going to find the rest (see *A red finalize lists every failure* below).
+cross-target failure surfaces in minutes instead of surfacing at minute 57
+of an otherwise-passing run.
 
 **A re-run after a small fix is no longer full price.** Each phase records a
 fingerprint of the inputs it actually consumes, and a later run skips a
@@ -1670,8 +1574,10 @@ codeyam-editor editor audit --only <INVARIANT_ID> # the fix loop, one finding at
 
 Drive every non-`_ADVISORY` finding to zero — fix it, register it, or (only in
 4b's one sanctioned case: a finding a capture cannot distinguish) accept it by
-name with `audit-baseline-add` — and only then start the finalize. A
-finalize started with a gating finding
+name with `audit-baseline-add` — and only then start the finalize. If a
+finding is owned by a too-big plan from step 4b, do **not** start the
+finalize: it would block on that finding. Skip to the run report and the ship
+question below, which names the finding and its plan. A finalize started with a gating finding
 already known will block at Phase 0.6, after paying the full pre-audit cost
 described below, to tell you what the `audit` you already ran told you.
 `audit --only` answers the same question for a fraction of a full audit's cost
@@ -1746,21 +1652,6 @@ codeyam-editor editor session-finalize [--linux] 2>&1 | tee /tmp/codeyam-audit-f
 Each `MANDATORY when` above is a condition to check, not an option to weigh:
 when it holds, the step is not skippable, and when it does not hold, skip
 the step rather than run it for reassurance.
-
-**A red finalize lists every failure. Fix them all, then re-run once.** A
-failing stage no longer ends the run. Every later stage whose inputs are intact
-still runs, and the run ends red listing each failure with its own `Next valid
-action:` line, the first failure first. The `--linux` suite's red is listed too,
-beside the local reds. A stage that consumes a red one (Phase 2 after a red
-Phase 1, Phase 4 after a red Phase 0.5) is reported `blocked by <stage>` instead
-of being run on bad input. Expect it to clear once that stage is fixed. It is
-not a separate finding. So do not fix the first failure and re-launch. That was
-the 5–8-run loop this replaces. Read the whole listing, fix every failure in one
-pass, verify the edits with step 6a's narrowed run, and re-run the finalize
-once. Stages that passed recorded their fingerprints, so the confirming run
-skips any whose inputs you did not touch. The marker is still stamped only when
-nothing failed. `--fail-fast` brings back stop-at-first for a human who wants
-it. Do not use it in this procedure.
 
 > GOTCHA (self-host mode only — `hosted-e2e` is a codeyam-editor-repo static
 > check; a client project never has it, and in client mode you never run
@@ -1957,12 +1848,22 @@ questions.
   so. Run `codeyam-editor editor audit-hold release` first, so pushes to the
   branch resume.
 
-**A failing non-advisory finding at this point means step 4b is not
-finished.** Go back and fix it; a plan is never the answer to a merge-blocker.
-The only finding that may still be open here is a human-only blocker whose
-question (step 4b) the user has not answered yet. Then nothing is pushed or
-merged, and the report names that finding and the question it waits on. A
-standing yes (`scheduled-merge`) never merges past it — stop and report.
+**When a too-big plan from step 4b owns open findings**, the branch never
+reached `verify-full-finalize` exit 0, so it is not merge-ready: nothing is
+pushed or merged (`editor push` would refuse the uncovered range anyway). The
+run report lists each open finding beside the plan slug that owns it. Take
+that list from the audit's `ownedBy[]` array (`editor audit --format json`),
+not by cross-referencing plans by hand. A failing finding absent from
+`ownedBy[]` is owned by no plan, and the report must say so. The ship
+question says so plainly and offers what is still possible, e.g.:
+
+> *"Everything else is fixed. 3 problems remain that need a bigger change, so
+> I wrote a plan for them; the branch can't merge until that plan is done.
+> Start that plan now?"*
+
+A yes runs that plan; a no leaves it queued and the branch unmerged. This
+holds under `scheduled-finalize` and `scheduled-merge` too: a standing yes
+never merges past a finding the run left visible — stop and report.
 
 `scheduled-merge` is a standing yes (see "Scheduled invocation" at the top);
 `scheduled-finalize` does not ask — it stops and reports, with the ship
@@ -2140,14 +2041,14 @@ failure signature matches first.
 skill's job, not an outward action — the default is "root-cause and fix," and
 the ship question's yes already authorized the loop. A genuine fork (approach A
 vs B with real ripple) is **decided, not asked**: take the approach that changes
-less behavior, and fix the red check. A follow-up plan may record a larger
-cleanup, but the red check itself is fixed before merge.
+less behavior. If both are large, write a plan for the bigger fix (step 4b) and
+land the smaller one. A red check the plan owns stays red — do not merge past
+it; stop and report it beside its plan slug.
 
 **The one re-ask.** If a fix made after the ship question's yes changes behavior
 beyond the red check itself — not just the failing test or its direct cause —
 ask the ship question again, plainly saying what changed: the user approved a
-different diff. Fixing an app bug that makes a red check fail is the job
-itself, not a behavior change beyond it, so it never triggers the re-ask.
+different diff.
 
 **Iterate on the narrowest CI that can answer — one full PR run, at the end.**
 A full PR run answers every platform at once, and that is the only reason to
@@ -2546,19 +2447,7 @@ reported the identical `[FAIL] windows-clippy` in ~1.5 minutes.
   whenever it detects compile-affecting platform surface, and FAILS on a real
   cross-target compile/clippy error (missing toolchains SKIP with an install
   hint, never block). So the gate and this guidance reinforce each other — do not treat
-  `cross-check` as optional when the branch touches platform surface.
-  **Which OSes need a check is read from CI, never decided by grepping one
-  workflow.** The cross-platform advisory ends with a `CI builds for:` line
-  naming every OS the project's workflows build (runner labels, matrix
-  `target:` / `os:` values, `--target` flags) and the file and job each comes
-  from. Phase 4b and `cross-check` refuse (exit `2`) when CI builds an OS that
-  no `crossTargetChecks` entry covers. A native Linux lint covers Linux only.
-  Run the recovery the refusal names (`configure-test-commands` on a Rust
-  stack). Never conclude "`windows-check` doesn't apply" while that line names
-  Windows. On fleet VM f702-3 an agent read only `ci.yml`, called Windows out of
-  scope, and `release.yml`'s Windows build then failed on new
-  `#[cfg(unix)]` socket code. A local `cargo check --target
-  x86_64-pc-windows-gnu` reproduced it in minutes. A
+  `cross-check` as optional when the branch touches platform surface. A
   cross-target `[PASS]` is a COMPILE verdict, and the line now says so
   (`compiled for this target only; no test ran on it`). Do not read it as
   "the platforms are verified" — on `editor-improvements-99` both CI escapes

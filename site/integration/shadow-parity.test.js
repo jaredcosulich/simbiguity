@@ -1,6 +1,8 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 
 import {
@@ -21,8 +23,10 @@ import {
   findChromeBinary,
   isCiOrRequired,
   loadPlaywright,
+  removeProfileDir,
   resolveWebGL2Backend,
   runInWebGL2Browser,
+  terminateChildProcess,
 } from "../../scripts/shader-parity/webgl2-harness.js";
 import {
   launchAndRenderCascadeSelection,
@@ -71,6 +75,52 @@ function getSharedShadowParityRun() {
 }
 
 describe("shader-parity harness and runner helpers", () => {
+  // Verifies terminateChildProcess stops the whole browser process group: a helper the main process started (like Chrome's GPU process) must not outlive it and keep writing the profile.
+  it("terminates a detached browser together with the helpers it started", async () => {
+    const child = spawn("sh", ["-c", "sleep 30 & echo $!; wait"], {
+      stdio: ["ignore", "pipe", "ignore"],
+      detached: true,
+    });
+    const helperPid = await new Promise((resolve) => {
+      child.stdout.once("data", (buf) => resolve(Number(String(buf).trim())));
+    });
+    assert.ok(helperPid > 0);
+    await terminateChildProcess(child, 500);
+    const deadline = Date.now() + 3000;
+    let helperAlive = true;
+    while (helperAlive && Date.now() < deadline) {
+      try {
+        process.kill(helperPid, 0);
+        await new Promise((r) => setTimeout(r, 50));
+      } catch {
+        helperAlive = false;
+      }
+    }
+    assert.equal(helperAlive, false, "the helper process outlived the browser");
+  });
+
+  // Verifies removeProfileDir deletes a temp profile, and that a profile it cannot delete is reported (false) rather than thrown, so cleanup never fails a parity check.
+  it("removes a browser profile and reports, not throws, when it cannot", () => {
+    const base = fs.mkdtempSync(path.join(os.tmpdir(), "simbiguity-profile-test-"));
+    const profile = path.join(base, "profile");
+    fs.mkdirSync(path.join(profile, "Default"), { recursive: true });
+    fs.writeFileSync(path.join(profile, "Default", "Preferences"), "{}");
+    assert.equal(removeProfileDir(profile), true);
+    assert.equal(fs.existsSync(profile), false);
+
+    const locked = path.join(base, "locked");
+    fs.mkdirSync(path.join(locked, "Default"), { recursive: true });
+    fs.writeFileSync(path.join(locked, "Default", "Cookies"), "x");
+    fs.chmodSync(path.join(locked, "Default"), 0o555);
+    try {
+      const runningAsRoot = typeof process.getuid === "function" && process.getuid() === 0;
+      if (!runningAsRoot) assert.equal(removeProfileDir(locked), false);
+    } finally {
+      fs.chmodSync(path.join(locked, "Default"), 0o755);
+      fs.rmSync(base, { recursive: true, force: true });
+    }
+  });
+
   // Detects CI and explicit required-mode env flags cleanly.
   it("recognizes CI and required-parity environment flags", () => {
     assert.equal(isCiOrRequired({}), false);

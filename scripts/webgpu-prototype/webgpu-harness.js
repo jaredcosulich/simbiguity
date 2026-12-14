@@ -15,7 +15,12 @@ import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { spawn } from "node:child_process";
-import { findChromeBinary, loadPlaywright } from "../shader-parity/webgl2-harness.js";
+import {
+  findChromeBinary,
+  loadPlaywright,
+  removeProfileDir,
+  terminateChildProcess,
+} from "../shader-parity/webgl2-harness.js";
 
 /** Chromium flags enabling headless WebGPU (Dawn + Vulkan SwiftShader fallback). */
 export const WEBGPU_HEADLESS_ARGS = Object.freeze([
@@ -228,7 +233,7 @@ export async function evaluateWebGpuWithCdp(chromePath, originUrl, pageFn, arg, 
   const child = spawn(
     chromePath,
     buildWebGpuCdpChromeArgs(chromePath, userDataDir, originUrl),
-    { stdio: ["ignore", "ignore", "pipe"] },
+    { stdio: ["ignore", "ignore", "pipe"], detached: true },
   );
   try {
     const port = await waitForDevToolsPort(child, timeoutMs);
@@ -243,11 +248,8 @@ export async function evaluateWebGpuWithCdp(chromePath, originUrl, pageFn, arg, 
     );
     return res?.result?.value;
   } finally {
-    child.kill("SIGTERM");
-    await new Promise((r) => setTimeout(r, 150));
-    // Chrome's helper processes can still be writing the profile after
-    // SIGTERM; retry instead of failing on ENOTEMPTY.
-    fs.rmSync(userDataDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    await terminateChildProcess(child);
+    removeProfileDir(userDataDir);
   }
 }
 

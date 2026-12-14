@@ -269,24 +269,53 @@ export function buildCdpChromeArgs(chromePath, userDataDir) {
   ];
 }
 
-/** Terminates a spawned browser process cleanly with SIGTERM and a SIGKILL fallback. */
-async function terminateChildProcess(child, graceMs = 1500) {
-  if (child.exitCode !== null || child.killed) return;
-  child.kill("SIGTERM");
-  await new Promise((resolve) => {
-    const killTimer = setTimeout(() => {
-      try {
-        child.kill("SIGKILL");
-      } catch {
-        // Process already gone.
-      }
-      resolve();
-    }, graceMs);
-    child.once("exit", () => {
-      clearTimeout(killTimer);
-      resolve();
+/**
+ * Sends `signal` to a browser spawned with `detached: true` and to every
+ * helper process in its process group (GPU, renderer, crashpad). Signalling
+ * only the main process leaves helpers alive and still writing the profile.
+ */
+function signalBrowserGroup(child, signal) {
+  if (!child.pid) return;
+  try {
+    process.kill(-child.pid, signal);
+  } catch {
+    try {
+      child.kill(signal);
+    } catch {
+      // Process already gone.
+    }
+  }
+}
+
+/** Terminates a spawned browser and its helpers with SIGTERM and a SIGKILL fallback. */
+export async function terminateChildProcess(child, graceMs = 1500) {
+  if (child.exitCode === null && child.signalCode === null) {
+    signalBrowserGroup(child, "SIGTERM");
+    await new Promise((resolve) => {
+      const killTimer = setTimeout(resolve, graceMs);
+      child.once("exit", () => {
+        clearTimeout(killTimer);
+        resolve();
+      });
     });
-  });
+  }
+  // Helpers may outlive the main process; make sure none are left.
+  signalBrowserGroup(child, "SIGKILL");
+}
+
+/**
+ * Removes a temporary browser profile. Cleanup is best effort: a helper that
+ * is still exiting can recreate a file mid-removal (ENOTEMPTY), and a leftover
+ * temp directory must not turn a passing parity check into a failure.
+ */
+export function removeProfileDir(dir) {
+  try {
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    return true;
+  } catch (err) {
+    console.warn(`warning: could not remove browser profile ${dir}: ${err.message}`);
+    return false;
+  }
 }
 
 /**
@@ -300,6 +329,7 @@ export async function evaluateWithCdp(chromePath, pageFn, arg, { timeoutMs = 30_
   const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "simbiguity-cdp-"));
   const child = spawn(chromePath, buildCdpChromeArgs(chromePath, userDataDir), {
     stdio: ["ignore", "ignore", "pipe"],
+    detached: true,
   });
 
   try {
@@ -309,10 +339,7 @@ export async function evaluateWithCdp(chromePath, pageFn, arg, { timeoutMs = 30_
     return await sendCdpEvaluate(pageWsUrl, expression, timeoutMs);
   } finally {
     await terminateChildProcess(child);
-    // Chrome's helper processes (GPU, crashpad) can outlive the main process
-    // for a moment and keep writing the profile; retry rather than fail the
-    // test on ENOTEMPTY.
-    fs.rmSync(userDataDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    removeProfileDir(userDataDir);
   }
 }
 

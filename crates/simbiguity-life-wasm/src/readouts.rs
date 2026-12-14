@@ -72,6 +72,7 @@ pub fn format_gamete(gamete: &[Allele], genes: &[Gene]) -> String {
     s
 }
 
+#[inline(never)]
 pub(crate) fn push_kv_f(out: &mut String, key: &str, val: f64, dec: u32) {
     out.push_str(",\"");
     out.push_str(key);
@@ -79,6 +80,7 @@ pub(crate) fn push_kv_f(out: &mut String, key: &str, val: f64, dec: u32) {
     push_fixed(out, val, dec);
 }
 
+#[inline(never)]
 fn push_kv_u(out: &mut String, key: &str, val: u64) {
     out.push_str(",\"");
     out.push_str(key);
@@ -86,6 +88,7 @@ fn push_kv_u(out: &mut String, key: &str, val: u64) {
     push_u64(out, val);
 }
 
+#[inline(never)]
 pub(crate) fn push_kv_bool(out: &mut String, key: &str, val: bool) {
     out.push_str(",\"");
     out.push_str(key);
@@ -93,6 +96,7 @@ pub(crate) fn push_kv_bool(out: &mut String, key: &str, val: bool) {
     out.push_str(if val { "true" } else { "false" });
 }
 
+#[inline(never)]
 pub(crate) fn push_kv_str(out: &mut String, key: &str, val: &str) {
     out.push_str(",\"");
     out.push_str(key);

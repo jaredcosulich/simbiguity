@@ -29,3 +29,29 @@ impl fmt::Display for LifeError {
 
 #[cfg(feature = "std")]
 impl std::error::Error for LifeError {}
+
+#[inline(never)]
+pub(crate) fn check_pos(v: f64, name: &'static str) -> Result<(), LifeError> {
+    if !v.is_finite() || v <= 0.0 {
+        Err(LifeError::InvalidParameter(name))
+    } else {
+        Ok(())
+    }
+}
+
+#[inline(never)]
+pub(crate) fn check_non_neg(v: f64, name: &'static str) -> Result<(), LifeError> {
+    if !v.is_finite() || v < 0.0 {
+        Err(LifeError::InvalidParameter(name))
+    } else {
+        Ok(())
+    }
+}
+
+#[inline(never)]
+pub(crate) fn check_all_pos(items: &[(f64, &'static str)]) -> Result<(), LifeError> {
+    for &(v, name) in items {
+        check_pos(v, name)?;
+    }
+    Ok(())
+}

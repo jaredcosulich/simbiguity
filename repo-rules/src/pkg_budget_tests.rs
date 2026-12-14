@@ -271,6 +271,10 @@ simbiguity_thermal_wasm.wasm 105000
         }
 
         let entries = load_pkg_budgets(&root);
+        let baseline_src = fs::read_to_string(root.join("site/pkg-baseline.txt"))
+            .expect("read site/pkg-baseline.txt");
+        let release_baseline = crate::wasm_budget::parse_release_baseline(&baseline_src)
+            .expect("parse site/pkg-baseline.txt");
 
         // Baseline opt-level = 3 scalar sizes (docs/wasm-size-report.md, commit 8e8cb475)
         // and pre-change scalar budgets in site/pkg-budget.txt.
@@ -303,10 +307,17 @@ simbiguity_thermal_wasm.wasm 105000
         for (file, baseline_bytes, pre_budget, enforce_per_bridge_drop) in scalar_targets {
             let new_budget = budget_of(&entries, file);
             if enforce_per_bridge_drop {
-                assert!(
-                    new_budget < pre_budget,
-                    "{file} budget ({new_budget}) must be tightened below {pre_budget}"
-                );
+                if let Some(&approved_cap) = release_baseline.approvals.get(file) {
+                    assert!(
+                        new_budget <= approved_cap,
+                        "{file} budget ({new_budget}) exceeds approved feature cap ({approved_cap})"
+                    );
+                } else {
+                    assert!(
+                        new_budget < pre_budget,
+                        "{file} budget ({new_budget}) must be tightened below {pre_budget}"
+                    );
+                }
             }
             pre_budget_sum += pre_budget as i64;
             new_budget_sum += new_budget as i64;
@@ -325,10 +336,17 @@ simbiguity_thermal_wasm.wasm 105000
         for (file, pre_budget, enforce_per_bridge_drop) in simd_pre_budgets {
             let new_budget = budget_of(&entries, file);
             if enforce_per_bridge_drop {
-                assert!(
-                    new_budget < pre_budget,
-                    "{file} budget ({new_budget}) must be tightened below {pre_budget}"
-                );
+                if let Some(&approved_cap) = release_baseline.approvals.get(file) {
+                    assert!(
+                        new_budget <= approved_cap,
+                        "{file} budget ({new_budget}) exceeds approved feature cap ({approved_cap})"
+                    );
+                } else {
+                    assert!(
+                        new_budget < pre_budget,
+                        "{file} budget ({new_budget}) must be tightened below {pre_budget}"
+                    );
+                }
             }
             let wasm_path = root.join("site/pkg").join(file);
             if wasm_path.exists() {

@@ -56,6 +56,16 @@ function makeFakeDoc() {
     "controls-cross",
     "controls-daisyworld",
     "daisyworld-globe-box",
+    "controls-spatial",
+    "spatial-map-card",
+    "slider-diffusion",
+    "val-diffusion",
+    "slider-advection",
+    "val-advection",
+    "spatial-stochastic",
+    "spatial-play",
+    "spatial-step",
+    "spatial-reset",
     "slider-luminosity",
     "val-luminosity",
     "daisy-mode-alive",
@@ -82,7 +92,7 @@ function makeFakeDoc() {
     makeEl(id);
   }
 
-  const tabs = ["cycles", "garden", "vines", "mendel", "daisyworld"].map((scene) =>
+  const tabs = ["cycles", "garden", "vines", "mendel", "daisyworld", "spatial"].map((scene) =>
     makeEl(`tab-${scene}`, { dataset: { scene } }),
   );
   const lvPresets = ["classic", "small", "equilibrium"].map((lvPreset) =>
@@ -183,6 +193,19 @@ describe("controlStates", () => {
     assert.equal(daisy.luminosityText, "1.62");
     assert.equal(daisy.daisyLifelessPressed, true);
     assert.equal(daisy.daisyAlivePressed, false);
+
+    const spatial = controlStates({
+      ...defaultSceneState("spatial"),
+      spatialPreset: "refuge",
+      spatialTool: "refuge",
+      diffusion: 0.18,
+      stochastic: true,
+    });
+    assert.equal(spatial.showSpatial, true);
+    assert.equal(spatial.spatialPressed.refuge, true);
+    assert.equal(spatial.spatialTools.refuge, true);
+    assert.equal(spatial.diffusionText, "0.18");
+    assert.equal(spatial.stochasticPressed, true);
   });
 });
 
@@ -220,6 +243,16 @@ describe("syncControls", () => {
     assert.equal(doc.getElementById("val-luminosity").textContent, "1.15");
     assert.equal(doc.daisyPresets[2].getAttribute("aria-pressed"), "true");
     assert.equal(doc.getElementById("daisy-mode-lifeless").getAttribute("aria-pressed"), "true");
+
+    syncControls(doc, {
+      ...defaultSceneState("spatial"),
+      spatialPreset: "migration",
+      diffusion: 0.15,
+      advection: 2.2,
+    });
+    assert.equal(doc.getElementById("controls-spatial").hidden, false);
+    assert.equal(doc.getElementById("spatial-map-card").hidden, false);
+    assert.equal(doc.getElementById("val-advection").textContent, "2.20");
   });
 });
 

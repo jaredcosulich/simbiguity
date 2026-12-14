@@ -52,5 +52,25 @@ describe("LifeScene and lifeFromExports", () => {
     daisy.setDaisyworld(1.75, false);
     assert.ok(daisy.readouts().total_coverage < 1e-6);
     daisy.free();
+
+    const spatial = api.scene("spatial", { seed: 42 });
+    const spInvasion = spatial.readouts();
+    assert.equal(spInvasion.scene, "spatial");
+    assert.equal(spInvasion.preset, "invasion");
+    assert.equal(spatial.spatialRgba().length, 64 * 64 * 4);
+    assert.ok(spInvasion.total_prey > 10);
+    assert.ok(spatial.chart(0, 320, 200).meshes.length > 0);
+    assert.ok(spatial.chart(1, 320, 200).meshes.length > 0);
+
+    spatial.setSpatial("refuge", 0.18, 0.0, false);
+    const spRefuge = spatial.readouts();
+    assert.equal(spRefuge.preset, "refuge");
+    assert.ok(spRefuge.refuge_ratio > 1.0);
+    spatial.spatialAction("rabbits", 0.25, 0.25, 0.1);
+    spatial.step(0.35);
+
+    spatial.setSpatial("migration", 0.15, 2.2, false);
+    assert.equal(spatial.readouts().preset, "migration");
+    spatial.free();
   });
 });

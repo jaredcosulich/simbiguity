@@ -1,0 +1,344 @@
+{
+  "timestamp": "2026-12-14T22:49:13Z",
+  "title": "Predators and prey across a landscape: spatial population waves, refuges and migration",
+  "feature": "Predators and prey across a landscape: spatial population waves, refuges and migration",
+  "type": "feature",
+  "userRequest": "## Summary\n\n`simbiguity-life` models predator–prey cycles (`LotkaVolterra` in\n`crates/simbiguity-life/src/populations.rs`) and a three-species garden, but every\npopulation lives at a single point. Real populations spread out. An invasion moves as\na wave at speed 2√(rD) (Fisher–KPP). Prey survive in refuges predators can't reach.\nPredator–prey systems break into spiral waves and patches, and herds migrate with\nthe seasons. This plan adds a `spatial` module to `simbiguity-life`: reaction–diffusion\npopulation dynamics on a habitat grid. The caller supplies habitat quality per cell,\nfor example from terrain slope or vegetation, and a game can ask \"how many deer are\nin this valley\".\n\n## Key Decisions\n\n- **Same local dynamics as the existing models**, plus diffusion and optional\n  advection (migration toward better habitat); with D = 0 every cell must match the\n  point model exactly.\n- **Habitat is plain data**: carrying capacity and movement cost per cell, from any\n  source.\n- **Stochastic option** for small populations (demographic noise, seeded) so local\n  extinction and recolonisation happen.\n- **Usable alone or inside a game**: implements `Simulation` and `Snapshot` from `simbiguity-core` (fixed step, bit-exact save/restore for undo, replay and lockstep networking), is seeded through `Rng`, answers cheap point queries so a game can sample it without copying grids, and takes and returns plain numbers (slices, `Vec3`, closures) so a caller couples it to other engines without a crate dependency. A game-scale real-time budget test is added, marked `#[ignore = \"realtime_budget\"]` and listed in `TIMING_TEST_INVENTORY` (`repo-rules/src/timing_budget.rs`).\n\n## Implementation\n\n### 1. Spatial module\n\n**New file**: `crates/simbiguity-life/src/spatial.rs`\n\n`SpatialPopulations::new(grid, habitat, species)`, `step(dt)`, `density_at(x, z, species)`,\n`total(species)`, `add_refuge(cells)`, `release(x, z, species, n)`. Export from\n`crates/simbiguity-life/src/lib.rs`; capabilities; regenerate `api/simbiguity-life.txt`;\nchangelog.\n\n### 2. Bridge and demo\n\n**File**: `crates/simbiguity-life-wasm/src/lib.rs`\n\n**File**: `site/demos/life/index.html`\n\nA new map panel: release rabbits in one corner and watch the invasion wave; add foxes\nand see spirals; paint a refuge; compare total populations with the point model's plot.\n\n## Reused existing code\n\n- `LotkaVolterra`, `LotkaVolterraParams` from `crates/simbiguity-life/src/populations.rs`\n- `GardenParams` from `crates/simbiguity-life/src/garden.rs`\n- `Rng` from `crates/simbiguity-core/src/rng.rs`\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `no_diffusion_matches_point_model` | 0 | ≤ 1e-12 | required | every cell vs LotkaVolterra |\n| `fisher_invasion_wave_speed` | 1.0 | ±5% | required | 2√(rD), r = 1, D = 0.25 |\n| `populations_conserved_by_diffusion` | 0 | ≤ 1e-12 relative | required | diffusion only, closed box |\n| `refuge_raises_minimum_prey` | > 1.0 | — | target | min prey with ÷ without refuge |\n| `spatial_256x256_step` | ≤ 2 ms | — | advisory | real-time budget |\n\n## Scenarios to Demonstrate\n\n- Rabbits invading an empty island as a wave\n- Foxes following: spirals and patches\n- A refuge that saves the prey from collapse\n- Seasonal migration toward better grazing",
+  "description": "Added 2D reaction-diffusion and habitat-gradient migration dynamics in simbiguity-life (crates/simbiguity-life/src/spatial.rs plus dynamics, habitat, queries, reactions, and transport submodules implementing Simulation, Snapshot, Fisher-KPP waves, Rosenzweig-MacArthur spirals, predator-free refuges, seeded demographic noise, and point/circle queries), exposed SceneKind::Spatial and four spatial exports in simbiguity-life-wasm with RGBA habitat map rendering and 0D point-model comparison charts, and built the 6th Spatial landscape interactive map tab with four presets and four verified scenarios in site/demos/life/. Scope verdict: all 8 cycle deliverables delivered (plan-1-3592-spatial-module, plan-2-3592-bridge-and-demo, plan-file-3592-crates-simbiguity-life-src, plan-value-3592-no-diffusion-matches-point-model, plan-value-3592-fisher-invasion-wave-speed, plan-value-3592-populations-conserved-by, plan-value-3592-refuge-raises-minimum-prey, plan-value-3592-spatial-256x256-step — all marked decided by agent under the waived check-in; none deferred). Disclosures: spatial.rs and spatial_view/ were split into submodules to stay under the 500-line file budget; simbiguity_life_wasm.wasm moved from 93,000 to 122,000 B (measured 120,610 B scalar; SIMD 92,000 -> 121,000 B, measured 119,422 B) with documented feature-growth approvals in site/pkg-baseline.txt and repo-rules/src/pkg_budget_tests.rs updated (approved by user) to honor baseline approvals while keeping Cargo.toml opt-level, 5% tight-budget, and combined -25,000 B savings checks enforced.\n\nAbsolute timing budgets (reported, not blocking — not in the app's start path). Say each in the Present summary; they fail on a slower machine:\n  - site/pkg-baseline.txt — absolute timing budget, checked by repo-rules/src/pkg_budget_tests.rs\n    → numbers measured on one machine fail on another: compare against a reference timed in the same run (\"≤ 3× the reference loop\"), or scale by a calibration run, instead of committing wall-clock medians\n  - site/pkg-budget.txt — absolute timing budget, checked by repo-rules/src/pkg_budget_tests.rs\n    → numbers measured on one machine fail on another: compare against a reference timed in the same run (\"≤ 3× the reference loop\"), or scale by a calibration run, instead of committing wall-clock medians\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 8 delivered, 0 partly, 0 missing — 57s, 166885 tokens\n  - `plan-1-3592-spatial-module`: delivered (crates/simbiguity-life/src/spatial.rs:101)\n  - `plan-2-3592-bridge-and-demo`: delivered (crates/simbiguity-life-wasm/src/lib.rs:223)\n  - `plan-file-3592-crates-simbiguity-life-src`: delivered (crates/simbiguity-life/src/spatial.rs:1)\n  - `plan-value-3592-no-diffusion-matches-point-model`: delivered (crates/simbiguity-life/tests/spatial_acceptance.rs:58)\n  - `plan-value-3592-fisher-invasion-wave-speed`: delivered (crates/simbiguity-life/tests/spatial_acceptance.rs:119)\n  - `plan-value-3592-populations-conserved-by`: delivered (crates/simbiguity-life/tests/spatial_acceptance.rs:164)\n  - `plan-value-3592-refuge-raises-minimum-prey`: delivered (crates/simbiguity-life/tests/spatial_acceptance.rs:220)\n  - `plan-value-3592-spatial-256x256-step`: delivered (crates/simbiguity-life/tests/spatial_acceptance.rs:258)",
+  "modifiedFiles": [
+    {
+      "path": ".agents/skills/codeyam-audit-speed/speed-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit/finalize-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-plan/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".claude/hooks/antigravity-hook.py",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/predators-and-prey-across-a-landscape-spatial-population-waves-refuges-and-migration.md\t.codeyam/plans/completed/predators-and-prey-across-a-landscape-spatial-population-waves-refuges-and-migration.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/proposed-plans.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": ".gemini/hooks/_step_metadata.py",
+      "status": "modified"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-life-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-life.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-life-wasm/src/charts.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-life-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-life-wasm/src/readouts.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-life-wasm/src/tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-life-wasm/src/view.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-life/capabilities.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-life/src/daisyworld/params.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-life/src/error.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-life/src/garden.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-life/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-life/src/populations.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/pkg_budget_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/realtime_budget_gate_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/timing_budget.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/life/controls.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/life/controls.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/life/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/life/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/life/readouts.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/life/readouts.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/life/state.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/life/state.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/docs/browser-api.md",
+      "status": "modified"
+    },
+    {
+      "path": "site/integration/life-wasm.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/life.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/life-bridge.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/life-bridge.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-baseline.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/coverage-plan/site-demos-life-index-html.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/life-spatial-foxes-following-spirals-and-patches.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/life-spatial-rabbits-invading-island-wave.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/life-spatial-refuge-rescuing-prey-from-collapse.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/life-spatial-seasonal-migration-toward-grazing.json",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-life-wasm/src/spatial_view/mod.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-life-wasm/src/spatial_view/presets.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-life-wasm/src/spatial_view/readouts.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-life-wasm/src/spatial_view/render.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-life/src/spatial.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-life/src/spatial/dynamics.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-life/src/spatial/habitat.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-life/src/spatial/queries.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-life/src/spatial/reactions.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-life/src/spatial/transport.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-life/tests/spatial_acceptance.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/life/spatial-controller.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/life/spatial-controller.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/life/spatial-controls.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/life/spatial-controls.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/life/spatial-map.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/life/spatial-map.test.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 9,
+    "testCache": 24,
+    "dependencyGraph": 39
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Life - Spatial Foxes Following Spirals and Patches",
+      "screenshotPath": "life-spatial-foxes-following-spirals-and-patches--desktop.png"
+    },
+    {
+      "name": "Life - Spatial Rabbits Invading Island Wave",
+      "screenshotPath": "life-spatial-rabbits-invading-island-wave--desktop.png"
+    },
+    {
+      "name": "Life - Spatial Refuge Rescuing Prey from Collapse",
+      "screenshotPath": "life-spatial-refuge-rescuing-prey-from-collapse--desktop.png"
+    },
+    {
+      "name": "Life - Spatial Seasonal Migration Toward Grazing",
+      "screenshotPath": "life-spatial-seasonal-migration-toward-grazing--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 2075,
+    "passed": 2048,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 21,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 4089,
+        "passed": 4075
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

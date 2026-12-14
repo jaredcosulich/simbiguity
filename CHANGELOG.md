@@ -43,6 +43,7 @@ update.
 
 ## [Unreleased]
 
+- **Spatial predator–prey populations (`simbiguity-life::spatial`, `simbiguity-life-wasm`, `site/demos/life/`).** Added 2D reaction–diffusion population dynamics on a plain-data `HabitatGrid` (`SpatialPopulations`, `HabitatCell`, `SpeciesConfig`, `SpeciesRole`, `LocalDynamics`, `RosenzweigMacArthurParams`, `SpatialState`, `SpatialInput`, `fisher_wave_speed`) implementing `Simulation` and `Snapshot` with zero-diffusion exact parity against `LotkaVolterra` and `Garden`, Fisher–KPP invasion waves at `2√(rD)`, conservative finite-volume diffusion and upwind habitat-gradient migration, predator-free prey refuges, optional PCG32 demographic noise, and point/circle queries (`density_at`, `density_at_vec3`, `population_in_circle`). Extended `simbiguity-life-wasm` (`life_set_spatial`, `life_spatial_action`, `life_spatial_rgba_ptr`, `life_spatial_rgba_len`) and `site/demos/life/` with an interactive 64×64 landscape map for waves, spirals, refuges, and seasonal migration.
 - **`simbiguity-aeolian` & `simbiguity-aeolian-wasm`** (`aeolian` feature on `simbiguity`): wind-blown sand and snow transport engine implementing Bagnold's fluid threshold and cube-law saltation flux, Werner (1995) cellular slab hopping with 15° leeward shadow zones and angle-of-repose avalanching, age-cohesive snow presets (Li & Pomeroy 1997), and the interactive 3D dunes & snow-drift demo at `site/demos/dunes/`.
 
 ### Added

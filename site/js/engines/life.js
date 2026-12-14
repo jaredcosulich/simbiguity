@@ -1,9 +1,15 @@
 // life.js — the browser API for simbiguity's ecology and Mendelian genetics bridge.
 //
 //   const life = await loadLife("./simbiguity_life_wasm.wasm");
-//   const scene = life.scene("garden"); // cycles, garden, vines, mendel, daisyworld
+//   const scene = life.scene("garden"); // cycles, garden, vines, mendel, daisyworld, spatial
 
-import { CROSS_MODES, LifeScene, SCENES } from "../life-bridge.js";
+import {
+  CROSS_MODES,
+  LifeScene,
+  SCENES,
+  SPATIAL_PRESETS_CODE,
+  SPATIAL_TOOLS,
+} from "../life-bridge.js";
 import { bridgeFromExports, loadBridge } from "./bridge.js";
 
 /** The export prefix of this bridge. */
@@ -35,6 +41,10 @@ export const EXPORTS = Object.freeze([
   "life_set_cycles",
   "life_set_daisyworld",
   "life_set_garden",
+  "life_set_spatial",
+  "life_spatial_action",
+  "life_spatial_rgba_len",
+  "life_spatial_rgba_ptr",
   "life_step",
   "life_text_ptr",
 ]);
@@ -59,7 +69,9 @@ function lifeApi(bridge) {
     bridge,
     SCENES,
     CROSS_MODES,
-    /** Builds a scene by slug ("cycles", "garden", "vines", "mendel", "daisyworld") or numeric code. */
+    SPATIAL_PRESETS_CODE,
+    SPATIAL_TOOLS,
+    /** Builds a scene by slug ("cycles", "garden", "vines", "mendel", "daisyworld", "spatial") or numeric code. */
     scene: (which, { seed = 42 } = {}) => {
       const code = typeof which === "number" ? which : (SCENES[which] ?? SCENES.garden);
       return new LifeScene(bridge.exports, code, seed);

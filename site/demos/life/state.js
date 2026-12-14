@@ -7,7 +7,43 @@ export const SCENE_SLUGS = Object.freeze([
   "vines",
   "mendel",
   "daisyworld",
+  "spatial",
 ]);
+
+export const SPATIAL_PRESETS = Object.freeze({
+  invasion: {
+    code: 0,
+    diffusion: 0.25,
+    advection: 0.0,
+    stochastic: false,
+    tool: "rabbits",
+    label: "Rabbits invading empty island (wave)",
+  },
+  spirals: {
+    code: 1,
+    diffusion: 0.16,
+    advection: 0.0,
+    stochastic: false,
+    tool: "foxes",
+    label: "Foxes following (spirals & patches)",
+  },
+  refuge: {
+    code: 2,
+    diffusion: 0.18,
+    advection: 0.0,
+    stochastic: false,
+    tool: "refuge",
+    label: "Refuge saving prey from collapse",
+  },
+  migration: {
+    code: 3,
+    diffusion: 0.15,
+    advection: 2.2,
+    stochastic: false,
+    tool: "rabbits",
+    label: "Seasonal migration toward better grazing",
+  },
+});
 
 export const DAISYWORLD_PRESETS = Object.freeze({
   brightening: {
@@ -121,6 +157,20 @@ export const SCENE_META = Object.freeze({
     secondaryLegendB: "White daisies (A = 0.75)",
     secondaryLegendC: "Current star L",
   },
+  spatial: {
+    title: "Predators and prey across a landscape — waves, refuges & seasonal migration",
+    blurb:
+      "Populations spread across a 64×64 habitat grid by reaction–diffusion and habitat-gradient migration. Release rabbits to watch a Fisher–KPP invasion wave move at 2√(rD), add foxes to form spirals and patches, paint predator-free refuges to prevent collapse, or track herds following seasonal grazing — compared directly against the well-mixed point model.",
+    primaryPlotTitle: "Spatial vs point model",
+    primaryPlotCaption: "mean density",
+    primaryLegendA: "Spatial prey (rabbits)",
+    primaryLegendB: "Spatial predators (foxes)",
+    primaryLegendC: "Point-model prey (D = 0)",
+    secondaryPlotTitle: "Phase plane (prey, pred)",
+    secondaryPlotCaption: "spatial vs point",
+    secondaryLegendA: "Spatial landscape mean",
+    secondaryLegendB: "Well-mixed point model",
+  },
 });
 
 /** Builds default state for a given scene slug. Pure. */
@@ -142,6 +192,11 @@ export function defaultSceneState(rawScene) {
     daisyPreset: "brightening",
     luminosity: DAISYWORLD_PRESETS.brightening.luminosity,
     lifeless: DAISYWORLD_PRESETS.brightening.lifeless,
+    spatialPreset: "invasion",
+    diffusion: SPATIAL_PRESETS.invasion.diffusion,
+    advection: SPATIAL_PRESETS.invasion.advection,
+    stochastic: SPATIAL_PRESETS.invasion.stochastic,
+    spatialTool: SPATIAL_PRESETS.invasion.tool,
   };
 }
 
@@ -161,6 +216,11 @@ export function stateFromHash(hash) {
     : base.daisyPreset;
   const daisyPresetVals = DAISYWORLD_PRESETS[daisyPreset];
 
+  const spatialPreset = presetParam && Object.hasOwn(SPATIAL_PRESETS, presetParam)
+    ? presetParam
+    : base.spatialPreset;
+  const spatialPresetVals = SPATIAL_PRESETS[spatialPreset];
+
   const num = (key, fallback, lo, hi) => {
     const raw = params.get(key);
     if (raw === null || raw === "") return fallback;
@@ -173,10 +233,20 @@ export function stateFromHash(hash) {
     ? daisyPresetVals.lifeless
     : rawLifeless === "1" || rawLifeless === "true";
 
+  const rawStochastic = params.get("stochastic");
+  const stochastic = rawStochastic === null
+    ? spatialPresetVals.stochastic
+    : rawStochastic === "1" || rawStochastic === "true";
+
+  const rawTool = params.get("tool");
+  const validTools = new Set(["rabbits", "foxes", "refuge", "erase"]);
+  const spatialTool = rawTool && validTools.has(rawTool) ? rawTool : spatialPresetVals.tool;
+
   return {
     ...base,
     preset,
     daisyPreset,
+    spatialPreset,
     prey: num("prey", base.prey, 0.2, 16.0),
     predators: num("predators", base.predators, 0.2, 16.0),
     aphids: num("aphids", presetVals.aphids, 0, 2000),
@@ -189,6 +259,10 @@ export function stateFromHash(hash) {
     seed: Math.round(num("seed", base.seed, 1, 999999)),
     luminosity: num("lum", daisyPresetVals.luminosity, 0.5, 2.0),
     lifeless,
+    diffusion: num("d", spatialPresetVals.diffusion, 0.0, 0.6),
+    advection: num("adv", spatialPresetVals.advection, 0.0, 3.5),
+    stochastic,
+    spatialTool,
   };
 }
 
@@ -211,6 +285,12 @@ export function hashFromState(st) {
       params.set("lum", Number(st.luminosity).toFixed(2));
       if (st.lifeless) params.set("lifeless", "1");
     }
+  }
+  if (scene === "spatial") {
+    if (st.spatialPreset && st.spatialPreset !== "invasion") {
+      params.set("preset", st.spatialPreset);
+    }
+    if (st.stochastic) params.set("stochastic", "1");
   }
   return `#${params.toString()}`;
 }

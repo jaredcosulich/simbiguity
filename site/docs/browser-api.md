@@ -93,7 +93,7 @@ comes next: the render bridge's sun scene is `render_sun_new`,
 | chemistry (reaction rates: letter, painting, radium dial; flames: candle, door draught, oil lamp) | `simbiguity_chemistry_wasm.wasm` | `engines/chemistry.js` |
 | colour (spectra, historical pigments, paint mixing, metamerism) | `simbiguity_colour_wasm.wasm` | `engines/colour.js` |
 | snow (snowfall accumulation, compaction, energy-balance melt, Stefan lake ice) | `simbiguity_snow_wasm.wasm` | `engines/snow.js` |
-| life (Lotka–Volterra predator–prey cycles, 3-species garden food chain, Daisyworld climate regulation, Mendelian Punnett crosses & chi-squared) | `simbiguity_life_wasm.wasm` | `engines/life.js` |
+| life (Lotka–Volterra predator–prey cycles, 3-species garden food chain, Daisyworld climate regulation, spatial reaction–diffusion landscapes, Mendelian Punnett crosses & chi-squared) | `simbiguity_life_wasm.wasm` | `engines/life.js` |
 | wind (3D mass-consistent wind field, log-law boundary layer, ridge speed-up, Kaimal frozen turbulence) | `simbiguity_wind_wasm.wasm` | `engines/wind.js` |
 
 ## Versions
@@ -399,7 +399,7 @@ kelvin, or `0` for CIE daylight (D65).
 | Group | Exports |
 |---|---|
 | status | `life_abi_version`, `life_last_error_len`, `life_last_error_ptr` |
-| simulation | `life_free`, `life_new`, `life_readouts`, `life_run_season`, `life_set_cross`, `life_set_cycles`, `life_set_daisyworld`, `life_set_garden`, `life_step`, `life_text_ptr` |
+| simulation | `life_free`, `life_new`, `life_readouts`, `life_run_season`, `life_set_cross`, `life_set_cycles`, `life_set_daisyworld`, `life_set_garden`, `life_set_spatial`, `life_spatial_action`, `life_spatial_rgba_len`, `life_spatial_rgba_ptr`, `life_step`, `life_text_ptr` |
 | plot | `life_commands_len`, `life_commands_ptr`, `life_draw`, `life_labels_len`, `life_labels_ptr`, `life_mesh_count`, `life_mesh_indices_len`, `life_mesh_indices_ptr`, `life_mesh_vertices_len`, `life_mesh_vertices_ptr` |
 
 ### bioelectric: `simbiguity_bioelectric_wasm.wasm`, `engines/bioelectric.js`

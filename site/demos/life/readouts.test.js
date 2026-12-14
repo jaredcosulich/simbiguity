@@ -145,6 +145,44 @@ describe("formatReadoutRows", () => {
     );
     assert.equal(warming[3][1], "+17.1 K");
   });
+
+  // Spatial readouts format preset-specific metrics for invasion refuge migration and spirals.
+  it("formats spatial landscape readout rows for all four presets", () => {
+    const base = {
+      time: 18.0,
+      grid_nx: 64,
+      grid_nz: 64,
+      mean_prey: 0.42,
+      total_prey: 430.0,
+      mean_predators: 0.18,
+      total_predators: 184.0,
+      point_prey: 0.25,
+      point_predators: 0.3,
+      valley_prey: 65.4,
+      measured_wave_speed: 0.99,
+      expected_wave_speed: 1.0,
+      refuge_ratio: 2.45,
+      refuge_pct: 4.3,
+      herd_z: 22.1,
+      grazing_z: 24.0,
+      diffusion: 0.16,
+      advection: 0.0,
+      stochastic: false,
+    };
+    const inv = formatReadoutRows({ ...base, preset: "invasion" }, "spatial");
+    assert.equal(inv.length, 8);
+    assert.ok(inv[6][1].includes("0.99 vs 1.00"));
+
+    const ref = formatReadoutRows({ ...base, preset: "refuge", stochastic: true }, "spatial");
+    assert.ok(ref[6][1].includes("2.45"));
+    assert.ok(ref[7][1].includes("PCG32"));
+
+    const mig = formatReadoutRows({ ...base, preset: "migration" }, "spatial");
+    assert.ok(mig[6][1].includes("22.1 vs 24.0"));
+
+    const spi = formatReadoutRows({ ...base, preset: "spirals" }, "spatial");
+    assert.ok(spi[6][1].includes("0.16"));
+  });
 });
 
 describe("formatStatusBadge", () => {
@@ -177,6 +215,19 @@ describe("formatStatusBadge", () => {
       "daisyworld",
     );
     assert.equal(daisyBare.tone, "warn");
+
+    assert.equal(
+      formatStatusBadge({ status: "Wave advancing", preset: "invasion", total_prey: 120 }, "spatial").tone,
+      "ok",
+    );
+    assert.equal(
+      formatStatusBadge({ status: "Refuge active", preset: "refuge", total_prey: 90 }, "spatial").tone,
+      "blue",
+    );
+    assert.equal(
+      formatStatusBadge({ status: "Collapsed", preset: "spirals", total_prey: 0.1 }, "spatial").tone,
+      "warn",
+    );
   });
 });
 

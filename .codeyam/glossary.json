@@ -878,7 +878,7 @@
     "testFile": "crates/simbiguity-puzzle/src/lib.rs"
   },
   {
-    "description": "Interactive Living Things showcase page: Lotka-Volterra predator-prey cycles with phase-plane loop, three-species Conservatory predator garden, breeding vines incomplete-dominance cross for cerulean blue blooms, Mendel 1866 peas with chi-squared goodness-of-fit, and Watson and Lovelock 1983 Daisyworld planetary climate regulation.",
+    "description": "Interactive Living Things showcase page: Lotka-Volterra predator-prey cycles with phase-plane loop, three-species Conservatory predator garden, breeding vines incomplete-dominance cross for cerulean blue blooms, Mendel 1866 peas with chi-squared goodness-of-fit, Watson and Lovelock 1983 Daisyworld planetary climate regulation, and Spatial landscape predator-prey waves, refuges and seasonal migration.",
     "filePath": "site/demos/life/index.html",
     "name": "LifePage",
     "scenarios": [
@@ -1830,6 +1830,16 @@
       "ecology"
     ],
     "testFile": "crates/simbiguity-life/src/tests.rs"
+  },
+  {
+    "description": "Clamps Conservatory garden populations strictly below EXTINCTION_THRESHOLD to exact zero.",
+    "filePath": "crates/simbiguity-life/src/spatial/reactions.rs",
+    "name": "absorb_garden_extinction",
+    "tags": [
+      "life",
+      "spatial"
+    ],
+    "testFile": "crates/simbiguity-life/tests/spatial_acceptance.rs"
   },
   {
     "description": "A catalog material's sound absorption coefficients at the six octave bands.",
@@ -3481,6 +3491,16 @@
     "testFile": "site/demos/garden/wind-loop.test.js"
   },
   {
+    "description": "Dispatches the active Living Things demo state to the corresponding LifeScene WASM configurator.",
+    "filePath": "site/demos/life/demo.js",
+    "name": "applySceneState",
+    "tags": [
+      "life",
+      "demo"
+    ],
+    "testFile": "site/smoke.test.js"
+  },
+  {
     "description": "Applies the active preset, glass sliders, and metal/thin-film parameters to the live WASM Materials view.",
     "filePath": "site/demos/materials/demo.js",
     "name": "applySceneState",
@@ -3541,6 +3561,16 @@
     "testFile": "crates/simbiguity-physics/src/world.rs"
   },
   {
+    "description": "Accumulates symmetric diffusive and upwind advective face fluxes into scratch along one grid axis.",
+    "filePath": "crates/simbiguity-life/src/spatial/transport.rs",
+    "name": "apply_axis_fluxes",
+    "tags": [
+      "life",
+      "spatial"
+    ],
+    "testFile": "crates/simbiguity-life/tests/spatial_acceptance.rs"
+  },
+  {
     "description": "Position-based Coulomb static/kinetic friction against a stationary surface with outward unit normal `n` and normal separation `d_n` (single-pass).",
     "filePath": "crates/simbiguity-physics/src/granular/contacts.rs",
     "name": "apply_coulomb_wall_friction",
@@ -3587,6 +3617,16 @@
     "filePath": "crates/simbiguity-physics/src/collide.rs",
     "name": "apply_friction_impulse",
     "testFile": "crates/simbiguity-physics/src/collide.rs"
+  },
+  {
+    "description": "Applies one RK4 substep of three-species Conservatory garden dynamics per cell with refuge protection.",
+    "filePath": "crates/simbiguity-life/src/spatial/reactions.rs",
+    "name": "apply_garden_substep",
+    "tags": [
+      "life",
+      "spatial"
+    ],
+    "testFile": "crates/simbiguity-life/tests/spatial_acceptance.rs"
   },
   {
     "description": "Configures low amber golden-hour sun, warm window portal and sky IBL for the flagship room.",
@@ -3652,6 +3692,26 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "Applies one RK4 substep of local Fisher-KPP logistic growth scaled by each cell's carrying capacity.",
+    "filePath": "crates/simbiguity-life/src/spatial/reactions.rs",
+    "name": "apply_logistic_substep",
+    "tags": [
+      "life",
+      "spatial"
+    ],
+    "testFile": "crates/simbiguity-life/tests/spatial_acceptance.rs"
+  },
+  {
+    "description": "Applies one RK4 substep of local Lotka-Volterra dynamics per cell while suspending predation inside refuges.",
+    "filePath": "crates/simbiguity-life/src/spatial/reactions.rs",
+    "name": "apply_lv_substep",
+    "tags": [
+      "life",
+      "spatial"
+    ],
+    "testFile": "crates/simbiguity-life/tests/spatial_acceptance.rs"
   },
   {
     "description": "Applies semi-implicit Manning bed-friction damping to cell momentum (hu, hv) without ever reversing flow direction.",
@@ -3733,6 +3793,16 @@
     "testFile": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs"
   },
   {
+    "description": "Dispatches one local RK4 ecological reaction substep across all traversable habitat cells.",
+    "filePath": "crates/simbiguity-life/src/spatial/reactions.rs",
+    "name": "apply_reaction_substep",
+    "tags": [
+      "life",
+      "spatial"
+    ],
+    "testFile": "crates/simbiguity-life/tests/spatial_acceptance.rs"
+  },
+  {
     "description": "Applies an explicit EEG reference (Infinity, Single, LinkedEars, or Average) to sensor potentials.",
     "filePath": "crates/simbiguity-bioelectric/src/leadfield.rs",
     "name": "apply_reference",
@@ -3765,6 +3835,16 @@
     "testFile": "crates/simbiguity-physics/src/collide_tests.rs"
   },
   {
+    "description": "Applies one RK4 substep of Rosenzweig-MacArthur Holling Type II dynamics per cell while excluding predators from refuges.",
+    "filePath": "crates/simbiguity-life/src/spatial/reactions.rs",
+    "name": "apply_rm_substep",
+    "tags": [
+      "life",
+      "spatial"
+    ],
+    "testFile": "crates/simbiguity-life/tests/spatial_acceptance.rs"
+  },
+  {
     "description": "Configures desert sun or alpine snow sky clearing, exposure, and directional lights on a Scene.",
     "filePath": "crates/simbiguity-aeolian-wasm/src/scene.rs",
     "name": "apply_sky_and_lights",
@@ -3788,6 +3868,26 @@
       "soft-bodies"
     ],
     "testFile": "crates/simbiguity-physics/src/softbody_tests.rs"
+  },
+  {
+    "description": "Applies PCG32-seeded square-root demographic noise with a local extinction floor across active cells.",
+    "filePath": "crates/simbiguity-life/src/spatial/transport.rs",
+    "name": "apply_stochastic_substep",
+    "tags": [
+      "life",
+      "spatial"
+    ],
+    "testFile": "crates/simbiguity-life/tests/spatial_acceptance.rs"
+  },
+  {
+    "description": "Applies one conservative finite-volume diffusion and upwind habitat-gradient advection substep across all species.",
+    "filePath": "crates/simbiguity-life/src/spatial/transport.rs",
+    "name": "apply_transport_substep",
+    "tags": [
+      "life",
+      "spatial"
+    ],
+    "testFile": "crates/simbiguity-life/tests/spatial_acceptance.rs"
   },
   {
     "description": "Applies `masks` to `base`, thinning clearcoat, breaking up anisotropy, roughening fingerprints, growing rust crust and settling dust on top. `bare_albedo` is the exposed substrate colour revealed where varnish or finish wears through on edges.",
@@ -5797,6 +5897,18 @@
     "testFile": "site/demos/garden/soil-panel.test.js"
   },
   {
+    "description": "Binds pointerdown/pointermove/pointerup painting on the 2D landscape canvas so clicks and drags release rabbits/foxes or paint/erase refuges. @param {HTMLCanvasElement | null} canvas @param {{ getState: () => any, getSim: () => any, draw: () => void }} hooks",
+    "filePath": "site/demos/life/spatial-controller.js",
+    "name": "bindSpatialCanvasBrush",
+    "testFile": "site/demos/life/spatial-controller.test.js"
+  },
+  {
+    "description": "Attaches click and input listeners for all spatial landscape controls in `doc`.",
+    "filePath": "site/demos/life/spatial-controls.js",
+    "name": "bindSpatialControls",
+    "testFile": "site/demos/life/spatial-controls.test.js"
+  },
+  {
     "description": "Wires pointer drags on the tank canvas to stirs of the tank.",
     "filePath": "site/demos/fluids/components/stir-input.js",
     "name": "bindStir",
@@ -6069,6 +6181,17 @@
       "tungsten-filament-bulbs"
     ],
     "testFile": "crates/simbiguity-colour/src/blackbody.rs"
+  },
+  {
+    "description": "Alpha-blends a species overlay RGB colour onto a landscape pixel in place.",
+    "filePath": "crates/simbiguity-life-wasm/src/spatial_view/render.rs",
+    "name": "blend_rgb",
+    "tags": [
+      "life",
+      "wasm",
+      "spatial"
+    ],
+    "testFile": "crates/simbiguity-life-wasm/src/tests.rs"
   },
   {
     "description": "Averages the seen rotation slots for one irradiance probe across all octahedral texels and blends that mean into the displayed irradiance and distance texels with hysteresis.",
@@ -7362,6 +7485,17 @@
     "testFile": "crates/simbiguity-house-wasm/src/house_scene.rs"
   },
   {
+    "description": "Samples prey density along the landscape diagonal into a plot Series showing the travelling Fisher-KPP front profile.",
+    "filePath": "crates/simbiguity-life-wasm/src/spatial_view/render.rs",
+    "name": "build_invasion_transect",
+    "tags": [
+      "life",
+      "wasm",
+      "spatial"
+    ],
+    "testFile": "crates/simbiguity-life-wasm/src/tests.rs"
+  },
+  {
     "description": "Builds the LakeBasin preset with a granite caldera rim, deep bowl floor, and lower southern spillway saddle.",
     "filePath": "crates/simbiguity-terrain/src/presets.rs",
     "name": "build_lake_basin",
@@ -7586,6 +7720,17 @@
       "presets"
     ],
     "testFile": "crates/simbiguity-terrain/tests/unit.rs"
+  },
+  {
+    "description": "Constructs the 64x64 SpatialPopulations simulation, synchronized 0D PointBaseline, and warmup schedule for a SpatialPreset.",
+    "filePath": "crates/simbiguity-life-wasm/src/spatial_view/presets.rs",
+    "name": "build_preset",
+    "tags": [
+      "life",
+      "wasm",
+      "spatial"
+    ],
+    "testFile": "crates/simbiguity-life-wasm/src/tests.rs"
   },
   {
     "description": "Dispatches a SceneKind to its panel and camera preset builder.",
@@ -9311,6 +9456,16 @@
     "testFile": "site/integration/determinism.test.js"
   },
   {
+    "description": "Validates a slice of named scalar parameters with check_pos to share validation logic across models.",
+    "filePath": "crates/simbiguity-life/src/error.rs",
+    "name": "check_all_pos",
+    "tags": [
+      "life",
+      "validation"
+    ],
+    "testFile": "crates/simbiguity-life/src/tests.rs"
+  },
+  {
     "description": "Returns true when scripts/check-all.sh invokes an ignored-test step covering crate_name's test_name after cargo test --workspace.",
     "filePath": "repo-rules/src/reference_convergence_gate.rs",
     "name": "check_all_runs_convergence_after_parallel",
@@ -9528,6 +9683,16 @@
     "testFile": "crates/simbiguity-learn/src/evaluate_tests.rs"
   },
   {
+    "description": "Validates that a scalar parameter is finite and non-negative, returning LifeError::InvalidParameter otherwise.",
+    "filePath": "crates/simbiguity-life/src/error.rs",
+    "name": "check_non_neg",
+    "tags": [
+      "life",
+      "validation"
+    ],
+    "testFile": "crates/simbiguity-life/src/tests.rs"
+  },
+  {
     "description": "Validates that a floating-point aeolian parameter is finite and non-negative.",
     "filePath": "crates/simbiguity-aeolian/src/error.rs",
     "name": "check_non_negative",
@@ -9628,6 +9793,16 @@
       "static-checks"
     ],
     "testFile": "repo-rules/src/static_checks_tests.rs"
+  },
+  {
+    "description": "Validates that a scalar parameter is finite and strictly positive, returning LifeError::InvalidParameter otherwise.",
+    "filePath": "crates/simbiguity-life/src/error.rs",
+    "name": "check_pos",
+    "tags": [
+      "life",
+      "validation"
+    ],
+    "testFile": "crates/simbiguity-life/src/tests.rs"
   },
   {
     "description": "Validates that a floating-point aeolian parameter is finite and strictly positive.",
@@ -10451,6 +10626,17 @@
       "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
       "kind": "platform-glue"
     }
+  },
+  {
+    "description": "Enumerates all grid cell indices within a circular brush or sanctuary radius around a cell center.",
+    "filePath": "crates/simbiguity-life-wasm/src/spatial_view/presets.rs",
+    "name": "circle_cells",
+    "tags": [
+      "life",
+      "wasm",
+      "spatial"
+    ],
+    "testFile": "crates/simbiguity-life-wasm/src/tests.rs"
   },
   {
     "description": "Returns the Circuit class bound to already-instantiated circuits exports, so engines/circuits.js can reuse it after checking the bridge's version.",
@@ -11802,6 +11988,17 @@
     "testFile": "site/demos/rivers/render.test.js"
   },
   {
+    "description": "Branchless-safe f32 clamp onto [0, 1] avoiding panic paths during RGBA landscape rasterization.",
+    "filePath": "crates/simbiguity-life-wasm/src/spatial_view/render.rs",
+    "name": "clamp01_f32",
+    "tags": [
+      "life",
+      "wasm",
+      "spatial"
+    ],
+    "testFile": "crates/simbiguity-life-wasm/src/tests.rs"
+  },
+  {
     "description": "Enforces minimum separation between band-pass low and high cutoff sliders.",
     "filePath": "site/demos/signals/controls.js",
     "name": "clampBandpassPair",
@@ -12358,6 +12555,12 @@
       "3d-rendering"
     ],
     "testFile": "site/demos/circuit-3d/pointer.test.js"
+  },
+  {
+    "description": "Converts a pointer event's client coordinates over `rect` into normalized landscape coordinates `{ u, v }` in `[0, 1]²` (`v = 0` south, `v = 1` north). Returns `null` when `rect` has zero width or height. Pure. @param {number} clientX @param {number} clientY @param {{ left: number, top: number, width: number, height: number }} rect",
+    "filePath": "site/demos/life/spatial-map.js",
+    "name": "clientToLandscapeUv",
+    "testFile": "site/demos/life/spatial-map.test.js"
   },
   {
     "description": "Converts a canvas pointer X coordinate into a surface temperature in °C along the skew-T base axis.",
@@ -14750,16 +14953,6 @@
     "testFile": "site/demos/sea/controller.test.js"
   },
   {
-    "description": "Creates day-of-year, temperature, season preset, sun hour, and wind speed event handlers",
-    "filePath": "site/demos/garden/handlers.js",
-    "name": "createSeasonWindHandlers",
-    "tags": [
-      "plants",
-      "demo"
-    ],
-    "testFile": "site/demos/garden/handlers.test.js"
-  },
-  {
     "description": "Allocates a shadow-map render target, or a point light's cube of them, with a float distance image and a depth buffer.",
     "filePath": "site/js/gl-setup.js",
     "name": "createShadowTarget",
@@ -14768,6 +14961,12 @@
       "shadows"
     ],
     "testFile": "site/js/gl-setup.test.js"
+  },
+  {
+    "description": "Creates spatial playback state and `bindControls` handler callbacks for the Spatial Landscape tab. @param {Document} doc @param {{ getState: () => any, getSim: () => any, applyStateToSim: () => void, syncOnly: () => void, draw: () => void, replaceHash: (hash: string) => void, setIntervalFn?: typeof setInterval, clearIntervalFn?: typeof clearInterval }} hooks",
+    "filePath": "site/demos/life/spatial-controller.js",
+    "name": "createSpatialController",
+    "testFile": "site/demos/life/spatial-controller.test.js"
   },
   {
     "description": "Allocates a render target for CreateTarget: one half-float image, or two plus depth for a scene; frees and throws if the framebuffer is incomplete.",
@@ -18681,6 +18880,12 @@
     ]
   },
   {
+    "description": "Blits the `nx × nz` RGBA landscape buffer onto `canvas` and draws compact compass / grazing telemetry overlays. @param {HTMLCanvasElement} canvas @param {Uint8ClampedArray} rgba @param {Record<string, any>} r",
+    "filePath": "site/demos/life/spatial-map.js",
+    "name": "drawSpatialMap",
+    "testFile": "site/demos/life/spatial-map.test.js"
+  },
+  {
     "description": "Plots one or more one-sided Welch power spectral density curves with an optional vertical reference marker.",
     "filePath": "site/demos/signals/charts.js",
     "name": "drawSpectrum",
@@ -18912,6 +19117,28 @@
     "testFile": "crates/simbiguity-render/src/shadow_pass.rs"
   },
   {
+    "description": "Builds simbiguity-plot running phenotype convergence or expected-vs-observed bar charts for Mendelian crosses.",
+    "filePath": "crates/simbiguity-life-wasm/src/charts.rs",
+    "name": "draw_cross_chart",
+    "tags": [
+      "life",
+      "wasm",
+      "charts"
+    ],
+    "testFile": "crates/simbiguity-life-wasm/src/tests.rs"
+  },
+  {
+    "description": "Builds simbiguity-plot time-series or phase-plane charts for two-species Lotka-Volterra cycles.",
+    "filePath": "crates/simbiguity-life-wasm/src/charts.rs",
+    "name": "draw_cycles_chart",
+    "tags": [
+      "life",
+      "wasm",
+      "charts"
+    ],
+    "testFile": "crates/simbiguity-life-wasm/src/tests.rs"
+  },
+  {
     "description": "Draws the door beside the candle: dark frame, a panel that swings open as the draught builds, and an arrow for moving air only when air is moving.",
     "filePath": "crates/simbiguity-chemistry-wasm/src/flame_picture.rs",
     "name": "draw_door",
@@ -18930,6 +19157,17 @@
       "flames"
     ],
     "testFile": "crates/simbiguity-chemistry-wasm/src/flame_picture.rs"
+  },
+  {
+    "description": "Builds simbiguity-plot 90-day Conservatory garden time-series or aphid-ladybird phase-plane charts.",
+    "filePath": "crates/simbiguity-life-wasm/src/charts.rs",
+    "name": "draw_garden_chart",
+    "tags": [
+      "life",
+      "wasm",
+      "charts"
+    ],
+    "testFile": "crates/simbiguity-life-wasm/src/tests.rs"
   },
   {
     "description": "Draws the candle at its burnt-down length or the oil lamp with its glass chimney, and returns where the wick sits.",
@@ -18985,6 +19223,17 @@
       "audio"
     ],
     "testFile": "crates/simbiguity-audio-wasm/src/render.rs"
+  },
+  {
+    "description": "Builds primary spatial-vs-point population charts and preset-specific secondary transect, migration, or phase charts.",
+    "filePath": "crates/simbiguity-life-wasm/src/spatial_view/render.rs",
+    "name": "draw_spatial_chart",
+    "tags": [
+      "life",
+      "wasm",
+      "spatial"
+    ],
+    "testFile": "crates/simbiguity-life-wasm/src/tests.rs"
   },
   {
     "description": "Paints spectrum amplitudes as bars with faint marks at the textbook resonances.",
@@ -19922,6 +20171,17 @@
       "wind"
     ],
     "testFile": "crates/simbiguity-wind/src/roughness.rs"
+  },
+  {
+    "description": "Interpolates the 0.5-density crossing along the landscape diagonal to track Fisher-KPP wave front radius.",
+    "filePath": "crates/simbiguity-life-wasm/src/spatial_view/readouts.rs",
+    "name": "estimate_front_radius",
+    "tags": [
+      "life",
+      "wasm",
+      "spatial"
+    ],
+    "testFile": "crates/simbiguity-life-wasm/src/tests.rs"
   },
   {
     "description": "Estimates a Vigenere keyword length (1..=20) using Friedman per-column index of coincidence cross-checked with Kasiski trigram repeat distances.",
@@ -21078,6 +21338,16 @@
       "fluids"
     ],
     "testFile": "crates/simbiguity-fluids/src/poisson.rs"
+  },
+  {
+    "description": "Computes harmonic movement conductance across the shared face of two adjacent habitat cells, returning 0 on barriers.",
+    "filePath": "crates/simbiguity-life/src/spatial/habitat.rs",
+    "name": "face_conductance",
+    "tags": [
+      "life",
+      "spatial"
+    ],
+    "testFile": "crates/simbiguity-life/tests/spatial_acceptance.rs"
   },
   {
     "description": "Unit normal of a triangle from its counter-clockwise winding, (b-a)x(c-a) normalised; zero for a degenerate triangle.",
@@ -22288,6 +22558,16 @@
       "3d-rendering"
     ],
     "testFile": "site/js/flocks-bridge.test.js"
+  },
+  {
+    "description": "Computes the theoretical Fisher-KPP minimal travelling-wave speed 2*sqrt(r*D) for logistic growth rate r and diffusivity D.",
+    "filePath": "crates/simbiguity-life/src/spatial/dynamics.rs",
+    "name": "fisher_wave_speed",
+    "tags": [
+      "life",
+      "spatial"
+    ],
+    "testFile": "crates/simbiguity-life/tests/spatial_acceptance.rs"
   },
   {
     "description": "Resizes a canvas's backing store to its CSS size times the device pixel ratio only when it changed, since resizing clears it, and returns the size to draw at.",
@@ -25035,6 +25315,16 @@
     "testFile": "crates/simbiguity-render-wasm/src/obscura_garden.rs"
   },
   {
+    "description": "Evaluates local three-species Conservatory garden derivatives with optional predator-free refuge protection.",
+    "filePath": "crates/simbiguity-life/src/spatial/reactions.rs",
+    "name": "garden_deriv",
+    "tags": [
+      "life",
+      "spatial"
+    ],
+    "testFile": "crates/simbiguity-life/tests/spatial_acceptance.rs"
+  },
+  {
     "description": "Evaluates coupled logistic-prey and three-trophic-level garden food-chain ODE rates (dA/dt, dL/dt, dB/dt).",
     "filePath": "crates/simbiguity-life/src/garden.rs",
     "name": "garden_derivatives",
@@ -25043,6 +25333,16 @@
       "ecology"
     ],
     "testFile": "crates/simbiguity-life/src/tests.rs"
+  },
+  {
+    "description": "Steps three-species Conservatory garden populations by one classic RK4 substep.",
+    "filePath": "crates/simbiguity-life/src/spatial/reactions.rs",
+    "name": "garden_rk4",
+    "tags": [
+      "life",
+      "spatial"
+    ],
+    "testFile": "crates/simbiguity-life/tests/spatial_acceptance.rs"
   },
   {
     "description": "Checks each budgeted benchmark median against its budget, re-measuring one that comes in over budget up to a fixed number of tries and passing if any try is within budget; budgets never change.",
@@ -25577,6 +25877,17 @@
       "wind"
     ],
     "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "Computes the sinusoidal north-south world Z coordinate of peak seasonal grazing at simulation time t.",
+    "filePath": "crates/simbiguity-life-wasm/src/spatial_view/presets.rs",
+    "name": "grazing_peak_z",
+    "tags": [
+      "life",
+      "wasm",
+      "spatial"
+    ],
+    "testFile": "crates/simbiguity-life-wasm/src/tests.rs"
   },
   {
     "description": "Greenwich mean sidereal time in degrees for a Julian day, Meeus 12.4: the right ascension crossing the Greenwich meridian.",
@@ -28808,6 +29119,17 @@
     "testFile": "repo-rules/src/wasm_budget_tests.rs"
   },
   {
+    "description": "Returns true when a refuge cell borders a non-refuge cell or grid edge so sanctuary boundaries highlight cleanly.",
+    "filePath": "crates/simbiguity-life-wasm/src/spatial_view/render.rs",
+    "name": "is_refuge_edge",
+    "tags": [
+      "life",
+      "wasm",
+      "spatial"
+    ],
+    "testFile": "crates/simbiguity-life-wasm/src/tests.rs"
+  },
+  {
     "description": "Classifies whether an artifact filename names a scalar non-SIMD WASM bridge ending in .wasm without .simd.wasm.",
     "filePath": "repo-rules/src/wasm_budget.rs",
     "name": "is_scalar_wasm",
@@ -30236,6 +30558,17 @@
     "testFile": "crates/simbiguity-life-wasm/src/lib.rs"
   },
   {
+    "description": "Formats LifeError variants into plain UTF-8 Strings without invoking core::fmt to keep the WASM bundle compact.",
+    "filePath": "crates/simbiguity-life-wasm/src/lib.rs",
+    "name": "life_error_msg",
+    "tags": [
+      "life",
+      "wasm",
+      "ffi"
+    ],
+    "testFile": "crates/simbiguity-life-wasm/src/tests.rs"
+  },
+  {
     "description": "Frees life scene `h`.",
     "filePath": "crates/simbiguity-life-wasm/src/lib.rs",
     "name": "life_free",
@@ -30340,6 +30673,30 @@
     "description": "Sets the Conservatory garden's starting `(aphids, ladybirds, birds)` populations and integrates a 90-day growing season.",
     "filePath": "crates/simbiguity-life-wasm/src/lib.rs",
     "name": "life_set_garden",
+    "testFile": "crates/simbiguity-life-wasm/src/lib.rs"
+  },
+  {
+    "description": "Configures the spatial landscape scene (`preset`: `0` invasion wave, `1` spirals & patches, `2` refuge rescue, `3` seasonal migration), diffusivity, migration advection strength, and optional seeded demographic noise (`stochastic != 0`).",
+    "filePath": "crates/simbiguity-life-wasm/src/lib.rs",
+    "name": "life_set_spatial",
+    "testFile": "crates/simbiguity-life-wasm/src/lib.rs"
+  },
+  {
+    "description": "Applies an interactive brush on the spatial landscape (`tool`: `0` release rabbits, `1` release foxes, `2` paint refuge, `3` erase refuge) at normalized canvas coordinates `(u, v)` with normalized brush `radius`.",
+    "filePath": "crates/simbiguity-life-wasm/src/lib.rs",
+    "name": "life_spatial_action",
+    "testFile": "crates/simbiguity-life-wasm/src/lib.rs"
+  },
+  {
+    "description": "Byte length of the spatial map RGBA pixel buffer.",
+    "filePath": "crates/simbiguity-life-wasm/src/lib.rs",
+    "name": "life_spatial_rgba_len",
+    "testFile": "crates/simbiguity-life-wasm/src/lib.rs"
+  },
+  {
+    "description": "Pointer to the RGBA pixel buffer (`64 × 64 × 4` bytes) of the spatial map.",
+    "filePath": "crates/simbiguity-life-wasm/src/lib.rs",
+    "name": "life_spatial_rgba_ptr",
     "testFile": "crates/simbiguity-life-wasm/src/lib.rs"
   },
   {
@@ -32152,6 +32509,16 @@
     "filePath": "site/demos/life/controls.js",
     "name": "lvPresetValues",
     "testFile": "site/demos/life/controls.test.js"
+  },
+  {
+    "description": "Steps two-species Lotka-Volterra prey and predator densities by one RK4 substep.",
+    "filePath": "crates/simbiguity-life/src/spatial/reactions.rs",
+    "name": "lv_rk4",
+    "tags": [
+      "life",
+      "spatial"
+    ],
+    "testFile": "crates/simbiguity-life/tests/spatial_acceptance.rs"
   },
   {
     "description": "Backend helper returning whether all four lanes of a Mask32x4 are set",
@@ -41796,6 +42163,17 @@
     "testFile": "site/demos/sun/controls.test.js"
   },
   {
+    "description": "Computes the density-weighted north-south world Z center of mass of the prey herd.",
+    "filePath": "crates/simbiguity-life-wasm/src/spatial_view/readouts.rs",
+    "name": "prey_center_z",
+    "tags": [
+      "life",
+      "wasm",
+      "spatial"
+    ],
+    "testFile": "crates/simbiguity-life-wasm/src/tests.rs"
+  },
+  {
     "description": "Prints formatted light-path, setting, and top-10 region FLIP attribution tables to stdout.",
     "filePath": "xtask/src/realism_breakdown.rs",
     "name": "print_breakdown_report",
@@ -43994,6 +44372,16 @@
     "filePath": "crates/simbiguity-fluids/src/flip/motion.rs",
     "name": "rebalance_narrow_band",
     "testFile": "crates/simbiguity-fluids/src/flip/motion.rs"
+  },
+  {
+    "description": "Recomputes prey and predator face conductances and maximum carrying-capacity gradient along one grid axis.",
+    "filePath": "crates/simbiguity-life/src/spatial/transport.rs",
+    "name": "rebuild_axis",
+    "tags": [
+      "life",
+      "spatial"
+    ],
+    "testFile": "crates/simbiguity-life/tests/spatial_acceptance.rs"
   },
   {
     "description": "The receiving surface's distance from the light at an offset across the rays, so soft filtering follows tilted surfaces.",
@@ -47763,6 +48151,17 @@
     "testFile": "crates/simbiguity-reference/src/render.rs"
   },
   {
+    "description": "Rasterizes habitat carrying capacity, barriers, refuge sanctuaries, prey, and predators into a north-up RGBA buffer.",
+    "filePath": "crates/simbiguity-life-wasm/src/spatial_view/render.rs",
+    "name": "render_rgba",
+    "tags": [
+      "life",
+      "wasm",
+      "spatial"
+    ],
+    "testFile": "crates/simbiguity-life-wasm/src/tests.rs"
+  },
+  {
     "description": "Renders calibrated parameter constants and ALL_CALIBRATED table into no_std Rust source.",
     "filePath": "xtask/src/fit_material_format.rs",
     "name": "render_rust",
@@ -49117,6 +49516,16 @@
     "testFile": "crates/simbiguity-rivers-wasm/src/lib.rs"
   },
   {
+    "description": "Shared fourth-order Runge-Kutta integrator for coupled two-species local ODE systems.",
+    "filePath": "crates/simbiguity-life/src/spatial/reactions.rs",
+    "name": "rk4_2d",
+    "tags": [
+      "life",
+      "spatial"
+    ],
+    "testFile": "crates/simbiguity-life/tests/spatial_acceptance.rs"
+  },
+  {
     "description": "Advances the three-species garden food chain by one fourth-order Runge-Kutta substep while preserving extinction.",
     "filePath": "crates/simbiguity-life/src/garden.rs",
     "name": "rk4_garden_step",
@@ -49145,6 +49554,16 @@
       "daisyworld"
     ],
     "testFile": "crates/simbiguity-life/src/tests.rs"
+  },
+  {
+    "description": "Steps two-species Rosenzweig-MacArthur densities with local carrying capacity and optional refuge protection.",
+    "filePath": "crates/simbiguity-life/src/spatial/reactions.rs",
+    "name": "rm_rk4",
+    "tags": [
+      "life",
+      "spatial"
+    ],
+    "testFile": "crates/simbiguity-life/tests/spatial_acceptance.rs"
   },
   {
     "description": "Computes the root-mean-square amplitude of a finite non-empty signal.",
@@ -50818,6 +51237,17 @@
     "testFile": "crates/simbiguity-texture/src/weathering.rs"
   },
   {
+    "description": "Builds a Gaussian carrying-capacity habitat band centered at the current seasonal grazing latitude.",
+    "filePath": "crates/simbiguity-life-wasm/src/spatial_view/presets.rs",
+    "name": "seasonal_habitat",
+    "tags": [
+      "life",
+      "wasm",
+      "spatial"
+    ],
+    "testFile": "crates/simbiguity-life-wasm/src/tests.rs"
+  },
+  {
     "description": "Evaluates seasonal chlorophyll a/b, carotenoid, anthocyanin concentrations, leaf scale, and abscission fraction from species, day of year, and temperature.",
     "filePath": "crates/simbiguity-plants/src/leaf_optics.rs",
     "name": "seasonal_pigments",
@@ -50899,6 +51329,17 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
+  },
+  {
+    "description": "Seeds initial rabbit, fox, refuge, or migratory herd spatial patterns on the habitat grid for each preset.",
+    "filePath": "crates/simbiguity-life-wasm/src/spatial_view/presets.rs",
+    "name": "seed_preset_field",
+    "tags": [
+      "life",
+      "wasm",
+      "spatial"
+    ],
+    "testFile": "crates/simbiguity-life-wasm/src/tests.rs"
   },
   {
     "description": "Populates initial sand or snow depths and snow fence obstacles for a showcase preset.",
@@ -53903,6 +54344,29 @@
     "testFile": "crates/simbiguity-circuits/src/wires.rs"
   },
   {
+    "description": "Returns contextual secondary chart titles and legend labels for each spatial preset slug (`invasion`, `spirals`, `refuge`, `migration`). Pure. @param {string} preset",
+    "filePath": "site/demos/life/spatial-map.js",
+    "name": "spatialChartMeta",
+    "testFile": "site/demos/life/spatial-map.test.js"
+  },
+  {
+    "description": "Computes pressed states, formatted slider labels, and secondary chart metadata for the spatial landscape controls. Pure. @param {Record<string, any>} state",
+    "filePath": "site/demos/life/spatial-controls.js",
+    "name": "spatialControlView",
+    "testFile": "site/demos/life/spatial-controls.test.js"
+  },
+  {
+    "description": "Selects the human-readable status banner copy for the active spatial preset, refuge count, and season.",
+    "filePath": "crates/simbiguity-life-wasm/src/spatial_view/readouts.rs",
+    "name": "spatial_status",
+    "tags": [
+      "life",
+      "wasm",
+      "spatial"
+    ],
+    "testFile": "crates/simbiguity-life-wasm/src/tests.rs"
+  },
+  {
     "description": "Spawns prioritized new growth nodes combining attractor pull, phototropism, apical dominance, and shadow-grid light gradient.",
     "filePath": "crates/simbiguity-plants/src/canopy.rs",
     "name": "spawn_candidate_buds",
@@ -55257,6 +55721,16 @@
       "predator"
     ],
     "testFile": "crates/simbiguity-flocks/src/tests.rs"
+  },
+  {
+    "description": "Integrates pure local cell ODE reactions with point-model-matched RK4 substeps when diffusion, advection, and noise are zero.",
+    "filePath": "crates/simbiguity-life/src/spatial/reactions.rs",
+    "name": "step_reaction_only",
+    "tags": [
+      "life",
+      "spatial"
+    ],
+    "testFile": "crates/simbiguity-life/tests/spatial_acceptance.rs"
   },
   {
     "description": "Integrates rigid bodies forward by dt, updating positions, velocities, and applying impulses.",
@@ -56795,6 +57269,12 @@
       "dunes"
     ],
     "testFile": "site/demos/dunes/controller.test.js"
+  },
+  {
+    "description": "Synchronizes spatial preset buttons, brush tool toggles, and sliders in `doc`.",
+    "filePath": "site/demos/life/spatial-controls.js",
+    "name": "syncSpatialControls",
+    "testFile": "site/demos/life/spatial-controls.test.js"
   },
   {
     "description": "Syncs active tab selection, panel visibility, and slider/checkbox inputs to state",
@@ -62917,16 +63397,6 @@
     "testFile": "site/js/flocks-bridge.test.js"
   },
   {
-    "description": "Looks up a mutable LifeView by handle or records an ERR_HANDLE error on invalid/freed handles.",
-    "filePath": "crates/simbiguity-life-wasm/src/lib.rs",
-    "name": "with_view",
-    "tags": [
-      "life",
-      "browser-api"
-    ],
-    "testFile": "crates/simbiguity-life-wasm/src/tests.rs"
-  },
-  {
     "description": "Looks up a live MoistureView handle in thread-local storage or records a handle error.",
     "filePath": "crates/simbiguity-moisture-wasm/src/lib.rs",
     "name": "with_view",
@@ -63024,6 +63494,17 @@
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
+    "description": "Typed i32 wrapper around with_view_raw returning ERR_HANDLE on invalid life handles.",
+    "filePath": "crates/simbiguity-life-wasm/src/lib.rs",
+    "name": "with_view_i32",
+    "tags": [
+      "life",
+      "wasm",
+      "ffi"
+    ],
+    "testFile": "crates/simbiguity-life-wasm/src/tests.rs"
+  },
+  {
     "description": "Dispatches a zero-argument i32-returning flagship view method through a non-generic fn pointer shim.",
     "filePath": "crates/simbiguity-render-wasm/src/flagship/dispatch.rs",
     "name": "with_view_i32_0",
@@ -63054,10 +63535,76 @@
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
+    "description": "Typed *const f32 wrapper around with_view_raw returning null on invalid life handles.",
+    "filePath": "crates/simbiguity-life-wasm/src/lib.rs",
+    "name": "with_view_ptr_f32",
+    "tags": [
+      "life",
+      "wasm",
+      "ffi"
+    ],
+    "testFile": "crates/simbiguity-life-wasm/src/tests.rs"
+  },
+  {
+    "description": "Typed *const u32 wrapper around with_view_raw returning null on invalid life handles.",
+    "filePath": "crates/simbiguity-life-wasm/src/lib.rs",
+    "name": "with_view_ptr_u32",
+    "tags": [
+      "life",
+      "wasm",
+      "ffi"
+    ],
+    "testFile": "crates/simbiguity-life-wasm/src/tests.rs"
+  },
+  {
     "description": "Dispatches a u32-argument pointer-returning flagship view method through a non-generic fn pointer shim.",
     "filePath": "crates/simbiguity-render-wasm/src/flagship/dispatch.rs",
     "name": "with_view_ptr_u32",
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
+    "description": "Typed *const u8 wrapper around with_view_raw returning null on invalid life handles.",
+    "filePath": "crates/simbiguity-life-wasm/src/lib.rs",
+    "name": "with_view_ptr_u8",
+    "tags": [
+      "life",
+      "wasm",
+      "ffi"
+    ],
+    "testFile": "crates/simbiguity-life-wasm/src/tests.rs"
+  },
+  {
+    "description": "Non-generic slot lookup helper executing a dynamic closure over a live LifeView handle and recording handle errors.",
+    "filePath": "crates/simbiguity-life-wasm/src/lib.rs",
+    "name": "with_view_raw",
+    "tags": [
+      "life",
+      "wasm",
+      "ffi"
+    ],
+    "testFile": "crates/simbiguity-life-wasm/src/tests.rs"
+  },
+  {
+    "description": "Fallible Result wrapper around with_view_i32 translating LifeError into ERR_PARAM and last-error text.",
+    "filePath": "crates/simbiguity-life-wasm/src/lib.rs",
+    "name": "with_view_res",
+    "tags": [
+      "life",
+      "wasm",
+      "ffi"
+    ],
+    "testFile": "crates/simbiguity-life-wasm/src/tests.rs"
+  },
+  {
+    "description": "Typed u32 wrapper around with_view_raw returning 0 on invalid life handles.",
+    "filePath": "crates/simbiguity-life-wasm/src/lib.rs",
+    "name": "with_view_u32",
+    "tags": [
+      "life",
+      "wasm",
+      "ffi"
+    ],
+    "testFile": "crates/simbiguity-life-wasm/src/tests.rs"
   },
   {
     "description": "Returns a copy of a LightSource with neutral white colour so its baked channel can be re-tinted live.",
@@ -64292,6 +64839,17 @@
     "filePath": "crates/simbiguity-geometry/src/tetmesh.rs",
     "name": "write_smooth_vertices",
     "testFile": "crates/simbiguity-geometry/src/tetmesh.rs"
+  },
+  {
+    "description": "Serializes spatial population totals, point-model baselines, refuge ratio, wave speed, and migration latitude into JSON.",
+    "filePath": "crates/simbiguity-life-wasm/src/spatial_view/readouts.rs",
+    "name": "write_spatial_readouts",
+    "tags": [
+      "life",
+      "wasm",
+      "spatial"
+    ],
+    "testFile": "crates/simbiguity-life-wasm/src/tests.rs"
   },
   {
     "description": "Appends specularAaCases reference payloads to the P0 PBR shader-parity JSON covering Toksvig, geometric derivatives, planar, triplanar, clearcoat, and sheen.",

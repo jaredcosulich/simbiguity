@@ -3,9 +3,15 @@
     "crates/simbiguity-life-wasm/src/charts.rs::ChartOutput": {
       "filePath": "crates/simbiguity-life-wasm/src/charts.rs",
       "importedBy": [
+        "crates/simbiguity-life-wasm/src/charts.rs::draw_cross_chart",
+        "crates/simbiguity-life-wasm/src/charts.rs::draw_cycles_chart",
+        "crates/simbiguity-life-wasm/src/charts.rs::draw_garden_chart",
         "crates/simbiguity-life-wasm/src/charts.rs::render_series_chart",
         "crates/simbiguity-life-wasm/src/daisyworld_view.rs::DaisyworldView",
-        "crates/simbiguity-life-wasm/src/daisyworld_view.rs::DaisyworldView::draw_chart"
+        "crates/simbiguity-life-wasm/src/daisyworld_view.rs::DaisyworldView::draw_chart",
+        "crates/simbiguity-life-wasm/src/spatial_view/mod.rs::SpatialView",
+        "crates/simbiguity-life-wasm/src/spatial_view/mod.rs::SpatialView::draw_chart",
+        "crates/simbiguity-life-wasm/src/spatial_view/render.rs::draw_spatial_chart"
       ],
       "imports": [
         "crates/simbiguity-life-wasm/src/charts.rs::ChartOutput::commands",
@@ -48,6 +54,9 @@
       "filePath": "crates/simbiguity-life-wasm/src/charts.rs",
       "importedBy": [
         "crates/simbiguity-life-wasm/src/daisyworld_view.rs::populate_sweep_series",
+        "crates/simbiguity-life-wasm/src/spatial_view/mod.rs::SpatialView",
+        "crates/simbiguity-life-wasm/src/spatial_view/mod.rs::SpatialView::new",
+        "crates/simbiguity-life-wasm/src/spatial_view/mod.rs::SpatialView::reset_series",
         "crates/simbiguity-life-wasm/src/view.rs::LifeView",
         "crates/simbiguity-life-wasm/src/view.rs::LifeView::new",
         "crates/simbiguity-life-wasm/src/view.rs::LifeView::rebuild_cross_series",
@@ -59,9 +68,10 @@
     "crates/simbiguity-life-wasm/src/charts.rs::auto_bounds": {
       "filePath": "crates/simbiguity-life-wasm/src/charts.rs",
       "importedBy": [
-        "crates/simbiguity-life-wasm/src/tests.rs::readout_tones_status_branches_and_chart_bounds",
-        "crates/simbiguity-life-wasm/src/view.rs::LifeView",
-        "crates/simbiguity-life-wasm/src/view.rs::LifeView::draw_chart"
+        "crates/simbiguity-life-wasm/src/charts.rs::draw_cycles_chart",
+        "crates/simbiguity-life-wasm/src/charts.rs::draw_garden_chart",
+        "crates/simbiguity-life-wasm/src/spatial_view/render.rs::draw_spatial_chart",
+        "crates/simbiguity-life-wasm/src/tests.rs::readout_tones_status_branches_and_chart_bounds"
       ],
       "imports": [
         "crates/simbiguity-plot/src/series.rs::Series"
@@ -74,12 +84,55 @@
         "min"
       ]
     },
+    "crates/simbiguity-life-wasm/src/charts.rs::draw_cross_chart": {
+      "filePath": "crates/simbiguity-life-wasm/src/charts.rs",
+      "importedBy": [
+        "crates/simbiguity-life-wasm/src/view.rs::LifeView",
+        "crates/simbiguity-life-wasm/src/view.rs::LifeView::draw_chart"
+      ],
+      "imports": [
+        "crates/simbiguity-life-wasm/src/charts.rs::ChartOutput",
+        "crates/simbiguity-life-wasm/src/charts.rs::render_series_chart",
+        "crates/simbiguity-plot/src/series.rs::Series"
+      ],
+      "name": "draw_cross_chart"
+    },
+    "crates/simbiguity-life-wasm/src/charts.rs::draw_cycles_chart": {
+      "filePath": "crates/simbiguity-life-wasm/src/charts.rs",
+      "importedBy": [
+        "crates/simbiguity-life-wasm/src/view.rs::LifeView",
+        "crates/simbiguity-life-wasm/src/view.rs::LifeView::draw_chart"
+      ],
+      "imports": [
+        "crates/simbiguity-life-wasm/src/charts.rs::ChartOutput",
+        "crates/simbiguity-life-wasm/src/charts.rs::auto_bounds",
+        "crates/simbiguity-life-wasm/src/charts.rs::phase_bounds",
+        "crates/simbiguity-life-wasm/src/charts.rs::render_series_chart",
+        "crates/simbiguity-plot/src/series.rs::Series"
+      ],
+      "name": "draw_cycles_chart"
+    },
+    "crates/simbiguity-life-wasm/src/charts.rs::draw_garden_chart": {
+      "filePath": "crates/simbiguity-life-wasm/src/charts.rs",
+      "importedBy": [
+        "crates/simbiguity-life-wasm/src/view.rs::LifeView",
+        "crates/simbiguity-life-wasm/src/view.rs::LifeView::draw_chart"
+      ],
+      "imports": [
+        "crates/simbiguity-life-wasm/src/charts.rs::ChartOutput",
+        "crates/simbiguity-life-wasm/src/charts.rs::auto_bounds",
+        "crates/simbiguity-life-wasm/src/charts.rs::phase_bounds",
+        "crates/simbiguity-life-wasm/src/charts.rs::render_series_chart",
+        "crates/simbiguity-plot/src/series.rs::Series"
+      ],
+      "name": "draw_garden_chart"
+    },
     "crates/simbiguity-life-wasm/src/charts.rs::phase_bounds": {
       "filePath": "crates/simbiguity-life-wasm/src/charts.rs",
       "importedBy": [
-        "crates/simbiguity-life-wasm/src/tests.rs::readout_tones_status_branches_and_chart_bounds",
-        "crates/simbiguity-life-wasm/src/view.rs::LifeView",
-        "crates/simbiguity-life-wasm/src/view.rs::LifeView::draw_chart"
+        "crates/simbiguity-life-wasm/src/charts.rs::draw_cycles_chart",
+        "crates/simbiguity-life-wasm/src/charts.rs::draw_garden_chart",
+        "crates/simbiguity-life-wasm/src/tests.rs::readout_tones_status_branches_and_chart_bounds"
       ],
       "imports": [
         "crates/simbiguity-plot/src/series.rs::Series"
@@ -93,10 +146,12 @@
     "crates/simbiguity-life-wasm/src/charts.rs::render_series_chart": {
       "filePath": "crates/simbiguity-life-wasm/src/charts.rs",
       "importedBy": [
+        "crates/simbiguity-life-wasm/src/charts.rs::draw_cross_chart",
+        "crates/simbiguity-life-wasm/src/charts.rs::draw_cycles_chart",
+        "crates/simbiguity-life-wasm/src/charts.rs::draw_garden_chart",
         "crates/simbiguity-life-wasm/src/daisyworld_view.rs::DaisyworldView",
         "crates/simbiguity-life-wasm/src/daisyworld_view.rs::DaisyworldView::draw_chart",
-        "crates/simbiguity-life-wasm/src/view.rs::LifeView",
-        "crates/simbiguity-life-wasm/src/view.rs::LifeView::draw_chart"
+        "crates/simbiguity-life-wasm/src/spatial_view/render.rs::draw_spatial_chart"
       ],
       "imports": [
         "crates/simbiguity-life-wasm/src/charts.rs::ChartOutput",
@@ -659,7 +714,7 @@
         "crates/simbiguity-life-wasm/src/tests.rs::ffi_lifecycle_and_error_paths"
       ],
       "imports": [
-        "crates/simbiguity-life-wasm/src/lib.rs::with_view"
+        "crates/simbiguity-life-wasm/src/lib.rs::with_view_u32"
       ],
       "name": "life_commands_len",
       "namedMethods": [
@@ -672,12 +727,11 @@
         "crates/simbiguity-life-wasm/src/tests.rs::ffi_lifecycle_and_error_paths"
       ],
       "imports": [
-        "crates/simbiguity-life-wasm/src/lib.rs::with_view"
+        "crates/simbiguity-life-wasm/src/lib.rs::with_view_ptr_u32"
       ],
       "name": "life_commands_ptr",
       "namedMethods": [
-        "as_ptr",
-        "null"
+        "as_ptr"
       ]
     },
     "crates/simbiguity-life-wasm/src/lib.rs::life_draw": {
@@ -686,15 +740,28 @@
         "crates/simbiguity-life-wasm/src/tests.rs::daisyworld_scene_charts_readouts_and_errors",
         "crates/simbiguity-life-wasm/src/tests.rs::ffi_lifecycle_and_error_paths",
         "crates/simbiguity-life-wasm/src/tests.rs::garden_scene_balanced_and_collapsed_charts_and_readouts",
+        "crates/simbiguity-life-wasm/src/tests.rs::spatial_scene_presets_brush_charts_and_readouts",
         "crates/simbiguity-life-wasm/src/tests.rs::vines_and_mendel_scenes_cover_all_cross_modes"
       ],
       "imports": [
-        "crates/simbiguity-life-wasm/src/lib.rs::with_view"
+        "crates/simbiguity-life-wasm/src/lib.rs::with_view_res"
       ],
       "name": "life_draw",
       "namedMethods": [
-        "draw_chart",
-        "to_string"
+        "draw_chart"
+      ]
+    },
+    "crates/simbiguity-life-wasm/src/lib.rs::life_error_msg": {
+      "filePath": "crates/simbiguity-life-wasm/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-life-wasm/src/lib.rs::life_new",
+        "crates/simbiguity-life-wasm/src/lib.rs::with_view_res"
+      ],
+      "imports": [],
+      "name": "life_error_msg",
+      "namedMethods": [
+        "from",
+        "push_str"
       ]
     },
     "crates/simbiguity-life-wasm/src/lib.rs::life_free": {
@@ -703,15 +770,16 @@
         "crates/simbiguity-life-wasm/src/tests.rs::daisyworld_scene_charts_readouts_and_errors",
         "crates/simbiguity-life-wasm/src/tests.rs::ffi_lifecycle_and_error_paths",
         "crates/simbiguity-life-wasm/src/tests.rs::garden_scene_balanced_and_collapsed_charts_and_readouts",
+        "crates/simbiguity-life-wasm/src/tests.rs::spatial_scene_presets_brush_charts_and_readouts",
         "crates/simbiguity-life-wasm/src/tests.rs::vines_and_mendel_scenes_cover_all_cross_modes"
       ],
       "imports": [],
       "name": "life_free",
       "namedMethods": [
         "borrow_mut",
+        "from",
         "get_mut",
         "is_some",
-        "to_string",
         "with"
       ]
     },
@@ -721,7 +789,7 @@
         "crates/simbiguity-life-wasm/src/tests.rs::ffi_lifecycle_and_error_paths"
       ],
       "imports": [
-        "crates/simbiguity-life-wasm/src/lib.rs::with_view"
+        "crates/simbiguity-life-wasm/src/lib.rs::with_view_u32"
       ],
       "name": "life_labels_len",
       "namedMethods": [
@@ -734,12 +802,11 @@
         "crates/simbiguity-life-wasm/src/tests.rs::ffi_lifecycle_and_error_paths"
       ],
       "imports": [
-        "crates/simbiguity-life-wasm/src/lib.rs::with_view"
+        "crates/simbiguity-life-wasm/src/lib.rs::with_view_ptr_u8"
       ],
       "name": "life_labels_ptr",
       "namedMethods": [
-        "as_ptr",
-        "null"
+        "as_ptr"
       ]
     },
     "crates/simbiguity-life-wasm/src/lib.rs::life_last_error_len": {
@@ -772,10 +839,11 @@
       "filePath": "crates/simbiguity-life-wasm/src/lib.rs",
       "importedBy": [
         "crates/simbiguity-life-wasm/src/tests.rs::daisyworld_scene_charts_readouts_and_errors",
-        "crates/simbiguity-life-wasm/src/tests.rs::ffi_lifecycle_and_error_paths"
+        "crates/simbiguity-life-wasm/src/tests.rs::ffi_lifecycle_and_error_paths",
+        "crates/simbiguity-life-wasm/src/tests.rs::spatial_scene_presets_brush_charts_and_readouts"
       ],
       "imports": [
-        "crates/simbiguity-life-wasm/src/lib.rs::with_view"
+        "crates/simbiguity-life-wasm/src/lib.rs::with_view_i32"
       ],
       "name": "life_mesh_count",
       "namedMethods": [
@@ -788,7 +856,7 @@
         "crates/simbiguity-life-wasm/src/tests.rs::ffi_lifecycle_and_error_paths"
       ],
       "imports": [
-        "crates/simbiguity-life-wasm/src/lib.rs::with_view"
+        "crates/simbiguity-life-wasm/src/lib.rs::with_view_u32"
       ],
       "name": "life_mesh_indices_len",
       "namedMethods": [
@@ -803,7 +871,7 @@
         "crates/simbiguity-life-wasm/src/tests.rs::ffi_lifecycle_and_error_paths"
       ],
       "imports": [
-        "crates/simbiguity-life-wasm/src/lib.rs::with_view"
+        "crates/simbiguity-life-wasm/src/lib.rs::with_view_ptr_u32"
       ],
       "name": "life_mesh_indices_ptr",
       "namedMethods": [
@@ -819,7 +887,7 @@
         "crates/simbiguity-life-wasm/src/tests.rs::ffi_lifecycle_and_error_paths"
       ],
       "imports": [
-        "crates/simbiguity-life-wasm/src/lib.rs::with_view"
+        "crates/simbiguity-life-wasm/src/lib.rs::with_view_u32"
       ],
       "name": "life_mesh_vertices_len",
       "namedMethods": [
@@ -834,7 +902,7 @@
         "crates/simbiguity-life-wasm/src/tests.rs::ffi_lifecycle_and_error_paths"
       ],
       "imports": [
-        "crates/simbiguity-life-wasm/src/lib.rs::with_view"
+        "crates/simbiguity-life-wasm/src/lib.rs::with_view_ptr_f32"
       ],
       "name": "life_mesh_vertices_ptr",
       "namedMethods": [
@@ -850,10 +918,12 @@
         "crates/simbiguity-life-wasm/src/tests.rs::daisyworld_scene_charts_readouts_and_errors",
         "crates/simbiguity-life-wasm/src/tests.rs::ffi_lifecycle_and_error_paths",
         "crates/simbiguity-life-wasm/src/tests.rs::garden_scene_balanced_and_collapsed_charts_and_readouts",
+        "crates/simbiguity-life-wasm/src/tests.rs::spatial_scene_presets_brush_charts_and_readouts",
         "crates/simbiguity-life-wasm/src/tests.rs::vines_and_mendel_scenes_cover_all_cross_modes"
       ],
       "imports": [
         "crates/simbiguity-life-wasm/src/lib.rs::insert",
+        "crates/simbiguity-life-wasm/src/lib.rs::life_error_msg",
         "crates/simbiguity-life-wasm/src/view.rs::LifeView",
         "crates/simbiguity-life-wasm/src/view.rs::SceneKind"
       ],
@@ -861,8 +931,7 @@
       "namedMethods": [
         "from",
         "from_code",
-        "new",
-        "to_string"
+        "new"
       ]
     },
     "crates/simbiguity-life-wasm/src/lib.rs::life_readouts": {
@@ -871,10 +940,11 @@
         "crates/simbiguity-life-wasm/src/tests.rs::daisyworld_scene_charts_readouts_and_errors",
         "crates/simbiguity-life-wasm/src/tests.rs::ffi_lifecycle_and_error_paths",
         "crates/simbiguity-life-wasm/src/tests.rs::garden_scene_balanced_and_collapsed_charts_and_readouts",
+        "crates/simbiguity-life-wasm/src/tests.rs::spatial_scene_presets_brush_charts_and_readouts",
         "crates/simbiguity-life-wasm/src/tests.rs::vines_and_mendel_scenes_cover_all_cross_modes"
       ],
       "imports": [
-        "crates/simbiguity-life-wasm/src/lib.rs::with_view"
+        "crates/simbiguity-life-wasm/src/lib.rs::with_view_i32"
       ],
       "name": "life_readouts",
       "namedMethods": [
@@ -888,12 +958,11 @@
         "crates/simbiguity-life-wasm/src/tests.rs::ffi_lifecycle_and_error_paths"
       ],
       "imports": [
-        "crates/simbiguity-life-wasm/src/lib.rs::with_view"
+        "crates/simbiguity-life-wasm/src/lib.rs::with_view_res"
       ],
       "name": "life_run_season",
       "namedMethods": [
-        "run_season",
-        "to_string"
+        "run_season"
       ]
     },
     "crates/simbiguity-life-wasm/src/lib.rs::life_set_cross": {
@@ -902,12 +971,11 @@
         "crates/simbiguity-life-wasm/src/tests.rs::vines_and_mendel_scenes_cover_all_cross_modes"
       ],
       "imports": [
-        "crates/simbiguity-life-wasm/src/lib.rs::with_view"
+        "crates/simbiguity-life-wasm/src/lib.rs::with_view_res"
       ],
       "name": "life_set_cross",
       "namedMethods": [
-        "set_cross",
-        "to_string"
+        "set_cross"
       ]
     },
     "crates/simbiguity-life-wasm/src/lib.rs::life_set_cycles": {
@@ -916,12 +984,11 @@
         "crates/simbiguity-life-wasm/src/tests.rs::ffi_lifecycle_and_error_paths"
       ],
       "imports": [
-        "crates/simbiguity-life-wasm/src/lib.rs::with_view"
+        "crates/simbiguity-life-wasm/src/lib.rs::with_view_res"
       ],
       "name": "life_set_cycles",
       "namedMethods": [
-        "set_cycles",
-        "to_string"
+        "set_cycles"
       ]
     },
     "crates/simbiguity-life-wasm/src/lib.rs::life_set_daisyworld": {
@@ -930,12 +997,11 @@
         "crates/simbiguity-life-wasm/src/tests.rs::daisyworld_scene_charts_readouts_and_errors"
       ],
       "imports": [
-        "crates/simbiguity-life-wasm/src/lib.rs::with_view"
+        "crates/simbiguity-life-wasm/src/lib.rs::with_view_res"
       ],
       "name": "life_set_daisyworld",
       "namedMethods": [
-        "set_daisyworld",
-        "to_string"
+        "set_daisyworld"
       ]
     },
     "crates/simbiguity-life-wasm/src/lib.rs::life_set_garden": {
@@ -944,12 +1010,63 @@
         "crates/simbiguity-life-wasm/src/tests.rs::garden_scene_balanced_and_collapsed_charts_and_readouts"
       ],
       "imports": [
-        "crates/simbiguity-life-wasm/src/lib.rs::with_view"
+        "crates/simbiguity-life-wasm/src/lib.rs::with_view_res"
       ],
       "name": "life_set_garden",
       "namedMethods": [
-        "set_garden",
-        "to_string"
+        "set_garden"
+      ]
+    },
+    "crates/simbiguity-life-wasm/src/lib.rs::life_set_spatial": {
+      "filePath": "crates/simbiguity-life-wasm/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-life-wasm/src/tests.rs::spatial_scene_presets_brush_charts_and_readouts"
+      ],
+      "imports": [
+        "crates/simbiguity-life-wasm/src/lib.rs::with_view_res"
+      ],
+      "name": "life_set_spatial",
+      "namedMethods": [
+        "set_spatial"
+      ]
+    },
+    "crates/simbiguity-life-wasm/src/lib.rs::life_spatial_action": {
+      "filePath": "crates/simbiguity-life-wasm/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-life-wasm/src/tests.rs::spatial_scene_presets_brush_charts_and_readouts"
+      ],
+      "imports": [
+        "crates/simbiguity-life-wasm/src/lib.rs::with_view_res"
+      ],
+      "name": "life_spatial_action",
+      "namedMethods": [
+        "spatial_action"
+      ]
+    },
+    "crates/simbiguity-life-wasm/src/lib.rs::life_spatial_rgba_len": {
+      "filePath": "crates/simbiguity-life-wasm/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-life-wasm/src/tests.rs::spatial_scene_presets_brush_charts_and_readouts"
+      ],
+      "imports": [
+        "crates/simbiguity-life-wasm/src/lib.rs::with_view_u32"
+      ],
+      "name": "life_spatial_rgba_len",
+      "namedMethods": [
+        "spatial_rgba_len"
+      ]
+    },
+    "crates/simbiguity-life-wasm/src/lib.rs::life_spatial_rgba_ptr": {
+      "filePath": "crates/simbiguity-life-wasm/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-life-wasm/src/tests.rs::spatial_scene_presets_brush_charts_and_readouts"
+      ],
+      "imports": [
+        "crates/simbiguity-life-wasm/src/lib.rs::with_view_ptr_u8"
+      ],
+      "name": "life_spatial_rgba_ptr",
+      "namedMethods": [
+        "spatial_rgba_ptr"
       ]
     },
     "crates/simbiguity-life-wasm/src/lib.rs::life_step": {
@@ -957,15 +1074,15 @@
       "importedBy": [
         "crates/simbiguity-life-wasm/src/tests.rs::daisyworld_scene_charts_readouts_and_errors",
         "crates/simbiguity-life-wasm/src/tests.rs::ffi_lifecycle_and_error_paths",
+        "crates/simbiguity-life-wasm/src/tests.rs::spatial_scene_presets_brush_charts_and_readouts",
         "crates/simbiguity-life-wasm/src/tests.rs::vines_and_mendel_scenes_cover_all_cross_modes"
       ],
       "imports": [
-        "crates/simbiguity-life-wasm/src/lib.rs::with_view"
+        "crates/simbiguity-life-wasm/src/lib.rs::with_view_res"
       ],
       "name": "life_step",
       "namedMethods": [
-        "step",
-        "to_string"
+        "step"
       ]
     },
     "crates/simbiguity-life-wasm/src/lib.rs::life_text_ptr": {
@@ -974,14 +1091,14 @@
         "crates/simbiguity-life-wasm/src/tests.rs::daisyworld_scene_charts_readouts_and_errors",
         "crates/simbiguity-life-wasm/src/tests.rs::ffi_lifecycle_and_error_paths",
         "crates/simbiguity-life-wasm/src/tests.rs::garden_scene_balanced_and_collapsed_charts_and_readouts",
+        "crates/simbiguity-life-wasm/src/tests.rs::spatial_scene_presets_brush_charts_and_readouts",
         "crates/simbiguity-life-wasm/src/tests.rs::vines_and_mendel_scenes_cover_all_cross_modes"
       ],
       "imports": [
-        "crates/simbiguity-life-wasm/src/lib.rs::with_view"
+        "crates/simbiguity-life-wasm/src/lib.rs::with_view_ptr_u8"
       ],
       "name": "life_text_ptr",
       "namedMethods": [
-        "null",
         "text_ptr"
       ]
     },
@@ -1019,6 +1136,112 @@
         "to_string",
         "with"
       ]
+    },
+    "crates/simbiguity-life-wasm/src/lib.rs::with_view_i32": {
+      "filePath": "crates/simbiguity-life-wasm/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-life-wasm/src/lib.rs::life_mesh_count",
+        "crates/simbiguity-life-wasm/src/lib.rs::life_readouts",
+        "crates/simbiguity-life-wasm/src/lib.rs::with_view_res"
+      ],
+      "imports": [
+        "crates/simbiguity-life-wasm/src/lib.rs::with_view_raw",
+        "crates/simbiguity-life-wasm/src/view.rs::LifeView"
+      ],
+      "name": "with_view_i32"
+    },
+    "crates/simbiguity-life-wasm/src/lib.rs::with_view_ptr_f32": {
+      "filePath": "crates/simbiguity-life-wasm/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-life-wasm/src/lib.rs::life_mesh_vertices_ptr"
+      ],
+      "imports": [
+        "crates/simbiguity-life-wasm/src/lib.rs::with_view_raw",
+        "crates/simbiguity-life-wasm/src/view.rs::LifeView"
+      ],
+      "name": "with_view_ptr_f32"
+    },
+    "crates/simbiguity-life-wasm/src/lib.rs::with_view_ptr_u32": {
+      "filePath": "crates/simbiguity-life-wasm/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-life-wasm/src/lib.rs::life_commands_ptr",
+        "crates/simbiguity-life-wasm/src/lib.rs::life_mesh_indices_ptr"
+      ],
+      "imports": [
+        "crates/simbiguity-life-wasm/src/lib.rs::with_view_raw",
+        "crates/simbiguity-life-wasm/src/view.rs::LifeView"
+      ],
+      "name": "with_view_ptr_u32"
+    },
+    "crates/simbiguity-life-wasm/src/lib.rs::with_view_ptr_u8": {
+      "filePath": "crates/simbiguity-life-wasm/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-life-wasm/src/lib.rs::life_labels_ptr",
+        "crates/simbiguity-life-wasm/src/lib.rs::life_spatial_rgba_ptr",
+        "crates/simbiguity-life-wasm/src/lib.rs::life_text_ptr"
+      ],
+      "imports": [
+        "crates/simbiguity-life-wasm/src/lib.rs::with_view_raw",
+        "crates/simbiguity-life-wasm/src/view.rs::LifeView"
+      ],
+      "name": "with_view_ptr_u8"
+    },
+    "crates/simbiguity-life-wasm/src/lib.rs::with_view_raw": {
+      "filePath": "crates/simbiguity-life-wasm/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-life-wasm/src/lib.rs::with_view_i32",
+        "crates/simbiguity-life-wasm/src/lib.rs::with_view_ptr_f32",
+        "crates/simbiguity-life-wasm/src/lib.rs::with_view_ptr_u32",
+        "crates/simbiguity-life-wasm/src/lib.rs::with_view_ptr_u8",
+        "crates/simbiguity-life-wasm/src/lib.rs::with_view_u32"
+      ],
+      "imports": [
+        "crates/simbiguity-life-wasm/src/view.rs::LifeView"
+      ],
+      "name": "with_view_raw",
+      "namedMethods": [
+        "and_then",
+        "as_mut",
+        "borrow_mut",
+        "from",
+        "get_mut",
+        "with"
+      ]
+    },
+    "crates/simbiguity-life-wasm/src/lib.rs::with_view_res": {
+      "filePath": "crates/simbiguity-life-wasm/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-life-wasm/src/lib.rs::life_draw",
+        "crates/simbiguity-life-wasm/src/lib.rs::life_run_season",
+        "crates/simbiguity-life-wasm/src/lib.rs::life_set_cross",
+        "crates/simbiguity-life-wasm/src/lib.rs::life_set_cycles",
+        "crates/simbiguity-life-wasm/src/lib.rs::life_set_daisyworld",
+        "crates/simbiguity-life-wasm/src/lib.rs::life_set_garden",
+        "crates/simbiguity-life-wasm/src/lib.rs::life_set_spatial",
+        "crates/simbiguity-life-wasm/src/lib.rs::life_spatial_action",
+        "crates/simbiguity-life-wasm/src/lib.rs::life_step"
+      ],
+      "imports": [
+        "crates/simbiguity-life-wasm/src/lib.rs::life_error_msg",
+        "crates/simbiguity-life-wasm/src/lib.rs::with_view_i32",
+        "crates/simbiguity-life-wasm/src/view.rs::LifeView"
+      ],
+      "name": "with_view_res"
+    },
+    "crates/simbiguity-life-wasm/src/lib.rs::with_view_u32": {
+      "filePath": "crates/simbiguity-life-wasm/src/lib.rs",
+      "importedBy": [
+        "crates/simbiguity-life-wasm/src/lib.rs::life_commands_len",
+        "crates/simbiguity-life-wasm/src/lib.rs::life_labels_len",
+        "crates/simbiguity-life-wasm/src/lib.rs::life_mesh_indices_len",
+        "crates/simbiguity-life-wasm/src/lib.rs::life_mesh_vertices_len",
+        "crates/simbiguity-life-wasm/src/lib.rs::life_spatial_rgba_len"
+      ],
+      "imports": [
+        "crates/simbiguity-life-wasm/src/lib.rs::with_view_raw",
+        "crates/simbiguity-life-wasm/src/view.rs::LifeView"
+      ],
+      "name": "with_view_u32"
     },
     "crates/simbiguity-life-wasm/src/readouts.rs::CrossReport": {
       "filePath": "crates/simbiguity-life-wasm/src/readouts.rs",
@@ -1232,7 +1455,8 @@
       "filePath": "crates/simbiguity-life-wasm/src/readouts.rs",
       "importedBy": [
         "crates/simbiguity-life-wasm/src/daisyworld_readouts.rs::write_daisyworld_json",
-        "crates/simbiguity-life-wasm/src/readouts.rs::write_garden_json"
+        "crates/simbiguity-life-wasm/src/readouts.rs::write_garden_json",
+        "crates/simbiguity-life-wasm/src/spatial_view/readouts.rs::write_spatial_readouts"
       ],
       "imports": [],
       "name": "push_kv_bool",
@@ -1247,7 +1471,8 @@
         "crates/simbiguity-life-wasm/src/readouts.rs::write_categories_section",
         "crates/simbiguity-life-wasm/src/readouts.rs::write_cross_json",
         "crates/simbiguity-life-wasm/src/readouts.rs::write_cycles_json",
-        "crates/simbiguity-life-wasm/src/readouts.rs::write_garden_json"
+        "crates/simbiguity-life-wasm/src/readouts.rs::write_garden_json",
+        "crates/simbiguity-life-wasm/src/spatial_view/readouts.rs::write_spatial_readouts"
       ],
       "imports": [
         "crates/simbiguity-plot/src/json.rs::push_fixed"
@@ -1266,7 +1491,8 @@
         "crates/simbiguity-life-wasm/src/readouts.rs::write_cycles_json",
         "crates/simbiguity-life-wasm/src/readouts.rs::write_garden_json",
         "crates/simbiguity-life-wasm/src/readouts.rs::write_preview_section",
-        "crates/simbiguity-life-wasm/src/readouts.rs::write_punnett_section"
+        "crates/simbiguity-life-wasm/src/readouts.rs::write_punnett_section",
+        "crates/simbiguity-life-wasm/src/spatial_view/readouts.rs::write_spatial_readouts"
       ],
       "imports": [],
       "name": "push_kv_str",
@@ -1516,7 +1742,8 @@
       "importedBy": [
         "crates/simbiguity-life-wasm/src/tests.rs::daisyworld_scene_charts_readouts_and_errors",
         "crates/simbiguity-life-wasm/src/tests.rs::ffi_lifecycle_and_error_paths",
-        "crates/simbiguity-life-wasm/src/tests.rs::garden_scene_balanced_and_collapsed_charts_and_readouts"
+        "crates/simbiguity-life-wasm/src/tests.rs::garden_scene_balanced_and_collapsed_charts_and_readouts",
+        "crates/simbiguity-life-wasm/src/tests.rs::spatial_scene_presets_brush_charts_and_readouts"
       ],
       "imports": [],
       "name": "ERR_PARAM"
@@ -1527,6 +1754,7 @@
         "crates/simbiguity-life-wasm/src/tests.rs::daisyworld_scene_charts_readouts_and_errors",
         "crates/simbiguity-life-wasm/src/tests.rs::ffi_lifecycle_and_error_paths",
         "crates/simbiguity-life-wasm/src/tests.rs::garden_scene_balanced_and_collapsed_charts_and_readouts",
+        "crates/simbiguity-life-wasm/src/tests.rs::spatial_scene_presets_brush_charts_and_readouts",
         "crates/simbiguity-life-wasm/src/tests.rs::vines_and_mendel_scenes_cover_all_cross_modes"
       ],
       "imports": [],
@@ -1654,6 +1882,7 @@
         "crates/simbiguity-life-wasm/src/tests.rs::daisyworld_scene_charts_readouts_and_errors",
         "crates/simbiguity-life-wasm/src/tests.rs::ffi_lifecycle_and_error_paths",
         "crates/simbiguity-life-wasm/src/tests.rs::garden_scene_balanced_and_collapsed_charts_and_readouts",
+        "crates/simbiguity-life-wasm/src/tests.rs::spatial_scene_presets_brush_charts_and_readouts",
         "crates/simbiguity-life-wasm/src/tests.rs::vines_and_mendel_scenes_cover_all_cross_modes"
       ],
       "imports": [],
@@ -1728,6 +1957,31 @@
         "vec"
       ]
     },
+    "crates/simbiguity-life-wasm/src/tests.rs::spatial_scene_presets_brush_charts_and_readouts": {
+      "filePath": "crates/simbiguity-life-wasm/src/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-life-wasm/src/lib.rs::life_draw",
+        "crates/simbiguity-life-wasm/src/lib.rs::life_free",
+        "crates/simbiguity-life-wasm/src/lib.rs::life_mesh_count",
+        "crates/simbiguity-life-wasm/src/lib.rs::life_new",
+        "crates/simbiguity-life-wasm/src/lib.rs::life_readouts",
+        "crates/simbiguity-life-wasm/src/lib.rs::life_set_spatial",
+        "crates/simbiguity-life-wasm/src/lib.rs::life_spatial_action",
+        "crates/simbiguity-life-wasm/src/lib.rs::life_spatial_rgba_len",
+        "crates/simbiguity-life-wasm/src/lib.rs::life_spatial_rgba_ptr",
+        "crates/simbiguity-life-wasm/src/lib.rs::life_step",
+        "crates/simbiguity-life-wasm/src/lib.rs::life_text_ptr",
+        "crates/simbiguity-life-wasm/src/status.rs::ERR_PARAM",
+        "crates/simbiguity-life-wasm/src/status.rs::OK",
+        "crates/simbiguity-life-wasm/src/tests.rs::read_text"
+      ],
+      "name": "spatial_scene_presets_brush_charts_and_readouts",
+      "namedMethods": [
+        "contains",
+        "is_null"
+      ]
+    },
     "crates/simbiguity-life-wasm/src/tests.rs::vines_and_mendel_scenes_cover_all_cross_modes": {
       "filePath": "crates/simbiguity-life-wasm/src/tests.rs",
       "importedBy": [],
@@ -1752,15 +2006,21 @@
       "importedBy": [
         "crates/simbiguity-life-wasm/src/lib.rs::insert",
         "crates/simbiguity-life-wasm/src/lib.rs::life_new",
-        "crates/simbiguity-life-wasm/src/lib.rs::with_view",
+        "crates/simbiguity-life-wasm/src/lib.rs::with_view_i32",
+        "crates/simbiguity-life-wasm/src/lib.rs::with_view_ptr_f32",
+        "crates/simbiguity-life-wasm/src/lib.rs::with_view_ptr_u32",
+        "crates/simbiguity-life-wasm/src/lib.rs::with_view_ptr_u8",
+        "crates/simbiguity-life-wasm/src/lib.rs::with_view_raw",
+        "crates/simbiguity-life-wasm/src/lib.rs::with_view_res",
+        "crates/simbiguity-life-wasm/src/lib.rs::with_view_u32",
         "crates/simbiguity-life-wasm/src/view.rs::LifeView::new"
       ],
       "imports": [
         "crates/simbiguity-core/src/simulation.rs::Seconds",
         "crates/simbiguity-life-wasm/src/charts.rs::SERIES_CAPACITY",
-        "crates/simbiguity-life-wasm/src/charts.rs::auto_bounds",
-        "crates/simbiguity-life-wasm/src/charts.rs::phase_bounds",
-        "crates/simbiguity-life-wasm/src/charts.rs::render_series_chart",
+        "crates/simbiguity-life-wasm/src/charts.rs::draw_cross_chart",
+        "crates/simbiguity-life-wasm/src/charts.rs::draw_cycles_chart",
+        "crates/simbiguity-life-wasm/src/charts.rs::draw_garden_chart",
         "crates/simbiguity-life-wasm/src/cross.rs::build_cross_report",
         "crates/simbiguity-life-wasm/src/cross.rs::populate_cross_series",
         "crates/simbiguity-life-wasm/src/daisyworld_view.rs::DaisyworldView",
@@ -1768,6 +2028,7 @@
         "crates/simbiguity-life-wasm/src/readouts.rs::write_cross_json",
         "crates/simbiguity-life-wasm/src/readouts.rs::write_cycles_json",
         "crates/simbiguity-life-wasm/src/readouts.rs::write_garden_json",
+        "crates/simbiguity-life-wasm/src/spatial_view/mod.rs::SpatialView",
         "crates/simbiguity-life-wasm/src/view.rs::LifeView::chart_commands",
         "crates/simbiguity-life-wasm/src/view.rs::LifeView::chart_labels",
         "crates/simbiguity-life-wasm/src/view.rs::LifeView::chart_meshes",
@@ -1797,6 +2058,11 @@
         "crates/simbiguity-life-wasm/src/view.rs::LifeView::set_cycles",
         "crates/simbiguity-life-wasm/src/view.rs::LifeView::set_daisyworld",
         "crates/simbiguity-life-wasm/src/view.rs::LifeView::set_garden",
+        "crates/simbiguity-life-wasm/src/view.rs::LifeView::set_spatial",
+        "crates/simbiguity-life-wasm/src/view.rs::LifeView::spatial",
+        "crates/simbiguity-life-wasm/src/view.rs::LifeView::spatial_action",
+        "crates/simbiguity-life-wasm/src/view.rs::LifeView::spatial_rgba_len",
+        "crates/simbiguity-life-wasm/src/view.rs::LifeView::spatial_rgba_ptr",
         "crates/simbiguity-life-wasm/src/view.rs::LifeView::step",
         "crates/simbiguity-life-wasm/src/view.rs::LifeView::text",
         "crates/simbiguity-life-wasm/src/view.rs::LifeView::text_ptr",
@@ -1805,6 +2071,7 @@
         "crates/simbiguity-life-wasm/src/view.rs::SceneKind::Daisyworld",
         "crates/simbiguity-life-wasm/src/view.rs::SceneKind::Garden",
         "crates/simbiguity-life-wasm/src/view.rs::SceneKind::Mendel",
+        "crates/simbiguity-life-wasm/src/view.rs::SceneKind::Spatial",
         "crates/simbiguity-life-wasm/src/view.rs::SceneKind::Vines",
         "crates/simbiguity-life-wasm/src/view.rs::SceneKind::slug",
         "crates/simbiguity-life/src/error.rs::LifeError",
@@ -1909,9 +2176,9 @@
         "crates/simbiguity-life-wasm/src/view.rs::LifeView"
       ],
       "imports": [
-        "crates/simbiguity-life-wasm/src/charts.rs::auto_bounds",
-        "crates/simbiguity-life-wasm/src/charts.rs::phase_bounds",
-        "crates/simbiguity-life-wasm/src/charts.rs::render_series_chart",
+        "crates/simbiguity-life-wasm/src/charts.rs::draw_cross_chart",
+        "crates/simbiguity-life-wasm/src/charts.rs::draw_cycles_chart",
+        "crates/simbiguity-life-wasm/src/charts.rs::draw_garden_chart",
         "crates/simbiguity-life-wasm/src/view.rs::LifeView::chart_commands",
         "crates/simbiguity-life-wasm/src/view.rs::LifeView::chart_labels",
         "crates/simbiguity-life-wasm/src/view.rs::LifeView::chart_meshes",
@@ -1925,11 +2192,13 @@
         "crates/simbiguity-life-wasm/src/view.rs::LifeView::series_a",
         "crates/simbiguity-life-wasm/src/view.rs::LifeView::series_b",
         "crates/simbiguity-life-wasm/src/view.rs::LifeView::series_c",
+        "crates/simbiguity-life-wasm/src/view.rs::LifeView::spatial",
         "crates/simbiguity-life-wasm/src/view.rs::SceneKind",
         "crates/simbiguity-life-wasm/src/view.rs::SceneKind::Cycles",
         "crates/simbiguity-life-wasm/src/view.rs::SceneKind::Daisyworld",
         "crates/simbiguity-life-wasm/src/view.rs::SceneKind::Garden",
         "crates/simbiguity-life-wasm/src/view.rs::SceneKind::Mendel",
+        "crates/simbiguity-life-wasm/src/view.rs::SceneKind::Spatial",
         "crates/simbiguity-life-wasm/src/view.rs::SceneKind::Vines",
         "crates/simbiguity-life/src/error.rs::LifeError",
         "crates/simbiguity-life/src/garden.rs::Garden::aphids",
@@ -1950,11 +2219,13 @@
       "inherentMethod": true,
       "name": "LifeView::draw_chart",
       "namedMethods": [
+        "as_ref",
         "draw_chart",
         "equilibrium",
         "is_finite",
         "len",
-        "max"
+        "max",
+        "ok_or"
       ]
     },
     "crates/simbiguity-life-wasm/src/view.rs::LifeView::eq_marker": {
@@ -1988,12 +2259,14 @@
         "crates/simbiguity-life-wasm/src/view.rs::LifeView::kind",
         "crates/simbiguity-life-wasm/src/view.rs::LifeView::lv",
         "crates/simbiguity-life-wasm/src/view.rs::LifeView::lv_initial_invariant",
+        "crates/simbiguity-life-wasm/src/view.rs::LifeView::spatial",
         "crates/simbiguity-life-wasm/src/view.rs::LifeView::text",
         "crates/simbiguity-life-wasm/src/view.rs::SceneKind",
         "crates/simbiguity-life-wasm/src/view.rs::SceneKind::Cycles",
         "crates/simbiguity-life-wasm/src/view.rs::SceneKind::Daisyworld",
         "crates/simbiguity-life-wasm/src/view.rs::SceneKind::Garden",
         "crates/simbiguity-life-wasm/src/view.rs::SceneKind::Mendel",
+        "crates/simbiguity-life-wasm/src/view.rs::SceneKind::Spatial",
         "crates/simbiguity-life-wasm/src/view.rs::SceneKind::Vines",
         "crates/simbiguity-life-wasm/src/view.rs::SceneKind::slug",
         "crates/simbiguity-life/src/garden.rs::Garden::aphids",
@@ -2015,6 +2288,9 @@
       "name": "LifeView::format_readouts",
       "namedMethods": [
         "as_bytes",
+        "as_ref",
+        "clear",
+        "push_str",
         "slug",
         "write_readouts"
       ]
@@ -2136,12 +2412,14 @@
         "crates/simbiguity-life-wasm/src/view.rs::LifeView",
         "crates/simbiguity-life-wasm/src/view.rs::LifeView::rebuild_cross_series",
         "crates/simbiguity-life-wasm/src/view.rs::LifeView::reset_population_series",
-        "crates/simbiguity-life-wasm/src/view.rs::LifeView::set_cycles"
+        "crates/simbiguity-life-wasm/src/view.rs::LifeView::set_cycles",
+        "crates/simbiguity-life-wasm/src/view.rs::LifeView::set_spatial"
       ],
       "imports": [
         "crates/simbiguity-life-wasm/src/charts.rs::SERIES_CAPACITY",
         "crates/simbiguity-life-wasm/src/cross.rs::build_cross_report",
         "crates/simbiguity-life-wasm/src/daisyworld_view.rs::DaisyworldView",
+        "crates/simbiguity-life-wasm/src/spatial_view/mod.rs::SpatialView",
         "crates/simbiguity-life-wasm/src/view.rs::LifeView",
         "crates/simbiguity-life-wasm/src/view.rs::LifeView::chart_commands",
         "crates/simbiguity-life-wasm/src/view.rs::LifeView::chart_labels",
@@ -2164,12 +2442,14 @@
         "crates/simbiguity-life-wasm/src/view.rs::LifeView::series_b",
         "crates/simbiguity-life-wasm/src/view.rs::LifeView::series_c",
         "crates/simbiguity-life-wasm/src/view.rs::LifeView::set_daisyworld",
+        "crates/simbiguity-life-wasm/src/view.rs::LifeView::spatial",
         "crates/simbiguity-life-wasm/src/view.rs::LifeView::text",
         "crates/simbiguity-life-wasm/src/view.rs::SceneKind",
         "crates/simbiguity-life-wasm/src/view.rs::SceneKind::Cycles",
         "crates/simbiguity-life-wasm/src/view.rs::SceneKind::Daisyworld",
         "crates/simbiguity-life-wasm/src/view.rs::SceneKind::Garden",
         "crates/simbiguity-life-wasm/src/view.rs::SceneKind::Mendel",
+        "crates/simbiguity-life-wasm/src/view.rs::SceneKind::Spatial",
         "crates/simbiguity-life-wasm/src/view.rs::SceneKind::Vines",
         "crates/simbiguity-life/src/error.rs::LifeError",
         "crates/simbiguity-life/src/garden.rs::Garden::aphids",
@@ -2332,6 +2612,7 @@
         "crates/simbiguity-life-wasm/src/view.rs::SceneKind::Daisyworld",
         "crates/simbiguity-life-wasm/src/view.rs::SceneKind::Garden",
         "crates/simbiguity-life-wasm/src/view.rs::SceneKind::Mendel",
+        "crates/simbiguity-life-wasm/src/view.rs::SceneKind::Spatial",
         "crates/simbiguity-life-wasm/src/view.rs::SceneKind::Vines",
         "crates/simbiguity-life/src/garden.rs::Garden::aphids",
         "crates/simbiguity-life/src/garden.rs::Garden::apply",
@@ -2383,7 +2664,8 @@
       "importedBy": [
         "crates/simbiguity-life-wasm/src/view.rs::LifeView",
         "crates/simbiguity-life-wasm/src/view.rs::LifeView::new",
-        "crates/simbiguity-life-wasm/src/view.rs::LifeView::set_cross"
+        "crates/simbiguity-life-wasm/src/view.rs::LifeView::set_cross",
+        "crates/simbiguity-life-wasm/src/view.rs::LifeView::set_spatial"
       ],
       "imports": [],
       "name": "LifeView::seed"
@@ -2553,6 +2835,98 @@
         "run_season"
       ]
     },
+    "crates/simbiguity-life-wasm/src/view.rs::LifeView::set_spatial": {
+      "filePath": "crates/simbiguity-life-wasm/src/view.rs",
+      "importedBy": [
+        "crates/simbiguity-life-wasm/src/view.rs::LifeView"
+      ],
+      "imports": [
+        "crates/simbiguity-life-wasm/src/spatial_view/mod.rs::SpatialView",
+        "crates/simbiguity-life-wasm/src/view.rs::LifeView::new",
+        "crates/simbiguity-life-wasm/src/view.rs::LifeView::seed",
+        "crates/simbiguity-life-wasm/src/view.rs::LifeView::spatial",
+        "crates/simbiguity-life/src/error.rs::LifeError"
+      ],
+      "inherentMethod": true,
+      "name": "LifeView::set_spatial",
+      "namedMethods": [
+        "as_mut",
+        "configure",
+        "is_none",
+        "new"
+      ]
+    },
+    "crates/simbiguity-life-wasm/src/view.rs::LifeView::spatial": {
+      "filePath": "crates/simbiguity-life-wasm/src/view.rs",
+      "importedBy": [
+        "crates/simbiguity-life-wasm/src/view.rs::LifeView",
+        "crates/simbiguity-life-wasm/src/view.rs::LifeView::draw_chart",
+        "crates/simbiguity-life-wasm/src/view.rs::LifeView::format_readouts",
+        "crates/simbiguity-life-wasm/src/view.rs::LifeView::new",
+        "crates/simbiguity-life-wasm/src/view.rs::LifeView::set_spatial",
+        "crates/simbiguity-life-wasm/src/view.rs::LifeView::spatial_action",
+        "crates/simbiguity-life-wasm/src/view.rs::LifeView::spatial_rgba_len",
+        "crates/simbiguity-life-wasm/src/view.rs::LifeView::spatial_rgba_ptr",
+        "crates/simbiguity-life-wasm/src/view.rs::LifeView::step",
+        "crates/simbiguity-life-wasm/src/view.rs::SceneKind",
+        "crates/simbiguity-life-wasm/src/view.rs::SceneKind::slug"
+      ],
+      "imports": [
+        "crates/simbiguity-life-wasm/src/spatial_view/mod.rs::SpatialView"
+      ],
+      "name": "LifeView::spatial"
+    },
+    "crates/simbiguity-life-wasm/src/view.rs::LifeView::spatial_action": {
+      "filePath": "crates/simbiguity-life-wasm/src/view.rs",
+      "importedBy": [
+        "crates/simbiguity-life-wasm/src/view.rs::LifeView"
+      ],
+      "imports": [
+        "crates/simbiguity-life-wasm/src/view.rs::LifeView::spatial",
+        "crates/simbiguity-life/src/error.rs::LifeError"
+      ],
+      "inherentMethod": true,
+      "name": "LifeView::spatial_action",
+      "namedMethods": [
+        "as_mut",
+        "interact"
+      ]
+    },
+    "crates/simbiguity-life-wasm/src/view.rs::LifeView::spatial_rgba_len": {
+      "filePath": "crates/simbiguity-life-wasm/src/view.rs",
+      "importedBy": [
+        "crates/simbiguity-life-wasm/src/view.rs::LifeView"
+      ],
+      "imports": [
+        "crates/simbiguity-life-wasm/src/spatial_view/mod.rs::SpatialView",
+        "crates/simbiguity-life-wasm/src/view.rs::LifeView::spatial"
+      ],
+      "inherentMethod": true,
+      "name": "LifeView::spatial_rgba_len",
+      "namedMethods": [
+        "as_ref",
+        "map_or",
+        "rgba_len"
+      ]
+    },
+    "crates/simbiguity-life-wasm/src/view.rs::LifeView::spatial_rgba_ptr": {
+      "filePath": "crates/simbiguity-life-wasm/src/view.rs",
+      "importedBy": [
+        "crates/simbiguity-life-wasm/src/view.rs::LifeView"
+      ],
+      "imports": [
+        "crates/simbiguity-life-wasm/src/spatial_view/mod.rs::SpatialView",
+        "crates/simbiguity-life-wasm/src/view.rs::LifeView::spatial"
+      ],
+      "inherentMethod": true,
+      "name": "LifeView::spatial_rgba_ptr",
+      "namedMethods": [
+        "as_ref",
+        "map_or",
+        "null",
+        "rgba_ptr"
+      ]
+    },
     "crates/simbiguity-life-wasm/src/view.rs::LifeView::step": {
       "filePath": "crates/simbiguity-life-wasm/src/view.rs",
       "importedBy": [
@@ -2567,11 +2941,13 @@
         "crates/simbiguity-life-wasm/src/view.rs::LifeView::lv",
         "crates/simbiguity-life-wasm/src/view.rs::LifeView::record_cycles_sample",
         "crates/simbiguity-life-wasm/src/view.rs::LifeView::record_garden_sample",
+        "crates/simbiguity-life-wasm/src/view.rs::LifeView::spatial",
         "crates/simbiguity-life-wasm/src/view.rs::SceneKind",
         "crates/simbiguity-life-wasm/src/view.rs::SceneKind::Cycles",
         "crates/simbiguity-life-wasm/src/view.rs::SceneKind::Daisyworld",
         "crates/simbiguity-life-wasm/src/view.rs::SceneKind::Garden",
         "crates/simbiguity-life-wasm/src/view.rs::SceneKind::Mendel",
+        "crates/simbiguity-life-wasm/src/view.rs::SceneKind::Spatial",
         "crates/simbiguity-life-wasm/src/view.rs::SceneKind::Vines",
         "crates/simbiguity-life/src/error.rs::LifeError",
         "crates/simbiguity-life/src/garden.rs::Garden::aphids",
@@ -2592,6 +2968,7 @@
       "inherentMethod": true,
       "name": "LifeView::step",
       "namedMethods": [
+        "as_mut",
         "is_finite",
         "record_cycles_sample",
         "record_garden_sample",
@@ -2642,10 +3019,12 @@
       ],
       "imports": [
         "crates/simbiguity-life-wasm/src/view.rs::LifeView::garden",
+        "crates/simbiguity-life-wasm/src/view.rs::LifeView::spatial",
         "crates/simbiguity-life-wasm/src/view.rs::SceneKind::Cycles",
         "crates/simbiguity-life-wasm/src/view.rs::SceneKind::Daisyworld",
         "crates/simbiguity-life-wasm/src/view.rs::SceneKind::Garden",
         "crates/simbiguity-life-wasm/src/view.rs::SceneKind::Mendel",
+        "crates/simbiguity-life-wasm/src/view.rs::SceneKind::Spatial",
         "crates/simbiguity-life-wasm/src/view.rs::SceneKind::Vines",
         "crates/simbiguity-life-wasm/src/view.rs::SceneKind::from_code",
         "crates/simbiguity-life-wasm/src/view.rs::SceneKind::slug",
@@ -2747,6 +3126,22 @@
       "imports": [],
       "name": "SceneKind::Mendel"
     },
+    "crates/simbiguity-life-wasm/src/view.rs::SceneKind::Spatial": {
+      "filePath": "crates/simbiguity-life-wasm/src/view.rs",
+      "importedBy": [
+        "crates/simbiguity-life-wasm/src/view.rs::LifeView",
+        "crates/simbiguity-life-wasm/src/view.rs::LifeView::draw_chart",
+        "crates/simbiguity-life-wasm/src/view.rs::LifeView::format_readouts",
+        "crates/simbiguity-life-wasm/src/view.rs::LifeView::new",
+        "crates/simbiguity-life-wasm/src/view.rs::LifeView::reset_population_series",
+        "crates/simbiguity-life-wasm/src/view.rs::LifeView::step",
+        "crates/simbiguity-life-wasm/src/view.rs::SceneKind",
+        "crates/simbiguity-life-wasm/src/view.rs::SceneKind::from_code",
+        "crates/simbiguity-life-wasm/src/view.rs::SceneKind::slug"
+      ],
+      "imports": [],
+      "name": "SceneKind::Spatial"
+    },
     "crates/simbiguity-life-wasm/src/view.rs::SceneKind::Vines": {
       "filePath": "crates/simbiguity-life-wasm/src/view.rs",
       "importedBy": [
@@ -2774,6 +3169,7 @@
         "crates/simbiguity-life-wasm/src/view.rs::SceneKind::Daisyworld",
         "crates/simbiguity-life-wasm/src/view.rs::SceneKind::Garden",
         "crates/simbiguity-life-wasm/src/view.rs::SceneKind::Mendel",
+        "crates/simbiguity-life-wasm/src/view.rs::SceneKind::Spatial",
         "crates/simbiguity-life-wasm/src/view.rs::SceneKind::Vines",
         "crates/simbiguity-life/src/garden.rs::Garden::aphids",
         "crates/simbiguity-life/src/garden.rs::Garden::apply",
@@ -2802,11 +3198,13 @@
       ],
       "imports": [
         "crates/simbiguity-life-wasm/src/view.rs::LifeView::garden",
+        "crates/simbiguity-life-wasm/src/view.rs::LifeView::spatial",
         "crates/simbiguity-life-wasm/src/view.rs::SceneKind",
         "crates/simbiguity-life-wasm/src/view.rs::SceneKind::Cycles",
         "crates/simbiguity-life-wasm/src/view.rs::SceneKind::Daisyworld",
         "crates/simbiguity-life-wasm/src/view.rs::SceneKind::Garden",
         "crates/simbiguity-life-wasm/src/view.rs::SceneKind::Mendel",
+        "crates/simbiguity-life-wasm/src/view.rs::SceneKind::Spatial",
         "crates/simbiguity-life-wasm/src/view.rs::SceneKind::Vines",
         "crates/simbiguity-life/src/garden.rs::Garden::aphids",
         "crates/simbiguity-life/src/garden.rs::Garden::apply",
@@ -2837,6 +3235,11 @@
         "crates/simbiguity-life-wasm/src/daisyworld_view.rs",
         "crates/simbiguity-life-wasm/src/daisyworld_view.rs",
         "crates/simbiguity-life-wasm/src/lib.rs",
+        "crates/simbiguity-life-wasm/src/spatial_view/mod.rs",
+        "crates/simbiguity-life-wasm/src/spatial_view/mod.rs",
+        "crates/simbiguity-life-wasm/src/spatial_view/render.rs",
+        "crates/simbiguity-life-wasm/src/spatial_view/render.rs",
+        "crates/simbiguity-life-wasm/src/spatial_view/render.rs",
         "crates/simbiguity-life-wasm/src/tests.rs",
         "crates/simbiguity-life-wasm/src/tests.rs",
         "crates/simbiguity-life-wasm/src/view.rs",
@@ -2854,6 +3257,9 @@
         "crates/simbiguity-render/src/commands.rs",
         "crates/simbiguity-render/src/commands.rs",
         "crates/simbiguity-render/src/mesh.rs"
+      ],
+      "namedMethods": [
+        "too_many_arguments"
       ]
     },
     "crates/simbiguity-life-wasm/src/cross.rs": {
@@ -2883,24 +3289,15 @@
     },
     "crates/simbiguity-life-wasm/src/daisyworld_readouts.rs": {
       "declaredBy": [
-        "crates/simbiguity-life-wasm/src/lib.rs",
         "crates/simbiguity-life-wasm/src/lib.rs"
       ],
       "importedBy": [
         "crates/simbiguity-life-wasm/src/daisyworld_view.rs",
         "crates/simbiguity-life-wasm/src/lib.rs",
-        "crates/simbiguity-life-wasm/src/lib.rs",
         "crates/simbiguity-life-wasm/src/readouts.rs",
         "crates/simbiguity-life-wasm/src/readouts.rs",
         "crates/simbiguity-life-wasm/src/readouts.rs",
         "crates/simbiguity-life-wasm/src/readouts.rs",
-        "crates/simbiguity-life-wasm/src/readouts.rs",
-        "crates/simbiguity-life-wasm/src/readouts.rs",
-        "crates/simbiguity-life-wasm/src/readouts.rs",
-        "crates/simbiguity-life-wasm/src/readouts.rs",
-        "crates/simbiguity-life-wasm/src/tests.rs",
-        "crates/simbiguity-life-wasm/src/tests.rs",
-        "crates/simbiguity-life-wasm/src/tests.rs",
         "crates/simbiguity-life-wasm/src/tests.rs",
         "crates/simbiguity-life-wasm/src/tests.rs",
         "crates/simbiguity-life-wasm/src/tests.rs"
@@ -2918,13 +3315,10 @@
     },
     "crates/simbiguity-life-wasm/src/daisyworld_view.rs": {
       "declaredBy": [
-        "crates/simbiguity-life-wasm/src/lib.rs",
         "crates/simbiguity-life-wasm/src/lib.rs"
       ],
       "importedBy": [
         "crates/simbiguity-life-wasm/src/lib.rs",
-        "crates/simbiguity-life-wasm/src/lib.rs",
-        "crates/simbiguity-life-wasm/src/view.rs",
         "crates/simbiguity-life-wasm/src/view.rs"
       ],
       "imports": [
@@ -2950,11 +3344,16 @@
         "crates/simbiguity-life-wasm/src/daisyworld_readouts.rs",
         "crates/simbiguity-life-wasm/src/daisyworld_view.rs",
         "crates/simbiguity-life-wasm/src/readouts.rs",
+        "crates/simbiguity-life-wasm/src/spatial_view/mod.rs",
         "crates/simbiguity-life-wasm/src/status.rs",
         "crates/simbiguity-life-wasm/src/tests.rs",
         "crates/simbiguity-life-wasm/src/view.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-life-wasm/src/tests.rs",
+        "crates/simbiguity-life-wasm/src/tests.rs",
+        "crates/simbiguity-life-wasm/src/tests.rs",
+        "crates/simbiguity-life-wasm/src/tests.rs",
         "crates/simbiguity-life-wasm/src/tests.rs",
         "crates/simbiguity-life-wasm/src/tests.rs",
         "crates/simbiguity-life-wasm/src/tests.rs",
@@ -2986,6 +3385,7 @@
         "crates/simbiguity-life-wasm/src/daisyworld_readouts.rs",
         "crates/simbiguity-life-wasm/src/daisyworld_view.rs",
         "crates/simbiguity-life-wasm/src/readouts.rs",
+        "crates/simbiguity-life-wasm/src/spatial_view/mod.rs",
         "crates/simbiguity-life-wasm/src/status.rs",
         "crates/simbiguity-life-wasm/src/status.rs",
         "crates/simbiguity-life-wasm/src/status.rs",
@@ -2996,7 +3396,8 @@
         "crates/simbiguity-life-wasm/src/tests.rs",
         "crates/simbiguity-life-wasm/src/view.rs",
         "crates/simbiguity-life-wasm/src/view.rs",
-        "crates/simbiguity-life-wasm/src/view.rs"
+        "crates/simbiguity-life-wasm/src/view.rs",
+        "crates/simbiguity-life/src/error.rs"
       ],
       "namedMethods": [
         "expect_used",
@@ -3019,6 +3420,9 @@
         "crates/simbiguity-life-wasm/src/daisyworld_readouts.rs",
         "crates/simbiguity-life-wasm/src/daisyworld_readouts.rs",
         "crates/simbiguity-life-wasm/src/lib.rs",
+        "crates/simbiguity-life-wasm/src/spatial_view/readouts.rs",
+        "crates/simbiguity-life-wasm/src/spatial_view/readouts.rs",
+        "crates/simbiguity-life-wasm/src/spatial_view/readouts.rs",
         "crates/simbiguity-life-wasm/src/tests.rs",
         "crates/simbiguity-life-wasm/src/tests.rs",
         "crates/simbiguity-life-wasm/src/tests.rs",
@@ -3113,6 +3517,10 @@
         "crates/simbiguity-life-wasm/src/lib.rs",
         "crates/simbiguity-life-wasm/src/lib.rs",
         "crates/simbiguity-life-wasm/src/lib.rs",
+        "crates/simbiguity-life-wasm/src/lib.rs",
+        "crates/simbiguity-life-wasm/src/lib.rs",
+        "crates/simbiguity-life-wasm/src/lib.rs",
+        "crates/simbiguity-life-wasm/src/lib.rs",
         "crates/simbiguity-life-wasm/src/readouts.rs",
         "crates/simbiguity-life-wasm/src/readouts.rs",
         "crates/simbiguity-life-wasm/src/readouts.rs",
@@ -3156,6 +3564,7 @@
         "crates/simbiguity-life-wasm/src/readouts.rs",
         "crates/simbiguity-life-wasm/src/readouts.rs",
         "crates/simbiguity-life-wasm/src/readouts.rs",
+        "crates/simbiguity-life-wasm/src/spatial_view/mod.rs",
         "crates/simbiguity-life/src/error.rs",
         "crates/simbiguity-life/src/garden.rs",
         "crates/simbiguity-life/src/populations.rs",

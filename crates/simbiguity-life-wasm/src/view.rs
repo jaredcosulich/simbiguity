@@ -10,12 +10,13 @@ use simbiguity_life::{Garden, LifeError, LotkaVolterra, LotkaVolterraParams};
 use simbiguity_plot::Series;
 use simbiguity_render::Mesh;
 
-use crate::charts::{auto_bounds, phase_bounds, render_series_chart, SERIES_CAPACITY};
+use crate::charts::{draw_cross_chart, draw_cycles_chart, draw_garden_chart, SERIES_CAPACITY};
 use crate::cross::{build_cross_report, populate_cross_series};
 use crate::daisyworld_view::DaisyworldView;
 use crate::readouts::{write_cross_json, write_cycles_json, write_garden_json, CrossReport};
+use crate::spatial_view::SpatialView;
 
-/// The five interactive tabs in `site/demos/life/`.
+/// The six interactive tabs in `site/demos/life/`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SceneKind {
     /// Two-species Lotka–Volterra predator–prey oscillations (`0`).
@@ -28,10 +29,12 @@ pub enum SceneKind {
     Mendel,
     /// Watson & Lovelock (1983) Daisyworld planetary climate regulation (`4`).
     Daisyworld,
+    /// Spatial predators and prey across a landscape: waves, refuges & migration (`5`).
+    Spatial,
 }
 
 impl SceneKind {
-    /// Decodes a numeric scene code (`0..=4`).
+    /// Decodes a numeric scene code (`0..=5`).
     pub fn from_code(code: u32) -> Option<SceneKind> {
         match code {
             0 => Some(SceneKind::Cycles),
@@ -39,6 +42,7 @@ impl SceneKind {
             2 => Some(SceneKind::Vines),
             3 => Some(SceneKind::Mendel),
             4 => Some(SceneKind::Daisyworld),
+            5 => Some(SceneKind::Spatial),
             _ => None,
         }
     }
@@ -51,6 +55,7 @@ impl SceneKind {
             SceneKind::Vines => "vines",
             SceneKind::Mendel => "mendel",
             SceneKind::Daisyworld => "daisyworld",
+            SceneKind::Spatial => "spatial",
         }
     }
 }
@@ -65,6 +70,7 @@ pub struct LifeView {
     garden_start: (f64, f64, f64),
     garden_peak_aphids: f64,
     daisy: DaisyworldView,
+    spatial: Option<SpatialView>,
     cross_report: CrossReport,
     series_a: Series,
     series_b: Series,
@@ -99,6 +105,7 @@ impl LifeView {
             garden_start,
             garden_peak_aphids: garden_start.0,
             daisy: DaisyworldView::new(),
+            spatial: None,
             cross_report,
             series_a: Series::new(SERIES_CAPACITY),
             series_b: Series::new(SERIES_CAPACITY),
@@ -126,6 +133,9 @@ impl LifeView {
             SceneKind::Daisyworld => {
                 view.set_daisyworld(1.0, false)?;
             }
+            SceneKind::Spatial => {
+                view.spatial = Some(SpatialView::new(seed)?);
+            }
         }
         Ok(view)
     }
@@ -150,6 +160,11 @@ impl LifeView {
             SceneKind::Vines | SceneKind::Mendel => {}
             SceneKind::Daisyworld => {
                 self.daisy.step(dt)?;
+            }
+            SceneKind::Spatial => {
+                if let Some(sp) = self.spatial.as_mut() {
+                    sp.step(dt)?;
+                }
             }
         }
         Ok(())
@@ -218,6 +233,53 @@ impl LifeView {
         )
     }
 
+    /// Configures the spatial landscape preset (`0` invasion, `1` spirals,
+    /// `2` refuge, `3` seasonal migration), diffusion, advection, and stochastic noise.
+    pub fn set_spatial(
+        &mut self,
+        preset: u32,
+        diffusion: f64,
+        advection: f64,
+        stochastic: bool,
+    ) -> Result<(), LifeError> {
+        if self.spatial.is_none() {
+            self.spatial = Some(SpatialView::new(self.seed)?);
+        }
+        if let Some(sp) = self.spatial.as_mut() {
+            sp.configure(preset, diffusion, advection, stochastic)?;
+        }
+        Ok(())
+    }
+
+    /// Applies a brush action on the spatial map (`0` release rabbits, `1` release
+    /// foxes, `2` paint refuge, `3` erase refuge) at normalized `(u, v)`.
+    pub fn spatial_action(
+        &mut self,
+        tool: u32,
+        u: f64,
+        v: f64,
+        radius: f64,
+    ) -> Result<(), LifeError> {
+        if let Some(sp) = self.spatial.as_mut() {
+            sp.interact(tool, u, v, radius)?;
+            Ok(())
+        } else {
+            Err(LifeError::InvalidParameter("spatial_scene_not_active"))
+        }
+    }
+
+    /// Pointer to the `64 × 64 × 4` RGBA texture buffer for the spatial map.
+    pub fn spatial_rgba_ptr(&self) -> *const u8 {
+        self.spatial
+            .as_ref()
+            .map_or(core::ptr::null(), SpatialView::rgba_ptr)
+    }
+
+    /// Byte length of the spatial RGBA texture buffer.
+    pub fn spatial_rgba_len(&self) -> u32 {
+        self.spatial.as_ref().map_or(0, SpatialView::rgba_len)
+    }
+
     /// Configures and runs a Mendelian cross (`mode`: `0` vines incomplete dominance,
     /// `1` Mendel monohybrid 3:1, `2` Mendel dihybrid 9:3:3:1, `3` Mendel 1866 historical counts).
     pub fn set_cross(
@@ -246,96 +308,58 @@ impl LifeView {
         if !width.is_finite() || !height.is_finite() || width <= 0.0 || height <= 0.0 {
             return Err(LifeError::InvalidParameter("chart dimensions"));
         }
-        let built = match (self.kind, chart_id) {
-            (SceneKind::Cycles, 0) => {
-                let bounds = auto_bounds(&[&self.series_a, &self.series_b], 10.0, 6.0);
-                render_series_chart(
-                    &[
-                        (&self.series_a, [0.14, 0.54, 0.34, 1.0]),
-                        (&self.series_b, [0.82, 0.34, 0.16, 1.0]),
-                    ],
-                    bounds,
-                    width,
-                    height,
-                )
-            }
-            (SceneKind::Cycles, 1) => {
-                let (eq_x, eq_y) = self.lv.equilibrium();
-                let bounds = phase_bounds(&self.phase_series, eq_x, eq_y);
-                render_series_chart(
-                    &[
-                        (&self.phase_series, [0.16, 0.44, 0.76, 1.0]),
-                        (&self.eq_marker, [0.82, 0.34, 0.16, 0.85]),
-                    ],
-                    bounds,
-                    width,
-                    height,
-                )
-            }
-            (SceneKind::Garden, 0) => {
-                let bounds = auto_bounds(
-                    &[&self.series_a, &self.series_b, &self.series_c],
-                    90.0,
-                    80.0,
-                );
-                render_series_chart(
-                    &[
-                        (&self.series_a, [0.18, 0.58, 0.32, 1.0]),
-                        (&self.series_b, [0.84, 0.33, 0.15, 1.0]),
-                        (&self.series_c, [0.18, 0.44, 0.78, 1.0]),
-                    ],
-                    bounds,
-                    width,
-                    height,
-                )
-            }
-            (SceneKind::Garden, 1) => {
+        let built = match self.kind {
+            SceneKind::Cycles => draw_cycles_chart(
+                chart_id,
+                &self.series_a,
+                &self.series_b,
+                &self.phase_series,
+                &self.eq_marker,
+                self.lv.equilibrium(),
+                (width, height),
+            )
+            .ok_or(LifeError::InvalidParameter("chart index must be 0 or 1"))?,
+            SceneKind::Garden => {
                 let (eq_a, eq_l, _) = self.garden.equilibrium();
-                let bounds = phase_bounds(&self.phase_series, eq_a, eq_l);
-                render_series_chart(
-                    &[
-                        (&self.phase_series, [0.18, 0.58, 0.32, 1.0]),
-                        (&self.eq_marker, [0.84, 0.33, 0.15, 0.85]),
-                    ],
-                    bounds,
-                    width,
-                    height,
+                draw_garden_chart(
+                    chart_id,
+                    &self.series_a,
+                    &self.series_b,
+                    &self.series_c,
+                    &self.phase_series,
+                    &self.eq_marker,
+                    (eq_a, eq_l),
+                    (width, height),
                 )
+                .ok_or(LifeError::InvalidParameter("chart index must be 0 or 1"))?
             }
-            (SceneKind::Vines | SceneKind::Mendel, 0) => {
-                let n_max = (self.cross_report.children.len().max(20)) as f64;
-                render_series_chart(
-                    &[
-                        (&self.series_a, [0.14, 0.54, 0.34, 1.0]),
-                        (&self.series_b, [0.83, 0.33, 0.15, 1.0]),
-                        (&self.series_c, [0.14, 0.41, 0.66, 0.85]),
-                    ],
-                    (0.0, n_max, 0.0, 1.05),
-                    width,
-                    height,
-                )
-            }
-            (SceneKind::Vines | SceneKind::Mendel, 1) => {
-                let cats = self.cross_report.expected.len().max(2) as f64;
-                render_series_chart(
-                    &[
-                        (&self.phase_series, [0.16, 0.44, 0.76, 0.9]),
-                        (&self.eq_marker, [0.83, 0.33, 0.15, 1.0]),
-                    ],
-                    (0.0, cats + 0.8, 0.0, 1.05),
-                    width,
-                    height,
-                )
-            }
-            (SceneKind::Daisyworld, id) => self.daisy.draw_chart(
-                id,
+            SceneKind::Vines | SceneKind::Mendel => draw_cross_chart(
+                chart_id,
+                &self.series_a,
+                &self.series_b,
+                &self.series_c,
+                &self.phase_series,
+                &self.eq_marker,
+                self.cross_report.children.len().max(20) as f64,
+                self.cross_report.expected.len().max(2) as f64,
+                (width, height),
+            )
+            .ok_or(LifeError::InvalidParameter("chart index must be 0 or 1"))?,
+            SceneKind::Daisyworld => self.daisy.draw_chart(
+                chart_id,
                 &self.series_a,
                 &self.series_b,
                 &self.series_c,
                 &self.phase_series,
                 (width, height),
             )?,
-            _ => return Err(LifeError::InvalidParameter("chart index must be 0 or 1")),
+            SceneKind::Spatial => {
+                let sp = self
+                    .spatial
+                    .as_ref()
+                    .ok_or(LifeError::InvalidParameter("spatial_scene_not_active"))?;
+                sp.draw_chart(chart_id, (width, height))?
+            }
         };
         self.chart_meshes = built.meshes;
         self.chart_commands = built.commands;
@@ -362,6 +386,14 @@ impl LifeView {
             }
             SceneKind::Daisyworld => {
                 self.daisy.write_readouts(&mut self.text);
+            }
+            SceneKind::Spatial => {
+                if let Some(sp) = self.spatial.as_ref() {
+                    sp.write_readouts(&mut self.text);
+                } else {
+                    self.text.clear();
+                    self.text.push_str("{\"scene\":\"spatial\"}");
+                }
             }
         }
         self.text.as_bytes()
@@ -392,7 +424,7 @@ impl LifeView {
                 self.eq_marker.push(eq_a * 1.05, eq_l);
                 self.record_garden_sample();
             }
-            SceneKind::Vines | SceneKind::Mendel | SceneKind::Daisyworld => {}
+            SceneKind::Vines | SceneKind::Mendel | SceneKind::Daisyworld | SceneKind::Spatial => {}
         }
     }
 

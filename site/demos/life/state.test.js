@@ -8,6 +8,7 @@ import {
   hashFromState,
   SCENE_META,
   SCENE_SLUGS,
+  SPATIAL_PRESETS,
   stateFromHash,
 } from "./state.js";
 
@@ -30,6 +31,11 @@ describe("defaultSceneState", () => {
     assert.equal(daisy.daisyPreset, "brightening");
     assert.equal(daisy.luminosity, DAISYWORLD_PRESETS.brightening.luminosity);
     assert.equal(daisy.lifeless, false);
+    const spatial = defaultSceneState("spatial");
+    assert.equal(spatial.scene, "spatial");
+    assert.equal(spatial.spatialPreset, "invasion");
+    assert.equal(spatial.diffusion, SPATIAL_PRESETS.invasion.diffusion);
+    assert.equal(spatial.spatialTool, "rabbits");
   });
 
   // Unknown or missing scene names fall back safely to the cycles scene.
@@ -37,9 +43,10 @@ describe("defaultSceneState", () => {
     assert.equal(defaultSceneState("unknown").scene, "cycles");
     assert.equal(defaultSceneState("").scene, "cycles");
     assert.equal(defaultSceneState(null).scene, "cycles");
-    assert.equal(SCENE_SLUGS.length, 5);
+    assert.equal(SCENE_SLUGS.length, 6);
     assert.ok(SCENE_META.garden.title.includes("Predator Garden"));
     assert.ok(SCENE_META.daisyworld.title.includes("Daisyworld"));
+    assert.ok(SCENE_META.spatial.title.includes("landscape"));
   });
 });
 
@@ -93,6 +100,21 @@ describe("stateFromHash", () => {
     assert.equal(low.luminosity, 0.5);
     assert.equal(low.lifeless, false);
   });
+
+  // Spatial presets, diffusion and advection bounds, stochastic toggle, and brush tool parse cleanly.
+  it("parses spatial landscape presets sliders stochastic flag and brush tool", () => {
+    const mig = stateFromHash("#scene=spatial&preset=migration&stochastic=1&tool=refuge");
+    assert.equal(mig.scene, "spatial");
+    assert.equal(mig.spatialPreset, "migration");
+    assert.equal(mig.advection, SPATIAL_PRESETS.migration.advection);
+    assert.equal(mig.stochastic, true);
+    assert.equal(mig.spatialTool, "refuge");
+
+    const clamped = stateFromHash("#scene=spatial&d=9.9&adv=-4&tool=invalid");
+    assert.equal(clamped.diffusion, 0.6);
+    assert.equal(clamped.advection, 0.0);
+    assert.equal(clamped.spatialTool, SPATIAL_PRESETS.invasion.tool);
+  });
 });
 
 describe("hashFromState", () => {
@@ -125,6 +147,15 @@ describe("hashFromState", () => {
     assert.equal(
       hashFromState({ ...defaultSceneState("mendel"), crossMode: 2, count: 1000 }),
       "#scene=mendel&n=1000&mode=2",
+    );
+    assert.equal(hashFromState(defaultSceneState("spatial")), "#scene=spatial");
+    assert.equal(
+      hashFromState({
+        ...defaultSceneState("spatial"),
+        spatialPreset: "refuge",
+        stochastic: true,
+      }),
+      "#scene=spatial&preset=refuge&stochastic=1",
     );
     assert.equal(hashFromState({ scene: "bogus" }), "#scene=cycles");
   });

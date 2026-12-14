@@ -5,7 +5,7 @@ use alloc::vec::Vec;
 
 use simbiguity_math::float::sqrt;
 
-use crate::error::LifeError;
+use crate::error::{check_all_pos, check_non_neg, LifeError};
 
 /// Stefan–Boltzmann constant `σ` in `W/(m²·K⁴)` (CODATA 2018 exact value,
 /// matching `simbiguity-thermal`).
@@ -125,33 +125,23 @@ impl DaisyworldParams {
 
     /// Validates that every parameter is finite and within its physical range.
     pub fn validate(self) -> Result<Self, LifeError> {
-        if !self.solar_flux.is_finite() || self.solar_flux <= 0.0 {
-            return Err(LifeError::InvalidParameter("solar_flux"));
-        }
+        check_all_pos(&[
+            (self.solar_flux, "solar_flux"),
+            (self.tolerance_half_width_c, "tolerance_half_width_c"),
+            (self.death_rate, "death_rate"),
+            (self.fertile_fraction, "fertile_fraction"),
+        ])?;
         if !self.ground_albedo.is_finite() || self.ground_albedo < 0.0 || self.ground_albedo > 1.0 {
             return Err(LifeError::InvalidParameter("ground_albedo"));
         }
         if !self.optimum_temp_c.is_finite() || self.optimum_temp_c <= -ZERO_CELSIUS {
             return Err(LifeError::InvalidParameter("optimum_temp_c"));
         }
-        if !self.tolerance_half_width_c.is_finite() || self.tolerance_half_width_c <= 0.0 {
-            return Err(LifeError::InvalidParameter("tolerance_half_width_c"));
-        }
-        if !self.death_rate.is_finite() || self.death_rate <= 0.0 {
-            return Err(LifeError::InvalidParameter("death_rate"));
-        }
-        if !self.insulation.is_finite() || self.insulation < 0.0 {
-            return Err(LifeError::InvalidParameter("insulation"));
-        }
-        if !self.fertile_fraction.is_finite()
-            || self.fertile_fraction <= 0.0
-            || self.fertile_fraction > 1.0
-        {
+        check_non_neg(self.insulation, "insulation")?;
+        if self.fertile_fraction > 1.0 {
             return Err(LifeError::InvalidParameter("fertile_fraction"));
         }
-        if !self.mutation_rate.is_finite() || self.mutation_rate < 0.0 {
-            return Err(LifeError::InvalidParameter("mutation_rate"));
-        }
+        check_non_neg(self.mutation_rate, "mutation_rate")?;
         Ok(self)
     }
 }

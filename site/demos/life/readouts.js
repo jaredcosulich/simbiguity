@@ -55,6 +55,27 @@ export function formatReadoutRows(r, scene) {
       ["Viable temp spread", `${Number(r.sweep_temp_spread_k).toFixed(1)} K (optimum 22.5 °C)`],
     ];
   }
+  if (scene === "spatial") {
+    const baseRows = [
+      ["Landscape preset", String(r.preset || "invasion")],
+      ["Time t", `${Number(r.time ?? 0).toFixed(1)} (${r.grid_nx ?? 64}×${r.grid_nz ?? 64} grid)`],
+      ["Spatial prey (rabbits)", `mean ${Number(r.mean_prey ?? 0).toFixed(3)} · total ${Number(r.total_prey ?? 0).toFixed(0)}`],
+      ["Spatial predators (foxes)", `mean ${Number(r.mean_predators ?? 0).toFixed(3)} · total ${Number(r.total_predators ?? 0).toFixed(0)}`],
+      ["Point-model baseline", `prey ${Number(r.point_prey ?? 0).toFixed(3)} · pred ${Number(r.point_predators ?? 0).toFixed(3)}`],
+      ["Central valley rabbits", `${Number(r.valley_prey ?? 0).toFixed(1)} individuals`],
+    ];
+    if (r.preset === "invasion") {
+      baseRows.push(["Wave speed vs 2√(rD)", `${Number(r.measured_wave_speed ?? 0).toFixed(2)} vs ${Number(r.expected_wave_speed ?? 0).toFixed(2)}`]);
+    } else if (r.preset === "refuge") {
+      baseRows.push(["Refuge rescue ratio", `${Number(r.refuge_ratio ?? 1).toFixed(2)}× min prey (${Number(r.refuge_pct ?? 0).toFixed(1)}% area)`]);
+    } else if (r.preset === "migration") {
+      baseRows.push(["Herd vs grazing latitude", `z = ${Number(r.herd_z ?? 0).toFixed(1)} vs ${Number(r.grazing_z ?? 0).toFixed(1)}`]);
+    } else {
+      baseRows.push(["Diffusion / Advection", `D = ${Number(r.diffusion ?? 0).toFixed(2)} · χ = ${Number(r.advection ?? 0).toFixed(2)}`]);
+    }
+    baseRows.push(["Demographic noise", r.stochastic ? "On (PCG32 seeded)" : "Off (deterministic)"]);
+    return baseRows;
+  }
 
   const isMendel1866 = Number(r.cross_mode) === 3;
   const modeLabel = isMendel1866
@@ -116,6 +137,14 @@ export function formatStatusBadge(r, scene) {
       hidden: false,
       text: String(r.status || ""),
       tone: alive ? "ok" : "warn",
+    };
+  }
+  if (scene === "spatial") {
+    const ok = Number(r.total_prey ?? 0) > 1.0;
+    return {
+      hidden: false,
+      text: String(r.status || ""),
+      tone: ok ? (r.preset === "refuge" ? "blue" : "ok") : "warn",
     };
   }
   return { hidden: true, text: "", tone: "" };

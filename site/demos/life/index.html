@@ -93,7 +93,7 @@
       padding: 0.7rem 0.85rem 0.8rem;
     }
     .plot-card h3 {
-      margin: 0 0 0.35rem;
+      margin: 0 0 0.55rem;
       font-size: 0.8rem;
       text-transform: uppercase;
       letter-spacing: 0.04em;
@@ -276,6 +276,39 @@
       width: 100%;
       height: 190px;
     }
+    .spatial-map-card {
+      background: #faf9f5;
+      border: 1px solid #e8e4db;
+      border-radius: 8px;
+      padding: 0.7rem 0.85rem 0.8rem;
+      margin-bottom: 0.9rem;
+    }
+    .spatial-map-card h3 {
+      margin: 0 0 0.45rem;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+    .spatial-map-wrap {
+      position: relative;
+      width: 100%;
+      height: 235px;
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid #d5cfc3;
+      background: #eae3d2;
+      cursor: crosshair;
+      touch-action: none;
+    }
+    .spatial-map-wrap canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
     [hidden] { display: none !important; }
     .embed .crumb, .embed h1, .embed .lede, .embed .explain { display: none; }
   </style>
@@ -298,6 +331,7 @@
     <button role="tab" data-scene="vines" aria-selected="false">The Breeding Vines (blue bloom)</button>
     <button role="tab" data-scene="mendel" aria-selected="false">Mendel's 1866 peas &amp; χ²</button>
     <button role="tab" data-scene="daisyworld" aria-selected="false">Daisyworld (climate regulation)</button>
+    <button role="tab" data-scene="spatial" aria-selected="false">Spatial landscape (waves &amp; refuges)</button>
   </nav>
 
   <section class="card">
@@ -307,6 +341,23 @@
 
     <div class="stage">
       <div>
+        <!-- Interactive 2D landscape map for Tab 6: Spatial landscape -->
+        <div id="spatial-map-card" class="spatial-map-card" hidden>
+          <h3>
+            <span>Interactive habitat map (click or drag to release or paint)</span>
+            <span id="spatial-map-hint">64×64 reaction–diffusion grid</span>
+          </h3>
+          <div class="spatial-map-wrap">
+            <canvas id="spatial-map" aria-label="2D spatial predator-prey landscape map"></canvas>
+          </div>
+          <div class="plot-legend">
+            <span><i class="swatch" style="background:#1a9452"></i>Rabbits (prey)</span>
+            <span><i class="swatch" style="background:#e44c22"></i>Foxes (predators)</span>
+            <span><i class="swatch" style="background:#237094"></i>Prey refuge (fox-free)</span>
+            <span><i class="swatch" style="background:#c0d2a2"></i>Lush grazing (high K)</span>
+          </div>
+        </div>
+
         <div class="charts-grid">
           <div class="plot-card">
             <h3><span id="primary-plot-title">Populations over time</span><span id="primary-plot-caption"></span></h3>
@@ -426,6 +477,38 @@
           </div>
         </div>
 
+        <!-- Controls for Tab 6: Spatial landscape -->
+        <div id="controls-spatial" class="controls-box" hidden>
+          <div class="btn-row" role="group" aria-label="Spatial landscape scenarios">
+            <button data-spatial-preset="invasion" aria-pressed="true">Invasion wave (rabbits)</button>
+            <button data-spatial-preset="spirals" aria-pressed="false">Spirals &amp; patches (foxes)</button>
+            <button data-spatial-preset="refuge" aria-pressed="false">Refuge rescues prey</button>
+            <button data-spatial-preset="migration" aria-pressed="false">Seasonal migration</button>
+          </div>
+          <div class="btn-row" role="group" aria-label="Map paint tools">
+            <button data-spatial-tool="rabbits" aria-pressed="true">Brush: Release rabbits</button>
+            <button data-spatial-tool="foxes" aria-pressed="false">Brush: Release foxes</button>
+            <button data-spatial-tool="refuge" aria-pressed="false">Brush: Paint refuge</button>
+            <button data-spatial-tool="erase" aria-pressed="false">Brush: Erase refuge</button>
+          </div>
+          <div class="sliders">
+            <label>
+              <span>Diffusion D: <b id="val-diffusion">0.25</b></span>
+              <input id="slider-diffusion" type="range" min="0.00" max="0.60" step="0.02" value="0.25">
+            </label>
+            <label>
+              <span>Migration advection χ: <b id="val-advection">0.00</b></span>
+              <input id="slider-advection" type="range" min="0.00" max="3.50" step="0.10" value="0.00">
+            </label>
+          </div>
+          <div class="btn-row" role="group" aria-label="Simulation playback">
+            <button id="spatial-play" aria-pressed="false">Play waves</button>
+            <button id="spatial-step">Step forward</button>
+            <button id="spatial-stochastic" aria-pressed="false">Demographic noise (seeded)</button>
+            <button id="spatial-reset">Reset landscape</button>
+          </div>
+        </div>
+
         <!-- Punnett square, expected vs observed table, and offspring blooms -->
         <div id="cross-artifacts" class="cross-artifacts" hidden>
           <div class="artifact-box">
@@ -473,6 +556,10 @@
     <article>
       <h3>Daisyworld &amp; Stefan–Boltzmann balance</h3>
       <p>Black daisies (albedo 0.25) absorb sunlight and warm a dim star; white daisies (albedo 0.75) reflect it and cool a bright star. Coupled to T = (S·L·(1 − A)/σ)<sup>¼</sup> with S = 917 W/m², life holds the planet near 22.5 °C across a wide luminosity range before collapsing under an over-bright sun.</p>
+    </article>
+    <article>
+      <h3>Spatial waves, refuges &amp; migration</h3>
+      <p>Adding diffusion and habitat-gradient advection to local population dynamics produces travelling Fisher–KPP invasion waves at speed 2√(rD), self-sustaining predator–prey spirals, refuge sanctuaries that prevent collapse, and seasonal herds tracking shifting pastures.</p>
     </article>
   </section>
 

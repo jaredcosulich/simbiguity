@@ -22,6 +22,10 @@
 //! - [`Daisyworld`] — Watson & Lovelock (1983) black- and white-daisy planet
 //!   coupled to Stefan–Boltzmann radiation balance, stabilizing planetary
 //!   temperature as its star brightens.
+//! - [`spatial`] — [`SpatialPopulations`] reaction–diffusion dynamics on a 2D
+//!   [`HabitatGrid`] with Fisher–KPP invasion waves, predator–prey spirals and
+//!   patches, predator-free prey refuges, seasonal habitat-gradient migration,
+//!   and optional PCG32-seeded demographic noise.
 //! - [`genetics`] — [`Genotype`], [`Gene`], [`Dominance`] (complete and
 //!   incomplete dominance), exact rational Punnett-square [`cross`] and
 //!   [`expected_ratios`], and PCG32-seeded [`offspring`].
@@ -52,6 +56,7 @@ pub mod garden;
 pub mod genetics;
 pub mod populations;
 pub mod rational;
+pub mod spatial;
 pub mod stats;
 
 #[cfg(test)]
@@ -73,6 +78,10 @@ pub use genetics::{
     Dominance, Gene, Genotype, Phenotype, PunnettSquare, Rational, TraitExpression, MAX_LOCI,
 };
 pub use populations::{LotkaVolterra, LotkaVolterraInput, LotkaVolterraParams, LotkaVolterraState};
+pub use spatial::{
+    fisher_wave_speed, HabitatCell, HabitatGrid, LocalDynamics, RosenzweigMacArthurParams,
+    SpatialInput, SpatialPopulations, SpatialState, SpeciesConfig, SpeciesRole,
+};
 pub use stats::{
     chi_squared, chi_squared_ratios, MENDEL_GREEN_PEAS, MENDEL_ROUND_PEAS, MENDEL_WRINKLED_PEAS,
     MENDEL_YELLOW_PEAS,

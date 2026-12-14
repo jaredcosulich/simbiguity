@@ -168,12 +168,14 @@ lib.rs: pub mod garden
 lib.rs: pub mod genetics
 lib.rs: pub mod populations
 lib.rs: pub mod rational
+lib.rs: pub mod spatial
 lib.rs: pub mod stats
 lib.rs: pub use daisyworld::{bare_planet_temperature_k, growth_rate, DaisySpecies, Daisyworld, DaisyworldInput, DaisyworldParams, DaisyworldState, DaisyworldSweepPoint, CLASSIC_BLACK_ALBEDO, CLASSIC_DEATH_RATE, CLASSIC_GROUND_ALBEDO, CLASSIC_INSULATION, CLASSIC_OPTIMUM_TEMP_C, CLASSIC_SOLAR_FLUX, CLASSIC_TOLERANCE_HALF_WIDTH_C, CLASSIC_WHITE_ALBEDO, STEFAN_BOLTZMANN, ZERO_CELSIUS}
 lib.rs: pub use error::LifeError
 lib.rs: pub use garden::{Garden, GardenInput, GardenParams, GardenState, DEFAULT_SEASON_DAYS, EXTINCTION_THRESHOLD}
 lib.rs: pub use genetics::{cross, expected_genotype_ratios, expected_ratios, offspring, offspring_with_rng, Allele, Dominance, Gene, Genotype, Phenotype, PunnettSquare, Rational, TraitExpression, MAX_LOCI}
 lib.rs: pub use populations::{LotkaVolterra, LotkaVolterraInput, LotkaVolterraParams, LotkaVolterraState}
+lib.rs: pub use spatial::{fisher_wave_speed, HabitatCell, HabitatGrid, LocalDynamics, RosenzweigMacArthurParams, SpatialInput, SpatialPopulations, SpatialState, SpeciesConfig, SpeciesRole}
 lib.rs: pub use stats::{chi_squared, chi_squared_ratios, MENDEL_GREEN_PEAS, MENDEL_ROUND_PEAS, MENDEL_WRINKLED_PEAS, MENDEL_YELLOW_PEAS}
 populations.rs: pub struct LotkaVolterraParams
 populations.rs: struct LotkaVolterraParams :: pub alpha: f64
@@ -208,6 +210,101 @@ rational.rs: impl Rational :: pub fn new(num: u64, den: u64) -> Result<Rational,
 rational.rs: impl Rational :: pub const fn raw(num: u64, den: u64) -> Rational
 rational.rs: impl Rational :: pub fn reduced(self) -> Rational
 rational.rs: impl Rational :: pub fn as_f64(self) -> f64
+spatial/dynamics.rs: pub enum SpeciesRole
+spatial/dynamics.rs: SpeciesRole :: Prey
+spatial/dynamics.rs: SpeciesRole :: Predator
+spatial/dynamics.rs: SpeciesRole :: TopPredator
+spatial/dynamics.rs: pub struct SpeciesConfig
+spatial/dynamics.rs: struct SpeciesConfig :: pub role: SpeciesRole
+spatial/dynamics.rs: struct SpeciesConfig :: pub diffusion: f64
+spatial/dynamics.rs: struct SpeciesConfig :: pub advection: f64
+spatial/dynamics.rs: struct SpeciesConfig :: pub initial_density: f64
+spatial/dynamics.rs: impl SpeciesConfig :: pub fn new(role: SpeciesRole, diffusion: f64, advection: f64, initial_density: f64) -> Result<Self, LifeError>
+spatial/dynamics.rs: impl SpeciesConfig :: pub const fn prey(diffusion: f64, advection: f64, initial_density: f64) -> Self
+spatial/dynamics.rs: impl SpeciesConfig :: pub const fn predator(diffusion: f64, advection: f64, initial_density: f64) -> Self
+spatial/dynamics.rs: pub struct RosenzweigMacArthurParams
+spatial/dynamics.rs: struct RosenzweigMacArthurParams :: pub prey_growth: f64
+spatial/dynamics.rs: struct RosenzweigMacArthurParams :: pub predation_rate: f64
+spatial/dynamics.rs: struct RosenzweigMacArthurParams :: pub half_saturation: f64
+spatial/dynamics.rs: struct RosenzweigMacArthurParams :: pub conversion: f64
+spatial/dynamics.rs: struct RosenzweigMacArthurParams :: pub predator_mortality: f64
+spatial/dynamics.rs: impl RosenzweigMacArthurParams :: pub const fn spirals() -> Self
+spatial/dynamics.rs: impl RosenzweigMacArthurParams :: pub fn validate(self) -> Result<Self, LifeError>
+spatial/dynamics.rs: impl RosenzweigMacArthurParams :: pub fn equilibrium(self, k: f64) -> Option<(f64, f64)>
+spatial/dynamics.rs: pub enum LocalDynamics
+spatial/dynamics.rs: LocalDynamics :: DiffusionOnly
+spatial/dynamics.rs: LocalDynamics :: Logistic
+spatial/dynamics.rs: LocalDynamics :: LotkaVolterra(LotkaVolterraParams)
+spatial/dynamics.rs: LocalDynamics :: RosenzweigMacArthur(RosenzweigMacArthurParams)
+spatial/dynamics.rs: LocalDynamics :: Garden(GardenParams)
+spatial/dynamics.rs: pub fn fisher_wave_speed(growth_rate: f64, diffusion: f64) -> f64
+spatial/habitat.rs: pub struct HabitatGrid
+spatial/habitat.rs: struct HabitatGrid :: pub nx: usize
+spatial/habitat.rs: struct HabitatGrid :: pub nz: usize
+spatial/habitat.rs: struct HabitatGrid :: pub cell_size: f64
+spatial/habitat.rs: struct HabitatGrid :: pub origin_x: f64
+spatial/habitat.rs: struct HabitatGrid :: pub origin_z: f64
+spatial/habitat.rs: impl HabitatGrid :: pub fn new(nx: usize, nz: usize, cell_size: f64) -> Result<Self, LifeError>
+spatial/habitat.rs: impl HabitatGrid :: pub fn with_origin(mut self, origin_x: f64, origin_z: f64) -> Result<Self, LifeError>
+spatial/habitat.rs: impl HabitatGrid :: pub const fn len(&self) -> usize
+spatial/habitat.rs: impl HabitatGrid :: pub const fn is_empty(&self) -> bool
+spatial/habitat.rs: impl HabitatGrid :: pub fn cell_area(&self) -> f64
+spatial/habitat.rs: impl HabitatGrid :: pub fn width(&self) -> f64
+spatial/habitat.rs: impl HabitatGrid :: pub fn depth(&self) -> f64
+spatial/habitat.rs: impl HabitatGrid :: pub fn index(&self, ix: usize, iz: usize) -> Option<usize>
+spatial/habitat.rs: impl HabitatGrid :: pub fn cell_center(&self, ix: usize, iz: usize) -> (f64, f64)
+spatial/habitat.rs: impl HabitatGrid :: pub fn world_to_cell(&self, x: f64, z: f64) -> Option<(usize, usize)>
+spatial/habitat.rs: pub struct HabitatCell
+spatial/habitat.rs: struct HabitatCell :: pub carrying_capacity: f64
+spatial/habitat.rs: struct HabitatCell :: pub movement_cost: f64
+spatial/habitat.rs: impl HabitatCell :: pub fn new(carrying_capacity: f64, movement_cost: f64) -> Result<Self, LifeError>
+spatial/habitat.rs: impl HabitatCell :: pub const fn uniform(carrying_capacity: f64) -> Self
+spatial/habitat.rs: impl HabitatCell :: pub const fn barrier() -> Self
+spatial/habitat.rs: impl HabitatCell :: pub fn is_barrier(&self) -> bool
+spatial/queries.rs: impl SpatialPopulations :: pub fn density_at(&self, x: f64, z: f64, species: usize) -> f64
+spatial/queries.rs: impl SpatialPopulations :: pub fn density_at_vec3(&self, pos: Vec3, species: usize) -> f64
+spatial/queries.rs: impl SpatialPopulations :: pub fn total(&self, species: usize) -> f64
+spatial/queries.rs: impl SpatialPopulations :: pub fn mean_density(&self, species: usize) -> f64
+spatial/queries.rs: impl SpatialPopulations :: pub fn population_in_circle(&self, cx: f64, cz: f64, radius: f64, species: usize) -> f64
+spatial/queries.rs: impl SpatialPopulations :: pub fn add_refuge(&mut self, cells: &[(usize, usize)])
+spatial/queries.rs: impl SpatialPopulations :: pub fn clear_refuge(&mut self, cells: &[(usize, usize)])
+spatial/queries.rs: impl SpatialPopulations :: pub fn release(&mut self, x: f64, z: f64, species: usize, n: f64) -> Result<(), LifeError>
+spatial/queries.rs: impl SpatialPopulations :: pub fn release_patch(&mut self, cx: f64, cz: f64, radius: f64, species: usize, total_amount: f64) -> Result<(), LifeError>
+spatial/queries.rs: impl SpatialPopulations :: pub fn set_cell_density(&mut self, ix: usize, iz: usize, species: usize, density: f64) -> Result<(), LifeError>
+spatial/queries.rs: impl SpatialPopulations :: pub fn set_habitat(&mut self, habitat: Vec<HabitatCell>) -> Result<(), LifeError>
+spatial/queries.rs: impl SpatialPopulations :: pub fn update_habitat_with(&mut self, mut f: impl FnMut(f64, f64) -> HabitatCell) -> Result<(), LifeError>
+spatial.rs: pub use dynamics::{fisher_wave_speed, LocalDynamics, RosenzweigMacArthurParams, SpeciesConfig, SpeciesRole}
+spatial.rs: pub use habitat::{HabitatCell, HabitatGrid}
+spatial.rs: pub struct SpatialState
+spatial.rs: struct SpatialState :: pub grid: HabitatGrid
+spatial.rs: struct SpatialState :: pub dynamics: LocalDynamics
+spatial.rs: struct SpatialState :: pub species: Vec<SpeciesConfig>
+spatial.rs: struct SpatialState :: pub habitat: Vec<HabitatCell>
+spatial.rs: struct SpatialState :: pub refuge: Vec<bool>
+spatial.rs: struct SpatialState :: pub densities: Vec<Vec<f64>>
+spatial.rs: struct SpatialState :: pub stochastic_noise: f64
+spatial.rs: struct SpatialState :: pub time: f64
+spatial.rs: struct SpatialState :: pub steps: u64
+spatial.rs: pub enum SpatialInput
+spatial.rs: SpatialInput :: Release
+spatial.rs: SpatialInput :: AddRefuge(Vec<(usize, usize)>)
+spatial.rs: SpatialInput :: ClearRefuge(Vec<(usize, usize)>)
+spatial.rs: SpatialInput :: SetHabitat(Vec<HabitatCell>)
+spatial.rs: SpatialInput :: SetStochastic
+spatial.rs: pub struct SpatialPopulations
+spatial.rs: impl SpatialPopulations :: pub fn new(grid: HabitatGrid, habitat: Vec<HabitatCell>, species: Vec<SpeciesConfig>) -> Result<Self, LifeError>
+spatial.rs: impl SpatialPopulations :: pub fn with_dynamics(grid: HabitatGrid, habitat: Vec<HabitatCell>, species: Vec<SpeciesConfig>, dynamics: LocalDynamics) -> Result<Self, LifeError>
+spatial.rs: impl SpatialPopulations :: pub fn with_seed(mut self, seed: u64) -> Self
+spatial.rs: impl SpatialPopulations :: pub fn with_stochastic(mut self, noise: f64, seed: u64) -> Result<Self, LifeError>
+spatial.rs: impl SpatialPopulations :: pub fn set_stochastic(&mut self, noise: f64, seed: u64) -> Result<(), LifeError>
+spatial.rs: impl SpatialPopulations :: pub const fn grid(&self) -> HabitatGrid
+spatial.rs: impl SpatialPopulations :: pub const fn dynamics(&self) -> LocalDynamics
+spatial.rs: impl SpatialPopulations :: pub fn species(&self) -> &[SpeciesConfig]
+spatial.rs: impl SpatialPopulations :: pub fn habitat(&self) -> &[HabitatCell]
+spatial.rs: impl SpatialPopulations :: pub fn refuge_mask(&self) -> &[bool]
+spatial.rs: impl SpatialPopulations :: pub fn species_slice(&self, species: usize) -> Option<&[f64]>
+spatial.rs: impl SpatialPopulations :: pub fn time(&self) -> f64
+spatial.rs: impl SpatialPopulations :: pub fn try_step(&mut self, dt: Seconds) -> Result<(), LifeError>
 stats.rs: pub const MENDEL_ROUND_PEAS: u64 = 5474
 stats.rs: pub const MENDEL_WRINKLED_PEAS: u64 = 1850
 stats.rs: pub const MENDEL_YELLOW_PEAS: u64 = 6022

@@ -1,7 +1,17 @@
 // controls.js — scene tabs, Lotka–Volterra/garden presets, sliders and Mendelian
 // cross controls for the Living Things demo.
 
-import { DAISYWORLD_PRESETS, GARDEN_PRESETS, SCENE_META, SCENE_SLUGS } from "./state.js";
+import {
+  DAISYWORLD_PRESETS,
+  GARDEN_PRESETS,
+  SCENE_META,
+  SCENE_SLUGS,
+} from "./state.js";
+import {
+  bindSpatialControls,
+  spatialControlView,
+  syncSpatialControls,
+} from "./spatial-controls.js";
 
 /** Preset initial populations for the two-species Lotka–Volterra tab. */
 export const LV_PRESETS = Object.freeze({
@@ -55,6 +65,9 @@ export function controlStates(state) {
     daisyPressed[key] = state.daisyPreset === key;
   }
 
+  const spatialView = spatialControlView(state);
+  const spatialSec = spatialView.chartMeta;
+
   return {
     scene,
     scenes,
@@ -65,17 +78,24 @@ export function controlStates(state) {
     primaryLegendA: meta.primaryLegendA,
     primaryLegendB: meta.primaryLegendB,
     primaryLegendC: meta.primaryLegendC,
-    secondaryPlotTitle: meta.secondaryPlotTitle,
-    secondaryPlotCaption: meta.secondaryPlotCaption,
-    secondaryLegendA: meta.secondaryLegendA,
-    secondaryLegendB: meta.secondaryLegendB,
+    secondaryPlotTitle: spatialSec ? spatialSec.secondaryPlotTitle : meta.secondaryPlotTitle,
+    secondaryPlotCaption: spatialSec ? spatialSec.secondaryPlotCaption : meta.secondaryPlotCaption,
+    secondaryLegendA: spatialSec ? spatialSec.secondaryLegendA : meta.secondaryLegendA,
+    secondaryLegendB: spatialSec ? spatialSec.secondaryLegendB : meta.secondaryLegendB,
     secondaryLegendC: meta.secondaryLegendC || "",
-    secondarySwatchA: scene === "daisyworld" ? "#242933" : "#2970c2",
-    secondarySwatchB: scene === "daisyworld" ? "#2970c2" : "#d45527",
+    secondarySwatchA:
+      scene === "daisyworld" ? "#242933" : scene === "spatial" ? "#248a52" : "#2970c2",
+    secondarySwatchB:
+      scene === "daisyworld"
+        ? "#2970c2"
+        : scene === "spatial" && state.spatialPreset !== "migration"
+          ? "#2368a8"
+          : "#d45527",
     showCycles: scene === "cycles",
     showGarden: scene === "garden",
     showCross: isCross,
     showDaisyworld: scene === "daisyworld",
+    showSpatial: scene === "spatial",
     showMendelModes: scene === "mendel",
     hideParents,
     preyValue: String(state.prey),
@@ -90,6 +110,13 @@ export function controlStates(state) {
     birdsText: String(Math.round(state.birds)),
     gardenPressed,
     daisyPressed,
+    spatialPressed: spatialView.spatialPressed,
+    spatialTools: spatialView.spatialTools,
+    diffusionValue: spatialView.diffusionValue,
+    diffusionText: spatialView.diffusionText,
+    advectionValue: spatialView.advectionValue,
+    advectionText: spatialView.advectionText,
+    stochasticPressed: spatialView.stochasticPressed,
     luminosityValue: String(state.luminosity ?? 1.0),
     luminosityText: Number(state.luminosity ?? 1.0).toFixed(2),
     daisyAlivePressed: !state.lifeless,
@@ -126,7 +153,13 @@ export function syncControls(doc, state) {
   doc.getElementById("secondary-plot-title").textContent = view.secondaryPlotTitle;
   doc.getElementById("secondary-plot-caption").textContent = view.secondaryPlotCaption;
   doc.querySelector("#secondary-legend-a .lbl").textContent = view.secondaryLegendA;
-  doc.querySelector("#secondary-legend-b .lbl").textContent = view.secondaryLegendB;
+  const secLegB = doc.getElementById("secondary-legend-b");
+  if (secLegB) {
+    secLegB.hidden = !view.secondaryLegendB;
+    if (view.secondaryLegendB) {
+      secLegB.querySelector(".lbl").textContent = view.secondaryLegendB;
+    }
+  }
   const secSwatchA = doc.querySelector("#secondary-legend-a .swatch");
   if (secSwatchA) secSwatchA.style.background = view.secondarySwatchA;
   const secSwatchB = doc.querySelector("#secondary-legend-b .swatch");
@@ -146,6 +179,10 @@ export function syncControls(doc, state) {
   if (daisyControls) daisyControls.hidden = !view.showDaisyworld;
   const globeBox = doc.getElementById("daisyworld-globe-box");
   if (globeBox) globeBox.hidden = !view.showDaisyworld;
+  const spatialControls = doc.getElementById("controls-spatial");
+  if (spatialControls) spatialControls.hidden = !view.showSpatial;
+  const spatialMapCard = doc.getElementById("spatial-map-card");
+  if (spatialMapCard) spatialMapCard.hidden = !view.showSpatial;
 
   if (view.showCycles) {
     doc.getElementById("slider-prey").value = view.preyValue;
@@ -174,6 +211,8 @@ export function syncControls(doc, state) {
     if (aliveBtn) aliveBtn.setAttribute("aria-pressed", String(view.daisyAlivePressed));
     const lifelessBtn = doc.getElementById("daisy-mode-lifeless");
     if (lifelessBtn) lifelessBtn.setAttribute("aria-pressed", String(view.daisyLifelessPressed));
+  } else if (view.showSpatial) {
+    syncSpatialControls(doc, view);
   } else {
     doc.getElementById("mendel-mode-row").hidden = !view.showMendelModes;
     const optionsHtml = view.parentChoices
@@ -260,4 +299,6 @@ export function bindControls(doc, handlers) {
   if (lifelessBtn) {
     lifelessBtn.addEventListener("click", () => handlers.onDaisyLifeless?.(true));
   }
+
+  bindSpatialControls(doc, handlers);
 }

@@ -606,6 +606,8 @@
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::new",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::plant",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::regrow_all",
+        "crates/simbiguity-plants-wasm/src/view_sync.rs::sync_deformed_geometry",
+        "crates/simbiguity-plants-wasm/src/view_sync.rs::update_scene_materials_and_instances",
         "crates/simbiguity-plants-wasm/src/wind.rs::SaplingState",
         "crates/simbiguity-plants-wasm/src/wind.rs::SaplingState::plant",
         "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem",
@@ -1494,17 +1496,31 @@
     "crates/simbiguity-plants/src/error.rs::PlantError": {
       "filePath": "crates/simbiguity-plants/src/error.rs",
       "importedBy": [
+        "crates/simbiguity-plants-wasm/src/roots_sim.rs::RootSubsystem",
+        "crates/simbiguity-plants-wasm/src/roots_sim.rs::RootSubsystem::new",
+        "crates/simbiguity-plants-wasm/src/roots_sim.rs::RootSubsystem::reset",
+        "crates/simbiguity-plants-wasm/src/roots_sim.rs::RootSubsystem::set_drought",
+        "crates/simbiguity-plants-wasm/src/roots_sim.rs::RootSubsystem::step_coupled_days",
+        "crates/simbiguity-plants-wasm/src/roots_sim.rs::RootSubsystem::step_days",
+        "crates/simbiguity-plants-wasm/src/roots_sim.rs::RootSubsystem::sync_soil_from_sheet",
+        "crates/simbiguity-plants-wasm/src/roots_sim.rs::RootSubsystem::water_soil",
+        "crates/simbiguity-plants-wasm/src/roots_sim.rs::RootSubsystem::wilting_fraction",
+        "crates/simbiguity-plants-wasm/src/roots_sim.rs::new_soil_sheet",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::grow_year",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::new",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::regrow_all",
+        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::reset_roots",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::set_age",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::set_competition",
+        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::set_drought",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::set_season",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::set_species",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::set_sun_hour",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::set_wind_speed",
+        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::step_roots",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::step_wind",
+        "crates/simbiguity-plants-wasm/src/view.rs::GardenView::water_soil",
         "crates/simbiguity-plants-wasm/src/view_fall.rs::GardenView",
         "crates/simbiguity-plants-wasm/src/view_fall.rs::GardenView::step_fall",
         "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem",
@@ -1536,6 +1552,24 @@
         "crates/simbiguity-plants/src/oscillator.rs::WoodProperties",
         "crates/simbiguity-plants/src/oscillator.rs::WoodProperties::from_catalog",
         "crates/simbiguity-plants/src/oscillator.rs::WoodProperties::new",
+        "crates/simbiguity-plants/src/root_traits.rs::RootTraits",
+        "crates/simbiguity-plants/src/root_traits.rs::RootTraits::validate",
+        "crates/simbiguity-plants/src/roots.rs::RootSystem",
+        "crates/simbiguity-plants/src/roots.rs::RootSystem::grow",
+        "crates/simbiguity-plants/src/roots.rs::RootSystem::new",
+        "crates/simbiguity-plants/src/roots.rs::RootSystem::new_at",
+        "crates/simbiguity-plants/src/roots.rs::RootSystem::species",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::validate",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::apply_uptake",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::from_water_content",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::from_water_potential",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::origin",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::set_water_content_slice",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::uniform_potential",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::uniform_wet",
+        "crates/simbiguity-plants/src/roots/soil.rs::validate_grid_dims",
         "crates/simbiguity-plants/src/species.rs::Species",
         "crates/simbiguity-plants/src/species.rs::Species::validate",
         "crates/simbiguity-plants/src/sway.rs::BranchModes",
@@ -4303,6 +4337,16 @@
         "crates/simbiguity-plants/src/pipe_model.rs::area_conservation_residual",
         "crates/simbiguity-plants/src/pipe_model.rs::compute_tree_radii",
         "crates/simbiguity-plants/src/pipe_model.rs::parent_radius",
+        "crates/simbiguity-plants/src/root_traits.rs::RootTraits",
+        "crates/simbiguity-plants/src/roots.rs::RootInput",
+        "crates/simbiguity-plants/src/roots.rs::RootSnapshot",
+        "crates/simbiguity-plants/src/roots.rs::RootState",
+        "crates/simbiguity-plants/src/roots.rs::RootSystem",
+        "crates/simbiguity-plants/src/roots/growth.rs::MAX_ROOT_SEGMENTS",
+        "crates/simbiguity-plants/src/roots/retention.rs::PERMANENT_WILTING_MPA",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention",
+        "crates/simbiguity-plants/src/roots/retention.rs::feddes_alpha",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid",
         "crates/simbiguity-plants/src/species.rs::CrownEnvelope",
         "crates/simbiguity-plants/src/species.rs::Species",
         "crates/simbiguity-plants/src/species.rs::SpeciesKind",
@@ -5293,7 +5337,8 @@
       "importedBy": [
         "crates/simbiguity-plants/src/canopy.rs::build_leaves",
         "crates/simbiguity-plants/src/lib.rs::__file_root__",
-        "crates/simbiguity-plants/src/phyllotaxis.rs::arrange_shoot_leaves"
+        "crates/simbiguity-plants/src/phyllotaxis.rs::arrange_shoot_leaves",
+        "crates/simbiguity-plants/src/roots/growth.rs::maybe_spawn_lateral"
       ],
       "imports": [
         "crates/simbiguity-plants/src/phyllotaxis.rs::golden_ratio"
@@ -5385,7 +5430,8 @@
       "filePath": "crates/simbiguity-plants/src/pipe_model.rs",
       "importedBy": [
         "crates/simbiguity-plants/src/canopy.rs::build_branches",
-        "crates/simbiguity-plants/src/lib.rs::__file_root__"
+        "crates/simbiguity-plants/src/lib.rs::__file_root__",
+        "crates/simbiguity-plants/src/roots/growth.rs::apply_pipe_radii"
       ],
       "imports": [
         "crates/simbiguity-plants/src/pipe_model.rs::parent_radius"
@@ -5848,6 +5894,7 @@
     "crates/simbiguity-plants/src/root_traits.rs::RootTraits": {
       "filePath": "crates/simbiguity-plants/src/root_traits.rs",
       "importedBy": [
+        "crates/simbiguity-plants/src/lib.rs::__file_root__",
         "crates/simbiguity-plants/src/root_traits.rs::RootTraits::apple",
         "crates/simbiguity-plants/src/root_traits.rs::RootTraits::birch",
         "crates/simbiguity-plants/src/root_traits.rs::RootTraits::hedge",
@@ -5859,6 +5906,13 @@
         "crates/simbiguity-plants/src/roots/growth.rs::maybe_spawn_lateral",
         "crates/simbiguity-plants/src/roots/growth.rs::steer_tip_direction",
         "crates/simbiguity-plants/src/roots/uptake.rs::compute_uptake_into",
+        "crates/simbiguity-plants/src/species.rs::Species",
+        "crates/simbiguity-plants/src/species.rs::Species::apple",
+        "crates/simbiguity-plants/src/species.rs::Species::birch",
+        "crates/simbiguity-plants/src/species.rs::Species::hedge",
+        "crates/simbiguity-plants/src/species.rs::Species::maple",
+        "crates/simbiguity-plants/src/species.rs::Species::oak",
+        "crates/simbiguity-plants/src/species.rs::Species::pine",
         "crates/simbiguity-plants/src/species.rs::Species::roots"
       ],
       "imports": [
@@ -6285,6 +6339,7 @@
     "crates/simbiguity-plants/src/roots.rs::RootInput": {
       "filePath": "crates/simbiguity-plants/src/roots.rs",
       "importedBy": [
+        "crates/simbiguity-plants/src/lib.rs::__file_root__",
         "crates/simbiguity-plants/src/roots.rs::Input",
         "crates/simbiguity-plants/src/roots.rs::RootSystem",
         "crates/simbiguity-plants/src/roots.rs::RootSystem::apply"
@@ -6354,6 +6409,7 @@
     "crates/simbiguity-plants/src/roots.rs::RootSnapshot": {
       "filePath": "crates/simbiguity-plants/src/roots.rs",
       "importedBy": [
+        "crates/simbiguity-plants/src/lib.rs::__file_root__",
         "crates/simbiguity-plants/src/roots.rs::RootSystem",
         "crates/simbiguity-plants/src/roots.rs::RootSystem::snapshot",
         "crates/simbiguity-plants/src/roots.rs::Snapshot"
@@ -6660,6 +6716,7 @@
     "crates/simbiguity-plants/src/roots.rs::RootState": {
       "filePath": "crates/simbiguity-plants/src/roots.rs",
       "importedBy": [
+        "crates/simbiguity-plants/src/lib.rs::__file_root__",
         "crates/simbiguity-plants/src/roots.rs::RootSystem",
         "crates/simbiguity-plants/src/roots.rs::RootSystem::new_at",
         "crates/simbiguity-plants/src/roots.rs::RootSystem::refresh_state_cache",
@@ -6871,6 +6928,7 @@
         "crates/simbiguity-plants-wasm/src/roots_sim.rs::RootSubsystem::primary",
         "crates/simbiguity-plants-wasm/src/roots_sim.rs::RootSubsystem::reset",
         "crates/simbiguity-plants-wasm/src/roots_sim.rs::RootSubsystem::wilting_fraction",
+        "crates/simbiguity-plants/src/lib.rs::__file_root__",
         "crates/simbiguity-plants/src/roots.rs::RootSystem::new",
         "crates/simbiguity-plants/src/roots.rs::RootSystem::new_at",
         "crates/simbiguity-plants/src/roots.rs::RootSystem::species",
@@ -8096,6 +8154,13 @@
         "crates/simbiguity-plants/src/colonisation.rs::species",
         "crates/simbiguity-plants/src/leaf_optics.rs::seasonal_pigments",
         "crates/simbiguity-plants/src/lib.rs::__file_root__",
+        "crates/simbiguity-plants/src/roots.rs::RootSnapshot",
+        "crates/simbiguity-plants/src/roots.rs::RootSnapshot::species",
+        "crates/simbiguity-plants/src/roots.rs::RootSystem",
+        "crates/simbiguity-plants/src/roots.rs::RootSystem::new",
+        "crates/simbiguity-plants/src/roots.rs::RootSystem::new_at",
+        "crates/simbiguity-plants/src/roots.rs::RootSystem::species",
+        "crates/simbiguity-plants/src/roots.rs::species",
         "crates/simbiguity-plants/src/species.rs::Species::apple",
         "crates/simbiguity-plants/src/species.rs::Species::birch",
         "crates/simbiguity-plants/src/species.rs::Species::hedge",
@@ -8105,10 +8170,12 @@
         "crates/simbiguity-plants/src/species.rs::SpeciesKind",
         "crates/simbiguity-plants/src/species.rs::SpeciesKind::species",
         "crates/simbiguity-plants/src/types.rs::PlantSnapshot",
-        "crates/simbiguity-plants/src/types.rs::PlantSnapshot::species"
+        "crates/simbiguity-plants/src/types.rs::PlantSnapshot::species",
+        "crates/simbiguity-plants/tests/roots_budget.rs::roots_game_scale_step"
       ],
       "imports": [
         "crates/simbiguity-plants/src/error.rs::PlantError",
+        "crates/simbiguity-plants/src/root_traits.rs::RootTraits",
         "crates/simbiguity-plants/src/species.rs::CrownEnvelope",
         "crates/simbiguity-plants/src/species.rs::CrownEnvelope::base_fraction",
         "crates/simbiguity-plants/src/species.rs::CrownEnvelope::mature_height_m",
@@ -8137,6 +8204,7 @@
         "crates/simbiguity-plants/src/species.rs::Species::phototropism",
         "crates/simbiguity-plants/src/species.rs::Species::pine",
         "crates/simbiguity-plants/src/species.rs::Species::pipe_exponent",
+        "crates/simbiguity-plants/src/species.rs::Species::roots",
         "crates/simbiguity-plants/src/species.rs::Species::segment_length_m",
         "crates/simbiguity-plants/src/species.rs::Species::shade_tolerance",
         "crates/simbiguity-plants/src/species.rs::Species::summer_chl_a",
@@ -8177,6 +8245,7 @@
         "crates/simbiguity-plants/src/species.rs::SpeciesKind::species"
       ],
       "imports": [
+        "crates/simbiguity-plants/src/root_traits.rs::RootTraits",
         "crates/simbiguity-plants/src/species.rs::CrownEnvelope",
         "crates/simbiguity-plants/src/species.rs::CrownEnvelope::base_fraction",
         "crates/simbiguity-plants/src/species.rs::CrownEnvelope::mature_height_m",
@@ -8200,6 +8269,7 @@
         "crates/simbiguity-plants/src/species.rs::Species::mesophyll_n",
         "crates/simbiguity-plants/src/species.rs::Species::phototropism",
         "crates/simbiguity-plants/src/species.rs::Species::pipe_exponent",
+        "crates/simbiguity-plants/src/species.rs::Species::roots",
         "crates/simbiguity-plants/src/species.rs::Species::segment_length_m",
         "crates/simbiguity-plants/src/species.rs::Species::shade_tolerance",
         "crates/simbiguity-plants/src/species.rs::Species::summer_chl_a",
@@ -8209,7 +8279,10 @@
         "crates/simbiguity-plants/src/species.rs::SpeciesKind::Apple"
       ],
       "inherentMethod": true,
-      "name": "Species::apple"
+      "name": "Species::apple",
+      "namedMethods": [
+        "apple"
+      ]
     },
     "crates/simbiguity-plants/src/species.rs::Species::autumn_anthocyanin": {
       "filePath": "crates/simbiguity-plants/src/species.rs",
@@ -8307,6 +8380,7 @@
         "crates/simbiguity-plants/src/species.rs::SpeciesKind::species"
       ],
       "imports": [
+        "crates/simbiguity-plants/src/root_traits.rs::RootTraits",
         "crates/simbiguity-plants/src/species.rs::CrownEnvelope",
         "crates/simbiguity-plants/src/species.rs::CrownEnvelope::base_fraction",
         "crates/simbiguity-plants/src/species.rs::CrownEnvelope::mature_height_m",
@@ -8330,6 +8404,7 @@
         "crates/simbiguity-plants/src/species.rs::Species::mesophyll_n",
         "crates/simbiguity-plants/src/species.rs::Species::phototropism",
         "crates/simbiguity-plants/src/species.rs::Species::pipe_exponent",
+        "crates/simbiguity-plants/src/species.rs::Species::roots",
         "crates/simbiguity-plants/src/species.rs::Species::segment_length_m",
         "crates/simbiguity-plants/src/species.rs::Species::shade_tolerance",
         "crates/simbiguity-plants/src/species.rs::Species::summer_chl_a",
@@ -8339,7 +8414,10 @@
         "crates/simbiguity-plants/src/species.rs::SpeciesKind::Birch"
       ],
       "inherentMethod": true,
-      "name": "Species::birch"
+      "name": "Species::birch",
+      "namedMethods": [
+        "birch"
+      ]
     },
     "crates/simbiguity-plants/src/species.rs::Species::bud_break_doy": {
       "filePath": "crates/simbiguity-plants/src/species.rs",
@@ -8410,6 +8488,7 @@
         "crates/simbiguity-plants/src/species.rs::SpeciesKind::species"
       ],
       "imports": [
+        "crates/simbiguity-plants/src/root_traits.rs::RootTraits",
         "crates/simbiguity-plants/src/species.rs::CrownEnvelope",
         "crates/simbiguity-plants/src/species.rs::CrownEnvelope::base_fraction",
         "crates/simbiguity-plants/src/species.rs::CrownEnvelope::mature_height_m",
@@ -8433,6 +8512,7 @@
         "crates/simbiguity-plants/src/species.rs::Species::mesophyll_n",
         "crates/simbiguity-plants/src/species.rs::Species::phototropism",
         "crates/simbiguity-plants/src/species.rs::Species::pipe_exponent",
+        "crates/simbiguity-plants/src/species.rs::Species::roots",
         "crates/simbiguity-plants/src/species.rs::Species::segment_length_m",
         "crates/simbiguity-plants/src/species.rs::Species::shade_tolerance",
         "crates/simbiguity-plants/src/species.rs::Species::summer_chl_a",
@@ -8442,7 +8522,10 @@
         "crates/simbiguity-plants/src/species.rs::SpeciesKind::Hedge"
       ],
       "inherentMethod": true,
-      "name": "Species::hedge"
+      "name": "Species::hedge",
+      "namedMethods": [
+        "hedge"
+      ]
     },
     "crates/simbiguity-plants/src/species.rs::Species::influence_radius_m": {
       "filePath": "crates/simbiguity-plants/src/species.rs",
@@ -8543,6 +8626,7 @@
         "crates/simbiguity-plants/src/species.rs::SpeciesKind::species"
       ],
       "imports": [
+        "crates/simbiguity-plants/src/root_traits.rs::RootTraits",
         "crates/simbiguity-plants/src/species.rs::CrownEnvelope",
         "crates/simbiguity-plants/src/species.rs::CrownEnvelope::base_fraction",
         "crates/simbiguity-plants/src/species.rs::CrownEnvelope::mature_height_m",
@@ -8566,6 +8650,7 @@
         "crates/simbiguity-plants/src/species.rs::Species::mesophyll_n",
         "crates/simbiguity-plants/src/species.rs::Species::phototropism",
         "crates/simbiguity-plants/src/species.rs::Species::pipe_exponent",
+        "crates/simbiguity-plants/src/species.rs::Species::roots",
         "crates/simbiguity-plants/src/species.rs::Species::segment_length_m",
         "crates/simbiguity-plants/src/species.rs::Species::shade_tolerance",
         "crates/simbiguity-plants/src/species.rs::Species::summer_chl_a",
@@ -8575,7 +8660,10 @@
         "crates/simbiguity-plants/src/species.rs::SpeciesKind::Maple"
       ],
       "inherentMethod": true,
-      "name": "Species::maple"
+      "name": "Species::maple",
+      "namedMethods": [
+        "maple"
+      ]
     },
     "crates/simbiguity-plants/src/species.rs::Species::mesophyll_n": {
       "filePath": "crates/simbiguity-plants/src/species.rs",
@@ -8602,6 +8690,7 @@
         "crates/simbiguity-plants/src/species.rs::SpeciesKind::species"
       ],
       "imports": [
+        "crates/simbiguity-plants/src/root_traits.rs::RootTraits",
         "crates/simbiguity-plants/src/species.rs::CrownEnvelope",
         "crates/simbiguity-plants/src/species.rs::CrownEnvelope::base_fraction",
         "crates/simbiguity-plants/src/species.rs::CrownEnvelope::mature_height_m",
@@ -8625,6 +8714,7 @@
         "crates/simbiguity-plants/src/species.rs::Species::mesophyll_n",
         "crates/simbiguity-plants/src/species.rs::Species::phototropism",
         "crates/simbiguity-plants/src/species.rs::Species::pipe_exponent",
+        "crates/simbiguity-plants/src/species.rs::Species::roots",
         "crates/simbiguity-plants/src/species.rs::Species::segment_length_m",
         "crates/simbiguity-plants/src/species.rs::Species::shade_tolerance",
         "crates/simbiguity-plants/src/species.rs::Species::summer_chl_a",
@@ -8634,7 +8724,10 @@
         "crates/simbiguity-plants/src/species.rs::SpeciesKind::Oak"
       ],
       "inherentMethod": true,
-      "name": "Species::oak"
+      "name": "Species::oak",
+      "namedMethods": [
+        "oak"
+      ]
     },
     "crates/simbiguity-plants/src/species.rs::Species::phototropism": {
       "filePath": "crates/simbiguity-plants/src/species.rs",
@@ -8660,6 +8753,7 @@
         "crates/simbiguity-plants/src/species.rs::SpeciesKind::species"
       ],
       "imports": [
+        "crates/simbiguity-plants/src/root_traits.rs::RootTraits",
         "crates/simbiguity-plants/src/species.rs::CrownEnvelope",
         "crates/simbiguity-plants/src/species.rs::CrownEnvelope::base_fraction",
         "crates/simbiguity-plants/src/species.rs::CrownEnvelope::mature_height_m",
@@ -8683,6 +8777,7 @@
         "crates/simbiguity-plants/src/species.rs::Species::mesophyll_n",
         "crates/simbiguity-plants/src/species.rs::Species::phototropism",
         "crates/simbiguity-plants/src/species.rs::Species::pipe_exponent",
+        "crates/simbiguity-plants/src/species.rs::Species::roots",
         "crates/simbiguity-plants/src/species.rs::Species::segment_length_m",
         "crates/simbiguity-plants/src/species.rs::Species::shade_tolerance",
         "crates/simbiguity-plants/src/species.rs::Species::summer_chl_a",
@@ -8692,7 +8787,10 @@
         "crates/simbiguity-plants/src/species.rs::SpeciesKind::Pine"
       ],
       "inherentMethod": true,
-      "name": "Species::pine"
+      "name": "Species::pine",
+      "namedMethods": [
+        "pine"
+      ]
     },
     "crates/simbiguity-plants/src/species.rs::Species::pipe_exponent": {
       "filePath": "crates/simbiguity-plants/src/species.rs",
@@ -8711,7 +8809,16 @@
     },
     "crates/simbiguity-plants/src/species.rs::Species::roots": {
       "filePath": "crates/simbiguity-plants/src/species.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-plants/src/species.rs::Species",
+        "crates/simbiguity-plants/src/species.rs::Species::apple",
+        "crates/simbiguity-plants/src/species.rs::Species::birch",
+        "crates/simbiguity-plants/src/species.rs::Species::hedge",
+        "crates/simbiguity-plants/src/species.rs::Species::maple",
+        "crates/simbiguity-plants/src/species.rs::Species::oak",
+        "crates/simbiguity-plants/src/species.rs::Species::pine",
+        "crates/simbiguity-plants/src/species.rs::Species::validate"
+      ],
       "imports": [
         "crates/simbiguity-plants/src/root_traits.rs::RootTraits"
       ],
@@ -8805,6 +8912,7 @@
         "crates/simbiguity-plants/src/species.rs::Species::leaf_size_m",
         "crates/simbiguity-plants/src/species.rs::Species::mesophyll_n",
         "crates/simbiguity-plants/src/species.rs::Species::pipe_exponent",
+        "crates/simbiguity-plants/src/species.rs::Species::roots",
         "crates/simbiguity-plants/src/species.rs::Species::segment_length_m",
         "crates/simbiguity-plants/src/species.rs::Species::tip_radius_m"
       ],
@@ -8812,7 +8920,8 @@
       "name": "Species::validate",
       "namedMethods": [
         "contains",
-        "is_finite"
+        "is_finite",
+        "validate"
       ]
     },
     "crates/simbiguity-plants/src/species.rs::SpeciesKind": {
@@ -8828,6 +8937,11 @@
         "crates/simbiguity-plants-wasm/src/presets.rs::default_camera",
         "crates/simbiguity-plants-wasm/src/presets.rs::neighbour_canopies",
         "crates/simbiguity-plants-wasm/src/presets.rs::species_from_code",
+        "crates/simbiguity-plants-wasm/src/roots_sim.rs::RootSubsystem",
+        "crates/simbiguity-plants-wasm/src/roots_sim.rs::RootSubsystem::new",
+        "crates/simbiguity-plants-wasm/src/roots_sim.rs::RootSubsystem::reset",
+        "crates/simbiguity-plants-wasm/src/roots_sim.rs::RootSubsystem::species_kind",
+        "crates/simbiguity-plants-wasm/src/roots_sim.rs::RootSubsystem::wilting_fraction",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::set_species",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::species_kind",
@@ -9094,6 +9208,9 @@
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::grow_year",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::new",
         "crates/simbiguity-plants-wasm/src/view.rs::GardenView::regrow_all",
+        "crates/simbiguity-plants-wasm/src/view_sync.rs::build_sway_readouts",
+        "crates/simbiguity-plants-wasm/src/view_sync.rs::sync_deformed_geometry",
+        "crates/simbiguity-plants-wasm/src/view_sync.rs::update_scene_materials_and_instances",
         "crates/simbiguity-plants-wasm/src/wind.rs::SaplingState",
         "crates/simbiguity-plants-wasm/src/wind.rs::SaplingState::sway",
         "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem",
@@ -10344,6 +10461,16 @@
         "crates/simbiguity-plants/src/colonisation.rs::Plant::species",
         "crates/simbiguity-plants/src/colonisation.rs::branches",
         "crates/simbiguity-plants/src/lib.rs::__file_root__",
+        "crates/simbiguity-plants/src/roots.rs::RootSnapshot",
+        "crates/simbiguity-plants/src/roots.rs::RootSnapshot::segments",
+        "crates/simbiguity-plants/src/roots.rs::RootSystem",
+        "crates/simbiguity-plants/src/roots.rs::RootSystem::species",
+        "crates/simbiguity-plants/src/roots.rs::segments",
+        "crates/simbiguity-plants/src/roots/growth.rs::advance_tips_substep",
+        "crates/simbiguity-plants/src/roots/growth.rs::apply_pipe_radii",
+        "crates/simbiguity-plants/src/roots/uptake.rs::accumulate_root_weights",
+        "crates/simbiguity-plants/src/roots/uptake.rs::compute_uptake_into",
+        "crates/simbiguity-plants/src/roots/uptake.rs::mean_root_zone_potential",
         "crates/simbiguity-plants/src/sway.rs::BranchModes",
         "crates/simbiguity-plants/src/sway.rs::BranchModes::build",
         "crates/simbiguity-plants/src/sway.rs::BranchModes::from_segments",
@@ -11108,6 +11235,7 @@
         "crates/simbiguity-plants-wasm/src/hud.rs",
         "crates/simbiguity-plants-wasm/src/scene_build.rs",
         "crates/simbiguity-plants-wasm/src/view.rs",
+        "crates/simbiguity-plants-wasm/src/view_sync.rs",
         "crates/simbiguity-plants-wasm/src/wind.rs",
         "crates/simbiguity-plants/src/lib.rs",
         "crates/simbiguity-plants/src/lib.rs",
@@ -11153,6 +11281,7 @@
         "crates/simbiguity-plants/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-plants-wasm/src/roots_sim.rs",
         "crates/simbiguity-plants-wasm/src/view.rs",
         "crates/simbiguity-plants-wasm/src/view_fall.rs",
         "crates/simbiguity-plants-wasm/src/wind.rs",
@@ -11164,6 +11293,10 @@
         "crates/simbiguity-plants/src/lib.rs",
         "crates/simbiguity-plants/src/lib.rs",
         "crates/simbiguity-plants/src/oscillator.rs",
+        "crates/simbiguity-plants/src/root_traits.rs",
+        "crates/simbiguity-plants/src/roots.rs",
+        "crates/simbiguity-plants/src/roots/retention.rs",
+        "crates/simbiguity-plants/src/roots/soil.rs",
         "crates/simbiguity-plants/src/species.rs",
         "crates/simbiguity-plants/src/sway.rs",
         "crates/simbiguity/src/lib.rs"
@@ -11172,6 +11305,7 @@
     },
     "crates/simbiguity-plants/src/fall.rs": {
       "declaredBy": [
+        "crates/simbiguity-plants/src/lib.rs",
         "crates/simbiguity-plants/src/lib.rs"
       ],
       "declaresModules": [
@@ -11189,6 +11323,12 @@
         "crates/simbiguity-plants/src/fall/tests.rs",
         "crates/simbiguity-plants/src/fall/tests.rs",
         "crates/simbiguity-plants/src/fall/tests.rs",
+        "crates/simbiguity-plants/src/lib.rs",
+        "crates/simbiguity-plants/src/lib.rs",
+        "crates/simbiguity-plants/src/lib.rs",
+        "crates/simbiguity-plants/src/lib.rs",
+        "crates/simbiguity-plants/src/lib.rs",
+        "crates/simbiguity-plants/src/lib.rs",
         "crates/simbiguity-plants/src/lib.rs",
         "crates/simbiguity-plants/src/lib.rs",
         "crates/simbiguity-plants/src/lib.rs",
@@ -11359,6 +11499,8 @@
         "crates/simbiguity-plants/src/oscillator.rs",
         "crates/simbiguity-plants/src/phyllotaxis.rs",
         "crates/simbiguity-plants/src/pipe_model.rs",
+        "crates/simbiguity-plants/src/root_traits.rs",
+        "crates/simbiguity-plants/src/roots.rs",
         "crates/simbiguity-plants/src/species.rs",
         "crates/simbiguity-plants/src/sway.rs",
         "crates/simbiguity-plants/src/types.rs"
@@ -11429,6 +11571,18 @@
         "crates/simbiguity-plants/src/pipe_model.rs",
         "crates/simbiguity-plants/src/pipe_model.rs",
         "crates/simbiguity-plants/src/pipe_model.rs",
+        "crates/simbiguity-plants/src/root_traits.rs",
+        "crates/simbiguity-plants/src/root_traits.rs",
+        "crates/simbiguity-plants/src/roots.rs",
+        "crates/simbiguity-plants/src/roots.rs",
+        "crates/simbiguity-plants/src/roots.rs",
+        "crates/simbiguity-plants/src/roots.rs",
+        "crates/simbiguity-plants/src/roots.rs",
+        "crates/simbiguity-plants/src/roots/growth.rs",
+        "crates/simbiguity-plants/src/roots/retention.rs",
+        "crates/simbiguity-plants/src/roots/retention.rs",
+        "crates/simbiguity-plants/src/roots/retention.rs",
+        "crates/simbiguity-plants/src/roots/soil.rs",
         "crates/simbiguity-plants/src/species.rs",
         "crates/simbiguity-plants/src/species.rs",
         "crates/simbiguity-plants/src/species.rs",
@@ -11524,7 +11678,8 @@
         "crates/simbiguity-plants/src/lib.rs",
         "crates/simbiguity-plants/src/lib.rs",
         "crates/simbiguity-plants/src/lib.rs",
-        "crates/simbiguity-plants/src/lib.rs"
+        "crates/simbiguity-plants/src/lib.rs",
+        "crates/simbiguity-plants/src/roots/growth.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs",
@@ -11542,7 +11697,8 @@
         "crates/simbiguity-plants/src/lib.rs",
         "crates/simbiguity-plants/src/lib.rs",
         "crates/simbiguity-plants/src/lib.rs",
-        "crates/simbiguity-plants/src/lib.rs"
+        "crates/simbiguity-plants/src/lib.rs",
+        "crates/simbiguity-plants/src/roots/growth.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs"
@@ -11575,13 +11731,17 @@
     },
     "crates/simbiguity-plants/src/root_traits.rs": {
       "declaredBy": [
+        "crates/simbiguity-plants/src/lib.rs",
         "crates/simbiguity-plants/src/lib.rs"
       ],
       "importedBy": [
         "crates/simbiguity-plants/src/lib.rs",
         "crates/simbiguity-plants/src/lib.rs",
+        "crates/simbiguity-plants/src/lib.rs",
+        "crates/simbiguity-plants/src/lib.rs",
         "crates/simbiguity-plants/src/roots/growth.rs",
         "crates/simbiguity-plants/src/roots/uptake.rs",
+        "crates/simbiguity-plants/src/species.rs",
         "crates/simbiguity-plants/src/species.rs"
       ],
       "imports": [
@@ -11590,6 +11750,7 @@
     },
     "crates/simbiguity-plants/src/roots.rs": {
       "declaredBy": [
+        "crates/simbiguity-plants/src/lib.rs",
         "crates/simbiguity-plants/src/lib.rs"
       ],
       "declaresModules": [
@@ -11601,6 +11762,11 @@
       "importedBy": [
         "crates/simbiguity-plants-wasm/src/roots_pack.rs",
         "crates/simbiguity-plants-wasm/src/roots_sim.rs",
+        "crates/simbiguity-plants/src/lib.rs",
+        "crates/simbiguity-plants/src/lib.rs",
+        "crates/simbiguity-plants/src/lib.rs",
+        "crates/simbiguity-plants/src/lib.rs",
+        "crates/simbiguity-plants/src/lib.rs",
         "crates/simbiguity-plants/src/lib.rs",
         "crates/simbiguity-plants/src/lib.rs",
         "crates/simbiguity-plants/src/lib.rs",
@@ -11645,6 +11811,7 @@
         "crates/simbiguity-plants-wasm/src/lib.rs",
         "crates/simbiguity-plants-wasm/src/lib.rs",
         "crates/simbiguity-plants-wasm/src/presets.rs",
+        "crates/simbiguity-plants-wasm/src/roots_sim.rs",
         "crates/simbiguity-plants-wasm/src/view.rs",
         "crates/simbiguity-plants-wasm/src/wind.rs",
         "crates/simbiguity-plants/src/canopy.rs",
@@ -11658,11 +11825,14 @@
         "crates/simbiguity-plants/src/lib.rs",
         "crates/simbiguity-plants/src/lib.rs",
         "crates/simbiguity-plants/src/oscillator.rs",
+        "crates/simbiguity-plants/src/roots.rs",
         "crates/simbiguity-plants/src/types.rs",
+        "crates/simbiguity-plants/tests/roots_budget.rs",
         "crates/simbiguity/src/lib.rs"
       ],
       "imports": [
-        "crates/simbiguity-plants/src/error.rs"
+        "crates/simbiguity-plants/src/error.rs",
+        "crates/simbiguity-plants/src/root_traits.rs"
       ]
     },
     "crates/simbiguity-plants/src/sway.rs": {
@@ -11674,6 +11844,7 @@
         "crates/simbiguity-plants-wasm/src/meshes.rs",
         "crates/simbiguity-plants-wasm/src/scene_build.rs",
         "crates/simbiguity-plants-wasm/src/view.rs",
+        "crates/simbiguity-plants-wasm/src/view_sync.rs",
         "crates/simbiguity-plants-wasm/src/wind.rs",
         "crates/simbiguity-plants/src/lib.rs",
         "crates/simbiguity-plants/src/lib.rs",
@@ -11725,6 +11896,9 @@
         "crates/simbiguity-plants/src/lib.rs",
         "crates/simbiguity-plants/src/lib.rs",
         "crates/simbiguity-plants/src/lib.rs",
+        "crates/simbiguity-plants/src/roots.rs",
+        "crates/simbiguity-plants/src/roots/growth.rs",
+        "crates/simbiguity-plants/src/roots/uptake.rs",
         "crates/simbiguity-plants/src/sway.rs",
         "crates/simbiguity-plants/src/sway.rs",
         "crates/simbiguity/src/lib.rs",

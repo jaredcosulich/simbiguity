@@ -8,6 +8,8 @@ import {
   readLastError,
   readReadoutsJson,
   SCENES,
+  SPATIAL_PRESETS_CODE,
+  SPATIAL_TOOLS,
 } from "./life-bridge.js";
 import { ABI_VERSION, ENGINE, EXPORTS, lifeFromExports } from "./engines/life.js";
 
@@ -52,6 +54,10 @@ function makeMockWasm() {
     life_set_garden: () => 0,
     life_set_cross: () => 0,
     life_set_daisyworld: () => 0,
+    life_set_spatial: () => 0,
+    life_spatial_action: () => 0,
+    life_spatial_rgba_ptr: () => 1024,
+    life_spatial_rgba_len: () => 16,
     life_draw: () => 0,
     life_mesh_count: () => 1,
     life_mesh_vertices_ptr: () => 512,
@@ -95,9 +101,12 @@ describe("LifeScene and lifeFromExports", () => {
 
     const api = lifeFromExports(w);
     assert.equal(ENGINE, "life");
-    assert.equal(EXPORTS.length, 23);
+    assert.equal(EXPORTS.length, 27);
     assert.equal(api.SCENES.garden, SCENES.garden);
     assert.equal(api.SCENES.daisyworld, SCENES.daisyworld);
+    assert.equal(api.SCENES.spatial, SCENES.spatial);
+    assert.equal(api.SPATIAL_PRESETS_CODE.refuge, SPATIAL_PRESETS_CODE.refuge);
+    assert.equal(api.SPATIAL_TOOLS.foxes, SPATIAL_TOOLS.foxes);
     assert.equal(api.CROSS_MODES.mendel1866, CROSS_MODES.mendel1866);
 
     const s = api.scene("garden", { seed: 7 });
@@ -110,6 +119,11 @@ describe("LifeScene and lifeFromExports", () => {
     s.setCross(0, 1, 1, 20, 42);
     s.setDaisyworld(1.0, false);
     s.setDaisyworld(1.0, true);
+    s.setSpatial("refuge", 0.18, 0.0, false);
+    s.setSpatial(3, 0.15, 2.2, true);
+    s.spatialAction("rabbits", 0.5, 0.5, 0.1);
+    s.spatialAction(2, 0.4, 0.4, 0.1);
+    assert.equal(s.spatialRgba().length, 16);
     assert.equal(s.chart(0, 300, 200).meshes.length, 1);
     assert.equal(s.readouts().aphids, 550);
     s.free();

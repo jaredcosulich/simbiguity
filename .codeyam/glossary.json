@@ -856,6 +856,31 @@
     ]
   },
   {
+    "description": "Interactive 3D volcanic flank lava flow showcase with basalt channel and levees, cooling stalling front, and basalt vs andesite runout presets plus live Giordano rheology plot.",
+    "filePath": "site/demos/lava/index.html",
+    "name": "LavaPage",
+    "scenarios": [
+      "lava-basalt-channel-and-levees",
+      "lava-cooling-and-stalling-front",
+      "lava-basalt-vs-andesite-runout"
+    ],
+    "tags": [
+      "lava",
+      "bingham",
+      "3d-rendering"
+    ]
+  },
+  {
+    "description": "Thin JS wrapper class copying lava meshes, textures, draw commands, and JSON readouts from WASM linear memory.",
+    "filePath": "site/js/lava-bridge.js",
+    "name": "LavaScene",
+    "tags": [
+      "lava",
+      "browser-api"
+    ],
+    "testFile": "site/js/lava-bridge.test.js"
+  },
+  {
     "description": "Interactive demo page for simbiguity-learn showing linear vs attentive probes, overfitting and ridge regularisation, 75% masked reconstruction with RVQ, and power-law scaling.",
     "filePath": "site/demos/learn/index.html",
     "name": "LearnPage",
@@ -3900,6 +3925,17 @@
     "testFile": "crates/simbiguity-life/tests/spatial_acceptance.rs"
   },
   {
+    "description": "Configures volcanic twilight directional lighting and the dynamic incandescent point light for the lava scene.",
+    "filePath": "crates/simbiguity-lava-wasm/src/presets.rs",
+    "name": "apply_volcanic_lighting",
+    "tags": [
+      "lava",
+      "wasm",
+      "presets"
+    ],
+    "testFile": "crates/simbiguity-lava-wasm/src/tests.rs"
+  },
+  {
     "description": "Applies `masks` to `base`, thinning clearcoat, breaking up anisotropy, roughening fingerprints, growing rust crust and settling dust on top. `bare_albedo` is the exposed substrate colour revealed where varnish or finish wears through on edges.",
     "filePath": "crates/simbiguity-texture/src/weathering.rs",
     "name": "apply_weathering",
@@ -4736,6 +4772,17 @@
     "testFile": "crates/simbiguity-render/src/bake/tests.rs"
   },
   {
+    "description": "Bakes bilinearly upsampled volcanic-terrain plus dark-crust albedo and black-body incandescent glow textures.",
+    "filePath": "crates/simbiguity-lava-wasm/src/textures.rs",
+    "name": "bake_lava_textures",
+    "tags": [
+      "lava",
+      "wasm",
+      "textures"
+    ],
+    "testFile": "crates/simbiguity-lava-wasm/src/tests.rs"
+  },
+  {
     "description": "Traces, coplanar-denoises, and dilates one light channel's diffuse indirect lightmap layer.",
     "filePath": "crates/simbiguity-render/src/bake/lightmap.rs",
     "name": "bake_lightmap_layer",
@@ -5513,6 +5560,16 @@
     "testFile": "site/demos/landscape/controls.test.js"
   },
   {
+    "description": "Binds DOM click, input, and change listeners for the 3D lava flow showcase controls.",
+    "filePath": "site/demos/lava/controls.js",
+    "name": "bindControls",
+    "tags": [
+      "lava",
+      "demo"
+    ],
+    "testFile": "site/demos/lava/controls.test.js"
+  },
+  {
     "description": "Attaches click, input and change listeners for all demo controls in `doc`.",
     "filePath": "site/demos/life/controls.js",
     "name": "bindControls",
@@ -6001,6 +6058,26 @@
       "ui"
     ],
     "testFile": "site/demos/house/controls.test.js"
+  },
+  {
+    "description": "Computes volumetric discharge per unit width q = h * u_bar for a creeping Bingham sheet.",
+    "filePath": "crates/simbiguity-lava/src/bingham.rs",
+    "name": "bingham_flux",
+    "tags": [
+      "lava",
+      "bingham"
+    ],
+    "testFile": "crates/simbiguity-lava/src/tests.rs"
+  },
+  {
+    "description": "Computes depth-averaged Bingham-Jeffreys velocity returning zero whenever thickness is at or below yield depth.",
+    "filePath": "crates/simbiguity-lava/src/bingham.rs",
+    "name": "bingham_velocity",
+    "tags": [
+      "lava",
+      "bingham"
+    ],
+    "testFile": "crates/simbiguity-lava/src/tests.rs"
   },
   {
     "description": "Wraps raw WebAssembly exports into the validated Bioelectric Engine JS bridge API.",
@@ -6903,6 +6980,16 @@
     ]
   },
   {
+    "description": "Constructs UI event handler callbacks coordinating scene switches, vent controls, and magma updates.",
+    "filePath": "site/demos/lava/controller.js",
+    "name": "buildControlHandlers",
+    "tags": [
+      "lava",
+      "demo"
+    ],
+    "testFile": "site/demos/lava/controller.test.js"
+  },
+  {
     "description": "Builds normalized telemetry object for CPU progressive PhotoRenderer fallback passes",
     "filePath": "site/js/webgpu-photo-session.js",
     "name": "buildCpuTelemetry",
@@ -7433,6 +7520,17 @@
     "testFile": "crates/simbiguity-moisture-wasm/src/lib.rs"
   },
   {
+    "description": "Builds the incandescent molten-lava overlay mesh emitting quads where hot glowing magma is exposed.",
+    "filePath": "crates/simbiguity-lava-wasm/src/geometry.rs",
+    "name": "build_glow_mesh",
+    "tags": [
+      "lava",
+      "wasm",
+      "geometry"
+    ],
+    "testFile": "crates/simbiguity-lava-wasm/src/tests.rs"
+  },
+  {
     "description": "Builds a flat 32-byte-node 8-bin SAH BVH over TraceScene triangles and returns nodes, leaf-ordered triangle indices, and maximum tree depth.",
     "filePath": "xtask/src/webgpu_bvh.rs",
     "name": "build_gpu_bvh",
@@ -7771,6 +7869,17 @@
       "dunes"
     ],
     "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
+  },
+  {
+    "description": "Constructs and warm-steps primary and optional comparison LavaFlow instances for each showcase preset.",
+    "filePath": "crates/simbiguity-lava-wasm/src/presets.rs",
+    "name": "build_preset_flows",
+    "tags": [
+      "lava",
+      "wasm",
+      "presets"
+    ],
+    "testFile": "crates/simbiguity-lava-wasm/src/tests.rs"
   },
   {
     "description": "Generates the heightfield, roughness map, and forest mask for each wind showcase preset.",
@@ -8203,6 +8312,17 @@
     "testFile": "crates/simbiguity-geometry/src/extrude.rs"
   },
   {
+    "description": "Builds the 3D PBR heightfield mesh combining volcanic terrain bed elevation and lava thickness.",
+    "filePath": "crates/simbiguity-lava-wasm/src/geometry.rs",
+    "name": "build_terrain_mesh",
+    "tags": [
+      "lava",
+      "wasm",
+      "geometry"
+    ],
+    "testFile": "crates/simbiguity-lava-wasm/src/tests.rs"
+  },
+  {
     "description": "Builds an indexed 3D terrain heightfield mesh with smooth normals and UVs for the wind showcase.",
     "filePath": "crates/simbiguity-wind-wasm/src/geometry.rs",
     "name": "build_terrain_mesh",
@@ -8269,6 +8389,17 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "Generates the sloped volcanic flank heightfield with either a curving gully or twin symmetric chutes.",
+    "filePath": "crates/simbiguity-lava-wasm/src/presets.rs",
+    "name": "build_volcano_bed",
+    "tags": [
+      "lava",
+      "wasm",
+      "presets"
+    ],
+    "testFile": "crates/simbiguity-lava-wasm/src/tests.rs"
   },
   {
     "description": "Constructs the scripted WeatherSim schedule for each of the five winter showcase presets.",
@@ -9180,6 +9311,17 @@
     "testFile": "crates/simbiguity-wind/src/mass_consistent.rs"
   },
   {
+    "description": "Evaluates surface incandescence strength and black-body RGB colour from core temperature and crust thickness.",
+    "filePath": "crates/simbiguity-lava-wasm/src/textures.rs",
+    "name": "cell_incandescence",
+    "tags": [
+      "lava",
+      "wasm",
+      "textures"
+    ],
+    "testFile": "crates/simbiguity-lava-wasm/src/tests.rs"
+  },
+  {
     "description": "Classifies one battery that runs down: BatteryDrained when flat, ChargeRefused when current is pushed into a non-rechargeable cell, else nothing.",
     "filePath": "crates/simbiguity-circuits/src/mna.rs",
     "name": "cell_issue",
@@ -9731,6 +9873,16 @@
     "testFile": "crates/simbiguity-hemodynamics/src/tests.rs"
   },
   {
+    "description": "Validates that a scalar lava parameter is finite and non-negative.",
+    "filePath": "crates/simbiguity-lava/src/error.rs",
+    "name": "check_non_negative",
+    "tags": [
+      "lava",
+      "error"
+    ],
+    "testFile": "crates/simbiguity-lava/src/tests.rs"
+  },
+  {
     "description": "Validates that a named floating-point neuron parameter is finite and non-negative.",
     "filePath": "crates/simbiguity-neurons/src/error.rs",
     "name": "check_non_negative",
@@ -9832,6 +9984,16 @@
       "aeolian"
     ],
     "testFile": "crates/simbiguity-aeolian/src/tests.rs"
+  },
+  {
+    "description": "Validates that a scalar lava parameter is finite and strictly positive.",
+    "filePath": "crates/simbiguity-lava/src/error.rs",
+    "name": "check_positive",
+    "tags": [
+      "lava",
+      "error"
+    ],
+    "testFile": "crates/simbiguity-lava/src/tests.rs"
   },
   {
     "description": "Validates that a named floating-point neuron parameter is finite and strictly positive.",
@@ -12049,6 +12211,12 @@
     "testFile": "site/demos/signals/controls.test.js"
   },
   {
+    "description": "Clamps effusion rate to `[0, 40]` m³/s integers.",
+    "filePath": "site/demos/lava/controls.js",
+    "name": "clampEffusion",
+    "testFile": "site/demos/lava/controls.test.js"
+  },
+  {
     "description": "Clamps a camera focus distance in meters to the valid physical slider bounds, falling back to the default when non-finite.",
     "filePath": "site/demos/camera/state.js",
     "name": "clampFocus",
@@ -12153,6 +12321,12 @@
     "filePath": "site/demos/landscape/erosion.js",
     "name": "clampStorm",
     "testFile": "site/demos/landscape/erosion.test.js"
+  },
+  {
+    "description": "Clamps eruption temperature to `[1220, 1470]` K in 5 K steps.",
+    "filePath": "site/demos/lava/controls.js",
+    "name": "clampTemp",
+    "testFile": "site/demos/lava/controls.test.js"
   },
   {
     "description": "Clamps and rounds air temperature values to the winter demo slider range [-20, 12] C.",
@@ -12535,6 +12709,16 @@
       "dunes"
     ],
     "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
+  },
+  {
+    "description": "Clears the thread-local UTF-8 error buffer before a lava C-ABI call.",
+    "filePath": "crates/simbiguity-lava-wasm/src/status.rs",
+    "name": "clear_error",
+    "tags": [
+      "lava",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-lava-wasm/src/tests.rs"
   },
   {
     "description": "Clears the thread-local last error message in simbiguity-snow-wasm.",
@@ -13390,6 +13574,17 @@
     "testFile": "site/demos/landscape/erosion.test.js"
   },
   {
+    "description": "Combines bed elevation, thickness, temperature, and crust across primary and optional secondary comparison lava flows.",
+    "filePath": "crates/simbiguity-lava-wasm/src/geometry.rs",
+    "name": "combined_cell",
+    "tags": [
+      "lava",
+      "wasm",
+      "geometry"
+    ],
+    "testFile": "crates/simbiguity-lava-wasm/src/tests.rs"
+  },
+  {
     "description": "Deterministic comparator ordering forest trees by descending height and ascending id for top-down light sweeps.",
     "filePath": "crates/simbiguity-plants/src/forest/canopy.rs",
     "name": "comes_after",
@@ -13565,6 +13760,17 @@
       "justification": "Investigation subcommand that loads two rendered PNGs from disk and prints their FLIP; the FLIP metric is unit-tested in simbiguity-reference.",
       "kind": "no-isolation-harness"
     }
+  },
+  {
+    "description": "Extracts runout, peak thickness, and front temperature for the optional secondary andesite comparison flow.",
+    "filePath": "crates/simbiguity-lava-wasm/src/readouts.rs",
+    "name": "compare_metrics",
+    "tags": [
+      "lava",
+      "wasm",
+      "readouts"
+    ],
+    "testFile": "crates/simbiguity-lava-wasm/src/tests.rs"
   },
   {
     "description": "Compares `receiver_distance` against a single texel `(ix, iy)` of `map` (`size × size`), returning `1.0` when lit and `0.0` when shadowed.",
@@ -14171,6 +14377,16 @@
     "testFile": "crates/simbiguity-thermal/src/network.rs"
   },
   {
+    "description": "Computes downward conductive heat loss from molten lava into the underlying volcanic bed.",
+    "filePath": "crates/simbiguity-lava/src/cooling.rs",
+    "name": "conductive_heat_flux",
+    "tags": [
+      "lava",
+      "cooling"
+    ],
+    "testFile": "crates/simbiguity-lava/src/tests.rs"
+  },
+  {
     "description": "Exact unpolarised Born & Wolf conductor Fresnel reflectance 0.5*(R_s + R_p) for air onto a medium with complex index n + i*k.",
     "filePath": "crates/simbiguity-colour/src/fresnel.rs",
     "name": "conductor_fresnel",
@@ -14356,6 +14572,16 @@
     "testFile": "crates/simbiguity-thermal/src/scenes.rs"
   },
   {
+    "description": "Computes upward convective heat flux from the lava crust surface into ambient air.",
+    "filePath": "crates/simbiguity-lava/src/cooling.rs",
+    "name": "convective_heat_flux",
+    "tags": [
+      "lava",
+      "cooling"
+    ],
+    "testFile": "crates/simbiguity-lava/src/tests.rs"
+  },
+  {
     "description": "Indices of `pts` on their convex hull, counter-clockwise, by Andrew's monotone chain. Repeated and collinear points are dropped, so a line of points gives its two ends and one point gives itself.",
     "filePath": "crates/simbiguity-physics/src/contacts.rs",
     "name": "convex_hull_2d",
@@ -14382,6 +14608,16 @@
       "flip"
     ],
     "testFile": "crates/simbiguity-reference/src/flip.rs"
+  },
+  {
+    "description": "Advances cell core temperature and shear-moderated surface crust thickness over a substep.",
+    "filePath": "crates/simbiguity-lava/src/cooling.rs",
+    "name": "cool_and_grow_crust",
+    "tags": [
+      "lava",
+      "cooling"
+    ],
+    "testFile": "crates/simbiguity-lava/src/tests.rs"
   },
   {
     "description": "Performs one bounded coordinate-search sweep over a material parameter vector.",
@@ -14924,6 +15160,12 @@
     "testFile": "site/demos/landscape/controller.test.js"
   },
   {
+    "description": "Creates the controller managing the active `LavaScene`, GPU mesh/texture synchronization, live stepping timer, and DOM control bindings.",
+    "filePath": "site/demos/lava/controller.js",
+    "name": "createLavaController",
+    "testFile": "site/demos/lava/controller.test.js"
+  },
+  {
     "description": "Uploads an interleaved position and normal mesh and returns its VAO, vertex buffer and float count so a deforming mesh can be rewritten later.",
     "filePath": "site/js/gl-ops.js",
     "name": "createMesh",
@@ -15263,6 +15505,17 @@
     }
   },
   {
+    "description": "Allocates a dynamic sRGB RGBA8 texture of size LAVA_TEX_SIZE in the render scene.",
+    "filePath": "crates/simbiguity-lava-wasm/src/textures.rs",
+    "name": "create_surface_texture",
+    "tags": [
+      "lava",
+      "wasm",
+      "textures"
+    ],
+    "testFile": "crates/simbiguity-lava-wasm/src/tests.rs"
+  },
+  {
     "description": "Helper tennis racket preset",
     "filePath": "crates/simbiguity-physics-wasm/src/lib.rs",
     "name": "create_tennis_racket",
@@ -15438,6 +15691,36 @@
       "plausibility"
     ],
     "testFile": "xtask/src/realism_tests.rs"
+  },
+  {
+    "description": "Computes the insulating top-of-crust skin temperature above molten lava core temperature.",
+    "filePath": "crates/simbiguity-lava/src/cooling.rs",
+    "name": "crust_surface_temp",
+    "tags": [
+      "lava",
+      "cooling"
+    ],
+    "testFile": "crates/simbiguity-lava/src/tests.rs"
+  },
+  {
+    "description": "Evaluates the smooth cubic Hermite equilibrium crystal fraction between liquidus and solidus temperatures.",
+    "filePath": "crates/simbiguity-lava/src/rheology.rs",
+    "name": "crystal_fraction",
+    "tags": [
+      "lava",
+      "rheology"
+    ],
+    "testFile": "crates/simbiguity-lava/src/tests.rs"
+  },
+  {
+    "description": "Computes the crystallinity temperature derivative magnitude for apparent latent heat capacity.",
+    "filePath": "crates/simbiguity-lava/src/rheology.rs",
+    "name": "crystal_fraction_slope",
+    "tags": [
+      "lava",
+      "rheology"
+    ],
+    "testFile": "crates/simbiguity-lava/src/tests.rs"
   },
   {
     "description": "Applies a two-Gaussian spatial contrast-sensitivity filter to a single image plane.",
@@ -17644,6 +17927,16 @@
     }
   },
   {
+    "description": "Draws the background, log-viscosity decade lines, temperature ticks, and axis frame for the rheology plot.",
+    "filePath": "site/demos/lava/rheology-chart.js",
+    "name": "drawChartGrid",
+    "tags": [
+      "lava",
+      "demo"
+    ],
+    "testFile": "site/demos/lava/rheology-chart.test.js"
+  },
+  {
     "description": "Draws either the 100-year annual ring-width bar chart or overlaid detrended standardised indices for valley cross-dating.",
     "filePath": "site/demos/garden/rings-view.js",
     "name": "drawChronologyChart",
@@ -18721,6 +19014,16 @@
     ]
   },
   {
+    "description": "Renders the 2D canvas Giordano log10 viscosity versus temperature chart with live core and front markers.",
+    "filePath": "site/demos/lava/rheology-chart.js",
+    "name": "drawRheologyChart",
+    "tags": [
+      "lava",
+      "demo"
+    ],
+    "testFile": "site/demos/lava/rheology-chart.test.js"
+  },
+  {
     "description": "Plots a closed polar tidal bulge curve around Earth from longitude-sampled equilibrium heights.",
     "filePath": "site/demos/tides/orbit-bulge-view.js",
     "name": "drawRingPolygon",
@@ -19060,6 +19363,16 @@
     ]
   },
   {
+    "description": "Draws an annotated live core or flow-front marker dot on the rheology viscosity curve.",
+    "filePath": "site/demos/lava/rheology-chart.js",
+    "name": "drawTempMarker",
+    "tags": [
+      "lava",
+      "demo"
+    ],
+    "testFile": "site/demos/lava/rheology-chart.test.js"
+  },
+  {
     "description": "Draws the interactive neural stimulus track and aligned HRF / Balloon BOLD / deconvolution response curves.",
     "filePath": "site/demos/hemodynamics/timeline-chart.js",
     "name": "drawTimelineChart",
@@ -19139,6 +19452,16 @@
       "render"
     ],
     "testFile": "site/demos/lightning/render.test.js"
+  },
+  {
+    "description": "Strokes a solid or dashed magma viscosity curve across sampled temperature points.",
+    "filePath": "site/demos/lava/rheology-chart.js",
+    "name": "drawViscosityCurve",
+    "tags": [
+      "lava",
+      "demo"
+    ],
+    "testFile": "site/demos/lava/rheology-chart.test.js"
   },
   {
     "description": "Draws the polar visual-field grid, forward or compared scotoma masks, blind spot and inverse drawn points.",
@@ -19598,6 +19921,16 @@
     "filePath": "crates/simbiguity-materials/src/derived.rs",
     "name": "effective_modulus",
     "testFile": "crates/simbiguity-materials/src/derived.rs"
+  },
+  {
+    "description": "Combines Giordano VFT melt viscosity with Einstein-Roscoe crystal suspension stiffening.",
+    "filePath": "crates/simbiguity-lava/src/rheology.rs",
+    "name": "effective_viscosity",
+    "tags": [
+      "lava",
+      "rheology"
+    ],
+    "testFile": "crates/simbiguity-lava/src/tests.rs"
   },
   {
     "description": "Formats diagnostic Einthoven's law and limb-swap banner class and message for the Heart view.",
@@ -21409,6 +21742,16 @@
       "walkable-worlds"
     ],
     "testFile": "crates/simbiguity-walk-wasm/src/tests.rs"
+  },
+  {
+    "description": "Evaluates signed normal volumetric flux and speed magnitude across a finite-volume grid face.",
+    "filePath": "crates/simbiguity-lava/src/bingham.rs",
+    "name": "face_bingham_flux",
+    "tags": [
+      "lava",
+      "bingham"
+    ],
+    "testFile": "crates/simbiguity-lava/src/tests.rs"
   },
   {
     "description": "The fluid cells on either side of a face, if any, for building the pressure system.",
@@ -24836,6 +25179,16 @@
     "testFile": "site/demos/signals/readouts.test.js"
   },
   {
+    "description": "Formats lava temperature in Kelvin with Celsius equivalent for sidebar telemetry.",
+    "filePath": "site/demos/lava/readouts.js",
+    "name": "formatTemp",
+    "tags": [
+      "lava",
+      "demo"
+    ],
+    "testFile": "site/demos/lava/readouts.test.js"
+  },
+  {
     "description": "Formats signed whole-degree Celsius slider labels for the winter demo.",
     "filePath": "site/demos/winter/controls.js",
     "name": "formatTemp",
@@ -24843,6 +25196,16 @@
       "snow"
     ],
     "testFile": "site/demos/winter/controls.test.js"
+  },
+  {
+    "description": "Formats elapsed lava eruption time in seconds or minutes.",
+    "filePath": "site/demos/lava/readouts.js",
+    "name": "formatTime",
+    "tags": [
+      "lava",
+      "demo"
+    ],
+    "testFile": "site/demos/lava/readouts.test.js"
   },
   {
     "description": "Formats the peak delay, undershoot delay and peak Balloon BOLD strings for the timeline panel.",
@@ -24873,6 +25236,16 @@
       "demo"
     ],
     "testFile": "site/demos/tides/readouts.test.js"
+  },
+  {
+    "description": "Formats magma viscosity across orders of magnitude from fluid Pa*s to solid.",
+    "filePath": "site/demos/lava/readouts.js",
+    "name": "formatViscosity",
+    "tags": [
+      "lava",
+      "demo"
+    ],
+    "testFile": "site/demos/lava/readouts.test.js"
   },
   {
     "description": "Formats total water volume in cubic meters with human-readable k/M unit scaling.",
@@ -24996,6 +25369,17 @@
       "dunes"
     ],
     "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
+  },
+  {
+    "description": "Serializes live lava flow telemetry and Giordano viscosity curves into a compact JSON string.",
+    "filePath": "crates/simbiguity-lava-wasm/src/readouts.rs",
+    "name": "format_readouts",
+    "tags": [
+      "lava",
+      "wasm",
+      "readouts"
+    ],
+    "testFile": "crates/simbiguity-lava-wasm/src/tests.rs"
   },
   {
     "description": "Formats live snowpack, roof, wall, fence, and Stefan pond ice metrics into a JSON payload.",
@@ -25298,6 +25682,17 @@
       "audio"
     ],
     "testFile": "crates/simbiguity-audio/src/materials.rs"
+  },
+  {
+    "description": "Computes the representative flow-front temperature across the farthest wet cells from the vent.",
+    "filePath": "crates/simbiguity-lava-wasm/src/readouts.rs",
+    "name": "front_temperature",
+    "tags": [
+      "lava",
+      "wasm",
+      "readouts"
+    ],
+    "testFile": "crates/simbiguity-lava-wasm/src/tests.rs"
   },
   {
     "description": "Builds the side-by-side clear and frosted glass window pane preset standing in front of bold stripes.",
@@ -26628,6 +27023,16 @@
     "testFile": "site/demos/landscape/state.test.js"
   },
   {
+    "description": "Serializes non-default lava demo scene, magma, effusion, temperature, and still parameters into a URL hash.",
+    "filePath": "site/demos/lava/state.js",
+    "name": "hashFromState",
+    "tags": [
+      "lava",
+      "demo"
+    ],
+    "testFile": "site/demos/lava/state.test.js"
+  },
+  {
     "description": "Serializes demo state into a shareable URL hash string. Pure.",
     "filePath": "site/demos/life/state.js",
     "name": "hashFromState",
@@ -27522,6 +27927,17 @@
       "walkable-worlds"
     ],
     "testFile": "crates/simbiguity-physics/src/character_tests.rs"
+  },
+  {
+    "description": "Computes the weighted render-space position for the dynamic warm point light above the hottest active lava cells.",
+    "filePath": "crates/simbiguity-lava-wasm/src/geometry.rs",
+    "name": "hottest_glow_position",
+    "tags": [
+      "lava",
+      "wasm",
+      "geometry"
+    ],
+    "testFile": "crates/simbiguity-lava-wasm/src/tests.rs"
   },
   {
     "description": "The local hour angle of a right ascension, folded to minus 180 to 180 degrees: how far west of the meridian it has turned.",
@@ -29397,6 +29813,16 @@
     "testFile": "crates/simbiguity-rhythms/src/jansen_rit.rs"
   },
   {
+    "description": "Computes the analytical Jeffreys Newtonian sheet velocity rho * g * h^2 * sin(alpha) / (3 * mu).",
+    "filePath": "crates/simbiguity-lava/src/bingham.rs",
+    "name": "jeffreys_velocity",
+    "tags": [
+      "lava",
+      "bingham"
+    ],
+    "testFile": "crates/simbiguity-lava/src/tests.rs"
+  },
+  {
     "description": "Sub-pixel camera offset for a frame, Halton base 2 and 3 minus one half, cycling every 16 frames.",
     "filePath": "crates/simbiguity-render/src/taa.rs",
     "name": "jitter",
@@ -29982,6 +30408,16 @@
     "testFile": "site/js/flocks-bridge.test.js"
   },
   {
+    "description": "Returns the byte length of the thread-local last error message for simbiguity-lava-wasm.",
+    "filePath": "crates/simbiguity-lava-wasm/src/status.rs",
+    "name": "last_error_len",
+    "tags": [
+      "lava",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-lava-wasm/src/tests.rs"
+  },
+  {
     "description": "Returns the UTF-8 byte length of the last recorded simbiguity-life-wasm error message.",
     "filePath": "crates/simbiguity-life-wasm/src/status.rs",
     "name": "last_error_len",
@@ -30060,6 +30496,16 @@
       "browser-api"
     ],
     "testFile": "site/js/flocks-bridge.test.js"
+  },
+  {
+    "description": "Returns a pointer to the thread-local last error UTF-8 bytes for simbiguity-lava-wasm.",
+    "filePath": "crates/simbiguity-lava-wasm/src/status.rs",
+    "name": "last_error_ptr",
+    "tags": [
+      "lava",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-lava-wasm/src/tests.rs"
   },
   {
     "description": "Returns a pointer to the UTF-8 bytes of the last recorded simbiguity-life-wasm error message.",
@@ -30232,6 +30678,207 @@
       "shadows"
     ],
     "testFile": "site/integration/shadow-parity.test.js"
+  },
+  {
+    "description": "Wraps a validated lava WASM bridge into the browser API with scene lookup by slug or numeric code.",
+    "filePath": "site/js/engines/lava.js",
+    "name": "lavaApi",
+    "tags": [
+      "lava",
+      "browser-api"
+    ],
+    "testFile": "site/js/engines/lava.test.js"
+  },
+  {
+    "description": "The same API over exports you instantiated yourself.",
+    "filePath": "site/js/engines/lava.js",
+    "name": "lavaFromExports",
+    "testFile": "site/js/engines/lava.test.js"
+  },
+  {
+    "description": "Returns the browser ABI version spoken by this bridge (`1`).",
+    "filePath": "crates/simbiguity-lava-wasm/src/lib.rs",
+    "name": "lava_abi_version",
+    "testFile": "crates/simbiguity-lava-wasm/src/lib.rs"
+  },
+  {
+    "description": "Advances the lava flow simulation by `seconds` simulated seconds.",
+    "filePath": "crates/simbiguity-lava-wasm/src/lib.rs",
+    "name": "lava_advance",
+    "testFile": "crates/simbiguity-lava-wasm/src/lib.rs"
+  },
+  {
+    "description": "Pointer to the encoded `u32` draw-command buffer.",
+    "filePath": "crates/simbiguity-lava-wasm/src/lib.rs",
+    "name": "lava_commands_ptr",
+    "testFile": "crates/simbiguity-lava-wasm/src/lib.rs"
+  },
+  {
+    "description": "Encodes a 3D frame for a canvas of `width × height` pixels and returns the command-buffer length in `u32` words (or `-1` on error).",
+    "filePath": "crates/simbiguity-lava-wasm/src/lib.rs",
+    "name": "lava_encode",
+    "testFile": "crates/simbiguity-lava-wasm/src/lib.rs"
+  },
+  {
+    "description": "Deterministic 64-bit FNV-1a fingerprint of the lava flow state.",
+    "filePath": "crates/simbiguity-lava-wasm/src/lib.rs",
+    "name": "lava_fingerprint",
+    "testFile": "crates/simbiguity-lava-wasm/src/lib.rs"
+  },
+  {
+    "description": "Releases a scene allocated by [`lava_new`].",
+    "filePath": "crates/simbiguity-lava-wasm/src/lib.rs",
+    "name": "lava_free",
+    "testFile": "crates/simbiguity-lava-wasm/src/lib.rs"
+  },
+  {
+    "description": "Byte length of the last UTF-8 error message.",
+    "filePath": "crates/simbiguity-lava-wasm/src/lib.rs",
+    "name": "lava_last_error_len",
+    "testFile": "crates/simbiguity-lava-wasm/src/lib.rs"
+  },
+  {
+    "description": "Pointer to the last UTF-8 error message.",
+    "filePath": "crates/simbiguity-lava-wasm/src/lib.rs",
+    "name": "lava_last_error_ptr",
+    "testFile": "crates/simbiguity-lava-wasm/src/lib.rs"
+  },
+  {
+    "description": "Number of meshes in the scene.",
+    "filePath": "crates/simbiguity-lava-wasm/src/lib.rs",
+    "name": "lava_mesh_count",
+    "testFile": "crates/simbiguity-lava-wasm/src/lib.rs"
+  },
+  {
+    "description": "Length in `u32`s of mesh `id`'s index buffer.",
+    "filePath": "crates/simbiguity-lava-wasm/src/lib.rs",
+    "name": "lava_mesh_indices_len",
+    "testFile": "crates/simbiguity-lava-wasm/src/lib.rs"
+  },
+  {
+    "description": "Pointer to mesh `id`'s `u32` triangle indices.",
+    "filePath": "crates/simbiguity-lava-wasm/src/lib.rs",
+    "name": "lava_mesh_indices_ptr",
+    "testFile": "crates/simbiguity-lava-wasm/src/lib.rs"
+  },
+  {
+    "description": "Length in `f32`s of mesh `id`'s surface buffer.",
+    "filePath": "crates/simbiguity-lava-wasm/src/lib.rs",
+    "name": "lava_mesh_surface_len",
+    "testFile": "crates/simbiguity-lava-wasm/src/lib.rs"
+  },
+  {
+    "description": "Pointer to mesh `id`'s surface UV+tangent `f32` buffer.",
+    "filePath": "crates/simbiguity-lava-wasm/src/lib.rs",
+    "name": "lava_mesh_surface_ptr",
+    "testFile": "crates/simbiguity-lava-wasm/src/lib.rs"
+  },
+  {
+    "description": "Returns the dynamic mesh version counter.",
+    "filePath": "crates/simbiguity-lava-wasm/src/lib.rs",
+    "name": "lava_mesh_version",
+    "testFile": "crates/simbiguity-lava-wasm/src/lib.rs"
+  },
+  {
+    "description": "Length in `f32`s of mesh `id`'s vertex buffer.",
+    "filePath": "crates/simbiguity-lava-wasm/src/lib.rs",
+    "name": "lava_mesh_vertices_len",
+    "testFile": "crates/simbiguity-lava-wasm/src/lib.rs"
+  },
+  {
+    "description": "Pointer to mesh `id`'s interleaved position+normal `f32` buffer.",
+    "filePath": "crates/simbiguity-lava-wasm/src/lib.rs",
+    "name": "lava_mesh_vertices_ptr",
+    "testFile": "crates/simbiguity-lava-wasm/src/lib.rs"
+  },
+  {
+    "description": "Allocates a lava scene for `scene_code` (`0 = channel`, `1 = stall`, `2 = compare`) and returns its opaque handle (or `0` on error).",
+    "filePath": "crates/simbiguity-lava-wasm/src/lib.rs",
+    "name": "lava_new",
+    "testFile": "crates/simbiguity-lava-wasm/src/lib.rs"
+  },
+  {
+    "description": "Orbits the camera by `(d_yaw, d_pitch)` radians.",
+    "filePath": "crates/simbiguity-lava-wasm/src/lib.rs",
+    "name": "lava_orbit",
+    "testFile": "crates/simbiguity-lava-wasm/src/lib.rs"
+  },
+  {
+    "description": "Refreshes and returns the UTF-8 byte length of the JSON readout payload.",
+    "filePath": "crates/simbiguity-lava-wasm/src/lib.rs",
+    "name": "lava_readouts",
+    "testFile": "crates/simbiguity-lava-wasm/src/lib.rs"
+  },
+  {
+    "description": "Classifies the active lava flow into channelled, cooling, or stalled regime labels.",
+    "filePath": "crates/simbiguity-lava-wasm/src/readouts.rs",
+    "name": "lava_regime_label",
+    "tags": [
+      "lava",
+      "wasm",
+      "readouts"
+    ],
+    "testFile": "crates/simbiguity-lava-wasm/src/tests.rs"
+  },
+  {
+    "description": "Switches primary magma preset (`0 = basalt`, `1 = andesite`).",
+    "filePath": "crates/simbiguity-lava-wasm/src/lib.rs",
+    "name": "lava_set_kind",
+    "testFile": "crates/simbiguity-lava-wasm/src/lib.rs"
+  },
+  {
+    "description": "Updates vent effusion rate (m³/s) and eruption temperature (K).",
+    "filePath": "crates/simbiguity-lava-wasm/src/lib.rs",
+    "name": "lava_set_vent",
+    "testFile": "crates/simbiguity-lava-wasm/src/lib.rs"
+  },
+  {
+    "description": "Pointer to the UTF-8 JSON readout payload.",
+    "filePath": "crates/simbiguity-lava-wasm/src/lib.rs",
+    "name": "lava_text_ptr",
+    "testFile": "crates/simbiguity-lava-wasm/src/lib.rs"
+  },
+  {
+    "description": "Number of textures in the scene.",
+    "filePath": "crates/simbiguity-lava-wasm/src/lib.rs",
+    "name": "lava_texture_count",
+    "testFile": "crates/simbiguity-lava-wasm/src/lib.rs"
+  },
+  {
+    "description": "Height of texture `id` in pixels.",
+    "filePath": "crates/simbiguity-lava-wasm/src/lib.rs",
+    "name": "lava_texture_height",
+    "testFile": "crates/simbiguity-lava-wasm/src/lib.rs"
+  },
+  {
+    "description": "Byte length of texture `id`'s RGBA8 pixel buffer.",
+    "filePath": "crates/simbiguity-lava-wasm/src/lib.rs",
+    "name": "lava_texture_pixels_len",
+    "testFile": "crates/simbiguity-lava-wasm/src/lib.rs"
+  },
+  {
+    "description": "Pointer to texture `id`'s RGBA8 pixel bytes.",
+    "filePath": "crates/simbiguity-lava-wasm/src/lib.rs",
+    "name": "lava_texture_pixels_ptr",
+    "testFile": "crates/simbiguity-lava-wasm/src/lib.rs"
+  },
+  {
+    "description": "Returns `1` if texture `id` is sRGB, `0` if linear, or `-1` on error.",
+    "filePath": "crates/simbiguity-lava-wasm/src/lib.rs",
+    "name": "lava_texture_srgb",
+    "testFile": "crates/simbiguity-lava-wasm/src/lib.rs"
+  },
+  {
+    "description": "Width of texture `id` in pixels.",
+    "filePath": "crates/simbiguity-lava-wasm/src/lib.rs",
+    "name": "lava_texture_width",
+    "testFile": "crates/simbiguity-lava-wasm/src/lib.rs"
+  },
+  {
+    "description": "Zooms the camera by multiplying distance by `factor`.",
+    "filePath": "crates/simbiguity-lava-wasm/src/lib.rs",
+    "name": "lava_zoom",
+    "testFile": "crates/simbiguity-lava-wasm/src/lib.rs"
   },
   {
     "description": "Kubelka's finite-layer reflectance at one wavelength.",
@@ -31745,6 +32392,12 @@
       "justification": "fetch and WebAssembly.instantiate; the class it returns is tested through houseClass",
       "kind": "platform-glue"
     }
+  },
+  {
+    "description": "Fetches, instantiates and checks the lava bridge. @param {string | URL | BufferSource | WebAssembly.Module} source",
+    "filePath": "site/js/engines/lava.js",
+    "name": "loadLava",
+    "testFile": "site/js/engines/lava.test.js"
   },
   {
     "description": "Fetches, instantiates, and ABI-checks the simbiguity-learn WebAssembly module.",
@@ -33329,6 +33982,20 @@
     ]
   },
   {
+    "description": "Boots the 3D lava WebGL2 canvas, loads simbiguity_lava_wasm.wasm, and wires orbit/resize/hash listeners.",
+    "filePath": "site/demos/lava/demo.js",
+    "name": "main",
+    "scenarios": [
+      "lava-basalt-channel-and-levees",
+      "lava-cooling-and-stalling-front",
+      "lava-basalt-vs-andesite-runout"
+    ],
+    "tags": [
+      "lava",
+      "demo"
+    ]
+  },
+  {
     "description": "Boots the Living Things demo, wires WASM scenes, charts, controls, readouts, and hash routing.",
     "filePath": "site/demos/life/demo.js",
     "name": "main",
@@ -33681,6 +34348,16 @@
       "chemistry"
     ],
     "testFile": "site/js/chart-canvas.test.js"
+  },
+  {
+    "description": "Computes pixel padding and coordinate mapping functions for the 2D rheology chart canvas.",
+    "filePath": "site/demos/lava/rheology-chart.js",
+    "name": "makeScales",
+    "tags": [
+      "lava",
+      "demo"
+    ],
+    "testFile": "site/demos/lava/rheology-chart.test.js"
   },
   {
     "description": "Builds one EPA polytope face from three support points: its outward unit normal and its distance from the origin.",
@@ -36503,6 +37180,16 @@
       "simbiguity-circuits"
     ],
     "testFile": "crates/simbiguity-circuits/tests/analysis.rs"
+  },
+  {
+    "description": "Computes the exposed incandescent crack fraction as an exponential decay of surface crust thickness.",
+    "filePath": "crates/simbiguity-lava/src/cooling.rs",
+    "name": "open_crust_fraction",
+    "tags": [
+      "lava",
+      "cooling"
+    ],
+    "testFile": "crates/simbiguity-lava/src/tests.rs"
   },
   {
     "description": "True when an opening has positive size and lies wholly within its wall.",
@@ -42319,6 +43006,17 @@
     "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
   },
   {
+    "description": "Returns the default framing OrbitCamera for each volcanic lava showcase preset.",
+    "filePath": "crates/simbiguity-lava-wasm/src/presets.rs",
+    "name": "preset_camera",
+    "tags": [
+      "lava",
+      "wasm",
+      "presets"
+    ],
+    "testFile": "crates/simbiguity-lava-wasm/src/tests.rs"
+  },
+  {
     "description": "Returns the initial OrbitCamera framing tailored to highlight each winter preset's signature physics.",
     "filePath": "crates/simbiguity-snow-wasm/src/presets.rs",
     "name": "preset_camera",
@@ -42923,6 +43621,16 @@
     "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
   },
   {
+    "description": "Dereferences an opaque WASM handle to a mutable LavaView reference or records a null-handle error.",
+    "filePath": "crates/simbiguity-lava-wasm/src/lib.rs",
+    "name": "ptr_mut",
+    "tags": [
+      "lava",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-lava-wasm/src/tests.rs"
+  },
+  {
     "description": "Validates and dereferences an opaque snow scene handle as a mutable reference.",
     "filePath": "crates/simbiguity-snow-wasm/src/lib.rs",
     "name": "ptr_mut",
@@ -42951,6 +43659,16 @@
       "dunes"
     ],
     "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
+  },
+  {
+    "description": "Dereferences an opaque WASM handle to a shared LavaView reference or records a null-handle error.",
+    "filePath": "crates/simbiguity-lava-wasm/src/lib.rs",
+    "name": "ptr_ref",
+    "tags": [
+      "lava",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-lava-wasm/src/tests.rs"
   },
   {
     "description": "Validates and dereferences an opaque snow scene handle as a shared reference.",
@@ -43732,6 +44450,16 @@
       "tungsten-filament-bulbs"
     ],
     "testFile": "crates/simbiguity-circuits/src/filament.rs"
+  },
+  {
+    "description": "Computes two-component Stefan-Boltzmann radiative heat flux from exposed incandescent cracks and crust.",
+    "filePath": "crates/simbiguity-lava/src/cooling.rs",
+    "name": "radiative_heat_flux",
+    "tags": [
+      "lava",
+      "cooling"
+    ],
+    "testFile": "crates/simbiguity-lava/src/tests.rs"
   },
   {
     "description": "A period cast-iron column radiator resting on `y = 0` with `sections` ribbed fins (centred in X), top/bottom manifold bosses, end feet and a turned brass control valve on the `+X` end.",
@@ -49985,6 +50713,17 @@
     "testFile": "crates/simbiguity-render-wasm/src/landscape_scene.rs"
   },
   {
+    "description": "Produces deterministic low-discrepancy micro-noise for volcanic scoria and crust texture grain.",
+    "filePath": "crates/simbiguity-lava-wasm/src/textures.rs",
+    "name": "rock_noise",
+    "tags": [
+      "lava",
+      "wasm",
+      "textures"
+    ],
+    "testFile": "crates/simbiguity-lava-wasm/src/tests.rs"
+  },
+  {
     "description": "A steel ball rolling in a tilted walnut box for 2 s: rolling rumble driven at the ball's position plus knocks on the end walls, and where it stopped.",
     "filePath": "crates/simbiguity-audio-wasm/src/contact.rs",
     "name": "roll_sound",
@@ -50856,6 +51595,17 @@
     "filePath": "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
     "name": "sample_colorchecker_rgb_patch",
     "testFile": "crates/simbiguity-reference/src/ground_truth/colorchecker.rs"
+  },
+  {
+    "description": "Bilinearly samples bed, thickness, temperature, and crust across primary and optional secondary flows.",
+    "filePath": "crates/simbiguity-lava-wasm/src/textures.rs",
+    "name": "sample_combined",
+    "tags": [
+      "lava",
+      "wasm",
+      "textures"
+    ],
+    "testFile": "crates/simbiguity-lava-wasm/src/tests.rs"
   },
   {
     "description": "Evaluates one of the 76-sample 4 nm Cornell reflectance tables at `nm` by linear interpolation, clamping to the boundary values outside `400..=700 nm`.",
@@ -51927,6 +52677,12 @@
     "testFile": "site/demos/waves/format.test.js"
   },
   {
+    "description": "readouts.js — sidebar metric formatting for the 3D lava flows showcase.",
+    "filePath": "site/demos/lava/readouts.js",
+    "name": "set",
+    "testFile": "site/demos/lava/readouts.test.js"
+  },
+  {
     "description": "Updates ARIA tab states and toggles Head, Heart, and Silent view panels.",
     "filePath": "site/demos/bioelectric/controls.js",
     "name": "setActiveTab",
@@ -52154,6 +52910,16 @@
       "justification": "WASM C ABI bridge export/helper exercised via compiled .wasm binary by Node tests; cargo llvm-cov does not instrument wasm32 execution",
       "kind": "platform-glue"
     }
+  },
+  {
+    "description": "Records a UTF-8 error string in the thread-local buffer for simbiguity-lava-wasm.",
+    "filePath": "crates/simbiguity-lava-wasm/src/status.rs",
+    "name": "set_error",
+    "tags": [
+      "lava",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-lava-wasm/src/tests.rs"
   },
   {
     "description": "Formats a LearnError into the static WASM error buffer and returns -1.",
@@ -53388,6 +54154,16 @@
       "sun-and-sky"
     ],
     "testFile": "crates/simbiguity-sky/src/sun.rs"
+  },
+  {
+    "description": "Converts a non-negative free-surface gradient magnitude tan(alpha) into sin(alpha).",
+    "filePath": "crates/simbiguity-lava/src/bingham.rs",
+    "name": "sin_slope",
+    "tags": [
+      "lava",
+      "bingham"
+    ],
+    "testFile": "crates/simbiguity-lava/src/tests.rs"
   },
   {
     "description": "Microseconds of thread CPU time elapsed since a reading taken by now, saturating at zero.",
@@ -55688,6 +56464,16 @@
     "testFile": "site/demos/landscape/state.test.js"
   },
   {
+    "description": "Parses and clamps lava demo scene, magma type, effusion rate, temperature, and still flag from a URL hash.",
+    "filePath": "site/demos/lava/state.js",
+    "name": "stateFromHash",
+    "tags": [
+      "lava",
+      "demo"
+    ],
+    "testFile": "site/demos/lava/state.test.js"
+  },
+  {
     "description": "Parses URL hash parameters into a validated demo state object. Pure.",
     "filePath": "site/demos/life/state.js",
     "name": "stateFromHash",
@@ -57365,6 +58151,16 @@
     "testFile": "site/demos/landscape/controls.test.js"
   },
   {
+    "description": "Synchronizes scenario headings, tab aria-selected flags, pause/vent labels, and compare lock state.",
+    "filePath": "site/demos/lava/controls.js",
+    "name": "syncControls",
+    "tags": [
+      "lava",
+      "demo"
+    ],
+    "testFile": "site/demos/lava/controls.test.js"
+  },
+  {
     "description": "Synchronizes tabs, legends, sliders, parent selectors and aria attributes in `doc`.",
     "filePath": "site/demos/life/controls.js",
     "name": "syncControls",
@@ -57611,6 +58407,16 @@
     "testFile": "site/demos/dunes/controls.test.js"
   },
   {
+    "description": "Synchronizes effusion slider, eruption temperature slider, and magma select values in the DOM.",
+    "filePath": "site/demos/lava/controls.js",
+    "name": "syncInputs",
+    "tags": [
+      "lava",
+      "demo"
+    ],
+    "testFile": "site/demos/lava/controls.test.js"
+  },
+  {
     "description": "Formats the phase-clustering vs drift insight paragraph for the Synchrony view.",
     "filePath": "site/demos/signals/readouts.js",
     "name": "syncInsightText",
@@ -57668,6 +58474,12 @@
       "dunes"
     ],
     "testFile": "site/demos/dunes/controller.test.js"
+  },
+  {
+    "description": "Uploads meshes when `sim.meshVersion()` advances, returning the latest version.",
+    "filePath": "site/demos/lava/controller.js",
+    "name": "syncSceneMeshes",
+    "testFile": "site/demos/lava/controller.test.js"
   },
   {
     "description": "Synchronizes spatial preset buttons, brush tool toggles, and sliders in `doc`.",
@@ -58981,6 +59793,16 @@
       "batteries"
     ],
     "testFile": "site/demos/rc-charging/torch.test.js"
+  },
+  {
+    "description": "Sums radiative, conductive, and convective surface heat loss per unit area.",
+    "filePath": "crates/simbiguity-lava/src/cooling.rs",
+    "name": "total_heat_flux",
+    "tags": [
+      "lava",
+      "cooling"
+    ],
+    "testFile": "crates/simbiguity-lava/src/tests.rs"
   },
   {
     "description": "Computes total linear and angular momentum about an origin across a slice of rigid bodies.",
@@ -60331,6 +61153,12 @@
     "testFile": "site/demos/dunes/controller.test.js"
   },
   {
+    "description": "Uploads every texture owned by `sim` to the WebGL2 executor.",
+    "filePath": "site/demos/lava/controller.js",
+    "name": "uploadSceneTextures",
+    "testFile": "site/demos/lava/controller.test.js"
+  },
+  {
     "description": "Uploads or updates in place the half-float prefiltered sky IBL octahedral atlas on SKY_IBL_UNIT.",
     "filePath": "site/js/gl-bindings.js",
     "name": "uploadSkyIblAtlas",
@@ -60766,6 +61594,16 @@
       "fluids"
     ],
     "testFile": "crates/simbiguity-fluids/src/surface.rs"
+  },
+  {
+    "description": "Evaluates silicate melt viscosity from the Giordano et al. (2008) Vogel-Fulcher-Tammann relation.",
+    "filePath": "crates/simbiguity-lava/src/rheology.rs",
+    "name": "vft_melt_viscosity",
+    "tags": [
+      "lava",
+      "rheology"
+    ],
+    "testFile": "crates/simbiguity-lava/src/tests.rs"
   },
   {
     "description": "Returns the 3D view classes (Circuit3D and friends) bound to already-instantiated render or circuits-view exports, reading last-error messages from whichever bridge it was given.",
@@ -64278,6 +65116,17 @@
     "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
   },
   {
+    "description": "Converts world-space volcanic terrain metres into centred 3D render-space coordinates.",
+    "filePath": "crates/simbiguity-lava-wasm/src/presets.rs",
+    "name": "world_to_render",
+    "tags": [
+      "lava",
+      "wasm",
+      "presets"
+    ],
+    "testFile": "crates/simbiguity-lava-wasm/src/tests.rs"
+  },
+  {
     "description": "Converts simulation world metres into centered 3D render-space coordinates.",
     "filePath": "crates/simbiguity-wind-wasm/src/presets.rs",
     "name": "world_to_render",
@@ -64635,6 +65484,16 @@
       "landscape"
     ],
     "testFile": "site/demos/landscape/readouts.test.js"
+  },
+  {
+    "description": "Populates every sidebar telemetry row and side-by-side comparison box from WASM readout JSON.",
+    "filePath": "site/demos/lava/readouts.js",
+    "name": "writeReadouts",
+    "tags": [
+      "lava",
+      "demo"
+    ],
+    "testFile": "site/demos/lava/readouts.test.js"
   },
   {
     "description": "Renders the sidebar readout rows and top status badge into `doc`.",
@@ -65250,6 +66109,17 @@
     "testFile": "xtask/src/shader_parity_p0_tests.rs"
   },
   {
+    "description": "Appends sampled basalt and andesite log10 viscosity versus temperature curves to the readout JSON buffer.",
+    "filePath": "crates/simbiguity-lava-wasm/src/readouts.rs",
+    "name": "write_rheology_curves",
+    "tags": [
+      "lava",
+      "wasm",
+      "readouts"
+    ],
+    "testFile": "crates/simbiguity-lava-wasm/src/tests.rs"
+  },
+  {
     "description": "Writes a RhythmsError message including the offending parameter name without linking core::fmt.",
     "filePath": "crates/simbiguity-rhythms-wasm/src/lib.rs",
     "name": "write_rhythms_error",
@@ -65680,6 +66550,26 @@
       "justification": "one-line setTimeout(0) macrotask yield",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Computes Dragoni crystallinity-dependent Bingham yield stress for cooling magma.",
+    "filePath": "crates/simbiguity-lava/src/rheology.rs",
+    "name": "yield_stress",
+    "tags": [
+      "lava",
+      "rheology"
+    ],
+    "testFile": "crates/simbiguity-lava/src/tests.rs"
+  },
+  {
+    "description": "Computes the critical Bingham yield thickness h_c = tau_y / (rho * g * sin(alpha)).",
+    "filePath": "crates/simbiguity-lava/src/bingham.rs",
+    "name": "yield_thickness",
+    "tags": [
+      "lava",
+      "bingham"
+    ],
+    "testFile": "crates/simbiguity-lava/src/tests.rs"
   },
   {
     "description": "Preetham's zenith chromaticity polynomial in turbidity and sun zenith angle.",

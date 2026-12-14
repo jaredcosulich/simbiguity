@@ -309,6 +309,7 @@
         "site/js/engines/bridge.test.js::__file_root__",
         "site/js/engines/engines.test.js::__file_root__",
         "site/js/engines/hemodynamics.test.js::__file_root__",
+        "site/js/engines/lava.test.js::__file_root__",
         "site/js/engines/signals.test.js::__file_root__",
         "site/js/engines/sky.test.js::__file_root__"
       ],
@@ -330,6 +331,7 @@
         "site/js/engines/fluids.js::fluidsFromExports",
         "site/js/engines/hemodynamics.js::hemodynamicsFromExports",
         "site/js/engines/house.js::houseFromExports",
+        "site/js/engines/lava.js::lavaFromExports",
         "site/js/engines/learn.js::learnFromExports",
         "site/js/engines/life.js::lifeFromExports",
         "site/js/engines/lightning.js::lightningFromExports",
@@ -417,6 +419,7 @@
         "site/js/engines/fluids.js::loadFluids",
         "site/js/engines/hemodynamics.js::loadHemodynamics",
         "site/js/engines/house.js::loadHouse",
+        "site/js/engines/lava.js::loadLava",
         "site/js/engines/learn.js::loadLearn",
         "site/js/engines/life.js::loadLife",
         "site/js/engines/lightning.js::loadLightning",
@@ -1059,6 +1062,85 @@
       ],
       "name": "loadHouse"
     },
+    "site/js/engines/lava.js::EXPORTS": {
+      "filePath": "site/js/engines/lava.js",
+      "importedBy": [
+        "site/js/engines/lava.js::SPEC",
+        "site/js/engines/lava.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "EXPORTS"
+    },
+    "site/js/engines/lava.js::SPEC": {
+      "filePath": "site/js/engines/lava.js",
+      "importedBy": [
+        "site/js/engines/lava.js::lavaFromExports",
+        "site/js/engines/lava.js::loadLava"
+      ],
+      "imports": [
+        "site/js/engines/lava.js::EXPORTS"
+      ],
+      "name": "SPEC"
+    },
+    "site/js/engines/lava.js::__file_root__": {
+      "filePath": "site/js/engines/lava.js",
+      "importedBy": [
+        "site/js/engines/lava.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
+    "site/js/engines/lava.js::lavaApi": {
+      "filePath": "site/js/engines/lava.js",
+      "importedBy": [
+        "site/js/engines/lava.js::lavaFromExports",
+        "site/js/engines/lava.js::loadLava"
+      ],
+      "imports": [
+        "site/js/lava-bridge.js::LAVA_KINDS",
+        "site/js/lava-bridge.js::LavaScene",
+        "site/js/lava-bridge.js::SCENES"
+      ],
+      "name": "lavaApi"
+    },
+    "site/js/engines/lava.js::lavaFromExports": {
+      "filePath": "site/js/engines/lava.js",
+      "importedBy": [
+        "site/js/engines/lava.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/engines/bridge.js::bridgeFromExports",
+        "site/js/engines/lava.js::SPEC",
+        "site/js/engines/lava.js::lavaApi"
+      ],
+      "name": "lavaFromExports"
+    },
+    "site/js/engines/lava.js::loadLava": {
+      "filePath": "site/js/engines/lava.js",
+      "importedBy": [
+        "site/demos/lava/demo.js::main",
+        "site/integration/lava-wasm.test.js::__file_root__",
+        "site/js/engines/lava.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/engines/bridge.js::loadBridge",
+        "site/js/engines/lava.js::SPEC",
+        "site/js/engines/lava.js::lavaApi"
+      ],
+      "name": "loadLava"
+    },
+    "site/js/engines/lava.test.js::__file_root__": {
+      "filePath": "site/js/engines/lava.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/js/engines/bridge.js::BridgeVersionError",
+        "site/js/engines/lava.js::EXPORTS",
+        "site/js/engines/lava.js::__file_root__",
+        "site/js/engines/lava.js::lavaFromExports",
+        "site/js/engines/lava.js::loadLava"
+      ],
+      "name": "__file_root__"
+    },
     "site/js/engines/learn-decode.js::decodeMaskedRestore": {
       "filePath": "site/js/engines/learn-decode.js",
       "importedBy": [
@@ -1387,6 +1469,7 @@
       "importedBy": [
         "site/integration/locomotion-wasm.test.js::__file_root__",
         "site/js/engines/engines.test.js::__file_root__",
+        "site/js/engines/engines.test.js::__file_root__",
         "site/js/engines/locomotion.test.js::__file_root__"
       ],
       "imports": [],
@@ -1683,6 +1766,7 @@
     "site/js/engines/optics.js::__file_root__": {
       "filePath": "site/js/engines/optics.js",
       "importedBy": [
+        "site/js/engines/engines.test.js::__file_root__",
         "site/js/engines/engines.test.js::__file_root__",
         "site/js/engines/optics.test.js::__file_root__"
       ],
@@ -2018,7 +2102,6 @@
     "site/js/engines/plants.js::loadPlants": {
       "filePath": "site/js/engines/plants.js",
       "importedBy": [
-        "site/demos/forest/demo.js::main",
         "site/demos/garden/demo.js::main",
         "site/integration/plants-wasm.test.js::__file_root__"
       ],
@@ -2037,8 +2120,6 @@
       ],
       "imports": [
         "site/js/plants-bridge.js::COMPETITION",
-        "site/js/plants-bridge.js::FOREST_PRESETS",
-        "site/js/plants-bridge.js::ForestStand",
         "site/js/plants-bridge.js::GardenScene",
         "site/js/plants-bridge.js::ROOT_MODES",
         "site/js/plants-bridge.js::SCENES",
@@ -2174,9 +2255,7 @@
         "site/integration/rhythms-wasm.test.js::__file_root__",
         "site/js/engines/rhythms.test.js::__file_root__"
       ],
-      "imports": [
-        "site/js/engines/rhythms-fireflies.js::decodeFirefliesOutput"
-      ],
+      "imports": [],
       "name": "__file_root__"
     },
     "site/js/engines/rhythms.js::decodeCortexOutput": {
@@ -2216,7 +2295,6 @@
     "site/js/engines/rhythms.js::loadRhythms": {
       "filePath": "site/js/engines/rhythms.js",
       "importedBy": [
-        "site/demos/fireflies/demo.js::boot",
         "site/demos/rhythms/demo.js::init",
         "site/integration/rhythms-wasm.test.js::__file_root__"
       ],
@@ -2234,7 +2312,6 @@
         "site/js/engines/rhythms.js::rhythmsFromExports"
       ],
       "imports": [
-        "site/js/engines/rhythms-fireflies.js::firefliesMethods",
         "site/js/engines/rhythms.js::decodeCortexOutput",
         "site/js/engines/rhythms.js::decodeKuramotoOutput"
       ],
@@ -2256,7 +2333,6 @@
       "filePath": "site/js/engines/rhythms.test.js",
       "importedBy": [],
       "imports": [
-        "site/js/engines/rhythms-fireflies.js::firefliesMethods",
         "site/js/engines/rhythms.js::EXPORTS",
         "site/js/engines/rhythms.js::__file_root__",
         "site/js/engines/rhythms.js::decodeCortexOutput",
@@ -2289,6 +2365,7 @@
     "site/js/engines/rivers.js::__file_root__": {
       "filePath": "site/js/engines/rivers.js",
       "importedBy": [
+        "site/js/engines/engines.test.js::__file_root__",
         "site/js/engines/engines.test.js::__file_root__",
         "site/js/engines/rivers.test.js::__file_root__"
       ],
@@ -2564,7 +2641,6 @@
     "site/js/engines/sky.js::loadSky": {
       "filePath": "site/js/engines/sky.js",
       "importedBy": [
-        "site/demos/fireflies/demo.js::boot",
         "site/demos/tides/demo.js::init",
         "site/js/engines/sky.test.js::__file_root__"
       ],
@@ -2584,7 +2660,6 @@
       "imports": [
         "site/js/engines/sky.js::decodeBulgeRingOutput",
         "site/js/engines/sky.js::decodeEquilibriumOutput",
-        "site/js/engines/sky.js::decodeNightSkyOutput",
         "site/js/engines/sky.js::stationIndex"
       ],
       "name": "skyApi"
@@ -2624,7 +2699,6 @@
         "site/js/engines/sky.js::decodeBulgeRingOutput",
         "site/js/engines/sky.js::decodeConstituentsOutput",
         "site/js/engines/sky.js::decodeEquilibriumOutput",
-        "site/js/engines/sky.js::decodeNightSkyOutput",
         "site/js/engines/sky.js::decodeStationPredictOutput",
         "site/js/engines/sky.js::loadSky",
         "site/js/engines/sky.js::skyFromExports",
@@ -3084,6 +3158,7 @@
       "filePath": "site/js/engines/weather.js",
       "importedBy": [
         "site/js/engines/engines.test.js::__file_root__",
+        "site/js/engines/engines.test.js::__file_root__",
         "site/js/engines/weather.test.js::__file_root__"
       ],
       "imports": [],
@@ -3290,6 +3365,8 @@
         "site/js/engines/hemodynamics.js",
         "site/js/engines/hemodynamics.test.js",
         "site/js/engines/house.js",
+        "site/js/engines/lava.js",
+        "site/js/engines/lava.test.js",
         "site/js/engines/learn.js",
         "site/js/engines/life.js",
         "site/js/engines/lightning.js",
@@ -3460,6 +3537,24 @@
         "site/js/house-bridge.js"
       ]
     },
+    "site/js/engines/lava.js": {
+      "importedBy": [
+        "site/demos/lava/demo.js",
+        "site/integration/lava-wasm.test.js",
+        "site/js/engines/lava.test.js"
+      ],
+      "imports": [
+        "site/js/engines/bridge.js",
+        "site/js/lava-bridge.js"
+      ]
+    },
+    "site/js/engines/lava.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/js/engines/bridge.js",
+        "site/js/engines/lava.js"
+      ]
+    },
     "site/js/engines/learn-decode.js": {
       "importedBy": [
         "site/js/engines/learn-decode.test.js",
@@ -3514,6 +3609,7 @@
       "importedBy": [
         "site/demos/gaits/demo.js",
         "site/integration/locomotion-wasm.test.js",
+        "site/js/engines/engines.test.js",
         "site/js/engines/engines.test.js",
         "site/js/engines/locomotion.test.js"
       ],
@@ -3572,6 +3668,7 @@
       "importedBy": [
         "site/demos/caustics/demo.js",
         "site/js/engines/engines.test.js",
+        "site/js/engines/engines.test.js",
         "site/js/engines/optics.test.js"
       ],
       "imports": [
@@ -3606,7 +3703,6 @@
     },
     "site/js/engines/plants.js": {
       "importedBy": [
-        "site/demos/forest/demo.js",
         "site/demos/garden/demo.js",
         "site/integration/plants-wasm.test.js",
         "site/js/engines/engines.test.js"
@@ -3646,26 +3742,24 @@
     },
     "site/js/engines/rhythms.js": {
       "importedBy": [
-        "site/demos/fireflies/demo.js",
         "site/demos/rhythms/demo.js",
         "site/integration/rhythms-wasm.test.js",
         "site/js/engines/rhythms.test.js"
       ],
       "imports": [
-        "site/js/engines/bridge.js",
-        "site/js/engines/rhythms-fireflies.js"
+        "site/js/engines/bridge.js"
       ]
     },
     "site/js/engines/rhythms.test.js": {
       "importedBy": [],
       "imports": [
-        "site/js/engines/rhythms-fireflies.js",
         "site/js/engines/rhythms.js"
       ]
     },
     "site/js/engines/rivers.js": {
       "importedBy": [
         "site/demos/rivers/demo.js",
+        "site/js/engines/engines.test.js",
         "site/js/engines/engines.test.js",
         "site/js/engines/rivers.test.js"
       ],
@@ -3697,7 +3791,6 @@
     },
     "site/js/engines/sky.js": {
       "importedBy": [
-        "site/demos/fireflies/demo.js",
         "site/demos/tides/demo.js",
         "site/demos/tides/readouts.js",
         "site/js/engines/sky.test.js"
@@ -3784,6 +3877,7 @@
     "site/js/engines/weather.js": {
       "importedBy": [
         "site/demos/clouds/demo.js",
+        "site/js/engines/engines.test.js",
         "site/js/engines/engines.test.js",
         "site/js/engines/weather.test.js"
       ],

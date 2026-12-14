@@ -285,6 +285,13 @@ pub use simbiguity_lightning as lightning;
 #[cfg(feature = "aeolian")]
 pub use simbiguity_aeolian as aeolian;
 
+/// Cooling Bingham gravity-current lava flow over terrain: depth-averaged
+/// Jeffreys/Bingham viscous flow with yield stress, Giordano et al. (2008)
+/// VFT viscosity, radiative/conductive cooling, and crust growth
+/// (`simbiguity-lava`).
+#[cfg(feature = "lava")]
+pub use simbiguity_lava as lava;
+
 /// The names most programs need, in one `use`.
 ///
 /// ```
@@ -343,6 +350,12 @@ pub mod prelude {
     pub use simbiguity_hemodynamics::{
         Balloon, BalloonInput, BalloonParams, BalloonState, CardiacWave, HemodynamicsError, Hrf,
         Windkessel, WindkesselInput, WindkesselParams, WindkesselState,
+    };
+    #[cfg(feature = "lava")]
+    pub use simbiguity_lava::{
+        bingham_flux, bingham_velocity, effective_viscosity, jeffreys_velocity, yield_stress,
+        yield_thickness, Boundary as LavaBoundary, LavaError, LavaFlow, LavaInput, LavaKind,
+        LavaParams, LavaSnapshot, LavaState, Vent,
     };
     #[cfg(feature = "learn")]
     pub use simbiguity_learn::{

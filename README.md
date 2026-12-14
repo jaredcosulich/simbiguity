@@ -296,6 +296,14 @@ double as the reference for how your own project can embed the engines.
   watch crests invert, paired with a live Bagnold `Q ∝ (u* − u*t)³` flux chart
   ([`crates/simbiguity-aeolian`](crates/simbiguity-aeolian);
   bridge: [`crates/simbiguity-aeolian-wasm`](crates/simbiguity-aeolian-wasm)).
+- [Lava flows that slow and freeze: cooling Bingham gravity currents](site/demos/lava/) — open a
+  volcanic flank vent to watch hot tholeiitic basalt channel downslope under depth-averaged
+  Jeffreys/Bingham flow (`uJ = ρgH²sinα/(3μ)`), cool by `εσT⁴` radiation and ground conduction
+  into dark raised levées, shut off the vent to watch the glowing front cool from yellow to black
+  and stall at its yield depth (`hc = τy/(ρg sin α)`), or compare runny basalt beside sticky
+  andesite at identical effusion rates
+  ([`crates/simbiguity-lava`](crates/simbiguity-lava);
+  bridge: [`crates/simbiguity-lava-wasm`](crates/simbiguity-lava-wasm)).
 <!-- demos:end -->
 
 To run them locally you need the `wasm32-unknown-unknown` target

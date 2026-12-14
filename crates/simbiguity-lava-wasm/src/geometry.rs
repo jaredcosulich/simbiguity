@@ -1,0 +1,199 @@
+//! 3D volcanic terrain + lava heightfield mesh builder and glowing incandescent
+//! overlay mesh for `simbiguity-lava-wasm`.
+
+use std::vec;
+use std::vec::Vec;
+
+use simbiguity_core::Simulation;
+use simbiguity_lava::LavaFlow;
+use simbiguity_math::Vec3;
+use simbiguity_render::Mesh;
+
+use crate::presets::{world_to_render, CELL_SIZE_M, GRID_N};
+use crate::textures::{cell_incandescence, BlackbodyLut};
+
+/// Combined cell state across primary flow and optional comparison flow.
+#[inline]
+fn combined_cell(
+    idx: usize,
+    primary: &LavaFlow,
+    secondary: Option<&LavaFlow>,
+) -> (f64, f64, f64, f64) {
+    let ps = primary.state();
+    let bed = ps.bed()[idx];
+    let h1 = ps.thickness()[idx];
+    if let Some(sec) = secondary {
+        let ss = sec.state();
+        let h2 = ss.thickness()[idx];
+        if h2 > h1 {
+            return (bed, h2, ss.temperature()[idx], ss.crust()[idx]);
+        }
+    }
+    (bed, h1, ps.temperature()[idx], ps.crust()[idx])
+}
+
+/// Builds the PBR heightfield mesh (`bed + lava thickness`) with outward normals
+/// and `[0, 1]^2` UVs.
+pub(crate) fn build_terrain_mesh(primary: &LavaFlow, secondary: Option<&LavaFlow>) -> Mesh {
+    let n = GRID_N;
+    let mut vertices = Vec::with_capacity(n * n * 6);
+    let mut surface = Vec::with_capacity(n * n * 6);
+    let mut indices = Vec::with_capacity((n - 1) * (n - 1) * 6);
+
+    let sample_pos = |ix: usize, iz: usize| -> Vec3 {
+        let wx = (ix as f64 + 0.5) * CELL_SIZE_M;
+        let wz = (iz as f64 + 0.5) * CELL_SIZE_M;
+        let (bed, h, _, _) = combined_cell(iz * n + ix, primary, secondary);
+        // Slightly exaggerate lava thickness visually so 0.5–3 m levées read clearly at 256 m scale.
+        world_to_render(Vec3::new(wx, bed + h * 1.65, wz))
+    };
+
+    for iz in 0..n {
+        for ix in 0..n {
+            let p = sample_pos(ix, iz);
+            let pl = sample_pos(ix.saturating_sub(1), iz);
+            let pr = sample_pos((ix + 1).min(n - 1), iz);
+            let pb = sample_pos(ix, iz.saturating_sub(1));
+            let pf = sample_pos(ix, (iz + 1).min(n - 1));
+            let tx = pr - pl;
+            let tz = pf - pb;
+            let norm = tz.cross(tx).normalize().unwrap_or(Vec3::Y);
+
+            vertices.extend_from_slice(&[
+                p.x as f32,
+                p.y as f32,
+                p.z as f32,
+                norm.x as f32,
+                norm.y as f32,
+                norm.z as f32,
+            ]);
+            let u = ix as f32 / (n - 1) as f32;
+            let v = iz as f32 / (n - 1) as f32;
+            let tang = tx.normalize().unwrap_or(Vec3::X);
+            surface.extend_from_slice(&[u, v, tang.x as f32, tang.y as f32, tang.z as f32, 1.0]);
+        }
+    }
+
+    for iz in 0..(n - 1) {
+        for ix in 0..(n - 1) {
+            let a = (iz * n + ix) as u32;
+            let b = a + 1;
+            let c = a + n as u32;
+            let d = c + 1;
+            indices.extend_from_slice(&[a, c, b, b, c, d]);
+        }
+    }
+
+    Mesh {
+        vertices,
+        surface,
+        indices,
+    }
+}
+
+/// Builds the incandescent molten-lava overlay mesh (only emitting quads where
+/// hot glowing magma is exposed, smoothly tucking below the dark crust at edges).
+pub(crate) fn build_glow_mesh(
+    primary: &LavaFlow,
+    secondary: Option<&LavaFlow>,
+    lut: &BlackbodyLut,
+) -> Mesh {
+    let n = GRID_N;
+    let mut glow_strength = vec![0.0_f64; n * n];
+    let mut has_glow = false;
+
+    for iz in 0..n {
+        for ix in 0..n {
+            let idx = iz * n + ix;
+            let (_, h, temp, crust) = combined_cell(idx, primary, secondary);
+            let (s, _) = cell_incandescence(h, temp, crust, ix, iz, lut);
+            glow_strength[idx] = s;
+            if s > 0.035 {
+                has_glow = true;
+            }
+        }
+    }
+
+    if !has_glow {
+        return Mesh::default();
+    }
+
+    let mut vertices = Vec::with_capacity(n * n * 6);
+    let mut surface = Vec::with_capacity(n * n * 6);
+    let mut indices = Vec::new();
+
+    for iz in 0..n {
+        for ix in 0..n {
+            let idx = iz * n + ix;
+            let wx = (ix as f64 + 0.5) * CELL_SIZE_M;
+            let wz = (iz as f64 + 0.5) * CELL_SIZE_M;
+            let (bed, h, _, _) = combined_cell(idx, primary, secondary);
+            let g = glow_strength[idx];
+            // Lift glowing core slightly above the PBR terrain mesh; tuck dark edges underneath.
+            let lift = if g > 0.035 { 0.045 } else { -0.06 };
+            let p = world_to_render(Vec3::new(wx, bed + h * 1.65, wz)) + Vec3::new(0.0, lift, 0.0);
+
+            vertices.extend_from_slice(&[p.x as f32, p.y as f32, p.z as f32, 0.0, 1.0, 0.0]);
+            let u = ix as f32 / (n - 1) as f32;
+            let v = iz as f32 / (n - 1) as f32;
+            surface.extend_from_slice(&[u, v, 1.0, 0.0, 0.0, 1.0]);
+        }
+    }
+
+    for iz in 0..(n - 1) {
+        for ix in 0..(n - 1) {
+            let a = iz * n + ix;
+            let b = a + 1;
+            let c = a + n;
+            let d = c + 1;
+            let max_g = glow_strength[a]
+                .max(glow_strength[b])
+                .max(glow_strength[c])
+                .max(glow_strength[d]);
+            if max_g > 0.045 {
+                indices.extend_from_slice(&[
+                    a as u32, c as u32, b as u32, b as u32, c as u32, d as u32,
+                ]);
+            }
+        }
+    }
+
+    if indices.is_empty() {
+        return Mesh::default();
+    }
+
+    Mesh {
+        vertices,
+        surface,
+        indices,
+    }
+}
+
+/// Computes a warm render-space position for the dynamic lava point light near
+/// the hottest active cells.
+pub(crate) fn hottest_glow_position(primary: &LavaFlow, secondary: Option<&LavaFlow>) -> Vec3 {
+    let n = GRID_N;
+    let mut sum_w = 0.0_f64;
+    let mut sx = 0.0_f64;
+    let mut sy = 0.0_f64;
+    let mut sz = 0.0_f64;
+    for iz in 0..n {
+        for ix in 0..n {
+            let (bed, h, temp, _) = combined_cell(iz * n + ix, primary, secondary);
+            if h > 0.05 && temp > 900.0 {
+                let w = (temp - 900.0) * h;
+                let wx = (ix as f64 + 0.5) * CELL_SIZE_M;
+                let wz = (iz as f64 + 0.5) * CELL_SIZE_M;
+                sx += wx * w;
+                sy += (bed + h + 10.0) * w;
+                sz += wz * w;
+                sum_w += w;
+            }
+        }
+    }
+    if sum_w > 0.0 {
+        world_to_render(Vec3::new(sx / sum_w, sy / sum_w, sz / sum_w))
+    } else {
+        world_to_render(Vec3::new(60.0, 35.0, 128.0))
+    }
+}

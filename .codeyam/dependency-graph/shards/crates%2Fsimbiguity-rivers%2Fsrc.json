@@ -30,6 +30,7 @@
         "crates/simbiguity-rivers/src/field.rs::RiverField::step_dt",
         "crates/simbiguity-rivers/src/field.rs::RiverField::with_manning_field",
         "crates/simbiguity-rivers/src/lib.rs::__file_root__",
+        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -183,8 +184,8 @@
         "crates/simbiguity-rivers-wasm/src/scenes.rs::RiverScene::build_valley",
         "crates/simbiguity-rivers-wasm/src/scenes.rs::RiverScene::build_weir",
         "crates/simbiguity-rivers/src/field.rs::RiverField::boundaries",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::boundary_max_wave",
         "crates/simbiguity-rivers/src/field.rs::RiverField::ghost_state",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::prepare_velocities_and_max_wave",
         "crates/simbiguity-rivers/src/field.rs::RiverField::rng",
         "crates/simbiguity-rivers/src/field.rs::RiverField::set_boundaries",
         "crates/simbiguity-rivers/src/field.rs::RiverField::substep",
@@ -218,8 +219,9 @@
       "filePath": "crates/simbiguity-rivers/src/field.rs",
       "importedBy": [
         "crates/simbiguity-rivers/src/field.rs::Boundary",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::boundary_max_wave",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::ghost_state"
+        "crates/simbiguity-rivers/src/field.rs::RiverField::ghost_state",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::prepare_velocities_and_max_wave",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::substep"
       ],
       "imports": [
         "crates/simbiguity-rivers/src/field.rs::depth"
@@ -230,8 +232,9 @@
       "filePath": "crates/simbiguity-rivers/src/field.rs",
       "importedBy": [
         "crates/simbiguity-rivers/src/field.rs::Boundary",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::boundary_max_wave",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::ghost_state"
+        "crates/simbiguity-rivers/src/field.rs::RiverField::ghost_state",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::prepare_velocities_and_max_wave",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::substep"
       ],
       "imports": [
         "crates/simbiguity-rivers/src/field.rs::depth"
@@ -269,6 +272,7 @@
         "crates/simbiguity-rivers/src/field.rs::RiverField::apply",
         "crates/simbiguity-rivers/src/lib.rs::__file_root__",
         "crates/simbiguity-rivers/tests/realtime_budget.rs::river_256x256_step",
+        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -300,6 +304,7 @@
         "crates/simbiguity-rivers-wasm/src/scenes.rs::RiverScene::field",
         "crates/simbiguity-rivers/src/lib.rs::__file_root__",
         "crates/simbiguity-rivers/tests/realtime_budget.rs::river_256x256_step",
+        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -343,7 +348,6 @@
         "crates/simbiguity-rivers-wasm/src/scenes.rs::RiverScene::build_valley",
         "crates/simbiguity-rivers-wasm/src/scenes.rs::RiverScene::build_weir",
         "crates/simbiguity-rivers-wasm/src/scenes.rs::RiverScene::field",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::boundary_max_wave",
         "crates/simbiguity-rivers/src/field.rs::RiverField::prepare_velocities_and_max_wave",
         "crates/simbiguity-rivers/src/field.rs::RiverField::restore",
         "crates/simbiguity-rivers/src/field.rs::RiverField::rng",
@@ -355,6 +359,7 @@
         "crates/simbiguity-rivers/src/field.rs::RiverSnapshot::boundaries",
         "crates/simbiguity-rivers/src/lib.rs::__file_root__",
         "crates/simbiguity-rivers/tests/realtime_budget.rs::river_256x256_step",
+        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -429,6 +434,7 @@
         "crates/simbiguity-rivers/src/field.rs::RiverField::apply",
         "crates/simbiguity-rivers/src/lib.rs::__file_root__",
         "crates/simbiguity-rivers/tests/realtime_budget.rs::river_256x256_step",
+        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -451,7 +457,23 @@
     },
     "crates/simbiguity-rivers/src/field.rs::RiverField::c_buf": {
       "filePath": "crates/simbiguity-rivers/src/field.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-rivers-wasm/src/scenes.rs::RiverScene",
+        "crates/simbiguity-rivers-wasm/src/scenes.rs::RiverScene::build_basin",
+        "crates/simbiguity-rivers-wasm/src/scenes.rs::RiverScene::build_dam_break",
+        "crates/simbiguity-rivers-wasm/src/scenes.rs::RiverScene::build_valley",
+        "crates/simbiguity-rivers-wasm/src/scenes.rs::RiverScene::build_weir",
+        "crates/simbiguity-rivers-wasm/src/scenes.rs::RiverScene::field",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::flush_row",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::prepare_velocities_and_max_wave",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::rng",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::substep",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::with_manning_field",
+        "crates/simbiguity-rivers/src/lib.rs::__file_root__",
+        "crates/simbiguity-rivers/tests/realtime_budget.rs::river_256x256_step",
+        "crates/simbiguity/src/lib.rs::__file_root__",
+        "crates/simbiguity/src/lib.rs::__file_root__"
+      ],
       "imports": [],
       "name": "RiverField::c_buf"
     },
@@ -474,6 +496,7 @@
         "crates/simbiguity-rivers/src/field.rs::RiverField::with_manning_field",
         "crates/simbiguity-rivers/src/lib.rs::__file_root__",
         "crates/simbiguity-rivers/tests/realtime_budget.rs::river_256x256_step",
+        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [],
@@ -494,6 +517,7 @@
         "crates/simbiguity-rivers/src/field.rs::RiverField::set_cell_state",
         "crates/simbiguity-rivers/src/lib.rs::__file_root__",
         "crates/simbiguity-rivers/tests/realtime_budget.rs::river_256x256_step",
+        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -527,6 +551,7 @@
         "crates/simbiguity-rivers/src/field.rs::RiverSnapshot::cfl",
         "crates/simbiguity-rivers/src/lib.rs::__file_root__",
         "crates/simbiguity-rivers/tests/realtime_budget.rs::river_256x256_step",
+        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -546,6 +571,7 @@
         "crates/simbiguity-rivers/src/field.rs::RiverField::apply",
         "crates/simbiguity-rivers/src/lib.rs::__file_root__",
         "crates/simbiguity-rivers/tests/realtime_budget.rs::river_256x256_step",
+        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -572,6 +598,7 @@
         "crates/simbiguity-rivers/src/field.rs::RiverState::froude_at",
         "crates/simbiguity-rivers/src/lib.rs::__file_root__",
         "crates/simbiguity-rivers/tests/realtime_budget.rs::river_256x256_step",
+        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -589,9 +616,32 @@
     },
     "crates/simbiguity-rivers/src/field.rs::RiverField::face_audusse_hll": {
       "filePath": "crates/simbiguity-rivers/src/field.rs",
-      "importedBy": [],
-      "imports": [],
-      "name": "RiverField::face_audusse_hll"
+      "importedBy": [
+        "crates/simbiguity-rivers-wasm/src/scenes.rs::RiverScene",
+        "crates/simbiguity-rivers-wasm/src/scenes.rs::RiverScene::build_basin",
+        "crates/simbiguity-rivers-wasm/src/scenes.rs::RiverScene::build_dam_break",
+        "crates/simbiguity-rivers-wasm/src/scenes.rs::RiverScene::build_valley",
+        "crates/simbiguity-rivers-wasm/src/scenes.rs::RiverScene::build_weir",
+        "crates/simbiguity-rivers-wasm/src/scenes.rs::RiverScene::field",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::substep",
+        "crates/simbiguity-rivers/src/lib.rs::__file_root__",
+        "crates/simbiguity-rivers/tests/realtime_budget.rs::river_256x256_step",
+        "crates/simbiguity/src/lib.rs::__file_root__",
+        "crates/simbiguity/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-rivers/src/hll.rs::__file_root__",
+        "crates/simbiguity-rivers/src/hll.rs::hll_flux_with_celerities",
+        "crates/simbiguity-rivers/src/wetdry.rs::GRAVITY"
+      ],
+      "inherentMethod": true,
+      "name": "RiverField::face_audusse_hll",
+      "namedMethods": [
+        "hll",
+        "max",
+        "sqrt"
+      ]
     },
     "crates/simbiguity-rivers/src/field.rs::RiverField::face_audusse_hll_x2": {
       "filePath": "crates/simbiguity-rivers/src/field.rs",
@@ -667,6 +717,7 @@
         "crates/simbiguity-rivers-wasm/src/scenes.rs::RiverScene::field",
         "crates/simbiguity-rivers/src/lib.rs::__file_root__",
         "crates/simbiguity-rivers/tests/realtime_budget.rs::river_256x256_step",
+        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -728,18 +779,16 @@
         "crates/simbiguity-rivers/src/field.rs::RiverField::substep",
         "crates/simbiguity-rivers/src/lib.rs::__file_root__",
         "crates/simbiguity-rivers/tests/realtime_budget.rs::river_256x256_step",
+        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::abs",
-        "crates/simbiguity-math/src/simd.rs::F64x2",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::flush_pair_x2",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::inv_cbrt_positive_x2",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::new",
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::c_buf",
         "crates/simbiguity-rivers/src/field.rs::RiverField::rain_field",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::uniform_manning",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::uvc_buf",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::uvc_stride",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::u_buf",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::v_buf",
         "crates/simbiguity-rivers/src/field.rs::RiverSnapshot::rain_field",
         "crates/simbiguity-rivers/src/field.rs::Source::x",
         "crates/simbiguity-rivers/src/field.rs::Source::z",
@@ -747,24 +796,16 @@
         "crates/simbiguity-rivers/src/field.rs::hu",
         "crates/simbiguity-rivers/src/field.rs::hv",
         "crates/simbiguity-rivers/src/field.rs::manning",
+        "crates/simbiguity-rivers/src/friction.rs::inv_cbrt_positive",
         "crates/simbiguity-rivers/src/wetdry.rs::GRAVITY",
-        "crates/simbiguity-rivers/src/wetdry.rs::H_DRY"
+        "crates/simbiguity-rivers/src/wetdry.rs::H_DRY",
+        "crates/simbiguity-rivers/src/wetdry.rs::sanitize_cell"
       ],
       "inherentMethod": true,
       "name": "RiverField::flush_row",
       "namedMethods": [
-        "abs",
-        "flush_pair_x2",
-        "gt",
-        "inv_cbrt_positive_x2",
         "map",
-        "max",
-        "new",
-        "select",
-        "splat",
-        "sqrt",
-        "to_array",
-        "unwrap_or_else"
+        "sqrt"
       ]
     },
     "crates/simbiguity-rivers/src/field.rs::RiverField::froude_at": {
@@ -780,6 +821,7 @@
         "crates/simbiguity-rivers/src/field.rs::RiverState::froude_at",
         "crates/simbiguity-rivers/src/lib.rs::__file_root__",
         "crates/simbiguity-rivers/tests/realtime_budget.rs::river_256x256_step",
+        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -797,25 +839,81 @@
     },
     "crates/simbiguity-rivers/src/field.rs::RiverField::fx_h": {
       "filePath": "crates/simbiguity-rivers/src/field.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-rivers-wasm/src/scenes.rs::RiverScene",
+        "crates/simbiguity-rivers-wasm/src/scenes.rs::RiverScene::build_basin",
+        "crates/simbiguity-rivers-wasm/src/scenes.rs::RiverScene::build_dam_break",
+        "crates/simbiguity-rivers-wasm/src/scenes.rs::RiverScene::build_valley",
+        "crates/simbiguity-rivers-wasm/src/scenes.rs::RiverScene::build_weir",
+        "crates/simbiguity-rivers-wasm/src/scenes.rs::RiverScene::field",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::rng",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::substep",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::with_manning_field",
+        "crates/simbiguity-rivers/src/lib.rs::__file_root__",
+        "crates/simbiguity-rivers/tests/realtime_budget.rs::river_256x256_step",
+        "crates/simbiguity/src/lib.rs::__file_root__",
+        "crates/simbiguity/src/lib.rs::__file_root__"
+      ],
       "imports": [],
       "name": "RiverField::fx_h"
     },
     "crates/simbiguity-rivers/src/field.rs::RiverField::fx_ml": {
       "filePath": "crates/simbiguity-rivers/src/field.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-rivers-wasm/src/scenes.rs::RiverScene",
+        "crates/simbiguity-rivers-wasm/src/scenes.rs::RiverScene::build_basin",
+        "crates/simbiguity-rivers-wasm/src/scenes.rs::RiverScene::build_dam_break",
+        "crates/simbiguity-rivers-wasm/src/scenes.rs::RiverScene::build_valley",
+        "crates/simbiguity-rivers-wasm/src/scenes.rs::RiverScene::build_weir",
+        "crates/simbiguity-rivers-wasm/src/scenes.rs::RiverScene::field",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::rng",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::substep",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::with_manning_field",
+        "crates/simbiguity-rivers/src/lib.rs::__file_root__",
+        "crates/simbiguity-rivers/tests/realtime_budget.rs::river_256x256_step",
+        "crates/simbiguity/src/lib.rs::__file_root__",
+        "crates/simbiguity/src/lib.rs::__file_root__"
+      ],
       "imports": [],
       "name": "RiverField::fx_ml"
     },
     "crates/simbiguity-rivers/src/field.rs::RiverField::fx_mr": {
       "filePath": "crates/simbiguity-rivers/src/field.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-rivers-wasm/src/scenes.rs::RiverScene",
+        "crates/simbiguity-rivers-wasm/src/scenes.rs::RiverScene::build_basin",
+        "crates/simbiguity-rivers-wasm/src/scenes.rs::RiverScene::build_dam_break",
+        "crates/simbiguity-rivers-wasm/src/scenes.rs::RiverScene::build_valley",
+        "crates/simbiguity-rivers-wasm/src/scenes.rs::RiverScene::build_weir",
+        "crates/simbiguity-rivers-wasm/src/scenes.rs::RiverScene::field",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::rng",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::substep",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::with_manning_field",
+        "crates/simbiguity-rivers/src/lib.rs::__file_root__",
+        "crates/simbiguity-rivers/tests/realtime_budget.rs::river_256x256_step",
+        "crates/simbiguity/src/lib.rs::__file_root__",
+        "crates/simbiguity/src/lib.rs::__file_root__"
+      ],
       "imports": [],
       "name": "RiverField::fx_mr"
     },
     "crates/simbiguity-rivers/src/field.rs::RiverField::fx_t": {
       "filePath": "crates/simbiguity-rivers/src/field.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-rivers-wasm/src/scenes.rs::RiverScene",
+        "crates/simbiguity-rivers-wasm/src/scenes.rs::RiverScene::build_basin",
+        "crates/simbiguity-rivers-wasm/src/scenes.rs::RiverScene::build_dam_break",
+        "crates/simbiguity-rivers-wasm/src/scenes.rs::RiverScene::build_valley",
+        "crates/simbiguity-rivers-wasm/src/scenes.rs::RiverScene::build_weir",
+        "crates/simbiguity-rivers-wasm/src/scenes.rs::RiverScene::field",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::rng",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::substep",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::with_manning_field",
+        "crates/simbiguity-rivers/src/lib.rs::__file_root__",
+        "crates/simbiguity-rivers/tests/realtime_budget.rs::river_256x256_step",
+        "crates/simbiguity/src/lib.rs::__file_root__",
+        "crates/simbiguity/src/lib.rs::__file_root__"
+      ],
       "imports": [],
       "name": "RiverField::fx_t"
     },
@@ -831,6 +929,7 @@
         "crates/simbiguity-rivers/src/field.rs::RiverField::substep",
         "crates/simbiguity-rivers/src/lib.rs::__file_root__",
         "crates/simbiguity-rivers/tests/realtime_budget.rs::river_256x256_step",
+        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -891,6 +990,7 @@
         "crates/simbiguity-rivers/src/field.rs::RiverState::max_depth",
         "crates/simbiguity-rivers/src/lib.rs::__file_root__",
         "crates/simbiguity-rivers/tests/realtime_budget.rs::river_256x256_step",
+        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -917,6 +1017,7 @@
         "crates/simbiguity-rivers/src/field.rs::RiverState::max_froude",
         "crates/simbiguity-rivers/src/lib.rs::__file_root__",
         "crates/simbiguity-rivers/tests/realtime_budget.rs::river_256x256_step",
+        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -943,6 +1044,7 @@
         "crates/simbiguity-rivers/src/field.rs::RiverState::max_speed",
         "crates/simbiguity-rivers/src/lib.rs::__file_root__",
         "crates/simbiguity-rivers/tests/realtime_budget.rs::river_256x256_step",
+        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -965,10 +1067,7 @@
         "crates/simbiguity-rivers-wasm/src/scenes.rs::RiverScene::build_valley",
         "crates/simbiguity-rivers-wasm/src/scenes.rs::RiverScene::build_weir",
         "crates/simbiguity-rivers-wasm/src/scenes.rs::RiverScene::field",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::flush_row",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::inv_cbrt_positive_x2",
         "crates/simbiguity-rivers/src/field.rs::RiverField::rng",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::substep",
         "crates/simbiguity-rivers/src/field.rs::RiverField::with_manning_field",
         "crates/simbiguity-rivers/src/field.rs::RiverField::with_seed",
         "crates/simbiguity-rivers/src/field.rs::RiverState",
@@ -976,6 +1075,7 @@
         "crates/simbiguity-rivers/src/field.rs::RiverState::velocity_at",
         "crates/simbiguity-rivers/src/lib.rs::__file_root__",
         "crates/simbiguity-rivers/tests/realtime_budget.rs::river_256x256_step",
+        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -1008,20 +1108,22 @@
         "crates/simbiguity-rivers/src/field.rs::RiverField::step_dt",
         "crates/simbiguity-rivers/src/lib.rs::__file_root__",
         "crates/simbiguity-rivers/tests/realtime_budget.rs::river_256x256_step",
+        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::abs",
         "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-rivers/src/field.rs::Boundary",
+        "crates/simbiguity-rivers/src/field.rs::Boundary::FixedDepth",
+        "crates/simbiguity-rivers/src/field.rs::Boundary::FixedInflow",
         "crates/simbiguity-rivers/src/field.rs::RiverField::boundaries",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::boundary_max_wave",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::uvc_buf",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::uvc_stride",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::c_buf",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::u_buf",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::v_buf",
         "crates/simbiguity-rivers/src/field.rs::RiverSnapshot::boundaries",
         "crates/simbiguity-rivers/src/field.rs::RiverSnapshot::state",
         "crates/simbiguity-rivers/src/field.rs::RiverState::width",
-        "crates/simbiguity-rivers/src/field.rs::Source::x",
-        "crates/simbiguity-rivers/src/field.rs::Source::z",
         "crates/simbiguity-rivers/src/field.rs::depth",
         "crates/simbiguity-rivers/src/field.rs::height",
         "crates/simbiguity-rivers/src/field.rs::hu",
@@ -1029,13 +1131,13 @@
         "crates/simbiguity-rivers/src/field.rs::state",
         "crates/simbiguity-rivers/src/field.rs::width",
         "crates/simbiguity-rivers/src/wetdry.rs::GRAVITY",
-        "crates/simbiguity-rivers/src/wetdry.rs::H_DRY"
+        "crates/simbiguity-rivers/src/wetdry.rs::H_DRY",
+        "crates/simbiguity-rivers/src/wetdry.rs::wave_celerity"
       ],
       "inherentMethod": true,
       "name": "RiverField::prepare_velocities_and_max_wave",
       "namedMethods": [
-        "boundary_max_wave",
-        "max",
+        "len",
         "sqrt"
       ]
     },
@@ -1059,6 +1161,7 @@
         "crates/simbiguity-rivers/src/field.rs::RiverSnapshot::rain",
         "crates/simbiguity-rivers/src/lib.rs::__file_root__",
         "crates/simbiguity-rivers/tests/realtime_budget.rs::river_256x256_step",
+        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -1087,6 +1190,7 @@
         "crates/simbiguity-rivers/src/field.rs::RiverSnapshot::rain_field",
         "crates/simbiguity-rivers/src/lib.rs::__file_root__",
         "crates/simbiguity-rivers/tests/realtime_budget.rs::river_256x256_step",
+        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -1105,6 +1209,7 @@
         "crates/simbiguity-rivers-wasm/src/scenes.rs::RiverScene::field",
         "crates/simbiguity-rivers/src/lib.rs::__file_root__",
         "crates/simbiguity-rivers/tests/realtime_budget.rs::river_256x256_step",
+        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -1117,7 +1222,6 @@
         "crates/simbiguity-rivers/src/field.rs::RiverField::rng",
         "crates/simbiguity-rivers/src/field.rs::RiverField::snapshot",
         "crates/simbiguity-rivers/src/field.rs::RiverField::sources",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::uniform_manning",
         "crates/simbiguity-rivers/src/field.rs::RiverSnapshot::boundaries",
         "crates/simbiguity-rivers/src/field.rs::RiverSnapshot::cfl",
         "crates/simbiguity-rivers/src/field.rs::RiverSnapshot::rain",
@@ -1126,18 +1230,12 @@
         "crates/simbiguity-rivers/src/field.rs::RiverSnapshot::sources",
         "crates/simbiguity-rivers/src/field.rs::RiverSnapshot::state",
         "crates/simbiguity-rivers/src/field.rs::Snapshot",
-        "crates/simbiguity-rivers/src/field.rs::manning",
         "crates/simbiguity-rivers/src/field.rs::rng",
         "crates/simbiguity-rivers/src/field.rs::state"
       ],
       "name": "RiverField::restore",
       "namedMethods": [
-        "all",
-        "clone",
-        "copied",
-        "filter",
-        "first",
-        "iter"
+        "clone"
       ]
     },
     "crates/simbiguity-rivers/src/field.rs::RiverField::ring_dh": {
@@ -1154,6 +1252,7 @@
         "crates/simbiguity-rivers/src/field.rs::RiverField::with_manning_field",
         "crates/simbiguity-rivers/src/lib.rs::__file_root__",
         "crates/simbiguity-rivers/tests/realtime_budget.rs::river_256x256_step",
+        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [],
@@ -1173,6 +1272,7 @@
         "crates/simbiguity-rivers/src/field.rs::RiverField::with_manning_field",
         "crates/simbiguity-rivers/src/lib.rs::__file_root__",
         "crates/simbiguity-rivers/tests/realtime_budget.rs::river_256x256_step",
+        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [],
@@ -1192,6 +1292,7 @@
         "crates/simbiguity-rivers/src/field.rs::RiverField::with_manning_field",
         "crates/simbiguity-rivers/src/lib.rs::__file_root__",
         "crates/simbiguity-rivers/tests/realtime_budget.rs::river_256x256_step",
+        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [],
@@ -1215,6 +1316,7 @@
         "crates/simbiguity-rivers/src/field.rs::rng",
         "crates/simbiguity-rivers/src/lib.rs::__file_root__",
         "crates/simbiguity-rivers/tests/realtime_budget.rs::river_256x256_step",
+        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -1223,8 +1325,13 @@
         "crates/simbiguity-rivers/src/field.rs::Boundary",
         "crates/simbiguity-rivers/src/field.rs::Boundary::Closed",
         "crates/simbiguity-rivers/src/field.rs::RiverField::boundaries",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::c_buf",
         "crates/simbiguity-rivers/src/field.rs::RiverField::cached_max_wave",
         "crates/simbiguity-rivers/src/field.rs::RiverField::cfl",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::fx_h",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::fx_ml",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::fx_mr",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::fx_t",
         "crates/simbiguity-rivers/src/field.rs::RiverField::new",
         "crates/simbiguity-rivers/src/field.rs::RiverField::rain",
         "crates/simbiguity-rivers/src/field.rs::RiverField::rain_field",
@@ -1232,9 +1339,8 @@
         "crates/simbiguity-rivers/src/field.rs::RiverField::ring_dhu",
         "crates/simbiguity-rivers/src/field.rs::RiverField::ring_dhv",
         "crates/simbiguity-rivers/src/field.rs::RiverField::sources",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::uniform_manning",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::uvc_buf",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::uvc_stride",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::u_buf",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::v_buf",
         "crates/simbiguity-rivers/src/field.rs::RiverField::with_manning_field",
         "crates/simbiguity-rivers/src/field.rs::RiverField::with_seed",
         "crates/simbiguity-rivers/src/field.rs::RiverSnapshot::boundaries",
@@ -1274,6 +1380,7 @@
         "crates/simbiguity-rivers/src/field.rs::RiverField::apply",
         "crates/simbiguity-rivers/src/lib.rs::__file_root__",
         "crates/simbiguity-rivers/tests/realtime_budget.rs::river_256x256_step",
+        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -1303,6 +1410,7 @@
         "crates/simbiguity-rivers-wasm/src/scenes.rs::RiverScene::field",
         "crates/simbiguity-rivers/src/lib.rs::__file_root__",
         "crates/simbiguity-rivers/tests/realtime_budget.rs::river_256x256_step",
+        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -1326,6 +1434,7 @@
         "crates/simbiguity-rivers/src/field.rs::RiverField::set_depth",
         "crates/simbiguity-rivers/src/lib.rs::__file_root__",
         "crates/simbiguity-rivers/tests/realtime_budget.rs::river_256x256_step",
+        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -1358,6 +1467,7 @@
         "crates/simbiguity-rivers-wasm/src/scenes.rs::RiverScene::field",
         "crates/simbiguity-rivers/src/lib.rs::__file_root__",
         "crates/simbiguity-rivers/tests/realtime_budget.rs::river_256x256_step",
+        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -1385,11 +1495,11 @@
         "crates/simbiguity-rivers/src/field.rs::RiverField::apply",
         "crates/simbiguity-rivers/src/lib.rs::__file_root__",
         "crates/simbiguity-rivers/tests/realtime_budget.rs::river_256x256_step",
+        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
         "crates/simbiguity-rivers/src/error.rs::RiversError",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::uniform_manning",
         "crates/simbiguity-rivers/src/field.rs::RiverSnapshot::state",
         "crates/simbiguity-rivers/src/field.rs::manning",
         "crates/simbiguity-rivers/src/field.rs::state"
@@ -1413,6 +1523,7 @@
         "crates/simbiguity-rivers/src/field.rs::RiverField::apply",
         "crates/simbiguity-rivers/src/lib.rs::__file_root__",
         "crates/simbiguity-rivers/tests/realtime_budget.rs::river_256x256_step",
+        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -1440,6 +1551,7 @@
         "crates/simbiguity-rivers/src/field.rs::RiverField::apply",
         "crates/simbiguity-rivers/src/lib.rs::__file_root__",
         "crates/simbiguity-rivers/tests/realtime_budget.rs::river_256x256_step",
+        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -1472,6 +1584,7 @@
         "crates/simbiguity-rivers/src/field.rs::RiverField::restore",
         "crates/simbiguity-rivers/src/lib.rs::__file_root__",
         "crates/simbiguity-rivers/tests/realtime_budget.rs::river_256x256_step",
+        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -1519,6 +1632,7 @@
         "crates/simbiguity-rivers/src/field.rs::RiverSnapshot::sources",
         "crates/simbiguity-rivers/src/lib.rs::__file_root__",
         "crates/simbiguity-rivers/tests/realtime_budget.rs::river_256x256_step",
+        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -1538,6 +1652,7 @@
         "crates/simbiguity-rivers-wasm/src/scenes.rs::RiverScene::field",
         "crates/simbiguity-rivers/src/lib.rs::__file_root__",
         "crates/simbiguity-rivers/tests/realtime_budget.rs::river_256x256_step",
+        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -1562,6 +1677,7 @@
         "crates/simbiguity-rivers/src/field.rs::RiverField::step",
         "crates/simbiguity-rivers/src/lib.rs::__file_root__",
         "crates/simbiguity-rivers/tests/realtime_budget.rs::river_256x256_step",
+        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -1595,30 +1711,33 @@
         "crates/simbiguity-rivers/src/field.rs::RiverField::step_dt",
         "crates/simbiguity-rivers/src/lib.rs::__file_root__",
         "crates/simbiguity-rivers/tests/realtime_budget.rs::river_256x256_step",
+        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
-        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/float.rs::abs",
         "crates/simbiguity-rivers/src/field.rs::Boundary",
         "crates/simbiguity-rivers/src/field.rs::Boundary::Closed",
+        "crates/simbiguity-rivers/src/field.rs::Boundary::FixedDepth",
+        "crates/simbiguity-rivers/src/field.rs::Boundary::FixedInflow",
         "crates/simbiguity-rivers/src/field.rs::RiverField::boundaries",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::boundary_face_flux",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::boundary_max_wave",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::c_buf",
         "crates/simbiguity-rivers/src/field.rs::RiverField::cached_max_wave",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::face_audusse_hll_x2",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::face_audusse_hll_x4",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::face_audusse_hll",
         "crates/simbiguity-rivers/src/field.rs::RiverField::flush_row",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::fx_h",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::fx_ml",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::fx_mr",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::fx_t",
         "crates/simbiguity-rivers/src/field.rs::RiverField::ghost_state",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::new",
         "crates/simbiguity-rivers/src/field.rs::RiverField::rain",
         "crates/simbiguity-rivers/src/field.rs::RiverField::rain_field",
         "crates/simbiguity-rivers/src/field.rs::RiverField::ring_dh",
         "crates/simbiguity-rivers/src/field.rs::RiverField::ring_dhu",
         "crates/simbiguity-rivers/src/field.rs::RiverField::ring_dhv",
         "crates/simbiguity-rivers/src/field.rs::RiverField::sources",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::uniform_manning",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::uvc_buf",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::uvc_stride",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::u_buf",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::v_buf",
         "crates/simbiguity-rivers/src/field.rs::RiverSnapshot::boundaries",
         "crates/simbiguity-rivers/src/field.rs::RiverSnapshot::rain",
         "crates/simbiguity-rivers/src/field.rs::RiverSnapshot::rain_field",
@@ -1638,32 +1757,44 @@
         "crates/simbiguity-rivers/src/field.rs::state",
         "crates/simbiguity-rivers/src/field.rs::time",
         "crates/simbiguity-rivers/src/field.rs::width",
+        "crates/simbiguity-rivers/src/hll.rs::hll_flux",
         "crates/simbiguity-rivers/src/reconstruct.rs::bed_slope_correction",
-        "crates/simbiguity-rivers/src/wetdry.rs::GRAVITY",
-        "crates/simbiguity-rivers/src/wetdry.rs::H_DRY"
+        "crates/simbiguity-rivers/src/reconstruct.rs::hydrostatic_reconstruct",
+        "crates/simbiguity-rivers/src/wetdry.rs::H_DRY",
+        "crates/simbiguity-rivers/src/wetdry.rs::wave_celerity"
       ],
       "inherentMethod": true,
       "name": "RiverField::substep",
       "namedMethods": [
         "as_deref",
-        "boundary_face_flux",
-        "boundary_max_wave",
-        "face_audusse_hll_x2",
-        "face_audusse_hll_x4",
+        "face_audusse_hll",
         "fill",
         "flush_row",
         "ghost_state",
         "is_empty",
         "max",
-        "new",
-        "splat",
-        "split_at_mut",
-        "to_array"
+        "split_at_mut"
       ]
     },
     "crates/simbiguity-rivers/src/field.rs::RiverField::u_buf": {
       "filePath": "crates/simbiguity-rivers/src/field.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-rivers-wasm/src/scenes.rs::RiverScene",
+        "crates/simbiguity-rivers-wasm/src/scenes.rs::RiverScene::build_basin",
+        "crates/simbiguity-rivers-wasm/src/scenes.rs::RiverScene::build_dam_break",
+        "crates/simbiguity-rivers-wasm/src/scenes.rs::RiverScene::build_valley",
+        "crates/simbiguity-rivers-wasm/src/scenes.rs::RiverScene::build_weir",
+        "crates/simbiguity-rivers-wasm/src/scenes.rs::RiverScene::field",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::flush_row",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::prepare_velocities_and_max_wave",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::rng",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::substep",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::with_manning_field",
+        "crates/simbiguity-rivers/src/lib.rs::__file_root__",
+        "crates/simbiguity-rivers/tests/realtime_budget.rs::river_256x256_step",
+        "crates/simbiguity/src/lib.rs::__file_root__",
+        "crates/simbiguity/src/lib.rs::__file_root__"
+      ],
       "imports": [],
       "name": "RiverField::u_buf"
     },
@@ -1733,7 +1864,23 @@
     },
     "crates/simbiguity-rivers/src/field.rs::RiverField::v_buf": {
       "filePath": "crates/simbiguity-rivers/src/field.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-rivers-wasm/src/scenes.rs::RiverScene",
+        "crates/simbiguity-rivers-wasm/src/scenes.rs::RiverScene::build_basin",
+        "crates/simbiguity-rivers-wasm/src/scenes.rs::RiverScene::build_dam_break",
+        "crates/simbiguity-rivers-wasm/src/scenes.rs::RiverScene::build_valley",
+        "crates/simbiguity-rivers-wasm/src/scenes.rs::RiverScene::build_weir",
+        "crates/simbiguity-rivers-wasm/src/scenes.rs::RiverScene::field",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::flush_row",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::prepare_velocities_and_max_wave",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::rng",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::substep",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::with_manning_field",
+        "crates/simbiguity-rivers/src/lib.rs::__file_root__",
+        "crates/simbiguity-rivers/tests/realtime_budget.rs::river_256x256_step",
+        "crates/simbiguity/src/lib.rs::__file_root__",
+        "crates/simbiguity/src/lib.rs::__file_root__"
+      ],
       "imports": [],
       "name": "RiverField::v_buf"
     },
@@ -1750,6 +1897,7 @@
         "crates/simbiguity-rivers/src/field.rs::RiverState::velocity_3d_at",
         "crates/simbiguity-rivers/src/lib.rs::__file_root__",
         "crates/simbiguity-rivers/tests/realtime_budget.rs::river_256x256_step",
+        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -1785,6 +1933,7 @@
         "crates/simbiguity-rivers/src/field.rs::RiverState::velocity_at",
         "crates/simbiguity-rivers/src/lib.rs::__file_root__",
         "crates/simbiguity-rivers/tests/realtime_budget.rs::river_256x256_step",
+        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -1814,6 +1963,7 @@
         "crates/simbiguity-rivers/src/field.rs::RiverState::water_volume",
         "crates/simbiguity-rivers/src/lib.rs::__file_root__",
         "crates/simbiguity-rivers/tests/realtime_budget.rs::river_256x256_step",
+        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -1840,6 +1990,7 @@
         "crates/simbiguity-rivers/src/field.rs::RiverField::rng",
         "crates/simbiguity-rivers/src/lib.rs::__file_root__",
         "crates/simbiguity-rivers/tests/realtime_budget.rs::river_256x256_step",
+        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -1848,8 +1999,13 @@
         "crates/simbiguity-rivers/src/field.rs::Boundary",
         "crates/simbiguity-rivers/src/field.rs::Boundary::Closed",
         "crates/simbiguity-rivers/src/field.rs::RiverField::boundaries",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::c_buf",
         "crates/simbiguity-rivers/src/field.rs::RiverField::cached_max_wave",
         "crates/simbiguity-rivers/src/field.rs::RiverField::cfl",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::fx_h",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::fx_ml",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::fx_mr",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::fx_t",
         "crates/simbiguity-rivers/src/field.rs::RiverField::new",
         "crates/simbiguity-rivers/src/field.rs::RiverField::rain",
         "crates/simbiguity-rivers/src/field.rs::RiverField::rain_field",
@@ -1858,9 +2014,8 @@
         "crates/simbiguity-rivers/src/field.rs::RiverField::ring_dhv",
         "crates/simbiguity-rivers/src/field.rs::RiverField::rng",
         "crates/simbiguity-rivers/src/field.rs::RiverField::sources",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::uniform_manning",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::uvc_buf",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::uvc_stride",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::u_buf",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::v_buf",
         "crates/simbiguity-rivers/src/field.rs::RiverSnapshot::boundaries",
         "crates/simbiguity-rivers/src/field.rs::RiverSnapshot::cfl",
         "crates/simbiguity-rivers/src/field.rs::RiverSnapshot::rain",
@@ -1891,7 +2046,6 @@
         "iter",
         "len",
         "new",
-        "then_some",
         "to_vec"
       ]
     },
@@ -1907,6 +2061,7 @@
         "crates/simbiguity-rivers/src/field.rs::RiverField::rng",
         "crates/simbiguity-rivers/src/lib.rs::__file_root__",
         "crates/simbiguity-rivers/tests/realtime_budget.rs::river_256x256_step",
+        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -1928,6 +2083,7 @@
         "crates/simbiguity-rivers/src/field.rs::Input",
         "crates/simbiguity-rivers/src/field.rs::RiverField::apply",
         "crates/simbiguity-rivers/src/lib.rs::__file_root__",
+        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -2020,6 +2176,7 @@
         "crates/simbiguity-rivers/src/field.rs::RiverField::snapshot",
         "crates/simbiguity-rivers/src/field.rs::Snapshot",
         "crates/simbiguity-rivers/src/lib.rs::__file_root__",
+        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -2049,7 +2206,6 @@
       "filePath": "crates/simbiguity-rivers/src/field.rs",
       "importedBy": [
         "crates/simbiguity-rivers/src/field.rs::RiverField::boundaries",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::boundary_max_wave",
         "crates/simbiguity-rivers/src/field.rs::RiverField::prepare_velocities_and_max_wave",
         "crates/simbiguity-rivers/src/field.rs::RiverField::restore",
         "crates/simbiguity-rivers/src/field.rs::RiverField::rng",
@@ -2199,6 +2355,7 @@
         "crates/simbiguity-rivers/src/field.rs::RiverState::width",
         "crates/simbiguity-rivers/src/field.rs::State",
         "crates/simbiguity-rivers/src/lib.rs::__file_root__",
+        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -2573,8 +2730,6 @@
         "crates/simbiguity-rivers/src/field.rs::RiverField::depth_at",
         "crates/simbiguity-rivers/src/field.rs::RiverField::flush_row",
         "crates/simbiguity-rivers/src/field.rs::RiverField::froude_at",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::inv_cbrt_positive_x2",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::prepare_velocities_and_max_wave",
         "crates/simbiguity-rivers/src/field.rs::RiverField::set_bed_cell",
         "crates/simbiguity-rivers/src/field.rs::RiverField::set_cell_state",
         "crates/simbiguity-rivers/src/field.rs::RiverField::set_depth",
@@ -2608,7 +2763,6 @@
         "crates/simbiguity-rivers/src/field.rs::RiverField::depth_at",
         "crates/simbiguity-rivers/src/field.rs::RiverField::flush_row",
         "crates/simbiguity-rivers/src/field.rs::RiverField::froude_at",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::prepare_velocities_and_max_wave",
         "crates/simbiguity-rivers/src/field.rs::RiverField::rng",
         "crates/simbiguity-rivers/src/field.rs::RiverField::set_bed_cell",
         "crates/simbiguity-rivers/src/field.rs::RiverField::set_cell_state",
@@ -2692,7 +2846,6 @@
         "crates/simbiguity-rivers/src/field.rs::Boundary",
         "crates/simbiguity-rivers/src/field.rs::Boundary::FixedDepth",
         "crates/simbiguity-rivers/src/field.rs::Boundary::FixedInflow",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::boundary_max_wave",
         "crates/simbiguity-rivers/src/field.rs::RiverField::fill_to_surface",
         "crates/simbiguity-rivers/src/field.rs::RiverField::flush_row",
         "crates/simbiguity-rivers/src/field.rs::RiverField::ghost_state",
@@ -2774,7 +2927,6 @@
       "importedBy": [
         "crates/simbiguity-rivers/src/field.rs::RiverField::flush_row",
         "crates/simbiguity-rivers/src/field.rs::RiverField::new",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::restore",
         "crates/simbiguity-rivers/src/field.rs::RiverField::rng",
         "crates/simbiguity-rivers/src/field.rs::RiverField::set_manning_n",
         "crates/simbiguity-rivers/src/field.rs::RiverField::substep",
@@ -2875,6 +3027,7 @@
       "importedBy": [
         "crates/simbiguity-rivers/src/friction.rs::ManningSurface::manning_n",
         "crates/simbiguity-rivers/src/lib.rs::__file_root__",
+        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -2964,6 +3117,7 @@
     "crates/simbiguity-rivers/src/friction.rs::inv_cbrt_positive": {
       "filePath": "crates/simbiguity-rivers/src/friction.rs",
       "importedBy": [
+        "crates/simbiguity-rivers/src/field.rs::RiverField::flush_row",
         "crates/simbiguity-rivers/src/friction.rs::apply_manning_friction",
         "crates/simbiguity-rivers/src/friction.rs::cbrt_positive"
       ],
@@ -3057,7 +3211,7 @@
     "crates/simbiguity-rivers/src/hll.rs::__file_root__": {
       "filePath": "crates/simbiguity-rivers/src/hll.rs",
       "importedBy": [
-        "crates/simbiguity-rivers/src/field.rs::RiverField::boundary_face_flux"
+        "crates/simbiguity-rivers/src/field.rs::RiverField::face_audusse_hll"
       ],
       "imports": [],
       "name": "__file_root__"
@@ -3065,7 +3219,7 @@
     "crates/simbiguity-rivers/src/hll.rs::hll_flux": {
       "filePath": "crates/simbiguity-rivers/src/hll.rs",
       "importedBy": [
-        "crates/simbiguity-rivers/src/field.rs::RiverField::boundary_face_flux",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::substep",
         "crates/simbiguity-rivers/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -3083,7 +3237,9 @@
     },
     "crates/simbiguity-rivers/src/hll.rs::hll_flux_with_celerities": {
       "filePath": "crates/simbiguity-rivers/src/hll.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-rivers/src/field.rs::RiverField::face_audusse_hll"
+      ],
       "imports": [
         "crates/simbiguity-rivers/src/hll.rs::Flux",
         "crates/simbiguity-rivers/src/hll.rs::Flux::h",
@@ -3132,6 +3288,7 @@
     "crates/simbiguity-rivers/src/lib.rs::__file_root__": {
       "filePath": "crates/simbiguity-rivers/src/lib.rs",
       "importedBy": [
+        "crates/simbiguity/src/lib.rs::__file_root__",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -3140,22 +3297,22 @@
         "crates/simbiguity-rivers/src/field.rs::RiverField::add_source",
         "crates/simbiguity-rivers/src/field.rs::RiverField::apply",
         "crates/simbiguity-rivers/src/field.rs::RiverField::boundaries",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::boundary_face_flux",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::boundary_max_wave",
         "crates/simbiguity-rivers/src/field.rs::RiverField::breach",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::c_buf",
         "crates/simbiguity-rivers/src/field.rs::RiverField::cached_max_wave",
         "crates/simbiguity-rivers/src/field.rs::RiverField::cell_index",
         "crates/simbiguity-rivers/src/field.rs::RiverField::cfl",
         "crates/simbiguity-rivers/src/field.rs::RiverField::clear_sources",
         "crates/simbiguity-rivers/src/field.rs::RiverField::depth_at",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::face_audusse_hll_x2",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::face_audusse_hll_x4",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::face_audusse_hll",
         "crates/simbiguity-rivers/src/field.rs::RiverField::fill_to_surface",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::flush_pair_x2",
         "crates/simbiguity-rivers/src/field.rs::RiverField::flush_row",
         "crates/simbiguity-rivers/src/field.rs::RiverField::froude_at",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::fx_h",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::fx_ml",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::fx_mr",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::fx_t",
         "crates/simbiguity-rivers/src/field.rs::RiverField::ghost_state",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::inv_cbrt_positive_x2",
         "crates/simbiguity-rivers/src/field.rs::RiverField::max_depth",
         "crates/simbiguity-rivers/src/field.rs::RiverField::max_froude",
         "crates/simbiguity-rivers/src/field.rs::RiverField::max_speed",
@@ -3180,9 +3337,8 @@
         "crates/simbiguity-rivers/src/field.rs::RiverField::step",
         "crates/simbiguity-rivers/src/field.rs::RiverField::step_dt",
         "crates/simbiguity-rivers/src/field.rs::RiverField::substep",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::uniform_manning",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::uvc_buf",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::uvc_stride",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::u_buf",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::v_buf",
         "crates/simbiguity-rivers/src/field.rs::RiverField::velocity_3d_at",
         "crates/simbiguity-rivers/src/field.rs::RiverField::velocity_at",
         "crates/simbiguity-rivers/src/field.rs::RiverField::water_volume",
@@ -3277,7 +3433,7 @@
     "crates/simbiguity-rivers/src/reconstruct.rs::hydrostatic_reconstruct": {
       "filePath": "crates/simbiguity-rivers/src/reconstruct.rs",
       "importedBy": [
-        "crates/simbiguity-rivers/src/field.rs::RiverField::boundary_face_flux",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::substep",
         "crates/simbiguity-rivers/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -3307,12 +3463,9 @@
     "crates/simbiguity-rivers/src/wetdry.rs::GRAVITY": {
       "filePath": "crates/simbiguity-rivers/src/wetdry.rs",
       "importedBy": [
-        "crates/simbiguity-rivers/src/field.rs::RiverField::face_audusse_hll_x2",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::face_audusse_hll_x4",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::flush_pair_x2",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::face_audusse_hll",
         "crates/simbiguity-rivers/src/field.rs::RiverField::flush_row",
         "crates/simbiguity-rivers/src/field.rs::RiverField::prepare_velocities_and_max_wave",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::substep",
         "crates/simbiguity-rivers/src/friction.rs::apply_manning_friction",
         "crates/simbiguity-rivers/src/hll.rs::hll_flux",
         "crates/simbiguity-rivers/src/hll.rs::hll_flux_with_celerities",
@@ -3331,10 +3484,6 @@
       "importedBy": [
         "crates/simbiguity-rivers-wasm/src/scenes.rs::RiverScene",
         "crates/simbiguity-rivers-wasm/src/scenes.rs::RiverScene::sync_derived",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::boundary_max_wave",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::face_audusse_hll_x2",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::face_audusse_hll_x4",
-        "crates/simbiguity-rivers/src/field.rs::RiverField::flush_pair_x2",
         "crates/simbiguity-rivers/src/field.rs::RiverField::flush_row",
         "crates/simbiguity-rivers/src/field.rs::RiverField::prepare_velocities_and_max_wave",
         "crates/simbiguity-rivers/src/field.rs::RiverField::substep",
@@ -3387,6 +3536,7 @@
     "crates/simbiguity-rivers/src/wetdry.rs::sanitize_cell": {
       "filePath": "crates/simbiguity-rivers/src/wetdry.rs",
       "importedBy": [
+        "crates/simbiguity-rivers/src/field.rs::RiverField::flush_row",
         "crates/simbiguity-rivers/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -3397,7 +3547,8 @@
     "crates/simbiguity-rivers/src/wetdry.rs::wave_celerity": {
       "filePath": "crates/simbiguity-rivers/src/wetdry.rs",
       "importedBy": [
-        "crates/simbiguity-rivers/src/field.rs::RiverField::boundary_max_wave",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::prepare_velocities_and_max_wave",
+        "crates/simbiguity-rivers/src/field.rs::RiverField::substep",
         "crates/simbiguity-rivers/src/hll.rs::wave_speeds",
         "crates/simbiguity-rivers/src/lib.rs::__file_root__"
       ],
@@ -3420,6 +3571,7 @@
         "crates/simbiguity-rivers/src/field.rs",
         "crates/simbiguity-rivers/src/lib.rs",
         "crates/simbiguity-rivers/src/lib.rs",
+        "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/lib.rs"
       ],
       "imports": []
@@ -3442,6 +3594,10 @@
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/lib.rs"
       ],
       "imports": [
@@ -3455,16 +3611,22 @@
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs",
-        "crates/simbiguity-math/src/simd.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-rivers/src/error.rs",
         "crates/simbiguity-rivers/src/friction.rs",
         "crates/simbiguity-rivers/src/friction.rs",
+        "crates/simbiguity-rivers/src/friction.rs",
+        "crates/simbiguity-rivers/src/hll.rs",
         "crates/simbiguity-rivers/src/hll.rs",
         "crates/simbiguity-rivers/src/hll.rs",
         "crates/simbiguity-rivers/src/reconstruct.rs",
         "crates/simbiguity-rivers/src/reconstruct.rs",
+        "crates/simbiguity-rivers/src/wetdry.rs",
         "crates/simbiguity-rivers/src/wetdry.rs",
         "crates/simbiguity-rivers/src/wetdry.rs",
         "crates/simbiguity-rivers/src/wetdry.rs",
@@ -3473,8 +3635,7 @@
         "crates/simbiguity-rivers/src/wetdry.rs"
       ],
       "namedMethods": [
-        "too_many_arguments",
-        "type_complexity"
+        "too_many_arguments"
       ]
     },
     "crates/simbiguity-rivers/src/friction.rs": {
@@ -3484,10 +3645,12 @@
       "importedBy": [
         "crates/simbiguity-rivers/src/field.rs",
         "crates/simbiguity-rivers/src/field.rs",
+        "crates/simbiguity-rivers/src/field.rs",
         "crates/simbiguity-rivers/src/lib.rs",
         "crates/simbiguity-rivers/src/lib.rs",
         "crates/simbiguity-rivers/src/lib.rs",
         "crates/simbiguity-rivers/src/lib.rs",
+        "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/lib.rs"
       ],
       "imports": [
@@ -3502,6 +3665,7 @@
         "crates/simbiguity-rivers/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-rivers/src/field.rs",
         "crates/simbiguity-rivers/src/field.rs",
         "crates/simbiguity-rivers/src/field.rs",
         "crates/simbiguity-rivers/src/lib.rs",
@@ -3529,6 +3693,7 @@
         "crates/simbiguity-rivers/src/wetdry.rs"
       ],
       "importedBy": [
+        "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/lib.rs"
       ],
       "imports": [
@@ -3595,6 +3760,7 @@
         "crates/simbiguity-rivers-wasm/src/scenes.rs",
         "crates/simbiguity-rivers-wasm/src/scenes.rs",
         "crates/simbiguity-rivers-wasm/src/scenes.rs",
+        "crates/simbiguity-rivers/src/field.rs",
         "crates/simbiguity-rivers/src/field.rs",
         "crates/simbiguity-rivers/src/field.rs",
         "crates/simbiguity-rivers/src/field.rs",

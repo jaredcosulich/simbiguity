@@ -516,3 +516,11 @@ kelvin, or `0` for CIE daylight (D65).
 | status | `aeolian_abi_version`, `aeolian_last_error_len`, `aeolian_last_error_ptr` |
 | simulation | `aeolian_advance`, `aeolian_fingerprint`, `aeolian_flip_wind`, `aeolian_free`, `aeolian_new`, `aeolian_orbit`, `aeolian_readouts`, `aeolian_set_material`, `aeolian_set_wind`, `aeolian_text_ptr`, `aeolian_zoom` |
 | drawing | `aeolian_commands_ptr`, `aeolian_encode`, `aeolian_mesh_count`, `aeolian_mesh_indices_len`, `aeolian_mesh_indices_ptr`, `aeolian_mesh_surface_len`, `aeolian_mesh_surface_ptr`, `aeolian_mesh_version`, `aeolian_mesh_vertices_len`, `aeolian_mesh_vertices_ptr`, `aeolian_texture_count`, `aeolian_texture_height`, `aeolian_texture_pixels_len`, `aeolian_texture_pixels_ptr`, `aeolian_texture_srgb`, `aeolian_texture_width` |
+
+### lava: `simbiguity_lava_wasm.wasm`, `engines/lava.js`
+
+| Group | Exports |
+|---|---|
+| status | `lava_abi_version`, `lava_last_error_len`, `lava_last_error_ptr` |
+| simulation | `lava_advance`, `lava_fingerprint`, `lava_free`, `lava_new`, `lava_orbit`, `lava_readouts`, `lava_set_kind`, `lava_set_vent`, `lava_text_ptr`, `lava_zoom` |
+| drawing | `lava_commands_ptr`, `lava_encode`, `lava_mesh_count`, `lava_mesh_indices_len`, `lava_mesh_indices_ptr`, `lava_mesh_surface_len`, `lava_mesh_surface_ptr`, `lava_mesh_version`, `lava_mesh_vertices_len`, `lava_mesh_vertices_ptr`, `lava_texture_count`, `lava_texture_height`, `lava_texture_pixels_len`, `lava_texture_pixels_ptr`, `lava_texture_srgb`, `lava_texture_width` |

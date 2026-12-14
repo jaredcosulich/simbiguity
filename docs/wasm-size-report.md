@@ -79,6 +79,8 @@
 | `simbiguity_lightning_wasm.simd.wasm` | N/A | 65,672 | 67,500 | N/A | N/A | 58,475 | 5,990 |
 | `simbiguity_aeolian_wasm.wasm` | N/A | 208,030 | 213,000 | N/A | N/A | 189,295 | 16,702 |
 | `simbiguity_aeolian_wasm.simd.wasm` | N/A | 207,200 | 212,000 | N/A | N/A | 188,467 | 16,702 |
+| `simbiguity_lava_wasm.wasm` | N/A | 183,413 | 188,000 | N/A | N/A | 166,556 | 15,050 |
+| `simbiguity_lava_wasm.simd.wasm` | N/A | 180,963 | 185,500 | N/A | N/A | 164,108 | 15,050 |
 
 ### Contributors & unused-code flags (every budgeted file)
 
@@ -919,6 +921,28 @@
   - `core::num::imp::flt2dec::strategy::dragon::format_shortest`: 6,108 B
   - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`: 5,149 B
 - **Unused / bloat flags:** links shared render passes (outdoor clipmap/impostors, GI irradiance probes); core::fmt/float/panic machinery (28202 B: fmt=7635, float=17988, panic=2579); repeated generic monomorphizations (~18482 B extra)
+
+#### `simbiguity_lava_wasm.wasm`
+- **Sections:** total 183,413 B stripped (166,556 B code, 15,050 B data)
+- **Top crates (code body):** `simbiguity_render`, `simbiguity_lava`, `core`, `simbiguity_lava_wasm`, `simbiguity_colour`
+- **Top functions:**
+  - `simbiguity_render::frame::encode_inner`
+  - `<simbiguity_lava::LavaFlow>::substep`
+  - `simbiguity_lava_wasm::textures::bake_lava_textures`
+  - `simbiguity_lava_wasm::readouts::format_readouts`
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`
+- **Unused / bloat flags:** links shared render passes and core float formatting for JSON readouts
+
+#### `simbiguity_lava_wasm.simd.wasm`
+- **Sections:** total 180,963 B stripped (164,108 B code, 15,050 B data)
+- **Top crates (code body):** `simbiguity_render`, `simbiguity_lava`, `core`, `simbiguity_lava_wasm`, `simbiguity_colour`
+- **Top functions:**
+  - `simbiguity_render::frame::encode_inner`
+  - `<simbiguity_lava::LavaFlow>::substep`
+  - `simbiguity_lava_wasm::textures::bake_lava_textures`
+  - `simbiguity_lava_wasm::readouts::format_readouts`
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`
+- **Unused / bloat flags:** links shared render passes and core float formatting for JSON readouts
 
 ## 2. What shrinks them, and at what cost
 

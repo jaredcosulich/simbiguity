@@ -16,6 +16,8 @@ Four code registries are single shared lists that every engine plan edits, so pa
 - **Size budgets: one file per bundle.** `site/pkg-budget/<bundle>.txt` with that bundle's budget and its own reason history; `scripts/wasm-size/budget.js`, `scripts/build-site.sh`, `repo-rules/src/wasm_budget_tests.rs` and `repo-rules/src/render_budget_gate.rs` read the directory.
 - **Bridge export lists: derived, not hand-kept.** Each `site/js/engines/<engine>.js` `EXPORTS` is generated from the bridge crate's `#[no_mangle]` exports (an `xtask exports` step writing `site/js/engines/<engine>.exports.js`, imported by the module), with a staleness test; `engines.test.js` keeps checking the ABI export is present.
 
+- **Generated listings are regenerated, not merged.** `api/<crate>.txt` (the public-API listings `cargo run -p xtask -- public-api` writes, checked by `repo-rules/src/public_api.rs`) is already one file per crate, but several plans change the same crate's API (most often the umbrella `simbiguity` crate), so `api/simbiguity.txt` still conflicts — `simbiguity-3`'s sync at 22:21Z on 2026-12-14: "api/simbiguity.txt needs a hand merge — both sides changed the same lines". Declare a regenerate merge rule for `api/*.txt` (command `cargo run -p xtask -- public-api`) in `.codeyam/editor.json` once codeyam-editor supports project merge rules (plan `commit--projects-declare-merge-rules-for-generated-and-append-only-files-so-shared-branch-syncs-stop-needing-hand-merges` there); until then, the agent resolves such a conflict by regenerating rather than hand-merging.
+
 ## Implementation
 
 ### 1. Capabilities directory

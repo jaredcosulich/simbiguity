@@ -656,6 +656,7 @@
       ],
       "imports": [
         "scripts/shader-parity/webgl2-harness.js::buildCdpChromeArgs",
+        "scripts/shader-parity/webgl2-harness.js::removeProfileDir",
         "scripts/shader-parity/webgl2-harness.js::terminateChildProcess",
         "scripts/shader-parity/webgl2-harness.js::waitForDevToolsPort"
       ],
@@ -713,6 +714,16 @@
       "imports": [],
       "name": "loadPlaywright"
     },
+    "scripts/shader-parity/webgl2-harness.js::removeProfileDir": {
+      "filePath": "scripts/shader-parity/webgl2-harness.js",
+      "importedBy": [
+        "scripts/shader-parity/webgl2-harness.js::evaluateWithCdp",
+        "scripts/webgpu-prototype/webgpu-harness.js::evaluateWebGpuWithCdp",
+        "site/integration/shadow-parity.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "removeProfileDir"
+    },
     "scripts/shader-parity/webgl2-harness.js::resolveWebGL2Backend": {
       "filePath": "scripts/shader-parity/webgl2-harness.js",
       "importedBy": [
@@ -744,12 +755,24 @@
       ],
       "name": "runInWebGL2Browser"
     },
+    "scripts/shader-parity/webgl2-harness.js::signalBrowserGroup": {
+      "filePath": "scripts/shader-parity/webgl2-harness.js",
+      "importedBy": [
+        "scripts/shader-parity/webgl2-harness.js::terminateChildProcess"
+      ],
+      "imports": [],
+      "name": "signalBrowserGroup"
+    },
     "scripts/shader-parity/webgl2-harness.js::terminateChildProcess": {
       "filePath": "scripts/shader-parity/webgl2-harness.js",
       "importedBy": [
-        "scripts/shader-parity/webgl2-harness.js::evaluateWithCdp"
+        "scripts/shader-parity/webgl2-harness.js::evaluateWithCdp",
+        "scripts/webgpu-prototype/webgpu-harness.js::evaluateWebGpuWithCdp",
+        "site/integration/shadow-parity.test.js::__file_root__"
       ],
-      "imports": [],
+      "imports": [
+        "scripts/shader-parity/webgl2-harness.js::signalBrowserGroup"
+      ],
       "name": "terminateChildProcess"
     },
     "scripts/shader-parity/webgl2-harness.js::waitForDevToolsPort": {

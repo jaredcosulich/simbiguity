@@ -267,14 +267,14 @@ pub fn caustic_irradiance_grid(
     let eta2 = eta * eta;
 
     let mut irradiance = vec![0.0_f64; count];
-    let mut row0_dx = vec![0.0_f64; width];
-    let mut row0_dz = vec![0.0_f64; width];
-    let mut cur_dx = vec![0.0_f64; width];
-    let mut cur_dz = vec![0.0_f64; width];
-    let mut cur_e = vec![0.0_f64; width];
-    let mut next_dx = vec![0.0_f64; width];
-    let mut next_dz = vec![0.0_f64; width];
-    let mut next_e = vec![0.0_f64; width];
+    let mut scratch = vec![0.0_f64; width * 8];
+    let (row0_dx, rest) = scratch.split_at_mut(width);
+    let (row0_dz, rest) = rest.split_at_mut(width);
+    let (mut cur_dx, rest) = rest.split_at_mut(width);
+    let (mut cur_dz, rest) = rest.split_at_mut(width);
+    let (mut cur_e, rest) = rest.split_at_mut(width);
+    let (mut next_dx, rest) = rest.split_at_mut(width);
+    let (mut next_dz, mut next_e) = rest.split_at_mut(width);
 
     let mut incident_sum = 0.0_f64;
     let mut transmitted_sum = 0.0_f64;
@@ -293,11 +293,11 @@ pub fn caustic_irradiance_grid(
 
     // Compute row 0 into cur_* and keep a copy of its displacements for the
     // periodic wrap on the final row.
-    let (inc0, tr0) = refract_row(heights, 0, &ctx, &mut cur_dx, &mut cur_dz, &mut cur_e)?;
+    let (inc0, tr0) = refract_row(heights, 0, &ctx, cur_dx, cur_dz, cur_e)?;
     incident_sum += inc0;
     transmitted_sum += tr0;
-    row0_dx.copy_from_slice(&cur_dx);
-    row0_dz.copy_from_slice(&cur_dz);
+    row0_dx.copy_from_slice(cur_dx);
+    row0_dz.copy_from_slice(cur_dz);
 
     let pow2_wrap = width.is_power_of_two() && height.is_power_of_two();
     let w_mask = width.wrapping_sub(1);
@@ -307,19 +307,12 @@ pub fn caustic_irradiance_grid(
 
     for j in 0..height {
         let (nd_x, nd_z): (&[f64], &[f64]) = if j + 1 < height {
-            let (inc, tr) = refract_row(
-                heights,
-                j + 1,
-                &ctx,
-                &mut next_dx,
-                &mut next_dz,
-                &mut next_e,
-            )?;
+            let (inc, tr) = refract_row(heights, j + 1, &ctx, next_dx, next_dz, next_e)?;
             incident_sum += inc;
             transmitted_sum += tr;
-            (&next_dx, &next_dz)
+            (&*next_dx, &*next_dz)
         } else {
-            (&row0_dx, &row0_dz)
+            (&*row0_dx, &*row0_dz)
         };
 
         if pow2_wrap {
@@ -329,9 +322,9 @@ pub fn caustic_irradiance_grid(
                 w_mask,
                 h_mask,
                 j as f64,
-                &cur_dx,
-                &cur_dz,
-                &cur_e,
+                cur_dx,
+                cur_dz,
+                cur_e,
                 nd_x,
                 nd_z,
             );
@@ -342,9 +335,9 @@ pub fn caustic_irradiance_grid(
                 w_isize,
                 h_isize,
                 j as f64,
-                &cur_dx,
-                &cur_dz,
-                &cur_e,
+                cur_dx,
+                cur_dz,
+                cur_e,
                 nd_x,
                 nd_z,
             );
@@ -385,13 +378,190 @@ fn splat_row_pow2(
     nd_x: &[f64],
     nd_z: &[f64],
 ) {
+    let shift = width.trailing_zeros();
+    let total_len = (h_mask + 1) << shift;
+    if total_len == 0
+        || !total_len.is_power_of_two()
+        || irradiance.len() < total_len
+        || cur_dx.len() < width
+        || cur_dz.len() < width
+        || cur_e.len() < width
+        || nd_x.len() < width
+        || nd_z.len() < width
+    {
+        return;
+    }
+    let buf = &mut irradiance[..total_len];
+    let cur_dx = &cur_dx[..width];
+    let cur_dz = &cur_dz[..width];
+    let cur_e = &cur_e[..width];
+    let nd_x = &nd_x[..width];
+    let nd_z = &nd_z[..width];
+    let total_mask = total_len - 1;
     let last = width - 1;
-    for i in 0..last {
+
+    let v_zero = F64x2::splat(0.0);
+    let v_half = F64x2::splat(0.5);
+    let v_quarter = F64x2::splat(0.25);
+    let v_fj = F64x2::splat(fj);
+    let mut carry_active = false;
+    let mut carry_ix: usize = 0;
+    let mut carry_iz: usize = 0;
+    let mut carry_r0: f64 = 0.0;
+    let mut carry_r1: f64 = 0.0;
+
+    let mut i = 0;
+    while i + 1 < last {
+        let e_v = F64x2::new(cur_e[i], cur_e[i + 1]);
+        let dx00 = F64x2::new(cur_dx[i], cur_dx[i + 1]);
+        let dx10 = F64x2::new(cur_dx[i + 1], cur_dx[i + 2]);
+        let dx01 = F64x2::new(nd_x[i], nd_x[i + 1]);
+        let dx11 = F64x2::new(nd_x[i + 1], nd_x[i + 2]);
+        let dz00 = F64x2::new(cur_dz[i], cur_dz[i + 1]);
+        let dz10 = F64x2::new(cur_dz[i + 1], cur_dz[i + 2]);
+        let dz01 = F64x2::new(nd_z[i], nd_z[i + 1]);
+        let dz11 = F64x2::new(nd_z[i + 1], nd_z[i + 2]);
+
+        let bx = (dx10 - dx00).abs() + (dx01 - dx00).abs() + (dx11 - dx10).abs();
+        let bz = (dz10 - dz00).abs() + (dz01 - dz00).abs() + (dz11 - dz10).abs();
+
+        if (e_v.gt(v_zero) & bx.le(v_half) & bz.le(v_half)).all() {
+            let fi_v = F64x2::new(i as f64, (i + 1) as f64);
+            let cx = fi_v + v_quarter * (dx00 + dx10 + dx01 + dx11);
+            let cz = v_fj + v_quarter * (dz00 + dz10 + dz01 + dz11);
+
+            let cxa = cx.to_array();
+            let cza = cz.to_array();
+            let (ix0_0, iz0_0, ix0_1, iz0_1, u, v) = if (cx.ge(v_zero) & cz.ge(v_zero)).all() {
+                let fx0 = cxa[0] as usize;
+                let fx1 = cxa[1] as usize;
+                let fz0 = cza[0] as usize;
+                let fz1 = cza[1] as usize;
+                (
+                    fx0 & w_mask,
+                    fz0 & h_mask,
+                    fx1 & w_mask,
+                    fz1 & h_mask,
+                    cx - F64x2::new(fx0 as f64, fx1 as f64),
+                    cz - F64x2::new(fz0 as f64, fz1 as f64),
+                )
+            } else {
+                let fx0 = floor_isize(cxa[0]);
+                let fx1 = floor_isize(cxa[1]);
+                let fz0 = floor_isize(cza[0]);
+                let fz1 = floor_isize(cza[1]);
+                (
+                    (fx0 as usize) & w_mask,
+                    (fz0 as usize) & h_mask,
+                    (fx1 as usize) & w_mask,
+                    (fz1 as usize) & h_mask,
+                    cx - F64x2::new(fx0 as f64, fx1 as f64),
+                    cz - F64x2::new(fz0 as f64, fz1 as f64),
+                )
+            };
+
+            let e_vv = e_v * v;
+            let e_omv = e_v - e_vv;
+            let w01_v = e_omv * u;
+            let w11_v = e_vv * u;
+            let w00 = (e_omv - w01_v).to_array();
+            let w01 = w01_v.to_array();
+            let w10 = (e_vv - w11_v).to_array();
+            let w11 = w11_v.to_array();
+
+            let ix1_0 = ix0_0.wrapping_add(1) & w_mask;
+            let iz1_0 = iz0_0.wrapping_add(1) & h_mask;
+            let r0_0 = iz0_0 << shift;
+            let r1_0 = iz1_0 << shift;
+
+            if iz0_1 == iz0_0 && ix0_1 == ix1_0 {
+                let ix1_1 = ix0_1.wrapping_add(1) & w_mask;
+                let (a0, a1) = if carry_active && carry_iz == iz0_0 && carry_ix == ix0_0 {
+                    (carry_r0 + w00[0], carry_r1 + w10[0])
+                } else {
+                    if carry_active {
+                        buf[((carry_iz << shift) | carry_ix) & total_mask] += carry_r0;
+                        buf[(((carry_iz.wrapping_add(1) & h_mask) << shift) | carry_ix)
+                            & total_mask] += carry_r1;
+                    }
+                    (w00[0], w10[0])
+                };
+                buf[(r0_0 | ix0_0) & total_mask] += a0;
+                buf[(r1_0 | ix0_0) & total_mask] += a1;
+                buf[(r0_0 | ix1_0) & total_mask] += w01[0] + w00[1];
+                buf[(r1_0 | ix1_0) & total_mask] += w11[0] + w10[1];
+                carry_active = true;
+                carry_ix = ix1_1;
+                carry_iz = iz0_0;
+                carry_r0 = w01[1];
+                carry_r1 = w11[1];
+            } else {
+                if carry_active {
+                    buf[((carry_iz << shift) | carry_ix) & total_mask] += carry_r0;
+                    buf[(((carry_iz.wrapping_add(1) & h_mask) << shift) | carry_ix)
+                        & total_mask] += carry_r1;
+                    carry_active = false;
+                }
+                for (ix0, iz0, a00, a01, a10, a11) in [
+                    (ix0_0, iz0_0, w00[0], w01[0], w10[0], w11[0]),
+                    (ix0_1, iz0_1, w00[1], w01[1], w10[1], w11[1]),
+                ] {
+                    let ix1 = ix0.wrapping_add(1) & w_mask;
+                    let iz1 = iz0.wrapping_add(1) & h_mask;
+                    let r0 = iz0 << shift;
+                    let r1 = iz1 << shift;
+                    buf[(r0 | ix0) & total_mask] += a00;
+                    buf[(r0 | ix1) & total_mask] += a01;
+                    buf[(r1 | ix0) & total_mask] += a10;
+                    buf[(r1 | ix1) & total_mask] += a11;
+                }
+            }
+        } else {
+            if carry_active {
+                let cr0 = carry_iz << shift;
+                let cr1 = (carry_iz.wrapping_add(1) & h_mask) << shift;
+                buf[(cr0 | carry_ix) & total_mask] += carry_r0;
+                buf[(cr1 | carry_ix) & total_mask] += carry_r1;
+                carry_active = false;
+            }
+            for k in i..i + 2 {
+                splat_quad_pow2(
+                    buf,
+                    width,
+                    shift,
+                    w_mask,
+                    h_mask,
+                    total_mask,
+                    k as f64,
+                    fj,
+                    cur_e[k],
+                    cur_dx[k],
+                    cur_dz[k],
+                    cur_dx[k + 1],
+                    cur_dz[k + 1],
+                    nd_x[k],
+                    nd_z[k],
+                    nd_x[k + 1],
+                    nd_z[k + 1],
+                );
+            }
+        }
+        i += 2;
+    }
+    if carry_active {
+        let cr0 = carry_iz << shift;
+        let cr1 = (carry_iz.wrapping_add(1) & h_mask) << shift;
+        buf[(cr0 | carry_ix) & total_mask] += carry_r0;
+        buf[(cr1 | carry_ix) & total_mask] += carry_r1;
+    }
+    if i < last {
         splat_quad_pow2(
-            irradiance,
+            buf,
             width,
+            shift,
             w_mask,
             h_mask,
+            total_mask,
             i as f64,
             fj,
             cur_e[i],
@@ -406,10 +576,12 @@ fn splat_row_pow2(
         );
     }
     splat_quad_pow2(
-        irradiance,
+        buf,
         width,
+        shift,
         w_mask,
         h_mask,
+        total_mask,
         last as f64,
         fj,
         cur_e[last],
@@ -424,13 +596,16 @@ fn splat_row_pow2(
     );
 }
 
-#[inline(always)]
+#[cfg_attr(not(target_arch = "wasm32"), inline(always))]
+#[cfg_attr(target_arch = "wasm32", inline)]
 #[allow(clippy::too_many_arguments)]
 fn splat_quad_pow2(
     irradiance: &mut [f64],
     width: usize,
+    shift: u32,
     w_mask: usize,
     h_mask: usize,
+    total_mask: usize,
     fi: f64,
     fj: f64,
     e_cell: f64,
@@ -446,12 +621,14 @@ fn splat_quad_pow2(
     if e_cell <= 0.0 {
         return;
     }
-    let bx = float::abs(dx10 - dx00) + float::abs(dx01 - dx00) + float::abs(dx11 - dx10);
-    let bz = float::abs(dz10 - dz00) + float::abs(dz01 - dz00) + float::abs(dz11 - dz10);
+    let bx = (dx10 - dx00).abs() + (dx01 - dx00).abs() + (dx11 - dx10).abs();
+    let bz = (dz10 - dz00).abs() + (dz01 - dz00).abs() + (dz11 - dz10).abs();
     if bx <= 0.5 && bz <= 0.5 {
         let cx = fi + 0.25 * (dx00 + dx10 + dx01 + dx11);
         let cz = fj + 0.25 * (dz00 + dz10 + dz01 + dz11);
-        splat_bilinear_pow2(irradiance, width, w_mask, h_mask, cx, cz, e_cell);
+        splat_bilinear_pow2(
+            irradiance, shift, w_mask, h_mask, total_mask, cx, cz, e_cell,
+        );
         return;
     }
     splat_quad_slow(
@@ -519,7 +696,11 @@ fn splat_quad_slow(
         let cx = 0.25 * (x00 + x10 + x01 + x11);
         let cz = 0.25 * (z00 + z10 + z01 + z11);
         if pow2 {
-            splat_bilinear_pow2(irradiance, width, w_mask, h_mask, cx, cz, e_cell);
+            let shift = width.trailing_zeros();
+            let total_mask = ((h_mask + 1) << shift) - 1;
+            splat_bilinear_pow2(
+                irradiance, shift, w_mask, h_mask, total_mask, cx, cz, e_cell,
+            );
         } else {
             splat_bilinear(irradiance, width, w_isize, h_isize, cx, cz, e_cell);
         }
@@ -529,6 +710,8 @@ fn splat_quad_slow(
         let sub_e = e_cell / (kx * kz) as f64;
         let inv_kx = 1.0 / kx as f64;
         let inv_kz = 1.0 / kz as f64;
+        let shift = width.trailing_zeros();
+        let total_mask = ((h_mask + 1) << shift).saturating_sub(1);
         for b in 0..kz {
             let v = (b as f64 + 0.5) * inv_kz;
             let omv = 1.0 - v;
@@ -541,7 +724,9 @@ fn splat_quad_slow(
                 let px = (1.0 - u) * lx + u * rx;
                 let pz = (1.0 - u) * lz + u * rz;
                 if pow2 {
-                    splat_bilinear_pow2(irradiance, width, w_mask, h_mask, px, pz, sub_e);
+                    splat_bilinear_pow2(
+                        irradiance, shift, w_mask, h_mask, total_mask, px, pz, sub_e,
+                    );
                 } else {
                     splat_bilinear(irradiance, width, w_isize, h_isize, px, pz, sub_e);
                 }
@@ -588,6 +773,131 @@ struct RowRefractCtx {
     eta2: f64,
 }
 
+struct RowRefractVecs {
+    zero: F64x2,
+    one: F64x2,
+    half: F64x2,
+    half_inv_cell: F64x2,
+    inv_cell: F64x2,
+    sun_x: F64x2,
+    sun_y: F64x2,
+    sun_z: F64x2,
+    eta: F64x2,
+    eta2: F64x2,
+    one_minus_eta2: F64x2,
+    n: F64x2,
+    depth: F64x2,
+    neg_eta_sx: F64x2,
+    neg_eta_sy: F64x2,
+    neg_eta_sz: F64x2,
+    eps: F64x2,
+    neg_eps: F64x2,
+}
+
+#[inline(always)]
+#[allow(clippy::too_many_arguments)]
+fn refract_pair_unnorm(
+    h_prev: f64,
+    h0: f64,
+    h1: f64,
+    h_next: f64,
+    rp0: f64,
+    rp1: f64,
+    rn0: f64,
+    rn1: f64,
+    v: &RowRefractVecs,
+) -> (F64x2, F64x2, F64x2, F64x2, F64x2, F64x2, bool) {
+    let h_v = F64x2::new(h0, h1);
+    let dhx = (F64x2::new(h1, h_next) - F64x2::new(h_prev, h0)) * v.half_inv_cell;
+    let dhz = (F64x2::new(rn0, rn1) - F64x2::new(rp0, rp1)) * v.half_inv_cell;
+
+    // Exact unnormalised-normal formulation: len = sqrt(1 + dhx^2 + dhz^2) cancels out of
+    // Fresnel reflectance and out of refracted floor displacement (tx/(-ty)), reducing the
+    // hot loop to 1 sqrtpd + 1 divpd per pair of vertices.
+    let len2 = dhx * dhx + v.one + dhz * dhz;
+    let proj = v.sun_y - dhx * v.sun_x - dhz * v.sun_z;
+    let ct_l = (v.one_minus_eta2 * len2 + v.eta2 * (proj * proj)).sqrt();
+
+    let n_ct = v.n * ct_l;
+    let n_ci = v.n * proj;
+    let rs_den = proj + n_ct;
+    let rp_den = n_ci + ct_l;
+    let den_prod = rs_den * rp_den;
+    let rs_num = (proj - n_ct) * rp_den;
+    let rp_num = (n_ci - ct_l) * rs_den;
+    let r2_num = rs_num * rs_num + rp_num * rp_num;
+
+    let c_num = v.eta * proj - ct_l;
+    let tx_l2 = v.neg_eta_sx * len2 - c_num * dhx;
+    let ty_l2 = v.neg_eta_sy * len2 + c_num;
+    let tz_l2 = v.neg_eta_sz * len2 - c_num * dhz;
+    let drop = v.depth + h_v;
+
+    let neg_ty = (-ty_l2).max(v.eps);
+    let inv_both = v.one / (den_prod * neg_ty);
+    let inv_den = neg_ty * inv_both;
+    let inv_neg_ty = den_prod * inv_both;
+
+    let t_fres = v.one - (v.half * r2_num) * (inv_den * inv_den);
+    let e_v = proj * t_fres;
+
+    let s = (drop * v.inv_cell) * inv_neg_ty;
+    let dx_v = tx_l2 * s;
+    let dz_v = tz_l2 * s;
+
+    let all_ok = (proj.gt(v.eps) & drop.gt(v.zero) & ty_l2.lt(v.neg_eps)).all();
+    (dx_v, dz_v, e_v, proj, drop, ty_l2, all_ok)
+}
+
+#[cold]
+#[inline(never)]
+#[allow(clippy::too_many_arguments)]
+fn store_pair_slow(
+    i: usize,
+    out_dx: &mut [f64],
+    out_dz: &mut [f64],
+    out_e: &mut [f64],
+    dx_v: F64x2,
+    dz_v: F64x2,
+    e_v: F64x2,
+    proj: F64x2,
+    drop: F64x2,
+    ty_l2: F64x2,
+    inc_sum: &mut f64,
+    tr_sum: &mut f64,
+) {
+    let pa = proj.to_array();
+    let ea = e_v.to_array();
+    let tya = ty_l2.to_array();
+    let dropa = drop.to_array();
+    let dxa = dx_v.to_array();
+    let dza = dz_v.to_array();
+    if pa[0] > 1e-12 {
+        let ok0 = dropa[0] > 0.0 && tya[0] < -1e-12;
+        out_dx[i] = if ok0 { dxa[0] } else { 0.0 };
+        out_dz[i] = if ok0 { dza[0] } else { 0.0 };
+        out_e[i] = ea[0];
+        *inc_sum += pa[0];
+        *tr_sum += ea[0];
+    } else {
+        out_dx[i] = 0.0;
+        out_dz[i] = 0.0;
+        out_e[i] = 0.0;
+    }
+    if pa[1] > 1e-12 {
+        let ok1 = dropa[1] > 0.0 && tya[1] < -1e-12;
+        out_dx[i + 1] = if ok1 { dxa[1] } else { 0.0 };
+        out_dz[i + 1] = if ok1 { dza[1] } else { 0.0 };
+        out_e[i + 1] = ea[1];
+        *inc_sum += pa[1];
+        *tr_sum += ea[1];
+    } else {
+        out_dx[i + 1] = 0.0;
+        out_dz[i + 1] = 0.0;
+        out_e[i + 1] = 0.0;
+    }
+}
+
 #[inline]
 fn refract_row(
     heights: &[f64],
@@ -603,115 +913,274 @@ fn refract_row(
     let row = &heights[j * w..(j + 1) * w];
     let row_prev = &heights[j_prev * w..(j_prev + 1) * w];
     let row_next = &heights[j_next * w..(j_next + 1) * w];
+    let out_dx = &mut out_dx[..w];
+    let out_dz = &mut out_dz[..w];
+    let out_e = &mut out_e[..w];
 
-    let mut row_finite_acc = 0.0_f64;
-    for &h in row {
-        row_finite_acc += h;
-    }
-    if !row_finite_acc.is_finite() {
-        return Err(OpticsError::InvalidParameter("surface height"));
-    }
+    let v = RowRefractVecs {
+        zero: F64x2::splat(0.0),
+        one: F64x2::splat(1.0),
+        half: F64x2::splat(0.5),
+        half_inv_cell: F64x2::splat(ctx.half_inv_cell),
+        inv_cell: F64x2::splat(ctx.inv_cell),
+        sun_x: F64x2::splat(ctx.sun.x),
+        sun_y: F64x2::splat(ctx.sun.y),
+        sun_z: F64x2::splat(ctx.sun.z),
+        eta: F64x2::splat(ctx.eta),
+        eta2: F64x2::splat(ctx.eta2),
+        one_minus_eta2: F64x2::splat(1.0 - ctx.eta2),
+        n: F64x2::splat(ctx.n_water),
+        depth: F64x2::splat(ctx.depth),
+        neg_eta_sx: F64x2::splat(-ctx.eta * ctx.sun.x),
+        neg_eta_sy: F64x2::splat(-ctx.eta * ctx.sun.y),
+        neg_eta_sz: F64x2::splat(-ctx.eta * ctx.sun.z),
+        eps: F64x2::splat(1e-12),
+        neg_eps: F64x2::splat(-1e-12),
+    };
 
-    let v_one = F64x2::splat(1.0);
-    let v_half = F64x2::splat(0.5);
-    let v_half_inv_cell = F64x2::splat(ctx.half_inv_cell);
-    let v_inv_cell = F64x2::splat(ctx.inv_cell);
-    let v_sun_x = F64x2::splat(ctx.sun.x);
-    let v_sun_y = F64x2::splat(ctx.sun.y);
-    let v_sun_z = F64x2::splat(ctx.sun.z);
-    let v_eta = F64x2::splat(ctx.eta);
-    let v_eta2 = F64x2::splat(ctx.eta2);
-    let v_n = F64x2::splat(ctx.n_water);
-    let v_depth = F64x2::splat(ctx.depth);
-    let v_neg_eta_sx = F64x2::splat(-ctx.eta * ctx.sun.x);
-    let v_neg_eta_sy = F64x2::splat(-ctx.eta * ctx.sun.y);
-    let v_neg_eta_sz = F64x2::splat(-ctx.eta * ctx.sun.z);
-
+    let mut v_finite_acc = F64x2::splat(0.0);
+    let mut v_inc_sum = F64x2::splat(0.0);
+    let mut v_tr_sum = F64x2::splat(0.0);
     let mut inc_sum = 0.0_f64;
     let mut tr_sum = 0.0_f64;
+    let mut row_finite_acc = 0.0_f64;
 
     let mut i = 0;
-    while i + 1 < w {
-        let h0 = row[i];
-        let h1 = row[i + 1];
+    #[cfg(not(target_arch = "wasm32"))]
+    if w >= 8 {
+        // Peel first pair (wraps i - 1 -> w - 1).
+        let (dx_v, dz_v, e_v, proj, drop, ty_l2, all_ok) = refract_pair_unnorm(
+            row[w - 1],
+            row[0],
+            row[1],
+            row[2],
+            row_prev[0],
+            row_prev[1],
+            row_next[0],
+            row_next[1],
+            &v,
+        );
+        v_finite_acc += F64x2::new(row[0], row[1]);
+        if all_ok {
+            let dxa = dx_v.to_array();
+            let dza = dz_v.to_array();
+            let ea = e_v.to_array();
+            out_dx[0] = dxa[0];
+            out_dz[0] = dza[0];
+            out_e[0] = ea[0];
+            out_dx[1] = dxa[1];
+            out_dz[1] = dza[1];
+            out_e[1] = ea[1];
+            v_inc_sum += proj;
+            v_tr_sum += e_v;
+        } else {
+            store_pair_slow(
+                0,
+                out_dx,
+                out_dz,
+                out_e,
+                dx_v,
+                dz_v,
+                e_v,
+                proj,
+                drop,
+                ty_l2,
+                &mut inc_sum,
+                &mut tr_sum,
+            );
+        }
+        i = 2;
 
+        // 4-wide interior loop with compact r2_num and Montgomery batch inversion (1 divpd / 4 vertices).
+        let end4 = w - 2;
+        while i + 3 < end4 {
+            let h_v0 = F64x2::new(row[i], row[i + 1]);
+            let h_v1 = F64x2::new(row[i + 2], row[i + 3]);
+            v_finite_acc += h_v0 + h_v1;
+            let dhx0 = (F64x2::new(row[i + 1], row[i + 2]) - F64x2::new(row[i - 1], row[i]))
+                * v.half_inv_cell;
+            let dhx1 = (F64x2::new(row[i + 3], row[i + 4]) - F64x2::new(row[i + 1], row[i + 2]))
+                * v.half_inv_cell;
+            let dhz0 = (F64x2::new(row_next[i], row_next[i + 1])
+                - F64x2::new(row_prev[i], row_prev[i + 1]))
+                * v.half_inv_cell;
+            let dhz1 = (F64x2::new(row_next[i + 2], row_next[i + 3])
+                - F64x2::new(row_prev[i + 2], row_prev[i + 3]))
+                * v.half_inv_cell;
+
+            let len2_0 = dhx0 * dhx0 + v.one + dhz0 * dhz0;
+            let len2_1 = dhx1 * dhx1 + v.one + dhz1 * dhz1;
+            let proj0 = v.sun_y - dhx0 * v.sun_x - dhz0 * v.sun_z;
+            let proj1 = v.sun_y - dhx1 * v.sun_x - dhz1 * v.sun_z;
+            let ct_l0 = (v.one_minus_eta2 * len2_0 + v.eta2 * (proj0 * proj0)).sqrt();
+            let ct_l1 = (v.one_minus_eta2 * len2_1 + v.eta2 * (proj1 * proj1)).sqrt();
+
+            let (den_prod0, r2_num0) = {
+                let n_ct = v.n * ct_l0;
+                let n_ci = v.n * proj0;
+                let rs_den = proj0 + n_ct;
+                let rp_den = n_ci + ct_l0;
+                let rs_n = (proj0 - n_ct) * rp_den;
+                let rp_n = (n_ci - ct_l0) * rs_den;
+                (rs_den * rp_den, rs_n * rs_n + rp_n * rp_n)
+            };
+            let (den_prod1, r2_num1) = {
+                let n_ct = v.n * ct_l1;
+                let n_ci = v.n * proj1;
+                let rs_den = proj1 + n_ct;
+                let rp_den = n_ci + ct_l1;
+                let rs_n = (proj1 - n_ct) * rp_den;
+                let rp_n = (n_ci - ct_l1) * rs_den;
+                (rs_den * rp_den, rs_n * rs_n + rp_n * rp_n)
+            };
+
+            let c_num0 = v.eta * proj0 - ct_l0;
+            let c_num1 = v.eta * proj1 - ct_l1;
+            let tx_l2_0 = v.neg_eta_sx * len2_0 - c_num0 * dhx0;
+            let tx_l2_1 = v.neg_eta_sx * len2_1 - c_num1 * dhx1;
+            let ty_l2_0 = v.neg_eta_sy * len2_0 + c_num0;
+            let ty_l2_1 = v.neg_eta_sy * len2_1 + c_num1;
+            let tz_l2_0 = v.neg_eta_sz * len2_0 - c_num0 * dhz0;
+            let tz_l2_1 = v.neg_eta_sz * len2_1 - c_num1 * dhz1;
+            let drop0 = v.depth + h_v0;
+            let drop1 = v.depth + h_v1;
+
+            let neg_ty0 = (-ty_l2_0).max(v.eps);
+            let neg_ty1 = (-ty_l2_1).max(v.eps);
+            let d0 = den_prod0 * neg_ty0;
+            let d1 = den_prod1 * neg_ty1;
+            let inv_01 = v.one / (d0 * d1);
+            let inv_both0 = d1 * inv_01;
+            let inv_both1 = d0 * inv_01;
+
+            let inv_den0 = neg_ty0 * inv_both0;
+            let inv_den1 = neg_ty1 * inv_both1;
+            let inv_neg_ty0 = den_prod0 * inv_both0;
+            let inv_neg_ty1 = den_prod1 * inv_both1;
+
+            let e0 = proj0 * (v.one - (v.half * r2_num0) * (inv_den0 * inv_den0));
+            let e1 = proj1 * (v.one - (v.half * r2_num1) * (inv_den1 * inv_den1));
+
+            let s0 = (drop0 * v.inv_cell) * inv_neg_ty0;
+            let s1 = (drop1 * v.inv_cell) * inv_neg_ty1;
+            let dx0 = tx_l2_0 * s0;
+            let dx1 = tx_l2_1 * s1;
+            let dz0 = tz_l2_0 * s0;
+            let dz1 = tz_l2_1 * s1;
+
+            let ok0 = (proj0.gt(v.eps) & drop0.gt(v.zero) & ty_l2_0.lt(v.neg_eps)).all();
+            let ok1 = (proj1.gt(v.eps) & drop1.gt(v.zero) & ty_l2_1.lt(v.neg_eps)).all();
+            if ok0 && ok1 {
+                let dxa0 = dx0.to_array();
+                let dza0 = dz0.to_array();
+                let ea0 = e0.to_array();
+                let dxa1 = dx1.to_array();
+                let dza1 = dz1.to_array();
+                let ea1 = e1.to_array();
+                out_dx[i] = dxa0[0];
+                out_dz[i] = dza0[0];
+                out_e[i] = ea0[0];
+                out_dx[i + 1] = dxa0[1];
+                out_dz[i + 1] = dza0[1];
+                out_e[i + 1] = ea0[1];
+                out_dx[i + 2] = dxa1[0];
+                out_dz[i + 2] = dza1[0];
+                out_e[i + 2] = ea1[0];
+                out_dx[i + 3] = dxa1[1];
+                out_dz[i + 3] = dza1[1];
+                out_e[i + 3] = ea1[1];
+                v_inc_sum += proj0 + proj1;
+                v_tr_sum += e0 + e1;
+            } else {
+                store_pair_slow(
+                    i,
+                    out_dx,
+                    out_dz,
+                    out_e,
+                    dx0,
+                    dz0,
+                    e0,
+                    proj0,
+                    drop0,
+                    ty_l2_0,
+                    &mut inc_sum,
+                    &mut tr_sum,
+                );
+                store_pair_slow(
+                    i + 2,
+                    out_dx,
+                    out_dz,
+                    out_e,
+                    dx1,
+                    dz1,
+                    e1,
+                    proj1,
+                    drop1,
+                    ty_l2_1,
+                    &mut inc_sum,
+                    &mut tr_sum,
+                );
+            }
+            i += 4;
+        }
+    }
+
+    while i + 1 < w {
         let i0_prev = if i == 0 { w - 1 } else { i - 1 };
         let i1_next = if i + 2 == w { 0 } else { i + 2 };
-
-        let h_v = F64x2::new(h0, h1);
-        let dhx = (F64x2::new(h1, row[i1_next]) - F64x2::new(row[i0_prev], h0)) * v_half_inv_cell;
-        let dhz = (F64x2::new(row_next[i], row_next[i + 1])
-            - F64x2::new(row_prev[i], row_prev[i + 1]))
-            * v_half_inv_cell;
-
-        let proj = v_sun_y - dhx * v_sun_x - dhz * v_sun_z;
-        let inv_len = v_one / (dhx * dhx + v_one + dhz * dhz).sqrt();
-        // When proj > 0, ci = proj * inv_len is in (0, 1] and 1 - eta2*(1 - ci^2) > 0 for n >= 1.
-        let ci = proj * inv_len;
-        let ct = (v_one - v_eta2 * (v_one - ci * ci)).sqrt();
-
-        // Fresnel transmittance (combined single 2-lane SIMD division)
-        let n_ct = v_n * ct;
-        let n_ci = v_n * ci;
-        let rs_den = ci + n_ct;
-        let rp_den = n_ci + ct;
-        let inv_den = v_one / (rs_den * rp_den);
-        let rs = (ci - n_ct) * rp_den * inv_den;
-        let rp = (n_ci - ct) * rs_den * inv_den;
-        let t_fres = v_one - v_half * (rs * rs + rp * rp);
-        let e_v = proj * t_fres;
-
-        // Refracted ray displacement onto floor plane y = -depth (single 2-lane SIMD division)
-        let c = (v_eta * ci - ct) * inv_len;
-        let tx = v_neg_eta_sx - c * dhx;
-        let ty = v_neg_eta_sy + c;
-        let tz = v_neg_eta_sz - c * dhz;
-        let drop = v_depth + h_v;
-        let s = (drop * v_inv_cell) / (-ty);
-        let dx_v = tx * s;
-        let dz_v = tz * s;
-
-        let pa = proj.to_array();
-        let ea = e_v.to_array();
-        let tya = ty.to_array();
-        let dropa = drop.to_array();
-        let dxa = dx_v.to_array();
-        let dza = dz_v.to_array();
-
-        if pa[0] > 1e-12 {
-            let ok0 = dropa[0] > 0.0 && tya[0] < -1e-12;
-            out_dx[i] = if ok0 { dxa[0] } else { 0.0 };
-            out_dz[i] = if ok0 { dza[0] } else { 0.0 };
+        let (dx_v, dz_v, e_v, proj, drop, ty_l2, all_ok) = refract_pair_unnorm(
+            row[i0_prev],
+            row[i],
+            row[i + 1],
+            row[i1_next],
+            row_prev[i],
+            row_prev[i + 1],
+            row_next[i],
+            row_next[i + 1],
+            &v,
+        );
+        v_finite_acc += F64x2::new(row[i], row[i + 1]);
+        if all_ok {
+            let dxa = dx_v.to_array();
+            let dza = dz_v.to_array();
+            let ea = e_v.to_array();
+            out_dx[i] = dxa[0];
+            out_dz[i] = dza[0];
             out_e[i] = ea[0];
-            inc_sum += pa[0];
-            tr_sum += ea[0];
-        } else {
-            out_dx[i] = 0.0;
-            out_dz[i] = 0.0;
-            out_e[i] = 0.0;
-        }
-
-        if pa[1] > 1e-12 {
-            let ok1 = dropa[1] > 0.0 && tya[1] < -1e-12;
-            out_dx[i + 1] = if ok1 { dxa[1] } else { 0.0 };
-            out_dz[i + 1] = if ok1 { dza[1] } else { 0.0 };
+            out_dx[i + 1] = dxa[1];
+            out_dz[i + 1] = dza[1];
             out_e[i + 1] = ea[1];
-            inc_sum += pa[1];
-            tr_sum += ea[1];
+            v_inc_sum += proj;
+            v_tr_sum += e_v;
         } else {
-            out_dx[i + 1] = 0.0;
-            out_dz[i + 1] = 0.0;
-            out_e[i + 1] = 0.0;
+            store_pair_slow(
+                i,
+                out_dx,
+                out_dz,
+                out_e,
+                dx_v,
+                dz_v,
+                e_v,
+                proj,
+                drop,
+                ty_l2,
+                &mut inc_sum,
+                &mut tr_sum,
+            );
         }
-
-        i += 2;
+        i = i.wrapping_add(2);
     }
+
+    let fa = v_finite_acc.to_array();
+    row_finite_acc += fa[0] + fa[1];
+    let ia = v_inc_sum.to_array();
+    inc_sum += ia[0] + ia[1];
+    let ta = v_tr_sum.to_array();
+    tr_sum += ta[0] + ta[1];
 
     if i < w {
         let h = row[i];
-        if !h.is_finite() {
-            return Err(OpticsError::InvalidParameter("surface height"));
-        }
+        row_finite_acc += h;
         let i_prev = i - 1;
         let dhx = (row[0] - row[i_prev]) * ctx.half_inv_cell;
         let dhz = (row_next[i] - row_prev[i]) * ctx.half_inv_cell;
@@ -729,6 +1198,10 @@ fn refract_row(
         out_e[i] = e;
         inc_sum += p;
         tr_sum += e;
+    }
+
+    if !row_finite_acc.is_finite() {
+        return Err(OpticsError::InvalidParameter("surface height"));
     }
 
     Ok((inc_sum, tr_sum))
@@ -776,19 +1249,18 @@ fn finish_vertex(
 #[inline(always)]
 fn floor_isize(x: f64) -> isize {
     let i = x as isize;
-    if (i as f64) > x {
-        i - 1
-    } else {
-        i
-    }
+    i - ((i as f64 > x) as isize)
 }
 
-#[inline(always)]
+#[cfg_attr(not(target_arch = "wasm32"), inline(always))]
+#[cfg_attr(target_arch = "wasm32", inline)]
+#[allow(clippy::too_many_arguments)]
 fn splat_bilinear_pow2(
     buf: &mut [f64],
-    width: usize,
+    shift: u32,
     w_mask: usize,
     h_mask: usize,
+    total_mask: usize,
     x: f64,
     z: f64,
     energy: f64,
@@ -799,18 +1271,22 @@ fn splat_bilinear_pow2(
     let v = z - fz as f64;
     let ix0 = (fx as usize) & w_mask;
     let iz0 = (fz as usize) & h_mask;
-    let ix1 = (ix0 + 1) & w_mask;
-    let iz1 = (iz0 + 1) & h_mask;
+    let ix1 = ix0.wrapping_add(1) & w_mask;
+    let iz1 = iz0.wrapping_add(1) & h_mask;
 
-    let omu = 1.0 - u;
-    let omv = 1.0 - v;
-    let row0 = iz0 * width;
-    let row1 = iz1 * width;
+    let e_v = energy * v;
+    let e_omv = energy - e_v;
+    let w01 = e_omv * u;
+    let w00 = e_omv - w01;
+    let w11 = e_v * u;
+    let w10 = e_v - w11;
+    let row0 = iz0 << shift;
+    let row1 = iz1 << shift;
 
-    buf[row0 + ix0] += energy * (omu * omv);
-    buf[row0 + ix1] += energy * (u * omv);
-    buf[row1 + ix0] += energy * (omu * v);
-    buf[row1 + ix1] += energy * (u * v);
+    buf[(row0 | ix0) & total_mask] += w00;
+    buf[(row0 | ix1) & total_mask] += w01;
+    buf[(row1 | ix0) & total_mask] += w10;
+    buf[(row1 | ix1) & total_mask] += w11;
 }
 
 #[inline]

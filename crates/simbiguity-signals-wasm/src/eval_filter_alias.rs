@@ -89,8 +89,8 @@ pub(crate) fn eval_filter(
         stages.push(notch);
     }
     if bandpass_on {
-        let lo = bp_low_hz.clamp(0.5, nyq - 2.0);
-        let hi = bp_high_hz.clamp(lo + 1.0, nyq - 0.5);
+        let lo = simbiguity_math::clamp_f64(bp_low_hz, 0.5, nyq - 2.0);
+        let hi = simbiguity_math::clamp_f64(bp_high_hz, lo + 1.0, nyq - 0.5);
         let bp = Cascade::butterworth_band_pass(rate, lo, hi, 2)?;
         stages.extend(bp.stages().iter().cloned());
     }

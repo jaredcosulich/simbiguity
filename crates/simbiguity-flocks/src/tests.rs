@@ -149,7 +149,11 @@ fn flock_deterministic() {
     );
 }
 
-/// Advisory performance check: 5 000 starlings step comfortably within budget in release builds.
+/// Advisory performance regression check: 5 000 starlings step with zero speed
+/// violations and stay within a machine-independent same-run ratio against the
+/// reference work loop (replacing the previous fixed 3.0 ms release budget;
+/// 1 step measures ~1.6× of `reference_work_loop(10_000_000)`, capped at 4.0×
+/// for headroom under parallel load).
 #[test]
 fn murmuration_5000_birds_step_cost() {
     let mut flock = Flock::new(Species::starling(), 5_000, Bounds::murmuration(), 42)
@@ -157,19 +161,24 @@ fn murmuration_5000_birds_step_cost() {
         .with_predator(Predator::falcon(Vec3::new(-28.0, 32.0, -18.0)));
     // Warm up scratch buffers.
     flock.try_step(Seconds(1.0 / 30.0)).expect("warmup step");
-    let start = std::time::Instant::now();
-    let iters = 5u32;
-    for _ in 0..iters {
-        flock.try_step(Seconds(1.0 / 30.0)).expect("timed step");
-    }
-    let avg_ms = start.elapsed().as_secs_f64() * 1000.0 / f64::from(iters);
-    assert!(avg_ms.is_finite() && avg_ms > 0.0);
-    // In optimized builds (`opt-level = 3`), enforce the plan's <= 3.0 ms target.
-    if !cfg!(debug_assertions) {
-        assert!(
-            avg_ms <= 3.0,
-            "expected 5000-bird release step cost <= 3.0 ms, got {avg_ms:.2} ms"
-        );
+    const REF_ITERS: u32 = 10_000_000;
+    const MAX_RATIO: f64 = 4.0;
+    let measurement = simbiguity_core::timing::measure_interleaved_ratio(
+        5,
+        || {
+            flock.try_step(Seconds(1.0 / 30.0)).expect("timed step");
+        },
+        || {
+            let _ = simbiguity_core::timing::reference_work_loop(REF_ITERS);
+        },
+    );
+    if let Err(msg) = simbiguity_core::timing::check_ratio_budget(
+        &measurement,
+        MAX_RATIO,
+        cfg!(not(coverage)),
+        "murmuration_5000_birds_step_cost",
+    ) {
+        panic!("{msg}");
     }
     assert_eq!(flock.state().speed_violations(), 0);
 }

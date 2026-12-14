@@ -127,8 +127,16 @@ impl Heightfield for DemHeightfield {
         if self.width == 0 || self.depth == 0 || self.cell_size <= 0.0 {
             return 0.0;
         }
-        let gx = ((x - self.origin_x) / self.cell_size).clamp(0.0, (self.width - 1) as f64);
-        let gz = ((z - self.origin_z) / self.cell_size).clamp(0.0, (self.depth - 1) as f64);
+        let gx = simbiguity_math::clamp_f64(
+            (x - self.origin_x) / self.cell_size,
+            0.0,
+            (self.width - 1) as f64,
+        );
+        let gz = simbiguity_math::clamp_f64(
+            (z - self.origin_z) / self.cell_size,
+            0.0,
+            (self.depth - 1) as f64,
+        );
         let x0 = float::floor(gx) as usize;
         let z0 = float::floor(gz) as usize;
         let x1 = (x0 + 1).min(self.width - 1);

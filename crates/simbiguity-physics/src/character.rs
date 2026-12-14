@@ -48,12 +48,17 @@
 
 use alloc::vec::Vec;
 
-use simbiguity_math::float::{atan2, cos, sin};
+#[cfg(feature = "granular")]
+use simbiguity_math::float::atan2;
+use simbiguity_math::float::{cos, sin};
+#[cfg(feature = "granular")]
 use simbiguity_math::quat::Quat;
 use simbiguity_math::vec::Vec3;
 
 use crate::error::PhysicsError;
+#[cfg(feature = "granular")]
 use crate::ground_field::{GroundField, Pose};
+#[cfg(feature = "granular")]
 use crate::rigid::Shape;
 use simbiguity_geometry::Ray;
 
@@ -310,6 +315,7 @@ impl CharacterController {
     ///
     /// Returns the volume displaced into the ground field during this step,
     /// in cubic metres.
+    #[cfg(feature = "granular")]
     pub fn step_on_ground_field(
         &mut self,
         input: &CharacterInput,

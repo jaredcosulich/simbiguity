@@ -12,7 +12,7 @@ use simbiguity_perception::{
     RetinotopyParams, Staircase, StaircaseRule, StaircaseStepMode, VisualPoint,
 };
 
-// Verifies inverse_normal_cdf matches tabulated quantiles within 1e-9 and round-trips with normal_cdf.
+/// Verifies inverse_normal_cdf matches tabulated quantiles within 1e-9 and round-trips with normal_cdf.
 #[test]
 fn inverse_normal_accuracy() {
     // High-precision tabulated standard normal quantiles Φ⁻¹(p) across central and tail regions.
@@ -58,7 +58,7 @@ fn inverse_normal_accuracy() {
     assert!((lo + hi).abs() <= 1e-14);
 }
 
-// Verifies equal-variance d' equals 2.000 ± 0.002 at (H=0.8413, FA=0.1587) and round-trips with rates_from_d_prime.
+/// Verifies equal-variance d' equals 2.000 ± 0.002 at (H=0.8413, FA=0.1587) and round-trips with rates_from_d_prime.
 #[test]
 fn d_prime_from_rates() {
     let dp = d_prime(0.8413, 0.1587).expect("valid rates");
@@ -78,7 +78,7 @@ fn d_prime_from_rates() {
     assert!(beta(h_bold, fa_bold).unwrap() < 1.0);
 }
 
-// Verifies symmetric hit and false-alarm rates yield an unbiased zero criterion and unit likelihood ratio.
+/// Verifies symmetric hit and false-alarm rates yield an unbiased zero criterion and unit likelihood ratio.
 #[test]
 fn unbiased_criterion_is_zero() {
     let c = criterion(0.8413, 0.1587).expect("valid rates");
@@ -86,7 +86,7 @@ fn unbiased_criterion_is_zero() {
     assert!((beta(0.8413, 0.1587).unwrap() - 1.0).abs() <= 1e-6);
 }
 
-// Verifies Green's area theorem (ROC AUC == 2AFC proportion correct), ROC monotonicity, and Hautus extreme-rate correction.
+/// Verifies Green's area theorem (ROC AUC == 2AFC proportion correct), ROC monotonicity, and Hautus extreme-rate correction.
 #[test]
 fn sdt_roc_and_two_afc_identities() {
     let dp = 2.0;
@@ -113,7 +113,7 @@ fn sdt_roc_and_two_afc_identities() {
     assert!(normal_pdf(0.0) > 0.398 && normal_pdf(0.0) < 0.399);
 }
 
-// Verifies Weber JND equals 2 g at 100 g (k = 0.02), Fechner logarithmic scaling, and Stevens power-law exponents across all modalities.
+/// Verifies Weber JND equals 2 g at 100 g (k = 0.02), Fechner logarithmic scaling, and Stevens power-law exponents across all modalities.
 #[test]
 fn weber_jnd() {
     let delta = jnd(100.0, 0.02).expect("valid Weber inputs");
@@ -148,7 +148,7 @@ fn weber_jnd() {
     }
 }
 
-// Verifies Hick's law gives 0.5 s at n = 3 (a = 0.2 s, b = 0.15 s/bit) and matches Hick-Hyman entropy scaling.
+/// Verifies Hick's law gives 0.5 s at n = 3 (a = 0.2 s, b = 0.15 s/bit) and matches Hick-Hyman entropy scaling.
 #[test]
 fn hick_three_choices() {
     let rt = hick_rt(0.2, 0.15, 3).expect("valid Hick inputs");
@@ -164,7 +164,7 @@ fn hick_three_choices() {
     assert!(hh_skew < hh);
 }
 
-// Verifies Donders subtraction recovers the 80 ± 5 ms decision stage over 200 seeded ex-Gaussian trials and checks PDF normalization.
+/// Verifies Donders subtraction recovers the 80 ± 5 ms decision stage over 200 seeded ex-Gaussian trials and checks PDF normalization.
 #[test]
 fn donders_subtraction() {
     // Simple model mean = 0.175 + 0.025 = 0.200 s; Choice model mean = 0.240 + 0.040 = 0.280 s.
@@ -207,7 +207,7 @@ fn donders_subtraction() {
     assert!(choice_dist.pdf(10.0).is_finite());
 }
 
-// Verifies a 2-down 1-up Levitt staircase converges to 70.7% ± 2% over 2000 seeded trials and checks Weibull psychometric inversion.
+/// Verifies a 2-down 1-up Levitt staircase converges to 70.7% ± 2% over 2000 seeded trials and checks Weibull psychometric inversion.
 #[test]
 fn two_down_one_up_converges() {
     let rule = StaircaseRule::two_down_one_up();
@@ -246,7 +246,7 @@ fn two_down_one_up_converges() {
     assert!((weib.eval(x75) - 0.75).abs() <= 1e-12);
 }
 
-// Verifies Horton & Hoyt cortical distance reaches 46.06 ± 0.05 mm at 10 deg and checks contralateral vertically inverted V1 round-trips.
+/// Verifies Horton & Hoyt cortical distance reaches 46.06 ± 0.05 mm at 10 deg and checks contralateral vertically inverted V1 round-trips.
 #[test]
 fn cortical_distance_central_ten_degrees() {
     let dist = cortical_distance_mm(10.0).expect("valid eccentricity");
@@ -281,7 +281,7 @@ fn cortical_distance_central_ten_degrees() {
     assert!((vp_l.eccentricity_deg() - 8.0).abs() <= 1e-12);
 }
 
-// Verifies forward lesion-to-scotoma mapping, inverse scotoma recovery, equivalent border-straddling lesions, and monocular blind spots.
+/// Verifies forward lesion-to-scotoma mapping, inverse scotoma recovery, equivalent border-straddling lesions, and monocular blind spots.
 #[test]
 fn retinotopy_lesions_blind_spot_and_equivalent_solutions() {
     let params = RetinotopyParams::horton_hoyt();
@@ -340,7 +340,7 @@ fn retinotopy_lesions_blind_spot_and_equivalent_solutions() {
     assert!(bs_left.contains(VisualPoint::new(-15.0, -1.5)));
 }
 
-// Verifies deterministic bit-identical reruns from the same seed across Staircase, ReactionSim, and DetectionSim.
+/// Verifies deterministic bit-identical reruns from the same seed across Staircase, ReactionSim, and DetectionSim.
 #[test]
 fn same_seed_same_trials() {
     let obs = PsychometricFunction::try_cumulative_normal(0.08, 0.04, 0.5, 0.0).unwrap();

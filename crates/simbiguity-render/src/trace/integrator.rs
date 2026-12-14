@@ -8,7 +8,9 @@ use simbiguity_core::Rng;
 use simbiguity_geometry::Ray;
 use simbiguity_math::{float, Vec3};
 
-use crate::brdf::{beer_lambert, dispersed_ior, exposure, illuminance_with_ies, range_window};
+use crate::brdf::{
+    beer_lambert, dispersed_ior, exposure, illuminance_with_ies_cached, range_window,
+};
 use crate::pathtrace::{MAX_DISTANCE, MIN_BOUNCES};
 use crate::probes::EPSILON;
 use crate::scene::LightSource;
@@ -96,6 +98,7 @@ pub fn trace_radiance_stratified(
         DirectStrategy::Mis,
         Some(wave_u),
         None,
+        false,
         rng,
     )
 }
@@ -125,6 +128,7 @@ pub(crate) fn trace_radiance_qmc(
         DirectStrategy::Mis,
         Some(wave_u),
         Some(qmc),
+        false,
         rng,
     )
 }
@@ -137,9 +141,31 @@ pub fn trace_radiance_with(
     strategy: DirectStrategy,
     rng: &mut Rng,
 ) -> [f64; 3] {
-    trace_radiance_inner(scene, ray, max_bounces, strategy, None, None, rng)
+    trace_radiance_inner(scene, ray, max_bounces, strategy, None, None, false, rng)
 }
 
+/// Traces one indirect bounce path through `scene` along `ray`, skipping direct
+/// hits on spherical area lights at `bounce == 0` so baked lightmaps and probes
+/// capture bounce light only (never double-counting live direct illumination).
+pub(crate) fn trace_indirect_radiance(
+    scene: &TraceScene,
+    ray: Ray,
+    max_bounces: usize,
+    rng: &mut Rng,
+) -> [f64; 3] {
+    trace_radiance_inner(
+        scene,
+        ray,
+        max_bounces,
+        DirectStrategy::Mis,
+        None,
+        None,
+        true,
+        rng,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
 fn trace_radiance_inner(
     scene: &TraceScene,
     mut ray: Ray,
@@ -147,13 +173,16 @@ fn trace_radiance_inner(
     strategy: DirectStrategy,
     wave_u: Option<f64>,
     qmc: Option<BounceQmc>,
+    skip_bounce0_area: bool,
     rng: &mut Rng,
 ) -> [f64; 3] {
     let mut total = [0.0; 3];
     let mut weight = [1.0; 3];
     let mut prev_bsdf_pdf = 0.0;
     let mut prev_specular = false;
-    let mut path_min_roughness = 0.0;
+    // Indirect bake rays already left a diffuse surface, so apply path-space
+    // roughness regularization from bounce 0 (strictly linear in light intensity).
+    let mut path_min_roughness = if skip_bounce0_area { 0.65 } else { 0.0 };
     let mut in_medium: Option<[f64; 3]> = None;
     let mut wavelength_nm: Option<f64> = None;
     // Soft firefly guard for indirect bounces (`bounce >= 1`) in progressive
@@ -175,33 +204,35 @@ fn trace_radiance_inner(
         let tri_hit = scene.intersect(&ray, MAX_DISTANCE);
         let max_t = tri_hit.map_or(MAX_DISTANCE, |h| h.distance);
 
-        if let Some((li, dist)) = scene.intersect_area_light(&ray, max_t) {
-            if let Some(sigma_a) = in_medium {
-                let t = beer_lambert(sigma_a, dist);
-                for c in 0..3 {
-                    weight[c] *= t[c];
-                }
-            }
-            let light = &scene.area_lights[li];
-            let mis_w = if bounce == 0 || prev_specular {
-                1.0
-            } else {
-                match strategy {
-                    DirectStrategy::LightSamplingOnly => 0.0,
-                    DirectStrategy::Mis => {
-                        let p_light = p_select * light.pdf(ray.origin, ray.dir);
-                        balance_heuristic(prev_bsdf_pdf, p_light)
+        if !(skip_bounce0_area && bounce == 0) {
+            if let Some((li, dist)) = scene.intersect_area_light(&ray, max_t) {
+                if let Some(sigma_a) = in_medium {
+                    let t = beer_lambert(sigma_a, dist);
+                    for c in 0..3 {
+                        weight[c] *= t[c];
                     }
                 }
-            };
-            if mis_w > 0.0 {
-                let rw = range_window(dist, light.range);
-                let rad = light.radiance_toward(-ray.dir);
-                for c in 0..3 {
-                    total[c] += weight[c] * mis_w * rad[c] * rw;
+                let light = &scene.area_lights[li];
+                let mis_w = if bounce == 0 || prev_specular {
+                    1.0
+                } else {
+                    match strategy {
+                        DirectStrategy::LightSamplingOnly => 0.0,
+                        DirectStrategy::Mis => {
+                            let p_light = p_select * light.pdf(ray.origin, ray.dir);
+                            balance_heuristic(prev_bsdf_pdf, p_light)
+                        }
+                    }
+                };
+                if mis_w > 0.0 {
+                    let rw = range_window(dist, light.range);
+                    let rad = light.radiance_toward(-ray.dir);
+                    for c in 0..3 {
+                        total[c] += weight[c] * mis_w * rad[c] * rw;
+                    }
                 }
+                break;
             }
-            break;
         }
 
         let Some(hit) = tri_hit else {
@@ -228,6 +259,15 @@ fn trace_radiance_inner(
 
         for c in 0..3 {
             total[c] += weight[c] * mat.emission[c];
+        }
+        // Purely absorbing / unlit emitters (e.g. bulb and drum-shade shells)
+        // scatter zero light, so terminating immediately avoids redundant
+        // shadow rays and zero-weight bounces.
+        if matches!(
+            mat.bsdf,
+            Bsdf::Lambert { albedo } if albedo[0] <= 0.0 && albedo[1] <= 0.0 && albedo[2] <= 0.0
+        ) {
+            break;
         }
 
         if let Bsdf::Dielectric {
@@ -360,7 +400,7 @@ fn trace_radiance_inner(
         // after a rough bounce, widen subsequent specular lobes so glossy-
         // after-diffuse (DGS) peaks converge without fireflies while leaving
         // direct camera rays and pure specular paths completely untouched.
-        let eff_mat = if bounce > 0 && path_min_roughness > 0.0 {
+        let eff_mat = if (bounce > 0 || skip_bounce0_area) && path_min_roughness > 0.0 {
             TraceMaterial {
                 bsdf: mat.bsdf.regularized(path_min_roughness),
                 emission: mat.emission,
@@ -404,6 +444,9 @@ fn trace_radiance_inner(
         }
         for (w, &f_c) in weight.iter_mut().zip(&sample.f) {
             *w *= f_c * n_dot_l / sample.pdf;
+        }
+        if weight[0].max(weight[1]).max(weight[2]) <= 0.0 {
+            break;
         }
         prev_bsdf_pdf = sample.pdf;
         prev_specular = false;
@@ -453,10 +496,19 @@ pub(super) fn direct_analytic(
     let mut out = [0.0; 3];
     let lut = scene.ess_lut.as_ref();
     for light in &scene.lights {
-        let Some((l_dir, dist, color)) = light_ray(light, hit_point) else {
+        let Some((l_dir, dist, color, range)) = light_ray(light, hit_point) else {
             continue;
         };
-        let e = illuminance_with_ies(light, hit_point, n, &scene.ies_profiles);
+        if n.dot(l_dir) <= 0.0 || (range.is_finite() && range > 0.0 && dist >= range) {
+            continue;
+        }
+        let e = illuminance_with_ies_cached(
+            light,
+            hit_point,
+            n,
+            &scene.ies_profiles,
+            &scene.ies_avg_cd,
+        );
         if e <= 0.0 || scene.occluded(origin, l_dir, (dist - EPSILON).max(0.0)) {
             continue;
         }
@@ -513,23 +565,35 @@ pub(super) fn direct_area(
     out
 }
 
-/// Direction, distance, and linear colour tint from `point` toward `light`.
-fn light_ray(light: &LightSource, point: Vec3) -> Option<(Vec3, f64, [f32; 3])> {
+/// Direction, distance, linear colour tint, and cutoff range from `point` toward `light`.
+fn light_ray(light: &LightSource, point: Vec3) -> Option<(Vec3, f64, [f32; 3], f64)> {
     match *light {
         LightSource::Sun {
             direction, color, ..
-        } => Some((direction.normalize()?, MAX_DISTANCE, color)),
+        } => Some((direction.normalize()?, MAX_DISTANCE, color, f64::INFINITY)),
         LightSource::Point {
-            position, color, ..
+            position,
+            color,
+            range,
+            ..
         }
         | LightSource::Spot {
-            position, color, ..
+            position,
+            color,
+            range,
+            ..
         }
         | LightSource::Projector {
-            position, color, ..
+            position,
+            color,
+            range,
+            ..
         }
         | LightSource::Area {
-            position, color, ..
+            position,
+            color,
+            range,
+            ..
         } => {
             let to = position - point;
             let d2 = to.length_squared();
@@ -537,7 +601,7 @@ fn light_ray(light: &LightSource, point: Vec3) -> Option<(Vec3, f64, [f32; 3])> 
                 return None;
             }
             let d = float::sqrt(d2);
-            Some((to * (1.0 / d), d, color))
+            Some((to * (1.0 / d), d, color, range))
         }
     }
 }

@@ -69,7 +69,9 @@ pub mod spectrum;
 mod tables;
 
 pub use bands::{Bands, BANDS, BAND_EDGES_NM};
-pub use blackbody::blackbody_rgb;
+pub use blackbody::{
+    band_fraction, blackbody_rgb, fraction_above, fraction_below, WIEN_DISPLACEMENT_NM_K,
+};
 pub use cie::{light_xyz, surface_xyz, to_srgb8, white_point, Xyz};
 pub use difference::{adapt, delta_e_2000, difference_under, lab_under, Lab};
 pub use error::ColourError;

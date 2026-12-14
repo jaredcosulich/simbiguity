@@ -40,7 +40,10 @@ fn measure_swept_area(world: &mut World, p_id: usize, dt: f64, steps: usize) -> 
     area
 }
 
-/// Verifies circular orbit period is two pi
+/// A particle at radius 1 moving at speed 1 around an attractor with GM = 1
+/// is in a circular orbit, and Kepler's third law gives its period as
+/// T = 2π√(r³/GM) = 2π. The simulated orbit closes in 2π (to 1e-3) without
+/// drifting off the circle.
 #[test]
 fn circular_orbit_period_is_two_pi() {
     let mut world = World::new();
@@ -58,7 +61,9 @@ fn circular_orbit_period_is_two_pi() {
     assert!((r - 1.0).abs() < 1e-4, "Radius drift {}", r - 1.0);
 }
 
-/// Verifies circular orbit energy drift is bounded
+/// Over ten full orbits the total energy (kinetic plus gravitational)
+/// changes by less than one part in a million, so the integrator neither
+/// spirals the particle in nor flings it out.
 #[test]
 fn circular_orbit_energy_drift_is_bounded() {
     let mut world = World::new();

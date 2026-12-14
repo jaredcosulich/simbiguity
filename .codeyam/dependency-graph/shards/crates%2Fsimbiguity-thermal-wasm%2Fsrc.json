@@ -276,6 +276,7 @@
         "crates/simbiguity-thermal-wasm/src/view.rs::View::readouts"
       ],
       "imports": [
+        "crates/simbiguity-plot/src/json.rs::push_fixed",
         "crates/simbiguity-thermal-wasm/src/readouts.rs::heater_json",
         "crates/simbiguity-thermal-wasm/src/readouts.rs::push_circuit_sep",
         "crates/simbiguity-thermal-wasm/src/readouts.rs::write_duration",
@@ -286,7 +287,6 @@
       "name": "json",
       "namedMethods": [
         "heater_on",
-        "heater_watts",
         "is_some",
         "kind",
         "power",
@@ -296,6 +296,18 @@
         "time_unit",
         "unwrap_or",
         "with_capacity"
+      ]
+    },
+    "crates/simbiguity-thermal-wasm/src/readouts.rs::node_as_circuit": {
+      "filePath": "crates/simbiguity-thermal-wasm/src/readouts.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-plot/src/json.rs::push_fixed"
+      ],
+      "name": "node_as_circuit",
+      "namedMethods": [
+        "new",
+        "push_str"
       ]
     },
     "crates/simbiguity-thermal-wasm/src/readouts.rs::push_circuit_sep": {
@@ -329,10 +341,14 @@
         "crates/simbiguity-thermal-wasm/src/readouts.rs::duration",
         "crates/simbiguity-thermal-wasm/src/readouts.rs::json"
       ],
-      "imports": [],
+      "imports": [
+        "crates/simbiguity-plot/src/json.rs::push_u64",
+        "crates/simbiguity-plot/src/json.rs::push_u64_padded2"
+      ],
       "name": "write_duration",
       "namedMethods": [
-        "max"
+        "max",
+        "push_str"
       ]
     },
     "crates/simbiguity-thermal-wasm/src/readouts.rs::write_gauges": {
@@ -341,6 +357,7 @@
         "crates/simbiguity-thermal-wasm/src/readouts.rs::json"
       ],
       "imports": [
+        "crates/simbiguity-plot/src/json.rs::push_fixed",
         "crates/simbiguity-plot/src/json.rs::quote",
         "crates/simbiguity-thermal-wasm/src/readouts.rs::push_circuit_sep",
         "crates/simbiguity-thermal-wasm/src/readouts.rs::write_resistance",
@@ -365,6 +382,7 @@
       ],
       "imports": [
         "crates/simbiguity-plot/src/json.rs::hex",
+        "crates/simbiguity-plot/src/json.rs::push_fixed",
         "crates/simbiguity-plot/src/json.rs::quote",
         "crates/simbiguity-thermal-wasm/src/readouts.rs::push_circuit_sep",
         "crates/simbiguity-thermal-wasm/src/view.rs::COLORS",
@@ -380,6 +398,7 @@
         "len",
         "ok",
         "push",
+        "push_str",
         "scene"
       ]
     },
@@ -389,7 +408,9 @@
         "crates/simbiguity-thermal-wasm/src/readouts.rs::resistance",
         "crates/simbiguity-thermal-wasm/src/readouts.rs::write_gauges"
       ],
-      "imports": [],
+      "imports": [
+        "crates/simbiguity-plot/src/json.rs::push_fixed"
+      ],
       "name": "write_resistance",
       "namedMethods": [
         "push_str"
@@ -1302,19 +1323,19 @@
       "imports": [
         "crates/simbiguity-thermal-wasm/src/readouts.rs",
         "crates/simbiguity-thermal-wasm/src/slot.rs",
-        "crates/simbiguity-thermal-wasm/src/status.rs",
-        "crates/simbiguity-thermal-wasm/src/view.rs",
+        "crates/simbiguity-thermal-wasm/src/slot.rs",
+        "crates/simbiguity-thermal-wasm/src/slot.rs",
         "crates/simbiguity-thermal-wasm/src/slot.rs",
         "crates/simbiguity-thermal-wasm/src/status.rs",
         "crates/simbiguity-thermal-wasm/src/status.rs",
         "crates/simbiguity-thermal-wasm/src/status.rs",
-        "crates/simbiguity-thermal-wasm/src/view.rs",
-        "crates/simbiguity-thermal-wasm/src/view.rs",
-        "crates/simbiguity-thermal-wasm/src/view.rs",
-        "crates/simbiguity-thermal-wasm/src/slot.rs",
-        "crates/simbiguity-thermal-wasm/src/slot.rs",
         "crates/simbiguity-thermal-wasm/src/status.rs",
-        "crates/simbiguity-thermal-wasm/src/status.rs"
+        "crates/simbiguity-thermal-wasm/src/status.rs",
+        "crates/simbiguity-thermal-wasm/src/status.rs",
+        "crates/simbiguity-thermal-wasm/src/view.rs",
+        "crates/simbiguity-thermal-wasm/src/view.rs",
+        "crates/simbiguity-thermal-wasm/src/view.rs",
+        "crates/simbiguity-thermal-wasm/src/view.rs"
       ],
       "namedMethods": [
         "expect_used",
@@ -1335,12 +1356,12 @@
       "imports": [
         "crates/simbiguity-plot/src/json.rs",
         "crates/simbiguity-plot/src/json.rs",
+        "crates/simbiguity-plot/src/json.rs",
+        "crates/simbiguity-plot/src/json.rs",
+        "crates/simbiguity-plot/src/json.rs",
         "crates/simbiguity-thermal-wasm/src/view.rs",
         "crates/simbiguity-thermal-wasm/src/view.rs",
         "crates/simbiguity-thermal-wasm/src/view.rs"
-      ],
-      "namedMethods": [
-        "new"
       ]
     },
     "crates/simbiguity-thermal-wasm/src/slot.rs": {
@@ -1357,8 +1378,8 @@
         "crates/simbiguity-thermal-wasm/src/status.rs",
         "crates/simbiguity-thermal-wasm/src/status.rs",
         "crates/simbiguity-thermal-wasm/src/status.rs",
-        "crates/simbiguity-thermal-wasm/src/view.rs",
         "crates/simbiguity-thermal-wasm/src/status.rs",
+        "crates/simbiguity-thermal-wasm/src/view.rs",
         "crates/simbiguity-thermal-wasm/src/view.rs"
       ],
       "namedMethods": [
@@ -1408,22 +1429,22 @@
       ],
       "imports": [
         "crates/simbiguity-core/src/simulation.rs",
-        "crates/simbiguity-plot/src/json.rs",
-        "crates/simbiguity-plot/src/chart.rs",
         "crates/simbiguity-plot/src/axes.rs",
         "crates/simbiguity-plot/src/chart.rs",
+        "crates/simbiguity-plot/src/chart.rs",
+        "crates/simbiguity-plot/src/json.rs",
         "crates/simbiguity-plot/src/series.rs",
         "crates/simbiguity-render/src/commands.rs",
         "crates/simbiguity-render/src/commands.rs",
-        "crates/simbiguity-render/src/mesh.rs",
         "crates/simbiguity-render/src/commands.rs",
-        "crates/simbiguity-thermal/src/scenes.rs",
-        "crates/simbiguity-thermal/src/scenes.rs",
-        "crates/simbiguity-thermal/src/network.rs",
-        "crates/simbiguity-thermal/src/network.rs",
-        "crates/simbiguity-thermal/src/error.rs",
+        "crates/simbiguity-render/src/mesh.rs",
         "crates/simbiguity-thermal-wasm/src/readouts.rs",
-        "crates/simbiguity-thermal-wasm/src/readouts.rs"
+        "crates/simbiguity-thermal-wasm/src/readouts.rs",
+        "crates/simbiguity-thermal/src/error.rs",
+        "crates/simbiguity-thermal/src/network.rs",
+        "crates/simbiguity-thermal/src/network.rs",
+        "crates/simbiguity-thermal/src/scenes.rs",
+        "crates/simbiguity-thermal/src/scenes.rs"
       ]
     }
   }

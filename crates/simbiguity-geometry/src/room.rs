@@ -98,6 +98,12 @@ impl TriMesh {
             let holes: Vec<&Opening> = openings.iter().filter(|o| o.wall == wall).collect();
             m.wall(wall, size, &holes, walls);
         }
+        #[cfg(feature = "lightmap-uv")]
+        let m = crate::lightmap_uv::unwrap_lightmap_uvs(
+            &m,
+            crate::lightmap_uv::LightmapAtlasConfig::default(),
+        )
+        .0;
         Ok(m)
     }
 
@@ -175,7 +181,13 @@ impl TriMesh {
 }
 
 fn sort_dedup(v: &mut Vec<f64>) {
-    v.sort_by(f64::total_cmp);
+    for i in 1..v.len() {
+        let mut j = i;
+        while j > 0 && v[j - 1].total_cmp(&v[j]).is_gt() {
+            v.swap(j - 1, j);
+            j -= 1;
+        }
+    }
     v.dedup_by(|a, b| (*a - *b).abs() < 1e-12);
 }
 

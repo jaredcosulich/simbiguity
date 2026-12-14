@@ -12,13 +12,14 @@
 //!                   "basis": "fitted", "source": "…" }, …] }
 //! ```
 
-use std::format;
 use std::string::String;
 
 use simbiguity_chemistry::rates::{half_life, SECONDS_PER_DAY, SECONDS_PER_YEAR};
 use simbiguity_chemistry::scenes::{Driver, Probe};
 use simbiguity_chemistry::{Basis, ReactionId, Reactions};
-use simbiguity_plot::json::{hex, push_item, quote};
+use simbiguity_plot::json::{
+    hex, push_fixed, push_item, push_sci, push_u64, push_u64_padded2, quote,
+};
 
 use crate::kind::Which;
 use crate::view::View;
@@ -32,23 +33,36 @@ pub fn span(seconds: f64) -> String {
     }
     let s = seconds.max(0.0);
     let years = s / SECONDS_PER_YEAR;
+    let mut out = String::with_capacity(24);
     if s < 60.0 {
-        format!("{} s", s as u64)
+        push_u64(&mut out, s as u64);
+        out.push_str(" s");
     } else if s < 3600.0 {
         let s = s as u64;
-        format!("{} min {:02} s", s / 60, s % 60)
+        push_u64(&mut out, s / 60);
+        out.push_str(" min ");
+        push_u64_padded2(&mut out, s % 60);
+        out.push_str(" s");
     } else if s < 2.0 * SECONDS_PER_DAY {
         let s = s as u64;
-        format!("{} h {:02} min", s / 3600, (s % 3600) / 60)
+        push_u64(&mut out, s / 3600);
+        out.push_str(" h ");
+        push_u64_padded2(&mut out, (s % 3600) / 60);
+        out.push_str(" min");
     } else if years < 1.0 {
-        format!("{:.0} days", s / SECONDS_PER_DAY)
+        push_fixed(&mut out, s / SECONDS_PER_DAY, 0);
+        out.push_str(" days");
     } else if years < 100.0 {
-        format!("{years:.1} years")
+        push_fixed(&mut out, years, 1);
+        out.push_str(" years");
     } else if years < 1e6 {
-        format!("{years:.0} years")
+        push_fixed(&mut out, years, 0);
+        out.push_str(" years");
     } else {
-        format!("{years:.1e} years")
+        push_sci(&mut out, years, 1);
+        out.push_str(" years");
     }
+    out
 }
 
 /// The lamp state for the page: `null` with no lamp, else `"on"` or `"off"`.
@@ -63,10 +77,23 @@ pub fn lamp_json(lamp: Option<bool>) -> &'static str {
 /// The driver's number, named and formatted: `("paper temperature",
 /// "149.8 °C")`.
 pub fn condition(driver: &Driver, value: f64) -> (&'static str, String) {
+    let mut out = String::with_capacity(28);
     match driver {
-        Driver::Lamp(_) => ("paper temperature", format!("{value:.1} °C")),
-        Driver::Window { .. } => ("light received", format!("{value:.1} million lux·hours")),
-        Driver::Decay => ("activity left", format!("{value:.2} % of new")),
+        Driver::Lamp(_) => {
+            push_fixed(&mut out, value, 1);
+            out.push_str(" °C");
+            ("paper temperature", out)
+        }
+        Driver::Window { .. } => {
+            push_fixed(&mut out, value, 1);
+            out.push_str(" million lux·hours");
+            ("light received", out)
+        }
+        Driver::Decay => {
+            push_fixed(&mut out, value, 2);
+            out.push_str(" % of new");
+            ("activity left", out)
+        }
     }
 }
 
@@ -97,15 +124,23 @@ pub fn reaction_json(view: &View, i: usize, probe: &Probe) -> String {
         .reaction(probe.id)
         .map_or(("", ""), |x| (basis(x.basis), x.source));
     let k = r.rate(probe.id).unwrap_or(0.0);
-    format!(
-        "{{\"name\":{},\"color\":\"{}\",\"progress\":\"{:.1} %\",\"seen\":{},\"halfLife\":{},\"basis\":\"{b}\",\"source\":{}}}",
-        quote(probe.name),
-        hex(view.kind().color(i)),
-        view.percent(i),
-        quote(seen(r, probe.id)),
-        quote(&span(half_life(k))),
-        quote(source)
-    )
+    let mut out = String::with_capacity(160);
+    out.push_str("{\"name\":");
+    out.push_str(&quote(probe.name));
+    out.push_str(",\"color\":\"");
+    out.push_str(&hex(view.kind().color(i)));
+    out.push_str("\",\"progress\":\"");
+    push_fixed(&mut out, view.percent(i), 1);
+    out.push_str(" %\",\"seen\":");
+    out.push_str(&quote(seen(r, probe.id)));
+    out.push_str(",\"halfLife\":");
+    out.push_str(&quote(&span(half_life(k))));
+    out.push_str(",\"basis\":\"");
+    out.push_str(b);
+    out.push_str("\",\"source\":");
+    out.push_str(&quote(source));
+    out.push('}');
+    out
 }
 
 /// The readouts for `view`, in the shape the module docs describe.
@@ -117,15 +152,23 @@ pub fn json(view: &View) -> String {
     }
     let (name, value) = condition(&scene.driver, scene.condition());
     let kind = view.kind();
-    format!(
-        "{{\"time\":{},\"axes\":{},\"conditionAxes\":{},\"lamp\":{},\"condition\":{{\"name\":{},\"value\":{}}},\"reactions\":[{reactions}]}}",
-        quote(&span(view.time())),
-        quote(&kind.caption(Which::Progress)),
-        quote(&kind.caption(Which::Condition)),
-        lamp_json(scene.lamp_on()),
-        quote(name),
-        quote(&value)
-    )
+    let mut out = String::with_capacity(256 + reactions.len());
+    out.push_str("{\"time\":");
+    out.push_str(&quote(&span(view.time())));
+    out.push_str(",\"axes\":");
+    out.push_str(&quote(&kind.caption(Which::Progress)));
+    out.push_str(",\"conditionAxes\":");
+    out.push_str(&quote(&kind.caption(Which::Condition)));
+    out.push_str(",\"lamp\":");
+    out.push_str(lamp_json(scene.lamp_on()));
+    out.push_str(",\"condition\":{\"name\":");
+    out.push_str(&quote(name));
+    out.push_str(",\"value\":");
+    out.push_str(&quote(&value));
+    out.push_str("},\"reactions\":[");
+    out.push_str(&reactions);
+    out.push_str("]}");
+    out
 }
 
 #[cfg(test)]

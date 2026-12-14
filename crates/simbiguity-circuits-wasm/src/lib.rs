@@ -39,8 +39,6 @@ mod tests;
 
 pub use bulb::{circuits_add_tungsten_bulb, circuits_bulb_kelvin, circuits_bulb_lumens};
 
-use std::string::ToString;
-
 use simbiguity_circuits::{CircuitInput, Component};
 use simbiguity_core::Simulation;
 
@@ -91,7 +89,10 @@ pub extern "C" fn circuits_add_cell(
     capacity_ah: f64,
 ) -> i32 {
     let Some(chem) = chemistry_from_code(chemistry) else {
-        return fail(ERR_KIND, std::format!("unknown chemistry {chemistry}"));
+        return fail(
+            ERR_KIND,
+            slot::fmt_num("unknown chemistry ", chemistry as usize, ""),
+        );
     };
     with_slot(h, |s| {
         s.place(Component::cell(chem, capacity_ah, 1.0), plus, minus)
@@ -123,7 +124,7 @@ pub extern "C" fn circuits_state_of_charge(h: u32, id: u32) -> f64 {
             }
             None => fail(
                 ERR_KIND,
-                std::format!("component {} is not a battery that runs down", id.index()),
+                slot::fmt_num("component ", id.index(), " is not a battery that runs down"),
             ),
         }
     });
@@ -435,7 +436,7 @@ pub extern "C" fn circuits_toggle(h: u32, id: u32) -> i32 {
             }
             _ => fail(
                 ERR_KIND,
-                std::format!("component {} is not a switch", id.index()),
+                slot::fmt_num("component ", id.index(), " is not a switch"),
             ),
         }
     })
@@ -469,7 +470,7 @@ pub extern "C" fn circuits_replace_bulb(h: u32, id: u32) -> i32 {
             }
             _ => fail(
                 ERR_KIND,
-                std::format!("component {} is not a bulb", id.index()),
+                slot::fmt_num("component ", id.index(), " is not a bulb"),
             ),
         }
     })
@@ -511,7 +512,7 @@ pub extern "C" fn circuits_bulb_brightness(h: u32, id: u32) -> f64 {
             }
             Some(None) => fail(
                 ERR_KIND,
-                std::format!("component {} is not a bulb", id.index()),
+                slot::fmt_num("component ", id.index(), " is not a bulb"),
             ),
             None => fail(ERR_KIND, "the circuit has no solution"),
         }
@@ -557,11 +558,84 @@ pub extern "C" fn circuits_issue_part(h: u32, i: u32) -> i32 {
     })
 }
 
+fn issue_message_text(issue: &simbiguity_circuits::CircuitIssue) -> String {
+    use simbiguity_circuits::CircuitIssue;
+    match issue {
+        CircuitIssue::SolverFailure { message } => {
+            let mut s = String::from("internal solver error: ");
+            s.push_str(message);
+            s
+        }
+        CircuitIssue::InvalidValue { component } => slot::fmt_num(
+            "component ",
+            component.index(),
+            " has a value that cannot exist (it must be positive and finite)",
+        ),
+        CircuitIssue::ShortCircuit {
+            battery,
+            current: None,
+        } => slot::fmt_num(
+            "battery ",
+            battery.index(),
+            " is short-circuited: a wire joins its terminals with no resistance, so the current would be unlimited",
+        ),
+        CircuitIssue::ShortCircuit {
+            battery,
+            current: Some(amps),
+        } => {
+            let mut s = slot::fmt_num(
+                "battery ",
+                battery.index(),
+                " is short-circuited: only its internal resistance limits the current (",
+            );
+            simbiguity_plot::json::push_fixed(&mut s, *amps, 2);
+            s.push_str(" A)");
+            s
+        }
+        CircuitIssue::VoltageSourceLoop { battery } => slot::fmt_num(
+            "battery ",
+            battery.index(),
+            " closes a loop made only of batteries and wires, so the loop's voltages cannot all be true at once",
+        ),
+        CircuitIssue::FloatingNode { node } => slot::fmt_num(
+            "node ",
+            node.index(),
+            " is in a part of the circuit with no battery, so nothing sets its voltage",
+        ),
+        CircuitIssue::OpenCircuit { battery } => slot::fmt_num(
+            "battery ",
+            battery.index(),
+            " has no complete loop, so no current flows",
+        ),
+        CircuitIssue::BulbBlown { bulb } => slot::fmt_num(
+            "bulb ",
+            bulb.index(),
+            " blew: it drew more than 1.5× its rated power",
+        ),
+        CircuitIssue::Inrush { capacitor } => slot::fmt_num(
+            "capacitor ",
+            capacitor.index(),
+            " is connected directly across an ideal battery, which would cause an infinite inrush current",
+        ),
+        CircuitIssue::InvalidTimeStep => String::from("the time step must be a positive number"),
+        CircuitIssue::BatteryDrained { battery } => slot::fmt_num(
+            "battery ",
+            battery.index(),
+            " is flat: it has used up all its charge, so it pushes no current",
+        ),
+        CircuitIssue::ChargeRefused { battery } => slot::fmt_num(
+            "battery ",
+            battery.index(),
+            " cannot be recharged, but current is being pushed into it",
+        ),
+    }
+}
+
 /// Writes issue `i`'s explanation to `circuits_out_ptr()`; returns its length.
 #[no_mangle]
 pub extern "C" fn circuits_issue_message(h: u32, i: u32) -> i32 {
     with_slot(h, |s| match s.issue(i) {
-        Ok(issue) => output(issue.to_string()),
+        Ok(issue) => output(issue_message_text(&issue)),
         Err(e) => e,
     })
 }
@@ -644,23 +718,7 @@ pub extern "C" fn circuits_plot_draw(
         s.chart_meshes = meshes;
         s.chart_commands = cmd.words().to_vec();
 
-        // pack labels into JSON or custom string for plot-labels.js
-        // plot-labels.js expects an array of [text, x, y].
-        let mut js_labels = String::from("[");
-        let mut first = true;
-        for (text, x, y) in labels.iter() {
-            if !x.is_finite() || !y.is_finite() {
-                continue;
-            }
-            if !first {
-                js_labels.push(',');
-            }
-            first = false;
-            let escaped_text = text.replace('\\', "\\\\").replace('"', "\\\"");
-            js_labels.push_str(&std::format!("[\"{}\",{},{}]", escaped_text, x, y));
-        }
-        js_labels.push(']');
-        s.chart_labels = js_labels;
+        s.chart_labels = simbiguity_plot::json::labels_json(&labels);
 
         OK
     })

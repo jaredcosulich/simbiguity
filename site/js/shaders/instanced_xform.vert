@@ -19,6 +19,7 @@ out vec3 v_normal;
 out vec2 v_uv;
 out vec4 v_tangent;
 out vec4 v_tint;
+out vec2 v_uv2;
 
 vec3 qrot(vec4 q, vec3 v) {
   vec3 t = 2.0 * cross(q.xyz, v);
@@ -33,5 +34,6 @@ void main() {
   v_tangent = vec4(normalize(qrot(q, a_tangent.xyz)), a_tangent.w);
   v_uv = a_uv;
   v_tint = a_instTint;
+  v_uv2 = vec2(-1.0);
   gl_Position = u_viewProj * vec4(world, 1.0);
 }

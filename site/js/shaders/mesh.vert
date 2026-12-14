@@ -6,6 +6,8 @@ layout(location = 1) in vec3 a_normal;
 // without them read constant defaults: uv (0, 0), tangent +x.
 layout(location = 3) in vec2 a_uv;
 layout(location = 4) in vec4 a_tangent;
+// Second, non-overlapping lightmap UV coordinate (default (-1, -1) when absent).
+layout(location = 8) in vec2 a_uv2;
 
 uniform mat4 u_model;
 uniform mat4 u_viewProj;
@@ -15,6 +17,7 @@ out vec3 v_normal;
 out vec2 v_uv;
 out vec4 v_tangent;
 out vec4 v_tint;
+out vec2 v_uv2;
 
 void main() {
   vec4 world = u_model * vec4(a_position, 1.0);
@@ -25,5 +28,6 @@ void main() {
   v_tangent = vec4(mat3(u_model) * a_tangent.xyz, a_tangent.w);
   v_uv = a_uv;
   v_tint = vec4(1.0);
+  v_uv2 = a_uv2;
   gl_Position = u_viewProj * world;
 }

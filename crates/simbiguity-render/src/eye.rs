@@ -110,7 +110,7 @@ impl Eye {
             self.dark_s = 0.0;
             (LIGHT_TAU_S, dt)
         } else {
-            let faithful = (FAITHFUL_DARK_S - self.dark_s).clamp(0.0, dt);
+            let faithful = simbiguity_math::clamp_f64(FAITHFUL_DARK_S - self.dark_s, 0.0, dt);
             let run = faithful + (dt - faithful) * DARK_SPEEDUP;
             self.dark_s += dt;
             let tau = if self.log_la > log10(ROD_CONE_BREAK) {
@@ -329,7 +329,7 @@ impl LuminanceHistogram {
             return 1.0;
         }
         let lo_p = low_percentile.clamp(0.0, 1.0);
-        let hi_p = high_percentile.clamp(lo_p, 1.0);
+        let hi_p = simbiguity_math::clamp_f64(high_percentile, lo_p, 1.0);
         let total = f64::from(self.total);
         let lo_count = lo_p * total;
         let hi_count = (hi_p * total).max(lo_count + 1.0).min(total);
@@ -428,7 +428,7 @@ impl AutoExposure {
     /// `[min_ev100, max_ev100]`.
     pub fn ev100(&self) -> f64 {
         let raw = float::ln(1.0 / (1.2 * self.exposure())) / core::f64::consts::LN_2;
-        raw.clamp(self.min_ev100, self.max_ev100)
+        simbiguity_math::clamp_f64(raw, self.min_ev100, self.max_ev100)
     }
 
     /// Advances adaptation by `dt` seconds toward `scene_luminance` (cd/m²)

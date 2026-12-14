@@ -866,6 +866,11 @@ pub struct Node {
     /// Coarser stand-ins for `mesh`, for when the node is small on screen
     /// (see [`LodLevel`]). Empty: always draw `mesh`.
     pub lod: Vec<LodLevel>,
+    /// When `true` (the default) and the scene carries [`Scene::baked_light`]
+    /// with lightmap UVs on this node's mesh, static diffuse indirect light is
+    /// read from the per-light lightmap atlas; set `false` for movable objects
+    /// so they sample the baked irradiance volume instead.
+    pub baked_lightmap: bool,
 }
 
 /// One **level of detail**: a simpler version of a node's mesh, used once
@@ -1957,6 +1962,12 @@ pub struct Scene {
     pub ies_version: u64,
     /// Optional sky image-based lighting (SH diffuse + prefiltered GGX specular).
     pub sky_ibl: Option<SkyIbl>,
+    /// Optional per-mesh lightmap UV streams (`2` floats `[u, v]` per vertex,
+    /// indexed by [`MeshId`]). Empty entries mean the mesh has no lightmap UVs.
+    pub mesh_lightmap_uvs: Vec<Vec<f32>>,
+    /// Optional per-light path-traced baked lighting asset (lightmaps,
+    /// reflection probes, and irradiance volume) mixed live by simulation weights.
+    pub baked_light: Option<crate::bake::BakedLight>,
 }
 
 impl Default for Scene {
@@ -1993,6 +2004,8 @@ impl Default for Scene {
             ies_profiles: Vec::new(),
             ies_version: 0,
             sky_ibl: None,
+            mesh_lightmap_uvs: Vec::new(),
+            baked_light: None,
         }
     }
 }
@@ -2105,6 +2118,23 @@ impl Scene {
         id
     }
 
+    /// Returns the packed `[u, v]` lightmap UV float slice for `mesh` (empty if none).
+    pub fn mesh_lightmap_uvs(&self, mesh: MeshId) -> &[f32] {
+        self.mesh_lightmap_uvs
+            .get(mesh.0 as usize)
+            .map(Vec::as_slice)
+            .unwrap_or(&[])
+    }
+
+    /// Attaches packed `[u, v]` lightmap UV coordinates (2 floats per vertex) to `mesh`.
+    pub fn set_mesh_lightmap_uvs(&mut self, mesh: MeshId, uvs: Vec<f32>) {
+        let idx = mesh.0 as usize;
+        if self.mesh_lightmap_uvs.len() <= idx {
+            self.mesh_lightmap_uvs.resize_with(idx + 1, Vec::new);
+        }
+        self.mesh_lightmap_uvs[idx] = uvs;
+    }
+
     /// Places `mesh` with `transform` and `material`; visible, not pickable.
     pub fn add_node(&mut self, mesh: MeshId, transform: Mat4, material: Material) -> NodeId {
         self.nodes.push(Node {
@@ -2116,6 +2146,7 @@ impl Scene {
             visible: true,
             pick: None,
             lod: Vec::new(),
+            baked_lightmap: true,
         });
         NodeId(self.nodes.len() - 1)
     }

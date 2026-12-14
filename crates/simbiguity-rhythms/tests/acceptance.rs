@@ -10,8 +10,11 @@ use simbiguity_rhythms::{
     peak_frequency_hz, power_spectrum, FrequencyDistribution, JansenRit, JansenRitInput,
     JansenRitParams, Pair, PairMode, PhaseNetwork, WilsonCowan, WilsonCowanParams,
 };
+use simbiguity_signals::{
+    baseline_correct, default_welch_segment_len, peak_frequency_in_band, welch_psd,
+};
 
-// Verifies that two coupled oscillators with Δω = 0.5 and K = 1.0 lock at φ* = asin(0.5) = 30°.
+/// Verifies that two coupled oscillators with Δω = 0.5 and K = 1.0 lock at φ* = asin(0.5) = 30°.
 #[test]
 #[allow(clippy::approx_constant)]
 fn pair_locks_at_thirty_degrees() {
@@ -36,7 +39,7 @@ fn pair_locks_at_thirty_degrees() {
     );
 }
 
-// Verifies that when K < |Δω|, two oscillators beat with exact Adler period T = 2π / √(Δω² − K²).
+/// Verifies that when K < |Δω|, two oscillators beat with exact Adler period T = 2π / √(Δω² − K²).
 #[test]
 fn pair_beats_when_too_weak() {
     // Δω = 0.5 rad/s, K = 0.3 rad/s → exact beat period T = 2π / √(0.25 − 0.09) = 15.708 s (±0.5%).
@@ -70,7 +73,7 @@ fn pair_beats_when_too_weak() {
     );
 }
 
-// Verifies that anti-phase coupling locks two oscillators near 180° opposition (Huygens clocks).
+/// Verifies that anti-phase coupling locks two oscillators near 180° opposition (Huygens clocks).
 #[test]
 fn pair_anti_phase_locks_in_opposition() {
     // Huygens anti-phase coupling: Δω = 0.25, K = 1.2 → φ* = wrap(π + asin(0.25/1.2)).
@@ -94,7 +97,7 @@ fn pair_anti_phase_locks_in_opposition() {
     );
 }
 
-// Verifies that a 2000-oscillator Lorentzian Kuramoto network stays incoherent (r <= 0.1) below K_c.
+/// Verifies that a 2000-oscillator Lorentzian Kuramoto network stays incoherent (r <= 0.1) below K_c.
 #[test]
 fn kuramoto_below_critical_stays_incoherent() {
     // Lorentzian γ = 0.5 (K_c = 1.0), K = 0.5, N = 2000 → r ≤ 0.1.
@@ -113,7 +116,7 @@ fn kuramoto_below_critical_stays_incoherent() {
     assert!(r <= 0.1, "expected incoherent r <= 0.1, got {r:.4}");
 }
 
-// Verifies that above K_c, a 2000-oscillator Lorentzian Kuramoto network matches r = √(1 − K_c/K).
+/// Verifies that above K_c, a 2000-oscillator Lorentzian Kuramoto network matches r = √(1 − K_c/K).
 #[test]
 #[allow(clippy::approx_constant)]
 fn kuramoto_order_above_critical() {
@@ -147,7 +150,7 @@ fn kuramoto_order_above_critical() {
     );
 }
 
-// Verifies that Jansen-Rit 1995 parameters generate a ~10 Hz alpha rhythm that breaks up at p = 600.
+/// Verifies that Jansen-Rit 1995 parameters generate a ~10 Hz alpha rhythm that breaks up at p = 600.
 #[test]
 fn jansen_rit_makes_alpha() {
     // Classic Jansen & Rit (1995) parameters produce a ~10 Hz (±2 Hz) alpha peak,
@@ -168,6 +171,19 @@ fn jansen_rit_makes_alpha() {
     assert!(
         (peak_hz - 10.0).abs() <= 2.0,
         "expected alpha peak near 10 ± 2 Hz, got {peak_hz:.2} Hz"
+    );
+
+    // Cross-check directly against simbiguity-signals so the alpha peak is provably measured through it.
+    let centered = baseline_correct(&trace, trace.len()).expect("valid baseline correction");
+    let sig_psd = welch_psd(&centered, fs, default_welch_segment_len(centered.len()))
+        .expect("valid signals Welch PSD");
+    let sig_peak = peak_frequency_in_band(&sig_psd, sig_psd.df_hz, fs * 0.5)
+        .expect("valid band peak")
+        .expect("non-empty band")
+        .0;
+    assert!(
+        (peak_hz - sig_peak).abs() < 1e-12,
+        "rhythms peak ({peak_hz}) must match simbiguity-signals ({sig_peak})"
     );
 
     let psd = power_spectrum(&trace, fs).expect("valid PSD");
@@ -208,7 +224,7 @@ fn jansen_rit_makes_alpha() {
     );
 }
 
-// Verifies that Wilson-Cowan excitatory-inhibitory populations sustain limit cycles and restore exactly.
+/// Verifies that Wilson-Cowan excitatory-inhibitory populations sustain limit cycles and restore exactly.
 #[test]
 fn wilson_cowan_oscillates_and_restores() {
     let mut wc = WilsonCowan::new(WilsonCowanParams::oscillatory(), 7).expect("valid WC params");
@@ -253,7 +269,7 @@ fn wilson_cowan_oscillates_and_restores() {
     assert_eq!(wc.state(), &final_first);
 }
 
-// Verifies bit-identical determinism across repeated seeded runs of noisy oscillators and cortex models.
+/// Verifies bit-identical determinism across repeated seeded runs of noisy oscillators and cortex models.
 #[test]
 fn same_seed_same_rhythm() {
     // Bit-identical rerun across stochastic Kuramoto, Pair, Wilson–Cowan, and Jansen–Rit.
@@ -299,4 +315,29 @@ fn same_seed_same_rhythm() {
     let identical: u8 =
         u8::from(k1.state() == k2.state() && p1.state() == p2.state() && j1.state() == j2.state());
     assert_eq!(identical, 1);
+}
+
+/// No custom FFT or PSD implementation remains in simbiguity-rhythms source files.
+#[test]
+fn spectrum_code_in_rhythms() {
+    let src_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let forbidden = ["fft_in_place", "FftPlan", "simbiguity_math::fft"];
+    let mut hits = Vec::new();
+    for entry in std::fs::read_dir(&src_dir).expect("read rhythms src dir") {
+        let path = entry.expect("dir entry").path();
+        if path.extension().and_then(|s| s.to_str()) != Some("rs") {
+            continue;
+        }
+        let text = std::fs::read_to_string(&path).expect("read rhythms source file");
+        for needle in forbidden {
+            if text.contains(needle) {
+                hits.push(format!("{}: {}", path.display(), needle));
+            }
+        }
+    }
+    assert_eq!(
+        hits.len(),
+        0,
+        "custom FFT/PSD code still present in simbiguity-rhythms: {hits:?}"
+    );
 }

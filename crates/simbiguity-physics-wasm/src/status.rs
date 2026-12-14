@@ -42,7 +42,9 @@ pub extern "C" fn physics_last_error_len() -> u32 {
 mod tests {
     use super::*;
 
-    /// Test status fail
+    /// `fail` returns the status code it was given and stores the message
+    /// where JavaScript can read it: the length export reports the 10 bytes
+    /// of "test error" and the pointer export is non-null.
     #[test]
     fn test_status_fail() {
         let code = fail(ERR_HANDLE, String::from("test error"));

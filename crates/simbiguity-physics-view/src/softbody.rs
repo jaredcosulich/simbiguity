@@ -378,7 +378,11 @@ impl SoftBodies {
                 // centre stays above rod_y so neither rod can ever pass over its top.
                 if let Some(lever) = self.world.bodies.get_mut(1) {
                     let target_y = if self.pressing { 0.542 } else { 0.635 };
-                    let dy = (target_y - lever.position.y).clamp(-0.10 * dt, 0.28 * dt);
+                    let dy = simbiguity_math::clamp_f64(
+                        target_y - lever.position.y,
+                        -0.10 * dt,
+                        0.28 * dt,
+                    );
                     lever.position.y += dy;
                     lever.linear_velocity = Vec3::new(0.0, dy / dt, 0.0);
                 }

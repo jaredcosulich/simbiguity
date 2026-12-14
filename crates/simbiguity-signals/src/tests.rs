@@ -7,11 +7,11 @@ use simbiguity_math::float;
 
 use crate::{
     alias_frequency, analytic_signal, average_epochs, band_power, baseline_correct, coherence,
-    cross_correlation, extract_epochs, extract_epochs_samples, filtfilt, filtfilt_biquad,
-    instantaneous_amplitude, instantaneous_phase, iqr, median, nyquist_hz, peak_frequency,
-    peak_frequency_in_band, phase_locking_value, plv_from_phases, quantile, resample, rms,
-    robust_scale, sample_sine, total_power, welch_psd, welch_psd_with_window, window_weights,
-    Biquad, Cascade, Psd, Signal, SignalError, Window, BUTTERWORTH_Q,
+    cross_correlation, default_welch_segment_len, extract_epochs, extract_epochs_samples, filtfilt,
+    filtfilt_biquad, instantaneous_amplitude, instantaneous_phase, iqr, median, nyquist_hz,
+    peak_frequency, peak_frequency_in_band, phase_locking_value, plv_from_phases, quantile,
+    resample, rms, robust_scale, sample_sine, total_power, welch_psd, welch_psd_with_window,
+    window_weights, Biquad, Cascade, Psd, Signal, SignalError, Window, BUTTERWORTH_Q,
 };
 
 /// Minimal deterministic PRNG (SplitMix64 + Box-Muller) so `simbiguity-signals`
@@ -58,7 +58,7 @@ impl LocalRng {
 
 // ── Plan Acceptance Values (all 9 rows) ──────────────────────────────────────
 
-// Acceptance value: a 130 Hz tone sampled at 200 Hz aliases exactly to 70 Hz and peaks at 70 Hz in Welch PSD.
+/// Acceptance value: a 130 Hz tone sampled at 200 Hz aliases exactly to 70 Hz and peaks at 70 Hz in Welch PSD.
 #[test]
 fn tone_above_nyquist_aliases() {
     let f_alias = alias_frequency(130.0, 200.0).expect("valid alias query");
@@ -76,7 +76,7 @@ fn tone_above_nyquist_aliases() {
     );
 }
 
-// Acceptance value: a 2nd-order Butterworth low-pass at 30 Hz (fs = 200 Hz) has gain 1/sqrt(2) (~0.7071) at cutoff.
+/// Acceptance value: a 2nd-order Butterworth low-pass at 30 Hz (fs = 200 Hz) has gain 1/sqrt(2) (~0.7071) at cutoff.
 #[test]
 #[allow(clippy::approx_constant)]
 fn butterworth_gain_at_cutoff() {
@@ -104,7 +104,7 @@ fn butterworth_gain_at_cutoff() {
     );
 }
 
-// Acceptance value: a 50 Hz Q=30 notch at 200 Hz attenuates a unit 50 Hz sine to <= 0.01 steady-state amplitude.
+/// Acceptance value: a 50 Hz Q=30 notch at 200 Hz attenuates a unit 50 Hz sine to <= 0.01 steady-state amplitude.
 #[test]
 fn notch_removes_mains_hum() {
     let rate = 200.0;
@@ -120,7 +120,7 @@ fn notch_removes_mains_hum() {
     );
 }
 
-// Acceptance value: the 50 Hz Q=30 notch leaves a 10 Hz alpha tone essentially untouched (gain 1.0 +- 0.01).
+/// Acceptance value: the 50 Hz Q=30 notch leaves a 10 Hz alpha tone essentially untouched (gain 1.0 +- 0.01).
 #[test]
 fn notch_keeps_alpha() {
     let rate = 200.0;
@@ -132,7 +132,7 @@ fn notch_keeps_alpha() {
     );
 }
 
-// Acceptance value: integrated Welch PSD of a unit 10 Hz sine equals its 0.5 mean square within 1% (Parseval).
+/// Acceptance value: integrated Welch PSD of a unit 10 Hz sine equals its 0.5 mean square within 1% (Parseval).
 #[test]
 fn welch_power_matches_parseval() {
     let rate = 200.0;
@@ -145,7 +145,7 @@ fn welch_power_matches_parseval() {
     );
 }
 
-// Acceptance value: averaging 100 seeded unit-variance white-noise trials shrinks RMS noise to 0.1 +- 0.01 (1/sqrt(N)).
+/// Acceptance value: averaging 100 seeded unit-variance white-noise trials shrinks RMS noise to 0.1 +- 0.01 (1/sqrt(N)).
 #[test]
 fn averaging_shrinks_noise_by_root_n() {
     let mut rng = LocalRng::new(0x516A_1001);
@@ -167,7 +167,7 @@ fn averaging_shrinks_noise_by_root_n() {
     );
 }
 
-// Acceptance value: phase-locking value of a sinusoid with itself is 1.0 +- 1e-6.
+/// Acceptance value: phase-locking value of a sinusoid with itself is 1.0 +- 1e-6.
 #[test]
 fn identical_phases_lock_fully() {
     let sig = sample_sine(10.0, 1.0, 0.3, 200.0, 512).expect("valid sine");
@@ -178,7 +178,7 @@ fn identical_phases_lock_fully() {
     );
 }
 
-// Acceptance value: UBM robust scaling clips a 1e6 outlier spike to <= 20 while preserving bulk signal scale.
+/// Acceptance value: UBM robust scaling clips a 1e6 outlier spike to <= 20 while preserving bulk signal scale.
 #[test]
 fn robust_scaling_clips_a_spike() {
     let mut samples: Vec<f64> = (0..1000)
@@ -200,7 +200,7 @@ fn robust_scaling_clips_a_spike() {
     );
 }
 
-// Acceptance value: forward-backward filtfilt of a 10 Hz sine through a 30 Hz low-pass introduces zero phase shift (<= 1e-3 rad).
+/// Acceptance value: forward-backward filtfilt of a 10 Hz sine through a 30 Hz low-pass introduces zero phase shift (<= 1e-3 rad).
 #[test]
 fn filtfilt_has_zero_phase() {
     let rate = 200.0;
@@ -228,7 +228,7 @@ fn filtfilt_has_zero_phase() {
 
 // ── Additional coverage across every module & error branch ───────────────────
 
-// Verifies Signal constructor validation, Nyquist/duration accessors, and rejection of bad rates or NaN samples.
+/// Verifies Signal constructor validation, Nyquist/duration accessors, and rejection of bad rates or NaN samples.
 #[test]
 fn signal_struct_helpers_and_validation() {
     let sig = Signal::new(200.0, vec![0.0; 100]).expect("valid Signal");
@@ -248,7 +248,7 @@ fn signal_struct_helpers_and_validation() {
     ));
 }
 
-// Verifies Nyquist, multi-fold aliasing, DC/tone preservation during windowed-sinc resampling, and invalid-input errors.
+/// Verifies Nyquist, multi-fold aliasing, DC/tone preservation during windowed-sinc resampling, and invalid-input errors.
 #[test]
 fn sampling_nyquist_alias_and_resample() {
     assert_eq!(nyquist_hz(250.0), Ok(125.0));
@@ -305,7 +305,7 @@ fn sampling_nyquist_alias_and_resample() {
     ));
 }
 
-// Verifies high-pass, band-pass, coefficient round-trip, 4th-order Butterworth cascade, empty filtfilt, and filter errors.
+/// Verifies high-pass, band-pass, coefficient round-trip, 4th-order Butterworth cascade, empty filtfilt, and filter errors.
 #[test]
 fn biquad_and_cascade_responses_and_errors() {
     let rate = 200.0;
@@ -383,7 +383,7 @@ fn biquad_and_cascade_responses_and_errors() {
     ));
 }
 
-// Verifies all four taper windows, Welch band power, in-band peak detection, and invalid window/band error paths.
+/// Verifies all four taper windows, Welch band power, in-band peak detection, and invalid window/band error paths.
 #[test]
 fn spectrum_windows_band_power_and_errors() {
     for kind in [
@@ -440,7 +440,7 @@ fn spectrum_windows_band_power_and_errors() {
     ));
 }
 
-// Verifies time-locked epoch extraction, pre-event baseline subtraction, ensemble averaging, and invalid-epoch errors.
+/// Verifies time-locked epoch extraction, pre-event baseline subtraction, ensemble averaging, and invalid-epoch errors.
 #[test]
 fn epochs_extraction_baseline_and_errors() {
     let rate = 100.0;
@@ -476,7 +476,7 @@ fn epochs_extraction_baseline_and_errors() {
     ));
 }
 
-// Verifies PLV with constant offset vs detune, non-pow2 Hilbert envelope, Welch coherence, cross-correlation, and pair errors.
+/// Verifies PLV with constant offset vs detune, non-pow2 Hilbert envelope, Welch coherence, cross-correlation, and pair errors.
 #[test]
 fn sync_xcorr_coherence_hilbert_and_plv() {
     let rate = 200.0;
@@ -540,7 +540,7 @@ fn sync_xcorr_coherence_hilbert_and_plv() {
     ));
 }
 
-// Verifies quantiles, median, IQR, constant-channel robust scaling safety, and Display formatting of every SignalError variant.
+/// Verifies quantiles, median, IQR, constant-channel robust scaling safety, and Display formatting of every SignalError variant.
 #[test]
 fn scaling_quantiles_and_error_display() {
     let data = [10.0, 2.0, 8.0, 4.0, 6.0];
@@ -589,4 +589,31 @@ fn scaling_quantiles_and_error_display() {
     for err in variants {
         assert!(!format!("{err}").is_empty());
     }
+}
+
+/// Default Welch segment lengths pick safe power-of-two window sizes across empty, short, boundary, and large inputs and round-trip cleanly through Welch PSD.
+#[test]
+fn default_welch_segment_len_boundaries_and_psd() {
+    assert_eq!(default_welch_segment_len(0), 0);
+    assert_eq!(default_welch_segment_len(1), 1);
+    assert_eq!(default_welch_segment_len(2), 2);
+    assert_eq!(default_welch_segment_len(3), 2);
+    assert_eq!(default_welch_segment_len(4), 4);
+    assert_eq!(default_welch_segment_len(256), 256);
+    assert_eq!(default_welch_segment_len(511), 256);
+    assert_eq!(default_welch_segment_len(512), 256);
+    assert_eq!(default_welch_segment_len(1024), 512);
+    assert_eq!(default_welch_segment_len(2048), 1024);
+    assert_eq!(
+        default_welch_segment_len(usize::MAX),
+        1usize << (usize::BITS - 2)
+    );
+
+    let rate = 256.0;
+    let sig = sample_sine(10.0, 1.0, 0.0, rate, 1024).expect("valid 10 Hz sine");
+    let seg = default_welch_segment_len(sig.len());
+    assert_eq!(seg, 512);
+    let psd = welch_psd(&sig, rate, seg).expect("default segment length valid for welch_psd");
+    let (peak_hz, _) = peak_frequency(&psd).expect("non-empty PSD");
+    assert!(float::abs(peak_hz - 10.0) < 1e-9, "got {peak_hz}");
 }

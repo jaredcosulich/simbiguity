@@ -8,6 +8,12 @@ import {
   flagshipClass,
   flagshipReadoutsFromArray,
 } from "./flagship-bridge.js";
+import {
+  createFlagshipHandle,
+  loadFlagshipBake,
+  readFlagshipMeshes,
+  readFlagshipTextures,
+} from "./flagship-bridge-io.js";
 
 describe("flagshipReadoutsFromArray", () => {
   // Decodes all 13 numeric slots into named camera, lighting, geometry, seed and adaptation fields.
@@ -156,5 +162,102 @@ describe("flagshipClass", () => {
     assert.equal(calls[0][0], "new");
     assert.ok(calls.some(([op, h, dt]) => op === "stepExposure" && h === 7 && dt === 0.05));
     assert.equal(calls[calls.length - 1][0], "free");
+  });
+
+  // Uses fast baked construction, reads lightmap UVs, uploads sbbake bytes with alloc/free, and forwards mixing controls.
+  it("supports fast baked init lightmap UVs loadBake and live mixing exports", () => {
+    const memory = new WebAssembly.Memory({ initial: 1 });
+    const lm = new Float32Array(memory.buffer, 1024, 4);
+    lm.set([0.1, 0.2, 0.8, 0.9]);
+    const calls = [];
+    let copiedBake = null;
+    const exports = {
+      memory,
+      render_flagship_new: () => {
+        throw new Error("should use fast baked constructor");
+      },
+      render_flagship_new_baked: (p, m, s) => {
+        calls.push(["newBaked", p, m, s]);
+        return 11;
+      },
+      render_flagship_mesh_count: () => 1,
+      render_flagship_mesh_vertices_len: () => 6,
+      render_flagship_mesh_vertices_ptr: () => 0,
+      render_flagship_mesh_indices_len: () => 3,
+      render_flagship_mesh_indices_ptr: () => 64,
+      render_flagship_mesh_surface_len: () => 0,
+      render_flagship_mesh_surface_ptr: () => 0,
+      render_flagship_mesh_lightmap_uv_len: () => 4,
+      render_flagship_mesh_lightmap_uv_ptr: () => 1024,
+      render_mem_alloc: (len) => {
+        calls.push(["alloc", len]);
+        return 2048;
+      },
+      render_mem_free: (ptr, len) => {
+        calls.push(["freeMem", ptr, len]);
+      },
+      render_flagship_load_bake: (h, ptr, len) => {
+        copiedBake = [...new Uint8Array(memory.buffer, ptr, len)];
+        calls.push(["loadBake", h, len]);
+        return 0;
+      },
+      render_flagship_set_bake_enabled: (h, en) => {
+        calls.push(["setBakeEnabled", h, en]);
+        return 0;
+      },
+      render_flagship_set_light_scales: (h, ...s) => {
+        calls.push(["setLightScales", h, ...s]);
+        return 0;
+      },
+      render_flagship_set_carried_box: (h, t) => {
+        calls.push(["setCarriedBox", h, t]);
+        return 0;
+      },
+      render_flagship_set_ev100: (h, ev) => {
+        calls.push(["setEv100", h, ev]);
+        return 0;
+      },
+    };
+    const Flagship = flagshipClass(exports, (n) => n);
+    const v = new Flagship({ preset: "lamplight", mode: "room", seed: 101, baked: true });
+    const [mesh] = v.meshes();
+    assert.deepEqual([...mesh.lightmapUvs].map((x) => Math.round(x * 10)), [1, 2, 8, 9]);
+    v.loadBake(new Uint8Array([83, 66, 66, 75]));
+    v.setBakeEnabled(true);
+    v.setLightScales(0, 0.3, 0, 0, 0);
+    v.setCarriedBox(0.5);
+    v.setEv100(2.4);
+    assert.deepEqual(copiedBake, [83, 66, 66, 75]);
+    assert.deepEqual(calls, [
+      ["newBaked", FLAGSHIP_PRESETS.lamplight, FLAGSHIP_MODES.room, 101],
+      ["alloc", 4],
+      ["loadBake", 11, 4],
+      ["freeMem", 2048, 4],
+      ["setBakeEnabled", 11, 1],
+      ["setLightScales", 11, 0, 0.3, 0, 0, 0],
+      ["setCarriedBox", 11, 0.5],
+      ["setEv100", 11, 2.4],
+    ]);
+
+    // Direct calls to flagship-bridge-io helpers verify handle, mesh, texture, and bake IO.
+    const texExports = {
+      ...exports,
+      render_flagship_texture_count: () => 1,
+      render_flagship_texture_width: () => 1,
+      render_flagship_texture_height: () => 1,
+      render_flagship_texture_srgb: () => 1,
+      render_flagship_texture_pixels_len: () => 4,
+      render_flagship_texture_pixels_ptr: () => 0,
+    };
+    const hDirect = createFlagshipHandle(
+      texExports,
+      { preset: "lamplight", mode: "room", seed: 101, baked: true },
+      FLAGSHIP_PRESETS,
+      FLAGSHIP_MODES,
+    );
+    assert.equal(hDirect, 11);
+    assert.equal(readFlagshipMeshes(texExports, (n) => n, hDirect).length, 1);
+    assert.equal(readFlagshipTextures(texExports, (n) => n, hDirect).length, 1);
+    loadFlagshipBake(texExports, (n) => n, hDirect, new Uint8Array([1, 2, 3, 4]));
   });
 });

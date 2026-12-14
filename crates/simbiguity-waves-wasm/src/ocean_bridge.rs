@@ -71,7 +71,7 @@ pub extern "C" fn waves_ocean_new(
     match OceanWorld::new(wind_speed, depth, fetch, hour, u64::from(seed)) {
         Ok(w) => insert_ocean(w),
         Err(e) => {
-            fail(ERR_PARAM, e.to_string());
+            fail(ERR_PARAM, crate::wave_error_message(e));
             0
         }
     }
@@ -103,7 +103,7 @@ pub extern "C" fn waves_ocean_set_params(
 ) -> i32 {
     with_ocean_status(h, |w| match w.set_params(wind_speed, depth, fetch, hour) {
         Ok(()) => OK,
-        Err(e) => fail(ERR_PARAM, e.to_string()),
+        Err(e) => fail(ERR_PARAM, crate::wave_error_message(e)),
     })
 }
 

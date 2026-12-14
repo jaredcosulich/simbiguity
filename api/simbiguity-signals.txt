@@ -61,7 +61,7 @@ lib.rs: pub use error::SignalError
 lib.rs: pub use filter::{filtfilt, filtfilt_biquad, Biquad, Cascade, BUTTERWORTH_Q}
 lib.rs: pub use sampling::{alias_frequency, nyquist_hz, resample, sample_sine}
 lib.rs: pub use scaling::{iqr, median, quantile, robust_scale}
-lib.rs: pub use spectrum::{band_power, peak_frequency, peak_frequency_in_band, total_power, welch_psd, welch_psd_with_window, window_weights, Psd, Window}
+lib.rs: pub use spectrum::{band_power, default_welch_segment_len, peak_frequency, peak_frequency_in_band, total_power, welch_psd, welch_psd_with_window, window_weights, Psd, Window}
 lib.rs: pub use sync::{analytic_signal, coherence, cross_correlation, instantaneous_amplitude, instantaneous_phase, phase_locking_value, plv_from_phases, Coherence}
 lib.rs: pub struct Signal
 lib.rs: struct Signal :: pub rate_hz: f64
@@ -89,6 +89,7 @@ spectrum.rs: pub struct Psd
 spectrum.rs: struct Psd :: pub frequencies_hz: Vec<f64>
 spectrum.rs: struct Psd :: pub power: Vec<f64>
 spectrum.rs: struct Psd :: pub df_hz: f64
+spectrum.rs: pub fn default_welch_segment_len(sample_count: usize) -> usize
 spectrum.rs: pub fn welch_psd(samples: &[f64], rate_hz: f64, segment_len: usize) -> Result<Psd, SignalError>
 spectrum.rs: pub fn welch_psd_with_window(samples: &[f64], rate_hz: f64, segment_len: usize, overlap: usize, window: Window) -> Result<Psd, SignalError>
 spectrum.rs: pub fn total_power(psd: &Psd) -> f64

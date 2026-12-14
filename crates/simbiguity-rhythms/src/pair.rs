@@ -297,7 +297,9 @@ impl Snapshot for Pair {
 mod tests {
     use super::*;
 
-    // Verifies angle wrapping boundaries, runtime PairInput updates, and snapshot restore.
+    /// Angle-wrapping helpers keep phases within `(-pi, pi]` and `[0, 2*pi)`,
+    /// and `Pair` applies runtime coupling/mode/frequency updates and restores
+    /// snapshots cleanly.
     #[test]
     fn angle_wrapping_and_pair_inputs_and_snapshot() {
         assert!((wrap_signed_pi(3.0 * PI) - PI).abs() < 1e-12);

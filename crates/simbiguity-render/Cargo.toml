@@ -11,7 +11,19 @@ authors.workspace = true
 rust-version.workspace = true
 
 [features]
-default = []
+default = ["probes", "baked-light", "clouds", "outdoor", "sss", "transmission"]
+# GI irradiance probe auto-placement, atlas upload, and shader uniforms.
+probes = []
+# Per-light path-traced baked lightmaps, reflection probes, and irradiance volumes.
+baked-light = []
+# Volumetric cloud shadow, ray-march, and composite passes.
+clouds = []
+# Outdoor world passes: clipmap terrain, transform-instanced meshes/impostors, GPU grass, and ocean.
+outdoor = []
+# Subsurface scattering (Burley diffusion blur and back-face thickness pre-pass).
+sss = []
+# Optical transmission (refractive background copy, thickness depth pass, and Beer-Lambert draw).
+transmission = []
 std = [
     "simbiguity-math/std",
     "simbiguity-core/std",
@@ -33,3 +45,11 @@ simbiguity-materials = { path = "../simbiguity-materials", version = "0.2.0" }
 simbiguity-core = { path = "../simbiguity-core", version = "0.2.0" }
 # Procedural PBR texture generators (presentation layer: allowed).
 simbiguity-texture = { path = "../simbiguity-texture", version = "0.2.0" }
+
+[dev-dependencies]
+simbiguity-core = { path = "../simbiguity-core", version = "0.2.0", features = ["std"] }
+
+# `cargo llvm-cov` compiles with `--cfg coverage`; declaring it lets a test
+# leave out wall-clock budgets that an instrumented build cannot meet.
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(coverage)"] }

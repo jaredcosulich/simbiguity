@@ -34,7 +34,6 @@ def _empty_mode_table():
         "commitSlugs": [],
         "pushSlugs": [],
         "previewRequiredSlugs": [],
-        "testEditSlugs": [],
         "testRunSlugs": [],
         "noTestSlugs": {},
     }
@@ -135,10 +134,6 @@ def load_step_metadata(project_dir):
             "commitSlugs": _string_list(mode_raw.get("commitSlugs")),
             "pushSlugs": _string_list(mode_raw.get("pushSlugs")),
             "previewRequiredSlugs": _string_list(mode_raw.get("previewRequiredSlugs")),
-            # Additive within v3, like `noTestSlugs`. Absent → empty list →
-            # no slug admits test-only edits, which is the pre-existing
-            # refusal, never a production edit let through.
-            "testEditSlugs": _string_list(mode_raw.get("testEditSlugs")),
             # v3 projection. Absent in a v1/v2 cache → empty list → the
             # pretool hook treats test runs as ungated (degrade to "allow"),
             # never "block every test run".
@@ -204,6 +199,25 @@ def mode_display_prefix(mode):
     if known:
         return known
     return mode.replace("-", " ").replace("_", " ").title()
+
+
+def step_header_lines(mode, step, total_steps, label, feature):
+    """The `Editor Mode — …` banner for the active step, as a list of lines.
+
+    Mirrors `step_header_lines` in `_step_metadata.py`. With NO table
+    (`total_steps == 0`: the cache is missing or unreadable) it never invents
+    `Step N/0 (Unknown)`, the banner a fresh project's whole first cycle ran
+    under with every gate off. It names the step and says how to restore
+    the gates."""
+    prefix = mode_display_prefix(mode)
+    if total_steps:
+        return [f'Editor Mode — {prefix} Step {step}/{total_steps} ({label}): "{feature}"']
+    return [
+        f'Editor Mode — {prefix} Step {step}: "{feature}"',
+        f"Step gates are unavailable: {CACHE_REL_PATH} is missing or unreadable. "
+        "Run codeyam-editor editor verify-build to restore them "
+        "(the next codeyam-editor editor advance also does).",
+    ]
 
 
 def resolve_mode(state, metadata):
@@ -457,7 +471,7 @@ def main():
     step_labels = mode_table["labels"]
     step_restrictions = mode_table["restrictions"]
     label = step_labels.get(step, "Unknown")
-    mode_prefix = mode_display_prefix(mode)
+    header_lines = step_header_lines(mode, step, total_steps, label, feature)
 
     if not step:
         print(json.dumps({}))
@@ -536,17 +550,18 @@ def main():
     # live URL" is a config/hosting request that a `step 1` fallback drags
     # through the whole build workflow. `assist-triage` classifies it and
     # hands off to the build flow itself when it really is one.
-    next_cmd = (
-        f"codeyam-editor editor step {step + 1}"
-        if step < total_steps
-        else "codeyam-editor editor step --slug assist-triage --mode assist"
-    )
+    # With no table the total is unknown; `advance` knows, and it also
+    # restores the missing cache.
+    if not total_steps:
+        next_cmd = "codeyam-editor editor advance"
+    elif step < total_steps:
+        next_cmd = f"codeyam-editor editor step {step + 1}"
+    else:
+        next_cmd = "codeyam-editor editor step --slug assist-triage --mode assist"
 
     # ── BeforeAgent: inject step context ──────────────────────────
     if event_type == "before_agent":
-        lines = [
-            f'Editor Mode — {mode_prefix} Step {step}/{total_steps} ({label}): "{feature}"',
-        ]
+        lines = list(header_lines)
 
         # The step directives only change when the step does, so a later
         # prompt in the same step gets the header line alone.
@@ -613,7 +628,7 @@ def main():
     if event_type == "after_agent":
         lines = []
         if feature and feature != "No feature":
-            lines.append(f'Editor Mode — {mode_prefix} Step {step}/{total_steps} ({label}): "{feature}"')
+            lines.extend(header_lines)
         
         if restriction:
             lines.append(restriction)

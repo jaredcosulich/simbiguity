@@ -63,16 +63,18 @@ impl NiceTicks {
     /// Formats a tick as text with just enough decimals for the given `step`
     /// (0 decimals for steps of 1 or more, up to 3 for very small steps).
     pub fn format_tick(tick: f64, step: f64) -> alloc::string::String {
-        use alloc::format;
-        if step >= 1.0 {
-            format!("{:.0}", tick)
+        let decimals = if step >= 1.0 {
+            0
         } else if step >= 0.1 {
-            format!("{:.1}", tick)
+            1
         } else if step >= 0.01 {
-            format!("{:.2}", tick)
+            2
         } else {
-            format!("{:.3}", tick)
-        }
+            3
+        };
+        let mut out = alloc::string::String::with_capacity(16);
+        crate::num_fmt::push_fixed_f64(&mut out, tick, decimals, false);
+        out
     }
 }
 
@@ -94,5 +96,16 @@ mod tests {
     fn ticks_terminate_at_huge_magnitudes() {
         let (ticks, _) = NiceTicks::compute(1e17, 1e17 + 16.0, 5);
         assert!(ticks.len() <= 20);
+    }
+
+    /// Verifies `NiceTicks::format_tick` picks 0, 1, 2, or 3 decimal places
+    /// based on the tick step size, handling negative values and suppressing `-0`.
+    #[test]
+    fn format_tick_selects_decimals_by_step_size() {
+        assert_eq!(NiceTicks::format_tick(10.0, 2.0), "10");
+        assert_eq!(NiceTicks::format_tick(-2.5, 0.5), "-2.5");
+        assert_eq!(NiceTicks::format_tick(0.25, 0.05), "0.25");
+        assert_eq!(NiceTicks::format_tick(0.005, 0.002), "0.005");
+        assert_eq!(NiceTicks::format_tick(-0.0, 0.1), "0.0");
     }
 }

@@ -61,6 +61,36 @@ pub fn triplanar_weights(normal: Vec3) -> [f64; 3] {
     [wx / sum, wy / sum, wz / sum]
 }
 
+/// Effective perceptual roughness for a normal-mapped catalog material after
+/// applying Toksvig normal-map variance (weighted by `normal_strength ∈ [0, 1]`)
+/// and Tokuyoshi & Kaplanyan (2019) screen-space normal derivatives (`dn_dx`,
+/// `dn_dy`).
+///
+/// When `normal_strength <= 0.0`, the normal map contributes zero Toksvig
+/// variance (effective filtered normal length `1.0`), leaving only geometric
+/// screen-space normal variation. On a flat surface with a constant normal,
+/// returns `roughness.clamp(MIN_ROUGHNESS, 1.0)` unchanged.
+/// Mirrors `site/js/shaders/pbr.frag`'s planar and triplanar specular AA paths.
+pub fn catalog_specular_aa_roughness(
+    roughness: f64,
+    normal_strength: f64,
+    filtered_normal_len: f64,
+    dn_dx: Vec3,
+    dn_dy: Vec3,
+) -> f64 {
+    let strength = if normal_strength.is_finite() {
+        normal_strength.clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
+    let eff_len = if filtered_normal_len.is_finite() {
+        1.0 + (filtered_normal_len.clamp(0.0, 1.0) - 1.0) * strength
+    } else {
+        1.0
+    };
+    crate::brdf::specular_aa_roughness(roughness, eff_len, dn_dx, dn_dy)
+}
+
 /// Deterministic UV offset `(du, dv)` derived from an instance `seed`.
 ///
 /// Seed `0` yields `[0.0, 0.0]` (canonical origin); any non-zero seed picks a
@@ -122,6 +152,12 @@ pub enum TextureRecipe {
     Leather,
     /// Plain-weave flax linen.
     Linen,
+    /// Photograph-calibrated woven wool.
+    Wool,
+    /// Photograph-calibrated primed artist's canvas.
+    Canvas,
+    /// Photograph-calibrated worn pine floorboards.
+    PineFloorboards,
     /// Directional brushed steel.
     BrushedSteel,
     /// Flaking iron-oxide rust.
@@ -130,13 +166,15 @@ pub enum TextureRecipe {
 
 impl TextureRecipe {
     /// Resolves the procedural texture recipe for a catalog material `id`
-    /// (reading `Look::texture` from `simbiguity-materials`, plus `"pine"` and
-    /// `"floorboards"`). Returns `None` for materials that have no procedural
-    /// surface generator (such as clear glass or flat rubber).
+    /// (reading `Look::texture` from `simbiguity-materials`, plus `"pine"`,
+    /// `"floorboards"` and `"pine-floorboards"`). Returns `None` for materials
+    /// that have no procedural surface generator (such as clear glass or flat
+    /// rubber).
     pub fn from_catalog_id(id: &str) -> Option<TextureRecipe> {
         match id {
             "pine" => return Some(TextureRecipe::Pine),
             "floorboards" => return Some(TextureRecipe::Floorboards),
+            "pine-floorboards" => return Some(TextureRecipe::PineFloorboards),
             _ => {}
         }
         let key = find_material(id).ok()?.look?.texture?;
@@ -150,15 +188,18 @@ impl TextureRecipe {
             "pine" => Some(TextureRecipe::Pine),
             "walnut" => Some(TextureRecipe::Walnut),
             "floorboards" => Some(TextureRecipe::Floorboards),
+            "pine-floorboards" | "pine floorboards" => Some(TextureRecipe::PineFloorboards),
             "plaster" => Some(TextureRecipe::Plaster),
             "damask" | "damask wallpaper" => Some(TextureRecipe::Damask),
             "brass" => Some(TextureRecipe::Brass),
-            "tarnished brass" => Some(TextureRecipe::TarnishedBrass),
+            "tarnished brass" | "aged brass" => Some(TextureRecipe::TarnishedBrass),
             "marble" => Some(TextureRecipe::Marble),
             "granite" => Some(TextureRecipe::Granite),
             "slate" => Some(TextureRecipe::Slate),
             "leather" => Some(TextureRecipe::Leather),
             "linen" => Some(TextureRecipe::Linen),
+            "wool" | "wool-carpet" => Some(TextureRecipe::Wool),
+            "canvas" | "primed-canvas" => Some(TextureRecipe::Canvas),
             "brushed steel" | "brushed-steel" => Some(TextureRecipe::BrushedSteel),
             "rust" => Some(TextureRecipe::Rust),
             _ => None,
@@ -172,6 +213,7 @@ impl TextureRecipe {
             TextureRecipe::Oak => Preset::Oak.bake(seed, size),
             TextureRecipe::Walnut => Preset::Walnut.bake(seed, size),
             TextureRecipe::Floorboards => Preset::Floorboards.bake(seed, size),
+            TextureRecipe::PineFloorboards => Preset::PineFloorboards.bake(seed, size),
             TextureRecipe::Plaster => Preset::Plaster.bake(seed, size),
             TextureRecipe::Damask => Preset::Damask.bake(seed, size),
             TextureRecipe::Brass => Preset::Brass.bake(seed, size),
@@ -181,6 +223,8 @@ impl TextureRecipe {
             TextureRecipe::Slate => Preset::Slate.bake(seed, size),
             TextureRecipe::Leather => Preset::Leather.bake(seed, size),
             TextureRecipe::Linen => Preset::Linen.bake(seed, size),
+            TextureRecipe::Wool => Preset::Wool.bake(seed, size),
+            TextureRecipe::Canvas => Preset::Canvas.bake(seed, size),
             TextureRecipe::BrushedSteel => Preset::BrushedSteel.bake(seed, size),
             TextureRecipe::Rust => Preset::Rust.bake(seed, size),
         }
@@ -381,7 +425,11 @@ impl MaterialCache {
         wetness: f64,
         seed: u64,
     ) -> Result<Material, MaterialError> {
-        let recipe = TextureRecipe::from_catalog_id(id);
+        let recipe = if id == "brass" && finish == Finish::Worn {
+            Some(TextureRecipe::TarnishedBrass)
+        } else {
+            TextureRecipe::from_catalog_id(id)
+        };
         self.build_material(scene, id, recipe, finish, wetness, seed)
     }
 
@@ -417,6 +465,31 @@ impl MaterialCache {
             scene,
             "oak",
             Some(TextureRecipe::Floorboards),
+            finish,
+            wetness,
+            seed,
+        )?;
+        if triplanar && mat.maps.albedo.is_some() {
+            mat.maps.triplanar = true;
+        }
+        Ok(mat)
+    }
+
+    /// Builds a photograph-calibrated worn pine floorboards [`Material`]
+    /// (catalog `"pine"` surface + [`TextureRecipe::PineFloorboards`] maps)
+    /// with optional triplanar projection.
+    pub fn pine_floorboards(
+        &mut self,
+        scene: &mut Scene,
+        finish: Finish,
+        wetness: f64,
+        seed: u64,
+        triplanar: bool,
+    ) -> Result<Material, MaterialError> {
+        let mut mat = self.build_material(
+            scene,
+            "pine",
+            Some(TextureRecipe::PineFloorboards),
             finish,
             wetness,
             seed,

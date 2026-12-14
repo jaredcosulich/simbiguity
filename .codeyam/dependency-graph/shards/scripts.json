@@ -1,5 +1,63 @@
 {
-  "entities": {},
+  "entities": {
+    "scripts/wasm-size.js::analysis": {
+      "filePath": "scripts/wasm-size.js",
+      "importedBy": [
+        "scripts/wasm-size.js::runBatch"
+      ],
+      "imports": [
+        "scripts/wasm-size/analyze.js::analyzeWasmFile"
+      ],
+      "name": "analysis"
+    },
+    "scripts/wasm-size.js::out": {
+      "filePath": "scripts/wasm-size.js",
+      "importedBy": [],
+      "imports": [
+        "scripts/wasm-size.js::runBatch"
+      ],
+      "name": "out"
+    },
+    "scripts/wasm-size.js::parseCliArgs": {
+      "filePath": "scripts/wasm-size.js",
+      "importedBy": [
+        "scripts/wasm-size.js::{ opts, positional }"
+      ],
+      "imports": [],
+      "name": "parseCliArgs"
+    },
+    "scripts/wasm-size.js::runBatch": {
+      "filePath": "scripts/wasm-size.js",
+      "importedBy": [
+        "scripts/wasm-size.js::out"
+      ],
+      "imports": [
+        "scripts/wasm-size.js::analysis",
+        "scripts/wasm-size.js::unstrippedPathFor",
+        "scripts/wasm-size/analyze.js::analyzeWasmFile",
+        "scripts/wasm-size/analyze.js::detectUnusedCodeFlags",
+        "scripts/wasm-size/budget.js::computeGrowth",
+        "scripts/wasm-size/budget.js::parseBudgetFile"
+      ],
+      "name": "runBatch"
+    },
+    "scripts/wasm-size.js::unstrippedPathFor": {
+      "filePath": "scripts/wasm-size.js",
+      "importedBy": [
+        "scripts/wasm-size.js::runBatch"
+      ],
+      "imports": [],
+      "name": "unstrippedPathFor"
+    },
+    "scripts/wasm-size.js::{ opts, positional }": {
+      "filePath": "scripts/wasm-size.js",
+      "importedBy": [],
+      "imports": [
+        "scripts/wasm-size.js::parseCliArgs"
+      ],
+      "name": "{ opts, positional }"
+    }
+  },
   "files": {
     "scripts/build-site.sh": {
       "importedBy": [],
@@ -24,6 +82,13 @@
     "scripts/invariants_prototype.rs": {
       "importedBy": [],
       "imports": []
+    },
+    "scripts/wasm-size.js": {
+      "importedBy": [],
+      "imports": [
+        "scripts/wasm-size/analyze.js",
+        "scripts/wasm-size/budget.js"
+      ]
     }
   }
 }

@@ -147,10 +147,17 @@ mod tests {
                 .any(|(name, cmd)| *name == "check-all" || cmd.contains("check-all.sh")),
             "staticChecks must no longer run check-all.sh, got {entries:?}"
         );
-        for kept in ["cargo-fmt", "cargo-clippy", "build-site"] {
+        for (kept_name, kept_cmd) in [
+            ("cargo-fmt", "cargo fmt --all -- --check"),
+            (
+                "cargo-clippy",
+                "cargo clippy --workspace --all-targets -- -D warnings",
+            ),
+            ("build-site", "sh scripts/build-site.sh"),
+        ] {
             assert!(
-                entries.iter().any(|(name, _)| *name == kept),
-                "staticChecks must keep {kept}, got {entries:?}"
+                entries.contains(&(kept_name, kept_cmd)),
+                "staticChecks must keep {kept_name} -> {kept_cmd}, got {entries:?}"
             );
         }
     }
@@ -255,6 +262,7 @@ mod tests {
                     "scripts/check-budgets.sh",
                     "site/pkg-budget.txt",
                     "site/bench-budget.txt",
+                    "site/realism-floor.txt",
                 ],
             ),
         ];
@@ -276,6 +284,7 @@ mod tests {
                 "scripts/check-budgets.sh",
                 "site/pkg-budget.txt",
                 "site/bench-budget.txt",
+                "site/realism-floor.txt",
             ] {
                 assert!(
                     !inputs.contains(&build_only),

@@ -573,7 +573,9 @@ mod tests {
         assert!(json.ends_with("]\n"));
     }
 
-    /// Test stats calculations
+    /// For the timings 1 to 100, `compute_stats` reports a median of 51 and a
+    /// 95th percentile of 96, and an empty list gives (0, 0) instead of
+    /// dividing by zero.
     #[test]
     fn stats_calculations() {
         let times: Vec<f64> = (1..=100).map(|x| x as f64).collect();
@@ -584,7 +586,8 @@ mod tests {
         assert_eq!(compute_stats(vec![]), (0.0, 0.0));
     }
 
-    // Ensure bench_fixtures fixture exists and runs properly
+    /// `run_single` runs a named benchmark fixture when it exists (`Lu::decompose
+    /// (n=10)`) and returns `None` for an unknown fixture name.
     #[test]
     fn run_single_runs_fixture_if_exists() {
         let res = super::run_single("Lu::decompose (n=10)");

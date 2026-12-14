@@ -30,9 +30,26 @@ static mut LAST_ERROR: String = String::new();
 static mut LIVE_KURAMOTO: Option<LiveKuramoto> = None;
 static mut LIVE_PAIR: Option<LivePair> = None;
 
+fn write_rhythms_error(out: &mut String, err: &RhythmsError) {
+    out.clear();
+    match err {
+        RhythmsError::EmptyNetwork => out.push_str("oscillator network must not be empty"),
+        RhythmsError::MatrixDimensionMismatch { .. } => {
+            out.push_str("matrix or vector dimension mismatch")
+        }
+        RhythmsError::NonPositiveStep(_) => out.push_str("time step must be finite and positive"),
+        RhythmsError::InvalidParameter { name, .. } => {
+            out.push_str("invalid parameter `");
+            out.push_str(name);
+            out.push('`');
+        }
+        RhythmsError::IndexOutOfRange { .. } => out.push_str("oscillator index out of range"),
+    }
+}
+
 pub(crate) fn set_error(err: RhythmsError) -> i32 {
     unsafe {
-        LAST_ERROR = err.to_string();
+        write_rhythms_error(&mut LAST_ERROR, &err);
     }
     -1
 }
@@ -360,7 +377,9 @@ mod tests {
         }
     }
 
-    // Verifies ABI version, Kuramoto eval/live snapshots, and invalid argument rejection.
+    /// The rhythms WASM bridge exports ABI version 1, runs batch and live
+    /// Kuramoto evaluations, and rejects invalid oscillator counts or step
+    /// sizes with a diagnostic error.
     #[test]
     fn abi_version_and_kuramoto_eval_and_live() {
         assert_eq!(rhythms_abi_version(), 1);
@@ -386,7 +405,9 @@ mod tests {
         }
     }
 
-    // Verifies Adler pair eval/live in-phase locking, anti-phase mode, and validation errors.
+    /// The rhythms WASM bridge computes Adler in-phase locking (`pi/6` at
+    /// `K = 1, detuning = 0.5`), supports anti-phase mode, and rejects invalid
+    /// live or batch inputs.
     #[test]
     fn pair_eval_and_live_in_phase_and_anti_phase() {
         unsafe {
@@ -411,7 +432,8 @@ mod tests {
         }
     }
 
-    // Verifies Jansen-Rit cortex alpha spectrum, Wilson-Cowan oscillations, and parameter checks.
+    /// The rhythms WASM bridge reproduces the ~10 Hz Jansen-Rit alpha peak and
+    /// sustained Wilson-Cowan oscillations while rejecting invalid parameters.
     #[test]
     fn cortex_and_wilson_cowan_eval_and_validation() {
         unsafe {
@@ -433,6 +455,58 @@ mod tests {
             assert!(wc_len > 0);
             let wc_out = read_out();
             assert!(wc_out[3] - wc_out[2] > 0.1);
+        }
+    }
+
+    /// The rhythms WASM binary size budgets stay within 79,500 B (scalar) and 78,500 B (SIMD) and built artifacts fit under them.
+    #[test]
+    fn wasm_size_rhythms() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("..")
+            .join("..");
+        let budget_text =
+            std::fs::read_to_string(root.join("site/pkg-budget.txt")).expect("read pkg-budget.txt");
+        let find_budget = |artifact: &str| -> u64 {
+            budget_text
+                .lines()
+                .map(str::trim)
+                .find_map(|line| {
+                    if line.is_empty() || line.starts_with('#') {
+                        return None;
+                    }
+                    let mut parts = line.split_whitespace();
+                    let name = parts.next()?;
+                    let bytes = parts.next()?;
+                    (name == artifact).then(|| bytes.parse::<u64>().expect("numeric budget"))
+                })
+                .unwrap_or_else(|| panic!("missing budget entry for {artifact}"))
+        };
+
+        let scalar_limit: u64 = 79_500;
+        let simd_limit: u64 = 78_500;
+        let scalar_budget = find_budget("simbiguity_rhythms_wasm.wasm");
+        let simd_budget = find_budget("simbiguity_rhythms_wasm.simd.wasm");
+        assert!(
+            scalar_budget <= scalar_limit,
+            "simbiguity_rhythms_wasm.wasm budget {scalar_budget} exceeds {scalar_limit}"
+        );
+        assert!(
+            simd_budget <= simd_limit,
+            "simbiguity_rhythms_wasm.simd.wasm budget {simd_budget} exceeds {simd_limit}"
+        );
+
+        for (artifact, budget) in [
+            ("simbiguity_rhythms_wasm.wasm", scalar_budget),
+            ("simbiguity_rhythms_wasm.simd.wasm", simd_budget),
+        ] {
+            let wasm_path = root.join("site/pkg").join(artifact);
+            if wasm_path.exists() {
+                let actual = std::fs::metadata(&wasm_path).unwrap().len();
+                assert!(
+                    actual <= budget,
+                    "{artifact} actual size {actual} exceeds budget {budget}"
+                );
+            }
         }
     }
 }

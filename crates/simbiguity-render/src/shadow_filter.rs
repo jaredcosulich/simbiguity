@@ -105,6 +105,16 @@ pub fn compare_bilinear(map: &[f32], size: usize, uv: [f64; 2], receiver_distanc
 /// `angle` (radians), and `receiver_distance`. When `bilinear` is `true`, each
 /// tap performs a 2×2 bilinear-weighted comparison ([`compare_bilinear`]);
 /// when `false`, each tap snaps to the nearest texel.
+///
+/// # PCSS blocker-search early-out in `pbr.frag`
+///
+/// `site/js/shaders/pbr.frag` runs a 12-tap nearest-texel PCSS blocker search
+/// at `search = clamp(size * 4.0, MIN_FILTER_TEXELS, MAX_FILTER_TEXELS)` before
+/// this PCF loop and returns `1.0` early when `found == 0.0`. For a near-hard
+/// sun where `search == MIN_FILTER_TEXELS`, that early return clips the outer
+/// 0.5-texel bilinear fringe that `compare_bilinear`'s 2×2 stencil reaches, so
+/// WebGL2 parity checks compare near-hard sun penumbrae on active (`found > 0`)
+/// pixels.
 pub fn filter_lit_fraction(
     map: &[f32],
     size: usize,

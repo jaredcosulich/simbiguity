@@ -84,8 +84,8 @@ impl Image {
     /// weighted by closeness.
     pub fn sample(&self, u: f64, v: f64) -> f64 {
         let (w, h) = (self.width as f64, self.height as f64);
-        let x = (u * w - 0.5).clamp(0.0, w - 1.0);
-        let y = (v * h - 0.5).clamp(0.0, h - 1.0);
+        let x = simbiguity_math::clamp_f64(u * w - 0.5, 0.0, w - 1.0);
+        let y = simbiguity_math::clamp_f64(v * h - 0.5, 0.0, h - 1.0);
         let (x0, y0) = (x as usize, y as usize);
         let (x1, y1) = ((x0 + 1).min(self.width - 1), (y0 + 1).min(self.height - 1));
         let (fx, fy) = (x - x0 as f64, y - y0 as f64);

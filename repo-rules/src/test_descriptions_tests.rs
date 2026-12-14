@@ -4,7 +4,28 @@ fn module(path: &[&str]) -> Vec<String> {
     path.iter().map(|s| s.to_string()).collect()
 }
 
-// A test inside an inline tests module gets its module path, line and comment.
+/// Plain `//` comments do not count as a test description; only `///` doc
+/// comments are captured for the status page.
+#[test]
+fn plain_comment_is_not_a_test_description() {
+    // One `\n`-joined line per fixture line, so the repo-wide description
+    // guard below does not read these fixture `#[test]` lines as real tests.
+    let src = concat!(
+        "// A normal comment.\n",
+        "#[test]\n",
+        "fn normal_comment() {}\n",
+        "\n",
+        "/// A doc comment.\n",
+        "#[test]\n",
+        "fn doc_comment() {}\n",
+    );
+    let (tests, _) = scan_source(src, &[], "src/lib.rs");
+    assert_eq!(tests[0].description, None);
+    assert_eq!(tests[1].description.as_deref(), Some("A doc comment."));
+}
+
+/// A test inside an inline `mod tests` block receives its full module path,
+/// line number, and joined `///` doc comment.
 #[test]
 fn finds_a_commented_test_in_an_inline_module() {
     let src = "\
@@ -14,8 +35,8 @@ pub fn clamp() {}
 mod tests {
     use super::*;
 
-    // Clamp keeps a value
-    // inside its range.
+    /// Clamp keeps a value
+    /// inside its range.
     #[test]
     fn clamps() {
         assert!(true);
@@ -35,7 +56,8 @@ mod tests {
     );
 }
 
-// Attributes between the comment and the test do not hide the comment.
+/// Attributes such as `#[should_panic]` placed between the `///` doc comment
+/// and `#[test]` do not hide the test description.
 #[test]
 fn comment_above_skips_other_attributes() {
     let src = "\
@@ -53,7 +75,8 @@ fn divides() {}
     assert_eq!(tests[0].path, "divides");
 }
 
-// A test with no comment has no description, and module docs are not one.
+/// A test with no `///` doc comment reports no description, and outer `//!`
+/// module documentation is never mistaken for one.
 #[test]
 fn uncommented_test_has_no_description() {
     // One `\n`-joined line per fixture line, so the repo-wide description
@@ -63,7 +86,8 @@ fn uncommented_test_has_no_description() {
     assert_eq!(tests[0].description, None);
 }
 
-// Leaving an inline module returns later tests to the outer module.
+/// Leaving an inline `mod` block restores the enclosing module path for later
+/// tests even when braces appear inside string or char literals.
 #[test]
 fn inline_module_closes_at_its_brace() {
     let src = concat!(
@@ -79,7 +103,8 @@ fn inline_module_closes_at_its_brace() {
     assert_eq!(paths, vec!["m::inner::a", "m::b"]);
 }
 
-// Out-of-line modules are reported for the walk, with any path attribute.
+/// Out-of-line `mod` declarations are reported for recursive traversal along
+/// with any `#[path = "..."]` override attached to them.
 #[test]
 fn reports_child_modules_with_path_attributes() {
     let src = "\
@@ -112,7 +137,8 @@ pub(crate) mod dsu;
     );
 }
 
-// A path attribute applies only to the item right after it.
+/// A `#[path = "..."]` attribute applies only to the immediately following
+/// item and does not leak onto a later `mod` declaration.
 #[test]
 fn path_attribute_does_not_leak_past_its_item() {
     let src = "\
@@ -124,7 +150,8 @@ mod later;
     assert_eq!(children[0].path_attr, None);
 }
 
-// Declaration parsing understands visibility and rejects non-modules.
+/// Module, function, and path-attribute parsers handle visibility qualifiers
+/// and `async fn` while rejecting unrelated statements.
 #[test]
 fn parses_module_and_fn_declarations() {
     assert_eq!(mod_declaration("mod a;"), Some(("a".into(), false)));
@@ -140,7 +167,8 @@ fn parses_module_and_fn_declarations() {
     assert_eq!(path_attribute("#[test]"), None);
 }
 
-// Braces in strings, char literals and comments do not count.
+/// Brace depth accounting ignores braces inside string literals, char
+/// literals, and line comments so inline module boundaries stay accurate.
 #[test]
 fn brace_delta_ignores_literals_and_comments() {
     assert_eq!(brace_delta("fn a() {"), 1);
@@ -149,7 +177,8 @@ fn brace_delta_ignores_literals_and_comments() {
     assert_eq!(brace_delta("let c = '{'; let q = '\\''; f::<'a>() {"), 1);
 }
 
-// The walk follows mod declarations into flat, nested and path-attribute files.
+/// Scanning a crate on disk follows flat files, nested `mod.rs` directories,
+/// and `#[path]` overrides across the module tree.
 #[test]
 fn scan_walks_the_module_tree_on_disk() {
     let dir = std::env::temp_dir().join(format!("xtask-scan-{}", std::process::id()));
@@ -178,7 +207,7 @@ fn scan_walks_the_module_tree_on_disk() {
     );
 }
 
-// A root file that does not exist yields no tests rather than an error.
+/// Scanning a missing root file returns an empty list rather than panicking.
 #[test]
 fn scan_of_a_missing_root_is_empty() {
     assert!(scan(Path::new("/nonexistent-xtask-dir"), "src/lib.rs").is_empty());
@@ -223,8 +252,9 @@ fn description_problem(description: Option<&str>) -> Option<&'static str> {
     }
 }
 
-// The guard rejects a missing description and the bulk placeholder (alone or
-// tacked onto a real sentence), and accepts a real one.
+/// The description guard flags missing descriptions and bulk placeholders
+/// (alone or appended to a sentence) while accepting a real learner-facing
+/// description.
 #[test]
 fn description_problem_flags_missing_and_placeholder_text() {
     assert_eq!(description_problem(None), Some("has no description"));
@@ -242,10 +272,9 @@ fn description_problem_flags_missing_and_placeholder_text() {
     );
 }
 
-// Every test in the repo (each engine crate, repo-rules and xtask) has a real
-// description, because those comments are published on the status page.
-// A new test with no comment, or with the placeholder, fails here with its
-// file and line.
+/// Every test across all engine crates, `repo-rules`, and `xtask` has a real
+/// `///` doc-comment description so the status page explains what each test
+/// proves.
 #[test]
 fn every_test_in_the_repo_has_a_real_description() {
     let repo = crate::repo_root();
@@ -286,5 +315,45 @@ fn every_test_in_the_repo_has_a_real_description() {
         "{} test(s) need a learner-facing description:\n{}",
         problems.len(),
         problems.join("\n")
+    );
+}
+
+/// Every `#[test]` across the workspace has a `///` doc-comment description
+/// directly above it, leaving exactly zero undocumented tests.
+#[test]
+fn tests_without_doc_comment() {
+    let repo = crate::repo_root();
+    let mut crate_dirs: Vec<std::path::PathBuf> = std::fs::read_dir(repo.join("crates"))
+        .expect("crates/ is readable")
+        .filter_map(Result::ok)
+        .map(|e| e.path())
+        .filter(|p| p.join("Cargo.toml").is_file())
+        .collect();
+    crate_dirs.sort();
+    crate_dirs.push(repo.join("repo-rules"));
+    crate_dirs.push(repo.join("xtask"));
+
+    let mut missing = Vec::new();
+    for dir in &crate_dirs {
+        for root in test_roots(dir) {
+            for test in scan(dir, &root) {
+                if test.description.is_none() {
+                    missing.push(format!(
+                        "{}/{}:{} `{}`",
+                        dir.file_name().unwrap_or_default().to_string_lossy(),
+                        test.file,
+                        test.line,
+                        test.path,
+                    ));
+                }
+            }
+        }
+    }
+    assert_eq!(
+        missing.len(),
+        0,
+        "found {} test(s) without a `///` doc comment:\n{}",
+        missing.len(),
+        missing.join("\n")
     );
 }

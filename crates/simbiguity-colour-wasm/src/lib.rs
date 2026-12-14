@@ -31,7 +31,7 @@ pub mod json;
 pub mod scenes;
 
 use std::cell::RefCell;
-use std::string::{String, ToString};
+use std::string::String;
 
 use simbiguity_colour::ColourError;
 
@@ -47,6 +47,24 @@ thread_local! {
     static LAST_ERROR: RefCell<String> = const { RefCell::new(String::new()) };
 }
 
+fn colour_error_message(err: ColourError) -> String {
+    match err {
+        ColourError::InvalidParameter(what) => {
+            let mut s = String::from("invalid parameter: ");
+            s.push_str(what);
+            s
+        }
+        ColourError::UnknownPigment => String::from("no pigment has that id"),
+        ColourError::UnknownMetal => String::from("no metal has that id"),
+        ColourError::NoLight => String::from("the light gives off no visible light"),
+        ColourError::NoMatch(de) => {
+            let mut s = String::from("no mix of those pigments gets closer than ΔE00 ");
+            json::push_fixed(&mut s, de, 2);
+            s
+        }
+    }
+}
+
 /// Stores a scene's answer in the text buffer and returns its length, or
 /// records the error and returns [`ERR_PARAM`].
 fn reply(answer: Result<String, ColourError>) -> i32 {
@@ -57,7 +75,7 @@ fn reply(answer: Result<String, ColourError>) -> i32 {
             len
         }
         Err(e) => {
-            LAST_ERROR.with(|m| *m.borrow_mut() = e.to_string());
+            LAST_ERROR.with(|m| *m.borrow_mut() = colour_error_message(e));
             ERR_PARAM
         }
     }

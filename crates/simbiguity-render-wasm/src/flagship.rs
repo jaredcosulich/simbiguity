@@ -3,6 +3,26 @@
 //! presets (Noon, Golden Hour, Evening Lamplight, Moonlight), animated cloth
 //! curtain, dynamic resolution governor, and 3-seed chair comparison mode.
 
+mod bake;
+mod dispatch;
+mod photo;
+pub use bake::{
+    render_flagship_load_bake, render_flagship_mesh_lightmap_uv_len,
+    render_flagship_mesh_lightmap_uv_ptr, render_flagship_set_bake_enabled,
+    render_flagship_set_carried_box, render_flagship_set_ev100, render_flagship_set_light_scales,
+};
+pub(crate) use dispatch::{
+    with_view_f64_0, with_view_i32_0, with_view_i32_f64, with_view_i32_u32, with_view_i32_u32_2,
+    with_view_ptr_0, with_view_ptr_u32,
+};
+pub use photo::{
+    render_flagship_photo_begin, render_flagship_photo_pixels_len,
+    render_flagship_photo_pixels_ptr, render_flagship_photo_progress, render_flagship_photo_step,
+    render_flagship_trace_camera, render_flagship_trace_camera_ptr,
+    render_flagship_trace_scene_pack, render_flagship_trace_scene_pack_len,
+    render_flagship_trace_scene_pack_ptr,
+};
+
 use std::cell::RefCell;
 use std::vec::Vec;
 
@@ -13,8 +33,8 @@ use simbiguity_render::{
 };
 
 use crate::flagship_scene::{
-    build_flagship_room, build_showcase, FlagshipPreset, FlagshipRoom, FlagshipViewMode,
-    DEFAULT_SEED,
+    build_flagship_room, build_flagship_room_for_bake, build_showcase, FlagshipPreset,
+    FlagshipRoom, FlagshipViewMode, DEFAULT_SEED,
 };
 use crate::status::{fail, ERR_HANDLE, ERR_INDEX, OK};
 
@@ -51,13 +71,33 @@ pub struct FlagshipView {
     buf: FrameBuf,
     cmds: CommandBuffer,
     readouts: [f64; FLAGSHIP_READOUT_COUNT],
+    trace_pack: Vec<u8>,
+    trace_camera: [f32; simbiguity_render::trace::GPU_CAMERA_UNIFORM_FLOATS],
+    photo: Option<simbiguity_render::PhotoRenderer>,
 }
 
 impl FlagshipView {
     /// Creates a new flagship view for `preset`, `mode` and `seed`.
     pub fn new(preset: FlagshipPreset, mode: FlagshipViewMode, seed: u64) -> FlagshipView {
+        FlagshipView::new_inner(preset, mode, seed, true)
+    }
+
+    /// Creates a new flagship view without eager live irradiance probe baking,
+    /// intended for fast browser startup when a `.sbbake` asset is loaded
+    /// immediately afterwards.
+    pub fn new_for_bake(preset: FlagshipPreset, mode: FlagshipViewMode, seed: u64) -> FlagshipView {
+        FlagshipView::new_inner(preset, mode, seed, false)
+    }
+
+    fn new_inner(
+        preset: FlagshipPreset,
+        mode: FlagshipViewMode,
+        seed: u64,
+        prebake_probes: bool,
+    ) -> FlagshipView {
         let room = match mode {
-            FlagshipViewMode::Room => build_flagship_room(preset, seed),
+            FlagshipViewMode::Room if prebake_probes => build_flagship_room(preset, seed),
+            FlagshipViewMode::Room => build_flagship_room_for_bake(preset, seed),
             other => build_showcase(other, seed),
         };
         let (foot, yaw, pitch) = match mode {
@@ -99,29 +139,38 @@ impl FlagshipView {
             buf,
             cmds: CommandBuffer::new(),
             readouts: [0.0; FLAGSHIP_READOUT_COUNT],
+            trace_pack: Vec::new(),
+            trace_camera: [0.0; simbiguity_render::trace::GPU_CAMERA_UNIFORM_FLOATS],
+            photo: None,
         };
         view.refresh_readouts();
         view
     }
 
-    /// Rebuilds the scene with a new lighting preset, keeping camera pose and
-    /// eye adaptation state in room mode so the eye visibly adapts to the new
-    /// lighting (brightening in ~1 s when a lamp switches on, or dark-adapting
-    /// slowly over a minute+ when the lamp switches off).
+    /// Switches lighting preset in-place in room mode (preserving camera pose,
+    /// cloth state, eye adaptation, meshes, textures, and cached mesh bounds so
+    /// switching presets does not hitch), or rebuilds the room when leaving a
+    /// showcase mode.
     pub fn set_preset(&mut self, preset: FlagshipPreset) {
         if self.room.preset == preset && self.room.mode == FlagshipViewMode::Room {
             return;
         }
-        let seed = self.room.seed;
         let prev_auto_exposure = self.look.auto_exposure;
-        self.room = build_flagship_room(preset, seed);
+        if self.room.mode == FlagshipViewMode::Room {
+            self.room.apply_preset(preset);
+            self.buf.probes_sent = None;
+            self.buf.sky_ibl_sent = None;
+        } else {
+            let seed = self.room.seed;
+            self.room = build_flagship_room(preset, seed);
+            let ltc_tables = self.buf.ltc_tables.take();
+            self.buf = FrameBuf::new();
+            self.buf.ltc_tables = ltc_tables;
+        }
         self.look = Look::realistic()
             .with_render_scale(self.room.scene.render_scale)
             .with_auto_exposure(prev_auto_exposure);
         self.room.scene.ev100 = self.look.ev100();
-        let ltc_tables = self.buf.ltc_tables.take();
-        self.buf = FrameBuf::new();
-        self.buf.ltc_tables = ltc_tables;
         self.refresh_readouts();
     }
 
@@ -143,13 +192,13 @@ impl FlagshipView {
     pub fn look_delta(&mut self, d_yaw: f64, d_pitch: f64) {
         self.camera.yaw += d_yaw;
         let lim = 80_f64.to_radians();
-        self.camera.pitch = (self.camera.pitch + d_pitch).clamp(-lim, lim);
+        self.camera.pitch = simbiguity_math::clamp_f64(self.camera.pitch + d_pitch, -lim, lim);
     }
 
     /// Steps walking movement, cloth curtain simulation, and eye auto-exposure
     /// by `dt` seconds.
     pub fn step(&mut self, forward: f64, strafe: f64, dt: f64) {
-        let clamped_dt = dt.clamp(0.0, 0.05);
+        let clamped_dt = simbiguity_math::clamp_f64(dt, 0.0, 0.05);
         if clamped_dt > 0.0 {
             let input = CharacterInput::from_yaw(forward, strafe, self.camera.yaw);
             let _ = self.player.step(&input, &self.room.colliders, clamped_dt);
@@ -258,16 +307,29 @@ fn with_view<T>(handle: u32, mut default: T, mut f: impl FnMut(&mut FlagshipView
 /// Allocates a new flagship period room view and returns its handle (never 0).
 #[no_mangle]
 pub extern "C" fn render_flagship_new(preset: u32, mode: u32, seed: u32) -> u32 {
+    alloc_flagship_view(preset, mode, seed, true)
+}
+
+/// Allocates a new flagship period room view without eager live probe baking
+/// for fast startup when a `.sbbake` asset will be loaded immediately.
+#[no_mangle]
+pub extern "C" fn render_flagship_new_baked(preset: u32, mode: u32, seed: u32) -> u32 {
+    alloc_flagship_view(preset, mode, seed, false)
+}
+
+fn alloc_flagship_view(preset: u32, mode: u32, seed: u32, prebake_probes: bool) -> u32 {
     let seed = if seed == 0 {
         DEFAULT_SEED
     } else {
         u64::from(seed)
     };
-    let view = FlagshipView::new(
-        FlagshipPreset::from_code(preset),
-        FlagshipViewMode::from_code(mode),
-        seed,
-    );
+    let preset = FlagshipPreset::from_code(preset);
+    let mode = FlagshipViewMode::from_code(mode);
+    let view = if prebake_probes {
+        FlagshipView::new(preset, mode, seed)
+    } else {
+        FlagshipView::new_for_bake(preset, mode, seed)
+    };
     VIEWS.with(|cell| {
         let mut list = cell.borrow_mut();
         if let Some(slot) = list.iter().position(Option::is_none) {
@@ -298,8 +360,8 @@ pub extern "C" fn render_flagship_free(handle: u32) -> i32 {
 /// Switches lighting preset (`0` noon, `1` golden hour, `2` lamplight, `3` moonlight).
 #[no_mangle]
 pub extern "C" fn render_flagship_set_preset(handle: u32, preset: u32) -> i32 {
-    with_view(handle, ERR_HANDLE, |v| {
-        v.set_preset(FlagshipPreset::from_code(preset));
+    with_view_i32_u32(handle, preset, |v, p| {
+        v.set_preset(FlagshipPreset::from_code(p));
         OK
     })
 }
@@ -307,8 +369,8 @@ pub extern "C" fn render_flagship_set_preset(handle: u32, preset: u32) -> i32 {
 /// Switches view mode (`0` room, `1` three-seed chair showcase).
 #[no_mangle]
 pub extern "C" fn render_flagship_set_mode(handle: u32, mode: u32) -> i32 {
-    with_view(handle, ERR_HANDLE, |v| {
-        v.set_mode(FlagshipViewMode::from_code(mode));
+    with_view_i32_u32(handle, mode, |v, m| {
+        v.set_mode(FlagshipViewMode::from_code(m));
         OK
     })
 }
@@ -316,8 +378,8 @@ pub extern "C" fn render_flagship_set_mode(handle: u32, mode: u32) -> i32 {
 /// Rebuilds the active view with a new base seed.
 #[no_mangle]
 pub extern "C" fn render_flagship_set_seed(handle: u32, seed: u32) -> i32 {
-    with_view(handle, ERR_HANDLE, |v| {
-        v.set_seed(u64::from(seed.max(1)));
+    with_view_i32_u32(handle, seed, |v, s| {
+        v.set_seed(u64::from(s.max(1)));
         OK
     })
 }
@@ -343,8 +405,8 @@ pub extern "C" fn render_flagship_step(handle: u32, forward: f64, strafe: f64, d
 /// Advances eye auto-exposure by `dt` seconds (leaving walking/cloth unchanged).
 #[no_mangle]
 pub extern "C" fn render_flagship_step_exposure(handle: u32, dt: f64) -> i32 {
-    with_view(handle, ERR_HANDLE, |v| {
-        v.step_exposure(dt);
+    with_view_i32_f64(handle, dt, |v, d| {
+        v.step_exposure(d);
         OK
     })
 }
@@ -352,8 +414,8 @@ pub extern "C" fn render_flagship_step_exposure(handle: u32, dt: f64) -> i32 {
 /// Updates dynamic resolution from the latest frame duration in milliseconds.
 #[no_mangle]
 pub extern "C" fn render_flagship_report_frame_ms(handle: u32, frame_ms: f64) -> i32 {
-    with_view(handle, ERR_HANDLE, |v| {
-        v.report_frame_ms(frame_ms);
+    with_view_i32_f64(handle, frame_ms, |v, ms| {
+        v.report_frame_ms(ms);
         OK
     })
 }
@@ -361,7 +423,7 @@ pub extern "C" fn render_flagship_report_frame_ms(handle: u32, frame_ms: f64) ->
 /// Resets camera and curtain to the default pose for the current preset/mode.
 #[no_mangle]
 pub extern "C" fn render_flagship_reset(handle: u32) -> i32 {
-    with_view(handle, ERR_HANDLE, |v| {
+    with_view_i32_0(handle, |v| {
         *v = FlagshipView::new(v.room.preset, v.room.mode, v.room.seed);
         OK
     })
@@ -370,156 +432,148 @@ pub extern "C" fn render_flagship_reset(handle: u32) -> i32 {
 /// Encodes one frame into draw commands; returns the word count.
 #[no_mangle]
 pub extern "C" fn render_flagship_encode(handle: u32, width: u32, height: u32) -> i32 {
-    with_view(handle, ERR_HANDLE, |v| v.encode(width, height).len() as i32)
+    with_view_i32_u32_2(handle, width, height, |v, w, h| v.encode(w, h).len() as i32)
 }
 
 /// Pointer to the encoded draw-command words.
 #[no_mangle]
 pub extern "C" fn render_flagship_commands_ptr(handle: u32) -> *const u32 {
-    with_view(handle, core::ptr::null(), |v| v.cmds.words().as_ptr())
+    with_view_ptr_0(handle, |v| v.cmds.words().as_ptr().cast()).cast()
 }
 
 /// Number of meshes in the flagship scene.
 #[no_mangle]
 pub extern "C" fn render_flagship_mesh_count(handle: u32) -> i32 {
-    with_view(handle, ERR_HANDLE, |v| v.room.scene.meshes.len() as i32)
+    with_view_i32_0(handle, |v| v.room.scene.meshes.len() as i32)
+}
+
+#[inline(never)]
+fn flagship_mesh_len(handle: u32, index: u32, kind: u32) -> i32 {
+    with_view_i32_u32_2(handle, index, kind, |v, idx, k| {
+        match v.room.scene.meshes.get(idx as usize) {
+            Some(m) => match k {
+                0 => m.vertices.len() as i32,
+                1 => m.indices.len() as i32,
+                _ => m.surface.len() as i32,
+            },
+            None => crate::status::fail_str(ERR_INDEX, "mesh index out of range"),
+        }
+    })
+}
+
+#[inline(never)]
+fn flagship_mesh_ptr(handle: u32, index: u32, kind: u32) -> *const () {
+    let mut out = core::ptr::null();
+    with_view_dyn(handle, &mut |v| {
+        if let Some(m) = v.room.scene.meshes.get(index as usize) {
+            out = match kind {
+                0 => m.vertices.as_ptr().cast(),
+                1 => m.indices.as_ptr().cast(),
+                _ => m.surface.as_ptr().cast(),
+            };
+        }
+    });
+    out
+}
+
+#[inline(never)]
+fn flagship_tex_stat(handle: u32, index: u32, kind: u32) -> i32 {
+    with_view_i32_u32_2(handle, index, kind, |v, idx, k| {
+        match v.room.scene.textures.get(idx as usize) {
+            Some(t) => match k {
+                0 => t.width as i32,
+                1 => t.height as i32,
+                2 => i32::from(t.srgb),
+                _ => t.pixels.len() as i32,
+            },
+            None => crate::status::fail_str(ERR_INDEX, "texture index out of range"),
+        }
+    })
 }
 
 /// Vertex float count of mesh `index`.
 #[no_mangle]
 pub extern "C" fn render_flagship_mesh_vertices_len(handle: u32, index: u32) -> i32 {
-    with_view(handle, ERR_HANDLE, |v| {
-        match v.room.scene.meshes.get(index as usize) {
-            Some(m) => m.vertices.len() as i32,
-            None => fail(ERR_INDEX, "mesh index out of range".into()),
-        }
-    })
+    flagship_mesh_len(handle, index, 0)
 }
 
 /// Pointer to vertex floats of mesh `index`.
 #[no_mangle]
 pub extern "C" fn render_flagship_mesh_vertices_ptr(handle: u32, index: u32) -> *const f32 {
-    with_view(handle, core::ptr::null(), |v| {
-        v.room
-            .scene
-            .meshes
-            .get(index as usize)
-            .map_or(core::ptr::null(), |m| m.vertices.as_ptr())
-    })
+    flagship_mesh_ptr(handle, index, 0).cast()
 }
 
 /// Index count of mesh `index`.
 #[no_mangle]
 pub extern "C" fn render_flagship_mesh_indices_len(handle: u32, index: u32) -> i32 {
-    with_view(handle, ERR_HANDLE, |v| {
-        match v.room.scene.meshes.get(index as usize) {
-            Some(m) => m.indices.len() as i32,
-            None => fail(ERR_INDEX, "mesh index out of range".into()),
-        }
-    })
+    flagship_mesh_len(handle, index, 1)
 }
 
 /// Pointer to triangle indices of mesh `index`.
 #[no_mangle]
 pub extern "C" fn render_flagship_mesh_indices_ptr(handle: u32, index: u32) -> *const u32 {
-    with_view(handle, core::ptr::null(), |v| {
-        v.room
-            .scene
-            .meshes
-            .get(index as usize)
-            .map_or(core::ptr::null(), |m| m.indices.as_ptr())
-    })
+    flagship_mesh_ptr(handle, index, 1).cast()
 }
 
 /// Surface (UV + tangent) float count of mesh `index`.
 #[no_mangle]
 pub extern "C" fn render_flagship_mesh_surface_len(handle: u32, index: u32) -> i32 {
-    with_view(handle, ERR_HANDLE, |v| {
-        match v.room.scene.meshes.get(index as usize) {
-            Some(m) => m.surface.len() as i32,
-            None => fail(ERR_INDEX, "mesh index out of range".into()),
-        }
-    })
+    flagship_mesh_len(handle, index, 2)
 }
 
 /// Pointer to surface floats of mesh `index`.
 #[no_mangle]
 pub extern "C" fn render_flagship_mesh_surface_ptr(handle: u32, index: u32) -> *const f32 {
-    with_view(handle, core::ptr::null(), |v| {
-        v.room
-            .scene
-            .meshes
-            .get(index as usize)
-            .map_or(core::ptr::null(), |m| m.surface.as_ptr())
-    })
+    flagship_mesh_ptr(handle, index, 2).cast()
 }
 
 /// Number of procedural textures uploaded in the scene.
 #[no_mangle]
 pub extern "C" fn render_flagship_texture_count(handle: u32) -> i32 {
-    with_view(handle, ERR_HANDLE, |v| v.room.scene.textures.len() as i32)
+    with_view_i32_0(handle, |v| v.room.scene.textures.len() as i32)
 }
 
 /// Width of texture `index`.
 #[no_mangle]
 pub extern "C" fn render_flagship_texture_width(handle: u32, index: u32) -> i32 {
-    with_view(handle, ERR_HANDLE, |v| {
-        match v.room.scene.textures.get(index as usize) {
-            Some(t) => t.width as i32,
-            None => fail(ERR_INDEX, "texture index out of range".into()),
-        }
-    })
+    flagship_tex_stat(handle, index, 0)
 }
 
 /// Height of texture `index`.
 #[no_mangle]
 pub extern "C" fn render_flagship_texture_height(handle: u32, index: u32) -> i32 {
-    with_view(handle, ERR_HANDLE, |v| {
-        match v.room.scene.textures.get(index as usize) {
-            Some(t) => t.height as i32,
-            None => fail(ERR_INDEX, "texture index out of range".into()),
-        }
-    })
+    flagship_tex_stat(handle, index, 1)
 }
 
 /// `1` if texture `index` is sRGB, `0` if linear.
 #[no_mangle]
 pub extern "C" fn render_flagship_texture_srgb(handle: u32, index: u32) -> i32 {
-    with_view(handle, ERR_HANDLE, |v| {
-        match v.room.scene.textures.get(index as usize) {
-            Some(t) => i32::from(t.srgb),
-            None => fail(ERR_INDEX, "texture index out of range".into()),
-        }
-    })
+    flagship_tex_stat(handle, index, 2)
 }
 
 /// Byte length of texture `index`.
 #[no_mangle]
 pub extern "C" fn render_flagship_texture_pixels_len(handle: u32, index: u32) -> i32 {
-    with_view(handle, ERR_HANDLE, |v| {
-        match v.room.scene.textures.get(index as usize) {
-            Some(t) => t.pixels.len() as i32,
-            None => fail(ERR_INDEX, "texture index out of range".into()),
-        }
-    })
+    flagship_tex_stat(handle, index, 3)
 }
 
 /// Pointer to RGBA8 bytes of texture `index`.
 #[no_mangle]
 pub extern "C" fn render_flagship_texture_pixels_ptr(handle: u32, index: u32) -> *const u8 {
-    with_view(handle, core::ptr::null(), |v| {
+    with_view_ptr_u32(handle, index, |v, idx| {
         v.room
             .scene
             .textures
-            .get(index as usize)
-            .map_or(core::ptr::null(), |t| t.pixels.as_ptr())
+            .get(idx as usize)
+            .map_or(core::ptr::null(), |t| t.pixels.as_ptr().cast())
     })
+    .cast()
 }
 
 /// Populates and returns the readout count.
 #[no_mangle]
 pub extern "C" fn render_flagship_readouts(handle: u32) -> i32 {
-    with_view(handle, ERR_HANDLE, |v| {
+    with_view_i32_0(handle, |v| {
         v.refresh_readouts();
         FLAGSHIP_READOUT_COUNT as i32
     })
@@ -528,7 +582,7 @@ pub extern "C" fn render_flagship_readouts(handle: u32) -> i32 {
 /// Pointer to the `f64` readouts slice.
 #[no_mangle]
 pub extern "C" fn render_flagship_readouts_ptr(handle: u32) -> *const f64 {
-    with_view(handle, core::ptr::null(), |v| v.readouts.as_ptr())
+    with_view_ptr_0(handle, |v| v.readouts.as_ptr().cast()).cast()
 }
 
 #[cfg(test)]
@@ -566,51 +620,186 @@ mod tests {
         assert!((view.camera.yaw - (SEEDS_START_YAW + 0.2)).abs() < 1e-12);
     }
 
-    /// Measures CPU frame-encoding time for the flagship period room at 1440p
-    /// (`2560 × 1440`) over 20 frames with dynamic resolution active, checking
-    /// that each frame stays within the 16.7 ms (60 fps) budget.
+    /// Runs one scripted pacing frame: optional mid-sequence preset switch,
+    /// slow horizontal look-around, 60 Hz CPU step, and 1440p command encode.
+    fn step_flagship_pacing_frame(
+        view: &mut FlagshipView,
+        frame: usize,
+        switch_frame: usize,
+        next_preset: FlagshipPreset,
+    ) {
+        if frame == switch_frame {
+            view.set_preset(next_preset);
+        }
+        view.look_delta(0.02, 0.0);
+        view.step(0.0, 0.0, 1.0 / 60.0);
+        let words = view.encode(2560, 1440);
+        assert!(!words.is_empty());
+    }
+
+    /// Switching presets in Room mode preserves camera pose, eye adaptation,
+    /// and scene geometry/texture counts while re-uploading probes/IBL on the
+    /// next encode; switching from Showcase mode rebuilds the room cleanly.
     #[test]
-    fn flagship_room_frame_time() {
+    fn set_preset_in_room_preserves_pose_adaptation_and_buffers() {
         let mut view =
             FlagshipView::new(FlagshipPreset::Noon, FlagshipViewMode::Room, DEFAULT_SEED);
-        let frames = 20;
-        let start = std::time::Instant::now();
-        for _ in 0..frames {
-            view.look_delta(0.02, 0.0);
-            let _ = view.encode(2560, 1440);
-        }
-        let ms = start.elapsed().as_secs_f64() * 1000.0 / f64::from(frames);
+        let _ = view.encode(320, 200);
+        view.look_delta(0.35, -0.05);
+        let saved_yaw = view.camera.yaw;
+        let saved_ev = view.ev100();
+        let saved_meshes = view.room.scene.meshes.len();
+        let saved_textures = view.room.scene.textures.len();
+
+        view.set_preset(FlagshipPreset::Lamplight);
+        assert_eq!(view.room.preset, FlagshipPreset::Lamplight);
+        assert_eq!(view.camera.yaw, saved_yaw);
+        assert_eq!(view.ev100(), saved_ev);
+        assert_eq!(view.room.scene.meshes.len(), saved_meshes);
+        assert_eq!(view.room.scene.textures.len(), saved_textures);
+        assert!(view.buf.probes_sent.is_none());
+        assert!(!view.encode(320, 200).is_empty());
+
+        // Switching from a showcase mode returns to Room mode with full 28 props.
+        view.set_mode(FlagshipViewMode::Seeds);
+        assert_eq!(view.room.prop_count, 3);
+        view.set_preset(FlagshipPreset::GoldenHour);
+        assert_eq!(view.room.mode, FlagshipViewMode::Room);
+        assert_eq!(view.room.preset, FlagshipPreset::GoldenHour);
+        assert_eq!(view.room.prop_count, 28);
+        assert!(!view.encode(320, 200).is_empty());
+    }
+
+    /// Required acceptance test (`flagship_room_frame_max <= 16.7 ms`):
+    /// measures raw per-frame CPU stepping (slow look-around, cloth curtain,
+    /// eye auto-exposure, and a mid-sequence preset switch from Noon to
+    /// Evening Lamplight) plus 1440p (`2560 × 1440`) frame encoding over 120
+    /// frames after one warm-up frame, asserting raw max ≤ 16.7 ms (and
+    /// reporting median and p99). GPU execution time is not measured here.
+    /// Calibrated for the reference machine; run in the serial real-time group.
+    #[test]
+    #[ignore = "realtime_budget"]
+    fn flagship_room_frame_max() {
+        const BUDGET_MS: f64 = 16.7;
+        const FRAMES: usize = 120;
+        let mut view =
+            FlagshipView::new(FlagshipPreset::Noon, FlagshipViewMode::Room, DEFAULT_SEED);
+        view.step(0.0, 0.0, 1.0 / 60.0);
+        let _ = view.encode(2560, 1440);
+
+        let stats = simbiguity_core::timing::FramePacingStats::record(FRAMES, |frame| {
+            step_flagship_pacing_frame(&mut view, frame, FRAMES / 2, FlagshipPreset::Lamplight);
+        });
+        std::println!("{}", stats.summary("flagship_room_frame_max"));
         if cfg!(not(coverage)) {
-            assert!(ms <= 16.7, "{ms:.3} ms per frame exceeded 16.7 ms");
+            assert!(
+                stats.max_ms <= BUDGET_MS,
+                "{} exceeded {BUDGET_MS} ms max budget",
+                stats.summary("flagship_room_frame_max")
+            );
         }
     }
 
-    /// Target acceptance test: encoding the flagship period room with all new
-    /// 1920s painter's room props (28 props including easel, chest of drawers,
-    /// fireplace, shuttered window, green-shaded lamp, lit candlestick, writing
-    /// box and pocket watch) stays within the 16.7 ms 60 fps budget at 1440p.
+    /// Required acceptance test (`flagship_room_frame_p99 <= 16.7 ms`):
+    /// measures raw per-frame CPU stepping (slow look-around, cloth curtain,
+    /// eye auto-exposure, and a mid-sequence preset switch from Noon to
+    /// Evening Lamplight) plus 1440p (`2560 × 1440`) frame encoding over 120
+    /// frames after one warm-up frame, asserting raw p99 ≤ 16.7 ms (and
+    /// reporting median and max). GPU execution time is not measured here.
+    /// Calibrated for the reference machine; run in the serial real-time group.
     #[test]
-    fn flagship_room_frame_time_with_new_props() {
+    #[ignore = "realtime_budget"]
+    fn flagship_room_frame_p99() {
+        const BUDGET_MS: f64 = 16.7;
+        const FRAMES: usize = 120;
+        let mut view =
+            FlagshipView::new(FlagshipPreset::Noon, FlagshipViewMode::Room, DEFAULT_SEED);
+        view.step(0.0, 0.0, 1.0 / 60.0);
+        let _ = view.encode(2560, 1440);
+
+        let stats = simbiguity_core::timing::FramePacingStats::record(FRAMES, |frame| {
+            step_flagship_pacing_frame(&mut view, frame, FRAMES / 2, FlagshipPreset::Lamplight);
+        });
+        std::println!("{}", stats.summary("flagship_room_frame_p99"));
+        if cfg!(not(coverage)) {
+            assert!(
+                stats.p99_ms <= BUDGET_MS,
+                "{} exceeded {BUDGET_MS} ms p99 budget",
+                stats.summary("flagship_room_frame_p99")
+            );
+        }
+    }
+
+    /// Required acceptance test (`flagship_room_frame_max <= 16.7 ms` and
+    /// `flagship_room_frame_p99 <= 16.7 ms`): measures raw per-frame CPU
+    /// stepping (camera look, character controller, cloth curtain, eye
+    /// auto-exposure, and a mid-sequence preset switch from Noon to Evening
+    /// Lamplight) plus 1440p (`2560 × 1440`) frame encoding over 120 frames
+    /// with at most one warm-up frame and no averaging or per-slot minimum.
+    /// GPU execution time is not measured here.
+    /// Calibrated for the reference machine; run in the serial real-time group.
+    #[test]
+    #[ignore = "realtime_budget"]
+    fn flagship_room_cpu_step_and_encode_pacing() {
+        const BUDGET_MS: f64 = 16.7;
+        const FRAMES: usize = 120;
+        let mut view =
+            FlagshipView::new(FlagshipPreset::Noon, FlagshipViewMode::Room, DEFAULT_SEED);
+        // One warm-up frame so static GPU-upload caches are primed once.
+        view.step(0.0, 0.0, 1.0 / 60.0);
+        let _ = view.encode(2560, 1440);
+
+        let stats = simbiguity_core::timing::FramePacingStats::record(FRAMES, |frame| {
+            step_flagship_pacing_frame(&mut view, frame, FRAMES / 2, FlagshipPreset::Lamplight);
+        });
+        std::println!(
+            "{}",
+            stats.summary("flagship_room_cpu_step_and_encode_pacing")
+        );
+        if cfg!(not(coverage)) {
+            stats
+                .check_budget(BUDGET_MS, true, "flagship_room_cpu_step_and_encode_pacing")
+                .unwrap_or_else(|e| panic!("{e}"));
+        }
+    }
+
+    /// Target acceptance test: measures raw per-frame CPU stepping (slow
+    /// look-around, cloth curtain, eye auto-exposure, and a mid-sequence
+    /// preset switch from Evening Lamplight to Golden Hour) plus 1440p frame
+    /// encoding for the 28-prop 1920s painter's room over 120 frames with one
+    /// warm-up frame, asserting raw p99 ≤ 16.7 ms and raw max ≤ 16.7 ms and
+    /// reporting median. GPU execution time is not measured here.
+    /// Calibrated for the reference machine; run in the serial real-time group.
+    #[test]
+    #[ignore = "realtime_budget"]
+    fn flagship_room_with_new_props_cpu_step_and_encode_pacing() {
+        const BUDGET_MS: f64 = 16.7;
+        const FRAMES: usize = 120;
         let mut view = FlagshipView::new(
             FlagshipPreset::Lamplight,
             FlagshipViewMode::Room,
             DEFAULT_SEED,
         );
         assert_eq!(view.room.prop_count, 28);
+        // One warm-up frame before timing raw per-frame CPU pacing.
+        view.step(0.0, 0.0, 1.0 / 60.0);
         let _ = view.encode(2560, 1440);
-        let frames = 20;
-        let start = std::time::Instant::now();
-        for _ in 0..frames {
-            view.look_delta(0.02, 0.0);
-            let words = view.encode(2560, 1440);
-            assert!(!words.is_empty());
-        }
-        let ms = start.elapsed().as_secs_f64() * 1000.0 / f64::from(frames);
+
+        let stats = simbiguity_core::timing::FramePacingStats::record(FRAMES, |frame| {
+            step_flagship_pacing_frame(&mut view, frame, FRAMES / 2, FlagshipPreset::GoldenHour);
+        });
+        std::println!(
+            "{}",
+            stats.summary("flagship_room_with_new_props_cpu_step_and_encode_pacing")
+        );
         if cfg!(not(coverage)) {
-            assert!(
-                ms <= 16.7,
-                "1440p flagship room frame time with new props {ms:.3} ms exceeded 16.7 ms"
-            );
+            stats
+                .check_budget(
+                    BUDGET_MS,
+                    true,
+                    "flagship_room_with_new_props_cpu_step_and_encode_pacing",
+                )
+                .unwrap_or_else(|e| panic!("{e}"));
         }
     }
 
@@ -759,5 +948,128 @@ mod tests {
         assert_eq!(render_flagship_texture_srgb(h, 0), ERR_HANDLE);
         assert_eq!(render_flagship_texture_pixels_len(h, 0), ERR_HANDLE);
         assert!(render_flagship_texture_pixels_ptr(h, 0).is_null());
+    }
+
+    /// Target acceptance test (`baked_frame_time_p99 <= 16.7 ms`): measures raw
+    /// per-frame CPU stepping (look, curtain, live per-light dimming and carried
+    /// box movement) plus 1440p (`2560 × 1440`) frame encoding with baked
+    /// lightmaps attached over 120 frames after one warm-up frame.
+    /// Calibrated for the reference machine; run in the serial real-time group.
+    #[test]
+    #[ignore = "realtime_budget"]
+    fn baked_frame_time_p99() {
+        const BUDGET_MS: f64 = 16.7;
+        const FRAMES: usize = 120;
+        let bake_path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../site/demos/flagship-room/ref/flagship-room-noon.sbbake");
+        let bytes = std::fs::read(&bake_path)
+            .unwrap_or_else(|e| panic!("failed to read {}: {e}", bake_path.display()));
+
+        let mut view =
+            FlagshipView::new_for_bake(FlagshipPreset::Noon, FlagshipViewMode::Room, DEFAULT_SEED);
+        view.room
+            .load_baked_light(&bytes)
+            .expect("shipped noon .sbbake must load");
+
+        // Warm-up frame uploads the baked atlas once.
+        view.step(0.0, 0.0, 1.0 / 60.0);
+        let _ = view.encode(2560, 1440);
+
+        let stats = simbiguity_core::timing::FramePacingStats::record(FRAMES, |frame| {
+            let t = (frame as f64) / (FRAMES as f64);
+            view.camera.look(0.004, 0.0);
+            view.room
+                .set_light_scales([1.0, 0.3 + 0.7 * (t as f32), 1.0, 1.0], 1.0);
+            view.room.set_carried_box(t);
+            view.step(0.0, 0.0, 1.0 / 60.0);
+            let _ = view.encode(2560, 1440);
+        });
+        std::println!("{}", stats.summary("baked_frame_time_p99"));
+        if cfg!(not(coverage)) {
+            assert!(
+                stats.p99_ms <= BUDGET_MS,
+                "{} exceeded {BUDGET_MS} ms p99 budget",
+                stats.summary("baked_frame_time_p99")
+            );
+        }
+    }
+
+    /// Flagship baked-lighting C ABI exports (`render_flagship_new_baked`,
+    /// `render_flagship_load_bake`, `render_flagship_set_bake_enabled`,
+    /// `render_flagship_set_light_scales`, `render_flagship_set_carried_box`,
+    /// `render_flagship_set_ev100`, `render_flagship_mesh_lightmap_uv_*`)
+    /// load assets, mix lights live, expose lightmap UVs, and reject invalid inputs.
+    #[test]
+    fn flagship_bake_ffi_exports_work_and_validate_inputs() {
+        let bake_path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../site/demos/flagship-room/ref/flagship-room-lamplight.sbbake");
+        let bytes = std::fs::read(&bake_path)
+            .unwrap_or_else(|e| panic!("failed to read {}: {e}", bake_path.display()));
+
+        let h = render_flagship_new_baked(2, 0, DEFAULT_SEED as u32);
+        assert!(h > 0);
+        assert_eq!(
+            render_flagship_load_bake(h, core::ptr::null(), 0),
+            ERR_INDEX
+        );
+        let bad = b"NOPE";
+        assert_eq!(
+            render_flagship_load_bake(h, bad.as_ptr(), bad.len() as u32),
+            ERR_INDEX
+        );
+        assert_eq!(
+            render_flagship_load_bake(h, bytes.as_ptr(), bytes.len() as u32),
+            OK
+        );
+
+        let mc = render_flagship_mesh_count(h) as u32;
+        let mut any_lm = false;
+        for i in 0..mc {
+            let lm_len = render_flagship_mesh_lightmap_uv_len(h, i);
+            assert!(lm_len >= 0);
+            if lm_len > 0 {
+                any_lm = true;
+                assert!(!render_flagship_mesh_lightmap_uv_ptr(h, i).is_null());
+            }
+        }
+        assert!(any_lm, "loaded bake must expose packed lightmap UVs");
+        assert_eq!(render_flagship_mesh_lightmap_uv_len(h, mc), ERR_INDEX);
+        assert!(render_flagship_mesh_lightmap_uv_ptr(h, mc).is_null());
+
+        assert_eq!(
+            render_flagship_set_light_scales(h, 0.0, 0.3, 0.0, 0.0, 0.0),
+            OK
+        );
+        assert_eq!(render_flagship_set_carried_box(h, 0.65), OK);
+        assert_eq!(render_flagship_set_ev100(h, 2.4), OK);
+        assert!(render_flagship_encode(h, 320, 200) > 2);
+
+        // Toggling baked off and back on works cleanly.
+        assert_eq!(render_flagship_set_bake_enabled(h, 0), OK);
+        assert_eq!(render_flagship_set_bake_enabled(h, 1), OK);
+        assert!(render_flagship_encode(h, 320, 200) > 2);
+
+        assert_eq!(render_flagship_free(h), OK);
+        assert_eq!(render_flagship_set_bake_enabled(h, 1), ERR_HANDLE);
+        assert_eq!(
+            render_flagship_set_light_scales(h, 1.0, 1.0, 1.0, 1.0, 1.0),
+            ERR_HANDLE
+        );
+        assert_eq!(render_flagship_set_carried_box(h, 0.5), ERR_HANDLE);
+        assert_eq!(render_flagship_set_ev100(h, 3.0), ERR_HANDLE);
+
+        // Direct Rust API coverage for `build_flagship_room_for_bake` and `set_baked_enabled`.
+        let mut room = crate::flagship_scene::build_flagship_room_for_bake(
+            FlagshipPreset::Lamplight,
+            DEFAULT_SEED,
+        );
+        assert!(room.scene.probes.is_none());
+        room.load_baked_light(&bytes)
+            .expect("lamplight sbbake must load");
+        assert!(room.scene.baked_light.is_some());
+        room.set_baked_enabled(false);
+        assert!(room.scene.baked_light.is_none());
+        room.set_baked_enabled(true);
+        assert!(room.scene.baked_light.is_some());
     }
 }

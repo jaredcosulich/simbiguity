@@ -1,0 +1,135 @@
+{
+  "timestamp": "2026-12-12T10:26:12Z",
+  "title": "Every shader checked against its Rust model: P0 (PBR and composite) first",
+  "feature": "Every shader checked against its Rust model: P0 (PBR and composite) first",
+  "type": "feature",
+  "userRequest": "## Summary\n\n`bc6d0d5e` (the shader-parity investigation) proved that headless Chromium with SwiftShader runs the real `site/js/shaders/pbr.frag`. Against `shadow_filter.rs` it agrees within 2.2e-4, and six deliberately broken shaders all fail by 0.07 to 0.38, so a 1e-3 tolerance separates right from wrong. The queued plan `add-headless-webgl2-shader-parity-test-for-the-shadow-filter` turns that into a test for the shadow filter.\n\nThe report also found that **18 shader files mirror 17 Rust modules, and none of them is run against its Rust model**. The only existing check, `brdf.rs::shader_matches_rust_brdf`, greps `pbr.frag` for function names. Every realism number simbiguity reports is computed from the Rust models and the path tracer, but players see the GLSL. A wrong term in a shader would show on screen while passing every test. It could also be part of why `materials` and `indirect` sit at FLIP 0.18.\n\nThis plan extends the harness to every P0 and P1 shader in the report's table (`docs/shader-parity-report.md`, section 4).\n\n## Implementation\n\nUse the harness in `scripts/shader-parity/` as the shadow-filter plan leaves it. For each shader and Rust model pair, render fixed inputs through the real shader, read the results back as float, and compare them with the Rust function at the same inputs. Include enough cases to cover each branch. Check that the parity test catches a deliberately broken copy of each shader. Then set a tolerance just above the honest difference measured on the correct shader.\n\n**P0, in this plan:**\n1. `pbr.frag` against `brdf.rs`, `brdf_layers.rs` and `brdf_fresnel.rs`: GGX D, visibility, Schlick and Fresnel LUT, clearcoat, sheen (Charlie and Neubelt), anisotropy, multiple-scattering energy compensation, sphere-light form factor, diffuse transmission. Replace the grep-only `shader_matches_rust_brdf` with this.\n2. `pbr.frag` against `ltc.rs`, `probes.rs` (plus `octahedral` and `lookup`), `ibl.rs`, `photometry.rs` (IES), `projector.rs`, `subsurface.rs` and `catalog_material.rs` (triplanar).\n3. `composite.frag` against `tonemap.rs`, `vision.rs`, `bloom.rs` and `physical_camera.rs`: AgX and the filmic curve, sRGB encoding, the mesopic and Purkinje stage, vignetting, the LUT. These decide every pixel's final colour.\n\n**P1, if time allows, otherwise as proposed follow-up plans:** `taa.frag`, `gtao.frag` and `ssr.frag` (including the second copy of `probe_irradiance`), `air.frag` and `air_apply.frag`, `clouds.frag` and `cloud_shadow.frag`, `sss.frag`.\n\n**Every mismatch found is a bug.** Fix it in whichever side is wrong, usually the shader, with the parity test as the proof. List each one in the commit with its size. Afterwards, re-measure the realism floors in `site/realism-floor.txt`, and ratchet any that improved.\n\n## Rules\n\n- Shaders change only to fix a measured mismatch. No refactoring beyond that.\n- Tolerances are measured, never guessed, and each test fails on a broken copy of the shader.\n- The parity tests must run in the editor's test runners and CI. If the headless browser is too slow for every commit, run them when shaders or their Rust models change, and say so.\n- `Codeyam-Finalize: deferred` is expected on this commit.\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `p0_shaders_without_parity_test` | 0 | exact | required | P0 shader and Rust pairs from the report with no execution parity test |\n| `broken_shader_copies_caught` | 1 | exact | required | every parity test fails on a deliberately broken copy of its shader |\n| `mismatches_left_unfixed` | 0 | exact | required | shader/Rust differences above tolerance still present |\n| `grep_only_shader_checks` | 0 | exact | required | parity checks that only search shader source text |\n| `realism_floors_raised` | 0 | exact | required | floors in `site/realism-floor.txt` that went up |",
+  "description": "Implemented headless WebGL2 (Chromium ANGLE + SwiftShader) execution parity tests comparing unmodified site/js/shaders/pbr.frag and site/js/shaders/composite.frag against all 16 P0 Rust render models from docs/shader-parity-report.md, with zero duplicated JS math (exact f64 references emitted via xtask shader-parity-ref pbr|composite).\n\nReal bugs caught and fixed (with measured sizes):\n1. site/js/shaders/pbr.frag:449 (ltc_quad_form_factor): ltc_edge (Heitz 2016 rational fit) already includes 1/(2*PI), and line 449 divided by 2*PI a second time — every rect/tube area light was 6.283x (84.08%) too dim (maxAbs = 38.88, maxRel = 0.8408). Fixed to twoSided ? abs(sum) : max(sum, 0.0) -> now maxAbs = 2.44e-5, maxRel = 2.37e-6.\n2. site/js/shaders/pbr.frag:1115 (indirect clearcoat under Sky IBL): if (!probed && u_coat.x > 0.0) double-applied clearcoat when !probed && useSkyIbl because env_brdf_clearcoat already ran at line 1094 (screenGi +52.0% / maxAbs = 0.1507; iblClearcoat +19.3% / maxAbs = 0.3239). Fixed to if (!probed && !useSkyIbl && u_coat.x > 0.0) -> now 3.21e-8 / 1.48e-7.\n3. crates/simbiguity-render/src/brdf.rs (brdf_in_frame, ambient): hardcoded DIELECTRIC_F0 (0.04) instead of dielectric_f0(material.ior) matching pbr.frag:587. Added dielectric_f0(ior) helper (identical 0.04 for default ior = 1.5; exact parity for non-1.5 dielectrics like ior = 1.8).\n\nGrep-only shader checks removed: deleted shader_matches_rust_brdf and removed the pbr.frag source-text grep from diffuse_transmission_glows_when_backlit in crates/simbiguity-render/src/brdf.rs (3 REMOVED expectation rows labeled INTENDED by agent per plan requirement grep_only_shader_checks = 0).\n\nMeasured tolerances and fault coverage: pbr.frag baseline <= 4.23e-4 rel / 8.55e-4 abs (triplanar skip) vs 2e-3 rel / 5e-3 abs tolerance; all 18 in-memory pbr.frag mutations fail by 5.96e-2 to 50.95 abs. composite.frag baseline <= 2.42e-5 abs across all 7 stages vs 1e-3 abs tolerance; all 9 in-memory composite.frag mutations fail by 4.23e-2 to 38.0 abs (27/27 broken copies caught).\n\nRealism floors (site/realism-floor.txt): re-measured via cargo run -q -p xtask -- realism --no-images (all 9 pass) and ratcheted 7 FLIP floors tighter (walk 0.15->0.10, materials 0.18->0.08, shadows 0.10->0.08, indirect 0.18->0.15, camera 0.15->0.14, circuit-3d 0.08->0.07, physics 0.10->0.08); zero floors raised.\n\nScope verdict: Delivered all 5 this-cycle deliverables (plan-value-b9bb-p0-shaders-without-parity-test=0, plan-value-b9bb-broken-shader-copies-caught=1, plan-value-b9bb-mismatches-left-unfixed=0, plan-value-b9bb-grep-only-shader-checks=0, plan-value-b9bb-realism-floors-raised=0). Deferred: P1 shaders (taa.frag, gtao.frag, ssr.frag, air.frag, air_apply.frag, clouds.frag, cloud_shadow.frag, sss.frag) — proposed as follow-up plans per the plan's 'P1, if time allows, otherwise as proposed follow-up plans' scope. Note: test-expectation removals [62a2f8e189] and [2adf521ebb] were labeled INTENDED by agent under the waived review gate.\n\nIndependent review: plan review (gemini): 5 delivered, 0 partly, 0 missing — 91s, 121232 tokens\n  - `plan-value-b9bb-p0-shaders-without-parity-test`: delivered (site/integration/p0-shader-parity.test.js:348)\n  - `plan-value-b9bb-broken-shader-copies-caught`: delivered (site/integration/p0-shader-parity.test.js:376)\n  - `plan-value-b9bb-mismatches-left-unfixed`: delivered (site/integration/p0-shader-parity.test.js:445)\n  - `plan-value-b9bb-grep-only-shader-checks`: delivered (site/integration/p0-shader-parity.test.js:472)\n  - `plan-value-b9bb-realism-floors-raised`: delivered (site/integration/p0-shader-parity.test.js:488)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/every-shader-checked-against-its-rust-model-p0-pbr-and-composite-first.md\t.codeyam/plans/completed/every-shader-checked-against-its-rust-model-p0-pbr-and-composite-first.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.lock",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/brdf.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/pbr.frag",
+      "status": "modified"
+    },
+    {
+      "path": "site/realism-floor.txt",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/main.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/shader_parity.rs",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/shader-parity/composite-mutations.js",
+      "status": "added"
+    },
+    {
+      "path": "scripts/shader-parity/composite-runner.js",
+      "status": "added"
+    },
+    {
+      "path": "scripts/shader-parity/mutation-utils.js",
+      "status": "added"
+    },
+    {
+      "path": "scripts/shader-parity/parity-common.js",
+      "status": "added"
+    },
+    {
+      "path": "scripts/shader-parity/pbr-mutations.js",
+      "status": "added"
+    },
+    {
+      "path": "scripts/shader-parity/pbr-runner.js",
+      "status": "added"
+    },
+    {
+      "path": "site/integration/p0-shader-parity.test.js",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/shader_parity_composite.rs",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/shader_parity_json.rs",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/shader_parity_p0_tests.rs",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/shader_parity_pbr.rs",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/shader_parity_pbr_env.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 70,
+    "dependencyGraph": 17
+  },
+  "testResults": {
+    "total": 1812,
+    "passed": 1795,
+    "failed": 3,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 78,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 3567,
+        "passed": 3551
+      }
+    ]
+  }
+}

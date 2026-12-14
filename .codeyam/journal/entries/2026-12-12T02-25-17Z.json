@@ -1,0 +1,187 @@
+{
+  "timestamp": "2026-12-12T02:25:17Z",
+  "title": "Public APIs for the house: blackbody band fraction, off-axis plume temperature, and a public FLIP and reference renderer",
+  "feature": "Public APIs for the house: blackbody band fraction, off-axis plume temperature, and a public FLIP and reference renderer",
+  "type": "feature",
+  "userRequest": "## Summary\n\nThe House of Ambiguity's upgrade to `v0.2.0` was held on 2026-12-11 because three things it needs aren't public in simbiguity. Until they are, the game keeps its own copies of physics, which breaks its rule that every simulation runs in simbiguity. It also can't check its rooms against path-traced references.\n\nThis plan adds the three APIs. They only add things, so they ship as `v0.2.1`. The house's plan `move-the-blank-letter-s-physics-into-simbiguity-and-check-every-room-against-its-reference` waits for them.\n\n## Implementation\n\n### 1. Blackbody band fraction (`simbiguity-colour`)\n\n**File**: `crates/simbiguity-colour/src/blackbody.rs` (or `crates/simbiguity-colour/src/photometry.rs`)\n\n`planck_relative`, `blackbody_efficacy` and the visible-only integrals exist, but the integration routine (`photometry::integrate_log`) is private. Add a public function that returns the fraction of a blackbody's emitted power between two wavelengths, for example `band_fraction(kelvin, lo_nm, hi_nm) -> Result<f64, ColourError>`. Also add whatever form an absorber needs, such as the share absorbed by glass opaque above a cutoff, which is what the house's `glass_absorbed_fraction` does.\n\nTests:\n- the fractions over a partition of the spectrum sum to 1;\n- the fraction below Wien's peak wavelength matches the closed-form series value (about 0.25 for 0 to λ_max);\n- invalid input is refused rather than returning NaN.\n\n### 2. Off-axis plume temperature (`simbiguity-chemistry`)\n\n**File**: `crates/simbiguity-chemistry/src/flames.rs`\n\n`Flame::plume_temperature`, `plume_excess_temperature`, `radiant_flux`, `virtual_origin`, `PLUME_TEMPERATURE_COEFFICIENT` and `FLAME_EXCESS_CAP` are public. Add:\n- `PLUME_SPREAD_RATIO`, Heskestad's plume half-width growth with height, with its source;\n- `Flame::plume_temperature_at(height, radial_offset, ambient)`, giving the Gaussian radial falloff around the centreline excess, `exp(−r² / b²)` with `b = spread · (z − z₀)` and a small minimum width near the flame.\n\nTests:\n- on the axis it equals `plume_temperature`;\n- it falls to 1/e at `r = b`;\n- it never exceeds the McCaffrey cap.\n\nCite the source in the model card and `capabilities.toml`.\n\n### 3. FLIP and reference rendering, public\n\n**From**: `xtask/src/realism.rs` (`flip`, `flip_with_ppd`) and `xtask/src/realism_render.rs` (`render_live`, `render_reference_with_seed`, `render_reference_cached`)\n**To**: a public library crate, either an existing one or a new `simbiguity-reference` that is `no_std` where it can be and has zero dependencies. Pick whatever fits the layer table, and say why.\n\nMove the FLIP metric and the live and reference renderers into that crate, re-export it through the `simbiguity` facade behind a feature, and make `xtask` call the crate instead of its own copies. Behaviour must not change:\n- `flagship_room_flip_vs_reference` (≤ 0.10);\n- `flagship_reference_has_converged` (≤ 0.01);\n- `walk_flip_vs_reference` (≤ 0.15).\n\nAll three must give the same values before and after.\n\n### 4. Records\n\n- Add `CHANGELOG.md` entries under `[Unreleased]` → **Added**, ready to fold into `[0.2.1]`.\n- Add each new public item to `api/simbiguity.txt` and the docs.\n\n## Rules\n\n- Additions only. No public item renamed, removed or changed, so this can ship as a patch release, `0.2.1`. If something must break, stop and say so.\n- Every new number in a doc comment or model card has a test that computes it.\n- `Codeyam-Finalize: deferred` is expected on this commit.\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `band_fractions_sum_to_one` | 1 | ±1e-6 | required | fractions over a partition of the spectrum |\n| `band_fraction_below_wien_peak` | 0.250055 | ±0.001 | required | 0 to λ_max at several temperatures (closed-form Planck series) |\n| `off_axis_plume_matches_centreline_on_axis` | 0 | ±1e-9 | required | difference from `plume_temperature` at r = 0 |\n| `off_axis_plume_falls_to_one_over_e` | 1/e | ±1e-6 | required | excess ratio at r = b |\n| `flip_values_unchanged_after_move` | 0 | ±1e-12 | required | differences in the three flagship/walk FLIP results before vs after the move |\n| `house_can_call_flip_from_the_facade` | 1 | exact | required | a doc-test or example outside `xtask` computes FLIP between two images through `simbiguity` |\n| `breaking_changes` | 0 | exact | required | public items renamed, removed or changed (`api/simbiguity.txt` diff only adds) |",
+  "description": "Added three strictly additive public APIs required by The House of Ambiguity for v0.2.1: (1) closed-form Planck blackbody fractional power functions (WIEN_DISPLACEMENT_NM_K, fraction_below, fraction_above, band_fraction) in simbiguity-colour using a two-branch Bernoulli/exponential series; (2) off-axis Gaussian fire plume temperature (PLUME_SPREAD_RATIO = 0.12, PLUME_MIN_HALF_WIDTH = 0.005 m, Flame::plume_half_width, Flame::plume_temperature_at) in simbiguity-chemistry following Heskestad (1984) and George, Alpert & Tamanini (1977), capped at McCaffrey's 800 K flame excess and cited in capabilities.toml; and (3) a new zero-dependency #![no_std] Layer 4 Presentation crate simbiguity-reference (re-exported via simbiguity::reference behind the opt-in reference feature and delegated from xtask) exposing FLIP perceptual image comparison (flip, flip_with_ppd), RgbImage/PNG/heatmap helpers, CPU live shading (render_live, GBuffer), and deterministic path-traced reference rendering (render_reference_with_seed, scene_cache_hash, and std render_reference_cached). Scope verdict: all 11 cycle deliverables DELIVERED (blackbody band fraction, off-axis plume temperature, public FLIP and reference rendering, records/changelog/API snapshots, and all 7 acceptance tests: band_fractions_sum_to_one, band_fraction_below_wien_peak, off_axis_plume_matches_centreline_on_axis, off_axis_plume_falls_to_one_over_e, flip_values_unchanged_after_move, house_can_call_flip_from_the_facade, breaking_changes); none deferred. Check-in approvals were waived for this scheduled run and full finalize is deferred under Fast Commit.\n\nIndependent review: plan review (gemini): 11 delivered, 0 partly, 0 missing — 164s, 125205 tokens\n  - `plan-1-8f91-blackbody-band-fraction-simbiguity`: delivered (crates/simbiguity-colour/src/blackbody.rs:197)\n  - `plan-2-8f91-off-axis-plume-temperature`: delivered (crates/simbiguity-chemistry/src/flames.rs:397)\n  - `plan-3-8f91-flip-and-reference-rendering-public`: delivered (crates/simbiguity-reference/src/lib.rs:47)\n  - `plan-4-8f91-records`: delivered (CHANGELOG.md:47)\n  - `plan-value-8f91-band-fractions-sum-to-one`: delivered (crates/simbiguity-colour/src/blackbody.rs:402)\n  - `plan-value-8f91-band-fraction-below-wien-peak`: delivered (crates/simbiguity-colour/src/blackbody.rs:435)\n  - `plan-value-8f91-off-axis-plume-matches`: delivered (crates/simbiguity-chemistry/src/flames.rs:1182)\n  - `plan-value-8f91-off-axis-plume-falls-to-one`: delivered (crates/simbiguity-chemistry/src/flames.rs:1201)\n  - `plan-value-8f91-flip-values-unchanged-after-move`: delivered (xtask/src/realism_tests.rs:890)\n  - `plan-value-8f91-house-can-call-flip-from-the`: delivered (crates/simbiguity/tests/reference_facade.rs:13)\n  - `plan-value-8f91-breaking-changes`: delivered (crates/simbiguity/tests/reference_facade.rs:78)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/public-apis-for-the-house-blackbody-band-fraction-off-axis-plume-temperature-and-a-public-flip-reference.md\t.codeyam/plans/completed/public-apis-for-the-house-blackbody-band-fraction-off-axis-plume-temperature-and-a-public-flip-reference.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "ARCHITECTURE.md",
+      "status": "modified"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.lock",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-chemistry.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-colour.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-chemistry/capabilities.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-chemistry/src/flames.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-colour/capabilities.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-colour/src/blackbody.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-colour/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/architecture_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/capabilities.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/realism_floor_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/realism.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/realism_checks.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/realism_image.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/realism_render.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/realism_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-reference.txt",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-reference/Cargo.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-reference/capabilities.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-reference/src/flip.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-reference/src/image.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-reference/src/lib.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-reference/src/render.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity/tests/reference_facade.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 21,
+    "dependencyGraph": 12
+  },
+  "testResults": {
+    "total": 1784,
+    "passed": 1770,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 7,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 3554,
+        "passed": 3540
+      }
+    ]
+  }
+}

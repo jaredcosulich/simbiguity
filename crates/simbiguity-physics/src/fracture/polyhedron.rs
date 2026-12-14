@@ -371,7 +371,7 @@ impl ConvexPolyhedron {
                     (atan2(d.dot(v), d.dot(u)), p)
                 })
                 .collect();
-            keyed.sort_by(|a, b| a.0.total_cmp(&b.0));
+            simbiguity_core::sort::insertion_sort_by(&mut keyed, |a, b| a.0.total_cmp(&b.0));
             let cap_loop: Vec<Vec3> = keyed.into_iter().map(|(_, p)| p).collect();
             poly_faces.push(cap_loop);
         }

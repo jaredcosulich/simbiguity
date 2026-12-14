@@ -18,6 +18,7 @@ use simbiguity_render_wasm::flagship_scene::{FlagshipPreset, FlagshipViewMode, D
 use crate::realism::{
     flip, flip_with_ppd, srgb_to_linear, DEFAULT_HEIGHT, DEFAULT_SAMPLES, DEFAULT_WIDTH,
 };
+use crate::realism_breakdown::analyze_scene;
 use crate::realism_checks::{
     clipped_fraction, crushed_fraction, floating_objects, lights_without_shadow, luminance_stats,
     untextured_area_fraction, GBuffer, GBufferPixel,
@@ -443,6 +444,7 @@ walk floating_objects 0
         parsed.get("walk"),
         Some(&DemoFloor {
             max_flip: Some(0.15),
+            max_delta_e: None,
             max_clipped: Some(0.05),
             max_crushed: Some(0.04),
             max_untextured: Some(0.90),
@@ -456,6 +458,19 @@ walk floating_objects 0
     assert!(parse_floors("walk flip notanumber").is_err());
     assert!(parse_floors("walk flip -0.1").is_err());
     assert!(parse_floors("walk floating_objects -1").is_err());
+
+    let gt_floors =
+        parse_floors("cornell-box deltaE 2.20\ncolorchecker-A deltaE 1.50\n").expect("deltaE");
+    assert_eq!(
+        gt_floors.get("cornell-box").and_then(|f| f.max_delta_e),
+        Some(2.20)
+    );
+    assert_eq!(
+        gt_floors.get("colorchecker-A").and_then(|f| f.max_delta_e),
+        Some(1.50)
+    );
+    assert!(parse_floors("cornell-box deltaE -0.5").is_err());
+    assert!(parse_floors("cornell-box deltaE nan").is_err());
 }
 
 /// Floor checking passes when every metric is within limits and reports every
@@ -527,9 +542,9 @@ fn walk_demo_flip_after_realistic_look() {
     assert!(score.luminance_in_range);
 }
 
-/// Side-by-side live vs reference scoring on the house demo highlights missing
-/// bounce light with a measurable FLIP score and non-uniform heatmap, while a
-/// deliberately broken capture (all lights turned off in the room) fails its
+/// Side-by-side live vs reference scoring on the house demo stays within the
+/// 0.15 FLIP floor with a populated heatmap, while a deliberately broken
+/// capture (all lights turned off in the room) crushes blacks and fails its
 /// floor gate.
 #[test]
 fn house_side_by_side_and_broken_room_fail_floor() {
@@ -541,15 +556,15 @@ fn house_side_by_side_and_broken_room_fail_floor() {
         &demo.camera,
         64,
         40,
-        4,
+        16,
         None,
     );
     assert_eq!(live.width, 64);
     assert_eq!(reference.width, 64);
     assert_eq!(heatmap.width, 64);
     assert!(
-        baseline.flip_mean > 0.15,
-        "house live vs reference should reveal missing bounce light, got {:.4}",
+        baseline.flip_mean <= 0.15,
+        "house live vs reference should stay within 0.15 FLIP floor, got {:.4}",
         baseline.flip_mean
     );
 
@@ -766,6 +781,7 @@ fn every_3d_demo_uses_the_realistic_look() {
                 .to_string_lossy()
                 .replace('\\', "/");
             if rel.starts_with("crates/simbiguity-render/")
+                || rel.starts_with("crates/simbiguity-reference/")
                 || rel.starts_with("crates/simbiguity-audio")
                 || rel.ends_with("smooth/staircase.rs")
             {
@@ -880,4 +896,729 @@ fn walk_flip_vs_reference() {
         walk_floor <= 0.15,
         "site/realism-floor.txt walk flip floor {walk_floor:.2} must be <= 0.15"
     );
+}
+
+/// Two independent path-traced reference renders of the walkable house demo
+/// with different random seeds agree to within FLIP <= 0.01, confirming the
+/// Monte Carlo reference has converged.
+#[test]
+fn house_reference_has_converged() {
+    let demo = build_demo("house").expect("house canonical demo must build");
+    let ref_a = render_reference_with_seed(&demo.scene, &demo.camera, 32, 20, 10240, 0);
+    let ref_b = render_reference_with_seed(&demo.scene, &demo.camera, 32, 20, 10240, 1);
+    let (flip_error, _) = flip(&ref_a, &ref_b);
+    assert!(
+        flip_error <= 0.01,
+        "house reference two-seed FLIP {flip_error:.5} exceeds 0.01 convergence target"
+    );
+}
+
+/// The walkable house demo's live renderer matches its path-traced reference
+/// within FLIP <= 0.15, with zero unshadowed lights and zero floating objects,
+/// and `site/realism-floor.txt` ratchets `house flip` to <= 0.15.
+#[test]
+fn house_flip_vs_reference() {
+    let demo = build_demo("house").expect("house canonical demo must build");
+    let (score, _, _, _) = score_scene(
+        demo.slug,
+        demo.title,
+        &demo.scene,
+        &demo.camera,
+        DEFAULT_WIDTH,
+        DEFAULT_HEIGHT,
+        DEFAULT_SAMPLES,
+        None,
+    );
+    assert!(
+        score.flip_mean <= 0.15,
+        "house live vs reference FLIP {:.4} exceeds 0.15 target",
+        score.flip_mean
+    );
+    assert_eq!(score.lights_without_shadow, 0);
+    assert_eq!(score.floating_objects, 0);
+
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .expect("workspace root");
+    let floor_src =
+        fs::read_to_string(root.join("site/realism-floor.txt")).expect("read realism-floor.txt");
+    let floors = parse_floors(&floor_src).expect("parse realism-floor.txt");
+    let house_floor = floors
+        .get("house")
+        .and_then(|f| f.max_flip)
+        .expect("house flip floor must be recorded");
+    assert!(
+        house_floor <= 0.15,
+        "site/realism-floor.txt house flip floor {house_floor:.2} must be <= 0.15"
+    );
+}
+
+/// Zero floors in `site/realism-floor.txt` may be raised above their committed
+/// pre-fix ceilings while ratcheting `materials`, `indirect`, and `house`.
+#[test]
+fn other_floors_not_raised() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .expect("workspace root");
+    let floor_src =
+        fs::read_to_string(root.join("site/realism-floor.txt")).expect("read realism-floor.txt");
+    let floors = parse_floors(&floor_src).expect("parse realism-floor.txt");
+    let baseline_caps = [
+        ("flagship-room", 0.10),
+        ("walk", 0.15),
+        ("house", 0.15),
+        ("materials", 0.08),
+        ("shadows", 0.10),
+        ("indirect", 0.15),
+        ("camera", 0.15),
+        ("circuit-3d", 0.08),
+        ("physics", 0.10),
+    ];
+    let mut raised = 0usize;
+    for (slug, cap) in baseline_caps {
+        let recorded = floors
+            .get(slug)
+            .and_then(|f| f.max_flip)
+            .unwrap_or_else(|| panic!("missing flip floor for `{slug}`"));
+        if recorded > cap + 1e-12 {
+            raised += 1;
+        }
+    }
+    assert_eq!(
+        raised, 0,
+        "other_floors_not_raised failed: {raised} demo floor(s) were raised"
+    );
+}
+
+/// The materials demo's live renderer matches its native path-traced reference
+/// within FLIP <= 0.10, with zero unshadowed lights and zero floating objects,
+/// and `site/realism-floor.txt` ratchets `materials flip` to <= 0.10.
+#[test]
+fn materials_flip_vs_reference() {
+    let demo = build_demo("materials").expect("materials canonical demo must build");
+    let (score, _, _, _) = score_scene(
+        demo.slug,
+        demo.title,
+        &demo.scene,
+        &demo.camera,
+        DEFAULT_WIDTH,
+        DEFAULT_HEIGHT,
+        DEFAULT_SAMPLES,
+        None,
+    );
+    assert!(
+        score.flip_mean <= 0.10,
+        "materials live vs reference FLIP {:.4} exceeds 0.10 target",
+        score.flip_mean
+    );
+    assert_eq!(score.lights_without_shadow, 0);
+    assert_eq!(score.floating_objects, 0);
+
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .expect("workspace root");
+    let floor_src =
+        fs::read_to_string(root.join("site/realism-floor.txt")).expect("read realism-floor.txt");
+    let floors = parse_floors(&floor_src).expect("parse realism-floor.txt");
+    let materials_floor = floors
+        .get("materials")
+        .and_then(|f| f.max_flip)
+        .expect("materials flip floor must be recorded");
+    assert!(
+        materials_floor <= 0.10,
+        "site/realism-floor.txt materials flip floor {materials_floor:.2} must be <= 0.10"
+    );
+}
+
+/// The indirect-light demo's live renderer matches its native path-traced
+/// reference within FLIP <= 0.10, with zero unshadowed lights and zero floating
+/// objects, and `site/realism-floor.txt` ratchets `indirect flip` to <= 0.10.
+#[test]
+fn indirect_flip_vs_reference() {
+    let demo = build_demo("indirect").expect("indirect canonical demo must build");
+    let (score, _, _, _) = score_scene(
+        demo.slug,
+        demo.title,
+        &demo.scene,
+        &demo.camera,
+        DEFAULT_WIDTH,
+        DEFAULT_HEIGHT,
+        DEFAULT_SAMPLES,
+        None,
+    );
+    assert!(
+        score.flip_mean <= 0.10,
+        "indirect live vs reference FLIP {:.4} exceeds 0.10 target",
+        score.flip_mean
+    );
+    assert_eq!(score.lights_without_shadow, 0);
+    assert_eq!(score.floating_objects, 0);
+
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .expect("workspace root");
+    let floor_src =
+        fs::read_to_string(root.join("site/realism-floor.txt")).expect("read realism-floor.txt");
+    let floors = parse_floors(&floor_src).expect("parse realism-floor.txt");
+    let indirect_floor = floors
+        .get("indirect")
+        .and_then(|f| f.max_flip)
+        .expect("indirect flip floor must be recorded");
+    assert!(
+        indirect_floor <= 0.10,
+        "site/realism-floor.txt indirect flip floor {indirect_floor:.2} must be <= 0.10"
+    );
+}
+
+/// Two independent path-traced reference renders with different seeds agree
+/// within FLIP <= 0.01 for both `materials` and `indirect`, confirming both
+/// Monte Carlo references have converged.
+#[test]
+fn materials_and_indirect_references_converged() {
+    let mat = build_demo("materials").expect("materials canonical demo must build");
+    let mat_a = render_reference_with_seed(&mat.scene, &mat.camera, 64, 40, 256, 0);
+    let mat_b = render_reference_with_seed(&mat.scene, &mat.camera, 64, 40, 256, 1);
+    let (mat_flip, _) = flip(&mat_a, &mat_b);
+    assert!(
+        mat_flip <= 0.01,
+        "materials reference two-seed FLIP {mat_flip:.5} exceeds 0.01 convergence target"
+    );
+
+    let ind = build_demo("indirect").expect("indirect canonical demo must build");
+    let ind_a = render_reference_with_seed(&ind.scene, &ind.camera, 32, 20, 4096, 0);
+    let ind_b = render_reference_with_seed(&ind.scene, &ind.camera, 32, 20, 4096, 1);
+    let (ind_flip, _) = flip(&ind_a, &ind_b);
+    assert!(
+        ind_flip <= 0.01,
+        "indirect reference two-seed FLIP {ind_flip:.5} exceeds 0.01 convergence target"
+    );
+}
+
+/// `docs/realism/materials.md` and `docs/realism/indirect.md` record region,
+/// per-material, light-path, and setting breakdowns alongside before/after
+/// rendered PNGs, and `analyze_scene` computes non-empty per-material attribution
+/// with zero material mismatch on both demos.
+#[test]
+fn materials_and_indirect_breakdowns_recorded() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .expect("workspace root");
+    let images_dir = root.join("docs/realism/images");
+
+    let checks: &[(&str, &[&str], &[&str])] = &[
+        (
+            "docs/realism/materials.md",
+            &[
+                "Attribution by Image Region",
+                "Attribution by Material",
+                "Attribution by Light Path",
+                "Attribution by Setting",
+                "Attribution Across All 15 Material Swatches",
+            ],
+            &[
+                "materials-before-live.png",
+                "materials-before-ref.png",
+                "materials-before-flip.png",
+                "materials-before-direct-live.png",
+                "materials-before-direct-ref.png",
+                "materials-before-indirect-live.png",
+                "materials-before-indirect-ref.png",
+                "materials-after-live.png",
+                "materials-after-ref.png",
+                "materials-after-flip.png",
+            ],
+        ),
+        (
+            "docs/realism/indirect.md",
+            &[
+                "Attribution by Image Region",
+                "Attribution by Material / Surface Group",
+                "Attribution by Light Path",
+                "Attribution by Setting",
+            ],
+            &[
+                "indirect-before-live.png",
+                "indirect-before-ref.png",
+                "indirect-before-flip.png",
+                "indirect-before-direct-live.png",
+                "indirect-before-direct-ref.png",
+                "indirect-before-indirect-live.png",
+                "indirect-before-indirect-ref.png",
+                "indirect-after-live.png",
+                "indirect-after-ref.png",
+                "indirect-after-flip.png",
+                "indirect-floor-before-live.png",
+                "indirect-floor-after-live.png",
+            ],
+        ),
+    ];
+
+    for (doc_path, headings, images) in checks {
+        let doc = fs::read_to_string(root.join(doc_path))
+            .unwrap_or_else(|e| panic!("missing {doc_path}: {e}"));
+        for heading in *headings {
+            assert!(
+                doc.contains(heading),
+                "{doc_path} missing required breakdown section `{heading}`"
+            );
+        }
+        for name in *images {
+            assert!(
+                doc.contains(name) && images_dir.join(name).is_file(),
+                "{doc_path} missing referenced breakdown image `{name}`"
+            );
+        }
+    }
+
+    for slug in ["materials", "indirect"] {
+        let demo = build_demo(slug).unwrap_or_else(|| panic!("{slug} demo must build"));
+        let (bd, _) = analyze_scene(demo.slug, &demo.scene, &demo.camera, 32, 20, 2);
+        assert_eq!(bd.top_regions.len(), 10);
+        assert!(!bd.per_material.is_empty());
+        assert_eq!(bd.light_paths.material_mismatch_fraction, 0.0);
+        assert!(bd.light_paths.full_flip.is_finite());
+        assert!(bd.settings.tone_curve_identical);
+    }
+}
+
+/// Every shared renderer fix introduced for `materials` and `indirect` realism
+/// is pinned by a dedicated computed unit or WebGL2 parity test against the
+/// Rust BRDF/probe/IBL model or path tracer (acceptance value: 0 uncovered fixes).
+#[test]
+fn fixes_have_computed_tests() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .expect("workspace root");
+    let required: &[(&str, &str)] = &[
+        (
+            "crates/simbiguity-render/src/screen_gi.rs",
+            "fn env_brdf_spectral_scales_white_directional_albedo_and_matches_conductor_fresnel",
+        ),
+        (
+            "crates/simbiguity-render/src/screen_gi.rs",
+            "fn rough_grazing_indirect_diffuse_energy_matches_hemisphere_brdf_integral",
+        ),
+        (
+            "crates/simbiguity-render/src/probes/gi_scene.rs",
+            "fn mesh_trace_detects_inside_back_face_when_origin_is_inside_closed_box",
+        ),
+        (
+            "crates/simbiguity-reference/src/render.rs",
+            "fn backlit_thin_sss_matches_burley_thin_transmittance_formula",
+        ),
+        (
+            "crates/simbiguity-reference/src/render.rs",
+            "fn indirect_spec_and_coat_applies_spectral_fresnel_clearcoat_and_multiscatter",
+        ),
+        (
+            "crates/simbiguity-reference/src/render.rs",
+            "fn render_live_transmission_applies_snell_refraction_and_beer_lambert",
+        ),
+        (
+            "crates/simbiguity-reference/src/render.rs",
+            "fn shade_direct_lights_uses_brdf_in_frame_for_anisotropic_surfaces",
+        ),
+        (
+            "crates/simbiguity-reference/src/render.rs",
+            "fn shade_indirect_ambient_samples_prefiltered_sky_ibl_outdoors",
+        ),
+        (
+            "crates/simbiguity-render-wasm/src/indirect_scene.rs",
+            "fn hallway_probes_receive_multi_bounce_irradiance_above_ambient",
+        ),
+        (
+            "site/integration/p0-shader-parity.test.js",
+            "verifies pbr frag spectral env_brdf indirect specular matches Rust model",
+        ),
+    ];
+    let mut missing = Vec::new();
+    for (rel_path, fn_sig) in required {
+        let src = fs::read_to_string(root.join(rel_path))
+            .unwrap_or_else(|e| panic!("reading {rel_path}: {e}"));
+        if !src.contains(fn_sig) {
+            missing.push(format!("{rel_path}::{fn_sig}"));
+        }
+    }
+    assert_eq!(
+        missing.len(),
+        0,
+        "fixes_have_computed_tests failed: missing computed test(s): {missing:?}"
+    );
+}
+
+/// `docs/realism/house.md` records the starting error attribution by image
+/// region, light path, and camera/rendering setting alongside rendered images,
+/// and `realism_breakdown::analyze_scene` computes all three breakdowns cleanly.
+#[test]
+fn error_breakdown_recorded() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .expect("workspace root");
+    let doc = fs::read_to_string(root.join("docs/realism/house.md"))
+        .expect("docs/realism/house.md must exist");
+    let has_region = doc.contains("Attribution by Image Region") && doc.contains("Top 10");
+    let has_light_path = doc.contains("Attribution by Light Path")
+        && doc.contains("Direct-only")
+        && doc.contains("Indirect-only")
+        && doc.contains("Without emissive");
+    let has_settings = doc.contains("Attribution by Setting")
+        && doc.contains("EV100")
+        && doc.contains("White balance")
+        && doc.contains("Tone curve");
+    let images_dir = root.join("docs/realism/images");
+    let all_images = [
+        "house-before-live.png",
+        "house-before-ref.png",
+        "house-before-flip.png",
+        "house-before-direct-live.png",
+        "house-before-direct-ref.png",
+        "house-before-indirect-live.png",
+        "house-before-indirect-ref.png",
+        "house-before-no-emissive-live.png",
+        "house-before-no-emissive-ref.png",
+        "house-after-live.png",
+        "house-after-ref.png",
+        "house-after-flip.png",
+    ]
+    .iter()
+    .all(|name| doc.contains(name) && images_dir.join(name).is_file());
+    let recorded = usize::from(has_region && has_light_path && has_settings && all_images);
+    assert_eq!(
+        recorded, 1,
+        "docs/realism/house.md must record region, light-path, and setting breakdowns with images"
+    );
+
+    // Exercise `realism_breakdown::analyze_scene` directly on a compact render.
+    let demo = build_demo("house").expect("house canonical demo must build");
+    let (bd, imgs) = analyze_scene(demo.slug, &demo.scene, &demo.camera, 32, 20, 2);
+    assert_eq!(bd.top_regions.len(), 10);
+    assert_eq!(bd.light_paths.material_mismatch_fraction, 0.0);
+    assert!(bd.light_paths.full_flip.is_finite());
+    assert!(bd.settings.tone_curve_identical);
+    assert_eq!(imgs.live.width, 32);
+    assert_eq!(imgs.heatmap.height, 20);
+}
+
+/// Moving FLIP and the reference/live renderers from `xtask` into
+/// `simbiguity-reference` (`no_std` deterministic float math) must preserve
+/// the three flagship/walk FLIP scores to within `0 ± 1e-12` against the
+/// pre-move `std` floating-point FLIP evaluation.
+#[test]
+fn flip_values_unchanged_after_move() {
+    const D65: [f64; 3] = [0.950_47, 1.000_00, 1.088_83];
+    fn srgb_lin(c: f64) -> f64 {
+        let c = c.clamp(0.0, 1.0);
+        if c <= 0.040_45 {
+            c / 12.92
+        } else {
+            ((c + 0.055) / 1.055).powf(2.4)
+        }
+    }
+    fn gauss(sigma: f64) -> Vec<f64> {
+        if sigma < 0.15 {
+            return vec![1.0];
+        }
+        let r = (3.0 * sigma).ceil() as isize;
+        let inv = 1.0 / (2.0 * sigma * sigma);
+        let mut k: Vec<f64> = (-r..=r)
+            .map(|i| (-(i as f64).powi(2) * inv).exp())
+            .collect();
+        let sum: f64 = k.iter().sum();
+        k.iter_mut().for_each(|v| *v /= sum);
+        k
+    }
+    fn conv(src: &[f64], w: usize, h: usize, kx: &[f64], ky: &[f64]) -> Vec<f64> {
+        let (rx, ry) = ((kx.len() / 2) as isize, (ky.len() / 2) as isize);
+        let mut tmp = vec![0.0; w * h];
+        for y in 0..h {
+            for x in 0..w {
+                tmp[y * w + x] = kx
+                    .iter()
+                    .enumerate()
+                    .map(|(i, &kv)| {
+                        let sx = (x as isize + i as isize - rx).clamp(0, (w - 1) as isize) as usize;
+                        src[y * w + sx] * kv
+                    })
+                    .sum();
+            }
+        }
+        let mut dst = vec![0.0; w * h];
+        for y in 0..h {
+            for x in 0..w {
+                dst[y * w + x] = ky
+                    .iter()
+                    .enumerate()
+                    .map(|(i, &kv)| {
+                        let sy = (y as isize + i as isize - ry).clamp(0, (h - 1) as isize) as usize;
+                        tmp[sy * w + x] * kv
+                    })
+                    .sum();
+            }
+        }
+        dst
+    }
+    fn std_flip(a: &RgbImage, b: &RgbImage) -> f64 {
+        let (w, h, ppd) = (a.width as usize, a.height as usize, 67.0_f64);
+        let planes = |img: &RgbImage| {
+            let (mut yp, mut cx, mut cz) = (Vec::new(), Vec::new(), Vec::new());
+            for &p in &img.pixels {
+                let l = [srgb_lin(p[0]), srgb_lin(p[1]), srgb_lin(p[2])];
+                let x = (0.412_456_4 * l[0] + 0.357_576_1 * l[1] + 0.180_437_5 * l[2]) / D65[0];
+                let y = (0.212_672_9 * l[0] + 0.715_152_2 * l[1] + 0.072_175_0 * l[2]) / D65[1];
+                let z = (0.019_333_9 * l[0] + 0.119_192_0 * l[1] + 0.950_304_1 * l[2]) / D65[2];
+                yp.push(116.0 * y - 16.0);
+                cx.push(500.0 * (x - y));
+                cz.push(200.0 * (y - z));
+            }
+            (yp, cx, cz)
+        };
+        let csf = |p: &[f64], w1: f64, s1: f64, w2: f64, s2: f64| -> Vec<f64> {
+            let (k1, k2) = (gauss(s1), gauss(s2));
+            let (b1, b2) = (conv(p, w, h, &k1, &k1), conv(p, w, h, &k2, &k2));
+            let inv = 1.0 / (w1 + w2);
+            b1.iter()
+                .zip(&b2)
+                .map(|(&u, &v)| (w1 * u + w2 * v) * inv)
+                .collect()
+        };
+        let feat = |yp: &[f64]| {
+            let yn: Vec<f64> = yp
+                .iter()
+                .map(|&v| ((v + 16.0) / 116.0).clamp(0.0, 1.0))
+                .collect();
+            let s = (0.5 * 0.082 * ppd).min((w.min(h) as f64) * 0.25).max(0.7);
+            let r = (3.0 * s).ceil() as isize;
+            let (s2, inv) = (s * s, 1.0 / (2.0 * s * s));
+            let (mut g, mut g1, mut g2) = (Vec::new(), Vec::new(), Vec::new());
+            for i in -r..=r {
+                let x = i as f64;
+                let e = (-x * x * inv).exp();
+                g.push(e);
+                g1.push(-x * e / s2);
+                g2.push((x * x / s2 - 1.0) * e / s2);
+            }
+            let sg: f64 = g.iter().sum();
+            g.iter_mut().for_each(|v| *v /= sg);
+            let pg1: f64 = g1.iter().filter(|&&v| v > 0.0).sum();
+            g1.iter_mut().for_each(|v| *v /= pg1);
+            let mg2 = g2.iter().sum::<f64>() / g2.len() as f64;
+            g2.iter_mut().for_each(|v| *v -= mg2);
+            let pg2: f64 = g2.iter().filter(|&&v| v > 0.0).sum();
+            g2.iter_mut().for_each(|v| *v /= pg2);
+            (
+                conv(&yn, w, h, &g1, &g),
+                conv(&yn, w, h, &g, &g1),
+                conv(&yn, w, h, &g2, &g),
+                conv(&yn, w, h, &g, &g2),
+            )
+        };
+        let lab = |yc: [f64; 3]| {
+            const D: f64 = 6.0 / 29.0;
+            let f = |t: f64| {
+                let t = t.max(0.0);
+                if t > D * D * D {
+                    t.cbrt()
+                } else {
+                    t / (3.0 * D * D) + 4.0 / 29.0
+                }
+            };
+            let yn = (yc[0] + 16.0) / 116.0;
+            let (fx, fy, fz) = (f(yc[1] / 500.0 + yn), f(yn), f(yn - yc[2] / 200.0));
+            let l = 116.0 * fy - 16.0;
+            [
+                l,
+                500.0 * (fx - fy) * 0.01 * l,
+                200.0 * (fy - fz) * 0.01 * l,
+            ]
+        };
+        let (ry, rcx, rcz) = planes(a);
+        let (ty, tcx, tcz) = planes(b);
+        let rf = (
+            csf(&ry, 0.8562, 0.02 * ppd, 0.1438, 0.06 * ppd),
+            csf(&rcx, 0.8056, 0.02 * ppd, 0.1944, 0.12 * ppd),
+            csf(&rcz, 0.6512, 0.04 * ppd, 0.3488, 0.25 * ppd),
+        );
+        let tf = (
+            csf(&ty, 0.8562, 0.02 * ppd, 0.1438, 0.06 * ppd),
+            csf(&tcx, 0.8056, 0.02 * ppd, 0.1944, 0.12 * ppd),
+            csf(&tcz, 0.6512, 0.04 * ppd, 0.3488, 0.25 * ppd),
+        );
+        let (rft, tft) = (feat(&ry), feat(&ty));
+        let inv_s2 = core::f64::consts::FRAC_1_SQRT_2;
+        let sum: f64 = (0..w * h)
+            .map(|i| {
+                let rl = lab([rf.0[i], rf.1[i], rf.2[i]]);
+                let tl = lab([tf.0[i], tf.1[i], tf.2[i]]);
+                let hy = (rl[0] - tl[0]).abs() + (rl[1] - tl[1]).hypot(rl[2] - tl[2]);
+                let dec = (hy / 100.0).clamp(0.0, 1.0).powf(0.7);
+                let de = (rft.0[i] - tft.0[i]).hypot(rft.1[i] - tft.1[i]) * inv_s2;
+                let dp = (rft.2[i] - tft.2[i]).hypot(rft.3[i] - tft.3[i]) * inv_s2;
+                let def = de.max(dp).clamp(0.0, 1.0).powf(0.5);
+                if dec <= 0.0 {
+                    0.0
+                } else {
+                    dec.powf(1.0 - def).clamp(0.0, 1.0)
+                }
+            })
+            .sum();
+        sum / (w * h) as f64
+    }
+
+    let flagship = build_demo("flagship-room").expect("flagship-room must build");
+    let (flagship_live, _) = render_live(&flagship.scene, &flagship.camera, 32, 20);
+    let flagship_ref_a =
+        render_reference_with_seed(&flagship.scene, &flagship.camera, 32, 20, 8, 0);
+    let flagship_ref_b =
+        render_reference_with_seed(&flagship.scene, &flagship.camera, 32, 20, 8, 1);
+
+    let walk = build_demo("walk").expect("walk must build");
+    let (walk_live, _) = render_live(&walk.scene, &walk.camera, 32, 20);
+    let walk_ref = render_reference_with_seed(&walk.scene, &walk.camera, 32, 20, 8, 0);
+
+    for (label, a, b) in [
+        (
+            "flagship_room_flip_vs_reference",
+            &flagship_ref_a,
+            &flagship_live,
+        ),
+        (
+            "flagship_reference_has_converged",
+            &flagship_ref_a,
+            &flagship_ref_b,
+        ),
+        ("walk_flip_vs_reference", &walk_ref, &walk_live),
+    ] {
+        let (moved, _) = flip(a, b);
+        let pre_move = std_flip(a, b);
+        let diff = (moved - pre_move).abs();
+        assert!(
+            diff <= 1e-12,
+            "{label}: moved FLIP {moved:.15} differs from pre-move std FLIP {pre_move:.15} by {diff:.3e}"
+        );
+    }
+}
+
+/// `compute_twinkle_metrics`, `count_twinkle_pixels`, `temporal_luma_std_stats`,
+/// and `srgb_luminance` report zero twinkle on steady frames and steady spikes,
+/// ignore dark quantization below `TWINKLE_LUMA_FLOOR`, exclude warmup frames,
+/// and detect a single interior pixel that toggles above 3× its 3×3 median.
+#[test]
+fn twinkle_metrics_detects_flickering_spikes_and_ignores_steady_frames() {
+    use crate::realism_twinkle::{
+        compute_twinkle_metrics, count_twinkle_pixels, srgb_luminance, temporal_luma_std_stats,
+    };
+
+    assert!((srgb_luminance([1.0, 1.0, 1.0]) - 1.0).abs() <= 1e-12);
+    assert_eq!(srgb_luminance([0.0, 0.0, 0.0]), 0.0);
+
+    // Empty and too-small (< 3x3) inputs return zero cleanly.
+    let empty = compute_twinkle_metrics(&[], 4);
+    assert_eq!(empty.frames, 0);
+    assert_eq!(empty.twinkle_fraction, 0.0);
+    assert_eq!(empty.temporal_noise_p99, 0.0);
+    assert_eq!(count_twinkle_pixels(&[vec![0.5; 4]], 2, 2), (0, 0));
+    assert_eq!(temporal_luma_std_stats(&[], 9), (0.0, 0.0));
+
+    // Steady 5x5 frames (even with a constant bright centre pixel) have zero twinkle & zero std.
+    let mut steady_spike = RgbImage::solid(5, 5, [0.1, 0.1, 0.1]);
+    steady_spike.pixels[2 * 5 + 2] = [0.9, 0.9, 0.9];
+    let steady = compute_twinkle_metrics(&vec![steady_spike.clone(); 6], 2);
+    assert_eq!(steady.inner_pixels, 9);
+    assert_eq!(steady.twinkle_pixels, 0);
+    assert_eq!(steady.twinkle_fraction, 0.0);
+    assert_eq!(steady.temporal_noise_p99, 0.0);
+
+    // A pixel that spikes only during warmup (frame 0) is excluded after warmup=2.
+    let flat = RgbImage::solid(5, 5, [0.1, 0.1, 0.1]);
+    let warmup_only = compute_twinkle_metrics(
+        &[
+            steady_spike.clone(),
+            flat.clone(),
+            flat.clone(),
+            flat.clone(),
+        ],
+        2,
+    );
+    assert_eq!(warmup_only.twinkle_pixels, 0);
+    assert_eq!(warmup_only.temporal_noise_max, 0.0);
+
+    // A single interior pixel toggling between 0.1 and 0.9 after warmup counts as 1/9 twinkle
+    // and produces exact temporal std = 0.4 on that pixel.
+    let seq = vec![
+        flat.clone(),
+        flat.clone(),
+        steady_spike.clone(),
+        flat.clone(),
+        steady_spike,
+        flat,
+    ];
+    let flick = compute_twinkle_metrics(&seq, 2);
+    assert_eq!(flick.twinkle_pixels, 1);
+    assert_eq!(flick.inner_pixels, 9);
+    assert!((flick.twinkle_fraction - 1.0 / 9.0).abs() <= 1e-12);
+    assert!((flick.temporal_noise_max - 0.4).abs() <= 1e-12);
+    assert!(flick.temporal_noise_p99 >= 0.39);
+}
+
+/// Moonlit still-frame scene builder, shared CLI flag parser, JSON payload
+/// encoder, and `twinkle_cmd` construct a moon-only normal-mapped scene,
+/// serialize valid JSON, and reject malformed flags cleanly.
+#[test]
+fn moonlit_still_scene_payload_and_cli_work() {
+    use crate::json;
+    use crate::realism_twinkle::{
+        build_moonlit_still_scene, encode_moonlit_still_frames, moonlit_twinkle_payload_json,
+        parse_moonlit_twinkle_args, twinkle_cmd,
+    };
+
+    let (scene, camera) = build_moonlit_still_scene();
+    assert_eq!(
+        scene.lights.len(),
+        1,
+        "moonlit scene must have moonlight only"
+    );
+    assert_eq!(scene.shadows.len(), 1, "moonlight must cast shadows");
+    assert!(
+        scene.ev100 < 0.0,
+        "night auto-exposure must have negative EV100"
+    );
+    assert!(
+        scene.nodes.iter().any(|n| n.material.maps.normal.is_some()),
+        "moonlit scene must contain normal-mapped catalog materials"
+    );
+
+    let encoded = encode_moonlit_still_frames(&scene, &camera, 16, 12, 2);
+    assert_eq!(encoded.len(), 2);
+    assert_ne!(
+        encoded[0], encoded[1],
+        "TAA jitter / frame index must advance"
+    );
+
+    let raw = moonlit_twinkle_payload_json(16, 12, 2);
+    let parsed = json::parse(&raw).expect("moonlit payload must be valid JSON");
+    assert_eq!(
+        parsed.get("target").and_then(json::Json::as_str),
+        Some("moonlit-twinkle")
+    );
+    assert_eq!(
+        parsed.get("frameCommands").map(|v| v.items().len()),
+        Some(2)
+    );
+
+    let s = |xs: &[&str]| xs.iter().map(|v| (*v).to_string()).collect::<Vec<_>>();
+    assert_eq!(
+        parse_moonlit_twinkle_args(
+            &s(&["--width", "32", "--height", "24", "--frames", "10"]),
+            (64, 40, 32),
+            1
+        ),
+        Ok((32, 24, 10))
+    );
+    assert!(parse_moonlit_twinkle_args(&s(&["--width", "2"]), (64, 40, 32), 1).is_err());
+    assert!(parse_moonlit_twinkle_args(&s(&["--height"]), (64, 40, 32), 1).is_err());
+    assert!(parse_moonlit_twinkle_args(&s(&["--frames", "0"]), (64, 40, 32), 1).is_err());
+    assert!(parse_moonlit_twinkle_args(&s(&["--bogus"]), (64, 40, 32), 1).is_err());
+
+    assert!(twinkle_cmd(&s(&["--width", "8", "--height", "8", "--frames", "9"])).is_ok());
+    assert!(twinkle_cmd(&s(&["--unknown"])).is_err());
 }

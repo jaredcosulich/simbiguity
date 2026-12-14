@@ -67,11 +67,30 @@ impl PhotoRenderer {
         let w = width.max(1);
         let h = height.max(1);
         let aspect = f64::from(w) / f64::from(h);
-        let eye = camera.eye();
-        let inv_vp = camera
-            .view_projection(aspect)
-            .inverse()
-            .unwrap_or(Mat4::IDENTITY);
+        PhotoRenderer::with_camera_frame(
+            scene,
+            camera.eye(),
+            camera.view_projection(aspect),
+            w,
+            h,
+            seed,
+        )
+    }
+
+    /// Non-generic constructor taking a precomputed camera eye and view-projection
+    /// matrix so multiple [`Camera`] implementations share one WASM code body.
+    #[inline(never)]
+    pub fn with_camera_frame(
+        scene: TraceScene,
+        eye: Vec3,
+        view_projection: Mat4,
+        width: u32,
+        height: u32,
+        seed: u64,
+    ) -> PhotoRenderer {
+        let w = width.max(1);
+        let h = height.max(1);
+        let inv_vp = view_projection.inverse().unwrap_or(Mat4::IDENTITY);
         let near = inv_vp.transform_point(Vec3::new(0.0, 0.0, -1.0));
         let far = inv_vp.transform_point(Vec3::new(0.0, 0.0, 1.0));
         let fallback_dir = (far - near).normalize().unwrap_or(-Vec3::Z);

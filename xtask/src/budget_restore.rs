@@ -24,13 +24,38 @@ pub struct BudgetSnapshot {
     pub thermal_simd_wasm_bytes: u64,
 }
 
-/// Extracts the `assert!(ms <= <val>, ...)` frame-time budget from
-/// `crates/simbiguity-render-wasm/src/flagship.rs`.
+/// Extracts a frame/step budget in milliseconds from either a renamed raw
+/// pacing test (`const BUDGET_MS: f64 = <val>` or `check_budget(<val>`) or
+/// its historical `6d32ec96~1` averaged test (`legacy_prefix`).
+fn parse_pacing_or_legacy_budget_ms(
+    src: &str,
+    pacing_fn: &str,
+    legacy_fn: &str,
+    legacy_prefix: &str,
+) -> Result<f64, String> {
+    let pacing_header = format!("fn {pacing_fn}(");
+    if let Some(body) = slice_after(src, &pacing_header) {
+        return parse_float_after(body, "const BUDGET_MS: f64 = ")
+            .or_else(|| parse_float_after(body, "check_budget("))
+            .ok_or_else(|| format!("missing `const BUDGET_MS: f64 = <val>` in {pacing_fn}"));
+    }
+    let legacy_header = format!("fn {legacy_fn}(");
+    let body = slice_after(src, &legacy_header).ok_or_else(|| format!("missing fn {legacy_fn}"))?;
+    parse_float_after(body, legacy_prefix)
+        .ok_or_else(|| format!("missing `{legacy_prefix}<val>` in {legacy_fn}"))
+}
+
+/// Extracts the flagship room frame-time budget from
+/// `crates/simbiguity-render-wasm/src/flagship.rs`, supporting both the
+/// raw p99/max pacing test (`flagship_room_cpu_step_and_encode_pacing`) and
+/// the historical `6d32ec96~1` form (`flagship_room_frame_time`).
 pub fn parse_flagship_frame_budget_ms(src: &str) -> Result<f64, String> {
-    let body = slice_after(src, "fn flagship_room_frame_time(")
-        .ok_or_else(|| "missing fn flagship_room_frame_time".to_string())?;
-    parse_float_after(body, "assert!(ms <= ")
-        .ok_or_else(|| "missing `assert!(ms <= <val>` in flagship_room_frame_time".to_string())
+    parse_pacing_or_legacy_budget_ms(
+        src,
+        "flagship_room_cpu_step_and_encode_pacing",
+        "flagship_room_frame_time",
+        "assert!(ms <= ",
+    )
 }
 
 /// Extracts `pub const P99_RATIO_BUDGET: f64 = <val>;` from
@@ -40,13 +65,12 @@ pub fn parse_walk_p99_budget(src: &str) -> Result<f64, String> {
         .ok_or_else(|| "missing `pub const P99_RATIO_BUDGET: f64 = <val>;`".to_string())
 }
 
-/// Extracts the `assert!(ms < <val>, ...)` step-time budget from
-/// `crates/simbiguity-render-wasm/src/indirect.rs`.
+/// Extracts the GI step-time budget from
+/// `crates/simbiguity-render-wasm/src/indirect.rs`, supporting both the raw
+/// p99/max pacing test (`gi_cpu_step_pacing`) and the historical `6d32ec96~1`
+/// form (`gi_frame_cost`).
 pub fn parse_gi_step_budget_ms(src: &str) -> Result<f64, String> {
-    let body = slice_after(src, "fn gi_frame_cost(")
-        .ok_or_else(|| "missing fn gi_frame_cost".to_string())?;
-    parse_float_after(body, "assert!(ms < ")
-        .ok_or_else(|| "missing `assert!(ms < <val>` in gi_frame_cost".to_string())
+    parse_pacing_or_legacy_budget_ms(src, "gi_cpu_step_pacing", "gi_frame_cost", "assert!(ms < ")
 }
 
 /// Extracts `<demo> <metric> <value>` from `site/realism-floor.txt`.
@@ -234,8 +258,18 @@ mod tests {
     fn budget_parsers_extract_valid_values_and_reject_malformed_inputs() {
         let flagship = "fn flagship_room_frame_time() { assert!(ms <= 16.7, \"x\"); }";
         assert_eq!(parse_flagship_frame_budget_ms(flagship), Ok(16.7));
+        let flagship_pacing =
+            "fn flagship_room_cpu_step_and_encode_pacing() { const BUDGET_MS: f64 = 16.7; }";
+        assert_eq!(parse_flagship_frame_budget_ms(flagship_pacing), Ok(16.7));
+        let flagship_inline =
+            "fn flagship_room_cpu_step_and_encode_pacing() { stats.check_budget(15.5, true, \"x\"); }";
+        assert_eq!(parse_flagship_frame_budget_ms(flagship_inline), Ok(15.5));
         assert!(parse_flagship_frame_budget_ms("fn other() {}").is_err());
         assert!(parse_flagship_frame_budget_ms("fn flagship_room_frame_time() {}").is_err());
+        assert!(
+            parse_flagship_frame_budget_ms("fn flagship_room_cpu_step_and_encode_pacing() {}")
+                .is_err()
+        );
 
         let walk = "pub const P99_RATIO_BUDGET: f64 = 1.5;\n";
         assert_eq!(parse_walk_p99_budget(walk), Ok(1.5));
@@ -243,8 +277,11 @@ mod tests {
 
         let indirect = "fn gi_frame_cost() { assert!(ms < 250.0, \"x\"); }";
         assert_eq!(parse_gi_step_budget_ms(indirect), Ok(250.0));
+        let indirect_pacing = "fn gi_cpu_step_pacing() { const BUDGET_MS: f64 = 250.0; }";
+        assert_eq!(parse_gi_step_budget_ms(indirect_pacing), Ok(250.0));
         assert!(parse_gi_step_budget_ms("fn other() {}").is_err());
         assert!(parse_gi_step_budget_ms("fn gi_frame_cost() {}").is_err());
+        assert!(parse_gi_step_budget_ms("fn gi_cpu_step_pacing() {}").is_err());
 
         let realism = "# comment\nflagship-room flip 0.23\nwalk flip 0.15\n";
         assert_eq!(

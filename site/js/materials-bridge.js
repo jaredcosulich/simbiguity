@@ -125,6 +125,26 @@ export function materialsClass(w, check) {
       return new Uint8ClampedArray(w.memory.buffer, w.render_photo_pixels_ptr(this.handle), len).slice();
     }
 
+    /** Packs the active materials `TraceScene` into a deterministic `WGPT` `Uint8Array`. */
+    packTraceScene() {
+      const len = check(w.render_materials_trace_scene_pack(this.handle));
+      return new Uint8Array(
+        w.memory.buffer,
+        w.render_materials_trace_scene_pack_ptr(this.handle),
+        len,
+      ).slice();
+    }
+
+    /** Packs the 28-float camera & environment block for WebGPU Photo Mode. */
+    traceCamera(width, height) {
+      const len = check(w.render_materials_trace_camera(this.handle, width, height));
+      return new Float32Array(
+        w.memory.buffer,
+        w.render_materials_trace_camera_ptr(this.handle),
+        len,
+      ).slice();
+    }
+
     free() { check(w.render_materials_free(this.handle)); }
 
     /**

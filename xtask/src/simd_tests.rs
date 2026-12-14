@@ -24,6 +24,7 @@ mod tests {
     use simbiguity_physics::World;
     use simbiguity_texture::noise::Noise;
     use simbiguity_texture::wood::{grain, grain_x2, wood, wood_scalar, Figure, Species};
+    use simbiguity_texture::Preset;
 
     fn repo_root() -> PathBuf {
         PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -575,7 +576,7 @@ async function load(stem) {
         let native_circ = fnv1a_f64s(&circ_vals);
 
         // Native 5: Procedural Oak wood 64x64 (matches gallery_new(2, 0, 1, 64)).
-        let oak = wood(&Species::OAK, 1, 64).expect("oak");
+        let oak = Preset::Oak.bake(1, 64).expect("oak");
         let mut pixels = Vec::new();
         pixels.extend_from_slice(&oak.albedo.pixels);
         pixels.extend_from_slice(&oak.metal_rough.pixels);

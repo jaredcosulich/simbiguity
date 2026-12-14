@@ -22,19 +22,25 @@
 //! - **Smoke and a plume.** A small share of the fuel leaves as soot, and
 //!   the hot gas rises as a plume; [`Flame::plume_speed`] gives its speed
 //!   above the flame for the fluids engine, while
-//!   [`Flame::plume_excess_temperature`], [`Flame::plume_temperature`] and
-//!   [`Flame::radiant_flux`] give the plume's centreline temperature and the
-//!   radiant heat reaching a nearby surface for the thermal engine.
+//!   [`Flame::plume_excess_temperature`], [`Flame::plume_temperature`],
+//!   [`Flame::plume_temperature_at`] and [`Flame::radiant_flux`] give the
+//!   plume's centreline and off-axis temperatures and the radiant heat
+//!   reaching a nearby surface for the thermal engine.
 //!   The plume relations follow Heskestad (1984; restated openly in U.S. NRC
 //!   NUREG-1805, Chapter 9,
 //!   <https://www.nrc.gov/reading-rm/doc-collections/nuregs/staff/sr1805/>),
-//!   capped inside the continuous flame by McCaffrey's 800 K excess
-//!   (NBSIR 79-1910, <https://doi.org/10.6028/NBS.IR.79-1910>).
+//!   with radial Gaussian thermal spread `b = 0.12 · (z − z₀)` (Heskestad
+//!   1984; George, Alpert & Tamanini 1977,
+//!   <https://doi.org/10.1016/0017-9310(77)90123-5>), capped inside the
+//!   continuous flame by McCaffrey's 800 K excess (NBSIR 79-1910,
+//!   <https://doi.org/10.6028/NBS.IR.79-1910>).
 //!   Simplifications: the correlations come from fires tens of centimetres
 //!   to metres across (at candle scale the shape is right and absolute
 //!   numbers are approximate to tens of percent); the plume is steady and
-//!   axisymmetric in still air (draughts are not coupled); only the
-//!   centreline is given (off-axis falls off roughly like a Gaussian); and
+//!   axisymmetric in still air (draughts are not coupled); off-axis spread
+//!   uses the constant-ratio Boussinesq Gaussian half-width
+//!   `b = PLUME_SPREAD_RATIO · (z − z₀)` with a small minimum width near the
+//!   flame (omitting the `(T₀/T∞)^½` density-ratio widening); and
 //!   point-source radiation holds beyond about one flame length (4 cm for a
 //!   candle), overestimating nearer surfaces.
 //! - **Burning down.** The fuel runs out: a candle shortens by a known
@@ -54,7 +60,7 @@
 //! fluids engine. Plain numbers, so the engines stay independent.
 
 use simbiguity_core::{Seconds, Simulation, Snapshot};
-use simbiguity_math::float::powf;
+use simbiguity_math::float::{exp, powf};
 
 use crate::error::{in_range, ChemistryError};
 use crate::flicker::{Flicker, Look, Shape, GRAVITY, ROOM_KELVIN};
@@ -102,6 +108,29 @@ pub const PLUME_TEMPERATURE_COEFFICIENT: f64 = 9.1;
 /// Results*, NBSIR 79-1910, NIST (1979),
 /// <https://doi.org/10.6028/NBS.IR.79-1910>.
 pub const FLAME_EXCESS_CAP: f64 = 800.0;
+
+/// Heskestad's plume thermal half-width growth ratio `b / (z − z₀)`: how
+/// rapidly the Gaussian excess-temperature profile widens with height above
+/// the virtual origin (`exp(−r² / b²)` falls to `1/e` at `r = b`).
+///
+/// Uses the Boussinesq (weak-plume) constant `0.12`, matching Heskestad's
+/// thermal plume spread ratio and the `1/e` Gaussian thermal radius
+/// (`1/√71 ≈ 0.119` to `1/√65 ≈ 0.124`) measured in axisymmetric buoyant
+/// plumes.
+///
+/// Sources: Heskestad, "Engineering relations for fire plumes", *Fire
+/// Safety Journal* 7 (1984), <https://doi.org/10.1016/0379-7112(84)90005-5>;
+/// George, Alpert & Tamanini, "Turbulent measurements in an axisymmetric
+/// buoyant plume", *Int. J. Heat Mass Transfer* 20 (1977), 1145–1154,
+/// <https://doi.org/10.1016/0017-9310(77)90123-5>; SFPE *Handbook of Fire
+/// Protection Engineering*, Chapter "Fire Plumes, Flame Height, and Air
+/// Entrainment".
+pub const PLUME_SPREAD_RATIO: f64 = 0.12;
+
+/// Minimum Gaussian thermal half-width near or inside the flame, m (`5 mm`),
+/// preventing `b = PLUME_SPREAD_RATIO · (z − z₀)` from collapsing to zero
+/// at or below the virtual origin `z₀`.
+pub const PLUME_MIN_HALF_WIDTH: f64 = 0.005;
 
 /// How much a wick that has grown too long speeds the burning: the rate is
 /// multiplied by `1 + excess / WICK_SCALE`, so a centimetre of untrimmed
@@ -338,6 +367,48 @@ impl Flame {
         Ok(ambient_kelvin + self.plume_excess_temperature(height, ambient_kelvin)?)
     }
 
+    /// The Gaussian thermal half-width `b` of the rising plume `height` metres
+    /// above the fuel surface, m: `max(PLUME_SPREAD_RATIO · (z − z₀), PLUME_MIN_HALF_WIDTH)`.
+    ///
+    /// At a radial offset `r = b` from the plume centreline, the excess
+    /// temperature falls to `1/e` of its centreline value. Negative or
+    /// non-finite `height` returns [`ChemistryError::InvalidParameter`].
+    pub fn plume_half_width(&self, height: f64) -> Result<f64, ChemistryError> {
+        let z = in_range(height, 0.0, f64::MAX, "height")?;
+        let dz = z - virtual_origin(self.state.heat_output, self.fuel.flame_diameter);
+        Ok(plume_half_width_for(dz))
+    }
+
+    /// The absolute temperature of the rising plume `height` metres above the
+    /// fuel surface and `radial_offset` metres off the centreline, K:
+    ///
+    /// `T(z, r) = ambient_kelvin + ΔT₀(z) · exp(−r² / b²)`
+    ///
+    /// where `ΔT₀(z)` is [`Flame::plume_excess_temperature`] (capped at
+    /// [`FLAME_EXCESS_CAP`]) and `b = max(PLUME_SPREAD_RATIO · (z − z₀),
+    /// PLUME_MIN_HALF_WIDTH)` is the Gaussian thermal half-width.
+    ///
+    /// On the axis (`radial_offset == 0.0`) this equals
+    /// [`Flame::plume_temperature`]; at `|radial_offset| == b` the excess above
+    /// `ambient_kelvin` falls to `1/e` of the centreline excess. An unlit flame
+    /// returns `ambient_kelvin`. Negative or non-finite `height`, non-finite
+    /// `radial_offset`, or non-positive or non-finite `ambient_kelvin` returns
+    /// [`ChemistryError::InvalidParameter`].
+    pub fn plume_temperature_at(
+        &self,
+        height: f64,
+        radial_offset: f64,
+        ambient_kelvin: f64,
+    ) -> Result<f64, ChemistryError> {
+        let excess = self.plume_excess_temperature(height, ambient_kelvin)?;
+        let r = in_range(radial_offset, -f64::MAX, f64::MAX, "radial offset")?;
+        if excess <= 0.0 {
+            return Ok(ambient_kelvin);
+        }
+        let b = self.plume_half_width(height)?;
+        Ok(ambient_kelvin + excess * gaussian_radial_factor(r, b))
+    }
+
     /// Radiant heat flux reaching a surface `distance` metres from the flame,
     /// W/m², from a point source: `q″ = (1 − CONVECTIVE_FRACTION) · Q / (4π r²)`.
     ///
@@ -556,6 +627,18 @@ fn heskestad_plume_excess(convected_heat_w: f64, dz: f64, ambient_kelvin: f64) -
 fn point_source_flux(radiated_w: f64, distance: f64) -> Option<f64> {
     let area = 4.0 * core::f64::consts::PI * distance * distance;
     (area > 0.0).then(|| radiated_w / area)
+}
+
+/// Gaussian thermal plume half-width `max(PLUME_SPREAD_RATIO · dz,
+/// PLUME_MIN_HALF_WIDTH)` for height `dz = z − z₀` above the virtual origin.
+fn plume_half_width_for(dz: f64) -> f64 {
+    (PLUME_SPREAD_RATIO * dz).max(PLUME_MIN_HALF_WIDTH)
+}
+
+/// Radial Gaussian excess-temperature attenuation factor `exp(−(r / b)²)`.
+fn gaussian_radial_factor(radial_offset: f64, half_width: f64) -> f64 {
+    let ratio = radial_offset / half_width;
+    exp(-(ratio * ratio))
 }
 
 /// Kilograms of fuel in each metre of a round candle `diameter` metres
@@ -1089,6 +1172,114 @@ mod tests {
         assert_eq!(
             c.radiant_flux(0.0),
             Err(ChemistryError::InvalidParameter("distance"))
+        );
+    }
+
+    /// On the plume axis (`radial_offset == 0.0`), `plume_temperature_at`
+    /// matches `plume_temperature` to within `1e-9` K across flame and far-field
+    /// heights and ambient temperatures.
+    #[test]
+    fn off_axis_plume_matches_centreline_on_axis() {
+        let c = candle();
+        for ambient in [ROOM_KELVIN, 303.15] {
+            for height in [0.0, 0.01, 0.05, 0.10, 0.20, 0.50] {
+                let centre = c.plume_temperature(height, ambient).unwrap();
+                let on_axis = c.plume_temperature_at(height, 0.0, ambient).unwrap();
+                assert!(
+                    close(on_axis - centre, 0.0, 1e-9),
+                    "h={height}, T={ambient}: {on_axis} vs {centre}"
+                );
+            }
+        }
+    }
+
+    /// At a radial offset equal to the Gaussian half-width `±b`, the excess
+    /// temperature above ambient falls to `1/e` of the centreline excess (within
+    /// `±1e-6`), and `plume_half_width` grows as `0.12 · (z − z₀)` with a `5 mm`
+    /// floor near or below the virtual origin.
+    #[test]
+    fn off_axis_plume_falls_to_one_over_e() {
+        assert_eq!(PLUME_SPREAD_RATIO, 0.12);
+        assert_eq!(PLUME_MIN_HALF_WIDTH, 0.005);
+
+        let c = candle();
+        let z0 = virtual_origin(c.state().heat_output, c.fuel().flame_diameter);
+        let inv_e = 1.0 / core::f64::consts::E;
+
+        // Near/below the virtual origin, half-width is floored at 5 mm.
+        assert_eq!(c.plume_half_width(0.0), Ok(PLUME_MIN_HALF_WIDTH));
+        assert_eq!(c.plume_half_width(z0), Ok(PLUME_MIN_HALF_WIDTH));
+
+        for height in [0.10, 0.20, 0.50] {
+            let b = c.plume_half_width(height).unwrap();
+            assert!(close(b, PLUME_SPREAD_RATIO * (height - z0), 1e-12));
+
+            let centre_excess = c.plume_excess_temperature(height, ROOM_KELVIN).unwrap();
+            for r in [b, -b] {
+                let t_off = c.plume_temperature_at(height, r, ROOM_KELVIN).unwrap();
+                let ratio = (t_off - ROOM_KELVIN) / centre_excess;
+                assert!(
+                    close(ratio, inv_e, 1e-6),
+                    "h={height}, r={r}: expected 1/e={inv_e}, got {ratio}"
+                );
+            }
+        }
+    }
+
+    /// Off-axis plume excess never exceeds McCaffrey's 800 K cap at any height
+    /// or radial offset, decreases monotonically with `|r|`, returns ambient
+    /// temperature for an unlit flame, and refuses invalid parameters.
+    #[test]
+    fn off_axis_plume_never_exceeds_mccaffrey_cap() {
+        let mut c = candle();
+        for height in [0.0, 0.005, 0.01, 0.05, 0.10] {
+            let mut prev = f64::INFINITY;
+            for r in [0.0, 0.002, 0.005, 0.01, 0.05, 0.20] {
+                let temp = c.plume_temperature_at(height, r, ROOM_KELVIN).unwrap();
+                let excess = temp - ROOM_KELVIN;
+                assert!(
+                    (0.0..=FLAME_EXCESS_CAP + 1e-12).contains(&excess),
+                    "h={height}, r={r}: excess={excess}"
+                );
+                assert!(temp <= prev, "h={height}, r={r}: {temp} > {prev}");
+                prev = temp;
+            }
+        }
+
+        // Invalid inputs are refused cleanly.
+        for bad_h in [-0.01, f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            assert_eq!(
+                c.plume_half_width(bad_h),
+                Err(ChemistryError::InvalidParameter("height"))
+            );
+            assert_eq!(
+                c.plume_temperature_at(bad_h, 0.0, ROOM_KELVIN),
+                Err(ChemistryError::InvalidParameter("height"))
+            );
+        }
+        for bad_r in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            assert_eq!(
+                c.plume_temperature_at(0.10, bad_r, ROOM_KELVIN),
+                Err(ChemistryError::InvalidParameter("radial offset"))
+            );
+        }
+        for bad_t in [0.0, -5.0, f64::NAN, f64::INFINITY] {
+            assert_eq!(
+                c.plume_temperature_at(0.10, 0.0, bad_t),
+                Err(ChemistryError::InvalidParameter("ambient temperature"))
+            );
+        }
+
+        // Unlit flame stays at ambient temperature, while still refusing NaN offset.
+        c.put_out();
+        c.step(Seconds(1.0));
+        assert_eq!(
+            c.plume_temperature_at(0.10, 0.02, ROOM_KELVIN),
+            Ok(ROOM_KELVIN)
+        );
+        assert_eq!(
+            c.plume_temperature_at(0.10, f64::NAN, ROOM_KELVIN),
+            Err(ChemistryError::InvalidParameter("radial offset"))
         );
     }
 }

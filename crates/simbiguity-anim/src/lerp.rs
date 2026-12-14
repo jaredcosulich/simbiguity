@@ -63,7 +63,9 @@ mod tests {
         assert_eq!(0.0f64.lerp(10.0, -0.5), -5.0);
     }
 
-    /// Vectors blend per component.
+    /// Blending two vectors blends each axis on its own: halfway from
+    /// (0, 2) to (4, 6) is (2, 4), a quarter of the way from the origin to
+    /// (2, 4, 8) is (0.5, 1, 2), and t = 1 lands exactly on the end vector.
     #[test]
     fn vectors_blend_per_component() {
         assert_eq!(

@@ -150,9 +150,20 @@ pub struct PropPart {
 }
 
 impl PropPart {
-    /// Creates a non-emissive part with natural tint `[1.0; 3]`.
+    /// Creates a non-emissive part with natural tint `[1.0; 3]`, ensuring it
+    /// carries deterministic non-overlapping lightmap UVs.
     #[inline(never)]
     pub fn new(mesh: TriMesh, material: &'static str, finish: Finish, seed: u64) -> PropPart {
+        #[cfg(feature = "lightmap-uv")]
+        let mesh = if mesh.has_lightmap_uvs() || mesh.triangle_count() == 0 {
+            mesh
+        } else {
+            simbiguity_geometry::unwrap_lightmap_uvs(
+                &mesh,
+                simbiguity_geometry::LightmapAtlasConfig::default(),
+            )
+            .0
+        };
         PropPart {
             mesh: mesh.with_material(material),
             material,
@@ -292,7 +303,7 @@ impl HingedPart {
     /// Rigid transform placing this part at `angle` radians (clamped to
     /// `[min_angle, max_angle]`) around `axis` through `pivot`.
     pub fn transform_at(&self, angle: f64) -> Transform {
-        let clamped = angle.clamp(self.min_angle, self.max_angle);
+        let clamped = simbiguity_math::clamp_f64(angle, self.min_angle, self.max_angle);
         pivot_transform(self.pivot, self.axis, clamped)
     }
 
@@ -319,7 +330,7 @@ impl SlidingPart {
     /// Rigid translation placing this part at `distance` metres along `axis`
     /// (clamped to `[0.0, max_travel]`).
     pub fn transform_at(&self, distance: f64) -> Transform {
-        let d = distance.clamp(0.0, self.max_travel);
+        let d = simbiguity_math::clamp_f64(distance, 0.0, self.max_travel);
         Transform::from_position(self.axis * d)
     }
 
@@ -561,5 +572,27 @@ mod tests {
         );
         assert_eq!(mesh.validate(), Ok(()));
         assert!(mesh.triangle_count() > 24);
+    }
+
+    /// Room shells and procedural props automatically receive non-overlapping
+    /// lightmap UVs when built with the default `lightmap-uv` feature.
+    #[cfg(feature = "lightmap-uv")]
+    #[test]
+    fn props_and_room_shell_generate_automatic_lightmap_uvs() {
+        let chair = furniture::chair(101);
+        assert!(!chair.parts.is_empty());
+        for part in &chair.parts {
+            assert!(part.mesh.has_lightmap_uvs());
+            assert_eq!(
+                simbiguity_geometry::count_overlapping_texels(&[&part.mesh], 128),
+                0
+            );
+        }
+        let spec = room::RoomSpec::default();
+        let shell = room::room_shell(&spec, 101).expect("default room shell must build");
+        assert!(!shell.parts.is_empty());
+        for part in &shell.parts {
+            assert!(part.mesh.has_lightmap_uvs());
+        }
     }
 }

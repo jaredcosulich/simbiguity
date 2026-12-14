@@ -163,4 +163,22 @@ mod tests {
             "simbiguity-physics"
         );
     }
+
+    /// Braces inside JSON string literals (like `out.push_str("{\"a\":")`
+    /// paired with `out.push('}')`) must not unbalance the block scanner and
+    /// hide later `pub fn` items in the same file.
+    #[test]
+    fn scan_ignores_braces_inside_string_and_char_literals() {
+        let src = "pub fn first(out: &mut String) {\n\
+                       out.push_str(\"{\\\"k\\\":\");\n\
+                       out.push('}');\n\
+                   }\n\
+                   pub fn second() -> u32 {\n\
+                       1\n\
+                   }\n";
+        assert_eq!(
+            scan(src),
+            vec!["pub fn first(out: &mut String)", "pub fn second() -> u32"]
+        );
+    }
 }

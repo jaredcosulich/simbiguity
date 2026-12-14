@@ -1,0 +1,115 @@
+{
+  "timestamp": "2026-12-11T19:36:46Z",
+  "title": "Rhythms uses the signals toolkit for its spectrum",
+  "feature": "Rhythms uses the signals toolkit for its spectrum",
+  "type": "feature",
+  "userRequest": "## Summary\n\n`simbiguity-signals` was built as the one shared toolkit for sampling, filters and spectra for the brain and body engines. `simbiguity-rhythms` landed two commits later with its own FFT spectrum: `power_spectrum` and `peak_frequency_hz` in `crates/simbiguity-rhythms/src/jansen_rit.rs` (near lines 309 and 353). It doesn't depend on `simbiguity-signals`. Two spectrum implementations can drift apart and give different answers for the same trace.\n\n## Implementation\n\n**File**: `crates/simbiguity-rhythms/Cargo.toml`\n**File**: `crates/simbiguity-rhythms/src/jansen_rit.rs`\n**File**: `crates/simbiguity-rhythms-wasm/src/` (wherever it calls these)\n**File**: `site/js/engines/rhythms.js` and `site/demos/rhythms/` (only if their outputs change)\n\n1. Add `simbiguity-signals` as a dependency. It is a Layer-1 foundation crate, so this fits the layer table. If `repo-rules`' architecture check disagrees, follow it and explain.\n2. Replace the rhythms spectrum code with `simbiguity_signals::welch_psd` and `peak_frequency`, or the release's names for them. Delete `power_spectrum` and `peak_frequency_hz` from rhythms, or keep them only as thin wrappers if the public API must stay. If so, list that under **Changed** in `CHANGELOG.md`.\n3. If signals lacks something rhythms needs, add it to signals with its own test, not to rhythms.\n\n## Rules\n\n- `jansen_rit_makes_alpha` keeps its meaning, a 10 ± 2 Hz peak, and its eyes-open alpha-blocking check. The Welch estimate may move the peak slightly. Report the before and after values in the commit.\n- `Codeyam-Finalize: deferred` is expected on this commit.\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `jansen_rit_makes_alpha` | 10 Hz | ±2 Hz | required | measured through `simbiguity-signals` |\n| `spectrum_code_in_rhythms` | 0 | exact | required | FFT or PSD implementations left in `simbiguity-rhythms` |\n| `wasm_size_rhythms` | ≤ 79500 bytes | exact | required | `simbiguity_rhythms_wasm.wasm` ≤ 79500 B (and `.simd.wasm` ≤ 78500 B), matching `site/pkg-budget.txt` without raising it |",
+  "description": "Replaced the duplicate FFT spectrum implementation in simbiguity-rhythms and simbiguity-rhythms-wasm with simbiguity-signals Welch PSD estimation. Added simbiguity-signals as a dependency of simbiguity-rhythms (and enabled signals in the umbrella rhythms feature), added shared default_welch_segment_len to simbiguity-signals (documented in api/simbiguity-signals.txt and CHANGELOG.md), kept power_spectrum and peak_frequency_hz as thin public wrappers preserving api/simbiguity-rhythms.txt (noted under Changed in CHANGELOG.md), and decomposed rhythms_cortex_eval into single-concern helpers computing the Welch spectrum once via simbiguity-signals.\n\njansen_rit_makes_alpha peak (seed 42, fs 250 Hz, 500 warm-up + 1024 samples): BEFORE (single 1024-pt Hann FFT) = 10.7421875 Hz (alpha share 0.9705); AFTER (simbiguity-signals 512-pt 50%-overlap Hann Welch PSD) = 10.7421875 Hz (alpha share 0.9688). Rebuilt WASM binaries fit without raising site/pkg-budget.txt: simbiguity_rhythms_wasm.wasm = 78,282 B (<= 79,500 B) and simbiguity_rhythms_wasm.simd.wasm = 77,217 B (<= 78,500 B).\n\nScope verdict: Delivered all 3 cycle deliverables — plan-value-5b9d-jansen-rit-makes-alpha (10.7421875 Hz within 10 ± 2 Hz via simbiguity-signals), plan-value-5b9d-spectrum-code-in-rhythms (0 custom FFT/PSD implementations in crates/simbiguity-rhythms/src/), and plan-value-5b9d-wasm-size-rhythms (78,282 B scalar <= 79,500 B and 77,217 B SIMD <= 78,500 B). Deferred: none deferred.\n\nIndependent review: plan review (gemini): 3 delivered, 0 partly, 0 missing — 86s, 33999 tokens\n  - `plan-value-5b9d-jansen-rit-makes-alpha`: delivered (crates/simbiguity-rhythms/tests/acceptance.rs:173)\n  - `plan-value-5b9d-spectrum-code-in-rhythms`: delivered (crates/simbiguity-rhythms/tests/acceptance.rs:322)\n  - `plan-value-5b9d-wasm-size-rhythms`: delivered (crates/simbiguity-rhythms-wasm/src/lib.rs:441)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/rhythms-uses-the-signals-toolkit-for-its-spectrum.md\t.codeyam/plans/completed/rhythms-uses-the-signals-toolkit-for-its-spectrum.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.lock",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-signals.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-rhythms-wasm/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-rhythms-wasm/src/cortex.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-rhythms-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-rhythms/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-rhythms/src/jansen_rit.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-rhythms/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-rhythms/tests/acceptance.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-signals/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-signals/src/spectrum.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-signals/src/tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/Cargo.toml",
+      "status": "modified"
+    }
+  ],
+  "generated": {
+    "testCache": 59,
+    "dependencyGraph": 71
+  },
+  "testResults": {
+    "total": 1770,
+    "passed": 1755,
+    "failed": 1,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 11,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 3524,
+        "passed": 3510
+      }
+    ]
+  }
+}

@@ -15,10 +15,9 @@
 //! a fixed temperature, the heater a current source, and each watched link a
 //! resistor of `1/G` kelvin per watt.
 
-use core::fmt::Write;
 use std::string::String;
 
-use simbiguity_plot::json::{hex, quote};
+use simbiguity_plot::json::{hex, push_fixed, push_u64, push_u64_padded2, quote};
 
 use crate::{View, COLORS};
 
@@ -33,11 +32,18 @@ pub fn duration(seconds: f64) -> String {
 fn write_duration(out: &mut String, seconds: f64) {
     let s = seconds.max(0.0) as u64;
     if s < 60 {
-        let _ = write!(out, "{s} s");
+        push_u64(out, s);
+        out.push_str(" s");
     } else if s < 3600 {
-        let _ = write!(out, "{} min {:02} s", s / 60, s % 60);
+        push_u64(out, s / 60);
+        out.push_str(" min ");
+        push_u64_padded2(out, s % 60);
+        out.push_str(" s");
     } else {
-        let _ = write!(out, "{} h {:02} min", s / 3600, (s % 3600) / 60);
+        push_u64(out, s / 3600);
+        out.push_str(" h ");
+        push_u64_padded2(out, (s % 3600) / 60);
+        out.push_str(" min");
     }
 }
 
@@ -54,13 +60,15 @@ fn write_resistance(out: &mut String, conductance: f64) {
         return;
     }
     let r = 1.0 / conductance;
-    if r >= 10.0 {
-        let _ = write!(out, "{r:.0} K/W");
+    let dec = if r >= 10.0 {
+        0
     } else if r >= 0.1 {
-        let _ = write!(out, "{r:.2} K/W");
+        2
     } else {
-        let _ = write!(out, "{r:.4} K/W");
-    }
+        4
+    };
+    push_fixed(out, r, dec);
+    out.push_str(" K/W");
 }
 
 /// The readouts for `view`, in the shape the module docs describe.
@@ -76,19 +84,16 @@ pub fn json(view: &View) -> String {
     out.push_str(unit);
     out.push_str(" (across)\",\"heater\":");
     out.push_str(heater_json(scene.heater.is_some(), view.heater_on()));
-    let _ = write!(
-        out,
-        ",\"heaterWatts\":\"{:.0} W\",\"probes\":[",
-        scene.heater_watts
-    );
+    out.push_str(",\"heaterWatts\":\"");
+    push_fixed(&mut out, scene.heater_watts, 0);
+    out.push_str(" W\",\"probes\":[");
     write_probes(view, &mut out, &mut circuit);
     if let Some(node) = scene.heater {
         let watts = scene.network.power(node).unwrap_or(0.0);
         push_circuit_sep(&mut circuit);
-        let _ = write!(
-            circuit,
-            "{{\"part\":\"heater\",\"as\":\"current source\",\"value\":\"{watts:.0} W\"}}"
-        );
+        circuit.push_str("{\"part\":\"heater\",\"as\":\"current source\",\"value\":\"");
+        push_fixed(&mut circuit, watts, 0);
+        circuit.push_str(" W\"}");
     }
     out.push_str("],\"gauges\":[");
     write_gauges(view, &mut out, &mut circuit);
@@ -119,11 +124,14 @@ pub fn node_as_circuit(capacity: Option<f64>, celsius: f64) -> (&'static str, St
     let mut value = String::new();
     match capacity {
         Some(c) => {
-            let _ = write!(value, "{c:.0} J/K");
+            push_fixed(&mut value, c, 0);
+            value.push_str(" J/K");
             ("capacitor", value)
         }
         None => {
-            let _ = write!(value, "held at {celsius:.1} °C");
+            value.push_str("held at ");
+            push_fixed(&mut value, celsius, 1);
+            value.push_str(" °C");
             ("battery", value)
         }
     }
@@ -154,24 +162,28 @@ fn write_probes(view: &View, out: &mut String, circuit: &mut String) {
         }
         let t = view.celsius(p.node);
         let qname = quote(p.name);
-        let _ = write!(
-            out,
-            "{{\"name\":{qname},\"celsius\":\"{t:.1} °C\",\"color\":\"{}\"}}",
-            hex(COLORS[i % COLORS.len()])
-        );
+        out.push_str("{\"name\":");
+        out.push_str(&qname);
+        out.push_str(",\"celsius\":\"");
+        push_fixed(out, t, 1);
+        out.push_str(" °C\",\"color\":\"");
+        out.push_str(&hex(COLORS[i % COLORS.len()]));
+        out.push_str("\"}");
         push_circuit_sep(circuit);
         match net.capacity(p.node).ok().flatten() {
             Some(c) => {
-                let _ = write!(
-                    circuit,
-                    "{{\"part\":{qname},\"as\":\"capacitor\",\"value\":\"{c:.0} J/K\"}}"
-                );
+                circuit.push_str("{\"part\":");
+                circuit.push_str(&qname);
+                circuit.push_str(",\"as\":\"capacitor\",\"value\":\"");
+                push_fixed(circuit, c, 0);
+                circuit.push_str(" J/K\"}");
             }
             None => {
-                let _ = write!(
-                    circuit,
-                    "{{\"part\":{qname},\"as\":\"battery\",\"value\":\"held at {t:.1} °C\"}}"
-                );
+                circuit.push_str("{\"part\":");
+                circuit.push_str(&qname);
+                circuit.push_str(",\"as\":\"battery\",\"value\":\"held at ");
+                push_fixed(circuit, t, 1);
+                circuit.push_str(" °C\"}");
             }
         }
     }
@@ -186,12 +198,15 @@ fn write_gauges(view: &View, out: &mut String, circuit: &mut String) {
         }
         let q = net.flow(g.link).unwrap_or(0.0);
         let qname = quote(g.name);
-        let _ = write!(out, "{{\"name\":{qname},\"watts\":\"{q:.1} W\"}}");
+        out.push_str("{\"name\":");
+        out.push_str(&qname);
+        out.push_str(",\"watts\":\"");
+        push_fixed(out, q, 1);
+        out.push_str(" W\"}");
         push_circuit_sep(circuit);
-        let _ = write!(
-            circuit,
-            "{{\"part\":{qname},\"as\":\"resistor\",\"value\":\""
-        );
+        circuit.push_str("{\"part\":");
+        circuit.push_str(&qname);
+        circuit.push_str(",\"as\":\"resistor\",\"value\":\"");
         write_resistance(circuit, net.conductance(g.link).unwrap_or(0.0));
         circuit.push_str("\"}");
     }

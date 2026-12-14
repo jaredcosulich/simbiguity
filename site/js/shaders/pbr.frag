@@ -14,6 +14,9 @@ precision highp float;
 const float PI = 3.14159265358979;
 const float DIELECTRIC_F0 = 0.04;
 const float MIN_ROUGHNESS = 0.045;
+const float SPECULAR_AA_VARIANCE = 0.25;
+const float SPECULAR_AA_THRESHOLD = 0.25;
+const float TOKSVIG_MAX_VARIANCE = 0.5;
 const int MAX_LIGHTS = 8;
 
 uniform vec4 u_color;       // rgb albedo / metal reflectance, a = alpha
@@ -37,11 +40,9 @@ uniform float u_linearOut;  // 1: write linear light for the tone-map pass; 0: e
 uniform vec4 u_lights[32];
 uniform int u_lightCount;
 // The picture a projector light throws (Command::BindProjector; white when
-// none). crates/simbiguity-render/src/projector.rs is the CPU reference.
+// none), or the 2D volumetric cloud shadow map (Command::BindCloudShadow)
+// sharing unit 12. crates/simbiguity-render/src/projector.rs is the CPU reference.
 uniform sampler2D u_projMap;
-// 2D volumetric cloud shadow transmittance map (Command::BindCloudShadow,
-// shares unit 12 with u_projMap; neutral white when clouds are inactive).
-uniform sampler2D u_cloudShadowMap;
 uniform vec4 u_cloudShadow; // xy anchor xz, z inv_span, w active (>0.5)
 // Precomputed 32x32 GGX directional-albedo table E_ss(nv, roughness)
 // generated in Rust (brdf.rs `multiscatter_lut`, Command::BindLut), or when
@@ -107,6 +108,26 @@ uniform vec4 u_probeOrigin;   // first probe xyz, normal bias w
 uniform vec4 u_probeSpacing;  // spacing xyz, tiles per row w
 uniform vec4 u_probeCounts;   // probes per axis xyz, on w
 uniform sampler2D u_probes;
+// Per-light path-traced baked lighting (crates/simbiguity-render/src/bake.rs):
+// single combined 2D-array atlas on unit 4 holding per-light diffuse lightmaps
+// (rows 0..lm_h), GGX reflection probe strips (rows lm_h..lm_h+refl_h), and
+// movable-object irradiance volumes (rows lm_h+refl_h..atlas_h).
+uniform vec4 u_bakedParams;     // x light_count, y use_lightmap_for_node, z refl_mips, w refl_inner
+uniform vec4 u_bakedReflPos;    // xyz probe centre, w refl_tile
+uniform vec4 u_bakedBoxMin;     // xyz room box min, w has_volume
+uniform vec4 u_bakedBoxMax;     // xyz room box max, w vol_cols
+uniform vec4 u_bakedVolOrigin;  // xyz volume origin, w normal_bias
+uniform vec4 u_bakedVolSpacing; // xyz volume spacing, w lm_width
+uniform vec4 u_bakedVolCounts;  // xyz volume counts, w lm_height
+uniform vec4 u_bakedWeight0;
+uniform vec4 u_bakedWeight1;
+uniform vec4 u_bakedWeight2;
+uniform vec4 u_bakedWeight3;
+uniform vec4 u_bakedWeight4;
+uniform vec4 u_bakedWeight5;
+uniform vec4 u_bakedWeight6;
+uniform vec4 u_bakedWeight7;
+uniform highp sampler2DArray u_bakedAtlas;
 // x: 1 = the screen-space passes run, so write indirect light to its own
 // images (o_surface, o_indirect) instead of adding it here.
 uniform vec4 u_gi;
@@ -132,6 +153,7 @@ in vec3 v_normal;
 in vec2 v_uv;
 in vec4 v_tangent;
 in vec4 v_tint;
+in vec2 v_uv2;
 
 layout(location = 0) out vec4 o_color;
 layout(location = 1) out vec4 o_emissive;
@@ -209,6 +231,150 @@ vec3 probe_irradiance(vec3 x, vec3 n) {
   }
   return total > 1e-12 ? sum / total : vec3(0.0);
 }
+
+// --- Per-light baked lighting (crates/simbiguity-render/src/bake.rs) ---
+vec3 baked_weight(int k) {
+  if (k == 0) return u_bakedWeight0.rgb;
+  if (k == 1) return u_bakedWeight1.rgb;
+  if (k == 2) return u_bakedWeight2.rgb;
+  if (k == 3) return u_bakedWeight3.rgb;
+  if (k == 4) return u_bakedWeight4.rgb;
+  if (k == 5) return u_bakedWeight5.rgb;
+  if (k == 6) return u_bakedWeight6.rgb;
+  return u_bakedWeight7.rgb;
+}
+
+// bake.rs `charlie_directional_albedo`: fitted Charlie+Neubelt hemispherical albedo.
+float charlie_directional_albedo(float nv, float sheenRough) {
+  float c = clamp(nv, 0.0, 1.0);
+  float r = clamp(sheenRough, MIN_ROUGHNESS, 1.0);
+  float s = r / (r + 0.25);
+  float g = 1.0 - c;
+  float g3 = g * g * g;
+  return clamp((-0.1296 + 0.3354 * s) + (0.1606 + 0.1137 * s) * g + (1.2315 - 1.3157 * s) * g3, 0.0, 1.0);
+}
+
+// bake.rs `BakedLight::sample_lightmap`.
+vec3 baked_lightmap_irradiance(vec2 uv2) {
+  vec2 atlasSize = vec2(textureSize(u_bakedAtlas, 0).xy);
+  vec2 lmSize = vec2(max(u_bakedVolSpacing.w, 1.0), max(u_bakedVolCounts.w, 1.0));
+  vec2 px = clamp(uv2 * lmSize, vec2(0.5), lmSize - 0.5);
+  vec2 atlasUv = px / atlasSize;
+  vec3 sum = vec3(0.0);
+  int count = int(u_bakedParams.x + 0.5);
+  for (int k = 0; k < MAX_LIGHTS; k++) {
+    if (k >= count) break;
+    vec3 w = baked_weight(k);
+    if (w.r <= 0.0 && w.g <= 0.0 && w.b <= 0.0) continue;
+    sum += w * textureLod(u_bakedAtlas, vec3(atlasUv, float(k)), 0.0).rgb;
+  }
+  return sum;
+}
+
+// bake.rs `BakedLight::box_parallax_direction`.
+vec3 box_parallax_dir(vec3 p, vec3 r, vec3 bmin, vec3 bmax, vec3 c) {
+  vec3 safeR = vec3(
+    abs(r.x) < 1e-6 ? (r.x >= 0.0 ? 1e-6 : -1e-6) : r.x,
+    abs(r.y) < 1e-6 ? (r.y >= 0.0 ? 1e-6 : -1e-6) : r.y,
+    abs(r.z) < 1e-6 ? (r.z >= 0.0 ? 1e-6 : -1e-6) : r.z
+  );
+  vec3 invR = 1.0 / safeR;
+  vec3 t0 = (bmin - p) * invR;
+  vec3 t1 = (bmax - p) * invR;
+  vec3 tFar = max(t0, t1);
+  float tHit = max(min(tFar.x, min(tFar.y, tFar.z)), 0.0);
+  vec3 hit = p + r * tHit;
+  vec3 toHit = hit - c;
+  return dot(toHit, toHit) > 1e-12 ? normalize(toHit) : r;
+}
+
+// bake.rs `BakedLight::sample_reflection`: parallax-corrected GGX mip strip.
+vec3 baked_reflection(vec3 p, vec3 rDir, float rough) {
+  vec3 dir = box_parallax_dir(p, normalize(rDir), u_bakedBoxMin.xyz, u_bakedBoxMax.xyz, u_bakedReflPos.xyz);
+  float mMax = max(u_bakedParams.z - 1.0, 0.0);
+  float lod = clamp(rough, 0.0, 1.0) * mMax;
+  float m0 = floor(lod);
+  float m1 = min(m0 + 1.0, mMax);
+  float frac = lod - m0;
+  vec2 size = vec2(textureSize(u_bakedAtlas, 0).xy);
+  float inner = max(u_bakedParams.w, 2.0);
+  float tile = max(u_bakedReflPos.w, inner + 2.0);
+  float reflY0 = u_bakedVolCounts.w;
+  vec2 oct = oct_encode(dir) * 0.5 + 0.5;
+  vec2 uv0 = vec2(m0 * tile + 1.0 + oct.x * inner, reflY0 + 1.0 + oct.y * inner) / size;
+  vec2 uv1 = vec2(m1 * tile + 1.0 + oct.x * inner, reflY0 + 1.0 + oct.y * inner) / size;
+  vec3 sum = vec3(0.0);
+  int count = int(u_bakedParams.x + 0.5);
+  for (int k = 0; k < MAX_LIGHTS; k++) {
+    if (k >= count) break;
+    vec3 w = baked_weight(k);
+    if (w.r <= 0.0 && w.g <= 0.0 && w.b <= 0.0) continue;
+    vec3 c0 = textureLod(u_bakedAtlas, vec3(uv0, float(k)), 0.0).rgb;
+    vec3 c1 = textureLod(u_bakedAtlas, vec3(uv1, float(k)), 0.0).rgb;
+    sum += w * mix(c0, c1, frac);
+  }
+  return sum;
+}
+
+vec4 baked_vol_texel(float layer, float idx, vec3 d, float part) {
+  vec2 size = vec2(textureSize(u_bakedAtlas, 0).xy);
+  float cols = max(u_bakedBoxMax.w, 1.0);
+  float volY0 = u_bakedVolCounts.w + max(u_bakedReflPos.w, 4.0);
+  float volHalfH = max(u_bakedVolCounts.z, 1.0) * PROBE_TILE;
+  vec2 tile = vec2(mod(idx, cols), floor(idx / cols)) * PROBE_TILE;
+  tile.y += volY0 + part * volHalfH;
+  vec2 px = tile + 1.0 + (oct_encode(d) * 0.5 + 0.5) * PROBE_INNER;
+  return textureLod(u_bakedAtlas, vec3(px / size, layer), 0.0);
+}
+
+// bake.rs `BakedLight::sample_volume`: movable-object baked irradiance volume.
+vec3 baked_volume_irradiance(vec3 x, vec3 n) {
+  vec3 biased = x + n * u_bakedVolOrigin.w;
+  vec3 counts = u_bakedVolCounts.xyz;
+  vec3 c = clamp((biased - u_bakedVolOrigin.xyz) / u_bakedVolSpacing.xyz, vec3(0.0), max(counts - 1.0, vec3(0.0)));
+  vec3 base = clamp(floor(c), vec3(0.0), max(counts - 2.0, vec3(0.0)));
+  vec3 alpha = clamp(c - base, 0.0, 1.0);
+  int lightCount = int(u_bakedParams.x + 0.5);
+  vec3 sum = vec3(0.0);
+  float total = 0.0;
+  for (int corner = 0; corner < 8; corner++) {
+    vec3 off = vec3(float(corner & 1), float((corner >> 1) & 1), float((corner >> 2) & 1));
+    vec3 g = min(base + off, max(counts - 1.0, vec3(0.0)));
+    float idx = g.x + counts.x * (g.y + counts.y * g.z);
+    vec3 probe = u_bakedVolOrigin.xyz + g * u_bakedVolSpacing.xyz;
+    vec3 tri = mix(1.0 - alpha, alpha, off);
+    vec3 toProbe = probe - x;
+    float lt = length(toProbe);
+    vec3 dirTo = lt > 1e-9 ? toProbe / lt : n;
+    float facing = (dot(dirTo, n) + 1.0) * 0.5;
+    float w = facing * facing + 0.2;
+    vec3 fromProbe = biased - probe;
+    float d = length(fromProbe);
+    if (d > 1e-9) {
+      vec2 m = baked_vol_texel(0.0, idx, fromProbe / d, 1.0).rg;
+      if (d > m.x) {
+        float variance = abs(m.y - m.x * m.x);
+        float gap = d - m.x;
+        float cheb = variance / max(variance + gap * gap, 1e-12);
+        w *= max(cheb * cheb * cheb, 0.05);
+      }
+    }
+    if (w < 0.2) w = w * w * w / 0.04;
+    w = max(w * tri.x * tri.y * tri.z, 0.0);
+    if (w <= 0.0) continue;
+    vec3 mixed = vec3(0.0);
+    for (int l = 0; l < MAX_LIGHTS; l++) {
+      if (l >= lightCount) break;
+      vec3 lw = baked_weight(l);
+      if (lw.r <= 0.0 && lw.g <= 0.0 && lw.b <= 0.0) continue;
+      mixed += lw * baked_vol_texel(float(l), idx, n, 0.0).rgb;
+    }
+    sum += w * mixed;
+    total += w;
+  }
+  return total > 1e-12 ? sum / total : vec3(0.0);
+}
+// --- end of baked lighting ---
 
 // screen_gi.rs `env_brdf`: specular reflectance under even surroundings.
 vec3 env_brdf(vec3 f0, float roughness, float nv) {
@@ -446,7 +612,8 @@ float ltc_quad_form_factor(vec3 q0, vec3 q1, vec3 q2, vec3 q3, bool twoSided) {
     l4 = normalize(l4);
     sum += ltc_edge(l2, l3) + ltc_edge(l3, l4) + ltc_edge(l4, l0);
   }
-  float f = twoSided ? abs(sum) / (2.0 * PI) : max(sum, 0.0) / (2.0 * PI);
+  // `ltc_edge` (Heitz 2016 rational fit) already includes the 1 / (2 * PI) factor.
+  float f = twoSided ? abs(sum) : max(sum, 0.0);
   return clamp(f, 0.0, 1.0);
 }
 
@@ -628,11 +795,33 @@ vec3 diffuse_transmission(vec3 albedoT, float nl) {
   return clamp(albedoT, 0.0, 1.0) * (back / PI);
 }
 
+// brdf.rs `specular_aa_variance`: combined Toksvig filtered-normal-length
+// variance and Tokuyoshi & Kaplanyan (2019) screen-space normal-derivative
+// variance in alpha^2 space. Zero on a flat surface with a constant normal.
+float specular_aa_variance(float filteredNormalLen, vec3 dndx, vec3 dndy) {
+  float l = clamp(filteredNormalLen, 0.01, 1.0);
+  float tok = filteredNormalLen < 1.0 ? min((1.0 - l) / l, TOKSVIG_MAX_VARIANCE) : 0.0;
+  float d2 = dot(dndx, dndx) + dot(dndy, dndy);
+  float geo = min(2.0 * SPECULAR_AA_VARIANCE * d2, SPECULAR_AA_THRESHOLD);
+  return clamp(tok + geo, 0.0, 1.0);
+}
+
+// brdf.rs `specular_aa_roughness`: widens perceptual roughness in alpha^2
+// space while leaving flat constant normals (var == 0) bit-identical.
+float specular_aa_roughness(float roughness, float var) {
+  float r = clamp(roughness, MIN_ROUGHNESS, 1.0);
+  if (var <= 0.0) return r;
+  float a = r * r;
+  float a2 = clamp(a * a + var, a * a, 1.0);
+  return clamp(sqrt(sqrt(a2)), r, 1.0);
+}
+
 // brdf.rs `brdf_in_frame`, split into diffuse and specular+coat+sheen lobes
 // so subsurface scattering can blur only the diffuse lighting while keeping
 // surface specular highlights crisp (Jimenez et al. 2015).
 void brdf_split(
   vec3 n, vec3 t, vec3 b, vec3 v, vec3 l, vec3 color, float r, float a,
+  float coatRough, float sheenRough,
   float metallic, float ior, float transmission, vec3 ms, float filmV,
   out vec3 outDiff, out vec3 outSpec
 ) {
@@ -665,7 +854,7 @@ void brdf_split(
   vec3 sheen = clamp(u_sheen.rgb, 0.0, 1.0);
   float sheenMax = max(sheen.r, max(sheen.g, sheen.b));
   if (sheenMax > 0.0) {
-    float sr = clamp(u_sheen.w, MIN_ROUGHNESS, 1.0);
+    float sr = clamp(sheenRough, MIN_ROUGHNESS, 1.0);
     float sv = charlie_d(nh, sr) * neubelt_v(nv, nl);
     float eS = max(sheen_albedo_approx(nv, sr), sheen_albedo_approx(nl, sr));
     float atten = clamp(1.0 - sheenMax * eS, 0.0, 1.0);
@@ -674,17 +863,17 @@ void brdf_split(
   }
 
   if (u_coat.x > 0.0) {
-    vec2 cc = clearcoat_lobe(nv, nl, nh, vh, u_coat.x, u_coat.y);
+    vec2 cc = clearcoat_lobe(nv, nl, nh, vh, u_coat.x, coatRough);
     outDiff *= (1.0 - cc.y);
     outSpec = outSpec * (1.0 - cc.y) + vec3(cc.x);
   }
 }
 
 // brdf.rs `brdf_in_frame`.
-vec3 brdf(vec3 n, vec3 t, vec3 b, vec3 v, vec3 l, vec3 color, float r, float a, float metallic, float ior, float transmission, vec3 ms, float filmV) {
+vec3 brdf(vec3 n, vec3 t, vec3 b, vec3 v, vec3 l, vec3 color, float r, float a, float coatRough, float sheenRough, float metallic, float ior, float transmission, vec3 ms, float filmV) {
   vec3 diff;
   vec3 spec;
-  brdf_split(n, t, b, v, l, color, r, a, metallic, ior, transmission, ms, filmV, diff, spec);
+  brdf_split(n, t, b, v, l, color, r, a, coatRough, sheenRough, metallic, ior, transmission, ms, filmV, diff, spec);
   return diff + spec;
 }
 
@@ -756,12 +945,16 @@ vec3 triplanar_weights(vec3 n) {
   return s > 1e-12 ? w / s : vec3(0.0, 1.0, 0.0);
 }
 
-// Tilts the geometric normal n by the normal map at uv. The map stores a
-// direction in tangent space (x along u, y along v, z out of the surface),
-// byte b meaning (b - 128) / 127; the TBN frame turns it into world space.
-vec3 mapped_normal(vec3 n, vec2 uv) {
-  vec3 ts = (texture(u_normalMap, uv).xyz * 255.0 - 128.0) / 127.0;
-  ts.xy *= u_uvScale.z;
+// Tilts the geometric normal n by the normal map at uv, outputting the
+// pre-normalised filtered normal length in outLen for Toksvig specular AA.
+// The map stores a direction in tangent space (x along u, y along v, z out of
+// the surface), byte b meaning (b - 128) / 127; the TBN frame turns it into
+// world space.
+vec3 mapped_normal(vec3 n, vec2 uv, out float outLen) {
+  vec3 raw = (texture(u_normalMap, uv).xyz * 255.0 - 128.0) / 127.0;
+  float strength = clamp(u_uvScale.z, 0.0, 1.0);
+  outLen = mix(1.0, clamp(length(raw), 0.0, 1.0), strength);
+  vec3 ts = vec3(raw.xy * u_uvScale.z, raw.z);
   // Gram-Schmidt: make the interpolated tangent perpendicular to n again.
   vec3 t = v_tangent.xyz - n * dot(n, v_tangent.xyz);
   if (dot(t, t) < 1e-12) return n;
@@ -988,6 +1181,7 @@ void main() {
   if (dot(n, v) < 0.0) n = -n;
   vec3 texAlb;
   vec4 mr;
+  float normalLen = 1.0;
   if (u_triplanar.w > 0.5) {
     float ts = u_triplanar.z > 0.0 ? u_triplanar.z : 1.0;
     vec2 off = u_triplanar.xy;
@@ -995,39 +1189,50 @@ void main() {
     texAlb = vec3(0.0);
     mr = vec4(0.0);
     vec3 triN = vec3(0.0);
+    float strength = clamp(u_uvScale.z, 0.0, 1.0);
+    float triLen = 0.0;
     if (tw.x > 0.005) {
       vec2 uvX = v_world.zy * ts + off;
       texAlb += texture(u_albedoMap, uvX).rgb * tw.x;
       mr += texture(u_metalRoughMap, uvX) * tw.x;
-      vec3 nx = (texture(u_normalMap, uvX).xyz * 255.0 - 128.0) / 127.0;
-      nx.xy *= u_uvScale.z;
+      vec3 rawX = (texture(u_normalMap, uvX).xyz * 255.0 - 128.0) / 127.0;
+      triLen += mix(1.0, clamp(length(rawX), 0.0, 1.0), strength) * tw.x;
+      vec3 nx = vec3(rawX.xy * u_uvScale.z, rawX.z);
       triN += normalize(vec3(n.x, n.y + nx.y, n.z + nx.x)) * tw.x;
     }
     if (tw.y > 0.005) {
       vec2 uvY = v_world.xz * ts + off;
       texAlb += texture(u_albedoMap, uvY).rgb * tw.y;
       mr += texture(u_metalRoughMap, uvY) * tw.y;
-      vec3 ny = (texture(u_normalMap, uvY).xyz * 255.0 - 128.0) / 127.0;
-      ny.xy *= u_uvScale.z;
+      vec3 rawY = (texture(u_normalMap, uvY).xyz * 255.0 - 128.0) / 127.0;
+      triLen += mix(1.0, clamp(length(rawY), 0.0, 1.0), strength) * tw.y;
+      vec3 ny = vec3(rawY.xy * u_uvScale.z, rawY.z);
       triN += normalize(vec3(n.x + ny.x, n.y, n.z + ny.y)) * tw.y;
     }
     if (tw.z > 0.005) {
       vec2 uvZ = v_world.xy * ts + off;
       texAlb += texture(u_albedoMap, uvZ).rgb * tw.z;
       mr += texture(u_metalRoughMap, uvZ) * tw.z;
-      vec3 nz = (texture(u_normalMap, uvZ).xyz * 255.0 - 128.0) / 127.0;
-      nz.xy *= u_uvScale.z;
+      vec3 rawZ = (texture(u_normalMap, uvZ).xyz * 255.0 - 128.0) / 127.0;
+      triLen += mix(1.0, clamp(length(rawZ), 0.0, 1.0), strength) * tw.z;
+      vec3 nz = vec3(rawZ.xy * u_uvScale.z, rawZ.z);
       triN += normalize(vec3(n.x + nz.x, n.y + nz.y, n.z)) * tw.z;
     }
+    normalLen = triLen > 0.0 ? triLen : 1.0;
     if (dot(triN, triN) > 1e-12) {
-      n = normalize(triN);
+      float triNLen = length(triN);
+      normalLen *= clamp(triNLen, 0.0, 1.0);
+      n = triN / triNLen;
     }
   } else {
     vec2 uv = parallax_uv(v_uv * u_uvScale.xy + u_triplanar.xy, n, v);
-    n = mapped_normal(n, uv);
+    n = mapped_normal(n, uv, normalLen);
     texAlb = texture(u_albedoMap, uv).rgb;
     mr = texture(u_metalRoughMap, uv);
   }
+  // Specular anti-aliasing (Toksvig + Tokuyoshi & Kaplanyan 2019) applied to
+  // GGX, clearcoat and sheen lobes; zero on flat constant normals.
+  float aaVar = specular_aa_variance(normalLen, dFdx(n), dFdy(n));
   // Orthonormal tangent frame for directional anisotropy (rotated by u_coat.w).
   vec3 t = v_tangent.xyz - n * dot(n, v_tangent.xyz);
   if (dot(t, t) < 1e-12) {
@@ -1047,8 +1252,10 @@ void main() {
 
   vec3 color = u_color.rgb * v_tint.rgb * texAlb;
   float ao = (u_snow.x > 0.0 && u_snow.w > 0.5) ? 1.0 : mr.r;
-  float r = clamp(u_surface.x * mr.g, MIN_ROUGHNESS, 1.0);
+  float r = specular_aa_roughness(u_surface.x * mr.g, aaVar);
   float a = r * r;
+  float coatRough = specular_aa_roughness(u_coat.y, aaVar);
+  float sheenRough = specular_aa_roughness(u_sheen.w, aaVar);
   float metallic = clamp(u_surface.y * mr.b, 0.0, 1.0);
   float transmission = clamp(u_surface.z, 0.0, 1.0);
   float ior = u_surface.w > 0.0 ? u_surface.w : 1.5;
@@ -1083,36 +1290,53 @@ void main() {
   float filmV = effective_film_v(v_uv, n);
   vec3 ms = u_uvScale.w > 0.5 ? multiscatter_scale(f0, sample_ess_lut(nv, r)) : vec3(1.0);
   vec3 fv = eval_fresnel(f0, nv, filmV);
-  bool probed = probe_covers(v_world);
-  bool useSkyIbl = u_skySh6.w > 0.5 && (!probed || u_skyIblParams.w > 0.5);
-  vec3 irradiance = probed && u_skyIblParams.w < 0.5
-    ? probe_irradiance(v_world, n)
-    : (useSkyIbl ? sky_sh_irradiance(n) : vec3(u_ambient));
+  bool baked = u_bakedParams.x > 0.5;
+  bool bakedUseLm = baked && u_bakedParams.y > 0.5 && v_uv2.x >= 0.0;
+  bool probed = !baked && probe_covers(v_world);
+  bool useSkyIbl = !baked && u_skySh6.w > 0.5 && (!probed || u_skyIblParams.w > 0.5);
+  vec3 irradiance = baked
+    ? (bakedUseLm
+        ? baked_lightmap_irradiance(v_uv2)
+        : (u_bakedBoxMin.w > 0.5 ? baked_volume_irradiance(v_world, n) : vec3(u_ambient)))
+    : (probed && u_skyIblParams.w < 0.5
+        ? probe_irradiance(v_world, n)
+        : (useSkyIbl ? sky_sh_irradiance(n) : vec3(u_ambient)));
   vec3 spec;
   float coatFc = 0.0;
-  if (probed || useSkyIbl) {
-    vec4 eb = env_brdf_clearcoat(f0, r, nv, u_coat.x, u_coat.y);
-    spec = clamp(eb.rgb * ms, 0.0, 1.0);
-    coatFc = eb.a;
+  vec3 diffF = fv;
+  if (baked || probed || useSkyIbl) {
+    vec3 baseSpec = u_film.x > 0.5
+      ? clamp(fv * env_brdf(vec3(1.0), r, nv), 0.0, 1.0)
+      : env_brdf(f0, r, nv);
+    diffF = baseSpec;
+    if (u_coat.x > 0.0) {
+      float c = clamp(u_coat.x, 0.0, 1.0);
+      float coatSpec = env_brdf(vec3(DIELECTRIC_F0), coatRough, nv).x * c;
+      coatFc = schlick_f(vec3(DIELECTRIC_F0), nv).x * c;
+      spec = clamp(baseSpec * (1.0 - coatFc) + vec3(coatSpec), 0.0, 1.0);
+    } else {
+      spec = baseSpec;
+    }
+    spec = clamp(spec * ms, 0.0, 1.0);
   } else {
     spec = fv;
   }
-  vec3 diffuseIndirect = (1.0 - fv) * color * (1.0 - metallic) * (1.0 - transmission) * irradiance * ao / PI;
+  vec3 diffuseIndirect = (1.0 - diffF) * color * (1.0 - metallic) * (1.0 - transmission) * irradiance * ao / PI;
   if (snowCov > 0.0) {
     // Cool sky-scattered subsurface fill in snow shadows.
     diffuseIndirect += vec3(0.07, 0.13, 0.22) * color * snowCov * irradiance * ao / PI;
   }
-  // Sheen and clearcoat indirect layers (brdf.rs `ambient`).
+  // Sheen and clearcoat indirect layers (brdf.rs `ambient` / bake.rs `charlie_directional_albedo`).
   vec3 sheenColor = clamp(u_sheen.rgb, 0.0, 1.0);
   float sheenMax = max(sheenColor.r, max(sheenColor.g, sheenColor.b));
   if (sheenMax > 0.0) {
-    float sr = clamp(u_sheen.w, MIN_ROUGHNESS, 1.0);
-    float eS = sheen_albedo_approx(nv, sr);
+    float sr = clamp(sheenRough, MIN_ROUGHNESS, 1.0);
+    float eS = baked ? charlie_directional_albedo(nv, sr) : sheen_albedo_approx(nv, sr);
     float atten = clamp(1.0 - sheenMax * eS, 0.0, 1.0);
     diffuseIndirect = diffuseIndirect * atten + sheenColor * eS * irradiance / PI;
     spec *= atten;
   }
-  if (!probed && u_coat.x > 0.0) {
+  if (!baked && !probed && !useSkyIbl && u_coat.x > 0.0) {
     coatFc = schlick_f(vec3(DIELECTRIC_F0), nv).x * clamp(u_coat.x, 0.0, 1.0);
     spec = spec * (1.0 - coatFc) + vec3(coatFc);
   }
@@ -1125,7 +1349,10 @@ void main() {
   // through, keeps it here.
   bool isSss = u_subsurface.w != 0.0 && u_color.a >= 1.0;
   bool split = !isSss && u_gi.x > 0.5 && u_color.a >= 1.0;
-  vec3 specIndirect = spec * mix(1.0, ao, 0.5) * irradiance / PI;
+  vec3 specEnv = (baked && !split)
+    ? mix(baked_reflection(v_world, reflect(-v, n), r), irradiance / PI, r * r * (1.0 - metallic))
+    : (irradiance / PI);
+  vec3 specIndirect = spec * mix(1.0, ao, 0.5) * specEnv;
   vec3 nits = split ? vec3(0.0) : (isSss ? specIndirect : diffuseIndirect + specIndirect);
   vec3 sssDiffNits = isSss ? diffuseIndirect : vec3(0.0);
 
@@ -1230,7 +1457,7 @@ void main() {
         if (u_cloudShadow.w > 0.5) {
           vec2 cuv = (v_world.xz - u_cloudShadow.xy) * u_cloudShadow.z + 0.5;
           if (all(greaterThanEqual(cuv, vec2(0.0))) && all(lessThanEqual(cuv, vec2(1.0)))) {
-            eBack *= textureLod(u_cloudShadowMap, cuv, 0.0).r;
+            eBack *= textureLod(u_projMap, cuv, 0.0).r;
           }
         }
       } else {
@@ -1248,7 +1475,7 @@ void main() {
 
     vec3 dLobe;
     vec3 sLobe;
-    brdf_split(n, t, b, v, l, color, r, aEff, metallic, ior, transmission, ms, filmV, dLobe, sLobe);
+    brdf_split(n, t, b, v, l, color, r, aEff, coatRough, sheenRough, metallic, ior, transmission, ms, filmV, dLobe, sLobe);
     if (lightKind == 4) {
       dLobe = (1.0 - fv) * color * (1.0 - metallic) * (1.0 - transmission) * (1.0 - clamp(u_transmissionDiffuse, 0.0, 1.0)) / PI;
     }

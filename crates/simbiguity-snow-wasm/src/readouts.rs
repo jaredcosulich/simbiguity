@@ -1,7 +1,6 @@
 //! JSON physical readout formatting and weather-phase classification for the
 //! winter garden showcase.
 
-use std::fmt::Write as _;
 use std::string::String;
 
 use simbiguity_core::Simulation;
@@ -29,6 +28,58 @@ pub(crate) fn classify_phase(w: &WeatherInputs) -> &'static str {
     }
 }
 
+fn push_u64(out: &mut String, mut n: u64) {
+    if n == 0 {
+        out.push('0');
+        return;
+    }
+    let mut buf = [0u8; 20];
+    let mut i = buf.len();
+    while n > 0 {
+        i -= 1;
+        buf[i] = b'0' + (n % 10) as u8;
+        n /= 10;
+    }
+    for &b in &buf[i..] {
+        out.push(b as char);
+    }
+}
+
+fn push_fixed(out: &mut String, value: f64, decimals: u32) {
+    if !value.is_finite() {
+        out.push('0');
+        return;
+    }
+    let scale = 10_u64.pow(decimals);
+    let abs = simbiguity_math::float::abs(value);
+    let scaled = simbiguity_math::float::round(abs * (scale as f64)) as u64;
+    if value < 0.0 && scaled != 0 {
+        out.push('-');
+    }
+    push_u64(out, scaled / scale);
+    if decimals > 0 {
+        out.push('.');
+        let mut frac = scaled % scale;
+        let mut buf = [b'0'; 6];
+        let mut i = decimals as usize;
+        while i > 0 {
+            i -= 1;
+            buf[i] = b'0' + (frac % 10) as u8;
+            frac /= 10;
+        }
+        for &b in &buf[..decimals as usize] {
+            out.push(b as char);
+        }
+    }
+}
+
+fn push_kv_fixed(out: &mut String, key: &str, val: f64, dec: u32) {
+    out.push_str(",\"");
+    out.push_str(key);
+    out.push_str("\":");
+    push_fixed(out, val, dec);
+}
+
 /// Serializes live winter-garden snowpack, roof, wall and pond-ice readouts as
 /// JSON into `out`.
 pub(crate) fn format_readouts(
@@ -49,39 +100,40 @@ pub(crate) fn format_readouts(
     let hours = cover.state().elapsed_s / 3600.0;
     let phase = classify_phase(&w);
 
-    let _ = write!(
+    out.push_str("{\"scene\":\"");
+    out.push_str(kind.slug());
+    out.push('"');
+    push_kv_fixed(out, "hours", hours, 2);
+    out.push_str(",\"phase\":\"");
+    out.push_str(phase);
+    out.push('"');
+    push_kv_fixed(out, "air_temp_c", w.air_temp_c, 2);
+    push_kv_fixed(out, "precip_mm_h", w.precip_mm_per_h, 2);
+    out.push_str(",\"is_snow\":");
+    out.push_str(if is_snow_temperature(w.air_temp_c) {
+        "true"
+    } else {
+        "false"
+    });
+    push_kv_fixed(
         out,
-        "{{\"scene\":\"{}\",\"hours\":{:.2},\"phase\":\"{}\",\
-         \"air_temp_c\":{:.2},\"precip_mm_h\":{:.2},\"is_snow\":{},\
-         \"solar_w_m2\":{:.1},\"cloud_pct\":{:.0},\
-         \"ground_depth_cm\":{:.2},\"ground_density\":{:.1},\"ground_swe_mm\":{:.2},\"ground_albedo\":{:.3},\
-         \"south_roof_cm\":{:.2},\"north_roof_cm\":{:.2},\
-         \"steep_roof_cm\":{:.2},\"wall_cm\":{:.3},\"fence_top_cm\":{:.2},\
-         \"ice_cm\":{:.2},\"fdd\":{:.2},\"runoff_mm\":{:.2},\"rain_mm\":{:.2}}}",
-        kind.slug(),
-        hours,
-        phase,
-        w.air_temp_c,
-        w.precip_mm_per_h,
-        if is_snow_temperature(w.air_temp_c) {
-            "true"
-        } else {
-            "false"
-        },
+        "solar_w_m2",
         w.direct_solar_w_m2 + w.diffuse_solar_w_m2,
-        w.cloud_cover * 100.0,
-        ground.depth_m * 100.0,
-        ground.density_kg_m3,
-        ground.swe_kg_m2(),
-        ground.albedo(),
-        south.depth_m * 100.0,
-        north.depth_m * 100.0,
-        steep.depth_m * 100.0,
-        wall.depth_m * 100.0,
-        fence.depth_m * 100.0,
-        ice.thickness_cm(),
-        ice.freezing_degree_days,
-        cover.state().cumulative_runoff_mm,
-        cover.state().cumulative_rain_mm,
+        1,
     );
+    push_kv_fixed(out, "cloud_pct", w.cloud_cover * 100.0, 0);
+    push_kv_fixed(out, "ground_depth_cm", ground.depth_m * 100.0, 2);
+    push_kv_fixed(out, "ground_density", ground.density_kg_m3, 1);
+    push_kv_fixed(out, "ground_swe_mm", ground.swe_kg_m2(), 2);
+    push_kv_fixed(out, "ground_albedo", ground.albedo(), 3);
+    push_kv_fixed(out, "south_roof_cm", south.depth_m * 100.0, 2);
+    push_kv_fixed(out, "north_roof_cm", north.depth_m * 100.0, 2);
+    push_kv_fixed(out, "steep_roof_cm", steep.depth_m * 100.0, 2);
+    push_kv_fixed(out, "wall_cm", wall.depth_m * 100.0, 3);
+    push_kv_fixed(out, "fence_top_cm", fence.depth_m * 100.0, 2);
+    push_kv_fixed(out, "ice_cm", ice.thickness_cm(), 2);
+    push_kv_fixed(out, "fdd", ice.freezing_degree_days, 2);
+    push_kv_fixed(out, "runoff_mm", cover.state().cumulative_runoff_mm, 2);
+    push_kv_fixed(out, "rain_mm", cover.state().cumulative_rain_mm, 2);
+    out.push('}');
 }

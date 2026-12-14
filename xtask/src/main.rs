@@ -11,29 +11,56 @@
 //! fail the command: showing them is the point of the page.
 
 mod acceptance_tests;
+mod bake;
+#[cfg(test)]
+mod bake_tests;
 mod bench;
 mod bench_fixtures;
 #[cfg(test)]
 mod budget_restore;
 mod cpu_clock;
+mod deflate;
+mod fit_material;
+mod fit_material_fetch;
+mod fit_material_format;
+mod fit_material_specs;
 mod glb_write;
 mod gltf;
 mod import_mesh;
 mod import_prim;
 mod libtest_output;
+mod png_decode;
 mod realism;
+mod realism_breakdown;
+mod realism_breakdown_nodes;
+mod realism_breakdown_passes;
 mod realism_checks;
 mod realism_demos;
+mod realism_ground_truth;
 mod realism_image;
 mod realism_render;
 #[cfg(test)]
 mod realism_tests;
+mod realism_twinkle;
 mod release;
 mod release_tests;
 mod report;
 mod screenshot_tests;
+mod shader_parity;
+mod shader_parity_composite;
+mod shader_parity_json;
+mod shader_parity_pbr;
+mod shader_parity_pbr_baked;
+mod shader_parity_pbr_env;
 mod simd_tests;
 mod walk_path;
+#[cfg(test)]
+mod wasm_size_reduction;
+mod webgpu_bvh;
+mod webgpu_pack;
+mod webgpu_prototype;
+#[cfg(test)]
+mod webgpu_prototype_tests;
 
 pub(crate) use repo_rules::{
     capabilities, crate_dirs, dependencies, json, public_api, test_descriptions,
@@ -91,6 +118,29 @@ fn main() -> ExitCode {
                 ExitCode::FAILURE
             }
         },
+        Some("ground-truth") => match realism::ground_truth_cmd(&args[1..]) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(e) => {
+                eprintln!("ground-truth: {e}");
+                ExitCode::FAILURE
+            }
+        },
+        Some("moonlit-twinkle") => match realism::twinkle_cmd(&args[1..]) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(e) => {
+                eprintln!("moonlit-twinkle: {e}");
+                ExitCode::FAILURE
+            }
+        },
+        Some("realism-breakdown") => {
+            match realism_breakdown::breakdown_cmd(&repo_root(), &args[1..]) {
+                Ok(()) => ExitCode::SUCCESS,
+                Err(e) => {
+                    eprintln!("realism-breakdown: {e}");
+                    ExitCode::FAILURE
+                }
+            }
+        }
         Some("import-mesh") => match import_mesh_cmd(&args[1..]) {
             Ok(()) => ExitCode::SUCCESS,
             Err(e) => {
@@ -119,9 +169,37 @@ fn main() -> ExitCode {
                 ExitCode::FAILURE
             }
         },
+        Some("shader-parity-ref") => match shader_parity::run(&args[1..]) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(e) => {
+                eprintln!("shader-parity-ref: {e}");
+                ExitCode::FAILURE
+            }
+        },
+        Some("webgpu-prototype") => match webgpu_prototype::run(&repo_root(), &args[1..]) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(e) => {
+                eprintln!("webgpu-prototype: {e}");
+                ExitCode::FAILURE
+            }
+        },
+        Some("fit-material") => match fit_material::run(&repo_root(), &args[1..]) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(e) => {
+                eprintln!("fit-material: {e}");
+                ExitCode::FAILURE
+            }
+        },
+        Some("bake") => match bake::run(&repo_root(), &args[1..]) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(e) => {
+                eprintln!("bake: {e}");
+                ExitCode::FAILURE
+            }
+        },
         _ => {
             eprintln!(
-                "usage: cargo run -p xtask -- [site-report|bench] [--out <path>] [--reuse-logs]\n       cargo run -p xtask -- realism [--images-dir <dir>] [--no-images] [--samples <n>]\n       cargo run -p xtask -- check-realism <floor-file> [--samples <n>]\n       cargo run -p xtask -- reference <demo> [--out <path>] [--width <w>] [--height <h>] [--samples <n>] [--seed <n>] [--compare]\n       cargo run -p xtask -- import-mesh <in.glb> <out.sbmesh>\n       cargo run -p xtask -- sample-glb <cube|chair|skinned> <out.glb>\n       cargo run -p xtask -- public-api\n       cargo run -p xtask -- release <version> [--dry-run]"
+                "usage: cargo run -p xtask -- [site-report|bench] [--out <path>] [--reuse-logs]\n       cargo run -p xtask -- realism [--images-dir <dir>] [--no-images] [--samples <n>]\n       cargo run -p xtask -- check-realism <floor-file> [--samples <n>]\n       cargo run -p xtask -- ground-truth [--samples <n>]\n       cargo run -p xtask -- moonlit-twinkle [--width <w>] [--height <h>] [--frames <n>]\n       cargo run -p xtask -- reference <demo> [--out <path>] [--width <w>] [--height <h>] [--samples <n>] [--seed <n>] [--compare]\n       cargo run -p xtask -- import-mesh <in.glb> <out.sbmesh>\n       cargo run -p xtask -- sample-glb <cube|chair|skinned> <out.glb>\n       cargo run -p xtask -- public-api\n       cargo run -p xtask -- release <version> [--dry-run]\n       cargo run -p xtask -- shader-parity-ref <shadow-filter|shadow-cascades|pbr|composite|moonlit-twinkle> [options]\n       cargo run -p xtask -- fit-material [--material <id>] [--cache-dir <dir>] [--date <YYYY-MM-DD>] [--check]"
             );
             ExitCode::FAILURE
         }

@@ -275,7 +275,7 @@ def prototype_git_refusal(project_dir, command, git_start):
             "commit of the Build cycle that formalizes it. A raw commit carries no test "
             "run, and once pushed every machine on the branch pays for its reds.",
             "the Build tab records a prototype in progress "
-            f"({BUILD_ACTIVITY_MARKER}); `git commit` is in command position; the "
+            f"({BUILD_ACTIVITY_MARKER}); {git_verb_evidence(command, 'commit')}; the "
             "staged set is not plans-only",
         )
     if invokes_git_subcommand(command, "push"):
@@ -288,7 +288,7 @@ def prototype_git_refusal(project_dir, command, git_start):
             "a prototype does not push — the unpushed commits carry no test run, and "
             "once on the shared branch every machine pays for their reds.",
             "the Build tab records a prototype in progress "
-            f"({BUILD_ACTIVITY_MARKER}); `git push` is in command position; the "
+            f"({BUILD_ACTIVITY_MARKER}); {git_verb_evidence(command, 'push')}; the "
             "unpushed range is not plan-only",
         )
     return None
@@ -323,9 +323,20 @@ def raw_pull_refusal(project_dir, command, git_start):
     git refuses to integrate over an uncommitted change before any merge driver
     runs, so that pull stops on files codeyam wrote and leaves the user to clean
     them up. `codeyam-editor editor pull` commits that state first. A clean
-    tree passes through untouched."""
+    tree passes through untouched.
+
+    Unlike the step gates, this guard FAILS OPEN on a command it cannot
+    tokenize: it refuses only a verdict of `runs`. A missed pull costs nothing
+    git does not already report — git itself refuses to integrate over a dirty
+    tree and names the files — while a false refusal blocks an arbitrary,
+    usually read-only command (`echo it's`, a quote-nested `$( … )` loop) and
+    sends the agent to `editor pull`, which it never wanted."""
     verb = next(
-        (v for v in ("pull", "merge", "rebase") if invokes_git_subcommand(command, v)),
+        (
+            v
+            for v in ("pull", "merge", "rebase")
+            if git_subcommand_verdict(command, v)[0] == "runs"
+        ),
         None,
     )
     if verb is None:
@@ -1404,7 +1415,7 @@ def resolved_context(project_dir, consulted=""):
     return "; ".join(parts)
 
 
-def _test_run_block_message(state, slug, info, project_dir=None, at_test_edit_slug=False):
+def _test_run_block_message(state, slug, info, project_dir=None, at_edit_slug=False):
     """Word the test-run block for `slug` from its phase kind.
 
     Returns a `(reason, next_action)` pair for `block`, which owns the
@@ -1474,7 +1485,7 @@ def _test_run_block_message(state, slug, info, project_dir=None, at_test_edit_sl
             "advance — no test-running step remains in this mode, so there is "
             "nowhere left to re-run this."
         )
-    file_clause = _file_narrowed_clause(slug, at_test_edit_slug)
+    file_clause = _file_narrowed_clause(slug, at_edit_slug)
     return (
         f"test runs are not allowed at {where} "
         f"(test_scope: none). The hardening phases already ran the tests; this "
@@ -1501,21 +1512,21 @@ _TEST_GATING_SLUGS = ("pre-commit-sync", "push")
 _FILE_NARROWED_SLUGS = ("push",)
 
 
-def _file_narrowed_clause(slug, at_test_edit_slug):
-    """The test-run refusal's sentence naming which `refresh-tests --file` run
-    `slug` admits: any path at push, test code only at a test-edit slug, and
-    none (the empty string) everywhere else."""
+def _file_narrowed_clause(slug, at_edit_slug):
+    """The test-run refusal's sentence naming which wider narrowed run `slug`
+    admits: `--file` at push, `--file` and `--owed` at a post-hardening slug
+    that allows edits (the Review check-in), and none (the empty string)
+    everywhere else."""
     if slug in _FILE_NARROWED_SLUGS:
         return (
             f" At push, `{cli_command()} editor refresh-tests --file <path>` — the "
             f"deferred-commit push refusal's own recovery — is allowed too."
         )
-    if at_test_edit_slug:
+    if at_edit_slug:
         return (
-            f" This step allows TEST edits, so `{cli_command()} editor "
-            f"refresh-tests --file <the test file you wrote>` is allowed too — "
-            f"for a test file, or a Rust file included as a `#[cfg(test)]` "
-            f"module; a `--file` naming production code is not."
+            f" This step allows edits, so `{cli_command()} editor refresh-tests "
+            f"--file <path>` and `{cli_command()} editor refresh-tests --owed` — "
+            f"the owed-test recoveries leaving this step names — are allowed too."
         )
     return ""
 
@@ -1530,46 +1541,12 @@ def _is_refresh_tests(tokens):
     )
 
 
-def refresh_file_args(command):
-    """Every `--file` value passed to a `refresh-tests` in `command`, in order.
-    An untokenizable segment contributes nothing; the caller's other checks
-    refuse it on their own."""
-    out = []
-    for segment in _split_commands(command):
-        try:
-            tokens = shlex.split(segment, posix=True)
-        except ValueError:
-            continue
-        if not _is_refresh_tests(tokens):
-            continue
-        for i, tok in enumerate(tokens):
-            if tok == "--file" and i + 1 < len(tokens):
-                out.append(tokens[i + 1])
-            elif tok.startswith("--file="):
-                out.append(tok[len("--file="):])
-    return out
-
-
-def file_narrowed_run_is_test_code(command, project_dir):
-    """True when `command` names at least one `refresh-tests --file` and every
-    one is test code by `is_test_file`. That is the narrowed run that checks a
-    test written at a test-edit slug; a `--file` on production code stays a
-    test run outside this step's scope."""
-    files = refresh_file_args(command)
-    if not files:
-        return False
-    for path in files:
-        rel = _repo_relative(path, project_dir)
-        if rel is None or not is_test_file(rel, project_dir):
-            return False
-    return True
-
-
-def is_narrowed_refresh_only(command, project_dir, allow_file=False):
+def is_narrowed_refresh_only(command, project_dir, allow_file=False, allow_owed=False):
     """True when every test run in `command` is codeyam's own `refresh-tests`
     narrowed by at least one `--partition` or `--test` (or `--file`, when
-    `allow_file`) — the exact recoveries a stale-partition refusal, a red owed
-    run, and the deferred-commit push refusal print — and nothing else.
+    `allow_file`; or `--owed`, when `allow_owed`) — the exact recoveries a
+    stale-partition refusal, a red owed run, the deferred-commit push refusal
+    and the Review advance's owed-test refusal print — and nothing else.
 
     `--partition` is what `commit --out-of-workflow` names when the commit's
     partitions are stale, and it fires at the commit and push slugs. Refusing
@@ -1594,7 +1571,11 @@ def is_narrowed_refresh_only(command, project_dir, allow_file=False):
         ):
             continue
         is_refresh = _is_refresh_tests(tokens)
-        flags =("--partition", "--test") + (("--file",) if allow_file else ())
+        flags = (
+            ("--partition", "--test")
+            + (("--file",) if allow_file else ())
+            + (("--owed",) if allow_owed else ())
+        )
         is_narrowed = any(
             tok in flags or tok.startswith(tuple(f"{f}=" for f in flags))
             for tok in tokens
@@ -2508,6 +2489,45 @@ def _git_subcommand(rest):
     return None
 
 
+def git_subcommand_verdict(command, subcommand):
+    """`(verdict, segment)` for whether `command` RUNS `git <subcommand>`.
+
+    `verdict` is `"runs"` (a `git <subcommand>` is in command position),
+    `"absent"` (every stage tokenized and none runs it) or `"untokenizable"`
+    (no stage was seen running it, but at least one stage could not be
+    tokenized, so it cannot be ruled out). `segment` is the first stage that
+    failed to tokenize, else None.
+
+    An untokenizable stage does not end the scan: `echo it's; git pull` still
+    answers `runs`, because the stage that really pulls tokenizes fine. The
+    tri-state exists so each guard can choose its own contract — the step
+    gates fail closed on `untokenizable` (via `invokes_git_subcommand`), the
+    raw-pull guard does not."""
+    unlexable = None
+    for segment in _split_commands(command):
+        try:
+            tokens = shlex.split(segment, posix=True)
+        except ValueError:
+            if unlexable is None:
+                unlexable = segment
+            continue
+        for index, tok in enumerate(tokens):
+            if _program_name(tok) != "git" or not _in_command_position(tokens, index):
+                continue
+            if _git_subcommand(tokens[index + 1:]) == subcommand:
+                return ("runs", None)
+        payload = _shell_c_payload(tokens)
+        if payload is not None:
+            inner, inner_segment = git_subcommand_verdict(payload, subcommand)
+            if inner == "runs":
+                return ("runs", None)
+            if inner == "untokenizable" and unlexable is None:
+                unlexable = inner_segment
+    if unlexable is not None:
+        return ("untokenizable", unlexable)
+    return ("absent", None)
+
+
 def invokes_git_subcommand(command, subcommand):
     """True iff `command` actually RUNS `git <subcommand>`.
 
@@ -2523,20 +2543,25 @@ def invokes_git_subcommand(command, subcommand):
     `bash -c "git commit -m x"` is still a commit. Fails closed: a stage that
     cannot be tokenized counts as a match, the same contract every other guard
     here carries."""
-    for segment in _split_commands(command):
-        try:
-            tokens = shlex.split(segment, posix=True)
-        except ValueError:
-            return True
-        for index, tok in enumerate(tokens):
-            if _program_name(tok) != "git" or not _in_command_position(tokens, index):
-                continue
-            if _git_subcommand(tokens[index + 1:]) == subcommand:
-                return True
-        payload = _shell_c_payload(tokens)
-        if payload is not None and invokes_git_subcommand(payload, subcommand):
-            return True
-    return False
+    return git_subcommand_verdict(command, subcommand)[0] != "absent"
+
+
+def git_verb_evidence(command, verb):
+    """The evidence clause a fail-closed git gate cites for `verb`.
+
+    "`git <verb>` is in command position" only when the scan actually saw one;
+    a refusal that rests on an untokenizable stage names that stage instead,
+    rather than claiming a `git <verb>` it never saw."""
+    verdict, segment = git_subcommand_verdict(command, verb)
+    if verdict != "untokenizable":
+        return f"`git {verb}` is in command position"
+    shown = " ".join(segment.split())
+    if len(shown) > 80:
+        shown = shown[:77] + "..."
+    return (
+        f"the command could not be tokenized (unbalanced quote in: `{shown}`), "
+        f"so a `git {verb}` cannot be ruled out"
+    )
 
 
 # The `codeyam-editor:editor` spelling reaches the same CLI through the plugin
@@ -4752,25 +4777,137 @@ def _git_option_directory(command, rest, directory):
     return directory
 
 
-def runs_git_outside_project(command, subcommand, project_dir, start=""):
-    """True when every `git <subcommand>` in `command` provably runs in a
-    directory outside `project_dir` — so the commit-slug gate, which guards
-    this project's index, has nothing to guard. Anything unresolved is False."""
+# `_git_common_dir`'s answer for a `.git` it could not read: never equal to a
+# real path, and `_shares_project_repository` treats it as the project's.
+_UNREADABLE_GIT_DIR = object()
+
+
+def _git_common_dir(directory):
+    """The real path of the git common dir — the object store and refs —
+    that `directory` belongs to, found by walking up to the first `.git`, or
+    None when no `.git` exists above it (a directory not yet `git init`ed).
+
+    A `.git` directory is its own common dir. A `.git` FILE is a linked
+    worktree (or submodule): its `gitdir:` line names a per-worktree directory,
+    whose `commondir` file, when present, names the shared one. A `.git` that
+    exists but cannot be read answers `_UNREADABLE_GIT_DIR`."""
+    current = os.path.realpath(directory)
+    while True:
+        dot_git = os.path.join(current, ".git")
+        if os.path.isdir(dot_git):
+            return os.path.realpath(dot_git)
+        if os.path.lexists(dot_git):
+            try:
+                with open(dot_git, encoding="utf-8") as handle:
+                    first = handle.readline().strip()
+                if not first.startswith("gitdir:"):
+                    return _UNREADABLE_GIT_DIR
+                gitdir = os.path.join(current, first[len("gitdir:"):].strip())
+                commondir_file = os.path.join(gitdir, "commondir")
+                if not os.path.exists(commondir_file):
+                    return os.path.realpath(gitdir)
+                with open(commondir_file, encoding="utf-8") as handle:
+                    common = handle.readline().strip()
+                return os.path.realpath(os.path.join(gitdir, common))
+            except (OSError, UnicodeDecodeError):
+                return _UNREADABLE_GIT_DIR
+        parent = os.path.dirname(current)
+        if parent == current:
+            return None
+        current = parent
+
+
+def _shares_project_repository(directory, project_dir):
+    """True when `directory` sits in a checkout of `project_dir`'s own
+    repository — a linked worktree of it, wherever on disk — rather than in an
+    independent repository or none. A `.git` that cannot be read answers True
+    (fail closed: the gate stays on).
+
+    1e29-2 c8a52877 ran `cd <agy subagent worktree> && git commit` at
+    live-preview-loop; the worktree path is outside the project, so the
+    commit-slug gate let it through, and a `git merge` then fast-forwarded the
+    feature branch onto that ungated commit."""
+    candidate = _git_common_dir(directory)
+    if candidate is None:
+        return False
+    if candidate is _UNREADABLE_GIT_DIR:
+        return True
+    project = _git_common_dir(project_dir)
+    return isinstance(project, str) and candidate == project
+
+
+# The verbs that write or publish this repository's history. A linked worktree
+# shares that history, so for these a worktree counts as the project; `add`
+# only touches the worktree's own index and keeps the path-only answer.
+_HISTORY_VERBS = ("commit", "push")
+
+
+def _resolved_git_directories(command, subcommand, project_dir, start):
+    """The real path of every `git <subcommand>` directory in `command`, or
+    None when any is unresolvable (see `git_invocation_directories`)."""
     directories = git_invocation_directories(command, subcommand, start)
     if not directories:
-        return False
-    root = os.path.realpath(project_dir)
+        return None
+    resolved = []
     for directory in directories:
         expanded = os.path.expanduser(directory)
         if not os.path.isabs(expanded):
             expanded = os.path.join(project_dir, expanded)
-        resolved = os.path.realpath(expanded)
+        resolved.append(os.path.realpath(expanded))
+    return resolved
+
+
+def project_worktree_directory(command, subcommand, project_dir, start=""):
+    """The first directory outside `project_dir` in which a `git <subcommand>`
+    of `command` runs inside a linked worktree of this project's repository, or
+    None. Only the history verbs (`_HISTORY_VERBS`) are judged this way."""
+    if subcommand not in _HISTORY_VERBS:
+        return None
+    root = os.path.realpath(project_dir)
+    for resolved in _resolved_git_directories(command, subcommand, project_dir, start) or []:
+        try:
+            if os.path.commonpath([resolved, root]) == root:
+                continue
+        except ValueError:
+            pass
+        if _shares_project_repository(resolved, project_dir):
+            return resolved
+    return None
+
+
+def linked_worktree_evidence(command, subcommand, project_dir, start=""):
+    """The evidence suffix a history-verb refusal adds when the verb runs in a
+    linked worktree of this project outside `project_dir` — naming that
+    worktree, so the agent sees why a path outside the project was gated —
+    else `""`."""
+    worktree = project_worktree_directory(command, subcommand, project_dir, start)
+    if worktree is None:
+        return ""
+    return (
+        f"; `{worktree}` is a linked worktree of this project's repository, so a "
+        f"`git {subcommand}` there writes this project's history"
+    )
+
+
+def runs_git_outside_project(command, subcommand, project_dir, start=""):
+    """True when every `git <subcommand>` in `command` provably runs in a
+    directory outside `project_dir` — so the commit-slug gate, which guards
+    this project's index, has nothing to guard. Anything unresolved is False.
+
+    For a history verb (`commit`, `push`) a directory in a linked worktree of
+    this project's repository is not outside: the commit it makes is this
+    project's commit as soon as anything merges it."""
+    resolved_directories = _resolved_git_directories(command, subcommand, project_dir, start)
+    if not resolved_directories:
+        return False
+    root = os.path.realpath(project_dir)
+    for resolved in resolved_directories:
         try:
             if os.path.commonpath([resolved, root]) == root:
                 return False
         except ValueError:
             continue
-    return True
+    return project_worktree_directory(command, subcommand, project_dir, start) is None
 
 
 # Where an in-place `sed`/`perl` sits, so its operands can be rebased too.
@@ -7306,29 +7443,29 @@ def read_event():
 _INSPECTOR_BY_STORE = [
     (".codeyam/logs/audit-history.jsonl", "audit-history"),
     (".codeyam/audit-baseline.json", "audit --only <INVARIANT_ID> --format json"),
-    (".codeyam/state/finalize-debt.json", "finalize-debt"),
+    (".codeyam/state/finalize-debt.json", "finalize-debt show"),
     (".codeyam/state/last-advance.txt", "step-handoff --section <NAME> (bare to list sections)"),
-    (".codeyam/dependency-graph.json", "deps-imports / deps-imported-by"),
-    (".codeyam/dependency-graph/", "deps-imports / deps-imported-by"),
+    (".codeyam/dependency-graph.json", "deps-imports <FILE> / deps-imported-by <FILE>"),
+    (".codeyam/dependency-graph/", "deps-imports <FILE> / deps-imported-by <FILE>"),
     (".codeyam/test-registry.json", "registry-query"),
     (".codeyam/per-test-evidence.json", "evidence-query"),
     (".codeyam/project-deliverables.json", "deliverables (--this-cycle / --open)"),
     (".codeyam/editor.local.json", "config-show --source"),
-    (".codeyam/scenarios/coverage-plan", "scenario-coverage-plan"),
-    (".codeyam/scenarios/_shared", "shared-data"),
+    (".codeyam/scenarios/coverage-plan", "scenario-coverage-plan show"),
+    (".codeyam/scenarios/_shared", "shared-data list"),
     (".codeyam/editor-step.json", "step"),
-    (".codeyam/glossary.json", "glossary-find / glossary-list"),
-    (".codeyam/editor.json", "config-query (testRunners / staticChecks) / config-show"),
+    (".codeyam/glossary.json", "glossary-find <NAME> / glossary-list"),
+    (".codeyam/editor.json", "config-query (--runners / --static-checks) / config-show"),
     (".codeyam/stack.json", "project-info"),
     (".codeyam/starter", "starter-context"),
     (".codeyam/design/starter-seeded.json", "starter-context"),
     (
         ".codeyam/scenarios",
-        "scenarios (--props-match <pointer>=<json>) / scenario-explain <slug> (--props) "
+        "scenarios (--props-match <pointer>=<json>) / scenario-explain <slug> (--props / --mocks) "
         "(edit mocks: add-mock / remove-mock)",
     ),
     (".codeyam/test-cache", "test-cache-query"),
-    (".codeyam/journal", "journal-find"),
+    (".codeyam/journal", "journal-find <QUERY>"),
     (".codeyam/plans", "plans / plan-show"),
 ]
 
@@ -9100,220 +9237,7 @@ def classify_write_target(file_path, project_dir):
     return ("code", normalized)
 
 
-# Stack assumption: these are the test-file conventions of the runners codeyam
-# supports today — a `tests/` / `test/` / `__tests__/` / `spec/` directory, the
-# JS/TS `*.test.*` / `*.spec.*` names, pytest's `test_*` / `*_test`, Go's
-# `*_test.go`, and Rust's colocated `#[cfg(test)]` module. A test file outside
-# every convention reads as PRODUCTION, which is refused with the `editor
-# change` recovery — today's behavior — so an unknown stack degrades to the old
-# cost, never to a production edit slipping through a test-only gate.
-_TEST_DIR_SEGMENTS = frozenset({"tests", "test", "__tests__", "spec"})
-_INLINE_TEST_MARKER = "#[cfg(test)]"
-
-
-def is_test_path(rel):
-    """True when the repo-relative `rel` names a test file by convention."""
-    parts = rel.replace("\\", "/").split("/")
-    if any(part in _TEST_DIR_SEGMENTS for part in parts[:-1]):
-        return True
-    name = parts[-1].lower()
-    if ".test." in name or ".spec." in name:
-        return True
-    stem = name.rsplit(".", 1)[0] if "." in name else ""
-    # `_test_cases` is this repo's own test-module stem: the
-    # `llvm-cov-blind-spot` static check forbids `*_tests.rs` under
-    # `crates/*/src`, so every test-only module file is named this way.
-    return stem.startswith("test_") or stem.endswith(("_test", "_tests", "_test_cases"))
-
-
-# The item a column-0 `#[cfg(test)]` decorates, when that item is an INLINE
-# module: any further single-line attributes, an optional visibility, then
-# `mod <ident> {`. Anything else it decorates — a `use a::{b, c};`, a `fn`, an
-# `impl`, an out-of-line `mod x;` — is not a test module.
-_INLINE_TEST_MOD_RE = re.compile(
-    r"\s*(?:#\[[^\n]*\]\s*)*"
-    r"(?:pub(?:\([^)\n]*\))?[ \t]+)?mod[ \t]+[A-Za-z_][A-Za-z0-9_]*[ \t]*\{"
-)
-
-
-def inline_test_module_span(body):
-    """`(start, end)` character offsets of the first top-level `#[cfg(test)]`
-    module in a Rust source `body`, or None when it has no inline one.
-
-    A column-0 `#[cfg(test)]` opens a span only when the item it decorates is
-    `mod <ident> {` (after any further attributes). Every other decorated item
-    is skipped — a brace-grouped `#[cfg(test)] use a::{b, c};` puts its `{`
-    before its `;`, and reading that as a module opening once gave push.rs a
-    span that ended hundreds of lines before its real `mod tests` (VM-3
-    06c72b9e).
-
-    The span runs from the marker to the end of the first column-0 `}` line
-    after the module's `{`. That relies on rustfmt's layout — every line inside
-    the module is indented — which `cargo fmt` enforces on this kind of file."""
-    padded = "\n" + body
-    search_from = 0
-    while True:
-        hit = padded.find("\n" + _INLINE_TEST_MARKER, search_from)
-        if hit < 0:
-            return None
-        start = hit  # offset into `body`: `padded` is one character longer
-        after = start + len(_INLINE_TEST_MARKER)
-        item = _INLINE_TEST_MOD_RE.match(body, after)
-        if item:
-            brace = item.end() - 1
-            close = body.find("\n}", brace)
-            return None if close < 0 else (start, close + 2)
-        search_from = hit + 1
-
-
-# A `#[cfg(test)]` declaring an out-of-line module, with the attributes between
-# them (group 1) and the module's name (group 2). Indentation-agnostic: the
-# declaration may sit inside an inline module of its includer.
-_CFG_TEST_OUT_OF_LINE_MOD_RE = re.compile(
-    r"#\[cfg\(test\)\]\s*((?:#\[[^\]\n]*\]\s*)*)"
-    r"(?:pub(?:\([^)\n]*\))?\s+)?mod\s+([A-Za-z_][A-Za-z0-9_]*)\s*;"
-)
-_PATH_ATTR_RE = re.compile(r'#\[path\s*=\s*"([^"]+)"\s*\]')
-
-
-def _includer_candidates(abs_path):
-    """The files that could declare `abs_path` as a module: every sibling `.rs`
-    (a `#[path]` include names its file relative to the includer's directory)
-    and the parent module file `<dir>.rs` one level up."""
-    directory = os.path.dirname(abs_path)
-    try:
-        names = sorted(os.listdir(directory))
-    except OSError:
-        names = []
-    out = [
-        os.path.join(directory, n)
-        for n in names
-        if n.endswith(".rs") and os.path.join(directory, n) != abs_path
-    ]
-    parent_mod = directory + ".rs"
-    if os.path.isfile(parent_mod):
-        out.append(parent_mod)
-    return out
-
-
-def included_as_test_module(rel, project_dir):
-    """True when the Rust file `rel` is a test-only module: some includer
-    declares it under `#[cfg(test)]`, either as `#[path = "<file>"] mod …;` or
-    as `mod <stem>;` from its parent module (`mod.rs` / `lib.rs` / `main.rs`
-    beside it, or `<dir>.rs` above it).
-
-    Stack assumption: Rust-only, like the inline-module check it extends. A
-    file no includer declares this way reads as production — today's
-    behaviour — so a miss costs an `editor change`, never a production edit
-    slipping through."""
-    if not rel.endswith(".rs"):
-        return False
-    abs_path = os.path.normpath(os.path.join(project_dir, rel))
-    stem = os.path.basename(abs_path)[: -len(".rs")]
-    for includer in _includer_candidates(abs_path):
-        try:
-            with open(includer, "r", encoding="utf-8") as f:
-                text = f.read()
-        except (OSError, UnicodeDecodeError):
-            continue
-        if stem in text and _declares_test_module(text, includer, abs_path):
-            return True
-    return False
-
-
-def _is_parent_module_file(includer, directory):
-    """True when `includer` is the parent module of files in `directory`, so a
-    bare `mod <stem>;` in it resolves there: a `mod.rs` / `lib.rs` / `main.rs`
-    (the caller only offers ones beside the file) or `<directory>.rs` above."""
-    return os.path.basename(includer) in ("mod.rs", "lib.rs", "main.rs") or (
-        includer == directory + ".rs"
-    )
-
-
-def _declares_test_module(text, includer, abs_path):
-    """True when the Rust source `text` of the file `includer` declares the
-    file `abs_path` as a `#[cfg(test)]` out-of-line module — by a `#[path]`
-    resolving to it from `includer`'s directory, or, when `includer` is its
-    parent module file, by a bare `mod <stem>;`. Pure over `text`: no disk."""
-    stem = os.path.basename(abs_path)[: -len(".rs")]
-    includer_dir = os.path.dirname(includer)
-    parent_style = _is_parent_module_file(includer, os.path.dirname(abs_path))
-    for m in _CFG_TEST_OUT_OF_LINE_MOD_RE.finditer(text):
-        path_attr = _PATH_ATTR_RE.search(m.group(1))
-        if path_attr:
-            target = os.path.normpath(os.path.join(includer_dir, path_attr.group(1)))
-            if target == abs_path:
-                return True
-        elif parent_style and m.group(2) == stem:
-            return True
-    return False
-
-
-def is_test_file(rel, project_dir):
-    """The path half of `is_test_edit`: a test file by naming convention, or a
-    Rust file an includer declares as a `#[cfg(test)]` module."""
-    return is_test_path(rel) or included_as_test_module(rel, project_dir)
-
-
-def edits_only_inline_tests(tool_name, tool_input, abs_path):
-    """True when an `Edit` to a Rust source file replaces text that lies wholly
-    inside the file's colocated `#[cfg(test)]` module.
-
-    `Write` is never one: it replaces the whole file, production half included.
-    An `old_string` absent from the file is not one either — that Edit fails on
-    its own, and allowing it would only defer the refusal to a retry."""
-    if tool_name != "Edit" or not abs_path.endswith(".rs"):
-        return False
-    old = tool_input.get("old_string") or ""
-    if not old:
-        return False
-    try:
-        with open(abs_path, "r", encoding="utf-8") as f:
-            body = f.read()
-    except (OSError, UnicodeDecodeError):
-        return False
-    span = inline_test_module_span(body)
-    first = body.find(old)
-    if span is None or first < 0:
-        return False
-    last = body.rfind(old) if tool_input.get("replace_all") else first
-    return first >= span[0] and last + len(old) <= span[1]
-
-
-def is_test_edit(tool_name, tool_input, rel, project_dir):
-    """True when this Write/Edit touches test code only — a test file by path
-    convention or `#[cfg(test)]` inclusion, or an Edit confined to a Rust
-    file's inline test module."""
-    if is_test_file(rel, project_dir):
-        return True
-    return edits_only_inline_tests(tool_name, tool_input, os.path.join(project_dir, rel))
-
-
-def test_edit_allowed(
-    slug, test_edit_slugs, code_change_slugs, tool_name, tool_input, rel, project_dir
-):
-    """True when the slug-level test-edit carve-out admits this Write/Edit: the
-    active slug is a test-edit slug, it is NOT already a code-change slug (where
-    the ordinary path allows everything and this check would be moot), and the
-    target is test code."""
-    if not slug or slug not in test_edit_slugs or slug in code_change_slugs:
-        return False
-    return is_test_edit(tool_name, tool_input, rel, project_dir)
-
-
-def test_edit_refusal_suffix(at_test_edit_slug):
-    """The sentence appended to the code-change refusal at a test-edit slug, so
-    the reader learns a TEST edit would have passed; empty elsewhere."""
-    if not at_test_edit_slug:
-        return ""
-    return (
-        " This step does allow TEST edits — a test file, or a Rust "
-        "file's `#[cfg(test)]` module — without `editor change`; this "
-        "target is production code."
-    )
-
-
-def code_change_refusal(state, slug, code_change_slugs, test_edit_slugs):
+def code_change_refusal(state, slug, code_change_slugs):
     """`(reason, next_action, reference)` for the `code-change` step refusal.
     One wording for every write route — an `Edit` / `Write` and a shell write
     are the same code change, so their refusals must not drift apart. Pure.
@@ -9324,7 +9248,6 @@ def code_change_refusal(state, slug, code_change_slugs, test_edit_slugs):
     `backend-journal`). One named command reads as an instruction to follow,
     so the action is just that command; what it does is reference too."""
     allowed = ", ".join(sorted(code_change_slugs))
-    test_only = test_edit_refusal_suffix(slug in test_edit_slugs)
     return (
         f"This step ({_slug_label(state, slug)}) does not allow code changes.",
         f"run `{cli_command()} editor change`, then make this edit.",
@@ -9332,12 +9255,12 @@ def code_change_refusal(state, slug, code_change_slugs, test_edit_slugs):
             f"`editor change` reopens the build loop: it MOVES the workflow "
             f"cursor back to the nearest earlier slug that permits edits and "
             f"prints the command to return here. Code changes are allowed at "
-            f"slugs: {allowed}.{test_only}"
+            f"slugs: {allowed}."
         ),
     )
 
 
-def shell_write_step_target(command, project_dir, cwd, slug, code_change_slugs, test_edit_slugs):
+def shell_write_step_target(command, project_dir, cwd, slug, code_change_slugs):
     """The repo source file a `Bash` command writes at a slug that does not
     allow code changes, else None.
 
@@ -9346,40 +9269,31 @@ def shell_write_step_target(command, project_dir, cwd, slug, code_change_slugs, 
     went through, and said so. Whether code may change at a step cannot depend
     on which tool carries the write. A target counts when it resolves to a
     source-suffixed file inside the repo, outside the editor-state and cache
-    directories, and is not test code that a test-edit slug admits. A log
-    redirect (`> out.txt`), /tmp, the scratchpad and an unresolved target are
-    never judged — the last fails open, as the rewrite guards do."""
+    directories. A log redirect (`> out.txt`), /tmp, the scratchpad and an
+    unresolved target are never judged — the last fails open, as the rewrite
+    guards do."""
     if not slug or not code_change_slugs or slug in code_change_slugs:
         return None
     start = session_start_directory(cwd, project_dir)
     written = [p for s in _rewrite_sources(command, project_dir, start) for p in s.explicit]
     for rel in eligible_pathspecs(written, project_dir):
         placement, normalized = classify_write_target(rel, project_dir)
-        if placement != "code":
-            continue
-        if test_edit_allowed(
-            slug, test_edit_slugs, code_change_slugs, "Bash", {}, normalized, project_dir
-        ):
-            continue
-        return normalized
+        if placement == "code":
+            return normalized
     return None
 
 
-def gate_shell_write_step(project_dir, command, cwd, state, state_path, slug, slug_sets, call):
+def gate_shell_write_step(
+    project_dir, command, cwd, state, state_path, slug, code_change_slugs, call
+):
     """Refuse (`block`, rule `code-change`) a `Bash` command that writes repo
-    source at a slug that does not allow code changes; return otherwise.
-    `slug_sets` is `(code_change_slugs, test_edit_slugs)`. A paused merge or
-    rebase is let through, the same escape the `Edit` / `Write` branch gives
-    a conflict resolution."""
-    code_change_slugs, test_edit_slugs = slug_sets
-    target = shell_write_step_target(
-        command, project_dir, cwd, slug, code_change_slugs, test_edit_slugs
-    )
+    source at a slug that does not allow code changes; return otherwise. A
+    paused merge or rebase is let through, the same escape the `Edit` /
+    `Write` branch gives a conflict resolution."""
+    target = shell_write_step_target(command, project_dir, cwd, slug, code_change_slugs)
     if not target or merge_in_progress(project_dir):
         return
-    reason, next_action, reference = code_change_refusal(
-        state, slug, code_change_slugs, test_edit_slugs
-    )
+    reason, next_action, reference = code_change_refusal(state, slug, code_change_slugs)
     block(
         project_dir,
         "code-change",
@@ -10376,7 +10290,6 @@ def main():
     commit_slugs = set(mode_table.get("commitSlugs", []))
     push_slugs = set(mode_table.get("pushSlugs", []))
     preview_required_slugs = set(mode_table.get("previewRequiredSlugs", []))
-    test_edit_slugs = set(mode_table.get("testEditSlugs", []))
     test_run_slugs = set(mode_table.get("testRunSlugs", []))
     no_test_slugs = mode_table.get("noTestSlugs", {}) or {}
 
@@ -10407,21 +10320,22 @@ def main():
         # `--test`-narrowed `refresh-tests`, the recoveries a stale-partition
         # commit refusal and a red owed run name at exactly these slugs. At
         # push (`_FILE_NARROWED_SLUGS`) a `--file`-narrowed one is admitted
-        # too: the deferred-commit push refusal's own recovery. At a test-edit
-        # slug (`testEditSlugs`) a `--file` run is admitted when every path is
-        # test code: the step admits writing a test, so it admits the narrowed
-        # run that checks it (VM-13 635fbc17).
+        # too: the deferred-commit push refusal's own recovery. At a
+        # post-hardening slug that allows edits (the Review check-in) `--file`
+        # and `--owed` runs are admitted too: leaving that step re-runs the
+        # Extract TDD owed gate, whose refusal names exactly those runs, so
+        # refusing them would leave its recovery unreachable.
         # Pre-Demo slugs get no carve-out.
         test_run = False
-        at_test_edit_slug = bool(slug) and slug in test_edit_slugs
+        post_hardening = (no_test_slugs.get(slug) or {}).get("kind") == "post-hardening"
+        at_edit_slug = post_hardening and slug in code_change_slugs
         if slug and test_run_slugs and slug not in test_run_slugs:
             test_run = is_test_run_command(command, project_dir)
-            post_hardening = (no_test_slugs.get(slug) or {}).get("kind") == "post-hardening"
-            allow_file = slug in _FILE_NARROWED_SLUGS or (
-                at_test_edit_slug and file_narrowed_run_is_test_code(command, project_dir)
-            )
             if test_run and post_hardening and is_narrowed_refresh_only(
-                command, project_dir, allow_file=allow_file
+                command,
+                project_dir,
+                allow_file=at_edit_slug or slug in _FILE_NARROWED_SLUGS,
+                allow_owed=at_edit_slug,
             ):
                 test_run = False
         if test_run is None:
@@ -10432,7 +10346,7 @@ def main():
                 slug,
                 no_test_slugs.get(slug),
                 project_dir,
-                at_test_edit_slug=at_test_edit_slug,
+                at_edit_slug=at_edit_slug,
             )
             kind = (no_test_slugs.get(slug) or {}).get("kind") or "unclassified"
             block(
@@ -10463,7 +10377,7 @@ def main():
         # with a `refresh-tests`.
         gate_shell_write_step(
             project_dir, command, event.get("cwd"), state, state_path, slug,
-            (code_change_slugs, test_edit_slugs), call,
+            code_change_slugs, call,
         )
 
         # Position-aware, unlike the substring test it replaces: a command that
@@ -10578,22 +10492,6 @@ def main():
         # PAUSED mid-operation, and `git commit` stays gated by its own slug
         # check regardless, so this cannot land a commit outside the commit
         # slug — it only lets an in-flight integration be finished.
-        #
-        # A test-edit slug (`backend-review`) admits test code ahead of that
-        # refusal. Without it, a missing test found at review cost an `editor
-        # change` walk-back to step 12 and a 15-minute replay of 12–13 for an
-        # edit neither step's output depends on. Production paths fall through
-        # to the refusal unchanged.
-        if test_edit_allowed(
-            slug,
-            test_edit_slugs,
-            code_change_slugs,
-            tool_name,
-            tool_input,
-            normalized_target,
-            project_dir,
-        ):
-            allow(f"{normalized_target} is test code and `{slug}` allows test edits")
         if (
             slug
             and code_change_slugs
@@ -10601,7 +10499,7 @@ def main():
             and not merge_in_progress(project_dir)
         ):
             reason, next_action, reference = code_change_refusal(
-                state, slug, code_change_slugs, test_edit_slugs
+                state, slug, code_change_slugs
             )
             block(
                 project_dir,
@@ -10703,8 +10601,9 @@ def main():
                     reference="Plan-file commits (.codeyam/plans/*.md) are allowed at any step.",
                     detail=slug,
                     evidence=(
-                        f"{resolved_context(project_dir, state_path)}; `git commit` "
-                        f"is in command position; staged set is not plans-only"
+                        f"{resolved_context(project_dir, state_path)}; "
+                        f"{git_verb_evidence(command, 'commit')}; staged set is not plans-only"
+                        f"{linked_worktree_evidence(command, 'commit', project_dir, git_start)}"
                     ),
                     call=call,
                 )
@@ -10736,9 +10635,9 @@ def main():
                     "re-apply of your parked work — is paused mid-operation.",
                     detail=slug,
                     evidence=(
-                        f"{resolved_context(project_dir, state_path)}; `git add` is in "
-                        f"command position; paths are not plans-only; no rebase/merge "
-                        f"is paused"
+                        f"{resolved_context(project_dir, state_path)}; "
+                        f"{git_verb_evidence(command, 'add')}; paths are not plans-only; "
+                        f"no rebase/merge is paused"
                     ),
                     call=call,
                 )
@@ -10774,8 +10673,9 @@ def main():
                     next_action,
                     detail=slug,
                     evidence=(
-                        f"{resolved_context(project_dir, state_path)}; `git push` is "
-                        f"in command position; slug `{slug}` is not in pushSlugs"
+                        f"{resolved_context(project_dir, state_path)}; "
+                        f"{git_verb_evidence(command, 'push')}; slug `{slug}` is not in pushSlugs"
+                        f"{linked_worktree_evidence(command, 'push', project_dir, git_start)}"
                     ),
                     call=call,
                 )

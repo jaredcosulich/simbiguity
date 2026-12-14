@@ -10,7 +10,6 @@
 //! - a linear `metal_rough` texture whose G channel carries the glossier wet
 //!   roughness from [`simbiguity_render::rain::wet_material`].
 
-use std::fmt::Write as _;
 use std::string::String;
 use std::vec::Vec;
 
@@ -285,33 +284,36 @@ impl MoistureView {
             .get(1)
             .map_or(0.0, |p| vapour_pressure_deficit_kpa(p.sheet.air()));
 
-        let _ = write!(
-            self.text,
-            concat!(
-                "{{\"scene\":\"{}\",\"material\":\"{}\",\"time_s\":{:.2},",
-                "\"temp_c\":{:.1},\"rh_pct\":{:.0},\"es_kpa\":{:.3},\"vpd_kpa\":{:.3},",
-                "\"absorbed_ul\":{:.3},\"surface_ul\":{:.3},\"mean_sat_pct\":{:.1},",
-                "\"ring_ratio\":{:.2},\"grain_aspect\":{:.2},",
-                "\"sorptivity_mm_sqrt_s\":{:.2},\"porosity_pct\":{:.0},",
-                "\"cold_sat_pct\":{:.1},\"cold_vpd_kpa\":{:.3}}}"
-            ),
-            self.kind.slug(),
-            self.kind.material_id(),
-            s0.time_s(),
-            air.temp_c,
-            air.relative_humidity * 100.0,
-            es_kpa,
-            vpd_kpa,
-            absorbed_ul,
-            surface_ul,
-            mean_sat_pct,
-            ring_ratio,
-            aspect_ratio,
+        self.text.push_str("{\"scene\":\"");
+        self.text.push_str(self.kind.slug());
+        self.text.push_str("\",\"material\":\"");
+        self.text.push_str(self.kind.material_id());
+        self.text.push('"');
+        push_kv_fixed(&mut self.text, "time_s", s0.time_s(), 2);
+        push_kv_fixed(&mut self.text, "temp_c", air.temp_c, 1);
+        push_kv_fixed(&mut self.text, "rh_pct", air.relative_humidity * 100.0, 0);
+        push_kv_fixed(&mut self.text, "es_kpa", es_kpa, 3);
+        push_kv_fixed(&mut self.text, "vpd_kpa", vpd_kpa, 3);
+        push_kv_fixed(&mut self.text, "absorbed_ul", absorbed_ul, 3);
+        push_kv_fixed(&mut self.text, "surface_ul", surface_ul, 3);
+        push_kv_fixed(&mut self.text, "mean_sat_pct", mean_sat_pct, 1);
+        push_kv_fixed(&mut self.text, "ring_ratio", ring_ratio, 2);
+        push_kv_fixed(&mut self.text, "grain_aspect", aspect_ratio, 2);
+        push_kv_fixed(
+            &mut self.text,
+            "sorptivity_mm_sqrt_s",
             s0.material().sorptivity * 1.0e3,
-            s0.material().porosity * 100.0,
-            cold_sat_pct,
-            cold_vpd_kpa,
+            2,
         );
+        push_kv_fixed(
+            &mut self.text,
+            "porosity_pct",
+            s0.material().porosity * 100.0,
+            0,
+        );
+        push_kv_fixed(&mut self.text, "cold_sat_pct", cold_sat_pct, 1);
+        push_kv_fixed(&mut self.text, "cold_vpd_kpa", cold_vpd_kpa, 3);
+        self.text.push('}');
         self.text.as_bytes()
     }
 
@@ -322,5 +324,79 @@ impl MoistureView {
 
     fn rebake_textures(&mut self) {
         rebake_panels(&mut self.scene, &self.panels, self.kind == SceneKind::Glass);
+    }
+}
+
+fn push_u64(out: &mut String, mut n: u64) {
+    if n == 0 {
+        out.push('0');
+        return;
+    }
+    let mut buf = [0u8; 20];
+    let mut i = buf.len();
+    while n > 0 {
+        i -= 1;
+        buf[i] = b'0' + (n % 10) as u8;
+        n /= 10;
+    }
+    for &b in &buf[i..] {
+        out.push(b as char);
+    }
+}
+
+fn push_fixed(out: &mut String, value: f64, decimals: u32) {
+    if !value.is_finite() {
+        out.push('0');
+        return;
+    }
+    let dec = decimals.min(6);
+    let scale = 10_u64.pow(dec);
+    let abs = float::abs(value);
+    let scaled = float::round(abs * (scale as f64)) as u64;
+    if value < 0.0 && scaled != 0 {
+        out.push('-');
+    }
+    push_u64(out, scaled / scale);
+    if dec > 0 {
+        out.push('.');
+        let mut frac = scaled % scale;
+        let mut fbuf = [b'0'; 6];
+        let mut idx = dec as usize;
+        while idx > 0 {
+            idx -= 1;
+            fbuf[idx] = b'0' + (frac % 10) as u8;
+            frac /= 10;
+        }
+        for &b in &fbuf[..dec as usize] {
+            out.push(b as char);
+        }
+    }
+}
+
+fn push_kv_fixed(out: &mut String, key: &str, val: f64, dec: u32) {
+    out.push_str(",\"");
+    out.push_str(key);
+    out.push_str("\":");
+    push_fixed(out, val, dec);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Verifies extracted fixed-point JSON helpers format integers, decimals,
+    /// negative zero, and non-finite fallbacks without `core::fmt`.
+    #[test]
+    fn push_kv_fixed_formats_finite_negative_and_non_finite_values() {
+        let mut out = String::from("{\"scene\":\"paper\"");
+        push_kv_fixed(&mut out, "temp_c", 21.45, 1);
+        push_kv_fixed(&mut out, "rh_pct", 50.0, 0);
+        push_kv_fixed(&mut out, "neg_zero", -0.0001, 2);
+        push_kv_fixed(&mut out, "nan_val", f64::NAN, 2);
+        out.push('}');
+        assert_eq!(
+            out,
+            "{\"scene\":\"paper\",\"temp_c\":21.5,\"rh_pct\":50,\"neg_zero\":0.00,\"nan_val\":0}"
+        );
     }
 }

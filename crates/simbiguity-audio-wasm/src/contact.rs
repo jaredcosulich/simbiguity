@@ -419,7 +419,7 @@ fn simulate_roll(tilt_deg: f64) -> RollPath {
         v *= 1.0 - 0.3 * dt;
         x += v * dt;
         if x < lo || x > hi {
-            x = x.clamp(lo, hi);
+            x = simbiguity_math::clamp_f64(x, lo, hi);
             if v.abs() > 0.02 {
                 path.knocks.push((i, v.abs()));
             }

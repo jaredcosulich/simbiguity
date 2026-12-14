@@ -51,6 +51,7 @@
 //! | 35 | `UploadGradingLut` | size (`u32`), then `size³` packed RGBA8 `u32`s (3D grading LUT) |
 //! | 36 | `ViewportRect`   | x y width height (`u32`) sub-viewport for shadow-atlas cascades |
 //! | 37 | `BindShadowLayer` | target id, layer `0..4` (`u32`)                          |
+//! | 38 | `UploadBakedAtlas` | width height layers (`u32`), then `width · height · layers · 4` `f32` |
 //!
 //! A decoder must reject a wrong magic, an unknown version and an unknown
 //! opcode rather than guess; the payload length lets it skip nothing
@@ -430,11 +431,64 @@ pub enum Uniform {
     /// `vec4 u_shadowCascadeDir`: unit camera forward direction in `xyz` (for
     /// view-space depth selection) and camera near plane distance in `w`.
     ShadowCascadeDir = 85,
+    /// `vec4 u_bakedParams`: `[light_count, use_lightmap_for_node, refl_mips, refl_inner]`.
+    BakedParams = 86,
+    /// `vec4 u_bakedReflPos`: `[refl_pos.x, refl_pos.y, refl_pos.z, refl_tile]`.
+    BakedReflPos = 87,
+    /// `vec4 u_bakedBoxMin`: `[box_min.x, box_min.y, box_min.z, has_volume]`.
+    BakedBoxMin = 88,
+    /// `vec4 u_bakedBoxMax`: `[box_max.x, box_max.y, box_max.z, vol_cols]`.
+    BakedBoxMax = 89,
+    /// `vec4 u_bakedVolOrigin`: `[vol_origin.x, vol_origin.y, vol_origin.z, normal_bias]`.
+    BakedVolOrigin = 90,
+    /// `vec4 u_bakedVolSpacing`: `[vol_spacing.x, vol_spacing.y, vol_spacing.z, 0.0]`.
+    BakedVolSpacing = 91,
+    /// `vec4 u_bakedVolCounts`: `[nx, ny, nz, total_probes]`.
+    BakedVolCounts = 92,
+    /// `vec4 u_bakedWeight0`: live RGB weight for baked light channel 0.
+    BakedWeight0 = 93,
+    /// `vec4 u_bakedWeight1`: live RGB weight for baked light channel 1.
+    BakedWeight1 = 94,
+    /// `vec4 u_bakedWeight2`: live RGB weight for baked light channel 2.
+    BakedWeight2 = 95,
+    /// `vec4 u_bakedWeight3`: live RGB weight for baked light channel 3.
+    BakedWeight3 = 96,
+    /// `vec4 u_bakedWeight4`: live RGB weight for baked light channel 4.
+    BakedWeight4 = 97,
+    /// `vec4 u_bakedWeight5`: live RGB weight for baked light channel 5.
+    BakedWeight5 = 98,
+    /// `vec4 u_bakedWeight6`: live RGB weight for baked light channel 6.
+    BakedWeight6 = 99,
+    /// `vec4 u_bakedWeight7`: live RGB weight for baked light channel 7.
+    BakedWeight7 = 100,
 }
 
 impl Uniform {
     /// Number of slots.
-    pub const COUNT: u32 = 86;
+    pub const COUNT: u32 = 101;
+
+    /// The seven shared baked-light uniform slots in [`crate::BakedLight::scene_uniforms`] order.
+    pub const BAKED_SCENE: [Uniform; 7] = [
+        Uniform::BakedParams,
+        Uniform::BakedReflPos,
+        Uniform::BakedBoxMin,
+        Uniform::BakedBoxMax,
+        Uniform::BakedVolOrigin,
+        Uniform::BakedVolSpacing,
+        Uniform::BakedVolCounts,
+    ];
+
+    /// The eight per-light live mixing weight uniform slots (`u_bakedWeight0..7`).
+    pub const BAKED_WEIGHTS: [Uniform; crate::bake::MAX_BAKED_LIGHTS] = [
+        Uniform::BakedWeight0,
+        Uniform::BakedWeight1,
+        Uniform::BakedWeight2,
+        Uniform::BakedWeight3,
+        Uniform::BakedWeight4,
+        Uniform::BakedWeight5,
+        Uniform::BakedWeight6,
+        Uniform::BakedWeight7,
+    ];
 
     /// The seven spherical-harmonic sky-IBL uniform slots in [`crate::Sh9::pack_uniforms`] order.
     pub const SKY_SH: [Uniform; 7] = [
@@ -803,6 +857,19 @@ pub enum Command {
         /// Rectangle height in pixels.
         height: u32,
     },
+    /// Uploads the combined per-light baked lighting stack (lightmaps, GGX
+    /// reflection probes, and movable-object irradiance volume) as one
+    /// `width × height × layers` RGBA16F `TEXTURE_2D_ARRAY` onto `u_bakedAtlas`.
+    UploadBakedAtlas {
+        /// Texels across.
+        width: u32,
+        /// Texels down (`lm_height + refl_height + vol_height`).
+        height: u32,
+        /// Number of baked light channels (`1..=MAX_BAKED_LIGHTS`).
+        layers: u32,
+        /// `width · height · layers · 4` linear RGBA floats.
+        texels: Vec<f32>,
+    },
 }
 
 /// A frame's commands, encoded. Decoding lives in [`crate::decode`].
@@ -1037,9 +1104,37 @@ impl CommandBuffer {
                 w.extend([*x, *y, *width, *height]);
                 36
             }
+            Command::UploadBakedAtlas {
+                width,
+                height,
+                layers,
+                texels,
+            } => {
+                w.extend([*width, *height, *layers]);
+                w.extend(texels.iter().map(|f| f.to_bits()));
+                38
+            }
         };
         let payload = (w.len() - header - 1) as u32;
         w[header] = op | (payload << 8);
+    }
+
+    /// Appends an `UploadBakedAtlas` command directly from a texel slice.
+    pub fn push_upload_baked_atlas(
+        &mut self,
+        width: u32,
+        height: u32,
+        layers: u32,
+        texels: &[f32],
+    ) {
+        let w = &mut self.words;
+        let header = w.len();
+        w.push(0);
+        w.extend([width, height, layers]);
+        w.reserve(texels.len());
+        w.extend(texels.iter().map(|f| f.to_bits()));
+        let payload = (w.len() - header - 1) as u32;
+        w[header] = 38 | (payload << 8);
     }
 
     /// Appends an UploadProbes command straight from a texel slice, without
@@ -1273,14 +1368,14 @@ mod tests {
     }
 
     /// clear drops every command but keeps the header, and Default equals
-    /// new. Uniform::COUNT is one past the last slot (`u_shadowCascadeDir`, 85).
+    /// new. Uniform::COUNT is one past the last slot (`u_bakedWeight7`, 100).
     #[test]
     fn clear_keeps_only_the_header() {
         let mut b = CommandBuffer::default();
         b.push(&Command::BindMesh(1));
         b.clear();
         assert_eq!(b, CommandBuffer::new());
-        assert_eq!(Uniform::COUNT, Uniform::ShadowCascadeDir as u32 + 1);
+        assert_eq!(Uniform::COUNT, Uniform::BakedWeight7 as u32 + 1);
         assert_eq!(
             Uniform::ShadowCascadeDir as u32,
             Uniform::ShadowCascadeTexels as u32 + 1

@@ -24,7 +24,13 @@
 pub mod capabilities;
 pub mod json;
 pub mod public_api;
+pub mod realtime_budget_gate;
+pub mod realtime_budget_proof;
+pub mod render_budget_gate;
+pub mod static_checks;
 pub mod test_descriptions;
+pub mod timing_budget;
+pub mod wasm_budget;
 
 #[cfg(test)]
 mod architecture_tests;
@@ -42,6 +48,8 @@ mod realism_floor_tests;
 mod repo_hygiene_tests;
 #[cfg(test)]
 mod test_ownership;
+#[cfg(test)]
+mod timing_budget_tests;
 
 use std::fs;
 use std::path::{Path, PathBuf};

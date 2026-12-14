@@ -1,0 +1,304 @@
+{
+  "timestamp": "2026-12-12T15:24:59Z",
+  "title": "Materials and indirect light within 0.10 of their references",
+  "feature": "Materials and indirect light within 0.10 of their references",
+  "type": "feature",
+  "userRequest": "## Summary\n\nAfter the house demo, the next-worst realism floors are `materials` (FLIP 0.18) and `indirect` (0.18). Then come `walk` and `camera` at 0.15, against the flagship room's 0.10. These two demos isolate the material models (`brdf`, `brdf_layers`, `brdf_fresnel`, `subsurface`, the catalog materials) and the live indirect light (`probes`, `screen_gi`). Their error therefore points at shared renderer pieces that every room, including the game's, relies on.\n\n## Implementation\n\nFor each of `materials` and `indirect`, in that order:\n\n1. **Break the error down** by image region, by light path (direct versus indirect), and per material (one swatch at a time for `materials`). Write it up in `docs/realism/materials.md` and `docs/realism/indirect.md`.\n2. **Fix the largest contributors in the shared code.** For example:\n   - a BRDF term that differs between the GLSL and the Rust model (and so the path tracer);\n   - probe resolution or leaking;\n   - missing multiple scattering on rough metals;\n   - subsurface or transmission differences.\n\n   Physical fixes only, and each with a test that computes the corrected value against the Rust model or the path tracer.\n3. **Ratchet** both floors to the measured values. No other floor rises, and `walk`, `camera` and `flagship-room` are re-measured afterwards. If they improved, ratchet them too.\n\n## Rules\n\n- References must have converged first (two seeds within FLIP 0.01).\n- If 0.10 can't be reached, stop at the best value, ratchet to it, and list what remains as proposed plans with each one's measured share of the error.\n- `Codeyam-Finalize: deferred` is expected on this commit.\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `materials_flip_vs_reference` | ≤ 0.10 | — | target | from 0.18 |\n| `indirect_flip_vs_reference` | ≤ 0.10 | — | target | from 0.18 |\n| `other_floors_not_raised` | 0 | exact | required | floors in `site/realism-floor.txt` that went up |\n| `fixes_have_computed_tests` | 0 | exact | required | renderer changes without a test computing the corrected value |",
+  "description": "Diagnosed and fixed shared renderer shading and probe-coverage discrepancies driving live-vs-reference FLIP error on the materials and indirect demos, bringing materials from 0.0532 to 0.0380 and indirect from 0.1280 to 0.0799 with full breakdowns in docs/realism/materials.md and docs/realism/indirect.md and ratcheted floors in site/realism-floor.txt. Every shared physical fix is backed by computed unit or WebGL2 parity tests across simbiguity-render, simbiguity-reference, simbiguity-render-wasm, xtask, and site/integration/p0-shader-parity.test.js. Scope verdict: delivered all four cycle deliverables (materials_flip_vs_reference, indirect_flip_vs_reference, other_floors_not_raised, fixes_have_computed_tests); none deferred.\n\nIndependent review: plan review (gemini): 4 delivered, 0 partly, 0 missing — 108s, 84708 tokens\n  - `plan-value-851e-materials-flip-vs-reference`: delivered (xtask/src/realism_tests.rs:997)\n  - `plan-value-851e-indirect-flip-vs-reference`: delivered (xtask/src/realism_tests.rs:1037)\n  - `plan-value-851e-other-floors-not-raised`: delivered (xtask/src/realism_tests.rs:959)\n  - `plan-value-851e-fixes-have-computed-tests`: delivered (xtask/src/realism_tests.rs:1188)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/materials-and-indirect-light-within-0-10-of-their-references.md\t.codeyam/plans/completed/materials-and-indirect-light-within-0-10-of-their-references.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-render-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-render.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-reference/src/render.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/indirect_scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/probes/gi_scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/screen_gi.rs",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/shader-parity/pbr-runner.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/integration/p0-shader-parity.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/pbr.frag",
+      "status": "modified"
+    },
+    {
+      "path": "site/realism-floor.txt",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/main.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/realism_breakdown.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/realism_breakdown_passes.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/realism_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/shader_parity_pbr_env.rs",
+      "status": "modified"
+    },
+    {
+      "path": "docs/realism/images/indirect-after-direct-live.png",
+      "status": "added"
+    },
+    {
+      "path": "docs/realism/images/indirect-after-direct-ref.png",
+      "status": "added"
+    },
+    {
+      "path": "docs/realism/images/indirect-after-flip.png",
+      "status": "added"
+    },
+    {
+      "path": "docs/realism/images/indirect-after-indirect-live.png",
+      "status": "added"
+    },
+    {
+      "path": "docs/realism/images/indirect-after-indirect-ref.png",
+      "status": "added"
+    },
+    {
+      "path": "docs/realism/images/indirect-after-live.png",
+      "status": "added"
+    },
+    {
+      "path": "docs/realism/images/indirect-after-no-emissive-live.png",
+      "status": "added"
+    },
+    {
+      "path": "docs/realism/images/indirect-after-no-emissive-ref.png",
+      "status": "added"
+    },
+    {
+      "path": "docs/realism/images/indirect-after-ref.png",
+      "status": "added"
+    },
+    {
+      "path": "docs/realism/images/indirect-before-direct-live.png",
+      "status": "added"
+    },
+    {
+      "path": "docs/realism/images/indirect-before-direct-ref.png",
+      "status": "added"
+    },
+    {
+      "path": "docs/realism/images/indirect-before-flip.png",
+      "status": "added"
+    },
+    {
+      "path": "docs/realism/images/indirect-before-indirect-live.png",
+      "status": "added"
+    },
+    {
+      "path": "docs/realism/images/indirect-before-indirect-ref.png",
+      "status": "added"
+    },
+    {
+      "path": "docs/realism/images/indirect-before-live.png",
+      "status": "added"
+    },
+    {
+      "path": "docs/realism/images/indirect-before-no-emissive-live.png",
+      "status": "added"
+    },
+    {
+      "path": "docs/realism/images/indirect-before-no-emissive-ref.png",
+      "status": "added"
+    },
+    {
+      "path": "docs/realism/images/indirect-before-ref.png",
+      "status": "added"
+    },
+    {
+      "path": "docs/realism/images/indirect-floor-after-flip.png",
+      "status": "added"
+    },
+    {
+      "path": "docs/realism/images/indirect-floor-after-live.png",
+      "status": "added"
+    },
+    {
+      "path": "docs/realism/images/indirect-floor-after-ref.png",
+      "status": "added"
+    },
+    {
+      "path": "docs/realism/images/indirect-floor-before-flip.png",
+      "status": "added"
+    },
+    {
+      "path": "docs/realism/images/indirect-floor-before-live.png",
+      "status": "added"
+    },
+    {
+      "path": "docs/realism/images/indirect-floor-before-ref.png",
+      "status": "added"
+    },
+    {
+      "path": "docs/realism/images/materials-after-direct-live.png",
+      "status": "added"
+    },
+    {
+      "path": "docs/realism/images/materials-after-direct-ref.png",
+      "status": "added"
+    },
+    {
+      "path": "docs/realism/images/materials-after-flip.png",
+      "status": "added"
+    },
+    {
+      "path": "docs/realism/images/materials-after-indirect-live.png",
+      "status": "added"
+    },
+    {
+      "path": "docs/realism/images/materials-after-indirect-ref.png",
+      "status": "added"
+    },
+    {
+      "path": "docs/realism/images/materials-after-live.png",
+      "status": "added"
+    },
+    {
+      "path": "docs/realism/images/materials-after-no-emissive-live.png",
+      "status": "added"
+    },
+    {
+      "path": "docs/realism/images/materials-after-no-emissive-ref.png",
+      "status": "added"
+    },
+    {
+      "path": "docs/realism/images/materials-after-ref.png",
+      "status": "added"
+    },
+    {
+      "path": "docs/realism/images/materials-before-direct-live.png",
+      "status": "added"
+    },
+    {
+      "path": "docs/realism/images/materials-before-direct-ref.png",
+      "status": "added"
+    },
+    {
+      "path": "docs/realism/images/materials-before-flip.png",
+      "status": "added"
+    },
+    {
+      "path": "docs/realism/images/materials-before-indirect-live.png",
+      "status": "added"
+    },
+    {
+      "path": "docs/realism/images/materials-before-indirect-ref.png",
+      "status": "added"
+    },
+    {
+      "path": "docs/realism/images/materials-before-live.png",
+      "status": "added"
+    },
+    {
+      "path": "docs/realism/images/materials-before-no-emissive-live.png",
+      "status": "added"
+    },
+    {
+      "path": "docs/realism/images/materials-before-no-emissive-ref.png",
+      "status": "added"
+    },
+    {
+      "path": "docs/realism/images/materials-before-ref.png",
+      "status": "added"
+    },
+    {
+      "path": "docs/realism/indirect.md",
+      "status": "added"
+    },
+    {
+      "path": "docs/realism/materials.md",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/realism_breakdown_nodes.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 74,
+    "dependencyGraph": 46
+  },
+  "testResults": {
+    "total": 1829,
+    "passed": 1801,
+    "failed": 10,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 59,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 3573,
+        "passed": 3557
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

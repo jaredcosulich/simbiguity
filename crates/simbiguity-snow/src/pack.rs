@@ -113,7 +113,7 @@ pub fn compact_snow(
 
     // Exponential update avoids overshoot even at large time steps.
     let rate = (overburden + meta).max(0.0);
-    let new_rho = (rho * exp(rate * dt_s)).clamp(rho, MAX_COMPACTED_DENSITY);
+    let new_rho = simbiguity_math::clamp_f64(rho * exp(rate * dt_s), rho, MAX_COMPACTED_DENSITY);
     let new_depth = swe / new_rho;
     (new_depth, new_rho)
 }

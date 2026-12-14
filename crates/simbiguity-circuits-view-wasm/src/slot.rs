@@ -21,8 +21,27 @@ thread_local! {
     static TABLE: RefCell<Vec<Option<Slot>>> = const { RefCell::new(Vec::new()) };
 }
 
+fn fmt_u32(prefix: &str, mut n: u32) -> std::string::String {
+    let mut out = std::string::String::from(prefix);
+    if n == 0 {
+        out.push('0');
+        return out;
+    }
+    let mut buf = [0u8; 10];
+    let mut i = buf.len();
+    while n > 0 {
+        i -= 1;
+        buf[i] = b'0' + (n % 10) as u8;
+        n /= 10;
+    }
+    for &b in &buf[i..] {
+        out.push(b as char);
+    }
+    out
+}
+
 fn no_view(h: u32) -> i32 {
-    fail(ERR_HANDLE, std::format!("no 3D view with handle {h}"))
+    fail(ERR_HANDLE, fmt_u32("no 3D view with handle ", h))
 }
 
 /// Stores a new view; returns its handle (never `0`).
@@ -72,6 +91,6 @@ pub(crate) fn with_view(h: u32, f: impl FnOnce(&mut Slot) -> i32) -> i32 {
 pub(crate) fn with_mesh(h: u32, i: u32, f: impl FnOnce(&simbiguity_render::Mesh) -> i32) -> i32 {
     with_view(h, |s| match s.view.scene().meshes.get(i as usize) {
         Some(m) => f(m),
-        None => fail(ERR_INDEX, std::format!("no mesh {i}")),
+        None => fail(ERR_INDEX, fmt_u32("no mesh ", i)),
     })
 }

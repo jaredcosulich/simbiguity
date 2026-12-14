@@ -158,7 +158,7 @@ pub(crate) fn trace_single_photon(
             pos = Vec3::new(
                 pos.x + dir.x * d_step,
                 pos.y + dir.y * d_step,
-                (pos.z + dir.z * d_step).clamp(z_top, z_bot),
+                simbiguity_math::clamp_f64(pos.z + dir.z * d_step, z_top, z_bot),
             );
             layer_paths[layer_idx] += d_step;
             s_rem = 0.0;

@@ -169,12 +169,12 @@ fn compute_boid_step(
         let candidate = me.velocity + accel_vec * params.dt;
         let cand_dir = candidate.normalize().unwrap_or(fwd);
         let new_dir = rotate_toward(fwd, cand_dir, params.max_turn);
-        let desired_spd = candidate
-            .length()
-            .clamp(species.min_speed, species.max_speed);
+        let desired_spd =
+            simbiguity_math::clamp_f64(candidate.length(), species.min_speed, species.max_speed);
         let blended_spd = desired_spd + (target_speed - desired_spd) * (1.8 * params.dt).min(1.0);
-        let dv = (blended_spd - speed).clamp(-params.max_dv, params.max_dv);
-        let final_spd = (speed + dv).clamp(species.min_speed, species.max_speed);
+        let dv = simbiguity_math::clamp_f64(blended_spd - speed, -params.max_dv, params.max_dv);
+        let final_spd =
+            simbiguity_math::clamp_f64(speed + dv, species.min_speed, species.max_speed);
         new_dir * final_spd
     };
 
@@ -209,7 +209,8 @@ fn integrate_boids(
             if vel.y < 0.0 {
                 vel.y = -vel.y * 0.25;
                 let s = vel.length().max(1e-6);
-                vel = vel * (s.clamp(species.min_speed, species.max_speed) / s);
+                vel =
+                    vel * (simbiguity_math::clamp_f64(s, species.min_speed, species.max_speed) / s);
             }
         }
         b.position = pos;

@@ -426,7 +426,7 @@ impl WalkView {
     pub fn look(&mut self, d_yaw: f64, d_pitch: f64) {
         self.yaw += d_yaw;
         let max = 85f64.to_radians();
-        self.pitch = (self.pitch + d_pitch).clamp(-max, max);
+        self.pitch = simbiguity_math::clamp_f64(self.pitch + d_pitch, -max, max);
         self.aim();
     }
 

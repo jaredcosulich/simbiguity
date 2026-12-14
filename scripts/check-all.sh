@@ -6,6 +6,8 @@ cargo clippy --workspace --all-targets -- -D warnings
 # Build WASM bridges into site/pkg/ before workspace tests (native-vs-WASM and budget tests read them).
 sh scripts/build-site.sh
 cargo test --workspace
+# Serial real-time frame/step budgets (run after parallel tests so nothing competes for CPU).
+sh scripts/check-realtime-budgets.sh
 # The umbrella with every engine on: its prelude, doc tests and examples.
 cargo clippy -p simbiguity --all-features --all-targets -- -D warnings
 cargo test -p simbiguity --all-features

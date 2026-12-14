@@ -6,7 +6,6 @@
 //! `chemistry_draw`: `0` light, `1` the scene's second number, `2` the
 //! picture.
 
-use std::format;
 use std::string::String;
 
 use simbiguity_chemistry::flame_scenes::{self, FlameScene};
@@ -119,7 +118,11 @@ impl FlameKind {
             (FlameKind::Door, _) => "How far the flame leans, degrees",
             (FlameKind::Lamp, _) => "Heat given, watts",
         };
-        format!("{what} (up) against time in {unit} (across)")
+        let mut out = String::from(what);
+        out.push_str(" (up) against time in ");
+        out.push_str(unit);
+        out.push_str(" (across)");
+        out
     }
 }
 

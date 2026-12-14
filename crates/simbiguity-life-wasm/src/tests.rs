@@ -22,7 +22,9 @@ fn read_text(ptr: *const u8, len: usize) -> String {
     String::from_utf8(slice.to_vec()).unwrap()
 }
 
-// FFI handle lifecycle, error reporting, chart mesh buffers, and Lotka-Volterra readouts work end-to-end.
+/// The life WASM FFI bridge validates ABI version, handle lifecycle, error
+/// buffers, mesh/label output buffers, and Lotka-Volterra JSON readouts end to
+/// end.
 #[test]
 fn ffi_lifecycle_and_error_paths() {
     assert_eq!(life_abi_version(), ABI_VERSION);
@@ -69,7 +71,8 @@ fn ffi_lifecycle_and_error_paths() {
     assert_eq!(life_free(h), ERR_HANDLE);
 }
 
-// Garden WASM scene renders thriving and collapsed 90-day seasons with accurate extinction flags.
+/// The Garden WASM scene renders balanced and collapsed 90-day seasons and
+/// reports accurate extinction flags and status text in its JSON readouts.
 #[test]
 fn garden_scene_balanced_and_collapsed_charts_and_readouts() {
     let h = life_new(1, 42);
@@ -91,7 +94,8 @@ fn garden_scene_balanced_and_collapsed_charts_and_readouts() {
     assert_eq!(life_free(h), OK);
 }
 
-// Vines and Mendel WASM scenes exercise all four cross modes, Punnett JSON, and historical chi-squared.
+/// The Vines and Mendel WASM scenes exercise all cross modes, emit Punnett
+/// square JSON, and reproduce Mendel's historical 7324-pea chi-squared readout.
 #[test]
 fn vines_and_mendel_scenes_cover_all_cross_modes() {
     let hv = life_new(2, 42);
@@ -128,7 +132,8 @@ fn vines_and_mendel_scenes_cover_all_cross_modes() {
     assert_eq!(life_free(hm), OK);
 }
 
-// Readout tone classification, garden extinction status messages, and chart auto-bounds cover all branches.
+/// Phenotype tone classification, garden extinction status messages, JSON
+/// serializers, and empty/populated chart auto-bounds cover every branch.
 #[test]
 fn readout_tones_status_branches_and_chart_bounds() {
     assert_eq!(SceneKind::Cycles.slug(), "cycles");

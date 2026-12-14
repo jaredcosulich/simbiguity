@@ -5,9 +5,7 @@
 //! The page only paints them. The building blocks (lights, `#rrggbb`,
 //! curves, JSON strings) are in [`crate::json`].
 
-use std::format;
 use std::string::String;
-use std::vec::Vec;
 
 use simbiguity_colour::bands::Bands;
 use simbiguity_colour::blackbody::blackbody_rgb;
@@ -16,7 +14,7 @@ use simbiguity_colour::{
     white_point, ColourError, Lab, Paint, Spectrum, PIGMENTS,
 };
 
-use crate::json::{curve, hex, light_json, light_spectrum, quote, seen_hex, verdict};
+use crate::json::{curve, hex, light_json, light_spectrum, push_fixed, quote, seen_hex, verdict};
 
 /// ΔE₀₀ between two surfaces under `light` as the renderer's 8 bands see
 /// them.
@@ -40,30 +38,39 @@ pub fn metamerism(kelvin: f64) -> Result<String, ColourError> {
     let pair = lamplight_greens()?;
     let de = difference_under(&pair.original, &pair.copy, &light)?;
     let de_bands = banded_difference(&pair.original, &pair.copy, &light)?;
-    let mut recipe = Vec::new();
-    for (id, w) in &pair.recipe {
+    let mut out = String::with_capacity(1024);
+    out.push_str("{\"light\":");
+    out.push_str(&light_json(kelvin, &light));
+    out.push_str(",\"original\":{\"name\":\"Green earth and chalk, 2 : 1\",\"hex\":");
+    out.push_str(&quote(&seen_hex(&pair.original, &light)?));
+    out.push_str(",\"curve\":");
+    out.push_str(&curve(&pair.original));
+    out.push_str("},\"copy\":{\"name\":\"The restorer's mix\",\"recipe\":[");
+    for (i, (id, w)) in pair.recipe.iter().enumerate() {
+        if i > 0 {
+            out.push(',');
+        }
         let p = pigment_by_id(id)?;
-        recipe.push(format!(
-            "{{\"id\":{},\"name\":{},\"percent\":{:.1}}}",
-            quote(p.id),
-            quote(p.name),
-            w * 100.0
-        ));
+        out.push_str("{\"id\":");
+        out.push_str(&quote(p.id));
+        out.push_str(",\"name\":");
+        out.push_str(&quote(p.name));
+        out.push_str(",\"percent\":");
+        push_fixed(&mut out, w * 100.0, 1);
+        out.push('}');
     }
-    Ok(format!(
-        "{{\"light\":{},\"original\":{{\"name\":\"Green earth and chalk, 2 : 1\",\"hex\":{},\"curve\":{}}},\
-         \"copy\":{{\"name\":\"The restorer's mix\",\"recipe\":[{}],\"hex\":{},\"curve\":{}}},\
-         \"deltaE\":{:.2},\"deltaEBands\":{:.2},\"verdict\":{}}}",
-        light_json(kelvin, &light),
-        quote(&seen_hex(&pair.original, &light)?),
-        curve(&pair.original),
-        recipe.join(","),
-        quote(&seen_hex(&pair.copy, &light)?),
-        curve(&pair.copy),
-        de,
-        de_bands,
-        quote(verdict(de)),
-    ))
+    out.push_str("],\"hex\":");
+    out.push_str(&quote(&seen_hex(&pair.copy, &light)?));
+    out.push_str(",\"curve\":");
+    out.push_str(&curve(&pair.copy));
+    out.push_str("},\"deltaE\":");
+    push_fixed(&mut out, de, 2);
+    out.push_str(",\"deltaEBands\":");
+    push_fixed(&mut out, de_bands, 2);
+    out.push_str(",\"verdict\":");
+    out.push_str(&quote(verdict(de)));
+    out.push('}');
+    Ok(out)
 }
 
 /// Ultramarine and lead-tin yellow mixed in `steps + 1` proportions from
@@ -82,27 +89,34 @@ pub fn mixing(kelvin: f64, steps: u32) -> Result<String, ColourError> {
     };
     let blue_rgb = rgb(&blue.reflectance)?;
     let yellow_rgb = rgb(&yellow.reflectance)?;
-    let mut items = Vec::new();
+    let mut out = String::with_capacity(256 + (steps as usize) * 56);
+    out.push_str("{\"light\":");
+    out.push_str(&light_json(kelvin, &light));
+    out.push_str(",\"blue\":");
+    out.push_str(&quote(blue.name));
+    out.push_str(",\"yellow\":");
+    out.push_str(&quote(yellow.name));
+    out.push_str(",\"steps\":[");
     for i in 0..=steps {
+        if i > 0 {
+            out.push(',');
+        }
         let f = i as f64 / steps as f64;
         let paint = Paint::mix(&[(blue, 1.0 - f), (yellow, f)])?.reflectance();
         let mut additive = [0.0; 3];
         for k in 0..3 {
             additive[k] = (1.0 - f) * blue_rgb[k] + f * yellow_rgb[k];
         }
-        items.push(format!(
-            "{{\"yellow\":{f:.3},\"hex\":{},\"additive\":{}}}",
-            quote(&hex(rgb(&paint)?)),
-            quote(&hex(additive))
-        ));
+        out.push_str("{\"yellow\":");
+        push_fixed(&mut out, f, 3);
+        out.push_str(",\"hex\":");
+        out.push_str(&quote(&hex(rgb(&paint)?)));
+        out.push_str(",\"additive\":");
+        out.push_str(&quote(&hex(additive)));
+        out.push('}');
     }
-    Ok(format!(
-        "{{\"light\":{},\"blue\":{},\"yellow\":{},\"steps\":[{}]}}",
-        light_json(kelvin, &light),
-        quote(blue.name),
-        quote(yellow.name),
-        items.join(",")
-    ))
+    out.push_str("]}");
+    Ok(out)
 }
 
 /// Familiar glowing things and their temperatures, kelvin.
@@ -122,31 +136,45 @@ pub fn blackbody(from: f64, to: f64, n: u32) -> Result<String, ColourError> {
     if !(from > 0.0 && to > from && to.is_finite()) || !(2..=400).contains(&n) {
         return Err(ColourError::InvalidParameter("temperature range"));
     }
-    let mut strip = Vec::new();
+    let mut out = String::with_capacity(256 + (n as usize) * 32);
+    out.push_str("{\"from\":");
+    push_fixed(&mut out, from, 0);
+    out.push_str(",\"to\":");
+    push_fixed(&mut out, to, 0);
+    out.push_str(",\"strip\":[");
     for i in 0..n {
+        if i > 0 {
+            out.push(',');
+        }
         let k = from + (to - from) * i as f64 / (n - 1) as f64;
-        strip.push(format!(
-            "{{\"kelvin\":{k:.0},\"hex\":{}}}",
-            quote(&hex(blackbody_rgb(k)))
-        ));
+        out.push_str("{\"kelvin\":");
+        push_fixed(&mut out, k, 0);
+        out.push_str(",\"hex\":");
+        out.push_str(&quote(&hex(blackbody_rgb(k))));
+        out.push('}');
     }
-    let marks: Vec<String> = BLACKBODY_MARKS
+    out.push_str("],\"marks\":[");
+    let mut first_mark = true;
+    for (name, k) in BLACKBODY_MARKS
         .iter()
         .filter(|(_, k)| (from..=to).contains(k))
-        .map(|(name, k)| {
-            format!(
-                "{{\"name\":{},\"kelvin\":{k:.0},\"at\":{:.4},\"hex\":{}}}",
-                quote(name),
-                (k - from) / (to - from),
-                quote(&hex(blackbody_rgb(*k)))
-            )
-        })
-        .collect();
-    Ok(format!(
-        "{{\"from\":{from:.0},\"to\":{to:.0},\"strip\":[{}],\"marks\":[{}]}}",
-        strip.join(","),
-        marks.join(",")
-    ))
+    {
+        if !first_mark {
+            out.push(',');
+        }
+        first_mark = false;
+        out.push_str("{\"name\":");
+        out.push_str(&quote(name));
+        out.push_str(",\"kelvin\":");
+        push_fixed(&mut out, *k, 0);
+        out.push_str(",\"at\":");
+        push_fixed(&mut out, (k - from) / (to - from), 4);
+        out.push_str(",\"hex\":");
+        out.push_str(&quote(&hex(blackbody_rgb(*k))));
+        out.push('}');
+    }
+    out.push_str("]}");
+    Ok(out)
 }
 
 /// Vermilion darkened and carmine lake faded by `amount` (`0..=1`), under
@@ -156,22 +184,26 @@ pub fn fading(amount: f64, kelvin: f64) -> Result<String, ColourError> {
     let vermilion = Paint::from_pigment(pigment_by_id("vermilion")?);
     let black = Paint::from_pigment(pigment_by_id("bone_black")?);
     let carmine = Paint::from_pigment(pigment_by_id("carmine_lake")?);
-    let item = |name: &str,
-                change: &str,
-                new: &Paint,
-                aged: &Paint|
-     -> Result<String, ColourError> {
-        let (n, a) = (new.reflectance(), aged.reflectance());
-        let de = difference_under(&n, &a, &light)?;
-        Ok(format!(
-            "{{\"name\":{},\"change\":{},\"new\":{},\"aged\":{},\"deltaE\":{de:.2},\"verdict\":{}}}",
-            quote(name),
-            quote(change),
-            quote(&seen_hex(&n, &light)?),
-            quote(&seen_hex(&a, &light)?),
-            quote(verdict(de))
-        ))
-    };
+    let item =
+        |name: &str, change: &str, new: &Paint, aged: &Paint| -> Result<String, ColourError> {
+            let (n, a) = (new.reflectance(), aged.reflectance());
+            let de = difference_under(&n, &a, &light)?;
+            let mut s = String::with_capacity(160);
+            s.push_str("{\"name\":");
+            s.push_str(&quote(name));
+            s.push_str(",\"change\":");
+            s.push_str(&quote(change));
+            s.push_str(",\"new\":");
+            s.push_str(&quote(&seen_hex(&n, &light)?));
+            s.push_str(",\"aged\":");
+            s.push_str(&quote(&seen_hex(&a, &light)?));
+            s.push_str(",\"deltaE\":");
+            push_fixed(&mut s, de, 2);
+            s.push_str(",\"verdict\":");
+            s.push_str(&quote(verdict(de)));
+            s.push('}');
+            Ok(s)
+        };
     let v = item(
         "Vermilion",
         "darkens toward black mercury sulfide",
@@ -184,38 +216,53 @@ pub fn fading(amount: f64, kelvin: f64) -> Result<String, ColourError> {
         &carmine,
         &carmine.faded(amount)?,
     )?;
-    Ok(format!(
-        "{{\"amount\":{amount:.3},\"light\":{},\"swatches\":[{v},{c}]}}",
-        light_json(kelvin, &light)
-    ))
+    let mut out = String::with_capacity(160 + v.len() + c.len());
+    out.push_str("{\"amount\":");
+    push_fixed(&mut out, amount, 3);
+    out.push_str(",\"light\":");
+    out.push_str(&light_json(kelvin, &light));
+    out.push_str(",\"swatches\":[");
+    out.push_str(&v);
+    out.push(',');
+    out.push_str(&c);
+    out.push_str("]}");
+    Ok(out)
 }
 
 /// Every pigment under the light `kelvin`: name, history, colour and
 /// reflectance curve.
 pub fn palette(kelvin: f64) -> Result<String, ColourError> {
     let light = light_spectrum(kelvin)?;
-    let mut items = Vec::new();
-    for p in &PIGMENTS {
-        items.push(format!(
-            "{{\"id\":{},\"name\":{},\"note\":{},\"hex\":{},\"curve\":{}}}",
-            quote(p.id),
-            quote(p.name),
-            quote(p.note),
-            quote(&seen_hex(&p.reflectance, &light)?),
-            curve(&p.reflectance)
-        ));
+    let mut out = String::with_capacity(8192);
+    out.push_str("{\"light\":");
+    out.push_str(&light_json(kelvin, &light));
+    out.push_str(",\"binder\":");
+    out.push_str(&quote(simbiguity_colour::pigments::BINDER));
+    out.push_str(",\"pigments\":[");
+    for (i, p) in PIGMENTS.iter().enumerate() {
+        if i > 0 {
+            out.push(',');
+        }
+        out.push_str("{\"id\":");
+        out.push_str(&quote(p.id));
+        out.push_str(",\"name\":");
+        out.push_str(&quote(p.name));
+        out.push_str(",\"note\":");
+        out.push_str(&quote(p.note));
+        out.push_str(",\"hex\":");
+        out.push_str(&quote(&seen_hex(&p.reflectance, &light)?));
+        out.push_str(",\"curve\":");
+        out.push_str(&curve(&p.reflectance));
+        out.push('}');
     }
-    Ok(format!(
-        "{{\"light\":{},\"binder\":{},\"pigments\":[{}]}}",
-        light_json(kelvin, &light),
-        quote(simbiguity_colour::pigments::BINDER),
-        items.join(",")
-    ))
+    out.push_str("]}");
+    Ok(out)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::format;
 
     /// The number after `"key":` in `json` (enough for these flat answers).
     fn number(json: &str, key: &str) -> f64 {

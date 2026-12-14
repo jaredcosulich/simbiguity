@@ -40,6 +40,7 @@ extern crate alloc;
 #[cfg(any(test, feature = "std"))]
 extern crate std;
 
+pub mod calibrated;
 pub mod cloth;
 pub mod image;
 pub mod leather;
@@ -49,15 +50,18 @@ pub mod metal;
 pub mod noise;
 pub mod normal;
 pub mod plaster;
+pub mod stats;
 pub mod stone;
 pub mod wallpaper;
 pub mod weathering;
 pub mod wood;
 
+pub use calibrated::{CalibratedMaterial, Citation};
 pub use image::Image;
 pub use library::Preset;
 pub use maps::{MaterialMaps, Sample};
 pub use noise::Noise;
+pub use stats::{MaterialDistance, MaterialStats};
 pub use weathering::{Environment, WearMasks, WearState};
 
 /// Why a texture could not be made.
@@ -104,6 +108,16 @@ pub fn scale3(a: [f64; 3], k: f64) -> [f64; 3] {
     [a[0] * k, a[1] * k, a[2] * k]
 }
 
+/// Applies a per-channel calibration gain to linear RGB `color` and clamps
+/// each channel to `[0, 1]`.
+pub(crate) fn apply_albedo_gain(color: [f64; 3], gain: [f64; 3]) -> [f64; 3] {
+    [
+        (color[0] * gain[0]).clamp(0.0, 1.0),
+        (color[1] * gain[1]).clamp(0.0, 1.0),
+        (color[2] * gain[2]).clamp(0.0, 1.0),
+    ]
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -141,5 +155,19 @@ mod tests {
         assert_eq!(mix3([0.0; 3], [1.0; 3], 0.25), [0.25; 3]);
         assert_eq!(mix3([0.2, 0.4, 0.6], [0.2, 0.4, 0.6], 0.7), [0.2, 0.4, 0.6]);
         assert_eq!(scale3([0.5, 1.0, 2.0], 0.5), [0.25, 0.5, 1.0]);
+    }
+
+    /// Per-channel albedo calibration gain scales RGB independently and clamps
+    /// out-of-range values into `[0, 1]`.
+    #[test]
+    fn apply_albedo_gain_scales_and_clamps() {
+        assert_eq!(
+            apply_albedo_gain([0.5, 0.4, 0.2], [1.0, 2.0, 0.5]),
+            [0.5, 0.8, 0.1]
+        );
+        assert_eq!(
+            apply_albedo_gain([0.8, -0.1, 0.5], [2.0, 1.0, 0.0]),
+            [1.0, 0.0, 0.0]
+        );
     }
 }

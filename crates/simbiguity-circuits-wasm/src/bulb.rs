@@ -38,7 +38,7 @@ fn bulb_power_and_kelvin(s: &Slot, id: u32) -> Result<(f64, f64), i32> {
         }
         _ => Err(fail(
             ERR_KIND,
-            std::format!("component {} is not a bulb", id.index()),
+            crate::slot::fmt_num("component ", id.index(), " is not a bulb"),
         )),
     }
 }

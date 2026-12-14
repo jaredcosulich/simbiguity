@@ -1,7 +1,9 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { flushAndAwaitFence, isPaceFlushTarget } from "./gl-pace.js";
+import {
+  applyPaceAction, flushAndAwaitFence, isPaceFlushTarget, paceCommandAction,
+} from "./gl-pace.js";
 
 describe("isPaceFlushTarget", () => {
   // Identifies the major offscreen pipeline stage boundaries that trigger an intermediate flush.
@@ -95,5 +97,51 @@ describe("flushAndAwaitFence", () => {
     };
     assert.equal(await flushAndAwaitFence(gl, { timeoutMs: 5, pollMs: 1 }), "timeout");
     assert.equal(deleted, 1);
+  });
+});
+
+describe("paceCommandAction", () => {
+  // Returns none when no draws are pending, no offscreen target is bound, or command is null.
+  it("returns none when idle or unbound or missing command", () => {
+    assert.equal(paceCommandAction({ op: "bindTarget", id: null }, 0, true), "none");
+    assert.equal(paceCommandAction({ op: "bindTarget", id: null }, 500, false), "none");
+    assert.equal(paceCommandAction(null, 500, true), "none");
+    assert.equal(paceCommandAction({ op: "draw" }, 2000, true), "none");
+  });
+
+  // Requests a final fence when returning to the default framebuffer after offscreen draws.
+  it("returns fence-final on bindTarget null with pending draws", () => {
+    assert.equal(paceCommandAction({ op: "bindTarget", id: null }, 1, true), "fence-final");
+  });
+
+  // Requests a fence before the main scene pass once heavy shadow work accumulated, else a flush.
+  it("paces main scene bindTarget 0 with fence above 400 draws and flush below", () => {
+    assert.equal(paceCommandAction({ op: "bindTarget", id: 0 }, 399, true), "flush");
+    assert.equal(paceCommandAction({ op: "bindTarget", id: 0 }, 400, true), "fence");
+    assert.equal(paceCommandAction({ op: "bindTarget", id: 26 }, 500, true), "flush");
+    assert.equal(paceCommandAction({ op: "bindTarget", id: 12 }, 500, true), "none");
+  });
+
+  // Splits massive multi-room shadow cube-face and cascade-layer batches at 1200 draws.
+  it("returns fence on cubeFace and shadowLayer at or above 1200 draws", () => {
+    assert.equal(paceCommandAction({ op: "cubeFace" }, 1199, true), "none");
+    assert.equal(paceCommandAction({ op: "cubeFace" }, 1200, true), "fence");
+    assert.equal(paceCommandAction({ op: "shadowLayer" }, 1200, true), "fence");
+  });
+});
+
+describe("applyPaceAction", () => {
+  // Dispatches fence-final, fence, flush, and none actions and reports whether it awaited a fence.
+  it("awaits fences for fence actions and flushes synchronously for flush", async () => {
+    let flushes = 0;
+    const gl = { flush: () => { flushes += 1; } };
+    assert.equal(await applyPaceAction(gl, "none"), false);
+    assert.equal(flushes, 0);
+    assert.equal(await applyPaceAction(gl, "flush"), false);
+    assert.equal(flushes, 1);
+    assert.equal(await applyPaceAction(gl, "fence"), true);
+    assert.equal(flushes, 2);
+    assert.equal(await applyPaceAction(gl, "fence-final"), true);
+    assert.equal(flushes, 3);
   });
 });

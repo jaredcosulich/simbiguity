@@ -558,7 +558,7 @@ impl Grid {
                 t[a] = w - i0 as f64;
             } else {
                 let last = len[a] - 1;
-                let g = g.clamp(0.0, last as f64);
+                let g = simbiguity_math::clamp_f64(g, 0.0, last as f64);
                 let i0 = (g as usize).min(last.saturating_sub(1));
                 idx[a] = [i0, (i0 + 1).min(last)];
                 t[a] = g - i0 as f64;

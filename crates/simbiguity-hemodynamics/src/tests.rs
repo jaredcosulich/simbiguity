@@ -12,7 +12,7 @@ use crate::{
     WindkesselParams,
 };
 
-// Integrates the SPM canonical double-gamma HRF over 0–64 s and checks it equals 1 - 1/6 = 5/6.
+/// Integrates the SPM canonical double-gamma HRF over 0–64 s and checks it equals 1 - 1/6 = 5/6.
 #[test]
 fn canonical_hrf_integral() {
     let hrf = Hrf::canonical();
@@ -31,7 +31,7 @@ fn canonical_hrf_integral() {
     );
 }
 
-// Verifies the SPM canonical HRF reaches its positive peak near 5.0 s (±0.3 s).
+/// Verifies the SPM canonical HRF reaches its positive peak near 5.0 s (±0.3 s).
 #[test]
 fn canonical_hrf_peaks_near_five_seconds() {
     let hrf = Hrf::canonical();
@@ -53,7 +53,7 @@ fn canonical_hrf_peaks_near_five_seconds() {
     );
 }
 
-// Verifies the SPM canonical HRF dips into its post-stimulus undershoot near 15.5 s (±1.0 s).
+/// Verifies the SPM canonical HRF dips into its post-stimulus undershoot near 15.5 s (±1.0 s).
 #[test]
 fn canonical_hrf_undershoot() {
     let hrf = Hrf::canonical();
@@ -75,7 +75,7 @@ fn canonical_hrf_undershoot() {
     );
 }
 
-// Confirms an unstimulated Balloon-Windkessel model stays at f = v = q = 1 and BOLD = 0.
+/// Confirms an unstimulated Balloon-Windkessel model stays at f = v = q = 1 and BOLD = 0.
 #[test]
 fn balloon_rests_at_zero_bold() {
     let mut sim = Balloon::new();
@@ -89,7 +89,7 @@ fn balloon_rests_at_zero_bold() {
     assert!(st.bold.abs() <= 1e-12, "resting BOLD was {}", st.bold);
 }
 
-// Confirms sustained flow f = 1.5 drives venous volume to Grubb's law v = f^0.32 = 1.1385.
+/// Confirms sustained flow f = 1.5 drives venous volume to Grubb's law v = f^0.32 = 1.1385.
 #[test]
 fn balloon_steady_volume_follows_grubb() {
     let mut sim = Balloon::new();
@@ -118,7 +118,7 @@ fn balloon_steady_volume_follows_grubb() {
     );
 }
 
-// Verifies linear time-invariant superposition: response to two events equals sum of individual responses.
+/// Verifies linear time-invariant superposition: response to two events equals sum of individual responses.
 #[test]
 fn linear_hrf_superposes() {
     let hrf = Hrf::canonical();
@@ -147,7 +147,7 @@ fn linear_hrf_superposes() {
     );
 }
 
-// Verifies the two-element Windkessel with R = 1 and C = 1.5 decays to 1/e of initial pressure at tau = 1.5 s.
+/// Verifies the two-element Windkessel with R = 1 and C = 1.5 decays to 1/e of initial pressure at tau = 1.5 s.
 #[test]
 fn windkessel_diastolic_decay() {
     let params = WindkesselParams::try_two_element(1.0, 1.5).unwrap();
@@ -179,7 +179,7 @@ fn windkessel_diastolic_decay() {
     );
 }
 
-// Verifies bit-identical determinism across repeated HRF, Balloon and Windkessel runs with the same inputs.
+/// Verifies bit-identical determinism across repeated HRF, Balloon and Windkessel runs with the same inputs.
 #[test]
 fn same_inputs_same_response() {
     let hrf = Hrf::canonical();
@@ -244,7 +244,7 @@ fn same_inputs_same_response() {
     }
 }
 
-// Checks ln_gamma exact identities (factorials and reflection formula) and gamma_pdf normalisation.
+/// Checks ln_gamma exact identities (factorials and reflection formula) and gamma_pdf normalisation.
 #[test]
 fn gamma_pdf_and_ln_gamma_identities() {
     assert!((ln_gamma(1.0) - 0.0).abs() < 1e-12);
@@ -262,7 +262,7 @@ fn gamma_pdf_and_ln_gamma_identities() {
     assert!(gamma_pdf(5.0, 6.0, 1.0) > 0.17);
 }
 
-// Confirms Cohen's single-lobe gamma-variate HRF stays non-negative and peaks near 4.2 s.
+/// Confirms Cohen's single-lobe gamma-variate HRF stays non-negative and peaks near 4.2 s.
 #[test]
 fn gamma_variate_hrf_is_strictly_non_negative() {
     let hrf = Hrf::gamma_variate();
@@ -278,7 +278,7 @@ fn gamma_variate_hrf_is_strictly_non_negative() {
     assert!((peak_t - 4.16).abs() < 0.3, "unexpected peak at {peak_t} s");
 }
 
-// Demonstrates temporal blurring: events 1 s apart merge into one peak, 10 s apart resolve into two peaks.
+/// Demonstrates temporal blurring: events 1 s apart merge into one peak, 10 s apart resolve into two peaks.
 #[test]
 fn two_events_1s_apart_blur_while_10s_apart_separate() {
     let hrf = Hrf::canonical();
@@ -323,7 +323,7 @@ fn two_events_1s_apart_blur_while_10s_apart_separate() {
     assert_eq!(count_local_maxima(&far), 2);
 }
 
-// Verifies block-design convolution reaches a positive plateau and exhibits a post-block undershoot.
+/// Verifies block-design convolution reaches a positive plateau and exhibits a post-block undershoot.
 #[test]
 fn block_design_reaches_plateau_and_undershoots() {
     let hrf = Hrf::canonical();
@@ -345,7 +345,7 @@ fn block_design_reaches_plateau_and_undershoots() {
     );
 }
 
-// Verifies ridge-regularised deconvolution recovers the onset location of a neural impulse.
+/// Verifies ridge-regularised deconvolution recovers the onset location of a neural impulse.
 #[test]
 fn ridge_deconvolution_recovers_event_onset() {
     let hrf = Hrf::canonical();
@@ -375,7 +375,7 @@ fn ridge_deconvolution_recovers_event_onset() {
     );
 }
 
-// Verifies Mosso's balance blood volume delta in millilitres scales with resting volume and rejects invalid volumes.
+/// Verifies Mosso's balance blood volume delta in millilitres scales with resting volume and rejects invalid volumes.
 #[test]
 fn balloon_mosso_volume_change_in_millilitres() {
     let mut sim = Balloon::new();
@@ -403,7 +403,7 @@ fn balloon_mosso_volume_change_in_millilitres() {
     assert!((dv_100 - 2.0 * dv_50).abs() < 1e-12);
 }
 
-// Checks Balloon snapshot/restore replay, Reset input, and 3 T vs 1.5 T BOLD scaling.
+/// Checks Balloon snapshot/restore replay, Reset input, and 3 T vs 1.5 T BOLD scaling.
 #[test]
 fn balloon_field_strength_and_snapshot_replay() {
     let mut sim3 = Balloon::try_new(BalloonParams::friston_3t()).unwrap();
@@ -437,7 +437,7 @@ fn balloon_field_strength_and_snapshot_replay() {
     assert_eq!(sim3.neural_activity(), 0.0);
 }
 
-// Verifies halving arterial compliance roughly doubles pulse pressure while preserving mean arterial pressure.
+/// Verifies halving arterial compliance roughly doubles pulse pressure while preserving mean arterial pressure.
 #[test]
 fn windkessel_stiff_artery_doubles_pulse_pressure() {
     let wave = CardiacWave::resting_adult();
@@ -465,7 +465,7 @@ fn windkessel_stiff_artery_doubles_pulse_pressure() {
     );
 }
 
-// Verifies three-element characteristic impedance contribution and Snapshot replay on Windkessel.
+/// Verifies three-element characteristic impedance contribution and Snapshot replay on Windkessel.
 #[test]
 fn windkessel_impedance_and_snapshot_replay() {
     let params = WindkesselParams::try_three_element(1.0, 1.5, 0.06).unwrap();
@@ -491,7 +491,7 @@ fn windkessel_impedance_and_snapshot_replay() {
     assert_eq!(sim.state().compliance_pressure_mmhg, 90.0);
 }
 
-// Verifies invalid time constants, volumes, steps, extraction fractions and empty/non-finite inputs return errors.
+/// Verifies invalid time constants, volumes, steps, extraction fractions and empty/non-finite inputs return errors.
 #[test]
 fn invalid_parameters_and_steps_return_errors() {
     assert!(matches!(
@@ -585,7 +585,7 @@ fn invalid_parameters_and_steps_return_errors() {
     let _ = vec![0.0_f64];
 }
 
-// Verifies public HRF presets, Balloon stability/BOLD helpers, and Windkessel cardiac-wave helpers directly.
+/// Verifies public HRF presets, Balloon stability/BOLD helpers, and Windkessel cardiac-wave helpers directly.
 #[test]
 fn public_presets_stability_and_cardiac_wave_helpers() {
     let spm = CanonicalHrfParams::spm();

@@ -16,10 +16,12 @@ use simbiguity_render::brdf::exposure;
 use simbiguity_render::clouds::{
     lcl_height, CloudLayer, CloudNoiseVolume, CloudType, CLOUD_VOLUME_ID, CLOUD_VOLUME_SIZE,
 };
-use simbiguity_render::{encode_frame, CommandBuffer, Daylight, FrameBuf, Mesh, OrbitCamera};
+use simbiguity_render::{encode_frame, CommandBuffer, Daylight, FrameBuf, OrbitCamera};
 use simbiguity_weather::{Gusts, Weather};
 
-use crate::status::{fail, ERR_HANDLE, ERR_INDEX, OK};
+#[cfg(test)]
+use crate::status::ERR_HANDLE;
+use crate::status::{fail, ERR_INDEX, OK};
 use crate::sun_scene::{rgb_f32, room_toward, SunSky, FACINGS};
 use crate::weather_scene::{
     daylight_through, drops, gustiness, gusts, outdoors, room_wind, Outdoors, WeatherRoom,
@@ -505,6 +507,61 @@ fn with_dyn(
     })
 }
 
+#[inline(never)]
+fn with_fn(h: u32, f: fn(&mut WeatherView, &mut [f64; WX_READOUT_COUNT]) -> i32) -> i32 {
+    with_dyn(h, &mut |v, r| f(v, r))
+}
+
+#[inline(never)]
+fn with_u32_fn(h: u32, a: u32, f: fn(&mut WeatherView, u32) -> i32) -> i32 {
+    with_dyn(h, &mut |v, _| f(v, a))
+}
+
+#[inline(never)]
+fn with_f64_fn(h: u32, a: f64, f: fn(&mut WeatherView, f64) -> i32) -> i32 {
+    with_dyn(h, &mut |v, _| f(v, a))
+}
+
+#[inline(never)]
+fn with_ptr_fn(
+    h: u32,
+    f: fn(&mut WeatherView, &mut [f64; WX_READOUT_COUNT]) -> *const (),
+) -> *const () {
+    let mut ptr = core::ptr::null();
+    with_dyn(h, &mut |v, r| {
+        ptr = f(v, r);
+        OK
+    });
+    ptr
+}
+
+#[inline(never)]
+fn weather_mesh_len(h: u32, i: u32, kind: u32) -> i32 {
+    with_dyn(h, &mut |v, _| match v.room.scene.meshes.get(i as usize) {
+        Some(m) => match kind {
+            0 => m.vertices.len() as i32,
+            _ => m.indices.len() as i32,
+        },
+        None => crate::status::fail_index("mesh", i),
+    })
+}
+
+#[inline(never)]
+fn weather_mesh_ptr(h: u32, i: u32, kind: u32) -> *const () {
+    let mut ptr = core::ptr::null();
+    with_dyn(h, &mut |v, _| match v.room.scene.meshes.get(i as usize) {
+        Some(m) => {
+            ptr = match kind {
+                0 => m.vertices.as_ptr().cast(),
+                _ => m.indices.as_ptr().cast(),
+            };
+            OK
+        }
+        None => crate::status::fail_index("mesh", i),
+    });
+    ptr
+}
+
 fn with_cloud_info(
     h: u32,
     mut f: impl FnMut(&mut WeatherView, &mut [f64; WX_CLOUD_INFO_COUNT]) -> i32,
@@ -589,8 +646,8 @@ pub extern "C" fn render_weather_set(
 /// Moves the curtain and drops on by `dt` seconds of real time.
 #[no_mangle]
 pub extern "C" fn render_weather_tick(h: u32, dt: f64) -> i32 {
-    with(h, |v, _| {
-        v.tick(dt);
+    with_f64_fn(h, dt, |v, d| {
+        v.tick(d);
         OK
     })
 }
@@ -605,7 +662,7 @@ pub extern "C" fn render_weather_free(h: u32) -> i32 {
                 *slot = None;
                 OK
             }
-            _ => fail(ERR_HANDLE, std::format!("no weather view with handle {h}")),
+            _ => crate::status::fail_handle("weather", h),
         }
     })
 }
@@ -619,12 +676,7 @@ pub extern "C" fn render_weather_encode(h: u32, width: u32, height: u32) -> i32 
 /// Where the last encoded frame's words start.
 #[no_mangle]
 pub extern "C" fn render_weather_commands_ptr(h: u32) -> *const u32 {
-    let mut ptr = core::ptr::null();
-    with(h, |v, _| {
-        ptr = v.out.words().as_ptr();
-        OK
-    });
-    ptr
+    with_ptr_fn(h, |v, _| v.out.words().as_ptr().cast()).cast()
 }
 
 /// Orbits the camera by degrees.
@@ -640,8 +692,8 @@ pub extern "C" fn render_weather_orbit(h: u32, d_yaw_deg: f64, d_pitch_deg: f64)
 /// Zooms the camera by `factor` (below 1 moves closer).
 #[no_mangle]
 pub extern "C" fn render_weather_zoom(h: u32, factor: f64) -> i32 {
-    with(h, |v, _| {
-        v.camera.zoom(factor);
+    with_f64_fn(h, factor, |v, f| {
+        v.camera.zoom(f);
         OK
     })
 }
@@ -649,7 +701,7 @@ pub extern "C" fn render_weather_zoom(h: u32, factor: f64) -> i32 {
 /// Fills the readouts buffer; returns its length.
 #[no_mangle]
 pub extern "C" fn render_weather_readouts(h: u32) -> i32 {
-    with(h, |v, r| {
+    with_fn(h, |v, r| {
         *r = v.readouts();
         WX_READOUT_COUNT as i32
     })
@@ -658,71 +710,44 @@ pub extern "C" fn render_weather_readouts(h: u32) -> i32 {
 /// Where the readouts buffer starts.
 #[no_mangle]
 pub extern "C" fn render_weather_readouts_ptr(h: u32) -> *const f64 {
-    let mut ptr = core::ptr::null();
-    with(h, |_, r| {
-        ptr = r.as_ptr();
-        OK
-    });
-    ptr
-}
-
-fn with_mesh(h: u32, i: u32, mut f: impl FnMut(&Mesh) -> i32) -> i32 {
-    with_mesh_dyn(h, i, &mut f)
-}
-
-#[inline(never)]
-fn with_mesh_dyn(h: u32, i: u32, f: &mut dyn FnMut(&Mesh) -> i32) -> i32 {
-    with_dyn(h, &mut |v, _| match v.room.scene.meshes.get(i as usize) {
-        Some(m) => f(m),
-        None => crate::status::fail_index("mesh", i),
-    })
+    with_ptr_fn(h, |_, r| r.as_ptr().cast()).cast()
 }
 
 /// How many meshes the scene has.
 #[no_mangle]
 pub extern "C" fn render_weather_mesh_count(h: u32) -> i32 {
-    with(h, |v, _| v.room.scene.meshes.len() as i32)
+    with_fn(h, |v, _| v.room.scene.meshes.len() as i32)
 }
 
 /// Where mesh `i`'s vertex floats start.
 #[no_mangle]
 pub extern "C" fn render_weather_mesh_vertices_ptr(h: u32, i: u32) -> *const f32 {
-    let mut ptr = core::ptr::null();
-    with_mesh(h, i, |m| {
-        ptr = m.vertices.as_ptr();
-        OK
-    });
-    ptr
+    weather_mesh_ptr(h, i, 0).cast()
 }
 
 /// How many vertex floats mesh `i` has.
 #[no_mangle]
 pub extern "C" fn render_weather_mesh_vertices_len(h: u32, i: u32) -> i32 {
-    with_mesh(h, i, |m| m.vertices.len() as i32)
+    weather_mesh_len(h, i, 0)
 }
 
 /// Where mesh `i`'s indices start.
 #[no_mangle]
 pub extern "C" fn render_weather_mesh_indices_ptr(h: u32, i: u32) -> *const u32 {
-    let mut ptr = core::ptr::null();
-    with_mesh(h, i, |m| {
-        ptr = m.indices.as_ptr();
-        OK
-    });
-    ptr
+    weather_mesh_ptr(h, i, 1).cast()
 }
 
 /// How many indices mesh `i` has.
 #[no_mangle]
 pub extern "C" fn render_weather_mesh_indices_len(h: u32, i: u32) -> i32 {
-    with_mesh(h, i, |m| m.indices.len() as i32)
+    weather_mesh_len(h, i, 1)
 }
 
 /// Switches view `h` between Room (`0`), Sky (`1`), and In cloud (`2`).
 #[no_mangle]
 pub extern "C" fn render_weather_set_view(h: u32, view: u32) -> i32 {
-    with(h, |v, _| {
-        v.set_view(WeatherViewMode::from_u32(view));
+    with_u32_fn(h, view, |v, vw| {
+        v.set_view(WeatherViewMode::from_u32(vw));
         OK
     })
 }
@@ -731,8 +756,8 @@ pub extern "C" fn render_weather_set_view(h: u32, view: u32) -> i32 {
 /// up through the LCL cloud base into a cloud).
 #[no_mangle]
 pub extern "C" fn render_weather_set_altitude(h: u32, altitude_m: f64) -> i32 {
-    with(h, |v, _| {
-        v.set_altitude(altitude_m);
+    with_f64_fn(h, altitude_m, |v, alt| {
+        v.set_altitude(alt);
         OK
     })
 }
@@ -740,24 +765,19 @@ pub extern "C" fn render_weather_set_altitude(h: u32, altitude_m: f64) -> i32 {
 /// Side length (voxels per axis) of view `h`'s 3D cloud noise volume.
 #[no_mangle]
 pub extern "C" fn render_weather_cloud_volume_size(h: u32) -> i32 {
-    with(h, |v, _| v.cloud_volume.size as i32)
+    with_fn(h, |v, _| v.cloud_volume.size as i32)
 }
 
 /// Pointer to view `h`'s 3D R8 cloud noise volume bytes (`size³` bytes).
 #[no_mangle]
 pub extern "C" fn render_weather_cloud_volume_ptr(h: u32) -> *const u8 {
-    let mut ptr = core::ptr::null();
-    with(h, |v, _| {
-        ptr = v.cloud_volume.data.as_ptr();
-        OK
-    });
-    ptr
+    with_ptr_fn(h, |v, _| v.cloud_volume.data.as_ptr().cast()).cast()
 }
 
 /// Byte length of view `h`'s 3D cloud noise volume (`size³`).
 #[no_mangle]
 pub extern "C" fn render_weather_cloud_volume_len(h: u32) -> i32 {
-    with(h, |v, _| v.cloud_volume.data.len() as i32)
+    with_fn(h, |v, _| v.cloud_volume.data.len() as i32)
 }
 
 /// Fills view `h`'s cloud-info buffer (`[base_m, top_m, cover, kind, exact_lcl_m]`);

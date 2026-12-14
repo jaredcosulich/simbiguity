@@ -1,0 +1,84 @@
+{
+  "timestamp": "2026-12-12T22:43:50Z",
+  "title": "WASM size test depends on mutable .codeyam/plans files",
+  "feature": "WASM size test depends on mutable .codeyam/plans files",
+  "type": "bugfix",
+  "userRequest": "## Root cause\nThe `candidates_have_measured_savings` test in `site/integration/wasm-size.test.js` opens six hardcoded plan markdown files from `.codeyam/plans/` with a fallback to `.codeyam/plans/completed/`. Because `.codeyam/plans/completed/` is a rolling retention-pruned archive trimmed to a fixed cap, the test breaks with `ENOENT` whenever those completed plans age out or are moved.\n\n## Evidence\n- `fnd-3d77bc1a9e52` (blocked): `candidates_have_measured_savings` failed with `ENOENT` after `drop-unneeded-opt-level-3-overrides.md` moved into `.codeyam/plans/completed/`.\n- Verified on HEAD (`dbdef04245d51640798f439d78411f01cd8e7e9a`) at `site/integration/wasm-size.test.js:431-462`, which still loops over six hardcoded filenames under `.codeyam/plans/` and `.codeyam/plans/completed/`.\n\n## Smallest fix\nUpdate `site/integration/wasm-size.test.js` so `candidates_have_measured_savings` verifies the measured candidate savings directly against the permanent report `docs/wasm-size-report.md` (and/or skips completed-plan files that have been pruned), removing its hard runtime dependency on mutable `.codeyam/plans/` paths.\n\n## Cost of leaving it\nOnce rolling completed-plan retention prunes any of the six WASM investigation plans from `.codeyam/plans/completed/`, the `node-wasm` integration suite will fail with `ENOENT` on unrelated future changes.\n\n## Implementation\n1. Add a pure helper `parseCandidateSavings(reportMarkdown)` in `scripts/wasm-size/report.js` that extracts the candidate summary table rows from Section 2 (`## 2. What shrinks them, and at what cost`) of `docs/wasm-size-report.md`, returning each candidate label, measured negative byte savings (`-<N> B`) across real bridge columns, and whether it is marked `Unavailable`.\n2. Update `candidates_have_measured_savings` in `site/integration/wasm-size.test.js` to validate the permanent report `docs/wasm-size-report.md` directly via `parseCandidateSavings(report)` and Section 3 (`## 3. What a reasonable limit is` / `site/pkg-budget.txt`), completely removing the loop that opens files under `.codeyam/plans/` and `.codeyam/plans/completed/`. Keep the existing measured-saving assertions (`-134,428 B`, `-26,363 B`, `-25,166 B`, `-12,209 B`, `-38,760 B`).\n3. Add unit tests in `site/integration/wasm-size.test.js` covering `parseCandidateSavings` (valid table rows, missing/unmeasured candidates, `Unavailable` rows) and confirming the test file has no runtime reads from `.codeyam/plans/`.\n\n## Reproduction Test\nIn `site/integration/wasm-size.test.js`, a test asserting that `candidates_have_measured_savings` has no dependency on `.codeyam/plans/` files (and that verifying candidate savings operates purely on `docs/wasm-size-report.md` via `parseCandidateSavings`, failing cleanly when a candidate row has no measured `-N B` saving rather than throwing `ENOENT` on missing plan files) fails red before the fix and passes green after.",
+  "description": "Removed the runtime dependency on mutable .codeyam/plans/ and .codeyam/plans/completed/ archive files from candidates_have_measured_savings in site/integration/wasm-size.test.js. Added parseCandidateSavings(markdown) (with single-concern helpers splitMarkdownTableRow and parseCandidateSavingsRow) in scripts/wasm-size/report.js to parse Section 2 candidate savings directly from the permanent docs/wasm-size-report.md report, updated candidates_have_measured_savings to validate docs/wasm-size-report.md and Section 3 ratcheting documentation, and added unit and regression tests in site/integration/wasm-size.test.js. Scope verdict: delivered plan-test-1822-candidates-have-measured-savings (Test candidates_have_measured_savings is written and passes); none deferred.\n\nIndependent review: plan review (gemini): 1 delivered, 0 partly, 0 missing — 23s, 10975 tokens\n  - `plan-test-1822-candidates-have-measured-savings`: delivered (site/integration/wasm-size.test.js:491)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/completed/wasm-size-test-depends-on-mutable-codeyam-plans-files.md",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/plans/wasm-size-test-depends-on-mutable-codeyam-plans-files.md",
+      "status": "deleted"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/finalize-debt.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/wasm-size/report.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/integration/wasm-size.test.js",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/red-proofs/wasm-size-test-depends-on-mutable-codeyam-plans-files.json",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 8,
+    "dependencyGraph": 53
+  },
+  "testResults": {
+    "total": 1828,
+    "passed": 1804,
+    "failed": 6,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 32,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 3626,
+        "passed": 3608
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

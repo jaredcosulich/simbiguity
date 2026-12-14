@@ -137,6 +137,46 @@ fn pointer<T>(h: u32, f: impl FnOnce(&mut Slot) -> *const T) -> *const T {
     ptr
 }
 
+fn fmt_u32(prefix: &str, mut n: u32, suffix: &str) -> String {
+    let mut out = String::from(prefix);
+    if n == 0 {
+        out.push('0');
+    } else {
+        let mut buf = [0u8; 10];
+        let mut i = buf.len();
+        while n > 0 {
+            i -= 1;
+            buf[i] = b'0' + (n % 10) as u8;
+            n /= 10;
+        }
+        for &b in &buf[i..] {
+            out.push(b as char);
+        }
+    }
+    out.push_str(suffix);
+    out
+}
+
+fn fluid_error_message(e: simbiguity_fluids::FluidError) -> String {
+    match e {
+        simbiguity_fluids::FluidError::InvalidParameter(what) => {
+            let mut s = String::from("invalid parameter: ");
+            s.push_str(what);
+            s
+        }
+        simbiguity_fluids::FluidError::UnpairedPeriodic(axis) => {
+            let mut s = String::from("the ");
+            s.push_str(axis);
+            s.push_str(" axis is periodic on one side only");
+            s
+        }
+        simbiguity_fluids::FluidError::OutOfBounds => String::from("position is outside the grid"),
+        simbiguity_fluids::FluidError::NotConverged { .. } => {
+            String::from("the solver stopped before converging")
+        }
+    }
+}
+
 fn parse_preconditioner_or_fail(code: u32) -> Option<Preconditioner> {
     match code {
         0 => Some(Preconditioner::Multigrid),
@@ -144,7 +184,11 @@ fn parse_preconditioner_or_fail(code: u32) -> Option<Preconditioner> {
         _ => {
             fail(
                 ERR_PARAM,
-                std::format!("no preconditioner {code}; use 0 (multigrid) or 1 (MIC(0))"),
+                fmt_u32(
+                    "no preconditioner ",
+                    code,
+                    "; use 0 (multigrid) or 1 (MIC(0))",
+                ),
             );
             None
         }
@@ -157,7 +201,7 @@ fn parse_room_kind(kind: u32) -> Option<RoomKind> {
         None => {
             fail(
                 ERR_PARAM,
-                std::format!("no scene {kind}; scenes are 0, 1 and 2"),
+                fmt_u32("no scene ", kind, "; scenes are 0, 1 and 2"),
             );
             None
         }
@@ -170,7 +214,7 @@ fn parse_pool_kind(kind: u32) -> Option<PoolKind> {
         None => {
             fail(
                 ERR_PARAM,
-                std::format!("no pool scene {kind}; scenes are 0, 1 and 2"),
+                fmt_u32("no pool scene ", kind, "; scenes are 0, 1 and 2"),
             );
             None
         }
@@ -187,7 +231,7 @@ pub extern "C" fn fluids_room_new(kind: u32) -> u32 {
     match RoomView::new(kind) {
         Ok(r) => insert(Session::Room(Box::new(r))),
         Err(e) => {
-            fail(ERR_PARAM, e.to_string());
+            fail(ERR_PARAM, fluid_error_message(e));
             0
         }
     }
@@ -206,7 +250,7 @@ pub extern "C" fn fluids_room_new_scaled(kind: u32, nx: u32, precon: u32) -> u32
     match RoomView::new_with(kind, nx as usize, preconditioner) {
         Ok(r) => insert(Session::Room(Box::new(r))),
         Err(e) => {
-            fail(ERR_PARAM, e.to_string());
+            fail(ERR_PARAM, fluid_error_message(e));
             0
         }
     }
@@ -218,7 +262,7 @@ pub extern "C" fn fluids_tank_new() -> u32 {
     match TankView::new() {
         Ok(t) => insert(Session::Tank(Box::new(t))),
         Err(e) => {
-            fail(ERR_PARAM, e.to_string());
+            fail(ERR_PARAM, fluid_error_message(e));
             0
         }
     }
@@ -234,7 +278,7 @@ pub extern "C" fn fluids_tank_new_scaled(scale: u32, precon: u32) -> u32 {
     match TankView::new_with(scale as usize, preconditioner) {
         Ok(t) => insert(Session::Tank(Box::new(t))),
         Err(e) => {
-            fail(ERR_PARAM, e.to_string());
+            fail(ERR_PARAM, fluid_error_message(e));
             0
         }
     }
@@ -408,7 +452,7 @@ pub extern "C" fn fluids_room_zoom(h: u32, factor: f64) -> i32 {
 fn with_mesh(h: u32, i: u32, f: impl FnOnce(&simbiguity_render::Mesh) -> i32) -> i32 {
     with_room(h, |r| match r.scene.meshes.get(i as usize) {
         Some(m) => f(m),
-        None => fail(ERR_INDEX, std::format!("no mesh {i}")),
+        None => fail(ERR_INDEX, fmt_u32("no mesh ", i, "")),
     })
 }
 
@@ -524,7 +568,7 @@ pub extern "C" fn fluids_pool_new(kind: u32) -> u32 {
     match PoolView::new(kind) {
         Ok(p) => insert(Session::Pool(Box::new(p))),
         Err(e) => {
-            fail(ERR_PARAM, e.to_string());
+            fail(ERR_PARAM, fluid_error_message(e));
             0
         }
     }
@@ -549,7 +593,7 @@ pub extern "C" fn fluids_pool_new_scaled(
     match PoolView::new_with(kind, scale as usize, preconditioner, narrow_band as usize) {
         Ok(p) => insert(Session::Pool(Box::new(p))),
         Err(e) => {
-            fail(ERR_PARAM, e.to_string());
+            fail(ERR_PARAM, fluid_error_message(e));
             0
         }
     }

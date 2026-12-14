@@ -31,6 +31,7 @@ use crate::realism_checks::{
     clipped_fraction, crushed_fraction, floating_objects, lights_without_shadow, luminance_stats,
     untextured_area_fraction,
 };
+use crate::realism_ground_truth::check_ground_truth_floor;
 use crate::realism_image::{colorize_heatmap, RgbImage};
 use crate::realism_render::{render_live, render_reference_cached, render_reference_with_seed};
 use crate::report::RealismDemoReport;
@@ -280,6 +281,7 @@ pub const CANONICAL_DEMO_SLUGS: &[&str] = &[
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct DemoFloor {
     pub max_flip: Option<f64>,
+    pub max_delta_e: Option<f64>,
     pub max_clipped: Option<f64>,
     pub max_crushed: Option<f64>,
     pub max_untextured: Option<f64>,
@@ -328,6 +330,7 @@ pub fn parse_floors(content: &str) -> Result<BTreeMap<String, DemoFloor>, String
         let entry = map.entry(demo.to_string()).or_default();
         match metric {
             "flip" => entry.max_flip = Some(parse_f64_limit(val_str, metric, lineno)?),
+            "deltaE" => entry.max_delta_e = Some(parse_f64_limit(val_str, metric, lineno)?),
             "clipped" => entry.max_clipped = Some(parse_f64_limit(val_str, metric, lineno)?),
             "crushed" => entry.max_crushed = Some(parse_f64_limit(val_str, metric, lineno)?),
             "untextured" => entry.max_untextured = Some(parse_f64_limit(val_str, metric, lineno)?),
@@ -536,7 +539,7 @@ pub fn evaluate_for_report(
     Ok(out)
 }
 
-fn parse_samples_arg(args: &[String], idx: usize) -> Result<u32, String> {
+pub(crate) fn parse_samples_arg(args: &[String], idx: usize) -> Result<u32, String> {
     let val = args
         .get(idx)
         .ok_or("--samples needs an integer")?
@@ -613,7 +616,15 @@ pub fn check_cmd(root: &Path, args: &[String]) -> Result<(), String> {
     let cache_dir = root.join("target/xtask/realism-cache");
 
     let mut scores = Vec::new();
-    for slug in floors.keys() {
+    let mut demo_floors = BTreeMap::new();
+    let mut gt_failures = Vec::new();
+    for (slug, floor) in &floors {
+        if let Some(gt_res) = check_ground_truth_floor(slug, floor) {
+            if let Err(msg) = gt_res {
+                gt_failures.push(msg);
+            }
+            continue;
+        }
         let Some(demo) = build_demo(slug) else {
             return Err(format!("unknown demo `{slug}` in {floor_file}"));
         };
@@ -628,9 +639,18 @@ pub fn check_cmd(root: &Path, args: &[String]) -> Result<(), String> {
             Some(&cache_dir),
         );
         scores.push(score);
+        demo_floors.insert(slug.clone(), floor.clone());
     }
 
-    check_floors(&floors, &scores)
+    let mut all_failures = gt_failures;
+    if let Err(msg) = check_floors(&demo_floors, &scores) {
+        all_failures.push(msg);
+    }
+    if all_failures.is_empty() {
+        Ok(())
+    } else {
+        Err(all_failures.join("\n"))
+    }
 }
 
 /// CLI handler for `cargo run -p xtask -- reference <demo> [--out <path>] [--width <w>] [--height <h>] [--samples <n>] [--seed <seed>] [--compare]`.

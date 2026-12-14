@@ -30,6 +30,8 @@ fft.rs: pub fn ifft_in_place(data: &mut [Complex]) -> Result<(), FftError>
 fft.rs: pub fn fft2d(data: &mut [Complex], width: usize, height: usize) -> Result<(), FftError>
 fft.rs: pub fn ifft2d(data: &mut [Complex], width: usize, height: usize) -> Result<(), FftError>
 float.rs: pub fn abs(x: f64) -> f64
+float.rs: pub fn clamp_f64(x: f64, lo: f64, hi: f64) -> f64
+float.rs: pub fn clamp_f32(x: f32, lo: f32, hi: f32) -> f32
 float.rs: pub fn copysign(x: f64, sign: f64) -> f64
 float.rs: pub fn next_down(x: f64) -> f64
 float.rs: pub fn trunc(x: f64) -> f64
@@ -59,6 +61,7 @@ lib.rs: pub mod simd
 lib.rs: pub mod sparse
 lib.rs: pub mod vec
 lib.rs: pub use fft::{fft2d, fft_in_place, ifft2d, ifft_in_place, Complex, FftError, FftPlan}
+lib.rs: pub use float::{clamp_f32, clamp_f64}
 lib.rs: pub use linsolve::{lu_solve, Lu, SolveError}
 lib.rs: pub use mat::{DenseMatrix, Mat4}
 lib.rs: pub use quat::Quat

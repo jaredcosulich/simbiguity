@@ -38,8 +38,8 @@ pub use filter::{filtfilt, filtfilt_biquad, Biquad, Cascade, BUTTERWORTH_Q};
 pub use sampling::{alias_frequency, nyquist_hz, resample, sample_sine};
 pub use scaling::{iqr, median, quantile, robust_scale};
 pub use spectrum::{
-    band_power, peak_frequency, peak_frequency_in_band, total_power, welch_psd,
-    welch_psd_with_window, window_weights, Psd, Window,
+    band_power, default_welch_segment_len, peak_frequency, peak_frequency_in_band, total_power,
+    welch_psd, welch_psd_with_window, window_weights, Psd, Window,
 };
 pub use sync::{
     analytic_signal, coherence, cross_correlation, instantaneous_amplitude, instantaneous_phase,

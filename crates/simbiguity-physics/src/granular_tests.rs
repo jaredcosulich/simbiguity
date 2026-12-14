@@ -670,3 +670,52 @@ fn granular_and_ground_field_public_api_helpers_work() {
     world.step(1.0 / 60.0).unwrap();
     assert_eq!(world.ground_fields.len(), 1);
 }
+
+/// `sort_pairs_bottom_up` orders contact pairs by the lower grain's `y`
+/// coordinate and breaks equal-height ties deterministically by `(a, b)`,
+/// matching shock-propagation requirements across empty, single, and tied sets.
+#[test]
+fn sort_pairs_bottom_up_orders_by_lower_y_and_tie_breaks_by_indices() {
+    use crate::granular::sort_pairs_bottom_up;
+
+    let positions = [
+        Vec3::new(0.0, 2.0, 0.0), // 0
+        Vec3::new(0.0, 0.5, 0.0), // 1
+        Vec3::new(0.0, 0.5, 0.0), // 2
+        Vec3::new(0.0, 1.0, 0.0), // 3
+        Vec3::new(0.0, 0.0, 0.0), // 4
+    ];
+
+    let mut empty: [(u32, u32); 0] = [];
+    sort_pairs_bottom_up(&positions, &mut empty);
+    assert!(empty.is_empty());
+
+    let mut single = [(0u32, 3u32)];
+    sort_pairs_bottom_up(&positions, &mut single);
+    assert_eq!(single, [(0, 3)]);
+
+    // Pairs with identical min-y (0.5): (2, 3), (1, 3), (1, 2), (0, 2), (0, 1)
+    // Plus lowest min-y 0.0: (3, 4) and highest min-y 1.0: (0, 3).
+    let mut pairs = [
+        (0u32, 3u32), // min y = 1.0
+        (2, 3),       // min y = 0.5
+        (1, 3),       // min y = 0.5
+        (3, 4),       // min y = 0.0
+        (1, 2),       // min y = 0.5
+        (0, 2),       // min y = 0.5
+        (0, 1),       // min y = 0.5
+    ];
+    sort_pairs_bottom_up(&positions, &mut pairs);
+    assert_eq!(
+        pairs,
+        [
+            (3, 4), // min y = 0.0
+            (0, 1), // min y = 0.5
+            (0, 2), // min y = 0.5
+            (1, 2), // min y = 0.5
+            (1, 3), // min y = 0.5
+            (2, 3), // min y = 0.5
+            (0, 3), // min y = 1.0
+        ]
+    );
+}

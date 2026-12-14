@@ -1,0 +1,111 @@
+{
+  "timestamp": "2026-12-12T02:42:07Z",
+  "title": "Cut repeated generic code in WASM builds",
+  "feature": "Cut repeated generic code in WASM builds",
+  "type": "feature",
+  "userRequest": "## Summary\n\nFrom `docs/wasm-size-report.md` (commit `8e8cb475`, `rustc 1.99.0`), `simbiguity_render::frame::encode<C: Camera>` is monomorphized twice (`OrbitCamera` and `FirstPersonCamera`, 10,628 B each) in every bridge that uses both cameras, and `core::slice::sort::stable` is instantiated 11 times in `simbiguity_physics_wasm.wasm` (~30,816 B of extra duplicated code).\n\nMeasured savings from unpacking `(camera_vp, eye, fov_y)` in `frame::encode` and delegating to a single non-generic `encode_inner`:\n- `simbiguity_house_wasm.wasm`: `402,366 B` -> `390,157 B` (**-12,209 B**, -3.0%)\n- `simbiguity_render_wasm.wasm`: `923,757 B` -> `911,590 B` (**-12,167 B**, -1.3%)\n- `simbiguity_circuits_view_wasm.wasm`: `465,188 B` -> `463,453 B` (**-1,735 B**, -0.4%)\n- `simbiguity_walk_wasm.wasm`: `682,061 B` -> `680,359 B` (**-1,702 B**, -0.2%)\n- `simbiguity_fluids_wasm.wasm`: `478,068 B` -> `477,771 B` (**-297 B**, -0.1%)\n\n## What to do\n\n- Refactor `crates/simbiguity-render/src/frame.rs` so `encode<C: Camera>` packs a small `CameraFrame { view_proj, eye, fov_y }` struct and calls non-generic `encode_inner` (passing by reference avoids the +547 B wrapper overhead seen on single-camera `simbiguity_physics_wasm.wasm`).\n- Audit the 11 `core::slice::sort::stable` instantiations in `simbiguity-physics` and switch small/internal sorts to `sort_unstable_by` or a shared key-sort helper where stability is not required.\n- Tighten `site/pkg-budget.txt` limits downward to lock in the savings.\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level |\n|---|---|---|---|\n| `render_wasm_size_reduced` | <= -12000 B | — | required |\n| `house_wasm_size_reduced` | <= -12000 B | — | required |",
+  "description": "Eliminated duplicate generic WASM code by unpacking `(view_proj, eye, fov_y)` via `CameraFrame::from_camera` and delegating `simbiguity_render::frame::encode<C: Camera>` to a single non-generic `encode_inner` across `OrbitCamera` and `FirstPersonCamera`, hoisting compact deterministic `no_std` sorting helpers (`insertion_sort_by`, `heapsort_by`, `sift_down`) into `simbiguity_core::sort` (updated `api/simbiguity-core.txt`), replacing heavy `core::slice::sort::stable` instantiations in `simbiguity-render` (`draw_order_kept`, `sort_by_depth_desc`) and `simbiguity-physics` (`contacts`, `fracture/polyhedron`, `granular::sort_pairs_bottom_up`, `solver`, `world`), and ratcheting all 24 shrunk 3D WASM budgets in `site/pkg-budget.txt` (`simbiguity_render_wasm.wasm`: 923,757 -> 903,406 B, -20,351 B; `simbiguity_house_wasm.wasm`: 380,777 -> 364,063 B, -16,714 B below pre-diff and -38,303 B below v0.2.0; `simbiguity_physics_wasm.wasm`: 759,645 -> 718,857 B, -40,788 B; `simbiguity_walk_wasm.wasm`: 526,095 -> 508,233 B, -17,862 B). Verified with 11 new unit and acceptance tests across `simbiguity-core`, `simbiguity-physics`, `simbiguity-render`, and `xtask`, plus `scripts/build-site.sh` and `scripts/check-budgets.sh` across all 54 WASM artifacts. Disclosure: used shared `simbiguity_core::sort` instead of `sort_unstable_by` because Rust 1.99's `ipnsort` still monomorphizes multi-KB sorting networks per type in wasm32. Scope verdict: delivered both this-cycle deliverables (`plan-value-00af-render-wasm-size-reduced` via `render_wasm_size_reduced` at -20,351 B <= -12,000 B and `plan-value-00af-house-wasm-size-reduced` via `house_wasm_size_reduced` at -16,714 B <= -12,000 B); none deferred.\n\nAbsolute timing budgets (reported, not blocking — not in the app's start path). Say each in the Present summary; they fail on a slower machine:\n  - site/pkg-baseline.txt — absolute timing budget, checked by scripts/check-budgets.sh\n    → numbers measured on one machine fail on another: compare against a reference timed in the same run (\"≤ 3× the reference loop\"), or scale by a calibration run, instead of committing wall-clock medians\n  - site/pkg-budget.txt — absolute timing budget, checked by crates/simbiguity-rhythms-wasm/src/lib.rs\n    → numbers measured on one machine fail on another: compare against a reference timed in the same run (\"≤ 3× the reference loop\"), or scale by a calibration run, instead of committing wall-clock medians\n  - site/pkg-budget.txt — absolute timing budget, checked by repo-rules/src/pkg_budget_tests.rs\n    → numbers measured on one machine fail on another: compare against a reference timed in the same run (\"≤ 3× the reference loop\"), or scale by a calibration run, instead of committing wall-clock medians\n  - site/pkg-budget.txt — absolute timing budget, checked by site/integration/wasm-size.test.js\n    → numbers measured on one machine fail on another: compare against a reference timed in the same run (\"≤ 3× the reference loop\"), or scale by a calibration run, instead of committing wall-clock medians\n  - site/pkg-budget.txt — absolute timing budget, checked by xtask/src/wasm_size_reduction.rs\n    → numbers measured on one machine fail on another: compare against a reference timed in the same run (\"≤ 3× the reference loop\"), or scale by a calibration run, instead of committing wall-clock medians\n\nIndependent review: plan review (gemini): 2 delivered, 0 partly, 0 missing — 74s, 38270 tokens\n  - `plan-value-00af-render-wasm-size-reduced`: delivered (xtask/src/wasm_size_reduction.rs:188)\n  - `plan-value-00af-house-wasm-size-reduced`: delivered (xtask/src/wasm_size_reduction.rs:214)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/cut-repeated-generic-code-in-wasm.md\t.codeyam/plans/completed/cut-repeated-generic-code-in-wasm.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-core.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-core/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/contacts.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/fracture/polyhedron.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/granular.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/granular_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/solver.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-physics/src/world.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/frame.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/main.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-core/src/sort.rs",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/wasm_size_reduction.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 72,
+    "dependencyGraph": 8
+  },
+  "testResults": {
+    "total": 1784,
+    "passed": 1770,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 37,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 3554,
+        "passed": 3540
+      }
+    ]
+  }
+}

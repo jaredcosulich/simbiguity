@@ -11,7 +11,6 @@ use super::slot::{insert, with_view, Slot};
 use crate::part_codes::{part_kind_from_code, puzzle_allows, rotation_from_degrees, wire_step};
 use crate::status::{fail, OK};
 use core::ffi::CStr;
-use format;
 use simbiguity_circuits::sim::CircuitSim;
 use simbiguity_circuits_puzzle::level_format::{load_level, LevelSolutionPart, LevelSolutionWire};
 use simbiguity_circuits_puzzle::share::{decode_solution, encode_solution};
@@ -270,21 +269,29 @@ fn format_goal(s: &str) -> String {
         return String::new();
     }
     match parts[0] {
-        "lit_bulbs" => format!(
-            "Light {} bulb{}",
-            parts.get(1).unwrap_or(&"0"),
-            if parts.get(1) == Some(&"1") { "" } else { "s" }
-        ),
+        "lit_bulbs" => {
+            let count = *parts.get(1).unwrap_or(&"0");
+            let mut out = String::from("Light ");
+            out.push_str(count);
+            out.push_str(if count == "1" { " bulb" } else { " bulbs" });
+            out
+        }
         "no_issue" => match *parts.get(1).unwrap_or(&"") {
             "short_circuit" => "No short circuits".into(),
             "bulb_blown" => "No blown bulbs".into(),
-            _ => format!("No {}", parts.get(1).unwrap_or(&"issue")),
+            other => {
+                let mut out = String::from("No ");
+                out.push_str(if other.is_empty() { "issue" } else { other });
+                out
+            }
         },
-        "part_budget" => format!(
-            "Use at most {} {}",
-            parts.get(2).unwrap_or(&"0"),
-            parts.get(1).unwrap_or(&"parts")
-        ),
+        "part_budget" => {
+            let mut out = String::from("Use at most ");
+            out.push_str(parts.get(2).unwrap_or(&"0"));
+            out.push(' ');
+            out.push_str(parts.get(1).unwrap_or(&"parts"));
+            out
+        }
         _ => s.into(),
     }
 }
@@ -463,7 +470,18 @@ pub extern "C" fn circuits_view_puzzle_level_count() -> i32 {
 /// Writes the title of level `i` (counting from 0) to the shared text buffer.
 #[no_mangle]
 pub extern "C" fn circuits_view_puzzle_level_title(i: u32) -> i32 {
-    match load_level(&format!("{}", i + 1)) {
+    let id = match i {
+        0 => "1",
+        1 => "2",
+        2 => "3",
+        3 => "4",
+        4 => "5",
+        5 => "6",
+        6 => "7",
+        7 => "8",
+        _ => return fail(-1, "level not found"),
+    };
+    match load_level(id) {
         Ok(l) => {
             set_out(l.title);
             OK

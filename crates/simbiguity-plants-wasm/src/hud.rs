@@ -1,13 +1,12 @@
 //! Leaf reflectance & transmittance spectrum plot (`simbiguity-plot`) and JSON
 //! botanical readout serialization for [`crate::GardenView`].
 
-use std::fmt::Write;
 use std::string::String;
 use std::vec::Vec;
 
 use simbiguity_colour::spectrum::{Spectrum, SAMPLES};
 use simbiguity_plants::Plant;
-use simbiguity_plot::json::labels_json;
+use simbiguity_plot::json::{labels_json, push_fixed, push_sci, push_u64};
 use simbiguity_plot::{flip_winding, Axes, Chart, Series};
 use simbiguity_render::{Command, CommandBuffer, Mesh, Program};
 
@@ -71,6 +70,35 @@ pub(crate) struct SwayReadouts {
     pub grass_wave_speed_m_s: f64,
 }
 
+/// Appends `,"key":<fixed>` to a JSON object body without `core::fmt`.
+fn push_kv_fixed(out: &mut String, key: &str, value: f64, decimals: u32) {
+    out.push_str(",\"");
+    out.push_str(key);
+    out.push_str("\":");
+    push_fixed(out, value, decimals);
+}
+
+/// Appends `,"key":<u64>` to a JSON object body without `core::fmt`.
+fn push_kv_u64(out: &mut String, key: &str, value: u64) {
+    out.push_str(",\"");
+    out.push_str(key);
+    out.push_str("\":");
+    push_u64(out, value);
+}
+
+/// Appends `,"key":[r,g,b]` with 3 decimal places per channel.
+fn push_rgb3(out: &mut String, key: &str, rgb: [f32; 3]) {
+    out.push_str(",\"");
+    out.push_str(key);
+    out.push_str("\":[");
+    push_fixed(out, f64::from(rgb[0]), 3);
+    out.push(',');
+    push_fixed(out, f64::from(rgb[1]), 3);
+    out.push(',');
+    push_fixed(out, f64::from(rgb[2]), 3);
+    out.push(']');
+}
+
 /// Writes the live botanical, optical, and wind-sway measurements as a compact JSON object.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn write_readouts_json(
@@ -88,61 +116,76 @@ pub(crate) fn write_readouts_json(
     let optics = plant.leaf_optics();
     let season = plant.season_state();
     let pig = season.pigments;
-    let sapling_json = match sway.sapling_bend_deg {
-        Some(deg) => std::format!("{deg:.1}"),
-        None => String::from("null"),
-    };
-    let _ = write!(
+    out.push_str("{\"scene\":\"");
+    out.push_str(scene_slug);
+    out.push_str("\",\"species\":\"");
+    out.push_str(plant.species().kind.slug());
+    out.push_str("\",\"speciesName\":\"");
+    out.push_str(plant.species().kind.name());
+    out.push_str("\",\"competition\":\"");
+    out.push_str(competition_slug);
+    out.push('"');
+    push_kv_u64(out, "neighbours", neighbour_count as u64);
+    push_kv_u64(out, "ageYears", u64::from(plant.age_years()));
+    push_kv_fixed(out, "heightM", plant.height(), 2);
+    push_kv_fixed(out, "crownWidthM", plant.crown_width(), 2);
+    push_kv_fixed(out, "aspectRatio", plant.aspect_ratio(), 2);
+    push_kv_fixed(out, "trunkRadiusCm", plant.trunk_radius() * 100.0, 1);
+    push_kv_u64(out, "branchCount", plant.branches().len() as u64);
+    push_kv_u64(out, "leafCount", plant.leaves().len() as u64);
+    out.push_str(",\"pipeResidual\":");
+    push_sci(out, plant.max_pipe_area_residual(), 2);
+    push_kv_fixed(out, "dayOfYear", season.day_of_year, 0);
+    push_kv_fixed(out, "temperatureC", season.temperature_c, 1);
+    push_kv_fixed(out, "leafFraction", season.leaf_fraction, 2);
+    push_kv_fixed(out, "chlA", pig.chl_a, 1);
+    push_kv_fixed(out, "chlB", pig.chl_b, 1);
+    push_kv_fixed(out, "carotenoid", pig.carotenoid, 1);
+    push_kv_fixed(out, "anthocyanin", pig.anthocyanin, 1);
+    push_kv_fixed(out, "peakNm", optics.peak_visible_nm, 0);
+    push_kv_fixed(
         out,
-        "{{\"scene\":\"{}\",\"species\":\"{}\",\"speciesName\":\"{}\",\"competition\":\"{}\",\
-         \"neighbours\":{},\"ageYears\":{},\"heightM\":{:.2},\"crownWidthM\":{:.2},\
-         \"aspectRatio\":{:.2},\"trunkRadiusCm\":{:.1},\"branchCount\":{},\"leafCount\":{},\
-         \"pipeResidual\":{:.2e},\"dayOfYear\":{:.0},\"temperatureC\":{:.1},\
-         \"leafFraction\":{:.2},\"chlA\":{:.1},\"chlB\":{:.1},\"carotenoid\":{:.1},\
-         \"anthocyanin\":{:.1},\"peakNm\":{:.0},\"transmissionDiffuse\":{:.2},\
-         \"reflectanceRgb\":[{:.3},{:.3},{:.3}],\"transmittanceRgb\":[{:.3},{:.3},{:.3}],\
-         \"sunElevationDeg\":{:.1},\"sunAzimuthDeg\":{:.1},\"sunHour\":{:.2},\
-         \"windSpeedMs\":{:.1},\"gustSpeedMs\":{:.1},\"trunkFreqHz\":{:.2},\
-         \"twigFreqHz\":{:.2},\"maxBendDeg\":{:.1},\"saplingBendDeg\":{},\
-         \"grassMeanBend\":{:.2},\"grassWaveSpeedMs\":{:.1}}}",
-        scene_slug,
-        plant.species().kind.slug(),
-        plant.species().kind.name(),
-        competition_slug,
-        neighbour_count,
-        plant.age_years(),
-        plant.height(),
-        plant.crown_width(),
-        plant.aspect_ratio(),
-        plant.trunk_radius() * 100.0,
-        plant.branches().len(),
-        plant.leaves().len(),
-        plant.max_pipe_area_residual(),
-        season.day_of_year,
-        season.temperature_c,
-        season.leaf_fraction,
-        pig.chl_a,
-        pig.chl_b,
-        pig.carotenoid,
-        pig.anthocyanin,
-        optics.peak_visible_nm,
-        optics.transmission_diffuse,
-        optics.reflectance_rgb[0],
-        optics.reflectance_rgb[1],
-        optics.reflectance_rgb[2],
-        optics.transmittance_rgb[0],
-        optics.transmittance_rgb[1],
-        optics.transmittance_rgb[2],
-        sun_elevation_deg,
-        sun_azimuth_deg,
-        sun_hour_utc,
-        sway.wind_speed_m_s,
-        sway.gust_speed_m_s,
-        sway.trunk_freq_hz,
-        sway.twig_freq_hz,
-        sway.max_bend_deg,
-        sapling_json,
-        sway.grass_mean_bend,
-        sway.grass_wave_speed_m_s,
+        "transmissionDiffuse",
+        f64::from(optics.transmission_diffuse),
+        2,
     );
+    push_rgb3(out, "reflectanceRgb", optics.reflectance_rgb);
+    push_rgb3(out, "transmittanceRgb", optics.transmittance_rgb);
+    push_kv_fixed(out, "sunElevationDeg", sun_elevation_deg, 1);
+    push_kv_fixed(out, "sunAzimuthDeg", sun_azimuth_deg, 1);
+    push_kv_fixed(out, "sunHour", sun_hour_utc, 2);
+    push_kv_fixed(out, "windSpeedMs", sway.wind_speed_m_s, 1);
+    push_kv_fixed(out, "gustSpeedMs", sway.gust_speed_m_s, 1);
+    push_kv_fixed(out, "trunkFreqHz", sway.trunk_freq_hz, 2);
+    push_kv_fixed(out, "twigFreqHz", sway.twig_freq_hz, 2);
+    push_kv_fixed(out, "maxBendDeg", sway.max_bend_deg, 1);
+    out.push_str(",\"saplingBendDeg\":");
+    match sway.sapling_bend_deg {
+        Some(deg) => push_fixed(out, deg, 1),
+        None => out.push_str("null"),
+    }
+    push_kv_fixed(out, "grassMeanBend", sway.grass_mean_bend, 2);
+    push_kv_fixed(out, "grassWaveSpeedMs", sway.grass_wave_speed_m_s, 1);
+    out.push('}');
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Verifies the hoisted JSON key-value and RGB array helpers serialize
+    /// fixed-point numbers, unsigned counts, and 3-channel colours identically
+    /// to the original `write!` output without linking `core::fmt`.
+    #[test]
+    fn json_field_helpers_format_fixed_u64_and_rgb3() {
+        let mut out = String::from("{\"ok\":true");
+        push_kv_u64(&mut out, "leaves", 42);
+        push_kv_fixed(&mut out, "heightM", 12.346, 2);
+        push_rgb3(&mut out, "reflectanceRgb", [0.1, 0.5, 1.0]);
+        out.push('}');
+        assert_eq!(
+            out,
+            "{\"ok\":true,\"leaves\":42,\"heightM\":12.35,\"reflectanceRgb\":[0.100,0.500,1.000]}"
+        );
+    }
 }

@@ -1,5 +1,5 @@
 import { boot } from "../../js/boot.js";
-import { loadHouse } from "../../js/house-bridge.js";
+import { loadHouse } from "../../js/engines/house.js";
 import { FramePacer, WebGL2Executor } from "../../js/webgl2-executor.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import { bindHouseControls, bindWalkLookInput, createExposureLoop, syncHouseUi } from "./controls.js";
@@ -7,15 +7,23 @@ import {
   BOB_METRES, FEATURE_DOOR, hashFromState, pushSample, START, stateFromHash, toggleDoor,
 } from "./state.js";
 
+const yieldTask = () => new Promise((r) => setTimeout(r, 0));
+
 async function main() {
   const canvas = document.getElementById("view");
-  const gl = canvas.getContext("webgl2", { antialias: true, preserveDrawingBuffer: true });
-  const { House } = await loadHouse(new URL("../../pkg/simbiguity_house_wasm.wasm", import.meta.url));
-  const exec = await WebGL2Executor.create(gl);
+  const gl = canvas.getContext("webgl2", { antialias: false, preserveDrawingBuffer: true });
+  const [{ House }, exec] = await Promise.all([
+    loadHouse(new URL("../../pkg/simbiguity_house_wasm.wasm", import.meta.url)),
+    WebGL2Executor.create(gl),
+  ]);
+  await yieldTask();
 
   const view = new House();
+  await yieldTask();
   for (const m of view.meshes()) exec.uploadMesh(m.id, m.vertices, m.indices, m.surface);
+  await yieldTask();
   for (const t of view.textures()) exec.uploadTexture(t.id, t.width, t.height, t.pixels, t.srgb);
+  await yieldTask();
   let state = stateFromHash(location.hash);
   let frameMs = [];
   const pacer = new FramePacer();
@@ -46,14 +54,32 @@ async function main() {
     syncHouseUi(document, view, state, frameMs, pacer.scale);
   }
 
-  function draw(intervalMs = null) {
-    const [w, h] = sizeCanvas();
-    const t0 = performance.now();
-    const words = view.frame(w, h);
-    frameMs = pushSample(frameMs, performance.now() - t0);
-    exec.execute(words);
-    pacer.frame(performance.now() - t0, intervalMs, exec.lastGpuMs());
-    show();
+  let drawing = false;
+  let redrawQueued = false;
+
+  async function draw(intervalMs = null) {
+    if (drawing) {
+      redrawQueued = true;
+      return;
+    }
+    drawing = true;
+    try {
+      const [w, h] = sizeCanvas();
+      const t0 = performance.now();
+      const words = view.frame(w, h);
+      frameMs = pushSample(frameMs, performance.now() - t0);
+      await exec.executePaced(words);
+      if (intervalMs !== null) {
+        pacer.frame(performance.now() - t0, intervalMs, exec.lastGpuMs());
+      }
+      show();
+    } finally {
+      drawing = false;
+      if (redrawQueued) {
+        redrawQueued = false;
+        void draw();
+      }
+    }
   }
 
   function remember() {
@@ -65,32 +91,32 @@ async function main() {
   const exposureLoop = createExposureLoop(view, draw);
   const kickExposureLoop = () => exposureLoop.kick();
 
-  function go(next) {
+  async function go(next) {
     remember();
     state = { ...state, ...next };
     writeHash();
     apply();
-    draw();
+    await draw();
     kickExposureLoop();
   }
 
   bindWalkLookInput(canvas, view, { draw, remember: () => { remember(); kickExposureLoop(); } });
   bindHouseControls(document, {
-    onDoor: () => go({ closed: toggleDoor(state.closed, FEATURE_DOOR) }),
-    onView: (map) => go({ map }),
-    onBob: () => go({ bob: !state.bob }),
-    onAf: () => go({ af: !state.af }),
-    onReset: () => {
+    onDoor: () => void go({ closed: toggleDoor(state.closed, FEATURE_DOOR) }),
+    onView: (map) => void go({ map }),
+    onBob: () => void go({ bob: !state.bob }),
+    onAf: () => void go({ af: !state.af }),
+    onReset: async () => {
       state = { ...state, at: { ...START } };
       writeHash();
       apply();
-      draw();
+      await draw();
       kickExposureLoop();
     },
   });
 
   apply();
-  draw();
+  await draw();
   kickExposureLoop();
   document.body.dataset.ready = "true";
 

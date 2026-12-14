@@ -1,0 +1,87 @@
+{
+  "timestamp": "2026-12-12T03:43:08Z",
+  "title": "Investigate how 9a1011fd was committed over its WASM size limits",
+  "feature": "Investigate: how 9a1011fd was committed over its WASM size limits",
+  "type": "feature",
+  "userRequest": "## Summary\n\n`9a1011fd` (\"Fit the PBR shader within 16 texture units\") left three WASM files over their `site/pkg-budget.txt` limits, by 181 to 518 bytes:\n- `simbiguity_waves_wasm.simd.wasm`;\n- `simbiguity_plants_wasm.wasm`;\n- `simbiguity_plants_wasm.simd.wasm`.\n\n`d112b554` later raised those limits. But `a5221605` showed that `build-site`, which enforces the limits, was already one of codeyam's static checks, and that a file even 1 byte over is refused. So something let `9a1011fd` through, and until it's found the gate can't be trusted.\n\n## What to find out\n\n1. **What ran before `9a1011fd` was committed.** Use its journal entry and `.codeyam/speed-history.jsonl` around its time, plus the `verify-build` output if it was kept. Was `build-site` run, skipped as not affected, waived under fast commit, or run against stale `site/pkg/` files?\n2. **Whether the sizes depend on the build environment.** Rebuild `9a1011fd`'s bridges on a clean checkout with the toolchain CI uses, and on the agent's VM if it can be reached. Do the three files come out over the limit in both? WASM output can shift by hundreds of bytes between `rustc` versions.\n3. **The rule that let it through,** quoted from codeyam's code or config. For example, a change-detection rule that decided shader or render changes don't affect `build-site`, or a fast-commit path that skips static checks.\n\n## Output\n\n- A short `docs/` note with the cause, the evidence and the fix.\n- If the gate has a real hole, the smallest fix (in this repo's config, or a note for codeyam if the hole is in codeyam) and a test that reproduces it: a render-crate change that pushes a WASM file over its limit must be refused.\n- If the cause is a toolchain difference, pin the toolchain with `rust-toolchain.toml` so local, VM and CI builds match, and say so.\n\n## Rules\n\n- No limit changes.\n- `Codeyam-Finalize: deferred` is expected on this commit.\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `cause_identified_with_evidence` | 1 | exact | required | the note names the cause and quotes the run record or rule |\n| `render_change_over_budget_refused` | 1 | exact | required | if a hole is found: a render-crate change over a WASM limit is refused before commit |",
+  "description": "Scope verdict: delivered both deliverables for this cycle — plan-value-ce29-cause-identified-with-evidence (cause_identified_with_evidence pins 1) and plan-value-ce29-render-change-over-budget (render_change_over_budget_refused pins 1) — with none deferred. Verified on clean detached worktrees with rustc 1.99.0 that commit 9a1011fd slipped past the WASM budget gate through a Fast Commit push TOCTOU hole: concurrent vm-1 (26b90082) and vm-2 (pre-rebase 5d51b5b) edits to crates/simbiguity-render/ each passed build-site independently against 3d79ba89, and codeyam-editor editor push rebased 5d51b5b onto 999b5407 into 9a1011fd and ran only delta unit tests (push-delta 54c84190408f229e) without re-running verify-build / build-site. Documented the timeline, byte table, quoted run records and rules, and the CodeYam push fix in docs/wasm-budget-gate-9a1011fd.md; fixed the secondary .codeyam/editor.json gap by adding simbiguity-render, simbiguity-sky, and simbiguity-weather to simbiguity-waves-wasm dependsOn and tracking the doc in repo-rules; added repo-rules/src/render_budget_gate.rs, shared find_static_check in repo-rules/src/static_checks.rs, and 11 passing unit and acceptance tests with zero budget limit changes.\n\nIndependent review: plan review (gemini): 2 delivered, 0 partly, 0 missing — 147s, 45930 tokens\n  - `plan-value-ce29-cause-identified-with-evidence`: delivered (repo-rules/src/render_budget_gate_tests.rs:10)\n  - `plan-value-ce29-render-change-over-budget`: delivered (repo-rules/src/render_budget_gate_tests.rs:41)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/investigate-how-9a1011fd-was-committed-over-its-wasm-size-limits.md\t.codeyam/plans/completed/investigate-how-9a1011fd-was-committed-over-its-wasm-size-limits.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/static_checks.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/static_checks_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "docs/wasm-budget-gate-9a1011fd.md",
+      "status": "added"
+    },
+    {
+      "path": "repo-rules/src/render_budget_gate.rs",
+      "status": "added"
+    },
+    {
+      "path": "repo-rules/src/render_budget_gate_tests.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 3,
+    "dependencyGraph": 53
+  },
+  "testResults": {
+    "total": 1783,
+    "passed": 1768,
+    "failed": 2,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 58,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 3554,
+        "passed": 3536
+      }
+    ]
+  }
+}

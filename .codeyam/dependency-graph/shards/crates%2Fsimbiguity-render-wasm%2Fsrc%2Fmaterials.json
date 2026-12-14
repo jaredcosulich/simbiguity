@@ -1,0 +1,573 @@
+{
+  "entities": {
+    "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView": {
+      "filePath": "crates/simbiguity-render-wasm/src/materials/view.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/materials.rs::Slot",
+        "crates/simbiguity-render-wasm/src/materials.rs::render_materials_new",
+        "crates/simbiguity-render-wasm/src/materials.rs::with",
+        "crates/simbiguity-render-wasm/src/materials.rs::with_dyn",
+        "crates/simbiguity-render-wasm/src/materials.rs::with_f64_fn",
+        "crates/simbiguity-render-wasm/src/materials.rs::with_fn",
+        "crates/simbiguity-render-wasm/src/materials.rs::with_ptr_fn",
+        "crates/simbiguity-render-wasm/src/materials.rs::with_u32_2_fn",
+        "crates/simbiguity-render-wasm/src/materials.rs::with_u32_fn",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::new",
+        "xtask/src/realism_breakdown.rs::materials_swatches_cmd",
+        "xtask/src/realism_demos.rs::build_demo"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render-wasm/src/glass_scenes.rs::DEFAULT_GLASS_IOR",
+        "crates/simbiguity-render-wasm/src/glass_scenes.rs::DEFAULT_GLASS_ROUGHNESS",
+        "crates/simbiguity-render-wasm/src/glass_scenes.rs::DEFAULT_GLASS_TINT",
+        "crates/simbiguity-render-wasm/src/glass_scenes.rs::PRESET_GLASS",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::buf",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::camera",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::distance",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::encode",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::film_thickness_nm",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::glass_ior",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::glass_roughness",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::glass_tint",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::lights",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::metal_index",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::new",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::out",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::photo",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::photo_begin",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::photo_pixels",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::photo_progress",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::photo_step",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::preset",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::readouts",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::scene",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::set_glass",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::set_metal_film",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::set_preset",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::trace_camera",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::trace_pack",
+        "crates/simbiguity-render-wasm/src/materials_camera.rs::camera_for_preset",
+        "crates/simbiguity-render-wasm/src/materials_scene.rs::PRESET_MATERIALS",
+        "crates/simbiguity-render-wasm/src/materials_scene.rs::materials_scene",
+        "crates/simbiguity-render-wasm/src/materials_scene.rs::photo_preset_scene_with_glass",
+        "crates/simbiguity-render-wasm/src/metal_scenes.rs::DEFAULT_FILM_THICKNESS_NM",
+        "crates/simbiguity-render-wasm/src/metal_scenes.rs::DEFAULT_METAL_INDEX",
+        "crates/simbiguity-render-wasm/src/metal_scenes.rs::PRESET_TEMPER",
+        "crates/simbiguity-render-wasm/src/metal_scenes.rs::TEMPER_MAX_THICKNESS_NM",
+        "crates/simbiguity-render-wasm/src/metal_scenes.rs::metal_temper_scene",
+        "crates/simbiguity-render/src/brdf.rs::illuminance",
+        "crates/simbiguity-render/src/brdf.rs::point_candela",
+        "crates/simbiguity-render/src/brdf.rs::spot_candela",
+        "crates/simbiguity-render/src/camera.rs::OrbitCamera",
+        "crates/simbiguity-render/src/commands.rs::CommandBuffer",
+        "crates/simbiguity-render/src/frame.rs::FrameBuf",
+        "crates/simbiguity-render/src/frame.rs::encode_frame",
+        "crates/simbiguity-render/src/scene.rs::LightSource",
+        "crates/simbiguity-render/src/scene.rs::Scene",
+        "crates/simbiguity-render/src/trace/gpu_pack.rs::GPU_CAMERA_UNIFORM_FLOATS",
+        "crates/simbiguity-render/src/trace/photo.rs::PhotoRenderer",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::area_lights",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::empty",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ess_lut",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ev100",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_parts",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ies_avg_cd",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ies_profiles",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_area_light",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_from",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::lights",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::materials",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::occluded",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::pack_gpu_scene",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::sky",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::triangles"
+      ],
+      "name": "MaterialsView"
+    },
+    "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::buf": {
+      "filePath": "crates/simbiguity-render-wasm/src/materials/view.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::encode",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::new"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/frame.rs::FrameBuf"
+      ],
+      "name": "MaterialsView::buf"
+    },
+    "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::camera": {
+      "filePath": "crates/simbiguity-render-wasm/src/materials/view.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::encode",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::new",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::photo_begin",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::set_preset"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/camera.rs::OrbitCamera"
+      ],
+      "name": "MaterialsView::camera"
+    },
+    "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::distance": {
+      "filePath": "crates/simbiguity-render-wasm/src/materials/view.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::new",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::readouts",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::set_glass",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::set_preset"
+      ],
+      "imports": [],
+      "name": "MaterialsView::distance"
+    },
+    "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::encode": {
+      "filePath": "crates/simbiguity-render-wasm/src/materials/view.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView"
+      ],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::buf",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::camera",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::out",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::scene",
+        "crates/simbiguity-render/src/frame.rs::encode_frame"
+      ],
+      "inherentMethod": true,
+      "name": "MaterialsView::encode",
+      "namedMethods": [
+        "words"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::film_thickness_nm": {
+      "filePath": "crates/simbiguity-render-wasm/src/materials/view.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::new",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::set_metal_film",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::set_preset"
+      ],
+      "imports": [],
+      "name": "MaterialsView::film_thickness_nm"
+    },
+    "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::glass_ior": {
+      "filePath": "crates/simbiguity-render-wasm/src/materials/view.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::new",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::set_glass",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::set_preset"
+      ],
+      "imports": [],
+      "name": "MaterialsView::glass_ior"
+    },
+    "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::glass_roughness": {
+      "filePath": "crates/simbiguity-render-wasm/src/materials/view.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::new",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::set_glass",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::set_preset"
+      ],
+      "imports": [],
+      "name": "MaterialsView::glass_roughness"
+    },
+    "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::glass_tint": {
+      "filePath": "crates/simbiguity-render-wasm/src/materials/view.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::new",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::set_glass",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::set_preset"
+      ],
+      "imports": [],
+      "name": "MaterialsView::glass_tint"
+    },
+    "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::lights": {
+      "filePath": "crates/simbiguity-render-wasm/src/materials/view.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::new",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::readouts",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::set_glass",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::set_preset"
+      ],
+      "imports": [],
+      "name": "MaterialsView::lights"
+    },
+    "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::metal_index": {
+      "filePath": "crates/simbiguity-render-wasm/src/materials/view.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::new",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::set_metal_film",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::set_preset"
+      ],
+      "imports": [],
+      "name": "MaterialsView::metal_index"
+    },
+    "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::new": {
+      "filePath": "crates/simbiguity-render-wasm/src/materials/view.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::photo_begin",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::readouts"
+      ],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/glass_scenes.rs::DEFAULT_GLASS_IOR",
+        "crates/simbiguity-render-wasm/src/glass_scenes.rs::DEFAULT_GLASS_ROUGHNESS",
+        "crates/simbiguity-render-wasm/src/glass_scenes.rs::DEFAULT_GLASS_TINT",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::buf",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::camera",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::distance",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::film_thickness_nm",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::glass_ior",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::glass_roughness",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::glass_tint",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::lights",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::metal_index",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::out",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::photo",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::preset",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::scene",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::trace_camera",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::trace_pack",
+        "crates/simbiguity-render-wasm/src/materials_camera.rs::camera_for_preset",
+        "crates/simbiguity-render-wasm/src/materials_scene.rs::PRESET_MATERIALS",
+        "crates/simbiguity-render-wasm/src/materials_scene.rs::materials_scene",
+        "crates/simbiguity-render-wasm/src/metal_scenes.rs::DEFAULT_FILM_THICKNESS_NM",
+        "crates/simbiguity-render-wasm/src/metal_scenes.rs::DEFAULT_METAL_INDEX",
+        "crates/simbiguity-render/src/commands.rs::CommandBuffer",
+        "crates/simbiguity-render/src/frame.rs::FrameBuf",
+        "crates/simbiguity-render/src/trace/gpu_pack.rs::GPU_CAMERA_UNIFORM_FLOATS"
+      ],
+      "inherentMethod": true,
+      "name": "MaterialsView::new",
+      "namedMethods": [
+        "new"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::out": {
+      "filePath": "crates/simbiguity-render-wasm/src/materials/view.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::encode",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::new"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/commands.rs::CommandBuffer"
+      ],
+      "name": "MaterialsView::out"
+    },
+    "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::photo": {
+      "filePath": "crates/simbiguity-render-wasm/src/materials/view.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::new",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::photo_begin",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::photo_pixels",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::photo_progress",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::photo_step",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::set_glass",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::set_metal_film",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::set_preset"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/trace/photo.rs::PhotoRenderer"
+      ],
+      "name": "MaterialsView::photo"
+    },
+    "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::photo_begin": {
+      "filePath": "crates/simbiguity-render-wasm/src/materials/view.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView"
+      ],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::camera",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::new",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::photo",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::scene",
+        "crates/simbiguity-render/src/trace/photo.rs::PhotoRenderer",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::area_lights",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::empty",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ess_lut",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ev100",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_parts",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ies_avg_cd",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ies_profiles",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_area_light",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_from",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::lights",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::materials",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::occluded",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::pack_gpu_scene",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::sky",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::triangles"
+      ],
+      "inherentMethod": true,
+      "name": "MaterialsView::photo_begin",
+      "namedMethods": [
+        "from_scene",
+        "new"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::photo_pixels": {
+      "filePath": "crates/simbiguity-render-wasm/src/materials/view.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView"
+      ],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::photo",
+        "crates/simbiguity-render/src/trace/photo.rs::PhotoRenderer"
+      ],
+      "inherentMethod": true,
+      "name": "MaterialsView::photo_pixels",
+      "namedMethods": [
+        "as_ref",
+        "map",
+        "pixels"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::photo_progress": {
+      "filePath": "crates/simbiguity-render-wasm/src/materials/view.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView"
+      ],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::photo",
+        "crates/simbiguity-render/src/trace/photo.rs::PhotoRenderer"
+      ],
+      "inherentMethod": true,
+      "name": "MaterialsView::photo_progress",
+      "namedMethods": [
+        "as_ref",
+        "map",
+        "progress"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::photo_step": {
+      "filePath": "crates/simbiguity-render-wasm/src/materials/view.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView"
+      ],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::photo"
+      ],
+      "inherentMethod": true,
+      "name": "MaterialsView::photo_step",
+      "namedMethods": [
+        "as_mut",
+        "as_secs_f64",
+        "clamp",
+        "elapsed",
+        "max",
+        "now",
+        "step_tiles",
+        "step_until"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::preset": {
+      "filePath": "crates/simbiguity-render-wasm/src/materials/view.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::new",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::set_glass",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::set_metal_film",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::set_preset"
+      ],
+      "imports": [],
+      "name": "MaterialsView::preset"
+    },
+    "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::readouts": {
+      "filePath": "crates/simbiguity-render-wasm/src/materials/view.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::distance",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::lights",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::new",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::scene",
+        "crates/simbiguity-render/src/brdf.rs::illuminance",
+        "crates/simbiguity-render/src/brdf.rs::point_candela",
+        "crates/simbiguity-render/src/brdf.rs::spot_candela",
+        "crates/simbiguity-render/src/scene.rs::LightSource"
+      ],
+      "inherentMethod": true,
+      "name": "MaterialsView::readouts",
+      "namedMethods": [
+        "copied",
+        "first",
+        "len",
+        "new"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::scene": {
+      "filePath": "crates/simbiguity-render-wasm/src/materials/view.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::encode",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::new",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::photo_begin",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::readouts",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::set_glass",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::set_metal_film",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::set_preset"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::Scene"
+      ],
+      "name": "MaterialsView::scene"
+    },
+    "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::set_glass": {
+      "filePath": "crates/simbiguity-render-wasm/src/materials/view.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView"
+      ],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/glass_scenes.rs::PRESET_GLASS",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::distance",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::glass_ior",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::glass_roughness",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::glass_tint",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::lights",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::photo",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::preset",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::scene",
+        "crates/simbiguity-render-wasm/src/materials_scene.rs::photo_preset_scene_with_glass"
+      ],
+      "inherentMethod": true,
+      "name": "MaterialsView::set_glass",
+      "namedMethods": [
+        "clamp"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::set_metal_film": {
+      "filePath": "crates/simbiguity-render-wasm/src/materials/view.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView"
+      ],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::film_thickness_nm",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::metal_index",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::photo",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::preset",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::scene",
+        "crates/simbiguity-render-wasm/src/metal_scenes.rs::PRESET_TEMPER",
+        "crates/simbiguity-render-wasm/src/metal_scenes.rs::TEMPER_MAX_THICKNESS_NM",
+        "crates/simbiguity-render-wasm/src/metal_scenes.rs::metal_temper_scene"
+      ],
+      "inherentMethod": true,
+      "name": "MaterialsView::set_metal_film",
+      "namedMethods": [
+        "clamp",
+        "get_mut",
+        "min"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::set_preset": {
+      "filePath": "crates/simbiguity-render-wasm/src/materials/view.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView"
+      ],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::camera",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::distance",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::film_thickness_nm",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::glass_ior",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::glass_roughness",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::glass_tint",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::lights",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::metal_index",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::photo",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::preset",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::scene",
+        "crates/simbiguity-render-wasm/src/materials_camera.rs::camera_for_preset",
+        "crates/simbiguity-render-wasm/src/materials_scene.rs::photo_preset_scene_with_glass",
+        "crates/simbiguity-render-wasm/src/metal_scenes.rs::PRESET_TEMPER",
+        "crates/simbiguity-render-wasm/src/metal_scenes.rs::metal_temper_scene"
+      ],
+      "inherentMethod": true,
+      "name": "MaterialsView::set_preset"
+    },
+    "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::trace_camera": {
+      "filePath": "crates/simbiguity-render-wasm/src/materials/view.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::new"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/trace/gpu_pack.rs::GPU_CAMERA_UNIFORM_FLOATS"
+      ],
+      "name": "MaterialsView::trace_camera"
+    },
+    "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::trace_pack": {
+      "filePath": "crates/simbiguity-render-wasm/src/materials/view.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView::new"
+      ],
+      "imports": [],
+      "name": "MaterialsView::trace_pack"
+    }
+  },
+  "files": {
+    "crates/simbiguity-render-wasm/src/materials/view.rs": {
+      "declaredBy": [
+        "crates/simbiguity-render-wasm/src/materials.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/materials.rs",
+        "crates/simbiguity-render-wasm/src/materials.rs",
+        "xtask/src/realism_breakdown.rs",
+        "xtask/src/realism_demos.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-render-wasm/src/glass_scenes.rs",
+        "crates/simbiguity-render-wasm/src/glass_scenes.rs",
+        "crates/simbiguity-render-wasm/src/glass_scenes.rs",
+        "crates/simbiguity-render-wasm/src/glass_scenes.rs",
+        "crates/simbiguity-render-wasm/src/materials_camera.rs",
+        "crates/simbiguity-render-wasm/src/materials_scene.rs",
+        "crates/simbiguity-render-wasm/src/materials_scene.rs",
+        "crates/simbiguity-render-wasm/src/materials_scene.rs",
+        "crates/simbiguity-render-wasm/src/metal_scenes.rs",
+        "crates/simbiguity-render-wasm/src/metal_scenes.rs",
+        "crates/simbiguity-render-wasm/src/metal_scenes.rs",
+        "crates/simbiguity-render-wasm/src/metal_scenes.rs",
+        "crates/simbiguity-render-wasm/src/metal_scenes.rs",
+        "crates/simbiguity-render/src/brdf.rs",
+        "crates/simbiguity-render/src/brdf.rs",
+        "crates/simbiguity-render/src/brdf.rs",
+        "crates/simbiguity-render/src/camera.rs",
+        "crates/simbiguity-render/src/commands.rs",
+        "crates/simbiguity-render/src/frame.rs",
+        "crates/simbiguity-render/src/frame.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/trace/gpu_pack.rs",
+        "crates/simbiguity-render/src/trace/photo.rs",
+        "crates/simbiguity-render/src/trace/scene.rs"
+      ]
+    }
+  }
+}

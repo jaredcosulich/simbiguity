@@ -52,7 +52,9 @@ fn input(results: Vec<TestResult>, capabilities: Vec<Capability>) -> CrateInput 
     }
 }
 
-// Unit tests keep their module; integration tests move under tests/<file>.
+/// Joining test output with source metadata keeps unit-test module paths,
+/// namespaces integration tests under `tests/<file>`, and attaches file,
+/// line, and `///` description.
 #[test]
 fn join_namespaces_tests_and_attaches_sources() {
     let report = join(&[input(
@@ -76,7 +78,8 @@ fn join_namespaces_tests_and_attaches_sources() {
     assert_eq!(t[1].description.as_deref(), Some("Bridges balance."));
 }
 
-// A result with no matching source has no description, file or line.
+/// A test result with no matching source entry still appears in the report
+/// with `None` for its description, file, and line.
 #[test]
 fn join_leaves_unknown_sources_empty() {
     let report = join(&[input(
@@ -92,7 +95,9 @@ fn join_leaves_unknown_sources_empty() {
     );
 }
 
-// Any failing proof marks a capability failing; passing proofs mark it passing.
+/// A capability's status is derived from its matched tests: any failure
+/// marks it `"failing"`, all passing marks it `"passing"`, and ignored or
+/// unmatched proofs mark it `"untested"`.
 #[test]
 fn join_derives_capability_status_from_its_tests() {
     let report = join(&[input(
@@ -147,7 +152,8 @@ fn unmatched_proves_is_empty_when_every_entry_matches() {
     assert_eq!(unmatched_proves(&report), Vec::<String>::new());
 }
 
-// Overlapping proves patterns list each test only once.
+/// Overlapping `proves` patterns include each matching test only once per
+/// capability and report redundant patterns that matched nothing new.
 #[test]
 fn join_does_not_duplicate_overlapping_matches() {
     let report = join(&[input(
@@ -164,7 +170,8 @@ fn join_does_not_duplicate_overlapping_matches() {
     );
 }
 
-// Each crate's row counts its own passed, failed and ignored tests.
+/// Each crate summary row tallies its own passed, failed, and ignored test
+/// counts along with its build-failure flag and workspace dependencies.
 #[test]
 fn join_counts_results_per_crate() {
     let mut i = input(
@@ -185,7 +192,8 @@ fn join_counts_results_per_crate() {
     assert_eq!(c.workspace_dependencies, vec!["simbiguity-math"]);
 }
 
-// A doc-test is named by its item and file:line with a generated description.
+/// Doc-tests are placed in the `doc` module, named by item and `file:line`,
+/// and given a generated description referencing the documented item or crate.
 #[test]
 fn join_names_doc_tests() {
     let report = join(&[input(
@@ -222,7 +230,8 @@ fn join_names_doc_tests() {
         .starts_with("The crate-level"));
 }
 
-// A doc-test line without a line number still gets a name.
+/// A doc-test output line without a `(line N)` suffix still gets a readable
+/// name, `None` line number, and its original status.
 #[test]
 fn doc_test_without_a_line_number() {
     let t = doc_test("k", &result("doc", "src/lib.rs - thing", Status::Ignored));
@@ -240,7 +249,8 @@ fn build() -> Build {
     }
 }
 
-// The JSON carries the build identity, totals and every list the page reads.
+/// `to_json` emits the exact top-level schema—build identity, totals, crate
+/// rows, capabilities, and test entries—that the engine status page reads.
 #[test]
 fn to_json_writes_the_shape_the_page_reads() {
     let report = join(&[input(
@@ -307,7 +317,8 @@ fn to_json_carries_the_model_card() {
     }
 }
 
-// Empty containers close on the same line.
+/// An empty report serializes its empty arrays (`"crates": []`,
+/// `"capabilities": []`) inline without trailing whitespace errors.
 #[test]
 fn to_json_of_an_empty_report() {
     let json = to_json(&join(&[]), &build());
@@ -315,7 +326,8 @@ fn to_json_of_an_empty_report() {
     assert!(json.contains("\"capabilities\": []"));
 }
 
-// Strings are quoted with JSON escapes, including control characters.
+/// JSON string escaping quotes plain text, escapes quotes, backslashes, and
+/// control characters, and preserves non-ASCII UTF-8 characters verbatim.
 #[test]
 fn escape_quotes_and_escapes() {
     assert_eq!(escape("plain"), "\"plain\"");

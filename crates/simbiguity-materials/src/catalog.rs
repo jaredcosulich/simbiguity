@@ -540,7 +540,7 @@ pub const MATERIALS: &[Material] = &[
             [0.88, 0.85, 0.80],
             ESTIMATE,
             0.85,
-            Some("linen"),
+            Some("canvas"),
             &layers::LINEN,
         ),
         mechanics: Mechanics {
@@ -617,7 +617,7 @@ pub const MATERIALS: &[Material] = &[
         name: "Pine",
         phase: Phase::Solid,
         metal: false,
-        look: look([0.60, 0.42, 0.22], ESTIMATE, 0.6, None),
+        look: look([0.60, 0.42, 0.22], ESTIMATE, 0.6, Some("pine")),
         mechanics: Mechanics {
             density: cite(500.0, "et-density"),
             friction: Some(cite(0.40, "et-friction")),
@@ -1598,7 +1598,7 @@ pub const MATERIALS: &[Material] = &[
             [0.30, 0.10, 0.08],
             ESTIMATE,
             1.0,
-            None,
+            Some("wool"),
             &layers::WOOL_CARPET,
         ),
         mechanics: Mechanics {
@@ -2551,6 +2551,10 @@ mod tests {
             "slate",
             "leather",
             "linen",
+            "wool",
+            "canvas",
+            "pine",
+            "pine-floorboards",
             "brushed-steel",
             "rust",
         ];

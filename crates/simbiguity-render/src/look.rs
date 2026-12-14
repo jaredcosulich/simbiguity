@@ -538,7 +538,7 @@ mod tests {
                 size: SUN_ANGULAR_RADIUS
             }
         );
-        assert!(s.probes.is_some());
+        assert_eq!(s.probes.is_some(), cfg!(feature = "probes"));
         assert_eq!(s.render_scale, 0.75);
         assert_eq!((pipe.width, pipe.height), (600, 450));
         assert_eq!((pipe.display_width, pipe.display_height), (800, 600));
@@ -630,10 +630,10 @@ mod tests {
         let mut s = sample_scene();
         let mut pipe = HdrPipeline::new(640, 480);
         Look::realistic().apply_with_level(&mut s, &lvl, &mut pipe);
-        assert!(s.probes.is_some());
+        assert_eq!(s.probes.is_some(), cfg!(feature = "probes"));
 
         let mut s2 = sample_scene();
         Look::realistic().apply_to_scene_with_level(&mut s2, &lvl);
-        assert!(s2.probes.is_some());
+        assert_eq!(s2.probes.is_some(), cfg!(feature = "probes"));
     }
 }

@@ -88,7 +88,9 @@ mod tests {
 
     use super::*;
 
-    // Verifies Display output for every RhythmsError variant and all numeric validation helpers.
+    /// Every `RhythmsError` variant formats a clear diagnostic message and the
+    /// numeric validators accept finite/positive/non-negative values while
+    /// rejecting invalid ones.
     #[test]
     fn display_messages_and_validators_cover_all_variants() {
         assert!(RhythmsError::EmptyNetwork.to_string().contains("empty"));

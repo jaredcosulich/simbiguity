@@ -1,0 +1,87 @@
+{
+  "timestamp": "2026-12-11T19:10:40Z",
+  "title": "Investigate: checking the GLSL shadow filter against its Rust mirror",
+  "feature": "Investigate: checking the GLSL shadow filter against its Rust mirror",
+  "type": "feature",
+  "userRequest": "## Summary\n\n`dae38acd` (\"Smooth shadow edges\") built the shadow filter twice:\n- a Rust copy in `crates/simbiguity-render/src/shadow_filter.rs`, which the tests check, such as `filtered_edge_has_no_texel_staircase` and `bilinear_filter_matches_nearest_far_from_edges`;\n- the GLSL the browser runs, in `site/js/shaders/pbr.frag`, `air.frag` and `motes.frag`.\n\nNothing checks that the two agree. A mistake in the shader port would pass every test and show only in screenshots.\n\nThis plan is an investigation. It decides how to check them against each other, builds a prototype if it's cheap, and proposes the real work as a follow-up plan.\n\n## What to find out\n\n1. **Can the headless test browser run the shader?** The site tests already use a headless WebGL2 (SwiftShader) in places. Find out whether it can render a fixed scene: a single shadowed edge at a known angle, with a known shadow map and fixed `u_shadowFrame` rotation. Then read back pixels and compare them with `filter_lit_fraction` from the Rust copy at the same points.\n2. **What tolerance is honest?** Software rasterisation, float precision and texture filtering differ from Rust f64. Measure the difference on a correct shader, then deliberately break the shader (for example, nearest-texel sampling instead of bilinear) and confirm the check catches it.\n3. **What's the alternative if the browser can't run it?** For example, generating the GLSL filter and the Rust copy from one source, or a smaller GLSL unit harness. Give the cost of each.\n4. **Does the same gap exist elsewhere?** Look for other shader code with a Rust copy, such as the PBR lighting, probes or exposure, and list them.\n\n## Output\n\n- `docs/shader-parity-report.md`: what works, the measured tolerances, and the cost of each option.\n- One proposed follow-up plan, in `.codeyam/plans/`, for the chosen approach, with its acceptance values. If a working prototype comes cheaply, include it as a test marked as a prototype.\n\n## Rules\n\n- No shader or renderer behaviour changes in this plan.\n- `Codeyam-Finalize: deferred` is expected on this commit.\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `report_written` | 1 | exact | required | the report exists with measured numbers |\n| `broken_shader_detected` | 1 | exact | target | if a prototype is built, it fails on a deliberately broken filter |",
+  "description": "Completed the empirical GLSL-vs-Rust shadow-filter parity investigation without modifying any shaders or Rust crates. Verified that headless Chromium with ANGLE Vulkan SwiftShader WebGL2 compiles and runs unmodified site/js/shaders/pbr.frag + mesh.vert into an RGBA32F FBO in ~1-3 s, agreeing with crates/simbiguity-render/src/shadow_filter.rs::filter_lit_fraction within 2.19e-4 across all 16 TAA frames (5.87e-5 on active near-hard sun penumbra, 0.0 on all-dark interior) while all six in-memory broken shader mutations fail loudly (7.09e-2 to 3.82e-1; recommended tolerance 1e-3). Audited 18 mirrored shader files across the renderer, wrote docs/shader-parity-report.md, queued .codeyam/plans/add-headless-webgl2-shader-parity-test-for-the-shadow-filter.md with acceptance values, and built a modular prototype harness in scripts/shader-parity/ covered by 15 passing tests in site/integration/shadow-parity.prototype.test.js. Scope verdict: delivered both cycle deliverables (plan-value-bcd5-report-written via report_written = 1 and plan-value-bcd5-broken-shader-detected via broken_shader_detected = 1); none deferred.\n\nIndependent review: plan review (gemini): 2 delivered, 0 partly, 0 missing — 73s, 45936 tokens\n  - `plan-value-bcd5-report-written`: delivered (site/integration/shadow-parity.prototype.test.js:314)\n  - `plan-value-bcd5-broken-shader-detected`: delivered (site/integration/shadow-parity.prototype.test.js:359)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/investigate-checking-the-glsl-shadow-filter-against-its-rust-mirror.md\t.codeyam/plans/completed/investigate-checking-the-glsl-shadow-filter-against-its-rust-mirror.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/add-headless-webgl2-shader-parity-test-for-the-shadow-filter.md",
+      "status": "added"
+    },
+    {
+      "path": "docs/shader-parity-report.md",
+      "status": "added"
+    },
+    {
+      "path": "scripts/shader-parity/mutations.js",
+      "status": "added"
+    },
+    {
+      "path": "scripts/shader-parity/reference.js",
+      "status": "added"
+    },
+    {
+      "path": "scripts/shader-parity/shadow-filter.js",
+      "status": "added"
+    },
+    {
+      "path": "scripts/shader-parity/webgl2-runner.js",
+      "status": "added"
+    },
+    {
+      "path": "site/integration/shadow-parity.prototype.test.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 5,
+    "dependencyGraph": 47
+  },
+  "testResults": {
+    "total": 1778,
+    "passed": 1770,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 1,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 3522,
+        "passed": 3508
+      }
+    ]
+  }
+}

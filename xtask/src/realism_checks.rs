@@ -95,28 +95,9 @@ pub fn luminance_stats(image: &RgbImage) -> LuminanceStats {
     }
 }
 
-/// Per-pixel geometric data captured during native live rendering.
-#[derive(Debug, Clone, Copy)]
-pub struct GBufferPixel {
-    /// Hit distance along the camera ray (`f64::INFINITY` on sky miss).
-    #[allow(dead_code)]
-    pub depth: f64,
-    /// World-space shading normal (zero on miss).
-    #[allow(dead_code)]
-    pub normal: Vec3,
-    /// Index into `Scene::nodes` (`None` on sky miss).
-    pub node: Option<usize>,
-}
-
-/// Native G-buffer for a rendered view.
-#[derive(Debug, Clone)]
-pub struct GBuffer {
-    #[allow(dead_code)]
-    pub width: u32,
-    #[allow(dead_code)]
-    pub height: u32,
-    pub pixels: Vec<GBufferPixel>,
-}
+pub use simbiguity_reference::GBuffer;
+#[cfg(test)]
+pub use simbiguity_reference::GBufferPixel;
 
 /// Share of covered (non-sky) pixels hitting an opaque material that carries
 /// no texture maps (`albedo`, `normal`, `metal_rough`, `height` all `None`).

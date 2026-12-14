@@ -10,7 +10,9 @@
 //! - [`slate`] — dark blue-grey metamorphic stone split along terraced
 //!   cleavage planes with faint ochre mineral streaks.
 
-use simbiguity_math::{float, F64x2};
+use simbiguity_math::float;
+#[cfg(not(all(target_arch = "wasm32", not(target_feature = "simd128"))))]
+use simbiguity_math::F64x2;
 
 use crate::maps::{MaterialMaps, Sample};
 use crate::noise::Noise;
@@ -40,6 +42,7 @@ fn grout_mask(u: f64, v: f64) -> f64 {
     1.0 - smoothstep(GROUT_HALF_WIDTH * 0.45, GROUT_HALF_WIDTH, edge)
 }
 
+#[cfg(not(all(target_arch = "wasm32", not(target_feature = "simd128"))))]
 #[inline]
 fn smoothstep_x2(e0: F64x2, e1: F64x2, x: F64x2) -> F64x2 {
     let t = ((x - e0) / (e1 - e0)).clamp(F64x2::splat(0.0), F64x2::splat(1.0));
@@ -78,6 +81,7 @@ fn marble_sample(noise: &Noise, u: f64, v: f64) -> Sample {
 
 /// Evaluates two adjacent texels of Carrara marble tiles along row `v`,
 /// bit-identical to [`marble_sample`].
+#[cfg(not(all(target_arch = "wasm32", not(target_feature = "simd128"))))]
 #[inline]
 fn marble_sample_x2(noise: &Noise, u: [f64; 2], v: f64) -> [Sample; 2] {
     let uv = F64x2::from_array(u);
@@ -120,13 +124,20 @@ fn marble_sample_x2(noise: &Noise, u: [f64; 2], v: f64) -> [Sample; 2] {
 /// occlusion mapping. Vectorised two texels at a time via [`F64x2`].
 pub fn marble(seed: u64, size: u32) -> Result<MaterialMaps, TextureError> {
     let noise = Noise::new(seed);
-    MaterialMaps::bake_pairs(
-        size,
-        TILE_METRES,
-        |_| (),
-        |_, u, v| marble_sample_x2(&noise, u, v),
-        |_, u, v| marble_sample(&noise, u, v),
-    )
+    #[cfg(all(target_arch = "wasm32", not(target_feature = "simd128")))]
+    {
+        MaterialMaps::bake(size, TILE_METRES, |u, v| marble_sample(&noise, u, v))
+    }
+    #[cfg(not(all(target_arch = "wasm32", not(target_feature = "simd128"))))]
+    {
+        MaterialMaps::bake_pairs(
+            size,
+            TILE_METRES,
+            |_| (),
+            |_, u, v| marble_sample_x2(&noise, u, v),
+            |_, u, v| marble_sample(&noise, u, v),
+        )
+    }
 }
 
 /// A `size × size` tile of speckled granite tiles covering 1 m × 1 m:
@@ -276,24 +287,43 @@ mod tests {
     }
 
     /// Advisory acceptance value (`marble_512_generation_time`): baking a
-    /// 512×512 Carrara marble tile succeeds within the 150 ms native release
-    /// budget and produces a non-empty recessed grout height range.
+    /// 512×512 Carrara marble tile produces the expected dimensions and
+    /// recessed grout height range, and stays within a machine-independent
+    /// same-run ratio against the reference work loop (replacing the previous
+    /// fixed 150 ms release budget). The ratio is not identical across chips:
+    /// about 48× on Apple silicon but about 85× on the x86_64 reference
+    /// machine (GitHub's runner), so the limit is set from x86_64 with the
+    /// same ~1.6× headroom.
     #[test]
     fn marble_512_generation_time() {
-        let t0 = std::time::Instant::now();
-        let Ok(m) = marble(1, 512) else {
-            panic!("512 marble bake failed")
-        };
-        let elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
+        const REF_ITERS: u32 = 2_000_000;
+        // Calibrated on the x86_64 reference machine (~85× uncontended,
+        // ~1.6× headroom); was 80×, which sat at x86's baseline and failed
+        // whenever the reference loop ran uncontended.
+        const MAX_RATIO: f64 = 135.0;
+        let mut last = None;
+        let measurement = simbiguity_core::timing::measure_interleaved_ratio(
+            3,
+            || {
+                let Ok(m) = marble(1, 512) else {
+                    panic!("512 marble bake failed")
+                };
+                last = Some(m);
+            },
+            || {
+                let _ = simbiguity_core::timing::reference_work_loop(REF_ITERS);
+            },
+        );
+        let m = last.expect("marble tile generated");
         assert_eq!((m.albedo.width, m.albedo.height), (512, 512));
         assert!(m.height_range > 0.003);
-        let budget_ms = 150.0;
-        #[cfg(not(debug_assertions))]
-        assert!(
-            elapsed_ms <= budget_ms,
-            "marble 512x512 took {elapsed_ms:.1} ms, expected <= {budget_ms} ms"
-        );
-        #[cfg(debug_assertions)]
-        let _ = (elapsed_ms, budget_ms);
+        if let Err(msg) = simbiguity_core::timing::check_ratio_budget(
+            &measurement,
+            MAX_RATIO,
+            cfg!(not(coverage)),
+            "marble_512_generation_time",
+        ) {
+            panic!("{msg}");
+        }
     }
 }

@@ -347,8 +347,10 @@ impl PipeState {
                     self.sediment_next[i] = 0.0;
                     continue;
                 }
-                let src_x = (x as f64 - self.vel_x[i] * dt / dx).clamp(0.0, max_x);
-                let src_y = (y as f64 - self.vel_y[i] * dt / dx).clamp(0.0, max_y);
+                let src_x =
+                    simbiguity_math::clamp_f64(x as f64 - self.vel_x[i] * dt / dx, 0.0, max_x);
+                let src_y =
+                    simbiguity_math::clamp_f64(y as f64 - self.vel_y[i] * dt / dx, 0.0, max_y);
                 let x0 = float::floor(src_x) as usize;
                 let y0 = float::floor(src_y) as usize;
                 let x1 = (x0 + 1).min(w - 1);

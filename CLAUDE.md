@@ -39,6 +39,30 @@ education. Work is driven by the plans in `.codeyam/plans/` (run them in their
   static checks and in the pre-commit hook).
 - No `unwrap()` in library code; each crate defines its own error enum.
 
+## Timing tests
+
+- **Regression guards** ("this code did not get slower") never assert on fixed
+  wall-clock milliseconds. Use `simbiguity_core::timing::measure_interleaved_ratio`
+  and `check_ratio_budget` to time the subject interleaved with a deterministic
+  reference loop in the same run and assert on the median ratio.
+- **Real-time target budgets** (60 fps / 16.7 ms interactive frame budgets and
+  sub-frame wall-clock targets) keep their absolute limits, are marked
+  `#[ignore = "realtime_budget"]` so parallel `cargo test --workspace` runs
+  cannot starve them, and are calibrated for the reference machine (~2.25 GHz
+  x86_64 single core). Run them serially as their own group:
+  ```sh
+  cargo test -p simbiguity-render -p simbiguity-render-wasm -p simbiguity-house-wasm -- --ignored --test-threads=1
+  ```
+- Every test that asserts on `Instant::now` or `CpuStopwatch` must be listed in
+  `TIMING_TEST_INVENTORY` (`repo-rules/src/timing_budget.rs`), enforced by
+  `cargo test -p repo-rules`.
+- **Open performance note (ocean 256²):** `ocean_256_step_cost`
+  (`crates/simbiguity-waves/src/cascades.rs`) now guards against regressions
+  via a ratio against a 6 × 256² reference 2D IFFT loop. Its original 2.0 ms
+  advisory target is roughly 12× below the ~24.5 ms measured at `opt-level = 3`
+  on a single 2.25 GHz core; closing that gap is left as an explicit future
+  decision rather than silently loosening or pursuing it here.
+
 ## Layout
 
 The crate layers and their rules are in `ARCHITECTURE.md` and enforced by

@@ -393,7 +393,7 @@ pub(crate) fn solve(
     if f.twist_mass > 0.0 && f.twist_radius > 0.0 {
         let spin = (solver[c.b].w - solver[c.a].w).dot(c.normal);
         let max = mu * total_n * f.twist_radius;
-        let new = (f.lambda_twist - spin * f.twist_mass).clamp(-max, max);
+        let new = simbiguity_math::clamp_f64(f.lambda_twist - spin * f.twist_mass, -max, max);
         let applied = new - f.lambda_twist;
         c.patch.lambda_twist = new;
         apply_angular(solver, c.a, c.b, c.normal * applied);

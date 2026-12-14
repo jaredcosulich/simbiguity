@@ -65,6 +65,7 @@ pub mod bevel;
 pub mod bvh;
 pub mod error;
 mod extrude;
+pub mod lightmap_uv;
 pub mod measure;
 pub mod ray;
 pub mod room;
@@ -75,8 +76,12 @@ pub mod transform;
 pub mod trimesh;
 
 pub use aabb::Aabb;
-pub use bvh::{Bvh, MeshBvh, MeshHit};
+pub use bvh::{Bvh, BvhNode, MeshBvh, MeshHit};
 pub use error::GeometryError;
+pub use lightmap_uv::{
+    count_overlapping_texels, pack_scene_lightmap_uvs, texel_density_bounds, unwrap_lightmap_uvs,
+    LightmapAtlasConfig, LightmapAtlasStats,
+};
 pub use ray::{Ray, TriangleHit};
 pub use room::{Opening, RoomMaterials, Wall};
 pub use sbmesh::SbmeshError;

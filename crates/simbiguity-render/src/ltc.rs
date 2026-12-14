@@ -218,7 +218,7 @@ fn build_fit_samples(n_dot_v: f64, alpha: f64) -> FitSamples {
     }
 
     let mag = mag_sum.clamp(1e-5, 1.0);
-    let fresnel = fres_sum.clamp(0.0, mag);
+    let fresnel = simbiguity_math::clamp_f64(fres_sum, 0.0, mag);
     let avg_dir = Vec3::new(avg.x, 0.0, avg.z.max(1e-4))
         .normalize()
         .unwrap_or(Vec3::Z);

@@ -42,6 +42,20 @@ uniform vec4 u_probeOrigin;
 uniform vec4 u_probeSpacing;
 uniform vec4 u_probeCounts;
 uniform sampler2D u_probes;
+uniform vec4 u_bakedParams;     // x light_count, z refl_mips, w refl_inner
+uniform vec4 u_bakedReflPos;    // xyz probe centre, w refl_tile
+uniform vec4 u_bakedBoxMin;     // xyz room box min
+uniform vec4 u_bakedBoxMax;     // xyz room box max
+uniform vec4 u_bakedVolCounts;  // w lm_height (refl strip y-offset in u_bakedAtlas)
+uniform vec4 u_bakedWeight0;
+uniform vec4 u_bakedWeight1;
+uniform vec4 u_bakedWeight2;
+uniform vec4 u_bakedWeight3;
+uniform vec4 u_bakedWeight4;
+uniform vec4 u_bakedWeight5;
+uniform vec4 u_bakedWeight6;
+uniform vec4 u_bakedWeight7;
+uniform highp sampler2DArray u_bakedAtlas;
 
 out vec4 o_color;
 
@@ -140,6 +154,60 @@ vec3 sample_sky_ibl(vec3 dir, float rough) {
   float m0 = floor(lod);
   float m1 = min(m0 + 1.0, mMax);
   return mix(sample_sky_ibl_mip(m0, dir), sample_sky_ibl_mip(m1, dir), lod - m0);
+}
+
+vec3 baked_weight(int k) {
+  if (k == 0) return u_bakedWeight0.rgb;
+  if (k == 1) return u_bakedWeight1.rgb;
+  if (k == 2) return u_bakedWeight2.rgb;
+  if (k == 3) return u_bakedWeight3.rgb;
+  if (k == 4) return u_bakedWeight4.rgb;
+  if (k == 5) return u_bakedWeight5.rgb;
+  if (k == 6) return u_bakedWeight6.rgb;
+  return u_bakedWeight7.rgb;
+}
+
+vec3 box_parallax_dir(vec3 p, vec3 r, vec3 bmin, vec3 bmax, vec3 c) {
+  vec3 safeR = vec3(
+    abs(r.x) < 1e-6 ? (r.x >= 0.0 ? 1e-6 : -1e-6) : r.x,
+    abs(r.y) < 1e-6 ? (r.y >= 0.0 ? 1e-6 : -1e-6) : r.y,
+    abs(r.z) < 1e-6 ? (r.z >= 0.0 ? 1e-6 : -1e-6) : r.z
+  );
+  vec3 invR = 1.0 / safeR;
+  vec3 t0 = (bmin - p) * invR;
+  vec3 t1 = (bmax - p) * invR;
+  vec3 tFar = max(t0, t1);
+  float tHit = max(min(tFar.x, min(tFar.y, tFar.z)), 0.0);
+  vec3 hit = p + r * tHit;
+  vec3 toHit = hit - c;
+  return dot(toHit, toHit) > 1e-12 ? normalize(toHit) : r;
+}
+
+vec3 baked_reflection(vec3 p, vec3 rDir, float rough) {
+  vec3 dir = box_parallax_dir(p, normalize(rDir), u_bakedBoxMin.xyz, u_bakedBoxMax.xyz, u_bakedReflPos.xyz);
+  float mMax = max(u_bakedParams.z - 1.0, 0.0);
+  float lod = clamp(rough, 0.0, 1.0) * mMax;
+  float m0 = floor(lod);
+  float m1 = min(m0 + 1.0, mMax);
+  float frac = lod - m0;
+  vec2 size = vec2(textureSize(u_bakedAtlas, 0).xy);
+  float inner = max(u_bakedParams.w, 2.0);
+  float tile = max(u_bakedReflPos.w, inner + 2.0);
+  float reflY0 = u_bakedVolCounts.w;
+  vec2 oct = oct_encode(dir) * 0.5 + 0.5;
+  vec2 uv0 = vec2(m0 * tile + 1.0 + oct.x * inner, reflY0 + 1.0 + oct.y * inner) / size;
+  vec2 uv1 = vec2(m1 * tile + 1.0 + oct.x * inner, reflY0 + 1.0 + oct.y * inner) / size;
+  vec3 sum = vec3(0.0);
+  int count = int(u_bakedParams.x + 0.5);
+  for (int k = 0; k < MAX_LIGHTS; k++) {
+    if (k >= count) break;
+    vec3 w = baked_weight(k);
+    if (w.r <= 0.0 && w.g <= 0.0 && w.b <= 0.0) continue;
+    vec3 c0 = textureLod(u_bakedAtlas, vec3(uv0, float(k)), 0.0).rgb;
+    vec3 c1 = textureLod(u_bakedAtlas, vec3(uv1, float(k)), 0.0).rgb;
+    sum += w * mix(c0, c1, frac);
+  }
+  return sum;
 }
 
 // screen_gi.rs `contact_shadow_visibility`: short fixed-step screen-space ray
@@ -241,11 +309,15 @@ void main() {
   float nv = clamp(dot(n, v), 0.0, 1.0);
   vec3 r = reflect(-v, n);
 
-  // Environment reflection stand-in: prefiltered GGX sky IBL outdoors (or where
-  // no probe grid reaches), probes indoors, or uniform ambient as fallback.
-  bool useSkyIbl = u_skySh6.w > 0.5 && u_skyIblParams.x > 0.5 && (u_skyIblParams.w > 0.5 || !probe_covers(p));
+  // Environment reflection stand-in: parallax-corrected per-light baked
+  // reflection probes when baked lighting is active, prefiltered GGX sky IBL
+  // outdoors, probes indoors, or uniform ambient as fallback.
+  bool useBakedRefl = u_bakedParams.x > 0.5 && u_bakedParams.z > 0.5;
+  bool useSkyIbl = !useBakedRefl && u_skySh6.w > 0.5 && u_skyIblParams.x > 0.5 && (u_skyIblParams.w > 0.5 || !probe_covers(p));
   vec3 reflected;
-  if (useSkyIbl) {
+  if (useBakedRefl) {
+    reflected = baked_reflection(p, r, rough) * u_exposure;
+  } else if (useSkyIbl) {
     reflected = sample_sky_ibl(r, rough) * u_exposure;
   } else {
     vec3 e = probe_covers(p) ? probe_irradiance(p, r) : vec3(u_ambient);

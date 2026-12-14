@@ -13,7 +13,6 @@ extern crate alloc;
 
 pub mod eval;
 
-use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
@@ -24,6 +23,21 @@ static mut LAST_ERR: String = String::new();
 
 unsafe fn clear_err() {
     LAST_ERR.clear();
+}
+
+fn turbid_error_str(err: &simbiguity_turbid::TurbidError) -> &'static str {
+    use simbiguity_turbid::TurbidError;
+    match err {
+        TurbidError::InvalidCoefficient { .. } => "invalid optical coefficient",
+        TurbidError::InvalidAnisotropy { .. } => "anisotropy g must lie in (-1, 1)",
+        TurbidError::InvalidRefractiveIndex { .. } => "refractive index must be >= 1",
+        TurbidError::InvalidDistance { .. } => "invalid distance parameter",
+        TurbidError::EmptyLayers => "layered slab must contain at least one layer",
+        TurbidError::WavelengthOutOfRange { .. } => "wavelength is out of tabulated range",
+        TurbidError::DimensionMismatch { .. } => "input dimension mismatch",
+        TurbidError::SingularWavelengths => "wavelength extinction matrix is singular",
+        TurbidError::InvalidSimulationConfig { reason } => reason,
+    }
 }
 
 unsafe fn fail(msg: impl Into<String>) -> u32 {
@@ -88,7 +102,7 @@ pub unsafe extern "C" fn turbid_slab_eval(
         &mut OUT_F64,
     ) {
         Ok(()) => 1,
-        Err(e) => fail(format!("{e}")),
+        Err(e) => fail(turbid_error_str(&e)),
     }
 }
 
@@ -116,7 +130,7 @@ pub unsafe extern "C" fn turbid_head_eval(
         &mut OUT_F64,
     ) {
         Ok(()) => 1,
-        Err(e) => fail(format!("{e}")),
+        Err(e) => fail(turbid_error_str(&e)),
     }
 }
 
@@ -134,6 +148,6 @@ pub unsafe extern "C" fn turbid_hand_eval(
     clear_err();
     match eval::eval_hand(thickness_mm, oxygenation, melanin, seed, &mut OUT_F64) {
         Ok(()) => 1,
-        Err(e) => fail(format!("{e}")),
+        Err(e) => fail(turbid_error_str(&e)),
     }
 }

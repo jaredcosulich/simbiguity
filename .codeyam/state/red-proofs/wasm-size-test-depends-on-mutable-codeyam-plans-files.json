@@ -1,0 +1,45 @@
+{
+  "provenAt": "2026-12-12T22:34:35Z",
+  "slug": "wasm-size-test-depends-on-mutable-codeyam-plans-files",
+  "paths": [],
+  "runScope": [
+    "scripts/wasm-size/report.js",
+    "site/integration/wasm-size.test.js"
+  ],
+  "neuters": [
+    {
+      "file": "scripts/wasm-size/report.js",
+      "find": "  return rows;",
+      "replace": "  return [];"
+    }
+  ],
+  "tests": {
+    "candidates_have_measured_savings": {
+      "withoutFix": "missing",
+      "withFix": "missing",
+      "established": {
+        "kind": "attestedByHand",
+        "method": "Neutered parseCandidateSavings in scripts/wasm-size/report.js (return rows -> return []) and ran node --test --test-name-pattern on site/integration/wasm-size.test.js (editor prove-red cannot target runner 'node' because targetedCommand is unconfigured)",
+        "evidence": "Without fix: 0 pass / 2 fail (parses Section 2 candidate savings table rows and edge cases failed with AssertionError 0 !== 4; candidates_have_measured_savings failed with AssertionError 'Expected at least 5 actionable candidates in docs/wasm-size-report.md, found 0'). After restoring return rows: 19 pass / 0 fail."
+      }
+    },
+    "parses Section 2 candidate savings table rows and edge cases": {
+      "withoutFix": "missing",
+      "withFix": "missing",
+      "established": {
+        "kind": "attestedByHand",
+        "method": "Neutered parseCandidateSavings in scripts/wasm-size/report.js (return rows -> return []) and ran node --test --test-name-pattern on site/integration/wasm-size.test.js (editor prove-red cannot target runner 'node' because targetedCommand is unconfigured)",
+        "evidence": "Without fix: 0 pass / 2 fail (parses Section 2 candidate savings table rows and edge cases failed with AssertionError 0 !== 4; candidates_have_measured_savings failed with AssertionError 'Expected at least 5 actionable candidates in docs/wasm-size-report.md, found 0'). After restoring return rows: 19 pass / 0 fail."
+      }
+    }
+  },
+  "proof": {
+    "verdict": "provenByHand",
+    "attested": [
+      "candidates_have_measured_savings",
+      "parses Section 2 candidate savings table rows and edge cases"
+    ],
+    "method": "Neutered parseCandidateSavings in scripts/wasm-size/report.js (return rows -> return []) and ran node --test --test-name-pattern on site/integration/wasm-size.test.js (editor prove-red cannot target runner 'node' because targetedCommand is unconfigured)",
+    "evidence": "Without fix: 0 pass / 2 fail (parses Section 2 candidate savings table rows and edge cases failed with AssertionError 0 !== 4; candidates_have_measured_savings failed with AssertionError 'Expected at least 5 actionable candidates in docs/wasm-size-report.md, found 0'). After restoring return rows: 19 pass / 0 fail."
+  }
+}

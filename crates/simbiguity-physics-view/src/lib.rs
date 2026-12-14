@@ -461,7 +461,8 @@ impl Default for PhysicsView {
 #[cfg(test)]
 mod tests {
     use super::*;
-    // Verifies view creation.
+    /// A freshly constructed `PhysicsView` starts with an empty scene graph
+    /// before any simulation world is synchronized into it.
     #[test]
     fn test_view() {
         let view = PhysicsView::new();

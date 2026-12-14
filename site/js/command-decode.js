@@ -52,6 +52,21 @@ export const UNIFORMS = Object.freeze([
   "u_shadowCascadeSplits",
   "u_shadowCascadeTexels",
   "u_shadowCascadeDir",
+  "u_bakedParams",
+  "u_bakedReflPos",
+  "u_bakedBoxMin",
+  "u_bakedBoxMax",
+  "u_bakedVolOrigin",
+  "u_bakedVolSpacing",
+  "u_bakedVolCounts",
+  "u_bakedWeight0",
+  "u_bakedWeight1",
+  "u_bakedWeight2",
+  "u_bakedWeight3",
+  "u_bakedWeight4",
+  "u_bakedWeight5",
+  "u_bakedWeight6",
+  "u_bakedWeight7",
 ]);
 
 /** The texture-id word meaning "no texture in this slot" (u32::MAX). */
@@ -100,7 +115,7 @@ function variableLengthOk(op, len) {
 }
 
 /** The variable-size opcodes. */
-const VARIABLE = new Set([9, 13, 21, 24, 30, 31, 32, 33, 34, 35]);
+const VARIABLE = new Set([9, 13, 21, 24, 30, 31, 32, 33, 34, 35, 38]);
 
 /** Thrown for a buffer this executor cannot replay. */
 export class CommandBufferError extends Error {
@@ -132,11 +147,14 @@ export function decodeCommands(words) {
     const variable = VARIABLE.has(op);
     const lengthOk = (op === 24 || op === 33 || op === 34)
       ? len >= 2 && words[p] * words[p + 1] * 4 === len - 2
-      : (op === 31 || op === 32)
-        ? len >= 2 && words[p] * words[p + 1] === len - 2
-        : op === 35
-          ? len >= 1 && words[p] > 0 && words[p] * words[p] * words[p] === len - 1
-          : variable ? variableLengthOk(op, len) : FIXED[op] === len;
+      : op === 38
+        ? len >= 3 && words[p + 2] >= 1 && words[p + 2] <= MAX_LIGHTS
+          && words[p] * words[p + 1] * words[p + 2] * 4 === len - 3
+        : (op === 31 || op === 32)
+          ? len >= 2 && words[p] * words[p + 1] === len - 2
+          : op === 35
+            ? len >= 1 && words[p] > 0 && words[p] * words[p] * words[p] === len - 1
+            : variable ? variableLengthOk(op, len) : FIXED[op] === len;
     if (!lengthOk) {
       if (FIXED[op] === undefined && !variable) throw new CommandBufferError(`unknown opcode ${op} at word ${i}`);
       throw new CommandBufferError(`bad length ${len} for opcode ${op} at word ${i}`);
@@ -199,6 +217,15 @@ export function decodeCommands(words) {
           throw new CommandBufferError(`shadow layer ${words[p + 1]} at word ${i}; layers are 0..${MAX_SHADOWS - 1}`);
         }
         out.push({ op: "shadowLayer", target: words[p], layer: words[p + 1] });
+        break;
+      case 38:
+        out.push({
+          op: "bakedAtlas",
+          width: words[p],
+          height: words[p + 1],
+          layers: words[p + 2],
+          texels: f32.subarray(p + 3, p + len),
+        });
         break;
     }
     i = p + len;

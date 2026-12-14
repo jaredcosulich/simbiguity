@@ -156,55 +156,47 @@ fn encode_ao(
         let ao_row = &mut ao.pixels[y * n * 4..(y + 1) * n * 4];
         let mr_row = &mut metal_rough.pixels[y * n * 4..(y + 1) * n * 4];
 
+        let write_ao =
+            |ao_row: &mut [u8], mr_row: &mut [u8], x: usize, near_sum: f64, wide_sum: f64| {
+                let b = eval(row[x], near_sum, wide_sum);
+                let o = x * 4;
+                ao_row[o] = b;
+                ao_row[o + 1] = b;
+                ao_row[o + 2] = b;
+                ao_row[o + 3] = 255;
+                mr_row[o] = b;
+            };
+        let write_wrapped = |ao_row: &mut [u8], mr_row: &mut [u8], x: usize| {
+            let xm1 = (x + n - 1) % n;
+            let xp1 = (x + 1) % n;
+            let xm2 = (x + n - r2) % n;
+            let xp2 = (x + r2) % n;
+            write_ao(
+                ao_row,
+                mr_row,
+                x,
+                row[xm1] + row[xp1] + row_m1[x] + row_p1[x],
+                row[xm2] + row[xp2] + row_m2[x] + row_p2[x],
+            );
+        };
+
         if n >= 5 {
             // Fast interior path with zero modulo divisions.
             for x in 2..n - 2 {
-                let b = eval(
-                    row[x],
+                write_ao(
+                    ao_row,
+                    mr_row,
+                    x,
                     row[x - 1] + row[x + 1] + row_m1[x] + row_p1[x],
                     row[x - 2] + row[x + 2] + row_m2[x] + row_p2[x],
                 );
-                let o = x * 4;
-                ao_row[o] = b;
-                ao_row[o + 1] = b;
-                ao_row[o + 2] = b;
-                ao_row[o + 3] = 255;
-                mr_row[o] = b;
             }
             for x in [0, 1, n - 2, n - 1] {
-                let xm1 = (x + n - 1) % n;
-                let xp1 = (x + 1) % n;
-                let xm2 = (x + n - r2) % n;
-                let xp2 = (x + r2) % n;
-                let b = eval(
-                    row[x],
-                    row[xm1] + row[xp1] + row_m1[x] + row_p1[x],
-                    row[xm2] + row[xp2] + row_m2[x] + row_p2[x],
-                );
-                let o = x * 4;
-                ao_row[o] = b;
-                ao_row[o + 1] = b;
-                ao_row[o + 2] = b;
-                ao_row[o + 3] = 255;
-                mr_row[o] = b;
+                write_wrapped(ao_row, mr_row, x);
             }
         } else {
             for x in 0..n {
-                let xm1 = (x + n - 1) % n;
-                let xp1 = (x + 1) % n;
-                let xm2 = (x + n - r2) % n;
-                let xp2 = (x + r2) % n;
-                let b = eval(
-                    row[x],
-                    row[xm1] + row[xp1] + row_m1[x] + row_p1[x],
-                    row[xm2] + row[xp2] + row_m2[x] + row_p2[x],
-                );
-                let o = x * 4;
-                ao_row[o] = b;
-                ao_row[o + 1] = b;
-                ao_row[o + 2] = b;
-                ao_row[o + 3] = 255;
-                mr_row[o] = b;
+                write_wrapped(ao_row, mr_row, x);
             }
         }
     }
@@ -236,6 +228,38 @@ fn finish_maps(
     }
 }
 
+/// Non-generic core of [`MaterialMaps::bake`], keeping one copy of the tile
+/// allocation, sRGB encoding and map-finalisation loop across all generators.
+#[inline(never)]
+fn bake_dyn(
+    size: u32,
+    tile_metres: f64,
+    f: &mut dyn FnMut(f64, f64) -> Sample,
+) -> Result<MaterialMaps, TextureError> {
+    check_size(size, size)?;
+    let n = size as usize;
+    let mut albedo = Image::new(size, size);
+    let mut metal_rough = Image::new(size, size);
+    let mut heights = Vec::with_capacity(n * n);
+    let inv = 1.0 / f64::from(size);
+    let srgb = SrgbEncoder::new();
+    for y in 0..size {
+        let v = (f64::from(y) + 0.5) * inv;
+        for x in 0..size {
+            let u = (f64::from(x) + 0.5) * inv;
+            let s = f(u, v);
+            write_texel(&mut albedo, &mut metal_rough, &mut heights, &srgb, x, y, s);
+        }
+    }
+    Ok(finish_maps(
+        albedo,
+        metal_rough,
+        &heights,
+        size,
+        tile_metres,
+    ))
+}
+
 impl MaterialMaps {
     /// Evaluates `f(u, v)` at every texel centre of a `size × size` tile
     /// covering `tile_metres × tile_metres` of surface, then packs the maps.
@@ -245,28 +269,7 @@ impl MaterialMaps {
         tile_metres: f64,
         mut f: impl FnMut(f64, f64) -> Sample,
     ) -> Result<MaterialMaps, TextureError> {
-        check_size(size, size)?;
-        let n = size as usize;
-        let mut albedo = Image::new(size, size);
-        let mut metal_rough = Image::new(size, size);
-        let mut heights = Vec::with_capacity(n * n);
-        let inv = 1.0 / f64::from(size);
-        let srgb = SrgbEncoder::new();
-        for y in 0..size {
-            let v = (f64::from(y) + 0.5) * inv;
-            for x in 0..size {
-                let u = (f64::from(x) + 0.5) * inv;
-                let s = f(u, v);
-                write_texel(&mut albedo, &mut metal_rough, &mut heights, &srgb, x, y, s);
-            }
-        }
-        Ok(finish_maps(
-            albedo,
-            metal_rough,
-            &heights,
-            size,
-            tile_metres,
-        ))
+        bake_dyn(size, tile_metres, &mut f)
     }
 
     /// Like [`Self::bake`], but evaluates two adjacent texels per call along

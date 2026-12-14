@@ -181,8 +181,65 @@ fn with_tank(h: u32, f: impl FnOnce(&mut TankSession) -> i32) -> i32 {
     )
 }
 
+fn push_u64(out: &mut String, mut n: u64) {
+    if n == 0 {
+        out.push('0');
+        return;
+    }
+    let mut buf = [0u8; 20];
+    let mut i = buf.len();
+    while n > 0 {
+        i -= 1;
+        buf[i] = b'0' + (n % 10) as u8;
+        n /= 10;
+    }
+    for &b in &buf[i..] {
+        out.push(b as char);
+    }
+}
+
+fn push_fixed3(out: &mut String, value: f64) {
+    if !value.is_finite() {
+        out.push_str("NaN");
+        return;
+    }
+    let abs = simbiguity_math::float::abs(value);
+    let scaled = simbiguity_math::float::round(abs * 1000.0) as u64;
+    if value < 0.0 && scaled != 0 {
+        out.push('-');
+    }
+    push_u64(out, scaled / 1000);
+    out.push('.');
+    let frac = scaled % 1000;
+    out.push((b'0' + (frac / 100) as u8) as char);
+    out.push((b'0' + ((frac / 10) % 10) as u8) as char);
+    out.push((b'0' + (frac % 10) as u8) as char);
+}
+
+pub(crate) fn wave_error_message(e: WaveError) -> String {
+    match e {
+        WaveError::InvalidParameter(what) => {
+            let mut s = String::from("invalid parameter: ");
+            s.push_str(what);
+            s
+        }
+        WaveError::CflViolated { courant, limit } => {
+            let mut s = String::from("time step too large: the wave would cross ");
+            push_fixed3(&mut s, courant);
+            s.push_str(" grid cells per step, but this scheme is only stable up to ");
+            push_fixed3(&mut s, limit);
+            s.push_str(". Shrink the time step or use a coarser grid.");
+            s
+        }
+        WaveError::StiffnessNeedsFixedEnds => {
+            String::from("stiffness needs both ends of the line to be fixed")
+        }
+        WaveError::OutOfBounds => String::from("position is outside the medium"),
+    }
+}
+
 fn refuse(e: WaveError) -> u32 {
-    fail(ERR_PARAM, e.to_string());
+    fail(ERR_PARAM, wave_error_message(e));
     0
 }
 

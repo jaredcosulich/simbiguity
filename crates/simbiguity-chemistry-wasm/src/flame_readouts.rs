@@ -11,13 +11,12 @@
 //!   "fuel": { "name": "…", "basis": "measured", "source": "…" } }
 //! ```
 
-use std::format;
 use std::string::String;
 
 use simbiguity_chemistry::flicker::{puffing_frequency, ROOM_KELVIN};
 use simbiguity_chemistry::{kelvin_to_celsius, Flame};
 use simbiguity_core::Simulation;
-use simbiguity_plot::json::{hex, push_item, quote};
+use simbiguity_plot::json::{hex, push_fixed, push_item, quote};
 
 use crate::flame_kind::{FlameChart, FlameKind};
 use crate::flame_picture::flame_colour;
@@ -27,23 +26,42 @@ use crate::readouts::{basis, span};
 /// Lumens in one candle's light: one candela in every direction, 4π.
 pub const CANDLE_LUMENS: f64 = 4.0 * core::f64::consts::PI;
 
+fn fixed_suffix(value: f64, decimals: u32, suffix: &str) -> String {
+    let mut out = String::with_capacity(16 + suffix.len());
+    push_fixed(&mut out, value, decimals);
+    out.push_str(suffix);
+    out
+}
+
 /// Formats a number of candles' light ("about 1 candle").
 pub fn candles(lumens: f64) -> String {
     let n = lumens / CANDLE_LUMENS;
+    let mut out = String::with_capacity(32);
+    push_fixed(&mut out, lumens, 1);
     if !(0.95..1.05).contains(&n) {
-        format!("{lumens:.1} lm (about {n:.1} candles)")
+        out.push_str(" lm (about ");
+        push_fixed(&mut out, n, 1);
+        out.push_str(" candles)");
     } else {
-        format!("{lumens:.1} lm (about 1 candle)")
+        out.push_str(" lm (about 1 candle)");
     }
+    out
 }
 
 /// The fuel left, in grams, and for a candle how much of it is left too.
 pub fn fuel_left_text(fuel_left: f64, candle_length: Option<f64>) -> String {
     let grams = fuel_left * 1000.0;
+    let mut out = String::with_capacity(32);
+    push_fixed(&mut out, grams, 1);
     match candle_length {
-        Some(l) => format!("{grams:.1} g ({:.1} cm of candle)", l * 100.0),
-        None => format!("{grams:.1} g"),
+        Some(l) => {
+            out.push_str(" g (");
+            push_fixed(&mut out, l * 100.0, 1);
+            out.push_str(" cm of candle)");
+        }
+        None => out.push_str(" g"),
     }
+    out
 }
 
 /// How long the fuel left lasts at the rate it is burning, or a dash for a
@@ -69,7 +87,7 @@ pub fn door_json(door: Option<bool>) -> &'static str {
 /// whose wick cannot be turned.
 pub fn wick_json(kind: FlameKind, setting: f64) -> String {
     if kind == FlameKind::Lamp {
-        format!("{setting:.2}")
+        fixed_suffix(setting, 2, "")
     } else {
         String::from("null")
     }
@@ -78,10 +96,12 @@ pub fn wick_json(kind: FlameKind, setting: f64) -> String {
 /// Formats a plume temperature above room temperature (`ROOM_KELVIN`):
 /// absolute Celsius plus the excess in kelvin, e.g. `"212 °C (+192 K)"`.
 pub fn plume_temp_text(excess: f64) -> String {
-    format!(
-        "{:.0} °C (+{excess:.0} K)",
-        kelvin_to_celsius(ROOM_KELVIN + excess)
-    )
+    let mut out = String::with_capacity(24);
+    push_fixed(&mut out, kelvin_to_celsius(ROOM_KELVIN + excess), 0);
+    out.push_str(" °C (+");
+    push_fixed(&mut out, excess, 0);
+    out.push_str(" K)");
+    out
 }
 
 /// The table rows, as a JSON list of `[what, how much]` pairs: light,
@@ -92,17 +112,23 @@ pub fn rows(flame: &Flame) -> String {
     let s = flame.state();
     let mut rows = String::new();
     let mut row = |name: &str, value: String| {
-        push_item(&mut rows, format!("[{},{}]", quote(name), quote(&value)));
+        let mut entry = String::with_capacity(name.len() + value.len() + 8);
+        entry.push('[');
+        entry.push_str(&quote(name));
+        entry.push(',');
+        entry.push_str(&quote(&value));
+        entry.push(']');
+        push_item(&mut rows, entry);
     };
     row("Light given", candles(s.luminous_flux));
-    row("Heat given", format!("{:.0} W", s.heat_output));
+    row("Heat given", fixed_suffix(s.heat_output, 0, " W"));
     row(
         "Colour temperature",
-        format!("{:.0} K", s.colour_temperature),
+        fixed_suffix(s.colour_temperature, 0, " K"),
     );
     row(
         "Burning",
-        format!("{:.2} g of fuel an hour", s.burn_rate * 3.6e6),
+        fixed_suffix(s.burn_rate * 3.6e6, 2, " g of fuel an hour"),
     );
     row(
         "Fuel left",
@@ -111,17 +137,20 @@ pub fn rows(flame: &Flame) -> String {
     row("Burns out in", burns_out_text(s.fuel_left, s.burn_rate));
     row(
         "Smoke",
-        format!("{:.1} mg of soot an hour", s.smoke_rate * 3.6e9),
+        fixed_suffix(s.smoke_rate * 3.6e9, 1, " mg of soot an hour"),
     );
     row(
         "Flicker",
-        format!("{:.1} Hz", puffing_frequency(flame.fuel().flame_diameter)),
+        fixed_suffix(puffing_frequency(flame.fuel().flame_diameter), 1, " Hz"),
     );
-    row("Lean", format!("{:.0}°", s.lean.to_degrees()));
-    row("Air at the flame", format!("{:.2} m/s", flame.air_speed()));
+    row("Lean", fixed_suffix(s.lean.to_degrees(), 0, "°"));
+    row(
+        "Air at the flame",
+        fixed_suffix(flame.air_speed(), 2, " m/s"),
+    );
     row(
         "Hot air rising 50 cm above",
-        format!("{:.2} m/s", flame.plume_speed(0.5)),
+        fixed_suffix(flame.plume_speed(0.5), 2, " m/s"),
     );
     let excess_10 = flame
         .plume_excess_temperature(0.10, ROOM_KELVIN)
@@ -132,7 +161,10 @@ pub fn rows(flame: &Flame) -> String {
     let radiant_10 = flame.radiant_flux(0.10).unwrap_or(0.0);
     row("Plume temperature 10 cm above", plume_temp_text(excess_10));
     row("Plume temperature 20 cm above", plume_temp_text(excess_20));
-    row("Radiant heat at 10 cm", format!("{radiant_10:.0} W/m²"));
+    row(
+        "Radiant heat at 10 cm",
+        fixed_suffix(radiant_10, 0, " W/m²"),
+    );
     rows
 }
 
@@ -144,26 +176,39 @@ pub fn json(view: &FlameView) -> String {
     let fuel = flame.fuel();
     let kind = view.kind();
     let rgb = flame_colour(s.colour_temperature);
-    format!(
-        "{{\"time\":{},\"axes\":{},\"secondAxes\":{},\"door\":{},\"wick\":{},\"lit\":{},\"colour\":\"{}\",\"rows\":[{}],\"fuel\":{{\"name\":{},\"basis\":\"{}\",\"source\":{}}}}}",
-        quote(&span(scene.time())),
-        quote(&kind.caption(FlameChart::Light)),
-        quote(&kind.caption(FlameChart::Second)),
-        door_json(scene.door_open()),
-        wick_json(kind, flame.setting()),
-        s.lit,
-        hex([rgb[0], rgb[1], rgb[2], 1.0]),
-        rows(flame),
-        quote(fuel.name),
-        basis(fuel.basis),
-        quote(fuel.source),
-    )
+    let row_list = rows(flame);
+    let mut out = String::with_capacity(256 + row_list.len());
+    out.push_str("{\"time\":");
+    out.push_str(&quote(&span(scene.time())));
+    out.push_str(",\"axes\":");
+    out.push_str(&quote(&kind.caption(FlameChart::Light)));
+    out.push_str(",\"secondAxes\":");
+    out.push_str(&quote(&kind.caption(FlameChart::Second)));
+    out.push_str(",\"door\":");
+    out.push_str(door_json(scene.door_open()));
+    out.push_str(",\"wick\":");
+    out.push_str(&wick_json(kind, flame.setting()));
+    out.push_str(",\"lit\":");
+    out.push_str(if s.lit { "true" } else { "false" });
+    out.push_str(",\"colour\":\"");
+    out.push_str(&hex([rgb[0], rgb[1], rgb[2], 1.0]));
+    out.push_str("\",\"rows\":[");
+    out.push_str(&row_list);
+    out.push_str("],\"fuel\":{\"name\":");
+    out.push_str(&quote(fuel.name));
+    out.push_str(",\"basis\":\"");
+    out.push_str(basis(fuel.basis));
+    out.push_str("\",\"source\":");
+    out.push_str(&quote(fuel.source));
+    out.push_str("}}");
+    out
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use simbiguity_chemistry::flame_scenes::household_candle;
+    use std::format;
 
     /// 12.6 lm is one candle's light (4π lumens); 126 lm is ten.
     #[test]

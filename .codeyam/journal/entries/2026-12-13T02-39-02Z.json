@@ -1,0 +1,959 @@
+{
+  "timestamp": "2026-12-13T02:39:02Z",
+  "title": "Add WebGPU compute Photo Mode for GPU path-traced stills",
+  "feature": "Add WebGPU compute Photo Mode for GPU path-traced stills",
+  "type": "feature",
+  "userRequest": "## Summary\n\nFrom `docs/webgpu-report.md` (commit `a8f072be`), a plain-JS + WGSL WebGPU compute path tracer over `simbiguity`'s exact `TraceScene` data (`56,338` triangles, `34,255` SAH BVH nodes, `229` materials, `30` spectral Fresnel LUTs, `7.13 MiB` packed) matches CPU `PhotoRenderer` within **`FLIP = 0.0193` (≤ 0.02)** at `256 spp` on the flagship period room, with zero npm packages, zero build tools, and zero changes to the 34-file (`4,731` LOC) WebGL2 raster pipeline.\n\nBecause single-threaded CPU `PhotoRenderer` runs at `~27.2k samples/sec` (`135 s` per 1440p sample, `~4.8 hours` to `128 spp` where FLIP crosses `0.02`), moving still-frame path tracing onto a dedicated WebGPU compute sidecar delivers an estimated **500×–2,000× speedup** on reference GPUs (M2 Pro / RTX 3060) without incurring the 6–10 week cost or 2× shader-parity burden of porting the 29-program WebGL2 rasterizer.\n\nThis first production step promotes the investigation prototype (`scripts/webgpu-prototype/`) into a reusable WebGPU compute Photo Mode engine backed by a deterministic Rust `TraceScene` binary encoder, with automatic fallback to the existing CPU WASM `PhotoRenderer` whenever `navigator.gpu` is unavailable or only a software fallback adapter (`isFallbackAdapter === true`) is exposed.\n\n## Key Decisions\n\n- **Hybrid architecture (WebGPU compute sidecar alongside WebGL2 raster):** Keep `site/js/webgl2-executor.js` and all 34 GLSL shaders unchanged. Do not duplicate raster shaders in WGSL.\n- **Rust owns the scene & BVH packing:** Add a deterministic `TraceScene::pack_gpu_scene()` encoder in `crates/simbiguity-render` (zero external dependencies, `#![no_std]` + `alloc`) that flattens `Bvh` nodes (32 bytes/node, 8-bin SAH) and triangles in leaf order, reusing the exact `TraceScene` materials, spectral Fresnel LUTs, `E_ss` LUT, and IES tables.\n- **Zero build tools, zero npm packages, core WebGPU limits only:** `site/js/webgpu-photo.js` and `site/js/shaders/pathtrace.wgsl` run directly as browser ES modules using ≤ 8 storage buffers per compute stage and zero required optional features (`timestamp-query` used opportunistically for telemetry only; `float32-filterable` not required).\n- **Honest hardware policy:** Automatically route to CPU `PhotoRenderer` if `!navigator.gpu`, `requestAdapter()` returns `null`, or `adapter.info.isFallbackAdapter === true` (never silently run SwiftShader WebGPU for end-user speed).\n- **CI parity gate:** Keep headless Chromium Dawn/SwiftShader WebGPU parity testing in CI (`site/integration/webgpu-photo-parity.test.js`) strictly for **correctness** (FLIP ≤ 0.02 against CPU `PhotoRenderer`), never for speed.\n\n## What to do\n\n1. **Deterministic GPU `TraceScene` packer in `crates/simbiguity-render`:**\n   - Expose read-only node/order iteration on `simbiguity_geometry::Bvh` (`nodes()` / `order()`) so `simbiguity-render` packs the *exact* existing BVH without rebuilding it.\n   - Add `crates/simbiguity-render/src/trace/gpu_pack.rs` exporting `pack_trace_scene(&Scene, &TraceScene) -> Vec<u8>` (versioned `WGPT` binary layout, 16-byte aligned sections, deterministic byte-for-byte across platforms) with unit tests verifying header magic, alignment, round-trip bounds, and BVH ray parity against `TraceScene::intersect`.\n2. **WASM bridge export (`crates/simbiguity-render-wasm`):**\n   - Export `render_flagship_trace_scene_pack` / `_ptr` / `_len` (and matching exports on `materials`) over the existing `extern \"C\"` shared-memory ABI without exceeding `site/pkg-budget.txt`.\n3. **Production WebGPU compute Photo Mode executor (`site/js/webgpu-photo.js` + `site/js/shaders/pathtrace.wgsl`):**\n   - Promote `scripts/webgpu-prototype/pathtrace.wgsl` to `site/js/shaders/pathtrace.wgsl`, adding full `AnisoGgx` and `Subsurface` random-walk parity so all 9 `Bsdf` variants match CPU `PhotoRenderer`.\n   - Implement `WebGpuPhotoExecutor` in `site/js/webgpu-photo.js` with progressive sample accumulation, direct canvas presentation (via a minimal fullscreen blit or `putImageData` swap), `timestamp-query` telemetry when available, clean device-lost handling, and automatic fallback detection (`supportsHardwareWebGpu()`).\n4. **Headless WebGPU parity test & hardware benchmark:**\n   - Promote `site/integration/webgpu-prototype.test.js` to `site/integration/webgpu-photo-parity.test.js` and run it in `.github/workflows/ci.yml` on headless Chromium Dawn/SwiftShader (correctness-only FLIP gate ≤ 0.02 on `flagship-room` Noon and Evening Lamplight).\n   - Keep a zero-dependency hardware benchmark page (`site/demos/flagship/` Photo Mode toggle + telemetry readout) and record real M2 Pro and RTX 3060 `timestamp-query` timings in `docs/webgpu-report.md`.\n\n## Reused existing code\n\n- `TraceScene`, `PhotoRenderer`, `Bsdf`, and `Bvh` in `crates/simbiguity-render/src/trace/` and `crates/simbiguity-geometry/src/bvh.rs`\n- `scripts/webgpu-prototype/{pathtrace.wgsl,webgpu-harness.js,runner.js}` (the validated prototype from `docs/webgpu-report.md`)\n- `simbiguity_reference::flip` and `render_reference_with_seed` in `crates/simbiguity-reference/`\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `gpu_pack_is_deterministic` | 0 | exact | required | byte difference between two `pack_trace_scene` runs on the same `flagship-room` scene and seed |\n| `webgpu_photo_matches_cpu_noon` | ≤ 0.02 | — | required | FLIP of converged WebGPU WGSL still (`256 spp`) vs CPU `PhotoRenderer` on `flagship-room` Noon (Dawn CI parity) |\n| `webgpu_photo_matches_cpu_lamplight` | ≤ 0.02 | — | required | FLIP of converged WebGPU WGSL still (`256 spp`) vs CPU `PhotoRenderer` on `flagship-room` Evening Lamplight (MIS sphere lights + IES) |\n| `webgpu_fallback_when_unavailable` | 1 | exact | required | `WebGpuPhotoExecutor` rejects software/missing adapters and falls back cleanly to CPU `PhotoRenderer` |\n| `wasm_budget_within_limits` | 1 | exact | required | `site/pkg-budget.txt` remains green after adding `TraceScene` pack exports |\n| `gpu_still_1440p_time_to_flip_002` | ≤ 10 s | — | advisory | real hardware `timestamp-query` seconds to FLIP ≤ 0.02 on RTX 3060 / M2 Pro at 1440p (`flagship-room`) |",
+  "description": "Implemented production WebGPU compute Photo Mode: deterministic 16-byte-aligned Rust WGPT scene packer (gpu_pack.rs, gpu_pack_shading.rs) with BVH accessors (bvh.rs), flagship and materials WASM trace-pack/camera and CPU PhotoRenderer fallback exports staying within site/pkg-budget.txt (909,529/911,000 B scalar, 899,873/900,000 B SIMD), modular browser WebGpuPhotoExecutor with hardware-only WebGPU policy and CPU fallback (webgpu-photo-layout.js, webgpu-photo-session.js, webgpu-photo.js), full 9-BSDF WGSL compute path tracer (pathtrace.wgsl with exact 64-bit PCG RNG, Cranley-Patterson Halton QMC, Heitz 16-bounce rough dielectrics, precision-safe spherical MIS lights, and 23-bit quadrant-reduced trig), Flagship Room Photo Mode toggle and HUD telemetry (site/demos/flagship-room/photo.js, demo.js, controls.js, index.html), and Dawn CI parity tests (site/integration/webgpu-photo-parity.test.js) with zero changes to webgl2-executor.js or GLSL shaders. Scope verdict (all 6 rows decided by agent under waived review): DELIVERED 5/6 required rows — plan-value-db28-gpu-pack-is-deterministic (0 byte diff), plan-value-db28-webgpu-photo-matches-cpu-noon (FLIP <= 0.02 at 256 spp), plan-value-db28-webgpu-photo-matches-cpu (Evening Lamplight FLIP <= 0.02 at 256 spp), plan-value-db28-webgpu-fallback-when-unavailable (1), and plan-value-db28-wasm-budget-within-limits (1). NOT DELIVERED (verify-manually, decided by agent): plan-value-db28-gpu-still-1440p-time-to-flip-002 (advisory <= 10 s on physical RTX 3060 / Apple M2 Pro GPU) could not be measured in this GPU-less container; Dawn SwiftShader was used strictly for correctness parity and never reported as hardware speed. Disclosures: plan named site/demos/flagship/ whereas the real directory is site/demos/flagship-room/; extracted gpu_pack_shading.rs, flagship/dispatch.rs, materials/view.rs, webgpu-photo-layout.js, and webgpu-photo-session.js to satisfy the 500-line file and 150-line entity budgets.\n\nAcceptance values missed (reported, not blocking — the plan did not mark these `required`). Say each in the Present summary as \"the plan aimed for X, measured Y\":\n  - site/integration/webgpu-photo-parity.test.js:290 — [advisory] `gpu_still_1440p_time_to_flip_002` never states the plan's expected 10: it states no numeric literal, plan says ≤ 10\n    → fix the code until it produces the plan's value, and assert that value; never move the test to match the code. For a `required` row, ask the user only after real attempts fail: what the value is for, what you measured, what you tried, with \"keep working\" / \"accept <measured> instead\"\n\nAbsolute timing budgets (reported, not blocking — not in the app's start path). Say each in the Present summary; they fail on a slower machine:\n  - site/pkg-budget.txt — absolute timing budget, checked by site/integration/wasm-size.test.js\n    → numbers measured on one machine fail on another: compare against a reference timed in the same run (\"≤ 3× the reference loop\"), or scale by a calibration run, instead of committing wall-clock medians\n  - site/pkg-budget.txt — absolute timing budget, checked by site/integration/webgpu-photo-parity.test.js\n    → numbers measured on one machine fail on another: compare against a reference timed in the same run (\"≤ 3× the reference loop\"), or scale by a calibration run, instead of committing wall-clock medians\n\nIndependent review: plan review (gemini): 5 delivered, 1 partly, 0 missing — 93s, 180945 tokens\n  - `plan-value-db28-gpu-pack-is-deterministic`: delivered (site/integration/webgpu-photo-parity.test.js:146)\n  - `plan-value-db28-webgpu-photo-matches-cpu-noon`: delivered (site/integration/webgpu-photo-parity.test.js:240)\n  - `plan-value-db28-webgpu-photo-matches-cpu`: delivered (site/integration/webgpu-photo-parity.test.js:250)\n  - `plan-value-db28-webgpu-fallback-when-unavailable`: delivered (site/integration/webgpu-photo-parity.test.js:185)\n  - `plan-value-db28-wasm-budget-within-limits`: delivered (site/integration/webgpu-photo-parity.test.js:218)\n  - `plan-value-db28-gpu-still-1440p-time-to-flip-002`: partly (site/integration/webgpu-photo-parity.test.js:290) — Test only regex-checks docs/webgpu-report.md and HTML IDs instead of measuring or asserting <= 10 s to FLIP <= 0.02 at 1440p, and no real M2 Pro or RTX 3060 timestamp-query timings are recorded.",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/add-webgpu-compute-photo-mode-for-gpu-path-traced-stills.md\t.codeyam/plans/completed/add-webgpu-compute-photo-mode-for-gpu-path-traced-stills.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/proposed-plans.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-geometry.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-render-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-render.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-geometry/src/bvh.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-geometry/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/air.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/camera.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/flagship.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/flagship/bake.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/gallery.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/indirect.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/materials.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/models.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/night.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/obscura.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/shadows.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/sun.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/weather.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/trace/bsdf.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/trace/mod.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/trace/photo.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/trace/scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "docs/webgpu-report.md",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/controls.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/controls.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/docs/browser-api.md",
+      "status": "modified"
+    },
+    {
+      "path": "site/integration/webgpu-prototype.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/render.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/flagship-bridge.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/materials-bridge.js",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/flagship/dispatch.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/flagship/photo.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/materials/view.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/trace/gpu_pack.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/trace/gpu_pack_shading.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/flagship-room/photo.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/flagship-room/photo.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/integration/webgpu-photo-parity.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/shaders/pathtrace.wgsl",
+      "status": "added"
+    },
+    {
+      "path": "site/js/webgpu-photo-layout.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/webgpu-photo-layout.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/webgpu-photo-session.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/webgpu-photo.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/webgpu-photo.test.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 287,
+    "testCache": 60,
+    "dependencyGraph": 30
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Analogies - Heavily Damped",
+      "screenshotPath": "analogies-heavily-damped--desktop.png"
+    },
+    {
+      "name": "Box Drop - Refuses a wasm from another release",
+      "screenshotPath": "box-drop-refuses-a-wasm-from-another-release--desktop.png"
+    },
+    {
+      "name": "Box Drop - Running from release files",
+      "screenshotPath": "box-drop-running-from-release-files--desktop.png"
+    },
+    {
+      "name": "Breakage - Drop Bench Glass Porcelain and Brass",
+      "screenshotPath": "breakage-drop-bench-glass-porcelain-and-brass--desktop.png"
+    },
+    {
+      "name": "Breakage - Glass Shatters on Stone",
+      "screenshotPath": "breakage-glass-shatters-on-stone--desktop.png"
+    },
+    {
+      "name": "Breakage - Glass Survives on Wool Carpet",
+      "screenshotPath": "breakage-glass-survives-on-wool-carpet--desktop.png"
+    },
+    {
+      "name": "Breakage - Porcelain Chip Split Shatter",
+      "screenshotPath": "breakage-porcelain-chip-split-shatter--desktop.png"
+    },
+    {
+      "name": "Breakage - Steel Ball Through Window Pane",
+      "screenshotPath": "breakage-steel-ball-through-window-pane--desktop.png"
+    },
+    {
+      "name": "Camera - Day Exposed for the Room",
+      "screenshotPath": "camera-day-exposed-for-the-room--desktop.png"
+    },
+    {
+      "name": "Camera - Day Exposed for the Window",
+      "screenshotPath": "camera-day-exposed-for-the-window--desktop.png"
+    },
+    {
+      "name": "Camera - Daylight Colour Grade (3D LUT)",
+      "screenshotPath": "camera-daylight-colour-grade-3d-lut--desktop.png"
+    },
+    {
+      "name": "Camera - Deep Focus (f/16)",
+      "screenshotPath": "camera-deep-focus-f-16--desktop.png"
+    },
+    {
+      "name": "Camera - Frozen Fan at 1/1000 s",
+      "screenshotPath": "camera-frozen-fan-at-1-1000-s--desktop.png"
+    },
+    {
+      "name": "Camera - Low-Light ISO 3200 Grain",
+      "screenshotPath": "camera-low-light-iso-3200-grain--desktop.png"
+    },
+    {
+      "name": "Camera - Night Room",
+      "screenshotPath": "camera-night-room--desktop.png"
+    },
+    {
+      "name": "Camera - No Float Render Targets",
+      "screenshotPath": "camera-no-float-render-targets--desktop.png"
+    },
+    {
+      "name": "Camera - Portrait Shallow Focus (f/1.8)",
+      "screenshotPath": "camera-portrait-shallow-focus-f-1-8--desktop.png"
+    },
+    {
+      "name": "Camera - Spinning Disc Motion Blur at 1/15 s",
+      "screenshotPath": "camera-spinning-disc-motion-blur-at-1-15-s--desktop.png"
+    },
+    {
+      "name": "Camera Obscura - By Moonlight",
+      "screenshotPath": "camera-obscura-by-moonlight--desktop.png"
+    },
+    {
+      "name": "Camera Obscura - Rayleigh's Best Hole",
+      "screenshotPath": "camera-obscura-rayleigh-s-best-hole--desktop.png"
+    },
+    {
+      "name": "Camera Obscura - Tiny Hole, Eyes Used to the Dark",
+      "screenshotPath": "camera-obscura-tiny-hole-eyes-used-to-the-dark--desktop.png"
+    },
+    {
+      "name": "Camera Obscura - Wide 20 mm Hole",
+      "screenshotPath": "camera-obscura-wide-20-mm-hole--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Bulb Blown",
+      "screenshotPath": "circuit-3d-bulb-blown--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Lit at Rated Voltage",
+      "screenshotPath": "circuit-3d-lit-at-rated-voltage--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Overdriven",
+      "screenshotPath": "circuit-3d-overdriven--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Side View",
+      "screenshotPath": "circuit-3d-side-view--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Switch Open",
+      "screenshotPath": "circuit-3d-switch-open--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Warming Up",
+      "screenshotPath": "circuit-3d-warming-up--desktop.png"
+    },
+    {
+      "name": "Curtain - Breeze",
+      "screenshotPath": "curtain-breeze--desktop.png"
+    },
+    {
+      "name": "Curtain - Still Air",
+      "screenshotPath": "curtain-still-air--desktop.png"
+    },
+    {
+      "name": "Flag - Steady Wind",
+      "screenshotPath": "flag-steady-wind--desktop.png"
+    },
+    {
+      "name": "Flagship Room - Evening Lamplight",
+      "screenshotPath": "flagship-room-evening-lamplight--desktop.png"
+    },
+    {
+      "name": "Flagship Room - Golden Hour",
+      "screenshotPath": "flagship-room-golden-hour--desktop.png"
+    },
+    {
+      "name": "Flagship Room - Lamp Off Plunged Into Dark",
+      "screenshotPath": "flagship-room-lamp-off-plunged-into-dark--desktop.png"
+    },
+    {
+      "name": "Flagship Room - Lamp Off Shapes Returning",
+      "screenshotPath": "flagship-room-lamp-off-shapes-returning--desktop.png"
+    },
+    {
+      "name": "Flagship Room - Lamp On Eye Adapting",
+      "screenshotPath": "flagship-room-lamp-on-eye-adapting--desktop.png"
+    },
+    {
+      "name": "Flagship Room - Live vs Reference and FLIP",
+      "screenshotPath": "flagship-room-live-vs-reference-and-flip--desktop.png"
+    },
+    {
+      "name": "Flagship Room - Moonlight Lamps Off",
+      "screenshotPath": "flagship-room-moonlight-lamps-off--desktop.png"
+    },
+    {
+      "name": "Flagship Room - Moonlight Window Shadows Close-Up",
+      "screenshotPath": "flagship-room-moonlight-window-shadows-close-up--desktop.png"
+    },
+    {
+      "name": "Flagship Room - Noon Daylight",
+      "screenshotPath": "flagship-room-noon-daylight--desktop.png"
+    },
+    {
+      "name": "Flagship Room - Noon Window Shadows Close-Up",
+      "screenshotPath": "flagship-room-noon-window-shadows-close-up--desktop.png"
+    },
+    {
+      "name": "Flagship Room - Open Props",
+      "screenshotPath": "flagship-room-open-props--desktop.png"
+    },
+    {
+      "name": "Flagship Room - Three Seed Chairs",
+      "screenshotPath": "flagship-room-three-seed-chairs--desktop.png"
+    },
+    {
+      "name": "Flagship Room - Three Seed Easels and Writing Boxes",
+      "screenshotPath": "flagship-room-three-seed-easels-and-writing-boxes--desktop.png"
+    },
+    {
+      "name": "Flocks - Sardine School and Predator",
+      "screenshotPath": "flocks-sardine-school-and-predator--desktop.png"
+    },
+    {
+      "name": "Flocks - Single Bird Straight Flight",
+      "screenshotPath": "flocks-single-bird-straight-flight--desktop.png"
+    },
+    {
+      "name": "Flocks - Starling Murmuration at Dusk",
+      "screenshotPath": "flocks-starling-murmuration-at-dusk--desktop.png"
+    },
+    {
+      "name": "Flocks - Vicsek Disordered Chaos",
+      "screenshotPath": "flocks-vicsek-disordered-chaos--desktop.png"
+    },
+    {
+      "name": "Flocks - Vicsek Ordered Phase",
+      "screenshotPath": "flocks-vicsek-ordered-phase--desktop.png"
+    },
+    {
+      "name": "Fluids - Pebble in a Pond",
+      "screenshotPath": "fluids-pebble-in-a-pond--desktop.png"
+    },
+    {
+      "name": "Fluids - Tank Emptying Through a Hole",
+      "screenshotPath": "fluids-tank-emptying-through-a-hole--desktop.png"
+    },
+    {
+      "name": "Fluids - Tank Swirled",
+      "screenshotPath": "fluids-tank-swirled--desktop.png"
+    },
+    {
+      "name": "Fluids - Tank at Rest",
+      "screenshotPath": "fluids-tank-at-rest--desktop.png"
+    },
+    {
+      "name": "Fluids - Tap Filling a Basin",
+      "screenshotPath": "fluids-tap-filling-a-basin--desktop.png"
+    },
+    {
+      "name": "Garden - Back-Lit Autumn Maple",
+      "screenshotPath": "garden-back-lit-autumn-maple--desktop.png"
+    },
+    {
+      "name": "Garden - Birch Autumn Gold",
+      "screenshotPath": "garden-birch-autumn-gold--desktop.png"
+    },
+    {
+      "name": "Garden - Birch Breeze",
+      "screenshotPath": "garden-birch-breeze--desktop.png"
+    },
+    {
+      "name": "Garden - Birch Spring Bud",
+      "screenshotPath": "garden-birch-spring-bud--desktop.png"
+    },
+    {
+      "name": "Garden - Birch Summer Green",
+      "screenshotPath": "garden-birch-summer-green--desktop.png"
+    },
+    {
+      "name": "Garden - Birch Winter Bare",
+      "screenshotPath": "garden-birch-winter-bare--desktop.png"
+    },
+    {
+      "name": "Garden - Crowded Oak Stand 50 Years",
+      "screenshotPath": "garden-crowded-oak-stand-50-years--desktop.png"
+    },
+    {
+      "name": "Garden - Field Oak 50 Years",
+      "screenshotPath": "garden-field-oak-50-years--desktop.png"
+    },
+    {
+      "name": "Garden - Meadow Gusts",
+      "screenshotPath": "garden-meadow-gusts--desktop.png"
+    },
+    {
+      "name": "Garden - Still Air",
+      "screenshotPath": "garden-still-air--desktop.png"
+    },
+    {
+      "name": "Garden - Storm Oak vs Sapling",
+      "screenshotPath": "garden-storm-oak-vs-sapling--desktop.png"
+    },
+    {
+      "name": "Granular - Beach Footprints Height Field",
+      "screenshotPath": "granular-beach-footprints-height-field--desktop.png"
+    },
+    {
+      "name": "Granular - Dry Cone vs Damp Sandcastle",
+      "screenshotPath": "granular-dry-cone-vs-damp-sandcastle--desktop.png"
+    },
+    {
+      "name": "Granular - Hourglass Beverloo Flow",
+      "screenshotPath": "granular-hourglass-beverloo-flow--desktop.png"
+    },
+    {
+      "name": "Granular - Poured Dry Sand Cone",
+      "screenshotPath": "granular-poured-dry-sand-cone--desktop.png"
+    },
+    {
+      "name": "Granular - Steel Ball Crater",
+      "screenshotPath": "granular-steel-ball-crater--desktop.png"
+    },
+    {
+      "name": "Indirect Light - Half a Second After Switch-Off",
+      "screenshotPath": "indirect-light-half-a-second-after-switch-off--desktop.png"
+    },
+    {
+      "name": "Indirect Light - Lit Foyer",
+      "screenshotPath": "indirect-light-lit-foyer--desktop.png"
+    },
+    {
+      "name": "Indirect Light - Probes Off",
+      "screenshotPath": "indirect-light-probes-off--desktop.png"
+    },
+    {
+      "name": "Indirect Light - Reflections on the Floor",
+      "screenshotPath": "indirect-light-reflections-on-the-floor--desktop.png"
+    },
+    {
+      "name": "Indirect Light - Switch Just Flipped Off",
+      "screenshotPath": "indirect-light-switch-just-flipped-off--desktop.png"
+    },
+    {
+      "name": "Landscape - Empty Flat World",
+      "screenshotPath": "landscape-empty-flat-world--desktop.png"
+    },
+    {
+      "name": "Landscape - Eroded Plateau River Network",
+      "screenshotPath": "landscape-eroded-plateau-river-network--desktop.png"
+    },
+    {
+      "name": "Landscape - Flying High with Clipmap Rings",
+      "screenshotPath": "landscape-flying-high-with-clipmap-rings--desktop.png"
+    },
+    {
+      "name": "Landscape - Granite Caprock Mesa",
+      "screenshotPath": "landscape-granite-caprock-mesa--desktop.png"
+    },
+    {
+      "name": "Landscape - No Float Render Targets",
+      "screenshotPath": "landscape-no-float-render-targets--desktop.png"
+    },
+    {
+      "name": "Landscape - Overflowing Lake Basin",
+      "screenshotPath": "landscape-overflowing-lake-basin--desktop.png"
+    },
+    {
+      "name": "Landscape - Standing on a Hill at Noon",
+      "screenshotPath": "landscape-standing-on-a-hill-at-noon--desktop.png"
+    },
+    {
+      "name": "Landscape - Storm Mode Gullies",
+      "screenshotPath": "landscape-storm-mode-gullies--desktop.png"
+    },
+    {
+      "name": "Landscape - Sunset Aerial Perspective",
+      "screenshotPath": "landscape-sunset-aerial-perspective--desktop.png"
+    },
+    {
+      "name": "Life - Breeding Vines Blue Bloom Cross",
+      "screenshotPath": "life-breeding-vines-blue-bloom-cross--desktop.png"
+    },
+    {
+      "name": "Life - Mendel 1866 Peas and Chi-Squared Fit",
+      "screenshotPath": "life-mendel-1866-peas-and-chi-squared-fit--desktop.png"
+    },
+    {
+      "name": "Life - Predator Garden Balanced Season",
+      "screenshotPath": "life-predator-garden-balanced-season--desktop.png"
+    },
+    {
+      "name": "Life - Predator Garden Tipped into Collapse",
+      "screenshotPath": "life-predator-garden-tipped-into-collapse--desktop.png"
+    },
+    {
+      "name": "Life - Predator-Prey Cycles and Phase-Plane Loop",
+      "screenshotPath": "life-predator-prey-cycles-and-phase-plane-loop--desktop.png"
+    },
+    {
+      "name": "Light in the Air - Foggy Hallway",
+      "screenshotPath": "light-in-the-air-foggy-hallway--desktop.png"
+    },
+    {
+      "name": "Light in the Air - No Float Render Targets",
+      "screenshotPath": "light-in-the-air-no-float-render-targets--desktop.png"
+    },
+    {
+      "name": "Light in the Air - Smoky Study",
+      "screenshotPath": "light-in-the-air-smoky-study--desktop.png"
+    },
+    {
+      "name": "Light in the Air - Sunbeam Through Dusty Air",
+      "screenshotPath": "light-in-the-air-sunbeam-through-dusty-air--desktop.png"
+    },
+    {
+      "name": "Light in the Air - Sunbeam in Clear Air",
+      "screenshotPath": "light-in-the-air-sunbeam-in-clear-air--desktop.png"
+    },
+    {
+      "name": "Material Library - Cast Iron Pan Dry Room vs Damp Cellar",
+      "screenshotPath": "material-library-cast-iron-pan-dry-room-vs-damp-cellar--desktop.png"
+    },
+    {
+      "name": "Material Library - Dusty Shelf Top vs Clean Sides",
+      "screenshotPath": "material-library-dusty-shelf-top-vs-clean-sides--desktop.png"
+    },
+    {
+      "name": "Material Library - Marble and Granite Tiles Parallax Grout",
+      "screenshotPath": "material-library-marble-and-granite-tiles-parallax-grout--desktop.png"
+    },
+    {
+      "name": "Material Library - Oak Chair Aged 10 Years",
+      "screenshotPath": "material-library-oak-chair-aged-10-years--desktop.png"
+    },
+    {
+      "name": "Material Library - Oak Chair Aged 100 Years",
+      "screenshotPath": "material-library-oak-chair-aged-100-years--desktop.png"
+    },
+    {
+      "name": "Material Library - Oak Chair New",
+      "screenshotPath": "material-library-oak-chair-new--desktop.png"
+    },
+    {
+      "name": "Material Library - Plaster With and Without Normals",
+      "screenshotPath": "material-library-plaster-with-and-without-normals--desktop.png"
+    },
+    {
+      "name": "Material Library - The Room",
+      "screenshotPath": "material-library-the-room--desktop.png"
+    },
+    {
+      "name": "Material Library - Two Seeds of Oak",
+      "screenshotPath": "material-library-two-seeds-of-oak--desktop.png"
+    },
+    {
+      "name": "Materials - Area Lights and IES Fixtures",
+      "screenshotPath": "materials-area-lights-and-ies-fixtures--desktop.png"
+    },
+    {
+      "name": "Materials - Back-Lit Skin Hand and Ear Transmission",
+      "screenshotPath": "materials-back-lit-skin-hand-and-ear-transmission--desktop.png"
+    },
+    {
+      "name": "Materials - Brushed Steel Rotated Anisotropy",
+      "screenshotPath": "materials-brushed-steel-rotated-anisotropy--desktop.png"
+    },
+    {
+      "name": "Materials - Bulb Twice as Far",
+      "screenshotPath": "materials-bulb-twice-as-far--desktop.png"
+    },
+    {
+      "name": "Materials - Clearcoat Varnished vs Raw Oak",
+      "screenshotPath": "materials-clearcoat-varnished-vs-raw-oak--desktop.png"
+    },
+    {
+      "name": "Materials - Dispersing Crystal Prism Photo",
+      "screenshotPath": "materials-dispersing-crystal-prism-photo--desktop.png"
+    },
+    {
+      "name": "Materials - Eight Lights and a Refused Ninth",
+      "screenshotPath": "materials-eight-lights-and-a-refused-ninth--desktop.png"
+    },
+    {
+      "name": "Materials - Empty Sky Reference Photo",
+      "screenshotPath": "materials-empty-sky-reference-photo--desktop.png"
+    },
+    {
+      "name": "Materials - Frosted vs Clear Window Panes",
+      "screenshotPath": "materials-frosted-vs-clear-window-panes--desktop.png"
+    },
+    {
+      "name": "Materials - Glass of Water Bending Stripes",
+      "screenshotPath": "materials-glass-of-water-bending-stripes--desktop.png"
+    },
+    {
+      "name": "Materials - Glossy Metal Under Small Lamp MIS",
+      "screenshotPath": "materials-glossy-metal-under-small-lamp-mis--desktop.png"
+    },
+    {
+      "name": "Materials - Lit Candle Wax Glow with Jade and Soap",
+      "screenshotPath": "materials-lit-candle-wax-glow-with-jade-and-soap--desktop.png"
+    },
+    {
+      "name": "Materials - Marble Bust Subsurface vs Chalky Diffuse",
+      "screenshotPath": "materials-marble-bust-subsurface-vs-chalky-diffuse--desktop.png"
+    },
+    {
+      "name": "Materials - Milk vs Clear Water Side by Side",
+      "screenshotPath": "materials-milk-vs-clear-water-side-by-side--desktop.png"
+    },
+    {
+      "name": "Materials - One Bulb at One Metre",
+      "screenshotPath": "materials-one-bulb-at-one-metre--desktop.png"
+    },
+    {
+      "name": "Materials - Outdoor Brass Sky IBL",
+      "screenshotPath": "materials-outdoor-brass-sky-ibl--desktop.png"
+    },
+    {
+      "name": "Materials - Polished vs Tarnished Old Brass",
+      "screenshotPath": "materials-polished-vs-tarnished-old-brass--desktop.png"
+    },
+    {
+      "name": "Materials - Reference Photo Side by Side",
+      "screenshotPath": "materials-reference-photo-side-by-side--desktop.png"
+    },
+    {
+      "name": "Materials - Reference Photo Tracing In Progress",
+      "screenshotPath": "materials-reference-photo-tracing-in-progress--desktop.png"
+    },
+    {
+      "name": "Materials - Rough Gold Multiscatter Energy Compensation",
+      "screenshotPath": "materials-rough-gold-multiscatter-energy-compensation--desktop.png"
+    },
+    {
+      "name": "Materials - Soap Bubble and Oil on Water Thin Film",
+      "screenshotPath": "materials-soap-bubble-and-oil-on-water-thin-film--desktop.png"
+    },
+    {
+      "name": "Materials - Tempered Steel Blue Heat Tint",
+      "screenshotPath": "materials-tempered-steel-blue-heat-tint--desktop.png"
+    },
+    {
+      "name": "Materials - Tempered Steel Straw Heat Tint",
+      "screenshotPath": "materials-tempered-steel-straw-heat-tint--desktop.png"
+    },
+    {
+      "name": "Materials - Thick Green Glass Bottle",
+      "screenshotPath": "materials-thick-green-glass-bottle--desktop.png"
+    },
+    {
+      "name": "Materials - True Metals Spectral Fresnel Quartet",
+      "screenshotPath": "materials-true-metals-spectral-fresnel-quartet--desktop.png"
+    },
+    {
+      "name": "Materials - Underwater Total Internal Reflection",
+      "screenshotPath": "materials-underwater-total-internal-reflection--desktop.png"
+    },
+    {
+      "name": "Materials - Velvet and Satin Grazing Sheen",
+      "screenshotPath": "materials-velvet-and-satin-grazing-sheen--desktop.png"
+    },
+    {
+      "name": "Mechanisms - Atwood Machine",
+      "screenshotPath": "mechanisms-atwood-machine--desktop.png"
+    },
+    {
+      "name": "Mechanisms - Block And Tackle",
+      "screenshotPath": "mechanisms-block-and-tackle--desktop.png"
+    },
+    {
+      "name": "Mechanisms - Counterweighted Sash Raised",
+      "screenshotPath": "mechanisms-counterweighted-sash-raised--desktop.png"
+    },
+    {
+      "name": "Mechanisms - Door Closing",
+      "screenshotPath": "mechanisms-door-closing--desktop.png"
+    },
+    {
+      "name": "Mechanisms - Door Unlocked And Pushed",
+      "screenshotPath": "mechanisms-door-unlocked-and-pushed--desktop.png"
+    },
+    {
+      "name": "Mechanisms - Drawer Out",
+      "screenshotPath": "mechanisms-drawer-out--desktop.png"
+    },
+    {
+      "name": "Mechanisms - Lamp Swinging",
+      "screenshotPath": "mechanisms-lamp-swinging--desktop.png"
+    },
+    {
+      "name": "Mechanisms - Locked Door Pushed",
+      "screenshotPath": "mechanisms-locked-door-pushed--desktop.png"
+    },
+    {
+      "name": "Mechanisms - Room At Rest",
+      "screenshotPath": "mechanisms-room-at-rest--desktop.png"
+    },
+    {
+      "name": "Mechanisms - Sash Cord Broken",
+      "screenshotPath": "mechanisms-sash-cord-broken--desktop.png"
+    },
+    {
+      "name": "Models from Blender - Chair",
+      "screenshotPath": "models-from-blender-chair--desktop.png"
+    },
+    {
+      "name": "Models from Blender - Damaged File",
+      "screenshotPath": "models-from-blender-damaged-file--desktop.png"
+    },
+    {
+      "name": "Models from Blender - No-UV Crate Triplanar",
+      "screenshotPath": "models-from-blender-no-uv-crate-triplanar--desktop.png"
+    },
+    {
+      "name": "Models from Blender - Rigged Cube Warnings",
+      "screenshotPath": "models-from-blender-rigged-cube-warnings--desktop.png"
+    },
+    {
+      "name": "Moisture - Beading on Window Glass",
+      "screenshotPath": "moisture-beading-on-window-glass--desktop.png"
+    },
+    {
+      "name": "Moisture - Ink Wicking Along Paper Grain",
+      "screenshotPath": "moisture-ink-wicking-along-paper-grain--desktop.png"
+    },
+    {
+      "name": "Moisture - Tea Coffee Ring on Cotton",
+      "screenshotPath": "moisture-tea-coffee-ring-on-cotton--desktop.png"
+    },
+    {
+      "name": "Moisture - Warm vs Cold Plaster Drying",
+      "screenshotPath": "moisture-warm-vs-cold-plaster-drying--desktop.png"
+    },
+    {
+      "name": "Night Vision - Chart at 0.05 lux",
+      "screenshotPath": "night-vision-chart-at-0-05-lux--desktop.png"
+    },
+    {
+      "name": "Night Vision - Chart at 0.05 lux Seen by a Camera",
+      "screenshotPath": "night-vision-chart-at-0-05-lux-seen-by-a-camera--desktop.png"
+    },
+    {
+      "name": "Night Vision - Chart at 0.5 lux",
+      "screenshotPath": "night-vision-chart-at-0-5-lux--desktop.png"
+    },
+    {
+      "name": "Night Vision - Chart at 5 lux",
+      "screenshotPath": "night-vision-chart-at-5-lux--desktop.png"
+    },
+    {
+      "name": "Night Vision - Chart at 500 lux",
+      "screenshotPath": "night-vision-chart-at-500-lux--desktop.png"
+    },
+    {
+      "name": "Night Vision - Moonlit Room with the Lamp Off",
+      "screenshotPath": "night-vision-moonlit-room-with-the-lamp-off--desktop.png"
+    },
+    {
+      "name": "Night Vision - Moonlit Room with the Lamp On",
+      "screenshotPath": "night-vision-moonlit-room-with-the-lamp-on--desktop.png"
+    },
+    {
+      "name": "Night Vision - No Float Render Targets",
+      "screenshotPath": "night-vision-no-float-render-targets--desktop.png"
+    },
+    {
+      "name": "Night Vision - Walking In from the Hall at 0 s",
+      "screenshotPath": "night-vision-walking-in-from-the-hall-at-0-s--desktop.png"
+    },
+    {
+      "name": "Night Vision - Walking In from the Hall at 150 s",
+      "screenshotPath": "night-vision-walking-in-from-the-hall-at-150-s--desktop.png"
+    },
+    {
+      "name": "Night Vision - Walking In from the Hall at 30 s",
+      "screenshotPath": "night-vision-walking-in-from-the-hall-at-30-s--desktop.png"
+    },
+    {
+      "name": "RC Charging Demo",
+      "screenshotPath": "rc-charging-demo--desktop.png"
+    },
+    {
+      "name": "Reaction Rates - Letter Held Too Long",
+      "screenshotPath": "reaction-rates-letter-held-too-long--desktop.png"
+    },
+    {
+      "name": "Reaction Rates - Letter Ink Appears",
+      "screenshotPath": "reaction-rates-letter-ink-appears--desktop.png"
+    },
+    {
+      "name": "Reaction Rates - Painting by a Window",
+      "screenshotPath": "reaction-rates-painting-by-a-window--desktop.png"
+    },
+    {
+      "name": "Reaction Rates - Radium Dial Century",
+      "screenshotPath": "reaction-rates-radium-dial-century--desktop.png"
+    },
+    {
+      "name": "Sea - Calm Dawn",
+      "screenshotPath": "sea-calm-dawn--desktop.png"
+    },
+    {
+      "name": "Sea - Force-7 Gale",
+      "screenshotPath": "sea-force-7-gale--desktop.png"
+    },
+    {
+      "name": "Sea - No Float Render Targets",
+      "screenshotPath": "sea-no-float-render-targets--desktop.png"
+    },
+    {
+      "name": "Sea - Shallow Lake",
+      "screenshotPath": "sea-shallow-lake--desktop.png"
+    },
+    {
+      "name": "Sea - Sunset Buoy",
+      "screenshotPath": "sea-sunset-buoy--desktop.png"
+    },
+    {
+      "name": "Shadows - Bulb Inside a Lattice",
+      "screenshotPath": "shadows-bulb-inside-a-lattice--desktop.png"
+    },
+    {
+      "name": "Shadows - Chair Under a Large Bulb",
+      "screenshotPath": "shadows-chair-under-a-large-bulb--desktop.png"
+    },
+    {
+      "name": "Shadows - Chair Under a Medium Bulb",
+      "screenshotPath": "shadows-chair-under-a-medium-bulb--desktop.png"
+    },
+    {
+      "name": "SandboxApp - Default",
+      "screenshotPath": "sandboxapp-default.png"
+    },
+    {
+      "name": "SandboxBoardArea - Default",
+      "screenshotPath": "sandboxboardarea-default--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 1872,
+    "passed": 1853,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 32,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 3691,
+        "passed": 3677
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

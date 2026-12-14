@@ -11,7 +11,9 @@ use crate::{
     MENDEL_ROUND_PEAS, MENDEL_WRINKLED_PEAS, MENDEL_YELLOW_PEAS,
 };
 
-// Starting at the interior coexistence equilibrium drifts by at most 1e-9 over 100 time units.
+/// Starting the classic Lotka-Volterra model at its interior coexistence
+/// equilibrium (`prey = 4`, `predators = 2.75`) drifts by at most `1e-9` over
+/// 100 time units.
 #[test]
 fn equilibrium_stays_put() {
     let mut sim = LotkaVolterra::classic(4.0, 2.75).unwrap();
@@ -24,7 +26,9 @@ fn equilibrium_stays_put() {
     assert!((sim.time() - 100.0).abs() <= 1e-9);
 }
 
-// A small orbit around equilibrium oscillates with the textbook period 2pi/sqrt(alpha*gamma) ~= 9.472.
+/// A small perturbation around the Lotka-Volterra equilibrium oscillates with
+/// the linearized textbook period `2*pi / sqrt(alpha * gamma) ≈ 9.472` within
+/// 1%.
 #[test]
 fn small_cycles_have_the_textbook_period() {
     let mut sim = LotkaVolterra::classic(4.02, 2.75).unwrap();
@@ -52,7 +56,8 @@ fn small_cycles_have_the_textbook_period() {
     );
 }
 
-// RK4 integration conserves the Lotka-Volterra Hamiltonian invariant within 1e-6 over 10 cycles.
+/// Fourth-order Runge-Kutta integration preserves the Lotka-Volterra
+/// Hamiltonian invariant to within `1e-6` relative drift across 10 full cycles.
 #[test]
 fn invariant_is_conserved() {
     let mut sim = LotkaVolterra::classic(6.0, 1.8).unwrap();
@@ -70,7 +75,9 @@ fn invariant_is_conserved() {
     );
 }
 
-// LotkaVolterra rejects invalid rates, negative populations, and bad dt, and obeys Simulation/Snapshot.
+/// `LotkaVolterra` rejects invalid rates, negative or NaN populations, and
+/// non-positive time steps, and obeys `Simulation::apply` and `Snapshot`
+/// restore identically.
 #[test]
 fn lotka_volterra_validation_and_simulation_traits() {
     assert_eq!(
@@ -159,7 +166,8 @@ fn lotka_volterra_validation_and_simulation_traits() {
     assert_eq!(sim, snap);
 }
 
-// Any garden population driven below 1 individual is clamped to 0 and never resurrects.
+/// Any Conservatory garden species driven below 1 individual is clamped to
+/// exact zero and never spontaneously resurrects on later steps.
 #[test]
 fn extinct_stays_extinct() {
     let mut g = Garden::conservatory(500.0, 0.5, 4.0).unwrap();
@@ -183,7 +191,9 @@ fn extinct_stays_extinct() {
     assert_eq!(collapsed.ladybirds(), 0.0);
 }
 
-// The balanced Conservatory garden persists across a 90-day season and obeys Simulation/Snapshot.
+/// The balanced three-species Conservatory garden survives a full 90-day
+/// season above the extinction threshold and supports input updates and
+/// `Snapshot` restore.
 #[test]
 fn garden_balanced_survives_season_and_validates_inputs() {
     let mut g = Garden::balanced().unwrap();
@@ -224,7 +234,9 @@ fn garden_balanced_survives_season_and_validates_inputs() {
     assert_eq!(g, snap);
 }
 
-// Garden::new rejects zero, negative, or non-finite rates, carrying capacity, and initial counts.
+/// `Garden::new` and `Garden::conservatory` reject zero, negative, or
+/// non-finite ecological rates, carrying capacities, and initial population
+/// counts with the offending parameter name.
 #[test]
 fn garden_rejects_invalid_parameters() {
     let base = GardenParams::conservatory();
@@ -306,7 +318,8 @@ fn garden_rejects_invalid_parameters() {
     );
 }
 
-// An Aa x Aa monohybrid cross produces an exact 3/4 dominant to 1/4 recessive phenotype ratio.
+/// A monohybrid `Aa x Aa` cross under complete dominance yields an exact 3/4
+/// dominant to 1/4 recessive phenotype ratio.
 #[test]
 fn monohybrid_cross_expects_three_to_one() {
     let gene = Gene::mendel_seed_shape();
@@ -321,7 +334,8 @@ fn monohybrid_cross_expects_three_to_one() {
     assert_eq!(ratios[1].1.as_f64(), 0.25);
 }
 
-// An unlinked AaBb x AaBb dihybrid cross enumerates exact 9/16, 3/16, 3/16, 1/16 ratios.
+/// An unlinked dihybrid `AaBb x AaBb` cross enumerates Mendel's exact
+/// `9/16 : 3/16 : 3/16 : 1/16` phenotype ratios summing to 1.
 #[test]
 fn dihybrid_cross_expects_nine_three_three_one() {
     let genes = [Gene::mendel_seed_shape(), Gene::mendel_seed_colour()];
@@ -341,7 +355,8 @@ fn dihybrid_cross_expects_nine_three_three_one() {
     assert_eq!(sum, 1.0);
 }
 
-// Incomplete dominance on Rr x Rr gives an exact 1/4 red, 1/2 pink, 1/4 white Punnett ratio.
+/// Incomplete dominance in a snapdragon `Rr x Rr` cross yields exact 1/4 red,
+/// 1/2 intermediate pink, and 1/4 white phenotype ratios.
 #[test]
 fn incomplete_dominance_gives_pink() {
     let snap = Gene::snapdragon_flower();
@@ -357,7 +372,8 @@ fn incomplete_dominance_gives_pink() {
     assert_eq!(ratios[2].1, Rational::raw(1, 4));
 }
 
-// 10 000 seeded Aa x Aa offspring scatter within 0.02 of the exact 0.75 dominant expectation.
+/// Sampling 10,000 seeded `Aa x Aa` offspring produces a dominant phenotype
+/// fraction within `±0.02` of the exact `0.75` Mendelian expectation.
 #[test]
 fn seeded_offspring_scatter_near_the_expectation() {
     let gene = Gene::mendel_seed_shape();
@@ -375,7 +391,8 @@ fn seeded_offspring_scatter_near_the_expectation() {
     );
 }
 
-// Identical seeds produce identical offspring genotype sequences across calls and Rng wrappers.
+/// Repeating an offspring draw with the same seed yields the exact same
+/// genotype sequence across both `offspring` and `offspring_with_rng`.
 #[test]
 fn same_seed_same_offspring() {
     let pa = Genotype::from_symbols("Bb").unwrap();
@@ -391,7 +408,9 @@ fn same_seed_same_offspring() {
     assert_eq!(first, third);
 }
 
-// Genotype canonicalization, Punnett squares, Rational reduction, and error guards work as specified.
+/// Genotype canonicalization (`bB` equals `Bb`), Punnett-square cell counts,
+/// `Rational` reduction, phenotype labels, and malformed-input guards all
+/// behave as specified.
 #[test]
 fn genetics_canonicalization_punnett_and_errors() {
     let vine = Gene::conservatory_bloom();
@@ -437,7 +456,8 @@ fn genetics_canonicalization_punnett_and_errors() {
     assert_eq!(ph.label(&genes), "round · green");
 }
 
-// Mendel's 1866 counts of 5474 round : 1850 wrinkled fit 3:1 with chi-squared near 0.263.
+/// Mendel's 1866 pea counts (5474 round vs 1850 wrinkled, and yellow vs green)
+/// fit the 3:1 Mendelian ratio with chi-squared values near 0.263 and 0.015.
 #[test]
 fn mendels_peas_fit_three_to_one() {
     let chi2 = chi_squared(&[MENDEL_ROUND_PEAS, MENDEL_WRINKLED_PEAS], &[3.0, 1.0]).unwrap();
@@ -454,7 +474,9 @@ fn mendels_peas_fit_three_to_one() {
     assert!((colour_chi2 - 0.015).abs() <= 0.005);
 }
 
-// chi_squared rejects empty or invalid inputs and LifeError formats clear diagnostic messages.
+/// `chi_squared` and `chi_squared_ratios` reject empty samples, mismatched
+/// lengths, and non-positive expected weights, and `LifeError` formats clear
+/// diagnostic messages.
 #[test]
 fn chi_squared_and_error_display_edges() {
     assert_eq!(chi_squared(&[], &[]), Err(LifeError::EmptySample));

@@ -102,8 +102,8 @@ pub(super) fn rotate(q: [f64; 4], v: Vec3) -> Vec3 {
 /// and their bilinear weights, clamped at the edges.
 pub(super) fn bilinear_taps(uv: [f64; 2]) -> ([usize; 4], [f64; 4]) {
     let n = INNER as f64;
-    let fx = ((uv[0] * 0.5 + 0.5) * n - 0.5).clamp(0.0, n - 1.0);
-    let fy = ((uv[1] * 0.5 + 0.5) * n - 0.5).clamp(0.0, n - 1.0);
+    let fx = simbiguity_math::clamp_f64((uv[0] * 0.5 + 0.5) * n - 0.5, 0.0, n - 1.0);
+    let fy = simbiguity_math::clamp_f64((uv[1] * 0.5 + 0.5) * n - 0.5, 0.0, n - 1.0);
     let (x0, y0) = (float::floor(fx) as usize, float::floor(fy) as usize);
     let (x1, y1) = ((x0 + 1).min(INNER - 1), (y0 + 1).min(INNER - 1));
     let (ax, ay) = (fx - x0 as f64, fy - y0 as f64);

@@ -7,12 +7,59 @@
 //! white ([`seen_hex`]). The light's own colour (how orange a candle is to
 //! a camera set for daylight) is shown separately ([`light_hex`]).
 
-use std::format;
 use std::string::String;
-use std::vec::Vec;
 
 use simbiguity_colour::cie::{light_xyz, to_srgb8};
 use simbiguity_colour::{adapt, surface_xyz, white_point, ColourError, Spectrum};
+
+const HEX: &[u8; 16] = b"0123456789abcdef";
+
+fn push_u64(out: &mut String, mut n: u64) {
+    if n == 0 {
+        out.push('0');
+        return;
+    }
+    let mut buf = [0u8; 20];
+    let mut i = buf.len();
+    while n > 0 {
+        i -= 1;
+        buf[i] = b'0' + (n % 10) as u8;
+        n /= 10;
+    }
+    for &b in &buf[i..] {
+        out.push(b as char);
+    }
+}
+
+/// Appends `value` formatted with `decimals` fractional digits without `core::fmt`.
+pub(crate) fn push_fixed(out: &mut String, value: f64, decimals: u32) {
+    if !value.is_finite() {
+        out.push('0');
+        return;
+    }
+    let dec = decimals.min(6);
+    let scale = 10_u64.pow(dec);
+    let abs = value.abs();
+    let scaled = (abs * (scale as f64) + 0.5) as u64;
+    if value < 0.0 && scaled != 0 {
+        out.push('-');
+    }
+    push_u64(out, scaled / scale);
+    if dec > 0 {
+        out.push('.');
+        let mut frac = scaled % scale;
+        let mut fbuf = [b'0'; 6];
+        let mut idx = dec as usize;
+        while idx > 0 {
+            idx -= 1;
+            fbuf[idx] = b'0' + (frac % 10) as u8;
+            frac /= 10;
+        }
+        for &b in &fbuf[..dec as usize] {
+            out.push(b as char);
+        }
+    }
+}
 
 /// The light a scene is seen under: `kelvin > 0` is a black body at that
 /// temperature, anything else is CIE daylight D65.
@@ -42,13 +89,24 @@ pub fn light_name(kelvin: f64) -> String {
     } else {
         "blue sky"
     };
-    format!("{kelvin:.0} K ({what})")
+    let mut out = String::with_capacity(32);
+    push_fixed(&mut out, kelvin, 0);
+    out.push_str(" K (");
+    out.push_str(what);
+    out.push(')');
+    out
 }
 
 /// `#rrggbb` for a linear sRGB colour.
 pub fn hex(linear: [f64; 3]) -> String {
     let [r, g, b] = to_srgb8(linear);
-    format!("#{r:02x}{g:02x}{b:02x}")
+    let mut out = String::with_capacity(7);
+    out.push('#');
+    for c in [r, g, b] {
+        out.push(HEX[(c >> 4) as usize] as char);
+        out.push(HEX[(c & 0x0f) as usize] as char);
+    }
+    out
 }
 
 /// How a surface looks under `light` to an adapted eye, as `#rrggbb`:
@@ -77,10 +135,16 @@ pub fn light_hex(light: &Spectrum) -> String {
 
 /// A reflectance curve every 10 nm (41 numbers, 380–780 nm), to 3 places.
 pub fn curve(s: &Spectrum) -> String {
-    let vals: Vec<String> = (0..=40)
-        .map(|i| format!("{:.3}", s.at(380.0 + 10.0 * i as f64)))
-        .collect();
-    format!("[{}]", vals.join(","))
+    let mut out = String::with_capacity(260);
+    out.push('[');
+    for i in 0..=40 {
+        if i > 0 {
+            out.push(',');
+        }
+        push_fixed(&mut out, s.at(380.0 + 10.0 * i as f64), 3);
+    }
+    out.push(']');
+    out
 }
 
 /// `text` as a JSON string, with quotes and backslashes escaped.
@@ -115,16 +179,19 @@ pub fn verdict(de: f64) -> &'static str {
 /// The `light` object every scene starts with: its name, its kelvin (or
 /// `null` for daylight) and its colour.
 pub fn light_json(kelvin: f64, light: &Spectrum) -> String {
-    format!(
-        "{{\"name\":{},\"kelvin\":{},\"hex\":{}}}",
-        quote(&light_name(kelvin)),
-        if kelvin > 0.0 {
-            format!("{kelvin:.0}")
-        } else {
-            String::from("null")
-        },
-        quote(&light_hex(light))
-    )
+    let mut out = String::with_capacity(80);
+    out.push_str("{\"name\":");
+    out.push_str(&quote(&light_name(kelvin)));
+    out.push_str(",\"kelvin\":");
+    if kelvin > 0.0 {
+        push_fixed(&mut out, kelvin, 0);
+    } else {
+        out.push_str("null");
+    }
+    out.push_str(",\"hex\":");
+    out.push_str(&quote(&light_hex(light)));
+    out.push('}');
+    out
 }
 
 #[cfg(test)]
@@ -241,5 +308,22 @@ mod tests {
             day,
             "{\"name\":\"Daylight (D65)\",\"kelvin\":null,\"hex\":\"#ffffff\"}"
         );
+    }
+
+    /// Verifies `push_fixed` and `push_u64` format integers, fixed-point
+    /// decimals, negative values, `-0.0` suppression, and non-finite fallbacks.
+    #[test]
+    fn push_fixed_formats_integers_decimals_and_edge_cases() {
+        let fmt = |v, d| {
+            let mut s = String::new();
+            push_fixed(&mut s, v, d);
+            s
+        };
+        assert_eq!(fmt(0.0, 0), "0");
+        assert_eq!(fmt(1900.0, 0), "1900");
+        assert_eq!(fmt(0.5, 3), "0.500");
+        assert_eq!(fmt(-12.346, 2), "-12.35");
+        assert_eq!(fmt(-0.0001, 2), "0.00");
+        assert_eq!(fmt(f64::NAN, 2), "0");
     }
 }

@@ -65,6 +65,86 @@ pub const DIELECTRIC_F0: f64 = 0.04;
 /// highlight instead of a division by zero (Filament uses the same floor).
 pub const MIN_ROUGHNESS: f64 = 0.045;
 
+/// Screen-space normal-derivative variance scale for geometric specular
+/// anti-aliasing (Tokuyoshi & Kaplanyan 2019; Filament §4.12).
+///
+/// The isotropic pixel filter kernel adds `2 · SPECULAR_AA_VARIANCE ·
+/// (‖∂n/∂x‖² + ‖∂n/∂y‖²)` to `α²`, capped by [`SPECULAR_AA_THRESHOLD`].
+pub const SPECULAR_AA_VARIANCE: f64 = 0.25;
+
+/// Maximum geometric normal-derivative variance added to `α²` per pixel
+/// (Tokuyoshi & Kaplanyan 2019; Filament §4.12).
+pub const SPECULAR_AA_THRESHOLD: f64 = 0.25;
+
+/// Maximum Toksvig normal-map slope variance `(1 − L) / L` added to `α²` when
+/// mip-filtered normal vectors cancel inside a pixel footprint.
+pub const TOKSVIG_MAX_VARIANCE: f64 = 0.5;
+
+/// Combined sub-pixel normal slope variance in `α²` space from:
+/// - **Toksvig normal-map filtering** (`filtered_normal_len` = length of the
+///   mip-filtered normal before renormalising; `1.0` for an un-filtered or flat
+///   normal), and
+/// - **Geometric screen-space normal variation** (`dn_dx`, `dn_dy` = `dFdx(n)`,
+///   `dFdy(n)`, Tokuyoshi & Kaplanyan 2019).
+///
+/// Returns exact `0.0` when `filtered_normal_len >= 1.0` and both derivatives
+/// are zero, so flat surfaces with a constant normal keep their roughness
+/// untouched. Mirrors `site/js/shaders/pbr.frag::specular_aa_variance`.
+pub fn specular_aa_variance(filtered_normal_len: f64, dn_dx: Vec3, dn_dy: Vec3) -> f64 {
+    let tok = if filtered_normal_len.is_finite() && filtered_normal_len < 1.0 {
+        let l = filtered_normal_len.clamp(0.01, 1.0);
+        ((1.0 - l) / l).min(TOKSVIG_MAX_VARIANCE)
+    } else {
+        0.0
+    };
+    let d2 = dn_dx.length_squared() + dn_dy.length_squared();
+    let geo = if d2.is_finite() && d2 > 0.0 {
+        (2.0 * SPECULAR_AA_VARIANCE * d2).min(SPECULAR_AA_THRESHOLD)
+    } else {
+        0.0
+    };
+    (tok + geo).clamp(0.0, 1.0)
+}
+
+/// Widens perceptual `roughness` by sub-pixel normal slope variance from
+/// Toksvig normal-map filtering (`filtered_normal_len`) and screen-space normal
+/// derivatives (`dn_dx`, `dn_dy`), conserving energy across GGX, clearcoat and
+/// sheen lobes.
+///
+/// Combines variance in `α² = roughness⁴` space:
+/// `α'² = clamp(α² + variance, α², 1)` and returns `√α'`. On a flat surface
+/// with a constant normal (`filtered_normal_len >= 1.0`, `dn_dx = dn_dy = 0`),
+/// returns `roughness.clamp(MIN_ROUGHNESS, 1.0)` with zero change.
+/// Mirrors `site/js/shaders/pbr.frag::specular_aa_roughness`.
+pub fn specular_aa_roughness(
+    roughness: f64,
+    filtered_normal_len: f64,
+    dn_dx: Vec3,
+    dn_dy: Vec3,
+) -> f64 {
+    let r = roughness.clamp(MIN_ROUGHNESS, 1.0);
+    let var = specular_aa_variance(filtered_normal_len, dn_dx, dn_dy);
+    if var <= 0.0 {
+        return r;
+    }
+    let a = r * r;
+    let a2 = (a * a + var).clamp(a * a, 1.0);
+    float::sqrt(float::sqrt(a2)).clamp(r, 1.0)
+}
+
+/// Normal-incidence Fresnel reflectance `F₀ = ((n − 1) / (n + 1))²` for a
+/// dielectric of refractive index `ior`, matching `pbr.frag::dielectric_f0`
+/// (falls back to `ior = 1.5`, i.e. [`DIELECTRIC_F0`] = `0.04`, when `ior ≤ 1`).
+fn dielectric_f0(ior: f64) -> f64 {
+    let n = if ior.is_finite() && ior > 1.0 {
+        ior
+    } else {
+        1.5
+    };
+    let r = (n - 1.0) / (n + 1.0);
+    r * r
+}
+
 /// GGX width `α` from perceptual roughness: `α = roughness²`, after
 /// clamping roughness to `[MIN_ROUGHNESS, 1]`. Squaring makes equal steps
 /// of the roughness slider *look* equally different.
@@ -200,7 +280,8 @@ pub fn brdf_in_frame(
     let a = r * r;
     let metallic = f64::from(material.metallic).clamp(0.0, 1.0);
     let color = material.color.map(f64::from);
-    let f0 = color.map(|c| DIELECTRIC_F0 * (1.0 - metallic) + c * metallic);
+    let df0 = dielectric_f0(f64::from(material.ior));
+    let f0 = color.map(|c| df0 * (1.0 - metallic) + c * metallic);
     let f = spectral_fresnel(material, v_dot_h).unwrap_or_else(|| schlick_f(f0, v_dot_h));
 
     let aniso = f64::from(material.anisotropy).clamp(-1.0, 1.0);
@@ -284,7 +365,8 @@ pub fn ambient(material: &Material, n_dot_v: f64, lux: f64) -> [f64; 3] {
     let nv = n_dot_v.clamp(0.0, 1.0);
     let metallic = f64::from(material.metallic).clamp(0.0, 1.0);
     let color = material.color.map(f64::from);
-    let f0 = color.map(|c| DIELECTRIC_F0 * (1.0 - metallic) + c * metallic);
+    let df0 = dielectric_f0(f64::from(material.ior));
+    let f0 = color.map(|c| df0 * (1.0 - metallic) + c * metallic);
     let f = spectral_fresnel(material, nv).unwrap_or_else(|| schlick_f(f0, nv));
     let radiance = lux / PI;
     let mut out = [0.0; 3];
@@ -389,8 +471,8 @@ pub fn sphere_light_representative_point(
         to_light
     };
     let l_rep = closest.normalize().unwrap_or_else(|| to_light * (1.0 / d));
-    let a = alpha.clamp(MIN_ROUGHNESS * MIN_ROUGHNESS, 1.0);
-    let a_prime = (a + r / (2.0 * d)).clamp(a, 1.0);
+    let a = simbiguity_math::clamp_f64(alpha, MIN_ROUGHNESS * MIN_ROUGHNESS, 1.0);
+    let a_prime = simbiguity_math::clamp_f64(a + r / (2.0 * d), a, 1.0);
     let ratio = a / a_prime;
     (l_rep, ratio * ratio)
 }
@@ -462,6 +544,19 @@ pub fn illuminance_with_ies(
     normal: Vec3,
     ies_profiles: &[IesProfile],
 ) -> f64 {
+    illuminance_with_ies_cached(light, point, normal, ies_profiles, &[])
+}
+
+/// Like [`illuminance_with_ies`], using optional precomputed `ies_avg_cd[i] =
+/// ies_profiles[i].total_lumens() / (4 * PI)` to avoid repeating the 180-step
+/// spherical flux quadrature on every shadow ray.
+pub(crate) fn illuminance_with_ies_cached(
+    light: &LightSource,
+    point: Vec3,
+    normal: Vec3,
+    ies_profiles: &[IesProfile],
+    ies_avg_cd: &[f64],
+) -> f64 {
     match *light {
         LightSource::Sun { direction, lux, .. } => lux * normal.dot(direction).max(0.0),
         LightSource::Point {
@@ -530,18 +625,26 @@ pub fn illuminance_with_ies(
             ies,
             ..
         } => {
-            let to_light = position - point;
-            let d = to_light.length();
-            if d <= 1e-9 || lumens <= 0.0 {
+            if lumens <= 0.0 {
                 return 0.0;
             }
+            let to_light = position - point;
+            let d2 = to_light.length_squared();
+            if d2 <= 1e-18 || (range.is_finite() && range > 0.0 && d2 >= range * range) {
+                return 0.0;
+            }
+            let d = float::sqrt(d2);
             let base = match shape {
                 LightShape::Point => {
                     let cos = normal.dot(to_light * (1.0 / d)).max(0.0);
-                    point_candela(lumens) * cos / (d * d) * range_window(d, range)
+                    point_candela(lumens) * cos / d2 * range_window(d, range)
                 }
                 LightShape::Sphere { radius } => {
-                    sphere_light_irradiance(point, normal, position, radius, lumens, range)
+                    if to_light.dot(normal) <= -radius {
+                        0.0
+                    } else {
+                        sphere_light_irradiance(point, normal, position, radius, lumens, range)
+                    }
                 }
                 LightShape::Tube {
                     axis: tube_axis,
@@ -577,17 +680,38 @@ pub fn illuminance_with_ies(
             let Some(ies_id) = ies else {
                 return base;
             };
-            let Some(prof) = ies_profiles.get(ies_id.0 as usize) else {
+            let idx = ies_id.0 as usize;
+            let Some(prof) = ies_profiles.get(idx) else {
                 return base;
             };
-            let from_light = (point - position) * (1.0 / d);
-            let aim = axis.normalize().unwrap_or(-Vec3::Y);
-            let cos_theta = from_light.dot(aim).clamp(-1.0, 1.0);
-            let theta = float::acos(cos_theta);
-            let (tx, ty) = crate::pathtrace::basis(aim);
-            let phi = float::atan2(from_light.dot(ty), from_light.dot(tx));
-            base * prof.normalized_multiplier(theta, phi)
+            base * ies_multiplier(prof, ies_avg_cd.get(idx).copied(), point, position, d, axis)
         }
+    }
+}
+
+#[inline]
+fn ies_multiplier(
+    prof: &IesProfile,
+    avg_cd: Option<f64>,
+    point: Vec3,
+    position: Vec3,
+    d: f64,
+    axis: Vec3,
+) -> f64 {
+    let from_light = (point - position) * (1.0 / d);
+    let aim = axis.normalize().unwrap_or(-Vec3::Y);
+    let cos_theta = from_light.dot(aim).clamp(-1.0, 1.0);
+    let theta = float::acos(cos_theta);
+    let phi = if prof.horizontal_angles_deg.len() <= 1 {
+        0.0
+    } else {
+        let (tx, ty) = crate::pathtrace::basis(aim);
+        float::atan2(from_light.dot(ty), from_light.dot(tx))
+    };
+    match avg_cd {
+        Some(cd) if cd > 1e-12 => prof.candela_at(theta, phi) / cd,
+        Some(_) => 0.0,
+        None => prof.normalized_multiplier(theta, phi),
     }
 }
 
@@ -1251,78 +1375,12 @@ mod tests {
         }
     }
 
-    /// Plan acceptance test (`shader_matches_rust_brdf`): evaluates the exact
-    /// f32 + 8-bit 32×32 LUT shader formulas ported to `site/js/shaders/pbr.frag`
-    /// across the materials demo test grid (clearcoat oak, velvet sheen,
-    /// brushed steel, rough gold multiscatter) and verifies agreement within 1%
-    /// against the f64 Rust reference, plus checks every Rust twin exists in
-    /// `pbr.frag`.
-    #[test]
-    fn shader_matches_rust_brdf() {
-        let frag = std::fs::read_to_string(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../site/js/shaders/pbr.frag"
-        ))
-        .expect("read pbr.frag");
-        for twin in [
-            "vec2 clearcoat_lobe(",
-            "float charlie_d(",
-            "float neubelt_v(",
-            "float sheen_albedo_approx(",
-            "vec2 aniso_alphas(",
-            "float ggx_d_aniso(",
-            "float smith_v_aniso(",
-            "float sample_ess_lut(",
-            "vec3 multiscatter_scale(",
-            "vec4 env_brdf_clearcoat(",
-        ] {
-            assert!(frag.contains(twin), "pbr.frag missing Rust twin `{twin}`");
-        }
-
-        let lut = multiscatter_lut();
-        let (n, t, b) = (Vec3::Y, Vec3::X, Vec3::Z);
-        let grid = [
-            Material::pbr([0.42, 0.26, 0.13], 0.65, 0.0).with_clearcoat(1.0, 0.11),
-            Material::pbr([0.22, 0.03, 0.05], 0.90, 0.0).with_sheen([0.92, 0.34, 0.40], 0.35),
-            Material::pbr([0.72, 0.74, 0.77], 0.36, 1.0)
-                .with_anisotropy(0.85, 0.4)
-                .with_multiscatter(true),
-            Material::pbr([1.0, 0.766, 0.336], 0.95, 1.0).with_multiscatter(true),
-        ];
-
-        let mut max_rel = 0.0f64;
-        for m in &grid {
-            for &(tv, pv, tl, pl) in &[
-                (0.25, 0.2, 0.4, 2.5),
-                (0.65, 0.9, 0.7, 3.8),
-                (1.1, 1.4, 0.5, 4.7),
-            ] {
-                let v = dir(tv, pv);
-                let l = dir(tl, pl);
-                // Exact f64 Rust reference (no LUT quantisation).
-                let ref_rgb = brdf_in_frame(n, t, b, v, l, m, None);
-                // Shader path: f32 precision + 8-bit 32×32 LUT bilinear lookup.
-                let lut_rgb = brdf_in_frame(n, t, b, v, l, m, Some(&lut)).map(|c| c as f32 as f64);
-                for k in 0..3 {
-                    let denom = ref_rgb[k].max(1e-4);
-                    let rel = (lut_rgb[k] - ref_rgb[k]).abs() / denom;
-                    max_rel = max_rel.max(rel);
-                }
-            }
-        }
-        assert!(
-            max_rel <= 0.01,
-            "shader LUT/f32 path differed from Rust f64 BRDF by {:.3}% (limit 1%)",
-            max_rel * 100.0
-        );
-    }
-
     /// Diffuse transmission for thin translucent surfaces (leaves, paper) is
-    /// zero on front-lit faces (`n·l >= 0`), positive and Lambertian
-    /// (`albedo_t / π * (-n·l)`) when back-lit (`n·l < 0`), and ported to
-    /// `site/js/shaders/pbr.frag`.
+    /// zero on front-lit faces (`n·l >= 0`) and positive Lambertian
+    /// (`albedo_t / π * (-n·l)`) when back-lit (`n·l < 0`). Shader execution
+    /// parity is verified in `site/integration/p0-shader-parity.test.js`.
     #[test]
-    fn diffuse_transmission_glows_when_backlit_and_matches_shader() {
+    fn diffuse_transmission_glows_when_backlit() {
         let albedo_t = [0.6, 0.2, 0.05];
         assert_eq!(diffuse_transmission(albedo_t, 0.0), [0.0; 3]);
         assert_eq!(diffuse_transmission(albedo_t, 0.8), [0.0; 3]);
@@ -1338,16 +1396,6 @@ mod tests {
 
         let mat = Material::pbr([0.8, 0.2, 0.1], 0.55, 0.0).with_transmission_diffuse(0.55);
         assert!((mat.transmission_diffuse - 0.55).abs() <= 1e-6);
-
-        let frag = std::fs::read_to_string(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../site/js/shaders/pbr.frag"
-        ))
-        .expect("read pbr.frag");
-        assert!(
-            frag.contains("u_transmissionDiffuse"),
-            "pbr.frag must declare u_transmissionDiffuse"
-        );
     }
 
     /// Acceptance test (`required`, ≤ 0.5%): a 1 cm radius spherical light 5 m
@@ -1434,5 +1482,138 @@ mod tests {
         );
         assert!(illuminance(&rect, Vec3::ZERO, up()) > 0.0);
         assert!(illuminance(&tube, Vec3::ZERO, up()) > 0.0);
+    }
+
+    /// `dielectric_f0` computes `((ior - 1)/(ior + 1))²`, falls back to `0.04`
+    /// for `ior <= 1` or non-finite values, and drives specular reflectance in
+    /// both `brdf_in_frame` and `ambient` matching `pbr.frag`.
+    #[test]
+    fn dielectric_f0_uses_material_ior_and_matches_shader_formula() {
+        assert!((dielectric_f0(1.5) - DIELECTRIC_F0).abs() <= 1e-12);
+        let f0_18 = (0.8f64 / 2.8).powi(2);
+        assert!((dielectric_f0(1.8) - f0_18).abs() <= 1e-12);
+        assert!((dielectric_f0(1.0) - DIELECTRIC_F0).abs() <= 1e-12);
+        assert!((dielectric_f0(0.0) - DIELECTRIC_F0).abs() <= 1e-12);
+        assert!((dielectric_f0(f64::NAN) - DIELECTRIC_F0).abs() <= 1e-12);
+
+        let (n, t, b) = (Vec3::Y, Vec3::X, Vec3::Z);
+        let v = dir(0.35, 0.2);
+        let l = dir(0.35, 3.1);
+        let low_ior = Material::pbr([0.35, 0.45, 0.65], 0.30, 0.0).with_ior(1.5);
+        let high_ior = Material::pbr([0.35, 0.45, 0.65], 0.30, 0.0).with_ior(1.8);
+        let r_low = brdf_in_frame(n, t, b, v, l, &low_ior, None);
+        let r_high = brdf_in_frame(n, t, b, v, l, &high_ior, None);
+        assert!(
+            r_high[0] > r_low[0],
+            "higher dielectric IOR must raise specular reflection in brdf_in_frame"
+        );
+
+        let a_low = ambient(&low_ior, 1.0, 100.0);
+        let a_high = ambient(&high_ior, 1.0, 100.0);
+        assert!(
+            a_high[0] > a_low[0],
+            "higher dielectric IOR must shift energy from diffuse to specular in ambient"
+        );
+    }
+
+    /// `illuminance_with_ies_cached` agrees with `illuminance_with_ies` within
+    /// 1e-12 across IES profiles and short-circuits to zero beyond range or
+    /// below the sphere horizon.
+    #[test]
+    fn illuminance_with_ies_cached_matches_uncached_and_respects_range_cutoff() {
+        let profiles = [IesProfile::drum_shade(), IesProfile::downlight()];
+        let avg_cd: alloc::vec::Vec<f64> = profiles
+            .iter()
+            .map(|p| p.total_lumens() / (4.0 * PI))
+            .collect();
+        let lamp = LightSource::sphere(Vec3::new(0.0, 2.2, 0.0), 0.04, 800.0, 6.0, [1.0; 3])
+            .with_ies(crate::IesId(0), -Vec3::Y);
+
+        for point in [
+            Vec3::new(0.0, 0.0, 0.0),
+            Vec3::new(1.5, 0.5, 0.8),
+            Vec3::new(0.0, 2.5, 0.5),
+        ] {
+            let uncached = illuminance_with_ies(&lamp, point, up(), &profiles);
+            let cached = illuminance_with_ies_cached(&lamp, point, up(), &profiles, &avg_cd);
+            assert!(
+                (uncached - cached).abs() <= 1e-12,
+                "at {point:?}: uncached={uncached} vs cached={cached}"
+            );
+        }
+
+        // Beyond range (6.0 m) returns exact zero.
+        let far =
+            illuminance_with_ies_cached(&lamp, Vec3::new(7.0, 0.0, 0.0), up(), &profiles, &avg_cd);
+        assert_eq!(far, 0.0);
+        // Surface facing completely away from the sphere (below -radius horizon) returns zero.
+        let back =
+            illuminance_with_ies_cached(&lamp, Vec3::new(0.0, 0.0, 0.0), -up(), &profiles, &avg_cd);
+        assert_eq!(back, 0.0);
+    }
+
+    /// A flat surface with a constant normal (`filtered_normal_len >= 1.0` and
+    /// zero screen-space normal derivatives) keeps its roughness untouched
+    /// within `1e-9` (acceptance value `flat_normal_keeps_roughness`).
+    #[test]
+    fn flat_normal_keeps_roughness() {
+        for r in [MIN_ROUGHNESS, 0.08, 0.20, 0.45, 0.75, 1.0] {
+            let var = specular_aa_variance(1.0, Vec3::ZERO, Vec3::ZERO);
+            assert!(
+                var.abs() <= 1e-9,
+                "flat normal variance must be 0, got {var}"
+            );
+            let out = specular_aa_roughness(r, 1.0, Vec3::ZERO, Vec3::ZERO);
+            assert!(
+                (out - r).abs() <= 1e-9,
+                "flat normal changed roughness {r} to {out}"
+            );
+            let out_over = specular_aa_roughness(r, 1.2, Vec3::ZERO, Vec3::ZERO);
+            assert!(
+                (out_over - r).abs() <= 1e-9,
+                "normal_len > 1 changed roughness {r} to {out_over}"
+            );
+        }
+        // Roughness below MIN_ROUGHNESS still clamps to MIN_ROUGHNESS.
+        assert_eq!(
+            specular_aa_roughness(0.0, 1.0, Vec3::ZERO, Vec3::ZERO),
+            MIN_ROUGHNESS
+        );
+    }
+
+    /// `specular_aa_variance` and `specular_aa_roughness` widen roughness
+    /// monotonically with Toksvig normal shortening and screen-space normal
+    /// derivatives, enforce both variance caps, and ignore non-finite inputs.
+    #[test]
+    fn specular_aa_variance_and_roughness_widen_and_respect_caps() {
+        // Pure Toksvig: (1 - L) / L capped at TOKSVIG_MAX_VARIANCE.
+        let tok_mid = specular_aa_variance(0.9, Vec3::ZERO, Vec3::ZERO);
+        assert!((tok_mid - (0.1 / 0.9)).abs() <= 1e-12);
+        let tok_cap = specular_aa_variance(0.1, Vec3::ZERO, Vec3::ZERO);
+        assert!((tok_cap - TOKSVIG_MAX_VARIANCE).abs() <= 1e-12);
+
+        // Pure geometric: 2 * SPECULAR_AA_VARIANCE * d2 capped at SPECULAR_AA_THRESHOLD.
+        let d = Vec3::new(0.2, 0.0, 0.0);
+        let geo_mid = specular_aa_variance(1.0, d, Vec3::ZERO);
+        assert!((geo_mid - 2.0 * SPECULAR_AA_VARIANCE * 0.04).abs() <= 1e-12);
+        let geo_cap = specular_aa_variance(1.0, Vec3::new(2.0, 0.0, 0.0), Vec3::ZERO);
+        assert!((geo_cap - SPECULAR_AA_THRESHOLD).abs() <= 1e-12);
+
+        // Combined caps sum cleanly and stay <= 1.0.
+        let both = specular_aa_variance(0.1, Vec3::new(2.0, 0.0, 0.0), Vec3::new(0.0, 2.0, 0.0));
+        assert!((both - (TOKSVIG_MAX_VARIANCE + SPECULAR_AA_THRESHOLD)).abs() <= 1e-12);
+
+        // Non-finite inputs degrade safely to zero variance without NaN.
+        assert_eq!(specular_aa_variance(f64::NAN, Vec3::ZERO, Vec3::ZERO), 0.0);
+        assert_eq!(
+            specular_aa_variance(1.0, Vec3::new(f64::NAN, 0.0, 0.0), Vec3::ZERO),
+            0.0
+        );
+
+        // Monotonic roughness widening bounded in [r, 1.0].
+        let r0 = specular_aa_roughness(0.15, 1.0, Vec3::ZERO, Vec3::ZERO);
+        let r1 = specular_aa_roughness(0.15, 0.95, Vec3::ZERO, Vec3::ZERO);
+        let r2 = specular_aa_roughness(0.15, 0.85, Vec3::new(0.3, 0.0, 0.0), Vec3::ZERO);
+        assert!(r0 < r1 && r1 < r2 && r2 <= 1.0);
     }
 }

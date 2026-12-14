@@ -214,8 +214,8 @@ impl GroundField {
         if gx < -0.5 || gz < -0.5 || gx > (self.nx as f64) - 0.5 || gz > (self.nz as f64) - 0.5 {
             return None;
         }
-        let gx = gx.clamp(0.0, (self.nx - 1) as f64);
-        let gz = gz.clamp(0.0, (self.nz - 1) as f64);
+        let gx = simbiguity_math::clamp_f64(gx, 0.0, (self.nx - 1) as f64);
+        let gz = simbiguity_math::clamp_f64(gz, 0.0, (self.nz - 1) as f64);
         let x0 = floor(gx) as usize;
         let z0 = floor(gz) as usize;
         let x1 = (x0 + 1).min(self.nx - 1);

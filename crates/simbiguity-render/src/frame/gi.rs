@@ -8,25 +8,37 @@ use crate::commands::{Command, CommandBuffer, Program, Uniform};
 use crate::ltc::{LtcTables, LIGHT_LUT_WIDTH, LTC_TABLE_SIZE};
 use crate::pipeline::HdrPipeline;
 use crate::portals::Level;
+#[cfg(feature = "probes")]
 use crate::probes::Probes;
 use crate::scene::{LightShape, LightSource, Scene};
 
 /// Ensures `scene` has automatic irradiance probes placed from its room bounds
 /// (or portal `level` cell bounds when provided) if none are attached yet.
+///
+/// No-op when the `probes` feature is disabled.
 pub fn ensure_auto_probes(scene: &mut Scene, level: Option<&Level>) -> bool {
-    if scene.probes.is_some() {
-        return true;
+    #[cfg(feature = "probes")]
+    {
+        if scene.probes.is_some() {
+            return true;
+        }
+        scene.probes = match level {
+            Some(lvl) => Probes::auto_for_level(scene, lvl),
+            None => Probes::auto_for(scene),
+        };
+        scene.probes.is_some()
     }
-    scene.probes = match level {
-        Some(lvl) => Probes::auto_for_level(scene, lvl),
-        None => Probes::auto_for(scene),
-    };
-    scene.probes.is_some()
+    #[cfg(not(feature = "probes"))]
+    {
+        let _ = level;
+        scene.probes.is_some()
+    }
 }
 
 /// Sends `scene`'s probe atlas to the GPU only when the probes have
 /// changed since `sent` (the version last sent, updated here). A scene
 /// without probes forgets what was sent, so the next probes go across.
+#[cfg(feature = "probes")]
 pub(super) fn upload_probes(scene: &Scene, sent: &mut Option<u64>, out: &mut CommandBuffer) {
     match &scene.probes {
         Some(p) if *sent != Some(p.version()) && !p.texels().is_empty() => {
@@ -37,6 +49,11 @@ pub(super) fn upload_probes(scene: &Scene, sent: &mut Option<u64>, out: &mut Com
         Some(_) => {}
         None => *sent = None,
     }
+}
+
+#[cfg(not(feature = "probes"))]
+pub(super) fn upload_probes(_scene: &Scene, sent: &mut Option<u64>, _out: &mut CommandBuffer) {
+    *sent = None;
 }
 
 /// Sends `scene`'s prefiltered sky IBL octahedral atlas only when its version
@@ -50,6 +67,27 @@ pub(super) fn upload_sky_ibl(scene: &Scene, sent: &mut Option<u64>, out: &mut Co
         Some(_) => {}
         None => *sent = None,
     }
+}
+
+/// Sends `scene`'s baked lightmap, reflection-probe, and irradiance-volume
+/// 2D-array atlases to the GPU only when [`crate::BakedLight::version`]
+/// changes (updating live mixing weights never re-uploads any textures).
+#[cfg(feature = "baked-light")]
+pub(super) fn upload_baked_light(scene: &Scene, sent: &mut Option<u64>, out: &mut CommandBuffer) {
+    match &scene.baked_light {
+        Some(b) if *sent != Some(b.version()) && b.light_count > 0 => {
+            let (aw, ah, texels) = b.pack_gpu_atlas();
+            out.push_upload_baked_atlas(aw, ah, b.light_count as u32, &texels);
+            *sent = Some(b.version());
+        }
+        Some(_) => {}
+        None => *sent = None,
+    }
+}
+
+#[cfg(not(feature = "baked-light"))]
+pub(super) fn upload_baked_light(_scene: &Scene, sent: &mut Option<u64>, _out: &mut CommandBuffer) {
+    *sent = None;
 }
 
 /// Returns `true` when `scene` uses LTC area lights (rect / tube) or IES
@@ -117,10 +155,13 @@ impl Encoder<'_> {
     /// read them. A scene without probes sends a grid of zero probes, which
     /// the shader reads as "off".
     pub(super) fn push_probe_uniforms(&mut self) {
+        #[cfg(feature = "probes")]
         let probe = self.scene.probes.as_ref().map_or(
             [[0.0; 4], [1.0, 1.0, 1.0, 1.0], [0.0; 4]],
             crate::probes::Probes::uniforms,
         );
+        #[cfg(not(feature = "probes"))]
+        let probe = [[0.0; 4], [1.0, 1.0, 1.0, 1.0], [0.0; 4]];
         let gi = self.gi_uniform();
         let o = &mut *self.out;
         o.push(&Command::SetUniformVec4(Uniform::ProbeOrigin, probe[0]));
@@ -131,6 +172,33 @@ impl Encoder<'_> {
             Uniform::ContactShadow,
             self.scene.screen_gi.contact_shadow_uniform(),
         ));
+        self.push_baked_light_uniforms();
+    }
+
+    /// Pushes baked-light parameters and live per-light RGB mixing weights for
+    /// [`Program::Pbr`] and [`Program::Ssr`]. Sends `BakedParams = [0; 4]` when
+    /// no baked lighting is attached.
+    #[cfg(feature = "baked-light")]
+    pub(super) fn push_baked_light_uniforms(&mut self) {
+        let o = &mut *self.out;
+        if let Some(b) = &self.scene.baked_light {
+            let scene_u = b.scene_uniforms(true);
+            for (slot, val) in Uniform::BAKED_SCENE.iter().zip(scene_u.iter()) {
+                o.push(&Command::SetUniformVec4(*slot, *val));
+            }
+            let weights = b.weight_uniforms();
+            for (slot, val) in Uniform::BAKED_WEIGHTS.iter().zip(weights.iter()) {
+                o.push(&Command::SetUniformVec4(*slot, *val));
+            }
+        } else {
+            o.push(&Command::SetUniformVec4(Uniform::BakedParams, [0.0; 4]));
+        }
+    }
+
+    #[cfg(not(feature = "baked-light"))]
+    pub(super) fn push_baked_light_uniforms(&mut self) {
+        self.out
+            .push(&Command::SetUniformVec4(Uniform::BakedParams, [0.0; 4]));
     }
 
     /// Pushes the sky IBL SH irradiance polynomial (`u_skySh0..u_skySh6`) and
@@ -216,6 +284,7 @@ mod tests {
     /// The probe atlas is the biggest thing a frame can carry, so it
     /// crosses to the GPU only when the probes have changed: once on the
     /// first frame, not again on the second, and again after an update.
+    #[cfg(feature = "probes")]
     #[test]
     fn probe_atlas_is_sent_only_when_it_changes() {
         let mut s = scene();
@@ -230,6 +299,7 @@ mod tests {
     /// Taking the probes away forgets what was sent, so probes that come
     /// back (the demo's "Probes" toggle) are sent again even if their
     /// version did not change.
+    #[cfg(feature = "probes")]
     #[test]
     fn removing_probes_forgets_the_upload() {
         let mut s = scene();
@@ -274,6 +344,7 @@ mod tests {
     /// The PBR shader is told where the probes are: their three uniforms
     /// (from [`Probes::uniforms`]) go out with the program. Without probes
     /// it gets a grid of zero probes, which it reads as "none".
+    #[cfg(feature = "probes")]
     #[test]
     fn pbr_gets_the_probe_uniforms() {
         let s = scene();
@@ -300,6 +371,7 @@ mod tests {
 
     /// `ensure_auto_probes` populates missing probes from either scene bounds
     /// or portal level bounds and preserves existing probes.
+    #[cfg(feature = "probes")]
     #[test]
     fn ensure_auto_probes_places_probes_from_scene_and_level() {
         let mut s = scene();
@@ -318,5 +390,34 @@ mod tests {
         s.probes = None;
         assert!(ensure_auto_probes(&mut s, Some(&lvl)));
         assert!(s.probes.is_some());
+    }
+
+    /// With `feature = "probes"` disabled, `ensure_auto_probes` does not place
+    /// new probes, `upload_probes` sends zero `UploadProbes` commands and
+    /// clears `probes_sent`, and PBR shaders receive a zero probe grid.
+    #[cfg(not(feature = "probes"))]
+    #[test]
+    fn probes_disabled_skips_auto_placement_upload_and_sends_zero_grid() {
+        let mut s = scene();
+        let mut buf = FrameBuf::new();
+        buf.probes_sent = Some(42);
+        let cs = frame(&s, &mut buf);
+        assert_eq!(uploads(&cs), 0);
+        assert_eq!(buf.probes_sent, None);
+        assert!(cs.contains(&Command::SetUniformVec4(Uniform::ProbeCounts, [0.0; 4])));
+
+        // Existing probes return true without mutating; absent probes remain None.
+        assert!(ensure_auto_probes(&mut s, None));
+        s.probes = None;
+        assert!(!ensure_auto_probes(&mut s, None));
+        assert!(s.probes.is_none());
+
+        let mut lvl = Level::new();
+        lvl.add_cell(crate::pick::Aabb {
+            min: Vec3::new(-2.0, 0.0, -2.0),
+            max: Vec3::new(2.0, 3.0, 2.0),
+        });
+        assert!(!ensure_auto_probes(&mut s, Some(&lvl)));
+        assert!(s.probes.is_none());
     }
 }

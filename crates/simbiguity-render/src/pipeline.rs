@@ -1856,9 +1856,11 @@ mod tests {
         assert!(off_cmds.contains(&Command::SetUniformVec4(Uniform::CameraGrade, [0.0; 4])));
     }
 
-    /// Advisory plan acceptance value (`dof_and_blur_cost_1080p <= 2.5 ms`):
-    /// encoding the full 1080p velocity, McGuire motion blur, Jimenez DOF, and
-    /// physical-camera composite passes stays well within 2.5 ms per frame.
+    /// Advisory plan acceptance value (`dof_and_blur_cost_1080p`): encoding the
+    /// full 1080p velocity, McGuire motion blur, Jimenez DOF, and
+    /// physical-camera composite passes stays within a machine-independent
+    /// same-run ratio against the reference work loop (replacing the previous
+    /// fixed 2.5 ms wall-clock budget).
     #[test]
     fn dof_and_blur_cost_1080p() {
         let pipe = HdrPipeline::new(1920, 1080);
@@ -1869,28 +1871,40 @@ mod tests {
             1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
         ];
         let iters = 100u32;
-        let start = std::time::Instant::now();
-        for i in 0..iters {
-            out.clear();
-            pipe.velocity_base_pass(identity, [1.0, 0.1], &mut out);
-            let after_mb = pipe.motion_blur_passes(SCENE_TARGET, 1.0, 28.0, i, &mut out);
-            let after_dof = pipe.dof_passes(after_mb, [2.0, 18.0, 1.0, 0.1], &mut out);
-            pipe.finish_camera(
-                &post,
-                None,
-                true,
-                after_dof,
-                [0.0; 4],
-                [0.5, 0.2, 0.05, i as f32],
-                [0.001, 1.0, 16.0 / 9.0, 0.0],
-                true,
-                &mut out,
-            );
-        }
-        let ms = start.elapsed().as_secs_f64() * 1000.0 / f64::from(iters);
-        assert!(
-            ms <= 2.5,
-            "dof_and_blur_cost_1080p {ms:.4} ms exceeded advisory 2.5 ms"
+        const REF_ITERS: u32 = 500_000;
+        const MAX_RATIO: f64 = 10.0;
+        let measurement = simbiguity_core::timing::measure_interleaved_ratio(
+            7,
+            || {
+                for i in 0..iters {
+                    out.clear();
+                    pipe.velocity_base_pass(identity, [1.0, 0.1], &mut out);
+                    let after_mb = pipe.motion_blur_passes(SCENE_TARGET, 1.0, 28.0, i, &mut out);
+                    let after_dof = pipe.dof_passes(after_mb, [2.0, 18.0, 1.0, 0.1], &mut out);
+                    pipe.finish_camera(
+                        &post,
+                        None,
+                        true,
+                        after_dof,
+                        [0.0; 4],
+                        [0.5, 0.2, 0.05, i as f32],
+                        [0.001, 1.0, 16.0 / 9.0, 0.0],
+                        true,
+                        &mut out,
+                    );
+                }
+            },
+            || {
+                let _ = simbiguity_core::timing::reference_work_loop(REF_ITERS);
+            },
         );
+        if let Err(msg) = simbiguity_core::timing::check_ratio_budget(
+            &measurement,
+            MAX_RATIO,
+            cfg!(not(coverage)),
+            "dof_and_blur_cost_1080p",
+        ) {
+            panic!("{msg}");
+        }
     }
 }

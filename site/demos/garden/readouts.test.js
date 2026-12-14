@@ -123,6 +123,26 @@ describe("writeReadouts", () => {
     assert.equal(els.get("r-wind").textContent, "24.0 m/s (gust +5.2)");
     assert.equal(els.get("r-bend").textContent, "oak 1.8° · sapling 42.5°");
     assert.equal(els.get("r-grass").textContent, "88% bend · 24.0 m/s");
+
+    writeReadouts(doc, {
+      ...base,
+      rootDays: 55,
+      rootTotalLengthM: 1.84,
+      taprootLengthM: 0.55,
+      rootMaxDepthM: 0.54,
+      rootCentroidShiftCm: 11.2,
+      soilPotentialMpa: -1.72,
+      uptakeLDay: 0,
+      demandLDay: 0.2,
+      uptakeFraction: 0,
+      wiltingFraction: 1.0,
+    });
+    assert.equal(els.get("r-root-len").textContent, "1.84 m (55 d)");
+    assert.equal(els.get("r-taproot").textContent, "0.55 m · depth 0.54 m");
+    assert.equal(els.get("r-hydro").textContent, "+11.2 cm");
+    assert.equal(els.get("r-soil-psi").textContent, "-1.72 MPa");
+    assert.equal(els.get("r-uptake").textContent, "0.0 / 0.2 L/d (0%)");
+    assert.equal(els.get("r-wilt").textContent, "Wilted (uptake stopped)");
   });
 
   // Populates falling leaf batch, drift, samara descent, and single-drop probe summary readouts.

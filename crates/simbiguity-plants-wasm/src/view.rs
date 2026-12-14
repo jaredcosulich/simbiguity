@@ -7,7 +7,7 @@
 use std::string::String;
 use std::vec::Vec;
 
-use simbiguity_math::{Mat4, Vec3};
+use simbiguity_math::Vec3;
 use simbiguity_plants::{
     BranchModes, NeighbourCanopy, Plant, PlantError, SpeciesKind, WoodProperties,
 };
@@ -16,12 +16,13 @@ use simbiguity_render::{
 };
 
 use crate::fall::FallSubsystem;
-use crate::hud::{build_spectrum_chart, write_readouts_json, SwayReadouts};
+use crate::hud::{build_spectrum_chart, write_readouts_json};
 use crate::meshes::{build_tree_wood_rig, WoodRig};
 use crate::presets::{compute_sun, default_camera, growing_light_dir, neighbour_canopies};
-use crate::scene_build::{
-    apply_lighting_and_sky, build_full_scene, collect_leaf_instances, ground_material,
-    leaf_material,
+use crate::roots_sim::{RootMode, RootSubsystem, SOIL_NX, SOIL_NY};
+use crate::scene_build::{apply_lighting_and_sky, build_full_scene};
+use crate::view_sync::{
+    build_sway_readouts, sync_deformed_geometry, update_scene_materials_and_instances,
 };
 use crate::wind::{build_storm_sapling, focal_offset_for, SaplingState, WindSubsystem};
 
@@ -57,6 +58,8 @@ pub struct GardenView {
     pub(crate) wind: WindSubsystem,
     /// Falling leaves, autorotating maple samaras, and single-drop trajectory probe.
     pub(crate) fall: FallSubsystem,
+    /// Coupled Richards soil moisture and ArchiSimple root architecture subsystem.
+    pub roots: RootSubsystem,
     /// 3D render scene containing ground, trunks/branches, instanced leaves, and grass.
     pub scene: Scene,
     /// Orbit camera around the focal tree.
@@ -103,6 +106,7 @@ impl GardenView {
         let camera = default_camera(kind, species_kind);
         let wind = WindSubsystem::new(kind, seed, wind_speed_m_s)?;
         let fall = FallSubsystem::new(kind, seed);
+        let roots = RootSubsystem::new(kind.default_root_mode(), species_kind, seed)?;
 
         let mut view = GardenView {
             kind,
@@ -125,6 +129,7 @@ impl GardenView {
             competitors: Vec::new(),
             wind,
             fall,
+            roots,
             scene: Scene::new(),
             camera,
             mesh_version: 0,
@@ -240,6 +245,8 @@ impl GardenView {
         }
         self.species_kind = species_kind;
         self.camera = default_camera(self.kind, species_kind);
+        self.roots
+            .reset(self.kind.default_root_mode(), species_kind)?;
         self.regrow_all()?;
         if self.wind.wind_speed_m_s > 0.0 {
             self.advance_wind_deterministic(1.8);
@@ -335,35 +342,58 @@ impl GardenView {
         Ok(())
     }
 
+    /// Advances coupled Richards soil diffusion, root growth, and water uptake by `dt_days`.
+    pub fn step_roots(&mut self, dt_days: f64) -> Result<(), PlantError> {
+        self.roots.step_days(dt_days)?;
+        self.sync_deformed_geometry();
+        Ok(())
+    }
+
+    /// Pours water from the watering can at normalized `(x_frac, depth_frac) ∈ [0, 1]²`.
+    pub fn water_soil(
+        &mut self,
+        x_frac: f64,
+        depth_frac: f64,
+        amount: f64,
+    ) -> Result<(), PlantError> {
+        self.roots.water_soil(x_frac, depth_frac, amount)?;
+        self.sync_deformed_geometry();
+        Ok(())
+    }
+
+    /// Sets drought severity (`0..=1`), updating soil potential, uptake, and 3D canopy wilting.
+    pub fn set_drought(&mut self, drought: f64) -> Result<(), PlantError> {
+        self.roots.set_drought(drought)?;
+        self.sync_deformed_geometry();
+        Ok(())
+    }
+
+    /// Resets the root-and-soil profile to `mode` (`0` taproot, `1` hydrotropism,
+    /// `2` drought, `3` competition).
+    pub fn reset_roots(&mut self, mode: RootMode) -> Result<(), PlantError> {
+        self.roots.reset(mode, self.species_kind)?;
+        self.sync_deformed_geometry();
+        Ok(())
+    }
+
+    /// Packs `(SOIL_NX << 16) | SOIL_NY` for the 2D cut-away soil heatmap.
+    pub fn soil_dims(&self) -> u32 {
+        ((SOIL_NX as u32) << 16) | (SOIL_NY as u32)
+    }
+
     pub(crate) fn sync_deformed_geometry(&mut self) {
-        if let Some(mesh) = self.scene.meshes.get_mut(self.focal_wood_mesh.0 as usize) {
-            self.focal_rig
-                .deform_into(self.focal_sway.transforms(), &mut mesh.vertices);
-        }
-        if let Some(sap) = &self.sapling {
-            if let Some(mesh) = self.scene.meshes.get_mut(sap.wood_mesh.0 as usize) {
-                sap.rig
-                    .deform_into(sap.sway.transforms(), &mut mesh.vertices);
-            }
-        }
-        let leaf_transforms = collect_leaf_instances(
-            &self.plant,
+        sync_deformed_geometry(
+            &mut self.scene,
+            self.focal_wood_mesh,
+            &self.focal_rig,
             &self.focal_sway,
             self.focal_offset,
+            &self.plant,
             self.sapling.as_ref(),
             &self.competitors,
-            self.wind.wind_time_s,
+            &mut self.wind,
+            self.roots.wilting_fraction(),
         );
-        if let Some(set) = self.scene.instance_sets.first_mut() {
-            set.transforms = leaf_transforms;
-        }
-        self.wind.pack_bend_texels();
-        if let Some(grass) = self.scene.grass.as_mut() {
-            grass.bend_texels.clear();
-            grass
-                .bend_texels
-                .extend_from_slice(&self.wind.grass_bend_texels);
-        }
         self.sync_fall_instances();
     }
 
@@ -392,6 +422,7 @@ impl GardenView {
                 &self.competitors,
                 &mut self.wind,
                 &self.fall,
+                self.roots.wilting_fraction(),
             );
             self.scene = built.scene;
             self.focal_rig = built.focal_rig;
@@ -399,31 +430,19 @@ impl GardenView {
             self.mesh_version = self.mesh_version.wrapping_add(1);
             self.sync_deformed_geometry();
         } else {
-            let ground_mat = ground_material(self.day_of_year);
-            let leaf_mat = leaf_material(&self.plant);
-            let leaf_transforms = collect_leaf_instances(
+            update_scene_materials_and_instances(
+                &mut self.scene,
+                self.kind,
+                self.day_of_year,
+                self.sun_dir,
+                self.focal_offset,
                 &self.plant,
                 &self.focal_sway,
-                self.focal_offset,
                 self.sapling.as_ref(),
                 &self.competitors,
-                self.wind.wind_time_s,
+                &self.wind,
+                self.roots.wilting_fraction(),
             );
-            let grass_transforms = self.wind.collect_grass_instances(self.kind);
-            let sun_pos = Mat4::translation(self.sun_dir * 34.0);
-            if let Some(ground) = self.scene.nodes.first_mut() {
-                ground.material = ground_mat;
-            }
-            if let Some(sun_node) = self.scene.nodes.get_mut(2) {
-                sun_node.transform = sun_pos;
-            }
-            if let Some(set) = self.scene.instance_sets.first_mut() {
-                set.material = leaf_mat;
-                set.transforms = leaf_transforms;
-            }
-            if let Some(grass) = self.scene.grass.as_mut() {
-                grass.transforms = grass_transforms;
-            }
         }
         apply_lighting_and_sky(
             &mut self.scene,
@@ -464,23 +483,11 @@ impl GardenView {
     /// Writes live botanical, optical, and wind-sway measurements into `self.text`
     /// and returns its byte length.
     pub fn write_readouts(&mut self) -> usize {
-        let sway = SwayReadouts {
-            wind_speed_m_s: self.wind.wind_speed_m_s,
-            gust_speed_m_s: self.wind.gust_speed_m_s,
-            trunk_freq_hz: self.focal_sway.trunk_frequency_hz(),
-            twig_freq_hz: self.focal_sway.twig_frequency_hz(),
-            max_bend_deg: if self.sapling.is_some() {
-                self.focal_sway.trunk_bend_deg()
-            } else {
-                self.focal_sway.max_bend_deg()
-            },
-            sapling_bend_deg: self.sapling.as_ref().map(|s| s.sway.trunk_bend_deg()),
-            grass_mean_bend: self.wind.grass_field.mean_bend(),
-            grass_wave_speed_m_s: self.wind.wind_field.wave_speed(),
-        };
+        let sway = build_sway_readouts(&self.wind, &self.focal_sway, self.sapling.as_ref());
         let fall = self
             .fall
             .readouts(self.focal_offset, self.wind.wind_speed_m_s);
+        let root_readouts = self.roots.readouts();
         write_readouts_json(
             &mut self.text,
             &self.plant,
@@ -492,6 +499,7 @@ impl GardenView {
             self.sun_hour_utc,
             &sway,
             &fall,
+            &root_readouts,
         );
         self.text.len()
     }

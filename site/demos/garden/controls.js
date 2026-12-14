@@ -4,6 +4,7 @@ import { SCENE_META, formatDayOfYear, isFallScene } from "./state.js";
 
 export function syncControls(doc, state, growing) {
   const meta = SCENE_META[state.scene] || SCENE_META["field-oak"];
+  doc.body?.classList?.toggle("root-focus", state.scene.startsWith("root-"));
   const titleEl = doc.getElementById("scene-title");
   if (titleEl) titleEl.textContent = meta.title;
   const blurbEl = doc.getElementById("scene-blurb");
@@ -72,6 +73,16 @@ export function syncControls(doc, state, growing) {
   for (const btn of doc.querySelectorAll("[data-probe]")) {
     btn.setAttribute("aria-pressed", String(btn.dataset.probe === state.probeKind));
   }
+
+  const drought = state.drought ?? 0;
+  const droughtSlider = doc.getElementById("drought-slider");
+  if (droughtSlider) droughtSlider.value = String(Math.round(drought * 100));
+  const droughtVal = doc.getElementById("drought-val");
+  if (droughtVal) {
+    const pct = Math.round(drought * 100);
+    const label = pct >= 85 ? "wilted" : pct >= 45 ? "stressed" : "moist";
+    droughtVal.textContent = `${pct}% (${label})`;
+  }
 }
 
 export function bindControls(doc, handlers) {
@@ -125,4 +136,22 @@ export function bindControls(doc, handlers) {
       handlers.onDropSingle?.(btn.dataset.probe);
     });
   }
+  doc.getElementById("drought-slider")?.addEventListener("input", (e) => {
+    handlers.onDrought?.(Number(e.target.value) / 100);
+  });
+  doc.getElementById("water-left")?.addEventListener("click", () => {
+    handlers.onWaterSoil?.(0.24, 0.34, 1.4);
+  });
+  doc.getElementById("water-right")?.addEventListener("click", () => {
+    handlers.onWaterSoil?.(0.76, 0.34, 1.4);
+  });
+  doc.getElementById("water-even")?.addEventListener("click", () => {
+    handlers.onDrought?.(0.0);
+  });
+  doc.getElementById("step-roots")?.addEventListener("click", () => {
+    handlers.onStepRoots?.(5.0);
+  });
+  doc.getElementById("reset-roots")?.addEventListener("click", () => {
+    handlers.onResetRoots?.();
+  });
 }

@@ -128,19 +128,22 @@ describe("applySceneOverrides", () => {
 
   // Applies zero wind override on a windy scene without stepping wind forward.
   it("applies still air override without stepping wind", () => {
-    const calls = [];
+    const log = [];
     const sim = {
-      setCompetition: () => calls.push(["comp"]),
-      setSeason: () => calls.push(["season"]),
-      setSunHour: () => calls.push(["hour"]),
-      setWind: (w) => calls.push(["wind", w]),
-      stepWind: (dt) => calls.push(["step", dt]),
+      setCompetition: () => log.push(["comp"]),
+      setSeason: () => log.push(["season"]),
+      setSunHour: () => log.push(["hour"]),
+      setWind: (w) => log.push(["wind", w]),
+      stepWind: (dt) => log.push(["step", dt]),
+      setDrought: (d) => log.push(["drought", d]),
+      recorded: () => log.slice(),
     };
     applySceneOverrides(sim, {
       ...defaultSceneState("meadow-gusts"),
       wind: 0,
+      drought: 0.75,
     });
-    assert.deepEqual(calls, [["wind", 0]]);
+    assert.deepEqual(sim.recorded(), [["wind", 0], ["drought", 0.75]]);
   });
 
   // Applies non-default fall mode and single-drop probe kind overrides on fall scenes.

@@ -29,10 +29,18 @@ pub enum SceneKind {
     AutumnFall = 7,
     /// A maple dropping autorotating samaras that spin far downwind across a field.
     SamaraDispersal = 8,
+    /// A seedling's taproot growing straight down in uniform moist loam.
+    RootTaproot = 9,
+    /// Watering one side of the soil profile: roots curve toward the wet pocket.
+    RootHydrotropism = 10,
+    /// Drought below −1.5 MPa: uptake stops and leaves visibly wilt above ground.
+    RootDrought = 11,
+    /// Two neighbouring plants competing for moisture in the same soil field.
+    RootCompetition = 12,
 }
 
 impl SceneKind {
-    /// Decodes a numeric WASM scene code (`0..=8`).
+    /// Decodes a numeric WASM scene code (`0..=12`).
     pub const fn from_code(code: u32) -> Option<SceneKind> {
         match code {
             0 => Some(SceneKind::FieldOak),
@@ -44,6 +52,10 @@ impl SceneKind {
             6 => Some(SceneKind::MeadowGusts),
             7 => Some(SceneKind::AutumnFall),
             8 => Some(SceneKind::SamaraDispersal),
+            9 => Some(SceneKind::RootTaproot),
+            10 => Some(SceneKind::RootHydrotropism),
+            11 => Some(SceneKind::RootDrought),
+            12 => Some(SceneKind::RootCompetition),
             _ => None,
         }
     }
@@ -60,14 +72,22 @@ impl SceneKind {
             SceneKind::MeadowGusts => "meadow-gusts",
             SceneKind::AutumnFall => "autumn-fall",
             SceneKind::SamaraDispersal => "samara-dispersal",
+            SceneKind::RootTaproot => "root-taproot",
+            SceneKind::RootHydrotropism => "root-hydrotropism",
+            SceneKind::RootDrought => "root-drought",
+            SceneKind::RootCompetition => "root-competition",
         }
     }
 
     pub(crate) const fn default_species(self) -> SpeciesKind {
         match self {
-            SceneKind::FieldOak | SceneKind::CrowdedStand | SceneKind::StormSapling => {
-                SpeciesKind::Oak
-            }
+            SceneKind::FieldOak
+            | SceneKind::CrowdedStand
+            | SceneKind::StormSapling
+            | SceneKind::RootTaproot
+            | SceneKind::RootHydrotropism
+            | SceneKind::RootDrought
+            | SceneKind::RootCompetition => SpeciesKind::Oak,
             SceneKind::BirchSeasons | SceneKind::BirchBreeze | SceneKind::MeadowGusts => {
                 SpeciesKind::Birch
             }
@@ -86,12 +106,17 @@ impl SceneKind {
             SceneKind::MeadowGusts => 32,
             SceneKind::AutumnFall => 30,
             SceneKind::SamaraDispersal => 28,
+            SceneKind::RootTaproot => 3,
+            SceneKind::RootHydrotropism => 10,
+            SceneKind::RootDrought => 14,
+            SceneKind::RootCompetition => 12,
         }
     }
 
     pub(crate) const fn default_competition(self) -> CompetitionMode {
         match self {
             SceneKind::CrowdedStand => CompetitionMode::Stand,
+            SceneKind::RootCompetition => CompetitionMode::Pair,
             _ => CompetitionMode::Alone,
         }
     }
@@ -108,6 +133,21 @@ impl SceneKind {
             SceneKind::MeadowGusts => (175.0, 22.0, 15.8),
             SceneKind::AutumnFall => (292.0, 7.5, 15.4),
             SceneKind::SamaraDispersal => (294.0, 8.5, 15.2),
+            SceneKind::RootTaproot => (160.0, 20.0, 13.5),
+            SceneKind::RootHydrotropism => (175.0, 22.0, 14.0),
+            SceneKind::RootDrought => (210.0, 31.0, 14.5),
+            SceneKind::RootCompetition => (185.0, 23.0, 14.0),
+        }
+    }
+
+    /// Default underground root-and-soil preset for this scene.
+    pub(crate) const fn default_root_mode(self) -> crate::roots_sim::RootMode {
+        use crate::roots_sim::RootMode;
+        match self {
+            SceneKind::RootHydrotropism => RootMode::Hydrotropism,
+            SceneKind::RootDrought => RootMode::Drought,
+            SceneKind::RootCompetition => RootMode::Competition,
+            _ => RootMode::Taproot,
         }
     }
 
@@ -236,6 +276,10 @@ pub(crate) fn default_camera(kind: SceneKind, species: SpeciesKind) -> OrbitCame
         SceneKind::MeadowGusts => (1.3, 12.6, 0.28, 0.24),
         SceneKind::AutumnFall => (4.3, 14.8, 0.22, 0.16),
         SceneKind::SamaraDispersal => (3.8, 19.5, 0.08, 0.16),
+        SceneKind::RootTaproot => (1.4, 6.4, 0.35, 0.24),
+        SceneKind::RootHydrotropism => (2.8, 9.6, 0.32, 0.22),
+        SceneKind::RootDrought => (3.4, 11.0, 0.36, 0.22),
+        SceneKind::RootCompetition => (3.2, 11.8, 0.28, 0.24),
         SceneKind::FieldOak => match species {
             SpeciesKind::Hedge => (1.3, 5.8, 0.42, 0.28),
             SpeciesKind::Apple => (3.0, 10.5, 0.45, 0.24),

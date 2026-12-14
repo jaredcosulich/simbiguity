@@ -52,6 +52,8 @@ pub mod light;
 pub mod oscillator;
 pub mod phyllotaxis;
 pub mod pipe_model;
+mod root_traits;
+pub mod roots;
 pub mod species;
 pub mod sway;
 mod types;
@@ -72,7 +74,11 @@ pub use phyllotaxis::{
     arrange_shoot_leaves, golden_angle_deg, golden_angle_rad, golden_ratio, LeafPlacement,
 };
 pub use pipe_model::{area_conservation_residual, compute_tree_radii, parent_radius};
-pub use species::{CrownEnvelope, Species, SpeciesKind};
+pub use roots::{
+    feddes_alpha, RootInput, RootSnapshot, RootState, RootSystem, SoilGrid, SoilRetention,
+    MAX_ROOT_SEGMENTS, PERMANENT_WILTING_MPA,
+};
+pub use species::{CrownEnvelope, RootTraits, Species, SpeciesKind};
 pub use sway::{
     cantilever_first_mode_hz, euler_bernoulli_drag_deflection_m, BranchModes, BranchTransform,
     ModalOscillator, WoodProperties, AIR_DENSITY_KG_M3, BRANCH_DRAG_COEFF, CANTILEVER_BETA1_L,
@@ -583,5 +589,230 @@ mod tests {
         }
         oak_modes.reset();
         assert_eq!(oak_modes.max_bend_deg(), 0.0);
+    }
+
+    /// Acceptance test (`taproot_length_grows_linearly`):
+    /// At `1 cm/day` for `30 days` in uniform wet soil with no obstacles,
+    /// the primary taproot elongates to `0.30 m ± 1e-9`.
+    #[test]
+    fn taproot_length_grows_linearly() {
+        let soil = SoilGrid::uniform_wet(Vec3::new(-1.0, -1.5, -1.0), 0.1, 20, 15, 20, 0.36)
+            .expect("uniform wet soil");
+        let mut roots = RootSystem::new(Species::oak(), 42).expect("oak roots");
+        roots.grow(30.0, &soil).expect("grow 30 days");
+        let len = roots.taproot_length();
+        assert!(
+            (len - 0.30).abs() <= 1e-9,
+            "taproot length {len:.12} m outside 0.30 ± 1e-9 m"
+        );
+        assert!(roots.max_depth() >= 0.299_999_999);
+        assert!(roots.total_length() >= len);
+    }
+
+    /// Acceptance test (`roots_turn_toward_wet_soil`):
+    /// With one side of the soil grid wetter than the other, growing roots
+    /// steer toward the moisture gradient so the root-length centroid shifts
+    /// strictly toward the wet side (`> 0`).
+    #[test]
+    fn roots_turn_toward_wet_soil() {
+        let (nx, ny, nz) = (24, 16, 1);
+        let cell = 0.08;
+        let origin = Vec3::new(-0.96, -1.28, -0.04);
+        let mut theta = vec![0.18; nx * ny * nz];
+        for iy in 0..ny {
+            for ix in 0..nx {
+                let frac = ix as f64 / (nx - 1) as f64;
+                theta[iy * nx + ix] = 0.16 + 0.22 * frac;
+            }
+        }
+        let soil =
+            SoilGrid::from_water_content(origin, cell, nx, ny, nz, &theta, SoilRetention::loam())
+                .expect("gradient soil");
+        let mut roots = RootSystem::new(Species::oak(), 77).expect("oak roots");
+        roots.grow(50.0, &soil).expect("grow in wet-right gradient");
+        let shift_x = roots.root_centroid().x - roots.origin().x;
+        assert!(
+            shift_x > 0.0,
+            "root centroid shift {shift_x:.5} m must be > 0 toward wet +x side"
+        );
+    }
+
+    /// Acceptance test (`uptake_meets_demand_in_wet_soil`):
+    /// In uniformly wet soil above the stress onset potential, total extracted
+    /// root water uptake matches transpiration demand within `<= 1e-9` relative.
+    #[test]
+    fn uptake_meets_demand_in_wet_soil() {
+        let soil = SoilGrid::uniform_wet(Vec3::new(-1.0, -1.5, -1.0), 0.1, 20, 15, 20, 0.36)
+            .expect("wet soil");
+        let mut roots = RootSystem::new(Species::birch(), 19).expect("birch roots");
+        roots.grow(40.0, &soil).expect("grow birch roots");
+        let demand = 0.0025;
+        let sink = roots.uptake(&soil, demand);
+        assert_eq!(sink.len(), soil.len());
+        let actual: f64 = sink.iter().sum();
+        let rel_err = (actual - demand).abs() / demand;
+        assert!(
+            rel_err <= 1e-9,
+            "wet-soil uptake {actual:.12} differed from demand {demand:.12} by rel_err {rel_err:.3e}"
+        );
+        // Zero-allocation `uptake_into` produces the exact same sum.
+        let mut scratch = vec![0.0; soil.len()];
+        let taken_into = roots.uptake_into(&soil, demand, &mut scratch);
+        assert!((taken_into - actual).abs() <= 1e-15);
+        assert_eq!(scratch, sink);
+    }
+
+    /// Acceptance test (`no_uptake_below_wilting_point`):
+    /// At or drier than the permanent wilting point (`-1.5 MPa`), Feddes root
+    /// water uptake is strictly `0.0` in every cell.
+    #[test]
+    fn no_uptake_below_wilting_point() {
+        let wet = SoilGrid::uniform_wet(Vec3::new(-1.0, -1.5, -1.0), 0.1, 20, 15, 20, 0.35)
+            .expect("wet soil");
+        let mut roots = RootSystem::new(Species::maple(), 31).expect("maple roots");
+        roots.grow(35.0, &wet).expect("grow roots");
+
+        for psi in [PERMANENT_WILTING_MPA, -2.0, -3.5] {
+            let dry =
+                SoilGrid::uniform_potential(Vec3::new(-1.0, -1.5, -1.0), 0.1, 20, 15, 20, psi)
+                    .expect("dry soil");
+            let sink = roots.uptake(&dry, 0.004);
+            let total: f64 = sink.iter().sum();
+            assert_eq!(total, 0.0, "uptake at {psi} MPa must be strictly 0.0");
+            assert!(sink.iter().all(|&v| v == 0.0));
+        }
+    }
+
+    /// Acceptance test (`roots_deterministic`):
+    /// Two root systems constructed with the same species and seed in identical
+    /// soil produce bit-identical segments and water uptake sinks.
+    #[test]
+    fn roots_deterministic() {
+        let (nx, ny, nz) = (16, 12, 16);
+        let origin = Vec3::new(-0.8, -1.2, -0.8);
+        let mut theta = vec![0.24; nx * ny * nz];
+        for iz in 0..nz {
+            for iy in 0..ny {
+                for ix in 0..nx {
+                    let idx = (iz * ny + iy) * nx + ix;
+                    theta[idx] = 0.18 + 0.18 * (ix as f64 / (nx - 1) as f64);
+                }
+            }
+        }
+        let soil =
+            SoilGrid::from_water_content(origin, 0.1, nx, ny, nz, &theta, SoilRetention::loam())
+                .expect("soil");
+        let mut a = RootSystem::new(Species::pine(), 9001).expect("a");
+        let mut b = RootSystem::new(Species::pine(), 9001).expect("b");
+        a.grow(45.0, &soil).expect("grow a");
+        b.grow(45.0, &soil).expect("grow b");
+        assert_eq!(a.segments(), b.segments());
+        assert_eq!(a.uptake(&soil, 0.003), b.uptake(&soil, 0.003));
+        assert_eq!(a.active_tip_positions(), b.active_tip_positions());
+    }
+
+    /// Exercises `SoilRetention`, `feddes_alpha`, `SoilGrid` constructors/mutations,
+    /// `RootTraits` validation, point queries, `Simulation` and `Snapshot` round-trips.
+    #[test]
+    fn roots_simulation_snapshot_point_queries_and_validation() {
+        // Retention curves round-trip theta <-> psi and reject invalid params.
+        for ret in [
+            SoilRetention::loam(),
+            SoilRetention::sandy_loam(),
+            SoilRetention::clay_loam(),
+        ] {
+            assert!(ret.validate().is_ok());
+            let psi = ret.potential_from_content(0.25);
+            let theta = ret.content_from_potential(psi);
+            assert!((theta - 0.25).abs() < 1e-9);
+            assert_eq!(ret.potential_from_content(1.0), ret.psi_air_entry_mpa);
+            assert_eq!(ret.content_from_potential(0.0), ret.theta_saturated);
+            assert_eq!(ret.potential_from_content(f64::NAN), -20.0);
+            assert_eq!(ret.content_from_potential(f64::NAN), ret.theta_residual);
+        }
+        let bad_ret = SoilRetention {
+            theta_residual: 0.5,
+            theta_saturated: 0.4,
+            ..SoilRetention::loam()
+        };
+        assert!(bad_ret.validate().is_err());
+
+        // Feddes reduction curve boundaries.
+        assert_eq!(feddes_alpha(-0.02, -0.10, -1.50), 1.0);
+        assert_eq!(feddes_alpha(-1.50, -0.10, -1.50), 0.0);
+        assert_eq!(feddes_alpha(-2.50, -0.10, -1.50), 0.0);
+        assert_eq!(feddes_alpha(f64::NAN, -0.10, -1.50), 0.0);
+        let mid_alpha = feddes_alpha(-0.80, -0.10, -1.50);
+        assert!((mid_alpha - 0.5).abs() < 1e-12);
+
+        // SoilGrid constructors, mutation, uptake, irrigation, and validation errors.
+        let mut grid = SoilGrid::from_water_potential(
+            Vec3::new(-0.5, -1.0, -0.5),
+            0.25,
+            4,
+            4,
+            4,
+            &vec![-0.05; 64],
+            SoilRetention::loam(),
+        )
+        .expect("grid from potential");
+        assert_eq!(grid.dimensions(), (4, 4, 4));
+        assert_eq!(grid.len(), 64);
+        assert!(!grid.is_empty());
+        assert!((grid.cell_volume() - 0.015_625).abs() < 1e-12);
+        assert_eq!(grid.retention(), SoilRetention::loam());
+        assert_eq!(grid.water_content().len(), 64);
+        assert_eq!(grid.water_potential_mpa().len(), 64);
+        assert_eq!(grid.flat_index(1, 2, 0), 9);
+        assert!(grid.cell_index(Vec3::new(0.0, -0.5, 0.0)).is_some());
+        assert!(grid.cell_index(Vec3::new(9.0, 0.0, 0.0)).is_none());
+        grid.add_water_sphere(Vec3::new(0.0, -0.4, 0.0), 0.35, 0.002);
+        let before_theta = grid.water_content_at(Vec3::new(0.0, -0.4, 0.0));
+        assert!(before_theta > 0.25);
+        assert!(grid.water_potential_at(Vec3::new(0.0, -0.4, 0.0)) < 0.0);
+        assert!(grid
+            .moisture_gradient_at(Vec3::new(0.0, -0.4, 0.0))
+            .is_finite());
+        assert!(grid.set_water_content_slice(&[0.3; 3]).is_err());
+        assert!(grid.apply_uptake(&[-0.1; 64]).is_err());
+        assert!(SoilGrid::uniform_wet(Vec3::ZERO, 0.0, 2, 2, 2, 0.3).is_err());
+        assert!(SoilGrid::uniform_potential(Vec3::ZERO, 0.1, 2, 2, 2, 0.2).is_err());
+
+        // RootTraits validation rejects invalid fields.
+        let mut bad_sp = Species::apple();
+        bad_sp.roots.taproot_elongation_m_per_day = 0.0;
+        assert!(RootSystem::new(bad_sp, 1).is_err());
+        assert!(RootSystem::new_at(Species::oak(), Vec3::new(f64::NAN, 0.0, 0.0), 1).is_err());
+
+        // Simulation + Snapshot round-trip and point queries.
+        let mut sys = RootSystem::new(Species::oak(), 11).expect("sys");
+        assert_eq!(sys.seed(), 11);
+        assert_eq!(sys.species().kind, SpeciesKind::Oak);
+        assert!(sys.grow(-1.0, &grid).is_err());
+        sys.apply(RootInput::SetSoil(grid.clone()));
+        sys.apply(RootInput::SetDemand(0.00005));
+        sys.apply(RootInput::AddWater {
+            center: Vec3::new(0.2, -0.3, 0.0),
+            radius_m: 0.3,
+            volume_m3: 0.001,
+        });
+        sys.apply(RootInput::GrowDays(15.0));
+        assert_eq!(sys.age_days(), 15.0);
+        assert!(sys.state().segment_count > 0);
+        assert!(sys.root_length_density_at(Vec3::new(0.0, -0.1, 0.0), 0.25) > 0.0);
+        assert_eq!(sys.root_length_density_at(Vec3::ZERO, -1.0), 0.0);
+        assert!(sys.nearest_root_distance(Vec3::new(0.0, -0.1, 0.0)) < 0.2);
+        assert!(sys.mean_root_zone_potential(&grid) < 0.0);
+        assert!(sys.wilting_fraction() < 0.05);
+        assert!(sys.active_tip_count() >= 1);
+
+        let snap = sys.snapshot();
+        sys.record_uptake(0.0005, 0.001);
+        assert!((sys.wilting_fraction() - 0.5).abs() < 1e-12);
+        sys.step(Seconds(10.0));
+        assert_eq!(sys.age_days(), 25.0);
+        sys.restore(&snap);
+        assert_eq!(sys.age_days(), 15.0);
+        assert_eq!(sys.snapshot(), snap);
     }
 }

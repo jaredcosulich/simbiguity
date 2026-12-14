@@ -65,10 +65,15 @@ describe("stateFromHash and hashFromState", () => {
       temp: 2.0,
       hour: 9.5,
       wind: 14.5,
+      drought: 0.75,
       still: true,
     };
     const hash = hashFromState(custom);
     assert.deepEqual(stateFromHash(hash), custom);
+
+    assert.equal(defaultSceneState("root-drought").drought, 0.95);
+    assert.equal(defaultSceneState("root-competition").competition, "pair");
+    assert.equal(stateFromHash("#scene=root-taproot&drought=0.6").drought, 0.6);
   });
 
   // Identifies autumn fall scenes and round-trips fall mode and probe kind hash overrides.

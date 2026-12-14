@@ -3,7 +3,7 @@
 //   const plants = await loadPlants("./simbiguity_plants_wasm.wasm");
 //   const garden = plants.scene("field-oak"); // field-oak, crowded-stand, birch-seasons, autumn-maple
 
-import { COMPETITION, GardenScene, SCENES, SPECIES } from "../plants-bridge.js";
+import { COMPETITION, GardenScene, ROOT_MODES, SCENES, SPECIES } from "../plants-bridge.js";
 import { bridgeFromExports, loadBridge } from "./bridge.js";
 
 /** The export prefix of this bridge. */
@@ -48,14 +48,23 @@ export const EXPORTS = Object.freeze([
   "plants_new",
   "plants_orbit",
   "plants_readouts",
+  "plants_reset_roots",
+  "plants_root_segments_len",
+  "plants_root_segments_ptr",
   "plants_set_age",
   "plants_set_competition",
+  "plants_set_drought",
   "plants_set_season",
   "plants_set_species",
   "plants_set_sun_hour",
   "plants_set_wind",
+  "plants_soil_dims",
+  "plants_soil_moisture_len",
+  "plants_soil_moisture_ptr",
+  "plants_step_roots",
   "plants_step_wind",
   "plants_text_ptr",
+  "plants_water_soil",
   "plants_zoom",
 ]);
 
@@ -80,7 +89,8 @@ function plantsApi(bridge) {
     SCENES,
     SPECIES,
     COMPETITION,
-    /** Builds a garden scene by slug ("field-oak", "crowded-stand", "birch-seasons", "autumn-maple", "birch-breeze", "storm-sapling", "meadow-gusts", "autumn-fall", "samara-dispersal") or numeric code. */
+    ROOT_MODES,
+    /** Builds a garden scene by slug ("field-oak", "crowded-stand", "birch-seasons", "autumn-maple", "birch-breeze", "storm-sapling", "meadow-gusts", "autumn-fall", "samara-dispersal", "root-taproot", "root-hydrotropism", "root-drought", "root-competition") or numeric code. */
     scene: (which, { species = 0xffffffff, age = 0, seed = 42 } = {}) => {
       const code = typeof which === "number" ? which : (SCENES[which] ?? SCENES["field-oak"]);
       const spCode = typeof species === "string" ? (SPECIES[species] ?? 0xffffffff) : species;

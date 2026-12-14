@@ -7,6 +7,7 @@
 //! seasonal pigment dynamics.
 
 use crate::error::PlantError;
+pub use crate::root_traits::RootTraits;
 
 /// Named botanical species presets built into `simbiguity-plants`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -155,6 +156,8 @@ pub struct Species {
     pub autumn_peak_doy: f64,
     /// Typical leaf-drop completion day of year (`1..=365`).
     pub leaf_drop_doy: f64,
+    /// Below-ground root architecture and water-uptake parameters.
+    pub roots: RootTraits,
 }
 
 impl Species {
@@ -189,6 +192,7 @@ impl Species {
             bud_break_doy: 108.0,
             autumn_peak_doy: 295.0,
             leaf_drop_doy: 325.0,
+            roots: RootTraits::oak(),
         }
     }
 
@@ -223,6 +227,7 @@ impl Species {
             bud_break_doy: 102.0,
             autumn_peak_doy: 286.0,
             leaf_drop_doy: 314.0,
+            roots: RootTraits::birch(),
         }
     }
 
@@ -257,6 +262,7 @@ impl Species {
             bud_break_doy: 105.0,
             autumn_peak_doy: 288.0,
             leaf_drop_doy: 318.0,
+            roots: RootTraits::maple(),
         }
     }
 
@@ -291,6 +297,7 @@ impl Species {
             bud_break_doy: 1.0,
             autumn_peak_doy: 300.0,
             leaf_drop_doy: 366.0,
+            roots: RootTraits::pine(),
         }
     }
 
@@ -324,6 +331,7 @@ impl Species {
             bud_break_doy: 98.0,
             autumn_peak_doy: 292.0,
             leaf_drop_doy: 320.0,
+            roots: RootTraits::apple(),
         }
     }
 
@@ -358,6 +366,7 @@ impl Species {
             bud_break_doy: 96.0,
             autumn_peak_doy: 296.0,
             leaf_drop_doy: 328.0,
+            roots: RootTraits::hedge(),
         }
     }
 
@@ -403,6 +412,7 @@ impl Species {
         if !(self.mesophyll_n.is_finite() && self.mesophyll_n >= 1.0) {
             return Err(PlantError::InvalidSpecies("mesophyll_n must be >= 1.0"));
         }
+        self.roots.validate()?;
         Ok(())
     }
 }

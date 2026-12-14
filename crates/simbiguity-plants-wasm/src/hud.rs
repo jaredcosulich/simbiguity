@@ -12,6 +12,8 @@ use simbiguity_render::{Command, CommandBuffer, Mesh, Program};
 
 use crate::fall::FallReadouts;
 
+use crate::roots_sim::RootReadouts;
+
 /// Built spectrum chart geometry, commands and JSON tick labels.
 pub(crate) struct ChartOutput {
     pub meshes: Vec<Mesh>,
@@ -101,7 +103,7 @@ fn push_rgb3(out: &mut String, key: &str, rgb: [f32; 3]) {
     out.push(']');
 }
 
-/// Writes the live botanical, optical, and wind-sway measurements as a compact JSON object.
+/// Writes the live botanical, optical, wind-sway, and root-uptake measurements as a compact JSON object.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn write_readouts_json(
     out: &mut String,
@@ -114,6 +116,7 @@ pub(crate) fn write_readouts_json(
     sun_hour_utc: f64,
     sway: &SwayReadouts,
     fall: &FallReadouts,
+    roots: &RootReadouts,
 ) {
     out.clear();
     let optics = plant.leaf_optics();
@@ -194,6 +197,23 @@ pub(crate) fn write_readouts_json(
         push_kv_fixed(out, "compareIStar", fall.compare_i_star, 2);
         push_kv_fixed(out, "compareRevolutions", fall.compare_revolutions, 1);
     }
+    out.push_str(",\"rootMode\":\"");
+    out.push_str(roots.mode_slug);
+    out.push('"');
+    push_kv_fixed(out, "rootDays", roots.age_days, 1);
+    push_kv_fixed(out, "rootTotalLengthM", roots.total_length_m, 2);
+    push_kv_fixed(out, "taprootLengthM", roots.taproot_length_m, 2);
+    push_kv_fixed(out, "rootMaxDepthM", roots.max_depth_m, 2);
+    push_kv_fixed(out, "rootCentroidShiftCm", roots.centroid_shift_cm, 1);
+    push_kv_fixed(out, "soilPotentialMpa", roots.mean_potential_mpa, 2);
+    push_kv_fixed(out, "uptakeLDay", roots.uptake_l_day, 2);
+    push_kv_fixed(out, "demandLDay", roots.demand_l_day, 2);
+    push_kv_fixed(out, "uptakeFraction", roots.uptake_fraction, 3);
+    push_kv_fixed(out, "wiltingFraction", roots.wilting_fraction, 3);
+    push_kv_fixed(out, "droughtLevel", roots.drought_level, 2);
+    push_kv_u64(out, "competingPlants", u64::from(roots.competing_plants));
+    push_kv_u64(out, "rootSegments", roots.segment_count as u64);
+    push_kv_u64(out, "rootActiveTips", roots.active_tips as u64);
     out.push('}');
 }
 

@@ -1,0 +1,1627 @@
+{
+  "entities": {
+    "crates/simbiguity-plants/src/roots/growth.rs::MAX_ROOT_SEGMENTS": {
+      "filePath": "crates/simbiguity-plants/src/roots/growth.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/lib.rs::__file_root__",
+        "crates/simbiguity-plants/src/roots.rs::__file_root__",
+        "crates/simbiguity-plants/src/roots/growth.rs::advance_tips_substep",
+        "crates/simbiguity-plants/src/roots/growth.rs::maybe_spawn_lateral"
+      ],
+      "imports": [],
+      "name": "MAX_ROOT_SEGMENTS"
+    },
+    "crates/simbiguity-plants/src/roots/growth.rs::RootTip": {
+      "filePath": "crates/simbiguity-plants/src/roots/growth.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/roots.rs::RootSnapshot",
+        "crates/simbiguity-plants/src/roots.rs::RootSnapshot::tips",
+        "crates/simbiguity-plants/src/roots.rs::RootSystem",
+        "crates/simbiguity-plants/src/roots.rs::RootSystem::new_at",
+        "crates/simbiguity-plants/src/roots.rs::RootSystem::species",
+        "crates/simbiguity-plants/src/roots.rs::RootSystem::tips",
+        "crates/simbiguity-plants/src/roots/growth.rs::advance_tips_substep",
+        "crates/simbiguity-plants/src/roots/growth.rs::maybe_spawn_lateral",
+        "crates/simbiguity-plants/src/roots/growth.rs::steer_tip_direction"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/roots/growth.rs::RootTip::age_days",
+        "crates/simbiguity-plants/src/roots/growth.rs::RootTip::alive",
+        "crates/simbiguity-plants/src/roots/growth.rs::RootTip::branch_azimuth",
+        "crates/simbiguity-plants/src/roots/growth.rs::RootTip::branch_side",
+        "crates/simbiguity-plants/src/roots/growth.rs::RootTip::direction",
+        "crates/simbiguity-plants/src/roots/growth.rs::RootTip::distance_since_branch",
+        "crates/simbiguity-plants/src/roots/growth.rs::RootTip::order",
+        "crates/simbiguity-plants/src/roots/growth.rs::RootTip::parent_segment",
+        "crates/simbiguity-plants/src/roots/growth.rs::RootTip::position",
+        "crates/simbiguity-plants/src/roots/growth.rs::RootTip::total_axis_length"
+      ],
+      "name": "RootTip"
+    },
+    "crates/simbiguity-plants/src/roots/growth.rs::RootTip::age_days": {
+      "filePath": "crates/simbiguity-plants/src/roots/growth.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/roots/growth.rs::RootTip",
+        "crates/simbiguity-plants/src/roots/growth.rs::advance_tips_substep",
+        "crates/simbiguity-plants/src/roots/growth.rs::maybe_spawn_lateral"
+      ],
+      "imports": [],
+      "name": "RootTip::age_days"
+    },
+    "crates/simbiguity-plants/src/roots/growth.rs::RootTip::alive": {
+      "filePath": "crates/simbiguity-plants/src/roots/growth.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/roots/growth.rs::RootTip",
+        "crates/simbiguity-plants/src/roots/growth.rs::advance_tips_substep",
+        "crates/simbiguity-plants/src/roots/growth.rs::maybe_spawn_lateral"
+      ],
+      "imports": [],
+      "name": "RootTip::alive"
+    },
+    "crates/simbiguity-plants/src/roots/growth.rs::RootTip::branch_azimuth": {
+      "filePath": "crates/simbiguity-plants/src/roots/growth.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/roots/growth.rs::RootTip",
+        "crates/simbiguity-plants/src/roots/growth.rs::maybe_spawn_lateral"
+      ],
+      "imports": [],
+      "name": "RootTip::branch_azimuth"
+    },
+    "crates/simbiguity-plants/src/roots/growth.rs::RootTip::branch_side": {
+      "filePath": "crates/simbiguity-plants/src/roots/growth.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/roots/growth.rs::RootTip",
+        "crates/simbiguity-plants/src/roots/growth.rs::advance_tips_substep",
+        "crates/simbiguity-plants/src/roots/growth.rs::deflect_from_soil_bounds",
+        "crates/simbiguity-plants/src/roots/growth.rs::maybe_spawn_lateral"
+      ],
+      "imports": [],
+      "name": "RootTip::branch_side"
+    },
+    "crates/simbiguity-plants/src/roots/growth.rs::RootTip::direction": {
+      "filePath": "crates/simbiguity-plants/src/roots/growth.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/roots/growth.rs::RootTip",
+        "crates/simbiguity-plants/src/roots/growth.rs::advance_tips_substep",
+        "crates/simbiguity-plants/src/roots/growth.rs::maybe_spawn_lateral",
+        "crates/simbiguity-plants/src/roots/growth.rs::steer_tip_direction"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "RootTip::direction"
+    },
+    "crates/simbiguity-plants/src/roots/growth.rs::RootTip::distance_since_branch": {
+      "filePath": "crates/simbiguity-plants/src/roots/growth.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/roots/growth.rs::RootTip",
+        "crates/simbiguity-plants/src/roots/growth.rs::advance_tips_substep",
+        "crates/simbiguity-plants/src/roots/growth.rs::maybe_spawn_lateral"
+      ],
+      "imports": [],
+      "name": "RootTip::distance_since_branch"
+    },
+    "crates/simbiguity-plants/src/roots/growth.rs::RootTip::order": {
+      "filePath": "crates/simbiguity-plants/src/roots/growth.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/roots/growth.rs::RootTip",
+        "crates/simbiguity-plants/src/roots/growth.rs::advance_tips_substep",
+        "crates/simbiguity-plants/src/roots/growth.rs::apply_pipe_radii",
+        "crates/simbiguity-plants/src/roots/growth.rs::maybe_spawn_lateral",
+        "crates/simbiguity-plants/src/roots/growth.rs::steer_tip_direction"
+      ],
+      "imports": [],
+      "name": "RootTip::order"
+    },
+    "crates/simbiguity-plants/src/roots/growth.rs::RootTip::parent_segment": {
+      "filePath": "crates/simbiguity-plants/src/roots/growth.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/roots/growth.rs::RootTip",
+        "crates/simbiguity-plants/src/roots/growth.rs::advance_tips_substep",
+        "crates/simbiguity-plants/src/roots/growth.rs::maybe_spawn_lateral"
+      ],
+      "imports": [],
+      "name": "RootTip::parent_segment"
+    },
+    "crates/simbiguity-plants/src/roots/growth.rs::RootTip::position": {
+      "filePath": "crates/simbiguity-plants/src/roots/growth.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/roots/growth.rs::RootTip",
+        "crates/simbiguity-plants/src/roots/growth.rs::advance_tips_substep",
+        "crates/simbiguity-plants/src/roots/growth.rs::maybe_spawn_lateral"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "RootTip::position"
+    },
+    "crates/simbiguity-plants/src/roots/growth.rs::RootTip::total_axis_length": {
+      "filePath": "crates/simbiguity-plants/src/roots/growth.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/roots/growth.rs::RootTip",
+        "crates/simbiguity-plants/src/roots/growth.rs::advance_tips_substep",
+        "crates/simbiguity-plants/src/roots/growth.rs::maybe_spawn_lateral"
+      ],
+      "imports": [],
+      "name": "RootTip::total_axis_length"
+    },
+    "crates/simbiguity-plants/src/roots/growth.rs::advance_tips_substep": {
+      "filePath": "crates/simbiguity-plants/src/roots/growth.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/roots.rs::RootSystem",
+        "crates/simbiguity-plants/src/roots.rs::RootSystem::grow"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-math/src/float.rs::powf",
+        "crates/simbiguity-math/src/float.rs::round",
+        "crates/simbiguity-plants/src/root_traits.rs::RootTraits",
+        "crates/simbiguity-plants/src/roots/growth.rs::MAX_ROOT_SEGMENTS",
+        "crates/simbiguity-plants/src/roots/growth.rs::RootTip",
+        "crates/simbiguity-plants/src/roots/growth.rs::RootTip::age_days",
+        "crates/simbiguity-plants/src/roots/growth.rs::RootTip::alive",
+        "crates/simbiguity-plants/src/roots/growth.rs::RootTip::branch_side",
+        "crates/simbiguity-plants/src/roots/growth.rs::RootTip::direction",
+        "crates/simbiguity-plants/src/roots/growth.rs::RootTip::distance_since_branch",
+        "crates/simbiguity-plants/src/roots/growth.rs::RootTip::order",
+        "crates/simbiguity-plants/src/roots/growth.rs::RootTip::parent_segment",
+        "crates/simbiguity-plants/src/roots/growth.rs::RootTip::position",
+        "crates/simbiguity-plants/src/roots/growth.rs::RootTip::total_axis_length",
+        "crates/simbiguity-plants/src/roots/growth.rs::deflect_from_soil_bounds",
+        "crates/simbiguity-plants/src/roots/growth.rs::maybe_spawn_lateral",
+        "crates/simbiguity-plants/src/roots/growth.rs::steer_tip_direction",
+        "crates/simbiguity-plants/src/roots/retention.rs::feddes_alpha",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid",
+        "crates/simbiguity-plants/src/types.rs::BranchSegment"
+      ],
+      "name": "advance_tips_substep",
+      "namedMethods": [
+        "dimensions",
+        "extend",
+        "from",
+        "iter_mut",
+        "len",
+        "min",
+        "moisture_gradient_at",
+        "new",
+        "powf",
+        "push",
+        "round",
+        "saturating_sub",
+        "water_potential_at"
+      ]
+    },
+    "crates/simbiguity-plants/src/roots/growth.rs::apply_pipe_radii": {
+      "filePath": "crates/simbiguity-plants/src/roots/growth.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/roots.rs::RootSystem",
+        "crates/simbiguity-plants/src/roots.rs::RootSystem::grow"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::powf",
+        "crates/simbiguity-plants/src/pipe_model.rs::compute_tree_radii",
+        "crates/simbiguity-plants/src/root_traits.rs::RootTraits",
+        "crates/simbiguity-plants/src/roots/growth.rs::RootTip::order",
+        "crates/simbiguity-plants/src/types.rs::BranchSegment"
+      ],
+      "name": "apply_pipe_radii",
+      "namedMethods": [
+        "collect",
+        "enumerate",
+        "from",
+        "is_empty",
+        "iter",
+        "iter_mut",
+        "len",
+        "map",
+        "max",
+        "min",
+        "powf"
+      ]
+    },
+    "crates/simbiguity-plants/src/roots/growth.rs::deflect_from_soil_bounds": {
+      "filePath": "crates/simbiguity-plants/src/roots/growth.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/roots/growth.rs::advance_tips_substep"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/roots/growth.rs::RootTip::branch_side",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid"
+      ],
+      "name": "deflect_from_soil_bounds",
+      "namedMethods": [
+        "abs",
+        "bounds_max",
+        "cell_size",
+        "dimensions",
+        "max",
+        "min",
+        "new",
+        "normalize",
+        "origin",
+        "unwrap_or"
+      ]
+    },
+    "crates/simbiguity-plants/src/roots/growth.rs::lateral_direction": {
+      "filePath": "crates/simbiguity-plants/src/roots/growth.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/roots/growth.rs::maybe_spawn_lateral"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sin_cos",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "lateral_direction",
+      "namedMethods": [
+        "abs",
+        "cross",
+        "new",
+        "normalize",
+        "sin_cos",
+        "unwrap_or"
+      ]
+    },
+    "crates/simbiguity-plants/src/roots/growth.rs::maybe_spawn_lateral": {
+      "filePath": "crates/simbiguity-plants/src/roots/growth.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/roots/growth.rs::advance_tips_substep"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/phyllotaxis.rs::golden_angle_rad",
+        "crates/simbiguity-plants/src/root_traits.rs::RootTraits",
+        "crates/simbiguity-plants/src/roots/growth.rs::MAX_ROOT_SEGMENTS",
+        "crates/simbiguity-plants/src/roots/growth.rs::RootTip",
+        "crates/simbiguity-plants/src/roots/growth.rs::RootTip::age_days",
+        "crates/simbiguity-plants/src/roots/growth.rs::RootTip::alive",
+        "crates/simbiguity-plants/src/roots/growth.rs::RootTip::branch_azimuth",
+        "crates/simbiguity-plants/src/roots/growth.rs::RootTip::branch_side",
+        "crates/simbiguity-plants/src/roots/growth.rs::RootTip::direction",
+        "crates/simbiguity-plants/src/roots/growth.rs::RootTip::distance_since_branch",
+        "crates/simbiguity-plants/src/roots/growth.rs::RootTip::order",
+        "crates/simbiguity-plants/src/roots/growth.rs::RootTip::parent_segment",
+        "crates/simbiguity-plants/src/roots/growth.rs::RootTip::position",
+        "crates/simbiguity-plants/src/roots/growth.rs::RootTip::total_axis_length",
+        "crates/simbiguity-plants/src/roots/growth.rs::lateral_direction"
+      ],
+      "name": "maybe_spawn_lateral",
+      "namedMethods": [
+        "from",
+        "len",
+        "next_f64",
+        "push"
+      ]
+    },
+    "crates/simbiguity-plants/src/roots/growth.rs::steer_tip_direction": {
+      "filePath": "crates/simbiguity-plants/src/roots/growth.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/roots/growth.rs::advance_tips_substep"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/root_traits.rs::RootTraits",
+        "crates/simbiguity-plants/src/roots/growth.rs::RootTip",
+        "crates/simbiguity-plants/src/roots/growth.rs::RootTip::direction",
+        "crates/simbiguity-plants/src/roots/growth.rs::RootTip::order"
+      ],
+      "name": "steer_tip_direction",
+      "namedMethods": [
+        "from",
+        "length",
+        "min",
+        "new",
+        "next_f64",
+        "normalize",
+        "unwrap_or"
+      ]
+    },
+    "crates/simbiguity-plants/src/roots/retention.rs::PERMANENT_WILTING_MPA": {
+      "filePath": "crates/simbiguity-plants/src/roots/retention.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/lib.rs::__file_root__",
+        "crates/simbiguity-plants/src/roots.rs::__file_root__"
+      ],
+      "imports": [],
+      "name": "PERMANENT_WILTING_MPA"
+    },
+    "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention": {
+      "filePath": "crates/simbiguity-plants/src/roots/retention.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/roots_sim.rs::RootSubsystem",
+        "crates/simbiguity-plants-wasm/src/roots_sim.rs::RootSubsystem::new",
+        "crates/simbiguity-plants-wasm/src/roots_sim.rs::RootSubsystem::retention",
+        "crates/simbiguity-plants-wasm/src/roots_sim.rs::RootSubsystem::wilting_fraction",
+        "crates/simbiguity-plants-wasm/src/roots_sim.rs::new_soil_sheet",
+        "crates/simbiguity-plants/src/lib.rs::__file_root__",
+        "crates/simbiguity-plants/src/roots.rs::__file_root__",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::clay_loam",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::loam",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::sandy_loam",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::fallback_single_cell",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::from_water_content",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::from_water_potential",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::origin",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::uniform_potential",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::uniform_wet",
+        "crates/simbiguity-plants/src/roots/soil.rs::retention",
+        "crates/simbiguity-plants/src/roots/soil.rs::validate_grid_dims"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::powf",
+        "crates/simbiguity-plants/src/error.rs::PlantError",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::b_exponent",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::clay_loam",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::content_from_potential",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::loam",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::potential_from_content",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::psi_air_entry_mpa",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::sandy_loam",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::theta_residual",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::theta_saturated",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::validate",
+        "crates/simbiguity-plants/src/roots/retention.rs::clamp_f64"
+      ],
+      "name": "SoilRetention"
+    },
+    "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::b_exponent": {
+      "filePath": "crates/simbiguity-plants/src/roots/retention.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::clay_loam",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::content_from_potential",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::loam",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::potential_from_content",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::sandy_loam",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::validate"
+      ],
+      "imports": [],
+      "name": "SoilRetention::b_exponent"
+    },
+    "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::clay_loam": {
+      "filePath": "crates/simbiguity-plants/src/roots/retention.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::b_exponent",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::psi_air_entry_mpa",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::theta_residual",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::theta_saturated"
+      ],
+      "inherentMethod": true,
+      "name": "SoilRetention::clay_loam"
+    },
+    "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::content_from_potential": {
+      "filePath": "crates/simbiguity-plants/src/roots/retention.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::powf",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::b_exponent",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::psi_air_entry_mpa",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::theta_residual",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::theta_saturated",
+        "crates/simbiguity-plants/src/roots/retention.rs::clamp_f64"
+      ],
+      "inherentMethod": true,
+      "name": "SoilRetention::content_from_potential",
+      "namedMethods": [
+        "is_finite",
+        "max",
+        "powf"
+      ]
+    },
+    "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::loam": {
+      "filePath": "crates/simbiguity-plants/src/roots/retention.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::b_exponent",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::psi_air_entry_mpa",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::theta_residual",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::theta_saturated"
+      ],
+      "inherentMethod": true,
+      "name": "SoilRetention::loam"
+    },
+    "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::potential_from_content": {
+      "filePath": "crates/simbiguity-plants/src/roots/retention.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::powf",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::b_exponent",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::psi_air_entry_mpa",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::theta_residual",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::theta_saturated",
+        "crates/simbiguity-plants/src/roots/retention.rs::clamp_f64"
+      ],
+      "inherentMethod": true,
+      "name": "SoilRetention::potential_from_content",
+      "namedMethods": [
+        "is_finite",
+        "powf"
+      ]
+    },
+    "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::psi_air_entry_mpa": {
+      "filePath": "crates/simbiguity-plants/src/roots/retention.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::clay_loam",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::content_from_potential",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::loam",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::potential_from_content",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::sandy_loam",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::validate"
+      ],
+      "imports": [],
+      "name": "SoilRetention::psi_air_entry_mpa"
+    },
+    "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::sandy_loam": {
+      "filePath": "crates/simbiguity-plants/src/roots/retention.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::b_exponent",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::psi_air_entry_mpa",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::theta_residual",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::theta_saturated"
+      ],
+      "inherentMethod": true,
+      "name": "SoilRetention::sandy_loam"
+    },
+    "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::theta_residual": {
+      "filePath": "crates/simbiguity-plants/src/roots/retention.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::clay_loam",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::content_from_potential",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::loam",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::potential_from_content",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::sandy_loam",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::validate"
+      ],
+      "imports": [],
+      "name": "SoilRetention::theta_residual"
+    },
+    "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::theta_saturated": {
+      "filePath": "crates/simbiguity-plants/src/roots/retention.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::clay_loam",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::content_from_potential",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::loam",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::potential_from_content",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::sandy_loam",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::validate"
+      ],
+      "imports": [],
+      "name": "SoilRetention::theta_saturated"
+    },
+    "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::validate": {
+      "filePath": "crates/simbiguity-plants/src/roots/retention.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/error.rs::PlantError",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::b_exponent",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::psi_air_entry_mpa",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::theta_residual",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::theta_saturated"
+      ],
+      "inherentMethod": true,
+      "name": "SoilRetention::validate",
+      "namedMethods": [
+        "is_finite"
+      ]
+    },
+    "crates/simbiguity-plants/src/roots/retention.rs::clamp_f64": {
+      "filePath": "crates/simbiguity-plants/src/roots/retention.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/roots.rs::RootSystem",
+        "crates/simbiguity-plants/src/roots.rs::RootSystem::record_uptake",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::content_from_potential",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention::potential_from_content",
+        "crates/simbiguity-plants/src/roots/retention.rs::feddes_alpha",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::add_water_sphere",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::from_water_content",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::origin",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::sample_trilinear",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::set_water_content_slice",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::uniform_wet",
+        "crates/simbiguity-plants/src/roots/uptake.rs::compute_uptake_into"
+      ],
+      "imports": [],
+      "name": "clamp_f64"
+    },
+    "crates/simbiguity-plants/src/roots/retention.rs::feddes_alpha": {
+      "filePath": "crates/simbiguity-plants/src/roots/retention.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/lib.rs::__file_root__",
+        "crates/simbiguity-plants/src/roots.rs::__file_root__",
+        "crates/simbiguity-plants/src/roots/growth.rs::advance_tips_substep",
+        "crates/simbiguity-plants/src/roots/uptake.rs::compute_uptake_into"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/roots/retention.rs::clamp_f64"
+      ],
+      "name": "feddes_alpha",
+      "namedMethods": [
+        "is_finite"
+      ]
+    },
+    "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid": {
+      "filePath": "crates/simbiguity-plants/src/roots/soil.rs",
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/roots_sim.rs::RootSubsystem",
+        "crates/simbiguity-plants-wasm/src/roots_sim.rs::RootSubsystem::new",
+        "crates/simbiguity-plants-wasm/src/roots_sim.rs::RootSubsystem::soil",
+        "crates/simbiguity-plants-wasm/src/roots_sim.rs::RootSubsystem::wilting_fraction",
+        "crates/simbiguity-plants/src/lib.rs::__file_root__",
+        "crates/simbiguity-plants/src/roots.rs::RootInput",
+        "crates/simbiguity-plants/src/roots.rs::RootInput::SetSoil",
+        "crates/simbiguity-plants/src/roots.rs::RootSnapshot",
+        "crates/simbiguity-plants/src/roots.rs::RootSnapshot::soil",
+        "crates/simbiguity-plants/src/roots.rs::RootSystem",
+        "crates/simbiguity-plants/src/roots.rs::RootSystem::ensure_soil",
+        "crates/simbiguity-plants/src/roots.rs::RootSystem::grow",
+        "crates/simbiguity-plants/src/roots.rs::RootSystem::mean_root_zone_potential",
+        "crates/simbiguity-plants/src/roots.rs::RootSystem::soil",
+        "crates/simbiguity-plants/src/roots.rs::RootSystem::species",
+        "crates/simbiguity-plants/src/roots.rs::RootSystem::uptake",
+        "crates/simbiguity-plants/src/roots.rs::RootSystem::uptake_into",
+        "crates/simbiguity-plants/src/roots/growth.rs::advance_tips_substep",
+        "crates/simbiguity-plants/src/roots/growth.rs::deflect_from_soil_bounds",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::fallback_single_cell",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::from_water_content",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::from_water_potential",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::origin",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::uniform_potential",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::uniform_wet",
+        "crates/simbiguity-plants/src/roots/uptake.rs::accumulate_root_weights",
+        "crates/simbiguity-plants/src/roots/uptake.rs::compute_uptake_into",
+        "crates/simbiguity-plants/src/roots/uptake.rs::mean_root_zone_potential",
+        "crates/simbiguity-plants/tests/roots_budget.rs::roots_game_scale_step"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/error.rs::PlantError",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention",
+        "crates/simbiguity-plants/src/roots/retention.rs::clamp_f64",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::add_water_sphere",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::apply_uptake",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::bounds_max",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::cell_center",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::cell_index",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::cell_volume",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::central_grad_at",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::dimensions",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::fallback_single_cell",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::flat_index",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::from_water_content",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::from_water_potential",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::is_empty",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::len",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::moisture_gradient_at",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::nx",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::ny",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::nz",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::origin",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::sample_trilinear",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::set_water_content_slice",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::uniform_potential",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::uniform_wet",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::water_content_at",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::water_potential_at",
+        "crates/simbiguity-plants/src/roots/soil.rs::cell_size",
+        "crates/simbiguity-plants/src/roots/soil.rs::origin",
+        "crates/simbiguity-plants/src/roots/soil.rs::retention",
+        "crates/simbiguity-plants/src/roots/soil.rs::validate_grid_dims",
+        "crates/simbiguity-plants/src/roots/soil.rs::water_content",
+        "crates/simbiguity-plants/src/roots/soil.rs::water_potential_mpa"
+      ],
+      "name": "SoilGrid"
+    },
+    "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::add_water_sphere": {
+      "filePath": "crates/simbiguity-plants/src/roots/soil.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/roots/retention.rs::clamp_f64",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::cell_center",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::cell_index",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::cell_volume",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::flat_index",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::nx",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::ny",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::nz",
+        "crates/simbiguity-plants/src/roots/soil.rs::retention",
+        "crates/simbiguity-plants/src/roots/soil.rs::water_content",
+        "crates/simbiguity-plants/src/roots/soil.rs::water_potential_mpa"
+      ],
+      "inherentMethod": true,
+      "name": "SoilGrid::add_water_sphere",
+      "namedMethods": [
+        "cell_center",
+        "cell_index",
+        "cell_volume",
+        "dot",
+        "flat_index",
+        "is_finite",
+        "new",
+        "potential_from_content",
+        "push"
+      ]
+    },
+    "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::apply_uptake": {
+      "filePath": "crates/simbiguity-plants/src/roots/soil.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/error.rs::PlantError",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::cell_volume",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::len",
+        "crates/simbiguity-plants/src/roots/soil.rs::retention",
+        "crates/simbiguity-plants/src/roots/soil.rs::water_content",
+        "crates/simbiguity-plants/src/roots/soil.rs::water_potential_mpa"
+      ],
+      "inherentMethod": true,
+      "name": "SoilGrid::apply_uptake",
+      "namedMethods": [
+        "cell_volume",
+        "enumerate",
+        "is_finite",
+        "iter",
+        "len",
+        "max",
+        "min",
+        "potential_from_content"
+      ]
+    },
+    "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::bounds_max": {
+      "filePath": "crates/simbiguity-plants/src/roots/soil.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::nx",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::ny",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::nz",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::origin",
+        "crates/simbiguity-plants/src/roots/soil.rs::cell_size",
+        "crates/simbiguity-plants/src/roots/soil.rs::origin"
+      ],
+      "inherentMethod": true,
+      "name": "SoilGrid::bounds_max",
+      "namedMethods": [
+        "new"
+      ]
+    },
+    "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::cell_center": {
+      "filePath": "crates/simbiguity-plants/src/roots/soil.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::add_water_sphere"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::origin",
+        "crates/simbiguity-plants/src/roots/soil.rs::cell_size",
+        "crates/simbiguity-plants/src/roots/soil.rs::origin"
+      ],
+      "inherentMethod": true,
+      "name": "SoilGrid::cell_center",
+      "namedMethods": [
+        "new"
+      ]
+    },
+    "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::cell_index": {
+      "filePath": "crates/simbiguity-plants/src/roots/soil.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::add_water_sphere"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::flat_index",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::nx",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::ny",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::nz",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::origin",
+        "crates/simbiguity-plants/src/roots/soil.rs::cell_size",
+        "crates/simbiguity-plants/src/roots/soil.rs::origin"
+      ],
+      "inherentMethod": true,
+      "name": "SoilGrid::cell_index",
+      "namedMethods": [
+        "flat_index",
+        "is_finite"
+      ]
+    },
+    "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::cell_volume": {
+      "filePath": "crates/simbiguity-plants/src/roots/soil.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::add_water_sphere",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::apply_uptake"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/roots/soil.rs::cell_size"
+      ],
+      "inherentMethod": true,
+      "name": "SoilGrid::cell_volume"
+    },
+    "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::central_grad_at": {
+      "filePath": "crates/simbiguity-plants/src/roots/soil.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::moisture_gradient_at"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::nx",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::ny",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::nz",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::water_content_at"
+      ],
+      "inherentMethod": true,
+      "name": "SoilGrid::central_grad_at",
+      "namedMethods": [
+        "new",
+        "water_content_at"
+      ]
+    },
+    "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::dimensions": {
+      "filePath": "crates/simbiguity-plants/src/roots/soil.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid",
+        "crates/simbiguity-plants/src/roots/soil.rs::validate_grid_dims"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::nx",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::ny",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::nz"
+      ],
+      "inherentMethod": true,
+      "name": "SoilGrid::dimensions"
+    },
+    "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::fallback_single_cell": {
+      "filePath": "crates/simbiguity-plants/src/roots/soil.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::nx",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::ny",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::nz",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::origin",
+        "crates/simbiguity-plants/src/roots/soil.rs::cell_size",
+        "crates/simbiguity-plants/src/roots/soil.rs::origin",
+        "crates/simbiguity-plants/src/roots/soil.rs::retention",
+        "crates/simbiguity-plants/src/roots/soil.rs::water_content",
+        "crates/simbiguity-plants/src/roots/soil.rs::water_potential_mpa"
+      ],
+      "inherentMethod": true,
+      "name": "SoilGrid::fallback_single_cell",
+      "namedMethods": [
+        "loam",
+        "potential_from_content"
+      ]
+    },
+    "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::flat_index": {
+      "filePath": "crates/simbiguity-plants/src/roots/soil.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::add_water_sphere",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::cell_index",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::sample_trilinear"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::nx",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::ny"
+      ],
+      "inherentMethod": true,
+      "name": "SoilGrid::flat_index"
+    },
+    "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::from_water_content": {
+      "filePath": "crates/simbiguity-plants/src/roots/soil.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::origin"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/error.rs::PlantError",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention",
+        "crates/simbiguity-plants/src/roots/retention.rs::clamp_f64",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::len",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::nx",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::ny",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::nz",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::origin",
+        "crates/simbiguity-plants/src/roots/soil.rs::cell_size",
+        "crates/simbiguity-plants/src/roots/soil.rs::origin",
+        "crates/simbiguity-plants/src/roots/soil.rs::retention",
+        "crates/simbiguity-plants/src/roots/soil.rs::validate_grid_dims",
+        "crates/simbiguity-plants/src/roots/soil.rs::water_content",
+        "crates/simbiguity-plants/src/roots/soil.rs::water_potential_mpa"
+      ],
+      "inherentMethod": true,
+      "name": "SoilGrid::from_water_content",
+      "namedMethods": [
+        "is_finite",
+        "len",
+        "potential_from_content",
+        "push",
+        "with_capacity"
+      ]
+    },
+    "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::from_water_potential": {
+      "filePath": "crates/simbiguity-plants/src/roots/soil.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::origin"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/error.rs::PlantError",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::len",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::nx",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::ny",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::nz",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::origin",
+        "crates/simbiguity-plants/src/roots/soil.rs::cell_size",
+        "crates/simbiguity-plants/src/roots/soil.rs::origin",
+        "crates/simbiguity-plants/src/roots/soil.rs::retention",
+        "crates/simbiguity-plants/src/roots/soil.rs::validate_grid_dims",
+        "crates/simbiguity-plants/src/roots/soil.rs::water_content",
+        "crates/simbiguity-plants/src/roots/soil.rs::water_potential_mpa"
+      ],
+      "inherentMethod": true,
+      "name": "SoilGrid::from_water_potential",
+      "namedMethods": [
+        "content_from_potential",
+        "is_finite",
+        "len",
+        "push",
+        "with_capacity"
+      ]
+    },
+    "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::is_empty": {
+      "filePath": "crates/simbiguity-plants/src/roots/soil.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/roots/soil.rs::water_content"
+      ],
+      "inherentMethod": true,
+      "name": "SoilGrid::is_empty",
+      "namedMethods": [
+        "is_empty"
+      ]
+    },
+    "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::len": {
+      "filePath": "crates/simbiguity-plants/src/roots/soil.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::apply_uptake",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::from_water_content",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::from_water_potential",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::origin",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::set_water_content_slice",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::uniform_potential",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::uniform_wet"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/roots/soil.rs::water_content"
+      ],
+      "inherentMethod": true,
+      "name": "SoilGrid::len",
+      "namedMethods": [
+        "len"
+      ]
+    },
+    "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::moisture_gradient_at": {
+      "filePath": "crates/simbiguity-plants/src/roots/soil.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::central_grad_at",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::nx",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::ny",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::nz",
+        "crates/simbiguity-plants/src/roots/soil.rs::cell_size"
+      ],
+      "inherentMethod": true,
+      "name": "SoilGrid::moisture_gradient_at",
+      "namedMethods": [
+        "central_grad_at"
+      ]
+    },
+    "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::nx": {
+      "filePath": "crates/simbiguity-plants/src/roots/soil.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::add_water_sphere",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::bounds_max",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::cell_index",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::central_grad_at",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::dimensions",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::fallback_single_cell",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::flat_index",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::from_water_content",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::from_water_potential",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::moisture_gradient_at",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::origin",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::sample_trilinear",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::uniform_potential",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::uniform_wet",
+        "crates/simbiguity-plants/src/roots/soil.rs::validate_grid_dims"
+      ],
+      "imports": [],
+      "name": "SoilGrid::nx"
+    },
+    "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::ny": {
+      "filePath": "crates/simbiguity-plants/src/roots/soil.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::add_water_sphere",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::bounds_max",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::cell_index",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::central_grad_at",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::dimensions",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::fallback_single_cell",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::flat_index",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::from_water_content",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::from_water_potential",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::moisture_gradient_at",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::origin",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::sample_trilinear",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::uniform_potential",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::uniform_wet",
+        "crates/simbiguity-plants/src/roots/soil.rs::validate_grid_dims"
+      ],
+      "imports": [],
+      "name": "SoilGrid::ny"
+    },
+    "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::nz": {
+      "filePath": "crates/simbiguity-plants/src/roots/soil.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::add_water_sphere",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::bounds_max",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::cell_index",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::central_grad_at",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::dimensions",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::fallback_single_cell",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::from_water_content",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::from_water_potential",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::moisture_gradient_at",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::origin",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::sample_trilinear",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::uniform_potential",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::uniform_wet",
+        "crates/simbiguity-plants/src/roots/soil.rs::validate_grid_dims"
+      ],
+      "imports": [],
+      "name": "SoilGrid::nz"
+    },
+    "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::origin": {
+      "filePath": "crates/simbiguity-plants/src/roots/soil.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::bounds_max",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::cell_center",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::cell_index",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::fallback_single_cell",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::from_water_content",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::from_water_potential",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::sample_trilinear",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::uniform_potential",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::uniform_wet",
+        "crates/simbiguity-plants/src/roots/soil.rs::origin",
+        "crates/simbiguity-plants/src/roots/soil.rs::validate_grid_dims"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/error.rs::PlantError",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention",
+        "crates/simbiguity-plants/src/roots/retention.rs::clamp_f64",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::from_water_content",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::from_water_potential",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::len",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::nx",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::ny",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::nz",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::uniform_potential",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::uniform_wet",
+        "crates/simbiguity-plants/src/roots/soil.rs::cell_size",
+        "crates/simbiguity-plants/src/roots/soil.rs::origin",
+        "crates/simbiguity-plants/src/roots/soil.rs::retention",
+        "crates/simbiguity-plants/src/roots/soil.rs::validate_grid_dims",
+        "crates/simbiguity-plants/src/roots/soil.rs::water_content",
+        "crates/simbiguity-plants/src/roots/soil.rs::water_potential_mpa"
+      ],
+      "inherentMethod": true,
+      "name": "SoilGrid::origin"
+    },
+    "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::sample_trilinear": {
+      "filePath": "crates/simbiguity-plants/src/roots/soil.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::water_content_at",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::water_potential_at"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/roots/retention.rs::clamp_f64",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::flat_index",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::nx",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::ny",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::nz",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::origin",
+        "crates/simbiguity-plants/src/roots/soil.rs::cell_size",
+        "crates/simbiguity-plants/src/roots/soil.rs::origin"
+      ],
+      "inherentMethod": true,
+      "name": "SoilGrid::sample_trilinear",
+      "namedMethods": [
+        "flat_index",
+        "min"
+      ]
+    },
+    "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::set_water_content_slice": {
+      "filePath": "crates/simbiguity-plants/src/roots/soil.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/error.rs::PlantError",
+        "crates/simbiguity-plants/src/roots/retention.rs::clamp_f64",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::len",
+        "crates/simbiguity-plants/src/roots/soil.rs::retention",
+        "crates/simbiguity-plants/src/roots/soil.rs::water_content",
+        "crates/simbiguity-plants/src/roots/soil.rs::water_potential_mpa"
+      ],
+      "inherentMethod": true,
+      "name": "SoilGrid::set_water_content_slice",
+      "namedMethods": [
+        "enumerate",
+        "is_finite",
+        "iter",
+        "len",
+        "potential_from_content"
+      ]
+    },
+    "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::uniform_potential": {
+      "filePath": "crates/simbiguity-plants/src/roots/soil.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::origin"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/error.rs::PlantError",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::len",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::nx",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::ny",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::nz",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::origin",
+        "crates/simbiguity-plants/src/roots/soil.rs::cell_size",
+        "crates/simbiguity-plants/src/roots/soil.rs::origin",
+        "crates/simbiguity-plants/src/roots/soil.rs::retention",
+        "crates/simbiguity-plants/src/roots/soil.rs::validate_grid_dims",
+        "crates/simbiguity-plants/src/roots/soil.rs::water_content",
+        "crates/simbiguity-plants/src/roots/soil.rs::water_potential_mpa"
+      ],
+      "inherentMethod": true,
+      "name": "SoilGrid::uniform_potential",
+      "namedMethods": [
+        "content_from_potential",
+        "is_finite",
+        "loam"
+      ]
+    },
+    "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::uniform_wet": {
+      "filePath": "crates/simbiguity-plants/src/roots/soil.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::origin"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/error.rs::PlantError",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention",
+        "crates/simbiguity-plants/src/roots/retention.rs::clamp_f64",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::len",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::nx",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::ny",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::nz",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::origin",
+        "crates/simbiguity-plants/src/roots/soil.rs::cell_size",
+        "crates/simbiguity-plants/src/roots/soil.rs::origin",
+        "crates/simbiguity-plants/src/roots/soil.rs::retention",
+        "crates/simbiguity-plants/src/roots/soil.rs::validate_grid_dims",
+        "crates/simbiguity-plants/src/roots/soil.rs::water_content",
+        "crates/simbiguity-plants/src/roots/soil.rs::water_potential_mpa"
+      ],
+      "inherentMethod": true,
+      "name": "SoilGrid::uniform_wet",
+      "namedMethods": [
+        "is_finite",
+        "loam",
+        "potential_from_content"
+      ]
+    },
+    "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::water_content_at": {
+      "filePath": "crates/simbiguity-plants/src/roots/soil.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::central_grad_at"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::sample_trilinear",
+        "crates/simbiguity-plants/src/roots/soil.rs::water_content"
+      ],
+      "inherentMethod": true,
+      "name": "SoilGrid::water_content_at",
+      "namedMethods": [
+        "sample_trilinear"
+      ]
+    },
+    "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::water_potential_at": {
+      "filePath": "crates/simbiguity-plants/src/roots/soil.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::sample_trilinear",
+        "crates/simbiguity-plants/src/roots/soil.rs::water_potential_mpa"
+      ],
+      "inherentMethod": true,
+      "name": "SoilGrid::water_potential_at",
+      "namedMethods": [
+        "sample_trilinear"
+      ]
+    },
+    "crates/simbiguity-plants/src/roots/soil.rs::cell_size": {
+      "filePath": "crates/simbiguity-plants/src/roots/soil.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::bounds_max",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::cell_center",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::cell_index",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::cell_volume",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::fallback_single_cell",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::from_water_content",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::from_water_potential",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::moisture_gradient_at",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::origin",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::sample_trilinear",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::uniform_potential",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::uniform_wet",
+        "crates/simbiguity-plants/src/roots/soil.rs::validate_grid_dims"
+      ],
+      "imports": [],
+      "name": "cell_size"
+    },
+    "crates/simbiguity-plants/src/roots/soil.rs::origin": {
+      "filePath": "crates/simbiguity-plants/src/roots/soil.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::bounds_max",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::cell_center",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::cell_index",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::fallback_single_cell",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::from_water_content",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::from_water_potential",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::origin",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::sample_trilinear",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::uniform_potential",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::uniform_wet",
+        "crates/simbiguity-plants/src/roots/soil.rs::validate_grid_dims"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::origin"
+      ],
+      "name": "origin"
+    },
+    "crates/simbiguity-plants/src/roots/soil.rs::retention": {
+      "filePath": "crates/simbiguity-plants/src/roots/soil.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::add_water_sphere",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::apply_uptake",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::fallback_single_cell",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::from_water_content",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::from_water_potential",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::origin",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::set_water_content_slice",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::uniform_potential",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::uniform_wet",
+        "crates/simbiguity-plants/src/roots/soil.rs::validate_grid_dims"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention"
+      ],
+      "name": "retention"
+    },
+    "crates/simbiguity-plants/src/roots/soil.rs::validate_grid_dims": {
+      "filePath": "crates/simbiguity-plants/src/roots/soil.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::from_water_content",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::from_water_potential",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::origin",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::uniform_potential",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::uniform_wet"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/error.rs::PlantError",
+        "crates/simbiguity-plants/src/roots/retention.rs::SoilRetention",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::dimensions",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::nx",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::ny",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::nz",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::origin",
+        "crates/simbiguity-plants/src/roots/soil.rs::cell_size",
+        "crates/simbiguity-plants/src/roots/soil.rs::origin",
+        "crates/simbiguity-plants/src/roots/soil.rs::retention"
+      ],
+      "name": "validate_grid_dims",
+      "namedMethods": [
+        "and_then",
+        "checked_mul",
+        "is_finite",
+        "ok_or",
+        "validate"
+      ]
+    },
+    "crates/simbiguity-plants/src/roots/soil.rs::water_content": {
+      "filePath": "crates/simbiguity-plants/src/roots/soil.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::add_water_sphere",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::apply_uptake",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::fallback_single_cell",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::from_water_content",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::from_water_potential",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::is_empty",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::len",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::origin",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::set_water_content_slice",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::uniform_potential",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::uniform_wet",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::water_content_at"
+      ],
+      "imports": [],
+      "name": "water_content"
+    },
+    "crates/simbiguity-plants/src/roots/soil.rs::water_potential_mpa": {
+      "filePath": "crates/simbiguity-plants/src/roots/soil.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::add_water_sphere",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::apply_uptake",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::fallback_single_cell",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::from_water_content",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::from_water_potential",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::origin",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::set_water_content_slice",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::uniform_potential",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::uniform_wet",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid::water_potential_at"
+      ],
+      "imports": [],
+      "name": "water_potential_mpa"
+    },
+    "crates/simbiguity-plants/src/roots/uptake.rs::accumulate_root_weights": {
+      "filePath": "crates/simbiguity-plants/src/roots/uptake.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/roots/uptake.rs::compute_uptake_into"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid",
+        "crates/simbiguity-plants/src/types.rs::BranchSegment"
+      ],
+      "name": "accumulate_root_weights",
+      "namedMethods": [
+        "cell_index",
+        "distance",
+        "from",
+        "len"
+      ]
+    },
+    "crates/simbiguity-plants/src/roots/uptake.rs::compute_uptake_into": {
+      "filePath": "crates/simbiguity-plants/src/roots/uptake.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/roots.rs::RootSystem::uptake_into"
+      ],
+      "imports": [
+        "crates/simbiguity-plants/src/root_traits.rs::RootTraits",
+        "crates/simbiguity-plants/src/roots/retention.rs::clamp_f64",
+        "crates/simbiguity-plants/src/roots/retention.rs::feddes_alpha",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid",
+        "crates/simbiguity-plants/src/roots/uptake.rs::accumulate_root_weights",
+        "crates/simbiguity-plants/src/roots/uptake.rs::water_fill_demand",
+        "crates/simbiguity-plants/src/types.rs::BranchSegment"
+      ],
+      "name": "compute_uptake_into",
+      "namedMethods": [
+        "cell_volume",
+        "content_from_potential",
+        "fill",
+        "is_empty",
+        "is_finite",
+        "len",
+        "max",
+        "new",
+        "push",
+        "retention",
+        "water_content",
+        "water_potential_mpa"
+      ]
+    },
+    "crates/simbiguity-plants/src/roots/uptake.rs::mean_root_zone_potential": {
+      "filePath": "crates/simbiguity-plants/src/roots/uptake.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/roots.rs::RootSystem::mean_root_zone_potential"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-plants/src/roots/soil.rs::SoilGrid",
+        "crates/simbiguity-plants/src/types.rs::BranchSegment"
+      ],
+      "name": "mean_root_zone_potential",
+      "namedMethods": [
+        "distance",
+        "is_empty",
+        "water_potential_at"
+      ]
+    },
+    "crates/simbiguity-plants/src/roots/uptake.rs::water_fill_demand": {
+      "filePath": "crates/simbiguity-plants/src/roots/uptake.rs",
+      "importedBy": [
+        "crates/simbiguity-plants/src/roots/uptake.rs::compute_uptake_into"
+      ],
+      "imports": [],
+      "name": "water_fill_demand",
+      "namedMethods": [
+        "max",
+        "min"
+      ]
+    }
+  },
+  "files": {
+    "crates/simbiguity-plants/src/roots/growth.rs": {
+      "declaredBy": [
+        "crates/simbiguity-plants/src/roots.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-plants/src/lib.rs",
+        "crates/simbiguity-plants/src/roots.rs",
+        "crates/simbiguity-plants/src/roots.rs",
+        "crates/simbiguity-plants/src/roots.rs",
+        "crates/simbiguity-plants/src/roots.rs",
+        "crates/simbiguity-plants/src/roots.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-plants/src/phyllotaxis.rs",
+        "crates/simbiguity-plants/src/pipe_model.rs",
+        "crates/simbiguity-plants/src/root_traits.rs",
+        "crates/simbiguity-plants/src/roots/retention.rs",
+        "crates/simbiguity-plants/src/roots/soil.rs",
+        "crates/simbiguity-plants/src/types.rs"
+      ],
+      "namedMethods": [
+        "too_many_arguments"
+      ]
+    },
+    "crates/simbiguity-plants/src/roots/retention.rs": {
+      "declaredBy": [
+        "crates/simbiguity-plants/src/roots.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/roots_sim.rs",
+        "crates/simbiguity-plants/src/lib.rs",
+        "crates/simbiguity-plants/src/lib.rs",
+        "crates/simbiguity-plants/src/lib.rs",
+        "crates/simbiguity-plants/src/roots.rs",
+        "crates/simbiguity-plants/src/roots.rs",
+        "crates/simbiguity-plants/src/roots.rs",
+        "crates/simbiguity-plants/src/roots.rs",
+        "crates/simbiguity-plants/src/roots.rs",
+        "crates/simbiguity-plants/src/roots/growth.rs",
+        "crates/simbiguity-plants/src/roots/soil.rs",
+        "crates/simbiguity-plants/src/roots/soil.rs",
+        "crates/simbiguity-plants/src/roots/uptake.rs",
+        "crates/simbiguity-plants/src/roots/uptake.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-plants/src/error.rs"
+      ]
+    },
+    "crates/simbiguity-plants/src/roots/soil.rs": {
+      "declaredBy": [
+        "crates/simbiguity-plants/src/roots.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-plants-wasm/src/roots_sim.rs",
+        "crates/simbiguity-plants/src/lib.rs",
+        "crates/simbiguity-plants/src/roots.rs",
+        "crates/simbiguity-plants/src/roots.rs",
+        "crates/simbiguity-plants/src/roots/growth.rs",
+        "crates/simbiguity-plants/src/roots/uptake.rs",
+        "crates/simbiguity-plants/tests/roots_budget.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-plants/src/error.rs",
+        "crates/simbiguity-plants/src/roots/retention.rs",
+        "crates/simbiguity-plants/src/roots/retention.rs"
+      ]
+    },
+    "crates/simbiguity-plants/src/roots/uptake.rs": {
+      "declaredBy": [
+        "crates/simbiguity-plants/src/roots.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-plants/src/roots.rs",
+        "crates/simbiguity-plants/src/roots.rs",
+        "crates/simbiguity-plants/src/roots.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-plants/src/root_traits.rs",
+        "crates/simbiguity-plants/src/roots/retention.rs",
+        "crates/simbiguity-plants/src/roots/retention.rs",
+        "crates/simbiguity-plants/src/roots/soil.rs",
+        "crates/simbiguity-plants/src/types.rs"
+      ]
+    }
+  }
+}

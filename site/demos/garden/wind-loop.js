@@ -70,4 +70,7 @@ export function applySceneOverrides(sim, state) {
       sim.dropSingle(state.probeKind);
     }
   }
+  if (Math.abs((state.drought ?? 0) - (def.drought ?? 0)) > 0.02) {
+    sim.setDrought(state.drought ?? 0);
+  }
 }

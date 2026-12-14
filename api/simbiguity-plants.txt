@@ -182,6 +182,7 @@ lib.rs: pub mod light
 lib.rs: pub mod oscillator
 lib.rs: pub mod phyllotaxis
 lib.rs: pub mod pipe_model
+lib.rs: pub mod roots
 lib.rs: pub mod species
 lib.rs: pub mod sway
 lib.rs: pub use colonisation::{BranchSegment, Leaf, Plant, PlantInput, PlantSnapshot, PlantState}
@@ -192,7 +193,8 @@ lib.rs: pub use leaf_optics::{model_leaf_optics, seasonal_pigments, LeafOptics, 
 lib.rs: pub use light::{NeighbourCanopy, ShadowGrid}
 lib.rs: pub use phyllotaxis::{arrange_shoot_leaves, golden_angle_deg, golden_angle_rad, golden_ratio, LeafPlacement}
 lib.rs: pub use pipe_model::{area_conservation_residual, compute_tree_radii, parent_radius}
-lib.rs: pub use species::{CrownEnvelope, Species, SpeciesKind}
+lib.rs: pub use roots::{feddes_alpha, RootInput, RootSnapshot, RootState, RootSystem, SoilGrid, SoilRetention, MAX_ROOT_SEGMENTS, PERMANENT_WILTING_MPA}
+lib.rs: pub use species::{CrownEnvelope, RootTraits, Species, SpeciesKind}
 lib.rs: pub use sway::{cantilever_first_mode_hz, euler_bernoulli_drag_deflection_m, BranchModes, BranchTransform, ModalOscillator, WoodProperties, AIR_DENSITY_KG_M3, BRANCH_DRAG_COEFF, CANTILEVER_BETA1_L, LEAF_DRAG_COEFF}
 light.rs: pub struct NeighbourCanopy
 light.rs: struct NeighbourCanopy :: pub position: Vec3
@@ -241,6 +243,108 @@ phyllotaxis.rs: pub fn arrange_shoot_leaves(start: Vec3, end: Vec3, branch_radiu
 pipe_model.rs: pub fn parent_radius(child_radii: &[f64], exponent: f64, tip_radius: f64) -> f64
 pipe_model.rs: pub fn area_conservation_residual(parent_r: f64, child_radii: &[f64]) -> f64
 pipe_model.rs: pub fn compute_tree_radii(parents: &[Option<usize>], exponent: f64, tip_radius: f64) -> Vec<f64>
+root_traits.rs: pub struct RootTraits
+root_traits.rs: struct RootTraits :: pub taproot_elongation_m_per_day: f64
+root_traits.rs: struct RootTraits :: pub lateral_elongation_ratio: f64
+root_traits.rs: struct RootTraits :: pub taproot_radius_m: f64
+root_traits.rs: struct RootTraits :: pub lateral_radius_ratio: f64
+root_traits.rs: struct RootTraits :: pub gravitropism: f64
+root_traits.rs: struct RootTraits :: pub hydrotropism: f64
+root_traits.rs: struct RootTraits :: pub branching_spacing_m: f64
+root_traits.rs: struct RootTraits :: pub apical_zone_m: f64
+root_traits.rs: struct RootTraits :: pub branch_angle_rad: f64
+root_traits.rs: struct RootTraits :: pub max_order: u32
+root_traits.rs: struct RootTraits :: pub order_lifespan_days: [f64; 4]
+root_traits.rs: struct RootTraits :: pub stress_onset_potential_mpa: f64
+root_traits.rs: struct RootTraits :: pub wilting_potential_mpa: f64
+root_traits.rs: struct RootTraits :: pub base_transpiration_m3_per_day: f64
+root_traits.rs: impl RootTraits :: pub const fn oak() -> RootTraits
+root_traits.rs: impl RootTraits :: pub const fn birch() -> RootTraits
+root_traits.rs: impl RootTraits :: pub const fn maple() -> RootTraits
+root_traits.rs: impl RootTraits :: pub const fn pine() -> RootTraits
+root_traits.rs: impl RootTraits :: pub const fn apple() -> RootTraits
+root_traits.rs: impl RootTraits :: pub const fn hedge() -> RootTraits
+root_traits.rs: impl RootTraits :: pub fn validate(&self) -> Result<(), PlantError>
+roots/growth.rs: pub const MAX_ROOT_SEGMENTS: usize = 2_400
+roots/retention.rs: pub const PERMANENT_WILTING_MPA: f64 = -1.5
+roots/retention.rs: pub struct SoilRetention
+roots/retention.rs: struct SoilRetention :: pub theta_residual: f64
+roots/retention.rs: struct SoilRetention :: pub theta_saturated: f64
+roots/retention.rs: struct SoilRetention :: pub psi_air_entry_mpa: f64
+roots/retention.rs: struct SoilRetention :: pub b_exponent: f64
+roots/retention.rs: impl SoilRetention :: pub const fn loam() -> SoilRetention
+roots/retention.rs: impl SoilRetention :: pub const fn sandy_loam() -> SoilRetention
+roots/retention.rs: impl SoilRetention :: pub const fn clay_loam() -> SoilRetention
+roots/retention.rs: impl SoilRetention :: pub fn validate(&self) -> Result<(), PlantError>
+roots/retention.rs: impl SoilRetention :: pub fn potential_from_content(&self, theta: f64) -> f64
+roots/retention.rs: impl SoilRetention :: pub fn content_from_potential(&self, psi_mpa: f64) -> f64
+roots/retention.rs: pub fn feddes_alpha(psi_mpa: f64, stress_onset_mpa: f64, wilting_mpa: f64) -> f64
+roots/soil.rs: pub struct SoilGrid
+roots/soil.rs: impl SoilGrid :: pub fn from_water_content(origin: Vec3, cell_size: f64, nx: usize, ny: usize, nz: usize, water_content: &[f64], retention: SoilRetention) -> Result<SoilGrid, PlantError>
+roots/soil.rs: impl SoilGrid :: pub fn from_water_potential(origin: Vec3, cell_size: f64, nx: usize, ny: usize, nz: usize, water_potential_mpa: &[f64], retention: SoilRetention) -> Result<SoilGrid, PlantError>
+roots/soil.rs: impl SoilGrid :: pub fn uniform_wet(origin: Vec3, cell_size: f64, nx: usize, ny: usize, nz: usize, water_content: f64) -> Result<SoilGrid, PlantError>
+roots/soil.rs: impl SoilGrid :: pub fn uniform_potential(origin: Vec3, cell_size: f64, nx: usize, ny: usize, nz: usize, psi_mpa: f64) -> Result<SoilGrid, PlantError>
+roots/soil.rs: impl SoilGrid :: pub fn origin(&self) -> Vec3
+roots/soil.rs: impl SoilGrid :: pub fn cell_size(&self) -> f64
+roots/soil.rs: impl SoilGrid :: pub fn cell_volume(&self) -> f64
+roots/soil.rs: impl SoilGrid :: pub fn dimensions(&self) -> (usize, usize, usize)
+roots/soil.rs: impl SoilGrid :: pub fn len(&self) -> usize
+roots/soil.rs: impl SoilGrid :: pub fn is_empty(&self) -> bool
+roots/soil.rs: impl SoilGrid :: pub fn retention(&self) -> SoilRetention
+roots/soil.rs: impl SoilGrid :: pub fn water_content(&self) -> &[f64]
+roots/soil.rs: impl SoilGrid :: pub fn water_potential_mpa(&self) -> &[f64]
+roots/soil.rs: impl SoilGrid :: pub fn set_water_content_slice(&mut self, values: &[f64]) -> Result<(), PlantError>
+roots/soil.rs: impl SoilGrid :: pub fn apply_uptake(&mut self, removed_volume_m3: &[f64]) -> Result<f64, PlantError>
+roots/soil.rs: impl SoilGrid :: pub fn add_water_sphere(&mut self, center: Vec3, radius_m: f64, volume_m3: f64)
+roots/soil.rs: impl SoilGrid :: pub fn flat_index(&self, ix: usize, iy: usize, iz: usize) -> usize
+roots/soil.rs: impl SoilGrid :: pub fn cell_center(&self, ix: usize, iy: usize, iz: usize) -> Vec3
+roots/soil.rs: impl SoilGrid :: pub fn cell_index(&self, pos: Vec3) -> Option<usize>
+roots/soil.rs: impl SoilGrid :: pub fn water_content_at(&self, pos: Vec3) -> f64
+roots/soil.rs: impl SoilGrid :: pub fn water_potential_at(&self, pos: Vec3) -> f64
+roots/soil.rs: impl SoilGrid :: pub fn moisture_gradient_at(&self, pos: Vec3) -> Vec3
+roots.rs: pub use growth::MAX_ROOT_SEGMENTS
+roots.rs: pub use retention::{feddes_alpha, SoilRetention, PERMANENT_WILTING_MPA}
+roots.rs: pub use soil::SoilGrid
+roots.rs: pub enum RootInput
+roots.rs: RootInput :: SetSoil(SoilGrid)
+roots.rs: RootInput :: SetDemand(f64)
+roots.rs: RootInput :: AddWater
+roots.rs: RootInput :: GrowDays(f64)
+roots.rs: pub struct RootState
+roots.rs: struct RootState :: pub age_days: f64
+roots.rs: struct RootState :: pub total_length_m: f64
+roots.rs: struct RootState :: pub taproot_length_m: f64
+roots.rs: struct RootState :: pub max_depth_m: f64
+roots.rs: struct RootState :: pub segment_count: usize
+roots.rs: struct RootState :: pub active_tip_count: usize
+roots.rs: struct RootState :: pub centroid: Vec3
+roots.rs: struct RootState :: pub last_uptake_m3: f64
+roots.rs: struct RootState :: pub last_demand_m3: f64
+roots.rs: struct RootState :: pub wilting_fraction: f64
+roots.rs: pub struct RootSnapshot
+roots.rs: pub struct RootSystem
+roots.rs: impl RootSystem :: pub fn new(species: Species, seed: u64) -> Result<RootSystem, PlantError>
+roots.rs: impl RootSystem :: pub fn new_at(species: Species, origin: Vec3, seed: u64) -> Result<RootSystem, PlantError>
+roots.rs: impl RootSystem :: pub fn species(&self) -> &Species
+roots.rs: impl RootSystem :: pub fn origin(&self) -> Vec3
+roots.rs: impl RootSystem :: pub fn seed(&self) -> u64
+roots.rs: impl RootSystem :: pub fn age_days(&self) -> f64
+roots.rs: impl RootSystem :: pub fn segments(&self) -> &[BranchSegment]
+roots.rs: impl RootSystem :: pub fn total_length(&self) -> f64
+roots.rs: impl RootSystem :: pub fn taproot_length(&self) -> f64
+roots.rs: impl RootSystem :: pub fn max_depth(&self) -> f64
+roots.rs: impl RootSystem :: pub fn active_tip_count(&self) -> usize
+roots.rs: impl RootSystem :: pub fn active_tip_positions(&self) -> Vec<Vec3>
+roots.rs: impl RootSystem :: pub fn root_centroid(&self) -> Vec3
+roots.rs: impl RootSystem :: pub fn root_length_density_at(&self, pos: Vec3, radius_m: f64) -> f64
+roots.rs: impl RootSystem :: pub fn nearest_root_distance(&self, pos: Vec3) -> f64
+roots.rs: impl RootSystem :: pub fn grow(&mut self, dt_days: f64, soil: &SoilGrid) -> Result<(), PlantError>
+roots.rs: impl RootSystem :: pub fn uptake(&self, soil: &SoilGrid, demand_m3: f64) -> Vec<f64>
+roots.rs: impl RootSystem :: pub fn uptake_into(&self, soil: &SoilGrid, demand_m3: f64, out: &mut [f64]) -> f64
+roots.rs: impl RootSystem :: pub fn mean_root_zone_potential(&self, soil: &SoilGrid) -> f64
+roots.rs: impl RootSystem :: pub fn wilting_fraction(&self) -> f64
+roots.rs: impl RootSystem :: pub fn record_uptake(&mut self, actual_m3: f64, demand_m3: f64)
+species.rs: pub use crate::root_traits::RootTraits
 species.rs: pub enum SpeciesKind
 species.rs: SpeciesKind :: Oak
 species.rs: SpeciesKind :: Birch
@@ -281,6 +385,7 @@ species.rs: struct Species :: pub mesophyll_n: f64
 species.rs: struct Species :: pub bud_break_doy: f64
 species.rs: struct Species :: pub autumn_peak_doy: f64
 species.rs: struct Species :: pub leaf_drop_doy: f64
+species.rs: struct Species :: pub roots: RootTraits
 species.rs: impl Species :: pub const fn oak() -> Species
 species.rs: impl Species :: pub const fn birch() -> Species
 species.rs: impl Species :: pub const fn maple() -> Species

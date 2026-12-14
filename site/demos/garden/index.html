@@ -81,6 +81,57 @@
       touch-action: none;
     }
     #view:active { cursor: grabbing; }
+    body.root-focus #view {
+      aspect-ratio: auto;
+      height: 215px;
+    }
+    body.root-focus #soil-view {
+      height: 226px;
+    }
+    body.root-focus .sidebar {
+      flex-direction: column;
+    }
+    .root-readouts {
+      order: 2;
+    }
+    body.root-focus .root-readouts {
+      order: -1;
+      border-color: #c9d9ce;
+      background: #f5faf6;
+    }
+    .soil-panel {
+      margin-top: 0.65rem;
+      background: #f4f1ea;
+      border: 1px solid #dfd9cc;
+      border-radius: 8px;
+      padding: 0.55rem 0.65rem 0.65rem;
+    }
+    .soil-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 0.5rem;
+      margin-bottom: 0.35rem;
+    }
+    .soil-head h3 {
+      margin: 0;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+    .soil-head span {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    #soil-view {
+      display: block;
+      width: 100%;
+      height: 224px;
+      border-radius: 6px;
+      cursor: crosshair;
+      touch-action: none;
+    }
     .hint { font-size: 0.82rem; color: var(--muted); margin: 0.42rem 0 0; }
     .control-group {
       display: flex;
@@ -259,6 +310,10 @@
     <button role="tab" data-scene="meadow-gusts" aria-selected="false">Gusty meadow</button>
     <button role="tab" data-scene="autumn-fall" aria-selected="false">Autumn leaf fall</button>
     <button role="tab" data-scene="samara-dispersal" aria-selected="false">Maple samaras</button>
+    <button role="tab" data-scene="root-taproot" aria-selected="false">Seedling taproot</button>
+    <button role="tab" data-scene="root-hydrotropism" aria-selected="false">Watered side (hydrotropism)</button>
+    <button role="tab" data-scene="root-drought" aria-selected="false">Drought &amp; wilting</button>
+    <button role="tab" data-scene="root-competition" aria-selected="false">Competing roots</button>
   </nav>
 
   <section class="card">
@@ -268,6 +323,13 @@
     <div class="stage">
       <div>
         <canvas id="view" aria-label="3D botanical tree growth simulation canvas"></canvas>
+        <div class="soil-panel" aria-label="Cut-away soil moisture and root architecture panel">
+          <div class="soil-head">
+            <h3>Underground soil cut-away &amp; root architecture</h3>
+            <span>Click or drag soil to pour water (Richards diffusion + ArchiSimple roots)</span>
+          </div>
+          <canvas id="soil-view" aria-label="2D cut-away soil moisture field and growing root system"></canvas>
+        </div>
         <p id="scene-hint" class="hint">Loading…</p>
 
         <div class="control-group">
@@ -324,6 +386,17 @@
           </div>
         </div>
 
+        <div class="control-group">
+          <span class="control-label">Watering</span>
+          <div class="btn-row" role="group" aria-label="Soil watering can and root growth">
+            <button id="water-left">Water left</button>
+            <button id="water-right">Water right</button>
+            <button id="water-even">Water evenly</button>
+            <button id="step-roots">+5 root days</button>
+            <button id="reset-roots">Reset roots</button>
+          </div>
+        </div>
+
         <div class="sliders">
           <label>
             <span>Age: <b id="age-val">50 yr</b></span>
@@ -344,6 +417,10 @@
           <label>
             <span>Sun hour (simbiguity-sky): <b id="hour-val">14:12 UTC</b></span>
             <input id="hour-slider" type="range" min="7" max="18" step="0.2" value="14.2">
+          </label>
+          <label>
+            <span>Soil drought: <b id="drought-val">0% (moist)</b></span>
+            <input id="drought-slider" type="range" min="0" max="100" step="1" value="0">
           </label>
         </div>
       </div>
@@ -366,6 +443,16 @@
             <span><i class="swatch" style="background:#c83b22"></i>Heavy leaf (tumble)</span>
             <span><i class="swatch" style="background:#3c8d5e"></i>Maple samara</span>
           </div>
+        </div>
+
+        <div class="readouts root-readouts" aria-label="Live root architecture and soil water readouts">
+          <h3><span>Roots &amp; soil water uptake</span></h3>
+          <div class="row"><span>Root length / age</span><b id="r-root-len">–</b></div>
+          <div class="row"><span>Taproot / depth</span><b id="r-taproot">–</b></div>
+          <div class="row"><span>Hydrotropism shift</span><b id="r-hydro">–</b></div>
+          <div class="row"><span>Soil potential ψ</span><b id="r-soil-psi">–</b></div>
+          <div class="row"><span>Water uptake</span><b id="r-uptake">–</b></div>
+          <div class="row"><span>Canopy water status</span><b id="r-wilt">Loading…</b></div>
         </div>
 
         <div class="readouts" aria-label="Live botanical and leaf optics readouts">
@@ -433,6 +520,10 @@
     <article>
       <h3>Falling leaves &amp; spinning samaras</h3>
       <p>Falling leaves integrate the Andersen, Pesavento &amp; Wang (2005) quasi-steady plate equations with added mass, circulation lift, and Kirchhoff torque: thin light leaves flutter side to side while thick heavy plates tumble end over end. Maple samaras solve blade-element momentum equilibrium across the coned rotor disc (~20°; Norberg 1973, Azuma &amp; Yasuda 1989) to descend near 1.0&nbsp;m/s and disperse downwind by <em>x</em>&nbsp;≈&nbsp;<em>H·U/v</em><sub>t</sub>.</p>
+    </article>
+    <article>
+      <h3>Root architecture &amp; soil water uptake</h3>
+      <p>Below ground, ArchiSimple root-tip agents elongate, branch at regular spacing, bend downward by gravitropism, and steer toward wetter soil gradients (hydrotropism). Coupled to <code>simbiguity-moisture</code>'s Richards grid, Feddes water uptake meets transpiration demand in moist soil, falls off toward −1.5&nbsp;MPa, and stops at wilting—causing leaves above ground to droop.</p>
     </article>
   </section>
 

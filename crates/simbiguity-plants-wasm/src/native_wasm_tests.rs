@@ -355,3 +355,103 @@ fn sway_deterministic() {
         }
     }
 }
+
+/// Verifies that coupled root architecture, Richards soil moisture, and
+/// Feddes water uptake agree bit-for-bit between native Rust and both
+/// compiled WASM builds (scalar `.wasm` and SIMD `.simd.wasm`).
+#[test]
+fn roots_native_and_wasm_agree() {
+    let pkg = repo_root().join("site/pkg");
+    let builds = [
+        pkg.join("simbiguity_plants_wasm.wasm"),
+        pkg.join("simbiguity_plants_wasm.simd.wasm"),
+    ];
+    for path in &builds {
+        assert!(
+            path.is_file(),
+            "missing compiled WASM bridge {}; run scripts/build-site.sh",
+            path.display()
+        );
+    }
+
+    let cases = [
+        (SceneKind::RootTaproot, 9u32, 42u32),
+        (SceneKind::RootHydrotropism, 10u32, 42u32),
+        (SceneKind::RootDrought, 11u32, 42u32),
+        (SceneKind::RootCompetition, 12u32, 42u32),
+    ];
+
+    for (kind, scene_code, seed) in cases {
+        let mut native =
+            GardenView::new(kind, u32::MAX, 0, u64::from(seed)).expect("native root view");
+        let len = native.write_readouts();
+        let native_readouts = unsafe {
+            let bytes = core::slice::from_raw_parts(native.text_ptr(), len);
+            String::from_utf8(bytes.to_vec()).expect("utf8")
+        };
+        let mut native_hash: u64 = 0xcbf2_9ce4_8422_2325;
+        for &v in &native.roots.soil_moisture_f32 {
+            native_hash = fnv1a_update(native_hash, &v.to_le_bytes());
+        }
+        for &v in &native.roots.root_segments_f32 {
+            native_hash = fnv1a_update(native_hash, &v.to_le_bytes());
+        }
+
+        let script = r#"
+const fs = require("fs");
+const [wasmPath, sceneStr, seedStr] = process.argv.slice(1);
+const scene = Number(sceneStr), seed = Number(seedStr);
+const FNV_PRIME = 0x00000100000001b3n;
+const MASK64 = 0xffffffffffffffffn;
+function fnvUpdate(h, bytes) {
+  for (let i = 0; i < bytes.length; i++) h = ((h ^ BigInt(bytes[i])) * FNV_PRIME) & MASK64;
+  return h;
+}
+(async () => {
+  const { instance } = await WebAssembly.instantiate(fs.readFileSync(wasmPath), {});
+  const w = instance.exports;
+  const h = w.plants_new(scene, 0xffffffff, 0, seed);
+  if (h <= 0) throw new Error("plants_new failed");
+  const rLen = w.plants_readouts(h);
+  const readouts = Buffer.from(new Uint8Array(w.memory.buffer, w.plants_text_ptr(h), rLen)).toString("utf8");
+  let hash = 0xcbf29ce484222325n;
+  hash = fnvUpdate(hash, new Uint8Array(w.memory.buffer, w.plants_soil_moisture_ptr(h), w.plants_soil_moisture_len(h) * 4));
+  hash = fnvUpdate(hash, new Uint8Array(w.memory.buffer, w.plants_root_segments_ptr(h), w.plants_root_segments_len(h) * 4));
+  w.plants_free(h);
+  console.log(hash.toString());
+  console.log(readouts);
+})();
+"#;
+        for wasm_path in &builds {
+            let out = Command::new("node")
+                .args(["-e", script])
+                .arg(wasm_path)
+                .arg(scene_code.to_string())
+                .arg(seed.to_string())
+                .output()
+                .expect("node roots probe");
+            assert!(
+                out.status.success(),
+                "node roots probe failed: {}",
+                String::from_utf8_lossy(&out.stderr)
+            );
+            let stdout = String::from_utf8(out.stdout).expect("utf8");
+            let lines: Vec<&str> = stdout.lines().collect();
+            let wasm_hash: u64 = lines[0].parse().expect("u64");
+            assert_eq!(
+                native_hash ^ wasm_hash,
+                0,
+                "native vs {} soil/root buffers differed for {:?}",
+                wasm_path.display(),
+                kind
+            );
+            assert_eq!(
+                native_readouts,
+                lines[1],
+                "native vs {} root readouts differed for {:?}",
+                wasm_path.display(),
+                kind
+            );
+        }
+    }
+}

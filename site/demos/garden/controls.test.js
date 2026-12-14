@@ -40,6 +40,13 @@ function makeFakeDoc() {
     ["fall-controls", makeFakeElement()],
     ["fall-trajectory-card", makeFakeElement()],
     ["fall-readout-rows", makeFakeElement()],
+    ["drought-slider", makeFakeElement()],
+    ["drought-val", makeFakeElement()],
+    ["water-left", makeFakeElement()],
+    ["water-right", makeFakeElement()],
+    ["water-even", makeFakeElement()],
+    ["step-roots", makeFakeElement()],
+    ["reset-roots", makeFakeElement()],
   ]);
   const tabs = [
     makeFakeElement({ scene: "field-oak" }),
@@ -112,10 +119,12 @@ describe("syncControls", () => {
     assert.equal(doc.windBtns[1].getAttribute("aria-pressed"), "false");
     assert.equal(doc.byId.get("grow-toggle").textContent, "Pause growth");
 
-    syncControls(doc, { ...state, wind: 24 }, false);
+    syncControls(doc, { ...state, wind: 24, drought: 0.95 }, false);
     assert.equal(doc.byId.get("wind-val").textContent, "24.0 m/s");
     assert.equal(doc.windBtns[1].getAttribute("aria-pressed"), "true");
     assert.equal(doc.byId.get("grow-toggle").textContent, "Animate growth");
+    assert.equal(doc.byId.get("drought-slider").value, "95");
+    assert.equal(doc.byId.get("drought-val").textContent, "95% (wilted)");
     assert.equal(doc.byId.get("fall-controls").hidden, true);
     assert.equal(doc.byId.get("fall-trajectory-card").hidden, true);
 
@@ -128,26 +137,38 @@ describe("syncControls", () => {
   });
 });
 
+function makeCallRecorder() {
+  const entries = [];
+  return {
+    record: (...args) => entries.push(args),
+    entries: () => entries.slice(),
+  };
+}
+
 describe("bindControls", () => {
   // Wires button clicks and slider input events to the corresponding handler callbacks.
   it("dispatches scene species competition season and slider handlers", () => {
     const doc = makeFakeDoc();
-    const calls = [];
+    const rec = makeCallRecorder();
     bindControls(doc, {
-      onScene: (v) => calls.push(["scene", v]),
-      onSpecies: (v) => calls.push(["species", v]),
-      onCompetition: (v) => calls.push(["comp", v]),
-      onSeasonPreset: (d, t) => calls.push(["season", d, t]),
-      onStepYear: () => calls.push(["step"]),
-      onToggleGrow: () => calls.push(["toggle"]),
-      onResetSeedling: () => calls.push(["reset"]),
-      onAge: (v) => calls.push(["age", v]),
-      onDoy: (v) => calls.push(["doy", v]),
-      onTemp: (v) => calls.push(["temp", v]),
-      onHour: (v) => calls.push(["hour", v]),
-      onWind: (v) => calls.push(["wind", v]),
-      onFallMode: (v) => calls.push(["fallMode", v]),
-      onDropSingle: (v) => calls.push(["probe", v]),
+      onScene: (v) => rec.record("scene", v),
+      onSpecies: (v) => rec.record("species", v),
+      onCompetition: (v) => rec.record("comp", v),
+      onSeasonPreset: (d, t) => rec.record("season", d, t),
+      onStepYear: () => rec.record("step"),
+      onToggleGrow: () => rec.record("toggle"),
+      onResetSeedling: () => rec.record("reset"),
+      onAge: (v) => rec.record("age", v),
+      onDoy: (v) => rec.record("doy", v),
+      onTemp: (v) => rec.record("temp", v),
+      onHour: (v) => rec.record("hour", v),
+      onWind: (v) => rec.record("wind", v),
+      onFallMode: (v) => rec.record("fallMode", v),
+      onDropSingle: (v) => rec.record("probe", v),
+      onDrought: (v) => rec.record("drought", v),
+      onWaterSoil: (x, d, a) => rec.record("water", x, d, a),
+      onStepRoots: (d) => rec.record("stepRoots", d),
+      onResetRoots: () => rec.record("resetRoots"),
     });
 
     doc.tabs[1].trigger("click");
@@ -165,8 +186,14 @@ describe("bindControls", () => {
     doc.windBtns[1].trigger("click");
     doc.fallModeBtns[1].trigger("click");
     doc.probeBtns[1].trigger("click");
+    doc.byId.get("drought-slider").trigger("input", { target: { value: "80" } });
+    doc.byId.get("water-left").trigger("click");
+    doc.byId.get("water-right").trigger("click");
+    doc.byId.get("water-even").trigger("click");
+    doc.byId.get("step-roots").trigger("click");
+    doc.byId.get("reset-roots").trigger("click");
 
-    assert.deepEqual(calls, [
+    assert.deepEqual(rec.entries(), [
       ["scene", "autumn-maple"],
       ["species", "maple"],
       ["comp", "stand"],
@@ -182,6 +209,12 @@ describe("bindControls", () => {
       ["wind", 24],
       ["fallMode", "compare"],
       ["probe", "samara"],
+      ["drought", 0.8],
+      ["water", 0.24, 0.34, 1.4],
+      ["water", 0.76, 0.34, 1.4],
+      ["drought", 0.0],
+      ["stepRoots", 5.0],
+      ["resetRoots"],
     ]);
   });
 });

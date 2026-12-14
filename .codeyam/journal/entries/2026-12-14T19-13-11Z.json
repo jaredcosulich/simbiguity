@@ -1,0 +1,364 @@
+{
+  "timestamp": "2026-12-14T19:13:11Z",
+  "title": "Roots that grow toward water: root architecture and water uptake from a soil-moisture field",
+  "feature": "Roots that grow toward water: root architecture and water uptake from a soil-moisture field",
+  "type": "feature",
+  "userRequest": "## Summary\n\nHalf of a plant is underground. Roots grow down (gravitropism), branch at regular\nspacing, bend toward wetter soil (hydrotropism), and draw water at a rate set by the\ndifference in water potential between soil and root. This plan adds a `roots` module\nto `simbiguity-plants`: a root-tip growth model in the style of ArchiSimple (Pagès et\nal. 2014) and a root water-uptake sink. Its input is a soil-moisture grid the caller\nsupplies, for example from `simbiguity-moisture`'s Richards solver. Its output is the\nwater removed per cell, which the caller hands back. Drought, wilting and root\ncompetition between neighbouring plants follow from that exchange.\n\n## Key Decisions\n\n- **Root tips as agents** with elongation rate, gravitropic and hydrotropic bending,\n  branching density and lifespan per root order; seeded.\n- **Uptake by potential difference** (Feddes-style reduction near wilting, −1.5 MPa),\n  so transpiration demand is met in wet soil and falls off in dry soil.\n- **Soil is plain data**: a 3D grid of water content or potential, passed by slice.\n  No dependency on `simbiguity-moisture`; the demo couples them.\n- **Usable alone or inside a game**: implements `Simulation` and `Snapshot` from `simbiguity-core` (fixed step, bit-exact save/restore for undo, replay and lockstep networking), is seeded through `Rng`, answers cheap point queries so a game can sample it without copying grids, and takes and returns plain numbers (slices, `Vec3`, closures) so a caller couples it to other engines without a crate dependency. A game-scale real-time budget test is added, marked `#[ignore = \"realtime_budget\"]` and listed in `TIMING_TEST_INVENTORY` (`repo-rules/src/timing_budget.rs`).\n\n## Implementation\n\n### 1. Roots module\n\n**New file**: `crates/simbiguity-plants/src/roots.rs`\n\n`RootSystem::new(species, seed)`, `grow(dt, soil: &SoilGrid)`, `uptake(soil, demand)\n-> Vec<f64>`, `segments()`, `total_length()`. Root traits per species in\n`crates/simbiguity-plants/src/species.rs`. Export, list in capabilities, regenerate\n`api/simbiguity-plants.txt`, note in `CHANGELOG.md`.\n\n### 2. Bridge and demo\n\n**File**: `crates/simbiguity-plants-wasm/src/lib.rs`\n\n**File**: `site/demos/garden/index.html`\n\nA cut-away soil panel below the garden tree: roots grow, a watering can wets one side\nand roots turn toward it; a drought slider shows uptake falling and leaves wilting.\n\n## Reused existing code\n\n- `Species` from `crates/simbiguity-plants/src/species.rs`\n- `BranchSegment` from `crates/simbiguity-plants/src/types.rs` (same segment shape for roots)\n- `Rng` from `crates/simbiguity-core/src/rng.rs`\n- `simbiguity-moisture`'s Richards grid (caller-side coupling in the demo)\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `taproot_length_grows_linearly` | 0.30 m | ±1e-9 | required | 1 cm/day for 30 days, no obstacles |\n| `roots_turn_toward_wet_soil` | > 0 | — | required | root-length centroid shift toward the wet side |\n| `uptake_meets_demand_in_wet_soil` | 0 | ≤ 1e-9 relative | required | uptake − demand |\n| `no_uptake_below_wilting_point` | 0 | 0 | required | soil at −1.5 MPa or drier |\n| `roots_deterministic` | 0 | 0 | required | same seed → identical root system |\n\n## Scenarios to Demonstrate\n\n- A seedling's taproot growing straight down\n- Watering one side: roots bending toward it\n- A drought: uptake falling, then stopping\n- Two neighbouring plants competing for the same water",
+  "description": "Added deterministic ArchiSimple root-tip architecture, Campbell soil water retention, and Feddes water uptake (zero at -1.5 MPa permanent wilting) to simbiguity-plants with zero dependency on simbiguity-moisture, implementing Simulation, Snapshot, point queries, and a 4 ms game-scale realtime_budget test. Coupled simbiguity-moisture::Sheet with RootSystem in simbiguity-plants-wasm and built an interactive cut-away soil panel, watering can, drought slider, and 4 garden scenarios demonstrating taproot elongation, hydrotropism toward watered soil, drought wilting, and two-plant root competition. Scope verdict: all 8 cycle deliverables delivered (decided by agent under waived review: roots module, bridge and demo, crates/simbiguity-plants/src/roots.rs, and all 5 required acceptance tests); none deferred (submodules roots/growth.rs, roots/retention.rs, roots/soil.rs, roots/uptake.rs and tests/roots_budget.rs extracted for size and opt-level-3 budgets).\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 8 delivered, 0 partly, 0 missing — 64s, 159649 tokens\n  - `plan-1-7ba7-roots-module`: delivered (crates/simbiguity-plants/src/roots.rs:103)\n  - `plan-2-7ba7-bridge-and-demo`: delivered (crates/simbiguity-plants-wasm/src/lib.rs:230)\n  - `plan-file-7ba7-crates-simbiguity-plants-src`: delivered (crates/simbiguity-plants/src/roots.rs:1)\n  - `plan-value-7ba7-taproot-length-grows-linearly`: delivered (crates/simbiguity-plants/src/lib.rs:592)\n  - `plan-value-7ba7-roots-turn-toward-wet-soil`: delivered (crates/simbiguity-plants/src/lib.rs:611)\n  - `plan-value-7ba7-uptake-meets-demand-in-wet-soil`: delivered (crates/simbiguity-plants/src/lib.rs:638)\n  - `plan-value-7ba7-no-uptake-below-wilting-point`: delivered (crates/simbiguity-plants/src/lib.rs:663)\n  - `plan-value-7ba7-roots-deterministic`: delivered (crates/simbiguity-plants/src/lib.rs:684)",
+  "modifiedFiles": [
+    {
+      "path": ".agents/hooks.json",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-onboard/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".claude/hooks/antigravity-hook.py",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/capture.js",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/roots-that-grow-toward-water-root-architecture-and-water-uptake-from-a-soil-moisture-field.md\t.codeyam/plans/completed/roots-that-grow-toward-water-root-architecture-and-water-uptake-from-a-soil-moisture-field.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenario-capture-clock.js",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/finalize-debt.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": ".gitignore",
+      "status": "modified"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.lock",
+      "status": "modified"
+    },
+    {
+      "path": "README.md",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-moisture.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-plants-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-plants.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-moisture/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-moisture/src/sheet.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-plants-wasm/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-plants-wasm/src/hud.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-plants-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-plants-wasm/src/native_wasm_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-plants-wasm/src/presets.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-plants-wasm/src/scene_build.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-plants-wasm/src/view.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-plants/capabilities.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-plants/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-plants/src/species.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/realtime_budget_gate_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/timing_budget.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/garden/controls.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/garden/controls.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/garden/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/garden/handlers.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/garden/handlers.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/garden/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/garden/readouts.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/garden/readouts.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/garden/state.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/garden/state.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/garden/wind-loop.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/garden/wind-loop.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/docs/browser-api.md",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/plants.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/plants-bridge.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/plants-bridge.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": ".claude/hooks/_antigravity_background_tasks.py",
+      "status": "added"
+    },
+    {
+      "path": ".claude/hooks/_antigravity_polling.py",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/garden-competing-neighbour-roots.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/garden-drought-and-wilting.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/garden-seedling-taproot.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/garden-watered-side-hydrotropism.json",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-plants-wasm/src/roots_pack.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-plants-wasm/src/roots_sim.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-plants-wasm/src/view_sync.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-plants/src/root_traits.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-plants/src/roots.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-plants/src/roots/growth.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-plants/src/roots/retention.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-plants/src/roots/soil.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-plants/src/roots/uptake.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-plants/tests/roots_budget.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/garden/renderer.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/garden/renderer.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/garden/root-handlers.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/garden/root-handlers.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/garden/soil-overlays.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/garden/soil-panel.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/garden/soil-panel.test.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 9,
+    "testCache": 26,
+    "dependencyGraph": 177
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Garden - Competing Neighbour Roots",
+      "screenshotPath": "garden-competing-neighbour-roots--desktop.png"
+    },
+    {
+      "name": "Garden - Drought and Wilting",
+      "screenshotPath": "garden-drought-and-wilting--desktop.png"
+    },
+    {
+      "name": "Garden - Seedling Taproot",
+      "screenshotPath": "garden-seedling-taproot--desktop.png"
+    },
+    {
+      "name": "Garden - Watered Side Hydrotropism",
+      "screenshotPath": "garden-watered-side-hydrotropism--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 1925,
+    "passed": 1905,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 13,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 3815,
+        "passed": 3801
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

@@ -1791,6 +1791,16 @@
     "testFile": "crates/simbiguity-snow/src/tests.rs"
   },
   {
+    "description": "Accumulates order-weighted root segment length per soil grid cell for uptake allocation",
+    "filePath": "crates/simbiguity-plants/src/roots/uptake.rs",
+    "name": "accumulate_root_weights",
+    "tags": [
+      "plants",
+      "roots"
+    ],
+    "testFile": "crates/simbiguity-plants/src/lib.rs"
+  },
+  {
     "description": "Runs a bottom-up pass over branch segments and leaves to compute per-node cantilever reach and carried rod and foliage drag areas.",
     "filePath": "crates/simbiguity-plants/src/sway.rs",
     "name": "accumulate_subtrees",
@@ -2275,6 +2285,16 @@
       "chemistry"
     ],
     "testFile": "crates/simbiguity-chemistry/src/rates.rs"
+  },
+  {
+    "description": "Advances active ArchiSimple root tips by one sub-step with gravitropism, hydrotropism, and senescence",
+    "filePath": "crates/simbiguity-plants/src/roots/growth.rs",
+    "name": "advance_tips_substep",
+    "tags": [
+      "plants",
+      "roots"
+    ],
+    "testFile": "crates/simbiguity-plants/src/lib.rs"
   },
   {
     "description": "Semi-Lagrangian advection of a cell-centred field: each cell takes the value found one step upstream, so nothing can grow.",
@@ -3257,6 +3277,17 @@
     "filePath": "crates/simbiguity-geometry/src/lightmap_uv/pack.rs",
     "name": "apply_packed_charts",
     "testFile": "crates/simbiguity-geometry/src/lightmap_uv/tests.rs"
+  },
+  {
+    "description": "Applies Leonardo pipe-model tapering across the root segment topology",
+    "filePath": "crates/simbiguity-plants/src/roots/growth.rs",
+    "name": "apply_pipe_radii",
+    "tags": [
+      "plants",
+      "roots",
+      "pipe-model"
+    ],
+    "testFile": "crates/simbiguity-plants/src/lib.rs"
   },
   {
     "description": "Applies a flagship lighting preset, Look::realistic(), and shadows using precomputed sky colours and IBL.",
@@ -5238,6 +5269,17 @@
       "sky-ibl"
     ],
     "testFile": "site/js/gl-bindings.test.js"
+  },
+  {
+    "description": "Binds pointer-down and drag watering-can pouring events onto the cut-away soil canvas",
+    "filePath": "site/demos/garden/soil-panel.js",
+    "name": "bindSoilWatering",
+    "tags": [
+      "plants",
+      "roots",
+      "demo"
+    ],
+    "testFile": "site/demos/garden/soil-panel.test.js"
   },
   {
     "description": "Wires pointer drags on the tank canvas to stirs of the tank.",
@@ -7317,6 +7359,16 @@
     "tags": [
       "plants",
       "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "Assembles wind, branch modal frequency, and grass meadow sway readouts for GardenView",
+    "filePath": "crates/simbiguity-plants-wasm/src/view_sync.rs",
+    "name": "build_sway_readouts",
+    "tags": [
+      "plants",
+      "wind"
     ],
     "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
   },
@@ -11178,6 +11230,26 @@
     "testFile": "crates/simbiguity-math/src/float.rs"
   },
   {
+    "description": "Clamps an f64 value to inclusive lower and upper bounds in the plants WASM root packer",
+    "filePath": "crates/simbiguity-plants-wasm/src/roots_pack.rs",
+    "name": "clamp_f64",
+    "tags": [
+      "plants",
+      "roots"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "Clamps an f64 value to inclusive bounds inside the soil water retention module",
+    "filePath": "crates/simbiguity-plants/src/roots/retention.rs",
+    "name": "clamp_f64",
+    "tags": [
+      "plants",
+      "roots"
+    ],
+    "testFile": "crates/simbiguity-plants/src/lib.rs"
+  },
+  {
     "description": "Clamps a slider value into its range, or returns a fallback when it is not a number, so the sliders can never build an impossible room.",
     "filePath": "crates/simbiguity-render-wasm/src/obscura_scene.rs",
     "name": "clamp_or",
@@ -12523,6 +12595,17 @@
     "testFile": "site/integration/wasm-size.test.js"
   },
   {
+    "description": "Computes DPI-scaled plot bounds inside the cut-away soil canvas",
+    "filePath": "site/demos/garden/soil-panel.js",
+    "name": "computePlotRect",
+    "tags": [
+      "plants",
+      "roots",
+      "demo"
+    ],
+    "testFile": "site/demos/garden/soil-panel.test.js"
+  },
+  {
     "description": "Computes axis scales and polyline pixel coordinates for the vertical wind-profile chart.",
     "filePath": "site/demos/wind/profile-chart.js",
     "name": "computeProfileLayout",
@@ -12876,6 +12959,16 @@
     "filePath": "crates/simbiguity-physics/src/world.rs",
     "name": "compute_uniform_gravity_potential",
     "testFile": "crates/simbiguity-physics/src/world.rs"
+  },
+  {
+    "description": "Computes per-cell Feddes water uptake into a caller slice without allocating an output vector",
+    "filePath": "crates/simbiguity-plants/src/roots/uptake.rs",
+    "name": "compute_uptake_into",
+    "tags": [
+      "plants",
+      "roots"
+    ],
+    "testFile": "crates/simbiguity-plants/src/lib.rs"
   },
   {
     "description": "Sweeps Vicsek angular noise from 0 to 2pi to build the order-parameter phase-transition curve for simbiguity-plot.",
@@ -13628,6 +13721,17 @@
     "testFile": "site/demos/garden/render.test.js"
   },
   {
+    "description": "Coordinates paced WebGL2 scene rebuilds, mesh uploads, soil panel, spectrum chart, and resize guards",
+    "filePath": "site/demos/garden/renderer.js",
+    "name": "createGardenRenderer",
+    "tags": [
+      "plants",
+      "demo",
+      "3d-rendering"
+    ],
+    "testFile": "site/demos/garden/renderer.test.js"
+  },
+  {
     "description": "Binds the interactive glass-of-water IOR, roughness, and tint sliders in the materials demo and syncs their visibility and readout labels.",
     "filePath": "site/demos/materials/glass-controls.js",
     "name": "createGlassControls",
@@ -13736,10 +13840,31 @@
     "testFile": "site/integration/ac.test.js"
   },
   {
+    "description": "Creates drought slider, watering-can pour, root stepping, and root preset reset handlers",
+    "filePath": "site/demos/garden/root-handlers.js",
+    "name": "createRootHandlers",
+    "tags": [
+      "plants",
+      "roots",
+      "demo"
+    ],
+    "testFile": "site/demos/garden/root-handlers.test.js"
+  },
+  {
     "description": "Creates the sea demo controller managing the WASM ocean handle, camera, readouts, parameter updates and live frame loop.",
     "filePath": "site/demos/sea/controller.js",
     "name": "createSeaController",
     "testFile": "site/demos/sea/controller.test.js"
+  },
+  {
+    "description": "Creates day-of-year, temperature, season preset, sun hour, and wind speed event handlers",
+    "filePath": "site/demos/garden/handlers.js",
+    "name": "createSeasonWindHandlers",
+    "tags": [
+      "plants",
+      "demo"
+    ],
+    "testFile": "site/demos/garden/handlers.test.js"
   },
   {
     "description": "Allocates a shadow-map render target, or a point light's cube of them, with a float distance image and a depth buffer.",
@@ -15285,6 +15410,16 @@
     "testFile": "crates/simbiguity-signals/src/tests.rs"
   },
   {
+    "description": "Keeps growing root tips strictly underground and deflects them inward near soil box walls",
+    "filePath": "crates/simbiguity-plants/src/roots/growth.rs",
+    "name": "deflect_from_soil_bounds",
+    "tags": [
+      "plants",
+      "roots"
+    ],
+    "testFile": "crates/simbiguity-plants/src/lib.rs"
+  },
+  {
     "description": "Diameter of the blur circle a point makes on a screen at distance s behind an aperture A whose sharp image is at v: c = A·|s − v|/v by similar triangles; zero in focus.",
     "filePath": "crates/simbiguity-optics/src/lens.rs",
     "name": "defocus_blur",
@@ -16802,6 +16937,17 @@
     "testFile": "site/demos/rhythms/views.test.js"
   },
   {
+    "description": "Draws the compact dry-to-wet soil moisture colour bar inside the cut-away soil panel",
+    "filePath": "site/demos/garden/soil-overlays.js",
+    "name": "drawMoistureLegend",
+    "tags": [
+      "plants",
+      "roots",
+      "demo"
+    ],
+    "testFile": "site/demos/garden/soil-panel.test.js"
+  },
+  {
     "description": "Plots the 30-day station harmonic tide curve with lunar phase markers and scrub cursor.",
     "filePath": "site/demos/tides/tide-chart-view.js",
     "name": "drawMonthTideChart",
@@ -17180,6 +17326,17 @@
     ]
   },
   {
+    "description": "Draws tapered root segment trees with dark casings, order shading, and glowing active tips",
+    "filePath": "site/demos/garden/soil-overlays.js",
+    "name": "drawRootSegments",
+    "tags": [
+      "plants",
+      "roots",
+      "demo"
+    ],
+    "testFile": "site/demos/garden/soil-panel.test.js"
+  },
+  {
     "description": "Plots residual vector quantisation MSE per codebook level.",
     "filePath": "site/demos/learn/charts.js",
     "name": "drawRvqErrorChart",
@@ -17315,6 +17472,50 @@
       "turbid",
       "demo"
     ]
+  },
+  {
+    "description": "Draws dashed centerlines, depth gridlines, and metric width/depth labels on the soil canvas",
+    "filePath": "site/demos/garden/soil-overlays.js",
+    "name": "drawSoilAxes",
+    "tags": [
+      "plants",
+      "roots",
+      "demo"
+    ],
+    "testFile": "site/demos/garden/soil-panel.test.js"
+  },
+  {
+    "description": "Draws uptake status pills, hydrotropism centroid shift badge, and moisture legend on the soil panel",
+    "filePath": "site/demos/garden/soil-overlays.js",
+    "name": "drawSoilBadges",
+    "tags": [
+      "plants",
+      "roots",
+      "demo"
+    ],
+    "testFile": "site/demos/garden/soil-panel.test.js"
+  },
+  {
+    "description": "Renders the Richards volumetric moisture grid into an offscreen image upscaled onto the soil panel",
+    "filePath": "site/demos/garden/soil-panel.js",
+    "name": "drawSoilHeatmap",
+    "tags": [
+      "plants",
+      "roots",
+      "demo"
+    ],
+    "testFile": "site/demos/garden/soil-panel.test.js"
+  },
+  {
+    "description": "Orchestrates heatmap, turf, axes, root architecture, and badge rendering on the cut-away soil panel",
+    "filePath": "site/demos/garden/soil-panel.js",
+    "name": "drawSoilPanel",
+    "tags": [
+      "plants",
+      "roots",
+      "demo"
+    ],
+    "testFile": "site/demos/garden/soil-panel.test.js"
   },
   {
     "description": "Draws environmental T and T_d curves, the dry/moist lifted parcel trajectory, and LCL/EL horizontal markers.",
@@ -17461,6 +17662,17 @@
       "gaits-demo"
     ],
     "testFile": "site/demos/gaits/views.test.js"
+  },
+  {
+    "description": "Draws the top grass turf strip tinted by wilting stress and single or paired trunk collar markers",
+    "filePath": "site/demos/garden/soil-overlays.js",
+    "name": "drawTurfAndCollars",
+    "tags": [
+      "plants",
+      "roots",
+      "demo"
+    ],
+    "testFile": "site/demos/garden/soil-panel.test.js"
   },
   {
     "description": "Resizes the canvas, ensures active meshes are uploaded, executes one WebGL2 frame, and writes live readouts.",
@@ -20174,6 +20386,16 @@
     "testFile": "crates/simbiguity-perception/tests/acceptance.rs"
   },
   {
+    "description": "Computes the piecewise-linear Feddes water-stress reduction factor falling to zero at permanent wilting",
+    "filePath": "crates/simbiguity-plants/src/roots/retention.rs",
+    "name": "feddes_alpha",
+    "tags": [
+      "plants",
+      "roots"
+    ],
+    "testFile": "crates/simbiguity-plants/src/lib.rs"
+  },
+  {
     "description": "Fetches and caches the per-preset .sbbake binary asset for the flagship room demo.",
     "filePath": "site/demos/flagship-room/baked.js",
     "name": "fetchBakeBytes",
@@ -21107,6 +21329,16 @@
       "flip"
     ],
     "testFile": "crates/simbiguity-reference/src/flip.rs"
+  },
+  {
+    "description": "Flips a 2D cut-away soil grid vertically between top-down Sheet and bottom-up SoilGrid layouts",
+    "filePath": "crates/simbiguity-plants-wasm/src/roots_pack.rs",
+    "name": "flip_soil_rows",
+    "tags": [
+      "plants",
+      "roots"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
   },
   {
     "description": "Swaps two corners of every chart triangle, undoing the mirror of the y-down projection so back-face culling keeps the lines.",
@@ -27974,6 +28206,16 @@
     "testFile": "crates/simbiguity-weather/tests/moist_acceptance.rs"
   },
   {
+    "description": "Computes initial emergence direction for a new lateral root tip in 2D planar or 3D soil",
+    "filePath": "crates/simbiguity-plants/src/roots/growth.rs",
+    "name": "lateral_direction",
+    "tags": [
+      "plants",
+      "roots"
+    ],
+    "testFile": "crates/simbiguity-plants/src/lib.rs"
+  },
+  {
     "description": "Revolves a 2D (y, radius) profile into a triangulated 3D glass hourglass or funnel mesh.",
     "filePath": "crates/simbiguity-physics-view/src/granular/scenes.rs",
     "name": "lathe_mesh",
@@ -31788,6 +32030,16 @@
     "testFile": "crates/simbiguity-locomotion/tests/acceptance.rs"
   },
   {
+    "description": "Spawns a higher-order lateral root tip when inter-branch spacing behind the apex is reached",
+    "filePath": "crates/simbiguity-plants/src/roots/growth.rs",
+    "name": "maybe_spawn_lateral",
+    "tags": [
+      "plants",
+      "roots"
+    ],
+    "testFile": "crates/simbiguity-plants/src/lib.rs"
+  },
+  {
     "description": "Computes `(mean, max)` of a scalar projection over a slice (or `(0.0, 0.0)` when empty).",
     "filePath": "crates/simbiguity-reference/src/ground_truth/cornell.rs",
     "name": "mean_and_max",
@@ -31866,6 +32118,16 @@
     "filePath": "crates/simbiguity-render-wasm/src/aging_scene.rs",
     "name": "mean_positive_curvature",
     "testFile": "crates/simbiguity-render-wasm/src/aging_scene.rs"
+  },
+  {
+    "description": "Computes length-weighted mean soil matric water potential across all root segments",
+    "filePath": "crates/simbiguity-plants/src/roots/uptake.rs",
+    "name": "mean_root_zone_potential",
+    "tags": [
+      "plants",
+      "roots"
+    ],
+    "testFile": "crates/simbiguity-plants/src/lib.rs"
   },
   {
     "description": "Returns the mean-distance Newtonian solar equilibrium crest amplitude (~0.165 m).",
@@ -32540,6 +32802,17 @@
       "browser-api"
     ],
     "testFile": "site/js/moisture-bridge.test.js"
+  },
+  {
+    "description": "Maps volumetric soil water content theta to an earthy dry-ochre to wet-slate RGB colour",
+    "filePath": "site/demos/garden/soil-panel.js",
+    "name": "moistureToRgb",
+    "tags": [
+      "plants",
+      "roots",
+      "demo"
+    ],
+    "testFile": "site/demos/garden/soil-panel.test.js"
   },
   {
     "description": "Bridge export returning the browser API version spoken by simbiguity_moisture_wasm.",
@@ -33507,6 +33780,16 @@
       "waves"
     ],
     "testFile": "crates/simbiguity-waves-wasm/src/lib.rs"
+  },
+  {
+    "description": "Constructs a fresh porous Richards soil Sheet matching the cut-away loam retention curve",
+    "filePath": "crates/simbiguity-plants-wasm/src/roots_sim.rs",
+    "name": "new_soil_sheet",
+    "tags": [
+      "plants",
+      "roots"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
   },
   {
     "description": "The normal of a flat polygon by Newell's method (robust even when three corners are nearly in a line).",
@@ -34665,6 +34948,16 @@
       "area-lights"
     ],
     "testFile": "crates/simbiguity-render/src/ltc.rs"
+  },
+  {
+    "description": "Packs RootSystem segments and active tip flags into flat f32 tuples for canvas rendering",
+    "filePath": "crates/simbiguity-plants-wasm/src/roots_pack.rs",
+    "name": "pack_root_system",
+    "tags": [
+      "plants",
+      "roots"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
   },
   {
     "description": "Packs a decoded grayscale roughness image into the green channel of a glTF ORM image.",
@@ -38079,6 +38372,16 @@
     "testFile": "crates/simbiguity-life/src/tests.rs"
   },
   {
+    "description": "Computes daily transpiration demand scaled by total root length for coupled WASM stepping",
+    "filePath": "crates/simbiguity-plants-wasm/src/roots_pack.rs",
+    "name": "plant_daily_demand",
+    "tags": [
+      "plants",
+      "roots"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
     "description": "Constructs the browser API facade object exposing SCENES, SPECIES, COMPETITION, and scene() over a verified plants bridge.",
     "filePath": "site/js/engines/plants.js",
     "name": "plantsApi",
@@ -38447,6 +38750,39 @@
     "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
   },
   {
+    "description": "WASM C ABI export resetting the underground soil and root subsystem to a preset mode",
+    "filePath": "crates/simbiguity-plants-wasm/src/lib.rs",
+    "name": "plants_reset_roots",
+    "tags": [
+      "plants",
+      "roots",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM C ABI export returning float count of packed root segment geometry",
+    "filePath": "crates/simbiguity-plants-wasm/src/lib.rs",
+    "name": "plants_root_segments_len",
+    "tags": [
+      "plants",
+      "roots",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM C ABI export returning pointer to packed root segment floats",
+    "filePath": "crates/simbiguity-plants-wasm/src/lib.rs",
+    "name": "plants_root_segments_ptr",
+    "tags": [
+      "plants",
+      "roots",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
     "description": "WASM export regrowing the garden trees deterministically to a target age in years.",
     "filePath": "crates/simbiguity-plants-wasm/src/lib.rs",
     "name": "plants_set_age",
@@ -38462,6 +38798,17 @@
     "name": "plants_set_competition",
     "tags": [
       "plants",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM C ABI export setting soil drought severity and updating canopy wilting",
+    "filePath": "crates/simbiguity-plants-wasm/src/lib.rs",
+    "name": "plants_set_drought",
+    "tags": [
+      "plants",
+      "roots",
       "browser-api"
     ],
     "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
@@ -38508,6 +38855,50 @@
     "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
   },
   {
+    "description": "WASM C ABI export returning packed nx and ny dimensions of the cut-away soil grid",
+    "filePath": "crates/simbiguity-plants-wasm/src/lib.rs",
+    "name": "plants_soil_dims",
+    "tags": [
+      "plants",
+      "roots",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM C ABI export returning float count of the cut-away soil moisture buffer",
+    "filePath": "crates/simbiguity-plants-wasm/src/lib.rs",
+    "name": "plants_soil_moisture_len",
+    "tags": [
+      "plants",
+      "roots",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM C ABI export returning pointer to volumetric soil moisture floats",
+    "filePath": "crates/simbiguity-plants-wasm/src/lib.rs",
+    "name": "plants_soil_moisture_ptr",
+    "tags": [
+      "plants",
+      "roots",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM C ABI export advancing coupled Richards soil diffusion, root growth, and water uptake",
+    "filePath": "crates/simbiguity-plants-wasm/src/lib.rs",
+    "name": "plants_step_roots",
+    "tags": [
+      "plants",
+      "roots",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
     "description": "WASM export advancing weather gusts, branch modal oscillators, wood mesh deformation, leaf flutter, and grass bend tiles by dt seconds.",
     "filePath": "crates/simbiguity-plants-wasm/src/lib.rs",
     "name": "plants_step_wind",
@@ -38524,6 +38915,17 @@
     "name": "plants_text_ptr",
     "tags": [
       "plants",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM C ABI export pouring watering-can water at normalized soil panel coordinates",
+    "filePath": "crates/simbiguity-plants-wasm/src/lib.rs",
+    "name": "plants_water_soil",
+    "tags": [
+      "plants",
+      "roots",
       "browser-api"
     ],
     "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
@@ -38740,6 +39142,17 @@
       "demo"
     ],
     "testFile": "site/demos/caustics/state.test.js"
+  },
+  {
+    "description": "Maps pointer client coordinates inside the soil plot to normalized x and depth fractions",
+    "filePath": "site/demos/garden/soil-panel.js",
+    "name": "pointerToSoilFrac",
+    "tags": [
+      "plants",
+      "roots",
+      "demo"
+    ],
+    "testFile": "site/demos/garden/soil-panel.test.js"
   },
   {
     "description": "Evaluates a polynomial in t by Horner's rule, one multiply and add per coefficient.",
@@ -50767,6 +51180,17 @@
     "testFile": "crates/simbiguity-learn/src/linear_tests.rs"
   },
   {
+    "description": "Projects metric underground soil coordinates into pixel coordinates inside the soil plot",
+    "filePath": "site/demos/garden/soil-panel.js",
+    "name": "soilToCanvas",
+    "tags": [
+      "plants",
+      "roots",
+      "demo"
+    ],
+    "testFile": "site/demos/garden/soil-panel.test.js"
+  },
+  {
     "description": "Sun elevation, azimuth, declination, hour angle and equation of time for a UTC moment and place.",
     "filePath": "crates/simbiguity-sky/src/sun.rs",
     "name": "solar_position",
@@ -52331,6 +52755,16 @@
       "neurons"
     ],
     "testFile": "crates/simbiguity-neurons/src/kinetics.rs"
+  },
+  {
+    "description": "Combines gravitropism, capped hydrotropic moisture gradient steering, and deterministic tortuosity",
+    "filePath": "crates/simbiguity-plants/src/roots/growth.rs",
+    "name": "steer_tip_direction",
+    "tags": [
+      "plants",
+      "roots"
+    ],
+    "testFile": "crates/simbiguity-plants/src/lib.rs"
   },
   {
     "description": "Computes closed-form bare lake-ice thickness in metres via Stefan's square-root conduction law.",
@@ -53942,6 +54376,17 @@
     "filePath": "crates/simbiguity-waves-wasm/src/ocean_buoy.rs",
     "name": "sync_buoy_nodes",
     "testFile": "crates/simbiguity-waves-wasm/src/ocean_buoy.rs"
+  },
+  {
+    "description": "Deforms dynamic wood meshes, updates leaf instances with drought wilting, and packs grass texels",
+    "filePath": "crates/simbiguity-plants-wasm/src/view_sync.rs",
+    "name": "sync_deformed_geometry",
+    "tags": [
+      "plants",
+      "3d-rendering",
+      "roots"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
   },
   {
     "description": "Synthesizes a real periodic zero-mean 2D Kaimal-spectrum velocity component via Hermitian IFFT.",
@@ -56238,6 +56683,16 @@
     "testFile": "crates/simbiguity-locomotion/tests/acceptance.rs"
   },
   {
+    "description": "Refreshes seasonal ground and leaf materials, sun position, and foliage instances without rebuilding wood",
+    "filePath": "crates/simbiguity-plants-wasm/src/view_sync.rs",
+    "name": "update_scene_materials_and_instances",
+    "tags": [
+      "plants",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
     "description": "Groups touching moving bodies into islands (union–find) and puts an island to sleep once every body in it has been still long enough.",
     "filePath": "crates/simbiguity-physics/src/sleep.rs",
     "name": "update_sleep",
@@ -56610,6 +57065,16 @@
     "filePath": "crates/simbiguity-turbid/src/diffusion.rs",
     "name": "validate_diffusion_inputs",
     "testFile": "crates/simbiguity-turbid/src/diffusion.rs"
+  },
+  {
+    "description": "Validates 3D SoilGrid origin, cell spacing, dimensions, overflow, and retention parameters",
+    "filePath": "crates/simbiguity-plants/src/roots/soil.rs",
+    "name": "validate_grid_dims",
+    "tags": [
+      "plants",
+      "roots"
+    ],
+    "testFile": "crates/simbiguity-plants/src/lib.rs"
   },
   {
     "description": "Verifies that the 9a1011fd WASM budget-gate investigation note contains every required evidence marker covering root cause, run records, gate rules, and pinned toolchain.",
@@ -57483,6 +57948,16 @@
       "waves"
     ],
     "testFile": "crates/simbiguity-waves-wasm/src/render.rs"
+  },
+  {
+    "description": "Distributes transpiration demand across wet root-zone cells respecting per-cell extractable water caps",
+    "filePath": "crates/simbiguity-plants/src/roots/uptake.rs",
+    "name": "water_fill_demand",
+    "tags": [
+      "plants",
+      "roots"
+    ],
+    "testFile": "crates/simbiguity-plants/src/lib.rs"
   },
   {
     "description": "Computes paraxial focal depth f = n*R/(n-1) below a spherical air-water bump.",
@@ -61310,6 +61785,16 @@
       "flip"
     ],
     "testFile": "crates/simbiguity-reference/src/flip.rs"
+  },
+  {
+    "description": "Yields one macrotask turn between heavy WebGL2 rebuild stages to prevent main-thread stalls",
+    "filePath": "site/demos/garden/renderer.js",
+    "name": "yieldMacrotask",
+    "tags": [
+      "plants",
+      "demo"
+    ],
+    "testFile": "site/demos/garden/renderer.test.js"
   },
   {
     "description": "Yields a macrotask between WebGL2 uploads so the browser stays responsive.",

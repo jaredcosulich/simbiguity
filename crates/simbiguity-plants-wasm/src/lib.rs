@@ -23,10 +23,13 @@ mod fall_probe;
 mod hud;
 pub mod meshes;
 pub mod presets;
+mod roots_pack;
+pub mod roots_sim;
 mod scene_build;
 pub mod status;
 pub mod view;
 mod view_fall;
+mod view_sync;
 mod wind;
 
 use std::cell::RefCell;
@@ -34,6 +37,7 @@ use std::string::ToString;
 use std::vec::Vec;
 
 use fall::{FallMode, ProbeKind};
+use roots_sim::RootMode;
 use status::{fail, ERR_HANDLE, ERR_INDEX, ERR_PARAM, OK};
 pub use view::{species_from_code, CompetitionMode, GardenView, SceneKind};
 
@@ -107,13 +111,14 @@ pub extern "C" fn plants_last_error_len() -> u32 {
 
 /// Builds a botanical garden scene (`0` field-oak, `1` crowded-stand,
 /// `2` birch-seasons, `3` autumn-maple, `4` birch-breeze, `5` storm-sapling,
-/// `6` meadow-gusts, `7` autumn-fall, `8` samara-dispersal), with optional
-/// `species` (`0..=5`, or `u32::MAX` for scene default), `age` (`0` for scene
-/// default), and `seed`. Returns its handle, or `0` on failure.
+/// `6` meadow-gusts, `7` autumn-fall, `8` samara-dispersal, `9` root-taproot,
+/// `10` root-hydrotropism, `11` root-drought, `12` root-competition), with
+/// optional `species` (`0..=5`, or `u32::MAX` for scene default), `age` (`0`
+/// for scene default), and `seed`. Returns its handle, or `0` on failure.
 #[no_mangle]
 pub extern "C" fn plants_new(scene: u32, species: u32, age: u32, seed: u32) -> u32 {
     let Some(kind) = SceneKind::from_code(scene) else {
-        fail(ERR_PARAM, "scene kind must be 0..=8".to_string());
+        fail(ERR_PARAM, "scene kind must be 0..=12".to_string());
         return 0;
     };
     match GardenView::new(kind, species, age, u64::from(seed)) {
@@ -286,6 +291,78 @@ pub extern "C" fn plants_fall_trajectory_ptr(h: u32) -> *const f32 {
 #[no_mangle]
 pub extern "C" fn plants_fall_trajectory_len(h: u32) -> u32 {
     with_view(h, 0, |v| v.fall_trajectory_len() as u32)
+}
+
+/// Advances coupled Richards soil diffusion, root growth, and water uptake by `dt_days` days.
+#[no_mangle]
+pub extern "C" fn plants_step_roots(h: u32, dt_days: f64) -> i32 {
+    with_view(h, ERR_HANDLE, |v| match v.step_roots(dt_days) {
+        Ok(()) => OK,
+        Err(e) => fail(ERR_PARAM, e.to_string()),
+    })
+}
+
+/// Pours water from the watering can into the cut-away soil grid at normalized `(x_frac, depth_frac)`.
+#[no_mangle]
+pub extern "C" fn plants_water_soil(h: u32, x_frac: f64, depth_frac: f64, amount: f64) -> i32 {
+    with_view(h, ERR_HANDLE, |v| {
+        match v.water_soil(x_frac, depth_frac, amount) {
+            Ok(()) => OK,
+            Err(e) => fail(ERR_PARAM, e.to_string()),
+        }
+    })
+}
+
+/// Sets drought severity (`0..=1`), lowering soil potential past `−1.5 MPa` and wilting leaves.
+#[no_mangle]
+pub extern "C" fn plants_set_drought(h: u32, drought: f64) -> i32 {
+    with_view(h, ERR_HANDLE, |v| match v.set_drought(drought) {
+        Ok(()) => OK,
+        Err(e) => fail(ERR_PARAM, e.to_string()),
+    })
+}
+
+/// Resets the underground soil and root simulation to `mode` (`0` taproot,
+/// `1` hydrotropism, `2` drought, `3` competition).
+#[no_mangle]
+pub extern "C" fn plants_reset_roots(h: u32, mode: u32) -> i32 {
+    let Some(m) = RootMode::from_code(mode) else {
+        return fail(ERR_PARAM, "root mode must be 0..=3".to_string());
+    };
+    with_view(h, ERR_HANDLE, |v| match v.reset_roots(m) {
+        Ok(()) => OK,
+        Err(e) => fail(ERR_PARAM, e.to_string()),
+    })
+}
+
+/// Packs `(nx << 16) | ny` dimensions of the cut-away soil-moisture grid.
+#[no_mangle]
+pub extern "C" fn plants_soil_dims(h: u32) -> u32 {
+    with_view(h, 0, |v| v.soil_dims())
+}
+
+/// Pointer to `f32` volumetric moisture (`θ`) values for the cut-away soil grid.
+#[no_mangle]
+pub extern "C" fn plants_soil_moisture_ptr(h: u32) -> *const f32 {
+    with_view(h, core::ptr::null(), |v| v.roots.soil_moisture_f32.as_ptr())
+}
+
+/// Float count of the cut-away soil-moisture buffer (`nx * ny`).
+#[no_mangle]
+pub extern "C" fn plants_soil_moisture_len(h: u32) -> u32 {
+    with_view(h, 0, |v| v.roots.soil_moisture_f32.len() as u32)
+}
+
+/// Pointer to packed `[x0, y0, x1, y1, r0, r1, order, flags]` root segment floats.
+#[no_mangle]
+pub extern "C" fn plants_root_segments_ptr(h: u32) -> *const f32 {
+    with_view(h, core::ptr::null(), |v| v.roots.root_segments_f32.as_ptr())
+}
+
+/// Float count of the packed root segments buffer (`8 * segment_count`).
+#[no_mangle]
+pub extern "C" fn plants_root_segments_len(h: u32) -> u32 {
+    with_view(h, 0, |v| v.roots.root_segments_f32.len() as u32)
 }
 
 /// Orbits the garden camera by `(d_yaw, d_pitch)` radians.
@@ -476,7 +553,11 @@ mod tests {
         assert_eq!(SceneKind::from_code(6), Some(SceneKind::MeadowGusts));
         assert_eq!(SceneKind::from_code(7), Some(SceneKind::AutumnFall));
         assert_eq!(SceneKind::from_code(8), Some(SceneKind::SamaraDispersal));
-        assert_eq!(SceneKind::from_code(9), None);
+        assert_eq!(SceneKind::from_code(9), Some(SceneKind::RootTaproot));
+        assert_eq!(SceneKind::from_code(10), Some(SceneKind::RootHydrotropism));
+        assert_eq!(SceneKind::from_code(11), Some(SceneKind::RootDrought));
+        assert_eq!(SceneKind::from_code(12), Some(SceneKind::RootCompetition));
+        assert_eq!(SceneKind::from_code(13), None);
 
         assert_eq!(FallMode::from_code(0), Some(FallMode::Mixed));
         assert_eq!(FallMode::from_code(1), Some(FallMode::Leaves));
@@ -489,6 +570,12 @@ mod tests {
         assert_eq!(ProbeKind::from_code(2), Some(ProbeKind::Samara));
         assert_eq!(ProbeKind::from_code(3), Some(ProbeKind::Compare));
         assert_eq!(ProbeKind::from_code(4), None);
+
+        assert_eq!(RootMode::from_code(0), Some(RootMode::Taproot));
+        assert_eq!(RootMode::from_code(1), Some(RootMode::Hydrotropism));
+        assert_eq!(RootMode::from_code(2), Some(RootMode::Drought));
+        assert_eq!(RootMode::from_code(3), Some(RootMode::Competition));
+        assert_eq!(RootMode::from_code(4), None);
 
         assert_eq!(CompetitionMode::from_code(0), Some(CompetitionMode::Alone));
         assert_eq!(CompetitionMode::from_code(1), Some(CompetitionMode::Pair));
@@ -758,6 +845,60 @@ mod tests {
         assert!(!view.fall_instances_ptr().is_null());
         assert!(view.fall_trajectory_len() >= 8);
         assert!(!view.fall_trajectory_ptr().is_null());
+    }
+
+    /// Exercises the 4 root scenes (`RootTaproot`, `RootHydrotropism`,
+    /// `RootDrought`, `RootCompetition`) and all 9 `plants_*` root/soil C ABI exports.
+    #[test]
+    fn root_scenes_and_extern_c_soil_exports_work() {
+        let h_tap = plants_new(9, u32::MAX, 0, 42);
+        assert!(h_tap > 0);
+        let dims = plants_soil_dims(h_tap);
+        let nx = (dims >> 16) as usize;
+        let ny = (dims & 0xffff) as usize;
+        assert_eq!(nx, roots_sim::SOIL_NX);
+        assert_eq!(ny, roots_sim::SOIL_NY);
+        assert_eq!(plants_soil_moisture_len(h_tap) as usize, nx * ny);
+        assert!(!plants_soil_moisture_ptr(h_tap).is_null());
+        assert!(plants_root_segments_len(h_tap) >= 8);
+        assert!(!plants_root_segments_ptr(h_tap).is_null());
+
+        assert_eq!(plants_step_roots(h_tap, 5.0), OK);
+        assert!(plants_step_roots(h_tap, -1.0) < 0);
+        assert_eq!(plants_water_soil(h_tap, 0.75, 0.35, 1.2), OK);
+        assert!(plants_water_soil(h_tap, f64::NAN, 0.3, 1.0) < 0);
+        assert_eq!(plants_set_drought(h_tap, 0.95), OK);
+        assert!(plants_set_drought(h_tap, 1.5) < 0);
+        assert_eq!(plants_reset_roots(h_tap, 1), OK);
+        assert!(plants_reset_roots(h_tap, 99) < 0);
+        assert_eq!(plants_free(h_tap), OK);
+
+        // Verify all 4 coupled root presets produce expected physical readouts.
+        let hydro = GardenView::new(SceneKind::RootHydrotropism, u32::MAX, 0, 42).expect("hydro");
+        assert!(hydro.roots.readouts().centroid_shift_cm > 0.0);
+
+        let mut drought =
+            GardenView::new(SceneKind::RootDrought, u32::MAX, 0, 42).expect("drought");
+        assert!(drought.roots.wilting_fraction() > 0.9);
+        assert!(drought.roots.readouts().mean_potential_mpa <= -1.4);
+        assert_eq!(
+            drought.soil_dims(),
+            ((roots_sim::SOIL_NX as u32) << 16) | (roots_sim::SOIL_NY as u32)
+        );
+        drought.water_soil(0.5, 0.3, 2.0).expect("water drought");
+        assert!(drought.roots.readouts().drought_level < 0.95);
+        drought.roots.set_drought(0.25).expect("roots set_drought");
+        drought.roots.step_days(2.0).expect("roots step_days");
+        drought.set_drought(0.1).expect("view set_drought");
+        drought.step_roots(3.0).expect("view step_roots");
+        drought
+            .reset_roots(RootMode::Taproot)
+            .expect("view reset_roots");
+        assert_eq!(drought.roots.readouts().mode_slug, "taproot");
+
+        let comp = GardenView::new(SceneKind::RootCompetition, u32::MAX, 0, 42).expect("comp");
+        assert_eq!(comp.roots.readouts().competing_plants, 2);
+        assert!(comp.roots.root_segments_f32.len() >= 16);
     }
 }
 

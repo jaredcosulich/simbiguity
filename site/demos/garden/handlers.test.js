@@ -21,6 +21,11 @@ function makeHarness(initial = defaultSceneState("field-oak")) {
     stepWind: (dt) => log.push(["stepWind", dt]),
     setFallMode: (m) => log.push(["setFallMode", m]),
     dropSingle: (k) => log.push(["dropSingle", k]),
+    setDrought: (d) => log.push(["setDrought", d]),
+    waterSoil: (x, d, a) => log.push(["waterSoil", x, d, a]),
+    stepRoots: (days) => log.push(["stepRoots", days]),
+    resetRoots: (mode) => log.push(["resetRoots", mode]),
+    readouts: () => ({ droughtLevel: 0.2 }),
   };
 
   const ctrl = createGardenHandlers({
@@ -130,6 +135,13 @@ describe("createGardenHandlers", () => {
     h.ctrl.handlers.onWind(0);
     assert.deepEqual(h.log[0], ["setWind", 0]);
     assert.ok(!h.log.some(([k]) => k === "stepWind"));
+
+    h.log.length = 0;
+    h.ctrl.handlers.onDrought(0.8);
+    assert.equal(h.getState().drought, 0.8);
+    assert.deepEqual(h.log[0], ["setDrought", 0.8]);
+    h.ctrl.handlers.onStepRoots(5);
+    assert.ok(h.log.some(([k, v]) => k === "stepRoots" && v === 5));
   });
 
   // Fall mode switches redraw the 3D scene while single-drop probe updates call drawProbe without a 3D redraw.

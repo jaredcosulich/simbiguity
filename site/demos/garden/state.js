@@ -86,6 +86,7 @@ export const SCENE_META = Object.freeze({
     wind: 7.5,
     fallMode: "mixed",
     probeKind: "compare",
+    drought: 0,
   },
   "autumn-fall": {
     title: "Autumn leaf fall — flutter, tumble, and spinning maple samaras",
@@ -100,6 +101,7 @@ export const SCENE_META = Object.freeze({
     wind: 0,
     fallMode: "mixed",
     probeKind: "compare",
+    drought: 0,
   },
   "samara-dispersal": {
     title: "Maple samaras — autorotating helicopter seeds carried across a field",
@@ -114,6 +116,59 @@ export const SCENE_META = Object.freeze({
     wind: 4.5,
     fallMode: "samaras",
     probeKind: "samara",
+    drought: 0,
+  },
+  "root-taproot": {
+    title: "Seedling taproot — gravitropic growth at 1 cm/day in moist loam",
+    blurb: "A newly germinated oak seedling sends its primary taproot straight downward under gravitropism in uniform wet loam (0.30 m after 30 days) as first-order lateral roots begin emerging behind the apical zone.",
+    hint: "Click anywhere in the cut-away soil panel to pour water, step +5 days, or switch to Watered side to watch hydrotropism bend the roots.",
+    species: "oak",
+    age: 3,
+    competition: "alone",
+    doy: 160,
+    temp: 20,
+    hour: 13.5,
+    wind: 0,
+    drought: 0,
+  },
+  "root-hydrotropism": {
+    title: "Watered side — roots bending toward moist soil (hydrotropism)",
+    blurb: "Watering the right side of the soil profile creates a capillary moisture plume solved by simbiguity-moisture's Richards grid. Growing root tips sense the moisture gradient and curve toward the wet pocket, shifting the root-length centroid positively toward the water.",
+    hint: "Click Water left or click directly inside the soil cutaway to wet a new spot, then click +5 days or Grow roots to watch tips steer toward it.",
+    species: "oak",
+    age: 10,
+    competition: "alone",
+    doy: 175,
+    temp: 22,
+    hour: 14.0,
+    wind: 0,
+    drought: 0.18,
+  },
+  "root-drought": {
+    title: "Drought & wilting — Feddes uptake falling to zero at −1.5 MPa",
+    blurb: "As soil matric potential drops past the stress onset toward permanent wilting (−1.5 MPa), Feddes water uptake falls off and stops completely. With transpiration unmet, the tree's foliage above ground visibly droops and loses turgor.",
+    hint: "Drag the Drought slider from 0% (wet) to 100% (wilted) or click Water evenly to relieve drought stress and watch leaves recover.",
+    species: "oak",
+    age: 14,
+    competition: "alone",
+    doy: 210,
+    temp: 31,
+    hour: 14.5,
+    wind: 0,
+    drought: 0.95,
+  },
+  "root-competition": {
+    title: "Competing roots — two neighbouring plants sharing one soil-moisture field",
+    blurb: "Two neighbouring oaks draw water from the same Richards soil profile. Where their root zones overlap in the centre, combined uptake depletes moisture twice as fast, drying a visible trough between them and steering outer roots into untapped moist soil.",
+    hint: "Step +5 days to watch the shared central soil dry further, or pour water into the depleted zone between the two trees.",
+    species: "oak",
+    age: 12,
+    competition: "pair",
+    doy: 185,
+    temp: 23,
+    hour: 14.0,
+    wind: 0,
+    drought: 0.25,
   },
 });
 
@@ -141,6 +196,7 @@ export function defaultSceneState(scene = "field-oak") {
     wind: m.wind,
     fallMode: m.fallMode || "mixed",
     probeKind: m.probeKind || "compare",
+    drought: m.drought ?? 0,
     still: false,
   };
 }
@@ -177,6 +233,10 @@ export function stateFromHash(hash) {
   if (fm && VALID_FALL_MODES.includes(fm)) base.fallMode = fm;
   const pr = params.get("probe");
   if (pr && VALID_PROBES.includes(pr)) base.probeKind = pr;
+  if (params.has("drought")) {
+    const drought = Number(params.get("drought"));
+    if (Number.isFinite(drought) && drought >= 0 && drought <= 1) base.drought = drought;
+  }
   base.still = params.get("still") === "1";
   return base;
 }
@@ -199,6 +259,9 @@ export function hashFromState(state) {
     if (state.probeKind && state.probeKind !== (def.probeKind || "compare")) {
       params.set("probe", state.probeKind);
     }
+  }
+  if (Math.abs((state.drought ?? 0) - (def.drought ?? 0)) > 0.02) {
+    params.set("drought", (state.drought ?? 0).toFixed(2));
   }
   if (state.still) params.set("still", "1");
   return `#${params.toString()}`;

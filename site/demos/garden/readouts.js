@@ -53,6 +53,21 @@ export function writeReadouts(doc, data) {
         : `${data.probeRegime} · I*=${data.probeIStar.toFixed(2)} · v̄ ${data.probeDescentMs.toFixed(2)} m/s · ${data.probeRevolutions.toFixed(1)} rev`;
     set("r-probe-summary", probeSummary);
   }
+  if (typeof data.rootDays === "number") {
+    set("r-root-len", `${data.rootTotalLengthM.toFixed(2)} m (${Math.round(data.rootDays)} d)`);
+    set("r-taproot", `${data.taprootLengthM.toFixed(2)} m · depth ${data.rootMaxDepthM.toFixed(2)} m`);
+    const shift = data.rootCentroidShiftCm;
+    set("r-hydro", `${shift >= 0 ? "+" : ""}${shift.toFixed(1)} cm`);
+    set("r-soil-psi", `${data.soilPotentialMpa.toFixed(2)} MPa`);
+    const pct = Math.round(data.uptakeFraction * 100);
+    set("r-uptake", `${data.uptakeLDay.toFixed(1)} / ${data.demandLDay.toFixed(1)} L/d (${pct}%)`);
+    const status = data.wiltingFraction >= 0.85
+      ? "Wilted (uptake stopped)"
+      : data.wiltingFraction >= 0.25
+        ? `Wilting (${Math.round(data.wiltingFraction * 100)}% stress)`
+        : "Turgid (demand met)";
+    set("r-wilt", status);
+  }
 
   const reflSwatch = doc.getElementById("leaf-refl-swatch");
   if (reflSwatch) reflSwatch.style.background = toSrgbCss(data.reflectanceRgb);

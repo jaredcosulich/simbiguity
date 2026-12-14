@@ -212,8 +212,11 @@ double as the reference for how your own project can embed the engines.
   shadow-voxel light competition, thickened by Leonardo's pipe model (`r² = Σrᵢ²`), clothed
   with golden-angle phyllotaxis leaves (137.508°), and coloured through the seasons from
   PROSPECT chlorophyll, carotenoid and anthocyanin spectra with back-lit PBR diffuse
-  translucency and a live 380–780 nm `simbiguity-plot` reflectance curve (`simbiguity-plants`
-  via [`crates/simbiguity-plants-wasm`](crates/simbiguity-plants-wasm)).
+  translucency, modal branch wind sway, ArchiSimple roots that bend toward wetter soil
+  (hydrotropism) and draw Feddes water uptake from a coupled `simbiguity-moisture` Richards
+  cut-away profile (wilting below −1.5 MPa), and a live 380–780 nm `simbiguity-plot`
+  reflectance curve (`simbiguity-plants` via
+  [`crates/simbiguity-plants-wasm`](crates/simbiguity-plants-wasm)).
 - [Winter garden: snow & freezing ponds](site/demos/winter/) — a cottage, steep shed, fence
   and garden pond through winter weather. [`crates/simbiguity-snow`](crates/simbiguity-snow)
   accumulates snow by upward exposure `max(0, n·up)` below `+1 °C`, sheds slopes steeper

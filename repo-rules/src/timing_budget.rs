@@ -159,6 +159,12 @@ pub const TIMING_TEST_INVENTORY: &[InventoryEntry] = &[
         kind: TimingKind::RealtimeBudget,
         guards: "128x256 full lightning bolt growth <= 16 ms advisory real-time budget",
     },
+    InventoryEntry {
+        file: "crates/simbiguity-plants/tests/roots_budget.rs",
+        test: "roots_game_scale_step",
+        kind: TimingKind::RealtimeBudget,
+        guards: "16 established root systems growth + uptake + point queries stay within 4 ms real-time budget",
+    },
     // Same-run reference ratio regression guards
     InventoryEntry {
         file: "crates/simbiguity-render/src/probes.rs",

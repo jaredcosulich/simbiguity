@@ -1,5 +1,6 @@
 // handlers.js — interactive control callbacks and growth timer for the Garden demo.
 
+import { createRootHandlers } from "./root-handlers.js";
 import { defaultSceneState } from "./state.js";
 
 function createGrowthHandlers({
@@ -210,6 +211,7 @@ export function createGardenHandlers({
       commit,
       isGrowing,
     }),
+    ...createRootHandlers({ getState, getSim, commit, isGrowing }),
   };
 
   return { handlers, stopGrow, isGrowing };

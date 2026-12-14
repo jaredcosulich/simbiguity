@@ -402,4 +402,35 @@ mod tests {
         let deposited: f64 = glass.stain_grid().iter().sum();
         assert!((deposited - initial_solute).abs() < 1e-9);
     }
+
+    /// `Sheet::apply_sink` removes per-cell pore water volume accurately, clamps at
+    /// zero without going negative, and rejects mismatched lengths or negative sinks.
+    #[test]
+    fn apply_sink_removes_pore_water_clamps_and_validates() {
+        let mat = SheetMaterial::porous(0.45, 0.5e-3, 0.45, 0.2).unwrap();
+        let mut sheet = Sheet::new(4, 3, 0.1, mat).unwrap().with_evaporation(false);
+        sheet.wet_uniform(0.8).unwrap();
+        let before_vol = sheet.absorbed_water_volume();
+        let mut sink = alloc::vec![0.0; 12];
+        sink[0] = 0.0002;
+        sink[5] = 0.0003;
+        let removed = sheet.apply_sink(&sink).unwrap();
+        assert!((removed - 0.0005).abs() < 1e-12);
+        assert!((sheet.absorbed_water_volume() - (before_vol - 0.0005)).abs() < 1e-12);
+
+        // Requesting more than a cell holds clamps at zero cleanly.
+        let mut huge = alloc::vec![0.0; 12];
+        huge[0] = 10.0;
+        let clamped_removed = sheet.apply_sink(&huge).unwrap();
+        assert!(clamped_removed > 0.0);
+        assert_eq!(sheet.moisture_content(0, 0), 0.0);
+
+        // Rejects wrong length and negative/NaN values.
+        assert!(sheet.apply_sink(&[0.0; 3]).is_err());
+        let mut neg = alloc::vec![0.0; 12];
+        neg[1] = -0.01;
+        assert!(sheet.apply_sink(&neg).is_err());
+        neg[1] = f64::NAN;
+        assert!(sheet.apply_sink(&neg).is_err());
+    }
 }

@@ -10,6 +10,7 @@ import {
   readLastError,
   readMeshes,
   readReadoutsJson,
+  ROOT_MODES,
   SCENES,
   SPECIES,
 } from "./plants-bridge.js";
@@ -39,6 +40,8 @@ function makeMockWasm() {
 
   f32.set([1, 2, 3, 0, 1, 0], 128);
   f32.set([0, 4, 0.5, 0, 1, 2, 0.1, 0], 256);
+  f32.set([0.34, 0.28, 0.22, 0.16], 288);
+  f32.set([0, 0, 0, -0.3, 0.005, 0.004, 0, 2], 304);
   u32.set([0, 1, 2], 160);
   u32.set([11, 22, 33], 192);
 
@@ -50,6 +53,10 @@ function makeMockWasm() {
   let lastFallDt = null;
   let lastFallMode = null;
   let lastProbe = null;
+  let lastDrought = null;
+  let lastRootMode = null;
+  let lastWater = null;
+  let lastRootDays = null;
   return {
     get freed() { return freed; },
     get lastSpecies() { return lastSpecies; },
@@ -59,6 +66,10 @@ function makeMockWasm() {
     get lastFallDt() { return lastFallDt; },
     get lastFallMode() { return lastFallMode; },
     get lastProbe() { return lastProbe; },
+    get lastDrought() { return lastDrought; },
+    get lastRootMode() { return lastRootMode; },
+    get lastWater() { return lastWater; },
+    get lastRootDays() { return lastRootDays; },
     memory: { buffer: buf },
     plants_new: (code) => (code === 99 ? 0 : 1),
     plants_free: () => { freed += 1; return 0; },
@@ -80,6 +91,15 @@ function makeMockWasm() {
     plants_fall_instances_len: () => 8,
     plants_fall_trajectory_ptr: () => 1024,
     plants_fall_trajectory_len: () => 8,
+    plants_step_roots: (_h, dtDays) => { lastRootDays = dtDays; return 0; },
+    plants_water_soil: (_h, x, d, amt) => { lastWater = [x, d, amt]; return 0; },
+    plants_set_drought: (_h, dr) => { lastDrought = dr; return 0; },
+    plants_reset_roots: (_h, mode) => { lastRootMode = mode; return 0; },
+    plants_soil_dims: () => (2 << 16) | 2,
+    plants_soil_moisture_ptr: () => 288 * 4,
+    plants_soil_moisture_len: () => 4,
+    plants_root_segments_ptr: () => 304 * 4,
+    plants_root_segments_len: () => 8,
     plants_orbit: () => 0,
     plants_zoom: () => 0,
     plants_mesh_version: () => 3,
@@ -167,6 +187,23 @@ describe("GardenScene", () => {
     assert.equal(g.fallInstanceCount(), 2);
     assert.equal(g.fallInstances().length, 8);
     assert.equal(g.fallTrajectory().length, 8);
+    assert.equal(SCENES["root-taproot"], 9);
+    assert.equal(SCENES["root-hydrotropism"], 10);
+    assert.equal(SCENES["root-drought"], 11);
+    assert.equal(SCENES["root-competition"], 12);
+    g.stepRoots(5);
+    assert.equal(w.lastRootDays, 5);
+    g.waterSoil(0.75, 0.3, 1.4);
+    assert.deepEqual(w.lastWater, [0.75, 0.3, 1.4]);
+    g.setDrought(0.95);
+    assert.equal(w.lastDrought, 0.95);
+    g.resetRoots("hydrotropism");
+    assert.equal(w.lastRootMode, ROOT_MODES.hydrotropism);
+    const soil = g.soilGrid();
+    assert.equal(soil.nx, 2);
+    assert.equal(soil.ny, 2);
+    assert.equal(soil.moisture.length, 4);
+    assert.equal(g.rootSegments().length, 8);
     g.orbit(0.1, 0.2);
     g.zoom(0.9);
     g.free();

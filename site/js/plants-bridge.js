@@ -16,6 +16,10 @@ export const SCENES = Object.freeze({
   "meadow-gusts": 6,
   "autumn-fall": 7,
   "samara-dispersal": 8,
+  "root-taproot": 9,
+  "root-hydrotropism": 10,
+  "root-drought": 11,
+  "root-competition": 12,
 });
 
 /** Fall batch mode codes matching `FallMode` in `crates/simbiguity-plants-wasm`. */
@@ -32,6 +36,14 @@ export const PROBE_KINDS = Object.freeze({
   "heavy-leaf": 1,
   samara: 2,
   compare: 3,
+});
+
+/** Root-and-soil preset codes matching `RootMode` in `crates/simbiguity-plants-wasm`. */
+export const ROOT_MODES = Object.freeze({
+  taproot: 0,
+  hydrotropism: 1,
+  drought: 2,
+  competition: 3,
 });
 
 /** Species codes matching `species_from_code` in `crates/simbiguity-plants-wasm`. */
@@ -214,6 +226,43 @@ export class GardenScene {
       this.w.plants_fall_trajectory_ptr(this.handle),
       len,
     ).slice();
+  }
+
+  stepRoots(dtDays) {
+    return this.check(this.w.plants_step_roots(this.handle, dtDays));
+  }
+
+  waterSoil(xFrac, depthFrac, amount = 1.0) {
+    return this.check(this.w.plants_water_soil(this.handle, xFrac, depthFrac, amount));
+  }
+
+  setDrought(drought) {
+    return this.check(this.w.plants_set_drought(this.handle, drought));
+  }
+
+  resetRoots(mode) {
+    const code = typeof mode === "number" ? mode : (ROOT_MODES[mode] ?? 0);
+    return this.check(this.w.plants_reset_roots(this.handle, code));
+  }
+
+  soilGrid() {
+    const dims = this.w.plants_soil_dims(this.handle) >>> 0;
+    const nx = dims >>> 16;
+    const ny = dims & 0xffff;
+    const ptr = this.w.plants_soil_moisture_ptr(this.handle);
+    const len = this.w.plants_soil_moisture_len(this.handle);
+    const moisture = len > 0
+      ? new Float32Array(this.w.memory.buffer, ptr, len).slice()
+      : new Float32Array(0);
+    return { nx, ny, moisture };
+  }
+
+  rootSegments() {
+    const ptr = this.w.plants_root_segments_ptr(this.handle);
+    const len = this.w.plants_root_segments_len(this.handle);
+    return len > 0
+      ? new Float32Array(this.w.memory.buffer, ptr, len).slice()
+      : new Float32Array(0);
   }
 
   orbit(dYaw, dPitch) {

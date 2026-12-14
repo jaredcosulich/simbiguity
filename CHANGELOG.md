@@ -43,6 +43,18 @@ update.
 
 ## [Unreleased]
 
+## [0.3.0]
+
+Light you can trust in still rooms: per-light path-traced lightmaps mixed live
+by the simulations, a WebGPU Photo Mode that path-traces stills on the GPU,
+procedural materials fitted to photographs, and normal-mapped surfaces that no
+longer twinkle under moonlight. Also a public FLIP metric and reference
+renderer, real-world ground truth (the Cornell box and a ColorChecker),
+machine-independent timing tests, real-time budgets that run in CI, and
+ratcheted WASM size budgets. Breaking: the renderer gains baked-lighting
+uniforms and a command, three texture presets are added, and two base colours
+change; see **Breaking** below for what to change.
+
 ### Fixed
 - **Normal-mapped surfaces no longer twinkle under moonlight (`simbiguity-render`, `site/js/shaders/pbr.frag`, `site/js/shaders/taa.frag`).**
   - Added energy-conserving specular anti-aliasing combining Toksvig mip-filtered normal length with Tokuyoshi & Kaplanyan (2019) screen-space geometric normal derivatives (`dFdx(n)`, `dFdy(n)`), applied across GGX, clearcoat, and sheen on both planar and triplanar normal-mapped paths while leaving flat surfaces untouched.
@@ -50,6 +62,8 @@ update.
   - On a 32-frame still moonlit scene of normal-mapped linen, varnished walnut, painted wood, and oak (`256×160`, 8-frame TAA warm-up, night auto-exposure `EV100 = -2.29`), post-warmup temporal luminance noise p99 dropped from `0.02779` to `0.00686` (4.0× reduction, target `≤ 0.01`), worst-pixel temporal std dropped from `0.16192` to `0.05214` (3.1× reduction), and post-warmup twinkle fraction dropped to `0.000075` (target `≤ 0.0001`).
 
 ### Added
+- **Baked light for still rooms (`simbiguity-geometry`, `simbiguity-render`, `xtask`).** Deterministic, non-overlapping lightmap UV unwrapping and atlas packing (`lightmap_uv`); a seeded per-light baker for lightmaps, reflection probes and an irradiance volume (`bake`), saved as compact RGB9E5 + RLE `.sbbake` files by `cargo run -p xtask -- bake`; and live mixing of up to eight baked lights in `pbr.frag` and `ssr.frag`, so a dimmer or a switch relights the room without a rebake. The Flagship Period Room's baked mode lands within 0.05 FLIP of its path-traced reference.
+- **WebGPU Photo Mode (`simbiguity-render`, `simbiguity-render-wasm`, `site/js/webgpu-photo*.js`).** A compute-shader path tracer (`site/js/shaders/pathtrace.wgsl`) renders converged stills on the GPU from a deterministic packed scene (`trace::gpu_pack`), matching the CPU reference within 0.02 FLIP at 256 samples, and falls back to the CPU `trace::PhotoRenderer` when no hardware WebGPU adapter is present. The Flagship Period Room has a Photo Mode toggle.
 - `simbiguity-render`: specular anti-aliasing reference APIs (`brdf::SPECULAR_AA_VARIANCE`, `brdf::SPECULAR_AA_THRESHOLD`, `brdf::TOKSVIG_MAX_VARIANCE`, `brdf::specular_aa_variance`, `brdf::specular_aa_roughness`, and `catalog_material::catalog_specular_aa_roughness`), verified to within `1.4e-4` relative error against headless WebGL2 `pbr.frag` (plus `moonlit-twinkle` still-frame stability checks in `xtask` and `scripts/shader-parity/twinkle-runner.js`).
 - `simbiguity-colour` (`blackbody` module and crate root): closed-form Planck blackbody fractional power APIs (`WIEN_DISPLACEMENT_NM_K`, `band_fraction`, `fraction_below`, `fraction_above`) for arbitrary wavelength bands and long-wave absorbers such as glass envelopes.
 - `simbiguity-chemistry` (`flames` module): off-axis Gaussian plume temperature (`PLUME_SPREAD_RATIO`, `PLUME_MIN_HALF_WIDTH`, `Flame::plume_half_width`, `Flame::plume_temperature_at`) following Heskestad (1984) and George, Alpert & Tamanini (1977), capped by McCaffrey's 800 K continuous-flame limit.
@@ -60,6 +74,12 @@ update.
 
 ### Changed
 - `simbiguity-rhythms` now depends on `simbiguity-signals` for spectral estimation: `power_spectrum` and `peak_frequency_hz` are thin wrappers around `simbiguity_signals::baseline_correct`, `welch_psd`, and `peak_frequency_in_band`, removing the duplicate FFT implementation (and `simbiguity-rhythms-wasm` computes the cortex spectrum once through `simbiguity-signals`).
+
+### Breaking
+
+- **Baked lightmaps in the renderer (`simbiguity-render`, browser executor).** `Uniform` gains `BakedParams = 86` through `BakedWeight7 = 100` (`Uniform::COUNT` 86 → 101), and `Command` gains `UploadBakedAtlas { width, height, layers, texels }` (opcode 38). Programs that vendor `webgl2-executor.js`, `command-decode.js`, `gl-setup.js`, `gl-bindings.js` and the shaders must update them together with the bridges from this release.
+- **Three new texture presets (`simbiguity-texture`, `simbiguity-render`).** `Preset` gains `Wool = 14`, `Canvas = 15` and `PineFloorboards = 16`, so `Preset::ALL` is now `[Preset; 17]` (was `[Preset; 14]`), and `TextureRecipe` gains `Wool`, `Canvas` and `PineFloorboards`. A `match` over either enum needs arms for the new variants, and code that names the array type `[Preset; 14]` must use `Preset::ALL.len()` or `[Preset; 17]`.
+- **Photograph-fitted base colours (`simbiguity-texture`).** `metal::BRASS` changes from `[0.91, 0.78, 0.42]` to `[0.910, 0.778, 0.423]` and `plaster::LIME` from `[0.78, 0.74, 0.66]` to `[0.75, 0.72, 0.65]`, fitted to CC0 photographs (see `calibrated`). Textures baked from them, and any test that pins their pixels, change slightly.
 
 ## [0.2.0]
 

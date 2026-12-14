@@ -1625,7 +1625,9 @@
         "simbiguity-turbid",
         "simbiguity-turbid-wasm",
         "simbiguity-wind",
-        "simbiguity-wind-wasm"
+        "simbiguity-wind-wasm",
+        "simbiguity-rivers",
+        "simbiguity-rivers-wasm"
       ],
       "excludePatterns": [],
       "name": "node-wasm",
@@ -1657,7 +1659,8 @@
         "crates/simbiguity-perception-wasm/**/*",
         "crates/simbiguity-rhythms-wasm/**/*",
         "crates/simbiguity-turbid-wasm/**/*",
-        "crates/simbiguity-wind-wasm/**/*"
+        "crates/simbiguity-wind-wasm/**/*",
+        "crates/simbiguity-rivers-wasm/**/*"
       ],
       "testFilePatterns": [
         "site/integration/**/*.test.js"
@@ -2043,6 +2046,48 @@
         "rust-toolchain.toml"
       ],
       "testFilePatterns": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-core",
+        "simbiguity-math"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-rivers",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-rivers"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-rivers/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-core",
+        "simbiguity-math",
+        "simbiguity-rivers",
+        "simbiguity-terrain"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-rivers-wasm",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-rivers-wasm"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-rivers-wasm/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": []
     }
   ],
   "testRunners": [
@@ -2105,7 +2150,8 @@
         "Cargo.toml",
         "Cargo.lock",
         "rust-toolchain.toml",
-        "crates/simbiguity-optics/**/*.rs"
+        "crates/simbiguity-optics/**/*.rs",
+        "crates/simbiguity-rivers/**/*.rs"
       ],
       "targetedCommand": "sh scripts/check-realtime-budgets.sh {test_names}",
       "testFilePatterns": [
@@ -2113,7 +2159,8 @@
         "crates/simbiguity-render/**/*.rs",
         "crates/simbiguity-render-wasm/**/*.rs",
         "crates/simbiguity-wind/**/*.rs",
-        "crates/simbiguity-optics/**/*.rs"
+        "crates/simbiguity-optics/**/*.rs",
+        "crates/simbiguity-rivers/tests/realtime_budget.rs"
       ]
     },
     {

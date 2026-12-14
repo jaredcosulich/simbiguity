@@ -259,6 +259,12 @@ pub use simbiguity_turbid as turbid;
 #[cfg(feature = "wind")]
 pub use simbiguity_wind as wind;
 
+/// 2D shallow-water river and flood simulation over arbitrary terrain with
+/// hydrostatic reconstruction, HLL fluxes, Manning friction, dam breaks, and
+/// hydraulic jumps (`simbiguity-rivers`).
+#[cfg(feature = "rivers")]
+pub use simbiguity_rivers as rivers;
+
 /// The names most programs need, in one `use`.
 ///
 /// ```
@@ -367,6 +373,10 @@ pub mod prelude {
         JansenRitState, OrderParameter, Pair, PairInput, PairMode, PairState, PhaseNetwork,
         PhaseNetworkInput, PhaseNetworkState, RhythmsError, WilsonCowan, WilsonCowanInput,
         WilsonCowanParams, WilsonCowanState,
+    };
+    #[cfg(feature = "rivers")]
+    pub use simbiguity_rivers::{
+        ManningSurface, RiverField, RiverInput, RiverSnapshot, RiverState, RiversError,
     };
     #[cfg(feature = "sky")]
     pub use simbiguity_sky::{Place, SkyError, UtcDateTime};

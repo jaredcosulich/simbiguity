@@ -471,3 +471,10 @@ kelvin, or `0` for CIE daylight (D65).
 |---|---|
 | status | `optics_abi_version`, `optics_last_error_len`, `optics_last_error_ptr`, `optics_out_len`, `optics_out_ptr`, `optics_rgba_len`, `optics_rgba_ptr` |
 | simulation | `optics_fresnel_transmittance`, `optics_pool_add_source`, `optics_pool_calm`, `optics_pool_depth_profile`, `optics_pool_drop`, `optics_pool_eval`, `optics_pool_free`, `optics_pool_new`, `optics_pool_set_lens`, `optics_pool_step` |
+
+### rivers: `simbiguity_rivers_wasm.wasm`, `engines/rivers.js`
+
+| Group | Exports |
+|---|---|
+| status | `rivers_abi_version`, `rivers_bed_ptr`, `rivers_cell_size`, `rivers_depth_ptr`, `rivers_froude_ptr`, `rivers_height`, `rivers_last_error_len`, `rivers_last_error_ptr`, `rivers_readouts_len`, `rivers_readouts_ptr`, `rivers_vx_ptr`, `rivers_vz_ptr`, `rivers_width` |
+| simulation | `rivers_breach_dam`, `rivers_new`, `rivers_set_manning`, `rivers_set_rain`, `rivers_set_weir`, `rivers_step` |

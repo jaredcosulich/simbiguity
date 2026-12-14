@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rivers &amp; Floods: shallow-water flow over terrain · simbiguity</title>
+  <style>
+    :root { color-scheme: light; --muted: #5b6170; }
+    html { background: #f6f5f2; }
+    body { font-family: system-ui, sans-serif; max-width: 980px; margin: 1.5rem auto; padding: 0 1rem; line-height: 1.45; color: #1b1f27; }
+    h1 { margin-bottom: 0.2rem; }
+    .lede { color: var(--muted); margin-top: 0; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 1rem; }
+    button { font: inherit; padding: 0.35rem 0.9rem; border-radius: 999px; border: 1px solid color-mix(in srgb, CanvasText 30%, Canvas); background: Canvas; cursor: pointer; }
+    button:disabled { opacity: 0.55; cursor: default; }
+    .tabs button[aria-selected="true"] { background: #1b1f27; color: #fff; border-color: #1b1f27; }
+    section { background: #fff; border: 1px solid color-mix(in srgb, CanvasText 15%, Canvas); border-radius: 10px; padding: 1rem 1.2rem; margin: 1.2rem 0; }
+    section h2 { margin: 0 0 0.3rem; font-size: 1.2rem; }
+    section > p { margin: 0 0 0.8rem; color: var(--muted); }
+    .stage { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 1rem; align-items: start; }
+    canvas { display: block; width: 100%; aspect-ratio: 4 / 3; border-radius: 6px; background: #1c2430; }
+    .readouts { display: flex; flex-direction: column; gap: 0.35rem; font-variant-numeric: tabular-nums; }
+    .readouts b { font-weight: 600; }
+    .readouts .why { font-size: 0.8rem; color: var(--muted); margin: -0.2rem 0 0.3rem; }
+    .controls { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.8rem; align-items: center; }
+    .controls label { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.9rem; color: var(--muted); }
+    .controls select { font: inherit; padding: 0.25rem 0.55rem; border-radius: 999px; border: 1px solid color-mix(in srgb, CanvasText 30%, Canvas); background: Canvas; color: #1b1f27; }
+    .controls input[type="range"] { width: 110px; }
+    .caption { font-size: 0.85rem; color: var(--muted); margin: 0.4rem 0 0; }
+    .status { font-size: 0.85rem; color: var(--muted); min-height: 1.2em; }
+    [data-only][hidden] { display: none; }
+    @media (max-width: 760px) { .stage { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <h1>Rivers &amp; Floods</h1>
+  <p class="lede">2D shallow-water flow over terrain solved by well-balanced finite-volume HLL fluxes
+    with Audusse hydrostatic reconstruction and Manning bed friction — computed live by
+    <code>simbiguity-rivers</code> in WebAssembly.</p>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-scene="valley" aria-selected="true">Valley river</button>
+    <button role="tab" data-scene="dam-break" aria-selected="false">Dam break</button>
+    <button role="tab" data-scene="weir" aria-selected="false">Weir &amp; hydraulic jump</button>
+    <button role="tab" data-scene="basin" aria-selected="false">Rain basin</button>
+  </nav>
+
+  <section>
+    <h2 id="title">Steady river through an eroded valley</h2>
+    <p id="blurb"></p>
+    <p class="status" id="status"></p>
+    <div class="stage">
+      <div>
+        <canvas id="river-canvas" width="640" height="480"></canvas>
+        <p class="caption" id="caption"></p>
+        <div class="controls">
+          <button id="pause">Pause</button>
+          <button id="restart">Restart</button>
+          <button id="breach-dam" data-only="dam-break" hidden>Break dam</button>
+          <button id="drop-weir" data-only="weir valley">Drop weir</button>
+          <button id="toggle-overlay">Froude overlay</button>
+          <button id="toggle-arrows">Hide flow arrows</button>
+          <label>Rain
+            <input id="rain" type="range" min="0" max="240" step="10" value="0">
+            <span id="rain-val">0 mm/h</span>
+          </label>
+          <label>Bed roughness
+            <select id="manning">
+              <option value="0.013">Concrete (0.013)</option>
+              <option value="0.03" selected>Gravel bed (0.030)</option>
+              <option value="0.045">Floodplain grass (0.045)</option>
+              <option value="0.1">Forest (0.100)</option>
+            </select>
+          </label>
+        </div>
+      </div>
+      <div class="readouts">
+        <span>Simulated time: <b id="r-time">–</b></span>
+        <span>Max water depth: <b id="r-depth">–</b></span>
+        <span>Peak flow speed: <b id="r-speed">–</b></span>
+        <span>Max Froude number: <b id="r-froude">–</b></span>
+        <span>Flow regime: <b id="r-regime">–</b></span>
+        <span class="why">Fr = |u| / √(gh). Supercritical flow (Fr &gt; 1) outruns surface waves and forms hydraulic jumps when slowed.</span>
+        <span>Stored volume: <b id="r-volume">–</b></span>
+        <span>East outflow: <b id="r-discharge">–</b></span>
+        <span>Wet area: <b id="r-wet">–</b></span>
+        <span>Step time: <b id="r-stepMs">–</b></span>
+      </div>
+    </div>
+  </section>
+
+  <script type="module" src="./demo.js"></script>
+</body>
+</html>

@@ -135,6 +135,7 @@ fn realtime_budget_crates_discovers_workspace_crates() {
             "simbiguity-optics".to_string(),
             "simbiguity-render".to_string(),
             "simbiguity-render-wasm".to_string(),
+            "simbiguity-rivers".to_string(),
             "simbiguity-wind".to_string(),
         ]
     );

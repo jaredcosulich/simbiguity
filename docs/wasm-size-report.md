@@ -67,6 +67,8 @@
 | `simbiguity_wind_wasm.simd.wasm` | N/A | 223,721 | 228,500 | N/A | N/A | 204,534 | 17,135 |
 | `simbiguity_optics_wasm.wasm` | N/A | 46,934 | 49,000 | N/A | N/A | 42,941 | 3,139 |
 | `simbiguity_optics_wasm.simd.wasm` | N/A | 46,251 | 48,500 | N/A | N/A | 42,269 | 3,139 |
+| `simbiguity_rivers_wasm.wasm` | N/A | 61,329 | 63,500 | N/A | N/A | 54,404 | 6,036 |
+| `simbiguity_rivers_wasm.simd.wasm` | N/A | 60,040 | 62,000 | N/A | N/A | 53,126 | 6,036 |
 
 ### Contributors & unused-code flags (every budgeted file)
 
@@ -765,6 +767,30 @@
   - `<simbiguity_waves::tank::Tank>::new`: 1,561 B
   - `<simbiguity_waves::tank::Tank>::advance`: 1,047 B
 - **Unused / bloat flags:** none (zero float formatting, zero unused render/materials code)
+
+#### `simbiguity_rivers_wasm.wasm`
+- **Sections:** total 61,329 B stripped (54,404 B code, 6,036 B data; 165/165 functions named)
+- **Top crates (code body):** `simbiguity_rivers` (14,932 B), `simbiguity_rivers_wasm` (9,680 B), `dlmalloc` (7,970 B), `simbiguity_terrain` (7,385 B), `core` (4,911 B)
+- **Formatting & panic code:** 4,997 B (`core::fmt` 3,106 B, float fmt 0 B, panic 1,891 B); **duplicated generics:** ~3,570 B extra across 19 stems
+- **Top functions:**
+  - `<simbiguity_rivers::field::RiverField>::step_dt`: 9,041 B
+  - `<simbiguity_rivers_wasm::scenes::RiverScene>::build`: 7,509 B
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`: 5,149 B
+  - `<simbiguity_terrain::flow::FlowWorkspace>::run_priority_flood_with_eps`: 3,356 B
+  - `<simbiguity_terrain::flow::FlowWorkspace>::new`: 1,515 B
+- **Unused / bloat flags:** core::fmt/float/panic machinery (4997 B: fmt=3106, float=0, panic=1891)
+
+#### `simbiguity_rivers_wasm.simd.wasm`
+- **Sections:** total 60,040 B stripped (53,126 B code, 6,036 B data; 162/162 functions named)
+- **Top crates (code body):** `simbiguity_rivers` (14,868 B), `simbiguity_rivers_wasm` (9,559 B), `dlmalloc` (7,970 B), `simbiguity_terrain` (7,033 B), `core` (4,911 B)
+- **Formatting & panic code:** 4,997 B (`core::fmt` 3,106 B, float fmt 0 B, panic 1,891 B); **duplicated generics:** ~3,500 B extra across 19 stems
+- **Top functions:**
+  - `<simbiguity_rivers::field::RiverField>::step_dt`: 9,054 B
+  - `<simbiguity_rivers_wasm::scenes::RiverScene>::build`: 7,460 B
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`: 5,149 B
+  - `<simbiguity_terrain::flow::FlowWorkspace>::run_priority_flood_with_eps`: 3,190 B
+  - `<simbiguity_rivers::field::RiverField>::with_manning_field`: 1,475 B
+- **Unused / bloat flags:** core::fmt/float/panic machinery (4997 B: fmt=3106, float=0, panic=1891)
 
 ## 2. What shrinks them, and at what cost
 

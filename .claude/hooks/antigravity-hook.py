@@ -85,6 +85,9 @@ refused, its edits still go through the pretool guards, and it never posts the
 idle hook or overwrites the resume target. A helper in its own git worktree
 earns the parent a held notice that its changes must be brought over.
 
+agy background tasks are recorded before dispatch by
+`_antigravity_background_tasks.py`, so IDLE STOP counts them as pending.
+
 The shim never fails the agent: any error degrades to an allow / empty answer.
 """
 
@@ -113,6 +116,18 @@ try:
     import _antigravity_subagents as subagents
 except ImportError:
     subagents = None
+# agy background tasks, recorded so the turn-end verdict counts them as
+# pending. A copy of the shim without it records none, as before.
+try:
+    import _antigravity_background_tasks as background_tasks
+except ImportError:
+    background_tasks = None
+# Polling refusals (repeat task-status checks, bare sleeps, wait-for). A copy
+# of the shim without it refuses none, as before.
+try:
+    import _antigravity_polling as polling
+except ImportError:
+    polling = None
 # Tool-call translation and the idle-hook report: required, installed beside
 # this file like the modules above.
 import _antigravity_idle_hook as idle_hook
@@ -319,6 +334,9 @@ def pre_tool_use(project_dir, payload):
     refusal = track_conversation(project_dir, "PreToolUse", payload, command)
     if refusal:
         return {"decision": "deny", "reason": refusal}
+    refusal = polling.refusal(project_dir, payload, _write_json_atomic) if polling else None
+    if refusal:
+        return {"decision": "deny", "reason": refusal}
     return run_pretool(project_dir, claude)
 
 
@@ -510,6 +528,9 @@ def main():
         parent = helper_parent(state_dir, payload, event)
         if not parent:
             record_session(project_dir, payload)
+            if background_tasks:  # before dispatch: the Stop verdict reads it
+                background_tasks.note_event_if_active(
+                    project_dir, event, payload, _write_json_atomic)
         if parent:
             answer = helper_answer(event, project_dir, payload, parent)
         elif event == "PreToolUse":
@@ -527,6 +548,8 @@ def main():
             first = payload.get("invocationNum", 0) in (0, None)
             track_conversation(project_dir, "PreInvocation", payload, first_invocation=first)
             if first:
+                if polling:  # a new turn may check each task's status once again
+                    polling.reset(project_dir, payload, _write_json_atomic)
                 post_idle_hook(project_dir, "user-prompt-submit")
                 answer = context_event(project_dir, payload, "UserPromptSubmit")
             else:

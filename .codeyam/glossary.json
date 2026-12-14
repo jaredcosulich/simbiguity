@@ -424,6 +424,17 @@
     "testFile": "site/demos/fluids/components/components.test.js"
   },
   {
+    "description": "Interactive rivers demo control panel wiring Break dam, Drop/Raise weir, Rain intensity, Manning's n surface selector, overlay toggles, and play/pause/reset actions.",
+    "filePath": "site/demos/rivers/components/controls.js",
+    "name": "Controls",
+    "tags": [
+      "rivers",
+      "demo",
+      "ui"
+    ],
+    "testFile": "site/demos/rivers/components/components.test.js"
+  },
+  {
     "description": "DOM container for rendering the chart",
     "filePath": "site/demos/physics/components/energy-chart.js",
     "name": "EnergyChart",
@@ -993,6 +1004,17 @@
     "testFile": "site/demos/fluids/components/components.test.js"
   },
   {
+    "description": "UI component that renders formatted shallow-water simulation readouts (depth, speed, Froude number, regime, water volume, Manning's n) into DOM slots.",
+    "filePath": "site/demos/rivers/components/readouts-panel.js",
+    "name": "ReadoutsPanel",
+    "tags": [
+      "rivers",
+      "demo",
+      "ui"
+    ],
+    "testFile": "site/demos/rivers/components/components.test.js"
+  },
+  {
     "description": "Interactive Rhythms demo page showcasing Kuramoto firefly synchrony, two-metronome Adler locking and beating, and Jansen-Rit cortical alpha rhythm and eyes-open blocking.",
     "filePath": "site/demos/rhythms/index.html",
     "name": "RhythmsPage",
@@ -1007,6 +1029,21 @@
     ],
     "tags": [
       "rhythms",
+      "demo"
+    ]
+  },
+  {
+    "description": "Interactive Rivers and Floods demo showcasing 2D shallow-water flow over terrain: steady valley river, dam break flooding a plain, hydraulic jump below a weir in Froude view, and heavy rain filling a basin until it spills.",
+    "filePath": "site/demos/rivers/index.html",
+    "name": "RiversPage",
+    "scenarios": [
+      "rivers-steady-valley-river",
+      "rivers-dam-break-flooding-a-plain",
+      "rivers-hydraulic-jump-below-a-weir",
+      "rivers-heavy-rain-filling-a-basin-until-it-spills"
+    ],
+    "tags": [
+      "rivers",
       "demo"
     ]
   },
@@ -1176,6 +1213,17 @@
       "fluids"
     ],
     "testFile": "site/demos/fluids/components/components.test.js"
+  },
+  {
+    "description": "UI component that updates scene title, physics caption, and scene-scoped control visibility for the active rivers preset.",
+    "filePath": "site/demos/rivers/components/scene-copy.js",
+    "name": "SceneCopy",
+    "tags": [
+      "rivers",
+      "demo",
+      "ui"
+    ],
+    "testFile": "site/demos/rivers/components/components.test.js"
   },
   {
     "description": "Helper for ScopeView",
@@ -1357,6 +1405,17 @@
       "fluids"
     ],
     "testFile": "site/demos/fluids/components/components.test.js"
+  },
+  {
+    "description": "Preset selector tab bar component switching between Valley river, Dam break, Weir & jump, and Rain basin.",
+    "filePath": "site/demos/rivers/components/tabs.js",
+    "name": "Tabs",
+    "tags": [
+      "rivers",
+      "demo",
+      "ui"
+    ],
+    "testFile": "site/demos/rivers/components/components.test.js"
   },
   {
     "description": "The waves demo's three tabs: shows one panel's section at a time and reports which tab was picked.",
@@ -2989,6 +3048,16 @@
     "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
   },
   {
+    "description": "Applies semi-implicit Manning bed-friction damping to cell momentum (hu, hv) without ever reversing flow direction.",
+    "filePath": "crates/simbiguity-rivers/src/friction.rs",
+    "name": "apply_manning_friction",
+    "tags": [
+      "rivers",
+      "physics"
+    ],
+    "testFile": "crates/simbiguity-rivers/src/friction.rs"
+  },
+  {
     "description": "Zeroes out sample entries wherever the boolean mask is true.",
     "filePath": "crates/simbiguity-learn/src/masked.rs",
     "name": "apply_mask",
@@ -4219,6 +4288,16 @@
       "furniture"
     ],
     "testFile": "crates/simbiguity-props/src/furniture/mod.rs"
+  },
+  {
+    "description": "Computes the Audusse et al. (2004) hydrostatic bed-slope momentum correction that keeps a lake at rest exactly still.",
+    "filePath": "crates/simbiguity-rivers/src/reconstruct.rs",
+    "name": "bed_slope_correction",
+    "tags": [
+      "rivers",
+      "physics"
+    ],
+    "testFile": "crates/simbiguity-rivers/src/reconstruct.rs"
   },
   {
     "description": "Evaluates Beer-Lambert volumetric transmittance exp(-sigma_a * distance) per linear RGB channel.",
@@ -7748,6 +7827,16 @@
     "testFile": "crates/simbiguity-reference/src/flip.rs"
   },
   {
+    "description": "Computes the positive cube root in no_std using bit-level exponent seeding and five Newton-Raphson iterations.",
+    "filePath": "crates/simbiguity-rivers/src/friction.rs",
+    "name": "cbrt_positive",
+    "tags": [
+      "rivers",
+      "math"
+    ],
+    "testFile": "crates/simbiguity-rivers/src/friction.rs"
+  },
+  {
     "description": "Computes a deterministic no_std ceiling via -floor(-x).",
     "filePath": "crates/simbiguity-reference/src/flip.rs",
     "name": "ceil",
@@ -7889,6 +7978,16 @@
       "soft-bodies"
     ],
     "testFile": "crates/simbiguity-physics-view/src/softbody.rs"
+  },
+  {
+    "description": "Computes the centered hydrostatic bed-slope source term across opposing cell interfaces.",
+    "filePath": "crates/simbiguity-rivers/src/reconstruct.rs",
+    "name": "centered_bed_source",
+    "tags": [
+      "rivers",
+      "physics"
+    ],
+    "testFile": "crates/simbiguity-rivers/src/reconstruct.rs"
   },
   {
     "description": "A projector light's intensity toward its picture's centre, I = E₀·throw², chosen so a facing surface at the throw distance receives exactly the given lux.",
@@ -10495,6 +10594,16 @@
     "testFile": "crates/simbiguity-weather/src/derived.rs"
   },
   {
+    "description": "Clamps a numeric value to the unit interval [0, 1] for terrain and water colour mapping.",
+    "filePath": "site/demos/rivers/render.js",
+    "name": "clamp01",
+    "tags": [
+      "rivers",
+      "demo"
+    ],
+    "testFile": "site/demos/rivers/render.test.js"
+  },
+  {
     "description": "Enforces minimum separation between band-pass low and high cutoff sliders.",
     "filePath": "site/demos/signals/controls.js",
     "name": "clampBandpassPair",
@@ -10545,6 +10654,16 @@
       "demo"
     ],
     "testFile": "site/demos/caustics/state.test.js"
+  },
+  {
+    "description": "Parses and clamps a numeric hash parameter into its valid range with fallback defaults.",
+    "filePath": "site/demos/rivers/state.js",
+    "name": "clampNumber",
+    "tags": [
+      "rivers",
+      "demo"
+    ],
+    "testFile": "site/demos/rivers/state.test.js"
   },
   {
     "description": "Parses and clamps a numeric URL hash parameter with finite fallback.",
@@ -10785,6 +10904,16 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-optics-wasm/src/lib.rs"
+  },
+  {
+    "description": "Clears the stored last-error buffer in the rivers WASM bridge before executing a fallible export.",
+    "filePath": "crates/simbiguity-rivers-wasm/src/lib.rs",
+    "name": "clear_err",
+    "tags": [
+      "rivers",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-rivers-wasm/src/lib.rs"
   },
   {
     "description": "Clears the signals WASM bridge last-error buffer before an FFI evaluation call.",
@@ -12461,6 +12590,16 @@
     "testFile": "crates/simbiguity-render/src/bake/tests.rs"
   },
   {
+    "description": "Returns the descriptive title, caption, and physics callout copy for a rivers demo preset key.",
+    "filePath": "site/demos/rivers/copy.js",
+    "name": "copyForScene",
+    "tags": [
+      "rivers",
+      "demo"
+    ],
+    "testFile": "site/demos/rivers/components/components.test.js"
+  },
+  {
     "description": "Returns x with the sign bit of sign, exactly.",
     "filePath": "crates/simbiguity-math/src/float.rs",
     "name": "copysign",
@@ -13890,6 +14029,16 @@
       "browser-api"
     ],
     "testFile": "site/demos/perception/decoders.test.js"
+  },
+  {
+    "description": "Decodes the flat f64 rivers WASM readout slice into a named JavaScript telemetry object.",
+    "filePath": "site/js/engines/rivers.js",
+    "name": "decodeReadouts",
+    "tags": [
+      "rivers",
+      "wasm"
+    ],
+    "testFile": "site/js/engines/rivers.test.js"
   },
   {
     "description": "Decodes the flat f64 buffer from perception_retinotopy_compare into Jaccard IoU and bitmasked scotoma grid points.",
@@ -18226,6 +18375,16 @@
     "testFile": "crates/simbiguity-render-wasm/src/status.rs"
   },
   {
+    "description": "Records a UTF-8 error message in the rivers WASM bridge error buffer and returns 0 to signal failure.",
+    "filePath": "crates/simbiguity-rivers-wasm/src/lib.rs",
+    "name": "fail",
+    "tags": [
+      "rivers",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-rivers-wasm/src/lib.rs"
+  },
+  {
     "description": "Records a UTF-8 error message in the signals WASM bridge last-error buffer, clears output, and returns 0.",
     "filePath": "crates/simbiguity-signals-wasm/src/lib.rs",
     "name": "fail",
@@ -19934,6 +20093,16 @@
     "testFile": "crates/simbiguity-texture/src/wood.rs"
   },
   {
+    "description": "Classifies shallow-water flow as Dry, Subcritical, Critical, or Supercritical from Froude number and depth.",
+    "filePath": "site/demos/rivers/format.js",
+    "name": "flowRegimeLabel",
+    "tags": [
+      "rivers",
+      "demo"
+    ],
+    "testFile": "site/demos/rivers/format.test.js"
+  },
+  {
     "description": "Formats a FluidError into a readable message for the fluids WASM bridge without core::fmt.",
     "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
     "name": "fluid_error_message",
@@ -21070,6 +21239,16 @@
     "testFile": "site/demos/hemodynamics/readouts.test.js"
   },
   {
+    "description": "Formats total water volume in cubic meters with human-readable k/M unit scaling.",
+    "filePath": "site/demos/rivers/format.js",
+    "name": "formatVolume",
+    "tags": [
+      "rivers",
+      "demo"
+    ],
+    "testFile": "site/demos/rivers/format.test.js"
+  },
+  {
     "description": "Formats meteorological wind-from bearing with an eight-point compass direction.",
     "filePath": "site/demos/wind/controls.js",
     "name": "formatWindDir",
@@ -21453,6 +21632,16 @@
       "transmission"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/glass_scenes.rs"
+  },
+  {
+    "description": "Computes the dimensionless Froude number |u| / sqrt(g*h) distinguishing subcritical (Fr < 1) and supercritical (Fr > 1) flow.",
+    "filePath": "crates/simbiguity-rivers/src/wetdry.rs",
+    "name": "froude_number",
+    "tags": [
+      "rivers",
+      "physics"
+    ],
+    "testFile": "crates/simbiguity-rivers/src/wetdry.rs"
   },
   {
     "description": "The fuel source row for the flames page: name, measured or fitted, and source.",
@@ -22704,6 +22893,16 @@
     }
   },
   {
+    "description": "Serializes non-default rivers demo UI parameters into a shareable URL hash fragment.",
+    "filePath": "site/demos/rivers/state.js",
+    "name": "hashFromState",
+    "tags": [
+      "rivers",
+      "demo"
+    ],
+    "testFile": "site/demos/rivers/state.test.js"
+  },
+  {
     "description": "Writes the shadows demo state to a URL hash, leaving defaults out.",
     "filePath": "site/demos/shadows/state.js",
     "name": "hashFromState",
@@ -23375,6 +23574,26 @@
     "testFile": "crates/simbiguity-audio-wasm/src/contact.rs"
   },
   {
+    "description": "Computes the 1D HLL approximate Riemann solver numerical flux for the 2D shallow-water equations across a cell interface.",
+    "filePath": "crates/simbiguity-rivers/src/hll.rs",
+    "name": "hll_flux",
+    "tags": [
+      "rivers",
+      "physics"
+    ],
+    "testFile": "crates/simbiguity-rivers/src/hll.rs"
+  },
+  {
+    "description": "Computes branchless HLL shallow-water flux using precomputed left and right gravity-wave celerities.",
+    "filePath": "crates/simbiguity-rivers/src/hll.rs",
+    "name": "hll_flux_with_celerities",
+    "tags": [
+      "rivers",
+      "physics"
+    ],
+    "testFile": "crates/simbiguity-rivers/src/hll.rs"
+  },
+  {
     "description": "Lets held time pass through the bridge in whole steps so a #t= link always shows the same moment after the switch.",
     "filePath": "site/demos/indirect/demo.js",
     "name": "hold",
@@ -23841,6 +24060,16 @@
       "flip"
     ],
     "testFile": "crates/simbiguity-reference/src/flip.rs"
+  },
+  {
+    "description": "Performs non-negative Audusse et al. (2004) hydrostatic reconstruction of water depths across a stepped bed interface.",
+    "filePath": "crates/simbiguity-rivers/src/reconstruct.rs",
+    "name": "hydrostatic_reconstruct",
+    "tags": [
+      "rivers",
+      "physics"
+    ],
+    "testFile": "crates/simbiguity-rivers/src/reconstruct.rs"
   },
   {
     "description": "Computes a deterministic overflow-safe no_std Euclidean norm sqrt(a^2 + b^2).",
@@ -24737,6 +24966,16 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-render/src/clouds.rs"
+  },
+  {
+    "description": "Computes the positive reciprocal cube root x^(-1/3) in no_std without floating-point divisions for fast Manning friction.",
+    "filePath": "crates/simbiguity-rivers/src/friction.rs",
+    "name": "inv_cbrt_positive",
+    "tags": [
+      "rivers",
+      "math"
+    ],
+    "testFile": "crates/simbiguity-rivers/src/friction.rs"
   },
   {
     "description": "Builds GltfError::Invalid from a message.",
@@ -26239,6 +26478,16 @@
     "testFile": "crates/simbiguity-texture/src/noise.rs"
   },
   {
+    "description": "Linearly interpolates between two scalar colour channels for river elevation and water shading.",
+    "filePath": "site/demos/rivers/render.js",
+    "name": "lerp",
+    "tags": [
+      "rivers",
+      "demo"
+    ],
+    "testFile": "site/demos/rivers/render.test.js"
+  },
+  {
     "description": "Per-channel blend of two RGB colours.",
     "filePath": "crates/simbiguity-circuits-view/src/look.rs",
     "name": "lerp3",
@@ -27253,6 +27502,16 @@
     "filePath": "site/js/engines/rhythms.js",
     "name": "loadRhythms",
     "testFile": "site/js/engines/rhythms.test.js"
+  },
+  {
+    "description": "Fetches, instantiates, and ABI-validates simbiguity_rivers_wasm.wasm (preferring SIMD when supported) and returns the rivers engine API.",
+    "filePath": "site/js/engines/rivers.js",
+    "name": "loadRivers",
+    "tags": [
+      "rivers",
+      "wasm"
+    ],
+    "testFile": "site/js/engines/rivers.test.js"
   },
   {
     "description": "Loads the exact f64 Rust reference JSON for composite.frag parity checks via xtask shader-parity-ref composite.",
@@ -28556,6 +28815,21 @@
     }
   },
   {
+    "description": "Browser entry point for the Rivers and Floods demo that loads the WASM bridge, binds UI components, applies URL hash state, and drives the simulation render loop.",
+    "filePath": "site/demos/rivers/demo.js",
+    "name": "main",
+    "scenarios": [
+      "rivers-steady-valley-river",
+      "rivers-dam-break-flooding-a-plain",
+      "rivers-hydraulic-jump-below-a-weir",
+      "rivers-heavy-rain-filling-a-basin-until-it-spills"
+    ],
+    "tags": [
+      "rivers",
+      "demo"
+    ]
+  },
+  {
     "description": "Helper for main",
     "filePath": "site/demos/sandbox/sandbox.js",
     "name": "main",
@@ -28806,6 +29080,16 @@
       "rigid-body-contacts"
     ],
     "testFile": "crates/simbiguity-physics/src/contacts_tests.rs"
+  },
+  {
+    "description": "Evaluates the analytic open-channel Manning uniform-flow velocity (1/n) * R^(2/3) * S^(1/2) in SI units.",
+    "filePath": "crates/simbiguity-rivers/src/friction.rs",
+    "name": "manning_uniform_velocity",
+    "tags": [
+      "rivers",
+      "physics"
+    ],
+    "testFile": "crates/simbiguity-rivers/src/friction.rs"
   },
   {
     "description": "Helper for map_error",
@@ -29632,6 +29916,16 @@
       "plausibility"
     ],
     "testFile": "xtask/src/realism_tests.rs"
+  },
+  {
+    "description": "TVD minmod slope limiter returning the smaller magnitude slope when signs agree and zero across extrema.",
+    "filePath": "crates/simbiguity-rivers/src/reconstruct.rs",
+    "name": "minmod",
+    "tags": [
+      "rivers",
+      "math"
+    ],
+    "testFile": "crates/simbiguity-rivers/src/reconstruct.rs"
   },
   {
     "description": "Builds the glossy metal sphere plus small bright tungsten lamp scene that showcases multiple importance sampling.",
@@ -32179,6 +32473,16 @@
     "testFile": "xtask/src/libtest_output_tests.rs"
   },
   {
+    "description": "Parses boolean URL hash flags ('1'/'true' vs '0'/'false') with a default fallback.",
+    "filePath": "site/demos/rivers/state.js",
+    "name": "parseBool",
+    "tags": [
+      "rivers",
+      "demo"
+    ],
+    "testFile": "site/demos/rivers/state.test.js"
+  },
+  {
     "description": "Parses 1/true and 0/false boolean URL hash flags with fallback.",
     "filePath": "site/demos/signals/state.js",
     "name": "parseBool",
@@ -33547,6 +33851,16 @@
     "filePath": "crates/simbiguity-colour/src/photometry.rs",
     "name": "photopic_sensitivity",
     "testFile": "crates/simbiguity-colour/src/photometry.rs"
+  },
+  {
+    "description": "Evaluates the exact physical shallow-water flux vector (h*u, h*u^2 + 0.5*g*h^2, h*u*v) for a cell state.",
+    "filePath": "crates/simbiguity-rivers/src/hll.rs",
+    "name": "physical_flux",
+    "tags": [
+      "rivers",
+      "physics"
+    ],
+    "testFile": "crates/simbiguity-rivers/src/hll.rs"
   },
   {
     "description": "Builds the physics module's public object from checked Bridge helpers: the bridge itself plus the World class.",
@@ -37712,6 +38026,16 @@
     "testFile": "site/demos/weather/readouts.test.js"
   },
   {
+    "description": "Converts rainfall rate from millimeters per hour to meters per second for the shallow-water mass source term.",
+    "filePath": "crates/simbiguity-rivers-wasm/src/scenes.rs",
+    "name": "rain_mm_hr_to_m_s",
+    "tags": [
+      "rivers",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-rivers-wasm/src/scenes.rs"
+  },
+  {
     "description": "How fast a raindrop of `diameter_mm` falls once air drag balances its weight, m/s, read off [`GUNN_KINZER`]'s measurements by straight-line interpolation.  Small drops fall slowly (drizzle drifts), but the speed levels off near 9 m/s: big drops flatten into a bun shape, which raises their drag, and above about 6 mm they break up. A 2 mm drop falls at 6.49 m/s. Sizes outside the table are held at its ends.",
     "filePath": "crates/simbiguity-weather/src/derived.rs",
     "name": "raindrop_fall_speed",
@@ -37767,6 +38091,16 @@
       "pbr-lighting"
     ],
     "testFile": "crates/simbiguity-render/src/brdf.rs"
+  },
+  {
+    "description": "Rasterizes terrain hillshade and shallow-water depth or Froude-number overlay into an RGBA pixel buffer.",
+    "filePath": "site/demos/rivers/render.js",
+    "name": "rasterizeField",
+    "tags": [
+      "rivers",
+      "demo"
+    ],
+    "testFile": "site/demos/rivers/render.test.js"
   },
   {
     "description": "Rasterizes static scene triangles into world-space texel surface samples across the lightmap atlas.",
@@ -38419,6 +38753,16 @@
     "testFile": "site/demos/fluids/format.test.js"
   },
   {
+    "description": "Formats a decoded rivers readout record into display strings for every panel slot.",
+    "filePath": "site/demos/rivers/format.js",
+    "name": "readoutTextFor",
+    "tags": [
+      "rivers",
+      "demo"
+    ],
+    "testFile": "site/demos/rivers/format.test.js"
+  },
+  {
     "description": "The readouts panel's text for each element id, from the named house readouts.",
     "filePath": "site/demos/house/state.js",
     "name": "readoutTexts",
@@ -38615,6 +38959,16 @@
     "tests": [
       "test_mod::tests::lamp_key_is_recovered"
     ]
+  },
+  {
+    "description": "Recovers desingularized horizontal velocity (u, v) from water depth and momentum (h, hu, hv) near dry fronts.",
+    "filePath": "crates/simbiguity-rivers/src/wetdry.rs",
+    "name": "recover_velocity",
+    "tags": [
+      "rivers",
+      "physics"
+    ],
+    "testFile": "crates/simbiguity-rivers/src/wetdry.rs"
   },
   {
     "description": "Adds an axis-aligned rectangle in pixels to a mesh.",
@@ -39609,6 +39963,16 @@
       "perception",
       "demo"
     ]
+  },
+  {
+    "description": "Draws the rasterized river field and optional sampled velocity arrows onto a 2D canvas context.",
+    "filePath": "site/demos/rivers/render.js",
+    "name": "renderRiverCanvas",
+    "tags": [
+      "rivers",
+      "demo"
+    ],
+    "testFile": "site/demos/rivers/render.test.js"
   },
   {
     "description": "Runs power-law scaling in WASM and renders log-log loss, accuracy bars, and readouts.",
@@ -43108,6 +43472,216 @@
     "testFile": "crates/simbiguity-sky/src/moon.rs"
   },
   {
+    "description": "Validates raw WebAssembly exports against the rivers ABI v1 contract and returns the wrapped rivers engine handle.",
+    "filePath": "site/js/engines/rivers.js",
+    "name": "riversFromExports",
+    "tags": [
+      "rivers",
+      "wasm"
+    ],
+    "testFile": "site/js/engines/rivers.test.js"
+  },
+  {
+    "description": "Returns the rivers WASM browser bridge ABI version (1) verified by site/js/engines/rivers.js on load.",
+    "filePath": "crates/simbiguity-rivers-wasm/src/lib.rs",
+    "name": "rivers_abi_version",
+    "tags": [
+      "rivers",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-rivers-wasm/src/lib.rs"
+  },
+  {
+    "description": "Returns a pointer to the f32 bed elevation buffer in linear memory for the active rivers scene.",
+    "filePath": "crates/simbiguity-rivers-wasm/src/lib.rs",
+    "name": "rivers_bed_ptr",
+    "tags": [
+      "rivers",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-rivers-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM export that breaches the dam barrier across the valley or dam-break scene to release impounded water.",
+    "filePath": "crates/simbiguity-rivers-wasm/src/lib.rs",
+    "name": "rivers_breach_dam",
+    "tags": [
+      "rivers",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-rivers-wasm/src/lib.rs"
+  },
+  {
+    "description": "Returns the grid cell spacing in meters for the active rivers scene.",
+    "filePath": "crates/simbiguity-rivers-wasm/src/lib.rs",
+    "name": "rivers_cell_size",
+    "tags": [
+      "rivers",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-rivers-wasm/src/lib.rs"
+  },
+  {
+    "description": "Returns a pointer to the f32 water depth buffer in linear memory for the active rivers scene.",
+    "filePath": "crates/simbiguity-rivers-wasm/src/lib.rs",
+    "name": "rivers_depth_ptr",
+    "tags": [
+      "rivers",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-rivers-wasm/src/lib.rs"
+  },
+  {
+    "description": "Maps a RiversError variant to a static error string without linking core::fmt float formatting.",
+    "filePath": "crates/simbiguity-rivers-wasm/src/lib.rs",
+    "name": "rivers_error_str",
+    "tags": [
+      "rivers",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-rivers-wasm/src/lib.rs"
+  },
+  {
+    "description": "Returns a pointer to the f32 per-cell Froude number buffer in linear memory for the active rivers scene.",
+    "filePath": "crates/simbiguity-rivers-wasm/src/lib.rs",
+    "name": "rivers_froude_ptr",
+    "tags": [
+      "rivers",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-rivers-wasm/src/lib.rs"
+  },
+  {
+    "description": "Returns the active rivers grid height in cells.",
+    "filePath": "crates/simbiguity-rivers-wasm/src/lib.rs",
+    "name": "rivers_height",
+    "tags": [
+      "rivers",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-rivers-wasm/src/lib.rs"
+  },
+  {
+    "description": "Returns the byte length of the last error message recorded by the rivers WASM bridge.",
+    "filePath": "crates/simbiguity-rivers-wasm/src/lib.rs",
+    "name": "rivers_last_error_len",
+    "tags": [
+      "rivers",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-rivers-wasm/src/lib.rs"
+  },
+  {
+    "description": "Returns a pointer to the UTF-8 bytes of the last error message recorded by the rivers WASM bridge.",
+    "filePath": "crates/simbiguity-rivers-wasm/src/lib.rs",
+    "name": "rivers_last_error_ptr",
+    "tags": [
+      "rivers",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-rivers-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM export that constructs one of the four rivers preset scenes (valley, dam-break, weir, basin) from a scene code and seed.",
+    "filePath": "crates/simbiguity-rivers-wasm/src/lib.rs",
+    "name": "rivers_new",
+    "tags": [
+      "rivers",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-rivers-wasm/src/lib.rs"
+  },
+  {
+    "description": "Returns the number of f64 summary readout elements exposed by rivers_readouts_ptr.",
+    "filePath": "crates/simbiguity-rivers-wasm/src/lib.rs",
+    "name": "rivers_readouts_len",
+    "tags": [
+      "rivers",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-rivers-wasm/src/lib.rs"
+  },
+  {
+    "description": "Returns a pointer to the f64 summary readouts buffer (time, max depth, max speed, max Froude, water volume, weir state, breach state, rain rate, Manning n).",
+    "filePath": "crates/simbiguity-rivers-wasm/src/lib.rs",
+    "name": "rivers_readouts_ptr",
+    "tags": [
+      "rivers",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-rivers-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM export that updates the uniform Manning roughness coefficient n across the active rivers scene.",
+    "filePath": "crates/simbiguity-rivers-wasm/src/lib.rs",
+    "name": "rivers_set_manning",
+    "tags": [
+      "rivers",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-rivers-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM export that sets the uniform rainfall intensity in mm/hr applied on each rivers step.",
+    "filePath": "crates/simbiguity-rivers-wasm/src/lib.rs",
+    "name": "rivers_set_rain",
+    "tags": [
+      "rivers",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-rivers-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM export that lowers or raises the mid-channel weir crest in the active rivers scene.",
+    "filePath": "crates/simbiguity-rivers-wasm/src/lib.rs",
+    "name": "rivers_set_weir",
+    "tags": [
+      "rivers",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-rivers-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM export that advances the active shallow-water river simulation by dt seconds and refreshes exported f32 field and readout buffers.",
+    "filePath": "crates/simbiguity-rivers-wasm/src/lib.rs",
+    "name": "rivers_step",
+    "tags": [
+      "rivers",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-rivers-wasm/src/lib.rs"
+  },
+  {
+    "description": "Returns a pointer to the f32 x-velocity buffer in linear memory for the active rivers scene.",
+    "filePath": "crates/simbiguity-rivers-wasm/src/lib.rs",
+    "name": "rivers_vx_ptr",
+    "tags": [
+      "rivers",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-rivers-wasm/src/lib.rs"
+  },
+  {
+    "description": "Returns a pointer to the f32 z-velocity buffer in linear memory for the active rivers scene.",
+    "filePath": "crates/simbiguity-rivers-wasm/src/lib.rs",
+    "name": "rivers_vz_ptr",
+    "tags": [
+      "rivers",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-rivers-wasm/src/lib.rs"
+  },
+  {
+    "description": "Returns the active rivers grid width in cells.",
+    "filePath": "crates/simbiguity-rivers-wasm/src/lib.rs",
+    "name": "rivers_width",
+    "tags": [
+      "rivers",
+      "wasm"
+    ],
+    "testFile": "crates/simbiguity-rivers-wasm/src/lib.rs"
+  },
+  {
     "description": "Advances the three-species garden food chain by one fourth-order Runge-Kutta substep while preserving extinction.",
     "filePath": "crates/simbiguity-life/src/garden.rs",
     "name": "rk4_garden_step",
@@ -43943,6 +44517,16 @@
     "testFile": "crates/simbiguity-audio/src/acoustics.rs"
   },
   {
+    "description": "Samples horizontal velocity vectors on a coarse stride across wet moving cells for canvas flow arrows.",
+    "filePath": "site/demos/rivers/render.js",
+    "name": "sampleFlowArrows",
+    "tags": [
+      "rivers",
+      "demo"
+    ],
+    "testFile": "site/demos/rivers/render.test.js"
+  },
+  {
     "description": "Bilinearly interpolates a 2D terrain or roughness grid at world XZ coordinates.",
     "filePath": "crates/simbiguity-wind/src/lib.rs",
     "name": "sample_2d",
@@ -44146,6 +44730,16 @@
     "filePath": "crates/simbiguity-colour/src/photometry.rs",
     "name": "sanitize",
     "testFile": "crates/simbiguity-colour/src/photometry.rs"
+  },
+  {
+    "description": "Clamps negative depths to zero and zeroes momentum in dry cells while preserving tiny positive depths for mass conservation.",
+    "filePath": "crates/simbiguity-rivers/src/wetdry.rs",
+    "name": "sanitize_cell",
+    "tags": [
+      "rivers",
+      "physics"
+    ],
+    "testFile": "crates/simbiguity-rivers/src/wetdry.rs"
   },
   {
     "description": "Computes external 3D MEG magnetic field B(r) outside a spherical conductor via Sarvas (1987) eq. 25.",
@@ -44423,6 +45017,16 @@
       "heat"
     ],
     "testFile": "site/demos/thermal/state.test.js"
+  },
+  {
+    "description": "Maps a rivers preset string name (valley, dam-break, weir, basin) to its numeric WASM scene code.",
+    "filePath": "site/js/engines/rivers.js",
+    "name": "sceneCodeFor",
+    "tags": [
+      "rivers",
+      "wasm"
+    ],
+    "testFile": "site/js/engines/rivers.test.js"
   },
   {
     "description": "Maps materials demo scene preset names to the render bridge's integer preset ids.",
@@ -48207,6 +48811,16 @@
     }
   },
   {
+    "description": "Parses a URL hash fragment into validated rivers demo state (scene, overlay, arrows, rain, manning, weir, damBreak, warm).",
+    "filePath": "site/demos/rivers/state.js",
+    "name": "stateFromHash",
+    "tags": [
+      "rivers",
+      "demo"
+    ],
+    "testFile": "site/demos/rivers/state.test.js"
+  },
+  {
     "description": "Parses URL hash parameters (`#preset=gale&wind=16&depth=2&t=6.0`) into a complete demo state object.",
     "filePath": "site/demos/sea/state.js",
     "name": "stateFromHash",
@@ -50027,6 +50641,16 @@
       "browser-api"
     ],
     "testFile": "site/js/terrain-bridge.test.js"
+  },
+  {
+    "description": "Maps normalized bed elevation and directional hillshade to an RGB terrain colour triple.",
+    "filePath": "site/demos/rivers/render.js",
+    "name": "terrainRgb",
+    "tags": [
+      "rivers",
+      "demo"
+    ],
+    "testFile": "site/demos/rivers/render.test.js"
   },
   {
     "description": "Returns the browser ABI version spoken by this bridge (`1`).",
@@ -53137,6 +53761,16 @@
     "testFile": "crates/simbiguity-physics/src/mechanisms.rs"
   },
   {
+    "description": "Maps cell water depth and Froude number to an RGBA tint in either depth or Froude-regime overlay mode.",
+    "filePath": "site/demos/rivers/render.js",
+    "name": "waterRgba",
+    "tags": [
+      "rivers",
+      "demo"
+    ],
+    "testFile": "site/demos/rivers/render.test.js"
+  },
+  {
     "description": "Pure water absorption coefficient `μ_a,water(λ)` in `m⁻¹` at `wavelength_nm` in `[450, 950]` nm.",
     "filePath": "crates/simbiguity-turbid/src/chromophores.rs",
     "name": "water_absorption",
@@ -53178,6 +53812,16 @@
     "testFile": "crates/simbiguity-optics/src/caustics.rs"
   },
   {
+    "description": "Computes the shallow-water gravity-wave celerity sqrt(g*h) with zero returned for non-positive depths.",
+    "filePath": "crates/simbiguity-rivers/src/wetdry.rs",
+    "name": "wave_celerity",
+    "tags": [
+      "rivers",
+      "physics"
+    ],
+    "testFile": "crates/simbiguity-rivers/src/wetdry.rs"
+  },
+  {
     "description": "Maps a WaveError variant into a static error string for the optics WASM bridge.",
     "filePath": "crates/simbiguity-optics-wasm/src/lib.rs",
     "name": "wave_err_msg",
@@ -53199,6 +53843,16 @@
     "filePath": "crates/simbiguity-waves/src/spectrum.rs",
     "name": "wave_spectrum_2d",
     "testFile": "crates/simbiguity-waves/src/spectrum.rs"
+  },
+  {
+    "description": "Computes dry-bed-aware Einfeldt/Davis left and right signal-speed bounds (including Ritter 2*sqrt(g*h) rarefaction fronts) for HLL.",
+    "filePath": "crates/simbiguity-rivers/src/hll.rs",
+    "name": "wave_speeds",
+    "tags": [
+      "rivers",
+      "physics"
+    ],
+    "testFile": "crates/simbiguity-rivers/src/hll.rs"
   },
   {
     "description": "Wavelength `λ` (m) of a linear gravity wave with period `period` (s) in water of depth `depth` (m). Solves `ω(2π/λ, h) = 2π/T` via deterministic Newton iteration. In deep water this matches `λ = g·T² / (2π)`.",
@@ -55672,6 +56326,16 @@
       "browser-api"
     ],
     "testFile": "site/js/engines/optics.test.js"
+  },
+  {
+    "description": "Wraps validated rivers WASM exports into an ergonomic JS object exposing step, breachDam, setRain, setWeir, setManning, readouts, and zero-copy typed-array field views.",
+    "filePath": "site/js/engines/rivers.js",
+    "name": "wrapBridge",
+    "tags": [
+      "rivers",
+      "wasm"
+    ],
+    "testFile": "site/js/engines/rivers.test.js"
   },
   {
     "description": "Binds evalFilter, evalAlias, evalEpochs, and evalSync wrappers over a verified Bridge instance.",

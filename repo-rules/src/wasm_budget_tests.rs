@@ -601,11 +601,14 @@ fn live_pkg_baseline_matches_all_budgeted_bridges_and_v0_2_0_totals() {
     let baseline = parse_release_baseline(&baseline_src).expect("parse site/pkg-baseline.txt");
 
     assert_eq!(baseline.baselines.len(), 58);
-    assert_eq!(budgets.len(), baseline.baselines.len());
-    for (artifact, _) in &budgets {
+    assert!(
+        budgets.len() >= baseline.baselines.len(),
+        "site/pkg-budget.txt must budget at least every v0.2.0 baseline bridge"
+    );
+    for artifact in baseline.baselines.keys() {
         assert!(
-            baseline.baselines.contains_key(artifact),
-            "site/pkg-baseline.txt is missing baseline for {artifact}"
+            budgets.iter().any(|(name, _)| name == artifact),
+            "site/pkg-budget.txt is missing v0.2.0 baseline bridge {artifact}"
         );
     }
 

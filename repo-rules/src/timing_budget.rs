@@ -129,6 +129,12 @@ pub const TIMING_TEST_INVENTORY: &[InventoryEntry] = &[
         kind: TimingKind::RealtimeBudget,
         guards: "256x256 pool-floor caustic irradiance map stays within 2 ms real-time budget",
     },
+    InventoryEntry {
+        file: "crates/simbiguity-rivers/tests/realtime_budget.rs",
+        test: "river_256x256_step",
+        kind: TimingKind::RealtimeBudget,
+        guards: "256x256 shallow-water river grid single 60 Hz step <= 4 ms budget",
+    },
     // Same-run reference ratio regression guards
     InventoryEntry {
         file: "crates/simbiguity-render/src/probes.rs",

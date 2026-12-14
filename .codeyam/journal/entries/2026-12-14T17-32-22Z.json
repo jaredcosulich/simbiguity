@@ -1,0 +1,371 @@
+{
+  "timestamp": "2026-12-14T17:32:22Z",
+  "title": "Rivers and floods: shallow-water flow over terrain with dam breaks and hydraulic jumps",
+  "feature": "Rivers and floods: shallow-water flow over terrain with dam breaks and hydraulic jumps",
+  "type": "feature",
+  "userRequest": "## Summary\n\n`simbiguity-terrain` routes water to carve valleys (flow accumulation, and the\nvirtual-pipe storm model `PipeState` in `crates/simbiguity-terrain/src/pipe.rs`), and\n`simbiguity-fluids` pours water in a box. Neither gives a river you can watch flow:\nwater that speeds up through a narrows, floods a plain when a dam fails, forms a\nstanding hydraulic jump below a weir, and fills a lake to its spill point. This plan\nadds a new engine, **`simbiguity-rivers`**: the 2D **shallow-water equations** solved\nby a well-balanced finite-volume scheme with wetting and drying, on any heightfield,\nchecked against the classic analytic answers (Ritter's dam break, the hydraulic-jump\ndepth ratio, Manning's uniform flow).\n\n## Key Decisions\n\n- **Finite volume, HLL fluxes with hydrostatic reconstruction** (Audusse et al. 2004):\n  conserves water exactly, keeps a lake perfectly still over a bumpy bed, and handles\n  shocks (bores, jumps) without oscillating. A CFL-limited substep inside the fixed\n  outer step keeps `step(dt)` deterministic.\n- **Friction by Manning's n** per cell (cited table: concrete, gravel bed, floodplain\n  grass, forest).\n- **Bed is caller data**: a plain height slice, so a game can use its own terrain;\n  sources (springs, rain from `simbiguity-weather`) and sinks are inputs.\n- **Separate from terrain's pipe model**, which stays the cheap erosion driver; a\n  later plan can let terrain consume this engine's velocities through the caller.\n- **Usable alone or inside a game**: implements `Simulation` and `Snapshot` from `simbiguity-core` (fixed step, bit-exact save/restore for undo, replay and lockstep networking), is seeded through `Rng`, answers cheap point queries so a game can sample it without copying grids, and takes and returns plain numbers (slices, `Vec3`, closures) so a caller couples it to other engines without a crate dependency. A game-scale real-time budget test is added, marked `#[ignore = \"realtime_budget\"]` and listed in `TIMING_TEST_INVENTORY` (`repo-rules/src/timing_budget.rs`).\n\n## Implementation\n\n### 1. New engine\n\n**New file**: `crates/simbiguity-rivers/src/lib.rs`\n\n`RiverField::new(bed, cell_size, manning_n)`, `add_source`, `set_rain`, `step(dt)`,\n`depth_at(x, z)`, `velocity_at(x, z)`, `froude_at`, `breach(cells)` for dam breaks.\nModules `hll.rs`, `reconstruct.rs`, `friction.rs`, `wetdry.rs`, `error.rs`.\n\n### 2. Register the new engine\n\n**File**: `repo-rules/src/architecture_tests.rs`\n\nAdd `simbiguity-rivers` to `LAYER_TABLE` as a layer-3 engine (path dependencies on\n`simbiguity-math` and `simbiguity-core` only, `#![no_std]` + `alloc`, opt-in `std`).\nAlso: the layer diagram and table in `ARCHITECTURE.md`; a `rivers` feature (with\n`std` pass-through) in `crates/simbiguity/Cargo.toml` and a re-export plus prelude\ntypes in `crates/simbiguity/src/lib.rs`; `crates/simbiguity-rivers/capabilities.toml` (new);\n`api/simbiguity-rivers.txt` (new, from `cargo run -p xtask -- public-api`); an *Unreleased*\nentry in `CHANGELOG.md`; and a demo entry in `site/demos/manifest.json`.\n\n### 3. Bridge and demo\n\n**New file**: `crates/simbiguity-rivers-wasm/src/lib.rs`\n\n**New file**: `site/demos/rivers/index.html`\n\nA river through an eroded valley from the terrain demo's presets, with flow arrows\nand a Froude-number overlay; buttons to break a dam, raise rain, and drop a weir that\nforms a hydraulic jump.\n\n## Reused existing code\n\n- `Simulation`, `Snapshot` from `crates/simbiguity-core/src/simulation.rs`\n- `Rng` from `crates/simbiguity-core/src/rng.rs`\n- `Lockstep` from `crates/simbiguity-core/src/lockstep.rs` (stepping it beside other engines)\n- `measure_interleaved_ratio`, `check_ratio_budget` from `crates/simbiguity-core/src/timing.rs`\n- `Vec2`, `Vec3` from `crates/simbiguity-math/src/vec.rs`\n- `Heightfield` from `crates/simbiguity-terrain/src/state.rs` (demo source of beds, passed as a slice)\n- `priority_flood` from `crates/simbiguity-terrain/src/flow.rs` (demo: initial lake levels)\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `dam_break_front_speed` | 6.264 m/s | ±3% | required | Ritter: 2√(g·h₀), h₀ = 1 m, dry bed |\n| `hydraulic_jump_depth_ratio` | 3.772 | ±3% | required | ½(√(1+8Fr²)−1), Fr₁ = 3 |\n| `manning_uniform_velocity` | 1.054 m/s | ±2% | required | n = 0.03, R = 1 m, S = 0.001 |\n| `lake_at_rest_stays_still` | 0 | ≤ 1e-12 m/s | required | bumpy bed, well-balanced |\n| `water_volume_conserved` | 0 | ≤ 1e-12 relative | required | closed basin |\n| `river_256x256_step` | ≤ 4 ms | — | advisory | real-time budget |\n\n## Scenarios to Demonstrate\n\n- A steady river through a valley, fast in the narrows and slow in the pools\n- A dam break flooding a plain\n- A hydraulic jump below a weir\n- Heavy rain filling a basin until it spills",
+  "description": "Added the no_std Layer-3 simbiguity-rivers engine implementing the 2D shallow-water equations with finite-volume HLL fluxes, Audusse et al. (2004) hydrostatic reconstruction, semi-implicit Manning bed friction, wetting and drying, Simulation and Snapshot traits, point queries, and dam breach support. Registered the engine across the workspace architecture, facade crate, capabilities, public API listings, real-time budget inventory, WASM size budgets and report, and shipped the simbiguity-rivers-wasm scalar and SIMD bridges alongside the interactive site/demos/rivers/ browser demo with four captured scenarios (steady valley river, dam break flooding a plain, hydraulic jump below a weir in Froude overlay, and heavy rain filling a basin until it spills). Scope verdict: delivered all 12 this-cycle deliverables (plan-1-818f-new-engine, plan-2-818f-register-the-new-engine, plan-3-818f-bridge-and-demo, plan-file-818f-crates-simbiguity-rivers-src-lib, plan-file-818f-crates-simbiguity-rivers-wasm, plan-file-818f-site-demos-rivers-index-html, plan-value-818f-dam-break-front-speed, plan-value-818f-hydraulic-jump-depth-ratio, plan-value-818f-manning-uniform-velocity, plan-value-818f-lake-at-rest-stays-still, plan-value-818f-water-volume-conserved, and plan-value-818f-river-256x256-step); none deferred; all rows verified by independent plan review (12 delivered, 0 partly, 0 missing).\n\nAbsolute timing budgets (reported, not blocking — not in the app's start path). Say each in the Present summary; they fail on a slower machine:\n  - site/pkg-budget.txt — absolute timing budget, checked by repo-rules/src/check_budgets_tests.rs\n    → numbers measured on one machine fail on another: compare against a reference timed in the same run (\"≤ 3× the reference loop\"), or scale by a calibration run, instead of committing wall-clock medians\n  - site/pkg-budget.txt — absolute timing budget, checked by repo-rules/src/wasm_budget_tests.rs\n    → numbers measured on one machine fail on another: compare against a reference timed in the same run (\"≤ 3× the reference loop\"), or scale by a calibration run, instead of committing wall-clock medians\n\nIndependent review: plan review (gemini): 12 delivered, 0 partly, 0 missing — 154s, 339869 tokens\n  - `plan-1-818f-new-engine`: delivered (crates/simbiguity-rivers/src/lib.rs:31)\n  - `plan-2-818f-register-the-new-engine`: delivered (repo-rules/src/architecture_tests.rs:71)\n  - `plan-3-818f-bridge-and-demo`: delivered (crates/simbiguity-rivers-wasm/src/lib.rs:75)\n  - `plan-file-818f-crates-simbiguity-rivers-src-lib`: delivered (crates/simbiguity-rivers/src/lib.rs:1)\n  - `plan-file-818f-crates-simbiguity-rivers-wasm`: delivered (crates/simbiguity-rivers-wasm/src/lib.rs:1)\n  - `plan-file-818f-site-demos-rivers-index-html`: delivered (site/demos/rivers/index.html:1)\n  - `plan-value-818f-dam-break-front-speed`: delivered (crates/simbiguity-rivers/src/field.rs:1273)\n  - `plan-value-818f-hydraulic-jump-depth-ratio`: delivered (crates/simbiguity-rivers/src/field.rs:1346)\n  - `plan-value-818f-manning-uniform-velocity`: delivered (crates/simbiguity-rivers/src/field.rs:1389)\n  - `plan-value-818f-lake-at-rest-stays-still`: delivered (crates/simbiguity-rivers/src/field.rs:1421)\n  - `plan-value-818f-water-volume-conserved`: delivered (crates/simbiguity-rivers/src/field.rs:1456)\n  - `plan-value-818f-river-256x256-step`: delivered (crates/simbiguity-rivers/tests/realtime_budget.rs:38)",
+  "modifiedFiles": [
+    {
+      "path": ".agents/hooks.json",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit-speed/speed-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit/finalize-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-plan/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".claude/hooks/antigravity-hook.py",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/capture.js",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/data-structure.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/rivers-and-floods-shallow-water-flow-over-terrain-with-dam-breaks-and-hydraulic-jumps.md\t.codeyam/plans/completed/rivers-and-floods-shallow-water-flow-over-terrain-with-dam-breaks-and-hydraulic-jumps.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenario-capture-clock.js",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/finalize-debt.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/scenario-taxonomy.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": ".gemini/hooks/_step_metadata.py",
+      "status": "modified"
+    },
+    {
+      "path": ".gitignore",
+      "status": "modified"
+    },
+    {
+      "path": "ARCHITECTURE.md",
+      "status": "modified"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.lock",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "docs/wasm-size-report.md",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/architecture_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/check_budgets_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/realtime_budget_gate_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/timing_budget.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/wasm_budget_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/build-site.sh",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/manifest.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/docs/browser-api.md",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/engines.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/coverage-plan/controls.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/coverage-plan/readoutspanel.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/coverage-plan/scenecopy.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/coverage-plan/tabs.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/rivers-dam-break-flooding-a-plain.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/rivers-heavy-rain-filling-a-basin-until-it-spills.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/rivers-hydraulic-jump-below-a-weir.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/rivers-steady-valley-river.json",
+      "status": "added"
+    },
+    {
+      "path": "api/simbiguity-rivers-wasm.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/simbiguity-rivers.txt",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-rivers-wasm/Cargo.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-rivers-wasm/src/lib.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-rivers-wasm/src/scenes.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-rivers/Cargo.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-rivers/capabilities.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-rivers/src/error.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-rivers/src/field.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-rivers/src/friction.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-rivers/src/hll.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-rivers/src/lib.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-rivers/src/reconstruct.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-rivers/src/wetdry.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-rivers/tests/realtime_budget.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/rivers/components/components.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/rivers/components/controls.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/rivers/components/readouts-panel.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/rivers/components/scene-copy.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/rivers/components/tabs.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/rivers/copy.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/rivers/demo.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/rivers/format.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/rivers/format.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/rivers/index.html",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/rivers/render.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/rivers/render.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/rivers/state.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/rivers/state.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/rivers/thumb.png",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/rivers.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/rivers.test.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 9,
+    "testCache": 23,
+    "dependencyGraph": 173
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Rivers - Dam Break Flooding a Plain",
+      "screenshotPath": "rivers-dam-break-flooding-a-plain--desktop.png"
+    },
+    {
+      "name": "Rivers - Heavy Rain Filling a Basin Until It Spills",
+      "screenshotPath": "rivers-heavy-rain-filling-a-basin-until-it-spills--desktop.png"
+    },
+    {
+      "name": "Rivers - Hydraulic Jump Below a Weir",
+      "screenshotPath": "rivers-hydraulic-jump-below-a-weir--desktop.png"
+    },
+    {
+      "name": "Rivers - Steady Valley River",
+      "screenshotPath": "rivers-steady-valley-river--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 1895,
+    "passed": 1877,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 11,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 3749,
+        "passed": 3735
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

@@ -262,7 +262,8 @@
         "site/js/engines/thermal.js::thermalFromExports",
         "site/js/engines/turbid.js::turbidFromExports",
         "site/js/engines/walk.js::walkFromExports",
-        "site/js/engines/waves.js::wavesFromExports"
+        "site/js/engines/waves.js::wavesFromExports",
+        "site/js/engines/wind.js::windFromExports"
       ],
       "imports": [
         "site/js/engines/bridge.js::Bridge",
@@ -341,7 +342,8 @@
         "site/js/engines/thermal.js::loadThermal",
         "site/js/engines/turbid.js::loadTurbid",
         "site/js/engines/walk.js::loadWalk",
-        "site/js/engines/waves.js::loadWaves"
+        "site/js/engines/waves.js::loadWaves",
+        "site/js/engines/wind.js::loadWind"
       ],
       "imports": [
         "site/js/engines/bridge.js::Bridge",
@@ -2380,6 +2382,62 @@
         "site/js/engines/waves.js::wavesApi"
       ],
       "name": "wavesFromExports"
+    },
+    "site/js/engines/wind.js::EXPORTS": {
+      "filePath": "site/js/engines/wind.js",
+      "importedBy": [
+        "site/js/engines/wind.js::SPEC"
+      ],
+      "imports": [],
+      "name": "EXPORTS"
+    },
+    "site/js/engines/wind.js::SPEC": {
+      "filePath": "site/js/engines/wind.js",
+      "importedBy": [
+        "site/js/engines/wind.js::loadWind",
+        "site/js/engines/wind.js::windFromExports"
+      ],
+      "imports": [
+        "site/js/engines/wind.js::EXPORTS"
+      ],
+      "name": "SPEC"
+    },
+    "site/js/engines/wind.js::loadWind": {
+      "filePath": "site/js/engines/wind.js",
+      "importedBy": [
+        "site/demos/wind/demo.js::main",
+        "site/integration/wind-wasm.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/engines/bridge.js::loadBridge",
+        "site/js/engines/wind.js::SPEC",
+        "site/js/engines/wind.js::windApi"
+      ],
+      "name": "loadWind"
+    },
+    "site/js/engines/wind.js::windApi": {
+      "filePath": "site/js/engines/wind.js",
+      "importedBy": [
+        "site/js/engines/wind.js::loadWind",
+        "site/js/engines/wind.js::windFromExports"
+      ],
+      "imports": [
+        "site/js/wind-bridge.js::SCENES",
+        "site/js/wind-bridge.js::WindScene"
+      ],
+      "name": "windApi"
+    },
+    "site/js/engines/wind.js::windFromExports": {
+      "filePath": "site/js/engines/wind.js",
+      "importedBy": [
+        "site/js/wind-bridge.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/engines/bridge.js::bridgeFromExports",
+        "site/js/engines/wind.js::SPEC",
+        "site/js/engines/wind.js::windApi"
+      ],
+      "name": "windFromExports"
     }
   },
   "files": {
@@ -2445,6 +2503,7 @@
         "site/js/engines/turbid.js",
         "site/js/engines/walk.js",
         "site/js/engines/waves.js",
+        "site/js/engines/wind.js",
         "site/js/simbiguity-render.js",
         "site/js/simbiguity.js",
         "site/js/terrain-bridge.js"
@@ -2817,6 +2876,17 @@
       ],
       "imports": [
         "site/js/simbiguity-waves.js",
+        "site/js/engines/bridge.js"
+      ]
+    },
+    "site/js/engines/wind.js": {
+      "importedBy": [
+        "site/demos/wind/demo.js",
+        "site/integration/wind-wasm.test.js",
+        "site/js/wind-bridge.test.js"
+      ],
+      "imports": [
+        "site/js/wind-bridge.js",
         "site/js/engines/bridge.js"
       ]
     }

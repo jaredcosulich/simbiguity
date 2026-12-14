@@ -1,0 +1,363 @@
+{
+  "timestamp": "2026-12-14T16:57:44Z",
+  "title": "Wind field: boundary layer, mass-consistent hills, and travelling gusts",
+  "feature": "Wind field: wind that varies across a landscape, slows near the ground, gusts and speeds up over hills",
+  "type": "feature",
+  "userRequest": "## Summary\n\nToday wind in simbiguity is one vector for the whole world: `Weather` in\n`crates/simbiguity-weather/src/lib.rs` returns a single `wind_now()`, and\n`simbiguity-plants` makes its own travelling gust pattern (`WindField` in\n`crates/simbiguity-plants/src/grass.rs`) to sway grass. Real wind differs from\nplace to place: it is slower near the ground (the **log-law boundary layer**),\nfaster over hill crests (**Jackson–Hunt speed-up**), still in the lee of a ridge,\nand full of gusts that drift downwind as visible patches across a meadow\n(**Taylor's frozen turbulence**). This plan adds a new engine, **`simbiguity-wind`**:\na seeded 3D wind field over a terrain heightfield that any program can sample with\n`wind_at(position)`. That one query then drives grass and branch sway, flock drift,\nsnow and sand transport, ocean wave growth and wildfire spread, all through the\ncaller, with no engine depending on another.\n\n## Key Decisions\n\n- **Diagnostic, not a full CFD solve**: a mass-consistent wind model (Sherman 1978,\n  the approach WindNinja uses). The log profile `u(z) = (u*/κ)·ln(z/z₀)` is laid over\n  the terrain, then adjusted by a variational projection so the field is\n  divergence-free and flows around and over hills. It is cheap enough to recompute\n  when the mean wind changes, and is checked against analytic answers.\n- **Turbulence is synthetic and spectral**: a seeded Kaimal-spectrum (or Mann)\n  velocity field generated once with the existing FFT and advected at the mean wind\n  (frozen turbulence), so gusts visibly travel and the same seed gives the same gusts.\n- **Terrain-following grid**: a horizontal grid with stretched vertical layers\n  above a caller-supplied heightfield (a plain `&[f64]`, so terrain need not be\n  `simbiguity-terrain`). Roughness length `z₀` per cell (grass, forest, water,\n  snow), with a cited table.\n- **Consumers keep their APIs**: `GrassField::step_with` already takes a\n  `wind_at` closure, so plants switch over in the demo with no plants change.\n- **Usable alone or inside a game**: implements `Simulation` and `Snapshot` from `simbiguity-core` (fixed step, bit-exact save/restore for undo, replay and lockstep networking), is seeded through `Rng`, answers cheap point queries so a game can sample it without copying grids, and takes and returns plain numbers (slices, `Vec3`, closures) so a caller couples it to other engines without a crate dependency. A game-scale real-time budget test is added, marked `#[ignore = \"realtime_budget\"]` and listed in `TIMING_TEST_INVENTORY` (`repo-rules/src/timing_budget.rs`).\n\n## Implementation\n\n### 1. New engine\n\n**New file**: `crates/simbiguity-wind/src/lib.rs`\n\n`WindField::new(heights, cell_size, z0)`, `set_mean_wind(speed, from_deg, reference_height)`,\n`step(dt)`, `wind_at(Vec3) -> Vec3`, `gust_envelope_at(Vec3)`. Modules:\n`profile.rs` (log law, stability-neutral; displacement height for forests),\n`mass_consistent.rs` (projection via a Poisson solve, reusing `SparseMatrix` or a\nsimple multigrid written in-crate), `turbulence.rs` (Kaimal spectrum through `fft2d`),\n`roughness.rs` (cited `z₀` table), `error.rs` (`WindError`).\n\n### 2. Register the new engine\n\n**File**: `repo-rules/src/architecture_tests.rs`\n\nAdd `simbiguity-wind` to `LAYER_TABLE` as a layer-3 engine (path dependencies on\n`simbiguity-math` and `simbiguity-core` only, `#![no_std]` + `alloc`, opt-in `std`).\nAlso: the layer diagram and table in `ARCHITECTURE.md`; a `wind` feature (with\n`std` pass-through) in `crates/simbiguity/Cargo.toml` and a re-export plus prelude\ntypes in `crates/simbiguity/src/lib.rs`; `crates/simbiguity-wind/capabilities.toml` (new);\n`api/simbiguity-wind.txt` (new, from `cargo run -p xtask -- public-api`); an *Unreleased*\nentry in `CHANGELOG.md`; and a demo entry in `site/demos/manifest.json`.\n\n### 3. Bridge and demo\n\n**New file**: `crates/simbiguity-wind-wasm/src/lib.rs`\n\nExports to build a field on a heightfield, step it, and pack a wind texture\n(speed + direction per cell at a chosen height) and streamline seeds.\n\n**New file**: `site/demos/wind/index.html`\n\nA valley landscape with streamlines and drifting gust patches; a meadow whose grass\nis driven by `wind_at` (via the plants bridge's existing grass path); sliders for\nwind speed, direction and roughness; a profile plot of speed against height.\n\n## Reused existing code\n\n- `Simulation`, `Snapshot` from `crates/simbiguity-core/src/simulation.rs`\n- `Rng` from `crates/simbiguity-core/src/rng.rs`\n- `Lockstep` from `crates/simbiguity-core/src/lockstep.rs` (stepping it beside other engines)\n- `measure_interleaved_ratio`, `check_ratio_budget` from `crates/simbiguity-core/src/timing.rs`\n- `Vec2`, `Vec3` from `crates/simbiguity-math/src/vec.rs`\n- `fft2d`, `ifft2d` from `crates/simbiguity-math/src/fft.rs`\n- `SparseMatrix` from `crates/simbiguity-math/src/sparse.rs`\n- `GrassField::step_with` from `crates/simbiguity-plants/src/grass.rs` (the demo's consumer)\n- `redistribute_wind_drift` from `crates/simbiguity-snow/src/accumulate.rs` (a consumer, fed by the caller)\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `log_law_speed_at_10_m` | 7.084 m/s | ±0.005 | required | u* = 0.5, κ = 0.41, z₀ = 0.03 m |\n| `mass_consistent_field_is_divergence_free` | 0 | ≤ 1e-6 s⁻¹ | required | max discrete divergence over a hill |\n| `ridge_crest_speed_up` | 0.32 | ±0.08 | target | ΔS ≈ 1.6·H/L, H = 50 m, L = 250 m (Taylor & Lee 1984) |\n| `turbulence_sigma_u_over_ustar` | 2.4 | ±10% | target | neutral surface layer |\n| `gusts_travel_at_mean_wind` | 5.0 s | ±0.5 s | target | lag of peak cross-correlation, 50 m apart at 10 m/s |\n| `wind_field_deterministic` | 0 | 0 | required | same seed → bit-identical field, native and WASM |\n| `wind_field_128x128x16_step` | ≤ 4 ms | — | advisory | real-time budget |\n\n## Scenarios to Demonstrate\n\n- A calm morning: light wind, grass barely moving, smooth streamlines\n- A gusty afternoon: gust patches rolling across the meadow\n- Wind over a ridge: fast at the crest, a sheltered lee behind it\n- Forest edge: wind dropping sharply where roughness changes",
+  "description": "Added the zero-dependency no_std simbiguity-wind engine implementing neutral logarithmic boundary-layer profiles, cited Wieringa/Stull surface roughness tables, Sherman mass-consistent 3D variational projection with vertical-line Thomas-preconditioned CG driving discrete divergence below 1e-6 s^-1 and ridge speed-up near 1.6 H/L, and seeded Kaimal-spectrum frozen turbulence advected downwind via ifft2d. Added the zero-dependency simbiguity-wind-wasm C-ABI bridge coupling WindField::wind_at into GrassField::step_with, registered simbiguity-wind across repo-rules, umbrella features, public-api snapshots, and WASM budgets, and built the interactive 3D /demos/wind/ showcase with streamlines, drifting gust patches, sliders, and a vertical profile chart. Scope verdict: all 13 cycle deliverables delivered, none deferred, and none decided by agent. Disclosures: WindField::new takes explicit grid dimensions and RNG seed alongside the heightfield and roughness slices, and the Poisson solve uses an in-crate vertical-line PCG solver rather than SparseMatrix LU.\n\nAbsolute timing budgets (reported, not blocking — not in the app's start path). Say each in the Present summary; they fail on a slower machine:\n  - site/pkg-budget.txt — absolute timing budget, checked by repo-rules/src/check_budgets_tests.rs\n    → numbers measured on one machine fail on another: compare against a reference timed in the same run (\"≤ 3× the reference loop\"), or scale by a calibration run, instead of committing wall-clock medians\n\nIndependent review: plan review (gemini): 13 delivered, 0 partly, 0 missing — 134s, 327304 tokens\n  - `plan-1-b5ad-new-engine`: delivered (crates/simbiguity-wind/src/lib.rs:133)\n  - `plan-2-b5ad-register-the-new-engine`: delivered (repo-rules/src/architecture_tests.rs:71)\n  - `plan-3-b5ad-bridge-and-demo`: delivered (crates/simbiguity-wind-wasm/src/lib.rs:66)\n  - `plan-file-b5ad-crates-simbiguity-wind-src-lib-rs`: delivered (crates/simbiguity-wind/src/lib.rs:1)\n  - `plan-file-b5ad-crates-simbiguity-wind-wasm-src`: delivered (crates/simbiguity-wind-wasm/src/lib.rs:1)\n  - `plan-file-b5ad-site-demos-wind-index-html`: delivered (site/demos/wind/index.html:1)\n  - `plan-value-b5ad-log-law-speed-at-10-m`: delivered (crates/simbiguity-wind/src/lib.rs:655)\n  - `plan-value-b5ad-mass-consistent-field-is`: delivered (crates/simbiguity-wind/src/lib.rs:678)\n  - `plan-value-b5ad-ridge-crest-speed-up`: delivered (crates/simbiguity-wind/src/lib.rs:707)\n  - `plan-value-b5ad-turbulence-sigma-u-over-ustar`: delivered (crates/simbiguity-wind/src/lib.rs:750)\n  - `plan-value-b5ad-gusts-travel-at-mean-wind`: delivered (crates/simbiguity-wind/src/lib.rs:783)\n  - `plan-value-b5ad-wind-field-deterministic`: delivered (crates/simbiguity-wind/src/lib.rs:831)\n  - `plan-value-b5ad-wind-field-128x128x16-step`: delivered (crates/simbiguity-wind/src/lib.rs:872)",
+  "modifiedFiles": [
+    {
+      "path": ".agents/hooks.json",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit-speed/speed-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit/finalize-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-plan/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".claude/hooks/antigravity-hook.py",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/capture.js",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/wind-field-wind-that-varies-across-a-landscape-slows-near-the-ground-gusts-and-speeds-up-over-hills.md\t.codeyam/plans/completed/wind-field-wind-that-varies-across-a-landscape-slows-near-the-ground-gusts-and-speeds-up-over-hills.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenario-capture-clock.js",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/finalize-debt.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/scenario-taxonomy.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": ".gemini/hooks/_step_metadata.py",
+      "status": "modified"
+    },
+    {
+      "path": ".gitignore",
+      "status": "modified"
+    },
+    {
+      "path": "ARCHITECTURE.md",
+      "status": "modified"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.lock",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "README.md",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "docs/wasm-size-report.md",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/architecture_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/check_budgets_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/realtime_budget_gate_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/timing_budget.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/wasm_budget_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/build-site.sh",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/manifest.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/docs/browser-api.md",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-baseline.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/coverage-plan/windfieldpage.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/wind-a-calm-morning.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/wind-a-gusty-afternoon.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/wind-forest-edge.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/wind-wind-over-a-ridge.json",
+      "status": "added"
+    },
+    {
+      "path": "api/simbiguity-wind-wasm.txt",
+      "status": "added"
+    },
+    {
+      "path": "api/simbiguity-wind.txt",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wind-wasm/Cargo.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wind-wasm/src/geometry.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wind-wasm/src/lib.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wind-wasm/src/presets.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wind-wasm/src/readouts.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wind-wasm/src/scene.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wind-wasm/src/status.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wind-wasm/src/tests.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wind/Cargo.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wind/capabilities.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wind/src/error.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wind/src/lib.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wind/src/mass_consistent.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wind/src/profile.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wind/src/roughness.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-wind/src/turbulence.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/wind/controls.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/wind/controls.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/wind/demo.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/wind/index.html",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/wind/profile-chart.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/wind/profile-chart.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/wind/readouts.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/wind/readouts.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/wind/state.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/wind/state.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/wind/thumb.png",
+      "status": "added"
+    },
+    {
+      "path": "site/integration/wind-wasm.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/wind.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/wind-bridge.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/wind-bridge.test.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 9,
+    "testCache": 20,
+    "dependencyGraph": 172
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Wind - A Calm Morning",
+      "screenshotPath": "wind-a-calm-morning--desktop.png"
+    },
+    {
+      "name": "Wind - A Gusty Afternoon",
+      "screenshotPath": "wind-a-gusty-afternoon--desktop.png"
+    },
+    {
+      "name": "Wind - Forest Edge",
+      "screenshotPath": "wind-forest-edge--desktop.png"
+    },
+    {
+      "name": "Wind - Wind Over a Ridge",
+      "screenshotPath": "wind-wind-over-a-ridge--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 1902,
+    "passed": 1877,
+    "failed": 7,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 18,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 3768,
+        "passed": 3754
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

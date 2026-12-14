@@ -253,6 +253,12 @@ pub use simbiguity_learn as learn;
 #[cfg(feature = "turbid")]
 pub use simbiguity_turbid as turbid;
 
+/// 3D mass-consistent wind fields over terrain: logarithmic boundary layer,
+/// Sherman variational projection over hills, aerodynamic roughness tables, and
+/// Kaimal frozen spectral turbulence (`simbiguity-wind`).
+#[cfg(feature = "wind")]
+pub use simbiguity_wind as wind;
+
 /// The names most programs need, in one `use`.
 ///
 /// ```
@@ -385,6 +391,10 @@ pub mod prelude {
     pub use simbiguity_waves::{Pipe, Tank, WaveError, WaveString};
     #[cfg(feature = "weather")]
     pub use simbiguity_weather::{WeatherError, WeatherInput, WeatherSim};
+    #[cfg(feature = "wind")]
+    pub use simbiguity_wind::{
+        SurfaceCover, WindError, WindField, WindInput, WindSnapshot, WindState,
+    };
 
     #[cfg(feature = "anim")]
     pub use simbiguity_anim::{Ease, Timeline, Tween};

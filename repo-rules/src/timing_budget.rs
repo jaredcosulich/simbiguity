@@ -117,6 +117,12 @@ pub const TIMING_TEST_INVENTORY: &[InventoryEntry] = &[
         kind: TimingKind::RealtimeBudget,
         guards: "progressive photo renderer respects 16 ms interactive frame budget",
     },
+    InventoryEntry {
+        file: "crates/simbiguity-wind/src/lib.rs",
+        test: "wind_field_128x128x16_step",
+        kind: TimingKind::RealtimeBudget,
+        guards: "128x128x16 3D wind field step + 1024 point queries within 4 ms advisory real-time budget",
+    },
     // Same-run reference ratio regression guards
     InventoryEntry {
         file: "crates/simbiguity-render/src/probes.rs",

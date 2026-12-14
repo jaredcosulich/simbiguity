@@ -59,6 +59,8 @@ mod tests {
         "simbiguity_learn_wasm.simd.wasm",
         "simbiguity_turbid_wasm.wasm",
         "simbiguity_turbid_wasm.simd.wasm",
+        "simbiguity_wind_wasm.wasm",
+        "simbiguity_wind_wasm.simd.wasm",
     ];
 
     use crate::repo_root;

@@ -253,6 +253,14 @@ double as the reference for how your own project can embed the engines.
   cross-checked against `simbiguity-materials`
   ([`crates/simbiguity-turbid`](crates/simbiguity-turbid);
   bridge: [`crates/simbiguity-turbid-wasm`](crates/simbiguity-turbid-wasm)).
+- [Wind field: boundary layer, ridge speed-up & travelling gusts](site/demos/wind/) — explore a
+  seeded 3D mass-consistent wind field over a valley, ridge, and forest edge with the neutral
+  logarithmic boundary layer (`u(z) = (u*/κ)·ln((z − d)/z₀)`), Sherman variational projection
+  (`∇·v ≤ 10⁻⁶ s⁻¹`, Taylor–Lee crest speed-up `ΔS ≈ 1.6·H/L`), Kaimal-spectrum frozen turbulence
+  rolling across swaying meadow grass via `GrassField::step_with`, and a live vertical speed
+  profile chart
+  ([`crates/simbiguity-wind`](crates/simbiguity-wind);
+  bridge: [`crates/simbiguity-wind-wasm`](crates/simbiguity-wind-wasm)).
 
 To run them locally you need the `wasm32-unknown-unknown` target
 (`rustup target add wasm32-unknown-unknown`) and Python 3 for a static server:

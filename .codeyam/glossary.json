@@ -1479,6 +1479,31 @@
     "testFile": "site/js/webgpu-photo.test.js"
   },
   {
+    "description": "Interactive 3D Wind Field showcase demonstrating logarithmic boundary layers, Sherman mass-consistent ridge speed-up and lee shelter, forest-edge slowdown, swaying meadow grass, and drifting Kaimal gusts.",
+    "filePath": "site/demos/wind/index.html",
+    "name": "WindFieldPage",
+    "scenarios": [
+      "wind-a-calm-morning",
+      "wind-a-gusty-afternoon",
+      "wind-wind-over-a-ridge",
+      "wind-forest-edge"
+    ],
+    "tags": [
+      "wind",
+      "3d-rendering"
+    ]
+  },
+  {
+    "description": "JavaScript wrapper class managing a WindView handle, meshes, textures, readouts, and draw commands.",
+    "filePath": "site/js/wind-bridge.js",
+    "name": "WindScene",
+    "tags": [
+      "wind",
+      "browser-api"
+    ],
+    "testFile": "site/js/wind-bridge.test.js"
+  },
+  {
     "description": "Interactive 3D winter garden showcase demonstrating overnight snowfall, sunny south-slope thaw, five-night Stefan pond freezing, 60-degree steep roof shedding, and warm-day rain.",
     "filePath": "site/demos/winter/index.html",
     "name": "WinterPage",
@@ -2612,6 +2637,16 @@
       "reference-renderer"
     ],
     "testFile": "crates/simbiguity-render/src/trace/tests.rs"
+  },
+  {
+    "description": "Appends a double-sided tapered 3D streamline ribbon mesh along a polyline.",
+    "filePath": "crates/simbiguity-wind-wasm/src/geometry.rs",
+    "name": "append_ribbon",
+    "tags": [
+      "wind",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
   },
   {
     "description": "Appends BVH-ordered f32 triangle records with normals, tangents, and shadow flags to the WGPT binary buffer.",
@@ -3881,6 +3916,16 @@
     "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
   },
   {
+    "description": "Bakes dynamic terrain albedo combining biome cover, ridge speed-up, lee shelter, and drifting gust patches.",
+    "filePath": "crates/simbiguity-wind-wasm/src/geometry.rs",
+    "name": "bake_terrain_texture",
+    "tags": [
+      "wind",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
+  },
+  {
     "description": "Bakes weathered brass with fingerprints on handled stems and dark oxide / verdigris tarnish concentrated in concave crevices.",
     "filePath": "crates/simbiguity-render-wasm/src/aging_scene.rs",
     "name": "bake_weathered_brass",
@@ -4281,6 +4326,15 @@
     "testFile": "crates/simbiguity-materials/src/derived.rs"
   },
   {
+    "description": "Performs periodic bilinear interpolation on a 2D Kaimal turbulence grid.",
+    "filePath": "crates/simbiguity-wind/src/turbulence.rs",
+    "name": "bilerp",
+    "tags": [
+      "wind"
+    ],
+    "testFile": "crates/simbiguity-wind/src/turbulence.rs"
+  },
+  {
     "description": "Computes periodic wrapped grid indices and fractional bilinear interpolation weights for world (x, z) coordinates.",
     "filePath": "crates/simbiguity-waves/src/ocean_grid.rs",
     "name": "bilerp_coords",
@@ -4579,6 +4633,15 @@
       "sun-and-sky"
     ],
     "testFile": "site/demos/sun/controls.test.js"
+  },
+  {
+    "description": "Wires scenario tabs, playback buttons, and wind speed, direction, and roughness sliders to handlers.",
+    "filePath": "site/demos/wind/controls.js",
+    "name": "bindControls",
+    "tags": [
+      "wind"
+    ],
+    "testFile": "site/demos/wind/controls.test.js"
   },
   {
     "description": "Binds scene tab, step, speed, pause, restart, and weather slider DOM events to demo handlers.",
@@ -5106,6 +5169,15 @@
       "indirect-light"
     ],
     "testFile": "crates/simbiguity-render/src/probes/blend.rs"
+  },
+  {
+    "description": "Computes local friction velocity matched at blending height across spatially varying roughness.",
+    "filePath": "crates/simbiguity-wind/src/profile.rs",
+    "name": "blended_friction_velocity",
+    "tags": [
+      "wind"
+    ],
+    "testFile": "crates/simbiguity-wind/src/profile.rs"
   },
   {
     "description": "Copies a session's finished RGBA picture out of WASM memory onto a 2D canvas, resizing the canvas to match.",
@@ -6148,6 +6220,16 @@
     "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
   },
   {
+    "description": "Builds a multi-blade tapered grass tuft mesh for the wind meadow GrassLayer.",
+    "filePath": "crates/simbiguity-wind-wasm/src/geometry.rs",
+    "name": "build_grass_tuft_mesh",
+    "tags": [
+      "wind",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
+  },
+  {
     "description": "Builds cloth grid stretch, shear, and bend constraints already partitioned into 12 contiguous SIMD colour batches.",
     "filePath": "crates/simbiguity-physics/src/xpbd_grid.rs",
     "name": "build_grid_batches",
@@ -6391,6 +6473,15 @@
       "presets"
     ],
     "testFile": "crates/simbiguity-terrain/tests/unit.rs"
+  },
+  {
+    "description": "Generates the heightfield, roughness map, and forest mask for each wind showcase preset.",
+    "filePath": "crates/simbiguity-wind-wasm/src/presets.rs",
+    "name": "build_preset_terrain",
+    "tags": [
+      "wind"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
   },
   {
     "description": "Synthesises 8-channel 4-painting token sequences for clean or local-token probe modes.",
@@ -6694,6 +6785,16 @@
     "testFile": "crates/simbiguity-terrain/tests/unit.rs"
   },
   {
+    "description": "Integrates RK2 3D wind streamlines across the landscape split into ambient and high-speed ribbon meshes.",
+    "filePath": "crates/simbiguity-wind-wasm/src/geometry.rs",
+    "name": "build_streamline_meshes",
+    "tags": [
+      "wind",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
+  },
+  {
     "description": "Builds the emissive sky sun-disc marker mesh showing current solar direction.",
     "filePath": "crates/simbiguity-plants-wasm/src/meshes.rs",
     "name": "build_sun_marker_mesh",
@@ -6708,6 +6809,36 @@
     "filePath": "crates/simbiguity-geometry/src/extrude.rs",
     "name": "build_sweep_rings",
     "testFile": "crates/simbiguity-geometry/src/extrude.rs"
+  },
+  {
+    "description": "Builds an indexed 3D terrain heightfield mesh with smooth normals and UVs for the wind showcase.",
+    "filePath": "crates/simbiguity-wind-wasm/src/geometry.rs",
+    "name": "build_terrain_mesh",
+    "tags": [
+      "wind",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
+  },
+  {
+    "description": "Builds a three-tier conifer canopy mesh for the Forest Edge wind preset.",
+    "filePath": "crates/simbiguity-wind-wasm/src/geometry.rs",
+    "name": "build_tree_canopy_mesh",
+    "tags": [
+      "wind",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
+  },
+  {
+    "description": "Builds a cylindrical tree trunk mesh for forest stand instances.",
+    "filePath": "crates/simbiguity-wind-wasm/src/geometry.rs",
+    "name": "build_tree_trunk_mesh",
+    "tags": [
+      "wind",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
   },
   {
     "description": "Meshes all tapered woody BranchSegments into a combined TriMesh using simbiguity-geometry tubes and cylinders.",
@@ -6744,6 +6875,15 @@
       "snow"
     ],
     "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
+    "description": "Constructs and solves a WindField for a wind showcase preset terrain and forcing.",
+    "filePath": "crates/simbiguity-wind-wasm/src/presets.rs",
+    "name": "build_wind_field",
+    "tags": [
+      "wind"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
   },
   {
     "description": "Builds the plastic-yield comparison scene with a cantilevered copper wire beside an elastic spring-steel rod under a brass roller.",
@@ -7548,6 +7688,15 @@
     "testFile": "crates/simbiguity-physics/src/granular/spatial_hash.rs"
   },
   {
+    "description": "Computes flat index into the 3D terrain-following cell array.",
+    "filePath": "crates/simbiguity-wind/src/mass_consistent.rs",
+    "name": "cell_idx",
+    "tags": [
+      "wind"
+    ],
+    "testFile": "crates/simbiguity-wind/src/mass_consistent.rs"
+  },
+  {
     "description": "Classifies one battery that runs down: BatteryDrained when flat, ChargeRefused when current is pushed into a non-rechargeable cell, else nothing.",
     "filePath": "crates/simbiguity-circuits/src/mna.rs",
     "name": "cell_issue",
@@ -7950,6 +8099,15 @@
     "testFile": "crates/simbiguity-rhythms/src/error.rs"
   },
   {
+    "description": "Validates that a wind parameter is finite.",
+    "filePath": "crates/simbiguity-wind/src/error.rs",
+    "name": "check_finite",
+    "tags": [
+      "wind"
+    ],
+    "testFile": "crates/simbiguity-wind/src/error.rs"
+  },
+  {
     "description": "Verifies measured RealismScores against all parsed demo floors, returning every violation.",
     "filePath": "xtask/src/realism_demos.rs",
     "name": "check_floors",
@@ -8048,6 +8206,15 @@
     "testFile": "crates/simbiguity-rhythms/src/error.rs"
   },
   {
+    "description": "Validates that a wind parameter is finite and non-negative.",
+    "filePath": "crates/simbiguity-wind/src/error.rs",
+    "name": "check_non_negative",
+    "tags": [
+      "wind"
+    ],
+    "testFile": "crates/simbiguity-wind/src/error.rs"
+  },
+  {
     "description": "Evaluates Hertzian ring tensile stress against a body's Griffith-Irwin Weibull fracture strength for one impact.",
     "filePath": "crates/simbiguity-physics/src/fracture.rs",
     "name": "check_one_body",
@@ -8136,6 +8303,15 @@
       "snow"
     ],
     "testFile": "crates/simbiguity-snow/src/tests.rs"
+  },
+  {
+    "description": "Validates that a wind parameter is finite and strictly positive.",
+    "filePath": "crates/simbiguity-wind/src/error.rs",
+    "name": "check_positive",
+    "tags": [
+      "wind"
+    ],
+    "testFile": "crates/simbiguity-wind/src/error.rs"
   },
   {
     "description": "Validates that a positive hemodynamics physical parameter is finite and > 0.",
@@ -10270,6 +10446,15 @@
     "testFile": "site/demos/winter/controls.test.js"
   },
   {
+    "description": "Clamps aerodynamic roughness length z0 to the valid 0.0002..2.0 m range.",
+    "filePath": "site/demos/wind/controls.js",
+    "name": "clampRoughness",
+    "tags": [
+      "wind"
+    ],
+    "testFile": "site/demos/wind/controls.test.js"
+  },
+  {
     "description": "Clamps storm duration seconds to `0..=600`.",
     "filePath": "site/demos/landscape/erosion.js",
     "name": "clampStorm",
@@ -10294,6 +10479,24 @@
       "landscape"
     ],
     "testFile": "site/demos/landscape/state.test.js"
+  },
+  {
+    "description": "Wraps meteorological wind direction to 0..355 degrees snapped to 5-degree steps.",
+    "filePath": "site/demos/wind/controls.js",
+    "name": "clampWindDir",
+    "tags": [
+      "wind"
+    ],
+    "testFile": "site/demos/wind/controls.test.js"
+  },
+  {
+    "description": "Clamps regional wind speed to 0..25 m/s in 0.5 m/s increments.",
+    "filePath": "site/demos/wind/controls.js",
+    "name": "clampWindSpeed",
+    "tags": [
+      "wind"
+    ],
+    "testFile": "site/demos/wind/controls.test.js"
   },
   {
     "description": "Clamps geological years to `0..=5_000_000`.",
@@ -10481,6 +10684,16 @@
       "browser-api"
     ],
     "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
+    "description": "Clears the thread-local wind bridge error buffer.",
+    "filePath": "crates/simbiguity-wind-wasm/src/status.rs",
+    "name": "clear_error",
+    "tags": [
+      "wind",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
   },
   {
     "description": "Const constructor for a cited ClearcoatLayer block in the material catalog.",
@@ -10883,6 +11096,16 @@
       "3d-rendering",
       "reference-renderer"
     ]
+  },
+  {
+    "description": "Places deterministic jittered conifer instances across forest cells in the Forest Edge preset.",
+    "filePath": "crates/simbiguity-wind-wasm/src/geometry.rs",
+    "name": "collect_forest_instances",
+    "tags": [
+      "wind",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
   },
   {
     "description": "Collects every command gated by editor.json staticChecks and testRunners, expanding invoked repo-local shell scripts.",
@@ -11505,6 +11728,15 @@
       "wasm-size"
     ],
     "testFile": "site/integration/wasm-size.test.js"
+  },
+  {
+    "description": "Computes axis scales and polyline pixel coordinates for the vertical wind-profile chart.",
+    "filePath": "site/demos/wind/profile-chart.js",
+    "name": "computeProfileLayout",
+    "tags": [
+      "wind"
+    ],
+    "testFile": "site/demos/wind/profile-chart.test.js"
   },
   {
     "description": "charts.js — Canvas plotting primitives and pure axis-range helpers for the Signals demo.",
@@ -12802,6 +13034,16 @@
     "filePath": "crates/simbiguity-physics-wasm/src/lib.rs",
     "name": "create_tennis_racket",
     "testFile": "crates/simbiguity-physics-wasm/src/lib.rs"
+  },
+  {
+    "description": "Allocates the dynamic sRGB terrain overlay texture on the render Scene.",
+    "filePath": "crates/simbiguity-wind-wasm/src/geometry.rs",
+    "name": "create_terrain_texture",
+    "tags": [
+      "wind",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
   },
   {
     "description": "Computes the equal-variance signal-detection decision criterion c = -0.5 * (z(H) + z(FA)).",
@@ -14315,6 +14557,15 @@
     "testFile": "crates/simbiguity-sky/src/preetham.rs"
   },
   {
+    "description": "Converts meteorological wind-from compass degrees into a Y-up horizontal unit velocity vector.",
+    "filePath": "crates/simbiguity-wind/src/lib.rs",
+    "name": "direction_from_degrees",
+    "tags": [
+      "wind"
+    ],
+    "testFile": "crates/simbiguity-wind/src/lib.rs"
+  },
+  {
     "description": "Integrates single-scattering GGX directional albedo E_ss(mu, roughness) via stratified VNDF quadrature.",
     "filePath": "crates/simbiguity-render/src/brdf_layers.rs",
     "name": "directional_albedo",
@@ -15278,6 +15529,15 @@
     ]
   },
   {
+    "description": "Draws crest/center, downwind/lee/forest, and analytic log-law vertical wind profiles onto a 2D canvas.",
+    "filePath": "site/demos/wind/profile-chart.js",
+    "name": "drawProfileChart",
+    "tags": [
+      "wind"
+    ],
+    "testFile": "site/demos/wind/profile-chart.test.js"
+  },
+  {
     "description": "Plots the three-element arterial Windkessel pressure waveform alongside the compliant-artery reference.",
     "filePath": "site/demos/hemodynamics/charts.js",
     "name": "drawPulseChart",
@@ -15744,6 +16004,15 @@
       "material-calibration"
     ],
     "testFile": "xtask/src/deflate.rs"
+  },
+  {
+    "description": "Computes flat index into the staggered vertical eta-face flux array.",
+    "filePath": "crates/simbiguity-wind/src/mass_consistent.rs",
+    "name": "e_idx",
+    "tags": [
+      "wind"
+    ],
+    "testFile": "crates/simbiguity-wind/src/mass_consistent.rs"
   },
   {
     "description": "Triangulates a simple CCW 2D polygon via ear clipping.",
@@ -16419,6 +16688,15 @@
       "engine-status"
     ],
     "testFile": "xtask/src/report_tests.rs"
+  },
+  {
+    "description": "Estimates a default zero-plane canopy displacement height from aerodynamic roughness length z0.",
+    "filePath": "crates/simbiguity-wind/src/roughness.rs",
+    "name": "estimate_displacement_from_z0",
+    "tags": [
+      "wind"
+    ],
+    "testFile": "crates/simbiguity-wind/src/roughness.rs"
   },
   {
     "description": "Estimates a Vigenere keyword length (1..=20) using Friedman per-column index of coincidence cross-checked with Kasiski trigram repeat distances.",
@@ -20366,6 +20644,15 @@
     "testFile": "site/demos/flagship-room/state.test.js"
   },
   {
+    "description": "Formats raw WindScene JSON telemetry into labeled SI readout strings.",
+    "filePath": "site/demos/wind/readouts.js",
+    "name": "formatReadouts",
+    "tags": [
+      "wind"
+    ],
+    "testFile": "site/demos/wind/readouts.test.js"
+  },
+  {
     "description": "Formats raw SnowScene telemetry into element-id to formatted-text pairs for the readout sidebar.",
     "filePath": "site/demos/winter/readouts.js",
     "name": "formatReadouts",
@@ -20382,6 +20669,15 @@
       "wasm-size"
     ],
     "testFile": "site/integration/wasm-size.test.js"
+  },
+  {
+    "description": "Formats roughness length z0 with the nearest Wieringa land-cover label.",
+    "filePath": "site/demos/wind/controls.js",
+    "name": "formatRoughness",
+    "tags": [
+      "wind"
+    ],
+    "testFile": "site/demos/wind/controls.test.js"
   },
   {
     "description": "Formats power-law exponent, log-log R^2, loss range, and best held-out accuracy.",
@@ -20496,6 +20792,24 @@
     "testFile": "site/demos/hemodynamics/readouts.test.js"
   },
   {
+    "description": "Formats meteorological wind-from bearing with an eight-point compass direction.",
+    "filePath": "site/demos/wind/controls.js",
+    "name": "formatWindDir",
+    "tags": [
+      "wind"
+    ],
+    "testFile": "site/demos/wind/controls.test.js"
+  },
+  {
+    "description": "Formats wind speed slider labels with one decimal place in m/s.",
+    "filePath": "site/demos/wind/controls.js",
+    "name": "formatWindSpeed",
+    "tags": [
+      "wind"
+    ],
+    "testFile": "site/demos/wind/controls.test.js"
+  },
+  {
     "description": "Formats a slice of Cargo crate names as space-separated -p package CLI flags.",
     "filePath": "repo-rules/src/realtime_budget_gate.rs",
     "name": "format_cargo_package_flags",
@@ -20568,6 +20882,15 @@
       "snow"
     ],
     "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
+    "description": "Formats live wind field metrics and vertical speed profiles as a JSON string.",
+    "filePath": "crates/simbiguity-wind-wasm/src/readouts.rs",
+    "name": "format_readouts",
+    "tags": [
+      "wind"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
   },
   {
     "description": "Serializes a precomputed ShadowCascadesRef payload into compact JSON for headless WebGL2 cascade parity tests.",
@@ -20795,6 +21118,15 @@
       "materials"
     ],
     "testFile": "crates/simbiguity-materials/src/modifiers.rs"
+  },
+  {
+    "description": "Inverts the neutral logarithmic wind law to obtain friction velocity u* from reference speed and height.",
+    "filePath": "crates/simbiguity-wind/src/profile.rs",
+    "name": "friction_velocity_from_speed",
+    "tags": [
+      "wind"
+    ],
+    "testFile": "crates/simbiguity-wind/src/profile.rs"
   },
   {
     "description": "Measures the distance between bright fringes around the central one in a screen brightness profile.",
@@ -22136,6 +22468,15 @@
       "weather"
     ],
     "testFile": "site/demos/weather/state.test.js"
+  },
+  {
+    "description": "Serializes non-default wind demo state into a shareable URL hash.",
+    "filePath": "site/demos/wind/state.js",
+    "name": "hashFromState",
+    "tags": [
+      "wind"
+    ],
+    "testFile": "site/demos/wind/state.test.js"
   },
   {
     "description": "Serializes non-default winter demo state back into a compact URL hash string.",
@@ -24659,6 +25000,15 @@
     "testFile": "crates/simbiguity-colour/src/paint.rs"
   },
   {
+    "description": "Evaluates the Kaimal neutral surface-layer spectral density weight f / (1 + c f)^(5/3).",
+    "filePath": "crates/simbiguity-wind/src/turbulence.rs",
+    "name": "kaimal_spectral_weight",
+    "tags": [
+      "wind"
+    ],
+    "testFile": "crates/simbiguity-wind/src/turbulence.rs"
+  },
+  {
     "description": "Tallies Kasiski repeat-distance divisor votes from repeated 3-letter sequences across candidate key lengths 2..=max_k.",
     "filePath": "crates/simbiguity-ciphers/src/analysis.rs",
     "name": "kasiski_trigram_votes",
@@ -25113,6 +25463,16 @@
     "testFile": "crates/simbiguity-terrain-wasm/src/lib.rs"
   },
   {
+    "description": "Returns byte length of the thread-local wind bridge error buffer.",
+    "filePath": "crates/simbiguity-wind-wasm/src/status.rs",
+    "name": "last_error_len",
+    "tags": [
+      "wind",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
+  },
+  {
     "description": "Returns a pointer to the thread-local last error bytes.",
     "filePath": "crates/simbiguity-flocks-wasm/src/status.rs",
     "name": "last_error_ptr",
@@ -25171,6 +25531,16 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-terrain-wasm/src/lib.rs"
+  },
+  {
+    "description": "Returns pointer to the thread-local wind bridge error buffer.",
+    "filePath": "crates/simbiguity-wind-wasm/src/status.rs",
+    "name": "last_error_ptr",
+    "tags": [
+      "wind",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
   },
   {
     "description": "Scene: a door latch drawn by its handle, held, then released; returns how far it was drawn and how far after.",
@@ -25495,6 +25865,15 @@
     "filePath": "crates/simbiguity-texture/src/leather.rs",
     "name": "leather",
     "testFile": "crates/simbiguity-texture/src/leather.rs"
+  },
+  {
+    "description": "Computes near-ground sheltering attenuation on downwind lee slopes before divergence projection.",
+    "filePath": "crates/simbiguity-wind/src/mass_consistent.rs",
+    "name": "lee_shelter_factor",
+    "tags": [
+      "wind"
+    ],
+    "testFile": "crates/simbiguity-wind/src/mass_consistent.rs"
   },
   {
     "description": "Catalogue entry: lemon-juice invisible ink browning, Ea 100 kJ/mol fitted to readable after 30 s at 180 C.",
@@ -26700,6 +27079,16 @@
     "testFile": "site/js/simbiguity-waves.test.js"
   },
   {
+    "description": "Fetches, instantiates, and verifies the simbiguity-wind-wasm browser bridge.",
+    "filePath": "site/js/engines/wind.js",
+    "name": "loadWind",
+    "tags": [
+      "wind",
+      "browser-api"
+    ],
+    "testFile": "site/js/wind-bridge.test.js"
+  },
+  {
     "description": "Loads and parses the five tracked budget files at a given git revision via git show.",
     "filePath": "xtask/src/budget_restore.rs",
     "name": "load_budget_snapshot_from_git",
@@ -26822,6 +27211,24 @@
       "demo"
     ],
     "testFile": "site/demos/imported-model/state.test.js"
+  },
+  {
+    "description": "Converts aerodynamic roughness length z0 into a log10 slider position.",
+    "filePath": "site/demos/wind/controls.js",
+    "name": "logSliderFromRoughness",
+    "tags": [
+      "wind"
+    ],
+    "testFile": "site/demos/wind/controls.test.js"
+  },
+  {
+    "description": "Evaluates the neutral logarithmic atmospheric boundary-layer wind profile u(z) = (u*/k) ln((z - d) / z0).",
+    "filePath": "crates/simbiguity-wind/src/profile.rs",
+    "name": "log_law_speed",
+    "tags": [
+      "wind"
+    ],
+    "testFile": "crates/simbiguity-wind/src/profile.rs"
   },
   {
     "description": "Clamped logistic function 1 / (1 + exp(-z)) used by the Wilson-Cowan firing-rate sigmoid.",
@@ -27969,6 +28376,16 @@
     "tags": [
       "weather"
     ]
+  },
+  {
+    "description": "Boots the interactive 3D Wind Field demo, loading WASM, WebGL2Executor, orbit input, and profile chart.",
+    "filePath": "site/demos/wind/demo.js",
+    "name": "main",
+    "tags": [
+      "wind",
+      "3d-rendering"
+    ],
+    "testFile": "site/smoke.test.js"
   },
   {
     "description": "Bootstraps WebGL2Executor and simbiguity_snow_wasm for the interactive 3D winter garden page.",
@@ -31032,6 +31449,15 @@
       "path-tracing"
     ],
     "testFile": "xtask/src/webgpu_prototype_tests.rs"
+  },
+  {
+    "description": "Packs horizontal wind velocity, speed, and gust envelope at a chosen height AGL into RGBA8 texels.",
+    "filePath": "crates/simbiguity-wind-wasm/src/geometry.rs",
+    "name": "pack_wind_field_rgba8",
+    "tags": [
+      "wind"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
   },
   {
     "description": "Maps a crates/ or xtask/ repo-relative Rust path to its package directory and fallback crate name.",
@@ -35410,6 +35836,16 @@
     "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
   },
   {
+    "description": "Returns the default OrbitCamera framing for each wind showcase preset.",
+    "filePath": "crates/simbiguity-wind-wasm/src/presets.rs",
+    "name": "preset_camera",
+    "tags": [
+      "wind",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
+  },
+  {
     "description": "Maps a numeric bridge preset code 0 through 3 to the corresponding LandscapePreset variant.",
     "filePath": "crates/simbiguity-terrain-wasm/src/view.rs",
     "name": "preset_from_u32",
@@ -35739,6 +36175,16 @@
     "testFile": "crates/simbiguity-physics/src/granular/contacts.rs"
   },
   {
+    "description": "Projects meadow grass blade roots onto the 3D terrain heightfield while skipping forest cells.",
+    "filePath": "crates/simbiguity-wind-wasm/src/geometry.rs",
+    "name": "project_grass_instances",
+    "tags": [
+      "wind",
+      "3d-rendering"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
+  },
+  {
     "description": "Projects a mesh triangle's world-space vertices onto a 2D orthonormal basis in metres.",
     "filePath": "crates/simbiguity-geometry/src/lightmap_uv.rs",
     "name": "project_mesh_tri",
@@ -35941,6 +36387,16 @@
     "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
   },
   {
+    "description": "Validates an opaque WindView C-ABI handle and borrows it mutably.",
+    "filePath": "crates/simbiguity-wind-wasm/src/lib.rs",
+    "name": "ptr_mut",
+    "tags": [
+      "wind",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
+  },
+  {
     "description": "Validates and dereferences an opaque snow scene handle as a shared reference.",
     "filePath": "crates/simbiguity-snow-wasm/src/lib.rs",
     "name": "ptr_ref",
@@ -35949,6 +36405,16 @@
       "browser-api"
     ],
     "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
+    "description": "Validates an opaque WindView C-ABI handle and borrows it immutably.",
+    "filePath": "crates/simbiguity-wind-wasm/src/lib.rs",
+    "name": "ptr_ref",
+    "tags": [
+      "wind",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
   },
   {
     "description": "The listing line for a source line inside a given block, if the item is public: pub items, enum variants and trait methods.",
@@ -41485,6 +41951,15 @@
     "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
   },
   {
+    "description": "Converts centered 3D render-space XZ coordinates into simulation world metres.",
+    "filePath": "crates/simbiguity-wind-wasm/src/presets.rs",
+    "name": "render_xz_to_world",
+    "tags": [
+      "wind"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
+  },
+  {
     "description": "Applies a required anchor replacement to composite.frag GLSL source with composite-specific error reporting.",
     "filePath": "scripts/shader-parity/composite-mutations.js",
     "name": "replaceComposite",
@@ -42341,6 +42816,15 @@
     "testFile": "crates/simbiguity-circuits-view-wasm/src/part_codes.rs"
   },
   {
+    "description": "Converts a log10 slider position back to clamped roughness length z0 in metres.",
+    "filePath": "site/demos/wind/controls.js",
+    "name": "roughnessFromLogSlider",
+    "tags": [
+      "wind"
+    ],
+    "testFile": "site/demos/wind/controls.test.js"
+  },
+  {
     "description": "Rounds to nearest integer, halfway cases away from zero.",
     "filePath": "crates/simbiguity-math/src/float.rs",
     "name": "round",
@@ -42856,6 +43340,15 @@
       "audio"
     ],
     "testFile": "crates/simbiguity-audio/src/acoustics.rs"
+  },
+  {
+    "description": "Bilinearly interpolates a 2D terrain or roughness grid at world XZ coordinates.",
+    "filePath": "crates/simbiguity-wind/src/lib.rs",
+    "name": "sample_2d",
+    "tags": [
+      "wind"
+    ],
+    "testFile": "crates/simbiguity-wind/src/lib.rs"
   },
   {
     "description": "Samples the grid velocity at `pos`, zeroing inactive axes.",
@@ -43991,6 +44484,16 @@
     "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
   },
   {
+    "description": "Stores an error message in the thread-local wind bridge error buffer.",
+    "filePath": "crates/simbiguity-wind-wasm/src/status.rs",
+    "name": "set_error",
+    "tags": [
+      "wind",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
+  },
+  {
     "description": "Stores a plain UTF-8 message in the rhythms WASM bridge error slot and returns -1.",
     "filePath": "crates/simbiguity-rhythms-wasm/src/lib.rs",
     "name": "set_error_msg",
@@ -45019,6 +45522,15 @@
     "testFile": "repo-rules/src/public_api_tests.rs"
   },
   {
+    "description": "Maps an FFT bin index to its signed integer wavenumber.",
+    "filePath": "crates/simbiguity-wind/src/turbulence.rs",
+    "name": "signed_freq",
+    "tags": [
+      "wind"
+    ],
+    "testFile": "crates/simbiguity-wind/src/turbulence.rs"
+  },
+  {
     "description": "Compute scalar-over-SIMD speedup ratios across matched benchmark result pairs",
     "filePath": "xtask/src/bench_fixtures.rs",
     "name": "simd_speedup_summary",
@@ -46010,6 +46522,15 @@
       "moisture"
     ],
     "testFile": "crates/simbiguity-moisture/src/lib.rs"
+  },
+  {
+    "description": "Solves the SPD Sherman mass-consistent Poisson system using vertical-line Thomas-preconditioned CG.",
+    "filePath": "crates/simbiguity-wind/src/mass_consistent.rs",
+    "name": "solve_poisson_pcg",
+    "tags": [
+      "wind"
+    ],
+    "testFile": "crates/simbiguity-wind/src/mass_consistent.rs"
   },
   {
     "description": "Holds a joint's position rules: the pin stays together, or for a slider the line does.",
@@ -47091,6 +47612,15 @@
     "testFile": "site/demos/weather/state.test.js"
   },
   {
+    "description": "Parses and clamps wind demo scene, speed, direction, roughness, and still flag from a URL hash.",
+    "filePath": "site/demos/wind/state.js",
+    "name": "stateFromHash",
+    "tags": [
+      "wind"
+    ],
+    "testFile": "site/demos/wind/state.test.js"
+  },
+  {
     "description": "Parses winter demo scene slug, speed, extra hours, and still mode from the URL hash.",
     "filePath": "site/demos/winter/state.js",
     "name": "stateFromHash",
@@ -47464,6 +47994,15 @@
       "probes::tests::strengths_hash_distinguishes_strength_colour_and_count",
       "probes::tests::dimming_lamp_clears_stale_rotation_slots_for_immediate_response"
     ]
+  },
+  {
+    "description": "Generates power-stretched vertical terrain-following layer interfaces clustered near the ground.",
+    "filePath": "crates/simbiguity-wind/src/profile.rs",
+    "name": "stretched_eta_faces",
+    "tags": [
+      "wind"
+    ],
+    "testFile": "crates/simbiguity-wind/src/profile.rs"
   },
   {
     "description": "The sound of a hit exciting a body's modes: each mode starts at gain times contact spectrum times impulse over the reference impulse.",
@@ -48415,6 +48954,15 @@
     ]
   },
   {
+    "description": "Synchronizes wind demo title, blurb, caption, active scenario tab, and pause button label.",
+    "filePath": "site/demos/wind/controls.js",
+    "name": "syncControls",
+    "tags": [
+      "wind"
+    ],
+    "testFile": "site/demos/wind/controls.test.js"
+  },
+  {
     "description": "Syncs winter scene title, blurb, caption, tab selection, speed selector, and pause button label.",
     "filePath": "site/demos/winter/controls.js",
     "name": "syncControls",
@@ -48602,10 +49150,28 @@
     "testFile": "site/demos/winter/controls.test.js"
   },
   {
+    "description": "Synchronizes wind speed, direction, and roughness slider positions and display labels.",
+    "filePath": "site/demos/wind/controls.js",
+    "name": "syncWindSliders",
+    "tags": [
+      "wind"
+    ],
+    "testFile": "site/demos/wind/controls.test.js"
+  },
+  {
     "description": "Updates the five buoy scene-node transforms from `buoy`'s pose.",
     "filePath": "crates/simbiguity-waves-wasm/src/ocean_buoy.rs",
     "name": "sync_buoy_nodes",
     "testFile": "crates/simbiguity-waves-wasm/src/ocean_buoy.rs"
+  },
+  {
+    "description": "Synthesizes a real periodic zero-mean 2D Kaimal-spectrum velocity component via Hermitian IFFT.",
+    "filePath": "crates/simbiguity-wind/src/turbulence.rs",
+    "name": "synthesize_kaimal_component",
+    "tags": [
+      "wind"
+    ],
+    "testFile": "crates/simbiguity-wind/src/turbulence.rs"
   },
   {
     "description": "Time for a mode to fade 60 dB from its frequency and loss factor, T60 = 6.908/(pi f eta).",
@@ -50207,6 +50773,15 @@
     }
   },
   {
+    "description": "Computes flat index into the staggered X-face flux array.",
+    "filePath": "crates/simbiguity-wind/src/mass_consistent.rs",
+    "name": "u_idx",
+    "tags": [
+      "wind"
+    ],
+    "testFile": "crates/simbiguity-wind/src/mass_consistent.rs"
+  },
+  {
     "description": "Returns every executable command in scripts/check-all.sh not covered by editor.json staticChecks or testRunners.",
     "filePath": "repo-rules/src/static_checks.rs",
     "name": "uncovered_check_all_steps",
@@ -51334,6 +51909,15 @@
       "neurons"
     ],
     "testFile": "crates/simbiguity-neurons/src/kinetics.rs"
+  },
+  {
+    "description": "Computes flat index into the staggered Z-face flux array.",
+    "filePath": "crates/simbiguity-wind/src/mass_consistent.rs",
+    "name": "w_idx",
+    "tags": [
+      "wind"
+    ],
+    "testFile": "crates/simbiguity-wind/src/mass_consistent.rs"
   },
   {
     "description": "Watches headless Chrome stderr until DevTools prints its listening WebSocket URL and returns the bound TCP port.",
@@ -52526,6 +53110,26 @@
     "testFile": "crates/simbiguity-rhythms/src/wilson_cowan.rs"
   },
   {
+    "description": "Constructs the high-level browser API object over validated wind bridge exports.",
+    "filePath": "site/js/engines/wind.js",
+    "name": "windApi",
+    "tags": [
+      "wind",
+      "browser-api"
+    ],
+    "testFile": "site/js/wind-bridge.test.js"
+  },
+  {
+    "description": "Wraps already-instantiated simbiguity-wind-wasm exports with ABI verification.",
+    "filePath": "site/js/engines/wind.js",
+    "name": "windFromExports",
+    "tags": [
+      "wind",
+      "browser-api"
+    ],
+    "testFile": "site/js/wind-bridge.test.js"
+  },
+  {
     "description": "Whether a state names its own breeze; null or undefined mean keep the preset's own wind.",
     "filePath": "site/demos/physics/components/breeze-control.js",
     "name": "windIsSet",
@@ -52544,6 +53148,26 @@
     "testFile": "site/demos/physics/components/breeze-control.test.js"
   },
   {
+    "description": "Returns the simbiguity-wind-wasm browser C-ABI version number.",
+    "filePath": "crates/simbiguity-wind-wasm/src/lib.rs",
+    "name": "wind_abi_version",
+    "tags": [
+      "wind",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
+  },
+  {
+    "description": "Advances frozen turbulence, meadow grass oscillators, and streamlines by seconds.",
+    "filePath": "crates/simbiguity-wind-wasm/src/lib.rs",
+    "name": "wind_advance",
+    "tags": [
+      "wind",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
+  },
+  {
     "description": "How cold it feels, °C, at air temperature `temperature_c` in a wind of `wind_speed` m/s measured 10 m up.  The 2001 North American wind chill index (Osczevski & Bluestein), with the speed `V` in km/h:  `WCI = 13.12 + 0.6215·T − 11.37·V^0.16 + 0.3965·T·V^0.16`  It is the still-air temperature that would chill bare skin as fast. The formula is only defined at or below 10 °C and above 4.8 km/h (1.3 m/s); outside that it returns the air temperature unchanged.",
     "filePath": "crates/simbiguity-weather/src/derived.rs",
     "name": "wind_chill",
@@ -52551,6 +53175,16 @@
       "weather"
     ],
     "testFile": "crates/simbiguity-weather/src/derived.rs"
+  },
+  {
+    "description": "Returns pointer to the most recently encoded WebGL2 draw-command buffer.",
+    "filePath": "crates/simbiguity-wind-wasm/src/lib.rs",
+    "name": "wind_commands_ptr",
+    "tags": [
+      "wind",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
   },
   {
     "description": "Returns the unit horizontal prevailing meadow breeze direction vector sweeping across the garden camera view.",
@@ -52563,6 +53197,276 @@
     "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
   },
   {
+    "description": "Encodes a WebGL2 draw-command buffer for the current wind scene camera and viewport.",
+    "filePath": "crates/simbiguity-wind-wasm/src/lib.rs",
+    "name": "wind_encode",
+    "tags": [
+      "wind",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
+  },
+  {
+    "description": "Returns a deterministic 64-bit FNV-1a fingerprint of the wind field simulation state.",
+    "filePath": "crates/simbiguity-wind-wasm/src/lib.rs",
+    "name": "wind_fingerprint",
+    "tags": [
+      "wind",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
+  },
+  {
+    "description": "Frees a WindView handle allocated by wind_new.",
+    "filePath": "crates/simbiguity-wind-wasm/src/lib.rs",
+    "name": "wind_free",
+    "tags": [
+      "wind",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
+  },
+  {
+    "description": "Returns byte length of the last wind bridge UTF-8 error message.",
+    "filePath": "crates/simbiguity-wind-wasm/src/lib.rs",
+    "name": "wind_last_error_len",
+    "tags": [
+      "wind",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
+  },
+  {
+    "description": "Returns pointer to the last wind bridge UTF-8 error message.",
+    "filePath": "crates/simbiguity-wind-wasm/src/lib.rs",
+    "name": "wind_last_error_ptr",
+    "tags": [
+      "wind",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
+  },
+  {
+    "description": "Returns the number of 3D meshes registered in the wind scene.",
+    "filePath": "crates/simbiguity-wind-wasm/src/lib.rs",
+    "name": "wind_mesh_count",
+    "tags": [
+      "wind",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
+  },
+  {
+    "description": "Returns u32 index count for a wind scene mesh.",
+    "filePath": "crates/simbiguity-wind-wasm/src/lib.rs",
+    "name": "wind_mesh_indices_len",
+    "tags": [
+      "wind",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
+  },
+  {
+    "description": "Returns pointer to triangle indices for a wind scene mesh.",
+    "filePath": "crates/simbiguity-wind-wasm/src/lib.rs",
+    "name": "wind_mesh_indices_ptr",
+    "tags": [
+      "wind",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
+  },
+  {
+    "description": "Returns f32 UV and tangent element count for a wind scene mesh.",
+    "filePath": "crates/simbiguity-wind-wasm/src/lib.rs",
+    "name": "wind_mesh_surface_len",
+    "tags": [
+      "wind",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
+  },
+  {
+    "description": "Returns pointer to UV and tangent attributes for a wind scene mesh.",
+    "filePath": "crates/simbiguity-wind-wasm/src/lib.rs",
+    "name": "wind_mesh_surface_ptr",
+    "tags": [
+      "wind",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
+  },
+  {
+    "description": "Returns the dynamic mesh version counter incremented when streamlines update.",
+    "filePath": "crates/simbiguity-wind-wasm/src/lib.rs",
+    "name": "wind_mesh_version",
+    "tags": [
+      "wind",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
+  },
+  {
+    "description": "Returns f32 vertex buffer length for a wind scene mesh.",
+    "filePath": "crates/simbiguity-wind-wasm/src/lib.rs",
+    "name": "wind_mesh_vertices_len",
+    "tags": [
+      "wind",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
+  },
+  {
+    "description": "Returns pointer to interleaved position and normal vertices for a wind scene mesh.",
+    "filePath": "crates/simbiguity-wind-wasm/src/lib.rs",
+    "name": "wind_mesh_vertices_ptr",
+    "tags": [
+      "wind",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
+  },
+  {
+    "description": "Allocates a 3D wind showcase scene for preset code 0 through 3.",
+    "filePath": "crates/simbiguity-wind-wasm/src/lib.rs",
+    "name": "wind_new",
+    "tags": [
+      "wind",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
+  },
+  {
+    "description": "Orbits the wind scene camera by delta yaw and pitch radians.",
+    "filePath": "crates/simbiguity-wind-wasm/src/lib.rs",
+    "name": "wind_orbit",
+    "tags": [
+      "wind",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
+  },
+  {
+    "description": "Packs an RGBA8 wind velocity, speed, and gust texture at height AGL and returns its byte length.",
+    "filePath": "crates/simbiguity-wind-wasm/src/lib.rs",
+    "name": "wind_pack_field_texture",
+    "tags": [
+      "wind",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
+  },
+  {
+    "description": "Returns pointer to the packed RGBA8 wind field texture buffer.",
+    "filePath": "crates/simbiguity-wind-wasm/src/lib.rs",
+    "name": "wind_packed_field_ptr",
+    "tags": [
+      "wind",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
+  },
+  {
+    "description": "Serializes live wind physics telemetry and vertical profiles as JSON and returns byte length.",
+    "filePath": "crates/simbiguity-wind-wasm/src/lib.rs",
+    "name": "wind_readouts",
+    "tags": [
+      "wind",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
+  },
+  {
+    "description": "Updates aerodynamic surface roughness length z0 and re-solves the wind field.",
+    "filePath": "crates/simbiguity-wind-wasm/src/lib.rs",
+    "name": "wind_set_roughness",
+    "tags": [
+      "wind",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
+  },
+  {
+    "description": "Updates regional mean wind speed and meteorological direction and re-solves the wind field.",
+    "filePath": "crates/simbiguity-wind-wasm/src/lib.rs",
+    "name": "wind_set_wind",
+    "tags": [
+      "wind",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
+  },
+  {
+    "description": "Returns pointer to the serialized JSON wind readouts buffer.",
+    "filePath": "crates/simbiguity-wind-wasm/src/lib.rs",
+    "name": "wind_text_ptr",
+    "tags": [
+      "wind",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
+  },
+  {
+    "description": "Returns the number of dynamic textures in the wind scene.",
+    "filePath": "crates/simbiguity-wind-wasm/src/lib.rs",
+    "name": "wind_texture_count",
+    "tags": [
+      "wind",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
+  },
+  {
+    "description": "Returns texel height of a wind scene texture.",
+    "filePath": "crates/simbiguity-wind-wasm/src/lib.rs",
+    "name": "wind_texture_height",
+    "tags": [
+      "wind",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
+  },
+  {
+    "description": "Returns RGBA8 byte length of a wind scene texture.",
+    "filePath": "crates/simbiguity-wind-wasm/src/lib.rs",
+    "name": "wind_texture_pixels_len",
+    "tags": [
+      "wind",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
+  },
+  {
+    "description": "Returns pointer to RGBA8 texels of a wind scene texture.",
+    "filePath": "crates/simbiguity-wind-wasm/src/lib.rs",
+    "name": "wind_texture_pixels_ptr",
+    "tags": [
+      "wind",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
+  },
+  {
+    "description": "Returns whether a wind scene texture uses sRGB encoding.",
+    "filePath": "crates/simbiguity-wind-wasm/src/lib.rs",
+    "name": "wind_texture_srgb",
+    "tags": [
+      "wind",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
+  },
+  {
+    "description": "Returns texel width of a wind scene texture.",
+    "filePath": "crates/simbiguity-wind-wasm/src/lib.rs",
+    "name": "wind_texture_width",
+    "tags": [
+      "wind",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
+  },
+  {
     "description": "The wind velocity (direction of travel) for a wind of `speed` m/s blowing *from* `from_degrees`.",
     "filePath": "crates/simbiguity-weather/src/evolve.rs",
     "name": "wind_vector",
@@ -52570,6 +53474,16 @@
       "weather"
     ],
     "testFile": "crates/simbiguity-weather/src/evolve.rs"
+  },
+  {
+    "description": "Zooms the wind scene camera by a distance multiplier.",
+    "filePath": "crates/simbiguity-wind-wasm/src/lib.rs",
+    "name": "wind_zoom",
+    "tags": [
+      "wind",
+      "browser-api"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
   },
   {
     "description": "Builds a period sash window with sill, frame, glazing bars, architrave and optional glass pane.",
@@ -53898,6 +54812,15 @@
     "testFile": "crates/simbiguity-house-wasm/src/house.rs"
   },
   {
+    "description": "Converts simulation world metres into centered 3D render-space coordinates.",
+    "filePath": "crates/simbiguity-wind-wasm/src/presets.rs",
+    "name": "world_to_render",
+    "tags": [
+      "wind"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
+  },
+  {
     "description": "World-space positions and unit normals: positions by the matrix, normals by its inverse transpose; with no normals, unwelds into flat-shaded triangles and warns.",
     "filePath": "xtask/src/import_prim.rs",
     "name": "world_vertices",
@@ -54041,6 +54964,15 @@
     "filePath": "crates/simbiguity-rhythms/src/pair.rs",
     "name": "wrap_two_pi",
     "testFile": "crates/simbiguity-rhythms/src/pair.rs"
+  },
+  {
+    "description": "Wraps a real coordinate into the periodic unit interval [0, 1).",
+    "filePath": "crates/simbiguity-wind/src/turbulence.rs",
+    "name": "wrap_unit",
+    "tags": [
+      "wind"
+    ],
+    "testFile": "crates/simbiguity-wind/src/turbulence.rs"
   },
   {
     "description": "Renders or hides the Mendelian cross artifacts panel inside `doc`.",
@@ -54239,6 +55171,15 @@
       "weather"
     ],
     "testFile": "site/demos/weather/readouts.test.js"
+  },
+  {
+    "description": "Writes formatted wind telemetry values into matching DOM readout elements.",
+    "filePath": "site/demos/wind/readouts.js",
+    "name": "writeReadouts",
+    "tags": [
+      "wind"
+    ],
+    "testFile": "site/demos/wind/readouts.test.js"
   },
   {
     "description": "Writes formatted winter physics readouts into matching sidebar DOM elements.",

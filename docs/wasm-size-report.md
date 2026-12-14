@@ -63,6 +63,8 @@
 | `simbiguity_learn_wasm.simd.wasm` | N/A | 112,762 | 116,000 | N/A | N/A | 100,272 | 11,509 |
 | `simbiguity_turbid_wasm.wasm` | N/A | 91,482 | 94,000 | N/A | N/A | 81,730 | 8,893 |
 | `simbiguity_turbid_wasm.simd.wasm` | N/A | 90,010 | 92,500 | N/A | N/A | 80,259 | 8,893 |
+| `simbiguity_wind_wasm.wasm` | N/A | 222,718 | 227,500 | N/A | N/A | 203,529 | 17,135 |
+| `simbiguity_wind_wasm.simd.wasm` | N/A | 223,721 | 228,500 | N/A | N/A | 204,534 | 17,135 |
 
 ### Contributors & unused-code flags (every budgeted file)
 
@@ -713,6 +715,30 @@
   - `core::num::imp::flt2dec::strategy::dragon::format_exact`: 5,102 B
   - `simbiguity_turbid_wasm::eval::eval_head`: 3,159 B
 - **Unused / bloat flags:** core::fmt/float/panic machinery (28347 B: fmt=7074, float=18991, panic=2282)
+
+#### `simbiguity_wind_wasm.wasm`
+- **Sections:** total 222,718 B stripped (203,529 B code, 17,135 B data; 706/706 functions named)
+- **Top crates (code body):** `simbiguity_render` (66,266 B), `simbiguity_wind` (37,005 B), `core` (32,632 B), `simbiguity_wind_wasm` (19,526 B), `alloc` (10,626 B)
+- **Formatting & panic code:** 30,220 B (`core::fmt` 7,158 B, float fmt 20,445 B, panic 2,617 B); **duplicated generics:** ~21,461 B extra across 49 stems
+- **Top functions:**
+  - `<simbiguity_wind::mass_consistent::MassConsistentField>::solve`: 21,730 B
+  - `simbiguity_render::frame::encode_inner`: 8,795 B
+  - `<simbiguity_wind_wasm::scene::WindView>::new`: 7,860 B
+  - `core::num::imp::flt2dec::strategy::dragon::format_shortest`: 6,108 B
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`: 5,149 B
+- **Unused / bloat flags:** links shared render passes (outdoor clipmap/impostors, GI irradiance probes); core::fmt/float/panic machinery (30220 B: fmt=7158, float=20445, panic=2617); repeated generic monomorphizations (~21461 B extra)
+
+#### `simbiguity_wind_wasm.simd.wasm`
+- **Sections:** total 223,721 B stripped (204,534 B code, 17,135 B data; 704/704 functions named)
+- **Top crates (code body):** `simbiguity_render` (65,306 B), `simbiguity_wind` (40,315 B), `core` (32,632 B), `simbiguity_wind_wasm` (19,207 B), `alloc` (10,566 B)
+- **Formatting & panic code:** 30,220 B (`core::fmt` 7,158 B, float fmt 20,445 B, panic 2,617 B); **duplicated generics:** ~21,365 B extra across 49 stems
+- **Top functions:**
+  - `<simbiguity_wind::mass_consistent::MassConsistentField>::solve`: 25,323 B
+  - `simbiguity_render::frame::encode_inner`: 8,828 B
+  - `<simbiguity_wind_wasm::scene::WindView>::new`: 7,657 B
+  - `core::num::imp::flt2dec::strategy::dragon::format_shortest`: 6,108 B
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`: 5,149 B
+- **Unused / bloat flags:** links shared render passes (outdoor clipmap/impostors, GI irradiance probes); core::fmt/float/panic machinery (30220 B: fmt=7158, float=20445, panic=2617); repeated generic monomorphizations (~21365 B extra)
 
 ## 2. What shrinks them, and at what cost
 

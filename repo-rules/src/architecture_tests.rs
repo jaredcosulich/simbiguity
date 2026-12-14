@@ -68,6 +68,7 @@ mod tests {
         ("simbiguity-rhythms", Layer::Engine),
         ("simbiguity-learn", Layer::Engine),
         ("simbiguity-turbid", Layer::Engine),
+        ("simbiguity-wind", Layer::Engine),
         ("simbiguity-anim", Layer::Presentation),
         ("simbiguity-plot", Layer::Presentation),
         ("simbiguity-props", Layer::Presentation),

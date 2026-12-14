@@ -1,0 +1,50 @@
+# What simbiguity-wind can do, which demo shows it, and which tests prove it.
+# Read by `cargo run -p xtask -- site-report` for the engine status page.
+
+[[capability]]
+name = "Logarithmic boundary-layer wind profile and surface roughness"
+description = "Horizontal wind slows smoothly toward the ground following u(z) = (u*/κ)·ln((z − d)/z₀) with cited roughness lengths from open water (0.0002 m) to forest canopies (1.0 m), dropping sharply across a meadow-to-forest edge."
+demo = "demos/wind/#scene=forest"
+model = "Neutral Monin–Obukhov logarithmic profile with von Kármán constant κ = 0.41, zero-plane displacement d, and Wieringa (1986) blending-height matching across spatially varying roughness maps."
+assumptions = [
+    "Neutrally stratified atmospheric surface layer (no buoyancy stability correction).",
+    "Blending-height equilibrium assumed across roughness transitions.",
+]
+valid_range = "Roughness length z₀ > 0 m, reference height > d + z₀, non-negative wind speed."
+references = [
+    { title = "Stull, An Introduction to Boundary Layer Meteorology (Kluwer, 1988), Chapter 9", url = "https://doi.org/10.1007/978-94-009-3027-8" },
+    { title = "Wieringa, Updating the Davenport roughness classification, J. Wind Eng. Ind. Aerodyn. 41 (1992)", url = "https://doi.org/10.1016/0167-6105(92)90434-C" },
+]
+proves = ["tests::log_law_speed_at_10_m", "tests::forest_edge_roughness_step_and_validation"]
+
+[[capability]]
+name = "Mass-consistent 3D wind projection over hills and valleys"
+description = "A Sherman (1978) variational Poisson projection enforces zero discrete divergence (≤ 10⁻⁶ s⁻¹) over any heightfield, accelerating wind over ridge crests (ΔS ≈ 1.6·H/L) and sheltering the lee behind steep slopes."
+demo = "demos/wind/#scene=ridge"
+model = "Terrain-following staggered finite-volume grid minimizing weighted squared velocity adjustments subject to ∇·v = 0 and impermeable ground, solved via vertical-line preconditioned conjugate gradient."
+assumptions = [
+    "Diagnostic mass-consistent adjustment rather than full Navier–Stokes momentum integration.",
+    "Lee sheltering is parameterized in the initial velocity field prior to divergence-free projection.",
+]
+valid_range = "Any finite terrain heightfield of at least 2 × 2 cells with positive cell spacing."
+references = [
+    { title = "Sherman, A mass-consistent model for wind fields over complex terrain, J. Appl. Meteorol. 17 (1978)", url = "https://doi.org/10.1175/1520-0450(1978)017<0312:AMCMFW>2.0.CO;2" },
+    { title = "Taylor & Lee, Simple guidelines for estimating wind speed variations due to small scale topographic features, Climatol. Bull. 18 (1984)", url = "https://www.cmos.ca/" },
+]
+proves = ["tests::mass_consistent_field_is_divergence_free", "tests::ridge_crest_speed_up"]
+
+[[capability]]
+name = "Seeded Kaimal spectral turbulence and travelling gusts"
+description = "Synthetic surface-layer turbulence synthesized once via deterministic 2D IFFT reproduces σ_u/u* ≈ 2.4 and advects downwind at the mean wind speed (Taylor's frozen turbulence), bit-identically across native and WASM."
+demo = "demos/wind/#scene=gusty"
+model = "Hermitian-symmetric 2D Kaimal (1972) spectral tile generated from simbiguity_core::Rng and simbiguity_math::fft::ifft2d, advected at mean wind velocity."
+assumptions = [
+    "Frozen-eddy advection over a periodic 256 m × 256 m spectral tile.",
+    "Neutral surface-layer variance ratios σ_u/u* = 2.4, σ_v/u* = 1.9, σ_w/u* = 1.25.",
+]
+valid_range = "Any 64-bit RNG seed, positive time steps, finite world positions."
+references = [
+    { title = "Kaimal, Wyngaard, Izumi & Coté, Spectral characteristics of surface-layer turbulence, Q. J. R. Meteorol. Soc. 98 (1972)", url = "https://doi.org/10.1002/qj.49709841707" },
+    { title = "Taylor, The spectrum of turbulence, Proc. R. Soc. A 164 (1938)", url = "https://doi.org/10.1098/rspa.1938.0032" },
+]
+proves = ["tests::turbulence_sigma_u_over_ustar", "tests::gusts_travel_at_mean_wind", "tests::wind_field_deterministic"]

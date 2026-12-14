@@ -586,9 +586,9 @@ fn check_budgets_script_handles_baseline_cli_and_pass_ordering() {
     );
 }
 
-/// Verifies `site/pkg-baseline.txt` covers all 54 bridges listed in
-/// `site/pkg-budget.txt` (27 scalar + 27 SIMD) with the exact `v0.2.0`
-/// baseline totals (`7,291,736 B` scalar, `14,511,611 B` combined).
+/// Verifies `site/pkg-baseline.txt` covers all 56 bridges listed in
+/// `site/pkg-budget.txt` (28 scalar + 28 SIMD) with the exact recorded
+/// baseline totals (`7,514,454 B` scalar, `14,958,050 B` combined).
 #[test]
 fn live_pkg_baseline_matches_all_budgeted_bridges_and_v0_2_0_totals() {
     let root = repo_root();
@@ -600,7 +600,7 @@ fn live_pkg_baseline_matches_all_budgeted_bridges_and_v0_2_0_totals() {
     let budgets = parse_budget_entries(&budget_src).expect("parse site/pkg-budget.txt");
     let baseline = parse_release_baseline(&baseline_src).expect("parse site/pkg-baseline.txt");
 
-    assert_eq!(baseline.baselines.len(), 54);
+    assert_eq!(baseline.baselines.len(), 56);
     assert_eq!(budgets.len(), baseline.baselines.len());
     for (artifact, _) in &budgets {
         assert!(
@@ -611,8 +611,8 @@ fn live_pkg_baseline_matches_all_budgeted_bridges_and_v0_2_0_totals() {
 
     let scalar_sum = sum_scalar_bytes(baseline.baselines.iter().map(|(k, v)| (k.as_str(), *v)));
     let total_sum: u64 = baseline.baselines.values().sum();
-    assert_eq!(scalar_sum, 7_291_736);
-    assert_eq!(total_sum, 14_511_611);
+    assert_eq!(scalar_sum, 7_514_454);
+    assert_eq!(total_sum, 14_958_050);
     assert!(
         check_release_growth_caps(&budgets, &baseline).is_empty(),
         "live site/pkg-budget.txt must pass growth caps against site/pkg-baseline.txt"

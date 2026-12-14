@@ -1623,7 +1623,9 @@
         "simbiguity-perception",
         "simbiguity-perception-wasm",
         "simbiguity-turbid",
-        "simbiguity-turbid-wasm"
+        "simbiguity-turbid-wasm",
+        "simbiguity-wind",
+        "simbiguity-wind-wasm"
       ],
       "excludePatterns": [],
       "name": "node-wasm",
@@ -1654,7 +1656,8 @@
         "rust-toolchain.toml",
         "crates/simbiguity-perception-wasm/**/*",
         "crates/simbiguity-rhythms-wasm/**/*",
-        "crates/simbiguity-turbid-wasm/**/*"
+        "crates/simbiguity-turbid-wasm/**/*",
+        "crates/simbiguity-wind-wasm/**/*"
       ],
       "testFilePatterns": [
         "site/integration/**/*.test.js"
@@ -1974,6 +1977,50 @@
       "testFilePatterns": [
         "xtask/**/*.rs"
       ]
+    },
+    {
+      "dependsOn": [
+        "simbiguity-core",
+        "simbiguity-math"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-wind",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-wind"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-wind/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-core",
+        "simbiguity-geometry",
+        "simbiguity-math",
+        "simbiguity-plants",
+        "simbiguity-render",
+        "simbiguity-wind"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-wind-wasm",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-wind-wasm"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-wind-wasm/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": []
     }
   ],
   "testRunners": [
@@ -2028,6 +2075,7 @@
         "crates/simbiguity-house-wasm/**/*.rs",
         "crates/simbiguity-render/**/*.rs",
         "crates/simbiguity-render-wasm/**/*.rs",
+        "crates/simbiguity-wind/**/*.rs",
         "scripts/check-realtime-budgets.sh",
         "repo-rules/src/timing_budget.rs",
         "repo-rules/src/realtime_budget_gate.rs",
@@ -2040,7 +2088,8 @@
       "testFilePatterns": [
         "crates/simbiguity-house-wasm/**/*.rs",
         "crates/simbiguity-render/**/*.rs",
-        "crates/simbiguity-render-wasm/**/*.rs"
+        "crates/simbiguity-render-wasm/**/*.rs",
+        "crates/simbiguity-wind/**/*.rs"
       ]
     },
     {

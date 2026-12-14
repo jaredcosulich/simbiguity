@@ -94,6 +94,7 @@ comes next: the render bridge's sun scene is `render_sun_new`,
 | colour (spectra, historical pigments, paint mixing, metamerism) | `simbiguity_colour_wasm.wasm` | `engines/colour.js` |
 | snow (snowfall accumulation, compaction, energy-balance melt, Stefan lake ice) | `simbiguity_snow_wasm.wasm` | `engines/snow.js` |
 | life (Lotka–Volterra predator–prey cycles, 3-species garden food chain, Mendelian Punnett crosses & chi-squared) | `simbiguity_life_wasm.wasm` | `engines/life.js` |
+| wind (3D mass-consistent wind field, log-law boundary layer, ridge speed-up, Kaimal frozen turbulence) | `simbiguity_wind_wasm.wasm` | `engines/wind.js` |
 
 ## Versions
 
@@ -455,3 +456,11 @@ kelvin, or `0` for CIE daylight (D65).
 |---|---|
 | status | `turbid_abi_version`, `turbid_last_error_len`, `turbid_last_error_ptr`, `turbid_out_len`, `turbid_out_ptr` |
 | simulation | `turbid_hand_eval`, `turbid_head_eval`, `turbid_slab_eval` |
+
+### wind: `simbiguity_wind_wasm.wasm`, `engines/wind.js`
+
+| Group | Exports |
+|---|---|
+| status | `wind_abi_version`, `wind_last_error_len`, `wind_last_error_ptr` |
+| simulation | `wind_advance`, `wind_fingerprint`, `wind_free`, `wind_new`, `wind_orbit`, `wind_pack_field_texture`, `wind_packed_field_ptr`, `wind_readouts`, `wind_set_roughness`, `wind_set_wind`, `wind_text_ptr`, `wind_zoom` |
+| drawing | `wind_commands_ptr`, `wind_encode`, `wind_mesh_count`, `wind_mesh_indices_len`, `wind_mesh_indices_ptr`, `wind_mesh_surface_len`, `wind_mesh_surface_ptr`, `wind_mesh_version`, `wind_mesh_vertices_len`, `wind_mesh_vertices_ptr`, `wind_texture_count`, `wind_texture_height`, `wind_texture_pixels_len`, `wind_texture_pixels_ptr`, `wind_texture_srgb`, `wind_texture_width` |

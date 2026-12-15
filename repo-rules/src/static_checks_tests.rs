@@ -117,6 +117,18 @@ node --test "site/**/*.test.js"
         ]
     );
     assert!(extract_shell_commands("# only comment\n\nset -e\n").is_empty());
+
+    let with_opt_in = r#"
+set -e
+cargo test --workspace
+if [ "${SIMBIGUITY_E2E_SCAFFOLD:-0}" = "1" ]; then
+  cargo test -p xtask new_engine_end_to_end_builds_and_tests -- --ignored
+fi
+"#;
+    assert_eq!(
+        extract_shell_commands(with_opt_in),
+        vec!["cargo test --workspace"]
+    );
 }
 
 /// `invoked_shell_script` matches only two-token `sh <path>.sh` invocations so

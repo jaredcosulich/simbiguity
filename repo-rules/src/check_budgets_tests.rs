@@ -4,100 +4,21 @@ mod tests {
     use std::path::{Path, PathBuf};
     use std::process::{Command, Output};
 
-    const ALL_SITE_BRIDGES: &[&str] = &[
-        "simbiguity_circuits_wasm.wasm",
-        "simbiguity_circuits_wasm.simd.wasm",
-        "simbiguity_circuits_view_wasm.wasm",
-        "simbiguity_circuits_view_wasm.simd.wasm",
-        "simbiguity_render_wasm.wasm",
-        "simbiguity_render_wasm.simd.wasm",
-        "simbiguity_physics_wasm.wasm",
-        "simbiguity_physics_wasm.simd.wasm",
-        "simbiguity_waves_wasm.wasm",
-        "simbiguity_waves_wasm.simd.wasm",
-        "simbiguity_house_wasm.wasm",
-        "simbiguity_house_wasm.simd.wasm",
-        "simbiguity_ciphers_wasm.wasm",
-        "simbiguity_ciphers_wasm.simd.wasm",
-        "simbiguity_audio_wasm.wasm",
-        "simbiguity_audio_wasm.simd.wasm",
-        "simbiguity_thermal_wasm.wasm",
-        "simbiguity_thermal_wasm.simd.wasm",
-        "simbiguity_walk_wasm.wasm",
-        "simbiguity_walk_wasm.simd.wasm",
-        "simbiguity_fluids_wasm.wasm",
-        "simbiguity_fluids_wasm.simd.wasm",
-        "simbiguity_chemistry_wasm.wasm",
-        "simbiguity_chemistry_wasm.simd.wasm",
-        "simbiguity_colour_wasm.wasm",
-        "simbiguity_colour_wasm.simd.wasm",
-        "simbiguity_moisture_wasm.wasm",
-        "simbiguity_moisture_wasm.simd.wasm",
-        "simbiguity_flocks_wasm.wasm",
-        "simbiguity_flocks_wasm.simd.wasm",
-        "simbiguity_terrain_wasm.wasm",
-        "simbiguity_terrain_wasm.simd.wasm",
-        "simbiguity_plants_wasm.wasm",
-        "simbiguity_plants_wasm.simd.wasm",
-        "simbiguity_snow_wasm.wasm",
-        "simbiguity_snow_wasm.simd.wasm",
-        "simbiguity_life_wasm.wasm",
-        "simbiguity_life_wasm.simd.wasm",
-        "simbiguity_bioelectric_wasm.wasm",
-        "simbiguity_bioelectric_wasm.simd.wasm",
-        "simbiguity_hemodynamics_wasm.wasm",
-        "simbiguity_hemodynamics_wasm.simd.wasm",
-        "simbiguity_signals_wasm.wasm",
-        "simbiguity_signals_wasm.simd.wasm",
-        "simbiguity_neurons_wasm.wasm",
-        "simbiguity_neurons_wasm.simd.wasm",
-        "simbiguity_perception_wasm.wasm",
-        "simbiguity_perception_wasm.simd.wasm",
-        "simbiguity_rhythms_wasm.wasm",
-        "simbiguity_rhythms_wasm.simd.wasm",
-        "simbiguity_learn_wasm.wasm",
-        "simbiguity_learn_wasm.simd.wasm",
-        "simbiguity_turbid_wasm.wasm",
-        "simbiguity_turbid_wasm.simd.wasm",
-        "simbiguity_wind_wasm.wasm",
-        "simbiguity_wind_wasm.simd.wasm",
-        "simbiguity_optics_wasm.wasm",
-        "simbiguity_optics_wasm.simd.wasm",
-        "simbiguity_rivers_wasm.wasm",
-        "simbiguity_rivers_wasm.simd.wasm",
-        "simbiguity_weather_wasm.wasm",
-        "simbiguity_weather_wasm.simd.wasm",
-        "simbiguity_sky_wasm.wasm",
-        "simbiguity_sky_wasm.simd.wasm",
-        "simbiguity_locomotion_wasm.wasm",
-        "simbiguity_locomotion_wasm.simd.wasm",
-        "simbiguity_lightning_wasm.wasm",
-        "simbiguity_lightning_wasm.simd.wasm",
-        "simbiguity_aeolian_wasm.wasm",
-        "simbiguity_aeolian_wasm.simd.wasm",
-        "simbiguity_lava_wasm.wasm",
-        "simbiguity_lava_wasm.simd.wasm",
-        "simbiguity_morphogenesis_wasm.wasm",
-        "simbiguity_morphogenesis_wasm.simd.wasm",
-        "simbiguity_stigmergy_wasm.wasm",
-        "simbiguity_stigmergy_wasm.simd.wasm",
-        "simbiguity_wildfire_wasm.wasm",
-        "simbiguity_wildfire_wasm.simd.wasm",
-        "simbiguity_epidemics_wasm.wasm",
-        "simbiguity_epidemics_wasm.simd.wasm",
-        "simbiguity_quakes_wasm.wasm",
-        "simbiguity_quakes_wasm.simd.wasm",
-        "simbiguity_glaciers_wasm.wasm",
-        "simbiguity_glaciers_wasm.simd.wasm",
-        "simbiguity_aurora_wasm.wasm",
-        "simbiguity_aurora_wasm.simd.wasm",
-        "simbiguity_avalanche_wasm.wasm",
-        "simbiguity_avalanche_wasm.simd.wasm",
-        "simbiguity_surf_wasm.wasm",
-        "simbiguity_surf_wasm.simd.wasm",
-    ];
-
+    use crate::bridge_exports::discover_bridges;
     use crate::repo_root;
+
+    fn all_site_bridges() -> Vec<String> {
+        discover_bridges(&repo_root())
+            .expect("bridge crates are readable")
+            .into_iter()
+            .flat_map(|b| {
+                [
+                    format!("simbiguity_{}_wasm.wasm", b.engine),
+                    format!("simbiguity_{}_wasm.simd.wasm", b.engine),
+                ]
+            })
+            .collect()
+    }
 
     fn check_budgets_script() -> PathBuf {
         repo_root().join("scripts/check-budgets.sh")
@@ -229,9 +150,9 @@ mod tests {
         (bin_dir, log_path)
     }
 
-    fn all_bridges_budget_content(limit: usize) -> String {
+    fn all_bridges_budget_content(bridges: &[String], limit: usize) -> String {
         let mut out = String::from("# Leading comment\n\n");
-        for name in ALL_SITE_BRIDGES {
+        for name in bridges {
             out.push_str(&format!(
                 "# reason: test fixture for {name}\n{name} {limit}\n\n"
             ));
@@ -268,18 +189,19 @@ mod tests {
     /// ignored, and every artifact fits within its limit.
     #[test]
     fn test_check_budgets_passes_for_all_build_site_bridges_with_comments() {
-        let artifacts: Vec<(&str, usize)> = ALL_SITE_BRIDGES.iter().map(|n| (*n, 20)).collect();
+        let bridges = all_site_bridges();
+        let artifacts: Vec<(&str, usize)> = bridges.iter().map(|n| (n.as_str(), 20)).collect();
         let fixture = BudgetFixture::new(
             "all-pass",
             None,
-            &all_bridges_budget_content(40),
+            &all_bridges_budget_content(&bridges, 40),
             &artifacts,
         );
 
         let output = fixture.run();
         assert!(
             output.status.success(),
-            "should succeed when all 12 bridges are under budget: {}",
+            "should succeed when all bridges are under budget: {}",
             combined_output(&output)
         );
     }
@@ -289,22 +211,19 @@ mod tests {
     /// `scripts/build-site.sh`.
     #[test]
     fn test_check_budgets_fails_when_newly_covered_bridges_exceed_budget() {
+        let bridges = all_site_bridges();
+        let budget = all_bridges_budget_content(&bridges, 40);
         for target in [
             "simbiguity_ciphers_wasm.wasm",
             "simbiguity_thermal_wasm.wasm",
             "simbiguity_chemistry_wasm.wasm",
             "simbiguity_colour_wasm.wasm",
         ] {
-            let artifacts: Vec<(&str, usize)> = ALL_SITE_BRIDGES
+            let artifacts: Vec<(&str, usize)> = bridges
                 .iter()
-                .map(|n| (*n, if *n == target { 41 } else { 20 }))
+                .map(|n| (n.as_str(), if n == target { 41 } else { 20 }))
                 .collect();
-            let fixture = BudgetFixture::new(
-                &format!("over-{target}"),
-                None,
-                &all_bridges_budget_content(40),
-                &artifacts,
-            );
+            let fixture = BudgetFixture::new(&format!("over-{target}"), None, &budget, &artifacts);
 
             let output = fixture.run();
             assert!(

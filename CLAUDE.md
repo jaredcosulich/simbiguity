@@ -70,7 +70,7 @@ education. Work is driven by the plans in `.codeyam/plans/` (run them in their
 
 The crate layers and their rules are in `ARCHITECTURE.md` and enforced by
 `repo-rules/src/architecture_tests.rs` (`cargo test -p repo-rules`); a new crate
-must be added to its layer table.
+must be added to its layer table. Start a new engine with `cargo xtask new-engine <name>`.
 
 - `crates/simbiguity`: umbrella crate re-exporting engines behind features.
 - `crates/simbiguity-<engine>`: one engine per crate; `*-wasm` crates are its

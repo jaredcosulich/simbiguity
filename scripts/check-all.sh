@@ -18,3 +18,6 @@ RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --all-features
 # Every worked example builds and runs to completion.
 cargo run -q -p simbiguity --all-features --example room_with_a_falling_book
 node --test "site/**/*.test.js"
+if [ "${SIMBIGUITY_E2E_SCAFFOLD:-0}" = "1" ]; then
+  cargo test -p xtask new_engine_end_to_end_builds_and_tests -- --ignored
+fi

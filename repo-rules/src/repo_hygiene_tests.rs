@@ -547,4 +547,38 @@ mod tests {
         crate::changelog::check_unreleased(&repo_root())
             .expect("CHANGELOG.md Unreleased section must match changelog.d/*.md");
     }
+
+    /// `[features]`, `std = [...]`, and `[dependencies]` in
+    /// `crates/simbiguity/Cargo.toml` remain strictly sorted alphabetically so
+    /// concurrent engine branches merge without tail-append conflicts, and the
+    /// checker rejects unsorted fixtures in each section.
+    #[test]
+    fn umbrella_feature_lists_are_sorted() {
+        let manifest = std::fs::read_to_string(repo_root().join("crates/simbiguity/Cargo.toml"))
+            .expect("crates/simbiguity/Cargo.toml is readable");
+        let violations = crate::layers::unsorted_umbrella_manifest_entries(&manifest);
+        assert_eq!(
+            violations.len(),
+            0,
+            "crates/simbiguity/Cargo.toml lists must be sorted:\n  {}",
+            violations.join("\n  ")
+        );
+
+        let unsorted = r#"
+[features]
+default = ["std"]
+zeta = ["dep:simbiguity-zeta", "core"]
+alpha = ["dep:simbiguity-alpha", "core"]
+std = [
+    "simbiguity-zeta?/std",
+    "simbiguity-alpha?/std",
+]
+
+[dependencies]
+simbiguity-zeta = { path = "../simbiguity-zeta", optional = true }
+simbiguity-alpha = { path = "../simbiguity-alpha", optional = true }
+"#;
+        let fixture_violations = crate::layers::unsorted_umbrella_manifest_entries(unsorted);
+        assert_eq!(fixture_violations.len(), 3, "{fixture_violations:?}");
+    }
 }

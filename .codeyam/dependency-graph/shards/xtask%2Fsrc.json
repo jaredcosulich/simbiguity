@@ -6609,6 +6609,9 @@
         "xtask/src/import_prim_tests.rs::attribute_warnings_name_what_was_dropped",
         "xtask/src/import_prim_tests.rs::no_indices_means_in_order",
         "xtask/src/main_tests.rs::__file_root__",
+        "xtask/src/new_engine.rs::run",
+        "xtask/src/new_engine_plan.rs::next_demo_orders",
+        "xtask/src/new_engine_plan.rs::plan",
         "xtask/src/publish.rs::crate_readmes",
         "xtask/src/publish.rs::print_order",
         "xtask/src/publish.rs::run",
@@ -6718,6 +6721,7 @@
         "xtask/src/main.rs::run_subcommand",
         "xtask/src/main.rs::sample_glb_cmd",
         "xtask/src/main.rs::site_report",
+        "xtask/src/new_engine.rs::run",
         "xtask/src/publish.rs::crate_readmes",
         "xtask/src/publish.rs::print_order",
         "xtask/src/publish.rs::run",
@@ -7049,6 +7053,1370 @@
         "remove_dir_all",
         "temp_dir",
         "unwrap"
+      ]
+    },
+    "xtask/src/new_engine.rs::DEFAULT_BLURB": {
+      "filePath": "xtask/src/new_engine.rs",
+      "importedBy": [
+        "xtask/src/new_engine.rs::parse_args"
+      ],
+      "imports": [],
+      "name": "DEFAULT_BLURB"
+    },
+    "xtask/src/new_engine.rs::EngineSpec": {
+      "filePath": "xtask/src/new_engine.rs",
+      "importedBy": [
+        "xtask/src/new_engine.rs::parse_args",
+        "xtask/src/new_engine_plan.rs::plan",
+        "xtask/src/new_engine_plan.rs::planned_new_files",
+        "xtask/src/new_engine_plan.rs::planned_registry_updates",
+        "xtask/src/new_engine_templates.rs::engine_error_rs",
+        "xtask/src/new_engine_templates.rs::engine_lib_rs",
+        "xtask/src/new_engine_templates.rs::render",
+        "xtask/src/new_engine_templates_bridge.rs::bridge_cargo_toml",
+        "xtask/src/new_engine_templates_bridge.rs::bridge_lib_rs",
+        "xtask/src/new_engine_templates_bridge.rs::bridge_tests_rs",
+        "xtask/src/new_engine_templates_demo.rs::site_demo_index_html",
+        "xtask/src/new_engine_templates_demo.rs::site_demo_js",
+        "xtask/src/new_engine_templates_demo.rs::site_demo_toml",
+        "xtask/src/new_engine_templates_meta.rs::engine_capability_toml",
+        "xtask/src/new_engine_templates_meta.rs::engine_cargo_toml",
+        "xtask/src/new_engine_templates_meta.rs::engine_quickstart_rs",
+        "xtask/src/new_engine_templates_meta.rs::engine_tests_rs",
+        "xtask/src/new_engine_templates_meta.rs::engine_timing_inventory_toml",
+        "xtask/src/new_engine_templates_web.rs::changelog_fragment",
+        "xtask/src/new_engine_templates_web.rs::pkg_budget_txt",
+        "xtask/src/new_engine_templates_web.rs::site_engine_js",
+        "xtask/src/new_engine_templates_web.rs::site_engine_test_js",
+        "xtask/src/new_engine_templates_web.rs::site_integration_test_js"
+      ],
+      "imports": [
+        "xtask/src/new_engine.rs::EngineSpec::blurb",
+        "xtask/src/new_engine.rs::EngineSpec::dry_run",
+        "xtask/src/new_engine.rs::EngineSpec::name",
+        "xtask/src/new_engine.rs::EngineSpec::title"
+      ],
+      "name": "EngineSpec"
+    },
+    "xtask/src/new_engine.rs::EngineSpec::blurb": {
+      "filePath": "xtask/src/new_engine.rs",
+      "importedBy": [
+        "xtask/src/new_engine.rs::EngineSpec",
+        "xtask/src/new_engine.rs::parse_args"
+      ],
+      "imports": [],
+      "name": "EngineSpec::blurb"
+    },
+    "xtask/src/new_engine.rs::EngineSpec::dry_run": {
+      "filePath": "xtask/src/new_engine.rs",
+      "importedBy": [
+        "xtask/src/new_engine.rs::EngineSpec",
+        "xtask/src/new_engine.rs::parse_args",
+        "xtask/src/new_engine.rs::run"
+      ],
+      "imports": [],
+      "name": "EngineSpec::dry_run"
+    },
+    "xtask/src/new_engine.rs::EngineSpec::name": {
+      "filePath": "xtask/src/new_engine.rs",
+      "importedBy": [
+        "xtask/src/new_engine.rs::EngineSpec",
+        "xtask/src/new_engine.rs::parse_args",
+        "xtask/src/new_engine.rs::preflight",
+        "xtask/src/new_engine.rs::print_scaffold_summary",
+        "xtask/src/new_engine.rs::run",
+        "xtask/src/new_engine.rs::validate_name",
+        "xtask/src/new_engine.rs::validate_name_syntax"
+      ],
+      "imports": [],
+      "name": "EngineSpec::name"
+    },
+    "xtask/src/new_engine.rs::EngineSpec::title": {
+      "filePath": "xtask/src/new_engine.rs",
+      "importedBy": [
+        "xtask/src/new_engine.rs::EngineSpec",
+        "xtask/src/new_engine.rs::parse_args"
+      ],
+      "imports": [],
+      "name": "EngineSpec::title"
+    },
+    "xtask/src/new_engine.rs::RESERVED_NAMES": {
+      "filePath": "xtask/src/new_engine.rs",
+      "importedBy": [
+        "xtask/src/new_engine.rs::validate_name_syntax"
+      ],
+      "imports": [],
+      "name": "RESERVED_NAMES"
+    },
+    "xtask/src/new_engine.rs::parse_args": {
+      "filePath": "xtask/src/new_engine.rs",
+      "importedBy": [
+        "xtask/src/new_engine.rs::run"
+      ],
+      "imports": [
+        "xtask/src/new_engine.rs::DEFAULT_BLURB",
+        "xtask/src/new_engine.rs::EngineSpec",
+        "xtask/src/new_engine.rs::EngineSpec::blurb",
+        "xtask/src/new_engine.rs::EngineSpec::dry_run",
+        "xtask/src/new_engine.rs::EngineSpec::name",
+        "xtask/src/new_engine.rs::EngineSpec::title",
+        "xtask/src/new_engine.rs::run",
+        "xtask/src/new_engine_edits.rs::pascal_case"
+      ],
+      "name": "parse_args",
+      "namedMethods": [
+        "as_str",
+        "clone",
+        "get",
+        "is_empty",
+        "is_some",
+        "len",
+        "ok_or_else",
+        "pascal_case",
+        "starts_with",
+        "to_string",
+        "trim",
+        "unwrap_or_else"
+      ]
+    },
+    "xtask/src/new_engine.rs::preflight": {
+      "filePath": "xtask/src/new_engine.rs",
+      "importedBy": [
+        "xtask/src/new_engine_plan.rs::plan"
+      ],
+      "imports": [
+        "xtask/src/new_engine.rs::EngineSpec::name"
+      ],
+      "name": "preflight",
+      "namedMethods": [
+        "any",
+        "contains",
+        "exists",
+        "is_empty",
+        "join",
+        "lines",
+        "map_err",
+        "new",
+        "push",
+        "read_to_string",
+        "starts_with",
+        "to_string",
+        "trim_start"
+      ]
+    },
+    "xtask/src/new_engine.rs::print_scaffold_summary": {
+      "filePath": "xtask/src/new_engine.rs",
+      "importedBy": [
+        "xtask/src/new_engine.rs::run"
+      ],
+      "imports": [
+        "xtask/src/new_engine.rs::EngineSpec::name",
+        "xtask/src/new_engine_plan.rs::PlannedEdit"
+      ],
+      "name": "print_scaffold_summary",
+      "namedMethods": [
+        "display",
+        "is_none",
+        "path",
+        "to_string"
+      ]
+    },
+    "xtask/src/new_engine.rs::run": {
+      "filePath": "xtask/src/new_engine.rs",
+      "importedBy": [
+        "xtask/src/main.rs::main",
+        "xtask/src/new_engine.rs::parse_args"
+      ],
+      "imports": [
+        "xtask/src/main.rs::__file_root__",
+        "xtask/src/new_engine.rs::EngineSpec::dry_run",
+        "xtask/src/new_engine.rs::EngineSpec::name",
+        "xtask/src/new_engine.rs::parse_args",
+        "xtask/src/new_engine.rs::print_scaffold_summary",
+        "xtask/src/new_engine_plan.rs::apply",
+        "xtask/src/new_engine_plan.rs::format_dry_run",
+        "xtask/src/new_engine_plan.rs::plan",
+        "xtask/src/release.rs::changelog",
+        "xtask/src/release.rs::manifest",
+        "xtask/src/release.rs::readme"
+      ],
+      "name": "run",
+      "namedMethods": [
+        "changelog",
+        "manifest",
+        "map_err",
+        "readme",
+        "to_string",
+        "write_all",
+        "write_crate_readmes"
+      ]
+    },
+    "xtask/src/new_engine.rs::validate_name": {
+      "filePath": "xtask/src/new_engine.rs",
+      "importedBy": [
+        "xtask/src/new_engine_plan.rs::plan"
+      ],
+      "imports": [
+        "xtask/src/new_engine.rs::EngineSpec::name",
+        "xtask/src/new_engine.rs::validate_name_syntax"
+      ],
+      "name": "validate_name",
+      "namedMethods": [
+        "exists",
+        "join"
+      ]
+    },
+    "xtask/src/new_engine.rs::validate_name_syntax": {
+      "filePath": "xtask/src/new_engine.rs",
+      "importedBy": [
+        "xtask/src/new_engine.rs::validate_name",
+        "xtask/src/new_engine_plan.rs::plan"
+      ],
+      "imports": [
+        "xtask/src/new_engine.rs::EngineSpec::name",
+        "xtask/src/new_engine.rs::RESERVED_NAMES"
+      ],
+      "name": "validate_name_syntax",
+      "namedMethods": [
+        "all",
+        "as_bytes",
+        "contains",
+        "is_ascii_digit",
+        "is_ascii_lowercase",
+        "iter",
+        "len"
+      ]
+    },
+    "xtask/src/new_engine_edits.rs::RIGHT_COL": {
+      "filePath": "xtask/src/new_engine_edits.rs",
+      "importedBy": [
+        "xtask/src/new_engine_edits.rs::insert_into_architecture_diagram"
+      ],
+      "imports": [],
+      "name": "RIGHT_COL"
+    },
+    "xtask/src/new_engine_edits.rs::__file_root__": {
+      "filePath": "xtask/src/new_engine_edits.rs",
+      "importedBy": [],
+      "imports": [
+        "xtask/src/new_engine_umbrella.rs::insert_umbrella_lib",
+        "xtask/src/new_engine_umbrella.rs::insert_umbrella_manifest"
+      ],
+      "name": "__file_root__"
+    },
+    "xtask/src/new_engine_edits.rs::append_browser_api_section": {
+      "filePath": "xtask/src/new_engine_edits.rs",
+      "importedBy": [
+        "xtask/src/new_engine_plan.rs::planned_registry_updates"
+      ],
+      "imports": [],
+      "name": "append_browser_api_section"
+    },
+    "xtask/src/new_engine_edits.rs::insert_architecture_md": {
+      "filePath": "xtask/src/new_engine_edits.rs",
+      "importedBy": [
+        "xtask/src/new_engine_plan.rs::planned_registry_updates"
+      ],
+      "imports": [
+        "xtask/src/new_engine_edits.rs::insert_into_architecture_diagram",
+        "xtask/src/new_engine_edits.rs::insert_into_layer_table_cell"
+      ],
+      "name": "insert_architecture_md",
+      "namedMethods": [
+        "contains"
+      ]
+    },
+    "xtask/src/new_engine_edits.rs::insert_into_architecture_diagram": {
+      "filePath": "xtask/src/new_engine_edits.rs",
+      "importedBy": [
+        "xtask/src/new_engine_edits.rs::insert_architecture_md"
+      ],
+      "imports": [
+        "xtask/src/new_engine_edits.rs::RIGHT_COL",
+        "xtask/src/new_engine_edits.rs::join_lines",
+        "xtask/src/new_engine_edits.rs::split_diagram_line",
+        "xtask/src/new_engine_edits.rs::wrap_engine_diagram_lines"
+      ],
+      "name": "insert_into_architecture_diagram",
+      "namedMethods": [
+        "any",
+        "collect",
+        "contains",
+        "ends_with",
+        "extend",
+        "is_empty",
+        "iter",
+        "len",
+        "lines",
+        "new",
+        "ok_or_else",
+        "position",
+        "push",
+        "sort",
+        "split",
+        "starts_with",
+        "to_string",
+        "trim",
+        "trim_start",
+        "with_capacity"
+      ]
+    },
+    "xtask/src/new_engine_edits.rs::insert_into_layer_table_cell": {
+      "filePath": "xtask/src/new_engine_edits.rs",
+      "importedBy": [
+        "xtask/src/new_engine_edits.rs::insert_architecture_md"
+      ],
+      "imports": [
+        "xtask/src/new_engine_edits.rs::join_lines"
+      ],
+      "name": "insert_into_layer_table_cell",
+      "namedMethods": [
+        "any",
+        "collect",
+        "ends_with",
+        "filter",
+        "is_empty",
+        "iter",
+        "join",
+        "len",
+        "lines",
+        "map",
+        "ok_or_else",
+        "position",
+        "push",
+        "sort",
+        "split",
+        "starts_with",
+        "to_string",
+        "trim",
+        "trim_matches"
+      ]
+    },
+    "xtask/src/new_engine_edits.rs::insert_layer_row": {
+      "filePath": "xtask/src/new_engine_edits.rs",
+      "importedBy": [
+        "xtask/src/new_engine_plan.rs::planned_registry_updates"
+      ],
+      "imports": [
+        "xtask/src/new_engine_edits.rs::join_lines"
+      ],
+      "name": "insert_layer_row",
+      "namedMethods": [
+        "any",
+        "as_str",
+        "collect",
+        "ends_with",
+        "enumerate",
+        "insert",
+        "is_none",
+        "iter",
+        "lines",
+        "map",
+        "parse_layer_table_source",
+        "split_once",
+        "starts_with",
+        "strip_prefix",
+        "to_string",
+        "trim"
+      ]
+    },
+    "xtask/src/new_engine_edits.rs::join_lines": {
+      "filePath": "xtask/src/new_engine_edits.rs",
+      "importedBy": [
+        "xtask/src/new_engine_edits.rs::insert_into_architecture_diagram",
+        "xtask/src/new_engine_edits.rs::insert_into_layer_table_cell",
+        "xtask/src/new_engine_edits.rs::insert_layer_row",
+        "xtask/src/new_engine_umbrella.rs::insert_umbrella_dependency",
+        "xtask/src/new_engine_umbrella.rs::insert_umbrella_feature",
+        "xtask/src/new_engine_umbrella.rs::insert_umbrella_prelude",
+        "xtask/src/new_engine_umbrella.rs::insert_umbrella_reexport",
+        "xtask/src/new_engine_umbrella.rs::insert_umbrella_std"
+      ],
+      "imports": [],
+      "name": "join_lines",
+      "namedMethods": [
+        "join",
+        "push"
+      ]
+    },
+    "xtask/src/new_engine_edits.rs::pascal_case": {
+      "filePath": "xtask/src/new_engine_edits.rs",
+      "importedBy": [
+        "xtask/src/new_engine.rs::parse_args",
+        "xtask/src/new_engine_templates.rs::render",
+        "xtask/src/new_engine_umbrella.rs::format_prelude_use_block"
+      ],
+      "imports": [],
+      "name": "pascal_case",
+      "namedMethods": [
+        "as_str",
+        "chars",
+        "len",
+        "new",
+        "next",
+        "push",
+        "push_str",
+        "to_ascii_uppercase",
+        "with_capacity"
+      ]
+    },
+    "xtask/src/new_engine_edits.rs::split_diagram_line": {
+      "filePath": "xtask/src/new_engine_edits.rs",
+      "importedBy": [
+        "xtask/src/new_engine_edits.rs::insert_into_architecture_diagram"
+      ],
+      "imports": [],
+      "name": "split_diagram_line",
+      "namedMethods": [
+        "is_char_boundary",
+        "len",
+        "starts_with",
+        "trim"
+      ]
+    },
+    "xtask/src/new_engine_edits.rs::wrap_engine_diagram_lines": {
+      "filePath": "xtask/src/new_engine_edits.rs",
+      "importedBy": [
+        "xtask/src/new_engine_edits.rs::insert_into_architecture_diagram"
+      ],
+      "imports": [],
+      "name": "wrap_engine_diagram_lines",
+      "namedMethods": [
+        "as_str",
+        "enumerate",
+        "get",
+        "is_empty",
+        "iter",
+        "join",
+        "len",
+        "max",
+        "new",
+        "push",
+        "repeat",
+        "saturating_sub",
+        "with_capacity"
+      ]
+    },
+    "xtask/src/new_engine_plan.rs::PlannedEdit": {
+      "filePath": "xtask/src/new_engine_plan.rs",
+      "importedBy": [
+        "xtask/src/new_engine.rs::print_scaffold_summary",
+        "xtask/src/new_engine_plan.rs::apply",
+        "xtask/src/new_engine_plan.rs::create_edit",
+        "xtask/src/new_engine_plan.rs::format_dry_run",
+        "xtask/src/new_engine_plan.rs::plan",
+        "xtask/src/new_engine_plan.rs::planned_new_files",
+        "xtask/src/new_engine_plan.rs::planned_registry_updates",
+        "xtask/src/new_engine_plan.rs::rollback",
+        "xtask/src/new_engine_plan.rs::update_edit"
+      ],
+      "imports": [
+        "xtask/src/new_engine_plan.rs::PlannedEdit::after",
+        "xtask/src/new_engine_plan.rs::PlannedEdit::before",
+        "xtask/src/new_engine_plan.rs::PlannedEdit::path"
+      ],
+      "name": "PlannedEdit"
+    },
+    "xtask/src/new_engine_plan.rs::PlannedEdit::after": {
+      "filePath": "xtask/src/new_engine_plan.rs",
+      "importedBy": [
+        "xtask/src/new_engine_plan.rs::PlannedEdit",
+        "xtask/src/new_engine_plan.rs::apply",
+        "xtask/src/new_engine_plan.rs::create_edit",
+        "xtask/src/new_engine_plan.rs::format_dry_run",
+        "xtask/src/new_engine_plan.rs::update_edit"
+      ],
+      "imports": [],
+      "name": "PlannedEdit::after"
+    },
+    "xtask/src/new_engine_plan.rs::PlannedEdit::before": {
+      "filePath": "xtask/src/new_engine_plan.rs",
+      "importedBy": [
+        "xtask/src/new_engine_plan.rs::PlannedEdit",
+        "xtask/src/new_engine_plan.rs::create_edit",
+        "xtask/src/new_engine_plan.rs::format_dry_run",
+        "xtask/src/new_engine_plan.rs::rollback",
+        "xtask/src/new_engine_plan.rs::update_edit"
+      ],
+      "imports": [],
+      "name": "PlannedEdit::before"
+    },
+    "xtask/src/new_engine_plan.rs::PlannedEdit::path": {
+      "filePath": "xtask/src/new_engine_plan.rs",
+      "importedBy": [
+        "xtask/src/new_engine_plan.rs::PlannedEdit",
+        "xtask/src/new_engine_plan.rs::apply",
+        "xtask/src/new_engine_plan.rs::create_edit",
+        "xtask/src/new_engine_plan.rs::format_dry_run",
+        "xtask/src/new_engine_plan.rs::rollback",
+        "xtask/src/new_engine_plan.rs::update_edit"
+      ],
+      "imports": [],
+      "name": "PlannedEdit::path"
+    },
+    "xtask/src/new_engine_plan.rs::apply": {
+      "filePath": "xtask/src/new_engine_plan.rs",
+      "importedBy": [
+        "xtask/src/new_engine.rs::run"
+      ],
+      "imports": [
+        "xtask/src/new_engine_plan.rs::PlannedEdit",
+        "xtask/src/new_engine_plan.rs::PlannedEdit::after",
+        "xtask/src/new_engine_plan.rs::PlannedEdit::path",
+        "xtask/src/new_engine_plan.rs::ensure_dirs",
+        "xtask/src/new_engine_plan.rs::rollback"
+      ],
+      "name": "apply",
+      "namedMethods": [
+        "display",
+        "enumerate",
+        "iter",
+        "join",
+        "len",
+        "new",
+        "parent",
+        "path",
+        "push",
+        "with_capacity",
+        "write"
+      ]
+    },
+    "xtask/src/new_engine_plan.rs::create_edit": {
+      "filePath": "xtask/src/new_engine_plan.rs",
+      "importedBy": [
+        "xtask/src/new_engine_plan.rs::planned_new_files"
+      ],
+      "imports": [
+        "xtask/src/new_engine_plan.rs::PlannedEdit",
+        "xtask/src/new_engine_plan.rs::PlannedEdit::after",
+        "xtask/src/new_engine_plan.rs::PlannedEdit::before",
+        "xtask/src/new_engine_plan.rs::PlannedEdit::path"
+      ],
+      "name": "create_edit",
+      "namedMethods": [
+        "from"
+      ]
+    },
+    "xtask/src/new_engine_plan.rs::ensure_dirs": {
+      "filePath": "xtask/src/new_engine_plan.rs",
+      "importedBy": [
+        "xtask/src/new_engine_plan.rs::apply"
+      ],
+      "imports": [],
+      "name": "ensure_dirs",
+      "namedMethods": [
+        "clone",
+        "create_dir",
+        "exists",
+        "io",
+        "new",
+        "parent",
+        "push",
+        "reverse",
+        "to_path_buf"
+      ]
+    },
+    "xtask/src/new_engine_plan.rs::format_dry_run": {
+      "filePath": "xtask/src/new_engine_plan.rs",
+      "importedBy": [
+        "xtask/src/new_engine.rs::run"
+      ],
+      "imports": [
+        "xtask/src/new_engine_plan.rs::PlannedEdit",
+        "xtask/src/new_engine_plan.rs::PlannedEdit::after",
+        "xtask/src/new_engine_plan.rs::PlannedEdit::before",
+        "xtask/src/new_engine_plan.rs::PlannedEdit::path"
+      ],
+      "name": "format_dry_run",
+      "namedMethods": [
+        "collect",
+        "contains",
+        "is_empty",
+        "lines",
+        "new",
+        "push_str",
+        "to_string_lossy",
+        "trim"
+      ]
+    },
+    "xtask/src/new_engine_plan.rs::next_demo_orders": {
+      "filePath": "xtask/src/new_engine_plan.rs",
+      "importedBy": [
+        "xtask/src/new_engine_plan.rs::plan"
+      ],
+      "imports": [
+        "xtask/src/main.rs::__file_root__"
+      ],
+      "name": "next_demo_orders",
+      "namedMethods": [
+        "filter_map",
+        "iter",
+        "load_demos",
+        "max",
+        "or",
+        "unwrap_or"
+      ]
+    },
+    "xtask/src/new_engine_plan.rs::plan": {
+      "filePath": "xtask/src/new_engine_plan.rs",
+      "importedBy": [
+        "xtask/src/new_engine.rs::run"
+      ],
+      "imports": [
+        "xtask/src/main.rs::__file_root__",
+        "xtask/src/new_engine.rs::EngineSpec",
+        "xtask/src/new_engine.rs::preflight",
+        "xtask/src/new_engine.rs::validate_name",
+        "xtask/src/new_engine.rs::validate_name_syntax",
+        "xtask/src/new_engine_plan.rs::PlannedEdit",
+        "xtask/src/new_engine_plan.rs::next_demo_orders",
+        "xtask/src/new_engine_plan.rs::planned_new_files",
+        "xtask/src/new_engine_plan.rs::planned_registry_updates"
+      ],
+      "name": "plan",
+      "namedMethods": [
+        "extend",
+        "join",
+        "map_err",
+        "read_to_string",
+        "to_string",
+        "unwrap_or_else",
+        "workspace_version"
+      ]
+    },
+    "xtask/src/new_engine_plan.rs::planned_new_files": {
+      "filePath": "xtask/src/new_engine_plan.rs",
+      "importedBy": [
+        "xtask/src/new_engine_plan.rs::plan"
+      ],
+      "imports": [
+        "xtask/src/new_engine.rs::EngineSpec",
+        "xtask/src/new_engine_plan.rs::PlannedEdit",
+        "xtask/src/new_engine_plan.rs::create_edit",
+        "xtask/src/new_engine_templates.rs::engine_error_rs",
+        "xtask/src/new_engine_templates.rs::engine_lib_rs",
+        "xtask/src/new_engine_templates_bridge.rs::bridge_cargo_toml",
+        "xtask/src/new_engine_templates_bridge.rs::bridge_lib_rs",
+        "xtask/src/new_engine_templates_bridge.rs::bridge_tests_rs",
+        "xtask/src/new_engine_templates_demo.rs::site_demo_index_html",
+        "xtask/src/new_engine_templates_demo.rs::site_demo_js",
+        "xtask/src/new_engine_templates_demo.rs::site_demo_toml",
+        "xtask/src/new_engine_templates_meta.rs::engine_capability_toml",
+        "xtask/src/new_engine_templates_meta.rs::engine_cargo_toml",
+        "xtask/src/new_engine_templates_meta.rs::engine_quickstart_rs",
+        "xtask/src/new_engine_templates_meta.rs::engine_tests_rs",
+        "xtask/src/new_engine_templates_meta.rs::engine_timing_inventory_toml",
+        "xtask/src/new_engine_templates_web.rs::changelog_fragment",
+        "xtask/src/new_engine_templates_web.rs::pkg_budget_txt",
+        "xtask/src/new_engine_templates_web.rs::site_engine_js",
+        "xtask/src/new_engine_templates_web.rs::site_engine_test_js",
+        "xtask/src/new_engine_templates_web.rs::site_integration_test_js"
+      ],
+      "name": "planned_new_files",
+      "namedMethods": [
+        "bridge_cargo_toml",
+        "bridge_lib_rs",
+        "bridge_tests_rs",
+        "changelog_fragment",
+        "engine_capability_toml",
+        "engine_cargo_toml",
+        "engine_error_rs",
+        "engine_lib_rs",
+        "engine_quickstart_rs",
+        "engine_tests_rs",
+        "engine_timing_inventory_toml",
+        "pkg_budget_txt",
+        "site_demo_index_html",
+        "site_demo_js",
+        "site_demo_toml",
+        "site_engine_js",
+        "site_engine_test_js",
+        "site_integration_test_js"
+      ]
+    },
+    "xtask/src/new_engine_plan.rs::planned_registry_updates": {
+      "filePath": "xtask/src/new_engine_plan.rs",
+      "importedBy": [
+        "xtask/src/new_engine_plan.rs::plan"
+      ],
+      "imports": [
+        "xtask/src/new_engine.rs::EngineSpec",
+        "xtask/src/new_engine_edits.rs::append_browser_api_section",
+        "xtask/src/new_engine_edits.rs::insert_architecture_md",
+        "xtask/src/new_engine_edits.rs::insert_layer_row",
+        "xtask/src/new_engine_plan.rs::PlannedEdit",
+        "xtask/src/new_engine_plan.rs::update_edit",
+        "xtask/src/new_engine_templates_bridge.rs::bridge_export_names",
+        "xtask/src/new_engine_umbrella.rs::insert_umbrella_lib",
+        "xtask/src/new_engine_umbrella.rs::insert_umbrella_manifest"
+      ],
+      "name": "planned_registry_updates",
+      "namedMethods": [
+        "append_browser_api_section",
+        "blurb",
+        "bridge_export_names",
+        "insert_architecture_md",
+        "insert_layer_row",
+        "insert_umbrella_lib",
+        "insert_umbrella_manifest",
+        "title"
+      ]
+    },
+    "xtask/src/new_engine_plan.rs::rollback": {
+      "filePath": "xtask/src/new_engine_plan.rs",
+      "importedBy": [
+        "xtask/src/new_engine_plan.rs::apply"
+      ],
+      "imports": [
+        "xtask/src/new_engine_plan.rs::PlannedEdit",
+        "xtask/src/new_engine_plan.rs::PlannedEdit::before",
+        "xtask/src/new_engine_plan.rs::PlannedEdit::path"
+      ],
+      "name": "rollback",
+      "namedMethods": [
+        "iter",
+        "join",
+        "remove_dir",
+        "remove_file",
+        "rev",
+        "write"
+      ]
+    },
+    "xtask/src/new_engine_plan.rs::update_edit": {
+      "filePath": "xtask/src/new_engine_plan.rs",
+      "importedBy": [
+        "xtask/src/new_engine_plan.rs::planned_registry_updates"
+      ],
+      "imports": [
+        "xtask/src/new_engine_plan.rs::PlannedEdit",
+        "xtask/src/new_engine_plan.rs::PlannedEdit::after",
+        "xtask/src/new_engine_plan.rs::PlannedEdit::before",
+        "xtask/src/new_engine_plan.rs::PlannedEdit::path"
+      ],
+      "name": "update_edit",
+      "namedMethods": [
+        "from",
+        "join",
+        "map_err",
+        "read_to_string"
+      ]
+    },
+    "xtask/src/new_engine_templates.rs::ENGINE_LIB_RS": {
+      "filePath": "xtask/src/new_engine_templates.rs",
+      "importedBy": [
+        "xtask/src/new_engine_templates.rs::engine_lib_rs"
+      ],
+      "imports": [],
+      "name": "ENGINE_LIB_RS"
+    },
+    "xtask/src/new_engine_templates.rs::engine_error_rs": {
+      "filePath": "xtask/src/new_engine_templates.rs",
+      "importedBy": [
+        "xtask/src/new_engine_plan.rs::planned_new_files"
+      ],
+      "imports": [
+        "xtask/src/new_engine.rs::EngineSpec",
+        "xtask/src/new_engine_templates.rs::render"
+      ],
+      "name": "engine_error_rs"
+    },
+    "xtask/src/new_engine_templates.rs::engine_lib_rs": {
+      "filePath": "xtask/src/new_engine_templates.rs",
+      "importedBy": [
+        "xtask/src/new_engine_plan.rs::planned_new_files"
+      ],
+      "imports": [
+        "xtask/src/new_engine.rs::EngineSpec",
+        "xtask/src/new_engine_templates.rs::ENGINE_LIB_RS",
+        "xtask/src/new_engine_templates.rs::render"
+      ],
+      "name": "engine_lib_rs"
+    },
+    "xtask/src/new_engine_templates.rs::render": {
+      "filePath": "xtask/src/new_engine_templates.rs",
+      "importedBy": [
+        "xtask/src/new_engine_templates.rs::engine_error_rs",
+        "xtask/src/new_engine_templates.rs::engine_lib_rs",
+        "xtask/src/new_engine_templates_bridge.rs::bridge_cargo_toml",
+        "xtask/src/new_engine_templates_bridge.rs::bridge_lib_rs",
+        "xtask/src/new_engine_templates_bridge.rs::bridge_tests_rs",
+        "xtask/src/new_engine_templates_demo.rs::site_demo_index_html",
+        "xtask/src/new_engine_templates_demo.rs::site_demo_js",
+        "xtask/src/new_engine_templates_demo.rs::site_demo_toml",
+        "xtask/src/new_engine_templates_meta.rs::engine_capability_toml",
+        "xtask/src/new_engine_templates_meta.rs::engine_cargo_toml",
+        "xtask/src/new_engine_templates_meta.rs::engine_quickstart_rs",
+        "xtask/src/new_engine_templates_meta.rs::engine_tests_rs",
+        "xtask/src/new_engine_templates_meta.rs::engine_timing_inventory_toml",
+        "xtask/src/new_engine_templates_web.rs::changelog_fragment",
+        "xtask/src/new_engine_templates_web.rs::pkg_budget_txt",
+        "xtask/src/new_engine_templates_web.rs::site_engine_js",
+        "xtask/src/new_engine_templates_web.rs::site_engine_test_js",
+        "xtask/src/new_engine_templates_web.rs::site_integration_test_js"
+      ],
+      "imports": [
+        "xtask/src/new_engine.rs::EngineSpec",
+        "xtask/src/new_engine_edits.rs::pascal_case"
+      ],
+      "name": "render",
+      "namedMethods": [
+        "len",
+        "name",
+        "replace",
+        "to_string"
+      ]
+    },
+    "xtask/src/new_engine_templates_bridge.rs::BRIDGE_CARGO_TOML": {
+      "filePath": "xtask/src/new_engine_templates_bridge.rs",
+      "importedBy": [
+        "xtask/src/new_engine_templates_bridge.rs::bridge_cargo_toml"
+      ],
+      "imports": [],
+      "name": "BRIDGE_CARGO_TOML"
+    },
+    "xtask/src/new_engine_templates_bridge.rs::BRIDGE_LIB_RS": {
+      "filePath": "xtask/src/new_engine_templates_bridge.rs",
+      "importedBy": [
+        "xtask/src/new_engine_templates_bridge.rs::bridge_lib_rs"
+      ],
+      "imports": [],
+      "name": "BRIDGE_LIB_RS"
+    },
+    "xtask/src/new_engine_templates_bridge.rs::bridge_cargo_toml": {
+      "filePath": "xtask/src/new_engine_templates_bridge.rs",
+      "importedBy": [
+        "xtask/src/new_engine_plan.rs::planned_new_files"
+      ],
+      "imports": [
+        "xtask/src/new_engine.rs::EngineSpec",
+        "xtask/src/new_engine_templates.rs::render",
+        "xtask/src/new_engine_templates_bridge.rs::BRIDGE_CARGO_TOML"
+      ],
+      "name": "bridge_cargo_toml"
+    },
+    "xtask/src/new_engine_templates_bridge.rs::bridge_export_names": {
+      "filePath": "xtask/src/new_engine_templates_bridge.rs",
+      "importedBy": [
+        "xtask/src/new_engine_plan.rs::planned_registry_updates"
+      ],
+      "imports": [],
+      "name": "bridge_export_names",
+      "namedMethods": [
+        "sort"
+      ]
+    },
+    "xtask/src/new_engine_templates_bridge.rs::bridge_lib_rs": {
+      "filePath": "xtask/src/new_engine_templates_bridge.rs",
+      "importedBy": [
+        "xtask/src/new_engine_plan.rs::planned_new_files"
+      ],
+      "imports": [
+        "xtask/src/new_engine.rs::EngineSpec",
+        "xtask/src/new_engine_templates.rs::render",
+        "xtask/src/new_engine_templates_bridge.rs::BRIDGE_LIB_RS"
+      ],
+      "name": "bridge_lib_rs"
+    },
+    "xtask/src/new_engine_templates_bridge.rs::bridge_tests_rs": {
+      "filePath": "xtask/src/new_engine_templates_bridge.rs",
+      "importedBy": [
+        "xtask/src/new_engine_plan.rs::planned_new_files"
+      ],
+      "imports": [
+        "xtask/src/new_engine.rs::EngineSpec",
+        "xtask/src/new_engine_templates.rs::render"
+      ],
+      "name": "bridge_tests_rs"
+    },
+    "xtask/src/new_engine_templates_demo.rs::SITE_DEMO_INDEX_HTML": {
+      "filePath": "xtask/src/new_engine_templates_demo.rs",
+      "importedBy": [
+        "xtask/src/new_engine_templates_demo.rs::site_demo_index_html"
+      ],
+      "imports": [],
+      "name": "SITE_DEMO_INDEX_HTML"
+    },
+    "xtask/src/new_engine_templates_demo.rs::SITE_DEMO_JS": {
+      "filePath": "xtask/src/new_engine_templates_demo.rs",
+      "importedBy": [
+        "xtask/src/new_engine_templates_demo.rs::site_demo_js"
+      ],
+      "imports": [],
+      "name": "SITE_DEMO_JS"
+    },
+    "xtask/src/new_engine_templates_demo.rs::SITE_DEMO_TOML": {
+      "filePath": "xtask/src/new_engine_templates_demo.rs",
+      "importedBy": [
+        "xtask/src/new_engine_templates_demo.rs::site_demo_toml"
+      ],
+      "imports": [],
+      "name": "SITE_DEMO_TOML"
+    },
+    "xtask/src/new_engine_templates_demo.rs::site_demo_index_html": {
+      "filePath": "xtask/src/new_engine_templates_demo.rs",
+      "importedBy": [
+        "xtask/src/new_engine_plan.rs::planned_new_files"
+      ],
+      "imports": [
+        "xtask/src/new_engine.rs::EngineSpec",
+        "xtask/src/new_engine_templates.rs::render",
+        "xtask/src/new_engine_templates_demo.rs::SITE_DEMO_INDEX_HTML"
+      ],
+      "name": "site_demo_index_html"
+    },
+    "xtask/src/new_engine_templates_demo.rs::site_demo_js": {
+      "filePath": "xtask/src/new_engine_templates_demo.rs",
+      "importedBy": [
+        "xtask/src/new_engine_plan.rs::planned_new_files"
+      ],
+      "imports": [
+        "xtask/src/new_engine.rs::EngineSpec",
+        "xtask/src/new_engine_templates.rs::render",
+        "xtask/src/new_engine_templates_demo.rs::SITE_DEMO_JS"
+      ],
+      "name": "site_demo_js"
+    },
+    "xtask/src/new_engine_templates_demo.rs::site_demo_toml": {
+      "filePath": "xtask/src/new_engine_templates_demo.rs",
+      "importedBy": [
+        "xtask/src/new_engine_plan.rs::planned_new_files"
+      ],
+      "imports": [
+        "xtask/src/new_engine.rs::EngineSpec",
+        "xtask/src/new_engine_templates.rs::render",
+        "xtask/src/new_engine_templates_demo.rs::SITE_DEMO_TOML"
+      ],
+      "name": "site_demo_toml",
+      "namedMethods": [
+        "replace",
+        "to_string"
+      ]
+    },
+    "xtask/src/new_engine_templates_meta.rs::ENGINE_CAPABILITY_TOML": {
+      "filePath": "xtask/src/new_engine_templates_meta.rs",
+      "importedBy": [
+        "xtask/src/new_engine_templates_meta.rs::engine_capability_toml"
+      ],
+      "imports": [],
+      "name": "ENGINE_CAPABILITY_TOML"
+    },
+    "xtask/src/new_engine_templates_meta.rs::ENGINE_CARGO_TOML": {
+      "filePath": "xtask/src/new_engine_templates_meta.rs",
+      "importedBy": [
+        "xtask/src/new_engine_templates_meta.rs::engine_cargo_toml"
+      ],
+      "imports": [],
+      "name": "ENGINE_CARGO_TOML"
+    },
+    "xtask/src/new_engine_templates_meta.rs::ENGINE_QUICKSTART_RS": {
+      "filePath": "xtask/src/new_engine_templates_meta.rs",
+      "importedBy": [
+        "xtask/src/new_engine_templates_meta.rs::engine_quickstart_rs"
+      ],
+      "imports": [],
+      "name": "ENGINE_QUICKSTART_RS"
+    },
+    "xtask/src/new_engine_templates_meta.rs::ENGINE_TESTS_RS": {
+      "filePath": "xtask/src/new_engine_templates_meta.rs",
+      "importedBy": [
+        "xtask/src/new_engine_templates_meta.rs::engine_tests_rs"
+      ],
+      "imports": [],
+      "name": "ENGINE_TESTS_RS"
+    },
+    "xtask/src/new_engine_templates_meta.rs::ENGINE_TIMING_INVENTORY_TOML": {
+      "filePath": "xtask/src/new_engine_templates_meta.rs",
+      "importedBy": [
+        "xtask/src/new_engine_templates_meta.rs::engine_timing_inventory_toml"
+      ],
+      "imports": [],
+      "name": "ENGINE_TIMING_INVENTORY_TOML"
+    },
+    "xtask/src/new_engine_templates_meta.rs::engine_capability_toml": {
+      "filePath": "xtask/src/new_engine_templates_meta.rs",
+      "importedBy": [
+        "xtask/src/new_engine_plan.rs::planned_new_files"
+      ],
+      "imports": [
+        "xtask/src/new_engine.rs::EngineSpec",
+        "xtask/src/new_engine_templates.rs::render",
+        "xtask/src/new_engine_templates_meta.rs::ENGINE_CAPABILITY_TOML"
+      ],
+      "name": "engine_capability_toml"
+    },
+    "xtask/src/new_engine_templates_meta.rs::engine_cargo_toml": {
+      "filePath": "xtask/src/new_engine_templates_meta.rs",
+      "importedBy": [
+        "xtask/src/new_engine_plan.rs::planned_new_files"
+      ],
+      "imports": [
+        "xtask/src/new_engine.rs::EngineSpec",
+        "xtask/src/new_engine_templates.rs::render",
+        "xtask/src/new_engine_templates_meta.rs::ENGINE_CARGO_TOML"
+      ],
+      "name": "engine_cargo_toml"
+    },
+    "xtask/src/new_engine_templates_meta.rs::engine_quickstart_rs": {
+      "filePath": "xtask/src/new_engine_templates_meta.rs",
+      "importedBy": [
+        "xtask/src/new_engine_plan.rs::planned_new_files"
+      ],
+      "imports": [
+        "xtask/src/new_engine.rs::EngineSpec",
+        "xtask/src/new_engine_templates.rs::render",
+        "xtask/src/new_engine_templates_meta.rs::ENGINE_QUICKSTART_RS"
+      ],
+      "name": "engine_quickstart_rs"
+    },
+    "xtask/src/new_engine_templates_meta.rs::engine_tests_rs": {
+      "filePath": "xtask/src/new_engine_templates_meta.rs",
+      "importedBy": [
+        "xtask/src/new_engine_plan.rs::planned_new_files"
+      ],
+      "imports": [
+        "xtask/src/new_engine.rs::EngineSpec",
+        "xtask/src/new_engine_templates.rs::render",
+        "xtask/src/new_engine_templates_meta.rs::ENGINE_TESTS_RS"
+      ],
+      "name": "engine_tests_rs"
+    },
+    "xtask/src/new_engine_templates_meta.rs::engine_timing_inventory_toml": {
+      "filePath": "xtask/src/new_engine_templates_meta.rs",
+      "importedBy": [
+        "xtask/src/new_engine_plan.rs::planned_new_files"
+      ],
+      "imports": [
+        "xtask/src/new_engine.rs::EngineSpec",
+        "xtask/src/new_engine_templates.rs::render",
+        "xtask/src/new_engine_templates_meta.rs::ENGINE_TIMING_INVENTORY_TOML"
+      ],
+      "name": "engine_timing_inventory_toml"
+    },
+    "xtask/src/new_engine_templates_web.rs::CHANGELOG_FRAGMENT": {
+      "filePath": "xtask/src/new_engine_templates_web.rs",
+      "importedBy": [
+        "xtask/src/new_engine_templates_web.rs::changelog_fragment"
+      ],
+      "imports": [],
+      "name": "CHANGELOG_FRAGMENT"
+    },
+    "xtask/src/new_engine_templates_web.rs::PKG_BUDGET_TXT": {
+      "filePath": "xtask/src/new_engine_templates_web.rs",
+      "importedBy": [
+        "xtask/src/new_engine_templates_web.rs::pkg_budget_txt"
+      ],
+      "imports": [],
+      "name": "PKG_BUDGET_TXT"
+    },
+    "xtask/src/new_engine_templates_web.rs::SITE_ENGINE_JS": {
+      "filePath": "xtask/src/new_engine_templates_web.rs",
+      "importedBy": [
+        "xtask/src/new_engine_templates_web.rs::site_engine_js"
+      ],
+      "imports": [],
+      "name": "SITE_ENGINE_JS"
+    },
+    "xtask/src/new_engine_templates_web.rs::SITE_ENGINE_TEST_JS": {
+      "filePath": "xtask/src/new_engine_templates_web.rs",
+      "importedBy": [
+        "xtask/src/new_engine_templates_web.rs::site_engine_test_js"
+      ],
+      "imports": [],
+      "name": "SITE_ENGINE_TEST_JS"
+    },
+    "xtask/src/new_engine_templates_web.rs::SITE_INTEGRATION_TEST_JS": {
+      "filePath": "xtask/src/new_engine_templates_web.rs",
+      "importedBy": [
+        "xtask/src/new_engine_templates_web.rs::site_integration_test_js"
+      ],
+      "imports": [],
+      "name": "SITE_INTEGRATION_TEST_JS"
+    },
+    "xtask/src/new_engine_templates_web.rs::changelog_fragment": {
+      "filePath": "xtask/src/new_engine_templates_web.rs",
+      "importedBy": [
+        "xtask/src/new_engine_plan.rs::planned_new_files"
+      ],
+      "imports": [
+        "xtask/src/new_engine.rs::EngineSpec",
+        "xtask/src/new_engine_templates.rs::render",
+        "xtask/src/new_engine_templates_web.rs::CHANGELOG_FRAGMENT"
+      ],
+      "name": "changelog_fragment"
+    },
+    "xtask/src/new_engine_templates_web.rs::pkg_budget_txt": {
+      "filePath": "xtask/src/new_engine_templates_web.rs",
+      "importedBy": [
+        "xtask/src/new_engine_plan.rs::planned_new_files"
+      ],
+      "imports": [
+        "xtask/src/new_engine.rs::EngineSpec",
+        "xtask/src/new_engine_templates.rs::render",
+        "xtask/src/new_engine_templates_web.rs::PKG_BUDGET_TXT"
+      ],
+      "name": "pkg_budget_txt"
+    },
+    "xtask/src/new_engine_templates_web.rs::site_engine_js": {
+      "filePath": "xtask/src/new_engine_templates_web.rs",
+      "importedBy": [
+        "xtask/src/new_engine_plan.rs::planned_new_files"
+      ],
+      "imports": [
+        "xtask/src/new_engine.rs::EngineSpec",
+        "xtask/src/new_engine_templates.rs::render",
+        "xtask/src/new_engine_templates_web.rs::SITE_ENGINE_JS"
+      ],
+      "name": "site_engine_js"
+    },
+    "xtask/src/new_engine_templates_web.rs::site_engine_test_js": {
+      "filePath": "xtask/src/new_engine_templates_web.rs",
+      "importedBy": [
+        "xtask/src/new_engine_plan.rs::planned_new_files"
+      ],
+      "imports": [
+        "xtask/src/new_engine.rs::EngineSpec",
+        "xtask/src/new_engine_templates.rs::render",
+        "xtask/src/new_engine_templates_web.rs::SITE_ENGINE_TEST_JS"
+      ],
+      "name": "site_engine_test_js"
+    },
+    "xtask/src/new_engine_templates_web.rs::site_integration_test_js": {
+      "filePath": "xtask/src/new_engine_templates_web.rs",
+      "importedBy": [
+        "xtask/src/new_engine_plan.rs::planned_new_files"
+      ],
+      "imports": [
+        "xtask/src/new_engine.rs::EngineSpec",
+        "xtask/src/new_engine_templates.rs::render",
+        "xtask/src/new_engine_templates_web.rs::SITE_INTEGRATION_TEST_JS"
+      ],
+      "name": "site_integration_test_js"
+    },
+    "xtask/src/new_engine_umbrella.rs::format_prelude_use_block": {
+      "filePath": "xtask/src/new_engine_umbrella.rs",
+      "importedBy": [
+        "xtask/src/new_engine_umbrella.rs::insert_umbrella_prelude"
+      ],
+      "imports": [
+        "xtask/src/new_engine_edits.rs::pascal_case"
+      ],
+      "name": "format_prelude_use_block",
+      "namedMethods": [
+        "len",
+        "push",
+        "to_string"
+      ]
+    },
+    "xtask/src/new_engine_umbrella.rs::insert_umbrella_dependency": {
+      "filePath": "xtask/src/new_engine_umbrella.rs",
+      "importedBy": [
+        "xtask/src/new_engine_umbrella.rs::insert_umbrella_manifest"
+      ],
+      "imports": [
+        "xtask/src/new_engine_edits.rs::join_lines"
+      ],
+      "name": "insert_umbrella_dependency",
+      "namedMethods": [
+        "collect",
+        "ends_with",
+        "enumerate",
+        "insert",
+        "is_none",
+        "iter",
+        "len",
+        "lines",
+        "map",
+        "map_or",
+        "ok_or_else",
+        "or_else",
+        "position",
+        "skip",
+        "split_once",
+        "starts_with",
+        "take",
+        "to_string",
+        "trim",
+        "unwrap_or"
+      ]
+    },
+    "xtask/src/new_engine_umbrella.rs::insert_umbrella_feature": {
+      "filePath": "xtask/src/new_engine_umbrella.rs",
+      "importedBy": [
+        "xtask/src/new_engine_umbrella.rs::insert_umbrella_manifest"
+      ],
+      "imports": [
+        "xtask/src/new_engine_edits.rs::join_lines"
+      ],
+      "name": "insert_umbrella_feature",
+      "namedMethods": [
+        "collect",
+        "ends_with",
+        "enumerate",
+        "insert",
+        "is_none",
+        "iter",
+        "len",
+        "lines",
+        "map",
+        "map_or",
+        "ok_or_else",
+        "or",
+        "or_else",
+        "position",
+        "skip",
+        "split_once",
+        "starts_with",
+        "take",
+        "to_string",
+        "trim",
+        "unwrap_or"
+      ]
+    },
+    "xtask/src/new_engine_umbrella.rs::insert_umbrella_lib": {
+      "filePath": "xtask/src/new_engine_umbrella.rs",
+      "importedBy": [
+        "xtask/src/new_engine_edits.rs::__file_root__",
+        "xtask/src/new_engine_plan.rs::planned_registry_updates"
+      ],
+      "imports": [
+        "xtask/src/new_engine_umbrella.rs::insert_umbrella_prelude",
+        "xtask/src/new_engine_umbrella.rs::insert_umbrella_reexport"
+      ],
+      "name": "insert_umbrella_lib",
+      "namedMethods": [
+        "contains"
+      ]
+    },
+    "xtask/src/new_engine_umbrella.rs::insert_umbrella_manifest": {
+      "filePath": "xtask/src/new_engine_umbrella.rs",
+      "importedBy": [
+        "xtask/src/new_engine_edits.rs::__file_root__",
+        "xtask/src/new_engine_plan.rs::planned_registry_updates"
+      ],
+      "imports": [
+        "xtask/src/new_engine_umbrella.rs::insert_umbrella_dependency",
+        "xtask/src/new_engine_umbrella.rs::insert_umbrella_feature",
+        "xtask/src/new_engine_umbrella.rs::insert_umbrella_std"
+      ],
+      "name": "insert_umbrella_manifest",
+      "namedMethods": [
+        "any",
+        "contains",
+        "lines",
+        "starts_with",
+        "trim_start"
+      ]
+    },
+    "xtask/src/new_engine_umbrella.rs::insert_umbrella_prelude": {
+      "filePath": "xtask/src/new_engine_umbrella.rs",
+      "importedBy": [
+        "xtask/src/new_engine_umbrella.rs::insert_umbrella_lib"
+      ],
+      "imports": [
+        "xtask/src/new_engine_edits.rs::join_lines",
+        "xtask/src/new_engine_umbrella.rs::format_prelude_use_block",
+        "xtask/src/new_engine_umbrella.rs::locate_prelude_engine_bounds"
+      ],
+      "name": "insert_umbrella_prelude",
+      "namedMethods": [
+        "and_then",
+        "collect",
+        "ends_with",
+        "enumerate",
+        "extend",
+        "iter",
+        "len",
+        "lines",
+        "push",
+        "skip",
+        "strip_prefix",
+        "strip_suffix",
+        "take",
+        "to_string",
+        "trim",
+        "with_capacity"
+      ]
+    },
+    "xtask/src/new_engine_umbrella.rs::insert_umbrella_reexport": {
+      "filePath": "xtask/src/new_engine_umbrella.rs",
+      "importedBy": [
+        "xtask/src/new_engine_umbrella.rs::insert_umbrella_lib"
+      ],
+      "imports": [
+        "xtask/src/new_engine_edits.rs::join_lines"
+      ],
+      "name": "insert_umbrella_reexport",
+      "namedMethods": [
+        "append",
+        "collect",
+        "ends_with",
+        "iter",
+        "len",
+        "lines",
+        "map",
+        "new",
+        "ok_or_else",
+        "or_else",
+        "position",
+        "push",
+        "starts_with",
+        "to_string",
+        "trim",
+        "trim_start",
+        "with_capacity"
+      ]
+    },
+    "xtask/src/new_engine_umbrella.rs::insert_umbrella_std": {
+      "filePath": "xtask/src/new_engine_umbrella.rs",
+      "importedBy": [
+        "xtask/src/new_engine_umbrella.rs::insert_umbrella_manifest"
+      ],
+      "imports": [
+        "xtask/src/new_engine_edits.rs::join_lines"
+      ],
+      "name": "insert_umbrella_std",
+      "namedMethods": [
+        "any",
+        "collect",
+        "contains",
+        "ends_with",
+        "extend",
+        "iter",
+        "join",
+        "len",
+        "lines",
+        "map",
+        "ok_or_else",
+        "position",
+        "push",
+        "skip",
+        "sort",
+        "split",
+        "starts_with",
+        "step_by",
+        "to_string",
+        "trim_start",
+        "with_capacity"
+      ]
+    },
+    "xtask/src/new_engine_umbrella.rs::locate_prelude_engine_bounds": {
+      "filePath": "xtask/src/new_engine_umbrella.rs",
+      "importedBy": [
+        "xtask/src/new_engine_umbrella.rs::insert_umbrella_prelude"
+      ],
+      "imports": [],
+      "name": "locate_prelude_engine_bounds",
+      "namedMethods": [
+        "enumerate",
+        "is_empty",
+        "iter",
+        "map",
+        "ok_or_else",
+        "position",
+        "skip",
+        "take",
+        "to_string",
+        "trim"
       ]
     },
     "xtask/src/png_decode.rs::PNG_SIG": {
@@ -12815,6 +14183,7 @@
       "filePath": "xtask/src/release.rs",
       "importedBy": [
         "xtask/src/main.rs::main",
+        "xtask/src/new_engine.rs::run",
         "xtask/src/release.rs::changelog_section",
         "xtask/src/release.rs::commit_folded_changelog",
         "xtask/src/release.rs::prepare_release_changelog",
@@ -12972,6 +14341,7 @@
       "filePath": "xtask/src/release.rs",
       "importedBy": [
         "xtask/src/main.rs::main",
+        "xtask/src/new_engine.rs::run",
         "xtask/src/release.rs::check_workspace_version",
         "xtask/src/release.rs::demos",
         "xtask/src/release.rs::run",
@@ -13057,6 +14427,7 @@
       "filePath": "xtask/src/release.rs",
       "importedBy": [
         "xtask/src/main.rs::main",
+        "xtask/src/new_engine.rs::run",
         "xtask/src/release.rs::demos"
       ],
       "imports": [
@@ -21934,6 +23305,16 @@
         "xtask/src/import_prim.rs",
         "xtask/src/libtest_output.rs",
         "xtask/src/main_tests.rs",
+        "xtask/src/new_engine.rs",
+        "xtask/src/new_engine_edits.rs",
+        "xtask/src/new_engine_plan.rs",
+        "xtask/src/new_engine_templates.rs",
+        "xtask/src/new_engine_templates_bridge.rs",
+        "xtask/src/new_engine_templates_demo.rs",
+        "xtask/src/new_engine_templates_meta.rs",
+        "xtask/src/new_engine_templates_web.rs",
+        "xtask/src/new_engine_tests.rs",
+        "xtask/src/new_engine_umbrella.rs",
         "xtask/src/png_decode.rs",
         "xtask/src/publish.rs",
         "xtask/src/realism.rs",
@@ -21991,6 +23372,13 @@
         "xtask/src/import_prim_tests.rs",
         "xtask/src/import_prim_tests.rs",
         "xtask/src/main_tests.rs",
+        "xtask/src/new_engine.rs",
+        "xtask/src/new_engine.rs",
+        "xtask/src/new_engine.rs",
+        "xtask/src/new_engine.rs",
+        "xtask/src/new_engine_plan.rs",
+        "xtask/src/new_engine_plan.rs",
+        "xtask/src/new_engine_tests.rs",
         "xtask/src/publish.rs",
         "xtask/src/realism_tests.rs",
         "xtask/src/release.rs",
@@ -22034,6 +23422,17 @@
         "xtask/src/libtest_output.rs",
         "xtask/src/libtest_output.rs",
         "xtask/src/main_tests.rs",
+        "xtask/src/new_engine.rs",
+        "xtask/src/new_engine.rs",
+        "xtask/src/new_engine_edits.rs",
+        "xtask/src/new_engine_plan.rs",
+        "xtask/src/new_engine_templates.rs",
+        "xtask/src/new_engine_templates_bridge.rs",
+        "xtask/src/new_engine_templates_demo.rs",
+        "xtask/src/new_engine_templates_meta.rs",
+        "xtask/src/new_engine_templates_web.rs",
+        "xtask/src/new_engine_tests.rs",
+        "xtask/src/new_engine_umbrella.rs",
         "xtask/src/png_decode.rs",
         "xtask/src/publish.rs",
         "xtask/src/publish.rs",
@@ -22093,6 +23492,7 @@
         "xtask/src/bake_tests.rs",
         "xtask/src/budget_restore.rs",
         "xtask/src/main_tests.rs",
+        "xtask/src/new_engine_tests.rs",
         "xtask/src/realism_tests.rs",
         "xtask/src/wasm_size_reduction.rs",
         "xtask/src/webgpu_prototype_tests.rs"
@@ -22117,6 +23517,318 @@
         "unwrap_err"
       ]
     },
+    "xtask/src/new_engine.rs": {
+      "declaredBy": [
+        "xtask/src/main.rs"
+      ],
+      "importedBy": [
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/new_engine_plan.rs",
+        "xtask/src/new_engine_plan.rs",
+        "xtask/src/new_engine_plan.rs",
+        "xtask/src/new_engine_plan.rs",
+        "xtask/src/new_engine_templates.rs",
+        "xtask/src/new_engine_templates_bridge.rs",
+        "xtask/src/new_engine_templates_demo.rs",
+        "xtask/src/new_engine_templates_meta.rs",
+        "xtask/src/new_engine_templates_web.rs",
+        "xtask/src/new_engine_tests.rs",
+        "xtask/src/new_engine_tests.rs",
+        "xtask/src/new_engine_tests.rs",
+        "xtask/src/new_engine_tests.rs",
+        "xtask/src/new_engine_tests.rs"
+      ],
+      "imports": [
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/new_engine_edits.rs",
+        "xtask/src/new_engine_edits.rs",
+        "xtask/src/new_engine_plan.rs",
+        "xtask/src/new_engine_plan.rs",
+        "xtask/src/new_engine_plan.rs",
+        "xtask/src/new_engine_plan.rs",
+        "xtask/src/release.rs",
+        "xtask/src/release.rs",
+        "xtask/src/release.rs",
+        "xtask/src/release.rs"
+      ]
+    },
+    "xtask/src/new_engine_edits.rs": {
+      "declaredBy": [
+        "xtask/src/main.rs"
+      ],
+      "importedBy": [
+        "xtask/src/main.rs",
+        "xtask/src/new_engine.rs",
+        "xtask/src/new_engine.rs",
+        "xtask/src/new_engine_plan.rs",
+        "xtask/src/new_engine_plan.rs",
+        "xtask/src/new_engine_plan.rs",
+        "xtask/src/new_engine_plan.rs",
+        "xtask/src/new_engine_templates.rs",
+        "xtask/src/new_engine_tests.rs",
+        "xtask/src/new_engine_tests.rs",
+        "xtask/src/new_engine_tests.rs",
+        "xtask/src/new_engine_tests.rs",
+        "xtask/src/new_engine_umbrella.rs",
+        "xtask/src/new_engine_umbrella.rs"
+      ],
+      "imports": [
+        "xtask/src/new_engine_umbrella.rs",
+        "xtask/src/new_engine_umbrella.rs"
+      ],
+      "namedMethods": [
+        "any",
+        "as_str",
+        "collect",
+        "contains",
+        "ends_with",
+        "is_empty",
+        "iter",
+        "join",
+        "lines",
+        "map",
+        "new",
+        "push",
+        "push_str",
+        "sort_unstable",
+        "starts_with",
+        "to_string",
+        "trim_end_matches"
+      ]
+    },
+    "xtask/src/new_engine_plan.rs": {
+      "declaredBy": [
+        "xtask/src/main.rs"
+      ],
+      "importedBy": [
+        "xtask/src/main.rs",
+        "xtask/src/new_engine.rs",
+        "xtask/src/new_engine.rs",
+        "xtask/src/new_engine.rs",
+        "xtask/src/new_engine.rs",
+        "xtask/src/new_engine_tests.rs",
+        "xtask/src/new_engine_tests.rs",
+        "xtask/src/new_engine_tests.rs",
+        "xtask/src/new_engine_tests.rs"
+      ],
+      "imports": [
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/new_engine.rs",
+        "xtask/src/new_engine.rs",
+        "xtask/src/new_engine.rs",
+        "xtask/src/new_engine.rs",
+        "xtask/src/new_engine_edits.rs",
+        "xtask/src/new_engine_edits.rs",
+        "xtask/src/new_engine_edits.rs",
+        "xtask/src/new_engine_edits.rs",
+        "xtask/src/new_engine_templates.rs",
+        "xtask/src/new_engine_templates.rs",
+        "xtask/src/new_engine_templates.rs",
+        "xtask/src/new_engine_templates_bridge.rs",
+        "xtask/src/new_engine_templates_bridge.rs",
+        "xtask/src/new_engine_templates_bridge.rs",
+        "xtask/src/new_engine_templates_bridge.rs",
+        "xtask/src/new_engine_templates_bridge.rs",
+        "xtask/src/new_engine_templates_demo.rs",
+        "xtask/src/new_engine_templates_demo.rs",
+        "xtask/src/new_engine_templates_demo.rs",
+        "xtask/src/new_engine_templates_demo.rs",
+        "xtask/src/new_engine_templates_meta.rs",
+        "xtask/src/new_engine_templates_meta.rs",
+        "xtask/src/new_engine_templates_meta.rs",
+        "xtask/src/new_engine_templates_meta.rs",
+        "xtask/src/new_engine_templates_meta.rs",
+        "xtask/src/new_engine_templates_meta.rs",
+        "xtask/src/new_engine_templates_web.rs",
+        "xtask/src/new_engine_templates_web.rs",
+        "xtask/src/new_engine_templates_web.rs",
+        "xtask/src/new_engine_templates_web.rs",
+        "xtask/src/new_engine_templates_web.rs",
+        "xtask/src/new_engine_templates_web.rs",
+        "xtask/src/new_engine_umbrella.rs",
+        "xtask/src/new_engine_umbrella.rs"
+      ]
+    },
+    "xtask/src/new_engine_templates.rs": {
+      "declaredBy": [
+        "xtask/src/main.rs"
+      ],
+      "importedBy": [
+        "xtask/src/main.rs",
+        "xtask/src/new_engine_plan.rs",
+        "xtask/src/new_engine_plan.rs",
+        "xtask/src/new_engine_plan.rs",
+        "xtask/src/new_engine_templates_bridge.rs",
+        "xtask/src/new_engine_templates_demo.rs",
+        "xtask/src/new_engine_templates_meta.rs",
+        "xtask/src/new_engine_templates_web.rs",
+        "xtask/src/new_engine_tests.rs",
+        "xtask/src/new_engine_tests.rs",
+        "xtask/src/new_engine_tests.rs"
+      ],
+      "imports": [
+        "xtask/src/new_engine.rs",
+        "xtask/src/new_engine_edits.rs"
+      ]
+    },
+    "xtask/src/new_engine_templates_bridge.rs": {
+      "declaredBy": [
+        "xtask/src/main.rs"
+      ],
+      "importedBy": [
+        "xtask/src/main.rs",
+        "xtask/src/new_engine_plan.rs",
+        "xtask/src/new_engine_plan.rs",
+        "xtask/src/new_engine_plan.rs",
+        "xtask/src/new_engine_plan.rs",
+        "xtask/src/new_engine_plan.rs",
+        "xtask/src/new_engine_tests.rs",
+        "xtask/src/new_engine_tests.rs",
+        "xtask/src/new_engine_tests.rs",
+        "xtask/src/new_engine_tests.rs"
+      ],
+      "imports": [
+        "xtask/src/new_engine.rs",
+        "xtask/src/new_engine_templates.rs"
+      ]
+    },
+    "xtask/src/new_engine_templates_demo.rs": {
+      "declaredBy": [
+        "xtask/src/main.rs"
+      ],
+      "importedBy": [
+        "xtask/src/main.rs",
+        "xtask/src/new_engine_plan.rs",
+        "xtask/src/new_engine_plan.rs",
+        "xtask/src/new_engine_plan.rs",
+        "xtask/src/new_engine_plan.rs",
+        "xtask/src/new_engine_tests.rs",
+        "xtask/src/new_engine_tests.rs",
+        "xtask/src/new_engine_tests.rs"
+      ],
+      "imports": [
+        "xtask/src/new_engine.rs",
+        "xtask/src/new_engine_templates.rs"
+      ]
+    },
+    "xtask/src/new_engine_templates_meta.rs": {
+      "declaredBy": [
+        "xtask/src/main.rs"
+      ],
+      "importedBy": [
+        "xtask/src/main.rs",
+        "xtask/src/new_engine_plan.rs",
+        "xtask/src/new_engine_plan.rs",
+        "xtask/src/new_engine_plan.rs",
+        "xtask/src/new_engine_plan.rs",
+        "xtask/src/new_engine_plan.rs",
+        "xtask/src/new_engine_plan.rs",
+        "xtask/src/new_engine_tests.rs",
+        "xtask/src/new_engine_tests.rs",
+        "xtask/src/new_engine_tests.rs",
+        "xtask/src/new_engine_tests.rs",
+        "xtask/src/new_engine_tests.rs"
+      ],
+      "imports": [
+        "xtask/src/new_engine.rs",
+        "xtask/src/new_engine_templates.rs"
+      ]
+    },
+    "xtask/src/new_engine_templates_web.rs": {
+      "declaredBy": [
+        "xtask/src/main.rs"
+      ],
+      "importedBy": [
+        "xtask/src/main.rs",
+        "xtask/src/new_engine_plan.rs",
+        "xtask/src/new_engine_plan.rs",
+        "xtask/src/new_engine_plan.rs",
+        "xtask/src/new_engine_plan.rs",
+        "xtask/src/new_engine_plan.rs",
+        "xtask/src/new_engine_plan.rs",
+        "xtask/src/new_engine_tests.rs",
+        "xtask/src/new_engine_tests.rs",
+        "xtask/src/new_engine_tests.rs",
+        "xtask/src/new_engine_tests.rs",
+        "xtask/src/new_engine_tests.rs"
+      ],
+      "imports": [
+        "xtask/src/new_engine.rs",
+        "xtask/src/new_engine_templates.rs"
+      ]
+    },
+    "xtask/src/new_engine_tests.rs": {
+      "declaredBy": [
+        "xtask/src/main.rs"
+      ],
+      "importedBy": [
+        "xtask/src/main.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "xtask/src/main.rs",
+        "xtask/src/new_engine.rs",
+        "xtask/src/new_engine.rs",
+        "xtask/src/new_engine.rs",
+        "xtask/src/new_engine.rs",
+        "xtask/src/new_engine.rs",
+        "xtask/src/new_engine_edits.rs",
+        "xtask/src/new_engine_edits.rs",
+        "xtask/src/new_engine_edits.rs",
+        "xtask/src/new_engine_edits.rs",
+        "xtask/src/new_engine_plan.rs",
+        "xtask/src/new_engine_plan.rs",
+        "xtask/src/new_engine_plan.rs",
+        "xtask/src/new_engine_plan.rs",
+        "xtask/src/new_engine_templates.rs",
+        "xtask/src/new_engine_templates.rs",
+        "xtask/src/new_engine_templates.rs",
+        "xtask/src/new_engine_templates_bridge.rs",
+        "xtask/src/new_engine_templates_bridge.rs",
+        "xtask/src/new_engine_templates_bridge.rs",
+        "xtask/src/new_engine_templates_bridge.rs",
+        "xtask/src/new_engine_templates_demo.rs",
+        "xtask/src/new_engine_templates_demo.rs",
+        "xtask/src/new_engine_templates_demo.rs",
+        "xtask/src/new_engine_templates_meta.rs",
+        "xtask/src/new_engine_templates_meta.rs",
+        "xtask/src/new_engine_templates_meta.rs",
+        "xtask/src/new_engine_templates_meta.rs",
+        "xtask/src/new_engine_templates_meta.rs",
+        "xtask/src/new_engine_templates_web.rs",
+        "xtask/src/new_engine_templates_web.rs",
+        "xtask/src/new_engine_templates_web.rs",
+        "xtask/src/new_engine_templates_web.rs",
+        "xtask/src/new_engine_templates_web.rs",
+        "xtask/src/new_engine_umbrella.rs",
+        "xtask/src/new_engine_umbrella.rs",
+        "xtask/src/publish.rs"
+      ]
+    },
+    "xtask/src/new_engine_umbrella.rs": {
+      "declaredBy": [
+        "xtask/src/main.rs"
+      ],
+      "importedBy": [
+        "xtask/src/main.rs",
+        "xtask/src/new_engine_edits.rs",
+        "xtask/src/new_engine_edits.rs",
+        "xtask/src/new_engine_plan.rs",
+        "xtask/src/new_engine_plan.rs",
+        "xtask/src/new_engine_tests.rs",
+        "xtask/src/new_engine_tests.rs"
+      ],
+      "imports": [
+        "xtask/src/new_engine_edits.rs",
+        "xtask/src/new_engine_edits.rs"
+      ]
+    },
     "xtask/src/png_decode.rs": {
       "declaredBy": [
         "xtask/src/main.rs"
@@ -22132,7 +23844,6 @@
     },
     "xtask/src/publish.rs": {
       "declaredBy": [
-        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "declaresModules": [
@@ -22143,10 +23854,7 @@
         "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
+        "xtask/src/new_engine_tests.rs",
         "xtask/src/publish_tests.rs",
         "xtask/src/publish_tests.rs",
         "xtask/src/publish_tests.rs",
@@ -22171,7 +23879,6 @@
         "xtask/src/publish_tests.rs",
         "xtask/src/publish_tests.rs",
         "xtask/src/publish_tests.rs",
-        "xtask/src/release_tests.rs",
         "xtask/src/release_tests.rs"
       ],
       "imports": [
@@ -22684,6 +24391,10 @@
         "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
+        "xtask/src/new_engine.rs",
+        "xtask/src/new_engine.rs",
+        "xtask/src/new_engine.rs",
+        "xtask/src/new_engine.rs",
         "xtask/src/release_tests.rs",
         "xtask/src/release_tests.rs",
         "xtask/src/release_tests.rs",

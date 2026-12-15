@@ -48,7 +48,7 @@ pub mod render_budget_gate;
 pub mod static_checks;
 pub mod test_descriptions;
 pub mod timing_budget;
-mod timing_inventory;
+pub mod timing_inventory;
 pub mod wasm_budget;
 mod wasm_budget_files;
 

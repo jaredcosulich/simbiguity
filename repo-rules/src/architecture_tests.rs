@@ -614,4 +614,49 @@ mod tests {
         assert!(!code.contains("mod tests"));
         assert_eq!(without_test_module("fn a() {}\n"), "fn a() {}\n");
     }
+
+    /// Every layer group in `LAYER_TABLE` stays alphabetically sorted so
+    /// parallel engine branches insert at different lines instead of colliding
+    /// at the tail of the table.
+    #[test]
+    fn layer_table_rows_are_sorted_within_each_layer() {
+        let src = std::fs::read_to_string(crate::repo_root().join("repo-rules/src/layers.rs"))
+            .expect("repo-rules/src/layers.rs is readable");
+        let entries =
+            crate::layers::parse_layer_table_source(&src).expect("LAYER_TABLE parses cleanly");
+        let violations = crate::layers::unsorted_layer_rows(&entries);
+        assert!(
+            violations.is_empty(),
+            "LAYER_TABLE rows must be sorted within each layer:\n  {}",
+            violations.join("\n  ")
+        );
+    }
+
+    /// `parse_layer_table_source` and `unsorted_layer_rows` parse fixture
+    /// tables, report out-of-order entries, and reject malformed declarations.
+    #[test]
+    fn parse_layer_table_source_and_unsorted_rows_detect_out_of_order() {
+        let good = r#"
+pub const LAYER_TABLE: &[(&str, Layer)] = &[
+    ("simbiguity-alpha", Layer::Engine),
+    ("simbiguity-beta", Layer::Engine),
+    ("simbiguity-anim", Layer::Presentation),
+];
+"#;
+        let parsed = crate::layers::parse_layer_table_source(good).expect("valid fixture");
+        assert_eq!(parsed.len(), 3);
+        assert!(crate::layers::unsorted_layer_rows(&parsed).is_empty());
+
+        let bad = r#"
+pub const LAYER_TABLE: &[(&str, Layer)] = &[
+    ("simbiguity-zeta", Layer::Engine),
+    ("simbiguity-alpha", Layer::Engine),
+];
+"#;
+        let bad_parsed = crate::layers::parse_layer_table_source(bad).expect("parses unsorted");
+        let violations = crate::layers::unsorted_layer_rows(&bad_parsed);
+        assert_eq!(violations.len(), 1);
+        assert!(violations[0].contains("simbiguity-alpha"));
+        assert!(crate::layers::parse_layer_table_source("fn nope() {}").is_err());
+    }
 }

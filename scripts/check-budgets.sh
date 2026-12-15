@@ -13,7 +13,26 @@ extract_bridges() {
     echo "ERROR: Could not find bridges list in $e_build_script" >&2
     exit 1
   fi
-  printf '%s\n' "$e_bridges"
+  case "$e_bridges" in
+    *crates/\*-wasm*)
+      e_root="$(cd "$(dirname "$e_build_script")/.." && pwd)"
+      e_found=""
+      for e_manifest in "$e_root"/crates/*-wasm/Cargo.toml; do
+        if [ -f "$e_manifest" ]; then
+          e_found="$e_found $(basename "$(dirname "$e_manifest")")"
+        fi
+      done
+      e_found="${e_found# }"
+      if [ -z "$e_found" ]; then
+        echo "ERROR: No bridge crates found under $e_root/crates" >&2
+        exit 1
+      fi
+      printf '%s\n' "$e_found"
+      ;;
+    *)
+      printf '%s\n' "$e_bridges"
+      ;;
+  esac
 }
 
 verify_all_bridges_budgeted() {

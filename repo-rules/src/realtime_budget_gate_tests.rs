@@ -132,6 +132,7 @@ fn realtime_budget_crates_discovers_workspace_crates() {
         crates,
         vec![
             "simbiguity-aeolian".to_string(),
+            "simbiguity-epidemics".to_string(),
             "simbiguity-house-wasm".to_string(),
             "simbiguity-lava".to_string(),
             "simbiguity-life".to_string(),

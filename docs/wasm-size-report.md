@@ -87,6 +87,8 @@
 | `simbiguity_stigmergy_wasm.simd.wasm` | N/A | 84,416 | 86,500 | N/A | N/A | 76,687 | 6,404 |
 | `simbiguity_wildfire_wasm.wasm` | N/A | 178,785 | 182,000 | N/A | N/A | 123,834 | 53,546 |
 | `simbiguity_wildfire_wasm.simd.wasm` | N/A | 183,889 | 187,000 | N/A | N/A | 128,948 | 53,546 |
+| `simbiguity_epidemics_wasm.wasm` | N/A | 90,489 | 94,000 | N/A | N/A | 83,921 | 5,222 |
+| `simbiguity_epidemics_wasm.simd.wasm` | N/A | 89,535 | 93,000 | N/A | N/A | 82,977 | 5,222 |
 
 ### Contributors & unused-code flags (every budgeted file)
 
@@ -1021,6 +1023,28 @@
   - `simbiguity_terrain::hillslope::relax_talus`: 4,785 B
   - `<simbiguity_wildfire_wasm::scenes::WildfireScene>::build`: 4,437 B
 - **Unused / bloat flags:** core::fmt/float/panic machinery (5013 B: fmt=3106, float=0, panic=1907); repeated generic monomorphizations (~10940 B extra); large static data section (53546 B)
+
+#### `simbiguity_epidemics_wasm.wasm`
+- **Sections:** total 90,489 B stripped (83,921 B code, 5,222 B data; 431/431 functions named)
+- **Top crates (code body):** `core` (31,701 B), `simbiguity_epidemics` (24,878 B), `dlmalloc` (7,970 B), `simbiguity_epidemics_wasm` (7,762 B), `alloc` (4,027 B)
+- **Top functions:**
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`: 5,149 B
+  - `<simbiguity_epidemics_wasm::scene::EpidemicScene>::new`: 3,913 B
+  - `<simbiguity_epidemics::network::sim::NetworkEpidemic>::apply_action`: 2,018 B
+  - `simbiguity_epidemics::network::layout::relax_layout`: 1,650 B
+  - `<simbiguity_epidemics::network::sim::NetworkEpidemic as simbiguity_core::simulation::Simulation>::step`: 1,512 B
+- **Unused / bloat flags:** repeated `core::slice::sort::stable` monomorphizations (~31,308 B extra); zero float formatting or render passes
+
+#### `simbiguity_epidemics_wasm.simd.wasm`
+- **Sections:** total 89,535 B stripped (82,977 B code, 5,222 B data; 429/429 functions named)
+- **Top crates (code body):** `core` (31,701 B), `simbiguity_epidemics` (24,750 B), `dlmalloc` (7,970 B), `simbiguity_epidemics_wasm` (7,710 B), `alloc` (4,027 B)
+- **Top functions:**
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`: 5,149 B
+  - `<simbiguity_epidemics_wasm::scene::EpidemicScene>::new`: 3,913 B
+  - `<simbiguity_epidemics::network::sim::NetworkEpidemic>::apply_action`: 2,018 B
+  - `simbiguity_epidemics::network::layout::relax_layout`: 1,650 B
+  - `<simbiguity_epidemics::network::sim::NetworkEpidemic as simbiguity_core::simulation::Simulation>::step`: 1,512 B
+- **Unused / bloat flags:** repeated `core::slice::sort::stable` monomorphizations (~31,308 B extra); zero float formatting or render passes
 
 ## 2. What shrinks them, and at what cost
 

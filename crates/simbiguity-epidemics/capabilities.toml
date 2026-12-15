@@ -1,0 +1,58 @@
+# What simbiguity-epidemics can do, which demo shows it, and which tests prove it.
+# Read by `cargo run -p xtask -- site-report` for the engine status page.
+
+[[capability]]
+name = "Deterministic SIR & SEIR compartmental models"
+description = "Fixed-step RK4 integration of Kermack–McKendrick SIR and SEIR differential equations with exact population conservation, exact peak-threshold tracking (S = N / R0), exact final-size equation solver (z = 1 − exp(−R0 z)), and herd immunity threshold (1 − 1 / R0)."
+demo = "demos/epidemics/#scene=well-mixed"
+model = "Kermack & McKendrick (1927) well-mixed SIR and SEIR compartmental ODEs with sub-stepped fourth-order Runge–Kutta integration."
+assumptions = [
+    "Homogeneous mixing within the modelled population and constant total population N (no births or non-disease deaths).",
+    "Exponentially distributed infectious (and exposed) periods with constant rates gamma and sigma.",
+]
+valid_range = "Positive population N, non-negative transmission rate beta, positive recovery rate gamma (and positive incubation rate sigma for SEIR)."
+references = [
+    { title = "Kermack & McKendrick, A contribution to the mathematical theory of epidemics, Proc. R. Soc. A 115 (1927)", url = "https://doi.org/10.1098/rspa.1927.0118" },
+    { title = "Anderson & May, Infectious Diseases of Humans: Dynamics and Control, Oxford University Press (1991)", url = "https://global.oup.com/academic/product/infectious-diseases-of-humans-9780198540403" },
+]
+proves = [
+    "tests/acceptance::sir_final_size_r0_two",
+    "tests/acceptance::herd_immunity_threshold_r0_two",
+    "tests/acceptance::sir_population_conserved",
+    "tests/acceptance::epidemic_peaks_when_s_equals_n_over_r0",
+]
+
+[[capability]]
+name = "Stochastic Gillespie SIR for finite populations"
+description = "Seeded exact continuous-time Markov chain SIR (modified next-reaction Gillespie algorithm) capturing early stochastic fade-outs near R0 = 1 and outbreak-size variability in small towns."
+demo = "demos/epidemics/#scene=fizzle"
+model = "Gillespie (1977) / Gibson & Bruck (2000) exact continuous-time Markov chain SIR driven by simbiguity-core's deterministic PCG32 Rng."
+assumptions = [
+    "Well-mixed discrete individuals with exponentially distributed inter-event waiting times.",
+]
+valid_range = "Positive integer population N >= 1, non-negative beta, positive gamma."
+references = [
+    { title = "Gillespie, Exact stochastic simulation of coupled chemical reactions, J. Phys. Chem. 81 (1977)", url = "https://doi.org/10.1021/j100540a008" },
+]
+proves = [
+    "tests/acceptance::gillespie_outbreaks_fizzle_near_threshold",
+    "tests/acceptance::epidemics_deterministic",
+]
+
+[[capability]]
+name = "Contact-network epidemics & vaccination strategies"
+description = "SIR/SEIR spread over Erdős–Rényi random, Barabási–Albert scale-free, Watts–Strogatz small-world, or caller-supplied contact graphs with random, degree-targeted hub, and ring vaccination, case isolation, and timed distancing interventions."
+demo = "demos/epidemics/#scene=vaccination"
+model = "Discrete-individual contact-network SIR/SEIR with deterministic PCG32 seeding, Pastor-Satorras & Vespignani hub-vulnerability dynamics, and cheap spatial/person point queries."
+assumptions = [
+    "Static undirected contact graph with independent per-edge infection hazards within each fixed time step.",
+]
+valid_range = "Any contact graph with >= 1 person, non-negative per-contact transmission rate, positive recovery rate, and coverage/compliance fractions in [0, 1]."
+references = [
+    { title = "Pastor-Satorras & Vespignani, Immunization of complex networks, Phys. Rev. E 65 (2002)", url = "https://doi.org/10.1103/PhysRevE.65.036104" },
+    { title = "Newman, Spread of epidemic disease on networks, Phys. Rev. E 66 (2002)", url = "https://doi.org/10.1103/PhysRevE.66.016128" },
+]
+proves = [
+    "tests/acceptance::targeted_vaccination_beats_random",
+    "tests/acceptance::epidemics_deterministic",
+]

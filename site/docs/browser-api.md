@@ -549,3 +549,11 @@ kelvin, or `0` for CIE daylight (D65).
 | simulation | `wildfire_cut_firebreak`, `wildfire_drop_water`, `wildfire_ignite`, `wildfire_new`, `wildfire_set_moisture`, `wildfire_set_wind`, `wildfire_step` |
 | swimming | `locomotion_swim_eval`, `locomotion_swim_live_init`, `locomotion_swim_live_step` |
 | flight | `locomotion_fly_eval`, `locomotion_fly_live_init`, `locomotion_fly_live_step` |
+
+### epidemics: `simbiguity_epidemics_wasm.wasm`, `engines/epidemics.js`
+
+| Group | Exports |
+|---|---|
+| status | `epidemics_abi_version`, `epidemics_last_error_len`, `epidemics_last_error_ptr`, `epidemics_readouts_len`, `epidemics_readouts_ptr` |
+| simulation | `epidemics_free`, `epidemics_new`, `epidemics_step`, `epidemics_toggle_person` |
+| buffers | `epidemics_cmp_statuses_ptr`, `epidemics_edge_count`, `epidemics_edges_ptr`, `epidemics_ensemble_ptr`, `epidemics_ensemble_runs`, `epidemics_ensemble_stride`, `epidemics_history_len`, `epidemics_history_ptr`, `epidemics_history_stride`, `epidemics_node_count`, `epidemics_node_positions_ptr`, `epidemics_statuses_ptr` |

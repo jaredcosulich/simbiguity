@@ -5851,6 +5851,33 @@
       "runner": "cargo"
     },
     {
+      "description": "Analytical R0, R_eff, herd immunity threshold, and final-size formulas return exact values across regimes and reject invalid inputs.",
+      "file": "crates/simbiguity-epidemics/src/compartments/tests.rs",
+      "format": "cargo",
+      "key": "compartments::tests::analytical_formulas_and_validation",
+      "line": 12,
+      "registeredAt": "2026-12-15T00:30:16.004271420+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`Seir` models latent incubation delaying the infection peak while conserving `S + E + I + R = N` and supporting inputs and snapshots.",
+      "file": "crates/simbiguity-epidemics/src/compartments/tests.rs",
+      "format": "cargo",
+      "key": "compartments::tests::seir_dynamics_inputs_and_snapshot",
+      "line": 114,
+      "registeredAt": "2026-12-15T00:30:16.004271420+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`Sir` validates parameters/initial counts, supports distancing/vaccination inputs, tracks effective_r/attack_rate, and restores snapshots bit-exactly.",
+      "file": "crates/simbiguity-epidemics/src/compartments/tests.rs",
+      "format": "cargo",
+      "key": "compartments::tests::sir_inputs_validation_and_snapshot",
+      "line": 56,
+      "registeredAt": "2026-12-15T00:30:16.004271420+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "A cell with an impossible charge (state of charge above 100%, or no capacity) is invalid, like a resistor of negative ohms.",
       "file": "crates/simbiguity-circuits/src/component.rs",
       "format": "cargo",
@@ -7936,6 +7963,24 @@
       "runner": "cargo"
     },
     {
+      "description": "Epidemic infection count `I(t)` peaks precisely when susceptibles cross `S = N / R0` (`S_peak / (N / R0) = 1.0 ± 1%`).",
+      "file": "crates/simbiguity-epidemics/tests/acceptance.rs",
+      "format": "cargo",
+      "key": "epidemic_peaks_when_s_equals_n_over_r0",
+      "line": 109,
+      "registeredAt": "2026-12-15T00:30:16.004271420+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Identical seeds produce bit-exact identical outbreaks, and `Snapshot` save/restore plus `Lockstep` stepping replay identically with zero drift.",
+      "file": "crates/simbiguity-epidemics/tests/acceptance.rs",
+      "format": "cargo",
+      "key": "epidemics_deterministic",
+      "line": 189,
+      "registeredAt": "2026-12-15T00:30:16.004271420+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Deneubourg's two-branch choice rule `P_A = (k + A)^n / ((k + A)^n + (k + B)^n)` returns `0.5 ± 1e-12` whenever `A == B`, and monotonically favours the stronger branch while obeying `P(A, B) + P(B, A) = 1`.",
       "file": "crates/simbiguity-stigmergy/tests/acceptance.rs",
       "format": "cargo",
@@ -7978,6 +8023,15 @@
       "key": "error::tests::display_messages_and_validators_cover_all_variants",
       "line": 95,
       "registeredAt": "2026-12-11T01:13:25.369512061+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`Display` produces informative messages for every `EpidemicsError` variant.",
+      "file": "crates/simbiguity-epidemics/src/error.rs",
+      "format": "cargo",
+      "key": "error::tests::error_display_covers_all_variants",
+      "line": 62,
+      "registeredAt": "2026-12-15T00:30:16.004271420+00:00",
       "runner": "cargo"
     },
     {
@@ -11722,6 +11776,33 @@
       "runner": "cargo"
     },
     {
+      "description": "`GillespieSir` handles inputs, extinction, conservation, and bit-exact snapshots.",
+      "file": "crates/simbiguity-epidemics/src/gillespie.rs",
+      "format": "cargo",
+      "key": "gillespie::tests::gillespie_inputs_extinction_and_snapshot",
+      "line": 300,
+      "registeredAt": "2026-12-15T00:30:16.004271420+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`GillespieSirParams` validates rates and population and computes `r0`.",
+      "file": "crates/simbiguity-epidemics/src/gillespie.rs",
+      "format": "cargo",
+      "key": "gillespie::tests::gillespie_params_validation",
+      "line": 277,
+      "registeredAt": "2026-12-15T00:30:16.004271420+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Near the epidemic threshold (`R0 = 1.35`, `N = 100`, single patient zero), exact stochastic `GillespieSir` trajectories exhibit both early fade-outs and full outbreaks across seeded runs.",
+      "file": "crates/simbiguity-epidemics/tests/acceptance.rs",
+      "format": "cargo",
+      "key": "gillespie_outbreaks_fizzle_near_threshold",
+      "line": 238,
+      "registeredAt": "2026-12-15T00:30:16.004271420+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "A GJK simplex can hold the same point twice, making a \"triangle\" whose corners a and b coincide: really just the segment from a to c. The nearest point must still be a number. For a = b = (0, 0, 0), c = (2, 0, 0) and p = (1, 1, 0), dropping p straight onto the segment gives (1, 0, 0), halfway along it, so a (and b) weigh 1/2 and c 1/2. The edge from a to b has no length, so it cannot be the nearest part.",
       "file": "crates/simbiguity-physics/src/gjk_tests.rs",
       "format": "cargo",
@@ -13189,6 +13270,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Critical herd-immunity threshold `p_c = 1 - 1 / R0` equals `0.5 ± 1e-12` at `R0 = 2.0`, and vaccinating `>= 50%` prevents macroscopic growth in `Sir`.",
+      "file": "crates/simbiguity-epidemics/tests/acceptance.rs",
+      "format": "cargo",
+      "key": "herd_immunity_threshold_r0_two",
+      "line": 43,
+      "registeredAt": "2026-12-15T00:30:16.004271420+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Conductance scaling, temperature dt ceiling, and custom initial voltage configure HH cleanly.",
       "file": "crates/simbiguity-neurons/src/hh.rs",
       "format": "cargo",
@@ -14384,6 +14474,24 @@
       "key": "internal_resistance_sags_terminal_voltage",
       "line": 65,
       "registeredAt": "2026-11-26T17:29:47.731136741+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`coverage_to_count` clamps non-finite, negative, zero, and >1 fractions.",
+      "file": "crates/simbiguity-epidemics/src/interventions.rs",
+      "format": "cargo",
+      "key": "interventions::tests::coverage_to_count_clamps_bounds",
+      "line": 195,
+      "registeredAt": "2026-12-15T00:30:16.004271420+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`select_vaccination_targets` handles Random, TargetedByDegree, and Ring strategies including disconnected component fallback.",
+      "file": "crates/simbiguity-epidemics/src/interventions.rs",
+      "format": "cargo",
+      "key": "interventions::tests::vaccination_target_selection_all_strategies",
+      "line": 206,
+      "registeredAt": "2026-12-15T00:30:16.004271420+00:00",
       "runner": "cargo"
     },
     {
@@ -19588,6 +19696,15 @@
       "runner": "cargo"
     },
     {
+      "description": "All five `ContactNetwork` constructors validate arguments, preserve symmetry/deduplication, and compute graph metrics and layouts.",
+      "file": "crates/simbiguity-epidemics/src/network/tests.rs",
+      "format": "cargo",
+      "key": "network::tests::contact_network_constructors_metrics_and_positions",
+      "line": 15,
+      "registeredAt": "2026-12-15T00:30:16.004271420+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Backward Euler is *first order*: its error is proportional to the step. So doubling the step from 1 s to 2 s should double the error against the exact exponential: the ratio of errors is about 2.",
       "file": "crates/simbiguity-thermal/src/network.rs",
       "format": "cargo",
@@ -19702,6 +19819,15 @@
       "key": "network::tests::network_add_lif_counts_dt_limit_and_node_spiked",
       "line": 535,
       "registeredAt": "2026-12-10T23:56:26.171521038+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`NetworkEpidemic` exercises SEIR latency, point/spatial queries, manual isolation/infection/vaccination, timed interventions, and snapshots.",
+      "file": "crates/simbiguity-epidemics/src/network/tests.rs",
+      "format": "cargo",
+      "key": "network::tests::network_epidemic_seir_interventions_and_queries",
+      "line": 123,
+      "registeredAt": "2026-12-15T00:30:16.004271420+00:00",
       "runner": "cargo"
     },
     {
@@ -28653,6 +28779,24 @@
       "runner": "cargo"
     },
     {
+      "description": "Kermack–McKendrick final-size equation `z = 1 - exp(-R0 * z)` at `R0 = 2.0` gives `z = 0.7968 ± 1e-4`, and an integrated well-mixed `Sir` ODE matches it.",
+      "file": "crates/simbiguity-epidemics/tests/acceptance.rs",
+      "format": "cargo",
+      "key": "sir_final_size_r0_two",
+      "line": 16,
+      "registeredAt": "2026-12-15T00:30:16.004271420+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Population conservation `|(S + I + R) - N| / N <= 1e-12` holds at every step across deterministic `Sir`, `Seir`, stochastic `GillespieSir`, and `NetworkEpidemic`.",
+      "file": "crates/simbiguity-epidemics/tests/acceptance.rs",
+      "format": "cargo",
+      "key": "sir_population_conserved",
+      "line": 67,
+      "registeredAt": "2026-12-15T00:30:16.004271420+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "A site-report error is reported with its prefix and a failing exit code.",
       "file": "xtask/tests/cli.rs",
       "format": "cargo",
@@ -31324,6 +31468,15 @@
       "runner": "cargo"
     },
     {
+      "description": "On a Barabási–Albert scale-free network, degree-targeted hub vaccination cuts total outbreak size far more than random vaccination with the exact same vaccine supply (`targeted / random < 1.0`).",
+      "file": "crates/simbiguity-epidemics/tests/acceptance.rs",
+      "format": "cargo",
+      "key": "targeted_vaccination_beats_random",
+      "line": 130,
+      "registeredAt": "2026-12-15T00:30:16.004271420+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Auto-registered",
       "file": "site/integration/physics.test.js",
       "format": "junit-xml",
@@ -33394,6 +33547,15 @@
       "runner": "node"
     },
     {
+      "description": "Verifies ABI metadata, scene handle creation, geometry and snapshot decoding, and idempotent free.",
+      "file": "site/js/engines/epidemics.test.js",
+      "format": "junit-xml",
+      "key": "test › constructs scenes decodes buffers steps toggles and frees cleanly",
+      "line": 75,
+      "registeredAt": "2026-12-15T00:30:16.004271420+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Constructor forwards distance and light count with sensible defaults.",
       "file": "site/js/materials-bridge.test.js",
       "format": "junit-xml",
@@ -33472,6 +33634,15 @@
       "key": "test › converts seconds to whole steps",
       "line": 36,
       "registeredAt": "2026-12-07T02:15:48.924385127+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Converts simulated days into capped fixed STEP_DT step counts.",
+      "file": "site/demos/epidemics/state.test.js",
+      "format": "junit-xml",
+      "key": "test › converts target days to clamped integer step counts",
+      "line": 75,
+      "registeredAt": "2026-12-15T00:30:16.004271420+00:00",
       "runner": "node"
     },
     {
@@ -35428,6 +35599,15 @@
       "runner": "node"
     },
     {
+      "description": "Renders all four scene chart modes cleanly without throwing and draws expected legends.",
+      "file": "site/demos/epidemics/chart-view.test.js",
+      "format": "junit-xml",
+      "key": "test › draws curves and legends across all four scene modes",
+      "line": 60,
+      "registeredAt": "2026-12-15T00:30:16.004271420+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Draws end-grain pixels plus drought callout and scale bar, and exits safely on null inputs.",
       "file": "site/demos/garden/rings-view.test.js",
       "format": "junit-xml",
@@ -35605,6 +35785,15 @@
       "key": "test › draws shadow array layers and cube faces and binds maps to their units",
       "line": 660,
       "registeredAt": "2026-12-11T06:58:43.425010192+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Renders both single-village and side-by-side comparison layouts and returns hit geometry.",
+      "file": "site/demos/epidemics/network-view.test.js",
+      "format": "junit-xml",
+      "key": "test › draws single and split comparison layouts with hit-test metadata",
+      "line": 67,
+      "registeredAt": "2026-12-15T00:30:16.004271420+00:00",
       "runner": "node"
     },
     {
@@ -38002,6 +38191,15 @@
       "runner": "node"
     },
     {
+      "description": "Formats primary metrics and hides comparison box in well-mixed mode.",
+      "file": "site/demos/epidemics/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › formats well-mixed readouts and hides comparison section",
+      "line": 63,
+      "registeredAt": "2026-12-15T00:30:16.004271420+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Verifies that readouts formats whole hours with zero padding.",
       "file": "site/demos/landscape/readouts.test.js",
       "format": "junit-xml",
@@ -38071,6 +38269,15 @@
       "key": "test › forwards advance, orbit and zoom and throws on error status",
       "line": 115,
       "registeredAt": "2026-12-07T02:24:15.450394459+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Dispatches tab clicks, action buttons, slider changes, and hashchange events to update state and DOM controls.",
+      "file": "site/demos/epidemics/controls.test.js",
+      "format": "junit-xml",
+      "key": "test › forwards all DOM interactions and hash changes to callbacks",
+      "line": 97,
+      "registeredAt": "2026-12-15T00:30:16.004271420+00:00",
       "runner": "node"
     },
     {
@@ -41944,6 +42151,15 @@
       "runner": "node"
     },
     {
+      "description": "Parses and clamps valid hash parameters while ignoring malformed values.",
+      "file": "site/demos/epidemics/state.test.js",
+      "format": "junit-xml",
+      "key": "test › parses and clamps all hash parameters cleanly",
+      "line": 31,
+      "registeredAt": "2026-12-15T00:30:16.004271420+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Parses and clamps numeric, seed, steps, moveFood, and play parameters",
       "file": "site/demos/ants/state.test.js",
       "format": "junit-xml",
@@ -42499,6 +42715,15 @@
       "key": "test › picks the lux precision by size",
       "line": 32,
       "registeredAt": "2026-12-07T01:56:19.355847401+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Maps canvas pointer coordinates to the closest villager id in single or split panels.",
+      "file": "site/demos/epidemics/network-view.test.js",
+      "format": "junit-xml",
+      "key": "test › picks the nearest villager within hit radius and returns null far away",
+      "line": 97,
+      "registeredAt": "2026-12-15T00:30:16.004271420+00:00",
       "runner": "node"
     },
     {
@@ -44113,6 +44338,15 @@
       "runner": "node"
     },
     {
+      "description": "Rejects an empty WebAssembly module lacking epidemics_abi_version.",
+      "file": "site/js/engines/epidemics.test.js",
+      "format": "junit-xml",
+      "key": "test › refuses a wasm binary that is not an epidemics bridge",
+      "line": 138,
+      "registeredAt": "2026-12-15T00:30:16.004271420+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Rejects an empty WebAssembly module that lacks signals_abi_version.",
       "file": "site/js/engines/signals.test.js",
       "format": "junit-xml",
@@ -44137,6 +44371,15 @@
       "key": "test › refuses an unsupported ABI version",
       "line": 44,
       "registeredAt": "2026-12-14T18:52:29.374154798+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Rejects mismatched ABI version with BridgeVersionError before calling scene exports.",
+      "file": "site/js/engines/epidemics.test.js",
+      "format": "junit-xml",
+      "key": "test › refuses an unsupported epidemics ABI version",
+      "line": 122,
+      "registeredAt": "2026-12-15T00:30:16.004271420+00:00",
       "runner": "node"
     },
     {
@@ -44695,6 +44938,15 @@
       "key": "test › renders all four scenes with potential and rolling-sphere overlays",
       "line": 108,
       "registeredAt": "2026-12-14T19:19:22.751754768+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Populates comparison ratios and labels for vaccination, distancing, and fizzle scenes.",
+      "file": "site/demos/epidemics/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › renders comparison telemetry for vaccination distancing and fizzle scenes",
+      "line": 73,
+      "registeredAt": "2026-12-15T00:30:16.004271420+00:00",
       "runner": "node"
     },
     {
@@ -46048,6 +46300,15 @@
       "runner": "node"
     },
     {
+      "description": "Returns a fresh mutable copy of the requested scene preset or defaults to well-mixed.",
+      "file": "site/demos/epidemics/state.test.js",
+      "format": "junit-xml",
+      "key": "test › returns presets for known scenes and falls back to well-mixed",
+      "line": 15,
+      "registeredAt": "2026-12-15T00:30:16.004271420+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Resting or empty arrays stay at baseline 1.0 and zero change.",
       "file": "site/demos/hemodynamics/readouts.test.js",
       "format": "junit-xml",
@@ -46612,6 +46873,15 @@
       "key": "test › round-trips serialized hash state cleanly",
       "line": 45,
       "registeredAt": "2026-12-14T17:08:33Z",
+      "runner": "node"
+    },
+    {
+      "description": "Round-trips any valid state object through formatHash and parseHash.",
+      "file": "site/demos/epidemics/state.test.js",
+      "format": "junit-xml",
+      "key": "test › round-trips serialized state through formatHash and parseHash",
+      "line": 63,
+      "registeredAt": "2026-12-15T00:30:16.004271420+00:00",
       "runner": "node"
     },
     {
@@ -49081,6 +49351,15 @@
       "runner": "node"
     },
     {
+      "description": "Updates headings, active tab selection, button text, and formatted slider labels.",
+      "file": "site/demos/epidemics/controls.test.js",
+      "format": "junit-xml",
+      "key": "test › syncs titles tabs button text and slider readouts to state",
+      "line": 71,
+      "registeredAt": "2026-12-15T00:30:16.004271420+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Clamps wind controls and updates slider values, formatted labels, and material selector.",
       "file": "site/demos/dunes/controls.test.js",
       "format": "junit-xml",
@@ -49366,6 +49645,15 @@
       "key": "test › throws when crystal allocation fails",
       "line": 196,
       "registeredAt": "2026-12-15T00:24:57.337326674+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Surfaces bridge error when epidemics_new returns handle 0 on invalid arguments.",
+      "file": "site/js/engines/epidemics.test.js",
+      "format": "junit-xml",
+      "key": "test › throws when epidemics_new returns handle zero",
+      "line": 130,
+      "registeredAt": "2026-12-15T00:30:16.004271420+00:00",
       "runner": "node"
     },
     {
@@ -49891,6 +50179,15 @@
       "runner": "node"
     },
     {
+      "description": "Unpacks interleaved 8-column history floats into named time-series arrays.",
+      "file": "site/demos/epidemics/chart-view.test.js",
+      "format": "junit-xml",
+      "key": "test › unpacks interleaved history buffer into named series",
+      "line": 49,
+      "registeredAt": "2026-12-15T00:30:16.004271420+00:00",
+      "runner": "node"
+    },
+    {
       "description": "hear() unpacks the shared array into named numbers with the same layout as the Rust `heard` module: level, how direct, pan, cutoff, origin, six band levels, six T60s and the room.",
       "file": "site/js/simbiguity-audio.test.js",
       "format": "junit-xml",
@@ -50230,6 +50527,15 @@
       "key": "test › uses unit scales for noon and no-ops outside room mode",
       "line": 88,
       "registeredAt": "2026-12-12T17:05:13.014602426+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Falls back to defaults on empty or unknown hashes.",
+      "file": "site/demos/epidemics/state.test.js",
+      "format": "junit-xml",
+      "key": "test › uses well-mixed defaults on empty or invalid hash",
+      "line": 48,
+      "registeredAt": "2026-12-15T00:30:16.004271420+00:00",
       "runner": "node"
     },
     {
@@ -50923,6 +51229,15 @@
       "key": "test › writes lights uniform and rejects unbound program",
       "line": 273,
       "registeredAt": "2026-12-08T15:50:53.619963032+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Writes status feedback text into the status-banner element.",
+      "file": "site/demos/epidemics/controls.test.js",
+      "format": "junit-xml",
+      "key": "test › writes message into status-banner when present",
+      "line": 88,
+      "registeredAt": "2026-12-15T00:30:16.004271420+00:00",
       "runner": "node"
     },
     {
@@ -54992,6 +55307,15 @@
       "key": "tests::warm_dry_plaster_dries_faster_than_cold_humid",
       "line": 243,
       "registeredAt": "2026-12-08T17:43:08.571128173+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "All 21 C-ABI exports construct scenes, step deterministically, expose valid typed buffers, handle interactive toggles, and report errors on bad inputs.",
+      "file": "crates/simbiguity-epidemics-wasm/src/tests.rs",
+      "format": "cargo",
+      "key": "tests::wasm_abi_scenes_buffers_toggles_and_errors",
+      "line": 24,
+      "registeredAt": "2026-12-15T00:30:16.004271420+00:00",
       "runner": "cargo"
     },
     {

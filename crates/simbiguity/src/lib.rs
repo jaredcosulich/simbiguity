@@ -313,6 +313,14 @@ pub use simbiguity_stigmergy as stigmergy;
 #[cfg(feature = "wildfire")]
 pub use simbiguity_wildfire as wildfire;
 
+/// Epidemics on populations and contact networks: deterministic SIR and SEIR
+/// compartments, exact final size and herd immunity threshold, seeded
+/// stochastic Gillespie SIR, Erdős–Rényi / Barabási–Albert / Watts–Strogatz
+/// contact graphs, and vaccination, isolation, and distancing interventions
+/// (`simbiguity-epidemics`).
+#[cfg(feature = "epidemics")]
+pub use simbiguity_epidemics as epidemics;
+
 /// The names most programs need, in one `use`.
 ///
 /// ```
@@ -362,6 +370,15 @@ pub mod prelude {
     };
     #[cfg(feature = "circuits")]
     pub use simbiguity_circuits::{Circuit, CircuitError, CircuitInput, CircuitSim};
+    #[cfg(feature = "epidemics")]
+    pub use simbiguity_epidemics::{
+        basic_reproduction_number, effective_reproduction_number, final_size,
+        herd_immunity_threshold, ContactNetwork, EpidemicsError, GillespieInput, GillespieSir,
+        GillespieSirParams, GillespieState, HealthStatus, InterventionAction, NetworkEpidemic,
+        NetworkEpidemicInput, NetworkEpidemicParams, NetworkEpidemicSnapshot, NetworkEpidemicState,
+        PersonId, Seir, SeirInput, SeirParams, SeirState, Sir, SirInput, SirParams, SirState,
+        TimedIntervention, VaccinationStrategy,
+    };
     #[cfg(feature = "flocks")]
     pub use simbiguity_flocks::{
         Boid, Bounds, Flock, FlockError, FlockInput, Obstacle, Predator, Species, SpeciesKind,

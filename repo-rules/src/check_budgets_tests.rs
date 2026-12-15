@@ -83,6 +83,8 @@ mod tests {
         "simbiguity_stigmergy_wasm.simd.wasm",
         "simbiguity_wildfire_wasm.wasm",
         "simbiguity_wildfire_wasm.simd.wasm",
+        "simbiguity_epidemics_wasm.wasm",
+        "simbiguity_epidemics_wasm.simd.wasm",
     ];
 
     use crate::repo_root;

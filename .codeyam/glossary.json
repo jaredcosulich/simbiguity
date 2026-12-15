@@ -598,6 +598,12 @@
     ]
   },
   {
+    "description": "Wraps one WASM epidemic scene handle with typed-array snapshot readers.",
+    "filePath": "site/js/engines/epidemics.js",
+    "name": "EpidemicSceneHandle",
+    "testFile": "site/js/engines/epidemics.test.js"
+  },
+  {
     "description": "Helper for ExperimentControls",
     "filePath": "site/demos/circuit-lab/components/experiment-controls.js",
     "name": "ExperimentControls",
@@ -4088,6 +4094,12 @@
     "testFile": "crates/simbiguity-aeolian/tests/acceptance.rs"
   },
   {
+    "description": "Configures vaccination, distancing, and isolation interventions on primary, comparison, and ODE simulations for the selected demo preset.",
+    "filePath": "crates/simbiguity-epidemics-wasm/src/setup.rs",
+    "name": "apply_scene_preset",
+    "testFile": "crates/simbiguity-epidemics-wasm/src/tests.rs"
+  },
+  {
     "description": "Configures desert sun or alpine snow sky clearing, exposure, and directional lights on a Scene.",
     "filePath": "crates/simbiguity-aeolian-wasm/src/scene.rs",
     "name": "apply_sky_and_lights",
@@ -5305,6 +5317,12 @@
       "signals"
     ],
     "testFile": "crates/simbiguity-signals/src/tests.rs"
+  },
+  {
+    "description": "Computes the basic reproduction number `R0 = beta / gamma` for a well-mixed SIR or SEIR model. `beta` is the transmission rate (1 / day or 1 / s, matching `gamma`), and `gamma` is the recovery rate (must be finite and strictly positive).",
+    "filePath": "crates/simbiguity-epidemics/src/lib.rs",
+    "name": "basic_reproduction_number",
+    "testFile": "crates/simbiguity-epidemics/src/compartments/mod.rs"
   },
   {
     "description": "Labels a reaction's numbers as measured or fitted for the readouts.",
@@ -8069,6 +8087,12 @@
     "testFile": "crates/simbiguity-props/src/mouldings.rs"
   },
   {
+    "description": "Constructs an Erdős–Rényi, Barabási–Albert scale-free, or Watts–Strogatz small-world ContactNetwork from a NetworkKind code.",
+    "filePath": "crates/simbiguity-epidemics-wasm/src/setup.rs",
+    "name": "build_network",
+    "testFile": "crates/simbiguity-epidemics-wasm/src/tests.rs"
+  },
+  {
     "description": "Builds a world-space triangle list and BVH tagged with originating Scene node indices.",
     "filePath": "xtask/src/realism_checks.rs",
     "name": "build_node_bvh",
@@ -8988,6 +9012,15 @@
     ],
     "untestabilityReason": {
       "justification": "one-line document.getElementById passthrough",
+      "kind": "trivial-wrapper"
+    }
+  },
+  {
+    "description": "Looks up a DOM element by id in the epidemics demo page.",
+    "filePath": "site/demos/epidemics/demo.js",
+    "name": "byId",
+    "untestabilityReason": {
+      "justification": "One-line document.getElementById shorthand in browser page entry script.",
       "kind": "trivial-wrapper"
     }
   },
@@ -12535,6 +12568,12 @@
     "testFile": "site/demos/clouds/clouds.test.js"
   },
   {
+    "description": "Clamps a numeric parameter value between inclusive lower and upper bounds.",
+    "filePath": "site/demos/epidemics/state.js",
+    "name": "clamp",
+    "testFile": "site/demos/epidemics/state.test.js"
+  },
+  {
     "description": "Clamps a stir speed to plus or minus three picture-widths per second.",
     "filePath": "site/demos/fluids/components/stir-input.js",
     "name": "clamp",
@@ -14591,6 +14630,12 @@
     "testFile": "xtask/src/fit_material.rs"
   },
   {
+    "description": "Precomputes 12 seeded GillespieSir stochastic trajectories and counts early fade-outs versus full outbreaks for the fizzle chart.",
+    "filePath": "crates/simbiguity-epidemics-wasm/src/setup.rs",
+    "name": "compute_gillespie_ensemble",
+    "testFile": "crates/simbiguity-epidemics-wasm/src/tests.rs"
+  },
+  {
     "description": "Computes central-difference terrain slope gradients (dh/dx, dh/dz) across the wildfire heightfield.",
     "filePath": "crates/simbiguity-wildfire/src/mtt.rs",
     "name": "compute_gradients",
@@ -15598,6 +15643,12 @@
       "waves"
     ],
     "testFile": "site/demos/waves/format.test.js"
+  },
+  {
+    "description": "Converts a coverage fraction in `[0, 1]` and population size into a clamped count.",
+    "filePath": "crates/simbiguity-epidemics/src/interventions.rs",
+    "name": "coverage_to_count",
+    "testFile": "crates/simbiguity-epidemics/src/interventions.rs"
   },
   {
     "description": "Every crate directory under crates/ that has a Cargo.toml, sorted.",
@@ -18925,6 +18976,12 @@
     ]
   },
   {
+    "description": "Draws the right-hand epidemic time-series chart tailored to the active scene.",
+    "filePath": "site/demos/epidemics/chart-view.js",
+    "name": "drawCurveChart",
+    "testFile": "site/demos/epidemics/chart-view.test.js"
+  },
+  {
     "description": "Draws a single black or white daisy patch with golden center on the clipped Daisyworld planet disc.",
     "filePath": "site/demos/life/daisyworld-globe.js",
     "name": "drawDaisyPatch",
@@ -18993,6 +19050,12 @@
       "patterns",
       "render"
     ]
+  },
+  {
+    "description": "Draws the hospital capacity line, unmitigated vs distanced infection curves, and legend for the distancing scene.",
+    "filePath": "site/demos/epidemics/chart-view.js",
+    "name": "drawDistancingCurves",
+    "testFile": "site/demos/epidemics/chart-view.test.js"
   },
   {
     "description": "Draws Short branch and Long branch annotations on the double-bridge arena.",
@@ -19181,6 +19244,12 @@
     "testFile": "site/demos/gaits/views.test.js"
   },
   {
+    "description": "Draws 12 Gillespie stochastic trajectories alongside the ODE mean and active town infection curve.",
+    "filePath": "site/demos/epidemics/chart-view.js",
+    "name": "drawFizzleCurves",
+    "testFile": "site/demos/epidemics/chart-view.test.js"
+  },
+  {
     "description": "Draws additive radial glow halos around active flaming front cells scaled by Byram flame length.",
     "filePath": "site/demos/wildfire/render.js",
     "name": "drawFlameBloom",
@@ -19331,6 +19400,12 @@
       "patterns",
       "render"
     ]
+  },
+  {
+    "description": "Draws percentage Y-axis gridlines, day X-axis ticks, and border axes for the epidemic curve chart.",
+    "filePath": "site/demos/epidemics/chart-view.js",
+    "name": "drawGridAndAxes",
+    "testFile": "site/demos/epidemics/chart-view.test.js"
   },
   {
     "description": "Draws Cartesian grid lines, tick labels, axes, and axis titles onto a 2D canvas for Neurons charts.",
@@ -19555,6 +19630,12 @@
       "gaits-demo"
     ],
     "testFile": "site/demos/gaits/views.test.js"
+  },
+  {
+    "description": "Draws solid and dashed line swatches with labels along the top of the epidemic curve chart.",
+    "filePath": "site/demos/epidemics/chart-view.js",
+    "name": "drawLegend",
+    "testFile": "site/demos/epidemics/chart-view.test.js"
   },
   {
     "description": "Draws one color swatch and label entry in the orbital bulge diagram legend.",
@@ -20254,6 +20335,12 @@
     ]
   },
   {
+    "description": "Draws one village contact network panel with calm edges, active transmission frontier edges, and degree-sized status nodes.",
+    "filePath": "site/demos/epidemics/network-view.js",
+    "name": "drawSingleVillage",
+    "testFile": "site/demos/epidemics/network-view.test.js"
+  },
+  {
     "description": "Draws altitude, pressure and temperature axes along with draggable surface T and T_d handles.",
     "filePath": "site/demos/clouds/render-parcel.js",
     "name": "drawSkewAxesAndHandles",
@@ -20584,6 +20671,12 @@
     "testFile": "site/demos/garden/soil-panel.test.js"
   },
   {
+    "description": "Draws random versus hub/ring targeted vaccination infection curves and ODE overlay.",
+    "filePath": "site/demos/epidemics/chart-view.js",
+    "name": "drawVaccinationCurves",
+    "testFile": "site/demos/epidemics/chart-view.test.js"
+  },
+  {
     "description": "Resizes the canvas, ensures active meshes are uploaded, executes one WebGL2 frame, and writes live readouts.",
     "filePath": "site/demos/landscape/controller.js",
     "name": "drawView",
@@ -20593,6 +20686,12 @@
       "landscape"
     ],
     "testFile": "site/demos/landscape/controller.test.js"
+  },
+  {
+    "description": "Draws the village contact network canvas (single view or split comparison view). Returns hit-test geometry so clicks map directly to `PersonId`.",
+    "filePath": "site/demos/epidemics/network-view.js",
+    "name": "drawVillage",
+    "testFile": "site/demos/epidemics/network-view.test.js"
   },
   {
     "description": "Renders the village church spire, cottages, oak tree, copper rod, and house silhouettes.",
@@ -20626,6 +20725,12 @@
       "perception",
       "demo"
     ]
+  },
+  {
+    "description": "Draws the S = N/R0 threshold line, dashed SIR ODE curves, and solid village S/I/R curves.",
+    "filePath": "site/demos/epidemics/chart-view.js",
+    "name": "drawWellMixedCurves",
+    "testFile": "site/demos/epidemics/chart-view.test.js"
   },
   {
     "description": "Draws sampled midflame wind vector arrows across the wildfire canvas when wind speed is non-zero.",
@@ -20817,6 +20922,12 @@
       "waves"
     ],
     "testFile": "crates/simbiguity-waves-wasm/src/render.rs"
+  },
+  {
+    "description": "Samples a unit-exponential waiting time from a seeded Rng without encountering ln(0).",
+    "filePath": "crates/simbiguity-epidemics/src/gillespie.rs",
+    "name": "draw_unit_exp",
+    "testFile": "crates/simbiguity-epidemics/src/gillespie.rs"
   },
   {
     "description": "Modes driven by an arbitrary input signal, padded to the requested length, each normalised so a steady push at resonance peaks near its gain.",
@@ -21083,6 +21194,12 @@
     "filePath": "crates/simbiguity-materials/src/derived.rs",
     "name": "effective_modulus",
     "testFile": "crates/simbiguity-materials/src/derived.rs"
+  },
+  {
+    "description": "Computes the effective reproduction number `R_eff = R0 * susceptible_fraction`.",
+    "filePath": "crates/simbiguity-epidemics/src/lib.rs",
+    "name": "effective_reproduction_number",
+    "testFile": "crates/simbiguity-epidemics/src/compartments/mod.rs"
   },
   {
     "description": "Combines Giordano VFT melt viscosity with Einstein-Roscoe crystal suspension stiffening.",
@@ -21478,6 +21595,12 @@
     "testFile": "crates/simbiguity-colour/src/cie.rs"
   },
   {
+    "description": "Encodes a person's HealthStatus and isolation bit flag into a single byte for zero-copy WASM status buffers.",
+    "filePath": "crates/simbiguity-epidemics-wasm/src/setup.rs",
+    "name": "encode_status",
+    "testFile": "crates/simbiguity-epidemics-wasm/src/tests.rs"
+  },
+  {
     "description": "Encodes a SwimmingMode enum variant (Anguilliform, Subcarangiform, Carangiform, Thunniform) into its numeric FFI code.",
     "filePath": "crates/simbiguity-locomotion-wasm/src/swim_fly.rs",
     "name": "encode_swimming_mode",
@@ -21644,6 +21767,144 @@
     "testFile": "crates/simbiguity-physics/src/gjk_tests.rs"
   },
   {
+    "description": "Wraps a validated epidemics WASM bridge in a high-level JS factory exposing scene construction and enum tables.",
+    "filePath": "site/js/engines/epidemics.js",
+    "name": "epidemicsApi",
+    "testFile": "site/js/engines/epidemics.test.js"
+  },
+  {
+    "description": "The same API over exports you instantiated yourself.",
+    "filePath": "site/js/engines/epidemics.js",
+    "name": "epidemicsFromExports",
+    "testFile": "site/js/engines/epidemics.test.js"
+  },
+  {
+    "description": "Reports the browser API version spoken by this WASM bridge.",
+    "filePath": "crates/simbiguity-epidemics-wasm/src/lib.rs",
+    "name": "epidemics_abi_version",
+    "testFile": "crates/simbiguity-epidemics-wasm/src/lib.rs"
+  },
+  {
+    "description": "Pointer to encoded comparison village statuses (`node_count` bytes).",
+    "filePath": "crates/simbiguity-epidemics-wasm/src/lib.rs",
+    "name": "epidemics_cmp_statuses_ptr",
+    "testFile": "crates/simbiguity-epidemics-wasm/src/lib.rs"
+  },
+  {
+    "description": "Number of undirected contact edges.",
+    "filePath": "crates/simbiguity-epidemics-wasm/src/lib.rs",
+    "name": "epidemics_edge_count",
+    "testFile": "crates/simbiguity-epidemics-wasm/src/lib.rs"
+  },
+  {
+    "description": "Pointer to packed `[u, v]` edge index pairs (`2 * edge_count`).",
+    "filePath": "crates/simbiguity-epidemics-wasm/src/lib.rs",
+    "name": "epidemics_edges_ptr",
+    "testFile": "crates/simbiguity-epidemics-wasm/src/lib.rs"
+  },
+  {
+    "description": "Pointer to packed Gillespie ensemble floats (`runs * stride`).",
+    "filePath": "crates/simbiguity-epidemics-wasm/src/lib.rs",
+    "name": "epidemics_ensemble_ptr",
+    "testFile": "crates/simbiguity-epidemics-wasm/src/lib.rs"
+  },
+  {
+    "description": "Number of precomputed Gillespie trajectories in the stochastic ensemble.",
+    "filePath": "crates/simbiguity-epidemics-wasm/src/lib.rs",
+    "name": "epidemics_ensemble_runs",
+    "testFile": "crates/simbiguity-epidemics-wasm/src/lib.rs"
+  },
+  {
+    "description": "Number of samples per Gillespie ensemble trajectory.",
+    "filePath": "crates/simbiguity-epidemics-wasm/src/lib.rs",
+    "name": "epidemics_ensemble_stride",
+    "testFile": "crates/simbiguity-epidemics-wasm/src/lib.rs"
+  },
+  {
+    "description": "Releases a previously created epidemic scene handle.",
+    "filePath": "crates/simbiguity-epidemics-wasm/src/lib.rs",
+    "name": "epidemics_free",
+    "testFile": "crates/simbiguity-epidemics-wasm/src/lib.rs"
+  },
+  {
+    "description": "Number of time-series samples currently stored in the history buffer.",
+    "filePath": "crates/simbiguity-epidemics-wasm/src/lib.rs",
+    "name": "epidemics_history_len",
+    "testFile": "crates/simbiguity-epidemics-wasm/src/lib.rs"
+  },
+  {
+    "description": "Pointer to packed time-series history floats.",
+    "filePath": "crates/simbiguity-epidemics-wasm/src/lib.rs",
+    "name": "epidemics_history_ptr",
+    "testFile": "crates/simbiguity-epidemics-wasm/src/lib.rs"
+  },
+  {
+    "description": "Number of `f32` values per history sample (`8`).",
+    "filePath": "crates/simbiguity-epidemics-wasm/src/lib.rs",
+    "name": "epidemics_history_stride",
+    "testFile": "crates/simbiguity-epidemics-wasm/src/lib.rs"
+  },
+  {
+    "description": "Byte length of the most recent error message.",
+    "filePath": "crates/simbiguity-epidemics-wasm/src/lib.rs",
+    "name": "epidemics_last_error_len",
+    "testFile": "crates/simbiguity-epidemics-wasm/src/lib.rs"
+  },
+  {
+    "description": "Pointer to the UTF-8 error message from the most recent failed call.",
+    "filePath": "crates/simbiguity-epidemics-wasm/src/lib.rs",
+    "name": "epidemics_last_error_ptr",
+    "testFile": "crates/simbiguity-epidemics-wasm/src/lib.rs"
+  },
+  {
+    "description": "Creates a new epidemic scene handle (`>= 1`), or returns `0` on error.",
+    "filePath": "crates/simbiguity-epidemics-wasm/src/lib.rs",
+    "name": "epidemics_new",
+    "testFile": "crates/simbiguity-epidemics-wasm/src/lib.rs"
+  },
+  {
+    "description": "Number of villagers in the contact network.",
+    "filePath": "crates/simbiguity-epidemics-wasm/src/lib.rs",
+    "name": "epidemics_node_count",
+    "testFile": "crates/simbiguity-epidemics-wasm/src/lib.rs"
+  },
+  {
+    "description": "Pointer to packed `[x, y, degree]` floats (`3 * node_count`).",
+    "filePath": "crates/simbiguity-epidemics-wasm/src/lib.rs",
+    "name": "epidemics_node_positions_ptr",
+    "testFile": "crates/simbiguity-epidemics-wasm/src/lib.rs"
+  },
+  {
+    "description": "Number of `f64` summary readouts returned by [`epidemics_readouts_ptr`].",
+    "filePath": "crates/simbiguity-epidemics-wasm/src/lib.rs",
+    "name": "epidemics_readouts_len",
+    "testFile": "crates/simbiguity-epidemics-wasm/src/lib.rs"
+  },
+  {
+    "description": "Pointer to cached summary readouts (`24` f64 values).",
+    "filePath": "crates/simbiguity-epidemics-wasm/src/lib.rs",
+    "name": "epidemics_readouts_ptr",
+    "testFile": "crates/simbiguity-epidemics-wasm/src/lib.rs"
+  },
+  {
+    "description": "Pointer to encoded primary village statuses (`node_count` bytes).",
+    "filePath": "crates/simbiguity-epidemics-wasm/src/lib.rs",
+    "name": "epidemics_statuses_ptr",
+    "testFile": "crates/simbiguity-epidemics-wasm/src/lib.rs"
+  },
+  {
+    "description": "Advances the epidemic scene by `steps` fixed steps of duration `dt` days.",
+    "filePath": "crates/simbiguity-epidemics-wasm/src/lib.rs",
+    "name": "epidemics_step",
+    "testFile": "crates/simbiguity-epidemics-wasm/src/lib.rs"
+  },
+  {
+    "description": "Applies an interactive per-person action (`0 = vaccinate`, `1 = infect`, `2 = toggle isolate`).",
+    "filePath": "crates/simbiguity-epidemics-wasm/src/lib.rs",
+    "name": "epidemics_toggle_person",
+    "testFile": "crates/simbiguity-epidemics-wasm/src/lib.rs"
+  },
+  {
     "description": "Formats the explanatory insight paragraph for the Trial Averaging view.",
     "filePath": "site/demos/signals/readouts.js",
     "name": "epochsInsightText",
@@ -21753,6 +22014,12 @@
       "engine-status"
     ],
     "testFile": "repo-rules/src/capabilities_tests.rs"
+  },
+  {
+    "description": "Formats an EpidemicsError into a human-readable UTF-8 message for the WASM last-error buffer.",
+    "filePath": "crates/simbiguity-epidemics-wasm/src/lib.rs",
+    "name": "error_message",
+    "testFile": "crates/simbiguity-epidemics-wasm/src/tests.rs"
   },
   {
     "description": "Maps a MorphogenesisError variant to a static UTF-8 diagnostic message for the WASM bridge.",
@@ -22370,6 +22637,12 @@
       "continuous-collision"
     ],
     "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
+  },
+  {
+    "description": "Extracts `[t, value]` series arrays from a packed WASM snapshot history buffer.",
+    "filePath": "site/demos/epidemics/chart-view.js",
+    "name": "extractHistorySeries",
+    "testFile": "site/demos/epidemics/chart-view.test.js"
   },
   {
     "description": "Segments a placed triangle mesh into deterministic non-overlapping 2D lightmap charts.",
@@ -23183,6 +23456,12 @@
     "testFile": "crates/simbiguity-circuits-wasm/src/tests.rs"
   },
   {
+    "description": "Stores an error message in the epidemics-wasm thread-local last-error buffer and returns the negative ABI error code.",
+    "filePath": "crates/simbiguity-epidemics-wasm/src/status.rs",
+    "name": "fail",
+    "testFile": "crates/simbiguity-epidemics-wasm/src/tests.rs"
+  },
+  {
     "description": "Stores a UTF-8 error message in thread-local storage and returns its negative status code.",
     "filePath": "crates/simbiguity-flocks-wasm/src/status.rs",
     "name": "fail",
@@ -23949,6 +24228,18 @@
       "signals"
     ],
     "testFile": "crates/simbiguity-signals/src/tests.rs"
+  },
+  {
+    "description": "Solves the Kermack–McKendrick final-size equation `z = 1 - exp(-R0 * z)` for the fraction `z` of a fully susceptible well-mixed population eventually infected by an epidemic with basic reproduction number `r0`. For `r0 <= 1`, returns `0.0`. For `r0 > 1`, Newton–Raphson iteration on the strictly convex residual `g(z) = z - 1 + exp(-R0 * z)` converges monotonically from above to full `f64` precision.",
+    "filePath": "crates/simbiguity-epidemics/src/lib.rs",
+    "name": "final_size",
+    "testFile": "crates/simbiguity-epidemics/src/compartments/mod.rs"
+  },
+  {
+    "description": "Sorts and deduplicates every adjacency list in a ContactNetwork and returns the total undirected edge count.",
+    "filePath": "crates/simbiguity-epidemics/src/network/graph.rs",
+    "name": "finalize_adjacency",
+    "testFile": "crates/simbiguity-epidemics/src/network/tests.rs"
   },
   {
     "description": "Normalizes a chart's 2D coordinates to its local origin and computes its world-space width and height.",
@@ -26044,6 +26335,12 @@
     "filePath": "site/demos/turbid/readouts.js",
     "name": "formatHandReadouts",
     "testFile": "site/demos/turbid/readouts.test.js"
+  },
+  {
+    "description": "Formats the current state back into a canonical URL hash string.",
+    "filePath": "site/demos/epidemics/state.js",
+    "name": "formatHash",
+    "testFile": "site/demos/epidemics/state.test.js"
   },
   {
     "description": "Serialises fireflies demo state into a canonical URL hash string.",
@@ -29246,6 +29543,12 @@
     "testFile": "crates/simbiguity-render/src/media.rs"
   },
   {
+    "description": "Computes the critical herd-immunity threshold `p_c = max(0, 1 - 1 / R0)`. When at least this fraction of a well-mixed population is immune before an outbreak begins, the effective reproduction number satisfies `R_eff <= 1` and no macroscopic epidemic can grow.",
+    "filePath": "crates/simbiguity-epidemics/src/lib.rs",
+    "name": "herd_immunity_threshold",
+    "testFile": "crates/simbiguity-epidemics/src/compartments/mod.rs"
+  },
+  {
     "description": "Duration `τ` (s) of a Hertzian impact pulse: `τ = 2.94 · δ_max / v`. Hard contacts (steel on stone, glass on granite) last tenths of a millisecond; soft contacts (on wool carpet) last tens of milliseconds.",
     "filePath": "crates/simbiguity-materials/src/derived.rs",
     "name": "hertz_contact_time",
@@ -29896,6 +30199,12 @@
       "flames"
     ],
     "testFile": "crates/simbiguity-chemistry/src/flame_scenes.rs"
+  },
+  {
+    "description": "Places higher-degree network hubs near the center on a golden-angle spiral so scale-free structure is visually clear.",
+    "filePath": "crates/simbiguity-epidemics/src/network/layout.rs",
+    "name": "hub_radial_positions",
+    "testFile": "crates/simbiguity-epidemics/src/network/tests.rs"
   },
   {
     "description": "The hue angle of `(a, b)` in degrees, `0..360` (0 for grey).",
@@ -30613,6 +30922,12 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-circuits-view-wasm/src/tests.rs"
+  },
+  {
+    "description": "Stores a newly constructed EpidemicScene in the thread-local handle table and returns its 1-based handle.",
+    "filePath": "crates/simbiguity-epidemics-wasm/src/lib.rs",
+    "name": "insert",
+    "testFile": "crates/simbiguity-epidemics-wasm/src/tests.rs"
   },
   {
     "description": "Stores a new FlocksView in the thread-local handle slab and returns its 1-based handle.",
@@ -31986,6 +32301,12 @@
     "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
   },
   {
+    "description": "Returns the UTF-8 byte length of the most recent epidemics-wasm error message.",
+    "filePath": "crates/simbiguity-epidemics-wasm/src/status.rs",
+    "name": "last_error_len",
+    "testFile": "crates/simbiguity-epidemics-wasm/src/tests.rs"
+  },
+  {
     "description": "Returns the byte length of the thread-local last error string.",
     "filePath": "crates/simbiguity-flocks-wasm/src/status.rs",
     "name": "last_error_len",
@@ -32074,6 +32395,12 @@
       "dunes"
     ],
     "testFile": "crates/simbiguity-aeolian-wasm/src/tests.rs"
+  },
+  {
+    "description": "Returns a pointer to the UTF-8 bytes of the most recent epidemics-wasm error message.",
+    "filePath": "crates/simbiguity-epidemics-wasm/src/status.rs",
+    "name": "last_error_ptr",
+    "testFile": "crates/simbiguity-epidemics-wasm/src/tests.rs"
   },
   {
     "description": "Returns a pointer to the thread-local last error bytes.",
@@ -33993,6 +34320,12 @@
     "testFile": "site/js/engines/engines.test.js"
   },
   {
+    "description": "Fetches, instantiates and checks the epidemics bridge. @param {string | URL | BufferSource | WebAssembly.Module} source",
+    "filePath": "site/js/engines/epidemics.js",
+    "name": "loadEpidemics",
+    "testFile": "site/js/engines/epidemics.test.js"
+  },
+  {
     "description": "Copies a .sbbake byte buffer into WASM linear memory and loads it into a flagship view handle.",
     "filePath": "site/js/flagship-bridge-io.js",
     "name": "loadFlagshipBake",
@@ -35586,6 +35919,21 @@
       "justification": "Browser DOM, WebGL2 context, ResizeObserver, and window hashchange wiring delegating all logic to createDunesController",
       "kind": "platform-glue"
     }
+  },
+  {
+    "description": "Initializes the interactive epidemics demo page, binds canvas click handlers, and loads the WASM bridge.",
+    "filePath": "site/demos/epidemics/demo.js",
+    "name": "main",
+    "scenarios": [
+      "epidemics-well-mixed-vs-ode",
+      "epidemics-r0-near-1-fizzles",
+      "epidemics-hub-vs-random-vaccination",
+      "epidemics-distancing-flattens-curve"
+    ],
+    "tags": [
+      "epidemics",
+      "demo"
+    ]
   },
   {
     "description": "Boots the Flagship Period Room WebGL2 demo, WASM bridge, controls and animation loop.",
@@ -40015,6 +40363,12 @@
     "testFile": "xtask/src/webgpu_prototype_tests.rs"
   },
   {
+    "description": "Packs ContactNetwork 2D coordinates, node degrees, and undirected edge index pairs into contiguous typed WASM buffers.",
+    "filePath": "crates/simbiguity-epidemics-wasm/src/setup.rs",
+    "name": "pack_network_buffers",
+    "testFile": "crates/simbiguity-epidemics-wasm/src/tests.rs"
+  },
+  {
     "description": "Packs all three cascades into `atlas_pixels` (`3N × 2N` RGBA8) and cascade 2 into `normal_pixels` + `mr_pixels` (`N × N` RGBA8), updating quantization scales on `scene.ocean`.",
     "filePath": "crates/simbiguity-waves-wasm/src/ocean_pack.rs",
     "name": "pack_ocean_textures",
@@ -40506,6 +40860,12 @@
       "demo"
     ],
     "testFile": "site/demos/clouds/clouds.test.js"
+  },
+  {
+    "description": "Parses URL hash parameters (`#scene=vaccination&r0=2.6&vax=0.2&t=32&play=0`).",
+    "filePath": "site/demos/epidemics/state.js",
+    "name": "parseHash",
+    "testFile": "site/demos/epidemics/state.test.js"
   },
   {
     "description": "Parses URL hash parameters into a validated and clamped fireflies demo state object.",
@@ -41415,6 +41775,12 @@
       "tonemap"
     ],
     "testFile": "crates/simbiguity-render/src/tonemap.rs"
+  },
+  {
+    "description": "readouts.js — formats scalar telemetry from simbiguity-epidemics into the sidebar.",
+    "filePath": "site/demos/epidemics/readouts.js",
+    "name": "pct",
+    "testFile": "site/demos/epidemics/readouts.test.js"
   },
   {
     "description": "Returns the (frequency_hz, psd_value) of the global spectral peak in a Psd.",
@@ -43319,6 +43685,18 @@
     "testFile": "site/integration/webgpu-prototype.test.js"
   },
   {
+    "description": "Finds the closest `PersonId` within `maxDistPx` of a canvas pointer event.",
+    "filePath": "site/demos/epidemics/network-view.js",
+    "name": "pickVillager",
+    "testFile": "site/demos/epidemics/network-view.test.js"
+  },
+  {
+    "description": "Selects deterministic initial infected PersonIds tailored to each epidemic demo preset.",
+    "filePath": "crates/simbiguity-epidemics-wasm/src/setup.rs",
+    "name": "pick_initial_cases",
+    "testFile": "crates/simbiguity-epidemics-wasm/src/tests.rs"
+  },
+  {
     "description": "Tags a scene node so picking under the cursor reports it.",
     "filePath": "crates/simbiguity-circuits-view/src/board.rs",
     "name": "pickable",
@@ -44561,6 +44939,12 @@
       "rigid-body-contacts"
     ],
     "testFile": "crates/simbiguity-walk-wasm/src/props_tests.rs"
+  },
+  {
+    "description": "chart-view.js — renders epidemic curves, ODE overlays, Gillespie ensembles, and thresholds.",
+    "filePath": "site/demos/epidemics/chart-view.js",
+    "name": "plotSeries",
+    "testFile": "site/demos/epidemics/chart-view.test.js"
   },
   {
     "description": "Strokes a continuous polyline series on a 2D canvas context.",
@@ -47862,6 +48246,21 @@
     "testFile": "crates/simbiguity-fluids/src/flip/motion.rs"
   },
   {
+    "description": "Rebuilds the active WASM epidemic scene from current UI state, advances to state.t, and renders the canvases and readouts.",
+    "filePath": "site/demos/epidemics/demo.js",
+    "name": "rebuildScene",
+    "scenarios": [
+      "epidemics-well-mixed-vs-ode",
+      "epidemics-r0-near-1-fizzles",
+      "epidemics-hub-vs-random-vaccination",
+      "epidemics-distancing-flattens-curve"
+    ],
+    "tags": [
+      "epidemics",
+      "demo"
+    ]
+  },
+  {
     "description": "Recomputes prey and predator face conductances and maximum carrying-capacity gradient along one grid axis.",
     "filePath": "crates/simbiguity-life/src/spatial/transport.rs",
     "name": "rebuild_axis",
@@ -48269,6 +48668,12 @@
     "testFile": "crates/simbiguity-aeolian/src/tests.rs"
   },
   {
+    "description": "Runs deterministic spring-repulsion relaxation and normalization on ContactNetwork node coordinates.",
+    "filePath": "crates/simbiguity-epidemics/src/network/layout.rs",
+    "name": "relax_layout",
+    "testFile": "crates/simbiguity-epidemics/src/network/tests.rs"
+  },
+  {
     "description": "Relaxes all 48 coprime stencil neighbors of a newly ignited cell into the Finney MTT priority queue using split-segment elliptical travel time.",
     "filePath": "crates/simbiguity-wildfire/src/mtt.rs",
     "name": "relax_neighbors",
@@ -48655,6 +49060,21 @@
     ],
     "tags": [
       "engine-status"
+    ]
+  },
+  {
+    "description": "Snapshots the current WASM epidemic scene and redraws the village canvas, curve chart, and sidebar readouts.",
+    "filePath": "site/demos/epidemics/demo.js",
+    "name": "renderCurrent",
+    "scenarios": [
+      "epidemics-well-mixed-vs-ode",
+      "epidemics-r0-near-1-fizzles",
+      "epidemics-hub-vs-random-vaccination",
+      "epidemics-distancing-flattens-curve"
+    ],
+    "tags": [
+      "epidemics",
+      "demo"
     ]
   },
   {
@@ -49048,6 +49468,12 @@
       "clouds",
       "demo"
     ]
+  },
+  {
+    "description": "Updates all numeric readout labels in `doc` from the latest WASM snapshot.",
+    "filePath": "site/demos/epidemics/readouts.js",
+    "name": "renderReadouts",
+    "testFile": "site/demos/epidemics/readouts.test.js"
   },
   {
     "description": "Writes formatted fireflies telemetry strings into the demo page readout DOM elements.",
@@ -52941,6 +53367,12 @@
     "testFile": "crates/simbiguity-audio/src/modal.rs"
   },
   {
+    "description": "Distributes contact-network nodes evenly around a unit ring for Watts–Strogatz small-world visualization.",
+    "filePath": "crates/simbiguity-epidemics/src/network/layout.rs",
+    "name": "ring_positions",
+    "testFile": "crates/simbiguity-epidemics/src/network/tests.rs"
+  },
+  {
     "description": "Computes annual tree growth ring widths in millimetres by multiplying biological age trend by the limiting climate factor min(f_T, f_W).",
     "filePath": "crates/simbiguity-plants/src/rings.rs",
     "name": "ring_widths",
@@ -55208,6 +55640,12 @@
     ]
   },
   {
+    "description": "Selects up to `target_count` susceptible individuals from `network` under `strategy`, returning them in deterministic application order.",
+    "filePath": "crates/simbiguity-epidemics/src/interventions.rs",
+    "name": "select_vaccination_targets",
+    "testFile": "crates/simbiguity-epidemics/src/interventions.rs"
+  },
+  {
     "description": "Prunes lower branches shaded for consecutive seasons while retaining trunk segments and branches with sunlit descendants.",
     "filePath": "crates/simbiguity-plants/src/canopy.rs",
     "name": "self_prune_shaded",
@@ -56490,6 +56928,12 @@
       "waves"
     ],
     "testFile": "site/demos/waves/components/components.test.js"
+  },
+  {
+    "description": "Shows a brief status message under the controls.",
+    "filePath": "site/demos/epidemics/controls.js",
+    "name": "showStatus",
+    "testFile": "site/demos/epidemics/controls.test.js"
   },
   {
     "description": "Shows, hides, or error-styles the fireflies demo loading/status banner.",
@@ -58997,6 +59441,21 @@
     ]
   },
   {
+    "description": "Starts the requestAnimationFrame simulation loop that steps and redraws the active epidemic until completion.",
+    "filePath": "site/demos/epidemics/demo.js",
+    "name": "startLoop",
+    "scenarios": [
+      "epidemics-well-mixed-vs-ode",
+      "epidemics-r0-near-1-fizzles",
+      "epidemics-hub-vs-random-vaccination",
+      "epidemics-distancing-flattens-curve"
+    ],
+    "tags": [
+      "epidemics",
+      "demo"
+    ]
+  },
+  {
     "description": "Starts the requestAnimationFrame live stepping loop for the fireflies meadow demo.",
     "filePath": "site/demos/fireflies/demo.js",
     "name": "startLoop",
@@ -59074,6 +59533,12 @@
     "filePath": "site/demos/flagship-room/baked.js",
     "name": "stateChangedForRebuild",
     "testFile": "site/demos/flagship-room/baked.test.js"
+  },
+  {
+    "description": "Returns a fresh mutable state object for `sceneKey`.",
+    "filePath": "site/demos/epidemics/state.js",
+    "name": "stateForScene",
+    "testFile": "site/demos/epidemics/state.test.js"
   },
   {
     "description": "Builds a live-playing fireflies demo state initialised from a named preset scene.",
@@ -59571,6 +60036,12 @@
     "testFile": "crates/simbiguity-sky/src/tides.rs"
   },
   {
+    "description": "Maps an encoded HealthStatus byte to its corresponding canvas fill color.",
+    "filePath": "site/demos/epidemics/network-view.js",
+    "name": "statusColor",
+    "testFile": "site/demos/epidemics/network-view.test.js"
+  },
+  {
     "description": "Steady-state filament current and its analytic slope dI/dV, the tangent Newton-Raphson needs in a DC solve.",
     "filePath": "crates/simbiguity-circuits/src/filament.rs",
     "name": "steady_current_and_slope",
@@ -59838,6 +60309,12 @@
       "fluids"
     ],
     "testFile": "site/demos/fluids/stepping.test.js"
+  },
+  {
+    "description": "Computes the integer number of fixed `STEP_DT` ticks to reach `targetTime`.",
+    "filePath": "site/demos/epidemics/state.js",
+    "name": "stepsForTime",
+    "testFile": "site/demos/epidemics/state.test.js"
   },
   {
     "description": "Computes Stevens's power-law perceived magnitude psi = k * I^a for a modality exponent.",
@@ -60168,6 +60645,21 @@
     ]
   },
   {
+    "description": "Cancels any active requestAnimationFrame animation loop for the epidemics demo.",
+    "filePath": "site/demos/epidemics/demo.js",
+    "name": "stopLoop",
+    "scenarios": [
+      "epidemics-well-mixed-vs-ode",
+      "epidemics-r0-near-1-fizzles",
+      "epidemics-hub-vs-random-vaccination",
+      "epidemics-distancing-flattens-curve"
+    ],
+    "tags": [
+      "epidemics",
+      "demo"
+    ]
+  },
+  {
     "description": "Cancels any active requestAnimationFrame tick for the fireflies meadow demo.",
     "filePath": "site/demos/fireflies/demo.js",
     "name": "stopLoop",
@@ -60227,6 +60719,12 @@
       "weather"
     ],
     "testFile": "crates/simbiguity-weather/src/evolve.rs"
+  },
+  {
+    "description": "Decodes a numeric ABI code into a VaccinationStrategy variant.",
+    "filePath": "crates/simbiguity-epidemics-wasm/src/setup.rs",
+    "name": "strategy_from_code",
+    "testFile": "crates/simbiguity-epidemics-wasm/src/tests.rs"
   },
   {
     "description": "Const constructor for a cited fracture-mechanics Strength block in the material catalog.",
@@ -60809,6 +61307,12 @@
     "testFile": "crates/simbiguity-render-wasm/src/camera_scene.rs"
   },
   {
+    "description": "Distributes contact-network nodes in a golden-angle sunflower disk for well-mixed village visualization.",
+    "filePath": "crates/simbiguity-epidemics/src/network/layout.rs",
+    "name": "sunflower_positions",
+    "testFile": "crates/simbiguity-epidemics/src/network/tests.rs"
+  },
+  {
     "description": "Direct sunlight at the ground for a sun elevation and turbidity: lux, colour and per-channel transmittance by Beer-Lambert extinction.",
     "filePath": "crates/simbiguity-sky/src/atmosphere.rs",
     "name": "sunlight",
@@ -61235,6 +61739,12 @@
       "dunes"
     ],
     "testFile": "site/demos/dunes/controls.test.js"
+  },
+  {
+    "description": "Syncs tabs, titles, sliders, and button labels to `state`.",
+    "filePath": "site/demos/epidemics/controls.js",
+    "name": "syncControls",
+    "testFile": "site/demos/epidemics/controls.test.js"
   },
   {
     "description": "Synchronises fireflies scene tabs, toggles, sliders, and read-back spans with current demo state.",
@@ -63995,6 +64505,21 @@
     }
   },
   {
+    "description": "Synchronizes the browser URL hash with the current epidemics demo state using history.replaceState.",
+    "filePath": "site/demos/epidemics/demo.js",
+    "name": "updateHash",
+    "scenarios": [
+      "epidemics-well-mixed-vs-ode",
+      "epidemics-r0-near-1-fizzles",
+      "epidemics-hub-vs-random-vaccination",
+      "epidemics-distancing-flattens-curve"
+    ],
+    "tags": [
+      "epidemics",
+      "demo"
+    ]
+  },
+  {
     "description": "Reflects the current fireflies demo state into window.location.hash via history.replaceState.",
     "filePath": "site/demos/fireflies/demo.js",
     "name": "updateHash",
@@ -64723,6 +65248,12 @@
       "signals"
     ],
     "testFile": "crates/simbiguity-signals/src/tests.rs"
+  },
+  {
+    "description": "Validates r0, vaccination coverage, distancing scale, and isolation rate bounds before constructing an EpidemicScene.",
+    "filePath": "crates/simbiguity-epidemics-wasm/src/setup.rs",
+    "name": "validate_scene_params",
+    "testFile": "crates/simbiguity-epidemics-wasm/src/tests.rs"
   },
   {
     "description": "Accepts only a finite, non-negative amount of simulated time to advance a chemistry scene.",
@@ -67244,6 +67775,12 @@
     ]
   },
   {
+    "description": "Wires tab clicks, buttons, sliders, and hash changes to callbacks.",
+    "filePath": "site/demos/epidemics/controls.js",
+    "name": "wireControls",
+    "testFile": "site/demos/epidemics/controls.test.js"
+  },
+  {
     "description": "Binds fireflies UI controls, canvas click torch pulse, Space key shortcut, and hashchange listeners to callbacks.",
     "filePath": "site/demos/fireflies/controls.js",
     "name": "wireControls",
@@ -68196,6 +68733,18 @@
       "fluids"
     ],
     "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
+  },
+  {
+    "description": "Looks up a live EpidemicScene handle and invokes a closure returning a raw usize or pointer, recording ERR_HANDLE on invalid handles.",
+    "filePath": "crates/simbiguity-epidemics-wasm/src/lib.rs",
+    "name": "with_scene_raw",
+    "testFile": "crates/simbiguity-epidemics-wasm/src/tests.rs"
+  },
+  {
+    "description": "Looks up a live EpidemicScene handle, executes a fallible operation, and translates EpidemicsError into ERR_PARAM status codes.",
+    "filePath": "crates/simbiguity-epidemics-wasm/src/lib.rs",
+    "name": "with_scene_res",
+    "testFile": "crates/simbiguity-epidemics-wasm/src/tests.rs"
   },
   {
     "description": "Helper for with_session",

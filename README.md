@@ -315,6 +315,13 @@ double as the reference for how your own project can embed the engines.
   Nakagaki's maze to Dijkstra's exact shortest path (`1.000×`)
   ([`crates/simbiguity-stigmergy`](crates/simbiguity-stigmergy);
   bridge: [`crates/simbiguity-stigmergy-wasm`](crates/simbiguity-stigmergy-wasm)).
+- [Epidemics on contact networks: SIR spread, R0, herd immunity & vaccination](site/demos/epidemics/) — watch an illness spread across a village of contacts beside the exact Kermack–McKendrick
+  SIR differential equation (`z = 1 − exp(−R0 z)`, herd immunity `1 − 1/R0`), set `R0` just
+  above 1 to see seeded Gillespie stochastic fade-outs vs full outbreaks, vaccinate hubs vs
+  random villagers on a Barabási–Albert scale-free network, and flatten the peak with
+  distancing and case isolation
+  ([`crates/simbiguity-epidemics`](crates/simbiguity-epidemics);
+  bridge: [`crates/simbiguity-epidemics-wasm`](crates/simbiguity-epidemics-wasm)).
 - [Animal coat patterns: Turing stripes, spots & ringed tails](site/demos/patterns/) — watch
   Schnakenberg, Gray–Scott, and Gierer–Meinhardt reaction–diffusion patterns self-organise from
   uniform noise into leopard spots whose 2D-FFT wavelength matches linear stability theory

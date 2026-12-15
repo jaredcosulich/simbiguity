@@ -47,6 +47,7 @@ mod tests {
         ("simbiguity-audio", Layer::Engine),
         ("simbiguity-bioelectric", Layer::Engine),
         ("simbiguity-circuits", Layer::Engine),
+        ("simbiguity-epidemics", Layer::Engine),
         ("simbiguity-physics", Layer::Engine),
         ("simbiguity-puzzle", Layer::Engine),
         ("simbiguity-sky", Layer::Engine),

@@ -23,7 +23,7 @@ uniform vec4 u_color;       // rgb albedo / metal reflectance, a = alpha
 uniform vec4 u_surface;     // x roughness, y metallic, z transmission, w ior
 uniform vec4 u_coat;        // x clearcoat, y clearcoat_roughness, z anisotropy, w anisotropy_rotation
 uniform vec4 u_sheen;       // rgb sheen_color, w sheen_roughness
-uniform vec4 u_film;        // x has_fresnel_lut, y film_thickness_nm, z film_max_thickness_nm, w film_variation_nm
+uniform vec4 u_film;        // x has_fresnel_lut, y film_thickness_nm, z film_max_thickness_nm, w film_variation_nm (<0: sample u_heightMap.r)
 uniform vec4 u_subsurface;  // xyz Burley d (m), w thickness/enable (0=off, <0=back-face depth, >0=constant m)
 uniform vec4 u_snow;        // x coverage (0=off), y snow_albedo, z glint_strength, w mask_from_mr_r
 uniform vec4 u_eye;
@@ -767,9 +767,16 @@ vec3 sample_fresnel_lut(float cosTheta, float filmV) {
   return textureLod(u_fresnelLut, vec2(u, v), 0.0).rgb;
 }
 
-// Normalised thickness coordinate [0, 1] for 2D thin-film LUTs, optionally
-// modulated across the surface for soap bubbles and oil-on-water films.
+// Normalised thickness coordinate [0, 1] for 2D thin-film LUTs. When u_film.w
+// is negative, reads the Rust-uploaded per-texel thickness map from u_heightMap.r
+// (clamped to texel centres along v so poles do not wrap); otherwise uses
+// uniform u_film.y plus optional procedural modulation u_film.w.
 float effective_film_v(vec2 uv, vec3 n) {
+  if (u_film.w < -0.5) {
+    vec2 sz = vec2(textureSize(u_heightMap, 0));
+    float ty = (clamp(uv.y, 0.0, 1.0) * (sz.y - 1.0) + 0.5) / sz.y;
+    return clamp(textureLod(u_heightMap, vec2(uv.x, ty), 0.0).r, 0.0, 1.0);
+  }
   float d = u_film.y;
   if (u_film.w > 0.0) {
     float wave = 0.55 * sin(uv.x * 12.56637 + uv.y * 6.28318)

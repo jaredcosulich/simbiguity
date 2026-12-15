@@ -1,0 +1,21 @@
+[[capability]]
+name = "Minimal surfaces, catenoid pinch-off, and Plateau's laws"
+description = "Discrete triangle-mesh area-gradient flow relaxing soap films spanning coaxial rings into exact catenoids (neck radius a = 0.84834 at R = h = 1, area 5.9918 < two discs 2*pi, critical pinch-off at h/R = 1.3255, Goldschmidt switch at h/R = 1.0554) and relaxing six films on a regular tetrahedral wire frame to Plateau's 120 deg film dihedral and 109.47 deg tetrahedral border angles."
+demo = "demos/films/#scene=catenoid"
+model = "Jacobi-preconditioned exact triangle-area gradient flow (equivalent to cotangent Laplacian on manifolds and non-singular on non-manifold 3-film Plateau junctions)."
+assumptions = [
+    "Zero pressure difference across open minimal films (mean curvature H = 0).",
+    "Wire boundaries remain rigidly pinned during surface relaxation.",
+]
+valid_range = "Positive ring radius or tetrahedron edge length; circumferential resolution >= 12 and axial resolution >= 4."
+references = [
+    { title = "Plateau, Statique experimentale et theorique des liquides soumis aux seules forces moleculaires (1873)", url = "https://archive.org/details/statiqueexprime00platgoog" },
+    { title = "Brakke, The Surface Evolver, Experimental Mathematics 1(2):141-165 (1992)", url = "https://doi.org/10.1080/10586458.1992.10504253" },
+]
+proves = [
+    "tests/acceptance::catenoid_neck_radius",
+    "tests/acceptance::catenoid_area_beats_two_discs",
+    "tests/acceptance::catenoid_critical_separation",
+    "tests/acceptance::plateau_films_meet_at_120",
+    "tests/acceptance::plateau_borders_meet_at_tetrahedral_angle",
+]

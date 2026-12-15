@@ -121,6 +121,10 @@ pub struct Material {
     /// uniform thickness; positive values add smooth variation across UV for
     /// soap bubbles and oil films).
     pub film_variation_nm: f32,
+    /// Optional per-texel thin-film thickness map (`0..=1` in the red channel,
+    /// scaled by [`Self::film_max_thickness_nm`]). When `Some`, replaces the
+    /// procedural [`Self::film_variation_nm`] term in [`Shading::Pbr`].
+    pub film_thickness_map: Option<TextureId>,
     /// Thin-film refractive index (`n_film ≥ 1`, e.g. `1.33` soap, `1.47` oil,
     /// `2.40` iron oxide) for direct spectral evaluation in the path tracer.
     pub film_ior: f32,
@@ -374,6 +378,7 @@ impl Material {
             film_thickness_nm: 0.0,
             film_max_thickness_nm: 640.0,
             film_variation_nm: 0.0,
+            film_thickness_map: None,
             film_ior: 1.5,
             optical_metal: None,
             subsurface: Subsurface::NONE,
@@ -409,6 +414,7 @@ impl Material {
             film_thickness_nm: 0.0,
             film_max_thickness_nm: 640.0,
             film_variation_nm: 0.0,
+            film_thickness_map: None,
             film_ior: 1.5,
             optical_metal: None,
             subsurface: Subsurface::NONE,
@@ -444,6 +450,7 @@ impl Material {
             film_thickness_nm: 0.0,
             film_max_thickness_nm: 640.0,
             film_variation_nm: 0.0,
+            film_thickness_map: None,
             film_ior: 1.5,
             optical_metal: None,
             subsurface: Subsurface::NONE,
@@ -483,6 +490,7 @@ impl Material {
             film_thickness_nm: 0.0,
             film_max_thickness_nm: 640.0,
             film_variation_nm: 0.0,
+            film_thickness_map: None,
             film_ior: 1.5,
             optical_metal: None,
             subsurface: Subsurface::NONE,
@@ -574,6 +582,14 @@ impl Material {
         } else {
             0.0
         };
+        self
+    }
+
+    /// Attaches a per-texel thin-film thickness texture (`0..=1` in the red
+    /// channel, mapped onto `0..=film_max_thickness_nm`), replacing the
+    /// procedural [`Self::film_variation_nm`] term in [`Shading::Pbr`].
+    pub const fn with_film_thickness_map(mut self, map: TextureId) -> Material {
+        self.film_thickness_map = Some(map);
         self
     }
 

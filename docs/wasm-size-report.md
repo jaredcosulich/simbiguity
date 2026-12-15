@@ -107,6 +107,8 @@
 | `simbiguity_ice_wasm.simd.wasm` | N/A | 239,751 | 245,000 | N/A | N/A | 214,000 | 23,000 |
 | `simbiguity_groundwater_wasm.wasm` | N/A | 302,723 | 308,000 | N/A | N/A | 280,500 | 18,500 |
 | `simbiguity_groundwater_wasm.simd.wasm` | N/A | 300,252 | 306,000 | N/A | N/A | 278,000 | 18,500 |
+| `simbiguity_films_wasm.wasm` | N/A | 271,747 | 272,000 | N/A | N/A | 214,910 | 54,511 |
+| `simbiguity_films_wasm.simd.wasm` | N/A | 269,230 | 270,000 | N/A | N/A | 212,397 | 54,511 |
 
 ### Contributors & unused-code flags (every budgeted file)
 
@@ -1263,6 +1265,28 @@
   - `simbiguity_groundwater_wasm::geometry::build_hillside_body`
   - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`
 - **Unused / bloat flags:** links shared 3D HDR/clearcoat/subsurface/transmission render passes, sparse LU + multigrid Darcy solvers, `TriMesh::lathe` speleothem builder, catalog limestone material, and core float formatting for JSON readouts
+
+#### `simbiguity_films_wasm.wasm`
+- **Sections:** total 271,747 B stripped (214,910 B code, 54,511 B data)
+- **Top crates (code body):** `simbiguity_render`, `simbiguity_films`, `simbiguity_films_wasm`, `simbiguity_colour`, `simbiguity_texture`, `core`
+- **Top functions:**
+  - `simbiguity_render::frame::encode_inner`
+  - `simbiguity_films::foam2d::Foam2d::solve_pressures`
+  - `simbiguity_films_wasm::textures::bake_foam_texture`
+  - `simbiguity_films::minimal::SoapMesh::relax`
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`
+- **Unused / bloat flags:** links shared PBR/thin-film LUT renderer, catalog materials, and `core::fmt::float` for JSON readouts
+
+#### `simbiguity_films_wasm.simd.wasm`
+- **Sections:** total 269,230 B stripped (212,397 B code, 54,511 B data)
+- **Top crates (code body):** `simbiguity_render`, `simbiguity_films`, `simbiguity_films_wasm`, `simbiguity_colour`, `simbiguity_texture`, `core`
+- **Top functions:**
+  - `simbiguity_render::frame::encode_inner`
+  - `simbiguity_films::foam2d::Foam2d::solve_pressures`
+  - `simbiguity_films_wasm::textures::bake_foam_texture`
+  - `simbiguity_films::minimal::SoapMesh::relax`
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`
+- **Unused / bloat flags:** links shared PBR/thin-film LUT renderer, catalog materials, and `core::fmt::float` for JSON readouts
 
 ## 2. What shrinks them, and at what cost
 

@@ -641,3 +641,11 @@ kelvin, or `0` for CIE daylight (D65).
 | status | `groundwater_abi_version`, `groundwater_last_error_len`, `groundwater_last_error_ptr` |
 | simulation | `groundwater_advance`, `groundwater_fingerprint`, `groundwater_free`, `groundwater_new`, `groundwater_orbit`, `groundwater_readouts`, `groundwater_section_len`, `groundwater_section_ptr`, `groundwater_set_pco2`, `groundwater_set_rain`, `groundwater_set_well`, `groundwater_text_ptr`, `groundwater_zoom` |
 | drawing | `groundwater_commands_ptr`, `groundwater_encode`, `groundwater_mesh_count`, `groundwater_mesh_indices_len`, `groundwater_mesh_indices_ptr`, `groundwater_mesh_surface_len`, `groundwater_mesh_surface_ptr`, `groundwater_mesh_version`, `groundwater_mesh_vertices_len`, `groundwater_mesh_vertices_ptr`, `groundwater_texture_count`, `groundwater_texture_height`, `groundwater_texture_pixels_len`, `groundwater_texture_pixels_ptr`, `groundwater_texture_srgb`, `groundwater_texture_width` |
+
+### films: `simbiguity_films_wasm.wasm`, `engines/films.js`
+
+| Group | Exports |
+|---|---|
+| status | `films_abi_version`, `films_last_error_len`, `films_last_error_ptr` |
+| simulation | `films_blow_fresh`, `films_fingerprint`, `films_free`, `films_new`, `films_orbit`, `films_pop`, `films_readouts`, `films_set_camera`, `films_set_evaporation`, `films_set_ratio`, `films_step`, `films_text_ptr`, `films_zoom` |
+| drawing | `films_commands_ptr`, `films_encode`, `films_mesh_count`, `films_mesh_indices_len`, `films_mesh_indices_ptr`, `films_mesh_surface_len`, `films_mesh_surface_ptr`, `films_mesh_version`, `films_mesh_vertices_len`, `films_mesh_vertices_ptr`, `films_texture_count`, `films_texture_height`, `films_texture_pixels_len`, `films_texture_pixels_ptr`, `films_texture_srgb`, `films_texture_version`, `films_texture_width` |

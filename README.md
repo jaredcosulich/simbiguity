@@ -380,6 +380,14 @@ double as the reference for how your own project can embed the engines.
 - [Evolution & Peppered Moth](site/demos/evolution/) — Population genetics in a 3D woodland: Hardy-Weinberg equilibrium, exact Wright-Fisher genetic drift, Kimura fixation, mutation-selection balance, spatial clines, and the peppered moth (*Biston betularia*) darkening on soot-blackened bark
   ([`crates/simbiguity-evolution`](crates/simbiguity-evolution);
   bridge: [`crates/simbiguity-evolution-wasm`](crates/simbiguity-evolution-wasm)).
+- [Soap films and bubbles](site/demos/films/) — watch an iridescent soap bubble drain under gravity and capillary suction through
+  exact Airy interference colours down to a 30 nm black film before popping, stretch
+  a minimal-surface catenoid between two rings until it snaps to two flat discs at
+  `h/R ≈ 1.3255`, inspect six tetrahedral films relaxing to Plateau's `120°` and
+  `109.47°` laws, and watch a 2D foam coarsen under von Neumann's law
+  `dA/dt = (π/3)κ(n − 6)`
+  ([`crates/simbiguity-films`](crates/simbiguity-films);
+  bridge: [`crates/simbiguity-films-wasm`](crates/simbiguity-films-wasm)).
 - [Caves and groundwater: Darcy flow, wells and springs, karst dissolution & stalactites](site/demos/caves/) — infiltrate rain into a 3D cutaway limestone hillside to watch a Dupuit water-table
   mound rise and feed hill-foot springs, pump a well to pull down a logarithmic Thiem
   cone of depression, fast-forward ten thousand years of Dreybrodt–Palmer carbonate

@@ -378,6 +378,10 @@ pub use simbiguity_surf as surf;
 #[cfg(feature = "evolution")]
 pub use simbiguity_evolution as evolution;
 
+/// Soap Films and Bubbles: Soap-film drainage to black film, Airy interference colours, catenoid minimal surfaces, Plateau's laws, and 2D von Neumann foam coarsening ([`simbiguity_films`]).
+#[cfg(feature = "films")]
+pub use simbiguity_films as films;
+
 /// 3D visual view of a DC circuit: component meshes, wire tubes, moving charge
 /// particles and glowing bulbs (`simbiguity-circuits-view`).
 #[cfg(feature = "circuits-view")]
@@ -475,6 +479,16 @@ pub mod prelude {
         MothMorph, Mutation, PepperedMoth, PepperedMothInput, PepperedMothSnapshot,
         PepperedMothState, Population, PopulationInput, PopulationSnapshot, PopulationState,
         PredatorModel,
+    };
+    #[cfg(feature = "films")]
+    pub use simbiguity_films::{
+        bubble_pressure, catenoid_area, catenoid_neck_radius, critical_separation_ratio,
+        drop_pressure, film_colour_d65, film_colour_srgb, film_reflectance,
+        first_order_peak_thickness, goldschmidt_ratio, gravity_similarity_thickness, is_black,
+        newton_sequence, two_discs_area, von_neumann_rate, young_laplace, DrainageInput,
+        DrainageParams, DrainingFilm, DrainingFilmSnapshot, DrainingFilmState, FilmGeometry,
+        FilmsError, Foam2d, Foam2dInput, Foam2dParams, Foam2dSnapshot, Foam2dState, FoamCell,
+        FoamEdge, PlateauAngles, SoapMesh, SoapMeshInput, SoapMeshSnapshot, SoapMeshState,
     };
     #[cfg(feature = "flocks")]
     pub use simbiguity_flocks::{

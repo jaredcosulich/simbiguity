@@ -661,6 +661,34 @@
     }
   },
   {
+    "description": "Interactive 3D Soap Films and Bubbles showcase featuring iridescent drainage to a 30 nm black film, catenoid pinch-off, Plateau junctions on a tetrahedral frame, and 2D Hele-Shaw foam coarsening.",
+    "filePath": "site/demos/films/index.html",
+    "name": "FilmsPage",
+    "scenarios": [
+      "films-iridescent-draining-bubble",
+      "films-black-film-cap-before-rupture",
+      "films-minimal-catenoid-between-rings",
+      "films-catenoid-pinched-to-two-discs",
+      "films-plateau-laws-on-tetrahedral-frame",
+      "films-2d-foam-coarsening-in-hele-shaw-cell"
+    ],
+    "tags": [
+      "films",
+      "demo",
+      "3d-rendering"
+    ]
+  },
+  {
+    "description": "Thin JavaScript wrapper copying mesh, texture, command-buffer, and JSON readout buffers from simbiguity-films-wasm.",
+    "filePath": "site/js/films-bridge.js",
+    "name": "FilmsScene",
+    "tags": [
+      "films",
+      "js-api"
+    ],
+    "testFile": "site/js/engines/films.test.js"
+  },
+  {
     "description": "Interactive Smoky Mountains fireflies pulse-coupled oscillators and spatial synchrony demo page with dusk unison, short-visibility travelling waves, stone-wall occluder, and Ermentrout torch-leader entrainment.",
     "filePath": "site/demos/fireflies/index.html",
     "name": "FirefliesPage",
@@ -3954,6 +3982,17 @@
     "testFile": "crates/simbiguity-render/src/trace/gpu_pack.rs"
   },
   {
+    "description": "Appends one mesh's vertices, surface attributes, and offset triangle indices into a combined target mesh.",
+    "filePath": "crates/simbiguity-films-wasm/src/geometry.rs",
+    "name": "append_mesh",
+    "tags": [
+      "films",
+      "wasm",
+      "geometry"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
+  },
+  {
     "description": "Transforms a scene node's mesh triangles and normals into world space and appends their AABBs for BVH construction.",
     "filePath": "crates/simbiguity-render/src/trace/scene.rs",
     "name": "append_node_triangles",
@@ -4096,6 +4135,16 @@
       "demo"
     ],
     "testFile": "site/demos/flagship-room/state.test.js"
+  },
+  {
+    "description": "Applies initial URL-hash scene ratio, evaporation, pop, fixedTime, and camera overrides onto a FilmsScene.",
+    "filePath": "site/demos/films/controller.js",
+    "name": "applyInitialSceneParams",
+    "tags": [
+      "films",
+      "demo"
+    ],
+    "testFile": "site/demos/films/controller.test.js"
   },
   {
     "description": "Applies live per-light scale multipliers, sky scale, exposure, and carried box placement to a flagship room view.",
@@ -5067,6 +5116,16 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Assembles deduplicated periodic Voronoi cell vertex rings into a Foam2d half-edge network.",
+    "filePath": "crates/simbiguity-films/src/foam2d_voronoi.rs",
+    "name": "assemble_voronoi_network",
+    "tags": [
+      "films",
+      "foam2d"
+    ],
+    "testFile": "crates/simbiguity-films/tests/acceptance.rs"
   },
   {
     "description": "Derives fundamental tidal astronomical angles s, h, p, N, p' from lunar_arguments.",
@@ -6282,6 +6341,17 @@
     "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
   },
   {
+    "description": "Bakes the live DrainingFilm meridian profile plus fbm convection swirls into a linear RGBA8 thickness texture.",
+    "filePath": "crates/simbiguity-films-wasm/src/textures.rs",
+    "name": "bake_bubble_thickness_map",
+    "tags": [
+      "films",
+      "wasm",
+      "textures"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
+  },
+  {
     "description": "Bakes brick, sandstone, or concrete/glass facade albedo textures with window bays",
     "filePath": "crates/simbiguity-quakes-wasm/src/scene3d/textures.rs",
     "name": "bake_building_texture",
@@ -6379,6 +6449,17 @@
     "filePath": "crates/simbiguity-evolution-wasm/src/textures.rs",
     "name": "bake_floor_texture",
     "testFile": "crates/simbiguity-evolution-wasm/src/tests.rs"
+  },
+  {
+    "description": "Renders the periodic 2D circular-arc Foam2d network into an sRGB RGBA8 texture shaded by cell side count.",
+    "filePath": "crates/simbiguity-films-wasm/src/textures.rs",
+    "name": "bake_foam_texture",
+    "tags": [
+      "films",
+      "wasm",
+      "textures"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
   },
   {
     "description": "Bakes the upsampled alpine rock, blue glacial ice, ELA contour, moraine arcs, and scoured bed texture.",
@@ -6540,6 +6621,17 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
+    "description": "Bakes the 0..=1500 nm Airy soap-bubble thin-film reflectance LUT via simbiguity-render.",
+    "filePath": "crates/simbiguity-films-wasm/src/textures.rs",
+    "name": "bake_soap_lut",
+    "tags": [
+      "films",
+      "wasm",
+      "textures"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
   },
   {
     "description": "Bakes geological cutaway strata texture from catalog soil, sandstone, slate, and granite",
@@ -7680,6 +7772,16 @@
       "turbid",
       "demo"
     ]
+  },
+  {
+    "description": "Binds scene switcher buttons, ratio/evaporation sliders, and playback/camera buttons to controller callbacks.",
+    "filePath": "site/demos/films/controls.js",
+    "name": "bindFilmControls",
+    "tags": [
+      "films",
+      "demo"
+    ],
+    "testFile": "site/demos/films/controls.test.js"
   },
   {
     "description": "Wires preset, mode, seed, curtain-breeze toggle and reset controls.",
@@ -8998,6 +9100,16 @@
     "testFile": "crates/simbiguity-ice-wasm/src/tests.rs"
   },
   {
+    "description": "Computes the double-interface Laplace excess pressure 4*gamma/r of a spherical soap bubble.",
+    "filePath": "crates/simbiguity-films/src/laplace.rs",
+    "name": "bubble_pressure",
+    "tags": [
+      "films",
+      "laplace"
+    ],
+    "testFile": "crates/simbiguity-films/tests/acceptance.rs"
+  },
+  {
     "description": "Constructs headless Chromium CLI flags for ANGLE plus SwiftShader WebGL2 and ephemeral DevTools CDP execution.",
     "filePath": "scripts/shader-parity/webgl2-harness.js",
     "name": "buildCdpChromeArgs",
@@ -9467,6 +9579,17 @@
     "testFile": "xtask/src/timing_survey.rs"
   },
   {
+    "description": "Builds the two coaxial wire rings, stand rod, and side support arms for the catenoid minimal-surface scene.",
+    "filePath": "crates/simbiguity-films-wasm/src/geometry.rs",
+    "name": "build_catenoid_apparatus_mesh",
+    "tags": [
+      "films",
+      "wasm",
+      "geometry"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
+  },
+  {
     "description": "Builds the solid finest-level clipmap grid mesh with integer grid coordinates.",
     "filePath": "crates/simbiguity-render/src/clipmap.rs",
     "name": "build_center_mesh",
@@ -9762,6 +9885,16 @@
     "testFile": "crates/simbiguity-ice-wasm/src/tests.rs"
   },
   {
+    "description": "Builds an initial triangulated cylinder mesh spanning two coaxial wire rings with pinned boundary rings.",
+    "filePath": "crates/simbiguity-films/src/catenoid.rs",
+    "name": "build_cylinder_mesh",
+    "tags": [
+      "films",
+      "minimal-surfaces"
+    ],
+    "testFile": "crates/simbiguity-films/tests/acceptance.rs"
+  },
+  {
     "description": "Builds a vertical cylinder mesh grounded at y = 0 with outward normals and UVs.",
     "filePath": "crates/simbiguity-fireflies-wasm/src/geometry.rs",
     "name": "build_cylinder_mesh",
@@ -9867,6 +10000,17 @@
       "room"
     ],
     "testFile": "crates/simbiguity-props/src/room/mod.rs"
+  },
+  {
+    "description": "Computes an expanding spray of micro-droplet positions after a soap bubble ruptures.",
+    "filePath": "crates/simbiguity-films-wasm/src/geometry.rs",
+    "name": "build_droplet_offsets",
+    "tags": [
+      "films",
+      "wasm",
+      "geometry"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
   },
   {
     "description": "Builds the 3D heightfield triangle mesh with smooth normals and UVs from a DuneField surface.",
@@ -10183,6 +10327,17 @@
     "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
   },
   {
+    "description": "Constructs the horizontal backlit glass plate quad displaying the 2D Hele-Shaw foam texture.",
+    "filePath": "crates/simbiguity-films-wasm/src/geometry.rs",
+    "name": "build_hele_shaw_plate_mesh",
+    "tags": [
+      "films",
+      "wasm",
+      "geometry"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
+  },
+  {
     "description": "Builds and solves the unconfined sloped hillside aquifer with seepage springs.",
     "filePath": "crates/simbiguity-groundwater-wasm/src/presets.rs",
     "name": "build_hillside_aquifer",
@@ -10485,6 +10640,17 @@
     "testFile": "crates/simbiguity-epidemics-wasm/src/tests.rs"
   },
   {
+    "description": "Precomputes the 31-sample 0..=1500 nm Airy Newton interference colour strip as a JSON array literal.",
+    "filePath": "crates/simbiguity-films-wasm/src/readouts.rs",
+    "name": "build_newton_strip_json",
+    "tags": [
+      "films",
+      "wasm",
+      "readouts"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
+  },
+  {
     "description": "Generates a spherical-harmonics SkyIbl scaled to the current lightning flash or workshop brightness.",
     "filePath": "crates/simbiguity-lightning-wasm/src/lighting.rs",
     "name": "build_night_ibl",
@@ -10586,6 +10752,16 @@
     "testFile": "crates/simbiguity-optics-wasm/src/caustics_textures.rs"
   },
   {
+    "description": "Constructs an exact periodic Voronoi foam on [0, L)^2 via half-plane polygon clipping.",
+    "filePath": "crates/simbiguity-films/src/foam2d_voronoi.rs",
+    "name": "build_periodic_voronoi",
+    "tags": [
+      "films",
+      "foam2d"
+    ],
+    "testFile": "crates/simbiguity-films/tests/acceptance.rs"
+  },
+  {
     "description": "Builds a seeded 256-entry Fisher-Yates permutation table for tileable 3D Perlin cloud noise.",
     "filePath": "crates/simbiguity-render/src/clouds.rs",
     "name": "build_perm",
@@ -10635,6 +10811,17 @@
       "presets"
     ],
     "testFile": "crates/simbiguity-terrain/tests/unit.rs"
+  },
+  {
+    "description": "Builds slender cylindrical tube meshes tracing the four internal Plateau borders of the tetrahedral frame.",
+    "filePath": "crates/simbiguity-films-wasm/src/geometry.rs",
+    "name": "build_plateau_borders_mesh",
+    "tags": [
+      "films",
+      "wasm",
+      "geometry"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
   },
   {
     "description": "Builds the 2D polar sea-ice pack heightfield mesh with jagged coastal pressure ridges and open leads.",
@@ -11189,6 +11376,17 @@
     "testFile": "crates/simbiguity-ice-wasm/src/tests.rs"
   },
   {
+    "description": "Converts a SoapMesh into a double-sided smooth-shaded render mesh with radial/axial UVs for thin-film interference.",
+    "filePath": "crates/simbiguity-films-wasm/src/geometry.rs",
+    "name": "build_soap_mesh_render",
+    "tags": [
+      "films",
+      "wasm",
+      "geometry"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
+  },
+  {
     "description": "Turns solved unknowns into node voltages, voltage across, currents including wires via KCL, powers and bulb brightness.",
     "filePath": "crates/simbiguity-circuits/src/mna.rs",
     "name": "build_solution",
@@ -11377,6 +11575,17 @@
     "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
   },
   {
+    "description": "Constructs the dark studio slate backdrop, floor, and three-point softbox lighting shared across films scenes.",
+    "filePath": "crates/simbiguity-films-wasm/src/scene_builders.rs",
+    "name": "build_studio_base",
+    "tags": [
+      "films",
+      "wasm",
+      "scene"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
+  },
+  {
     "description": "Builds the emissive sky sun-disc marker mesh showing current solar direction.",
     "filePath": "crates/simbiguity-plants-wasm/src/meshes.rs",
     "name": "build_sun_marker_mesh",
@@ -11529,6 +11738,17 @@
     "testFile": "crates/simbiguity-fireflies-wasm/src/tests.rs"
   },
   {
+    "description": "Constructs the six-edge regular tetrahedral metal wire frame and floor support stem.",
+    "filePath": "crates/simbiguity-films-wasm/src/geometry.rs",
+    "name": "build_tetra_wire_mesh",
+    "tags": [
+      "films",
+      "wasm",
+      "geometry"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
+  },
+  {
     "description": "Builds a tangent-space normal map for ceramic tiles with recessed grout seams.",
     "filePath": "crates/simbiguity-optics-wasm/src/caustics_textures.rs",
     "name": "build_tile_normal_texture",
@@ -11634,6 +11854,16 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
+  },
+  {
+    "description": "Builds the Goldschmidt two-flat-discs triangle mesh spanning two coaxial wire rings after catenoid pinch-off.",
+    "filePath": "crates/simbiguity-films/src/catenoid.rs",
+    "name": "build_two_discs_mesh",
+    "tags": [
+      "films",
+      "minimal-surfaces"
+    ],
+    "testFile": "crates/simbiguity-films/tests/acceptance.rs"
   },
   {
     "description": "Builds a UV-mapped sphere mesh for the polar Earth globe, starfield points, and particle heads.",
@@ -11813,6 +12043,17 @@
       "wind"
     ],
     "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
+  },
+  {
+    "description": "Constructs a closed circular metal wire ring tube in the XZ plane.",
+    "filePath": "crates/simbiguity-films-wasm/src/geometry.rs",
+    "name": "build_wire_ring_mesh",
+    "tags": [
+      "films",
+      "wasm",
+      "geometry"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
   },
   {
     "description": "Builds the plastic-yield comparison scene with a cantilevered copper wire beside an elastic spring-steel rod under a brass roller.",
@@ -12720,6 +12961,26 @@
     "testFile": "crates/simbiguity-wildfire/tests/acceptance.rs"
   },
   {
+    "description": "Computes the exact analytic surface area of the stable catenoid spanning two coaxial rings.",
+    "filePath": "crates/simbiguity-films/src/catenoid.rs",
+    "name": "catenoid_area",
+    "tags": [
+      "films",
+      "minimal-surfaces"
+    ],
+    "testFile": "crates/simbiguity-films/tests/acceptance.rs"
+  },
+  {
+    "description": "Solves R = a cosh(h / 2a) on the stable branch for the analytic catenoid neck radius.",
+    "filePath": "crates/simbiguity-films/src/catenoid.rs",
+    "name": "catenoid_neck_radius",
+    "tags": [
+      "films",
+      "minimal-surfaces"
+    ],
+    "testFile": "crates/simbiguity-films/tests/acceptance.rs"
+  },
+  {
     "description": "Evaluates Cauchy's two-term dispersion equation n(lambda) = a + b / lambda^2 at a vacuum wavelength in nm.",
     "filePath": "crates/simbiguity-render/src/brdf.rs",
     "name": "cauchy_ior",
@@ -12834,6 +13095,16 @@
     "testFile": "crates/simbiguity-geometry/src/lightmap_uv/tests.rs"
   },
   {
+    "description": "Returns the smallest positive integer whose square is at least n for stratified Voronoi grids.",
+    "filePath": "crates/simbiguity-films/src/foam2d_voronoi.rs",
+    "name": "ceil_int_sqrt",
+    "tags": [
+      "films",
+      "foam2d"
+    ],
+    "testFile": "crates/simbiguity-films/src/tests.rs"
+  },
+  {
     "description": "The wrapped lattice indices of a noise cell, so noise repeats every period.",
     "filePath": "crates/simbiguity-texture/src/noise.rs",
     "name": "cell",
@@ -12851,6 +13122,17 @@
       "core"
     ],
     "testFile": "crates/simbiguity-core/src/field/tests.rs"
+  },
+  {
+    "description": "Maps a 2D foam bubble's side count n to its shrinking, hexagonal, or growing sRGB tint.",
+    "filePath": "crates/simbiguity-films-wasm/src/textures.rs",
+    "name": "cell_colour_srgb",
+    "tags": [
+      "films",
+      "wasm",
+      "textures"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
   },
   {
     "description": "Converts a 3D world position into integer spatial hash cell coordinates.",
@@ -13410,6 +13692,16 @@
     "testFile": "crates/simbiguity-circuits/src/mna_tests.rs"
   },
   {
+    "description": "Validates that a named f64 parameter is finite, returning FilmsError::InvalidParameter otherwise.",
+    "filePath": "crates/simbiguity-films/src/error.rs",
+    "name": "check_finite",
+    "tags": [
+      "films",
+      "validation"
+    ],
+    "testFile": "crates/simbiguity-films/src/tests.rs"
+  },
+  {
     "description": "Validates that a named floating-point parameter is finite, returning GroundwaterError otherwise.",
     "filePath": "crates/simbiguity-groundwater/src/error.rs",
     "name": "check_finite",
@@ -13572,6 +13864,16 @@
       "aeolian"
     ],
     "testFile": "crates/simbiguity-aeolian/src/tests.rs"
+  },
+  {
+    "description": "Validates that a named f64 parameter is finite and non-negative.",
+    "filePath": "crates/simbiguity-films/src/error.rs",
+    "name": "check_non_negative",
+    "tags": [
+      "films",
+      "validation"
+    ],
+    "testFile": "crates/simbiguity-films/src/tests.rs"
   },
   {
     "description": "Validates that a named floating-point parameter is finite and non-negative.",
@@ -13755,6 +14057,16 @@
       "aeolian"
     ],
     "testFile": "crates/simbiguity-aeolian/src/tests.rs"
+  },
+  {
+    "description": "Validates that a named f64 parameter is finite and strictly positive.",
+    "filePath": "crates/simbiguity-films/src/error.rs",
+    "name": "check_positive",
+    "tags": [
+      "films",
+      "validation"
+    ],
+    "testFile": "crates/simbiguity-films/src/tests.rs"
   },
   {
     "description": "Validates that a named floating-point parameter is finite and strictly positive.",
@@ -15913,6 +16225,16 @@
     "testFile": "crates/simbiguity-circuits-view-wasm/src/tests.rs"
   },
   {
+    "description": "Computes the signed area of the circular-arc lens bounded by a chord and turning half-angle alpha.",
+    "filePath": "crates/simbiguity-films/src/foam2d_types.rs",
+    "name": "circular_lens_area",
+    "tags": [
+      "films",
+      "foam2d"
+    ],
+    "testFile": "crates/simbiguity-films/tests/acceptance.rs"
+  },
+  {
     "description": "Const shorthand pairing a catalog value with its source key.",
     "filePath": "crates/simbiguity-materials/src/lib.rs",
     "name": "cite",
@@ -16547,6 +16869,16 @@
     "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
   },
   {
+    "description": "Classifies the two edges meeting a T1 swap vertex into left-cell edge, right-cell edge, and opposite third cell.",
+    "filePath": "crates/simbiguity-films/src/foam2d_topology.rs",
+    "name": "classify_vertex_edges",
+    "tags": [
+      "films",
+      "foam2d"
+    ],
+    "testFile": "crates/simbiguity-films/tests/acceptance.rs"
+  },
+  {
     "description": "Deduplicates a 2D closed profile and ensures counter-clockwise winding (positive signed area).",
     "filePath": "crates/simbiguity-geometry/src/extrude.rs",
     "name": "clean_closed_profile",
@@ -16699,6 +17031,17 @@
     "filePath": "crates/simbiguity-evolution-wasm/src/status.rs",
     "name": "clear_error",
     "testFile": "crates/simbiguity-evolution-wasm/src/tests.rs"
+  },
+  {
+    "description": "Clears the thread-local last error string in simbiguity-films-wasm.",
+    "filePath": "crates/simbiguity-films-wasm/src/status.rs",
+    "name": "clear_error",
+    "tags": [
+      "films",
+      "wasm",
+      "status"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
   },
   {
     "description": "Clears the thread-local last error message buffer for the fireflies WASM bridge.",
@@ -16867,6 +17210,16 @@
     "testFile": "crates/simbiguity-physics/src/contacts_tests.rs"
   },
   {
+    "description": "Clips a CCW polygon against a 2D half-plane and tags newly formed edges with the clipping neighbor cell.",
+    "filePath": "crates/simbiguity-films/src/foam2d_voronoi.rs",
+    "name": "clip_polygon_halfplane",
+    "tags": [
+      "films",
+      "foam2d"
+    ],
+    "testFile": "crates/simbiguity-films/tests/acceptance.rs"
+  },
+  {
     "description": "Sutherland–Hodgman: `subject` clipped to the convex, counter-clockwise `clipper`.",
     "filePath": "crates/simbiguity-physics/src/contacts.rs",
     "name": "clip_polygons",
@@ -16894,6 +17247,16 @@
       "rigid-body-contacts"
     ],
     "testFile": "crates/simbiguity-physics/src/contacts_tests.rs"
+  },
+  {
+    "description": "Computes each periodic Voronoi cell polygon by clipping against all 3x3 periodic neighbor site bisectors.",
+    "filePath": "crates/simbiguity-films/src/foam2d_voronoi.rs",
+    "name": "clip_voronoi_cells",
+    "tags": [
+      "films",
+      "foam2d"
+    ],
+    "testFile": "crates/simbiguity-films/tests/acceptance.rs"
   },
   {
     "description": "Computes the fraction of pixels with clipped highlights across all RGB channels.",
@@ -19494,6 +19857,16 @@
     "testFile": "site/demos/house/controls.test.js"
   },
   {
+    "description": "Creates the stateful WebGL2/WASM loop and DOM control coordinator for the Soap Films & Bubbles studio.",
+    "filePath": "site/demos/films/controller.js",
+    "name": "createFilmsController",
+    "tags": [
+      "films",
+      "demo"
+    ],
+    "testFile": "site/demos/films/controller.test.js"
+  },
+  {
     "description": "Allocates a WASM flagship view handle using either live-probe or fast baked-light startup.",
     "filePath": "site/js/flagship-bridge-io.js",
     "name": "createFlagshipHandle",
@@ -19945,6 +20318,17 @@
     }
   },
   {
+    "description": "Allocates a blank sRGB RGBA8 texture sized for the 2D Hele-Shaw foam display.",
+    "filePath": "crates/simbiguity-films-wasm/src/textures.rs",
+    "name": "create_foam_texture",
+    "tags": [
+      "films",
+      "wasm",
+      "textures"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
+  },
+  {
     "description": "Allocates and bakes a dappled sRGB canopy foliage texture for birch or oak crowns.",
     "filePath": "crates/simbiguity-evolution-wasm/src/textures.rs",
     "name": "create_foliage_texture",
@@ -20112,6 +20496,17 @@
     "testFile": "crates/simbiguity-groundwater-wasm/src/tests.rs"
   },
   {
+    "description": "Allocates a blank linear RGBA8 texture sized for the bubble film-thickness map.",
+    "filePath": "crates/simbiguity-films-wasm/src/textures.rs",
+    "name": "create_thickness_texture",
+    "tags": [
+      "films",
+      "wasm",
+      "textures"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
+  },
+  {
     "description": "Computes the equal-variance signal-detection decision criterion c = -0.5 * (z(H) + z(FA)).",
     "filePath": "crates/simbiguity-perception/src/detection.rs",
     "name": "criterion",
@@ -20144,6 +20539,26 @@
     "tests": [
       "stability_dispersion_matches_band_and_critical_ratio"
     ]
+  },
+  {
+    "description": "Returns the critical separation ratio h/R ≈ 1.32549 above which no catenoid spans two coaxial rings.",
+    "filePath": "crates/simbiguity-films/src/catenoid.rs",
+    "name": "critical_separation_ratio",
+    "tags": [
+      "films",
+      "minimal-surfaces"
+    ],
+    "testFile": "crates/simbiguity-films/tests/acceptance.rs"
+  },
+  {
+    "description": "Solves u tanh(u) = 1 via Newton iteration for the critical catenoid parameter u* ≈ 1.19968.",
+    "filePath": "crates/simbiguity-films/src/catenoid.rs",
+    "name": "critical_u",
+    "tags": [
+      "films",
+      "minimal-surfaces"
+    ],
+    "testFile": "crates/simbiguity-films/tests/acceptance.rs"
   },
   {
     "description": "Enumerates the exact 2^L x 2^L PunnettSquare for two diploid parent genotypes across unlinked loci.",
@@ -21511,6 +21926,16 @@
     "filePath": "xtask/src/timing_survey.rs",
     "name": "dedupe_survey_rows",
     "testFile": "xtask/src/timing_survey.rs"
+  },
+  {
+    "description": "Merges periodic Voronoi cell polygon corners within tolerance into shared torus vertex indices.",
+    "filePath": "crates/simbiguity-films/src/foam2d_voronoi.rs",
+    "name": "deduplicate_cell_rings",
+    "tags": [
+      "films",
+      "foam2d"
+    ],
+    "testFile": "crates/simbiguity-films/tests/acceptance.rs"
   },
   {
     "description": "Computes deep-water linear gravity-wave phase speed c0 = g * T / (2 * pi).",
@@ -23487,6 +23912,16 @@
     "testFile": "site/demos/gaits/views.test.js"
   },
   {
+    "description": "Draws the live 2D Hele-Shaw foam mean-area scaling plot <A>(t) on a 2D canvas.",
+    "filePath": "site/demos/films/readouts.js",
+    "name": "drawFoamPlot",
+    "tags": [
+      "films",
+      "demo"
+    ],
+    "testFile": "site/demos/films/readouts.test.js"
+  },
+  {
     "description": "Renders the live Hildebrand footfall bar chart and Froude regime gauge",
     "filePath": "site/demos/gaits/footfall-view.js",
     "name": "drawFootfallChart",
@@ -24056,6 +24491,16 @@
       "neurons",
       "demo"
     ]
+  },
+  {
+    "description": "Draws the 0..1500 nm Airy Newton interference colour strip and live bubble cap-thickness marker.",
+    "filePath": "site/demos/films/readouts.js",
+    "name": "drawNewtonStrip",
+    "tags": [
+      "films",
+      "demo"
+    ],
+    "testFile": "site/demos/films/readouts.test.js"
   },
   {
     "description": "Plots overnight air T, surface T, dew point, dew/frost shading, fog LWC area and inspected-hour cursor.",
@@ -25071,6 +25516,17 @@
     "testFile": "crates/simbiguity-chemistry-wasm/src/flame_picture.rs"
   },
   {
+    "description": "Draws luminous circular-arc Plateau borders and trivalent 120-degree vertices onto the foam texture.",
+    "filePath": "crates/simbiguity-films-wasm/src/textures.rs",
+    "name": "draw_foam_borders",
+    "tags": [
+      "films",
+      "wasm",
+      "textures"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
+  },
+  {
     "description": "Builds simbiguity-plot 90-day Conservatory garden time-series or aphid-ladybird phase-plane charts.",
     "filePath": "crates/simbiguity-life-wasm/src/charts.rs",
     "name": "draw_garden_chart",
@@ -25208,6 +25664,16 @@
       "sia"
     ],
     "testFile": "crates/simbiguity-glaciers/src/tests.rs"
+  },
+  {
+    "description": "Computes the single-interface Laplace excess pressure 2*gamma/r of a spherical liquid drop.",
+    "filePath": "crates/simbiguity-films/src/laplace.rs",
+    "name": "drop_pressure",
+    "tags": [
+      "films",
+      "laplace"
+    ],
+    "testFile": "crates/simbiguity-films/src/tests.rs"
   },
   {
     "description": "Scene: a floor, a fixed thin sheet and an item released above it with a seeded random tilt, spin and offset.",
@@ -28923,6 +29389,56 @@
     "testFile": "crates/simbiguity-physics-view/src/granular.rs"
   },
   {
+    "description": "Computes the linear sRGB Airy interference colour of a free-standing soap film under CIE D65 daylight.",
+    "filePath": "crates/simbiguity-films/src/interference.rs",
+    "name": "film_colour_d65",
+    "tags": [
+      "films",
+      "interference"
+    ],
+    "testFile": "crates/simbiguity-films/tests/acceptance.rs"
+  },
+  {
+    "description": "Computes the linear sRGB Airy interference colour of a soap film (n = 1.33) under an illuminant spectrum.",
+    "filePath": "crates/simbiguity-films/src/interference.rs",
+    "name": "film_colour_srgb",
+    "tags": [
+      "films",
+      "interference"
+    ],
+    "testFile": "crates/simbiguity-films/src/tests.rs"
+  },
+  {
+    "description": "Computes the linear sRGB Airy interference colour for a free-standing dielectric film of arbitrary refractive index.",
+    "filePath": "crates/simbiguity-films/src/interference.rs",
+    "name": "film_colour_srgb_with_ior",
+    "tags": [
+      "films",
+      "interference"
+    ],
+    "testFile": "crates/simbiguity-films/src/tests.rs"
+  },
+  {
+    "description": "Computes the full 380-780 nm Airy reflectance spectrum of a free-standing film in air via simbiguity-colour.",
+    "filePath": "crates/simbiguity-films/src/interference.rs",
+    "name": "film_reflectance",
+    "tags": [
+      "films",
+      "interference"
+    ],
+    "testFile": "crates/simbiguity-films/src/tests.rs"
+  },
+  {
+    "description": "Evaluates single-wavelength Airy reflectance for a free-standing dielectric film in air.",
+    "filePath": "crates/simbiguity-films/src/interference.rs",
+    "name": "film_reflectance_nm",
+    "tags": [
+      "films",
+      "interference"
+    ],
+    "testFile": "crates/simbiguity-films/tests/acceptance.rs"
+  },
+  {
     "description": "The film-like S-curve x^c / (x^c + k^c): strictly increasing, 0 stays 0, approaches 1 without reaching it.",
     "filePath": "crates/simbiguity-render/src/tonemap.rs",
     "name": "filmic_curve",
@@ -28930,6 +29446,389 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-render/src/tonemap.rs"
+  },
+  {
+    "description": "Wraps validated simbiguity-films-wasm bridge exports into the browser scene factory API.",
+    "filePath": "site/js/engines/films.js",
+    "name": "filmsApi",
+    "tags": [
+      "films",
+      "js-api"
+    ],
+    "testFile": "site/js/engines/films.test.js"
+  },
+  {
+    "description": "Validates pre-instantiated simbiguity-films-wasm exports against ABI_VERSION and returns the films API.",
+    "filePath": "site/js/engines/films.js",
+    "name": "filmsFromExports",
+    "tags": [
+      "films",
+      "js-api"
+    ],
+    "testFile": "site/js/engines/films.test.js"
+  },
+  {
+    "description": "C-ABI export returning the simbiguity-films-wasm browser ABI version.",
+    "filePath": "crates/simbiguity-films-wasm/src/lib.rs",
+    "name": "films_abi_version",
+    "tags": [
+      "films",
+      "wasm",
+      "abi"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export resetting the bubble scene to a freshly blown draining soap bubble.",
+    "filePath": "crates/simbiguity-films-wasm/src/lib.rs",
+    "name": "films_blow_fresh",
+    "tags": [
+      "films",
+      "wasm",
+      "abi"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export returning a pointer to the encoded WebGL2 command buffer words.",
+    "filePath": "crates/simbiguity-films-wasm/src/lib.rs",
+    "name": "films_commands_ptr",
+    "tags": [
+      "films",
+      "wasm",
+      "abi"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export encoding one 3D studio frame into the command buffer and returning its word count.",
+    "filePath": "crates/simbiguity-films-wasm/src/lib.rs",
+    "name": "films_encode",
+    "tags": [
+      "films",
+      "wasm",
+      "abi"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export returning the deterministic 64-bit state fingerprint of the active soap-film simulation.",
+    "filePath": "crates/simbiguity-films-wasm/src/lib.rs",
+    "name": "films_fingerprint",
+    "tags": [
+      "films",
+      "wasm",
+      "abi"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export releasing a FilmsView handle allocated by films_new.",
+    "filePath": "crates/simbiguity-films-wasm/src/lib.rs",
+    "name": "films_free",
+    "tags": [
+      "films",
+      "wasm",
+      "abi"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export returning the byte length of the last UTF-8 bridge error message.",
+    "filePath": "crates/simbiguity-films-wasm/src/lib.rs",
+    "name": "films_last_error_len",
+    "tags": [
+      "films",
+      "wasm",
+      "abi"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export returning a pointer to the last UTF-8 bridge error message.",
+    "filePath": "crates/simbiguity-films-wasm/src/lib.rs",
+    "name": "films_last_error_ptr",
+    "tags": [
+      "films",
+      "wasm",
+      "abi"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export returning the number of render meshes in the active films scene.",
+    "filePath": "crates/simbiguity-films-wasm/src/lib.rs",
+    "name": "films_mesh_count",
+    "tags": [
+      "films",
+      "wasm",
+      "abi"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export returning the u32 element count of a mesh's index buffer.",
+    "filePath": "crates/simbiguity-films-wasm/src/lib.rs",
+    "name": "films_mesh_indices_len",
+    "tags": [
+      "films",
+      "wasm",
+      "abi"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export returning a pointer to a mesh's triangle index buffer.",
+    "filePath": "crates/simbiguity-films-wasm/src/lib.rs",
+    "name": "films_mesh_indices_ptr",
+    "tags": [
+      "films",
+      "wasm",
+      "abi"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export returning the f32 element count of a mesh's UV/tangent surface buffer.",
+    "filePath": "crates/simbiguity-films-wasm/src/lib.rs",
+    "name": "films_mesh_surface_len",
+    "tags": [
+      "films",
+      "wasm",
+      "abi"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export returning a pointer to a mesh's UV/tangent surface buffer.",
+    "filePath": "crates/simbiguity-films-wasm/src/lib.rs",
+    "name": "films_mesh_surface_ptr",
+    "tags": [
+      "films",
+      "wasm",
+      "abi"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export returning the mesh revision counter that increments on dynamic mesh updates.",
+    "filePath": "crates/simbiguity-films-wasm/src/lib.rs",
+    "name": "films_mesh_version",
+    "tags": [
+      "films",
+      "wasm",
+      "abi"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export returning the f32 element count of a mesh's position/normal vertex buffer.",
+    "filePath": "crates/simbiguity-films-wasm/src/lib.rs",
+    "name": "films_mesh_vertices_len",
+    "tags": [
+      "films",
+      "wasm",
+      "abi"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export returning a pointer to a mesh's position/normal vertex buffer.",
+    "filePath": "crates/simbiguity-films-wasm/src/lib.rs",
+    "name": "films_mesh_vertices_ptr",
+    "tags": [
+      "films",
+      "wasm",
+      "abi"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export allocating a FilmsView handle for the selected scene code and seed.",
+    "filePath": "crates/simbiguity-films-wasm/src/lib.rs",
+    "name": "films_new",
+    "tags": [
+      "films",
+      "wasm",
+      "abi"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export orbiting the studio camera by delta yaw and pitch radians.",
+    "filePath": "crates/simbiguity-films-wasm/src/lib.rs",
+    "name": "films_orbit",
+    "tags": [
+      "films",
+      "wasm",
+      "abi"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export triggering immediate rupture of the soap bubble into micro-droplets.",
+    "filePath": "crates/simbiguity-films-wasm/src/lib.rs",
+    "name": "films_pop",
+    "tags": [
+      "films",
+      "wasm",
+      "abi"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export returning the byte length of the UTF-8 JSON physics readout buffer.",
+    "filePath": "crates/simbiguity-films-wasm/src/lib.rs",
+    "name": "films_readouts",
+    "tags": [
+      "films",
+      "wasm",
+      "abi"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export setting orbit camera yaw, pitch, and distance coordinates.",
+    "filePath": "crates/simbiguity-films-wasm/src/lib.rs",
+    "name": "films_set_camera",
+    "tags": [
+      "films",
+      "wasm",
+      "abi"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export updating the bubble evaporation rate in nm/s.",
+    "filePath": "crates/simbiguity-films-wasm/src/lib.rs",
+    "name": "films_set_evaporation",
+    "tags": [
+      "films",
+      "wasm",
+      "abi"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export updating the catenoid ring separation ratio h/R and relaxing to equilibrium or pinch-off.",
+    "filePath": "crates/simbiguity-films-wasm/src/lib.rs",
+    "name": "films_set_ratio",
+    "tags": [
+      "films",
+      "wasm",
+      "abi"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export advancing the active soap-film simulation by dt seconds.",
+    "filePath": "crates/simbiguity-films-wasm/src/lib.rs",
+    "name": "films_step",
+    "tags": [
+      "films",
+      "wasm",
+      "abi"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export returning a pointer to the UTF-8 JSON physics readout buffer.",
+    "filePath": "crates/simbiguity-films-wasm/src/lib.rs",
+    "name": "films_text_ptr",
+    "tags": [
+      "films",
+      "wasm",
+      "abi"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export returning the number of textures owned by the active films scene.",
+    "filePath": "crates/simbiguity-films-wasm/src/lib.rs",
+    "name": "films_texture_count",
+    "tags": [
+      "films",
+      "wasm",
+      "abi"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export returning the pixel height of a scene texture.",
+    "filePath": "crates/simbiguity-films-wasm/src/lib.rs",
+    "name": "films_texture_height",
+    "tags": [
+      "films",
+      "wasm",
+      "abi"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export returning the RGBA8 byte length of a scene texture.",
+    "filePath": "crates/simbiguity-films-wasm/src/lib.rs",
+    "name": "films_texture_pixels_len",
+    "tags": [
+      "films",
+      "wasm",
+      "abi"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export returning a pointer to a scene texture's RGBA8 pixels.",
+    "filePath": "crates/simbiguity-films-wasm/src/lib.rs",
+    "name": "films_texture_pixels_ptr",
+    "tags": [
+      "films",
+      "wasm",
+      "abi"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export returning 1 if a scene texture is sRGB, 0 if linear, or -1 on error.",
+    "filePath": "crates/simbiguity-films-wasm/src/lib.rs",
+    "name": "films_texture_srgb",
+    "tags": [
+      "films",
+      "wasm",
+      "abi"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export returning the texture revision counter that increments on dynamic texture re-bakes.",
+    "filePath": "crates/simbiguity-films-wasm/src/lib.rs",
+    "name": "films_texture_version",
+    "tags": [
+      "films",
+      "wasm",
+      "abi"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export returning the pixel width of a scene texture.",
+    "filePath": "crates/simbiguity-films-wasm/src/lib.rs",
+    "name": "films_texture_width",
+    "tags": [
+      "films",
+      "wasm",
+      "abi"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
+  },
+  {
+    "description": "C-ABI export zooming the studio camera by a multiplicative factor.",
+    "filePath": "crates/simbiguity-films-wasm/src/lib.rs",
+    "name": "films_zoom",
+    "tags": [
+      "films",
+      "wasm",
+      "abi"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
   },
   {
     "description": "Formats the pipeline summary and correlation/hum-drop insight paragraph for the Filter view.",
@@ -29725,6 +30624,16 @@
       "publish"
     ],
     "testFile": "xtask/src/publish_tests.rs"
+  },
+  {
+    "description": "Computes the first-order constructive interference thickness lambda / (4 * n) for a free-standing soap film.",
+    "filePath": "crates/simbiguity-films/src/interference.rs",
+    "name": "first_order_peak_thickness",
+    "tags": [
+      "films",
+      "interference"
+    ],
+    "testFile": "crates/simbiguity-films/tests/acceptance.rs"
   },
   {
     "description": "Builds the streamlined sardine mesh instanced across the underwater school.",
@@ -32483,6 +33392,17 @@
     "testFile": "crates/simbiguity-evolution-wasm/src/tests.rs"
   },
   {
+    "description": "Formats live physics metrics and auxiliary plot data for the active FilmsView scene into JSON.",
+    "filePath": "crates/simbiguity-films-wasm/src/readouts.rs",
+    "name": "format_readouts",
+    "tags": [
+      "films",
+      "wasm",
+      "readouts"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
+  },
+  {
     "description": "Formats glacier telemetry, retreat history, thalweg profile, and V-to-U cross-section as JSON.",
     "filePath": "crates/simbiguity-glaciers-wasm/src/readouts.rs",
     "name": "format_readouts",
@@ -33906,6 +34826,16 @@
     "testFile": "crates/simbiguity-plants/src/lib.rs"
   },
   {
+    "description": "Returns the Goldschmidt separation ratio h/R ≈ 1.05537 where two flat discs first beat the catenoid's area.",
+    "filePath": "crates/simbiguity-films/src/catenoid.rs",
+    "name": "goldschmidt_ratio",
+    "tags": [
+      "films",
+      "minimal-surfaces"
+    ],
+    "testFile": "crates/simbiguity-films/tests/acceptance.rs"
+  },
+  {
     "description": "Computes the dot product of a hashed 3D Perlin lattice gradient vector with an offset.",
     "filePath": "crates/simbiguity-render/src/clouds.rs",
     "name": "grad3",
@@ -34063,6 +34993,16 @@
       "wind"
     ],
     "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "Evaluates the exact immobile-interface gravity drainage similarity thickness sqrt(4*mu*z / (rho*g*t)).",
+    "filePath": "crates/simbiguity-films/src/drainage_types.rs",
+    "name": "gravity_similarity_thickness",
+    "tags": [
+      "films",
+      "drainage"
+    ],
+    "testFile": "crates/simbiguity-films/tests/acceptance.rs"
   },
   {
     "description": "Computes the sinusoidal north-south world Z coordinate of peak seasonal grazing at simulation time t.",
@@ -35076,6 +36016,16 @@
     "filePath": "site/demos/evolution/state.js",
     "name": "hashFromState",
     "testFile": "site/demos/evolution/state.test.js"
+  },
+  {
+    "description": "Serialises interactive soap-films demo scene, ratio, and evaporation state back into a URL hash.",
+    "filePath": "site/demos/films/state.js",
+    "name": "hashFromState",
+    "tags": [
+      "films",
+      "demo"
+    ],
+    "testFile": "site/demos/films/state.test.js"
   },
   {
     "description": "Encodes non-default flagship demo state back into a shareable URL hash.",
@@ -37514,6 +38464,39 @@
     "testFile": "crates/simbiguity-learn/src/probe_tests.rs"
   },
   {
+    "description": "Initialises the draining iridescent soap bubble simulation, thickness texture, wand, and droplet instances.",
+    "filePath": "crates/simbiguity-films-wasm/src/scene_builders.rs",
+    "name": "init_bubble_scene",
+    "tags": [
+      "films",
+      "wasm",
+      "scene"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
+  },
+  {
+    "description": "Initialises the relaxed catenoid SoapMesh, dynamic film mesh, and coaxial ring apparatus.",
+    "filePath": "crates/simbiguity-films-wasm/src/scene_builders.rs",
+    "name": "init_catenoid_scene",
+    "tags": [
+      "films",
+      "wasm",
+      "scene"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
+  },
+  {
+    "description": "Initialises the periodic 2D Voronoi Foam2d simulation, Hele-Shaw plate, and live foam texture.",
+    "filePath": "crates/simbiguity-films-wasm/src/scene_builders.rs",
+    "name": "init_foam_scene",
+    "tags": [
+      "films",
+      "wasm",
+      "scene"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
+  },
+  {
     "description": "Initializes per-leg hip offsets, foot contact records, and standing IK poses",
     "filePath": "crates/simbiguity-locomotion/src/stepping.rs",
     "name": "init_leg_pose",
@@ -37543,6 +38526,17 @@
     "testFile": "crates/simbiguity-learn/src/mlp_tests.rs"
   },
   {
+    "description": "Initialises the tetrahedral Plateau frame SoapMesh, wire frame, luminous internal borders, and film mesh.",
+    "filePath": "crates/simbiguity-films-wasm/src/scene_builders.rs",
+    "name": "init_plateau_scene",
+    "tags": [
+      "films",
+      "wasm",
+      "scene"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
+  },
+  {
     "description": "Initialises free cells of a radial 2D Laplace grid with a logarithmic potential guess ln(r)/ln(R).",
     "filePath": "crates/simbiguity-lightning/src/dbm/helpers.rs",
     "name": "init_radial_guess_2d",
@@ -37551,6 +38545,17 @@
       "dbm"
     ],
     "testFile": "crates/simbiguity-lightning/src/dbm/mod.rs"
+  },
+  {
+    "description": "Dispatches lazy scene initialisation to the builder matching the active SceneKind.",
+    "filePath": "crates/simbiguity-films-wasm/src/scene_builders.rs",
+    "name": "init_scene_assets",
+    "tags": [
+      "films",
+      "wasm",
+      "scene"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
   },
   {
     "description": "Chooses initial view mode from URL hash and state (`fly` default for erosion).",
@@ -38366,6 +39371,16 @@
       "rigid-body-contacts"
     ],
     "testFile": "crates/simbiguity-physics/src/contact_tests.rs"
+  },
+  {
+    "description": "Returns true when a soap film thickness lies in the destructive-interference black-film regime (<= 35 nm).",
+    "filePath": "crates/simbiguity-films/src/interference.rs",
+    "name": "is_black",
+    "tags": [
+      "films",
+      "interference"
+    ],
+    "testFile": "crates/simbiguity-films/src/tests.rs"
   },
   {
     "description": "Tests whether sea-ice brine volume meets Golden's 5% (50 ppt) gravity-drainage permeability threshold.",
@@ -39336,6 +40351,17 @@
     "testFile": "crates/simbiguity-evolution-wasm/src/tests.rs"
   },
   {
+    "description": "Returns the byte length of the thread-local last error string in simbiguity-films-wasm.",
+    "filePath": "crates/simbiguity-films-wasm/src/status.rs",
+    "name": "last_error_len",
+    "tags": [
+      "films",
+      "wasm",
+      "status"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
+  },
+  {
     "description": "Returns the UTF-8 byte length of the last fireflies WASM bridge error message.",
     "filePath": "crates/simbiguity-fireflies-wasm/src/status.rs",
     "name": "last_error_len",
@@ -39494,6 +40520,17 @@
     "filePath": "crates/simbiguity-evolution-wasm/src/status.rs",
     "name": "last_error_ptr",
     "testFile": "crates/simbiguity-evolution-wasm/src/tests.rs"
+  },
+  {
+    "description": "Returns a pointer to the thread-local last error string bytes in simbiguity-films-wasm.",
+    "filePath": "crates/simbiguity-films-wasm/src/status.rs",
+    "name": "last_error_ptr",
+    "tags": [
+      "films",
+      "wasm",
+      "status"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
   },
   {
     "description": "Returns the pointer to the last fireflies WASM bridge UTF-8 error message.",
@@ -41998,6 +43035,16 @@
     "testFile": "site/js/engines/evolution.test.js"
   },
   {
+    "description": "Fetches, instantiates, and ABI-verifies the simbiguity-films-wasm WebAssembly bridge.",
+    "filePath": "site/js/engines/films.js",
+    "name": "loadFilms",
+    "tags": [
+      "films",
+      "js-api"
+    ],
+    "testFile": "site/js/engines/films.test.js"
+  },
+  {
     "description": "Fetches, instantiates and checks the 3D firefly meadow bridge. @param {string | URL | BufferSource | WebAssembly.Module} source",
     "filePath": "site/js/engines/fireflies.js",
     "name": "loadFireflies",
@@ -43645,6 +44692,19 @@
     }
   },
   {
+    "description": "Entry point of the simbiguity-films quickstart example printing peak thickness, Laplace pressure, catenoid neck, and foam cell count.",
+    "filePath": "crates/simbiguity-films/examples/films_quickstart.rs",
+    "name": "main",
+    "tags": [
+      "films",
+      "quickstart"
+    ],
+    "untestabilityReason": {
+      "justification": "prints quickstart summary values returned by run",
+      "kind": "trivial-wrapper"
+    }
+  },
+  {
     "description": "Entry point of the simbiguity-flocks quickstart example: runs the scenario and prints results beside textbook values.",
     "filePath": "crates/simbiguity-flocks/examples/flocks_quickstart.rs",
     "name": "main",
@@ -44420,6 +45480,23 @@
     "name": "main",
     "scenarios": [
       "evolution-clean-lichen-woods-1848"
+    ]
+  },
+  {
+    "description": "Boots the interactive 3D Soap Films & Bubbles WebGL2 studio, wiring orbit/zoom, resize, and hash navigation.",
+    "filePath": "site/demos/films/demo.js",
+    "name": "main",
+    "scenarios": [
+      "films-iridescent-draining-bubble",
+      "films-black-film-cap-before-rupture",
+      "films-minimal-catenoid-between-rings",
+      "films-catenoid-pinched-to-two-discs",
+      "films-plateau-laws-on-tetrahedral-frame",
+      "films-2d-foam-coarsening-in-hele-shaw-cell"
+    ],
+    "tags": [
+      "films",
+      "demo"
     ]
   },
   {
@@ -45690,6 +46767,16 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-rhythms-wasm/src/lib.rs"
+  },
+  {
+    "description": "Computes the arithmetic mean of a slice of measured Plateau angles in degrees.",
+    "filePath": "crates/simbiguity-films/src/plateau.rs",
+    "name": "mean",
+    "tags": [
+      "films",
+      "plateau"
+    ],
+    "testFile": "crates/simbiguity-films/tests/acceptance.rs"
   },
   {
     "description": "Computes the arithmetic mean dense-core speed across all cells with depth above 0.05 m.",
@@ -47968,6 +49055,16 @@
     "testFile": "crates/simbiguity-physics/src/contacts_tests.rs"
   },
   {
+    "description": "Generates Newton's interference colour table (thickness_nm, linear_srgb) under CIE D65 from 0 to max_nm.",
+    "filePath": "crates/simbiguity-films/src/interference.rs",
+    "name": "newton_sequence",
+    "tags": [
+      "films",
+      "interference"
+    ],
+    "testFile": "crates/simbiguity-films/tests/acceptance.rs"
+  },
+  {
     "description": "The hash to write after a filter change, or null when the URL already says the same.",
     "filePath": "site/status/report-view.js",
     "name": "nextHash",
@@ -50163,6 +51260,16 @@
     "filePath": "site/demos/evolution/state.js",
     "name": "parseNum",
     "testFile": "site/demos/evolution/state.test.js"
+  },
+  {
+    "description": "Parses and clamps a numeric URL query parameter within [min, max], returning null on missing or invalid input.",
+    "filePath": "site/demos/films/state.js",
+    "name": "parseNum",
+    "tags": [
+      "films",
+      "demo"
+    ],
+    "testFile": "site/demos/films/state.test.js"
   },
   {
     "description": "Parses and clamps numeric URL hash parameters with fallback handling.",
@@ -54597,6 +55704,17 @@
     "testFile": "crates/simbiguity-render/src/brdf.rs"
   },
   {
+    "description": "Tests whether a 2D point lies inside an unwrapped circular-arc foam cell polygon via ray casting.",
+    "filePath": "crates/simbiguity-films-wasm/src/textures.rs",
+    "name": "point_in_polygon",
+    "tags": [
+      "films",
+      "wasm",
+      "textures"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
+  },
+  {
     "description": "Tests whether a 2D point lies inside or on the boundary of a CCW triangle.",
     "filePath": "crates/simbiguity-geometry/src/extrude.rs",
     "name": "point_in_tri_2d",
@@ -54687,6 +55805,16 @@
       "moon-and-night-sky"
     ],
     "testFile": "crates/simbiguity-sky/src/moon.rs"
+  },
+  {
+    "description": "Computes the unwrapped periodic polygon area and wrapped centroid of a 2D foam cell.",
+    "filePath": "crates/simbiguity-films/src/foam2d_types.rs",
+    "name": "polygon_area_and_centroid",
+    "tags": [
+      "films",
+      "foam2d"
+    ],
+    "testFile": "crates/simbiguity-films/tests/acceptance.rs"
   },
   {
     "description": "Evaluates the exact Baum-Stokes edge integral returning the cosine-weighted solid angle form factor over a clipped convex polygon.",
@@ -55441,6 +56569,17 @@
     "testFile": "crates/simbiguity-evolution-wasm/src/tests.rs"
   },
   {
+    "description": "Returns the default studio OrbitCamera framing for each soap-film SceneKind.",
+    "filePath": "crates/simbiguity-films-wasm/src/presets.rs",
+    "name": "preset_camera",
+    "tags": [
+      "films",
+      "wasm",
+      "presets"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
+  },
+  {
     "description": "Returns the framing OrbitCamera pose for each glacier showcase preset.",
     "filePath": "crates/simbiguity-glaciers-wasm/src/presets.rs",
     "name": "preset_camera",
@@ -56168,6 +57307,17 @@
     "testFile": "crates/simbiguity-avalanche-wasm/src/tests.rs"
   },
   {
+    "description": "Dereferences a non-null FilmsView raw handle mutably, recording an error on null.",
+    "filePath": "crates/simbiguity-films-wasm/src/lib.rs",
+    "name": "ptr_mut",
+    "tags": [
+      "films",
+      "wasm",
+      "abi"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
+  },
+  {
     "description": "Validates an opaque non-null MeadowScene handle and returns a mutable reference.",
     "filePath": "crates/simbiguity-fireflies-wasm/src/lib.rs",
     "name": "ptr_mut",
@@ -56264,6 +57414,17 @@
     "filePath": "crates/simbiguity-avalanche-wasm/src/lib.rs",
     "name": "ptr_ref",
     "testFile": "crates/simbiguity-avalanche-wasm/src/tests.rs"
+  },
+  {
+    "description": "Dereferences a non-null FilmsView raw handle immutably, recording an error on null.",
+    "filePath": "crates/simbiguity-films-wasm/src/lib.rs",
+    "name": "ptr_ref",
+    "tags": [
+      "films",
+      "wasm",
+      "abi"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
   },
   {
     "description": "Validates an opaque non-null MeadowScene handle and returns an immutable reference.",
@@ -58072,6 +59233,17 @@
     "testFile": "crates/simbiguity-core/src/field/tests.rs"
   },
   {
+    "description": "Rasterises one periodic curved-arc foam bubble with soapy dome shading onto the foam texture.",
+    "filePath": "crates/simbiguity-films-wasm/src/textures.rs",
+    "name": "rasterize_foam_cell",
+    "tags": [
+      "films",
+      "wasm",
+      "textures"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
+  },
+  {
     "description": "Rasterizes static scene triangles into world-space texel surface samples across the lightmap atlas.",
     "filePath": "crates/simbiguity-render/src/bake/lightmap.rs",
     "name": "rasterize_lightmap_surfaces",
@@ -59500,6 +60672,16 @@
       "fall"
     ],
     "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "Returns the four origin-centred vertices of a regular tetrahedron with the given edge length.",
+    "filePath": "crates/simbiguity-films/src/plateau.rs",
+    "name": "regular_tetrahedron_corners",
+    "tags": [
+      "films",
+      "plateau"
+    ],
+    "testFile": "crates/simbiguity-films/src/tests.rs"
   },
   {
     "description": "Computes mass of salt rejected per square metre into underlying water when new sea ice forms.",
@@ -63773,6 +64955,16 @@
     "testFile": "site/integration/shadow-parity.test.js"
   },
   {
+    "description": "Rewires one endpoint vertex of a FoamEdge during a T1 neighbour swap.",
+    "filePath": "crates/simbiguity-films/src/foam2d_topology.rs",
+    "name": "replace_endpoint",
+    "tags": [
+      "films",
+      "foam2d"
+    ],
+    "testFile": "crates/simbiguity-films/tests/acceptance.rs"
+  },
+  {
     "description": "Deterministically replays Manchester moth evolution from 1848 to a target year for the timeline slider.",
     "filePath": "crates/simbiguity-evolution-wasm/src/scene_presets.rs",
     "name": "replay_historical_year",
@@ -65421,6 +66613,19 @@
     "filePath": "crates/simbiguity-evolution/examples/evolution_quickstart.rs",
     "name": "run",
     "testFile": "crates/simbiguity-evolution/examples/evolution_quickstart.rs"
+  },
+  {
+    "description": "Executes the headless simbiguity-films quickstart benchmark across interference, drainage, catenoid, and foam.",
+    "filePath": "crates/simbiguity-films/examples/films_quickstart.rs",
+    "name": "run",
+    "tags": [
+      "films",
+      "quickstart"
+    ],
+    "untestabilityReason": {
+      "justification": "runnable quickstart example exercising already-tested simbiguity-films APIs",
+      "kind": "trivial-wrapper"
+    }
   },
   {
     "description": "Computes the headless quickstart benchmark for simbiguity-flocks (Flocks quickstart: solitary starling inertial flight and snapshot replay) and returns its summary values.",
@@ -68063,6 +69268,17 @@
     "filePath": "crates/simbiguity-evolution-wasm/src/status.rs",
     "name": "set_error",
     "testFile": "crates/simbiguity-evolution-wasm/src/tests.rs"
+  },
+  {
+    "description": "Records a UTF-8 error message into the thread-local status buffer for C-ABI callers.",
+    "filePath": "crates/simbiguity-films-wasm/src/status.rs",
+    "name": "set_error",
+    "tags": [
+      "films",
+      "wasm",
+      "status"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
   },
   {
     "description": "Stores a UTF-8 error message in the thread-local fireflies WASM bridge status buffer.",
@@ -71793,6 +73009,17 @@
     "testFile": "crates/simbiguity-circuits/src/mna_tests.rs"
   },
   {
+    "description": "Alpha-blends a soft anti-aliased periodic disc onto an RGBA8 texture for foam borders and vertices.",
+    "filePath": "crates/simbiguity-films-wasm/src/textures.rs",
+    "name": "stamp_disc",
+    "tags": [
+      "films",
+      "wasm",
+      "textures"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
+  },
+  {
     "description": "Adds one link's slopes and heat flow into the nodal heat-balance system, the stamp of nodal analysis.",
     "filePath": "crates/simbiguity-thermal/src/network.rs",
     "name": "stamp_link",
@@ -72127,6 +73354,16 @@
     "filePath": "site/demos/evolution/state.js",
     "name": "stateFromHash",
     "testFile": "site/demos/evolution/state.test.js"
+  },
+  {
+    "description": "Parses and normalises URL hash parameters into the soap-films studio state object.",
+    "filePath": "site/demos/films/state.js",
+    "name": "stateFromHash",
+    "tags": [
+      "films",
+      "demo"
+    ],
+    "testFile": "site/demos/films/state.test.js"
   },
   {
     "description": "Parses lighting preset, showcase mode, variation seed and time offset from URL hash/search.",
@@ -72653,6 +73890,16 @@
     "filePath": "site/demos/quakes/scene-controller.js",
     "name": "stepAnimationFrame",
     "testFile": "site/demos/quakes/scene-controller.test.js"
+  },
+  {
+    "description": "Returns the live playback timestep in seconds appropriate for bubble, foam, or minimal-surface scenes.",
+    "filePath": "site/demos/films/controls.js",
+    "name": "stepDtForScene",
+    "tags": [
+      "films",
+      "demo"
+    ],
+    "testFile": "site/demos/films/controls.test.js"
   },
   {
     "description": "Advances the active TerrainWorld by a geological year or storm-second increment and refreshes the hash, UI, and frame.",
@@ -75188,6 +76435,16 @@
     "testFile": "site/demos/evolution/controller.test.js"
   },
   {
+    "description": "Uploads dynamic WASM scene meshes to WebGL2Executor only when meshVersion advances.",
+    "filePath": "site/demos/films/controller.js",
+    "name": "syncSceneMeshes",
+    "tags": [
+      "films",
+      "demo"
+    ],
+    "testFile": "site/demos/films/controller.test.js"
+  },
+  {
     "description": "Uploads meshes when `sim.meshVersion()` advances, returning the latest version.",
     "filePath": "site/demos/frozen-lake/controller.js",
     "name": "syncSceneMeshes",
@@ -75226,6 +76483,16 @@
       "fireflies",
       "demo"
     ]
+  },
+  {
+    "description": "Synchronises scene button aria-pressed states, control panel visibility, slider outputs, and pause labels.",
+    "filePath": "site/demos/films/controls.js",
+    "name": "syncSceneUi",
+    "tags": [
+      "films",
+      "demo"
+    ],
+    "testFile": "site/demos/films/controls.test.js"
   },
   {
     "description": "Uploads meshes and dynamic terrain texture whenever `sim.meshVersion()` advances.",
@@ -77405,6 +78672,16 @@
     "testFile": "crates/simbiguity-perception/tests/acceptance.rs"
   },
   {
+    "description": "Returns the total surface area 2*pi*R^2 of two flat circular soap films spanning coaxial rings.",
+    "filePath": "crates/simbiguity-films/src/catenoid.rs",
+    "name": "two_discs_area",
+    "tags": [
+      "films",
+      "minimal-surfaces"
+    ],
+    "testFile": "crates/simbiguity-films/tests/acceptance.rs"
+  },
+  {
     "description": "Reads a little-endian u32 at an offset of a .glb, or Truncated past the end.",
     "filePath": "xtask/src/gltf.rs",
     "name": "u32_at",
@@ -78425,6 +79702,16 @@
     "testFile": "site/demos/evolution/controller.test.js"
   },
   {
+    "description": "Uploads every RGBA8 texture owned by a FilmsScene to WebGL2Executor.",
+    "filePath": "site/demos/films/controller.js",
+    "name": "uploadSceneTextures",
+    "tags": [
+      "films",
+      "demo"
+    ],
+    "testFile": "site/demos/films/controller.test.js"
+  },
+  {
     "description": "Uploads every texture owned by `sim` to the WebGL2 executor.",
     "filePath": "site/demos/frozen-lake/controller.js",
     "name": "uploadSceneTextures",
@@ -79214,6 +80501,16 @@
       "aeolian"
     ],
     "testFile": "crates/simbiguity-aeolian/src/tests.rs"
+  },
+  {
+    "description": "Evaluates von Neumann's exact 2D foam growth law dA/dt = (pi/3) * kappa * (n - 6).",
+    "filePath": "crates/simbiguity-films/src/foam2d_types.rs",
+    "name": "von_neumann_rate",
+    "tags": [
+      "films",
+      "foam2d"
+    ],
+    "testFile": "crates/simbiguity-films/tests/acceptance.rs"
   },
   {
     "description": "Clips a ConvexPolyhedron into exact half-space Voronoi cells and prunes slivers below min_volume_fraction.",
@@ -84158,6 +85455,37 @@
     "testFile": "crates/simbiguity-aeolian/src/tests.rs"
   },
   {
+    "description": "Wraps a 1D coordinate into the periodic torus interval [0, L).",
+    "filePath": "crates/simbiguity-films/src/foam2d_types.rs",
+    "name": "wrap_coord",
+    "tags": [
+      "films",
+      "foam2d"
+    ],
+    "testFile": "crates/simbiguity-films/tests/acceptance.rs"
+  },
+  {
+    "description": "Wraps a 1D coordinate difference onto the shortest periodic displacement in [-L/2, L/2].",
+    "filePath": "crates/simbiguity-films-wasm/src/textures.rs",
+    "name": "wrap_delta",
+    "tags": [
+      "films",
+      "wasm",
+      "textures"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
+  },
+  {
+    "description": "Wraps a 1D displacement onto the shortest periodic signed delta in [-L/2, L/2].",
+    "filePath": "crates/simbiguity-films/src/foam2d_types.rs",
+    "name": "wrap_delta",
+    "tags": [
+      "films",
+      "foam2d"
+    ],
+    "testFile": "crates/simbiguity-films/tests/acceptance.rs"
+  },
+  {
     "description": "Wraps sorted engine names into aligned ARCHITECTURE.md diagram rows while keeping right-column annotations aligned.",
     "filePath": "xtask/src/new_engine_edits.rs",
     "name": "wrap_engine_diagram_lines",
@@ -84341,6 +85669,16 @@
     "filePath": "site/demos/evolution/readouts.js",
     "name": "writeReadouts",
     "testFile": "site/demos/evolution/readouts.test.js"
+  },
+  {
+    "description": "Formats live physics metrics into the readout list and updates scene-specific Newton strip and foam plots.",
+    "filePath": "site/demos/films/readouts.js",
+    "name": "writeReadouts",
+    "tags": [
+      "films",
+      "demo"
+    ],
+    "testFile": "site/demos/films/readouts.test.js"
   },
   {
     "description": "Writes formatted readout values into the side-panel `<dd>` elements.",
@@ -84642,6 +85980,17 @@
     "testFile": "xtask/src/shader_parity_p0_tests.rs"
   },
   {
+    "description": "Appends bubble drainage thickness, Laplace pressure, rupture flags, and Newton strip JSON fields.",
+    "filePath": "crates/simbiguity-films-wasm/src/readouts.rs",
+    "name": "write_bubble_readouts",
+    "tags": [
+      "films",
+      "wasm",
+      "readouts"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
+  },
+  {
     "description": "Writes the capabilities array and model cards into the status report JSON stream.",
     "filePath": "xtask/src/report_json.rs",
     "name": "write_capabilities_json",
@@ -84660,6 +86009,17 @@
       "browser-api"
     ],
     "testFile": "crates/simbiguity-life-wasm/src/tests.rs"
+  },
+  {
+    "description": "Appends catenoid separation ratio, neck radius, area, and Goldschmidt/critical JSON fields.",
+    "filePath": "crates/simbiguity-films-wasm/src/readouts.rs",
+    "name": "write_catenoid_readouts",
+    "tags": [
+      "films",
+      "wasm",
+      "readouts"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
   },
   {
     "description": "Writes gpu.png, cpu-ref.png, and flip.png heatmap images to an output directory for visual inspection.",
@@ -84812,6 +86172,17 @@
       "shader-parity"
     ],
     "testFile": "xtask/src/shader_parity_p0_tests.rs"
+  },
+  {
+    "description": "Appends 2D foam cell counts, mean area, T1/T2 counters, and scaling history JSON fields.",
+    "filePath": "crates/simbiguity-films-wasm/src/readouts.rs",
+    "name": "write_foam_readouts",
+    "tags": [
+      "films",
+      "wasm",
+      "readouts"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
   },
   {
     "description": "Serializes three-species Conservatory garden counts, extinction flags, and season status to readout JSON.",
@@ -84981,6 +86352,17 @@
     "filePath": "crates/simbiguity-perception-wasm/src/lib.rs",
     "name": "write_perception_error",
     "testFile": "site/integration/perception-wasm.test.js"
+  },
+  {
+    "description": "Appends measured Plateau film dihedral and tetrahedral border junction angles to the readout JSON.",
+    "filePath": "crates/simbiguity-films-wasm/src/readouts.rs",
+    "name": "write_plateau_readouts",
+    "tags": [
+      "films",
+      "wasm",
+      "readouts"
+    ],
+    "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
   },
   {
     "description": "Appends a length-prefixed PNG chunk and its CRC-32 trailer to an output buffer.",
@@ -85665,6 +87047,26 @@
       "bingham"
     ],
     "testFile": "crates/simbiguity-lava/src/tests.rs"
+  },
+  {
+    "description": "Computes the general single-interface Young-Laplace pressure jump gamma * (k1 + k2).",
+    "filePath": "crates/simbiguity-films/src/laplace.rs",
+    "name": "young_laplace",
+    "tags": [
+      "films",
+      "laplace"
+    ],
+    "testFile": "crates/simbiguity-films/src/tests.rs"
+  },
+  {
+    "description": "Computes the double-sided soap-film Young-Laplace pressure jump 2 * gamma * (k1 + k2).",
+    "filePath": "crates/simbiguity-films/src/laplace.rs",
+    "name": "young_laplace_film",
+    "tags": [
+      "films",
+      "laplace"
+    ],
+    "testFile": "crates/simbiguity-films/src/tests.rs"
   },
   {
     "description": "Constructs a seeded zebra-stripe Pattern on a periodic plane.",

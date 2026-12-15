@@ -4308,6 +4308,16 @@
     "testFile": "repo-rules/src/readme_demos_tests.rs"
   },
   {
+    "description": "Applies one parsed key-value pair from a validation manifest TOML file onto a RawManifest builder.",
+    "filePath": "repo-rules/src/validation_store_parse.rs",
+    "name": "apply_field",
+    "tags": [
+      "validation",
+      "repo-rules"
+    ],
+    "testFile": "repo-rules/src/validation_store_tests.rs"
+  },
+  {
     "description": "Applies a raw, polished or worn finish to a surface's roughness and friction.",
     "filePath": "crates/simbiguity-materials/src/modifiers.rs",
     "name": "apply_finish",
@@ -9835,6 +9845,16 @@
     "testFile": "crates/simbiguity-render-wasm/src/landscape_scene.rs"
   },
   {
+    "description": "Validates all required fields and invariants on a RawManifest to construct a ValidationManifest.",
+    "filePath": "repo-rules/src/validation_store_parse.rs",
+    "name": "build_manifest",
+    "tags": [
+      "validation",
+      "repo-rules"
+    ],
+    "testFile": "repo-rules/src/validation_store_tests.rs"
+  },
+  {
     "description": "Aggregates per-material FLIP error, pixel share, and live-vs-reference luminance across surface groups in a rendered scene.",
     "filePath": "xtask/src/realism_breakdown.rs",
     "name": "build_material_breakdown",
@@ -10319,6 +10339,17 @@
       "joints"
     ],
     "testFile": "crates/simbiguity-physics-view/src/mechanisms/room.rs"
+  },
+  {
+    "description": "Builds a ValidationReport row from a rendering ground-truth specification, measured deltaE00, and floor tolerance.",
+    "filePath": "xtask/src/realism_ground_truth_validation.rs",
+    "name": "build_row",
+    "tags": [
+      "validation",
+      "ground-truth",
+      "engine-status"
+    ],
+    "testFile": "xtask/src/realism_ground_truth_validation.rs"
   },
   {
     "description": "Builds animated 3D saltation grain-streamer ribbons above active exposed sand or snow crests when wind exceeds threshold.",
@@ -12539,10 +12570,30 @@
     "testFile": "crates/simbiguity-chemistry/src/reactions.rs"
   },
   {
+    "description": "Validates every real-world validation manifest and CSV dataset inside a single crate directory.",
+    "filePath": "repo-rules/src/validation_store_check.rs",
+    "name": "check_crate_validations",
+    "tags": [
+      "validation",
+      "repo-rules"
+    ],
+    "testFile": "repo-rules/src/validation_store_tests.rs"
+  },
+  {
     "description": "Check if current matches target within tolerance",
     "filePath": "crates/simbiguity-circuits-puzzle/src/lib.rs",
     "name": "check_current_tolerance",
     "testFile": "crates/simbiguity-circuits-puzzle/src/lib.rs"
+  },
+  {
+    "description": "Checks a validation CSV dataset's file size limit, required provenance comment headers, and non-empty data rows.",
+    "filePath": "repo-rules/src/validation_store_check.rs",
+    "name": "check_dataset_provenance",
+    "tags": [
+      "validation",
+      "repo-rules"
+    ],
+    "testFile": "repo-rules/src/validation_store_tests.rs"
   },
   {
     "description": "Refuses a lever lock design or key that cannot go together: step count must match lever count, with a sane tolerance, throw and spring.",
@@ -13216,6 +13267,16 @@
       "mechanisms"
     ],
     "testFile": "crates/simbiguity-physics/src/balance.rs"
+  },
+  {
+    "description": "Verifies all real-world validation manifests and CSV datasets across every workspace crate.",
+    "filePath": "repo-rules/src/validation_store_check.rs",
+    "name": "check_workspace",
+    "tags": [
+      "validation",
+      "repo-rules"
+    ],
+    "testFile": "repo-rules/src/validation_store_tests.rs"
   },
   {
     "description": "Refuses a release unless the workspace Cargo.toml carries that version.",
@@ -18409,6 +18470,15 @@
     "testFile": "xtask/src/publish_tests.rs"
   },
   {
+    "description": "Tallies passed, failed, and ignored test counts and dependency metadata into a CrateReport.",
+    "filePath": "xtask/src/report.rs",
+    "name": "crate_summary",
+    "tags": [
+      "engine-status"
+    ],
+    "testFile": "xtask/src/report_tests.rs"
+  },
+  {
     "description": "Helper for crc32",
     "filePath": "crates/simbiguity-circuits-puzzle/src/share.rs",
     "name": "crc32",
@@ -19570,6 +19640,16 @@
       "flames"
     ],
     "testFile": "crates/simbiguity-chemistry/src/flames.rs"
+  },
+  {
+    "description": "Resolves a validation dataset path into a GitHub blob URL or relative local link.",
+    "filePath": "site/status/validation-section.js",
+    "name": "datasetHref",
+    "tags": [
+      "validation",
+      "engine-status"
+    ],
+    "testFile": "site/status/validation-section.test.js"
   },
   {
     "description": "Computes UTC year, month, day, and fractional hours for an offset from a reference epoch.",
@@ -25297,6 +25377,16 @@
     "testFile": "repo-rules/src/capabilities_tests.rs"
   },
   {
+    "description": "Constructs a ManifestError annotated with a 1-based line number.",
+    "filePath": "repo-rules/src/validation_store_parse.rs",
+    "name": "err",
+    "tags": [
+      "validation",
+      "repo-rules"
+    ],
+    "testFile": "repo-rules/src/validation_store_tests.rs"
+  },
+  {
     "description": "Formats an EpidemicsError into a human-readable UTF-8 message for the WASM last-error buffer.",
     "filePath": "crates/simbiguity-epidemics-wasm/src/lib.rs",
     "name": "error_message",
@@ -25336,7 +25426,7 @@
   },
   {
     "description": "Quotes and escapes a string for JSON.",
-    "filePath": "xtask/src/report.rs",
+    "filePath": "xtask/src/report_json.rs",
     "name": "escape",
     "tags": [
       "engine-status"
@@ -30044,6 +30134,16 @@
     "testFile": "site/demos/landscape/erosion.test.js"
   },
   {
+    "description": "Formats a validation check's error and tolerance band for display in the status table.",
+    "filePath": "site/status/validation-section.js",
+    "name": "formatError",
+    "tags": [
+      "validation",
+      "engine-status"
+    ],
+    "testFile": "site/status/validation-section.test.js"
+  },
+  {
     "description": "readouts.js — Pure DOM-free readout, banner, and insight formatters for the Signals demo.",
     "filePath": "site/demos/signals/readouts.js",
     "name": "formatFilterStats",
@@ -30295,6 +30395,16 @@
     "testFile": "site/demos/learn/readouts.test.js"
   },
   {
+    "description": "Formats simbiguity's measured validation value with its metric convention and physical unit.",
+    "filePath": "site/status/validation-section.js",
+    "name": "formatMeasured",
+    "tags": [
+      "validation",
+      "engine-status"
+    ],
+    "testFile": "site/status/validation-section.test.js"
+  },
+  {
     "description": "Formats Hodgkin-Huxley rest, peak, spike count, Q10 factor, and LIF rheobase/rate readouts.",
     "filePath": "site/demos/neurons/readouts.js",
     "name": "formatMembraneReadouts",
@@ -30459,6 +30569,16 @@
       "demo"
     ],
     "testFile": "site/demos/learn/readouts.test.js"
+  },
+  {
+    "description": "Formats the published reference target (scalar value, curve, or table) for a validation row.",
+    "filePath": "site/status/validation-section.js",
+    "name": "formatPublished",
+    "tags": [
+      "validation",
+      "engine-status"
+    ],
+    "testFile": "site/status/validation-section.test.js"
   },
   {
     "description": "Formats arterial systolic/diastolic, pulse pressure vs reference, MAP and decay tau readout strings.",
@@ -32668,6 +32788,17 @@
     "filePath": "xtask/src/realism_ground_truth.rs",
     "name": "ground_truth_cmd",
     "testFile": "xtask/src/realism_ground_truth.rs"
+  },
+  {
+    "description": "Evaluates Cornell box and ColorChecker ground-truth benchmarks against site/realism-floor.txt and emits ValidationReport rows.",
+    "filePath": "xtask/src/realism_ground_truth_validation.rs",
+    "name": "ground_truth_validation_reports",
+    "tags": [
+      "validation",
+      "ground-truth",
+      "engine-status"
+    ],
+    "testFile": "xtask/src/realism_ground_truth_validation.rs"
   },
   {
     "description": "Partitions a list of parity case objects into a plain object keyed by a specified property name.",
@@ -36074,6 +36205,16 @@
     "testFile": "site/demos/fluids/state.test.js"
   },
   {
+    "description": "Runtime shape guard verifying a report.json validation item has string id/crate and finite measured value.",
+    "filePath": "site/status/validation-section.js",
+    "name": "isValidationEntry",
+    "tags": [
+      "validation",
+      "engine-status"
+    ],
+    "testFile": "site/status/validation-section.test.js"
+  },
+  {
     "description": "Reports whether a keyboard event code is handled as a landscape movement key.",
     "filePath": "site/demos/landscape/input.js",
     "name": "isWalkKey",
@@ -36474,6 +36615,34 @@
     "filePath": "xtask/src/report.rs",
     "name": "join",
     "tags": [
+      "engine-status"
+    ],
+    "testFile": "xtask/src/report_tests.rs"
+  },
+  {
+    "description": "Matches a crate's capability manifests against its test results to produce CapabilityReport rows.",
+    "filePath": "xtask/src/report.rs",
+    "name": "join_crate_capabilities",
+    "tags": [
+      "engine-status"
+    ],
+    "testFile": "xtask/src/report_tests.rs"
+  },
+  {
+    "description": "Joins raw libtest results for one crate with source file, line number, and learner descriptions.",
+    "filePath": "xtask/src/report.rs",
+    "name": "join_crate_tests",
+    "tags": [
+      "engine-status"
+    ],
+    "testFile": "xtask/src/report_tests.rs"
+  },
+  {
+    "description": "Joins a crate's real-world validation manifests against matching test results to produce ValidationReport rows.",
+    "filePath": "xtask/src/report.rs",
+    "name": "join_crate_validations",
+    "tags": [
+      "validation",
       "engine-status"
     ],
     "testFile": "xtask/src/report_tests.rs"
@@ -39327,6 +39496,16 @@
     "testFile": "repo-rules/src/wasm_budget_tests.rs"
   },
   {
+    "description": "Lists files with a given extension inside a directory in deterministic sorted order.",
+    "filePath": "repo-rules/src/validation_store_check.rs",
+    "name": "list_files_with_ext",
+    "tags": [
+      "validation",
+      "repo-rules"
+    ],
+    "testFile": "repo-rules/src/validation_store_tests.rs"
+  },
+  {
     "description": "Lists *.toml files directly under a capabilities directory sorted by path.",
     "filePath": "repo-rules/src/capabilities_store.rs",
     "name": "list_toml_files",
@@ -40027,6 +40206,16 @@
     "testFile": "site/js/engines/turbid.test.js"
   },
   {
+    "description": "Fetches and validates the validation array from report.json, degrading cleanly to an empty list on error.",
+    "filePath": "site/status/validation-section.js",
+    "name": "loadValidation",
+    "tags": [
+      "validation",
+      "engine-status"
+    ],
+    "testFile": "site/status/validation-section.test.js"
+  },
+  {
     "description": "Fetches, instantiates and checks the walk bridge.",
     "filePath": "site/js/engines/walk.js",
     "name": "loadWalk",
@@ -40097,6 +40286,16 @@
     "testFile": "site/js/wind-bridge.test.js"
   },
   {
+    "description": "Loads every real-world validation manifest across all workspace crates.",
+    "filePath": "repo-rules/src/validation_store_check.rs",
+    "name": "load_all",
+    "tags": [
+      "validation",
+      "repo-rules"
+    ],
+    "testFile": "repo-rules/src/validation_store_tests.rs"
+  },
+  {
     "description": "Loads all demo manifests under a repository root and renders the expected site/demos/manifest.json path and contents.",
     "filePath": "repo-rules/src/readme_demos_manifest.rs",
     "name": "load_and_render_manifest",
@@ -40153,6 +40352,16 @@
       "engine-status"
     ],
     "testFile": "repo-rules/src/capabilities_tests.rs"
+  },
+  {
+    "description": "Loads every validation manifest under a single crate's validation directory in sorted order.",
+    "filePath": "repo-rules/src/validation_store_check.rs",
+    "name": "load_crate",
+    "tags": [
+      "validation",
+      "repo-rules"
+    ],
+    "testFile": "repo-rules/src/validation_store_tests.rs"
   },
   {
     "description": "Loads and parses every site/demos/<slug>/demo.toml manifest sorted deterministically by order then slug.",
@@ -47219,6 +47428,16 @@
     "testFile": "repo-rules/src/json_tests.rs"
   },
   {
+    "description": "Parses one real-world validation manifest TOML document into a validated ValidationManifest.",
+    "filePath": "repo-rules/src/validation_store_parse.rs",
+    "name": "parse",
+    "tags": [
+      "validation",
+      "repo-rules"
+    ],
+    "testFile": "repo-rules/src/validation_store_tests.rs"
+  },
+  {
     "description": "Parses a cargo test log into one result per test, attributed to the test binary it ran in.",
     "filePath": "xtask/src/libtest_output.rs",
     "name": "parse",
@@ -47724,6 +47943,16 @@
     "testFile": "repo-rules/src/bin/realtime_budget_crates.rs"
   },
   {
+    "description": "Parses an array of inline curve-point tables ({ x, published, simulated }) from a validation manifest.",
+    "filePath": "repo-rules/src/validation_store_parse.rs",
+    "name": "parse_curve",
+    "tags": [
+      "validation",
+      "repo-rules"
+    ],
+    "testFile": "repo-rules/src/validation_store_tests.rs"
+  },
+  {
     "description": "Reads a plain signed decimal exactly, without the general float parser, to keep the WASM build small.",
     "filePath": "crates/simbiguity-sky/src/stars.rs",
     "name": "parse_decimal",
@@ -47762,6 +47991,16 @@
       "bridge-exports"
     ],
     "testFile": "repo-rules/src/bridge_exports_tests.rs"
+  },
+  {
+    "description": "Parses a finite floating-point scalar from a validation manifest value.",
+    "filePath": "repo-rules/src/validation_store_parse.rs",
+    "name": "parse_f64",
+    "tags": [
+      "validation",
+      "repo-rules"
+    ],
+    "testFile": "repo-rules/src/validation_store_tests.rs"
   },
   {
     "description": "Parses and validates a non-negative finite floating-point ceiling from a realism floor file.",
@@ -47964,6 +48203,26 @@
     "testFile": "repo-rules/src/readme_demos_tests.rs"
   },
   {
+    "description": "Parses a single inline TOML curve-point table with x, published, and simulated coordinates.",
+    "filePath": "repo-rules/src/validation_store_parse.rs",
+    "name": "parse_one_curve_point",
+    "tags": [
+      "validation",
+      "repo-rules"
+    ],
+    "testFile": "repo-rules/src/validation_store_tests.rs"
+  },
+  {
+    "description": "Parses and validates a single inline bibliographic reference table with title, 4-digit year, and http(s) URL.",
+    "filePath": "repo-rules/src/validation_store_parse.rs",
+    "name": "parse_one_reference",
+    "tags": [
+      "validation",
+      "repo-rules"
+    ],
+    "testFile": "repo-rules/src/validation_store_tests.rs"
+  },
+  {
     "description": "Parses a demo.toml order field as a non-negative u32 sort key.",
     "filePath": "repo-rules/src/readme_demos_parse.rs",
     "name": "parse_order_value",
@@ -48103,6 +48362,16 @@
       "realism"
     ],
     "testFile": "xtask/src/budget_restore.rs"
+  },
+  {
+    "description": "Parses the array of inline bibliographic references from a validation manifest.",
+    "filePath": "repo-rules/src/validation_store_parse.rs",
+    "name": "parse_references",
+    "tags": [
+      "validation",
+      "repo-rules"
+    ],
+    "testFile": "repo-rules/src/validation_store_tests.rs"
   },
   {
     "description": "Parses site/pkg-baseline.txt into release baseline byte sizes and reasoned growth-cap approvals.",
@@ -48251,6 +48520,16 @@
       "repo-rules"
     ],
     "testFile": "repo-rules/src/timing_budget_tests.rs"
+  },
+  {
+    "description": "Parses an unsigned 16-bit integer (such as a publication year) from a manifest token.",
+    "filePath": "repo-rules/src/validation_store_parse.rs",
+    "name": "parse_u16",
+    "tags": [
+      "validation",
+      "repo-rules"
+    ],
+    "testFile": "repo-rules/src/validation_store_tests.rs"
   },
   {
     "description": "Parses a non-negative integer ceiling from a realism floor file.",
@@ -50601,6 +50880,16 @@
       "colour-science"
     ],
     "testFile": "crates/simbiguity-colour/src/pigments.rs"
+  },
+  {
+    "description": "Derives the status pill class, label (Pass, Target, Advisory, Fail, Ignored), and failed-row flag for a validation entry.",
+    "filePath": "site/status/validation-section.js",
+    "name": "pillForValidation",
+    "tags": [
+      "validation",
+      "engine-status"
+    ],
+    "testFile": "site/status/validation-section.test.js"
   },
   {
     "description": "How far the Hands demo pin's tip has gone past the keyhole's mouth, in millimetres; negative while still short.",
@@ -55963,6 +56252,16 @@
     "testFile": "crates/simbiguity-plants/src/forest/tests.rs"
   },
   {
+    "description": "Parses and validates one hash-prefixed CSV provenance header line (source, year, url, table/figure, method, licence, units).",
+    "filePath": "repo-rules/src/validation_store_check.rs",
+    "name": "record_header_line",
+    "tags": [
+      "validation",
+      "repo-rules"
+    ],
+    "testFile": "repo-rules/src/validation_store_tests.rs"
+  },
+  {
     "description": "Records rigid-body impact events and writes converged contact impulses back into the contact cache.",
     "filePath": "crates/simbiguity-physics/src/solver.rs",
     "name": "record_impacts_and_cache",
@@ -56799,6 +57098,16 @@
     ]
   },
   {
+    "description": "Builds an expandable details disclosure showing explanatory notes and a published-vs-simulated curve table.",
+    "filePath": "site/status/validation-section.js",
+    "name": "renderCurveDetails",
+    "tags": [
+      "validation",
+      "engine-status"
+    ],
+    "testFile": "site/status/validation-section.test.js"
+  },
+  {
     "description": "A capability's live demo embedded in embed mode, lazy-loaded, with an open-demo link.",
     "filePath": "site/status/demo-embed.js",
     "name": "renderDemo",
@@ -57364,6 +57673,16 @@
     ]
   },
   {
+    "description": "Renders the Published (source and year) cell with a bibliographic reference link.",
+    "filePath": "site/status/validation-section.js",
+    "name": "renderSource",
+    "tags": [
+      "validation",
+      "engine-status"
+    ],
+    "testFile": "site/status/validation-section.test.js"
+  },
+  {
     "description": "Evaluates the seeded model staircase and Weber/Stevens references via WASM and renders the staircase view.",
     "filePath": "site/demos/perception/staircase-view.js",
     "name": "renderStaircaseView",
@@ -57622,6 +57941,36 @@
       "engine-status",
       "model-cards"
     ]
+  },
+  {
+    "description": "Renders the full Checked against the real world section intro and validation table for the status page.",
+    "filePath": "site/status/validation-section.js",
+    "name": "renderValidation",
+    "tags": [
+      "validation",
+      "engine-status"
+    ],
+    "testFile": "site/status/validation-section.test.js"
+  },
+  {
+    "description": "Renders a single validation check row with fidelity/observation tag, source link, measured/error cells, and status pill.",
+    "filePath": "site/status/validation-section.js",
+    "name": "renderValidationRow",
+    "tags": [
+      "validation",
+      "engine-status"
+    ],
+    "testFile": "site/status/validation-section.test.js"
+  },
+  {
+    "description": "Groups validation entries by owning crate and builds the full measured-vs-published HTML table.",
+    "filePath": "site/status/validation-section.js",
+    "name": "renderValidationTable",
+    "tags": [
+      "validation",
+      "engine-status"
+    ],
+    "testFile": "site/status/validation-section.test.js"
   },
   {
     "description": "Renders scene 3 combining cross-section, shared-scale seismograms, and PGV curve.",
@@ -63643,6 +63992,16 @@
       "manifest"
     ],
     "testFile": "repo-rules/src/readme_demos_tests.rs"
+  },
+  {
+    "description": "Scans a CSV dataset's leading provenance comment block and counts non-comment lines.",
+    "filePath": "repo-rules/src/validation_store_check.rs",
+    "name": "scan_provenance_headers",
+    "tags": [
+      "validation",
+      "repo-rules"
+    ],
+    "testFile": "repo-rules/src/validation_store_tests.rs"
   },
   {
     "description": "Finds every #[test] in one file's text with its module path, line and comment, plus the child modules it declares.",
@@ -71897,6 +72256,16 @@
     ]
   },
   {
+    "description": "Splits a bare unquoted TOML scalar token up to the next delimiter or whitespace.",
+    "filePath": "repo-rules/src/validation_store_parse.rs",
+    "name": "take_bare_token",
+    "tags": [
+      "validation",
+      "repo-rules"
+    ],
+    "testFile": "repo-rules/src/validation_store_tests.rs"
+  },
+  {
     "description": "Reads one quoted string with escapes from the front of a value, returning the rest.",
     "filePath": "repo-rules/src/capabilities.rs",
     "name": "take_string",
@@ -71914,6 +72283,16 @@
       "readme"
     ],
     "testFile": "repo-rules/src/readme_demos_tests.rs"
+  },
+  {
+    "description": "Consumes a double-quoted TOML string with escape handling and returns the decoded string plus remaining slice.",
+    "filePath": "repo-rules/src/validation_store_parse.rs",
+    "name": "take_string",
+    "tags": [
+      "validation",
+      "repo-rules"
+    ],
+    "testFile": "repo-rules/src/validation_store_tests.rs"
   },
   {
     "description": "Deterministic tangent as sin over cos.",
@@ -72885,8 +73264,8 @@
     "testFile": "crates/simbiguity-audio/src/modal.rs"
   },
   {
-    "description": "Serializes the status report and build identity as pretty-printed JSON.",
-    "filePath": "xtask/src/report.rs",
+    "description": "Serializes the joined engine status Report and Build identity into pretty-printed JSON.",
+    "filePath": "xtask/src/report_json.rs",
     "name": "to_json",
     "tags": [
       "engine-status"
@@ -73935,6 +74314,16 @@
       "gltf"
     ],
     "testFile": "xtask/src/import_prim_tests.rs"
+  },
+  {
+    "description": "Returns a space-prefixed physical unit suffix, omitting dimensionless and ratio labels.",
+    "filePath": "site/status/validation-section.js",
+    "name": "unitSuffix",
+    "tags": [
+      "validation",
+      "engine-status"
+    ],
+    "testFile": "site/status/validation-section.test.js"
   },
   {
     "description": "sqrt of 1 minus x squared, factored for precision near plus or minus 1; shared by acos and asin.",
@@ -80861,6 +81250,15 @@
     "testFile": "xtask/src/shader_parity_p0_tests.rs"
   },
   {
+    "description": "Writes the capabilities array and model cards into the status report JSON stream.",
+    "filePath": "xtask/src/report_json.rs",
+    "name": "write_capabilities_json",
+    "tags": [
+      "engine-status"
+    ],
+    "testFile": "xtask/src/report_tests.rs"
+  },
+  {
     "description": "Appends expected-vs-observed phenotype category JSON entries for a Mendelian cross readout.",
     "filePath": "crates/simbiguity-life-wasm/src/readouts.rs",
     "name": "write_categories_section",
@@ -80895,6 +81293,15 @@
       "publish"
     ],
     "testFile": "repo-rules/src/publish_tests.rs"
+  },
+  {
+    "description": "Writes the per-crate test count and dependency summary array into the status report JSON stream.",
+    "filePath": "xtask/src/report_json.rs",
+    "name": "write_crates_json",
+    "tags": [
+      "engine-status"
+    ],
+    "testFile": "xtask/src/report_tests.rs"
   },
   {
     "description": "Serializes a Mendelian CrossReport (parents, chi-squared, Punnett grid, ratios, sample preview) to JSON.",
@@ -81287,8 +81694,8 @@
     "testFile": "repo-rules/src/render_budget_gate_tests.rs"
   },
   {
-    "description": "Serializes the realism demo scores and image paths into the engine status report JSON.",
-    "filePath": "xtask/src/report.rs",
+    "description": "Writes the realism demo FLIP and plausibility metrics array into the status report JSON stream.",
+    "filePath": "xtask/src/report_json.rs",
     "name": "write_realism_json",
     "tags": [
       "engine-status",
@@ -81487,6 +81894,15 @@
     "testFile": "xtask/src/shader_parity_p0_tests.rs"
   },
   {
+    "description": "Writes the per-test results, descriptions, and source locations array into the status report JSON stream.",
+    "filePath": "xtask/src/report_json.rs",
+    "name": "write_tests_json",
+    "tags": [
+      "engine-status"
+    ],
+    "testFile": "xtask/src/report_tests.rs"
+  },
+  {
     "description": "Write one quantized Sample into the albedo, roughness, metallic, and height texture buffers at a texel index",
     "filePath": "crates/simbiguity-texture/src/maps.rs",
     "name": "write_texel",
@@ -81572,6 +81988,16 @@
       "changelog"
     ],
     "testFile": "repo-rules/src/changelog_tests.rs"
+  },
+  {
+    "description": "Writes the real-world validation rows, references, and curve points array into the status report JSON stream.",
+    "filePath": "xtask/src/report_json.rs",
+    "name": "write_validation_json",
+    "tags": [
+      "validation",
+      "engine-status"
+    ],
+    "testFile": "xtask/src/report_tests.rs"
   },
   {
     "description": "Appends a 3-element [x,y,z] JSON array for a simbiguity_math::Vec3.",

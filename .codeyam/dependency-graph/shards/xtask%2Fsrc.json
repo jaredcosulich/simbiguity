@@ -6342,8 +6342,11 @@
         "xtask/src/libtest_output.rs::test_line",
         "xtask/src/report.rs::Test",
         "xtask/src/report.rs::Test::status",
-        "xtask/src/report.rs::join",
+        "xtask/src/report.rs::crate_summary",
+        "xtask/src/report.rs::join_crate_capabilities",
+        "xtask/src/report.rs::join_crate_validations",
         "xtask/src/report_tests.rs::doc_test_without_a_line_number",
+        "xtask/src/report_tests.rs::join_and_to_json_carry_validation_rows_and_curves",
         "xtask/src/report_tests.rs::join_counts_results_per_crate",
         "xtask/src/report_tests.rs::join_derives_capability_status_from_its_tests",
         "xtask/src/report_tests.rs::join_does_not_duplicate_overlapping_matches",
@@ -6612,6 +6615,7 @@
         "xtask/src/publish.rs::crate_readmes",
         "xtask/src/publish.rs::print_order",
         "xtask/src/publish.rs::run",
+        "xtask/src/realism_ground_truth_validation.rs::build_row",
         "xtask/src/realism_tests.rs::moonlit_still_scene_payload_and_cli_work",
         "xtask/src/release.rs::changelog",
         "xtask/src/release.rs::changelog_section",
@@ -6626,8 +6630,13 @@
         "xtask/src/report.rs::CrateInput",
         "xtask/src/report.rs::CrateInput::capabilities",
         "xtask/src/report.rs::CrateInput::sources",
+        "xtask/src/report.rs::CrateInput::validations",
+        "xtask/src/report.rs::ValidationReport",
+        "xtask/src/report.rs::ValidationReport::curve",
+        "xtask/src/report.rs::ValidationReport::references",
         "xtask/src/report.rs::__file_root__",
         "xtask/src/report_tests.rs::input",
+        "xtask/src/report_tests.rs::join_and_to_json_carry_validation_rows_and_curves",
         "xtask/src/shader_parity_p0_tests.rs::composite_reference_json_and_section_writers_emit_complete_payload",
         "xtask/src/shader_parity_p0_tests.rs::pbr_reference_json_and_section_writers_emit_complete_payload",
         "xtask/src/shader_parity_p0_tests.rs::shader_parity_json_helpers_format_valid_json",
@@ -6887,11 +6896,12 @@
         "xtask/src/main.rs::run_tests",
         "xtask/src/main.rs::workspace_repository",
         "xtask/src/realism_demos.rs::evaluate_for_report",
+        "xtask/src/realism_ground_truth_validation.rs::ground_truth_validation_reports",
         "xtask/src/report.rs::Build",
         "xtask/src/report.rs::CrateInput",
         "xtask/src/report.rs::join",
-        "xtask/src/report.rs::to_json",
-        "xtask/src/report.rs::unmatched_proves"
+        "xtask/src/report.rs::unmatched_proves",
+        "xtask/src/report_json.rs::to_json"
       ],
       "name": "site_report",
       "namedMethods": [
@@ -6909,9 +6919,11 @@
         "display",
         "evaluate_for_report",
         "exists",
+        "extend",
         "filter",
         "from",
         "get",
+        "ground_truth_validation_reports",
         "into_iter",
         "is_empty",
         "iter",
@@ -12000,8 +12012,6 @@
       ],
       "imports": [
         "crates/simbiguity-circuits-view/src/lib.rs::CircuitView",
-        "crates/simbiguity-fireflies-wasm/src/presets.rs::PresetKind",
-        "crates/simbiguity-fireflies-wasm/src/scene.rs::MeadowScene",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView",
         "crates/simbiguity-render-wasm/src/camera.rs::CameraView",
         "crates/simbiguity-render-wasm/src/camera.rs::Dials",
@@ -12032,15 +12042,13 @@
       ],
       "name": "build_demo",
       "namedMethods": [
-        "advance",
         "camera",
         "clone",
         "encode",
         "new",
         "ok",
         "scene",
-        "seek",
-        "set_eye_level"
+        "seek"
       ]
     },
     "xtask/src/realism_demos.rs::build_physics_demo": {
@@ -12257,6 +12265,7 @@
       "importedBy": [
         "xtask/src/realism_demos.rs::check_cmd",
         "xtask/src/realism_demos.rs::evaluate_for_report",
+        "xtask/src/realism_ground_truth_validation.rs::ground_truth_validation_reports",
         "xtask/src/realism_tests.rs::check_floors_passes_and_reports_all_violations",
         "xtask/src/realism_tests.rs::flagship_room_flip_vs_reference",
         "xtask/src/realism_tests.rs::house_flip_vs_reference",
@@ -12512,6 +12521,14 @@
         "write"
       ]
     },
+    "xtask/src/realism_ground_truth.rs::__file_root__": {
+      "filePath": "xtask/src/realism_ground_truth.rs",
+      "importedBy": [],
+      "imports": [
+        "xtask/src/realism_ground_truth_validation.rs::ground_truth_validation_reports"
+      ],
+      "name": "__file_root__"
+    },
     "xtask/src/realism_ground_truth.rs::append_colorchecker_run_line": {
       "filePath": "xtask/src/realism_ground_truth.rs",
       "importedBy": [
@@ -12543,7 +12560,8 @@
     "xtask/src/realism_ground_truth.rs::evaluate_ground_truth_target": {
       "filePath": "xtask/src/realism_ground_truth.rs",
       "importedBy": [
-        "xtask/src/realism_ground_truth.rs::check_ground_truth_floor"
+        "xtask/src/realism_ground_truth.rs::check_ground_truth_floor",
+        "xtask/src/realism_ground_truth_validation.rs::ground_truth_validation_reports"
       ],
       "imports": [
         "crates/simbiguity-reference/src/ground_truth/colorchecker.rs::Illuminant",
@@ -12642,6 +12660,205 @@
       "namedMethods": [
         "as_str",
         "len"
+      ]
+    },
+    "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec": {
+      "filePath": "xtask/src/realism_ground_truth_validation.rs",
+      "importedBy": [
+        "xtask/src/realism_ground_truth_validation.rs::SPECS",
+        "xtask/src/realism_ground_truth_validation.rs::build_row"
+      ],
+      "imports": [
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::dataset",
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::default_floor",
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::note",
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::proves",
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::quantity",
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::ref_title",
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::ref_url",
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::ref_year",
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::slug",
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::title"
+      ],
+      "name": "GroundTruthSpec"
+    },
+    "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::dataset": {
+      "filePath": "xtask/src/realism_ground_truth_validation.rs",
+      "importedBy": [
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec",
+        "xtask/src/realism_ground_truth_validation.rs::SPECS",
+        "xtask/src/realism_ground_truth_validation.rs::build_row"
+      ],
+      "imports": [],
+      "name": "GroundTruthSpec::dataset"
+    },
+    "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::default_floor": {
+      "filePath": "xtask/src/realism_ground_truth_validation.rs",
+      "importedBy": [
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec",
+        "xtask/src/realism_ground_truth_validation.rs::SPECS",
+        "xtask/src/realism_ground_truth_validation.rs::ground_truth_validation_reports"
+      ],
+      "imports": [],
+      "name": "GroundTruthSpec::default_floor"
+    },
+    "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::note": {
+      "filePath": "xtask/src/realism_ground_truth_validation.rs",
+      "importedBy": [
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec",
+        "xtask/src/realism_ground_truth_validation.rs::SPECS",
+        "xtask/src/realism_ground_truth_validation.rs::build_row"
+      ],
+      "imports": [],
+      "name": "GroundTruthSpec::note"
+    },
+    "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::proves": {
+      "filePath": "xtask/src/realism_ground_truth_validation.rs",
+      "importedBy": [
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec",
+        "xtask/src/realism_ground_truth_validation.rs::SPECS",
+        "xtask/src/realism_ground_truth_validation.rs::build_row"
+      ],
+      "imports": [],
+      "name": "GroundTruthSpec::proves"
+    },
+    "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::quantity": {
+      "filePath": "xtask/src/realism_ground_truth_validation.rs",
+      "importedBy": [
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec",
+        "xtask/src/realism_ground_truth_validation.rs::SPECS",
+        "xtask/src/realism_ground_truth_validation.rs::build_row"
+      ],
+      "imports": [],
+      "name": "GroundTruthSpec::quantity"
+    },
+    "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::ref_title": {
+      "filePath": "xtask/src/realism_ground_truth_validation.rs",
+      "importedBy": [
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec",
+        "xtask/src/realism_ground_truth_validation.rs::SPECS",
+        "xtask/src/realism_ground_truth_validation.rs::build_row"
+      ],
+      "imports": [],
+      "name": "GroundTruthSpec::ref_title"
+    },
+    "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::ref_url": {
+      "filePath": "xtask/src/realism_ground_truth_validation.rs",
+      "importedBy": [
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec",
+        "xtask/src/realism_ground_truth_validation.rs::SPECS",
+        "xtask/src/realism_ground_truth_validation.rs::build_row"
+      ],
+      "imports": [],
+      "name": "GroundTruthSpec::ref_url"
+    },
+    "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::ref_year": {
+      "filePath": "xtask/src/realism_ground_truth_validation.rs",
+      "importedBy": [
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec",
+        "xtask/src/realism_ground_truth_validation.rs::SPECS",
+        "xtask/src/realism_ground_truth_validation.rs::build_row"
+      ],
+      "imports": [],
+      "name": "GroundTruthSpec::ref_year"
+    },
+    "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::slug": {
+      "filePath": "xtask/src/realism_ground_truth_validation.rs",
+      "importedBy": [
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec",
+        "xtask/src/realism_ground_truth_validation.rs::SPECS",
+        "xtask/src/realism_ground_truth_validation.rs::build_row",
+        "xtask/src/realism_ground_truth_validation.rs::ground_truth_validation_reports"
+      ],
+      "imports": [],
+      "name": "GroundTruthSpec::slug"
+    },
+    "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::title": {
+      "filePath": "xtask/src/realism_ground_truth_validation.rs",
+      "importedBy": [
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec",
+        "xtask/src/realism_ground_truth_validation.rs::SPECS",
+        "xtask/src/realism_ground_truth_validation.rs::build_row"
+      ],
+      "imports": [],
+      "name": "GroundTruthSpec::title"
+    },
+    "xtask/src/realism_ground_truth_validation.rs::SPECS": {
+      "filePath": "xtask/src/realism_ground_truth_validation.rs",
+      "importedBy": [
+        "xtask/src/realism_ground_truth_validation.rs::ground_truth_validation_reports"
+      ],
+      "imports": [
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec",
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::dataset",
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::default_floor",
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::note",
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::proves",
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::quantity",
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::ref_title",
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::ref_url",
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::ref_year",
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::slug",
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::title"
+      ],
+      "name": "SPECS"
+    },
+    "xtask/src/realism_ground_truth_validation.rs::build_row": {
+      "filePath": "xtask/src/realism_ground_truth_validation.rs",
+      "importedBy": [
+        "xtask/src/realism_ground_truth_validation.rs::ground_truth_validation_reports"
+      ],
+      "imports": [
+        "xtask/src/main.rs::__file_root__",
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec",
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::dataset",
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::note",
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::proves",
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::quantity",
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::ref_title",
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::ref_url",
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::ref_year",
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::slug",
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::title",
+        "xtask/src/report.rs::ValidationReport"
+      ],
+      "name": "build_row",
+      "namedMethods": [
+        "new",
+        "ref_title",
+        "ref_url",
+        "ref_year",
+        "to_string"
+      ]
+    },
+    "xtask/src/realism_ground_truth_validation.rs::ground_truth_validation_reports": {
+      "filePath": "xtask/src/realism_ground_truth_validation.rs",
+      "importedBy": [
+        "xtask/src/main.rs::site_report",
+        "xtask/src/realism_ground_truth.rs::__file_root__"
+      ],
+      "imports": [
+        "xtask/src/realism_demos.rs::parse_floors",
+        "xtask/src/realism_ground_truth.rs::evaluate_ground_truth_target",
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::default_floor",
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::slug",
+        "xtask/src/realism_ground_truth_validation.rs::SPECS",
+        "xtask/src/realism_ground_truth_validation.rs::build_row",
+        "xtask/src/report.rs::ValidationReport"
+      ],
+      "name": "ground_truth_validation_reports",
+      "namedMethods": [
+        "and_then",
+        "get",
+        "join",
+        "len",
+        "new",
+        "ok_or_else",
+        "push",
+        "read_to_string",
+        "slug",
+        "unwrap_or",
+        "with_capacity"
       ]
     },
     "xtask/src/realism_image.rs::__file_root__": {
@@ -14500,7 +14717,7 @@
       "filePath": "xtask/src/report.rs",
       "importedBy": [
         "xtask/src/main.rs::site_report",
-        "xtask/src/report.rs::to_json"
+        "xtask/src/report_json.rs::to_json"
       ],
       "imports": [
         "xtask/src/report.rs::Build::commit",
@@ -14513,8 +14730,7 @@
     "xtask/src/report.rs::Build::commit": {
       "filePath": "xtask/src/report.rs",
       "importedBy": [
-        "xtask/src/report.rs::Build",
-        "xtask/src/report.rs::to_json"
+        "xtask/src/report.rs::Build"
       ],
       "imports": [],
       "name": "Build::commit"
@@ -14522,8 +14738,7 @@
     "xtask/src/report.rs::Build::committed_at": {
       "filePath": "xtask/src/report.rs",
       "importedBy": [
-        "xtask/src/report.rs::Build",
-        "xtask/src/report.rs::to_json"
+        "xtask/src/report.rs::Build"
       ],
       "imports": [],
       "name": "Build::committed_at"
@@ -14531,8 +14746,7 @@
     "xtask/src/report.rs::Build::generated_at": {
       "filePath": "xtask/src/report.rs",
       "importedBy": [
-        "xtask/src/report.rs::Build",
-        "xtask/src/report.rs::to_json"
+        "xtask/src/report.rs::Build"
       ],
       "imports": [],
       "name": "Build::generated_at"
@@ -14540,8 +14754,7 @@
     "xtask/src/report.rs::Build::repository": {
       "filePath": "xtask/src/report.rs",
       "importedBy": [
-        "xtask/src/report.rs::Build",
-        "xtask/src/report.rs::to_json"
+        "xtask/src/report.rs::Build"
       ],
       "imports": [],
       "name": "Build::repository"
@@ -14551,7 +14764,8 @@
       "importedBy": [
         "xtask/src/report.rs::Report",
         "xtask/src/report.rs::Report::capabilities",
-        "xtask/src/report.rs::join"
+        "xtask/src/report.rs::join_crate_capabilities",
+        "xtask/src/report_json.rs::write_capabilities_json"
       ],
       "imports": [
         "xtask/src/main.rs::__file_root__",
@@ -14570,12 +14784,14 @@
         "xtask/src/report.rs::CrateInput::name",
         "xtask/src/report.rs::CrateReport::description",
         "xtask/src/report.rs::CrateReport::name",
-        "xtask/src/report.rs::Json::str",
         "xtask/src/report.rs::Report::tests",
         "xtask/src/report.rs::Test::description",
         "xtask/src/report.rs::Test::krate",
         "xtask/src/report.rs::Test::name",
-        "xtask/src/report.rs::Test::status"
+        "xtask/src/report.rs::Test::status",
+        "xtask/src/report.rs::ValidationReport::krate",
+        "xtask/src/report.rs::ValidationReport::references",
+        "xtask/src/report.rs::ValidationReport::status"
       ],
       "name": "CapabilityReport"
     },
@@ -14583,8 +14799,7 @@
       "filePath": "xtask/src/report.rs",
       "importedBy": [
         "xtask/src/report.rs::CapabilityReport",
-        "xtask/src/report.rs::join",
-        "xtask/src/report.rs::to_json"
+        "xtask/src/report.rs::join_crate_capabilities"
       ],
       "imports": [],
       "name": "CapabilityReport::assumptions"
@@ -14593,8 +14808,7 @@
       "filePath": "xtask/src/report.rs",
       "importedBy": [
         "xtask/src/report.rs::CapabilityReport",
-        "xtask/src/report.rs::join",
-        "xtask/src/report.rs::to_json"
+        "xtask/src/report.rs::join_crate_capabilities"
       ],
       "imports": [],
       "name": "CapabilityReport::demo"
@@ -14609,9 +14823,10 @@
         "xtask/src/report.rs::CrateReport::description",
         "xtask/src/report.rs::Test",
         "xtask/src/report.rs::Test::description",
+        "xtask/src/report.rs::crate_summary",
         "xtask/src/report.rs::doc_test",
-        "xtask/src/report.rs::join",
-        "xtask/src/report.rs::to_json"
+        "xtask/src/report.rs::join_crate_capabilities",
+        "xtask/src/report.rs::join_crate_tests"
       ],
       "imports": [
         "xtask/src/report.rs::CrateInput::description",
@@ -14626,13 +14841,17 @@
         "xtask/src/report.rs::CapabilityReport",
         "xtask/src/report.rs::Test",
         "xtask/src/report.rs::Test::krate",
+        "xtask/src/report.rs::ValidationReport",
+        "xtask/src/report.rs::ValidationReport::krate",
         "xtask/src/report.rs::doc_test",
-        "xtask/src/report.rs::join",
-        "xtask/src/report.rs::to_json",
+        "xtask/src/report.rs::join_crate_capabilities",
+        "xtask/src/report.rs::join_crate_tests",
+        "xtask/src/report.rs::join_crate_validations",
         "xtask/src/report.rs::unmatched_proves"
       ],
       "imports": [
-        "xtask/src/report.rs::Test::krate"
+        "xtask/src/report.rs::Test::krate",
+        "xtask/src/report.rs::ValidationReport::krate"
       ],
       "name": "CapabilityReport::krate"
     },
@@ -14640,8 +14859,7 @@
       "filePath": "xtask/src/report.rs",
       "importedBy": [
         "xtask/src/report.rs::CapabilityReport",
-        "xtask/src/report.rs::join",
-        "xtask/src/report.rs::to_json"
+        "xtask/src/report.rs::join_crate_capabilities"
       ],
       "imports": [],
       "name": "CapabilityReport::model"
@@ -14656,10 +14874,12 @@
         "xtask/src/report.rs::CrateReport::name",
         "xtask/src/report.rs::Test",
         "xtask/src/report.rs::Test::name",
+        "xtask/src/report.rs::crate_summary",
         "xtask/src/report.rs::doc_test",
-        "xtask/src/report.rs::join",
+        "xtask/src/report.rs::join_crate_capabilities",
+        "xtask/src/report.rs::join_crate_tests",
+        "xtask/src/report.rs::join_crate_validations",
         "xtask/src/report.rs::module_and_name",
-        "xtask/src/report.rs::to_json",
         "xtask/src/report.rs::unmatched_proves"
       ],
       "imports": [
@@ -14673,11 +14893,14 @@
       "filePath": "xtask/src/report.rs",
       "importedBy": [
         "xtask/src/report.rs::CapabilityReport",
-        "xtask/src/report.rs::join",
-        "xtask/src/report.rs::to_json"
+        "xtask/src/report.rs::ValidationReport",
+        "xtask/src/report.rs::ValidationReport::references",
+        "xtask/src/report.rs::join_crate_capabilities",
+        "xtask/src/report.rs::join_crate_validations"
       ],
       "imports": [
-        "xtask/src/main.rs::__file_root__"
+        "xtask/src/main.rs::__file_root__",
+        "xtask/src/report.rs::ValidationReport::references"
       ],
       "name": "CapabilityReport::references"
     },
@@ -14687,13 +14910,17 @@
         "xtask/src/report.rs::CapabilityReport",
         "xtask/src/report.rs::Test",
         "xtask/src/report.rs::Test::status",
+        "xtask/src/report.rs::ValidationReport",
+        "xtask/src/report.rs::ValidationReport::status",
+        "xtask/src/report.rs::crate_summary",
         "xtask/src/report.rs::doc_test",
-        "xtask/src/report.rs::join",
-        "xtask/src/report.rs::to_json"
+        "xtask/src/report.rs::join_crate_capabilities",
+        "xtask/src/report.rs::join_crate_tests",
+        "xtask/src/report.rs::join_crate_validations"
       ],
       "imports": [
-        "xtask/src/report.rs::Json::str",
-        "xtask/src/report.rs::Test::status"
+        "xtask/src/report.rs::Test::status",
+        "xtask/src/report.rs::ValidationReport::status"
       ],
       "name": "CapabilityReport::status"
     },
@@ -14704,8 +14931,8 @@
         "xtask/src/report.rs::Report",
         "xtask/src/report.rs::Report::tests",
         "xtask/src/report.rs::join",
-        "xtask/src/report.rs::module_and_name",
-        "xtask/src/report.rs::to_json"
+        "xtask/src/report.rs::join_crate_capabilities",
+        "xtask/src/report.rs::module_and_name"
       ],
       "imports": [
         "xtask/src/report.rs::Report::tests"
@@ -14716,8 +14943,7 @@
       "filePath": "xtask/src/report.rs",
       "importedBy": [
         "xtask/src/report.rs::CapabilityReport",
-        "xtask/src/report.rs::join",
-        "xtask/src/report.rs::to_json",
+        "xtask/src/report.rs::join_crate_capabilities",
         "xtask/src/report.rs::unmatched_proves"
       ],
       "imports": [],
@@ -14727,8 +14953,7 @@
       "filePath": "xtask/src/report.rs",
       "importedBy": [
         "xtask/src/report.rs::CapabilityReport",
-        "xtask/src/report.rs::join",
-        "xtask/src/report.rs::to_json"
+        "xtask/src/report.rs::join_crate_capabilities"
       ],
       "imports": [],
       "name": "CapabilityReport::valid_range"
@@ -14737,7 +14962,11 @@
       "filePath": "xtask/src/report.rs",
       "importedBy": [
         "xtask/src/main.rs::site_report",
-        "xtask/src/report.rs::join"
+        "xtask/src/report.rs::crate_summary",
+        "xtask/src/report.rs::join",
+        "xtask/src/report.rs::join_crate_capabilities",
+        "xtask/src/report.rs::join_crate_tests",
+        "xtask/src/report.rs::join_crate_validations"
       ],
       "imports": [
         "xtask/src/libtest_output.rs::TestResult",
@@ -14751,6 +14980,7 @@
         "xtask/src/report.rs::CrateInput::name",
         "xtask/src/report.rs::CrateInput::results",
         "xtask/src/report.rs::CrateInput::sources",
+        "xtask/src/report.rs::CrateInput::validations",
         "xtask/src/report.rs::CrateInput::workspace_dependencies",
         "xtask/src/report.rs::CrateReport::build_failed",
         "xtask/src/report.rs::CrateReport::description",
@@ -14769,8 +14999,7 @@
         "xtask/src/report.rs::CrateInput",
         "xtask/src/report.rs::CrateReport",
         "xtask/src/report.rs::CrateReport::build_failed",
-        "xtask/src/report.rs::join",
-        "xtask/src/report.rs::to_json"
+        "xtask/src/report.rs::crate_summary"
       ],
       "imports": [
         "xtask/src/report.rs::CrateReport::build_failed"
@@ -14784,7 +15013,8 @@
         "xtask/src/report.rs::Report",
         "xtask/src/report.rs::Report::capabilities",
         "xtask/src/report.rs::join",
-        "xtask/src/report.rs::to_json",
+        "xtask/src/report.rs::join_crate_capabilities",
+        "xtask/src/report.rs::join_crate_validations",
         "xtask/src/report.rs::unmatched_proves"
       ],
       "imports": [
@@ -14803,9 +15033,10 @@
         "xtask/src/report.rs::CrateReport::description",
         "xtask/src/report.rs::Test",
         "xtask/src/report.rs::Test::description",
+        "xtask/src/report.rs::crate_summary",
         "xtask/src/report.rs::doc_test",
-        "xtask/src/report.rs::join",
-        "xtask/src/report.rs::to_json"
+        "xtask/src/report.rs::join_crate_capabilities",
+        "xtask/src/report.rs::join_crate_tests"
       ],
       "imports": [
         "xtask/src/report.rs::CapabilityReport::description",
@@ -14820,8 +15051,7 @@
         "xtask/src/report.rs::CrateInput",
         "xtask/src/report.rs::CrateReport",
         "xtask/src/report.rs::CrateReport::external_dependencies",
-        "xtask/src/report.rs::join",
-        "xtask/src/report.rs::to_json"
+        "xtask/src/report.rs::crate_summary"
       ],
       "imports": [
         "xtask/src/report.rs::CrateReport::external_dependencies"
@@ -14838,10 +15068,12 @@
         "xtask/src/report.rs::CrateReport::name",
         "xtask/src/report.rs::Test",
         "xtask/src/report.rs::Test::name",
+        "xtask/src/report.rs::crate_summary",
         "xtask/src/report.rs::doc_test",
-        "xtask/src/report.rs::join",
+        "xtask/src/report.rs::join_crate_capabilities",
+        "xtask/src/report.rs::join_crate_tests",
+        "xtask/src/report.rs::join_crate_validations",
         "xtask/src/report.rs::module_and_name",
-        "xtask/src/report.rs::to_json",
         "xtask/src/report.rs::unmatched_proves"
       ],
       "imports": [
@@ -14855,7 +15087,7 @@
       "filePath": "xtask/src/report.rs",
       "importedBy": [
         "xtask/src/report.rs::CrateInput",
-        "xtask/src/report.rs::join"
+        "xtask/src/report.rs::join_crate_tests"
       ],
       "imports": [
         "xtask/src/libtest_output.rs::TestResult"
@@ -14866,12 +15098,23 @@
       "filePath": "xtask/src/report.rs",
       "importedBy": [
         "xtask/src/report.rs::CrateInput",
-        "xtask/src/report.rs::join"
+        "xtask/src/report.rs::join_crate_tests"
       ],
       "imports": [
         "xtask/src/main.rs::__file_root__"
       ],
       "name": "CrateInput::sources"
+    },
+    "xtask/src/report.rs::CrateInput::validations": {
+      "filePath": "xtask/src/report.rs",
+      "importedBy": [
+        "xtask/src/report.rs::CrateInput",
+        "xtask/src/report.rs::join_crate_validations"
+      ],
+      "imports": [
+        "xtask/src/main.rs::__file_root__"
+      ],
+      "name": "CrateInput::validations"
     },
     "xtask/src/report.rs::CrateInput::workspace_dependencies": {
       "filePath": "xtask/src/report.rs",
@@ -14879,8 +15122,7 @@
         "xtask/src/report.rs::CrateInput",
         "xtask/src/report.rs::CrateReport",
         "xtask/src/report.rs::CrateReport::workspace_dependencies",
-        "xtask/src/report.rs::join",
-        "xtask/src/report.rs::to_json"
+        "xtask/src/report.rs::crate_summary"
       ],
       "imports": [
         "xtask/src/report.rs::CrateReport::workspace_dependencies"
@@ -14892,8 +15134,9 @@
       "importedBy": [
         "xtask/src/report.rs::Report",
         "xtask/src/report.rs::Report::crates",
-        "xtask/src/report.rs::join",
-        "xtask/src/report.rs::to_json"
+        "xtask/src/report.rs::crate_summary",
+        "xtask/src/report_json.rs::to_json",
+        "xtask/src/report_json.rs::write_crates_json"
       ],
       "imports": [
         "xtask/src/report.rs::CapabilityReport::description",
@@ -14923,8 +15166,7 @@
         "xtask/src/report.rs::CrateInput",
         "xtask/src/report.rs::CrateInput::build_failed",
         "xtask/src/report.rs::CrateReport",
-        "xtask/src/report.rs::join",
-        "xtask/src/report.rs::to_json"
+        "xtask/src/report.rs::crate_summary"
       ],
       "imports": [
         "xtask/src/report.rs::CrateInput::build_failed"
@@ -14941,9 +15183,10 @@
         "xtask/src/report.rs::CrateReport",
         "xtask/src/report.rs::Test",
         "xtask/src/report.rs::Test::description",
+        "xtask/src/report.rs::crate_summary",
         "xtask/src/report.rs::doc_test",
-        "xtask/src/report.rs::join",
-        "xtask/src/report.rs::to_json"
+        "xtask/src/report.rs::join_crate_capabilities",
+        "xtask/src/report.rs::join_crate_tests"
       ],
       "imports": [
         "xtask/src/report.rs::CapabilityReport::description",
@@ -14958,8 +15201,7 @@
         "xtask/src/report.rs::CrateInput",
         "xtask/src/report.rs::CrateInput::external_dependencies",
         "xtask/src/report.rs::CrateReport",
-        "xtask/src/report.rs::join",
-        "xtask/src/report.rs::to_json"
+        "xtask/src/report.rs::crate_summary"
       ],
       "imports": [
         "xtask/src/report.rs::CrateInput::external_dependencies"
@@ -14970,8 +15212,8 @@
       "filePath": "xtask/src/report.rs",
       "importedBy": [
         "xtask/src/report.rs::CrateReport",
-        "xtask/src/report.rs::join",
-        "xtask/src/report.rs::to_json"
+        "xtask/src/report.rs::crate_summary",
+        "xtask/src/report.rs::join_crate_validations"
       ],
       "imports": [],
       "name": "CrateReport::failed"
@@ -14980,8 +15222,8 @@
       "filePath": "xtask/src/report.rs",
       "importedBy": [
         "xtask/src/report.rs::CrateReport",
-        "xtask/src/report.rs::join",
-        "xtask/src/report.rs::to_json"
+        "xtask/src/report.rs::crate_summary",
+        "xtask/src/report.rs::join_crate_validations"
       ],
       "imports": [],
       "name": "CrateReport::ignored"
@@ -14996,10 +15238,12 @@
         "xtask/src/report.rs::CrateReport",
         "xtask/src/report.rs::Test",
         "xtask/src/report.rs::Test::name",
+        "xtask/src/report.rs::crate_summary",
         "xtask/src/report.rs::doc_test",
-        "xtask/src/report.rs::join",
+        "xtask/src/report.rs::join_crate_capabilities",
+        "xtask/src/report.rs::join_crate_tests",
+        "xtask/src/report.rs::join_crate_validations",
         "xtask/src/report.rs::module_and_name",
-        "xtask/src/report.rs::to_json",
         "xtask/src/report.rs::unmatched_proves"
       ],
       "imports": [
@@ -15015,9 +15259,8 @@
         "xtask/src/report.rs::CrateReport",
         "xtask/src/report.rs::RealismDemoReport",
         "xtask/src/report.rs::RealismDemoReport::passed",
-        "xtask/src/report.rs::join",
-        "xtask/src/report.rs::to_json",
-        "xtask/src/report.rs::write_realism_json"
+        "xtask/src/report.rs::crate_summary",
+        "xtask/src/report.rs::join_crate_validations"
       ],
       "imports": [
         "xtask/src/report.rs::RealismDemoReport::passed"
@@ -15030,8 +15273,7 @@
         "xtask/src/report.rs::CrateInput",
         "xtask/src/report.rs::CrateInput::workspace_dependencies",
         "xtask/src/report.rs::CrateReport",
-        "xtask/src/report.rs::join",
-        "xtask/src/report.rs::to_json"
+        "xtask/src/report.rs::crate_summary"
       ],
       "imports": [
         "xtask/src/report.rs::CrateInput::workspace_dependencies"
@@ -15356,7 +15598,7 @@
         "xtask/src/realism_demos.rs::evaluate_for_report",
         "xtask/src/report.rs::Report",
         "xtask/src/report.rs::Report::realism",
-        "xtask/src/report.rs::write_realism_json"
+        "xtask/src/report_json.rs::write_realism_json"
       ],
       "imports": [
         "xtask/src/report.rs::CrateReport::passed",
@@ -15374,15 +15616,15 @@
         "xtask/src/report.rs::RealismDemoReport::reference_image",
         "xtask/src/report.rs::RealismDemoReport::slug",
         "xtask/src/report.rs::RealismDemoReport::title",
-        "xtask/src/report.rs::RealismDemoReport::untextured"
+        "xtask/src/report.rs::RealismDemoReport::untextured",
+        "xtask/src/report.rs::ValidationReport::title"
       ],
       "name": "RealismDemoReport"
     },
     "xtask/src/report.rs::RealismDemoReport::clipped": {
       "filePath": "xtask/src/report.rs",
       "importedBy": [
-        "xtask/src/report.rs::RealismDemoReport",
-        "xtask/src/report.rs::write_realism_json"
+        "xtask/src/report.rs::RealismDemoReport"
       ],
       "imports": [],
       "name": "RealismDemoReport::clipped"
@@ -15390,8 +15632,7 @@
     "xtask/src/report.rs::RealismDemoReport::crushed": {
       "filePath": "xtask/src/report.rs",
       "importedBy": [
-        "xtask/src/report.rs::RealismDemoReport",
-        "xtask/src/report.rs::write_realism_json"
+        "xtask/src/report.rs::RealismDemoReport"
       ],
       "imports": [],
       "name": "RealismDemoReport::crushed"
@@ -15399,8 +15640,7 @@
     "xtask/src/report.rs::RealismDemoReport::flip": {
       "filePath": "xtask/src/report.rs",
       "importedBy": [
-        "xtask/src/report.rs::RealismDemoReport",
-        "xtask/src/report.rs::write_realism_json"
+        "xtask/src/report.rs::RealismDemoReport"
       ],
       "imports": [],
       "name": "RealismDemoReport::flip"
@@ -15408,8 +15648,7 @@
     "xtask/src/report.rs::RealismDemoReport::floating_objects": {
       "filePath": "xtask/src/report.rs",
       "importedBy": [
-        "xtask/src/report.rs::RealismDemoReport",
-        "xtask/src/report.rs::write_realism_json"
+        "xtask/src/report.rs::RealismDemoReport"
       ],
       "imports": [],
       "name": "RealismDemoReport::floating_objects"
@@ -15417,8 +15656,7 @@
     "xtask/src/report.rs::RealismDemoReport::floor_flip": {
       "filePath": "xtask/src/report.rs",
       "importedBy": [
-        "xtask/src/report.rs::RealismDemoReport",
-        "xtask/src/report.rs::write_realism_json"
+        "xtask/src/report.rs::RealismDemoReport"
       ],
       "imports": [],
       "name": "RealismDemoReport::floor_flip"
@@ -15426,8 +15664,7 @@
     "xtask/src/report.rs::RealismDemoReport::heatmap_image": {
       "filePath": "xtask/src/report.rs",
       "importedBy": [
-        "xtask/src/report.rs::RealismDemoReport",
-        "xtask/src/report.rs::write_realism_json"
+        "xtask/src/report.rs::RealismDemoReport"
       ],
       "imports": [],
       "name": "RealismDemoReport::heatmap_image"
@@ -15435,8 +15672,7 @@
     "xtask/src/report.rs::RealismDemoReport::lights_without_shadow": {
       "filePath": "xtask/src/report.rs",
       "importedBy": [
-        "xtask/src/report.rs::RealismDemoReport",
-        "xtask/src/report.rs::write_realism_json"
+        "xtask/src/report.rs::RealismDemoReport"
       ],
       "imports": [],
       "name": "RealismDemoReport::lights_without_shadow"
@@ -15444,8 +15680,7 @@
     "xtask/src/report.rs::RealismDemoReport::live_image": {
       "filePath": "xtask/src/report.rs",
       "importedBy": [
-        "xtask/src/report.rs::RealismDemoReport",
-        "xtask/src/report.rs::write_realism_json"
+        "xtask/src/report.rs::RealismDemoReport"
       ],
       "imports": [],
       "name": "RealismDemoReport::live_image"
@@ -15453,8 +15688,7 @@
     "xtask/src/report.rs::RealismDemoReport::luminance_in_range": {
       "filePath": "xtask/src/report.rs",
       "importedBy": [
-        "xtask/src/report.rs::RealismDemoReport",
-        "xtask/src/report.rs::write_realism_json"
+        "xtask/src/report.rs::RealismDemoReport"
       ],
       "imports": [],
       "name": "RealismDemoReport::luminance_in_range"
@@ -15462,8 +15696,7 @@
     "xtask/src/report.rs::RealismDemoReport::luminance_median": {
       "filePath": "xtask/src/report.rs",
       "importedBy": [
-        "xtask/src/report.rs::RealismDemoReport",
-        "xtask/src/report.rs::write_realism_json"
+        "xtask/src/report.rs::RealismDemoReport"
       ],
       "imports": [],
       "name": "RealismDemoReport::luminance_median"
@@ -15474,9 +15707,8 @@
         "xtask/src/report.rs::CrateReport",
         "xtask/src/report.rs::CrateReport::passed",
         "xtask/src/report.rs::RealismDemoReport",
-        "xtask/src/report.rs::join",
-        "xtask/src/report.rs::to_json",
-        "xtask/src/report.rs::write_realism_json"
+        "xtask/src/report.rs::crate_summary",
+        "xtask/src/report.rs::join_crate_validations"
       ],
       "imports": [
         "xtask/src/report.rs::CrateReport::passed"
@@ -15486,8 +15718,7 @@
     "xtask/src/report.rs::RealismDemoReport::reference_image": {
       "filePath": "xtask/src/report.rs",
       "importedBy": [
-        "xtask/src/report.rs::RealismDemoReport",
-        "xtask/src/report.rs::write_realism_json"
+        "xtask/src/report.rs::RealismDemoReport"
       ],
       "imports": [],
       "name": "RealismDemoReport::reference_image"
@@ -15495,8 +15726,7 @@
     "xtask/src/report.rs::RealismDemoReport::slug": {
       "filePath": "xtask/src/report.rs",
       "importedBy": [
-        "xtask/src/report.rs::RealismDemoReport",
-        "xtask/src/report.rs::write_realism_json"
+        "xtask/src/report.rs::RealismDemoReport"
       ],
       "imports": [],
       "name": "RealismDemoReport::slug"
@@ -15505,17 +15735,19 @@
       "filePath": "xtask/src/report.rs",
       "importedBy": [
         "xtask/src/report.rs::RealismDemoReport",
-        "xtask/src/report.rs::to_json",
-        "xtask/src/report.rs::write_realism_json"
+        "xtask/src/report.rs::ValidationReport",
+        "xtask/src/report.rs::ValidationReport::title",
+        "xtask/src/report.rs::join_crate_validations"
       ],
-      "imports": [],
+      "imports": [
+        "xtask/src/report.rs::ValidationReport::title"
+      ],
       "name": "RealismDemoReport::title"
     },
     "xtask/src/report.rs::RealismDemoReport::untextured": {
       "filePath": "xtask/src/report.rs",
       "importedBy": [
-        "xtask/src/report.rs::RealismDemoReport",
-        "xtask/src/report.rs::write_realism_json"
+        "xtask/src/report.rs::RealismDemoReport"
       ],
       "imports": [],
       "name": "RealismDemoReport::untextured"
@@ -15524,8 +15756,8 @@
       "filePath": "xtask/src/report.rs",
       "importedBy": [
         "xtask/src/report.rs::join",
-        "xtask/src/report.rs::to_json",
-        "xtask/src/report.rs::unmatched_proves"
+        "xtask/src/report.rs::unmatched_proves",
+        "xtask/src/report_json.rs::to_json"
       ],
       "imports": [
         "xtask/src/report.rs::CapabilityReport",
@@ -15537,7 +15769,9 @@
         "xtask/src/report.rs::Report::crates",
         "xtask/src/report.rs::Report::realism",
         "xtask/src/report.rs::Report::tests",
-        "xtask/src/report.rs::Test"
+        "xtask/src/report.rs::Report::validation",
+        "xtask/src/report.rs::Test",
+        "xtask/src/report.rs::ValidationReport"
       ],
       "name": "Report"
     },
@@ -15548,7 +15782,8 @@
         "xtask/src/report.rs::CrateInput::capabilities",
         "xtask/src/report.rs::Report",
         "xtask/src/report.rs::join",
-        "xtask/src/report.rs::to_json",
+        "xtask/src/report.rs::join_crate_capabilities",
+        "xtask/src/report.rs::join_crate_validations",
         "xtask/src/report.rs::unmatched_proves"
       ],
       "imports": [
@@ -15562,7 +15797,8 @@
       "importedBy": [
         "xtask/src/report.rs::Report",
         "xtask/src/report.rs::join",
-        "xtask/src/report.rs::to_json"
+        "xtask/src/report.rs::join_crate_tests",
+        "xtask/src/report.rs::join_crate_validations"
       ],
       "imports": [
         "xtask/src/report.rs::CrateReport"
@@ -15573,9 +15809,7 @@
       "filePath": "xtask/src/report.rs",
       "importedBy": [
         "xtask/src/report.rs::Report",
-        "xtask/src/report.rs::join",
-        "xtask/src/report.rs::to_json",
-        "xtask/src/report.rs::write_realism_json"
+        "xtask/src/report.rs::join"
       ],
       "imports": [
         "xtask/src/report.rs::RealismDemoReport"
@@ -15589,8 +15823,8 @@
         "xtask/src/report.rs::CapabilityReport::tests",
         "xtask/src/report.rs::Report",
         "xtask/src/report.rs::join",
-        "xtask/src/report.rs::module_and_name",
-        "xtask/src/report.rs::to_json"
+        "xtask/src/report.rs::join_crate_capabilities",
+        "xtask/src/report.rs::module_and_name"
       ],
       "imports": [
         "xtask/src/report.rs::CapabilityReport::tests",
@@ -15598,13 +15832,29 @@
       ],
       "name": "Report::tests"
     },
+    "xtask/src/report.rs::Report::validation": {
+      "filePath": "xtask/src/report.rs",
+      "importedBy": [
+        "xtask/src/report.rs::Report",
+        "xtask/src/report.rs::join",
+        "xtask/src/report.rs::join_crate_validations"
+      ],
+      "imports": [
+        "xtask/src/report.rs::ValidationReport"
+      ],
+      "name": "Report::validation"
+    },
     "xtask/src/report.rs::Test": {
       "filePath": "xtask/src/report.rs",
       "importedBy": [
         "xtask/src/report.rs::Report",
         "xtask/src/report.rs::Report::tests",
+        "xtask/src/report.rs::crate_summary",
         "xtask/src/report.rs::doc_test",
-        "xtask/src/report.rs::join"
+        "xtask/src/report.rs::join_crate_capabilities",
+        "xtask/src/report.rs::join_crate_tests",
+        "xtask/src/report.rs::join_crate_validations",
+        "xtask/src/report_json.rs::write_tests_json"
       ],
       "imports": [
         "xtask/src/libtest_output.rs::Status",
@@ -15623,7 +15873,10 @@
         "xtask/src/report.rs::Test::line",
         "xtask/src/report.rs::Test::module",
         "xtask/src/report.rs::Test::name",
-        "xtask/src/report.rs::Test::status"
+        "xtask/src/report.rs::Test::status",
+        "xtask/src/report.rs::ValidationReport::id",
+        "xtask/src/report.rs::ValidationReport::krate",
+        "xtask/src/report.rs::ValidationReport::status"
       ],
       "name": "Test"
     },
@@ -15637,9 +15890,10 @@
         "xtask/src/report.rs::CrateReport",
         "xtask/src/report.rs::CrateReport::description",
         "xtask/src/report.rs::Test",
+        "xtask/src/report.rs::crate_summary",
         "xtask/src/report.rs::doc_test",
-        "xtask/src/report.rs::join",
-        "xtask/src/report.rs::to_json"
+        "xtask/src/report.rs::join_crate_capabilities",
+        "xtask/src/report.rs::join_crate_tests"
       ],
       "imports": [
         "xtask/src/report.rs::CapabilityReport::description",
@@ -15653,9 +15907,8 @@
       "importedBy": [
         "xtask/src/report.rs::Test",
         "xtask/src/report.rs::doc_test",
-        "xtask/src/report.rs::join",
-        "xtask/src/report.rs::module_and_name",
-        "xtask/src/report.rs::to_json"
+        "xtask/src/report.rs::join_crate_tests",
+        "xtask/src/report.rs::module_and_name"
       ],
       "imports": [],
       "name": "Test::file"
@@ -15664,11 +15917,16 @@
       "filePath": "xtask/src/report.rs",
       "importedBy": [
         "xtask/src/report.rs::Test",
+        "xtask/src/report.rs::ValidationReport",
+        "xtask/src/report.rs::ValidationReport::id",
         "xtask/src/report.rs::doc_test",
-        "xtask/src/report.rs::join",
-        "xtask/src/report.rs::to_json"
+        "xtask/src/report.rs::join_crate_capabilities",
+        "xtask/src/report.rs::join_crate_tests",
+        "xtask/src/report.rs::join_crate_validations"
       ],
-      "imports": [],
+      "imports": [
+        "xtask/src/report.rs::ValidationReport::id"
+      ],
       "name": "Test::id"
     },
     "xtask/src/report.rs::Test::krate": {
@@ -15677,13 +15935,17 @@
         "xtask/src/report.rs::CapabilityReport",
         "xtask/src/report.rs::CapabilityReport::krate",
         "xtask/src/report.rs::Test",
+        "xtask/src/report.rs::ValidationReport",
+        "xtask/src/report.rs::ValidationReport::krate",
         "xtask/src/report.rs::doc_test",
-        "xtask/src/report.rs::join",
-        "xtask/src/report.rs::to_json",
+        "xtask/src/report.rs::join_crate_capabilities",
+        "xtask/src/report.rs::join_crate_tests",
+        "xtask/src/report.rs::join_crate_validations",
         "xtask/src/report.rs::unmatched_proves"
       ],
       "imports": [
-        "xtask/src/report.rs::CapabilityReport::krate"
+        "xtask/src/report.rs::CapabilityReport::krate",
+        "xtask/src/report.rs::ValidationReport::krate"
       ],
       "name": "Test::krate"
     },
@@ -15692,8 +15954,7 @@
       "importedBy": [
         "xtask/src/report.rs::Test",
         "xtask/src/report.rs::doc_test",
-        "xtask/src/report.rs::join",
-        "xtask/src/report.rs::to_json"
+        "xtask/src/report.rs::join_crate_tests"
       ],
       "imports": [],
       "name": "Test::line"
@@ -15703,9 +15964,10 @@
       "importedBy": [
         "xtask/src/report.rs::Test",
         "xtask/src/report.rs::doc_test",
-        "xtask/src/report.rs::join",
-        "xtask/src/report.rs::module_and_name",
-        "xtask/src/report.rs::to_json"
+        "xtask/src/report.rs::join_crate_capabilities",
+        "xtask/src/report.rs::join_crate_tests",
+        "xtask/src/report.rs::join_crate_validations",
+        "xtask/src/report.rs::module_and_name"
       ],
       "imports": [],
       "name": "Test::module"
@@ -15720,10 +15982,12 @@
         "xtask/src/report.rs::CrateReport",
         "xtask/src/report.rs::CrateReport::name",
         "xtask/src/report.rs::Test",
+        "xtask/src/report.rs::crate_summary",
         "xtask/src/report.rs::doc_test",
-        "xtask/src/report.rs::join",
+        "xtask/src/report.rs::join_crate_capabilities",
+        "xtask/src/report.rs::join_crate_tests",
+        "xtask/src/report.rs::join_crate_validations",
         "xtask/src/report.rs::module_and_name",
-        "xtask/src/report.rs::to_json",
         "xtask/src/report.rs::unmatched_proves"
       ],
       "imports": [
@@ -15739,15 +16003,276 @@
         "xtask/src/report.rs::CapabilityReport",
         "xtask/src/report.rs::CapabilityReport::status",
         "xtask/src/report.rs::Test",
+        "xtask/src/report.rs::ValidationReport",
+        "xtask/src/report.rs::ValidationReport::status",
+        "xtask/src/report.rs::crate_summary",
         "xtask/src/report.rs::doc_test",
-        "xtask/src/report.rs::join",
-        "xtask/src/report.rs::to_json"
+        "xtask/src/report.rs::join_crate_capabilities",
+        "xtask/src/report.rs::join_crate_tests",
+        "xtask/src/report.rs::join_crate_validations"
       ],
       "imports": [
         "xtask/src/libtest_output.rs::Status",
-        "xtask/src/report.rs::CapabilityReport::status"
+        "xtask/src/report.rs::CapabilityReport::status",
+        "xtask/src/report.rs::ValidationReport::status"
       ],
       "name": "Test::status"
+    },
+    "xtask/src/report.rs::ValidationReport": {
+      "filePath": "xtask/src/report.rs",
+      "importedBy": [
+        "xtask/src/realism_ground_truth_validation.rs::build_row",
+        "xtask/src/realism_ground_truth_validation.rs::ground_truth_validation_reports",
+        "xtask/src/report.rs::Report",
+        "xtask/src/report.rs::Report::validation",
+        "xtask/src/report.rs::join_crate_validations",
+        "xtask/src/report_json.rs::write_validation_json"
+      ],
+      "imports": [
+        "xtask/src/main.rs::__file_root__",
+        "xtask/src/report.rs::CapabilityReport::krate",
+        "xtask/src/report.rs::CapabilityReport::references",
+        "xtask/src/report.rs::CapabilityReport::status",
+        "xtask/src/report.rs::RealismDemoReport::title",
+        "xtask/src/report.rs::Test::id",
+        "xtask/src/report.rs::Test::krate",
+        "xtask/src/report.rs::Test::status",
+        "xtask/src/report.rs::ValidationReport::curve",
+        "xtask/src/report.rs::ValidationReport::dataset",
+        "xtask/src/report.rs::ValidationReport::error",
+        "xtask/src/report.rs::ValidationReport::id",
+        "xtask/src/report.rs::ValidationReport::kind",
+        "xtask/src/report.rs::ValidationReport::krate",
+        "xtask/src/report.rs::ValidationReport::level",
+        "xtask/src/report.rs::ValidationReport::measured",
+        "xtask/src/report.rs::ValidationReport::metric",
+        "xtask/src/report.rs::ValidationReport::note",
+        "xtask/src/report.rs::ValidationReport::proves",
+        "xtask/src/report.rs::ValidationReport::published",
+        "xtask/src/report.rs::ValidationReport::quantity",
+        "xtask/src/report.rs::ValidationReport::references",
+        "xtask/src/report.rs::ValidationReport::status",
+        "xtask/src/report.rs::ValidationReport::title",
+        "xtask/src/report.rs::ValidationReport::tolerance",
+        "xtask/src/report.rs::ValidationReport::unit",
+        "xtask/src/report.rs::ValidationReport::within_tolerance"
+      ],
+      "name": "ValidationReport"
+    },
+    "xtask/src/report.rs::ValidationReport::curve": {
+      "filePath": "xtask/src/report.rs",
+      "importedBy": [
+        "xtask/src/report.rs::ValidationReport",
+        "xtask/src/report.rs::join_crate_validations"
+      ],
+      "imports": [
+        "xtask/src/main.rs::__file_root__"
+      ],
+      "name": "ValidationReport::curve"
+    },
+    "xtask/src/report.rs::ValidationReport::dataset": {
+      "filePath": "xtask/src/report.rs",
+      "importedBy": [
+        "xtask/src/report.rs::ValidationReport",
+        "xtask/src/report.rs::join_crate_validations"
+      ],
+      "imports": [],
+      "name": "ValidationReport::dataset"
+    },
+    "xtask/src/report.rs::ValidationReport::error": {
+      "filePath": "xtask/src/report.rs",
+      "importedBy": [
+        "xtask/src/report.rs::ValidationReport",
+        "xtask/src/report.rs::join_crate_validations"
+      ],
+      "imports": [],
+      "name": "ValidationReport::error"
+    },
+    "xtask/src/report.rs::ValidationReport::id": {
+      "filePath": "xtask/src/report.rs",
+      "importedBy": [
+        "xtask/src/report.rs::Test",
+        "xtask/src/report.rs::Test::id",
+        "xtask/src/report.rs::ValidationReport",
+        "xtask/src/report.rs::doc_test",
+        "xtask/src/report.rs::join_crate_capabilities",
+        "xtask/src/report.rs::join_crate_tests",
+        "xtask/src/report.rs::join_crate_validations"
+      ],
+      "imports": [
+        "xtask/src/report.rs::Test::id"
+      ],
+      "name": "ValidationReport::id"
+    },
+    "xtask/src/report.rs::ValidationReport::kind": {
+      "filePath": "xtask/src/report.rs",
+      "importedBy": [
+        "xtask/src/report.rs::ValidationReport",
+        "xtask/src/report.rs::join_crate_validations"
+      ],
+      "imports": [],
+      "name": "ValidationReport::kind"
+    },
+    "xtask/src/report.rs::ValidationReport::krate": {
+      "filePath": "xtask/src/report.rs",
+      "importedBy": [
+        "xtask/src/report.rs::CapabilityReport",
+        "xtask/src/report.rs::CapabilityReport::krate",
+        "xtask/src/report.rs::Test",
+        "xtask/src/report.rs::Test::krate",
+        "xtask/src/report.rs::ValidationReport",
+        "xtask/src/report.rs::doc_test",
+        "xtask/src/report.rs::join_crate_capabilities",
+        "xtask/src/report.rs::join_crate_tests",
+        "xtask/src/report.rs::join_crate_validations",
+        "xtask/src/report.rs::unmatched_proves"
+      ],
+      "imports": [
+        "xtask/src/report.rs::CapabilityReport::krate",
+        "xtask/src/report.rs::Test::krate"
+      ],
+      "name": "ValidationReport::krate"
+    },
+    "xtask/src/report.rs::ValidationReport::level": {
+      "filePath": "xtask/src/report.rs",
+      "importedBy": [
+        "xtask/src/report.rs::ValidationReport",
+        "xtask/src/report.rs::doc_test",
+        "xtask/src/report.rs::join_crate_validations"
+      ],
+      "imports": [],
+      "name": "ValidationReport::level"
+    },
+    "xtask/src/report.rs::ValidationReport::measured": {
+      "filePath": "xtask/src/report.rs",
+      "importedBy": [
+        "xtask/src/report.rs::ValidationReport",
+        "xtask/src/report.rs::join_crate_validations"
+      ],
+      "imports": [],
+      "name": "ValidationReport::measured"
+    },
+    "xtask/src/report.rs::ValidationReport::metric": {
+      "filePath": "xtask/src/report.rs",
+      "importedBy": [
+        "xtask/src/report.rs::ValidationReport",
+        "xtask/src/report.rs::join_crate_validations"
+      ],
+      "imports": [],
+      "name": "ValidationReport::metric"
+    },
+    "xtask/src/report.rs::ValidationReport::note": {
+      "filePath": "xtask/src/report.rs",
+      "importedBy": [
+        "xtask/src/report.rs::ValidationReport",
+        "xtask/src/report.rs::join_crate_validations"
+      ],
+      "imports": [],
+      "name": "ValidationReport::note"
+    },
+    "xtask/src/report.rs::ValidationReport::proves": {
+      "filePath": "xtask/src/report.rs",
+      "importedBy": [
+        "xtask/src/report.rs::ValidationReport",
+        "xtask/src/report.rs::join_crate_capabilities",
+        "xtask/src/report.rs::join_crate_validations",
+        "xtask/src/report.rs::unmatched_proves"
+      ],
+      "imports": [],
+      "name": "ValidationReport::proves"
+    },
+    "xtask/src/report.rs::ValidationReport::published": {
+      "filePath": "xtask/src/report.rs",
+      "importedBy": [
+        "xtask/src/report.rs::ValidationReport",
+        "xtask/src/report.rs::join_crate_validations"
+      ],
+      "imports": [],
+      "name": "ValidationReport::published"
+    },
+    "xtask/src/report.rs::ValidationReport::quantity": {
+      "filePath": "xtask/src/report.rs",
+      "importedBy": [
+        "xtask/src/report.rs::ValidationReport",
+        "xtask/src/report.rs::join_crate_validations"
+      ],
+      "imports": [],
+      "name": "ValidationReport::quantity"
+    },
+    "xtask/src/report.rs::ValidationReport::references": {
+      "filePath": "xtask/src/report.rs",
+      "importedBy": [
+        "xtask/src/report.rs::CapabilityReport",
+        "xtask/src/report.rs::CapabilityReport::references",
+        "xtask/src/report.rs::ValidationReport",
+        "xtask/src/report.rs::join_crate_capabilities",
+        "xtask/src/report.rs::join_crate_validations"
+      ],
+      "imports": [
+        "xtask/src/main.rs::__file_root__",
+        "xtask/src/report.rs::CapabilityReport::references"
+      ],
+      "name": "ValidationReport::references"
+    },
+    "xtask/src/report.rs::ValidationReport::status": {
+      "filePath": "xtask/src/report.rs",
+      "importedBy": [
+        "xtask/src/report.rs::CapabilityReport",
+        "xtask/src/report.rs::CapabilityReport::status",
+        "xtask/src/report.rs::Test",
+        "xtask/src/report.rs::Test::status",
+        "xtask/src/report.rs::ValidationReport",
+        "xtask/src/report.rs::crate_summary",
+        "xtask/src/report.rs::doc_test",
+        "xtask/src/report.rs::join_crate_capabilities",
+        "xtask/src/report.rs::join_crate_tests",
+        "xtask/src/report.rs::join_crate_validations"
+      ],
+      "imports": [
+        "xtask/src/report.rs::CapabilityReport::status",
+        "xtask/src/report.rs::Test::status"
+      ],
+      "name": "ValidationReport::status"
+    },
+    "xtask/src/report.rs::ValidationReport::title": {
+      "filePath": "xtask/src/report.rs",
+      "importedBy": [
+        "xtask/src/report.rs::RealismDemoReport",
+        "xtask/src/report.rs::RealismDemoReport::title",
+        "xtask/src/report.rs::ValidationReport",
+        "xtask/src/report.rs::join_crate_validations"
+      ],
+      "imports": [
+        "xtask/src/report.rs::RealismDemoReport::title"
+      ],
+      "name": "ValidationReport::title"
+    },
+    "xtask/src/report.rs::ValidationReport::tolerance": {
+      "filePath": "xtask/src/report.rs",
+      "importedBy": [
+        "xtask/src/report.rs::ValidationReport",
+        "xtask/src/report.rs::join_crate_validations"
+      ],
+      "imports": [],
+      "name": "ValidationReport::tolerance"
+    },
+    "xtask/src/report.rs::ValidationReport::unit": {
+      "filePath": "xtask/src/report.rs",
+      "importedBy": [
+        "xtask/src/report.rs::ValidationReport",
+        "xtask/src/report.rs::join_crate_validations"
+      ],
+      "imports": [],
+      "name": "ValidationReport::unit"
+    },
+    "xtask/src/report.rs::ValidationReport::within_tolerance": {
+      "filePath": "xtask/src/report.rs",
+      "importedBy": [
+        "xtask/src/report.rs::ValidationReport",
+        "xtask/src/report.rs::join_crate_validations"
+      ],
+      "imports": [],
+      "name": "ValidationReport::within_tolerance"
     },
     "xtask/src/report.rs::__file_root__": {
       "filePath": "xtask/src/report.rs",
@@ -15755,14 +16280,56 @@
         "xtask/src/report_tests.rs::__file_root__"
       ],
       "imports": [
-        "xtask/src/main.rs::__file_root__"
+        "xtask/src/main.rs::__file_root__",
+        "xtask/src/report_json.rs::escape",
+        "xtask/src/report_json.rs::to_json"
       ],
       "name": "__file_root__"
+    },
+    "xtask/src/report.rs::crate_summary": {
+      "filePath": "xtask/src/report.rs",
+      "importedBy": [
+        "xtask/src/report.rs::join"
+      ],
+      "imports": [
+        "xtask/src/libtest_output.rs::Status",
+        "xtask/src/report.rs::CapabilityReport::description",
+        "xtask/src/report.rs::CapabilityReport::name",
+        "xtask/src/report.rs::CapabilityReport::status",
+        "xtask/src/report.rs::CrateInput",
+        "xtask/src/report.rs::CrateInput::build_failed",
+        "xtask/src/report.rs::CrateInput::description",
+        "xtask/src/report.rs::CrateInput::external_dependencies",
+        "xtask/src/report.rs::CrateInput::name",
+        "xtask/src/report.rs::CrateInput::workspace_dependencies",
+        "xtask/src/report.rs::CrateReport",
+        "xtask/src/report.rs::CrateReport::build_failed",
+        "xtask/src/report.rs::CrateReport::description",
+        "xtask/src/report.rs::CrateReport::external_dependencies",
+        "xtask/src/report.rs::CrateReport::failed",
+        "xtask/src/report.rs::CrateReport::ignored",
+        "xtask/src/report.rs::CrateReport::name",
+        "xtask/src/report.rs::CrateReport::passed",
+        "xtask/src/report.rs::CrateReport::workspace_dependencies",
+        "xtask/src/report.rs::RealismDemoReport::passed",
+        "xtask/src/report.rs::Test",
+        "xtask/src/report.rs::Test::description",
+        "xtask/src/report.rs::Test::name",
+        "xtask/src/report.rs::Test::status",
+        "xtask/src/report.rs::ValidationReport::status"
+      ],
+      "name": "crate_summary",
+      "namedMethods": [
+        "clone",
+        "count",
+        "filter",
+        "iter"
+      ]
     },
     "xtask/src/report.rs::doc_test": {
       "filePath": "xtask/src/report.rs",
       "importedBy": [
-        "xtask/src/report.rs::join"
+        "xtask/src/report.rs::join_crate_tests"
       ],
       "imports": [
         "xtask/src/libtest_output.rs::TestResult",
@@ -15774,8 +16341,6 @@
         "xtask/src/report.rs::CrateInput::name",
         "xtask/src/report.rs::CrateReport::description",
         "xtask/src/report.rs::CrateReport::name",
-        "xtask/src/report.rs::Json::item",
-        "xtask/src/report.rs::Json::str",
         "xtask/src/report.rs::Test",
         "xtask/src/report.rs::Test::description",
         "xtask/src/report.rs::Test::file",
@@ -15784,7 +16349,11 @@
         "xtask/src/report.rs::Test::line",
         "xtask/src/report.rs::Test::module",
         "xtask/src/report.rs::Test::name",
-        "xtask/src/report.rs::Test::status"
+        "xtask/src/report.rs::Test::status",
+        "xtask/src/report.rs::ValidationReport::id",
+        "xtask/src/report.rs::ValidationReport::krate",
+        "xtask/src/report.rs::ValidationReport::level",
+        "xtask/src/report.rs::ValidationReport::status"
       ],
       "name": "doc_test",
       "namedMethods": [
@@ -15829,6 +16398,33 @@
         "xtask/src/main.rs::site_report"
       ],
       "imports": [
+        "xtask/src/report.rs::CapabilityReport::tests",
+        "xtask/src/report.rs::CrateInput",
+        "xtask/src/report.rs::CrateInput::capabilities",
+        "xtask/src/report.rs::Report",
+        "xtask/src/report.rs::Report::capabilities",
+        "xtask/src/report.rs::Report::crates",
+        "xtask/src/report.rs::Report::realism",
+        "xtask/src/report.rs::Report::tests",
+        "xtask/src/report.rs::Report::validation",
+        "xtask/src/report.rs::crate_summary",
+        "xtask/src/report.rs::join_crate_capabilities",
+        "xtask/src/report.rs::join_crate_tests",
+        "xtask/src/report.rs::join_crate_validations"
+      ],
+      "name": "join",
+      "namedMethods": [
+        "extend",
+        "new",
+        "push"
+      ]
+    },
+    "xtask/src/report.rs::join_crate_capabilities": {
+      "filePath": "xtask/src/report.rs",
+      "importedBy": [
+        "xtask/src/report.rs::join"
+      ],
+      "imports": [
         "xtask/src/libtest_output.rs::Status",
         "xtask/src/report.rs::CapabilityReport",
         "xtask/src/report.rs::CapabilityReport::assumptions",
@@ -15843,29 +16439,59 @@
         "xtask/src/report.rs::CapabilityReport::unmatched",
         "xtask/src/report.rs::CapabilityReport::valid_range",
         "xtask/src/report.rs::CrateInput",
-        "xtask/src/report.rs::CrateInput::build_failed",
         "xtask/src/report.rs::CrateInput::capabilities",
         "xtask/src/report.rs::CrateInput::description",
-        "xtask/src/report.rs::CrateInput::external_dependencies",
+        "xtask/src/report.rs::CrateInput::name",
+        "xtask/src/report.rs::CrateReport::description",
+        "xtask/src/report.rs::CrateReport::name",
+        "xtask/src/report.rs::Report::capabilities",
+        "xtask/src/report.rs::Report::tests",
+        "xtask/src/report.rs::Test",
+        "xtask/src/report.rs::Test::description",
+        "xtask/src/report.rs::Test::id",
+        "xtask/src/report.rs::Test::krate",
+        "xtask/src/report.rs::Test::module",
+        "xtask/src/report.rs::Test::name",
+        "xtask/src/report.rs::Test::status",
+        "xtask/src/report.rs::ValidationReport::id",
+        "xtask/src/report.rs::ValidationReport::krate",
+        "xtask/src/report.rs::ValidationReport::proves",
+        "xtask/src/report.rs::ValidationReport::references",
+        "xtask/src/report.rs::ValidationReport::status"
+      ],
+      "name": "join_crate_capabilities",
+      "namedMethods": [
+        "any",
+        "clone",
+        "collect",
+        "contains",
+        "filter",
+        "iter",
+        "len",
+        "map",
+        "new",
+        "proves",
+        "push"
+      ]
+    },
+    "xtask/src/report.rs::join_crate_tests": {
+      "filePath": "xtask/src/report.rs",
+      "importedBy": [
+        "xtask/src/report.rs::join"
+      ],
+      "imports": [
+        "xtask/src/report.rs::CapabilityReport::description",
+        "xtask/src/report.rs::CapabilityReport::krate",
+        "xtask/src/report.rs::CapabilityReport::name",
+        "xtask/src/report.rs::CapabilityReport::status",
+        "xtask/src/report.rs::CrateInput",
+        "xtask/src/report.rs::CrateInput::description",
         "xtask/src/report.rs::CrateInput::name",
         "xtask/src/report.rs::CrateInput::results",
         "xtask/src/report.rs::CrateInput::sources",
-        "xtask/src/report.rs::CrateInput::workspace_dependencies",
-        "xtask/src/report.rs::CrateReport",
-        "xtask/src/report.rs::CrateReport::build_failed",
         "xtask/src/report.rs::CrateReport::description",
-        "xtask/src/report.rs::CrateReport::external_dependencies",
-        "xtask/src/report.rs::CrateReport::failed",
-        "xtask/src/report.rs::CrateReport::ignored",
         "xtask/src/report.rs::CrateReport::name",
-        "xtask/src/report.rs::CrateReport::passed",
-        "xtask/src/report.rs::CrateReport::workspace_dependencies",
-        "xtask/src/report.rs::RealismDemoReport::passed",
-        "xtask/src/report.rs::Report",
-        "xtask/src/report.rs::Report::capabilities",
         "xtask/src/report.rs::Report::crates",
-        "xtask/src/report.rs::Report::realism",
-        "xtask/src/report.rs::Report::tests",
         "xtask/src/report.rs::Test",
         "xtask/src/report.rs::Test::description",
         "xtask/src/report.rs::Test::file",
@@ -15875,20 +16501,17 @@
         "xtask/src/report.rs::Test::module",
         "xtask/src/report.rs::Test::name",
         "xtask/src/report.rs::Test::status",
+        "xtask/src/report.rs::ValidationReport::id",
+        "xtask/src/report.rs::ValidationReport::krate",
+        "xtask/src/report.rs::ValidationReport::status",
         "xtask/src/report.rs::doc_test",
         "xtask/src/report.rs::module_and_name"
       ],
-      "name": "join",
+      "name": "join_crate_tests",
       "namedMethods": [
         "and_then",
-        "any",
         "clone",
-        "collect",
-        "contains",
-        "count",
-        "extend",
         "file",
-        "filter",
         "find",
         "is_empty",
         "iter",
@@ -15896,14 +16519,82 @@
         "map",
         "name",
         "new",
+        "push",
+        "with_capacity"
+      ]
+    },
+    "xtask/src/report.rs::join_crate_validations": {
+      "filePath": "xtask/src/report.rs",
+      "importedBy": [
+        "xtask/src/report.rs::join"
+      ],
+      "imports": [
+        "xtask/src/libtest_output.rs::Status",
+        "xtask/src/report.rs::CapabilityReport::krate",
+        "xtask/src/report.rs::CapabilityReport::name",
+        "xtask/src/report.rs::CapabilityReport::references",
+        "xtask/src/report.rs::CapabilityReport::status",
+        "xtask/src/report.rs::CrateInput",
+        "xtask/src/report.rs::CrateInput::capabilities",
+        "xtask/src/report.rs::CrateInput::name",
+        "xtask/src/report.rs::CrateInput::validations",
+        "xtask/src/report.rs::CrateReport::failed",
+        "xtask/src/report.rs::CrateReport::ignored",
+        "xtask/src/report.rs::CrateReport::name",
+        "xtask/src/report.rs::CrateReport::passed",
+        "xtask/src/report.rs::RealismDemoReport::passed",
+        "xtask/src/report.rs::RealismDemoReport::title",
+        "xtask/src/report.rs::Report::capabilities",
+        "xtask/src/report.rs::Report::crates",
+        "xtask/src/report.rs::Report::validation",
+        "xtask/src/report.rs::Test",
+        "xtask/src/report.rs::Test::id",
+        "xtask/src/report.rs::Test::krate",
+        "xtask/src/report.rs::Test::module",
+        "xtask/src/report.rs::Test::name",
+        "xtask/src/report.rs::Test::status",
+        "xtask/src/report.rs::ValidationReport",
+        "xtask/src/report.rs::ValidationReport::curve",
+        "xtask/src/report.rs::ValidationReport::dataset",
+        "xtask/src/report.rs::ValidationReport::error",
+        "xtask/src/report.rs::ValidationReport::id",
+        "xtask/src/report.rs::ValidationReport::kind",
+        "xtask/src/report.rs::ValidationReport::krate",
+        "xtask/src/report.rs::ValidationReport::level",
+        "xtask/src/report.rs::ValidationReport::measured",
+        "xtask/src/report.rs::ValidationReport::metric",
+        "xtask/src/report.rs::ValidationReport::note",
+        "xtask/src/report.rs::ValidationReport::proves",
+        "xtask/src/report.rs::ValidationReport::published",
+        "xtask/src/report.rs::ValidationReport::quantity",
+        "xtask/src/report.rs::ValidationReport::references",
+        "xtask/src/report.rs::ValidationReport::status",
+        "xtask/src/report.rs::ValidationReport::title",
+        "xtask/src/report.rs::ValidationReport::tolerance",
+        "xtask/src/report.rs::ValidationReport::unit",
+        "xtask/src/report.rs::ValidationReport::within_tolerance"
+      ],
+      "name": "join_crate_validations",
+      "namedMethods": [
+        "any",
+        "as_ref",
+        "as_str",
+        "clone",
+        "collect",
+        "error_value",
+        "filter",
+        "iter",
+        "map",
+        "name",
         "proves",
-        "push"
+        "to_string",
+        "within_tolerance"
       ]
     },
     "xtask/src/report.rs::module_and_name": {
       "filePath": "xtask/src/report.rs",
       "importedBy": [
-        "xtask/src/report.rs::join"
+        "xtask/src/report.rs::join_crate_tests"
       ],
       "imports": [
         "xtask/src/libtest_output.rs::TestResult",
@@ -16030,7 +16721,9 @@
         "xtask/src/report.rs::Report",
         "xtask/src/report.rs::Report::capabilities",
         "xtask/src/report.rs::Test::krate",
-        "xtask/src/report.rs::Test::name"
+        "xtask/src/report.rs::Test::name",
+        "xtask/src/report.rs::ValidationReport::krate",
+        "xtask/src/report.rs::ValidationReport::proves"
       ],
       "name": "unmatched_proves",
       "namedMethods": [
@@ -16093,6 +16786,580 @@
         "str"
       ]
     },
+    "xtask/src/report_json.rs::Json": {
+      "filePath": "xtask/src/report_json.rs",
+      "importedBy": [
+        "xtask/src/report_json.rs::to_json",
+        "xtask/src/report_json.rs::write_capabilities_json",
+        "xtask/src/report_json.rs::write_crates_json",
+        "xtask/src/report_json.rs::write_realism_json",
+        "xtask/src/report_json.rs::write_tests_json",
+        "xtask/src/report_json.rs::write_validation_json"
+      ],
+      "imports": [
+        "xtask/src/report_json.rs::Json::boolean",
+        "xtask/src/report_json.rs::Json::close",
+        "xtask/src/report_json.rs::Json::float",
+        "xtask/src/report_json.rs::Json::float_exact",
+        "xtask/src/report_json.rs::Json::has_item",
+        "xtask/src/report_json.rs::Json::indent",
+        "xtask/src/report_json.rs::Json::item",
+        "xtask/src/report_json.rs::Json::key",
+        "xtask/src/report_json.rs::Json::newline",
+        "xtask/src/report_json.rs::Json::num",
+        "xtask/src/report_json.rs::Json::open",
+        "xtask/src/report_json.rs::Json::opt_str",
+        "xtask/src/report_json.rs::Json::out",
+        "xtask/src/report_json.rs::Json::raw",
+        "xtask/src/report_json.rs::Json::separator",
+        "xtask/src/report_json.rs::Json::str",
+        "xtask/src/report_json.rs::Json::strs",
+        "xtask/src/report_json.rs::escape"
+      ],
+      "name": "Json"
+    },
+    "xtask/src/report_json.rs::Json::boolean": {
+      "filePath": "xtask/src/report_json.rs",
+      "importedBy": [
+        "xtask/src/report_json.rs::Json",
+        "xtask/src/report_json.rs::write_crates_json",
+        "xtask/src/report_json.rs::write_realism_json",
+        "xtask/src/report_json.rs::write_validation_json"
+      ],
+      "imports": [
+        "xtask/src/report_json.rs::Json::raw"
+      ],
+      "inherentMethod": true,
+      "name": "Json::boolean",
+      "namedMethods": [
+        "raw"
+      ]
+    },
+    "xtask/src/report_json.rs::Json::close": {
+      "filePath": "xtask/src/report_json.rs",
+      "importedBy": [
+        "xtask/src/report_json.rs::Json",
+        "xtask/src/report_json.rs::to_json",
+        "xtask/src/report_json.rs::write_capabilities_json",
+        "xtask/src/report_json.rs::write_crates_json",
+        "xtask/src/report_json.rs::write_realism_json",
+        "xtask/src/report_json.rs::write_tests_json",
+        "xtask/src/report_json.rs::write_validation_json"
+      ],
+      "imports": [
+        "xtask/src/report_json.rs::Json::has_item",
+        "xtask/src/report_json.rs::Json::indent",
+        "xtask/src/report_json.rs::Json::newline",
+        "xtask/src/report_json.rs::Json::out"
+      ],
+      "inherentMethod": true,
+      "name": "Json::close",
+      "namedMethods": [
+        "newline",
+        "pop",
+        "push"
+      ]
+    },
+    "xtask/src/report_json.rs::Json::float": {
+      "filePath": "xtask/src/report_json.rs",
+      "importedBy": [
+        "xtask/src/report_json.rs::Json",
+        "xtask/src/report_json.rs::write_realism_json"
+      ],
+      "imports": [
+        "xtask/src/report_json.rs::Json::out"
+      ],
+      "inherentMethod": true,
+      "name": "Json::float",
+      "namedMethods": [
+        "is_finite",
+        "push_str"
+      ]
+    },
+    "xtask/src/report_json.rs::Json::float_exact": {
+      "filePath": "xtask/src/report_json.rs",
+      "importedBy": [
+        "xtask/src/report_json.rs::Json",
+        "xtask/src/report_json.rs::write_validation_json"
+      ],
+      "imports": [
+        "xtask/src/report_json.rs::Json::out"
+      ],
+      "inherentMethod": true,
+      "name": "Json::float_exact",
+      "namedMethods": [
+        "is_finite",
+        "push_str"
+      ]
+    },
+    "xtask/src/report_json.rs::Json::has_item": {
+      "filePath": "xtask/src/report_json.rs",
+      "importedBy": [
+        "xtask/src/report_json.rs::Json",
+        "xtask/src/report_json.rs::Json::close",
+        "xtask/src/report_json.rs::Json::open",
+        "xtask/src/report_json.rs::Json::separator"
+      ],
+      "imports": [],
+      "name": "Json::has_item"
+    },
+    "xtask/src/report_json.rs::Json::indent": {
+      "filePath": "xtask/src/report_json.rs",
+      "importedBy": [
+        "xtask/src/report_json.rs::Json",
+        "xtask/src/report_json.rs::Json::close",
+        "xtask/src/report_json.rs::Json::newline",
+        "xtask/src/report_json.rs::Json::open"
+      ],
+      "imports": [],
+      "name": "Json::indent"
+    },
+    "xtask/src/report_json.rs::Json::item": {
+      "filePath": "xtask/src/report_json.rs",
+      "importedBy": [
+        "xtask/src/report_json.rs::Json",
+        "xtask/src/report_json.rs::write_capabilities_json",
+        "xtask/src/report_json.rs::write_crates_json",
+        "xtask/src/report_json.rs::write_realism_json",
+        "xtask/src/report_json.rs::write_tests_json",
+        "xtask/src/report_json.rs::write_validation_json"
+      ],
+      "imports": [
+        "xtask/src/report_json.rs::Json::separator"
+      ],
+      "inherentMethod": true,
+      "name": "Json::item",
+      "namedMethods": [
+        "separator"
+      ]
+    },
+    "xtask/src/report_json.rs::Json::key": {
+      "filePath": "xtask/src/report_json.rs",
+      "importedBy": [
+        "xtask/src/report_json.rs::Json",
+        "xtask/src/report_json.rs::to_json",
+        "xtask/src/report_json.rs::write_capabilities_json",
+        "xtask/src/report_json.rs::write_crates_json",
+        "xtask/src/report_json.rs::write_realism_json",
+        "xtask/src/report_json.rs::write_tests_json",
+        "xtask/src/report_json.rs::write_validation_json"
+      ],
+      "imports": [
+        "xtask/src/report_json.rs::Json::out",
+        "xtask/src/report_json.rs::Json::separator",
+        "xtask/src/report_json.rs::Json::str",
+        "xtask/src/report_json.rs::escape"
+      ],
+      "inherentMethod": true,
+      "name": "Json::key",
+      "namedMethods": [
+        "push_str",
+        "separator"
+      ]
+    },
+    "xtask/src/report_json.rs::Json::newline": {
+      "filePath": "xtask/src/report_json.rs",
+      "importedBy": [
+        "xtask/src/report_json.rs::Json",
+        "xtask/src/report_json.rs::Json::close",
+        "xtask/src/report_json.rs::Json::separator"
+      ],
+      "imports": [
+        "xtask/src/report_json.rs::Json::indent",
+        "xtask/src/report_json.rs::Json::out"
+      ],
+      "inherentMethod": true,
+      "name": "Json::newline",
+      "namedMethods": [
+        "push",
+        "push_str"
+      ]
+    },
+    "xtask/src/report_json.rs::Json::num": {
+      "filePath": "xtask/src/report_json.rs",
+      "importedBy": [
+        "xtask/src/report_json.rs::Json",
+        "xtask/src/report_json.rs::to_json",
+        "xtask/src/report_json.rs::write_crates_json",
+        "xtask/src/report_json.rs::write_realism_json",
+        "xtask/src/report_json.rs::write_tests_json",
+        "xtask/src/report_json.rs::write_validation_json"
+      ],
+      "imports": [
+        "xtask/src/report_json.rs::Json::out"
+      ],
+      "inherentMethod": true,
+      "name": "Json::num",
+      "namedMethods": [
+        "push_str",
+        "to_string"
+      ]
+    },
+    "xtask/src/report_json.rs::Json::open": {
+      "filePath": "xtask/src/report_json.rs",
+      "importedBy": [
+        "xtask/src/report_json.rs::Json",
+        "xtask/src/report_json.rs::to_json",
+        "xtask/src/report_json.rs::write_capabilities_json",
+        "xtask/src/report_json.rs::write_crates_json",
+        "xtask/src/report_json.rs::write_realism_json",
+        "xtask/src/report_json.rs::write_tests_json",
+        "xtask/src/report_json.rs::write_validation_json"
+      ],
+      "imports": [
+        "xtask/src/report_json.rs::Json::has_item",
+        "xtask/src/report_json.rs::Json::indent",
+        "xtask/src/report_json.rs::Json::out"
+      ],
+      "inherentMethod": true,
+      "name": "Json::open",
+      "namedMethods": [
+        "push"
+      ]
+    },
+    "xtask/src/report_json.rs::Json::opt_str": {
+      "filePath": "xtask/src/report_json.rs",
+      "importedBy": [
+        "xtask/src/report_json.rs::Json",
+        "xtask/src/report_json.rs::write_capabilities_json",
+        "xtask/src/report_json.rs::write_realism_json",
+        "xtask/src/report_json.rs::write_tests_json",
+        "xtask/src/report_json.rs::write_validation_json"
+      ],
+      "imports": [
+        "xtask/src/report_json.rs::Json::raw",
+        "xtask/src/report_json.rs::Json::str"
+      ],
+      "inherentMethod": true,
+      "name": "Json::opt_str",
+      "namedMethods": [
+        "raw",
+        "str"
+      ]
+    },
+    "xtask/src/report_json.rs::Json::out": {
+      "filePath": "xtask/src/report_json.rs",
+      "importedBy": [
+        "xtask/src/report_json.rs::Json",
+        "xtask/src/report_json.rs::Json::close",
+        "xtask/src/report_json.rs::Json::float",
+        "xtask/src/report_json.rs::Json::float_exact",
+        "xtask/src/report_json.rs::Json::key",
+        "xtask/src/report_json.rs::Json::newline",
+        "xtask/src/report_json.rs::Json::num",
+        "xtask/src/report_json.rs::Json::open",
+        "xtask/src/report_json.rs::Json::raw",
+        "xtask/src/report_json.rs::Json::separator",
+        "xtask/src/report_json.rs::Json::str",
+        "xtask/src/report_json.rs::Json::strs",
+        "xtask/src/report_json.rs::escape",
+        "xtask/src/report_json.rs::to_json"
+      ],
+      "imports": [],
+      "name": "Json::out"
+    },
+    "xtask/src/report_json.rs::Json::raw": {
+      "filePath": "xtask/src/report_json.rs",
+      "importedBy": [
+        "xtask/src/report_json.rs::Json",
+        "xtask/src/report_json.rs::Json::boolean",
+        "xtask/src/report_json.rs::Json::opt_str",
+        "xtask/src/report_json.rs::write_realism_json",
+        "xtask/src/report_json.rs::write_tests_json",
+        "xtask/src/report_json.rs::write_validation_json"
+      ],
+      "imports": [
+        "xtask/src/report_json.rs::Json::out",
+        "xtask/src/report_json.rs::Json::str"
+      ],
+      "inherentMethod": true,
+      "name": "Json::raw",
+      "namedMethods": [
+        "push_str"
+      ]
+    },
+    "xtask/src/report_json.rs::Json::separator": {
+      "filePath": "xtask/src/report_json.rs",
+      "importedBy": [
+        "xtask/src/report_json.rs::Json",
+        "xtask/src/report_json.rs::Json::item",
+        "xtask/src/report_json.rs::Json::key"
+      ],
+      "imports": [
+        "xtask/src/report_json.rs::Json::has_item",
+        "xtask/src/report_json.rs::Json::newline",
+        "xtask/src/report_json.rs::Json::out"
+      ],
+      "inherentMethod": true,
+      "name": "Json::separator",
+      "namedMethods": [
+        "last_mut",
+        "newline",
+        "push"
+      ]
+    },
+    "xtask/src/report_json.rs::Json::str": {
+      "filePath": "xtask/src/report_json.rs",
+      "importedBy": [
+        "xtask/src/report_json.rs::Json",
+        "xtask/src/report_json.rs::Json::key",
+        "xtask/src/report_json.rs::Json::opt_str",
+        "xtask/src/report_json.rs::Json::raw",
+        "xtask/src/report_json.rs::escape",
+        "xtask/src/report_json.rs::to_json",
+        "xtask/src/report_json.rs::write_capabilities_json",
+        "xtask/src/report_json.rs::write_crates_json",
+        "xtask/src/report_json.rs::write_realism_json",
+        "xtask/src/report_json.rs::write_tests_json",
+        "xtask/src/report_json.rs::write_validation_json"
+      ],
+      "imports": [
+        "xtask/src/report_json.rs::Json::out",
+        "xtask/src/report_json.rs::escape"
+      ],
+      "inherentMethod": true,
+      "name": "Json::str",
+      "namedMethods": [
+        "push_str"
+      ]
+    },
+    "xtask/src/report_json.rs::Json::strs": {
+      "filePath": "xtask/src/report_json.rs",
+      "importedBy": [
+        "xtask/src/report_json.rs::Json",
+        "xtask/src/report_json.rs::write_capabilities_json",
+        "xtask/src/report_json.rs::write_crates_json"
+      ],
+      "imports": [
+        "xtask/src/report_json.rs::Json::out",
+        "xtask/src/report_json.rs::escape"
+      ],
+      "inherentMethod": true,
+      "name": "Json::strs",
+      "namedMethods": [
+        "enumerate",
+        "iter",
+        "push",
+        "push_str"
+      ]
+    },
+    "xtask/src/report_json.rs::escape": {
+      "filePath": "xtask/src/report_json.rs",
+      "importedBy": [
+        "xtask/src/report.rs::__file_root__",
+        "xtask/src/report_json.rs::Json",
+        "xtask/src/report_json.rs::Json::key",
+        "xtask/src/report_json.rs::Json::str",
+        "xtask/src/report_json.rs::Json::strs"
+      ],
+      "imports": [
+        "xtask/src/report_json.rs::Json::out",
+        "xtask/src/report_json.rs::Json::str"
+      ],
+      "name": "escape",
+      "namedMethods": [
+        "chars",
+        "len",
+        "push",
+        "push_str",
+        "with_capacity"
+      ]
+    },
+    "xtask/src/report_json.rs::to_json": {
+      "filePath": "xtask/src/report_json.rs",
+      "importedBy": [
+        "xtask/src/main.rs::site_report",
+        "xtask/src/report.rs::__file_root__"
+      ],
+      "imports": [
+        "xtask/src/report.rs::Build",
+        "xtask/src/report.rs::CrateReport",
+        "xtask/src/report.rs::Report",
+        "xtask/src/report_json.rs::Json",
+        "xtask/src/report_json.rs::Json::close",
+        "xtask/src/report_json.rs::Json::key",
+        "xtask/src/report_json.rs::Json::num",
+        "xtask/src/report_json.rs::Json::open",
+        "xtask/src/report_json.rs::Json::out",
+        "xtask/src/report_json.rs::Json::str",
+        "xtask/src/report_json.rs::write_capabilities_json",
+        "xtask/src/report_json.rs::write_crates_json",
+        "xtask/src/report_json.rs::write_realism_json",
+        "xtask/src/report_json.rs::write_tests_json",
+        "xtask/src/report_json.rs::write_validation_json"
+      ],
+      "name": "to_json",
+      "namedMethods": [
+        "close",
+        "default",
+        "iter",
+        "key",
+        "len",
+        "map",
+        "num",
+        "open",
+        "push",
+        "str",
+        "sum"
+      ]
+    },
+    "xtask/src/report_json.rs::write_capabilities_json": {
+      "filePath": "xtask/src/report_json.rs",
+      "importedBy": [
+        "xtask/src/report_json.rs::to_json"
+      ],
+      "imports": [
+        "xtask/src/report.rs::CapabilityReport",
+        "xtask/src/report_json.rs::Json",
+        "xtask/src/report_json.rs::Json::close",
+        "xtask/src/report_json.rs::Json::item",
+        "xtask/src/report_json.rs::Json::key",
+        "xtask/src/report_json.rs::Json::open",
+        "xtask/src/report_json.rs::Json::opt_str",
+        "xtask/src/report_json.rs::Json::str",
+        "xtask/src/report_json.rs::Json::strs"
+      ],
+      "name": "write_capabilities_json",
+      "namedMethods": [
+        "as_deref",
+        "close",
+        "item",
+        "key",
+        "open",
+        "opt_str",
+        "str",
+        "strs"
+      ]
+    },
+    "xtask/src/report_json.rs::write_crates_json": {
+      "filePath": "xtask/src/report_json.rs",
+      "importedBy": [
+        "xtask/src/report_json.rs::to_json"
+      ],
+      "imports": [
+        "xtask/src/report.rs::CrateReport",
+        "xtask/src/report_json.rs::Json",
+        "xtask/src/report_json.rs::Json::boolean",
+        "xtask/src/report_json.rs::Json::close",
+        "xtask/src/report_json.rs::Json::item",
+        "xtask/src/report_json.rs::Json::key",
+        "xtask/src/report_json.rs::Json::num",
+        "xtask/src/report_json.rs::Json::open",
+        "xtask/src/report_json.rs::Json::str",
+        "xtask/src/report_json.rs::Json::strs"
+      ],
+      "name": "write_crates_json",
+      "namedMethods": [
+        "boolean",
+        "close",
+        "item",
+        "key",
+        "num",
+        "open",
+        "str",
+        "strs"
+      ]
+    },
+    "xtask/src/report_json.rs::write_realism_json": {
+      "filePath": "xtask/src/report_json.rs",
+      "importedBy": [
+        "xtask/src/report_json.rs::to_json"
+      ],
+      "imports": [
+        "xtask/src/report.rs::RealismDemoReport",
+        "xtask/src/report_json.rs::Json",
+        "xtask/src/report_json.rs::Json::boolean",
+        "xtask/src/report_json.rs::Json::close",
+        "xtask/src/report_json.rs::Json::float",
+        "xtask/src/report_json.rs::Json::item",
+        "xtask/src/report_json.rs::Json::key",
+        "xtask/src/report_json.rs::Json::num",
+        "xtask/src/report_json.rs::Json::open",
+        "xtask/src/report_json.rs::Json::opt_str",
+        "xtask/src/report_json.rs::Json::raw",
+        "xtask/src/report_json.rs::Json::str"
+      ],
+      "name": "write_realism_json",
+      "namedMethods": [
+        "as_deref",
+        "boolean",
+        "close",
+        "float",
+        "item",
+        "key",
+        "num",
+        "open",
+        "opt_str",
+        "raw",
+        "str"
+      ]
+    },
+    "xtask/src/report_json.rs::write_tests_json": {
+      "filePath": "xtask/src/report_json.rs",
+      "importedBy": [
+        "xtask/src/report_json.rs::to_json"
+      ],
+      "imports": [
+        "xtask/src/report.rs::Test",
+        "xtask/src/report_json.rs::Json",
+        "xtask/src/report_json.rs::Json::close",
+        "xtask/src/report_json.rs::Json::item",
+        "xtask/src/report_json.rs::Json::key",
+        "xtask/src/report_json.rs::Json::num",
+        "xtask/src/report_json.rs::Json::open",
+        "xtask/src/report_json.rs::Json::opt_str",
+        "xtask/src/report_json.rs::Json::raw",
+        "xtask/src/report_json.rs::Json::str"
+      ],
+      "name": "write_tests_json",
+      "namedMethods": [
+        "as_deref",
+        "as_str",
+        "close",
+        "item",
+        "key",
+        "num",
+        "open",
+        "opt_str",
+        "raw",
+        "str"
+      ]
+    },
+    "xtask/src/report_json.rs::write_validation_json": {
+      "filePath": "xtask/src/report_json.rs",
+      "importedBy": [
+        "xtask/src/report_json.rs::to_json"
+      ],
+      "imports": [
+        "xtask/src/report.rs::ValidationReport",
+        "xtask/src/report_json.rs::Json",
+        "xtask/src/report_json.rs::Json::boolean",
+        "xtask/src/report_json.rs::Json::close",
+        "xtask/src/report_json.rs::Json::float_exact",
+        "xtask/src/report_json.rs::Json::item",
+        "xtask/src/report_json.rs::Json::key",
+        "xtask/src/report_json.rs::Json::num",
+        "xtask/src/report_json.rs::Json::open",
+        "xtask/src/report_json.rs::Json::opt_str",
+        "xtask/src/report_json.rs::Json::raw",
+        "xtask/src/report_json.rs::Json::str"
+      ],
+      "name": "write_validation_json",
+      "namedMethods": [
+        "as_deref",
+        "boolean",
+        "close",
+        "float_exact",
+        "from",
+        "item",
+        "key",
+        "num",
+        "open",
+        "opt_str",
+        "raw",
+        "str"
+      ]
+    },
     "xtask/src/report_tests.rs::__file_root__": {
       "filePath": "xtask/src/report_tests.rs",
       "importedBy": [],
@@ -16104,6 +17371,7 @@
     "xtask/src/report_tests.rs::build": {
       "filePath": "xtask/src/report_tests.rs",
       "importedBy": [
+        "xtask/src/report_tests.rs::join_and_to_json_carry_validation_rows_and_curves",
         "xtask/src/report_tests.rs::to_json_carries_realism_scores_and_images",
         "xtask/src/report_tests.rs::to_json_carries_the_model_card",
         "xtask/src/report_tests.rs::to_json_of_an_empty_report",
@@ -16153,6 +17421,7 @@
     "xtask/src/report_tests.rs::input": {
       "filePath": "xtask/src/report_tests.rs",
       "importedBy": [
+        "xtask/src/report_tests.rs::join_and_to_json_carry_validation_rows_and_curves",
         "xtask/src/report_tests.rs::join_counts_results_per_crate",
         "xtask/src/report_tests.rs::join_derives_capability_status_from_its_tests",
         "xtask/src/report_tests.rs::join_does_not_duplicate_overlapping_matches",
@@ -16170,7 +17439,30 @@
       ],
       "name": "input",
       "namedMethods": [
-        "into"
+        "into",
+        "new"
+      ]
+    },
+    "xtask/src/report_tests.rs::join_and_to_json_carry_validation_rows_and_curves": {
+      "filePath": "xtask/src/report_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "xtask/src/libtest_output.rs::Status",
+        "xtask/src/main.rs::__file_root__",
+        "xtask/src/report_tests.rs::build",
+        "xtask/src/report_tests.rs::input",
+        "xtask/src/report_tests.rs::result"
+      ],
+      "name": "join_and_to_json_carry_validation_rows_and_curves",
+      "namedMethods": [
+        "as_deref",
+        "contains",
+        "dataset",
+        "into",
+        "len",
+        "status",
+        "validation",
+        "within_tolerance"
       ]
     },
     "xtask/src/report_tests.rs::join_counts_results_per_crate": {
@@ -16289,6 +17581,7 @@
       "filePath": "xtask/src/report_tests.rs",
       "importedBy": [
         "xtask/src/report_tests.rs::doc_test_without_a_line_number",
+        "xtask/src/report_tests.rs::join_and_to_json_carry_validation_rows_and_curves",
         "xtask/src/report_tests.rs::join_counts_results_per_crate",
         "xtask/src/report_tests.rs::join_derives_capability_status_from_its_tests",
         "xtask/src/report_tests.rs::join_does_not_duplicate_overlapping_matches",
@@ -23311,6 +24604,7 @@
         "xtask/src/realism_checks.rs",
         "xtask/src/realism_demos.rs",
         "xtask/src/realism_ground_truth.rs",
+        "xtask/src/realism_ground_truth_validation.rs",
         "xtask/src/realism_image.rs",
         "xtask/src/realism_render.rs",
         "xtask/src/realism_tests.rs",
@@ -23318,6 +24612,7 @@
         "xtask/src/release.rs",
         "xtask/src/release_tests.rs",
         "xtask/src/report.rs",
+        "xtask/src/report_json.rs",
         "xtask/src/screenshot_tests.rs",
         "xtask/src/shader_parity.rs",
         "xtask/src/shader_parity_composite.rs",
@@ -23360,6 +24655,7 @@
         "xtask/src/import_prim_tests.rs",
         "xtask/src/main_tests.rs",
         "xtask/src/publish.rs",
+        "xtask/src/realism_ground_truth_validation.rs",
         "xtask/src/realism_tests.rs",
         "xtask/src/release.rs",
         "xtask/src/release.rs",
@@ -23369,6 +24665,15 @@
         "xtask/src/report.rs",
         "xtask/src/report.rs",
         "xtask/src/report.rs",
+        "xtask/src/report.rs",
+        "xtask/src/report.rs",
+        "xtask/src/report.rs",
+        "xtask/src/report_tests.rs",
+        "xtask/src/report_tests.rs",
+        "xtask/src/report_tests.rs",
+        "xtask/src/report_tests.rs",
+        "xtask/src/report_tests.rs",
+        "xtask/src/report_tests.rs",
         "xtask/src/report_tests.rs",
         "xtask/src/shader_parity_p0_tests.rs",
         "xtask/src/shader_parity_tests.rs"
@@ -23420,6 +24725,8 @@
         "xtask/src/realism_demos.rs",
         "xtask/src/realism_ground_truth.rs",
         "xtask/src/realism_ground_truth.rs",
+        "xtask/src/realism_ground_truth_validation.rs",
+        "xtask/src/realism_ground_truth_validation.rs",
         "xtask/src/realism_image.rs",
         "xtask/src/realism_render.rs",
         "xtask/src/realism_tests.rs",
@@ -23437,7 +24744,8 @@
         "xtask/src/report.rs",
         "xtask/src/report.rs",
         "xtask/src/report.rs",
-        "xtask/src/report.rs",
+        "xtask/src/report_json.rs",
+        "xtask/src/report_json.rs",
         "xtask/src/screenshot_tests.rs",
         "xtask/src/shader_parity.rs",
         "xtask/src/shader_parity.rs",
@@ -24102,6 +25410,7 @@
         "xtask/src/realism_breakdown_nodes.rs",
         "xtask/src/realism_ground_truth.rs",
         "xtask/src/realism_ground_truth.rs",
+        "xtask/src/realism_ground_truth_validation.rs",
         "xtask/src/realism_tests.rs",
         "xtask/src/realism_tests.rs",
         "xtask/src/realism_tests.rs",
@@ -24116,8 +25425,6 @@
       ],
       "imports": [
         "crates/simbiguity-circuits-view/src/lib.rs",
-        "crates/simbiguity-fireflies-wasm/src/presets.rs",
-        "crates/simbiguity-fireflies-wasm/src/scene.rs",
         "crates/simbiguity-house-wasm/src/house.rs",
         "crates/simbiguity-math/src/mat.rs",
         "crates/simbiguity-math/src/vec.rs",
@@ -24174,7 +25481,8 @@
         "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/realism.rs",
-        "xtask/src/realism_demos.rs"
+        "xtask/src/realism_demos.rs",
+        "xtask/src/realism_ground_truth_validation.rs"
       ],
       "imports": [
         "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
@@ -24184,7 +25492,24 @@
         "crates/simbiguity-reference/src/ground_truth/cornell.rs",
         "crates/simbiguity-reference/src/ground_truth/cornell.rs",
         "xtask/src/realism_demos.rs",
-        "xtask/src/realism_demos.rs"
+        "xtask/src/realism_demos.rs",
+        "xtask/src/realism_ground_truth_validation.rs"
+      ]
+    },
+    "xtask/src/realism_ground_truth_validation.rs": {
+      "declaredBy": [
+        "xtask/src/main.rs"
+      ],
+      "importedBy": [
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/realism_ground_truth.rs"
+      ],
+      "imports": [
+        "xtask/src/main.rs",
+        "xtask/src/realism_demos.rs",
+        "xtask/src/realism_ground_truth.rs",
+        "xtask/src/report.rs"
       ]
     },
     "xtask/src/realism_image.rs": {
@@ -24436,8 +25761,15 @@
         "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
-        "xtask/src/main.rs",
         "xtask/src/realism_demos.rs",
+        "xtask/src/realism_ground_truth_validation.rs",
+        "xtask/src/report_json.rs",
+        "xtask/src/report_json.rs",
+        "xtask/src/report_json.rs",
+        "xtask/src/report_json.rs",
+        "xtask/src/report_json.rs",
+        "xtask/src/report_json.rs",
+        "xtask/src/report_json.rs",
         "xtask/src/report_tests.rs"
       ],
       "imports": [
@@ -24447,10 +25779,35 @@
         "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/report_json.rs",
+        "xtask/src/report_json.rs",
         "xtask/src/report_tests.rs"
       ],
       "testGatedModules": [
         "xtask/src/report_tests.rs"
+      ]
+    },
+    "xtask/src/report_json.rs": {
+      "declaredBy": [
+        "xtask/src/main.rs"
+      ],
+      "importedBy": [
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/report.rs",
+        "xtask/src/report.rs"
+      ],
+      "imports": [
+        "xtask/src/report.rs",
+        "xtask/src/report.rs",
+        "xtask/src/report.rs",
+        "xtask/src/report.rs",
+        "xtask/src/report.rs",
+        "xtask/src/report.rs",
+        "xtask/src/report.rs"
       ]
     },
     "xtask/src/report_tests.rs": {
@@ -24463,6 +25820,12 @@
       "imports": [
         "xtask/src/libtest_output.rs",
         "xtask/src/libtest_output.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/report.rs"
       ]

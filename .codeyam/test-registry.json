@@ -586,6 +586,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Evaluates all 13 Anderson (1982) GTR-INT-122 standard fuel models at 8% dead moisture, 100% live moisture, 5 mi/h midflame wind, and 0% slope, verifying mean `|ratio - 1| <= 0.05` and exact determinism against the manifest pin.",
+      "file": "crates/simbiguity-wildfire/tests/validation.rs",
+      "format": "cargo",
+      "key": "anderson_1982_thirteen_model_spread",
+      "line": 30,
+      "registeredAt": "2026-12-15T19:28:15.825683260+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Doubling the hole's diameter quadruples its area and so the image's brightness; doubling the distance to the wall quarters it (the inverse-square law).",
       "file": "crates/simbiguity-optics/src/aperture.rs",
       "format": "cargo",
@@ -853,6 +862,15 @@
       "key": "architecture_tests::tests::without_test_module_cuts_only_the_test_module",
       "line": 608,
       "registeredAt": "2026-12-07T01:13:07.764228232+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Compares `slab_surface_velocity` (with Raymond's geometric Nye shape factor `f = 0.58`) against Raymond (1971) Section A centre-line borehole deformational velocity on Athabasca Glacier, confirming the ratio lies in `[0.5, 2.0]` and matches the manifest pin.",
+      "file": "crates/simbiguity-glaciers/tests/validation.rs",
+      "format": "cargo",
+      "key": "athabasca_deformation_velocity_ratio",
+      "line": 62,
+      "registeredAt": "2026-12-15T19:28:15.825683260+00:00",
       "runner": "cargo"
     },
     {
@@ -5041,6 +5059,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Compares Rothermel spread rate (Anderson FM3 with Albini & Baughman 1979 0.40 wind reduction factor) against the 7 Annaburroo grassland head-fire intervals from Cheney et al. (1998) / USDA RDS-2024-0052, verifying the median ratio lies in `[0.5, 2.0]` and matches the pinned manifest value.",
+      "file": "crates/simbiguity-wildfire/tests/validation.rs",
+      "format": "cargo",
+      "key": "cheney_grassland_ros_ratio",
+      "line": 75,
+      "registeredAt": "2026-12-15T19:28:15.825683260+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Out-of-range wavelengths and negative or non-finite chromophore fractions return structured `TurbidError` variants instead of panicking.",
       "file": "crates/simbiguity-turbid/src/chromophores_tests.rs",
       "format": "cargo",
@@ -6172,6 +6199,15 @@
       "key": "colorchecker_data::tests::colorchecker_patches_have_valid_metadata_and_reflectances",
       "line": 422,
       "registeredAt": "2026-12-12T04:25:09.411099618+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Computes Aki (1965) / Utsu (1965) MLE b-value on 1261 real Southern California 2019 USGS ComCat earthquakes (`M >= 3.0`, `bin_width = 0.01`), confirming `b` lies within `1.0 ± 0.15` and matches the manifest pin.",
+      "file": "crates/simbiguity-quakes/tests/validation.rs",
+      "format": "cargo",
+      "key": "comcat_catalogue_b_value",
+      "line": 31,
+      "registeredAt": "2026-12-15T19:28:15.825683260+00:00",
       "runner": "cargo"
     },
     {
@@ -7307,6 +7343,15 @@
       "key": "crystal_has_six_fold_symmetry",
       "line": 16,
       "registeredAt": "2026-12-15T00:24:57.337326674+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Validates `rate_factor_a(T)` against Cuffey & Paterson (2010) Table 3.4 from 0 °C down to −50 °C, verifying max relative error `<= 0.10` and exact match against the manifest's pinned `measured` value.",
+      "file": "crates/simbiguity-glaciers/tests/validation.rs",
+      "format": "cargo",
+      "key": "cuffey_paterson_rate_factor_table",
+      "line": 23,
+      "registeredAt": "2026-12-15T19:28:15.825683260+00:00",
       "runner": "cargo"
     },
     {
@@ -17222,6 +17267,24 @@
       "runner": "cargo"
     },
     {
+      "description": "Before the rarefaction wave reflects from the back wall of the Martin & Moyce column (`t < a / sqrt(g * h0)`), the simulated front speed tracks Ritter's analytic `2 * sqrt(g * h0)` within ±3%, tying the lab gap to shallow-water model structure rather than numerical error.",
+      "file": "crates/simbiguity-rivers/tests/validation.rs",
+      "format": "cargo",
+      "key": "martin_moyce_front_tracks_ritter_before_reflection",
+      "line": 184,
+      "registeredAt": "2026-12-15T19:28:15.825683260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Validates the 1D shallow-water column collapse against Martin & Moyce (1952) Table 2 (`n^2 = 2`) surge-front measurements: mean relative front-position error stays within 25% over the late-time window (`T >= 2.0`) and matches the manifest's pinned `measured` value and curve points bit-deterministically.",
+      "file": "crates/simbiguity-rivers/tests/validation.rs",
+      "format": "cargo",
+      "key": "martin_moyce_surge_front",
+      "line": 124,
+      "registeredAt": "2026-12-15T19:28:15.825683260+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Mask generation obeys the requested ratio, is deterministic by seed, and apply_mask zeroes out only hidden positions.",
       "file": "crates/simbiguity-learn/src/masked_tests.rs",
       "format": "cargo",
@@ -21190,6 +21253,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Evaluates the bundled NOAA Boston Station 8443970 harmonic tide model across all 120 6-hourly July 2025 MLLW predictions, confirming RMS error `<= 0.05 m` and exact determinism against the manifest's pinned `measured` value.",
+      "file": "crates/simbiguity-sky/tests/validation.rs",
+      "format": "cargo",
+      "key": "noaa_boston_july_2025_rms",
+      "line": 19,
+      "registeredAt": "2026-12-15T19:28:15.825683260+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "A steady wind (gustiness 0) is exactly its mean: the factor is 1 however the noise underneath is moving.",
       "file": "crates/simbiguity-weather/src/noise.rs",
       "format": "cargo",
@@ -21717,6 +21789,15 @@
       "key": "ocean_scene::tests::ocean_world_methods_and_textures",
       "line": 419,
       "registeredAt": "2026-12-09T14:41:24.280059535+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Runs a seeded 36×36 open-boundary Olami–Feder–Christensen fault at `alpha = 0.20` and compares its Gutenberg–Richter b-value against the real USGS ComCat SoCal 2019 b-value, confirming `|b_OFC - b_ComCat| <= 0.25` and exact determinism against the manifest pin.",
+      "file": "crates/simbiguity-quakes/tests/validation.rs",
+      "format": "cargo",
+      "key": "ofc_b_matches_real_catalogue",
+      "line": 57,
+      "registeredAt": "2026-12-15T19:28:15.825683260+00:00",
       "runner": "cargo"
     },
     {
@@ -25812,7 +25893,7 @@
       "file": "xtask/src/realism_ground_truth.rs",
       "format": "cargo",
       "key": "realism_ground_truth::tests::check_ground_truth_floor_enforces_delta_e_ceiling",
-      "line": 231,
+      "line": 232,
       "registeredAt": "2026-12-12T04:25:09.411099618+00:00",
       "runner": "cargo"
     },
@@ -25821,7 +25902,7 @@
       "file": "xtask/src/realism_ground_truth.rs",
       "format": "cargo",
       "key": "realism_ground_truth::tests::evaluate_ground_truth_target_dispatches_known_and_unknown_slugs",
-      "line": 215,
+      "line": 216,
       "registeredAt": "2026-12-12T04:25:09.411099618+00:00",
       "runner": "cargo"
     },
@@ -25830,7 +25911,7 @@
       "file": "xtask/src/realism_ground_truth.rs",
       "format": "cargo",
       "key": "realism_ground_truth::tests::formatters_emit_expected_ground_truth_sections",
-      "line": 256,
+      "line": 257,
       "registeredAt": "2026-12-12T04:25:09.411099618+00:00",
       "runner": "cargo"
     },
@@ -25839,8 +25920,26 @@
       "file": "xtask/src/realism_ground_truth.rs",
       "format": "cargo",
       "key": "realism_ground_truth::tests::ground_truth_cmd_rejects_invalid_args",
-      "line": 275,
+      "line": 276,
       "registeredAt": "2026-12-12T04:25:09.411099618+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`build_row` sets status to `\"passed\"` when measured ΔE₀₀ is within the floor ceiling and `\"failed\"` when it exceeds it, preserving reference metadata and published target `0.0`.",
+      "file": "xtask/src/realism_ground_truth_validation.rs",
+      "format": "cargo",
+      "key": "realism_ground_truth_validation::tests::build_row_maps_pass_and_fail_against_tolerance",
+      "line": 140,
+      "registeredAt": "2026-12-15T19:28:15.825683260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`ground_truth_validation_reports` emits all four rendering ground-truth rows using the workspace `site/realism-floor.txt` tolerances.",
+      "file": "xtask/src/realism_ground_truth_validation.rs",
+      "format": "cargo",
+      "key": "realism_ground_truth_validation::tests::ground_truth_validation_reports_returns_all_four_benchmarks",
+      "line": 156,
+      "registeredAt": "2026-12-15T19:28:15.825683260+00:00",
       "runner": "cargo"
     },
     {
@@ -27015,7 +27114,7 @@
       "file": "xtask/src/report_tests.rs",
       "format": "cargo",
       "key": "report::tests::doc_test_without_a_line_number",
-      "line": 236,
+      "line": 237,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
       "runner": "cargo"
     },
@@ -27024,8 +27123,17 @@
       "file": "xtask/src/report_tests.rs",
       "format": "cargo",
       "key": "report::tests::escape_quotes_and_escapes",
-      "line": 332,
+      "line": 333,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Validation manifests join with matching test results to set `status` (`passed`, `failed`, `ignored`), resolve crate-relative dataset paths, and serialize cleanly into the report JSON `validation` array.",
+      "file": "xtask/src/report_tests.rs",
+      "format": "cargo",
+      "key": "report::tests::join_and_to_json_carry_validation_rows_and_curves",
+      "line": 405,
+      "registeredAt": "2026-12-15T19:28:15.825683260+00:00",
       "runner": "cargo"
     },
     {
@@ -27033,7 +27141,7 @@
       "file": "xtask/src/report_tests.rs",
       "format": "cargo",
       "key": "report::tests::join_counts_results_per_crate",
-      "line": 176,
+      "line": 177,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
       "runner": "cargo"
     },
@@ -27042,7 +27150,7 @@
       "file": "xtask/src/report_tests.rs",
       "format": "cargo",
       "key": "report::tests::join_derives_capability_status_from_its_tests",
-      "line": 102,
+      "line": 103,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
       "runner": "cargo"
     },
@@ -27051,7 +27159,7 @@
       "file": "xtask/src/report_tests.rs",
       "format": "cargo",
       "key": "report::tests::join_does_not_duplicate_overlapping_matches",
-      "line": 158,
+      "line": 159,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
       "runner": "cargo"
     },
@@ -27060,7 +27168,7 @@
       "file": "xtask/src/report_tests.rs",
       "format": "cargo",
       "key": "report::tests::join_leaves_unknown_sources_empty",
-      "line": 84,
+      "line": 85,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
       "runner": "cargo"
     },
@@ -27069,7 +27177,7 @@
       "file": "xtask/src/report_tests.rs",
       "format": "cargo",
       "key": "report::tests::join_names_doc_tests",
-      "line": 198,
+      "line": 199,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
       "runner": "cargo"
     },
@@ -27078,7 +27186,7 @@
       "file": "xtask/src/report_tests.rs",
       "format": "cargo",
       "key": "report::tests::join_namespaces_tests_and_attaches_sources",
-      "line": 59,
+      "line": 60,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
       "runner": "cargo"
     },
@@ -27087,7 +27195,7 @@
       "file": "xtask/src/report_tests.rs",
       "format": "cargo",
       "key": "report::tests::to_json_carries_realism_scores_and_images",
-      "line": 343,
+      "line": 344,
       "registeredAt": "2026-12-09T19:50:33.089040861+00:00",
       "runner": "cargo"
     },
@@ -27096,7 +27204,7 @@
       "file": "xtask/src/report_tests.rs",
       "format": "cargo",
       "key": "report::tests::to_json_carries_the_model_card",
-      "line": 291,
+      "line": 292,
       "registeredAt": "2026-12-06T14:57:08.556201463+00:00",
       "runner": "cargo"
     },
@@ -27105,7 +27213,7 @@
       "file": "xtask/src/report_tests.rs",
       "format": "cargo",
       "key": "report::tests::to_json_of_an_empty_report",
-      "line": 323,
+      "line": 324,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
       "runner": "cargo"
     },
@@ -27114,7 +27222,7 @@
       "file": "xtask/src/report_tests.rs",
       "format": "cargo",
       "key": "report::tests::to_json_writes_the_shape_the_page_reads",
-      "line": 255,
+      "line": 256,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
       "runner": "cargo"
     },
@@ -27123,7 +27231,7 @@
       "file": "xtask/src/report_tests.rs",
       "format": "cargo",
       "key": "report::tests::unmatched_proves_is_empty_when_every_entry_matches",
-      "line": 147,
+      "line": 148,
       "registeredAt": "2026-12-06T17:34:35.011144048+00:00",
       "runner": "cargo"
     },
@@ -27132,7 +27240,7 @@
       "file": "xtask/src/report_tests.rs",
       "format": "cargo",
       "key": "report::tests::unmatched_proves_names_crate_capability_and_entry",
-      "line": 127,
+      "line": 128,
       "registeredAt": "2026-12-06T17:34:35.011144048+00:00",
       "runner": "cargo"
     },
@@ -36706,6 +36814,15 @@
       "runner": "node"
     },
     {
+      "description": "Network, HTTP, and missing-array responses degrade cleanly to an empty list.",
+      "file": "site/status/validation-section.test.js",
+      "format": "junit-xml",
+      "key": "test › degrades to empty array when fetch or JSON fails",
+      "line": 281,
+      "registeredAt": "2026-12-15T19:28:15.825683260+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Verifies 3D scene methods delegate basin, dispersion, camera, poke, spectral eval, and uploads",
       "file": "site/js/engines/optics.test.js",
       "format": "junit-xml",
@@ -39628,6 +39745,15 @@
       "key": "test › formats mature forest readouts with slope and felled tree details",
       "line": 21,
       "registeredAt": "2026-12-14T21:06:03.691708216+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Formatting helpers render ratio, rel_error, deltaE, RMS, and fallback labels cleanly.",
+      "file": "site/status/validation-section.test.js",
+      "format": "junit-xml",
+      "key": "test › formats measured published and error values across metrics",
+      "line": 329,
+      "registeredAt": "2026-12-15T19:28:15.825683260+00:00",
       "runner": "node"
     },
     {
@@ -42949,6 +43075,15 @@
       "key": "test › maps valid scene names and numeric codes and rejects invalid scenes",
       "line": 74,
       "registeredAt": "2026-12-14T23:02:37.181265799+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Status pills map required/target pass, amber advisory, red fail, and grey ignored.",
+      "file": "site/status/validation-section.test.js",
+      "format": "junit-xml",
+      "key": "test › maps validation levels and outcomes to expected pills",
+      "line": 301,
+      "registeredAt": "2026-12-15T19:28:15.825683260+00:00",
       "runner": "node"
     },
     {
@@ -48712,6 +48847,15 @@
       "runner": "node"
     },
     {
+      "description": "Valid report JSON returns well-formed validation entries and filters malformed rows.",
+      "file": "site/status/validation-section.test.js",
+      "format": "junit-xml",
+      "key": "test › returns validated entries from report JSON",
+      "line": 263,
+      "registeredAt": "2026-12-15T19:28:15.825683260+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Valid benchmark JSON arrays are returned as-is and requested with cache disabled.",
       "file": "site/status/bench-section.test.js",
       "format": "junit-xml",
@@ -53167,6 +53311,15 @@
       "runner": "node"
     },
     {
+      "description": "Status-page validation section renders all 13 rows grouped by crate, expandable curve details, amber advisory pills, and red fail rows.",
+      "file": "site/status/validation-section.test.js",
+      "format": "junit-xml",
+      "key": "test › validation_section_renders_rows",
+      "line": 356,
+      "registeredAt": "2026-12-15T19:28:15.825683260+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Verifies air.frag and motes.frag compile cleanly on SwiftShader WebGL2 and match shadow_cascades.rs quadrant selection across cascades 0, 1, and 2.",
       "file": "site/integration/shadow-parity.test.js",
       "format": "junit-xml",
@@ -55575,7 +55728,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::crate_dirs_lists_crates_sorted",
-      "line": 178,
+      "line": 183,
       "registeredAt": "2026-11-26T19:12:14.789253623+00:00",
       "runner": "cargo"
     },
@@ -55584,7 +55737,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::crate_dirs_without_crates_is_an_error",
-      "line": 201,
+      "line": 206,
       "registeredAt": "2026-11-26T19:12:14.789253623+00:00",
       "runner": "cargo"
     },
@@ -55674,7 +55827,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::dependencies_of_a_bare_manifest",
-      "line": 171,
+      "line": 176,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
       "runner": "cargo"
     },
@@ -55683,7 +55836,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::dependencies_split_workspace_from_external",
-      "line": 163,
+      "line": 168,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
       "runner": "cargo"
     },
@@ -57572,7 +57725,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::repo_root_points_to_workspace_root",
-      "line": 208,
+      "line": 213,
       "registeredAt": "2026-12-11T02:40:51.269671719+00:00",
       "runner": "cargo"
     },
@@ -57581,7 +57734,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::repo_rules_has_zero_dependencies",
-      "line": 219,
+      "line": 224,
       "registeredAt": "2026-12-11T02:40:51.269671719+00:00",
       "runner": "cargo"
     },
@@ -60548,6 +60701,78 @@
       "key": "unknown_subcommand_prints_usage",
       "line": 26,
       "registeredAt": "2026-11-26T19:12:14.789253623+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Checks `moment_magnitude` against USGS ComCat W-phase and Global CMT scalar moments for 9 named earthquakes (Mw 6.1–9.1), verifying max `|diff| <= 0.05` and exact match with the manifest's pinned `measured` value.",
+      "file": "crates/simbiguity-quakes/tests/validation.rs",
+      "format": "cargo",
+      "key": "usgs_moment_magnitudes",
+      "line": 104,
+      "registeredAt": "2026-12-15T19:28:15.825683260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`check_dataset_provenance` accepts valid datasets and flags missing headers, bad field formats, header-only CSVs, oversized files, and missing files.",
+      "file": "repo-rules/src/validation_store_tests.rs",
+      "format": "cargo",
+      "key": "validation_store_tests::check_dataset_provenance_enforces_headers_rows_and_size",
+      "line": 298,
+      "registeredAt": "2026-12-15T19:28:15.825683260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`load_crate` and `check_workspace` report duplicate IDs, dangling `proves`, and missing dataset files on a synthetic workspace.",
+      "file": "repo-rules/src/validation_store_tests.rs",
+      "format": "cargo",
+      "key": "validation_store_tests::check_workspace_catches_duplicates_dangling_proves_and_missing_data",
+      "line": 342,
+      "registeredAt": "2026-12-15T19:28:15.825683260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`error_value` and `within_tolerance` handle all five metrics, ratio factor vs symmetric bands, and invalid non-finite inputs.",
+      "file": "repo-rules/src/validation_store_tests.rs",
+      "format": "cargo",
+      "key": "validation_store_tests::manifest_error_and_tolerance_cover_all_metrics",
+      "line": 242,
+      "registeredAt": "2026-12-15T19:28:15.825683260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`parse` decodes a full validation manifest including multiline references, optional `published` and `dataset`, note, and curve points.",
+      "file": "repo-rules/src/validation_store_tests.rs",
+      "format": "cargo",
+      "key": "validation_store_tests::parse_decodes_complete_manifest",
+      "line": 161,
+      "registeredAt": "2026-12-15T19:28:15.825683260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`parse` rejects manifests missing required keys, invalid enum values, non-positive tolerances, invalid reference years/URLs, and unknown keys.",
+      "file": "repo-rules/src/validation_store_tests.rs",
+      "format": "cargo",
+      "key": "validation_store_tests::parse_rejects_malformed_manifests",
+      "line": 204,
+      "registeredAt": "2026-12-15T19:28:15.825683260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Every validation manifest and CSV dataset in the workspace has complete provenance headers, stays within 16 KiB, has unique IDs, non-empty data rows, and points `proves` at a real Rust test in its owning crate.",
+      "file": "repo-rules/src/validation_store_tests.rs",
+      "format": "cargo",
+      "key": "validation_store_tests::validation_manifests_have_provenance",
+      "line": 60,
+      "registeredAt": "2026-12-15T19:28:15.825683260+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Every validation manifest across the workspace pins a finite `measured` value within its declared tolerance, and its crate's `tests/validation.rs` embeds the manifest and enforces the `1e-12` relative pin tolerance so a stale pin fails `cargo test`.",
+      "file": "repo-rules/src/validation_store_tests.rs",
+      "format": "cargo",
+      "key": "validation_store_tests::validation_measured_values_are_pinned",
+      "line": 82,
+      "registeredAt": "2026-12-15T19:28:15.825683260+00:00",
       "runner": "cargo"
     },
     {

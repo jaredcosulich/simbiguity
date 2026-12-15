@@ -10,6 +10,7 @@ use simbiguity_reference::{
 };
 
 use crate::realism_demos::{parse_samples_arg, DemoFloor};
+pub use crate::realism_ground_truth_validation::ground_truth_validation_reports;
 
 /// Evaluates a ground-truth calibration target slug from
 /// `site/realism-floor.txt`, returning its measured mean CIEDE2000 (ΔE₀₀)

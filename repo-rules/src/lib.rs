@@ -49,6 +49,9 @@ pub mod static_checks;
 pub mod test_descriptions;
 pub mod timing_budget;
 pub mod timing_inventory;
+pub mod validation_store;
+mod validation_store_check;
+mod validation_store_parse;
 pub mod wasm_budget;
 mod wasm_budget_files;
 
@@ -78,6 +81,8 @@ mod repo_hygiene_tests;
 mod test_ownership;
 #[cfg(test)]
 mod timing_budget_tests;
+#[cfg(test)]
+mod validation_store_tests;
 
 use std::fs;
 use std::path::{Path, PathBuf};

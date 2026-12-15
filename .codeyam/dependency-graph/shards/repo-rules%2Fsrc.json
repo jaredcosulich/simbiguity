@@ -1587,7 +1587,11 @@
       "filePath": "repo-rules/src/capabilities.rs",
       "importedBy": [
         "repo-rules/src/capabilities.rs::err",
-        "repo-rules/src/capabilities.rs::parse"
+        "repo-rules/src/capabilities.rs::parse",
+        "repo-rules/src/validation_store_parse.rs::apply_field",
+        "repo-rules/src/validation_store_parse.rs::build_manifest",
+        "repo-rules/src/validation_store_parse.rs::err",
+        "repo-rules/src/validation_store_parse.rs::parse"
       ],
       "imports": [
         "repo-rules/src/capabilities.rs::ManifestError::line",
@@ -1844,7 +1848,8 @@
         "repo-rules/src/capabilities.rs::Capability",
         "repo-rules/src/capabilities.rs::Capability::proves",
         "repo-rules/src/capabilities.rs::parse",
-        "repo-rules/src/capabilities.rs::unmatched_proves"
+        "repo-rules/src/capabilities.rs::unmatched_proves",
+        "repo-rules/src/validation_store_check.rs::check_crate_validations"
       ],
       "imports": [
         "repo-rules/src/capabilities.rs::Capability::name",
@@ -1895,7 +1900,8 @@
     "repo-rules/src/capabilities.rs::source_tests": {
       "filePath": "repo-rules/src/capabilities.rs",
       "importedBy": [
-        "repo-rules/src/capabilities.rs::dangling_proves"
+        "repo-rules/src/capabilities.rs::dangling_proves",
+        "repo-rules/src/validation_store_check.rs::check_crate_validations"
       ],
       "imports": [
         "repo-rules/src/capabilities.rs::Capability::name",
@@ -1932,7 +1938,9 @@
       "importedBy": [
         "repo-rules/src/capabilities.rs::parse",
         "repo-rules/src/capabilities.rs::take_string",
-        "repo-rules/src/timing_inventory.rs::parse_timing_inventory"
+        "repo-rules/src/timing_inventory.rs::parse_timing_inventory",
+        "repo-rules/src/validation_store_parse.rs::apply_field",
+        "repo-rules/src/validation_store_parse.rs::take_string"
       ],
       "imports": [
         "repo-rules/src/capabilities.rs::take_string"
@@ -1948,7 +1956,8 @@
       "importedBy": [
         "repo-rules/src/capabilities.rs::parse",
         "repo-rules/src/capabilities_store.rs::split_manifest_blocks",
-        "repo-rules/src/timing_inventory.rs::parse_timing_inventory"
+        "repo-rules/src/timing_inventory.rs::parse_timing_inventory",
+        "repo-rules/src/validation_store_parse.rs::parse"
       ],
       "imports": [
         "repo-rules/src/capabilities.rs::ManifestError::line"
@@ -3922,7 +3931,9 @@
         "repo-rules/src/public_api.rs::write_all",
         "repo-rules/src/publish_manifest.rs::load_workspace_packages",
         "repo-rules/src/render_budget_gate.rs::render_dependent_wasm_crates",
-        "repo-rules/src/test_ownership.rs::find_out_of_crate_includes"
+        "repo-rules/src/test_ownership.rs::find_out_of_crate_includes",
+        "repo-rules/src/validation_store_check.rs::check_workspace",
+        "repo-rules/src/validation_store_check.rs::load_all"
       ],
       "imports": [],
       "name": "crate_dirs",
@@ -4002,6 +4013,8 @@
         "repo-rules/src/timing_budget_tests.rs::realtime_budgets_run_in_ci_and_editor",
         "repo-rules/src/timing_budget_tests.rs::timing_failures_in_10_runs",
         "repo-rules/src/timing_budget_tests.rs::timing_tests_inventoried",
+        "repo-rules/src/validation_store_tests.rs::validation_manifests_have_provenance",
+        "repo-rules/src/validation_store_tests.rs::validation_measured_values_are_pinned",
         "repo-rules/src/wasm_budget_tests.rs::ScriptFixture",
         "repo-rules/src/wasm_budget_tests.rs::ScriptFixture::run",
         "repo-rules/src/wasm_budget_tests.rs::live_pkg_baseline_matches_all_budgeted_bridges_and_v0_2_0_totals",
@@ -11455,6 +11468,1725 @@
         "trim_end_matches"
       ]
     },
+    "repo-rules/src/validation_store.rs::MAX_DATASET_BYTES": {
+      "filePath": "repo-rules/src/validation_store.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store_check.rs::check_dataset_provenance",
+        "repo-rules/src/validation_store_tests.rs::check_dataset_provenance_enforces_headers_rows_and_size"
+      ],
+      "imports": [],
+      "name": "MAX_DATASET_BYTES"
+    },
+    "repo-rules/src/validation_store.rs::ValidationCurvePoint": {
+      "filePath": "repo-rules/src/validation_store.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store.rs::ValidationManifest",
+        "repo-rules/src/validation_store.rs::ValidationManifest::curve",
+        "repo-rules/src/validation_store_parse.rs::RawManifest",
+        "repo-rules/src/validation_store_parse.rs::RawManifest::curve",
+        "repo-rules/src/validation_store_parse.rs::parse_curve",
+        "repo-rules/src/validation_store_parse.rs::parse_one_curve_point",
+        "repo-rules/src/validation_store_tests.rs::parse_decodes_complete_manifest"
+      ],
+      "imports": [
+        "repo-rules/src/validation_store.rs::ValidationCurvePoint::published",
+        "repo-rules/src/validation_store.rs::ValidationCurvePoint::simulated",
+        "repo-rules/src/validation_store.rs::ValidationCurvePoint::x",
+        "repo-rules/src/validation_store.rs::ValidationManifest::published"
+      ],
+      "name": "ValidationCurvePoint"
+    },
+    "repo-rules/src/validation_store.rs::ValidationCurvePoint::published": {
+      "filePath": "repo-rules/src/validation_store.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store.rs::ValidationCurvePoint",
+        "repo-rules/src/validation_store.rs::ValidationManifest",
+        "repo-rules/src/validation_store.rs::ValidationManifest::error_value",
+        "repo-rules/src/validation_store.rs::ValidationManifest::published"
+      ],
+      "imports": [
+        "repo-rules/src/validation_store.rs::ValidationManifest::published"
+      ],
+      "name": "ValidationCurvePoint::published"
+    },
+    "repo-rules/src/validation_store.rs::ValidationCurvePoint::simulated": {
+      "filePath": "repo-rules/src/validation_store.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store.rs::ValidationCurvePoint"
+      ],
+      "imports": [],
+      "name": "ValidationCurvePoint::simulated"
+    },
+    "repo-rules/src/validation_store.rs::ValidationCurvePoint::x": {
+      "filePath": "repo-rules/src/validation_store.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store.rs::ValidationCurvePoint"
+      ],
+      "imports": [],
+      "name": "ValidationCurvePoint::x"
+    },
+    "repo-rules/src/validation_store.rs::ValidationKind": {
+      "filePath": "repo-rules/src/validation_store.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store.rs::ValidationKind::as_str",
+        "repo-rules/src/validation_store.rs::ValidationKind::parse",
+        "repo-rules/src/validation_store.rs::ValidationManifest",
+        "repo-rules/src/validation_store.rs::ValidationManifest::kind",
+        "repo-rules/src/validation_store_parse.rs::RawManifest",
+        "repo-rules/src/validation_store_parse.rs::RawManifest::kind",
+        "repo-rules/src/validation_store_parse.rs::apply_field",
+        "repo-rules/src/validation_store_tests.rs::parse_decodes_complete_manifest"
+      ],
+      "imports": [
+        "repo-rules/src/validation_store.rs::ValidationKind::Fidelity",
+        "repo-rules/src/validation_store.rs::ValidationKind::Observation",
+        "repo-rules/src/validation_store.rs::ValidationKind::as_str",
+        "repo-rules/src/validation_store.rs::ValidationKind::parse",
+        "repo-rules/src/validation_store.rs::ValidationLevel::as_str",
+        "repo-rules/src/validation_store.rs::ValidationLevel::parse",
+        "repo-rules/src/validation_store.rs::ValidationManifest::kind",
+        "repo-rules/src/validation_store.rs::ValidationMetric::as_str",
+        "repo-rules/src/validation_store.rs::ValidationMetric::parse",
+        "repo-rules/src/validation_store_parse.rs::parse"
+      ],
+      "name": "ValidationKind"
+    },
+    "repo-rules/src/validation_store.rs::ValidationKind::Fidelity": {
+      "filePath": "repo-rules/src/validation_store.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store.rs::ValidationKind",
+        "repo-rules/src/validation_store.rs::ValidationKind::as_str",
+        "repo-rules/src/validation_store.rs::ValidationKind::parse"
+      ],
+      "imports": [],
+      "name": "ValidationKind::Fidelity"
+    },
+    "repo-rules/src/validation_store.rs::ValidationKind::Observation": {
+      "filePath": "repo-rules/src/validation_store.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store.rs::ValidationKind",
+        "repo-rules/src/validation_store.rs::ValidationKind::as_str",
+        "repo-rules/src/validation_store.rs::ValidationKind::parse"
+      ],
+      "imports": [],
+      "name": "ValidationKind::Observation"
+    },
+    "repo-rules/src/validation_store.rs::ValidationKind::as_str": {
+      "filePath": "repo-rules/src/validation_store.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store.rs::ValidationKind",
+        "repo-rules/src/validation_store.rs::ValidationLevel",
+        "repo-rules/src/validation_store.rs::ValidationLevel::as_str",
+        "repo-rules/src/validation_store.rs::ValidationMetric",
+        "repo-rules/src/validation_store.rs::ValidationMetric::as_str"
+      ],
+      "imports": [
+        "repo-rules/src/validation_store.rs::ValidationKind",
+        "repo-rules/src/validation_store.rs::ValidationKind::Fidelity",
+        "repo-rules/src/validation_store.rs::ValidationKind::Observation",
+        "repo-rules/src/validation_store.rs::ValidationLevel::as_str",
+        "repo-rules/src/validation_store.rs::ValidationMetric::as_str"
+      ],
+      "inherentMethod": true,
+      "name": "ValidationKind::as_str"
+    },
+    "repo-rules/src/validation_store.rs::ValidationKind::parse": {
+      "filePath": "repo-rules/src/validation_store.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store.rs::ValidationKind",
+        "repo-rules/src/validation_store.rs::ValidationLevel",
+        "repo-rules/src/validation_store.rs::ValidationLevel::parse",
+        "repo-rules/src/validation_store.rs::ValidationMetric",
+        "repo-rules/src/validation_store.rs::ValidationMetric::parse",
+        "repo-rules/src/validation_store_tests.rs::manifest_error_and_tolerance_cover_all_metrics",
+        "repo-rules/src/validation_store_tests.rs::parse_decodes_complete_manifest",
+        "repo-rules/src/validation_store_tests.rs::parse_rejects_malformed_manifests",
+        "repo-rules/src/validation_store_tests.rs::validation_measured_values_are_pinned"
+      ],
+      "imports": [
+        "repo-rules/src/validation_store.rs::ValidationKind",
+        "repo-rules/src/validation_store.rs::ValidationKind::Fidelity",
+        "repo-rules/src/validation_store.rs::ValidationKind::Observation",
+        "repo-rules/src/validation_store.rs::ValidationLevel::parse",
+        "repo-rules/src/validation_store.rs::ValidationManifest::kind",
+        "repo-rules/src/validation_store.rs::ValidationMetric::parse",
+        "repo-rules/src/validation_store_parse.rs::parse"
+      ],
+      "inherentMethod": true,
+      "name": "ValidationKind::parse"
+    },
+    "repo-rules/src/validation_store.rs::ValidationLevel": {
+      "filePath": "repo-rules/src/validation_store.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store.rs::ValidationLevel::as_str",
+        "repo-rules/src/validation_store.rs::ValidationLevel::parse",
+        "repo-rules/src/validation_store.rs::ValidationManifest",
+        "repo-rules/src/validation_store.rs::ValidationManifest::level",
+        "repo-rules/src/validation_store_parse.rs::RawManifest",
+        "repo-rules/src/validation_store_parse.rs::RawManifest::level",
+        "repo-rules/src/validation_store_parse.rs::apply_field",
+        "repo-rules/src/validation_store_tests.rs::parse_decodes_complete_manifest"
+      ],
+      "imports": [
+        "repo-rules/src/validation_store.rs::ValidationKind::as_str",
+        "repo-rules/src/validation_store.rs::ValidationKind::parse",
+        "repo-rules/src/validation_store.rs::ValidationLevel::Advisory",
+        "repo-rules/src/validation_store.rs::ValidationLevel::Required",
+        "repo-rules/src/validation_store.rs::ValidationLevel::Target",
+        "repo-rules/src/validation_store.rs::ValidationLevel::as_str",
+        "repo-rules/src/validation_store.rs::ValidationLevel::parse",
+        "repo-rules/src/validation_store.rs::ValidationManifest::level",
+        "repo-rules/src/validation_store.rs::ValidationMetric::as_str",
+        "repo-rules/src/validation_store.rs::ValidationMetric::parse",
+        "repo-rules/src/validation_store_parse.rs::parse"
+      ],
+      "name": "ValidationLevel"
+    },
+    "repo-rules/src/validation_store.rs::ValidationLevel::Advisory": {
+      "filePath": "repo-rules/src/validation_store.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store.rs::ValidationLevel",
+        "repo-rules/src/validation_store.rs::ValidationLevel::as_str",
+        "repo-rules/src/validation_store.rs::ValidationLevel::parse"
+      ],
+      "imports": [],
+      "name": "ValidationLevel::Advisory"
+    },
+    "repo-rules/src/validation_store.rs::ValidationLevel::Required": {
+      "filePath": "repo-rules/src/validation_store.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store.rs::ValidationLevel",
+        "repo-rules/src/validation_store.rs::ValidationLevel::as_str",
+        "repo-rules/src/validation_store.rs::ValidationLevel::parse"
+      ],
+      "imports": [],
+      "name": "ValidationLevel::Required"
+    },
+    "repo-rules/src/validation_store.rs::ValidationLevel::Target": {
+      "filePath": "repo-rules/src/validation_store.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store.rs::ValidationLevel",
+        "repo-rules/src/validation_store.rs::ValidationLevel::as_str",
+        "repo-rules/src/validation_store.rs::ValidationLevel::parse"
+      ],
+      "imports": [],
+      "name": "ValidationLevel::Target"
+    },
+    "repo-rules/src/validation_store.rs::ValidationLevel::as_str": {
+      "filePath": "repo-rules/src/validation_store.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store.rs::ValidationKind",
+        "repo-rules/src/validation_store.rs::ValidationKind::as_str",
+        "repo-rules/src/validation_store.rs::ValidationLevel",
+        "repo-rules/src/validation_store.rs::ValidationMetric",
+        "repo-rules/src/validation_store.rs::ValidationMetric::as_str"
+      ],
+      "imports": [
+        "repo-rules/src/validation_store.rs::ValidationKind::as_str",
+        "repo-rules/src/validation_store.rs::ValidationLevel",
+        "repo-rules/src/validation_store.rs::ValidationLevel::Advisory",
+        "repo-rules/src/validation_store.rs::ValidationLevel::Required",
+        "repo-rules/src/validation_store.rs::ValidationLevel::Target",
+        "repo-rules/src/validation_store.rs::ValidationMetric::as_str"
+      ],
+      "inherentMethod": true,
+      "name": "ValidationLevel::as_str"
+    },
+    "repo-rules/src/validation_store.rs::ValidationLevel::parse": {
+      "filePath": "repo-rules/src/validation_store.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store.rs::ValidationKind",
+        "repo-rules/src/validation_store.rs::ValidationKind::parse",
+        "repo-rules/src/validation_store.rs::ValidationLevel",
+        "repo-rules/src/validation_store.rs::ValidationMetric",
+        "repo-rules/src/validation_store.rs::ValidationMetric::parse",
+        "repo-rules/src/validation_store_tests.rs::manifest_error_and_tolerance_cover_all_metrics",
+        "repo-rules/src/validation_store_tests.rs::parse_decodes_complete_manifest",
+        "repo-rules/src/validation_store_tests.rs::parse_rejects_malformed_manifests",
+        "repo-rules/src/validation_store_tests.rs::validation_measured_values_are_pinned"
+      ],
+      "imports": [
+        "repo-rules/src/validation_store.rs::ValidationKind::parse",
+        "repo-rules/src/validation_store.rs::ValidationLevel",
+        "repo-rules/src/validation_store.rs::ValidationLevel::Advisory",
+        "repo-rules/src/validation_store.rs::ValidationLevel::Required",
+        "repo-rules/src/validation_store.rs::ValidationLevel::Target",
+        "repo-rules/src/validation_store.rs::ValidationManifest::level",
+        "repo-rules/src/validation_store.rs::ValidationMetric::parse",
+        "repo-rules/src/validation_store_parse.rs::parse"
+      ],
+      "inherentMethod": true,
+      "name": "ValidationLevel::parse"
+    },
+    "repo-rules/src/validation_store.rs::ValidationManifest": {
+      "filePath": "repo-rules/src/validation_store.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store_check.rs::load_all",
+        "repo-rules/src/validation_store_check.rs::load_crate",
+        "repo-rules/src/validation_store_parse.rs::build_manifest",
+        "repo-rules/src/validation_store_parse.rs::parse",
+        "repo-rules/src/validation_store_tests.rs::validation_manifests_have_provenance"
+      ],
+      "imports": [
+        "repo-rules/src/validation_store.rs::ValidationCurvePoint",
+        "repo-rules/src/validation_store.rs::ValidationCurvePoint::published",
+        "repo-rules/src/validation_store.rs::ValidationKind",
+        "repo-rules/src/validation_store.rs::ValidationLevel",
+        "repo-rules/src/validation_store.rs::ValidationManifest::curve",
+        "repo-rules/src/validation_store.rs::ValidationManifest::dataset",
+        "repo-rules/src/validation_store.rs::ValidationManifest::error_value",
+        "repo-rules/src/validation_store.rs::ValidationManifest::id",
+        "repo-rules/src/validation_store.rs::ValidationManifest::kind",
+        "repo-rules/src/validation_store.rs::ValidationManifest::krate",
+        "repo-rules/src/validation_store.rs::ValidationManifest::level",
+        "repo-rules/src/validation_store.rs::ValidationManifest::measured",
+        "repo-rules/src/validation_store.rs::ValidationManifest::metric",
+        "repo-rules/src/validation_store.rs::ValidationManifest::note",
+        "repo-rules/src/validation_store.rs::ValidationManifest::proves",
+        "repo-rules/src/validation_store.rs::ValidationManifest::published",
+        "repo-rules/src/validation_store.rs::ValidationManifest::quantity",
+        "repo-rules/src/validation_store.rs::ValidationManifest::references",
+        "repo-rules/src/validation_store.rs::ValidationManifest::title",
+        "repo-rules/src/validation_store.rs::ValidationManifest::tolerance",
+        "repo-rules/src/validation_store.rs::ValidationManifest::unit",
+        "repo-rules/src/validation_store.rs::ValidationManifest::within_tolerance",
+        "repo-rules/src/validation_store.rs::ValidationMetric",
+        "repo-rules/src/validation_store.rs::ValidationMetric::AbsError",
+        "repo-rules/src/validation_store.rs::ValidationMetric::DeltaE",
+        "repo-rules/src/validation_store.rs::ValidationMetric::Ratio",
+        "repo-rules/src/validation_store.rs::ValidationMetric::RelError",
+        "repo-rules/src/validation_store.rs::ValidationMetric::Rms",
+        "repo-rules/src/validation_store.rs::ValidationReference",
+        "repo-rules/src/validation_store.rs::ValidationReference::title"
+      ],
+      "name": "ValidationManifest"
+    },
+    "repo-rules/src/validation_store.rs::ValidationManifest::curve": {
+      "filePath": "repo-rules/src/validation_store.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store.rs::ValidationManifest"
+      ],
+      "imports": [
+        "repo-rules/src/validation_store.rs::ValidationCurvePoint"
+      ],
+      "name": "ValidationManifest::curve"
+    },
+    "repo-rules/src/validation_store.rs::ValidationManifest::dataset": {
+      "filePath": "repo-rules/src/validation_store.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store.rs::ValidationManifest"
+      ],
+      "imports": [],
+      "name": "ValidationManifest::dataset"
+    },
+    "repo-rules/src/validation_store.rs::ValidationManifest::error_value": {
+      "filePath": "repo-rules/src/validation_store.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store.rs::ValidationManifest",
+        "repo-rules/src/validation_store.rs::ValidationManifest::within_tolerance"
+      ],
+      "imports": [
+        "repo-rules/src/validation_store.rs::ValidationCurvePoint::published",
+        "repo-rules/src/validation_store.rs::ValidationManifest::measured",
+        "repo-rules/src/validation_store.rs::ValidationManifest::metric",
+        "repo-rules/src/validation_store.rs::ValidationManifest::published",
+        "repo-rules/src/validation_store.rs::ValidationMetric",
+        "repo-rules/src/validation_store.rs::ValidationMetric::AbsError",
+        "repo-rules/src/validation_store.rs::ValidationMetric::DeltaE",
+        "repo-rules/src/validation_store.rs::ValidationMetric::Ratio",
+        "repo-rules/src/validation_store.rs::ValidationMetric::RelError",
+        "repo-rules/src/validation_store.rs::ValidationMetric::Rms"
+      ],
+      "inherentMethod": true,
+      "name": "ValidationManifest::error_value",
+      "namedMethods": [
+        "abs"
+      ]
+    },
+    "repo-rules/src/validation_store.rs::ValidationManifest::id": {
+      "filePath": "repo-rules/src/validation_store.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store.rs::ValidationManifest"
+      ],
+      "imports": [],
+      "name": "ValidationManifest::id"
+    },
+    "repo-rules/src/validation_store.rs::ValidationManifest::kind": {
+      "filePath": "repo-rules/src/validation_store.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store.rs::ValidationKind",
+        "repo-rules/src/validation_store.rs::ValidationKind::parse",
+        "repo-rules/src/validation_store.rs::ValidationManifest"
+      ],
+      "imports": [
+        "repo-rules/src/validation_store.rs::ValidationKind"
+      ],
+      "name": "ValidationManifest::kind"
+    },
+    "repo-rules/src/validation_store.rs::ValidationManifest::krate": {
+      "filePath": "repo-rules/src/validation_store.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store.rs::ValidationManifest"
+      ],
+      "imports": [],
+      "name": "ValidationManifest::krate"
+    },
+    "repo-rules/src/validation_store.rs::ValidationManifest::level": {
+      "filePath": "repo-rules/src/validation_store.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store.rs::ValidationLevel",
+        "repo-rules/src/validation_store.rs::ValidationLevel::parse",
+        "repo-rules/src/validation_store.rs::ValidationManifest"
+      ],
+      "imports": [
+        "repo-rules/src/validation_store.rs::ValidationLevel"
+      ],
+      "name": "ValidationManifest::level"
+    },
+    "repo-rules/src/validation_store.rs::ValidationManifest::measured": {
+      "filePath": "repo-rules/src/validation_store.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store.rs::ValidationManifest",
+        "repo-rules/src/validation_store.rs::ValidationManifest::error_value",
+        "repo-rules/src/validation_store.rs::ValidationManifest::within_tolerance"
+      ],
+      "imports": [],
+      "name": "ValidationManifest::measured"
+    },
+    "repo-rules/src/validation_store.rs::ValidationManifest::metric": {
+      "filePath": "repo-rules/src/validation_store.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store.rs::ValidationManifest",
+        "repo-rules/src/validation_store.rs::ValidationManifest::error_value",
+        "repo-rules/src/validation_store.rs::ValidationManifest::within_tolerance",
+        "repo-rules/src/validation_store.rs::ValidationMetric",
+        "repo-rules/src/validation_store.rs::ValidationMetric::parse"
+      ],
+      "imports": [
+        "repo-rules/src/validation_store.rs::ValidationMetric"
+      ],
+      "name": "ValidationManifest::metric"
+    },
+    "repo-rules/src/validation_store.rs::ValidationManifest::note": {
+      "filePath": "repo-rules/src/validation_store.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store.rs::ValidationManifest"
+      ],
+      "imports": [],
+      "name": "ValidationManifest::note"
+    },
+    "repo-rules/src/validation_store.rs::ValidationManifest::proves": {
+      "filePath": "repo-rules/src/validation_store.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store.rs::ValidationManifest"
+      ],
+      "imports": [],
+      "name": "ValidationManifest::proves"
+    },
+    "repo-rules/src/validation_store.rs::ValidationManifest::published": {
+      "filePath": "repo-rules/src/validation_store.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store.rs::ValidationCurvePoint",
+        "repo-rules/src/validation_store.rs::ValidationCurvePoint::published",
+        "repo-rules/src/validation_store.rs::ValidationManifest",
+        "repo-rules/src/validation_store.rs::ValidationManifest::error_value"
+      ],
+      "imports": [
+        "repo-rules/src/validation_store.rs::ValidationCurvePoint::published"
+      ],
+      "name": "ValidationManifest::published"
+    },
+    "repo-rules/src/validation_store.rs::ValidationManifest::quantity": {
+      "filePath": "repo-rules/src/validation_store.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store.rs::ValidationManifest"
+      ],
+      "imports": [],
+      "name": "ValidationManifest::quantity"
+    },
+    "repo-rules/src/validation_store.rs::ValidationManifest::references": {
+      "filePath": "repo-rules/src/validation_store.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store.rs::ValidationManifest"
+      ],
+      "imports": [
+        "repo-rules/src/validation_store.rs::ValidationReference"
+      ],
+      "name": "ValidationManifest::references"
+    },
+    "repo-rules/src/validation_store.rs::ValidationManifest::title": {
+      "filePath": "repo-rules/src/validation_store.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store.rs::ValidationManifest",
+        "repo-rules/src/validation_store.rs::ValidationReference",
+        "repo-rules/src/validation_store.rs::ValidationReference::title"
+      ],
+      "imports": [
+        "repo-rules/src/validation_store.rs::ValidationReference::title"
+      ],
+      "name": "ValidationManifest::title"
+    },
+    "repo-rules/src/validation_store.rs::ValidationManifest::tolerance": {
+      "filePath": "repo-rules/src/validation_store.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store.rs::ValidationManifest",
+        "repo-rules/src/validation_store.rs::ValidationManifest::within_tolerance"
+      ],
+      "imports": [],
+      "name": "ValidationManifest::tolerance"
+    },
+    "repo-rules/src/validation_store.rs::ValidationManifest::unit": {
+      "filePath": "repo-rules/src/validation_store.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store.rs::ValidationManifest"
+      ],
+      "imports": [],
+      "name": "ValidationManifest::unit"
+    },
+    "repo-rules/src/validation_store.rs::ValidationManifest::within_tolerance": {
+      "filePath": "repo-rules/src/validation_store.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store.rs::ValidationManifest"
+      ],
+      "imports": [
+        "repo-rules/src/validation_store.rs::ValidationManifest::error_value",
+        "repo-rules/src/validation_store.rs::ValidationManifest::measured",
+        "repo-rules/src/validation_store.rs::ValidationManifest::metric",
+        "repo-rules/src/validation_store.rs::ValidationManifest::tolerance",
+        "repo-rules/src/validation_store.rs::ValidationMetric",
+        "repo-rules/src/validation_store.rs::ValidationMetric::AbsError",
+        "repo-rules/src/validation_store.rs::ValidationMetric::DeltaE",
+        "repo-rules/src/validation_store.rs::ValidationMetric::Ratio",
+        "repo-rules/src/validation_store.rs::ValidationMetric::RelError",
+        "repo-rules/src/validation_store.rs::ValidationMetric::Rms"
+      ],
+      "inherentMethod": true,
+      "name": "ValidationManifest::within_tolerance",
+      "namedMethods": [
+        "abs",
+        "error_value",
+        "is_finite"
+      ]
+    },
+    "repo-rules/src/validation_store.rs::ValidationMetric": {
+      "filePath": "repo-rules/src/validation_store.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store.rs::ValidationManifest",
+        "repo-rules/src/validation_store.rs::ValidationManifest::error_value",
+        "repo-rules/src/validation_store.rs::ValidationManifest::metric",
+        "repo-rules/src/validation_store.rs::ValidationManifest::within_tolerance",
+        "repo-rules/src/validation_store.rs::ValidationMetric::as_str",
+        "repo-rules/src/validation_store.rs::ValidationMetric::parse",
+        "repo-rules/src/validation_store_parse.rs::RawManifest",
+        "repo-rules/src/validation_store_parse.rs::RawManifest::metric",
+        "repo-rules/src/validation_store_parse.rs::apply_field",
+        "repo-rules/src/validation_store_tests.rs::manifest_error_and_tolerance_cover_all_metrics",
+        "repo-rules/src/validation_store_tests.rs::parse_decodes_complete_manifest"
+      ],
+      "imports": [
+        "repo-rules/src/validation_store.rs::ValidationKind::as_str",
+        "repo-rules/src/validation_store.rs::ValidationKind::parse",
+        "repo-rules/src/validation_store.rs::ValidationLevel::as_str",
+        "repo-rules/src/validation_store.rs::ValidationLevel::parse",
+        "repo-rules/src/validation_store.rs::ValidationManifest::metric",
+        "repo-rules/src/validation_store.rs::ValidationMetric::AbsError",
+        "repo-rules/src/validation_store.rs::ValidationMetric::DeltaE",
+        "repo-rules/src/validation_store.rs::ValidationMetric::Ratio",
+        "repo-rules/src/validation_store.rs::ValidationMetric::RelError",
+        "repo-rules/src/validation_store.rs::ValidationMetric::Rms",
+        "repo-rules/src/validation_store.rs::ValidationMetric::as_str",
+        "repo-rules/src/validation_store.rs::ValidationMetric::parse",
+        "repo-rules/src/validation_store_parse.rs::parse"
+      ],
+      "name": "ValidationMetric"
+    },
+    "repo-rules/src/validation_store.rs::ValidationMetric::AbsError": {
+      "filePath": "repo-rules/src/validation_store.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store.rs::ValidationManifest",
+        "repo-rules/src/validation_store.rs::ValidationManifest::error_value",
+        "repo-rules/src/validation_store.rs::ValidationManifest::within_tolerance",
+        "repo-rules/src/validation_store.rs::ValidationMetric",
+        "repo-rules/src/validation_store.rs::ValidationMetric::as_str",
+        "repo-rules/src/validation_store.rs::ValidationMetric::parse"
+      ],
+      "imports": [],
+      "name": "ValidationMetric::AbsError"
+    },
+    "repo-rules/src/validation_store.rs::ValidationMetric::DeltaE": {
+      "filePath": "repo-rules/src/validation_store.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store.rs::ValidationManifest",
+        "repo-rules/src/validation_store.rs::ValidationManifest::error_value",
+        "repo-rules/src/validation_store.rs::ValidationManifest::within_tolerance",
+        "repo-rules/src/validation_store.rs::ValidationMetric",
+        "repo-rules/src/validation_store.rs::ValidationMetric::as_str",
+        "repo-rules/src/validation_store.rs::ValidationMetric::parse"
+      ],
+      "imports": [],
+      "name": "ValidationMetric::DeltaE"
+    },
+    "repo-rules/src/validation_store.rs::ValidationMetric::Ratio": {
+      "filePath": "repo-rules/src/validation_store.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store.rs::ValidationManifest",
+        "repo-rules/src/validation_store.rs::ValidationManifest::error_value",
+        "repo-rules/src/validation_store.rs::ValidationManifest::within_tolerance",
+        "repo-rules/src/validation_store.rs::ValidationMetric",
+        "repo-rules/src/validation_store.rs::ValidationMetric::as_str",
+        "repo-rules/src/validation_store.rs::ValidationMetric::parse"
+      ],
+      "imports": [],
+      "name": "ValidationMetric::Ratio"
+    },
+    "repo-rules/src/validation_store.rs::ValidationMetric::RelError": {
+      "filePath": "repo-rules/src/validation_store.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store.rs::ValidationManifest",
+        "repo-rules/src/validation_store.rs::ValidationManifest::error_value",
+        "repo-rules/src/validation_store.rs::ValidationManifest::within_tolerance",
+        "repo-rules/src/validation_store.rs::ValidationMetric",
+        "repo-rules/src/validation_store.rs::ValidationMetric::as_str",
+        "repo-rules/src/validation_store.rs::ValidationMetric::parse"
+      ],
+      "imports": [],
+      "name": "ValidationMetric::RelError"
+    },
+    "repo-rules/src/validation_store.rs::ValidationMetric::Rms": {
+      "filePath": "repo-rules/src/validation_store.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store.rs::ValidationManifest",
+        "repo-rules/src/validation_store.rs::ValidationManifest::error_value",
+        "repo-rules/src/validation_store.rs::ValidationManifest::within_tolerance",
+        "repo-rules/src/validation_store.rs::ValidationMetric",
+        "repo-rules/src/validation_store.rs::ValidationMetric::as_str",
+        "repo-rules/src/validation_store.rs::ValidationMetric::parse"
+      ],
+      "imports": [],
+      "name": "ValidationMetric::Rms"
+    },
+    "repo-rules/src/validation_store.rs::ValidationMetric::as_str": {
+      "filePath": "repo-rules/src/validation_store.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store.rs::ValidationKind",
+        "repo-rules/src/validation_store.rs::ValidationKind::as_str",
+        "repo-rules/src/validation_store.rs::ValidationLevel",
+        "repo-rules/src/validation_store.rs::ValidationLevel::as_str",
+        "repo-rules/src/validation_store.rs::ValidationMetric"
+      ],
+      "imports": [
+        "repo-rules/src/validation_store.rs::ValidationKind::as_str",
+        "repo-rules/src/validation_store.rs::ValidationLevel::as_str",
+        "repo-rules/src/validation_store.rs::ValidationMetric",
+        "repo-rules/src/validation_store.rs::ValidationMetric::AbsError",
+        "repo-rules/src/validation_store.rs::ValidationMetric::DeltaE",
+        "repo-rules/src/validation_store.rs::ValidationMetric::Ratio",
+        "repo-rules/src/validation_store.rs::ValidationMetric::RelError",
+        "repo-rules/src/validation_store.rs::ValidationMetric::Rms"
+      ],
+      "inherentMethod": true,
+      "name": "ValidationMetric::as_str"
+    },
+    "repo-rules/src/validation_store.rs::ValidationMetric::parse": {
+      "filePath": "repo-rules/src/validation_store.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store.rs::ValidationKind",
+        "repo-rules/src/validation_store.rs::ValidationKind::parse",
+        "repo-rules/src/validation_store.rs::ValidationLevel",
+        "repo-rules/src/validation_store.rs::ValidationLevel::parse",
+        "repo-rules/src/validation_store.rs::ValidationMetric",
+        "repo-rules/src/validation_store_tests.rs::manifest_error_and_tolerance_cover_all_metrics",
+        "repo-rules/src/validation_store_tests.rs::parse_decodes_complete_manifest",
+        "repo-rules/src/validation_store_tests.rs::parse_rejects_malformed_manifests",
+        "repo-rules/src/validation_store_tests.rs::validation_measured_values_are_pinned"
+      ],
+      "imports": [
+        "repo-rules/src/validation_store.rs::ValidationKind::parse",
+        "repo-rules/src/validation_store.rs::ValidationLevel::parse",
+        "repo-rules/src/validation_store.rs::ValidationManifest::metric",
+        "repo-rules/src/validation_store.rs::ValidationMetric",
+        "repo-rules/src/validation_store.rs::ValidationMetric::AbsError",
+        "repo-rules/src/validation_store.rs::ValidationMetric::DeltaE",
+        "repo-rules/src/validation_store.rs::ValidationMetric::Ratio",
+        "repo-rules/src/validation_store.rs::ValidationMetric::RelError",
+        "repo-rules/src/validation_store.rs::ValidationMetric::Rms",
+        "repo-rules/src/validation_store_parse.rs::parse"
+      ],
+      "inherentMethod": true,
+      "name": "ValidationMetric::parse"
+    },
+    "repo-rules/src/validation_store.rs::ValidationReference": {
+      "filePath": "repo-rules/src/validation_store.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store.rs::ValidationManifest",
+        "repo-rules/src/validation_store.rs::ValidationManifest::references",
+        "repo-rules/src/validation_store_parse.rs::RawManifest",
+        "repo-rules/src/validation_store_parse.rs::RawManifest::references",
+        "repo-rules/src/validation_store_parse.rs::parse_one_reference",
+        "repo-rules/src/validation_store_parse.rs::parse_references",
+        "repo-rules/src/validation_store_tests.rs::parse_decodes_complete_manifest"
+      ],
+      "imports": [
+        "repo-rules/src/validation_store.rs::ValidationManifest::title",
+        "repo-rules/src/validation_store.rs::ValidationReference::title",
+        "repo-rules/src/validation_store.rs::ValidationReference::url",
+        "repo-rules/src/validation_store.rs::ValidationReference::year"
+      ],
+      "name": "ValidationReference"
+    },
+    "repo-rules/src/validation_store.rs::ValidationReference::title": {
+      "filePath": "repo-rules/src/validation_store.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store.rs::ValidationManifest",
+        "repo-rules/src/validation_store.rs::ValidationManifest::title",
+        "repo-rules/src/validation_store.rs::ValidationReference"
+      ],
+      "imports": [
+        "repo-rules/src/validation_store.rs::ValidationManifest::title"
+      ],
+      "name": "ValidationReference::title"
+    },
+    "repo-rules/src/validation_store.rs::ValidationReference::url": {
+      "filePath": "repo-rules/src/validation_store.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store.rs::ValidationReference"
+      ],
+      "imports": [],
+      "name": "ValidationReference::url"
+    },
+    "repo-rules/src/validation_store.rs::ValidationReference::year": {
+      "filePath": "repo-rules/src/validation_store.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store.rs::ValidationReference"
+      ],
+      "imports": [],
+      "name": "ValidationReference::year"
+    },
+    "repo-rules/src/validation_store.rs::__file_root__": {
+      "filePath": "repo-rules/src/validation_store.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/validation_store_check.rs::check_dataset_provenance",
+        "repo-rules/src/validation_store_check.rs::check_workspace",
+        "repo-rules/src/validation_store_check.rs::load_all",
+        "repo-rules/src/validation_store_check.rs::load_crate"
+      ],
+      "name": "__file_root__"
+    },
+    "repo-rules/src/validation_store_check.rs::ProvenanceFlags": {
+      "filePath": "repo-rules/src/validation_store_check.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store_check.rs::record_header_line",
+        "repo-rules/src/validation_store_check.rs::scan_provenance_headers"
+      ],
+      "imports": [
+        "repo-rules/src/validation_store_check.rs::ProvenanceFlags::licence",
+        "repo-rules/src/validation_store_check.rs::ProvenanceFlags::method",
+        "repo-rules/src/validation_store_check.rs::ProvenanceFlags::source",
+        "repo-rules/src/validation_store_check.rs::ProvenanceFlags::table_or_figure",
+        "repo-rules/src/validation_store_check.rs::ProvenanceFlags::units",
+        "repo-rules/src/validation_store_check.rs::ProvenanceFlags::url",
+        "repo-rules/src/validation_store_check.rs::ProvenanceFlags::year"
+      ],
+      "name": "ProvenanceFlags"
+    },
+    "repo-rules/src/validation_store_check.rs::ProvenanceFlags::licence": {
+      "filePath": "repo-rules/src/validation_store_check.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store_check.rs::ProvenanceFlags",
+        "repo-rules/src/validation_store_check.rs::check_dataset_provenance",
+        "repo-rules/src/validation_store_check.rs::record_header_line"
+      ],
+      "imports": [],
+      "name": "ProvenanceFlags::licence"
+    },
+    "repo-rules/src/validation_store_check.rs::ProvenanceFlags::method": {
+      "filePath": "repo-rules/src/validation_store_check.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store_check.rs::ProvenanceFlags",
+        "repo-rules/src/validation_store_check.rs::check_dataset_provenance",
+        "repo-rules/src/validation_store_check.rs::record_header_line"
+      ],
+      "imports": [],
+      "name": "ProvenanceFlags::method"
+    },
+    "repo-rules/src/validation_store_check.rs::ProvenanceFlags::source": {
+      "filePath": "repo-rules/src/validation_store_check.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store_check.rs::ProvenanceFlags",
+        "repo-rules/src/validation_store_check.rs::check_crate_validations",
+        "repo-rules/src/validation_store_check.rs::check_dataset_provenance",
+        "repo-rules/src/validation_store_check.rs::record_header_line"
+      ],
+      "imports": [],
+      "name": "ProvenanceFlags::source"
+    },
+    "repo-rules/src/validation_store_check.rs::ProvenanceFlags::table_or_figure": {
+      "filePath": "repo-rules/src/validation_store_check.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store_check.rs::ProvenanceFlags",
+        "repo-rules/src/validation_store_check.rs::check_dataset_provenance",
+        "repo-rules/src/validation_store_check.rs::record_header_line"
+      ],
+      "imports": [],
+      "name": "ProvenanceFlags::table_or_figure"
+    },
+    "repo-rules/src/validation_store_check.rs::ProvenanceFlags::units": {
+      "filePath": "repo-rules/src/validation_store_check.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store_check.rs::ProvenanceFlags",
+        "repo-rules/src/validation_store_check.rs::check_dataset_provenance",
+        "repo-rules/src/validation_store_check.rs::record_header_line"
+      ],
+      "imports": [],
+      "name": "ProvenanceFlags::units"
+    },
+    "repo-rules/src/validation_store_check.rs::ProvenanceFlags::url": {
+      "filePath": "repo-rules/src/validation_store_check.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store_check.rs::ProvenanceFlags",
+        "repo-rules/src/validation_store_check.rs::check_dataset_provenance",
+        "repo-rules/src/validation_store_check.rs::record_header_line"
+      ],
+      "imports": [],
+      "name": "ProvenanceFlags::url"
+    },
+    "repo-rules/src/validation_store_check.rs::ProvenanceFlags::year": {
+      "filePath": "repo-rules/src/validation_store_check.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store_check.rs::ProvenanceFlags",
+        "repo-rules/src/validation_store_check.rs::check_dataset_provenance",
+        "repo-rules/src/validation_store_check.rs::record_header_line"
+      ],
+      "imports": [],
+      "name": "ProvenanceFlags::year"
+    },
+    "repo-rules/src/validation_store_check.rs::check_crate_validations": {
+      "filePath": "repo-rules/src/validation_store_check.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store_check.rs::check_workspace"
+      ],
+      "imports": [
+        "repo-rules/src/capabilities.rs::proves",
+        "repo-rules/src/capabilities.rs::source_tests",
+        "repo-rules/src/validation_store_check.rs::ProvenanceFlags::source",
+        "repo-rules/src/validation_store_check.rs::check_dataset_provenance",
+        "repo-rules/src/validation_store_check.rs::list_files_with_ext",
+        "repo-rules/src/validation_store_parse.rs::parse"
+      ],
+      "name": "check_crate_validations",
+      "namedMethods": [
+        "any",
+        "clone",
+        "display",
+        "extend",
+        "file_name",
+        "id",
+        "insert",
+        "into_owned",
+        "is_dir",
+        "is_file",
+        "iter",
+        "join",
+        "line",
+        "map_err",
+        "message",
+        "proves",
+        "push",
+        "read_to_string",
+        "to_string_lossy",
+        "unwrap_or_default"
+      ]
+    },
+    "repo-rules/src/validation_store_check.rs::check_dataset_provenance": {
+      "filePath": "repo-rules/src/validation_store_check.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store.rs::__file_root__",
+        "repo-rules/src/validation_store_check.rs::check_crate_validations",
+        "repo-rules/src/validation_store_tests.rs::check_dataset_provenance_enforces_headers_rows_and_size"
+      ],
+      "imports": [
+        "repo-rules/src/validation_store.rs::MAX_DATASET_BYTES",
+        "repo-rules/src/validation_store_check.rs::ProvenanceFlags::licence",
+        "repo-rules/src/validation_store_check.rs::ProvenanceFlags::method",
+        "repo-rules/src/validation_store_check.rs::ProvenanceFlags::source",
+        "repo-rules/src/validation_store_check.rs::ProvenanceFlags::table_or_figure",
+        "repo-rules/src/validation_store_check.rs::ProvenanceFlags::units",
+        "repo-rules/src/validation_store_check.rs::ProvenanceFlags::url",
+        "repo-rules/src/validation_store_check.rs::ProvenanceFlags::year",
+        "repo-rules/src/validation_store_check.rs::scan_provenance_headers"
+      ],
+      "name": "check_dataset_provenance",
+      "namedMethods": [
+        "display",
+        "len",
+        "metadata",
+        "new",
+        "push",
+        "read_to_string"
+      ]
+    },
+    "repo-rules/src/validation_store_check.rs::check_workspace": {
+      "filePath": "repo-rules/src/validation_store_check.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store.rs::__file_root__",
+        "repo-rules/src/validation_store_tests.rs::check_workspace_catches_duplicates_dangling_proves_and_missing_data",
+        "repo-rules/src/validation_store_tests.rs::validation_manifests_have_provenance"
+      ],
+      "imports": [
+        "repo-rules/src/lib.rs::crate_dirs",
+        "repo-rules/src/validation_store_check.rs::check_crate_validations"
+      ],
+      "name": "check_workspace",
+      "namedMethods": [
+        "crate_dirs",
+        "new"
+      ]
+    },
+    "repo-rules/src/validation_store_check.rs::list_files_with_ext": {
+      "filePath": "repo-rules/src/validation_store_check.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store_check.rs::check_crate_validations",
+        "repo-rules/src/validation_store_check.rs::load_crate"
+      ],
+      "imports": [],
+      "name": "list_files_with_ext",
+      "namedMethods": [
+        "and_then",
+        "collect",
+        "display",
+        "extension",
+        "filter",
+        "filter_map",
+        "is_file",
+        "map",
+        "map_err",
+        "ok",
+        "path",
+        "read_dir",
+        "sort",
+        "to_str"
+      ]
+    },
+    "repo-rules/src/validation_store_check.rs::load_all": {
+      "filePath": "repo-rules/src/validation_store_check.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store.rs::__file_root__",
+        "repo-rules/src/validation_store_tests.rs::validation_manifests_have_provenance",
+        "repo-rules/src/validation_store_tests.rs::validation_measured_values_are_pinned"
+      ],
+      "imports": [
+        "repo-rules/src/lib.rs::crate_dirs",
+        "repo-rules/src/validation_store.rs::ValidationManifest",
+        "repo-rules/src/validation_store_check.rs::load_crate"
+      ],
+      "name": "load_all",
+      "namedMethods": [
+        "crate_dirs",
+        "extend",
+        "new"
+      ]
+    },
+    "repo-rules/src/validation_store_check.rs::load_crate": {
+      "filePath": "repo-rules/src/validation_store_check.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store.rs::__file_root__",
+        "repo-rules/src/validation_store_check.rs::load_all",
+        "repo-rules/src/validation_store_tests.rs::check_workspace_catches_duplicates_dangling_proves_and_missing_data"
+      ],
+      "imports": [
+        "repo-rules/src/validation_store.rs::ValidationManifest",
+        "repo-rules/src/validation_store_check.rs::list_files_with_ext",
+        "repo-rules/src/validation_store_parse.rs::parse"
+      ],
+      "name": "load_crate",
+      "namedMethods": [
+        "clone",
+        "display",
+        "file_name",
+        "into_owned",
+        "is_dir",
+        "join",
+        "line",
+        "map_err",
+        "message",
+        "new",
+        "push",
+        "read_to_string",
+        "to_string_lossy",
+        "unwrap_or_default"
+      ]
+    },
+    "repo-rules/src/validation_store_check.rs::record_header_line": {
+      "filePath": "repo-rules/src/validation_store_check.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store_check.rs::scan_provenance_headers"
+      ],
+      "imports": [
+        "repo-rules/src/validation_store_check.rs::ProvenanceFlags",
+        "repo-rules/src/validation_store_check.rs::ProvenanceFlags::licence",
+        "repo-rules/src/validation_store_check.rs::ProvenanceFlags::method",
+        "repo-rules/src/validation_store_check.rs::ProvenanceFlags::source",
+        "repo-rules/src/validation_store_check.rs::ProvenanceFlags::table_or_figure",
+        "repo-rules/src/validation_store_check.rs::ProvenanceFlags::units",
+        "repo-rules/src/validation_store_check.rs::ProvenanceFlags::url",
+        "repo-rules/src/validation_store_check.rs::ProvenanceFlags::year"
+      ],
+      "name": "record_header_line",
+      "namedMethods": [
+        "all",
+        "as_str",
+        "bytes",
+        "display",
+        "is_ascii_digit",
+        "is_empty",
+        "len",
+        "push",
+        "split_once",
+        "starts_with",
+        "to_ascii_lowercase",
+        "trim",
+        "trim_start_matches"
+      ]
+    },
+    "repo-rules/src/validation_store_check.rs::scan_provenance_headers": {
+      "filePath": "repo-rules/src/validation_store_check.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store_check.rs::check_dataset_provenance"
+      ],
+      "imports": [
+        "repo-rules/src/validation_store_check.rs::ProvenanceFlags",
+        "repo-rules/src/validation_store_check.rs::record_header_line"
+      ],
+      "name": "scan_provenance_headers",
+      "namedMethods": [
+        "default",
+        "is_empty",
+        "lines",
+        "starts_with",
+        "trim"
+      ]
+    },
+    "repo-rules/src/validation_store_parse.rs::RawManifest": {
+      "filePath": "repo-rules/src/validation_store_parse.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store_parse.rs::apply_field",
+        "repo-rules/src/validation_store_parse.rs::build_manifest",
+        "repo-rules/src/validation_store_parse.rs::parse"
+      ],
+      "imports": [
+        "repo-rules/src/validation_store.rs::ValidationCurvePoint",
+        "repo-rules/src/validation_store.rs::ValidationKind",
+        "repo-rules/src/validation_store.rs::ValidationLevel",
+        "repo-rules/src/validation_store.rs::ValidationMetric",
+        "repo-rules/src/validation_store.rs::ValidationReference",
+        "repo-rules/src/validation_store_parse.rs::RawManifest::curve",
+        "repo-rules/src/validation_store_parse.rs::RawManifest::dataset",
+        "repo-rules/src/validation_store_parse.rs::RawManifest::id",
+        "repo-rules/src/validation_store_parse.rs::RawManifest::kind",
+        "repo-rules/src/validation_store_parse.rs::RawManifest::level",
+        "repo-rules/src/validation_store_parse.rs::RawManifest::measured",
+        "repo-rules/src/validation_store_parse.rs::RawManifest::metric",
+        "repo-rules/src/validation_store_parse.rs::RawManifest::note",
+        "repo-rules/src/validation_store_parse.rs::RawManifest::proves",
+        "repo-rules/src/validation_store_parse.rs::RawManifest::published",
+        "repo-rules/src/validation_store_parse.rs::RawManifest::quantity",
+        "repo-rules/src/validation_store_parse.rs::RawManifest::references",
+        "repo-rules/src/validation_store_parse.rs::RawManifest::title",
+        "repo-rules/src/validation_store_parse.rs::RawManifest::tolerance",
+        "repo-rules/src/validation_store_parse.rs::RawManifest::unit"
+      ],
+      "name": "RawManifest"
+    },
+    "repo-rules/src/validation_store_parse.rs::RawManifest::curve": {
+      "filePath": "repo-rules/src/validation_store_parse.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store_parse.rs::RawManifest",
+        "repo-rules/src/validation_store_parse.rs::apply_field",
+        "repo-rules/src/validation_store_parse.rs::build_manifest",
+        "repo-rules/src/validation_store_parse.rs::parse_curve",
+        "repo-rules/src/validation_store_parse.rs::parse_one_curve_point"
+      ],
+      "imports": [
+        "repo-rules/src/validation_store.rs::ValidationCurvePoint"
+      ],
+      "name": "RawManifest::curve"
+    },
+    "repo-rules/src/validation_store_parse.rs::RawManifest::dataset": {
+      "filePath": "repo-rules/src/validation_store_parse.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store_parse.rs::RawManifest",
+        "repo-rules/src/validation_store_parse.rs::apply_field",
+        "repo-rules/src/validation_store_parse.rs::build_manifest"
+      ],
+      "imports": [],
+      "name": "RawManifest::dataset"
+    },
+    "repo-rules/src/validation_store_parse.rs::RawManifest::id": {
+      "filePath": "repo-rules/src/validation_store_parse.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store_parse.rs::RawManifest",
+        "repo-rules/src/validation_store_parse.rs::apply_field",
+        "repo-rules/src/validation_store_parse.rs::build_manifest"
+      ],
+      "imports": [],
+      "name": "RawManifest::id"
+    },
+    "repo-rules/src/validation_store_parse.rs::RawManifest::kind": {
+      "filePath": "repo-rules/src/validation_store_parse.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store_parse.rs::RawManifest",
+        "repo-rules/src/validation_store_parse.rs::apply_field",
+        "repo-rules/src/validation_store_parse.rs::build_manifest"
+      ],
+      "imports": [
+        "repo-rules/src/validation_store.rs::ValidationKind"
+      ],
+      "name": "RawManifest::kind"
+    },
+    "repo-rules/src/validation_store_parse.rs::RawManifest::level": {
+      "filePath": "repo-rules/src/validation_store_parse.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store_parse.rs::RawManifest",
+        "repo-rules/src/validation_store_parse.rs::apply_field",
+        "repo-rules/src/validation_store_parse.rs::build_manifest"
+      ],
+      "imports": [
+        "repo-rules/src/validation_store.rs::ValidationLevel"
+      ],
+      "name": "RawManifest::level"
+    },
+    "repo-rules/src/validation_store_parse.rs::RawManifest::measured": {
+      "filePath": "repo-rules/src/validation_store_parse.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store_parse.rs::RawManifest",
+        "repo-rules/src/validation_store_parse.rs::apply_field",
+        "repo-rules/src/validation_store_parse.rs::build_manifest"
+      ],
+      "imports": [],
+      "name": "RawManifest::measured"
+    },
+    "repo-rules/src/validation_store_parse.rs::RawManifest::metric": {
+      "filePath": "repo-rules/src/validation_store_parse.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store_parse.rs::RawManifest",
+        "repo-rules/src/validation_store_parse.rs::apply_field",
+        "repo-rules/src/validation_store_parse.rs::build_manifest"
+      ],
+      "imports": [
+        "repo-rules/src/validation_store.rs::ValidationMetric"
+      ],
+      "name": "RawManifest::metric"
+    },
+    "repo-rules/src/validation_store_parse.rs::RawManifest::note": {
+      "filePath": "repo-rules/src/validation_store_parse.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store_parse.rs::RawManifest",
+        "repo-rules/src/validation_store_parse.rs::apply_field",
+        "repo-rules/src/validation_store_parse.rs::build_manifest"
+      ],
+      "imports": [],
+      "name": "RawManifest::note"
+    },
+    "repo-rules/src/validation_store_parse.rs::RawManifest::proves": {
+      "filePath": "repo-rules/src/validation_store_parse.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store_parse.rs::RawManifest",
+        "repo-rules/src/validation_store_parse.rs::apply_field",
+        "repo-rules/src/validation_store_parse.rs::build_manifest"
+      ],
+      "imports": [],
+      "name": "RawManifest::proves"
+    },
+    "repo-rules/src/validation_store_parse.rs::RawManifest::published": {
+      "filePath": "repo-rules/src/validation_store_parse.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store_parse.rs::RawManifest",
+        "repo-rules/src/validation_store_parse.rs::apply_field",
+        "repo-rules/src/validation_store_parse.rs::build_manifest",
+        "repo-rules/src/validation_store_parse.rs::parse_one_curve_point"
+      ],
+      "imports": [],
+      "name": "RawManifest::published"
+    },
+    "repo-rules/src/validation_store_parse.rs::RawManifest::quantity": {
+      "filePath": "repo-rules/src/validation_store_parse.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store_parse.rs::RawManifest",
+        "repo-rules/src/validation_store_parse.rs::apply_field",
+        "repo-rules/src/validation_store_parse.rs::build_manifest"
+      ],
+      "imports": [],
+      "name": "RawManifest::quantity"
+    },
+    "repo-rules/src/validation_store_parse.rs::RawManifest::references": {
+      "filePath": "repo-rules/src/validation_store_parse.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store_parse.rs::RawManifest",
+        "repo-rules/src/validation_store_parse.rs::apply_field",
+        "repo-rules/src/validation_store_parse.rs::build_manifest"
+      ],
+      "imports": [
+        "repo-rules/src/validation_store.rs::ValidationReference"
+      ],
+      "name": "RawManifest::references"
+    },
+    "repo-rules/src/validation_store_parse.rs::RawManifest::title": {
+      "filePath": "repo-rules/src/validation_store_parse.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store_parse.rs::RawManifest",
+        "repo-rules/src/validation_store_parse.rs::apply_field",
+        "repo-rules/src/validation_store_parse.rs::build_manifest",
+        "repo-rules/src/validation_store_parse.rs::parse_one_reference"
+      ],
+      "imports": [],
+      "name": "RawManifest::title"
+    },
+    "repo-rules/src/validation_store_parse.rs::RawManifest::tolerance": {
+      "filePath": "repo-rules/src/validation_store_parse.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store_parse.rs::RawManifest",
+        "repo-rules/src/validation_store_parse.rs::apply_field",
+        "repo-rules/src/validation_store_parse.rs::build_manifest"
+      ],
+      "imports": [],
+      "name": "RawManifest::tolerance"
+    },
+    "repo-rules/src/validation_store_parse.rs::RawManifest::unit": {
+      "filePath": "repo-rules/src/validation_store_parse.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store_parse.rs::RawManifest",
+        "repo-rules/src/validation_store_parse.rs::apply_field",
+        "repo-rules/src/validation_store_parse.rs::build_manifest"
+      ],
+      "imports": [],
+      "name": "RawManifest::unit"
+    },
+    "repo-rules/src/validation_store_parse.rs::apply_field": {
+      "filePath": "repo-rules/src/validation_store_parse.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store_parse.rs::parse"
+      ],
+      "imports": [
+        "repo-rules/src/capabilities.rs::ManifestError",
+        "repo-rules/src/capabilities.rs::string",
+        "repo-rules/src/validation_store.rs::ValidationKind",
+        "repo-rules/src/validation_store.rs::ValidationLevel",
+        "repo-rules/src/validation_store.rs::ValidationMetric",
+        "repo-rules/src/validation_store_parse.rs::RawManifest",
+        "repo-rules/src/validation_store_parse.rs::RawManifest::curve",
+        "repo-rules/src/validation_store_parse.rs::RawManifest::dataset",
+        "repo-rules/src/validation_store_parse.rs::RawManifest::id",
+        "repo-rules/src/validation_store_parse.rs::RawManifest::kind",
+        "repo-rules/src/validation_store_parse.rs::RawManifest::level",
+        "repo-rules/src/validation_store_parse.rs::RawManifest::measured",
+        "repo-rules/src/validation_store_parse.rs::RawManifest::metric",
+        "repo-rules/src/validation_store_parse.rs::RawManifest::note",
+        "repo-rules/src/validation_store_parse.rs::RawManifest::proves",
+        "repo-rules/src/validation_store_parse.rs::RawManifest::published",
+        "repo-rules/src/validation_store_parse.rs::RawManifest::quantity",
+        "repo-rules/src/validation_store_parse.rs::RawManifest::references",
+        "repo-rules/src/validation_store_parse.rs::RawManifest::title",
+        "repo-rules/src/validation_store_parse.rs::RawManifest::tolerance",
+        "repo-rules/src/validation_store_parse.rs::RawManifest::unit",
+        "repo-rules/src/validation_store_parse.rs::err",
+        "repo-rules/src/validation_store_parse.rs::parse",
+        "repo-rules/src/validation_store_parse.rs::parse_curve",
+        "repo-rules/src/validation_store_parse.rs::parse_f64",
+        "repo-rules/src/validation_store_parse.rs::parse_references"
+      ],
+      "name": "apply_field",
+      "namedMethods": [
+        "map_err",
+        "parse"
+      ]
+    },
+    "repo-rules/src/validation_store_parse.rs::build_manifest": {
+      "filePath": "repo-rules/src/validation_store_parse.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store_parse.rs::parse"
+      ],
+      "imports": [
+        "repo-rules/src/capabilities.rs::ManifestError",
+        "repo-rules/src/validation_store.rs::ValidationManifest",
+        "repo-rules/src/validation_store_parse.rs::RawManifest",
+        "repo-rules/src/validation_store_parse.rs::RawManifest::curve",
+        "repo-rules/src/validation_store_parse.rs::RawManifest::dataset",
+        "repo-rules/src/validation_store_parse.rs::RawManifest::id",
+        "repo-rules/src/validation_store_parse.rs::RawManifest::kind",
+        "repo-rules/src/validation_store_parse.rs::RawManifest::level",
+        "repo-rules/src/validation_store_parse.rs::RawManifest::measured",
+        "repo-rules/src/validation_store_parse.rs::RawManifest::metric",
+        "repo-rules/src/validation_store_parse.rs::RawManifest::note",
+        "repo-rules/src/validation_store_parse.rs::RawManifest::proves",
+        "repo-rules/src/validation_store_parse.rs::RawManifest::published",
+        "repo-rules/src/validation_store_parse.rs::RawManifest::quantity",
+        "repo-rules/src/validation_store_parse.rs::RawManifest::references",
+        "repo-rules/src/validation_store_parse.rs::RawManifest::title",
+        "repo-rules/src/validation_store_parse.rs::RawManifest::tolerance",
+        "repo-rules/src/validation_store_parse.rs::RawManifest::unit",
+        "repo-rules/src/validation_store_parse.rs::err"
+      ],
+      "name": "build_manifest",
+      "namedMethods": [
+        "filter",
+        "is_empty",
+        "is_none",
+        "new",
+        "ok_or_else",
+        "trim"
+      ]
+    },
+    "repo-rules/src/validation_store_parse.rs::err": {
+      "filePath": "repo-rules/src/validation_store_parse.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store_parse.rs::apply_field",
+        "repo-rules/src/validation_store_parse.rs::build_manifest",
+        "repo-rules/src/validation_store_parse.rs::parse"
+      ],
+      "imports": [
+        "repo-rules/src/capabilities.rs::ManifestError"
+      ],
+      "name": "err",
+      "namedMethods": [
+        "into"
+      ]
+    },
+    "repo-rules/src/validation_store_parse.rs::parse": {
+      "filePath": "repo-rules/src/validation_store_parse.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store.rs::ValidationKind",
+        "repo-rules/src/validation_store.rs::ValidationKind::parse",
+        "repo-rules/src/validation_store.rs::ValidationLevel",
+        "repo-rules/src/validation_store.rs::ValidationLevel::parse",
+        "repo-rules/src/validation_store.rs::ValidationMetric",
+        "repo-rules/src/validation_store.rs::ValidationMetric::parse",
+        "repo-rules/src/validation_store_check.rs::check_crate_validations",
+        "repo-rules/src/validation_store_check.rs::load_crate",
+        "repo-rules/src/validation_store_parse.rs::apply_field",
+        "repo-rules/src/validation_store_parse.rs::parse_f64",
+        "repo-rules/src/validation_store_parse.rs::parse_u16"
+      ],
+      "imports": [
+        "repo-rules/src/capabilities.rs::ManifestError",
+        "repo-rules/src/capabilities.rs::strip_comment",
+        "repo-rules/src/validation_store.rs::ValidationManifest",
+        "repo-rules/src/validation_store_parse.rs::RawManifest",
+        "repo-rules/src/validation_store_parse.rs::apply_field",
+        "repo-rules/src/validation_store_parse.rs::build_manifest",
+        "repo-rules/src/validation_store_parse.rs::err"
+      ],
+      "name": "parse",
+      "namedMethods": [
+        "collect",
+        "default",
+        "ends_with",
+        "is_empty",
+        "len",
+        "lines",
+        "push",
+        "push_str",
+        "split_once",
+        "starts_with",
+        "to_string",
+        "trim",
+        "trim_end"
+      ]
+    },
+    "repo-rules/src/validation_store_parse.rs::parse_curve": {
+      "filePath": "repo-rules/src/validation_store_parse.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store_parse.rs::apply_field"
+      ],
+      "imports": [
+        "repo-rules/src/validation_store.rs::ValidationCurvePoint",
+        "repo-rules/src/validation_store_parse.rs::RawManifest::curve",
+        "repo-rules/src/validation_store_parse.rs::parse_one_curve_point"
+      ],
+      "name": "parse_curve",
+      "namedMethods": [
+        "and_then",
+        "is_empty",
+        "new",
+        "ok_or_else",
+        "push",
+        "strip_prefix",
+        "strip_suffix",
+        "trim",
+        "trim_start",
+        "unwrap_or"
+      ]
+    },
+    "repo-rules/src/validation_store_parse.rs::parse_f64": {
+      "filePath": "repo-rules/src/validation_store_parse.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store_parse.rs::apply_field",
+        "repo-rules/src/validation_store_parse.rs::parse_one_curve_point"
+      ],
+      "imports": [
+        "repo-rules/src/validation_store_parse.rs::parse"
+      ],
+      "name": "parse_f64",
+      "namedMethods": [
+        "is_finite",
+        "map_err",
+        "parse",
+        "trim"
+      ]
+    },
+    "repo-rules/src/validation_store_parse.rs::parse_one_curve_point": {
+      "filePath": "repo-rules/src/validation_store_parse.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store_parse.rs::parse_curve"
+      ],
+      "imports": [
+        "repo-rules/src/validation_store.rs::ValidationCurvePoint",
+        "repo-rules/src/validation_store_parse.rs::RawManifest::curve",
+        "repo-rules/src/validation_store_parse.rs::RawManifest::published",
+        "repo-rules/src/validation_store_parse.rs::parse_f64",
+        "repo-rules/src/validation_store_parse.rs::take_bare_token"
+      ],
+      "name": "parse_one_curve_point",
+      "namedMethods": [
+        "into",
+        "is_empty",
+        "ok_or",
+        "ok_or_else",
+        "split_once",
+        "strip_prefix",
+        "trim",
+        "trim_start",
+        "unwrap_or"
+      ]
+    },
+    "repo-rules/src/validation_store_parse.rs::parse_one_reference": {
+      "filePath": "repo-rules/src/validation_store_parse.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store_parse.rs::parse_references"
+      ],
+      "imports": [
+        "repo-rules/src/validation_store.rs::ValidationReference",
+        "repo-rules/src/validation_store_parse.rs::RawManifest::title",
+        "repo-rules/src/validation_store_parse.rs::parse_u16",
+        "repo-rules/src/validation_store_parse.rs::take_bare_token",
+        "repo-rules/src/validation_store_parse.rs::take_string"
+      ],
+      "name": "parse_one_reference",
+      "namedMethods": [
+        "contains",
+        "default",
+        "into",
+        "is_empty",
+        "ok_or_else",
+        "split_once",
+        "starts_with",
+        "strip_prefix",
+        "title",
+        "trim",
+        "trim_start",
+        "unwrap_or",
+        "year"
+      ]
+    },
+    "repo-rules/src/validation_store_parse.rs::parse_references": {
+      "filePath": "repo-rules/src/validation_store_parse.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store_parse.rs::apply_field"
+      ],
+      "imports": [
+        "repo-rules/src/validation_store.rs::ValidationReference",
+        "repo-rules/src/validation_store_parse.rs::parse_one_reference"
+      ],
+      "name": "parse_references",
+      "namedMethods": [
+        "and_then",
+        "is_empty",
+        "new",
+        "ok_or_else",
+        "push",
+        "strip_prefix",
+        "strip_suffix",
+        "trim",
+        "trim_start",
+        "unwrap_or"
+      ]
+    },
+    "repo-rules/src/validation_store_parse.rs::parse_u16": {
+      "filePath": "repo-rules/src/validation_store_parse.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store_parse.rs::parse_one_reference"
+      ],
+      "imports": [
+        "repo-rules/src/validation_store_parse.rs::parse"
+      ],
+      "name": "parse_u16",
+      "namedMethods": [
+        "map_err",
+        "parse",
+        "trim"
+      ]
+    },
+    "repo-rules/src/validation_store_parse.rs::take_bare_token": {
+      "filePath": "repo-rules/src/validation_store_parse.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store_parse.rs::parse_one_curve_point",
+        "repo-rules/src/validation_store_parse.rs::parse_one_reference"
+      ],
+      "imports": [],
+      "name": "take_bare_token",
+      "namedMethods": [
+        "find",
+        "is_ascii_whitespace",
+        "len",
+        "unwrap_or"
+      ]
+    },
+    "repo-rules/src/validation_store_parse.rs::take_string": {
+      "filePath": "repo-rules/src/validation_store_parse.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store_parse.rs::parse_one_reference"
+      ],
+      "imports": [
+        "repo-rules/src/capabilities.rs::string"
+      ],
+      "name": "take_string",
+      "namedMethods": [
+        "char_indices",
+        "into",
+        "map",
+        "new",
+        "next",
+        "ok_or_else",
+        "push",
+        "strip_prefix",
+        "unwrap_or"
+      ]
+    },
+    "repo-rules/src/validation_store_tests.rs::PIN_REL_TOL": {
+      "filePath": "repo-rules/src/validation_store_tests.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store_tests.rs::validation_measured_values_are_pinned"
+      ],
+      "imports": [],
+      "name": "PIN_REL_TOL"
+    },
+    "repo-rules/src/validation_store_tests.rs::check_dataset_provenance_enforces_headers_rows_and_size": {
+      "filePath": "repo-rules/src/validation_store_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/validation_store.rs::MAX_DATASET_BYTES",
+        "repo-rules/src/validation_store_check.rs::check_dataset_provenance",
+        "repo-rules/src/validation_store_tests.rs::temp_dir",
+        "repo-rules/src/validation_store_tests.rs::valid_csv"
+      ],
+      "name": "check_dataset_provenance_enforces_headers_rows_and_size",
+      "namedMethods": [
+        "any",
+        "contains",
+        "expect",
+        "is_empty",
+        "iter",
+        "join",
+        "len",
+        "push_str",
+        "remove_dir_all",
+        "replace",
+        "to_string",
+        "write"
+      ]
+    },
+    "repo-rules/src/validation_store_tests.rs::check_workspace_catches_duplicates_dangling_proves_and_missing_data": {
+      "filePath": "repo-rules/src/validation_store_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/validation_store_check.rs::check_workspace",
+        "repo-rules/src/validation_store_check.rs::load_crate",
+        "repo-rules/src/validation_store_tests.rs::temp_dir",
+        "repo-rules/src/validation_store_tests.rs::valid_csv",
+        "repo-rules/src/validation_store_tests.rs::valid_manifest_toml"
+      ],
+      "name": "check_workspace_catches_duplicates_dangling_proves_and_missing_data",
+      "namedMethods": [
+        "any",
+        "contains",
+        "create_dir_all",
+        "expect",
+        "is_empty",
+        "iter",
+        "join",
+        "krate",
+        "len",
+        "new",
+        "remove_dir_all",
+        "replace",
+        "write"
+      ]
+    },
+    "repo-rules/src/validation_store_tests.rs::manifest_error_and_tolerance_cover_all_metrics": {
+      "filePath": "repo-rules/src/validation_store_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/validation_store.rs::ValidationKind::parse",
+        "repo-rules/src/validation_store.rs::ValidationLevel::parse",
+        "repo-rules/src/validation_store.rs::ValidationMetric",
+        "repo-rules/src/validation_store.rs::ValidationMetric::parse",
+        "repo-rules/src/validation_store_tests.rs::valid_manifest_toml"
+      ],
+      "name": "manifest_error_and_tolerance_cover_all_metrics",
+      "namedMethods": [
+        "abs",
+        "error_value",
+        "expect",
+        "within_tolerance"
+      ]
+    },
+    "repo-rules/src/validation_store_tests.rs::parse_decodes_complete_manifest": {
+      "filePath": "repo-rules/src/validation_store_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/validation_store.rs::ValidationCurvePoint",
+        "repo-rules/src/validation_store.rs::ValidationKind",
+        "repo-rules/src/validation_store.rs::ValidationKind::parse",
+        "repo-rules/src/validation_store.rs::ValidationLevel",
+        "repo-rules/src/validation_store.rs::ValidationLevel::parse",
+        "repo-rules/src/validation_store.rs::ValidationMetric",
+        "repo-rules/src/validation_store.rs::ValidationMetric::parse",
+        "repo-rules/src/validation_store.rs::ValidationReference",
+        "repo-rules/src/validation_store_tests.rs::valid_manifest_toml"
+      ],
+      "name": "parse_decodes_complete_manifest",
+      "namedMethods": [
+        "as_deref",
+        "curve",
+        "dataset",
+        "expect",
+        "id",
+        "into",
+        "kind",
+        "level",
+        "measured",
+        "metric",
+        "note",
+        "proves",
+        "published",
+        "quantity",
+        "references",
+        "title",
+        "tolerance",
+        "unit"
+      ]
+    },
+    "repo-rules/src/validation_store_tests.rs::parse_rejects_malformed_manifests": {
+      "filePath": "repo-rules/src/validation_store_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/validation_store.rs::ValidationKind::parse",
+        "repo-rules/src/validation_store.rs::ValidationLevel::parse",
+        "repo-rules/src/validation_store.rs::ValidationMetric::parse",
+        "repo-rules/src/validation_store_tests.rs::valid_manifest_toml"
+      ],
+      "name": "parse_rejects_malformed_manifests",
+      "namedMethods": [
+        "contains",
+        "message",
+        "replace",
+        "unwrap_err"
+      ]
+    },
+    "repo-rules/src/validation_store_tests.rs::temp_dir": {
+      "filePath": "repo-rules/src/validation_store_tests.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store_tests.rs::check_dataset_provenance_enforces_headers_rows_and_size",
+        "repo-rules/src/validation_store_tests.rs::check_workspace_catches_duplicates_dangling_proves_and_missing_data"
+      ],
+      "imports": [],
+      "name": "temp_dir",
+      "namedMethods": [
+        "create_dir_all",
+        "expect",
+        "id",
+        "join",
+        "process",
+        "remove_dir_all",
+        "temp_dir"
+      ]
+    },
+    "repo-rules/src/validation_store_tests.rs::valid_csv": {
+      "filePath": "repo-rules/src/validation_store_tests.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store_tests.rs::check_dataset_provenance_enforces_headers_rows_and_size",
+        "repo-rules/src/validation_store_tests.rs::check_workspace_catches_duplicates_dangling_proves_and_missing_data"
+      ],
+      "imports": [],
+      "name": "valid_csv"
+    },
+    "repo-rules/src/validation_store_tests.rs::valid_manifest_toml": {
+      "filePath": "repo-rules/src/validation_store_tests.rs",
+      "importedBy": [
+        "repo-rules/src/validation_store_tests.rs::check_workspace_catches_duplicates_dangling_proves_and_missing_data",
+        "repo-rules/src/validation_store_tests.rs::manifest_error_and_tolerance_cover_all_metrics",
+        "repo-rules/src/validation_store_tests.rs::parse_decodes_complete_manifest",
+        "repo-rules/src/validation_store_tests.rs::parse_rejects_malformed_manifests"
+      ],
+      "imports": [],
+      "name": "valid_manifest_toml"
+    },
+    "repo-rules/src/validation_store_tests.rs::validation_manifests_have_provenance": {
+      "filePath": "repo-rules/src/validation_store_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/lib.rs::repo_root",
+        "repo-rules/src/validation_store.rs::ValidationManifest",
+        "repo-rules/src/validation_store_check.rs::check_workspace",
+        "repo-rules/src/validation_store_check.rs::load_all"
+      ],
+      "name": "validation_manifests_have_provenance",
+      "namedMethods": [
+        "error_value",
+        "expect",
+        "id",
+        "is_finite",
+        "join",
+        "len",
+        "measured",
+        "tolerance",
+        "within_tolerance"
+      ]
+    },
+    "repo-rules/src/validation_store_tests.rs::validation_measured_values_are_pinned": {
+      "filePath": "repo-rules/src/validation_store_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/lib.rs::repo_root",
+        "repo-rules/src/validation_store.rs::ValidationKind::parse",
+        "repo-rules/src/validation_store.rs::ValidationLevel::parse",
+        "repo-rules/src/validation_store.rs::ValidationMetric::parse",
+        "repo-rules/src/validation_store_check.rs::load_all",
+        "repo-rules/src/validation_store_tests.rs::PIN_REL_TOL"
+      ],
+      "name": "validation_measured_values_are_pinned",
+      "namedMethods": [
+        "abs",
+        "as_str",
+        "contains",
+        "display",
+        "expect",
+        "id",
+        "is_empty",
+        "is_finite",
+        "join",
+        "krate",
+        "len",
+        "max",
+        "measured",
+        "metric",
+        "new",
+        "push",
+        "read_to_string",
+        "tolerance",
+        "within_tolerance"
+      ]
+    },
     "repo-rules/src/wasm_budget.rs::ReleaseBaseline": {
       "filePath": "repo-rules/src/wasm_budget.rs",
       "importedBy": [
@@ -12236,7 +13968,6 @@
     },
     "repo-rules/src/bridge_headers.rs": {
       "declaredBy": [
-        "repo-rules/src/lib.rs",
         "repo-rules/src/lib.rs"
       ],
       "declaresModules": [
@@ -12262,7 +13993,6 @@
         "repo-rules/src/bridge_headers_tests.rs",
         "repo-rules/src/bridge_headers_tests.rs",
         "repo-rules/src/bridge_headers_tests.rs",
-        "repo-rules/src/lib.rs",
         "repo-rules/src/lib.rs"
       ],
       "imports": [
@@ -12283,14 +14013,12 @@
     },
     "repo-rules/src/bridge_headers_parse.rs": {
       "declaredBy": [
-        "repo-rules/src/lib.rs",
         "repo-rules/src/lib.rs"
       ],
       "importedBy": [
         "repo-rules/src/bridge_headers.rs",
         "repo-rules/src/bridge_headers.rs",
         "repo-rules/src/bridge_headers.rs",
-        "repo-rules/src/lib.rs",
         "repo-rules/src/lib.rs"
       ],
       "imports": [
@@ -12301,7 +14029,6 @@
     },
     "repo-rules/src/bridge_headers_render.rs": {
       "declaredBy": [
-        "repo-rules/src/lib.rs",
         "repo-rules/src/lib.rs"
       ],
       "importedBy": [
@@ -12310,7 +14037,6 @@
         "repo-rules/src/bridge_headers.rs",
         "repo-rules/src/bridge_headers.rs",
         "repo-rules/src/bridge_headers_tests.rs",
-        "repo-rules/src/lib.rs",
         "repo-rules/src/lib.rs"
       ],
       "imports": [
@@ -12362,7 +14088,12 @@
         "repo-rules/src/capabilities_tests.rs",
         "repo-rules/src/lib.rs",
         "repo-rules/src/timing_inventory.rs",
-        "repo-rules/src/timing_inventory.rs"
+        "repo-rules/src/timing_inventory.rs",
+        "repo-rules/src/validation_store_check.rs",
+        "repo-rules/src/validation_store_check.rs",
+        "repo-rules/src/validation_store_parse.rs",
+        "repo-rules/src/validation_store_parse.rs",
+        "repo-rules/src/validation_store_parse.rs"
       ],
       "imports": [
         "repo-rules/src/capabilities_store.rs",
@@ -12629,7 +14360,10 @@
         "repo-rules/src/publish_manifest.rs",
         "repo-rules/src/publish_tests.rs",
         "repo-rules/src/publish_tests.rs",
-        "repo-rules/src/publish_tests.rs"
+        "repo-rules/src/publish_tests.rs",
+        "repo-rules/src/quickstart_tests.rs",
+        "repo-rules/src/quickstart_tests.rs",
+        "repo-rules/src/quickstart_tests.rs"
       ],
       "imports": []
     },
@@ -12657,6 +14391,7 @@
         "repo-rules/src/publish_manifest.rs",
         "repo-rules/src/publish_readme.rs",
         "repo-rules/src/publish_tests.rs",
+        "repo-rules/src/quickstart_tests.rs",
         "repo-rules/src/readme_demos.rs",
         "repo-rules/src/readme_demos_manifest.rs",
         "repo-rules/src/readme_demos_parse.rs",
@@ -12673,6 +14408,10 @@
         "repo-rules/src/timing_budget.rs",
         "repo-rules/src/timing_budget_tests.rs",
         "repo-rules/src/timing_inventory.rs",
+        "repo-rules/src/validation_store.rs",
+        "repo-rules/src/validation_store_check.rs",
+        "repo-rules/src/validation_store_parse.rs",
+        "repo-rules/src/validation_store_tests.rs",
         "repo-rules/src/wasm_budget.rs",
         "repo-rules/src/wasm_budget_files.rs"
       ],
@@ -12693,6 +14432,11 @@
         "repo-rules/src/public_api_tests.rs",
         "repo-rules/src/publish_manifest.rs",
         "repo-rules/src/publish_tests.rs",
+        "repo-rules/src/quickstart_tests.rs",
+        "repo-rules/src/quickstart_tests.rs",
+        "repo-rules/src/quickstart_tests.rs",
+        "repo-rules/src/quickstart_tests.rs",
+        "repo-rules/src/quickstart_tests.rs",
         "repo-rules/src/realism_floor_tests.rs",
         "repo-rules/src/realtime_budget_gate_tests.rs",
         "repo-rules/src/reference_convergence_gate_tests.rs",
@@ -12705,6 +14449,9 @@
         "repo-rules/src/test_descriptions_tests.rs",
         "repo-rules/src/test_ownership.rs",
         "repo-rules/src/timing_budget_tests.rs",
+        "repo-rules/src/validation_store_check.rs",
+        "repo-rules/src/validation_store_check.rs",
+        "repo-rules/src/validation_store_tests.rs",
         "repo-rules/src/wasm_budget_tests.rs"
       ],
       "imports": [
@@ -12730,6 +14477,7 @@
         "repo-rules/src/publish_manifest.rs",
         "repo-rules/src/publish_readme.rs",
         "repo-rules/src/publish_tests.rs",
+        "repo-rules/src/quickstart_tests.rs",
         "repo-rules/src/readme_demos.rs",
         "repo-rules/src/readme_demos_manifest.rs",
         "repo-rules/src/readme_demos_parse.rs",
@@ -12746,6 +14494,10 @@
         "repo-rules/src/timing_budget.rs",
         "repo-rules/src/timing_budget_tests.rs",
         "repo-rules/src/timing_inventory.rs",
+        "repo-rules/src/validation_store.rs",
+        "repo-rules/src/validation_store_check.rs",
+        "repo-rules/src/validation_store_parse.rs",
+        "repo-rules/src/validation_store_tests.rs",
         "repo-rules/src/wasm_budget.rs",
         "repo-rules/src/wasm_budget_files.rs"
       ],
@@ -12757,11 +14509,13 @@
         "repo-rules/src/pkg_budget_tests.rs",
         "repo-rules/src/public_api_tests.rs",
         "repo-rules/src/publish_tests.rs",
+        "repo-rules/src/quickstart_tests.rs",
         "repo-rules/src/readme_demos_tests.rs",
         "repo-rules/src/realism_floor_tests.rs",
         "repo-rules/src/repo_hygiene_tests.rs",
         "repo-rules/src/test_ownership.rs",
-        "repo-rules/src/timing_budget_tests.rs"
+        "repo-rules/src/timing_budget_tests.rs",
+        "repo-rules/src/validation_store_tests.rs"
       ]
     },
     "repo-rules/src/pkg_budget_tests.rs": {
@@ -13584,6 +15338,106 @@
       "imports": [
         "repo-rules/src/capabilities.rs",
         "repo-rules/src/capabilities.rs"
+      ]
+    },
+    "repo-rules/src/validation_store.rs": {
+      "declaredBy": [
+        "repo-rules/src/lib.rs"
+      ],
+      "importedBy": [
+        "repo-rules/src/lib.rs",
+        "repo-rules/src/validation_store_check.rs",
+        "repo-rules/src/validation_store_check.rs",
+        "repo-rules/src/validation_store_parse.rs",
+        "repo-rules/src/validation_store_parse.rs",
+        "repo-rules/src/validation_store_parse.rs",
+        "repo-rules/src/validation_store_parse.rs",
+        "repo-rules/src/validation_store_parse.rs",
+        "repo-rules/src/validation_store_parse.rs",
+        "repo-rules/src/validation_store_tests.rs",
+        "repo-rules/src/validation_store_tests.rs",
+        "repo-rules/src/validation_store_tests.rs",
+        "repo-rules/src/validation_store_tests.rs",
+        "repo-rules/src/validation_store_tests.rs",
+        "repo-rules/src/validation_store_tests.rs",
+        "repo-rules/src/validation_store_tests.rs",
+        "repo-rules/src/validation_store_tests.rs"
+      ],
+      "imports": [
+        "repo-rules/src/validation_store_check.rs",
+        "repo-rules/src/validation_store_check.rs",
+        "repo-rules/src/validation_store_check.rs",
+        "repo-rules/src/validation_store_check.rs",
+        "repo-rules/src/validation_store_parse.rs"
+      ]
+    },
+    "repo-rules/src/validation_store_check.rs": {
+      "declaredBy": [
+        "repo-rules/src/lib.rs"
+      ],
+      "importedBy": [
+        "repo-rules/src/lib.rs",
+        "repo-rules/src/validation_store.rs",
+        "repo-rules/src/validation_store.rs",
+        "repo-rules/src/validation_store.rs",
+        "repo-rules/src/validation_store.rs",
+        "repo-rules/src/validation_store_tests.rs",
+        "repo-rules/src/validation_store_tests.rs",
+        "repo-rules/src/validation_store_tests.rs",
+        "repo-rules/src/validation_store_tests.rs"
+      ],
+      "imports": [
+        "repo-rules/src/capabilities.rs",
+        "repo-rules/src/capabilities.rs",
+        "repo-rules/src/lib.rs",
+        "repo-rules/src/lib.rs",
+        "repo-rules/src/validation_store.rs",
+        "repo-rules/src/validation_store.rs",
+        "repo-rules/src/validation_store_parse.rs"
+      ]
+    },
+    "repo-rules/src/validation_store_parse.rs": {
+      "declaredBy": [
+        "repo-rules/src/lib.rs"
+      ],
+      "importedBy": [
+        "repo-rules/src/lib.rs",
+        "repo-rules/src/validation_store.rs",
+        "repo-rules/src/validation_store_check.rs"
+      ],
+      "imports": [
+        "repo-rules/src/capabilities.rs",
+        "repo-rules/src/capabilities.rs",
+        "repo-rules/src/capabilities.rs",
+        "repo-rules/src/validation_store.rs",
+        "repo-rules/src/validation_store.rs",
+        "repo-rules/src/validation_store.rs",
+        "repo-rules/src/validation_store.rs",
+        "repo-rules/src/validation_store.rs",
+        "repo-rules/src/validation_store.rs"
+      ]
+    },
+    "repo-rules/src/validation_store_tests.rs": {
+      "declaredBy": [
+        "repo-rules/src/lib.rs"
+      ],
+      "importedBy": [
+        "repo-rules/src/lib.rs"
+      ],
+      "imports": [
+        "repo-rules/src/lib.rs",
+        "repo-rules/src/validation_store.rs",
+        "repo-rules/src/validation_store.rs",
+        "repo-rules/src/validation_store.rs",
+        "repo-rules/src/validation_store.rs",
+        "repo-rules/src/validation_store.rs",
+        "repo-rules/src/validation_store.rs",
+        "repo-rules/src/validation_store.rs",
+        "repo-rules/src/validation_store.rs",
+        "repo-rules/src/validation_store_check.rs",
+        "repo-rules/src/validation_store_check.rs",
+        "repo-rules/src/validation_store_check.rs",
+        "repo-rules/src/validation_store_check.rs"
       ]
     },
     "repo-rules/src/wasm_budget.rs": {

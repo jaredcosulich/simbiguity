@@ -48,6 +48,7 @@ fn input(results: Vec<TestResult>, capabilities: Vec<Capability>) -> CrateInput 
             ),
         ],
         capabilities,
+        validations: Vec::new(),
         build_failed: false,
     }
 }
@@ -392,6 +393,94 @@ fn to_json_carries_realism_scores_and_images() {
         "\"liveImage\": \"realism/house-live.png\"",
         "\"heatmapImage\": \"realism/house-flip.png\"",
         "\"liveImage\": null",
+    ] {
+        assert!(json.contains(needle), "missing {needle} in\n{json}");
+    }
+}
+
+/// Validation manifests join with matching test results to set `status`
+/// (`passed`, `failed`, `ignored`), resolve crate-relative dataset paths,
+/// and serialize cleanly into the report JSON `validation` array.
+#[test]
+fn join_and_to_json_carry_validation_rows_and_curves() {
+    use crate::validation_store::{
+        ValidationCurvePoint, ValidationKind, ValidationLevel, ValidationManifest,
+        ValidationMetric, ValidationReference,
+    };
+
+    let make_manifest =
+        |id: &str, proves: &str, published: Option<f64>, curve: Vec<ValidationCurvePoint>| {
+            ValidationManifest {
+                id: id.into(),
+                krate: "simbiguity-circuits".into(),
+                title: format!("Title {id}"),
+                quantity: "ratio".into(),
+                unit: "dimensionless".into(),
+                published,
+                dataset: Some("data/check.csv".into()),
+                measured: 0.12,
+                metric: ValidationMetric::RelError,
+                tolerance: 0.25,
+                level: ValidationLevel::Target,
+                kind: ValidationKind::Observation,
+                references: vec![ValidationReference {
+                    title: "Martin & Moyce".into(),
+                    year: 1952,
+                    url: "https://doi.org/10.1098/rsta.1952.0006".into(),
+                }],
+                proves: proves.into(),
+                note: Some("Model note.".into()),
+                curve,
+            }
+        };
+
+    let mut inp = input(
+        vec![
+            result("src/lib.rs", "mna::tests::solves", Status::Passed),
+            result("tests/analysis.rs", "bridge", Status::Failed),
+        ],
+        vec![],
+    );
+    inp.validations = vec![
+        make_manifest(
+            "pass-check",
+            "mna::tests::solves",
+            None,
+            vec![ValidationCurvePoint {
+                x: 2.0,
+                published: 2.33,
+                simulated: 2.75,
+            }],
+        ),
+        make_manifest("fail-check", "tests/analysis::bridge", Some(1.0), vec![]),
+        make_manifest("ign-check", "tests/validation::missing", Some(0.0), vec![]),
+    ];
+
+    let report = join(&[inp]);
+    assert_eq!(report.validation.len(), 3);
+    assert_eq!(report.validation[0].status, "passed");
+    assert_eq!(
+        report.validation[0].dataset.as_deref(),
+        Some("crates/simbiguity-circuits/validation/data/check.csv")
+    );
+    assert!(report.validation[0].within_tolerance);
+    assert_eq!(report.validation[1].status, "failed");
+    assert_eq!(report.validation[2].status, "ignored");
+
+    let json = to_json(&report, &build());
+    for needle in [
+        "\"validation\": [",
+        "\"id\": \"pass-check\"",
+        "\"published\": null",
+        "\"published\": 1",
+        "\"dataset\": \"crates/simbiguity-circuits/validation/data/check.csv\"",
+        "\"measured\": 0.12",
+        "\"metric\": \"rel_error\"",
+        "\"level\": \"target\"",
+        "\"kind\": \"observation\"",
+        "\"withinTolerance\": true",
+        "\"year\": 1952",
+        "\"simulated\": 2.75",
     ] {
         assert!(json.contains(needle), "missing {needle} in\n{json}");
     }

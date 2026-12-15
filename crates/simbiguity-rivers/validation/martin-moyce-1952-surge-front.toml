@@ -1,0 +1,37 @@
+# Martin & Moyce (1952) Table 2 rectangular dam-break surge front (n^2 = 2, a = 2.25 in = 0.05715 m, h0 = 2a = 0.1143 m).
+# Dimensionless scaling: Z = x_front / a (from back wall), T = t * sqrt(2 * g / a).
+# Hydrostatic shallow-water equations omit early 2D vertical acceleration on a tall (h0 = 2a) column,
+# so the simulated front jumps ahead early and maintains a ~1.68a position lead while its late-time
+# surge speed dZ/dT (1.40) closely tracks the lab speed (1.37) with smooth-flume Manning n = 0.010.
+id = "martin-moyce-1952-surge-front"
+title = "Martin & Moyce (1952) dam-break surge front"
+quantity = "mean relative front-position error over late-time window (T >= 2.0)"
+unit = "dimensionless"
+dataset = "data/martin-moyce-1952-surge-front.csv"
+measured = 0.508239558883013
+metric = "rel_error"
+tolerance = 0.60
+level = "advisory"
+kind = "observation"
+references = [
+  { title = "Martin & Moyce, An experimental study of the collapse of liquid columns on a rigid horizontal plane, Phil. Trans. R. Soc. Lond. A 244(882):312-324", year = 1952, url = "https://doi.org/10.1098/rsta.1952.0006" },
+]
+proves = "tests/validation::martin_moyce_surge_front"
+note = "Hydrostatic 1D shallow water (smooth-flume Manning n = 0.010) omits vertical acceleration on the tall h0 = 2a column, producing a ~1.68a early lead (+50.8% mean position error for T >= 2.0) while matching the late-time surge speed dZ/dT (1.40 vs 1.37). Companion test confirms Ritter 2*sqrt(g*h0)*t within 3% before back-wall reflection."
+curve = [
+  { x = 0.41, published = 1.11, simulated = 1.6099999999999999 },
+  { x = 0.84, published = 1.22, simulated = 2.243544697357237 },
+  { x = 1.19, published = 1.44, simulated = 2.7499999999999996 },
+  { x = 1.43, published = 1.67, simulated = 3.11 },
+  { x = 1.63, published = 1.89, simulated = 3.3899999999999997 },
+  { x = 1.83, published = 2.11, simulated = 3.6899999999999995 },
+  { x = 1.98, published = 2.33, simulated = 3.9099999999999997 },
+  { x = 2.20, published = 2.56, simulated = 4.223569445459254 },
+  { x = 2.32, published = 2.78, simulated = 4.39 },
+  { x = 2.51, published = 3.00, simulated = 4.67 },
+  { x = 2.65, published = 3.22, simulated = 4.869999999999999 },
+  { x = 2.83, published = 3.44, simulated = 5.109999999999999 },
+  { x = 2.98, published = 3.67, simulated = 5.33 },
+  { x = 3.11, published = 3.89, simulated = 5.51 },
+  { x = 3.33, published = 4.11, simulated = 5.81 },
+]

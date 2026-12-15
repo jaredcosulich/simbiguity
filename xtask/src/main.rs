@@ -49,6 +49,7 @@ mod realism_breakdown_passes;
 mod realism_checks;
 mod realism_demos;
 mod realism_ground_truth;
+mod realism_ground_truth_validation;
 mod realism_image;
 mod realism_render;
 #[cfg(test)]
@@ -57,6 +58,7 @@ mod realism_twinkle;
 mod release;
 mod release_tests;
 mod report;
+mod report_json;
 mod screenshot_tests;
 mod shader_parity;
 mod shader_parity_composite;
@@ -77,7 +79,8 @@ mod webgpu_prototype_tests;
 
 pub(crate) use repo_rules::{
     bridge_exports, bridge_headers, capabilities, changelog, crate_dirs, dependencies, json,
-    public_api, publish as publish_rules, readme_demos, test_descriptions, wasm_budget,
+    public_api, publish as publish_rules, readme_demos, test_descriptions, validation_store,
+    wasm_budget,
 };
 
 use std::fs::{self, File};
@@ -298,6 +301,7 @@ fn site_report(args: &[String]) -> Result<(), String> {
             .collect();
 
         let capabilities = capabilities::load_crate(&crate_dir)?;
+        let validations = validation_store::load_crate(&crate_dir)?;
         // `cargo test` refuses a missing model card; warn here as well so a
         // report built from a stale tree says what it is publishing without.
         for gap in capabilities::model_card_gaps(&name, &capabilities) {
@@ -312,6 +316,7 @@ fn site_report(args: &[String]) -> Result<(), String> {
             results,
             sources,
             capabilities,
+            validations,
             build_failed,
         });
     }
@@ -324,6 +329,11 @@ fn site_report(args: &[String]) -> Result<(), String> {
         "realism/",
         realism::DEFAULT_SAMPLES,
     )?;
+    report
+        .validation
+        .extend(realism_ground_truth::ground_truth_validation_reports(
+            &root,
+        )?);
     let build = Build {
         commit: git(&root, &["rev-parse", "HEAD"]).unwrap_or_default(),
         committed_at: git(&root, &["log", "-1", "--format=%cI"]).unwrap_or_default(),

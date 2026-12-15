@@ -184,6 +184,8 @@
         "crates/simbiguity-aeolian/src/field.rs::DuneField::with_bedrock",
         "crates/simbiguity-aeolian/src/field.rs::DuneField::with_obstacles",
         "crates/simbiguity-aeolian/src/field.rs::DuneField::with_wind_direction",
+        "crates/simbiguity-aeolian/src/query.rs::DuneField",
+        "crates/simbiguity-aeolian/src/query.rs::DuneField::set_friction_velocity_from_field",
         "crates/simbiguity-aeolian/src/tests.rs::aeolian_error_display_formats_both_variants",
         "crates/simbiguity-aeolian/src/tests.rs::grain_material_validate_rejects_invalid_parameters",
         "crates/simbiguity-aeolian/src/transport.rs::GrainMaterial",
@@ -301,6 +303,7 @@
         "crates/simbiguity-aeolian/src/field.rs::DuneField::state",
         "crates/simbiguity-aeolian/src/query.rs::DuneField",
         "crates/simbiguity-aeolian/src/tests.rs::dune_field_construction_validation_mutators_and_queries",
+        "crates/simbiguity-aeolian/src/tests.rs::set_friction_velocity_from_field_matches_slice_setter",
         "crates/simbiguity-aeolian/src/tests.rs::simulation_snapshot_and_lockstep_are_bit_exact",
         "crates/simbiguity-aeolian/tests/acceptance.rs::bagnold_flux_cube_law",
         "crates/simbiguity-aeolian/tests/acceptance.rs::barchan_speed_inverse_to_height",
@@ -1495,6 +1498,7 @@
       "importedBy": [],
       "imports": [
         "crates/simbiguity-aeolian/src/avalanche.rs::max_slope_deg",
+        "crates/simbiguity-aeolian/src/error.rs::AeolianError",
         "crates/simbiguity-aeolian/src/field.rs::DuneField",
         "crates/simbiguity-aeolian/src/query.rs::DuneField::bedrock",
         "crates/simbiguity-aeolian/src/query.rs::DuneField::bilinear_sample",
@@ -1511,6 +1515,7 @@
         "crates/simbiguity-aeolian/src/query.rs::DuneField::obstacles",
         "crates/simbiguity-aeolian/src/query.rs::DuneField::sand_depth_at",
         "crates/simbiguity-aeolian/src/query.rs::DuneField::sand_depths",
+        "crates/simbiguity-aeolian/src/query.rs::DuneField::set_friction_velocity_from_field",
         "crates/simbiguity-aeolian/src/query.rs::DuneField::shadow_mask",
         "crates/simbiguity-aeolian/src/query.rs::DuneField::total_mass_kg",
         "crates/simbiguity-aeolian/src/query.rs::DuneField::total_volume_m3",
@@ -1518,6 +1523,8 @@
         "crates/simbiguity-aeolian/src/transport.rs::GrainMaterial",
         "crates/simbiguity-aeolian/src/transport.rs::bagnold_flux",
         "crates/simbiguity-aeolian/src/werner.rs::BoundaryMode",
+        "crates/simbiguity-core/src/field.rs::ScalarField2",
+        "crates/simbiguity-core/src/field.rs::rasterize",
         "crates/simbiguity-math/src/float.rs::floor",
         "crates/simbiguity-math/src/vec.rs::Vec2"
       ],
@@ -1594,6 +1601,7 @@
         "crates/simbiguity-aeolian/src/query.rs::DuneField::flux_at",
         "crates/simbiguity-aeolian/src/query.rs::DuneField::in_shadow_at",
         "crates/simbiguity-aeolian/src/query.rs::DuneField::max_slope_deg",
+        "crates/simbiguity-aeolian/src/query.rs::DuneField::set_friction_velocity_from_field",
         "crates/simbiguity-aeolian/src/query.rs::DuneField::total_volume_m3"
       ],
       "imports": [],
@@ -1727,6 +1735,23 @@
       "imports": [],
       "inherentMethod": true,
       "name": "DuneField::sand_depths"
+    },
+    "crates/simbiguity-aeolian/src/query.rs::DuneField::set_friction_velocity_from_field": {
+      "filePath": "crates/simbiguity-aeolian/src/query.rs",
+      "importedBy": [
+        "crates/simbiguity-aeolian/src/query.rs::DuneField"
+      ],
+      "imports": [
+        "crates/simbiguity-aeolian/src/error.rs::AeolianError",
+        "crates/simbiguity-aeolian/src/query.rs::DuneField::cell_size",
+        "crates/simbiguity-core/src/field.rs::ScalarField2",
+        "crates/simbiguity-core/src/field.rs::rasterize"
+      ],
+      "inherentMethod": true,
+      "name": "DuneField::set_friction_velocity_from_field",
+      "namedMethods": [
+        "set_friction_velocity"
+      ]
     },
     "crates/simbiguity-aeolian/src/query.rs::DuneField::shadow_mask": {
       "filePath": "crates/simbiguity-aeolian/src/query.rs",
@@ -1950,6 +1975,26 @@
         "sum"
       ]
     },
+    "crates/simbiguity-aeolian/src/tests.rs::set_friction_velocity_from_field_matches_slice_setter": {
+      "filePath": "crates/simbiguity-aeolian/src/tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-aeolian/src/field.rs::DuneField",
+        "crates/simbiguity-aeolian/src/transport.rs::GrainMaterial",
+        "crates/simbiguity-core/src/field.rs::ConstantField2",
+        "crates/simbiguity-core/src/field.rs::from_fn"
+      ],
+      "name": "set_friction_velocity_from_field_matches_slice_setter",
+      "namedMethods": [
+        "expect",
+        "friction_velocities",
+        "is_err",
+        "new",
+        "sand",
+        "set_friction_velocity",
+        "set_friction_velocity_from_field"
+      ]
+    },
     "crates/simbiguity-aeolian/src/tests.rs::simulation_snapshot_and_lockstep_are_bit_exact": {
       "filePath": "crates/simbiguity-aeolian/src/tests.rs",
       "importedBy": [],
@@ -2063,6 +2108,7 @@
         "crates/simbiguity-aeolian/src/tests.rs::dune_field_construction_validation_mutators_and_queries",
         "crates/simbiguity-aeolian/src/tests.rs::grain_material_presets_and_builders_validate",
         "crates/simbiguity-aeolian/src/tests.rs::grain_material_validate_rejects_invalid_parameters",
+        "crates/simbiguity-aeolian/src/tests.rs::set_friction_velocity_from_field_matches_slice_setter",
         "crates/simbiguity-aeolian/src/tests.rs::simulation_snapshot_and_lockstep_are_bit_exact",
         "crates/simbiguity-aeolian/src/tests.rs::step_slab_transport_moves_sand_downwind_and_conserves_volume",
         "crates/simbiguity-aeolian/src/tests.rs::threshold_friction_velocity_handles_presets_cohesion_and_invalid_inputs",
@@ -3129,6 +3175,7 @@
         "crates/simbiguity-aeolian/src/field.rs",
         "crates/simbiguity-aeolian/src/lib.rs",
         "crates/simbiguity-aeolian/src/lib.rs",
+        "crates/simbiguity-aeolian/src/query.rs",
         "crates/simbiguity-aeolian/src/tests.rs",
         "crates/simbiguity-aeolian/src/transport.rs",
         "crates/simbiguity-aeolian/src/transport.rs",
@@ -3256,10 +3303,13 @@
       ],
       "imports": [
         "crates/simbiguity-aeolian/src/avalanche.rs",
+        "crates/simbiguity-aeolian/src/error.rs",
         "crates/simbiguity-aeolian/src/field.rs",
         "crates/simbiguity-aeolian/src/transport.rs",
         "crates/simbiguity-aeolian/src/transport.rs",
         "crates/simbiguity-aeolian/src/werner.rs",
+        "crates/simbiguity-core/src/field.rs",
+        "crates/simbiguity-core/src/field.rs",
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/vec.rs"
       ]
@@ -3293,6 +3343,8 @@
         "crates/simbiguity-aeolian/src/werner.rs",
         "crates/simbiguity-aeolian/src/werner.rs",
         "crates/simbiguity-core/src/clock.rs",
+        "crates/simbiguity-core/src/field.rs",
+        "crates/simbiguity-core/src/field.rs",
         "crates/simbiguity-core/src/lockstep.rs",
         "crates/simbiguity-core/src/rng.rs",
         "crates/simbiguity-core/src/simulation.rs",

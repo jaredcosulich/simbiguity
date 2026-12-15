@@ -16,16 +16,21 @@
 //! - [`FixedClock`] — turns uneven frame times into whole fixed steps.
 //! - [`Rng`] — a seeded PCG32; there is no global randomness anywhere.
 //! - [`Lockstep`] — steps several simulations together on one clock.
+//! - [`field`] — shared 2D scalar/vector field sampling (`ScalarField2`,
+//!   `VectorField2`, `GridField2`, `VectorGrid2`, `rasterize`) so engines
+//!   compose without depending on each other.
 //!
-//! `#![no_std]`, zero external dependencies (only `simbiguity-math`).
+//! `#![no_std]` with `alloc`, zero external dependencies (only `simbiguity-math`).
 #![no_std]
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
+extern crate alloc;
 #[cfg(any(feature = "std", test))]
 extern crate std;
 
 pub mod clock;
+pub mod field;
 pub mod lockstep;
 pub mod rng;
 pub mod simulation;
@@ -34,6 +39,7 @@ pub mod sort;
 pub mod timing;
 
 pub use clock::{lerp, FixedClock, StepCount};
+pub use field::{FieldError, GridField2, ScalarField2, VectorField2, VectorGrid2};
 pub use lockstep::{Lockstep, Steppable};
 pub use rng::Rng;
 pub use simulation::{Seconds, Simulation, Snapshot};

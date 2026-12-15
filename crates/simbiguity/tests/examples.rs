@@ -14,3 +14,11 @@ mod drop_table;
 #[allow(dead_code)]
 #[path = "../examples/room_with_a_falling_book.rs"]
 mod room_with_a_falling_book;
+
+#[allow(dead_code)]
+#[path = "../examples/valley_fire.rs"]
+mod valley_fire;
+
+#[allow(dead_code)]
+#[path = "../examples/coupling_recipes.rs"]
+mod coupling_recipes;

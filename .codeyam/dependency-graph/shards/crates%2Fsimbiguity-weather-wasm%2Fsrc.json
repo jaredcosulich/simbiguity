@@ -903,6 +903,7 @@
     "crates/simbiguity-weather-wasm/src/eval.rs::clamp_range": {
       "filePath": "crates/simbiguity-weather-wasm/src/eval.rs",
       "importedBy": [
+        "crates/simbiguity-weather-wasm/src/eval.rs::compute_parcel_lift",
         "crates/simbiguity-weather-wasm/src/eval.rs::eval_jar",
         "crates/simbiguity-weather-wasm/src/eval.rs::eval_night",
         "crates/simbiguity-weather-wasm/src/eval.rs::eval_parcel"
@@ -996,27 +997,19 @@
       ],
       "imports": [
         "crates/simbiguity-weather-wasm/src/eval.rs::clamp_range",
+        "crates/simbiguity-weather-wasm/src/eval.rs::compute_parcel_lift",
         "crates/simbiguity-weather/src/derived.rs::relative_humidity",
         "crates/simbiguity-weather/src/error.rs::WeatherError",
-        "crates/simbiguity-weather/src/moist.rs::STANDARD_PRESSURE_HPA",
         "crates/simbiguity-weather/src/moist.rs::dry_lapse_rate",
-        "crates/simbiguity-weather/src/moist.rs::lifting_condensation_level",
-        "crates/simbiguity-weather/src/moist.rs::moist_lapse_rate",
-        "crates/simbiguity-weather/src/moist/parcel.rs::Parcel",
-        "crates/simbiguity-weather/src/moist/sounding.rs::Sounding"
+        "crates/simbiguity-weather/src/moist.rs::moist_lapse_rate"
       ],
       "name": "eval_parcel",
       "namedMethods": [
         "clear",
         "dew_point_at",
-        "from_sampler",
         "len",
-        "lift",
-        "max",
-        "min",
         "pressure_at",
         "push",
-        "surface",
         "top_altitude_m",
         "unwrap_or"
       ]
@@ -1026,6 +1019,10 @@
       "importedBy": [
         "crates/simbiguity-weather-wasm/src/lib.rs::clear_err",
         "crates/simbiguity-weather-wasm/src/lib.rs::fail",
+        "crates/simbiguity-weather-wasm/src/lib.rs::scene_mut",
+        "crates/simbiguity-weather-wasm/src/lib.rs::scene_ref",
+        "crates/simbiguity-weather-wasm/src/lib.rs::weather_clouds_scene_new",
+        "crates/simbiguity-weather-wasm/src/lib.rs::weather_clouds_set_parcel",
         "crates/simbiguity-weather-wasm/src/lib.rs::weather_last_error_len",
         "crates/simbiguity-weather-wasm/src/lib.rs::weather_last_error_ptr"
       ],
@@ -1054,6 +1051,13 @@
     "crates/simbiguity-weather-wasm/src/lib.rs::clear_err": {
       "filePath": "crates/simbiguity-weather-wasm/src/lib.rs",
       "importedBy": [
+        "crates/simbiguity-weather-wasm/src/lib.rs::weather_clouds_orbit",
+        "crates/simbiguity-weather-wasm/src/lib.rs::weather_clouds_render_frame",
+        "crates/simbiguity-weather-wasm/src/lib.rs::weather_clouds_scene_new",
+        "crates/simbiguity-weather-wasm/src/lib.rs::weather_clouds_set_night",
+        "crates/simbiguity-weather-wasm/src/lib.rs::weather_clouds_set_parcel",
+        "crates/simbiguity-weather-wasm/src/lib.rs::weather_clouds_tick",
+        "crates/simbiguity-weather-wasm/src/lib.rs::weather_clouds_zoom",
         "crates/simbiguity-weather-wasm/src/lib.rs::weather_jar_eval",
         "crates/simbiguity-weather-wasm/src/lib.rs::weather_night_eval",
         "crates/simbiguity-weather-wasm/src/lib.rs::weather_parcel_eval"
@@ -1467,6 +1471,8 @@
     "crates/simbiguity-weather-wasm/src/lib.rs::weather_error_str": {
       "filePath": "crates/simbiguity-weather-wasm/src/lib.rs",
       "importedBy": [
+        "crates/simbiguity-weather-wasm/src/lib.rs::weather_clouds_scene_new",
+        "crates/simbiguity-weather-wasm/src/lib.rs::weather_clouds_set_parcel",
         "crates/simbiguity-weather-wasm/src/lib.rs::weather_jar_eval",
         "crates/simbiguity-weather-wasm/src/lib.rs::weather_night_eval",
         "crates/simbiguity-weather-wasm/src/lib.rs::weather_parcel_eval"
@@ -1569,9 +1575,12 @@
   "files": {
     "crates/simbiguity-weather-wasm/src/cloud_scene.rs": {
       "declaredBy": [
+        "crates/simbiguity-weather-wasm/src/lib.rs",
         "crates/simbiguity-weather-wasm/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-weather-wasm/src/lib.rs",
+        "crates/simbiguity-weather-wasm/src/lib.rs",
         "crates/simbiguity-weather-wasm/src/lib.rs",
         "crates/simbiguity-weather-wasm/src/lib.rs"
       ],
@@ -1615,6 +1624,7 @@
         "crates/simbiguity-weather-wasm/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs",
         "crates/simbiguity-weather-wasm/src/lib.rs",
         "crates/simbiguity-weather-wasm/src/lib.rs",
         "crates/simbiguity-weather-wasm/src/lib.rs",
@@ -1635,6 +1645,7 @@
         "crates/simbiguity-weather/src/moist/night.rs",
         "crates/simbiguity-weather/src/moist/night.rs",
         "crates/simbiguity-weather/src/moist/parcel.rs",
+        "crates/simbiguity-weather/src/moist/parcel.rs",
         "crates/simbiguity-weather/src/moist/sounding.rs"
       ],
       "namedMethods": [
@@ -1643,10 +1654,13 @@
     },
     "crates/simbiguity-weather-wasm/src/lib.rs": {
       "declaresModules": [
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs",
         "crates/simbiguity-weather-wasm/src/eval.rs"
       ],
       "importedBy": [],
       "imports": [
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs",
+        "crates/simbiguity-weather-wasm/src/cloud_scene.rs",
         "crates/simbiguity-weather-wasm/src/eval.rs",
         "crates/simbiguity-weather-wasm/src/eval.rs",
         "crates/simbiguity-weather-wasm/src/eval.rs",

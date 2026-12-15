@@ -567,3 +567,42 @@ fn simulation_snapshot_and_lockstep_are_bit_exact() {
     assert_eq!(field.sand_depths(), after_lockstep.as_slice());
     assert!(field.state().elapsed_s > 0.0);
 }
+
+/// Verifies DuneField::set_friction_velocity_from_field rasterizes any
+/// ScalarField2 at cell centres to match set_friction_velocity bit-for-bit and
+/// rejects negative friction velocities.
+#[test]
+fn set_friction_velocity_from_field_matches_slice_setter() {
+    use simbiguity_core::field::{from_fn, ConstantField2};
+
+    let nx = 8;
+    let nz = 6;
+    let dx = 4.0;
+    let sand = vec![0.5; nx * nz];
+    let mut via_field = DuneField::new(nx, nz, &sand, dx, GrainMaterial::sand()).expect("dune");
+    let mut via_slice = DuneField::new(nx, nz, &sand, dx, GrainMaterial::sand()).expect("dune");
+
+    let field_fn = from_fn(|x, z| 0.25 + 0.005 * x + 0.002 * z);
+    via_field
+        .set_friction_velocity_from_field(&field_fn)
+        .expect("field setter should succeed");
+    let mut expected = vec![0.0; nx * nz];
+    for row in 0..nz {
+        for col in 0..nx {
+            let x = (col as f64 + 0.5) * dx;
+            let z = (row as f64 + 0.5) * dx;
+            expected[row * nx + col] = 0.25 + 0.005 * x + 0.002 * z;
+        }
+    }
+    via_slice
+        .set_friction_velocity(&expected)
+        .expect("slice setter should succeed");
+
+    assert_eq!(
+        via_field.friction_velocities(),
+        via_slice.friction_velocities()
+    );
+    assert!(via_field
+        .set_friction_velocity_from_field(&ConstantField2(-0.1))
+        .is_err());
+}

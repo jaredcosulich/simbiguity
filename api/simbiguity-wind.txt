@@ -15,6 +15,7 @@ lib.rs: pub use error::WindError
 lib.rs: pub use mass_consistent::DEFAULT_ALPHA_RATIO
 lib.rs: pub use profile::{blended_friction_velocity, friction_velocity_from_speed, log_law_speed, stretched_eta_faces, VON_KARMAN}
 lib.rs: pub use roughness::{estimate_displacement_from_z0, SurfaceCover, ALL_SURFACE_COVERS}
+lib.rs: pub use slice::WindSlice
 lib.rs: pub use turbulence::{kaimal_spectral_weight, SIGMA_U_OVER_USTAR, SIGMA_V_OVER_USTAR, SIGMA_W_OVER_USTAR}
 lib.rs: pub const DEFAULT_VERTICAL_LAYERS: usize = 16
 lib.rs: pub const DEFAULT_DOMAIN_HEIGHT_M: f64 = 250.0
@@ -71,6 +72,9 @@ roughness.rs: impl SurfaceCover :: pub const fn roughness_length_m(self) -> f64
 roughness.rs: impl SurfaceCover :: pub const fn displacement_height_m(self) -> f64
 roughness.rs: impl SurfaceCover :: pub const fn label(self) -> &'static str
 roughness.rs: pub fn estimate_displacement_from_z0(z0: f64) -> f64
+slice.rs: pub struct WindSlice<'a>
+slice.rs: impl WindSlice<'_> :: pub const fn height_agl_m(&self) -> f64
+slice.rs: impl WindField :: pub fn horizontal_at_height(&self, agl_m: f64) -> WindSlice<'_>
 turbulence.rs: pub const SIGMA_U_OVER_USTAR: f64 = 2.4
 turbulence.rs: pub const SIGMA_V_OVER_USTAR: f64 = 1.9
 turbulence.rs: pub const SIGMA_W_OVER_USTAR: f64 = 1.25

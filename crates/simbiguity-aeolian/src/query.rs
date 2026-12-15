@@ -1,8 +1,11 @@
 //! Cheap point queries and read-only grid/summary accessors for [`DuneField`].
 
+use simbiguity_core::field::rasterize;
+use simbiguity_core::ScalarField2;
 use simbiguity_math::float::floor;
 use simbiguity_math::Vec2;
 
+use crate::error::AeolianError;
 use crate::field::DuneField;
 use crate::transport::{bagnold_flux, GrainMaterial};
 use crate::werner::{max_slope_deg, BoundaryMode};
@@ -153,5 +156,15 @@ impl DuneField {
             &self.bedrock,
             &self.sand,
         )
+    }
+
+    /// Updates per-cell wind friction velocity `u*` (m/s) by sampling any
+    /// [`ScalarField2`] at each grid cell centre.
+    pub fn set_friction_velocity_from_field(
+        &mut self,
+        u_star: &impl ScalarField2,
+    ) -> Result<(), AeolianError> {
+        let values = rasterize(u_star, self.nx, self.nz, self.cell_size);
+        self.set_friction_velocity(&values)
     }
 }

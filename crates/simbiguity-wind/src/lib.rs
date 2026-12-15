@@ -47,6 +47,7 @@ pub mod error;
 pub mod mass_consistent;
 pub mod profile;
 pub mod roughness;
+mod slice;
 pub mod turbulence;
 
 pub use error::WindError;
@@ -56,6 +57,7 @@ pub use profile::{
     VON_KARMAN,
 };
 pub use roughness::{estimate_displacement_from_z0, SurfaceCover, ALL_SURFACE_COVERS};
+pub use slice::WindSlice;
 pub use turbulence::{
     kaimal_spectral_weight, SIGMA_U_OVER_USTAR, SIGMA_V_OVER_USTAR, SIGMA_W_OVER_USTAR,
 };
@@ -970,5 +972,73 @@ mod tests {
         wf.set_roughness_map(&rough, None).expect("update z0");
         assert!((wf.roughness_at(100.0, 100.0) - 1.0).abs() < 1e-9);
         assert!(wf.set_roughness_map(&[0.03; 3], None).is_err());
+    }
+
+    /// Verifies simbiguity-core's GridField2 agrees bit-for-bit with
+    /// simbiguity-wind's private sample_2d across 10,000 seeded points on a
+    /// 17x13 grid (including out-of-bounds clamping), proving adoption cannot
+    /// shift any golden fingerprint.
+    #[test]
+    fn grid_field_matches_wind_sample_2d() {
+        use simbiguity_core::{GridField2, Rng, ScalarField2};
+
+        let nx = 17usize;
+        let nz = 13usize;
+        let dx = 12.5;
+        let mut rng = Rng::new(0x5A17_2D01);
+        let values: Vec<f64> = (0..(nx * nz))
+            .map(|_| rng.next_f64() * 200.0 - 50.0)
+            .collect();
+        let grid = GridField2::new(nx, nz, dx, &values).expect("valid 17x13 GridField2");
+
+        let extent_x = nx as f64 * dx;
+        let extent_z = nz as f64 * dx;
+        let mut bit_diffs = 0usize;
+        for _ in 0..10_000 {
+            let x = (rng.next_f64() * 1.4 - 0.2) * extent_x;
+            let z = (rng.next_f64() * 1.4 - 0.2) * extent_z;
+            let a = sample_2d(&values, nx, nz, dx, x, z);
+            let b = grid.sample(x, z);
+            if a.to_bits() != b.to_bits() {
+                bit_diffs += 1;
+            }
+        }
+        assert_eq!(
+            bit_diffs, 0,
+            "GridField2 must match wind::sample_2d bit-for-bit across 10,000 points"
+        );
+    }
+
+    /// Verifies WindField::horizontal_at_height returns a WindSlice implementing
+    /// VectorField2 that matches mean_wind_at(x, terrain_height + agl, z) bit-for-bit.
+    #[test]
+    fn wind_slice_samples_steady_horizontal_wind_at_agl() {
+        use simbiguity_core::VectorField2;
+
+        let nx = 8;
+        let nz = 8;
+        let dx = 20.0;
+        let mut heights = vec![0.0; nx * nz];
+        for row in 0..nz {
+            for col in 0..nx {
+                heights[row * nx + col] = (col as f64) * 3.0;
+            }
+        }
+        let mut wf = WindField::uniform_roughness(nx, nz, &heights, dx, 0.03, 9)
+            .expect("wind field should construct");
+        wf.set_mean_wind(8.0, 270.0, 10.0)
+            .expect("mean wind should solve");
+
+        let agl = 1.5;
+        let slice = wf.horizontal_at_height(agl);
+        assert_eq!(slice.height_agl_m(), agl);
+
+        for (x, z) in [(50.0, 70.0), (110.0, 30.0), (150.0, 150.0)] {
+            let got = slice.sample(x, z);
+            let y = wf.terrain_height_at(x, z) + agl;
+            let expected = wf.mean_wind_at(Vec3::new(x, y, z));
+            assert_eq!(got.x.to_bits(), expected.x.to_bits());
+            assert_eq!(got.y.to_bits(), expected.z.to_bits());
+        }
     }
 }

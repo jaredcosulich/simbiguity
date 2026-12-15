@@ -123,10 +123,16 @@ exceptions are listed, with reasons, in `NOT_STEPPED` and `NO_ERRORS` in
 [`repo-rules/src/architecture_tests.rs`](repo-rules/src/architecture_tests.rs).
 
 **Combining engines happens in your program.** This repository stays a set
-of building blocks. The example
-[`room_with_a_falling_book.rs`](crates/simbiguity/examples/room_with_a_falling_book.rs)
-shows the pattern: load geometry once, take values from the material
-catalog, step engines together, pass plain numbers between them.
+of building blocks. The shared 2D field-sampling vocabulary in
+`simbiguity_core::field` (`ScalarField2`, `VectorField2`, `GridField2`,
+`VectorGrid2`, `from_fn`, `rasterize`) lets engines exchange spatial fields
+without depending on each other. See [`docs/coupling.md`](docs/coupling.md)
+for the grid convention and four worked recipes, and the tested examples
+[`room_with_a_falling_book.rs`](crates/simbiguity/examples/room_with_a_falling_book.rs),
+[`valley_fire.rs`](crates/simbiguity/examples/valley_fire.rs), and
+[`coupling_recipes.rs`](crates/simbiguity/examples/coupling_recipes.rs):
+load geometry or terrain once, step engines together, and pass plain numbers
+or `ScalarField2`/`VectorField2` views between them.
 
 **The public surface is listed** in `api/<crate>.txt` and checked by a test,
 so any change to it is visible in review; [`CHANGELOG.md`](CHANGELOG.md)

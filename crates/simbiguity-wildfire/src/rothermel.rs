@@ -358,3 +358,31 @@ pub(crate) fn spread_2d_from_base(
         dir_z,
     )
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Verifies Rothermel's slope factor for Anderson FM1 (short grass) on a
+    /// tan(theta) = 0.30 slope equals 3.70 ± 1% (5.275 * beta^-0.3 * tan^2(theta)).
+    #[test]
+    fn rothermel_slope_factor_fm1_tan_0_3() {
+        let fm1 = &ANDERSON_13[0];
+        let moisture = FuelMoisture::from_dead(0.06);
+        let (spread, _dx, _dz) =
+            spread_rate_2d(fm1, moisture, 0.0, 0.0, 0.30, 0.0).expect("valid FM1 spread");
+        let expected = 3.70;
+        let rel_err = (spread.slope_factor - expected).abs() / expected;
+        assert!(
+            rel_err <= 0.01,
+            "FM1 slope factor at tan=0.30 expected {expected} ± 1%, got {:.4} (rel_err={:.4})",
+            spread.slope_factor,
+            rel_err
+        );
+        assert!(
+            (spread.spread_rate_m_s / spread.base_spread_rate_m_s - (1.0 + spread.slope_factor))
+                .abs()
+                <= 1e-12
+        );
+    }
+}

@@ -372,7 +372,8 @@ pub use simbiguity_circuits_puzzle as circuits_puzzle;
 pub mod prelude {
     #[cfg(feature = "core")]
     pub use simbiguity_core::{
-        FixedClock, Lockstep, Rng, Seconds, Simulation, Snapshot, Steppable,
+        FieldError, FixedClock, GridField2, Lockstep, Rng, ScalarField2, Seconds, Simulation,
+        Snapshot, Steppable, VectorField2, VectorGrid2,
     };
     #[cfg(feature = "math")]
     pub use simbiguity_math::{Mat4, Quat, Vec2, Vec3};
@@ -566,7 +567,7 @@ pub mod prelude {
     };
     #[cfg(feature = "wind")]
     pub use simbiguity_wind::{
-        SurfaceCover, WindError, WindField, WindInput, WindSnapshot, WindState,
+        SurfaceCover, WindError, WindField, WindInput, WindSlice, WindSnapshot, WindState,
     };
 
     #[cfg(feature = "anim")]

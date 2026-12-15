@@ -5,7 +5,7 @@ use alloc::collections::BinaryHeap;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use simbiguity_core::Rng;
+use simbiguity_core::{Rng, VectorField2};
 use simbiguity_math::Vec2;
 
 use crate::error::{check_finite, check_non_negative, WildfireError};
@@ -253,6 +253,12 @@ impl Wildfire {
         Ok(())
     }
 
+    /// Populates the per-cell midflame wind field from any [`VectorField2`]
+    /// sampled at each cell centre `(x_m, z_m)` in metres.
+    pub fn set_wind_from_field(&mut self, wind: &impl VectorField2) -> Result<(), WildfireError> {
+        self.set_wind_from_fn(|x, z| wind.sample(x, z))
+    }
+
     /// Sets uniform fuel moisture across all cells.
     pub fn set_moisture(&mut self, moisture: FuelMoisture) -> Result<(), WildfireError> {
         check_non_negative("dead_1h", moisture.dead_1h)?;
@@ -331,5 +337,56 @@ impl Wildfire {
         self.activate_cell(idx, now, cached);
         self.refresh_summary();
         Ok(true)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use alloc::vec;
+    use simbiguity_core::field::from_vec_fn;
+    use simbiguity_core::{Seconds, Simulation};
+    use simbiguity_math::Vec2;
+
+    use crate::{TerrainGrid, Wildfire};
+
+    /// Verifies Wildfire::set_wind_from_field produces bit-identical arrival
+    /// times to set_wind_from_fn for the same spatially varying horizontal wind
+    /// and rejects non-finite vectors.
+    #[test]
+    fn set_wind_from_field_matches_set_wind_from_fn() {
+        let w = 21;
+        let h = 21;
+        let dx = 10.0;
+        let heights = vec![0.0; w * h];
+        let mut via_field = Wildfire::uniform(
+            TerrainGrid::new(w, h, dx, heights.clone()).expect("grid"),
+            1,
+            7,
+        )
+        .expect("wildfire");
+        let mut via_fn =
+            Wildfire::uniform(TerrainGrid::new(w, h, dx, heights).expect("grid"), 1, 7)
+                .expect("wildfire");
+
+        let wind_fn = |x: f64, z: f64| Vec2::new(3.0 + 0.01 * x, -0.5 + 0.005 * z);
+        via_field
+            .set_wind_from_field(&from_vec_fn(wind_fn))
+            .expect("field wind should succeed");
+        via_fn
+            .set_wind_from_fn(wind_fn)
+            .expect("fn wind should succeed");
+
+        for f in [&mut via_field, &mut via_fn] {
+            f.set_spotting_enabled(false);
+            f.set_dead_moisture(0.06).expect("moisture");
+            f.ignite_cell(10, 10).expect("ignite");
+            for _ in 0..30 {
+                f.step(Seconds(2.0));
+            }
+        }
+        assert_eq!(via_field.arrival_times(), via_fn.arrival_times());
+        assert!(via_field
+            .set_wind_from_field(&from_vec_fn(|_, _| Vec2::new(f64::NAN, 0.0)))
+            .is_err());
     }
 }

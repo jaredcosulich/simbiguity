@@ -3106,6 +3106,8 @@
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
+        "crates/simbiguity-core/src/field.rs::ScalarField2",
+        "crates/simbiguity-core/src/field/grid.rs::GridField2",
         "crates/simbiguity-terrain/src/error.rs::TerrainError",
         "crates/simbiguity-terrain/src/state.rs::Heightfield::cell_size",
         "crates/simbiguity-terrain/src/state.rs::Heightfield::elapsed_storm_seconds",
@@ -3124,6 +3126,7 @@
         "crates/simbiguity-terrain/src/state.rs::Heightfield::len",
         "crates/simbiguity-terrain/src/state.rs::Heightfield::max_flow_area",
         "crates/simbiguity-terrain/src/state.rs::Heightfield::new",
+        "crates/simbiguity-terrain/src/state.rs::Heightfield::sample",
         "crates/simbiguity-terrain/src/state.rs::Heightfield::sediment",
         "crates/simbiguity-terrain/src/state.rs::Heightfield::water_depth",
         "crates/simbiguity-terrain/src/state.rs::Heightfield::width"
@@ -3134,7 +3137,8 @@
       "filePath": "crates/simbiguity-terrain/src/state.rs",
       "importedBy": [
         "crates/simbiguity-terrain/src/state.rs::Heightfield",
-        "crates/simbiguity-terrain/src/state.rs::Heightfield::new"
+        "crates/simbiguity-terrain/src/state.rs::Heightfield::new",
+        "crates/simbiguity-terrain/src/state.rs::Heightfield::sample"
       ],
       "imports": [],
       "name": "Heightfield::cell_size"
@@ -3211,7 +3215,8 @@
       "importedBy": [
         "crates/simbiguity-terrain/src/state.rs::Heightfield",
         "crates/simbiguity-terrain/src/state.rs::Heightfield::get",
-        "crates/simbiguity-terrain/src/state.rs::Heightfield::new"
+        "crates/simbiguity-terrain/src/state.rs::Heightfield::new",
+        "crates/simbiguity-terrain/src/state.rs::Heightfield::sample"
       ],
       "imports": [],
       "name": "Heightfield::height"
@@ -3242,7 +3247,8 @@
         "crates/simbiguity-terrain/src/state.rs::Heightfield::height_hash",
         "crates/simbiguity-terrain/src/state.rs::Heightfield::is_empty",
         "crates/simbiguity-terrain/src/state.rs::Heightfield::len",
-        "crates/simbiguity-terrain/src/state.rs::Heightfield::new"
+        "crates/simbiguity-terrain/src/state.rs::Heightfield::new",
+        "crates/simbiguity-terrain/src/state.rs::Heightfield::sample"
       ],
       "imports": [],
       "name": "Heightfield::heights"
@@ -3324,7 +3330,8 @@
     "crates/simbiguity-terrain/src/state.rs::Heightfield::new": {
       "filePath": "crates/simbiguity-terrain/src/state.rs",
       "importedBy": [
-        "crates/simbiguity-terrain/src/state.rs::Heightfield"
+        "crates/simbiguity-terrain/src/state.rs::Heightfield",
+        "crates/simbiguity-terrain/src/state.rs::Heightfield::sample"
       ],
       "imports": [
         "crates/simbiguity-terrain/src/error.rs::TerrainError",
@@ -3350,6 +3357,25 @@
         "ok_or"
       ]
     },
+    "crates/simbiguity-terrain/src/state.rs::Heightfield::sample": {
+      "filePath": "crates/simbiguity-terrain/src/state.rs",
+      "importedBy": [
+        "crates/simbiguity-terrain/src/state.rs::Heightfield"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/field/grid.rs::GridField2",
+        "crates/simbiguity-terrain/src/state.rs::Heightfield::cell_size",
+        "crates/simbiguity-terrain/src/state.rs::Heightfield::height",
+        "crates/simbiguity-terrain/src/state.rs::Heightfield::heights",
+        "crates/simbiguity-terrain/src/state.rs::Heightfield::new",
+        "crates/simbiguity-terrain/src/state.rs::Heightfield::width"
+      ],
+      "name": "Heightfield::sample",
+      "namedMethods": [
+        "new",
+        "sample"
+      ]
+    },
     "crates/simbiguity-terrain/src/state.rs::Heightfield::sediment": {
       "filePath": "crates/simbiguity-terrain/src/state.rs",
       "importedBy": [
@@ -3373,7 +3399,8 @@
       "importedBy": [
         "crates/simbiguity-terrain/src/state.rs::Heightfield",
         "crates/simbiguity-terrain/src/state.rs::Heightfield::get",
-        "crates/simbiguity-terrain/src/state.rs::Heightfield::new"
+        "crates/simbiguity-terrain/src/state.rs::Heightfield::new",
+        "crates/simbiguity-terrain/src/state.rs::Heightfield::sample"
       ],
       "imports": [],
       "name": "Heightfield::width"
@@ -4107,6 +4134,9 @@
         "crates/simbiguity/src/lib.rs"
       ],
       "imports": [
+        "crates/simbiguity-core/src/field.rs",
+        "crates/simbiguity-core/src/field.rs",
+        "crates/simbiguity-core/src/field/grid.rs",
         "crates/simbiguity-terrain/src/error.rs",
         "crates/simbiguity-terrain/src/pipe.rs",
         "crates/simbiguity-terrain/src/stream_power.rs"

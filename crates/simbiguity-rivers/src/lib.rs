@@ -30,6 +30,7 @@ extern crate std;
 
 pub mod error;
 pub mod field;
+mod field_adapter;
 pub mod friction;
 pub mod hll;
 pub mod reconstruct;

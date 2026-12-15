@@ -16,13 +16,47 @@ clock.rs: impl FixedClock :: pub fn elapsed(&self) -> Seconds
 clock.rs: impl FixedClock :: pub fn reset(&mut self)
 clock.rs: impl FixedClock :: pub fn advance(&mut self, real_dt: Seconds) -> StepCount
 clock.rs: pub fn lerp(previous: f64, current: f64, alpha: f64) -> f64
+field/grid.rs: pub struct GridField2<'a>
+field/grid.rs: impl<'a> GridField2<'a> :: pub fn new(width: usize, height: usize, cell_size_m: f64, values: &'a [f64]) -> Result<Self, FieldError>
+field/grid.rs: impl<'a> GridField2<'a> :: pub const fn width(&self) -> usize
+field/grid.rs: impl<'a> GridField2<'a> :: pub const fn height(&self) -> usize
+field/grid.rs: impl<'a> GridField2<'a> :: pub const fn cell_size_m(&self) -> f64
+field/grid.rs: impl<'a> GridField2<'a> :: pub const fn values(&self) -> &'a [f64]
+field/grid.rs: impl<'a> GridField2<'a> :: pub fn cell_centre(&self, col: usize, row: usize) -> Vec2
+field/grid.rs: pub struct VectorGrid2<'a>
+field/grid.rs: impl<'a> VectorGrid2<'a> :: pub fn new(width: usize, height: usize, cell_size_m: f64, x_values: &'a [f64], z_values: &'a [f64]) -> Result<Self, FieldError>
+field/grid.rs: impl<'a> VectorGrid2<'a> :: pub const fn width(&self) -> usize
+field/grid.rs: impl<'a> VectorGrid2<'a> :: pub const fn height(&self) -> usize
+field/grid.rs: impl<'a> VectorGrid2<'a> :: pub const fn cell_size_m(&self) -> f64
+field/grid.rs: impl<'a> VectorGrid2<'a> :: pub const fn x_values(&self) -> &'a [f64]
+field/grid.rs: impl<'a> VectorGrid2<'a> :: pub const fn z_values(&self) -> &'a [f64]
+field/grid.rs: impl<'a> VectorGrid2<'a> :: pub fn cell_centre(&self, col: usize, row: usize) -> Vec2
+field.rs: pub use grid::{GridField2, VectorGrid2}
+field.rs: pub enum FieldError
+field.rs: FieldError :: InvalidDimensions
+field.rs: FieldError :: InvalidCellSize
+field.rs: FieldError :: LengthMismatch
+field.rs: pub trait ScalarField2
+field.rs: ScalarField2 :: fn sample(&self, x_m: f64, z_m: f64) -> f64
+field.rs: pub trait VectorField2
+field.rs: VectorField2 :: fn sample(&self, x_m: f64, z_m: f64) -> Vec2
+field.rs: pub struct ConstantField2(pub f64)
+field.rs: pub struct ConstantVector2(pub Vec2)
+field.rs: pub struct FnField<F>(F)
+field.rs: pub fn from_fn<F>(f: F) -> FnField<F> where F: Fn(f64, f64) -> f64
+field.rs: pub struct FnVectorField<F>(F)
+field.rs: pub fn from_vec_fn<F>(f: F) -> FnVectorField<F> where F: Fn(f64, f64) -> Vec2
+field.rs: pub fn rasterize(field: &impl ScalarField2, width: usize, height: usize, cell_size_m: f64) -> Vec<f64>
+field.rs: pub fn rasterize_vector(field: &impl VectorField2, width: usize, height: usize, cell_size_m: f64) -> (Vec<f64>, Vec<f64>)
 lib.rs: pub mod clock
+lib.rs: pub mod field
 lib.rs: pub mod lockstep
 lib.rs: pub mod rng
 lib.rs: pub mod simulation
 lib.rs: pub mod sort
 lib.rs: pub mod timing
 lib.rs: pub use clock::{lerp, FixedClock, StepCount}
+lib.rs: pub use field::{FieldError, GridField2, ScalarField2, VectorField2, VectorGrid2}
 lib.rs: pub use lockstep::{Lockstep, Steppable}
 lib.rs: pub use rng::Rng
 lib.rs: pub use simulation::{Seconds, Simulation, Snapshot}

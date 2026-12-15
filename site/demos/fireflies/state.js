@@ -4,6 +4,21 @@
 export const FIELD_SIZE = 60.0;
 export const STEP_DT = 0.02;
 
+export const NIGHT_MODES = Object.freeze({
+  full: Object.freeze({
+    label: "Full moon (~0.2 lx)",
+    jd: 2460718.6666666665,
+  }),
+  quarter: Object.freeze({
+    label: "First quarter (~0.02 lx)",
+    jd: 2460829.6458333335,
+  }),
+  new: Object.freeze({
+    label: "New moon (~0.001 lx)",
+    jd: 2460851.6458333335,
+  }),
+});
+
 export const SCENES = Object.freeze({
   dusk: Object.freeze({
     title: "Dusk: random flickering becoming unison",
@@ -17,7 +32,9 @@ export const SCENES = Object.freeze({
     torch: false,
     torchPeriod: 1.2,
     occluder: false,
-    t: 42.3,
+    eyeLevel: true,
+    night: "full",
+    t: 40.2,
     seed: 42,
   }),
   waves: Object.freeze({
@@ -32,6 +49,8 @@ export const SCENES = Object.freeze({
     torch: false,
     torchPeriod: 1.2,
     occluder: false,
+    eyeLevel: false,
+    night: "full",
     t: 30,
     seed: 19,
   }),
@@ -47,8 +66,27 @@ export const SCENES = Object.freeze({
     torch: true,
     torchPeriod: 1.22,
     occluder: false,
-    t: 36.64,
+    eyeLevel: false,
+    night: "full",
+    t: 35.4,
     seed: 7,
+  }),
+  wall: Object.freeze({
+    title: "Dry-stone wall: two out-of-step meadows",
+    blurb:
+      "The 3D dry-stone wall matches the engine's LineOccluder bounds exactly, blocking line of sight across the centre " +
+      "so the left and right halves of the field lock into independent rhythms.",
+    count: 240,
+    epsilon: 0.015,
+    radius: 9,
+    adapt: 0.02,
+    torch: false,
+    torchPeriod: 1.2,
+    occluder: true,
+    eyeLevel: false,
+    night: "full",
+    t: 30,
+    seed: 19,
   }),
 });
 
@@ -65,6 +103,11 @@ export function effectiveRadius(r) {
   return r >= 88 ? 0.0 : r;
 }
 
+/** Resolves a night-phase key into its Julian day metadata. */
+export function nightModeFor(key) {
+  return NIGHT_MODES[key] ? key : "full";
+}
+
 /** Builds a fresh live-playing state object for a named scene preset. */
 export function stateForScene(sceneKey) {
   const key = SCENES[sceneKey] ? sceneKey : "dusk";
@@ -78,6 +121,8 @@ export function stateForScene(sceneKey) {
     torch: base.torch,
     torchPeriod: base.torchPeriod,
     occluder: base.occluder,
+    eyeLevel: base.eyeLevel,
+    night: base.night,
     seed: base.seed,
     t: base.t,
     play: true,
@@ -93,9 +138,10 @@ export function parseHash(hash) {
   const hasExplicitT = params.has("t");
   const playParam = params.get("play");
   const play = playParam !== null ? playParam === "1" || playParam === "true" : !hasExplicitT;
+  const night = params.has("night") ? nightModeFor(params.get("night")) : base.night;
   return {
     scene: sceneKey,
-    count: Math.round(clampNum(params.get("count"), 20, 400, base.count)),
+    count: Math.round(clampNum(params.get("count"), 20, 600, base.count)),
     epsilon: clampNum(params.get("epsilon"), 0, 0.08, base.epsilon),
     radius: clampNum(params.get("radius"), 6, 90, base.radius),
     adapt: clampNum(params.get("adapt"), 0, 0.2, base.adapt),
@@ -106,6 +152,10 @@ export function parseHash(hash) {
     occluder: params.has("occluder")
       ? params.get("occluder") === "1" || params.get("occluder") === "true"
       : base.occluder,
+    eyeLevel: params.has("eye")
+      ? params.get("eye") === "1" || params.get("eye") === "true"
+      : base.eyeLevel,
+    night,
     seed: Math.round(clampNum(params.get("seed"), 1, 99999, base.seed)),
     t: clampNum(params.get("t"), 0, 120, base.t),
     play,
@@ -124,6 +174,8 @@ export function formatHash(st) {
     p.set("torchPeriod", st.torchPeriod.toFixed(2));
   }
   if (st.occluder) p.set("occluder", "1");
+  if (st.eyeLevel) p.set("eye", "1");
+  if (st.night && st.night !== "full") p.set("night", nightModeFor(st.night));
   if (!st.play) {
     p.set("t", st.t.toFixed(1));
     p.set("play", "0");

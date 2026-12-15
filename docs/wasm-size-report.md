@@ -99,6 +99,8 @@
 | `simbiguity_avalanche_wasm.simd.wasm` | N/A | 217,180 | 221,500 | N/A | N/A | 199,200 | 16,200 |
 | `simbiguity_surf_wasm.wasm` | N/A | 256,671 | 264,500 | N/A | N/A | 220,000 | 34,000 |
 | `simbiguity_surf_wasm.simd.wasm` | N/A | 256,671 | 262,000 | N/A | N/A | 220,000 | 34,000 |
+| `simbiguity_fireflies_wasm.wasm` | N/A | 240,000 | 240,000 | N/A | N/A | 188,200 | 49,328 |
+| `simbiguity_fireflies_wasm.simd.wasm` | N/A | 237,432 | 239,000 | N/A | N/A | 185,635 | 49,328 |
 
 ### Contributors & unused-code flags (every budgeted file)
 
@@ -1167,6 +1169,28 @@
   - `simbiguity_surf::wave_field::compute_wave_field`
   - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`
 - **Unused / bloat flags:** links shared 3D HDR/subsurface/SkyIbl render passes, catalog materials, and core float formatting for JSON readouts
+
+#### `simbiguity_fireflies_wasm.wasm`
+- **Sections:** total 240,000 B stripped (188,200 B code, 49,328 B data)
+- **Top crates (code body):** `simbiguity_render`, `simbiguity_sky`, `simbiguity_rhythms`, `simbiguity_fireflies_wasm`, `simbiguity_colour`
+- **Top functions:**
+  - `simbiguity_render::frame::encode_inner`
+  - `<simbiguity_rhythms::fireflies::Swarm>::try_step`
+  - `simbiguity_sky::night::night_sky_jd`
+  - `simbiguity_fireflies_wasm::scene::MeadowScene::from_config`
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`
+- **Unused / bloat flags:** embeds Yale Bright Star Catalogue data table (~49 kB); avoids `core::fmt::float` via integer fixed-point JSON formatting
+
+#### `simbiguity_fireflies_wasm.simd.wasm`
+- **Sections:** total 237,432 B stripped (185,635 B code, 49,328 B data)
+- **Top crates (code body):** `simbiguity_render`, `simbiguity_sky`, `simbiguity_rhythms`, `simbiguity_fireflies_wasm`, `simbiguity_colour`
+- **Top functions:**
+  - `simbiguity_render::frame::encode_inner`
+  - `<simbiguity_rhythms::fireflies::Swarm>::try_step`
+  - `simbiguity_sky::night::night_sky_jd`
+  - `simbiguity_fireflies_wasm::scene::MeadowScene::from_config`
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`
+- **Unused / bloat flags:** embeds Yale Bright Star Catalogue data table (~49 kB); avoids `core::fmt::float` via integer fixed-point JSON formatting
 
 ## 2. What shrinks them, and at what cost
 

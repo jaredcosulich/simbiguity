@@ -2,7 +2,9 @@
 
 /** Formats all telemetry readout strings from a fireflies snapshot, state, and night-sky object. */
 export function formatReadouts(snap, state, nightSky) {
-  const lit = snap.fireflies.filter((f) => f.flash > 0.25).length;
+  const hasArray = Array.isArray(snap.fireflies);
+  const lit = hasArray ? snap.fireflies.filter((f) => f.flash > 0.25).length : (snap.lit ?? 0);
+  const total = hasArray ? snap.fireflies.length : (snap.count ?? 0);
   const regime = snap.r >= 0.9 ? "(unison)" : snap.r >= 0.45 ? "(partial)" : "(waves / drift)";
   const result = {
     order: `${snap.r.toFixed(3)} ${regime}`,
@@ -11,14 +13,15 @@ export function formatReadouts(snap, state, nightSky) {
     torch: state.torch
       ? `${(1 / state.torchPeriod).toFixed(3)} Hz (${state.torchPeriod.toFixed(2)} s)`
       : "Manual / Off",
-    lit: `${lit} / ${snap.fireflies.length}`,
+    lit: `${lit} / ${total}`,
     vis: state.radius >= 88 ? "All-to-all (∞)" : `${Math.round(state.radius)} m radius`,
     moon: null,
     skyBadge: null,
   };
   if (nightSky) {
     const pct = Math.round(nightSky.illuminatedFraction * 100);
-    result.moon = `Moon ${pct}% lit · alt ${nightSky.moonAltDeg.toFixed(1)}° · ${nightSky.horizontalLux.toFixed(3)} lx (${Math.round(nightSky.colorTempK)} K)`;
+    const evPart = Number.isFinite(nightSky.ev100) ? ` · EV ${nightSky.ev100.toFixed(1)}` : "";
+    result.moon = `Moon ${pct}% lit · alt ${nightSky.moonAltDeg.toFixed(1)}° · ${nightSky.horizontalLux.toFixed(3)} lx (${Math.round(nightSky.colorTempK)} K)${evPart}`;
     result.skyBadge = `Smoky Mountains · ${nightSky.horizontalLux.toFixed(3)} lx moonlight`;
   }
   return result;

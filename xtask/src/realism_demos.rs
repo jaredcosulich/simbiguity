@@ -7,6 +7,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use simbiguity_circuits_view::CircuitView;
+use simbiguity_fireflies_wasm::{MeadowScene, PresetKind as FireflyPreset};
 use simbiguity_house_wasm::house::HouseView;
 use simbiguity_math::{Mat4, Vec3};
 use simbiguity_physics::constraints::Ground;
@@ -251,6 +252,18 @@ pub fn build_demo(slug: &str) -> Option<CanonicalDemo> {
             })
         }
         "physics" => Some(build_physics_demo()),
+        "fireflies" => {
+            let mut v = MeadowScene::new(FireflyPreset::Dusk, 0).ok()?;
+            // Advance to the first unison flash crest at eye level under full moon.
+            let _ = v.advance(40.2);
+            v.set_eye_level(true);
+            Some(CanonicalDemo {
+                slug: "fireflies",
+                title: "Firefly Meadow at Night",
+                scene: v.scene,
+                camera: DemoCamera::FirstPerson(v.eye_cam),
+            })
+        }
         "gallery" | "material-library" => {
             let v = GalleryView::new(GalleryMode::Gallery, 1, 64).ok()?;
             Some(CanonicalDemo {
@@ -275,6 +288,7 @@ pub const CANONICAL_DEMO_SLUGS: &[&str] = &[
     "camera",
     "circuit-3d",
     "physics",
+    "fireflies",
 ];
 
 /// Parsed ceiling limits for one demo from `site/realism-floor.txt`.

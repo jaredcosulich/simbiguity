@@ -1,0 +1,180 @@
+//! Allocation-light JSON readout formatting (avoiding `core::fmt::float` in WASM)
+//! and deterministic 64-bit FNV-1a fingerprinting for the firefly meadow.
+
+use std::string::String;
+
+use simbiguity_core::Simulation;
+use simbiguity_rhythms::Swarm;
+use simbiguity_sky::night::NightSky;
+
+use crate::presets::PresetKind;
+
+/// Samples one `[time, r, flash_frac, mean_freq_hz]` history row from `swarm`.
+pub(crate) fn sample_history(swarm: &Swarm) -> [f64; 4] {
+    let order = swarm.order();
+    let flashes = swarm.flashes();
+    let lit = flashes.iter().filter(|&&f| f > 0.25).count();
+    let flash_frac = lit as f64 / (flashes.len().max(1) as f64);
+    [
+        swarm.state().time,
+        order.r,
+        flash_frac,
+        swarm.mean_frequency_hz(),
+    ]
+}
+
+/// Writes the UTF-8 JSON telemetry payload into `out` and returns its byte length.
+#[inline]
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn write_readouts_json(
+    out: &mut String,
+    preset: PresetKind,
+    swarm: &Swarm,
+    firelights: usize,
+    ev100: f64,
+    eye_level: bool,
+    night_jd: f64,
+    night: &NightSky,
+    history: &[[f64; 4]],
+) -> usize {
+    let order = swarm.order();
+    let mean_freq = swarm.mean_frequency_hz();
+    let flashes = swarm.flashes();
+    let lit = flashes.iter().filter(|&&f| f > 0.25).count();
+    let moon_illum = night.moon.phase.illuminated_fraction;
+    let moon_alt = night.moon.apparent_altitude;
+    let moon_lux = night.horizontal_lux();
+    let color_temp = night.moonlight.color_temperature;
+
+    out.clear();
+    out.push_str("{\"preset\":\"");
+    out.push_str(preset.slug());
+    out.push('"');
+    push_f64_field(out, "time", swarm.state().time, 3);
+    push_f64_field(out, "r", order.r, 4);
+    push_f64_field(out, "psi", order.psi, 4);
+    push_f64_field(out, "meanFreqHz", mean_freq, 4);
+    push_usize_field(out, "lit", lit);
+    push_usize_field(out, "count", flashes.len());
+    push_usize_field(out, "firelights", firelights);
+    push_f64_field(out, "ev100", ev100, 2);
+    out.push_str(if eye_level {
+        ",\"eyeLevel\":true"
+    } else {
+        ",\"eyeLevel\":false"
+    });
+    push_f64_field(out, "nightJd", night_jd, 4);
+    push_f64_field(out, "moonLux", moon_lux, 4);
+    push_f64_field(out, "moonAltDeg", moon_alt, 1);
+    push_f64_field(out, "moonIllum", moon_illum, 3);
+    push_f64_field(out, "colorTempK", color_temp, 0);
+    out.push_str(",\"history\":[");
+    for (i, row) in history.iter().enumerate() {
+        if i > 0 {
+            out.push(',');
+        }
+        out.push('[');
+        push_fixed(out, row[0], 2);
+        out.push(',');
+        push_fixed(out, row[1], 4);
+        out.push(',');
+        push_fixed(out, row[2], 4);
+        out.push(',');
+        push_fixed(out, row[3], 4);
+        out.push(']');
+    }
+    out.push_str("]}");
+    out.len()
+}
+
+/// Deterministic 64-bit FNV-1a fingerprint of the swarm phases, flashes,
+/// frequencies, and night-sky illuminance.
+#[inline]
+pub(crate) fn swarm_fingerprint(swarm: &Swarm, night: &NightSky) -> u64 {
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    let mix = |h: &mut u64, bits: u64| {
+        for b in bits.to_le_bytes() {
+            *h ^= u64::from(b);
+            *h = h.wrapping_mul(0x0000_0100_0000_01b3);
+        }
+    };
+    mix(&mut h, swarm.len() as u64);
+    mix(&mut h, swarm.state().time.to_bits());
+    mix(&mut h, night.horizontal_lux().to_bits());
+    for &p in swarm.phases() {
+        mix(&mut h, p.to_bits());
+    }
+    for &f in swarm.flashes() {
+        mix(&mut h, f.to_bits());
+    }
+    for &w in swarm.frequencies() {
+        mix(&mut h, w.to_bits());
+    }
+    h
+}
+
+#[inline(never)]
+fn push_f64_field(out: &mut String, key: &str, val: f64, decimals: u32) {
+    out.push_str(",\"");
+    out.push_str(key);
+    out.push_str("\":");
+    push_fixed(out, val, decimals);
+}
+
+#[inline(never)]
+fn push_usize_field(out: &mut String, key: &str, val: usize) {
+    out.push_str(",\"");
+    out.push_str(key);
+    out.push_str("\":");
+    push_u64(out, val as u64);
+}
+
+#[inline(never)]
+fn push_u64(out: &mut String, mut v: u64) {
+    let mut buf = [0u8; 20];
+    let mut i = buf.len();
+    if v == 0 {
+        out.push('0');
+        return;
+    }
+    while v > 0 {
+        i -= 1;
+        buf[i] = b'0' + (v % 10) as u8;
+        v /= 10;
+    }
+    for &b in &buf[i..] {
+        out.push(b as char);
+    }
+}
+
+#[inline(never)]
+fn push_fixed(out: &mut String, val: f64, decimals: u32) {
+    if !val.is_finite() {
+        out.push('0');
+        return;
+    }
+    let scale = match decimals {
+        0 => 1u64,
+        1 => 10,
+        2 => 100,
+        3 => 1_000,
+        _ => 10_000,
+    };
+    let neg = val < 0.0;
+    let abs_v = if neg { -val } else { val };
+    let scaled = (abs_v * scale as f64 + 0.5) as u64;
+    if neg && scaled > 0 {
+        out.push('-');
+    }
+    let whole = scaled / scale;
+    let frac = scaled % scale;
+    push_u64(out, whole);
+    if decimals > 0 {
+        out.push('.');
+        let mut div = scale / 10;
+        while div > 0 {
+            out.push((b'0' + ((frac / div) % 10) as u8) as char);
+            div /= 10;
+        }
+    }
+}

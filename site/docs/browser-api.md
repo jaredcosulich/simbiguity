@@ -608,3 +608,11 @@ kelvin, or `0` for CIE daylight (D65).
 | status | `surf_abi_version`, `surf_last_error_len`, `surf_last_error_ptr` |
 | simulation | `surf_clear_dye`, `surf_drop_dye_at_pixel`, `surf_drop_dye_default`, `surf_fingerprint`, `surf_free`, `surf_new`, `surf_orbit`, `surf_readouts`, `surf_set_camera`, `surf_set_params`, `surf_step`, `surf_text_ptr`, `surf_zoom` |
 | drawing | `surf_commands_ptr`, `surf_encode`, `surf_mesh_count`, `surf_mesh_indices_len`, `surf_mesh_indices_ptr`, `surf_mesh_surface_len`, `surf_mesh_surface_ptr`, `surf_mesh_version`, `surf_mesh_vertices_len`, `surf_mesh_vertices_ptr`, `surf_texture_count`, `surf_texture_height`, `surf_texture_pixels_len`, `surf_texture_pixels_ptr`, `surf_texture_srgb`, `surf_texture_width` |
+
+### fireflies: `simbiguity_fireflies_wasm.wasm`, `engines/fireflies.js`
+
+| Group | Exports |
+|---|---|
+| status | `fireflies_abi_version`, `fireflies_last_error_len`, `fireflies_last_error_ptr` |
+| simulation | `fireflies_advance`, `fireflies_fingerprint`, `fireflies_free`, `fireflies_mean_frequency_hz`, `fireflies_moon_lux`, `fireflies_new`, `fireflies_orbit`, `fireflies_order_r`, `fireflies_pick_torch`, `fireflies_readouts`, `fireflies_set_controls`, `fireflies_set_eye_level`, `fireflies_set_night`, `fireflies_text_ptr`, `fireflies_torch_pulse`, `fireflies_zoom` |
+| drawing | `fireflies_commands_len`, `fireflies_commands_ptr`, `fireflies_encode`, `fireflies_mesh_count`, `fireflies_mesh_indices_len`, `fireflies_mesh_indices_ptr`, `fireflies_mesh_surface_len`, `fireflies_mesh_surface_ptr`, `fireflies_mesh_version`, `fireflies_mesh_vertices_len`, `fireflies_mesh_vertices_ptr`, `fireflies_texture_count`, `fireflies_texture_height`, `fireflies_texture_pixels_len`, `fireflies_texture_pixels_ptr`, `fireflies_texture_srgb`, `fireflies_texture_width` |

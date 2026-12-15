@@ -41,6 +41,9 @@ function makeFakeDom() {
     "reset-btn",
     "torch-toggle",
     "occluder-toggle",
+    "eye-level-toggle",
+    "night-select",
+    "meadow-caption",
     "radius-slider",
     "radius-val",
     "epsilon-slider",
@@ -137,12 +140,16 @@ describe("firefliesControls", () => {
 
     els["torch-toggle"].emit("change", { target: { checked: false } });
     els["occluder-toggle"].emit("change", { target: { checked: true } });
+    els["eye-level-toggle"].emit("change", { target: { checked: false } });
+    els["night-select"].emit("change", { target: { value: "new" } });
     els["radius-slider"].emit("input", { target: { value: "14" } });
     els["epsilon-slider"].emit("input", { target: { value: "0.02" } });
     els["adapt-slider"].emit("input", { target: { value: "0.1" } });
     els["torch-period-slider"].emit("input", { target: { value: "1.1" } });
     assert.equal(state.torch, false);
     assert.equal(state.occluder, true);
+    assert.equal(state.eyeLevel, false);
+    assert.equal(state.night, "new");
     assert.equal(state.radius, 14);
     assert.equal(state.epsilon, 0.02);
     assert.equal(state.adapt, 0.1);

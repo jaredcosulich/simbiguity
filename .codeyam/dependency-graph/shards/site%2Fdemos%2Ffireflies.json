@@ -3,7 +3,7 @@
     "site/demos/fireflies/chart-view.js::drawChart": {
       "filePath": "site/demos/fireflies/chart-view.js",
       "importedBy": [
-        "site/demos/fireflies/demo.js::renderSnapshot",
+        "site/demos/fireflies/demo.js::drawFrame",
         "site/demos/fireflies/views.test.js::__file_root__"
       ],
       "imports": [],
@@ -13,7 +13,7 @@
       "filePath": "site/demos/fireflies/controls.js",
       "importedBy": [
         "site/demos/fireflies/controls.test.js::__file_root__",
-        "site/demos/fireflies/demo.js::boot"
+        "site/demos/fireflies/demo.js::__file_root__"
       ],
       "imports": [],
       "name": "showStatus"
@@ -22,12 +22,10 @@
       "filePath": "site/demos/fireflies/controls.js",
       "importedBy": [
         "site/demos/fireflies/controls.test.js::__file_root__",
-        "site/demos/fireflies/demo.js::boot",
-        "site/demos/fireflies/demo.js::initAndRender",
-        "site/demos/fireflies/demo.js::togglePlay",
-        "site/demos/fireflies/demo.js::triggerManualTorch"
+        "site/demos/fireflies/demo.js::__file_root__"
       ],
       "imports": [
+        "site/demos/fireflies/meadow-view.js::formatCameraHint",
         "site/demos/fireflies/state.js::SCENES"
       ],
       "name": "syncControls"
@@ -36,7 +34,7 @@
       "filePath": "site/demos/fireflies/controls.js",
       "importedBy": [
         "site/demos/fireflies/controls.test.js::__file_root__",
-        "site/demos/fireflies/demo.js::boot"
+        "site/demos/fireflies/demo.js::__file_root__"
       ],
       "imports": [],
       "name": "wireControls"
@@ -57,154 +55,60 @@
       "importedBy": [
         "site/demos/fireflies/index.html::__file_root__"
       ],
-      "imports": [],
-      "name": "__file_root__"
-    },
-    "site/demos/fireflies/demo.js::boot": {
-      "filePath": "site/demos/fireflies/demo.js",
-      "importedBy": [],
       "imports": [
         "site/demos/fireflies/controls.js::showStatus",
         "site/demos/fireflies/controls.js::syncControls",
         "site/demos/fireflies/controls.js::wireControls",
-        "site/demos/fireflies/demo.js::initAndRender",
-        "site/demos/fireflies/demo.js::state",
-        "site/demos/fireflies/demo.js::togglePlay",
-        "site/demos/fireflies/demo.js::triggerManualTorch",
-        "site/demos/fireflies/demo.js::updateHash",
-        "site/demos/fireflies/state.js::parseHash",
+        "site/demos/fireflies/state.js::NIGHT_MODES",
+        "site/demos/fireflies/state.js::effectiveRadius",
+        "site/demos/fireflies/state.js::formatHash",
+        "site/demos/fireflies/state.js::nightModeFor",
         "site/demos/fireflies/state.js::stateForScene",
-        "site/js/engines/rhythms.js::loadRhythms",
-        "site/js/engines/sky.js::loadSky"
+        "site/js/engines/fireflies.js::loadFireflies",
+        "site/js/orbit-input.js::bindOrbitZoom",
+        "site/js/webgl2-executor.js::WebGL2Executor"
       ],
-      "name": "boot"
+      "name": "__file_root__"
     },
     "site/demos/fireflies/demo.js::byId": {
       "filePath": "site/demos/fireflies/demo.js",
       "importedBy": [
-        "site/demos/fireflies/demo.js::renderSnapshot"
+        "site/demos/fireflies/demo.js::drawFrame"
       ],
       "imports": [],
       "name": "byId"
     },
-    "site/demos/fireflies/demo.js::initAndRender": {
+    "site/demos/fireflies/demo.js::drawFrame": {
       "filePath": "site/demos/fireflies/demo.js",
-      "importedBy": [
-        "site/demos/fireflies/demo.js::boot",
-        "site/demos/fireflies/demo.js::togglePlay"
-      ],
+      "importedBy": [],
       "imports": [
-        "site/demos/fireflies/controls.js::syncControls",
-        "site/demos/fireflies/demo.js::renderSnapshot",
-        "site/demos/fireflies/demo.js::startLoop",
-        "site/demos/fireflies/demo.js::state",
-        "site/demos/fireflies/demo.js::stopLoop",
-        "site/demos/fireflies/demo.js::updateHash",
-        "site/demos/fireflies/state.js::buildEvalArgs",
-        "site/demos/fireflies/state.js::buildLiveInitArgs"
-      ],
-      "name": "initAndRender"
-    },
-    "site/demos/fireflies/demo.js::renderSnapshot": {
-      "filePath": "site/demos/fireflies/demo.js",
-      "importedBy": [
-        "site/demos/fireflies/demo.js::initAndRender",
-        "site/demos/fireflies/demo.js::startLoop",
-        "site/demos/fireflies/demo.js::triggerManualTorch"
-      ],
-      "imports": [
+        "site/demos/circuit-3d/pointer.js::canvasSize",
         "site/demos/fireflies/chart-view.js::drawChart",
         "site/demos/fireflies/demo.js::byId",
         "site/demos/fireflies/demo.js::state",
-        "site/demos/fireflies/meadow-view.js::drawMeadow",
+        "site/demos/fireflies/demo.js::syncSceneResources",
+        "site/demos/fireflies/meadow-view.js::normalizeBridgeSnapshot",
         "site/demos/fireflies/readouts.js::renderReadouts"
       ],
-      "name": "renderSnapshot"
-    },
-    "site/demos/fireflies/demo.js::startLoop": {
-      "filePath": "site/demos/fireflies/demo.js",
-      "importedBy": [
-        "site/demos/fireflies/demo.js::initAndRender",
-        "site/demos/fireflies/demo.js::togglePlay",
-        "site/demos/fireflies/demo.js::triggerManualTorch"
-      ],
-      "imports": [
-        "site/demos/fireflies/demo.js::renderSnapshot",
-        "site/demos/fireflies/demo.js::state",
-        "site/demos/fireflies/demo.js::stopLoop",
-        "site/demos/fireflies/state.js::buildLiveStepArgs"
-      ],
-      "name": "startLoop"
+      "name": "drawFrame"
     },
     "site/demos/fireflies/demo.js::state": {
       "filePath": "site/demos/fireflies/demo.js",
       "importedBy": [
-        "site/demos/fireflies/demo.js::boot",
-        "site/demos/fireflies/demo.js::initAndRender",
-        "site/demos/fireflies/demo.js::renderSnapshot",
-        "site/demos/fireflies/demo.js::startLoop",
-        "site/demos/fireflies/demo.js::togglePlay",
-        "site/demos/fireflies/demo.js::triggerManualTorch",
-        "site/demos/fireflies/demo.js::updateHash"
+        "site/demos/fireflies/demo.js::drawFrame"
       ],
       "imports": [
         "site/demos/fireflies/state.js::parseHash"
       ],
       "name": "state"
     },
-    "site/demos/fireflies/demo.js::stopLoop": {
+    "site/demos/fireflies/demo.js::syncSceneResources": {
       "filePath": "site/demos/fireflies/demo.js",
       "importedBy": [
-        "site/demos/fireflies/demo.js::initAndRender",
-        "site/demos/fireflies/demo.js::startLoop",
-        "site/demos/fireflies/demo.js::togglePlay"
+        "site/demos/fireflies/demo.js::drawFrame"
       ],
       "imports": [],
-      "name": "stopLoop"
-    },
-    "site/demos/fireflies/demo.js::togglePlay": {
-      "filePath": "site/demos/fireflies/demo.js",
-      "importedBy": [
-        "site/demos/fireflies/demo.js::boot"
-      ],
-      "imports": [
-        "site/demos/fireflies/controls.js::syncControls",
-        "site/demos/fireflies/demo.js::initAndRender",
-        "site/demos/fireflies/demo.js::startLoop",
-        "site/demos/fireflies/demo.js::state",
-        "site/demos/fireflies/demo.js::stopLoop",
-        "site/demos/fireflies/demo.js::updateHash",
-        "site/demos/fireflies/state.js::buildLiveInitArgs"
-      ],
-      "name": "togglePlay"
-    },
-    "site/demos/fireflies/demo.js::triggerManualTorch": {
-      "filePath": "site/demos/fireflies/demo.js",
-      "importedBy": [
-        "site/demos/fireflies/demo.js::boot"
-      ],
-      "imports": [
-        "site/demos/fireflies/controls.js::syncControls",
-        "site/demos/fireflies/demo.js::renderSnapshot",
-        "site/demos/fireflies/demo.js::startLoop",
-        "site/demos/fireflies/demo.js::state",
-        "site/demos/fireflies/state.js::__file_root__",
-        "site/demos/fireflies/state.js::buildLiveInitArgs"
-      ],
-      "name": "triggerManualTorch"
-    },
-    "site/demos/fireflies/demo.js::updateHash": {
-      "filePath": "site/demos/fireflies/demo.js",
-      "importedBy": [
-        "site/demos/fireflies/demo.js::boot",
-        "site/demos/fireflies/demo.js::initAndRender",
-        "site/demos/fireflies/demo.js::togglePlay"
-      ],
-      "imports": [
-        "site/demos/fireflies/demo.js::state",
-        "site/demos/fireflies/state.js::formatHash"
-      ],
-      "name": "updateHash"
+      "name": "syncSceneResources"
     },
     "site/demos/fireflies/index.html::__file_root__": {
       "filePath": "site/demos/fireflies/index.html",
@@ -214,55 +118,31 @@
       ],
       "name": "__file_root__"
     },
-    "site/demos/fireflies/meadow-view.js::drawFieldOverlays": {
+    "site/demos/fireflies/meadow-view.js::formatCameraHint": {
       "filePath": "site/demos/fireflies/meadow-view.js",
       "importedBy": [
-        "site/demos/fireflies/meadow-view.js::drawMeadow",
+        "site/demos/fireflies/controls.js::syncControls",
         "site/demos/fireflies/views.test.js::__file_root__"
       ],
       "imports": [],
-      "name": "drawFieldOverlays"
+      "name": "formatCameraHint"
     },
-    "site/demos/fireflies/meadow-view.js::drawFireflies": {
+    "site/demos/fireflies/meadow-view.js::moonPhaseLabel": {
       "filePath": "site/demos/fireflies/meadow-view.js",
       "importedBy": [
-        "site/demos/fireflies/meadow-view.js::drawMeadow",
         "site/demos/fireflies/views.test.js::__file_root__"
       ],
       "imports": [],
-      "name": "drawFireflies"
+      "name": "moonPhaseLabel"
     },
-    "site/demos/fireflies/meadow-view.js::drawMeadow": {
+    "site/demos/fireflies/meadow-view.js::normalizeBridgeSnapshot": {
       "filePath": "site/demos/fireflies/meadow-view.js",
       "importedBy": [
-        "site/demos/fireflies/demo.js::renderSnapshot",
-        "site/demos/fireflies/views.test.js::__file_root__"
-      ],
-      "imports": [
-        "site/demos/fireflies/meadow-view.js::drawFieldOverlays",
-        "site/demos/fireflies/meadow-view.js::drawFireflies",
-        "site/demos/fireflies/meadow-view.js::drawNightSky",
-        "site/demos/fireflies/meadow-view.js::projectFirefly"
-      ],
-      "name": "drawMeadow"
-    },
-    "site/demos/fireflies/meadow-view.js::drawNightSky": {
-      "filePath": "site/demos/fireflies/meadow-view.js",
-      "importedBy": [
-        "site/demos/fireflies/meadow-view.js::drawMeadow",
+        "site/demos/fireflies/demo.js::drawFrame",
         "site/demos/fireflies/views.test.js::__file_root__"
       ],
       "imports": [],
-      "name": "drawNightSky"
-    },
-    "site/demos/fireflies/meadow-view.js::projectFirefly": {
-      "filePath": "site/demos/fireflies/meadow-view.js",
-      "importedBy": [
-        "site/demos/fireflies/meadow-view.js::drawMeadow",
-        "site/demos/fireflies/views.test.js::__file_root__"
-      ],
-      "imports": [],
-      "name": "projectFirefly"
+      "name": "normalizeBridgeSnapshot"
     },
     "site/demos/fireflies/readouts.js::formatReadouts": {
       "filePath": "site/demos/fireflies/readouts.js",
@@ -276,7 +156,7 @@
     "site/demos/fireflies/readouts.js::renderReadouts": {
       "filePath": "site/demos/fireflies/readouts.js",
       "importedBy": [
-        "site/demos/fireflies/demo.js::renderSnapshot",
+        "site/demos/fireflies/demo.js::drawFrame",
         "site/demos/fireflies/readouts.test.js::__file_root__"
       ],
       "imports": [
@@ -293,6 +173,16 @@
       ],
       "name": "__file_root__"
     },
+    "site/demos/fireflies/state.js::NIGHT_MODES": {
+      "filePath": "site/demos/fireflies/state.js",
+      "importedBy": [
+        "site/demos/fireflies/demo.js::__file_root__",
+        "site/demos/fireflies/state.js::nightModeFor",
+        "site/demos/fireflies/state.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "NIGHT_MODES"
+    },
     "site/demos/fireflies/state.js::SCENES": {
       "filePath": "site/demos/fireflies/state.js",
       "importedBy": [
@@ -307,7 +197,6 @@
     "site/demos/fireflies/state.js::__file_root__": {
       "filePath": "site/demos/fireflies/state.js",
       "importedBy": [
-        "site/demos/fireflies/demo.js::triggerManualTorch",
         "site/demos/fireflies/state.test.js::__file_root__"
       ],
       "imports": [],
@@ -316,7 +205,6 @@
     "site/demos/fireflies/state.js::buildEvalArgs": {
       "filePath": "site/demos/fireflies/state.js",
       "importedBy": [
-        "site/demos/fireflies/demo.js::initAndRender",
         "site/demos/fireflies/state.test.js::__file_root__"
       ],
       "imports": [
@@ -327,9 +215,6 @@
     "site/demos/fireflies/state.js::buildLiveInitArgs": {
       "filePath": "site/demos/fireflies/state.js",
       "importedBy": [
-        "site/demos/fireflies/demo.js::initAndRender",
-        "site/demos/fireflies/demo.js::togglePlay",
-        "site/demos/fireflies/demo.js::triggerManualTorch",
         "site/demos/fireflies/state.test.js::__file_root__"
       ],
       "imports": [
@@ -340,7 +225,6 @@
     "site/demos/fireflies/state.js::buildLiveStepArgs": {
       "filePath": "site/demos/fireflies/state.js",
       "importedBy": [
-        "site/demos/fireflies/demo.js::startLoop",
         "site/demos/fireflies/state.test.js::__file_root__"
       ],
       "imports": [
@@ -360,6 +244,7 @@
     "site/demos/fireflies/state.js::effectiveRadius": {
       "filePath": "site/demos/fireflies/state.js",
       "importedBy": [
+        "site/demos/fireflies/demo.js::__file_root__",
         "site/demos/fireflies/state.js::buildEvalArgs",
         "site/demos/fireflies/state.js::buildLiveInitArgs",
         "site/demos/fireflies/state.js::buildLiveStepArgs",
@@ -371,22 +256,37 @@
     "site/demos/fireflies/state.js::formatHash": {
       "filePath": "site/demos/fireflies/state.js",
       "importedBy": [
-        "site/demos/fireflies/demo.js::updateHash",
+        "site/demos/fireflies/demo.js::__file_root__",
         "site/demos/fireflies/state.test.js::__file_root__"
       ],
-      "imports": [],
+      "imports": [
+        "site/demos/fireflies/state.js::nightModeFor"
+      ],
       "name": "formatHash"
+    },
+    "site/demos/fireflies/state.js::nightModeFor": {
+      "filePath": "site/demos/fireflies/state.js",
+      "importedBy": [
+        "site/demos/fireflies/demo.js::__file_root__",
+        "site/demos/fireflies/state.js::formatHash",
+        "site/demos/fireflies/state.js::parseHash",
+        "site/demos/fireflies/state.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/fireflies/state.js::NIGHT_MODES"
+      ],
+      "name": "nightModeFor"
     },
     "site/demos/fireflies/state.js::parseHash": {
       "filePath": "site/demos/fireflies/state.js",
       "importedBy": [
-        "site/demos/fireflies/demo.js::boot",
         "site/demos/fireflies/demo.js::state",
         "site/demos/fireflies/state.test.js::__file_root__"
       ],
       "imports": [
         "site/demos/fireflies/state.js::SCENES",
-        "site/demos/fireflies/state.js::clampNum"
+        "site/demos/fireflies/state.js::clampNum",
+        "site/demos/fireflies/state.js::nightModeFor"
       ],
       "name": "parseHash"
     },
@@ -394,7 +294,7 @@
       "filePath": "site/demos/fireflies/state.js",
       "importedBy": [
         "site/demos/fireflies/controls.test.js::__file_root__",
-        "site/demos/fireflies/demo.js::boot",
+        "site/demos/fireflies/demo.js::__file_root__",
         "site/demos/fireflies/state.test.js::__file_root__"
       ],
       "imports": [
@@ -406,6 +306,7 @@
       "filePath": "site/demos/fireflies/state.test.js",
       "importedBy": [],
       "imports": [
+        "site/demos/fireflies/state.js::NIGHT_MODES",
         "site/demos/fireflies/state.js::SCENES",
         "site/demos/fireflies/state.js::__file_root__",
         "site/demos/fireflies/state.js::buildEvalArgs",
@@ -414,6 +315,7 @@
         "site/demos/fireflies/state.js::clampNum",
         "site/demos/fireflies/state.js::effectiveRadius",
         "site/demos/fireflies/state.js::formatHash",
+        "site/demos/fireflies/state.js::nightModeFor",
         "site/demos/fireflies/state.js::parseHash",
         "site/demos/fireflies/state.js::stateForScene"
       ],
@@ -424,11 +326,9 @@
       "importedBy": [],
       "imports": [
         "site/demos/fireflies/chart-view.js::drawChart",
-        "site/demos/fireflies/meadow-view.js::drawFieldOverlays",
-        "site/demos/fireflies/meadow-view.js::drawFireflies",
-        "site/demos/fireflies/meadow-view.js::drawMeadow",
-        "site/demos/fireflies/meadow-view.js::drawNightSky",
-        "site/demos/fireflies/meadow-view.js::projectFirefly"
+        "site/demos/fireflies/meadow-view.js::formatCameraHint",
+        "site/demos/fireflies/meadow-view.js::moonPhaseLabel",
+        "site/demos/fireflies/meadow-view.js::normalizeBridgeSnapshot"
       ],
       "name": "__file_root__"
     }
@@ -447,6 +347,7 @@
         "site/demos/fireflies/demo.js"
       ],
       "imports": [
+        "site/demos/fireflies/meadow-view.js",
         "site/demos/fireflies/state.js"
       ]
     },
@@ -462,13 +363,15 @@
         "site/demos/fireflies/index.html"
       ],
       "imports": [
+        "site/demos/circuit-3d/pointer.js",
         "site/demos/fireflies/chart-view.js",
         "site/demos/fireflies/controls.js",
         "site/demos/fireflies/meadow-view.js",
         "site/demos/fireflies/readouts.js",
         "site/demos/fireflies/state.js",
-        "site/js/engines/rhythms.js",
-        "site/js/engines/sky.js"
+        "site/js/engines/fireflies.js",
+        "site/js/orbit-input.js",
+        "site/js/webgl2-executor.js"
       ]
     },
     "site/demos/fireflies/index.html": {
@@ -479,6 +382,7 @@
     },
     "site/demos/fireflies/meadow-view.js": {
       "importedBy": [
+        "site/demos/fireflies/controls.js",
         "site/demos/fireflies/demo.js",
         "site/demos/fireflies/views.test.js"
       ],

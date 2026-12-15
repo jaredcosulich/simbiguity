@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import {
   FIELD_SIZE,
+  NIGHT_MODES,
   SCENES,
   STEP_DT,
   buildEvalArgs,
@@ -11,6 +12,7 @@ import {
   clampNum,
   effectiveRadius,
   formatHash,
+  nightModeFor,
   parseHash,
   stateForScene,
 } from "./state.js";
@@ -91,5 +93,21 @@ describe("firefliesState", () => {
     assert.equal(stepArgs.torchEnabled, true);
     assert.equal(stepArgs.steps, 4);
     assert.equal(stepArgs.dt, STEP_DT);
+  });
+
+  // Resolves valid night phase keys and round-trips eye-level and moon-phase flags in URL hashes.
+  it("resolves night modes and round-trips eye level and moon phase hash params", () => {
+    assert.equal(nightModeFor("new"), "new");
+    assert.equal(nightModeFor("quarter"), "quarter");
+    assert.equal(nightModeFor("invalid"), "full");
+    assert.ok(NIGHT_MODES.full.jd > 2460000);
+
+    const st = { ...stateForScene("wall"), eyeLevel: true, night: "new", play: false, t: 30 };
+    const hash = formatHash(st);
+    assert.ok(hash.includes("eye=1"));
+    assert.ok(hash.includes("night=new"));
+    const parsed = parseHash(hash);
+    assert.equal(parsed.eyeLevel, true);
+    assert.equal(parsed.night, "new");
   });
 });

@@ -104,7 +104,17 @@
       border-radius: 8px;
       border: 1px solid var(--border);
     }
-    #meadow-canvas { aspect-ratio: 16 / 10; background: #070d1c; cursor: pointer; }
+    #meadow-canvas { aspect-ratio: 16 / 10; background: #03060e; cursor: grab; touch-action: none; }
+    #meadow-canvas:active { cursor: grabbing; }
+    select {
+      font: inherit;
+      font-size: 0.83rem;
+      padding: 0.28rem 0.55rem;
+      border-radius: 6px;
+      border: 1px solid #c9c6bd;
+      background: var(--card);
+      color: var(--ink);
+    }
     #chart-canvas { aspect-ratio: 16 / 9; background: #fafaf7; }
 
     .side-col { display: flex; flex-direction: column; gap: 0.65rem; }
@@ -163,17 +173,18 @@
     <a class="back-link" href="../../">← All simbiguity demos</a>
   </header>
   <p class="lede">
-    Each firefly charges along Mirollo &amp; Strogatz's (1990) concave state curve and nudges neighbours forward when it flashes.
-    Wide sight locks the whole meadow into unison; short sight turns synchrony into travelling waves of light; Ermentrout's (1991)
-    frequency adaptation lets a flashing torch lead the swarm — lit by real Krisciunas–Schaefer moonlight from <code>simbiguity-sky</code>.
+    Stand at eye level or orbit above a photorealistic moonlit Smoky Mountains meadow of 40,000 grass blades, conifers, and a dry-stone wall.
+    Mirollo &amp; Strogatz (1990) pulse-coupled fireflies emit 562 nm HDR bioluminescent flashes with dual-filter bloom and dynamic cluster firelight,
+    while CIE mesopic night vision drains colour from the Krisciunas–Schaefer moonlit meadow.
   </p>
 
-  <div id="status-msg">Loading fireflies &amp; night-sky WebAssembly engines…</div>
+  <div id="status-msg">Loading 3D firefly meadow WebAssembly &amp; WebGL2 renderer…</div>
 
   <nav class="tabs" role="tablist" aria-label="Firefly scenarios">
     <button type="button" role="tab" data-scene="dusk" aria-selected="true">Dusk: random to unison</button>
     <button type="button" role="tab" data-scene="waves" aria-selected="false">Short visibility: travelling waves</button>
     <button type="button" role="tab" data-scene="torch" aria-selected="false">Torch leader (Ermentrout)</button>
+    <button type="button" role="tab" data-scene="wall" aria-selected="false">Dry-stone wall occluder</button>
   </nav>
 
   <section class="panel">
@@ -187,7 +198,7 @@
       <div>
         <canvas id="meadow-canvas" width="720" height="450" aria-label="Moonlit firefly meadow"></canvas>
         <p class="caption" id="meadow-caption">
-          Click the meadow or press <strong>Space</strong> to send a manual torch flash across the field.
+          Drag to orbit or look around, scroll to zoom, click the meadow to place an amber torch, or press <strong>Space</strong>.
         </p>
       </div>
 
@@ -237,6 +248,18 @@
       <label class="check-label">
         <input type="checkbox" id="occluder-toggle">
         Stone wall occluder
+      </label>
+      <label class="check-label">
+        <input type="checkbox" id="eye-level-toggle" checked>
+        Eye level in grass
+      </label>
+      <label class="check-label">
+        Moon phase
+        <select id="night-select" aria-label="Moon phase">
+          <option value="full">Full moon (~0.2 lx)</option>
+          <option value="quarter">First quarter (~0.02 lx)</option>
+          <option value="new">New moon (~0.001 lx)</option>
+        </select>
       </label>
     </div>
 

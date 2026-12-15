@@ -3,31 +3,24 @@ import assert from "node:assert/strict";
 
 import { drawChart } from "./chart-view.js";
 import {
-  drawFieldOverlays,
-  drawFireflies,
-  drawMeadow,
-  drawNightSky,
-  projectFirefly,
+  formatCameraHint,
+  moonPhaseLabel,
+  normalizeBridgeSnapshot,
 } from "./meadow-view.js";
 
-function makeFakeCanvas(width = 720, height = 450) {
+function makeFakeCanvas(width = 420, height = 236) {
   const ops = [];
-  const grad = () => ({ addColorStop: () => {} });
   const ctx = {
     fillStyle: "",
     strokeStyle: "",
     lineWidth: 1,
     font: "",
     textAlign: "left",
-    createLinearGradient: grad,
-    createRadialGradient: grad,
     fillRect: (...a) => ops.push(["fillRect", ...a]),
     beginPath: () => ops.push(["beginPath"]),
     closePath: () => ops.push(["closePath"]),
     moveTo: (...a) => ops.push(["moveTo", ...a]),
     lineTo: (...a) => ops.push(["lineTo", ...a]),
-    arc: (...a) => ops.push(["arc", ...a]),
-    ellipse: (...a) => ops.push(["ellipse", ...a]),
     fill: () => ops.push(["fill"]),
     stroke: () => ops.push(["stroke"]),
     fillText: (text) => ops.push(["fillText", text]),
@@ -39,71 +32,43 @@ function makeFakeCanvas(width = 720, height = 450) {
 }
 
 describe("firefliesViews", () => {
-  // Projects near fireflies lower and larger than far fireflies along perspective depth.
-  it("projects 3d meadow coordinates with perspective scaling", () => {
-    const far = projectFirefly(10, 1.0, -25, 60, 720, 450, 153);
-    const near = projectFirefly(10, 1.0, 25, 60, 720, 450, 153);
-    assert.ok(near.scale > far.scale);
-    assert.ok(near.sy > far.sy);
-    assert.ok(near.sx > far.sx);
-  });
-
-  // Draws the complete moonlit meadow with finite visibility ring, stone wall occluder, and torch beam.
-  it("draws meadow scene with overlays firefly halos and torch beam", () => {
-    const canvas = makeFakeCanvas(720, 450);
-    const snap = {
-      fieldSize: 60,
-      torchFlash: 0.85,
-      fireflies: [
-        { x: -10, y: 1.2, z: -15, phase: 0.2, flash: 0.0, freqHz: 1.0 },
-        { x: 10, y: 1.5, z: 12, phase: 0.9, flash: 0.95, freqHz: 1.0 },
+  // Normalises raw 3D bridge JSON readouts into chart history and night-sky telemetry shapes.
+  it("normalises 3d bridge readouts into snapshot and night sky telemetry", () => {
+    const { snap, nightSky } = normalizeBridgeSnapshot({
+      time: 40.2,
+      r: 0.998,
+      psi: 1.2,
+      meanFreqHz: 1.01,
+      lit: 180,
+      count: 180,
+      firelights: 7,
+      ev100: -2.3,
+      moonIllum: 0.998,
+      moonAltDeg: 62.6,
+      moonLux: 0.2,
+      colorTempK: 4943,
+      history: [
+        [0, 0.1, 0.05, 1.0],
+        [40.2, 0.998, 1.0, 1.01],
       ],
-    };
-    const state = { radius: 9, occluder: true, torch: true, torchPeriod: 1.22 };
-    const sky = { horizontalLux: 0.08, moonAltDeg: 28.0 };
-
-    drawMeadow(canvas, snap, state, sky, 0.5);
-    const texts = canvas.ops.filter((o) => o[0] === "fillText").map((o) => o[1]);
-    assert.ok(texts.some((t) => t.includes("sight R = 9 m")));
-    assert.ok(texts.some((t) => t.includes("Stone wall occluder")));
-    assert.ok(texts.some((t) => t.includes("TORCH")));
-    assert.ok(canvas.ops.some((o) => o[0] === "ellipse"));
+    });
+    assert.equal(snap.lit, 180);
+    assert.equal(snap.count, 180);
+    assert.equal(snap.firelights, 7);
+    assert.equal(snap.history.length, 2);
+    assert.equal(snap.history[1].flashFraction, 1.0);
+    assert.equal(nightSky.horizontalLux, 0.2);
+    assert.equal(nightSky.ev100, -2.3);
   });
 
-  // Exercises each meadow layer helper directly to verify sky, overlays, and firefly halos.
-  it("draws night sky overlays and fireflies independently", () => {
-    const skyCanvas = makeFakeCanvas(720, 450);
-    drawNightSky(skyCanvas.getContext("2d"), 720, 450, 153, { horizontalLux: 0.1, moonAltDeg: 30 });
-    assert.ok(skyCanvas.ops.some((o) => o[0] === "fillRect"));
-    assert.ok(skyCanvas.ops.some((o) => o[0] === "arc"));
-
-    const overlayCanvas = makeFakeCanvas(720, 450);
-    const project = (x, y, z) => projectFirefly(x, y, z, 60, 720, 450, 153);
-    drawFieldOverlays(
-      overlayCanvas.getContext("2d"),
-      720,
-      450,
-      153,
-      { fieldSize: 60, torchFlash: 0.7 },
-      { radius: 10, occluder: true, torch: true, torchPeriod: 1.2 },
-      0.0,
-      project,
-    );
-    assert.ok(overlayCanvas.ops.some((o) => o[0] === "ellipse"));
-
-    const ffCanvas = makeFakeCanvas(720, 450);
-    drawFireflies(
-      ffCanvas.getContext("2d"),
-      {
-        fireflies: [
-          { x: 0, y: 1.0, z: 0, phase: 0.5, flash: 0.9 },
-          { x: 5, y: 1.0, z: -5, phase: 0.1, flash: 0.0 },
-        ],
-      },
-      project,
-    );
-    const arcs = ffCanvas.ops.filter((o) => o[0] === "arc");
-    assert.equal(arcs.length, 3);
+  // Formats camera interaction hints and moon-phase labels across eye-level, orbit, and lunar phases.
+  it("formats camera hints and moon phase badges", () => {
+    assert.ok(formatCameraHint(true).includes("Eye level"));
+    assert.ok(formatCameraHint(false).includes("Hillside orbit"));
+    assert.ok(moonPhaseLabel({ illuminatedFraction: 0.99, horizontalLux: 0.2 }).includes("Full moon"));
+    assert.ok(moonPhaseLabel({ illuminatedFraction: 0.5, horizontalLux: 0.02 }).includes("Quarter moon"));
+    assert.ok(moonPhaseLabel({ illuminatedFraction: 0.01, horizontalLux: 0.001 }).includes("New moon"));
+    assert.equal(moonPhaseLabel(null), "Smoky Mountains · Moonlight");
   });
 
   // Draws the order parameter, lit fraction, and optional torch frequency series onto the chart canvas.

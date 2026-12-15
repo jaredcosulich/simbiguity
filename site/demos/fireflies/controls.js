@@ -1,5 +1,6 @@
 // DOM control synchronisation, status banner, and event wiring for the Fireflies demo.
 
+import { formatCameraHint } from "./meadow-view.js";
 import { SCENES } from "./state.js";
 
 /** Shows or hides the loading/error status banner. */
@@ -28,6 +29,15 @@ export function syncControls(doc, state) {
   byId("torch-toggle").checked = state.torch;
   byId("occluder-toggle").checked = state.occluder;
 
+  const eyeToggle = byId("eye-level-toggle");
+  if (eyeToggle) eyeToggle.checked = Boolean(state.eyeLevel);
+
+  const nightSelect = byId("night-select");
+  if (nightSelect && state.night) nightSelect.value = state.night;
+
+  const caption = byId("meadow-caption");
+  if (caption) caption.textContent = formatCameraHint(Boolean(state.eyeLevel));
+
   byId("radius-slider").value = String(state.radius);
   byId("radius-val").textContent = state.radius >= 88 ? "All" : `${Math.round(state.radius)} m`;
 
@@ -50,7 +60,12 @@ export function wireControls(doc, win, callbacks) {
   }
   byId("play-btn").addEventListener("click", () => callbacks.onTogglePlay());
   byId("pulse-btn").addEventListener("click", () => callbacks.onManualTorch());
-  byId("meadow-canvas").addEventListener("click", () => callbacks.onManualTorch());
+  if (!callbacks.skipCanvasClick) {
+    byId("meadow-canvas").addEventListener("click", (e) => {
+      if (callbacks.onCanvasClick) callbacks.onCanvasClick(e);
+      else callbacks.onManualTorch();
+    });
+  }
   byId("reset-btn").addEventListener("click", () => callbacks.onReset());
 
   byId("torch-toggle").addEventListener("change", (e) => {
@@ -58,6 +73,12 @@ export function wireControls(doc, win, callbacks) {
   });
   byId("occluder-toggle").addEventListener("change", (e) => {
     callbacks.onParamChange("occluder", Boolean(e.target.checked));
+  });
+  byId("eye-level-toggle")?.addEventListener("change", (e) => {
+    callbacks.onParamChange("eyeLevel", Boolean(e.target.checked));
+  });
+  byId("night-select")?.addEventListener("change", (e) => {
+    callbacks.onParamChange("night", e.target.value);
   });
   byId("radius-slider").addEventListener("input", (e) => {
     callbacks.onParamChange("radius", Number(e.target.value));

@@ -107,7 +107,8 @@ fn kasiski_trigram_votes(letters: &[u8], max_k: usize) -> ([usize; 21], usize) {
                     let dist = j - i;
                     let mut d = 2usize;
                     while d <= max_k {
-                        if dist.is_multiple_of(d) {
+                        #[allow(clippy::manual_is_multiple_of)]
+                        if dist % d == 0 {
                             votes[d] += 1;
                             if votes[d] > max_votes {
                                 max_votes = votes[d];
@@ -154,7 +155,8 @@ fn select_key_length(
 
     let mut d = 1usize;
     while d < best_k {
-        if best_k.is_multiple_of(d) && ics[d] >= threshold {
+        #[allow(clippy::manual_is_multiple_of)]
+        if best_k % d == 0 && ics[d] >= threshold {
             return d;
         }
         d += 1;

@@ -1,0 +1,1231 @@
+{
+  "entities": {
+    "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater-wasm/src/geometry.rs::build_karst_conduit_tubes",
+        "crates/simbiguity-groundwater-wasm/src/geometry.rs::build_preset_meshes",
+        "crates/simbiguity-groundwater-wasm/src/presets.rs::build_preset_models",
+        "crates/simbiguity-groundwater-wasm/src/readouts.rs::format_readouts_and_section",
+        "crates/simbiguity-groundwater-wasm/src/readouts.rs::pack_section_buffer",
+        "crates/simbiguity-groundwater-wasm/src/scene.rs::GroundwaterView",
+        "crates/simbiguity-groundwater-wasm/src/scene.rs::GroundwaterView::karst",
+        "crates/simbiguity-groundwater-wasm/src/textures.rs::bake_cutface_texture",
+        "crates/simbiguity-groundwater-wasm/src/textures.rs::bake_hillside_cutface",
+        "crates/simbiguity-groundwater-wasm/src/textures.rs::overlay_karst_conduits",
+        "crates/simbiguity-groundwater/examples/groundwater_quickstart.rs::run",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::config",
+        "crates/simbiguity-groundwater/src/lib.rs::GroundwaterSim",
+        "crates/simbiguity-groundwater/src/lib.rs::GroundwaterSim::karst_mut",
+        "crates/simbiguity-groundwater/src/lib.rs::GroundwaterSim::new",
+        "crates/simbiguity-groundwater/src/lib.rs::GroundwaterSim::state",
+        "crates/simbiguity-groundwater/src/lib.rs::GroundwaterState",
+        "crates/simbiguity-groundwater/src/lib.rs::GroundwaterState::karst",
+        "crates/simbiguity-groundwater/tests/acceptance.rs::karst_breakthrough_flow_gain",
+        "crates/simbiguity-groundwater/tests/acceptance.rs::karst_speleothem_and_sim_accessors_work_end_to_end",
+        "crates/simbiguity/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-groundwater/src/carbonate.rs::calcite_solubility_open_system",
+        "crates/simbiguity-groundwater/src/dissolution.rs::SECONDS_PER_YEAR",
+        "crates/simbiguity-groundwater/src/dissolution.rs::wall_retreat_m_per_s",
+        "crates/simbiguity-groundwater/src/error.rs::GroundwaterError",
+        "crates/simbiguity-groundwater/src/error.rs::check_finite",
+        "crates/simbiguity-groundwater/src/error.rs::check_non_negative",
+        "crates/simbiguity-groundwater/src/error.rs::check_positive",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::adj",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::aperture_at",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::c_eq_mol_m3",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::cached_sym",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::config",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::equilibrium_ca_mol_m3",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::flow_gain",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::max_aperture",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::new",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::nx",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::ny",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::rebuild_adj",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::restore",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::set_soil_pco2",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::snapshot",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::step_years",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::breakthrough_year",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::config",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::edges",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::elapsed_years",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::initial_outlet_discharge",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::node_ca_mol_m3",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::node_heads",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::outlet_discharge",
+        "crates/simbiguity-groundwater/src/karst/types.rs::FractureEdge",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstSnapshot",
+        "crates/simbiguity-math/src/float.rs::exp",
+        "crates/simbiguity-math/src/sparse.rs::SymbolicLu"
+      ],
+      "name": "KarstNetwork"
+    },
+    "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::adj": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::aperture_at",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::config",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::new",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::rebuild_adj"
+      ],
+      "imports": [],
+      "name": "KarstNetwork::adj"
+    },
+    "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::aperture_at": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork"
+      ],
+      "imports": [
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::adj",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::config",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::nx",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::ny",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::config",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::edges"
+      ],
+      "inherentMethod": true,
+      "name": "KarstNetwork::aperture_at",
+      "namedMethods": [
+        "fold",
+        "iter",
+        "map",
+        "max"
+      ]
+    },
+    "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::c_eq_mol_m3": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::config",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::equilibrium_ca_mol_m3",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::new",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::restore",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::set_soil_pco2",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::snapshot"
+      ],
+      "imports": [],
+      "name": "KarstNetwork::c_eq_mol_m3"
+    },
+    "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::cached_sym": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::config",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::new",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::restore"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/sparse.rs::SymbolicLu"
+      ],
+      "name": "KarstNetwork::cached_sym"
+    },
+    "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::config": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::aperture_at",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::new",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::nx",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::ny",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::rebuild_adj",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::restore",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::set_soil_pco2",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::snapshot",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::step_years",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::config"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-groundwater/src/carbonate.rs::calcite_solubility_open_system",
+        "crates/simbiguity-groundwater/src/error.rs::GroundwaterError",
+        "crates/simbiguity-groundwater/src/error.rs::check_finite",
+        "crates/simbiguity-groundwater/src/error.rs::check_non_negative",
+        "crates/simbiguity-groundwater/src/error.rs::check_positive",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::adj",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::c_eq_mol_m3",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::cached_sym",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::new",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::nx",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::ny",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::breakthrough_year",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::config",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::edges",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::elapsed_years",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::initial_outlet_discharge",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::node_ca_mol_m3",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::node_heads",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::outlet_discharge",
+        "crates/simbiguity-groundwater/src/karst/types.rs::FractureEdge",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig",
+        "crates/simbiguity-math/src/float.rs::exp",
+        "crates/simbiguity-math/src/sparse.rs::SymbolicLu"
+      ],
+      "inherentMethod": true,
+      "name": "KarstNetwork::config"
+    },
+    "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::equilibrium_ca_mol_m3": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork"
+      ],
+      "imports": [
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::c_eq_mol_m3"
+      ],
+      "inherentMethod": true,
+      "name": "KarstNetwork::equilibrium_ca_mol_m3"
+    },
+    "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::flow_gain": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::step_years"
+      ],
+      "imports": [
+        "crates/simbiguity-groundwater/src/karst/mod.rs::initial_outlet_discharge",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::outlet_discharge"
+      ],
+      "inherentMethod": true,
+      "name": "KarstNetwork::flow_gain"
+    },
+    "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::max_aperture": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork"
+      ],
+      "imports": [
+        "crates/simbiguity-groundwater/src/karst/mod.rs::edges"
+      ],
+      "inherentMethod": true,
+      "name": "KarstNetwork::max_aperture",
+      "namedMethods": [
+        "fold",
+        "iter",
+        "map",
+        "max"
+      ]
+    },
+    "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::new": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::config",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::rebuild_adj"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-groundwater/src/carbonate.rs::calcite_solubility_open_system",
+        "crates/simbiguity-groundwater/src/error.rs::GroundwaterError",
+        "crates/simbiguity-groundwater/src/error.rs::check_finite",
+        "crates/simbiguity-groundwater/src/error.rs::check_non_negative",
+        "crates/simbiguity-groundwater/src/error.rs::check_positive",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::adj",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::c_eq_mol_m3",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::cached_sym",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::config",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::nx",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::ny",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::breakthrough_year",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::config",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::edges",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::elapsed_years",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::initial_outlet_discharge",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::node_ca_mol_m3",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::node_heads",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::outlet_discharge",
+        "crates/simbiguity-groundwater/src/karst/types.rs::FractureEdge",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig",
+        "crates/simbiguity-math/src/float.rs::exp"
+      ],
+      "inherentMethod": true,
+      "name": "KarstNetwork::new",
+      "namedMethods": [
+        "clamp",
+        "exp",
+        "is_finite",
+        "len",
+        "new",
+        "normal_with",
+        "push",
+        "saturating_sub",
+        "solve_hydraulics"
+      ]
+    },
+    "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::nx": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::aperture_at",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::config",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::new",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::rebuild_adj"
+      ],
+      "imports": [
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::config",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::config"
+      ],
+      "inherentMethod": true,
+      "name": "KarstNetwork::nx"
+    },
+    "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::ny": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::aperture_at",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::config",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::new",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::rebuild_adj"
+      ],
+      "imports": [
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::config",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::config"
+      ],
+      "inherentMethod": true,
+      "name": "KarstNetwork::ny"
+    },
+    "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::rebuild_adj": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::restore"
+      ],
+      "imports": [
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::adj",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::config",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::new",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::nx",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::ny",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::config",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::edges"
+      ],
+      "inherentMethod": true,
+      "name": "KarstNetwork::rebuild_adj",
+      "namedMethods": [
+        "enumerate",
+        "iter",
+        "new",
+        "push"
+      ]
+    },
+    "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::restore": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork"
+      ],
+      "imports": [
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::c_eq_mol_m3",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::cached_sym",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::config",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::rebuild_adj",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::breakthrough_year",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::config",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::edges",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::elapsed_years",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::initial_outlet_discharge",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::node_ca_mol_m3",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::node_heads",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::outlet_discharge",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstSnapshot"
+      ],
+      "inherentMethod": true,
+      "name": "KarstNetwork::restore",
+      "namedMethods": [
+        "clone",
+        "rebuild_adj"
+      ]
+    },
+    "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::set_soil_pco2": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork"
+      ],
+      "imports": [
+        "crates/simbiguity-groundwater/src/carbonate.rs::calcite_solubility_open_system",
+        "crates/simbiguity-groundwater/src/error.rs::GroundwaterError",
+        "crates/simbiguity-groundwater/src/error.rs::check_positive",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::c_eq_mol_m3",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::config",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::config"
+      ],
+      "inherentMethod": true,
+      "name": "KarstNetwork::set_soil_pco2"
+    },
+    "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::snapshot": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork"
+      ],
+      "imports": [
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::c_eq_mol_m3",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::config",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::breakthrough_year",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::config",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::edges",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::elapsed_years",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::initial_outlet_discharge",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::node_ca_mol_m3",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::node_heads",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::outlet_discharge",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstSnapshot"
+      ],
+      "inherentMethod": true,
+      "name": "KarstNetwork::snapshot",
+      "namedMethods": [
+        "clone"
+      ]
+    },
+    "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::step_years": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork"
+      ],
+      "imports": [
+        "crates/simbiguity-groundwater/src/dissolution.rs::SECONDS_PER_YEAR",
+        "crates/simbiguity-groundwater/src/dissolution.rs::wall_retreat_m_per_s",
+        "crates/simbiguity-groundwater/src/error.rs::GroundwaterError",
+        "crates/simbiguity-groundwater/src/error.rs::check_non_negative",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::config",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::flow_gain",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::breakthrough_year",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::config",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::edges",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::elapsed_years"
+      ],
+      "inherentMethod": true,
+      "name": "KarstNetwork::step_years",
+      "namedMethods": [
+        "clamp",
+        "flow_gain",
+        "is_none",
+        "max",
+        "min",
+        "solve_hydraulics",
+        "transport_and_dissolution"
+      ]
+    },
+    "crates/simbiguity-groundwater/src/karst/mod.rs::__file_root__": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/mod.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-groundwater/src/karst/types.rs::GRAVITY_M_S2",
+        "crates/simbiguity-groundwater/src/karst/types.rs::WATER_DENSITY_KG_M3",
+        "crates/simbiguity-groundwater/src/karst/types.rs::WATER_VISCOSITY_10C_PA_S",
+        "crates/simbiguity-groundwater/src/karst/types.rs::cubic_law_discharge"
+      ],
+      "name": "__file_root__"
+    },
+    "crates/simbiguity-groundwater/src/karst/mod.rs::breakthrough_year": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::config",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::new",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::restore",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::snapshot",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::step_years"
+      ],
+      "imports": [],
+      "name": "breakthrough_year"
+    },
+    "crates/simbiguity-groundwater/src/karst/mod.rs::config": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::aperture_at",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::config",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::new",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::nx",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::ny",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::rebuild_adj",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::restore",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::set_soil_pco2",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::snapshot",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::step_years"
+      ],
+      "imports": [
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::config",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig"
+      ],
+      "name": "config"
+    },
+    "crates/simbiguity-groundwater/src/karst/mod.rs::edges": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::aperture_at",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::config",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::max_aperture",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::new",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::rebuild_adj",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::restore",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::snapshot",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::step_years"
+      ],
+      "imports": [
+        "crates/simbiguity-groundwater/src/karst/types.rs::FractureEdge"
+      ],
+      "name": "edges"
+    },
+    "crates/simbiguity-groundwater/src/karst/mod.rs::elapsed_years": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::config",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::new",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::restore",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::snapshot",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::step_years"
+      ],
+      "imports": [],
+      "name": "elapsed_years"
+    },
+    "crates/simbiguity-groundwater/src/karst/mod.rs::initial_outlet_discharge": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::config",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::flow_gain",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::new",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::restore",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::snapshot"
+      ],
+      "imports": [],
+      "name": "initial_outlet_discharge"
+    },
+    "crates/simbiguity-groundwater/src/karst/mod.rs::node_ca_mol_m3": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::config",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::new",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::restore",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::snapshot"
+      ],
+      "imports": [],
+      "name": "node_ca_mol_m3"
+    },
+    "crates/simbiguity-groundwater/src/karst/mod.rs::node_heads": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::config",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::new",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::restore",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::snapshot"
+      ],
+      "imports": [],
+      "name": "node_heads"
+    },
+    "crates/simbiguity-groundwater/src/karst/mod.rs::outlet_discharge": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::config",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::flow_gain",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::new",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::restore",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::snapshot"
+      ],
+      "imports": [],
+      "name": "outlet_discharge"
+    },
+    "crates/simbiguity-groundwater/src/karst/solver.rs::KarstNetwork": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/solver.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-groundwater/src/error.rs::GroundwaterError",
+        "crates/simbiguity-groundwater/src/karst/solver.rs::KarstNetwork::edge_conductance",
+        "crates/simbiguity-groundwater/src/karst/solver.rs::KarstNetwork::solve_hydraulics",
+        "crates/simbiguity-groundwater/src/karst/solver.rs::KarstNetwork::transport_and_dissolution",
+        "crates/simbiguity-groundwater/src/karst/solver.rs::integrate_segment_dissolution",
+        "crates/simbiguity-groundwater/src/karst/types.rs::FractureEdge",
+        "crates/simbiguity-groundwater/src/karst/types.rs::GRAVITY_M_S2",
+        "crates/simbiguity-groundwater/src/karst/types.rs::WATER_DENSITY_KG_M3",
+        "crates/simbiguity-math/src/sparse.rs::SparseLu",
+        "crates/simbiguity-math/src/sparse.rs::SparseMatrix",
+        "crates/simbiguity-math/src/sparse.rs::SymbolicLu"
+      ],
+      "name": "KarstNetwork"
+    },
+    "crates/simbiguity-groundwater/src/karst/solver.rs::KarstNetwork::edge_conductance": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/solver.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/solver.rs::KarstNetwork",
+        "crates/simbiguity-groundwater/src/karst/solver.rs::KarstNetwork::solve_hydraulics"
+      ],
+      "imports": [
+        "crates/simbiguity-groundwater/src/karst/types.rs::FractureEdge",
+        "crates/simbiguity-groundwater/src/karst/types.rs::GRAVITY_M_S2",
+        "crates/simbiguity-groundwater/src/karst/types.rs::WATER_DENSITY_KG_M3"
+      ],
+      "inherentMethod": true,
+      "name": "KarstNetwork::edge_conductance"
+    },
+    "crates/simbiguity-groundwater/src/karst/solver.rs::KarstNetwork::solve_hydraulics": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/solver.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/solver.rs::KarstNetwork"
+      ],
+      "imports": [
+        "crates/simbiguity-groundwater/src/error.rs::GroundwaterError",
+        "crates/simbiguity-groundwater/src/karst/solver.rs::KarstNetwork::edge_conductance",
+        "crates/simbiguity-groundwater/src/karst/types.rs::GRAVITY_M_S2",
+        "crates/simbiguity-groundwater/src/karst/types.rs::WATER_DENSITY_KG_M3",
+        "crates/simbiguity-math/src/sparse.rs::SparseLu",
+        "crates/simbiguity-math/src/sparse.rs::SparseMatrix",
+        "crates/simbiguity-math/src/sparse.rs::SymbolicLu"
+      ],
+      "inherentMethod": true,
+      "name": "KarstNetwork::solve_hydraulics",
+      "namedMethods": [
+        "add",
+        "as_ref",
+        "edge_conductance",
+        "factor",
+        "is_none",
+        "map_err",
+        "max",
+        "min",
+        "new",
+        "solve",
+        "unwrap"
+      ]
+    },
+    "crates/simbiguity-groundwater/src/karst/solver.rs::KarstNetwork::transport_and_dissolution": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/solver.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/solver.rs::KarstNetwork"
+      ],
+      "imports": [
+        "crates/simbiguity-groundwater/src/karst/solver.rs::integrate_segment_dissolution"
+      ],
+      "inherentMethod": true,
+      "name": "KarstNetwork::transport_and_dissolution",
+      "namedMethods": [
+        "clamp",
+        "cmp",
+        "collect",
+        "fill",
+        "sort_by",
+        "then_with",
+        "total_cmp"
+      ]
+    },
+    "crates/simbiguity-groundwater/src/karst/solver.rs::integrate_segment_dissolution": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/solver.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/solver.rs::KarstNetwork",
+        "crates/simbiguity-groundwater/src/karst/solver.rs::KarstNetwork::transport_and_dissolution"
+      ],
+      "imports": [
+        "crates/simbiguity-groundwater/src/dissolution.rs::DissolutionKinetics",
+        "crates/simbiguity-math/src/float.rs::exp",
+        "crates/simbiguity-math/src/float.rs::ln",
+        "crates/simbiguity-math/src/float.rs::powf"
+      ],
+      "name": "integrate_segment_dissolution",
+      "namedMethods": [
+        "clamp",
+        "exp",
+        "ln",
+        "max",
+        "powf"
+      ]
+    },
+    "crates/simbiguity-groundwater/src/karst/types.rs::FractureEdge": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/types.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::config",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::new",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::edges",
+        "crates/simbiguity-groundwater/src/karst/solver.rs::KarstNetwork",
+        "crates/simbiguity-groundwater/src/karst/solver.rs::KarstNetwork::edge_conductance",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstSnapshot",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstSnapshot::edges",
+        "crates/simbiguity-groundwater/src/lib.rs::__file_root__",
+        "crates/simbiguity/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-groundwater/src/karst/types.rs::FractureEdge::a",
+        "crates/simbiguity-groundwater/src/karst/types.rs::FractureEdge::aperture_m",
+        "crates/simbiguity-groundwater/src/karst/types.rs::FractureEdge::b",
+        "crates/simbiguity-groundwater/src/karst/types.rs::FractureEdge::discharge_m3_s",
+        "crates/simbiguity-groundwater/src/karst/types.rs::FractureEdge::dissolution_flux",
+        "crates/simbiguity-groundwater/src/karst/types.rs::FractureEdge::horizontal",
+        "crates/simbiguity-groundwater/src/karst/types.rs::FractureEdge::length_m",
+        "crates/simbiguity-groundwater/src/karst/types.rs::FractureEdge::width_m"
+      ],
+      "name": "FractureEdge"
+    },
+    "crates/simbiguity-groundwater/src/karst/types.rs::FractureEdge::a": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/types.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/types.rs::FractureEdge"
+      ],
+      "imports": [],
+      "name": "FractureEdge::a"
+    },
+    "crates/simbiguity-groundwater/src/karst/types.rs::FractureEdge::aperture_m": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/types.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/types.rs::FractureEdge",
+        "crates/simbiguity-groundwater/src/karst/types.rs::cubic_law_discharge"
+      ],
+      "imports": [],
+      "name": "FractureEdge::aperture_m"
+    },
+    "crates/simbiguity-groundwater/src/karst/types.rs::FractureEdge::b": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/types.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/types.rs::FractureEdge"
+      ],
+      "imports": [],
+      "name": "FractureEdge::b"
+    },
+    "crates/simbiguity-groundwater/src/karst/types.rs::FractureEdge::discharge_m3_s": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/types.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/types.rs::FractureEdge"
+      ],
+      "imports": [],
+      "name": "FractureEdge::discharge_m3_s"
+    },
+    "crates/simbiguity-groundwater/src/karst/types.rs::FractureEdge::dissolution_flux": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/types.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/types.rs::FractureEdge"
+      ],
+      "imports": [],
+      "name": "FractureEdge::dissolution_flux"
+    },
+    "crates/simbiguity-groundwater/src/karst/types.rs::FractureEdge::horizontal": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/types.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/types.rs::FractureEdge"
+      ],
+      "imports": [],
+      "name": "FractureEdge::horizontal"
+    },
+    "crates/simbiguity-groundwater/src/karst/types.rs::FractureEdge::length_m": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/types.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/types.rs::FractureEdge",
+        "crates/simbiguity-groundwater/src/karst/types.rs::cubic_law_discharge"
+      ],
+      "imports": [],
+      "name": "FractureEdge::length_m"
+    },
+    "crates/simbiguity-groundwater/src/karst/types.rs::FractureEdge::width_m": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/types.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/types.rs::FractureEdge",
+        "crates/simbiguity-groundwater/src/karst/types.rs::cubic_law_discharge"
+      ],
+      "imports": [],
+      "name": "FractureEdge::width_m"
+    },
+    "crates/simbiguity-groundwater/src/karst/types.rs::GRAVITY_M_S2": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/types.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/mod.rs::__file_root__",
+        "crates/simbiguity-groundwater/src/karst/solver.rs::KarstNetwork",
+        "crates/simbiguity-groundwater/src/karst/solver.rs::KarstNetwork::edge_conductance",
+        "crates/simbiguity-groundwater/src/karst/solver.rs::KarstNetwork::solve_hydraulics",
+        "crates/simbiguity-groundwater/src/karst/types.rs::cubic_law_discharge",
+        "crates/simbiguity-groundwater/src/lib.rs::__file_root__"
+      ],
+      "imports": [],
+      "name": "GRAVITY_M_S2"
+    },
+    "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/types.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater-wasm/src/presets.rs::build_preset_models",
+        "crates/simbiguity-groundwater/examples/groundwater_quickstart.rs::run",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::config",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::new",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::config",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstSnapshot",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstSnapshot::config",
+        "crates/simbiguity-groundwater/src/lib.rs::GroundwaterConfig",
+        "crates/simbiguity-groundwater/src/lib.rs::GroundwaterConfig::default",
+        "crates/simbiguity-groundwater/src/lib.rs::GroundwaterConfig::karst",
+        "crates/simbiguity-groundwater/tests/acceptance.rs::karst_breakthrough_flow_gain",
+        "crates/simbiguity-groundwater/tests/acceptance.rs::karst_speleothem_and_sim_accessors_work_end_to_end",
+        "crates/simbiguity/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-groundwater/src/dissolution.rs::DissolutionKinetics",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::aperture_log_sigma",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::default",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::dx_m",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::dy_m",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::fracture_width_m",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::initial_aperture_m",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::inlet_catchment_conductance",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::inlet_head_m",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::inlet_saturation",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::kinetics",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::max_aperture_m",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::nx",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::ny",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::outlet_head_m",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::soil_pco2_atm",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::spring_outlet_row",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::temp_c",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::viscosity_pa_s",
+        "crates/simbiguity-groundwater/src/karst/types.rs::WATER_VISCOSITY_10C_PA_S"
+      ],
+      "name": "KarstConfig"
+    },
+    "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::aperture_log_sigma": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/types.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::default"
+      ],
+      "imports": [],
+      "name": "KarstConfig::aperture_log_sigma"
+    },
+    "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::default": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/types.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig"
+      ],
+      "imports": [
+        "crates/simbiguity-groundwater/src/dissolution.rs::DissolutionKinetics",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::aperture_log_sigma",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::dx_m",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::dy_m",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::fracture_width_m",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::initial_aperture_m",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::inlet_catchment_conductance",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::inlet_head_m",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::inlet_saturation",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::kinetics",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::max_aperture_m",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::nx",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::ny",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::outlet_head_m",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::soil_pco2_atm",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::spring_outlet_row",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::temp_c",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::viscosity_pa_s",
+        "crates/simbiguity-groundwater/src/karst/types.rs::WATER_VISCOSITY_10C_PA_S"
+      ],
+      "name": "KarstConfig::default",
+      "namedMethods": [
+        "default"
+      ]
+    },
+    "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::dx_m": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/types.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::default"
+      ],
+      "imports": [],
+      "name": "KarstConfig::dx_m"
+    },
+    "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::dy_m": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/types.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::default"
+      ],
+      "imports": [],
+      "name": "KarstConfig::dy_m"
+    },
+    "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::fracture_width_m": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/types.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::default"
+      ],
+      "imports": [],
+      "name": "KarstConfig::fracture_width_m"
+    },
+    "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::initial_aperture_m": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/types.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::default"
+      ],
+      "imports": [],
+      "name": "KarstConfig::initial_aperture_m"
+    },
+    "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::inlet_catchment_conductance": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/types.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::default"
+      ],
+      "imports": [],
+      "name": "KarstConfig::inlet_catchment_conductance"
+    },
+    "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::inlet_head_m": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/types.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::default"
+      ],
+      "imports": [],
+      "name": "KarstConfig::inlet_head_m"
+    },
+    "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::inlet_saturation": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/types.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::default"
+      ],
+      "imports": [],
+      "name": "KarstConfig::inlet_saturation"
+    },
+    "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::kinetics": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/types.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::default"
+      ],
+      "imports": [
+        "crates/simbiguity-groundwater/src/dissolution.rs::DissolutionKinetics"
+      ],
+      "name": "KarstConfig::kinetics"
+    },
+    "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::max_aperture_m": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/types.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::default"
+      ],
+      "imports": [],
+      "name": "KarstConfig::max_aperture_m"
+    },
+    "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::nx": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/types.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::default"
+      ],
+      "imports": [],
+      "name": "KarstConfig::nx"
+    },
+    "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::ny": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/types.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::default"
+      ],
+      "imports": [],
+      "name": "KarstConfig::ny"
+    },
+    "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::outlet_head_m": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/types.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::default"
+      ],
+      "imports": [],
+      "name": "KarstConfig::outlet_head_m"
+    },
+    "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::soil_pco2_atm": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/types.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::default"
+      ],
+      "imports": [],
+      "name": "KarstConfig::soil_pco2_atm"
+    },
+    "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::spring_outlet_row": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/types.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::default"
+      ],
+      "imports": [],
+      "name": "KarstConfig::spring_outlet_row"
+    },
+    "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::temp_c": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/types.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::default"
+      ],
+      "imports": [],
+      "name": "KarstConfig::temp_c"
+    },
+    "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::viscosity_pa_s": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/types.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::default",
+        "crates/simbiguity-groundwater/src/karst/types.rs::cubic_law_discharge"
+      ],
+      "imports": [],
+      "name": "KarstConfig::viscosity_pa_s"
+    },
+    "crates/simbiguity-groundwater/src/karst/types.rs::KarstSnapshot": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/types.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::restore",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork::snapshot",
+        "crates/simbiguity-groundwater/src/lib.rs::GroundwaterSnapshot",
+        "crates/simbiguity-groundwater/src/lib.rs::GroundwaterSnapshot::karst",
+        "crates/simbiguity/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-groundwater/src/karst/types.rs::FractureEdge",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstSnapshot::breakthrough_year",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstSnapshot::c_eq_mol_m3",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstSnapshot::config",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstSnapshot::edges",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstSnapshot::elapsed_years",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstSnapshot::initial_outlet_discharge",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstSnapshot::node_ca_mol_m3",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstSnapshot::node_heads",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstSnapshot::outlet_discharge"
+      ],
+      "name": "KarstSnapshot"
+    },
+    "crates/simbiguity-groundwater/src/karst/types.rs::KarstSnapshot::breakthrough_year": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/types.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstSnapshot"
+      ],
+      "imports": [],
+      "name": "KarstSnapshot::breakthrough_year"
+    },
+    "crates/simbiguity-groundwater/src/karst/types.rs::KarstSnapshot::c_eq_mol_m3": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/types.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstSnapshot"
+      ],
+      "imports": [],
+      "name": "KarstSnapshot::c_eq_mol_m3"
+    },
+    "crates/simbiguity-groundwater/src/karst/types.rs::KarstSnapshot::config": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/types.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstSnapshot"
+      ],
+      "imports": [
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig"
+      ],
+      "name": "KarstSnapshot::config"
+    },
+    "crates/simbiguity-groundwater/src/karst/types.rs::KarstSnapshot::edges": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/types.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstSnapshot"
+      ],
+      "imports": [
+        "crates/simbiguity-groundwater/src/karst/types.rs::FractureEdge"
+      ],
+      "name": "KarstSnapshot::edges"
+    },
+    "crates/simbiguity-groundwater/src/karst/types.rs::KarstSnapshot::elapsed_years": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/types.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstSnapshot"
+      ],
+      "imports": [],
+      "name": "KarstSnapshot::elapsed_years"
+    },
+    "crates/simbiguity-groundwater/src/karst/types.rs::KarstSnapshot::initial_outlet_discharge": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/types.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstSnapshot"
+      ],
+      "imports": [],
+      "name": "KarstSnapshot::initial_outlet_discharge"
+    },
+    "crates/simbiguity-groundwater/src/karst/types.rs::KarstSnapshot::node_ca_mol_m3": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/types.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstSnapshot"
+      ],
+      "imports": [],
+      "name": "KarstSnapshot::node_ca_mol_m3"
+    },
+    "crates/simbiguity-groundwater/src/karst/types.rs::KarstSnapshot::node_heads": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/types.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstSnapshot"
+      ],
+      "imports": [],
+      "name": "KarstSnapshot::node_heads"
+    },
+    "crates/simbiguity-groundwater/src/karst/types.rs::KarstSnapshot::outlet_discharge": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/types.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstSnapshot"
+      ],
+      "imports": [],
+      "name": "KarstSnapshot::outlet_discharge"
+    },
+    "crates/simbiguity-groundwater/src/karst/types.rs::WATER_DENSITY_KG_M3": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/types.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/mod.rs::__file_root__",
+        "crates/simbiguity-groundwater/src/karst/solver.rs::KarstNetwork",
+        "crates/simbiguity-groundwater/src/karst/solver.rs::KarstNetwork::edge_conductance",
+        "crates/simbiguity-groundwater/src/karst/solver.rs::KarstNetwork::solve_hydraulics",
+        "crates/simbiguity-groundwater/src/karst/types.rs::cubic_law_discharge",
+        "crates/simbiguity-groundwater/src/lib.rs::__file_root__"
+      ],
+      "imports": [],
+      "name": "WATER_DENSITY_KG_M3"
+    },
+    "crates/simbiguity-groundwater/src/karst/types.rs::WATER_VISCOSITY_10C_PA_S": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/types.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/mod.rs::__file_root__",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::default",
+        "crates/simbiguity-groundwater/src/lib.rs::__file_root__",
+        "crates/simbiguity-groundwater/tests/acceptance.rs::cubic_law_doubling_aperture"
+      ],
+      "imports": [],
+      "name": "WATER_VISCOSITY_10C_PA_S"
+    },
+    "crates/simbiguity-groundwater/src/karst/types.rs::cubic_law_discharge": {
+      "filePath": "crates/simbiguity-groundwater/src/karst/types.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/mod.rs::__file_root__",
+        "crates/simbiguity-groundwater/src/lib.rs::__file_root__",
+        "crates/simbiguity-groundwater/tests/acceptance.rs::cubic_law_doubling_aperture",
+        "crates/simbiguity/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-groundwater/src/error.rs::GroundwaterError",
+        "crates/simbiguity-groundwater/src/error.rs::check_finite",
+        "crates/simbiguity-groundwater/src/error.rs::check_non_negative",
+        "crates/simbiguity-groundwater/src/error.rs::check_positive",
+        "crates/simbiguity-groundwater/src/karst/types.rs::FractureEdge::aperture_m",
+        "crates/simbiguity-groundwater/src/karst/types.rs::FractureEdge::length_m",
+        "crates/simbiguity-groundwater/src/karst/types.rs::FractureEdge::width_m",
+        "crates/simbiguity-groundwater/src/karst/types.rs::GRAVITY_M_S2",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig::viscosity_pa_s",
+        "crates/simbiguity-groundwater/src/karst/types.rs::WATER_DENSITY_KG_M3"
+      ],
+      "name": "cubic_law_discharge"
+    }
+  },
+  "files": {
+    "crates/simbiguity-groundwater/src/karst/mod.rs": {
+      "declaredBy": [
+        "crates/simbiguity-groundwater/src/lib.rs"
+      ],
+      "declaresModules": [
+        "crates/simbiguity-groundwater/src/karst/solver.rs",
+        "crates/simbiguity-groundwater/src/karst/types.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-groundwater-wasm/src/geometry.rs",
+        "crates/simbiguity-groundwater-wasm/src/presets.rs",
+        "crates/simbiguity-groundwater-wasm/src/readouts.rs",
+        "crates/simbiguity-groundwater-wasm/src/scene.rs",
+        "crates/simbiguity-groundwater-wasm/src/textures.rs",
+        "crates/simbiguity-groundwater/examples/groundwater_quickstart.rs",
+        "crates/simbiguity-groundwater/src/lib.rs",
+        "crates/simbiguity-groundwater/src/lib.rs",
+        "crates/simbiguity-groundwater/tests/acceptance.rs",
+        "crates/simbiguity/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/rng.rs",
+        "crates/simbiguity-groundwater/src/carbonate.rs",
+        "crates/simbiguity-groundwater/src/dissolution.rs",
+        "crates/simbiguity-groundwater/src/dissolution.rs",
+        "crates/simbiguity-groundwater/src/error.rs",
+        "crates/simbiguity-groundwater/src/error.rs",
+        "crates/simbiguity-groundwater/src/error.rs",
+        "crates/simbiguity-groundwater/src/error.rs",
+        "crates/simbiguity-groundwater/src/karst/solver.rs",
+        "crates/simbiguity-groundwater/src/karst/types.rs",
+        "crates/simbiguity-groundwater/src/karst/types.rs",
+        "crates/simbiguity-groundwater/src/karst/types.rs",
+        "crates/simbiguity-groundwater/src/karst/types.rs",
+        "crates/simbiguity-groundwater/src/karst/types.rs",
+        "crates/simbiguity-groundwater/src/karst/types.rs",
+        "crates/simbiguity-groundwater/src/karst/types.rs",
+        "crates/simbiguity-groundwater/src/karst/types.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/sparse.rs"
+      ]
+    },
+    "crates/simbiguity-groundwater/src/karst/solver.rs": {
+      "declaredBy": [
+        "crates/simbiguity-groundwater/src/karst/mod.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-groundwater/src/karst/mod.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-groundwater/src/dissolution.rs",
+        "crates/simbiguity-groundwater/src/error.rs",
+        "crates/simbiguity-groundwater/src/karst/types.rs",
+        "crates/simbiguity-groundwater/src/karst/types.rs",
+        "crates/simbiguity-groundwater/src/karst/types.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/sparse.rs",
+        "crates/simbiguity-math/src/sparse.rs",
+        "crates/simbiguity-math/src/sparse.rs"
+      ]
+    },
+    "crates/simbiguity-groundwater/src/karst/types.rs": {
+      "declaredBy": [
+        "crates/simbiguity-groundwater/src/karst/mod.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-groundwater-wasm/src/presets.rs",
+        "crates/simbiguity-groundwater/examples/groundwater_quickstart.rs",
+        "crates/simbiguity-groundwater/src/karst/mod.rs",
+        "crates/simbiguity-groundwater/src/karst/mod.rs",
+        "crates/simbiguity-groundwater/src/karst/mod.rs",
+        "crates/simbiguity-groundwater/src/karst/mod.rs",
+        "crates/simbiguity-groundwater/src/karst/mod.rs",
+        "crates/simbiguity-groundwater/src/karst/mod.rs",
+        "crates/simbiguity-groundwater/src/karst/mod.rs",
+        "crates/simbiguity-groundwater/src/karst/mod.rs",
+        "crates/simbiguity-groundwater/src/karst/solver.rs",
+        "crates/simbiguity-groundwater/src/karst/solver.rs",
+        "crates/simbiguity-groundwater/src/karst/solver.rs",
+        "crates/simbiguity-groundwater/src/lib.rs",
+        "crates/simbiguity-groundwater/src/lib.rs",
+        "crates/simbiguity-groundwater/src/lib.rs",
+        "crates/simbiguity-groundwater/src/lib.rs",
+        "crates/simbiguity-groundwater/src/lib.rs",
+        "crates/simbiguity-groundwater/src/lib.rs",
+        "crates/simbiguity-groundwater/src/lib.rs",
+        "crates/simbiguity-groundwater/tests/acceptance.rs",
+        "crates/simbiguity-groundwater/tests/acceptance.rs",
+        "crates/simbiguity-groundwater/tests/acceptance.rs",
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity/src/lib.rs",
+        "crates/simbiguity/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-groundwater/src/dissolution.rs",
+        "crates/simbiguity-groundwater/src/error.rs",
+        "crates/simbiguity-groundwater/src/error.rs",
+        "crates/simbiguity-groundwater/src/error.rs",
+        "crates/simbiguity-groundwater/src/error.rs"
+      ]
+    }
+  }
+}

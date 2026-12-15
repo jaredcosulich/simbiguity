@@ -1,0 +1,18 @@
+[[capability]]
+name = "Open-system carbonate equilibrium chemistry"
+description = "Plummer & Busenberg (1982) temperature-dependent mass-action constants (K_H, K_1, K_2, K_calcite, K_w) with both the closed-form cube-root calcite solubility formula and a full open-system electroneutrality Newton solver on ln[H+] with optional Davies ionic-strength activity coefficients."
+demo = "demos/caves/#preset=chamber"
+model = "Open CO2–H2O–CaCO3 mass-action equilibrium solved via 1D Newton iteration on ln[H+] with fixed-point Davies activity updates."
+assumptions = [
+    "Dilute fresh to moderately mineralized groundwater (ionic strength I <= 0.5 mol/L) where the Davies activity equation applies.",
+    "Pure calcite (CaCO3) solid phase in equilibrium with a fixed CO2 partial pressure P_CO2.",
+]
+valid_range = "Water temperatures from -20 °C to 100 °C (calibrated 0–90 °C) and strictly positive CO2 partial pressures P_CO2 > 0 atm."
+references = [
+    { title = "Plummer & Busenberg, The solubilities of calcite, aragonite and vaterite in CO2-H2O solutions between 0 and 90 °C, Geochim. Cosmochim. Acta 46 (1982)", url = "https://doi.org/10.1016/0016-7037(82)90056-4" },
+    { title = "Dreybrodt, Processes in Karst Systems: Physics, Chemistry, and Geology (Springer, 1988)", url = "https://doi.org/10.1007/978-3-642-83352-6" },
+]
+proves = [
+    "tests/acceptance::calcite_solubility_closed_form",
+    "tests/acceptance::calcite_solubility_cube_root_of_pco2",
+]

@@ -358,6 +358,15 @@ pub use simbiguity_quakes as quakes;
 #[cfg(feature = "glaciers")]
 pub use simbiguity_glaciers as glaciers;
 
+/// Subsurface hydrology and karst speleogenesis: 2D confined and unconfined
+/// (Dupuit) finite-volume Darcy flow, Peaceman/Thiem pumping wells,
+/// seepage-face springs, Plummer & Busenberg carbonate equilibrium chemistry,
+/// Dreybrodt–Palmer fourth-order limestone dissolution, cubic-law karst
+/// conduit breakthrough, and thin-film stalactite/stalagmite growth
+/// ([`simbiguity_groundwater`]).
+#[cfg(feature = "groundwater")]
+pub use simbiguity_groundwater as groundwater;
+
 /// Coastal surf-zone hydrodynamics: exact gravity-wave dispersion and shoaling,
 /// Snell refraction, Iribarren breaker classification, McCowan and
 /// Battjes–Janssen breaking dissipation, radiation stress, wave setup,
@@ -478,6 +487,17 @@ pub mod prelude {
         vialov_dome_height, vialov_thickness, Boundary as GlacierBoundary, Glacier, GlacierError,
         GlacierInput, GlacierParams, GlacierSnapshot, GlacierState, MassBalanceParams,
         SlidingParams, Terminus,
+    };
+    #[cfg(feature = "groundwater")]
+    pub use simbiguity_groundwater::{
+        borehole_head, calcite_solubility_closed_form, calcite_solubility_open_system,
+        cubic_law_discharge, deposition_rate_m_per_s, deposition_rate_mm_per_yr,
+        dreybrodt_alpha_m_s, harmonic_mean, peaceman_radius, thiem_drawdown, wall_retreat_m_per_s,
+        wall_retreat_mm_per_yr, Aquifer, AquiferConfig, AquiferMode, AquiferSnapshot,
+        CarbonateConstants, CarbonateSpeciation, DissolutionKinetics, FractureEdge,
+        GroundwaterConfig, GroundwaterError, GroundwaterInput, GroundwaterSim, GroundwaterSnapshot,
+        GroundwaterState, KarstConfig, KarstNetwork, KarstSnapshot, SolverMethod, SpeleothemConfig,
+        SpeleothemSite, SpeleothemSnapshot, SpringOutflow, WaterBalance, Well,
     };
     #[cfg(feature = "hemodynamics")]
     pub use simbiguity_hemodynamics::{

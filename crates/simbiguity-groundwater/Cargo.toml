@@ -1,0 +1,28 @@
+[package]
+name = "simbiguity-groundwater"
+description = "Subsurface hydrology and karst speleogenesis: 2D Darcy aquifer flow with wells and springs, Plummer & Busenberg carbonate equilibrium, Dreybrodt-Palmer dissolution kinetics, cubic-law karst conduit breakthrough, and stalactite/stalagmite speleothem growth."
+readme = "README.md"
+keywords = ["simulation", "groundwater", "darcy", "karst", "no-std"]
+categories = ["simulation", "science", "no-std"]
+include = ["src/**", "examples/**", "Cargo.toml", "README.md"]
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[package.metadata.docs.rs]
+features = ["std"]
+
+[features]
+default = ["std"]
+std = ["simbiguity-math/std", "simbiguity-core/std"]
+
+[dependencies]
+simbiguity-math = { path = "../simbiguity-math", version = "0.3.0", default-features = false }
+simbiguity-core = { path = "../simbiguity-core", version = "0.3.0", default-features = false }
+
+[[example]]
+name = "groundwater_quickstart"
+test = true

@@ -685,6 +685,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Heterogeneous conductivity setters, base elevation, cell recharge, well clearing, spring outflow queries, and `WaterBalance::from_flows` closure.",
+      "file": "crates/simbiguity-groundwater/tests/acceptance.rs",
+      "format": "cargo",
+      "key": "aquifer_heterogeneous_controls_and_spring_accounting",
+      "line": 469,
+      "registeredAt": "2026-12-15T21:08:27.114454965+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "A browser bridge depending on another bridge is rejected: each bridge is a separate `.wasm` file, and linking one into another would duplicate its exports.",
       "file": "repo-rules/src/architecture_tests.rs",
       "format": "cargo",
@@ -2827,6 +2836,24 @@
       "key": "cable::tests::thomas_solver_matches_hand_computed_system",
       "line": 546,
       "registeredAt": "2026-12-10T23:45:48.176655642+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Closed-form calcite solubility at `25 °C` and atmospheric `P_CO₂ = 10⁻³·⁵ atm` using Plummer & Busenberg (1982) equilibrium constants matches `0.4388 mmol/L` within `±1e-3` relative error.",
+      "file": "crates/simbiguity-groundwater/tests/acceptance.rs",
+      "format": "cargo",
+      "key": "calcite_solubility_closed_form",
+      "line": 186,
+      "registeredAt": "2026-12-15T21:08:27.114454965+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Full open-system charge-balance calcite solubility at `25 °C`: raising `P_CO₂` by `10^1.5` (`10^-3.5` → `10^-2` atm) increases equilibrium `Ca²⁺` by the cube-root scaling `10^(1.5/3) = √10 ≈ 3.162` within `±3%`.",
+      "file": "crates/simbiguity-groundwater/tests/acceptance.rs",
+      "format": "cargo",
+      "key": "calcite_solubility_cube_root_of_pco2",
+      "line": 201,
+      "registeredAt": "2026-12-15T21:08:27.114454965+00:00",
       "runner": "cargo"
     },
     {
@@ -7427,6 +7454,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Parallel-plate fracture cubic law (`Q ∝ a³`): doubling fracture aperture increases volumetric discharge by exactly `8.0` within `±1e-12` relative error.",
+      "file": "crates/simbiguity-groundwater/tests/acceptance.rs",
+      "format": "cargo",
+      "key": "cubic_law_doubling_aperture",
+      "line": 232,
+      "registeredAt": "2026-12-15T21:08:27.114454965+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Validates `rate_factor_a(T)` against Cuffey & Paterson (2010) Table 3.4 from 0 °C down to −50 °C, verifying max relative error `<= 0.10` and exact match against the manifest's pinned `measured` value.",
       "file": "crates/simbiguity-glaciers/tests/validation.rs",
       "format": "cargo",
@@ -7559,6 +7595,15 @@
       "key": "d_prime_from_rates",
       "line": 63,
       "registeredAt": "2026-12-11T00:07:58.436986798+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "1D homogeneous confined Darcy column (`K = 1e-4 m/s`, `Δh = 10 m` across `L = 1000 m`): finite-volume horizontal specific discharge `q_x` matches Darcy's law `K · Δh / L = 1.0e-6 m/s` within `±1e-12` relative error.",
+      "file": "crates/simbiguity-groundwater/tests/acceptance.rs",
+      "format": "cargo",
+      "key": "darcy_flux_between_two_heads",
+      "line": 23,
+      "registeredAt": "2026-12-15T21:08:27.114454965+00:00",
       "runner": "cargo"
     },
     {
@@ -8527,6 +8572,15 @@
       "key": "dsu::tests::union_of_joined_elements_returns_false",
       "line": 59,
       "registeredAt": "2026-11-26T17:29:47.731136741+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Unconfined Dupuit–Forchheimer water-table mound across a `L = 1000 m` strip with edge heads `10 m`, recharge `R = 1e-8 m/s`, and `K = 1e-5 m/s`: peak midpoint water table matches `√(10² + (R/K)·500²) ≈ 18.71 m` within `±1%`.",
+      "file": "crates/simbiguity-groundwater/tests/acceptance.rs",
+      "format": "cargo",
+      "key": "dupuit_water_table_mound",
+      "line": 106,
+      "registeredAt": "2026-12-15T21:08:27.114454965+00:00",
       "runner": "cargo"
     },
     {
@@ -11631,6 +11685,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Two-regime Dreybrodt–Palmer dissolution kinetics near saturation: at `c = 0.9 c_eq` (the fourth-order switch threshold), `F / k_n` equals `(1 − 0.9)^4 = 1.0e-4` within `±1e-12` relative error, and vanishes at saturation (`c >= c_eq`).",
+      "file": "crates/simbiguity-groundwater/tests/acceptance.rs",
+      "format": "cargo",
+      "key": "fourth_order_kinetics_slow_near_saturation",
+      "line": 266,
+      "registeredAt": "2026-12-15T21:08:27.114454965+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies that a solid 16x16x16 lattice cube yields a 3D box-counting dimension near 3.0.",
       "file": "crates/simbiguity-lightning/src/fractal.rs",
       "format": "cargo",
@@ -13216,6 +13279,15 @@
       "runner": "cargo"
     },
     {
+      "description": "2D confined finite-volume aquifer (2 m cells, `T = 2e-3 m²/s`) around a central well pumping `Q = 0.01 m³/s`: simulated head difference between `r = 10 m` and `r = 100 m` matches Thiem's analytical `1.832 m` within `±3%`.",
+      "file": "crates/simbiguity-groundwater/tests/acceptance.rs",
+      "format": "cargo",
+      "key": "grid_well_matches_thiem",
+      "line": 65,
+      "registeredAt": "2026-12-15T21:08:27.114454965+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "`aggregate_colorchecker_run` reports zero error for exact ground truth and identifies a single perturbed patch as `worst_patch`.",
       "file": "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
       "format": "cargo",
@@ -13330,6 +13402,15 @@
       "key": "ground_truth::tests::sources_cited",
       "line": 104,
       "registeredAt": "2026-12-12T04:25:09.411099618+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Deterministic `Simulation` + `Snapshot` replay: stepping `GroundwaterSim`, saving a snapshot, stepping further, restoring the snapshot, and replaying produces a bit-exact `0` hash difference.",
+      "file": "crates/simbiguity-groundwater/tests/acceptance.rs",
+      "format": "cargo",
+      "key": "groundwater_deterministic_replay",
+      "line": 338,
+      "registeredAt": "2026-12-15T21:08:27.114454965+00:00",
       "runner": "cargo"
     },
     {
@@ -15923,6 +16004,24 @@
       "key": "json::tests::zero_kelvin_means_daylight",
       "line": 204,
       "registeredAt": "2026-12-07T04:45:05.446308247+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Seeded 2D karst fracture network dissolving over 10,000 years under an imposed hydraulic gradient: positive cubic-law feedback triggers conduit breakthrough with outlet flow gain `>= 1000×`.",
+      "file": "crates/simbiguity-groundwater/tests/acceptance.rs",
+      "format": "cargo",
+      "key": "karst_breakthrough_flow_gain",
+      "line": 284,
+      "registeredAt": "2026-12-15T21:08:27.114454965+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Karst fracture network accessors, soil P_CO2 updates, speleothem lathe profiles, drip-interval updates, and `GroundwaterSim` mutators.",
+      "file": "crates/simbiguity-groundwater/tests/acceptance.rs",
+      "format": "cargo",
+      "key": "karst_speleothem_and_sim_accessors_work_end_to_end",
+      "line": 508,
+      "registeredAt": "2026-12-15T21:08:27.114454965+00:00",
       "runner": "cargo"
     },
     {
@@ -21469,6 +21568,15 @@
       "runner": "cargo"
     },
     {
+      "description": "When cave air `P_CO₂` equals or exceeds soil `P_CO₂`, incoming drip water cannot degas `CO₂`, so calcite deposition is identically `0` (`±1e-15`).",
+      "file": "crates/simbiguity-groundwater/tests/acceptance.rs",
+      "format": "cargo",
+      "key": "no_growth_when_cave_pco2_matches_soil",
+      "line": 321,
+      "registeredAt": "2026-12-15T21:08:27.114454965+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "With no subcommand the binary fails and prints its usage.",
       "file": "xtask/tests/cli.rs",
       "format": "cargo",
@@ -22644,6 +22752,15 @@
       "key": "pca::tests::pca_transform_inverse_transform_roundtrip",
       "line": 40,
       "registeredAt": "2026-12-11T01:09:50.680356731+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Peaceman equivalent radius and borehole head conversion match analytical formulas and reject invalid parameters cleanly.",
+      "file": "crates/simbiguity-groundwater/tests/acceptance.rs",
+      "format": "cargo",
+      "key": "peaceman_borehole_and_transient_stepping",
+      "line": 416,
+      "registeredAt": "2026-12-15T21:08:27.114454965+00:00",
       "runner": "cargo"
     },
     {
@@ -31776,6 +31893,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Dreybrodt thin-film stalagmite growth rate for `α = 2e-5 cm/s` (`2e-7 m/s`) and supersaturation `c − c_eq = 0.5 mmol/L` (`0.5 mol/m³`) matches `0.1166 mm/yr` within `±1e-3` relative error.",
+      "file": "crates/simbiguity-groundwater/tests/acceptance.rs",
+      "format": "cargo",
+      "key": "stalagmite_growth_rate",
+      "line": 303,
+      "registeredAt": "2026-12-15T21:08:27.114454965+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Bluer stars are hotter: Vega (0.00) is about 10 100 K, Betelgeuse (1.85) about 3300 K; an index past the range real stars span is held to its edge, and a missing (NaN) index reads as the Sun's.",
       "file": "crates/simbiguity-sky/src/stars.rs",
       "format": "cargo",
@@ -32340,6 +32466,15 @@
       "key": "steady_state_slope_area_exponent",
       "line": 158,
       "registeredAt": "2026-12-09T08:23:28.843059810+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Steady-state discrete water conservation on a mixed aquifer with areal recharge, a pumping well, active seepage-face springs, and a fixed-head valley boundary: `recharge − springs − wells − boundary_outflow == 0` within `≤ 1e-9` relative error.",
+      "file": "crates/simbiguity-groundwater/tests/acceptance.rs",
+      "format": "cargo",
+      "key": "steady_state_water_balance",
+      "line": 136,
+      "registeredAt": "2026-12-15T21:08:27.114454965+00:00",
       "runner": "cargo"
     },
     {
@@ -34771,6 +34906,15 @@
       "runner": "node"
     },
     {
+      "description": "Validates ABI metadata and constructs groundwater scenes by slug, numeric code, or fallback.",
+      "file": "site/js/engines/groundwater.test.js",
+      "format": "junit-xml",
+      "key": "test › checks ABI contract and constructs groundwater scenes by slug or code",
+      "line": 25,
+      "registeredAt": "2026-12-15T21:08:27.114454965+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Validates ABI metadata and constructs ice scenes by preset slug, numeric code, or default fallback.",
       "file": "site/js/engines/ice.test.js",
       "format": "junit-xml",
@@ -35848,6 +35992,15 @@
       "key": "test › copies meshes textures frames and parsed readouts from WASM memory",
       "line": 126,
       "registeredAt": "2026-12-14T22:31:51.685873215+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Copies meshes, textures, command buffers, section profile, and JSON readouts out of WASM memory.",
+      "file": "site/js/groundwater-bridge.test.js",
+      "format": "junit-xml",
+      "key": "test › copies meshes textures section frames and readouts from WASM memory",
+      "line": 124,
+      "registeredAt": "2026-12-15T21:08:27.114454965+00:00",
       "runner": "node"
     },
     {
@@ -37030,6 +37183,15 @@
       "runner": "node"
     },
     {
+      "description": "Returns default hillside preset parameters for empty or unknown hash values.",
+      "file": "site/demos/caves/state.test.js",
+      "format": "junit-xml",
+      "key": "test › defaults to hillside preset state on empty or invalid hash",
+      "line": 8,
+      "registeredAt": "2026-12-15T21:08:27.114454965+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Empty hash defaults to tempered steel iron with a 48 nm oxide film.",
       "file": "site/demos/materials/state.test.js",
       "format": "junit-xml",
@@ -37621,6 +37783,15 @@
       "key": "test › dispatches scene step vent pause restart slider and magma events",
       "line": 98,
       "registeredAt": "2026-12-14T22:31:51.685873215+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Wires preset tabs, action buttons, and hydrology/PCO2 sliders to controller handlers.",
+      "file": "site/demos/caves/controls.test.js",
+      "format": "junit-xml",
+      "key": "test › dispatches tab button and slider events to handlers",
+      "line": 31,
+      "registeredAt": "2026-12-15T21:08:27.114454965+00:00",
       "runner": "node"
     },
     {
@@ -38449,6 +38620,15 @@
       "key": "test › encodes compact defaults and round-trips customized glacier state",
       "line": 49,
       "registeredAt": "2026-12-15T01:05:34.856968022+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Emits compact default preset hash and round-trips customized caves state.",
+      "file": "site/demos/caves/state.test.js",
+      "format": "junit-xml",
+      "key": "test › encodes compact defaults and round-trips customized state",
+      "line": 55,
+      "registeredAt": "2026-12-15T21:08:27.114454965+00:00",
       "runner": "node"
     },
     {
@@ -40918,6 +41098,15 @@
       "runner": "node"
     },
     {
+      "description": "Forwards rain, well, PCO2, advance, orbit, zoom, version, fingerprint, and idempotent free.",
+      "file": "site/js/groundwater-bridge.test.js",
+      "format": "junit-xml",
+      "key": "test › forwards controls camera fingerprint and idempotent free calls",
+      "line": 97,
+      "registeredAt": "2026-12-15T21:08:27.114454965+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Every control reaches the bridge with the view's handle; booleans and view names become the numbers the bridge expects.",
       "file": "site/js/house-bridge.test.js",
       "format": "junit-xml",
@@ -41698,6 +41887,15 @@
       "key": "test › hides the overlay when the frame draws",
       "line": 32,
       "registeredAt": "2026-12-06T17:21:02.755643880+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Hides well box outside well preset, shows pre-breakthrough label, and ignores null input.",
+      "file": "site/demos/caves/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › hides well box for hillside preset and handles pre-breakthrough or null readouts",
+      "line": 69,
+      "registeredAt": "2026-12-15T21:08:27.114454965+00:00",
       "runner": "node"
     },
     {
@@ -43300,6 +43498,15 @@
       "key": "test › manages scene lifecycle handlers live stepping and disposal",
       "line": 81,
       "registeredAt": "2026-12-14T22:31:51.685873215+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Manages preset lifecycle, live stepping timer, hash navigation, and cleanup.",
+      "file": "site/demos/caves/controller.test.js",
+      "format": "junit-xml",
+      "key": "test › manages scene lifecycle live stepping hash navigation and destroy",
+      "line": 94,
+      "registeredAt": "2026-12-15T21:08:27.114454965+00:00",
       "runner": "node"
     },
     {
@@ -45046,6 +45253,15 @@
       "key": "test › parses and clamps glass parameters",
       "line": 142,
       "registeredAt": "2026-12-08T16:12:24.974987236+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Parses and clamps rainfall, pumping rate, soil and cave PCO2, years, and still flag.",
+      "file": "site/demos/caves/state.test.js",
+      "format": "junit-xml",
+      "key": "test › parses and clamps hydrology chemistry years and still parameters",
+      "line": 23,
+      "registeredAt": "2026-12-15T21:08:27.114454965+00:00",
       "runner": "node"
     },
     {
@@ -47254,6 +47470,15 @@
       "runner": "node"
     },
     {
+      "description": "Rejects an empty WebAssembly binary lacking groundwater_abi_version with BridgeVersionError.",
+      "file": "site/js/engines/groundwater.test.js",
+      "format": "junit-xml",
+      "key": "test › refuses a wasm binary that is not a groundwater bridge",
+      "line": 55,
+      "registeredAt": "2026-12-15T21:08:27.114454965+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Rejects an empty WebAssembly module lacking lava_abi_version with BridgeVersionError.",
       "file": "site/js/engines/lava.test.js",
       "format": "junit-xml",
@@ -47422,6 +47647,15 @@
       "key": "test › refuses an unsupported glaciers ABI version",
       "line": 42,
       "registeredAt": "2026-12-15T01:05:34.856968022+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Refuses mismatched ABI version with BridgeVersionError before running exports.",
+      "file": "site/js/engines/groundwater.test.js",
+      "format": "junit-xml",
+      "key": "test › refuses an unsupported groundwater ABI version",
+      "line": 45,
+      "registeredAt": "2026-12-15T21:08:27.114454965+00:00",
       "runner": "node"
     },
     {
@@ -48133,6 +48367,15 @@
       "key": "test › renders glass globe and sensor comparison chart",
       "line": 163,
       "registeredAt": "2026-12-10T22:31:57.032450678+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Draws hillside, well, karst, and chamber charts and safely ignores missing canvas or short data.",
+      "file": "site/demos/caves/section-chart.test.js",
+      "format": "junit-xml",
+      "key": "test › renders hillside well karst and chamber charts without error",
+      "line": 29,
+      "registeredAt": "2026-12-15T21:08:27.114454965+00:00",
       "runner": "node"
     },
     {
@@ -50473,6 +50716,15 @@
       "key": "test › runs all four dune presets deterministically in WebAssembly",
       "line": 10,
       "registeredAt": "2026-12-14T18:52:29.374154798+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Real compiled simbiguity_groundwater_wasm.wasm runs deterministically across all four presets, solves hillside springs, well Thiem cones, karst breakthrough, and chamber speleothem growth.",
+      "file": "site/integration/groundwater-wasm.test.js",
+      "format": "junit-xml",
+      "key": "test › runs all four groundwater and cave presets deterministically in WebAssembly",
+      "line": 10,
+      "registeredAt": "2026-12-15T21:08:27.114454965+00:00",
       "runner": "node"
     },
     {
@@ -53986,6 +54238,15 @@
       "runner": "node"
     },
     {
+      "description": "Uploads all scene textures and only re-uploads meshes when meshVersion advances.",
+      "file": "site/demos/caves/controller.test.js",
+      "format": "junit-xml",
+      "key": "test › uploads textures and skips redundant mesh uploads",
+      "line": 72,
+      "registeredAt": "2026-12-15T21:08:27.114454965+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Viewport3D uploads textures every frame and only re-uploads meshes when meshVersion changes or reset is called",
       "file": "site/demos/wildfire/components/viewport-3d.test.js",
       "format": "junit-xml",
@@ -54892,6 +55153,15 @@
       "key": "test › writes formatted active saltation telemetry into DOM elements",
       "line": 40,
       "registeredAt": "2026-12-14T18:52:29.374154798+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Formats hydrogeology, karst breakthrough, and speleothem readouts and toggles well box visibility.",
+      "file": "site/demos/caves/readouts.test.js",
+      "format": "junit-xml",
+      "key": "test › writes formatted aquifer karst and speleothem telemetry",
+      "line": 36,
+      "registeredAt": "2026-12-15T21:08:27.114454965+00:00",
       "runner": "node"
     },
     {
@@ -55907,6 +56177,15 @@
       "key": "tests::all_five_presets_produce_expected_winter_physics",
       "line": 35,
       "registeredAt": "2026-12-09T12:07:28.078683520+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Every preset (`Hillside`, `Well`, `Karst`, `Chamber`) builds valid meshes, textures, encoded render commands, non-empty readouts JSON, and section data.",
+      "file": "crates/simbiguity-groundwater-wasm/src/tests.rs",
+      "format": "cargo",
+      "key": "tests::all_four_presets_build_and_encode",
+      "line": 32,
+      "registeredAt": "2026-12-15T21:08:27.114454965+00:00",
       "runner": "cargo"
     },
     {
@@ -57643,6 +57922,15 @@
       "key": "tests::instance_transforms_and_inputs_work",
       "line": 379,
       "registeredAt": "2026-12-09T06:28:56.784945609+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Interactive controls update the physics and advance `mesh_version`: increasing rain raises hill-foot spring discharge, pumping a well lowers eastern spring discharge, advancing karst triggers breakthrough, and matching cave & soil P_CO2 halts speleothem growth.",
+      "file": "crates/simbiguity-groundwater-wasm/src/tests.rs",
+      "format": "cargo",
+      "key": "tests::interactive_controls_drive_physics_and_mesh_version",
+      "line": 67,
+      "registeredAt": "2026-12-15T21:08:27.114454965+00:00",
       "runner": "cargo"
     },
     {
@@ -60364,6 +60652,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Analytical Thiem steady-state drawdown formula `Q / (2πT) · ln(r₂ / r₁)` for `Q = 0.01 m³/s`, `T = 2e-3 m²/s`, `r₁ = 10 m`, `r₂ = 100 m` matches `1.832339 m` within `±1e-4 m`.",
+      "file": "crates/simbiguity-groundwater/tests/acceptance.rs",
+      "format": "cargo",
+      "key": "thiem_formula_drawdown",
+      "line": 51,
+      "registeredAt": "2026-12-15T21:08:27.114454965+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "1. Ladder test",
       "file": "crates/simbiguity-circuits/tests/large.rs",
       "format": "cargo",
@@ -62598,6 +62895,15 @@
       "key": "walking_duty_factor_above_half",
       "line": 89,
       "registeredAt": "2026-12-14T17:20:03.327246908+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Limestone wall retreat rate `F · M_CaCO₃ / ρ_calcite` for dissolution flux `F = 1e-6 mol m⁻² s⁻¹`, `M = 100.09 g/mol`, `ρ = 2710 kg/m³` matches `1.166 mm/yr` within `±1e-3` relative error.",
+      "file": "crates/simbiguity-groundwater/tests/acceptance.rs",
+      "format": "cargo",
+      "key": "wall_retreat_from_flux",
+      "line": 249,
+      "registeredAt": "2026-12-15T21:08:27.114454965+00:00",
       "runner": "cargo"
     },
     {

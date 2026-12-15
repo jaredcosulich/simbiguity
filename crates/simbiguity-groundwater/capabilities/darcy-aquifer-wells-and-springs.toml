@@ -1,0 +1,22 @@
+[[capability]]
+name = "2D finite-volume Darcy aquifer with wells and seepage springs"
+description = "Cell-centred 5-point finite-volume Darcy solver for confined (constant transmissivity T = K·b) and unconfined Dupuit–Forchheimer aquifers with harmonic-mean interface conductivities, Peaceman/Thiem pumping wells, active-set seepage-face springs, backward-Euler transient storage, and exact discrete steady-state water balance."
+demo = "demos/caves/#preset=hillside"
+model = "Cell-centred finite-volume Darcy equation solved by cached SparseLU (nx·ny <= 1024) or symmetric geometric multigrid-preconditioned CG (nx·ny > 1024), with Picard iteration for Dupuit saturated thickness and active-set clamping for seepage springs."
+assumptions = [
+    "Laminar Darcian flow (low Reynolds number) in an isotropic porous or equivalent-porous medium on each grid cell.",
+    "Unconfined flow uses the Dupuit–Forchheimer approximation (horizontal equipotentials with saturated thickness max(h - z_base, b_min)).",
+]
+valid_range = "Any grid with nx >= 2, ny >= 1, positive cell spacing, positive conductivity and storativity, and at least one fixed-head cell or seepage surface."
+references = [
+    { title = "Freeze & Cherry, Groundwater (Prentice-Hall, 1979)", url = "https://gw-project.org/books/groundwater/" },
+    { title = "Peaceman, Interpretation of well-block pressures in numerical reservoir simulation, SPE J. 18 (1978)", url = "https://doi.org/10.2118/6893-PA" },
+    { title = "Thiem, Hydrologische Methoden (Gebhardt, 1906)", url = "https://en.wikipedia.org/wiki/Thiem_equation" },
+]
+proves = [
+    "tests/acceptance::darcy_flux_between_two_heads",
+    "tests/acceptance::thiem_formula_drawdown",
+    "tests/acceptance::grid_well_matches_thiem",
+    "tests/acceptance::dupuit_water_table_mound",
+    "tests/acceptance::steady_state_water_balance",
+]

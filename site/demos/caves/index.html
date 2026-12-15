@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Caves and groundwater: Darcy flow, wells and springs, karst dissolution &amp; stalactites · simbiguity</title>
+  <style>
+    :root { color-scheme: light; --muted: #505d6e; --ink: #17212c; --card: #fff; --bg: #f1f5f9; --border: #d5dfe9; --accent: #18649b; }
+    html { background: var(--bg); }
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 1080px; margin: 1.4rem auto; padding: 0 1rem; line-height: 1.45; color: var(--ink); }
+    h1 { margin: 0 0 0.25rem; font-size: 1.72rem; }
+    .lede { color: var(--muted); margin: 0 0 0.9rem; max-width: 88ch; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 0.8rem 0 1rem; }
+    button { font: inherit; padding: 0.36rem 0.85rem; border-radius: 6px; border: 1px solid #bfcddb; background: #fff; color: var(--ink); cursor: pointer; }
+    button:hover { background: #e8f1f8; }
+    .tabs button { border-radius: 999px; }
+    .tabs button[aria-selected="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+    section { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 1rem 1.2rem; margin: 1rem 0; }
+    section h2 { margin: 0 0 0.3rem; font-size: 1.15rem; }
+    section > p.blurb { margin: 0 0 0.85rem; color: var(--muted); font-size: 0.94rem; }
+    .stage { display: grid; grid-template-columns: minmax(0, 1fr) 324px; gap: 1.1rem; align-items: start; }
+    #view { display: block; width: 100%; aspect-ratio: 4 / 3; background: #9bc0e0; border-radius: 8px; touch-action: none; cursor: grab; }
+    #view:active { cursor: grabbing; }
+    .controls { display: flex; flex-wrap: wrap; gap: 0.5rem 0.7rem; align-items: center; margin-top: 0.75rem; }
+    .hydro-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem 1.1rem; margin-top: 0.7rem; padding-top: 0.7rem; border-top: 1px solid #e3ebf3; font-size: 0.88rem; }
+    .hydro-controls label { display: flex; flex-direction: column; gap: 0.22rem; }
+    .hydro-controls input[type="range"] { width: 100%; }
+    .caption { font-size: 0.82rem; color: var(--muted); margin: 0.4rem 0 0; }
+    .sidebar { display: flex; flex-direction: column; gap: 0.8rem; }
+    .chart-card { background: #f8fbfe; border: 1px solid #dce6f0; border-radius: 8px; padding: 0.7rem 0.8rem; }
+    .chart-card h3 { margin: 0 0 0.4rem; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    #section-plot { display: block; width: 100%; height: auto; border-radius: 4px; background: #fbfdff; }
+    .readouts { display: flex; flex-direction: column; gap: 0.32rem; font-size: 0.85rem; font-variant-numeric: tabular-nums; background: #f8fbfe; border: 1px solid #dce6f0; border-radius: 8px; padding: 0.8rem 0.9rem; }
+    .readouts h3 { margin: 0.35rem 0 0.1rem; font-size: 0.77rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    .readouts h3:first-child { margin-top: 0; }
+    .row { display: flex; justify-content: space-between; gap: 0.5rem; border-bottom: 1px solid #e7eff7; padding-bottom: 0.2rem; }
+    .row:last-of-type { border-bottom: none; padding-bottom: 0; }
+    .row b { font-weight: 600; text-align: right; white-space: nowrap; }
+    .well-box[hidden] { display: none; }
+    @media (max-width: 820px) { .stage { grid-template-columns: 1fr; } .hydro-controls { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <h1>Caves and groundwater: Darcy flow, wells &amp; springs, karst &amp; stalactites</h1>
+  <p class="lede">Subsurface hydrology and speleogenesis powered by <code>simbiguity-groundwater</code>:
+    finite-volume 2D Darcy flow (Dupuit water-table mounds, Peaceman/Thiem pumping cones, seepage springs),
+    Plummer &amp; Busenberg carbonate equilibrium, Dreybrodt–Palmer fourth-order limestone dissolution driving
+    cubic-law karst conduit breakthrough, and headlamp-lit cave stalactite/stalagmite growth.</p>
+
+  <nav class="tabs" role="tablist" aria-label="Groundwater and cave scenarios">
+    <button role="tab" data-preset="hillside">Rain on the hill</button>
+    <button role="tab" data-preset="well">Pump a well</button>
+    <button role="tab" data-preset="karst">Ten thousand years: karst</button>
+    <button role="tab" data-preset="chamber">Cave chamber: speleothems</button>
+  </nav>
+
+  <section>
+    <h2 id="scene-title">Rain on the hill — water table &amp; hill-foot springs</h2>
+    <p id="scene-blurb" class="blurb"></p>
+
+    <div class="stage">
+      <div>
+        <canvas id="view"></canvas>
+        <p id="scene-caption" class="caption"></p>
+
+        <div class="controls">
+          <button id="step-years">+500 yr flow</button>
+          <button id="pause">Play</button>
+          <button id="restart">Restart</button>
+        </div>
+
+        <div class="hydro-controls">
+          <label>
+            <span>Rainfall recharge: <b id="rain-val">650 mm/yr</b></span>
+            <input id="rain-slider" type="range" min="0" max="2000" step="25" value="650">
+          </label>
+          <label>
+            <span>Well pumping rate: <b id="well-val">0.0 L/s</b></span>
+            <input id="well-slider" type="range" min="0" max="30" step="0.5" value="0">
+          </label>
+          <label>
+            <span>Soil P_CO₂: <b id="soil-pco2-val">2.00% atm</b></span>
+            <input id="soil-pco2-slider" type="range" min="0.0004" max="0.05" step="0.0005" value="0.02">
+          </label>
+          <label>
+            <span>Cave air P_CO₂: <b id="cave-pco2-val">0.05% atm</b></span>
+            <input id="cave-pco2-slider" type="range" min="0.0004" max="0.05" step="0.0005" value="0.0005">
+          </label>
+        </div>
+      </div>
+
+      <aside class="sidebar" aria-label="Cross-section chart and hydrogeology readouts">
+        <div class="chart-card">
+          <h3 id="chart-title">Hillside cross-section: ground surface &amp; water table</h3>
+          <canvas id="section-plot" width="300" height="190"></canvas>
+        </div>
+
+        <div class="readouts">
+          <h3>Aquifer &amp; springs</h3>
+          <div class="row"><span>Peak hydraulic head</span><b id="r-max-head">–</b></div>
+          <div class="row"><span>Spring outflow</span><b id="r-springs">–</b></div>
+          <div class="row"><span>Mass balance err</span><b id="r-balance">–</b></div>
+
+          <div id="well-box" class="well-box" hidden>
+            <h3>Thiem well drawdown</h3>
+            <div class="row"><span>Pumping rate Q</span><b id="r-well-q">–</b></div>
+            <div class="row"><span>Grid Δh (r₁→r₂)</span><b id="r-well-dd">–</b></div>
+            <div class="row"><span>Thiem analytic</span><b id="r-thiem-dd">–</b></div>
+          </div>
+
+          <h3>Carbonate &amp; karst</h3>
+          <div class="row"><span>Soil Ca²⁺ eq</span><b id="r-soil-ca">–</b></div>
+          <div class="row"><span>Cave Ca²⁺ eq</span><b id="r-cave-ca">–</b></div>
+          <div class="row"><span>Karst age</span><b id="r-karst-yr">–</b></div>
+          <div class="row"><span>Conduit flow gain</span><b id="r-karst-gain">–</b></div>
+          <div class="row"><span>Max aperture</span><b id="r-karst-ap">–</b></div>
+          <div class="row"><span>Breakthrough</span><b id="r-karst-bt">–</b></div>
+
+          <h3>Speleothem chamber</h3>
+          <div class="row"><span>Chamber age</span><b id="r-chamber-yr">–</b></div>
+          <div class="row"><span>Stalactite length</span><b id="r-stalactite">–</b></div>
+          <div class="row"><span>Stalagmite height</span><b id="r-stalagmite">–</b></div>
+          <div class="row"><span>Growth rate</span><b id="r-speleo-rate">–</b></div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <script type="module" src="demo.js"></script>
+</body>
+</html>

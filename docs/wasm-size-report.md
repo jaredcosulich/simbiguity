@@ -105,6 +105,8 @@
 | `simbiguity_evolution_wasm.simd.wasm` | N/A | 262,712 | 268,000 | N/A | N/A | 232,000 | 28,000 |
 | `simbiguity_ice_wasm.wasm` | N/A | 241,703 | 245,000 | N/A | N/A | 216,000 | 23,000 |
 | `simbiguity_ice_wasm.simd.wasm` | N/A | 239,751 | 245,000 | N/A | N/A | 214,000 | 23,000 |
+| `simbiguity_groundwater_wasm.wasm` | N/A | 302,723 | 308,000 | N/A | N/A | 280,500 | 18,500 |
+| `simbiguity_groundwater_wasm.simd.wasm` | N/A | 300,252 | 306,000 | N/A | N/A | 278,000 | 18,500 |
 
 ### Contributors & unused-code flags (every budgeted file)
 
@@ -1239,6 +1241,28 @@
   - `<simbiguity_ice::pack::IcePack>::advect_and_ridge_substep`
   - `simbiguity_ice_wasm::readouts::format_readouts`
 - **Unused / bloat flags:** links shared 3D HDR/transmission/snow/subsurface/DensityVolume render passes, Perlin crack/bubble noise baking, and float formatting for JSON readouts
+
+#### `simbiguity_groundwater_wasm.wasm`
+- **Sections:** total 302,723 B stripped
+- **Top crates (code body):** `simbiguity_render`, `simbiguity_groundwater`, `simbiguity_geometry`, `simbiguity_materials`, `simbiguity_groundwater_wasm`, `core`
+- **Top functions:**
+  - `simbiguity_render::frame::encode_inner`
+  - `<simbiguity_groundwater::aquifer::Aquifer>::solve_with_mgcg`
+  - `simbiguity_groundwater_wasm::textures::bake_hillside_cutface`
+  - `simbiguity_groundwater_wasm::geometry::build_hillside_body`
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`
+- **Unused / bloat flags:** links shared 3D HDR/clearcoat/subsurface/transmission render passes, sparse LU + multigrid Darcy solvers, `TriMesh::lathe` speleothem builder, catalog limestone material, and core float formatting for JSON readouts
+
+#### `simbiguity_groundwater_wasm.simd.wasm`
+- **Sections:** total 300,252 B stripped
+- **Top crates (code body):** `simbiguity_render`, `simbiguity_groundwater`, `simbiguity_geometry`, `simbiguity_materials`, `simbiguity_groundwater_wasm`, `core`
+- **Top functions:**
+  - `simbiguity_render::frame::encode_inner`
+  - `<simbiguity_groundwater::aquifer::Aquifer>::solve_with_mgcg`
+  - `simbiguity_groundwater_wasm::textures::bake_hillside_cutface`
+  - `simbiguity_groundwater_wasm::geometry::build_hillside_body`
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`
+- **Unused / bloat flags:** links shared 3D HDR/clearcoat/subsurface/transmission render passes, sparse LU + multigrid Darcy solvers, `TriMesh::lathe` speleothem builder, catalog limestone material, and core float formatting for JSON readouts
 
 ## 2. What shrinks them, and at what cost
 

@@ -380,6 +380,13 @@ double as the reference for how your own project can embed the engines.
 - [Evolution & Peppered Moth](site/demos/evolution/) — Population genetics in a 3D woodland: Hardy-Weinberg equilibrium, exact Wright-Fisher genetic drift, Kimura fixation, mutation-selection balance, spatial clines, and the peppered moth (*Biston betularia*) darkening on soot-blackened bark
   ([`crates/simbiguity-evolution`](crates/simbiguity-evolution);
   bridge: [`crates/simbiguity-evolution-wasm`](crates/simbiguity-evolution-wasm)).
+- [Caves and groundwater: Darcy flow, wells and springs, karst dissolution & stalactites](site/demos/caves/) — infiltrate rain into a 3D cutaway limestone hillside to watch a Dupuit water-table
+  mound rise and feed hill-foot springs, pump a well to pull down a logarithmic Thiem
+  cone of depression, fast-forward ten thousand years of Dreybrodt–Palmer carbonate
+  dissolution until one fracture breaks through into a cave passage, and explore a
+  headlamp-lit cavern growing dripping stalactites and stalagmites over millennia
+  ([`crates/simbiguity-groundwater`](crates/simbiguity-groundwater);
+  bridge: [`crates/simbiguity-groundwater-wasm`](crates/simbiguity-groundwater-wasm)).
 - [Freezing lakes and sea ice: 4 °C turnover, brine, safe loads, ridges & leads](site/demos/frozen-lake/) — watch a freshwater lake turn over at its 3.98 °C density maximum (Tanaka 2001) into
   inverse stratification under clear glassy black ice with trapped bubble strings and cracks,
   blanket the ice with insulating snow until negative freeboard floods into white snow-ice,

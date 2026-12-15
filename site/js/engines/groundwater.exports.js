@@ -6,6 +6,8 @@ export const EXPORTS = Object.freeze([
   "groundwater_abi_version",
   "groundwater_advance",
   "groundwater_commands_ptr",
+  "groundwater_det_probe",
+  "groundwater_det_replay",
   "groundwater_encode",
   "groundwater_fingerprint",
   "groundwater_free",

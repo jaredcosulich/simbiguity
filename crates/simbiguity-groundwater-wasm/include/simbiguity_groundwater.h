@@ -29,6 +29,18 @@ int32_t groundwater_advance(uintptr_t handle, double years);
 /* Pointer to the encoded frame command buffer words. */
 const uint32_t* groundwater_commands_ptr(uintptr_t handle);
 
+/*
+ * Builds a seeded coupled aquifer, karst, and speleothem simulation, advances
+ * it `steps` fixed steps, and returns its canonical FNV-1a 64 fingerprint.
+ */
+uint64_t groundwater_det_probe(uint32_t scenario, uint32_t seed, uint32_t steps);
+
+/*
+ * Runs to `steps`, snapshots, advances `k` steps, restores, advances `k`
+ * steps again, and returns the second fingerprint (or `0` on mismatch).
+ */
+uint64_t groundwater_det_replay(uint32_t scenario, uint32_t seed, uint32_t steps, uint32_t k);
+
 /* Encodes one frame into the command buffer and returns its word count. */
 int32_t groundwater_encode(uintptr_t handle, uint32_t width, uint32_t height);
 

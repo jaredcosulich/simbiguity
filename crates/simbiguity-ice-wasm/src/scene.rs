@@ -428,8 +428,9 @@ impl IceView {
 
     /// Bit-exact 64-bit fingerprint combining column and pack state.
     pub fn fingerprint(&self) -> u64 {
-        let a = self.column.fingerprint();
-        let b = self.pack.fingerprint();
-        a ^ b.rotate_left(17)
+        let mut fp = simbiguity_core::determinism::Fingerprint::new();
+        fp.u64(self.column.fingerprint())
+            .u64(self.pack.fingerprint());
+        fp.finish()
     }
 }

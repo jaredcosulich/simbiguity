@@ -325,24 +325,16 @@ impl GroundwaterView {
     /// Bit-exact FNV-1a 64-bit fingerprint over aquifer heads, karst fracture
     /// apertures, and speleothem dimensions for native-vs-WASM determinism checks.
     pub fn fingerprint(&self) -> u64 {
-        let mut h: u64 = 0xcbf2_9ce4_8422_2325;
-        let mix = |acc: &mut u64, v: f64| {
-            let bits = if v == 0.0 { 0u64 } else { v.to_bits() };
-            *acc ^= bits;
-            *acc = acc.wrapping_mul(0x0000_0100_0000_01b3);
-        };
-        for &v in self.aquifer.heads() {
-            mix(&mut h, v);
-        }
+        let mut fp = simbiguity_core::determinism::Fingerprint::new();
+        fp.f64s(self.aquifer.heads());
         for e in self.karst.edges() {
-            mix(&mut h, e.aperture_m);
-            mix(&mut h, e.discharge_m3_s);
+            fp.f64(e.aperture_m).f64(e.discharge_m3_s);
         }
         for s in &self.speleothems {
-            mix(&mut h, s.stalactite_length_m());
-            mix(&mut h, s.stalagmite_height_m());
-            mix(&mut h, s.stalagmite_radius_m());
+            fp.f64(s.stalactite_length_m())
+                .f64(s.stalagmite_height_m())
+                .f64(s.stalagmite_radius_m());
         }
-        h
+        fp.finish()
     }
 }

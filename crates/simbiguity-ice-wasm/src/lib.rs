@@ -6,6 +6,7 @@
 #![deny(missing_docs)]
 
 mod cutaway_texture;
+mod determinism;
 mod geometry;
 mod presets;
 mod props;
@@ -20,6 +21,7 @@ mod textures;
 use std::boxed::Box;
 use std::format;
 
+pub use determinism::{ice_det_probe, ice_det_replay};
 pub use presets::{PresetDefaults, PresetKind, PACK_N};
 pub use scene::IceView;
 pub use status::ABI_VERSION;

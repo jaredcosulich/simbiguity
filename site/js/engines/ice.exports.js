@@ -6,6 +6,8 @@ export const EXPORTS = Object.freeze([
   "ice_abi_version",
   "ice_advance",
   "ice_commands_ptr",
+  "ice_det_probe",
+  "ice_det_replay",
   "ice_encode",
   "ice_fingerprint",
   "ice_free",

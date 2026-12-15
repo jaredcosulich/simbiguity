@@ -6,6 +6,7 @@
 #![deny(missing_docs)]
 
 mod chamber_geometry;
+mod determinism;
 mod geometry;
 mod mesh_ops;
 mod presets;
@@ -17,6 +18,7 @@ mod textures;
 use std::boxed::Box;
 use std::format;
 
+pub use determinism::{groundwater_det_probe, groundwater_det_replay};
 pub use presets::PresetKind;
 pub use scene::GroundwaterView;
 pub use status::ABI_VERSION;

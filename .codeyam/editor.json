@@ -1995,7 +1995,8 @@
         "crates/simbiguity-life/**/*.rs",
         "crates/simbiguity-lava/**/*.rs",
         "crates/simbiguity-morphogenesis/**/*.rs",
-        "crates/simbiguity-stigmergy/**/*.rs"
+        "crates/simbiguity-stigmergy/**/*.rs",
+        "crates/simbiguity-wildfire/**/*.rs"
       ],
       "testFilePatterns": [
         "crates/simbiguity-house-wasm/**/*.rs",
@@ -2013,7 +2014,8 @@
         "crates/simbiguity-life/tests/spatial_acceptance.rs",
         "crates/simbiguity-lava/**/*.rs",
         "crates/simbiguity-morphogenesis/**/*.rs",
-        "crates/simbiguity-stigmergy/**/*.rs"
+        "crates/simbiguity-stigmergy/**/*.rs",
+        "crates/simbiguity-wildfire/tests/realtime_budget.rs"
       ]
     },
     {
@@ -2434,6 +2436,49 @@
         "rust-toolchain.toml"
       ],
       "testFilePatterns": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-core",
+        "simbiguity-math"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-wildfire",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-wildfire"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-wildfire/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": []
+    },
+    {
+      "dependsOn": [
+        "simbiguity-core",
+        "simbiguity-math",
+        "simbiguity-terrain",
+        "simbiguity-wildfire",
+        "simbiguity-wind"
+      ],
+      "excludePatterns": [],
+      "name": "simbiguity-wildfire-wasm",
+      "runner": "cargo",
+      "runnerArgs": [
+        "-p",
+        "simbiguity-wildfire-wasm"
+      ],
+      "sourceFilePatterns": [
+        "crates/simbiguity-wildfire-wasm/**/*",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": []
     }
   ],
   "testRunners": [
@@ -2507,7 +2552,8 @@
         "crates/simbiguity-life/**/*.rs",
         "crates/simbiguity-lava/**/*.rs",
         "crates/simbiguity-morphogenesis/**/*.rs",
-        "crates/simbiguity-stigmergy/**/*.rs"
+        "crates/simbiguity-stigmergy/**/*.rs",
+        "crates/simbiguity-wildfire/**/*.rs"
       ],
       "targetedCommand": "sh scripts/check-realtime-budgets.sh {test_names}",
       "testFilePatterns": [
@@ -2526,7 +2572,8 @@
         "crates/simbiguity-life/tests/spatial_acceptance.rs",
         "crates/simbiguity-lava/**/*.rs",
         "crates/simbiguity-morphogenesis/**/*.rs",
-        "crates/simbiguity-stigmergy/**/*.rs"
+        "crates/simbiguity-stigmergy/**/*.rs",
+        "crates/simbiguity-wildfire/tests/realtime_budget.rs"
       ]
     },
     {

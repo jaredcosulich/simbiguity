@@ -5,6 +5,7 @@
 //! native-vs-WASM bit-exact determinism checks (`films_fingerprint`).
 #![deny(missing_docs)]
 
+mod determinism;
 mod geometry;
 mod presets;
 mod readouts;
@@ -16,6 +17,7 @@ mod textures;
 use std::boxed::Box;
 use std::format;
 
+pub use determinism::{films_det_probe, films_det_replay};
 pub use presets::SceneKind;
 pub use scene::FilmsView;
 pub use status::ABI_VERSION;

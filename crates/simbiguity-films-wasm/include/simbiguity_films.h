@@ -30,6 +30,18 @@ int32_t films_blow_fresh(uintptr_t handle);
 const uint32_t* films_commands_ptr(uintptr_t handle);
 
 /*
+ * Builds a seeded draining soap-film simulation, advances it `steps` fixed
+ * steps, and returns its canonical FNV-1a 64 fingerprint.
+ */
+uint64_t films_det_probe(uint32_t scenario, uint32_t seed, uint32_t steps);
+
+/*
+ * Runs to `steps`, snapshots, advances `k` steps, restores, advances `k`
+ * steps again, and returns the second fingerprint (or `0` on mismatch).
+ */
+uint64_t films_det_replay(uint32_t scenario, uint32_t seed, uint32_t steps, uint32_t k);
+
+/*
  * Encodes one WebGL2 draw-command buffer frame for viewport `width × height`.
  * Returns the word count (or `-1` on error).
  */

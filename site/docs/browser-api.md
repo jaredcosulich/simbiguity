@@ -699,4 +699,5 @@ kelvin, or `0` for CIE daylight (D65).
 |---|---|
 | status | `films_abi_version`, `films_last_error_len`, `films_last_error_ptr` |
 | simulation | `films_blow_fresh`, `films_fingerprint`, `films_free`, `films_new`, `films_orbit`, `films_pop`, `films_readouts`, `films_set_camera`, `films_set_evaporation`, `films_set_ratio`, `films_step`, `films_text_ptr`, `films_zoom` |
+| determinism | `films_det_probe`, `films_det_replay` |
 | drawing | `films_commands_ptr`, `films_encode`, `films_mesh_count`, `films_mesh_indices_len`, `films_mesh_indices_ptr`, `films_mesh_surface_len`, `films_mesh_surface_ptr`, `films_mesh_version`, `films_mesh_vertices_len`, `films_mesh_vertices_ptr`, `films_texture_count`, `films_texture_height`, `films_texture_pixels_len`, `films_texture_pixels_ptr`, `films_texture_srgb`, `films_texture_version`, `films_texture_width` |

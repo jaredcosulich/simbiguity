@@ -6,6 +6,8 @@ export const EXPORTS = Object.freeze([
   "films_abi_version",
   "films_blow_fresh",
   "films_commands_ptr",
+  "films_det_probe",
+  "films_det_replay",
   "films_encode",
   "films_fingerprint",
   "films_free",

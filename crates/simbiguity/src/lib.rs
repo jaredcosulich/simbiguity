@@ -405,10 +405,13 @@ pub mod prelude {
     };
     #[cfg(feature = "locomotion")]
     pub use simbiguity_locomotion::{
-        allometric_leg_stiffness, froude_number, max_walk_speed, solve_two_link_fk,
-        solve_two_link_ik, Animal, AnimalInput, AnimalState, BodyPlan, CentralPatternGenerator,
-        FootContact, Gait, InvertedPendulum, KneeBend, LegAngles, LegId, LimbArrangement,
-        LocomotionError, SlipModel, SlipPhase, TwoLinkAngles, TwoLinkPose,
+        allometric_leg_stiffness, froude_number, lighthill_thrust, max_walk_speed,
+        minimum_flight_speed, pennycuick_wingbeat_frequency, solve_two_link_fk, solve_two_link_ik,
+        strouhal_number, wing_loading, Animal, AnimalInput, AnimalState, BodyPlan,
+        CentralPatternGenerator, FlightRegime, Flyer, FlyerInput, FlyerPlan, FlyerPreset,
+        FlyerState, FootContact, Gait, InvertedPendulum, KneeBend, LegAngles, LegId,
+        LimbArrangement, LocomotionError, SlipModel, SlipPhase, Swimmer, SwimmerInput, SwimmerPlan,
+        SwimmerPreset, SwimmerState, SwimmingMode, TwoLinkAngles, TwoLinkPose, WingAngles,
     };
     #[cfg(feature = "moisture")]
     pub use simbiguity_moisture::{

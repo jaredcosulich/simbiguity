@@ -163,6 +163,19 @@
         "new"
       ]
     },
+    "crates/simbiguity-locomotion-wasm/src/lib.rs::__file_root__": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_fly_eval",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_fly_live_init",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_fly_live_step",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_swim_eval",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_swim_live_init",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_swim_live_step"
+      ],
+      "name": "__file_root__"
+    },
     "crates/simbiguity-locomotion-wasm/src/lib.rs::decode_gait_override": {
       "filePath": "crates/simbiguity-locomotion-wasm/src/lib.rs",
       "importedBy": [
@@ -469,7 +482,11 @@
         "crates/simbiguity-locomotion-wasm/src/lib.rs::locomotion_diagrams_eval",
         "crates/simbiguity-locomotion-wasm/src/lib.rs::locomotion_eval",
         "crates/simbiguity-locomotion-wasm/src/lib.rs::locomotion_live_init",
-        "crates/simbiguity-locomotion-wasm/src/lib.rs::locomotion_live_step"
+        "crates/simbiguity-locomotion-wasm/src/lib.rs::locomotion_live_step",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_fly_eval",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_fly_live_step",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_swim_eval",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_swim_live_step"
       ],
       "imports": [
         "crates/simbiguity-locomotion-wasm/src/lib.rs::LAST_ERROR",
@@ -483,7 +500,13 @@
       "importedBy": [
         "crates/simbiguity-locomotion-wasm/src/lib.rs::locomotion_eval",
         "crates/simbiguity-locomotion-wasm/src/lib.rs::locomotion_live_init",
-        "crates/simbiguity-locomotion-wasm/src/lib.rs::locomotion_live_step"
+        "crates/simbiguity-locomotion-wasm/src/lib.rs::locomotion_live_step",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_fly_eval",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_fly_live_init",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_fly_live_step",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_swim_eval",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_swim_live_init",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_swim_live_step"
       ],
       "imports": [
         "crates/simbiguity-locomotion-wasm/src/lib.rs::LAST_ERROR"
@@ -513,7 +536,9 @@
       "filePath": "crates/simbiguity-locomotion-wasm/src/lib.rs",
       "importedBy": [
         "crates/simbiguity-locomotion-wasm/src/lib.rs::locomotion_diagrams_eval",
-        "crates/simbiguity-locomotion-wasm/src/lib.rs::pack_animal"
+        "crates/simbiguity-locomotion-wasm/src/lib.rs::pack_animal",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::pack_flyer",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::pack_swimmer"
       ],
       "imports": [
         "crates/simbiguity-locomotion-wasm/src/lib.rs::OUT_BUF"
@@ -522,13 +547,493 @@
       "namedMethods": [
         "len"
       ]
+    },
+    "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::LIVE_FLYER": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/swim_fly.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_fly_live_init",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_fly_live_step"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::LiveFlyer"
+      ],
+      "name": "LIVE_FLYER"
+    },
+    "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::LIVE_SWIMMERS": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/swim_fly.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_swim_live_init",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_swim_live_step"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::LiveSwimmer"
+      ],
+      "name": "LIVE_SWIMMERS"
+    },
+    "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::LiveFlyer": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/swim_fly.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::LIVE_FLYER",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_fly_live_init"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::LiveFlyer::flyer",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::LiveFlyer::history",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::LiveSwimmer::history",
+        "crates/simbiguity-locomotion/src/fly/mod.rs::Flyer"
+      ],
+      "name": "LiveFlyer"
+    },
+    "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::LiveFlyer::flyer": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/swim_fly.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::LiveFlyer",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::fly_sample_row",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_fly_eval",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_fly_live_init",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_fly_live_step",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::pack_flyer"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion/src/fly/mod.rs::Flyer"
+      ],
+      "name": "LiveFlyer::flyer"
+    },
+    "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::LiveFlyer::history": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/swim_fly.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::LiveFlyer",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::LiveSwimmer",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::LiveSwimmer::history",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_fly_eval",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_fly_live_init",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_fly_live_step",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_swim_eval",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_swim_live_init",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_swim_live_step",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::pack_flyer",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::pack_swimmer"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::LiveSwimmer::history"
+      ],
+      "name": "LiveFlyer::history"
+    },
+    "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::LiveSwimmer": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/swim_fly.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::LIVE_SWIMMERS",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_swim_live_init"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::LiveFlyer::history",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::LiveSwimmer::history",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::LiveSwimmer::swimmer",
+        "crates/simbiguity-locomotion/src/swim/mod.rs::Swimmer"
+      ],
+      "name": "LiveSwimmer"
+    },
+    "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::LiveSwimmer::history": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/swim_fly.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::LiveFlyer",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::LiveFlyer::history",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::LiveSwimmer",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_fly_eval",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_fly_live_init",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_fly_live_step",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_swim_eval",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_swim_live_init",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_swim_live_step",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::pack_flyer",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::pack_swimmer"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::LiveFlyer::history"
+      ],
+      "name": "LiveSwimmer::history"
+    },
+    "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::LiveSwimmer::swimmer": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/swim_fly.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::LiveSwimmer",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_swim_eval",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_swim_live_init",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_swim_live_step",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::pack_swimmer",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::swim_sample_row"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion/src/swim/mod.rs::Swimmer"
+      ],
+      "name": "LiveSwimmer::swimmer"
+    },
+    "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::__file_root__": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/swim_fly.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Simulation"
+      ],
+      "name": "__file_root__"
+    },
+    "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::decode_flyer_preset": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/swim_fly.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_fly_eval",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_fly_live_init"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion/src/fly/plan.rs::FlyerPreset"
+      ],
+      "name": "decode_flyer_preset"
+    },
+    "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::decode_swimmer_preset": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/swim_fly.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_swim_eval",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_swim_live_init"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion/src/swim/plan.rs::SwimmerPreset"
+      ],
+      "name": "decode_swimmer_preset"
+    },
+    "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::encode_flight_regime": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/swim_fly.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::fly_sample_row",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::pack_flyer"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion/src/fly/plan.rs::FlightRegime"
+      ],
+      "name": "encode_flight_regime"
+    },
+    "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::encode_swimming_mode": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/swim_fly.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::pack_swimmer"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion/src/swim/plan.rs::SwimmingMode"
+      ],
+      "name": "encode_swimming_mode"
+    },
+    "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::fly_sample_row": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/swim_fly.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_fly_eval",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_fly_live_init",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_fly_live_step"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::LiveFlyer::flyer",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::encode_flight_regime",
+        "crates/simbiguity-locomotion/src/fly/mod.rs::Flyer"
+      ],
+      "name": "fly_sample_row",
+      "namedMethods": [
+        "state"
+      ]
+    },
+    "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_fly_eval": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/swim_fly.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-locomotion-wasm/src/lib.rs::set_error",
+        "crates/simbiguity-locomotion-wasm/src/lib.rs::set_error_msg",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::LiveFlyer::flyer",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::LiveFlyer::history",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::LiveSwimmer::history",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::decode_flyer_preset",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::fly_sample_row",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::pack_flyer",
+        "crates/simbiguity-locomotion/src/error.rs::LocomotionError",
+        "crates/simbiguity-locomotion/src/fly/mod.rs::Flyer",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "locomotion_fly_eval",
+      "namedMethods": [
+        "is_finite",
+        "len",
+        "max",
+        "min",
+        "minimum_speed",
+        "new",
+        "plan",
+        "push",
+        "round",
+        "set_position",
+        "set_target_speed",
+        "set_throttle",
+        "set_velocity",
+        "start_takeoff",
+        "step",
+        "with_capacity",
+        "with_seed"
+      ]
+    },
+    "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_fly_live_init": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/swim_fly.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-locomotion-wasm/src/lib.rs::set_error_msg",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::LIVE_FLYER",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::LiveFlyer",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::LiveFlyer::flyer",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::LiveFlyer::history",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::LiveSwimmer::history",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::decode_flyer_preset",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::fly_sample_row",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::pack_flyer",
+        "crates/simbiguity-locomotion/src/fly/mod.rs::Flyer",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "locomotion_fly_live_init",
+      "namedMethods": [
+        "is_finite",
+        "push",
+        "set_target_speed",
+        "set_throttle",
+        "start_takeoff",
+        "step",
+        "with_capacity",
+        "with_seed"
+      ]
+    },
+    "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_fly_live_step": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/swim_fly.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-locomotion-wasm/src/lib.rs::set_error",
+        "crates/simbiguity-locomotion-wasm/src/lib.rs::set_error_msg",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::LIVE_FLYER",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::LiveFlyer::flyer",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::LiveFlyer::history",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::LiveSwimmer::history",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::fly_sample_row",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::pack_flyer",
+        "crates/simbiguity-locomotion/src/error.rs::LocomotionError",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "locomotion_fly_live_step",
+      "namedMethods": [
+        "as_mut",
+        "drain",
+        "is_finite",
+        "len",
+        "min",
+        "push",
+        "set_target_speed",
+        "set_throttle",
+        "step"
+      ]
+    },
+    "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_swim_eval": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/swim_fly.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-locomotion-wasm/src/lib.rs::set_error",
+        "crates/simbiguity-locomotion-wasm/src/lib.rs::set_error_msg",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::LiveFlyer::history",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::LiveSwimmer::history",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::LiveSwimmer::swimmer",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::decode_swimmer_preset",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::pack_swimmer",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::swim_sample_row",
+        "crates/simbiguity-locomotion/src/error.rs::LocomotionError",
+        "crates/simbiguity-locomotion/src/swim/mod.rs::Swimmer"
+      ],
+      "name": "locomotion_swim_eval",
+      "namedMethods": [
+        "is_finite",
+        "len",
+        "max",
+        "min",
+        "plan",
+        "push",
+        "round",
+        "set_tail_beat",
+        "step",
+        "with_capacity",
+        "with_seed"
+      ]
+    },
+    "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_swim_live_init": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/swim_fly.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-locomotion-wasm/src/lib.rs::set_error_msg",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::LIVE_SWIMMERS",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::LiveFlyer::history",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::LiveSwimmer",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::LiveSwimmer::history",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::LiveSwimmer::swimmer",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::decode_swimmer_preset",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::pack_swimmer",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::swim_sample_row",
+        "crates/simbiguity-locomotion/src/swim/mod.rs::Swimmer"
+      ],
+      "name": "locomotion_swim_live_init",
+      "namedMethods": [
+        "is_finite",
+        "plan",
+        "push",
+        "set_tail_beat",
+        "step",
+        "with_capacity",
+        "with_seed"
+      ]
+    },
+    "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_swim_live_step": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/swim_fly.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-locomotion-wasm/src/lib.rs::set_error",
+        "crates/simbiguity-locomotion-wasm/src/lib.rs::set_error_msg",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::LIVE_SWIMMERS",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::LiveFlyer::history",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::LiveSwimmer::history",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::LiveSwimmer::swimmer",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::pack_swimmer",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::swim_sample_row",
+        "crates/simbiguity-locomotion/src/error.rs::LocomotionError"
+      ],
+      "name": "locomotion_swim_live_step",
+      "namedMethods": [
+        "as_mut",
+        "drain",
+        "is_finite",
+        "len",
+        "min",
+        "push",
+        "set_tail_beat",
+        "step"
+      ]
+    },
+    "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::pack_flyer": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/swim_fly.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_fly_eval",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_fly_live_init",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_fly_live_step"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion-wasm/src/lib.rs::write_out_buf",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::LiveFlyer::flyer",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::LiveFlyer::history",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::LiveSwimmer::history",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::encode_flight_regime",
+        "crates/simbiguity-locomotion/src/fly/mod.rs::Flyer"
+      ],
+      "name": "pack_flyer",
+      "namedMethods": [
+        "extend_from_slice",
+        "len",
+        "minimum_speed",
+        "plan",
+        "push",
+        "state",
+        "wing_loading",
+        "wingbeat_frequency",
+        "with_capacity"
+      ]
+    },
+    "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::pack_swimmer": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/swim_fly.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_swim_eval",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_swim_live_init",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_swim_live_step"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion-wasm/src/lib.rs::write_out_buf",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::LiveFlyer::history",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::LiveSwimmer::history",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::LiveSwimmer::swimmer",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::encode_swimming_mode",
+        "crates/simbiguity-locomotion/src/swim/mod.rs::Swimmer",
+        "crates/simbiguity-locomotion/src/swim/plan.rs::MIDLINE_POINTS"
+      ],
+      "name": "pack_swimmer",
+      "namedMethods": [
+        "envelope",
+        "extend_from_slice",
+        "len",
+        "midline",
+        "plan",
+        "push",
+        "state",
+        "wavelength_m",
+        "with_capacity"
+      ]
+    },
+    "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::swim_sample_row": {
+      "filePath": "crates/simbiguity-locomotion-wasm/src/swim_fly.rs",
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_swim_eval",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_swim_live_init",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::locomotion_swim_live_step"
+      ],
+      "imports": [
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs::LiveSwimmer::swimmer",
+        "crates/simbiguity-locomotion/src/swim/mod.rs::Swimmer"
+      ],
+      "name": "swim_sample_row",
+      "namedMethods": [
+        "state"
+      ]
     }
   },
   "files": {
     "crates/simbiguity-locomotion-wasm/src/lib.rs": {
-      "importedBy": [],
+      "declaresModules": [
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs"
+      ],
       "imports": [
         "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs",
+        "crates/simbiguity-locomotion-wasm/src/swim_fly.rs",
         "crates/simbiguity-locomotion/src/allometry.rs",
         "crates/simbiguity-locomotion/src/allometry.rs",
         "crates/simbiguity-locomotion/src/animal.rs",
@@ -539,6 +1044,39 @@
       ],
       "namedMethods": [
         "missing_safety_doc",
+        "too_many_arguments"
+      ]
+    },
+    "crates/simbiguity-locomotion-wasm/src/swim_fly.rs": {
+      "declaredBy": [
+        "crates/simbiguity-locomotion-wasm/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-locomotion-wasm/src/lib.rs",
+        "crates/simbiguity-locomotion-wasm/src/lib.rs",
+        "crates/simbiguity-locomotion-wasm/src/lib.rs",
+        "crates/simbiguity-locomotion-wasm/src/lib.rs",
+        "crates/simbiguity-locomotion-wasm/src/lib.rs",
+        "crates/simbiguity-locomotion-wasm/src/lib.rs",
+        "crates/simbiguity-locomotion-wasm/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-locomotion-wasm/src/lib.rs",
+        "crates/simbiguity-locomotion-wasm/src/lib.rs",
+        "crates/simbiguity-locomotion-wasm/src/lib.rs",
+        "crates/simbiguity-locomotion/src/error.rs",
+        "crates/simbiguity-locomotion/src/fly/mod.rs",
+        "crates/simbiguity-locomotion/src/fly/plan.rs",
+        "crates/simbiguity-locomotion/src/fly/plan.rs",
+        "crates/simbiguity-locomotion/src/swim/mod.rs",
+        "crates/simbiguity-locomotion/src/swim/plan.rs",
+        "crates/simbiguity-locomotion/src/swim/plan.rs",
+        "crates/simbiguity-locomotion/src/swim/plan.rs",
+        "crates/simbiguity-math/src/vec.rs"
+      ],
+      "namedMethods": [
         "too_many_arguments"
       ]
     }

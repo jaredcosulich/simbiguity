@@ -71,3 +71,68 @@ export function gaitDiagramAnnotation(gait) {
       return "";
   }
 }
+
+export function formatSwimMode(mode) {
+  switch (mode) {
+    case "anguilliform":
+      return "Anguilliform (whole-body wave)";
+    case "thunniform":
+      return "Thunniform (stiff body + lunate tail)";
+    case "carangiform":
+    default:
+      return "Carangiform (posterior wave)";
+  }
+}
+
+export function formatFlightRegime(regime) {
+  switch (regime) {
+    case "takeoff":
+      return "Takeoff";
+    case "hover":
+      return "Hover";
+    case "stall":
+      return "Stall (V < V_min)";
+    case "cruise":
+    default:
+      return "Cruise";
+  }
+}
+
+export function describeSwimState(primary, secondary, { primaryLabel = "Trout", secondaryLabel = "Eel" } = {}) {
+  if (!primary) return "";
+  const p = `${primaryLabel} (${primary.mode}) cruises at ${formatNumber(primary.speed, 2)} m/s with St = ${formatNumber(primary.strouhal, 3)}`;
+  if (!secondary) return `${p} — Lighthill elongated-body thrust balancing active swimming drag.`;
+  return `${p}; ${secondaryLabel} (${secondary.mode}) swims at ${formatNumber(secondary.speed, 2)} m/s with St = ${formatNumber(secondary.strouhal, 3)} — both inside the 0.20–0.40 Strouhal cruising band.`;
+}
+
+export function describeFlyState(snapshot, species = "pigeon") {
+  if (!snapshot) return "";
+  const name = species === "hummingbird" ? "Ruby-throated hummingbird" : species === "gull" ? "Herring gull" : "Rock pigeon";
+  if (species === "hummingbird") {
+    return `${name} (m = ${(snapshot.massKg * 1000).toFixed(1)} g, b = ${(snapshot.wingspanM * 100).toFixed(1)} cm): hovering at V = ${formatNumber(snapshot.airspeed, 2)} m/s with symmetrical figure-8 flapping at ${formatNumber(snapshot.activeHz, 1)} Hz.`;
+  }
+  const status = snapshot.stalled
+    ? `STALLED below V_min = ${formatNumber(snapshot.minSpeed, 2)} m/s (lift ${formatNumber(snapshot.liftN, 2)} N < weight ${formatNumber(snapshot.massKg * GRAVITY, 2)} N)`
+    : `${formatFlightRegime(snapshot.regime)} at ${formatNumber(snapshot.airspeed, 2)} m/s (V_min = ${formatNumber(snapshot.minSpeed, 2)} m/s, Pennycuick f = ${formatNumber(snapshot.pennycuickHz, 2)} Hz)`;
+  return `${name} (W/S = ${formatNumber(snapshot.wingLoading, 1)} N/m²): ${status}.`;
+}
+
+export function swimLabelsForState(state) {
+  if (state?.preset === "trout-sprint") {
+    return {
+      primaryLabel: "Trout (Cruise)",
+      secondaryLabel: "Trout (Sprint)",
+      primaryKey: "trout",
+      secondaryKey: "sprint",
+    };
+  }
+  const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : "Trout");
+  const p = state?.primary ?? "trout";
+  const s = state?.secondary ?? "eel";
+  return {
+    primaryLabel: cap(p),
+    secondaryLabel: cap(s),
+    primaryKey: p,
+    secondaryKey: s,
+  };
+}

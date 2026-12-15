@@ -6,6 +6,13 @@
 #![allow(static_mut_refs)]
 #![allow(clippy::missing_safety_doc)]
 
+mod swim_fly;
+
+pub use swim_fly::{
+    locomotion_fly_eval, locomotion_fly_live_init, locomotion_fly_live_step, locomotion_swim_eval,
+    locomotion_swim_live_init, locomotion_swim_live_step,
+};
+
 use simbiguity_core::Seconds;
 use simbiguity_locomotion::{Animal, BodyPlan, Gait, LocomotionError, Species};
 use simbiguity_math::float::{cos, sin};
@@ -42,14 +49,14 @@ fn write_error(out: &mut String, err: &LocomotionError) {
     }
 }
 
-fn set_error(err: LocomotionError) -> i32 {
+pub(crate) fn set_error(err: LocomotionError) -> i32 {
     unsafe {
         write_error(&mut LAST_ERROR, &err);
     }
     -1
 }
 
-fn set_error_msg(msg: &str) -> i32 {
+pub(crate) fn set_error_msg(msg: &str) -> i32 {
     unsafe {
         LAST_ERROR.clear();
         LAST_ERROR.push_str(msg);
@@ -57,7 +64,7 @@ fn set_error_msg(msg: &str) -> i32 {
     -1
 }
 
-fn write_out_buf(out: Vec<f64>) -> i32 {
+pub(crate) fn write_out_buf(out: Vec<f64>) -> i32 {
     let len = out.len() as i32;
     unsafe {
         OUT_BUF = out;
@@ -537,7 +544,56 @@ mod tests {
         }
     }
 
-    /// The locomotion WASM binary size budgets stay within 51,000 B (scalar) and 50,000 B (SIMD)
+    /// Swimmer and flyer WASM bridge exports evaluate trout/eel/tuna and pigeon/gull/hummingbird
+    /// deterministically, step live slots, and report errors on invalid inputs.
+    #[test]
+    fn wasm_bridge_swimmers_and_flyers() {
+        unsafe {
+            // Trout cruising eval: St in [0.2, 0.4]
+            let slen = locomotion_swim_eval(0, -1.0, -1.0, 4.0, 1.0 / 60.0, 42);
+            assert!(slen > 80);
+            let sout = read_out();
+            assert!(sout[3] > 0.4); // speed
+            assert!(sout[6] >= 0.2 && sout[6] <= 0.4); // strouhal
+            assert_eq!(sout[14] as usize, 21); // MIDLINE_POINTS
+
+            // Live swimmer slots 0 & 1
+            let l0 = locomotion_swim_live_init(0, 1, 3.0, 0.08, 7);
+            assert!(l0 > 80);
+            let s0 = read_out();
+            let l1 = locomotion_swim_live_step(0, 3.2, 0.08, 12, 1.0 / 60.0);
+            assert!(l1 > 80);
+            let s1 = read_out();
+            assert!(s1[0] > s0[0]);
+
+            // Pigeon scripted takeoff -> cruise -> stall sequence
+            let flen = locomotion_fly_eval(0, 2, 13.5, 1.0, 6.0, 1.0 / 60.0, 42);
+            assert!(flen > 40);
+            let fout = read_out();
+            assert!((fout[7] - 8.44).abs() <= 0.01); // V_min
+            assert_eq!(fout[19] as usize, 1); // stalled at end of sequence
+
+            // Hummingbird hover & live fly stepping
+            let hlen = locomotion_fly_live_init(2, 0, 0.0, 1.0, 9);
+            assert!(hlen > 30);
+            let h0 = read_out();
+            assert_eq!(h0[18] as usize, 2); // Hover regime
+            let hstep = locomotion_fly_live_step(0.0, 1.0, 10, 1.0 / 60.0);
+            assert!(hstep > 30);
+            let h1 = read_out();
+            assert!(h1[0] > h0[0]);
+
+            // Invalid swimmer/flyer codes and slots report errors
+            assert_eq!(locomotion_swim_eval(99, 4.0, 0.06, 1.0, 0.016, 1), -1);
+            assert_eq!(locomotion_swim_live_init(2, 0, 4.0, 0.06, 1), -1);
+            assert_eq!(locomotion_swim_live_step(0, 4.0, 0.06, 1, 0.0), -1);
+            assert_eq!(locomotion_fly_eval(99, 0, 10.0, 1.0, 1.0, 0.016, 1), -1);
+            assert_eq!(locomotion_fly_live_init(99, 0, 10.0, 1.0, 1), -1);
+            assert_eq!(locomotion_fly_live_step(10.0, 1.0, 1, 0.0), -1);
+        }
+    }
+
+    /// The locomotion WASM binary size budgets stay within 71,000 B (scalar) and 69,500 B (SIMD)
     /// and any built artifacts fit under them.
     #[test]
     fn wasm_size_locomotion() {
@@ -565,10 +621,10 @@ mod tests {
         let scalar_budget = find_budget("simbiguity_locomotion_wasm.wasm");
         let simd_budget = find_budget("simbiguity_locomotion_wasm.simd.wasm");
         assert!(
-            scalar_budget <= 50_000,
-            "scalar budget {scalar_budget} > 50000"
+            scalar_budget <= 71_000,
+            "scalar budget {scalar_budget} > 71000"
         );
-        assert!(simd_budget <= 49_000, "simd budget {simd_budget} > 49000");
+        assert!(simd_budget <= 69_500, "simd budget {simd_budget} > 69500");
 
         for (artifact, budget) in [
             ("simbiguity_locomotion_wasm.wasm", scalar_budget),

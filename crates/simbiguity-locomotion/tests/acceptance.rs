@@ -5,12 +5,17 @@
 
 use simbiguity_core::{FixedClock, Lockstep, Seconds, Simulation, Snapshot};
 use simbiguity_locomotion::{
-    allometric_leg_stiffness, froude_number, max_walk_speed, natural_pendulum_omega,
-    solve_two_link_fk, solve_two_link_ik, speed_for_froude, vault_height_offset, wrap_unit, Animal,
-    AnimalInput, BodyPlan, CentralPatternGenerator, Gait, InvertedPendulum, KneeBend, LegId,
-    LimbArrangement, LocomotionError, SlipModel, SlipPhase, Species, TwoLinkAngles, GRAVITY,
+    allometric_leg_stiffness, blade_element_lift_coeff, froude_number, hydrodynamic_drag,
+    lighthill_power, lighthill_thrust, max_walk_speed, minimum_flight_speed,
+    natural_pendulum_omega, pennycuick_wingbeat_frequency, solve_two_link_fk, solve_two_link_ik,
+    speed_for_froude, strouhal_number, vault_height_offset, wing_loading, wrap_unit, Animal,
+    AnimalInput, BodyPlan, CentralPatternGenerator, FlightRegime, Flyer, FlyerInput, FlyerPlan,
+    FlyerPreset, Gait, InvertedPendulum, KneeBend, LegId, LimbArrangement, LocomotionError,
+    SlipModel, SlipPhase, Species, Swimmer, SwimmerInput, SwimmerPlan, SwimmerPreset, SwimmingMode,
+    TwoLinkAngles, AIR_DENSITY_SEA_LEVEL, GRAVITY, MIDLINE_POINTS, STROUHAL_OPTIMAL_MAX,
+    STROUHAL_OPTIMAL_MIN,
 };
-use simbiguity_math::Vec2;
+use simbiguity_math::{Vec2, Vec3};
 
 /// Inverted-pendulum maximum walking speed equals `sqrt(g * L)` = 2.971 ± 0.005 m/s at L = 0.9 m.
 #[test]
@@ -483,6 +488,387 @@ fn hundred_animals_step() {
     if cfg!(not(coverage)) {
         stats
             .check_budget(BUDGET_MS, true, "hundred_animals_step")
+            .unwrap_or_else(|e| panic!("{e}"));
+    }
+}
+
+/// Trout cruising at nominal tail-beat frequency settles inside the Strouhal band St = 0.3 ± 0.1,
+/// and remains inside [0.2, 0.4] from cruise to sprint as well as across eel and tuna presets.
+#[test]
+fn cruising_swimmer_strouhal_in_band() {
+    let mut trout = Swimmer::new(SwimmerPreset::Trout);
+    let dt = Seconds(1.0 / 60.0);
+    for _ in 0..300 {
+        trout.step(dt);
+    }
+    let st_cruise = trout.strouhal();
+    assert!(
+        (st_cruise - 0.3).abs() <= 0.1,
+        "trout cruising Strouhal must be 0.3 ± 0.1, got {st_cruise}"
+    );
+    assert!(
+        (STROUHAL_OPTIMAL_MIN..=STROUHAL_OPTIMAL_MAX).contains(&st_cruise),
+        "trout cruising St={st_cruise} outside [0.2, 0.4]"
+    );
+
+    // Sprint at 10 Hz: speed rises proportionally and St stays inside [0.2, 0.4].
+    let u_cruise = trout.speed();
+    trout.set_tail_beat(10.0, trout.plan().cruise_amp_m);
+    for _ in 0..300 {
+        trout.step(dt);
+    }
+    assert!(
+        trout.speed() > 2.0 * u_cruise,
+        "sprint speed {} should be > 2x cruise {}",
+        trout.speed(),
+        u_cruise
+    );
+    assert!(
+        (STROUHAL_OPTIMAL_MIN..=STROUHAL_OPTIMAL_MAX).contains(&trout.strouhal()),
+        "trout sprint St={} outside [0.2, 0.4]",
+        trout.strouhal()
+    );
+
+    // Eel (anguilliform) and tuna (thunniform) also cruise inside [0.2, 0.4].
+    for preset in [SwimmerPreset::Eel, SwimmerPreset::Tuna] {
+        let mut fish = Swimmer::new(preset);
+        for _ in 0..420 {
+            fish.step(dt);
+        }
+        assert!(
+            (STROUHAL_OPTIMAL_MIN..=STROUHAL_OPTIMAL_MAX).contains(&fish.strouhal()),
+            "{preset:?} cruising St={} outside [0.2, 0.4]",
+            fish.strouhal()
+        );
+    }
+}
+
+/// Rock pigeon (m = 0.4 kg, S = 0.06 m^2, C_L,max = 1.5) has minimum flight speed 8.44 ± 0.01 m/s.
+#[test]
+fn pigeon_minimum_flight_speed() {
+    let pigeon = Flyer::new(FlyerPreset::Pigeon);
+    let v_min = pigeon.minimum_speed();
+    assert!(
+        (v_min - 8.44).abs() <= 0.01,
+        "expected pigeon V_min = 8.44 ± 0.01 m/s, got {v_min}"
+    );
+    let direct = minimum_flight_speed(0.40, 0.060, 1.5, AIR_DENSITY_SEA_LEVEL, GRAVITY);
+    assert!((direct - v_min).abs() < 1e-12);
+    let ws = wing_loading(0.40, 0.060, GRAVITY);
+    assert!((ws - pigeon.wing_loading()).abs() < 1e-12);
+    assert!((ws - (0.40 * GRAVITY / 0.060)).abs() < 1e-12);
+}
+
+/// Pennycuick scaling ensures bigger birds flap slower: gull / pigeon wingbeat frequency < 1.0.
+#[test]
+fn bigger_bird_flaps_slower() {
+    let gull = Flyer::new(FlyerPreset::Gull);
+    let pigeon = Flyer::new(FlyerPreset::Pigeon);
+    let hummingbird = Flyer::new(FlyerPreset::Hummingbird);
+
+    let ratio = gull.wingbeat_frequency() / pigeon.wingbeat_frequency();
+    assert!(
+        ratio < 1.0,
+        "gull ({:.2} Hz) must flap slower than pigeon ({:.2} Hz), ratio = {ratio}",
+        gull.wingbeat_frequency(),
+        pigeon.wingbeat_frequency()
+    );
+    assert!(
+        pigeon.wingbeat_frequency() < hummingbird.wingbeat_frequency(),
+        "pigeon ({:.2} Hz) must flap slower than hummingbird ({:.2} Hz)",
+        pigeon.wingbeat_frequency(),
+        hummingbird.wingbeat_frequency()
+    );
+}
+
+/// Zero tail-beat frequency or amplitude yields zero Lighthill thrust (<= 1e-12) and coasts to rest.
+#[test]
+fn no_thrust_without_tail_beat() {
+    // At rest with zero tail beat, thrust and speed remain <= 1e-12.
+    let mut idle = Swimmer::new(SwimmerPreset::Trout);
+    idle.set_tail_beat(0.0, 0.0);
+    assert!(idle.thrust_n().abs() <= 1e-12);
+    for _ in 0..60 {
+        idle.step(Seconds(1.0 / 60.0));
+        assert!(idle.thrust_n().abs() <= 1e-12);
+        assert!(idle.speed().abs() <= 1e-12);
+    }
+
+    // Cruising swimmer that stops beating its tail gets zero thrust and coasts monotonically down.
+    let mut coaster = Swimmer::new(SwimmerPreset::Trout);
+    for _ in 0..240 {
+        coaster.step(Seconds(1.0 / 60.0));
+    }
+    let u_initial = coaster.speed();
+    assert!(u_initial > 0.5);
+    coaster.set_tail_beat(0.0, coaster.plan().cruise_amp_m);
+    assert!(coaster.thrust_n().abs() <= 1e-12);
+
+    let mut prev_u = u_initial;
+    for _ in 0..300 {
+        coaster.step(Seconds(1.0 / 60.0));
+        assert!(coaster.thrust_n().abs() <= 1e-12);
+        assert!(coaster.speed() <= prev_u + 1e-12);
+        prev_u = coaster.speed();
+    }
+    assert!(
+        coaster.speed() < 0.25 * u_initial,
+        "coasting fish should slow substantially, initial={u_initial}, after 5s={}",
+        coaster.speed()
+    );
+
+    // Direct Lighthill formula zero-input guards.
+    assert!(lighthill_thrust(3.4, 0.0, 0.06, 0.285, 0.8).abs() <= 1e-12);
+    assert!(lighthill_thrust(3.4, 4.0, 0.0, 0.285, 0.8).abs() <= 1e-12);
+}
+
+/// Same seed produces bit-identical trajectories and bit-exact Snapshot restore for Swimmer & Flyer.
+#[test]
+fn swim_fly_deterministic() {
+    let dt = Seconds(1.0 / 60.0);
+    let mut s1 = Swimmer::with_seed(SwimmerPreset::Trout, 2026);
+    let mut s2 = Swimmer::with_seed(SwimmerPreset::Trout, 2026);
+    let mut f1 = Flyer::with_seed(FlyerPreset::Pigeon, 2026);
+    let mut f2 = Flyer::with_seed(FlyerPreset::Pigeon, 2026);
+    f1.start_takeoff();
+    f2.start_takeoff();
+
+    for _ in 0..180 {
+        s1.step(dt);
+        s2.step(dt);
+        f1.step(dt, Vec3::new(-1.0, 0.0, 0.2));
+        f2.step(dt, Vec3::new(-1.0, 0.0, 0.2));
+    }
+    assert_eq!(s1.state(), s2.state());
+    assert_eq!(f1.state(), f2.state());
+
+    // Snapshot save/restore bit-exactness for both engines.
+    let s_snap = s1.snapshot();
+    let f_snap = f1.snapshot();
+    for _ in 0..60 {
+        <Swimmer as Simulation>::step(&mut s1, dt);
+        <Flyer as Simulation>::step(&mut f1, dt);
+    }
+    let s_after = s1.state().clone();
+    let f_after = f1.state().clone();
+
+    s1.restore(&s_snap);
+    f1.restore(&f_snap);
+    for _ in 0..60 {
+        <Swimmer as Simulation>::step(&mut s1, dt);
+        <Flyer as Simulation>::step(&mut f1, dt);
+    }
+    assert_eq!(s1.state(), &s_after);
+    assert_eq!(f1.state(), &f_after);
+
+    // Lockstep composition with Swimmer + Flyer on a shared FixedClock.
+    let mut ls_swim = Swimmer::with_seed(SwimmerPreset::Eel, 7);
+    let mut ls_fly = Flyer::with_seed(FlyerPreset::Hummingbird, 7);
+    let mut lockstep = Lockstep::new(FixedClock::new(dt));
+    for _ in 0..60 {
+        lockstep.advance(dt, &mut [&mut ls_swim, &mut ls_fly]);
+    }
+    assert_eq!(
+        ls_swim.state().time.to_bits(),
+        ls_fly.state().time.to_bits()
+    );
+}
+
+/// Validates swimming modes, midline point queries, ambient currents, formulas, and plan validation.
+#[test]
+fn swimmer_modes_envelopes_and_validation() {
+    let eel_plan = SwimmerPlan::from_preset(SwimmerPreset::Eel);
+    let trout_plan = SwimmerPlan::from_preset(SwimmerPreset::Trout);
+    let tuna_plan = SwimmerPlan::from_preset(SwimmerPreset::Tuna);
+    assert_eq!(eel_plan, SwimmerPlan::eel());
+    assert_eq!(trout_plan, SwimmerPlan::trout());
+    assert_eq!(tuna_plan, SwimmerPlan::tuna());
+    assert_eq!(eel_plan.mode, SwimmingMode::Anguilliform);
+    assert_eq!(trout_plan.mode, SwimmingMode::Carangiform);
+    assert_eq!(tuna_plan.mode, SwimmingMode::Thunniform);
+    assert!(trout_plan.added_mass_per_length() > 3.0);
+    assert!((trout_plan.wavelength_m() - 0.95 * 0.30).abs() < 1e-12);
+
+    // Eel undulates along its whole body (higher anterior envelope than trout and tuna).
+    assert!(eel_plan.envelope(0.1) > trout_plan.envelope(0.1));
+    assert!(trout_plan.envelope(0.3) > tuna_plan.envelope(0.3));
+    assert!((eel_plan.envelope(1.0) - 1.0).abs() < 1e-12);
+    assert!((trout_plan.envelope(1.0) - 1.0).abs() < 1e-12);
+    assert!((tuna_plan.envelope(1.0) - 1.0).abs() < 1e-12);
+
+    assert!(trout_plan.equilibrium_strouhal(trout_plan.cruise_amp_m) > 0.2);
+    assert_eq!(trout_plan.equilibrium_strouhal(-1.0), 0.0);
+    assert_eq!(strouhal_number(4.0, 0.06, 0.0), 0.0);
+    assert!((strouhal_number(4.0, 0.06, 0.8) - 0.3).abs() < 1e-12);
+    assert_eq!(lighthill_power(3.0, 0.0, 0.06, 0.3, 0.5), 0.0);
+    assert!(lighthill_power(3.0, 4.0, 0.06, 0.3, 0.5) > 0.0);
+    assert_eq!(hydrodynamic_drag(1000.0, 0.036, 0.024, -1.0), 0.0);
+    assert!(hydrodynamic_drag(1000.0, 0.036, 0.024, 1.0) > 0.0);
+
+    // Validation rejects invalid physical parameters.
+    let mut bad = SwimmerPlan::trout();
+    bad.mass_kg = 0.0;
+    assert!(matches!(
+        Swimmer::from_plan(bad, 1),
+        Err(LocomotionError::InvalidBodyPlan(_))
+    ));
+    let mut custom = Swimmer::from_plan(SwimmerPlan::trout(), 9).expect("valid plan");
+    custom.set_current(Vec3::new(0.2, 0.0, 0.0));
+    custom.apply(SwimmerInput::SetTailBeat {
+        freq_hz: 5.0,
+        amp_m: 0.06,
+    });
+    custom.apply(SwimmerInput::SetHeading(core::f64::consts::FRAC_PI_2));
+    custom.apply(SwimmerInput::SetCurrent(Vec3::new(0.2, 0.0, 0.0)));
+    custom.step_in_flow(Seconds(0.1), |_| Vec3::new(0.2, 0.0, 0.0));
+    assert_eq!(custom.midline().len(), MIDLINE_POINTS);
+    let tail = custom.midline_at(1.0);
+    assert!((tail.x - custom.plan().length_m).abs() < 1e-12);
+    assert!(custom.drag_n() >= 0.0);
+    assert!(custom.power_w() >= 0.0);
+    assert!((0.0..=1.0).contains(&custom.efficiency()));
+    assert!(custom.state().position.x > 0.0 && custom.state().position.z > 0.0);
+}
+
+/// Validates pigeon takeoff -> cruise -> stall, hummingbird hover, wingtip queries, and plan errors.
+#[test]
+fn flyer_regimes_hover_stall_and_validation() {
+    let dt = Seconds(1.0 / 60.0);
+
+    // Pigeon takeoff accelerates past V_min into attached-flow Cruise.
+    let mut pigeon = Flyer::with_seed(FlyerPreset::Pigeon, 12);
+    pigeon.start_takeoff();
+    assert_eq!(pigeon.regime(), FlightRegime::Takeoff);
+    for _ in 0..240 {
+        pigeon.step(dt, Vec3::ZERO);
+    }
+    assert_eq!(pigeon.regime(), FlightRegime::Cruise);
+    assert!(!pigeon.is_stalled());
+    assert!(pigeon.airspeed() >= pigeon.minimum_speed());
+
+    // Slowing the pigeon well below V_min triggers Stall and altitude loss.
+    let y_before = pigeon.state().position.y;
+    pigeon.apply(FlyerInput::SetTargetSpeed(4.5));
+    pigeon.apply(FlyerInput::SetThrottle(0.5));
+    for _ in 0..180 {
+        pigeon.step(dt, Vec3::ZERO);
+    }
+    assert!(pigeon.is_stalled(), "pigeon below V_min must stall");
+    assert_eq!(pigeon.regime(), FlightRegime::Stall);
+    assert!(
+        pigeon.state().position.y < y_before,
+        "stalled pigeon must lose altitude"
+    );
+
+    // Hummingbird sustains symmetrical flapping hover at V = 0 m/s.
+    let mut hum = Flyer::with_seed(FlyerPreset::Hummingbird, 33);
+    for _ in 0..180 {
+        hum.step(dt, Vec3::ZERO);
+    }
+    assert_eq!(hum.regime(), FlightRegime::Hover);
+    assert!(!hum.is_stalled());
+    assert!(hum.airspeed() < 0.2);
+    assert!(hum.active_wingbeat_hz() > 35.0);
+    assert!(hum.state().position.y > 0.5);
+    assert!(hum.wing_angles().fold > 0.9);
+    let left_tip = hum.wing_tip_offset(false);
+    let right_tip = hum.wing_tip_offset(true);
+    assert!((left_tip.z + right_tip.z).abs() < 1e-12);
+    assert!(hum.lift_n() > 0.0 && hum.power_w() > 0.0);
+
+    // Direct aerodynamic helpers and validation guards.
+    assert!(blade_element_lift_coeff(0.15, 1.5) > 0.5);
+    assert!(blade_element_lift_coeff(0.55, 1.5) < 1.5);
+    assert!(blade_element_lift_coeff(-0.15, 1.5) < 0.0);
+    assert_eq!(blade_element_lift_coeff(f64::NAN, 1.5), 0.0);
+    assert_eq!(wing_loading(-1.0, 0.06, GRAVITY), 0.0);
+    assert_eq!(minimum_flight_speed(0.4, 0.0, 1.5, 1.225, GRAVITY), 0.0);
+    assert_eq!(
+        pennycuick_wingbeat_frequency(0.4, 0.67, 0.0, 1.225, GRAVITY),
+        0.0
+    );
+
+    let mut bad = FlyerPlan::from_preset(FlyerPreset::Pigeon);
+    assert_eq!(bad, FlyerPlan::pigeon());
+    assert_eq!(FlyerPlan::from_preset(FlyerPreset::Gull), FlyerPlan::gull());
+    assert_eq!(
+        FlyerPlan::from_preset(FlyerPreset::Hummingbird),
+        FlyerPlan::hummingbird()
+    );
+    bad.wing_area_m2 = -0.1;
+    assert!(matches!(
+        Flyer::from_plan(bad, 1),
+        Err(LocomotionError::InvalidBodyPlan(_))
+    ));
+
+    let mut gull = Flyer::from_plan(FlyerPlan::gull(), 5).expect("valid gull plan");
+    gull.set_throttle(1.0);
+    gull.apply(FlyerInput::SetHeading(0.3));
+    gull.apply(FlyerInput::SetWind(Vec3::new(-1.0, 0.0, 0.0)));
+    gull.set_position(Vec3::new(0.0, 10.0, 0.0));
+    gull.set_velocity(Vec3::new(11.0, 0.0, 0.0));
+    <Flyer as Simulation>::step(&mut gull, dt);
+    assert!(gull.drag_n() > 0.0 && gull.thrust_n() >= 0.0);
+    assert!(gull.plan().aspect_ratio() > 5.0);
+}
+
+/// Real-time school & flock budget: stepping 50 swimmers + 50 flapping birds with point queries
+/// stays <= 2.0 ms per frame (raw p99 and max via `FramePacingStats::record`, no averaging).
+#[test]
+#[ignore = "realtime_budget"]
+fn hundred_swimmers_and_flyers_step() {
+    const BUDGET_MS: f64 = 2.0;
+    const FRAMES: usize = 120;
+
+    let mut school: Vec<Swimmer> = (0..50)
+        .map(|i| {
+            let preset = match i % 3 {
+                0 => SwimmerPreset::Trout,
+                1 => SwimmerPreset::Eel,
+                _ => SwimmerPreset::Tuna,
+            };
+            Swimmer::with_seed(preset, 500 + i as u64)
+        })
+        .collect();
+    let mut flock: Vec<Flyer> = (0..50)
+        .map(|i| {
+            let preset = match i % 3 {
+                0 => FlyerPreset::Pigeon,
+                1 => FlyerPreset::Gull,
+                _ => FlyerPreset::Hummingbird,
+            };
+            Flyer::with_seed(preset, 700 + i as u64)
+        })
+        .collect();
+
+    let dt = Seconds(1.0 / 60.0);
+    let wind = Vec3::new(-1.5, 0.0, 0.4);
+    let flow = |p: Vec3| Vec3::new(0.15 * p.z.sin(), 0.0, 0.05);
+
+    // Warm-up tick
+    for fish in &mut school {
+        fish.step_in_flow(dt, flow);
+    }
+    for bird in &mut flock {
+        bird.step(dt, wind);
+    }
+
+    let mut acc = 0.0_f64;
+    let stats = simbiguity_core::timing::FramePacingStats::record(FRAMES, |_frame| {
+        for fish in &mut school {
+            fish.step_in_flow(dt, flow);
+            acc += fish.midline_at(1.0).y;
+        }
+        for bird in &mut flock {
+            bird.step(dt, wind);
+            acc += bird.wing_tip_offset(true).y;
+        }
+    });
+    assert!(acc.is_finite());
+    std::println!("{}", stats.summary("hundred_swimmers_and_flyers_step"));
+    if cfg!(not(coverage)) {
+        stats
+            .check_budget(BUDGET_MS, false, "hundred_swimmers_and_flyers_step")
             .unwrap_or_else(|e| panic!("{e}"));
     }
 }

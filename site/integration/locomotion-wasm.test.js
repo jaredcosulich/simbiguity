@@ -54,4 +54,30 @@ describe("loadLocomotion", () => {
       /incompatible gait/,
     );
   });
+
+  // Verifies undulating swimmers and flapping birds through compiled locomotion WASM.
+  it("runs trout eel pigeon gull and hummingbird through compiled wasm", async () => {
+    const bytes = await readFile(WASM_PATH);
+    const api = await loadLocomotion(bytes);
+
+    const trout = api.evalSwimmer({ preset: "trout", duration: 4.0 });
+    assert.equal(trout.mode, "carangiform");
+    assert.ok(trout.strouhal >= 0.2 && trout.strouhal <= 0.4);
+    assert.equal(trout.midline.length, 21);
+
+    const eel = api.evalSwimmer({ preset: "eel", duration: 4.0 });
+    assert.equal(eel.mode, "anguilliform");
+    assert.ok(eel.envelope[1] > trout.envelope[1]);
+
+    const pigeon = api.evalFlyer({ preset: "pigeon", mode: "sequence", duration: 7.0 });
+    assert.ok(Math.abs(pigeon.minSpeed - 8.44) <= 0.01);
+    assert.equal(pigeon.stalled, true);
+
+    const gull = api.evalFlyer({ preset: "gull", duration: 1.0 });
+    assert.ok(gull.pennycuickHz < pigeon.pennycuickHz);
+
+    const hum = api.evalFlyer({ preset: "hummingbird", targetSpeed: 0.0, duration: 2.0 });
+    assert.equal(hum.regime, "hover");
+    assert.ok(hum.airspeed < 0.2);
+  });
 });

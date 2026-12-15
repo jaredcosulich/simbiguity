@@ -10,8 +10,12 @@ import {
   resizeCanvas,
 } from "./canvas-utils.js";
 import { drawDiagramCard } from "./diagrams-view.js";
+import { drawFlyChart } from "./fly-chart.js";
+import { drawFlyScene } from "./fly-view.js";
 import { drawFootfallChart } from "./footfall-view.js";
 import { drawAnimalScene } from "./scene-view.js";
+import { drawSwimChart } from "./swim-chart.js";
+import { drawSwimTank } from "./swim-view.js";
 
 function makeFakeCanvas(width = 600, height = 330) {
   const ops = [];
@@ -42,6 +46,9 @@ function makeFakeCanvas(width = 600, height = 330) {
     setLineDash: () => ops.push("setLineDash"),
     createLinearGradient: () => ({ addColorStop: () => {} }),
     measureText: (text) => ({ width: text.length * 7 }),
+    translate: () => ops.push("translate"),
+    rotate: () => ops.push("rotate"),
+    globalAlpha: 1,
   };
   return {
     ops,
@@ -172,6 +179,94 @@ describe("gaits canvas views", () => {
       assert.ok(
         card.ops.some((op) => Array.isArray(op) && op[0] === "fillText" && op[1] === "Trot"),
       );
+    } finally {
+      globalThis.window = prevWindow;
+    }
+  });
+
+  // Renders undulating fish tank, Strouhal chart, flapping bird scene, and Pennycuick chart.
+  it("renders swim tank swim chart fly scene and fly chart canvases", () => {
+    const prevWindow = globalThis.window;
+    globalThis.window = { devicePixelRatio: 1 };
+    try {
+      const makeFish = (mode, strouhal) => ({
+        time: 2.5,
+        speed: 0.77,
+        tailFreqHz: 4.0,
+        tailAmpM: 0.06,
+        strouhal,
+        lengthM: 0.3,
+        mode,
+        midline: [
+          { x: 0.0, y: 0.0 },
+          { x: 0.15, y: 0.01 },
+          { x: 0.3, y: -0.03 },
+        ],
+        envelope: [0.05, 0.35, 1.0],
+      });
+
+      const trout = makeFish("carangiform", 0.31);
+      const eel = makeFish("anguilliform", 0.375);
+      const tuna = makeFish("thunniform", 0.25);
+
+      const tank = makeFakeCanvas(620, 330);
+      drawSwimTank(tank.canvas, trout, eel, {
+        primaryLabel: "Trout",
+        secondaryLabel: "Eel",
+        primaryKey: "trout",
+        secondaryKey: "eel",
+      });
+      assert.ok(tank.ops.includes("roundRect"));
+      assert.ok(tank.ops.includes("arc"));
+
+      const tunaTank = makeFakeCanvas(620, 330);
+      drawSwimTank(tunaTank.canvas, tuna, null);
+      assert.ok(tunaTank.ops.includes("stroke"));
+
+      const swimChart = makeFakeCanvas(460, 330);
+      drawSwimChart(swimChart.canvas, trout, eel);
+      assert.ok(swimChart.ops.includes("strokeRect"));
+
+      const makeBird = (regime, stalled, airspeed) => ({
+        time: 4.0,
+        position: { x: 12.0, y: 5.0 },
+        airspeed,
+        minSpeed: 8.44,
+        pennycuickHz: 7.72,
+        activeHz: regime === "hover" ? 45.6 : 7.72,
+        wingLoading: 65.4,
+        wingspanM: 0.67,
+        massKg: 0.4,
+        bodyPitchRad: stalled ? -0.3 : 0.1,
+        liftN: stalled ? 2.0 : 3.92,
+        regime,
+        stalled,
+        wingAngles: { flapRad: 0.4, pitchRad: 0.1, sweepRad: 0.15, fold: 0.95, phase: 0.2 },
+        history: [
+          { t: 0.0, x: 0.0, y: 0.5, airspeed: 4.0, regime: "takeoff" },
+          { t: 2.0, x: 20.0, y: 6.0, airspeed: 13.0, regime: "cruise" },
+          { t: 4.0, x: 35.0, y: 5.0, airspeed, regime },
+        ],
+      });
+
+      const pigeonScene = makeFakeCanvas(620, 330);
+      drawFlyScene(pigeonScene.canvas, makeBird("stall", true, 5.8), { species: "pigeon" });
+      assert.ok(pigeonScene.ops.includes("rotate"));
+      assert.ok(pigeonScene.ops.includes("roundRect"));
+
+      const humScene = makeFakeCanvas(620, 330);
+      const humSnap = makeBird("hover", false, 0.0);
+      humSnap.history = [
+        { t: 0.0, x: 0.0, y: 1.5, airspeed: 0.0, regime: "hover" },
+        { t: 2.0, x: 0.1, y: 1.5, airspeed: 0.0, regime: "hover" },
+      ];
+      drawFlyScene(humScene.canvas, humSnap, { species: "hummingbird" });
+      assert.ok(humScene.ops.includes("ellipse"));
+
+      const flyChart = makeFakeCanvas(460, 330);
+      drawFlyChart(flyChart.canvas, makeBird("cruise", false, 13.5), { species: "pigeon" });
+      assert.ok(flyChart.ops.includes("strokeRect"));
+      assert.ok(flyChart.ops.includes("roundRect"));
     } finally {
       globalThis.window = prevWindow;
     }

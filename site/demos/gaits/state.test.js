@@ -3,9 +3,11 @@ import { describe, it } from "node:test";
 
 import {
   DOG_PRESETS,
+  FLY_PRESETS,
   HORSE_PRESETS,
   HUMAN_PRESETS,
   PANELS,
+  SWIM_PRESETS,
   defaultStateForPanel,
   formatHash,
   parseHash,
@@ -14,11 +16,13 @@ import {
 describe("gaits URL hash state", () => {
   // Returns expected defaults for each valid panel and falls back to horse for unknown panels.
   it("builds valid default states for every panel", () => {
-    assert.deepEqual(PANELS, ["horse", "human", "dog", "diagrams"]);
+    assert.deepEqual(PANELS, ["horse", "human", "dog", "diagrams", "swim", "fly"]);
     assert.equal(defaultStateForPanel("horse").speed, HORSE_PRESETS.trot.speed);
     assert.equal(defaultStateForPanel("human").speed, HUMAN_PRESETS.run.speed);
     assert.equal(defaultStateForPanel("dog").terrain, DOG_PRESETS["bumpy-trot"].terrain);
     assert.equal(defaultStateForPanel("diagrams").panel, "diagrams");
+    assert.equal(defaultStateForPanel("swim").primary, SWIM_PRESETS["trout-vs-eel"].primary);
+    assert.equal(defaultStateForPanel("fly").species, FLY_PRESETS["pigeon-sequence"].species);
     assert.equal(defaultStateForPanel("unknown").panel, "horse");
   });
 
@@ -72,5 +76,41 @@ describe("gaits URL hash state", () => {
 
     const diagHash = formatHash({ panel: "diagrams", t: null });
     assert.equal(diagHash, "#panel=diagrams");
+  });
+
+  // Parses and formats swimming and flapping flight panel presets and clamped controls.
+  it("parses and formats swim and fly panel hashes", () => {
+    const swimParsed = parseHash("#panel=swim&preset=trout-sprint&freq=25&amp=0.5&freq2=-2&t=4.0");
+    assert.equal(swimParsed.panel, "swim");
+    assert.equal(swimParsed.primary, "trout");
+    assert.equal(swimParsed.freq, 14.0);
+    assert.equal(swimParsed.amp, 0.28);
+    assert.equal(swimParsed.freq2, 0.0);
+    assert.equal(swimParsed.t, 4.0);
+
+    const swimHash = formatHash({ panel: "swim", preset: "eel-wave", freq: 3.2, t: 3.5 });
+    assert.equal(swimHash, "#panel=swim&preset=eel-wave&freq=3.2&t=3.50");
+
+    const flyParsed = parseHash(
+      "#panel=fly&preset=hummingbird-hover&species=gull&flyMode=takeoff&throttle=9&speed=50",
+    );
+    assert.equal(flyParsed.panel, "fly");
+    assert.equal(flyParsed.species, "gull");
+    assert.equal(flyParsed.flyMode, "takeoff");
+    assert.equal(flyParsed.throttle, 1.5);
+    assert.equal(flyParsed.speed, 22.0);
+
+    const flyHash = formatHash({
+      panel: "fly",
+      preset: "pigeon-sequence",
+      species: "pigeon",
+      flyMode: "sequence",
+      speed: 13.5,
+      t: 7.0,
+    });
+    assert.equal(
+      flyHash,
+      "#panel=fly&preset=pigeon-sequence&species=pigeon&flyMode=sequence&speed=13.5&t=7.00",
+    );
   });
 });

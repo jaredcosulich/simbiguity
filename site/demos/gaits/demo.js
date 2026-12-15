@@ -1,24 +1,26 @@
 // demo.js — Entry point wiring simbiguity-locomotion-wasm to site/demos/gaits/.
 
 import { loadLocomotion } from "../../js/engines/locomotion.js";
+import { syncTabsAndControls, wireControls } from "./controls.js";
+import { drawDiagramCard } from "./diagrams-view.js";
+import { drawFlyChart } from "./fly-chart.js";
+import { drawFlyScene } from "./fly-view.js";
+import { drawFootfallChart } from "./footfall-view.js";
 import {
+  describeFlyState,
   describePanelState,
+  describeSwimState,
+  formatFlightRegime,
   formatGaitLabel,
   formatNumber,
   gaitMechanismLabel,
   maxWalkSpeed,
+  swimLabelsForState,
 } from "./readouts.js";
-import { drawDiagramCard } from "./diagrams-view.js";
-import { drawFootfallChart } from "./footfall-view.js";
 import { drawAnimalScene } from "./scene-view.js";
-import {
-  DOG_PRESETS,
-  HORSE_PRESETS,
-  HUMAN_PRESETS,
-  defaultStateForPanel,
-  formatHash,
-  parseHash,
-} from "./state.js";
+import { formatHash, parseHash } from "./state.js";
+import { drawSwimChart } from "./swim-chart.js";
+import { drawSwimTank } from "./swim-view.js";
 
 const statusEl = document.getElementById("status-msg");
 const summaryEl = document.getElementById("preset-summary");
@@ -30,6 +32,9 @@ let state = parseHash(window.location.hash);
 let rafId = null;
 let playing = false;
 let latestSnapshot = null;
+let latestSwimPair = null;
+let latestFlySnapshot = null;
+let cachedFlyFreqTable = null;
 
 function setStatus(msg, isError = false) {
   if (!statusEl) return;
@@ -47,36 +52,6 @@ function stopLive() {
   document.querySelectorAll(".play-toggle").forEach((btn) => {
     btn.textContent = "Play live";
   });
-}
-
-function syncTabsAndControls() {
-  tabButtons.forEach((btn) => {
-    btn.setAttribute("aria-selected", String(btn.dataset.panel === state.panel));
-  });
-  sections.forEach((sec) => {
-    sec.hidden = sec.dataset.panel !== state.panel;
-  });
-
-  if (state.panel === "horse") {
-    const sl = document.getElementById("horse-speed");
-    const vl = document.getElementById("horse-speed-val");
-    if (sl) sl.value = String(state.speed);
-    if (vl) vl.textContent = `${state.speed.toFixed(2)} m/s`;
-    const gSel = document.getElementById("horse-gait");
-    if (gSel) gSel.value = state.gait;
-  } else if (state.panel === "human") {
-    const sl = document.getElementById("human-speed");
-    const vl = document.getElementById("human-speed-val");
-    if (sl) sl.value = String(state.speed);
-    if (vl) vl.textContent = `${state.speed.toFixed(2)} m/s`;
-  } else if (state.panel === "dog") {
-    const sl = document.getElementById("dog-speed");
-    const vl = document.getElementById("dog-speed-val");
-    if (sl) sl.value = String(state.speed);
-    if (vl) vl.textContent = `${state.speed.toFixed(2)} m/s`;
-    const chk = document.getElementById("dog-bumpy");
-    if (chk) chk.checked = state.terrain === "bumpy";
-  }
 }
 
 function updateReadouts(prefix, snapshot) {
@@ -105,9 +80,64 @@ function renderAnimal(snapshot) {
   updateReadouts(prefix, snapshot);
 }
 
+function renderSwim(primary, secondary) {
+  latestSwimPair = { primary, secondary };
+  const meta = swimLabelsForState(state);
+  const sceneCanvas = document.getElementById("swim-scene");
+  const chartCanvas = document.getElementById("swim-chart");
+  if (sceneCanvas) drawSwimTank(sceneCanvas, primary, secondary, meta);
+  if (chartCanvas) drawSwimChart(chartCanvas, primary, secondary, meta);
+
+  const set = (id, text) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = text;
+  };
+  set("swim-p-speed", `${formatNumber(primary.speed, 2)} m/s`);
+  set("swim-p-st", formatNumber(primary.strouhal, 3));
+  set("swim-s-speed", secondary ? `${formatNumber(secondary.speed, 2)} m/s` : "—");
+  set("swim-s-st", secondary ? formatNumber(secondary.strouhal, 3) : "—");
+  set("swim-thrust", `${formatNumber(primary.thrustN, 3)} N`);
+  set("swim-power", `${formatNumber(primary.powerW, 2)} W (${Math.round(primary.efficiency * 100)}%)`);
+  if (summaryEl) summaryEl.textContent = describeSwimState(primary, secondary, meta);
+}
+
+function getFlyFreqTable() {
+  if (cachedFlyFreqTable || !api) return cachedFlyFreqTable;
+  const gull = api.evalFlyer({ preset: "gull", duration: 0.1 });
+  const pigeon = api.evalFlyer({ preset: "pigeon", duration: 0.1 });
+  const hum = api.evalFlyer({ preset: "hummingbird", duration: 0.1 });
+  cachedFlyFreqTable = [
+    { id: "gull", label: "Gull (1.0 kg)", hz: gull.pennycuickHz, colour: "#64748b" },
+    { id: "pigeon", label: "Pigeon (0.4 kg)", hz: pigeon.pennycuickHz, colour: "#1d4ed8" },
+    { id: "hummingbird", label: "Hummingbird (3.2 g)", hz: hum.pennycuickHz, colour: "#0f766e" },
+  ];
+  return cachedFlyFreqTable;
+}
+
+function renderFly(snapshot) {
+  latestFlySnapshot = snapshot;
+  const species = state.species ?? "pigeon";
+  const sceneCanvas = document.getElementById("fly-scene");
+  const chartCanvas = document.getElementById("fly-chart");
+  if (sceneCanvas) drawFlyScene(sceneCanvas, snapshot, { species });
+  if (chartCanvas) drawFlyChart(chartCanvas, snapshot, { species, freqTable: getFlyFreqTable() });
+
+  const set = (id, text) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = text;
+  };
+  set("fly-regime", formatFlightRegime(snapshot.regime));
+  set("fly-airspeed", `${formatNumber(snapshot.airspeed, 2)} m/s`);
+  set("fly-vmin", `${formatNumber(snapshot.minSpeed, 2)} m/s`);
+  set("fly-hz", `${formatNumber(snapshot.pennycuickHz, 2)} Hz`);
+  set("fly-loading", `${formatNumber(snapshot.wingLoading, 1)} N/m²`);
+  set("fly-power", `${formatNumber(snapshot.powerW, 2)} W`);
+  if (summaryEl) summaryEl.textContent = describeFlyState(snapshot, species);
+}
+
 function renderCurrentStatic() {
   if (!api) return;
-  syncTabsAndControls();
+  syncTabsAndControls(state, tabButtons, sections);
   if (state.panel === "diagrams") {
     const items = api.evalDiagrams({ dt: 1 / 60, seed: state.seed });
     const ids = ["diag-walk", "diag-trot", "diag-pace", "diag-gallop"];
@@ -116,6 +146,44 @@ function renderCurrentStatic() {
       if (c) drawDiagramCard(c, item);
     });
     if (summaryEl) summaryEl.textContent = describePanelState("diagrams", null);
+    return;
+  }
+
+  if (state.panel === "swim") {
+    const duration = state.t !== null ? state.t : 4.0;
+    const primary = api.evalSwimmer({
+      preset: state.primary ?? "trout",
+      freqHz: state.freq ?? 4.0,
+      ampM: state.amp ?? 0.06,
+      duration,
+      dt: 1 / 60,
+      seed: state.seed,
+    });
+    const secondary = api.evalSwimmer({
+      preset: state.secondary ?? "eel",
+      freqHz: state.freq2 ?? 3.0,
+      ampM: state.amp2 ?? 0.08,
+      duration,
+      dt: 1 / 60,
+      seed: state.seed + 1,
+    });
+    renderSwim(primary, secondary);
+    return;
+  }
+
+  if (state.panel === "fly") {
+    const defaultDur = state.flyMode === "sequence" ? 7.2 : state.flyMode === "takeoff" ? 4.5 : 3.5;
+    const duration = state.t !== null ? state.t : defaultDur;
+    const snap = api.evalFlyer({
+      preset: state.species ?? "pigeon",
+      mode: state.flyMode ?? "normal",
+      targetSpeed: state.speed ?? 13.5,
+      throttle: state.throttle ?? 1.0,
+      duration,
+      dt: 1 / 60,
+      seed: state.seed,
+    });
+    renderFly(snap);
     return;
   }
 
@@ -141,6 +209,66 @@ function startLive() {
   document.querySelectorAll(".play-toggle").forEach((btn) => {
     btn.textContent = "Pause";
   });
+
+  if (state.panel === "swim") {
+    const p0 = api.initSwimLive({
+      slot: 0,
+      preset: state.primary ?? "trout",
+      freqHz: state.freq ?? 4.0,
+      ampM: state.amp ?? 0.06,
+      seed: state.seed,
+    });
+    const s0 = api.initSwimLive({
+      slot: 1,
+      preset: state.secondary ?? "eel",
+      freqHz: state.freq2 ?? 3.0,
+      ampM: state.amp2 ?? 0.08,
+      seed: state.seed + 1,
+    });
+    renderSwim(p0, s0);
+    let lastTs = performance.now();
+    const tickSwim = (now) => {
+      if (!playing) return;
+      const elapsed = Math.min(0.05, Math.max(0.004, (now - lastTs) / 1000));
+      lastTs = now;
+      const steps = Math.max(1, Math.round(elapsed * 60));
+      const pn = api.stepSwimLive({ slot: 0, freqHz: state.freq, ampM: state.amp, steps, dt: 1 / 60 });
+      const sn = api.stepSwimLive({ slot: 1, freqHz: state.freq2, ampM: state.amp2, steps, dt: 1 / 60 });
+      renderSwim(pn, sn);
+      rafId = requestAnimationFrame(tickSwim);
+    };
+    rafId = requestAnimationFrame(tickSwim);
+    return;
+  }
+
+  if (state.panel === "fly") {
+    const f0 = api.initFlyLive({
+      preset: state.species ?? "pigeon",
+      mode: state.flyMode === "takeoff" ? "takeoff" : "normal",
+      targetSpeed: state.speed ?? 13.5,
+      throttle: state.throttle ?? 1.0,
+      seed: state.seed,
+    });
+    renderFly(f0);
+    let lastTs = performance.now();
+    const tickFly = (now) => {
+      if (!playing) return;
+      const elapsed = Math.min(0.05, Math.max(0.004, (now - lastTs) / 1000));
+      lastTs = now;
+      const steps = Math.max(1, Math.round(elapsed * 60));
+      const fn = api.stepFlyLive({
+        targetSpeed: state.speed,
+        throttle: state.throttle,
+        steps,
+        dt: 1 / 60,
+      });
+      renderFly(fn);
+      rafId = requestAnimationFrame(tickFly);
+    };
+    rafId = requestAnimationFrame(tickFly);
+    return;
+  }
+
   const species = state.panel === "human" ? "human" : state.panel === "dog" ? "dog" : "horse";
   const snap = api.initLive({
     species,
@@ -176,120 +304,39 @@ function pushHash() {
   }
 }
 
-function wireControls() {
-  tabButtons.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      stopLive();
-      state = defaultStateForPanel(btn.dataset.panel);
-      pushHash();
-      renderCurrentStatic();
-    });
-  });
-
-  document.querySelectorAll("[data-horse-preset]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const p = HORSE_PRESETS[btn.dataset.horsePreset];
-      if (!p) return;
-      state.speed = p.speed;
-      state.gait = p.gait;
-      state.preset = btn.dataset.horsePreset;
-      pushHash();
-      if (!playing) renderCurrentStatic();
-      else syncTabsAndControls();
-    });
-  });
-
-  document.querySelectorAll("[data-human-preset]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const p = HUMAN_PRESETS[btn.dataset.humanPreset];
-      if (!p) return;
-      state.speed = p.speed;
-      state.gait = p.gait;
-      state.preset = btn.dataset.humanPreset;
-      pushHash();
-      if (!playing) renderCurrentStatic();
-      else syncTabsAndControls();
-    });
-  });
-
-  document.querySelectorAll("[data-dog-preset]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const p = DOG_PRESETS[btn.dataset.dogPreset];
-      if (!p) return;
-      state.speed = p.speed;
-      state.terrain = p.terrain;
-      state.gait = p.gait;
-      state.preset = btn.dataset.dogPreset;
-      pushHash();
-      stopLive();
-      renderCurrentStatic();
-    });
-  });
-
-  const horseSpeed = document.getElementById("horse-speed");
-  horseSpeed?.addEventListener("input", () => {
-    state.speed = Number(horseSpeed.value);
-    state.preset = "custom";
-    pushHash();
-    if (!playing) renderCurrentStatic();
-    else syncTabsAndControls();
-  });
-
-  const horseGait = document.getElementById("horse-gait");
-  horseGait?.addEventListener("change", () => {
-    state.gait = horseGait.value;
-    pushHash();
-    if (!playing) renderCurrentStatic();
-    else syncTabsAndControls();
-  });
-
-  const humanSpeed = document.getElementById("human-speed");
-  humanSpeed?.addEventListener("input", () => {
-    state.speed = Number(humanSpeed.value);
-    state.preset = "custom";
-    pushHash();
-    if (!playing) renderCurrentStatic();
-    else syncTabsAndControls();
-  });
-
-  const dogSpeed = document.getElementById("dog-speed");
-  dogSpeed?.addEventListener("input", () => {
-    state.speed = Number(dogSpeed.value);
-    state.preset = "custom";
-    pushHash();
-    if (!playing) renderCurrentStatic();
-    else syncTabsAndControls();
-  });
-
-  const dogBumpy = document.getElementById("dog-bumpy");
-  dogBumpy?.addEventListener("change", () => {
-    state.terrain = dogBumpy.checked ? "bumpy" : "flat";
-    pushHash();
-    stopLive();
-    renderCurrentStatic();
-  });
-
-  document.querySelectorAll(".play-toggle").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      if (playing) stopLive();
-      else startLive();
-    });
-  });
-
-  window.addEventListener("hashchange", () => {
-    stopLive();
-    state = parseHash(window.location.hash);
-    renderCurrentStatic();
-  });
-
-  window.addEventListener("resize", () => {
-    if (state.panel === "diagrams") renderCurrentStatic();
-    else if (latestSnapshot) renderAnimal(latestSnapshot);
-  });
+function handleResize() {
+  if (state.panel === "diagrams") renderCurrentStatic();
+  else if (state.panel === "swim" && latestSwimPair) {
+    renderSwim(latestSwimPair.primary, latestSwimPair.secondary);
+  } else if (state.panel === "fly" && latestFlySnapshot) {
+    renderFly(latestFlySnapshot);
+  } else if (latestSnapshot) renderAnimal(latestSnapshot);
 }
 
 async function init() {
-  wireControls();
+  wireControls({
+    tabButtons,
+    getState: () => state,
+    setState: (next) => {
+      state = next;
+    },
+    isPlaying: () => playing,
+    startLive,
+    stopLive,
+    pushHash,
+    renderCurrentStatic,
+    onSoftChange: () => {
+      pushHash();
+      if (!playing) renderCurrentStatic();
+      else syncTabsAndControls(state, tabButtons, sections);
+    },
+    onHardChange: () => {
+      pushHash();
+      stopLive();
+      renderCurrentStatic();
+    },
+    onResize: handleResize,
+  });
   try {
     api = await loadLocomotion();
     setStatus("");

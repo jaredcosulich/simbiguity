@@ -5,12 +5,19 @@ import {
   ABI_VERSION,
   ENGINE,
   EXPORTS,
+  FLIGHT_REGIME_NAMES,
+  FLYER_PRESETS,
+  FLY_MODES,
   GAIT_CODES,
   GAIT_NAMES,
   SPECIES,
+  SWIMMER_PRESETS,
+  SWIM_MODE_NAMES,
   TERRAIN,
   decodeAnimalOutput,
   decodeDiagramsOutput,
+  decodeFlyerOutput,
+  decodeSwimmerOutput,
   locomotionFromExports,
 } from "./locomotion.js";
 
@@ -49,6 +56,33 @@ function makeFakeLocomotionExports() {
     return outLen;
   };
 
+  const packSwimSample = (modeCode = 1) => {
+    const vals = [
+      3.5, 2.7, 0.0, 0.77, 4.0, 0.06, 0.31, 0.25, 0.25, 0.22, 0.85, 0.3, 0.285, modeCode, 2,
+      0.0, 0.0, 0.3, 0.03,
+      0.04, 1.0,
+      2,
+      3.4, 0.76, 0.315, 0.25,
+      3.5, 0.77, 0.31, 0.25,
+    ];
+    f64.set(vals, outOffset / 8);
+    outLen = vals.length;
+    return outLen;
+  };
+
+  const packFlySample = (regimeCode = 1, stalled = 0) => {
+    const vals = [
+      4.0, 48.0, 8.2, 13.5, 0.0, 13.5, 13.5, 8.44, 7.72, 7.72, 65.4, 0.67, 0.4, 0.05,
+      3.92, 0.45, 0.45, 4.2, regimeCode, stalled, 0.3, 0.1, 0.05, 1.0, 0.25,
+      2,
+      3.9, 46.6, 8.1, 13.4, 3.9, regimeCode,
+      4.0, 48.0, 8.2, 13.5, 3.92, regimeCode,
+    ];
+    f64.set(vals, outOffset / 8);
+    outLen = vals.length;
+    return outLen;
+  };
+
   return {
     memory: { buffer: buf },
     locomotion_abi_version: () => ABI_VERSION,
@@ -60,6 +94,12 @@ function makeFakeLocomotionExports() {
     locomotion_eval: (sp, _v, gait) => packAnimalSample(gait >= 0 ? gait : 2, sp === 0 ? 2 : 4),
     locomotion_live_init: (sp) => packAnimalSample(2, sp === 0 ? 2 : 4),
     locomotion_live_step: () => packAnimalSample(5, 4),
+    locomotion_swim_eval: (pr) => packSwimSample(pr === 1 ? 0 : pr === 2 ? 2 : 1),
+    locomotion_swim_live_init: (_slot, pr) => packSwimSample(pr === 1 ? 0 : 1),
+    locomotion_swim_live_step: () => packSwimSample(1),
+    locomotion_fly_eval: (_pr, mode) => packFlySample(mode === 2 ? 3 : 1, mode === 2 ? 1 : 0),
+    locomotion_fly_live_init: (pr) => packFlySample(pr === 2 ? 2 : 1, 0),
+    locomotion_fly_live_step: () => packFlySample(1, 0),
     locomotion_diagrams_eval: () => {
       const vals = [
         2, // count
@@ -128,5 +168,44 @@ describe("locomotion browser wrapper", () => {
     assert.equal(snap.gait, "walk");
     assert.equal(snap.legs.length, 0);
     assert.equal(snap.history.length, 0);
+
+    const emptySwim = decodeSwimmerOutput([]);
+    assert.equal(emptySwim.mode, "carangiform");
+    assert.equal(emptySwim.midline.length, 0);
+
+    const emptyFly = decodeFlyerOutput([]);
+    assert.equal(emptyFly.regime, "cruise");
+    assert.equal(emptyFly.stalled, false);
+  });
+
+  // Decodes swimmer and flyer evaluation and live-step snapshots from fake exports.
+  it("decodes swimmer and flyer snapshots from fake exports", () => {
+    const api = locomotionFromExports(makeFakeLocomotionExports());
+    assert.equal(SWIMMER_PRESETS.eel, 1);
+    assert.equal(SWIM_MODE_NAMES[0], "anguilliform");
+    assert.equal(FLYER_PRESETS.hummingbird, 2);
+    assert.equal(FLY_MODES.sequence, 2);
+    assert.equal(FLIGHT_REGIME_NAMES[3], "stall");
+
+    const eel = api.evalSwimmer({ preset: "eel", freqHz: 3.0, ampM: 0.08 });
+    assert.equal(eel.mode, "anguilliform");
+    assert.equal(eel.midline.length, 2);
+    assert.equal(eel.envelope.length, 2);
+    assert.equal(eel.history.length, 2);
+
+    const liveSwim0 = api.initSwimLive({ slot: 0, preset: "trout" });
+    assert.equal(liveSwim0.mode, "carangiform");
+    const liveSwim1 = api.stepSwimLive({ slot: 0, freqHz: 5.0, ampM: 0.06, steps: 4 });
+    assert.ok(liveSwim1.strouhal > 0.2);
+
+    const pigeonSeq = api.evalFlyer({ preset: "pigeon", mode: "sequence" });
+    assert.equal(pigeonSeq.regime, "stall");
+    assert.equal(pigeonSeq.stalled, true);
+    assert.equal(pigeonSeq.history.length, 2);
+
+    const hum = api.initFlyLive({ preset: "hummingbird", targetSpeed: 0 });
+    assert.equal(hum.regime, "hover");
+    const stepFly = api.stepFlyLive({ targetSpeed: 13.5, throttle: 1.0, steps: 3 });
+    assert.equal(stepFly.regime, "cruise");
   });
 });

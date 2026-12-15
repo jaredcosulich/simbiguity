@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Walking &amp; Running Animals: Spring-Mass Legs, CPGs &amp; Gaits · simbiguity</title>
+  <title>Animal Locomotion: Walking, Running, Swimming &amp; Flapping Flight · simbiguity</title>
   <style>
     :root {
       color-scheme: light;
@@ -144,11 +144,11 @@
 </head>
 <body>
   <header>
-    <h1>Walking &amp; Running Animals: Spring-Mass Legs, CPGs &amp; Gaits</h1>
+    <h1>Animal Locomotion: Gaits, Undulating Fish &amp; Flapping Flight</h1>
     <a class="back-link" href="../../">← All simbiguity demos</a>
   </header>
   <p class="lede">
-    Walking vaults over a stiff leg like an inverted pendulum (v<sub>max</sub> = √gL); running and galloping bounce on a spring (SLIP). A coupled central pattern generator shifts leg phases as the Froude number Fr = v²/(gL) crosses each gait threshold.
+    One deterministic engine across land, water, and air: inverted-pendulum walking and SLIP running (Froude number Fr = v²/gL), Lighthill undulating fish keeping Strouhal number St = fA/U ∈ [0.2, 0.4], and flapping birds governed by wing-loading minimum speed V<sub>min</sub> and Pennycuick wingbeat scaling.
   </p>
 
   <div id="status-msg">Loading locomotion WebAssembly engine…</div>
@@ -158,6 +158,8 @@
     <button type="button" role="tab" data-panel="human" aria-selected="false">Human Walk → Run</button>
     <button type="button" role="tab" data-panel="dog" aria-selected="false">Dog on Bumpy Ground</button>
     <button type="button" role="tab" data-panel="diagrams" aria-selected="false">Footfall Diagrams</button>
+    <button type="button" role="tab" data-panel="swim" aria-selected="false">Swimming (Strouhal)</button>
+    <button type="button" role="tab" data-panel="fly" aria-selected="false">Flapping Flight</button>
   </div>
 
   <p id="preset-summary" class="panel-note"></p>
@@ -282,6 +284,89 @@
       <canvas id="diag-trot" class="diagram-canvas" aria-label="Trot Hildebrand footfall diagram"></canvas>
       <canvas id="diag-pace" class="diagram-canvas" aria-label="Pace Hildebrand footfall diagram"></canvas>
       <canvas id="diag-gallop" class="diagram-canvas" aria-label="Gallop Hildebrand footfall diagram"></canvas>
+    </div>
+  </section>
+
+  <section class="panel panel-section" data-panel="swim" hidden>
+    <div class="panel-head">
+      <h2>Undulating Fish: Lighthill Thrust &amp; the Strouhal Number (St = fA / U)</h2>
+      <div class="preset-row">
+        <button type="button" class="btn-subtle" data-swim-preset="trout-vs-eel">Trout vs Eel</button>
+        <button type="button" class="btn-subtle" data-swim-preset="trout-sprint">Trout: Cruise vs Sprint</button>
+        <button type="button" class="btn-subtle" data-swim-preset="eel-wave">Eel Whole-Body Wave</button>
+        <button type="button" class="btn-subtle" data-swim-preset="tuna-cruise">Tuna vs Trout</button>
+        <button type="button" class="btn-primary play-toggle">Play live</button>
+      </div>
+    </div>
+    <div class="grid-2">
+      <canvas id="swim-scene" aria-label="Top-down undulating trout and eel tank with travelling midline waves"></canvas>
+      <canvas id="swim-chart" aria-label="Strouhal number cruising band and spine amplitude envelopes"></canvas>
+    </div>
+    <div class="controls-row">
+      <label class="slider-label">
+        Primary tail-beat frequency
+        <input id="swim-freq" type="range" min="0.0" max="12.0" step="0.2" value="4.0">
+        <span id="swim-freq-val" class="mono">4.0 Hz</span>
+      </label>
+      <label class="slider-label">
+        Tail excursion A
+        <input id="swim-amp" type="range" min="0.0" max="0.24" step="0.005" value="0.060">
+        <span id="swim-amp-val" class="mono">6.0 cm</span>
+      </label>
+    </div>
+    <div class="readout-strip">
+      <div><span>Top fish speed</span><strong id="swim-p-speed">—</strong></div>
+      <div><span>Top fish St</span><strong id="swim-p-st">—</strong></div>
+      <div><span>Bottom fish speed</span><strong id="swim-s-speed">—</strong></div>
+      <div><span>Bottom fish St</span><strong id="swim-s-st">—</strong></div>
+      <div><span>Lighthill thrust</span><strong id="swim-thrust">—</strong></div>
+      <div><span>Power / η</span><strong id="swim-power">—</strong></div>
+    </div>
+  </section>
+
+  <section class="panel panel-section" data-panel="fly" hidden>
+    <div class="panel-head">
+      <h2>Flapping Flight: Wing Loading, Minimum Speed V<sub>min</sub> &amp; Pennycuick Scaling</h2>
+      <div class="preset-row">
+        <button type="button" class="btn-subtle" data-fly-preset="pigeon-sequence">Takeoff → Cruise → Stall</button>
+        <button type="button" class="btn-subtle" data-fly-preset="pigeon-cruise">Pigeon Cruise</button>
+        <button type="button" class="btn-subtle" data-fly-preset="pigeon-stall">Pigeon Stall</button>
+        <button type="button" class="btn-subtle" data-fly-preset="hummingbird-hover">Hummingbird Hover</button>
+        <button type="button" class="btn-subtle" data-fly-preset="gull-cruise">Gull (3.6 Hz)</button>
+        <button type="button" class="btn-primary play-toggle">Play live</button>
+      </div>
+    </div>
+    <div class="grid-2">
+      <canvas id="fly-scene" aria-label="Flapping bird side view with articulated wings, flight trajectory and lift versus weight"></canvas>
+      <canvas id="fly-chart" aria-label="Airspeed versus minimum flight speed threshold and Pennycuick wingbeat frequency comparison"></canvas>
+    </div>
+    <div class="controls-row">
+      <label>
+        Species
+        <select id="fly-species">
+          <option value="pigeon">Pigeon (0.4 kg)</option>
+          <option value="gull">Herring Gull (1.0 kg)</option>
+          <option value="hummingbird">Hummingbird (3.2 g)</option>
+        </select>
+      </label>
+      <label class="slider-label">
+        Target airspeed
+        <input id="fly-speed" type="range" min="0.0" max="20.0" step="0.2" value="13.5">
+        <span id="fly-speed-val" class="mono">13.5 m/s</span>
+      </label>
+      <label class="slider-label">
+        Flap throttle
+        <input id="fly-throttle" type="range" min="0.0" max="1.4" step="0.05" value="1.0">
+        <span id="fly-throttle-val" class="mono">1.00</span>
+      </label>
+    </div>
+    <div class="readout-strip">
+      <div><span>Regime</span><strong id="fly-regime">—</strong></div>
+      <div><span>Airspeed V</span><strong id="fly-airspeed">—</strong></div>
+      <div><span>Min speed V<sub>min</sub></span><strong id="fly-vmin">—</strong></div>
+      <div><span>Pennycuick f</span><strong id="fly-hz">—</strong></div>
+      <div><span>Wing loading W/S</span><strong id="fly-loading">—</strong></div>
+      <div><span>Power</span><strong id="fly-power">—</strong></div>
     </div>
   </section>
 

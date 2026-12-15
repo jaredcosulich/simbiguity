@@ -1,6 +1,90 @@
 // state.js — URL hash state and presets for the Gaits / Locomotion demo.
 
-export const PANELS = Object.freeze(["horse", "human", "dog", "diagrams"]);
+export const PANELS = Object.freeze(["horse", "human", "dog", "diagrams", "swim", "fly"]);
+
+export const SWIM_PRESETS = Object.freeze({
+  "trout-vs-eel": {
+    primary: "trout",
+    secondary: "eel",
+    freq: 4.0,
+    amp: 0.06,
+    freq2: 3.0,
+    amp2: 0.08,
+    label: "Trout vs Eel (side by side)",
+  },
+  "trout-sprint": {
+    primary: "trout",
+    secondary: "trout",
+    freq: 4.0,
+    amp: 0.06,
+    freq2: 10.0,
+    amp2: 0.06,
+    label: "Trout: Cruise (4 Hz) vs Sprint (10 Hz)",
+  },
+  "eel-wave": {
+    primary: "eel",
+    secondary: "trout",
+    freq: 3.2,
+    amp: 0.08,
+    freq2: 4.0,
+    amp2: 0.06,
+    label: "Eel Whole-Body Wave vs Trout",
+  },
+  "tuna-cruise": {
+    primary: "tuna",
+    secondary: "trout",
+    freq: 2.5,
+    amp: 0.2,
+    freq2: 4.0,
+    amp2: 0.06,
+    label: "Tuna (Thunniform) vs Trout",
+  },
+});
+
+export const FLY_PRESETS = Object.freeze({
+  "pigeon-sequence": {
+    species: "pigeon",
+    flyMode: "sequence",
+    speed: 13.5,
+    throttle: 1.0,
+    label: "Pigeon: Takeoff → Cruise → Stall",
+  },
+  "pigeon-takeoff": {
+    species: "pigeon",
+    flyMode: "takeoff",
+    speed: 13.5,
+    throttle: 1.35,
+    label: "Pigeon Takeoff",
+  },
+  "pigeon-cruise": {
+    species: "pigeon",
+    flyMode: "normal",
+    speed: 13.5,
+    throttle: 1.0,
+    label: "Pigeon Cruise (13.5 m/s)",
+  },
+  "pigeon-stall": {
+    species: "pigeon",
+    flyMode: "normal",
+    speed: 5.5,
+    throttle: 0.6,
+    label: "Pigeon Stall (< 8.44 m/s)",
+  },
+  "hummingbird-hover": {
+    species: "hummingbird",
+    flyMode: "normal",
+    speed: 0.0,
+    throttle: 1.0,
+    label: "Hummingbird Hover (0 m/s)",
+  },
+  "gull-cruise": {
+    species: "gull",
+    flyMode: "normal",
+    speed: 12.0,
+    throttle: 1.0,
+    label: "Gull Cruise (3.6 Hz)",
+  },
+});
 
 export const HORSE_PRESETS = Object.freeze({
   walk: { speed: 1.6, gait: "auto", label: "Walk (1.6 m/s)" },
@@ -55,6 +139,35 @@ export function defaultStateForPanel(panel) {
         seed: 42,
         t: null,
       };
+    case "swim":
+      return {
+        panel: "swim",
+        preset: "trout-vs-eel",
+        primary: "trout",
+        secondary: "eel",
+        freq: 4.0,
+        amp: 0.06,
+        freq2: 3.0,
+        amp2: 0.08,
+        speed: 0.8,
+        terrain: "flat",
+        gait: "auto",
+        seed: 42,
+        t: null,
+      };
+    case "fly":
+      return {
+        panel: "fly",
+        preset: "pigeon-sequence",
+        species: "pigeon",
+        flyMode: "sequence",
+        speed: 13.5,
+        throttle: 1.0,
+        terrain: "flat",
+        gait: "auto",
+        seed: 42,
+        t: null,
+      };
     case "horse":
     default:
       return {
@@ -76,6 +189,7 @@ function clamp(v, lo, hi) {
 function speedBounds(panel) {
   if (panel === "human") return [0.4, 7.0];
   if (panel === "dog") return [0.5, 9.0];
+  if (panel === "fly") return [0.0, 22.0];
   return [0.5, 11.5];
 }
 
@@ -95,6 +209,40 @@ export function parseHash(hashStr) {
       Object.assign(state, HUMAN_PRESETS[preset]);
     } else if (panel === "dog" && DOG_PRESETS[preset]) {
       Object.assign(state, DOG_PRESETS[preset]);
+    } else if (panel === "swim" && SWIM_PRESETS[preset]) {
+      Object.assign(state, SWIM_PRESETS[preset]);
+    } else if (panel === "fly" && FLY_PRESETS[preset]) {
+      Object.assign(state, FLY_PRESETS[preset]);
+    }
+  }
+
+  if (panel === "swim") {
+    if (params.has("freq")) {
+      const f = Number(params.get("freq"));
+      if (Number.isFinite(f)) state.freq = clamp(f, 0.0, 14.0);
+    }
+    if (params.has("amp")) {
+      const a = Number(params.get("amp"));
+      if (Number.isFinite(a)) state.amp = clamp(a, 0.0, 0.28);
+    }
+    if (params.has("freq2")) {
+      const f2 = Number(params.get("freq2"));
+      if (Number.isFinite(f2)) state.freq2 = clamp(f2, 0.0, 14.0);
+    }
+  }
+
+  if (panel === "fly") {
+    if (params.has("species")) {
+      const sp = params.get("species");
+      if (["pigeon", "gull", "hummingbird"].includes(sp)) state.species = sp;
+    }
+    if (params.has("flyMode")) {
+      const fm = params.get("flyMode");
+      if (["normal", "takeoff", "sequence"].includes(fm)) state.flyMode = fm;
+    }
+    if (params.has("throttle")) {
+      const th = Number(params.get("throttle"));
+      if (Number.isFinite(th)) state.throttle = clamp(th, 0.0, 1.5);
     }
   }
 
@@ -134,7 +282,15 @@ export function parseHash(hashStr) {
 
 export function formatHash(state) {
   const parts = [`panel=${state.panel}`];
-  if (state.panel !== "diagrams") {
+  if (state.panel === "swim") {
+    if (state.preset) parts.push(`preset=${state.preset}`);
+    if (Number.isFinite(state.freq)) parts.push(`freq=${Number(state.freq).toFixed(1)}`);
+  } else if (state.panel === "fly") {
+    if (state.preset) parts.push(`preset=${state.preset}`);
+    parts.push(`species=${state.species ?? "pigeon"}`);
+    if (state.flyMode && state.flyMode !== "normal") parts.push(`flyMode=${state.flyMode}`);
+    parts.push(`speed=${Number(state.speed).toFixed(1)}`);
+  } else if (state.panel !== "diagrams") {
     parts.push(`speed=${Number(state.speed).toFixed(2)}`);
     if (state.terrain === "bumpy") parts.push("terrain=bumpy");
     if (state.gait && state.gait !== "auto") parts.push(`gait=${state.gait}`);

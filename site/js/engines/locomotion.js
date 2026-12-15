@@ -1,6 +1,25 @@
 // locomotion.js — browser API for simbiguity-locomotion-wasm.
 
 import { bridgeFromExports, loadBridge } from "./bridge.js";
+import {
+  FLIGHT_REGIME_NAMES,
+  FLY_MODES,
+  FLYER_PRESETS,
+  SWIM_MODE_NAMES,
+  SWIMMER_PRESETS,
+  decodeFlyerOutput,
+  decodeSwimmerOutput,
+} from "./locomotion-decoders.js";
+
+export {
+  FLIGHT_REGIME_NAMES,
+  FLY_MODES,
+  FLYER_PRESETS,
+  SWIM_MODE_NAMES,
+  SWIMMER_PRESETS,
+  decodeFlyerOutput,
+  decodeSwimmerOutput,
+};
 
 /** Export prefix of the locomotion bridge. */
 export const ENGINE = "locomotion";
@@ -13,6 +32,9 @@ export const EXPORTS = Object.freeze([
   "locomotion_abi_version",
   "locomotion_diagrams_eval",
   "locomotion_eval",
+  "locomotion_fly_eval",
+  "locomotion_fly_live_init",
+  "locomotion_fly_live_step",
   "locomotion_ground_height",
   "locomotion_last_error_len",
   "locomotion_last_error_ptr",
@@ -20,6 +42,9 @@ export const EXPORTS = Object.freeze([
   "locomotion_live_step",
   "locomotion_out_len",
   "locomotion_out_ptr",
+  "locomotion_swim_eval",
+  "locomotion_swim_live_init",
+  "locomotion_swim_live_step",
 ]);
 
 const SPEC = Object.freeze({ engine: ENGINE, abiVersion: ABI_VERSION, exports: EXPORTS });
@@ -235,6 +260,65 @@ function locomotionApi(bridge) {
     evalDiagrams({ dt = 1 / 60, seed = 42 } = {}) {
       bridge.check(w.locomotion_diagrams_eval(dt, BigInt(seed)));
       return decodeDiagramsOutput(readOut());
+    },
+
+    evalSwimmer({
+      preset = "trout",
+      freqHz = -1,
+      ampM = -1,
+      duration = 3.5,
+      dt = 1 / 60,
+      seed = 42,
+    } = {}) {
+      const code = typeof preset === "number" ? preset : (SWIMMER_PRESETS[preset] ?? 0);
+      bridge.check(w.locomotion_swim_eval(code, freqHz, ampM, duration, dt, BigInt(seed)));
+      return decodeSwimmerOutput(readOut());
+    },
+
+    initSwimLive({ slot = 0, preset = "trout", freqHz = -1, ampM = -1, seed = 42 } = {}) {
+      const code = typeof preset === "number" ? preset : (SWIMMER_PRESETS[preset] ?? 0);
+      bridge.check(w.locomotion_swim_live_init(slot, code, freqHz, ampM, BigInt(seed)));
+      return decodeSwimmerOutput(readOut());
+    },
+
+    stepSwimLive({ slot = 0, freqHz = -1, ampM = -1, steps = 1, dt = 1 / 60 } = {}) {
+      bridge.check(w.locomotion_swim_live_step(slot, freqHz, ampM, steps, dt));
+      return decodeSwimmerOutput(readOut());
+    },
+
+    evalFlyer({
+      preset = "pigeon",
+      mode = "normal",
+      targetSpeed = 13.5,
+      throttle = 1.0,
+      duration = 5.0,
+      dt = 1 / 60,
+      seed = 42,
+    } = {}) {
+      const code = typeof preset === "number" ? preset : (FLYER_PRESETS[preset] ?? 0);
+      const modeCode = typeof mode === "number" ? mode : (FLY_MODES[mode] ?? 0);
+      bridge.check(
+        w.locomotion_fly_eval(code, modeCode, targetSpeed, throttle, duration, dt, BigInt(seed)),
+      );
+      return decodeFlyerOutput(readOut());
+    },
+
+    initFlyLive({
+      preset = "pigeon",
+      mode = "normal",
+      targetSpeed = 13.5,
+      throttle = 1.0,
+      seed = 42,
+    } = {}) {
+      const code = typeof preset === "number" ? preset : (FLYER_PRESETS[preset] ?? 0);
+      const modeCode = typeof mode === "number" ? mode : (FLY_MODES[mode] ?? 0);
+      bridge.check(w.locomotion_fly_live_init(code, modeCode, targetSpeed, throttle, BigInt(seed)));
+      return decodeFlyerOutput(readOut());
+    },
+
+    stepFlyLive({ targetSpeed = 13.5, throttle = 1.0, steps = 1, dt = 1 / 60 } = {}) {
+      bridge.check(w.locomotion_fly_live_step(targetSpeed, throttle, steps, dt));
+      return decodeFlyerOutput(readOut());
     },
   };
 }

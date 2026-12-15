@@ -72,3 +72,43 @@ references = [
 proves = [
     "tests/acceptance::two_link_ik_matches_fk_over_bumpy_ground",
 ]
+
+[[capability]]
+name = "Undulating fish swimming and Strouhal cruising band"
+description = "Lighthill elongated-body reactive thrust balancing quadratic hydrodynamic drag across carangiform (trout), anguilliform (eel) and thunniform (tuna) midline travelling waves, settling inside the Strouhal cruising band St = fA/U in [0.2, 0.4]."
+demo = "demos/gaits/#panel=swim&preset=trout-vs-eel&t=4.0"
+model = "Backward-travelling spine wave y(x,t) = a(x) sin(kx - wt) with Lighthill mean reactive thrust T = (1/4) m_a (pi f A)^2 (1 - U^2 / (f lambda)^2) against quadratic active drag D = (1/2) rho S_w C_d U^2."
+assumptions = [
+    "Elongated-body slender-fish reactive thrust with added mass at the caudal trailing edge (no full 3D Navier-Stokes vortex wake).",
+    "Steady-amplitude sinusoidal midline wave with mode-specific envelope e(x/L) and deterministic RK4 speed integration.",
+]
+valid_range = "Positive mass, body length, wetted area, tail height, wavelength ratio, drag coefficient and water density; non-negative tail-beat frequency and amplitude."
+references = [
+    { title = "Lighthill, Note on the swimming of slender fish, Journal of Fluid Mechanics 9(2):305-317 (1960)", url = "https://doi.org/10.1017/S0022112060001110" },
+    { title = "Taylor, Nudds & Thomas, Flying and swimming animals cruise at a Strouhal number tuned for high power efficiency, Nature 425:707-711 (2003)", url = "https://doi.org/10.1038/nature02000" },
+]
+proves = [
+    "tests/acceptance::cruising_swimmer_strouhal_in_band",
+    "tests/acceptance::no_thrust_without_tail_beat",
+    "tests/acceptance::swim_fly_deterministic",
+]
+
+[[capability]]
+name = "Flapping flight: wing loading, minimum speed, Pennycuick scaling and hovering"
+description = "Quasi-steady blade-element flapping flight with wing-loading minimum speed V_min = sqrt(2mg / (rho S C_L,max)), Pennycuick wingbeat frequency scaling across bird sizes, stall below V_min, and symmetrical horizontal-stroke hummingbird hovering."
+demo = "demos/gaits/#panel=fly&preset=pigeon-sequence&t=7.2"
+model = "8-strip quasi-steady blade-element lift with linear attached-flow slope and post-stall drop, Pennycuick U-shaped induced/parasite/profile power curve, and wingbeat frequency f = m^(3/8) g^(1/2) b^(-23/24) S^(-1/3) rho^(-3/8)."
+assumptions = [
+    "Quasi-steady radial strip aerodynamics with leading-edge vortex lift scaling for hovering hummingbirds (no unsteady 3D wake-capture solver).",
+    "Point-mass longitudinal flight dynamics with articulated wing pose (flap, pitch, sweep, fold) and deterministic wind coupling.",
+]
+valid_range = "Positive mass, wingspan, wing area, C_L,max, air density, gravity and stroke amplitude; non-negative target speed and throttle."
+references = [
+    { title = "Pennycuick, Modelling the Flying Bird, Academic Press (2008)", url = "https://doi.org/10.1016/S1875-306X(08)X0001-3" },
+    { title = "Warrick, Tobalske & Powers, Aerodynamics of the hovering hummingbird, Nature 435:1094-1097 (2005)", url = "https://doi.org/10.1038/nature03647" },
+]
+proves = [
+    "tests/acceptance::pigeon_minimum_flight_speed",
+    "tests/acceptance::bigger_bird_flaps_slower",
+    "tests/acceptance::flyer_regimes_hover_stall_and_validation",
+]

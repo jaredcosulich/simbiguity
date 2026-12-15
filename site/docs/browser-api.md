@@ -547,3 +547,5 @@ kelvin, or `0` for CIE daylight (D65).
 |---|---|
 | status | `wildfire_abi_version`, `wildfire_arrival_ptr`, `wildfire_burn_ptr`, `wildfire_cell_size`, `wildfire_flame_ptr`, `wildfire_fuel_ptr`, `wildfire_height`, `wildfire_heights_ptr`, `wildfire_intensity_ptr`, `wildfire_last_error_len`, `wildfire_last_error_ptr`, `wildfire_moisture_ptr`, `wildfire_readouts_len`, `wildfire_readouts_ptr`, `wildfire_width`, `wildfire_wind_x_ptr`, `wildfire_wind_z_ptr` |
 | simulation | `wildfire_cut_firebreak`, `wildfire_drop_water`, `wildfire_ignite`, `wildfire_new`, `wildfire_set_moisture`, `wildfire_set_wind`, `wildfire_step` |
+| swimming | `locomotion_swim_eval`, `locomotion_swim_live_init`, `locomotion_swim_live_step` |
+| flight | `locomotion_fly_eval`, `locomotion_fly_live_init`, `locomotion_fly_live_step` |

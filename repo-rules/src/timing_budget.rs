@@ -201,6 +201,12 @@ pub const TIMING_TEST_INVENTORY: &[InventoryEntry] = &[
         kind: TimingKind::RealtimeBudget,
         guards: "2000-ant foraging colony single step raw p99/max <= 2.0 ms advisory real-time budget",
     },
+    InventoryEntry {
+        file: "crates/simbiguity-locomotion/tests/acceptance.rs",
+        test: "hundred_swimmers_and_flyers_step",
+        kind: TimingKind::RealtimeBudget,
+        guards: "50 undulating swimmers + 50 flapping birds with point queries raw p99/max 2.0 ms budget",
+    },
     // Same-run reference ratio regression guards
     InventoryEntry {
         file: "crates/simbiguity-render/src/probes.rs",

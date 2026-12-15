@@ -80,6 +80,100 @@ error.rs: LocomotionError :: NonPositiveStep(f64)
 error.rs: LocomotionError :: InvalidParameter
 error.rs: LocomotionError :: InvalidBodyPlan(&'static str)
 error.rs: LocomotionError :: IncompatibleGait
+fly/aero.rs: pub struct WingAngles
+fly/aero.rs: struct WingAngles :: pub flap_rad: f64
+fly/aero.rs: struct WingAngles :: pub pitch_rad: f64
+fly/aero.rs: struct WingAngles :: pub sweep_rad: f64
+fly/aero.rs: struct WingAngles :: pub fold: f64
+fly/aero.rs: struct WingAngles :: pub phase: f64
+fly/aero.rs: pub fn wing_loading(mass_kg: f64, wing_area_m2: f64, gravity: f64) -> f64
+fly/aero.rs: pub fn minimum_flight_speed(mass_kg: f64, wing_area_m2: f64, cl_max: f64, air_density: f64, gravity: f64) -> f64
+fly/aero.rs: pub fn pennycuick_wingbeat_frequency(mass_kg: f64, wingspan_m: f64, wing_area_m2: f64, air_density: f64, gravity: f64) -> f64
+fly/aero.rs: pub fn blade_element_lift_coeff(alpha_rad: f64, cl_max: f64) -> f64
+fly/mod.rs: pub use aero::{blade_element_lift_coeff, minimum_flight_speed, pennycuick_wingbeat_frequency, wing_loading, WingAngles}
+fly/mod.rs: pub use plan::{FlightRegime, FlyerPlan, FlyerPreset, AIR_DENSITY_SEA_LEVEL, WING_STRIPS}
+fly/mod.rs: pub enum FlyerInput
+fly/mod.rs: FlyerInput :: SetTargetSpeed(f64)
+fly/mod.rs: FlyerInput :: SetThrottle(f64)
+fly/mod.rs: FlyerInput :: SetWind(Vec3)
+fly/mod.rs: FlyerInput :: SetHeading(f64)
+fly/mod.rs: pub struct FlyerState
+fly/mod.rs: struct FlyerState :: pub time: f64
+fly/mod.rs: struct FlyerState :: pub position: Vec3
+fly/mod.rs: struct FlyerState :: pub velocity: Vec3
+fly/mod.rs: struct FlyerState :: pub airspeed: f64
+fly/mod.rs: struct FlyerState :: pub target_speed: f64
+fly/mod.rs: struct FlyerState :: pub throttle: f64
+fly/mod.rs: struct FlyerState :: pub heading_rad: f64
+fly/mod.rs: struct FlyerState :: pub body_pitch_rad: f64
+fly/mod.rs: struct FlyerState :: pub wingbeat_hz: f64
+fly/mod.rs: struct FlyerState :: pub wing_angles: WingAngles
+fly/mod.rs: struct FlyerState :: pub lift_n: f64
+fly/mod.rs: struct FlyerState :: pub drag_n: f64
+fly/mod.rs: struct FlyerState :: pub thrust_n: f64
+fly/mod.rs: struct FlyerState :: pub power_w: f64
+fly/mod.rs: struct FlyerState :: pub regime: FlightRegime
+fly/mod.rs: struct FlyerState :: pub stalled: bool
+fly/mod.rs: pub struct Flyer
+fly/mod.rs: impl Flyer :: pub fn new(preset: FlyerPreset) -> Self
+fly/mod.rs: impl Flyer :: pub fn with_seed(preset: FlyerPreset, seed: u64) -> Self
+fly/mod.rs: impl Flyer :: pub fn from_plan(plan: FlyerPlan, seed: u64) -> Result<Self, LocomotionError>
+fly/mod.rs: impl Flyer :: pub fn minimum_speed(&self) -> f64
+fly/mod.rs: impl Flyer :: pub fn wingbeat_frequency(&self) -> f64
+fly/mod.rs: impl Flyer :: pub fn active_wingbeat_hz(&self) -> f64
+fly/mod.rs: impl Flyer :: pub fn wing_angles(&self) -> WingAngles
+fly/mod.rs: impl Flyer :: pub fn airspeed(&self) -> f64
+fly/mod.rs: impl Flyer :: pub fn is_stalled(&self) -> bool
+fly/mod.rs: impl Flyer :: pub fn regime(&self) -> FlightRegime
+fly/mod.rs: impl Flyer :: pub fn lift_n(&self) -> f64
+fly/mod.rs: impl Flyer :: pub fn drag_n(&self) -> f64
+fly/mod.rs: impl Flyer :: pub fn thrust_n(&self) -> f64
+fly/mod.rs: impl Flyer :: pub fn power_w(&self) -> f64
+fly/mod.rs: impl Flyer :: pub fn wing_loading(&self) -> f64
+fly/mod.rs: impl Flyer :: pub fn plan(&self) -> &FlyerPlan
+fly/mod.rs: impl Flyer :: pub fn set_target_speed(&mut self, speed_m_s: f64)
+fly/mod.rs: impl Flyer :: pub fn set_throttle(&mut self, throttle: f64)
+fly/mod.rs: impl Flyer :: pub fn set_heading(&mut self, heading_rad: f64)
+fly/mod.rs: impl Flyer :: pub fn set_wind(&mut self, wind: Vec3)
+fly/mod.rs: impl Flyer :: pub fn set_position(&mut self, pos: Vec3)
+fly/mod.rs: impl Flyer :: pub fn set_velocity(&mut self, vel: Vec3)
+fly/mod.rs: impl Flyer :: pub fn start_takeoff(&mut self)
+fly/mod.rs: impl Flyer :: pub fn wing_tip_offset(&self, right_wing: bool) -> Vec3
+fly/mod.rs: impl Flyer :: pub fn step(&mut self, dt: Seconds, wind: Vec3)
+fly/plan.rs: pub const AIR_DENSITY_SEA_LEVEL: f64 = 1.225
+fly/plan.rs: pub const WING_STRIPS: usize = 8
+fly/plan.rs: pub enum FlyerPreset
+fly/plan.rs: FlyerPreset :: Pigeon
+fly/plan.rs: FlyerPreset :: Gull
+fly/plan.rs: FlyerPreset :: Hummingbird
+fly/plan.rs: pub enum FlightRegime
+fly/plan.rs: FlightRegime :: Takeoff
+fly/plan.rs: FlightRegime :: Cruise
+fly/plan.rs: FlightRegime :: Hover
+fly/plan.rs: FlightRegime :: Stall
+fly/plan.rs: pub struct FlyerPlan
+fly/plan.rs: struct FlyerPlan :: pub preset: FlyerPreset
+fly/plan.rs: struct FlyerPlan :: pub mass_kg: f64
+fly/plan.rs: struct FlyerPlan :: pub wingspan_m: f64
+fly/plan.rs: struct FlyerPlan :: pub wing_area_m2: f64
+fly/plan.rs: struct FlyerPlan :: pub cl_max: f64
+fly/plan.rs: struct FlyerPlan :: pub parasite_drag_area_m2: f64
+fly/plan.rs: struct FlyerPlan :: pub cd_profile: f64
+fly/plan.rs: struct FlyerPlan :: pub air_density_kg_m3: f64
+fly/plan.rs: struct FlyerPlan :: pub gravity: f64
+fly/plan.rs: struct FlyerPlan :: pub stroke_amplitude_rad: f64
+fly/plan.rs: struct FlyerPlan :: pub cruise_speed_m_s: f64
+fly/plan.rs: struct FlyerPlan :: pub max_speed_m_s: f64
+fly/plan.rs: struct FlyerPlan :: pub can_hover: bool
+fly/plan.rs: impl FlyerPlan :: pub const fn pigeon() -> Self
+fly/plan.rs: impl FlyerPlan :: pub const fn gull() -> Self
+fly/plan.rs: impl FlyerPlan :: pub const fn hummingbird() -> Self
+fly/plan.rs: impl FlyerPlan :: pub const fn from_preset(preset: FlyerPreset) -> Self
+fly/plan.rs: impl FlyerPlan :: pub fn validate(&self) -> Result<(), LocomotionError>
+fly/plan.rs: impl FlyerPlan :: pub fn wing_loading(&self) -> f64
+fly/plan.rs: impl FlyerPlan :: pub fn aspect_ratio(&self) -> f64
+fly/plan.rs: impl FlyerPlan :: pub fn minimum_speed(&self) -> f64
+fly/plan.rs: impl FlyerPlan :: pub fn wingbeat_frequency(&self) -> f64
 ik.rs: pub enum KneeBend
 ik.rs: KneeBend :: Forward
 ik.rs: KneeBend :: Backward
@@ -96,17 +190,21 @@ ik.rs: pub fn solve_two_link_fk(hip: Vec2, upper_len: f64, lower_len: f64, angle
 lib.rs: pub mod allometry
 lib.rs: pub mod cpg
 lib.rs: pub mod error
+lib.rs: pub mod fly
 lib.rs: pub mod ik
 lib.rs: pub mod pendulum
 lib.rs: pub mod slip
+lib.rs: pub mod swim
 lib.rs: pub use allometry::{allometric_leg_stiffness, natural_pendulum_omega, BodyPlan, LimbArrangement, Species, GRAVITY}
 lib.rs: pub use animal::Animal
 lib.rs: pub use cpg::{wrap_unit, CentralPatternGenerator, Gait}
 lib.rs: pub use error::LocomotionError
+lib.rs: pub use fly::{blade_element_lift_coeff, minimum_flight_speed, pennycuick_wingbeat_frequency, wing_loading, FlightRegime, Flyer, FlyerInput, FlyerPlan, FlyerPreset, FlyerState, WingAngles, AIR_DENSITY_SEA_LEVEL, WING_STRIPS}
 lib.rs: pub use ik::{solve_two_link_fk, solve_two_link_ik, KneeBend, TwoLinkAngles, TwoLinkPose}
 lib.rs: pub use pendulum::{froude_number, max_walk_speed, speed_for_froude, vault_height_offset, InvertedPendulum}
 lib.rs: pub use slip::{SlipModel, SlipPhase}
 lib.rs: pub use state::{AnimalInput, AnimalState, FootContact, LegAngles, LegId}
+lib.rs: pub use swim::{hydrodynamic_drag, lighthill_power, lighthill_thrust, strouhal_number, Swimmer, SwimmerInput, SwimmerPlan, SwimmerPreset, SwimmerState, SwimmingMode, MIDLINE_POINTS, STROUHAL_OPTIMAL_MAX, STROUHAL_OPTIMAL_MIN, WATER_DENSITY_FRESH, WATER_DENSITY_SEA}
 pendulum.rs: pub fn froude_number(speed_m_s: f64, leg_length_m: f64, gravity: f64) -> f64
 pendulum.rs: pub fn max_walk_speed(leg_length_m: f64, gravity: f64) -> Result<f64, LocomotionError>
 pendulum.rs: pub fn speed_for_froude(froude: f64, leg_length_m: f64, gravity: f64) -> f64
@@ -190,3 +288,83 @@ state.rs: struct AnimalState :: pub foot_contacts: [FootContact; 4]
 state.rs: struct AnimalState :: pub leg_angles: [LegAngles; 4]
 state.rs: impl AnimalState :: pub fn foot_contacts(&self) -> &[FootContact]
 state.rs: impl AnimalState :: pub fn leg_angles(&self) -> &[LegAngles]
+swim/mod.rs: pub use physics::{hydrodynamic_drag, lighthill_power, lighthill_thrust, strouhal_number}
+swim/mod.rs: pub use plan::{SwimmerPlan, SwimmerPreset, SwimmingMode, MIDLINE_POINTS, STROUHAL_OPTIMAL_MAX, STROUHAL_OPTIMAL_MIN, WATER_DENSITY_FRESH, WATER_DENSITY_SEA}
+swim/mod.rs: pub enum SwimmerInput
+swim/mod.rs: SwimmerInput :: SetTailBeat
+swim/mod.rs: SwimmerInput :: SetHeading(f64)
+swim/mod.rs: SwimmerInput :: SetCurrent(Vec3)
+swim/mod.rs: pub struct SwimmerState
+swim/mod.rs: struct SwimmerState :: pub time: f64
+swim/mod.rs: struct SwimmerState :: pub position: Vec3
+swim/mod.rs: struct SwimmerState :: pub velocity: Vec3
+swim/mod.rs: struct SwimmerState :: pub heading_rad: f64
+swim/mod.rs: struct SwimmerState :: pub speed: f64
+swim/mod.rs: struct SwimmerState :: pub tail_freq_hz: f64
+swim/mod.rs: struct SwimmerState :: pub tail_amp_m: f64
+swim/mod.rs: struct SwimmerState :: pub phase_rad: f64
+swim/mod.rs: struct SwimmerState :: pub thrust_n: f64
+swim/mod.rs: struct SwimmerState :: pub drag_n: f64
+swim/mod.rs: struct SwimmerState :: pub power_w: f64
+swim/mod.rs: struct SwimmerState :: pub efficiency: f64
+swim/mod.rs: struct SwimmerState :: pub strouhal: f64
+swim/mod.rs: struct SwimmerState :: pub midline: [Vec2; MIDLINE_POINTS]
+swim/mod.rs: pub struct Swimmer
+swim/mod.rs: impl Swimmer :: pub fn new(preset: SwimmerPreset) -> Self
+swim/mod.rs: impl Swimmer :: pub fn with_seed(preset: SwimmerPreset, seed: u64) -> Self
+swim/mod.rs: impl Swimmer :: pub fn from_plan(plan: SwimmerPlan, seed: u64) -> Result<Self, LocomotionError>
+swim/mod.rs: impl Swimmer :: pub fn set_tail_beat(&mut self, freq_hz: f64, amp_m: f64)
+swim/mod.rs: impl Swimmer :: pub fn set_heading(&mut self, heading_rad: f64)
+swim/mod.rs: impl Swimmer :: pub fn set_current(&mut self, water_velocity: Vec3)
+swim/mod.rs: impl Swimmer :: pub fn step(&mut self, dt: Seconds)
+swim/mod.rs: impl Swimmer :: pub fn step_in_flow(&mut self, dt: Seconds, mut current_at: impl FnMut(Vec3) -> Vec3)
+swim/mod.rs: impl Swimmer :: pub fn midline(&self) -> &[Vec2]
+swim/mod.rs: impl Swimmer :: pub fn midline_at(&self, frac: f64) -> Vec2
+swim/mod.rs: impl Swimmer :: pub fn speed(&self) -> f64
+swim/mod.rs: impl Swimmer :: pub fn strouhal(&self) -> f64
+swim/mod.rs: impl Swimmer :: pub fn thrust_n(&self) -> f64
+swim/mod.rs: impl Swimmer :: pub fn drag_n(&self) -> f64
+swim/mod.rs: impl Swimmer :: pub fn power_w(&self) -> f64
+swim/mod.rs: impl Swimmer :: pub fn efficiency(&self) -> f64
+swim/mod.rs: impl Swimmer :: pub fn plan(&self) -> &SwimmerPlan
+swim/physics.rs: pub fn strouhal_number(freq_hz: f64, peak_to_peak_amp_m: f64, speed_m_s: f64) -> f64
+swim/physics.rs: pub fn lighthill_thrust(added_mass_per_m: f64, freq_hz: f64, peak_to_peak_amp_m: f64, wavelength_m: f64, speed_m_s: f64) -> f64
+swim/physics.rs: pub fn lighthill_power(added_mass_per_m: f64, freq_hz: f64, peak_to_peak_amp_m: f64, wavelength_m: f64, speed_m_s: f64) -> f64
+swim/physics.rs: pub fn hydrodynamic_drag(water_density: f64, wetted_area_m2: f64, drag_coeff: f64, speed_m_s: f64) -> f64
+swim/plan.rs: pub const WATER_DENSITY_FRESH: f64 = 1000.0
+swim/plan.rs: pub const WATER_DENSITY_SEA: f64 = 1025.0
+swim/plan.rs: pub const STROUHAL_OPTIMAL_MIN: f64 = 0.2
+swim/plan.rs: pub const STROUHAL_OPTIMAL_MAX: f64 = 0.4
+swim/plan.rs: pub const MIDLINE_POINTS: usize = 21
+swim/plan.rs: pub enum SwimmingMode
+swim/plan.rs: SwimmingMode :: Anguilliform
+swim/plan.rs: SwimmingMode :: Carangiform
+swim/plan.rs: SwimmingMode :: Thunniform
+swim/plan.rs: pub enum SwimmerPreset
+swim/plan.rs: SwimmerPreset :: Trout
+swim/plan.rs: SwimmerPreset :: Eel
+swim/plan.rs: SwimmerPreset :: Tuna
+swim/plan.rs: pub struct SwimmerPlan
+swim/plan.rs: struct SwimmerPlan :: pub preset: SwimmerPreset
+swim/plan.rs: struct SwimmerPlan :: pub mode: SwimmingMode
+swim/plan.rs: struct SwimmerPlan :: pub mass_kg: f64
+swim/plan.rs: struct SwimmerPlan :: pub length_m: f64
+swim/plan.rs: struct SwimmerPlan :: pub wetted_area_m2: f64
+swim/plan.rs: struct SwimmerPlan :: pub tail_height_m: f64
+swim/plan.rs: struct SwimmerPlan :: pub wavelength_ratio: f64
+swim/plan.rs: struct SwimmerPlan :: pub drag_coeff: f64
+swim/plan.rs: struct SwimmerPlan :: pub water_density_kg_m3: f64
+swim/plan.rs: struct SwimmerPlan :: pub added_mass_fraction: f64
+swim/plan.rs: struct SwimmerPlan :: pub cruise_freq_hz: f64
+swim/plan.rs: struct SwimmerPlan :: pub cruise_amp_m: f64
+swim/plan.rs: struct SwimmerPlan :: pub max_freq_hz: f64
+swim/plan.rs: struct SwimmerPlan :: pub max_amp_m: f64
+swim/plan.rs: impl SwimmerPlan :: pub const fn trout() -> Self
+swim/plan.rs: impl SwimmerPlan :: pub const fn eel() -> Self
+swim/plan.rs: impl SwimmerPlan :: pub const fn tuna() -> Self
+swim/plan.rs: impl SwimmerPlan :: pub const fn from_preset(preset: SwimmerPreset) -> Self
+swim/plan.rs: impl SwimmerPlan :: pub fn validate(&self) -> Result<(), LocomotionError>
+swim/plan.rs: impl SwimmerPlan :: pub fn added_mass_per_length(&self) -> f64
+swim/plan.rs: impl SwimmerPlan :: pub fn wavelength_m(&self) -> f64
+swim/plan.rs: impl SwimmerPlan :: pub fn envelope(&self, xi: f64) -> f64
+swim/plan.rs: impl SwimmerPlan :: pub fn equilibrium_strouhal(&self, peak_to_peak_amp_m: f64) -> f64

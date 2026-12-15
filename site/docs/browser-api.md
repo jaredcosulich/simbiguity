@@ -479,7 +479,8 @@ kelvin, or `0` for CIE daylight (D65).
 | Group | Exports |
 |---|---|
 | status | `rivers_abi_version`, `rivers_bed_ptr`, `rivers_cell_size`, `rivers_depth_ptr`, `rivers_froude_ptr`, `rivers_height`, `rivers_last_error_len`, `rivers_last_error_ptr`, `rivers_readouts_len`, `rivers_readouts_ptr`, `rivers_vx_ptr`, `rivers_vz_ptr`, `rivers_width` |
-| simulation | `rivers_breach_dam`, `rivers_new`, `rivers_set_manning`, `rivers_set_rain`, `rivers_set_weir`, `rivers_step` |
+| simulation | `rivers_breach_dam`, `rivers_click_terrain`, `rivers_fingerprint`, `rivers_new`, `rivers_orbit`, `rivers_set_camera`, `rivers_set_manning`, `rivers_set_overlay`, `rivers_set_rain`, `rivers_set_weir`, `rivers_step`, `rivers_zoom` |
+| drawing | `rivers_commands_ptr`, `rivers_mesh_count`, `rivers_mesh_indices_len`, `rivers_mesh_indices_ptr`, `rivers_mesh_surface_len`, `rivers_mesh_surface_ptr`, `rivers_mesh_version`, `rivers_mesh_vertices_len`, `rivers_mesh_vertices_ptr`, `rivers_render_frame`, `rivers_texture_count`, `rivers_texture_height`, `rivers_texture_len`, `rivers_texture_ptr`, `rivers_texture_srgb`, `rivers_texture_width` |
 
 ### weather: `simbiguity_weather_wasm.wasm`, `engines/weather.js`
 

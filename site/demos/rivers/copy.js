@@ -16,7 +16,7 @@ export const SCENE_COPY = Object.freeze({
     blurb:
       "Water enters at the headwaters and winds through a rocky gorge before spreading into a broad pool. Continuity forces the flow to accelerate through the narrows and slow down in the deep pools.",
     caption:
-      "Toggle the Froude overlay to see rapid flow (Fr > 1, amber-red) in the narrows and tranquil pools (Fr < 1, cool blue).",
+      "Drag to orbit and scroll to zoom. Toggle Froude overlay to highlight rapid flow (Fr > 1, gold-red) in the narrows alongside whitewater foam and wet-darkened banks.",
     defaults: { manningN: 0.03, rain: 0, damBreak: false, weirHeight: 0 },
   },
   "dam-break": {
@@ -25,7 +25,7 @@ export const SCENE_COPY = Object.freeze({
     blurb:
       "An earthen dam impounds a deep mountain reservoir above a dry alluvial plain. Click Break dam to lower the breach cells and release a Ritter-style flood wave across the terrain.",
     caption:
-      "Hydrostatic reconstruction keeps the impounded reservoir perfectly still before the breach, then tracks the wetting front cleanly across the dry plain.",
+      "Hydrostatic reconstruction keeps the impounded reservoir still before the breach, then sends a foaming whitewater bore down the canyon with wet-darkened banks trailing behind.",
     defaults: { manningN: 0.03, rain: 0, damBreak: false, weirHeight: 0 },
   },
   weir: {

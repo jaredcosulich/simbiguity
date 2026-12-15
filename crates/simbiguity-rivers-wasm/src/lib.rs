@@ -1,9 +1,9 @@
 //! WebAssembly browser bridge for `simbiguity-rivers`.
 //!
 //! Exposes a flat C ABI for creating, stepping, and manipulating the four
-//! shallow-water river presets (`valley`, `dam-break`, `weir`, `basin`) and
-//! reading their bed, depth, velocity, Froude, and summary arrays via
-//! `Float64Array` views over WASM linear memory (`site/js/engines/rivers.js`).
+//! shallow-water river presets (`valley`, `dam-break`, `weir`, `basin`),
+//! reading their bed, depth, velocity, Froude, and summary arrays, and
+//! encoding 3D PBR frames via `simbiguity-render` for `WebGL2Executor`.
 
 #![deny(missing_docs)]
 #![allow(static_mut_refs)]
@@ -11,16 +11,23 @@
 
 extern crate alloc;
 
+pub mod geometry;
+pub mod scene;
 pub mod scenes;
+pub mod textures;
+
+#[cfg(test)]
+mod tests;
 
 use alloc::string::String;
 
+use scene::RiversView;
 use scenes::{RiverScene, SceneKind};
 use simbiguity_core::Simulation;
 use simbiguity_rivers::RiversError;
 
-/// Active river scene instance in WASM linear memory.
-static mut SCENE: Option<RiverScene> = None;
+/// Active 3D river view in WASM linear memory.
+static mut VIEW: Option<RiversView> = None;
 /// Last UTF-8 error message read by JS via `rivers_last_error_*`.
 static mut LAST_ERR: String = String::new();
 
@@ -85,7 +92,7 @@ pub unsafe extern "C" fn rivers_new(
     };
     match RiverScene::build(kind, manning_n, rain_mm_hr, dam_broken != 0, weir_height) {
         Ok(scene) => {
-            SCENE = Some(scene);
+            VIEW = Some(RiversView::new(scene));
             1
         }
         Err(e) => fail(rivers_error_str(&e)),
@@ -98,11 +105,14 @@ pub unsafe extern "C" fn rivers_new(
 #[no_mangle]
 pub unsafe extern "C" fn rivers_step(steps: u32, dt: f64) -> u32 {
     clear_err();
-    let Some(scene) = SCENE.as_mut() else {
+    let Some(view) = VIEW.as_mut() else {
         return fail("no active river scene");
     };
-    match scene.step(steps, dt) {
-        Ok(()) => 1,
+    match view.sim.step(steps, dt) {
+        Ok(()) => {
+            view.rebuild_visuals();
+            1
+        }
         Err(e) => fail(rivers_error_str(&e)),
     }
 }
@@ -113,11 +123,14 @@ pub unsafe extern "C" fn rivers_step(steps: u32, dt: f64) -> u32 {
 #[no_mangle]
 pub unsafe extern "C" fn rivers_breach_dam() -> u32 {
     clear_err();
-    let Some(scene) = SCENE.as_mut() else {
+    let Some(view) = VIEW.as_mut() else {
         return fail("no active river scene");
     };
-    match scene.breach_dam() {
-        Ok(()) => 1,
+    match view.sim.breach_dam() {
+        Ok(()) => {
+            view.rebuild_visuals();
+            1
+        }
         Err(e) => fail(rivers_error_str(&e)),
     }
 }
@@ -128,11 +141,14 @@ pub unsafe extern "C" fn rivers_breach_dam() -> u32 {
 #[no_mangle]
 pub unsafe extern "C" fn rivers_set_rain(rain_mm_hr: f64) -> u32 {
     clear_err();
-    let Some(scene) = SCENE.as_mut() else {
+    let Some(view) = VIEW.as_mut() else {
         return fail("no active river scene");
     };
-    match scene.set_rain_mm_hr(rain_mm_hr) {
-        Ok(()) => 1,
+    match view.sim.set_rain_mm_hr(rain_mm_hr) {
+        Ok(()) => {
+            view.rebuild_visuals();
+            1
+        }
         Err(e) => fail(rivers_error_str(&e)),
     }
 }
@@ -143,11 +159,14 @@ pub unsafe extern "C" fn rivers_set_rain(rain_mm_hr: f64) -> u32 {
 #[no_mangle]
 pub unsafe extern "C" fn rivers_set_weir(weir_height: f64) -> u32 {
     clear_err();
-    let Some(scene) = SCENE.as_mut() else {
+    let Some(view) = VIEW.as_mut() else {
         return fail("no active river scene");
     };
-    match scene.set_weir_height(weir_height) {
-        Ok(()) => 1,
+    match view.sim.set_weir_height(weir_height) {
+        Ok(()) => {
+            view.rebuild_visuals();
+            1
+        }
         Err(e) => fail(rivers_error_str(&e)),
     }
 }
@@ -158,115 +177,296 @@ pub unsafe extern "C" fn rivers_set_weir(weir_height: f64) -> u32 {
 #[no_mangle]
 pub unsafe extern "C" fn rivers_set_manning(manning_n: f64) -> u32 {
     clear_err();
-    let Some(scene) = SCENE.as_mut() else {
+    let Some(view) = VIEW.as_mut() else {
         return fail("no active river scene");
     };
-    match scene.set_manning(manning_n) {
-        Ok(()) => 1,
+    match view.sim.set_manning(manning_n) {
+        Ok(()) => {
+            view.rebuild_visuals();
+            1
+        }
         Err(e) => fail(rivers_error_str(&e)),
     }
 }
 
-/// Grid width (columns) of the active river scene, or `0` if none is loaded.
+/// Switches the 3D water overlay (`0 = depth`, `1 = froude`).
 #[no_mangle]
-pub unsafe extern "C" fn rivers_width() -> u32 {
-    SCENE.as_ref().map_or(0, |s| s.field.state().width() as u32)
+pub unsafe extern "C" fn rivers_set_overlay(froude_mode: u32) -> u32 {
+    clear_err();
+    let Some(view) = VIEW.as_mut() else {
+        return fail("no active river scene");
+    };
+    view.set_overlay(froude_mode != 0);
+    1
 }
 
-/// Grid height (rows) of the active river scene, or `0` if none is loaded.
+/// Grid width in cells of the active river scene, or `0` if none is loaded.
+#[no_mangle]
+pub unsafe extern "C" fn rivers_width() -> u32 {
+    VIEW.as_ref()
+        .map_or(0, |v| v.sim.field.state().width() as u32)
+}
+
+/// Grid height in cells of the active river scene, or `0` if none is loaded.
 #[no_mangle]
 pub unsafe extern "C" fn rivers_height() -> u32 {
-    SCENE
-        .as_ref()
-        .map_or(0, |s| s.field.state().height() as u32)
+    VIEW.as_ref()
+        .map_or(0, |v| v.sim.field.state().height() as u32)
 }
 
 /// Cell spacing in metres of the active river scene, or `0.0` if none is loaded.
 #[no_mangle]
 pub unsafe extern "C" fn rivers_cell_size() -> f64 {
-    SCENE.as_ref().map_or(0.0, |s| s.field.state().cell_size())
+    VIEW.as_ref()
+        .map_or(0.0, |v| v.sim.field.state().cell_size())
 }
 
 /// Pointer to the row-major bed elevation buffer (`width * height` `f64`s).
 #[no_mangle]
 pub unsafe extern "C" fn rivers_bed_ptr() -> *const f64 {
-    SCENE
-        .as_ref()
-        .map_or(core::ptr::null(), |s| s.field.state().bed().as_ptr())
+    VIEW.as_ref()
+        .map_or(core::ptr::null(), |v| v.sim.field.state().bed().as_ptr())
 }
 
 /// Pointer to the row-major water depth buffer (`width * height` `f64`s).
 #[no_mangle]
 pub unsafe extern "C" fn rivers_depth_ptr() -> *const f64 {
-    SCENE
-        .as_ref()
-        .map_or(core::ptr::null(), |s| s.field.state().depth().as_ptr())
+    VIEW.as_ref()
+        .map_or(core::ptr::null(), |v| v.sim.field.state().depth().as_ptr())
 }
 
 /// Pointer to the row-major x-velocity buffer (`width * height` `f64`s).
 #[no_mangle]
 pub unsafe extern "C" fn rivers_vx_ptr() -> *const f64 {
-    SCENE.as_ref().map_or(core::ptr::null(), |s| s.vx.as_ptr())
+    VIEW.as_ref()
+        .map_or(core::ptr::null(), |v| v.sim.vx.as_ptr())
 }
 
 /// Pointer to the row-major z-velocity buffer (`width * height` `f64`s).
 #[no_mangle]
 pub unsafe extern "C" fn rivers_vz_ptr() -> *const f64 {
-    SCENE.as_ref().map_or(core::ptr::null(), |s| s.vz.as_ptr())
+    VIEW.as_ref()
+        .map_or(core::ptr::null(), |v| v.sim.vz.as_ptr())
 }
 
 /// Pointer to the row-major Froude number buffer (`width * height` `f64`s).
 #[no_mangle]
 pub unsafe extern "C" fn rivers_froude_ptr() -> *const f64 {
-    SCENE
-        .as_ref()
-        .map_or(core::ptr::null(), |s| s.froude.as_ptr())
+    VIEW.as_ref()
+        .map_or(core::ptr::null(), |v| v.sim.froude.as_ptr())
 }
 
 /// Pointer to the flat summary readouts array (`rivers_readouts_len()` `f64`s).
 #[no_mangle]
 pub unsafe extern "C" fn rivers_readouts_ptr() -> *const f64 {
-    SCENE
-        .as_ref()
-        .map_or(core::ptr::null(), |s| s.readouts.as_ptr())
+    VIEW.as_ref()
+        .map_or(core::ptr::null(), |v| v.sim.readouts.as_ptr())
 }
 
 /// Number of `f64` entries in the summary readouts array.
 #[no_mangle]
 pub unsafe extern "C" fn rivers_readouts_len() -> usize {
-    SCENE.as_ref().map_or(0, |s| s.readouts.len())
+    VIEW.as_ref().map_or(0, |v| v.sim.readouts.len())
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+/// Encodes one 3D WebGL2 command buffer frame and returns its `u32` word length.
+#[no_mangle]
+pub unsafe extern "C" fn rivers_render_frame(width: u32, height: u32) -> u32 {
+    VIEW.as_mut().map_or(0, |v| v.encode(width, height) as u32)
+}
 
-    /// C ABI lifecycle builds a scene, steps, updates controls, and reports invalid codes via last_error.
-    #[test]
-    fn c_abi_lifecycle_and_error_reporting() {
-        assert_eq!(rivers_abi_version(), 1);
-        unsafe {
-            assert_eq!(rivers_new(99, 0.03, 0.0, 0, 0.0), 0);
-            assert!(rivers_last_error_len() > 0);
+/// Pointer to the encoded `u32` draw-command buffer words.
+#[no_mangle]
+pub unsafe extern "C" fn rivers_commands_ptr() -> *const u32 {
+    VIEW.as_ref()
+        .map_or(core::ptr::null(), |v| v.cmds.words().as_ptr())
+}
 
-            assert_eq!(rivers_new(1, 0.03, 0.0, 0, 0.0), 1);
-            assert_eq!(rivers_width(), 64);
-            assert_eq!(rivers_height(), 48);
-            assert_eq!(rivers_readouts_len(), 10);
-            assert!(!rivers_bed_ptr().is_null());
-            assert!(!rivers_depth_ptr().is_null());
-            assert!(!rivers_vx_ptr().is_null());
-            assert!(!rivers_vz_ptr().is_null());
-            assert!(!rivers_froude_ptr().is_null());
-            assert!(!rivers_readouts_ptr().is_null());
+/// Sets the orbit camera yaw (rad), pitch (rad), and distance.
+#[no_mangle]
+pub unsafe extern "C" fn rivers_set_camera(yaw: f64, pitch: f64, distance: f64) -> u32 {
+    if let Some(v) = VIEW.as_mut() {
+        v.camera.yaw = yaw;
+        v.camera.pitch = pitch;
+        v.camera.distance = distance;
+        v.camera.clamp();
+        1
+    } else {
+        0
+    }
+}
 
-            assert_eq!(rivers_breach_dam(), 1);
-            assert_eq!(rivers_set_rain(40.0), 1);
-            assert_eq!(rivers_set_weir(0.3), 1);
-            assert_eq!(rivers_set_manning(0.045), 1);
-            assert_eq!(rivers_step(2, 0.05), 1);
-            assert_eq!(rivers_set_manning(-1.0), 0);
-            assert!(rivers_last_error_len() > 0);
-        }
+/// Orbits the 3D camera by `(d_yaw, d_pitch)` radians.
+#[no_mangle]
+pub unsafe extern "C" fn rivers_orbit(d_yaw: f64, d_pitch: f64) -> u32 {
+    if let Some(v) = VIEW.as_mut() {
+        v.camera.orbit(d_yaw, d_pitch);
+        1
+    } else {
+        0
+    }
+}
+
+/// Zooms the 3D camera by multiplicative `factor`.
+#[no_mangle]
+pub unsafe extern "C" fn rivers_zoom(factor: f64) -> u32 {
+    if let Some(v) = VIEW.as_mut() {
+        v.camera.zoom(factor);
+        1
+    } else {
+        0
+    }
+}
+
+/// Ray-picks screen pixel `(px, py)` inside a `width × height` viewport and
+/// breaches the dam (in `dam-break`) or injects a local rain/flood pulse.
+///
+/// Returns `1` if the terrain was hit and modified, `0` otherwise.
+#[no_mangle]
+pub unsafe extern "C" fn rivers_click_terrain(px: f64, py: f64, width: f64, height: f64) -> u32 {
+    VIEW.as_mut()
+        .map_or(0, |v| u32::from(v.interact_screen(px, py, width, height)))
+}
+
+/// Monotonically increasing mesh/texture revision counter.
+#[no_mangle]
+pub unsafe extern "C" fn rivers_mesh_version() -> u32 {
+    VIEW.as_ref().map_or(0, RiversView::mesh_version)
+}
+
+/// Bit-exact 64-bit FNV-1a state fingerprint for native-vs-WASM determinism.
+#[no_mangle]
+pub unsafe extern "C" fn rivers_fingerprint() -> u64 {
+    VIEW.as_ref().map_or(0, RiversView::fingerprint)
+}
+
+/// Number of 3D meshes owned by the active river scene.
+#[no_mangle]
+pub extern "C" fn rivers_mesh_count() -> i32 {
+    unsafe { VIEW.as_ref().map_or(0, |v| v.scene.meshes.len() as i32) }
+}
+
+/// Number of `f32` elements in mesh `mesh_id`'s vertex buffer.
+#[no_mangle]
+pub extern "C" fn rivers_mesh_vertices_len(mesh_id: u32) -> i32 {
+    unsafe {
+        VIEW.as_ref().map_or(0, |v| {
+            v.scene
+                .meshes
+                .get(mesh_id as usize)
+                .map_or(0, |m| m.vertices.len() as i32)
+        })
+    }
+}
+
+/// Pointer to mesh `mesh_id`'s interleaved `[px, py, pz, nx, ny, nz]` vertices.
+#[no_mangle]
+pub extern "C" fn rivers_mesh_vertices_ptr(mesh_id: u32) -> *const f32 {
+    unsafe {
+        VIEW.as_ref()
+            .and_then(|v| v.scene.meshes.get(mesh_id as usize))
+            .map_or(core::ptr::null(), |m| m.vertices.as_ptr())
+    }
+}
+
+/// Number of `u32` elements in mesh `mesh_id`'s index buffer.
+#[no_mangle]
+pub extern "C" fn rivers_mesh_indices_len(mesh_id: u32) -> i32 {
+    unsafe {
+        VIEW.as_ref().map_or(0, |v| {
+            v.scene
+                .meshes
+                .get(mesh_id as usize)
+                .map_or(0, |m| m.indices.len() as i32)
+        })
+    }
+}
+
+/// Pointer to mesh `mesh_id`'s triangle index buffer.
+#[no_mangle]
+pub extern "C" fn rivers_mesh_indices_ptr(mesh_id: u32) -> *const u32 {
+    unsafe {
+        VIEW.as_ref()
+            .and_then(|v| v.scene.meshes.get(mesh_id as usize))
+            .map_or(core::ptr::null(), |m| m.indices.as_ptr())
+    }
+}
+
+/// Number of `f32` elements in mesh `mesh_id`'s surface attribute buffer.
+#[no_mangle]
+pub extern "C" fn rivers_mesh_surface_len(mesh_id: u32) -> i32 {
+    unsafe {
+        VIEW.as_ref().map_or(0, |v| {
+            v.scene
+                .meshes
+                .get(mesh_id as usize)
+                .map_or(0, |m| m.surface.len() as i32)
+        })
+    }
+}
+
+/// Pointer to mesh `mesh_id`'s `[u, v, tx, ty, tz, sign]` surface buffer.
+#[no_mangle]
+pub extern "C" fn rivers_mesh_surface_ptr(mesh_id: u32) -> *const f32 {
+    unsafe {
+        VIEW.as_ref()
+            .and_then(|v| v.scene.meshes.get(mesh_id as usize))
+            .map_or(core::ptr::null(), |m| m.surface.as_ptr())
+    }
+}
+
+/// Number of dynamic PBR textures owned by the active river scene.
+#[no_mangle]
+pub extern "C" fn rivers_texture_count() -> i32 {
+    unsafe { VIEW.as_ref().map_or(0, |v| v.scene.textures.len() as i32) }
+}
+
+/// Width in pixels of texture `tex_id`.
+#[no_mangle]
+pub extern "C" fn rivers_texture_width(tex_id: u32) -> u32 {
+    unsafe {
+        VIEW.as_ref()
+            .and_then(|v| v.scene.textures.get(tex_id as usize))
+            .map_or(0, |t| t.width)
+    }
+}
+
+/// Height in pixels of texture `tex_id`.
+#[no_mangle]
+pub extern "C" fn rivers_texture_height(tex_id: u32) -> u32 {
+    unsafe {
+        VIEW.as_ref()
+            .and_then(|v| v.scene.textures.get(tex_id as usize))
+            .map_or(0, |t| t.height)
+    }
+}
+
+/// Returns `1` if texture `tex_id` is sRGB, `0` if linear, or `-1` if missing.
+#[no_mangle]
+pub extern "C" fn rivers_texture_srgb(tex_id: u32) -> i32 {
+    unsafe {
+        VIEW.as_ref()
+            .and_then(|v| v.scene.textures.get(tex_id as usize))
+            .map_or(-1, |t| i32::from(t.srgb))
+    }
+}
+
+/// Pointer to texture `tex_id`'s packed RGBA8 pixel buffer.
+#[no_mangle]
+pub extern "C" fn rivers_texture_ptr(tex_id: u32) -> *const u8 {
+    unsafe {
+        VIEW.as_ref()
+            .and_then(|v| v.scene.textures.get(tex_id as usize))
+            .map_or(core::ptr::null(), |t| t.pixels.as_ptr())
+    }
+}
+
+/// Byte length of texture `tex_id`'s packed RGBA8 pixel buffer.
+#[no_mangle]
+pub extern "C" fn rivers_texture_len(tex_id: u32) -> usize {
+    unsafe {
+        VIEW.as_ref()
+            .and_then(|v| v.scene.textures.get(tex_id as usize))
+            .map_or(0, |t| t.pixels.len())
     }
 }

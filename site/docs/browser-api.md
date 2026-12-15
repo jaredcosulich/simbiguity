@@ -616,3 +616,11 @@ kelvin, or `0` for CIE daylight (D65).
 | status | `fireflies_abi_version`, `fireflies_last_error_len`, `fireflies_last_error_ptr` |
 | simulation | `fireflies_advance`, `fireflies_fingerprint`, `fireflies_free`, `fireflies_mean_frequency_hz`, `fireflies_moon_lux`, `fireflies_new`, `fireflies_orbit`, `fireflies_order_r`, `fireflies_pick_torch`, `fireflies_readouts`, `fireflies_set_controls`, `fireflies_set_eye_level`, `fireflies_set_night`, `fireflies_text_ptr`, `fireflies_torch_pulse`, `fireflies_zoom` |
 | drawing | `fireflies_commands_len`, `fireflies_commands_ptr`, `fireflies_encode`, `fireflies_mesh_count`, `fireflies_mesh_indices_len`, `fireflies_mesh_indices_ptr`, `fireflies_mesh_surface_len`, `fireflies_mesh_surface_ptr`, `fireflies_mesh_version`, `fireflies_mesh_vertices_len`, `fireflies_mesh_vertices_ptr`, `fireflies_texture_count`, `fireflies_texture_height`, `fireflies_texture_pixels_len`, `fireflies_texture_pixels_ptr`, `fireflies_texture_srgb`, `fireflies_texture_width` |
+
+### evolution: `simbiguity_evolution_wasm.wasm`, `engines/evolution.js`
+
+| Group | Exports |
+|---|---|
+| status | `evolution_abi_version`, `evolution_last_error_len`, `evolution_last_error_ptr` |
+| simulation | `evolution_advance`, `evolution_fingerprint`, `evolution_free`, `evolution_new`, `evolution_readouts`, `evolution_series_len`, `evolution_series_ptr`, `evolution_set_dominance`, `evolution_set_migration`, `evolution_set_population`, `evolution_set_predation`, `evolution_set_soot`, `evolution_set_year`, `evolution_text_ptr` |
+| render & camera | `evolution_commands_ptr`, `evolution_encode`, `evolution_mesh_count`, `evolution_mesh_indices_len`, `evolution_mesh_indices_ptr`, `evolution_mesh_surface_len`, `evolution_mesh_surface_ptr`, `evolution_mesh_version`, `evolution_mesh_vertices_len`, `evolution_mesh_vertices_ptr`, `evolution_orbit`, `evolution_texture_count`, `evolution_texture_height`, `evolution_texture_pixels_len`, `evolution_texture_pixels_ptr`, `evolution_texture_srgb`, `evolution_texture_width`, `evolution_zoom` |

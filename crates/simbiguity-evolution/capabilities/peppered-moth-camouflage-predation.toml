@@ -1,0 +1,19 @@
+[[capability]]
+name = "Peppered moth (Biston betularia) bark-camouflage predation"
+description = "Derives diploid genotype fitnesses directly from wing-vs-bark reflectance contrast using avian visual predation survival 1 - m_max * (1 - exp(-(delta_L / sigma)^2 / 2)), reproducing equal-contrast neutrality, soot-driven sign reversal of selection, and Haldane's (1924) 45-generation industrial melanism sweep."
+demo = "demos/evolution/#preset=industrial-1895"
+model = "Gaussian reflectance-contrast camouflage predation coupled to dominant/variable-dominance carbonaria genetics."
+assumptions = [
+    "Wing reflectances for typica (0.50), insularia (0.28), and carbonaria (0.06) compared against caller-supplied bark lightness L_bark.",
+    "One moth generation per calendar year in the historical Manchester showcase.",
+]
+valid_range = "Bark lightness in [0, 1], max_mortality in [0, 1), visual discrimination sigma > 0, dominance in [0, 1]."
+references = [
+    { title = "Haldane, A mathematical theory of natural and artificial selection, Part I, Trans. Camb. Phil. Soc. 23 (1924)", url = "https://doi.org/10.1017/S0305004100015644" },
+    { title = "Cook, The rise and fall of the Carbonaria form of the peppered moth, Q. Rev. Biol. 78 (2003)", url = "https://doi.org/10.1086/377050" },
+]
+proves = [
+    "tests/acceptance::haldane_peppered_moth_sweep_generations",
+    "tests/acceptance::equal_contrast_gives_neutral_selection",
+    "tests/acceptance::soot_reverses_sign_of_selection",
+]

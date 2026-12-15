@@ -1,0 +1,15 @@
+[[capability]]
+name = "Mutation-selection balance for recessive and partially dominant alleles"
+description = "Closed-form equilibrium formulas q_hat = sqrt(mu / s) (recessive) and q_hat = mu / (h * s) (partially dominant) validated against exact diploid selection-mutation recursion."
+demo = "demos/evolution/#preset=clean-1848"
+model = "Deterministic diploid viability selection followed by one-way forward mutation A -> a at rate mu."
+assumptions = [
+    "Infinite population size with constant mutation rate mu and selection coefficient s > 0.",
+]
+valid_range = "mu in [0, 1], s in (0, 1], h in (0, 1] for partially dominant equilibrium."
+references = [
+    { title = "Haldane, A mathematical theory of natural and artificial selection, Part V, Proc. Camb. Phil. Soc. 23 (1927)", url = "https://doi.org/10.1017/S0305004100015644" },
+]
+proves = [
+    "tests/acceptance::mutation_selection_balance_recessive",
+]

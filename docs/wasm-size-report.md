@@ -101,6 +101,8 @@
 | `simbiguity_surf_wasm.simd.wasm` | N/A | 256,671 | 262,000 | N/A | N/A | 220,000 | 34,000 |
 | `simbiguity_fireflies_wasm.wasm` | N/A | 240,000 | 240,000 | N/A | N/A | 188,200 | 49,328 |
 | `simbiguity_fireflies_wasm.simd.wasm` | N/A | 237,432 | 239,000 | N/A | N/A | 185,635 | 49,328 |
+| `simbiguity_evolution_wasm.wasm` | N/A | 265,931 | 271,500 | N/A | N/A | 235,000 | 28,000 |
+| `simbiguity_evolution_wasm.simd.wasm` | N/A | 262,712 | 268,000 | N/A | N/A | 232,000 | 28,000 |
 
 ### Contributors & unused-code flags (every budgeted file)
 
@@ -1191,6 +1193,28 @@
   - `simbiguity_fireflies_wasm::scene::MeadowScene::from_config`
   - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`
 - **Unused / bloat flags:** embeds Yale Bright Star Catalogue data table (~49 kB); avoids `core::fmt::float` via integer fixed-point JSON formatting
+
+#### `simbiguity_evolution_wasm.wasm`
+- **Sections:** total 265,931 B stripped
+- **Top crates (code body):** `simbiguity_render` (outdoor instancing), `simbiguity_plants`, `simbiguity_texture`, `simbiguity_evolution`, `simbiguity_evolution_wasm`, `core`
+- **Top functions:**
+  - `simbiguity_render::frame::encode_inner`
+  - `simbiguity_plants::colonisation::Plant::grow_years`
+  - `simbiguity_evolution_wasm::textures::bake_bark_texture`
+  - `simbiguity_evolution::binomial::sample_binomial`
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`
+- **Unused / bloat flags:** links `simbiguity-render` `outdoor` instancing for 400 peppered moths, `simbiguity-plants` birch/oak skeletons, `simbiguity-texture` lichen-to-soot bark noise, and core float formatting for JSON readouts
+
+#### `simbiguity_evolution_wasm.simd.wasm`
+- **Sections:** total 262,712 B stripped
+- **Top crates (code body):** `simbiguity_render` (outdoor instancing), `simbiguity_plants`, `simbiguity_texture`, `simbiguity_evolution`, `simbiguity_evolution_wasm`, `core`
+- **Top functions:**
+  - `simbiguity_render::frame::encode_inner`
+  - `simbiguity_plants::colonisation::Plant::grow_years`
+  - `simbiguity_evolution_wasm::textures::bake_bark_texture`
+  - `simbiguity_evolution::binomial::sample_binomial`
+  - `<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc`
+- **Unused / bloat flags:** links `simbiguity-render` `outdoor` instancing for 400 peppered moths, `simbiguity-plants` birch/oak skeletons, `simbiguity-texture` lichen-to-soot bark noise, and core float formatting for JSON readouts
 
 ## 2. What shrinks them, and at what cost
 

@@ -377,6 +377,9 @@ double as the reference for how your own project can embed the engines.
   runs, and firebreaks holding or breached by wind-borne embers
   ([`crates/simbiguity-wildfire`](crates/simbiguity-wildfire);
   bridge: [`crates/simbiguity-wildfire-wasm`](crates/simbiguity-wildfire-wasm)).
+- [Evolution & Peppered Moth](site/demos/evolution/) — Population genetics in a 3D woodland: Hardy-Weinberg equilibrium, exact Wright-Fisher genetic drift, Kimura fixation, mutation-selection balance, spatial clines, and the peppered moth (*Biston betularia*) darkening on soot-blackened bark
+  ([`crates/simbiguity-evolution`](crates/simbiguity-evolution);
+  bridge: [`crates/simbiguity-evolution-wasm`](crates/simbiguity-evolution-wasm)).
 <!-- demos:end -->
 
 To run them locally you need the `wasm32-unknown-unknown` target

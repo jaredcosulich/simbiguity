@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Evolution in a population: Hardy-Weinberg, drift, selection &amp; the peppered moth · simbiguity</title>
+  <style>
+    :root { color-scheme: light; --muted: #505d6e; --ink: #17212c; --card: #fff; --bg: #f1f5f9; --border: #d5dfe9; --accent: #1d5e3e; }
+    html { background: var(--bg); }
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 1100px; margin: 1.4rem auto; padding: 0 1rem; line-height: 1.45; color: var(--ink); }
+    h1 { margin: 0 0 0.25rem; font-size: 1.7rem; }
+    .lede { color: var(--muted); margin: 0 0 0.9rem; max-width: 90ch; font-size: 0.96rem; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 0.8rem 0 1rem; }
+    button { font: inherit; padding: 0.36rem 0.82rem; border-radius: 6px; border: 1px solid #bfcddb; background: #fff; color: var(--ink); cursor: pointer; font-size: 0.9rem; }
+    button:hover { background: #e8f3ee; }
+    .tabs button { border-radius: 999px; }
+    .tabs button[aria-selected="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+    section { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 1rem 1.2rem; margin: 1rem 0; }
+    section h2 { margin: 0 0 0.3rem; font-size: 1.15rem; }
+    section > p.blurb { margin: 0 0 0.85rem; color: var(--muted); font-size: 0.92rem; }
+    .stage { display: grid; grid-template-columns: minmax(0, 1fr) 338px; gap: 1.1rem; align-items: start; }
+    #view { display: block; width: 100%; aspect-ratio: 4 / 3; background: #9cb9c9; border-radius: 8px; touch-action: none; cursor: grab; }
+    #view:active { cursor: grabbing; }
+    .controls { display: flex; flex-wrap: wrap; gap: 0.45rem 0.65rem; align-items: center; margin-top: 0.72rem; }
+    .drift-quick { display: inline-flex; gap: 0.35rem; align-items: center; margin-left: 0.4rem; }
+    .drift-quick[hidden] { display: none; }
+    .evo-controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.55rem 0.95rem; margin-top: 0.7rem; padding-top: 0.7rem; border-top: 1px solid #e3ebf3; font-size: 0.86rem; }
+    .evo-controls label { display: flex; flex-direction: column; gap: 0.22rem; }
+    .evo-controls label[hidden] { display: none; }
+    .evo-controls input[type="range"] { width: 100%; }
+    .caption { font-size: 0.81rem; color: var(--muted); margin: 0.4rem 0 0; }
+    .sidebar { display: flex; flex-direction: column; gap: 0.75rem; }
+    .chart-card { background: #f8fbfe; border: 1px solid #dce6f0; border-radius: 8px; padding: 0.68rem 0.8rem; }
+    .chart-card h3 { margin: 0 0 0.4rem; font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    #allele-plot { display: block; width: 100%; height: auto; border-radius: 4px; background: #fbfdff; }
+    .legend { font-size: 0.75rem; color: var(--muted); margin: 0.35rem 0 0; }
+    .readouts { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.84rem; font-variant-numeric: tabular-nums; background: #f8fbfe; border: 1px solid #dce6f0; border-radius: 8px; padding: 0.78rem 0.9rem; }
+    .readouts h3 { margin: 0.35rem 0 0.1rem; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    .readouts h3:first-child { margin-top: 0; }
+    .row { display: flex; justify-content: space-between; gap: 0.5rem; border-bottom: 1px solid #e7eff7; padding-bottom: 0.18rem; }
+    .row:last-of-type { border-bottom: none; padding-bottom: 0; }
+    .row b { font-weight: 600; text-align: right; white-space: nowrap; }
+    .sub-box[hidden] { display: none; }
+    @media (max-width: 840px) { .stage { grid-template-columns: 1fr; } .evo-controls { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <h1>Evolution in a population: Hardy-Weinberg, drift, selection &amp; the peppered moth</h1>
+  <p class="lede">Powered by <code>simbiguity-evolution</code> in a 3D woodland (<code>simbiguity-plants</code> birch &amp;
+    oak trunks, <code>simbiguity-texture</code> lichen-to-soot bark, <code>simbiguity-render</code>): selection is not a
+    hand-tuned dial but an outcome of avian camouflage predation on bark lightness. Compare the live sweep against cited
+    Manchester records (Haldane 1924; Cook 2003), run 200-line Wright-Fisher drift labs, or explore a city-to-countryside cline.</p>
+
+  <nav class="tabs" role="tablist" aria-label="Evolution scenarios">
+    <button role="tab" data-preset="clean-1848" aria-selected="true">1848: Clean lichen woods</button>
+    <button role="tab" data-preset="industrial-1895" aria-selected="false">Industrial Manchester 1848 → 1895</button>
+    <button role="tab" data-preset="recovery-2000" aria-selected="false">Clean Air Act 1956 → 2003</button>
+    <button role="tab" data-preset="drift-lab" aria-selected="false">Drift lab (N = 10 / 50 / 500)</button>
+    <button role="tab" data-preset="cline" aria-selected="false">City-to-countryside cline</button>
+  </nav>
+
+  <section>
+    <h2 id="scene-title">1848: Clean lichen woods — pale typica blend in</h2>
+    <p id="scene-blurb" class="blurb"></p>
+
+    <div class="stage">
+      <div>
+        <canvas id="view"></canvas>
+        <p id="scene-caption" class="caption"></p>
+
+        <div class="controls">
+          <button id="step-gens" type="button">+10 generations</button>
+          <button id="pause" type="button">Pause</button>
+          <button id="restart" type="button">Restart</button>
+          <span id="drift-quick-n" class="drift-quick" hidden>
+            <button type="button" data-drift-n="10">N = 10</button>
+            <button type="button" data-drift-n="50">N = 50</button>
+            <button type="button" data-drift-n="500">N = 500</button>
+          </span>
+        </div>
+
+        <div class="evo-controls">
+          <label>
+            <span>Historical year: <b id="year-val">1848</b></span>
+            <input id="year-slider" type="range" min="1800" max="2020" step="1" value="1848">
+          </label>
+          <label>
+            <span>Bark soot index: <b id="soot-val">5%</b></span>
+            <input id="soot-slider" type="range" min="0" max="1" step="0.01" value="0.05">
+          </label>
+          <label>
+            <span>Population size N: <b id="n-val">500</b></span>
+            <input id="n-slider" type="range" min="10" max="1000" step="10" value="500">
+          </label>
+          <label>
+            <span>Bird predation m<sub>max</sub>: <b id="predation-val">45%</b></span>
+            <input id="predation-slider" type="range" min="0" max="0.85" step="0.01" value="0.45">
+          </label>
+          <label>
+            <span>Carbonaria dominance: <b id="dominance-val">dominant (1.0)</b></span>
+            <input id="dominance-slider" type="range" min="0" max="1" step="0.05" value="1.0">
+          </label>
+          <label id="migration-wrap" hidden>
+            <span>Deme migration: <b id="migration-val">m = 0.12</b></span>
+            <input id="migration-slider" type="range" min="0.01" max="0.48" step="0.01" value="0.12">
+          </label>
+        </div>
+      </div>
+
+      <aside class="sidebar" aria-label="Allele frequency chart and population genetics readouts">
+        <div class="chart-card">
+          <h3 id="chart-title">Allele &amp; melanic frequency vs Manchester record</h3>
+          <canvas id="allele-plot" width="316" height="200"></canvas>
+          <p id="chart-legend" class="legend">Solid: melanic · dashed: allele p · ◆ cited Manchester surveys (Cook 2003).</p>
+        </div>
+
+        <div class="readouts">
+          <h3>Population &amp; Hardy-Weinberg</h3>
+          <div class="row"><span>Year / generation</span><b id="r-year">–</b></div>
+          <div class="row"><span>Soot &amp; bark lightness</span><b id="r-soot">–</b></div>
+          <div class="row"><span>Carbonaria allele</span><b id="r-allele-p">–</b></div>
+          <div class="row"><span>Melanic phenotype</span><b id="r-melanic">–</b></div>
+          <div class="row"><span>HW (CC / Cc / cc)</span><b id="r-hw">–</b></div>
+
+          <h3>Camouflage predation &amp; Kimura</h3>
+          <div class="row"><span>Typica survival</span><b id="r-surv-typ">–</b></div>
+          <div class="row"><span>Carbonaria survival</span><b id="r-surv-carb">–</b></div>
+          <div class="row"><span>Selection s (vs typica)</span><b id="r-sel-s">–</b></div>
+          <div class="row"><span>Kimura u(1/2N)</span><b id="r-kimura">–</b></div>
+
+          <div id="drift-box" class="sub-box" hidden>
+            <h3>Wright-Fisher drift lab</h3>
+            <div class="row"><span>Neutral theory</span><b id="r-drift-n">–</b></div>
+            <div class="row"><span>Empirical fixation</span><b id="r-drift-fixed">–</b></div>
+            <div class="row"><span>Mean time to fix</span><b id="r-drift-time">–</b></div>
+            <div class="row"><span>200 visible lines</span><b id="r-drift-counts">–</b></div>
+          </div>
+
+          <div id="cline-box" class="sub-box" hidden>
+            <h3>Spatial stepping-stone cline</h3>
+            <div class="row"><span>Cline width w</span><b id="r-cline-width">–</b></div>
+            <div class="row"><span>Dispersal scale</span><b id="r-cline-sigma">–</b></div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <script type="module" src="demo.js"></script>
+</body>
+</html>

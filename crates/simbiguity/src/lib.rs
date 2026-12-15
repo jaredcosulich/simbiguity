@@ -357,6 +357,10 @@ pub use simbiguity_glaciers as glaciers;
 #[cfg(feature = "surf")]
 pub use simbiguity_surf as surf;
 
+/// Evolution & Peppered Moth: Population genetics: Hardy-Weinberg, Wright-Fisher drift, Kimura selection, mutation-selection balance, spatial clines, and peppered moth camouflage ([`simbiguity_evolution`]).
+#[cfg(feature = "evolution")]
+pub use simbiguity_evolution as evolution;
+
 /// 3D visual view of a DC circuit: component meshes, wire tubes, moving charge
 /// particles and glowing bulbs (`simbiguity-circuits-view`).
 #[cfg(feature = "circuits-view")]
@@ -444,6 +448,16 @@ pub mod prelude {
         NetworkEpidemicInput, NetworkEpidemicParams, NetworkEpidemicSnapshot, NetworkEpidemicState,
         PersonId, Seir, SeirInput, SeirParams, SeirState, Sir, SirInput, SirParams, SirState,
         TimedIntervention, VaccinationStrategy,
+    };
+    #[cfg(feature = "evolution")]
+    pub use simbiguity_evolution::{
+        bark_lightness_from_soot, camouflage_fitness, chi_squared_hw, expected_genotypes,
+        fixation_probability, haldane_sweep_generations, mean_fixation_time_neutral,
+        predation_survival, random_mating, recessive_equilibrium, sample_binomial, Cline,
+        ClineInput, ClineSnapshot, ClineState, EvolutionError, Fitness, GenotypeFreqs, HwTest,
+        MothMorph, Mutation, PepperedMoth, PepperedMothInput, PepperedMothSnapshot,
+        PepperedMothState, Population, PopulationInput, PopulationSnapshot, PopulationState,
+        PredatorModel,
     };
     #[cfg(feature = "flocks")]
     pub use simbiguity_flocks::{

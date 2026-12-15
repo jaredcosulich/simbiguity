@@ -474,6 +474,7 @@
         "site/js/engines/bridge.test.js::__file_root__",
         "site/js/engines/engines.test.js::__file_root__",
         "site/js/engines/epidemics.test.js::__file_root__",
+        "site/js/engines/evolution.test.js::__file_root__",
         "site/js/engines/glaciers.test.js::__file_root__",
         "site/js/engines/hemodynamics.test.js::__file_root__",
         "site/js/engines/lava.test.js::__file_root__",
@@ -501,6 +502,7 @@
         "site/js/engines/circuits.js::circuitsFromExports",
         "site/js/engines/colour.js::colourFromExports",
         "site/js/engines/epidemics.js::epidemicsFromExports",
+        "site/js/engines/evolution.js::evolutionFromExports",
         "site/js/engines/flocks.js::flocksFromExports",
         "site/js/engines/fluids.js::fluidsFromExports",
         "site/js/engines/glaciers.js::glaciersFromExports",
@@ -598,6 +600,7 @@
         "site/js/engines/colour.js::loadColour",
         "site/js/engines/engines.test.js::__file_root__",
         "site/js/engines/epidemics.js::loadEpidemics",
+        "site/js/engines/evolution.js::loadEvolution",
         "site/js/engines/flocks.js::loadFlocks",
         "site/js/engines/fluids.js::loadFluids",
         "site/js/engines/glaciers.js::loadGlaciers",
@@ -1131,6 +1134,85 @@
         "site/js/engines/epidemics.js::__file_root__",
         "site/js/engines/epidemics.js::epidemicsFromExports",
         "site/js/engines/epidemics.js::loadEpidemics"
+      ],
+      "name": "__file_root__"
+    },
+    "site/js/engines/evolution.exports.js::EXPORTS": {
+      "filePath": "site/js/engines/evolution.exports.js",
+      "importedBy": [
+        "site/js/engines/evolution.js::SPEC",
+        "site/js/engines/evolution.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "EXPORTS"
+    },
+    "site/js/engines/evolution.js::SPEC": {
+      "filePath": "site/js/engines/evolution.js",
+      "importedBy": [
+        "site/js/engines/evolution.js::evolutionFromExports",
+        "site/js/engines/evolution.js::loadEvolution"
+      ],
+      "imports": [
+        "site/js/engines/evolution.exports.js::EXPORTS"
+      ],
+      "name": "SPEC"
+    },
+    "site/js/engines/evolution.js::__file_root__": {
+      "filePath": "site/js/engines/evolution.js",
+      "importedBy": [
+        "site/js/engines/evolution.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/engines/evolution.exports.js::EXPORTS"
+      ],
+      "name": "__file_root__"
+    },
+    "site/js/engines/evolution.js::evolutionApi": {
+      "filePath": "site/js/engines/evolution.js",
+      "importedBy": [
+        "site/js/engines/evolution.js::evolutionFromExports",
+        "site/js/engines/evolution.js::loadEvolution"
+      ],
+      "imports": [
+        "site/js/evolution-bridge.js::EvolutionScene",
+        "site/js/evolution-bridge.js::PRESETS"
+      ],
+      "name": "evolutionApi"
+    },
+    "site/js/engines/evolution.js::evolutionFromExports": {
+      "filePath": "site/js/engines/evolution.js",
+      "importedBy": [
+        "site/js/engines/evolution.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/engines/bridge.js::bridgeFromExports",
+        "site/js/engines/evolution.js::SPEC",
+        "site/js/engines/evolution.js::evolutionApi"
+      ],
+      "name": "evolutionFromExports"
+    },
+    "site/js/engines/evolution.js::loadEvolution": {
+      "filePath": "site/js/engines/evolution.js",
+      "importedBy": [
+        "site/demos/evolution/demo.js::main",
+        "site/integration/evolution-wasm.test.js::__file_root__",
+        "site/js/engines/evolution.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/engines/bridge.js::loadBridge",
+        "site/js/engines/evolution.js::SPEC",
+        "site/js/engines/evolution.js::evolutionApi"
+      ],
+      "name": "loadEvolution"
+    },
+    "site/js/engines/evolution.test.js::__file_root__": {
+      "filePath": "site/js/engines/evolution.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/js/engines/bridge.js::BridgeVersionError",
+        "site/js/engines/evolution.js::__file_root__",
+        "site/js/engines/evolution.js::evolutionFromExports",
+        "site/js/engines/evolution.js::loadEvolution"
       ],
       "name": "__file_root__"
     },
@@ -3008,8 +3090,7 @@
       ],
       "imports": [
         "site/js/engines/quakes.js::decodeReadouts",
-        "site/js/engines/quakes.js::sceneCodeFor",
-        "site/js/quakes-bridge.js::QuakesBridge"
+        "site/js/engines/quakes.js::sceneCodeFor"
       ],
       "name": "wrapBridge"
     },
@@ -4650,6 +4731,8 @@
         "site/js/engines/engines.test.js",
         "site/js/engines/epidemics.js",
         "site/js/engines/epidemics.test.js",
+        "site/js/engines/evolution.js",
+        "site/js/engines/evolution.test.js",
         "site/js/engines/flocks.js",
         "site/js/engines/fluids.js",
         "site/js/engines/glaciers.js",
@@ -4845,6 +4928,31 @@
       "imports": [
         "site/js/engines/bridge.js",
         "site/js/engines/epidemics.js"
+      ]
+    },
+    "site/js/engines/evolution.exports.js": {
+      "importedBy": [
+        "site/js/engines/evolution.js"
+      ],
+      "imports": []
+    },
+    "site/js/engines/evolution.js": {
+      "importedBy": [
+        "site/demos/evolution/demo.js",
+        "site/integration/evolution-wasm.test.js",
+        "site/js/engines/evolution.test.js"
+      ],
+      "imports": [
+        "site/js/engines/bridge.js",
+        "site/js/engines/evolution.exports.js",
+        "site/js/evolution-bridge.js"
+      ]
+    },
+    "site/js/engines/evolution.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/js/engines/bridge.js",
+        "site/js/engines/evolution.js"
       ]
     },
     "site/js/engines/fireflies.exports.js": {
@@ -5277,8 +5385,7 @@
       ],
       "imports": [
         "site/js/engines/bridge.js",
-        "site/js/engines/quakes.exports.js",
-        "site/js/quakes-bridge.js"
+        "site/js/engines/quakes.exports.js"
       ]
     },
     "site/js/engines/quakes.test.js": {
